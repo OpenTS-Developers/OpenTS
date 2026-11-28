@@ -188,6 +188,8 @@ An object with an ion-sensitive locomotor that is placed on the map during a sto
 
 An aircraft that loses power while off the ground crashes. Its strength drops to zero, its passengers die, and it tumbles down. No house gets credit for the kill. An aircraft already on the ground only loses power.
 
+An aircraft standing on the ground with no power keeps a move order given during the storm. It takes off and carries out the order once power returns.
+
 For the rest of the storm, no aircraft can fire, whatever its weapons. Parking on a repair or reload building does not restore an aircraft's power. Lightning never aims at aircraft.
 
 ### Jumpjet infantry
