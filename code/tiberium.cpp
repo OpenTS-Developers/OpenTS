@@ -272,7 +272,7 @@ void TiberiumClass::Serialize(SaveStreamClass & stream)
 	// GrowthQueue -- the growth records, dropped and rebuilt the same way.
 	// GrowthState
 	stream.Serialize(GrowthTimer);
-	stream.Serialize(DamageToInfantry);	
+	stream.Serialize(DamageToInfantry);
 }
 
 
@@ -726,12 +726,10 @@ void TiberiumClass::Post_Load_Game(void)
 
 
 /// <summary>
-/// Calulates the damage that an non-immune infantry walking over this tiberium should take on each step.
-/// Falls back to vanilla behavior when the damage was not specified, which also applies a minimum of 1 damage.
+/// Returns the damage infantry take each time they move into this tiberium: DamageToInfantry when it
+/// is set, otherwise Power / 10 and at least 1. A result of zero or less means no damage.
 /// </summary>
-/// <returns>The damage that the infantry should take from walking on this tiberium.</returns>
 int TiberiumClass::Damage_To_Infantry(void) const
 {
-	int damage = DamageToInfantry != -1 ? DamageToInfantry : (std::max(1, Power / 10));
-	return damage;
+	return DamageToInfantry != -1 ? DamageToInfantry : std::max(1, Power / 10);
 }
