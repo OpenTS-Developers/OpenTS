@@ -73,9 +73,12 @@ Before changing a boundary:
 Compatibility across versions exists only where documented. Saves and network
 sessions carry the version's `major.minor.patch` core, so builds of different
 versions, including two patch releases, cannot exchange saves or play together.
-Development snapshots, release candidates and the final release of one version
-share that stamp even when their saves, replays, network protocol, or
-simulation differ. Do not assume such builds work together. Test the current snapshot,
+Saves also carry a serial that changes with the save layout or the simulation,
+so builds of one version can refuse each other's saves; see
+[Versions](docs/SAVE-FORMAT.md#versions). Otherwise development snapshots,
+release candidates and the final release of one version share that stamp even
+when their replays, network protocol, or simulation differ. Do not assume such
+builds work together. Test the current snapshot,
 describe the release impact, and open a new development version only through
 the release process in
 [Maintaining](manual/MAINTAINING.md). [Build identity](docs/BUILDING.md#build-identity)
