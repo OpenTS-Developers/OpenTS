@@ -540,6 +540,7 @@ class FootClass : public TechnoClass
 		Cell Search_For_Weed(int rad);
 
 	private:
+		void Spring_Cell_Tags(void);
 		PathStruct * Find_Path(Cell const & dest, FacingType * final_moves, int maxlen, MoveType threshhold, int path_offset, int avoidance);
 };
 

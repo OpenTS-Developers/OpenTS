@@ -615,6 +615,7 @@ RulesClass::RulesClass(void) :
 	VeteranFlashTimer(0),
 	EliteFlashTimer(0),
 	ComesNearWaypointDistance(CELL_LEPTON_W * 5),
+	IsCellTagsIgnoreStealth(true),
 	Ground(),
 	CrateShares{
 		50,     // CRATE_MONEY
@@ -1408,6 +1409,7 @@ bool RulesClass::General(CCINIClass const & ini)
 		EngineerDamage = (float)ini.Get_Float(GENERAL, "EngineerDamage", EngineerDamage);
 		TalkBubbleTime = int(TIMER_SECOND * ini.Get_Float(GENERAL, "TalkBubbleTime", TalkBubbleTime * (1.0f/TIMER_SECOND)));
 		ComesNearWaypointDistance = ini.Get_Int(GENERAL, "ComesNearWaypointDistance", ComesNearWaypointDistance);
+		IsCellTagsIgnoreStealth = ini.Get_Bool(GENERAL, "CellTagsIgnoreStealth", IsCellTagsIgnoreStealth);
 		return(true);
 	}
 	return(false);
@@ -2726,6 +2728,7 @@ void RulesClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(VeteranFlashTimer);
 	stream.Serialize(EliteFlashTimer);
 	stream.Serialize(ComesNearWaypointDistance);
+	stream.Serialize(IsCellTagsIgnoreStealth);
 	stream.Serialize(Ground);
 	stream.Serialize(CrateShares);
 	stream.Serialize(CrateAnims);
@@ -3136,6 +3139,7 @@ void RulesClass::Compute_CRC(CRCEngine & crc, std::vector<StateHash::Checkpoint>
 	crc(EngineerDamage);
 	crc((int)TalkBubbleTime);
 	crc(ComesNearWaypointDistance);
+	crc(IsCellTagsIgnoreStealth);
 	checkpoint("[General]");
 	for (int i = 0; i < MISSION_COUNT; i++) {
 		Add_Mission_Control(crc, MissionControl[i]);
