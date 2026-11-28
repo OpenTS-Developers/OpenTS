@@ -6,11 +6,9 @@ targets:
 - type: key
   id: DamageToInfantry
   effect: added
-credit: 
-- JoyfulShush
-- ZivDero
+credit: [JoyfulShush, ZivDero]
 ---
 
-In a Tiberium type's section in `rules.ini`, `DamageToInfantry` sets the damage its cells deal to infantry that finish moving into them. A type that leaves the key unset keeps dealing a tenth of its `Power`, so rules files that do not set it behave as before.
+`DamageToInfantry` in a Tiberium type's `rules.ini` section sets the damage infantry take each time they finish moving into one of its cells. `0`, or a negative value other than `-1`, stops the damage. A type without the key deals a tenth of its `Power`, at least 1, as before.
 
-Credits to ZivDero for their original Vinifera implementation for this feature.
+ZivDero is credited for the Vinifera feature this follows.
