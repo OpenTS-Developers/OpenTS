@@ -2311,6 +2311,11 @@ class RulesClass
 		int ComesNearWaypointDistance;
 
 		/*
+		 * Whether fully cloaked infantry and vehicles skip cell tag events when they enter a cell.
+		 */
+		bool IsCellTagsIgnoreStealth;
+
+		/*
 		 * For each land type, the fraction of full speed each speed type moves at on it, and
 		 * whether it can be built on.
 		 */
