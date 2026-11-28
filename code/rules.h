@@ -2298,7 +2298,7 @@ class RulesClass
 		int ComesNearWaypointDistance;
 
 		/*
-		 * Determines whether the cloaked technos are ignored when checking cell tags for cell-process related trigger events.
+		 * Whether fully cloaked infantry and vehicles skip cell tag events when they enter a cell.
 		 */
 		bool IsCellTagsIgnoreStealth;
 };

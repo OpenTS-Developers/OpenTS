@@ -2004,10 +2004,10 @@ void FootClass::Per_Cell_Process(PCPType why)
 			Path[0] = FACING_NONE;
 		}
 
-		TriggerCellTagEvents();
+		Spring_Cell_Tags();
 
 		cell = PositionCell;
-		CellClass * cellptr = &Map[cell];		
+		CellClass * cellptr = &Map[cell];
 
 		BuildingClass * building = cellptr->Cell_Building();
 		if (building != NULL) {
@@ -4739,11 +4739,8 @@ bool FootClass::On_Ground(void) const
 }
 
 
-/// <summary>
-/// Triggers cell tag events for the current cell position of the foot instance, if the cell has a celltag associated with it.
-/// When cloaked, the events can only be considered for being triggered if the rules are set to not ignore cloaked units.
-/// </summary>
-void FootClass::TriggerCellTagEvents() {
+void FootClass::Spring_Cell_Tags(void)
+{
 	if (Cloak == CLOAKED && Rule->IsCellTagsIgnoreStealth) {
 		return;
 	}
