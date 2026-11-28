@@ -72,6 +72,8 @@ class TiberiumClass : public AbstractTypeClass
 		void Clear_Growth(void);
 		void Queue_Growth(Cell const & cell);
 
+		int Damage_To_Infantry(void);
+
 		static void Post_Load_Game(void);
 
 		/*
