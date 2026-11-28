@@ -124,6 +124,10 @@ numbers the objects it meets rather than writing the address one sat at, so
 the body depends neither on the pointer width of the build that wrote it nor
 on where the objects were in memory.
 
+A pointer to the scratch cell that stands for every location outside the map
+is saved as `0xFFFFFFFF`, and a load fills it in with that cell. The cell has
+no record of its own; numbering starts at 1 and never reaches that value.
+
 ## Versions
 
 Two numbers gate a save. The format version in the header says how to parse

@@ -169,6 +169,9 @@ static_assert(GameVersionSerial <= 0xFF, "the serial takes the byte the packed v
 
 unsigned int ExpectedGameVersion = (GameVersionSerial << 24) | LoadOptionsClass::GAMEVER_OPENTS;
 
+// Pointers to the scratch cell outside the map are saved and loaded under this identity.
+static constexpr SwizzleIDType BlubCellID = 0xFFFFFFFF;
+
 
 /// <summary>
 /// Writes one object to the save stream as a record of its own. A reader that does not
@@ -1026,6 +1029,7 @@ bool Save_Game(const char *file_name, char const * descr)
 	DebugString("\nSAVING GAME [%s - %s]\n", file_name, descr);
 
 	Swizzler.Begin_Save();
+	Swizzler.Assign_ID(&BlubCell, BlubCellID);
 
 	SaveVersionInfo info;
 	info.Set_Internal_Version(ExpectedGameVersion);
@@ -1165,6 +1169,7 @@ bool Load_Game(const char *file_name)
 		DebugString("Save carries %u bytes past its last record\n", stream.Size() - stream.Offset());
 	}
 
+	Swizzle_Here_I_Am(BlubCellID, &BlubCell);
 	if (!Swizzler.Resolve()) {
 		DebugString("\t***** FAILED! (pointers left unresolved)\n");
 		return(false);
