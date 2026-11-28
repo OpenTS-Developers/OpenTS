@@ -727,14 +727,11 @@ void TiberiumClass::Post_Load_Game(void)
 
 /// <summary>
 /// Calulates the damage that an non-immune infantry walking over this tiberium should take on each step.
-/// Falls back to vanilla behavior when the damage was not specified.
-/// Minimum of 1 damage.
+/// Falls back to vanilla behavior when the damage was not specified, which also applies a minimum of 1 damage.
 /// </summary>
 /// <returns>The damage that the infantry should take from walking on this tiberium.</returns>
-int TiberiumClass::Damage_To_Infantry(void)
+int TiberiumClass::Damage_To_Infantry(void) const
 {
-	int damage = DamageToInfantry != -1 ? DamageToInfantry : (Power / 10);
-	if (damage < 1) damage = 1;
-
+	int damage = DamageToInfantry != -1 ? DamageToInfantry : (std::max(1, Power / 10));
 	return damage;
 }

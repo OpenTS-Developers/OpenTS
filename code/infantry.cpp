@@ -1036,19 +1036,20 @@ void InfantryClass::Per_Cell_Process(PCPType why)
 		if (!Class->IsTiberiumProof && !Has_Ability(ABILITY_TIBERIUM_PROOF) && Strength > 0) {
 			TiberiumType tiberium = Map[Get_Coord()].Tiberium_Type_Here();
 			if (tiberium != TIBERIUM_NONE) {
-				TiberiumClass * tiberium_class = Tiberiums[tiberium];
-				int damage = tiberium_class->Damage_To_Infantry();				
+				int damage = Tiberiums[tiberium]->Damage_To_Infantry();
 
-				Coord coord = Get_Coord();
-				if (Take_Damage(damage, 0, Rule->C4Warhead, NULL, true) == RESULT_DESTROYED) {
-					if (Scen->IsTiberiumDeathToVisceroid) {
-						UnitClass * visceroid = new UnitClass(Rule->SmallVisceroid, House_From_HousesType(HouseTypeClass::From_Name("Neutral")));
-						if (visceroid) {
-							Coord cell_coord = Map[coord].Cell_Coord();
-							if ((Map[cell_coord].Flag.Composite & 0x020) == 0) {
-								ScenarioInit++;
-								visceroid->Unlimbo(coord);
-								ScenarioInit--;
+				if (damage > 0) {
+					Coord coord = Get_Coord();
+					if (Take_Damage(damage, 0, Rule->C4Warhead, NULL, true) == RESULT_DESTROYED) {
+						if (Scen->IsTiberiumDeathToVisceroid) {
+							UnitClass * visceroid = new UnitClass(Rule->SmallVisceroid, House_From_HousesType(HouseTypeClass::From_Name("Neutral")));
+							if (visceroid) {
+								Coord cell_coord = Map[coord].Cell_Coord();
+								if ((Map[cell_coord].Flag.Composite & 0x020) == 0) {
+									ScenarioInit++;
+									visceroid->Unlimbo(coord);
+									ScenarioInit--;
+								}
 							}
 						}
 					}
