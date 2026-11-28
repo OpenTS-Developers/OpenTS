@@ -128,12 +128,23 @@ while no record targets it.
 
 ### Save and network compatibility
 
-The engine stamps saves and network sessions with the version's numeric core,
-`major.minor.patch`. Every build of one version shares that stamp: development
-snapshots, release candidates, release branch builds and the final release.
-They accept each other's saves and games with no promise that they work
-together. Different cores never match, so 0.2.1 refuses 0.2.0 saves and games,
-and 0.3.0 development snapshots refuse both. See
+A build loads a save only when the save carries the same numeric core,
+`major.minor.patch`, and the same `GameVersionSerial`. A commit that changes the
+save layout or what the simulation computes raises the serial, so two builds of
+one version refuse each other's saves when such a commit lies between them.
+Builds with the same core and serial, such as a release candidate and the final
+release when no such commit lies between them, accept each other's saves.
+[Versions](../docs/SAVE-FORMAT.md#versions) owns the serial rule.
+
+A network game ignores the serial. Its builds need the same numeric core and
+the same OpenTS network product ID. The product ID changes at most once per
+release cycle, the first time the cycle changes a network packet or what a
+network game computes. Later changes in the same cycle raise only the serial, so
+builds of one version that differ by them still join the same game, with no
+promise that it stays in sync.
+
+Different cores never match, so 0.2.1 refuses 0.2.0 saves and games, and 0.3.0
+development snapshots refuse both. See
 [Compatibility boundaries](../CONTRIBUTING.md#compatibility-boundaries).
 
 ### Release branches
