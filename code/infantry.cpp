@@ -123,6 +123,7 @@
 #include "savestream.h"
 #include "scheme.h"
 #include "session.h"
+#include "side.h"
 #include "sun.h"
 #include "swizzle.h"
 #include "syncrechook.h"
@@ -133,13 +134,13 @@
 #include "tiberium.h"
 #include "tracker.h"
 #include "tube.h"
-#include "tube.hh"
 #include "unit.h"
 #include "vox.h"
 #include "warhead.h"
 #include "weapon.h"
 
 #include "bench.hh"
+#include "tube.hh"
 
 #include <algorithm>
 #include <intrin.h>
@@ -465,7 +466,7 @@ ResultType InfantryClass::Take_Damage(int & damage, int distance, WarheadTypeCla
 						Do_Action(DO_FIRE_DEATH, true);
 					} else {
 						AnimClass * anim = new AnimClass(Rule->FlamingInfantry, PositionCoord);
-						anim->AlternativeDrawer = ColorSchemes[PlayerPtr->Scheme]->Converter;
+						anim->Draw.AlternativeDrawer = ColorSchemes[PlayerPtr->Scheme]->Converter;
 						delthis = true;
 					}
 					break;
@@ -1646,7 +1647,7 @@ MoveType InfantryClass::Can_Enter_Cell(CellClass const * cellptr, FacingType dir
 			if (Mission == MISSION_ENTER || Mission == MISSION_CAPTURE || Mission == MISSION_SABOTAGE ||
 				((Mission == MISSION_GUARD_AREA || Mission == MISSION_PATROL || Mission == MISSION_GUARD) && Class->IsEngineer)) {
 				if (obj == NavCom || (&Map[(Coord const &)obj->PositionCoord] == NavCom || obj == TarCom)) {
-					if (!IsTethered && !isbridge && Ground[cellptr->Land_Type()].Cost[Class->Speed] == 0) {
+					if (!IsTethered && !isbridge && Rule->Ground[cellptr->Land_Type()].Cost[Class->Speed] == 0) {
 						return(MOVE_NO);
 					}
 					return(MOVE_OK);
@@ -1856,7 +1857,7 @@ MoveType InfantryClass::Can_Enter_Cell(CellClass const * cellptr, FacingType dir
 	/*
 	**	If foot soldiers cannot travel on the cell -- consider it impassable.
 	*/
-	if (/*retval == MOVE_OK &&*/ !IsTethered && !isbridge && Ground[cellptr->Land_Type()].Cost[Class->Speed] == 0) {
+	if (/*retval == MOVE_OK &&*/ !IsTethered && !isbridge && Rule->Ground[cellptr->Land_Type()].Cost[Class->Speed] == 0) {
 
 #ifdef OBSOLETE
 		/*
@@ -2292,7 +2293,7 @@ bool InfantryClass::Do_Action(DoType todo, bool force, bool randomize)
 			Set_Rate(MasterDoControls[Doing].Rate);
 		}
 		if (randomize) {
-			Set_Stage(Sim_Random_Pick(0,std::max((int)Class->DoControls[todo].Count, 1) - 1));
+			Set_Stage(Random_Pick(0,std::max((int)Class->DoControls[todo].Count, 1) - 1));
 		} else {
 			Set_Stage(0);
 		}
@@ -2923,11 +2924,20 @@ const char * InfantryClass::Full_Name(void) const
 		return(Fetch_String(TXT_TECHNICIAN));
 	}
 
-	if (Class->IsDisguised && !House->Is_Player_Control() && Rule->Disguise != NULL) {
-		return(Rule->Disguise->GivenName);
+	if (Class->IsDisguised && !House->Is_Player_Control()) {
+		if (auto disguise = Disguise_Type()) {
+			return(disguise->GivenName);
+		}
 	}
 
 	return(Class->GivenName);
+}
+
+
+InfantryTypeClass const * InfantryClass::Disguise_Type(void) const
+{
+	SideClass const * side = House->Acted_Side();
+	return((side != nullptr && side->Disguise != nullptr) ? side->Disguise : Rule->Disguise);
 }
 
 
@@ -3737,8 +3747,11 @@ void const * InfantryClass::Get_Image_Data(void) const
 	if (Doing == DO_STRUGGLE && Rule->WebbedInfantry != NULL) {
 		return(Rule->WebbedInfantry->Get_Image_Data());
 	}
-	if (!IsOwnedByPlayer && Class->IsDisguised && Rule->Disguise != NULL) {
-		return(Rule->Disguise->ImageData);
+
+	if (!IsOwnedByPlayer && Class->IsDisguised) {
+		if (auto disguise = Disguise_Type()) {
+			return(disguise->ImageData);
+		}
 	}
 	return(BASECLASS::Get_Image_Data());
 }
@@ -4070,14 +4083,17 @@ void InfantryClass::Do_Idle(int which)
 void InfantryClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
+	if (Class != NULL) crc(Class->Fetch_ID());
 	crc(Doing);
 	crc((int)Comment);
 	crc(Fear);
+	crc(IsBerzerk);
 	crc(IsTechnician);
 	crc(IsStoked);
 	crc(IsProne);
 	crc(IsZoneCheat);
-	crc(WasSelected);
+	crc((int)ProneStruggleTimer);
+	crc((int)LookTimer);
 }
 
 
