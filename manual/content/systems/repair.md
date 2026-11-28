@@ -216,6 +216,8 @@ The depot acts on the object's answer to each request:
 - **Unaffordable.** The depot announces insufficient funds and stops the cycle. The object stays parked, and the depot asks again at each mission update as it does for the first step.
 - **Anything else.** This covers a step that finishes the repair, an object that needs nothing, and an object that has been given a destination. The depot announces that the unit is repaired and releases the object. A computer-owned object with a remembered position returns there, as a computer vehicle does after [reaching the pad](#reaching-the-pad) on its own. Every other object moves to the depot's [rally point](/systems/production/#rally-points), or to an exit cell beside the depot when the depot has none or the object cannot follow it.
 
+A released object gets its locomotor's power back and can leave the pad at once. During an [ion storm](/systems/ion-storms/), an object whose locomotor [the storm grounds](/systems/ion-storms/#grounded-locomotors) stays on the pad without power until the storm ends.
+
 ### What a depot does for free
 
 Each request to an object with no destination clears its limpet mine and resets its turret and body turn rates to the type's [`ROT`](/keys/rot/#scope-aircrafttype), at no charge.
