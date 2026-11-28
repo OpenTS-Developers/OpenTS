@@ -1,5 +1,5 @@
 ---
-title: Allow a Service Depot, a Hospital and an Armory to hold a rally point.
+title: Allow a Service Depot, a Hospital and an Armory to hold a rally point
 category: feature
 release: 0.3.0
 targets:
@@ -22,10 +22,10 @@ credit:
 
 A service depot, hospital or armory can now hold a rally point. Select the structure and click the ground, and the objects it releases head there instead of staying beside the building.
 
-A service depot takes a rally point in any movement zone. A released vehicle follows the point only when the point is in the same movement zone as the vehicle; otherwise it moves to an exit cell beside the depot. A released aircraft follows the point in any zone. 
+A service depot takes a rally point in any movement zone. A released vehicle follows the point only when the point is in the same movement zone as the vehicle; otherwise it moves to an exit cell beside the depot. A released aircraft follows the point in any zone.
 
-A unit that cannot move into shroud ignores the rally point and moves to an exit cell near the depot.
+As at a factory, a player's object whose type cannot be ordered into the shroud ignores a rally point that is still shrouded for that player. An object released from a depot then moves to an exit cell beside the depot.
 
 With `AltToRally=yes` under `[Options]` in `sun.ini`, the force-move key sets the rally point instead, as it does for a factory.
 
-Credits to Rampastring for the original Vinifera implementation.
+Rampastring is credited for the Vinifera feature this follows.

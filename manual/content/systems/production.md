@@ -307,7 +307,7 @@ A [`HoverPad=yes`](/keys/hoverpad/) structure also receives the first [`PadAircr
 
 A structure whose [`Factory=`](/keys/factory/) is `UnitType`, `InfantryType` or `AircraftType`, or one that sets [`UnitRepair=yes`](/keys/unitrepair/), [`Hospital=yes`](/keys/hospital/) or [`Armory=yes`](/keys/armory/), can hold a rally point. Select it and click the ground to set one. Holding the force-move key instead gives the structure a move order, which packs up a structure that names an [`UndeploysInto`](/keys/undeploysinto/) type. [`AltToRally=yes`](/keys/alttorally/) swaps the two.
 
-The rally point is not always the clicked cell. A structure that produces aircraft, and a service depot, record the nearest cell an aircraft could fly to. Every other structure that can produce rally points records the nearest cell where a ground unit could stand, searched within the structure's zone. If there is no such cell, no rally point is set.
+The rally point is not always the clicked cell. An aircraft factory or a service depot records the nearest cell an aircraft could fly to. Any other structure records the nearest cell where infantry could stand, searched within the structure's movement zone. If there is no such cell, no rally point is set.
 
 The cursor refuses a cell outside the playable area. It also refuses a cell in another [movement zone](/glossary/#movement-zone), or on ground that is not passable land, except for an aircraft factory or a service depot.
 
