@@ -40,7 +40,7 @@ d062d1bdb81ade3a code/blight.cpp BuildingLightClass::Serialize(SaveStreamClass&s
 9ecd92cc8da5bb48 code/bounce.h Serialize(S&stream)
 278a286683ff5f1a code/building.cpp BuildingClass::Compute_CRC(CRCEngine&crc)
 9c376dda0ec4141e code/building.cpp BuildingClass::Load(SaveStreamClass&stream)
-f6cf394cf157ce8d code/building.cpp BuildingClass::Serialize(SaveStreamClass&stream)
+a2a0577d63197e14 code/building.cpp BuildingClass::Serialize(SaveStreamClass&stream)
 4f9bc37899ea29c8 code/builtype.cpp BuildingTypeClass::Compute_CRC(CRCEngine&crc)
 94db4b744034b979 code/builtype.cpp BuildingTypeClass::Serialize(SaveStreamClass&stream)
 cd9fe04c3d331584 code/builtype.h Serialize(S&stream)
