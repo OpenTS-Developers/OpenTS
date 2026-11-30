@@ -19,6 +19,6 @@ The choice is settled as the map loads, so nothing in this mission can change it
 
 Place the waypoint this key names. Unlike [`HomeCell`](/keys/homecell/), an unplaced alternate gets no fallback cell, and the view opens on cell `0,0`, the corner of the map. A Debug build stops at a failed assertion instead.
 
-Keep the value between `0` and `100`. A number outside that range reads outside the waypoint table, and the view opens on an unpredictable cell. A Debug build stops at a failed assertion instead.
+Keep the value between `0` and `32766`. A number outside that range reads outside the waypoint table, and the view opens on an unpredictable cell. A Debug build stops at a failed assertion instead.
 
 In multiplayer and skirmish games the view opens on the player's own forces, so this key has no effect there.
