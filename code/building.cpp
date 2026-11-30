@@ -129,6 +129,7 @@
 #include "conquer.h"
 #include "ctrlgroup.h"
 #include "dbgprint.h"
+#include "detmath.h"
 #include "draw.h"
 #include "drive.h"
 #include "dsurface.h"
@@ -1256,7 +1257,7 @@ DirType BuildingClass::Barrel_Pitch(AbstractClass * target) const
 				dr = 1;
 			}
 
-			DirType dir = (int)((std::asin(dr) * 16384.0) * M_2_PI);
+			DirType dir = (int)((DetMath::asin(dr) * 16384.0) * M_2_PI);
 			if (fire.Z < 0) {
 				dir = DirType(DIR_S) - dir;
 			}
@@ -10048,7 +10049,7 @@ void BuildingClass::Draw_Radial_Indicator(void) const
 
 								/// Intersect the spoke with the ellipse, then put the signs
 								/// back on according to which quadrant the angle lands in.
-								double slope = std::tan(angle);
+								double slope = DetMath::tan(angle);
 								double radius_y_sq = radius_y * radius_y;
 								double radius_x_sq = radius_x * radius_x;
 								double xdist = std::sqrt(1.0 / (slope * slope / radius_y_sq + 1.0 / radius_x_sq));

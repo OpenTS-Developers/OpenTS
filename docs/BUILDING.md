@@ -100,6 +100,22 @@ this copy is checked in instead of pinned as a submodule. It holds only the
 LZO1X-1 sources the engine calls; take a later release by extracting it over
 the files already there, in a separate change.
 
+The engine's trigonometry, `pow`, and `log` come from the math sources of
+[musl](https://musl.libc.org) 1.2.5, built as the `muslmath` library. The
+Win32 and x64 C runtimes return different results for some inputs, which takes
+a match between the two builds out of sync, so engine code outside `code/audio`
+and `code/ui` calls these through `code/detmath.h` instead of `<cmath>`. The
+`detmath` test holds their results to fixed values.
+
+The engine needs 28 of musl's files, so they are vendored under
+`thirdparty/musl` instead of pinning the whole C library as a submodule.
+`thirdparty/musl/src/math` holds unmodified copies of the double-precision
+files, and `thirdparty/musl/shim` replaces musl's internal headers for MSVC.
+Twelve of those files carry Sun's fdlibm notices, which
+`thirdparty/licenses/musl-fdlibm.txt` reproduces for the release package. Take a
+later release by copying the same files over these, in a separate change, and
+update that notice file if their notices change.
+
 ## Configure and build
 
 Run these commands from the repository root in PowerShell:

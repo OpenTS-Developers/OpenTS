@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include "detmath.h"
 #include "face.h"
 
 #include <cmath>
@@ -38,8 +39,8 @@ class TVelocity2D
 		{
 			Nonzero_Check();
 			T horizontal_speed = Speed();
-			X = horizontal_speed * std::cos(yaw.As_Radian());
-			Y = -horizontal_speed * std::sin(yaw.As_Radian());
+			X = horizontal_speed * DetMath::cos(yaw.As_Radian());
+			Y = -horizontal_speed * DetMath::sin(yaw.As_Radian());
 		}
 
 		/*
@@ -56,7 +57,7 @@ class TVelocity2D
 
 		DirType Get_Yaw(void) const
 		{
-			return(std::atan2((double)-Y, (double)X));
+			return(DetMath::atan2((double)-Y, (double)X));
 		}
 
 		void Nonzero_Check(void)
@@ -124,12 +125,12 @@ class TVelocity3D : public TVelocity2D<T>
 			double current_pitch = Get_Pitch().As_Radian();
 			T speed = Speed();
 			if (current_pitch != 0) {
-				X /= std::cos(current_pitch);
-				Y /= std::cos(current_pitch);
+				X /= DetMath::cos(current_pitch);
+				Y /= DetMath::cos(current_pitch);
 			}
-			X *= std::cos(pitch.As_Radian());
-			Y *= std::cos(pitch.As_Radian());
-			Z = speed * std::sin(pitch.As_Radian());
+			X *= DetMath::cos(pitch.As_Radian());
+			Y *= DetMath::cos(pitch.As_Radian());
+			Z = speed * DetMath::sin(pitch.As_Radian());
 		}
 
 		/*
@@ -160,7 +161,7 @@ class TVelocity3D : public TVelocity2D<T>
 
 		DirType Get_Pitch(void) const
 		{
-			return(std::atan2((double)Z, Horizontal_Speed()));
+			return(DetMath::atan2((double)Z, Horizontal_Speed()));
 		}
 
 		void Nonzero_Check(void)
@@ -203,9 +204,9 @@ template <typename T>
 TVelocity3D<T>::TVelocity3D(Dir256 pitch, Dir256 yaw, T magnitude)
 	: BASECLASS(
 		TVelocity2D<T>(
-			std::cos(DirType(pitch).As_Radian()) * std::cos(DirType(yaw).As_Radian()) * magnitude,
-			std::cos(DirType(pitch).As_Radian()) * std::sin(DirType(yaw).As_Radian()) * magnitude)),
-		Z(std::sin(DirType(pitch).As_Radian()) * magnitude)
+			DetMath::cos(DirType(pitch).As_Radian()) * DetMath::cos(DirType(yaw).As_Radian()) * magnitude,
+			DetMath::cos(DirType(pitch).As_Radian()) * DetMath::sin(DirType(yaw).As_Radian()) * magnitude)),
+		Z(DetMath::sin(DirType(pitch).As_Radian()) * magnitude)
 {
 }
 
@@ -218,9 +219,9 @@ template <typename T>
 TVelocity3D<T>::TVelocity3D(DirType const & yaw, DirType const & pitch, T magnitude)
 	: BASECLASS(
 		TVelocity2D<T>(
-			std::cos(yaw.As_Radian()) * std::cos(pitch.As_Radian()) * magnitude,
-			std::sin(yaw.As_Radian()) * std::cos(pitch.As_Radian()) * magnitude)),
-		Z(std::sin(pitch.As_Radian()) * magnitude)
+			DetMath::cos(yaw.As_Radian()) * DetMath::cos(pitch.As_Radian()) * magnitude,
+			DetMath::sin(yaw.As_Radian()) * DetMath::cos(pitch.As_Radian()) * magnitude)),
+		Z(DetMath::sin(pitch.As_Radian()) * magnitude)
 {
 }
 
@@ -233,7 +234,7 @@ TVelocity3D<T>::TVelocity3D(DirType const & yaw, DirType const & pitch, T magnit
 template <typename T>
 TVelocity3D<T>::TVelocity3D(double angle, T magnitude)
 {
-	X = magnitude * std::cos(angle);
-	Y = -(magnitude * std::sin(angle));
+	X = magnitude * DetMath::cos(angle);
+	Y = -(magnitude * DetMath::sin(angle));
 	Z = 0;
 }

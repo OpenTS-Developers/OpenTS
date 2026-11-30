@@ -148,6 +148,7 @@
 #include "data.h"
 #include "dbgprint.h"
 #include "ddist.h"
+#include "detmath.h"
 #include "dsurface.h"
 #include "factory.h"
 #include "globals.h"
@@ -7439,7 +7440,7 @@ int HouseClass::Base_Cell_Weight_By_Defense_Coverage(HouseClass const & house, C
 	if (context != FACING_NONE) {
 		int x = cell.X - house.Base.PlacementCenter.X;
 		int y = cell.Y - house.Base.PlacementCenter.Y;
-		DirType dir = DirType(std::atan2((double)-y, (double)x));
+		DirType dir = DirType(DetMath::atan2((double)-y, (double)x));
 		offset = abs(DIR_STEP_8 * context - dir.As_Dir256());
 		if (offset >= DIR_STEP_2) {
 			offset = DIR_MAX - offset;
@@ -7518,7 +7519,7 @@ Cell HouseClass::Where_To_Place_Building(BuildingTypeClass *buildingtype, int (*
 			/// Face away from the mass of the base, so the structure lands on its outside.
 			int x = -(int)occupied_dir.X;
 			int y = -(int)occupied_dir.Y;
-			double angle = std::atan2((double)-y, (double)x);
+			double angle = DetMath::atan2((double)-y, (double)x);
 			DirType dir = DirType(angle);
 			FacingType facing = dir.As_Facing();
 
@@ -7762,7 +7763,7 @@ bool HouseClass::AI_Build_Defense(int nodeindex, DynamicVectorClass<Cell> * cell
 	if (cells != NULL) {
 		for (i = 0; i < cells->Count(); i++) {
 			Cell offset = (*cells)[i] - Base.PlacementCenter;
-			DirType dir = DirType(std::atan2((double)-offset.Y, (double)offset.X));
+			DirType dir = DirType(DetMath::atan2((double)-offset.Y, (double)offset.X));
 			cells2[dir.As_Dir4()].Add((*cells)[i]);
 		}
 	}
@@ -7776,7 +7777,7 @@ bool HouseClass::AI_Build_Defense(int nodeindex, DynamicVectorClass<Cell> * cell
 		if (building->House == this) {
 			Cell offset = building->PositionCell - Base.PlacementCenter;
 			if (offset.X != 0 || offset.Y != 0) {
-				DirType dir = DirType(std::atan2((double)-offset.Y, (double)offset.X));
+				DirType dir = DirType(DetMath::atan2((double)-offset.Y, (double)offset.X));
 				int quadrant = dir.As_Dir4();
 				int air = building->Anti_Air_Defense_Value();
 				int armor = building->Anti_Armor_Defense_Value();

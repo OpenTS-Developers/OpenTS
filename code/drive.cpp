@@ -61,6 +61,7 @@
 #include "_rules.h"
 #include "anim.h"
 #include "cell.h"
+#include "detmath.h"
 #include "foot.h"
 #include "globals.h"
 #include "house.h"
@@ -428,11 +429,11 @@ Matrix3D DriveLocomotionClass::Draw_Matrix(int *key)
 		float val = LinkedTo->TClass->VoxelCenterY;
 		float val2 = LinkedTo->TClass->VoxelCenterX;
 
-		float fcos = std::cos(LinkedTo->AngleRotatedForwards);
-		float fsin = std::sin(LinkedTo->AngleRotatedForwards);
+		float fcos = DetMath::cos(LinkedTo->AngleRotatedForwards);
+		float fsin = DetMath::sin(LinkedTo->AngleRotatedForwards);
 
-		float scos = std::cos(LinkedTo->AngleRotatedSideways);
-		float ssin = std::sin(LinkedTo->AngleRotatedSideways);
+		float scos = DetMath::cos(LinkedTo->AngleRotatedSideways);
+		float ssin = DetMath::sin(LinkedTo->AngleRotatedSideways);
 
 		int num = fabs(ssin) * val + fabs(fsin) * val2;
 

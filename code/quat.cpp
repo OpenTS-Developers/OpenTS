@@ -15,6 +15,7 @@
 
 #include "quat.h"
 
+#include "detmath.h"
 #include "matrix3d.h"
 
 #include <algorithm>
@@ -277,7 +278,7 @@ Quaternion Trackball(float x0, float y0, float x1, float y1, float size)
 	} else if (t < -1.0f) {
 		t = -1.0f;
 	}
-	phi = 2.0 * std::asin((double)t);
+	phi = 2.0 * DetMath::asin((double)t);
 
 	return(Axis_To_Quat(a, phi));
 }
@@ -302,8 +303,8 @@ Quaternion Axis_To_Quat(const Vector3 &a, float phi)
 	q.Y = tmp[1];
 	q.Z = tmp[2];
 
-	q.Scale(std::sin(phi / 2.0f));
-	q.W = std::cos(phi / 2.0f);
+	q.Scale(DetMath::sin(phi / 2.0f));
+	q.W = DetMath::cos(phi / 2.0f);
 
 	return(q);
 }
@@ -375,10 +376,10 @@ Quaternion Slerp(const Quaternion &a, const Quaternion &b, float t)
 			// normal slerp!
 			// The epsilon test bounds cos_t away from one but not from just
 			// outside the domain, where acos would answer with a NaN.
-			theta = std::acos(std::clamp(cos_t, -1.0, 1.0));
-			sin_t = std::sin(theta);
-			beta = std::sin((1.0 - (double)t) * theta) / sin_t;
-			alpha = std::sin((double)t * theta) / sin_t;
+			theta = DetMath::acos(std::clamp(cos_t, -1.0, 1.0));
+			sin_t = DetMath::sin(theta);
+			beta = DetMath::sin((1.0 - (double)t) * theta) / sin_t;
+			alpha = DetMath::sin((double)t * theta) / sin_t;
 		} else {
 			// if q is very close to p, just linearly interpolate
 			// between the two.
@@ -391,8 +392,8 @@ Quaternion Slerp(const Quaternion &a, const Quaternion &b, float t)
 			res[i] = (beta * a[i]) + (alpha * b[i]);
 		}
 	} else {
-		beta = std::sin((1.0 - (double)t) * M_PI_2);
-		alpha = std::sin((double)t * M_PI_2);
+		beta = DetMath::sin((1.0 - (double)t) * M_PI_2);
+		alpha = DetMath::sin((double)t * M_PI_2);
 		/// Interpolate.
 		for (int i = 0; i < 4; i++) {
 			res[i] = (beta * a[i]) + (alpha * b[i]);

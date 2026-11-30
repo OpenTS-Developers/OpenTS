@@ -113,6 +113,31 @@ target_include_directories(lzo
 
 #
 # ---------------------------------------------------------
+# musl math (sin, cos, atan2 and the rest for the simulation)
+# ---------------------------------------------------------
+#
+# A vendored copy of musl's math sources; docs/BUILDING.md records why. The C runtimes of
+# the Win32 and x64 builds round some results differently, which desyncs a match between
+# them, so the engine calls these through code/detmath.h instead. The shim directory stands
+# in for musl's internal headers and comes first, so the sources never see the runtime's
+# <math.h>.
+file(GLOB MUSL_MATH_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/musl/src/math/*.c")
+add_library(muslmath STATIC ${MUSL_MATH_SOURCES})
+target_include_directories(muslmath PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/musl/shim"
+    "${CMAKE_CURRENT_SOURCE_DIR}/musl/src/math"
+)
+
+# Fusing a multiply and an add changes the rounding, so it is never allowed here. clang-cl
+# ignores -ffp-contract=off unless it is passed through /clang:.
+target_compile_options(muslmath PRIVATE
+    $<$<C_COMPILER_ID:MSVC>:/fp:precise /W0>
+    $<$<AND:$<C_COMPILER_ID:Clang>,$<STREQUAL:${CMAKE_C_COMPILER_FRONTEND_VARIANT},MSVC>>:/clang:-ffp-contract=off -w>
+    $<$<AND:$<C_COMPILER_ID:Clang>,$<NOT:$<STREQUAL:${CMAKE_C_COMPILER_FRONTEND_VARIANT},MSVC>>>:-ffp-contract=off -w>
+)
+
+#
+# ---------------------------------------------------------
 # FreeType (font rasterization for RmlUi)
 # ---------------------------------------------------------
 #
