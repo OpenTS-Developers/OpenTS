@@ -23,8 +23,8 @@ DynamicVectorClass<WaypointPathClass *> WaypointPaths;
 
 /// <summary>
 /// Converts a waypoint number into its display name.
-/// This routine builds the short letter label that the scenario data and the map editor
-/// use to identify a waypoint -- "A" through "Z", and then two letter labels beyond that.
+/// This routine builds the letter label that the scenario data and the map editor use to
+/// identify a waypoint -- "A" through "Z", followed by multi-letter labels beyond that.
 /// </summary>
 /// <param name="wp">The waypoint number to convert, or -1 for no waypoint.</param>
 /// <returns>Returns with a pointer to the name, or an empty string if there is no
@@ -33,23 +33,27 @@ DynamicVectorClass<WaypointPathClass *> WaypointPaths;
 /// again.</remarks>
 const char *Waypoint_To_Name(WAYPOINT wp)
 {
-	static char _string[4];
+	enum { CHAR_COUNT = 26 };
 
-	if (wp == -1) {
-		_string[0] = '\0';
-		return(_string);
+	static char buffer[8] {'\0'};
+
+	if (wp < 0) {
+		buffer[0] = '\0';
+		return buffer;
 	}
 
-	const int num_chars = ('Z' - 'A') + 1;
+	++wp;
+	int pos = 7;
 
-	if (wp < num_chars) {
-
-		snprintf(_string, sizeof(_string), "%c", wp + 'A');
-		return(_string);
+	while (wp > 0) {
+		--pos;
+		char m = wp % CHAR_COUNT;
+		if (m == 0) m = CHAR_COUNT;
+		buffer[pos] = m + '@'; // '@' = 'A' - 1
+		wp = (wp - m) / CHAR_COUNT;
 	}
 
-	snprintf(_string, sizeof(_string), "%c%c", (wp / num_chars) + ('A' - 1), (wp % num_chars) + 'A');
-	return(_string);
+	return buffer + pos;
 }
 
 
@@ -63,20 +67,19 @@ const char *Waypoint_To_Name(WAYPOINT wp)
 /// a waypoint label at all.</returns>
 WAYPOINT Waypoint_From_Name(const char *string)
 {
-	WAYPOINT wp = -1;
+	enum { CHAR_COUNT = 26 };
 
-	const int num_chars = ('Z' - 'A') + 1;
+	int n = 0;
+	int len = strlen(string);
 
-	if (isalpha((unsigned char)string[0])) {
+	for (int i = len - 1, j = 1; i >= 0; i--, j *= CHAR_COUNT) {
+		int c = toupper(string[i]);
+		if (c < 'A' || c > 'Z') return -1;
 
-		wp = toupper((unsigned char)string[0]) - 'A';
-
-		if (isalpha((unsigned char)string[1])) {
-			wp = toupper((unsigned char)string[1]) + (wp * num_chars) - ('A' - num_chars);
-		}
+		n += (c - '@') * j; // '@' = 'A' - 1
 	}
 
-	return(wp);
+	return n - 1;
 }
 
 
