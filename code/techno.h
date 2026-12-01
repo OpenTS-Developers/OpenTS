@@ -397,7 +397,7 @@ class TechnoClass :	public RadioClass,
 		 * bonus is derived from its height each time it looks, and a bonus that has grown since
 		 * the last look forces a full reveal rather than an incremental one.
 		 */
-		char SightIncrease;
+		int SightIncrease;
 
 		// Both recruitment permissions default to true and can be set per object in the map.
 		bool IsTeamRecruitable;			// Required by teams whose TeamType currently has Autocreate=no.
