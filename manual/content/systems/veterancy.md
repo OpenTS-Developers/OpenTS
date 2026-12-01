@@ -150,7 +150,7 @@ Ability names are case-insensitive. The table lists all eighteen abilities and t
 | `FIREPOWER` | Weapon damage is multiplied by [`VeteranCombat`](/keys/veterancombat/) plus one. |
 | `SCATTER` | The object scatters from incoming fire even when the owner's units would otherwise hold position. |
 | `ROF` | Reload delay is divided by [`VeteranROF`](/keys/veteranrof/) plus one. |
-| `SIGHT` | For vehicles, infantry and structures, the sight range for the object's rank is multiplied by the rules-wide [`VeteranSight`](/keys/veteransight/#scope-global-rules) plus one. |
+| `SIGHT` | The sight range for the object's rank is multiplied by the rules-wide [`VeteranSight`](/keys/veteransight/#scope-global-rules) plus one. |
 | `CLOAK` | The object cloaks and recloaks without [`Cloakable=yes`](/keys/cloakable/), and stays cloaked while immobilized. |
 | `TIBERIUM_PROOF` | Infantry take no damage from standing in Tiberium, as with [`TiberiumProof=yes`](/keys/tiberiumproof/). |
 | `VEIN_PROOF` | Veins do not damage the object, as with [`ImmuneToVeins=yes`](/keys/immunetoveins/). |
@@ -184,7 +184,7 @@ Set the five bonuses below in `rules.ini` under `[General]`. Each applies only w
 | --- | --- |
 | [`VeteranCombat`](/keys/veterancombat/) | Damage is multiplied by the value plus one, after the house and object firepower biases. |
 | [`VeteranSpeed`](/keys/veteranspeed/) | Speed is multiplied by the value plus one, after the house's ground-speed or air-speed bias. |
-| [`VeteranSight`](/keys/veteransight/#scope-global-rules) | For vehicles, infantry and structures, the sight range for the object's rank is multiplied by the value plus one, after the height bonus. |
+| [`VeteranSight`](/keys/veteransight/#scope-global-rules) | The sight range for the object's rank is multiplied by the value plus one, after any height bonus. |
 | [`VeteranArmor`](/keys/veteranarmor/) | Incoming damage is divided by the value plus one. |
 | [`VeteranROF`](/keys/veteranrof/) | Reload delay is divided by the value plus one. |
 
@@ -196,7 +196,7 @@ Sonic weapons and weapons using fire particles receive no firepower bonus. Sonic
 
 A type can give its veterans and elites their own sight ranges. [`VeteranSight`](/keys/veteransight/#scope-aircrafttype) in the type's section replaces [`Sight=`](/keys/sight/) for its veterans, and [`EliteSight`](/keys/elitesight/) replaces both for its elites. Only a positive value takes effect. An elite whose type leaves `EliteSight` unset or non-positive uses the type's `VeteranSight` when that is positive, and `Sight=` otherwise.
 
-For vehicles, infantry and structures, the `SIGHT` ability then multiplies whichever range applies. Aircraft use the range for their rank and the `SIGHT` multiplier, but not the height multiplier. [Sight range](/systems/map-visibility/#sight-range) gives the full calculation and the ten-cell cap.
+The `SIGHT` ability then multiplies whichever range applies, after the height bonus that only vehicles, infantry and structures get. [Sight range](/systems/map-visibility/#sight-range) gives the full calculation and the ten-cell cap.
 
 ### The elite weapon
 

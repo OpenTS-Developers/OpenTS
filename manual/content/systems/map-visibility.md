@@ -129,14 +129,14 @@ The range starts at the value for the object's rank:
 - Veterans use the type's [`VeteranSight`](/keys/veteransight/#scope-aircrafttype) when it is positive, and `Sight=` otherwise.
 - Elites use the type's [`EliteSight`](/keys/elitesight/) when it is positive, then `VeteranSight` when that is positive, and `Sight=` otherwise.
 
-Vehicles, infantry and structures then apply two multipliers, in this order:
+Two multipliers follow, in this order:
 
-1. **Height.** Sight grows by 10 percent for each whole [`LeptonsPerSightIncrease`](/keys/leptonspersightincrease/) leptons of height. Height is measured from the map's lowest level, so standing on a hill counts. One height level is 104 leptons. With the engine default of 50, each level adds two steps: an object one level up sees 20 percent further, and one four levels up sees 80 percent further.
+1. **Height.** Only vehicles, infantry and structures get this bonus; aircraft skip it. Sight grows by 10 percent for each whole [`LeptonsPerSightIncrease`](/keys/leptonspersightincrease/) leptons of height. Height is measured from the map's lowest level, so standing on a hill counts. One height level is 104 leptons. With the engine default of 50, each level adds two steps: an object one level up sees 20 percent further, and one four levels up sees 80 percent further.
 2. **The `SIGHT` ability.** An object whose rank grants `SIGHT` then multiplies the range by the rules-wide [`VeteranSight`](/keys/veteransight/#scope-global-rules) plus one.
 
 Each multiplication drops any fraction, so the range stays a whole number of cells.
 
-Airborne aircraft use the range for their rank and the `SIGHT` multiplier, but not the height multiplier. A positive rank-specific sight value prevents an aircraft from using the fog-only behavior described below.
+A positive rank-specific sight value prevents an aircraft from using the fog-only behavior described below.
 
 :::caution[Sight range is capped at ten cells]
 A look reaches at most ten cells, whatever the range for the rank, the height bonus and the `SIGHT` multiplier produce. Any range above ten has no further effect.

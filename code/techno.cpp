@@ -9203,7 +9203,7 @@ void TechnoClass::On_Promoted(bool silent)
 
 	// force the techno to look again around itself in case sight range was changed by the promotion.
 	Look();
-
+	
 	if (new_rank == RANK_ROOKIE) return;
 	if (!silent) return;
 	if (!House->Is_Player_Control()) return;
@@ -9218,10 +9218,9 @@ void TechnoClass::On_Promoted(bool silent)
 
 
 /// <summary>
-/// Selects the base sight range stat that this techno should use based on its veterancy.
-/// Does not include bonuses from heights or from the SIGHT ability.
+/// Returns the sight range, in cells, for this object's rank, without the height bonus or
+/// the SIGHT ability multiplier.
 /// </summary>
-/// <returns>The type's sight range based on its veterancy, without any multipliers.</returns>
 int TechnoClass::Get_Sight_Range() const
 {
 	int sight_range = TClass->SightRange;
@@ -9242,11 +9241,10 @@ int TechnoClass::Get_Sight_Range() const
 
 
 /// <summary>
-/// Returns the sight range of this techno after the applicable calculations.
-/// Takes into account the SIGHT ability and, when requested, the height bonus.
+/// Returns the sight range, in cells, for this object's rank, multiplied by the SIGHT
+/// ability bonus when its rank grants that ability. The result is not capped at ten cells.
 /// </summary>
-/// <param name="calculate_height">Whether to apply the height bonus.</param>
-/// <returns>The type's sight range after all relevant calculations.</returns>
+/// <param name="calculate_height">Whether to apply the height bonus stored by the last look.</param>
 int TechnoClass::Get_Sight_Range_Total(bool calculate_height) const
 {
 	int sight_range = Get_Sight_Range();
