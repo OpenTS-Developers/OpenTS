@@ -271,9 +271,6 @@ class BuildingClass : public TechnoClass
 		*/
 		bool HasOpened;
 
-		/// Unused
-		bool UnusedBuildingBool1;
-
 		/*
 		 * If the animations this building is running are the damaged versions, then this flag
 		 * will be true. Taking damage then restarts them only if the form must actually change.
@@ -589,6 +586,7 @@ class BuildingClass : public TechnoClass
 		void Update_Anim_Appearance(void);
 		void Set_Anim_Translucency(int translucency);
 		bool Anim_Active(BAnimType anim) { return(Anims[anim] != NULL); }
+		void Exit_Object_After_Repairs_Done();
 
 		/*
 		**	Scenario and debug support.

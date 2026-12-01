@@ -4502,24 +4502,6 @@ Category:
       source: code/techtype.cpp
       guard: null
     level: TechnoTypeClass
-Cell:
-  key: Cell
-  scopes:
-  - applies_to:
-    - multiplayer settings
-    file: sun.ini
-    section:
-      kind: literal
-      name: SyncBug
-    value_type: string
-    status: generated
-    _provenance:
-      default_candidate: 0,0
-      declared_in: SessionClass
-      member: null
-      source: code/session.cpp
-      guard: null
-    level: SessionClass
 CellAnim:
   key: CellAnim
   scopes:
@@ -4537,6 +4519,24 @@ CellAnim:
       source: code/overtype.cpp
       guard: null
     level: OverlayTypeClass
+CellTagsIgnoreStealth:
+  key: CellTagsIgnoreStealth
+  scopes:
+  - applies_to:
+    - global rules
+    file: rules.ini
+    section:
+      kind: literal
+      name: General
+    value_type: boolean
+    status: generated
+    _provenance:
+      default_candidate: 'yes'
+      declared_in: RulesClass
+      member: IsCellTagsIgnoreStealth
+      source: code/rules.cpp
+      guard: null
+    level: RulesClass
 ChainReaction:
   key: ChainReaction
   scopes:
@@ -5509,24 +5509,6 @@ Conventional:
       source: code/warhead.cpp
       guard: null
     level: WarheadTypeClass
-Coord:
-  key: Coord
-  scopes:
-  - applies_to:
-    - multiplayer settings
-    file: sun.ini
-    section:
-      kind: literal
-      name: SyncBug
-    value_type: string
-    status: generated
-    _provenance:
-      default_candidate: '0'
-      declared_in: SessionClass
-      member: null
-      source: code/session.cpp
-      guard: null
-    level: SessionClass
 Cost:
   key: Cost
   scopes:
@@ -5891,6 +5873,22 @@ Credits:
 Crew:
   key: Crew
   scopes:
+  - applies_to: *id002
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: class
+    status: reviewed
+    _provenance:
+      default_candidate: none
+      declared_in: SideClass
+      member: Crew
+      source: code/side.cpp
+      guard: null
+    note: a side names the survivor type for objects of houses acting as its countries; a side that names
+      none leaves the [General] type in force
+    level: SideClass
   - applies_to:
     - global rules
     file: rules.ini
@@ -5898,7 +5896,7 @@ Crew:
       kind: literal
       name: General
     value_type: class
-    status: generated
+    status: reviewed
     _provenance:
       default_candidate: none
       declared_in: RulesClass
@@ -6375,6 +6373,23 @@ DamageToFirestormDamageCoefficient:
       source: code/rules.cpp
       guard: null
     level: RulesClass
+DamageToInfantry:
+  key: DamageToInfantry
+  scopes:
+  - applies_to: *id020
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: integer
+    status: generated
+    _provenance:
+      default_candidate: '-1'
+      declared_in: TiberiumClass
+      member: DamageToInfantry
+      source: code/tiberium.cpp
+      guard: null
+    level: TiberiumClass
 DamagedDoor:
   key: DamagedDoor
   scopes:
@@ -7387,6 +7402,22 @@ Disableable:
 Disguise:
   key: Disguise
   scopes:
+  - applies_to: *id002
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: class
+    status: reviewed
+    _provenance:
+      default_candidate: none
+      declared_in: SideClass
+      member: Disguise
+      source: code/side.cpp
+      guard: null
+    note: a side names the disguise type for objects of houses acting as its countries; a side that names
+      none leaves the [General] type in force
+    level: SideClass
   - applies_to:
     - global rules
     file: rules.ini
@@ -7394,7 +7425,7 @@ Disguise:
       kind: literal
       name: General
     value_type: class
-    status: generated
+    status: reviewed
     _provenance:
       default_candidate: none
       declared_in: RulesClass
@@ -8243,6 +8274,22 @@ Engineer:
       source: code/infatype.cpp
       guard: null
     level: InfantryTypeClass
+  - applies_to: *id002
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: class
+    status: reviewed
+    _provenance:
+      default_candidate: none
+      declared_in: SideClass
+      member: Engineer
+      source: code/side.cpp
+      guard: null
+    note: a side names its own survivor engineer type; a side that names none leaves the [General] type
+      in force
+    level: SideClass
   - applies_to:
     - global rules
     file: rules.ini
@@ -9397,58 +9444,6 @@ Fraidycat:
       source: code/infatype.cpp
       guard: null
     level: InfantryTypeClass
-Frame:
-  key: Frame
-  scopes:
-  - applies_to:
-    - multiplayer settings
-    file: sun.ini
-    section:
-      kind: literal
-      name: SyncBug
-    value_type: integer
-    status: generated
-    _provenance:
-      default_candidate: null
-      declared_in: SessionClass
-      member: TrapFrame
-      source: code/session.cpp
-      guard: null
-    level: SessionClass
-FreeAfterPlaying:
-  key: FreeAfterPlaying
-  scopes:
-  - applies_to: *id005
-    file: art.ini
-    section:
-      kind: identifier
-      source: object-type
-    value_type: boolean
-    status: generated
-    _provenance:
-      default_candidate: 'no'
-      declared_in: AnimTypeClass
-      member: IsFreeAfterPlaying
-      source: code/animtype.cpp
-      guard: null
-    level: AnimTypeClass
-FreeBuildup:
-  key: FreeBuildup
-  scopes:
-  - applies_to: *id004
-    file: art.ini
-    section:
-      kind: image
-      fallback: object-type
-    value_type: boolean
-    status: generated
-    _provenance:
-      default_candidate: 'no'
-      declared_in: BuildingTypeClass
-      member: IsFreeBuildup
-      source: code/builtype.cpp
-      guard: null
-    level: BuildingTypeClass
 FreeMCV:
   key: FreeMCV
   scopes:
@@ -9482,6 +9477,24 @@ FreeRadar:
       default_candidate: null
       declared_in: ScenarioClass
       member: IsFreeRadar
+      source: code/scenario.cpp
+      guard: null
+    level: ScenarioClass
+FreeRadarOnLowPower:
+  key: FreeRadarOnLowPower
+  scopes:
+  - applies_to:
+    - scenarios
+    file: map file
+    section:
+      kind: literal
+      name: Basic
+    value_type: boolean
+    status: generated
+    _provenance:
+      default_candidate: null
+      declared_in: ScenarioClass
+      member: IsFreeRadarOnLowPower
       source: code/scenario.cpp
       guard: null
     level: ScenarioClass
@@ -17386,24 +17399,6 @@ PrimaryFirePixelOffset:
       source: code/builtype.cpp
       guard: null
     level: BuildingTypeClass
-PrintCRC:
-  key: PrintCRC
-  scopes:
-  - applies_to:
-    - multiplayer settings
-    file: sun.ini
-    section:
-      kind: literal
-      name: SyncBug
-    value_type: integer
-    status: generated
-    _provenance:
-      default_candidate: null
-      declared_in: SessionClass
-      member: TrapPrintCRC
-      source: code/session.cpp
-      guard: null
-    level: SessionClass
 Priority:
   key: Priority
   scopes:
@@ -22530,6 +22525,22 @@ Surface:
 SurvivorDivisor:
   key: SurvivorDivisor
   scopes:
+  - applies_to: *id002
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: integer
+    status: reviewed
+    _provenance:
+      default_candidate: '-1'
+      declared_in: SideClass
+      member: SurvivorDivisor
+      source: code/side.cpp
+      guard: null
+    note: a side stores its own divisor and falls back to the [General] one when the stored value is negative;
+      zero is stored and yields no survivors
+    level: SideClass
   - applies_to:
     - global rules
     file: rules.ini
@@ -22537,7 +22548,7 @@ SurvivorDivisor:
       kind: literal
       name: General
     value_type: integer
-    status: generated
+    status: reviewed
     _provenance:
       default_candidate: '100'
       declared_in: RulesClass
@@ -22705,24 +22716,6 @@ TalkBubbleTime:
       source: code/rules.cpp
       guard: null
     level: RulesClass
-Target:
-  key: Target
-  scopes:
-  - applies_to:
-    - multiplayer settings
-    file: sun.ini
-    section:
-      kind: literal
-      name: SyncBug
-    value_type: integer
-    status: generated
-    _provenance:
-      default_candidate: null
-      declared_in: SessionClass
-      member: target
-      source: code/session.cpp
-      guard: null
-    level: SessionClass
 TargetDistanceCoefficient:
   key: TargetDistanceCoefficient
   scopes:
@@ -23178,6 +23171,22 @@ TechLevel:
 Technician:
   key: Technician
   scopes:
+  - applies_to: *id002
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: class
+    status: reviewed
+    _provenance:
+      default_candidate: none
+      declared_in: SideClass
+      member: Technician
+      source: code/side.cpp
+      guard: null
+    note: a side names the technician type for objects of houses acting as its countries; a side that
+      names none leaves the [General] type in force
+    level: SideClass
   - applies_to:
     - global rules
     file: rules.ini
@@ -23185,7 +23194,7 @@ Technician:
       kind: literal
       name: General
     value_type: class
-    status: generated
+    status: reviewed
     _provenance:
       default_candidate: none
       declared_in: RulesClass
@@ -23819,24 +23828,6 @@ TiberiumToSpawn:
       source: code/terrtype.cpp
       guard: null
     level: TerrainTypeClass
-TiberiumTransmogrify:
-  key: TiberiumTransmogrify
-  scopes:
-  - applies_to:
-    - global rules
-    file: rules.ini
-    section:
-      kind: literal
-      name: General
-    value_type: integer
-    status: generated
-    _provenance:
-      default_candidate: null
-      declared_in: RulesClass
-      member: TiberiumTransmogrify
-      source: code/rules.cpp
-      guard: null
-    level: RulesClass
 TiberiumWildlife:
   key: TiberiumWildlife
   scopes:
@@ -24885,21 +24876,6 @@ Type:
       source: code/suprtype.cpp
       guard: null
     level: SuperWeaponTypeClass
-  - applies_to:
-    - multiplayer settings
-    file: sun.ini
-    section:
-      kind: literal
-      name: SyncBug
-    value_type: string
-    status: reviewed
-    _provenance:
-      default_candidate: NONE
-      declared_in: SessionClass
-      member: null
-      source: code/session.cpp
-      guard: null
-    level: SessionClass
   - applies_to:
     - Sounds
     file: sound01.ini
@@ -26476,13 +26452,27 @@ WallBuildSpeedCoefficient:
 WallOwner:
   key: WallOwner
   scopes:
+  - applies_to: *id004
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: boolean
+    status: reviewed
+    _provenance:
+      default_candidate: 'yes'
+      declared_in: BuildingTypeClass
+      member: IsWallOwner
+      source: code/builtype.cpp
+      guard: null
+    level: BuildingTypeClass
   - applies_to: *id010
     file: rules.ini
     section:
       kind: identifier
       source: object-type
     value_type: boolean
-    status: generated
+    status: reviewed
     _provenance:
       default_candidate: 'yes'
       declared_in: HouseTypeClass
