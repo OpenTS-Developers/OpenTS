@@ -1460,7 +1460,7 @@ int AircraftClass::Do_MISSION_MOVE_Carryall(void)
 			}
 
 			if (!Locomotion->Is_Powered()) {
-				return 1;
+				return(1);
 			}
 
 			Locomotion->Move_To(NavCom->Center_Coord());

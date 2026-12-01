@@ -10,4 +10,4 @@ credit:
 - JoyfulShush
 ---
 
-An aircraft other than a carryall dropped a move order given while an ion storm held it on the ground, and stayed where it was until ordered again. The order now stays with the aircraft, which takes off and carries it out once its power returns.
+An aircraft dropped a move order given while an ion storm held it on the ground, and stayed where it was until ordered again. The order now stays with the aircraft, which takes off and carries it out once its power returns.
