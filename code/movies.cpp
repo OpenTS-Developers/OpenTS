@@ -129,7 +129,7 @@ static VQHandle * Open_Movie(char const * name, int volume, bool fullscreen)
 }
 
 
-static void Bind_Movie_Surface(VQHandle * handle, Surface * surface, Rect rect1, Rect rect2)
+static void Bind_Movie_Surface(VQHandle * handle, Surface * surface, Rect initial_rect, Rect stretch_rect)
 {
 	int width = handle->VQA->Get_VQA_Width();
 	int height = handle->VQA->Get_VQA_Height();
@@ -139,19 +139,19 @@ static void Bind_Movie_Surface(VQHandle * handle, Surface * surface, Rect rect1,
 		cmode = 1;
 	}
 
-	if (rect1 == Rect(0,0,0,0)) {
-		rect1 = Rect(Point2D(0, 0), width, height);
+	if (initial_rect == Rect(0,0,0,0)) {
+		initial_rect = Rect(Point2D(0, 0), width, height);
 	}
 
-	if (rect2 == Rect(0,0,0,0)) {
-		rect2.Set((surface->Get_Width() - width) / 2, (surface->Get_Height() - height) / 2, width, height);
+	if (stretch_rect == Rect(0,0,0,0)) {
+		stretch_rect.Set((surface->Get_Width() - width) / 2, (surface->Get_Height() - height) / 2, width, height);
 	}
 
 	Rect irect1(0, 0, width, height);
 	Rect irect2(0, 0, surface->Get_Width(), surface->Get_Height());
 
-	handle->InitialRect = Intersect(rect1, irect1);
-	handle->StretchRect = Intersect(rect2, irect2);
+	handle->InitialRect = Intersect(initial_rect, irect1);
+	handle->StretchRect = Intersect(stretch_rect, irect2);
 
 	if (cmode == 1 || cmode == 4) {
 		handle->VQA->Set_Primary_Color_Mode(DSurface::Get_Primary_Color_Mode());
@@ -171,20 +171,20 @@ static void Bind_Movie_Surface(VQHandle * handle, Surface * surface, Rect rect1,
 /// </summary>
 /// <param name="name">Name of the movie file to play.</param>
 /// <param name="surface">The surface the movie frames will be drawn to.</param>
-/// <param name="rect1">The part of the movie frame to show. An empty rectangle takes the
-/// whole frame.</param>
-/// <param name="rect2">The area of the surface to show it in. An empty rectangle centers the
-/// movie on the surface.</param>
+/// <param name="initial_rect">The part of the movie frame to show. An empty rectangle takes
+/// the whole frame.</param>
+/// <param name="stretch_rect">The area of the surface to show it in. An empty rectangle
+/// centers the movie on the surface.</param>
 /// <param name="volume">Volume to play the movie's sound track at.</param>
 /// <param name="fullscreen">Should each finished frame go straight to the screen rather than
 /// wait for the normal screen update?</param>
 /// <returns>Returns with a pointer to the movie created. Otherwise, NULL is returned if the
 /// file is missing or the movie could not be opened.</returns>
-VQHandle * Movie_Create(char const * name, Surface * surface, Rect rect1, Rect rect2, int volume, bool fullscreen)
+VQHandle * Movie_Create(char const * name, Surface * surface, Rect initial_rect, Rect stretch_rect, int volume, bool fullscreen)
 {
 	VQHandle * handle = Open_Movie(name, volume, fullscreen);
 	if (handle != NULL) {
-		Bind_Movie_Surface(handle, surface, rect1, rect2);
+		Bind_Movie_Surface(handle, surface, initial_rect, stretch_rect);
 	}
 	return(handle);
 }
