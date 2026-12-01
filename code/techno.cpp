@@ -5263,7 +5263,7 @@ ResultType TechnoClass::Take_Damage(int & damage, int distance, WarheadTypeClass
 					bool retaliate = In_Range(target, which);
 					if (!retaliate) {
 						if (House->Is_Human_Player()) {
-							retaliate = ((double)(int)Distance(target->Center_Coord()) <= ((double)TClass->SightRange + 0.5) * CELL_LEPTON);
+							retaliate = ((double)(int)Distance(target->Center_Coord()) <= ((double)Get_Sight_Range() + 0.5) * CELL_LEPTON);
 						} else {
 							retaliate = true;
 						}
@@ -8050,10 +8050,7 @@ void TechnoClass::Look(bool incremental, bool dontmap)
 		}
 		SightIncrease = sight_increase;
 
-		int sight_range = TClass->SightRange * (SightIncrease * 0.01 + 1.0);
-		if (Has_Ability(ABILITY_SIGHT) && Rule->VeteranSight != 0.0) {
-			sight_range *= Rule->VeteranSight + 1;
-		}
+		int sight_range = Get_Sight_Range_Total(true);
 
 		if (sight_range) {
 			Map.Sight_From(PositionCoord, sight_range, House, incremental, dontmap);
@@ -9217,4 +9214,48 @@ void TechnoClass::On_Promoted(bool silent)
 	Speak(Rule->VoxUnitPromoted);
 	Sound_Effect(sound, PositionCoord);
 	FlashCount = flash_count;
+}
+
+
+/// <summary>
+/// Returns the sight range, in cells, for this object's rank, without the height bonus or
+/// the SIGHT ability multiplier.
+/// </summary>
+int TechnoClass::Get_Sight_Range() const
+{
+	int sight_range = TClass->SightRange;
+	if (Veterancy.Is_Elite()) {
+		if (TClass->EliteSightRange > 0) {
+			sight_range = TClass->EliteSightRange;
+		} else if (TClass->VeteranSightRange > 0) {
+			sight_range = TClass->VeteranSightRange;
+		}
+	} else if (Veterancy.Is_Veteran()) {
+		if (TClass->VeteranSightRange > 0) {
+			sight_range = TClass->VeteranSightRange;
+		}
+	}
+
+	return sight_range;
+}
+
+
+/// <summary>
+/// Returns the sight range, in cells, for this object's rank, multiplied by the SIGHT
+/// ability bonus when its rank grants that ability. The result is not capped at ten cells.
+/// </summary>
+/// <param name="calculate_height">Whether to apply the height bonus stored by the last look.</param>
+int TechnoClass::Get_Sight_Range_Total(bool calculate_height) const
+{
+	int sight_range = Get_Sight_Range();
+
+	if (calculate_height) {
+		sight_range *= (SightIncrease * 0.01 + 1.0);
+	}
+
+	if (Has_Ability(ABILITY_SIGHT) && Rule->VeteranSight != 0.0) {
+		sight_range *= Rule->VeteranSight + 1;
+	}
+
+	return sight_range;
 }
