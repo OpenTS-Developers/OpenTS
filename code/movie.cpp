@@ -195,7 +195,7 @@ void Play_Movie(VQType vq, ThemeType theme, bool clrscrn, bool stretch)
 
 /// <summary>
 /// Plays a movie on the sidebar.
-/// This routine queues the movie up to play within the sidebar surface while the game
+/// This routine queues the movie up to play in the radar pane while the game
 /// carries on around it. A missing movie is quietly ignored, and so is a game outside a
 /// campaign unless the launch file asked for movies.
 /// </summary>
@@ -204,7 +204,7 @@ void Play_Ingame_Movie(const char * name)
 {
 	bool notavailable = CCFileClass(name).Is_Available() == false;
 	if (!notavailable && (Session.Type == GAME_NORMAL || Session.Options.PlayMovies)) {
-		VQHandle * vqa = Movie_Create(name, SidebarSurface, Rect(0,0,0,0), SidebarSurface->Get_Rect(), 255, false);
+		VQHandle * vqa = Movie_Create_Offscreen(name, SidebarSurface->Bytes_Per_Pixel(), 255);
 		if (vqa != NULL) {
 			Movie_Queue_Ingame(vqa);
 		}
