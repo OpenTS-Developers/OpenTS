@@ -1,13 +1,14 @@
 ---
-title: Keep the last radar movie frame visible while paused
+title: Keep a paused radar movie visible
 category: fix
-release: 0.2.0
+release: 0.3.0
 targets:
-  - type: format
-    id: vqa
+  - type: action
+    id: TACTION_PLAY_INGAME_MOVIE
     effect: changed
 credit:
   - Belonit
+  - ZivDero
 ---
 
-Paused in-game movies now remain visible in the radar pane. Playback resumes from the same frame when the game is unpaused.
+A full redraw of the radar pane no longer erases the movie playing in it. A paused movie stays visible, such as while the options menu is open in a campaign, where its picture used to disappear until the movie resumed.
