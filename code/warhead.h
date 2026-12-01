@@ -217,4 +217,8 @@ class WarheadTypeClass : public AbstractTypeClass
 		 */
 		bool IsVeinhole;
 
+		/*
+		 * Can this warhead damage friendly units?
+		 */
+		bool IsAffectsAllies;
 };

@@ -4970,6 +4970,10 @@ void TechnoClass::Set_Owner(HouseClass * newowner)
  *=============================================================================================*/
 ResultType TechnoClass::Take_Damage(int & damage, int distance, WarheadTypeClass const * warhead, TechnoClass * source, bool forced, bool no_crew)
 {
+	if (!Should_Take_Damage(source, warhead)) {
+		return(RESULT_NONE);
+	}
+
 	UnitClass const * unit = dynamic_cast<UnitClass const *>(this);
 	if (unit != nullptr && unit->DeathCounter >= 0) {
 		return(RESULT_NONE);
@@ -9217,4 +9221,25 @@ void TechnoClass::On_Promoted(bool silent)
 	Speak(Rule->VoxUnitPromoted);
 	Sound_Effect(sound, PositionCoord);
 	FlashCount = flash_count;
+}
+
+
+/// <summary>
+/// Returns whether this techno should take damage from a warhead. This requires a source to evaluate against.
+/// </summary>
+/// <param name="source">Optional. The techno that is associated with the warhead, usually the one firing it.</param>
+/// <param name="warhead">The warhead that dealt the damage.</param>
+bool TechnoClass::Should_Take_Damage(const TechnoClass* source, const WarheadTypeClass* warhead) 
+{
+	if (!source) {
+		return true;
+	}
+
+	if (!warhead->IsAffectsAllies) {
+		if (source->House->Is_Ally(House)) {
+			return false;
+		}
+	}
+
+	return true;
 }

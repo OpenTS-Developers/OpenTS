@@ -111,7 +111,8 @@ WarheadTypeClass::WarheadTypeClass(char const * ininame) :
 	IsRocker(false),
 	IsBright(false),
 	IsEMEffect(false),
-	IsVeinhole(false)
+	IsVeinhole(false),
+	IsAffectsAllies(true)
 {
 	Create_ID();
 
@@ -187,6 +188,7 @@ bool WarheadTypeClass::Read_INI(CCINIClass const & ini)
 
 		ProneDamage = ini.Get_Float(Name(), "ProneDamage", ProneDamage);
 		IsVeinhole = ini.Get_Bool(Name(), "Veinhole", IsVeinhole);
+		IsAffectsAllies = ini.Get_Bool(Name(), "AffectsAllies", IsAffectsAllies);
 
 		char buffer[128];
 		if (ini.Get_String(Name(), "Verses", "100%%,100%%,100%%,100%%,100%%", buffer, sizeof(buffer))) {
@@ -243,6 +245,7 @@ void WarheadTypeClass::Compute_CRC(CRCEngine &crc) const
 	crc(IsBright);
 	crc(IsEMEffect);
 	crc(IsVeinhole);
+	crc(IsAffectsAllies);
 }
 
 
@@ -284,6 +287,7 @@ void WarheadTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsBright);
 	stream.Serialize(IsEMEffect);
 	stream.Serialize(IsVeinhole);
+	stream.Serialize(IsAffectsAllies);
 }
 
 
