@@ -5738,6 +5738,9 @@ void Delete_All_Objects(void)
 	IonBlastClass::Delete_All();
 	MoveFlashClass::Clear_All();
 
+	while (Campaigns.Count()) {
+		delete Campaigns[0];
+	}
 	while (AbstractTypes.Count()) {
 		delete AbstractTypes[0];
 	}

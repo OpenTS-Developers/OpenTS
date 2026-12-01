@@ -3782,13 +3782,39 @@ ClassID Tactical::Class_ID(void) const
 
 
 /// <summary>
+/// Writes the tactical map's members to the save stream. The record has no swizzle identity,
+/// since no saved pointer can name the map.
+/// </summary>
+/// <returns>bool; Was the record written whole?</returns>
+bool Tactical::Save(SaveStreamClass & stream, bool)
+{
+	Serialize(stream);
+	return(!stream.Was_Error());
+}
+
+
+/// <summary>
+/// Reads the tactical map's members back from the save stream.
+/// </summary>
+/// <returns>bool; Was the record read whole?</returns>
+bool Tactical::Load(SaveStreamClass & stream)
+{
+	char const * const outertype = stream.Context_Type();
+	SwizzleIDType const outerid = stream.Context_ID();
+	stream.Set_Context(typeid(*this).name(), 0);
+	Serialize(stream);
+	stream.Set_Context(outertype, outerid);
+
+	return(!stream.Was_Error());
+}
+
+
+/// <summary>
 /// Lists the members the tactical map carries.
 /// </summary>
 /// <param name="stream">The stream carrying the members.</param>
 void Tactical::Serialize(SaveStreamClass & stream)
 {
-	BASECLASS::Serialize(stream);
-
 	stream.Serialize(ScreenText);
 	stream.Serialize(LastAIFrame);
 	stream.Serialize(TacPixelX);

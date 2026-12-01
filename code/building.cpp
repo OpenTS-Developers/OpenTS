@@ -8976,7 +8976,7 @@ void BuildingClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(TurretIndex);
 	stream.Serialize(BuildingLight);
 	stream.Serialize(GateTimer);
-	// LightSource -- the lighting is rebuilt from scratch, so Post_Load drops it.
+	stream.Serialize(LightSource);
 	stream.Serialize(LaserFenceFrame);
 	stream.Serialize(FirestormWallFrame);
 	stream.Serialize(BuildingStage);
@@ -9016,16 +9016,13 @@ void BuildingClass::Serialize(SaveStreamClass & stream)
 
 
 /// <summary>
-/// Enters this building in the target tracker under the identity it was saved with, and
-/// lets go of the light source it was tinting the terrain with.
+/// Enters this building in the target tracker under the identity it was saved with.
 /// </summary>
 void BuildingClass::Post_Load(void)
 {
 	BASECLASS::Post_Load();
 
 	TargetTracker.Add_Index(Fetch_ID(), this);
-
-	LightSource = NULL;
 }
 
 

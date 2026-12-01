@@ -15125,7 +15125,6 @@ Name:
     - AnimType
     - BuildingType
     - BulletType
-    - Campaign
     - HouseType
     - InfantryType
     - IsometricTileType
