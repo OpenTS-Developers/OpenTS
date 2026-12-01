@@ -935,7 +935,7 @@ bool DriveLocomotionClass::While_Moving(bool just_started)
 		Stop_Driver();
 
 		TubeType tubenum = (TubeType)LinkedTo->Get_Cell_Ptr()->Tube;
-		if (tubenum >= TUBE_FIRST && tubenum < Tubes.Count()) {
+		if (tubenum >= TUBE_FIRST && tubenum < Tubes.Count() && !Tubes[tubenum]->Dirs.empty()) {
 			TubeClass * tube = Tubes[tubenum];
 			Cell c = tube->Exit;
 			HeadToCoord = c.As_Coord();
@@ -944,7 +944,7 @@ bool DriveLocomotionClass::While_Moving(bool just_started)
 			LinkedTo->CurrentTubeDir = FACING_FIRST;
 			LinkedTo->LastTubeCoord = Map[Adjacent_Cell((Cell)tube->Enter, tube->Dirs[0])].Cell_Coord();
 			int current_height = Map.Get_Height_GL(LinkedTo->PositionCoord);
-			int count = tube->Count;
+			int count = (int)tube->Dirs.size();
 			c = tube->Exit;
 			LinkedTo->LastTubeCoord.Z = current_height + (Map.Get_Height_GL(c) - current_height) / count;
 			IsDriving = true;
