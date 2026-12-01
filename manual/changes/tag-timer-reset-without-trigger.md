@@ -1,7 +1,7 @@
 ---
 title: Survive a variable change while a tag has lost its trigger
 category: fix
-release: 0.2.0
+release: 0.3.0
 targets:
 - type: system
   id: trigger-springing
