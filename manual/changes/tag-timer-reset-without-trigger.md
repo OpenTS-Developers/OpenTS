@@ -1,5 +1,5 @@
 ---
-title: Survive a variable change while a tag has lost its trigger
+title: Stop a variable change crashing after a tag loses its triggers
 category: fix
 release: 0.3.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [gibbo101]
 ---
 
-A tag whose trigger has been destroyed keeps a null trigger when the destroyed one had no linked trigger to take its place. A trigger action that set a local or global variable then restarted every tag's timed events through that null trigger and crashed the game. The reset now skips a tag without a trigger, so the action completes and the other tags' timers restart as before.
+Changing a global or local variable no longer crashes the game when a tag has lost all its triggers, for example after Destroy Trigger removed its only trigger. The Global Set, Global Clear, Local Set, and Local Clear trigger actions and the Set local and Clear local team script missions all crashed in that state when they changed the variable's value. Elapsed time events tied to the variable on other tags still restart as before.
