@@ -559,14 +559,8 @@ void UnitTypeClass::Compute_CRC(CRCEngine & crc) const
 	crc(IsLimpetDrone);
 	crc(IsMobileEMP);
 	crc(IsCoreDefender);
-	crc(DeathFrames);
 	crc((int)MaxCharge);
 	crc(StartCharge);
-	for (int i = 0; i < FIRING_SYNC_FRAME_MAX; i++) {
-		crc(FiringSyncFrame[i]);
-	}
-	crc(MaxDeathCounter);
-	crc(FiringFrames);
 }
 
 
