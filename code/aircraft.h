@@ -180,6 +180,8 @@ class AircraftClass : public FootClass, public IFlyControl
 		 * strafing pass costs one round however many shots it fires.
 		 */
 		bool IsToSpendAmmo;
+		int VoxelFiringStartStage;
+		int VoxelFiringSyncDelay;
 
 		/*
 		**	If this is a passenger carrying aircraft then this flag will be set. This is
@@ -224,6 +226,7 @@ class AircraftClass : public FootClass, public IFlyControl
 
 		int Do_MISSION_MOVE_Carryall(void);
 		int Do_MISSION_MOVE_Normal(void);
+		bool Start_Or_Check_Voxel_Firing_Sync(void);
 
 		/*
 		 * This is the name of the scenario INI section that lists the aircraft to be
