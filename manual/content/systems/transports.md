@@ -49,7 +49,9 @@ Two ways into a hold skip every test above:
 
 An ordered passenger moves onto the cell the transport stands on and is tested again when it arrives. A vehicle repeats the `IsVehicleTransport` and size tests. An infantry passenger repeats the ally and size tests, and at a vehicle transport also the water-or-shore test.
 
-Several passengers can be sent to a transport that has room for only one of them. Only those that still fit when they arrive get in.
+A vehicle ordered onto a transport that another passenger is boarding moves to a free cell near the transport and waits there. When the transport is free, the vehicle repeats the admission tests above. A vehicle that passes drives onto the transport; one that fails stops where it is.
+
+Several infantry can be sent to a transport that has room for only one of them. Only those that still fit when they arrive get in.
 
 A passenger that passes is taken off the map into the hold. An infantry passenger that is refused steps aside and stands guard.
 
