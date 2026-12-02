@@ -207,13 +207,9 @@ bool Counts_As_Civ_Evac(ObjectClass const * candidate)
  *=============================================================================================*/
 AircraftClass::AircraftClass(AircraftTypeClass const * type, HouseClass * house) :
 	BASECLASS(house),
-	Class((AircraftTypeClass *)type),
 	IsToSpendAmmo(false),
-	VoxelFiringStartStage(-1),
-	VoxelFiringSyncDelay(-1),
+	Class((AircraftTypeClass *)type),
 	Passenger(false),
-	IsKamikaze(false),
-	field_35B(false),
 	IsLockedStraight(false),
 	SightTimer(0),
 	AttacksRemaining(1),
@@ -385,8 +381,12 @@ void AircraftClass::Draw_It(Point2D const & xpoint, Rect const & cliprect) const
 		int key = 0;
 		int height = HeightAGL;
 
-		bool occupies_cell = Occupies_Cells();
-		((AircraftClass &)*this).IsOccupyingCell = false;
+		// The shadow is drawn with the aircraft at ground or bridge level. The height is written
+		// straight to the coordinate, since the HeightAGL setter takes the aircraft off the map
+		// and puts it back, and a draw must not change the map.
+		AircraftClass & self = const_cast<AircraftClass &>(*this);
+		int const flying_z = Position.Z;
+		int const ground_z = Map.Get_Height_GL(PositionCoord) + (IsOnBridge ? BRIDGE_LEPTON_HEIGHT : 0);
 
 		CellClass * cellptr = &Map[Get_Coord()];
 
@@ -398,7 +398,7 @@ void AircraftClass::Draw_It(Point2D const & xpoint, Rect const & cliprect) const
 				(cellptr->IsBridgeEastWest && cellptr->Adjacent_Cell(FACING_N).IsUnderBridge ||
 				!cellptr->IsBridgeEastWest && cellptr->Adjacent_Cell(FACING_W).IsUnderBridge)) {
 
-				((AircraftClass &)*this).HeightAGL = BRIDGE_LEPTON_HEIGHT;
+				self.Position.Z = ground_z + BRIDGE_LEPTON_HEIGHT;
 				shadow.Y -= TacticalMap->Z_Lepton_To_Pixel(BRIDGE_LEPTON_HEIGHT);
 			} else {
 				draw_on_ground = true;
@@ -406,7 +406,7 @@ void AircraftClass::Draw_It(Point2D const & xpoint, Rect const & cliprect) const
 		}
 
 		if (draw_on_ground) {
-			((AircraftClass &)*this).HeightAGL = 0;
+			self.Position.Z = ground_z;
 		}
 
 		/*
@@ -416,8 +416,7 @@ void AircraftClass::Draw_It(Point2D const & xpoint, Rect const & cliprect) const
 		matrix = Locomotion->Shadow_Matrix(&key);
 		Draw_Voxel_Shadow(Class->Voxel, 0, key, &Class->ShadowVoxelIndex, cliprect, shadow, Get_Isometric_View_Matrix() * matrix, true);
 
-		((AircraftClass &)*this).HeightAGL = height;
-		((AircraftClass &)*this).IsOccupyingCell = occupies_cell;
+		self.Position.Z = flying_z;
 
 		TacticalMap->Add_To_Selectables((AircraftClass *)this, point);
 
@@ -436,38 +435,7 @@ void AircraftClass::Draw_It(Point2D const & xpoint, Rect const & cliprect) const
 		*/
 		key = -1;
 		matrix = Locomotion->Draw_Matrix(&key);
-		bool const is_moving = HeightAGL > 0 || Locomotion->Is_Moving();
-		int voxel_frame = 0;
-		int sequence_frame = -1;
-		if (Strength <= 0) {
-			sequence_frame = Class->Fetch_Voxel_Sequence_Frame(
-				VOXEL_SEQUENCE_DEATH,
-				Fetch_Stage() / std::max(Class->VoxelSequenceDeathFrameRate, 1)
-			);
-		} else if (VoxelFiringSyncDelay >= 0) {
-			sequence_frame = Class->Fetch_Voxel_Sequence_Frame(
-				VOXEL_SEQUENCE_FIRING,
-				VoxelFiringSyncDelay / 2
-			);
-		} else if (VoxelFiringStartStage >= 0) {
-			int const firing_progress = std::max(Fetch_Stage() - VoxelFiringStartStage, 0) / 2;
-			if (firing_progress < Class->VoxelSequenceFrames[VOXEL_SEQUENCE_FIRING]) {
-				sequence_frame = Class->Fetch_Voxel_Sequence_Frame(VOXEL_SEQUENCE_FIRING, firing_progress);
-			}
-		}
-		if (sequence_frame < 0 && is_moving) {
-			sequence_frame = Class->Fetch_Voxel_Sequence_Frame(VOXEL_SEQUENCE_WALK, Fetch_Stage());
-		} else if (sequence_frame < 0) {
-			sequence_frame = Class->Fetch_Voxel_Sequence_Frame(VOXEL_SEQUENCE_STANDING, Fetch_Stage());
-			if (sequence_frame < 0) {
-				sequence_frame = Class->Fetch_Voxel_Sequence_Frame(VOXEL_SEQUENCE_WALK, 0);
-			}
-		}
-		if (sequence_frame >= 0) {
-			voxel_frame = sequence_frame;
-		}
-
-		Draw_Voxel(Class->Voxel, voxel_frame, key, &Class->VoxelIndex, cliprect, point, Get_Isometric_View_Matrix() * matrix, newbrightness, SHAPE_NORMAL);
+		Draw_Voxel(Class->Voxel, 0, key, &Class->VoxelIndex, cliprect, point, Get_Isometric_View_Matrix() * matrix, newbrightness, SHAPE_NORMAL);
 	}
 
 	/*
@@ -610,8 +578,6 @@ void AircraftClass::AI(void)
 			Assign_Target(NULL);
 		}
 	}
-
-	VoxelFiringSyncDelay = std::max(-1, VoxelFiringSyncDelay - 1);
 
 	/*
 	**	Perform any base class AI processing. If during this process, the aircraft was
@@ -956,7 +922,7 @@ int AircraftClass::Do_MISSION_RETREAT(void)
 		default:
 			break;
 	}
-	return(MissionControl[Mission].Normal_Delay() + Random_Pick(0, 2));
+	return(Rule->MissionControl[Mission].Normal_Delay() + Random_Pick(0, 2));
 #endif
 }
 
@@ -1125,10 +1091,6 @@ BulletClass * AircraftClass::Fire_At(AbstractClass * target, int which)
 	BulletClass * bullet = BASECLASS::Fire_At(target, which);
 
 	if (bullet) {
-		if (Class->IsVoxel && Class->VoxelSequenceFrames[VOXEL_SEQUENCE_FIRING] > 0
-			&& VoxelFiringSyncDelay < 0) {
-			VoxelFiringStartStage = Fetch_Stage();
-		}
 
 		if (bullet->Class->ROT == 0) {
 			bullet->Velocity.Set_Speed(Locomotion->Apparent_Speed());
@@ -1312,6 +1274,10 @@ int AircraftClass::Do_MISSION_MOVE_Normal(void)
 				Enter_Idle_Mode();
 				return(1);
 			} else {
+				if (!Locomotion->Is_Powered()) {
+					return(1);
+				}
+
 				Locomotion->Move_To(NavCom->Destination_Coord());
 				Status = FLY_TO_LZ;
 				return(1);
@@ -1492,6 +1458,11 @@ int AircraftClass::Do_MISSION_MOVE_Carryall(void)
 				Enter_Idle_Mode();
 				return(1);
 			}
+
+			if (!Locomotion->Is_Powered()) {
+				return(1);
+			}
+
 			Locomotion->Move_To(NavCom->Center_Coord());
 			Status = FLY_TO_LZ;
 			return(1);
@@ -2326,11 +2297,8 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 					break;
 
 				case FIRE_OK:
+					IsToSpendAmmo = true;
 					if (In_Range(TarCom)) {
-						if (!Start_Or_Check_Voxel_Firing_Sync()) {
-							return(1);
-						}
-						IsToSpendAmmo = true;
 						Fire_At(TarCom, 0);
 					}
 					Map[TarCom->Center_Coord()].Incoming(PositionCoord, true);
@@ -2391,9 +2359,6 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 
 				case FIRE_OK:
 					if (In_Range(TarCom)) {
-						if (!Start_Or_Check_Voxel_Firing_Sync()) {
-							return(1);
-						}
 						Fire_At(TarCom, 0);
 					}
 					Map[TarCom->Center_Coord()].Incoming(PositionCoord, true);
@@ -2426,11 +2391,6 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 			}
 			switch (Can_Fire(TarCom, 0)) {
 				case FIRE_OK:
-					if (In_Range(TarCom) && !Start_Or_Check_Voxel_Firing_Sync()) {
-						return(1);
-					}
-					break;
-
 				case FIRE_FACING:
 				case FIRE_CLOAKED:
 					break;
@@ -2461,11 +2421,6 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 			}
 			switch (Can_Fire(TarCom, 0)) {
 				case FIRE_OK:
-					if (In_Range(TarCom) && !Start_Or_Check_Voxel_Firing_Sync()) {
-						return(1);
-					}
-					break;
-
 				case FIRE_FACING:
 				case FIRE_CLOAKED:
 					break;
@@ -2496,11 +2451,6 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 			}
 			switch (Can_Fire(TarCom, 0)) {
 				case FIRE_OK:
-					if (In_Range(TarCom) && !Start_Or_Check_Voxel_Firing_Sync()) {
-						return(1);
-					}
-					break;
-
 				case FIRE_FACING:
 				case FIRE_CLOAKED:
 					break;
@@ -2531,11 +2481,6 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 			}
 			switch (Can_Fire(TarCom, 0)) {
 				case FIRE_OK:
-					if (In_Range(TarCom) && !Start_Or_Check_Voxel_Firing_Sync()) {
-						return(1);
-					}
-					[[fallthrough]];
-
 				case FIRE_FACING:
 				case FIRE_RANGE:
 				case FIRE_CLOAKED:
@@ -3567,32 +3512,6 @@ FireErrorType AircraftClass::Can_Fire(AbstractClass * target, int which) const
 }
 
 
-bool AircraftClass::Start_Or_Check_Voxel_Firing_Sync(void)
-{
-	if (!Class->IsVoxel) {
-		return(true);
-	}
-
-	int const firing_frames = Class->VoxelSequenceFrames[VOXEL_SEQUENCE_FIRING];
-	WeaponTypeClass const * weapon = Get_Class_Weapon_Data(0)->Weapon;
-	if (firing_frames <= 0 || weapon == NULL || weapon->Burst <= 0) {
-		return(true);
-	}
-
-	int const burst = BurstIndex % weapon->Burst;
-	if (burst >= TechnoTypeClass::FIRING_SYNC_FRAME_MAX
-		|| Class->FiringSyncFrame[burst] == -1) {
-		return(true);
-	}
-
-	if (VoxelFiringSyncDelay < 0) {
-		VoxelFiringSyncDelay = 2 * firing_frames - 1;
-		VoxelFiringStartStage = -1;
-	}
-	return(VoxelFiringSyncDelay == Class->FiringSyncFrame[burst]);
-}
-
-
 /***********************************************************************************************
  * AircraftClass::Assign_Destination -- Assigns movement destination to the object.            *
  *                                                                                             *
@@ -3797,7 +3716,7 @@ void AircraftClass::Look(bool incremental, bool dont_map)
 		return;
 	}
 
-	int sight_range = Class->SightRange;
+	int sight_range = Get_Sight_Range_Total(false);
 	if (HeightAGL == 0) {
 		sight_range = 1;
 	}
@@ -4000,12 +3919,8 @@ void AircraftClass::Serialize(SaveStreamClass & stream)
 	BASECLASS::Serialize(stream);
 
 	stream.Serialize(Class);
-	stream.Serialize(VoxelFiringStartStage);
-	stream.Serialize(VoxelFiringSyncDelay);
 	stream.Serialize(IsToSpendAmmo);
 	stream.Serialize(Passenger);
-	stream.Serialize(IsKamikaze);
-	stream.Serialize(field_35B);
 	stream.Serialize(IsLockedStraight);
 	stream.Serialize(SightTimer);
 	stream.Serialize(AttacksRemaining);
@@ -4051,13 +3966,13 @@ bool AircraftClass::Ready_To_Commence(void)
 void AircraftClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
-	crc(VoxelFiringStartStage);
-	crc(VoxelFiringSyncDelay);
+	if (Class != NULL) crc(Class->Fetch_ID());
+	crc(IsToSpendAmmo);
 	crc(Passenger);
-	crc(IsKamikaze);
-	crc(field_35B);
+	crc(IsLockedStraight);
 	crc((int)SightTimer);
 	crc(AttacksRemaining);
+	crc(IsReadyToCommence);
 }
 
 
@@ -4259,8 +4174,6 @@ bool AircraftClass::Crash(TechnoClass * source)
 				return(true);
 			}
 			Strength = 0;
-			// Start any configured voxel death sequence at its first frame.
-			Set_Stage(0);
 		}
 		IsRocking = true;
 		Transmit_Message(RADIO_OVER_OUT);

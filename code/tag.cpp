@@ -346,7 +346,10 @@ void TagClass::Delete_All(void)
 /// <param name="global">The global flag that just changed.</param>
 void TagClass::Timer_Global_Reset(int global)
 {
-	Trigger->Reset_Global_Linked_Timed_Events(global);
+	// A tag outlives a destroyed trigger with no link to take its place.
+	if (Trigger != nullptr) {
+		Trigger->Reset_Global_Linked_Timed_Events(global);
+	}
 }
 
 
@@ -356,7 +359,9 @@ void TagClass::Timer_Global_Reset(int global)
 /// <param name="local">The local variable that just changed.</param>
 void TagClass::Timer_Local_Reset(int local)
 {
-	Trigger->Reset_Local_Linked_Timed_Events(local);
+	if (Trigger != nullptr) {
+		Trigger->Reset_Local_Linked_Timed_Events(local);
+	}
 }
 
 
@@ -439,10 +444,14 @@ void TagClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
 
-	crc(Class->Fetch_ID());
-	if (Trigger != NULL) crc(Trigger->Fetch_ID());
-
+	crc(Class->HeapID);
+	// A trigger is never given an ID, so its type's heap position is hashed, or -1 for none.
+	crc(Trigger != NULL ? Trigger->Class->Fetch_Heap_ID() : -1);
+	crc(AttachCount);
+	crc(CellID.X);
+	crc(CellID.Y);
 	crc(IsToDie);
+	crc(IsCurrentlySprung);
 }
 
 

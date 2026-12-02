@@ -26,7 +26,6 @@
 #include "cell.h"
 #include "classids.h"
 #include "combat.h"
-#include "dbgprint.h"
 #include "findmake.h"
 #include "globals.h"
 #include "infatype.h"
@@ -118,20 +117,6 @@ TechnoTypeClass::TechnoTypeClass(char const * ininame, SpeedType speed) :
 	Points(0),
 	CollateralDamageCoefficient(.33f),
 	WalkRate(1),
-	StandingFrames(0),
-	DeathFrames(0),
-	DeathFrameRate(1),
-	StartStandFrame(-1),
-	StartWalkFrame(-1),
-	StartFiringFrame(-1),
-	StartDeathFrame(-1),
-	MaxDeathCounter(-1),
-	Facings(FACING_COUNT),
-	WalkFrames(12),
-	FiringFrames(0),
-	VoxelSequenceFrames{0, 0, 0, 0},
-	VoxelSequenceStartFrames{-1, -1, -1, -1},
-	VoxelSequenceDeathFrameRate(1),
 	SpecialThreatValue(0),
 	MyEffectivenessCoefficient(0),
 	TargetEffectivenessCoefficient(0),
@@ -156,7 +141,6 @@ TechnoTypeClass::TechnoTypeClass(char const * ininame, SpeedType speed) :
 	PitchAngle(DEG_TO_RAD(20)),
 	BuildLimit(0x7FFFFFFF),
 	Category(CATEGORY_NONE),
-	Unused2(0),
 	DeployTime(0),
 	FireAngle(8),
 	PipScale(PIPSCALE_NONE),
@@ -216,7 +200,11 @@ TechnoTypeClass::TechnoTypeClass(char const * ininame, SpeedType speed) :
 	ZFudgeColumn(5),
 	ZFudgeTunnel(10),
 	ZFudgeBridge(0),
-	Description("")
+	Description(""),
+	CloakSound(VOC_NONE),
+	UncloakSound(VOC_NONE),
+	VeteranSightRange(-1),
+	EliteSightRange(-1)
 {
 	IsSentient = true;
 
@@ -229,9 +217,6 @@ TechnoTypeClass::TechnoTypeClass(char const * ininame, SpeedType speed) :
 		Weapons[i].BarrelLength = 0;
 		Weapons[i].BarrelThickness = 0;
 		Weapons[i].FireFLH = Point3D(0,0,0);
-	}
-	for (int i = 0; i < FIRING_SYNC_FRAME_MAX; i++) {
-		FiringSyncFrame[i] = -1;
 	}
 
 	AbstractTypePtrTracker.Add(this);
@@ -694,6 +679,10 @@ bool TechnoTypeClass::Read_INI(CCINIClass const & ini)
 		TargetDistanceCoefficient = ini.Get_Float(Name(), "TargetDistanceCoefficient", TargetDistanceCoefficient == 0 ? Rule->TargetDistanceCoefficientDefault : TargetDistanceCoefficient);
 		SpecialThreatValue = ini.Get_Float(Name(), "SpecialThreatValue", SpecialThreatValue);
 		Description = ini.Get_String(Name(), "Description", Description.c_str());
+		CloakSound = ini.Get_VocType(Name(), "CloakSound", CloakSound);
+		UncloakSound = ini.Get_VocType(Name(), "UncloakSound", UncloakSound);
+		VeteranSightRange = ini.Get_Int(Name(), "VeteranSight", VeteranSightRange);
+		EliteSightRange = ini.Get_Int(Name(), "EliteSight", EliteSightRange);
 
 		IsLeader = false;
 		if (Weapons[0].Weapon != NULL && Weapons[0].Weapon->Attack > 0) {
@@ -733,8 +722,6 @@ bool TechnoTypeClass::Read_INI(CCINIClass const & ini)
 		Weapons[2].BarrelThickness = ArtINI.Get_Int(Graphic_Name(), "PBarrelThickness", Weapons[2].BarrelThickness);
 
 		TurretNotExportedOnGround = ArtINI.Get_Bool(Graphic_Name(), "TurretNotExportedOnGround", TurretNotExportedOnGround);
-		FiringSyncFrame[0] = ArtINI.Get_Int(Graphic_Name(), "FiringSyncFrame1", FiringSyncFrame[0]);
-		FiringSyncFrame[1] = ArtINI.Get_Int(Graphic_Name(), "FiringSyncFrame2", FiringSyncFrame[1]);
 
 		/*
 		**	Check to see what zone this object should recognize.
@@ -744,7 +731,6 @@ bool TechnoTypeClass::Read_INI(CCINIClass const & ini)
 
 		if (IsVoxel) {
 			Fetch_Voxel_Image();
-			Validate_Voxel_Sequences();
 		} else if (IsTurretEquipped) {
 			Fetch_Aux_Voxel_Image();
 		}
@@ -936,109 +922,6 @@ bool TechnoTypeClass::In_Range(Coord const & coord, AbstractClass * target, Weap
 
 
 /// <summary>
-/// Returns a frame from one configured HVA sequence.
-/// Looping sequences wrap their progress; the death sequence holds its final frame.
-/// </summary>
-int TechnoTypeClass::Fetch_Voxel_Sequence_Frame(VoxelSequenceType sequence, int progress) const
-{
-	int const sequence_index = static_cast<int>(sequence);
-	if (sequence_index < 0 || sequence_index >= VOXEL_SEQUENCE_COUNT) {
-		return(-1);
-	}
-
-	int const frames = VoxelSequenceFrames[sequence_index];
-	if (frames <= 0) {
-		return(-1);
-	}
-
-	int const start = VoxelSequenceStartFrames[sequence_index];
-	if (start < 0) {
-		return(-1);
-	}
-
-	progress = std::max(progress, 0);
-	if (sequence_index == VOXEL_SEQUENCE_DEATH) {
-		progress = std::min(progress, frames - 1);
-	} else {
-		progress %= frames;
-	}
-
-	return(start + progress);
-}
-
-
-/// <summary>
-/// Checks configured HVA ranges against the loaded motion file.
-/// Invalid ranges are disabled so drawing can retain its existing fallback animation.
-/// </summary>
-void TechnoTypeClass::Validate_Voxel_Sequences(void)
-{
-	bool has_sequences = false;
-	for (int sequence = 0; sequence < VOXEL_SEQUENCE_COUNT; ++sequence) {
-		has_sequences = has_sequences || VoxelSequenceFrames[sequence] != 0;
-	}
-	if (!has_sequences) {
-		return;
-	}
-
-	if (Voxel.VoxLib == NULL || Voxel.MotLib == NULL
-		|| Voxel.VoxLib->Load_Failed() || Voxel.MotLib->Load_Failed()) {
-		DebugString("Voxel sequences for %s are disabled because its VXL/HVA pair did not load.\n", (const char *)Graphic_Name());
-		for (int sequence = 0; sequence < VOXEL_SEQUENCE_COUNT; ++sequence) {
-			VoxelSequenceFrames[sequence] = 0;
-			VoxelSequenceStartFrames[sequence] = -1;
-		}
-		return;
-	}
-
-	int const hva_frame_count = Voxel.MotLib->Get_Frame_Count();
-	int next_start = 0;
-	static char const * const sequence_names[VOXEL_SEQUENCE_COUNT] = {
-		"WalkFrames",
-		"StandingFrames",
-		"FiringFrames",
-		"DeathFrames"
-	};
-
-	for (int sequence = 0; sequence < VOXEL_SEQUENCE_COUNT; ++sequence) {
-		int const frames = VoxelSequenceFrames[sequence];
-		if (frames == 0) {
-			VoxelSequenceStartFrames[sequence] = -1;
-			continue;
-		}
-
-		if (frames < 0) {
-			DebugString("Invalid %s for voxel sequences on %s; disabling that sequence.\n",
-				sequence_names[sequence], (const char *)Graphic_Name());
-			VoxelSequenceFrames[sequence] = 0;
-			VoxelSequenceStartFrames[sequence] = -1;
-			continue;
-		}
-
-		int start = VoxelSequenceStartFrames[sequence];
-		if (start == -1) {
-			start = next_start;
-		} else if (start < 0) {
-			DebugString("Invalid start frame for %s on %s; using the default range position.\n",
-				sequence_names[sequence], (const char *)Graphic_Name());
-			start = next_start;
-		}
-
-		if (hva_frame_count <= 0 || start > hva_frame_count || frames > hva_frame_count - start) {
-			DebugString("Voxel sequence %s on %s exceeds its HVA frame count; disabling that sequence.\n",
-				sequence_names[sequence], (const char *)Graphic_Name());
-			VoxelSequenceFrames[sequence] = 0;
-			VoxelSequenceStartFrames[sequence] = -1;
-			continue;
-		}
-
-		VoxelSequenceStartFrames[sequence] = start;
-		next_start = std::max(next_start, start + frames);
-	}
-}
-
-
-/// <summary>
 /// Re-attaches the artwork this techno type names.
 /// Artwork is never written to a save game, so the shape and the sidebar cameo are
 /// re-fetched from the mix files once the members have been read.
@@ -1071,23 +954,7 @@ void TechnoTypeClass::Serialize(SaveStreamClass & stream)
 	BASECLASS::Serialize(stream);
 
 	stream.Serialize(CollateralDamageCoefficient);
-	stream.Serialize(Unused1);
 	stream.Serialize(WalkRate);
-	stream.Serialize(StandingFrames);
-	stream.Serialize(DeathFrames);
-	stream.Serialize(DeathFrameRate);
-	stream.Serialize(FiringSyncFrame);
-	stream.Serialize(StartStandFrame);
-	stream.Serialize(StartWalkFrame);
-	stream.Serialize(StartFiringFrame);
-	stream.Serialize(StartDeathFrame);
-	stream.Serialize(MaxDeathCounter);
-	stream.Serialize(Facings);
-	stream.Serialize(WalkFrames);
-	stream.Serialize(FiringFrames);
-	stream.Serialize(VoxelSequenceFrames);
-	stream.Serialize(VoxelSequenceStartFrames);
-	stream.Serialize(VoxelSequenceDeathFrameRate);
 	stream.Serialize(VeteranAbilities);
 	stream.Serialize(EliteAbilities);
 	stream.Serialize(SpecialThreatValue);
@@ -1120,7 +987,6 @@ void TechnoTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(PitchAngle);
 	stream.Serialize(BuildLimit);
 	stream.Serialize(Category);
-	stream.Serialize(Unused2);
 	stream.Serialize(DeployTime);
 	stream.Serialize(FireAngle);
 	stream.Serialize(PipScale);
@@ -1223,6 +1089,10 @@ void TechnoTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(ZFudgeTunnel);
 	stream.Serialize(ZFudgeBridge);
 	stream.Serialize(Description);
+	stream.Serialize(CloakSound);
+	stream.Serialize(UncloakSound);
+	stream.Serialize(VeteranSightRange);
+	stream.Serialize(EliteSightRange);
 }
 
 
@@ -1234,59 +1104,45 @@ void TechnoTypeClass::Serialize(SaveStreamClass & stream)
 void TechnoTypeClass::Compute_CRC(class CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
-	crc(StandingFrames);
-	crc(DeathFrames);
-	crc(DeathFrameRate);
-	for (int sequence = 0; sequence < FIRING_SYNC_FRAME_MAX; ++sequence) {
-		crc(FiringSyncFrame[sequence]);
+	crc(CollateralDamageCoefficient);
+	for (int i = ABILITY_FIRST; i < ABILITY_COUNT; i++) {
+		crc(VeteranAbilities[(AbilityType)i]);
+		crc(EliteAbilities[(AbilityType)i]);
 	}
-	crc(StartStandFrame);
-	crc(StartWalkFrame);
-	crc(StartFiringFrame);
-	crc(StartDeathFrame);
-	crc(MaxDeathCounter);
-	crc(Facings);
-	crc(WalkFrames);
-	crc(FiringFrames);
-	for (int sequence = 0; sequence < VOXEL_SEQUENCE_COUNT; ++sequence) {
-		crc(VoxelSequenceFrames[sequence]);
-		crc(VoxelSequenceStartFrames[sequence]);
-	}
-	crc(VoxelSequenceDeathFrameRate);
+	crc(SpecialThreatValue);
+	crc(MyEffectivenessCoefficient);
+	crc(TargetEffectivenessCoefficient);
+	crc(TargetSpecialThreatCoefficient);
+	crc(TargetStrengthCoefficient);
+	crc(TargetDistanceCoefficient);
 	crc(ThreatAvoidanceCoefficient);
 	crc(SlowdownDistance);
 	crc(DeaccelerationFactor);
 	crc(AccelerationFactor);
 	crc(CloakingSpeed);
 	crc(DebrisTypes.Count());
-	crc(Dock.Count());
 	crc(DebrisMaximums.Count());
-	crc((char*)&Locomotor, sizeof(Locomotor));
-	crc(VoxelCenterY);
-	crc(VoxelCenterX);
+	crc((int)Locomotor.Data1);
+	crc((short)Locomotor.Data2);
+	crc((short)Locomotor.Data3);
+	for (int i = 0; i < ARRAY_SIZE(Locomotor.Data4); i++) {
+		crc((char)Locomotor.Data4[i]);
+	}
 	crc(Weight);
 	crc(PhysicalSize);
 	crc(InitialMission);
-	crc(IsImmuneToVeins);
-	crc(Is_Immune_To_EMP());
-	crc(IsTiberiumHeal);
-	crc(IsTargetLaser);
 	crc(RollAngle);
-	crc(PitchAngle);
 	crc(PitchSpeed);
-	crc(FlightLevel);
+	crc(PitchAngle);
 	crc(BuildLimit);
 	crc(Category);
 	crc(DeployTime);
 	crc(FireAngle);
 	crc(PipScale);
 	crc(Max_Pips());
-	crc(VoiceSelect.Count());
-	crc(VoiceMove.Count());
-	crc(VoiceAttack.Count());
-	crc(VoiceDie.Count());
-	crc(VoiceFeedback.Count());
-	crc(DamageParticleSystems.Count());
+	crc(Dock.Count());
+	if (DeploysInto != NULL) crc(DeploysInto->Fetch_ID());
+	if (UndeploysInto != NULL) crc(UndeploysInto->Fetch_ID());
 	crc(MZone);
 	crc(ThreatRange);
 	crc(MaxDebris);
@@ -1297,6 +1153,7 @@ void TechnoTypeClass::Compute_CRC(class CRCEngine & crc) const
 	crc(SightRange);
 	crc(Cost);
 	crc(Soylent);
+	crc(FlightLevel);
 	crc(Level);
 	crc(Prerequisite.Count());
 	crc(Risk);
@@ -1305,16 +1162,41 @@ void TechnoTypeClass::Compute_CRC(class CRCEngine & crc) const
 	crc(Speed);
 	crc(MaxAmmo);
 	crc((int)Ownable);
+	crc(IsAllowedToStartInMultiplayer);
 	crc(Rotation);
 	crc(ROT);
 	crc(TurretOffset);
 	crc(Points);
 	crc(Explosion.Count());
 	crc(ScrapExplosion.Count());
-	crc(ShadowIndex);
+	if (NaturalParticleSystem != NULL) crc(NaturalParticleSystem->Fetch_ID());
+	crc(NaturalParticleLocation.X);
+	crc(NaturalParticleLocation.Y);
+	crc(NaturalParticleLocation.Z);
+	crc(DamageParticleSystems.Count());
+	crc(DamageSmokeOffset.X);
+	crc(DamageSmokeOffset.Y);
+	crc(DamageSmokeOffset.Z);
 	crc(Capacity);
-	crc(IsTrain);
+	for (int i = 0; i < WEAPON_SLOT_COUNT; i++) {
+		if (Weapons[i].Weapon != NULL) crc(Weapons[i].Weapon->Fetch_ID());
+		crc(Weapons[i].FireFLH.X);
+		crc(Weapons[i].FireFLH.Y);
+		crc(Weapons[i].FireFLH.Z);
+		crc(Weapons[i].BarrelLength);
+		crc(Weapons[i].BarrelThickness);
+	}
+	crc(IsTypeImmune);
 	crc(IsDetectDisguise);
+	crc(IsMoveToShroud);
+	crc(IsTrainable);
+	crc(IsDamageSparks);
+	crc(IsTargetLaser);
+	crc(IsImmuneToVeins);
+	crc(Is_Immune_To_EMP());
+	crc(IsTiberiumHeal);
+	crc(IsCloakStop);
+	crc(IsTrain);
 	crc(IsDropship);
 	crc(IsToProtect);
 	crc(IsDisableable);
@@ -1343,7 +1225,14 @@ void TechnoTypeClass::Compute_CRC(class CRCEngine & crc) const
 	crc(IsManualReload);
 	crc(IsVisibleLoad);
 	crc(IsLightningRod);
-	crc(Description.c_str());
+	crc(IsHunterSeeker);
+	crc(IsCrusher);
+	crc(IsTiltsWhenCrushes);
+	crc(IsSubterranean);
+	crc(IsAutoCrush);
+	crc(IsAccelerates);
+	crc(VeteranSightRange);
+	crc(EliteSightRange);
 }
 
 

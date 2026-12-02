@@ -34,6 +34,7 @@
 #include "convert.h"
 #include "coord.h"
 #include "data.h"
+#include "detmath.h"
 #include "dialog.h"
 #include "display.h"
 #include "draw.h"
@@ -99,8 +100,6 @@ DynamicVectorClass<ShadowControlClass *> Tactical::ShadowControls;
 /// </summary>
 Tactical::Tactical(void) :
 	LastAIFrame(-1),
-	field_58(0),
-	field_59(0),
 	TacPixelX(0),
 	TacPixelY(0),
 	LastTacPixelX(0),
@@ -115,7 +114,6 @@ Tactical::Tactical(void) :
 	DesiredTacticalCoord(0,0),
 	IsFirstRender(true),
 	IsToRedraw(false),
-	UnusedBool(false),
 	VisibleCellRect(RECT_NONE),
 	RubberBandStart(0,0),
 	RubberBandEnd(0,0),
@@ -256,7 +254,7 @@ int Tactical::Z_Lepton_To_Pixel(LEPTON lepton)
 	int fudge = 0;
 
 	static double pixels_per_lepton = ISO_TILE_PIXEL_W / CELL_LEPTON_DIAG;
-	static double z_pixels_per_lepton = std::sin(RAD_60) * pixels_per_lepton;
+	static double z_pixels_per_lepton = DetMath::sin(RAD_60) * pixels_per_lepton;
 
 	if (lepton >= (CELL_LEPTON * 3) + (CELL_LEPTON / 2) + 40) {
 		fudge = 1;
@@ -273,7 +271,7 @@ int Tactical::Z_Lepton_To_Pixel(LEPTON lepton)
 /// <returns>Returns with the height that the pixel lift stands for.</returns>
 LEPTON Tactical::Pixel_To_Z_Lepton(int pixel)
 {
-	static double z_leptons_per_pixel = CELL_LEPTON_DIAG / (std::sin(RAD_60) * ISO_TILE_PIXEL_W);
+	static double z_leptons_per_pixel = CELL_LEPTON_DIAG / (DetMath::sin(RAD_60) * ISO_TILE_PIXEL_W);
 
 	return(LEPTON(z_leptons_per_pixel * (pixel - 0.5)));
 }
@@ -433,10 +431,6 @@ void Tactical::Setup_Trigger_Scroll(Coord const & coord, int speed)
 void Tactical::AI(void)
 {
 	bool coordchanged = false;
-
-	if (Session.Play) {
-		return;
-	}
 
 	if (LastAIFrame != Frame) {
 		if (ScenarioActive) {
@@ -2737,6 +2731,30 @@ void Tactical::Draw_Render_Hooks(ObjectClass * object, Rect const & cliprect)
 
 
 /// <summary>
+/// Draws the move flashes that belong in the display layer, in the order they started. A
+/// flash is not drawn while a delay between its loops pauses it, or while its type sets
+/// ShouldFogRemove and its cell is fogged.
+/// </summary>
+static void Render_Move_Flashes(LayerType layer)
+{
+	for (MoveFlashClass const & anim : MoveFlashClass::All()) {
+		if (anim.In_Which_Layer() != layer || anim.Is_Delayed()) {
+			continue;
+		}
+
+		if (MainWindow && !Debug_Map && Map.Is_Fogged(anim.Center_Coord()) && anim.Class_Of()->IsShouldFogRemove) {
+			continue;
+		}
+
+		Point2D point;
+		if (TacticalMap->Coord_To_Pixel(anim.Center_Coord(), point)) {
+			anim.Draw_It(point, TacticalRect);
+		}
+	}
+}
+
+
+/// <summary>
 /// Renders every object in each display layer (and, after the ground layer, the overlay sprites
 /// of placed buildings). Each object kind takes a slightly different path: buildings and static
 /// terrain draw only their selection brackets and decorations here (buildings additionally render
@@ -2747,6 +2765,12 @@ void Tactical::Draw_Render_Hooks(ObjectClass * object, Rect const & cliprect)
 void Tactical::Draw_Objects(bool forced)
 {
 	for (int layer = LAYER_FIRST; layer < LAYER_COUNT; layer++) {
+
+		// Move flashes are in no display layer; in the ground layer they go behind the objects.
+		if (layer == LAYER_GROUND) {
+			Render_Move_Flashes((LayerType)layer);
+		}
+
 		for (int index = 0; index < DisplayClass::Layer[layer].Count(); index++) {
 			ObjectClass * obj = DisplayClass::Layer[layer][index];
 			RTTIType rtti = obj->RTTI;
@@ -2821,6 +2845,10 @@ void Tactical::Draw_Objects(bool forced)
 					obj->Draw_Post_Render(pixel, TacticalRect);
 				}
 			}
+		}
+
+		if (layer != LAYER_GROUND) {
+			Render_Move_Flashes((LayerType)layer);
 		}
 
 		if (layer == LAYER_GROUND) {
@@ -3755,17 +3783,41 @@ ClassID Tactical::Class_ID(void) const
 
 
 /// <summary>
+/// Writes the tactical map's members to the save stream. The record has no swizzle identity,
+/// since no saved pointer can name the map.
+/// </summary>
+/// <returns>bool; Was the record written whole?</returns>
+bool Tactical::Save(SaveStreamClass & stream, bool)
+{
+	Serialize(stream);
+	return(!stream.Was_Error());
+}
+
+
+/// <summary>
+/// Reads the tactical map's members back from the save stream.
+/// </summary>
+/// <returns>bool; Was the record read whole?</returns>
+bool Tactical::Load(SaveStreamClass & stream)
+{
+	char const * const outertype = stream.Context_Type();
+	SwizzleIDType const outerid = stream.Context_ID();
+	stream.Set_Context(typeid(*this).name(), 0);
+	Serialize(stream);
+	stream.Set_Context(outertype, outerid);
+
+	return(!stream.Was_Error());
+}
+
+
+/// <summary>
 /// Lists the members the tactical map carries.
 /// </summary>
 /// <param name="stream">The stream carrying the members.</param>
 void Tactical::Serialize(SaveStreamClass & stream)
 {
-	BASECLASS::Serialize(stream);
-
 	stream.Serialize(ScreenText);
 	stream.Serialize(LastAIFrame);
-	stream.Serialize(field_58);
-	stream.Serialize(field_59);
 	stream.Serialize(TacPixelX);
 	stream.Serialize(TacPixelY);
 	stream.Serialize(LastTacPixelX);
@@ -3782,7 +3834,6 @@ void Tactical::Serialize(SaveStreamClass & stream)
 	stream.Serialize(DesiredTacticalCoord);
 	stream.Serialize(IsFirstRender);
 	stream.Serialize(IsToRedraw);
-	stream.Serialize(UnusedBool);
 	stream.Serialize(VisibleCellRect);
 	stream.Serialize(RubberBandStart);
 	stream.Serialize(RubberBandEnd);

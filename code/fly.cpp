@@ -49,6 +49,7 @@
 #include "cell.h"
 #include "combat.h"
 #include "coord.h"
+#include "detmath.h"
 #include "face.h"
 #include "foot.h"
 #include "globals.h"
@@ -1409,7 +1410,7 @@ Point2D FlyLocomotionClass::Draw_Point(void)
 	}
 
 	if (!LinkedTo->TClass->IsDropship && !IsLanding && !IsTakingOff && LinkedTo->HeightAGL > landing_altitude) {
-		y = (std::sin((Frame % 20) * M_PI / 10)) * 1.5 + 0.5;
+		y = (DetMath::sin((Frame % 20) * M_PI / 10)) * 1.5 + 0.5;
 	}
 
 	return(Point2D(0, y));

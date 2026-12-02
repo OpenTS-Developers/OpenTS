@@ -15,6 +15,7 @@
 #include "_rtti.h"
 #include "ccrand.h"
 #include "cell.h"
+#include "detmath.h"
 #include "foot.h"
 #include "globals.h"
 #include "goptions.h"
@@ -557,8 +558,8 @@ void ParticleSystemClass::Railgun_AI(void)
 		int num_particles = (int)((double)total_dist * Class->ParticlesPerCoord);
 		float dist_f = (float)total_dist;
 
-		float elevation = (float)std::asin((double)clamped_z / (double)dist_f);
-		float azimuth = (float)std::acos((double)clamped_x / (double)horiz_dist);
+		float elevation = (float)DetMath::asin((double)clamped_z / (double)dist_f);
+		float azimuth = (float)DetMath::acos((double)clamped_x / (double)horiz_dist);
 
 		if (dy < 0) {
 			azimuth = -azimuth;
@@ -577,8 +578,8 @@ void ParticleSystemClass::Railgun_AI(void)
 				float frac = (float)i / num_particles_f;
 				double angle = dist_f * frac * Class->SpiralDeltaPerCoord;
 
-				double sine = std::sin(angle);
-				double cosine = std::cos(angle);
+				double sine = DetMath::sin(angle);
+				double cosine = DetMath::cos(angle);
 				Vector3 spiral(0.0f, cosine, sine);
 				spiral = mat * spiral;
 				Vector3 scaled = spiral * (float)Class->SpiralRadius;
@@ -602,7 +603,7 @@ void ParticleSystemClass::Railgun_AI(void)
 		}
 
 		if (Class->IsLaser) {
-			new LaserDrawClass(PositionCoord, SpawnCoord, 0, true, Class->LaserColor, RGBClass(0, 0, 0), RGBClass(0, 0, 0), 10, false, true, 0.5f, 0.0f);
+			new LaserDrawClass(PositionCoord, SpawnCoord, 0, Class->LaserColor, RGBClass(0, 0, 0), RGBClass(0, 0, 0), 10, false, true, 0.5f, 0.0f);
 		}
 
 		IsMarkedForDeletion = true;
@@ -857,9 +858,18 @@ void ParticleSystemClass::Serialize(SaveStreamClass & stream)
 void ParticleSystemClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
+	if (Class != NULL) {
+		crc(Class->Fetch_ID());
+	}
+	crc(CoordOffset.X);
+	crc(CoordOffset.Y);
+	crc(CoordOffset.Z);
 	for (int i = 0; i < SystemParticles.Count(); i++) {
 		crc(SystemParticles[i]->Fetch_ID());
 	}
+	crc(SpawnCoord.X);
+	crc(SpawnCoord.Y);
+	crc(SpawnCoord.Z);
 	if (Source != NULL) {
 		crc(Source->Fetch_ID());
 	}
@@ -868,6 +878,9 @@ void ParticleSystemClass::Compute_CRC(CRCEngine & crc) const
 	}
 	crc(SpawnFrames);
 	crc(Lifetime);
+	crc(SparkSpawnFrames);
+	crc(IsMarkedForDeletion);
+	crc(IsRandomSparkDirection);
 }
 
 

@@ -69,6 +69,10 @@ Bright:
   "WeaponTypeClass::IsBright": {verdict: distinct}
   "WarheadTypeClass::IsBright": {verdict: distinct}
 
+CloakSound:
+  "RulesClass::CloakSound": {verdict: distinct}
+  "TechnoTypeClass::CloakSound": {verdict: distinct}
+
 Color:
   "BulletTypeClass::Color": {verdict: distinct}
   "HouseTypeClass::Scheme": {verdict: distinct}
@@ -87,6 +91,14 @@ Cost:
 Crater:
   "AnimTypeClass::IsCraterForming": {verdict: distinct}
   "SmudgeTypeClass::IsCrater": {verdict: distinct}
+
+Crew:
+  "RulesClass::Crew": {verdict: distinct}
+  "SideClass::Crew":
+    verdict: distinct
+    note: >-
+      a side names the survivor type for objects of houses acting as its
+      countries; a side that names none leaves the [General] type in force
 
 Damage:
   "AnimTypeClass::Damage": {verdict: distinct}
@@ -121,6 +133,14 @@ DetailLevel:
   "AnimTypeClass::DetailLevel": {verdict: distinct}
   "OptionsClass::DetailLevel": {verdict: distinct}
 
+Disguise:
+  "RulesClass::Disguise": {verdict: distinct}
+  "SideClass::Disguise":
+    verdict: distinct
+    note: >-
+      a side names the disguise type for objects of houses acting as its
+      countries; a side that names none leaves the [General] type in force
+
 Elasticity:
   "AnimTypeClass::Elasticity": {verdict: distinct}
   "BulletTypeClass::Elasticity": {verdict: distinct}
@@ -129,6 +149,11 @@ Elasticity:
 Engineer:
   "InfantryTypeClass::IsEngineer": {verdict: distinct}
   "RulesClass::Engineer": {verdict: distinct}
+  "SideClass::Engineer":
+    verdict: distinct
+    note: >-
+      a side names its own survivor engineer type; a side that names none
+      leaves the [General] type in force
 
 EngineerCaptureLevel:
   "RulesClass::EngineerCaptureLevel": {verdict: distinct}
@@ -354,6 +379,14 @@ Strength:
     verdict: distinct
     specializes: "ObjectTypeClass::MaxStrength"
 
+SurvivorDivisor:
+  "RulesClass::SurvivorDivisor": {verdict: distinct}
+  "SideClass::SurvivorDivisor":
+    verdict: distinct
+    note: >-
+      a side stores its own divisor and falls back to the [General] one when
+      the stored value is negative; zero is stored and yields no survivors
+
 TechLevel:
   "TechnoTypeClass::Level": {verdict: distinct}
   "TeamTypeClass::TechLevel": {verdict: distinct}
@@ -363,6 +396,14 @@ TechLevel:
     note: >-
       when the key is absent, the house's tech level defaults to the
       scenario's own number
+
+Technician:
+  "RulesClass::Technician": {verdict: distinct}
+  "SideClass::Technician":
+    verdict: distinct
+    note: >-
+      a side names the technician type for objects of houses acting as its
+      countries; a side that names none leaves the [General] type in force
 
 Theater:
   "ObjectTypeClass::IsTheater": {verdict: distinct}
@@ -408,7 +449,10 @@ TurboBoost:
 
 Type:
   "SuperWeaponTypeClass::buffer": {verdict: distinct}
-  "SessionClass::None": {verdict: distinct}
+
+VeteranSight:
+  "TechnoTypeClass::VeteranSightRange": {verdict: distinct}
+  "RulesClass::VeteranSight": {verdict: distinct}
 
 Volume:
   "VocClass::volume": {verdict: distinct}
@@ -423,6 +467,10 @@ Wall:
   "BuildingTypeClass::IsWall": {verdict: distinct}
   "OverlayTypeClass::IsWall": {verdict: distinct}
   "WarheadTypeClass::IsWallDestroyer": {verdict: distinct}
+
+WallOwner:
+  "BuildingTypeClass::IsWallOwner": {verdict: distinct}
+  "HouseTypeClass::IsWallOwner": {verdict: distinct}
 
 Warhead:
   "AnimTypeClass::Warhead": {verdict: distinct}

@@ -139,19 +139,19 @@ bool IsometricTileClass::Mark(MarkType mark)
 
 /// <summary>
 /// Creates an isometric tile of the type specified.
-/// The tile is stamped onto the map straight away when a real cell is supplied, and is
-/// added to the global isometric tile list either way.
+/// The tile is added to the global isometric tile list. When a real cell is supplied, it is
+/// placed there straight away, which destroys it.
 /// </summary>
 /// <param name="cell">The cell to place the tile at, or CELL_NONE to leave it in limbo.</param>
 IsometricTileClass::IsometricTileClass(IsometricTileType type, Cell const & cell) :
 	BASECLASS(),
 	Class(IsometricTileTypes[type])
 {
+	IsometricTiles.Add(this);
+
 	if (cell != CELL_NONE) {
 		Unlimbo(Coord(cell));
 	}
-
-	IsometricTiles.Add(this);
 }
 
 
@@ -187,12 +187,17 @@ void IsometricTileClass::Serialize(SaveStreamClass & stream)
 /// This routine will stamp the tile's terrain data down into every cell it covers.
 /// </summary>
 /// <returns>bool; Was the tile placed onto the map?</returns>
-/// <remarks>Placing the tile down destroys it. Do not refer to the tile after this call.</remarks>
+/// <remarks>This call destroys the tile whether or not it was placed, such as when its art
+/// is missing. Do not refer to the tile after this call.</remarks>
 bool IsometricTileClass::Unlimbo(Coord const & coord, Dir256 dir)
 {
 	IsInLimbo = false;
 	PositionCoord = coord;
-	return(Mark(MARK_DOWN));
+	if (!Mark(MARK_DOWN)) {
+		delete this;
+		return(false);
+	}
+	return(true);
 }
 
 

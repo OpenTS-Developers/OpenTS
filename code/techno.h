@@ -128,10 +128,10 @@ class TechnoClass :	public RadioClass,
 		HouseSet SpiedBy;
 
 		/*
-		**	If this object is part of a pseudo-team that the player is managing, then
-		**	this will be set to the team number (0 - 9). If it is not part of any
-		**	pseudo-team, then the number will be -1.
-		*/
+		 * This is the group number the scenario gave the object: from the map, a trigger
+		 * action, or the team that recruited it. Teams recruit by it and triggers wake objects
+		 * by it. It is -1 when the object belongs to no group.
+		 */
 		int Group;
 
 		/*
@@ -391,19 +391,13 @@ class TechnoClass :	public RadioClass,
 		*/
 		bool IsALemon;
 
-		/// Unused
-		unsigned char UnusedCooldown;
-
-		/// Unused
-		unsigned char Unused1;
-
 		/*
 		 * This is the bonus added to this object's sight range, expressed as a percentage of
 		 * the range its type normally has. An object standing high up can see further, so the
 		 * bonus is derived from its height each time it looks, and a bonus that has grown since
 		 * the last look forces a full reveal rather than an incremental one.
 		 */
-		char SightIncrease;
+		int SightIncrease;
 
 		// Both recruitment permissions default to true and can be set per object in the map.
 		bool IsTeamRecruitable;			// Required by teams whose TeamType currently has Autocreate=no.
@@ -470,7 +464,7 @@ class TechnoClass :	public RadioClass,
 		 * fraction of the object's normal speed. It slows the rate at which the body and
 		 * turret turn as well, so a limpeted vehicle is sluggish as well as watched.
 		 */
-		float LimpetSpeedFactor;
+		float LimpetSpeedFactor = 0.0f;
 
 		/*---------------------------------------------------------------------
 		**	Constructors, Destructors, and overloaded operators.
@@ -605,6 +599,8 @@ class TechnoClass :	public RadioClass,
 		virtual WeaponDataStruct const * Get_Class_Weapon_Data(int which=0) const;
 		virtual bool Is_Turret_Equipped(void) const;
 		int Get_Sight_Bonus(Coord const & coord);
+		int Get_Sight_Range_Total(bool calculate_height) const;
+		int Get_Sight_Range() const;
 		static void Remove_Target(AbstractClass * target);
 		bool Has_Ability(AbilityType ability) const;
 		bool Should_Use_High_Arc(int which) const;

@@ -93,10 +93,8 @@ struct DirtyAreaStruct
 };
 
 
-class Tactical : public AbstractClass
+class Tactical : public IPersistent
 {
-		typedef AbstractClass BASECLASS;
-
 	public:
 		/*
 		 * Constructors, destructors, and persistence.
@@ -105,16 +103,16 @@ class Tactical : public AbstractClass
 		virtual ~Tactical(void) override;
 
 		virtual ClassID Class_ID(void) const override;
+		virtual bool Load(SaveStreamClass & stream) override;
+		virtual bool Save(SaveStreamClass & stream, bool cleardirty) override;
 
-		virtual RTTIType Fetch_RTTI(void) const override {return(RTTI_TACTICALMAP);}
-
-		virtual void Serialize(SaveStreamClass & stream) override;
+		void Serialize(SaveStreamClass & stream);
 
 		/*
 		 * Per frame processing and teardown.
 		 */
-		virtual void AI(void) override;
-		virtual void Detach(AbstractClass const * target, bool all = true) override;
+		void AI(void);
+		void Detach(AbstractClass const * target, bool all = true);
 
 		/*
 		 * Coordinate conversion.
@@ -276,10 +274,6 @@ class Tactical : public AbstractClass
 		 */
 		int LastAIFrame;
 
-		/// Unused
-		bool field_58;
-		bool field_59;
-
 		/*
 		**	This is the pixel offset for the upper left corner of the tactical map.
 		*/
@@ -365,9 +359,6 @@ class Tactical : public AbstractClass
 		**	If something in the tactical map is to be redrawn, this flag is set to true.
 		*/
 		bool IsToRedraw;
-
-		/// Unused
-		bool UnusedBool;
 
 		/*
 		 * This is the range of cells the tactical view covers, expressed in cell coordinates

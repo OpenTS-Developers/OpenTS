@@ -1,7 +1,7 @@
 ---
 format_id: ui-ini
 title: UI.INI
-summary: Sets how a selected object's order lines, a firing vehicle's sighting laser and a control group number are drawn.
+summary: Sets how a selected object's order lines, a firing vehicle's sighting laser, control group numbers and health bars are drawn.
 kind: file
 source_files:
   - code/uicontrol.cpp
@@ -26,7 +26,7 @@ related:
     id: configuration-files
 ---
 
-The file is optional and every key has a default, so a file names only what it changes. The order-line and sighting-laser keys go in `[Ingame]`, and the control group number keys go in `[Pips]`. The values below are examples.
+The file is optional and every key has a default, so a file names only what it changes. The order-line, sighting-laser and health-bar keys go in `[Ingame]`, and the control group number keys go in `[Pips]`. The values below are examples.
 
 ```ini title="UI.INI"
 [Ingame]
@@ -34,6 +34,7 @@ AlwaysShowActionLines=yes
 MovementLineDashed=yes
 MovementLineColor=0,255,0
 NavComQueueLineThick=yes
+InfantryHealthBarPos=-5,-20
 
 [Pips]
 UnitWithPipGroupNumberOffset=-4,-15
@@ -43,7 +44,7 @@ Write a color as three numbers from 0 to 255 for red, green and blue, separated 
 
 ## Control group numbers
 
-An object whose pips are drawn also shows its group number when its group is one of the ten the player's control groups use. The number is the group's key, `1` to `9`, or `0` for the tenth group. Eight `[Pips]` keys set where it is printed, one pair for each kind of object:
+An object whose pips are drawn also shows its control group number when it is in one of the player's ten control groups. The number is the group's key, `1` to `9`, or `0` for the tenth group. Eight `[Pips]` keys set where it is printed, one pair for each kind of object:
 
 | Object | Without pips | With pips |
 | --- | --- | --- |
@@ -62,6 +63,21 @@ Each value is two whole numbers, a horizontal and a vertical offset in pixels, s
 The defaults are `-4,-4` without pips and `-4,-8` with pips. A value that does not start with two comma-separated numbers keeps the default, and anything after the second number is ignored.
 
 Vinifera reads the same eight keys from `[Ingame]`, so move them to `[Pips]` when reusing a Vinifera file. Setting all eight to `-8,-33` gives the position Twisted Insurrection uses.
+
+## Health bar positions
+
+Infantry, vehicles and aircraft show their health as a row of pips. Two `[Ingame]` keys set where that row begins:
+
+| Object | Key |
+| --- | --- |
+| Infantry | [`InfantryHealthBarPos`](/keys/infantryhealthbarpos/) |
+| Vehicle or aircraft | [`UnitHealthBarPos`](/keys/unithealthbarpos/) |
+
+A structure, and a vehicle with [`IsCoreDefender=yes`](/keys/iscoredefender/#scope-unittype), draw their health as a pip bar along the near edge of their footprint instead and use neither key.
+
+Each value is two whole numbers, a horizontal and a vertical offset in pixels, separated by a comma. Positive values move the row right and down, while negative values move it left and up. The offset is measured from the object's position on screen. The first pip is centered on that offset point, and each later pip is two pixels further right, so the offset moves the whole row. A value that does not start with two comma-separated numbers keeps the default, and anything after the second number is ignored.
+
+Vinifera reads the same two keys with the vertical offset first, so swap the two numbers when reusing a Vinifera file: `InfantryHealthBarPos=-24,-5` becomes `InfantryHealthBarPos=-5,-24`. Vinifera also moves the vehicle row one pixel left by default; set `UnitHealthBarPos=-16,-25` to match it.
 
 ## When the file is read
 

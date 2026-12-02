@@ -48,6 +48,7 @@
 #include "builtype.h"
 #include "ccrand.h"
 #include "cell.h"
+#include "detmath.h"
 #include "globals.h"
 #include "incdec.h"
 #include "infantry.h"
@@ -850,7 +851,7 @@ bool Calculate_Projectile_Angle(bool high_arc, int speed, int distance, int heig
 
 	if (value >= 0.0) {
 		/// Calculate the angle
-		angle = std::acos(std::sqrt(value) / v);
+		angle = DetMath::acos(std::sqrt(value) / v);
 		return(true);
 	}
 	return(false);

@@ -111,8 +111,13 @@ OverlayClass::OverlayClass(OverlayTypeClass const * ttype, Cell const & pos, Hou
 
 	if (pos != CELL_NONE) {
 		ToOwn = house;
-		Unlimbo(Coord(pos));
+		bool const placed = Unlimbo(Coord(pos));
 		ToOwn = HOUSE_NONE;
+
+		// Mark deletes the overlay on its own failures; this covers a refusal before Mark runs.
+		if (!placed && IsActive) {
+			Delete_Me();
+		}
 	}
 }
 
@@ -163,6 +168,7 @@ bool OverlayClass::Mark(MarkType mark)
 			OverlayType type = Class->HeapID;
 
 			if (cellptr->Ramp > 4 && type != OVERLAY_VEINHOLE_DUMMY) {
+				Delete_Me();
 				return(false);
 			}
 
@@ -343,8 +349,8 @@ bool OverlayClass::Mark(MarkType mark)
 					if (tibtype != TIBERIUM_NONE) {
 						TiberiumClass *tiberium = Tiberiums[tibtype];
 						if (tiberium != NULL) {
-							aptr->AlternativeDrawer = ColorSchemes[tiberium->Color]->Converter;
-							aptr->AlternativeBrightness = cellptr->Brightness;
+							aptr->Draw.AlternativeDrawer = ColorSchemes[tiberium->Color]->Converter;
+							aptr->Draw.AlternativeBrightness = cellptr->Brightness;
 						}
 					}
 				}

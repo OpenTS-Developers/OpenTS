@@ -35,11 +35,12 @@
 #include "classids.h"
 
 #include "_voxel.h"
+#include "ctrlgroup.h"
+#include "detmath.h"
 #include "globals.h"
 #include "goptions.h"
 #include "ipxmgr.h"
 #include "logic.h"
-#include "mission.h"
 #include "partsys.h"
 #include "queue.h"
 #include "rndstraw.h"
@@ -68,18 +69,18 @@ const double RAD_60 = 60 * ONE_RAD;
 const double RAD_90 = 90 * ONE_RAD;
 
 /// Cell diagonal length
-const double CELL_LEPTON_DIAG = std::sqrt(pow((double)CELL_LEPTON_H, 2) * 2);					// 362.038665771484
+const double CELL_LEPTON_DIAG = std::sqrt(DetMath::pow((double)CELL_LEPTON_H, 2) * 2);					// 362.038665771484
 
 /// Isometric tile size
-const double ISO_TILE_SIZE = std::sqrt(pow(34, 2) * 2);                                        // 48.0832595825195
+const double ISO_TILE_SIZE = std::sqrt(DetMath::pow(34, 2) * 2);                                        // 48.0832595825195
 const int ISO_TILE_PIXEL_W = (int)(ISO_TILE_SIZE);                                                  // 48
-const int ISO_TILE_PIXEL_H = (int)(std::cos(RAD_60) * ISO_TILE_SIZE);                          // 24
+const int ISO_TILE_PIXEL_H = (int)(DetMath::cos(RAD_60) * ISO_TILE_SIZE);                          // 24
 
 /// Height-related
-const int LEVEL_LEPTON_H = (int)(std::tan(RAD_90 - RAD_60) * CELL_LEPTON_DIAG / 2);            // 104
+const int LEVEL_LEPTON_H = (int)(DetMath::tan(RAD_90 - RAD_60) * CELL_LEPTON_DIAG / 2);            // 104
 const int LEVEL_PIXEL_H = ISO_TILE_PIXEL_H / 2;                                                     // 12
-const double CELL_SLOPE_ANGLE = std::atan(LEVEL_LEPTON_H * (1 / (double)CELL_LEPTON_H));       // 0.372388541698456
-const double CELL_DIAG_SLOPE_ANGLE = std::atan((LEVEL_LEPTON_H * 2) / CELL_LEPTON_DIAG);       // 0.511634767055511
+const double CELL_SLOPE_ANGLE = DetMath::atan(LEVEL_LEPTON_H * (1 / (double)CELL_LEPTON_H));       // 0.372388541698456
+const double CELL_DIAG_SLOPE_ANGLE = DetMath::atan((LEVEL_LEPTON_H * 2) / CELL_LEPTON_DIAG);       // 0.511634767055511
 const int LEVEL_PIXEL_H_1 = LEVEL_PIXEL_H;                                                          // 12
 const int BRIDGE_LEPTON_HEIGHT = (int)((LEVEL_LEPTON_H * BRIDGE_CELL_HEIGHT) + 0.5);                /// 416
 
@@ -114,7 +115,6 @@ bool Debug_Check_Map = false;			// true = validate the map each frame
 bool Debug_Playtest = false;
 bool Debug_Trap_Check_Heap = false; // true = check the Heap
 bool Debug_Print_Events = false;    // true = print event & packet processing
-bool Debug_Console = false;
 bool Debug_MultipleInstances = false;	// true = let this copy run beside another one
 
 
@@ -172,8 +172,6 @@ DynamicVectorClass<TechnoTypeClass *>			TechnoTypes;
 DynamicVectorClass<ObjectClass *>				Objects;
 DynamicVectorClass<AbstractTypeClass *>			AbstractTypes;
 
-DynamicVectorClass<AnimClass *>					MoveFlashes;
-
 
 int NewINIFormat = 0;
 
@@ -183,13 +181,6 @@ int NewINIFormat = 0;
 **
 */
 bool GameInFocus = false;
-
-
-/***************************************************************************
-**	These are the mission control structures. They hold the information about
-**	how the missions should behave in the system.
-*/
-MissionControlClass MissionControl[MISSION_COUNT];
 
 
 /***************************************************************************
@@ -204,6 +195,8 @@ RandomStraw CryptRandom;
 **	are used to control access to this list. Do not modify it directly.
 */
 DynamicVectorClass<ObjectClass *> CurrentObject;
+
+ControlGroupsClass ControlGroups;
 
 
 /***************************************************************************
@@ -447,11 +440,9 @@ bool Just4Fun = false;
 int Seed = 0;
 
 
-/***************************************************************************
-**	If this value is non-zero, use it as the random # seed instead; this should
-**	help reproduce some bugs.
-*/
-int CustomSeed = 0;
+// When set, the seed a campaign mission or skirmish starts from; otherwise Init_Random draws
+// one. A network game does not read it.
+std::optional<unsigned> CustomSeed;
 
 
 /***************************************************************************

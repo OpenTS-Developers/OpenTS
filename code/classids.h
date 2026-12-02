@@ -61,7 +61,6 @@ extern ClassID const ClassID_WeaponTypeClass;
 extern ClassID const ClassID_WarheadTypeClass;
 extern ClassID const ClassID_WaypointPath;
 extern ClassID const ClassID_LightSource;
-extern ClassID const ClassID_CampaignClass;
 extern ClassID const ClassID_SideClass;
 extern ClassID const ClassID_TiberiumClass;
 extern ClassID const ClassID_CellClass;

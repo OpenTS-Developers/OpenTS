@@ -151,7 +151,6 @@ RadarClass::RadarClass(void) :
 	ZoomFactor(0),
 	RadarScale(1),
 	RadarX(0),
-	field_149C(0),
 	RadarY(0),
 	RadarRect(RECT_NONE),
 	RadarState(0),
@@ -741,12 +740,8 @@ void RadarClass::Set_Local_Dimensions(Rect const & size)
 
 	Cell corner(LocalRect.Y + LocalRect.X + 1, LocalRect.Y + PlayRect.Width - LocalRect.X);
 	Cell corner2(corner);
-	int x = LocalRect.Width - 1;
-	int y = 1 - LocalRect.Width;
-	Cell opposite = corner + Cell(x, y);
 
 	RadarX = corner2.Y - corner.X;
-	field_149C = opposite.X - opposite.Y;
 	RadarY = -1;
 
 	Map.Reset_Iterator();
@@ -1784,7 +1779,6 @@ void RadarClass::Serialize(SaveStreamClass & stream)
 
 	// RadarX -- the radar picture's origin and extent, recomputed by Set_Local_Dimensions and
 	// Compute_Radar_Image.
-	// field_149C
 	// RadarY
 	// RadarRect
 	stream.Serialize(RadarState);
@@ -2153,6 +2147,9 @@ void RadarClass::Play_Movie(void)
 
 	if (FullRedraw == true) {
 		Draw_Shape(*SidebarSurface, *SidebarDrawer, (ShapeSet const *)RadarAnim, MAX_RADAR_FRAMES, Point2D(RadX, RadY), SidebarSurface->Get_Rect());
+		if (IngameVQ.Count() > 0) {
+			Show_Movie_Frame(IngameVQ[0]);
+		}
 		LastDrawRect = Rect(RadX, RadY, RadWidth, RadHeight);
 		DebugString("Radar: Movie full redrawn\n");
 	}
@@ -2162,6 +2159,7 @@ void RadarClass::Play_Movie(void)
 		if (handle != NULL && handle->IsInitialized == true) {
 			if (!handle->VQA->Is_Paused()) {
 				if (Movie_Advance_Frame(handle, needs_volume_adjustment) == true) {
+					Show_Movie_Frame(handle);
 					LastDrawRect = Rect(RadX, RadY, RadWidth, RadHeight);
 				}
 			} else {
@@ -2192,6 +2190,24 @@ void RadarClass::Play_Movie(void)
 		}
 	}
 	IsToRedraw = false;
+}
+
+
+/// <summary>
+/// Copies the movie's latest frame into the radar pane.
+/// Nothing is drawn until the movie has decoded its first frame.
+/// </summary>
+void RadarClass::Show_Movie_Frame(VQHandle const * handle)
+{
+	if (handle == NULL || !handle->IsInitialized || !handle->HasFrame || handle->DrawSurface == NULL) {
+		return;
+	}
+
+	Rect const frame = handle->InitialRect;
+	Rect const area = Intersect(Rect(RadX + RadOffX, RadY + RadOffY, frame.Width, frame.Height), Rect(RadX, RadY, RadWidth, RadHeight));
+	if (area.Width > 0 && area.Height > 0) {
+		SidebarSurface->Blit_From(area, *handle->DrawSurface, Rect(frame.X, frame.Y, area.Width, area.Height));
+	}
 }
 
 
