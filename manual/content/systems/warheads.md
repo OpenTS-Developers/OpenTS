@@ -3,6 +3,7 @@ title: Warheads and damage
 summary: "How a blast chooses the objects it damages, how much strength each one loses, and what else the blast does to the ground."
 category: weapons-projectiles
 keys:
+  - AffectsAllies
   - AmmoCrateDamage
   - AnimList
   - Armor
@@ -195,6 +196,14 @@ At the default `Spread=1`, damage halves 6 leptons from the impact, about a fort
 :::caution[`Spread=0` does not turn off thinning]
 At `Spread=0` the distance is divided by two instead of by three times `Spread`, so damage thins one and a half times as fast as at `Spread=1`. A negative `Spread` does turn thinning off. Every target within the blast's reach takes the full armor-adjusted figure, raised to `MinDamage` if it is lower.
 :::
+
+### Damage from an allied source
+
+An object whose owner counts the damage's source as an ally loses no strength when the warhead sets [`AffectsAllies=no`](/keys/affectsallies/). The source is the object credited with the damage, such as the firer of a shot or the object a blast is credited to. An object's own house counts itself as an ally, so a blast credited to an object deals nothing to it.
+
+The setting discards the figure whether it would take strength off the object or restore it. Forced damage from an allied source is discarded the same way. Damage that names no source is unaffected by the setting, such as a chain reaction's blast or an ion cannon's.
+
+The setting applies to structures, vehicles, infantry and aircraft. A blast still has its other effects: [What one blast does besides damage](#what-one-blast-does-besides-damage) lists them, and a [`Webby=yes`](/keys/webby/) warhead still webs allied infantry.
 
 ## Healing
 

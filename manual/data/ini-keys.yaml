@@ -759,7 +759,7 @@ Accessibility:
 Action:
   key: Action
   scopes:
-  - applies_to: &id011
+  - applies_to: &id012
     - SuperWeaponType
     file: rules.ini
     section:
@@ -1385,6 +1385,24 @@ AdvancedPowerPlant:
       source: code/side.cpp
       guard: null
     level: SideClass
+AffectsAllies:
+  key: AffectsAllies
+  scopes:
+  - applies_to: &id007
+    - WarheadType
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: boolean
+    status: generated
+    _provenance:
+      default_candidate: 'yes'
+      declared_in: WarheadTypeClass
+      member: IsAffectsAllies
+      source: code/warhead.cpp
+      guard: null
+    level: WarheadTypeClass
 Agent:
   key: Agent
   scopes:
@@ -1406,7 +1424,7 @@ Agent:
 Aggressive:
   key: Aggressive
   scopes:
-  - applies_to: &id008
+  - applies_to: &id009
     - TeamType
     file: ai.ini or map file
     section:
@@ -1530,7 +1548,7 @@ AircraftWithPipGroupNumberOffset:
 Airspeed:
   key: Airspeed
   scopes:
-  - applies_to: &id010
+  - applies_to: &id011
     - HouseType
     file: rules.ini
     section:
@@ -1762,7 +1780,7 @@ AllyReveal:
 AlphaImage:
   key: AlphaImage
   scopes:
-  - applies_to: &id009
+  - applies_to: &id010
     - AircraftType
     - BuildingType
     - BulletType
@@ -2120,8 +2138,7 @@ AnimIdle:
 AnimList:
   key: AnimList
   scopes:
-  - applies_to: &id013
-    - WarheadType
+  - applies_to: *id007
     file: rules.ini
     section:
       kind: identifier
@@ -2186,7 +2203,7 @@ AnimRate:
 AnimationProbability:
   key: AnimationProbability
   scopes:
-  - applies_to: &id007
+  - applies_to: &id008
     - TerrainType
     file: rules.ini
     section:
@@ -2204,7 +2221,7 @@ AnimationProbability:
 AnimationRate:
   key: AnimationRate
   scopes:
-  - applies_to: *id007
+  - applies_to: *id008
     file: rules.ini
     section:
       kind: identifier
@@ -2221,7 +2238,7 @@ AnimationRate:
 Annoyance:
   key: Annoyance
   scopes:
-  - applies_to: *id008
+  - applies_to: *id009
     file: ai.ini or map file
     section:
       kind: identifier
@@ -2255,7 +2272,7 @@ Arcing:
 AreTeamMembersRecruitable:
   key: AreTeamMembersRecruitable
   scopes:
-  - applies_to: *id008
+  - applies_to: *id009
     file: ai.ini or map file
     section:
       kind: identifier
@@ -2289,7 +2306,7 @@ Arm:
 Armor:
   key: Armor
   scopes:
-  - applies_to: *id009
+  - applies_to: *id010
     file: rules.ini
     section:
       kind: identifier
@@ -2317,7 +2334,7 @@ Armor:
       source: code/objtype.cpp
       guard: null
     level: ObjectTypeClass
-  - applies_to: *id010
+  - applies_to: *id011
     file: rules.ini
     section:
       kind: identifier
@@ -2472,7 +2489,7 @@ AttachedParticleSystem:
 AttachedSystem:
   key: AttachedSystem
   scopes:
-  - applies_to: &id012
+  - applies_to: &id013
     - VoxelAnimType
     file: rules.ini
     section:
@@ -2630,7 +2647,7 @@ AutoScroll:
 Autocreate:
   key: Autocreate
   scopes:
-  - applies_to: *id008
+  - applies_to: *id009
     file: ai.ini or map file
     section:
       kind: identifier
@@ -2665,7 +2682,7 @@ AutocreateTime:
 AuxBuilding:
   key: AuxBuilding
   scopes:
-  - applies_to: *id011
+  - applies_to: *id012
     file: rules.ini
     section:
       kind: identifier
@@ -2716,7 +2733,7 @@ AuxSound2:
 AvoidThreats:
   key: AvoidThreats
   scopes:
-  - applies_to: *id008
+  - applies_to: *id009
     file: ai.ini or map file
     section:
       kind: identifier
@@ -3245,7 +3262,7 @@ BounceAnim:
       source: code/animtype.cpp
       guard: null
     level: AnimTypeClass
-  - applies_to: *id012
+  - applies_to: *id013
     file: rules.ini
     section:
       kind: identifier
@@ -3276,7 +3293,7 @@ BounceSound:
       source: code/animtype.cpp
       guard: null
     level: AnimTypeClass
-  - applies_to: *id012
+  - applies_to: *id013
     file: rules.ini
     section:
       kind: identifier
@@ -3646,7 +3663,7 @@ Bright:
       source: code/weapon.cpp
       guard: null
     level: WeaponTypeClass
-  - applies_to: *id013
+  - applies_to: *id007
     file: rules.ini
     section:
       kind: identifier
@@ -3932,7 +3949,7 @@ BuildTech:
 BuildTime:
   key: BuildTime
   scopes:
-  - applies_to: *id010
+  - applies_to: *id011
     file: rules.ini
     section:
       kind: identifier
@@ -4330,7 +4347,7 @@ CameoSortOrder:
       source: code/techtype.cpp
       guard: null
     level: TechnoTypeClass
-  - applies_to: *id011
+  - applies_to: *id012
     file: rules.ini
     section:
       kind: identifier
@@ -4627,7 +4644,7 @@ Charges:
 ChargingVoice:
   key: ChargingVoice
   scopes:
-  - applies_to: *id011
+  - applies_to: *id012
     file: rules.ini
     section:
       kind: identifier
@@ -5168,7 +5185,7 @@ Color:
       source: code/bullettype.cpp
       guard: null
     level: BulletTypeClass
-  - applies_to: *id010
+  - applies_to: *id011
     file: rules.ini
     section:
       kind: identifier
@@ -5495,7 +5512,7 @@ Control:
 Conventional:
   key: Conventional
   scopes:
-  - applies_to: *id013
+  - applies_to: *id007
     file: rules.ini
     section:
       kind: identifier
@@ -5526,7 +5543,7 @@ Cost:
       source: code/techtype.cpp
       guard: null
     level: TechnoTypeClass
-  - applies_to: *id010
+  - applies_to: *id011
     file: rules.ini
     section:
       kind: identifier
@@ -6014,7 +6031,7 @@ Crush:
 CrushSound:
   key: CrushSound
   scopes:
-  - applies_to: *id009
+  - applies_to: *id010
     file: rules.ini
     section:
       kind: identifier
@@ -6045,7 +6062,7 @@ CrushSound:
 Crushable:
   key: Crushable
   scopes:
-  - applies_to: *id009
+  - applies_to: *id010
     file: rules.ini
     section:
       kind: identifier
@@ -6227,7 +6244,7 @@ Damage:
       source: code/ptype.cpp
       guard: null
     level: ParticleTypeClass
-  - applies_to: *id012
+  - applies_to: *id013
     file: rules.ini
     section:
       kind: identifier
@@ -6324,7 +6341,7 @@ DamageRadius:
       source: code/animtype.cpp
       guard: null
     level: AnimTypeClass
-  - applies_to: *id012
+  - applies_to: *id013
     file: rules.ini
     section:
       kind: identifier
@@ -6781,7 +6798,7 @@ DefenseRatio:
 Deform:
   key: Deform
   scopes:
-  - applies_to: *id013
+  - applies_to: *id007
     file: rules.ini
     section:
       kind: identifier
@@ -6798,7 +6815,7 @@ Deform:
 DeformThreshhold:
   key: DeformThreshhold
   scopes:
-  - applies_to: *id013
+  - applies_to: *id007
     file: rules.ini
     section:
       kind: identifier
@@ -7044,7 +7061,7 @@ Description:
       source: code/techtype.cpp
       guard: null
     level: TechnoTypeClass
-  - applies_to: *id011
+  - applies_to: *id012
     file: rules.ini
     section:
       kind: identifier
@@ -7808,7 +7825,7 @@ Dropping:
 Droppod:
   key: Droppod
   scopes:
-  - applies_to: *id008
+  - applies_to: *id009
     file: ai.ini or map file
     section:
       kind: identifier
@@ -7917,7 +7934,7 @@ DumbTargetStrengthCoefficient:
 Duration:
   key: Duration
   scopes:
-  - applies_to: *id012
+  - applies_to: *id013
     file: rules.ini
     section:
       kind: identifier
@@ -7934,7 +7951,7 @@ Duration:
 EMEffect:
   key: EMEffect
   scopes:
-  - applies_to: *id013
+  - applies_to: *id007
     file: rules.ini
     section:
       kind: identifier
@@ -8086,7 +8103,7 @@ Elasticity:
       source: code/bullettype.cpp
       guard: null
     level: BulletTypeClass
-  - applies_to: *id012
+  - applies_to: *id013
     file: rules.ini
     section:
       kind: identifier
@@ -8393,7 +8410,7 @@ ExpireAnim:
       source: code/animtype.cpp
       guard: null
     level: AnimTypeClass
-  - applies_to: *id012
+  - applies_to: *id013
     file: rules.ini
     section:
       kind: identifier
@@ -8424,7 +8441,7 @@ ExpireSound:
       source: code/animtype.cpp
       guard: null
     level: AnimTypeClass
-  - applies_to: *id012
+  - applies_to: *id013
     file: rules.ini
     section:
       kind: identifier
@@ -8806,7 +8823,7 @@ FineDiffControl:
 Fire:
   key: Fire
   scopes:
-  - applies_to: *id013
+  - applies_to: *id007
     file: rules.ini
     section:
       kind: identifier
@@ -8960,7 +8977,7 @@ FireUp:
 Firepower:
   key: Firepower
   scopes:
-  - applies_to: *id010
+  - applies_to: *id011
     file: rules.ini
     section:
       kind: identifier
@@ -9413,7 +9430,7 @@ Foundation:
       overrides only when it resolves to something other than 1x1, so a 1x1 or an unrecognized value there
       cannot replace the footprint the image entry gave
     level: BuildingTypeClass
-  - applies_to: *id007
+  - applies_to: *id008
     file: art.ini
     section:
       kind: image
@@ -9518,7 +9535,7 @@ FreeUnit:
 Full:
   key: Full
   scopes:
-  - applies_to: *id008
+  - applies_to: *id009
     file: ai.ini or map file
     section:
       kind: identifier
@@ -10033,7 +10050,7 @@ Ground:
 Groundspeed:
   key: Groundspeed
   scopes:
-  - applies_to: *id010
+  - applies_to: *id011
     file: rules.ini
     section:
       kind: identifier
@@ -10065,7 +10082,7 @@ Groundspeed:
 Group:
   key: Group
   scopes:
-  - applies_to: *id008
+  - applies_to: *id009
     file: ai.ini or map file
     section:
       kind: identifier
@@ -10184,7 +10201,7 @@ GuardRange:
 GuardSlower:
   key: GuardSlower
   scopes:
-  - applies_to: *id008
+  - applies_to: *id009
     file: ai.ini or map file
     section:
       kind: identifier
@@ -10410,7 +10427,7 @@ HarvesterUnit:
 HasRadialIndicator:
   key: HasRadialIndicator
   scopes:
-  - applies_to: *id009
+  - applies_to: *id010
     file: rules.ini
     section:
       kind: identifier
@@ -10729,7 +10746,7 @@ Hospital:
 House:
   key: House
   scopes:
-  - applies_to: *id008
+  - applies_to: *id009
     file: ai.ini or map file
     section:
       kind: identifier
@@ -11279,7 +11296,7 @@ IgnoreGlobalAITriggers:
 IgnoresFirestorm:
   key: IgnoresFirestorm
   scopes:
-  - applies_to: *id009
+  - applies_to: *id010
     file: rules.ini
     section:
       kind: identifier
@@ -11310,7 +11327,7 @@ IgnoresFirestorm:
 Image:
   key: Image
   scopes:
-  - applies_to: *id009
+  - applies_to: *id010
     file: rules.ini
     section:
       kind: identifier
@@ -11388,7 +11405,7 @@ ImageLetter:
 Immune:
   key: Immune
   scopes:
-  - applies_to: *id009
+  - applies_to: *id010
     file: rules.ini
     section:
       kind: identifier
@@ -11453,7 +11470,7 @@ ImmuneToVeins:
 ImpatientVoice:
   key: ImpatientVoice
   scopes:
-  - applies_to: *id011
+  - applies_to: *id012
     file: rules.ini
     section:
       kind: identifier
@@ -11541,7 +11558,7 @@ Inert:
 InfDeath:
   key: InfDeath
   scopes:
-  - applies_to: *id013
+  - applies_to: *id007
     file: rules.ini
     section:
       kind: identifier
@@ -11737,7 +11754,7 @@ InitialVeteran:
 Insignificant:
   key: Insignificant
   scopes:
-  - applies_to: *id009
+  - applies_to: *id010
     file: rules.ini
     section:
       kind: identifier
@@ -12095,7 +12112,7 @@ IonGround:
 IonImmune:
   key: IonImmune
   scopes:
-  - applies_to: *id008
+  - applies_to: *id009
     file: ai.ini or map file
     section:
       kind: identifier
@@ -12356,7 +12373,7 @@ IsARock:
 IsAnimated:
   key: IsAnimated
   scopes:
-  - applies_to: *id007
+  - applies_to: *id008
     file: rules.ini
     section:
       kind: identifier
@@ -12421,7 +12438,7 @@ IsBaseDefense:
       source: code/builtype.cpp
       guard: null
     level: BuildingTypeClass
-  - applies_to: *id008
+  - applies_to: *id009
     file: ai.ini or map file
     section:
       kind: identifier
@@ -12520,7 +12537,7 @@ IsFlamingGuy:
 IsFlammable:
   key: IsFlammable
   scopes:
-  - applies_to: *id007
+  - applies_to: *id008
     file: rules.ini
     section:
       kind: identifier
@@ -12636,7 +12653,7 @@ IsMeteor:
       source: code/animtype.cpp
       guard: null
     level: AnimTypeClass
-  - applies_to: *id012
+  - applies_to: *id013
     file: rules.ini
     section:
       kind: identifier
@@ -12721,7 +12738,7 @@ IsPlug:
 IsPowered:
   key: IsPowered
   scopes:
-  - applies_to: *id011
+  - applies_to: *id012
     file: rules.ini
     section:
       kind: identifier
@@ -12856,7 +12873,7 @@ IsTiberium:
       source: code/animtype.cpp
       guard: null
     level: AnimTypeClass
-  - applies_to: *id012
+  - applies_to: *id013
     file: rules.ini
     section:
       kind: identifier
@@ -12924,7 +12941,7 @@ IsVehicleTransport:
 IsVeinhole:
   key: IsVeinhole
   scopes:
-  - applies_to: *id007
+  - applies_to: *id008
     file: rules.ini
     section:
       kind: identifier
@@ -13295,7 +13312,7 @@ LastTilesInSet:
 LegalTarget:
   key: LegalTarget
   scopes:
-  - applies_to: *id009
+  - applies_to: *id010
     file: rules.ini
     section:
       kind: identifier
@@ -13567,7 +13584,7 @@ Limit:
 LimpetFactor:
   key: LimpetFactor
   scopes:
-  - applies_to: *id013
+  - applies_to: *id007
     file: rules.ini
     section:
       kind: identifier
@@ -13584,7 +13601,7 @@ LimpetFactor:
 Loadable:
   key: Loadable
   scopes:
-  - applies_to: *id008
+  - applies_to: *id009
     file: ai.ini or map file
     section:
       kind: identifier
@@ -13740,7 +13757,7 @@ LoopStart:
 LooseRecruit:
   key: LooseRecruit
   scopes:
-  - applies_to: *id008
+  - applies_to: *id009
     file: ai.ini or map file
     section:
       kind: identifier
@@ -13845,7 +13862,7 @@ MMSuffix:
 ManualControl:
   key: ManualControl
   scopes:
-  - applies_to: *id011
+  - applies_to: *id012
     file: rules.ini
     section:
       kind: identifier
@@ -13897,7 +13914,7 @@ MarbleMadness:
 Max:
   key: Max
   scopes:
-  - applies_to: *id008
+  - applies_to: *id009
     file: ai.ini or map file
     section:
       kind: identifier
@@ -13914,7 +13931,7 @@ Max:
 MaxAngularVelocity:
   key: MaxAngularVelocity
   scopes:
-  - applies_to: *id012
+  - applies_to: *id013
     file: rules.ini
     section:
       kind: identifier
@@ -14242,7 +14259,7 @@ MaxXYVel:
       source: code/animtype.cpp
       guard: null
     level: AnimTypeClass
-  - applies_to: *id012
+  - applies_to: *id013
     file: rules.ini
     section:
       kind: identifier
@@ -14259,7 +14276,7 @@ MaxXYVel:
 MaxZVel:
   key: MaxZVel
   scopes:
-  - applies_to: *id012
+  - applies_to: *id013
     file: rules.ini
     section:
       kind: identifier
@@ -14436,7 +14453,7 @@ MidPoint:
 MinAngularVelocity:
   key: MinAngularVelocity
   scopes:
-  - applies_to: *id012
+  - applies_to: *id013
     file: rules.ini
     section:
       kind: identifier
@@ -14554,7 +14571,7 @@ MinZVel:
       source: code/animtype.cpp
       guard: null
     level: AnimTypeClass
-  - applies_to: *id012
+  - applies_to: *id013
     file: rules.ini
     section:
       kind: identifier
@@ -14943,7 +14960,7 @@ MultiMCV:
 Multiplay:
   key: Multiplay
   scopes:
-  - applies_to: *id010
+  - applies_to: *id011
     file: rules.ini
     section:
       kind: identifier
@@ -14960,7 +14977,7 @@ Multiplay:
 MultiplayPassive:
   key: MultiplayPassive
   scopes:
-  - applies_to: *id010
+  - applies_to: *id011
     file: rules.ini
     section:
       kind: identifier
@@ -15367,7 +15384,7 @@ NewINIFormat:
 NewTheater:
   key: NewTheater
   scopes:
-  - applies_to: *id009
+  - applies_to: *id010
     file: art.ini
     section:
       kind: image
@@ -15821,7 +15838,7 @@ Normalized:
       source: code/ptype.cpp
       guard: null
     level: ParticleTypeClass
-  - applies_to: *id012
+  - applies_to: *id013
     file: rules.ini
     section:
       kind: identifier
@@ -16042,7 +16059,7 @@ OnFire:
 OnTransOnly:
   key: OnTransOnly
   scopes:
-  - applies_to: *id008
+  - applies_to: *id009
     file: ai.ini or map file
     section:
       kind: identifier
@@ -16094,7 +16111,7 @@ OneTimeOnly:
 OnlyTargetHouseEnemy:
   key: OnlyTargetHouseEnemy
   scopes:
-  - applies_to: *id008
+  - applies_to: *id009
     file: ai.ini or map file
     section:
       kind: identifier
@@ -16287,7 +16304,7 @@ Paratrooper:
 Particle:
   key: Particle
   scopes:
-  - applies_to: *id013
+  - applies_to: *id007
     file: rules.ini
     section:
       kind: identifier
@@ -17173,7 +17190,7 @@ PreProductionAnimZAdjust:
 Prebuild:
   key: Prebuild
   scopes:
-  - applies_to: *id008
+  - applies_to: *id009
     file: ai.ini or map file
     section:
       kind: identifier
@@ -17190,7 +17207,7 @@ Prebuild:
 Prefix:
   key: Prefix
   scopes:
-  - applies_to: *id010
+  - applies_to: *id011
     file: rules.ini
     section:
       kind: identifier
@@ -17401,7 +17418,7 @@ PrimaryFirePixelOffset:
 Priority:
   key: Priority
   scopes:
-  - applies_to: *id008
+  - applies_to: *id009
     file: ai.ini or map file
     section:
       kind: identifier
@@ -17689,7 +17706,7 @@ ProjectileRange:
 ProneDamage:
   key: ProneDamage
   scopes:
-  - applies_to: *id013
+  - applies_to: *id007
     file: rules.ini
     section:
       kind: identifier
@@ -17759,7 +17776,7 @@ ProximityDistance:
 ROF:
   key: ROF
   scopes:
-  - applies_to: *id010
+  - applies_to: *id011
     file: rules.ini
     section:
       kind: identifier
@@ -17997,7 +18014,7 @@ RadarEventVisibilityDurations:
 RadarInvisible:
   key: RadarInvisible
   scopes:
-  - applies_to: *id009
+  - applies_to: *id010
     file: rules.ini
     section:
       kind: identifier
@@ -18081,7 +18098,7 @@ RadarVisible:
 RadialColor:
   key: RadialColor
   scopes:
-  - applies_to: *id009
+  - applies_to: *id010
     file: rules.ini
     section:
       kind: identifier
@@ -18391,7 +18408,7 @@ RatioTeamUnits:
 RechargeTime:
   key: RechargeTime
   scopes:
-  - applies_to: *id011
+  - applies_to: *id012
     file: rules.ini
     section:
       kind: identifier
@@ -18408,7 +18425,7 @@ RechargeTime:
 RechargeVoice:
   key: RechargeVoice
   scopes:
-  - applies_to: *id011
+  - applies_to: *id012
     file: rules.ini
     section:
       kind: identifier
@@ -18478,7 +18495,7 @@ Recruitable:
 Recruiter:
   key: Recruiter
   scopes:
-  - applies_to: *id008
+  - applies_to: *id009
     file: ai.ini or map file
     section:
       kind: identifier
@@ -18619,7 +18636,7 @@ RegularPowerPlant:
 Reinforce:
   key: Reinforce
   scopes:
-  - applies_to: *id008
+  - applies_to: *id009
     file: ai.ini or map file
     section:
       kind: identifier
@@ -19023,7 +19040,7 @@ Reverse:
 Rocker:
   key: Rocker
   scopes:
-  - applies_to: *id013
+  - applies_to: *id007
     file: rules.ini
     section:
       kind: identifier
@@ -19680,7 +19697,7 @@ ScreenWidth:
 Script:
   key: Script
   scopes:
-  - applies_to: *id008
+  - applies_to: *id009
     file: ai.ini or map file
     section:
       kind: identifier
@@ -19820,7 +19837,7 @@ Seed:
 Selectable:
   key: Selectable
   scopes:
-  - applies_to: *id009
+  - applies_to: *id010
     file: rules.ini
     section:
       kind: identifier
@@ -20203,7 +20220,7 @@ ShakeScreen:
 ShareBarrelData:
   key: ShareBarrelData
   scopes:
-  - applies_to: *id012
+  - applies_to: *id013
     file: rules.ini
     section:
       kind: identifier
@@ -20220,7 +20237,7 @@ ShareBarrelData:
 ShareBodyData:
   key: ShareBodyData
   scopes:
-  - applies_to: *id012
+  - applies_to: *id013
     file: rules.ini
     section:
       kind: identifier
@@ -20237,7 +20254,7 @@ ShareBodyData:
 ShareSource:
   key: ShareSource
   scopes:
-  - applies_to: *id012
+  - applies_to: *id013
     file: rules.ini
     section:
       kind: identifier
@@ -20254,7 +20271,7 @@ ShareSource:
 ShareTurretData:
   key: ShareTurretData
   scopes:
-  - applies_to: *id012
+  - applies_to: *id013
     file: rules.ini
     section:
       kind: identifier
@@ -20377,7 +20394,7 @@ ShroudRate:
 Side:
   key: Side
   scopes:
-  - applies_to: *id010
+  - applies_to: *id011
     file: rules.ini
     section:
       kind: identifier
@@ -20442,7 +20459,7 @@ SidebarCameoText:
 SidebarImage:
   key: SidebarImage
   scopes:
-  - applies_to: *id011
+  - applies_to: *id012
     file: rules.ini
     section:
       kind: identifier
@@ -20752,7 +20769,7 @@ SmallVisceroid:
 SmartAI:
   key: SmartAI
   scopes:
-  - applies_to: *id010
+  - applies_to: *id011
     file: rules.ini
     section:
       kind: identifier
@@ -20788,7 +20805,7 @@ Smoke:
 SnowOccupationBits:
   key: SnowOccupationBits
   scopes:
-  - applies_to: *id007
+  - applies_to: *id008
     file: rules.ini
     section:
       kind: identifier
@@ -20946,7 +20963,7 @@ SparkSpawnFrames:
 Sparky:
   key: Sparky
   scopes:
-  - applies_to: *id013
+  - applies_to: *id007
     file: rules.ini
     section:
       kind: identifier
@@ -20977,7 +20994,7 @@ SpawnCount:
       source: code/animtype.cpp
       guard: null
     level: AnimTypeClass
-  - applies_to: *id012
+  - applies_to: *id013
     file: rules.ini
     section:
       kind: identifier
@@ -21124,7 +21141,7 @@ Spawns:
       source: code/psystype.cpp
       guard: null
     level: ParticleSystemTypeClass
-  - applies_to: *id012
+  - applies_to: *id013
     file: rules.ini
     section:
       kind: identifier
@@ -21141,7 +21158,7 @@ Spawns:
 SpawnsTiberium:
   key: SpawnsTiberium
   scopes:
-  - applies_to: *id007
+  - applies_to: *id008
     file: rules.ini
     section:
       kind: identifier
@@ -21894,7 +21911,7 @@ SpotlightSpeed:
 Spread:
   key: Spread
   scopes:
-  - applies_to: *id013
+  - applies_to: *id007
     file: rules.ini
     section:
       kind: identifier
@@ -22126,7 +22143,7 @@ StartSound:
       source: code/animtype.cpp
       guard: null
     level: AnimTypeClass
-  - applies_to: *id012
+  - applies_to: *id013
     file: rules.ini
     section:
       kind: identifier
@@ -22390,7 +22407,7 @@ StretchMovies:
 Suffix:
   key: Suffix
   scopes:
-  - applies_to: *id010
+  - applies_to: *id011
     file: rules.ini
     section:
       kind: identifier
@@ -22421,7 +22438,7 @@ Suffix:
 Suicide:
   key: Suicide
   scopes:
-  - applies_to: *id008
+  - applies_to: *id009
     file: ai.ini or map file
     section:
       kind: identifier
@@ -22612,7 +22629,7 @@ SuspendPriority:
 SuspendVoice:
   key: SuspendVoice
   scopes:
-  - applies_to: *id011
+  - applies_to: *id012
     file: rules.ini
     section:
       kind: identifier
@@ -22683,7 +22700,7 @@ SystemError:
 Tag:
   key: Tag
   scopes:
-  - applies_to: *id008
+  - applies_to: *id009
     file: ai.ini or map file
     section:
       kind: identifier
@@ -23073,7 +23090,7 @@ TargetStrengthCoefficientDefault:
 TaskForce:
   key: TaskForce
   scopes:
-  - applies_to: *id008
+  - applies_to: *id009
     file: ai.ini or map file
     section:
       kind: identifier
@@ -23122,7 +23139,7 @@ TechLevel:
       source: code/techtype.cpp
       guard: null
     level: TechnoTypeClass
-  - applies_to: *id008
+  - applies_to: *id009
     file: ai.ini or map file
     section:
       kind: identifier
@@ -23204,7 +23221,7 @@ Technician:
 TemperateOccupationBits:
   key: TemperateOccupationBits
   scopes:
-  - applies_to: *id007
+  - applies_to: *id008
     file: rules.ini
     section:
       kind: identifier
@@ -23328,7 +23345,7 @@ TextBackgroundColor:
 Theater:
   key: Theater
   scopes:
-  - applies_to: *id009
+  - applies_to: *id010
     file: art.ini
     section:
       kind: image
@@ -23471,7 +23488,7 @@ Tiberium:
       source: code/overtype.cpp
       guard: null
     level: OverlayTypeClass
-  - applies_to: *id013
+  - applies_to: *id007
     file: rules.ini
     section:
       kind: identifier
@@ -23813,7 +23830,7 @@ TiberiumStrength:
 TiberiumToSpawn:
   key: TiberiumToSpawn
   scopes:
-  - applies_to: *id007
+  - applies_to: *id008
     file: rules.ini
     section:
       kind: identifier
@@ -24230,7 +24247,7 @@ TrailerAnim:
       source: code/animtype.cpp
       guard: null
     level: AnimTypeClass
-  - applies_to: *id012
+  - applies_to: *id013
     file: rules.ini
     section:
       kind: identifier
@@ -24379,7 +24396,7 @@ Translucent:
       source: code/animtype.cpp
       guard: null
     level: AnimTypeClass
-  - applies_to: *id012
+  - applies_to: *id013
     file: rules.ini
     section:
       kind: identifier
@@ -24430,7 +24447,7 @@ Translucent50State:
 TransportsReturnOnUnload:
   key: TransportsReturnOnUnload
   scopes:
-  - applies_to: *id008
+  - applies_to: *id009
     file: ai.ini or map file
     section:
       kind: identifier
@@ -24861,7 +24878,7 @@ TurretSpins:
 Type:
   key: Type
   scopes:
-  - applies_to: *id011
+  - applies_to: *id012
     file: rules.ini
     section:
       kind: identifier
@@ -25280,7 +25297,7 @@ UseBlueTiberium:
 UseChargeDrain:
   key: UseChargeDrain
   scopes:
-  - applies_to: *id011
+  - applies_to: *id012
     file: rules.ini
     section:
       kind: identifier
@@ -25597,7 +25614,7 @@ VeinGrowthRate:
 Veinhole:
   key: Veinhole
   scopes:
-  - applies_to: *id013
+  - applies_to: *id007
     file: rules.ini
     section:
       kind: identifier
@@ -25756,7 +25773,7 @@ VelocityPerturbationCoefficient:
 Verses:
   key: Verses
   scopes:
-  - applies_to: *id013
+  - applies_to: *id007
     file: rules.ini
     section:
       kind: identifier
@@ -25879,7 +25896,7 @@ VeteranFlashTimer:
 VeteranLevel:
   key: VeteranLevel
   scopes:
-  - applies_to: *id008
+  - applies_to: *id009
     file: ai.ini or map file
     section:
       kind: identifier
@@ -26319,7 +26336,7 @@ VoxelBarrelScale:
 VoxelIndex:
   key: VoxelIndex
   scopes:
-  - applies_to: *id012
+  - applies_to: *id013
     file: rules.ini
     section:
       kind: identifier
@@ -26416,7 +26433,7 @@ Wall:
       source: code/overtype.cpp
       guard: null
     level: OverlayTypeClass
-  - applies_to: *id013
+  - applies_to: *id007
     file: rules.ini
     section:
       kind: identifier
@@ -26465,7 +26482,7 @@ WallOwner:
       source: code/builtype.cpp
       guard: null
     level: BuildingTypeClass
-  - applies_to: *id010
+  - applies_to: *id011
     file: rules.ini
     section:
       kind: identifier
@@ -26564,7 +26581,7 @@ Warhead:
       source: code/ptype.cpp
       guard: null
     level: ParticleTypeClass
-  - applies_to: *id012
+  - applies_to: *id013
     file: rules.ini
     section:
       kind: identifier
@@ -26628,7 +26645,7 @@ WaterBound:
       guard: null
     note: when the key is absent the building stays land-bound -- the effective default is no
     level: BuildingTypeClass
-  - applies_to: *id007
+  - applies_to: *id008
     file: rules.ini
     section:
       kind: identifier
@@ -26789,7 +26806,7 @@ WaterfallWest:
 Waypoint:
   key: Waypoint
   scopes:
-  - applies_to: *id008
+  - applies_to: *id009
     file: ai.ini or map file
     section:
       kind: identifier
@@ -26824,7 +26841,7 @@ WaypointAnimationSpeed:
 WeaponType:
   key: WeaponType
   scopes:
-  - applies_to: *id011
+  - applies_to: *id012
     file: rules.ini
     section:
       kind: identifier
@@ -26858,7 +26875,7 @@ WeaponsFactory:
 WebDuration:
   key: WebDuration
   scopes:
-  - applies_to: *id013
+  - applies_to: *id007
     file: rules.ini
     section:
       kind: identifier
@@ -26875,7 +26892,7 @@ WebDuration:
 WebDurationVariation:
   key: WebDurationVariation
   scopes:
-  - applies_to: *id013
+  - applies_to: *id007
     file: rules.ini
     section:
       kind: identifier
@@ -26892,7 +26909,7 @@ WebDurationVariation:
 WebRadius:
   key: WebRadius
   scopes:
-  - applies_to: *id013
+  - applies_to: *id007
     file: rules.ini
     section:
       kind: identifier
@@ -26927,7 +26944,7 @@ WebbedInfantry:
 Webby:
   key: Webby
   scopes:
-  - applies_to: *id013
+  - applies_to: *id007
     file: rules.ini
     section:
       kind: identifier
@@ -27046,7 +27063,7 @@ WheeledUphill:
 Whiner:
   key: Whiner
   scopes:
-  - applies_to: *id008
+  - applies_to: *id009
     file: ai.ini or map file
     section:
       kind: identifier
@@ -27220,7 +27237,7 @@ WobblesPerSecond:
 Wood:
   key: Wood
   scopes:
-  - applies_to: *id013
+  - applies_to: *id007
     file: rules.ini
     section:
       kind: identifier
@@ -27308,7 +27325,7 @@ XVelocity:
 YDrawFudge:
   key: YDrawFudge
   scopes:
-  - applies_to: *id007
+  - applies_to: *id008
     file: rules.ini
     section:
       kind: identifier

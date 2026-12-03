@@ -2243,6 +2243,10 @@ ResultType BuildingClass::Take_Damage(int & damage, int distance, WarheadTypeCla
 	ResultType res = RESULT_NONE;
 	int i;
 
+	if (!Should_Take_Damage(source, warhead)) {
+		return(RESULT_NONE);
+	}
+
 	if (this != source /*&& !Class->IsInsignificant*/) {
 
 		float healthratio = HealthRatio;
