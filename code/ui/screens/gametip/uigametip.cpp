@@ -33,7 +33,8 @@ void UIGameTipPresenterClass::Refresh(void)
 
 /// <summary>
 /// Gives a tooltip's text as Game_Text_Lines does, with a carriage return, or a carriage
-/// return and line feed together, also written as one newline.
+/// return and line feed together, also written as one newline. Each empty line holds one space,
+/// since RmlUi gives a line with no width no height.
 /// </summary>
 std::string UI_Game_Tip_Text(std::string const & text)
 {
@@ -46,7 +47,15 @@ std::string UI_Game_Tip_Text(std::string const & text)
 		if (c == '\r' && index + 1 < escaped.size() && escaped[index + 1] == '\n') {
 			continue;
 		}
-		lines.push_back((c == '\r') ? '\n' : c);
+		char const line = (c == '\r') ? '\n' : c;
+		if (line == '\n' && (lines.empty() || lines.back() == '\n')) {
+			lines.push_back(' ');
+		}
+		lines.push_back(line);
+	}
+
+	if (!lines.empty() && lines.back() == '\n') {
+		lines.push_back(' ');
 	}
 
 	return(lines);

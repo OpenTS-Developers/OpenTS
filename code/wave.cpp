@@ -21,6 +21,7 @@
 #include "ccrand.h"
 #include "cell.h"
 #include "combat.h"
+#include "detmath.h"
 #include "dsurface.h"
 #include "globals.h"
 #include "goptions.h"
@@ -230,7 +231,7 @@ void WaveClass::Init_Statics(void)
 
 	int i;
 	for (i = 0; i < _SINE_TABLE_SIZE; i++) {
-		SineTable[i] = (short)(std::sin(i * _sine_duration) * _sine_amplitude + _offset);
+		SineTable[i] = (short)(DetMath::sin(i * _sine_duration) * _sine_amplitude + _offset);
 	}
 
 	for (i = 0; i < _INTENSITY_TABLE_SIZE; i++) {
@@ -271,7 +272,7 @@ FacingType Facing_Between_Points(Point2D const & pt1, Point2D const & pt2)
 	int xdiff = pt2.X - pt1.X;
 	int ydiff = pt1.Y - pt2.Y;
 
-	double tangent = std::sin(DEG_TO_RAD(22.5)) / std::cos(DEG_TO_RAD(22.5));
+	double tangent = DetMath::sin(DEG_TO_RAD(22.5)) / DetMath::cos(DEG_TO_RAD(22.5));
 
 	if (xdiff != 0) {
 		double slope = (double)ydiff / (double)xdiff;
@@ -1091,7 +1092,7 @@ void WaveClass::Build_Wave_Shape(Coord const & source_coord, Coord const & targe
 	if (dist < dx) dx = dist;
 	if (-dx > dist) dx = -dist;
 
-	double theta = std::acos(dx / dist);
+	double theta = DetMath::acos(dx / dist);
 	if (start_coord.Y > end_coord.Y) {
 		theta = -theta;
 	}

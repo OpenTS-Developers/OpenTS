@@ -158,6 +158,7 @@
 #include "ctrlgroup.h"
 #include "data.h"
 #include "dbgprint.h"
+#include "detmath.h"
 #include "dialog.h"
 #include "draw.h"
 #include "dsurface.h"
@@ -3889,7 +3890,7 @@ DirType TechnoClass::Barrel_Pitch(AbstractClass * target) const
 		if (bullet != NULL && bullet->IsFloater) {
 			gravity = Get_Floater_Gravity();
 		}
-		if (!Calculate_Projectile_Pitch(Should_Use_High_Arc(0), weapon->MaxSpeed, std::sqrt(pow(coord.X, 2) + pow(coord.Y, 2)), coord.Z, gravity, pitch)) {
+		if (!Calculate_Projectile_Pitch(Should_Use_High_Arc(0), weapon->MaxSpeed, std::sqrt(DetMath::pow(coord.X, 2) + DetMath::pow(coord.Y, 2)), coord.Z, gravity, pitch)) {
 			pitch = DIR_NW;
 		}
 	}
@@ -4035,7 +4036,7 @@ BulletClass * TechnoClass::Fire_At(AbstractClass * target, int which)
 				fire_coord = Center_Coord();
 			}
 		} else {
-			dir = std::atan2((double)-displacement.Y, (double)displacement.X);
+			dir = DetMath::atan2((double)-displacement.Y, (double)displacement.X);
 		}
 
 		if (max_speed > displacement.Length() / 2) {
@@ -4081,7 +4082,7 @@ BulletClass * TechnoClass::Fire_At(AbstractClass * target, int which)
 				if (planar < 0.05) {
 					planar = 0.05;
 				}
-				double angle = std::atan2f((double)abs_z - y, planar);
+				double angle = DetMath::atan2f((double)abs_z - y, planar);
 				if (displacement.Z < 0) {
 					angle = -angle;
 				}
@@ -5267,7 +5268,7 @@ ResultType TechnoClass::Take_Damage(int & damage, int distance, WarheadTypeClass
 					bool retaliate = In_Range(target, which);
 					if (!retaliate) {
 						if (House->Is_Human_Player()) {
-							retaliate = ((double)(int)Distance(target->Center_Coord()) <= ((double)TClass->SightRange + 0.5) * CELL_LEPTON);
+							retaliate = ((double)(int)Distance(target->Center_Coord()) <= ((double)Get_Sight_Range() + 0.5) * CELL_LEPTON);
 						} else {
 							retaliate = true;
 						}
@@ -8054,10 +8055,7 @@ void TechnoClass::Look(bool incremental, bool dontmap)
 		}
 		SightIncrease = sight_increase;
 
-		int sight_range = TClass->SightRange * (SightIncrease * 0.01 + 1.0);
-		if (Has_Ability(ABILITY_SIGHT) && Rule->VeteranSight != 0.0) {
-			sight_range *= Rule->VeteranSight + 1;
-		}
+		int sight_range = Get_Sight_Range_Total(true);
 
 		if (sight_range) {
 			Map.Sight_From(PositionCoord, sight_range, House, incremental, dontmap);
@@ -8092,8 +8090,8 @@ void TechnoClass::Rock(Coord const & coord, float force)
 		Vector3 vec2 = vec1;
 
 		float theta = PrimaryFacing.Current().As_Radian();
-		double sangle = std::sin(theta);
-		double cangle = std::cos(theta);
+		double sangle = DetMath::sin(theta);
+		double cangle = DetMath::cos(theta);
 
 		float dist1 = vec1.Length();
 
@@ -8255,8 +8253,8 @@ Coord TechnoClass::Predict_Target_Coord(void) const
 				if (weapon != NULL) {
 					int travel = (distance / (weapon->MaxSpeed * 0.9) * speed);
 					double dir = unit->PrimaryFacing.Current().As_Radian();
-					coord.Y -= std::sin(dir) * travel;
-					coord.X += std::cos(dir) * travel;
+					coord.Y -= DetMath::sin(dir) * travel;
+					coord.X += DetMath::cos(dir) * travel;
 				}
 			}
 		}
@@ -9015,11 +9013,11 @@ void TechnoClass::Remove_Damage_Particle(void)
 
 
 /// <summary>
-/// Sends this object into the building it was waiting to enter.
-/// A unit that is sent to a repair bay, or an aircraft sent to a helipad, remembers the
-/// building it wants and asks again once it has finished moving. This routine makes that
-/// second attempt. An aircraft that only needs rearming settles for docking instead, and
-/// a building that has been destroyed in the meantime is simply forgotten.
+/// Sends this object into the building or vehicle transport it was waiting to enter.
+/// A unit sent to a repair bay or a vehicle transport, or an aircraft sent to a helipad,
+/// remembers what it wants to enter and asks again each frame until that object answers.
+/// A transport without room left for this object is given up, as is a target that has been
+/// destroyed. An aircraft that only needs rearming settles for docking instead.
 /// </summary>
 /// <returns>bool; Was the enter mission assigned?</returns>
 bool TechnoClass::Enter_Object_Nearby(void)
@@ -9029,6 +9027,16 @@ bool TechnoClass::Enter_Object_Nearby(void)
 			TechnoClass * techno = NearbyObject->As_TechnoClass();
 			if (techno != NULL) {
 				if (Transmit_Message(RADIO_HELLO, techno) == RADIO_ROGER) {
+
+					// A transport that filled up while this object waited turns it away.
+					if (techno->RTTI != RTTI_BUILDING && Transmit_Message(RADIO_CAN_LOAD, techno) != RADIO_ROGER) {
+						Transmit_Message(RADIO_OVER_OUT, techno);
+						NearbyObject = NULL;
+						Assign_Destination(NULL);
+						Enter_Idle_Mode();
+						return(true);
+					}
+
 					Assign_Mission(MISSION_ENTER);
 					Assign_Destination(techno);
 					NearbyObject = NULL;
@@ -9059,8 +9067,9 @@ bool TechnoClass::Move_To_Object_Nearby(void)
 	if (NearbyObject != NULL) {
 		if (NearbyObject->IsActive) {
 			TechnoClass * techno = NearbyObject->As_TechnoClass();
-			if (techno != NULL) {
-				Assign_Destination(&Map[Nearby_Location(techno)]);
+			Cell cell = (techno != NULL) ? Nearby_Location(techno) : CELL_NONE;
+			if (cell != CELL_NONE) {
+				Assign_Destination(&Map[cell]);
 				Assign_Mission(MISSION_MOVE);
 				return(true);
 			}
@@ -9210,7 +9219,7 @@ void TechnoClass::On_Promoted(bool silent)
 
 	// force the techno to look again around itself in case sight range was changed by the promotion.
 	Look();
-	
+
 	if (new_rank == RANK_ROOKIE) return;
 	if (!silent) return;
 	if (!House->Is_Player_Control()) return;
@@ -9224,12 +9233,55 @@ void TechnoClass::On_Promoted(bool silent)
 }
 
 
+/// Returns the sight range, in cells, for this object's rank, without the height bonus or
+/// the SIGHT ability multiplier.
+/// </summary>
+int TechnoClass::Get_Sight_Range() const
+{
+	int sight_range = TClass->SightRange;
+	if (Veterancy.Is_Elite()) {
+		if (TClass->EliteSightRange > 0) {
+			sight_range = TClass->EliteSightRange;
+		} else if (TClass->VeteranSightRange > 0) {
+			sight_range = TClass->VeteranSightRange;
+		}
+	} else if (Veterancy.Is_Veteran()) {
+		if (TClass->VeteranSightRange > 0) {
+			sight_range = TClass->VeteranSightRange;
+		}
+	}
+
+	return sight_range;
+}
+
+
+/// <summary>
+/// Returns the sight range, in cells, for this object's rank, multiplied by the SIGHT
+/// ability bonus when its rank grants that ability. The result is not capped at ten cells.
+/// </summary>
+/// <param name="calculate_height">Whether to apply the height bonus stored by the last look.</param>
+int TechnoClass::Get_Sight_Range_Total(bool calculate_height) const
+{
+	int sight_range = Get_Sight_Range();
+
+	if (calculate_height) {
+		sight_range *= (SightIncrease * 0.01 + 1.0);
+	}
+
+	if (Has_Ability(ABILITY_SIGHT) && Rule->VeteranSight != 0.0) {
+		sight_range *= Rule->VeteranSight + 1;
+	}
+
+	return sight_range;
+}
+
+
 /// <summary>
 /// Returns whether this techno should take damage from a warhead. This requires a source to evaluate against.
 /// </summary>
 /// <param name="source">Optional. The techno that is associated with the warhead, usually the one firing it.</param>
 /// <param name="warhead">The warhead that dealt the damage.</param>
-bool TechnoClass::Should_Take_Damage(const TechnoClass* source, const WarheadTypeClass* warhead) 
+bool TechnoClass::Should_Take_Damage(const TechnoClass* source, const WarheadTypeClass* warhead)
 {
 	if (!source) {
 		return true;

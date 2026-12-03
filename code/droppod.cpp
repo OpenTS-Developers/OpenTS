@@ -18,6 +18,7 @@
 #include "cell.h"
 #include "combat.h"
 #include "coord.h"
+#include "detmath.h"
 #include "foot.h"
 #include "globals.h"
 #include "house.h"
@@ -94,7 +95,7 @@ bool DropPodLocomotionClass::Process(void)
 		speed = Rule->DropPodSpeed;
 	}
 
-	double horspeed = std::cos(Rule->DropPodAngle) * speed;
+	double horspeed = DetMath::cos(Rule->DropPodAngle) * speed;
 
 	switch (Direction) {
 		case DPOD_DIR_NE:
@@ -112,7 +113,7 @@ bool DropPodLocomotionClass::Process(void)
 			break;
 	}
 
-	coord.Z -= std::sin(Rule->DropPodAngle) * speed;
+	coord.Z -= DetMath::sin(Rule->DropPodAngle) * speed;
 
 	int height = LinkedTo->HeightAGL;
 	FootClass * linked = LinkedTo;
@@ -180,7 +181,7 @@ void DropPodLocomotionClass::Move_To(Coord to)
 
 		Coord dropcoord = DestinationCoord;
 		dropcoord.Z += Rule->DropPodHeight;
-		double dropradius = (double)Rule->DropPodHeight / std::tan(Rule->DropPodAngle);
+		double dropradius = (double)Rule->DropPodHeight / DetMath::tan(Rule->DropPodAngle);
 		dropcoord.X += dropradius;
 
 		CellClass * cptr = &Map[dropcoord];

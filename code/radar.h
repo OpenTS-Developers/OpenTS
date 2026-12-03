@@ -45,6 +45,7 @@
 
 class DSurface;
 class BSurface;
+struct VQHandle;
 template<class T> class DynamicVectorClass;
 
 typedef DynamicVectorClass<Point2D> FOUNDATION_LIST;
@@ -166,6 +167,7 @@ class RadarClass: public DisplayClass
 
 		void Render_Radar(void);
 		void Play_Movie(void);
+		void Show_Movie_Frame(VQHandle const * handle);
 		void Complete_Radar_Refresh(void);
 
 		void Queue_Next_Movie(void) {RadarState = RSTATE_NEXT_MOVIE; RadarAnimFrame = RADAR_ACTIVATED_FRAME;}

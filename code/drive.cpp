@@ -61,6 +61,7 @@
 #include "_rules.h"
 #include "anim.h"
 #include "cell.h"
+#include "detmath.h"
 #include "foot.h"
 #include "globals.h"
 #include "house.h"
@@ -428,11 +429,11 @@ Matrix3D DriveLocomotionClass::Draw_Matrix(int *key)
 		float val = LinkedTo->TClass->VoxelCenterY;
 		float val2 = LinkedTo->TClass->VoxelCenterX;
 
-		float fcos = std::cos(LinkedTo->AngleRotatedForwards);
-		float fsin = std::sin(LinkedTo->AngleRotatedForwards);
+		float fcos = DetMath::cos(LinkedTo->AngleRotatedForwards);
+		float fsin = DetMath::sin(LinkedTo->AngleRotatedForwards);
 
-		float scos = std::cos(LinkedTo->AngleRotatedSideways);
-		float ssin = std::sin(LinkedTo->AngleRotatedSideways);
+		float scos = DetMath::cos(LinkedTo->AngleRotatedSideways);
+		float ssin = DetMath::sin(LinkedTo->AngleRotatedSideways);
 
 		int num = fabs(ssin) * val + fabs(fsin) * val2;
 
@@ -935,7 +936,7 @@ bool DriveLocomotionClass::While_Moving(bool just_started)
 		Stop_Driver();
 
 		TubeType tubenum = (TubeType)LinkedTo->Get_Cell_Ptr()->Tube;
-		if (tubenum >= TUBE_FIRST && tubenum < Tubes.Count()) {
+		if (tubenum >= TUBE_FIRST && tubenum < Tubes.Count() && !Tubes[tubenum]->Dirs.empty()) {
 			TubeClass * tube = Tubes[tubenum];
 			Cell c = tube->Exit;
 			HeadToCoord = c.As_Coord();
@@ -944,7 +945,7 @@ bool DriveLocomotionClass::While_Moving(bool just_started)
 			LinkedTo->CurrentTubeDir = FACING_FIRST;
 			LinkedTo->LastTubeCoord = Map[Adjacent_Cell((Cell)tube->Enter, tube->Dirs[0])].Cell_Coord();
 			int current_height = Map.Get_Height_GL(LinkedTo->PositionCoord);
-			int count = tube->Count;
+			int count = (int)tube->Dirs.size();
 			c = tube->Exit;
 			LinkedTo->LastTubeCoord.Z = current_height + (Map.Get_Height_GL(c) - current_height) / count;
 			IsDriving = true;

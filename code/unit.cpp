@@ -344,10 +344,10 @@ void UnitClass::Debug_Dump(MonoClass * mono) const
 void UnitClass::Tunnel_AI(void)
 {
 	Coord coord;
-	bool finished = Tubes[CurrentTube]->Dirs[CurrentTubeDir] == FACING_NONE;
+	TubeClass * tube = Tubes[CurrentTube];
+	bool finished = CurrentTubeDir >= (int)tube->Dirs.size();
 	if (!finished) {
 		int distance = Distance(LastTubeCoord);
-		TubeClass * tube = Tubes[CurrentTube];
 		Get_Coord();	/// Result discarded.
 
 		DirType direction_temp;
@@ -356,17 +356,17 @@ void UnitClass::Tunnel_AI(void)
 
 		Coord exit(tube->Exit);
 		Coord enter(tube->Enter);
-		int height_step = tube->Count;
+		int height_step = (int)tube->Dirs.size();
 		int enter_height = Map.Get_Height_GL(enter);
 		height_step = (Map.Get_Height_GL(exit) - enter_height) / height_step;
 
 		if (distance <= speed) {
 			CurrentTubeDir++;
-			FacingType tube_dir = tube->Dirs[CurrentTubeDir];
-			finished = tube_dir == FACING_NONE;
+			finished = CurrentTubeDir >= (int)tube->Dirs.size();
 			PositionCoord = LastTubeCoord;
 
 			if (!finished) {
+				FacingType tube_dir = tube->Dirs[CurrentTubeDir];
 				coord = Adjacent_Cell(LastTubeCoord, tube_dir);
 				Coord delta = Map[coord].Cell_Coord() - Map[LastTubeCoord].Cell_Coord();
 				LastTubeCoord += Coord(delta.X, delta.Y, 0);
@@ -5274,7 +5274,15 @@ void UnitClass::Assign_Destination(AbstractClass * target, bool immediate)
 				}
 			} else {
 				TechnoClass * techno = Dynamic_Cast<TechnoClass *>(target);
-				if (techno != NULL) {
+				if (techno != NULL && techno->RTTI == RTTI_UNIT) {
+
+					// Wait beside a vehicle transport until it answers. A vehicle that drives
+					// onto the transport's cell without radio contact can never board.
+					NearbyObject = techno;
+					ArchiveTarget = NULL;
+					target = NULL;
+
+				} else if (techno != NULL) {
 
 					/*
 					**	Determine if the transport is already in radio contact. If so, then just move

@@ -228,14 +228,14 @@ class FootClass : public TechnoClass
 		 * know that the object is underground, and therefore must not be drawn, targeted,
 		 * or blocked by whatever happens to be standing above it.
 		 */
-		char CurrentTube;
+		int CurrentTube;
 
 		/*
 		 * This is how far along the tube's list of facings the object has walked. Each
 		 * segment reached steps it on, and the FACING_NONE entry that ends the list means
 		 * the object has arrived at the far mouth and may surface.
 		 */
-		char CurrentTubeDir;
+		int CurrentTubeDir;
 
 		/*
 		 * This is the waypoint within the current path that the object is heading for. As

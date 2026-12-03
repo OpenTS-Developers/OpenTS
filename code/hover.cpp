@@ -22,6 +22,7 @@
 #include "builtype.h"
 #include "ccrand.h"
 #include "cell.h"
+#include "detmath.h"
 #include "foot.h"
 #include "globals.h"
 #include "house.h"
@@ -106,7 +107,7 @@ void HoverLocomotionClass::Gravity_AI(void)
 
 	double bob_time_span = (id & 1 ? 1.0 : 1.1) * Rule->HoverBob * TICKS_PER_MINUTE;
 
-	double bob_angle = std::sin((double)((Frame + 2 * id) % (int)bob_time_span) * DEG_TO_RAD(360) / bob_time_span);
+	double bob_angle = DetMath::sin((double)((Frame + 2 * id) % (int)bob_time_span) * DEG_TO_RAD(360) / bob_time_span);
 
 	height = int(2 * bob_angle + height);
 	if (height < 0) {
@@ -405,7 +406,7 @@ MoveType HoverLocomotionClass::While_Moving(bool first_pass)
 
 	if (nextface == FACING_COUNT) {
 		TubeType tubenum = (TubeType)Map[LinkedTo->Get_Coord()].Tube;
-		if (tubenum >= TUBE_FIRST && tubenum < Tubes.Count()) {
+		if (tubenum >= TUBE_FIRST && tubenum < Tubes.Count() && !Tubes[tubenum]->Dirs.empty()) {
 			LinkedTo->Mark(MARK_UP);
 			LinkedTo->Clear_Occupy_Bit(LinkedTo->PositionCoord);
 			TubeClass * tube = Tubes[tubenum];
@@ -418,7 +419,7 @@ MoveType HoverLocomotionClass::While_Moving(bool first_pass)
 			LinkedTo->LastTubeCoord = Map[Adjacent_Cell((Cell)tube->Enter, tube->Dirs[0])].Cell_Coord() - Coord((Cell)tube->Enter) + LinkedTo->PositionCoord;
 			int height = LinkedTo->Height;
 			int current_height = Map.Get_Height_GL(LinkedTo->PositionCoord);
-			int count = tube->Count;
+			int count = (int)tube->Dirs.size();
 			exit = tube->Exit;
 			LinkedTo->LastTubeCoord.Z = height + (Map.Get_Height_GL(exit) - current_height) / count;
 		} else {
