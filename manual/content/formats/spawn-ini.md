@@ -125,7 +125,7 @@ A computer player plays at the slot opposite `AIDifficulty`, as [Difficulty sett
 
 `AutoSurrender=yes` destroys the base of a player who leaves, and `AutoSurrender=no` hands it to the computer instead; [leaving a match](/systems/leaving-a-match/) owns it. Each machine applies its own file's value, so machines whose files disagree fall out of step as soon as somebody leaves.
 
-`AttackNeutralUnits=yes` lets a target scan consider a neutral house, which a match otherwise passes over; [target selection](/systems/target-selection/#why-a-candidate-is-rejected) owns what is then picked. Each machine scans for itself, so every file needs the same value.
+`AttackNeutralUnits=yes` lets a target scan consider a neutral house's armed objects, which a match otherwise passes over; [target selection](/systems/target-selection/#why-a-candidate-is-rejected) owns what is then picked. Each machine scans for itself, so every file needs the same value.
 
 `ScrapMetal=yes` makes a wreck leave the animations its type gives [`ScrapExplosion`](/keys/scrapexplosion/) instead of [`Explosion`](/keys/explosion/). The animation is drawn with the shared random number generator, so every file needs the same value.
 
