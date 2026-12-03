@@ -17,6 +17,8 @@
 #include "tracker.h"
 #include "vector.h"
 
+#include "waypoint.hh"
+
 
 DynamicVectorClass<WaypointPathClass *> WaypointPaths;
 
@@ -73,7 +75,7 @@ WAYPOINT Waypoint_From_Name(const char *string)
 	int len = strlen(string);
 
 	for (int i = len - 1, j = 1; i >= 0; i--, j *= CHAR_COUNT) {
-		int c = toupper(string[i]);
+		int c = toupper((unsigned char)string[i]);
 		if (c < 'A' || c > 'Z') return -1;
 
 		n += (c - '@') * j; // '@' = 'A' - 1
