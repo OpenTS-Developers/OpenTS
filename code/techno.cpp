@@ -2164,8 +2164,9 @@ bool TechnoClass::Evaluate_Object(ThreatType method, int mask, int range, Techno
 		return(false);		// Mask failure.
 	}
 
+	// A weapon with no range is often only an Explodes=yes warhead, so it does not make the object armed.
 	if (Session.Type != GAME_NORMAL && object->House->Class->IsMultiplayPassive &&
-			(!Session.Options.AttackNeutralUnits || object->PrimaryWeapon == NULL)) {
+			(!Session.Options.AttackNeutralUnits || object->PrimaryWeapon == NULL || object->PrimaryWeapon->Range == 0)) {
 		BEnd(BENCH_EVAL_OBJECT);
 		return(false);
 	}

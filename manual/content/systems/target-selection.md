@@ -209,7 +209,7 @@ The engine tests each candidate against these rows in order and rejects it at th
 | Campaigns only, when the scanning house is the player's: the candidate is not the player's, the player has never discovered it, and it is not an aircraft | A computer house's campaign scan skips this row |
 | It is a building whose type sets [`InvisibleInGame=yes`](/keys/invisibleingame/) | |
 | Its kind is not among the wanted kinds | A landed aircraft counts as a vehicle. So does a building that can undeploy into a vehicle, unless it is a construction yard |
-| Skirmish and multiplayer only: its house's country sets [`MultiplayPassive=yes`](/keys/multiplaypassive/) | Unless the match lets objects attack neutral houses and the candidate has a primary weapon |
+| Skirmish and multiplayer only: its house's country sets [`MultiplayPassive=yes`](/keys/multiplaypassive/) | Unless the match lets objects attack neutral houses and the candidate's primary weapon has a range above zero |
 | Its type sets [`LegalTarget=no`](/keys/legaltarget/) | |
 | It is an `IsTrain=yes` type and this object is a vehicle thief | |
 | It is a [`Disguised=yes`](/keys/disguised/) infantry | Unless this object's type sets [`DetectDisguise=yes`](/keys/detectdisguise/), or [`AIDetectDisguise=yes`](/keys/aidetectdisguise/) is set and the scanning house is computer-controlled |
@@ -409,7 +409,7 @@ Two settings named for threat play no part in choosing a target.
 ## Campaign and skirmish differences
 
 - The undiscovered-target rejection applies only in campaigns.
-- The `MultiplayPassive` rejection applies only outside campaigns. A [launch file](/formats/spawn-ini/) can lift it for a neutral object that has a primary weapon. Every house still skips an unarmed neutral object, so units attack the armed part of a neutral base and leave the rest.
+- The `MultiplayPassive` rejection applies only outside campaigns. A [launch file](/formats/spawn-ini/) can lift it for a neutral object whose primary weapon has a range above zero. Every house still skips a neutral object that is unarmed or whose weapon has no range, so units attack the armed part of a neutral base and leave the rest.
 - An aircraft on Hunt first scans for Tiberium processors only outside campaigns.
 - Harvester immunity comes from the multiplayer lobby's harvester truce outside campaigns, and from a scenario's `HarvesterImmune` setting in campaigns.
 - Outside campaigns, [`MPLAYER.INI`](/formats/multiplayer-rules/) can rewrite a warhead's `Verses`, which changes every effectiveness term that uses that warhead.
