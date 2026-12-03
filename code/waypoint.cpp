@@ -53,7 +53,7 @@ const char *Waypoint_To_Name(WAYPOINT wp)
 		wp = (wp - m) / CHAR_COUNT;
 	}
 
-	return buffer + pos;
+	return(buffer + pos);
 }
 
 
@@ -77,9 +77,10 @@ WAYPOINT Waypoint_From_Name(const char *string)
 		if (c < 'A' || c > 'Z') return -1;
 
 		n += (c - '@') * j; // '@' = 'A' - 1
+		if (n > WAYPT_COUNT) return -1;
 	}
 
-	return n - 1;
+	return(n - 1);
 }
 
 
