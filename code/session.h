@@ -269,8 +269,9 @@ struct RemoteFileTransferType {
 
 
 // The encoded game options carry the settings, the scenario description, name and digest,
-// and a name, house and color for every player.
-#define MAX_GAMEOPT_LENGTH	(MAX_PLAYERS * (MPLAYER_NAME_MAX + 8) + 384)
+// and a name, house and color for every player. The length fills the global packet to the
+// largest a CnCNet tunnel relays whole; globals.cpp checks both limits.
+#define MAX_GAMEOPT_LENGTH	927
 
 
 //...........................................................................
