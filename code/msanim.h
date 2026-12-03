@@ -92,6 +92,8 @@ class MSShapeAnim : public MSAnim
 		void Set_Stop_Frame(unsigned frame);
 
 	protected:
+		Rect Frame_Rect(int frame) const;
+
 		/*
 		 * Pointer to the shape data the animation frames are drawn from.
 		 */

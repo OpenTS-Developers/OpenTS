@@ -436,9 +436,9 @@ void CellClass::Cell_Color(RGBClass & lowcolor, RGBClass & highcolor) const
 		/*
 		 * Tiberium overlays that have a cell animation use the animation's palette color.
 		 */
-		if (otype->CellAnim != NULL) {
-			ShapeSet * shape = (ShapeSet *)otype->CellAnim->Get_Image_Data();
-			highcolor = lowcolor = shape->Get_Color(OverlayData);
+		ShapeSet const * animshape = otype->CellAnim != NULL ? (ShapeSet const *)otype->CellAnim->Get_Image_Data() : NULL;
+		if (animshape != NULL) {
+			highcolor = lowcolor = animshape->Get_Color(OverlayData);
 			return;
 		}
 
@@ -2052,6 +2052,7 @@ void CellClass::Draw_Shroud_Or_Fog_Shape(Point2D const & drawpoint, Rect const &
 	} else {
 		shapes = shadow_shapes;
 	}
+	if (shapes == NULL) return;
 
 	Rect shaperect = shapes->Get_Rect(shapenum);
 
@@ -2123,6 +2124,7 @@ void CellClass::Draw_Fog_Shape(Point2D const & drawpoint, Rect const & cliprect,
 		shapes_loaded = true;
 		shapes = (ShapeSet const *)MFCD::Retrieve("FOG.SHP");
 	}
+	if (shapes == NULL) return;
 
 	Rect shaperect = shapes->Get_Rect(shapenum);
 
@@ -2238,6 +2240,7 @@ void CellClass::Draw_Overlay_Shadow(Point2D const & xpoint, Rect const & cliprec
 	}
 
 	ShapeSet *shape = (ShapeSet *)overlay->Get_Image_Data();
+	if (shape == NULL) return;
 
 	Point2D point = Overlay_Draw_Offset();
 

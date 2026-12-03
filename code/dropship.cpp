@@ -25,6 +25,7 @@
 #include "conquer.h"
 #include "convert.h"
 #include "data.h"
+#include "dbgprint.h"
 #include "dialog.h"
 #include "draw.h"
 #include "dsurface.h"
@@ -406,6 +407,20 @@ void Dropship_Screen(void)
 		10, 60, 110, 160
 	};
 
+	// Without its art the screen is skipped and the loadout stays empty.
+	bool art_present = CCFileClass(_drop_btn_names[dropship_count - 1]).Is_Available();
+	for (i = 0; i < ARRAY_SIZE(_green_btn_names); ++i) {
+		art_present = art_present && CCFileClass(_green_btn_names[i]).Is_Available();
+	}
+	static const char * const _required_names[] = {"LOADOUT.SHP", "PILOTLIT.SHP", "XXICON.SHP", "DROPSHIP.PAL", "CAMEO.PAL"};
+	for (i = 0; i < ARRAY_SIZE(_required_names); ++i) {
+		art_present = art_present && MFCD::Retrieve(_required_names[i]) != NULL;
+	}
+	if (!art_present) {
+		DebugString("Dropship_Screen: loadout art is missing, skipping the screen.\n");
+		return;
+	}
+
 	ShapeSet *green_shapes[ARRAY_SIZE(_green_btn_names)];
 	for (i = 0; i < ARRAY_SIZE(_green_btn_names); ++i) {
 		CCFileClass file(_green_btn_names[i]);
@@ -417,6 +432,10 @@ void Dropship_Screen(void)
 	ShapeSet *loadout_shape = (ShapeSet *)MFCD::Retrieve("LOADOUT.SHP");
 	ShapeSet *pilotlight_shape = (ShapeSet *)MFCD::Retrieve("PILOTLIT.SHP");
 	ShapeSet *no_cameo_shape = (ShapeSet *)MFCD::Retrieve("XXICON.SHP");
+	auto cameo_of = [no_cameo_shape](TechnoTypeClass const * techtype) {
+		ShapeSet const * cameo = (ShapeSet const *)techtype->Get_Cameo_Data();
+		return cameo != NULL ? cameo : no_cameo_shape;
+	};
 
 	CCFileClass drop_shape_file(_drop_btn_names[dropship_count - 1]);
 	unsigned char *drop_shape_buf = new unsigned char[drop_shape_file.Size()];
@@ -501,7 +520,7 @@ void Dropship_Screen(void)
 
 	int id = 1;
 	for (i = 0; i < _cameo_count; ++i) {
-		ShapeButtonClass *button = new ShapeButtonClass(id, i < candidates.Count() ? (ShapeSet const *)candidates[i]->Get_Cameo_Data() : no_cameo_shape, x + _cameo_x + (_cameo_width + _cameo_gap_x) * (i % 2), y + _cameo_y + (_cameo_height + _cameo_gap_y) * (i / 2), 0, 0, true);
+		ShapeButtonClass *button = new ShapeButtonClass(id, i < candidates.Count() ? cameo_of(candidates[i]) : no_cameo_shape, x + _cameo_x + (_cameo_width + _cameo_gap_x) * (i % 2), y + _cameo_y + (_cameo_height + _cameo_gap_y) * (i / 2), 0, 0, true);
 		button->ShapeDrawer = CameoDrawer;
 		buttons[i] = button;
 		if (i == 0) {
@@ -617,9 +636,9 @@ void Dropship_Screen(void)
 
 					int usage_index = !Scen->AllowableUnits.Count() ? -1 : DropshipLoadoutClass::Get_Allowable_Index(techtype);
 					if (money - techtype->Raw_Cost() >= 0 && (usage_index == -1 || Scen->AllowableUnitCounts[usage_index] < Scen->AllowableUnitMaximums[usage_index])) {
-						buttons[_slot_index + selected_count]->Set_Shape((ShapeSet const *)techtype->Get_Cameo_Data(), 0, 0);
+						ShapeSet const *cameo_shape = cameo_of(techtype);
+						buttons[_slot_index + selected_count]->Set_Shape(cameo_shape, 0, 0);
 
-						ShapeSet const *cameo_shape = (ShapeSet const *)techtype->Get_Cameo_Data();
 						ShapeButtonClass *slot_button = buttons[_slot_index + selected_count];
 						BSurface *cameo_surface = new BSurface(cameo_shape->Get_Width(), cameo_shape->Get_Height(), 1, cameo_shape->Get_Data(0));
 
@@ -676,7 +695,7 @@ void Dropship_Screen(void)
 
 				for (i = 0; i < _cameo_count; ++i) {
 					int candidate_index = cameo_top + i;
-					buttons[i]->Set_Shape(candidate_index < candidates.Count() ? (ShapeSet const *)candidates[candidate_index]->Get_Cameo_Data() : no_cameo_shape, 0, 0);
+					buttons[i]->Set_Shape(candidate_index < candidates.Count() ? cameo_of(candidates[candidate_index]) : no_cameo_shape, 0, 0);
 
 					int usage_index = -1;
 					if (candidate_index < candidates.Count()) {

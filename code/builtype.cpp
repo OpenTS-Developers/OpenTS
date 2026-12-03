@@ -561,12 +561,19 @@ void BuildingTypeClass::Fetch_Z_Data(void)
 		BuildingZShape = NULL;
 	}
 
+	void const * source = MFCD::Retrieve("BUILDNGZ.SHP");
 	int size = CCFileClass("BUILDNGZ.SHP").Size();
+	if (source == NULL || size <= 0) {
+		return;
+	}
 	BuildingZShape = new char[size];
-	memcpy((void *)BuildingZShape, MFCD::Retrieve("BUILDNGZ.SHP"), size);
+	memcpy((void *)BuildingZShape, source, size);
 
 	ShapeSet * zshape = (ShapeSet *)BuildingZShape;
 	char * data = (char *)zshape->Get_Data(0);
+	if (data == NULL) {
+		return;
+	}
 	int width = zshape->Get_Width();
 	int height = zshape->Get_Height();
 

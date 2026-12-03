@@ -133,6 +133,11 @@ ShapeSet const * SidebarClass::SidebarMiddleShape = NULL;
 ShapeSet const * SidebarClass::SidebarBottomShape = NULL;
 ShapeSet const * SidebarClass::SidebarAddonShape = NULL;
 
+static bool Has_Frame_Shapes(void)
+{
+	return(SidebarClass::SidebarShape != NULL && SidebarClass::SidebarMiddleShape != NULL && SidebarClass::SidebarBottomShape != NULL);
+}
+
 /***************************************************************************
 **	This points to the main sidebar shapes. These include the upgrade and
 **	repair buttons.
@@ -512,7 +517,10 @@ void SidebarClass::Init_For_House(void)
 
 	PaletteClass pal;
 
-	memmove(&pal, MFCD::Retrieve("SIDEBAR.PAL"), sizeof(pal));
+	void const * paldata = MFCD::Retrieve("SIDEBAR.PAL");
+	if (paldata != NULL) {
+		memmove(&pal, paldata, sizeof(pal));
+	}
 
 	for (i = 0; i < PaletteClass::COLOR_COUNT; i++) {
 		pal[i] = RGBClass(pal[i].Get_Red() * 4, pal[i].Get_Green() * 4, pal[i].Get_Blue() * 4);
@@ -951,16 +959,18 @@ void SidebarClass::Draw_It(bool complete)
 			/*
 			**	The sidebar shape is too big in 640x400 so it needs to be drawn in three chunks.
 			*/
-			Draw_Shape(*SidebarSurface, *SidebarDrawer, SidebarShape, 0, Point2D(0, y), window, SHAPE_WIN_REL);
-			y += SidebarClass::SidebarShape->Get_Height();
+			if (Has_Frame_Shapes()) {
+				Draw_Shape(*SidebarSurface, *SidebarDrawer, SidebarShape, 0, Point2D(0, y), window, SHAPE_WIN_REL);
+				y += SidebarClass::SidebarShape->Get_Height();
 
-			for (int i = 0; i < Max_Visible(); i++) {
-				Draw_Shape(*SidebarSurface, *SidebarDrawer, SidebarMiddleShape, 0, Point2D(0, y), window, SHAPE_WIN_REL);
-				y += SidebarMiddleShape->Get_Height();
+				for (int i = 0; i < Max_Visible(); i++) {
+					Draw_Shape(*SidebarSurface, *SidebarDrawer, SidebarMiddleShape, 0, Point2D(0, y), window, SHAPE_WIN_REL);
+					y += SidebarMiddleShape->Get_Height();
+				}
+
+				Draw_Shape(*SidebarSurface, *SidebarDrawer, SidebarBottomShape, 0, Point2D(0, y), window, SHAPE_WIN_REL);
+				Draw_Shape(*SidebarSurface, *SidebarDrawer, SidebarAddonShape, 0, Point2D(0, y + SidebarBottomShape->Get_Height()), window, SHAPE_WIN_REL);
 			}
-
-			Draw_Shape(*SidebarSurface, *SidebarDrawer, SidebarBottomShape, 0, Point2D(0, y), window, SHAPE_WIN_REL);
-			Draw_Shape(*SidebarSurface, *SidebarDrawer, SidebarAddonShape, 0, Point2D(0, y + SidebarBottomShape->Get_Height()), window, SHAPE_WIN_REL);
 
 			Column[0].IsToRedraw = true;
 			Column[1].IsToRedraw = true;
@@ -2697,7 +2707,7 @@ void SidebarClass::Reposition_Sidebar(void)
 
 	BASECLASS::Reposition_Sidebar();
 
-	if (!SidebarShape) {
+	if (!Has_Frame_Shapes()) {
 		SidebarShape = (ShapeSet const *)MFCD::Retrieve("SIDEGDI1.SHP");
 		SidebarMiddleShape = (ShapeSet const *)MFCD::Retrieve("SIDEGDI2.SHP");
 		SidebarBottomShape = (ShapeSet const *)MFCD::Retrieve("SIDEGDI3.SHP");
@@ -2828,7 +2838,7 @@ const char * SidebarClass::Help_Text(int id)
 /// shows the slots it has rather than the slots that would fit.</remarks>
 int SidebarClass::Max_Visible(void)
 {
-	if (SidebarSurface != NULL && SidebarShape != NULL) {
+	if (SidebarSurface != NULL && Has_Frame_Shapes() && SidebarMiddleShape->Get_Height() > 0) {
 		Rect r = SidebarRect;
 		int fits = (r.Height - SidebarBottomShape->Get_Height() - SidebarShape->Get_Height()) / SidebarMiddleShape->Get_Height();
 		return(std::min(fits, int(StripClass::MAX_SLOTS)));

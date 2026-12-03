@@ -398,7 +398,7 @@ void Draw_Fogged_Objects(Rect const & rect)
 						int zadjust = type->NormalZAdjust;
 
 						Point2D shapepoint = drawpoint;
-						int height = drawpoint.Y + shape->Get_Height() / 2;
+						int height = drawpoint.Y + (shape != NULL ? shape->Get_Height() / 2 : 0);
 						Rect shapeclip = cliprect;
 						if (shapeclip.Height > height) {
 							shapeclip.Height = height;
@@ -419,7 +419,7 @@ void Draw_Fogged_Objects(Rect const & rect)
 						}
 						ConvertClass * drawconvert = type->IsTerrainPalette ? cellptr->Drawer : converter;
 
-						if (shapeclip.Height > 0) {
+						if (shape != NULL && shapeclip.Height > 0) {
 							if (heightadjust) {
 								Draw_Shape(*LogicalSurface, *drawconvert, shape, shapenum, shapepoint, shapeclip, ShapeFlags_Type(SHAPE_CENTER|SHAPE_WIN_REL|SHAPE_ALPHA|SHAPE_ZWRITE), NULL, zlepton - 2, ZGRAD_GROUND, brightness);
 								Draw_Shape(*LogicalSurface, *drawconvert, shape, shapenum + shape->Get_Count() / 2, shapepoint, shapeclip, ShapeFlags_Type(SHAPE_DARKEN|SHAPE_CENTER|SHAPE_WIN_REL|SHAPE_ALPHA|SHAPE_ZWRITE), NULL, zlepton - 2, ZGRAD_GROUND, NORMAL_LIGHT);
