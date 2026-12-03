@@ -1274,6 +1274,10 @@ int AircraftClass::Do_MISSION_MOVE_Normal(void)
 				Enter_Idle_Mode();
 				return(1);
 			} else {
+				if (!Locomotion->Is_Powered()) {
+					return(1);
+				}
+
 				Locomotion->Move_To(NavCom->Destination_Coord());
 				Status = FLY_TO_LZ;
 				return(1);
@@ -1454,6 +1458,11 @@ int AircraftClass::Do_MISSION_MOVE_Carryall(void)
 				Enter_Idle_Mode();
 				return(1);
 			}
+
+			if (!Locomotion->Is_Powered()) {
+				return(1);
+			}
+
 			Locomotion->Move_To(NavCom->Center_Coord());
 			Status = FLY_TO_LZ;
 			return(1);
@@ -3707,7 +3716,7 @@ void AircraftClass::Look(bool incremental, bool dont_map)
 		return;
 	}
 
-	int sight_range = Class->SightRange;
+	int sight_range = Get_Sight_Range_Total(false);
 	if (HeightAGL == 0) {
 		sight_range = 1;
 	}

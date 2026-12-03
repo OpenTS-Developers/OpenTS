@@ -22,6 +22,9 @@
 #include "tracker.h"
 
 #include <cstdio>
+#include <string>
+#include <utility>
+#include <vector>
 
 
 char const * TubeClass::INI_NAME = "Tubes";
@@ -38,14 +41,9 @@ char const * TubeClass::INI_NAME = "Tubes";
 TubeClass::TubeClass(Cell const &cell, FacingType dir) :
 	Enter(cell),
 	Exit(cell),
-	EnterDir(dir),
-	Count(0)
+	EnterDir(dir)
 {
 	Create_ID();
-
-	for (int i = 0; i < 100; i++) {
-		Dirs[i] = FACING_NONE;
-	}
 
 	Tubes.Add(this);
 
@@ -88,7 +86,6 @@ void TubeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(Exit);
 	stream.Serialize(EnterDir);
 	stream.Serialize(Dirs);
-	stream.Serialize(Count);
 	// INI_NAME -- a map file section name shared by every tunnel.
 }
 
@@ -129,7 +126,6 @@ void TubeClass::Assign_Tubes(void)
 void TubeClass::Write_INI(CCINIClass & ini)
 {
 	char key[12];
-	char buffer[550];
 
 	ini.Clear(INI_NAME);
 	Assign_Tubes();
@@ -140,11 +136,13 @@ void TubeClass::Write_INI(CCINIClass & ini)
 		if (tube != NULL) {
 
 			sprintf(key, "%d", index);
-			sprintf(buffer, "%d,%d,%d,%d,%d", tube->Enter.X, tube->Enter.Y, tube->EnterDir, tube->Exit.X, tube->Exit.Y);
-			for (int dir = 0; dir < 100; dir++) {
-				sprintf(buffer + strlen(buffer), ",%d", tube->Dirs[dir]);
+			std::string line = std::to_string(tube->Enter.X) + "," + std::to_string(tube->Enter.Y) + "," + std::to_string((int)tube->EnterDir)
+				+ "," + std::to_string(tube->Exit.X) + "," + std::to_string(tube->Exit.Y);
+			for (FacingType dir : tube->Dirs) {
+				line += "," + std::to_string((int)dir);
 			}
-			ini.Put_String(INI_NAME, key, buffer);
+			line += "," + std::to_string((int)FACING_NONE);
+			ini.Put_String(INI_NAME, key, line.c_str());
 		}
 	}
 }
@@ -152,8 +150,9 @@ void TubeClass::Write_INI(CCINIClass & ini)
 
 /// <summary>
 /// Reads the tunnels in from the map file.
-/// A tunnel is created for every entry found, and the cell each one is entered from is
-/// stamped with the index of the tunnel that leads out of it.
+/// A tunnel is created for every entry with at least one step, and the cell it is entered
+/// from is stamped with that tunnel's index. An entry with no steps, or with a step that is
+/// not one of the eight facings, is skipped.
 /// </summary>
 void TubeClass::Read_INI(CCINIClass const & ini)
 {
@@ -167,22 +166,35 @@ void TubeClass::Read_INI(CCINIClass const & ini)
 		char const * entry = ini.Get_Entry(INI_NAME, index);
 		std::string line = ini.Get_String(INI_NAME, entry);
 
-		TubeClass * tube = new TubeClass(Cell(0,0));
+		Cell enter;
+		enter.X = field(strtok(line.data(), ","), 0);
+		enter.Y = field(strtok(NULL, ","), 0);
+		FacingType enter_dir = (FacingType)field(strtok(NULL, ","), 0);
+		Cell exit;
+		exit.X = field(strtok(NULL, ","), 0);
+		exit.Y = field(strtok(NULL, ","), 0);
 
-		tube->Enter.X = field(strtok(line.data(), ","), 0);
-		tube->Enter.Y = field(strtok(NULL, ","), 0);
-		tube->EnterDir = (FacingType)field(strtok(NULL, ","), 0);
-		tube->Exit.X = field(strtok(NULL, ","), 0);
-		tube->Exit.Y = field(strtok(NULL, ","), 0);
-
-		tube->Count = -1;
-		for (int dir = 0; dir < 100; dir++) {
-			tube->Dirs[dir] = (FacingType)field(strtok(NULL, ","), (int)FACING_NONE);
-			tube->Count++;
-			if (tube->Dirs[dir] == FACING_NONE) break;
+		std::vector<FacingType> dirs;
+		bool valid = true;
+		for (int dir = field(strtok(NULL, ","), FACING_NONE); dir != FACING_NONE; dir = field(strtok(NULL, ","), FACING_NONE)) {
+			if (dir < FACING_FIRST || dir >= FACING_COUNT) {
+				valid = false;
+				break;
+			}
+			dirs.push_back((FacingType)dir);
 		}
 
-		Map[tube->Enter].Tube = index;
+		if (!valid || dirs.empty()) {
+			continue;
+		}
+
+		TubeClass * tube = new TubeClass(Cell(0,0));
+		tube->Enter = enter;
+		tube->EnterDir = enter_dir;
+		tube->Exit = exit;
+		tube->Dirs = std::move(dirs);
+
+		Map[tube->Enter].Tube = Tubes.ID(tube);
 	}
 }
 
@@ -202,9 +214,8 @@ bool TubeClass::Not_In_Tube(Cell const & cell) const
 		return(true);
 	}
 
-	int dir = 0;
-	while (Dirs[dir] != FACING_NONE) {
-		tubecell = Adjacent_Cell(tubecell, Dirs[dir++]);
+	for (FacingType dir : Dirs) {
+		tubecell = Adjacent_Cell(tubecell, dir);
 		if (tubecell == cell) {
 			return(false);
 		}
@@ -221,14 +232,9 @@ bool TubeClass::Not_In_Tube(Cell const & cell) const
 /// this way.
 /// </summary>
 /// <param name="dir">The direction to extend the tunnel in.</param>
-/// <remarks>A tunnel can hold no more than 99 steps. Beyond that the direction is
-/// dropped, although the exit cell still moves.</remarks>
 void TubeClass::Add_Direction(FacingType dir)
 {
-	if (Count < 99) {
-		Dirs[Count] = dir;
-		Dirs[++Count] = FACING_NONE;
-	}
+	Dirs.push_back(dir);
 
 	Exit = Adjacent_Cell(Exit, dir);
 }
@@ -249,10 +255,10 @@ void TubeClass::Compute_CRC(CRCEngine & crc) const
 	crc(Exit.X);
 	crc(Exit.Y);
 	crc(EnterDir);
-	for (int i = 0; i < 100; i++) {
-		crc(Dirs[i]);
+	crc((int)Dirs.size());
+	for (FacingType dir : Dirs) {
+		crc(dir);
 	}
-	crc(Count);
 }
 
 

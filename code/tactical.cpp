@@ -34,6 +34,7 @@
 #include "convert.h"
 #include "coord.h"
 #include "data.h"
+#include "detmath.h"
 #include "dialog.h"
 #include "display.h"
 #include "draw.h"
@@ -253,7 +254,7 @@ int Tactical::Z_Lepton_To_Pixel(LEPTON lepton)
 	int fudge = 0;
 
 	static double pixels_per_lepton = ISO_TILE_PIXEL_W / CELL_LEPTON_DIAG;
-	static double z_pixels_per_lepton = std::sin(RAD_60) * pixels_per_lepton;
+	static double z_pixels_per_lepton = DetMath::sin(RAD_60) * pixels_per_lepton;
 
 	if (lepton >= (CELL_LEPTON * 3) + (CELL_LEPTON / 2) + 40) {
 		fudge = 1;
@@ -270,7 +271,7 @@ int Tactical::Z_Lepton_To_Pixel(LEPTON lepton)
 /// <returns>Returns with the height that the pixel lift stands for.</returns>
 LEPTON Tactical::Pixel_To_Z_Lepton(int pixel)
 {
-	static double z_leptons_per_pixel = CELL_LEPTON_DIAG / (std::sin(RAD_60) * ISO_TILE_PIXEL_W);
+	static double z_leptons_per_pixel = CELL_LEPTON_DIAG / (DetMath::sin(RAD_60) * ISO_TILE_PIXEL_W);
 
 	return(LEPTON(z_leptons_per_pixel * (pixel - 0.5)));
 }
@@ -3782,13 +3783,39 @@ ClassID Tactical::Class_ID(void) const
 
 
 /// <summary>
+/// Writes the tactical map's members to the save stream. The record has no swizzle identity,
+/// since no saved pointer can name the map.
+/// </summary>
+/// <returns>bool; Was the record written whole?</returns>
+bool Tactical::Save(SaveStreamClass & stream, bool)
+{
+	Serialize(stream);
+	return(!stream.Was_Error());
+}
+
+
+/// <summary>
+/// Reads the tactical map's members back from the save stream.
+/// </summary>
+/// <returns>bool; Was the record read whole?</returns>
+bool Tactical::Load(SaveStreamClass & stream)
+{
+	char const * const outertype = stream.Context_Type();
+	SwizzleIDType const outerid = stream.Context_ID();
+	stream.Set_Context(typeid(*this).name(), 0);
+	Serialize(stream);
+	stream.Set_Context(outertype, outerid);
+
+	return(!stream.Was_Error());
+}
+
+
+/// <summary>
 /// Lists the members the tactical map carries.
 /// </summary>
 /// <param name="stream">The stream carrying the members.</param>
 void Tactical::Serialize(SaveStreamClass & stream)
 {
-	BASECLASS::Serialize(stream);
-
 	stream.Serialize(ScreenText);
 	stream.Serialize(LastAIFrame);
 	stream.Serialize(TacPixelX);

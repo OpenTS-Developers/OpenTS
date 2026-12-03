@@ -103,9 +103,10 @@ unsigned int Get_CPU_Clock(unsigned int & high)
 /// <summary>
 /// Sets the floating-point control state to the runtime's startup default, which is what
 /// the /fp:precise build assumes: round to nearest, every exception masked, denormals kept,
-/// and on Win32 the x87 unit at 53-bit precision. On x64 it also turns off the FMA3 code
-/// paths of the runtime's transcendental functions, such as sin and pow, so that they give
-/// the same results whether or not the processor has FMA3.
+/// and on Win32 the x87 unit at 53-bit precision, so that the x87 instructions the compiler
+/// emits for double arithmetic, including in the musl math library, round normal-range
+/// results as SSE2 does. On x64 it also turns off the FMA3 code paths of the runtime's own
+/// math functions, so that they give the same results whether or not the processor has FMA3.
 /// </summary>
 /// <remarks>A graphics or sound driver loaded into the process can change this state, so the
 /// simulation calls this before each scenario and each logic frame.</remarks>

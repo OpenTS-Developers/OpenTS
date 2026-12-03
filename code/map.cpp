@@ -10371,8 +10371,8 @@ void MapClass::Register_Zone_Connection_Entries(ZoneConnectionClass & connection
 			return;
 		}
 
-		newcell1 = Follow_Path(enter1, tube1->Count, tube1->Dirs);
-		newcell2 = Follow_Path(enter2, tube2->Count, tube2->Dirs);
+		newcell1 = Follow_Path(enter1, (int)tube1->Dirs.size(), tube1->Dirs.data());
+		newcell2 = Follow_Path(enter2, (int)tube2->Dirs.size(), tube2->Dirs.data());
 	} else {
 		IsometricTileType bridge_set = cell1ptr->Is_Tile_Bridge() ? IsometricTileTypeClass::BridgeSet : IsometricTileTypeClass::TrainBridgeSet;
 		FacingType dir = BridgeSideFacings[cell1ptr->ITType - bridge_set];

@@ -129,6 +129,7 @@
 #include "conquer.h"
 #include "ctrlgroup.h"
 #include "dbgprint.h"
+#include "detmath.h"
 #include "draw.h"
 #include "drive.h"
 #include "dsurface.h"
@@ -1256,7 +1257,7 @@ DirType BuildingClass::Barrel_Pitch(AbstractClass * target) const
 				dr = 1;
 			}
 
-			DirType dir = (int)((std::asin(dr) * 16384.0) * M_2_PI);
+			DirType dir = (int)((DetMath::asin(dr) * 16384.0) * M_2_PI);
 			if (fire.Z < 0) {
 				dir = DirType(DIR_S) - dir;
 			}
@@ -1856,7 +1857,7 @@ bool BuildingClass::Unlimbo(Coord const & coord, Dir256 dir)
 			if (o && o->Unlimbo(coord)) {
 				Map[coord].Owner = House->HeapID;
 				Transmit_Message(RADIO_OVER_OUT);
-				Map.Sight_From(coord, Class->SightRange, House);
+				Map.Sight_From(coord, Get_Sight_Range(), House);
 				Delete_Me();
 				return(true);
 			}
@@ -8976,7 +8977,7 @@ void BuildingClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(TurretIndex);
 	stream.Serialize(BuildingLight);
 	stream.Serialize(GateTimer);
-	// LightSource -- the lighting is rebuilt from scratch, so Post_Load drops it.
+	stream.Serialize(LightSource);
 	stream.Serialize(LaserFenceFrame);
 	stream.Serialize(FirestormWallFrame);
 	stream.Serialize(BuildingStage);
@@ -9016,16 +9017,13 @@ void BuildingClass::Serialize(SaveStreamClass & stream)
 
 
 /// <summary>
-/// Enters this building in the target tracker under the identity it was saved with, and
-/// lets go of the light source it was tinting the terrain with.
+/// Enters this building in the target tracker under the identity it was saved with.
 /// </summary>
 void BuildingClass::Post_Load(void)
 {
 	BASECLASS::Post_Load();
 
 	TargetTracker.Add_Index(Fetch_ID(), this);
-
-	LightSource = NULL;
 }
 
 
@@ -10051,7 +10049,7 @@ void BuildingClass::Draw_Radial_Indicator(void) const
 
 								/// Intersect the spoke with the ellipse, then put the signs
 								/// back on according to which quadrant the angle lands in.
-								double slope = std::tan(angle);
+								double slope = DetMath::tan(angle);
 								double radius_y_sq = radius_y * radius_y;
 								double radius_x_sq = radius_x * radius_x;
 								double xdist = std::sqrt(1.0 / (slope * slope / radius_y_sq + 1.0 / radius_x_sq));

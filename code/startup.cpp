@@ -60,7 +60,6 @@
 #include "builtype.h"
 #include "bullet.h"
 #include "bullettype.h"
-#include "campaign.h"
 #include "cell.h"
 #include "classfactory.h"
 #include "command.h"
@@ -245,7 +244,6 @@ static void RegisterClasses(void)
 	REGISTER_CLASS(SideClass, ClassID_SideClass);
 	REGISTER_CLASS(TiberiumClass, ClassID_TiberiumClass);
 	REGISTER_CLASS(TubeClass, ClassID_TubeClass);
-	REGISTER_CLASS(CampaignClass, ClassID_CampaignClass);
 	REGISTER_CLASS(BuildingLightClass, ClassID_BuildingLightClass);
 	REGISTER_CLASS(WaypointPathClass, ClassID_WaypointPath);
 	REGISTER_CLASS(TEventClass, ClassID_EventClass);

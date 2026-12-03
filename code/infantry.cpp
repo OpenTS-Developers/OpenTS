@@ -1274,10 +1274,10 @@ void InfantryClass::Assign_Target(AbstractClass * target)
 /// </summary>
 void InfantryClass::Tunnel_AI(void)
 {
-	bool finished = Tubes[CurrentTube]->Dirs[CurrentTubeDir] == FACING_NONE;
+	TubeClass * tube = Tubes[CurrentTube];
+	bool finished = CurrentTubeDir >= (int)tube->Dirs.size();
 	if (!finished) {
 		int distance = Distance(LastTubeCoord);
-		TubeClass * tube = Tubes[CurrentTube];
 		DirType facing;
 		DirType direction = facing.Direction(Center_Coord(), LastTubeCoord);
 		int speed = Class->MaxSpeed;
@@ -1288,18 +1288,18 @@ void InfantryClass::Tunnel_AI(void)
 			Coord exit(tube_cell);
 			tube_cell = tube->Enter;
 			Coord enter(tube_cell);
-			height_step = tube->Count;
+			height_step = (int)tube->Dirs.size();
 			height_step = (Map.Get_Height_GL(exit) - Map.Get_Height_GL(enter)) / height_step;
 		}
 
 		if (distance <= speed) {
 			CurrentTubeDir++;
-			FacingType tube_dir = tube->Dirs[CurrentTubeDir];
-			finished = tube_dir == FACING_NONE;
+			finished = CurrentTubeDir >= (int)tube->Dirs.size();
 			PositionCoord = LastTubeCoord;
 
 			if (!finished) {
-				Coord coord = Adjacent_Cell(LastTubeCoord, tube->Dirs[CurrentTubeDir]);
+				FacingType tube_dir = tube->Dirs[CurrentTubeDir];
+				Coord coord = Adjacent_Cell(LastTubeCoord, tube_dir);
 				LastTubeCoord = LastTubeCoord + ((TPoint2D<int> const &)Map[coord].Cell_Coord() - (TPoint2D<int> const &)Map[LastTubeCoord].Cell_Coord());
 				LastTubeCoord.Z += height_step;
 
@@ -1440,7 +1440,7 @@ void InfantryClass::AI(void)
 		}
 	}
 
-	if (Locomotion->Is_Moving_Now() && HeightAGL > 0 && Class->SightRange > 0) {
+	if (Locomotion->Is_Moving_Now() && HeightAGL > 0 && Get_Sight_Range() > 0) {
 		if (!LookTimer) {
 			Look();
 			LookTimer = TICKS_PER_SECOND;
@@ -2526,7 +2526,7 @@ bool InfantryClass::Unlimbo(Coord const & xcoord, Dir256 facing)
 		**	If there is no sight range, then this object isn't discovered by the player unless
 		**	it actually appears in a cell mapped by the player.
 		*/
-		if (Class->SightRange == 0) {
+		if (Get_Sight_Range() == 0) {
 			Forget_Human_Discovery();
 		}
 

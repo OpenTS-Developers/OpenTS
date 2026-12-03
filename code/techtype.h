@@ -751,6 +751,18 @@ class TechnoTypeClass : public ObjectTypeClass
 		VocType CloakSound;
 		VocType UncloakSound;
 
+		/*
+		 * This is the sight range, in cells, of this type's veterans. A value of zero or less
+		 * leaves them on SightRange.
+		 */
+		int VeteranSightRange;
+
+		/*
+		 * This is the sight range, in cells, of this type's elites. A value of zero or less
+		 * leaves them on a positive VeteranSightRange, and otherwise on SightRange.
+		 */
+		int EliteSightRange;
+
 		//--------------------------------------------------------------------
 		TechnoTypeClass(char const * ininame, SpeedType speed);
 		virtual ~TechnoTypeClass() override;

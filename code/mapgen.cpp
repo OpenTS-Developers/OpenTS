@@ -29,6 +29,7 @@
 #include "coord.h"
 #include "data.h"
 #include "dbgprint.h"
+#include "detmath.h"
 #include "gamedirs.h"
 #include "house.h"
 #include "houstype.h"
@@ -526,7 +527,7 @@ double MapRegionClass::Get_Angle_Score(const Cell & cell1, const Cell & cell2, d
 
 	double length = std::sqrt((double)(dx * dx + dy * dy));
 
-	double angle = (dx != 0) ? std::atan(-((double)dy / (double)dx)) : M_PI_2;
+	double angle = (dx != 0) ? DetMath::atan(-((double)dy / (double)dx)) : M_PI_2;
 	if (dx < 0) {
 		angle += M_PI;
 	}
@@ -4141,7 +4142,7 @@ double NormalDistribution::operator ()(void)
 		s = v * v + u * u;
 	} while (s >= 1.0 || s == 0.0);
 
-	double l = log(s);
+	double l = DetMath::log(s);
 	s = std::sqrt((-l - l) / s);
 	Spare = s * v;
 	HasSpare = true;
@@ -5697,8 +5698,8 @@ bool MapGeneratorClass::Seed_River(const Cell & cell, double start_angle, bool i
 	double stop_roll = 1.0;
 	while (My_In_Radar(Cell((int)cur_x, (int)cur_y)) && success) {
 
-		double step_y = std::cos(cur_angle);
-		double step_x = std::sin(cur_angle);
+		double step_y = DetMath::cos(cur_angle);
+		double step_x = DetMath::sin(cur_angle);
 
 		int span = (int)(width + 0.5);
 		bool x_run = true;
@@ -5960,8 +5961,8 @@ bool MapGeneratorClass::Seed_Arctic_River(const Cell & cell, double start_angle)
 
 	while (My_In_Radar(Cell((int)cur_x, (int)cur_y)) && success) {
 
-		double step_y = std::cos(cur_angle);
-		double step_x = std::sin(cur_angle);
+		double step_y = DetMath::cos(cur_angle);
+		double step_x = DetMath::sin(cur_angle);
 
 		int span = (int)(length + 0.5);
 		double px = cur_x - step_x * (double)(span - 1) * 0.5;
@@ -6777,7 +6778,7 @@ bool MapGeneratorClass::Grow_Water_Region(int region_id, float spread_scale, Rec
 	/*
 	 * Compute how far to spread.
 	 */
-	double scale = log((double)seed_count);
+	double scale = DetMath::log((double)seed_count);
 	if (1.0 > scale) {
 		scale = 1.0;
 	}
@@ -6895,7 +6896,7 @@ double MapGeneratorClass::Get_Angle_Score(const Cell & cell1, const Cell & cell2
 	int dx = cell2.X - cell1.X;
 	int dy = cell2.Y - cell1.Y;
 
-	double angle = (dx != 0) ? std::atan(-((double)dy / (double)dx)) : M_PI_2;
+	double angle = (dx != 0) ? DetMath::atan(-((double)dy / (double)dx)) : M_PI_2;
 	if (dx < 0) {
 		angle += M_PI;
 	}

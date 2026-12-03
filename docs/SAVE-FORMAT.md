@@ -77,6 +77,9 @@ names them. An object record is:
 | 4 | Length of the record body |
 | | The body: the swizzle identity, then the members the class's `Serialize` names |
 
+The tactical map's body has no swizzle identity, since no pointer in a save can
+name the map; it holds only the members `Tactical::Serialize` names.
+
 The class identifier is the `ClassID` the object's `Class_ID` reports, the
 same one registered in `code/startup.cpp` and, for a locomotor, named by the
 `Locomotor=` key. Its sixteen bytes are those of the COM class identifier

@@ -208,7 +208,7 @@ class CellClass : public AbstractClass
 		 * Otherwise it is -1. Pathfinding follows it to cross terrain that is otherwise
 		 * unreachable.
 		 */
-		short Tube;
+		int Tube;
 
 		/*
 		 * This is the map redraw counter as of the last bridge draw, recorded alongside
