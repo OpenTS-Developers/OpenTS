@@ -2167,7 +2167,9 @@ bool TechnoClass::Evaluate_Object(ThreatType method, int mask, int range, Techno
 		return(false);		// Mask failure.
 	}
 
-	if (Session.Type != GAME_NORMAL && object->House->Class->IsMultiplayPassive && !Session.Options.AttackNeutralUnits) {
+	// A weapon with no range is often only an Explodes=yes warhead, so it does not make the object armed.
+	if (Session.Type != GAME_NORMAL && object->House->Class->IsMultiplayPassive &&
+			(!Session.Options.AttackNeutralUnits || object->PrimaryWeapon == NULL || object->PrimaryWeapon->Range == 0)) {
 		BEnd(BENCH_EVAL_OBJECT);
 		return(false);
 	}
@@ -2228,11 +2230,9 @@ bool TechnoClass::Evaluate_Object(ThreatType method, int mask, int range, Techno
 	**	if the building is not aggressive. That is, unless it is part of a team. A team
 	**	is allowed to pick any target it so chooses.
 	*/
-	// A weapon that reaches nowhere leaves the building as harmless as an unarmed one.
 	if ((!Is_Foot() || !((FootClass *)this)->Team != NULL) &&
 			House->Is_Human_Player() && !object->Considered_Vehicle() &&
-			otype == RTTI_BUILDING &&
-			(object->PrimaryWeapon == NULL || object->PrimaryWeapon->Range == 0)) {
+			otype == RTTI_BUILDING && object->PrimaryWeapon == NULL) {
 
 		if (!engineer) {
 			BEnd(BENCH_EVAL_OBJECT);
@@ -9025,11 +9025,11 @@ void TechnoClass::Remove_Damage_Particle(void)
 
 
 /// <summary>
-/// Sends this object into the building it was waiting to enter.
-/// A unit that is sent to a repair bay, or an aircraft sent to a helipad, remembers the
-/// building it wants and asks again once it has finished moving. This routine makes that
-/// second attempt. An aircraft that only needs rearming settles for docking instead, and
-/// a building that has been destroyed in the meantime is simply forgotten.
+/// Sends this object into the building or vehicle transport it was waiting to enter.
+/// A unit sent to a repair bay or a vehicle transport, or an aircraft sent to a helipad,
+/// remembers what it wants to enter and asks again each frame until that object answers.
+/// A transport without room left for this object is given up, as is a target that has been
+/// destroyed. An aircraft that only needs rearming settles for docking instead.
 /// </summary>
 /// <returns>bool; Was the enter mission assigned?</returns>
 bool TechnoClass::Enter_Object_Nearby(void)
@@ -9039,6 +9039,16 @@ bool TechnoClass::Enter_Object_Nearby(void)
 			TechnoClass * techno = NearbyObject->As_TechnoClass();
 			if (techno != NULL) {
 				if (Transmit_Message(RADIO_HELLO, techno) == RADIO_ROGER) {
+
+					// A transport that filled up while this object waited turns it away.
+					if (techno->RTTI != RTTI_BUILDING && Transmit_Message(RADIO_CAN_LOAD, techno) != RADIO_ROGER) {
+						Transmit_Message(RADIO_OVER_OUT, techno);
+						NearbyObject = NULL;
+						Assign_Destination(NULL);
+						Enter_Idle_Mode();
+						return(true);
+					}
+
 					Assign_Mission(MISSION_ENTER);
 					Assign_Destination(techno);
 					NearbyObject = NULL;
@@ -9069,8 +9079,9 @@ bool TechnoClass::Move_To_Object_Nearby(void)
 	if (NearbyObject != NULL) {
 		if (NearbyObject->IsActive) {
 			TechnoClass * techno = NearbyObject->As_TechnoClass();
-			if (techno != NULL) {
-				Assign_Destination(&Map[Nearby_Location(techno)]);
+			Cell cell = (techno != NULL) ? Nearby_Location(techno) : CELL_NONE;
+			if (cell != CELL_NONE) {
+				Assign_Destination(&Map[cell]);
 				Assign_Mission(MISSION_MOVE);
 				return(true);
 			}

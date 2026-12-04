@@ -50,6 +50,7 @@
 #include "vector.h"
 #include "version.h"
 #include "wsproto.h"
+#include "wspudp.h"
 
 #include "house.hh"
 #include "special.hh"
@@ -424,8 +425,17 @@ IPXManagerClass Ipx(
 // than its queue entry.
 static_assert(std::max(sizeof(GlobalPacketType), sizeof(RemoteFileTransferType) - 32) + sizeof(GlobalHeaderType) <= WS_INTERNET_BUFFER_LEN, "the global channel packet outgrew the socket queue entry");
 
+// CnCNet tunnel servers truncate a datagram longer than 1024 bytes. The client's tunnel bridge
+// forwards the game's datagram, tunnel header included, behind an 8-byte header of its own.
+static_assert(std::max(sizeof(GlobalPacketType), sizeof(RemoteFileTransferType) - 32) + sizeof(GlobalHeaderType) + TUNNEL_HEADER_SIZE + 8 <= 1024, "the global channel packet no longer fits through a CnCNet tunnel");
+
+// The settings and scenario fields of the options string take at most 320 bytes when the
+// scenario file name has at most 12 characters; the rest holds each player's name, house
+// and color.
+static_assert(MAX_PLAYERS * (MPLAYER_NAME_MAX + 8) + 320 <= MAX_GAMEOPT_LENGTH, "the game options buffer cannot hold every player");
+
 // A change to either size needs a new IPXGlobalConnClass::OPENTS value before these are updated.
-static_assert(sizeof(GlobalPacketType) == 1036, "the global packet layout changed; change IPXGlobalConnClass::OPENTS");
+static_assert(sizeof(GlobalPacketType) == 1003, "the global packet layout changed; change IPXGlobalConnClass::OPENTS");
 static_assert(sizeof(RemoteFileTransferType) == 487, "the file transfer packet layout changed; change IPXGlobalConnClass::OPENTS");
 
 

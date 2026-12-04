@@ -5310,7 +5310,15 @@ void UnitClass::Assign_Destination(AbstractClass * target, bool immediate)
 				}
 			} else {
 				TechnoClass * techno = Dynamic_Cast<TechnoClass *>(target);
-				if (techno != NULL) {
+				if (techno != NULL && techno->RTTI == RTTI_UNIT) {
+
+					// Wait beside a vehicle transport until it answers. A vehicle that drives
+					// onto the transport's cell without radio contact can never board.
+					NearbyObject = techno;
+					ArchiveTarget = NULL;
+					target = NULL;
+
+				} else if (techno != NULL) {
 
 					/*
 					**	Determine if the transport is already in radio contact. If so, then just move
