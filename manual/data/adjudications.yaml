@@ -115,6 +115,16 @@ DemandLoad:
   "AnimTypeClass::IsDemandLoad": {verdict: distinct}
   "OverlayTypeClass::DemandLoad": {verdict: distinct}
 
+DeathFrameRate:
+  "AircraftTypeClass::VoxelSequenceDeathFrameRate": {verdict: distinct}
+  "UnitTypeClass::DeathFrameRate": {verdict: distinct}
+  "UnitTypeClass::VoxelSequenceDeathFrameRate": {verdict: distinct}
+
+DeathFrames:
+  "AircraftTypeClass::frames": {verdict: distinct}
+  "UnitTypeClass::DeathFrames": {verdict: distinct}
+  "UnitTypeClass::frames": {verdict: distinct}
+
 DeploySound:
   "BuildingTypeClass::AuxSound1": {verdict: distinct}
   "RulesClass::DeploySound": {verdict: distinct}
@@ -162,6 +172,11 @@ ExpireSound:
 Explodes:
   "TechnoTypeClass::IsExploding": {verdict: distinct}
   "OverlayTypeClass::IsExplosive": {verdict: distinct}
+
+FiringFrames:
+  "AircraftTypeClass::frames": {verdict: distinct}
+  "UnitTypeClass::FiringFrames": {verdict: distinct}
+  "UnitTypeClass::frames": {verdict: distinct}
 
 Flat:
   "BuildingTypeClass::IsFlat": {verdict: distinct}
@@ -325,9 +340,38 @@ Spread:
   "WarheadTypeClass::SpreadFactor": {verdict: distinct}
   "TiberiumClass::SpreadDelay": {verdict: distinct}
 
+StandingFrames:
+  "AircraftTypeClass::frames":
+    verdict: distinct
+    absorbs: ["AircraftTypeClass::None"]
+  "UnitTypeClass::StandingFrames": {verdict: distinct}
+  "UnitTypeClass::frames":
+    verdict: distinct
+    absorbs: ["UnitTypeClass::None"]
+
+StartDeathFrame:
+  "AircraftTypeClass::start_death_frame": {verdict: distinct}
+  "UnitTypeClass::StartDeathFrame": {verdict: distinct}
+  "UnitTypeClass::start_death_frame": {verdict: distinct}
+
+StartFiringFrame:
+  "AircraftTypeClass::start_firing_frame": {verdict: distinct}
+  "UnitTypeClass::StartFiringFrame": {verdict: distinct}
+  "UnitTypeClass::start_firing_frame": {verdict: distinct}
+
 StartSound:
   "AnimTypeClass::StartSound": {verdict: distinct}
   "VoxelAnimTypeClass::StartSound": {verdict: distinct}
+
+StartStandFrame:
+  "AircraftTypeClass::start_stand_frame": {verdict: distinct}
+  "UnitTypeClass::StartStandFrame": {verdict: distinct}
+  "UnitTypeClass::start_stand_frame": {verdict: distinct}
+
+StartWalkFrame:
+  "AircraftTypeClass::start_walk_frame": {verdict: distinct}
+  "UnitTypeClass::StartWalkFrame": {verdict: distinct}
+  "UnitTypeClass::start_walk_frame": {verdict: distinct}
 
 Strength:
   "ObjectTypeClass::MaxStrength": {verdict: distinct}
@@ -413,6 +457,11 @@ VeteranSight:
 Volume:
   "VocClass::volume": {verdict: distinct}
   "ThemeControl::volume": {verdict: distinct}
+
+WalkFrames:
+  "AircraftTypeClass::frames": {verdict: distinct}
+  "UnitTypeClass::WalkFrames": {verdict: distinct}
+  "UnitTypeClass::frames": {verdict: distinct}
 
 Wall:
   "BuildingTypeClass::IsWall": {verdict: distinct}

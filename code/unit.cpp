@@ -2528,9 +2528,45 @@ void UnitClass::Unit_Draw_Voxel(Point2D xdrawpoint, Rect xcliprect, int brightne
 	Point2D offset(0, 0);
 	Matrix3D main_matrix;
 
-	int frame = TotalFramesWalked / 2 % Class->Voxel.MotLib->Get_Frame_Count();
+	int const hva_frame_count = Class->Voxel.MotLib != NULL
+		? Class->Voxel.MotLib->Get_Frame_Count()
+		: 0;
+	int frame = hva_frame_count > 0 ? (TotalFramesWalked / 2) % hva_frame_count : 0;
+	int const walk_cycle_frame = frame;
 
-	switch (frame) {
+	int sequence_frame = -1;
+	if (Locomotion->Is_Moving()) {
+		sequence_frame = Class->Fetch_Voxel_Sequence_Frame(VOXEL_SEQUENCE_WALK, TotalFramesWalked / 2);
+	} else if (FiringSyncDelay >= 0) {
+		sequence_frame = Class->Fetch_Voxel_Sequence_Frame(VOXEL_SEQUENCE_FIRING, FiringSyncDelay / 2);
+	} else if (DeathCounter >= 0) {
+		sequence_frame = Class->Fetch_Voxel_Sequence_Frame(
+			VOXEL_SEQUENCE_DEATH,
+			DeathCounter / std::max(Class->VoxelSequenceDeathFrameRate, 1)
+		);
+	} else if (IsOccupyingCell) {
+		sequence_frame = Class->Fetch_Voxel_Sequence_Frame(VOXEL_SEQUENCE_STANDING, Frame);
+		if (sequence_frame < 0) {
+			sequence_frame = Class->Fetch_Voxel_Sequence_Frame(VOXEL_SEQUENCE_WALK, 0);
+		}
+	}
+
+	if (sequence_frame >= 0) {
+		frame = sequence_frame;
+	}
+
+	int component_frame = frame;
+	if (FiringSyncDelay >= 0) {
+		int const firing_frame = Class->Fetch_Voxel_Sequence_Frame(
+			VOXEL_SEQUENCE_FIRING,
+			FiringSyncDelay / 2
+		);
+		if (firing_frame >= 0) {
+			component_frame = firing_frame;
+		}
+	}
+
+	switch (walk_cycle_frame) {
 		case 0:
 		case 7:
 		case 15:
@@ -2605,7 +2641,7 @@ void UnitClass::Unit_Draw_Voxel(Point2D xdrawpoint, Rect xcliprect, int brightne
 	main_matrix = Locomotion->Draw_Matrix(&key);
 
 	if (key != -1) {
-		key = frame | (key << 5);
+		key = frame + key * std::max(hva_frame_count, 1);
 	}
 
 	Rect rect = cliprect;
@@ -2651,18 +2687,18 @@ void UnitClass::Unit_Draw_Voxel(Point2D xdrawpoint, Rect xcliprect, int brightne
 			draw_barrel = false;
 			voxl = &Class->AuxVoxel2;
 			if (voxl->VoxLib != NULL && voxl->MotLib != NULL) {
-				Draw_Voxel(Class->AuxVoxel2, 0, -1, &Class->VoxelIndex, cliprect, drawpoint + offset, Get_Isometric_View_Matrix() * barrel_matrix, brightness, flags);
+				Draw_Voxel(Class->AuxVoxel2, component_frame, -1, &Class->VoxelIndex, cliprect, drawpoint + offset, Get_Isometric_View_Matrix() * barrel_matrix, brightness, flags);
 			}
 		} else {
 			draw_barrel = true;
 		}
 
-		Draw_Voxel(Class->AuxVoxel, frame, -1, &Class->AuxVoxelIndex, cliprect, drawpoint + offset, Get_Isometric_View_Matrix() * main_matrix, brightness, flags);
+		Draw_Voxel(Class->AuxVoxel, component_frame, -1, &Class->AuxVoxelIndex, cliprect, drawpoint + offset, Get_Isometric_View_Matrix() * main_matrix, brightness, flags);
 
 		if (draw_barrel) {
 			voxl = &Class->AuxVoxel2;
 			if (voxl->VoxLib != NULL && voxl->MotLib != NULL) {
-				Draw_Voxel(Class->AuxVoxel2, 0, -1, &Class->VoxelIndex, cliprect, drawpoint + offset, Get_Isometric_View_Matrix() * barrel_matrix, brightness, flags);
+				Draw_Voxel(Class->AuxVoxel2, component_frame, -1, &Class->VoxelIndex, cliprect, drawpoint + offset, Get_Isometric_View_Matrix() * barrel_matrix, brightness, flags);
 			}
 		}
 	} else {
@@ -2670,7 +2706,7 @@ void UnitClass::Unit_Draw_Voxel(Point2D xdrawpoint, Rect xcliprect, int brightne
 		if (voxl->VoxLib != NULL && voxl->MotLib != NULL) {
 			main_matrix.Rotate_Y(-(BarrelPitch.Current().As_Radian32() - main_matrix.Get_Y_Rotation()));
 			main_matrix.Translate(Get_Class_Weapon_Data(0)->FireFLH.X / 8, 0, Get_Class_Weapon_Data(0)->FireFLH.Z / 8);
-			Draw_Voxel(Class->AuxVoxel2, frame, -1, &Class->VoxelIndex, cliprect, drawpoint, Get_Isometric_View_Matrix() * main_matrix, brightness, SHAPE_NORMAL);
+			Draw_Voxel(Class->AuxVoxel2, component_frame, -1, &Class->VoxelIndex, cliprect, drawpoint, Get_Isometric_View_Matrix() * main_matrix, brightness, SHAPE_NORMAL);
 		}
 	}
 

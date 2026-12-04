@@ -33,6 +33,14 @@ class ParticleSystemTypeClass;
 class AnimTypeClass;
 class WeaponTypeClass;
 
+enum VoxelSequenceType {
+	VOXEL_SEQUENCE_WALK,
+	VOXEL_SEQUENCE_STANDING,
+	VOXEL_SEQUENCE_FIRING,
+	VOXEL_SEQUENCE_DEATH,
+	VOXEL_SEQUENCE_COUNT
+};
+
 /***************************************************************************
 **	This class is the common data for all objects that can be owned, produced,
 **	or delivered as reinforcements. These are objects that typically contain
@@ -45,7 +53,8 @@ class TechnoTypeClass : public ObjectTypeClass
 	public:
 
 		enum {
-			WEAPON_SLOT_COUNT = 3
+			WEAPON_SLOT_COUNT = 3,
+			FIRING_SYNC_FRAME_MAX = 2
 		};
 
 		/*
@@ -59,6 +68,87 @@ class TechnoTypeClass : public ObjectTypeClass
 		 * for. It is what paces the TotalFramesWalked counter the animations are indexed from.
 		 */
 		int WalkRate;
+
+		/*
+		 * This is the number of frames in the standing animation of a shape-based object,
+		 * counted per facing. If zero, its first walk frame is shown instead.
+		 */
+		char StandingFrames;
+
+		/*
+		 * This is the number of frames in the death animation of a shape-based object. If
+		 * zero, the object explodes when destroyed rather than lingering as a wreck.
+		 */
+		char DeathFrames;
+
+		/*
+		 * This is the number of game frames each death-animation frame is held for. It is
+		 * never less than one because the death frame is derived by dividing DeathCounter.
+		 */
+		char DeathFrameRate;
+
+		/*
+		 * These are the firing-animation frames that release the first and second rounds of
+		 * a burst. A value of -1 means that round is not tied to the animation.
+		 */
+		int FiringSyncFrame[FIRING_SYNC_FRAME_MAX];
+
+		/*
+		 * This is the frame where the standing animation begins in the shape file. It
+		 * defaults to just past the walk frames when standing artwork is present.
+		 */
+		int StartStandFrame;
+
+		/*
+		 * This is the frame where the walking animation begins in the shape file. It
+		 * defaults to zero.
+		 */
+		int StartWalkFrame;
+
+		/*
+		 * This is the frame where the firing animation begins in the shape file. It
+		 * defaults to just past the walk and standing frames, or to the standing frames
+		 * when there is no firing animation.
+		 */
+		int StartFiringFrame;
+
+		/*
+		 * This is the frame where the death animation begins in the shape file, or -1 when
+		 * there is no death animation.
+		 */
+		int StartDeathFrame;
+
+		/*
+		 * For a unit, this is the DeathCounter value at which its wreck is removed. It
+		 * defaults to the end of the death frames and can be set explicitly by the artwork.
+		 */
+		int MaxDeathCounter;
+
+		/*
+		 * This specifies how many facings the shape artwork provides. Artwork cut into 8,
+		 * 16, 32 or 64 facings follows the object's heading; any other count draws one facing.
+		 */
+		int Facings;
+
+		/*
+		 * This is the number of frames in the walking animation of a shape-based object,
+		 * counted per facing. It is also the stride between facing blocks.
+		 */
+		char WalkFrames;
+
+		/*
+		 * This is the number of frames in the firing animation of a shape-based object,
+		 * counted per facing. If zero, the object's shots are not held to match it.
+		 */
+		char FiringFrames;
+
+		/*
+		 * These HVA sequence ranges use the familiar art.ini keys, but each range occupies
+		 * frames once in the shared HVA timeline rather than once per facing as in SHP art.
+		 */
+		int VoxelSequenceFrames[VOXEL_SEQUENCE_COUNT];
+		int VoxelSequenceStartFrames[VOXEL_SEQUENCE_COUNT];
+		int VoxelSequenceDeathFrameRate;
 
 		/*
 		 * These are the abilities an object of this type gains as its crew is promoted. A
@@ -790,6 +880,8 @@ class TechnoTypeClass : public ObjectTypeClass
 		virtual int Max_Pips(void) const override;
 		bool In_Range(Coord const & coord, AbstractClass * target, WeaponTypeClass * weapon) const;
 		virtual bool Read_INI(CCINIClass const & ini) override;
+		int Fetch_Voxel_Sequence_Frame(VoxelSequenceType sequence, int progress) const;
+		void Validate_Voxel_Sequences(void);
 
 		WeaponDataStruct const * Get_Weapon(int which) const;
 		void Set_Weapon(WeaponDataStruct const & weapon, int which);

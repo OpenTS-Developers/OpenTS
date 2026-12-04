@@ -632,7 +632,7 @@ Accelerates:
     value_type: boolean
     status: generated
     _provenance:
-      default_candidate: 'yes'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: IsAccelerates
       source: code/techtype.cpp
@@ -714,7 +714,7 @@ AccelerationFactor:
     value_type: floating point
     status: generated
     _provenance:
-      default_candidate: '.03'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: AccelerationFactor
       source: code/techtype.cpp
@@ -1735,7 +1735,7 @@ AllowedToStartInMultiplayer:
     value_type: boolean
     status: generated
     _provenance:
-      default_candidate: 'yes'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: IsAllowedToStartInMultiplayer
       source: code/techtype.cpp
@@ -2570,7 +2570,7 @@ AutoCrush:
     value_type: boolean
     status: reviewed
     _provenance:
-      default_candidate: 'no'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: IsAutoCrush
       source: code/techtype.cpp
@@ -2690,7 +2690,7 @@ AuxSound1:
     value_type: sound
     status: generated
     _provenance:
-      default_candidate: none
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: AuxSound1
       source: code/techtype.cpp
@@ -2707,7 +2707,7 @@ AuxSound2:
     value_type: sound
     status: generated
     _provenance:
-      default_candidate: none
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: AuxSound2
       source: code/techtype.cpp
@@ -3779,7 +3779,7 @@ BuildLimit:
     value_type: integer
     status: generated
     _provenance:
-      default_candidate: '2147483647'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: BuildLimit
       source: code/techtype.cpp
@@ -4496,7 +4496,7 @@ Category:
     value_type: CategoryType
     status: generated
     _provenance:
-      default_candidate: none
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: Category
       source: code/techtype.cpp
@@ -5023,7 +5023,7 @@ CloakStop:
     value_type: boolean
     status: generated
     _provenance:
-      default_candidate: 'no'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: IsCloakStop
       source: code/techtype.cpp
@@ -5057,7 +5057,7 @@ CloakingSpeed:
     value_type: integer
     status: generated
     _provenance:
-      default_candidate: '7'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: CloakingSpeed
       source: code/techtype.cpp
@@ -6084,7 +6084,7 @@ Crusher:
     value_type: boolean
     status: generated
     _provenance:
-      default_candidate: 'no'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: IsCrusher
       source: code/techtype.cpp
@@ -6301,7 +6301,7 @@ DamageParticleSystems:
     value_type: list of ParticleSystemTypes
     status: generated
     _provenance:
-      default_candidate: ''
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: DamageParticleSystems
       source: code/techtype.cpp
@@ -6349,7 +6349,7 @@ DamageSmokeOffset:
     value_type: offset (x,y,z)
     status: generated
     _provenance:
-      default_candidate: 0,0,0
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: DamageSmokeOffset
       source: code/techtype.cpp
@@ -6435,7 +6435,7 @@ DeaccelerationFactor:
     value_type: floating point
     status: generated
     _provenance:
-      default_candidate: '.002'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: DeaccelerationFactor
       source: code/techtype.cpp
@@ -6462,13 +6462,27 @@ DeadBodies:
 DeathFrameRate:
   key: DeathFrameRate
   scopes:
+  - applies_to: *id019
+    file: art.ini
+    section:
+      kind: image
+      fallback: object-type
+    value_type: integer
+    status: reviewed
+    _provenance:
+      default_candidate: '1'
+      declared_in: AircraftTypeClass
+      member: VoxelSequenceDeathFrameRate
+      source: code/airctype.cpp
+      guard: null
+    level: AircraftTypeClass
   - applies_to: *id015
     file: art.ini
     section:
       kind: image
       fallback: object-type
     value_type: integer
-    status: generated
+    status: reviewed
     _provenance:
       default_candidate: '1'
       declared_in: UnitTypeClass
@@ -6476,20 +6490,62 @@ DeathFrameRate:
       source: code/unittype.cpp
       guard: null
     level: UnitTypeClass
-DeathFrames:
-  key: DeathFrames
-  scopes:
   - applies_to: *id015
     file: art.ini
     section:
       kind: image
       fallback: object-type
     value_type: integer
-    status: generated
+    status: reviewed
+    _provenance:
+      default_candidate: '1'
+      declared_in: UnitTypeClass
+      member: VoxelSequenceDeathFrameRate
+      source: code/unittype.cpp
+      guard: null
+    level: UnitTypeClass
+DeathFrames:
+  key: DeathFrames
+  scopes:
+  - applies_to: *id019
+    file: art.ini
+    section:
+      kind: image
+      fallback: object-type
+    value_type: integer
+    status: reviewed
+    _provenance:
+      default_candidate: '-1'
+      declared_in: AircraftTypeClass
+      member: frames
+      source: code/airctype.cpp
+      guard: null
+    level: AircraftTypeClass
+  - applies_to: *id015
+    file: art.ini
+    section:
+      kind: image
+      fallback: object-type
+    value_type: integer
+    status: reviewed
     _provenance:
       default_candidate: '0'
       declared_in: UnitTypeClass
       member: DeathFrames
+      source: code/unittype.cpp
+      guard: null
+    level: UnitTypeClass
+  - applies_to: *id015
+    file: art.ini
+    section:
+      kind: image
+      fallback: object-type
+    value_type: integer
+    status: reviewed
+    _provenance:
+      default_candidate: '-1'
+      declared_in: UnitTypeClass
+      member: frames
       source: code/unittype.cpp
       guard: null
     level: UnitTypeClass
@@ -6521,7 +6577,7 @@ DebrisMaximums:
     value_type: list of integers
     status: generated
     _provenance:
-      default_candidate: ''
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: DebrisMaximums
       source: code/techtype.cpp
@@ -6538,7 +6594,7 @@ DebrisTypes:
     value_type: list of VoxelAnimTypes
     status: generated
     _provenance:
-      default_candidate: ''
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: DebrisTypes
       source: code/techtype.cpp
@@ -6937,7 +6993,7 @@ DeploySound:
     value_type: sound
     status: reviewed
     _provenance:
-      default_candidate: none
+      default_candidate: null
       declared_in: BuildingTypeClass
       member: AuxSound1
       source: code/builtype.cpp
@@ -6969,7 +7025,7 @@ DeployTime:
     value_type: floating point
     status: generated
     _provenance:
-      default_candidate: '0'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: DeployTime
       source: code/techtype.cpp
@@ -7021,7 +7077,7 @@ DeploysInto:
     value_type: class
     status: generated
     _provenance:
-      default_candidate: none
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: DeploysInto
       source: code/techtype.cpp
@@ -7038,7 +7094,7 @@ Description:
     value_type: string
     status: needs_review
     _provenance:
-      default_candidate: ''
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: Description
       source: code/techtype.cpp
@@ -7214,7 +7270,7 @@ DetectDisguise:
     value_type: boolean
     status: generated
     _provenance:
-      default_candidate: 'no'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: IsDetectDisguise
       source: code/techtype.cpp
@@ -7393,7 +7449,7 @@ Disableable:
     value_type: boolean
     status: generated
     _provenance:
-      default_candidate: 'yes'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: IsDisableable
       source: code/techtype.cpp
@@ -7479,7 +7535,7 @@ Dock:
     value_type: list of BuildingTypes
     status: generated
     _provenance:
-      default_candidate: ''
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: Dock
       source: code/techtype.cpp
@@ -8480,7 +8536,7 @@ Explosion:
     value_type: list of AnimTypes
     status: generated
     _provenance:
-      default_candidate: ''
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: Explosion
       source: code/techtype.cpp
@@ -8831,7 +8887,7 @@ FireAngle:
     value_type: angle
     status: generated
     _provenance:
-      default_candidate: '8'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: FireAngle
       source: code/techtype.cpp
@@ -9122,13 +9178,27 @@ FirestormWarhead:
 FiringFrames:
   key: FiringFrames
   scopes:
+  - applies_to: *id019
+    file: art.ini
+    section:
+      kind: image
+      fallback: object-type
+    value_type: integer
+    status: reviewed
+    _provenance:
+      default_candidate: '-1'
+      declared_in: AircraftTypeClass
+      member: frames
+      source: code/airctype.cpp
+      guard: null
+    level: AircraftTypeClass
   - applies_to: *id015
     file: art.ini
     section:
       kind: image
       fallback: object-type
     value_type: integer
-    status: generated
+    status: reviewed
     _provenance:
       default_candidate: '0'
       declared_in: UnitTypeClass
@@ -9136,10 +9206,24 @@ FiringFrames:
       source: code/unittype.cpp
       guard: null
     level: UnitTypeClass
+  - applies_to: *id015
+    file: art.ini
+    section:
+      kind: image
+      fallback: object-type
+    value_type: integer
+    status: reviewed
+    _provenance:
+      default_candidate: '-1'
+      declared_in: UnitTypeClass
+      member: frames
+      source: code/unittype.cpp
+      guard: null
+    level: UnitTypeClass
 FiringSyncFrame1:
   key: FiringSyncFrame1
   scopes:
-  - applies_to: *id015
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -9148,15 +9232,15 @@ FiringSyncFrame1:
     status: generated
     _provenance:
       default_candidate: null
-      declared_in: UnitTypeClass
+      declared_in: TechnoTypeClass
       member: FiringSyncFrame
-      source: code/unittype.cpp
+      source: code/techtype.cpp
       guard: null
-    level: UnitTypeClass
+    level: TechnoTypeClass
 FiringSyncFrame2:
   key: FiringSyncFrame2
   scopes:
-  - applies_to: *id015
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -9165,11 +9249,11 @@ FiringSyncFrame2:
     status: generated
     _provenance:
       default_candidate: null
-      declared_in: UnitTypeClass
+      declared_in: TechnoTypeClass
       member: FiringSyncFrame
-      source: code/unittype.cpp
+      source: code/techtype.cpp
       guard: null
-    level: UnitTypeClass
+    level: TechnoTypeClass
 FixedAlliance:
   key: FixedAlliance
   scopes:
@@ -9319,7 +9403,7 @@ FlightLevel:
     value_type: integer
     status: reviewed
     _provenance:
-      default_candidate: '-1'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: FlightLevel
       source: code/techtype.cpp
@@ -10879,7 +10963,7 @@ HunterSeeker:
     value_type: boolean
     status: needs_review
     _provenance:
-      default_candidate: 'no'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: IsHunterSeeker
       source: code/techtype.cpp
@@ -11444,7 +11528,7 @@ ImmuneToVeins:
     value_type: boolean
     status: generated
     _provenance:
-      default_candidate: 'no'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: IsImmuneToVeins
       source: code/techtype.cpp
@@ -12494,7 +12578,7 @@ IsDropship:
     value_type: boolean
     status: generated
     _provenance:
-      default_candidate: 'no'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: IsDropship
       source: code/techtype.cpp
@@ -12898,7 +12982,7 @@ IsTrain:
     value_type: boolean
     status: generated
     _provenance:
-      default_candidate: 'no'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: IsTrain
       source: code/techtype.cpp
@@ -13522,7 +13606,7 @@ LightningRod:
     value_type: boolean
     status: generated
     _provenance:
-      default_candidate: 'no'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: IsLightningRod
       source: code/techtype.cpp
@@ -13644,7 +13728,7 @@ Locomotor:
     value_type: Locomotor class identifier
     status: generated
     _provenance:
-      default_candidate: the Teleport locomotor
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: Locomotor
       source: code/techtype.cpp
@@ -13870,7 +13954,7 @@ ManualReload:
     value_type: boolean
     status: generated
     _provenance:
-      default_candidate: 'no'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: IsManualReload
       source: code/techtype.cpp
@@ -14026,7 +14110,7 @@ MaxDebris:
     value_type: integer
     status: generated
     _provenance:
-      default_candidate: '0'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: MaxDebris
       source: code/techtype.cpp
@@ -14757,7 +14841,7 @@ MoveToShroud:
     value_type: boolean
     status: generated
     _provenance:
-      default_candidate: 'yes'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: IsMoveToShroud
       source: code/techtype.cpp
@@ -15057,7 +15141,7 @@ MyEffectivenessCoefficient:
     value_type: floating point
     status: generated
     _provenance:
-      default_candidate: '0'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: MyEffectivenessCoefficient
       source: code/techtype.cpp
@@ -15233,7 +15317,7 @@ NaturalParticleLocation:
     value_type: offset (x,y,z)
     status: generated
     _provenance:
-      default_candidate: 0,0,0
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: NaturalParticleLocation
       source: code/techtype.cpp
@@ -15250,7 +15334,7 @@ NaturalParticleSystem:
     value_type: class
     status: generated
     _provenance:
-      default_candidate: none
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: NaturalParticleSystem
       source: code/techtype.cpp
@@ -15487,7 +15571,7 @@ NoAutoFire:
     value_type: boolean
     status: generated
     _provenance:
-      default_candidate: 'no'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: IsNoAutoFire
       source: code/techtype.cpp
@@ -15787,7 +15871,7 @@ Normalized:
     value_type: boolean
     status: reviewed
     _provenance:
-      default_candidate: 'no'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: IsRegulated
       source: code/techtype.cpp
@@ -16524,7 +16608,7 @@ PhysicalSize:
     value_type: floating point
     status: generated
     _provenance:
-      default_candidate: '2'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: PhysicalSize
       source: code/techtype.cpp
@@ -16593,7 +16677,7 @@ PipScale:
     value_type: PipScaleType
     status: generated
     _provenance:
-      default_candidate: none
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: PipScale
       source: code/techtype.cpp
@@ -16627,7 +16711,7 @@ PitchSpeed:
     value_type: floating point
     status: generated
     _provenance:
-      default_candidate: '.25'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: PitchSpeed
       source: code/techtype.cpp
@@ -18072,7 +18156,7 @@ RadarVisible:
     value_type: boolean
     status: generated
     _provenance:
-      default_candidate: 'no'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: IsRadarVisible
       source: code/techtype.cpp
@@ -19552,7 +19636,7 @@ ScrapExplosion:
     value_type: list of AnimTypes
     status: generated
     _provenance:
-      default_candidate: ''
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: ScrapExplosion
       source: code/techtype.cpp
@@ -20158,7 +20242,7 @@ ShadowIndex:
     value_type: integer
     status: generated
     _provenance:
-      default_candidate: '0'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: ShadowIndex
       source: code/techtype.cpp
@@ -20693,7 +20777,7 @@ SlowdownDistance:
     value_type: integer
     status: generated
     _provenance:
-      default_candidate: '500'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: SlowdownDistance
       source: code/techtype.cpp
@@ -21592,7 +21676,7 @@ SpecialThreatValue:
     value_type: floating point
     status: generated
     _provenance:
-      default_candidate: '0'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: SpecialThreatValue
       source: code/techtype.cpp
@@ -21942,17 +22026,45 @@ SpreadPercentage:
 StandingFrames:
   key: StandingFrames
   scopes:
+  - applies_to: *id019
+    file: art.ini
+    section:
+      kind: image
+      fallback: object-type
+    value_type: integer
+    status: reviewed
+    _provenance:
+      default_candidate: '-1'
+      declared_in: AircraftTypeClass
+      member: frames
+      source: code/airctype.cpp
+      guard: null
+    level: AircraftTypeClass
   - applies_to: *id015
     file: art.ini
     section:
       kind: image
       fallback: object-type
     value_type: integer
-    status: generated
+    status: reviewed
     _provenance:
       default_candidate: '0'
       declared_in: UnitTypeClass
       member: StandingFrames
+      source: code/unittype.cpp
+      guard: null
+    level: UnitTypeClass
+  - applies_to: *id015
+    file: art.ini
+    section:
+      kind: image
+      fallback: object-type
+    value_type: integer
+    status: reviewed
+    _provenance:
+      default_candidate: '-1'
+      declared_in: UnitTypeClass
+      member: frames
       source: code/unittype.cpp
       guard: null
     level: UnitTypeClass
@@ -22027,17 +22139,45 @@ StartColor2:
 StartDeathFrame:
   key: StartDeathFrame
   scopes:
+  - applies_to: *id019
+    file: art.ini
+    section:
+      kind: image
+      fallback: object-type
+    value_type: integer
+    status: reviewed
+    _provenance:
+      default_candidate: null
+      declared_in: AircraftTypeClass
+      member: start_death_frame
+      source: code/airctype.cpp
+      guard: null
+    level: AircraftTypeClass
   - applies_to: *id015
     file: art.ini
     section:
       kind: image
       fallback: object-type
     value_type: integer
-    status: generated
+    status: reviewed
     _provenance:
       default_candidate: '-1'
       declared_in: UnitTypeClass
       member: StartDeathFrame
+      source: code/unittype.cpp
+      guard: null
+    level: UnitTypeClass
+  - applies_to: *id015
+    file: art.ini
+    section:
+      kind: image
+      fallback: object-type
+    value_type: integer
+    status: reviewed
+    _provenance:
+      default_candidate: null
+      declared_in: UnitTypeClass
+      member: start_death_frame
       source: code/unittype.cpp
       guard: null
     level: UnitTypeClass
@@ -22061,17 +22201,45 @@ StartFacing:
 StartFiringFrame:
   key: StartFiringFrame
   scopes:
+  - applies_to: *id019
+    file: art.ini
+    section:
+      kind: image
+      fallback: object-type
+    value_type: integer
+    status: reviewed
+    _provenance:
+      default_candidate: null
+      declared_in: AircraftTypeClass
+      member: start_firing_frame
+      source: code/airctype.cpp
+      guard: null
+    level: AircraftTypeClass
   - applies_to: *id015
     file: art.ini
     section:
       kind: image
       fallback: object-type
     value_type: integer
-    status: generated
+    status: reviewed
     _provenance:
       default_candidate: '-1'
       declared_in: UnitTypeClass
       member: StartFiringFrame
+      source: code/unittype.cpp
+      guard: null
+    level: UnitTypeClass
+  - applies_to: *id015
+    file: art.ini
+    section:
+      kind: image
+      fallback: object-type
+    value_type: integer
+    status: reviewed
+    _provenance:
+      default_candidate: null
+      declared_in: UnitTypeClass
+      member: start_firing_frame
       source: code/unittype.cpp
       guard: null
     level: UnitTypeClass
@@ -22143,17 +22311,45 @@ StartSound:
 StartStandFrame:
   key: StartStandFrame
   scopes:
+  - applies_to: *id019
+    file: art.ini
+    section:
+      kind: image
+      fallback: object-type
+    value_type: integer
+    status: reviewed
+    _provenance:
+      default_candidate: null
+      declared_in: AircraftTypeClass
+      member: start_stand_frame
+      source: code/airctype.cpp
+      guard: null
+    level: AircraftTypeClass
   - applies_to: *id015
     file: art.ini
     section:
       kind: image
       fallback: object-type
     value_type: integer
-    status: generated
+    status: reviewed
     _provenance:
       default_candidate: '-1'
       declared_in: UnitTypeClass
       member: StartStandFrame
+      source: code/unittype.cpp
+      guard: null
+    level: UnitTypeClass
+  - applies_to: *id015
+    file: art.ini
+    section:
+      kind: image
+      fallback: object-type
+    value_type: integer
+    status: reviewed
+    _provenance:
+      default_candidate: null
+      declared_in: UnitTypeClass
+      member: start_stand_frame
       source: code/unittype.cpp
       guard: null
     level: UnitTypeClass
@@ -22194,17 +22390,45 @@ StartTurretFrame:
 StartWalkFrame:
   key: StartWalkFrame
   scopes:
+  - applies_to: *id019
+    file: art.ini
+    section:
+      kind: image
+      fallback: object-type
+    value_type: integer
+    status: reviewed
+    _provenance:
+      default_candidate: null
+      declared_in: AircraftTypeClass
+      member: start_walk_frame
+      source: code/airctype.cpp
+      guard: null
+    level: AircraftTypeClass
   - applies_to: *id015
     file: art.ini
     section:
       kind: image
       fallback: object-type
     value_type: integer
-    status: generated
+    status: reviewed
     _provenance:
       default_candidate: '-1'
       declared_in: UnitTypeClass
       member: StartWalkFrame
+      source: code/unittype.cpp
+      guard: null
+    level: UnitTypeClass
+  - applies_to: *id015
+    file: art.ini
+    section:
+      kind: image
+      fallback: object-type
+    value_type: integer
+    status: reviewed
+    _provenance:
+      default_candidate: null
+      declared_in: UnitTypeClass
+      member: start_walk_frame
       source: code/unittype.cpp
       guard: null
     level: UnitTypeClass
@@ -22289,7 +22513,7 @@ Storage:
     value_type: integer
     status: generated
     _provenance:
-      default_candidate: '0'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: Capacity
       source: code/techtype.cpp
@@ -22726,7 +22950,7 @@ TargetDistanceCoefficient:
     value_type: floating point
     status: generated
     _provenance:
-      default_candidate: '0'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: TargetDistanceCoefficient
       source: code/techtype.cpp
@@ -22761,7 +22985,7 @@ TargetEffectivenessCoefficient:
     value_type: floating point
     status: generated
     _provenance:
-      default_candidate: '0'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: TargetEffectivenessCoefficient
       source: code/techtype.cpp
@@ -22796,7 +23020,7 @@ TargetLaser:
     value_type: boolean
     status: generated
     _provenance:
-      default_candidate: 'no'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: IsTargetLaser
       source: code/techtype.cpp
@@ -23011,7 +23235,7 @@ TargetSpecialThreatCoefficient:
     value_type: floating point
     status: generated
     _provenance:
-      default_candidate: '0'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: TargetSpecialThreatCoefficient
       source: code/techtype.cpp
@@ -23046,7 +23270,7 @@ TargetStrengthCoefficient:
     value_type: floating point
     status: generated
     _provenance:
-      default_candidate: '0'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: TargetStrengthCoefficient
       source: code/techtype.cpp
@@ -23431,7 +23655,7 @@ ThreatAvoidanceCoefficient:
     value_type: floating point
     status: generated
     _provenance:
-      default_candidate: '0'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: ThreatAvoidanceCoefficient
       source: code/techtype.cpp
@@ -23666,7 +23890,7 @@ TiberiumHeal:
     value_type: boolean
     status: reviewed
     _provenance:
-      default_candidate: 'no'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: IsTiberiumHeal
       source: code/techtype.cpp
@@ -23908,7 +24132,7 @@ TiltsWhenCrushes:
     value_type: boolean
     status: generated
     _provenance:
-      default_candidate: 'yes'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: IsTiltsWhenCrushes
       source: code/techtype.cpp
@@ -24014,7 +24238,7 @@ ToProtect:
     value_type: boolean
     status: generated
     _provenance:
-      default_candidate: 'no'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: IsToProtect
       source: code/techtype.cpp
@@ -24308,7 +24532,7 @@ Trainable:
     value_type: boolean
     status: generated
     _provenance:
-      default_candidate: 'yes'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: IsTrainable
       source: code/techtype.cpp
@@ -24818,7 +25042,7 @@ TurretNotExportedOnGround:
     value_type: boolean
     status: generated
     _provenance:
-      default_candidate: 'no'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: TurretNotExportedOnGround
       source: code/techtype.cpp
@@ -24835,7 +25059,7 @@ TurretOffset:
     value_type: integer
     status: generated
     _provenance:
-      default_candidate: '0'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: TurretOffset
       source: code/techtype.cpp
@@ -24852,7 +25076,7 @@ TurretSpins:
     value_type: boolean
     status: generated
     _provenance:
-      default_candidate: 'no'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: IsRadarEquipped
       source: code/techtype.cpp
@@ -24901,7 +25125,7 @@ TypeImmune:
     value_type: boolean
     status: generated
     _provenance:
-      default_candidate: 'no'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: IsTypeImmune
       source: code/techtype.cpp
@@ -24953,7 +25177,7 @@ UndeploySound:
     value_type: sound
     status: generated
     _provenance:
-      default_candidate: none
+      default_candidate: null
       declared_in: BuildingTypeClass
       member: AuxSound2
       source: code/builtype.cpp
@@ -24970,7 +25194,7 @@ UndeploysInto:
     value_type: class
     status: generated
     _provenance:
-      default_candidate: none
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: UndeploysInto
       source: code/techtype.cpp
@@ -25147,7 +25371,7 @@ UnloadingClass:
     value_type: class
     status: generated
     _provenance:
-      default_candidate: none
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: UnloadingClass
       source: code/techtype.cpp
@@ -26008,7 +26232,7 @@ VisibleLoad:
     value_type: boolean
     status: generated
     _provenance:
-      default_candidate: 'no'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: IsVisibleLoad
       source: code/techtype.cpp
@@ -26025,7 +26249,7 @@ VoiceAttack:
     value_type: list of sounds
     status: generated
     _provenance:
-      default_candidate: ''
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: VoiceAttack
       source: code/techtype.cpp
@@ -26059,7 +26283,7 @@ VoiceDie:
     value_type: list of sounds
     status: generated
     _provenance:
-      default_candidate: ''
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: VoiceDie
       source: code/techtype.cpp
@@ -26076,7 +26300,7 @@ VoiceFeedback:
     value_type: list of sounds
     status: generated
     _provenance:
-      default_candidate: ''
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: VoiceFeedback
       source: code/techtype.cpp
@@ -26093,7 +26317,7 @@ VoiceMove:
     value_type: list of sounds
     status: generated
     _provenance:
-      default_candidate: ''
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: VoiceMove
       source: code/techtype.cpp
@@ -26110,7 +26334,7 @@ VoiceSelect:
     value_type: list of sounds
     status: generated
     _provenance:
-      default_candidate: ''
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: VoiceSelect
       source: code/techtype.cpp
@@ -26354,17 +26578,45 @@ Wake:
 WalkFrames:
   key: WalkFrames
   scopes:
+  - applies_to: *id019
+    file: art.ini
+    section:
+      kind: image
+      fallback: object-type
+    value_type: integer
+    status: reviewed
+    _provenance:
+      default_candidate: null
+      declared_in: AircraftTypeClass
+      member: frames
+      source: code/airctype.cpp
+      guard: null
+    level: AircraftTypeClass
   - applies_to: *id015
     file: art.ini
     section:
       kind: image
       fallback: object-type
     value_type: integer
-    status: generated
+    status: reviewed
     _provenance:
       default_candidate: '12'
       declared_in: UnitTypeClass
       member: WalkFrames
+      source: code/unittype.cpp
+      guard: null
+    level: UnitTypeClass
+  - applies_to: *id015
+    file: art.ini
+    section:
+      kind: image
+      fallback: object-type
+    value_type: integer
+    status: reviewed
+    _provenance:
+      default_candidate: null
+      declared_in: UnitTypeClass
+      member: frames
       source: code/unittype.cpp
       guard: null
     level: UnitTypeClass
@@ -27001,7 +27253,7 @@ Weight:
     value_type: floating point
     status: generated
     _provenance:
-      default_candidate: '1'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: Weight
       source: code/techtype.cpp
@@ -27384,7 +27636,7 @@ ZFudgeBridge:
     value_type: integer
     status: generated
     _provenance:
-      default_candidate: '0'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: ZFudgeBridge
       source: code/techtype.cpp
@@ -27401,7 +27653,7 @@ ZFudgeCliff:
     value_type: integer
     status: generated
     _provenance:
-      default_candidate: '10'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: ZFudgeCliff
       source: code/techtype.cpp
@@ -27418,7 +27670,7 @@ ZFudgeColumn:
     value_type: integer
     status: generated
     _provenance:
-      default_candidate: '5'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: ZFudgeColumn
       source: code/techtype.cpp
@@ -27435,7 +27687,7 @@ ZFudgeTunnel:
     value_type: integer
     status: generated
     _provenance:
-      default_candidate: '10'
+      default_candidate: null
       declared_in: TechnoTypeClass
       member: ZFudgeTunnel
       source: code/techtype.cpp
