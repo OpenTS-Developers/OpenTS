@@ -132,8 +132,8 @@
 #include "rules.h"
 #include "savestream.h"
 #include "session.h"
-#include "smudtype.h"
 #include "sidebar.h"
+#include "smudtype.h"
 #include "suprtype.h"
 #include "surface.h"
 #include "tactical.h"
@@ -142,8 +142,8 @@
 #include "terrtype.h"
 #include "uitooltip.h"
 #include "unittype.h"
-#include "vein.h"
 #include "vector3.h"
+#include "vein.h"
 #include "vox.h"
 #include "waypoint.h"
 #include "xpipe.h"
@@ -151,6 +151,7 @@
 #include "zbuffer.h"
 
 #include "color.hh"
+#include "mapwpt.hh"
 #include "super.hh"
 
 #include <algorithm>

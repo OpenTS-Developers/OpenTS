@@ -102,6 +102,7 @@
 #include "vein.h"
 #include "zbuffer.h"
 
+#include "mapwpt.hh"
 #include "overlay.hh"
 #include "ramp.hh"
 

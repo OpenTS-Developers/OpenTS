@@ -17,73 +17,8 @@
 #include "tracker.h"
 #include "vector.h"
 
-#include "waypoint.hh"
-
 
 DynamicVectorClass<WaypointPathClass *> WaypointPaths;
-
-
-/// <summary>
-/// Converts a waypoint number into its display name.
-/// This routine builds the letter label that the scenario data and the map editor use to
-/// identify a waypoint -- "A" through "Z", followed by multi-letter labels beyond that.
-/// </summary>
-/// <param name="wp">The waypoint number to convert, or -1 for no waypoint.</param>
-/// <returns>Returns with a pointer to the name, or an empty string if there is no
-/// waypoint.</returns>
-/// <remarks>The name is built in a shared buffer, so copy it before calling this routine
-/// again.</remarks>
-const char *Waypoint_To_Name(WAYPOINT wp)
-{
-	enum { CHAR_COUNT = 26 };
-
-	static char buffer[8] {'\0'};
-
-	if (wp < 0) {
-		buffer[0] = '\0';
-		return buffer;
-	}
-
-	++wp;
-	int pos = 7;
-
-	while (wp > 0) {
-		--pos;
-		char m = wp % CHAR_COUNT;
-		if (m == 0) m = CHAR_COUNT;
-		buffer[pos] = m + '@'; // '@' = 'A' - 1
-		wp = (wp - m) / CHAR_COUNT;
-	}
-
-	return(buffer + pos);
-}
-
-
-/// <summary>
-/// Converts a waypoint name back into a waypoint number.
-/// This is the counterpart of Waypoint_To_Name and is used when reading waypoint labels
-/// out of the scenario data.
-/// </summary>
-/// <param name="string">The waypoint name to convert.</param>
-/// <returns>Returns with the waypoint number. Otherwise, -1 is returned if the text is not
-/// a waypoint label at all.</returns>
-WAYPOINT Waypoint_From_Name(const char *string)
-{
-	enum { CHAR_COUNT = 26 };
-
-	int n = 0;
-	int len = strlen(string);
-
-	for (int i = len - 1, j = 1; i >= 0; i--, j *= CHAR_COUNT) {
-		int c = toupper((unsigned char)string[i]);
-		if (c < 'A' || c > 'Z') return -1;
-
-		n += (c - '@') * j; // '@' = 'A' - 1
-		if (n > WAYPT_COUNT) return -1;
-	}
-
-	return(n - 1);
-}
 
 
 /// <summary>

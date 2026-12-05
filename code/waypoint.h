@@ -80,8 +80,4 @@ class WaypointPathClass : public AbstractClass
 		DynamicVectorClass<WaypointClass> Waypoints;
 };
 
-
-const char *Waypoint_To_Name(WAYPOINT wp);
-WAYPOINT Waypoint_From_Name(const char *string);
-
 extern DynamicVectorClass<WaypointPathClass *> WaypointPaths;

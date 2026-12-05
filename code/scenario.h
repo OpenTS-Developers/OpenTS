@@ -50,7 +50,6 @@
 #include "theater.hh"
 #include "theme.hh"
 #include "vq.hh"
-#include "waypoint.hh"
 
 #include <cstdlib>
 #include <vector>
@@ -129,8 +128,6 @@ class ScenarioClass {
 
 		bool Is_Valid_Waypoint(WAYPOINT waypoint) const;
 		void Set_Waypoint(WAYPOINT waypoint, Cell cell);
-		void Clear_Waypoint(WAYPOINT waypoint);
-		void Clear_All_Waypoints(void);
 
 	public:
 
@@ -181,15 +178,6 @@ class ScenarioClass {
 		*/
 		mutable TTimerClass<SystemTimerClass> ElapsedTimer;
 
-	private:
-		/*
-		**	This is an array of waypoints; each waypoint corresponds to a letter of
-		**	the alphabet, and points to a cell number.  -1 means unassigned.
-		**	The CellClass has a bit that tells if that cell has a waypoint attached to
-		**	it; the only way to find which waypoint it is, is to scan this array.  This
-		**	shouldn't be needed often; usually, you know the waypoint & you want the CELL.
-		*/
-		Cell Waypoint[WAYPT_COUNT];
 	public:
 
 		/*

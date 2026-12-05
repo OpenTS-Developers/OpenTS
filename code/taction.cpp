@@ -50,7 +50,6 @@
 #include "_tactica.h"
 #include "_weapon.h"
 #include "anim.h"
-#include "savemgr.h"
 #include "blight.h"
 #include "building.h"
 #include "builtype.h"
@@ -68,11 +67,13 @@
 #include "ion.h"
 #include "ionblast.h"
 #include "map.h"
+#include "mapwpt.h"
 #include "movie.h"
 #include "partsys.h"
 #include "reinf.h"
 #include "revent.h"
 #include "rules.h"
+#include "savemgr.h"
 #include "savestream.h"
 #include "scenario.h"
 #include "scheme.h"
@@ -101,6 +102,7 @@
 #include "weapon.h"
 
 #include "draw.hh"
+#include "mapwpt.hh"
 #include "need.hh"
 
 #include <chrono>
@@ -404,7 +406,7 @@ void TActionClass::Build_INI_Entry(char * ptr) const
 			TriggerRect.Y,
 			TriggerRect.Width,
 			TriggerRect.Height,
-			Waypoint_To_Name(EffectLocation)
+			MapWaypointClass::Waypoint_To_Name(EffectLocation)
 			);
 	}
 	else {
@@ -416,7 +418,7 @@ void TActionClass::Build_INI_Entry(char * ptr) const
 			TriggerRect.Y,
 			TriggerRect.Width,
 			TriggerRect.Height,
-			Waypoint_To_Name(EffectLocation)
+			MapWaypointClass::Waypoint_To_Name(EffectLocation)
 			);
 	}
 }
@@ -498,7 +500,7 @@ void TActionClass::Read_INI(void)
 			Data.Value = atoi(temp);
 		}
 		else {
-			EffectLocation = Waypoint_From_Name(temp);
+			EffectLocation = MapWaypointClass::Waypoint_From_Name(temp);
 		}
 	}
 }
