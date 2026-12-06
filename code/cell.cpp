@@ -4957,8 +4957,8 @@ FacingType CellClass::Bounce_Direction(Coord const & xorigin) const
 	int dx = CellID.X - origin.X;
 	int dy = CellID.Y - origin.Y;
 
-	static FacingType _facing_lookup[5] = { FACING_NONE, FACING_E, FACING_SW, FACING_S, FACING_SE }; /// the index below is not range checked
-	FacingType base_direction = _facing_lookup[(CellID.X - origin.X) + 3 * (CellID.Y - origin.Y)]; /// dx + 3 * dy
+	static FacingType _facing_lookup[9] = { FACING_NW, FACING_N, FACING_NE, FACING_W, FACING_NONE, FACING_E, FACING_SW, FACING_S, FACING_SE };
+	FacingType base_direction = _facing_lookup[(CellID.X - origin.X) + 3 * (CellID.Y - origin.Y) + 4];
 
 	if (dx != 0 && dy != 0) {
 		bool bounce_left;
