@@ -3147,7 +3147,7 @@ int UnitClass::Do_MISSION_UNLOAD(void)
 
 					if (passenger != NULL) {
 						/// The 8 grid wrap is deferred until each facing is tested.
-						FacingType toface = (FacingType)(DirType((DirType(DIR_S)-DirType(DIR_STEP_256)).As_Int()) + PrimaryFacing.Current()).Round_To_8();
+						FacingType toface = (FacingType)(DirType((DirType(DIR_S)-DirType(1)).As_Int()) + PrimaryFacing.Current()).Round_To_8();
 						FacingType nextface = toface;
 						bool placed = false;
 						Cell newcell;
