@@ -24,6 +24,7 @@
 #include "depthshape.h"
 #include "point.h"
 #include "rect.h"
+#include "rlerle.h"
 #include "shapeset.h"
 #include "zbuffer.h"
 
@@ -333,4 +334,40 @@ TEST_CASE("the building depth shape stays within a short at extreme coordinates"
 	row = zshape.Row(0, -10, 0, scratch.data());
 	CHECK(row == scratch.data());
 	CHECK(scratch[0] == -1000);
+}
+
+
+TEST_CASE("a blit whose left clip ends inside a transparent run reads each pixel's own depth offset")
+{
+	ZBuffer depth(Rect(0, 0, 16, 16));
+	ABuffer alpha(Rect(0, 0, 16, 16));
+	DepthBuffer = &depth;
+	AlphaBuffer = &alpha;
+
+	std::vector<unsigned short> pixels(16 * 16);
+	BSurface dest(16, 16, 2, pixels.data());
+
+	// Four transparent pixels, then two opaque ones, behind the two-byte length prefix.
+	std::vector<unsigned char> shapedata = {6, 0, 0, 4, 1, 1};
+	BSurface shape(6, 1, 1, shapedata.data());
+	Rect const shaperect(0, 0, 6, 1);
+
+	std::vector<unsigned char> file = Depth_SHP(0, 0, 8, 1, {0, 0, 10, 20, 40, 80, 0, 0});
+	ShapeDepthShapeClass zshape((ShapeSet const *)file.data(), 0);
+
+	std::vector<unsigned short> translate(256, 7);
+	RLEBlitTransXlatZReadWrite<unsigned short> blitter(translate.data());
+
+	// The clip removes the first two source columns, so source column c lands at x = c - 2.
+	RLE_Blit(dest, Rect(0, 0, 16, 16), Rect(-2, 0, 6, 1), shape, shaperect, shaperect, blitter, 0, ZGRAD_90DEG, 1000, 0, &zshape, Point2D(0, 0));
+
+	unsigned short const * row = depth.Get_Buffer_Offset(Point2D(0, 0));
+	CHECK(row[0] == 0xFFFF);
+	CHECK(row[1] == 0xFFFF);
+	CHECK(row[2] - row[3] == 40);
+	CHECK(pixels[2] == 7);
+	CHECK(pixels[3] == 7);
+
+	DepthBuffer = nullptr;
+	AlphaBuffer = nullptr;
 }
