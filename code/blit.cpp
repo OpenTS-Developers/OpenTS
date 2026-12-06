@@ -46,6 +46,30 @@
 #include "rect.h"
 
 #include <algorithm>
+#include <cstring>
+#include <vector>
+
+
+/// <summary>
+/// Returns `width` depth-shape bytes starting at (`x`, `y`), reading zero outside the
+/// depth shape; a row not wholly inside it is returned from `row`.
+/// </summary>
+static char const * Depth_Shape_Row(char const * base, int stride, int shapewidth, int shapeheight, int x, int y, int width, std::vector<char> & row)
+{
+	if (y >= 0 && y < shapeheight && x >= 0 && x + width <= shapewidth) {
+		return(base + y * stride + x);
+	}
+
+	row.assign(width, 0);
+	if (y >= 0 && y < shapeheight) {
+		int left = std::max(x, 0);
+		int right = std::min(x + width, shapewidth);
+		if (left < right) {
+			std::memcpy(row.data() + (left - x), base + y * stride + left, right - left);
+		}
+	}
+	return(row.data());
+}
 
 
 /***********************************************************************************************
@@ -461,11 +485,13 @@ bool RLE_Blit(Surface & dest, Rect const & destrect, Surface const & source, Rec
  *=============================================================================================*/
 bool RLE_Blit(Surface & dest, Rect const & dcliprect, Rect const & ddrect, Surface const & source, Rect const & scliprect, Rect const & ssrect, RLEBlitter const & blitter, int zdepth, ZGradientType zgrad, int alpha, int, Surface * zshape, Point2D zpoint)
 {
-	static char _temp_buf[256];
+	static std::vector<char> _zero_row;
+	static std::vector<char> _clipped_row;
 
 	unsigned short * zbuffer_offset = NULL;
 	unsigned short * abuffer_offset = NULL;
-	char * zshapelock = NULL;
+	char const * zshapelock = NULL;
+	char const * zshapebase = NULL;
 	int zbuffer_pitch = 0;
 	int abuffer_pitch = 0;
 	int current_z = 0;
@@ -479,8 +505,9 @@ bool RLE_Blit(Surface & dest, Rect const & dcliprect, Rect const & ddrect, Surfa
 	int z_step_numerator = 0;
 	int z_step_ratio = 0;
 
-	int zshapew = 0;
-	int zshapelocky = 0;
+	int zshapestride = 0;
+	int zshapex = 0;
+	int zshapey = 0;
 
 	ZGradStruct * grad = &ZGradients[zgrad];
 
@@ -534,11 +561,15 @@ bool RLE_Blit(Surface & dest, Rect const & dcliprect, Rect const & ddrect, Surfa
 		}
 		if (zshape != NULL) {
 			zrect = zshape->Get_Rect();
-			zshapew = zrect.Width;
-			zshapelock = (char *)zshape->Lock(Point2D(zrect.X, zrect.Y) + zpoint + Point2D(leftmargin, topmargin));
-			zshapelocky = zrect.Y + zpoint.Y + topmargin;
+			zshapebase = (char const *)zshape->Lock();
+			zshapestride = zshape->Stride();
+			zshapex = zrect.X + zpoint.X + leftmargin;
+			zshapey = zrect.Y + zpoint.Y + topmargin;
 		} else {
-			zshapelock = _temp_buf;
+			if ((int)_zero_row.size() < srect.Width) {
+				_zero_row.resize(srect.Width);
+			}
+			zshapelock = _zero_row.data();
 		}
 	}
 
@@ -575,19 +606,16 @@ bool RLE_Blit(Surface & dest, Rect const & dcliprect, Rect const & ddrect, Surfa
 	int dstride = dest.Stride();
 	int height = std::min(srect.Height, drect.Height);
 
-	/*
-	**
-	*/
-	if (zshape != NULL) {
-		assert(zshapelocky + height <= zshape->Get_Height());
-	}
-
 	for (int y = 0; y < height; y++) {
+
+		if (zshapebase != NULL) {
+			zshapelock = Depth_Shape_Row(zshapebase, zshapestride, zshape->Get_Width(), zshape->Get_Height(), zshapex, zshapey + y, srect.Width, _clipped_row);
+		}
 
 		/*
 		**	Blit the correct sub-portion to the destination surface.
 		*/
-		blitter.Blit(dbuffer, ((unsigned short *)sbuffer) + 1, srect.Width, leftmargin, current_z, zbuffer_offset, abuffer_offset, alpha, 0, (void *)zshapelock);
+		blitter.Blit(dbuffer, ((unsigned short *)sbuffer) + 1, srect.Width, leftmargin, current_z, zbuffer_offset, abuffer_offset, alpha, 0, (void *)const_cast<char *>(zshapelock));
 
 		/*
 		**	Advance the source and dest pointers for the next line processing.
@@ -597,9 +625,7 @@ bool RLE_Blit(Surface & dest, Rect const & dcliprect, Rect const & ddrect, Surfa
 		if (DepthBuffer != NULL) {
 			zbuffer_offset += zbuffer_pitch;
 			zbuffer_offset = DepthBuffer->Wrap_Overflow(zbuffer_offset);
-			if (zshape != NULL) {
-				zshapelock += zshapew;
-			} else {
+			if (zshape == NULL) {
 				z_fraction += z_step_denominator;
 				if (z_fraction >= z_step_numerator) {
 					current_z += grad->WrapIncrement;
