@@ -3133,7 +3133,7 @@ Coord CellClass::Closest_Free_Spot(Coord const & xcoord, bool any, bool bridge) 
 		{4,1,2,3},
 	};
 
-	Coord coord = Coord_Whole(xcoord);
+	Coord coord(xcoord.X - (xcoord.X & (CELL_LEPTON_W - 1)), xcoord.Y - (xcoord.Y & (CELL_LEPTON_H - 1)), xcoord.Z);
 
 	/*
 	**	Cells occupied by buildings or vehicles don't have any free spots.
