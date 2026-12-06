@@ -3594,6 +3594,10 @@ BuildingClass *Pick_Building_With_Property(BuildingTypeClass *type, HouseClass *
 
 		BuildingClass *ptr = Buildings[index];
 
+		if (!ptr->IsActive || ptr->IsInLimbo || !ptr->IsDown) {
+			continue;
+		}
+
 		HouseClass *hptr = ptr->House;
 
 		bool same_house = hptr == house;
