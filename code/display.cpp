@@ -2224,13 +2224,10 @@ void DisplayClass::Mouse_Left_Release(Coord const & coord, Cell const & cell, Ob
 			**	Selection of other object action.
 			*/
 			if ((action == ACTION_SELECT && object != NULL) || (action == ACTION_NONE && object && object->Class_Of()->IsSelectable && !object->IsSelected)) {
-				BuildingClass *building = (BuildingClass *)object;
-				if (building->RTTI != RTTI_BUILDING || building->House->Is_Player_Control() || building->TranslucencyLevel != 15 || building->Is_Sensed_By_Player()) {
-					Unselect_All();
-					object->Select();
-					Set_Default_Mouse(MOUSE_NORMAL, wsmall);
-					TechnoClass::Reset_Action_Line_Timer();
-				}
+				Unselect_All();
+				object->Select();
+				Set_Default_Mouse(MOUSE_NORMAL, wsmall);
+				TechnoClass::Reset_Action_Line_Timer();
 			}
 
 			/*

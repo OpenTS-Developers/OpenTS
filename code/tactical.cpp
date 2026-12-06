@@ -3229,7 +3229,7 @@ ObjectClass * Tactical::Get_Selectable_Object(Point2D const & point)
 
 			if (tech != NULL) {
 				if (obj->IsActive && !tech->IsInLimbo) {
-					if (tech->IsOwnedByPlayer || tech->Cloak != CLOAKED || tech->Is_Sensed_By_Player()) {
+					if (PlayerPtr->Is_Ally(tech) || tech->Cloak != CLOAKED || tech->Is_Sensed_By_Player()) {
 						pass = true;
 					}
 				}
