@@ -678,6 +678,10 @@ int CALLBACK WinMain ( HINSTANCE instance , HINSTANCE , char * , int )
 
 		Game_Window_Begin_Shutdown();
 
+		// The renderer must stop before WinMain returns, because bx destroys a mutex that
+		// bgfx::shutdown locks before the exit handler Prog_End runs.
+		Reset_Surfaces();
+
 		error_code = Headless::Is_Active() ? Headless::Exit_Code() : EXIT_SUCCESS;
 
 	} else {
