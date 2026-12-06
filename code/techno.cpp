@@ -4053,7 +4053,7 @@ BulletClass * TechnoClass::Fire_At(AbstractClass * target, int which)
 		velocity.Set_Yaw(dir);
 		velocity.Set_Speed((double)max_speed);
 
-		DirType pitch((DirType(DIR_E)-DirType(DIR_STEP_256)).As_Int());
+		DirType pitch((DirType(DIR_E)-DirType(1)).As_Int());
 		bool valid_arc = true;
 		if (bullet->Class->IsArcing) {
 			double gravity = Rule->Gravity;
