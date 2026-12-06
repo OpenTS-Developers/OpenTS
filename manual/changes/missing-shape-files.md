@@ -28,7 +28,7 @@ A shape file that cannot be found no longer crashes the game when it is drawn or
 - The theater's `VEINHOLE` file.
 - The side's sidebar backdrop, tab, power bar or radar files, or `SIDEBAR.PAL`. If any one of `SIDE1.SHP`, `SIDE2.SHP` and `SIDE3.SHP` is missing, all three are taken from `SIDEGDI1.SHP` to `SIDEGDI3.SHP`.
 - A map selection or World Domination Tour animation, or a score screen picture or font.
-- The theater's `SLOP01Z` to `SLOP04Z` files and `BUILDNGZ.SHP`. Without them, overlays on slopes and structures are drawn without depth sorting.
+- The theater's `SLOP01Z` to `SLOP04Z` files. Without them, overlays on slopes are depth sorted as if the ground were flat.
 - `C_SHADOW.SHP`. Without it, cell shadows are not drawn.
 
 A cameo file that cannot be found after a saved game is loaded now shows `XXICON.SHP`, as it does in a new game. Before, the cameo was blank, and a selected factory producing that object crashed the game when the player had infiltrated it with a spy or was observing.

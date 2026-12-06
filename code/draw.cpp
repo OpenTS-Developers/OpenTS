@@ -75,7 +75,7 @@
  * HISTORY:                                                                                    *
  *   05/27/1997 JLB : Created.                                                                 *
  *=============================================================================================*/
-void Draw_Shape(Surface & surface, ConvertClass & convert, ShapeSet const * shapefile, int shapenum, Point2D const & point, Rect const & window, ShapeFlags_Type flags, unsigned char const * remap, int height_offset, ZGradientType zgrad, int intensity, ShapeSet const * z_shapefile, int z_shapenum, Point2D z_off)
+void Draw_Shape(Surface & surface, ConvertClass & convert, ShapeSet const * shapefile, int shapenum, Point2D const & point, Rect const & window, ShapeFlags_Type flags, unsigned char const * remap, int height_offset, ZGradientType zgrad, int intensity, DepthShapeClass * z_shape, Point2D z_off)
 {
 	assert((flags & SHAPE_PREDATOR) == 0);	// Not yet supported.
 	assert(shapenum != -1);
@@ -94,16 +94,6 @@ void Draw_Shape(Surface & surface, ConvertClass & convert, ShapeSet const * shap
 	BSurface const shape(rect.Width, rect.Height, 1, (void *)buffer);
 
 	Point2D zpoint = z_off;
-	BSurface * z_shape;
-	Rect z_rect;
-
-	if (z_shapefile != NULL) {
-		z_rect = z_shapefile->Get_Rect(z_shapenum);
-		z_shape = new BSurface(z_rect.Width, z_rect.Height, 1, z_shapefile->Get_Data(z_shapenum));
-	} else {
-		z_shape = NULL;
-		z_rect = RECT_NONE;
-	}
 
 	/*
 	**	Centered shapes must have their start position adjusted
@@ -114,7 +104,7 @@ void Draw_Shape(Surface & surface, ConvertClass & convert, ShapeSet const * shap
 		y -= height/2;
 	}
 
-	if (z_shapefile != NULL) {
+	if (z_shape != NULL) {
 		zpoint -= ((Point2D(width, height) / 2) - Point2D(rect.X, rect.Y));
 	}
 
@@ -127,11 +117,6 @@ void Draw_Shape(Surface & surface, ConvertClass & convert, ShapeSet const * shap
 	y += rect.Y;
 	rect.X = 0;
 	rect.Y = 0;
-
-	if (z_shapefile != NULL) {
-		zpoint.X += z_rect.X;
-		zpoint.Y += z_rect.Y;
-	}
 
 	/*
 	**	If the remap table supplied is not NULL, then set the remap flag so that
@@ -156,10 +141,6 @@ void Draw_Shape(Surface & surface, ConvertClass & convert, ShapeSet const * shap
 		if (blitter != NULL) {
 			Bit_Blit(surface, window, Rect(x, y, rect.Width, rect.Height), shape, shape.Get_Rect(), rect, *blitter, height_offset, zgrad, intensity, 0);
 		}
-	}
-
-	if (z_shape != NULL) {
-		delete z_shape;
 	}
 }
 

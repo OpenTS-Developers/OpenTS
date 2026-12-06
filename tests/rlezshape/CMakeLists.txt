@@ -9,6 +9,7 @@ opents_add_test(RLEZShape
         abuffer.cpp
         xsurface.cpp
         blit.cpp
+        depthshape.cpp
         buff.cpp
         _zbuffer.cpp
     INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}

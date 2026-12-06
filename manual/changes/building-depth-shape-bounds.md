@@ -6,4 +6,4 @@ targets: []
 credit: [ZivDero]
 ---
 
-A building narrower than six cells whose art reaches above or beside the shared building depth shape, `BUILDNGZ.SHP`, could crash the game while drawing. Those pixels now draw at the building's base depth.
+A structure whose art reached above or beside the shared building depth shape could crash the game while drawing. The depth shape now has no edges: it keeps rising toward the top of the art and falling toward its sides, so tall and wide art sorts against other objects by the same rule as the rest of the structure. The game builds the shape itself and no longer reads `BUILDNGZ.SHP`.

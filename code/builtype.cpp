@@ -91,7 +91,6 @@
 
 #include <algorithm>
 
-void const * BuildingTypeClass::BuildingZShape;
 void const * BuildingTypeClass::PowerOffShapes;
 void const * BuildingTypeClass::WrenchShapes;
 
@@ -549,44 +548,6 @@ void BuildingTypeClass::Init_Anim(BStateType state, int start, int count, int ra
 }
 
 
-/// <summary>
-/// Fetches the depth shape shared by all buildings.
-/// This routine loads the Z shape that buildings are rendered against and biases its
-/// values into the range the depth buffer expects.
-/// </summary>
-void BuildingTypeClass::Fetch_Z_Data(void)
-{
-	if (BuildingZShape != NULL) {
-		delete [] (char*) BuildingZShape;
-		BuildingZShape = NULL;
-	}
-
-	void const * source = MFCD::Retrieve("BUILDNGZ.SHP");
-	int size = CCFileClass("BUILDNGZ.SHP").Size();
-	if (source == NULL || size <= 0) {
-		return;
-	}
-	BuildingZShape = new char[size];
-	memcpy((void *)BuildingZShape, source, size);
-
-	ShapeSet * zshape = (ShapeSet *)BuildingZShape;
-	char * data = (char *)zshape->Get_Data(0);
-	if (data == NULL) {
-		return;
-	}
-	int width = zshape->Get_Width();
-	int height = zshape->Get_Height();
-
-	for (int h = 0; h < height; h++) {
-		for (int w = 0; w < width; w++) {
-			if (data[h * width + w] != 0) {
-				data[h * width + w] -= 39;
-			}
-		}
-	}
-}
-
-
 /***********************************************************************************************
  * BuildingTypeClass::Init -- Performs theater specific initialization.                        *
  *                                                                                             *
@@ -605,7 +566,6 @@ void BuildingTypeClass::Fetch_Z_Data(void)
  *=============================================================================================*/
 void BuildingTypeClass::Init(TheaterType theater)
 {
-	Fetch_Z_Data();
 	PowerOffShapes = MFCD::Retrieve("POWEROFF.SHP");
 	WrenchShapes = MFCD::Retrieve("WRENCH.SHP");
 

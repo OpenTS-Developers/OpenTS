@@ -95,6 +95,7 @@
 #include "builtype.h"
 #include "combat.h"
 #include "dbgprint.h"
+#include "depthshape.h"
 #include "draw.h"
 #include "dsurface.h"
 #include "fog.h"
@@ -2336,7 +2337,8 @@ void CellClass::Draw_Overlay(Point2D const & xpoint, Rect const & cliprect)
 		}
 
 		if (Ramp != RAMP_NONE) {
-			Draw_Shape(*LogicalSurface, *scheme->Converter, tibshape, OverlayData, point, cliprect, (ShapeFlags_Type)(SHAPE_CENTER | SHAPE_WIN_REL | SHAPE_ALPHA | SHAPE_ZWRITE), 0, -2 - yoffset, ZGRAD_GROUND, NORMAL_LIGHT, SlopeZShapes[Ramp - 1]);
+			ShapeDepthShapeClass slopedepth(SlopeZShapes[Ramp - 1], 0);
+			Draw_Shape(*LogicalSurface, *scheme->Converter, tibshape, OverlayData, point, cliprect, (ShapeFlags_Type)(SHAPE_CENTER | SHAPE_WIN_REL | SHAPE_ALPHA | SHAPE_ZWRITE), 0, -2 - yoffset, ZGRAD_GROUND, NORMAL_LIGHT, SlopeZShapes[Ramp - 1] != NULL ? &slopedepth : NULL);
 		} else {
 			Draw_Shape(*LogicalSurface, *scheme->Converter, tibshape, OverlayData, point, cliprect, (ShapeFlags_Type)(SHAPE_CENTER | SHAPE_WIN_REL | SHAPE_ALPHA | SHAPE_ZWRITE), 0, -2 - yoffset, ZGRAD_GROUND, NORMAL_LIGHT);
 		}
@@ -2345,7 +2347,8 @@ void CellClass::Draw_Overlay(Point2D const & xpoint, Rect const & cliprect)
 	} else if (otype->HeapID == OVERLAY_VEINS) {
 		ConvertClass *drawer = ColorSchemes[PlayerPtr->Scheme]->Converter;
 		if (Ramp != RAMP_NONE) {
-			Draw_Shape(*LogicalSurface, *drawer, shape, OverlayData, point, cliprect, (ShapeFlags_Type)(SHAPE_CENTER | SHAPE_WIN_REL | SHAPE_ALPHA | SHAPE_ZWRITE), 0, -2 - yoffset, ZGRAD_GROUND, TileBrightness, SlopeZShapes[Ramp - 1], 0, Point2D(CELL_PIXEL_W, -2));
+			ShapeDepthShapeClass slopedepth(SlopeZShapes[Ramp - 1], 0);
+			Draw_Shape(*LogicalSurface, *drawer, shape, OverlayData, point, cliprect, (ShapeFlags_Type)(SHAPE_CENTER | SHAPE_WIN_REL | SHAPE_ALPHA | SHAPE_ZWRITE), 0, -2 - yoffset, ZGRAD_GROUND, TileBrightness, SlopeZShapes[Ramp - 1] != NULL ? &slopedepth : NULL, Point2D(CELL_PIXEL_W, -2));
 		} else {
 			Draw_Shape(*LogicalSurface, *drawer, shape, OverlayData, point, cliprect, (ShapeFlags_Type)(SHAPE_CENTER | SHAPE_WIN_REL | SHAPE_ALPHA | SHAPE_ZWRITE), 0, -2 - yoffset, ZGRAD_GROUND, TileBrightness);
 		}

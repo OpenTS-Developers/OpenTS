@@ -869,7 +869,6 @@ class BuildingTypeClass : public TechnoTypeClass
 		static StructType From_Given_Name(char const * name);
 		static void Init(TheaterType theater);
 		static void Load_Uncached_Art(TheaterType theater);
-		static void Fetch_Z_Data(void);
 		static void Post_Load_Game(void);
 		static void One_Time(void);
 		static BuildingTypeClass * Find_Or_Make(char const * name);
@@ -912,13 +911,6 @@ class BuildingTypeClass : public TechnoTypeClass
 		void Calculate_Base_Defense_Values(void);
 
 	public:
-
-		/*
-		 * This is the shared Z buffer shape that gives every building its depth profile as
-		 * it is drawn, so that objects behind it are correctly hidden. Buildings six or
-		 * more cells wide are too large for it and must go without.
-		 */
-		static void const * BuildingZShape;
 
 		/*
 		 * This is the animating symbol drawn over a building that is not running -- either

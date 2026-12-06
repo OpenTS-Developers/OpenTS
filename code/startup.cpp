@@ -853,11 +853,6 @@ void __cdecl Prog_End(void)
 		CloakingSurface = NULL;
 	}
 
-	if (BuildingTypeClass::BuildingZShape != NULL) {
-		delete (void *)BuildingTypeClass::BuildingZShape;
-		BuildingTypeClass::BuildingZShape = NULL;
-	}
-
 	Map.Shutdown();
 
 	for (i = 0; i < TileDrawers.Count(); i++) {

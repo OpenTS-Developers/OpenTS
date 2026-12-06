@@ -182,7 +182,7 @@ class RLEBlitTransXlatAlphaZRead : public RLEBlitter
 			T * dptr = (T *)dest;
 			unsigned short* zp = z_buff;
 			unsigned short* ap = a_buff;
-			const signed char* zs = (const signed char*)(zshape);
+			const short* zs = (const short*)(zshape);
 
 			const unsigned short* aLUT = AlphaLightingRemap->Get_Table(alpha_level);
 
@@ -249,7 +249,7 @@ class RLEBlitTransXlatAlphaZReadWrite : public RLEBlitter
 			T * dptr = (T *)dest;
 			unsigned short* zp = z_buff;
 			unsigned short* ap = a_buff;
-			const signed char* zs = (const signed char*)(zshape);
+			const short* zs = (const short*)(zshape);
 
 			const unsigned short* aLUT = AlphaLightingRemap->Get_Table(alpha_level);
 
@@ -315,7 +315,7 @@ class RLEBlitTransXlatZRead : public RLEBlitter
 		virtual void Blit(void * dest, void const * source, int length, int leadskip = 0, int z_min = 0, unsigned short * z_buff = NULL, unsigned short * a_buff = NULL, int alpha_level = 0, int warp_offset = 0, void * zshape = NULL) const override
 		{
 			unsigned char const * sptr = (unsigned char const *)source;
-			const signed char* zs = (const signed char*)(zshape);
+			const short* zs = (const short*)(zshape);
 			T * dptr = (T *)dest;
 			unsigned short* zp = z_buff;
 
@@ -375,7 +375,7 @@ class RLEBlitTransXlatZReadWrite : public RLEBlitter
 			T * dptr = (T *)dest;
 
 			unsigned short* zp = z_buff;
-			const signed char* zs = (const signed char*)(zshape);
+			const short* zs = (const short*)(zshape);
 
 			/*
 			**	Skip any leading pixels as requested.
@@ -482,7 +482,7 @@ class RLEBlitTransRemapXlatZRead : public RLEBlitter
 			T * dptr = (T *)dest;
 
 			unsigned short* zp = z_buff;
-			const signed char* zs = (const signed char*)(zshape);
+			const short* zs = (const short*)(zshape);
 
 			/*
 			**	Skip any leading pixels as requested.
@@ -539,7 +539,7 @@ class RLEBlitTransRemapXlatZReadWrite : public RLEBlitter
 			T * dptr = (T *)dest;
 
 			unsigned short* zp = z_buff;
-			const signed char* zs = (const signed char*)(zshape);
+			const short* zs = (const short*)(zshape);
 
 			/*
 			**	Skip any leading pixels as requested.
@@ -702,7 +702,7 @@ class RLEBlitTransZRemapXlatAlphaZRead : public RLEBlitter
 		virtual void Blit(void * dest, void const * source, int length, int leadskip = 0, int z_min = 0, unsigned short * z_buff = NULL, unsigned short * a_buff = NULL, int alpha_level = 0, int warp_offset = 0, void * zshape = NULL) const override
 		{
 			unsigned char const * sptr = (unsigned char const *)source;
-			const signed char* zs = (const signed char*)(zshape);
+			const short* zs = (const short*)(zshape);
 			T * dptr = (T *)dest;
 			unsigned char const * rtable = *RemapTable;
 			unsigned short* zp = z_buff;
@@ -775,7 +775,7 @@ class RLEBlitTransZRemapXlatAlphaZReadWrite : public RLEBlitter
 
 			unsigned short* zp = z_buff;
 			unsigned short* ap = a_buff;
-			const signed char* zs = (const signed char*)(zshape);
+			const short* zs = (const short*)(zshape);
 
 			const unsigned short* aLUT = AlphaLightingRemap->Get_Table(alpha_level);
 
@@ -842,7 +842,7 @@ class RLEBlitTransZRemapXlatZRead : public RLEBlitter
 		virtual void Blit(void * dest, void const * source, int length, int leadskip = 0, int z_min = 0, unsigned short * z_buff = NULL, unsigned short * a_buff = NULL, int alpha_level = 0, int warp_offset = 0, void * zshape = NULL) const override
 		{
 			unsigned char const * sptr = (unsigned char const *)source;
-			const signed char* zs = (const signed char*)(zshape);
+			const short* zs = (const short*)(zshape);
 			T * dptr = (T *)dest;
 
 			unsigned char const * rtable = *RemapTable;
@@ -901,7 +901,7 @@ class RLEBlitTransZRemapXlatZReadWrite : public RLEBlitter
 		{
 			unsigned char const * sptr = (unsigned char const *)source;
 			unsigned char const * remapper = *RemapTable;
-			const signed char* zs = (const signed char*)(zshape);
+			const short* zs = (const short*)(zshape);
 			T * dptr = (T *)dest;
 			unsigned short* zp = z_buff;
 
@@ -1013,7 +1013,7 @@ class RLEBlitTransRemapDestZRead : public RLEBlitter
 			unsigned char const * sptr = (unsigned char const *)source;
 			T * dptr = (T *)dest;
 			unsigned short* zp = z_buff;
-			const signed char* zs = (const signed char*)(zshape);
+			const short* zs = (const short*)(zshape);
 
 			/*
 			**	Skip any leading pixels as requested.
@@ -1071,7 +1071,7 @@ class RLEBlitTransRemapDestZReadWrite : public RLEBlitter
 			T * dptr = (T *)dest;
 
 			unsigned short* zp = z_buff;
-			const signed char* zs = (const signed char*)(zshape);
+			const short* zs = (const short*)(zshape);
 
 			/*
 			**	Skip any leading pixels as requested.
@@ -1180,7 +1180,7 @@ class RLEBlitTransDarkenZRead : public RLEBlitter
 			T * dptr = (T *)dest;
 
 			unsigned short* zp = z_buff;
-			const signed char* zs = (const signed char*)(zshape);
+			const short* zs = (const short*)(zshape);
 
 			/*
 			**	Skip any leading pixels as requested.
@@ -1237,7 +1237,7 @@ class RLEBlitTransDarkenZReadWrite : public RLEBlitter
 			T * dptr = (T *)dest;
 
 			unsigned short* zp = z_buff;
-			const signed char* zs = (const signed char*)(zshape);
+			const short* zs = (const short*)(zshape);
 
 			/*
 			**	Skip any leading pixels as requested.
@@ -1401,7 +1401,7 @@ class RLEBlitTransLucent50AlphaZRead : public RLEBlitter
 			T * dptr = (T *)dest;
 			unsigned short* zp = z_buff;
 			unsigned short* ap = a_buff;
-			const signed char* zs = (const signed char*)(zshape);
+			const short* zs = (const short*)(zshape);
 
 			const unsigned short* aLUT = AlphaLightingRemap->Get_Table(alpha_level);
 
@@ -1470,7 +1470,7 @@ class RLEBlitTransLucent50AlphaZReadWarp : public RLEBlitter
 			T * dptr = (T *)dest;
 			unsigned short* zp = z_buff;
 			unsigned short* ap = a_buff;
-			const signed char* zs = (const signed char*)(zshape);
+			const short* zs = (const short*)(zshape);
 
 			const unsigned short* aLUT = AlphaLightingRemap->Get_Table(alpha_level);
 
@@ -1538,7 +1538,7 @@ class RLEBlitTransLucent50AlphaZReadWrite : public RLEBlitter
 			T * dptr = (T *)dest;
 			unsigned short* zp = z_buff;
 			unsigned short* ap = a_buff;
-			const signed char* zs = (const signed char*)(zshape);
+			const short* zs = (const short*)(zshape);
 
 			const unsigned short* aLUT = AlphaLightingRemap->Get_Table(alpha_level);
 
@@ -1609,7 +1609,7 @@ class RLEBlitTransLucent50ZRead : public RLEBlitter
 		{
 			unsigned short* zp = z_buff;
 			T * dptr = (T *)dest;
-			const signed char* zs = (const signed char*)(zshape);
+			const short* zs = (const short*)(zshape);
 			unsigned char const * sptr = (unsigned char const *)source;
 
 			/*
@@ -1666,7 +1666,7 @@ class RLEBlitTransLucent50ZReadWarp : public RLEBlitter
 		{
 			unsigned short* zp = z_buff;
 			T * dptr = (T *)dest;
-			const signed char* zs = (const signed char*)(zshape);
+			const short* zs = (const short*)(zshape);
 			unsigned char const * sptr = (unsigned char const *)source;
 
 			/*
@@ -1723,7 +1723,7 @@ class RLEBlitTransLucent50ZReadWrite : public RLEBlitter
 		{
 			unsigned short* zp = z_buff;
 			T * dptr = (T *)dest;
-			const signed char* zs = (const signed char*)(zshape);
+			const short* zs = (const short*)(zshape);
 			unsigned char const * sptr = (unsigned char const *)source;
 
 			/*
@@ -1890,7 +1890,7 @@ class RLEBlitTransLucent25AlphaZRead : public RLEBlitter
 			T * dptr = (T *)dest;
 			unsigned short* zp = z_buff;
 			unsigned short* ap = a_buff;
-			const signed char* zs = (const signed char*)(zshape);
+			const short* zs = (const short*)(zshape);
 
 			const unsigned short* aLUT = AlphaLightingRemap->Get_Table(alpha_level);
 
@@ -1959,7 +1959,7 @@ class RLEBlitTransLucent25AlphaZReadWarp : public RLEBlitter
 			T * dptr = (T *)dest;
 			unsigned short* zp = z_buff;
 			unsigned short* ap = a_buff;
-			const signed char* zs = (const signed char*)(zshape);
+			const short* zs = (const short*)(zshape);
 
 			const unsigned short* aLUT = AlphaLightingRemap->Get_Table(alpha_level);
 
@@ -2028,7 +2028,7 @@ class RLEBlitTransLucent25AlphaZReadWrite : public RLEBlitter
 			T * dptr = (T *)dest;
 			unsigned short* zp = z_buff;
 			unsigned short* ap = a_buff;
-			const signed char* zs = (const signed char*)(zshape);
+			const short* zs = (const short*)(zshape);
 
 			const unsigned short* aLUT = AlphaLightingRemap->Get_Table(alpha_level);
 
@@ -2099,7 +2099,7 @@ class RLEBlitTransLucent25ZRead : public RLEBlitter
 		{
 			unsigned short* zp = z_buff;
 			T * dptr = (T *)dest;
-			const signed char* zs = (const signed char*)(zshape);
+			const short* zs = (const short*)(zshape);
 			unsigned char const * sptr = (unsigned char const *)source;
 
 			/*
@@ -2158,7 +2158,7 @@ class RLEBlitTransLucent25ZReadWarp : public RLEBlitter
 			unsigned short* zp = z_buff;
 			unsigned char const * sptr = (unsigned char const *)source;
 			T * dptr = (T *)dest;
-			const signed char* zs = (const signed char*)(zshape);
+			const short* zs = (const short*)(zshape);
 
 			/*
 			**	Skip any leading pixels as requested.
@@ -2216,7 +2216,7 @@ class RLEBlitTransLucent25ZReadWrite : public RLEBlitter
 			unsigned short* zp = z_buff;
 			unsigned char const * sptr = (unsigned char const *)source;
 			T * dptr = (T *)dest;
-			const signed char* zs = (const signed char*)(zshape);
+			const short* zs = (const short*)(zshape);
 
 			/*
 			**	Skip any leading pixels as requested.
@@ -2385,7 +2385,7 @@ class RLEBlitTransLucent75AlphaZRead : public RLEBlitter
 			T * dptr = (T *)dest;
 			unsigned short* zp = z_buff;
 			unsigned short* ap = a_buff;
-			const signed char* zs = (const signed char*)(zshape);
+			const short* zs = (const short*)(zshape);
 
 			const unsigned short* aLUT = AlphaLightingRemap->Get_Table(alpha_level);
 
@@ -2454,7 +2454,7 @@ class RLEBlitTransLucent75AlphaZReadWarp : public RLEBlitter
 			T * dptr = (T *)dest;
 			unsigned short* zp = z_buff;
 			unsigned short* ap = a_buff;
-			const signed char* zs = (const signed char*)(zshape);
+			const short* zs = (const short*)(zshape);
 
 			const unsigned short* aLUT = AlphaLightingRemap->Get_Table(alpha_level);
 
@@ -2521,7 +2521,7 @@ class RLEBlitTransLucent75AlphaZReadWrite : public RLEBlitter
 		{
 			T * dptr = (T *)dest;
 			unsigned char const * sptr = (unsigned char const *)source;
-			const signed char* zs = (const signed char*)(zshape);
+			const short* zs = (const short*)(zshape);
 			unsigned short* ap = a_buff;
 			unsigned short* zp = z_buff;
 
@@ -2596,7 +2596,7 @@ class RLEBlitTransLucent75ZRead : public RLEBlitter
 		{
 			unsigned short* zp = z_buff;
 			T * dptr = (T *)dest;
-			const signed char* zs = (const signed char*)(zshape);
+			const short* zs = (const short*)(zshape);
 			unsigned char const * sptr = (unsigned char const *)source;
 
 			/*
@@ -2655,7 +2655,7 @@ class RLEBlitTransLucent75ZReadWarp : public RLEBlitter
 			unsigned short* zp = z_buff;
 			unsigned char const * sptr = (unsigned char const *)source;
 			T * dptr = (T *)dest;
-			const signed char* zs = (const signed char*)(zshape);
+			const short* zs = (const short*)(zshape);
 
 			/*
 			**	Skip any leading pixels as requested.
@@ -2713,7 +2713,7 @@ class RLEBlitTransLucent75ZReadWrite : public RLEBlitter
 			unsigned short* zp = z_buff;
 			unsigned char const * sptr = (unsigned char const *)source;
 			T * dptr = (T *)dest;
-			const signed char* zs = (const signed char*)(zshape);
+			const short* zs = (const short*)(zshape);
 
 			/*
 			**	Skip any leading pixels as requested.
