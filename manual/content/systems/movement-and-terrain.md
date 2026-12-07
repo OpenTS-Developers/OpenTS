@@ -84,7 +84,7 @@ A cell has several places to stand, each occupied separately. Three of them are 
 
 ## The terrain table
 
-The terrain table is twelve `rules.ini` sections, one per [land type](/reference/enums/land-type/): `[Clear]`, `[Road]`, `[Water]`, `[Rock]`, `[Wall]`, `[Tiberium]`, `[Beach]`, `[Rough]`, `[Ice]`, `[Railroad]`, `[Tunnel]` and `[Weeds]`. Each section holds one figure per [speed type](/reference/enums/speed-type/), `Foot=`, `Track=`, `Wheel=`, `Hover=`, `Winged=`, `Float=`, `Amphibious=` and `Creep=`, plus [`Buildable=`](/keys/buildable/). The engine has no built-in values for any of the 96 figures.
+The terrain table is twelve `rules.ini` sections, one per [land type](/reference/enums/land-type/): `[Clear]`, `[Road]`, `[Water]`, `[Rock]`, `[Wall]`, `[Tiberium]`, `[Beach]`, `[Rough]`, `[Ice]`, `[Railroad]`, `[Tunnel]` and `[Weeds]`. Each section holds one figure per [speed type](/reference/enums/speed-type/), `Foot=`, `Track=`, `Wheel=`, `Hover=`, `Winged=`, `Float=`, `Amphibious=`, `Creep=` and `FloatBeach=`, plus [`Buildable=`](/keys/buildable/). The engine has no built-in values for any of the 108 figures.
 
 A land type is read only from files that contain its section. If no file declares the section, every figure for that land type is zero and `Buildable` is off. Zero means impassable, not slow, so deleting `[Rough]` closes rough ground to every infantryman and vehicle instead of speeding it up.
 
@@ -116,7 +116,7 @@ The skimmer needs its first two settings to cross water. `SpeedType=Hover` makes
 
 The hover locomotor is not needed to cross water. It moves the skimmer at the same speed whatever the `Hover=` figure is, as long as it is not zero. The drive locomotor would scale that speed by the figure.
 
-Aircraft never read the `Winged` column, because the aircraft cell test treats every cell as clear before it reaches the table. The sections the game ships contain no `Winged=` line, so that column is zero for all twelve land types. A vehicle given `SpeedType=Winged` is therefore refused every cell on the map until a rules file fills the column in.
+Aircraft never read the `Winged` column, because the aircraft cell test treats every cell as clear before it reaches the table. The sections the game ships contain no `Winged=` line, so that column is zero for all twelve land types. A vehicle given `SpeedType=Winged` is therefore refused every cell on the map until a rules file fills the column in. The same holds for `FloatBeach`: the sections the game ships contain no `FloatBeach=` line, so a `SpeedType=FloatBeach` vehicle is refused every cell until a rules file sets that column.
 
 ## Why a cell refuses a vehicle
 

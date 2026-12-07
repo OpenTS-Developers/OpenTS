@@ -2072,6 +2072,7 @@ bool RulesClass::Land_Types(CCINIClass const & ini)
 			"Float",
 			"Amphibious",
 			"Creep",
+			"FloatBeach",
 		};
 
 		GroundType * gptr = &Ground[land];
