@@ -73,6 +73,8 @@ If a passenger finds no cell, it goes back aboard and the transport stops unload
 
 When a vehicle transport is destroyed, each passenger gets out onto the transport's cell if it could enter that cell. A vehicle passenger that already got out and is driving off the cell does not block the passengers after it. Passengers that cannot enter the cell are killed with the transport, so a transport destroyed over water kills every passenger that cannot enter water.
 
+A passenger that gets out faces the way the transport faced and scatters. A computer player's passenger then joins the transport's team, or hunts if the transport was on no team.
+
 Every passenger is killed when the killing damage was forced or the vehicle fell from a height. Forced damage ignores armor and [`Immune=yes`](/keys/immune/). [Destruction and debris](/systems/destruction-and-debris/#a-vehicle) gives the full order of what a destroyed vehicle does.
 
 An aircraft transport's passengers always die with it.
