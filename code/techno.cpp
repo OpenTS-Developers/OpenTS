@@ -7590,6 +7590,9 @@ void TechnoClass::Draw_Pips(Point2D const & bottomleft, Point2D const & center, 
 	**	pip color represents the type of occupant.
 	*/
 	if (TClass->Max_Passengers() > 0) {
+
+		// TODO: Reconcile with RA2, which fills the row from its far end and draws a vehicle
+		// passenger as one blue pip followed by a red pip for each further unit of Size.
 		ObjectClass const * object = Cargo.Attached_Object();
 		int remaining = (object != NULL) ? object->TClass->Size : 0;
 
