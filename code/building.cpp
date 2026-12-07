@@ -2985,6 +2985,11 @@ int BuildingClass::Exit_Object(TechnoClass * base)
 		case RTTI_INFANTRY:
 		case RTTI_UNIT:
 
+			// The end of the buildup breaks the radio contact and replaces the mission that an exit starts.
+			if (Mission == MISSION_CONSTRUCTION || MissionQueue == MISSION_CONSTRUCTION) {
+				return(EXIT_BLOCKED);
+			}
+
 			if (!Class->IsHospital) {
 
 				/*
@@ -3044,7 +3049,7 @@ int BuildingClass::Exit_Object(TechnoClass * base)
 /// <summary>
 /// Lets a vehicle or infantryman that cannot leave this factory yet out through another structure
 /// of its house that could build it, trying the structures nearest this one first. A structure
-/// still being built, or one holding production of its own, is skipped. Returns EXIT_LEFT when a
+/// holding production of its own is skipped. Returns EXIT_LEFT when a
 /// structure lets the object out; otherwise, and for any other kind of object, returns EXIT_BLOCKED
 /// with the object still waiting.
 /// </summary>
@@ -3062,11 +3067,6 @@ ExitResultType BuildingClass::Exit_Through_Other_Factory(TechnoClass * base)
 	for (int index = 0; index < Buildings.Count(); index++) {
 		BuildingClass * building = Buildings[index];
 		if (building == this || building->Factory != NULL) {
-			continue;
-		}
-
-		// The end of the buildup breaks the radio contact and replaces the mission that an exit starts.
-		if (building->Mission == MISSION_CONSTRUCTION || building->MissionQueue == MISSION_CONSTRUCTION) {
 			continue;
 		}
 
