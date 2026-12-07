@@ -1167,6 +1167,7 @@
 #define TXT_CONTROL_WITHDRAWN           1719
 #define TXT_DIPLOMACY                   1720
 #define TXT_DIPLOMACY_DESC              1721
+#define TXT_NO_RENDERER                 1722
 
 // Next default values for new objects
 //

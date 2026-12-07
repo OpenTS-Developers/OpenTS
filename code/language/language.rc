@@ -1086,6 +1086,7 @@ BEGIN
     TXT_CONTROL_WITHDRAWN   "%s no longer lets %s command their units."
     TXT_DIPLOMACY           "Diplomacy"
     TXT_DIPLOMACY_DESC      "Opens or closes the panel of players, alliances, shared control, chat and connections."
+    TXT_NO_RENDERER         "The game could not start Direct3D, Vulkan or OpenGL on this computer, so it cannot be displayed."
 END
 
 #endif    // English (U.S.) resources

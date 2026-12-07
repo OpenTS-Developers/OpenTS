@@ -43,3 +43,4 @@ void Backend_Build_Ortho_Projection(float * result, int width, int height);
 bool Backend_Frame_Is_Point_Sampled(void);
 
 char const * Backend_Renderer_Name(void);
+bool Backend_Renderer_Is_Null(void);

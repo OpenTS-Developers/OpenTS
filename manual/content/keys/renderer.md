@@ -21,6 +21,6 @@ A value outside this range is treated as `0`. Direct3D 11 needs a graphics card 
 
 The [debug log](/using/debug-logging/) names the interface that started. Check it to confirm that a requested interface is in use.
 
-If the game cannot start drawing, it reports that it is unable to set the video mode and closes. Set `Renderer` back to `0` in the settings file to undo a value that causes this.
+If no graphics interface starts, the game reports that it could not start Direct3D, Vulkan or OpenGL and closes. If the game cannot start drawing for another reason, it reports that it is unable to set the video mode and closes. Set `Renderer` back to `0` in the settings file to undo a value that causes this.
 
 A change takes effect at the next launch.
