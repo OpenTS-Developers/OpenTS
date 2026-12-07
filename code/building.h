@@ -468,6 +468,7 @@ class BuildingClass : public TechnoClass
 		virtual void Set_Occupy_Bit(Coord const & coord) override;
 		virtual void Clear_Occupy_Bit(Coord const & coord) override;
 		virtual int Exit_Object(TechnoClass * base) override;
+		ExitResultType Exit_Through_Other_Factory(TechnoClass * base);
 		virtual bool Render(Rect &, bool forced, bool extras_only) const override;
 		virtual void Draw_It(Point2D const & point, Rect const & cliprect) const override;
 		virtual void Editor_Draw_It(Point2D const & point, Rect const & cliprect) const override;

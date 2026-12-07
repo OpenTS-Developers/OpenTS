@@ -116,7 +116,7 @@ A computer house builds structures of both categories through its construction y
 
 ### The primary factory
 
-A player's finished objects leave from the primary factory of their production slot whenever it passes the factory search.
+A player's finished objects leave from the primary factory of their production slot whenever it passes the factory search. While the primary factory cannot let an object out yet, the object may leave through another factory of the house instead, as [Leaving the factory](#leaving-the-factory) describes. The primary flag stays where it is.
 
 Toggling the flag on a structure clears it from every other structure of the house on the map whose `Factory=` is written the same way and that builds one of the same [production categories](#production-categories), then sets it on the chosen one. Toggling the current primary clears its flag and leaves the house with no primary. EVA announces a newly set primary to a player-controlled house.
 
@@ -288,14 +288,16 @@ While every factory of its kind is switched off, a finished vehicle, aircraft or
 
 If no factory of the house could build the object any more, even a switched-off one, clicking its cameo cancels and refunds the order, and EVA reports that there is no factory.
 
-An exit attempt either succeeds, is temporarily blocked, or fails permanently. Success releases the object and clears the slot. A player's vehicle or infantryman whose attempt is temporarily blocked stays finished in its slot and tries again every game frame, so it leaves as soon as the blockage clears. A permanent failure cancels and refunds the order. A structure is never canceled this way; it stays in the slot until it is placed.
+An exit attempt either succeeds, is temporarily blocked, or fails permanently. Success releases the object and clears the slot. A permanent failure at the factory the object first tries cancels and refunds the order. A structure is never canceled this way; it stays in the slot until it is placed.
+
+When the attempt at that first factory is temporarily blocked, a vehicle or infantryman tries the house's other factories that could build it, starting with the one nearest the first factory. These are the structures that pass the [factory search](#what-counts-as-a-factory) for the object, leaving out its build-limit test, except one still in its [buildup](#buildup). The first of them that lets the object out releases it as that factory releases an object it built, so the object uses that factory's [rally point](#rally-points). One that is blocked or fails permanently is passed over. If none lets the object out, a player's object stays finished in its slot and tries again every game frame, so it leaves as soon as any of the blockages clears. Leaving through another factory does not change which factory is [primary](#the-primary-factory). An aircraft is never blocked, so it never tries another factory.
 
 A structure placed by hand appears on the chosen cell, plays the placement sound and clears the placement cursor, unless the player has meanwhile moved placement mode to a structure from the other slot. A firestorm wall, or a structure that lays a wall overlay, also fills the gap between itself and a nearby wall of the same house. If the chosen cell refuses the structure, it stays in the slot.
 
 How a factory lets an object out depends on the factory:
 
 - An aircraft appears on its pad. If the pad is already in radio contact with another aircraft, the new one appears at the edge of the playable area and flies in instead. During an ion storm, it appears on a nearby cell.
-- A [`WeaponsFactory=yes`](/keys/weaponsfactory/) structure opens its door and clears whatever stands on its exit cell. While it is still unloading the previous object, it passes the next one to another idle structure of the same type, which lets it out through its own exit. If no such structure is free, the attempt is temporarily blocked.
+- A [`WeaponsFactory=yes`](/keys/weaponsfactory/) structure opens its door and clears whatever stands on its exit cell. While it is still unloading the previous object, the attempt is temporarily blocked.
 - A `Factory=UnitType` structure with `WeaponsFactory=no`, other than a refinery, weeder, hospital or armory, places the vehicle on a free cell beside its footprint, facing away from the structure, and the vehicle then heads for the [rally point](#rally-points). The cells around the footprint are tried in turn, starting with the cell nearest the rally point, or the one at the footprint's south corner without a rally point, and alternating outward in both directions around the footprint. A cell qualifies when it is inside the playable area, the vehicle's [`MovementZone`](/keys/movementzone/) and [`SpeedType`](/keys/speedtype/) allow it, and nothing blocks it. If no cell qualifies, the attempt is temporarily blocked.
 - Every other factory moves the object out of its footprint to an exit cell beside it. If no exit cell is free, the attempt is temporarily blocked. A [`GDIBarracks=yes`](/keys/gdibarracks/) or [`NODBarracks=yes`](/keys/nodbarracks/) structure starts the object at its [`ExitCoord`](/keys/exitcoord/) offset when the exit cell is its door cell.
 - A factory lets out one vehicle or infantryman at a time. While it is in radio contact with another object, such as the last object to leave or a harvester unloading at a refinery, the next attempt is temporarily blocked. [`Hospital=yes`](/keys/hospital/), [`Armory=yes`](/keys/armory/) and `WeaponsFactory=yes` structures are exempt.
@@ -305,7 +307,7 @@ A jumpjet infantryman whose route to the rally point calls for flight skips the 
 
 For a computer house, an infantryman leaving through an exit cell moves to that cell first, and a vehicle placed beside its factory heads for the factory's rally point, if there is one. The base position its house chooses for the object is queued next and becomes the area it guards. If the house has no valid position, the infantryman only clears the factory, and the vehicle stops at the rally point or, without one, where it was placed.
 
-A computer house's factory also keeps a temporarily blocked object finished and cancels and refunds one that fails permanently, but it waits [`PlacementDelay`](/keys/placementdelay/) minutes before each new attempt instead of trying every game frame.
+A computer house's factory also cancels and refunds an object that fails permanently. When its attempt is temporarily blocked, the vehicle or infantryman tries the house's other factories in the same way, passing over any factory that is building an object or holding a finished one of its own. If none lets it out, it stays finished, and the factory that built it waits [`PlacementDelay`](/keys/placementdelay/) minutes before each new attempt instead of trying every game frame.
 
 A computer factory never keeps a build on hold. If its build is put on hold or suspended, the factory cancels and refunds it.
 

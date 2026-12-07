@@ -2776,14 +2776,19 @@ bool HouseClass::Place_Object(ProductionQueue queue, Cell const & cell)
 				**	Try to find a place for the object to appear from. For helicopters, it has the
 				**	option of finding a nearby helipad if no helipads are free.
 				*/
-				TechnoClass * builder = tech->Who_Can_Build_Me(false, true);
+				BuildingClass * builder = tech->Who_Can_Build_Me(false, true);
 				if (builder == NULL && tech->RTTI == RTTI_AIRCRAFT) {
 					builder = tech->Who_Can_Build_Me(true, true);
 
 				}
 
 				if (builder != NULL) {
-					switch (builder->Exit_Object(tech)) {
+					int result = builder->Exit_Object(tech);
+					if (result == EXIT_BLOCKED) {
+						result = builder->Exit_Through_Other_Factory(tech);
+					}
+
+					switch (result) {
 
 						/*
 						**	The object could not leave under it's own power. Just wait

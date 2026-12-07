@@ -188,6 +188,7 @@
 
 #include <algorithm>
 #include <limits>
+#include <utility>
 
 
 char const * const BuildingClass::INI_NAME = "Structures";
@@ -3040,6 +3041,54 @@ int BuildingClass::Exit_Object(TechnoClass * base)
 }
 
 
+/// <summary>
+/// Lets a vehicle or infantryman that cannot leave this factory yet out through another structure
+/// of its house that could build it, trying the structures nearest this one first. A structure
+/// still being built, or one holding production of its own, is skipped. Returns EXIT_LEFT when a
+/// structure lets the object out; otherwise, and for any other kind of object, returns EXIT_BLOCKED
+/// with the object still waiting.
+/// </summary>
+ExitResultType BuildingClass::Exit_Through_Other_Factory(TechnoClass * base)
+{
+	if (base == NULL || (base->RTTI != RTTI_UNIT && base->RTTI != RTTI_INFANTRY)) {
+		return(EXIT_BLOCKED);
+	}
+
+	ObjectTypeClass const * type = base->Class_Of();
+	HouseClass * house = base->Owner_HouseClass();
+
+	// Equal distances fall back to the position in Buildings, so every machine tries them in one order.
+	std::vector<std::pair<int, int>> candidates;
+	for (int index = 0; index < Buildings.Count(); index++) {
+		BuildingClass * building = Buildings[index];
+		if (building == this || building->Factory != NULL) {
+			continue;
+		}
+
+		// The end of the buildup breaks the radio contact and replaces the mission that an exit starts.
+		if (building->Mission == MISSION_CONSTRUCTION || building->MissionQueue == MISSION_CONSTRUCTION) {
+			continue;
+		}
+
+		// HouseClass::Place_Object's factory search passes the same arguments.
+		if (type->Can_Be_Built_At(building, true, false, house)) {
+			candidates.push_back(std::make_pair(Distance_To(building), index));
+		}
+	}
+	std::sort(candidates.begin(), candidates.end());
+
+	// A structure that fails to let the object out may already have given it that structure's rally point.
+	AbstractClass * archive = base->ArchiveTarget;
+	for (std::pair<int, int> const & candidate : candidates) {
+		if (Buildings[candidate.second]->Exit_Object(base) == EXIT_LEFT) {
+			return(EXIT_LEFT);
+		}
+		base->ArchiveTarget = archive;
+	}
+	return(EXIT_BLOCKED);
+}
+
+
 ExitResultType BuildingClass::Exit_Aircraft_At_Building(TechnoClass * base)
 {
 	AircraftClass * air = (AircraftClass *)base;
@@ -3118,18 +3167,6 @@ ExitResultType BuildingClass::Exit_Aircraft_From_Map_Edge(TechnoClass * base)
 ExitResultType BuildingClass::Exit_From_Weapons_Factory(TechnoClass * base)
 {
 	if (Mission == MISSION_UNLOAD) {
-		for (int index = 0; index < Buildings.Count(); index++) {
-			BuildingClass * bldg = Buildings[index];
-			if (bldg->House == House && bldg->Class == Class && bldg != this && bldg->Mission == MISSION_GUARD && !bldg->Factory) {
-				FactoryClass * temp = Factory;
-				bldg->Factory = Factory;
-				Factory = NULL;
-				ExitResultType retval = (ExitResultType)(bldg->Exit_Object(base));
-				bldg->Factory = NULL;
-				Factory = temp;
-				return(retval);
-			}
-		}
 		return(EXIT_BLOCKED);	// fail while we're still unloading previous
 	}
 
@@ -3259,8 +3296,6 @@ ExitResultType BuildingClass::Exit_From_Unit_Factory(TechnoClass * base)
 ExitResultType BuildingClass::Exit_From_Barracks(TechnoClass * base)
 {
 	Cell cell;
-
-	base->ArchiveTarget = Rally_Point_For(base);
 	Coord exitcoord;
 
 	// Objects standing on the exit cells may move away, so the object waits for a free one.
@@ -3268,6 +3303,8 @@ ExitResultType BuildingClass::Exit_From_Barracks(TechnoClass * base)
 	if (exitcell == CELL_NONE) {
 		return(EXIT_BLOCKED);
 	}
+
+	base->ArchiveTarget = Rally_Point_For(base);
 
 	Coord exitcellcoord(exitcell);
 	Dir256 dir = ::Direction(Center_Coord(), exitcellcoord).As_Dir256();
@@ -7532,7 +7569,12 @@ void BuildingClass::Factory_AI(void)
 		TechnoClass * product = Factory->Get_Object();
 //		FactoryClass * fact = Factory;
 
-		switch (Exit_Object(product)) {
+		int result = Exit_Object(product);
+		if (result == EXIT_BLOCKED) {
+			result = Exit_Through_Other_Factory(product);
+		}
+
+		switch (result) {
 
 			/*
 			**	If the object could not leave the factory, then either request
