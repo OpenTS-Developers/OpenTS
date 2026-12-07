@@ -39,6 +39,7 @@
 #include "banim.hh"
 #include "bstate.hh"
 #include "check.hh"
+#include "exitresult.hh"
 
 #include <cstdint>
 #include <vector>
@@ -611,6 +612,15 @@ class BuildingClass : public TechnoClass
 
 		Cell Find_Vehicle_Exit_Cell(TechnoClass const * techno) const;
 		void Assign_Default_Naval_Rally_Point(void);
+
+		ExitResultType Exit_Aircraft_At_Building(TechnoClass * base);
+		ExitResultType Exit_Aircraft_From_Map_Edge(TechnoClass * base);
+		ExitResultType Exit_From_Weapons_Factory(TechnoClass * base);
+		ExitResultType Exit_Vehicle_Beside(TechnoClass * base);
+		ExitResultType Exit_From_Unit_Factory(TechnoClass * base);
+		ExitResultType Exit_From_Barracks(TechnoClass * base);
+		ExitResultType Exit_From_Refinery(TechnoClass * base);
+		ExitResultType Place_Computer_Building(TechnoClass * base);
 
 		/*
 		 * This is the scenario INI section that lists the buildings to place upon the map.

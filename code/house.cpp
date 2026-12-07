@@ -2783,7 +2783,7 @@ bool HouseClass::Place_Object(ProductionQueue queue, Cell const & cell)
 
 				if (builder != NULL) {
 					int exit = builder->Exit_Object(tech);
-					if (exit == 2 || (exit == 1 && builder->RTTI == RTTI_BUILDING && ((BuildingClass *)builder)->Factory != NULL)) {
+					if (exit == EXIT_LEFT || (exit == EXIT_BLOCKED && builder->RTTI == RTTI_BUILDING && ((BuildingClass *)builder)->Factory != NULL)) {
 
 						/*
 						**	Since the object has left the factory under its own power, delete
@@ -2793,7 +2793,7 @@ bool HouseClass::Place_Object(ProductionQueue queue, Cell const & cell)
 						factory->Completed();
 						Abandon_Production(queue, -1);
 						placed = true;
-					} else if (exit == 1 && tech->RTTI == RTTI_UNIT && builder->RTTI == RTTI_BUILDING && ((BuildingClass *)builder)->Class->Places_Vehicles_Beside()) {
+					} else if (exit == EXIT_BLOCKED && tech->RTTI == RTTI_UNIT && builder->RTTI == RTTI_BUILDING && ((BuildingClass *)builder)->Class->Places_Vehicles_Beside()) {
 
 						// The vehicle stays finished until a cell beside the factory is free.
 						return(placed);
