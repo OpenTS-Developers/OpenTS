@@ -762,6 +762,7 @@ class HouseClass : public AbstractClass
 		ProdFailType Suspend_Production(ProductionQueue queue);
 		ProdFailType Abandon_Production(ProductionQueue queue, int id);
 		bool Place_Object(ProductionQueue queue, Cell const & cell);
+		void Place_Finished_Objects(void);
 		bool Manual_Place(BuildingClass * builder, BuildingClass * object);
 		void Just_Built(TechnoClass * product);
 		void Special_Weapon_AI(SuperWeaponType id);

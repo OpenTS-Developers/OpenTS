@@ -14,7 +14,7 @@ PlacementDelay=.25 ; a quarter of a minute, or 225 game frames
 
 The value is truncated to whole game frames.
 
-The wait applies only to a computer house, because only computer production is attached to a producing structure. A player's production is placed from the sidebar and never waits on this timer.
+The wait applies only to a computer house, because only computer production is attached to a producing structure. A player's production never waits on this timer.
 
 When a finished object tries to leave the structure that built it, one of three things happens:
 

@@ -136,7 +136,7 @@ Structures, vehicles, infantry and aircraft each have their own production line.
 | Another type on order (building, on hold, finished or queued) | Queues it, silently | Removes one queued copy of this type, if it has one |
 | This type building | Queues another, silently | Puts the build on hold, announced |
 | This type on hold | Resumes it, announced | Removes a queued copy first if one exists, otherwise cancels and refunds it; announced either way |
-| This type finished (vehicle, infantry or aircraft) | Asks the factory to let it out | Removes a queued copy first if one exists, otherwise cancels and refunds it; announced either way |
+| This type finished (vehicle, infantry or aircraft) | Nothing | Removes a queued copy first if one exists, otherwise cancels and refunds it; announced either way |
 | This type finished (structure) | Enters placement mode, taking it over from a structure of another line | Cancels and refunds it, announced, and leaves placement mode if this structure is being placed |
 | This type finished, no factory left to build it | Removes a queued copy first if one exists, otherwise cancels and refunds it; announces that there is no factory either way | Removes a queued copy first if one exists, otherwise cancels and refunds it; announced either way |
 

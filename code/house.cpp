@@ -1214,6 +1214,8 @@ void HouseClass::AI(void)
 {
 	//assert(Houses.ID(this) == ID);
 
+	Place_Finished_Objects();
+
 	if (RecalcPower) {
 		Recalc_Power_Drain();
 		RecalcRadar = true;
@@ -2708,6 +2710,25 @@ bool HouseClass::Place_Special_Blast(SuperWeaponType id, Cell const & cell)
 	SuperWeapon[id]->Discharged(this == PlayerPtr, cell);
 
 	return(true);
+}
+
+
+/// <summary>
+/// Sends each finished vehicle, aircraft and infantryman of this house out of a factory. One with no
+/// usable factory stays finished for the next call.
+/// </summary>
+void HouseClass::Place_Finished_Objects(void)
+{
+	for (int index = 0; index < ProductionQueue::COUNT; index++) {
+		FactoryClass * factory = QueueFactory[index];
+		if (factory == NULL || !factory->Has_Completed()) {
+			continue;
+		}
+		TechnoClass * product = factory->Get_Object();
+		if (product != NULL && product->RTTI != RTTI_BUILDING) {
+			Place_Object(ProductionQueue::At_Index(index), CELL_NONE);
+		}
+	}
 }
 
 

@@ -63,6 +63,7 @@
 #include "swizzle.h"
 #include "tracker.h"
 #include "voc.h"
+#include "vox.h"
 
 #include "super.hh"
 
@@ -185,6 +186,11 @@ void FactoryClass::AI(void)
 					Set_Rate(0);
 					House->Spend_Money(Balance);
 					Balance = 0;
+
+					// The player's own house releases the object in this same frame, before the sidebar could announce it.
+					if (Object != NULL && Object->RTTI != RTTI_BUILDING && House == PlayerPtr && House->Is_Human_Player()) {
+						Speak(VOX_UNIT_READY);
+					}
 				}
 			}
 		}

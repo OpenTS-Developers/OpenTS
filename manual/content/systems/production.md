@@ -282,9 +282,9 @@ Structures never queue. The [sidebar](/systems/sidebar/#clicking-a-build-cameo) 
 
 After the last step the finished object waits in its slot. How it leaves depends on whether a player or a computer house built it.
 
-A player's finished vehicle, aircraft or infantryman is announced and immediately tries to leave through a factory. A finished structure is announced and waits; clicking its cameo enters placement mode. One structure is placed at a time. Clicking the cameo of a finished structure from the other structure slot moves placement mode to it, and the first structure stays finished on the sidebar.
+A player's finished vehicle, aircraft or infantryman is announced and tries to leave through a factory at once, without a click. A finished structure is announced and waits; clicking its cameo enters placement mode. One structure is placed at a time. Clicking the cameo of a finished structure from the other structure slot moves placement mode to it, and the first structure stays finished on the sidebar.
 
-While every factory of its kind is switched off, a finished vehicle, aircraft or infantryman keeps waiting. Clicking its cameo then only repeats the exit attempt, which fails the same way.
+While every factory of its kind is switched off, a finished vehicle, aircraft or infantryman keeps waiting, and leaves as soon as one is switched on again.
 
 If no factory of the house could build the object any more, even a switched-off one, clicking its cameo cancels and refunds the order, and EVA reports that there is no factory.
 

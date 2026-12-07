@@ -1753,30 +1753,10 @@ bool SidebarClass::StripClass::AI(KeyNumType & input, Point2D const & xy)
 				redraw = true;
 				if (factory->Has_Completed()) {
 
-					/*
-					**	Construction has been completed. Announce this fact to the player and
-					**	try to get the object to automatically leave the factory. Buildings are
-					**	the main exception to the ability to leave the factory under their own
-					**	power.
-					*/
+					// A finished vehicle, aircraft or infantryman is announced by its factory, since it leaves before this runs.
 					TechnoClass * pending = factory->Get_Object();
-					if (pending != NULL) {
-						switch ((RTTIType)pending->RTTI) {
-							case RTTI_UNIT:
-							case RTTI_AIRCRAFT:
-								OutList.push_back(EventClass(pending->Owner(), EventClass::PLACE, pending->TClass->Production_Queue(), CELL_NONE));
-								Speak(VOX_UNIT_READY);
-								break;
-
-							case RTTI_BUILDING:
-								Speak(VOX_CONSTRUCTION);
-								break;
-
-							case RTTI_INFANTRY:
-								OutList.push_back(EventClass(pending->Owner(), EventClass::PLACE, pending->TClass->Production_Queue(), CELL_NONE));
-								Speak(VOX_UNIT_READY);
-								break;
-						}
+					if (pending != NULL && pending->RTTI == RTTI_BUILDING) {
+						Speak(VOX_CONSTRUCTION);
 					}
 				}
 			}
@@ -2487,14 +2467,6 @@ int SidebarClass::StripClass::SelectClass::Action(unsigned flags, KeyNumType & k
 										Map.Set_Cursor_Shape(NULL);
 									}
 							 		PlayerPtr->Manual_Place(builder, (BuildingClass *)pending);
-								} else {
-
-									/*
-									**	For objects that can leave the factory under their own
-									**	power, queue this event and process through normal house
-									**	production channels.
-									*/
-									OutList.push_back(EventClass(pending->Owner(), EventClass::PLACE, choice->Production_Queue(), CELL_NONE));
 								}
 							}
 						}
