@@ -342,6 +342,8 @@ For the last two, no rally point is set if there is no such cell.
 
 The cursor refuses a cell outside the playable area. Except at a vehicle factory, an aircraft factory or a service depot, it also refuses a cell in another [movement zone](/glossary/#movement-zone), or on ground that is not passable land.
 
+A `Factory=UnitType` structure with [`Naval=yes`](/keys/naval/#scope-buildingtype) gets a rally point on the water beside it when it finishes building or is captured: the middle of the free three by three patch of that water nearest the structure, or the nearest free water cell if there is no such patch. When separate bodies of water touch the footprint, the one nearest the footprint's south corner is used. The structure gets no rally point when no water touches its footprint, and a structure the map places at scenario start gets none until it is captured. Capturing any other structure clears its rally point.
+
 What the departing object does with the rally point depends on the structure:
 
 - An aircraft heads for it as soon as it appears, whether on its pad or at the edge of the playable area. During an ion storm the aircraft appears on a nearby cell and ignores the rally point.

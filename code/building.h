@@ -610,6 +610,7 @@ class BuildingClass : public TechnoClass
 		void Produce_Cash_Startup(void);
 
 		Cell Find_Vehicle_Exit_Cell(TechnoClass const * techno) const;
+		void Assign_Default_Naval_Rally_Point(void);
 
 		/*
 		 * This is the scenario INI section that lists the buildings to place upon the map.

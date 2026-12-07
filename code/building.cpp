@@ -2841,6 +2841,54 @@ Cell BuildingClass::Find_Vehicle_Exit_Cell(TechnoClass const * techno) const
 }
 
 
+/// <summary>
+/// Gives this naval vehicle factory a rally point on open water beside it, picked from the water
+/// next to the footprint's south corner first. Leaves the rally point unchanged when no water
+/// cell beside the footprint has room.
+/// </summary>
+void BuildingClass::Assign_Default_Naval_Rally_Point(void)
+{
+	int const width = Class->Width();
+	int const height = Class->Height();
+	Cell const origin = PositionCell;
+
+	int zone = -1;
+	int const start = Footprint_Ring_Nearest(width, height, Point2D(width, height));
+	for (int step = 0; step < Footprint_Ring_Count(width, height) && zone == -1; step++) {
+		Point2D const offset = Footprint_Ring_Cell(width, height, Footprint_Ring_Search_Index(width, height, start, step));
+		Cell const cell(origin.X + offset.X, origin.Y + offset.Y);
+		if (!Map.Is_Valid(cell) || !Map.In_Local_Radar(cell)) {
+			continue;
+		}
+		int const cellzone = Map.Get_Cell_Zone(cell, MZONE_WATER, false);
+		if (Is_Passable_Zone(cellzone)) {
+			zone = cellzone;
+		}
+	}
+	if (zone == -1) {
+		return;
+	}
+
+	Cell const center = Center_Coord().As_Cell();
+	Cell rally = CELL_NONE;
+
+	// The search returns the corner of a clear three by three block, so its middle has open water around it.
+	Cell const block = Map.Nearby_Location(center, SPEED_FLOAT, zone, MZONE_WATER, false, Point2D(3, 3));
+	if (block != CELL_NONE) {
+		Cell const middle(block.X + 1, block.Y + 1);
+		if (Map.Is_Valid(middle) && Map.In_Local_Radar(middle)) {
+			rally = middle;
+		}
+	}
+	if (rally == CELL_NONE) {
+		rally = Map.Nearby_Location(center, SPEED_FLOAT, zone, MZONE_WATER, false);
+	}
+	if (rally != CELL_NONE) {
+		ArchiveTarget = &Map[rally];
+	}
+}
+
+
 /***********************************************************************************************
  * BuildingClass::Assign_Target -- Assigns a target to the building.                           *
  *                                                                                             *
@@ -3908,6 +3956,10 @@ void BuildingClass::Grand_Opening(bool captured)
 		*/
 		if (Class->FreeUnit != NULL && !ScenarioInit && !captured && !Debug_Map) {
 			Place_Free_Unit();
+		}
+
+		if (Class->IsNaval && Class->ToBuild == RTTI_UNITTYPE && !ScenarioInit && !Debug_Map) {
+			Assign_Default_Naval_Rally_Point();
 		}
 
 		// A structure priced without the pad aircraft gets none, even when its own could not be placed.
