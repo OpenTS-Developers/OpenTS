@@ -1,5 +1,5 @@
 ---
-title: Send a player's finished objects out without the sidebar
+title: Let a waiting finished object leave when a factory is switched back on
 category: fix
 release: 0.3.0
 targets:
@@ -13,4 +13,4 @@ credit:
 - ZivDero
 ---
 
-A player's finished vehicle, aircraft or infantryman now leaves its factory as part of the game's own update instead of on a command the sidebar sent. One that waited because every factory was switched off leaves as soon as a factory is switched on again.
+A player's finished vehicle, aircraft or infantryman that waits because every factory of its kind is switched off now leaves as soon as one is switched on again. Before, it also needed a click on its cameo.
