@@ -28,7 +28,7 @@ A scenario can now place waypoints numbered `0` through `32766`; the waypoint ta
 
 A label is now read in full: `AAA` names waypoint `702` where it used to name `AA` at `26`, and a label containing a character other than a letter names no waypoint where it used to keep up to its first two letters.
 
-An `AltHomeCell` or `Waypoint=` value that names a waypoint the map does not place now stops the game when the engine looks the waypoint up, as does a `HomeCell` or `AltHomeCell` number outside `0` through `32766`: a Release build crashes and a Debug build stops at a failed assertion. A team whose origin was unplaced used to have no origin, and an unplaced alternate used to open the view at cell `0,0`.
+A `Waypoint=` value that names a waypoint the map does not place now stops the game when the engine looks the waypoint up: a Release build crashes and a Debug build stops at a failed assertion. A team whose origin was unplaced used to have no origin.
 
 Play Sound Effect (Random) now chooses among every waypoint the scenario places; it used to stop at the first 100.
 

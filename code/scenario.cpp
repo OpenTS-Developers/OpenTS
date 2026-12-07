@@ -920,7 +920,7 @@ void Fill_In_Data(void)
 
 		if (Session.Type == GAME_NORMAL) {
 			bool flag = Environment.Globals[0];
-			Cell view = Scen->Get_Waypoint_Cell(flag ? Scen->AltHome : Scen->Home);
+			Cell view = Scen->Get_Waypoint_Cell(flag ? Scen->AltHome : Scen->Home, false);
 
 			Scen->Views[0] = Scen->Views[1] = Scen->Views[2] = Scen->Views[3] = view;
 			Coord coord = Coord(view);
@@ -4210,13 +4210,24 @@ int ScenarioClass::Get_Unique_ID(void)
 
 
 /// <summary>
-/// Fetches the cell that a waypoint is anchored to.
+/// Fetches the cell that a waypoint is anchored to, or CELL_NONE for a missing waypoint when
+/// must_exist is false.
 /// </summary>
-/// <returns>Returns with the cell the waypoint occupies.</returns>
-/// <remarks>Only call this routine for a waypoint that has been placed on the map.</remarks>
-Cell ScenarioClass::Get_Waypoint_Cell(WAYPOINT waypoint) const
+/// <param name="waypoint">The waypoint to look up.</param>
+/// <param name="must_exist">True to stop at an assertion when the waypoint is not placed.</param>
+/// <returns>The waypoint's cell, or CELL_NONE when it is not placed and must_exist is false.</returns>
+Cell ScenarioClass::Get_Waypoint_Cell(WAYPOINT waypoint, bool must_exist) const
 {
-	return(MapWaypointClass::Get_Waypoint_With_Assertions(waypoint).Position);
+	if (must_exist) {
+		return(MapWaypointClass::Get_Waypoint_With_Assertions(waypoint).Position);
+	}
+
+	auto waypoint_instance = MapWaypointClass::Get_Waypoint(waypoint);
+	if (!waypoint_instance) {
+		return CELL_NONE;
+	}
+
+	return waypoint_instance->Position;
 }
 
 

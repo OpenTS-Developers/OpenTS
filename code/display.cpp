@@ -3096,7 +3096,7 @@ bool DisplayClass::Read_INI(CCINIClass const & ini)
 		Scen->Set_Waypoint(Scen->Home, Cell((PlayRect.Width + PlayRect.Height) / 2, (PlayRect.Width + PlayRect.Height) / 2));
 	}
 
-	Cell homecell = Scen->Get_Waypoint_Cell(Scen->GlobalFlags[0].Value ? Scen->AltHome : Scen->Home);
+	Cell homecell = Scen->Get_Waypoint_Cell(Scen->GlobalFlags[0].Value ? Scen->AltHome : Scen->Home, false);
 	Scen->Views[0] = Scen->Views[1] = Scen->Views[2] = Scen->Views[3] = homecell;
 	Coord homecoord = homecell;
 	TacticalMap->Set_Tactical_Position(homecoord);
