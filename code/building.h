@@ -608,6 +608,8 @@ class BuildingClass : public TechnoClass
 		void Place_Free_Unit(void);
 		void Produce_Cash_Startup(void);
 
+		Cell Find_Vehicle_Exit_Cell(TechnoClass const * techno) const;
+
 		/*
 		 * This is the scenario INI section that lists the buildings to place upon the map.
 		 */

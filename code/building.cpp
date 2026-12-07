@@ -135,6 +135,7 @@
 #include "drive.h"
 #include "dsurface.h"
 #include "event.h"
+#include "exitring.h"
 #include "factory.h"
 #include "fog.h"
 #include "globals.h"
@@ -2737,6 +2738,45 @@ AbstractClass * BuildingClass::Rally_Point_For(TechnoClass const * techno) const
 }
 
 
+/// <summary>
+/// Fetches the free cell beside the footprint that a vehicle leaving this factory is placed on,
+/// or CELL_NONE when no cell qualifies. The search starts on the side facing the vehicle's rally
+/// point, or at the south corner without one, and alternates outward around the footprint.
+/// </summary>
+Cell BuildingClass::Find_Vehicle_Exit_Cell(TechnoClass const * techno) const
+{
+	int const width = Class->Width();
+	int const height = Class->Height();
+	Cell const origin = PositionCell;
+
+	Point2D target(width, height);
+	AbstractClass const * rally = Rally_Point_For(techno);
+	if (rally != NULL) {
+		Cell const rallycell = rally->Center_Coord().As_Cell();
+		target = Point2D(rallycell.X - origin.X, rallycell.Y - origin.Y);
+	}
+
+	MZoneType const mzone = techno->TClass->MZone;
+	int const start = Footprint_Ring_Nearest(width, height, target);
+	for (int step = 0; step < Footprint_Ring_Count(width, height); step++) {
+		Point2D const offset = Footprint_Ring_Cell(width, height, Footprint_Ring_Search_Index(width, height, start, step));
+		Cell const cell(origin.X + offset.X, origin.Y + offset.Y);
+		if (!Map.Is_Valid(cell) || !Map.In_Local_Radar(cell)) {
+			continue;
+		}
+
+		CellClass const * cellptr = &Map[cell];
+		if (mzone != MZONE_NONE && MZonePassability[mzone][cellptr->Passability] != TRAVERSAL_PASSABLE) {
+			continue;
+		}
+		if (techno->Can_Enter_Cell(cellptr, FACING_NONE, -1, NULL, false) == MOVE_OK) {
+			return(cell);
+		}
+	}
+	return(CELL_NONE);
+}
+
+
 /***********************************************************************************************
  * BuildingClass::Assign_Target -- Assigns a target to the building.                           *
  *                                                                                             *
@@ -2954,6 +2994,40 @@ int BuildingClass::Exit_Object(TechnoClass * base)
 						ScenarioInit--;
 						return(2);
 					}
+
+				} else if (base->Fetch_RTTI() == RTTI_UNIT && Class->Places_Vehicles_Beside()) {
+
+					// With no free cell the vehicle waits in the factory, like one behind a busy weapons factory door.
+					Cell const exitcell = Find_Vehicle_Exit_Cell(base);
+					if (exitcell == CELL_NONE) {
+						return(1);
+					}
+
+					ScenarioInit++;
+					if (base->Unlimbo(Coord(exitcell, 0), ::Direction(Center_Coord(), Coord(exitcell)).As_Dir256())) {
+
+						Begin_Anim(BANIM_PRODUCTION, false);
+
+						base->Assign_Mission(MISSION_MOVE);
+						base->Assign_Destination(Rally_Point_For(base));
+
+						if (!House->Is_Human_Player()) {
+							base->Assign_Mission(MISSION_GUARD_AREA);
+
+							cell = House->Where_To_Go((FootClass *)base);
+							if (cell != CELL_NONE) {
+								base->Assign_Archive_Target(&Map[cell]);
+								((FootClass *)base)->Queue_Navigation_List(&Map[cell]);
+							} else {
+								base->Assign_Archive_Target(NULL);
+							}
+						}
+
+						ScenarioInit--;
+						return(2);
+					}
+					ScenarioInit--;
+					return(1);
 
 				} else if (Class->ToBuild != RTTI_INFANTRYTYPE && !Class->IsHospital && !Class->IsArmory) {
 

@@ -2290,6 +2290,17 @@ bool BuildingTypeClass::Shares_Queue_With(BuildingTypeClass const & other) const
 
 
 /// <summary>
+/// Reports whether this vehicle factory places each vehicle it releases on a free cell beside
+/// its footprint. A WeaponsFactory=yes structure drives them out instead, and a refinery,
+/// weeder, hospital or armory releases them its own way.
+/// </summary>
+bool BuildingTypeClass::Places_Vehicles_Beside(void) const
+{
+	return(ToBuild == RTTI_UNITTYPE && !IsWeaponsFactory && !IsRefinery && !IsWeeder && !IsHospital && !IsArmory);
+}
+
+
+/// <summary>
 /// Fetches the facing this building takes when it deploys.
 /// This routine is used when a mobile deployer converts between its unit and building
 /// forms so that the two share a sensible orientation.

@@ -11,4 +11,6 @@ A finished object appears at a fixed point inside the structure's footprint, not
 
 A weapons factory lets out one object at a time. While it is unloading, it hands the next object to another structure of the same type and house that is idle and producing nothing, and that structure lets the object out. If no such structure is free, the attempt is temporarily blocked. [Leaving the factory](/systems/production/#leaving-the-factory) covers what a blocked attempt does to the order.
 
+With `WeaponsFactory=no`, a [`Factory=UnitType`](/keys/factory/) structure places each vehicle on a free cell beside its footprint instead, and waits while no cell beside it is free. [Leaving the factory](/systems/production/#leaving-the-factory) describes how the cell is chosen.
+
 A carryall cannot be ordered to pick up an object standing on such a structure.

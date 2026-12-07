@@ -2715,7 +2715,7 @@ bool HouseClass::Place_Special_Blast(SuperWeaponType id, Cell const & cell)
 
 /// <summary>
 /// Sends each finished vehicle, aircraft and infantryman of this house out of a factory. One with no
-/// usable factory stays finished for the next call.
+/// usable factory, or held at a factory with no free cell beside it, stays finished for the next call.
 /// </summary>
 void HouseClass::Place_Finished_Objects(void)
 {
@@ -2793,6 +2793,10 @@ bool HouseClass::Place_Object(ProductionQueue queue, Cell const & cell)
 						factory->Completed();
 						Abandon_Production(queue, -1);
 						placed = true;
+					} else if (exit == 1 && tech->RTTI == RTTI_UNIT && builder->RTTI == RTTI_BUILDING && ((BuildingClass *)builder)->Class->Places_Vehicles_Beside()) {
+
+						// The vehicle stays finished until a cell beside the factory is free.
+						return(placed);
 					} else {
 						/*
 						**	The object could not leave under it's own power. Just wait

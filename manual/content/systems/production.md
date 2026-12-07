@@ -290,19 +290,22 @@ If no factory of the house could build the object any more, even a switched-off 
 
 An exit attempt either succeeds, is temporarily blocked, or fails permanently. Success releases the object and clears the slot. For a player's vehicle, aircraft or infantryman, either kind of failure cancels and refunds the order, even a blockage the factory would soon have cleared. A structure is never canceled this way; it stays in the slot until it is placed.
 
+A player's vehicle that a vehicle factory without [`WeaponsFactory=yes`](/keys/weaponsfactory/) cannot place is the exception. It stays finished in the slot and leaves as soon as a cell beside the factory is free.
+
 A structure placed by hand appears on the chosen cell, plays the placement sound and clears the placement cursor, unless the player has meanwhile moved placement mode to a structure from the other slot. A firestorm wall, or a structure that lays a wall overlay, also fills the gap between itself and a nearby wall of the same house. If the chosen cell refuses the structure, it stays in the slot.
 
 How a factory lets an object out depends on the factory:
 
 - An aircraft appears on its pad. If the pad is already in radio contact with another aircraft, the new one appears at the edge of the playable area and flies in instead. During an ion storm, it appears on a nearby cell.
 - A [`WeaponsFactory=yes`](/keys/weaponsfactory/) structure opens its door and clears whatever stands on its exit cell. While it is still unloading the previous object, it passes the next one to another idle structure of the same type, which lets it out through its own exit. If no such structure is free, the attempt is temporarily blocked.
+- A `Factory=UnitType` structure with `WeaponsFactory=no`, other than a refinery, weeder, hospital or armory, places the vehicle on a free cell beside its footprint, facing away from the structure, and the vehicle then heads for the [rally point](#rally-points). The cells around the footprint are tried in turn, starting with the cell nearest the rally point, or the one at the footprint's south corner without a rally point, and alternating outward in both directions around the footprint. A cell qualifies when it is inside the playable area, the vehicle's [`MovementZone`](/keys/movementzone/) and [`SpeedType`](/keys/speedtype/) allow it, and nothing blocks it. If no cell qualifies, the attempt is temporarily blocked.
 - Every other factory moves the object out of its footprint to an exit cell beside it. If it finds no exit cell, the attempt fails permanently. A [`GDIBarracks=yes`](/keys/gdibarracks/) or [`NODBarracks=yes`](/keys/nodbarracks/) structure starts the object at its [`ExitCoord`](/keys/exitcoord/) offset when the exit cell is its door cell.
 - A factory lets out one vehicle or infantryman at a time. While it is still in radio contact with the last object to leave, the next attempt is temporarily blocked. [`Hospital=yes`](/keys/hospital/), [`Armory=yes`](/keys/armory/) and `WeaponsFactory=yes` structures are exempt.
 - A refinery or weeder cannot release what it produces. A vehicle briefly appears south-west of it and heads off to harvest, but the order is then canceled and refunded, which removes the vehicle again. Infantry fail the same way.
 
 A jumpjet infantryman whose route to the rally point calls for flight skips the exit cell and flies straight to the rally point. It releases the factory's radio contact at once, so the next object can leave. Other infantry, and jumpjets with a nearby rally point or none, walk to the exit cell as usual.
 
-For a computer house, a vehicle or infantryman leaving through an exit cell (from any factory except a `WeaponsFactory=yes` one) moves to that cell first. The base position its house chooses for it is queued next and becomes the area it guards. If the house has no valid position, the object only clears the factory.
+For a computer house, an infantryman leaving through an exit cell moves to that cell first, and a vehicle placed beside its factory heads for the factory's rally point, if there is one. The base position its house chooses for the object is queued next and becomes the area it guards. If the house has no valid position, the infantryman only clears the factory, and the vehicle stops at the rally point or, without one, where it was placed.
 
 A computer house's factories retry exits on their own and treat the outcomes differently:
 
@@ -337,9 +340,9 @@ What the departing object does with the rally point depends on the structure:
 
 - An aircraft heads for it as soon as it appears, whether on its pad or at the edge of the playable area. During an ion storm the aircraft appears on a nearby cell and ignores the rally point.
 - A [`WeaponsFactory=yes`](/keys/weaponsfactory/) structure passes it to the vehicle, which heads for it once it has cleared the building. A harvester or weeder then starts harvesting from there.
+- Any other `Factory=UnitType` structure passes it to the vehicle, which heads for it as soon as it is placed beside the footprint.
 - A barracks, [`Hospital=yes`](/keys/hospital/) or [`Armory=yes`](/keys/armory/) structure passes it to the infantryman, who walks to the exit cell first and heads for the rally point the next time he is idle.
 - A [`UnitRepair=yes`](/keys/unitrepair/) service depot heads the vehicle or aircraft it releases for the rally point. A vehicle follows the point only when the point is in the same movement zone as the vehicle; otherwise it moves to an exit cell beside the depot. An aircraft follows the point in any zone.
-- Every other factory ignores it. A `Factory=UnitType` structure with [`WeaponsFactory=no`](/keys/weaponsfactory/) accepts a rally point, but the vehicles it releases stop on the exit cell.
 
 If a departing object belongs to a house a player controls and its type cannot be ordered into the shroud, the object ignores a rally point that is still shrouded for that player and leaves as if the structure had no rally point. That covers a type with [`MoveToShroud=no`](/keys/movetoshroud/), the default for aircraft types, and a subterranean type while [`AllowShroudedSubteranneanMoves=no`](/keys/allowshroudedsubteranneanmoves/). The check is made as each object leaves, so the rally point works again once the player uncovers that ground.
 

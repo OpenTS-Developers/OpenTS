@@ -903,6 +903,7 @@ class BuildingTypeClass : public TechnoTypeClass
 		bool Serves_Queue(ProductionQueue queue) const;
 		ServedQueueList Served_Queues(void) const;
 		bool Shares_Queue_With(BuildingTypeClass const & other) const;
+		bool Places_Vehicles_Beside(void) const;
 		virtual int Raw_Cost(void) const override;
 
 		Cell const * Exit_List(void) const;
