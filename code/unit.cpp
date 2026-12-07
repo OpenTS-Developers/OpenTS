@@ -1466,7 +1466,12 @@ ResultType UnitClass::Take_Damage(int & damage, int distance, WarheadTypeClass c
 				**	A passenger can run from a destroyed vehicle, if the ground it stood on
 				**	will take it. Even then, it is not a sure thing.
 				*/
-				if (!forced && !IsToExplode && object->Can_Enter_Cell(&Map[Get_Coord()]) == MOVE_OK && object->Unlimbo(PositionCoord, DIR_N)) {
+				// A passenger that already escaped is driving off the cell, and that does not
+				// stop the next one.
+				MoveType move = object->Can_Enter_Cell(&Map[Get_Coord()]);
+				bool can_enter = (move == MOVE_OK || move == MOVE_MOVING_BLOCK);
+
+				if (!forced && !IsToExplode && can_enter && object->Unlimbo(PositionCoord, DIR_N)) {
 					object->Scatter(COORD_NONE, true);
 					if (select) object->Select();
 				} else {

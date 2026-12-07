@@ -71,7 +71,7 @@ If a passenger finds no cell, it goes back aboard and the transport stops unload
 
 ## Losing the transport
 
-When a vehicle transport is destroyed, each passenger gets out onto the transport's cell if it could enter that cell. Passengers that cannot are killed with it, so a transport destroyed over water kills every passenger that cannot enter water.
+When a vehicle transport is destroyed, each passenger gets out onto the transport's cell if it could enter that cell. A vehicle passenger that already got out and is driving off the cell does not block the passengers after it. Passengers that cannot enter the cell are killed with the transport, so a transport destroyed over water kills every passenger that cannot enter water.
 
 Every passenger is killed when the killing damage was forced or the vehicle fell from a height. Forced damage ignores armor and [`Immune=yes`](/keys/immune/). [Destruction and debris](/systems/destruction-and-debris/#a-vehicle) gives the full order of what a destroyed vehicle does.
 
