@@ -10,4 +10,4 @@ credit:
 - ZivDero
 ---
 
-Thrown wreckage and other bouncing animations now rebound correctly from a cliff that rises to the north, northeast, northwest or west of them. The rebound direction used to be read from memory outside the direction table, so it was unpredictable. Cliffs to the east, south, southeast and southwest behave as before. Builds on either side of this change compute different flights and desynchronize in a network game or replay.
+Thrown wreckage and other bouncing animations now rebound from a cliff that rises to the north, northeast, northwest or west of them the way Tiberian Sun does. Since 0.1.0, a mistake in the reconstructed source made the rebound direction from those cliffs unpredictable, and this fix corrects it. Cliffs to the east, south, southeast and southwest behave as before. Builds on either side of this change compute different flights and desynchronize in a network game or replay.
