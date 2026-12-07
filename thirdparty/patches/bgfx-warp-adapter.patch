@@ -1,0 +1,26 @@
+--- a/src/renderer_d3d11.cpp
++++ b/src/renderer_d3d11.cpp
+@@ -1042,7 +1042,7 @@
+ 					hr = E_FAIL;
+ 					for (uint32_t ii = 0; ii < BX_COUNTOF(featureLevel) && FAILED(hr);)
+ 					{
+-						hr = D3D11CreateDevice(m_dxgi.m_adapter
++						hr = D3D11CreateDevice(D3D_DRIVER_TYPE_WARP == m_dxgi.m_driverType ? NULL : m_dxgi.m_adapter
+ 							, m_dxgi.m_driverType
+ 							, NULL
+ 							, flags
+@@ -1076,6 +1076,14 @@
+ 					{
+ 						// Try with WARP
+ 						m_dxgi.m_driverType = D3D_DRIVER_TYPE_WARP;
++
++						// WARP needs a null adapter, and its swap chain must come from the
++						// factory that owns the device. Dxgi::update() takes both from it.
++						DX_RELEASE_I(m_dxgi.m_output);
++						DX_RELEASE_I(m_dxgi.m_adapter);
++						DX_RELEASE_I(m_dxgi.m_factory);
++						g_caps.vendorId = BGFX_PCI_ID_SOFTWARE_RASTERIZER;
++						g_caps.deviceId = 0;
+ 						continue;
+ 					}
+ 

@@ -14,4 +14,4 @@ credit:
 - ZivDero
 ---
 
-Direct3D 11 now requires feature level 11.0 or higher. OpenGL now requires version 4.3 or higher. Hardware below either minimum needs another renderer it supports.
+Direct3D 11 now needs a graphics card with feature level 11.0 or higher. On an older card it uses Microsoft's software renderer, which runs on the processor and is slower. OpenGL now requires version 4.3 or higher.
