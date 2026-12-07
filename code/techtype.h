@@ -277,6 +277,10 @@ class TechnoTypeClass : public ObjectTypeClass
 		 */
 		bool IsVehicleTransport;
 
+		// Sounds this transport plays when a passenger boards it or unloads from it.
+		VocType EnterTransportSound;
+		VocType LeaveTransportSound;
+
 		/*
 		**	Most objects have the ability to reveal the terrain around themselves.
 		**	This sight range (expressed in cell distance) is specified here. If

@@ -806,6 +806,7 @@ int AircraftClass::Do_MISSION_UNLOAD(void)
 
 						if (Exit_Object(unit)) {
 							unit->IsInTransport = false;
+							Sound_Effect(Class->LeaveTransportSound, PositionCoord);
 						} else {
 							Cargo.Attach(unit);
 						}

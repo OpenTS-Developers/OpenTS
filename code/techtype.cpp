@@ -99,6 +99,8 @@ TechnoTypeClass::TechnoTypeClass(char const * ininame, SpeedType speed) :
 	Size(1),
 	SizeLimit(1),
 	IsVehicleTransport(false),
+	EnterTransportSound(VOC_NONE),
+	LeaveTransportSound(VOC_NONE),
 	SightRange(0),
 	Cost(0),
 	Soylent(-1),
@@ -650,6 +652,8 @@ bool TechnoTypeClass::Read_INI(CCINIClass const & ini)
 		Size = ini.Get_Int(Name(), "Size", Size);
 		SizeLimit = ini.Get_Int(Name(), "SizeLimit", SizeLimit);
 		IsVehicleTransport = ini.Get_Bool(Name(), "IsVehicleTransport", IsVehicleTransport);
+		EnterTransportSound = ini.Get_VocType(Name(), "EnterTransportSound", EnterTransportSound);
+		LeaveTransportSound = ini.Get_VocType(Name(), "LeaveTransportSound", LeaveTransportSound);
 		FireAngle = ini.Get_Int(Name(), "FireAngle", FireAngle);
 		DeployTime = ini.Get_Float(Name(), "DeployTime", DeployTime);
 		IsDisableable = ini.Get_Bool(Name(), "Disableable", IsDisableable);
@@ -1012,6 +1016,8 @@ void TechnoTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(Size);
 	stream.Serialize(SizeLimit);
 	stream.Serialize(IsVehicleTransport);
+	stream.Serialize(EnterTransportSound);
+	stream.Serialize(LeaveTransportSound);
 	stream.Serialize(SightRange);
 	stream.Serialize(Cost);
 	stream.Serialize(Soylent);

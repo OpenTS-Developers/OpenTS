@@ -2168,6 +2168,7 @@ void UnitClass::Per_Cell_Process(PCPType why)
 			if (techno->Can_Fit_Passenger(this) && Transmit_Message(RADIO_IM_IN, techno) == RADIO_ATTACH) {
 				Limbo();
 				techno->Cargo.Attach(this);
+				Sound_Effect(ttype->EnterTransportSound, techno->PositionCoord);
 				Hidden();
 			}
 			BEnd(BENCH_PCP);
@@ -3176,6 +3177,7 @@ int UnitClass::Do_MISSION_UNLOAD(void)
 
 
 						if (placed) {
+							Sound_Effect(Class->LeaveTransportSound, PositionCoord);
 							passenger->Assign_Mission(MISSION_MOVE);
 							passenger->Assign_Destination(&Map[newcell]);
 							if (Team != NULL) {

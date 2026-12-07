@@ -909,6 +909,7 @@ void InfantryClass::Per_Cell_Process(PCPType why)
 						ArchiveTarget = NULL;
 						Limbo();
 						techno->Cargo.Attach(this);
+						Sound_Effect(techno->TClass->EnterTransportSound, techno->PositionCoord);
 						Hidden();
 					} else {
 						Assign_Destination(NULL);

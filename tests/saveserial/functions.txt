@@ -243,7 +243,7 @@ fbed83c22edf4baf code/teamtype.cpp TeamTypeClass::Serialize(SaveStreamClass&stre
 f0a259f8b7f24360 code/techno.cpp TechnoClass::Compute_CRC(CRCEngine&crc)
 06744856b14a2bc5 code/techno.cpp TechnoClass::Serialize(SaveStreamClass&stream)
 80dadddf70a9657b code/techtype.cpp TechnoTypeClass::Compute_CRC(class CRCEngine&crc)
-bc87b8625fcd27e3 code/techtype.cpp TechnoTypeClass::Serialize(SaveStreamClass&stream)
+e9294c1b2198a3e4 code/techtype.cpp TechnoTypeClass::Serialize(SaveStreamClass&stream)
 109573108cc4ca1d code/teleport.cpp TeleportLocomotionClass::Serialize(SaveStreamClass&stream)
 a655413599f6b66f code/terrain.cpp TerrainClass::Compute_CRC(CRCEngine&crc)
 4831fbf780922529 code/terrain.cpp TerrainClass::Load(SaveStreamClass&stream)

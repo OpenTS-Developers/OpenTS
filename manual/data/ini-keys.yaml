@@ -8341,6 +8341,23 @@ EngineerDamage:
       source: code/rules.cpp
       guard: null
     level: RulesClass
+EnterTransportSound:
+  key: EnterTransportSound
+  scopes:
+  - applies_to: *id003
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: sound
+    status: generated
+    _provenance:
+      default_candidate: none
+      declared_in: TechnoTypeClass
+      member: EnterTransportSound
+      source: code/techtype.cpp
+      guard: null
+    level: TechnoTypeClass
 ExitCoord:
   key: ExitCoord
   scopes:
@@ -13292,6 +13309,23 @@ LastTilesInSet:
       source: code/isotype.cpp
       guard: null
     level: IsometricTileTypeClass
+LeaveTransportSound:
+  key: LeaveTransportSound
+  scopes:
+  - applies_to: *id003
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: sound
+    status: generated
+    _provenance:
+      default_candidate: none
+      declared_in: TechnoTypeClass
+      member: LeaveTransportSound
+      source: code/techtype.cpp
+      guard: null
+    level: TechnoTypeClass
 LegalTarget:
   key: LegalTarget
   scopes:

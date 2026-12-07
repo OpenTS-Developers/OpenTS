@@ -7,6 +7,8 @@ keys:
   - Size
   - SizeLimit
   - IsVehicleTransport
+  - EnterTransportSound
+  - LeaveTransportSound
   - PipScale
   - Pip
   - Loadable
@@ -53,11 +55,13 @@ A vehicle ordered onto a transport that another passenger is boarding moves to a
 
 Several infantry can be sent to a transport that has room for only one of them. Only those that still fit when they arrive get in.
 
-A passenger that passes is taken off the map into the hold. An infantry passenger that is refused steps aside and stands guard.
+A passenger that passes is taken off the map into the hold, and the transport plays its [`EnterTransportSound`](/keys/entertransportsound/). An infantry passenger that is refused steps aside and stands guard.
 
 ## Unloading
 
 A vehicle transport unloads when it deploys, and an aircraft transport lands before it unloads. The [`Passengers`](/keys/passengers/) page gives when a vehicle can deploy and which bridge positions block it.
+
+Each time a passenger gets out onto the map, the transport plays its [`LeaveTransportSound`](/keys/leavetransportsound/).
 
 A vehicle transport first turns its rear toward an open neighboring cell, usually one near its current rear. It does not always pick the nearest open cell. The cell directly ahead is never picked, the cell to the south only when it is almost directly behind, and some other cells only from some facings. If no open cell can be picked, the transport does not unload.
 
