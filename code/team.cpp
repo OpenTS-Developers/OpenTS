@@ -2724,7 +2724,7 @@ void TeamClass::TMission_LOAD(TeamMissionClass * mission, bool)
 	** only be one transport in the team.
 	*/
 	while (unit != NULL) {
-		if (unit->Techno_Type_Class()->Max_Passengers() > 0 && unit->Cargo.How_Many() < unit->Techno_Type_Class()->Max_Passengers()) {
+		if (unit->Techno_Type_Class()->Max_Passengers() > 0 && unit->Cargo.Total_Size() < unit->Techno_Type_Class()->Max_Passengers()) {
 			if ((!transportisaircraft && unit->Fetch_RTTI() == RTTI_UNIT) || (transportisaircraft && unit->Fetch_RTTI() == RTTI_AIRCRAFT)) {
 				trans = unit;
 				break;
@@ -3366,7 +3366,7 @@ void TeamClass::TMission_FULLY_LOADED(TeamMissionClass * mission, bool)
 {
 	FootClass *unit = Member;
 	while (unit != NULL) {
-		if (unit->TClass->Max_Passengers() > unit->Cargo.How_Many()) {
+		if (unit->TClass->Max_Passengers() > unit->Cargo.Total_Size()) {
 			return;
 		}
 		unit = unit->Member;
