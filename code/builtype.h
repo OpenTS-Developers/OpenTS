@@ -897,6 +897,10 @@ class BuildingTypeClass : public TechnoTypeClass
 		virtual bool Legal_Placement(Cell const & pos, HouseClass * house = NULL) const override;
 
 		bool Is_Factory(void) const {return(ToBuild != RTTI_NONE);}
+		// Queue kinds compare as Factory= is written, so Factory=Unit never serves the UnitType queue.
+		bool Serves_Queue(ProductionQueue queue) const {return(ToBuild != RTTI_NONE && queue.Kind == ToBuild);}
+		ServedQueueList Served_Queues(void) const;
+		bool Shares_Queue_With(BuildingTypeClass const & other) const;
 		virtual int Raw_Cost(void) const override;
 
 		Cell const * Exit_List(void) const;

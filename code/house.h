@@ -41,6 +41,7 @@
 #include "ftimer.h"
 #include "houseset.h"
 #include "object.h"
+#include "prodqueue.h"
 #include "region.h"
 #include "rgb.h"
 #include "storage.h"
@@ -511,13 +512,10 @@ class HouseClass : public AbstractClass
 		UnitTrackerClass * TotalCrates;
 
 		/*
-		**	Records the number of infantry and vehicle factories active. This value is
+		**	Records the number of factories active for each production queue. This value is
 		**	used to regulate the speed of production.
 		*/
-		int AircraftFactories;
-		int InfantryFactories;
-		int UnitFactories;
-		int BuildingFactories;
+		int QueueFactories[ProductionQueue::COUNT];
 
 		/*
 		**	This is the accumulation of the total power and drain factors. From these
@@ -528,13 +526,10 @@ class HouseClass : public AbstractClass
 		int Drain;					// Power consumption.
 
 		/*
-		**	For human controlled houses, only one type of unit can be produced
-		**	at any one instant. These factory objects control this production.
+		**	For human controlled houses, only one object per production queue can be
+		**	produced at any one instant. These factory objects control this production.
 		*/
-		FactoryClass * AircraftFactory;
-		FactoryClass * InfantryFactory;
-		FactoryClass * UnitFactory;
-		FactoryClass * BuildingFactory;
+		FactoryClass * QueueFactory[ProductionQueue::COUNT];
 
 		/*
 		**	This target value specifies where the flag is located. It might be a cell
@@ -753,8 +748,8 @@ class HouseClass : public AbstractClass
 		void End_Control_Grants(HouseClass * house);
 		int Total_Kills(void) const;
 		void Super_Weapon_Handler(void);
-		int * Factory_Counter(RTTIType rtti);
-		int Factory_Count(RTTIType rtti) const;
+		int * Factory_Counter(ProductionQueue queue);
+		int Factory_Count(ProductionQueue queue) const;
 		DiffType Assign_Handicap(DiffType handicap);
 		AbstractClass * Find_Juicy_Target(Coord const & coord) const;
 		Cell Where_To_Go(FootClass const * object) const;
@@ -764,9 +759,9 @@ class HouseClass : public AbstractClass
 		ZoneType Which_Zone(Cell const & cell) const;
 		Cell Find_Cell_In_Zone(TechnoClass const * techno, ZoneType zone) const;
 		ProdFailType Begin_Production(RTTIType type, int id, bool resume=false);
-		ProdFailType Suspend_Production(RTTIType type);
-		ProdFailType Abandon_Production(RTTIType type, int id);
-		bool Place_Object(RTTIType type, Cell const & cell);
+		ProdFailType Suspend_Production(ProductionQueue queue);
+		ProdFailType Abandon_Production(ProductionQueue queue, int id);
+		bool Place_Object(ProductionQueue queue, Cell const & cell);
 		bool Manual_Place(BuildingClass * builder, BuildingClass * object);
 		void Just_Built(TechnoClass * product);
 		void Special_Weapon_AI(SuperWeaponType id);
@@ -856,15 +851,15 @@ class HouseClass : public AbstractClass
 		bool Can_Add_Waypoint_To_Path(void) const;
 
 		// Factory controls.
-		FactoryClass * Fetch_Factory(RTTIType rtti) const;
-		void Set_Factory(RTTIType rtti, FactoryClass * factory);
+		FactoryClass * Fetch_Factory(ProductionQueue queue) const;
+		void Set_Factory(ProductionQueue queue, FactoryClass * factory);
 		void Update_Production_Mode(RTTIType type);
 		void Production_Status_Changed(void) {IsRecalcNeeded = true;}
 
 		int Can_Build(ObjectTypeClass const * type, bool illegal, bool nofactory) const;
 		FactoryClass * Factory_Producing_This(ObjectTypeClass const * object) const;
 
-		TechnoTypeClass const * Suggest_New_Object(RTTIType objectype, bool kennel=false) const;
+		TechnoTypeClass const * Suggest_New_Object(ProductionQueue queue, bool kennel=false) const;
 		BuildingTypeClass const * Suggest_New_Building(void) const;
 		void Recalc_Center(void);
 		bool Does_Enemy_Building_Exist(StructType) const;
@@ -877,7 +872,9 @@ class HouseClass : public AbstractClass
 		void Adjust_Drain(int adjust);
 		void Update_Spied_Radar(HouseClass * house);
 		void Update_Spied_Power_Plants(void);
-		void Update_Factories(RTTIType rtti);
+		void Update_Factories(ProductionQueue queue);
+		void Update_Factories(BuildingTypeClass const & factory);
+		bool Has_Multiple_Factories(BuildingTypeClass const & factory) const;
 		double Power_Fraction(void) const;
 		double Tiberium_Fraction(void) const;
 		double Weed_Fraction(void) const;

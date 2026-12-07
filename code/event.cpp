@@ -1053,7 +1053,7 @@ void EventClass::Execute_PLACE(void)
 {
 	HouseClass * house = Houses[ID];
 	Cell const cell(Data.Place.Where.X, Data.Place.Where.Y);
-	FactoryClass * factory = house->Fetch_Factory(Data.Place.Type);
+	FactoryClass * factory = house->Fetch_Factory(ProductionQueue(Data.Place.Type, PRODCAT_DEFAULT));
 	TechnoClass const * object = factory != NULL && factory->Has_Completed() ? factory->Get_Object() : NULL;
 
 	// A placement the house cannot make at all passes, because placing it does nothing.
@@ -1073,7 +1073,7 @@ void EventClass::Execute_PLACE(void)
 			return;
 		}
 	}
-	house->Place_Object(Data.Place.Type, cell);
+	house->Place_Object(ProductionQueue(Data.Place.Type, PRODCAT_DEFAULT), cell);
 }
 
 
@@ -1094,7 +1094,7 @@ void EventClass::Execute_PRODUCE(void)
 
 void EventClass::Execute_SUSPEND(void)
 {
-	Houses[ID]->Suspend_Production(Data.Specific.Type);
+	Houses[ID]->Suspend_Production(ProductionQueue(Data.Specific.Type, PRODCAT_DEFAULT));
 }
 
 
@@ -1104,7 +1104,7 @@ void EventClass::Execute_ABANDON(void)
 		Reject(RejectReason::InvalidProductionSelector, Data.Specific.ID);
 		return;
 	}
-	Houses[ID]->Abandon_Production(Data.Specific.Type, Data.Specific.ID);
+	Houses[ID]->Abandon_Production(ProductionQueue(Data.Specific.Type, PRODCAT_DEFAULT), Data.Specific.ID);
 }
 
 
@@ -1120,7 +1120,7 @@ void EventClass::Execute_ABANDON_COUNT(void)
 		return;
 	}
 	for (int abandoned = 0; abandoned < Data.AbandonCount.Count; abandoned++) {
-		Houses[ID]->Abandon_Production(Data.AbandonCount.Type, Data.AbandonCount.ID);
+		Houses[ID]->Abandon_Production(ProductionQueue(Data.AbandonCount.Type, PRODCAT_DEFAULT), Data.AbandonCount.ID);
 	}
 }
 

@@ -302,7 +302,7 @@ void ObjectTypeClass::One_Time(void)
 /// <param name="legal">Must the house also meet the prerequisites and tech level?</param>
 bool ObjectTypeClass::Can_Be_Built_At(BuildingClass const * building, bool needsnopower, bool legal, HouseClass const * house) const
 {
-	if (building->IsInLimbo || building->House != house || building->Class->ToBuild != RTTI) {
+	if (building->IsInLimbo || building->House != house || !building->Class->Serves_Queue(Production_Queue())) {
 		return(false);
 	}
 	if ((needsnopower && !building->IsOn) || building->Mission == MISSION_DECONSTRUCTION || building->MissionQueue == MISSION_DECONSTRUCTION) {

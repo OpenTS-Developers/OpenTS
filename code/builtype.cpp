@@ -2228,6 +2228,36 @@ bool BuildingTypeClass::Is_Immune_To_EMP(void) const
 
 
 /// <summary>
+/// Returns every queue this building is a factory for, in category order.
+/// </summary>
+ServedQueueList BuildingTypeClass::Served_Queues(void) const
+{
+	ServedQueueList list;
+	for (int category = PRODCAT_FIRST; category < PRODCAT_COUNT; category++) {
+		ProductionQueue const queue(ToBuild, ProdCategoryType(category));
+		if (Serves_Queue(queue)) {
+			list.Queues[list.Count++] = queue;
+		}
+	}
+	return(list);
+}
+
+
+/// <summary>
+/// Reports whether the other building is a factory for any queue this one is a factory for.
+/// </summary>
+bool BuildingTypeClass::Shares_Queue_With(BuildingTypeClass const & other) const
+{
+	for (ProductionQueue queue : Served_Queues()) {
+		if (other.Serves_Queue(queue)) {
+			return(true);
+		}
+	}
+	return(false);
+}
+
+
+/// <summary>
 /// Fetches the facing this building takes when it deploys.
 /// This routine is used when a mobile deployer converts between its unit and building
 /// forms so that the two share a sensible orientation.

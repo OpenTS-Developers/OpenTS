@@ -4942,7 +4942,7 @@ class ManualPlaceCommandClass : public CommandClass
 		}
 
 		virtual void Execute(void) const {
-			FactoryClass * factory = PlayerPtr->Fetch_Factory(RTTI_BUILDING);
+			FactoryClass * factory = PlayerPtr->Fetch_Factory(ProductionQueue(RTTI_BUILDING, PRODCAT_DEFAULT));
 			if (factory == NULL || !factory->Has_Completed()) {
 				return;
 			}
@@ -4975,12 +4975,13 @@ class ManualPlaceCommandClass : public CommandClass
 /// </summary>
 static void Repeat_Last_Production(RTTIType type, int id)
 {
-	if (id < 0 || !Map.Is_On_Sidebar(type, id)) {
+	TechnoTypeClass const * techno = Fetch_Techno_Type(type, id);
+	if (techno == NULL || !Map.Is_On_Sidebar(type, id)) {
 		return;
 	}
 
 	if (type == RTTI_BUILDINGTYPE) {
-		FactoryClass * factory = PlayerPtr->Fetch_Factory(type);
+		FactoryClass * factory = PlayerPtr->Fetch_Factory(techno->Production_Queue());
 		if (factory != NULL && factory->Get_Object() != NULL) {
 			if (factory->Is_Building() || factory->Has_Production_Target()) {
 				Speak(VOX_NO_FACTORY);

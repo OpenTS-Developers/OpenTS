@@ -1173,7 +1173,12 @@ void BuildingClass::Draw_Overlays(Point2D const & point, Rect const & cliprect) 
 		*/
 		FactoryClass * factory = NULL;
 		if (House->Is_Human_Player()) {
-			factory = House->Fetch_Factory(Class->ToBuild);
+			for (ProductionQueue queue : Class->Served_Queues()) {
+				factory = House->Fetch_Factory(queue);
+				if (factory != NULL) {
+					break;
+				}
+			}
 		} else {
 			factory = Factory;
 		}
@@ -2060,7 +2065,7 @@ bool BuildingClass::Unlimbo(Coord const & coord, Dir256 dir)
 		}
 
 		if (Class->ToBuild != RTTI_NONE) {
-			House->Update_Factories(Class->ToBuild);
+			House->Update_Factories(*Class);
 		}
 
 		return(true);
@@ -3487,7 +3492,7 @@ bool BuildingClass::Limbo(void)
 		}
 
 		if (Class->ToBuild != RTTI_NONE) {
-			House->Update_Factories(Class->ToBuild);
+			House->Update_Factories(*Class);
 		}
 
 		if (Class == Rule->GDIFirestormGenerator) {
@@ -3942,7 +3947,7 @@ ActionType BuildingClass::What_Action(ObjectClass const * object, bool disallow_
 
 	if (action == ACTION_SELF) {
 		int index;
-		if (StunDuration == 0 && Class->Is_Factory() && PlayerPtr == House && *House->Factory_Counter(Class->ToBuild) > 1) {
+		if (StunDuration == 0 && Class->Is_Factory() && PlayerPtr == House && House->Has_Multiple_Factories(*Class)) {
 			switch (Class->ToBuild) {
 				case RTTI_INFANTRYTYPE:
 				case RTTI_INFANTRY:
@@ -4293,7 +4298,7 @@ bool BuildingClass::Toggle_Primary(void)
 		for (int index = 0; index < Buildings.Count(); index++) {
 			BuildingClass * building = Buildings[index];
 
-			if (!building->IsInLimbo && building->House == House && building->Class->ToBuild == Class->ToBuild) {
+			if (!building->IsInLimbo && building->House == House && building->Class->Shares_Queue_With(*Class)) {
 				building->IsLeader = false;
 			}
 		}
@@ -4482,8 +4487,8 @@ bool BuildingClass::Captured(HouseClass * newowner)
 		}
 
 		if (Class->ToBuild != RTTI_NONE) {
-			oldowner->Update_Factories(Class->ToBuild);
-			newowner->Update_Factories(Class->ToBuild);
+			oldowner->Update_Factories(*Class);
+			newowner->Update_Factories(*Class);
 		}
 
 		if (was_in_radio_contact && tech != NULL) {
@@ -6679,21 +6684,23 @@ void BuildingClass::Detach_All(bool all)
 		**	build that thing; if so, abandon production of it.
 		*/
 		if (House) {
-			FactoryClass * factory = House->Fetch_Factory(Class->ToBuild);
+			for (ProductionQueue queue : Class->Served_Queues()) {
+				FactoryClass * factory = House->Fetch_Factory(queue);
 
-			/*
-			**	If a factory was found, then temporarily disable this building and then
-			**	determine if any object that is being produced can still be produced. If
-			**	not, then the object being produced must be abandoned.
-			*/
-			if (factory) {
-				TechnoClass * object = factory->Get_Object();
-				bool limbo = IsInLimbo;
-				IsInLimbo = true;
-				if (object && !object->TClass->Who_Can_Build_Me(true, false, false, House)) {
-					House->Abandon_Production(Class->ToBuild, -1);
+				/*
+				**	If a factory was found, then temporarily disable this building and then
+				**	determine if any object that is being produced can still be produced. If
+				**	not, then the object being produced must be abandoned.
+				*/
+				if (factory) {
+					TechnoClass * object = factory->Get_Object();
+					bool limbo = IsInLimbo;
+					IsInLimbo = true;
+					if (object && !object->TClass->Who_Can_Build_Me(true, false, false, House)) {
+						House->Abandon_Production(queue, -1);
+					}
+					IsInLimbo = limbo;
 				}
-				IsInLimbo = limbo;
 			}
 		}
 	}
@@ -7356,7 +7363,13 @@ void BuildingClass::Factory_AI(void)
 				**	production can never complete -- don't bother starting it.
 				*/
 				if (House->IsStarted && House->Available_Money() > 10) {
-					TechnoTypeClass const * techno = House->Suggest_New_Object(Class->ToBuild, false);
+					TechnoTypeClass const * techno = NULL;
+					for (ProductionQueue queue : Class->Served_Queues()) {
+						techno = House->Suggest_New_Object(queue, false);
+						if (techno != NULL) {
+							break;
+						}
+					}
 
 					/*
 					**	If a suitable object type was selected for production, then start
@@ -8107,7 +8120,7 @@ void BuildingClass::Turn_On(void)
 		Power_On();
 
 		if (Class->ToBuild != RTTI_NONE) {
-			House->Update_Factories(Class->ToBuild);
+			House->Update_Factories(*Class);
 		}
 
 		if (House->Is_Player_Control()) {
@@ -8138,7 +8151,7 @@ void BuildingClass::Turn_Off(void)
 		}
 
 		if (Class->ToBuild != RTTI_NONE) {
-			House->Update_Factories(Class->ToBuild);
+			House->Update_Factories(*Class);
 		}
 
 		if (Class == Rule->GDIFirestormGenerator) {

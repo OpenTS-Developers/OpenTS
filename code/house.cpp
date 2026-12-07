@@ -299,16 +299,10 @@ HouseClass::HouseClass(HouseTypeClass const * type) :
 	DestroyedBuildings(NULL),
 	CapturedBuildings(NULL),
 	TotalCrates(NULL),
-	AircraftFactories(0),
-	InfantryFactories(0),
-	UnitFactories(0),
-	BuildingFactories(0),
+	QueueFactories(),
 	Power(0),
 	Drain(0),
-	AircraftFactory(NULL),
-	InfantryFactory(NULL),
-	UnitFactory(NULL),
-	BuildingFactory(NULL),
+	QueueFactory(),
 	FlagLocation(NULL),
 	FlagHome(0,0),
 	UnitsLost(0),
@@ -1427,7 +1421,14 @@ void HouseClass::AI(void)
 	*/
 	if (PlayerPtr == this) {
 
-		if (SpeakMaxedDelay == 0 && Available_Money() < 100 && UnitFactories+BuildingFactories+InfantryFactories > 0) {
+		int groundfactories = 0;
+		for (int index = 0; index < ProductionQueue::COUNT; index++) {
+			if (ProductionQueue::At_Index(index).Kind != RTTI_AIRCRAFTTYPE) {
+				groundfactories += QueueFactories[index];
+			}
+		}
+
+		if (SpeakMaxedDelay == 0 && Available_Money() < 100 && groundfactories > 0) {
 			Speak(VOX_NO_CASH);
 			Map.Flash_Money();
 			SpeakMaxedDelay = Options.Normalize_Delay(int(TICKS_PER_MINUTE * Rule->SpeakDelay));
@@ -2434,7 +2435,8 @@ ProdFailType HouseClass::Begin_Production(RTTIType type, int id, bool resume)
 		}
 	}
 
-	fptr = Fetch_Factory(type);
+	ProductionQueue const queue = tech->Production_Queue();
+	fptr = Fetch_Factory(queue);
 
 	if (fptr == NULL) {
 		fptr = new FactoryClass;
@@ -2456,7 +2458,7 @@ ProdFailType HouseClass::Begin_Production(RTTIType type, int id, bool resume)
 		}
 	}
 
-	Set_Factory(type, fptr);
+	Set_Factory(queue, fptr);
 
 	bool has_suspended = false;
 	if (fptr->IsSuspended) {
@@ -2501,7 +2503,7 @@ ProdFailType HouseClass::Begin_Production(RTTIType type, int id, bool resume)
 		DebugString("IsSuspended\t= %d\n", fptr->IsSuspended);
 
 		delete fptr;
-		Set_Factory(type, NULL);
+		Set_Factory(queue, NULL);
 	}
 
 	return(PROD_CANT);
@@ -2515,7 +2517,7 @@ ProdFailType HouseClass::Begin_Production(RTTIType type, int id, bool resume)
  *    type needs to be suspended. The suspended production will be reflected in the sidebar    *
  *    as well as in the house control structure.                                               *
  *                                                                                             *
- * INPUT:   type  -- The type of object that production is being suspended for.                *
+ * INPUT:   queue -- The production queue to suspend.                                          *
  *                                                                                             *
  * OUTPUT:  Returns why, or why not, production was suspended.                                 *
  *                                                                                             *
@@ -2524,9 +2526,9 @@ ProdFailType HouseClass::Begin_Production(RTTIType type, int id, bool resume)
  * HISTORY:                                                                                    *
  *   05/08/1995 JLB : Created.                                                                 *
  *=============================================================================================*/
-ProdFailType HouseClass::Suspend_Production(RTTIType type)
+ProdFailType HouseClass::Suspend_Production(ProductionQueue queue)
 {
-	FactoryClass * fptr = Fetch_Factory(type);
+	FactoryClass * fptr = Fetch_Factory(queue);
 
 	/*
 	**	If the house is already busy producing the requested object, then
@@ -2561,7 +2563,9 @@ ProdFailType HouseClass::Suspend_Production(RTTIType type)
  *    the type specified. This will remove the factory and pending object from the sidebar as  *
  *    well as from the house factory record.                                                   *
  *                                                                                             *
- * INPUT:   type  -- The object type that production is being suspended for.                   *
+ * INPUT:   queue -- The production queue to abandon production in.                            *
+ *                                                                                             *
+ *          id    -- The subtype to abandon, or -1 for whatever the queue's factory holds.     *
  *                                                                                             *
  * OUTPUT:  Returns the reason why or why not, production was suspended.                       *
  *                                                                                             *
@@ -2570,9 +2574,9 @@ ProdFailType HouseClass::Suspend_Production(RTTIType type)
  * HISTORY:                                                                                    *
  *   05/08/1995 JLB : Created.                                                                 *
  *=============================================================================================*/
-ProdFailType HouseClass::Abandon_Production(RTTIType type, int id)
+ProdFailType HouseClass::Abandon_Production(ProductionQueue queue, int id)
 {
-	FactoryClass * fptr = Fetch_Factory(type);
+	FactoryClass * fptr = Fetch_Factory(queue);
 
 	/*
 	**	If there is no factory to abandon, then return with a failure code.
@@ -2582,7 +2586,7 @@ ProdFailType HouseClass::Abandon_Production(RTTIType type, int id)
 	}
 
 	if (fptr->QueuedObjects.Count() > 0 && id >= 0) {
-		TechnoTypeClass const * tech = Fetch_Techno_Type(type, id);
+		TechnoTypeClass const * tech = Fetch_Techno_Type(queue.Kind, id);
 		if (fptr->Remove_From_Queue(tech)) {
 			Map.Column[1].Flag_To_Redraw();
 			return(PROD_OK);
@@ -2608,9 +2612,9 @@ ProdFailType HouseClass::Abandon_Production(RTTIType type, int id)
 	**	Tell the sidebar that it needs to be redrawn because of this.
 	*/
 	if (PlayerPtr == this) {
-		Map.Abandon_Production(type, fptr);
+		Map.Abandon_Production(queue.Kind, fptr);
 
-		if (type == RTTI_BUILDINGTYPE || type == RTTI_BUILDING) {
+		if (queue.Kind == RTTI_BUILDINGTYPE || queue.Kind == RTTI_BUILDING) {
 			Map.PendingObjectPtr = 0;
 			Map.PendingObject = 0;
 			Map.PendingHouse = HOUSE_NONE;
@@ -2623,7 +2627,7 @@ ProdFailType HouseClass::Abandon_Production(RTTIType type, int id)
 	*/
 	fptr->Abandon();
 	if (fptr->QueuedObjects.Count() == 0) {
-		Set_Factory(type, NULL);
+		Set_Factory(queue, NULL);
 		delete fptr;
 	} else {
 		fptr->Resume_Queue();
@@ -2712,7 +2716,7 @@ bool HouseClass::Place_Special_Blast(SuperWeaponType id, Cell const & cell)
  *    the map. When the player clicks on the map, this routine is ultimately called when the   *
  *    event passes through the event queue system.                                             *
  *                                                                                             *
- * INPUT:   type  -- The object type to place. The actual object is lifted from the sidebar.   *
+ * INPUT:   queue -- The production queue whose finished object is placed.                     *
  *                                                                                             *
  *                                                                                             *
  *          cell  -- The location to place the object on the map.                              *
@@ -2724,11 +2728,11 @@ bool HouseClass::Place_Special_Blast(SuperWeaponType id, Cell const & cell)
  * HISTORY:                                                                                    *
  *   05/18/1995 JLB : Created.                                                                 *
  *=============================================================================================*/
-bool HouseClass::Place_Object(RTTIType type, Cell const & cell)
+bool HouseClass::Place_Object(ProductionQueue queue, Cell const & cell)
 {
 	bool placed = false;
 	TechnoClass * tech = 0;
-	FactoryClass * factory = Fetch_Factory(type);
+	FactoryClass * factory = Fetch_Factory(queue);
 
 	/*
 	**	Only if there is a factory active for this type, can it be "placed".
@@ -2764,7 +2768,7 @@ bool HouseClass::Place_Object(RTTIType type, Cell const & cell)
 						**	has been completed.
 						*/
 						factory->Completed();
-						Abandon_Production(type, -1);
+						Abandon_Production(queue, -1);
 						placed = true;
 					} else {
 						/*
@@ -2773,7 +2777,7 @@ bool HouseClass::Place_Object(RTTIType type, Cell const & cell)
 						*/
 						if (tech->RTTI != RTTI_BUILDING) {
 							DebugString("Failed to exit object from factory - refunding money\n");
-							Abandon_Production(type, -1);
+							Abandon_Production(queue, -1);
 						}
 						return(placed);
 					}
@@ -2798,7 +2802,7 @@ bool HouseClass::Place_Object(RTTIType type, Cell const & cell)
 						}
 						factory->Completed();
 						tech->Transmit_Message(RADIO_COMPLETE, builder);
-						Abandon_Production(type, -1);
+						Abandon_Production(queue, -1);
 						placed = true;
 
 						if (tech->IsActive && !tech->DiscoveredBy[this]) {
@@ -2994,20 +2998,10 @@ void HouseClass::Detach(AbstractClass const * target, bool all)
 		}
 	}
 
-	if (AircraftFactory == target) {
-		AircraftFactory = NULL;
-	}
-
-	if (InfantryFactory == target) {
-		InfantryFactory = NULL;
-	}
-
-	if (UnitFactory == target) {
-		UnitFactory = NULL;
-	}
-
-	if (BuildingFactory == target) {
-		BuildingFactory = NULL;
+	for (int index = 0; index < ProductionQueue::COUNT; index++) {
+		if (QueueFactory[index] == target) {
+			QueueFactory[index] = NULL;
+		}
 	}
 }
 
@@ -3047,7 +3041,7 @@ bool HouseClass::Does_Enemy_Building_Exist(StructType btype) const
  *    the object type that it thinks should be created. The type is restricted to match the    *
  *    type specified. Typical use of this routine is by computer controlled factories.         *
  *                                                                                             *
- * INPUT:   objecttype  -- The type of object to restrict the scan for.                        *
+ * INPUT:   queue       -- The production queue to restrict the scan for.                      *
  *                                                                                             *
  *          kennel      -- Is this from a kennel? There are special hacks to ensure that only  *
  *                         dogs can be produced from a kennel.                                 *
@@ -3060,11 +3054,11 @@ bool HouseClass::Does_Enemy_Building_Exist(StructType btype) const
  * HISTORY:                                                                                    *
  *   05/23/1995 JLB : Created.                                                                 *
  *=============================================================================================*/
-TechnoTypeClass const * HouseClass::Suggest_New_Object(RTTIType objecttype, bool kennel) const
+TechnoTypeClass const * HouseClass::Suggest_New_Object(ProductionQueue queue, bool kennel) const
 {
 	TechnoTypeClass const * techno = NULL;
 
-	switch (objecttype) {
+	switch (queue.Kind) {
 		case RTTI_AIRCRAFT:
 		case RTTI_AIRCRAFTTYPE:
 			if (BuildAircraft != AIRCRAFT_NONE) {
@@ -5097,10 +5091,10 @@ void HouseClass::Tracking_Add(TechnoClass const * techno)
  * HouseClass::Factory_Counter -- Fetches a pointer to the factory counter value.              *
  *                                                                                             *
  *    Use this routine to fetch a pointer to the variable that holds the number of factories   *
- *    that can produce the specified object type. This is a helper routine used when           *
+ *    that serve the specified production queue. This is a helper routine used when            *
  *    examining the number of factories as well as adjusting their number.                     *
  *                                                                                             *
- * INPUT:   rtti  -- The RTTI of the object that could be produced.                            *
+ * INPUT:   queue -- The production queue the factories serve.                                 *
  *                                                                                             *
  * OUTPUT:  Returns with the number of factories owned by this house that could produce the    *
  *          object of the type specified.                                                      *
@@ -5110,29 +5104,13 @@ void HouseClass::Tracking_Add(TechnoClass const * techno)
  * HISTORY:                                                                                    *
  *   07/30/1996 JLB : Created.                                                                 *
  *=============================================================================================*/
-int * HouseClass::Factory_Counter(RTTIType rtti)
+int * HouseClass::Factory_Counter(ProductionQueue queue)
 {
-	switch (rtti) {
-		case RTTI_UNITTYPE:
-		case RTTI_UNIT:
-			return(&UnitFactories);
-
-		case RTTI_AIRCRAFTTYPE:
-		case RTTI_AIRCRAFT:
-			return(&AircraftFactories);
-
-		case RTTI_INFANTRYTYPE:
-		case RTTI_INFANTRY:
-			return(&InfantryFactories);
-
-		case RTTI_BUILDINGTYPE:
-		case RTTI_BUILDING:
-			return(&BuildingFactories);
-
-		default:
-			break;
+	int const index = queue.Index();
+	if (index < 0) {
+		return(NULL);
 	}
-	return(NULL);
+	return(&QueueFactories[index]);
 }
 
 
@@ -5154,9 +5132,11 @@ int * HouseClass::Factory_Counter(RTTIType rtti)
 void HouseClass::Active_Remove(TechnoClass const * techno)
 {
 	if (techno->RTTI == RTTI_BUILDING) {
-		int * fptr = Factory_Counter(((BuildingClass *)techno)->Class->ToBuild);
-		if (fptr != NULL) {
-			*fptr = *fptr - 1;
+		for (ProductionQueue queue : ((BuildingClass *)techno)->Class->Served_Queues()) {
+			int * fptr = Factory_Counter(queue);
+			if (fptr != NULL) {
+				*fptr = *fptr - 1;
+			}
 		}
 	}
 }
@@ -5180,9 +5160,11 @@ void HouseClass::Active_Remove(TechnoClass const * techno)
 void HouseClass::Active_Add(TechnoClass const * techno)
 {
 	if (techno->RTTI == RTTI_BUILDING) {
-		int * fptr = Factory_Counter(((BuildingClass *)techno)->Class->ToBuild);
-		if (fptr != NULL) {
-			*fptr = *fptr + 1;
+		for (ProductionQueue queue : ((BuildingClass *)techno)->Class->Served_Queues()) {
+			int * fptr = Factory_Counter(queue);
+			if (fptr != NULL) {
+				*fptr = *fptr + 1;
+			}
 		}
 	}
 }
@@ -5387,12 +5369,12 @@ AbstractClass * HouseClass::Find_Juicy_Target(Coord const & coord) const
  * HouseClass::Fetch_Factory -- Finds the factory associated with the object type specified.   *
  *                                                                                             *
  *    This is the counterpart to the Set_Factory function. It will return with a factory       *
- *    pointer that is associated with the object type specified.                               *
+ *    pointer that is associated with the production queue specified.                          *
  *                                                                                             *
- * INPUT:   rtti  -- The RTTI of the object type to find the factory for.                      *
+ * INPUT:   queue -- The production queue to find the factory for.                             *
  *                                                                                             *
- * OUTPUT:  Returns with a pointer to the factory (if present) that can manufacture the        *
- *          object type specified.                                                             *
+ * OUTPUT:  Returns with a pointer to the factory (if present) that serves the production      *
+ *          queue specified.                                                                   *
  *                                                                                             *
  * WARNINGS:   If this returns a non-NULL pointer, then the factory is probably already busy   *
  *             producing another unit of that category.                                        *
@@ -5400,36 +5382,13 @@ AbstractClass * HouseClass::Find_Juicy_Target(Coord const & coord) const
  * HISTORY:                                                                                    *
  *   07/09/1996 JLB : Created.                                                                 *
  *=============================================================================================*/
-FactoryClass * HouseClass::Fetch_Factory(RTTIType rtti) const
+FactoryClass * HouseClass::Fetch_Factory(ProductionQueue queue) const
 {
-	FactoryClass * factory;
-
-	switch (rtti) {
-		case RTTI_INFANTRY:
-		case RTTI_INFANTRYTYPE:
-			factory = InfantryFactory;
-			break;
-
-		case RTTI_UNIT:
-		case RTTI_UNITTYPE:
-			factory = UnitFactory;
-			break;
-
-		case RTTI_BUILDING:
-		case RTTI_BUILDINGTYPE:
-			factory = BuildingFactory;
-			break;
-
-		case RTTI_AIRCRAFT:
-		case RTTI_AIRCRAFTTYPE:
-			factory = AircraftFactory;
-			break;
-
-		default:
-			factory = NULL;
-			break;
+	int const index = queue.Index();
+	if (index < 0) {
+		return(NULL);
 	}
-	return(factory);
+	return(QueueFactory[index]);
 }
 
 
@@ -5440,7 +5399,7 @@ FactoryClass * HouseClass::Fetch_Factory(RTTIType rtti) const
  *    house for tracking purposes. The house maintains several factory pointers and this       *
  *    routine will ensure that the factory pointer gets stored correctly.                      *
  *                                                                                             *
- * INPUT:   rtti  -- The RTTI of the object the factory it to manufacture.                     *
+ * INPUT:   queue -- The production queue the factory serves.                                  *
  *                                                                                             *
  *          factory  -- The factory object pointer.                                            *
  *                                                                                             *
@@ -5451,30 +5410,13 @@ FactoryClass * HouseClass::Fetch_Factory(RTTIType rtti) const
  * HISTORY:                                                                                    *
  *   07/09/1996 JLB : Created.                                                                 *
  *=============================================================================================*/
-void HouseClass::Set_Factory(RTTIType rtti, FactoryClass * factory)
+void HouseClass::Set_Factory(ProductionQueue queue, FactoryClass * factory)
 {
-	assert(rtti != RTTI_NONE);
+	assert(queue.Kind != RTTI_NONE);
 
-	switch (rtti) {
-		case RTTI_UNIT:
-		case RTTI_UNITTYPE:
-			UnitFactory = factory;
-			break;
-
-		case RTTI_INFANTRY:
-		case RTTI_INFANTRYTYPE:
-			InfantryFactory = factory;
-			break;
-
-		case RTTI_BUILDING:
-		case RTTI_BUILDINGTYPE:
-			BuildingFactory = factory;
-			break;
-
-		case RTTI_AIRCRAFT:
-		case RTTI_AIRCRAFTTYPE:
-			AircraftFactory = factory;
-			break;
+	int const index = queue.Index();
+	if (index >= 0) {
+		QueueFactory[index] = factory;
 	}
 }
 
@@ -5482,21 +5424,21 @@ void HouseClass::Set_Factory(RTTIType rtti, FactoryClass * factory)
 /***********************************************************************************************
  * HouseClass::Factory_Count -- Fetches the number of factories for specified type.            *
  *                                                                                             *
- *    This routine will count the number of factories owned by this house that can build       *
- *    objects of the specified type.                                                           *
+ *    This routine will count the number of factories owned by this house that serve the       *
+ *    specified production queue.                                                              *
  *                                                                                             *
- * INPUT:   rtti  -- The type of object (RTTI) that the factories are to be counted for.       *
+ * INPUT:   queue -- The production queue that the factories are to be counted for.            *
  *                                                                                             *
- * OUTPUT:  Returns with the number of factories that can build the object type specified.     *
+ * OUTPUT:  Returns with the number of factories that serve the production queue specified.    *
  *                                                                                             *
  * WARNINGS:   none                                                                            *
  *                                                                                             *
  * HISTORY:                                                                                    *
  *   07/30/1996 JLB : Created.                                                                 *
  *=============================================================================================*/
-int HouseClass::Factory_Count(RTTIType rtti) const
+int HouseClass::Factory_Count(ProductionQueue queue) const
 {
-	int const * ptr = ((HouseClass *)this)->Factory_Counter(rtti);
+	int const * ptr = ((HouseClass *)this)->Factory_Counter(queue);
 	if (ptr != NULL) {
 		return(*ptr);
 	}
@@ -6547,16 +6489,14 @@ void HouseClass::Compute_CRC(CRCEngine & crc) const
 	}
 	crc((int)Credits);
 	crc((int)Capacity);
-	crc(AircraftFactories);
-	crc(InfantryFactories);
-	crc(UnitFactories);
-	crc(BuildingFactories);
+	for (int i = 0; i < ProductionQueue::COUNT; i++) {
+		crc(QueueFactories[i]);
+	}
 	crc(Power);
 	crc(Drain);
-	if (AircraftFactory != NULL) crc(AircraftFactory->Fetch_ID());
-	if (InfantryFactory != NULL) crc(InfantryFactory->Fetch_ID());
-	if (UnitFactory != NULL) crc(UnitFactory->Fetch_ID());
-	if (BuildingFactory != NULL) crc(BuildingFactory->Fetch_ID());
+	for (int i = 0; i < ProductionQueue::COUNT; i++) {
+		if (QueueFactory[i] != NULL) crc(QueueFactory[i]->Fetch_ID());
+	}
 	if (FlagLocation != NULL) crc(FlagLocation->Fetch_ID());
 	crc(FlagHome.X);
 	crc(FlagHome.Y);
@@ -6748,16 +6688,10 @@ void HouseClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(*CapturedBuildings);
 	stream.Serialize(*TotalCrates);
 
-	stream.Serialize(AircraftFactories);
-	stream.Serialize(InfantryFactories);
-	stream.Serialize(UnitFactories);
-	stream.Serialize(BuildingFactories);
+	stream.Serialize(QueueFactories);
 	stream.Serialize(Power);
 	stream.Serialize(Drain);
-	stream.Serialize(AircraftFactory);
-	stream.Serialize(InfantryFactory);
-	stream.Serialize(UnitFactory);
-	stream.Serialize(BuildingFactory);
+	stream.Serialize(QueueFactory);
 	stream.Serialize(FlagLocation);
 	stream.Serialize(FlagHome);
 	stream.Serialize(UnitsKilled);
@@ -8398,26 +8332,18 @@ void HouseClass::Activate_Threat_Node(void)
 /// now illegal object is abandoned, and an object that is merely unavailable for the moment
 /// is suspended until it may proceed again.
 /// </summary>
-/// <param name="rtti">Which of the house's factories to bring up to date.</param>
-void HouseClass::Update_Factories(RTTIType rtti)
+/// <param name="queue">The production queue whose factory to bring up to date. A queue named by
+/// an object RTTI rather than a type RTTI is left alone.</param>
+void HouseClass::Update_Factories(ProductionQueue queue)
 {
 	FactoryClass * factory = NULL;
 
-	switch (rtti) {
+	switch (queue.Kind) {
 		case RTTI_BUILDINGTYPE:
-			factory = BuildingFactory;
-			break;
-
 		case RTTI_UNITTYPE:
-			factory = UnitFactory;
-			break;
-
 		case RTTI_INFANTRYTYPE:
-			factory = InfantryFactory;
-			break;
-
 		case RTTI_AIRCRAFTTYPE:
-			factory = AircraftFactory;
+			factory = Fetch_Factory(queue);
 			break;
 	}
 
@@ -8453,6 +8379,31 @@ void HouseClass::Update_Factories(RTTIType rtti)
 			delete factory;
 		}
 	}
+}
+
+
+/// <summary>
+/// Brings up to date the factory of every queue the building serves.
+/// </summary>
+void HouseClass::Update_Factories(BuildingTypeClass const & factory)
+{
+	for (ProductionQueue queue : factory.Served_Queues()) {
+		Update_Factories(queue);
+	}
+}
+
+
+/// <summary>
+/// Reports whether the house owns more than one factory for any queue the building serves.
+/// </summary>
+bool HouseClass::Has_Multiple_Factories(BuildingTypeClass const & factory) const
+{
+	for (ProductionQueue queue : factory.Served_Queues()) {
+		if (Factory_Count(queue) > 1) {
+			return(true);
+		}
+	}
+	return(false);
 }
 
 
@@ -9250,7 +9201,7 @@ bool HouseClass::Is_Build_Limited(TechnoTypeClass const * type) const
 		return(true);
 	} else {
 		int queued = 0;
-		FactoryClass * factory = Fetch_Factory(type->RTTI);
+		FactoryClass * factory = Fetch_Factory(type->Production_Queue());
 		if (factory != NULL) {
 			queued = factory->Total(type);
 
@@ -9372,7 +9323,7 @@ bool HouseClass::Can_Change_Alliance(HouseClass const * house) const
 /// </summary>
 bool HouseClass::Can_Order_Production(TechnoTypeClass const * type) const
 {
-	FactoryClass const * factory = Fetch_Factory(type->RTTI);
+	FactoryClass const * factory = Fetch_Factory(type->Production_Queue());
 	if (factory != NULL && factory->Is_Suspended() && factory->Get_Object()->TClass == type) {
 		return(true);
 	}

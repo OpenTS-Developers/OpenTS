@@ -1927,7 +1927,7 @@ void SidebarClass::StripClass::Draw_It(bool complete)
 						*/
 						bool isbusy = false;
 						if (obj->RTTI == RTTI_BUILDINGTYPE) {
-							isbusy = (PlayerPtr->Fetch_Factory(Buildables[index].BuildableType) != NULL);
+							isbusy = (PlayerPtr->Fetch_Factory(obj->Production_Queue()) != NULL);
 						}
 
 						if (obj->Who_Can_Build_Me(true, true, true, PlayerPtr) == NULL) {
@@ -2021,7 +2021,7 @@ void SidebarClass::StripClass::Draw_It(bool complete)
 
 			bool hasqueuecount = false;
 			if (obj != NULL) {
-				FactoryClass * factory = PlayerPtr->Fetch_Factory(obj->RTTI);
+				FactoryClass * factory = PlayerPtr->Fetch_Factory(obj->Production_Queue());
 
 				if (factory != NULL) {
 					int total = factory->Total(obj);
@@ -2143,7 +2143,7 @@ bool SidebarClass::StripClass::Recalc(void)
 		if (!ok) {
 			// This sweep runs for the local player alone, so the abandon travels as an event.
 			if (Rule->IsRecheckPrerequisites && tech != NULL) {
-				FactoryClass * fptr = PlayerPtr->Fetch_Factory(Buildables[index].BuildableType);
+				FactoryClass * fptr = PlayerPtr->Fetch_Factory(tech->Production_Queue());
 				int pending = (fptr != NULL) ? fptr->Total(tech) : 0;
 				if (pending > 0) {
 					OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::ABANDON_COUNT,
@@ -2442,7 +2442,7 @@ int SidebarClass::StripClass::SelectClass::Action(unsigned flags, KeyNumType & k
 					/*
 					 * Cancel a queued production.
 					 */
-					FactoryClass * fptr = PlayerPtr->Fetch_Factory(otype);
+					FactoryClass * fptr = PlayerPtr->Fetch_Factory(choice->Production_Queue());
 					if (fptr != NULL && fptr->Is_Queued(choice)) {
 						OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::ABANDON, otype, oid));
 					}
@@ -2511,7 +2511,7 @@ int SidebarClass::StripClass::SelectClass::Action(unsigned flags, KeyNumType & k
 					**	on the icon that has the attached factory, then say that the factory is busy and
 					**	ignore the click.
 					*/
-					factory = PlayerPtr->Fetch_Factory(otype);
+					factory = PlayerPtr->Fetch_Factory(choice->Production_Queue());
 					bool produce = false;
 					if (factory != NULL && (factory->Is_Building() || factory->Has_Production_Target())) {
 						if (otype == RTTI_BUILDINGTYPE) {
