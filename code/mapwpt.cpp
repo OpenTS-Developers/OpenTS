@@ -23,7 +23,10 @@ std::vector<std::optional<MapWaypointClass>> MapWaypointClass::Waypoints(WAYPT_C
 std::vector<WAYPOINT> MapWaypointClass::ActiveWaypointIds;
 
 
-std::optional<MapWaypointClass> * MapWaypointClass::Find_Waypoint_Slot(WAYPOINT id)
+/// <summary>
+/// Returns the optional waypoint class in the desired slot, unless it is out of range.
+/// </summary>
+std::optional<MapWaypointClass> * MapWaypointClass::Get_Waypoint_Slot(WAYPOINT id)
 {
 	if (id < 0 || id >= WAYPT_COUNT) {
 		return nullptr;
@@ -34,7 +37,7 @@ std::optional<MapWaypointClass> * MapWaypointClass::Find_Waypoint_Slot(WAYPOINT 
 
 
 /// <summary>
-/// Counts the waypoints currently placed on the map.
+/// Counts the waypoints placed on the map.
 /// </summary>
 /// <returns>Returns with the number of active waypoints.</returns>
 std::size_t MapWaypointClass::Active_Waypoint_Count()
@@ -71,27 +74,16 @@ void MapWaypointClass::Clear_All_Waypoints()
 
 
 /// <summary>
-/// Carries one waypoint to or from a save game stream.
-/// </summary>
-/// <param name="stream">The save stream carrying the waypoint.</param>
-void MapWaypointClass::Serialize(SaveStreamClass & stream)
-{
-	stream.Serialize(ID);
-	stream.Serialize(Position);
-}
-
-
-/// <summary>
 /// Carries all active waypoints to or from a save game stream.
 /// During loading, the serialized collection replaces the current collection.</summary>
 /// <param name="stream">The save stream carrying the waypoint collection.</param>
 void MapWaypointClass::Serialize_All_Waypoints(SaveStreamClass & stream)
 {
-	int count = static_cast<int>(ActiveWaypointIds.size());
+	int count = ActiveWaypointIds.size();
 	stream.Serialize(count);
 
 	if (stream.Is_Loading()) {
-		if (count < 0 || static_cast<std::size_t>(count) > Waypoints.size()) {
+		if (count < 0 || count > Waypoints.size()) {
 			stream.Fail();
 			return;
 		}
@@ -102,7 +94,14 @@ void MapWaypointClass::Serialize_All_Waypoints(SaveStreamClass & stream)
 			MapWaypointClass waypoint;
 			waypoint.Serialize(stream);
 
-			if (stream.Was_Error() || Add_Waypoint(waypoint.ID, waypoint.Position) == nullptr) {
+			if (stream.Was_Error()) {
+				stream.Fail();
+				return;
+			}
+
+			auto added_waypoint = Add_Waypoint(waypoint.ID, waypoint.Position);
+
+			if (added_waypoint == nullptr) {
 				stream.Fail();
 				return;
 			}
@@ -124,7 +123,7 @@ void MapWaypointClass::Serialize_All_Waypoints(SaveStreamClass & stream)
 /// <returns>Returns with the added waypoint, or nullptr if the ID is invalid or already active.</returns>
 MapWaypointClass * MapWaypointClass::Add_Waypoint(WAYPOINT id, Cell const & position)
 {
-	auto * slot = Find_Waypoint_Slot(id);
+	auto * slot = Get_Waypoint_Slot(id);
 
 	if (slot == nullptr || slot->has_value()) {
 		return nullptr;
@@ -144,7 +143,7 @@ MapWaypointClass * MapWaypointClass::Add_Waypoint(WAYPOINT id, Cell const & posi
 /// <returns>Returns with the waypoint, or nullptr if the ID is invalid or unused.</returns>
 MapWaypointClass * MapWaypointClass::Get_Waypoint(WAYPOINT id)
 {
-	auto * slot = Find_Waypoint_Slot(id);
+	auto * slot = Get_Waypoint_Slot(id);
 
 	if (slot == nullptr || !slot->has_value()) {
 		return nullptr;
@@ -179,7 +178,7 @@ MapWaypointClass & MapWaypointClass::Get_Waypoint_With_Assertions(WAYPOINT id)
 /// <returns>Returns true if the waypoint was removed, or false if it was invalid or unused.</returns>
 bool MapWaypointClass::Delete_Waypoint(WAYPOINT id)
 {
-	auto * slot = Find_Waypoint_Slot(id);
+	auto * slot = Get_Waypoint_Slot(id);
 
 	if (slot == nullptr || !slot->has_value()) {
 		return false;
@@ -278,6 +277,16 @@ MapWaypointClass::MapWaypointClass() : ID(0), Position() {}
 
 MapWaypointClass::MapWaypointClass(WAYPOINT id, Cell const & position) : ID(id), Position(position) {}
 
+
+/// <summary>
+/// Carries one waypoint to or from a save game stream.
+/// </summary>
+/// <param name="stream">The save stream carrying the waypoint.</param>
+void MapWaypointClass::Serialize(SaveStreamClass & stream)
+{
+	stream.Serialize(ID);
+	stream.Serialize(Position);
+}
 
 
 /// <summary>

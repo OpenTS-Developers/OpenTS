@@ -53,5 +53,5 @@ class MapWaypointClass
 		static std::vector<WAYPOINT> ActiveWaypointIds;
 		static std::vector<std::optional<MapWaypointClass>> Waypoints;
 
-		static std::optional<MapWaypointClass> * Find_Waypoint_Slot(WAYPOINT id);
+		static std::optional<MapWaypointClass> * Get_Waypoint_Slot(WAYPOINT id);
 };

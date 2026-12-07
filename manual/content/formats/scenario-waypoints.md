@@ -9,7 +9,8 @@ filenames:
 - "*.MPR"
 source_files:
 - code/scenario.cpp
-- code/waypoint.hh
+- code/mapwpt.cpp
+- code/mapwpt.hh
 related:
 - type: format
   id: ini-syntax
@@ -33,7 +34,7 @@ The entry name is the waypoint number, from `0` through `32766`, written in deci
 98=25075     ; cell 75,25, the home waypoint by default
 ```
 
-A waypoint the section does not list is unplaced. A value of `0` is also unplaced, so the section cannot place a waypoint on cell `0,0`. An entry name outside `0` through `32766`, or not a decimal number, is ignored.
+A waypoint the section does not list is unplaced. A value of `0` is also unplaced, so the section cannot place a waypoint on cell `0,0`. The engine looks up entries by their decimal names `0` through `32766`, so any other entry name is ignored.
 
 Spawn houses name waypoints `0` through `7` as the start positions; [Scenario object records](/formats/scenario-objects/) describes them. The engine sets aside `98` as the default home waypoint, `99` as the reinforcement waypoint, and `100` for a special airdrop waypoint. [`HomeCell`](/keys/homecell/) and [`AltHomeCell`](/keys/althomecell/) choose which waypoint a mission's view opens on.
 

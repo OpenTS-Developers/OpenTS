@@ -21,5 +21,5 @@ When a mission starts with global flag `0` set, the view opens on [`AltHomeCell`
 In skirmish and multiplayer games, the view opens over the player's own starting objects, and this key does not move it.
 
 :::danger[Keep the waypoint number between 0 and 32766]
-The waypoint table holds numbers `0` through `32766`. A number outside that range counts as an unplaced waypoint, so the engine writes the fallback cell outside the table, over other scenario data, in every game mode. A number far outside the range can crash the game. A Debug build stops at a failed assertion first.
+The waypoint table holds numbers `0` through `32766`. A number outside that range is not a waypoint: the engine cannot place the center fallback for it, and the view then reads a waypoint that does not exist. A Release build crashes when it opens the view on this key, and a Debug build stops at a failed assertion instead.
 :::
