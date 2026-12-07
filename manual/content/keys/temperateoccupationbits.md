@@ -23,7 +23,7 @@ The value also decides how much the object blocks movement. With exactly `7`, it
 | `Infantry` | No | Yes |
 | `Destroyer`, `AmphibiousDestroyer`, `Subterannean` | Yes | No |
 | `InfantryDestroyer`, `Fly` | Yes | Yes |
-| `Normal`, `Crusher`, `Amphibious`, `AmphibiousCrusher` | No | No |
+| `Normal`, `Crusher`, `Amphibious`, `AmphibiousCrusher`, `Water`, `WaterBeach` | No | No |
 
 The value applies in every theater without [`IsArctic=yes`](/keys/isarctic/). An arctic theater, such as `SNOW`, uses [`SnowOccupationBits`](/keys/snowoccupationbits/) instead. Set both keys to get the same result in every theater.
 

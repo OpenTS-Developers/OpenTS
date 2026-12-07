@@ -4632,8 +4632,13 @@ void CellClass::Recalc_Passability(void)
 		}
 	}
 
-	if (Land == LAND_WATER || Land == LAND_BEACH) {
+	if (Land == LAND_WATER) {
 		Passability = PASSABLE_WATER;
+		return;
+	}
+
+	if (Land == LAND_BEACH) {
+		Passability = PASSABLE_BEACH;
 		return;
 	}
 

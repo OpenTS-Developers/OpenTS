@@ -19,10 +19,14 @@ values:
   - { constant: MZONE_INFANTRY, value: 7, input: "Infantry", meaning: "Open land and cells a terrain object partly fills." }
   - { constant: MZONE_INFANTRY_DESTROYER, value: 8, input: "InfantryDestroyer", meaning: "Infantry cells, plus cells with a crushable overlay, wall cells and cells a terrain object fills completely." }
   - { constant: MZONE_FLYER, value: 9, input: "Fly", meaning: "Every cell in the playable area." }
+  - { constant: MZONE_WATER, value: 10, input: "Water", meaning: "Water only." }
+  - { constant: MZONE_WATER_BEACH, value: 11, input: "WaterBeach", meaning: "Water and beach only." }
 ---
 
-A movement zone class decides which cells count as crossable when the engine divides the map into [movement zones](/glossary/#movement-zone) and plans routes. [`MovementZone`](/keys/movementzone/) sets a type's class. The ten classes are fixed by the engine.
+A movement zone class decides which cells count as crossable when the engine divides the map into [movement zones](/glossary/#movement-zone) and plans routes. [`MovementZone`](/keys/movementzone/) sets a type's class. The twelve classes are fixed by the engine.
 
 Each class accepts some of the cell ratings that [the zone map](/systems/movement-and-terrain/#the-zone-map) describes and refuses the rest. The table above names the cells each class accepts. Open land is the rating for a cell that no other rating covers. [`TemperateOccupationBits`](/keys/temperateoccupationbits/) covers how much of a cell a terrain object fills.
+
+A type in the `Water` or `WaterBeach` class also needs a [terrain figure](/systems/movement-and-terrain/#the-terrain-table) above zero for each cell it enters. The game's `[Beach]` section sets `Float=0%`, so a `SpeedType=Float` vehicle is refused beach cells even in the `WaterBeach` class.
 
 Apart from `Subterannean`, which also makes the type burrow (see [`MovementZone`](/keys/movementzone/)), a class decides only where routes may go. `Destroyer` plans routes through walls and through trees and rocks that fill their cells, but the class breaks through none of them. Whether a vehicle shoots a wall in its way depends on its primary weapon's warhead, as [Walls in combat and movement](/systems/walls-and-gates/#walls-in-combat-and-movement) describes. Whether a vehicle crushes a crushable wall or object it drives onto is set by [`Crusher=yes`](/keys/crusher/), which a type of any class can use.
