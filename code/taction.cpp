@@ -1489,19 +1489,16 @@ bool TActionClass::TAction_PLAY_SOUND(HouseClass * , ObjectClass * , TriggerClas
 /// </summary>
 bool TActionClass::TAction_PLAY_SOUND_RANDOM(HouseClass * , ObjectClass * , TriggerClass * , Cell const & )
 {
-	Cell list[100];
-	int count = 0;
-
-	for (int index = 0; index < WAYPT_COUNT; index++) {
-		if (Scen->Is_Valid_Waypoint(index)) {
-			list[count++] = Scen->Get_Waypoint_Cell(index);
-			if (count == ARRAY_SIZE(list)) break;
-		}
-	}
+	int count = MapWaypointClass::Active_Waypoint_Count();
 
 	if (count > 0) {
-		Sound_Effect(Data.Sound, Coord(list[Random_Pick(0, count-1)]));
+		int random = Random_Pick(0, count - 1);
+		WAYPOINT waypoint_index = MapWaypointClass::Get_Active_Waypoint_ID(random);
+		MapWaypointClass waypoint = MapWaypointClass::Get_Waypoint_With_Assertions(waypoint_index);
+
+		Sound_Effect(Data.Sound, Coord(waypoint.Position.As_Coord()));
 	}
+
 	return(true);
 }
 

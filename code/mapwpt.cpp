@@ -22,6 +22,7 @@
 std::vector<std::optional<MapWaypointClass>> MapWaypointClass::Waypoints(WAYPT_COUNT);
 std::vector<WAYPOINT> MapWaypointClass::ActiveWaypointIds;
 
+
 std::optional<MapWaypointClass> * MapWaypointClass::Find_Waypoint_Slot(WAYPOINT id)
 {
 	if (id < 0 || id >= WAYPT_COUNT) {
@@ -31,11 +32,22 @@ std::optional<MapWaypointClass> * MapWaypointClass::Find_Waypoint_Slot(WAYPOINT 
 	return &Waypoints[id];
 }
 
+
+/// <summary>
+/// Counts the waypoints currently placed on the map.
+/// </summary>
+/// <returns>Returns with the number of active waypoints.</returns>
 std::size_t MapWaypointClass::Active_Waypoint_Count()
 {
 	return ActiveWaypointIds.size();
 }
 
+
+/// <summary>
+/// Fetches an active waypoint ID by its position in the active waypoint list.
+/// </summary>
+/// <param name="index">The active-list index to fetch.</param>
+/// <returns>Returns with the waypoint ID, or -1 if the index is outside the active list.</returns>
 WAYPOINT MapWaypointClass::Get_Active_Waypoint_ID(std::size_t index) {
 	if (index >= ActiveWaypointIds.size()) {
 		return -1;
@@ -44,6 +56,10 @@ WAYPOINT MapWaypointClass::Get_Active_Waypoint_ID(std::size_t index) {
 	return ActiveWaypointIds[index];
 }
 
+
+/// <summary>
+/// Removes every waypoint from the map waypoint collection.
+/// </summary>
 void MapWaypointClass::Clear_All_Waypoints()
 {
 	for (std::optional<MapWaypointClass> & waypoint : Waypoints) {
@@ -54,6 +70,10 @@ void MapWaypointClass::Clear_All_Waypoints()
 }
 
 
+/// <summary>
+/// Carries one waypoint to or from a save game stream.
+/// </summary>
+/// <param name="stream">The save stream carrying the waypoint.</param>
 void MapWaypointClass::Serialize(SaveStreamClass & stream)
 {
 	stream.Serialize(ID);
@@ -61,6 +81,10 @@ void MapWaypointClass::Serialize(SaveStreamClass & stream)
 }
 
 
+/// <summary>
+/// Carries all active waypoints to or from a save game stream.
+/// During loading, the serialized collection replaces the current collection.</summary>
+/// <param name="stream">The save stream carrying the waypoint collection.</param>
 void MapWaypointClass::Serialize_All_Waypoints(SaveStreamClass & stream)
 {
 	int count = static_cast<int>(ActiveWaypointIds.size());
@@ -92,6 +116,12 @@ void MapWaypointClass::Serialize_All_Waypoints(SaveStreamClass & stream)
 }
 
 
+/// <summary>
+/// Adds a waypoint to the map waypoint collection.
+/// </summary>
+/// <param name="id">The waypoint ID to add.</param>
+/// <param name="position">The cell occupied by the waypoint.</param>
+/// <returns>Returns with the added waypoint, or nullptr if the ID is invalid or already active.</returns>
 MapWaypointClass * MapWaypointClass::Add_Waypoint(WAYPOINT id, Cell const & position)
 {
 	auto * slot = Find_Waypoint_Slot(id);
@@ -106,6 +136,12 @@ MapWaypointClass * MapWaypointClass::Add_Waypoint(WAYPOINT id, Cell const & posi
 	return &slot->value();
 }
 
+
+/// <summary>
+/// Finds an active waypoint by ID.
+/// </summary>
+/// <param name="id">The waypoint ID to find.</param>
+/// <returns>Returns with the waypoint, or nullptr if the ID is invalid or unused.</returns>
 MapWaypointClass * MapWaypointClass::Get_Waypoint(WAYPOINT id)
 {
 	auto * slot = Find_Waypoint_Slot(id);
@@ -117,6 +153,12 @@ MapWaypointClass * MapWaypointClass::Get_Waypoint(WAYPOINT id)
 	return &slot->value();
 }
 
+
+/// <summary>
+/// Finds an active waypoint by ID and asserts that it exists.
+/// </summary>
+/// <param name="id">The waypoint ID to find.</param>
+/// <returns>Returns with the existing waypoint.</returns>
 MapWaypointClass & MapWaypointClass::Get_Waypoint_With_Assertions(WAYPOINT id)
 {
 	assert(id >= 0);
@@ -130,6 +172,11 @@ MapWaypointClass & MapWaypointClass::Get_Waypoint_With_Assertions(WAYPOINT id)
 }
 
 
+/// <summary>
+/// Removes an active waypoint from the map waypoint collection.
+/// </summary>
+/// <param name="id">The waypoint ID to remove.</param>
+/// <returns>Returns true if the waypoint was removed, or false if it was invalid or unused.</returns>
 bool MapWaypointClass::Delete_Waypoint(WAYPOINT id)
 {
 	auto * slot = Find_Waypoint_Slot(id);
@@ -216,6 +263,11 @@ WAYPOINT MapWaypointClass::Waypoint_From_Name(const char * string)
 }
 
 
+/// <summary>
+/// Converts the integer cell representation used by scenario INI files into a cell.
+/// </summary>
+/// <param name="value">The encoded cell position.</param>
+/// <returns>Returns the decoded cell position.</returns>
 Cell MapWaypointClass::Cell_From_INI_Value(int value)
 {
 	return Cell(value % 1000, value / 1000);
@@ -228,6 +280,10 @@ MapWaypointClass::MapWaypointClass(WAYPOINT id, Cell const & position) : ID(id),
 
 
 
+/// <summary>
+/// Converts the waypoint position into the integer format used by scenario INI files.
+/// </summary>
+/// <returns>Returns the encoded cell position.</returns>
 int MapWaypointClass::To_INI_Value() const
 {
 	return Position.Y * 1000 + Position.X;

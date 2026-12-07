@@ -10,6 +10,7 @@
 #pragma once
 
 #include "coord.h"
+#include "mapwpt.hh"
 #include "savestream.h"
 #include "types.h"
 #include <optional>
