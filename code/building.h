@@ -557,6 +557,7 @@ class BuildingClass : public TechnoClass
 		virtual void Assign_Destination(AbstractClass * target, bool = true) override;
 		void Assign_Rally_Point(Cell const & cell);
 		AbstractClass * Rally_Point_For(TechnoClass const * techno) const;
+		AbstractClass * Rally_Destination_For(TechnoClass const * techno, Cell const & from) const;
 		virtual bool Enter_Idle_Mode(bool initial=false,  bool = true) override;
 		virtual void Radar_Track(void) override;
 		virtual void Radar_Untrack(void) override;

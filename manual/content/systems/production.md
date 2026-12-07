@@ -332,9 +332,15 @@ A [`HoverPad=yes`](/keys/hoverpad/) structure also receives the first [`PadAircr
 
 A structure whose [`Factory=`](/keys/factory/) is `UnitType`, `InfantryType` or `AircraftType`, or one that sets [`UnitRepair=yes`](/keys/unitrepair/), [`Hospital=yes`](/keys/hospital/) or [`Armory=yes`](/keys/armory/), can hold a rally point. Select it and click the ground to set one. Holding the force-move key instead gives the structure a move order, which packs up a structure that names an [`UndeploysInto`](/keys/undeploysinto/) type. [`AltToRally=yes`](/keys/alttorally/) swaps the two.
 
-The rally point is not always the clicked cell. An aircraft factory or a service depot records the nearest cell an aircraft could fly to. Any other structure records the nearest cell where infantry could stand, searched within the structure's movement zone. If there is no such cell, no rally point is set.
+The rally point is not always the clicked cell:
 
-The cursor refuses a cell outside the playable area. It also refuses a cell in another [movement zone](/glossary/#movement-zone), or on ground that is not passable land, except for an aircraft factory or a service depot.
+- A vehicle factory records the clicked cell as it is.
+- An aircraft factory or a service depot records the nearest cell an aircraft could fly to.
+- Any other structure records the nearest cell where infantry could stand, searched within the structure's movement zone.
+
+For the last two, no rally point is set if there is no such cell.
+
+The cursor refuses a cell outside the playable area. Except at a vehicle factory, an aircraft factory or a service depot, it also refuses a cell in another [movement zone](/glossary/#movement-zone), or on ground that is not passable land.
 
 What the departing object does with the rally point depends on the structure:
 
@@ -343,6 +349,8 @@ What the departing object does with the rally point depends on the structure:
 - Any other `Factory=UnitType` structure passes it to the vehicle, which heads for it as soon as it is placed beside the footprint.
 - A barracks, [`Hospital=yes`](/keys/hospital/) or [`Armory=yes`](/keys/armory/) structure passes it to the infantryman, who walks to the exit cell first and heads for the rally point the next time he is idle.
 - A [`UnitRepair=yes`](/keys/unitrepair/) service depot heads the vehicle or aircraft it releases for the rally point. A vehicle follows the point only when the point is in the same movement zone as the vehicle; otherwise it moves to an exit cell beside the depot. An aircraft follows the point in any zone.
+
+A vehicle from a vehicle factory heads for the rally point only when the point is in the vehicle's own movement zone, counted from where the factory releases it: the cell inside the footprint where the vehicle appears for a `WeaponsFactory=yes` structure, and the cell beside the footprint for any other vehicle factory. Otherwise it heads for the nearest free cell of its own zone near the rally point, and if there is none it leaves as if the factory had no rally point. A type with `MovementZone=None`, or one that travels underground, always heads for the rally point.
 
 If a departing object belongs to a house a player controls and its type cannot be ordered into the shroud, the object ignores a rally point that is still shrouded for that player and leaves as if the structure had no rally point. That covers a type with [`MoveToShroud=no`](/keys/movetoshroud/), the default for aircraft types, and a subterranean type while [`AllowShroudedSubteranneanMoves=no`](/keys/allowshroudedsubteranneanmoves/). The check is made as each object leaves, so the rally point works again once the player uncovers that ground.
 

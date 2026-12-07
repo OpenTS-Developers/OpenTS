@@ -195,6 +195,20 @@ char const * const BuildingClass::INI_NAME = "Structures";
 DynamicVectorClass<BuildingClass *> UnitRepairFacilities;
 
 
+// A vehicle factory takes a rally point on any cell; a service depot keeps the rule for aircraft.
+static bool Uses_Vehicle_Rally_Rule(BuildingTypeClass const * type)
+{
+	return(type->ToBuild == RTTI_UNITTYPE && !type->IsCanUnitRepair);
+}
+
+
+// A movement zone numbers the areas it can enter from 2; 1 marks cells it cannot enter.
+static bool Is_Passable_Zone(int zone)
+{
+	return(zone >= 2 && zone != 0xFFFF);
+}
+
+
 enum SAMState {
 	SAM_READY,					// Launcher can be facing any direction tracking targets.
 	SAM_FIRING					// Stationary while missile is being fired.
@@ -2694,6 +2708,14 @@ bool BuildingClass::Active_Click_With(ActionType action, Cell const & cell, bool
 /// <param name="cell">The map cell designated as the rally point.</param>
 void BuildingClass::Assign_Rally_Point(Cell const & cell)
 {
+	if (Uses_Vehicle_Rally_Rule(Class)) {
+		// Each vehicle picks the nearest cell it can reach when it leaves, so the point is recorded as clicked.
+		if (Map.Is_Valid(cell) && Map.In_Local_Radar(cell)) {
+			OutList.push_back(EventClass(Owner(), EventClass::ARCHIVE, TargetClass(this), TargetClass(&Map[cell])));
+		}
+		return;
+	}
+
 	SpeedType speed = SPEED_FOOT;
 	MZoneType mzone = MZONE_NORMAL;
 
@@ -2735,6 +2757,48 @@ AbstractClass * BuildingClass::Rally_Point_For(TechnoClass const * techno) const
 		return(NULL);
 	}
 	return(ArchiveTarget);
+}
+
+
+/// <summary>
+/// Fetches where a vehicle leaving this factory from the cell heads: the rally point when the
+/// vehicle could reach it, otherwise the nearest free cell it could reach, or NULL when there
+/// is no rally point or no such cell. Any other object gets Rally_Point_For.
+/// </summary>
+AbstractClass * BuildingClass::Rally_Destination_For(TechnoClass const * techno, Cell const & from) const
+{
+	AbstractClass * rally = Rally_Point_For(techno);
+	if (rally == NULL || techno->RTTI != RTTI_UNIT) {
+		return(rally);
+	}
+
+	// Like Move_Order, a type that may tunnel or has no movement zone goes anywhere.
+	TechnoTypeClass const * type = techno->TClass;
+	MZoneType const mzone = type->MZone;
+	if (mzone == MZONE_NONE || type->IsSubterranean) {
+		return(rally);
+	}
+
+	Cell const target = rally->Center_Coord().As_Cell();
+	if (!Map.Is_Valid(from) || !Map.Is_Valid(target)) {
+		return(rally);
+	}
+
+	int const zone = Map.Get_Cell_Zone(from, mzone, false);
+	if (!Is_Passable_Zone(zone)) {
+		return(rally);
+	}
+
+	bool const underbridge = Map[target].IsUnderBridge;
+	if (Map.Is_Same_Cell_Zone(from, target, mzone, false, underbridge, false)) {
+		return(rally);
+	}
+
+	Cell const cell = Map.Nearby_Location(target, type->Speed, zone, mzone, underbridge, Point2D(1, 1), false, true, false, true);
+	if (cell == CELL_NONE) {
+		return(NULL);
+	}
+	return(&Map[cell]);
 }
 
 
@@ -2966,7 +3030,7 @@ int BuildingClass::Exit_Object(TechnoClass * base)
 
 				if (Class->IsWeaponsFactory) {
 
-					base->ArchiveTarget = Rally_Point_For(base);
+					base->ArchiveTarget = Rally_Destination_For(base, Exit_Coord().As_Cell());
 
 					if (Mission == MISSION_UNLOAD) {
 						for (int index = 0; index < Buildings.Count(); index++) {
@@ -3009,7 +3073,7 @@ int BuildingClass::Exit_Object(TechnoClass * base)
 						Begin_Anim(BANIM_PRODUCTION, false);
 
 						base->Assign_Mission(MISSION_MOVE);
-						base->Assign_Destination(Rally_Point_For(base));
+						base->Assign_Destination(Rally_Destination_For(base, exitcell));
 
 						if (!House->Is_Human_Player()) {
 							base->Assign_Mission(MISSION_GUARD_AREA);
@@ -4072,7 +4136,7 @@ ActionType BuildingClass::What_Action(ObjectClass const * object, bool disallow_
 				action = ACTION_SELECT;
 			} else {
 				Cell cell = object->Center_Coord().As_Cell();
-				if (Class->ToBuild != RTTI_AIRCRAFTTYPE) {
+				if (Class->ToBuild != RTTI_AIRCRAFTTYPE && !Uses_Vehicle_Rally_Rule(Class)) {
 					if (!Is_In_Same_Zone(cell)) {
 						action = ACTION_NOMOVE;
 					}
@@ -4120,7 +4184,8 @@ ActionType BuildingClass::What_Action(Cell const & cell, bool check_fog, bool di
 
 	if (action == ACTION_RALLY_TO_POINT) {
 		// A service depot also serves aircraft, so its rally point may be any cell an aircraft could reach.
-		if (Class->ToBuild != RTTI_AIRCRAFTTYPE && !Class->IsCanUnitRepair) {
+		// A vehicle factory takes any cell, because each vehicle heads for the nearest cell it can reach.
+		if (Class->ToBuild != RTTI_AIRCRAFTTYPE && !Class->IsCanUnitRepair && !Uses_Vehicle_Rally_Rule(Class)) {
 			if (!Is_In_Same_Zone(cell)) {
 				action = ACTION_NOMOVE;
 			}
