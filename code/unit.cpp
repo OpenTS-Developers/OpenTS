@@ -2168,6 +2168,10 @@ void UnitClass::Per_Cell_Process(PCPType why)
 			// RADIO_IM_IN is answered with RADIO_ATTACH even by a full transport, so the
 			// room has to be checked here as well.
 			if (techno->Can_Fit_Passenger(this) && Transmit_Message(RADIO_IM_IN, techno) == RADIO_ATTACH) {
+
+				// Unloading never places a passenger on a bridge, and one still flagged as on a
+				// bridge is destroyed when it walks or drives into its next cell.
+				IsOnBridge = false;
 				Limbo();
 				techno->Cargo.Attach(this);
 				Hidden();

@@ -906,6 +906,10 @@ void InfantryClass::Per_Cell_Process(PCPType why)
 				if (Get_Cell() == techno->Get_Cell() && techno == NavCom) {
 					if (Transmit_Message(RADIO_CAN_LOAD, techno) == RADIO_ROGER) {
 						ArchiveTarget = NULL;
+
+						// Unloading never places a passenger on a bridge, and one still flagged as on a
+						// bridge is destroyed when it walks or drives into its next cell.
+						IsOnBridge = false;
 						Limbo();
 						techno->Cargo.Attach(this);
 						Hidden();
