@@ -22,6 +22,7 @@ keys:
   - MinProductionSpeed
   - MultipleFactory
   - MultipleFactoryCap
+  - Naval
   - Owner
   - PadAircraft
   - PlacementDelay
@@ -33,6 +34,7 @@ keys:
   - PrerequisitePower
   - PrerequisiteRadar
   - PrerequisiteTech
+  - ProductionCategory
   - ScoldSound
   - SeparateAircraft
   - TechLevel
@@ -49,9 +51,9 @@ related:
 
 Players and computer houses produce objects in two different ways.
 
-A player's house has four production slots: one each for infantry, vehicles, aircraft and structures. Each slot builds one object at a time, with a queue behind it, however many factories the house owns. Six war factories do not build six vehicles at once. They only change how long the one vehicle in the slot takes, as [More than one factory](#more-than-one-factory) explains.
+A player's house has a production slot for each kind of object: one each for infantry, vehicles, aircraft and structures. Rules can add a slot for naval vehicles and one for defenses, as [Production categories](#production-categories) describes. Each slot builds one object at a time, with a queue behind it, however many factories the house owns. Six war factories do not build six vehicles at once. They only change how long the one vehicle in the slot takes, as [More than one factory](#more-than-one-factory) explains.
 
-A computer house has no production slots. Each of its factory structures builds an object of its own, so six war factories build six vehicles at a time. Every idle factory takes the type its house currently wants for that category, so factories that start together build the same type. The house chooses again each time an object of that category leaves a factory.
+A computer house has no production slots. Each of its factory structures builds an object of its own, so six war factories build six vehicles at a time. Every idle factory takes the type its house currently wants for that kind, so factories that start together build the same type. The house chooses again each time an object of that kind leaves a factory.
 
 In both cases an object takes 54 production steps, and part of its price is charged as the steps advance. The finished object then waits out of play until a factory lets it out.
 
@@ -71,6 +73,7 @@ When a player orders an object, the house looks for a structure that passes all 
 - it is on the map;
 - it is owned by this house;
 - its [`Factory=`](/keys/factory/) names the kind of object being ordered;
+- it builds the order's [production category](#production-categories);
 - it is switched on;
 - it is neither being sold nor queued to be sold;
 - the product has not reached its [build limit](#build-limits);
@@ -84,19 +87,38 @@ A structure keeps the country it acts for when it changes hands, so the last tes
 
 The search takes the first [primary factory](#the-primary-factory) it finds that passes. Without one, it takes the last passing structure. For an aircraft, a pad already in radio contact with an aircraft, such as one parked on it, is used only when no free pad passes.
 
-A computer house does not search. Each of its factories builds whatever the house has chosen next for its category.
+A computer house does not search. Each of its factories builds whatever the house has chosen next for its kind.
 
 :::caution[Use the long names in Factory=]
-Write `UnitType`, `InfantryType`, `AircraftType` or `BuildingType`. `Factory=` also accepts the short names `Unit`, `Infantry`, `Aircraft` and `Building`, but a player's factory search never matches them, so such a structure never produces for a player. It still counts toward the [multiple-factory adjustment](#more-than-one-factory) for its category. A computer house's factories accept the short names and produce normally.
+Write `UnitType`, `InfantryType`, `AircraftType` or `BuildingType`. `Factory=` also accepts the short names `Unit`, `Infantry`, `Aircraft` and `Building`, but a player's factory search never matches them, so such a structure never produces for a player. It still counts toward the [multiple-factory adjustment](#more-than-one-factory) for its kind. A computer house's factories accept the short names and produce normally.
 
 Names are matched without regard to case. A name the engine does not recognize leaves the type a non-factory.
 :::
 
+### Production categories
+
+A production category gives some types of one kind a production slot of their own, so a player can build one of them while another object of that kind is under construction. A type's [`ProductionCategory=`](/keys/productioncategory/) names its category. Without that key, a UnitType with [`Naval=yes`](/keys/naval/#scope-unittype) is in the `Naval` category and every other type is in `Default`. The game's rules set neither key, so every type is in `Default`.
+
+Each factory builds only the categories below, and the factory search skips a structure that does not build the order's category.
+
+| Factory | Categories it builds |
+| --- | --- |
+| `Factory=UnitType` with [`Naval=yes`](/keys/naval/#scope-buildingtype) | `Naval` |
+| `Factory=UnitType` without `Naval=yes` | `Default` |
+| `Factory=BuildingType` | `Default` and `Defense` |
+| `Factory=InfantryType` or `Factory=AircraftType` | `Default` |
+
+A type in a category that no factory of its kind builds, such as a vehicle in `Defense`, can never be built. Keep such a structure out of a computer house's base plan: the house waits for it and builds no structure after it.
+
+Naval vehicle factories and the other vehicle factories have separate [primary factories](#the-primary-factory) and separate [multiple-factory](#more-than-one-factory) counts. A construction yard builds both structure categories, so it counts toward both, and its primary flag applies to both.
+
+A computer house builds structures of both categories through its construction yards, one at a time per yard. It never builds a vehicle, infantry or aircraft outside `Default`, so its naval vehicle factories build nothing.
+
 ### The primary factory
 
-A player's finished objects leave from the primary factory of their kind whenever it passes the factory search.
+A player's finished objects leave from the primary factory of their production slot whenever it passes the factory search.
 
-Toggling the flag on a structure clears it from every other structure of the house on the map whose `Factory=` names the same kind, then sets it on the chosen one. Toggling the current primary clears its flag and leaves the house with no primary. EVA announces a newly set primary to a player-controlled house.
+Toggling the flag on a structure clears it from every other structure of the house on the map whose `Factory=` is written the same way and that builds one of the same [production categories](#production-categories), then sets it on the chosen one. Toggling the current primary clears its flag and leaves the house with no primary. EVA announces a newly set primary to a player-controlled house.
 
 A structure loses the flag when it is captured. An [`IsMobileWar=yes`](/keys/ismobilewar/) structure toggles the flag on itself when it opens.
 
@@ -105,13 +127,13 @@ The cursor that offers the toggle appears only over a structure that passes all 
 - it is not stunned by an [EM pulse](/systems/emp-pulse/);
 - its `Factory=` names a kind of object;
 - it belongs to the local player;
-- its house owns more than one factory of that kind;
+- its house owns more than one factory for one of the production slots it builds for;
 - for an infantry factory, another structure of the house has `Factory=InfantryType`.
 
 The last test checks only the long name. A second barracks written `Factory=Infantry` counts toward the test above it but not toward this one, so the cursor is not offered.
 
 :::caution[Placing a factory can flag it primary]
-A newly placed factory is flagged primary when its house owns more than one structure of the BuildingType listed eighth in `[BuildingTypes]`, whatever that type is. The number of factories does not matter, and no other structure loses its flag, so a house can end up with several primaries of one kind. Use the toggle above to choose the primary deliberately.
+A newly placed factory is flagged primary when its house owns more than one structure of the BuildingType listed eighth in `[BuildingTypes]`, whatever that type is. The number of factories does not matter, and no other structure loses its flag, so a house can end up with several primaries for one production slot. Use the toggle above to choose the primary deliberately.
 :::
 
 ## What a house may build
@@ -211,7 +233,7 @@ The 1-to-255 range on the step sets the shortest build at 54 frames (3.6 seconds
 
 ### More than one factory
 
-Extra factories of a category can shorten its build times, depending on [`MultipleFactory`](/keys/multiplefactory/). The house counts its structures whose `Factory=` names the product's category, including ones switched off or still in buildup. The build time is multiplied by `MultipleFactory` once for each factory past the first and truncated after each multiplication. [`MultipleFactoryCap`](/keys/multiplefactorycap/) limits how many factories count; at `0` every factory counts.
+Extra factories for a production slot can shorten its build times, depending on [`MultipleFactory`](/keys/multiplefactory/). The house counts its structures that build for the product's slot, including ones switched off or still in buildup. A naval vehicle counts only naval vehicle factories, and a defense counts every construction yard. The build time is multiplied by `MultipleFactory` once for each factory past the first and truncated after each multiplication. [`MultipleFactoryCap`](/keys/multiplefactorycap/) limits how many factories count; at `0` every factory counts.
 
 | Factories | Multiplier at `MultipleFactory=0.8` | With `MultipleFactoryCap=3` as well |
 | ---: | --- | --- |
@@ -248,19 +270,19 @@ Canceling a build refunds what has been paid so far: the price minus the unpaid 
 
 Only a player's production slots have queues. A computer house's factory holds one object with nothing behind it.
 
-An order placed while its slot is busy joins that slot's queue. The queue holds up to [`MaximumQueuedObjects`](/keys/maximumqueuedobjects/) entries, so at most one more than that number of objects of one category can be on order. An order is dropped if the queue is full or the type has reached its build limit, and a player-controlled house then hears [`ScoldSound`](/keys/scoldsound/).
+An order placed while its slot is busy joins that slot's queue. The queue holds up to [`MaximumQueuedObjects`](/keys/maximumqueuedobjects/) entries, so at most one more than that number of objects of one production slot can be on order. An order is dropped if the queue is full or the type has reached its build limit, and a player-controlled house then hears [`ScoldSound`](/keys/scoldsound/).
 
 A slot on hold also queues new orders. The exception is the type on hold: ordering it again resumes the held build instead of queuing a second one.
 
 When the object in progress leaves the factory, is canceled, or becomes unbuildable, the first queued type starts as if it had just been ordered.
 
-Structures never queue. The [sidebar](/systems/sidebar/#clicking-a-build-cameo) refuses a second structure order while another is outstanding, whether it is building, on hold, or finished and waiting to be placed. While a structure is on order, every other structure cameo on the sidebar is drawn darkened.
+Structures never queue. The [sidebar](/systems/sidebar/#clicking-a-build-cameo) refuses a second structure order for the same production slot while another is outstanding, whether it is building, on hold, or finished and waiting to be placed. While a structure is on order, every other structure cameo of its slot is drawn darkened. Defenses have a slot of their own, so a house can have a defense and another structure on order at once.
 
 ## Leaving the factory
 
 After the last step the finished object waits in its slot. How it leaves depends on whether a player or a computer house built it.
 
-A player's finished vehicle, aircraft or infantryman is announced and immediately tries to leave through a factory. A finished structure is announced and waits; clicking its cameo enters placement mode.
+A player's finished vehicle, aircraft or infantryman is announced and immediately tries to leave through a factory. A finished structure is announced and waits; clicking its cameo enters placement mode. One structure is placed at a time. Clicking the cameo of a finished structure from the other structure slot moves placement mode to it, and the first structure stays finished on the sidebar.
 
 While every factory of its kind is switched off, a finished vehicle, aircraft or infantryman keeps waiting. Clicking its cameo then only repeats the exit attempt, which fails the same way.
 
@@ -268,7 +290,7 @@ If no factory of the house could build the object any more, even a switched-off 
 
 An exit attempt either succeeds, is temporarily blocked, or fails permanently. Success releases the object and clears the slot. For a player's vehicle, aircraft or infantryman, either kind of failure cancels and refunds the order, even a blockage the factory would soon have cleared. A structure is never canceled this way; it stays in the slot until it is placed.
 
-A structure placed by hand appears on the chosen cell, plays the placement sound and clears the placement cursor. A firestorm wall, or a structure that lays a wall overlay, also fills the gap between itself and a nearby wall of the same house. If the chosen cell refuses the structure, it stays in the slot.
+A structure placed by hand appears on the chosen cell, plays the placement sound and clears the placement cursor, unless the player has meanwhile moved placement mode to a structure from the other slot. A firestorm wall, or a structure that lays a wall overlay, also fills the gap between itself and a nearby wall of the same house. If the chosen cell refuses the structure, it stays in the slot.
 
 How a factory lets an object out depends on the factory:
 
@@ -289,7 +311,7 @@ A computer house's factories retry exits on their own and treat the outcomes dif
 
 A computer factory never keeps a build on hold. If its build is put on hold or suspended, the factory cancels and refunds it.
 
-An idle computer factory starts the house's next choice for its category once the house has more than 10 credits, counting stored Tiberium.
+An idle computer factory starts the house's next choice for its kind once the house has more than 10 credits, counting stored Tiberium.
 
 ### Buildup
 
@@ -329,7 +351,7 @@ Destroying a computer house's factory cancels and refunds whatever that factory 
 
 Capturing a factory cancels whatever it was building for a computer house before the transfer. The factory then moves from one house's factory count to the other's.
 
-A house re-examines its production slot for a category when a factory of that category is placed, leaves the map, is captured, or is switched on or off. A capture makes both houses re-examine the slot. Only a player's production slots are re-examined, and these rules apply in order:
+A house re-examines every production slot a factory builds for when that factory is placed, leaves the map, is captured, or is switched on or off. A capture makes both houses re-examine the slot. Only a player's production slots are re-examined, and these rules apply in order:
 
 1. Queued types that nothing the house owns could build, even in theory, are dropped from the queue.
 2. An object in progress that nothing could build any more is canceled and refunded, and the queue advances.

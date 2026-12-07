@@ -74,6 +74,7 @@ A cameo is removed when **Any of** these is true:
   - it is on the map;
   - it is not being sold or queued to be sold;
   - its [`Factory=`](/keys/factory/) names the type's kind;
+  - it builds the type's [production category](/systems/production/#production-categories);
   - its [`Owner=`](/keys/owner/) overlaps the type's.
 - The type's [`BuildLimit=`](/keys/buildlimit/) is zero or below and has been used up.
 - With `RecheckPrerequisites=yes`, the house may no longer build the type.
@@ -94,7 +95,7 @@ When a cameo is removed, the rest of the strip closes up. The topmost cameo that
 
 A cameo is drawn from the art [`Cameo=`](/keys/cameo/) selects. It is darkened when **Any of** these applies:
 
-- it is a structure cameo and the house has any structure order outstanding, which [the queue](/systems/production/#the-queue) covers;
+- it is a structure cameo and the house has a structure order outstanding in the cameo's production line, which [the queue](/systems/production/#the-queue) covers;
 - no switched-on structure could produce the type;
 - the house owns as many of the type as a positive `BuildLimit=` allows, which [build limits](/systems/production/#build-limits) covers.
 
@@ -127,7 +128,7 @@ The tooltip always shows a buildable type's name and price, whether captions are
 
 Both mouse buttons act when pressed, not when released.
 
-Structures, vehicles, infantry and aircraft each have their own production line. Each row below describes what the clicked cameo's line has on order at the time of the click.
+Structures, vehicles, infantry and aircraft each have their own production line. Naval vehicles and defenses have lines of their own when the rules [put types there](/systems/production/#production-categories). Each row below describes what the clicked cameo's line has on order at the time of the click.
 
 | What the cameo's production line holds | Left click | Right click |
 | --- | --- | --- |
@@ -136,16 +137,16 @@ Structures, vehicles, infantry and aircraft each have their own production line.
 | This type building | Queues another, silently | Puts the build on hold, announced |
 | This type on hold | Resumes it, announced | Removes a queued copy first if one exists, otherwise cancels and refunds it; announced either way |
 | This type finished (vehicle, infantry or aircraft) | Asks the factory to let it out | Removes a queued copy first if one exists, otherwise cancels and refunds it; announced either way |
-| This type finished (structure) | Enters placement mode | Cancels and refunds it, announced, and leaves placement mode |
+| This type finished (structure) | Enters placement mode, taking it over from a structure of another line | Cancels and refunds it, announced, and leaves placement mode if this structure is being placed |
 | This type finished, no factory left to build it | Removes a queued copy first if one exists, otherwise cancels and refunds it; announces that there is no factory either way | Removes a queued copy first if one exists, otherwise cancels and refunds it; announced either way |
 
 Queuing plays no announcement, so a second click on a cameo that is already building seems to do nothing until the count appears.
 
 A right click never starts anything. Where it cancels, it removes a queued copy before touching the object in production, so one right click undoes one extra left click.
 
-A right click on any cameo whose type is in production also leaves placement mode, even when the structure being placed belongs to another cameo.
+A right click on a vehicle, infantry or aircraft cameo whose type is in production also leaves placement mode, even though the structure being placed belongs to another cameo. A right click on a structure cameo leaves placement mode only when the structure being placed is that cameo's.
 
-Structures are never queued, so the queuing rows do not apply to them. While the house has any structure order outstanding (building, on hold, or finished and waiting to be placed), a left click on any *other* structure cameo is refused. The engine announces that there is no factory and sends no order.
+Structures are never queued, so the queuing rows do not apply to them. While the house has a structure order outstanding (building, on hold, or finished and waiting to be placed), a left click on any *other* structure cameo of the same production line is refused. The engine announces that there is no factory and sends no order.
 
 The cameo of the outstanding structure order still answers: a left click resumes the order when it is on hold and enters placement mode when it is finished. While that structure is building, a left click on its own cameo is refused like the others.
 

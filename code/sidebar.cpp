@@ -1764,7 +1764,7 @@ bool SidebarClass::StripClass::AI(KeyNumType & input, Point2D const & xy)
 						switch ((RTTIType)pending->RTTI) {
 							case RTTI_UNIT:
 							case RTTI_AIRCRAFT:
-								OutList.push_back(EventClass(pending->Owner(), EventClass::PLACE, pending->RTTI, CELL_NONE));
+								OutList.push_back(EventClass(pending->Owner(), EventClass::PLACE, pending->TClass->Production_Queue(), CELL_NONE));
 								Speak(VOX_UNIT_READY);
 								break;
 
@@ -1773,7 +1773,7 @@ bool SidebarClass::StripClass::AI(KeyNumType & input, Point2D const & xy)
 								break;
 
 							case RTTI_INFANTRY:
-								OutList.push_back(EventClass(pending->Owner(), EventClass::PLACE, pending->RTTI, CELL_NONE));
+								OutList.push_back(EventClass(pending->Owner(), EventClass::PLACE, pending->TClass->Production_Queue(), CELL_NONE));
 								Speak(VOX_UNIT_READY);
 								break;
 						}
@@ -2147,7 +2147,7 @@ bool SidebarClass::StripClass::Recalc(void)
 				int pending = (fptr != NULL) ? fptr->Total(tech) : 0;
 				if (pending > 0) {
 					OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::ABANDON_COUNT,
-							Buildables[index].BuildableType, Buildables[index].BuildableID, pending));
+							tech->Production_Queue(), Buildables[index].BuildableID, pending));
 				}
 			}
 
@@ -2419,9 +2419,10 @@ int SidebarClass::StripClass::SelectClass::Action(unsigned flags, KeyNumType & k
 
 					/*
 					**	Cancels placement mode if the sidebar factory is abandoned or
-					**	suspended.
+					**	suspended. A building in another building queue keeps its placement.
 					*/
-					if (Map.PendingObjectPtr && Dynamic_Cast<TechnoClass *>(Map.PendingObjectPtr)) {
+					if (Map.PendingObjectPtr && Dynamic_Cast<TechnoClass *>(Map.PendingObjectPtr)
+						&& (otype != RTTI_BUILDINGTYPE || Map.PendingObjectPtr == factory->Get_Object())) {
 						Map.PendingObjectPtr = NULL;
 						Map.PendingObject = NULL;
 						Map.PendingHouse = HOUSE_NONE;
@@ -2430,10 +2431,10 @@ int SidebarClass::StripClass::SelectClass::Action(unsigned flags, KeyNumType & k
 
 					if (!factory->Is_Building()) {
 						Speak(VOX_CANCELED);
-						OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::ABANDON, otype, oid));
+						OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::ABANDON, choice->Production_Queue(), oid));
 					} else {
 						Speak(VOX_SUSPENDED);
-						OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::SUSPEND, otype, oid));
+						OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::SUSPEND, choice->Production_Queue(), oid));
 						Map.Column[0].IsToRedraw = true;
 						Map.Column[1].IsToRedraw = true;
 					}
@@ -2444,7 +2445,7 @@ int SidebarClass::StripClass::SelectClass::Action(unsigned flags, KeyNumType & k
 					 */
 					FactoryClass * fptr = PlayerPtr->Fetch_Factory(choice->Production_Queue());
 					if (fptr != NULL && fptr->Is_Queued(choice)) {
-						OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::ABANDON, otype, oid));
+						OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::ABANDON, choice->Production_Queue(), oid));
 					}
 				}
 			}
@@ -2467,7 +2468,7 @@ int SidebarClass::StripClass::SelectClass::Action(unsigned flags, KeyNumType & k
 						} else {
 							BuildingClass * builder = pending->Who_Can_Build_Me(false, false);
 							if (!builder) {
-								OutList.push_back(EventClass(pending->Owner(), EventClass::ABANDON, otype, oid));
+								OutList.push_back(EventClass(pending->Owner(), EventClass::ABANDON, choice->Production_Queue(), oid));
 								Speak(VOX_NO_FACTORY);
 							} else {
 
@@ -2478,6 +2479,13 @@ int SidebarClass::StripClass::SelectClass::Action(unsigned flags, KeyNumType & k
 								**	the building is actually placed down.
 								*/
 								if (pending->RTTI == RTTI_BUILDING) {
+									// A building from another building queue takes over the placement.
+									if (Map.PendingObjectPtr != NULL && Map.PendingObjectPtr != pending && Map.PendingObjectPtr->RTTI == RTTI_BUILDING) {
+										Map.PendingObjectPtr = NULL;
+										Map.PendingObject = NULL;
+										Map.PendingHouse = HOUSE_NONE;
+										Map.Set_Cursor_Shape(NULL);
+									}
 							 		PlayerPtr->Manual_Place(builder, (BuildingClass *)pending);
 								} else {
 
@@ -2486,7 +2494,7 @@ int SidebarClass::StripClass::SelectClass::Action(unsigned flags, KeyNumType & k
 									**	power, queue this event and process through normal house
 									**	production channels.
 									*/
-									OutList.push_back(EventClass(pending->Owner(), EventClass::PLACE, otype, CELL_NONE));
+									OutList.push_back(EventClass(pending->Owner(), EventClass::PLACE, choice->Production_Queue(), CELL_NONE));
 								}
 							}
 						}
@@ -2501,7 +2509,7 @@ int SidebarClass::StripClass::SelectClass::Action(unsigned flags, KeyNumType & k
 						} else {
 							Speak(VOX_BUILDING);
 						}
-						OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::PRODUCE, otype, oid));
+						OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::PRODUCE, choice->Production_Queue(), oid));
 					}
 
 				} else {
@@ -2534,7 +2542,7 @@ int SidebarClass::StripClass::SelectClass::Action(unsigned flags, KeyNumType & k
 						produce = true;
 					}
 					if (produce) {
-						OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::PRODUCE, otype, oid));
+						OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::PRODUCE, choice->Production_Queue(), oid));
 					}
 				}
 			}

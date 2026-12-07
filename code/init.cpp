@@ -4941,18 +4941,18 @@ class ManualPlaceCommandClass : public CommandClass
 			return(Fetch_String(TXT_MANUAL_PLACE_DESC));
 		}
 
+		// A finished structure is taken before a finished defense, and one already being placed is
+		// skipped, so a second press switches placement to the other.
 		virtual void Execute(void) const {
-			FactoryClass * factory = PlayerPtr->Fetch_Factory(ProductionQueue(RTTI_BUILDING, PRODCAT_DEFAULT));
-			if (factory == NULL || !factory->Has_Completed()) {
-				return;
+			TechnoClass * pending = NULL;
+			for (int category = PRODCAT_FIRST; category < PRODCAT_COUNT && pending == NULL; category++) {
+				FactoryClass * factory = PlayerPtr->Fetch_Factory(ProductionQueue(RTTI_BUILDINGTYPE, ProdCategoryType(category)));
+				if (factory != NULL && factory->Has_Completed() && factory->Get_Object() != NULL && factory->Get_Object()->RTTI == RTTI_BUILDING
+					&& factory->Get_Object() != Map.PendingObjectPtr) {
+					pending = factory->Get_Object();
+				}
 			}
-
-			TechnoClass * pending = factory->Get_Object();
-			if (pending == NULL || pending->RTTI != RTTI_BUILDING) {
-				return;
-			}
-
-			if (Map.PendingObjectPtr == pending) {
+			if (pending == NULL) {
 				return;
 			}
 
@@ -4964,6 +4964,12 @@ class ManualPlaceCommandClass : public CommandClass
 			// Drop any superweapon cursor, so that placing the building does not return to it.
 			Map.IsTargettingMode = SUPER_NONE;
 
+			if (Map.PendingObjectPtr != NULL && Map.PendingObjectPtr->RTTI == RTTI_BUILDING) {
+				Map.PendingObjectPtr = NULL;
+				Map.PendingObject = NULL;
+				Map.PendingHouse = HOUSE_NONE;
+				Map.Set_Cursor_Shape(NULL);
+			}
 			PlayerPtr->Manual_Place(builder, (BuildingClass *)pending);
 		}
 };
@@ -4991,7 +4997,7 @@ static void Repeat_Last_Production(RTTIType type, int id)
 	}
 
 	Speak(type == RTTI_INFANTRYTYPE ? VOX_TRAINING : VOX_BUILDING);
-	OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::PRODUCE, type, id));
+	OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::PRODUCE, techno->Production_Queue(), id));
 }
 
 

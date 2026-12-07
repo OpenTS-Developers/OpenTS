@@ -2612,9 +2612,11 @@ ProdFailType HouseClass::Abandon_Production(ProductionQueue queue, int id)
 	**	Tell the sidebar that it needs to be redrawn because of this.
 	*/
 	if (PlayerPtr == this) {
+		// Placement mode ends only when it is placing this factory's object.
+		bool const placing = Map.PendingObjectPtr != NULL && Map.PendingObjectPtr == fptr->Get_Object();
 		Map.Abandon_Production(queue.Kind, fptr);
 
-		if (queue.Kind == RTTI_BUILDINGTYPE || queue.Kind == RTTI_BUILDING) {
+		if (placing) {
 			Map.PendingObjectPtr = 0;
 			Map.PendingObject = 0;
 			Map.PendingHouse = HOUSE_NONE;
@@ -2811,6 +2813,8 @@ bool HouseClass::Place_Object(ProductionQueue queue, Cell const & cell)
 
 						if (PlayerPtr == this) {
 							Sound_Effect(Rule->BuildingSlam);
+						}
+						if (PlayerPtr == this && (Map.PendingObjectPtr == NULL || Map.PendingObjectPtr == tech)) {
 							Map.Set_Cursor_Shape(0);
 							Map.PendingObjectPtr = 0;
 							Map.PendingObject = 0;
@@ -3034,6 +3038,14 @@ bool HouseClass::Does_Enemy_Building_Exist(StructType btype) const
 }
 
 
+// A computer house's factories build vehicles, infantry and aircraft in the default category
+// only, and a choice outside it would hold up every later choice of its kind.
+static bool Computer_Factories_Build(TechnoTypeClass const & type)
+{
+	return(type.Production_Queue().Category == PRODCAT_DEFAULT);
+}
+
+
 /***********************************************************************************************
  * HouseClass::Suggest_New_Object -- Determine what would the next buildable object be.        *
  *                                                                                             *
@@ -3062,9 +3074,9 @@ TechnoTypeClass const * HouseClass::Suggest_New_Object(ProductionQueue queue, bo
 		case RTTI_AIRCRAFT:
 		case RTTI_AIRCRAFTTYPE:
 			if (BuildAircraft != AIRCRAFT_NONE) {
-				return(AircraftTypes[BuildAircraft]);
+				techno = AircraftTypes[BuildAircraft];
 			}
-			return(NULL);
+			break;
 
 		/*
 		**	Unit construction is based on the rule that up to twice the number required
@@ -3073,9 +3085,9 @@ TechnoTypeClass const * HouseClass::Suggest_New_Object(ProductionQueue queue, bo
 		case RTTI_UNIT:
 		case RTTI_UNITTYPE:
 			if (BuildUnit != UNIT_NONE) {
-				return(UnitTypes[BuildUnit]);
+				techno = UnitTypes[BuildUnit];
 			}
-			return(NULL);
+			break;
 
 		/*
 		**	Infantry construction is based on the rule that up to twice the number required
@@ -3084,19 +3096,24 @@ TechnoTypeClass const * HouseClass::Suggest_New_Object(ProductionQueue queue, bo
 		case RTTI_INFANTRY:
 		case RTTI_INFANTRYTYPE:
 			if (BuildInfantry != INFANTRY_NONE) {
-				return(InfantryTypes[BuildInfantry]);
+				techno = InfantryTypes[BuildInfantry];
 			}
-			return(NULL);
+			break;
 
 		/*
-		**	Building construction is based upon the preconstruction list.
+		**	Building construction is based upon the preconstruction list. The one building
+		**	choice starts in whichever of the building queues its type belongs to.
 		*/
 		case RTTI_BUILDING:
 		case RTTI_BUILDINGTYPE:
-			if (BuildStructure != STRUCT_NONE) {
+			if (BuildStructure != STRUCT_NONE && BuildingTypes[BuildStructure]->Production_Queue().Category == queue.Category) {
 				return(BuildingTypes[BuildStructure]);
 			}
 			return(NULL);
+	}
+
+	if (techno == NULL || queue.Category != PRODCAT_DEFAULT || !Computer_Factories_Build(*techno)) {
+		return(NULL);
 	}
 	return(techno);
 }
@@ -4435,7 +4452,7 @@ bool HouseClass::AI_Raise_Money(UrgencyType urgency)
 			BuildInfantry = INFANTRY_NONE;
 			BuildAircraft = AIRCRAFT_NONE;
 			BuildStructure = STRUCT_NONE;
-			if (can_build_harvester) {
+			if (can_build_harvester && Computer_Factories_Build(*harvester)) {
 				BuildUnit = harvester->HeapID;
 				ProductionMode = UNITS;
 			} else {
@@ -4652,7 +4669,7 @@ int HouseClass::AI_Unit(void)
 	*/
 	if (IQ >= Rule->IQHarvester && !IsTiberiumShort && !Is_Human_Player() && ref * mult > harv) {
 		UnitTypeClass const * harvester = Get_Preferred(Rule->HarvesterUnit);
-		if (harvester != NULL && (unsigned int)harvester->Level <= (unsigned int)Control.TechLevel) {
+		if (harvester != NULL && (unsigned int)harvester->Level <= (unsigned int)Control.TechLevel && Computer_Factories_Build(*harvester)) {
 			BuildUnit = harvester->HeapID;
 			return(TICKS_PER_SECOND);
 		}
@@ -4714,7 +4731,7 @@ int HouseClass::AI_Unit(void)
 	std::vector<UnitType> bestlist;
 	bestlist.reserve(UnitTypes.Count());
 	for (UnitType type = UnitType(0); type < UnitTypes.Count(); type++) {
-		if (counter[type] > 0 && Can_Build(UnitTypes[type], false, false) && UnitTypes[type]->Cost_Of(this) <= Available_Money()) {
+		if (counter[type] > 0 && Computer_Factories_Build(*UnitTypes[type]) && Can_Build(UnitTypes[type], false, false) && UnitTypes[type]->Cost_Of(this) <= Available_Money()) {
 			if (bestval == -1 || bestval < counter[type]) {
 				bestval = counter[type];
 				bestlist.clear();
@@ -4818,7 +4835,7 @@ int HouseClass::AI_Infantry(void)
 	std::vector<InfantryType> bestlist;
 	bestlist.reserve(InfantryTypes.Count());
 	for (InfantryType type = InfantryType(0); type < InfantryTypes.Count(); type++) {
-		if (counter[type] > 0 && Can_Build(InfantryTypes[type], false, false) && InfantryTypes[type]->Cost_Of(this) <= Available_Money()) {
+		if (counter[type] > 0 && Computer_Factories_Build(*InfantryTypes[type]) && Can_Build(InfantryTypes[type], false, false) && InfantryTypes[type]->Cost_Of(this) <= Available_Money()) {
 			if (bestval == -1 || bestval < counter[type]) {
 				bestval = counter[type];
 				bestlist.clear();
@@ -4921,7 +4938,7 @@ int HouseClass::AI_Aircraft(void)
 	std::vector<AircraftType> bestlist;
 	bestlist.reserve(AircraftTypes.Count());
 	for (AircraftType type = AircraftType(0); type < AircraftTypes.Count(); type++) {
-		if (counter[type] > 0 && Can_Build(AircraftTypes[type], false, false) && AircraftTypes[type]->Cost_Of(this) <= Available_Money()) {
+		if (counter[type] > 0 && Computer_Factories_Build(*AircraftTypes[type]) && Can_Build(AircraftTypes[type], false, false) && AircraftTypes[type]->Cost_Of(this) <= Available_Money()) {
 			if (bestval == -1 || bestval < counter[type]) {
 				bestval = counter[type];
 				bestlist.clear();

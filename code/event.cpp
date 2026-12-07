@@ -128,6 +128,7 @@ namespace {
 		"alliance the match does not allow",
 		"invalid grant house",
 		"control grant the match does not allow",
+		"invalid production category",
 	};
 
 	static_assert(ARRAY_SIZE(RejectReasonNames) == (int)Reason::Count);
@@ -160,6 +161,7 @@ namespace {
 			case Reason::MissionNotAllowed:
 			case Reason::AllianceNotAllowed:
 			case Reason::InvalidGrantHouse:
+			case Reason::InvalidProductionCategory:
 				return(true);
 
 			default:
@@ -229,6 +231,20 @@ namespace {
 			return(Production_Type_Is_Valid(type));
 		}
 		return(Fetch_Techno_Type(type, id) != NULL);
+	}
+
+
+	/// <summary>
+	/// Accepts a production category that exists and, when the type and heap index name an
+	/// object type, is the category that type is built in.
+	/// </summary>
+	bool Production_Category_Is_Valid(RTTIType type, int id, std::uint8_t category)
+	{
+		if (category >= PRODCAT_COUNT) {
+			return(false);
+		}
+		TechnoTypeClass const * techno = Fetch_Techno_Type(type, id);
+		return(techno == NULL || techno->Production_Queue().Category == category);
 	}
 }
 
@@ -580,7 +596,7 @@ EventClass::EventClass(int index, TargetClass src, MissionType mission, TargetCl
  *                                                                                             *
  * INPUT:   type     -- The event type of this object.                                         *
  *                                                                                             *
- *          object   -- The object type number.                                                *
+ *          queue    -- The object's kind and production category.                             *
  *                                                                                             *
  *          id       -- The object sub-type number.                                            *
  *                                                                                             *
@@ -591,15 +607,16 @@ EventClass::EventClass(int index, TargetClass src, MissionType mission, TargetCl
  * HISTORY:                                                                                    *
  *   05/18/1995 JLB : Created.                                                                 *
  *=============================================================================================*/
-EventClass::EventClass(int index, unsigned char type, RTTIType object, int id) : EventClass()
+EventClass::EventClass(int index, unsigned char type, ProductionQueue queue, int id) : EventClass()
 {
 	DebugString("Adding event %s\n", EventNames[type]);
 
 	if (index >= 0) {
 		ID = index;
 		Type = type;
-		Data.Specific.Type = object;
+		Data.Specific.Type = queue.Kind;
 		Data.Specific.ID = id;
+		Data.Specific.Category = std::uint8_t(queue.Category);
 		Frame = ::Frame;
 	} else {
 		ID = -1;
@@ -612,16 +629,17 @@ EventClass::EventClass(int index, unsigned char type, RTTIType object, int id) :
 /// <summary>
 /// Builds an event that abandons count items of one type, the queued copies first.
 /// </summary>
-EventClass::EventClass(int index, unsigned char type, RTTIType object, int id, int count) : EventClass()
+EventClass::EventClass(int index, unsigned char type, ProductionQueue queue, int id, int count) : EventClass()
 {
 	DebugString("Adding event %s\n", EventNames[type]);
 
 	if (index >= 0) {
 		ID = index;
 		Type = type;
-		Data.AbandonCount.Type = object;
+		Data.AbandonCount.Type = queue.Kind;
 		Data.AbandonCount.ID = id;
 		Data.AbandonCount.Count = count;
+		Data.AbandonCount.Category = std::uint8_t(queue.Category);
 		Frame = ::Frame;
 	} else {
 		ID = -1;
@@ -639,8 +657,8 @@ EventClass::EventClass(int index, unsigned char type, RTTIType object, int id, i
  *                                                                                             *
  * INPUT:   type     -- The event type for this object.                                        *
  *                                                                                             *
- *          object   -- The object type number (actual object is probably inferred from the    *
- *                      sidebar data).                                                         *
+ *          queue    -- The object's kind and production category (actual object is            *
+ *                      probably inferred from the sidebar data).                              *
  *                                                                                             *
  *          cell     -- The cell location where this event is to occur.                        *
  *                                                                                             *
@@ -651,15 +669,16 @@ EventClass::EventClass(int index, unsigned char type, RTTIType object, int id, i
  * HISTORY:                                                                                    *
  *   05/18/1995 JLB : Created.                                                                 *
  *=============================================================================================*/
-EventClass::EventClass(int index, unsigned char type, RTTIType object, Cell const & cell) : EventClass()
+EventClass::EventClass(int index, unsigned char type, ProductionQueue queue, Cell const & cell) : EventClass()
 {
 	DebugString("Adding event %s\n", EventNames[type]);
 
 	if (index >= 0) {
 		ID = index;
 		Type = type;
-		Data.Place.Type = object;
+		Data.Place.Type = queue.Kind;
 		Data.Place.Where = cell;
+		Data.Place.Category = std::uint8_t(queue.Category);
 		Frame = ::Frame;
 	} else {
 		ID = -1;
@@ -1046,14 +1065,20 @@ void EventClass::Execute_ANIMATION(void)
 
 
 /// <summary>
-/// Places the object waiting in the sender's factory for the given type: a building on the
-/// given cell, or anything at its factory's exit when the cell is CELL_NONE.
+/// Places the object waiting in the sender's factory for the given production queue: a
+/// building on the given cell, or anything at its factory's exit when the cell is CELL_NONE.
 /// </summary>
 void EventClass::Execute_PLACE(void)
 {
+	if (Data.Place.Category >= PRODCAT_COUNT) {
+		Reject(RejectReason::InvalidProductionCategory, Data.Place.Category);
+		return;
+	}
+
 	HouseClass * house = Houses[ID];
 	Cell const cell(Data.Place.Where.X, Data.Place.Where.Y);
-	FactoryClass * factory = house->Fetch_Factory(ProductionQueue(Data.Place.Type, PRODCAT_DEFAULT));
+	ProductionQueue const queue(Data.Place.Type, ProdCategoryType(Data.Place.Category));
+	FactoryClass * factory = house->Fetch_Factory(queue);
 	TechnoClass const * object = factory != NULL && factory->Has_Completed() ? factory->Get_Object() : NULL;
 
 	// A placement the house cannot make at all passes, because placing it does nothing.
@@ -1073,7 +1098,7 @@ void EventClass::Execute_PLACE(void)
 			return;
 		}
 	}
-	house->Place_Object(ProductionQueue(Data.Place.Type, PRODCAT_DEFAULT), cell);
+	house->Place_Object(queue, cell);
 }
 
 
@@ -1082,6 +1107,10 @@ void EventClass::Execute_PRODUCE(void)
 	HouseClass * house = Houses[ID];
 	if (!Production_Selector_Is_Valid(Data.Specific.Type, Data.Specific.ID, false)) {
 		Reject(RejectReason::InvalidProductionSelector, Data.Specific.ID);
+		return;
+	}
+	if (!Production_Category_Is_Valid(Data.Specific.Type, Data.Specific.ID, Data.Specific.Category)) {
+		Reject(RejectReason::InvalidProductionCategory, Data.Specific.Category);
 		return;
 	}
 	if (Session.Is_Network_Game() && !house->Can_Order_Production(Fetch_Techno_Type(Data.Specific.Type, Data.Specific.ID))) {
@@ -1094,7 +1123,11 @@ void EventClass::Execute_PRODUCE(void)
 
 void EventClass::Execute_SUSPEND(void)
 {
-	Houses[ID]->Suspend_Production(ProductionQueue(Data.Specific.Type, PRODCAT_DEFAULT));
+	if (!Production_Category_Is_Valid(Data.Specific.Type, Data.Specific.ID, Data.Specific.Category)) {
+		Reject(RejectReason::InvalidProductionCategory, Data.Specific.Category);
+		return;
+	}
+	Houses[ID]->Suspend_Production(ProductionQueue(Data.Specific.Type, ProdCategoryType(Data.Specific.Category)));
 }
 
 
@@ -1104,7 +1137,11 @@ void EventClass::Execute_ABANDON(void)
 		Reject(RejectReason::InvalidProductionSelector, Data.Specific.ID);
 		return;
 	}
-	Houses[ID]->Abandon_Production(ProductionQueue(Data.Specific.Type, PRODCAT_DEFAULT), Data.Specific.ID);
+	if (!Production_Category_Is_Valid(Data.Specific.Type, Data.Specific.ID, Data.Specific.Category)) {
+		Reject(RejectReason::InvalidProductionCategory, Data.Specific.Category);
+		return;
+	}
+	Houses[ID]->Abandon_Production(ProductionQueue(Data.Specific.Type, ProdCategoryType(Data.Specific.Category)), Data.Specific.ID);
 }
 
 
@@ -1115,12 +1152,16 @@ void EventClass::Execute_ABANDON_COUNT(void)
 		Reject(RejectReason::InvalidProductionSelector, Data.AbandonCount.ID);
 		return;
 	}
+	if (!Production_Category_Is_Valid(Data.AbandonCount.Type, Data.AbandonCount.ID, Data.AbandonCount.Category)) {
+		Reject(RejectReason::InvalidProductionCategory, Data.AbandonCount.Category);
+		return;
+	}
 	if (Data.AbandonCount.Count < 1 || Data.AbandonCount.Count > Rule->MaximumQueuedObjects + 1) {
 		Reject(RejectReason::InvalidAbandonCount, Data.AbandonCount.Count);
 		return;
 	}
 	for (int abandoned = 0; abandoned < Data.AbandonCount.Count; abandoned++) {
-		Houses[ID]->Abandon_Production(ProductionQueue(Data.AbandonCount.Type, PRODCAT_DEFAULT), Data.AbandonCount.ID);
+		Houses[ID]->Abandon_Production(ProductionQueue(Data.AbandonCount.Type, ProdCategoryType(Data.AbandonCount.Category)), Data.AbandonCount.ID);
 	}
 }
 

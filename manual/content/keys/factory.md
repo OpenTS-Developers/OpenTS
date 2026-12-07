@@ -14,7 +14,7 @@ Write `UnitType`, `InfantryType`, `AircraftType` or `BuildingType` to make the s
 Factory=UnitType
 ```
 
-A player's house has one production slot for each of these four kinds. All its structures that name the same kind share that slot, so they build one object at a time between them. A second such structure can shorten build times instead, depending on [`MultipleFactory`](/keys/multiplefactory/); see [More than one factory](/systems/production/#more-than-one-factory).
+A player's house has one production slot for each of these four kinds, plus one for naval vehicles and one for defenses when [`Naval=`](/keys/naval/) or [`ProductionCategory=`](/keys/productioncategory/) puts types there. All its structures that build for the same slot share it, so they build one object at a time between them. A second such structure can shorten build times instead, depending on [`MultipleFactory`](/keys/multiplefactory/); see [More than one factory](/systems/production/#more-than-one-factory).
 
 A computer house has no shared slot. Each of its factories builds separately, choosing whatever the house wants next of that kind.
 

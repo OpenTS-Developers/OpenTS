@@ -33,6 +33,7 @@
 #pragma once
 
 #include "coord.h"
+#include "prodqueue.h"
 #include "special.h"
 #include "target.h"
 
@@ -189,15 +190,18 @@ class EventClass
 			struct {
 				RTTIType		Type;
 				int			ID;
+				std::uint8_t	Category;	// A ProdCategoryType.
 			} Specific;
 			struct {
 				RTTIType		Type;
 				int			ID;
 				int			Count;	// How many to abandon, the one in progress last.
+				std::uint8_t	Category;	// A ProdCategoryType.
 			} AbandonCount;
 			struct {
 				RTTIType		Type;
 				xCell			Where;
+				std::uint8_t	Category;	// A ProdCategoryType.
 			} Place;
 			struct {
 				int			ID;
@@ -274,9 +278,9 @@ class EventClass
 
 		EventClass(int index, TargetClass src, MissionType mission, TargetClass target, TargetClass destination, SpeedType speed, MPHType maxspeed);
 
-		EventClass(int index, unsigned char type, RTTIType object, int id);
-		EventClass(int index, unsigned char type, RTTIType object, int id, int count);
-		EventClass(int index, unsigned char type, RTTIType object, Cell const & cell);
+		EventClass(int index, unsigned char type, ProductionQueue queue, int id);
+		EventClass(int index, unsigned char type, ProductionQueue queue, int id, int count);
+		EventClass(int index, unsigned char type, ProductionQueue queue, Cell const & cell);
 		EventClass(int index, unsigned char type, int id, Cell const & cell);
 		EventClass(int index, AnimType anim, HousesType owner, Coord const & coord);
 		EventClass(int index, unsigned char type, void *ptr, unsigned int size);
@@ -319,6 +323,7 @@ class EventClass
 			AllianceNotAllowed,
 			InvalidGrantHouse,
 			ControlGrantNotAllowed,
+			InvalidProductionCategory,
 			Count,
 		};
 

@@ -22,10 +22,14 @@ struct ProductionQueue {
 	constexpr ProductionQueue(void) = default;
 	constexpr ProductionQueue(RTTIType kind, ProdCategoryType category) : Kind(kind), Category(category) {}
 
-	// Returns the slot in a house's factory table, or -1 for a kind no factory builds.
-	// Slots keep the order a save stores a house's factories in.
+	// Returns the slot in a house's factory table, or -1 for a kind no factory builds or a
+	// category out of range. Slots keep the order a save stores a house's factories in.
 	constexpr int Index(void) const
 	{
+		if (Category < PRODCAT_FIRST || Category >= PRODCAT_COUNT) {
+			return(-1);
+		}
+
 		int kind = -1;
 		switch (Kind) {
 			case RTTI_AIRCRAFT:
@@ -67,6 +71,13 @@ struct ProductionQueue {
 	RTTIType Kind = RTTI_NONE;
 	ProdCategoryType Category = PRODCAT_DEFAULT;
 };
+
+
+// Saves store a house's factories in slot order, so the default category keeps the first slots.
+static_assert(ProductionQueue(RTTI_AIRCRAFTTYPE, PRODCAT_DEFAULT).Index() == 0);
+static_assert(ProductionQueue(RTTI_INFANTRYTYPE, PRODCAT_DEFAULT).Index() == 1);
+static_assert(ProductionQueue(RTTI_UNITTYPE, PRODCAT_DEFAULT).Index() == 2);
+static_assert(ProductionQueue(RTTI_BUILDINGTYPE, PRODCAT_DEFAULT).Index() == 3);
 
 
 // The queues one factory building serves: at most one per category.

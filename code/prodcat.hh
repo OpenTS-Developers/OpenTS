@@ -12,7 +12,10 @@
 
 // A production category splits one object kind into independent production queues.
 enum ProdCategoryType {
+	PRODCAT_NONE = -1,
 	PRODCAT_DEFAULT,
+	PRODCAT_NAVAL,
+	PRODCAT_DEFENSE,
 
 	PRODCAT_COUNT,
 	PRODCAT_FIRST = 0

@@ -75,6 +75,9 @@ class UnitTypeClass : public TechnoTypeClass
 		 */
 		bool IsToVeinHarvest;
 
+		// Naval=: a naval vehicle is built at a naval factory unless ProductionCategory= says otherwise.
+		bool IsNaval;
+
 		/*
 		**	If this unit has a firing animation, this flag is true. Infantry and some special
 		**	vehicles are the ones with firing animations.

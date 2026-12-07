@@ -15380,6 +15380,37 @@ NavComQueueLineThick:
       source: code/uicontrol.cpp
       guard: null
     level: UIControlsClass
+Naval:
+  key: Naval
+  scopes:
+  - applies_to: *id004
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: boolean
+    status: needs_review
+    _provenance:
+      default_candidate: 'no'
+      declared_in: BuildingTypeClass
+      member: IsNaval
+      source: code/builtype.cpp
+      guard: null
+    level: BuildingTypeClass
+  - applies_to: *id015
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: boolean
+    status: needs_review
+    _provenance:
+      default_candidate: 'no'
+      declared_in: UnitTypeClass
+      member: IsNaval
+      source: code/unittype.cpp
+      guard: null
+    level: UnitTypeClass
 NewINIFormat:
   key: NewINIFormat
   scopes:
@@ -17686,6 +17717,23 @@ ProductionAnimZAdjust:
       source: code/builtype.cpp
       guard: null
     level: BuildingTypeClass
+ProductionCategory:
+  key: ProductionCategory
+  scopes:
+  - applies_to: *id003
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: prodcategorytype
+    status: generated
+    _provenance:
+      default_candidate: null
+      declared_in: TechnoTypeClass
+      member: category
+      source: code/techtype.cpp
+      guard: null
+    level: TechnoTypeClass
 Projectile:
   key: Projectile
   scopes:

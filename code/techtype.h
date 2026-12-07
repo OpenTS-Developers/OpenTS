@@ -506,6 +506,9 @@ class TechnoTypeClass : public ObjectTypeClass
 		 */
 		std::optional<bool> IsImmuneToEMP;
 
+		// The production category ProductionCategory= names, if set.
+		std::optional<ProdCategoryType> ProductionCategory;
+
 		/*
 		 * If this object mends itself while it stands on tiberium, then this flag will be
 		 * true. It recovers a repair step at the interval given by the TiberiumHeal rule, and
@@ -777,6 +780,7 @@ class TechnoTypeClass : public ObjectTypeClass
 		virtual void Compute_CRC(CRCEngine & crc) const override;
 		bool Is_Two_Shooter(void) const;
 		virtual bool Is_Immune_To_EMP(void) const;
+		virtual ProductionQueue Production_Queue(void) const override;
 		virtual bool Legal_Placement(Cell const & pos, HouseClass * house) const;
 		virtual int Raw_Cost(void) const;
 		int Max_Passengers(void) const {return(MaxPassengers);}

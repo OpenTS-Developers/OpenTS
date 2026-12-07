@@ -244,6 +244,7 @@ BuildingTypeClass::BuildingTypeClass(char const * ininame) :
 	FoundationFace(FACING_NONE),
 	Adjacent(3),
 	ToBuild(RTTI_NONE),
+	IsNaval(false),
 	ExitCoordinate(0, 0, 0),
 	ExitList(NULL),
 	StartFace(DIR_N),
@@ -1231,6 +1232,7 @@ bool BuildingTypeClass::Read_INI(CCINIClass const & ini)
 		AuxSound1 = ini.Get_VocType(Name(), "DeploySound", AuxSound1);
 		AuxSound2 = ini.Get_VocType(Name(), "UndeploySound", AuxSound2);
 		ToBuild = ini.Get_RTTIType(Name(), "Factory", ToBuild);
+		IsNaval = ini.Get_Bool(Name(), "Naval", IsNaval);
 		FreeUnit = ini.Get_Foot_Type(Name(), "FreeUnit", FreeUnit);
 		IsHoverPad = ini.Get_Bool(Name(), "HoverPad", IsHoverPad);
 		IsTemple = ini.Get_Bool(Name(), "IsTemple", IsTemple);
@@ -1727,6 +1729,7 @@ void BuildingTypeClass::Compute_CRC(CRCEngine & crc) const
 	if (FreeUnit != NULL) crc(FreeUnit->Fetch_ID());
 	crc(Adjacent);
 	crc(ToBuild);
+	crc(IsNaval);
 	crc(ExitCoordinate.X);
 	crc(ExitCoordinate.Y);
 	crc(ExitCoordinate.Z);
@@ -1902,6 +1905,7 @@ void BuildingTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(FoundationFace);
 	stream.Serialize(Adjacent);
 	stream.Serialize(ToBuild);
+	stream.Serialize(IsNaval);
 	stream.Serialize(ExitCoordinate);
 	// ExitList -- a shared exit table, re-attached by size as this loads.
 	stream.Serialize(StartFace);
@@ -2224,6 +2228,34 @@ bool BuildingTypeClass::Is_Mobile_Deployer(void) const
 bool BuildingTypeClass::Is_Immune_To_EMP(void) const
 {
 	return(IsImmuneToEMP.value_or(IsCoreDefender));
+}
+
+
+/// <summary>
+/// Reports whether this building is a factory for the queue. A vehicle factory serves the
+/// naval category when it has Naval=yes and the default category otherwise, a building factory
+/// serves the default and defense categories, and any other factory serves the default
+/// category. Queue kinds compare as Factory= is written, so Factory=Unit never serves the
+/// UnitType queue.
+/// </summary>
+bool BuildingTypeClass::Serves_Queue(ProductionQueue queue) const
+{
+	if (ToBuild == RTTI_NONE || queue.Kind != ToBuild) {
+		return(false);
+	}
+
+	switch (ToBuild) {
+		case RTTI_UNIT:
+		case RTTI_UNITTYPE:
+			return(queue.Category == (IsNaval ? PRODCAT_NAVAL : PRODCAT_DEFAULT));
+
+		case RTTI_BUILDING:
+		case RTTI_BUILDINGTYPE:
+			return(queue.Category == PRODCAT_DEFAULT || queue.Category == PRODCAT_DEFENSE);
+
+		default:
+			return(queue.Category == PRODCAT_DEFAULT);
+	}
 }
 
 
