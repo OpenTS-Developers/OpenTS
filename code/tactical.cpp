@@ -72,6 +72,7 @@
 #include "side.h"
 
 #include <utility>
+#include <vector>
 
 
 extern Point2D Lerp(Point2D const & a, Point2D const & b, float t);
@@ -2715,22 +2716,6 @@ void Tactical::Update_Visible_Cells(void)
 
 
 /// <summary>
-/// Computes an object's on-screen pixel position, clip-tests it against the tactical window
-/// (with a 6-tile edge zone), and if visible draws its pre- and post-render decorations.
-/// </summary>
-/// <param name="object">The object whose pre- and post-render decorations are drawn.</param>
-/// <param name="cliprect">The clipping rectangle passed to the draw routines.</param>
-void Tactical::Draw_Render_Hooks(ObjectClass * object, Rect const & cliprect)
-{
-	Point2D pixel;
-	if (TacticalMap->Coord_To_Pixel(object->Center_Coord(), pixel)) {
-		object->Draw_Pre_Render(pixel, cliprect);
-		object->Draw_Post_Render(pixel, cliprect);
-	}
-}
-
-
-/// <summary>
 /// Draws the move flashes that belong in the display layer, in the order they started. A
 /// flash is not drawn while a delay between its loops pauses it, or while its type sets
 /// ShouldFogRemove and its cell is fogged.
@@ -2756,14 +2741,20 @@ static void Render_Move_Flashes(LayerType layer)
 
 /// <summary>
 /// Renders every object in each display layer (and, after the ground layer, the overlay sprites
-/// of placed buildings). Each object kind takes a slightly different path: buildings and static
-/// terrain draw only their selection brackets and decorations here (buildings additionally render
-/// their body), animating terrain and animations render normally unless fog hides them, and mobile
-/// objects run their pre-render hook, render their body, then run their post-render hook.
+/// of placed buildings). Animating terrain and animations are skipped while fog hides them, and
+/// static terrain is left to the cached tile surface. Selection boxes, health bars, pips and
+/// other post-render decorations are drawn after every layer, so no object covers them.
 /// </summary>
 /// <param name="forced">Forwarded to each object's Render to force a full redraw.</param>
 void Tactical::Draw_Objects(bool forced)
 {
+	struct Decorated {
+		ObjectClass * Object;
+		Point2D Pixel;
+	};
+	static std::vector<Decorated> decorated;
+	decorated.clear();
+
 	for (int layer = LAYER_FIRST; layer < LAYER_COUNT; layer++) {
 
 		// Move flashes are in no display layer; in the ground layer they go behind the objects.
@@ -2775,18 +2766,18 @@ void Tactical::Draw_Objects(bool forced)
 			ObjectClass * obj = DisplayClass::Layer[layer][index];
 			RTTIType rtti = obj->RTTI;
 
-			if (rtti == RTTI_BUILDING || (rtti == RTTI_TERRAIN && !((TerrainClass *)obj)->Is_Animating())) {
-
-				/*
-				 * Buildings and terrain that is standing still get their decorations drawn
-				 * here, but only the building renders its body. Terrain that never moves was
-				 * already laid into the cached tile surface by the background pass, so
-				 * drawing it a second time would merely cost time.
-				 */
-				Draw_Render_Hooks(obj,TacticalRect);
-				if (rtti == RTTI_BUILDING) {
-					obj->Render(TacticalRect, forced, true);
+			if (rtti == RTTI_BUILDING) {
+				Point2D pixel;
+				if (TacticalMap->Coord_To_Pixel(obj->Center_Coord(), pixel)) {
+					obj->Draw_Pre_Render(pixel, TacticalRect);
+					decorated.push_back({obj, pixel});
 				}
+				obj->Render(TacticalRect, forced, true);
+			}
+			else if (rtti == RTTI_TERRAIN && !((TerrainClass *)obj)->Is_Animating()) {
+
+				// Terrain that is standing still is already in the cached tile surface.
+				continue;
 			}
 			else if (rtti == RTTI_TERRAIN) {
 
@@ -2818,11 +2809,6 @@ void Tactical::Draw_Objects(bool forced)
 			}
 			else {
 
-				/*
-				 * Everything else is a mobile object, and mobile objects are drawn between
-				 * their two decoration hooks so that the shadow and the selection box end
-				 * up on the correct side of the body.
-				 */
 				if (rtti == RTTI_UNIT || rtti == RTTI_AIRCRAFT || rtti == RTTI_INFANTRY) {
 
 					/// The results of both calls are discarded.
@@ -2842,7 +2828,7 @@ void Tactical::Draw_Objects(bool forced)
 				if (TacticalMap->Coord_To_Pixel(obj->Center_Coord(), pixel)) {
 					obj->Draw_Pre_Render(pixel, TacticalRect);
 					obj->Render(TacticalRect, forced, false);
-					obj->Draw_Post_Render(pixel, TacticalRect);
+					decorated.push_back({obj, pixel});
 				}
 			}
 		}
@@ -2869,6 +2855,10 @@ void Tactical::Draw_Objects(bool forced)
 				}
 			}
 		}
+	}
+
+	for (Decorated const & entry : decorated) {
+		entry.Object->Draw_Post_Render(entry.Pixel, TacticalRect);
 	}
 }
 
