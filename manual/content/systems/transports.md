@@ -63,9 +63,9 @@ A vehicle transport first turns its rear toward an open neighboring cell, usuall
 
 An open cell is one that infantry could walk into, with room for another soldier and no structure, vehicle, other fixed obstacle or enemy in it.
 
-Passengers then leave one at a time. Each passenger tries the eight neighboring cells in turn, starting behind the transport, and takes the first cell it could drive or walk into. Cells under a bridge are skipped. Infantry take one of the spots that let several soldiers share a cell; a vehicle is placed at the center of its cell.
+Passengers then leave one at a time. Each passenger tries the eight neighboring cells in turn, starting behind the transport, and takes the first cell it could drive or walk into whose next cell in the same direction it could also enter. It is placed in the neighboring cell and then moves on into the next one, which leaves the neighboring cell free for the passenger after it. If no neighboring cell has an open cell beyond it, the passenger takes the first neighboring cell it could enter and stays there. Cells under a bridge are never taken. Infantry take one of the spots that let several soldiers share a cell; a vehicle is placed at the center of its cell.
 
-Each passenger that gets out moves into its cell. If the transport is on a team, the passenger joins that team.
+If the transport is on a team, each passenger that gets out joins that team.
 
 If a passenger finds no cell, it goes back aboard and the transport stops unloading. Everyone still aboard stays there.
 

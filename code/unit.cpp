@@ -3159,36 +3159,44 @@ int UnitClass::Do_MISSION_UNLOAD(void)
 					if (passenger != NULL) {
 						/// The 8 grid wrap is deferred until each facing is tested.
 						FacingType toface = (FacingType)(DirType((DirType(DIR_S)-DirType(DIR_STEP_256)).As_Int()) + PrimaryFacing.Current()).Round_To_8();
-						FacingType nextface = toface;
 						bool placed = false;
 						Cell newcell;
+						Cell destcell;
 
-						for (FacingType face = FACING_N; face < FACING_COUNT; face++, nextface++) {
-							FacingType newface = Facing_Add(nextface, FACING_0);
-							newcell = Adjacent_Cell(PositionCell, newface);
+						// The first pass only takes an exit whose next cell outward is also open, and
+						// sends the passenger on to that cell so the exit is free for the next one.
+						for (int pass = 0; pass < 2 && !placed; pass++) {
+							bool two_cells = (pass == 0);
+							FacingType nextface = toface;
 
-							if (passenger->Can_Enter_Cell(&Map[newcell], newface, Get_Cell_Height()) == MOVE_OK) {
-								if (Map[newcell].IsUnderBridge == false) {
-									Coord coord = newcell.As_Coord();
+							for (FacingType face = FACING_N; face < FACING_COUNT; face++, nextface++) {
+								FacingType newface = Facing_Add(nextface, FACING_0);
+								newcell = Adjacent_Cell(PositionCell, newface);
+								Cell beyond = Adjacent_Cell(newcell, newface);
 
-									// Sub-cell spots are for infantry. A vehicle left on one
-									// draws wrong and cannot dock a repair bay.
-									if (passenger->RTTI == RTTI_INFANTRY) {
-										coord = Map.Closest_Free_Spot(coord);
-									}
+								if (passenger->Can_Enter_Cell(&Map[newcell], newface, Get_Cell_Height()) != MOVE_OK) continue;
+								if (two_cells && passenger->Can_Enter_Cell(&Map[beyond], newface, Get_Cell_Height()) != MOVE_OK) continue;
+								if (Map[newcell].IsUnderBridge) continue;
 
-									ScenarioInit++;
-									placed = passenger->Unlimbo(coord, DirType(newface).As_Dir256());
-									ScenarioInit--;
-									break;
+								Coord coord = newcell.As_Coord();
+
+								// Sub-cell spots are for infantry. A vehicle left on one
+								// draws wrong and cannot dock a repair bay.
+								if (passenger->RTTI == RTTI_INFANTRY) {
+									coord = Map.Closest_Free_Spot(coord);
 								}
+
+								ScenarioInit++;
+								placed = passenger->Unlimbo(coord, DirType(newface).As_Dir256());
+								ScenarioInit--;
+								destcell = two_cells ? beyond : newcell;
+								break;
 							}
 						}
 
-
 						if (placed) {
 							passenger->Assign_Mission(MISSION_MOVE);
-							passenger->Assign_Destination(&Map[newcell]);
+							passenger->Assign_Destination(&Map[destcell]);
 							if (Team != NULL) {
 								Team->Add(passenger);
 							}
