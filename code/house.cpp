@@ -2715,7 +2715,8 @@ bool HouseClass::Place_Special_Blast(SuperWeaponType id, Cell const & cell)
 
 /// <summary>
 /// Sends each finished vehicle, aircraft and infantryman of this house out of a factory. One with no
-/// usable factory, or held at a factory with no free cell beside it, stays finished for the next call.
+/// usable factory, or one that cannot leave yet, stays finished for the next call; any other that
+/// fails to leave is canceled and refunded.
 /// </summary>
 void HouseClass::Place_Finished_Objects(void)
 {
@@ -2782,31 +2783,36 @@ bool HouseClass::Place_Object(ProductionQueue queue, Cell const & cell)
 				}
 
 				if (builder != NULL) {
-					int exit = builder->Exit_Object(tech);
-					if (exit == EXIT_LEFT || (exit == EXIT_BLOCKED && builder->RTTI == RTTI_BUILDING && ((BuildingClass *)builder)->Factory != NULL)) {
+					switch (builder->Exit_Object(tech)) {
+
+						/*
+						**	The object could not leave under it's own power. Just wait
+						**	until the player tries to place the object again.
+						*/
+						case EXIT_FAILED:
+							if (tech->RTTI != RTTI_BUILDING) {
+								DebugString("Failed to exit object from factory - refunding money\n");
+								Abandon_Production(queue, -1);
+							}
+							return(placed);
+
+						// The object cannot leave yet, so it stays finished and tries again on the next house update.
+						case EXIT_BLOCKED:
+							return(placed);
 
 						/*
 						**	Since the object has left the factory under its own power, delete
 						**	the production manager tied to this slot in the sidebar. Its job
 						**	has been completed.
 						*/
-						factory->Completed();
-						Abandon_Production(queue, -1);
-						placed = true;
-					} else if (exit == EXIT_BLOCKED && tech->RTTI == RTTI_UNIT && builder->RTTI == RTTI_BUILDING && ((BuildingClass *)builder)->Class->Places_Vehicles_Beside()) {
-
-						// The vehicle stays finished until a cell beside the factory is free.
-						return(placed);
-					} else {
-						/*
-						**	The object could not leave under it's own power. Just wait
-						**	until the player tries to place the object again.
-						*/
-						if (tech->RTTI != RTTI_BUILDING) {
-							DebugString("Failed to exit object from factory - refunding money\n");
+						case EXIT_LEFT:
+							factory->Completed();
 							Abandon_Production(queue, -1);
-						}
-						return(placed);
+							placed = true;
+							break;
+
+						default:
+							return(placed);
 					}
 				} else {
 					return(placed);

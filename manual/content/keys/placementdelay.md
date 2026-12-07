@@ -14,7 +14,7 @@ PlacementDelay=.25 ; a quarter of a minute, or 225 game frames
 
 The value is truncated to whole game frames.
 
-The wait applies only to a computer house, because only computer production is attached to a producing structure. A player's production never waits on this timer.
+The wait applies only to a computer house, because only computer production is attached to a producing structure. A player's production never waits on this timer: a player's finished object that cannot leave yet [tries again every game frame](/systems/production/#leaving-the-factory).
 
 When a finished object tries to leave the structure that built it, one of three things happens:
 
@@ -26,4 +26,5 @@ A temporary blockage is one of these:
 
 - A vehicle or infantry waits while the previous object is still leaving a structure that lets out one at a time, such as a barracks.
 - A vehicle waits while its war factory is still unloading the previous vehicle, unless the house owns another war factory of the same type that is neither building nor unloading. The new vehicle then leaves through that one.
+- A vehicle or infantry waits while every cell beside the structure that it could leave onto is taken, as when other objects stand all around a barracks.
 - A structure waits while [allied vehicles, infantry or aircraft stand on its foundation](/systems/ai-base-building/#clearing-the-site).

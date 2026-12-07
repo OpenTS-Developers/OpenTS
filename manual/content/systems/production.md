@@ -288,9 +288,7 @@ While every factory of its kind is switched off, a finished vehicle, aircraft or
 
 If no factory of the house could build the object any more, even a switched-off one, clicking its cameo cancels and refunds the order, and EVA reports that there is no factory.
 
-An exit attempt either succeeds, is temporarily blocked, or fails permanently. Success releases the object and clears the slot. For a player's vehicle, aircraft or infantryman, either kind of failure cancels and refunds the order, even a blockage the factory would soon have cleared. A structure is never canceled this way; it stays in the slot until it is placed.
-
-A player's vehicle that a vehicle factory without [`WeaponsFactory=yes`](/keys/weaponsfactory/) cannot place is the exception. It stays finished in the slot and leaves as soon as a cell beside the factory is free.
+An exit attempt either succeeds, is temporarily blocked, or fails permanently. Success releases the object and clears the slot. A player's vehicle or infantryman whose attempt is temporarily blocked stays finished in its slot and tries again every game frame, so it leaves as soon as the blockage clears. A permanent failure cancels and refunds the order. A structure is never canceled this way; it stays in the slot until it is placed.
 
 A structure placed by hand appears on the chosen cell, plays the placement sound and clears the placement cursor, unless the player has meanwhile moved placement mode to a structure from the other slot. A firestorm wall, or a structure that lays a wall overlay, also fills the gap between itself and a nearby wall of the same house. If the chosen cell refuses the structure, it stays in the slot.
 
@@ -299,18 +297,15 @@ How a factory lets an object out depends on the factory:
 - An aircraft appears on its pad. If the pad is already in radio contact with another aircraft, the new one appears at the edge of the playable area and flies in instead. During an ion storm, it appears on a nearby cell.
 - A [`WeaponsFactory=yes`](/keys/weaponsfactory/) structure opens its door and clears whatever stands on its exit cell. While it is still unloading the previous object, it passes the next one to another idle structure of the same type, which lets it out through its own exit. If no such structure is free, the attempt is temporarily blocked.
 - A `Factory=UnitType` structure with `WeaponsFactory=no`, other than a refinery, weeder, hospital or armory, places the vehicle on a free cell beside its footprint, facing away from the structure, and the vehicle then heads for the [rally point](#rally-points). The cells around the footprint are tried in turn, starting with the cell nearest the rally point, or the one at the footprint's south corner without a rally point, and alternating outward in both directions around the footprint. A cell qualifies when it is inside the playable area, the vehicle's [`MovementZone`](/keys/movementzone/) and [`SpeedType`](/keys/speedtype/) allow it, and nothing blocks it. If no cell qualifies, the attempt is temporarily blocked.
-- Every other factory moves the object out of its footprint to an exit cell beside it. If it finds no exit cell, the attempt fails permanently. A [`GDIBarracks=yes`](/keys/gdibarracks/) or [`NODBarracks=yes`](/keys/nodbarracks/) structure starts the object at its [`ExitCoord`](/keys/exitcoord/) offset when the exit cell is its door cell.
-- A factory lets out one vehicle or infantryman at a time. While it is still in radio contact with the last object to leave, the next attempt is temporarily blocked. [`Hospital=yes`](/keys/hospital/), [`Armory=yes`](/keys/armory/) and `WeaponsFactory=yes` structures are exempt.
-- A refinery or weeder cannot release what it produces. A vehicle briefly appears south-west of it and heads off to harvest, but the order is then canceled and refunded, which removes the vehicle again. Infantry fail the same way.
+- Every other factory moves the object out of its footprint to an exit cell beside it. If no exit cell is free, the attempt is temporarily blocked. A [`GDIBarracks=yes`](/keys/gdibarracks/) or [`NODBarracks=yes`](/keys/nodbarracks/) structure starts the object at its [`ExitCoord`](/keys/exitcoord/) offset when the exit cell is its door cell.
+- A factory lets out one vehicle or infantryman at a time. While it is in radio contact with another object, such as the last object to leave or a harvester unloading at a refinery, the next attempt is temporarily blocked. [`Hospital=yes`](/keys/hospital/), [`Armory=yes`](/keys/armory/) and `WeaponsFactory=yes` structures are exempt.
+- A refinery or weeder places a vehicle it produces south-west of itself, and the vehicle heads off to harvest. Infantry cannot leave a refinery or weeder, so that attempt fails permanently.
 
 A jumpjet infantryman whose route to the rally point calls for flight skips the exit cell and flies straight to the rally point. It releases the factory's radio contact at once, so the next object can leave. Other infantry, and jumpjets with a nearby rally point or none, walk to the exit cell as usual.
 
 For a computer house, an infantryman leaving through an exit cell moves to that cell first, and a vehicle placed beside its factory heads for the factory's rally point, if there is one. The base position its house chooses for the object is queued next and becomes the area it guards. If the house has no valid position, the infantryman only clears the factory, and the vehicle stops at the rally point or, without one, where it was placed.
 
-A computer house's factories retry exits on their own and treat the outcomes differently:
-
-- A temporary blockage waits [`PlacementDelay`](/keys/placementdelay/) minutes before the next attempt.
-- A permanent failure cancels and refunds the order.
+A computer house's factory also keeps a temporarily blocked object finished and cancels and refunds one that fails permanently, but it waits [`PlacementDelay`](/keys/placementdelay/) minutes before each new attempt instead of trying every game frame.
 
 A computer factory never keeps a build on hold. If its build is put on hold or suspended, the factory cancels and refunds it.
 

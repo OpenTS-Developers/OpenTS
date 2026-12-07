@@ -3117,8 +3117,6 @@ ExitResultType BuildingClass::Exit_Aircraft_From_Map_Edge(TechnoClass * base)
 
 ExitResultType BuildingClass::Exit_From_Weapons_Factory(TechnoClass * base)
 {
-	base->ArchiveTarget = Rally_Destination_For(base, Exit_Coord().As_Cell());
-
 	if (Mission == MISSION_UNLOAD) {
 		for (int index = 0; index < Buildings.Count(); index++) {
 			BuildingClass * bldg = Buildings[index];
@@ -3134,6 +3132,9 @@ ExitResultType BuildingClass::Exit_From_Weapons_Factory(TechnoClass * base)
 		}
 		return(EXIT_BLOCKED);	// fail while we're still unloading previous
 	}
+
+	base->ArchiveTarget = Rally_Destination_For(base, Exit_Coord().As_Cell());
+
 	ScenarioInitScope scenarioinit;
 	if (base->Unlimbo(Exit_Coord(), DIR_E)) {
 		base->Mark(MARK_UP);
@@ -3188,9 +3189,10 @@ ExitResultType BuildingClass::Exit_From_Unit_Factory(TechnoClass * base)
 {
 	Cell cell;
 
+	// Objects standing on the exit cells may move away, so the object waits for a free one.
 	Cell exitcell = Find_Exit_Cell(base);
 	if (exitcell == CELL_NONE) {
-		return(EXIT_FAILED);
+		return(EXIT_BLOCKED);
 	}
 
 	Dir256 dir = ::Direction(Center_Coord(), Coord(exitcell)).As_Dir256();
@@ -3261,9 +3263,10 @@ ExitResultType BuildingClass::Exit_From_Barracks(TechnoClass * base)
 	base->ArchiveTarget = Rally_Point_For(base);
 	Coord exitcoord;
 
+	// Objects standing on the exit cells may move away, so the object waits for a free one.
 	Cell exitcell = Find_Exit_Cell(base);
 	if (exitcell == CELL_NONE) {
-		return(EXIT_FAILED);
+		return(EXIT_BLOCKED);
 	}
 
 	Coord exitcellcoord(exitcell);
@@ -3362,7 +3365,7 @@ ExitResultType BuildingClass::Exit_From_Refinery(TechnoClass * base)
 
 	/*
 	 * A unit exits a refinery to the south west corner and heads off to
-	 * harvest. Infantry just scatters out.
+	 * harvest. Infantry cannot leave.
 	 */
 	if (base->Fetch_RTTI() == RTTI_UNIT) {
 
@@ -3372,6 +3375,7 @@ ExitResultType BuildingClass::Exit_From_Refinery(TechnoClass * base)
 		if (base->Unlimbo(Coord(Adjacent_Cell(cell, FACING_S), 0), DIR_SW)) {
 			base->PrimaryFacing.Set(DirType(DIR_S));
 			base->Assign_Mission(MISSION_HARVEST);
+			return(EXIT_LEFT);
 		}
 
 	} else {
