@@ -53,7 +53,7 @@ A vehicle ordered onto a transport that another passenger is boarding moves to a
 
 Several infantry can be sent to a transport that has room for only one of them. Only those that still fit when they arrive get in.
 
-A passenger that passes is taken off the map into the hold. An infantry passenger that is refused steps aside and stands guard.
+A passenger that passes is taken off the map into the hold. A passenger that is refused on arrival moves off the transport's cell and stands guard.
 
 ## Unloading
 

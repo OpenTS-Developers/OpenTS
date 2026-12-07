@@ -2166,6 +2166,13 @@ void UnitClass::Per_Cell_Process(PCPType why)
 				Limbo();
 				techno->Cargo.Attach(this);
 				Hidden();
+			} else {
+
+				// The hold filled up on the way here, so drive off the transport's cell.
+				Transmit_Message(RADIO_OVER_OUT, techno);
+				Assign_Destination(NULL);
+				Assign_Mission(MISSION_GUARD);
+				Scatter(COORD_NONE, true, true);
 			}
 			BEnd(BENCH_PCP);
 			return;
