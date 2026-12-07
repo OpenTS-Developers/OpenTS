@@ -515,7 +515,7 @@ class HouseClass : public AbstractClass
 		**	Records the number of factories active for each production queue. This value is
 		**	used to regulate the speed of production.
 		*/
-		int QueueFactories[ProductionQueue::COUNT];
+		int QueueFactories[ProductionQueueType::COUNT];
 
 		/*
 		**	This is the accumulation of the total power and drain factors. From these
@@ -529,7 +529,7 @@ class HouseClass : public AbstractClass
 		**	For human controlled houses, only one object per production queue can be
 		**	produced at any one instant. These factory objects control this production.
 		*/
-		FactoryClass * QueueFactory[ProductionQueue::COUNT];
+		FactoryClass * QueueFactory[ProductionQueueType::COUNT];
 
 		/*
 		**	This target value specifies where the flag is located. It might be a cell
@@ -748,8 +748,8 @@ class HouseClass : public AbstractClass
 		void End_Control_Grants(HouseClass * house);
 		int Total_Kills(void) const;
 		void Super_Weapon_Handler(void);
-		int * Factory_Counter(ProductionQueue queue);
-		int Factory_Count(ProductionQueue queue) const;
+		int * Factory_Counter(ProductionQueueType queue);
+		int Factory_Count(ProductionQueueType queue) const;
 		DiffType Assign_Handicap(DiffType handicap);
 		AbstractClass * Find_Juicy_Target(Coord const & coord) const;
 		Cell Where_To_Go(FootClass const * object) const;
@@ -759,9 +759,9 @@ class HouseClass : public AbstractClass
 		ZoneType Which_Zone(Cell const & cell) const;
 		Cell Find_Cell_In_Zone(TechnoClass const * techno, ZoneType zone) const;
 		ProdFailType Begin_Production(RTTIType type, int id, bool resume=false);
-		ProdFailType Suspend_Production(ProductionQueue queue);
-		ProdFailType Abandon_Production(ProductionQueue queue, int id);
-		bool Place_Object(ProductionQueue queue, Cell const & cell);
+		ProdFailType Suspend_Production(ProductionQueueType queue);
+		ProdFailType Abandon_Production(ProductionQueueType queue, int id);
+		bool Place_Object(ProductionQueueType queue, Cell const & cell);
 		void Place_Finished_Objects(void);
 		bool Manual_Place(BuildingClass * builder, BuildingClass * object);
 		void Just_Built(TechnoClass * product);
@@ -852,15 +852,15 @@ class HouseClass : public AbstractClass
 		bool Can_Add_Waypoint_To_Path(void) const;
 
 		// Factory controls.
-		FactoryClass * Fetch_Factory(ProductionQueue queue) const;
-		void Set_Factory(ProductionQueue queue, FactoryClass * factory);
+		FactoryClass * Fetch_Factory(ProductionQueueType queue) const;
+		void Set_Factory(ProductionQueueType queue, FactoryClass * factory);
 		void Update_Production_Mode(RTTIType type);
 		void Production_Status_Changed(void) {IsRecalcNeeded = true;}
 
 		int Can_Build(ObjectTypeClass const * type, bool illegal, bool nofactory) const;
 		FactoryClass * Factory_Producing_This(ObjectTypeClass const * object) const;
 
-		TechnoTypeClass const * Suggest_New_Object(ProductionQueue queue, bool kennel=false) const;
+		TechnoTypeClass const * Suggest_New_Object(ProductionQueueType queue, bool kennel=false) const;
 		BuildingTypeClass const * Suggest_New_Building(void) const;
 		void Recalc_Center(void);
 		bool Does_Enemy_Building_Exist(StructType) const;
@@ -873,7 +873,7 @@ class HouseClass : public AbstractClass
 		void Adjust_Drain(int adjust);
 		void Update_Spied_Radar(HouseClass * house);
 		void Update_Spied_Power_Plants(void);
-		void Update_Factories(ProductionQueue queue);
+		void Update_Factories(ProductionQueueType queue);
 		void Update_Factories(BuildingTypeClass const & factory);
 		bool Has_Multiple_Factories(BuildingTypeClass const & factory) const;
 		double Power_Fraction(void) const;

@@ -498,7 +498,7 @@ bool TechnoTypeClass::Is_Immune_To_EMP(void) const
 /// ProductionCategory= names. Without that key a vehicle with Naval=yes is built in the naval
 /// category and any other type in the default one.
 /// </summary>
-ProductionQueue TechnoTypeClass::Production_Queue(void) const
+ProductionQueueType TechnoTypeClass::Production_Queue(void) const
 {
 	if (ProductionCategory.has_value()) {
 		return {RTTI, *ProductionCategory};

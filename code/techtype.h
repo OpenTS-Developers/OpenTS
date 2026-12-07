@@ -780,7 +780,7 @@ class TechnoTypeClass : public ObjectTypeClass
 		virtual void Compute_CRC(CRCEngine & crc) const override;
 		bool Is_Two_Shooter(void) const;
 		virtual bool Is_Immune_To_EMP(void) const;
-		virtual ProductionQueue Production_Queue(void) const override;
+		virtual ProductionQueueType Production_Queue(void) const override;
 		virtual bool Legal_Placement(Cell const & pos, HouseClass * house) const;
 		virtual int Raw_Cost(void) const;
 		int Max_Passengers(void) const {return(MaxPassengers);}

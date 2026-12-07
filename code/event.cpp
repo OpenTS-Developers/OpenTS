@@ -607,7 +607,7 @@ EventClass::EventClass(int index, TargetClass src, MissionType mission, TargetCl
  * HISTORY:                                                                                    *
  *   05/18/1995 JLB : Created.                                                                 *
  *=============================================================================================*/
-EventClass::EventClass(int index, unsigned char type, ProductionQueue queue, int id) : EventClass()
+EventClass::EventClass(int index, unsigned char type, ProductionQueueType queue, int id) : EventClass()
 {
 	DebugString("Adding event %s\n", EventNames[type]);
 
@@ -629,7 +629,7 @@ EventClass::EventClass(int index, unsigned char type, ProductionQueue queue, int
 /// <summary>
 /// Builds an event that abandons count items of one type, the queued copies first.
 /// </summary>
-EventClass::EventClass(int index, unsigned char type, ProductionQueue queue, int id, int count) : EventClass()
+EventClass::EventClass(int index, unsigned char type, ProductionQueueType queue, int id, int count) : EventClass()
 {
 	DebugString("Adding event %s\n", EventNames[type]);
 
@@ -669,7 +669,7 @@ EventClass::EventClass(int index, unsigned char type, ProductionQueue queue, int
  * HISTORY:                                                                                    *
  *   05/18/1995 JLB : Created.                                                                 *
  *=============================================================================================*/
-EventClass::EventClass(int index, unsigned char type, ProductionQueue queue, Cell const & cell) : EventClass()
+EventClass::EventClass(int index, unsigned char type, ProductionQueueType queue, Cell const & cell) : EventClass()
 {
 	DebugString("Adding event %s\n", EventNames[type]);
 
@@ -1077,7 +1077,7 @@ void EventClass::Execute_PLACE(void)
 
 	HouseClass * house = Houses[ID];
 	Cell const cell(Data.Place.Where.X, Data.Place.Where.Y);
-	ProductionQueue const queue(Data.Place.Type, ProdCategoryType(Data.Place.Category));
+	ProductionQueueType const queue(Data.Place.Type, ProdCategoryType(Data.Place.Category));
 	FactoryClass * factory = house->Fetch_Factory(queue);
 	TechnoClass const * object = factory != NULL && factory->Has_Completed() ? factory->Get_Object() : NULL;
 
@@ -1127,7 +1127,7 @@ void EventClass::Execute_SUSPEND(void)
 		Reject(RejectReason::InvalidProductionCategory, Data.Specific.Category);
 		return;
 	}
-	Houses[ID]->Suspend_Production(ProductionQueue(Data.Specific.Type, ProdCategoryType(Data.Specific.Category)));
+	Houses[ID]->Suspend_Production(ProductionQueueType(Data.Specific.Type, ProdCategoryType(Data.Specific.Category)));
 }
 
 
@@ -1141,7 +1141,7 @@ void EventClass::Execute_ABANDON(void)
 		Reject(RejectReason::InvalidProductionCategory, Data.Specific.Category);
 		return;
 	}
-	Houses[ID]->Abandon_Production(ProductionQueue(Data.Specific.Type, ProdCategoryType(Data.Specific.Category)), Data.Specific.ID);
+	Houses[ID]->Abandon_Production(ProductionQueueType(Data.Specific.Type, ProdCategoryType(Data.Specific.Category)), Data.Specific.ID);
 }
 
 
@@ -1161,7 +1161,7 @@ void EventClass::Execute_ABANDON_COUNT(void)
 		return;
 	}
 	for (int abandoned = 0; abandoned < Data.AbandonCount.Count; abandoned++) {
-		Houses[ID]->Abandon_Production(ProductionQueue(Data.AbandonCount.Type, ProdCategoryType(Data.AbandonCount.Category)), Data.AbandonCount.ID);
+		Houses[ID]->Abandon_Production(ProductionQueueType(Data.AbandonCount.Type, ProdCategoryType(Data.AbandonCount.Category)), Data.AbandonCount.ID);
 	}
 }
 

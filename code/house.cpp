@@ -1424,8 +1424,8 @@ void HouseClass::AI(void)
 	if (PlayerPtr == this) {
 
 		int groundfactories = 0;
-		for (int index = 0; index < ProductionQueue::COUNT; index++) {
-			if (ProductionQueue::At_Index(index).Kind != RTTI_AIRCRAFTTYPE) {
+		for (int index = 0; index < ProductionQueueType::COUNT; index++) {
+			if (ProductionQueueType::At_Index(index).Kind != RTTI_AIRCRAFTTYPE) {
 				groundfactories += QueueFactories[index];
 			}
 		}
@@ -2437,7 +2437,7 @@ ProdFailType HouseClass::Begin_Production(RTTIType type, int id, bool resume)
 		}
 	}
 
-	ProductionQueue const queue = tech->Production_Queue();
+	ProductionQueueType const queue = tech->Production_Queue();
 	fptr = Fetch_Factory(queue);
 
 	if (fptr == NULL) {
@@ -2528,7 +2528,7 @@ ProdFailType HouseClass::Begin_Production(RTTIType type, int id, bool resume)
  * HISTORY:                                                                                    *
  *   05/08/1995 JLB : Created.                                                                 *
  *=============================================================================================*/
-ProdFailType HouseClass::Suspend_Production(ProductionQueue queue)
+ProdFailType HouseClass::Suspend_Production(ProductionQueueType queue)
 {
 	FactoryClass * fptr = Fetch_Factory(queue);
 
@@ -2576,7 +2576,7 @@ ProdFailType HouseClass::Suspend_Production(ProductionQueue queue)
  * HISTORY:                                                                                    *
  *   05/08/1995 JLB : Created.                                                                 *
  *=============================================================================================*/
-ProdFailType HouseClass::Abandon_Production(ProductionQueue queue, int id)
+ProdFailType HouseClass::Abandon_Production(ProductionQueueType queue, int id)
 {
 	FactoryClass * fptr = Fetch_Factory(queue);
 
@@ -2720,14 +2720,14 @@ bool HouseClass::Place_Special_Blast(SuperWeaponType id, Cell const & cell)
 /// </summary>
 void HouseClass::Place_Finished_Objects(void)
 {
-	for (int index = 0; index < ProductionQueue::COUNT; index++) {
+	for (int index = 0; index < ProductionQueueType::COUNT; index++) {
 		FactoryClass * factory = QueueFactory[index];
 		if (factory == NULL || !factory->Has_Completed()) {
 			continue;
 		}
 		TechnoClass * product = factory->Get_Object();
 		if (product != NULL && product->RTTI != RTTI_BUILDING) {
-			Place_Object(ProductionQueue::At_Index(index), CELL_NONE);
+			Place_Object(ProductionQueueType::At_Index(index), CELL_NONE);
 		}
 	}
 }
@@ -2752,7 +2752,7 @@ void HouseClass::Place_Finished_Objects(void)
  * HISTORY:                                                                                    *
  *   05/18/1995 JLB : Created.                                                                 *
  *=============================================================================================*/
-bool HouseClass::Place_Object(ProductionQueue queue, Cell const & cell)
+bool HouseClass::Place_Object(ProductionQueueType queue, Cell const & cell)
 {
 	bool placed = false;
 	TechnoClass * tech = 0;
@@ -3038,7 +3038,7 @@ void HouseClass::Detach(AbstractClass const * target, bool all)
 		}
 	}
 
-	for (int index = 0; index < ProductionQueue::COUNT; index++) {
+	for (int index = 0; index < ProductionQueueType::COUNT; index++) {
 		if (QueueFactory[index] == target) {
 			QueueFactory[index] = NULL;
 		}
@@ -3102,7 +3102,7 @@ static bool Computer_Factories_Build(TechnoTypeClass const & type)
  * HISTORY:                                                                                    *
  *   05/23/1995 JLB : Created.                                                                 *
  *=============================================================================================*/
-TechnoTypeClass const * HouseClass::Suggest_New_Object(ProductionQueue queue, bool kennel) const
+TechnoTypeClass const * HouseClass::Suggest_New_Object(ProductionQueueType queue, bool kennel) const
 {
 	TechnoTypeClass const * techno = NULL;
 
@@ -5157,7 +5157,7 @@ void HouseClass::Tracking_Add(TechnoClass const * techno)
  * HISTORY:                                                                                    *
  *   07/30/1996 JLB : Created.                                                                 *
  *=============================================================================================*/
-int * HouseClass::Factory_Counter(ProductionQueue queue)
+int * HouseClass::Factory_Counter(ProductionQueueType queue)
 {
 	int const index = queue.Index();
 	if (index < 0) {
@@ -5185,7 +5185,7 @@ int * HouseClass::Factory_Counter(ProductionQueue queue)
 void HouseClass::Active_Remove(TechnoClass const * techno)
 {
 	if (techno->RTTI == RTTI_BUILDING) {
-		for (ProductionQueue queue : ((BuildingClass *)techno)->Class->Served_Queues()) {
+		for (ProductionQueueType queue : ((BuildingClass *)techno)->Class->Served_Queues()) {
 			int * fptr = Factory_Counter(queue);
 			if (fptr != NULL) {
 				*fptr = *fptr - 1;
@@ -5213,7 +5213,7 @@ void HouseClass::Active_Remove(TechnoClass const * techno)
 void HouseClass::Active_Add(TechnoClass const * techno)
 {
 	if (techno->RTTI == RTTI_BUILDING) {
-		for (ProductionQueue queue : ((BuildingClass *)techno)->Class->Served_Queues()) {
+		for (ProductionQueueType queue : ((BuildingClass *)techno)->Class->Served_Queues()) {
 			int * fptr = Factory_Counter(queue);
 			if (fptr != NULL) {
 				*fptr = *fptr + 1;
@@ -5435,7 +5435,7 @@ AbstractClass * HouseClass::Find_Juicy_Target(Coord const & coord) const
  * HISTORY:                                                                                    *
  *   07/09/1996 JLB : Created.                                                                 *
  *=============================================================================================*/
-FactoryClass * HouseClass::Fetch_Factory(ProductionQueue queue) const
+FactoryClass * HouseClass::Fetch_Factory(ProductionQueueType queue) const
 {
 	int const index = queue.Index();
 	if (index < 0) {
@@ -5463,7 +5463,7 @@ FactoryClass * HouseClass::Fetch_Factory(ProductionQueue queue) const
  * HISTORY:                                                                                    *
  *   07/09/1996 JLB : Created.                                                                 *
  *=============================================================================================*/
-void HouseClass::Set_Factory(ProductionQueue queue, FactoryClass * factory)
+void HouseClass::Set_Factory(ProductionQueueType queue, FactoryClass * factory)
 {
 	assert(queue.Kind != RTTI_NONE);
 
@@ -5489,7 +5489,7 @@ void HouseClass::Set_Factory(ProductionQueue queue, FactoryClass * factory)
  * HISTORY:                                                                                    *
  *   07/30/1996 JLB : Created.                                                                 *
  *=============================================================================================*/
-int HouseClass::Factory_Count(ProductionQueue queue) const
+int HouseClass::Factory_Count(ProductionQueueType queue) const
 {
 	int const * ptr = ((HouseClass *)this)->Factory_Counter(queue);
 	if (ptr != NULL) {
@@ -6542,12 +6542,12 @@ void HouseClass::Compute_CRC(CRCEngine & crc) const
 	}
 	crc((int)Credits);
 	crc((int)Capacity);
-	for (int i = 0; i < ProductionQueue::COUNT; i++) {
+	for (int i = 0; i < ProductionQueueType::COUNT; i++) {
 		crc(QueueFactories[i]);
 	}
 	crc(Power);
 	crc(Drain);
-	for (int i = 0; i < ProductionQueue::COUNT; i++) {
+	for (int i = 0; i < ProductionQueueType::COUNT; i++) {
 		if (QueueFactory[i] != NULL) crc(QueueFactory[i]->Fetch_ID());
 	}
 	if (FlagLocation != NULL) crc(FlagLocation->Fetch_ID());
@@ -8387,7 +8387,7 @@ void HouseClass::Activate_Threat_Node(void)
 /// </summary>
 /// <param name="queue">The production queue whose factory to bring up to date. A queue named by
 /// an object RTTI rather than a type RTTI is left alone.</param>
-void HouseClass::Update_Factories(ProductionQueue queue)
+void HouseClass::Update_Factories(ProductionQueueType queue)
 {
 	FactoryClass * factory = NULL;
 
@@ -8440,7 +8440,7 @@ void HouseClass::Update_Factories(ProductionQueue queue)
 /// </summary>
 void HouseClass::Update_Factories(BuildingTypeClass const & factory)
 {
-	for (ProductionQueue queue : factory.Served_Queues()) {
+	for (ProductionQueueType queue : factory.Served_Queues()) {
 		Update_Factories(queue);
 	}
 }
@@ -8451,7 +8451,7 @@ void HouseClass::Update_Factories(BuildingTypeClass const & factory)
 /// </summary>
 bool HouseClass::Has_Multiple_Factories(BuildingTypeClass const & factory) const
 {
-	for (ProductionQueue queue : factory.Served_Queues()) {
+	for (ProductionQueueType queue : factory.Served_Queues()) {
 		if (Factory_Count(queue) > 1) {
 			return(true);
 		}

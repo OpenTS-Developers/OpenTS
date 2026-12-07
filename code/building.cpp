@@ -1190,7 +1190,7 @@ void BuildingClass::Draw_Overlays(Point2D const & point, Rect const & cliprect) 
 		*/
 		FactoryClass * factory = NULL;
 		if (House->Is_Human_Player()) {
-			for (ProductionQueue queue : Class->Served_Queues()) {
+			for (ProductionQueueType queue : Class->Served_Queues()) {
 				factory = House->Fetch_Factory(queue);
 				if (factory != NULL) {
 					break;
@@ -6958,7 +6958,7 @@ void BuildingClass::Detach_All(bool all)
 		**	build that thing; if so, abandon production of it.
 		*/
 		if (House) {
-			for (ProductionQueue queue : Class->Served_Queues()) {
+			for (ProductionQueueType queue : Class->Served_Queues()) {
 				FactoryClass * factory = House->Fetch_Factory(queue);
 
 				/*
@@ -7643,7 +7643,7 @@ void BuildingClass::Factory_AI(void)
 				*/
 				if (House->IsStarted && House->Available_Money() > 10) {
 					TechnoTypeClass const * techno = NULL;
-					for (ProductionQueue queue : Class->Served_Queues()) {
+					for (ProductionQueueType queue : Class->Served_Queues()) {
 						techno = House->Suggest_New_Object(queue, false);
 						if (techno != NULL) {
 							break;

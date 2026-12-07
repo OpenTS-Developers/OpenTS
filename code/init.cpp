@@ -4946,7 +4946,7 @@ class ManualPlaceCommandClass : public CommandClass
 		virtual void Execute(void) const {
 			TechnoClass * pending = NULL;
 			for (int category = PRODCAT_FIRST; category < PRODCAT_COUNT && pending == NULL; category++) {
-				FactoryClass * factory = PlayerPtr->Fetch_Factory(ProductionQueue(RTTI_BUILDINGTYPE, ProdCategoryType(category)));
+				FactoryClass * factory = PlayerPtr->Fetch_Factory(ProductionQueueType(RTTI_BUILDINGTYPE, ProdCategoryType(category)));
 				if (factory != NULL && factory->Has_Completed() && factory->Get_Object() != NULL && factory->Get_Object()->RTTI == RTTI_BUILDING
 					&& factory->Get_Object() != Map.PendingObjectPtr) {
 					pending = factory->Get_Object();

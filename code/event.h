@@ -278,9 +278,9 @@ class EventClass
 
 		EventClass(int index, TargetClass src, MissionType mission, TargetClass target, TargetClass destination, SpeedType speed, MPHType maxspeed);
 
-		EventClass(int index, unsigned char type, ProductionQueue queue, int id);
-		EventClass(int index, unsigned char type, ProductionQueue queue, int id, int count);
-		EventClass(int index, unsigned char type, ProductionQueue queue, Cell const & cell);
+		EventClass(int index, unsigned char type, ProductionQueueType queue, int id);
+		EventClass(int index, unsigned char type, ProductionQueueType queue, int id, int count);
+		EventClass(int index, unsigned char type, ProductionQueueType queue, Cell const & cell);
 		EventClass(int index, unsigned char type, int id, Cell const & cell);
 		EventClass(int index, AnimType anim, HousesType owner, Coord const & coord);
 		EventClass(int index, unsigned char type, void *ptr, unsigned int size);

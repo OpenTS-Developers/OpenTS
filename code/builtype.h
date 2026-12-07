@@ -900,7 +900,7 @@ class BuildingTypeClass : public TechnoTypeClass
 		virtual bool Legal_Placement(Cell const & pos, HouseClass * house = NULL) const override;
 
 		bool Is_Factory(void) const {return(ToBuild != RTTI_NONE);}
-		bool Serves_Queue(ProductionQueue queue) const;
+		bool Serves_Queue(ProductionQueueType queue) const;
 		ServedQueueList Served_Queues(void) const;
 		bool Shares_Queue_With(BuildingTypeClass const & other) const;
 		bool Places_Vehicles_Beside(void) const;

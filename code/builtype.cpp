@@ -2238,7 +2238,7 @@ bool BuildingTypeClass::Is_Immune_To_EMP(void) const
 /// category. Queue kinds compare as Factory= is written, so Factory=Unit never serves the
 /// UnitType queue.
 /// </summary>
-bool BuildingTypeClass::Serves_Queue(ProductionQueue queue) const
+bool BuildingTypeClass::Serves_Queue(ProductionQueueType queue) const
 {
 	if (ToBuild == RTTI_NONE || queue.Kind != ToBuild) {
 		return(false);
@@ -2266,7 +2266,7 @@ ServedQueueList BuildingTypeClass::Served_Queues(void) const
 {
 	ServedQueueList list;
 	for (int category = PRODCAT_FIRST; category < PRODCAT_COUNT; category++) {
-		ProductionQueue const queue(ToBuild, ProdCategoryType(category));
+		ProductionQueueType const queue(ToBuild, ProdCategoryType(category));
 		if (Serves_Queue(queue)) {
 			list.Queues[list.Count++] = queue;
 		}
@@ -2280,7 +2280,7 @@ ServedQueueList BuildingTypeClass::Served_Queues(void) const
 /// </summary>
 bool BuildingTypeClass::Shares_Queue_With(BuildingTypeClass const & other) const
 {
-	for (ProductionQueue queue : Served_Queues()) {
+	for (ProductionQueueType queue : Served_Queues()) {
 		if (other.Serves_Queue(queue)) {
 			return(true);
 		}

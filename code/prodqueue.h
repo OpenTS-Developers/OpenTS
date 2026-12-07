@@ -13,14 +13,14 @@
 #include "rtti.hh"
 
 
-// A production queue is an object kind plus a production category. A house runs at most one
-// factory per queue.
-struct ProductionQueue {
+// A production queue type is an object kind plus a production category. A house runs at most
+// one factory per queue type.
+struct ProductionQueueType {
 	static constexpr int KIND_COUNT = 4;
 	static constexpr int COUNT = KIND_COUNT * PRODCAT_COUNT;
 
-	constexpr ProductionQueue(void) = default;
-	constexpr ProductionQueue(RTTIType kind, ProdCategoryType category) : Kind(kind), Category(category) {}
+	constexpr ProductionQueueType(void) = default;
+	constexpr ProductionQueueType(RTTIType kind, ProdCategoryType category) : Kind(kind), Category(category) {}
 
 	// Returns the slot in a house's factory table, or -1 for a kind no factory builds or a
 	// category out of range. Slots keep the order a save stores a house's factories in.
@@ -59,14 +59,14 @@ struct ProductionQueue {
 	}
 
 	// Returns the queue that owns a table slot, with its kind as a type RTTI.
-	static constexpr ProductionQueue At_Index(int index)
+	static constexpr ProductionQueueType At_Index(int index)
 	{
 		constexpr RTTIType kinds[KIND_COUNT] = {RTTI_AIRCRAFTTYPE, RTTI_INFANTRYTYPE, RTTI_UNITTYPE, RTTI_BUILDINGTYPE};
 		return {kinds[index % KIND_COUNT], ProdCategoryType(index / KIND_COUNT)};
 	}
 
 	// Kinds compare as given, so an object RTTI and its type RTTI are different queues here.
-	constexpr bool operator==(ProductionQueue const &) const = default;
+	constexpr bool operator==(ProductionQueueType const &) const = default;
 
 	RTTIType Kind = RTTI_NONE;
 	ProdCategoryType Category = PRODCAT_DEFAULT;
@@ -74,17 +74,17 @@ struct ProductionQueue {
 
 
 // Saves store a house's factories in slot order, so the default category keeps the first slots.
-static_assert(ProductionQueue(RTTI_AIRCRAFTTYPE, PRODCAT_DEFAULT).Index() == 0);
-static_assert(ProductionQueue(RTTI_INFANTRYTYPE, PRODCAT_DEFAULT).Index() == 1);
-static_assert(ProductionQueue(RTTI_UNITTYPE, PRODCAT_DEFAULT).Index() == 2);
-static_assert(ProductionQueue(RTTI_BUILDINGTYPE, PRODCAT_DEFAULT).Index() == 3);
+static_assert(ProductionQueueType(RTTI_AIRCRAFTTYPE, PRODCAT_DEFAULT).Index() == 0);
+static_assert(ProductionQueueType(RTTI_INFANTRYTYPE, PRODCAT_DEFAULT).Index() == 1);
+static_assert(ProductionQueueType(RTTI_UNITTYPE, PRODCAT_DEFAULT).Index() == 2);
+static_assert(ProductionQueueType(RTTI_BUILDINGTYPE, PRODCAT_DEFAULT).Index() == 3);
 
 
 // The queues one factory building serves: at most one per category.
 struct ServedQueueList {
-	ProductionQueue const * begin(void) const {return(Queues);}
-	ProductionQueue const * end(void) const {return(Queues + Count);}
+	ProductionQueueType const * begin(void) const {return(Queues);}
+	ProductionQueueType const * end(void) const {return(Queues + Count);}
 
-	ProductionQueue Queues[PRODCAT_COUNT] = {};
+	ProductionQueueType Queues[PRODCAT_COUNT] = {};
 	int Count = 0;
 };
