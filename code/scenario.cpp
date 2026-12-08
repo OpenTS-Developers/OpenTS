@@ -4512,11 +4512,11 @@ void ScenarioClass::Clear_All_Waypoints()
 /// <param name="stream">The save stream carrying the waypoint collection.</param>
 void ScenarioClass::Serialize_All_Waypoints(SaveStreamClass & stream)
 {
-	int count = MapWaypoints.size();
+    int count = static_cast<int>(MapWaypoints.size());
 	stream.Serialize(count);
 
 	if (stream.Is_Loading()) {
-		if (count < 0 || count > MapWaypoints.size()) {
+     if (count < 0 || count > WAYPT_COUNT) {
 			stream.Fail();
 			return;
 		}
