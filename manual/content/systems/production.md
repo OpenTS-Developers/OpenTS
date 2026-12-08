@@ -122,7 +122,7 @@ A player's finished objects leave from the primary factory of their production s
 
 Toggling the flag on a structure clears it from every other structure of the house on the map whose `Factory=` is written the same way and that builds one of the same [production categories](#production-categories), then sets it on the chosen one. Toggling the current primary clears its flag and leaves the house with no primary. EVA announces a newly set primary to a player-controlled house.
 
-A structure loses the flag when it is captured. An [`IsMobileWar=yes`](/keys/ismobilewar/) structure toggles the flag on itself when it opens.
+A newly placed factory starts without the flag, and a structure loses it when it is captured. An [`IsMobileWar=yes`](/keys/ismobilewar/) structure toggles the flag on itself when it opens.
 
 The cursor that offers the toggle appears only over a structure that passes all of these, in this order:
 
@@ -133,10 +133,6 @@ The cursor that offers the toggle appears only over a structure that passes all 
 - for an infantry factory, another structure of the house has `Factory=InfantryType`.
 
 The last test checks only the long name. A second barracks written `Factory=Infantry` counts toward the test above it but not toward this one, so the cursor is not offered.
-
-:::caution[Placing a factory can flag it primary]
-A newly placed factory is flagged primary when its house owns more than one structure of the BuildingType listed eighth in `[BuildingTypes]`, whatever that type is. The number of factories does not matter, and no other structure loses its flag, so a house can end up with several primaries for one production slot. Use the toggle above to choose the primary deliberately.
-:::
 
 ## What a house may build
 

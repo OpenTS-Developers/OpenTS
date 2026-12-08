@@ -2056,10 +2056,6 @@ bool BuildingClass::Unlimbo(Coord const & coord, Dir256 dir)
 			BuildingLight = new BuildingLightClass(this);
 		}
 
-		if (Class->ToBuild != RTTI_NONE && House->ABQuantity.Value(Class->RTTI) > 1) {
-			IsLeader = true;
-		}
-
 		if (Rule->BuildConst.Is_In_List(Class)) {
 			House->ConYards.Add(this);
 		}
