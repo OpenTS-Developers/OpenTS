@@ -52,6 +52,7 @@
 
 #include "aircraft.hh"
 #include "diff.hh"
+#include "exitresult.hh"
 #include "house.hh"
 #include "infantry.hh"
 #include "prodfail.hh"
@@ -854,6 +855,8 @@ class HouseClass : public AbstractClass
 		FactoryClass * Fetch_Factory(ProductionQueueType queue) const;
 		void Set_Factory(ProductionQueueType queue, FactoryClass * factory, BuildingClass * structure = NULL);
 		FactoryClass * Fetch_Factory(BuildingClass const * structure) const;
+		bool Uses_Shared_Production(ProductionQueueType queue) const;
+		void Factory_AI(BuildingClass * structure, ProductionQueueType queue = ProductionQueueType());
 		void Update_Production_Mode(RTTIType type);
 		void Production_Status_Changed(void) {IsRecalcNeeded = true;}
 
@@ -1007,6 +1010,7 @@ class HouseClass : public AbstractClass
 		int AI_Infantry(void);
 		int AI_Aircraft(void);
 		int Find_Queue(BuildingClass const * structure, ProductionQueueType queue = ProductionQueueType()) const;
+		ExitResultType Exit_Object(TechnoClass * product);
 
 		/*
 		**	This is a bit field record of all the other houses that are allies with

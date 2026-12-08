@@ -35,6 +35,7 @@
 #include "ccini.h"
 #include "face.h"
 #include "mission.h"
+#include "prodqueue.h"
 
 #include "anim.hh"
 #include "crate.hh"
@@ -43,6 +44,7 @@
 #include "land.hh"
 #include "mission.hh"
 
+#include <array>
 #include <vector>
 
 class AircraftTypeClass;
@@ -648,10 +650,16 @@ class RulesClass
 		double HoverDampen;
 
 		/*
-		 * This is how long a factory waits, expressed in minutes, before trying again to
-		 * send out a completed object whose exit was temporarily blocked.
+		 * This is how long a computer house waits, expressed in minutes, before trying again
+		 * to send out a completed object whose exit was temporarily blocked.
 		 */
 		double PlacementDelay;
+
+		/*
+		 * The queue types, indexed by ProductionQueueType::Index(), that a computer house runs
+		 * as one shared queue instead of one queue per factory.
+		 */
+		std::array<bool, ProductionQueueType::COUNT> AISharedQueues;
 
 		/// Unused
 		TypeList<VoxelAnimTypeClass const *> ExplosiveVoxelDebris;

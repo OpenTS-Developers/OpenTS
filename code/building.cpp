@@ -1186,7 +1186,8 @@ void BuildingClass::Draw_Overlays(Point2D const & point, Rect const & cliprect) 
 
 		/*
 		**	Fetch the factory that is associate with this building. For computer controlled buildings, the
-		**	factory is the building's own production queue. For human controlled buildings, the factory
+		**	factory is the building's own production queue, or the house's shared queue of a type this
+		**	building serves that AISharedQueues= lists. For human controlled buildings, the factory
 		**	is the house's shared queue of a type this building serves.
 		*/
 		FactoryClass * factory = NULL;
@@ -1199,6 +1200,11 @@ void BuildingClass::Draw_Overlays(Point2D const & point, Rect const & cliprect) 
 			}
 		} else {
 			factory = House->Fetch_Factory(this);
+			for (ProductionQueueType queue : Class->Served_Queues()) {
+				if (factory == NULL && House->Uses_Shared_Production(queue)) {
+					factory = House->Fetch_Factory(queue);
+				}
+			}
 		}
 
 		/*
@@ -7560,117 +7566,7 @@ Coord BuildingClass::Target_Coord(void) const
  *=============================================================================================*/
 void BuildingClass::Factory_AI(void)
 {
-	/*
-	**	Handle any production tied to this building. Only computer controlled buildings have
-	**	production attached to the building itself. The player uses the sidebar interface for
-	**	all production control.
-	*/
-	FactoryClass * factory = House->Fetch_Factory(this);
-	if (factory != NULL && factory->Has_Completed() && PlacementDelay == 0) {
-		TechnoClass * product = factory->Get_Object();
-//		FactoryClass * fact = Factory;
-
-		int result = Exit_Object(product);
-		if (result == EXIT_BLOCKED) {
-			result = Exit_Through_Other_Factory(product);
-		}
-
-		switch (result) {
-
-			/*
-			**	If the object could not leave the factory, then either request
-			**	a transport, place the (what must be a) building using another method, or
-			**	abort the production and refund money.
-			*/
-			case EXIT_FAILED:
-				factory->Abandon();
-				delete factory;
-				break;
-
-			/*
-			**	Exiting this building is prevented by some temporary blockage. Wait
-			**	a bit before trying again.
-			*/
-			case EXIT_BLOCKED:
-				PlacementDelay = int(Rule->PlacementDelay * TICKS_PER_MINUTE);
-				break;
-
-			/*
-			**	The object was successfully sent from this factory. Inform the house
-			**	tracking logic that the requested object has been produced.
-			*/
-			case EXIT_LEFT:
-				House->Just_Built(product);
-//				fact->Completed();
-				factory->Completed();
-//				delete fact;
-				delete factory;
-				break;
-
-			default:
-				break;
-		}
-	}
-
-	/*
-	**	Pick something to create for this factory.
-	*/
-	if (House->IsStarted && Mission != MISSION_CONSTRUCTION && Mission != MISSION_DECONSTRUCTION) {
-
-		/*
-		**	Buildings that produce other objects have special factory logic handled here.
-		*/
-		if (Class->ToBuild != RTTI_NONE) {
-			factory = House->Fetch_Factory(this);
-			if (factory != NULL) {
-
-				/*
-				**	If production has halted, then just abort production and make the
-				**	funds available for something else.
-				*/
-				if (PlacementDelay == 0 && !factory->Is_Building()) {
-					factory->Abandon();
-					delete factory;
-				}
-
-			} else {
-
-				/*
-				**	Only look to start production if there is at least a small amount of
-				**	money available. In cases where there is no practical money left, then
-				**	production can never complete -- don't bother starting it.
-				*/
-				if (House->IsStarted && House->Available_Money() > 10) {
-					TechnoTypeClass const * techno = NULL;
-					ProductionQueueType techno_queue;
-					for (ProductionQueueType queue : Class->Served_Queues()) {
-						techno = House->Suggest_New_Object(queue, false);
-						if (techno != NULL) {
-							techno_queue = queue;
-							break;
-						}
-					}
-
-					/*
-					**	If a suitable object type was selected for production, then start
-					**	producing it now.
-					*/
-					if (techno != NULL) {
-						factory = new FactoryClass;
-						if (factory != NULL) {
-							House->Set_Factory(techno_queue, factory, this);
-							if (!factory->Set(*techno, *House, false)) {
-								delete factory;
-							} else {
-								House->Production_Begun(factory->Get_Object());
-								factory->Start(false);
-							}
-						}
-					}
-				}
-			}
-		}
-	}
+	House->Factory_AI(this);
 }
 
 

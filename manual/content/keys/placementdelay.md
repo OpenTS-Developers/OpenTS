@@ -1,7 +1,7 @@
 ---
 key: PlacementDelay
-summary: Minutes a factory waits before trying again when the object it finished cannot leave yet.
-see_also: ["system:ai-base-building"]
+summary: Minutes a computer house waits before trying again when an object it finished cannot leave yet.
+see_also: ["system:ai-base-building", "AISharedQueues"]
 when_omitted:
   kind: value
   value: ".05"
@@ -14,13 +14,15 @@ PlacementDelay=.25 ; a quarter of a minute, or 225 game frames
 
 The value is truncated to whole game frames.
 
-The wait applies only to a computer house, because only computer production is attached to a producing structure. A player's production never waits on this timer: a player's finished object that cannot leave yet [tries again every game frame](/systems/production/#leaving-the-factory).
+The wait applies only to a computer house. A player's finished object that cannot leave yet [tries again every game frame](/systems/production/#leaving-the-factory).
 
-When a finished object tries to leave the structure that built it, one of three things happens:
+When a computer house's finished object tries to leave a factory, one of three things happens:
 
 - It leaves, and the house counts it as built.
-- A temporary blockage stops it. A vehicle or infantryman then tries the house's [other factories that could build it](/systems/production/#leaving-the-factory), nearest first, passing over any that is building an object or holding a finished one. If none lets it out, and always for a structure, the structure that built it waits this long before trying again.
+- A temporary blockage stops it. A vehicle or infantryman then tries the house's [other factories that could build it](/systems/production/#leaving-the-factory), nearest first, passing over any that is building an object or holding a finished one of its own. If none lets it out, and always for a structure, the object waits this long before trying again.
 - It cannot leave at all, and its production is abandoned and refunded at once.
+
+In a slot that [`AISharedQueues`](/keys/aisharedqueues/) lists, the wait holds up the whole slot. It also starts when no switched-on factory of the house can let the object out. See [Computer production](/systems/production/#computer-production).
 
 A temporary blockage is one of these:
 

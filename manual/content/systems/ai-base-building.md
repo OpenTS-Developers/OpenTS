@@ -240,7 +240,7 @@ For every other house, the test requires a cell this house has reserved near the
 
 ### Clearing the site
 
-Allied vehicles, infantry and aircraft standing on the foundation are told to move off it. The construction yard then waits [`PlacementDelay`](/keys/placementdelay/) minutes before trying again.
+Allied vehicles, infantry and aircraft standing on the foundation are told to move off it. The construction yard then waits [`PlacementDelay`](/keys/placementdelay/) minutes before trying again, or the house waits when [`AISharedQueues`](/keys/aisharedqueues/) lists the structure's slot.
 
 The structure is abandoned when the search finds no cell, when placement fails, or when the site holds a permanent obstruction. A permanent obstruction is any of these:
 

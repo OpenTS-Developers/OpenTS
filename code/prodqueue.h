@@ -9,8 +9,13 @@
 
 #pragma once
 
+#include "ftimer.h"
+#include "timer.h"
+
 #include "prodcat.hh"
 #include "rtti.hh"
+
+#include <string_view>
 
 class BuildingClass;
 class FactoryClass;
@@ -83,6 +88,44 @@ static_assert(ProductionQueueType(RTTI_UNITTYPE, PRODCAT_DEFAULT).Index() == 2);
 static_assert(ProductionQueueType(RTTI_BUILDINGTYPE, PRODCAT_DEFAULT).Index() == 3);
 
 
+// Returns the queue type for an AISharedQueues= name, ignoring case, or a type with kind
+// RTTI_NONE for an unknown name.
+constexpr ProductionQueueType Production_Queue_From_Name(std::string_view name)
+{
+	struct NamedQueue {
+		std::string_view Name;
+		ProductionQueueType Type;
+	};
+
+	constexpr NamedQueue names[] = {
+		{"Infantry", {RTTI_INFANTRYTYPE, PRODCAT_DEFAULT}},
+		{"Vehicle", {RTTI_UNITTYPE, PRODCAT_DEFAULT}},
+		{"Aircraft", {RTTI_AIRCRAFTTYPE, PRODCAT_DEFAULT}},
+		{"Building", {RTTI_BUILDINGTYPE, PRODCAT_DEFAULT}},
+		{"Naval", {RTTI_UNITTYPE, PRODCAT_NAVAL}},
+		{"Defense", {RTTI_BUILDINGTYPE, PRODCAT_DEFENSE}},
+	};
+
+	auto lower = [](char c) {return((c >= 'A' && c <= 'Z') ? char(c - 'A' + 'a') : c);};
+	for (NamedQueue const & entry : names) {
+		if (entry.Name.size() != name.size()) {
+			continue;
+		}
+		bool same = true;
+		for (std::size_t index = 0; index < name.size(); index++) {
+			if (lower(entry.Name[index]) != lower(name[index])) {
+				same = false;
+				break;
+			}
+		}
+		if (same) {
+			return(entry.Type);
+		}
+	}
+	return {};
+}
+
+
 // The queues one factory building serves: at most one per category.
 struct ServedQueueList {
 	ProductionQueueType const * begin(void) const {return(Queues);}
@@ -101,6 +144,10 @@ struct ProductionQueue {
 	BuildingClass * Structure = nullptr;
 	FactoryClass * Factory = nullptr;
 
+	// Counts down while the finished object of a shared queue waits to leave. A structure's own
+	// production waits on BuildingClass::PlacementDelay instead and leaves this at zero.
+	CDTimerClass<FrameTimerClass> PlacementDelay;
+
 	// Saves or loads this production queue.
 	template<typename S>
 	void Serialize(S & stream)
@@ -109,5 +156,6 @@ struct ProductionQueue {
 		stream.Serialize(Type.Category);
 		stream.Serialize(Structure);
 		stream.Serialize(Factory);
+		stream.Serialize(PlacementDelay);
 	}
 };

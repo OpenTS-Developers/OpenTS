@@ -1216,6 +1216,16 @@ void HouseClass::AI(void)
 
 	Place_Finished_Objects();
 
+	// Runs before the AI_* choosers below, so shared queues see the same choices that the structures' own queues saw this frame.
+	if (!Is_Human_Player()) {
+		for (int index = 0; index < ProductionQueueType::COUNT; index++) {
+			ProductionQueueType const queue = ProductionQueueType::At_Index(index);
+			if (Uses_Shared_Production(queue)) {
+				Factory_AI(NULL, queue);
+			}
+		}
+	}
+
 	if (RecalcPower) {
 		Recalc_Power_Drain();
 		RecalcRadar = true;
@@ -2714,14 +2724,18 @@ bool HouseClass::Place_Special_Blast(SuperWeaponType id, Cell const & cell)
 
 
 /// <summary>
-/// Sends each finished vehicle, aircraft and infantryman of this house out of a factory. One with no
-/// usable factory, or one that cannot leave yet, stays finished for the next call; any other that
-/// fails to leave is canceled and refunded.
+/// Sends each finished vehicle, aircraft and infantryman of this house out of a factory, except
+/// those in shared queues of a computer house (AISharedQueues=). An object with no usable factory,
+/// or one that cannot leave yet, stays finished until the next call. Any other object that fails
+/// to leave is canceled and refunded.
 /// </summary>
 void HouseClass::Place_Finished_Objects(void)
 {
 	for (int index = 0; index < ProductionQueueType::COUNT; index++) {
 		ProductionQueueType const queue = ProductionQueueType::At_Index(index);
+		if (Uses_Shared_Production(queue)) {
+			continue;
+		}
 		FactoryClass * factory = Fetch_Factory(queue);
 		if (factory == NULL || !factory->Has_Completed()) {
 			continue;
@@ -2731,6 +2745,208 @@ void HouseClass::Place_Finished_Objects(void)
 			Place_Object(queue, CELL_NONE);
 		}
 	}
+}
+
+
+/// <summary>
+/// Runs one of this computer house's production queues for the current frame: the structure's
+/// own queue, or the house's shared queue of the given type when structure is NULL. The structure
+/// must belong to this house.
+///
+/// A finished object is sent out. If it cannot leave yet, it is tried again after PlacementDelay
+/// minutes; if it can never leave, it is canceled and refunded. Once the house has started
+/// production, a production that has stopped and is not waiting to leave is canceled and
+/// refunded, and an empty queue starts the house's next choice if the house has more than 10
+/// credits.
+///
+/// A structure that is being built or sold neither cancels nor starts anything. A structure's own
+/// queue starts the choice for the first queue type it serves that is not shared. A shared queue
+/// starts its choice only if a structure of the house that is not being built or sold could build
+/// it, powered or not.
+/// </summary>
+/// <param name="structure">The structure whose own queue to run, or NULL for a shared queue.</param>
+/// <param name="queue">The queue type to run when structure is NULL; ignored otherwise.</param>
+void HouseClass::Factory_AI(BuildingClass * structure, ProductionQueueType queue)
+{
+	// Abandoning a structure's production does not reset the structure's timer, so the next
+	// production on that structure starts with whatever wait is left. A shared queue's timer is
+	// deleted with the queue.
+	auto placement_delay = [&](int position) -> CDTimerClass<FrameTimerClass> & {
+		return((structure != NULL) ? structure->PlacementDelay : ProductionQueues[position].PlacementDelay);
+	};
+
+	/*
+	**	Handle any production tied to this building. Only computer controlled buildings have
+	**	production attached to the building itself. The player uses the sidebar interface for
+	**	all production control.
+	*/
+	// A shared queue's production belongs to the house.
+	int position = Find_Queue(structure, queue);
+	FactoryClass * factory = (position >= 0) ? ProductionQueues[position].Factory : NULL;
+	if (factory != NULL && factory->Has_Completed() && placement_delay(position) == 0) {
+		TechnoClass * product = factory->Get_Object();
+//		FactoryClass * fact = Factory;
+
+		int result;
+		if (structure != NULL) {
+			result = structure->Exit_Object(product);
+			if (result == EXIT_BLOCKED) {
+				result = structure->Exit_Through_Other_Factory(product);
+			}
+		} else {
+			result = (product != NULL) ? Exit_Object(product) : EXIT_FAILED;
+		}
+
+		switch (result) {
+
+			/*
+			**	If the object could not leave the factory, then either request
+			**	a transport, place the (what must be a) building using another method, or
+			**	abort the production and refund money.
+			*/
+			case EXIT_FAILED:
+				factory->Abandon();
+				delete factory;
+				break;
+
+			/*
+			**	Exiting this building is prevented by some temporary blockage. Wait
+			**	a bit before trying again.
+			*/
+			// For a shared queue, this also happens when no structure of the house can let the object out.
+			case EXIT_BLOCKED:
+				position = Find_Queue(structure, queue);
+				if (structure != NULL || position >= 0) {
+					placement_delay(position) = int(Rule->PlacementDelay * TICKS_PER_MINUTE);
+				}
+				break;
+
+			/*
+			**	The object was successfully sent from this factory. Inform the house
+			**	tracking logic that the requested object has been produced.
+			*/
+			case EXIT_LEFT:
+				Just_Built(product);
+//				fact->Completed();
+				factory->Completed();
+//				delete fact;
+				delete factory;
+				break;
+
+			default:
+				break;
+		}
+	}
+
+	/*
+	**	Pick something to create for this factory.
+	*/
+	if (IsStarted && (structure == NULL || (structure->Mission != MISSION_CONSTRUCTION && structure->Mission != MISSION_DECONSTRUCTION))) {
+
+		/*
+		**	Buildings that produce other objects have special factory logic handled here.
+		*/
+		if (structure == NULL || structure->Class->ToBuild != RTTI_NONE) {
+			position = Find_Queue(structure, queue);
+			factory = (position >= 0) ? ProductionQueues[position].Factory : NULL;
+			if (factory != NULL) {
+
+				/*
+				**	If production has halted, then just abort production and make the
+				**	funds available for something else.
+				*/
+				if (placement_delay(position) == 0 && !factory->Is_Building()) {
+					factory->Abandon();
+					delete factory;
+				}
+
+			} else {
+
+				/*
+				**	Only look to start production if there is at least a small amount of
+				**	money available. In cases where there is no practical money left, then
+				**	production can never complete -- don't bother starting it.
+				*/
+				if (IsStarted && Available_Money() > 10) {
+					TechnoTypeClass const * techno = NULL;
+					ProductionQueueType techno_queue;
+					if (structure != NULL) {
+						for (ProductionQueueType served : structure->Class->Served_Queues()) {
+							if (Uses_Shared_Production(served)) {
+								continue;
+							}
+							techno = Suggest_New_Object(served, false);
+							if (techno != NULL) {
+								techno_queue = served;
+								break;
+							}
+						}
+					} else {
+						techno = Suggest_New_Object(queue, false);
+						techno_queue = queue;
+
+						bool has_factory = false;
+						for (int index = 0; techno != NULL && index < Buildings.Count(); index++) {
+							BuildingClass const * building = Buildings[index];
+							if (building->IsActive && building->Strength > 0 && building->Mission != MISSION_CONSTRUCTION && building->Mission != MISSION_DECONSTRUCTION
+								&& techno->Can_Be_Built_At(building, false, false, this)) {
+								has_factory = true;
+								break;
+							}
+						}
+						if (!has_factory) {
+							techno = NULL;
+						}
+					}
+
+					/*
+					**	If a suitable object type was selected for production, then start
+					**	producing it now.
+					*/
+					if (techno != NULL) {
+						factory = new FactoryClass;
+						if (factory != NULL) {
+							Set_Factory(techno_queue, factory, structure);
+							if (!factory->Set(*techno, *this, false)) {
+								delete factory;
+							} else {
+								Production_Begun(factory->Get_Object());
+								factory->Start(false);
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+
+/// <summary>
+/// Sends a finished object out through the house's primary factory for it, or through another
+/// factory that can build it. If that factory cannot let a vehicle or infantryman out yet, the
+/// house's other factories are tried. Returns EXIT_BLOCKED without trying anything when no
+/// switched-on factory of the house can build the object.
+/// </summary>
+ExitResultType HouseClass::Exit_Object(TechnoClass * product)
+{
+	/*
+	**	Try to find a place for the object to appear from. For helicopters, it has the
+	**	option of finding a nearby helipad if no helipads are free.
+	*/
+	BuildingClass * builder = product->Who_Can_Build_Me(false, true);
+	if (builder == NULL && product->RTTI == RTTI_AIRCRAFT) {
+		builder = product->Who_Can_Build_Me(true, true);
+	}
+	if (builder == NULL) {
+		return(EXIT_BLOCKED);
+	}
+
+	ExitResultType result = ExitResultType(builder->Exit_Object(product));
+	if (result == EXIT_BLOCKED) {
+		result = builder->Exit_Through_Other_Factory(product);
+	}
+	return(result);
 }
 
 
@@ -2772,56 +2988,36 @@ bool HouseClass::Place_Object(ProductionQueueType queue, Cell const & cell)
 
 		if (cell == CELL_NONE || cell == Cell(-1, -1)) {
 			if (tech != NULL) {
+				switch (Exit_Object(tech)) {
 
-				/*
-				**	Try to find a place for the object to appear from. For helicopters, it has the
-				**	option of finding a nearby helipad if no helipads are free.
-				*/
-				BuildingClass * builder = tech->Who_Can_Build_Me(false, true);
-				if (builder == NULL && tech->RTTI == RTTI_AIRCRAFT) {
-					builder = tech->Who_Can_Build_Me(true, true);
-
-				}
-
-				if (builder != NULL) {
-					int result = builder->Exit_Object(tech);
-					if (result == EXIT_BLOCKED) {
-						result = builder->Exit_Through_Other_Factory(tech);
-					}
-
-					switch (result) {
-
-						/*
-						**	The object could not leave under it's own power. Just wait
-						**	until the player tries to place the object again.
-						*/
-						case EXIT_FAILED:
-							if (tech->RTTI != RTTI_BUILDING) {
-								DebugString("Failed to exit object from factory - refunding money\n");
-								Abandon_Production(queue, -1);
-							}
-							return(placed);
-
-						// The object cannot leave yet, so it stays finished and tries again on the next house update.
-						case EXIT_BLOCKED:
-							return(placed);
-
-						/*
-						**	Since the object has left the factory under its own power, delete
-						**	the production manager tied to this slot in the sidebar. Its job
-						**	has been completed.
-						*/
-						case EXIT_LEFT:
-							factory->Completed();
+					/*
+					**	The object could not leave under it's own power. Just wait
+					**	until the player tries to place the object again.
+					*/
+					case EXIT_FAILED:
+						if (tech->RTTI != RTTI_BUILDING) {
+							DebugString("Failed to exit object from factory - refunding money\n");
 							Abandon_Production(queue, -1);
-							placed = true;
-							break;
+						}
+						return(placed);
 
-						default:
-							return(placed);
-					}
-				} else {
-					return(placed);
+					// The object cannot leave yet, or no factory can let it out. It stays finished and is tried again on the next house update.
+					case EXIT_BLOCKED:
+						return(placed);
+
+					/*
+					**	Since the object has left the factory under its own power, delete
+					**	the production manager tied to this slot in the sidebar. Its job
+					**	has been completed.
+					*/
+					case EXIT_LEFT:
+						factory->Completed();
+						Abandon_Production(queue, -1);
+						placed = true;
+						break;
+
+					default:
+						return(placed);
 				}
 			}
 
@@ -5514,6 +5710,17 @@ int HouseClass::Find_Queue(BuildingClass const * structure, ProductionQueueType 
 }
 
 
+/// <summary>
+/// Returns true if this is a computer house and AISharedQueues= lists the queue type. The house
+/// then runs one shared queue of that type instead of one queue per structure.
+/// </summary>
+bool HouseClass::Uses_Shared_Production(ProductionQueueType queue) const
+{
+	int const index = queue.Index();
+	return(index >= 0 && Rule->AISharedQueues[index] && !Is_Human_Player());
+}
+
+
 /***********************************************************************************************
  * HouseClass::Factory_Count -- Fetches the number of factories for specified type.            *
  *                                                                                             *
@@ -6593,6 +6800,7 @@ void HouseClass::Compute_CRC(CRCEngine & crc) const
 		crc((int)entry.Type.Category);
 		if (entry.Structure != NULL) crc(entry.Structure->Fetch_ID());
 		if (entry.Factory != NULL) crc(entry.Factory->Fetch_ID());
+		crc((int)entry.PlacementDelay);
 	}
 	if (FlagLocation != NULL) crc(FlagLocation->Fetch_ID());
 	crc(FlagHome.X);

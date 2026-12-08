@@ -477,6 +477,24 @@ AIIonCannonWarFactoryValue:
       source: code/rules.cpp
       guard: null
     level: RulesClass
+AISharedQueues:
+  key: AISharedQueues
+  scopes:
+  - applies_to:
+    - global rules
+    file: rules.ini
+    section:
+      kind: literal
+      name: General
+    value_type: string
+    status: generated
+    _provenance:
+      default_candidate: null
+      declared_in: RulesClass
+      member: aisharedqueues
+      source: code/rules.cpp
+      guard: null
+    level: RulesClass
 AITriggerFailureWeightDelta:
   key: AITriggerFailureWeightDelta
   scopes:

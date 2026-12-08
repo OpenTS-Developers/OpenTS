@@ -441,6 +441,7 @@ RulesClass::RulesClass(void) :
 	HoverBrake(.03),
 	HoverDampen(.8),
 	PlacementDelay(.05),
+	AISharedQueues(),
 	ExplosiveVoxelDebris(),
 	TireVoxelDebris(NULL),
 	ScrapVoxelDebris(NULL),
@@ -1235,6 +1236,19 @@ bool RulesClass::General(CCINIClass const & ini)
 		IceBreakingWeight = ini.Get_Float(GENERAL, "IceBreakingWeight", IceBreakingWeight);
 		CliffBackImpassability = ini.Get_Int(GENERAL, "CliffBackImpassability", CliffBackImpassability);
 		PlacementDelay = ini.Get_Float(GENERAL, "PlacementDelay", PlacementDelay);
+		if (ini.Is_Present(GENERAL, "AISharedQueues")) {
+			std::string aisharedqueues = ini.Get_String(GENERAL, "AISharedQueues");
+			AISharedQueues.fill(false);
+			for (char * token = strtok(aisharedqueues.data(), ","); token != NULL; token = strtok(NULL, ",")) {
+				strtrim(token);
+				int const index = Production_Queue_From_Name(token).Index();
+				if (index >= 0) {
+					AISharedQueues[index] = true;
+				} else if (*token != '\0') {
+					DebugString("[%s] AISharedQueues: unknown queue name \"%s\", ignored.\n", GENERAL, token);
+				}
+			}
+		}
 		TrackedUphill = ini.Get_Float(GENERAL, "TrackedUphill", TrackedUphill);
 		TrackedDownhill = ini.Get_Float(GENERAL, "TrackedDownhill", TrackedDownhill);
 		WheeledUphill = ini.Get_Float(GENERAL, "WheeledUphill", WheeledUphill);
@@ -2355,6 +2369,7 @@ void RulesClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(HoverBrake);
 	stream.Serialize(HoverDampen);
 	stream.Serialize(PlacementDelay);
+	stream.Serialize(AISharedQueues);
 	stream.Serialize(ExplosiveVoxelDebris);
 	stream.Serialize(TireVoxelDebris);
 	stream.Serialize(ScrapVoxelDebris);
@@ -2983,6 +2998,9 @@ void RulesClass::Compute_CRC(CRCEngine & crc, std::vector<StateHash::Checkpoint>
 	crc(IceBreakingWeight);
 	crc((int)CliffBackImpassability);
 	crc(PlacementDelay);
+	for (bool shared : AISharedQueues) {
+		crc(shared);
+	}
 	crc(TrackedUphill);
 	crc(TrackedDownhill);
 	crc(WheeledUphill);
