@@ -16,7 +16,9 @@
 #include "rtti.hh"
 
 #include <ranges>
+#include <string>
 #include <string_view>
+#include <vector>
 
 class BuildingClass;
 class FactoryClass;
@@ -26,7 +28,7 @@ class FactoryClass;
 // one shared production queue of each type.
 struct ProductionQueueType {
 	static constexpr int KIND_COUNT = 4;
-	static constexpr int COUNT = KIND_COUNT * PRODCAT_COUNT;
+	static constexpr int COUNT = KIND_COUNT * PRODCAT_MAX;
 
 	constexpr ProductionQueueType(void) = default;
 	constexpr ProductionQueueType(RTTIType kind, ProdCategoryType category) : Kind(kind), Category(category) {}
@@ -35,7 +37,7 @@ struct ProductionQueueType {
 	// category out of range. Saves store those tables in slot order.
 	constexpr int Index(void) const
 	{
-		if (Category < PRODCAT_FIRST || Category >= PRODCAT_COUNT) {
+		if (Category < PRODCAT_FIRST || Category >= PRODCAT_MAX) {
 			return(-1);
 		}
 
@@ -74,16 +76,16 @@ struct ProductionQueueType {
 		return {kinds[index % KIND_COUNT], ProdCategoryType(index / KIND_COUNT)};
 	}
 
-	// Every queue type in slot order, with type RTTIs.
-	static constexpr auto All(void)
+	// Every queue type of the first category_count categories in slot order, with type RTTIs.
+	static constexpr auto All(int category_count)
 	{
-		return(std::views::iota(0, COUNT) | std::views::transform(At_Index));
+		return(std::views::iota(0, category_count * KIND_COUNT) | std::views::transform(At_Index));
 	}
 
-	// The queue types of one kind, in category order.
-	static constexpr auto Of_Kind(RTTIType kind)
+	// The queue types of one kind in the first category_count categories, in category order.
+	static constexpr auto Of_Kind(RTTIType kind, int category_count)
 	{
-		return(std::views::iota(int(PRODCAT_FIRST), int(PRODCAT_COUNT))
+		return(std::views::iota(int(PRODCAT_FIRST), category_count)
 			| std::views::transform([kind](int category) {return(ProductionQueueType(kind, ProdCategoryType(category)));}));
 	}
 
@@ -118,52 +120,113 @@ constexpr bool Production_Names_Match(std::string_view a, std::string_view b)
 }
 
 
-// Returns the queue type for an AISharedQueues= name, ignoring case, or a type with kind
-// RTTI_NONE for an unknown name.
-constexpr ProductionQueueType Production_Queue_From_Name(std::string_view name)
+// The production categories a game uses: the built-in Default, Naval and Defense, then the
+// names [ProductionCategories] adds, in the order they are added, up to PRODCAT_MAX in all.
+class ProductionCategoryList {
+	public:
+		constexpr ProductionCategoryList(void) : Names{"Default", "Naval", "Defense"} {}
+
+		constexpr int Count(void) const {return(int(Names.size()));}
+
+		// Every queue type of the list's categories in slot order, with type RTTIs.
+		constexpr auto Queues(void) const {return(ProductionQueueType::All(Count()));}
+
+		// The queue types of one kind in the list's categories, in category order.
+		constexpr auto Queues_Of(RTTIType kind) const {return(ProductionQueueType::Of_Kind(kind, Count()));}
+
+		// Returns the category's name, or an empty name for a category not in the list.
+		constexpr std::string_view Name(ProdCategoryType category) const
+		{
+			if (category < PRODCAT_FIRST || category >= Count()) {
+				return {};
+			}
+			return(Names[category]);
+		}
+
+		// Returns the category with the name, ignoring case, or PRODCAT_NONE.
+		constexpr ProdCategoryType Find(std::string_view name) const
+		{
+			for (int category = PRODCAT_FIRST; category < Count(); category++) {
+				if (Production_Names_Match(Names[category], name)) {
+					return(ProdCategoryType(category));
+				}
+			}
+			return(PRODCAT_NONE);
+		}
+
+		// Returns the category with the name, adding it at the end when the list has none. Adds
+		// nothing and returns PRODCAT_NONE for an empty name, one with a comma or colon, or a
+		// new name once the list holds PRODCAT_MAX.
+		constexpr ProdCategoryType Add(std::string_view name)
+		{
+			if (name.empty() || name.find_first_of(",:") != std::string_view::npos) {
+				return(PRODCAT_NONE);
+			}
+			ProdCategoryType const existing = Find(name);
+			if (existing != PRODCAT_NONE || Count() >= PRODCAT_MAX) {
+				return(existing);
+			}
+			Names.emplace_back(name);
+			return(ProdCategoryType(Count() - 1));
+		}
+
+		// Saves or loads the list.
+		template<typename S>
+		void Serialize(S & stream)
+		{
+			stream.Serialize(Names);
+		}
+
+	private:
+		std::vector<std::string> Names;
+};
+
+
+// Returns the queue type an AISharedQueues= name gives, ignoring case, or a type with kind
+// RTTI_NONE for an unknown name. A name is a kind, optionally followed by a colon and a
+// category of the list; Naval and Defense alone stand for Vehicle:Naval and Building:Defense.
+constexpr ProductionQueueType Production_Queue_From_Name(ProductionCategoryList const & categories, std::string_view name)
 {
-	struct NamedQueue {
+	constexpr struct {
 		std::string_view Name;
-		ProductionQueueType Type;
+		RTTIType Kind;
+	} kinds[] = {
+		{"Infantry", RTTI_INFANTRYTYPE},
+		{"Vehicle", RTTI_UNITTYPE},
+		{"Aircraft", RTTI_AIRCRAFTTYPE},
+		{"Building", RTTI_BUILDINGTYPE},
 	};
 
-	constexpr NamedQueue names[] = {
-		{"Infantry", {RTTI_INFANTRYTYPE, PRODCAT_DEFAULT}},
-		{"Vehicle", {RTTI_UNITTYPE, PRODCAT_DEFAULT}},
-		{"Aircraft", {RTTI_AIRCRAFTTYPE, PRODCAT_DEFAULT}},
-		{"Building", {RTTI_BUILDINGTYPE, PRODCAT_DEFAULT}},
-		{"Naval", {RTTI_UNITTYPE, PRODCAT_NAVAL}},
-		{"Defense", {RTTI_BUILDINGTYPE, PRODCAT_DEFENSE}},
-	};
+	if (Production_Names_Match(name, "Naval")) {
+		return {RTTI_UNITTYPE, PRODCAT_NAVAL};
+	}
+	if (Production_Names_Match(name, "Defense")) {
+		return {RTTI_BUILDINGTYPE, PRODCAT_DEFENSE};
+	}
 
-	for (NamedQueue const & entry : names) {
-		if (Production_Names_Match(entry.Name, name)) {
-			return(entry.Type);
+	std::size_t const colon = name.find(':');
+	ProdCategoryType category = PRODCAT_DEFAULT;
+	if (colon != std::string_view::npos) {
+		category = categories.Find(name.substr(colon + 1));
+		if (category == PRODCAT_NONE) {
+			return {};
+		}
+	}
+
+	for (auto const & entry : kinds) {
+		if (Production_Names_Match(entry.Name, name.substr(0, colon))) {
+			return {entry.Kind, category};
 		}
 	}
 	return {};
 }
 
 
-// Returns the production category an INI name gives, ignoring case, or PRODCAT_NONE for an
-// unknown name.
-constexpr ProdCategoryType Production_Category_From_Name(std::string_view name)
-{
-	constexpr std::string_view names[PRODCAT_COUNT] = {"Default", "Naval", "Defense"};
-	for (int category = PRODCAT_FIRST; category < PRODCAT_COUNT; category++) {
-		if (Production_Names_Match(names[category], name)) {
-			return(ProdCategoryType(category));
-		}
-	}
-	return(PRODCAT_NONE);
-}
-
-
-// Returns the categories a comma-separated FactoryCategories= list names, as a mask with bit
-// 1 << ProdCategoryType set for each. Spaces around a name and empty entries are ignored;
-// unknown is called with each other name that is not a category.
+// Returns the categories of the list that a comma-separated FactoryCategories= value names, as
+// a mask with bit 1 << ProdCategoryType set for each. Spaces around a name and empty entries
+// are ignored; unknown is called with each other name that is not a category.
 template<typename Unknown>
-constexpr unsigned Production_Categories_From_List(std::string_view list, Unknown && unknown)
+constexpr unsigned Production_Categories_From_List(ProductionCategoryList const & categories, std::string_view list, Unknown && unknown)
 {
 	auto is_space = [](char c) {return(c == ' ' || c == '\t');};
 	unsigned mask = 0;
@@ -177,7 +240,7 @@ constexpr unsigned Production_Categories_From_List(std::string_view list, Unknow
 			name.remove_suffix(1);
 		}
 		if (!name.empty()) {
-			ProdCategoryType const category = Production_Category_From_Name(name);
+			ProdCategoryType const category = categories.Find(name);
 			if (category != PRODCAT_NONE) {
 				mask |= 1u << category;
 			} else {

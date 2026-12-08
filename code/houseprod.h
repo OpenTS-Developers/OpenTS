@@ -73,7 +73,7 @@ class HouseProductionClass
 		template <typename Test>
 		bool Any_Choice(RTTIType kind, Test test) const
 		{
-			for (ProductionQueueType queue : ProductionQueueType::Of_Kind(kind)) {
+			for (ProductionQueueType queue : Categories().Queues_Of(kind)) {
 				TechnoTypeClass const * choice = Choice(queue);
 				if (choice != NULL && test(*choice)) {
 					return(true);
@@ -88,6 +88,7 @@ class HouseProductionClass
 	private:
 		int Find_Queue(BuildingClass const * structure, ProductionQueueType queue) const;
 		void Count_Factory(BuildingTypeClass const & type, int change);
+		static ProductionCategoryList const & Categories(void);
 
 		HouseClass * House;
 

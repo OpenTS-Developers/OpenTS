@@ -20,8 +20,9 @@ A factory builds a type only when this list names the type's [production categor
 | `Default` | Types without `ProductionCategory=`, except a UnitType with [`Naval=yes`](/keys/naval/#scope-unittype) |
 | `Naval` | Naval vehicles |
 | `Defense` | Types with `ProductionCategory=Defense` |
+| A name that [`[ProductionCategories]`](/formats/rules-registries/#production-categories) adds | Types whose `ProductionCategory=` names it |
 
-Separate names with commas. Case and spaces around a name do not matter. An unknown name is ignored and noted in the debug log. An empty `FactoryCategories=` leaves a factory that builds nothing. The key overrides [`Naval=yes`](/keys/naval/#scope-buildingtype) on the same structure.
+Separate names with commas. Case and spaces around a name do not matter. An unknown name is ignored and noted in the debug log. An empty `FactoryCategories=` leaves a factory that builds nothing. Only a factory that lists an added category builds it. The key overrides [`Naval=yes`](/keys/naval/#scope-buildingtype) on the same structure.
 
 A factory that builds several categories counts toward each of them for the [multiple-factory adjustment](/systems/production/#more-than-one-factory), and it can be the [primary factory](/systems/production/#the-primary-factory) of each. A factory that releases ships should set [`WeaponsFactory=no`](/keys/weaponsfactory/), so that each vehicle is placed on a free cell beside it, where a ship can reach the water.
 

@@ -123,6 +123,7 @@ class RulesClass
 		bool Color_Schemes(CCINIClass const & ini);
 
 		bool General(CCINIClass const & ini);
+		bool Production_Categories(CCINIClass const & ini);
 		bool MPlayer(CCINIClass const & ini);
 		bool Heap_Maximums(CCINIClass const & ini);
 
@@ -660,6 +661,9 @@ class RulesClass
 		 * as one shared queue instead of one queue per factory.
 		 */
 		std::array<bool, ProductionQueueType::COUNT> AISharedQueues;
+
+		// The production categories: the built-in ones and those [ProductionCategories] adds.
+		ProductionCategoryList ProductionCategories;
 
 		/// Unused
 		TypeList<VoxelAnimTypeClass const *> ExplosiveVoxelDebris;

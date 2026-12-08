@@ -36,6 +36,12 @@ HouseProductionClass::HouseProductionClass(HouseClass & house) :
 }
 
 
+ProductionCategoryList const & HouseProductionClass::Categories(void)
+{
+	return(Rule->ProductionCategories);
+}
+
+
 /// <summary>
 /// Returns true if the house has one queue of this type for all its factories. A human house
 /// always does. A computer house does only for the types AISharedQueues= lists; for other types
@@ -206,7 +212,7 @@ int HouseProductionClass::Factory_Count(ProductionQueueType queue) const
 int HouseProductionClass::Ground_Factory_Count(void) const
 {
 	int count = 0;
-	for (ProductionQueueType queue : ProductionQueueType::All()) {
+	for (ProductionQueueType queue : Rule->ProductionCategories.Queues()) {
 		if (queue.Kind != RTTI_AIRCRAFTTYPE) {
 			count += Factory_Count(queue);
 		}

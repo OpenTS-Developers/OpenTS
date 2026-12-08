@@ -919,7 +919,7 @@ class BuildingTypeClass : public TechnoTypeClass
 		/// </summary>
 		auto Served_Queues(void) const
 		{
-			return(ProductionQueueType::Of_Kind(ToBuild)
+			return(ProductionQueueType::Of_Kind(ToBuild, PRODCAT_MAX)
 				| std::views::filter([this](ProductionQueueType queue) {return(Serves_Queue(queue));}));
 		}
 

@@ -681,7 +681,7 @@ bool TechnoTypeClass::Read_INI(CCINIClass const & ini)
 		if (ini.Is_Present(Name(), "ImmuneToEMP")) {
 			IsImmuneToEMP = ini.Get_Bool(Name(), "ImmuneToEMP", false);
 		}
-		ProdCategoryType const category = ini.Get_ProdCategoryType(Name(), "ProductionCategory", PRODCAT_NONE);
+		ProdCategoryType const category = ini.Get_ProdCategoryType(Name(), "ProductionCategory", PRODCAT_NONE, Rule->ProductionCategories);
 		if (category != PRODCAT_NONE) {
 			ProductionCategory = category;
 		}

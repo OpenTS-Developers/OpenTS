@@ -880,6 +880,7 @@ bool RulesClass::Addition(CCINIClass const & ini)
 	Land_Types(ini);
 	IQ(ini);
 
+	Production_Categories(ini);
 	General(ini);
 	Objects(ini);
 	Difficulty(ini);
@@ -1166,6 +1167,27 @@ bool RulesClass::Color_Schemes(CCINIClass const & ini)
 }
 
 
+/// <summary>
+/// Adds the production categories that [ProductionCategories] lists after the ones already
+/// known. A name already known keeps its place.
+/// </summary>
+/// <returns>bool; Does the file list any production category?</returns>
+bool RulesClass::Production_Categories(CCINIClass const & ini)
+{
+	static char const * const SECTION = "ProductionCategories";
+	int const count = ini.Entry_Count(SECTION);
+	for (int index = 0; index < count; index++) {
+		std::string name = ini.Get_String(SECTION, ini.Get_Entry(SECTION, index));
+		strtrim(name.data());
+		name.resize(std::strlen(name.c_str()));
+		if (!name.empty() && ProductionCategories.Add(name) == PRODCAT_NONE) {
+			DebugString("[%s] \"%s\" ignored: the name has a comma or colon, or the list is full.\n", SECTION, name.c_str());
+		}
+	}
+	return(count > 0);
+}
+
+
 /***********************************************************************************************
  * RulesClass::General -- Process the general main game rules.                                 *
  *                                                                                             *
@@ -1243,7 +1265,7 @@ bool RulesClass::General(CCINIClass const & ini)
 			AISharedQueues.fill(false);
 			for (char * token = strtok(aisharedqueues.data(), ","); token != NULL; token = strtok(NULL, ",")) {
 				strtrim(token);
-				int const index = Production_Queue_From_Name(token).Index();
+				int const index = Production_Queue_From_Name(ProductionCategories, token).Index();
 				if (index >= 0) {
 					AISharedQueues[index] = true;
 				} else if (*token != '\0') {
@@ -2374,6 +2396,7 @@ void RulesClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(HoverDampen);
 	stream.Serialize(PlacementDelay);
 	stream.Serialize(AISharedQueues);
+	stream.Serialize(ProductionCategories);
 	stream.Serialize(ExplosiveVoxelDebris);
 	stream.Serialize(TireVoxelDebris);
 	stream.Serialize(ScrapVoxelDebris);
@@ -3008,6 +3031,12 @@ void RulesClass::Compute_CRC(CRCEngine & crc, std::vector<StateHash::Checkpoint>
 	crc(PlacementDelay);
 	for (bool shared : AISharedQueues) {
 		crc(shared);
+	}
+	crc(ProductionCategories.Count());
+	for (int category = PRODCAT_FIRST; category < ProductionCategories.Count(); category++) {
+		std::string_view const name = ProductionCategories.Name(ProdCategoryType(category));
+		crc(int(name.size()));
+		crc(name.data(), int(name.size()));
 	}
 	crc(TrackedUphill);
 	crc(TrackedDownhill);

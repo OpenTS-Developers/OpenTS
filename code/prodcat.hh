@@ -17,6 +17,8 @@ enum ProdCategoryType {
 	PRODCAT_NAVAL,
 	PRODCAT_DEFENSE,
 
-	PRODCAT_COUNT,
+	// [ProductionCategories] adds categories after these, up to PRODCAT_MAX in all.
+	PRODCAT_BUILTIN_COUNT,
+	PRODCAT_MAX = 16,
 	PRODCAT_FIRST = 0
 };

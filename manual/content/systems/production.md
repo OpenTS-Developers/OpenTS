@@ -99,7 +99,7 @@ Names are matched without regard to case. A name the engine does not recognize l
 
 ### Production categories
 
-A production category gives some types of one kind a production slot of their own, so a player can build one of them while another object of that kind is under construction. A type's [`ProductionCategory=`](/keys/productioncategory/) names its category. Without that key, a UnitType with [`Naval=yes`](/keys/naval/#scope-unittype) is in the `Naval` category and every other type is in `Default`. The game's rules set neither key, so every type is in `Default`.
+A production category gives some types of one kind a production slot of their own, so a player can build one of them while another object of that kind is under construction. A type's [`ProductionCategory=`](/keys/productioncategory/) names its category. Without that key, a UnitType with [`Naval=yes`](/keys/naval/#scope-unittype) is in the `Naval` category and every other type is in `Default`. The game's rules set neither key, so every type is in `Default`. Rules and maps can add categories in [`[ProductionCategories]`](/formats/rules-registries/#production-categories), up to 16 in all.
 
 Each factory builds the categories its [`FactoryCategories=`](/keys/factorycategories/) lists, and the factory search skips a structure that does not build the order's category. Without that key, a factory builds these:
 
@@ -110,7 +110,7 @@ Each factory builds the categories its [`FactoryCategories=`](/keys/factorycateg
 | `Factory=BuildingType` | `Default` and `Defense` |
 | `Factory=InfantryType` or `Factory=AircraftType` | `Default` |
 
-A type in a category that no factory of its kind builds, such as a vehicle in `Defense`, can never be built. Keep such a structure out of a computer house's base plan: the house waits for it and builds no structure after it.
+A category that `[ProductionCategories]` adds is built only by a factory whose `FactoryCategories=` lists it. A type in a category that no factory of its kind builds, such as a vehicle in `Defense`, can never be built. Keep such a structure out of a computer house's base plan: the house waits for it and builds no structure after it.
 
 Each category has its own [primary factory](#the-primary-factory) and its own [multiple-factory](#more-than-one-factory) count. A factory that builds several categories, such as a construction yard, counts toward each of them.
 
@@ -339,7 +339,7 @@ Neither way keeps a build on hold. If a build is put on hold or suspended, the h
 
 ### Per-factory production
 
-Every idle factory of the slot starts the house's next choice for the slot once the house has [started production](/keys/production/) and has more than 10 credits, counting stored Tiberium. A factory in its [buildup](#buildup) or being sold starts nothing. A factory that builds more than one category and is building or holding an object of its own starts nothing in its other categories, unless its type sets [`AIParallelProduction=yes`](/keys/aiparallelproduction/). When it is idle, it starts the first category in the order `Default`, `Naval`, `Defense` that has a choice.
+Every idle factory of the slot starts the house's next choice for the slot once the house has [started production](/keys/production/) and has more than 10 credits, counting stored Tiberium. A factory in its [buildup](#buildup) or being sold starts nothing. A factory that builds more than one category and is building or holding an object of its own starts nothing in its other categories, unless its type sets [`AIParallelProduction=yes`](/keys/aiparallelproduction/). When it is idle, it starts the first category that has a choice, in the order `Default`, `Naval`, `Defense`, then the categories `[ProductionCategories]` adds in list order.
 
 A finished object tries to leave the factory that built it. One that fails permanently is canceled and refunded. When its attempt is temporarily blocked, a vehicle or infantryman tries the house's other factories as [Leaving the factory](#leaving-the-factory) describes, passing over any factory that is building an object or holding a finished one of its own. If none lets it out, and always for a structure, the object stays finished, and the factory that built it waits [`PlacementDelay`](/keys/placementdelay/) minutes before each new attempt instead of trying every game frame.
 

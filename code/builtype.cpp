@@ -1238,7 +1238,7 @@ bool BuildingTypeClass::Read_INI(CCINIClass const & ini)
 		IsNaval = ini.Get_Bool(Name(), "Naval", IsNaval);
 		if (ini.Is_Present(Name(), "FactoryCategories")) {
 			std::string const list = ini.Get_String(Name(), "FactoryCategories");
-			FactoryCategories = std::uint16_t(Production_Categories_From_List(list, [this](std::string_view name) {
+			FactoryCategories = std::uint16_t(Production_Categories_From_List(Rule->ProductionCategories, list, [this](std::string_view name) {
 				DebugString("[%s] FactoryCategories: unknown category \"%.*s\", ignored.\n", Name(), int(name.size()), name.data());
 			}));
 		}
@@ -2281,7 +2281,7 @@ unsigned BuildingTypeClass::Served_Categories(void) const
 /// </summary>
 bool BuildingTypeClass::Serves_Queue(ProductionQueueType queue) const
 {
-	if (ToBuild == RTTI_NONE || queue.Kind != ToBuild || queue.Category < PRODCAT_FIRST || queue.Category >= PRODCAT_COUNT) {
+	if (ToBuild == RTTI_NONE || queue.Kind != ToBuild || queue.Category < PRODCAT_FIRST || queue.Category >= PRODCAT_MAX) {
 		return(false);
 	}
 	return((Served_Categories() & (1u << queue.Category)) != 0);

@@ -4589,7 +4589,7 @@ bool BuildingClass::Toggle_Primary(void)
 /// </summary>
 bool BuildingClass::Is_Primary_For(ProdCategoryType category) const
 {
-	return(category >= PRODCAT_FIRST && category < PRODCAT_COUNT && (PrimaryCategories & (1u << category)) != 0);
+	return(category >= PRODCAT_FIRST && category < PRODCAT_MAX && (PrimaryCategories & (1u << category)) != 0);
 }
 
 

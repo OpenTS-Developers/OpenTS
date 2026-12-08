@@ -240,7 +240,7 @@ namespace {
 	/// </summary>
 	bool Production_Category_Is_Valid(RTTIType type, int id, std::uint8_t category)
 	{
-		if (category >= PRODCAT_COUNT) {
+		if (category >= Rule->ProductionCategories.Count()) {
 			return(false);
 		}
 		TechnoTypeClass const * techno = Fetch_Techno_Type(type, id);
@@ -1070,7 +1070,7 @@ void EventClass::Execute_ANIMATION(void)
 /// </summary>
 void EventClass::Execute_PLACE(void)
 {
-	if (Data.Place.Category >= PRODCAT_COUNT) {
+	if (Data.Place.Category >= Rule->ProductionCategories.Count()) {
 		Reject(RejectReason::InvalidProductionCategory, Data.Place.Category);
 		return;
 	}

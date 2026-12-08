@@ -4945,7 +4945,7 @@ class ManualPlaceCommandClass : public CommandClass
 		// skipped, so a second press switches placement to the other.
 		virtual void Execute(void) const {
 			TechnoClass * pending = NULL;
-			for (ProductionQueueType queue : ProductionQueueType::Of_Kind(RTTI_BUILDINGTYPE)) {
+			for (ProductionQueueType queue : Rule->ProductionCategories.Queues_Of(RTTI_BUILDINGTYPE)) {
 				FactoryClass * factory = PlayerPtr->Production.Shared_Factory(queue);
 				if (factory != NULL && factory->Has_Completed() && factory->Get_Object() != NULL && factory->Get_Object()->RTTI == RTTI_BUILDING
 					&& factory->Get_Object() != Map.PendingObjectPtr) {

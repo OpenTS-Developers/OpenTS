@@ -1223,7 +1223,7 @@ void HouseClass::AI(void)
 
 	// Runs before the AI_* choosers below, so shared queues see the same choices that the structures' own queues saw this frame.
 	if (!Is_Human_Player()) {
-		for (ProductionQueueType queue : ProductionQueueType::All()) {
+		for (ProductionQueueType queue : Rule->ProductionCategories.Queues()) {
 			if (Production.Is_Shared(queue)) {
 				Factory_AI(NULL, queue);
 			}
@@ -2721,7 +2721,7 @@ bool HouseClass::Place_Special_Blast(SuperWeaponType id, Cell const & cell)
 /// </summary>
 void HouseClass::Place_Finished_Objects(void)
 {
-	for (ProductionQueueType queue : ProductionQueueType::All()) {
+	for (ProductionQueueType queue : Rule->ProductionCategories.Queues()) {
 		if (!Is_Human_Player() && Production.Is_Shared(queue)) {
 			continue;
 		}
@@ -5257,7 +5257,7 @@ int HouseClass::AI_Aircraft(void)
 /// </summary>
 bool HouseClass::Needs_Build_Choice(RTTIType kind) const
 {
-	for (ProductionQueueType queue : ProductionQueueType::Of_Kind(kind)) {
+	for (ProductionQueueType queue : Rule->ProductionCategories.Queues_Of(kind)) {
 		if (Production.Choice(queue) == NULL && Has_Factory_For(queue)) {
 			return(true);
 		}
@@ -5291,7 +5291,7 @@ bool HouseClass::Has_Factory_For(ProductionQueueType queue) const
 /// </summary>
 void HouseClass::AI_Choose_Mobile(RTTIType kind, std::vector<int> const & counter, std::vector<int> const & value)
 {
-	for (ProductionQueueType queue : ProductionQueueType::Of_Kind(kind)) {
+	for (ProductionQueueType queue : Rule->ProductionCategories.Queues_Of(kind)) {
 		if (Production.Choice(queue) != NULL || !Has_Factory_For(queue)) {
 			continue;
 		}

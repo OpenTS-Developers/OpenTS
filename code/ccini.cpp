@@ -894,15 +894,12 @@ const char * _mzones[MZONE_COUNT] = {
 
 
 /// <summary>
-/// Returns the production category the entry names, or the default when the entry is absent
-/// or names no category.
+/// Returns the category of the list that the entry names, or the default when the entry is
+/// absent or names no category.
 /// </summary>
-ProdCategoryType CCINIClass::Get_ProdCategoryType(char const * section, char const * entry, ProdCategoryType defvalue) const
+ProdCategoryType CCINIClass::Get_ProdCategoryType(char const * section, char const * entry, ProdCategoryType defvalue, ProductionCategoryList const & categories) const
 {
-	char buffer[32];
-
-	Get_String(section, entry, "", buffer, sizeof(buffer));
-	ProdCategoryType const category = Production_Category_From_Name(buffer);
+	ProdCategoryType const category = categories.Find(Get_String(section, entry));
 	return((category != PRODCAT_NONE) ? category : defvalue);
 }
 

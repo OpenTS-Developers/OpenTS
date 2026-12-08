@@ -22,7 +22,7 @@ A factory builds the categories its [`FactoryCategories=`](/keys/factorycategori
 | `Naval` | A vehicle factory with `Naval=yes` |
 | `Defense` | A structure factory, such as a construction yard |
 
-Values are matched without regard to case. An unrecognized value is ignored.
+Values are matched without regard to case. An unrecognized value is ignored. [`[ProductionCategories]`](/formats/rules-registries/#production-categories) can add more values, and only a factory whose `FactoryCategories=` lists an added value builds it.
 
 Without `FactoryCategories=`, no factory builds an infantry type, aircraft or vehicle in the `Defense` category, or an infantry type, aircraft or structure in the `Naval` category. A type set that way can be built only at a factory whose `FactoryCategories=` lists its category.
 
