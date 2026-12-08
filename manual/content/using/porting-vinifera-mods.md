@@ -15,6 +15,8 @@ source_files:
   - code/vocini.cpp
   - code/spawnerconfig.cpp
   - code/scenario.cpp
+  - code/house.cpp
+  - code/team.cpp
 related:
   - type: using
     id: configuration-files
@@ -46,6 +48,8 @@ The tables list features that OpenTS implements differently from Vinifera or wil
 | A side whose section leaves out its power plants or hunter-seeker | Set [`RegularPowerPlant`](/keys/regularpowerplant/), [`AdvancedPowerPlant`](/keys/advancedpowerplant/), [`PowerTurbine`](/keys/powerturbine/) and [`HunterSeeker`](/keys/hunterseeker/#scope-side) in that side's section, unless it is the first side and its name contains `GDI` or the second side and its name does not. Vinifera gives a side whose name contains `GDI`, in capitals, the GDI plants and hunter-seeker from `[General]`, and every other side the Nod ones. OpenTS gives the GDI ones to the first side in `[Sides]`, the Nod ones to the second, and none to the rest. |
 | `BuildOffAlly` under `[MultiplayerDefaults]`, or `EligibleForAllyBuilding` on a structure type | Not read. Vinifera lets a player build next to an ally's construction yards, and next to other structure types only with `EligibleForAllyBuilding=yes`. OpenTS lets any of the ally's structures count. Set [`BuildOffAllyAnyStructure=no`](/keys/buildoffallyanystructure/) to keep construction yards only. The launch file's [`BuildOffAlly`](/formats/spawn-ini/#the-options-every-house-plays-under) turns the feature on. |
 | `AutoDeployMCV` under `[MultiplayerDefaults]` | Not read. Set `AutoDeployMCV=yes` in the launch file's [`[Settings]`](/formats/spawn-ini/#the-options-every-house-plays-under) instead. Unlike Vinifera's key, it also deploys the computer houses' base units, and it works in a match that starts with more than one unit. |
+| `AINavalYardAdjacency` under `[AI]` | Lower it if the computer's shipyards should stay as close to its construction yards as before. Vinifera accepts a single water site near the base center only when it lies within this many cells of a construction yard. OpenTS tries every site within this many cells of any structure the house owns, so a shipyard can end up farther from the yards. See [Water-bound structures](/systems/ai-base-building/#water-bound-structures). |
+| `TargetZoneScan=Same`, or no `TargetZoneScan`, on a unit type that team scripts send to a building of a given type | Set [`TargetZoneScan=InRange`](/keys/targetzonescan/) if the team should skip buildings the unit cannot reach. With `Same`, Vinifera's team action skips every building outside the unit's movement zone, while OpenTS keeps the original search, which ignores movement zones. `InRange` skips such a building unless the unit's weapon reaches it from the unit's own zone. |
 | `ImmuneToEMP=no` on a type with `IsCoreDefender=yes` | Remove the line to keep the type immune. Vinifera keeps a core defender immune whatever this key says, while OpenTS reads `no` as [vulnerable](/keys/immunetoemp/). |
 
 ## AI.INI

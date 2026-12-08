@@ -368,7 +368,9 @@ BuildingClass::~BuildingClass(void)
 	}
 
 	if (House != NULL) {
-		delete House->Production.Own_Factory(*this);
+		while (FactoryClass * factory = House->Production.Own_Factory(*this)) {
+			delete factory;
+		}
 	}
 
 	AnimPtrTracker.Delete(this);
@@ -2956,7 +2958,7 @@ int BuildingClass::Exit_Object(TechnoClass * base)
 		case RTTI_AIRCRAFT:
 
 			House->Update_Production_Mode(RTTI_AIRCRAFT);
-			House->Production.Clear_Choice(RTTI_AIRCRAFTTYPE);
+			House->Production.Clear_Choice(base->Techno_Type_Class()->Production_Queue());
 
 			if (!In_Radio_Contact() || IonStormClass::Is_Ion_Storm_Active()) {
 				return(Exit_Aircraft_At_Building(base));
@@ -2986,12 +2988,7 @@ int BuildingClass::Exit_Object(TechnoClass * base)
 			if (!Class->IsHospital && !Class->IsArmory) {
 				House->Update_Production_Mode(base->Fetch_RTTI());
 
-				if (base->Fetch_RTTI() == RTTI_UNIT) {
-					House->Production.Clear_Choice(RTTI_UNITTYPE);
-				}
-				if (base->Fetch_RTTI() == RTTI_INFANTRY) {
-					House->Production.Clear_Choice(RTTI_INFANTRYTYPE);
-				}
+				House->Production.Clear_Choice(base->Techno_Type_Class()->Production_Queue());
 			}
 
 			if (!Class->IsRefinery && !Class->IsWeeder) {
@@ -3410,7 +3407,7 @@ ExitResultType BuildingClass::Place_Computer_Building(TechnoClass * base)
 	Cell cell;
 
 	House->Update_Production_Mode(RTTI_BUILDING);
-	House->Production.Clear_Choice(RTTI_BUILDINGTYPE);
+	House->Production.Clear_Choice(base->Techno_Type_Class()->Production_Queue());
 
 	/*
 	**	Find the next available spot to place this newly created building. If the
@@ -3423,7 +3420,26 @@ ExitResultType BuildingClass::Place_Computer_Building(TechnoClass * base)
 	Coord placementcoord(0, 0, 0);
 	BuildingTypeClass * buildingtype = building->Class;
 
-	if (node != NULL && node->CellID != Cell(0, 0)) {
+	if (buildingtype->Speed == SPEED_FLOAT) {
+
+		// A campaign base structure is placed on its scenario cell whenever it can stand there.
+		bool const keep = node != NULL && node->CellID != Cell(0, 0)
+			&& (House->Is_Naval_Yard_Site(buildingtype, node->CellID) || (Scen->Is_Campaign_Base_AI() && buildingtype->Legal_Placement(node->CellID, House)));
+		Cell const site = keep ? node->CellID : House->Where_To_Place_Naval_Yard(buildingtype);
+
+		// With no site, the node's cell is cleared so that the next choice of the node searches again.
+		if (site == CELL_NONE) {
+			if (node != NULL) {
+				node->CellID = Cell(0, 0);
+			}
+			return(EXIT_FAILED);
+		}
+		if (node != NULL) {
+			node->CellID = site;
+		}
+		placementcoord = Coord(site);
+
+	} else if (node != NULL && node->CellID != Cell(0, 0)) {
 
 		if (!buildingtype->PowersUpBuilding.empty() || House->Can_Build_Here(buildingtype, node->CellID)) {
 			placementcoord = Coord(node->CellID);
@@ -3469,8 +3485,8 @@ ExitResultType BuildingClass::Place_Computer_Building(TechnoClass * base)
 			case 0:
 				if (base->Unlimbo(placementcoord)) {
 					if (node != NULL) {
-						if (House->Production.Choice(RTTI_BUILDINGTYPE) == building->Class) {
-							House->Production.Clear_Choice(RTTI_BUILDINGTYPE);
+						if (House->Production.Choice(building->Class->Production_Queue()) == building->Class) {
+							House->Production.Clear_Choice(building->Class->Production_Queue());
 						}
 					}
 
@@ -3520,8 +3536,8 @@ ExitResultType BuildingClass::Place_Computer_Building(TechnoClass * base)
 	} else {
 
 		if (!buildingtype->PowersUpBuilding.empty()) {
-			if (House->Base.Next_Buildable(STRUCT_NONE) == node) {
-				House->Base.Nodes.Delete_Index(House->Base.Next_Buildable_Index(STRUCT_NONE));
+			if (node != NULL && House->AI_Next_Buildable() == node) {
+				House->Base.Nodes.Delete_Index(House->Base.Nodes.ID(node));
 			}
 		}
 	}
@@ -4648,8 +4664,7 @@ bool BuildingClass::Captured(HouseClass * newowner)
 		/*
 		**	Abort any computer production in progress.
 		*/
-		FactoryClass * factory = House->Production.Own_Factory(*this);
-		if (factory) {
+		while (FactoryClass * factory = House->Production.Own_Factory(*this)) {
 			factory->Abandon();
 			delete factory;
 		}
@@ -6926,8 +6941,7 @@ void BuildingClass::Detach_All(bool all)
 		**	If it is producing something, then it must be abandoned.
 		*/
 		if (House != NULL) {
-			FactoryClass * factory = House->Production.Own_Factory(*this);
-			if (factory) {
+			while (FactoryClass * factory = House->Production.Own_Factory(*this)) {
 				factory->Abandon();
 				delete factory;
 			}
@@ -7541,7 +7555,17 @@ Coord BuildingClass::Target_Coord(void) const
  *=============================================================================================*/
 void BuildingClass::Factory_AI(void)
 {
-	House->Factory_AI(this);
+	for (ProductionQueueType queue : Class->Served_Queues()) {
+		if (!House->Is_Human_Player() && House->Production.Is_Shared(queue)) {
+			continue;
+		}
+
+		// A computer structure runs one production of its own at a time, as in Red Alert 2.
+		if (House->Production.Own_Factory(*this) != NULL && House->Production.Own_Factory(*this, queue) == NULL) {
+			continue;
+		}
+		House->Factory_AI(this, queue);
+	}
 }
 
 

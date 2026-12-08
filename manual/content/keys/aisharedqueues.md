@@ -25,4 +25,4 @@ In each production slot listed here, a computer house builds one object at a tim
 
 Separate names with commas. Case and spaces around a name do not matter. An unknown name is ignored and noted in the debug log. A map that sets the key replaces the whole list from `rules.ini`, so an empty `AISharedQueues=` in a map turns shared production off.
 
-The key does not affect a player's house. Listing `Naval` has no effect yet, because a computer house never builds a vehicle outside the `Default` category.
+The key does not affect a player's house.

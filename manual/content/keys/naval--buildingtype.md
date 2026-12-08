@@ -18,4 +18,4 @@ A structure with [`Factory=UnitType`](/keys/factory/) and `Naval=yes` builds onl
 
 The structure gets a [rally point](/systems/production/#rally-points) on the water beside it when it finishes building or is captured.
 
-A computer house's naval vehicle factory builds nothing, because a computer house never builds a vehicle outside the default category.
+A computer house's naval vehicle factory builds the naval vehicles the house chooses, at the same time as its other vehicle factories build theirs. [Water-bound structures](/systems/ai-base-building/#water-bound-structures) describes where a computer house places a `WaterBound=yes` factory.

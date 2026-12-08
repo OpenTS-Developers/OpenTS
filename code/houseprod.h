@@ -51,17 +51,31 @@ class HouseProductionClass
 		bool Has_Multiple_Factories(BuildingTypeClass const & type) const;
 
 		// Computer build choices.
-		TechnoTypeClass const * Choice(RTTIType kind) const;
+		TechnoTypeClass const * Choice(ProductionQueueType queue) const;
 		void Choose(TechnoTypeClass const & type);
-		void Clear_Choice(RTTIType kind);
+		void Clear_Choice(ProductionQueueType queue);
 		void Clear_Choices(void);
 
-		// Reports whether any type in the list is the current choice of its kind.
+		// Reports whether any type in the list is the current choice in its own queue.
 		template <typename T>
 		bool Is_Chosen_Any(DynamicVectorClass<T const *> const & types) const
 		{
 			for (int index = 0; index < types.Count(); index++) {
-				if (types[index] != NULL && Choice(types[index]->Production_Queue().Kind) == types[index]) {
+				if (types[index] != NULL && Choice(types[index]->Production_Queue()) == types[index]) {
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		// Reports whether a choice of the kind, in any production category, satisfies the test,
+		// which takes a TechnoTypeClass const &.
+		template <typename Test>
+		bool Any_Choice(RTTIType kind, Test test) const
+		{
+			for (ProductionQueueType queue : ProductionQueueType::Of_Kind(kind)) {
+				TechnoTypeClass const * choice = Choice(queue);
+				if (choice != NULL && test(*choice)) {
 					return(true);
 				}
 			}
@@ -83,6 +97,6 @@ class HouseProductionClass
 		// The number of active factory buildings per queue type, which sets production speed.
 		int FactoryCounts[ProductionQueueType::COUNT] = {};
 
-		// One type heap ID per object kind in ProductionQueueType::Index() order, or -1.
-		std::array<int, ProductionQueueType::KIND_COUNT> Choices;
+		// One type heap ID per production queue in ProductionQueueType::Index() order, or -1.
+		std::array<int, ProductionQueueType::COUNT> Choices;
 };

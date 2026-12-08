@@ -15,6 +15,8 @@ keys:
   - AIBaseSpacing
   - AIBuildsWalls
   - AIBuildThis
+  - AINavalYardAdjacency
+  - AINavalYardMinimumWater
   - AIUseTurbineUpgradeProbability
   - AirstripLimit
   - AirstripRatio
@@ -70,6 +72,7 @@ keys:
   - Prerequisite
   - PrerequisiteGDIFactory
   - PrerequisiteNodFactory
+  - ProductionCategory
   - RefineryLimit
   - RefineryRatio
   - RegularPowerPlant
@@ -81,6 +84,7 @@ keys:
   - WallTower
   - WarLimit
   - WarRatio
+  - WaterBound
   - Weeder
 related:
   - type: system
@@ -178,10 +182,9 @@ A computer house picks its next structure when all of these hold:
 - it is not a human player's house;
 - its country is not [`MultiplayPassive=yes`](/keys/multiplaypassive/);
 - its production mode allows structure work, which is always the case in a campaign;
-- it has no structure already pending;
 - it owns a structure that [`BuildConst`](/keys/buildconst/) lists.
 
-It takes the first node that does not count as built. A node counts as built when any of these holds:
+It takes the first node that does not count as built, skipping a water-bound node that is waiting for its [site search](#water-bound-structures) to be retried. A node counts as built when any of these holds:
 
 - a structure of the node's type, owned by this house, has its foundation corner on the node's cell;
 - the house's structure on that cell already carries the node's type as an upgrade. Each node that names the same upgrade at that cell needs its own copy;
@@ -194,9 +197,19 @@ What happens to the node depends on its type:
 - A `-2` node stops the house. Nothing after it is built.
 - A `-3` node is removed from the list, and the [perimeter wall planner](#walls-and-gates) appends the wall nodes.
 - A `-1` placeholder, or a node of one of the acted side's [`AIWallTowers`](/keys/aiwalltowers/) types that has no cell, goes to the [defense planner](#base-defenses). If the planner cannot fill it, the node is deleted. A tower node also takes the node after it.
-- Any other node becomes the house's pending structure. A construction yard starts producing it once the house is [started](/keys/production/) and has more than 10 credits.
+- Any other node becomes the pending structure of its [production slot](/systems/production/#production-categories). A construction yard starts producing it once the house is [started](/keys/production/) and has more than 10 credits.
 
-Because the house always takes the first unbuilt node, a node that no owned factory can produce holds up every node after it.
+The first unbuilt node waits while its production slot already has a pending structure. A `-3` node counts as a `Default` structure for this test. A `-1` placeholder or tower node without a cell waits while no defense the planner would choose for it has a slot with nothing pending, as [Base defenses](#base-defenses) describes. A [house following a map plan](#where-the-plan-comes-from) then waits, so its structures are built in the plan's order. Any other house meanwhile goes through the list from the first unbuilt node and starts a structure in every structure slot that has nothing pending, so a structure in one [production category](/keys/productioncategory/) can be built while a structure in another waits. With every BuildingType in `Default`, as in the game's rules, it starts nothing. That search:
+
+- stops at a `-2` node and passes over `-3` nodes;
+- skips a node whose [`Prerequisite`](/keys/prerequisite/) list the house's own structures do not meet;
+- sends each `-1` placeholder and tower node without a cell to the [defense planner](#base-defenses), and starts the defense when the planner fills the node. A node the planner cannot fill stays in the list, and is deleted as above only once it is the first unbuilt node. While a tower node waits, the `-1` placeholder right after it waits too;
+- skips a node whose slot already has a pending structure;
+- skips an upgrade, which waits until it is the first unbuilt node so that the structure it goes on is placed first;
+- skips a structure that would get a [power plant](#power-and-money-interventions) inserted before it, which waits until it is the first unbuilt node;
+- skips a structure that no factory of the house can build.
+
+Because the house always takes the first unbuilt node, a node that no owned factory can produce blocks every node after it, except those of another slot that the search above reaches.
 
 ## Choosing a spot
 
@@ -238,6 +251,24 @@ The compactness test always passes for a house following a map plan, so its base
 
 For every other house, the test requires a cell this house has reserved near the candidate position. The area checked is the footprint grown by `AIBaseSpacing`, plus a ring outside it. The ring is one cell wide on the north and west sides and `AIBaseSpacing` plus one cells wide on the south and east. This keeps a skirmish or multiplayer base joined to what it already holds.
 
+### Water-bound structures
+
+A [`WaterBound=yes`](/keys/waterbound/#scope-buildingtype) structure, such as a shipyard, has its own site search in place of the placement search. A site qualifies when all of these hold:
+
+- the structure can stand there;
+- no other structure stands within [`AIBaseSpacing`](/keys/aibasespacing/) cells of the foundation, or within one cell when `AIBaseSpacing` is below 1;
+- on at least one side of the foundation, every cell of the band that wide beside it is water, corners not counted;
+- at least [`AINavalYardMinimumWater`](/keys/ainavalyardminimumwater/) water cells connect to one of those water bands without crossing the foundation or another structure.
+
+A water cell is one whose land type has a `Float=` movement cost above zero.
+
+The search tries every cell within [`AINavalYardAdjacency`](/keys/ainavalyardadjacency/) cells of the center of an owned structure, as the foundation's north-west corner. It takes the qualifying cell nearest the base center, or, for a house without a base center, nearest the center of its structures. Among equally near cells, the lower row number wins, then the lower column number.
+
+The search runs at two moments:
+
+- When the house chooses a water-bound node that has no cell. If no site qualifies, nothing is built for the node. For the next [`PlacementDelay`](/keys/placementdelay/) minutes the house passes over every water-bound node without a cell and builds the nodes after them. Once that time has passed, the node is again the first unbuilt node, and the search is retried. A node is never removed for lack of a site, so a base that grows toward water can still build it. A node that already has a cell keeps it at this point.
+- When the finished structure is placed. The node's cell is kept if it qualifies, or, for a [house following a map plan](#where-the-plan-comes-from), if the structure can stand there. Otherwise the search picks a new site. If none qualifies, the structure is abandoned and refunded, the node loses its cell, and the search runs again the next time the house chooses the node.
+
 ### Clearing the site
 
 Allied vehicles, infantry and aircraft standing on the foundation are told to move off it. The construction yard then waits [`PlacementDelay`](/keys/placementdelay/) minutes before trying again, or the house waits when [`AISharedQueues`](/keys/aisharedqueues/) lists the structure's slot.
@@ -273,6 +304,8 @@ A BuildingType is a candidate for that category when all of these hold:
 - its prerequisites are met by the house's owned structures other than base defenses and wall towers, plus every `AIWallTowers` entry of the acted side. As in planning, `POWER` and any type `BuildConst` lists always count as met.
 
 When the chosen category has no candidate, the planner uses the first of anti-armor, anti-infantry and anti-air that has one. With no candidates in any category, the node is deleted. The planner draws one candidate at random, weighted by `10000 / cost` plus its value in the category, so cheap defenses are favored.
+
+The planner draws only among candidates whose [production slot](/systems/production/#production-categories) has nothing pending. When none of the chosen category's candidates qualifies, the node keeps no type or cell and waits for a later update. The planner does not switch to another category to avoid waiting. A tower node waits the same way until the tower's own slot has nothing pending.
 
 Each existing defense covers the cells within 6 of it. Its coverage of a cell is its value in the category, weakened with distance as `value / ((distance - 1) * 0.1 + 1)`.
 

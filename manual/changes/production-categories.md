@@ -12,8 +12,11 @@ targets:
 - type: system
   id: production
   effect: changed
+- type: system
+  id: ai-team-production
+  effect: changed
 credit:
 - ZivDero
 ---
 
-A player can now build a naval vehicle while building another vehicle, and a defense while building another structure. A vehicle type with the new `Naval=yes` key is built only at a vehicle factory that also sets `Naval=yes`, and `ProductionCategory=Defense` gives a structure type its own queue at the construction yard. Rules that use neither key build as before, and computer houses do not build naval vehicles.
+A player can now build a naval vehicle while building another vehicle, and a defense while building another structure. A vehicle type with the new `Naval=yes` key is built only at a vehicle factory that also sets `Naval=yes`, and `ProductionCategory=Defense` gives a structure type its own queue at the construction yard. A computer house builds naval vehicles alongside its other vehicles, and its construction yards build defenses after other structures. Rules that use neither key build as before, except that a computer house now chooses a vehicle, infantry type or aircraft only while it owns a finished factory that can build it. Before, it could choose one with no such factory and start it once the factory was built.

@@ -669,6 +669,9 @@ class HouseClass : public AbstractClass
 		CDTimerClass<FrameTimerClass> AITimer;
 		CDTimerClass<FrameTimerClass> PickEnemyTimer;
 
+		// Started when a computer shipyard site search fails; until it expires, shipyard nodes without a cell are skipped.
+		CDTimerClass<FrameTimerClass> NavalYardTimer;
+
 		/*
 		 * This is the percent chance (0 - 100) that the house will consider its AI triggers
 		 * when it goes looking for another team to raise.
@@ -798,6 +801,9 @@ class HouseClass : public AbstractClass
 		static int Base_Cell_Weight_By_Defense_Coverage(HouseClass const & house, Cell const & cell, int tie_breaker, int context);
 		Cell Where_To_Place_Upgrade(BuildingTypeClass const * upgrade) const;
 		Cell Where_To_Place_Building(BuildingTypeClass *buildingtype, int (*func)(HouseClass const &, Cell const &, int, int), int context);
+		Cell Where_To_Place_Naval_Yard(BuildingTypeClass const * type);
+		bool Is_Naval_Yard_Site(BuildingTypeClass const * type, Cell const & cell);
+		BaseNodeClass * AI_Next_Buildable(void);
 		void Calculate_Defense_Values(BuildingClass const * building, int value, int * values, Rect const & area) const;
 		DynamicVectorClass<BuildingTypeClass *> Get_Anti_Air_Defense_Buildings(DynamicVectorClass<BuildingTypeClass const *> & owned) const;
 		DynamicVectorClass<BuildingTypeClass *> Get_Anti_Armor_Defense_Buildings(DynamicVectorClass<BuildingTypeClass const *> & owned) const;
@@ -811,7 +817,13 @@ class HouseClass : public AbstractClass
 		void Enable_Available_Super_Weapons(void);
 
 		void Calculate_Enemy_Predictions(void);
-		bool AI_Build_Defense(int nodeid, DynamicVectorClass<Cell> * cells);
+		// What AI_Build_Defense did with a base node that calls for a defense.
+		enum DefenseFillType {
+			DEFENSE_FILLED,
+			DEFENSE_WAITING,
+			DEFENSE_UNAVAILABLE
+		};
+		DefenseFillType AI_Build_Defense(int nodeid, DynamicVectorClass<Cell> * cells);
 		void AI_Build_Wall(void);
 
 		void Clear_Anger(HouseClass const * house);
@@ -831,14 +843,13 @@ class HouseClass : public AbstractClass
 		bool Can_Add_Waypoint_To_Path(void) const;
 
 		// Factory controls.
-		void Factory_AI(BuildingClass * structure, ProductionQueueType queue = ProductionQueueType());
+		void Factory_AI(BuildingClass * structure, ProductionQueueType queue);
 		void Update_Production_Mode(RTTIType type);
 		void Production_Status_Changed(void) {IsRecalcNeeded = true;}
 
 		int Can_Build(ObjectTypeClass const * type, bool illegal, bool nofactory) const;
 		FactoryClass * Factory_Producing_This(ObjectTypeClass const * object) const;
 
-		TechnoTypeClass const * Suggest_New_Object(ProductionQueueType queue, bool kennel=false) const;
 		void Recalc_Center(void);
 		bool Does_Enemy_Building_Exist(StructType) const;
 		void Harvested(int tiberium, TiberiumType slot, IncomeType income);
@@ -985,6 +996,13 @@ class HouseClass : public AbstractClass
 		int AI_Unit(void);
 		int AI_Infantry(void);
 		int AI_Aircraft(void);
+		void AI_Choose_Mobile(RTTIType kind, std::vector<int> const & counter, std::vector<int> const & value);
+		bool Has_Factory_For(ProductionQueueType queue) const;
+		bool Needs_Build_Choice(RTTIType kind) const;
+		bool AI_Needs_Power_First(BuildingTypeClass * type) const;
+		bool Is_Waiting_Naval_Node(BaseNodeClass const & node) const;
+		void AI_Fill_Free_Queues(void);
+		bool AI_Site_Naval_Node(BaseNodeClass * node);
 		ExitResultType Exit_Object(TechnoClass * product);
 
 		/*

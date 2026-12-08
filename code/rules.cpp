@@ -199,6 +199,8 @@ RulesClass::RulesClass(void) :
 	IQHarvester(3),
 	IQSellBack(2),
 	AIBaseSpacing(1),
+	AINavalYardAdjacency(20),
+	AINavalYardMinimumWater(128),
 	SilverCrate(CRATE_HEAL_BASE),
 	WoodCrate(CRATE_MONEY),
 	CrateMinimum(1),
@@ -1955,6 +1957,8 @@ bool RulesClass::AI(CCINIClass const & ini)
 		IsComputerParanoid = ini.Get_Bool(AI, "Paranoid", IsComputerParanoid);
 		PowerEmergencyFraction = ini.Get_Float(AI, "PowerEmergency", PowerEmergencyFraction);
 		AIBaseSpacing = ini.Get_Int(AI, "AIBaseSpacing", AIBaseSpacing);
+		AINavalYardAdjacency = ini.Get_Int(AI, "AINavalYardAdjacency", AINavalYardAdjacency);
+		AINavalYardMinimumWater = ini.Get_Int(AI, "AINavalYardMinimumWater", AINavalYardMinimumWater);
 		GDIWallDefense = ini.Get_Float(AI, "GDIWallDefense", GDIWallDefense);
 		GDIWallDefenseCoefficient = ini.Get_Float(AI, "GDIWallDefenseCoefficient", GDIWallDefenseCoefficient);
 		NodBaseDefenseCoefficient = ini.Get_Float(AI, "NodBaseDefenseCoefficient", NodBaseDefenseCoefficient);
@@ -2610,6 +2614,8 @@ void RulesClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IQHarvester);
 	stream.Serialize(IQSellBack);
 	stream.Serialize(AIBaseSpacing);
+	stream.Serialize(AINavalYardAdjacency);
+	stream.Serialize(AINavalYardMinimumWater);
 	stream.Serialize(SilverCrate);
 	stream.Serialize(WoodCrate);
 	stream.Serialize(CrateMinimum);
@@ -2910,6 +2916,8 @@ void RulesClass::Compute_CRC(CRCEngine & crc, std::vector<StateHash::Checkpoint>
 	crc(IsComputerParanoid);
 	crc(PowerEmergencyFraction);
 	crc(AIBaseSpacing);
+	crc(AINavalYardAdjacency);
+	crc(AINavalYardMinimumWater);
 	crc(GDIWallDefense);
 	crc(GDIWallDefenseCoefficient);
 	crc(NodBaseDefenseCoefficient);

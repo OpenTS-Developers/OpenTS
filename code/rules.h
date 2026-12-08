@@ -1706,6 +1706,13 @@ class RulesClass
 		 */
 		int AIBaseSpacing;
 
+		// AINavalYardAdjacency=: the most cells a computer shipyard may stand from a building of its house.
+		int AINavalYardAdjacency;
+
+		// AINavalYardMinimumWater=: the water cells ships must reach from a computer shipyard's site.
+		int AINavalYardMinimumWater;
+
+
 		/*
 		**	The silver and wood crates in solo play will have these powerups.
 		*/

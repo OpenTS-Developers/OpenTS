@@ -201,10 +201,16 @@
 
 #include <algorithm>
 #include <cassert>
+#include <unordered_set>
 #include <vector>
 
 
 DynamicVectorClass<HouseClass::BuildChoiceClass *> HouseClass::BuildChoice;
+
+static constexpr ProductionQueueType AIRCRAFT_QUEUE(RTTI_AIRCRAFTTYPE, PRODCAT_DEFAULT);
+static constexpr ProductionQueueType INFANTRY_QUEUE(RTTI_INFANTRYTYPE, PRODCAT_DEFAULT);
+static constexpr ProductionQueueType UNIT_QUEUE(RTTI_UNITTYPE, PRODCAT_DEFAULT);
+static constexpr ProductionQueueType BUILDING_QUEUE(RTTI_BUILDINGTYPE, PRODCAT_DEFAULT);
 
 
 /***********************************************************************************************
@@ -727,12 +733,12 @@ void HouseClass::Print_Zone_Stats(int x, int y, ZoneType zone, MonoClass * mono)
  *=============================================================================================*/
 void HouseClass::Debug_Dump(MonoClass * mono) const
 {
-	mono->Set_Cursor(0, 0);
-
-	auto Choice_Name = [this](RTTIType kind) -> char const * {
-		TechnoTypeClass const * type = Production.Choice(kind);
+	auto Choice_Name = [this](ProductionQueueType queue) -> char const * {
+		TechnoTypeClass const * type = Production.Choice(queue);
 		return((type == NULL) ? " " : type->Graphic_Name());
 	};
+
+	mono->Set_Cursor(0, 0);
 
 	mono->Set_Cursor(1, 1);mono->Printf("[%d]%14.14s", Class->House, Class->Name());
 	mono->Set_Cursor(20, 1);mono->Printf("[%d]%13.13s", ActLike, ActLike != HOUSE_NONE ? HouseTypes[ActLike]->Name() : "<none>");
@@ -743,7 +749,7 @@ void HouseClass::Debug_Dump(MonoClass * mono) const
 	mono->Set_Cursor(65, 1);mono->Printf("%2d", IQ);
 	mono->Set_Cursor(72, 1);mono->Printf("%5d", (int)RepairTimer);
 
-	mono->Set_Cursor(10, 3);mono->Printf("%8.8s", Choice_Name(RTTI_AIRCRAFTTYPE));
+	mono->Set_Cursor(10, 3);mono->Printf("%8.8s", Choice_Name(AIRCRAFT_QUEUE));
 	mono->Set_Cursor(21, 3);mono->Printf("%3d", CurAircraft);
 	mono->Set_Cursor(27, 3);mono->Printf("%8d", Credits);
 	mono->Set_Cursor(37, 3);mono->Printf("%5d", Power);
@@ -752,7 +758,7 @@ void HouseClass::Debug_Dump(MonoClass * mono) const
 	mono->Set_Cursor(62, 3);mono->Printf("%5d", (int)TeamTime);
 	mono->Set_Cursor(71, 3);mono->Printf("%5d", (int)AlertTime);
 
-	mono->Set_Cursor(10, 5);mono->Printf("%8.8s", Choice_Name(RTTI_BUILDINGTYPE));
+	mono->Set_Cursor(10, 5);mono->Printf("%8.8s", Choice_Name(BUILDING_QUEUE));
 	mono->Set_Cursor(21, 5);mono->Printf("%3d", CurBuildings);
 	mono->Set_Cursor(27, 5);mono->Printf("%8d", Tiberium.Get_Total_Amount());
 	mono->Set_Cursor(37, 5);mono->Printf("%5d", Drain);
@@ -760,14 +766,14 @@ void HouseClass::Debug_Dump(MonoClass * mono) const
 	mono->Set_Cursor(62, 5);mono->Printf("%5d", (int)TriggerTime);
 	mono->Set_Cursor(71, 5);mono->Printf("%5d", (int)BorrowedTime);
 
-	mono->Set_Cursor(10, 7);mono->Printf("%8.8s", Choice_Name(RTTI_UNITTYPE));
+	mono->Set_Cursor(10, 7);mono->Printf("%8.8s", Choice_Name(UNIT_QUEUE));
 	mono->Set_Cursor(21, 7);mono->Printf("%3d", CurUnits);
 	mono->Set_Cursor(27, 7);mono->Printf("%8d", Control.InitialCredits);
 	mono->Set_Cursor(38, 7);mono->Printf("%5d", UnitsLost);
 	mono->Set_Cursor(44, 7);mono->Printf("%08X", (unsigned)Allies.Raw());
 	mono->Set_Cursor(71, 7);mono->Printf("%5d", (int)Attack);
 
-	mono->Set_Cursor(10, 9);mono->Printf("%8.8s", Choice_Name(RTTI_INFANTRYTYPE));
+	mono->Set_Cursor(10, 9);mono->Printf("%8.8s", Choice_Name(INFANTRY_QUEUE));
 	mono->Set_Cursor(21, 9);mono->Printf("%3d", CurInfantry);
 	mono->Set_Cursor(27, 9);mono->Printf("%8d", Capacity);
 	mono->Set_Cursor(38, 9);mono->Printf("%5d", BuildingsLost);
@@ -1600,6 +1606,7 @@ void HouseClass::AI(void)
 //	}
 
 	if (!Is_Human_Player() && !Class->IsMultiplayPassive) {
+		auto buildable = [this](TechnoTypeClass const & type) {return(type.Who_Can_Build_Me(true, true, true, this) != NULL);};
 		if (ProductionMode == EVERYTHING || Session.Type == GAME_NORMAL) {
 			AI_Building();
 			AI_Unit();
@@ -1607,8 +1614,7 @@ void HouseClass::AI(void)
 			AI_Aircraft();
 		} else if (ProductionMode == BUILDINGS) {
 			AI_Building();
-			TechnoTypeClass const * structure = Production.Choice(RTTI_BUILDINGTYPE);
-			if (structure == NULL || !structure->Who_Can_Build_Me(true, true, true, this)) {
+			if (!Production.Any_Choice(RTTI_BUILDINGTYPE, buildable)) {
 				AI_Unit();
 				AI_Infantry();
 				AI_Aircraft();
@@ -1620,18 +1626,10 @@ void HouseClass::AI(void)
 				AI_Aircraft();
 			}
 
-			bool any_choice = false;
-			bool stuck = false;
-			for (RTTIType kind : {RTTI_UNITTYPE, RTTI_INFANTRYTYPE, RTTI_AIRCRAFTTYPE}) {
-				TechnoTypeClass const * choice = Production.Choice(kind);
-				if (choice != NULL) {
-					any_choice = true;
-					if (!choice->Who_Can_Build_Me(true, true, true, this)) {
-						stuck = true;
-					}
-				}
-			}
-
+			auto exists = [](TechnoTypeClass const &) {return(true);};
+			auto unbuildable = [&buildable](TechnoTypeClass const & type) {return(!buildable(type));};
+			bool const any_choice = Production.Any_Choice(RTTI_UNITTYPE, exists) || Production.Any_Choice(RTTI_INFANTRYTYPE, exists) || Production.Any_Choice(RTTI_AIRCRAFTTYPE, exists);
+			bool const stuck = Production.Any_Choice(RTTI_UNITTYPE, unbuildable) || Production.Any_Choice(RTTI_INFANTRYTYPE, unbuildable) || Production.Any_Choice(RTTI_AIRCRAFTTYPE, unbuildable);
 			if (stuck || !any_choice) {
 				AI_Building();
 			}
@@ -2741,8 +2739,8 @@ void HouseClass::Place_Finished_Objects(void)
 
 /// <summary>
 /// Runs one of this computer house's production queues for the current frame: the structure's
-/// own queue, or the house's shared queue of the given type when structure is NULL. The structure
-/// must belong to this house.
+/// own queue of the given type, or the house's shared queue of that type when structure is NULL.
+/// The structure must belong to this house and serve the queue.
 ///
 /// A finished object is sent out. If it cannot leave yet, it is tried again after PlacementDelay
 /// minutes; if it can never leave, it is canceled and refunded. Once the house has started
@@ -2750,20 +2748,20 @@ void HouseClass::Place_Finished_Objects(void)
 /// refunded, and an empty queue starts the house's next choice if the house has more than 10
 /// credits.
 ///
-/// A structure that is being built or sold neither cancels nor starts anything. A structure's own
-/// queue starts the choice for the first queue type it serves that is not shared. A shared queue
+/// A structure that is being built or sold neither cancels nor starts anything. A shared queue
 /// starts its choice only if a structure of the house that is not being built or sold could build
 /// it, powered or not.
 /// </summary>
 /// <param name="structure">The structure whose own queue to run, or NULL for a shared queue.</param>
-/// <param name="queue">The queue type to run when structure is NULL; ignored otherwise.</param>
+/// <param name="queue">The queue type to run.</param>
 void HouseClass::Factory_AI(BuildingClass * structure, ProductionQueueType queue)
 {
-	// Abandoning a structure's production does not reset the structure's timer, so the next
-	// production on that structure starts with whatever wait is left. A shared queue's timer is
-	// deleted with the queue.
+	// Abandoning a structure's default-category production does not reset the structure's timer,
+	// so the next one on that structure starts with whatever wait is left. Any other queue's timer
+	// is deleted with the queue.
+	bool const structure_timer = structure != NULL && queue.Category == PRODCAT_DEFAULT;
 	auto placement_delay = [&](ProductionQueue * entry) -> CDTimerClass<FrameTimerClass> & {
-		return((structure != NULL) ? structure->PlacementDelay : entry->PlacementDelay);
+		return(structure_timer ? structure->PlacementDelay : entry->PlacementDelay);
 	};
 
 	/*
@@ -2807,7 +2805,7 @@ void HouseClass::Factory_AI(BuildingClass * structure, ProductionQueueType queue
 			// For a shared queue, this also happens when no structure of the house can let the object out.
 			case EXIT_BLOCKED:
 				entry = Production.Find(structure, queue);
-				if (structure != NULL || entry != NULL) {
+				if (structure_timer || entry != NULL) {
 					placement_delay(entry) = int(Rule->PlacementDelay * TICKS_PER_MINUTE);
 				}
 				break;
@@ -2859,23 +2857,8 @@ void HouseClass::Factory_AI(BuildingClass * structure, ProductionQueueType queue
 				**	production can never complete -- don't bother starting it.
 				*/
 				if (IsStarted && Available_Money() > 10) {
-					TechnoTypeClass const * techno = NULL;
-					ProductionQueueType techno_queue;
-					if (structure != NULL) {
-						for (ProductionQueueType served : structure->Class->Served_Queues()) {
-							if (!Is_Human_Player() && Production.Is_Shared(served)) {
-								continue;
-							}
-							techno = Suggest_New_Object(served, false);
-							if (techno != NULL) {
-								techno_queue = served;
-								break;
-							}
-						}
-					} else {
-						techno = Suggest_New_Object(queue, false);
-						techno_queue = queue;
-
+					TechnoTypeClass const * techno = Production.Choice(queue);
+					if (structure == NULL) {
 						bool has_factory = false;
 						for (int index = 0; techno != NULL && index < Buildings.Count(); index++) {
 							BuildingClass const * building = Buildings[index];
@@ -2897,7 +2880,7 @@ void HouseClass::Factory_AI(BuildingClass * structure, ProductionQueueType queue
 					if (techno != NULL) {
 						factory = new FactoryClass;
 						if (factory != NULL) {
-							Production.Set_Factory(techno_queue, factory, structure);
+							Production.Set_Factory(queue, factory, structure);
 							if (!factory->Set(*techno, *this, false)) {
 								delete factory;
 							} else {
@@ -3255,82 +3238,6 @@ bool HouseClass::Does_Enemy_Building_Exist(StructType btype) const
 		}
 	}
 	return(false);
-}
-
-
-// A computer house's factories build vehicles, infantry and aircraft in the default category
-// only, and a choice outside it would hold up every later choice of its kind.
-static bool Computer_Factories_Build(TechnoTypeClass const & type)
-{
-	return(type.Production_Queue().Category == PRODCAT_DEFAULT);
-}
-
-
-/***********************************************************************************************
- * HouseClass::Suggest_New_Object -- Determine what would the next buildable object be.        *
- *                                                                                             *
- *    This routine will examine the house status and return with a techno type pointer to      *
- *    the object type that it thinks should be created. The type is restricted to match the    *
- *    type specified. Typical use of this routine is by computer controlled factories.         *
- *                                                                                             *
- * INPUT:   queue       -- The production queue to restrict the scan for.                      *
- *                                                                                             *
- *          kennel      -- Is this from a kennel? There are special hacks to ensure that only  *
- *                         dogs can be produced from a kennel.                                 *
- *                                                                                             *
- * OUTPUT:  Returns with a pointer to a techno type for the object type that should be         *
- *          created. If no object should be created, then NULL is returned.                    *
- *                                                                                             *
- * WARNINGS:   This is a time consuming routine. Only call when necessary.                     *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   05/23/1995 JLB : Created.                                                                 *
- *=============================================================================================*/
-TechnoTypeClass const * HouseClass::Suggest_New_Object(ProductionQueueType queue, bool kennel) const
-{
-	TechnoTypeClass const * techno = NULL;
-
-	switch (queue.Kind) {
-		case RTTI_AIRCRAFT:
-		case RTTI_AIRCRAFTTYPE:
-			techno = Production.Choice(RTTI_AIRCRAFTTYPE);
-			break;
-
-		/*
-		**	Unit construction is based on the rule that up to twice the number required
-		**	to fill all teams will be created.
-		*/
-		case RTTI_UNIT:
-		case RTTI_UNITTYPE:
-			techno = Production.Choice(RTTI_UNITTYPE);
-			break;
-
-		/*
-		**	Infantry construction is based on the rule that up to twice the number required
-		**	to fill all teams will be created.
-		*/
-		case RTTI_INFANTRY:
-		case RTTI_INFANTRYTYPE:
-			techno = Production.Choice(RTTI_INFANTRYTYPE);
-			break;
-
-		/*
-		**	Building construction is based upon the preconstruction list. The one building
-		**	choice starts in whichever of the building queues its type belongs to.
-		*/
-		case RTTI_BUILDING:
-		case RTTI_BUILDINGTYPE:
-			techno = Production.Choice(RTTI_BUILDINGTYPE);
-			if (techno != NULL && techno->Production_Queue().Category == queue.Category) {
-				return(techno);
-			}
-			return(NULL);
-	}
-
-	if (techno == NULL || queue.Category != PRODCAT_DEFAULT || !Computer_Factories_Build(*techno)) {
-		return(NULL);
-	}
-	return(techno);
 }
 
 
@@ -4639,7 +4546,7 @@ bool HouseClass::AI_Raise_Money(UrgencyType urgency)
 				}
 			}
 			Production.Clear_Choices();
-			if (can_build_harvester && Computer_Factories_Build(*harvester)) {
+			if (can_build_harvester) {
 				Production.Choose(*harvester);
 				ProductionMode = UNITS;
 			} else {
@@ -4692,13 +4599,31 @@ int HouseClass::AI_Building(void)
 		DEFENSE = -1
 	};
 
-	if (Production.Choice(RTTI_BUILDINGTYPE) != NULL) return(TICKS_PER_SECOND);
-
 	if (ConYards.Count() == 0) return(TICKS_PER_SECOND);
 
-	BaseNodeClass * node = Base.Next_Buildable();
+	/*
+	**	Building construction is based upon the preconstruction list.
+	*/
+	BaseNodeClass * node = AI_Next_Buildable();
 
 	if (node == NULL) return(TICKS_PER_SECOND);
+
+	// A campaign base plan is built strictly in order.
+	bool const fill_free_queues = !Scen->Is_Campaign_Base_AI();
+
+	// A defense node's queue is known only once AI_Build_Defense picks the defense. WALL and STOP
+	// nodes have no building type; check the default structure queue for them.
+	bool const tower_node = node->Type >= STRUCT_FIRST && Is_Acted_Tower(BuildingTypes[node->Type]) && node->CellID == Cell(0, 0);
+	bool const defense_node = node->Type == DEFENSE || tower_node;
+	if (!defense_node) {
+		ProductionQueueType const first_queue = (node->Type >= STRUCT_FIRST) ? BuildingTypes[node->Type]->Production_Queue() : BUILDING_QUEUE;
+		if (Production.Choice(first_queue) != NULL) {
+			if (fill_free_queues) {
+				AI_Fill_Free_Queues();
+			}
+			return(TICKS_PER_SECOND);
+		}
+	}
 
 	/*
 	 * Build some walls.
@@ -4712,8 +4637,7 @@ int HouseClass::AI_Building(void)
 	/*
 	**	Always build up some base defense.
 	*/
-	bool tower_node = node->Type >= STRUCT_FIRST && Is_Acted_Tower(BuildingTypes[node->Type]) && node->CellID == Cell(0, 0);
-	if (node->Type == DEFENSE || tower_node) {
+	if (defense_node) {
 
 		int nodeid = Base.Nodes.ID(node);
 		DynamicVectorClass<Cell> * cells = NULL;
@@ -4721,7 +4645,15 @@ int HouseClass::AI_Building(void)
 			cells = &Base.OuterCells;
 		}
 
-		if (!AI_Build_Defense(nodeid, cells)) {
+		DefenseFillType const fill = AI_Build_Defense(nodeid, cells);
+		if (fill == DEFENSE_WAITING) {
+			if (fill_free_queues) {
+				AI_Fill_Free_Queues();
+			}
+			return(TICKS_PER_SECOND);
+		}
+
+		if (fill == DEFENSE_UNAVAILABLE) {
 
 			/*
 			 * A wall tower node is deleted twice, so the node that follows it goes
@@ -4738,7 +4670,7 @@ int HouseClass::AI_Building(void)
 			return(1);
 		}
 
-		node = Base.Next_Buildable();
+		node = AI_Next_Buildable();
 	}
 
 	if (node == NULL || node->Type == STOP) return(TICKS_PER_SECOND);
@@ -4748,7 +4680,7 @@ int HouseClass::AI_Building(void)
 	/*
 	**	Try to build a power plant if there is insufficient power.
 	*/
-	if (!Scen->Is_Campaign_Base_AI() && b->Drain + Drain > Power - PowerSurplus && !Rule->BuildConst.Is_In_List(b) && b->Drain > 0) {
+	if (AI_Needs_Power_First(b)) {
 
 		SideClass const * side = Acted_Side();
 		BuildingTypeClass const * regular = side != NULL ? side->RegularPowerPlant : NULL;
@@ -4817,9 +4749,281 @@ int HouseClass::AI_Building(void)
 		}
 	}
 
-	Production.Choose(*BuildingTypes[node->Type]);
+	ProductionQueueType const queue = b->Production_Queue();
+	if (Production.Choice(queue) == NULL) {
+		if (b->Speed == SPEED_FLOAT && !AI_Site_Naval_Node(node)) {
+			return(1);
+		}
+		Production.Choose(*b);
+	}
 
 	return(TICKS_PER_SECOND);
+}
+
+
+/// <summary>
+/// Starts structures from base plan nodes in every structure queue that has no choice, while the
+/// first unbuilt node waits for its own queue. Nodes are taken in plan order up to the first STOP
+/// node. A node is started when its queue has no choice, the house owns its prerequisites, a
+/// factory of the house can build it, and it is not an upgrade. WALL nodes and shipyard nodes
+/// waiting for NavalYardTimer are skipped, and so is a structure that first needs a power plant.
+/// A DEFENSE node, or a tower node without a cell, is given a defense only when that defense's
+/// queue has no choice; a tower node that waits keeps the DEFENSE node after it waiting too. No
+/// node is removed here.
+/// </summary>
+void HouseClass::AI_Fill_Free_Queues(void)
+{
+	enum {
+		WALL = -3,
+		STOP = -2,
+		DEFENSE = -1
+	};
+
+	DynamicVectorClass<BuildingTypeClass const *> owned;
+	bool owned_known = false;
+
+	for (int index = Base.Next_Buildable_Index(); index >= 0 && index < Base.Nodes.Count(); index++) {
+		if (Base.Is_Built(index)) {
+			continue;
+		}
+
+		BaseNodeClass * node = &Base.Nodes[index];
+		if (node->Type == STOP) {
+			break;
+		}
+		if (node->Type == WALL || Is_Waiting_Naval_Node(*node)) {
+			continue;
+		}
+
+		bool const tower_node = node->Type >= STRUCT_FIRST && Is_Acted_Tower(BuildingTypes[node->Type]) && node->CellID == Cell(0, 0);
+		if (node->Type == DEFENSE || tower_node) {
+			// A node that cannot be filled stays until it is first in the plan, which deletes it then.
+			DynamicVectorClass<Cell> * cells = (Base.OuterCells.Count() > 0) ? &Base.OuterCells : NULL;
+			if (AI_Build_Defense(index, cells) == DEFENSE_FILLED) {
+				// Filling a node can delete a wall node before it, so the scan starts over.
+				index = Base.Next_Buildable_Index() - 1;
+			} else if (tower_node && index + 1 < Base.Nodes.Count() && Base.Nodes[index + 1].Type == STRUCT_NONE) {
+				// The DEFENSE node after a tower takes the tower's upgrade, so it waits with the tower.
+				index++;
+			}
+			continue;
+		}
+
+		// An upgrade waits for its turn so that the structure it goes on is placed first.
+		BuildingTypeClass * b = BuildingTypes[node->Type];
+		ProductionQueueType const queue = b->Production_Queue();
+		if (Production.Choice(queue) != NULL || !b->PowersUpBuilding.empty() || b->Who_Can_Build_Me(true, true, true, this) == NULL) {
+			continue;
+		}
+
+		if (!owned_known) {
+			for (int building = 0; building < Buildings.Count(); building++) {
+				if (Buildings[building]->House == this && !Buildings[building]->IsInLimbo) {
+					owned.Add(Buildings[building]->Class);
+				}
+			}
+			owned_known = true;
+		}
+		if (!AI_Has_Prerequisites(b, owned, owned.Count())) {
+			continue;
+		}
+
+		// The structure waits to be first, which inserts a power plant before it.
+		if (AI_Needs_Power_First(b)) {
+			continue;
+		}
+
+		if (b->Speed == SPEED_FLOAT && !AI_Site_Naval_Node(node)) {
+			continue;
+		}
+
+		Production.Choose(*b);
+	}
+}
+
+
+/// <summary>
+/// Gives a computer base node of a WaterBound=yes structure a shipyard site when it has none, and
+/// returns whether the node now has a cell. When no site qualifies, NavalYardTimer is started for
+/// PlacementDelay=, and shipyard nodes without a cell are skipped until it expires. A node
+/// that already has a cell keeps it.
+/// </summary>
+bool HouseClass::AI_Site_Naval_Node(BaseNodeClass * node)
+{
+	if (node->CellID != Cell(0, 0)) {
+		return(true);
+	}
+
+	Cell const site = Where_To_Place_Naval_Yard(BuildingTypes[node->Type]);
+	if (site == CELL_NONE) {
+		NavalYardTimer = std::max(int(Rule->PlacementDelay * TICKS_PER_MINUTE), 1);
+		return(false);
+	}
+
+	node->CellID = site;
+	return(true);
+}
+
+
+/// <summary>
+/// Reports whether a computer house outside a map plan inserts a power plant before starting a
+/// structure of the type: the type drains power, is not a BuildConst= type, and its drain would
+/// exceed the house's spare power.
+/// </summary>
+bool HouseClass::AI_Needs_Power_First(BuildingTypeClass * type) const
+{
+	return(!Scen->Is_Campaign_Base_AI() && type->Drain + Drain > Power - PowerSurplus && !Rule->BuildConst.Is_In_List(type) && type->Drain > 0);
+}
+
+
+/// <summary>
+/// Returns the first unbuilt node of the base plan that is not a shipyard node waiting for
+/// NavalYardTimer, or NULL.
+/// </summary>
+BaseNodeClass * HouseClass::AI_Next_Buildable(void)
+{
+	for (int index = Base.Next_Buildable_Index(); index >= 0 && index < Base.Nodes.Count(); index++) {
+		if (!Base.Is_Built(index) && !Is_Waiting_Naval_Node(Base.Nodes[index])) {
+			return(&Base.Nodes[index]);
+		}
+	}
+	return(NULL);
+}
+
+
+bool HouseClass::Is_Waiting_Naval_Node(BaseNodeClass const & node) const
+{
+	return(NavalYardTimer != 0 && node.Type >= STRUCT_FIRST && node.CellID == Cell(0, 0) && BuildingTypes[node.Type]->Speed == SPEED_FLOAT);
+}
+
+
+/// <summary>
+/// Returns the site for a computer shipyard of the type nearest the base center, or CELL_NONE
+/// when no cell within AINavalYardAdjacency= cells of a building of this house passes
+/// Is_Naval_Yard_Site. Equal distances go to the lower row, then the lower column.
+/// </summary>
+Cell HouseClass::Where_To_Place_Naval_Yard(BuildingTypeClass const * type)
+{
+	int const reach = Rule->AINavalYardAdjacency;
+	std::vector<Cell> candidates;
+	for (int index = 0; index < Buildings.Count(); index++) {
+		BuildingClass const * building = Buildings[index];
+		if (building->House != this || !building->IsActive || building->IsInLimbo) {
+			continue;
+		}
+
+		Cell const center = building->Center_Coord().As_Cell();
+		for (int y = -reach; y <= reach; y++) {
+			for (int x = -reach; x <= reach; x++) {
+				Cell const cell(center.X + x, center.Y + y);
+				if (Distance(cell, center) <= reach && Map.In_Radar(cell)) {
+					candidates.push_back(cell);
+				}
+			}
+		}
+	}
+
+	Cell const base = (Base.PlacementCenter != Cell(0, 0)) ? Base.PlacementCenter : Center.As_Cell();
+	auto nearer = [&base](Cell const & a, Cell const & b) {
+		int const da = Distance(a, base);
+		int const db = Distance(b, base);
+		if (da != db) {
+			return(da < db);
+		}
+		return((a.Y != b.Y) ? (a.Y < b.Y) : (a.X < b.X));
+	};
+	std::sort(candidates.begin(), candidates.end(), nearer);
+	candidates.erase(std::unique(candidates.begin(), candidates.end()), candidates.end());
+
+	for (Cell const & cell : candidates) {
+		if (Is_Naval_Yard_Site(type, cell)) {
+			return(cell);
+		}
+	}
+	return(CELL_NONE);
+}
+
+
+/// <summary>
+/// Reports whether a computer shipyard of the type may have its top left corner at the cell. The
+/// structure must be able to stand there, and the border around it, AIBaseSpacing= cells wide and
+/// at least one, must have no building. On at least one side every border cell must be water a
+/// Float ship can enter, and from one such side AINavalYardMinimumWater= water cells must be
+/// reachable without crossing the yard or another building.
+/// </summary>
+bool HouseClass::Is_Naval_Yard_Site(BuildingTypeClass const * type, Cell const & cell)
+{
+	if (!type->Legal_Placement(cell, this)) {
+		return(false);
+	}
+
+	int const width = type->Width();
+	int const height = type->Height();
+	int const spacing = std::max(Rule->AIBaseSpacing, 1);
+
+	auto in_footprint = [&](Cell const & c) {
+		return(c.X >= cell.X && c.X < cell.X + width && c.Y >= cell.Y && c.Y < cell.Y + height);
+	};
+	auto is_water = [](Cell const & c) {
+		return(Map.In_Radar(c) && Rule->Ground[Map[c].Land_Type()].Cost[SPEED_FLOAT] != 0);
+	};
+
+	for (int y = cell.Y - spacing; y < cell.Y + height + spacing; y++) {
+		for (int x = cell.X - spacing; x < cell.X + width + spacing; x++) {
+			Cell const c(x, y);
+			if (!in_footprint(c) && Map.In_Radar(c) && Map[c].Cell_Building() != NULL) {
+				return(false);
+			}
+		}
+	}
+
+	// The four bands beside the footprint, corners left out: north, south, west, east.
+	struct Band {
+		int Left;
+		int Top;
+		int Width;
+		int Height;
+	};
+	Band const bands[] = {
+		{cell.X, cell.Y - spacing, width, spacing},
+		{cell.X, cell.Y + height, width, spacing},
+		{cell.X - spacing, cell.Y, spacing, height},
+		{cell.X + width, cell.Y, spacing, height},
+	};
+
+	int const minimum = Rule->AINavalYardMinimumWater;
+	auto key = [](Cell const & c) {return((int(c.X) << 16) | (int(c.Y) & 0xFFFF));};
+	for (Band const & band : bands) {
+		std::vector<Cell> reached;
+		bool open = true;
+		for (int y = band.Top; open && y < band.Top + band.Height; y++) {
+			for (int x = band.Left; open && x < band.Left + band.Width; x++) {
+				open = is_water(Cell(x, y));
+				reached.push_back(Cell(x, y));
+			}
+		}
+		if (!open) {
+			continue;
+		}
+
+		// Count only the water ships can reach from this side; a structure on water blocks the way.
+		std::unordered_set<int> seen;
+		for (Cell const & c : reached) {
+			seen.insert(key(c));
+		}
+		for (std::size_t index = 0; index < reached.size() && (int)reached.size() < minimum; index++) {
+			for (FacingType facing = FACING_FIRST; facing < FACING_COUNT; facing++) {
+				Cell const next = Adjacent_Cell(reached[index], facing);
+				if (!in_footprint(next) && is_water(next) && Map[next].Cell_Building() == NULL && seen.insert(key(next)).second) {
+					reached.push_back(next);
+				}
+			}
+		}
+		if ((int)reached.size() >= minimum) {
+			return(true);
+		}
+	}
+	return(false);
 }
 
 
@@ -4839,7 +5043,7 @@ int HouseClass::AI_Building(void)
  *=============================================================================================*/
 int HouseClass::AI_Unit(void)
 {
-	if (Production.Choice(RTTI_UNITTYPE) != NULL) return(TICKS_PER_SECOND);
+	if (!Needs_Build_Choice(RTTI_UNITTYPE)) return(TICKS_PER_SECOND);
 
 	int harv = Count_Owned(AUQuantity, Rule->HarvesterUnit);
 	int ref = Count_Owned(ABQuantity, Rule->BuildRefinery);
@@ -4856,7 +5060,8 @@ int HouseClass::AI_Unit(void)
 	*/
 	if (IQ >= Rule->IQHarvester && !IsTiberiumShort && !Is_Human_Player() && ref * mult > harv) {
 		UnitTypeClass const * harvester = Get_Preferred(Rule->HarvesterUnit);
-		if (harvester != NULL && (unsigned int)harvester->Level <= (unsigned int)Control.TechLevel && Computer_Factories_Build(*harvester)) {
+		if (harvester != NULL && (unsigned int)harvester->Level <= (unsigned int)Control.TechLevel && Production.Choice(harvester->Production_Queue()) == NULL
+			&& Has_Factory_For(harvester->Production_Queue())) {
 			Production.Choose(*harvester);
 			return(TICKS_PER_SECOND);
 		}
@@ -4908,42 +5113,7 @@ int HouseClass::AI_Unit(void)
 		}
 	}
 
-	/*
-	**	Pick to build the most needed object but don't consider those object that
-	**	can't be built because of scenario restrictions or insufficient cash.
-	*/
-	int bestval = -1;
-	UnitType lasttype = UNIT_NONE;
-	int lastval = 0x7FFFFFFF;
-	std::vector<UnitType> bestlist;
-	bestlist.reserve(UnitTypes.Count());
-	for (UnitType type = UnitType(0); type < UnitTypes.Count(); type++) {
-		if (counter[type] > 0 && Computer_Factories_Build(*UnitTypes[type]) && Can_Build(UnitTypes[type], false, false) && UnitTypes[type]->Cost_Of(this) <= Available_Money()) {
-			if (bestval == -1 || bestval < counter[type]) {
-				bestval = counter[type];
-				bestlist.clear();
-			}
-			bestlist.push_back(type);
-
-			if (lasttype == UNIT_NONE || value[type] < lastval) {
-				lasttype = type;
-				lastval = value[type];
-			}
-		}
-	}
-
-	if (Random_Double(0, 0x7FFFFFFE) < Rule->FillEarliestTeamProbability[Difficulty] / 100.0) {
-		if (lasttype != UNIT_NONE) {
-			Production.Choose(*UnitTypes[lasttype]);
-		}
-	} else {
-		/*
-		**	The object type to build is now known. Fetch a pointer to the techno type class.
-		*/
-		if (!bestlist.empty()) {
-			Production.Choose(*UnitTypes[bestlist[Random_Pick(0, static_cast<int>(bestlist.size()) - 1)]]);
-		}
-	}
+	AI_Choose_Mobile(RTTI_UNITTYPE, counter, value);
 
 	return(TICKS_PER_SECOND);
 }
@@ -4966,7 +5136,7 @@ int HouseClass::AI_Unit(void)
  *=============================================================================================*/
 int HouseClass::AI_Infantry(void)
 {
-	if (Production.Choice(RTTI_INFANTRYTYPE) != NULL) return(TICKS_PER_SECOND);
+	if (!Needs_Build_Choice(RTTI_INFANTRYTYPE)) return(TICKS_PER_SECOND);
 
 	std::vector<int> counter(InfantryTypes.Count(), 0);
 	std::vector<int> value(InfantryTypes.Count(), 0x7FFFFFFF);
@@ -5014,42 +5184,7 @@ int HouseClass::AI_Infantry(void)
 		}
 	}
 
-	/*
-	**	Pick to build the most needed object but don't consider those object that
-	**	can't be built because of scenario restrictions or insufficient cash.
-	*/
-	int bestval = -1;
-	InfantryType lasttype = INFANTRY_NONE;
-	int lastval = 0x7FFFFFFF;
-	std::vector<InfantryType> bestlist;
-	bestlist.reserve(InfantryTypes.Count());
-	for (InfantryType type = InfantryType(0); type < InfantryTypes.Count(); type++) {
-		if (counter[type] > 0 && Computer_Factories_Build(*InfantryTypes[type]) && Can_Build(InfantryTypes[type], false, false) && InfantryTypes[type]->Cost_Of(this) <= Available_Money()) {
-			if (bestval == -1 || bestval < counter[type]) {
-				bestval = counter[type];
-				bestlist.clear();
-			}
-			bestlist.push_back(type);
-
-			if (lasttype == INFANTRY_NONE || value[type] < lastval) {
-				lasttype = type;
-				lastval = value[type];
-			}
-		}
-	}
-
-	if (Random_Double(0, 0x7FFFFFFE) < Rule->FillEarliestTeamProbability[Difficulty] / 100.0) {
-		if (lasttype != INFANTRY_NONE) {
-			Production.Choose(*InfantryTypes[lasttype]);
-		}
-	} else {
-		/*
-		**	The object type to build is now known. Fetch a pointer to the techno type class.
-		*/
-		if (!bestlist.empty()) {
-			Production.Choose(*InfantryTypes[bestlist[Random_Pick(0, static_cast<int>(bestlist.size()) - 1)]]);
-		}
-	}
+	AI_Choose_Mobile(RTTI_INFANTRYTYPE, counter, value);
 
 	return(TICKS_PER_SECOND);
 }
@@ -5071,7 +5206,7 @@ int HouseClass::AI_Infantry(void)
  *=============================================================================================*/
 int HouseClass::AI_Aircraft(void)
 {
-	if (Production.Choice(RTTI_AIRCRAFTTYPE) != NULL) return(TICKS_PER_SECOND);
+	if (!Needs_Build_Choice(RTTI_AIRCRAFTTYPE)) return(TICKS_PER_SECOND);
 
 	std::vector<int> counter(AircraftTypes.Count(), 0);
 	std::vector<int> value(AircraftTypes.Count(), 0x7FFFFFFF);
@@ -5119,44 +5254,94 @@ int HouseClass::AI_Aircraft(void)
 		}
 	}
 
-	/*
-	**	Pick to build the most needed object but don't consider those object that
-	**	can't be built because of scenario restrictions or insufficient cash.
-	*/
-	int bestval = -1;
-	AircraftType lasttype = AIRCRAFT_NONE;
-	int lastval = 0x7FFFFFFF;
-	std::vector<AircraftType> bestlist;
-	bestlist.reserve(AircraftTypes.Count());
-	for (AircraftType type = AircraftType(0); type < AircraftTypes.Count(); type++) {
-		if (counter[type] > 0 && Computer_Factories_Build(*AircraftTypes[type]) && Can_Build(AircraftTypes[type], false, false) && AircraftTypes[type]->Cost_Of(this) <= Available_Money()) {
-			if (bestval == -1 || bestval < counter[type]) {
-				bestval = counter[type];
-				bestlist.clear();
-			}
-			bestlist.push_back(type);
-
-			if (lasttype == AIRCRAFT_NONE || value[type] < lastval) {
-				lasttype = type;
-				lastval = value[type];
-			}
-		}
-	}
-
-	if (Random_Double(0, 0x7FFFFFFE) < Rule->FillEarliestTeamProbability[Difficulty] / (100.0)) {
-		if (lasttype != AIRCRAFT_NONE) {
-			Production.Choose(*AircraftTypes[lasttype]);
-		}
-	} else {
-		/*
-		**	The object type to build is now known. Fetch a pointer to the techno type class.
-		*/
-		if (!bestlist.empty()) {
-			Production.Choose(*AircraftTypes[bestlist[Random_Pick(0, static_cast<int>(bestlist.size()) - 1)]]);
-		}
-	}
+	AI_Choose_Mobile(RTTI_AIRCRAFTTYPE, counter, value);
 
 	return(TICKS_PER_SECOND);
+}
+
+/// <summary>
+/// Reports whether a queue of this kind that the house has a working factory for has no choice
+/// yet.
+/// </summary>
+bool HouseClass::Needs_Build_Choice(RTTIType kind) const
+{
+	for (ProductionQueueType queue : ProductionQueueType::Of_Kind(kind)) {
+		if (Production.Choice(queue) == NULL && Has_Factory_For(queue)) {
+			return(true);
+		}
+	}
+	return(false);
+}
+
+
+/// <summary>
+/// Reports whether the house owns a structure that is not being built or sold and is a factory
+/// for the queue.
+/// </summary>
+bool HouseClass::Has_Factory_For(ProductionQueueType queue) const
+{
+	for (int index = 0; index < Buildings.Count(); index++) {
+		BuildingClass const * building = Buildings[index];
+		if (building->House == this && building->IsActive && !building->IsInLimbo && building->Strength > 0
+			&& building->Mission != MISSION_CONSTRUCTION && building->Mission != MISSION_DECONSTRUCTION
+			&& building->Class->Serves_Queue(queue)) {
+			return(true);
+		}
+	}
+	return(false);
+}
+
+
+/// <summary>
+/// Chooses the next vehicle, infantry or aircraft type for each queue of the kind that has no
+/// choice, from the team demand in counter and the team creation frames in value, both indexed by
+/// type heap ID. A queue is considered only when the house owns a working factory for it.
+/// </summary>
+void HouseClass::AI_Choose_Mobile(RTTIType kind, std::vector<int> const & counter, std::vector<int> const & value)
+{
+	for (ProductionQueueType queue : ProductionQueueType::Of_Kind(kind)) {
+		if (Production.Choice(queue) != NULL || !Has_Factory_For(queue)) {
+			continue;
+		}
+
+		/*
+		**	Pick to build the most needed object but don't consider those object that
+		**	can't be built because of scenario restrictions or insufficient cash.
+		*/
+		int bestval = -1;
+		int lasttype = -1;
+		int lastval = 0x7FFFFFFF;
+		std::vector<int> bestlist;
+		bestlist.reserve(counter.size());
+		for (int type = 0; type < static_cast<int>(counter.size()); type++) {
+			TechnoTypeClass const * techno = Fetch_Techno_Type(kind, type);
+			if (counter[type] > 0 && techno->Production_Queue().Index() == queue.Index() && Can_Build(techno, false, false) && techno->Cost_Of(this) <= Available_Money()) {
+				if (bestval == -1 || bestval < counter[type]) {
+					bestval = counter[type];
+					bestlist.clear();
+				}
+				bestlist.push_back(type);
+
+				if (lasttype == -1 || value[type] < lastval) {
+					lasttype = type;
+					lastval = value[type];
+				}
+			}
+		}
+
+		if (Random_Double(0, 0x7FFFFFFE) < Rule->FillEarliestTeamProbability[Difficulty] / 100.0) {
+			if (lasttype != -1) {
+				Production.Choose(*Fetch_Techno_Type(kind, lasttype));
+			}
+		} else {
+			/*
+			**	The object type to build is now known. Fetch a pointer to the techno type class.
+			*/
+			if (!bestlist.empty()) {
+				Production.Choose(*Fetch_Techno_Type(kind, bestlist[Random_Pick(0, static_cast<int>(bestlist.size()) - 1)]));
+			}
+		}
+	}
 }
 
 
@@ -5491,6 +5676,18 @@ Cell HouseClass::Where_To_Go(FootClass const * object) const
 
 	Cell cell = Random_Cell_In_Zone(zone);
 	assert(cell != CELL_NONE);
+
+	// A ship is sent to reachable water near the chosen cell, or near itself when there is none there.
+	TechnoTypeClass const * type = object->Techno_Type_Class();
+	if (type->MZone == MZONE_WATER || type->MZone == MZONE_WATER_BEACH) {
+		Cell const from = object->PositionCoord.As_Cell();
+		int const own_zone = Map.Get_Cell_Zone(from, type->MZone, object->IsOnBridge);
+		Cell where = Map.Nearby_Location(cell, type->Speed, own_zone, type->MZone);
+		if (where == CELL_NONE) {
+			where = Map.Nearby_Location(from, type->Speed, own_zone, type->MZone);
+		}
+		return(where);
+	}
 
 	return(Map.Nearby_Location(cell, SPEED_TRACK, Map.Get_Cell_Zone(object->PositionCoord.As_Cell())));
 }
@@ -6637,6 +6834,7 @@ void HouseClass::Compute_CRC(CRCEngine & crc) const
 	}
 	crc((int)AITimer);
 	crc((int)PickEnemyTimer);
+	crc((int)NavalYardTimer);
 	crc(RatioAITriggerTeam);
 	crc(BaseDefenseTeamCount);
 	crc(CurrentDropship);
@@ -6808,6 +7006,7 @@ void HouseClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(ScoutNodes);
 	stream.Serialize(AITimer);
 	stream.Serialize(PickEnemyTimer);
+	stream.Serialize(NavalYardTimer);
 	stream.Serialize(RatioAITriggerTeam);
 	stream.Serialize(RatioTeamAircraft);
 	stream.Serialize(RatioTeamInfantry);
@@ -7723,15 +7922,87 @@ void HouseClass::Calculate_Defense_Values(BuildingClass const * building, int va
 /// for a defense. It finds the weakest defended quadrant of the base, decides whether air,
 /// armor or infantry cover is most lacking there, favors a cheap structure that answers that
 /// need, and gives it a cell -- either one the enemy has been attacking through, or a fresh
-/// spot within the base. Any wall node made redundant by the choice is dropped.
+/// spot within the base. Any wall node made redundant by the choice is dropped. Only a defense
+/// whose structure queue has no choice yet is used; for a tower node, the tower's queue must
+/// have none. Otherwise the node is left unchanged.
 /// </summary>
 /// <param name="nodeindex">The base node to fill in.</param>
 /// <param name="cells">The threat cells to defend against, or NULL to simply defend the
 /// base.</param>
-/// <returns>bool; Was a defense settled upon the node?</returns>
-bool HouseClass::AI_Build_Defense(int nodeindex, DynamicVectorClass<Cell> * cells)
+/// <returns>DEFENSE_FILLED when the node now names a defense, DEFENSE_WAITING when it is left
+/// unchanged until a queue is free, or DEFENSE_UNAVAILABLE when no defense or cell fits and the
+/// caller should remove the node.</returns>
+HouseClass::DefenseFillType HouseClass::AI_Build_Defense(int nodeindex, DynamicVectorClass<Cell> * cells)
 {
 	int i;
+
+	SideClass const * side = Acted_Side();
+
+	/*
+	 * Build the list of non-defense building types we own. This serves as the
+	 * prerequisite basis for the defense candidates.
+	 */
+	DynamicVectorClass<BuildingTypeClass const *> owned;
+	for (i = 0; i < Buildings.Count(); i++) {
+		BuildingClass * building = Buildings[i];
+		if (building->House == this) {
+			BuildingTypeClass * type = building->Class;
+			if (!type->IsBaseDefense && !Is_Acted_Tower(type)) {
+				owned.Add(building->Class);
+			}
+		}
+	}
+	if (side != NULL) {
+		for (i = 0; i < side->AIWallTowers.Count(); i++) {
+			owned.Add(side->AIWallTowers[i]);
+		}
+	}
+
+	StructType type_id = Base.Nodes[nodeindex].Type;
+	BuildingTypeClass * pending = NULL;
+
+	DynamicVectorClass<BuildingTypeClass *> air_defenses = Get_Anti_Air_Defense_Buildings(owned);
+	DynamicVectorClass<BuildingTypeClass *> armor_defenses = Get_Anti_Armor_Defense_Buildings(owned);
+	DynamicVectorClass<BuildingTypeClass *> ground_defenses = Get_Anti_Ground_Defense_Buildings(owned);
+
+	/*
+	 * A tower node takes only the tower's own upgrades, and a tower none of the country's
+	 * defenses plug into is dropped for a standalone defense.
+	 */
+	bool arming_tower = type_id >= 0;
+	if (arming_tower) {
+		BuildingTypeClass const * tower = BuildingTypes[type_id];
+		Keep_Upgrades_Of(air_defenses, tower);
+		Keep_Upgrades_Of(armor_defenses, tower);
+		Keep_Upgrades_Of(ground_defenses, tower);
+		if (air_defenses.Count() + armor_defenses.Count() + ground_defenses.Count() == 0) {
+			arming_tower = false;
+			air_defenses = Get_Anti_Air_Defense_Buildings(owned);
+			armor_defenses = Get_Anti_Armor_Defense_Buildings(owned);
+			ground_defenses = Get_Anti_Ground_Defense_Buildings(owned);
+		}
+	}
+
+	// A defense fills the node only when its structure queue has no choice yet, so that a node
+	// the house cannot start now keeps no type or cell.
+	auto queue_free = [this](BuildingTypeClass const * type) {return(Production.Choice(type->Production_Queue()) == NULL);};
+	if (arming_tower) {
+		if (!queue_free(BuildingTypes[type_id])) {
+			return(DEFENSE_WAITING);
+		}
+	} else if (air_defenses.Count() + armor_defenses.Count() + ground_defenses.Count() == 0) {
+		return(DEFENSE_UNAVAILABLE);
+	} else {
+		bool fits = false;
+		for (DynamicVectorClass<BuildingTypeClass *> const * list : {&air_defenses, &armor_defenses, &ground_defenses}) {
+			for (i = 0; i < list->Count(); i++) {
+				fits = fits || queue_free((*list)[i]);
+			}
+		}
+		if (!fits) {
+			return(DEFENSE_WAITING);
+		}
+	}
 
 	int bestidx = -1;
 	int bestval = 999999;
@@ -7765,8 +8036,6 @@ bool HouseClass::AI_Build_Defense(int nodeindex, DynamicVectorClass<Cell> * cell
 	memset(aair, 0, size * sizeof(int));
 	memset(aarmor, 0, size * sizeof(int));
 	memset(aground, 0, size * sizeof(int));
-
-	SideClass const * side = Acted_Side();
 
 	/*
 	 * Bucket the incoming threat cells into the four quadrants around the
@@ -7824,29 +8093,6 @@ bool HouseClass::AI_Build_Defense(int nodeindex, DynamicVectorClass<Cell> * cell
 	Calculate_Enemy_Predictions();
 
 	/*
-	 * Build the list of non-defense building types we own. This serves as the
-	 * prerequisite basis for the defense candidates.
-	 */
-	DynamicVectorClass<BuildingTypeClass const *> owned;
-	for (i = 0; i < Buildings.Count(); i++) {
-		BuildingClass * building = Buildings[i];
-		if (building->House == this) {
-			BuildingTypeClass * type = building->Class;
-			if (!type->IsBaseDefense && !Is_Acted_Tower(type)) {
-				owned.Add(building->Class);
-			}
-		}
-	}
-	if (side != NULL) {
-		for (i = 0; i < side->AIWallTowers.Count(); i++) {
-			owned.Add(side->AIWallTowers[i]);
-		}
-	}
-
-	StructType type_id = Base.Nodes[nodeindex].Type;
-	BuildingTypeClass * pending = NULL;
-
-	/*
 	 * Compare the share each defense category has in the chosen quadrant
 	 * against the predicted enemy force composition.
 	 */
@@ -7856,28 +8102,6 @@ bool HouseClass::AI_Build_Defense(int nodeindex, DynamicVectorClass<Cell> * cell
 	float air_deficit = EnemyAirForcePrediction - air_ratio;
 	float armor_deficit = EnemyArmorForcePrediction - armor_ratio;
 	float ground_deficit = EnemyInfantryForcePrediction - ground_ratio;
-
-	DynamicVectorClass<BuildingTypeClass *> air_defenses = Get_Anti_Air_Defense_Buildings(owned);
-	DynamicVectorClass<BuildingTypeClass *> armor_defenses = Get_Anti_Armor_Defense_Buildings(owned);
-	DynamicVectorClass<BuildingTypeClass *> ground_defenses = Get_Anti_Ground_Defense_Buildings(owned);
-
-	/*
-	 * A tower node takes only the tower's own upgrades, and a tower none of the country's
-	 * defenses plug into is dropped for a standalone defense.
-	 */
-	bool arming_tower = type_id >= 0;
-	if (arming_tower) {
-		BuildingTypeClass const * tower = BuildingTypes[type_id];
-		Keep_Upgrades_Of(air_defenses, tower);
-		Keep_Upgrades_Of(armor_defenses, tower);
-		Keep_Upgrades_Of(ground_defenses, tower);
-		if (air_defenses.Count() + armor_defenses.Count() + ground_defenses.Count() == 0) {
-			arming_tower = false;
-			air_defenses = Get_Anti_Air_Defense_Buildings(owned);
-			armor_defenses = Get_Anti_Armor_Defense_Buildings(owned);
-			ground_defenses = Get_Anti_Ground_Defense_Buildings(owned);
-		}
-	}
 
 	/*
 	 * Address the category with the largest deficit first.
@@ -7905,6 +8129,7 @@ bool HouseClass::AI_Build_Defense(int nodeindex, DynamicVectorClass<Cell> * cell
 	 * category that has them.
 	 */
 	bool success = true;
+	bool waiting = false;
 	if (defenses->Count() == 0) {
 		if (armor_defenses.Count() > 0) {
 			defenses = &armor_defenses;
@@ -7920,6 +8145,19 @@ bool HouseClass::AI_Build_Defense(int nodeindex, DynamicVectorClass<Cell> * cell
 			BaseAreaMap = aair;
 		} else {
 			success = false;
+		}
+	}
+
+	// The most needed kind of defense is kept even when only another kind could start now.
+	if (success && !arming_tower) {
+		for (i = defenses->Count() - 1; i >= 0; i--) {
+			if (!queue_free((*defenses)[i])) {
+				defenses->Delete_Index(i);
+			}
+		}
+		if (defenses->Count() == 0) {
+			success = false;
+			waiting = true;
 		}
 	}
 
@@ -7987,7 +8225,7 @@ bool HouseClass::AI_Build_Defense(int nodeindex, DynamicVectorClass<Cell> * cell
 			success = false;
 		} else if (pending != NULL) {
 			Base.Nodes[nodeindex].CellID = cell;
-			if (Base.Nodes[nodeindex + 1].Type == STRUCT_NONE) {
+			if (nodeindex + 1 < Base.Nodes.Count() && Base.Nodes[nodeindex + 1].Type == STRUCT_NONE) {
 				Base.Nodes[nodeindex + 1].Type = (StructType)pending->HeapID;
 				Base.Nodes[nodeindex + 1].CellID = cell;
 
@@ -8015,7 +8253,10 @@ bool HouseClass::AI_Build_Defense(int nodeindex, DynamicVectorClass<Cell> * cell
 	delete[] aground;
 	BaseAreaMap = NULL;
 
-	return(success);
+	if (waiting) {
+		return(DEFENSE_WAITING);
+	}
+	return(success ? DEFENSE_FILLED : DEFENSE_UNAVAILABLE);
 }
 
 

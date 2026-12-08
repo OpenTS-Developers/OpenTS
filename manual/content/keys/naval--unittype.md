@@ -17,4 +17,4 @@ A vehicle with `Naval=yes` is built in the naval [production category](/keys/pro
 
 [`ProductionCategory=`](/keys/productioncategory/) overrides the key: a vehicle with `Naval=yes` and `ProductionCategory=Default` is built at ordinary war factories.
 
-A computer house never builds a vehicle outside the default category.
+A computer house chooses a naval vehicle only while it owns a naval vehicle factory that has finished its buildup and is not being sold. It builds such vehicles at its naval factories, as [Computer production](/systems/production/#computer-production) describes.

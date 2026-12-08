@@ -458,7 +458,7 @@ bool FactoryClass::Abandon(void)
 		IsDifferent = true;
 
 		if ( !House->Is_Human_Player()) {
-			House->Production.Clear_Choice(Object->Techno_Type_Class()->Production_Queue().Kind);
+			House->Production.Clear_Choice(Object->Techno_Type_Class()->Production_Queue());
 		}
 
 		/*

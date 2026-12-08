@@ -230,33 +230,38 @@ bool HouseProductionClass::Has_Multiple_Factories(BuildingTypeClass const & type
 
 
 /// <summary>
-/// Returns the computer house's next build of the object kind, or NULL if it has made no choice.
+/// Returns the computer house's next build in the queue, or NULL if it has made no choice there.
 /// </summary>
-TechnoTypeClass const * HouseProductionClass::Choice(RTTIType kind) const
+TechnoTypeClass const * HouseProductionClass::Choice(ProductionQueueType queue) const
 {
-	int const index = ProductionQueueType(kind, PRODCAT_DEFAULT).Index();
+	int const index = queue.Index();
 	if (index < 0) {
 		return(NULL);
 	}
-	return(Fetch_Techno_Type(ProductionQueueType::At_Index(index).Kind, Choices[index]));
+
+	TechnoTypeClass const * techno = Fetch_Techno_Type(queue.Kind, Choices[index]);
+	if (techno == NULL || techno->Production_Queue().Index() != index) {
+		return(NULL);
+	}
+	return(techno);
 }
 
 
 /// <summary>
-/// Records the type as the computer house's next build of its kind.
+/// Records the type as the computer house's next build in the type's production queue.
 /// </summary>
 void HouseProductionClass::Choose(TechnoTypeClass const & type)
 {
-	int const index = ProductionQueueType(type.Production_Queue().Kind, PRODCAT_DEFAULT).Index();
+	int const index = type.Production_Queue().Index();
 	if (index >= 0) {
 		Choices[index] = type.Fetch_Heap_ID();
 	}
 }
 
 
-void HouseProductionClass::Clear_Choice(RTTIType kind)
+void HouseProductionClass::Clear_Choice(ProductionQueueType queue)
 {
-	int const index = ProductionQueueType(kind, PRODCAT_DEFAULT).Index();
+	int const index = queue.Index();
 	if (index >= 0) {
 		Choices[index] = -1;
 	}
