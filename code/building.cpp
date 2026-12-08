@@ -1184,38 +1184,26 @@ void BuildingClass::Draw_Overlays(Point2D const & point, Rect const & cliprect) 
 	*/
 	if ((SpiedBy[PlayerPtr] || Session.ObiWan) && IsSelected) {
 
-		/*
-		**	Fetch the factory that is associate with this building. For computer controlled buildings, the
-		**	factory is the building's own production queue, or the house's shared queue of a type this
-		**	building serves that AISharedQueues= lists. For human controlled buildings, the factory
-		**	is the house's shared queue of a type this building serves.
-		*/
-		FactoryClass * factory = NULL;
-		if (House->Is_Human_Player()) {
-			for (ProductionQueueType queue : Class->Served_Queues()) {
-				factory = House->Fetch_Factory(queue);
-				if (factory != NULL) {
-					break;
-				}
-			}
-		} else {
-			factory = House->Fetch_Factory(this);
-			for (ProductionQueueType queue : Class->Served_Queues()) {
-				if (factory == NULL && House->Uses_Shared_Production(queue)) {
-					factory = House->Fetch_Factory(queue);
+		// A computer house shares only the queue types that AISharedQueues= lists.
+		std::vector<TechnoClass *> products;
+		FactoryClass * own = House->Fetch_Factory(this);
+		if (own != NULL && own->Get_Object() != NULL) {
+			products.push_back(own->Get_Object());
+		}
+		for (ProductionQueueType queue : Class->Served_Queues()) {
+			if (House->Is_Human_Player() || House->Uses_Shared_Production(queue)) {
+				FactoryClass * shared = House->Fetch_Factory(queue);
+				if (shared != NULL && shared->Get_Object() != NULL) {
+					products.push_back(shared->Get_Object());
 				}
 			}
 		}
 
-		/*
-		**	If there is a factory associated with this building, then fetch any attached
-		**	object under production and display its cameo image over the top of this building.
-		*/
-		if (factory != NULL) {
-			TechnoClass * obj = factory->Get_Object();
-			if (obj != NULL) {
-				Draw_Shape(*LogicalSurface, *CameoDrawer, (ShapeSet const *)obj->TClass->Get_Cameo_Data(), 0, point, cliprect, ShapeFlags_Type(SHAPE_CENTER|SHAPE_WIN_REL|SHAPE_ALPHA), NULL);
-			}
+		int const spacing = SidebarClass::StripClass::OBJECT_WIDTH + 2;
+		int x = point.X - spacing * ((int)products.size() - 1) / 2;
+		for (TechnoClass * obj : products) {
+			Draw_Shape(*LogicalSurface, *CameoDrawer, (ShapeSet const *)obj->TClass->Get_Cameo_Data(), 0, Point2D(x, point.Y), cliprect, ShapeFlags_Type(SHAPE_CENTER|SHAPE_WIN_REL|SHAPE_ALPHA), NULL);
+			x += spacing;
 		}
 	}
 }
