@@ -901,7 +901,16 @@ class BuildingTypeClass : public TechnoTypeClass
 
 		bool Is_Factory(void) const {return(ToBuild != RTTI_NONE);}
 		bool Serves_Queue(ProductionQueueType queue) const;
-		ServedQueueList Served_Queues(void) const;
+
+		/// <summary>
+		/// Returns every queue this building is a factory for, in category order.
+		/// </summary>
+		auto Served_Queues(void) const
+		{
+			return(ProductionQueueType::Of_Kind(ToBuild)
+				| std::views::filter([this](ProductionQueueType queue) {return(Serves_Queue(queue));}));
+		}
+
 		bool Shares_Queue_With(BuildingTypeClass const & other) const;
 		bool Places_Vehicles_Beside(void) const;
 		virtual int Raw_Cost(void) const override;

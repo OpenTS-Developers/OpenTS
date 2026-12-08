@@ -840,7 +840,7 @@ int TechnoClass::Time_To_Build(void) const
 	power = std::max(power, Rule->MinLowPowerProductionSpeed);
 	val /= power;
 
-	int extra = House->Factory_Count(TClass->Production_Queue()) - 1;
+	int extra = House->Production.Factory_Count(TClass->Production_Queue()) - 1;
 	if (Rule->MultipleFactoryCap > 0) {
 		extra = std::min(extra, Rule->MultipleFactoryCap - 1);
 	}

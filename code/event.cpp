@@ -1078,7 +1078,7 @@ void EventClass::Execute_PLACE(void)
 	HouseClass * house = Houses[ID];
 	Cell const cell(Data.Place.Where.X, Data.Place.Where.Y);
 	ProductionQueueType const queue(Data.Place.Type, ProdCategoryType(Data.Place.Category));
-	FactoryClass * factory = house->Fetch_Factory(queue);
+	FactoryClass * factory = house->Production.Shared_Factory(queue);
 	TechnoClass const * object = factory != NULL && factory->Has_Completed() ? factory->Get_Object() : NULL;
 
 	// A placement the house cannot make at all passes, because placing it does nothing.

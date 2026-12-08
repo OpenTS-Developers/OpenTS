@@ -39,6 +39,7 @@
 #include "credits.h"
 #include "dropship.h"
 #include "ftimer.h"
+#include "houseprod.h"
 #include "houseset.h"
 #include "object.h"
 #include "prodqueue.h"
@@ -515,21 +516,12 @@ class HouseClass : public AbstractClass
 		UnitTrackerClass * TotalCrates;
 
 		/*
-		**	Records the number of factories active for each production queue. This value is
-		**	used to regulate the speed of production.
-		*/
-		int QueueFactories[ProductionQueueType::COUNT];
-
-		/*
 		**	This is the accumulation of the total power and drain factors. From these
 		**	values a ratio can be derived. This ratio is used to control the rate
 		**	of building decay.
 		*/
 		int Power;					// Current power output.
 		int Drain;					// Power consumption.
-
-		// One queue per production in progress, in the order each started.
-		std::vector<ProductionQueue> ProductionQueues;
 
 		/*
 		**	This target value specifies where the flag is located. It might be a cell
@@ -678,17 +670,6 @@ class HouseClass : public AbstractClass
 		CDTimerClass<FrameTimerClass> PickEnemyTimer;
 
 		/*
-		**	This elaborates the suggested objects to construct. When the specified object
-		**	is constructed, then this corresponding value will be reset to nill state. The
-		**	expert system decides what should be produced, and then records the
-		**	recommendation in these variables.
-		*/
-		StructType BuildStructure;
-		UnitType BuildUnit;
-		InfantryType BuildInfantry;
-		AircraftType BuildAircraft;
-
-		/*
 		 * This is the percent chance (0 - 100) that the house will consider its AI triggers
 		 * when it goes looking for another team to raise.
 		 */
@@ -748,8 +729,6 @@ class HouseClass : public AbstractClass
 		void End_Control_Grants(HouseClass * house);
 		int Total_Kills(void) const;
 		void Super_Weapon_Handler(void);
-		int * Factory_Counter(ProductionQueueType queue);
-		int Factory_Count(ProductionQueueType queue) const;
 		DiffType Assign_Handicap(DiffType handicap);
 		AbstractClass * Find_Juicy_Target(Coord const & coord) const;
 		Cell Where_To_Go(FootClass const * object) const;
@@ -852,10 +831,6 @@ class HouseClass : public AbstractClass
 		bool Can_Add_Waypoint_To_Path(void) const;
 
 		// Factory controls.
-		FactoryClass * Fetch_Factory(ProductionQueueType queue) const;
-		void Set_Factory(ProductionQueueType queue, FactoryClass * factory, BuildingClass * structure = NULL);
-		FactoryClass * Fetch_Factory(BuildingClass const * structure) const;
-		bool Uses_Shared_Production(ProductionQueueType queue) const;
 		void Factory_AI(BuildingClass * structure, ProductionQueueType queue = ProductionQueueType());
 		void Update_Production_Mode(RTTIType type);
 		void Production_Status_Changed(void) {IsRecalcNeeded = true;}
@@ -864,7 +839,6 @@ class HouseClass : public AbstractClass
 		FactoryClass * Factory_Producing_This(ObjectTypeClass const * object) const;
 
 		TechnoTypeClass const * Suggest_New_Object(ProductionQueueType queue, bool kennel=false) const;
-		BuildingTypeClass const * Suggest_New_Building(void) const;
 		void Recalc_Center(void);
 		bool Does_Enemy_Building_Exist(StructType) const;
 		void Harvested(int tiberium, TiberiumType slot, IncomeType income);
@@ -878,7 +852,6 @@ class HouseClass : public AbstractClass
 		void Update_Spied_Power_Plants(void);
 		void Update_Factories(ProductionQueueType queue);
 		void Update_Factories(BuildingTypeClass const & factory);
-		bool Has_Multiple_Factories(BuildingTypeClass const & factory) const;
 		double Power_Fraction(void) const;
 		double Tiberium_Fraction(void) const;
 		double Weed_Fraction(void) const;
@@ -961,6 +934,9 @@ class HouseClass : public AbstractClass
 		 */
 		BaseClass Base;
 
+		// This house's productions in progress, factory buildings and computer build choices.
+		HouseProductionClass Production{*this};
+
 		/*
 		 * These flags are raised whenever something might have changed this house's power
 		 * output or radar availability; the next house AI pass recalculates and clears them.
@@ -1009,7 +985,6 @@ class HouseClass : public AbstractClass
 		int AI_Unit(void);
 		int AI_Infantry(void);
 		int AI_Aircraft(void);
-		int Find_Queue(BuildingClass const * structure, ProductionQueueType queue = ProductionQueueType()) const;
 		ExitResultType Exit_Object(TechnoClass * product);
 
 		/*

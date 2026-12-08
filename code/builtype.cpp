@@ -2260,22 +2260,6 @@ bool BuildingTypeClass::Serves_Queue(ProductionQueueType queue) const
 
 
 /// <summary>
-/// Returns every queue this building is a factory for, in category order.
-/// </summary>
-ServedQueueList BuildingTypeClass::Served_Queues(void) const
-{
-	ServedQueueList list;
-	for (int category = PRODCAT_FIRST; category < PRODCAT_COUNT; category++) {
-		ProductionQueueType const queue(ToBuild, ProdCategoryType(category));
-		if (Serves_Queue(queue)) {
-			list.Queues[list.Count++] = queue;
-		}
-	}
-	return(list);
-}
-
-
-/// <summary>
 /// Reports whether the other building is a factory for any queue this one is a factory for.
 /// </summary>
 bool BuildingTypeClass::Shares_Queue_With(BuildingTypeClass const & other) const

@@ -4945,11 +4945,12 @@ class ManualPlaceCommandClass : public CommandClass
 		// skipped, so a second press switches placement to the other.
 		virtual void Execute(void) const {
 			TechnoClass * pending = NULL;
-			for (int category = PRODCAT_FIRST; category < PRODCAT_COUNT && pending == NULL; category++) {
-				FactoryClass * factory = PlayerPtr->Fetch_Factory(ProductionQueueType(RTTI_BUILDINGTYPE, ProdCategoryType(category)));
+			for (ProductionQueueType queue : ProductionQueueType::Of_Kind(RTTI_BUILDINGTYPE)) {
+				FactoryClass * factory = PlayerPtr->Production.Shared_Factory(queue);
 				if (factory != NULL && factory->Has_Completed() && factory->Get_Object() != NULL && factory->Get_Object()->RTTI == RTTI_BUILDING
 					&& factory->Get_Object() != Map.PendingObjectPtr) {
 					pending = factory->Get_Object();
+					break;
 				}
 			}
 			if (pending == NULL) {
@@ -4987,7 +4988,7 @@ static void Repeat_Last_Production(RTTIType type, int id)
 	}
 
 	if (type == RTTI_BUILDINGTYPE) {
-		FactoryClass * factory = PlayerPtr->Fetch_Factory(techno->Production_Queue());
+		FactoryClass * factory = PlayerPtr->Production.Shared_Factory(techno->Production_Queue());
 		if (factory != NULL && factory->Get_Object() != NULL) {
 			if (factory->Is_Building() || factory->Has_Production_Target()) {
 				Speak(VOX_NO_FACTORY);

@@ -15,6 +15,7 @@
 #include "prodcat.hh"
 #include "rtti.hh"
 
+#include <ranges>
 #include <string_view>
 
 class BuildingClass;
@@ -73,6 +74,19 @@ struct ProductionQueueType {
 		return {kinds[index % KIND_COUNT], ProdCategoryType(index / KIND_COUNT)};
 	}
 
+	// Every queue type in slot order, with type RTTIs.
+	static constexpr auto All(void)
+	{
+		return(std::views::iota(0, COUNT) | std::views::transform(At_Index));
+	}
+
+	// The queue types of one kind, in category order.
+	static constexpr auto Of_Kind(RTTIType kind)
+	{
+		return(std::views::iota(int(PRODCAT_FIRST), int(PRODCAT_COUNT))
+			| std::views::transform([kind](int category) {return(ProductionQueueType(kind, ProdCategoryType(category)));}));
+	}
+
 	// Kinds compare as given, so an object RTTI and its type RTTI are different queues here.
 	constexpr bool operator==(ProductionQueueType const &) const = default;
 
@@ -124,16 +138,6 @@ constexpr ProductionQueueType Production_Queue_From_Name(std::string_view name)
 	}
 	return {};
 }
-
-
-// The queues one factory building serves: at most one per category.
-struct ServedQueueList {
-	ProductionQueueType const * begin(void) const {return(Queues);}
-	ProductionQueueType const * end(void) const {return(Queues + Count);}
-
-	ProductionQueueType Queues[PRODCAT_COUNT] = {};
-	int Count = 0;
-};
 
 
 // One production in progress for a house, with the objects queued behind it. It exists only

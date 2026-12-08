@@ -368,7 +368,7 @@ BuildingClass::~BuildingClass(void)
 	}
 
 	if (House != NULL) {
-		delete House->Fetch_Factory(this);
+		delete House->Production.Own_Factory(*this);
 	}
 
 	AnimPtrTracker.Delete(this);
@@ -686,7 +686,7 @@ void BuildingClass::Debug_Dump(MonoClass * mono) const
 	mono->Fill_Attrib(66, 17, 12, 1, IsCharged ? MonoClass::INVERSE : MonoClass::NORMAL);
 
 	mono->Set_Cursor(1, 11);
-	FactoryClass * factory = House->Fetch_Factory(this);
+	FactoryClass * factory = House->Production.Own_Factory(*this);
 	if (factory != NULL) {
 		mono->Printf("%s %d%%", factory->Get_Object()->Class_Of()->IniName.c_str(), (100*factory->Completion())/FactoryClass::STEP_COUNT);
 	}
@@ -1184,20 +1184,7 @@ void BuildingClass::Draw_Overlays(Point2D const & point, Rect const & cliprect) 
 	*/
 	if ((SpiedBy[PlayerPtr] || Session.ObiWan) && IsSelected) {
 
-		// A computer house shares only the queue types that AISharedQueues= lists.
-		std::vector<TechnoClass *> products;
-		FactoryClass * own = House->Fetch_Factory(this);
-		if (own != NULL && own->Get_Object() != NULL) {
-			products.push_back(own->Get_Object());
-		}
-		for (ProductionQueueType queue : Class->Served_Queues()) {
-			if (House->Is_Human_Player() || House->Uses_Shared_Production(queue)) {
-				FactoryClass * shared = House->Fetch_Factory(queue);
-				if (shared != NULL && shared->Get_Object() != NULL) {
-					products.push_back(shared->Get_Object());
-				}
-			}
-		}
+		std::vector<TechnoClass *> const products = House->Production.Products(*this);
 
 		int const spacing = SidebarClass::StripClass::OBJECT_WIDTH + 2;
 		int x = point.X - spacing * ((int)products.size() - 1) / 2;
@@ -2969,7 +2956,7 @@ int BuildingClass::Exit_Object(TechnoClass * base)
 		case RTTI_AIRCRAFT:
 
 			House->Update_Production_Mode(RTTI_AIRCRAFT);
-			House->BuildAircraft = AIRCRAFT_NONE;
+			House->Production.Clear_Choice(RTTI_AIRCRAFTTYPE);
 
 			if (!In_Radio_Contact() || IonStormClass::Is_Ion_Storm_Active()) {
 				return(Exit_Aircraft_At_Building(base));
@@ -3000,10 +2987,10 @@ int BuildingClass::Exit_Object(TechnoClass * base)
 				House->Update_Production_Mode(base->Fetch_RTTI());
 
 				if (base->Fetch_RTTI() == RTTI_UNIT) {
-					House->BuildUnit = UNIT_NONE;
+					House->Production.Clear_Choice(RTTI_UNITTYPE);
 				}
 				if (base->Fetch_RTTI() == RTTI_INFANTRY) {
-					House->BuildInfantry = INFANTRY_NONE;
+					House->Production.Clear_Choice(RTTI_INFANTRYTYPE);
 				}
 			}
 
@@ -3061,7 +3048,7 @@ ExitResultType BuildingClass::Exit_Through_Other_Factory(TechnoClass * base)
 	std::vector<std::pair<int, int>> candidates;
 	for (int index = 0; index < Buildings.Count(); index++) {
 		BuildingClass * building = Buildings[index];
-		if (building == this || building->House->Fetch_Factory(building) != NULL) {
+		if (building == this || building->House->Production.Own_Factory(*building) != NULL) {
 			continue;
 		}
 
@@ -3423,7 +3410,7 @@ ExitResultType BuildingClass::Place_Computer_Building(TechnoClass * base)
 	Cell cell;
 
 	House->Update_Production_Mode(RTTI_BUILDING);
-	House->BuildStructure = STRUCT_NONE;
+	House->Production.Clear_Choice(RTTI_BUILDINGTYPE);
 
 	/*
 	**	Find the next available spot to place this newly created building. If the
@@ -3482,8 +3469,8 @@ ExitResultType BuildingClass::Place_Computer_Building(TechnoClass * base)
 			case 0:
 				if (base->Unlimbo(placementcoord)) {
 					if (node != NULL) {
-						if (building->Class->HeapID == House->BuildStructure) {
-							House->BuildStructure = STRUCT_NONE;
+						if (House->Production.Choice(RTTI_BUILDINGTYPE) == building->Class) {
+							House->Production.Clear_Choice(RTTI_BUILDINGTYPE);
 						}
 					}
 
@@ -4215,7 +4202,7 @@ ActionType BuildingClass::What_Action(ObjectClass const * object, bool disallow_
 
 	if (action == ACTION_SELF) {
 		int index;
-		if (StunDuration == 0 && Class->Is_Factory() && PlayerPtr == House && House->Has_Multiple_Factories(*Class)) {
+		if (StunDuration == 0 && Class->Is_Factory() && PlayerPtr == House && House->Production.Has_Multiple_Factories(*Class)) {
 			switch (Class->ToBuild) {
 				case RTTI_INFANTRYTYPE:
 				case RTTI_INFANTRY:
@@ -4661,7 +4648,7 @@ bool BuildingClass::Captured(HouseClass * newowner)
 		/*
 		**	Abort any computer production in progress.
 		*/
-		FactoryClass * factory = House->Fetch_Factory(this);
+		FactoryClass * factory = House->Production.Own_Factory(*this);
 		if (factory) {
 			factory->Abandon();
 			delete factory;
@@ -6939,7 +6926,7 @@ void BuildingClass::Detach_All(bool all)
 		**	If it is producing something, then it must be abandoned.
 		*/
 		if (House != NULL) {
-			FactoryClass * factory = House->Fetch_Factory(this);
+			FactoryClass * factory = House->Production.Own_Factory(*this);
 			if (factory) {
 				factory->Abandon();
 				delete factory;
@@ -6953,7 +6940,7 @@ void BuildingClass::Detach_All(bool all)
 		*/
 		if (House) {
 			for (ProductionQueueType queue : Class->Served_Queues()) {
-				FactoryClass * factory = House->Fetch_Factory(queue);
+				FactoryClass * factory = House->Production.Shared_Factory(queue);
 
 				/*
 				**	If a factory was found, then temporarily disable this building and then
