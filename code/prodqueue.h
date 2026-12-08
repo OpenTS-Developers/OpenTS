@@ -148,8 +148,7 @@ struct ProductionQueue {
 	BuildingClass * Structure = nullptr;
 	FactoryClass * Factory = nullptr;
 
-	// Counts down while the finished object waits to leave. A structure's own production in the
-	// default category waits on BuildingClass::PlacementDelay instead and leaves this at zero.
+	// Counts down while the finished object waits to leave.
 	CDTimerClass<FrameTimerClass> PlacementDelay;
 
 	// Saves or loads this production queue.

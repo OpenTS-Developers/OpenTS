@@ -262,7 +262,6 @@ BuildingClass::BuildingClass(BuildingTypeClass const * type, HouseClass * house)
 	WhomToRepay(NULL),
 	AnimToTrack(NULL),
 	LastStrength(0),
-	PlacementDelay(0),
 	IsOn(true),
 	IsNominal(false),
 	LastSuperWeaponIndex(-1),
@@ -9153,7 +9152,6 @@ void BuildingClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(WhomToRepay);
 	stream.Serialize(LastStrength);
 	stream.Serialize(AnimToTrack);
-	stream.Serialize(PlacementDelay);
 	stream.Serialize(Anims);
 	stream.Serialize(Upgrades);
 	stream.Serialize(LastSuperWeaponIndex);
@@ -9247,7 +9245,6 @@ void BuildingClass::Compute_CRC(CRCEngine & crc) const
 	if (AnimToTrack != NULL) {
 		crc(AnimToTrack->Fetch_ID());
 	}
-	crc((int)PlacementDelay);
 	for (int i = 0; i < BANIM_COUNT; i++) {
 		if (Anims[i] != NULL) crc(Anims[i]->Fetch_ID());
 	}

@@ -114,12 +114,6 @@ class BuildingClass : public TechnoClass
 		AbstractClass * AnimToTrack;
 
 		/*
-		**	This is the countdown timer that regulates placement retry logic
-		**	for factory type buildings.
-		*/
-		CDTimerClass<FrameTimerClass> PlacementDelay;
-
-		/*
 		 * These are the animations this building currently has running, one slot per BAnimType.
 		 */
 		AnimClass * Anims[BANIM_COUNT];

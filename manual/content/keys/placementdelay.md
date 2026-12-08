@@ -22,6 +22,8 @@ When a computer house's finished object tries to leave a factory, one of three t
 - A temporary blockage stops it. A vehicle or infantryman then tries the house's [other factories that could build it](/systems/production/#leaving-the-factory), nearest first, passing over any that is building an object or holding a finished one of its own. If none lets it out, and always for a structure, the object waits this long before trying again.
 - It cannot leave at all, and its production is abandoned and refunded at once.
 
+Each production waits on its own. When a waiting production is canceled, the next production at that factory starts without the remaining wait.
+
 In a slot that [`AISharedQueues`](/keys/aisharedqueues/) lists, the wait holds up the whole slot. It also starts when no switched-on factory of the house can let the object out. See [Computer production](/systems/production/#computer-production).
 
 A temporary blockage is one of these:

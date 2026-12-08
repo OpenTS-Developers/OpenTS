@@ -2756,14 +2756,6 @@ void HouseClass::Place_Finished_Objects(void)
 /// <param name="queue">The queue type to run.</param>
 void HouseClass::Factory_AI(BuildingClass * structure, ProductionQueueType queue)
 {
-	// Abandoning a structure's default-category production does not reset the structure's timer,
-	// so the next one on that structure starts with whatever wait is left. Any other queue's timer
-	// is deleted with the queue.
-	bool const structure_timer = structure != NULL && queue.Category == PRODCAT_DEFAULT;
-	auto placement_delay = [&](ProductionQueue * entry) -> CDTimerClass<FrameTimerClass> & {
-		return(structure_timer ? structure->PlacementDelay : entry->PlacementDelay);
-	};
-
 	/*
 	**	Handle any production tied to this building. Only computer controlled buildings have
 	**	production attached to the building itself. The player uses the sidebar interface for
@@ -2772,7 +2764,7 @@ void HouseClass::Factory_AI(BuildingClass * structure, ProductionQueueType queue
 	// A shared queue's production belongs to the house.
 	ProductionQueue * entry = Production.Find(structure, queue);
 	FactoryClass * factory = (entry != NULL) ? entry->Factory : NULL;
-	if (factory != NULL && factory->Has_Completed() && placement_delay(entry) == 0) {
+	if (factory != NULL && factory->Has_Completed() && entry->PlacementDelay == 0) {
 		TechnoClass * product = factory->Get_Object();
 //		FactoryClass * fact = Factory;
 
@@ -2805,8 +2797,8 @@ void HouseClass::Factory_AI(BuildingClass * structure, ProductionQueueType queue
 			// For a shared queue, this also happens when no structure of the house can let the object out.
 			case EXIT_BLOCKED:
 				entry = Production.Find(structure, queue);
-				if (structure_timer || entry != NULL) {
-					placement_delay(entry) = int(Rule->PlacementDelay * TICKS_PER_MINUTE);
+				if (entry != NULL) {
+					entry->PlacementDelay = int(Rule->PlacementDelay * TICKS_PER_MINUTE);
 				}
 				break;
 
@@ -2844,7 +2836,7 @@ void HouseClass::Factory_AI(BuildingClass * structure, ProductionQueueType queue
 				**	If production has halted, then just abort production and make the
 				**	funds available for something else.
 				*/
-				if (placement_delay(entry) == 0 && !factory->Is_Building()) {
+				if (entry->PlacementDelay == 0 && !factory->Is_Building()) {
 					factory->Abandon();
 					delete factory;
 				}
