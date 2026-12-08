@@ -3,6 +3,7 @@ title: Production and factories
 summary: "How houses order, build, pay for and release objects, and which rules limit what they can build."
 category: buildings-economy
 keys:
+  - AIParallelProduction
   - AltToRally
   - Armory
   - BuildLimit
@@ -13,6 +14,7 @@ keys:
   - Cost
   - DoubleOwned
   - Factory
+  - FactoryCategories
   - FreeUnit
   - GameSpeedBias
   - Gate
@@ -85,7 +87,7 @@ When a player orders an object, the house looks for a structure that passes all 
 
 A structure keeps the country it acts for when it changes hands, so the last test lets a captured construction yard keep building its original owner's structures.
 
-The search takes the first [primary factory](#the-primary-factory) it finds that passes. Without one, it takes the last passing structure. For an aircraft, a pad already in radio contact with an aircraft, such as one parked on it, is used only when no free pad passes.
+The search takes the first passing structure that is the [primary factory](#the-primary-factory) of the object's category. Without one, it takes the last passing structure. For an aircraft, a pad already in radio contact with an aircraft, such as one parked on it, is used only when no free pad passes.
 
 A computer house does not search when it starts an object in [per-factory production](#per-factory-production). Each of its factories builds whatever the house has chosen next for the factory's production slot. In [shared production](#shared-production), the search decides whether the house starts the object and which factory lets it out.
 
@@ -99,7 +101,7 @@ Names are matched without regard to case. A name the engine does not recognize l
 
 A production category gives some types of one kind a production slot of their own, so a player can build one of them while another object of that kind is under construction. A type's [`ProductionCategory=`](/keys/productioncategory/) names its category. Without that key, a UnitType with [`Naval=yes`](/keys/naval/#scope-unittype) is in the `Naval` category and every other type is in `Default`. The game's rules set neither key, so every type is in `Default`.
 
-Each factory builds only the categories below, and the factory search skips a structure that does not build the order's category.
+Each factory builds the categories its [`FactoryCategories=`](/keys/factorycategories/) lists, and the factory search skips a structure that does not build the order's category. Without that key, a factory builds these:
 
 | Factory | Categories it builds |
 | --- | --- |
@@ -110,9 +112,9 @@ Each factory builds only the categories below, and the factory search skips a st
 
 A type in a category that no factory of its kind builds, such as a vehicle in `Defense`, can never be built. Keep such a structure out of a computer house's base plan: the house waits for it and builds no structure after it.
 
-Naval vehicle factories and the other vehicle factories have separate [primary factories](#the-primary-factory) and separate [multiple-factory](#more-than-one-factory) counts. A construction yard builds both structure categories, so it counts toward both, and its primary flag applies to both.
+Each category has its own [primary factory](#the-primary-factory) and its own [multiple-factory](#more-than-one-factory) count. A factory that builds several categories, such as a construction yard, counts toward each of them.
 
-A computer house keeps one choice for each production slot. Each construction yard builds one structure of its own at a time: the `Default` choice when there is one, otherwise the `Defense` choice. In a category that [`AISharedQueues`](/keys/aisharedqueues/) lists, the house builds one at a time for all its yards. [Base planning](/systems/ai-base-building/#choosing-what-to-build-next) decides which structures it chooses.
+A computer house keeps one choice for each production slot. Each construction yard builds one structure of its own at a time: the `Default` choice when there is one, otherwise the `Defense` choice. With [`AIParallelProduction=yes`](/keys/aiparallelproduction/) on the yard's type, it builds one of each at the same time. In a category that [`AISharedQueues`](/keys/aisharedqueues/) lists, the house builds one at a time for all its yards. [Base planning](/systems/ai-base-building/#choosing-what-to-build-next) decides which structures it chooses.
 
 The house chooses a vehicle, infantry type or aircraft for a production slot only while it owns a factory for that slot that has finished its [buildup](#buildup) and is not being sold. It chooses among each slot's types the same way, so its naval vehicle factories build naval vehicles while its other vehicle factories build the rest.
 
@@ -120,7 +122,7 @@ The house chooses a vehicle, infantry type or aircraft for a production slot onl
 
 A player's finished objects leave from the primary factory of their production slot whenever it passes the factory search. While the primary factory cannot let an object out yet, the object may leave through another factory of the house instead, as [Leaving the factory](#leaving-the-factory) describes. The primary flag stays where it is.
 
-Toggling the flag on a structure clears it from every other structure of the house on the map whose `Factory=` is written the same way and that builds one of the same [production categories](#production-categories), then sets it on the chosen one. Toggling the current primary clears its flag and leaves the house with no primary. EVA announces a newly set primary to a player-controlled house.
+A factory is primary separately for each [production category](#production-categories) it builds, and shows the primary label while it is primary for any of them. Toggling the flag on a factory that is primary for every category it builds clears all of them and leaves those categories with no primary. Toggling it on any other factory makes it primary for every category it builds, and clears those categories, and only those, from every other structure of the house on the map whose `Factory=` is written the same way. A structure that loses its last category loses the label. EVA announces a newly set primary to a player-controlled house.
 
 A newly placed factory starts without the flag, and a structure loses it when it is captured. An [`IsMobileWar=yes`](/keys/ismobilewar/) structure toggles the flag on itself when it opens.
 
@@ -324,11 +326,20 @@ A [`HoverPad=yes`](/keys/hoverpad/) structure also receives the first [`PadAircr
 
 A computer house produces in one of two ways in each production slot. A slot that [`AISharedQueues`](/keys/aisharedqueues/) lists uses shared production, and every other slot uses per-factory production. The game's rules list none. Either way, the house builds the type it currently wants for the slot.
 
+Two keys limit how many objects a computer house builds at once, at different levels:
+
+| Key | What it limits |
+| --- | --- |
+| [`AISharedQueues`](/keys/aisharedqueues/) under `[General]` | One object at a time in each listed slot, for the whole house, however many factories serve the slot |
+| [`AIParallelProduction`](/keys/aiparallelproduction/) on a factory type | Whether one factory of that type builds one object of its own at a time, or one in each category it builds |
+
+Separate factories always build at the same time in per-factory production, so a naval yard and a war factory each build a vehicle. `AIParallelProduction` matters only for a factory that builds more than one category, such as a construction yard, and not in a slot that `AISharedQueues` lists, where the object belongs to the house and not to a factory.
+
 Neither way keeps a build on hold. If a build is put on hold or suspended, the house cancels and refunds it.
 
 ### Per-factory production
 
-Every idle factory of the slot starts the house's next choice for the slot once the house has [started production](/keys/production/) and has more than 10 credits, counting stored Tiberium. A factory in its [buildup](#buildup) or being sold starts nothing. A construction yard that is building or holding a structure of its own starts nothing for its other structure slot.
+Every idle factory of the slot starts the house's next choice for the slot once the house has [started production](/keys/production/) and has more than 10 credits, counting stored Tiberium. A factory in its [buildup](#buildup) or being sold starts nothing. A factory that builds more than one category and is building or holding an object of its own starts nothing in its other categories, unless its type sets [`AIParallelProduction=yes`](/keys/aiparallelproduction/). When it is idle, it starts the first category in the order `Default`, `Naval`, `Defense` that has a choice.
 
 A finished object tries to leave the factory that built it. One that fails permanently is canceled and refunded. When its attempt is temporarily blocked, a vehicle or infantryman tries the house's other factories as [Leaving the factory](#leaving-the-factory) describes, passing over any factory that is building an object or holding a finished one of its own. If none lets it out, and always for a structure, the object stays finished, and the factory that built it waits [`PlacementDelay`](/keys/placementdelay/) minutes before each new attempt instead of trying every game frame.
 
@@ -363,7 +374,7 @@ For the last two, no rally point is set if there is no such cell.
 
 The cursor refuses a cell outside the playable area. Except at a vehicle factory, an aircraft factory or a service depot, it also refuses a cell in another [movement zone](/glossary/#movement-zone), or on ground that is not passable land.
 
-A `Factory=UnitType` structure with [`Naval=yes`](/keys/naval/#scope-buildingtype) gets a rally point on the water beside it when it finishes building or is captured: the middle of the free three by three patch of that water nearest the structure, or the nearest free water cell if there is no such patch. When separate bodies of water touch the footprint, the one nearest the footprint's south corner is used. The structure gets no rally point when no water touches its footprint, and a structure the map places at scenario start gets none until it is captured. Capturing any other structure clears its rally point.
+A `Factory=UnitType` structure with [`WaterBound=yes`](/keys/waterbound/#scope-buildingtype) gets a rally point on the water beside it when it finishes building or is captured: the middle of the free three by three patch of that water nearest the structure, or the nearest free water cell if there is no such patch. When separate bodies of water touch the footprint, the one nearest the footprint's south corner is used. The structure gets no rally point when no water touches its footprint, and a structure the map places at scenario start gets none until it is captured. Capturing any other structure clears its rally point.
 
 What the departing object does with the rally point depends on the structure:
 

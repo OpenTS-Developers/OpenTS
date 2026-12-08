@@ -93,6 +93,7 @@
 #include "incdec.h"
 #include "infatype.h"
 #include "movie.h"
+#include "prodqueue.h"
 #include "scheme.h"
 #include "shapipe.h"
 #include "side.h"
@@ -898,20 +899,11 @@ const char * _mzones[MZONE_COUNT] = {
 /// </summary>
 ProdCategoryType CCINIClass::Get_ProdCategoryType(char const * section, char const * entry, ProdCategoryType defvalue) const
 {
-	static char const * const _categories[PRODCAT_COUNT] = {
-		"Default",
-		"Naval",
-		"Defense",
-	};
 	char buffer[32];
 
 	Get_String(section, entry, "", buffer, sizeof(buffer));
-	for (int index = 0; index < ARRAY_SIZE(_categories); index++) {
-		if (!strcmpi(buffer, _categories[index])) {
-			return(ProdCategoryType)(index);
-		}
-	}
-	return(defvalue);
+	ProdCategoryType const category = Production_Category_From_Name(buffer);
+	return((category != PRODCAT_NONE) ? category : defvalue);
 }
 
 

@@ -178,7 +178,7 @@ AIBaseSpacing:
 AIBuildThis:
   key: AIBuildThis
   scopes:
-  - applies_to: &id004
+  - applies_to: &id003
     - BuildingType
     file: rules.ini
     section:
@@ -513,6 +513,23 @@ AINavalYardMinimumWater:
       source: code/rules.cpp
       guard: null
     level: RulesClass
+AIParallelProduction:
+  key: AIParallelProduction
+  scopes:
+  - applies_to: *id003
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: boolean
+    status: generated
+    _provenance:
+      default_candidate: 'no'
+      declared_in: BuildingTypeClass
+      member: IsAIParallelProduction
+      source: code/builtype.cpp
+      guard: null
+    level: BuildingTypeClass
 AISharedQueues:
   key: AISharedQueues
   scopes:
@@ -674,7 +691,7 @@ AV:
 Accelerates:
   key: Accelerates
   scopes:
-  - applies_to: &id003
+  - applies_to: &id004
     - AircraftType
     - BuildingType
     - InfantryType
@@ -760,7 +777,7 @@ AccelerationDuration:
 AccelerationFactor:
   key: AccelerationFactor
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -846,7 +863,7 @@ Action:
 ActiveAnim:
   key: ActiveAnim
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -863,7 +880,7 @@ ActiveAnim:
 ActiveAnimDamaged:
   key: ActiveAnimDamaged
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -880,7 +897,7 @@ ActiveAnimDamaged:
 ActiveAnimFour:
   key: ActiveAnimFour
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -897,7 +914,7 @@ ActiveAnimFour:
 ActiveAnimFourDamaged:
   key: ActiveAnimFourDamaged
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -914,7 +931,7 @@ ActiveAnimFourDamaged:
 ActiveAnimFourPowered:
   key: ActiveAnimFourPowered
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -931,7 +948,7 @@ ActiveAnimFourPowered:
 ActiveAnimFourPoweredLight:
   key: ActiveAnimFourPoweredLight
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -948,7 +965,7 @@ ActiveAnimFourPoweredLight:
 ActiveAnimFourX:
   key: ActiveAnimFourX
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -965,7 +982,7 @@ ActiveAnimFourX:
 ActiveAnimFourY:
   key: ActiveAnimFourY
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -982,7 +999,7 @@ ActiveAnimFourY:
 ActiveAnimFourYSort:
   key: ActiveAnimFourYSort
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -999,7 +1016,7 @@ ActiveAnimFourYSort:
 ActiveAnimFourZAdjust:
   key: ActiveAnimFourZAdjust
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -1016,7 +1033,7 @@ ActiveAnimFourZAdjust:
 ActiveAnimPowered:
   key: ActiveAnimPowered
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -1033,7 +1050,7 @@ ActiveAnimPowered:
 ActiveAnimPoweredLight:
   key: ActiveAnimPoweredLight
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -1050,7 +1067,7 @@ ActiveAnimPoweredLight:
 ActiveAnimThree:
   key: ActiveAnimThree
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -1067,7 +1084,7 @@ ActiveAnimThree:
 ActiveAnimThreeDamaged:
   key: ActiveAnimThreeDamaged
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -1084,7 +1101,7 @@ ActiveAnimThreeDamaged:
 ActiveAnimThreePowered:
   key: ActiveAnimThreePowered
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -1101,7 +1118,7 @@ ActiveAnimThreePowered:
 ActiveAnimThreePoweredLight:
   key: ActiveAnimThreePoweredLight
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -1118,7 +1135,7 @@ ActiveAnimThreePoweredLight:
 ActiveAnimThreeX:
   key: ActiveAnimThreeX
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -1135,7 +1152,7 @@ ActiveAnimThreeX:
 ActiveAnimThreeY:
   key: ActiveAnimThreeY
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -1152,7 +1169,7 @@ ActiveAnimThreeY:
 ActiveAnimThreeYSort:
   key: ActiveAnimThreeYSort
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -1169,7 +1186,7 @@ ActiveAnimThreeYSort:
 ActiveAnimThreeZAdjust:
   key: ActiveAnimThreeZAdjust
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -1186,7 +1203,7 @@ ActiveAnimThreeZAdjust:
 ActiveAnimTwo:
   key: ActiveAnimTwo
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -1203,7 +1220,7 @@ ActiveAnimTwo:
 ActiveAnimTwoDamaged:
   key: ActiveAnimTwoDamaged
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -1220,7 +1237,7 @@ ActiveAnimTwoDamaged:
 ActiveAnimTwoPowered:
   key: ActiveAnimTwoPowered
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -1237,7 +1254,7 @@ ActiveAnimTwoPowered:
 ActiveAnimTwoPoweredLight:
   key: ActiveAnimTwoPoweredLight
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -1254,7 +1271,7 @@ ActiveAnimTwoPoweredLight:
 ActiveAnimTwoX:
   key: ActiveAnimTwoX
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -1271,7 +1288,7 @@ ActiveAnimTwoX:
 ActiveAnimTwoY:
   key: ActiveAnimTwoY
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -1288,7 +1305,7 @@ ActiveAnimTwoY:
 ActiveAnimTwoYSort:
   key: ActiveAnimTwoYSort
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -1305,7 +1322,7 @@ ActiveAnimTwoYSort:
 ActiveAnimTwoZAdjust:
   key: ActiveAnimTwoZAdjust
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -1322,7 +1339,7 @@ ActiveAnimTwoZAdjust:
 ActiveAnimX:
   key: ActiveAnimX
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -1339,7 +1356,7 @@ ActiveAnimX:
 ActiveAnimY:
   key: ActiveAnimY
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -1356,7 +1373,7 @@ ActiveAnimY:
 ActiveAnimYSort:
   key: ActiveAnimYSort
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -1373,7 +1390,7 @@ ActiveAnimYSort:
 ActiveAnimZAdjust:
   key: ActiveAnimZAdjust
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -1408,7 +1425,7 @@ ActsLike:
 Adjacent:
   key: Adjacent
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -1781,7 +1798,7 @@ AllowableUnits:
 AllowedToStartInMultiplayer:
   key: AllowedToStartInMultiplayer
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -2038,7 +2055,7 @@ AmbientDamage:
 Ammo:
   key: Ammo
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -2090,7 +2107,7 @@ Anim:
 AnimActive:
   key: AnimActive
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -2107,7 +2124,7 @@ AnimActive:
 AnimAux1:
   key: AnimAux1
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -2124,7 +2141,7 @@ AnimAux1:
 AnimAux2:
   key: AnimAux2
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -2157,7 +2174,7 @@ AnimHigh:
 AnimIdle:
   key: AnimIdle
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -2439,7 +2456,7 @@ ArmorCrateStacksAdditively:
 Armory:
   key: Armory
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -2456,7 +2473,7 @@ Armory:
 Artillary:
   key: Artillary
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -2616,7 +2633,7 @@ AttackingAircraftSightRange:
 AutoCrush:
   key: AutoCrush
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -2736,7 +2753,7 @@ AuxBuilding:
 AuxSound1:
   key: AuxSound1
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -2753,7 +2770,7 @@ AuxSound1:
 AuxSound2:
   key: AuxSound2
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -2841,7 +2858,7 @@ BarracksRatio:
 BarrelAnimIsVoxel:
   key: BarrelAnimIsVoxel
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -2948,7 +2965,7 @@ BaseDefenseDelay:
 BaseNormal:
   key: BaseNormal
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -3088,7 +3105,7 @@ BestLowPowerBuildRateCoefficient:
 Bib:
   key: Bib
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -3525,7 +3542,7 @@ BridgeMiddle2:
 BridgeRepairHut:
   key: BridgeRepairHut
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -3825,7 +3842,7 @@ BuildHelipad:
 BuildLimit:
   key: BuildLimit
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -4144,7 +4161,7 @@ BuildingWithPipGroupNumberOffset:
 Buildup:
   key: Buildup
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -4353,7 +4370,7 @@ CD:
 Cameo:
   key: Cameo
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: art.ini
     section:
       kind: image
@@ -4370,7 +4387,7 @@ Cameo:
 CameoSortOrder:
   key: CameoSortOrder
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -4436,7 +4453,7 @@ CameraRange:
 Capturable:
   key: Capturable
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -4542,7 +4559,7 @@ Carryall:
 Category:
   key: Category
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -4629,7 +4646,7 @@ Channels:
 ChargeAnim:
   key: ChargeAnim
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -5003,7 +5020,7 @@ CloakDetectionRadius:
 CloakGenerator:
   key: CloakGenerator
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -5020,7 +5037,7 @@ CloakGenerator:
 CloakRadiusInCells:
   key: CloakRadiusInCells
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -5037,7 +5054,7 @@ CloakRadiusInCells:
 CloakSound:
   key: CloakSound
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -5069,7 +5086,7 @@ CloakSound:
 CloakStop:
   key: CloakStop
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -5086,7 +5103,7 @@ CloakStop:
 Cloakable:
   key: Cloakable
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -5103,7 +5120,7 @@ Cloakable:
 CloakingSpeed:
   key: CloakingSpeed
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -5191,7 +5208,7 @@ CollapseChance:
 CollateralDamageCoefficient:
   key: CollateralDamageCoefficient
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -5481,7 +5498,7 @@ Construction:
 ConstructionYard:
   key: ConstructionYard
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -5566,7 +5583,7 @@ Conventional:
 Cost:
   key: Cost
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -5979,7 +5996,7 @@ CrewEscape:
 Crewed:
   key: Crewed
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -6130,7 +6147,7 @@ Crushable:
 Crusher:
   key: Crusher
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -6347,7 +6364,7 @@ DamageLevels:
 DamageParticleSystems:
   key: DamageParticleSystems
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -6395,7 +6412,7 @@ DamageRadius:
 DamageSmokeOffset:
   key: DamageSmokeOffset
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -6447,7 +6464,7 @@ DamageToInfantry:
 DamagedDoor:
   key: DamagedDoor
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -6481,7 +6498,7 @@ Deacc:
 DeaccelerationFactor:
   key: DeaccelerationFactor
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -6567,7 +6584,7 @@ Debris:
 DebrisMaximums:
   key: DebrisMaximums
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -6584,7 +6601,7 @@ DebrisMaximums:
 DebrisTypes:
   key: DebrisTypes
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -6921,7 +6938,7 @@ DeleteOnStateLimit:
 DemandLoad:
   key: DemandLoad
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -6966,7 +6983,7 @@ DemandLoad:
 DemandLoadBuildup:
   key: DemandLoadBuildup
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -6983,7 +7000,7 @@ DemandLoadBuildup:
 DeploySound:
   key: DeploySound
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -7015,7 +7032,7 @@ DeploySound:
 DeployTime:
   key: DeployTime
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -7067,7 +7084,7 @@ DeployingAnim:
 DeploysInto:
   key: DeploysInto
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -7084,7 +7101,7 @@ DeploysInto:
 Description:
   key: Description
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -7260,7 +7277,7 @@ DetailLevel:
 DetectDisguise:
   key: DetectDisguise
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -7439,7 +7456,7 @@ DirtTunnels:
 Disableable:
   key: Disableable
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -7525,7 +7542,7 @@ DissolveUnfilledTeamDelay:
 Dock:
   key: Dock
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -7542,7 +7559,7 @@ Dock:
 DockUnload:
   key: DockUnload
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -7594,7 +7611,7 @@ DoorAnim:
 DoorStages:
   key: DoorStages
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -7611,7 +7628,7 @@ DoorStages:
 DoubleOwned:
   key: DoubleOwned
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -8005,7 +8022,7 @@ EMEffect:
 EMPulseCannon:
   key: EMPulseCannon
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -8157,7 +8174,7 @@ Elasticity:
 Elite:
   key: Elite
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -8174,7 +8191,7 @@ Elite:
 EliteAbilities:
   key: EliteAbilities
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -8209,7 +8226,7 @@ EliteFlashTimer:
 EliteSight:
   key: EliteSight
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -8398,7 +8415,7 @@ EngineerDamage:
 EnterTransportSound:
   key: EnterTransportSound
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -8415,7 +8432,7 @@ EnterTransportSound:
 ExitCoord:
   key: ExitCoord
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -8512,7 +8529,7 @@ ExpireSound:
 Explodes:
   key: Explodes
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -8543,7 +8560,7 @@ Explodes:
 Explosion:
   key: Explosion
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -8596,7 +8613,7 @@ ExtraAircraftLight:
 ExtraDamageStage:
   key: ExtraDamageStage
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -8631,7 +8648,7 @@ ExtraInfantryLight:
 ExtraLight:
   key: ExtraLight
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -8701,7 +8718,7 @@ Facings:
 Factory:
   key: Factory
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -8712,6 +8729,23 @@ Factory:
       default_candidate: none
       declared_in: BuildingTypeClass
       member: ToBuild
+      source: code/builtype.cpp
+      guard: null
+    level: BuildingTypeClass
+FactoryCategories:
+  key: FactoryCategories
+  scopes:
+  - applies_to: *id003
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: string
+    status: generated
+    _provenance:
+      default_candidate: null
+      declared_in: BuildingTypeClass
+      member: list
       source: code/builtype.cpp
       guard: null
     level: BuildingTypeClass
@@ -8894,7 +8928,7 @@ Fire:
 FireAngle:
   key: FireAngle
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: art.ini
     section: &id022
       kind: image
@@ -8913,11 +8947,11 @@ FireAngle:
         kind: identifier
         source: object-type
       value_type: integer
-      applies_to: *id003
+      applies_to: *id004
     - file: art.ini
       section: *id022
       value_type: angle
-      applies_to: *id003
+      applies_to: *id004
     precedence: read more than once -- the art.ini value is applied last and overrides the others
     level: TechnoTypeClass
 FirePower:
@@ -9158,7 +9192,7 @@ FirestormIdleAnim:
 FirestormWall:
   key: FirestormWall
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -9351,7 +9385,7 @@ FlashFrameTime:
 Flat:
   key: Flat
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -9382,7 +9416,7 @@ Flat:
 FlightLevel:
   key: FlightLevel
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -9467,7 +9501,7 @@ FogRate:
 Foundation:
   key: Foundation
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -9572,7 +9606,7 @@ FreeRadarOnLowPower:
 FreeUnit:
   key: FreeUnit
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -9624,7 +9658,7 @@ Fullscreen:
 GDIBarracks:
   key: GDIBarracks
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -9875,7 +9909,7 @@ GameSpeedBias:
 Gate:
   key: Gate
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -9892,7 +9926,7 @@ Gate:
 GateCloseDelay:
   key: GateCloseDelay
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -9927,7 +9961,7 @@ GateDown:
 GateDownSound:
   key: GateDownSound
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -9944,7 +9978,7 @@ GateDownSound:
 GateStages:
   key: GateStages
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -9979,7 +10013,7 @@ GateUp:
 GateUpSound:
   key: GateUpSound
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -10238,7 +10272,7 @@ GuardArea:
 GuardRange:
   key: GuardRange
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -10325,7 +10359,7 @@ HalfDamageSmokeLocation:
 HalfDamageSmokeLocation1:
   key: HalfDamageSmokeLocation1
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -10342,7 +10376,7 @@ HalfDamageSmokeLocation1:
 HalfDamageSmokeLocation2:
   key: HalfDamageSmokeLocation2
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -10512,7 +10546,7 @@ HasRadialIndicator:
 HasSpotlight:
   key: HasSpotlight
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -10529,7 +10563,7 @@ HasSpotlight:
 HasStupidGuardMode:
   key: HasStupidGuardMode
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -10564,7 +10598,7 @@ HealCrateSound:
 Height:
   key: Height
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -10628,7 +10662,7 @@ HeightBase:
 Helipad:
   key: Helipad
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -10783,7 +10817,7 @@ HomingScatter:
 Hospital:
   key: Hospital
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -10925,7 +10959,7 @@ HoverHeight:
 HoverPad:
   key: HoverPad
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -10942,7 +10976,7 @@ HoverPad:
 HunterSeeker:
   key: HunterSeeker
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -11063,7 +11097,7 @@ HunterSeekerEmergeSpeed:
 ICBMLauncher:
   key: ICBMLauncher
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -11490,7 +11524,7 @@ Immune:
 ImmuneToEMP:
   key: ImmuneToEMP
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -11507,7 +11541,7 @@ ImmuneToEMP:
 ImmuneToVeins:
   key: ImmuneToVeins
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -11911,7 +11945,7 @@ Intro:
 Invisible:
   key: Invisible
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -11928,7 +11962,7 @@ Invisible:
 InvisibleInGame:
   key: InvisibleInGame
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -12478,7 +12512,7 @@ IsArctic:
 IsBaseDefense:
   key: IsBaseDefense
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -12526,7 +12560,7 @@ IsBigLaser:
 IsCoreDefender:
   key: IsCoreDefender
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -12557,7 +12591,7 @@ IsCoreDefender:
 IsDropship:
   key: IsDropship
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -12625,7 +12659,7 @@ IsIceGrowthEnabled:
 IsJuggernaut:
   key: IsJuggernaut
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -12676,7 +12710,7 @@ IsLimpetDrone:
 IsLimpetMine:
   key: IsLimpetMine
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -12741,7 +12775,7 @@ IsMobileEMP:
 IsMobileStealth:
   key: IsMobileStealth
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -12758,7 +12792,7 @@ IsMobileStealth:
 IsMobileWar:
   key: IsMobileWar
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -12775,7 +12809,7 @@ IsMobileWar:
 IsPlug:
   key: IsPlug
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -12879,7 +12913,7 @@ IsSonic:
 IsTemple:
   key: IsTemple
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -12896,7 +12930,7 @@ IsTemple:
 IsThreatRatingNode:
   key: IsThreatRatingNode
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -12961,7 +12995,7 @@ IsTilter:
 IsTrain:
   key: IsTrain
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -12978,7 +13012,7 @@ IsTrain:
 IsVehicleTransport:
   key: IsVehicleTransport
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -13263,7 +13297,7 @@ LaserDuration:
 LaserFence:
   key: LaserFence
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -13280,7 +13314,7 @@ LaserFence:
 LaserFencePost:
   key: LaserFencePost
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -13366,7 +13400,7 @@ LastTilesInSet:
 LeaveTransportSound:
   key: LeaveTransportSound
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -13500,7 +13534,7 @@ Lifetime:
 LightBlueTint:
   key: LightBlueTint
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -13517,7 +13551,7 @@ LightBlueTint:
 LightGreenTint:
   key: LightGreenTint
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -13534,7 +13568,7 @@ LightGreenTint:
 LightIntensity:
   key: LightIntensity
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -13551,7 +13585,7 @@ LightIntensity:
 LightRedTint:
   key: LightRedTint
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -13585,7 +13619,7 @@ LightSize:
 LightVisibility:
   key: LightVisibility
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -13602,7 +13636,7 @@ LightVisibility:
 LightningRod:
   key: LightningRod
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -13724,7 +13758,7 @@ LocalSize:
 Locomotor:
   key: Locomotor
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -13950,7 +13984,7 @@ ManualControl:
 ManualReload:
   key: ManualReload
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -14106,7 +14140,7 @@ MaxDeathCounter:
 MaxDebris:
   key: MaxDebris
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -14176,7 +14210,7 @@ MaxMoney:
 MaxPips:
   key: MaxPips
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -14418,7 +14452,7 @@ MaximumQueuedObjects:
 Mechanic:
   key: Mechanic
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -14507,7 +14541,7 @@ Meteorites:
 MidPoint:
   key: MidPoint
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -14837,7 +14871,7 @@ MoveFlash:
 MoveToShroud:
   key: MoveToShroud
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -14978,7 +15012,7 @@ MovementRestrictedTo:
 MovementZone:
   key: MovementZone
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -15137,7 +15171,7 @@ MultipleFactoryCap:
 MyEffectivenessCoefficient:
   key: MyEffectivenessCoefficient
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -15172,7 +15206,7 @@ MyEffectivenessCoefficientDefault:
 NODBarracks:
   key: NODBarracks
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -15313,7 +15347,7 @@ NamedCivilians:
 NaturalParticleLocation:
   key: NaturalParticleLocation
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -15330,7 +15364,7 @@ NaturalParticleLocation:
 NaturalParticleSystem:
   key: NaturalParticleSystem
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -15437,7 +15471,7 @@ NavComQueueLineThick:
 Naval:
   key: Naval
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -15598,7 +15632,7 @@ NextScenario:
 NoAutoFire:
   key: NoAutoFire
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -15811,7 +15845,7 @@ NodeCount:
 Nominal:
   key: Nominal
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -15881,7 +15915,7 @@ Normal:
 NormalZAdjust:
   key: NormalZAdjust
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -15898,7 +15932,7 @@ NormalZAdjust:
 Normalized:
   key: Normalized
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: art.ini
     section:
       kind: image
@@ -15993,7 +16027,7 @@ NukeProjectile:
 NukeSilo:
   key: NukeSilo
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -16126,7 +16160,7 @@ Official:
 OmniHealer:
   key: OmniHealer
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -16265,7 +16299,7 @@ Overrides:
 Owner:
   key: Owner
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -16282,7 +16316,7 @@ Owner:
 PBarrelLength:
   key: PBarrelLength
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: art.ini
     section:
       kind: image
@@ -16299,7 +16333,7 @@ PBarrelLength:
 PBarrelThickness:
   key: PBarrelThickness
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: art.ini
     section:
       kind: image
@@ -16457,7 +16491,7 @@ ParticlesPerCoord:
 Passengers:
   key: Passengers
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -16635,7 +16669,7 @@ PercentBuilt:
 PhysicalSize:
   key: PhysicalSize
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -16704,7 +16738,7 @@ Pip:
 PipScale:
   key: PipScale
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -16721,7 +16755,7 @@ PipScale:
 PitchAngle:
   key: PitchAngle
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -16738,7 +16772,7 @@ PitchAngle:
 PitchSpeed:
   key: PitchSpeed
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -16755,7 +16789,7 @@ PitchSpeed:
 PlaceAnywhere:
   key: PlaceAnywhere
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -16967,7 +17001,7 @@ Players:
 Points:
   key: Points
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -17037,7 +17071,7 @@ PostScore:
 Power:
   key: Power
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -17121,7 +17155,7 @@ PowerTurbine:
 Powered:
   key: Powered
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -17138,7 +17172,7 @@ Powered:
 PowersUpBuilding:
   key: PowersUpBuilding
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -17155,7 +17189,7 @@ PowersUpBuilding:
 PowersUpToLevel:
   key: PowersUpToLevel
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -17190,7 +17224,7 @@ PreMapSelect:
 PreProductionAnim:
   key: PreProductionAnim
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -17207,7 +17241,7 @@ PreProductionAnim:
 PreProductionAnimDamaged:
   key: PreProductionAnimDamaged
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -17224,7 +17258,7 @@ PreProductionAnimDamaged:
 PreProductionAnimX:
   key: PreProductionAnimX
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: identifier
@@ -17241,7 +17275,7 @@ PreProductionAnimX:
 PreProductionAnimY:
   key: PreProductionAnimY
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: identifier
@@ -17258,7 +17292,7 @@ PreProductionAnimY:
 PreProductionAnimYSort:
   key: PreProductionAnimYSort
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: identifier
@@ -17275,7 +17309,7 @@ PreProductionAnimYSort:
 PreProductionAnimZAdjust:
   key: PreProductionAnimZAdjust
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: identifier
@@ -17326,7 +17360,7 @@ Prefix:
 Prerequisite:
   key: Prerequisite
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -17469,7 +17503,7 @@ PrerequisiteTech:
 Primary:
   key: Primary
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -17486,7 +17520,7 @@ Primary:
 PrimaryFireFLH:
   key: PrimaryFireFLH
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: art.ini
     section:
       kind: image
@@ -17503,7 +17537,7 @@ PrimaryFireFLH:
 PrimaryFirePixelOffset:
   key: PrimaryFirePixelOffset
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -17552,7 +17586,7 @@ Priority:
 ProduceCashAmount:
   key: ProduceCashAmount
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -17569,7 +17603,7 @@ ProduceCashAmount:
 ProduceCashBudget:
   key: ProduceCashBudget
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -17586,7 +17620,7 @@ ProduceCashBudget:
 ProduceCashDelay:
   key: ProduceCashDelay
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -17603,7 +17637,7 @@ ProduceCashDelay:
 ProduceCashResetOnCapture:
   key: ProduceCashResetOnCapture
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -17620,7 +17654,7 @@ ProduceCashResetOnCapture:
 ProduceCashStartup:
   key: ProduceCashStartup
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -17637,7 +17671,7 @@ ProduceCashStartup:
 ProduceCashStartupOneTime:
   key: ProduceCashStartupOneTime
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -17672,7 +17706,7 @@ Production:
 ProductionAnim:
   key: ProductionAnim
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -17689,7 +17723,7 @@ ProductionAnim:
 ProductionAnimDamaged:
   key: ProductionAnimDamaged
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -17706,7 +17740,7 @@ ProductionAnimDamaged:
 ProductionAnimX:
   key: ProductionAnimX
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: identifier
@@ -17723,7 +17757,7 @@ ProductionAnimX:
 ProductionAnimY:
   key: ProductionAnimY
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: identifier
@@ -17740,7 +17774,7 @@ ProductionAnimY:
 ProductionAnimYSort:
   key: ProductionAnimYSort
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: identifier
@@ -17757,7 +17791,7 @@ ProductionAnimYSort:
 ProductionAnimZAdjust:
   key: ProductionAnimZAdjust
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: identifier
@@ -17774,7 +17808,7 @@ ProductionAnimZAdjust:
 ProductionCategory:
   key: ProductionCategory
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -17941,7 +17975,7 @@ ROF:
 ROT:
   key: ROT
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -17972,7 +18006,7 @@ ROT:
 Radar:
   key: Radar
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -18200,7 +18234,7 @@ RadarOn:
 RadarVisible:
   key: RadarVisible
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -18579,7 +18613,7 @@ RecheckPrerequisites:
 Recoilless:
   key: Recoilless
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -18649,7 +18683,7 @@ Red:
 Refinery:
   key: Refinery
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -18790,7 +18824,7 @@ ReloadRate:
 Remapable:
   key: Remapable
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: art.ini
     section:
       kind: image
@@ -18933,7 +18967,7 @@ RepairStep:
 Repairable:
   key: Repairable
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -19194,7 +19228,7 @@ Rocks:
 RollAngle:
   key: RollAngle
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -19228,7 +19262,7 @@ Root:
 RotCount:
   key: RotCount
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: art.ini
     section:
       kind: image
@@ -19349,7 +19383,7 @@ RunningFrames:
 SAM:
   key: SAM
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -19366,7 +19400,7 @@ SAM:
 SBarrelLength:
   key: SBarrelLength
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: art.ini
     section:
       kind: image
@@ -19383,7 +19417,7 @@ SBarrelLength:
 SBarrelThickness:
   key: SBarrelThickness
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: art.ini
     section:
       kind: image
@@ -19680,7 +19714,7 @@ ScoreVolume:
 ScrapExplosion:
   key: ScrapExplosion
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -19887,7 +19921,7 @@ ScrollRate:
 Secondary:
   key: Secondary
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -19904,7 +19938,7 @@ Secondary:
 SecondaryFireFLH:
   key: SecondaryFireFLH
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: art.ini
     section:
       kind: image
@@ -19921,7 +19955,7 @@ SecondaryFireFLH:
 SecondaryFirePixelOffset:
   key: SecondaryFirePixelOffset
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -20041,7 +20075,7 @@ SelfHealStep:
 SelfHealing:
   key: SelfHealing
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -20058,7 +20092,7 @@ SelfHealing:
 SelfHealingCap:
   key: SelfHealingCap
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -20075,7 +20109,7 @@ SelfHealingCap:
 SelfHealingRate:
   key: SelfHealingRate
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -20092,7 +20126,7 @@ SelfHealingRate:
 SelfHealingStep:
   key: SelfHealingStep
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -20145,7 +20179,7 @@ SellSound:
 SensorArray:
   key: SensorArray
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -20162,7 +20196,7 @@ SensorArray:
 Sensors:
   key: Sensors
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -20286,7 +20320,7 @@ ShadowGrow:
 ShadowIndex:
   key: ShadowIndex
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: art.ini
     section:
       kind: image
@@ -20613,7 +20647,7 @@ SidebarSorting:
 Sight:
   key: Sight
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -20630,7 +20664,7 @@ Sight:
 SiloDamage:
   key: SiloDamage
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -20683,7 +20717,7 @@ SimulateWhileUnfocused:
 Size:
   key: Size
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -20715,7 +20749,7 @@ Size:
 SizeLimit:
   key: SizeLimit
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -20821,7 +20855,7 @@ Slowdown:
 SlowdownDistance:
   key: SlowdownDistance
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -20959,7 +20993,7 @@ SoloCrateMoney:
 SortCameoAsBaseDefense:
   key: SortCameoAsBaseDefense
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -21048,7 +21082,7 @@ Sounds:
 Soylent:
   key: Soylent
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -21312,7 +21346,7 @@ SpeakDelay:
 SpecialAnim:
   key: SpecialAnim
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -21329,7 +21363,7 @@ SpecialAnim:
 SpecialAnimDamaged:
   key: SpecialAnimDamaged
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -21346,7 +21380,7 @@ SpecialAnimDamaged:
 SpecialAnimPowered:
   key: SpecialAnimPowered
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: identifier
@@ -21363,7 +21397,7 @@ SpecialAnimPowered:
 SpecialAnimPoweredLight:
   key: SpecialAnimPoweredLight
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: identifier
@@ -21380,7 +21414,7 @@ SpecialAnimPoweredLight:
 SpecialAnimThree:
   key: SpecialAnimThree
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -21397,7 +21431,7 @@ SpecialAnimThree:
 SpecialAnimThreeDamaged:
   key: SpecialAnimThreeDamaged
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -21414,7 +21448,7 @@ SpecialAnimThreeDamaged:
 SpecialAnimThreePowered:
   key: SpecialAnimThreePowered
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: identifier
@@ -21431,7 +21465,7 @@ SpecialAnimThreePowered:
 SpecialAnimThreePoweredLight:
   key: SpecialAnimThreePoweredLight
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: identifier
@@ -21448,7 +21482,7 @@ SpecialAnimThreePoweredLight:
 SpecialAnimThreeX:
   key: SpecialAnimThreeX
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: identifier
@@ -21465,7 +21499,7 @@ SpecialAnimThreeX:
 SpecialAnimThreeY:
   key: SpecialAnimThreeY
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: identifier
@@ -21482,7 +21516,7 @@ SpecialAnimThreeY:
 SpecialAnimThreeYSort:
   key: SpecialAnimThreeYSort
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: identifier
@@ -21499,7 +21533,7 @@ SpecialAnimThreeYSort:
 SpecialAnimThreeZAdjust:
   key: SpecialAnimThreeZAdjust
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: identifier
@@ -21516,7 +21550,7 @@ SpecialAnimThreeZAdjust:
 SpecialAnimTwo:
   key: SpecialAnimTwo
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -21533,7 +21567,7 @@ SpecialAnimTwo:
 SpecialAnimTwoDamaged:
   key: SpecialAnimTwoDamaged
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -21550,7 +21584,7 @@ SpecialAnimTwoDamaged:
 SpecialAnimTwoPowered:
   key: SpecialAnimTwoPowered
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: identifier
@@ -21567,7 +21601,7 @@ SpecialAnimTwoPowered:
 SpecialAnimTwoPoweredLight:
   key: SpecialAnimTwoPoweredLight
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: identifier
@@ -21584,7 +21618,7 @@ SpecialAnimTwoPoweredLight:
 SpecialAnimTwoX:
   key: SpecialAnimTwoX
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: identifier
@@ -21601,7 +21635,7 @@ SpecialAnimTwoX:
 SpecialAnimTwoY:
   key: SpecialAnimTwoY
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: identifier
@@ -21618,7 +21652,7 @@ SpecialAnimTwoY:
 SpecialAnimTwoYSort:
   key: SpecialAnimTwoYSort
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: identifier
@@ -21635,7 +21669,7 @@ SpecialAnimTwoYSort:
 SpecialAnimTwoZAdjust:
   key: SpecialAnimTwoZAdjust
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: identifier
@@ -21652,7 +21686,7 @@ SpecialAnimTwoZAdjust:
 SpecialAnimX:
   key: SpecialAnimX
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: identifier
@@ -21669,7 +21703,7 @@ SpecialAnimX:
 SpecialAnimY:
   key: SpecialAnimY
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: identifier
@@ -21686,7 +21720,7 @@ SpecialAnimY:
 SpecialAnimYSort:
   key: SpecialAnimYSort
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: identifier
@@ -21703,7 +21737,7 @@ SpecialAnimYSort:
 SpecialAnimZAdjust:
   key: SpecialAnimZAdjust
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: identifier
@@ -21720,7 +21754,7 @@ SpecialAnimZAdjust:
 SpecialThreatValue:
   key: SpecialThreatValue
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -21755,7 +21789,7 @@ SpecialZOverlay:
 SpecialZOverlayZAdjust:
   key: SpecialZOverlayZAdjust
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -21790,7 +21824,7 @@ SpeechSide:
 Speed:
   key: Speed
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -22180,7 +22214,7 @@ StartDeathFrame:
 StartFacing:
   key: StartFacing
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -22231,7 +22265,7 @@ StartFrame:
 StartPitch:
   key: StartPitch
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -22417,7 +22451,7 @@ StopSound:
 Storage:
   key: Storage
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -22574,7 +22608,7 @@ Suicide:
 SuperWeapon:
   key: SuperWeapon
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -22591,7 +22625,7 @@ SuperWeapon:
 SuperWeapon2:
   key: SuperWeapon2
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -22854,7 +22888,7 @@ TalkBubbleTime:
 TargetDistanceCoefficient:
   key: TargetDistanceCoefficient
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -22889,7 +22923,7 @@ TargetDistanceCoefficientDefault:
 TargetEffectivenessCoefficient:
   key: TargetEffectivenessCoefficient
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -22924,7 +22958,7 @@ TargetEffectivenessCoefficientDefault:
 TargetLaser:
   key: TargetLaser
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -23139,7 +23173,7 @@ TargetLineThick:
 TargetSpecialThreatCoefficient:
   key: TargetSpecialThreatCoefficient
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -23174,7 +23208,7 @@ TargetSpecialThreatCoefficientDefault:
 TargetStrengthCoefficient:
   key: TargetStrengthCoefficient
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -23209,7 +23243,7 @@ TargetStrengthCoefficientDefault:
 TargetZoneScan:
   key: TargetZoneScan
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -23261,7 +23295,7 @@ TeamDelays:
 TechLevel:
   key: TechLevel
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -23374,7 +23408,7 @@ TemperateOccupationBits:
 TerrainPalette:
   key: TerrainPalette
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -23576,7 +23610,7 @@ Thief:
 ThreatAvoidanceCoefficient:
   key: ThreatAvoidanceCoefficient
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -23593,7 +23627,7 @@ ThreatAvoidanceCoefficient:
 ThreatPosed:
   key: ThreatPosed
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -23811,7 +23845,7 @@ TiberiumGrowthEnabled:
 TiberiumHeal:
   key: TiberiumHeal
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -24001,7 +24035,7 @@ TiberiumWildlife:
 TickTank:
   key: TickTank
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -24053,7 +24087,7 @@ TilesInSet:
 TiltsWhenCrushes:
   key: TiltsWhenCrushes
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -24142,7 +24176,7 @@ TireVoxelDebris:
 ToOverlay:
   key: ToOverlay
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image
@@ -24159,7 +24193,7 @@ ToOverlay:
 ToProtect:
   key: ToProtect
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -24212,7 +24246,7 @@ ToTemperateTheater:
 TogglePower:
   key: TogglePower
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -24453,7 +24487,7 @@ TrainCrate:
 Trainable:
   key: Trainable
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -24776,7 +24810,7 @@ TurnRate:
 Turret:
   key: Turret
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -24793,7 +24827,7 @@ Turret:
 TurretAnim:
   key: TurretAnim
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -24810,7 +24844,7 @@ TurretAnim:
 TurretAnimDamaged:
   key: TurretAnimDamaged
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -24827,7 +24861,7 @@ TurretAnimDamaged:
 TurretAnimIsExclusive:
   key: TurretAnimIsExclusive
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -24844,7 +24878,7 @@ TurretAnimIsExclusive:
 TurretAnimIsVoxel:
   key: TurretAnimIsVoxel
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -24861,7 +24895,7 @@ TurretAnimIsVoxel:
 TurretAnimX:
   key: TurretAnimX
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -24878,7 +24912,7 @@ TurretAnimX:
 TurretAnimY:
   key: TurretAnimY
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -24895,7 +24929,7 @@ TurretAnimY:
 TurretAnimYSort:
   key: TurretAnimYSort
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -24912,7 +24946,7 @@ TurretAnimYSort:
 TurretAnimZAdjust:
   key: TurretAnimZAdjust
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -24929,7 +24963,7 @@ TurretAnimZAdjust:
 TurretChargeAnimRate:
   key: TurretChargeAnimRate
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -24963,7 +24997,7 @@ TurretFacings:
 TurretNotExportedOnGround:
   key: TurretNotExportedOnGround
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: art.ini
     section:
       kind: image
@@ -24980,7 +25014,7 @@ TurretNotExportedOnGround:
 TurretOffset:
   key: TurretOffset
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: art.ini
     section:
       kind: image
@@ -24997,7 +25031,7 @@ TurretOffset:
 TurretSpins:
   key: TurretSpins
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -25046,7 +25080,7 @@ Type:
 TypeImmune:
   key: TypeImmune
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -25081,7 +25115,7 @@ URepairRate:
 UncloakSound:
   key: UncloakSound
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -25098,7 +25132,7 @@ UncloakSound:
 UndeploySound:
   key: UndeploySound
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -25115,7 +25149,7 @@ UndeploySound:
 UndeploysInto:
   key: UndeploysInto
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -25240,7 +25274,7 @@ UnitHealthBarPos:
 UnitReload:
   key: UnitReload
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -25257,7 +25291,7 @@ UnitReload:
 UnitRepair:
   key: UnitRepair
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -25292,7 +25326,7 @@ UnitWithPipGroupNumberOffset:
 UnloadingClass:
   key: UnloadingClass
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -25327,7 +25361,7 @@ UnloadingHarvester:
 Unsellable:
   key: Unsellable
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -25380,7 +25414,7 @@ UpgradeVeteranSound:
 Upgrades:
   key: Upgrades
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -25943,7 +25977,7 @@ VeryHigh:
 VeteranAbilities:
   key: VeteranAbilities
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -26085,7 +26119,7 @@ VeteranRatio:
 VeteranSight:
   key: VeteranSight
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -26153,7 +26187,7 @@ Visceroids:
 VisibleLoad:
   key: VisibleLoad
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: art.ini
     section:
       kind: image
@@ -26170,7 +26204,7 @@ VisibleLoad:
 VoiceAttack:
   key: VoiceAttack
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -26204,7 +26238,7 @@ VoiceComment:
 VoiceDie:
   key: VoiceDie
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -26221,7 +26255,7 @@ VoiceDie:
 VoiceFeedback:
   key: VoiceFeedback
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -26238,7 +26272,7 @@ VoiceFeedback:
 VoiceMove:
   key: VoiceMove
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -26255,7 +26289,7 @@ VoiceMove:
 VoiceSelect:
   key: VoiceSelect
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -26370,7 +26404,7 @@ Voxel:
 VoxelBarrelFile:
   key: VoxelBarrelFile
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -26387,7 +26421,7 @@ VoxelBarrelFile:
 VoxelBarrelOffsetToBarrelEnd:
   key: VoxelBarrelOffsetToBarrelEnd
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -26404,7 +26438,7 @@ VoxelBarrelOffsetToBarrelEnd:
 VoxelBarrelOffsetToBuildingPivotPoint:
   key: VoxelBarrelOffsetToBuildingPivotPoint
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -26421,7 +26455,7 @@ VoxelBarrelOffsetToBuildingPivotPoint:
 VoxelBarrelOffsetToPitchPivotPoint:
   key: VoxelBarrelOffsetToPitchPivotPoint
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -26438,7 +26472,7 @@ VoxelBarrelOffsetToPitchPivotPoint:
 VoxelBarrelOffsetToRotatePivotPoint:
   key: VoxelBarrelOffsetToRotatePivotPoint
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -26455,7 +26489,7 @@ VoxelBarrelOffsetToRotatePivotPoint:
 VoxelBarrelScale:
   key: VoxelBarrelScale
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -26524,7 +26558,7 @@ WalkFrames:
 WalkRate:
   key: WalkRate
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -26541,7 +26575,7 @@ WalkRate:
 Wall:
   key: Wall
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -26604,7 +26638,7 @@ WallBuildSpeedCoefficient:
 WallOwner:
   key: WallOwner
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -26766,7 +26800,7 @@ WaterAmount:
 WaterBound:
   key: WaterBound
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -26994,7 +27028,7 @@ WeaponType:
 WeaponsFactory:
   key: WeaponsFactory
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -27115,7 +27149,7 @@ WeedCapacity:
 Weeder:
   key: Weeder
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: rules.ini
     section:
       kind: identifier
@@ -27146,7 +27180,7 @@ Weeder:
 Weight:
   key: Weight
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -27529,7 +27563,7 @@ YVelocity:
 ZFudgeBridge:
   key: ZFudgeBridge
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -27546,7 +27580,7 @@ ZFudgeBridge:
 ZFudgeCliff:
   key: ZFudgeCliff
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -27563,7 +27597,7 @@ ZFudgeCliff:
 ZFudgeColumn:
   key: ZFudgeColumn
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -27580,7 +27614,7 @@ ZFudgeColumn:
 ZFudgeTunnel:
   key: ZFudgeTunnel
   scopes:
-  - applies_to: *id003
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -27597,7 +27631,7 @@ ZFudgeTunnel:
 ZShapePointMove:
   key: ZShapePointMove
   scopes:
-  - applies_to: *id004
+  - applies_to: *id003
     file: art.ini
     section:
       kind: image

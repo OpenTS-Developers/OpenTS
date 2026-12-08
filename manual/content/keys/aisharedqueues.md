@@ -1,7 +1,7 @@
 ---
 key: AISharedQueues
 summary: The production slots in which a computer house builds one object at a time, as a player's house does.
-see_also: ["PlacementDelay", "ProductionCategory", "MultipleFactory", "system:production"]
+see_also: ["AIParallelProduction", "PlacementDelay", "ProductionCategory", "MultipleFactory", "system:production"]
 when_omitted:
   kind: value
   value: ""
@@ -12,7 +12,7 @@ when_omitted:
 AISharedQueues=Vehicle,Infantry ; one vehicle and one infantryman at a time
 ```
 
-In each production slot listed here, a computer house builds one object at a time, no matter how many factories it owns for the slot. A finished vehicle, aircraft or infantryman leaves through the primary factory, or through another factory that can build it, and a finished structure is placed through a construction yard. With the example above, a computer house that owns six war factories builds one vehicle at a time, and the extra factories affect only its build time, through [`MultipleFactory`](/keys/multiplefactory/). In a slot not listed here, every idle factory of the computer house builds an object of its own. See [Computer production](/systems/production/#computer-production).
+In each production slot listed here, a computer house builds one object at a time, no matter how many factories it owns for the slot. A finished vehicle, aircraft or infantryman leaves through the primary factory, or through another factory that can build it, and a finished structure is placed through a construction yard. With the example above, a computer house that owns six war factories builds one vehicle at a time, and the extra factories affect only its build time, through [`MultipleFactory`](/keys/multiplefactory/). In a slot not listed here, every idle factory of the computer house builds an object of its own. Whether one factory that builds several categories builds in all of them at once depends on [`AIParallelProduction`](/keys/aiparallelproduction/) on its type. See [Computer production](/systems/production/#computer-production).
 
 | Name | Production slot |
 | --- | --- |

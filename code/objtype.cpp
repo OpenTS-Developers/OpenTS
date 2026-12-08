@@ -361,7 +361,7 @@ BuildingClass * ObjectTypeClass::Who_Can_Build_Me(bool intheory, bool needsnopow
 			**	fixed wing craft only.
 			*/
 			if (intheory || !building->In_Radio_Contact() || RTTI != RTTI_AIRCRAFTTYPE) {
-				if (building->IsLeader) return(building);
+				if (building->Is_Primary_For(Production_Queue().Category)) return(building);
 				freebuilding = building;
 			} else {
 				AircraftTypeClass * air = (AircraftTypeClass *)this;

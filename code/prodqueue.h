@@ -102,6 +102,22 @@ static_assert(ProductionQueueType(RTTI_UNITTYPE, PRODCAT_DEFAULT).Index() == 2);
 static_assert(ProductionQueueType(RTTI_BUILDINGTYPE, PRODCAT_DEFAULT).Index() == 3);
 
 
+// Reports whether two INI names match, ignoring ASCII case.
+constexpr bool Production_Names_Match(std::string_view a, std::string_view b)
+{
+	if (a.size() != b.size()) {
+		return(false);
+	}
+	auto lower = [](char c) {return((c >= 'A' && c <= 'Z') ? char(c - 'A' + 'a') : c);};
+	for (std::size_t index = 0; index < a.size(); index++) {
+		if (lower(a[index]) != lower(b[index])) {
+			return(false);
+		}
+	}
+	return(true);
+}
+
+
 // Returns the queue type for an AISharedQueues= name, ignoring case, or a type with kind
 // RTTI_NONE for an unknown name.
 constexpr ProductionQueueType Production_Queue_From_Name(std::string_view name)
@@ -120,23 +136,60 @@ constexpr ProductionQueueType Production_Queue_From_Name(std::string_view name)
 		{"Defense", {RTTI_BUILDINGTYPE, PRODCAT_DEFENSE}},
 	};
 
-	auto lower = [](char c) {return((c >= 'A' && c <= 'Z') ? char(c - 'A' + 'a') : c);};
 	for (NamedQueue const & entry : names) {
-		if (entry.Name.size() != name.size()) {
-			continue;
-		}
-		bool same = true;
-		for (std::size_t index = 0; index < name.size(); index++) {
-			if (lower(entry.Name[index]) != lower(name[index])) {
-				same = false;
-				break;
-			}
-		}
-		if (same) {
+		if (Production_Names_Match(entry.Name, name)) {
 			return(entry.Type);
 		}
 	}
 	return {};
+}
+
+
+// Returns the production category an INI name gives, ignoring case, or PRODCAT_NONE for an
+// unknown name.
+constexpr ProdCategoryType Production_Category_From_Name(std::string_view name)
+{
+	constexpr std::string_view names[PRODCAT_COUNT] = {"Default", "Naval", "Defense"};
+	for (int category = PRODCAT_FIRST; category < PRODCAT_COUNT; category++) {
+		if (Production_Names_Match(names[category], name)) {
+			return(ProdCategoryType(category));
+		}
+	}
+	return(PRODCAT_NONE);
+}
+
+
+// Returns the categories a comma-separated FactoryCategories= list names, as a mask with bit
+// 1 << ProdCategoryType set for each. Spaces around a name and empty entries are ignored;
+// unknown is called with each other name that is not a category.
+template<typename Unknown>
+constexpr unsigned Production_Categories_From_List(std::string_view list, Unknown && unknown)
+{
+	auto is_space = [](char c) {return(c == ' ' || c == '\t');};
+	unsigned mask = 0;
+	for (;;) {
+		std::size_t const comma = list.find(',');
+		std::string_view name = list.substr(0, comma);
+		while (!name.empty() && is_space(name.front())) {
+			name.remove_prefix(1);
+		}
+		while (!name.empty() && is_space(name.back())) {
+			name.remove_suffix(1);
+		}
+		if (!name.empty()) {
+			ProdCategoryType const category = Production_Category_From_Name(name);
+			if (category != PRODCAT_NONE) {
+				mask |= 1u << category;
+			} else {
+				unknown(name);
+			}
+		}
+		if (comma == std::string_view::npos) {
+			break;
+		}
+		list.remove_prefix(comma + 1);
+	}
+	return(mask);
 }
 
 

@@ -287,7 +287,8 @@ BuildingClass::BuildingClass(BuildingTypeClass const * type, HouseClass * house)
 	GateFrame(-1),
 	ProduceCashTimer(0),
 	ProduceCashRemaining(0),
-	IsProduceCashStartupPaid(false)
+	IsProduceCashStartupPaid(false),
+	PrimaryCategories(0)
 {
 	Create_ID();
 
@@ -4034,7 +4035,7 @@ void BuildingClass::Grand_Opening(bool captured)
 			Place_Free_Unit();
 		}
 
-		if (Class->IsNaval && Class->ToBuild == RTTI_UNITTYPE && !ScenarioInit && !Debug_Map) {
+		if (Class->Speed == SPEED_FLOAT && Class->ToBuild == RTTI_UNITTYPE && !ScenarioInit && !Debug_Map) {
 			Assign_Default_Naval_Rally_Point();
 		}
 
@@ -4555,20 +4556,24 @@ FireErrorType BuildingClass::Can_Fire(AbstractClass * target, int which) const
  *=============================================================================================*/
 bool BuildingClass::Toggle_Primary(void)
 {
-	if (Class->ToBuild == RTTI_NONE) {
+	std::uint16_t const served = std::uint16_t(Class->Served_Categories());
+	if (served == 0) {
 		return(IsLeader);
 	}
 
-	if (IsLeader) {
+	if ((PrimaryCategories & served) == served) {
+		PrimaryCategories = 0;
 		IsLeader = false;
 	} else {
 		for (int index = 0; index < Buildings.Count(); index++) {
 			BuildingClass * building = Buildings[index];
 
-			if (!building->IsInLimbo && building->House == House && building->Class->Shares_Queue_With(*Class)) {
-				building->IsLeader = false;
+			if (building != this && !building->IsInLimbo && building->House == House && building->Class->ToBuild == Class->ToBuild) {
+				building->PrimaryCategories &= std::uint16_t(~served);
+				building->IsLeader = (building->PrimaryCategories != 0);
 			}
 		}
+		PrimaryCategories = served;
 		IsLeader = true;
 		if (House->Is_Player_Control()) {
 			Speak(VOX_PRIMARY_SELECTED);
@@ -4576,6 +4581,15 @@ bool BuildingClass::Toggle_Primary(void)
 	}
 	Mark(MARK_CHANGE);
 	return(IsLeader);
+}
+
+
+/// <summary>
+/// Reports whether this factory is its house's primary factory for the production category.
+/// </summary>
+bool BuildingClass::Is_Primary_For(ProdCategoryType category) const
+{
+	return(category >= PRODCAT_FIRST && category < PRODCAT_COUNT && (PrimaryCategories & (1u << category)) != 0);
 }
 
 
@@ -4613,6 +4627,7 @@ bool BuildingClass::Captured(HouseClass * newowner)
 		}
 
 		IsLeader = false;
+		PrimaryCategories = 0;
 
 		if (Class->IsLaserFencePost) {
 			Update_Laser_Fence_Connections(0);
@@ -7555,8 +7570,8 @@ void BuildingClass::Factory_AI(void)
 			continue;
 		}
 
-		// A computer structure runs one production of its own at a time, as in Red Alert 2.
-		if (House->Production.Own_Factory(*this) != NULL && House->Production.Own_Factory(*this, queue) == NULL) {
+		// Without AIParallelProduction=yes a computer structure runs one production of its own at a time, as in Red Alert 2.
+		if (!Class->IsAIParallelProduction && House->Production.Own_Factory(*this) != NULL && House->Production.Own_Factory(*this, queue) == NULL) {
 			continue;
 		}
 		House->Factory_AI(this, queue);
@@ -9190,6 +9205,7 @@ void BuildingClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(ProduceCashTimer);
 	stream.Serialize(ProduceCashRemaining);
 	stream.Serialize(IsProduceCashStartupPaid);
+	stream.Serialize(PrimaryCategories);
 }
 
 
@@ -9284,6 +9300,7 @@ void BuildingClass::Compute_CRC(CRCEngine & crc) const
 	crc((int)ProduceCashTimer);
 	crc(ProduceCashRemaining);
 	crc(IsProduceCashStartupPaid);
+	crc(int(PrimaryCategories));
 }
 
 

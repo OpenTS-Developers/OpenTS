@@ -70,6 +70,7 @@
 #include "ccfile.h"
 #include "cell.h"
 #include "data.h"
+#include "dbgprint.h"
 #include "findmake.h"
 #include "foot.h"
 #include "globals.h"
@@ -245,6 +246,8 @@ BuildingTypeClass::BuildingTypeClass(char const * ininame) :
 	Adjacent(3),
 	ToBuild(RTTI_NONE),
 	IsNaval(false),
+	FactoryCategories(),
+	IsAIParallelProduction(false),
 	ExitCoordinate(0, 0, 0),
 	ExitList(NULL),
 	StartFace(DIR_N),
@@ -1233,6 +1236,13 @@ bool BuildingTypeClass::Read_INI(CCINIClass const & ini)
 		AuxSound2 = ini.Get_VocType(Name(), "UndeploySound", AuxSound2);
 		ToBuild = ini.Get_RTTIType(Name(), "Factory", ToBuild);
 		IsNaval = ini.Get_Bool(Name(), "Naval", IsNaval);
+		if (ini.Is_Present(Name(), "FactoryCategories")) {
+			std::string const list = ini.Get_String(Name(), "FactoryCategories");
+			FactoryCategories = std::uint16_t(Production_Categories_From_List(list, [this](std::string_view name) {
+				DebugString("[%s] FactoryCategories: unknown category \"%.*s\", ignored.\n", Name(), int(name.size()), name.data());
+			}));
+		}
+		IsAIParallelProduction = ini.Get_Bool(Name(), "AIParallelProduction", IsAIParallelProduction);
 		FreeUnit = ini.Get_Foot_Type(Name(), "FreeUnit", FreeUnit);
 		IsHoverPad = ini.Get_Bool(Name(), "HoverPad", IsHoverPad);
 		IsTemple = ini.Get_Bool(Name(), "IsTemple", IsTemple);
@@ -1730,6 +1740,8 @@ void BuildingTypeClass::Compute_CRC(CRCEngine & crc) const
 	crc(Adjacent);
 	crc(ToBuild);
 	crc(IsNaval);
+	crc(int(Served_Categories()));
+	crc(IsAIParallelProduction);
 	crc(ExitCoordinate.X);
 	crc(ExitCoordinate.Y);
 	crc(ExitCoordinate.Z);
@@ -1906,6 +1918,8 @@ void BuildingTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(Adjacent);
 	stream.Serialize(ToBuild);
 	stream.Serialize(IsNaval);
+	stream.Serialize(FactoryCategories);
+	stream.Serialize(IsAIParallelProduction);
 	stream.Serialize(ExitCoordinate);
 	// ExitList -- a shared exit table, re-attached by size as this loads.
 	stream.Serialize(StartFace);
@@ -2232,44 +2246,45 @@ bool BuildingTypeClass::Is_Immune_To_EMP(void) const
 
 
 /// <summary>
-/// Reports whether this building is a factory for the queue. A vehicle factory serves the
-/// naval category when it has Naval=yes and the default category otherwise, a building factory
-/// serves the default and defense categories, and any other factory serves the default
-/// category. Queue kinds compare as Factory= is written, so Factory=Unit never serves the
-/// UnitType queue.
+/// Returns the production categories this type builds, as a mask of 1 << ProdCategoryType, or 0
+/// when it is not a factory. Without FactoryCategories= a Naval=yes vehicle factory builds Naval,
+/// a structure factory builds Default and Defense, and any other factory builds Default.
 /// </summary>
-bool BuildingTypeClass::Serves_Queue(ProductionQueueType queue) const
+unsigned BuildingTypeClass::Served_Categories(void) const
 {
-	if (ToBuild == RTTI_NONE || queue.Kind != ToBuild) {
-		return(false);
+	if (ToBuild == RTTI_NONE) {
+		return(0);
+	}
+	if (FactoryCategories.has_value()) {
+		return(*FactoryCategories);
 	}
 
 	switch (ToBuild) {
 		case RTTI_UNIT:
 		case RTTI_UNITTYPE:
-			return(queue.Category == (IsNaval ? PRODCAT_NAVAL : PRODCAT_DEFAULT));
+			return(1u << (IsNaval ? PRODCAT_NAVAL : PRODCAT_DEFAULT));
 
 		case RTTI_BUILDING:
 		case RTTI_BUILDINGTYPE:
-			return(queue.Category == PRODCAT_DEFAULT || queue.Category == PRODCAT_DEFENSE);
+			return((1u << PRODCAT_DEFAULT) | (1u << PRODCAT_DEFENSE));
 
 		default:
-			return(queue.Category == PRODCAT_DEFAULT);
+			return(1u << PRODCAT_DEFAULT);
 	}
 }
 
 
 /// <summary>
-/// Reports whether the other building is a factory for any queue this one is a factory for.
+/// Reports whether this building is a factory for the queue: one of the categories
+/// Served_Categories() returns, of the kind Factory= names. Queue kinds compare as Factory= is
+/// written, so Factory=Unit never serves the UnitType queue.
 /// </summary>
-bool BuildingTypeClass::Shares_Queue_With(BuildingTypeClass const & other) const
+bool BuildingTypeClass::Serves_Queue(ProductionQueueType queue) const
 {
-	for (ProductionQueueType queue : Served_Queues()) {
-		if (other.Serves_Queue(queue)) {
-			return(true);
-		}
+	if (ToBuild == RTTI_NONE || queue.Kind != ToBuild || queue.Category < PRODCAT_FIRST || queue.Category >= PRODCAT_COUNT) {
+		return(false);
 	}
-	return(false);
+	return((Served_Categories() & (1u << queue.Category)) != 0);
 }
 
 

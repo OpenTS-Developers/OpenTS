@@ -22,6 +22,9 @@
 #include "struct.hh"
 #include "super.hh"
 
+#include <cstdint>
+#include <optional>
+
 class OverlayTypeClass;
 class IsometricTileTypeClass;
 class BSurface;
@@ -153,6 +156,14 @@ class BuildingTypeClass : public TechnoTypeClass
 
 		// Naval=: a vehicle factory with it builds naval vehicles instead of the others.
 		bool IsNaval;
+
+		// FactoryCategories=: the production categories this factory builds, as a mask of
+		// 1 << ProdCategoryType, when the key is set.
+		std::optional<std::uint16_t> FactoryCategories;
+
+		// AIParallelProduction=: whether a computer house's factory of this type runs one
+		// production per category it builds at the same time.
+		bool IsAIParallelProduction;
 
 		/*
 		**	For building that produce ground units (infantry and vehicles), there is a default
@@ -900,6 +911,7 @@ class BuildingTypeClass : public TechnoTypeClass
 		virtual bool Legal_Placement(Cell const & pos, HouseClass * house = NULL) const override;
 
 		bool Is_Factory(void) const {return(ToBuild != RTTI_NONE);}
+		unsigned Served_Categories(void) const;
 		bool Serves_Queue(ProductionQueueType queue) const;
 
 		/// <summary>
@@ -911,7 +923,6 @@ class BuildingTypeClass : public TechnoTypeClass
 				| std::views::filter([this](ProductionQueueType queue) {return(Serves_Queue(queue));}));
 		}
 
-		bool Shares_Queue_With(BuildingTypeClass const & other) const;
 		bool Places_Vehicles_Beside(void) const;
 		virtual int Raw_Cost(void) const override;
 
