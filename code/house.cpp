@@ -302,7 +302,7 @@ HouseClass::HouseClass(HouseTypeClass const * type) :
 	QueueFactories(),
 	Power(0),
 	Drain(0),
-	QueueFactory(),
+	ProductionQueues(),
 	FlagLocation(NULL),
 	FlagHome(0,0),
 	UnitsLost(0),
@@ -2721,13 +2721,14 @@ bool HouseClass::Place_Special_Blast(SuperWeaponType id, Cell const & cell)
 void HouseClass::Place_Finished_Objects(void)
 {
 	for (int index = 0; index < ProductionQueueType::COUNT; index++) {
-		FactoryClass * factory = QueueFactory[index];
+		ProductionQueueType const queue = ProductionQueueType::At_Index(index);
+		FactoryClass * factory = Fetch_Factory(queue);
 		if (factory == NULL || !factory->Has_Completed()) {
 			continue;
 		}
 		TechnoClass * product = factory->Get_Object();
 		if (product != NULL && product->RTTI != RTTI_BUILDING) {
-			Place_Object(ProductionQueueType::At_Index(index), CELL_NONE);
+			Place_Object(queue, CELL_NONE);
 		}
 	}
 }
@@ -3038,11 +3039,7 @@ void HouseClass::Detach(AbstractClass const * target, bool all)
 		}
 	}
 
-	for (int index = 0; index < ProductionQueueType::COUNT; index++) {
-		if (QueueFactory[index] == target) {
-			QueueFactory[index] = NULL;
-		}
-	}
+	std::erase_if(ProductionQueues, [target](ProductionQueue const & entry) {return(entry.Factory == target);});
 }
 
 
@@ -5437,11 +5434,8 @@ AbstractClass * HouseClass::Find_Juicy_Target(Coord const & coord) const
  *=============================================================================================*/
 FactoryClass * HouseClass::Fetch_Factory(ProductionQueueType queue) const
 {
-	int const index = queue.Index();
-	if (index < 0) {
-		return(NULL);
-	}
-	return(QueueFactory[index]);
+	int const position = Find_Queue(NULL, queue);
+	return((position >= 0) ? ProductionQueues[position].Factory : NULL);
 }
 
 
@@ -5456,6 +5450,9 @@ FactoryClass * HouseClass::Fetch_Factory(ProductionQueueType queue) const
  *                                                                                             *
  *          factory  -- The factory object pointer.                                            *
  *                                                                                             *
+ *          structure -- The building the production belongs to, or NULL for the               *
+ *                       house's shared queue.                                                 *
+ *                                                                                             *
  * OUTPUT:  none                                                                               *
  *                                                                                             *
  * WARNINGS:   none                                                                            *
@@ -5463,14 +5460,57 @@ FactoryClass * HouseClass::Fetch_Factory(ProductionQueueType queue) const
  * HISTORY:                                                                                    *
  *   07/09/1996 JLB : Created.                                                                 *
  *=============================================================================================*/
-void HouseClass::Set_Factory(ProductionQueueType queue, FactoryClass * factory)
+void HouseClass::Set_Factory(ProductionQueueType queue, FactoryClass * factory, BuildingClass * structure)
 {
 	assert(queue.Kind != RTTI_NONE);
 
 	int const index = queue.Index();
-	if (index >= 0) {
-		QueueFactory[index] = factory;
+	if (index < 0) {
+		return;
 	}
+
+	int const position = Find_Queue(structure, queue);
+	if (factory == NULL) {
+		if (position >= 0) {
+			ProductionQueues.erase(ProductionQueues.begin() + position);
+		}
+	} else if (position >= 0) {
+		assert(structure == NULL);
+		ProductionQueues[position].Factory = factory;
+	} else {
+		// Shared queues always store the kind as a type RTTI, such as RTTI_UNITTYPE.
+		ProductionQueues.push_back(ProductionQueue{(structure != NULL) ? queue : ProductionQueueType::At_Index(index), structure, factory});
+	}
+}
+
+
+/// <summary>
+/// Returns the factory producing for the structure, or NULL when the structure has no production
+/// of its own.
+/// </summary>
+FactoryClass * HouseClass::Fetch_Factory(BuildingClass const * structure) const
+{
+	assert(structure != NULL);
+
+	int const position = Find_Queue(structure);
+	return((position >= 0) ? ProductionQueues[position].Factory : NULL);
+}
+
+
+/// <summary>
+/// Returns the index in ProductionQueues of the structure's own queue, or of the house's shared
+/// queue of the type when structure is NULL. Returns -1 if there is none.
+/// </summary>
+int HouseClass::Find_Queue(BuildingClass const * structure, ProductionQueueType queue) const
+{
+	int const index = queue.Index();
+	for (int position = 0; position < (int)ProductionQueues.size(); position++) {
+		ProductionQueue const & entry = ProductionQueues[position];
+		if ((structure != NULL) ? (entry.Structure == structure) : (entry.Structure == NULL && entry.Type.Index() == index)) {
+			return(position);
+		}
+	}
+	return(-1);
 }
 
 
@@ -6547,8 +6587,12 @@ void HouseClass::Compute_CRC(CRCEngine & crc) const
 	}
 	crc(Power);
 	crc(Drain);
-	for (int i = 0; i < ProductionQueueType::COUNT; i++) {
-		if (QueueFactory[i] != NULL) crc(QueueFactory[i]->Fetch_ID());
+	crc((int)ProductionQueues.size());
+	for (ProductionQueue const & entry : ProductionQueues) {
+		crc((int)entry.Type.Kind);
+		crc((int)entry.Type.Category);
+		if (entry.Structure != NULL) crc(entry.Structure->Fetch_ID());
+		if (entry.Factory != NULL) crc(entry.Factory->Fetch_ID());
 	}
 	if (FlagLocation != NULL) crc(FlagLocation->Fetch_ID());
 	crc(FlagHome.X);
@@ -6744,7 +6788,7 @@ void HouseClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(QueueFactories);
 	stream.Serialize(Power);
 	stream.Serialize(Drain);
-	stream.Serialize(QueueFactory);
+	stream.Serialize(ProductionQueues);
 	stream.Serialize(FlagLocation);
 	stream.Serialize(FlagHome);
 	stream.Serialize(UnitsKilled);

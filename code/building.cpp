@@ -243,7 +243,6 @@ enum SAMState {
 BuildingClass::BuildingClass(BuildingTypeClass const * type, HouseClass * house) :
 	BASECLASS(house),
 	Class((BuildingTypeClass* )type),
-	Factory(0),
 	IsToRebuild(false),
 	IsToRepair(false),
 	IsAllowedToSell(true),
@@ -368,8 +367,9 @@ BuildingClass::~BuildingClass(void)
 		}
 	}
 
-	delete Factory;
-	Factory = NULL;
+	if (House != NULL) {
+		delete House->Fetch_Factory(this);
+	}
 
 	AnimPtrTracker.Delete(this);
 	FactoryPtrTracker.Delete(this);
@@ -686,8 +686,9 @@ void BuildingClass::Debug_Dump(MonoClass * mono) const
 	mono->Fill_Attrib(66, 17, 12, 1, IsCharged ? MonoClass::INVERSE : MonoClass::NORMAL);
 
 	mono->Set_Cursor(1, 11);
-	if (Factory != NULL) {
-		mono->Printf("%s %d%%", Factory->Get_Object()->Class_Of()->IniName.c_str(), (100*Factory->Completion())/FactoryClass::STEP_COUNT);
+	FactoryClass * factory = House->Fetch_Factory(this);
+	if (factory != NULL) {
+		mono->Printf("%s %d%%", factory->Get_Object()->Class_Of()->IniName.c_str(), (100*factory->Completion())/FactoryClass::STEP_COUNT);
 	}
 
 	BASECLASS::Debug_Dump(mono);
@@ -1185,8 +1186,8 @@ void BuildingClass::Draw_Overlays(Point2D const & point, Rect const & cliprect) 
 
 		/*
 		**	Fetch the factory that is associate with this building. For computer controlled buildings, the
-		**	factory pointer is integral to the building itself. For human controlled buildings, the factory
-		**	pointer is part of the house structure and must be retrieved from there.
+		**	factory is the building's own production queue. For human controlled buildings, the factory
+		**	is the house's shared queue of a type this building serves.
 		*/
 		FactoryClass * factory = NULL;
 		if (House->Is_Human_Player()) {
@@ -1197,7 +1198,7 @@ void BuildingClass::Draw_Overlays(Point2D const & point, Rect const & cliprect) 
 				}
 			}
 		} else {
-			factory = Factory;
+			factory = House->Fetch_Factory(this);
 		}
 
 		/*
@@ -3066,7 +3067,7 @@ ExitResultType BuildingClass::Exit_Through_Other_Factory(TechnoClass * base)
 	std::vector<std::pair<int, int>> candidates;
 	for (int index = 0; index < Buildings.Count(); index++) {
 		BuildingClass * building = Buildings[index];
-		if (building == this || building->Factory != NULL) {
+		if (building == this || building->House->Fetch_Factory(building) != NULL) {
 			continue;
 		}
 
@@ -4666,10 +4667,10 @@ bool BuildingClass::Captured(HouseClass * newowner)
 		/*
 		**	Abort any computer production in progress.
 		*/
-		if (Factory) {
-			Factory->Abandon();
-			delete (FactoryClass *)Factory;
-			Factory = NULL;
+		FactoryClass * factory = House->Fetch_Factory(this);
+		if (factory) {
+			factory->Abandon();
+			delete factory;
 		}
 
 		/*
@@ -6875,9 +6876,6 @@ void BuildingClass::Detach(AbstractClass const * target, bool all)
 	if (AnimToTrack == target) {
 		AnimToTrack = NULL;
 	}
-	if (Factory == target) {
-		Factory = NULL;
-	}
 	if (BuildingLight == target) {
 		BuildingLight = NULL;
 	}
@@ -6946,10 +6944,12 @@ void BuildingClass::Detach_All(bool all)
 		/*
 		**	If it is producing something, then it must be abandoned.
 		*/
-		if (Factory) {
-			Factory->Abandon();
-			delete (FactoryClass *)Factory;
-			Factory = 0;
+		if (House != NULL) {
+			FactoryClass * factory = House->Fetch_Factory(this);
+			if (factory) {
+				factory->Abandon();
+				delete factory;
+			}
 		}
 
 		/*
@@ -7565,8 +7565,9 @@ void BuildingClass::Factory_AI(void)
 	**	production attached to the building itself. The player uses the sidebar interface for
 	**	all production control.
 	*/
-	if (Factory != NULL && Factory->Has_Completed() && PlacementDelay == 0) {
-		TechnoClass * product = Factory->Get_Object();
+	FactoryClass * factory = House->Fetch_Factory(this);
+	if (factory != NULL && factory->Has_Completed() && PlacementDelay == 0) {
+		TechnoClass * product = factory->Get_Object();
 //		FactoryClass * fact = Factory;
 
 		int result = Exit_Object(product);
@@ -7582,9 +7583,8 @@ void BuildingClass::Factory_AI(void)
 			**	abort the production and refund money.
 			*/
 			case EXIT_FAILED:
-				Factory->Abandon();
-				delete (FactoryClass *)Factory;
-				Factory = 0;
+				factory->Abandon();
+				delete factory;
 				break;
 
 			/*
@@ -7602,10 +7602,9 @@ void BuildingClass::Factory_AI(void)
 			case EXIT_LEFT:
 				House->Just_Built(product);
 //				fact->Completed();
-				Factory->Completed();
+				factory->Completed();
 //				delete fact;
-				delete (FactoryClass *)Factory;
-				Factory = 0;
+				delete factory;
 				break;
 
 			default:
@@ -7622,16 +7621,16 @@ void BuildingClass::Factory_AI(void)
 		**	Buildings that produce other objects have special factory logic handled here.
 		*/
 		if (Class->ToBuild != RTTI_NONE) {
-			if (Factory != NULL) {
+			factory = House->Fetch_Factory(this);
+			if (factory != NULL) {
 
 				/*
 				**	If production has halted, then just abort production and make the
 				**	funds available for something else.
 				*/
-				if (PlacementDelay == 0 && !Factory->Is_Building()) {
-					Factory->Abandon();
-					delete (FactoryClass *)Factory;
-					Factory = 0;
+				if (PlacementDelay == 0 && !factory->Is_Building()) {
+					factory->Abandon();
+					delete factory;
 				}
 
 			} else {
@@ -7643,9 +7642,11 @@ void BuildingClass::Factory_AI(void)
 				*/
 				if (House->IsStarted && House->Available_Money() > 10) {
 					TechnoTypeClass const * techno = NULL;
+					ProductionQueueType techno_queue;
 					for (ProductionQueueType queue : Class->Served_Queues()) {
 						techno = House->Suggest_New_Object(queue, false);
 						if (techno != NULL) {
+							techno_queue = queue;
 							break;
 						}
 					}
@@ -7655,14 +7656,14 @@ void BuildingClass::Factory_AI(void)
 					**	producing it now.
 					*/
 					if (techno != NULL) {
-						Factory = new FactoryClass;
-						if (Factory != NULL) {
-							if (!Factory->Set(*techno, *House, false)) {
-								delete (FactoryClass *)Factory;
-								Factory = 0;
+						factory = new FactoryClass;
+						if (factory != NULL) {
+							House->Set_Factory(techno_queue, factory, this);
+							if (!factory->Set(*techno, *House, false)) {
+								delete factory;
 							} else {
-								House->Production_Begun(Factory->Get_Object());
-								Factory->Start(false);
+								House->Production_Begun(factory->Get_Object());
+								factory->Start(false);
 							}
 						}
 					}
@@ -9250,7 +9251,6 @@ void BuildingClass::Serialize(SaveStreamClass & stream)
 	BASECLASS::Serialize(stream);
 
 	stream.Serialize(Class);
-	stream.Serialize(Factory);
 	stream.Serialize(CountDown);
 	stream.Serialize(BState);
 	stream.Serialize(QueueBState);
@@ -9341,7 +9341,6 @@ void BuildingClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
 	if (Class != NULL) crc(Class->Fetch_ID());
-	if (Factory != NULL) crc(Factory->Fetch_ID());
 	crc((int)CountDown);
 	crc(BState);
 	crc(QueueBState);

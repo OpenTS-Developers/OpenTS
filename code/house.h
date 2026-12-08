@@ -66,6 +66,8 @@
 #include "urgency.hh"
 #include "zone.hh"
 
+#include <vector>
+
 template<class T> class DynamicVectorClass;
 class TriggerClass;
 class FootClass;
@@ -525,11 +527,8 @@ class HouseClass : public AbstractClass
 		int Power;					// Current power output.
 		int Drain;					// Power consumption.
 
-		/*
-		**	For human controlled houses, only one object per production queue can be
-		**	produced at any one instant. These factory objects control this production.
-		*/
-		FactoryClass * QueueFactory[ProductionQueueType::COUNT];
+		// One queue per production in progress, in the order each started.
+		std::vector<ProductionQueue> ProductionQueues;
 
 		/*
 		**	This target value specifies where the flag is located. It might be a cell
@@ -853,7 +852,8 @@ class HouseClass : public AbstractClass
 
 		// Factory controls.
 		FactoryClass * Fetch_Factory(ProductionQueueType queue) const;
-		void Set_Factory(ProductionQueueType queue, FactoryClass * factory);
+		void Set_Factory(ProductionQueueType queue, FactoryClass * factory, BuildingClass * structure = NULL);
+		FactoryClass * Fetch_Factory(BuildingClass const * structure) const;
 		void Update_Production_Mode(RTTIType type);
 		void Production_Status_Changed(void) {IsRecalcNeeded = true;}
 
@@ -1006,6 +1006,7 @@ class HouseClass : public AbstractClass
 		int AI_Unit(void);
 		int AI_Infantry(void);
 		int AI_Aircraft(void);
+		int Find_Queue(BuildingClass const * structure, ProductionQueueType queue = ProductionQueueType()) const;
 
 		/*
 		**	This is a bit field record of all the other houses that are allies with

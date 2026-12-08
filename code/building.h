@@ -74,12 +74,6 @@ class BuildingClass : public TechnoClass
 		BuildingTypeClass * Class;
 
 		/*
-		**	If this building is in the process of producing something, then this
-		**	will point to the factory manager.
-		*/
-		FactoryClass * Factory;
-
-		/*
 		**	Special countdown to destruction value. If the building is destroyed,
 		**	it won't actually be removed from the map until this value reaches
 		**	zero. This delay is for cosmetic reasons.

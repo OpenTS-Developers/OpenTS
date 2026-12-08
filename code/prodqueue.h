@@ -12,9 +12,12 @@
 #include "prodcat.hh"
 #include "rtti.hh"
 
+class BuildingClass;
+class FactoryClass;
+
 
 // A production queue type is an object kind plus a production category. A house runs at most
-// one factory per queue type.
+// one shared production queue of each type.
 struct ProductionQueueType {
 	static constexpr int KIND_COUNT = 4;
 	static constexpr int COUNT = KIND_COUNT * PRODCAT_COUNT;
@@ -22,8 +25,8 @@ struct ProductionQueueType {
 	constexpr ProductionQueueType(void) = default;
 	constexpr ProductionQueueType(RTTIType kind, ProdCategoryType category) : Kind(kind), Category(category) {}
 
-	// Returns the slot in a house's factory table, or -1 for a kind no factory builds or a
-	// category out of range. Slots keep the order a save stores a house's factories in.
+	// Returns the slot in a house's per-queue tables, or -1 for a kind no factory builds or a
+	// category out of range. Saves store those tables in slot order.
 	constexpr int Index(void) const
 	{
 		if (Category < PRODCAT_FIRST || Category >= PRODCAT_COUNT) {
@@ -73,7 +76,7 @@ struct ProductionQueueType {
 };
 
 
-// Saves store a house's factories in slot order, so the default category keeps the first slots.
+// Saves store a house's per-queue tables in slot order, so the default category keeps the first slots.
 static_assert(ProductionQueueType(RTTI_AIRCRAFTTYPE, PRODCAT_DEFAULT).Index() == 0);
 static_assert(ProductionQueueType(RTTI_INFANTRYTYPE, PRODCAT_DEFAULT).Index() == 1);
 static_assert(ProductionQueueType(RTTI_UNITTYPE, PRODCAT_DEFAULT).Index() == 2);
@@ -87,4 +90,24 @@ struct ServedQueueList {
 
 	ProductionQueueType Queues[PRODCAT_COUNT] = {};
 	int Count = 0;
+};
+
+
+// One production in progress for a house, with the objects queued behind it. It exists only
+// while its factory does. A queue with no structure is the house's shared queue of its type; a
+// queue with a structure is that structure's own production.
+struct ProductionQueue {
+	ProductionQueueType Type;
+	BuildingClass * Structure = nullptr;
+	FactoryClass * Factory = nullptr;
+
+	// Saves or loads this production queue.
+	template<typename S>
+	void Serialize(S & stream)
+	{
+		stream.Serialize(Type.Kind);
+		stream.Serialize(Type.Category);
+		stream.Serialize(Structure);
+		stream.Serialize(Factory);
+	}
 };
