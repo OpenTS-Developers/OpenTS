@@ -26,6 +26,7 @@
 #include "mzone.hh"
 #include "pip.hh"
 #include "speed.hh"
+#include "tzonescan.hh"
 
 class VoxelAnimTypeClass;
 class UnitTypeClass;
@@ -508,6 +509,9 @@ class TechnoTypeClass : public ObjectTypeClass
 
 		// The production category ProductionCategory= names, if set.
 		std::optional<ProdCategoryType> ProductionCategory;
+
+		// TargetZoneScan=: which targets outside its movement zone the object considers when it searches without a range limit.
+		TargetZoneScanType TargetZoneScan;
 
 		/*
 		 * If this object mends itself while it stands on tiberium, then this flag will be

@@ -916,6 +916,29 @@ ProdCategoryType CCINIClass::Get_ProdCategoryType(char const * section, char con
 
 
 /// <summary>
+/// Fetches a TargetZoneScan= value: Same, InRange or Any, in any letter case. Returns defvalue
+/// when the entry is missing or has another value.
+/// </summary>
+TargetZoneScanType CCINIClass::Get_TargetZoneScanType(char const * section, char const * entry, TargetZoneScanType defvalue) const
+{
+	static char const * const _names[TZST_COUNT] = {
+		"Same",
+		"InRange",
+		"Any",
+	};
+	char buffer[32];
+
+	Get_String(section, entry, "", buffer, sizeof(buffer));
+	for (int index = 0; index < ARRAY_SIZE(_names); index++) {
+		if (!strcmpi(buffer, _names[index])) {
+			return(TargetZoneScanType)(index);
+		}
+	}
+	return(defvalue);
+}
+
+
+/// <summary>
 /// Fetches a movement zone identifier from the INI database.
 /// This is the movement class that the pathfinding and zone logic use to decide what
 /// terrain an object may travel over.

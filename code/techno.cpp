@@ -1984,6 +1984,38 @@ double TechnoClass::Area_Modify(Cell const & cell) const
 }
 
 
+/// <summary>
+/// Reports whether TargetZoneScan= lets this object choose a target outside zone, the object's
+/// movement zone. Any always allows it and Same never does. InRange allows it when the first cell
+/// of zone found searching outward from the target is within range of the weapon this object
+/// would use against the target.
+/// </summary>
+bool TechnoClass::Can_Target_Outside_Zone(TechnoClass const * object, int zone) const
+{
+	switch (TClass->TargetZoneScan) {
+		case TZST_ANY:
+			return(true);
+
+		case TZST_INRANGE: {
+			Cell const target = object->Center_Coord().As_Cell();
+			Cell const cell = Map.Nearby_Location(target, TClass->Speed, zone, TClass->MZone, false, Point2D(1, 1), true, false, false, TClass->Speed != SPEED_FLOAT, target);
+			if (cell == CELL_NONE) {
+				return(false);
+			}
+
+			WeaponDataStruct const * weapon = Get_Class_Weapon_Data(What_Weapon_Should_I_Use((AbstractClass *)object));
+			if (weapon == NULL || weapon->Weapon == NULL) {
+				return(false);
+			}
+			return(::Distance(cell, target) * CELL_LEPTON_W < weapon->Weapon->Range);
+		}
+
+		default:
+			return(false);
+	}
+}
+
+
 /***********************************************************************************************
  * TechnoClass::Evaluate_Object -- Determines score value of specified object.                 *
  *                                                                                             *
@@ -2075,7 +2107,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method, int mask, int range, Techno
 	**	zone checking is desired.
 	*/
 	Coord objectcoord = object->Center_Coord();
-	if (zone != -1 && Map.Get_Cell_Zone(objectcoord.As_Cell(), TClass->MZone, object->IsOnBridge) != zone) {
+	if (zone != -1 && Map.Get_Cell_Zone(objectcoord.As_Cell(), TClass->MZone, object->IsOnBridge) != zone && !Can_Target_Outside_Zone(object, zone)) {
 		BEnd(BENCH_EVAL_OBJECT);
 		return(false);
 	}

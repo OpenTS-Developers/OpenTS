@@ -3589,12 +3589,20 @@ BuildingClass *Pick_Building_With_Property(BuildingTypeClass *type, HouseClass *
 	BuildingClass *best_same_ptr = NULL;
 	int best_dist = -1;
 	BuildingClass *best_ptr = NULL;
+	int const zone = Map.Get_Cell_Zone(unit->Center_Coord().As_Cell(), unit->TClass->MZone, unit->IsOnBridge);
 
 	for (int index = 0; index < Buildings.Count(); index++) {
 
 		BuildingClass *ptr = Buildings[index];
 
 		if (!ptr->IsActive || ptr->IsInLimbo || !ptr->IsDown) {
+			continue;
+		}
+
+		// With TargetZoneScan=InRange, a building in another movement zone is skipped unless the unit can fire on it from its own zone.
+		if (unit->TClass->TargetZoneScan == TZST_INRANGE
+			&& Map.Get_Cell_Zone(ptr->Center_Coord().As_Cell(), unit->TClass->MZone, false) != zone
+			&& !unit->Can_Target_Outside_Zone(ptr, zone)) {
 			continue;
 		}
 

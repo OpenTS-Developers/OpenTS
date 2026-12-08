@@ -23170,6 +23170,23 @@ TargetStrengthCoefficientDefault:
       source: code/rules.cpp
       guard: null
     level: RulesClass
+TargetZoneScan:
+  key: TargetZoneScan
+  scopes:
+  - applies_to: *id003
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: targetzonescantype
+    status: generated
+    _provenance:
+      default_candidate: null
+      declared_in: TechnoTypeClass
+      member: TargetZoneScan
+      source: code/techtype.cpp
+      guard: null
+    level: TechnoTypeClass
 TaskForce:
   key: TaskForce
   scopes:
