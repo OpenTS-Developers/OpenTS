@@ -67,7 +67,6 @@
 #include "ion.h"
 #include "ionblast.h"
 #include "map.h"
-#include "mapwpt.h"
 #include "movie.h"
 #include "partsys.h"
 #include "reinf.h"
@@ -102,7 +101,7 @@
 #include "weapon.h"
 
 #include "draw.hh"
-#include "mapwpt.hh"
+#include "waypoint.hh"
 #include "need.hh"
 
 #include <chrono>
@@ -406,7 +405,7 @@ void TActionClass::Build_INI_Entry(char * ptr) const
 			TriggerRect.Y,
 			TriggerRect.Width,
 			TriggerRect.Height,
-			MapWaypointClass::Waypoint_To_Name(EffectLocation)
+			Scen->Waypoint_To_Name(EffectLocation)
 			);
 	}
 	else {
@@ -418,7 +417,7 @@ void TActionClass::Build_INI_Entry(char * ptr) const
 			TriggerRect.Y,
 			TriggerRect.Width,
 			TriggerRect.Height,
-			MapWaypointClass::Waypoint_To_Name(EffectLocation)
+			Scen->Waypoint_To_Name(EffectLocation)
 			);
 	}
 }
@@ -500,7 +499,7 @@ void TActionClass::Read_INI(void)
 			Data.Value = atoi(temp);
 		}
 		else {
-			EffectLocation = MapWaypointClass::Waypoint_From_Name(temp);
+			EffectLocation = Scen->Waypoint_From_Name(temp);
 		}
 	}
 }
@@ -1489,14 +1488,14 @@ bool TActionClass::TAction_PLAY_SOUND(HouseClass * , ObjectClass * , TriggerClas
 /// </summary>
 bool TActionClass::TAction_PLAY_SOUND_RANDOM(HouseClass * , ObjectClass * , TriggerClass * , Cell const & )
 {
-	int count = MapWaypointClass::Active_Waypoint_Count();
+	int count = Scen->MapWaypoints.size();
 
 	if (count > 0) {
-		int random = Random_Pick(0, count - 1);
-		WAYPOINT waypoint_index = MapWaypointClass::Get_Active_Waypoint_ID(random);
-		MapWaypointClass waypoint = MapWaypointClass::Get_Waypoint_With_Assertions(waypoint_index);
+		int random = Random_Pick(0, count - 1);		
 
-		Sound_Effect(Data.Sound, Coord(waypoint.Position.As_Coord()));
+		auto waypoint = Scen->MapWaypoints[random];
+
+		Sound_Effect(Data.Sound, Coord(waypoint.position.As_Coord()));
 	}
 
 	return(true);

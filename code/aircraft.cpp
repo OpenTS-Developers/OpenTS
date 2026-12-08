@@ -136,7 +136,7 @@
 #include "waypoint.h"
 #include "weapon.h"
 
-#include "mapwpt.hh"
+#include "waypoint.hh"
 
 #include <algorithm>
 

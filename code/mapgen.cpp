@@ -40,7 +40,6 @@
 #include "inline.h"
 #include "isotype.h"
 #include "language/language.h"
-#include "mapwpt.h"
 #include "netshare.h"
 #include "nodes.h"
 #include "overtype.h"
@@ -54,6 +53,7 @@
 #include "tagtype.h"
 #include "terrain.h"
 #include "terrtype.h"
+#include "waypoint.hh"
 #include "tiberium.h"
 #include "trigtype.h"
 #include "ui/screens/mapgen/uimapgen.h"
@@ -4729,7 +4729,7 @@ ScenarioState MapGeneratorClass::Init_Map(bool full_init, CCINIClass * scenario)
 
 		if (RMGCallback != NULL) RMGCallback();
 
-		MapWaypointClass::Clear_All_Waypoints();
+		Scen->Clear_All_Waypoints();
 		Cell c;
 		c.Y = Map.PlayRect.Width / 2 + Map.PlayRect.Height / 2;
 		c.X = c.Y + 1;

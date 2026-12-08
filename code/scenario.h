@@ -53,6 +53,7 @@
 
 #include <cstdlib>
 #include <vector>
+#include <optional>
 
 #define SCEN_LOCAL_COUNT 50
 #define SCEN_GLOBAL_COUNT 50
@@ -81,6 +82,12 @@ class ScenarioClass {
 
 		// Constructor.
 		ScenarioClass(void);
+
+		struct MapWaypoint {
+				WAYPOINT id {};
+				Cell position {};
+		};
+
 		void Set_Scenario_Name(char const * name);
 		void Reset(void);
 
@@ -115,10 +122,19 @@ class ScenarioClass {
 
 		bool Is_Campaign_Base_AI(void) const;
 
-		Cell Get_Waypoint_Cell(WAYPOINT waypoint, bool must_exist = true) const;
+		std::size_t Get_Waypoint_Insertion_Index(WAYPOINT waypoint) const;
+		std::optional<std::size_t> Try_Get_Waypoint_Slot_Position(WAYPOINT waypoint) const;
+		std::size_t Get_Waypoint_Slot_Position(WAYPOINT waypoint) const;
+		void Clear_All_Waypoints();
+
+		Cell Get_Waypoint_Cell(WAYPOINT waypoint) const;
 		Coord Get_Waypoint_Coord(WAYPOINT waypoint) const;
 		CellClass * Get_Waypoint_CellClass(WAYPOINT waypoint) const;
 		AbstractClass * Get_Waypoint_Target(WAYPOINT waypoint) const;
+		const char * Waypoint_To_Name(WAYPOINT wp) const;
+		WAYPOINT Waypoint_From_Name(const char * string) const;
+		Cell Cell_From_INI_Value(int value);
+		int Cell_To_INI_Value(Cell cell) const;
 
 		char const * First_Unused_Waypoint_Name(void) const;
 
@@ -128,6 +144,7 @@ class ScenarioClass {
 
 		bool Is_Valid_Waypoint(WAYPOINT waypoint) const;
 		void Set_Waypoint(WAYPOINT waypoint, Cell cell);
+		void Serialize_All_Waypoints(SaveStreamClass & stream);
 
 	public:
 
@@ -152,6 +169,8 @@ class ScenarioClass {
 		 */
 		WAYPOINT Home;
 		WAYPOINT AltHome;
+
+		std::vector<MapWaypoint> MapWaypoints;
 
 		/*
 		 * This is the running counter that hands out the unique identifier every object is
