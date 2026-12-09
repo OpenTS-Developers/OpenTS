@@ -30,7 +30,7 @@ Waypoint=A
 The label is matched against the current scenario's waypoints each time the origin is used, so a team type in `ai.ini` can name a waypoint that each map places for itself. A map places its waypoints in its `[Waypoints]` section, which [Scenario waypoints](/formats/scenario-waypoints/) describes.
 
 :::danger[A label the map does not place crashes the game]
-If the scenario has not placed the waypoint, creating a team of this type crashes a Release build and stops a Debug build at a [failed assertion](/systems/developer-mode/#assertions).
+If the scenario has not placed the waypoint, creating a team of this type crashes the game.
 :::
 
 The origin controls five things:

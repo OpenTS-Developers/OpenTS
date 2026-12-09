@@ -26,9 +26,11 @@ credit:
 
 A scenario can now place waypoints numbered `0` through `32766`; the waypoint table used to end at `100`. The `[Waypoints]` section reads entries with those numbers. The `HomeCell=` and `AltHomeCell=` settings in the map file's `[Basic]` section, the waypoint labels in trigger actions and TeamTypes, and the waypoint numbers a trigger action line can give all accept the wider range. The last label is `AVLG`.
 
+An `AltHomeCell` the map does not place now opens the view on the center of the playfield; it used to open at cell `0,0`.
+
 A label is now read in full: `AAA` names waypoint `702` where it used to name `AA` at `26`, and a label containing a character other than a letter names no waypoint where it used to keep up to its first two letters.
 
-A `Waypoint=` value that names a waypoint the map does not place now stops the game when the engine looks the waypoint up: a Release build crashes and a Debug build stops at a failed assertion. A team whose origin was unplaced used to have no origin.
+A `Waypoint=` value that names a waypoint the map does not place now stops the game when the engine looks the waypoint up. A team whose origin was unplaced used to have no origin.
 
 Play Sound Effect (Random) now chooses among every waypoint the scenario places; it used to stop at the first 100.
 

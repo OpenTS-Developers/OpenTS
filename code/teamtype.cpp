@@ -651,7 +651,8 @@ bool TeamTypeClass::Read_INI(CCINIClass const & ini)
 		AreTeamMembersRecruitable = ini.Get_Bool(IniName, "AreTeamMembersRecruitable", AreTeamMembersRecruitable);
 
 		char waypt[64];
-		if (ini.Get_String(IniName, "Waypoint", Scen->Waypoint_To_Name(Origin), waypt, sizeof(waypt)) > 0) {
+		const char * waypoint_name = Scen->Waypoint_To_Name(Origin);
+		if (ini.Get_String(IniName, "Waypoint", waypoint_name, waypt, sizeof(waypt)) > 0) {
 			Origin = Scen->Waypoint_From_Name(waypt);
 		}
 
