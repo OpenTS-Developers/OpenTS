@@ -4759,9 +4759,9 @@ int HouseClass::AI_Building(void)
 /// node. A node is started when its queue has no choice, the house owns its prerequisites, a
 /// factory of the house can build it, and it is not an upgrade. WALL nodes and shipyard nodes
 /// waiting for NavalYardTimer are skipped, and so is a structure that first needs a power plant.
-/// A DEFENSE node, or a tower node without a cell, is given a defense only when that defense's
-/// queue has no choice; a tower node that waits keeps the DEFENSE node after it waiting too. No
-/// node is removed here.
+/// A DEFENSE node, or a tower node without a cell, is given a defense only when that defense
+/// could be started at once by the same tests; a tower node that waits keeps the DEFENSE node
+/// after it waiting too. No node is removed here.
 /// </summary>
 void HouseClass::AI_Fill_Free_Queues(void)
 {
@@ -4772,7 +4772,11 @@ void HouseClass::AI_Fill_Free_Queues(void)
 	};
 
 	DynamicVectorClass<BuildingTypeClass const *> owned;
-	bool owned_known = false;
+	for (int building = 0; building < Buildings.Count(); building++) {
+		if (Buildings[building]->House == this && !Buildings[building]->IsInLimbo) {
+			owned.Add(Buildings[building]->Class);
+		}
+	}
 
 	for (int index = Base.Next_Buildable_Index(); index >= 0 && index < Base.Nodes.Count(); index++) {
 		if (Base.Is_Built(index)) {
@@ -4791,7 +4795,7 @@ void HouseClass::AI_Fill_Free_Queues(void)
 		if (node->Type == DEFENSE || tower_node) {
 			// A node that cannot be filled stays until it is first in the plan, which deletes it then.
 			DynamicVectorClass<Cell> * cells = (Base.OuterCells.Count() > 0) ? &Base.OuterCells : NULL;
-			if (AI_Build_Defense(index, cells) == DEFENSE_FILLED) {
+			if (AI_Build_Defense(index, cells, &owned) == DEFENSE_FILLED) {
 				// Filling a node can delete a wall node before it, so the scan starts over.
 				index = Base.Next_Buildable_Index() - 1;
 			} else if (tower_node && index + 1 < Base.Nodes.Count() && Base.Nodes[index + 1].Type == STRUCT_NONE) {
@@ -4801,27 +4805,8 @@ void HouseClass::AI_Fill_Free_Queues(void)
 			continue;
 		}
 
-		// An upgrade waits for its turn so that the structure it goes on is placed first.
 		BuildingTypeClass * b = BuildingTypes[node->Type];
-		ProductionQueueType const queue = b->Production_Queue();
-		if (Production.Choice(queue) != NULL || !b->PowersUpBuilding.empty() || b->Who_Can_Build_Me(true, true, true, this) == NULL) {
-			continue;
-		}
-
-		if (!owned_known) {
-			for (int building = 0; building < Buildings.Count(); building++) {
-				if (Buildings[building]->House == this && !Buildings[building]->IsInLimbo) {
-					owned.Add(Buildings[building]->Class);
-				}
-			}
-			owned_known = true;
-		}
-		if (!AI_Has_Prerequisites(b, owned, owned.Count())) {
-			continue;
-		}
-
-		// The structure waits to be first, which inserts a power plant before it.
-		if (AI_Needs_Power_First(b)) {
+		if (!AI_Can_Start_Ahead(b, owned)) {
 			continue;
 		}
 
@@ -4854,6 +4839,23 @@ bool HouseClass::AI_Site_Naval_Node(BaseNodeClass * node)
 
 	node->CellID = site;
 	return(true);
+}
+
+
+/// <summary>
+/// Reports whether the computer may start a structure of the type ahead of its turn in the base
+/// plan: its queue has no choice, it is not an upgrade, a factory of the house can build it, the
+/// owned structures meet its prerequisites, and it needs no power plant first. An upgrade waits
+/// for its turn so that the structure it goes on is placed first; a structure that needs power
+/// waits so that a power plant is inserted before it.
+/// </summary>
+bool HouseClass::AI_Can_Start_Ahead(BuildingTypeClass * type, DynamicVectorClass<BuildingTypeClass const *> & owned)
+{
+	return(Production.Choice(type->Production_Queue()) == NULL
+		&& type->PowersUpBuilding.empty()
+		&& type->Who_Can_Build_Me(true, true, true, this) != NULL
+		&& AI_Has_Prerequisites(type, owned, owned.Count())
+		&& !AI_Needs_Power_First(type));
 }
 
 
@@ -7916,15 +7918,18 @@ void HouseClass::Calculate_Defense_Values(BuildingClass const * building, int va
 /// need, and gives it a cell -- either one the enemy has been attacking through, or a fresh
 /// spot within the base. Any wall node made redundant by the choice is dropped. Only a defense
 /// whose structure queue has no choice yet is used; for a tower node, the tower's queue must
-/// have none. Otherwise the node is left unchanged.
+/// have none. Ahead of the node's turn, the defense or tower must also pass AI_Can_Start_Ahead,
+/// so that the caller starts it at once. Otherwise the node is left unchanged.
 /// </summary>
 /// <param name="nodeindex">The base node to fill in.</param>
 /// <param name="cells">The threat cells to defend against, or NULL to simply defend the
 /// base.</param>
+/// <param name="ahead">The structures the house owns when the node is filled ahead of its turn,
+/// or NULL when it is the first unbuilt node.</param>
 /// <returns>DEFENSE_FILLED when the node now names a defense, DEFENSE_WAITING when it is left
 /// unchanged until a queue is free, or DEFENSE_UNAVAILABLE when no defense or cell fits and the
 /// caller should remove the node.</returns>
-HouseClass::DefenseFillType HouseClass::AI_Build_Defense(int nodeindex, DynamicVectorClass<Cell> * cells)
+HouseClass::DefenseFillType HouseClass::AI_Build_Defense(int nodeindex, DynamicVectorClass<Cell> * cells, DynamicVectorClass<BuildingTypeClass const *> * ahead)
 {
 	int i;
 
@@ -7975,11 +7980,13 @@ HouseClass::DefenseFillType HouseClass::AI_Build_Defense(int nodeindex, DynamicV
 		}
 	}
 
-	// A defense fills the node only when its structure queue has no choice yet, so that a node
-	// the house cannot start now keeps no type or cell.
-	auto queue_free = [this](BuildingTypeClass const * type) {return(Production.Choice(type->Production_Queue()) == NULL);};
+	// A defense fills the node only when it can be started now, so that a node the house cannot
+	// start keeps no type or cell and another node cannot be given the same defense and cell.
+	auto can_start = [this, ahead](BuildingTypeClass * type) {
+		return(ahead != NULL ? AI_Can_Start_Ahead(type, *ahead) : Production.Choice(type->Production_Queue()) == NULL);
+	};
 	if (arming_tower) {
-		if (!queue_free(BuildingTypes[type_id])) {
+		if (!can_start(BuildingTypes[type_id])) {
 			return(DEFENSE_WAITING);
 		}
 	} else if (air_defenses.Count() + armor_defenses.Count() + ground_defenses.Count() == 0) {
@@ -7988,7 +7995,7 @@ HouseClass::DefenseFillType HouseClass::AI_Build_Defense(int nodeindex, DynamicV
 		bool fits = false;
 		for (DynamicVectorClass<BuildingTypeClass *> const * list : {&air_defenses, &armor_defenses, &ground_defenses}) {
 			for (i = 0; i < list->Count(); i++) {
-				fits = fits || queue_free((*list)[i]);
+				fits = fits || can_start((*list)[i]);
 			}
 		}
 		if (!fits) {
@@ -8143,7 +8150,7 @@ HouseClass::DefenseFillType HouseClass::AI_Build_Defense(int nodeindex, DynamicV
 	// The most needed kind of defense is kept even when only another kind could start now.
 	if (success && !arming_tower) {
 		for (i = defenses->Count() - 1; i >= 0; i--) {
-			if (!queue_free((*defenses)[i])) {
+			if (!can_start((*defenses)[i])) {
 				defenses->Delete_Index(i);
 			}
 		}

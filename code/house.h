@@ -823,7 +823,7 @@ class HouseClass : public AbstractClass
 			DEFENSE_WAITING,
 			DEFENSE_UNAVAILABLE
 		};
-		DefenseFillType AI_Build_Defense(int nodeid, DynamicVectorClass<Cell> * cells);
+		DefenseFillType AI_Build_Defense(int nodeid, DynamicVectorClass<Cell> * cells, DynamicVectorClass<BuildingTypeClass const *> * ahead = NULL);
 		void AI_Build_Wall(void);
 
 		void Clear_Anger(HouseClass const * house);
@@ -1000,6 +1000,7 @@ class HouseClass : public AbstractClass
 		bool Has_Factory_For(ProductionQueueType queue) const;
 		bool Needs_Build_Choice(RTTIType kind) const;
 		bool AI_Needs_Power_First(BuildingTypeClass * type) const;
+		bool AI_Can_Start_Ahead(BuildingTypeClass * type, DynamicVectorClass<BuildingTypeClass const *> & owned);
 		bool Is_Waiting_Naval_Node(BaseNodeClass const & node) const;
 		void AI_Fill_Free_Queues(void);
 		bool AI_Site_Naval_Node(BaseNodeClass * node);

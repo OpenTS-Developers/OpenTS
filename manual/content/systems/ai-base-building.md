@@ -203,7 +203,7 @@ The first unbuilt node waits while its production slot already has a pending str
 
 - stops at a `-2` node and passes over `-3` nodes;
 - skips a node whose [`Prerequisite`](/keys/prerequisite/) list the house's own structures do not meet;
-- sends each `-1` placeholder and tower node without a cell to the [defense planner](#base-defenses), and starts the defense when the planner fills the node. A node the planner cannot fill stays in the list, and is deleted as above only once it is the first unbuilt node. While a tower node waits, the `-1` placeholder right after it waits too;
+- sends each `-1` placeholder and tower node without a cell to the [defense planner](#base-defenses), which fills the node only with a defense, or for a tower node the tower, that passes the other tests in this list, and starts it at once. A node the planner cannot fill stays in the list, and is deleted as above only once it is the first unbuilt node. While a tower node waits, the `-1` placeholder right after it waits too;
 - skips a node whose slot already has a pending structure;
 - skips an upgrade, which waits until it is the first unbuilt node so that the structure it goes on is placed first;
 - skips a structure that would get a [power plant](#power-and-money-interventions) inserted before it, which waits until it is the first unbuilt node;
