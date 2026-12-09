@@ -2740,10 +2740,9 @@ static void Render_Move_Flashes(LayerType layer)
 
 
 /// <summary>
-/// Renders every object in each display layer (and, after the ground layer, the overlay sprites
-/// of placed buildings). Animating terrain and animations are skipped while fog hides them, and
-/// static terrain is left to the cached tile surface. Selection boxes, health bars, pips and
-/// other post-render decorations are drawn after every layer, so no object covers them.
+/// Renders tactical objects in display-layer order. Fog can hide animating terrain and animations,
+/// and static terrain is left to the cached tile surface. Selection boxes, health bars, pips and
+/// other post-render decorations appear in front of objects, with building overlays drawn on top.
 /// </summary>
 /// <param name="forced">Forwarded to each object's Render to force a full redraw.</param>
 void Tactical::Draw_Objects(bool forced)
@@ -2836,29 +2835,23 @@ void Tactical::Draw_Objects(bool forced)
 		if (layer != LAYER_GROUND) {
 			Render_Move_Flashes((LayerType)layer);
 		}
-
-		if (layer == LAYER_GROUND) {
-
-			/*
-			 * The ground layer is finished, so the pieces that hang off a building -- its
-			 * turret, its sand bags, whatever art is attached to it -- are laid over the
-			 * top of it now, before the layers above the ground are drawn.
-			 */
-			for (int bindex = 0; bindex < Buildings.Count(); bindex++) {
-				BuildingClass * bptr = Buildings[bindex];
-				if (bptr->IsDown) {
-					Point2D pixel;
-					if (Coord_To_Pixel(bptr->Render_Coord(), pixel)) {
-						Rect rect = TacticalRect;
-						bptr->Draw_Overlays(pixel, rect);
-					}
-				}
-			}
-		}
 	}
 
 	for (Decorated const & entry : decorated) {
 		entry.Object->Draw_Post_Render(entry.Pixel, TacticalRect);
+	}
+
+	// Draw repair wrenches, power-off icons, selection text and factory cameos last
+	// so selection boxes and health bars cannot cover them.
+	for (int bindex = 0; bindex < Buildings.Count(); bindex++) {
+		BuildingClass * bptr = Buildings[bindex];
+		if (bptr->IsDown) {
+			Point2D pixel;
+			if (Coord_To_Pixel(bptr->Render_Coord(), pixel)) {
+				Rect rect = TacticalRect;
+				bptr->Draw_Overlays(pixel, rect);
+			}
+		}
 	}
 }
 
