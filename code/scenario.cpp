@@ -918,7 +918,7 @@ void Fill_In_Data(void)
 		Map.SidebarClass::Activate(1);
 
 		if (Session.Type == GAME_NORMAL) {
-			Cell view = CELL_NONE;
+			Cell view = Cell((Map.PlayRect.Width + Map.PlayRect.Height) / 2, (Map.PlayRect.Width + Map.PlayRect.Height) / 2);
 			bool flag = Environment.Globals[0];
 			WAYPOINT waypoint = flag ? Scen->AltHome : Scen->Home;
 			if (waypoint >= 0) {
@@ -4210,12 +4210,11 @@ int ScenarioClass::Get_Unique_ID(void)
 
 
 /// <summary>
-/// Fetches the cell that a waypoint is anchored to, or CELL_NONE for a missing waypoint when
-/// must_exist is false.
+/// Fetches the cell that a waypoint is anchored to.
 /// </summary>
 /// <param name="waypoint">The waypoint to look up.</param>
-/// <param name="must_exist">True to stop at an assertion when the waypoint is not placed.</param>
-/// <returns>The waypoint's cell, or CELL_NONE when it is not placed and must_exist is false.</returns>
+/// <returns>Returns with the cell the waypoint occupies.</returns>
+/// <remarks>Only call this routine for a waypoint that has been placed on the map.</remarks>
 Cell ScenarioClass::Get_Waypoint_Cell(WAYPOINT waypoint) const
 {
 	auto waypoint_index = Get_Waypoint_Slot_Position(waypoint);
@@ -4261,9 +4260,17 @@ Coord ScenarioClass::Get_Waypoint_Coord(WAYPOINT waypoint) const
 /// <summary>
 /// Has this waypoint been placed on the map?
 /// </summary>
-/// <returns>bool; Does the waypoint refer to a real cell?</returns>
+/// <param name="waypoint">The waypoint to check.</param>
+/// <returns>True when the waypoint is placed, false when it is not.</returns>
 bool ScenarioClass::Is_Valid_Waypoint(WAYPOINT waypoint) const
 {
+	assert(waypoint >= 0);
+	assert(waypoint < WAYPT_COUNT);
+
+	if (waypoint < 0 || waypoint >= WAYPT_COUNT) {
+		return false;
+	}
+
 	return Try_Get_Waypoint_Slot_Position(waypoint).has_value();
 }
 
@@ -4317,7 +4324,7 @@ void ScenarioClass::Write_Waypoints(CCINIClass & ini) const
 	for (size_t i = 0; i < MapWaypoints.size(); i++) {
 		auto waypoint = MapWaypoints[i];
 
-		snprintf(entry, sizeof(entry), "%d", i);
+		snprintf(entry, sizeof(entry), "%d", waypoint.id);
 		ini.Put_Int(WAYNAME, entry, Cell_To_INI_Value(waypoint.position));
 	}
 }
@@ -4346,6 +4353,11 @@ void ScenarioClass::Set_Waypoint(WAYPOINT waypoint, Cell cell)
 }
 
 
+/// <summary>
+/// Finds the position where a waypoint belongs in the sorted collection.
+/// </summary>
+/// <param name="waypoint">The waypoint to place.</param>
+/// <returns>Returns with the index where the waypoint belongs.</returns>
 std::size_t ScenarioClass::Get_Waypoint_Insertion_Index(WAYPOINT waypoint) const
 {
 	assert(waypoint >= 0);
@@ -4356,6 +4368,11 @@ std::size_t ScenarioClass::Get_Waypoint_Insertion_Index(WAYPOINT waypoint) const
 }
 
 
+/// <summary>
+/// Finds the position of a waypoint in the sorted collection.
+/// </summary>
+/// <param name="waypoint">The waypoint to look up.</param>
+/// <returns>Returns with the position, or nothing when the waypoint is not placed.</returns>
 std::optional<std::size_t> ScenarioClass::Try_Get_Waypoint_Slot_Position(WAYPOINT waypoint) const
 {
 	assert(waypoint >= 0);
@@ -4371,6 +4388,12 @@ std::optional<std::size_t> ScenarioClass::Try_Get_Waypoint_Slot_Position(WAYPOIN
 }
 
 
+/// <summary>
+/// Finds the position of a placed waypoint in the sorted collection.
+/// </summary>
+/// <param name="waypoint">The waypoint to look up.</param>
+/// <returns>Returns with the position.</returns>
+/// <remarks>Only call this routine for a waypoint that has been placed on the map.</remarks>
 std::size_t ScenarioClass::Get_Waypoint_Slot_Position(WAYPOINT waypoint) const
 {
 	auto slot = Try_Get_Waypoint_Slot_Position(waypoint);
@@ -4499,6 +4522,10 @@ char const * ScenarioClass::First_Unused_Waypoint_Name(void) const
 }
 
 
+/// <summary>
+/// Removes every waypoint from the scenario.
+/// This routine is used when the scenario is being torn down to make room for another.
+/// </summary>
 void ScenarioClass::Clear_All_Waypoints()
 {
 	MapWaypoints.clear();
@@ -4507,8 +4534,9 @@ void ScenarioClass::Clear_All_Waypoints()
 
 
 /// <summary>
-/// Carries all active waypoints to or from a save game stream.
-/// During loading, the serialized collection replaces the current collection.</summary>
+/// Carries all placed waypoints to or from a save game stream.
+/// During loading, the serialized collection replaces the current collection.
+/// </summary>
 /// <param name="stream">The save stream carrying the waypoint collection.</param>
 void ScenarioClass::Serialize_All_Waypoints(SaveStreamClass & stream)
 {
@@ -4516,7 +4544,7 @@ void ScenarioClass::Serialize_All_Waypoints(SaveStreamClass & stream)
 	stream.Serialize(count);
 
 	if (stream.Is_Loading()) {
-     if (count < 0 || count > WAYPT_COUNT) {
+		if (count < 0 || count > WAYPT_COUNT) {
 			stream.Fail();
 			return;
 		}
@@ -4524,7 +4552,7 @@ void ScenarioClass::Serialize_All_Waypoints(SaveStreamClass & stream)
 		Clear_All_Waypoints();
 
 		for (int i = 0; i < count; ++i) {
-          MapWaypoint waypoint;
+			MapWaypoint waypoint;
 			stream.Serialize(waypoint.id);
 			stream.Serialize(waypoint.position);
 
@@ -4533,7 +4561,12 @@ void ScenarioClass::Serialize_All_Waypoints(SaveStreamClass & stream)
 				return;
 			}
 
-           Set_Waypoint(waypoint.id, waypoint.position);
+			if (waypoint.id < 0 || waypoint.id >= WAYPT_COUNT) {
+				stream.Fail();
+				return;
+			}
+
+			Set_Waypoint(waypoint.id, waypoint.position);
 		}
 	} else {
 		for (int i = 0; i < MapWaypoints.size(); ++i) {

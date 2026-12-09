@@ -9,8 +9,7 @@ filenames:
 - "*.MPR"
 source_files:
 - code/scenario.cpp
-- code/mapwpt.cpp
-- code/mapwpt.hh
+- code/waypoint.hh
 related:
 - type: format
   id: ini-syntax

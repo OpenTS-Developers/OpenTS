@@ -3096,7 +3096,7 @@ bool DisplayClass::Read_INI(CCINIClass const & ini)
 		Scen->Set_Waypoint(Scen->Home, Cell((PlayRect.Width + PlayRect.Height) / 2, (PlayRect.Width + PlayRect.Height) / 2));
 	}
 
-	Cell homecell = CELL_NONE;
+	Cell homecell = Cell((PlayRect.Width + PlayRect.Height) / 2, (PlayRect.Width + PlayRect.Height) / 2);
 	bool flag = Scen->GlobalFlags[0].Value;
 	WAYPOINT waypoint = flag ? Scen->AltHome : Scen->Home;
 	if (waypoint >= 0) {
