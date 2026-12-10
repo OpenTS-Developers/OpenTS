@@ -175,10 +175,10 @@ When the timer expires while the house is short, each structure that passes all 
 
 The tick ignores the on/off switch. A switched-off structure still takes damage, although it no longer adds to the drain. The drain test reads the structure's type only, so a structure whose drain comes entirely from its plugs is never damaged.
 
-A shortfall wears a base down to `ConditionYellow` and stops there. With a 1-point tick, it destroys nothing. Raising [`MinDamage`](/keys/mindamage/) makes every tick larger, and a tick larger than a structure's remaining strength destroys it.
+A shortfall wears a base down to `ConditionYellow` and stops there. With a 1-point tick, it destroys nothing. The tick's floor is the [`MinDamage`](/keys/mindamage/#scope-warheadtype) on the warhead that [`C4Warhead`](/keys/c4warhead/) names, or the [global value](/keys/mindamage/#scope-global-rules) when that warhead sets none or a negative value. A tick larger than a structure's remaining strength destroys it.
 
-:::caution[Verses cannot soften the tick]
-The tick is not forced damage, so the warhead's [`Verses`](/keys/verses/) table applies. A 1-point hit multiplied by any percentage below 200, including 0, still deals 1 point. Only 200 percent and above increases it. To exempt a structure, give its type [`Immune=yes`](/keys/immune/).
+:::caution[What `Verses` does to the tick]
+The tick is not forced damage, so the warhead's [`Verses`](/keys/verses/) table applies. While the floor in force is above zero, a 1-point hit multiplied by any percentage below 200, including 0, still deals 1 point; only 200 percent and above increases it. With a floor of `0`, a `0%` entry stops the tick. To exempt a structure whatever the floor says, give its type [`Immune=yes`](/keys/immune/).
 :::
 
 ### Production
