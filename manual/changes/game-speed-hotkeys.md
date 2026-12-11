@@ -13,4 +13,4 @@ credit:
 - JoyfulShush
 ---
 
-Two new commands change the game speed during play. For a [`GameSpeed`](/keys/gamespeed/) from `0`, the fastest, to `6`, the slowest, Increase Game Speed steps toward `0` and Decrease Game Speed toward `6`, one step at a time; in a campaign mission or skirmish the change also replaces the player's `GameSpeed` setting, as a pick in the game controls dialog does. Neither command has a key binding until the player sets one, and both do nothing in a multiplayer game.
+Bind keys to speed up or slow down a campaign mission or skirmish one step at a time. Neither command has a default key.
