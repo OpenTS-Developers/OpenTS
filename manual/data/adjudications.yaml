@@ -235,6 +235,12 @@ MaxXYVel:
   "AnimTypeClass::MaxXYVel": {verdict: distinct}
   "VoxelAnimTypeClass::MaxXYVel": {verdict: distinct}
 
+MinDamage:
+  "WarheadTypeClass::MinDamage":
+    verdict: distinct
+    note: A negative value, not only the default, falls back to the value in the [CombatDamage] section.
+  "RulesClass::MinDamage": {verdict: distinct}
+
 MinPlayers:
   "MultiMission::MinPlayers": {verdict: distinct}
 

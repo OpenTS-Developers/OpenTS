@@ -4941,18 +4941,19 @@ class ManualPlaceCommandClass : public CommandClass
 			return(Fetch_String(TXT_MANUAL_PLACE_DESC));
 		}
 
+		// A finished structure is taken before a finished defense, and one already being placed is
+		// skipped, so a second press switches placement to the other.
 		virtual void Execute(void) const {
-			FactoryClass * factory = PlayerPtr->Fetch_Factory(RTTI_BUILDING);
-			if (factory == NULL || !factory->Has_Completed()) {
-				return;
+			TechnoClass * pending = NULL;
+			for (ProductionQueueType queue : Rule->ProductionCategories.Queues_Of(RTTI_BUILDINGTYPE)) {
+				FactoryClass * factory = PlayerPtr->Production.Shared_Factory(queue);
+				if (factory != NULL && factory->Has_Completed() && factory->Get_Object() != NULL && factory->Get_Object()->RTTI == RTTI_BUILDING
+					&& factory->Get_Object() != Map.PendingObjectPtr) {
+					pending = factory->Get_Object();
+					break;
+				}
 			}
-
-			TechnoClass * pending = factory->Get_Object();
-			if (pending == NULL || pending->RTTI != RTTI_BUILDING) {
-				return;
-			}
-
-			if (Map.PendingObjectPtr == pending) {
+			if (pending == NULL) {
 				return;
 			}
 
@@ -4964,6 +4965,12 @@ class ManualPlaceCommandClass : public CommandClass
 			// Drop any superweapon cursor, so that placing the building does not return to it.
 			Map.IsTargettingMode = SUPER_NONE;
 
+			if (Map.PendingObjectPtr != NULL && Map.PendingObjectPtr->RTTI == RTTI_BUILDING) {
+				Map.PendingObjectPtr = NULL;
+				Map.PendingObject = NULL;
+				Map.PendingHouse = HOUSE_NONE;
+				Map.Set_Cursor_Shape(NULL);
+			}
 			PlayerPtr->Manual_Place(builder, (BuildingClass *)pending);
 		}
 };
@@ -4975,12 +4982,13 @@ class ManualPlaceCommandClass : public CommandClass
 /// </summary>
 static void Repeat_Last_Production(RTTIType type, int id)
 {
-	if (id < 0 || !Map.Is_On_Sidebar(type, id)) {
+	TechnoTypeClass const * techno = Fetch_Techno_Type(type, id);
+	if (techno == NULL || !Map.Is_On_Sidebar(type, id)) {
 		return;
 	}
 
 	if (type == RTTI_BUILDINGTYPE) {
-		FactoryClass * factory = PlayerPtr->Fetch_Factory(type);
+		FactoryClass * factory = PlayerPtr->Production.Shared_Factory(techno->Production_Queue());
 		if (factory != NULL && factory->Get_Object() != NULL) {
 			if (factory->Is_Building() || factory->Has_Production_Target()) {
 				Speak(VOX_NO_FACTORY);
@@ -4990,7 +4998,7 @@ static void Repeat_Last_Production(RTTIType type, int id)
 	}
 
 	Speak(type == RTTI_INFANTRYTYPE ? VOX_TRAINING : VOX_BUILDING);
-	OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::PRODUCE, type, id));
+	OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::PRODUCE, techno->Production_Queue(), id));
 }
 
 

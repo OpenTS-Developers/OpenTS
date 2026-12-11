@@ -95,6 +95,7 @@
 #include "builtype.h"
 #include "combat.h"
 #include "dbgprint.h"
+#include "depthshape.h"
 #include "draw.h"
 #include "dsurface.h"
 #include "fog.h"
@@ -436,9 +437,9 @@ void CellClass::Cell_Color(RGBClass & lowcolor, RGBClass & highcolor) const
 		/*
 		 * Tiberium overlays that have a cell animation use the animation's palette color.
 		 */
-		if (otype->CellAnim != NULL) {
-			ShapeSet * shape = (ShapeSet *)otype->CellAnim->Get_Image_Data();
-			highcolor = lowcolor = shape->Get_Color(OverlayData);
+		ShapeSet const * animshape = otype->CellAnim != NULL ? (ShapeSet const *)otype->CellAnim->Get_Image_Data() : NULL;
+		if (animshape != NULL) {
+			highcolor = lowcolor = animshape->Get_Color(OverlayData);
 			return;
 		}
 
@@ -2052,6 +2053,7 @@ void CellClass::Draw_Shroud_Or_Fog_Shape(Point2D const & drawpoint, Rect const &
 	} else {
 		shapes = shadow_shapes;
 	}
+	if (shapes == NULL) return;
 
 	Rect shaperect = shapes->Get_Rect(shapenum);
 
@@ -2123,6 +2125,7 @@ void CellClass::Draw_Fog_Shape(Point2D const & drawpoint, Rect const & cliprect,
 		shapes_loaded = true;
 		shapes = (ShapeSet const *)MFCD::Retrieve("FOG.SHP");
 	}
+	if (shapes == NULL) return;
 
 	Rect shaperect = shapes->Get_Rect(shapenum);
 
@@ -2238,6 +2241,7 @@ void CellClass::Draw_Overlay_Shadow(Point2D const & xpoint, Rect const & cliprec
 	}
 
 	ShapeSet *shape = (ShapeSet *)overlay->Get_Image_Data();
+	if (shape == NULL) return;
 
 	Point2D point = Overlay_Draw_Offset();
 
@@ -2333,7 +2337,8 @@ void CellClass::Draw_Overlay(Point2D const & xpoint, Rect const & cliprect)
 		}
 
 		if (Ramp != RAMP_NONE) {
-			Draw_Shape(*LogicalSurface, *scheme->Converter, tibshape, OverlayData, point, cliprect, (ShapeFlags_Type)(SHAPE_CENTER | SHAPE_WIN_REL | SHAPE_ALPHA | SHAPE_ZWRITE), 0, -2 - yoffset, ZGRAD_GROUND, NORMAL_LIGHT, SlopeZShapes[Ramp - 1]);
+			ShapeDepthShapeClass slopedepth(SlopeZShapes[Ramp - 1], 0);
+			Draw_Shape(*LogicalSurface, *scheme->Converter, tibshape, OverlayData, point, cliprect, (ShapeFlags_Type)(SHAPE_CENTER | SHAPE_WIN_REL | SHAPE_ALPHA | SHAPE_ZWRITE), 0, -2 - yoffset, ZGRAD_GROUND, NORMAL_LIGHT, SlopeZShapes[Ramp - 1] != NULL ? &slopedepth : NULL);
 		} else {
 			Draw_Shape(*LogicalSurface, *scheme->Converter, tibshape, OverlayData, point, cliprect, (ShapeFlags_Type)(SHAPE_CENTER | SHAPE_WIN_REL | SHAPE_ALPHA | SHAPE_ZWRITE), 0, -2 - yoffset, ZGRAD_GROUND, NORMAL_LIGHT);
 		}
@@ -2342,7 +2347,8 @@ void CellClass::Draw_Overlay(Point2D const & xpoint, Rect const & cliprect)
 	} else if (otype->HeapID == OVERLAY_VEINS) {
 		ConvertClass *drawer = ColorSchemes[PlayerPtr->Scheme]->Converter;
 		if (Ramp != RAMP_NONE) {
-			Draw_Shape(*LogicalSurface, *drawer, shape, OverlayData, point, cliprect, (ShapeFlags_Type)(SHAPE_CENTER | SHAPE_WIN_REL | SHAPE_ALPHA | SHAPE_ZWRITE), 0, -2 - yoffset, ZGRAD_GROUND, TileBrightness, SlopeZShapes[Ramp - 1], 0, Point2D(CELL_PIXEL_W, -2));
+			ShapeDepthShapeClass slopedepth(SlopeZShapes[Ramp - 1], 0);
+			Draw_Shape(*LogicalSurface, *drawer, shape, OverlayData, point, cliprect, (ShapeFlags_Type)(SHAPE_CENTER | SHAPE_WIN_REL | SHAPE_ALPHA | SHAPE_ZWRITE), 0, -2 - yoffset, ZGRAD_GROUND, TileBrightness, SlopeZShapes[Ramp - 1] != NULL ? &slopedepth : NULL, Point2D(CELL_PIXEL_W, -2));
 		} else {
 			Draw_Shape(*LogicalSurface, *drawer, shape, OverlayData, point, cliprect, (ShapeFlags_Type)(SHAPE_CENTER | SHAPE_WIN_REL | SHAPE_ALPHA | SHAPE_ZWRITE), 0, -2 - yoffset, ZGRAD_GROUND, TileBrightness);
 		}
@@ -3127,7 +3133,7 @@ Coord CellClass::Closest_Free_Spot(Coord const & xcoord, bool any, bool bridge) 
 		{4,1,2,3},
 	};
 
-	Coord coord = Coord_Whole(xcoord);
+	Coord coord(xcoord.X - (xcoord.X & (CELL_LEPTON_W - 1)), xcoord.Y - (xcoord.Y & (CELL_LEPTON_H - 1)), xcoord.Z);
 
 	/*
 	**	Cells occupied by buildings or vehicles don't have any free spots.
@@ -4626,8 +4632,13 @@ void CellClass::Recalc_Passability(void)
 		}
 	}
 
-	if (Land == LAND_WATER || Land == LAND_BEACH) {
+	if (Land == LAND_WATER) {
 		Passability = PASSABLE_WATER;
+		return;
+	}
+
+	if (Land == LAND_BEACH) {
+		Passability = PASSABLE_BEACH;
 		return;
 	}
 
@@ -4951,8 +4962,8 @@ FacingType CellClass::Bounce_Direction(Coord const & xorigin) const
 	int dx = CellID.X - origin.X;
 	int dy = CellID.Y - origin.Y;
 
-	static FacingType _facing_lookup[5] = { FACING_NONE, FACING_E, FACING_SW, FACING_S, FACING_SE }; /// the index below is not range checked
-	FacingType base_direction = _facing_lookup[(CellID.X - origin.X) + 3 * (CellID.Y - origin.Y)]; /// dx + 3 * dy
+	static FacingType _facing_lookup[9] = { FACING_NW, FACING_N, FACING_NE, FACING_W, FACING_NONE, FACING_E, FACING_SW, FACING_S, FACING_SE };
+	FacingType base_direction = _facing_lookup[(CellID.X - origin.X) + 3 * (CellID.Y - origin.Y) + 4];
 
 	if (dx != 0 && dy != 0) {
 		bool bounce_left;

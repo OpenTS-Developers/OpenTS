@@ -7,6 +7,8 @@ keys:
   - Size
   - SizeLimit
   - IsVehicleTransport
+  - EnterTransportSound
+  - LeaveTransportSound
   - PipScale
   - Pip
   - Loadable
@@ -53,25 +55,29 @@ A vehicle ordered onto a transport that another passenger is boarding moves to a
 
 Several infantry can be sent to a transport that has room for only one of them. Only those that still fit when they arrive get in.
 
-A passenger that passes is taken off the map into the hold. An infantry passenger that is refused steps aside and stands guard.
+A passenger that passes is taken off the map into the hold, and the transport plays its [`EnterTransportSound`](/keys/entertransportsound/). A passenger that is refused on arrival moves off the transport's cell and stands guard.
 
 ## Unloading
 
 A vehicle transport unloads when it deploys, and an aircraft transport lands before it unloads. The [`Passengers`](/keys/passengers/) page gives when a vehicle can deploy and which bridge positions block it.
 
+Each time a passenger gets out onto the map, the transport plays its [`LeaveTransportSound`](/keys/leavetransportsound/).
+
 A vehicle transport first turns its rear toward an open neighboring cell, usually one near its current rear. It does not always pick the nearest open cell. The cell directly ahead is never picked, the cell to the south only when it is almost directly behind, and some other cells only from some facings. If no open cell can be picked, the transport does not unload.
 
 An open cell is one that infantry could walk into, with room for another soldier and no structure, vehicle, other fixed obstacle or enemy in it.
 
-Passengers then leave one at a time. Each passenger tries the eight neighboring cells in turn, starting behind the transport, and takes the first cell it could drive or walk into. Cells under a bridge are skipped. Infantry take one of the spots that let several soldiers share a cell; a vehicle is placed at the center of its cell.
+Passengers then leave one at a time. Each passenger tries the eight neighboring cells in turn, starting behind the transport, and takes the first cell it could drive or walk into whose next cell in the same direction it could also enter. It is placed in the neighboring cell and then moves on into the next one, which leaves the neighboring cell free for the passenger after it. If no neighboring cell has an open cell beyond it, the passenger takes the first neighboring cell it could enter and stays there. Cells under a bridge are never taken. Infantry take one of the spots that let several soldiers share a cell; a vehicle is placed at the center of its cell.
 
-Each passenger that gets out moves into its cell. If the transport is on a team, the passenger joins that team.
+If the transport is on a team, each passenger that gets out joins that team.
 
 If a passenger finds no cell, it goes back aboard and the transport stops unloading. Everyone still aboard stays there.
 
 ## Losing the transport
 
-When a vehicle transport is destroyed, each passenger gets out onto the transport's cell if it could enter that cell. Passengers that cannot are killed with it, so a transport destroyed over water kills every passenger that cannot enter water.
+When a vehicle transport is destroyed, each passenger gets out onto the transport's cell if it could enter that cell. A vehicle passenger that already got out and is driving off the cell does not block the passengers after it. Passengers that cannot enter the cell are killed with the transport, so a transport destroyed over water kills every passenger that cannot enter water.
+
+A passenger that gets out faces the way the transport faced and scatters. A computer player's passenger then joins the transport's team, or hunts if the transport was on no team.
 
 Every passenger is killed when the killing damage was forced or the vehicle fell from a height. Forced damage ignores armor and [`Immune=yes`](/keys/immune/). [Destruction and debris](/systems/destruction-and-debris/#a-vehicle) gives the full order of what a destroyed vehicle does.
 

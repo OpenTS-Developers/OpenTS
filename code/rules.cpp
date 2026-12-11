@@ -199,6 +199,8 @@ RulesClass::RulesClass(void) :
 	IQHarvester(3),
 	IQSellBack(2),
 	AIBaseSpacing(1),
+	AINavalYardAdjacency(20),
+	AINavalYardMinimumWater(128),
 	SilverCrate(CRATE_HEAL_BASE),
 	WoodCrate(CRATE_MONEY),
 	CrateMinimum(1),
@@ -441,6 +443,7 @@ RulesClass::RulesClass(void) :
 	HoverBrake(.03),
 	HoverDampen(.8),
 	PlacementDelay(.05),
+	AISharedQueues(),
 	ExplosiveVoxelDebris(),
 	TireVoxelDebris(NULL),
 	ScrapVoxelDebris(NULL),
@@ -877,6 +880,7 @@ bool RulesClass::Addition(CCINIClass const & ini)
 	Land_Types(ini);
 	IQ(ini);
 
+	Production_Categories(ini);
 	General(ini);
 	Objects(ini);
 	Difficulty(ini);
@@ -1163,6 +1167,27 @@ bool RulesClass::Color_Schemes(CCINIClass const & ini)
 }
 
 
+/// <summary>
+/// Adds the production categories that [ProductionCategories] lists after the ones already
+/// known. A name already known keeps its place.
+/// </summary>
+/// <returns>bool; Does the file list any production category?</returns>
+bool RulesClass::Production_Categories(CCINIClass const & ini)
+{
+	static char const * const SECTION = "ProductionCategories";
+	int const count = ini.Entry_Count(SECTION);
+	for (int index = 0; index < count; index++) {
+		std::string name = ini.Get_String(SECTION, ini.Get_Entry(SECTION, index));
+		strtrim(name.data());
+		name.resize(std::strlen(name.c_str()));
+		if (!name.empty() && ProductionCategories.Add(name) == PRODCAT_NONE) {
+			DebugString("[%s] \"%s\" ignored: the name has a comma or colon, or the list is full.\n", SECTION, name.c_str());
+		}
+	}
+	return(count > 0);
+}
+
+
 /***********************************************************************************************
  * RulesClass::General -- Process the general main game rules.                                 *
  *                                                                                             *
@@ -1235,6 +1260,19 @@ bool RulesClass::General(CCINIClass const & ini)
 		IceBreakingWeight = ini.Get_Float(GENERAL, "IceBreakingWeight", IceBreakingWeight);
 		CliffBackImpassability = ini.Get_Int(GENERAL, "CliffBackImpassability", CliffBackImpassability);
 		PlacementDelay = ini.Get_Float(GENERAL, "PlacementDelay", PlacementDelay);
+		if (ini.Is_Present(GENERAL, "AISharedQueues")) {
+			std::string aisharedqueues = ini.Get_String(GENERAL, "AISharedQueues");
+			AISharedQueues.fill(false);
+			for (char * token = strtok(aisharedqueues.data(), ","); token != NULL; token = strtok(NULL, ",")) {
+				strtrim(token);
+				int const index = Production_Queue_From_Name(ProductionCategories, token).Index();
+				if (index >= 0) {
+					AISharedQueues[index] = true;
+				} else if (*token != '\0') {
+					DebugString("[%s] AISharedQueues: unknown queue name \"%s\", ignored.\n", GENERAL, token);
+				}
+			}
+		}
 		TrackedUphill = ini.Get_Float(GENERAL, "TrackedUphill", TrackedUphill);
 		TrackedDownhill = ini.Get_Float(GENERAL, "TrackedDownhill", TrackedDownhill);
 		WheeledUphill = ini.Get_Float(GENERAL, "WheeledUphill", WheeledUphill);
@@ -1941,6 +1979,8 @@ bool RulesClass::AI(CCINIClass const & ini)
 		IsComputerParanoid = ini.Get_Bool(AI, "Paranoid", IsComputerParanoid);
 		PowerEmergencyFraction = ini.Get_Float(AI, "PowerEmergency", PowerEmergencyFraction);
 		AIBaseSpacing = ini.Get_Int(AI, "AIBaseSpacing", AIBaseSpacing);
+		AINavalYardAdjacency = ini.Get_Int(AI, "AINavalYardAdjacency", AINavalYardAdjacency);
+		AINavalYardMinimumWater = ini.Get_Int(AI, "AINavalYardMinimumWater", AINavalYardMinimumWater);
 		GDIWallDefense = ini.Get_Float(AI, "GDIWallDefense", GDIWallDefense);
 		GDIWallDefenseCoefficient = ini.Get_Float(AI, "GDIWallDefenseCoefficient", GDIWallDefenseCoefficient);
 		NodBaseDefenseCoefficient = ini.Get_Float(AI, "NodBaseDefenseCoefficient", NodBaseDefenseCoefficient);
@@ -2072,6 +2112,7 @@ bool RulesClass::Land_Types(CCINIClass const & ini)
 			"Float",
 			"Amphibious",
 			"Creep",
+			"FloatBeach",
 		};
 
 		GroundType * gptr = &Ground[land];
@@ -2354,6 +2395,8 @@ void RulesClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(HoverBrake);
 	stream.Serialize(HoverDampen);
 	stream.Serialize(PlacementDelay);
+	stream.Serialize(AISharedQueues);
+	stream.Serialize(ProductionCategories);
 	stream.Serialize(ExplosiveVoxelDebris);
 	stream.Serialize(TireVoxelDebris);
 	stream.Serialize(ScrapVoxelDebris);
@@ -2594,6 +2637,8 @@ void RulesClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IQHarvester);
 	stream.Serialize(IQSellBack);
 	stream.Serialize(AIBaseSpacing);
+	stream.Serialize(AINavalYardAdjacency);
+	stream.Serialize(AINavalYardMinimumWater);
 	stream.Serialize(SilverCrate);
 	stream.Serialize(WoodCrate);
 	stream.Serialize(CrateMinimum);
@@ -2894,6 +2939,8 @@ void RulesClass::Compute_CRC(CRCEngine & crc, std::vector<StateHash::Checkpoint>
 	crc(IsComputerParanoid);
 	crc(PowerEmergencyFraction);
 	crc(AIBaseSpacing);
+	crc(AINavalYardAdjacency);
+	crc(AINavalYardMinimumWater);
 	crc(GDIWallDefense);
 	crc(GDIWallDefenseCoefficient);
 	crc(NodBaseDefenseCoefficient);
@@ -2982,6 +3029,15 @@ void RulesClass::Compute_CRC(CRCEngine & crc, std::vector<StateHash::Checkpoint>
 	crc(IceBreakingWeight);
 	crc((int)CliffBackImpassability);
 	crc(PlacementDelay);
+	for (bool shared : AISharedQueues) {
+		crc(shared);
+	}
+	crc(ProductionCategories.Count());
+	for (int category = PRODCAT_FIRST; category < ProductionCategories.Count(); category++) {
+		std::string_view const name = ProductionCategories.Name(ProdCategoryType(category));
+		crc(int(name.size()));
+		crc(name.data(), int(name.size()));
+	}
 	crc(TrackedUphill);
 	crc(TrackedDownhill);
 	crc(WheeledUphill);

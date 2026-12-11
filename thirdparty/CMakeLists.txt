@@ -18,6 +18,43 @@ set(BGFX_CONFIG_RENDERER_WEBGPU OFF CACHE BOOL "" FORCE)
 # The engine links the static CRT, so its dependencies must agree.
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
+# Declare bgfx.cmake's pinned dependencies first so that the declarations here, which
+# apply thirdparty/patches/<dependency>-*.patch, take precedence. Sources supplied
+# through BGFX_DIR, BX_DIR or BIMG_DIR are used unpatched.
+include(FetchContent)
+find_package(Git REQUIRED)
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/bgfx.cmake/CMakeLists.txt" OPENTS_BGFX_CMAKE_LISTS)
+foreach(dependency bx bimg bgfx)
+    string(REGEX MATCH
+        "FetchContent_Declare\\([ \t\r\n]*${dependency}[ \t\r\n]+GIT_REPOSITORY[ \t\r\n]+([^ \t\r\n)]+)[ \t\r\n]+GIT_TAG[ \t\r\n]+([0-9a-f]+)"
+        declaration "${OPENTS_BGFX_CMAKE_LISTS}")
+    if(NOT declaration)
+        message(FATAL_ERROR "No pinned ${dependency} declaration found in thirdparty/bgfx.cmake/CMakeLists.txt")
+    endif()
+    set(repository "${CMAKE_MATCH_1}")
+    set(tag "${CMAKE_MATCH_2}")
+
+    file(GLOB patches "${CMAKE_CURRENT_SOURCE_DIR}/patches/${dependency}-*.patch")
+    set(patch_hashes "")
+    foreach(patch IN LISTS patches)
+        file(SHA256 "${patch}" patch_hash)
+        string(APPEND patch_hashes "${patch_hash}")
+    endforeach()
+    string(SHA256 patch_hash "${patch_hashes}")
+
+    FetchContent_Declare(${dependency}
+        GIT_REPOSITORY "${repository}"
+        GIT_TAG "${tag}"
+        PATCH_COMMAND "${CMAKE_COMMAND}"
+            "-DGIT_EXECUTABLE=${GIT_EXECUTABLE}"
+            "-DPATCH_DIR=${CMAKE_CURRENT_SOURCE_DIR}/patches"
+            "-DDEPENDENCY=${dependency}"
+            "-DPATCH_HASH=${patch_hash}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/apply-patches.cmake"
+        UPDATE_DISCONNECTED TRUE
+    )
+endforeach()
+
 add_subdirectory(bgfx.cmake)
 
 foreach(dependency BGFX BX BIMG)

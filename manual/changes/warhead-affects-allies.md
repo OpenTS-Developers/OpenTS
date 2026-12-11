@@ -17,6 +17,6 @@ credit:
 - CCHyper
 ---
 
-`AffectsAllies=no` in a WarheadType's `rules.ini` section stops that warhead from taking strength off structures, vehicles, infantry and aircraft whose owner counts the damage's source as an ally. Forced damage and healing from an allied source are discarded as well, while the blast's other effects still happen. The key is `yes` by default, so existing warheads behave as before.
+Set `AffectsAllies=no` in a warhead's section in `rules.ini` to spare the attacker's own structures, vehicles, infantry and aircraft, and those of houses it considers allies. The setting also blocks healing and forced damage to those objects.
 
 CCHyper is credited for the Vinifera implementation this follows.

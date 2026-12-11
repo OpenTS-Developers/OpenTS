@@ -63,6 +63,7 @@
 #include "swizzle.h"
 #include "tracker.h"
 #include "voc.h"
+#include "vox.h"
 
 #include "super.hh"
 
@@ -185,6 +186,11 @@ void FactoryClass::AI(void)
 					Set_Rate(0);
 					House->Spend_Money(Balance);
 					Balance = 0;
+
+					// The player's own house releases the object in this same frame, before the sidebar could announce it.
+					if (Object != NULL && Object->RTTI != RTTI_BUILDING && House == PlayerPtr && House->Is_Human_Player()) {
+						Speak(VOX_UNIT_READY);
+					}
 				}
 			}
 		}
@@ -452,18 +458,7 @@ bool FactoryClass::Abandon(void)
 		IsDifferent = true;
 
 		if ( !House->Is_Human_Player()) {
-			if (Object->RTTI == RTTI_INFANTRY) {
-				House->BuildInfantry = INFANTRY_NONE;
-			}
-			if (Object->RTTI == RTTI_UNIT) {
-				House->BuildUnit = UNIT_NONE;
-			}
-			if (Object->RTTI == RTTI_AIRCRAFT) {
-				House->BuildAircraft = AIRCRAFT_NONE;
-			}
-			if (Object->RTTI == RTTI_BUILDING) {
-				House->BuildStructure = STRUCT_NONE;
-			}
+			House->Production.Clear_Choice(Object->Techno_Type_Class()->Production_Queue());
 		}
 
 		/*

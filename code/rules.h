@@ -35,6 +35,7 @@
 #include "ccini.h"
 #include "face.h"
 #include "mission.h"
+#include "prodqueue.h"
 
 #include "anim.hh"
 #include "crate.hh"
@@ -43,6 +44,7 @@
 #include "land.hh"
 #include "mission.hh"
 
+#include <array>
 #include <vector>
 
 class AircraftTypeClass;
@@ -121,6 +123,7 @@ class RulesClass
 		bool Color_Schemes(CCINIClass const & ini);
 
 		bool General(CCINIClass const & ini);
+		bool Production_Categories(CCINIClass const & ini);
 		bool MPlayer(CCINIClass const & ini);
 		bool Heap_Maximums(CCINIClass const & ini);
 
@@ -648,10 +651,19 @@ class RulesClass
 		double HoverDampen;
 
 		/*
-		 * This is how long a factory waits, expressed in minutes, before trying again to
-		 * send out a completed object whose exit was temporarily blocked.
+		 * This is how long a computer house waits, expressed in minutes, before trying again
+		 * to send out a completed object whose exit was temporarily blocked.
 		 */
 		double PlacementDelay;
+
+		/*
+		 * The queue types, indexed by ProductionQueueType::Index(), that a computer house runs
+		 * as one shared queue instead of one queue per factory.
+		 */
+		std::array<bool, ProductionQueueType::COUNT> AISharedQueues;
+
+		// The production categories: the built-in ones and those [ProductionCategories] adds.
+		ProductionCategoryList ProductionCategories;
 
 		/// Unused
 		TypeList<VoxelAnimTypeClass const *> ExplosiveVoxelDebris;
@@ -1697,6 +1709,13 @@ class RulesClass
 		 * buildings of its base when it lays out base nodes.
 		 */
 		int AIBaseSpacing;
+
+		// AINavalYardAdjacency=: the most cells a computer shipyard may stand from a building of its house.
+		int AINavalYardAdjacency;
+
+		// AINavalYardMinimumWater=: the water cells ships must reach from a computer shipyard's site.
+		int AINavalYardMinimumWater;
+
 
 		/*
 		**	The silver and wood crates in solo play will have these powerups.

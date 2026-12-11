@@ -17,7 +17,7 @@ Fire=yes
 ```
 
 :::danger[Ice that gives way becomes open water]
-When a blast breaks cracked ice, the cell turns into open water. A vehicle on it sinks and is stunned, unless its [`MovementZone`](/keys/movementzone/) is one of the amphibious zones. Infantry and landed aircraft on it are taken off the map. Each sinking vehicle and each removed object leaves a wake.
+When a blast breaks cracked ice, the cell turns into open water. A vehicle on it sinks and is stunned, unless its [`MovementZone`](/keys/movementzone/) is `Amphibious`, `AmphibiousCrusher`, `AmphibiousDestroyer`, `Water` or `WaterBeach`. Infantry and landed aircraft on it are taken off the map. Each sinking vehicle and each removed object leaves a wake.
 :::
 
 A player's object normally offers the attack cursor over a destroyable cliff, even when nothing stands there to shoot. An object whose first weapon uses a `Fire=yes` warhead does not. Only the first weapon counts, so a second weapon with an ordinary warhead does not restore the cursor.

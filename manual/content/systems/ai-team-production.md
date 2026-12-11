@@ -353,7 +353,7 @@ The second case is the usual end of a team whose TaskForce the house could not f
 
 Only computer houses order production for their teams. [The base planner](/systems/ai-base-building/) chooses structures. Vehicles, infantry and aircraft each have a separate chooser, and all three work the same way.
 
-Two cases come before the steps below. The vehicle chooser may order a harvester instead when the house is short of harvesters for its refineries. A chooser that already has a type selected and not yet built does nothing.
+Three cases come before the steps below. A chooser does nothing for a production slot while its house owns no factory for the slot that has finished its [buildup](/systems/production/#buildup) and is not being sold. The vehicle chooser may order a harvester instead when the house is short of harvesters for its refineries. A chooser that already has a type selected and not yet built does nothing.
 
 A computer house normally runs the base planner and all three choosers together. When its credits fall below [`AIAlternateProductionCreditCutoff`](/keys/aialternateproductioncreditcutoff/), it alternates between structures and units instead. While structures have their turn, the three choosers run only if the base planner has chosen no structure, or one the house cannot build. In a campaign game no house alternates.
 

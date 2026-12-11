@@ -160,16 +160,18 @@ Every candidate receives the same raw figure and then reduces it separately, so 
 11. **`MaxDamage` ceiling.** The result is capped at [`MaxDamage`](/keys/maxdamage/). The cap applies to each object separately, not to the blast as a whole.
 12. **Strength lost.** The result is taken off the target's strength, but never more than the strength it had. A killing blow therefore counts only the strength the target had left.
 
+Steps 8 and 10 use the warhead's own [`MinDamage`](/keys/mindamage/#scope-warheadtype) when it is zero or higher. An omitted or negative value uses the [global floor](/keys/mindamage/#scope-global-rules) from `[CombatDamage]`.
+
 Steps 3 to 6 apply only to vehicles, infantry, aircraft and structures, so a tree or a veinhole monster skips them.
 
 A tree takes no damage at all unless the warhead is [`Wood=yes`](/keys/wood/).
 
-A blast never deals forced damage. The engine deals forced damage directly, for example when a C4 charge destroys a structure. Forced damage skips step 1 and steps 3 to 11, so of the numbered steps only the web of step 2 and step 12 apply. It still does nothing to an object already at zero strength. Refusals that belong to a particular kind of object also still apply, such as a tree's need for a `Wood=yes` warhead and a harvester's protection under the harvester truce.
+A blast never deals forced damage. The engine deals forced damage directly, for example when a C4 charge destroys a structure. Forced damage skips step 1 and steps 3 to 11, so of the numbered steps only the web of step 2 and step 12 apply. It still does nothing to an object already at zero strength or to one protected by the [warhead's alliance filter](#damage-from-an-allied-source). Refusals that belong to a particular kind of object also still apply, such as a tree's need for a `Wood=yes` warhead and a harvester's protection under the harvester truce.
 
 Unforced damage with no warhead, or any unforced damage in a scenario with [`Inert=yes`](/keys/inert/), does nothing, because step 8 gives zero. An ordinary blast in either case damages nothing and has none of the ground effects below. A [wide-area blast](#the-wide-area-blast) in an `Inert=yes` scenario can still crater the ground at its center.
 
-:::caution[`Verses=0%` is not immunity]
-While `MinDamage` is above zero, a result that rounds down to zero at step 8 becomes one point, so no `Verses` percentage can take a positive figure below one point. A warhead with `0%` against an armor class still deals `MinDamage` to targets of that class near the blast. It stops harming them only from the fourth distance step outward, where the single point divided by the step count rounds down to zero. Small raw figures are barely changed by the table for the same reason: at a raw figure of `1`, every percentage below `200%` gives one point. To make an object type take no damage, set `Immune=yes` on it. With `MinDamage=0`, a `0%` entry does protect its armor class, and small raw figures round down to zero.
+:::caution[What a `0%` `Verses` entry does]
+A `0%` entry leaves damage at zero when the floor in force is zero or lower. With a positive floor, step 8 gives one point. At fewer than four distance steps, the game raises the result to the floor, then applies `MaxDamage`. At four or more distance steps, the one point divides down to zero.
 :::
 
 ### How distance thins the damage
@@ -199,15 +201,15 @@ At `Spread=0` the distance is divided by two instead of by three times `Spread`,
 
 ### Damage from an allied source
 
-An object whose owner counts the damage's source as an ally loses no strength when the warhead sets [`AffectsAllies=no`](/keys/affectsallies/). The source is the object credited with the damage, such as the firer of a shot or the object a blast is credited to. An object's own house counts itself as an ally, so a blast credited to an object deals nothing to it.
+With [`AffectsAllies=no`](/keys/affectsallies/), a hit cannot change the strength of a structure, vehicle, infantryman or aircraft owned by the source's house or a house it considers an ally. The source is the object credited with the hit, such as the firer. If GDI alone declares an alliance with Nod, GDI's warhead spares Nod and Nod's warhead can still damage GDI.
 
-The setting discards the figure whether it would take strength off the object or restore it. Forced damage from an allied source is discarded the same way. Damage that names no source is unaffected by the setting, such as a chain reaction's blast or an ion cannon's.
+The same filter applies to healing and forced damage. A hit with no source or no warhead skips this check. Tiberium chain reactions and ion cannon blasts have no credited source.
 
-The setting applies to structures, vehicles, infantry and aircraft. A blast still has its other effects: [What one blast does besides damage](#what-one-blast-does-besides-damage) lists them, and a [`Webby=yes`](/keys/webby/) warhead still webs allied infantry.
+A blast can still [affect the ground and walls](#what-one-blast-does-besides-damage). A [`Webby=yes`](/keys/webby/) warhead still webs allied infantry.
 
 ## Healing
 
-A weapon with a negative [`Damage=`](/keys/damage/#scope-weapontype) heals. A healing figure skips every reduction above: the prone fraction, the armor multipliers, veteran armor, type immunity, the armor table, distance thinning, `MinDamage` and `MaxDamage`. The target regains the whole figure, up to its type's maximum strength, if it meets **all of:**
+A weapon with a negative [`Damage=`](/keys/damage/#scope-weapontype) heals. A healing figure skips every reduction above: the prone fraction, the armor multipliers, veteran armor, type immunity, the armor table, distance thinning, `MinDamage` and `MaxDamage`. The target regains the whole figure, up to its type's maximum strength, if it passes the [warhead's alliance filter](#damage-from-an-allied-source) and meets **all of:**
 
 - it is less than 8 leptons from the blast, a thirty-second of a cell, so a healing shot repairs only what it hits and nothing beside it;
 - it is not `Immune=yes`;
@@ -215,7 +217,7 @@ A weapon with a negative [`Damage=`](/keys/damage/#scope-weapontype) heals. A he
 
 No trigger event springs from a heal, and the healed object does not fire back at the healer.
 
-Healing also clears every [limpet](/keys/limpetfactor/) mark from a vehicle, infantryman, aircraft or structure. This happens to every such object the blast reached within one and a half cells, before the 8-lepton and immunity tests. A healing blast therefore strips limpet marks from everything around it but repairs only what it hits.
+A healing blast clears every [limpet](/keys/limpetfactor/) mark from each vehicle, infantryman, aircraft or structure it reaches within one and a half cells, provided the target passes the alliance filter. The marks clear before the 8-lepton and immunity tests.
 
 ## What one blast does besides damage
 

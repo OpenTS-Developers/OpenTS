@@ -70,6 +70,7 @@
 #include "ccfile.h"
 #include "cell.h"
 #include "data.h"
+#include "dbgprint.h"
 #include "findmake.h"
 #include "foot.h"
 #include "globals.h"
@@ -91,7 +92,6 @@
 
 #include <algorithm>
 
-void const * BuildingTypeClass::BuildingZShape;
 void const * BuildingTypeClass::PowerOffShapes;
 void const * BuildingTypeClass::WrenchShapes;
 
@@ -245,6 +245,9 @@ BuildingTypeClass::BuildingTypeClass(char const * ininame) :
 	FoundationFace(FACING_NONE),
 	Adjacent(3),
 	ToBuild(RTTI_NONE),
+	IsNaval(false),
+	FactoryCategories(),
+	IsAIParallelProduction(false),
 	ExitCoordinate(0, 0, 0),
 	ExitList(NULL),
 	StartFace(DIR_N),
@@ -549,37 +552,6 @@ void BuildingTypeClass::Init_Anim(BStateType state, int start, int count, int ra
 }
 
 
-/// <summary>
-/// Fetches the depth shape shared by all buildings.
-/// This routine loads the Z shape that buildings are rendered against and biases its
-/// values into the range the depth buffer expects.
-/// </summary>
-void BuildingTypeClass::Fetch_Z_Data(void)
-{
-	if (BuildingZShape != NULL) {
-		delete [] (char*) BuildingZShape;
-		BuildingZShape = NULL;
-	}
-
-	int size = CCFileClass("BUILDNGZ.SHP").Size();
-	BuildingZShape = new char[size];
-	memcpy((void *)BuildingZShape, MFCD::Retrieve("BUILDNGZ.SHP"), size);
-
-	ShapeSet * zshape = (ShapeSet *)BuildingZShape;
-	char * data = (char *)zshape->Get_Data(0);
-	int width = zshape->Get_Width();
-	int height = zshape->Get_Height();
-
-	for (int h = 0; h < height; h++) {
-		for (int w = 0; w < width; w++) {
-			if (data[h * width + w] != 0) {
-				data[h * width + w] -= 39;
-			}
-		}
-	}
-}
-
-
 /***********************************************************************************************
  * BuildingTypeClass::Init -- Performs theater specific initialization.                        *
  *                                                                                             *
@@ -598,7 +570,6 @@ void BuildingTypeClass::Fetch_Z_Data(void)
  *=============================================================================================*/
 void BuildingTypeClass::Init(TheaterType theater)
 {
-	Fetch_Z_Data();
 	PowerOffShapes = MFCD::Retrieve("POWEROFF.SHP");
 	WrenchShapes = MFCD::Retrieve("WRENCH.SHP");
 
@@ -1264,6 +1235,14 @@ bool BuildingTypeClass::Read_INI(CCINIClass const & ini)
 		AuxSound1 = ini.Get_VocType(Name(), "DeploySound", AuxSound1);
 		AuxSound2 = ini.Get_VocType(Name(), "UndeploySound", AuxSound2);
 		ToBuild = ini.Get_RTTIType(Name(), "Factory", ToBuild);
+		IsNaval = ini.Get_Bool(Name(), "Naval", IsNaval);
+		if (ini.Is_Present(Name(), "FactoryCategories")) {
+			std::string const list = ini.Get_String(Name(), "FactoryCategories");
+			FactoryCategories = std::uint16_t(Production_Categories_From_List(Rule->ProductionCategories, list, [this](std::string_view name) {
+				DebugString("[%s] FactoryCategories: unknown category \"%.*s\", ignored.\n", Name(), int(name.size()), name.data());
+			}));
+		}
+		IsAIParallelProduction = ini.Get_Bool(Name(), "AIParallelProduction", IsAIParallelProduction);
 		FreeUnit = ini.Get_Foot_Type(Name(), "FreeUnit", FreeUnit);
 		IsHoverPad = ini.Get_Bool(Name(), "HoverPad", IsHoverPad);
 		IsTemple = ini.Get_Bool(Name(), "IsTemple", IsTemple);
@@ -1760,6 +1739,9 @@ void BuildingTypeClass::Compute_CRC(CRCEngine & crc) const
 	if (FreeUnit != NULL) crc(FreeUnit->Fetch_ID());
 	crc(Adjacent);
 	crc(ToBuild);
+	crc(IsNaval);
+	crc(int(Served_Categories()));
+	crc(IsAIParallelProduction);
 	crc(ExitCoordinate.X);
 	crc(ExitCoordinate.Y);
 	crc(ExitCoordinate.Z);
@@ -1935,6 +1917,9 @@ void BuildingTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(FoundationFace);
 	stream.Serialize(Adjacent);
 	stream.Serialize(ToBuild);
+	stream.Serialize(IsNaval);
+	stream.Serialize(FactoryCategories);
+	stream.Serialize(IsAIParallelProduction);
 	stream.Serialize(ExitCoordinate);
 	// ExitList -- a shared exit table, re-attached by size as this loads.
 	stream.Serialize(StartFace);
@@ -2257,6 +2242,60 @@ bool BuildingTypeClass::Is_Mobile_Deployer(void) const
 bool BuildingTypeClass::Is_Immune_To_EMP(void) const
 {
 	return(IsImmuneToEMP.value_or(IsCoreDefender));
+}
+
+
+/// <summary>
+/// Returns the production categories this type builds, as a mask of 1 << ProdCategoryType, or 0
+/// when it is not a factory. Without FactoryCategories= a Naval=yes vehicle factory builds Naval,
+/// a structure factory builds Default and Defense, and any other factory builds Default.
+/// </summary>
+unsigned BuildingTypeClass::Served_Categories(void) const
+{
+	if (ToBuild == RTTI_NONE) {
+		return(0);
+	}
+	if (FactoryCategories.has_value()) {
+		return(*FactoryCategories);
+	}
+
+	switch (ToBuild) {
+		case RTTI_UNIT:
+		case RTTI_UNITTYPE:
+			return(1u << (IsNaval ? PRODCAT_NAVAL : PRODCAT_DEFAULT));
+
+		case RTTI_BUILDING:
+		case RTTI_BUILDINGTYPE:
+			return((1u << PRODCAT_DEFAULT) | (1u << PRODCAT_DEFENSE));
+
+		default:
+			return(1u << PRODCAT_DEFAULT);
+	}
+}
+
+
+/// <summary>
+/// Reports whether this building is a factory for the queue: one of the categories
+/// Served_Categories() returns, of the kind Factory= names. Queue kinds compare as Factory= is
+/// written, so Factory=Unit never serves the UnitType queue.
+/// </summary>
+bool BuildingTypeClass::Serves_Queue(ProductionQueueType queue) const
+{
+	if (ToBuild == RTTI_NONE || queue.Kind != ToBuild || queue.Category < PRODCAT_FIRST || queue.Category >= PRODCAT_MAX) {
+		return(false);
+	}
+	return((Served_Categories() & (1u << queue.Category)) != 0);
+}
+
+
+/// <summary>
+/// Reports whether this vehicle factory places each vehicle it releases on a free cell beside
+/// its footprint. A WeaponsFactory=yes structure drives them out instead, and a refinery,
+/// weeder, hospital or armory releases them its own way.
+/// </summary>
+bool BuildingTypeClass::Places_Vehicles_Beside(void) const
+{
+	return(ToBuild == RTTI_UNITTYPE && !IsWeaponsFactory && !IsRefinery && !IsWeeder && !IsHospital && !IsArmory);
 }
 
 

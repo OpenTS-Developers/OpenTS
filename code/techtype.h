@@ -26,6 +26,7 @@
 #include "mzone.hh"
 #include "pip.hh"
 #include "speed.hh"
+#include "tzonescan.hh"
 
 class VoxelAnimTypeClass;
 class UnitTypeClass;
@@ -277,6 +278,10 @@ class TechnoTypeClass : public ObjectTypeClass
 		 */
 		bool IsVehicleTransport;
 
+		// Sounds this transport plays when a passenger boards it or unloads from it.
+		VocType EnterTransportSound;
+		VocType LeaveTransportSound;
+
 		/*
 		**	Most objects have the ability to reveal the terrain around themselves.
 		**	This sight range (expressed in cell distance) is specified here. If
@@ -501,6 +506,12 @@ class TechnoTypeClass : public ObjectTypeClass
 		 * follows IsCoreDefender and anything else is not immune.
 		 */
 		std::optional<bool> IsImmuneToEMP;
+
+		// The production category ProductionCategory= names, if set.
+		std::optional<ProdCategoryType> ProductionCategory;
+
+		// TargetZoneScan=: which targets outside its movement zone the object considers when it searches without a range limit.
+		TargetZoneScanType TargetZoneScan;
 
 		/*
 		 * If this object mends itself while it stands on tiberium, then this flag will be
@@ -773,6 +784,7 @@ class TechnoTypeClass : public ObjectTypeClass
 		virtual void Compute_CRC(CRCEngine & crc) const override;
 		bool Is_Two_Shooter(void) const;
 		virtual bool Is_Immune_To_EMP(void) const;
+		virtual ProductionQueueType Production_Queue(void) const override;
 		virtual bool Legal_Placement(Cell const & pos, HouseClass * house) const;
 		virtual int Raw_Cost(void) const;
 		int Max_Passengers(void) const {return(MaxPassengers);}

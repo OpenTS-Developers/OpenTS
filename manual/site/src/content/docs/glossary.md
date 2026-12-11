@@ -129,7 +129,7 @@ Reading a mission as a map is the common error. The two share the word and nothi
 
 The phrase carries two meanings, and both are in use.
 
-The first is a movement class — one of ten descriptions of which terrain and which obstacles count as crossable, named on a type by `MovementZone=`. The second is a region of connected ground. The map is divided into zones once for each movement class, and two cells sit in the same movement zone for a class only where something of that class can travel between them. This is the sense meant when two cells are said to sit in different movement zones, and it is what a wall, a laser fence or a collapsed cliff changes when it is said to rebuild the movement zones.
+The first is a movement class — one of twelve descriptions of which terrain and which obstacles count as crossable, named on a type by `MovementZone=`. The second is a region of connected ground. The map is divided into zones once for each movement class, and two cells sit in the same movement zone for a class only where something of that class can travel between them. This is the sense meant when two cells are said to sit in different movement zones, and it is what a wall, a laser fence or a collapsed cliff changes when it is said to rebuild the movement zones.
 
 What readers get wrong is that a zone means nothing on its own, because it is comparable only within one class. A stretch of land and the water beside it stay two separate movement zones for a tracked vehicle, and become one for a hovercraft. The claim that two cells share a movement zone therefore means nothing until the class is named as well. [The zone map](/systems/movement-and-terrain/#the-zone-map) owns both meanings.
 

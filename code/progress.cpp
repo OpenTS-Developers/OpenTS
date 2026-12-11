@@ -180,7 +180,7 @@ void ProgressScreenClass::Set_Graphic_Data(const char * progbar, const char * ba
 		if (Shape != NULL) {
 			ycenter = Shape->Get_Height() / 2;
 		}
-		if (PlayerCount == 1) {
+		if (PlayerCount == 1 || Shape == NULL) {
 			pt = Point2D(HiddenSurface->Get_Width() / 2, (HiddenSurface->Get_Height() / 2) - ycenter - 20);
 		} else {
 			rect = Shape->Get_Rect(0);

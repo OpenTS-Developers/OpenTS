@@ -36,6 +36,7 @@ keys:
   - TargetSpecialThreatCoefficientDefault
   - TargetStrengthCoefficient
   - TargetStrengthCoefficientDefault
+  - TargetZoneScan
   - ThreatPosed
   - Verses
   - WebDuration
@@ -202,21 +203,21 @@ The engine tests each candidate against these rows in order and rejects it at th
 | It has not yet entered the playable area | Reinforcements still crossing in from off the map are not targeted |
 | Its current mission sets [`NoThreat=yes`](/keys/nothreat/) | |
 | It is more than 20 leptons below ground level | A cell is 256 leptons across |
-| It is in a different [movement zone](/glossary/#movement-zone) | A ring scan tests the cell and a whole-map scan tests the candidate. Neither test runs for a range scan, or when the scanning object is a building or an aircraft |
+| It is in a different [movement zone](/glossary/#movement-zone) | A ring scan tests the cell and a whole-map scan tests the candidate. Neither test runs for a range scan, or when the scanning object is a building or an aircraft. The whole-map test can let such a candidate through when this object's type sets [`TargetZoneScan`](/keys/targetzonescan/) |
 | It is an ally | Unless this object heals or is an engineer and the ally is damaged. A healer also rejects an allied aircraft that is airborne or standing in a building's cell, and an ally of a kind it does not mend. A berzerk infantry skips this row and attacks whatever is near it. Infantry goes berzerk through the [Go Berzerk](/mapping/actions/taction-go-berzerk/) trigger action or [team mission](/mapping/missions/tmission-berzerk/), or from damage when its type is [`Cyborg=yes`](/keys/cyborg/) under [`BerzerkAllowed=yes`](/keys/berzerkallowed/) |
 | Harvester immunity is on and its type is listed in [`HarvesterUnit`](/keys/harvesterunit/) | Immunity comes from the multiplayer harvester truce or from a scenario's [`HarvesterImmune`](/keys/harvesterimmune/) setting |
 | It is beyond the scan radius | Or, when the scan uses weapon range, out of range of the weapon chosen against it |
 | Campaigns only, when the scanning house is the player's: the candidate is not the player's, the player has never discovered it, and it is not an aircraft | A computer house's campaign scan skips this row |
 | It is a building whose type sets [`InvisibleInGame=yes`](/keys/invisibleingame/) | |
 | Its kind is not among the wanted kinds | A landed aircraft counts as a vehicle. So does a building that can undeploy into a vehicle, unless it is a construction yard |
-| Skirmish and multiplayer only: its house's country sets [`MultiplayPassive=yes`](/keys/multiplaypassive/) | Unless the match lets objects attack neutral houses |
+| Skirmish and multiplayer only: its house's country sets [`MultiplayPassive=yes`](/keys/multiplaypassive/) | Unless the match lets objects attack neutral houses and the candidate's primary weapon has a range above zero |
 | Its type sets [`LegalTarget=no`](/keys/legaltarget/) | |
 | It is an `IsTrain=yes` type and this object is a vehicle thief | |
 | It is a [`Disguised=yes`](/keys/disguised/) infantry | Unless this object's type sets [`DetectDisguise=yes`](/keys/detectdisguise/), or [`AIDetectDisguise=yes`](/keys/aidetectdisguise/) is set and the scanning house is computer-controlled |
 | This object's primary projectile is `AG=no` and the candidate is at ground level | This rejects every ground object, not only landed aircraft. It reads the primary slot even when the secondary would be fired |
 | The scan asked for civilians | |
 | The scan is limited to capturable buildings and this is not a [`Capturable=yes`](/keys/capturable/) building | |
-| A human-owned object outside a team is looking at a building that cannot shoot back | That is a building with no weapon in its first slot, or one whose weapon has no range. Engineers are exempt, and so is a building that can undeploy into a vehicle |
+| A human-owned object outside a team is looking at a building with no primary weapon | Engineers are exempt, and so is a building that can undeploy into a vehicle |
 | This object is an engineer and the candidate is not a building, or is an ally above [`ConditionRed`](/keys/conditionred/), or is an ally that costs nothing | |
 | The scan is limited to Tiberium processors and the candidate's [`Storage`](/keys/storage/) is zero | |
 | Both stand in bridge cells, and only one of the two is up on the bridge | |
@@ -409,7 +410,7 @@ Two settings named for threat play no part in choosing a target.
 ## Campaign and skirmish differences
 
 - The undiscovered-target rejection applies only in campaigns.
-- The `MultiplayPassive` rejection applies only outside campaigns. A [launch file](/formats/spawn-ini/) can lift it, and a neutral house is then scanned like any other. A player's units outside a team still ignore buildings that cannot shoot back, so they attack the armed part of a neutral base and leave the rest.
+- The `MultiplayPassive` rejection applies only outside campaigns. A [launch file](/formats/spawn-ini/) can lift it for a neutral object whose primary weapon has a range above zero. Every house still skips a neutral object that is unarmed or whose weapon has no range, so units attack the armed part of a neutral base and leave the rest.
 - An aircraft on Hunt first scans for Tiberium processors only outside campaigns.
 - Harvester immunity comes from the multiplayer lobby's harvester truce outside campaigns, and from a scenario's `HarvesterImmune` setting in campaigns.
 - Outside campaigns, [`MPLAYER.INI`](/formats/multiplayer-rules/) can rewrite a warhead's `Verses`, which changes every effectiveness term that uses that warhead.

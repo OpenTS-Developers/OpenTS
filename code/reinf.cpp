@@ -99,7 +99,7 @@ static bool _Pop_Group_Out_Of_Object(FootClass * group, TechnoClass * object)
 			**	The infantry just walks out of a building.
 			*/
 			case RTTI_BUILDING:
-				if (object->Exit_Object(todo) != 2) {
+				if (object->Exit_Object(todo) != EXIT_LEFT) {
 					delete todo;
 				} else {
 					object->Transmit_Message(RADIO_OVER_OUT);

@@ -4808,7 +4808,7 @@ ScenarioState MapGeneratorClass::Init_Map(bool full_init, CCINIClass * scenario)
 
 	if (RMGCallback != NULL) RMGCallback();
 
-	delete RMGCellData;
+	delete [] RMGCellData;
 
 	RMGCellData = new MapRegionClass::CellData[MapCellStride * MapCellStride];
 

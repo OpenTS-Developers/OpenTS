@@ -208,7 +208,7 @@ When a structure drops below half strength or below `ConditionRed`, the game rea
 
 A soldier that is not an engineer has an effect at the structure only when it is `Agent=yes`. EVA announces the infiltration when the spy belongs to a player-controlled house, and the spy's house is recorded as spying on that structure. There is no alliance test. Capturing a structure clears the capturing house's spy record on it.
 
-When the spying player selects a spied structure, it shows the same status display and health pips as an allied structure. A spied factory also shows the cameo of whatever it is producing.
+When the spying player selects a spied structure, it shows the same status display and health pips as an allied structure. A spied factory also shows the cameo of whatever it is producing. A construction yard producing a structure and a defense at once shows both cameos side by side.
 
 Spying on a [`Radar=yes`](/keys/radar/) structure also marks the whole owning house as radar-spied. While that mark stands, the spying player sees whatever the victim's objects see. The mark is recalculated only when a spied radar structure is destroyed, or captured by a house that had spied on it.
 

@@ -25,6 +25,7 @@ Each command is checked again when it runs. A command that fails is ignored, and
 
 - The sending player exists.
 - A production order names an existing vehicle, infantry, aircraft, or structure type.
+- A production order names an existing [production category](/systems/production/#production-categories). An order for a particular type names that type's category.
 - A superweapon strike names one of the sender's superweapons.
 - A mission order names a defined mission, or none.
 - An alliance names an existing player.

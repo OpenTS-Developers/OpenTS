@@ -93,6 +93,7 @@
 #include "incdec.h"
 #include "infatype.h"
 #include "movie.h"
+#include "prodqueue.h"
 #include "scheme.h"
 #include "shapipe.h"
 #include "side.h"
@@ -886,8 +887,44 @@ const char * _mzones[MZONE_COUNT] = {
 	"Subterannean",
 	"Infantry",
 	"InfantryDestroyer",
-	"Fly"
+	"Fly",
+	"Water",
+	"WaterBeach"
 };
+
+
+/// <summary>
+/// Returns the category of the list that the entry names, or the default when the entry is
+/// absent or names no category.
+/// </summary>
+ProdCategoryType CCINIClass::Get_ProdCategoryType(char const * section, char const * entry, ProdCategoryType defvalue, ProductionCategoryList const & categories) const
+{
+	ProdCategoryType const category = categories.Find(Get_String(section, entry));
+	return((category != PRODCAT_NONE) ? category : defvalue);
+}
+
+
+/// <summary>
+/// Fetches a TargetZoneScan= value: Same, InRange or Any, in any letter case. Returns defvalue
+/// when the entry is missing or has another value.
+/// </summary>
+TargetZoneScanType CCINIClass::Get_TargetZoneScanType(char const * section, char const * entry, TargetZoneScanType defvalue) const
+{
+	static char const * const _names[TZST_COUNT] = {
+		"Same",
+		"InRange",
+		"Any",
+	};
+	char buffer[32];
+
+	Get_String(section, entry, "", buffer, sizeof(buffer));
+	for (int index = 0; index < ARRAY_SIZE(_names); index++) {
+		if (!strcmpi(buffer, _names[index])) {
+			return(TargetZoneScanType)(index);
+		}
+	}
+	return(defvalue);
+}
 
 
 /// <summary>
