@@ -13,6 +13,7 @@
 
 #pragma once
 
+#include "detmath.h"
 #include "vector3.h"
 
 #include <cmath>
@@ -70,8 +71,8 @@ class Quaternion
 
 inline Quaternion::Quaternion(const Vector3 & axis,float angle)
 {
-	float s = std::sin((double)(angle/2));
-	float c = std::cos((double)(angle/2));
+	float s = DetMath::sin((double)(angle/2));
+	float c = DetMath::cos((double)(angle/2));
 	X = s * axis[0];
 	Y = s * axis[1];
 	Z = s * axis[2];

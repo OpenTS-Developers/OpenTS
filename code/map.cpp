@@ -166,17 +166,19 @@ CellClass BlubCell;
  * grouping, hierarchical path gating, and every reachability flood in the game.
  */
 int MZonePassability[MZONE_COUNT][PASSABLE_COUNT] = {
-	/// LAND                CRUSH                 BLOCKED               WATER                 PARTIALLY_BLOCKED     NO                    OUTSIDE
-	{ TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	/// NORMAL
-	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	/// CRUSHER
-	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	/// DESTROYER
-	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	/// AMPHIBIOUS_DESTROYER
-	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	/// AMPHIBIOUS_CRUSHER
-	{ TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	/// AMPHIBIOUS
-	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_ILLEGAL },	/// SUBTERANNEAN
-	{ TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	/// INFANTRY
-	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	/// INFANTRY_DESTROYER
-	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_ILLEGAL },	/// FLYER
+	// LAND                 CRUSH                 BLOCKED               BEACH                 WATER                 PARTIALLY_BLOCKED     NO                    OUTSIDE
+	{ TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	// NORMAL
+	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	// CRUSHER
+	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	// DESTROYER
+	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	// AMPHIBIOUS_DESTROYER
+	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	// AMPHIBIOUS_CRUSHER
+	{ TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	// AMPHIBIOUS
+	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_ILLEGAL },	// SUBTERANNEAN
+	{ TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	// INFANTRY
+	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	// INFANTRY_DESTROYER
+	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_ILLEGAL },	// FLYER
+	{ TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	// WATER
+	{ TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	// WATER_BEACH
 };
 
 
@@ -649,7 +651,6 @@ void MapClass::Free_Cells(void)
 		CellClass * cptr = Array[i];
 		if (cptr != NULL) {
 			cptr->BridgeDeckCell = NULL;
-			cptr->UnusedCell = 0;
 		}
 	}
 
@@ -759,7 +760,6 @@ void MapClass::Set_Map_Dimensions(Rect const & rect, bool reset_cells, int cell_
 		while (cptr != NULL) {
 			*cells = *cptr;
 			cells->BridgeDeckCell = NULL;
-			cells->UnusedCell = NULL;
 			cptr = Iterate();
 			cellcount++;
 			cells++;
@@ -1315,7 +1315,6 @@ int MapClass::Overpass(void)
 	iter = Iterate();
 	while (iter) {
 
-		iter->UnusedCell = NULL;
 		iter->Init_Drawer();
 		iter->IsAnimAttached = false;
 
@@ -7388,7 +7387,7 @@ bool MapClass::Crack_Ice(CellClass * cellptr, FootClass * object)
 					TacticalMap->Register_Dirty_Area(dirty);
 
 					if (Rule->IceCrackSounds.Count() > 0) {
-						Sound_Effect((VocType)Rule->IceCrackSounds.Pick(Scen->RandomNumber()));
+						Sound_Effect((VocType)Rule->IceCrackSounds.Pick(NonCriticalRandomNumber()));
 					}
 				}
 				return(false);
@@ -7492,7 +7491,7 @@ bool MapClass::Break_Ice(CellClass * cellptr, FootClass * object)
 					if (foot != NULL) {
 						MZoneType mzone = foot->TClass->MZone;
 						if (foot->RTTI != RTTI_AIRCRAFT && foot->RTTI != RTTI_INFANTRY) {
-							if (mzone != MZONE_AMPHIBIOUS_DESTROYER && mzone != MZONE_AMPHIBIOUS_CRUSHER && mzone != MZONE_AMPHIBIOUS) {
+							if (mzone != MZONE_AMPHIBIOUS_DESTROYER && mzone != MZONE_AMPHIBIOUS_CRUSHER && mzone != MZONE_AMPHIBIOUS && mzone != MZONE_WATER && mzone != MZONE_WATER_BEACH) {
 								foot->IsSinking = true;
 								foot->Stun();
 								new AnimClass(Rule->Wake, foot->PositionCoord);
@@ -10374,8 +10373,8 @@ void MapClass::Register_Zone_Connection_Entries(ZoneConnectionClass & connection
 			return;
 		}
 
-		newcell1 = Follow_Path(enter1, tube1->Count, tube1->Dirs);
-		newcell2 = Follow_Path(enter2, tube2->Count, tube2->Dirs);
+		newcell1 = Follow_Path(enter1, (int)tube1->Dirs.size(), tube1->Dirs.data());
+		newcell2 = Follow_Path(enter2, (int)tube2->Dirs.size(), tube2->Dirs.data());
 	} else {
 		IsometricTileType bridge_set = cell1ptr->Is_Tile_Bridge() ? IsometricTileTypeClass::BridgeSet : IsometricTileTypeClass::TrainBridgeSet;
 		FacingType dir = BridgeSideFacings[cell1ptr->ITType - bridge_set];
@@ -11138,44 +11137,6 @@ void MapClass::Register_Subzone_Connection(ZoneConnectionClass * connection)
 			conn2.IsCrossBlock = false;
 			SubzoneTracking[i][sidx2].Connections.Add(conn2);
 		}
-	}
-}
-
-/// <summary>
-/// Hands every wall on the map to a house.
-/// A wall overlay carries no owner of its own, so this routine gives each one to whichever
-/// house has the nearest building capable of owning walls. Walls that arrive as plain terrain
-/// end up belonging to somebody rather than to nobody at all.
-/// </summary>
-void MapClass::Initialize_Wall_Ownership(void)
-{
-	Reset_Iterator();
-	CellClass * cellptr = MapClass::Iterate();
-
-	while (cellptr != NULL) {
-		if (cellptr->Overlay != OVERLAY_NONE) {
-			if (OverlayTypes[cellptr->Overlay]->IsWall) {
-				int bestindex = -1;
-				int index = 0;
-				int bestdist = 0x7FFFFFFF;
-
-				for (index = 0; index < Buildings.Count(); index++) {
-					BuildingClass * bptr = Buildings[index];
-					int dist = bptr->Distance(cellptr);
-					if (bptr->IsActive && bptr->IsDown && bptr->House->Class->IsWallOwner) {
-						if (bestindex == -1 || dist < bestdist) {
-							bestdist = dist;
-							bestindex = index;
-						}
-					}
-				}
-
-				if (bestindex != -1) {
-					cellptr->Owner = Buildings[bestindex]->House->HeapID;
-				}
-			}
-		}
-		cellptr = Iterate();
 	}
 }
 

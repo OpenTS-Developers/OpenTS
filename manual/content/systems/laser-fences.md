@@ -84,7 +84,7 @@ A run is live only while both of its posts meet **all of** these:
 
 If either post fails a test, the whole run goes slack. No segment in between is removed.
 
-When a run goes live, every vehicle, aircraft and infantryman standing in one of its cells is destroyed. A vehicle, aircraft or infantryman that later enters a live cell is destroyed the same way. Each victim takes damage equal to its current strength through [`C4Warhead`](/keys/c4warhead/), and the segment counts as the attacker. The damage is forced, so neither armor nor [`Immune=yes`](/keys/immune/) reduces it. An infantryman killed by a segment dies as with [`InfDeath=5`](/keys/infdeath/), whatever the warhead sets.
+A live segment deals damage equal to the current strength of each vehicle, aircraft or infantryman in its cell when the run energizes or when the object enters it. The segment is the source and [`C4Warhead`](/keys/c4warhead/) supplies the warhead. The damage is forced, so neither armor nor [`Immune=yes`](/keys/immune/) reduces it. With [`AffectsAllies=no`](/keys/affectsallies/) on that warhead, the segment spares its own house's objects and those of its house's allies. An infantryman killed by a segment dies as with [`InfDeath=5`](/keys/infdeath/), whatever the warhead sets.
 
 ### What a live run stops
 
@@ -205,7 +205,7 @@ The `Inviso=yes` line check applies only the first exemption, so an `IgnoresFire
 
 ### Damage while the wall is up
 
-A raised section never takes damage. Instead, the incoming damage, before armor, is multiplied by [`DamageToFirestormDamageCoefficient`](/keys/damagetofirestormdamagecoefficient/) and taken off the countdown of the house's first `Type=Firestorm` superweapon, never below zero. For a house a human is playing, firing on the wall therefore shortens how long it stays up. It does not open a hole.
+A raised section keeps its strength when hit. For a house a human is playing, a hit that passes the [warhead's alliance filter](/systems/warheads/#damage-from-an-allied-source) can shorten how long the wall stays up. The incoming damage, before armor, is multiplied by [`DamageToFirestormDamageCoefficient`](/keys/damagetofirestormdamagecoefficient/) and taken off the countdown of the house's first `Type=Firestorm` superweapon, down to a minimum of zero.
 
 Every section takes damage like any other structure while the wall is down.
 

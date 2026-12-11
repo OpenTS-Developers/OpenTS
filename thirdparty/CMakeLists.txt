@@ -18,7 +18,53 @@ set(BGFX_CONFIG_RENDERER_WEBGPU OFF CACHE BOOL "" FORCE)
 # The engine links the static CRT, so its dependencies must agree.
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
+# Declare bgfx.cmake's pinned dependencies first so that the declarations here, which
+# apply thirdparty/patches/<dependency>-*.patch, take precedence. Sources supplied
+# through BGFX_DIR, BX_DIR or BIMG_DIR are used unpatched.
+include(FetchContent)
+find_package(Git REQUIRED)
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/bgfx.cmake/CMakeLists.txt" OPENTS_BGFX_CMAKE_LISTS)
+foreach(dependency bx bimg bgfx)
+    string(REGEX MATCH
+        "FetchContent_Declare\\([ \t\r\n]*${dependency}[ \t\r\n]+GIT_REPOSITORY[ \t\r\n]+([^ \t\r\n)]+)[ \t\r\n]+GIT_TAG[ \t\r\n]+([0-9a-f]+)"
+        declaration "${OPENTS_BGFX_CMAKE_LISTS}")
+    if(NOT declaration)
+        message(FATAL_ERROR "No pinned ${dependency} declaration found in thirdparty/bgfx.cmake/CMakeLists.txt")
+    endif()
+    set(repository "${CMAKE_MATCH_1}")
+    set(tag "${CMAKE_MATCH_2}")
+
+    file(GLOB patches "${CMAKE_CURRENT_SOURCE_DIR}/patches/${dependency}-*.patch")
+    set(patch_hashes "")
+    foreach(patch IN LISTS patches)
+        file(SHA256 "${patch}" patch_hash)
+        string(APPEND patch_hashes "${patch_hash}")
+    endforeach()
+    string(SHA256 patch_hash "${patch_hashes}")
+
+    FetchContent_Declare(${dependency}
+        GIT_REPOSITORY "${repository}"
+        GIT_TAG "${tag}"
+        PATCH_COMMAND "${CMAKE_COMMAND}"
+            "-DGIT_EXECUTABLE=${GIT_EXECUTABLE}"
+            "-DPATCH_DIR=${CMAKE_CURRENT_SOURCE_DIR}/patches"
+            "-DDEPENDENCY=${dependency}"
+            "-DPATCH_HASH=${patch_hash}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/apply-patches.cmake"
+        UPDATE_DISCONNECTED TRUE
+    )
+endforeach()
+
 add_subdirectory(bgfx.cmake)
+
+foreach(dependency BGFX BX BIMG)
+    get_directory_property(OPENTS_${dependency}_DIR DIRECTORY bgfx.cmake DEFINITION ${dependency}_DIR)
+    set(OPENTS_${dependency}_DIR "${OPENTS_${dependency}_DIR}" PARENT_SCOPE)
+endforeach()
+
+set(MINIZ_ROOT "${OPENTS_BIMG_DIR}/3rdparty/tinyexr/deps")
+add_library(opents_miniz STATIC "${MINIZ_ROOT}/miniz/miniz.c")
+target_include_directories(opents_miniz PUBLIC "${MINIZ_ROOT}")
 
 # These libraries support the disabled texture tools and are not linked into OpenTS.
 set_target_properties(bimg_decode bimg_encode PROPERTIES EXCLUDE_FROM_ALL TRUE)
@@ -100,6 +146,31 @@ add_library(lzo STATIC ${LZO_SOURCES})
 target_include_directories(lzo
     PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/lzo/include"
     PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/lzo/src"
+)
+
+#
+# ---------------------------------------------------------
+# musl math (sin, cos, atan2 and the rest for the simulation)
+# ---------------------------------------------------------
+#
+# A vendored copy of musl's math sources; docs/BUILDING.md records why. The C runtimes of
+# the Win32 and x64 builds round some results differently, which desyncs a match between
+# them, so the engine calls these through code/detmath.h instead. The shim directory stands
+# in for musl's internal headers and comes first, so the sources never see the runtime's
+# <math.h>.
+file(GLOB MUSL_MATH_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/musl/src/math/*.c")
+add_library(muslmath STATIC ${MUSL_MATH_SOURCES})
+target_include_directories(muslmath PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/musl/shim"
+    "${CMAKE_CURRENT_SOURCE_DIR}/musl/src/math"
+)
+
+# Fusing a multiply and an add changes the rounding, so it is never allowed here. clang-cl
+# ignores -ffp-contract=off unless it is passed through /clang:.
+target_compile_options(muslmath PRIVATE
+    $<$<C_COMPILER_ID:MSVC>:/fp:precise /W0>
+    $<$<AND:$<C_COMPILER_ID:Clang>,$<STREQUAL:${CMAKE_C_COMPILER_FRONTEND_VARIANT},MSVC>>:/clang:-ffp-contract=off -w>
+    $<$<AND:$<C_COMPILER_ID:Clang>,$<NOT:$<STREQUAL:${CMAKE_C_COMPILER_FRONTEND_VARIANT},MSVC>>>:-ffp-contract=off -w>
 )
 
 #

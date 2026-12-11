@@ -70,6 +70,7 @@
 #include "ccfile.h"
 #include "cell.h"
 #include "data.h"
+#include "dbgprint.h"
 #include "findmake.h"
 #include "foot.h"
 #include "globals.h"
@@ -91,7 +92,6 @@
 
 #include <algorithm>
 
-void const * BuildingTypeClass::BuildingZShape;
 void const * BuildingTypeClass::PowerOffShapes;
 void const * BuildingTypeClass::WrenchShapes;
 
@@ -100,7 +100,7 @@ BSurface * CloakingSurface;
 /// <summary>
 /// Releases shape data that this type loaded through the file layer.
 /// </summary>
-static void Free_Demand_Loaded_Shape(void const *& data)
+static void Free_Uncached_Shape(void const *& data)
 {
 	delete [] (char *)data;
 	data = NULL;
@@ -245,6 +245,9 @@ BuildingTypeClass::BuildingTypeClass(char const * ininame) :
 	FoundationFace(FACING_NONE),
 	Adjacent(3),
 	ToBuild(RTTI_NONE),
+	IsNaval(false),
+	FactoryCategories(),
+	IsAIParallelProduction(false),
 	ExitCoordinate(0, 0, 0),
 	ExitList(NULL),
 	StartFace(DIR_N),
@@ -336,7 +339,6 @@ BuildingTypeClass::BuildingTypeClass(char const * ininame) :
 	CloakRadiusInCells(20),
 	IsDemandLoad(false),
 	IsDemandLoadBuildup(false),
-	IsFreeBuildup(false),
 	IsThreatRatingNode(false),
 	ProduceCashStartup(0),
 	IsProduceCashStartupOneTime(false),
@@ -345,7 +347,8 @@ BuildingTypeClass::BuildingTypeClass(char const * ininame) :
 	ProduceCashBudget(0),
 	IsProduceCashResetOnCapture(false),
 	GateUpSound(VOC_NONE),
-	GateDownSound(VOC_NONE)
+	GateDownSound(VOC_NONE),
+	IsWallOwner(true)
 {
 	Create_ID();
 	BuildingTypes.Add(this);
@@ -383,10 +386,10 @@ BuildingTypeClass::BuildingTypeClass(char const * ininame) :
 BuildingTypeClass::~BuildingTypeClass(void)
 {
 	if (IsDemandLoad && ImageData != NULL) {
-		Free_Demand_Loaded_Shape(ImageData);
+		Free_Uncached_Shape(ImageData);
 	}
 	if (IsDemandLoadBuildup && BuildupData != NULL) {
-		Free_Demand_Loaded_Shape(BuildupData);
+		Free_Uncached_Shape(BuildupData);
 	}
 	Detach_This_From_All(this, true);
 	BuildingTypes.Delete(this);
@@ -549,37 +552,6 @@ void BuildingTypeClass::Init_Anim(BStateType state, int start, int count, int ra
 }
 
 
-/// <summary>
-/// Fetches the depth shape shared by all buildings.
-/// This routine loads the Z shape that buildings are rendered against and biases its
-/// values into the range the depth buffer expects.
-/// </summary>
-void BuildingTypeClass::Fetch_Z_Data(void)
-{
-	if (BuildingZShape != NULL) {
-		delete [] (char*) BuildingZShape;
-		BuildingZShape = NULL;
-	}
-
-	int size = CCFileClass("BUILDNGZ.SHP").Size();
-	BuildingZShape = new char[size];
-	memcpy((void *)BuildingZShape, MFCD::Retrieve("BUILDNGZ.SHP"), size);
-
-	ShapeSet * zshape = (ShapeSet *)BuildingZShape;
-	char * data = (char *)zshape->Get_Data(0);
-	int width = zshape->Get_Width();
-	int height = zshape->Get_Height();
-
-	for (int h = 0; h < height; h++) {
-		for (int w = 0; w < width; w++) {
-			if (data[h * width + w] != 0) {
-				data[h * width + w] -= 39;
-			}
-		}
-	}
-}
-
-
 /***********************************************************************************************
  * BuildingTypeClass::Init -- Performs theater specific initialization.                        *
  *                                                                                             *
@@ -598,7 +570,6 @@ void BuildingTypeClass::Fetch_Z_Data(void)
  *=============================================================================================*/
 void BuildingTypeClass::Init(TheaterType theater)
 {
-	Fetch_Z_Data();
 	PowerOffShapes = MFCD::Retrieve("POWEROFF.SHP");
 	WrenchShapes = MFCD::Retrieve("WRENCH.SHP");
 
@@ -618,7 +589,7 @@ void BuildingTypeClass::Init(TheaterType theater)
 				classptr->ImageData = MFCD::Retrieve(fullname);
 			} else {
 				if (classptr->ImageData != NULL) {
-					Free_Demand_Loaded_Shape(classptr->ImageData);
+					Free_Uncached_Shape(classptr->ImageData);
 				}
 			}
 
@@ -631,7 +602,7 @@ void BuildingTypeClass::Init(TheaterType theater)
 				classptr->BuildupData = MFCD::Retrieve(fullname);
 			} else {
 				if (classptr->BuildupData != NULL) {
-					Free_Demand_Loaded_Shape(classptr->BuildupData);
+					Free_Uncached_Shape(classptr->BuildupData);
 				}
 			}
 
@@ -646,17 +617,19 @@ void BuildingTypeClass::Init(TheaterType theater)
 		} else if (classptr->IsNewTheater) {
 			if (classptr->IsDemandLoad) {
 				if (classptr->ImageData != NULL) {
-					Free_Demand_Loaded_Shape(classptr->ImageData);
+					Free_Uncached_Shape(classptr->ImageData);
 				}
 			}
 			if (classptr->IsDemandLoadBuildup) {
 				if (classptr->BuildupData != NULL) {
-					Free_Demand_Loaded_Shape(classptr->BuildupData);
+					Free_Uncached_Shape(classptr->BuildupData);
 				}
 			}
 			classptr->Fetch_Building_Normal_Image(theater);
 		}
 	}
+
+	Load_Uncached_Art(theater);
 
 	if (maxcloak != 0) {
 		delete CloakingSurface;
@@ -963,21 +936,70 @@ int BuildingTypeClass::Flush_For_Placement(Cell const & cell, HouseClass * house
 
 
 /// <summary>
-/// Fetches the shape data for this building.
-/// This routine will load the art the first time it is asked for if this building type
-/// was flagged to defer loading until it is really needed.
+/// Loads the shapes of every building type that loads them through the file layer and has
+/// none loaded, and sets the construction animation of each type with such a buildup.
 /// </summary>
-/// <returns>Returns with a pointer to the shape data, or NULL if there is none.</returns>
-void const * BuildingTypeClass::Get_Image_Data(void) const
+/// <param name="theater">The theater the buildup shapes are named for.</param>
+void BuildingTypeClass::Load_Uncached_Art(TheaterType theater)
 {
-	if (ImageData == NULL && IsDemandLoad) {
-		if (TheaterImageFile[0] != '\0') {
-			CCFileClass file(TheaterImageFile);
-			(void *&)ImageData = Load_Alloc_Data(file);
-		}
-		return(ImageData);
+	for (int index = 0; index < BuildingTypes.Count(); index++) {
+		BuildingTypes[index]->Load_Uncached_Shapes(theater);
 	}
-	return(ImageData);
+}
+
+
+/// <summary>
+/// Loads the main shape and the buildup through the file layer where this type sets
+/// DemandLoad or DemandLoadBuildup and has none loaded, and sets the construction animation
+/// from a DemandLoadBuildup buildup that is loaded. A missing file leaves the shape NULL.
+/// </summary>
+/// <param name="theater">The theater the buildup is named for. The main shape uses
+/// TheaterImageFile.</param>
+void BuildingTypeClass::Load_Uncached_Shapes(TheaterType theater)
+{
+	if (IsDemandLoad && ImageData == NULL && TheaterImageFile[0] != '\0') {
+		CCFileClass file(TheaterImageFile);
+		ImageData = Load_Alloc_Data(file);
+	}
+
+	if (IsDemandLoadBuildup) {
+		if (BuildupData == NULL && !BuildupFilename.empty()) {
+			char fullname[MAX_PATH];
+			Buildup_Name(fullname, theater);
+			CCFileClass file(fullname);
+			BuildupData = Load_Alloc_Data(file);
+		}
+
+		// A rules reread can change BuildupTime without freeing a buildup that is loaded.
+		if (BuildupData != NULL) {
+			Init_Buildup_Anim();
+		}
+	}
+}
+
+
+void BuildingTypeClass::Buildup_Name(char * fullname, TheaterType theater) const
+{
+	_makepath(fullname, NULL, NULL, BuildupFilename, ".SHP");
+	Theater_Naming_Convention(fullname, theater);
+}
+
+
+/// <summary>
+/// Sets the construction animation from the buildup shape: half its frames, or GateStages
+/// plus one for a gate, spread over BuildupTime.
+/// </summary>
+void BuildingTypeClass::Init_Buildup_Anim(void)
+{
+	int timedelay = 1;
+	int count = ((ShapeSet const *)BuildupData)->Get_Count()/2;
+	if (IsGate) {
+		count = GateStages + 1;
+	}
+	if (count > 0) {
+		timedelay = (Rule->BuildupTime * TICKS_PER_MINUTE) / count;
+	}
+	Init_Anim(BSTATE_CONSTRUCTION, 0, count, timedelay);
 }
 
 
@@ -999,19 +1021,10 @@ void BuildingTypeClass::Fetch_Building_Normal_Image(TheaterType theater)
 			/*
 			**	Fetch the construction animation for this building.
 			*/
-			_makepath(fullname, NULL, NULL, BuildupFilename, ".SHP");
-			Theater_Naming_Convention(fullname, theater);
+			Buildup_Name(fullname, theater);
 			BuildupData = MFCD::Retrieve(fullname);
 			if (BuildupData != NULL) {
-				int timedelay = 1;
-				int count = ((ShapeSet const *)BuildupData)->Get_Count()/2;
-				if (IsGate) {
-					count = GateStages + 1;
-				}
-				if (count > 0) {
-					timedelay = (Rule->BuildupTime * TICKS_PER_MINUTE) / count;
-				}
-				Init_Anim(BSTATE_CONSTRUCTION, 0, count, timedelay);
+				Init_Buildup_Anim();
 			}
 		}
 	}
@@ -1177,10 +1190,10 @@ bool BuildingTypeClass::Read_INI(CCINIClass const & ini)
 	}
 
 	if (IsDemandLoad && ImageData != NULL) {
-		Free_Demand_Loaded_Shape(ImageData);
+		Free_Uncached_Shape(ImageData);
 	}
 	if (IsDemandLoadBuildup && BuildupData != NULL) {
-		Free_Demand_Loaded_Shape(BuildupData);
+		Free_Uncached_Shape(BuildupData);
 	}
 
 	if (BASECLASS::Read_INI(ini)) {
@@ -1222,6 +1235,14 @@ bool BuildingTypeClass::Read_INI(CCINIClass const & ini)
 		AuxSound1 = ini.Get_VocType(Name(), "DeploySound", AuxSound1);
 		AuxSound2 = ini.Get_VocType(Name(), "UndeploySound", AuxSound2);
 		ToBuild = ini.Get_RTTIType(Name(), "Factory", ToBuild);
+		IsNaval = ini.Get_Bool(Name(), "Naval", IsNaval);
+		if (ini.Is_Present(Name(), "FactoryCategories")) {
+			std::string const list = ini.Get_String(Name(), "FactoryCategories");
+			FactoryCategories = std::uint16_t(Production_Categories_From_List(Rule->ProductionCategories, list, [this](std::string_view name) {
+				DebugString("[%s] FactoryCategories: unknown category \"%.*s\", ignored.\n", Name(), int(name.size()), name.data());
+			}));
+		}
+		IsAIParallelProduction = ini.Get_Bool(Name(), "AIParallelProduction", IsAIParallelProduction);
 		FreeUnit = ini.Get_Foot_Type(Name(), "FreeUnit", FreeUnit);
 		IsHoverPad = ini.Get_Bool(Name(), "HoverPad", IsHoverPad);
 		IsTemple = ini.Get_Bool(Name(), "IsTemple", IsTemple);
@@ -1288,6 +1309,7 @@ bool BuildingTypeClass::Read_INI(CCINIClass const & ini)
 		IsProduceCashResetOnCapture = ini.Get_Bool(Name(), "ProduceCashResetOnCapture", IsProduceCashResetOnCapture);
 		GateUpSound = ini.Get_VocType(Name(), "GateUpSound", GateUpSound);
 		GateDownSound = ini.Get_VocType(Name(), "GateDownSound", GateDownSound);
+		IsWallOwner = ini.Get_Bool(Name(), "WallOwner", IsWallOwner);
 
 		Rotation = IsTurretEquipped ? 32 : 1;
 
@@ -1326,7 +1348,6 @@ bool BuildingTypeClass::Read_INI(CCINIClass const & ini)
 		ExtraLight = ArtINI.Get_Int(Graphic_Name(), "ExtraLight", ExtraLight);
 		IsDemandLoad = ArtINI.Get_Bool(Graphic_Name(), "DemandLoad", IsDemandLoad);
 		IsDemandLoadBuildup = ArtINI.Get_Bool(Graphic_Name(), "DemandLoadBuildup", IsDemandLoadBuildup);
-		IsFreeBuildup = ArtINI.Get_Bool(Graphic_Name(), "FreeBuildup", IsFreeBuildup);
 		if (IsDemandLoad) {
 			ImageData = NULL;
 		}
@@ -1702,30 +1723,60 @@ Point3D BuildingTypeClass::Lepton_Dimensions(void) const
 void BuildingTypeClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
+	crc((int)HeapID);
 	crc(GateCloseDelay);
 	crc(LightVisibility);
 	crc(LightIntensity);
 	crc(LightRedTint);
 	crc(LightGreenTint);
 	crc(LightBlueTint);
+	crc(PrimaryFirePixelOffset.X);
+	crc(PrimaryFirePixelOffset.Y);
+	if (ToOverlay != NULL) crc(ToOverlay->Fetch_ID());
+	if (ToTile != NULL) crc(ToTile->HeapID);
 	crc((char const *)BuildupFilename);
 	crc((char const *)PowersUpBuilding);
+	if (FreeUnit != NULL) crc(FreeUnit->Fetch_ID());
 	crc(Adjacent);
 	crc(ToBuild);
+	crc(IsNaval);
+	crc(int(Served_Categories()));
+	crc(IsAIParallelProduction);
+	crc(ExitCoordinate.X);
+	crc(ExitCoordinate.Y);
+	crc(ExitCoordinate.Z);
+	crc((int)StartFace);
 	crc(Power);
 	crc(Drain);
 	crc(Size);
 	crc(ZHeight);
 	crc(MidPoint);
 	crc(DoorStages);
-	crc(&Anims, sizeof(Anims));
-	crc(&AnimData, sizeof(AnimData));
+	for (int i = 0; i < ARRAY_SIZE(Anims); i++) {
+		crc(Anims[i].Start);
+		crc(Anims[i].Count);
+		crc(Anims[i].Rate);
+	}
+	for (int i = 0; i < ARRAY_SIZE(AnimData); i++) {
+		crc(AnimData[i].Anim);
+		crc(AnimData[i].AnimDamaged);
+		crc(AnimData[i].Location.X);
+		crc(AnimData[i].Location.Y);
+		crc(AnimData[i].ZAdjust);
+		crc(AnimData[i].YSort);
+		crc(AnimData[i].Powered);
+		crc(AnimData[i].PoweredLight);
+	}
 	crc(Upgrades);
 	crc(SpecialZOverlayZAdjust);
-	crc(IsHoverPad);
-	crc(IsPlug);
-	crc(IsTemple);
+	crc(AntiAirValue);
+	crc(AntiArmorValue);
+	crc(AntiInfantryValue);
+	crc(IsCanTogglePower);
 	crc(HasSpotlight);
+	crc(IsTemple);
+	crc(IsPlug);
+	crc(IsHoverPad);
 	crc(IsBase);
 	crc(IsBibbed);
 	crc(IsWall);
@@ -1740,23 +1791,49 @@ void BuildingTypeClass::Compute_CRC(CRCEngine & crc) const
 	crc(IsFlat);
 	crc(IsDockUnload);
 	crc(IsRecoilless);
+	crc(IsHasStupidGuardMode);
 	crc(IsBridgeRepairHut);
 	crc(IsGate);
 	crc(IsSAM);
 	crc(IsConstructionYard);
 	crc(IsNukeSilo);
 	crc(IsRefinery);
+	crc(IsWeeder);
 	crc(IsWeaponsFactory);
 	crc(IsLaserFencePost);
 	crc(IsLaserFence);
 	crc(IsFirestormWall);
+	crc(IsHospital);
+	crc(IsArmory);
+	crc(IsEMPulseCannon);
+	crc(IsTickTank);
+	crc(IsTurretAnimAVoxel);
+	crc(IsCloakGenerator);
+	crc(IsSensorArray);
+	crc(IsICBMLauncher);
+	crc(IsArtillary);
 	crc(IsHelipad);
+	crc(IsGDIBarracks);
+	crc(IsNODBarracks);
+	crc((int)SuperWeapon);
+	crc((int)SuperWeapon2);
+	crc(GateStages);
+	crc(PowersUpToLevel);
 	crc(VoxelBarrelFile);
 	crc(VoxelBarrelScale);
-	crc(&VoxelBarrelOffsetToPitchPivotPoint, sizeof(VoxelBarrelOffsetToPitchPivotPoint));
-	crc(&VoxelBarrelOffsetToRotatePivotPoint, sizeof(VoxelBarrelOffsetToRotatePivotPoint));
-	crc(&VoxelBarrelOffsetToBuildingPivotPoint, sizeof(VoxelBarrelOffsetToBuildingPivotPoint));
-	crc(&VoxelBarrelOffsetToBarrelEnd, sizeof(VoxelBarrelOffsetToBarrelEnd));
+	crc(VoxelBarrelOffsetToPitchPivotPoint.X);
+	crc(VoxelBarrelOffsetToPitchPivotPoint.Y);
+	crc(VoxelBarrelOffsetToPitchPivotPoint.Z);
+	crc(VoxelBarrelOffsetToRotatePivotPoint.X);
+	crc(VoxelBarrelOffsetToRotatePivotPoint.Y);
+	crc(VoxelBarrelOffsetToRotatePivotPoint.Z);
+	crc(VoxelBarrelOffsetToBuildingPivotPoint.X);
+	crc(VoxelBarrelOffsetToBuildingPivotPoint.Y);
+	crc(VoxelBarrelOffsetToBuildingPivotPoint.Z);
+	crc(VoxelBarrelOffsetToBarrelEnd.X);
+	crc(VoxelBarrelOffsetToBarrelEnd.Y);
+	crc(VoxelBarrelOffsetToBarrelEnd.Z);
+	crc(TurretChargeAnimRate);
 	crc(StartPitch);
 	crc(IsLimpetMine);
 	crc(IsMobileWar);
@@ -1764,25 +1841,24 @@ void BuildingTypeClass::Compute_CRC(CRCEngine & crc) const
 	crc(IsJuggernaut);
 	crc(IsCoreDefender);
 	crc(IsBarrelAnimAVoxel);
-	crc(TurretChargeAnimRate);
 	crc(IsTurretAnimExclusive);
-	crc(IsExtraDamageStage);
-	crc(IsHospital);
-	crc(IsArmory);
-	crc(GateStages);
-	crc(PowersUpToLevel);
 	crc(IsDamagedDoor);
 	crc(IsInvisibleInGame);
 	crc(IsTerrainPalette);
-	crc(IsTurretAnimAVoxel);
+	crc(IsCanPlaceAnywhere);
+	crc(IsExtraDamageStage);
+	crc(CanAIBuildThis);
+	crc(IsBaseDefense);
+	crc(CloakRadiusInCells);
+	crc(IsDemandLoadBuildup);
+	crc(IsThreatRatingNode);
 	crc(ProduceCashStartup);
 	crc(IsProduceCashStartupOneTime);
 	crc(ProduceCashAmount);
 	crc(ProduceCashDelay);
 	crc(ProduceCashBudget);
 	crc(IsProduceCashResetOnCapture);
-	crc(GateUpSound);
-	crc(GateDownSound);
+	crc(IsWallOwner);
 }
 
 
@@ -1808,6 +1884,7 @@ void BuildingTypeClass::Post_Load(void)
 
 	Fetch_Building_Voxel_Image();
 	Fetch_Building_Normal_Image(Scen->Theater);
+	Load_Uncached_Shapes(Scen->Theater);
 }
 
 
@@ -1840,6 +1917,9 @@ void BuildingTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(FoundationFace);
 	stream.Serialize(Adjacent);
 	stream.Serialize(ToBuild);
+	stream.Serialize(IsNaval);
+	stream.Serialize(FactoryCategories);
+	stream.Serialize(IsAIParallelProduction);
 	stream.Serialize(ExitCoordinate);
 	// ExitList -- a shared exit table, re-attached by size as this loads.
 	stream.Serialize(StartFace);
@@ -1927,7 +2007,6 @@ void BuildingTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsCoreDefender);
 	stream.Serialize(IsBarrelAnimAVoxel);
 	stream.Serialize(IsTurretAnimExclusive);
-	stream.Serialize(UnusedBTypeBool1);
 	stream.Serialize(IsDamagedDoor);
 	stream.Serialize(IsInvisibleInGame);
 	stream.Serialize(IsTerrainPalette);
@@ -1939,7 +2018,6 @@ void BuildingTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(CloakRadiusInCells);
 	stream.Serialize(IsDemandLoad);
 	stream.Serialize(IsDemandLoadBuildup);
-	stream.Serialize(IsFreeBuildup);
 	stream.Serialize(IsThreatRatingNode);
 	stream.Serialize(ProduceCashStartup);
 	stream.Serialize(IsProduceCashStartupOneTime);
@@ -1950,6 +2028,7 @@ void BuildingTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(TheaterImageFile);
 	stream.Serialize(GateUpSound);
 	stream.Serialize(GateDownSound);
+	stream.Serialize(IsWallOwner);
 }
 
 
@@ -2038,16 +2117,12 @@ Rect BuildingTypeClass::Get_Draw_Rect(void)
 		rect = Union(rect, shape->Get_Rect(i));
 	}
 
-	bool free_buildup = (BuildupData == NULL);
 	ShapeSet const * buildup = (ShapeSet const *)Get_Buildup_Data();
 
 	if (buildup != NULL) {
 		frames = buildup->Get_Count();
 		for (i = 0; i < frames; i++) {
 			rect = Union(rect, buildup->Get_Rect(i));
-		}
-		if (free_buildup) {
-			Free_Buildup_Data();
 		}
 	}
 
@@ -2083,53 +2158,12 @@ int BuildingTypeClass::Get_Max_Drain(DynamicVectorClass<BuildingTypeClass *> con
 
 /// <summary>
 /// Fetches the construction animation shapes for this building.
-/// This routine will load the buildup art the first time it is asked for if this building
-/// type was flagged to defer loading, and it prepares the construction animation timing
-/// to suit whatever art it finds.
 /// </summary>
 /// <returns>Returns with a pointer to the buildup shape data, or NULL if there is
 /// none.</returns>
 void const * BuildingTypeClass::Get_Buildup_Data(void) const
 {
-	char fullname[MAX_PATH];
-
-	if (BuildupData == NULL && IsDemandLoadBuildup) {
-		if (!BuildupFilename.empty()) {
-			_makepath(fullname, NULL, NULL, BuildupFilename, ".SHP");
-			Theater_Naming_Convention(fullname, Scen->Theater);
-			CCFileClass file(fullname);
-			ShapeSet * data = (ShapeSet *)Load_Alloc_Data(file);
-			((void const *&)BuildupData) = data;
-			if (BuildupData != NULL) {
-				int timedelay = 1;
-				int count = ((ShapeSet const *)BuildupData)->Get_Count()/2;
-				if (IsGate) {
-					count = GateStages + 1;
-				}
-				if (count > 0) {
-					timedelay = (Rule->BuildupTime * TICKS_PER_MINUTE) / count;
-				}
-				Init_Anim(BSTATE_CONSTRUCTION, 0, count, timedelay);
-			}
-		}
-		return(BuildupData);
-	}
 	return(BuildupData);
-}
-
-
-/// <summary>
-/// Frees the construction animation shapes for this building.
-/// Only those building types that are flagged as worth discarding will actually give
-/// their buildup art back.
-/// </summary>
-void BuildingTypeClass::Free_Buildup_Data(void)
-{
-	if (IsFreeBuildup && IsDemandLoadBuildup) {
-		if (BuildupData != NULL) {
-			Free_Demand_Loaded_Shape(BuildupData);
-		}
-	}
 }
 
 
@@ -2208,6 +2242,60 @@ bool BuildingTypeClass::Is_Mobile_Deployer(void) const
 bool BuildingTypeClass::Is_Immune_To_EMP(void) const
 {
 	return(IsImmuneToEMP.value_or(IsCoreDefender));
+}
+
+
+/// <summary>
+/// Returns the production categories this type builds, as a mask of 1 << ProdCategoryType, or 0
+/// when it is not a factory. Without FactoryCategories= a Naval=yes vehicle factory builds Naval,
+/// a structure factory builds Default and Defense, and any other factory builds Default.
+/// </summary>
+unsigned BuildingTypeClass::Served_Categories(void) const
+{
+	if (ToBuild == RTTI_NONE) {
+		return(0);
+	}
+	if (FactoryCategories.has_value()) {
+		return(*FactoryCategories);
+	}
+
+	switch (ToBuild) {
+		case RTTI_UNIT:
+		case RTTI_UNITTYPE:
+			return(1u << (IsNaval ? PRODCAT_NAVAL : PRODCAT_DEFAULT));
+
+		case RTTI_BUILDING:
+		case RTTI_BUILDINGTYPE:
+			return((1u << PRODCAT_DEFAULT) | (1u << PRODCAT_DEFENSE));
+
+		default:
+			return(1u << PRODCAT_DEFAULT);
+	}
+}
+
+
+/// <summary>
+/// Reports whether this building is a factory for the queue: one of the categories
+/// Served_Categories() returns, of the kind Factory= names. Queue kinds compare as Factory= is
+/// written, so Factory=Unit never serves the UnitType queue.
+/// </summary>
+bool BuildingTypeClass::Serves_Queue(ProductionQueueType queue) const
+{
+	if (ToBuild == RTTI_NONE || queue.Kind != ToBuild || queue.Category < PRODCAT_FIRST || queue.Category >= PRODCAT_MAX) {
+		return(false);
+	}
+	return((Served_Categories() & (1u << queue.Category)) != 0);
+}
+
+
+/// <summary>
+/// Reports whether this vehicle factory places each vehicle it releases on a free cell beside
+/// its footprint. A WeaponsFactory=yes structure drives them out instead, and a refinery,
+/// weeder, hospital or armory releases them its own way.
+/// </summary>
+bool BuildingTypeClass::Places_Vehicles_Beside(void) const
+{
+	return(ToBuild == RTTI_UNITTYPE && !IsWeaponsFactory && !IsRefinery && !IsWeeder && !IsHospital && !IsArmory);
 }
 
 

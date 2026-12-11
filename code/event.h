@@ -33,6 +33,7 @@
 #pragma once
 
 #include "coord.h"
+#include "prodqueue.h"
 #include "special.h"
 #include "target.h"
 
@@ -112,6 +113,8 @@ class EventClass
 			NETWORK_REPORT,
 			ABANDON_COUNT,
 			GRANT_CONTROL,		// Grant or withdraw shared control of the sender's units.
+			CHAT_PROOF,			// A chat line's fingerprint. Reserved: nothing sends it, and executing it changes nothing.
+			SELECTED,			// The owner selected the object, which springs its tag's "selected by player" event.
 
 			LAST_EVENT,			// one past the last event
 		};
@@ -187,15 +190,18 @@ class EventClass
 			struct {
 				RTTIType		Type;
 				int			ID;
+				std::uint8_t	Category;	// A ProdCategoryType.
 			} Specific;
 			struct {
 				RTTIType		Type;
 				int			ID;
 				int			Count;	// How many to abandon, the one in progress last.
+				std::uint8_t	Category;	// A ProdCategoryType.
 			} AbandonCount;
 			struct {
 				RTTIType		Type;
 				xCell			Where;
+				std::uint8_t	Category;	// A ProdCategoryType.
 			} Place;
 			struct {
 				int			ID;
@@ -253,10 +259,15 @@ class EventClass
 				std::uint16_t StallMilliseconds;
 			} NetworkReport;
 
+			struct {
+				unsigned char Digest[16];
+			} ChatProof;
+
 		} Data;
 
 		//-------------- Constructors ---------------------
-		EventClass(void) {Type = EMPTY;};
+		// Every byte starts at zero, so payload bytes and padding an event type leaves unused match on every machine.
+		EventClass(void) {std::memset(static_cast<void *>(this), 0, sizeof(*this)); Type = EMPTY;};
 		EventClass(int index, SpecialClass data);
 		EventClass(int index, unsigned char type, TargetClass target);
 		EventClass(int index, unsigned char type);
@@ -267,9 +278,9 @@ class EventClass
 
 		EventClass(int index, TargetClass src, MissionType mission, TargetClass target, TargetClass destination, SpeedType speed, MPHType maxspeed);
 
-		EventClass(int index, unsigned char type, RTTIType object, int id);
-		EventClass(int index, unsigned char type, RTTIType object, int id, int count);
-		EventClass(int index, unsigned char type, RTTIType object, Cell const & cell);
+		EventClass(int index, unsigned char type, ProductionQueueType queue, int id);
+		EventClass(int index, unsigned char type, ProductionQueueType queue, int id, int count);
+		EventClass(int index, unsigned char type, ProductionQueueType queue, Cell const & cell);
 		EventClass(int index, unsigned char type, int id, Cell const & cell);
 		EventClass(int index, AnimType anim, HousesType owner, Coord const & coord);
 		EventClass(int index, unsigned char type, void *ptr, unsigned int size);
@@ -312,6 +323,7 @@ class EventClass
 			AllianceNotAllowed,
 			InvalidGrantHouse,
 			ControlGrantNotAllowed,
+			InvalidProductionCategory,
 			Count,
 		};
 
@@ -372,5 +384,6 @@ class EventClass
 		void Execute_PROCESS_TIME(void);
 		void Execute_NETWORK_REPORT(void);
 		void Execute_GRANT_CONTROL(void);
+		void Execute_SELECTED(void);
 };
 #pragma pack(pop)

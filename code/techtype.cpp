@@ -99,6 +99,8 @@ TechnoTypeClass::TechnoTypeClass(char const * ininame, SpeedType speed) :
 	Size(1),
 	SizeLimit(1),
 	IsVehicleTransport(false),
+	EnterTransportSound(VOC_NONE),
+	LeaveTransportSound(VOC_NONE),
 	SightRange(0),
 	Cost(0),
 	Soylent(-1),
@@ -141,7 +143,6 @@ TechnoTypeClass::TechnoTypeClass(char const * ininame, SpeedType speed) :
 	PitchAngle(DEG_TO_RAD(20)),
 	BuildLimit(0x7FFFFFFF),
 	Category(CATEGORY_NONE),
-	Unused2(0),
 	DeployTime(0),
 	FireAngle(8),
 	PipScale(PIPSCALE_NONE),
@@ -177,6 +178,7 @@ TechnoTypeClass::TechnoTypeClass(char const * ininame, SpeedType speed) :
 	IsDamageSparks(true),
 	IsTargetLaser(false),
 	IsImmuneToVeins(false),
+	TargetZoneScan(TZST_SAME),
 	IsTiberiumHeal(false),
 	IsCloakStop(false),
 	IsTrain(false),
@@ -201,7 +203,11 @@ TechnoTypeClass::TechnoTypeClass(char const * ininame, SpeedType speed) :
 	ZFudgeColumn(5),
 	ZFudgeTunnel(10),
 	ZFudgeBridge(0),
-	Description("")
+	Description(""),
+	CloakSound(VOC_NONE),
+	UncloakSound(VOC_NONE),
+	VeteranSightRange(-1),
+	EliteSightRange(-1)
 {
 	IsSentient = true;
 
@@ -488,6 +494,23 @@ bool TechnoTypeClass::Is_Immune_To_EMP(void) const
 }
 
 
+/// <summary>
+/// Returns the production queue this type is built in: its kind, and the category
+/// ProductionCategory= names. Without that key a vehicle with Naval=yes is built in the naval
+/// category and any other type in the default one.
+/// </summary>
+ProductionQueueType TechnoTypeClass::Production_Queue(void) const
+{
+	if (ProductionCategory.has_value()) {
+		return {RTTI, *ProductionCategory};
+	}
+	if (RTTI == RTTI_UNITTYPE && static_cast<UnitTypeClass const *>(this)->IsNaval) {
+		return {RTTI, PRODCAT_NAVAL};
+	}
+	return {RTTI, PRODCAT_DEFAULT};
+}
+
+
 /***********************************************************************************************
  * _Scale_To_256 -- Scales a 1..100 number into a 1..255 number.                               *
  *                                                                                             *
@@ -647,6 +670,8 @@ bool TechnoTypeClass::Read_INI(CCINIClass const & ini)
 		Size = ini.Get_Int(Name(), "Size", Size);
 		SizeLimit = ini.Get_Int(Name(), "SizeLimit", SizeLimit);
 		IsVehicleTransport = ini.Get_Bool(Name(), "IsVehicleTransport", IsVehicleTransport);
+		EnterTransportSound = ini.Get_VocType(Name(), "EnterTransportSound", EnterTransportSound);
+		LeaveTransportSound = ini.Get_VocType(Name(), "LeaveTransportSound", LeaveTransportSound);
 		FireAngle = ini.Get_Int(Name(), "FireAngle", FireAngle);
 		DeployTime = ini.Get_Float(Name(), "DeployTime", DeployTime);
 		IsDisableable = ini.Get_Bool(Name(), "Disableable", IsDisableable);
@@ -656,6 +681,11 @@ bool TechnoTypeClass::Read_INI(CCINIClass const & ini)
 		if (ini.Is_Present(Name(), "ImmuneToEMP")) {
 			IsImmuneToEMP = ini.Get_Bool(Name(), "ImmuneToEMP", false);
 		}
+		ProdCategoryType const category = ini.Get_ProdCategoryType(Name(), "ProductionCategory", PRODCAT_NONE, Rule->ProductionCategories);
+		if (category != PRODCAT_NONE) {
+			ProductionCategory = category;
+		}
+		TargetZoneScan = ini.Get_TargetZoneScanType(Name(), "TargetZoneScan", TargetZoneScan);
 		IsAllowedToStartInMultiplayer = ini.Get_Bool(Name(), "AllowedToStartInMultiplayer", IsAllowedToStartInMultiplayer);
 		IsTargetLaser = ini.Get_Bool(Name(), "TargetLaser", IsTargetLaser);
 		IsHunterSeeker = ini.Get_Bool(Name(), "HunterSeeker", IsHunterSeeker);
@@ -676,6 +706,10 @@ bool TechnoTypeClass::Read_INI(CCINIClass const & ini)
 		TargetDistanceCoefficient = ini.Get_Float(Name(), "TargetDistanceCoefficient", TargetDistanceCoefficient == 0 ? Rule->TargetDistanceCoefficientDefault : TargetDistanceCoefficient);
 		SpecialThreatValue = ini.Get_Float(Name(), "SpecialThreatValue", SpecialThreatValue);
 		Description = ini.Get_String(Name(), "Description", Description.c_str());
+		CloakSound = ini.Get_VocType(Name(), "CloakSound", CloakSound);
+		UncloakSound = ini.Get_VocType(Name(), "UncloakSound", UncloakSound);
+		VeteranSightRange = ini.Get_Int(Name(), "VeteranSight", VeteranSightRange);
+		EliteSightRange = ini.Get_Int(Name(), "EliteSight", EliteSightRange);
 
 		IsLeader = false;
 		if (Weapons[0].Weapon != NULL && Weapons[0].Weapon->Attack > 0) {
@@ -935,6 +969,9 @@ void TechnoTypeClass::Post_Load(void)
 		}
 		_makepath(fname, NULL, NULL, buffer, ".SHP");
 		CameoData = (const ShapeSet *)MFCD::Retrieve(fname);
+		if (CameoData == NULL) {
+			CameoData = (const ShapeSet *)MFCD::Retrieve("XXICON.SHP");
+		}
 }
 
 
@@ -947,7 +984,6 @@ void TechnoTypeClass::Serialize(SaveStreamClass & stream)
 	BASECLASS::Serialize(stream);
 
 	stream.Serialize(CollateralDamageCoefficient);
-	stream.Serialize(Unused1);
 	stream.Serialize(WalkRate);
 	stream.Serialize(VeteranAbilities);
 	stream.Serialize(EliteAbilities);
@@ -981,7 +1017,6 @@ void TechnoTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(PitchAngle);
 	stream.Serialize(BuildLimit);
 	stream.Serialize(Category);
-	stream.Serialize(Unused2);
 	stream.Serialize(DeployTime);
 	stream.Serialize(FireAngle);
 	stream.Serialize(PipScale);
@@ -1004,6 +1039,8 @@ void TechnoTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(Size);
 	stream.Serialize(SizeLimit);
 	stream.Serialize(IsVehicleTransport);
+	stream.Serialize(EnterTransportSound);
+	stream.Serialize(LeaveTransportSound);
 	stream.Serialize(SightRange);
 	stream.Serialize(Cost);
 	stream.Serialize(Soylent);
@@ -1042,6 +1079,8 @@ void TechnoTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsTargetLaser);
 	stream.Serialize(IsImmuneToVeins);
 	stream.Serialize(IsImmuneToEMP);
+	stream.Serialize(ProductionCategory);
+	stream.Serialize(TargetZoneScan);
 	stream.Serialize(IsTiberiumHeal);
 	stream.Serialize(IsCloakStop);
 	stream.Serialize(IsTrain);
@@ -1084,6 +1123,10 @@ void TechnoTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(ZFudgeTunnel);
 	stream.Serialize(ZFudgeBridge);
 	stream.Serialize(Description);
+	stream.Serialize(CloakSound);
+	stream.Serialize(UncloakSound);
+	stream.Serialize(VeteranSightRange);
+	stream.Serialize(EliteSightRange);
 }
 
 
@@ -1095,40 +1138,45 @@ void TechnoTypeClass::Serialize(SaveStreamClass & stream)
 void TechnoTypeClass::Compute_CRC(class CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
+	crc(CollateralDamageCoefficient);
+	for (int i = ABILITY_FIRST; i < ABILITY_COUNT; i++) {
+		crc(VeteranAbilities[(AbilityType)i]);
+		crc(EliteAbilities[(AbilityType)i]);
+	}
+	crc(SpecialThreatValue);
+	crc(MyEffectivenessCoefficient);
+	crc(TargetEffectivenessCoefficient);
+	crc(TargetSpecialThreatCoefficient);
+	crc(TargetStrengthCoefficient);
+	crc(TargetDistanceCoefficient);
 	crc(ThreatAvoidanceCoefficient);
 	crc(SlowdownDistance);
 	crc(DeaccelerationFactor);
 	crc(AccelerationFactor);
 	crc(CloakingSpeed);
 	crc(DebrisTypes.Count());
-	crc(Dock.Count());
 	crc(DebrisMaximums.Count());
-	crc((char*)&Locomotor, sizeof(Locomotor));
-	crc(VoxelCenterY);
-	crc(VoxelCenterX);
+	crc((int)Locomotor.Data1);
+	crc((short)Locomotor.Data2);
+	crc((short)Locomotor.Data3);
+	for (int i = 0; i < ARRAY_SIZE(Locomotor.Data4); i++) {
+		crc((char)Locomotor.Data4[i]);
+	}
 	crc(Weight);
 	crc(PhysicalSize);
 	crc(InitialMission);
-	crc(IsImmuneToVeins);
-	crc(Is_Immune_To_EMP());
-	crc(IsTiberiumHeal);
-	crc(IsTargetLaser);
 	crc(RollAngle);
-	crc(PitchAngle);
 	crc(PitchSpeed);
-	crc(FlightLevel);
+	crc(PitchAngle);
 	crc(BuildLimit);
 	crc(Category);
 	crc(DeployTime);
 	crc(FireAngle);
 	crc(PipScale);
 	crc(Max_Pips());
-	crc(VoiceSelect.Count());
-	crc(VoiceMove.Count());
-	crc(VoiceAttack.Count());
-	crc(VoiceDie.Count());
-	crc(VoiceFeedback.Count());
-	crc(DamageParticleSystems.Count());
+	crc(Dock.Count());
+	if (DeploysInto != NULL) crc(DeploysInto->Fetch_ID());
+	if (UndeploysInto != NULL) crc(UndeploysInto->Fetch_ID());
 	crc(MZone);
 	crc(ThreatRange);
 	crc(MaxDebris);
@@ -1139,6 +1187,7 @@ void TechnoTypeClass::Compute_CRC(class CRCEngine & crc) const
 	crc(SightRange);
 	crc(Cost);
 	crc(Soylent);
+	crc(FlightLevel);
 	crc(Level);
 	crc(Prerequisite.Count());
 	crc(Risk);
@@ -1147,16 +1196,43 @@ void TechnoTypeClass::Compute_CRC(class CRCEngine & crc) const
 	crc(Speed);
 	crc(MaxAmmo);
 	crc((int)Ownable);
+	crc(IsAllowedToStartInMultiplayer);
 	crc(Rotation);
 	crc(ROT);
 	crc(TurretOffset);
 	crc(Points);
 	crc(Explosion.Count());
 	crc(ScrapExplosion.Count());
-	crc(ShadowIndex);
+	if (NaturalParticleSystem != NULL) crc(NaturalParticleSystem->Fetch_ID());
+	crc(NaturalParticleLocation.X);
+	crc(NaturalParticleLocation.Y);
+	crc(NaturalParticleLocation.Z);
+	crc(DamageParticleSystems.Count());
+	crc(DamageSmokeOffset.X);
+	crc(DamageSmokeOffset.Y);
+	crc(DamageSmokeOffset.Z);
 	crc(Capacity);
-	crc(IsTrain);
+	for (int i = 0; i < WEAPON_SLOT_COUNT; i++) {
+		if (Weapons[i].Weapon != NULL) crc(Weapons[i].Weapon->Fetch_ID());
+		crc(Weapons[i].FireFLH.X);
+		crc(Weapons[i].FireFLH.Y);
+		crc(Weapons[i].FireFLH.Z);
+		crc(Weapons[i].BarrelLength);
+		crc(Weapons[i].BarrelThickness);
+	}
+	crc(IsTypeImmune);
 	crc(IsDetectDisguise);
+	crc(IsMoveToShroud);
+	crc(IsTrainable);
+	crc(IsDamageSparks);
+	crc(IsTargetLaser);
+	crc(IsImmuneToVeins);
+	crc(Is_Immune_To_EMP());
+	crc(Production_Queue().Category);
+	crc(TargetZoneScan);
+	crc(IsTiberiumHeal);
+	crc(IsCloakStop);
+	crc(IsTrain);
 	crc(IsDropship);
 	crc(IsToProtect);
 	crc(IsDisableable);
@@ -1185,7 +1261,14 @@ void TechnoTypeClass::Compute_CRC(class CRCEngine & crc) const
 	crc(IsManualReload);
 	crc(IsVisibleLoad);
 	crc(IsLightningRod);
-	crc(Description.c_str());
+	crc(IsHunterSeeker);
+	crc(IsCrusher);
+	crc(IsTiltsWhenCrushes);
+	crc(IsSubterranean);
+	crc(IsAutoCrush);
+	crc(IsAccelerates);
+	crc(VeteranSightRange);
+	crc(EliteSightRange);
 }
 
 

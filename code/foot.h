@@ -228,14 +228,14 @@ class FootClass : public TechnoClass
 		 * know that the object is underground, and therefore must not be drawn, targeted,
 		 * or blocked by whatever happens to be standing above it.
 		 */
-		char CurrentTube;
+		int CurrentTube;
 
 		/*
 		 * This is how far along the tube's list of facings the object has walked. Each
 		 * segment reached steps it on, and the FACING_NONE entry that ends the list means
 		 * the object has arrived at the far mouth and may surface.
 		 */
-		char CurrentTubeDir;
+		int CurrentTubeDir;
 
 		/*
 		 * This is the waypoint within the current path that the object is heading for. As
@@ -445,7 +445,7 @@ class FootClass : public TechnoClass
 		void Draw_Navigation_Queue_Lines(Coord const & from) const;
 		virtual void Draw_Voxel(VoxelDataStruct const & voxeldata, int frame, int key, VoxelIndexClass * cache, Rect const & cliprect, Point2D const & point, Matrix3D const & matrix, int brightness, ShapeFlags_Type flags) const override;
 		void Draw_Voxel_Shadow(VoxelDataStruct const & voxeldata, int layer_index, int key, VoxelIndexClass * cache, Rect const & cliprect, Point2D const & point, Matrix3D const & matrix, bool force_cache) const;
-		virtual void Draw_Object(ShapeSet const * shapefile, int shapenum, Point2D const & xy, Rect const & rect, Dir256 rotation=DIR_N, int scale=0x0100, int zadjust=0, ZGradientType zgrad=ZGRAD_GROUND, bool=false, int brightness=0, ShapeSet const * zshapefile=0, int zshapenum=0, Point2D zoff=Point2D(0,0), ShapeFlags_Type flags=SHAPE_NORMAL) const;
+		virtual void Draw_Object(ShapeSet const * shapefile, int shapenum, Point2D const & xy, Rect const & rect, Dir256 rotation=DIR_N, int scale=0x0100, int zadjust=0, ZGradientType zgrad=ZGRAD_GROUND, bool=false, int brightness=0, DepthShapeClass * zshape=NULL, Point2D zoff=Point2D(0,0), ShapeFlags_Type flags=SHAPE_NORMAL) const;
 
 		/*
 		**	User I/O.
@@ -540,13 +540,14 @@ class FootClass : public TechnoClass
 		Cell Search_For_Weed(int rad);
 
 	private:
+		void Spring_Cell_Tags(void);
 		PathStruct * Find_Path(Cell const & dest, FacingType * final_moves, int maxlen, MoveType threshhold, int path_offset, int avoidance);
 };
 
 
-inline void FootClass::Draw_Object(ShapeSet const * shapefile, int shapenum, Point2D const & xy, Rect const & rect, Dir256 rotation, int scale, int zadjust, ZGradientType zgrad, bool zwrite, int brightness, ShapeSet const * zshapefile, int zshapenum, Point2D zoff, ShapeFlags_Type negflags) const
+inline void FootClass::Draw_Object(ShapeSet const * shapefile, int shapenum, Point2D const & xy, Rect const & rect, Dir256 rotation, int scale, int zadjust, ZGradientType zgrad, bool zwrite, int brightness, DepthShapeClass * zshape, Point2D zoff, ShapeFlags_Type negflags) const
 {
-	Techno_Draw_Object(shapefile, shapenum, xy, rect, rotation, scale, zadjust, zgrad, zwrite, brightness, zshapefile, zshapenum, zoff, negflags);
+	Techno_Draw_Object(shapefile, shapenum, xy, rect, rotation, scale, zadjust, zgrad, zwrite, brightness, zshape, zoff, negflags);
 }
 
 

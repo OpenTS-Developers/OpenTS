@@ -48,6 +48,7 @@
 #include "builtype.h"
 #include "ccrand.h"
 #include "cell.h"
+#include "detmath.h"
 #include "globals.h"
 #include "incdec.h"
 #include "infantry.h"
@@ -122,8 +123,9 @@ int Modify_Damage(int damage, WarheadTypeClass const * warhead, ArmorType armor,
 		return(0);
 	}
 
+	int min_damage = warhead->MinDamage >= 0 ? warhead->MinDamage : Rule->MinDamage;
 	int modified = damage * warhead->Modifier[armor];
-	damage = (Rule->MinDamage > 0) ? 1 : 0;
+	damage = (min_damage > 0) ? 1 : 0;
 	if (modified) {
 		damage = modified;
 	}
@@ -148,7 +150,8 @@ int Modify_Damage(int damage, WarheadTypeClass const * warhead, ArmorType armor,
 		**	that at least one damage point is done.
 		*/
 		if (distance < 4) {
-			damage = std::max(damage, Rule->MinDamage);
+			int min_damage = warhead->MinDamage >= 0 ? warhead->MinDamage : Rule->MinDamage;
+			damage = std::max(damage, min_damage);
 		}
 	}
 
@@ -850,7 +853,7 @@ bool Calculate_Projectile_Angle(bool high_arc, int speed, int distance, int heig
 
 	if (value >= 0.0) {
 		/// Calculate the angle
-		angle = std::acos(std::sqrt(value) / v);
+		angle = DetMath::acos(std::sqrt(value) / v);
 		return(true);
 	}
 	return(false);

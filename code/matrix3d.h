@@ -13,6 +13,7 @@
 
 #pragma once
 
+#include "detmath.h"
 #include "vector3.h"
 #include "vector4.h"
 #include "visualc.h"
@@ -243,8 +244,8 @@ inline void Matrix3D::Set(	const Vector3	&x,		// x-axis unit vector
  *=============================================================================================*/
 inline void Matrix3D::Set(const Vector3 & axis,float angle)
 {
-	float c = std::cos((double)angle);
-	float s = std::sin((double)angle);
+	float c = DetMath::cos((double)angle);
+	float s = DetMath::sin((double)angle);
 
 	Set(axis,s,c);
 }

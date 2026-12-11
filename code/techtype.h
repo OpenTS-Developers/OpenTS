@@ -26,6 +26,7 @@
 #include "mzone.hh"
 #include "pip.hh"
 #include "speed.hh"
+#include "tzonescan.hh"
 
 class VoxelAnimTypeClass;
 class UnitTypeClass;
@@ -53,9 +54,6 @@ class TechnoTypeClass : public ObjectTypeClass
 		 * to its surroundings when destroyed, so a heavier object makes a bigger mess.
 		 */
 		float CollateralDamageCoefficient;
-
-		/// Unused
-		float Unused1;
 
 		/*
 		 * This is the number of game frames that each step of this object's walk cycle holds
@@ -173,9 +171,6 @@ class TechnoTypeClass : public ObjectTypeClass
 		 */
 		CategoryType Category;
 
-		/// Unused
-		int Unused2;
-
 		/*
 		 * This is how long this object's door takes to swing fully open or shut, expressed in
 		 * game minutes. It paces a factory door as a newly built unit files out, a gate as it
@@ -282,6 +277,10 @@ class TechnoTypeClass : public ObjectTypeClass
 		 * Whether this object carries units as well as infantry.
 		 */
 		bool IsVehicleTransport;
+
+		// Sounds this transport plays when a passenger boards it or unloads from it.
+		VocType EnterTransportSound;
+		VocType LeaveTransportSound;
 
 		/*
 		**	Most objects have the ability to reveal the terrain around themselves.
@@ -507,6 +506,12 @@ class TechnoTypeClass : public ObjectTypeClass
 		 * follows IsCoreDefender and anything else is not immune.
 		 */
 		std::optional<bool> IsImmuneToEMP;
+
+		// The production category ProductionCategory= names, if set.
+		std::optional<ProdCategoryType> ProductionCategory;
+
+		// TargetZoneScan=: which targets outside its movement zone the object considers when it searches without a range limit.
+		TargetZoneScanType TargetZoneScan;
 
 		/*
 		 * If this object mends itself while it stands on tiberium, then this flag will be
@@ -750,6 +755,25 @@ class TechnoTypeClass : public ObjectTypeClass
 		 */
 		std::string Description;
 
+		/*
+		 * These are the sounds this type plays as it starts to cloak and to uncloak.
+		 * VOC_NONE plays the rules-wide CloakSound in either case.
+		 */
+		VocType CloakSound;
+		VocType UncloakSound;
+
+		/*
+		 * This is the sight range, in cells, of this type's veterans. A value of zero or less
+		 * leaves them on SightRange.
+		 */
+		int VeteranSightRange;
+
+		/*
+		 * This is the sight range, in cells, of this type's elites. A value of zero or less
+		 * leaves them on a positive VeteranSightRange, and otherwise on SightRange.
+		 */
+		int EliteSightRange;
+
 		//--------------------------------------------------------------------
 		TechnoTypeClass(char const * ininame, SpeedType speed);
 		virtual ~TechnoTypeClass() override;
@@ -760,6 +784,7 @@ class TechnoTypeClass : public ObjectTypeClass
 		virtual void Compute_CRC(CRCEngine & crc) const override;
 		bool Is_Two_Shooter(void) const;
 		virtual bool Is_Immune_To_EMP(void) const;
+		virtual ProductionQueueType Production_Queue(void) const override;
 		virtual bool Legal_Placement(Cell const & pos, HouseClass * house) const;
 		virtual int Raw_Cost(void) const;
 		int Max_Passengers(void) const {return(MaxPassengers);}

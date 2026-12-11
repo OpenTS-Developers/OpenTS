@@ -23,3 +23,10 @@ its report too. No hook blocks. Edit results are context for the agent, and
 the end-of-turn scan is a message to the user. Codex uses the same script
 through `.codex/hooks.json` with the per-edit subset; the `AGENTS.md` files
 remain the only source of the rules.
+
+## Skills
+
+Shared skills live in `.agents/skills/`, which Codex reads directly. Claude
+Code reads only `.claude/skills/`, so each skill there is a stub that repeats
+the shared skill's frontmatter and points to its `SKILL.md`. When a shared
+skill's `name` or `description` changes, update its stub to match.

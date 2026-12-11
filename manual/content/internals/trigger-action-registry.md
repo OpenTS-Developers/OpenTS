@@ -25,12 +25,14 @@ An `[Actions]` line holds `count` followed by one group of eight fields per acti
 | 1 | `Action` | The `TActionType` number |
 | 2 | parameter code | How field 3 is read: `0` a number into `Data`, `1` a TeamType, `2` a TriggerType, `3` a TagType, `4` a TeamType with field 8 as a time |
 | 3 | `Data`, `Team`, `Trigger` or `Tag` | The first parameter |
-| 4 to 7 | `TriggerRect` | Resize Player View uses the rectangle. Give Credits uses `X` for the amount, and Create Building At uses `X` for the building type and `Y` for the force flag |
+| 4 to 7 | `TriggerRect` | Resize Player View uses the rectangle. Give Credits uses `X` for the amount, Create Building At uses `X` for the building type and `Y` for the force flag, and Text Trigger uses `X` for a color position and `Y` for a display time in seconds |
 | 8 | `EffectLocation` | The waypoint, or the time under parameter code `4` |
 
 Under parameter codes `1` to `4`, field 3 names a type. `-1` names nothing, text of one or two characters is an index into that type list, and longer text is an ID. An ID that no type has yet creates a new type of that name.
 
 Most actions that take a waypoint read it from field 8. These actions read their waypoint number from field 3 instead: Apply 100 damage at, the three Light flash actions, Reveal around waypoint, Reveal zone of waypoint, and Reduce Tiberium At.
+
+[Reveal around waypoint](/mapping/actions/taction-reveal-some/) reads the radius from `TriggerRect.X` and the height-test switch from `TriggerRect.Y`.
 
 `Read_INI` parses every action's group the same way, with no per-action code, so a new action decides only which fields its handler reads. Nothing in the game writes an `[Actions]` line back out.
 
@@ -79,7 +81,6 @@ A handler requests an autosave with `SaveManager.Autosave.Arm()`. At the end of 
 
 - While a multiplayer load is pending, the request waits until the load finishes.
 - Once a player has left a multiplayer match, saving stays closed for the rest of the match, and the request is never written.
-- During recording playback, the request is never taken.
 
 ### Object lists
 

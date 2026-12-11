@@ -39,6 +39,7 @@
 #include "banim.hh"
 #include "bstate.hh"
 #include "check.hh"
+#include "exitresult.hh"
 
 #include <cstdint>
 #include <vector>
@@ -71,12 +72,6 @@ class BuildingClass : public TechnoClass
 		**	This points to the control data that gives this building its characteristics.
 		*/
 		BuildingTypeClass * Class;
-
-		/*
-		**	If this building is in the process of producing something, then this
-		**	will point to the factory manager.
-		*/
-		FactoryClass * Factory;
 
 		/*
 		**	Special countdown to destruction value. If the building is destroyed,
@@ -117,12 +112,6 @@ class BuildingClass : public TechnoClass
 		**	when the sputdoor animation has reached a certain stage.
 		*/
 		AbstractClass * AnimToTrack;
-
-		/*
-		**	This is the countdown timer that regulates placement retry logic
-		**	for factory type buildings.
-		*/
-		CDTimerClass<FrameTimerClass> PlacementDelay;
 
 		/*
 		 * These are the animations this building currently has running, one slot per BAnimType.
@@ -271,9 +260,6 @@ class BuildingClass : public TechnoClass
 		*/
 		bool HasOpened;
 
-		/// Unused
-		bool UnusedBuildingBool1;
-
 		/*
 		 * If the animations this building is running are the damaged versions, then this flag
 		 * will be true. Taking damage then restarts them only if the form must actually change.
@@ -367,6 +353,10 @@ class BuildingClass : public TechnoClass
 		CDTimerClass<FrameTimerClass> ProduceCashTimer;
 		int ProduceCashRemaining;			// Budget left to move; zero is spent and negative is unlimited.
 		bool IsProduceCashStartupPaid;
+
+		// The production categories this factory is primary for, as a mask of 1 << ProdCategoryType.
+		// IsLeader is set exactly while this is not zero.
+		std::uint16_t PrimaryCategories;
 
 		/*---------------------------------------------------------------------
 		**	Constructors, Destructors, and overloaded operators.
@@ -470,6 +460,7 @@ class BuildingClass : public TechnoClass
 		virtual void Set_Occupy_Bit(Coord const & coord) override;
 		virtual void Clear_Occupy_Bit(Coord const & coord) override;
 		virtual int Exit_Object(TechnoClass * base) override;
+		ExitResultType Exit_Through_Other_Factory(TechnoClass * base);
 		virtual bool Render(Rect &, bool forced, bool extras_only) const override;
 		virtual void Draw_It(Point2D const & point, Rect const & cliprect) const override;
 		virtual void Editor_Draw_It(Point2D const & point, Rect const & cliprect) const override;
@@ -529,6 +520,7 @@ class BuildingClass : public TechnoClass
 		virtual void Assign_Target(AbstractClass * target) override;
 		virtual void Do_Destruction(TechnoClass * last_contact, TechnoClass * source, bool forced, Cell const * offset);
 		virtual bool Toggle_Primary(void);
+		bool Is_Primary_For(ProdCategoryType category) const;
 		virtual unsigned entry_380(void); /// Returns 0. A reserved vtable slot that nothing implements.
 		void Turn_On(void);
 		void Turn_Off(void);
@@ -560,6 +552,7 @@ class BuildingClass : public TechnoClass
 		virtual void Assign_Destination(AbstractClass * target, bool = true) override;
 		void Assign_Rally_Point(Cell const & cell);
 		AbstractClass * Rally_Point_For(TechnoClass const * techno) const;
+		AbstractClass * Rally_Destination_For(TechnoClass const * techno, Cell const & from) const;
 		virtual bool Enter_Idle_Mode(bool initial=false,  bool = true) override;
 		virtual void Radar_Track(void) override;
 		virtual void Radar_Untrack(void) override;
@@ -589,6 +582,7 @@ class BuildingClass : public TechnoClass
 		void Update_Anim_Appearance(void);
 		void Set_Anim_Translucency(int translucency);
 		bool Anim_Active(BAnimType anim) { return(Anims[anim] != NULL); }
+		void Exit_Object_After_Repairs_Done();
 
 		/*
 		**	Scenario and debug support.
@@ -609,6 +603,18 @@ class BuildingClass : public TechnoClass
 		AircraftClass * Place_Free_Aircraft(AircraftTypeClass const * type);
 		void Place_Free_Unit(void);
 		void Produce_Cash_Startup(void);
+
+		Cell Find_Vehicle_Exit_Cell(TechnoClass const * techno) const;
+		void Assign_Default_Naval_Rally_Point(void);
+
+		ExitResultType Exit_Aircraft_At_Building(TechnoClass * base);
+		ExitResultType Exit_Aircraft_From_Map_Edge(TechnoClass * base);
+		ExitResultType Exit_From_Weapons_Factory(TechnoClass * base);
+		ExitResultType Exit_Vehicle_Beside(TechnoClass * base);
+		ExitResultType Exit_From_Unit_Factory(TechnoClass * base);
+		ExitResultType Exit_From_Barracks(TechnoClass * base);
+		ExitResultType Exit_From_Refinery(TechnoClass * base);
+		ExitResultType Place_Computer_Building(TechnoClass * base);
 
 		/*
 		 * This is the scenario INI section that lists the buildings to place upon the map.

@@ -123,6 +123,7 @@
 #include "classids.h"
 #include "combat.h"
 #include "conquer.h"
+#include "ctrlgroup.h"
 #include "draw.h"
 #include "drive.h"
 #include "fog.h"
@@ -343,10 +344,10 @@ void UnitClass::Debug_Dump(MonoClass * mono) const
 void UnitClass::Tunnel_AI(void)
 {
 	Coord coord;
-	bool finished = Tubes[CurrentTube]->Dirs[CurrentTubeDir] == FACING_NONE;
+	TubeClass * tube = Tubes[CurrentTube];
+	bool finished = CurrentTubeDir >= (int)tube->Dirs.size();
 	if (!finished) {
 		int distance = Distance(LastTubeCoord);
-		TubeClass * tube = Tubes[CurrentTube];
 		Get_Coord();	/// Result discarded.
 
 		DirType direction_temp;
@@ -355,17 +356,17 @@ void UnitClass::Tunnel_AI(void)
 
 		Coord exit(tube->Exit);
 		Coord enter(tube->Enter);
-		int height_step = tube->Count;
+		int height_step = (int)tube->Dirs.size();
 		int enter_height = Map.Get_Height_GL(enter);
 		height_step = (Map.Get_Height_GL(exit) - enter_height) / height_step;
 
 		if (distance <= speed) {
 			CurrentTubeDir++;
-			FacingType tube_dir = tube->Dirs[CurrentTubeDir];
-			finished = tube_dir == FACING_NONE;
+			finished = CurrentTubeDir >= (int)tube->Dirs.size();
 			PositionCoord = LastTubeCoord;
 
 			if (!finished) {
+				FacingType tube_dir = tube->Dirs[CurrentTubeDir];
 				coord = Adjacent_Cell(LastTubeCoord, tube_dir);
 				Coord delta = Map[coord].Cell_Coord() - Map[LastTubeCoord].Cell_Coord();
 				LastTubeCoord += Coord(delta.X, delta.Y, 0);
@@ -1466,8 +1467,25 @@ ResultType UnitClass::Take_Damage(int & damage, int distance, WarheadTypeClass c
 				**	A passenger can run from a destroyed vehicle, if the ground it stood on
 				**	will take it. Even then, it is not a sure thing.
 				*/
-				if (!forced && !IsToExplode && object->Can_Enter_Cell(&Map[Get_Coord()]) == MOVE_OK && object->Unlimbo(PositionCoord, DIR_N)) {
+				Coord coord = PositionCoord;
+				if (!IsOnBridge) {
+					coord.Z = Get_Cell_Ptr()->Center_Coord().Z;
+				}
+
+				// A passenger that already escaped is driving off the cell, and that does not
+				// stop the next one.
+				MoveType move = object->Can_Enter_Cell(&Map[Get_Coord()]);
+				bool can_enter = (move == MOVE_OK || move == MOVE_MOVING_BLOCK);
+
+				if (!forced && !IsToExplode && can_enter && object->Unlimbo(coord, PrimaryFacing.Current().As_Dir256())) {
 					object->Scatter(COORD_NONE, true);
+					if (!House->Is_Human_Player()) {
+						if (Team != NULL) {
+							Team->Add(object);
+						} else {
+							object->Assign_Mission(MISSION_HUNT);
+						}
+					}
 					if (select) object->Select();
 				} else {
 					object->Record_The_Kill(source);
@@ -1966,7 +1984,8 @@ bool UnitClass::Try_To_Deploy(void)
 
 					building->ActLike = ActLike;
 					building->Group = Group;
-					building->Veterancy = Veterancy;
+					ControlGroups.Transfer(this, building);
+					building->Veterancy.Set_Experience(Veterancy.Get_Experience(), false);
 					building->LimpetType = LimpetType;
 					building->LimpetSpeedFactor = LimpetSpeedFactor;
 
@@ -1976,7 +1995,8 @@ bool UnitClass::Try_To_Deploy(void)
 					*/
 					if (building->House->Is_Player_Control()) {
 						Sound_Effect(Rule->BuildingDrop, Center_Coord());
-					} else {
+					}
+					if (!building->House->Is_Human_Player()) {
 						building->IsToRebuild = true;
 						building->IsToRepair = true;
 					}
@@ -2163,9 +2183,21 @@ void UnitClass::Per_Cell_Process(PCPType why)
 			// RADIO_IM_IN is answered with RADIO_ATTACH even by a full transport, so the
 			// room has to be checked here as well.
 			if (techno->Can_Fit_Passenger(this) && Transmit_Message(RADIO_IM_IN, techno) == RADIO_ATTACH) {
+
+				// Unloading never places a passenger on a bridge, and one still flagged as on a
+				// bridge is destroyed when it walks or drives into its next cell.
+				IsOnBridge = false;
 				Limbo();
 				techno->Cargo.Attach(this);
+				Sound_Effect(ttype->EnterTransportSound, techno->PositionCoord);
 				Hidden();
+			} else {
+
+				// The hold filled up on the way here, so drive off the transport's cell.
+				Transmit_Message(RADIO_OVER_OUT, techno);
+				Assign_Destination(NULL);
+				Assign_Mission(MISSION_GUARD);
+				Scatter(COORD_NONE, true, true);
 			}
 			BEnd(BENCH_PCP);
 			return;
@@ -2794,7 +2826,9 @@ void UnitClass::Unit_Draw_Shape(Point2D xdrawpoint, Rect xcliprect, int brightne
 		/*
 		**	Actually perform the draw. Overlay an optional shimmer effect as necessary.
 		*/
-		Draw_Shape(*LogicalSurface, *NormalDrawer, shapefile, shapenum + shapefile->Get_Count() / 2, drawpoint, xcliprect, ShapeFlags_Type(SHAPE_DARKEN | SHAPE_CENTER | SHAPE_WIN_REL | SHAPE_ALPHA | SHAPE_ZGRAD), NULL, Get_Z_Adjust() - 2);
+		if (shapefile != NULL) {
+			Draw_Shape(*LogicalSurface, *NormalDrawer, shapefile, shapenum + shapefile->Get_Count() / 2, drawpoint, xcliprect, ShapeFlags_Type(SHAPE_DARKEN | SHAPE_CENTER | SHAPE_WIN_REL | SHAPE_ALPHA | SHAPE_ZGRAD), NULL, Get_Z_Adjust() - 2);
+		}
 
 		Surface * old_surface = LogicalSurface;
 		LogicalSurface = EightBitSurface;
@@ -2856,7 +2890,7 @@ void UnitClass::Unit_Draw_Shape(Point2D xdrawpoint, Rect xcliprect, int brightne
 		}
 
 		/// Draw the main shape
-		Draw_Object(shapefile, shapenum, pt, srect, DIR_N, 256, 0, ZGRAD_GROUND, 0, brightness, NULL, 0, Point2D(0, 0), ShapeFlags_Type(SHAPE_ALPHA|SHAPE_ZGRAD));
+		Draw_Object(shapefile, shapenum, pt, srect, DIR_N, 256, 0, ZGRAD_GROUND, 0, brightness, NULL, Point2D(0, 0), ShapeFlags_Type(SHAPE_ALPHA|SHAPE_ZGRAD));
 
 		/*
 		 * The the voxel barrel below the turret at certain angles
@@ -2873,7 +2907,7 @@ void UnitClass::Unit_Draw_Shape(Point2D xdrawpoint, Rect xcliprect, int brightne
 		}
 
 		turretframe += Shape_Facing_Index(SecondaryFacing.Current(), Class->TurretFacings);
-		Draw_Object(shapefile, turretframe, pt, srect, DIR_N, 256, 0, ZGRAD_GROUND, false, brightness, NULL, 0, Point2D(0, 0), ShapeFlags_Type(SHAPE_NOTRANS|SHAPE_ALPHA|SHAPE_ZGRAD));
+		Draw_Object(shapefile, turretframe, pt, srect, DIR_N, 256, 0, ZGRAD_GROUND, false, brightness, NULL, Point2D(0, 0), ShapeFlags_Type(SHAPE_NOTRANS|SHAPE_ALPHA|SHAPE_ZGRAD));
 
 		/*
 		 * The the voxel barrel above the turret at other angles
@@ -2891,7 +2925,7 @@ void UnitClass::Unit_Draw_Shape(Point2D xdrawpoint, Rect xcliprect, int brightne
 
 	} else {
 		static int _zadj = 0;
-		Draw_Object(shapefile, shapenum, xdrawpoint, xcliprect, DIR_N, 256, _zadj, Get_Z_Gradient(), 0, brightness, NULL, 0, Point2D(0, 0), SHAPE_NORMAL);
+		Draw_Object(shapefile, shapenum, xdrawpoint, xcliprect, DIR_N, 256, _zadj, Get_Z_Gradient(), 0, brightness, NULL, Point2D(0, 0), SHAPE_NORMAL);
 	}
 }
 
@@ -3142,37 +3176,46 @@ int UnitClass::Do_MISSION_UNLOAD(void)
 
 					if (passenger != NULL) {
 						/// The 8 grid wrap is deferred until each facing is tested.
-						FacingType toface = (FacingType)(DirType((DirType(DIR_S)-DirType(DIR_STEP_256)).As_Int()) + PrimaryFacing.Current()).Round_To_8();
-						FacingType nextface = toface;
+						FacingType toface = (FacingType)(DirType((DirType(DIR_S)-DirType(1)).As_Int()) + PrimaryFacing.Current()).Round_To_8();
 						bool placed = false;
 						Cell newcell;
+						Cell destcell;
 
-						for (FacingType face = FACING_N; face < FACING_COUNT; face++, nextface++) {
-							FacingType newface = Facing_Add(nextface, FACING_0);
-							newcell = Adjacent_Cell(PositionCell, newface);
+						// The first pass only takes an exit whose next cell outward is also open, and
+						// sends the passenger on to that cell so the exit is free for the next one.
+						for (int pass = 0; pass < 2 && !placed; pass++) {
+							bool two_cells = (pass == 0);
+							FacingType nextface = toface;
 
-							if (passenger->Can_Enter_Cell(&Map[newcell], newface, Get_Cell_Height()) == MOVE_OK) {
-								if (Map[newcell].IsUnderBridge == false) {
-									Coord coord = newcell.As_Coord();
+							for (FacingType face = FACING_N; face < FACING_COUNT; face++, nextface++) {
+								FacingType newface = Facing_Add(nextface, FACING_0);
+								newcell = Adjacent_Cell(PositionCell, newface);
+								Cell beyond = Adjacent_Cell(newcell, newface);
 
-									// Sub-cell spots are for infantry. A vehicle left on one
-									// draws wrong and cannot dock a repair bay.
-									if (passenger->RTTI == RTTI_INFANTRY) {
-										coord = Map.Closest_Free_Spot(coord);
-									}
+								if (passenger->Can_Enter_Cell(&Map[newcell], newface, Get_Cell_Height()) != MOVE_OK) continue;
+								if (two_cells && passenger->Can_Enter_Cell(&Map[beyond], newface, Get_Cell_Height()) != MOVE_OK) continue;
+								if (Map[newcell].IsUnderBridge) continue;
 
-									ScenarioInit++;
-									placed = passenger->Unlimbo(coord, DirType(newface).As_Dir256());
-									ScenarioInit--;
-									break;
+								Coord coord = newcell.As_Coord();
+
+								// Sub-cell spots are for infantry. A vehicle left on one
+								// draws wrong and cannot dock a repair bay.
+								if (passenger->RTTI == RTTI_INFANTRY) {
+									coord = Map.Closest_Free_Spot(coord);
 								}
+
+								ScenarioInit++;
+								placed = passenger->Unlimbo(coord, DirType(newface).As_Dir256());
+								ScenarioInit--;
+								destcell = two_cells ? beyond : newcell;
+								break;
 							}
 						}
 
-
 						if (placed) {
+							Sound_Effect(Class->LeaveTransportSound, PositionCoord);
 							passenger->Assign_Mission(MISSION_MOVE);
-							passenger->Assign_Destination(&Map[newcell]);
+							passenger->Assign_Destination(&Map[destcell]);
 							if (Team != NULL) {
 								Team->Add(passenger);
 							}
@@ -3297,7 +3340,7 @@ int UnitClass::Do_MISSION_UNLOAD(void)
 								if (Class->IsToVeinHarvest) {
 									House->Harvested_Weed(amount, slot);
 								} else {
-									House->Harvested(amount, (TiberiumType)slot);
+									House->Harvested(amount, (TiberiumType)slot, INCOME_HARVESTED);
 								}
 								Set_Stage(0);
 							}
@@ -4114,7 +4157,7 @@ MoveType UnitClass::Can_Enter_Cell(CellClass const * cellptr, FacingType dir, in
 	**	If the cell is out and out impassable because of underlying terrain, then
 	**	return this immutable fact.
 	*/
-	if (!bridge && Ground[cellptr->Land_Type()].Cost[Class->Speed] == 0) {
+	if (!bridge && Rule->Ground[cellptr->Land_Type()].Cost[Class->Speed] == 0) {
 		return(MOVE_NO);
 	}
 
@@ -4247,7 +4290,7 @@ ActionType UnitClass::What_Action(ObjectClass const * object, bool disallow_forc
 					} else {
 						CellClass * cellptr = &Map[(Coord const &)PositionCoord];
 						ObjectClass * object = Cargo.Attached_Object();
-						if (object == NULL || Ground[cellptr->Land_Type()].Cost[object->TClass->Speed] >= 0.01) {
+						if (object == NULL || Rule->Ground[cellptr->Land_Type()].Cost[object->TClass->Speed] >= 0.01) {
 							can_deploy = true;
 						}
 					}
@@ -4571,7 +4614,7 @@ FacingType UnitClass::Desired_Load_Dir(ObjectClass * passenger, Cell & moveto) c
 			value = (passenger->Can_Enter_Cell(&Map[cellnum], face, Get_Cell_Height()) == MOVE_OK || passenger->PositionCell == cellnum) ? 128 : -128;
 		} else {
 			CellClass * cell = &Map[Cell(cellnum)];
-			if (Ground[cell->Land_Type()].Cost[SPEED_FOOT] == 0 || cell->Flag.Occupy.Building || cell->Flag.Occupy.Vehicle || cell->Flag.Occupy.Monolith || (cell->Flag.Composite & 0x01F) == 0x01F) {
+			if (Rule->Ground[cell->Land_Type()].Cost[SPEED_FOOT] == 0 || cell->Flag.Occupy.Building || cell->Flag.Occupy.Vehicle || cell->Flag.Occupy.Monolith || (cell->Flag.Composite & 0x01F) == 0x01F) {
 				value = -128;
 			} else {
 				if (cell->Cell_Techno() && !House->Is_Ally(cell->Cell_Techno())) {
@@ -5271,7 +5314,15 @@ void UnitClass::Assign_Destination(AbstractClass * target, bool immediate)
 				}
 			} else {
 				TechnoClass * techno = Dynamic_Cast<TechnoClass *>(target);
-				if (techno != NULL) {
+				if (techno != NULL && techno->RTTI == RTTI_UNIT) {
+
+					// Wait beside a vehicle transport until it answers. A vehicle that drives
+					// onto the transport's cell without radio contact can never board.
+					NearbyObject = techno;
+					ArchiveTarget = NULL;
+					target = NULL;
+
+				} else if (techno != NULL) {
 
 					/*
 					**	Determine if the transport is already in radio contact. If so, then just move
@@ -6121,7 +6172,6 @@ void UnitClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(VisceroidFacing);
 	stream.Serialize(Charge);
 	stream.Serialize(DeathCounter);
-	stream.Serialize(Unused1);
 }
 
 
@@ -6146,6 +6196,7 @@ void UnitClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
 
+	crc(FiringSyncDelay);
 	crc((int)Reload);
 	crc(Class->Fetch_RTTI());
 	crc(Class->Fetch_ID());
@@ -6160,6 +6211,9 @@ void UnitClass::Compute_CRC(CRCEngine & crc) const
 	crc(IsDumping);
 	crc(IsHarvesting);
 	crc(IsToScatter);
+	crc((int)VisceroidFacing);
+	crc((int)Charge);
+	crc(DeathCounter);
 }
 
 

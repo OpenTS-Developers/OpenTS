@@ -133,8 +133,10 @@ void TabClass::Draw_It(bool complete)
 			int rightx = width - 1;
 			int tab_height = TAB_HEIGHT * 2/*RESFACTOR*/;
 
-			for (int x = TabShape->Get_Width(); x < CompositeSurface->Get_Width(); x += TabShape->Get_Width()) {
-				Draw_Shape(*CompositeSurface, *SidebarDrawer, TabShape, 1, Point2D(x, 0), CompositeSurface->Get_Rect());
+			if (TabShape != NULL) {
+				for (int x = TabShape->Get_Width(); x < CompositeSurface->Get_Width(); x += TabShape->Get_Width()) {
+					Draw_Shape(*CompositeSurface, *SidebarDrawer, TabShape, 1, Point2D(x, 0), CompositeSurface->Get_Rect());
+				}
 			}
 
 			int sidex = Options.IsSidebarOnRight ? 0 : LogicalSurface->Get_Width() - EVA_WIDTH * 2/*RESFACTOR*/;
@@ -170,8 +172,9 @@ void TabClass::Draw_Credits_Tab(void)
 	Draw_Shape(*SidebarSurface, *SidebarDrawer, TabShape, 2, Point2D(0, 0), SidebarSurface->Get_Rect());
 
 	if (Scen->MissionTimer.Is_Active()) {
+		int tab_width = TabShape != NULL ? TabShape->Get_Width() : 0;
 		bool light = ((int)Scen->MissionTimer < TICKS_PER_MINUTE * Rule->TimerWarning) || Map.FlasherTimer > 0;
-		Draw_Shape(*CompositeSurface, *SidebarDrawer, TabShape, /*light ? 4 :*/ 2, Point2D(TacticalRect.Width - TabShape->Get_Width(), 0), VisibleRect);
+		Draw_Shape(*CompositeSurface, *SidebarDrawer, TabShape, /*light ? 4 :*/ 2, Point2D(TacticalRect.Width - tab_width, 0), VisibleRect);
 
 		int time = Scen->MissionTimer;
 
@@ -184,11 +187,11 @@ void TabClass::Draw_Credits_Tab(void)
 
 		if (hours != 0) {
 			Fancy_Text_Print(TXT_TIME_FORMAT_HOURS, *CompositeSurface, CompositeSurface->Get_Rect(),
-				Point2D(TacticalRect.Width - TabShape->Get_Width() / 2, 0), ColorSchemes[0], TBLACK,
+				Point2D(TacticalRect.Width - tab_width / 2, 0), ColorSchemes[0], TBLACK,
 				TextPrintType(TPF_METAL12 | TPF_CENTER | TPF_USE_GRAD_PAL), hours, minutes, seconds);
 		} else {
 			Fancy_Text_Print(TXT_TIME_FORMAT_NO_HOURS, *CompositeSurface, CompositeSurface->Get_Rect(),
-				Point2D(TacticalRect.Width - TabShape->Get_Width() / 2, 0), ColorSchemes[0], TBLACK,
+				Point2D(TacticalRect.Width - tab_width / 2, 0), ColorSchemes[0], TBLACK,
 				TextPrintType(TPF_METAL12 | TPF_CENTER | TPF_USE_GRAD_PAL), minutes, seconds);
 		}
 	}
@@ -351,13 +354,6 @@ void TabClass::Init_For_House(void)
 	BASECLASS::Init_For_House();
 	TabShape = (ShapeSet const *)MixFileClass::Retrieve("TABS.SHP");
 	Credits.Current = 0;
-}
-
-
-void TabClass::Clear_For_House(void)
-{
-	TabShape = NULL;
-	BASECLASS::Clear_For_House();
 }
 
 

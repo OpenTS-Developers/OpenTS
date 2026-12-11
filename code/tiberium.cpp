@@ -66,7 +66,8 @@ TiberiumClass::TiberiumClass(char const * ininame) :
 	GrowthCount(0),
 	GrowthQueue(NULL),
 	GrowthState(NULL),
-	GrowthTimer()
+	GrowthTimer(),
+	DamageToInfantry(-1)
 {
 	HeapID = (TiberiumType)Tiberiums.Count();
 	Tiberiums.Add(this);
@@ -109,6 +110,7 @@ bool TiberiumClass::Read_INI(CCINIClass const & ini)
 		Power = ini.Get_Int(IniName, "Power", Power);
 		Color = ini.Get_Scheme_Index(IniName, "Color", Color);
 		Debris = TGet_TypeList<AnimTypeClass>(ini, IniName, "Debris", Debris);
+		DamageToInfantry = ini.Get_Int(IniName, "DamageToInfantry", DamageToInfantry);
 
 		switch (ini.Get_Int(IniName, "Image", -1)) {
 			case -1:
@@ -181,13 +183,39 @@ TiberiumClass * TiberiumClass::Find_Or_Make(char const * name)
 void TiberiumClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
+	crc((int)HeapID);
 	crc(SpreadDelay);
+	crc(SpreadPercentage);
 	crc(GrowthDelay);
+	crc(GrowthPercentage);
 	crc(CreditValue);
 	crc(Power);
 	crc(Color);
+	crc(Debris.Count());
+	for (int i = 0; i < Debris.Count(); i++) {
+		if (Debris[i] != NULL) crc(Debris[i]->Fetch_ID());
+	}
+	if (Overlay != NULL) crc(Overlay->Fetch_ID());
 	crc(FrameCount);
 	crc(Variety);
+	crc(RampVariety);
+	crc(SpreadCount);
+	crc(SpreadQueue.Count());
+	if (SpreadState != NULL) {
+		for (int i = 0; i < Map_Cell_Count(); i++) {
+			crc(SpreadState[i]);
+		}
+	}
+	crc((int)SpreadTimer);
+	crc(GrowthCount);
+	crc(GrowthQueue.Count());
+	if (GrowthState != NULL) {
+		for (int i = 0; i < Map_Cell_Count(); i++) {
+			crc(GrowthState[i]);
+		}
+	}
+	crc((int)GrowthTimer);
+	crc(DamageToInfantry);
 }
 
 
@@ -244,6 +272,7 @@ void TiberiumClass::Serialize(SaveStreamClass & stream)
 	// GrowthQueue -- the growth records, dropped and rebuilt the same way.
 	// GrowthState
 	stream.Serialize(GrowthTimer);
+	stream.Serialize(DamageToInfantry);
 }
 
 
@@ -693,4 +722,14 @@ void TiberiumClass::Queue_Growth(Cell const & cell)
 void TiberiumClass::Post_Load_Game(void)
 {
 	// nothing
+}
+
+
+/// <summary>
+/// Returns the damage infantry take each time they move into this tiberium: DamageToInfantry when it
+/// is set, otherwise Power / 10 and at least 1. A result of zero or less means no damage.
+/// </summary>
+int TiberiumClass::Damage_To_Infantry(void) const
+{
+	return DamageToInfantry != -1 ? DamageToInfantry : std::max(1, Power / 10);
 }

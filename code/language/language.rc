@@ -95,18 +95,18 @@ END
 // TEXTINCLUDE
 //
 
-1 TEXTINCLUDE DISCARDABLE 
+1 TEXTINCLUDE DISCARDABLE
 BEGIN
     "language.h\0"
 END
 
-2 TEXTINCLUDE DISCARDABLE 
+2 TEXTINCLUDE DISCARDABLE
 BEGIN
     "#include ""winres.h""\r\n"
     "\0"
 END
 
-3 TEXTINCLUDE DISCARDABLE 
+3 TEXTINCLUDE DISCARDABLE
 BEGIN
     "\r\n"
     "\0"
@@ -125,7 +125,7 @@ END
 // String Table
 //
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_NONE                " "
     TXT_COPYRIGHT           "© 2000 Electronic Arts, All Rights Reserved"
@@ -145,7 +145,7 @@ BEGIN
     TXT_CANCEL              "Cancel"
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_IGNORE              "Ignore"
     TXT_CLICK_CONTINUE      "Click to Continue"
@@ -165,7 +165,7 @@ BEGIN
     TXT_CREATE_TEAM         "Create Team %2d"
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_CD_ERROR1           "Tiberian Sun is unable to detect your CD ROM drive."
     TXT_DLL_INVALID         "Tiberian Sun requires %s version %d.%d or newer.\n\nPlease consult the read me for instructions on how to\nobtain a newer version of %s."
@@ -185,7 +185,7 @@ BEGIN
     TXT_CRITICALLY_LOW      "Warning - you are critically low on free disk space for saving games. Do you want to play Tiberian Sun anyway?"
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_TAB_SIDEBAR         "Sidebar"
     TXT_TAB_BUTTON_CONTROLS "Options"
@@ -205,7 +205,7 @@ BEGIN
     TXT_WAITING_GO          "Waiting for GO response - Please Wait..."
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_SENDING_GO_ACK      "Sending GO acknowlegement - Please Wait..."
     TXT_CWAIT_STAR70        "*70"
@@ -225,7 +225,7 @@ BEGIN
     TXT_FAST                "Fast"
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_UNABLE_READ_SCENARIO "Unable to read scenario!"
     TXT_ERROR_LOADING_GAME  "Error loading game!"
@@ -238,7 +238,7 @@ BEGIN
     TXT_EXPANSION_TITLE     "Firestorm"
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_REQUEST_DENIED      "Request denied."
     TXT_UNABLE_PLAY_WAAUGH  "Unable to play; scenario not found."
@@ -253,7 +253,7 @@ BEGIN
     TXT_SELECT_PLAYER_REJECT "You must select a player to reject."
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_CREDITS_COLON       "Credits:"
     TXT_ONLY_ONE            "Only one player?"
@@ -267,7 +267,7 @@ BEGIN
     TXT_COMPUTER            "Computer"
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_NONAME              "[NONAME]"
     TXT_DEFAULT             "Default"
@@ -278,14 +278,14 @@ BEGIN
     TXT_USER_SIGNED_OFF     "User signed off!"
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_POWER_DRAIN         "Power = %d\rDrain = %d"
     TXT_STAND_BY            "Please Stand By..."
     TXT_LOW_POWER           "Low Power"
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_KILLS_COLON         "Kills:"
     TXT_SPY_INFO            "Spy Info"
@@ -300,12 +300,12 @@ BEGIN
     TXT_GAME_IS_CLOSED      "Game is closed."
     TXT_NAME_MUSTBE_UNIQUE  "Your name must be unique."
     TXT_RECONNECTING_TO     "Connection to %s has been interrupted. Attempting to reconnect."
-    TXT_WAITING_FOR_CONNECTIONS 
+    TXT_WAITING_FOR_CONNECTIONS
                             "Waiting for all players to enter the game...."
     TXT_TIME_ALLOWED        "Time allowed: %02d seconds"
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_JUST_YOU_AND_ME     "From Computer: It's just you and me now!"
     TXT_HAS_ALLIED          "%s has allied with %s"
@@ -316,7 +316,7 @@ BEGIN
     TXT_SPECIAL_WARNING     "%s changed game options!"
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_WAITING_FOR_OPPONENT "Waiting for Opponent"
     TXT_GAME_WAS_SAVED      "Mission Saved"
@@ -324,7 +324,7 @@ BEGIN
     TXT_LOADING             "Mission is loading. Please wait..."
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_LOBBY               "Lobby"
     TXT_SAVING_GAME         "Mission saving - Please Wait..."
@@ -337,7 +337,7 @@ BEGIN
     TXT_GAME_NOW_IN_PROGRESS "%s's game is now in progress."
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_NO_DIAL_TONE        "No dial tone. Ensure your modem is connected to the phone line and try again."
     TXT_CONNECTING          "Connecting..."
@@ -351,15 +351,15 @@ BEGIN
     TXT_ERROR_TIMEOUT       "Error - TIme out waiting for connect."
     TXT_RECEIVING_SCENARIO  "Receiving scenario from host."
     TXT_SENDING_SCENARIO    "Sending scenario to remote players."
-    TXT_NO_FLOW_CONTROL_RESPONSE 
+    TXT_NO_FLOW_CONTROL_RESPONSE
                             "Error - Modem failed to respond to flow control command. Your Windows configuration may be incorrect."
-    TXT_NO_COMP_DISABLE_RESPONSE 
+    TXT_NO_COMP_DISABLE_RESPONSE
                             "Error - Modem failed to respond to compression disable command. Your Windows configuration may be incorrect."
-    TXT_NO_EC_DISABLE_RESPONSE 
+    TXT_NO_EC_DISABLE_RESPONSE
                             "Error - Modem failed to respond to error correction disable command. Your Windows configuration may be incorrect."
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_UNABLE_TO_OPEN_PORT "Invalid Port or Port is in use"
     TXT_INVALID_PORT_ADDRESS "Invalid Port/Address. COM 1-4 OR ADDRESS"
@@ -367,7 +367,7 @@ BEGIN
     TXT_ERROR_IN_INITSTRING "Error in the InitString"
     TXT_MODEM_OR_LOOPBACK   "Not a Null Modem Cable Attached! It is a modem or loopback cable."
     TXT_UNABLE_FIND_MODEM   "Unable to find modem. Check power and cables."
-    TXT_NULL_CONNERR_CHECK_CABLES 
+    TXT_NULL_CONNERR_CHECK_CABLES
                             "Connection error! Check your cables. Attempting to Reconnect..."
     TXT_MODEM_CONNERR_REDIALING "Connection error! Redialing..."
     TXT_MODEM_CONNERR_WAITING "Connection error! Waiting for Call..."
@@ -380,7 +380,7 @@ BEGIN
     TXT_NO_CARRIER          "No carrier."
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_NUCLEAR_BOMB        "Atom Bomb"
     TXT_ION_CANNON          "Ion Cannon"
@@ -390,7 +390,7 @@ BEGIN
     TXT_EM_PULSE            "EM Pulse"
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_FIRESTORM_ON        "Activated"
     TXT_CHARGING            "Charging..."
@@ -408,7 +408,7 @@ BEGIN
     TXT_NOT_IN_LADDER       "Sorry, that player or rank is not in the ladder."
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_BYTES_W_TIME        "Bytes read: %d / %d.    Time left: %d seconds"
     TXT_BYTES_WO_TIME       "Bytes read: %d / %d."
@@ -428,7 +428,7 @@ BEGIN
     TXT_PAGEDISABLED        "User has pages disabled"
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_PAGEUSERGONE        "User isn't logged in"
     TXT_PAGEFAILED          "Couldn't page user"
@@ -448,7 +448,7 @@ BEGIN
     TXT_CONNECTING_SERVER   "Connecting to Westwood Online"
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_REQ_CHANLIST        "Requesting channel list"
     TXT_JOINLOB             "Joining Lobby"
@@ -464,7 +464,7 @@ BEGIN
     TXT_APIWRONGVERSION     "The installed version of the Westwood Online support library is too old. Please reinstall the shared internet components from your CD."
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_NOTCHANOP           "You must be a channel operator to do this."
     TXT_NOSQUAD             "You are not in a Tiberian Sun squad."
@@ -484,7 +484,7 @@ BEGIN
     TXT_REQ_NICK            "Requesting new login..."
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_DISK_NAME           "Tiberian Sun Disk %d"
     TXT_CONFIRM_SAVE        "Overwrite existing save game?"
@@ -504,7 +504,7 @@ BEGIN
     TXT_DSOUND_INCOMPAT     "Warning - Your sound card does not meet the product's audio requirements."
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_GDI01A              "Destroy all enemy units"
     TXT_GDI02A              "The Nod forces that attacked our Phoenix base are in this sector.  Their base must be destroyed in order to secure the region.  However, there is a significant civilian population requiring evacuation.  GDI transports will evacuate the civilians once all Nod SAM sites are destroyed.  The Nod base can then be safely terminated."
@@ -524,7 +524,7 @@ BEGIN
     TXT_GDI10A              "One of two possible locations for the fighter production facility.  Use the mutants to locate its whereabouts while remaining undetected.  If detected, Nod will cloak the factory and deploy more troops.  Hide the mutants, and Nod will once again uncloak their base.  After the base location is recorded, GDI dropships will immediately arrive with reinforcements."
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_GDI10B              "Another possible location of the fighter production facility.  Use the mutants to locate the position of the fighter production facility.  They must remain undetected. If Nod suspects enemy forces, they will cloak their production facility and deploy troops.  If the mutants can hide from the Nod troops for a short period, Nod will assume the area is clear, and uncloak the base.  Once we have recorded the location of the base, the mission will be complete."
     TXT_GDI11A              "Be advised: Kane is determined to destroy you.  The ion storm has grounded the Kodiak.  We must protect it until the storm abates.  Production will be limited.  There is a high probability of equipment malfunction.  Caution is advised."
@@ -544,7 +544,7 @@ BEGIN
     TXT_NOD09A              "In this sector lies a Nod base overrun with tiberium-based lifeforms.  Find the base, reactivate it, and use the tiberium life to fill our missiles.  When you have enough of the tiberium substance, launch the missile against the GDI base and destroy it."
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_NOD09B              "Enter the sector and deploy your base.  Once you have established a tiberium waste facility, convoys of tiberium waste will begin arriving.  Protect the convoys at all cost.  Once we have enough tiberium waste, the missile will be ready for use against GDI.  Destroying their base, once it is infected, will be a simple matter."
     TXT_NOD10A              "We must destroy GDI's new weapon.  They will, of course, build more in the future but it will buy us valuable time.  We know GDI is testing the Mammoth somewhere in this sector.  Use a chameleon spy to infiltrate a GDI comm center and locate the test site.  Your fighter prototype should be all you need to obliterate the nuisance."
@@ -564,7 +564,7 @@ BEGIN
     TXT_NOVEMBER            "November"
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_DECEMBER            "December"
     TXT_RELEASE_THE_HOUNDS  "Release"
@@ -584,7 +584,7 @@ BEGIN
     TXT_RECONNECT_HELP3B    "you can re-dial your provider and continue the game as normal provided the other"
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_RECONNECT_HELP3C    "players don't elect to remove you from the game.."
     TXT_RECONNECT_KICK_SELF "You can't propose removing yourself. Click cancel to leave the game."
@@ -604,7 +604,7 @@ BEGIN
     TXT_RANDOM_MAP_DESCRIPTION "Random Map"
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_LOADING_GAME1B      "Compensating for ambient light values..."
     TXT_CONSENT_REQUIRED    "Since you are under the age of 13 our privacy policy requires that you send us a parental consent form to continue.  Press 'yes' to open your web browser to this page."
@@ -621,10 +621,10 @@ BEGIN
     TXT_LANGCODE            "0"
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_MISMATCH            "Game versions incompatible. To make sure you have the latest version, visit www.westwood.com"
-    TXT_NO_EXPANSION_SCENARIO 
+    TXT_NO_EXPANSION_SCENARIO
                             "Error - other player does not have this expansion scenario."
     TXT_SCENARIO_ERROR      "Incompatable scenario file detected. The scenario may be corrupt."
     TXT_INVALID             "Invalid option switch."
@@ -642,7 +642,7 @@ BEGIN
     TXT_CENTER_BASE         "Center Base"
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_LINE_BUSY           "Line busy."
     TXT_NUMBER_INVALID      "Number invalid."
@@ -651,19 +651,19 @@ BEGIN
     TXT_WAITING_FOR_CALL    "Waiting for Call..."
     TXT_ANSWERING_CANCELED  "Answering Canceled"
     TXT_SYSTEM_NOT_RESPONDING "Other system not responding!"
-    TXT_NO_COMP_ENABLE_RESPONSE 
+    TXT_NO_COMP_ENABLE_RESPONSE
                             "Error - Modem failed to respond to compression enable command. Your Windows configuration may be incorect."
-    TXT_NO_EC_ENABLE_RESPONSE 
+    TXT_NO_EC_ENABLE_RESPONSE
                             "Error - Modem failed to respond to error correction enable command. Your Windows configuration may be incorrect."
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_CREATE_TEAM_DESC    "Creates Team %d from currently selected units."
     TXT_SELECT_TEAM         "Select Team %2d"
     TXT_SELECT_TEAM_DESC    "Select members of team %d."
     TXT_ADD_SELECT_TEAM     "Add Select Team %2d"
-    TXT_ADD_SELECT_TEAM_DESC 
+    TXT_ADD_SELECT_TEAM_DESC
                             "Select members of team %d without unselecting other units."
     TXT_CENTER_TEAM         "Center Team %2d"
     TXT_CENTER_TEAM_DESC    "Select and center view about team %d."
@@ -678,7 +678,7 @@ BEGIN
     TXT_VICTORIOUS          "You Are Victorious!"
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_CENTER_BASE_DESC    "Center the view about the player's base."
     TXT_ALLIANCE            "Alliance"
@@ -698,7 +698,7 @@ BEGIN
     TXT_SIDEBAR_UP          "Sidebar Up"
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_SIDEBAR_UP_DESC     "Scrolls sidebar selection list upward."
     TXT_LSIDEBAR_UP         "Structure List up"
@@ -717,7 +717,7 @@ BEGIN
     TXT_LSIDEBAR_DOWN_DESC  "Scroll sidebar structure selection list downward."
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_RSIDEBAR_DOWN       "Unit List Down"
     TXT_RSIDEBAR_DOWN_DESC  "Scroll sidebar unit selection list downward."
@@ -731,7 +731,7 @@ BEGIN
     TXT_OPTIONS_DESC        "Display game options dialog."
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_SCROLL_N            "Scroll North"
     TXT_SCROLL_N_DESC       "Scroll tactical map to the north."
@@ -751,7 +751,7 @@ BEGIN
     TXT_VIEW_BOOKMARK4_DESC "View bookmarked map position 4."
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_SET_BOOKMARK1       "Set Bookmark 1"
     TXT_SET_BOOKMARK1_DESC  "Set view bookmark map position 1."
@@ -769,7 +769,7 @@ BEGIN
     TXT_PAGEUSER_DESC       "Page a Westwood Online user. (Internet play only)"
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_SCENARIO_TOO_SMALL  "This map has a %d player max.  The max includes human and AI players."
     TXT_DOWNLOAD_FAILED     "The download failed, please check your connection and try again later."
@@ -789,7 +789,7 @@ BEGIN
     TXT_OTHER_GAME          "Other game channels"
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_OFFICIAL_CHAT       "Official chat channels"
     TXT_USER_CHAT           "User chat channels"
@@ -809,10 +809,10 @@ BEGIN
     TXT_UNRANKED            "Unranked"
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_CANT_KICK           "You cannot kick a player from a tournament game."
-    TXT_HOST_CHANGED_OPTIONS 
+    TXT_HOST_CHANGED_OPTIONS
                             "The host has changed game options, press accept if you're ready."
     TXT_GDI                 "GDI"
     TXT_NOD                 "Nod"
@@ -830,7 +830,7 @@ BEGIN
     TXT_WDT_NAME_DESC_RANK  "%s\n%s\nRank : %d"
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_WDT_CANCEL          "Cancel"
     TXT_WDT_WEB_PAGE        "Web Page"
@@ -850,7 +850,7 @@ BEGIN
     TXT_AMOUNT_VERY_HIGH    "Very High"
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_AMOUNT_VERY_SCARCE  "Very Scarce"
     TXT_AMOUNT_SCARCE       "Scarce"
@@ -870,7 +870,7 @@ BEGIN
     TXT_WDT_GOODIES_ON      "Goodie Crates"
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_WDT_GOODIES_OFF     "No Goodie Crates"
     TXT_WDT_TIME_OF_DAY_TRANSITIONS "Time of Day Transitions"
@@ -890,7 +890,7 @@ BEGIN
     TXT_WDT_MCV_REDEPLOY_OFF "MCV Not Redeployable"
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_WDT_SHORT_GAME_ON   "Short Game"
     TXT_WDT_SHORT_GAME_OFF  "Unlimited Game Length"
@@ -910,28 +910,28 @@ BEGIN
     TXT_NO_FREE_SLOTS       "There are no more free slots in that game for your side"
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
-    TXT_WDT_FRONT_LINE_CHANGED 
+    TXT_WDT_FRONT_LINE_CHANGED
                             "The active World Domination Tour territories have changed.  Relocating to new front line..."
     TXT_FETCHING_WDT        "Fetching World Domination Tour information"
     TXT_CHOOSE_MAP          "Please Choose Map"
     TXT_WOL_LOGGING_OUT     "Logging off Westwood Online"
-    TXT_PLAYER_CHANGED_LATENCY 
+    TXT_PLAYER_CHANGED_LATENCY
                             "Player %s has changed the connection speed setting."
     TXT_PLAYER_CHANGED_SPEED "Player %s has changed the game speed setting."
     TXT_WORST_CONNECTION    "Bad"
     TXT_POOR_CONNECTION     "Poor"
     TXT_GOOD_CONNECTION     "Normal"
     TXT_BEST_CONNECTION     "Fast"
-    TXT_WARNING_LOCALE_UNKNOWN 
+    TXT_WARNING_LOCALE_UNKNOWN
                             "You have not set your location. Click OK to continue anyway or cancel to go back and set your location."
     TXT_DELETE_USER         "Are you sure you want to remove user '%s' from the login list?"
     TXT_ALL_LOCATIONS       "All Locations"
     TXT_TS_PLAYERS          "Tiberian Sun Players"
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_TS_BATTLECLANS      "Tiberian Sun BattleClans"
     TXT_FS_PLAYERS          "Firestorm Players"
@@ -942,7 +942,7 @@ BEGIN
     TXT_SELECT_TYPE_DESC    "Selects all on-screen units of the same types as currently selected. Press twice quickly to select across the whole map."
     TXT_FIRESTORM_REQUIRED  "Firestorm required to join this game."
     TXT_FIRESTORM_MUST_ENABLE "Firestorm must be enabled to join this game."
-    TXT_FIRESTORM_NO_JOIN_TS 
+    TXT_FIRESTORM_NO_JOIN_TS
                             "Unable to join original Tiberian Sun game with Firestorm enabled."
     TXT_WDT_TIBERIUM_RANGE  "Very Scarce Tiberium"
     TXT_WDT_TIBERIUM_SCARCE "Scarce Tiberium"
@@ -950,7 +950,7 @@ BEGIN
     TXT_WDT_TIBERIUM_VERY_ABUNDANT "Very Abundant Tiberium"
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_WDT_TIBERIUM_FIELDS_RANGE "Very Few Tiberium Fields"
     TXT_WDT_TIBERIUM_FIELDS_FEW "Few Tiberium Fields"
@@ -970,7 +970,7 @@ BEGIN
     TXT_WDT_HILLS_NUMEROUS  "Numerous Hills"
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
     TXT_WDT_WATER_RANGE     "Very Scarce Water"
     TXT_WDT_WATER_SCARCE    "Scarce Water"
@@ -990,9 +990,9 @@ BEGIN
     TXT_NEED_EQUAL_TEAMS    "You must have an equal number of GDI and Nod players to start the game."
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE DISCARDABLE
 BEGIN
-    TXT_WDT_NO_ALLIANCE_CHANGE 
+    TXT_WDT_NO_ALLIANCE_CHANGE
                             "You cannot change alliances in a World Domination Tour game."
     TXT_UNKNOWN_STATUS      "Unknown Status"
     TXT_UNKNOWN_PING        "Unknown Ping"
@@ -1086,6 +1086,7 @@ BEGIN
     TXT_CONTROL_WITHDRAWN   "%s no longer lets %s command their units."
     TXT_DIPLOMACY           "Diplomacy"
     TXT_DIPLOMACY_DESC      "Opens or closes the panel of players, alliances, shared control, chat and connections."
+    TXT_NO_RENDERER         "The game could not start Direct3D, Vulkan or OpenGL on this computer, so it cannot be displayed."
     TXT_INCREASE_GAME_SPEED "Increase Game Speed"
     TXT_INCREASE_GAME_SPEED_DESC "Increase game speed by one step."
     TXT_DECREASE_GAME_SPEED	"Decrease Game Speed"
@@ -1106,4 +1107,3 @@ END
 
 /////////////////////////////////////////////////////////////////////////////
 #endif    // not APSTUDIO_INVOKED
-

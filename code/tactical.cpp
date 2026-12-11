@@ -34,6 +34,7 @@
 #include "convert.h"
 #include "coord.h"
 #include "data.h"
+#include "detmath.h"
 #include "dialog.h"
 #include "display.h"
 #include "draw.h"
@@ -71,6 +72,7 @@
 #include "side.h"
 
 #include <utility>
+#include <vector>
 
 
 extern Point2D Lerp(Point2D const & a, Point2D const & b, float t);
@@ -99,8 +101,6 @@ DynamicVectorClass<ShadowControlClass *> Tactical::ShadowControls;
 /// </summary>
 Tactical::Tactical(void) :
 	LastAIFrame(-1),
-	field_58(0),
-	field_59(0),
 	TacPixelX(0),
 	TacPixelY(0),
 	LastTacPixelX(0),
@@ -115,7 +115,6 @@ Tactical::Tactical(void) :
 	DesiredTacticalCoord(0,0),
 	IsFirstRender(true),
 	IsToRedraw(false),
-	UnusedBool(false),
 	VisibleCellRect(RECT_NONE),
 	RubberBandStart(0,0),
 	RubberBandEnd(0,0),
@@ -256,7 +255,7 @@ int Tactical::Z_Lepton_To_Pixel(LEPTON lepton)
 	int fudge = 0;
 
 	static double pixels_per_lepton = ISO_TILE_PIXEL_W / CELL_LEPTON_DIAG;
-	static double z_pixels_per_lepton = std::sin(RAD_60) * pixels_per_lepton;
+	static double z_pixels_per_lepton = DetMath::sin(RAD_60) * pixels_per_lepton;
 
 	if (lepton >= (CELL_LEPTON * 3) + (CELL_LEPTON / 2) + 40) {
 		fudge = 1;
@@ -273,7 +272,7 @@ int Tactical::Z_Lepton_To_Pixel(LEPTON lepton)
 /// <returns>Returns with the height that the pixel lift stands for.</returns>
 LEPTON Tactical::Pixel_To_Z_Lepton(int pixel)
 {
-	static double z_leptons_per_pixel = CELL_LEPTON_DIAG / (std::sin(RAD_60) * ISO_TILE_PIXEL_W);
+	static double z_leptons_per_pixel = CELL_LEPTON_DIAG / (DetMath::sin(RAD_60) * ISO_TILE_PIXEL_W);
 
 	return(LEPTON(z_leptons_per_pixel * (pixel - 0.5)));
 }
@@ -433,10 +432,6 @@ void Tactical::Setup_Trigger_Scroll(Coord const & coord, int speed)
 void Tactical::AI(void)
 {
 	bool coordchanged = false;
-
-	if (Session.Play) {
-		return;
-	}
 
 	if (LastAIFrame != Frame) {
 		if (ScenarioActive) {
@@ -2721,48 +2716,67 @@ void Tactical::Update_Visible_Cells(void)
 
 
 /// <summary>
-/// Computes an object's on-screen pixel position, clip-tests it against the tactical window
-/// (with a 6-tile edge zone), and if visible draws its pre- and post-render decorations.
+/// Draws the move flashes that belong in the display layer, in the order they started. A
+/// flash is not drawn while a delay between its loops pauses it, or while its type sets
+/// ShouldFogRemove and its cell is fogged.
 /// </summary>
-/// <param name="object">The object whose pre- and post-render decorations are drawn.</param>
-/// <param name="cliprect">The clipping rectangle passed to the draw routines.</param>
-void Tactical::Draw_Render_Hooks(ObjectClass * object, Rect const & cliprect)
+static void Render_Move_Flashes(LayerType layer)
 {
-	Point2D pixel;
-	if (TacticalMap->Coord_To_Pixel(object->Center_Coord(), pixel)) {
-		object->Draw_Pre_Render(pixel, cliprect);
-		object->Draw_Post_Render(pixel, cliprect);
+	for (MoveFlashClass const & anim : MoveFlashClass::All()) {
+		if (anim.In_Which_Layer() != layer || anim.Is_Delayed()) {
+			continue;
+		}
+
+		if (MainWindow && !Debug_Map && Map.Is_Fogged(anim.Center_Coord()) && anim.Class_Of()->IsShouldFogRemove) {
+			continue;
+		}
+
+		Point2D point;
+		if (TacticalMap->Coord_To_Pixel(anim.Center_Coord(), point)) {
+			anim.Draw_It(point, TacticalRect);
+		}
 	}
 }
 
 
 /// <summary>
-/// Renders every object in each display layer (and, after the ground layer, the overlay sprites
-/// of placed buildings). Each object kind takes a slightly different path: buildings and static
-/// terrain draw only their selection brackets and decorations here (buildings additionally render
-/// their body), animating terrain and animations render normally unless fog hides them, and mobile
-/// objects run their pre-render hook, render their body, then run their post-render hook.
+/// Renders tactical objects in display-layer order. Fog can hide animating terrain and animations,
+/// and static terrain is left to the cached tile surface. Selection boxes, health bars, pips and
+/// other post-render decorations appear in front of objects, with building overlays drawn on top.
 /// </summary>
 /// <param name="forced">Forwarded to each object's Render to force a full redraw.</param>
 void Tactical::Draw_Objects(bool forced)
 {
+	struct Decorated {
+		ObjectClass * Object;
+		Point2D Pixel;
+	};
+	static std::vector<Decorated> decorated;
+	decorated.clear();
+
 	for (int layer = LAYER_FIRST; layer < LAYER_COUNT; layer++) {
+
+		// Move flashes are in no display layer; in the ground layer they go behind the objects.
+		if (layer == LAYER_GROUND) {
+			Render_Move_Flashes((LayerType)layer);
+		}
+
 		for (int index = 0; index < DisplayClass::Layer[layer].Count(); index++) {
 			ObjectClass * obj = DisplayClass::Layer[layer][index];
 			RTTIType rtti = obj->RTTI;
 
-			if (rtti == RTTI_BUILDING || (rtti == RTTI_TERRAIN && !((TerrainClass *)obj)->Is_Animating())) {
-
-				/*
-				 * Buildings and terrain that is standing still get their decorations drawn
-				 * here, but only the building renders its body. Terrain that never moves was
-				 * already laid into the cached tile surface by the background pass, so
-				 * drawing it a second time would merely cost time.
-				 */
-				Draw_Render_Hooks(obj,TacticalRect);
-				if (rtti == RTTI_BUILDING) {
-					obj->Render(TacticalRect, forced, true);
+			if (rtti == RTTI_BUILDING) {
+				Point2D pixel;
+				if (TacticalMap->Coord_To_Pixel(obj->Center_Coord(), pixel)) {
+					obj->Draw_Pre_Render(pixel, TacticalRect);
+					decorated.push_back({obj, pixel});
 				}
+				obj->Render(TacticalRect, forced, true);
+			}
+			else if (rtti == RTTI_TERRAIN && !((TerrainClass *)obj)->Is_Animating()) {
+
+				// Terrain that is standing still is already in the cached tile surface.
+				continue;
 			}
 			else if (rtti == RTTI_TERRAIN) {
 
@@ -2794,11 +2808,6 @@ void Tactical::Draw_Objects(bool forced)
 			}
 			else {
 
-				/*
-				 * Everything else is a mobile object, and mobile objects are drawn between
-				 * their two decoration hooks so that the shadow and the selection box end
-				 * up on the correct side of the body.
-				 */
 				if (rtti == RTTI_UNIT || rtti == RTTI_AIRCRAFT || rtti == RTTI_INFANTRY) {
 
 					/// The results of both calls are discarded.
@@ -2818,27 +2827,29 @@ void Tactical::Draw_Objects(bool forced)
 				if (TacticalMap->Coord_To_Pixel(obj->Center_Coord(), pixel)) {
 					obj->Draw_Pre_Render(pixel, TacticalRect);
 					obj->Render(TacticalRect, forced, false);
-					obj->Draw_Post_Render(pixel, TacticalRect);
+					decorated.push_back({obj, pixel});
 				}
 			}
 		}
 
-		if (layer == LAYER_GROUND) {
+		if (layer != LAYER_GROUND) {
+			Render_Move_Flashes((LayerType)layer);
+		}
+	}
 
-			/*
-			 * The ground layer is finished, so the pieces that hang off a building -- its
-			 * turret, its sand bags, whatever art is attached to it -- are laid over the
-			 * top of it now, before the layers above the ground are drawn.
-			 */
-			for (int bindex = 0; bindex < Buildings.Count(); bindex++) {
-				BuildingClass * bptr = Buildings[bindex];
-				if (bptr->IsDown) {
-					Point2D pixel;
-					if (Coord_To_Pixel(bptr->Render_Coord(), pixel)) {
-						Rect rect = TacticalRect;
-						bptr->Draw_Overlays(pixel, rect);
-					}
-				}
+	for (Decorated const & entry : decorated) {
+		entry.Object->Draw_Post_Render(entry.Pixel, TacticalRect);
+	}
+
+	// Draw repair wrenches, power-off icons, selection text and factory cameos last
+	// so selection boxes and health bars cannot cover them.
+	for (int bindex = 0; bindex < Buildings.Count(); bindex++) {
+		BuildingClass * bptr = Buildings[bindex];
+		if (bptr->IsDown) {
+			Point2D pixel;
+			if (Coord_To_Pixel(bptr->Render_Coord(), pixel)) {
+				Rect rect = TacticalRect;
+				bptr->Draw_Overlays(pixel, rect);
 			}
 		}
 	}
@@ -3201,7 +3212,7 @@ ObjectClass * Tactical::Get_Selectable_Object(Point2D const & point)
 
 			if (tech != NULL) {
 				if (obj->IsActive && !tech->IsInLimbo) {
-					if (tech->IsOwnedByPlayer || tech->Cloak != CLOAKED || tech->Is_Sensed_By_Player()) {
+					if (PlayerPtr->Is_Ally(tech) || tech->Cloak != CLOAKED || tech->Is_Sensed_By_Player()) {
 						pass = true;
 					}
 				}
@@ -3392,7 +3403,15 @@ void Tactical::Reset_Dirty_Rectangles(void)
 /// <param name="inshroud">Should the line be drawn through shrouded/unmapped cells?</param>
 void Tactical::Draw_Rally_Points(bool inshroud)
 {
-	static bool _pattern[8] = {
+	static bool _pattern[16] = {
+		true,
+		true,
+		true,
+		true,
+		true,
+		false,
+		false,
+		false,
 		true,
 		true,
 		true,
@@ -3477,7 +3496,15 @@ void Tactical::Draw_Rally_Points(bool inshroud)
 /*
  * Dash pattern for the animated "marching" line that joins the selected waypoint path.
  */
-static bool Draw_WaypointPoint_Line_Style[8] = {
+static bool Draw_WaypointPoint_Line_Style[16] = {
+	true,
+	true,
+	true,
+	true,
+	true,
+	false,
+	false,
+	false,
 	true,
 	true,
 	true,
@@ -3739,17 +3766,41 @@ ClassID Tactical::Class_ID(void) const
 
 
 /// <summary>
+/// Writes the tactical map's members to the save stream. The record has no swizzle identity,
+/// since no saved pointer can name the map.
+/// </summary>
+/// <returns>bool; Was the record written whole?</returns>
+bool Tactical::Save(SaveStreamClass & stream, bool)
+{
+	Serialize(stream);
+	return(!stream.Was_Error());
+}
+
+
+/// <summary>
+/// Reads the tactical map's members back from the save stream.
+/// </summary>
+/// <returns>bool; Was the record read whole?</returns>
+bool Tactical::Load(SaveStreamClass & stream)
+{
+	char const * const outertype = stream.Context_Type();
+	SwizzleIDType const outerid = stream.Context_ID();
+	stream.Set_Context(typeid(*this).name(), 0);
+	Serialize(stream);
+	stream.Set_Context(outertype, outerid);
+
+	return(!stream.Was_Error());
+}
+
+
+/// <summary>
 /// Lists the members the tactical map carries.
 /// </summary>
 /// <param name="stream">The stream carrying the members.</param>
 void Tactical::Serialize(SaveStreamClass & stream)
 {
-	BASECLASS::Serialize(stream);
-
 	stream.Serialize(ScreenText);
 	stream.Serialize(LastAIFrame);
-	stream.Serialize(field_58);
-	stream.Serialize(field_59);
 	stream.Serialize(TacPixelX);
 	stream.Serialize(TacPixelY);
 	stream.Serialize(LastTacPixelX);
@@ -3766,7 +3817,6 @@ void Tactical::Serialize(SaveStreamClass & stream)
 	stream.Serialize(DesiredTacticalCoord);
 	stream.Serialize(IsFirstRender);
 	stream.Serialize(IsToRedraw);
-	stream.Serialize(UnusedBool);
 	stream.Serialize(VisibleCellRect);
 	stream.Serialize(RubberBandStart);
 	stream.Serialize(RubberBandEnd);

@@ -45,6 +45,7 @@
 
 class DSurface;
 class BSurface;
+struct VQHandle;
 template<class T> class DynamicVectorClass;
 
 typedef DynamicVectorClass<Point2D> FOUNDATION_LIST;
@@ -125,7 +126,6 @@ class RadarClass: public DisplayClass
 		virtual void Set_Local_Dimensions(Rect const & size) override;
 		virtual void Set_Tactical_Position(Coord const & coord);
 		virtual void Init_For_House(void);
-		virtual void Clear_For_House(void);
 
 		void Radar_Activate(int control);
 		void Radar_Background(Cell const & cell);
@@ -167,6 +167,7 @@ class RadarClass: public DisplayClass
 
 		void Render_Radar(void);
 		void Play_Movie(void);
+		void Show_Movie_Frame(VQHandle const * handle);
 		void Complete_Radar_Refresh(void);
 
 		void Queue_Next_Movie(void) {RadarState = RSTATE_NEXT_MOVIE; RadarAnimFrame = RADAR_ACTIVATED_FRAME;}
@@ -279,9 +280,6 @@ class RadarClass: public DisplayClass
 		*/
 		int RadarScale;
 		int RadarX;
-
-		/// Unused
-		int field_149C;
 
 		/*
 		 * This is the row origin of the radar picture -- the smallest sum of X and Y among the

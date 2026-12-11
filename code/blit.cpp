@@ -43,9 +43,11 @@
 #include "_alpha.h"
 #include "_zbuffer.h"
 #include "bsurface.h"
+#include "depthshape.h"
 #include "rect.h"
 
 #include <algorithm>
+#include <vector>
 
 
 /***********************************************************************************************
@@ -459,28 +461,30 @@ bool RLE_Blit(Surface & dest, Rect const & destrect, Surface const & source, Rec
  * HISTORY:                                                                                    *
  *   05/24/1997 JLB : Created.                                                                 *
  *=============================================================================================*/
-bool RLE_Blit(Surface & dest, Rect const & dcliprect, Rect const & ddrect, Surface const & source, Rect const & scliprect, Rect const & ssrect, RLEBlitter const & blitter, int zdepth, ZGradientType zgrad, int alpha, int, Surface * zshape, Point2D zpoint)
+bool RLE_Blit(Surface & dest, Rect const & dcliprect, Rect const & ddrect, Surface const & source, Rect const & scliprect, Rect const & ssrect, RLEBlitter const & blitter, int zdepth, ZGradientType zgrad, int alpha, int, DepthShapeClass * zshape, Point2D zpoint)
 {
-	static char _temp_buf[256];
+	// Both rows only grow, so a blit allocates only when it is wider than every one before it.
+	static std::vector<short> _zero_row;
+	static std::vector<short> _depth_row;
 
 	unsigned short * zbuffer_offset = NULL;
 	unsigned short * abuffer_offset = NULL;
-	char * zshapelock = NULL;
+	short const * zshapelock = NULL;
+	bool use_depth_shape = false;
 	int zbuffer_pitch = 0;
 	int abuffer_pitch = 0;
 	int current_z = 0;
 
 	Rect srect = ssrect;			// Desired source rect.
 	Rect drect = ddrect;			// Desired destination rect.
-	Rect zrect;
 
 	int z_fraction = 0;
 	int z_step_denominator = 0;
 	int z_step_numerator = 0;
 	int z_step_ratio = 0;
 
-	int zshapew = 0;
-	int zshapelocky = 0;
+	int zshapex = 0;
+	int zshapey = 0;
 
 	ZGradStruct * grad = &ZGradients[zgrad];
 
@@ -533,12 +537,18 @@ bool RLE_Blit(Surface & dest, Rect const & dcliprect, Rect const & ddrect, Surfa
 			}
 		}
 		if (zshape != NULL) {
-			zrect = zshape->Get_Rect();
-			zshapew = zrect.Width;
-			zshapelock = (char *)zshape->Lock(Point2D(zrect.X, zrect.Y) + zpoint + Point2D(leftmargin, topmargin));
-			zshapelocky = zrect.Y + zpoint.Y + topmargin;
+			if ((int)_depth_row.size() < srect.Width) {
+				_depth_row.resize(srect.Width);
+			}
+			zshapex = zpoint.X + leftmargin;
+			zshapey = zpoint.Y + topmargin;
+			zshapelock = _depth_row.data();
+			use_depth_shape = true;
 		} else {
-			zshapelock = _temp_buf;
+			if ((int)_zero_row.size() < srect.Width) {
+				_zero_row.resize(srect.Width);
+			}
+			zshapelock = _zero_row.data();
 		}
 	}
 
@@ -575,19 +585,16 @@ bool RLE_Blit(Surface & dest, Rect const & dcliprect, Rect const & ddrect, Surfa
 	int dstride = dest.Stride();
 	int height = std::min(srect.Height, drect.Height);
 
-	/*
-	**
-	*/
-	if (zshape != NULL) {
-		assert(zshapelocky + height <= zshape->Get_Height());
-	}
-
 	for (int y = 0; y < height; y++) {
+
+		if (use_depth_shape) {
+			zshapelock = zshape->Row(zshapex, zshapey + y, srect.Width, _depth_row.data());
+		}
 
 		/*
 		**	Blit the correct sub-portion to the destination surface.
 		*/
-		blitter.Blit(dbuffer, ((unsigned short *)sbuffer) + 1, srect.Width, leftmargin, current_z, zbuffer_offset, abuffer_offset, alpha, 0, (void *)zshapelock);
+		blitter.Blit(dbuffer, ((unsigned short *)sbuffer) + 1, srect.Width, leftmargin, current_z, zbuffer_offset, abuffer_offset, alpha, 0, (void *)const_cast<short *>(zshapelock));
 
 		/*
 		**	Advance the source and dest pointers for the next line processing.
@@ -597,9 +604,7 @@ bool RLE_Blit(Surface & dest, Rect const & dcliprect, Rect const & ddrect, Surfa
 		if (DepthBuffer != NULL) {
 			zbuffer_offset += zbuffer_pitch;
 			zbuffer_offset = DepthBuffer->Wrap_Overflow(zbuffer_offset);
-			if (zshape != NULL) {
-				zshapelock += zshapew;
-			} else {
+			if (zshape == NULL) {
 				z_fraction += z_step_denominator;
 				if (z_fraction >= z_step_numerator) {
 					current_z += grad->WrapIncrement;

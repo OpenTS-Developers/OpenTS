@@ -11,7 +11,7 @@
 | --- | --- |
 | Host | Windows |
 | Target platforms | 32-bit (`Win32`) and 64-bit (`x64`) |
-| Processor | SSE2, so a Pentium 4 or Athlon 64 onward; the `x64` build needs a 64-bit processor and Windows |
+| Processor | SSE4.1, so an Intel Core 2 from the 45 nm (Penryn) generation or an AMD FX (Bulldozer) onward; the `x64` build needs a 64-bit processor and Windows |
 | Generator and compiler | Visual Studio 2022 MSVC 19.30 or newer |
 | Windows SDK | A Visual Studio-installed Windows SDK |
 | CMake | 3.23 or newer |
@@ -21,10 +21,15 @@
 Other generators, compilers, architectures, and configurations are currently
 unsupported.
 
+The processor requirement comes from bgfx's `bx` library, which uses SSE4.1
+instructions without checking for them at run time. The `/arch:SSE2` compiler
+option does not lower the requirement. Upstream `bx` also uses POPCNT, which
+the patch described under [Dependencies](#dependencies) removes.
+
 Install Visual Studio 2022 with the **Desktop development with C++** workload,
 a Windows SDK, and CMake 3.23 or newer. Git for Windows is needed to clone the
-repository and initialize its dependencies, but not to compile a complete
-source tree.
+repository, initialize its submodules, and download the renderer dependencies
+during CMake configuration.
 
 ### Save and network compatibility between the platforms
 
@@ -42,13 +47,29 @@ game with peers running the same platform.
 
 ## Dependencies
 
-The renderer uses [bgfx](https://github.com/bkaradzic/bgfx), vendored through
-`thirdparty/bgfx.cmake` at a tested tag. That submodule contains bgfx, bx, and
-bimg as nested submodules, so initialize it recursively:
+The renderer uses [bgfx](https://github.com/bkaradzic/bgfx) through a pinned
+`thirdparty/bgfx.cmake` release. Initialize the project's submodules before
+configuring:
 
 ```powershell
 git submodule update --init --recursive
 ```
+
+By default, the first configure in a build directory downloads the pinned bgfx,
+bx, and bimg revisions from GitHub. To configure offline, provide their source
+directories with
+`-DBGFX_DIR=`, `-DBX_DIR=`, and `-DBIMG_DIR=`.
+
+The configure step applies `thirdparty/patches/<dependency>-*.patch` to each
+downloaded dependency. `bx-no-popcnt.patch` replaces `bx`'s POPCNT instruction
+with portable code. `bgfx-warp-adapter.patch` lets Direct3D 11 fall back to
+Microsoft's software renderer, WARP, when the graphics card cannot create a
+feature level 11.0 device. Sources given with `-DBGFX_DIR=`, `-DBX_DIR=`, or
+`-DBIMG_DIR=` are used as they are, so apply the patches to them yourself.
+
+The engine builds [miniz](https://github.com/richgel999/miniz) from the copy
+bundled in bimg under `3rdparty/tinyexr/deps/miniz`. The engine and its PNG and
+replay tests use the same library.
 
 The audio layer uses [miniaudio](https://github.com/mackron/miniaudio),
 vendored through `thirdparty/miniaudio` at a tested tag and compiled as one
@@ -86,6 +107,22 @@ Upstream publishes releases as a tarball rather than through a repository, so
 this copy is checked in instead of pinned as a submodule. It holds only the
 LZO1X-1 sources the engine calls; take a later release by extracting it over
 the files already there, in a separate change.
+
+The engine's trigonometry, `pow`, and `log` come from the math sources of
+[musl](https://musl.libc.org) 1.2.5, built as the `muslmath` library. The
+Win32 and x64 C runtimes return different results for some inputs, which takes
+a match between the two builds out of sync, so engine code outside `code/audio`
+and `code/ui` calls these through `code/detmath.h` instead of `<cmath>`. The
+`detmath` test holds their results to fixed values.
+
+The engine needs 28 of musl's files, so they are vendored under
+`thirdparty/musl` instead of pinning the whole C library as a submodule.
+`thirdparty/musl/src/math` holds unmodified copies of the double-precision
+files, and `thirdparty/musl/shim` replaces musl's internal headers for MSVC.
+Twelve of those files carry Sun's fdlibm notices, which
+`thirdparty/licenses/musl-fdlibm.txt` reproduces for the release package. Take a
+later release by copying the same files over these, in a separate change, and
+update that notice file if their notices change.
 
 ## Configure and build
 
@@ -167,6 +204,9 @@ cmake -S . -B build/clang-cl -G Ninja \
 cmake --build build/clang-cl
 ```
 
+`OPENTS_TARGET_ARCH` defaults to `x86`. For x64, add
+`-DOPENTS_TARGET_ARCH=x64` and use a separate build directory.
+
 The toolchain requires `clang-cl`, `lld-link`, `llvm-lib`, `llvm-mt`, and
 `llvm-rc` on `PATH`. It exports `compile_commands.json`; one configuration in
 `.vscode/c_cpp_properties.clang.example.json` reads that file for IntelliSense.
@@ -191,6 +231,15 @@ The top-level `CMakeLists.txt` declares the project version in
 SemVer prerelease label goes in `OPENTS_VERSION_PRERELEASE`. Both values must
 match the development entry in the manual's release registry;
 `python manual/tools/manage.py check` verifies this.
+
+A release candidate's label comes from its tag instead. When
+`OPENTS_VERSION_PRERELEASE` is empty, a build whose commit carries a tag such
+as `v0.2.0-rc1` reports `0.2.0-rc1`, unless the same commit also carries the
+plain `v0.2.0` tag. `-DOPENTS_VERSION_LABEL=rc1` sets the label explicitly; the
+release workflow uses it. The setting stays in that build directory's cache for
+later builds, so clear it with `-DOPENTS_VERSION_LABEL=` when it no longer
+applies. The label is shown with the version but is not part of the packed
+version.
 
 Each build writes two generated headers from that version and the repository
 state:
@@ -230,8 +279,9 @@ the version without one.
 
 ## Continuous integration
 
-The `Engine` workflow runs for ready pull requests and pushes to `main` when
-their changed paths match its engine and build filters. Draft pull requests do
+The `Engine` workflow runs for ready pull requests and for pushes to `main`
+and `release/*` branches when their changed paths match its engine and build
+filters. Draft pull requests do
 not build until marked ready; the workflow then builds their current commit.
 
 `Engine nightly` runs daily. A scheduled run cancels itself when the newest
@@ -249,14 +299,16 @@ fails the workflow.
 After a successful pull-request build, `Engine build comment` maintains one
 pull-request comment with direct nightly.link downloads.
 
-Publishing a GitHub release runs `Engine release`. It builds the release commit
-for both platforms with `-DOPENTS_OFFICIAL_BUILD=ON`, and packages each one's
+Publishing a GitHub release runs `Engine release`. After its preflight checks
+pass, it builds the release commit for both platforms with
+`-DOPENTS_OFFICIAL_BUILD=ON` and the tag's prerelease label, and packages each one's
 `Game.exe`, `Language.dll`, `Game.pdb`, `ui/`, and the project and third-party
 license notices in a zip named after the release tag and the platform, such as
 `OpenTS-v0.2.0-x64.zip`. It attaches both to the release, and appends notes
 generated from the manual's change records by
 `python manual/tools/manage.py release-notes`. See
-[Maintaining](../manual/MAINTAINING.md) for the full release procedure.
+[Releases and lifecycle](../manual/MAINTAINING.md#releases-and-lifecycle) for
+the checks and the full release procedure.
 
 CI collects the uploaded artifacts from `build/bin/<configuration>/`.
 

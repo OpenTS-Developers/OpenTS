@@ -111,7 +111,9 @@ WarheadTypeClass::WarheadTypeClass(char const * ininame) :
 	IsRocker(false),
 	IsBright(false),
 	IsEMEffect(false),
-	IsVeinhole(false)
+	IsVeinhole(false),
+	MinDamage(-1),
+	IsAffectsAllies(true)
 {
 	Create_ID();
 
@@ -187,6 +189,8 @@ bool WarheadTypeClass::Read_INI(CCINIClass const & ini)
 
 		ProneDamage = ini.Get_Float(Name(), "ProneDamage", ProneDamage);
 		IsVeinhole = ini.Get_Bool(Name(), "Veinhole", IsVeinhole);
+		MinDamage = ini.Get_Int(Name(), "MinDamage", MinDamage);
+		IsAffectsAllies = ini.Get_Bool(Name(), "AffectsAllies", IsAffectsAllies);
 
 		char buffer[128];
 		if (ini.Get_String(Name(), "Verses", "100%%,100%%,100%%,100%%,100%%", buffer, sizeof(buffer))) {
@@ -214,8 +218,25 @@ bool WarheadTypeClass::Read_INI(CCINIClass const & ini)
 void WarheadTypeClass::Compute_CRC(CRCEngine &crc) const
 {
 	BASECLASS::Compute_CRC(crc);
+	crc(Deform);
+	for (int armor = ARMOR_FIRST; armor < ARMOR_COUNT; armor++) {
+		crc(Modifier[armor]);
+	}
+	crc(ProneDamage);
+	crc(DeformThreshhold);
+	crc(ExplosionSet.Count());
+	for (int i = 0; i < ExplosionSet.Count(); i++) {
+		if (ExplosionSet[i] != NULL) crc(ExplosionSet[i]->Fetch_ID());
+	}
+	crc(InfantryDeath);
 	crc(SpreadFactor);
+	crc(WebDuration);
+	crc(WebDurationVariation);
+	crc(WebRadius);
+	crc((int)LimpetFactor);
+	if (Particle != NULL) crc(Particle->Fetch_ID());
 	crc(IsWallDestroyer);
+	crc(IsWebby);
 	crc(IsWoodDestroyer);
 	crc(IsTiberiumDestroyer);
 	crc(IsOrganic);
@@ -224,16 +245,10 @@ void WarheadTypeClass::Compute_CRC(CRCEngine &crc) const
 	crc(IsConventional);
 	crc(IsRocker);
 	crc(IsBright);
-	crc(Deform);
-	crc(DeformThreshhold);
-	crc(ProneDamage);
+	crc(IsEMEffect);
 	crc(IsVeinhole);
-	for (int armor = ARMOR_FIRST; armor < ARMOR_COUNT; armor++) {
-		crc(Modifier[armor]);
-	}
-
-	crc(ExplosionSet.Count());
-	crc(InfantryDeath);
+	crc(MinDamage);
+	crc(IsAffectsAllies);
 }
 
 
@@ -275,6 +290,8 @@ void WarheadTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsBright);
 	stream.Serialize(IsEMEffect);
 	stream.Serialize(IsVeinhole);
+	stream.Serialize(MinDamage);
+	stream.Serialize(IsAffectsAllies);
 }
 
 

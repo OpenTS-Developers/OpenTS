@@ -233,6 +233,11 @@ void AlphaShapeClass::Draw_In_Area(Point2D const & point, Rect const & cliprect)
 				int dy = r4.Y - r3.Y;
 
 				ShapeSet const * shape = AlphaShapes[i]->ImageData;
+				if (shape == NULL) {
+					AlphaShapes[i]->ImageData = (ShapeSet const *)AlphaShapes[i]->Owner->Class_Of()->AlphaImageData;
+					shape = AlphaShapes[i]->ImageData;
+					if (shape == NULL) continue;
+				}
 				Rect shape_rect = shape->Get_Rect(0);
 
 				int top = std::max(r4.Y, shape_rect.Y + r1.Y);
@@ -312,6 +317,7 @@ void AlphaShapeClass::Draw_All(Rect const & cliprect)
 				if (shape == NULL) {
 					AlphaShapes[i]->ImageData = (ShapeSet const *)AlphaShapes[i]->Owner->Class_Of()->AlphaImageData;
 					shape = AlphaShapes[i]->ImageData;
+					if (shape == NULL) continue;
 				}
 				Rect shape_rect = shape->Get_Rect(0);
 

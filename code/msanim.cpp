@@ -118,7 +118,7 @@ MSShapeAnim::MSShapeAnim(char const * name, int x, int y, ConvertClass * drawer,
 	}
 
 	StartFrame = 0;
-	StopFrame = Shape->Get_Count() - 1;
+	StopFrame = Shape != NULL ? Shape->Get_Count() - 1 : 0;
 }
 
 
@@ -147,7 +147,7 @@ void MSShapeAnim::Set_Frame(unsigned frame)
 	Rect rect = Get_Rect();
 	HiddenSurface->Blit_From(rect, *AlternateSurface, rect);
 	CurFrame = frame;
-	if (CurFrame >= (unsigned)Shape->Get_Count()) {
+	if (Shape != NULL && CurFrame >= (unsigned)Shape->Get_Count()) {
 		CurFrame = Shape->Get_Count() - 1;
 	}
 }
@@ -162,7 +162,7 @@ void MSShapeAnim::Set_Frame(unsigned frame)
 void MSShapeAnim::Set_Start_Frame(unsigned frame)
 {
 	StartFrame = frame;
-	if (StartFrame >= (unsigned)Shape->Get_Count()) {
+	if (Shape != NULL && StartFrame >= (unsigned)Shape->Get_Count()) {
 		StartFrame = Shape->Get_Count() - 1;
 	}
 }
@@ -177,7 +177,7 @@ void MSShapeAnim::Set_Start_Frame(unsigned frame)
 void MSShapeAnim::Set_Stop_Frame(unsigned frame)
 {
 	StopFrame = frame;
-	if (StopFrame >= (unsigned)Shape->Get_Count()) {
+	if (Shape != NULL && StopFrame >= (unsigned)Shape->Get_Count()) {
 		StopFrame = Shape->Get_Count() - 1;
 	}
 }
@@ -197,13 +197,7 @@ bool MSShapeAnim::Advance(Surface * surface, Rect & rect)
 
 		Timer = Rate;
 
-		Rect draw_rect = Shape->Get_Rect(CurFrame);
-		draw_rect.X += XPos;
-		draw_rect.Y += YPos;
-		if (ShapeFlags & SHAPE_CENTER) {
-			draw_rect.X -= Shape->Get_Width() / 2;
-			draw_rect.Y -= Shape->Get_Height() / 2;
-		}
+		Rect draw_rect = Frame_Rect(CurFrame);
 
 		surface->Blit_From(draw_rect, *AlternateSurface, draw_rect);
 
@@ -217,13 +211,7 @@ bool MSShapeAnim::Advance(Surface * surface, Rect & rect)
 
 		Draw_Shape(*surface, *Drawer, Shape, CurFrame, Point2D(XPos, YPos), surface->Get_Rect(), ShapeFlags_Type(ShapeFlags | SHAPE_WIN_REL));
 
-		rect = Shape->Get_Rect(CurFrame);
-		rect.X += XPos;
-		rect.Y += YPos;
-		if (ShapeFlags & SHAPE_CENTER) {
-			rect.X -= Shape->Get_Width() / 2;
-			rect.Y -= Shape->Get_Height() / 2;
-		}
+		rect = Frame_Rect(CurFrame);
 
 		rect = Union(rect, draw_rect);
 		return(false);
@@ -245,13 +233,7 @@ void MSShapeAnim::Redraw(Surface * surface, Rect const * rect)
 
 	if (rect != NULL) {
 
-		shape_rect = Shape->Get_Rect(CurFrame);
-		shape_rect.X += XPos;
-		shape_rect.Y += YPos;
-		if (ShapeFlags & SHAPE_CENTER) {
-			shape_rect.X -= Shape->Get_Width() / 2;
-			shape_rect.Y -= Shape->Get_Height() / 2;
-		}
+		shape_rect = Frame_Rect(CurFrame);
 
 		shape_rect = Intersect(*rect, shape_rect);
 
@@ -272,7 +254,22 @@ void MSShapeAnim::Redraw(Surface * surface, Rect const * rect)
 /// <returns>Returns with the bounding rectangle of the frame on display.</returns>
 Rect MSShapeAnim::Get_Rect(void) const
 {
-	Rect rect = Shape->Get_Rect(CurFrame);
+	return(Frame_Rect(CurFrame));
+}
+
+
+/// <summary>
+/// Fetches the area a frame of the shape occupies at the anim's position.
+/// </summary>
+/// <returns>Returns with the frame's bounding rectangle, or an empty rectangle when the
+/// shape file was not found.</returns>
+Rect MSShapeAnim::Frame_Rect(int frame) const
+{
+	if (Shape == NULL) {
+		return(Rect(0, 0, 0, 0));
+	}
+
+	Rect rect = Shape->Get_Rect(frame);
 	rect.X += XPos;
 	rect.Y += YPos;
 	if (ShapeFlags & SHAPE_CENTER) {
@@ -323,13 +320,7 @@ bool MSFadeAnim::Advance(Surface * surface, Rect & rect)
 			flags = ShapeFlags_Type(ShapeFlags | FadeStages[3]);
 		}
 
-		Rect draw_rect = Shape->Get_Rect(CurFrame);
-		draw_rect.X += XPos;
-		draw_rect.Y += YPos;
-		if (flags & SHAPE_CENTER) {
-			draw_rect.X -= Shape->Get_Width() / 2;
-			draw_rect.Y -= Shape->Get_Height() / 2;
-		}
+		Rect draw_rect = Frame_Rect(CurFrame);
 
 		surface->Blit_From(draw_rect, *AlternateSurface, draw_rect);
 
@@ -358,13 +349,7 @@ bool MSFadeAnim::Advance(Surface * surface, Rect & rect)
 
 		Draw_Shape(*surface, *Drawer, Shape, CurFrame, Point2D(XPos, YPos), surface->Get_Rect(), flags);
 
-		rect = Shape->Get_Rect(CurFrame);
-		rect.X += XPos;
-		rect.Y += YPos;
-		if (flags & SHAPE_CENTER) {
-			rect.X -= Shape->Get_Width() / 2;
-			rect.Y -= Shape->Get_Height() / 2;
-		}
+		rect = Frame_Rect(CurFrame);
 
 		rect = Union(rect, draw_rect);
 		return(false);
@@ -387,13 +372,7 @@ void MSFadeAnim::Redraw(Surface * surface, Rect const * rect)
 
 	if (rect != NULL) {
 
-		shape_rect = Shape->Get_Rect(CurFrame);
-		shape_rect.X += XPos;
-		shape_rect.Y += YPos;
-		if (ShapeFlags & SHAPE_CENTER) {
-			shape_rect.X -= Shape->Get_Width() / 2;
-			shape_rect.Y -= Shape->Get_Height() / 2;
-		}
+		shape_rect = Frame_Rect(CurFrame);
 
 		shape_rect = Intersect(*rect, shape_rect);
 
@@ -459,13 +438,7 @@ bool MSOverlayAnim::Advance(Surface * surface, Rect & rect)
 
 		if (CurFrame < 4 && Frame >= 0) {
 
-			rect = Shape->Get_Rect(Frame);
-			rect.X += XPos;
-			rect.Y += YPos;
-			if (ShapeFlags & SHAPE_CENTER) {
-				rect.X -= Shape->Get_Width() / 2;
-				rect.Y -= Shape->Get_Height() / 2;
-			}
+			rect = Frame_Rect(Frame);
 
 			surface->Blit_From(rect, *AlternateSurface, rect);
 
@@ -533,13 +506,7 @@ void MSOverlayAnim::Redraw(Surface * surface, Rect const * rect)
 
 	if (rect != NULL) {
 
-		shape_rect = Shape->Get_Rect(Frame);
-		shape_rect.X += XPos;
-		shape_rect.Y += YPos;
-		if (ShapeFlags & SHAPE_CENTER) {
-			shape_rect.X -= Shape->Get_Width() / 2;
-			shape_rect.Y -= Shape->Get_Height() / 2;
-		}
+		shape_rect = Frame_Rect(Frame);
 
 		shape_rect = Intersect(*rect, shape_rect);
 
@@ -880,7 +847,7 @@ int MSPrintAnim::Word_Wrap(char * string, MSFont * font, int line_width)
 		int current_width = 0;
 
 		/// Calculate the width of the current line
-		while (current_width < line_width && *char_ptr != '\0' && *char_ptr != '\n' && *char_ptr != '@') {
+		while (current_width < line_width && *char_ptr != '\0' && *char_ptr != '\n') {
 			int char_width = font->Get_Character_Width(UTF8::Decode(char_ptr));
 			current_width += char_width;
 		}
@@ -940,7 +907,7 @@ int MSPrintAnim::Word_Wrap(char * string, int length, MSFont * font, int line_wi
 		char *start_ptr = char_ptr;
 
 		/// Calculate the width of the current line
-		while (current_width < line_width && *char_ptr != '\0' && *char_ptr != '\n' && *char_ptr != '@') {
+		while (current_width < line_width && *char_ptr != '\0' && *char_ptr != '\n') {
 			int char_width = font->Get_Character_Width(UTF8::Decode(char_ptr));
 			current_width += char_width;
 		}
@@ -954,7 +921,7 @@ int MSPrintAnim::Word_Wrap(char * string, int length, MSFont * font, int line_wi
 		}
 
 		if (char_ptr == start_ptr) {
-			while (current_width < line_width && *char_ptr != '\0' && *char_ptr != ' ' && *char_ptr != '\n' && *char_ptr != '@' && *char_ptr != '-') {
+			while (current_width < line_width && *char_ptr != '\0' && *char_ptr != ' ' && *char_ptr != '\n' && *char_ptr != '-') {
 				int char_width = font->Get_Character_Width(UTF8::Decode(char_ptr));
 				current_width += char_width;
 			}

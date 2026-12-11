@@ -70,7 +70,7 @@ Gates and wall towers are BuildingTypes without `Wall=yes` or `ToOverlay=`, so t
 
 ## From structure to overlay
 
-A [`Wall=yes`](/keys/wall/#scope-buildingtype) BuildingType never stays on the map as a structure. When it is placed, it checks the target cell again, puts its overlay in the cell and records the placing house as the cell's owner. It then reveals the map within its [`Sight`](/keys/sight/) and deletes itself. It never appears among the house's buildings, has no hit points, and cannot be selected, repaired or captured.
+A [`Wall=yes`](/keys/wall/#scope-buildingtype) BuildingType never stays on the map as a structure. When it is placed, it checks the target cell again, puts its overlay in the cell and records the placing house as the cell's owner. It then reveals the map within its [sight range](/systems/map-visibility/#sight-range) and deletes itself. It never appears among the house's buildings, has no hit points, and cannot be selected, repaired or captured.
 
 The overlay then applies a second cell test. It requires land that tracked vehicles can cross, and it does not read the land type's [`Buildable`](/keys/buildable/). It also refuses a cell that still holds a wall, or an overlay without [`BuildableOver=yes`](/keys/buildableover/). If this test fails, the placement fails and the wall stays in its production slot.
 
@@ -124,9 +124,13 @@ A wall's owner is stored in the cell, not in the overlay, so two adjacent segmen
 - whether the automatic gap fill treats it as an anchor;
 - whether a vehicle or infantryman blocked by it treats it as an allied or a hostile wall.
 
-Placing a wall records the placing house as the owner. Walls in a map's overlay data start unowned. After the map loads, each one goes to the owner of the nearest active, placed building whose country has [`WallOwner=yes`](/keys/wallowner/). If no such building exists anywhere on the map, the walls stay unowned.
+Placing a wall records the placing house as the owner. Walls in a map's overlay data start unowned. After the map loads, each one goes to the owner of the nearest active, placed building that may claim walls. The building's country must have [`WallOwner=yes`](/keys/wallowner/#scope-housetype), and its own structure type must not set [`WallOwner=no`](/keys/wallowner/#scope-buildingtype). A map wall keeps the owner it received at load when buildings are later placed, captured or lost.
 
-Skirmish, multiplayer and random-map setup rewrite `WallOwner` for every country in the game. It turns the flag off for a [`MultiplayPassive=yes`](/keys/multiplaypassive/) country and on for every other one. The rewrite runs only after the map walls have their owners and does not change them, so `WallOwner` applies as written in every game type. Players' starting units and bases are created after the walls are assigned, so on a skirmish or multiplayer map with no pre-placed buildings, the map's walls stay unowned.
+The search covers the whole map and has no radius limit. At equal distance, the building created first wins. If no building qualifies, the walls stay unowned. An unowned wall cannot be sold and is not an anchor for the [automatic gap fill](#filling-the-gap-to-the-next-wall).
+
+To override `WallOwner` for one scenario, set it in the corresponding country or structure type section of the map file.
+
+After assigning map walls, skirmish, multiplayer and random-map setup set the country-level [`WallOwner`](/keys/wallowner/#scope-housetype) to `no` for [`MultiplayPassive=yes`](/keys/multiplaypassive/) countries and to `yes` for the other countries in the game. Players' starting units and bases are created after the walls are assigned, so on a skirmish or multiplayer map with no pre-placed buildings, the map's walls stay unowned.
 
 ## Connection frames
 
