@@ -1148,27 +1148,31 @@ void InfantryClass::Assign_Destination(AbstractClass * target, bool immediate)
 			TechnoClass * techno = Dynamic_Cast<TechnoClass *>(target);
 			if (techno != NULL) {
 
+				if (techno->RTTI == RTTI_BUILDING) {
+					auto building = techno->As_BuildingClass();
+					if (building->Class->IsHospital || building->Class->IsArmory) {
+						if (building->Ammo != 0) {
+							Assign_Archive_Target(building);
+							NearbyObject = building;
+							Assign_Mission(MISSION_MOVE);
+						}
+					}
+				}
+
 				/*
 				**	Determine if the transport is already in radio contact. If so, then just move
 				**	toward the transport and try to establish contact at a later time.
 				*/
 				if (techno->In_Radio_Contact()) {
-// TCTCTC -- call for an update from the transport to get a good rendezvous position.
-
-					if (techno->RTTI == RTTI_BUILDING) {
-						ArchiveTarget = NULL;
-						target = NULL;
-					} else {
+// TCTCTC -- call for an update from the transport to get a good rendezvous position.					
+					if (techno->RTTI != RTTI_BUILDING) {
 						ArchiveTarget = target;
 					}
 				} else {
 					if (Transmit_Message(RADIO_HELLO, techno) == RADIO_ROGER) {
 						if (Transmit_Message(RADIO_DOCKING) != RADIO_ROGER) {
 							Transmit_Message(RADIO_OVER_OUT);
-						} //else {
-							//BG: keep retransmitted navcom from radio-move-here.
-							//return;
-						//}
+						}
 					}
 				}
 			}
@@ -2750,17 +2754,9 @@ ActionType InfantryClass::What_Action(ObjectClass const * object, bool disallow_
 	if (object->RTTI == RTTI_BUILDING && House->Is_Ally(object) && House->Is_Player_Commanded()) {
 		BuildingClass const * bldg = (BuildingClass *)object;
 		if (bldg->Class->IsArmory) {
-			if (!Veterancy.Is_Elite()) {
-				switch (((InfantryClass *)this)->Transmit_Message(RADIO_CAN_LOAD, (RadioClass *)object)) {
-					case RADIO_ROGER:
-						action = ACTION_ENTER;
-						break;
+			action = ACTION_ENTER;
 
-					case RADIO_NEGATIVE:
-						action = ACTION_NO_ENTER;
-						break;
-				}
-			} else {
+			if (Veterancy.Is_Elite() || bldg->Ammo == 0) {
 				action = ACTION_NO_ENTER;
 			}
 		}

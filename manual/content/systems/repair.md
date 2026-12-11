@@ -154,7 +154,7 @@ A limpet mine does not stop a repair, and repairing does not remove it. A mined 
 
 ### Two settings, two different questions
 
-[`UnitRepair=yes`](/keys/unitrepair/) makes a building a service depot. The depot accepts vehicles and aircraft that ask to dock, offers the player's selected vehicles a move cursor onto its pad, and runs the repair cycle.
+[`UnitRepair=yes`](/keys/unitrepair/) makes a building a service depot. The depot accepts vehicles and aircraft that ask to dock, offers the player's selected vehicles and aircraft the enter cursor over its pad, and runs the repair cycle.
 
 [`RepairBay`](/keys/repairbay/) names the one BuildingType that repair orders look for. The engine reads the two settings separately, so they can name different buildings:
 
@@ -175,8 +175,8 @@ Five routes lead to a depot. Some look for a `UnitRepair` building and some look
 
 | Route | Looks for | Conditions |
 | --- | --- | --- |
-| Player moves a vehicle onto a depot | `UnitRepair` | The depot is allied, not serving anyone, and holds nothing. The vehicle does not need to be damaged |
-| Player sends an aircraft in | `UnitRepair` or a helipad | The building is allied, not serving anyone, and holds nothing |
+| Player moves a vehicle onto a depot | `UnitRepair` | The depot is allied. A depot that is serving another object also accepts the order: the vehicle waits where it is and drives onto the pad when the depot is free. The vehicle does not need to be damaged |
+| Player sends an aircraft in | `UnitRepair` or a helipad | The building is allied and holds nothing. A depot that is serving another object also takes the order: the aircraft flies over and waits, and docks when the depot is free |
 | Repair order | `RepairBay` | The nearest own or allied building of exactly that type that accepts the vehicle, in the same [movement zone](/glossary/#movement-zone) as the vehicle's destination cell. The search runs only while the vehicle's house owns a building of that type |
 | Computer vehicle, checked every 16 frames | `UnitRepair` | The vehicle is damaged, has no mission queued, and is not a harvester or weeder. It is on area guard duty, or on guard duty with no remembered position. It picks its house's nearest depot within twenty cell diagonals, a little over 28 cells |
 | Computer aircraft | `RepairBay` | The aircraft is on guard duty below its flight level, and at or below [`ConditionYellow`](/keys/conditionyellow/). It is not in contact with another object, unless it has landed and that object is not a `RepairBay` building. Its house has at least 100 credits, a floor fixed in the engine. The building is chosen as for a repair order, except that aircraft skip the movement-zone test |
@@ -252,16 +252,18 @@ The building admits the infantry under **all of**, in this order:
 
 - its house is allied with the infantry's;
 - it is not under construction, being sold, or still playing its buildup;
-- it is not in contact with anything other than this infantry;
 - it is switched on;
 - the caller is infantry, not a vehicle or an aircraft;
-- its [`Ammo`](/keys/ammo/) count is not zero;
-- it is not already serving someone.
+- its [`Ammo`](/keys/ammo/) count is not zero.
 
-Each admission uses up one point of `Ammo`.
+Each admission uses up one point of `Ammo` while any remain, and a count below zero never runs out, so a building whose type sets no `Ammo` serves visitors without limit.
 
-:::caution[Give hospitals and armories an `Ammo` count]
-Set `Ammo` to the number of visits the building should serve for the whole match. Hospitals and armories never restock, unlike other buildings. A building with no `Ammo` set admits one visitor and then refuses everyone for the rest of the match.
+A building that is already serving an infantryman offers the enter cursor too. The infantryman walks to the building and waits beside it, and enters when the building is free. Several infantrymen can wait at once; the building takes them one at a time, and waiting uses no `Ammo`.
+
+With an `Ammo` count of zero the building offers no enter cursor. An infantryman that is still waiting when that count reaches zero is refused and does not enter; it heads for the building's [rally point](/systems/production/#rally-points) when the building has one.
+
+:::caution[Set `Ammo` to limit the visits]
+Set `Ammo` to the number of visits the building should serve for the whole match. Hospitals and armories never restock, unlike other buildings.
 :::
 
 A hospital heals [`IRepairStep`](/keys/irepairstep/) strength per step, at no charge. It takes a step each time its count reaches `IRepairRate * 900`, counting once per frame. It releases the occupant at maximum strength. An occupant that needs no healing is released at the first count and still uses up its admission.

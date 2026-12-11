@@ -1329,9 +1329,12 @@ void EventClass::Execute_IDLE(void)
 		((FootClass *)techno)->WaypointOffsetCell = Cell(0, 0);
 		((FootClass *)techno)->WaypointTargetCell = Cell(0, 0);
 	}
+	
+	techno->Assign_Archive_Target(NULL);
 	techno->Transmit_Message(RADIO_OVER_OUT);
 	techno->Assign_Destination(NULL);
 	techno->Assign_Target(NULL);
+	techno->NearbyObject = nullptr;
 	if (techno->RTTI != RTTI_AIRCRAFT) {
 		techno->Assign_Mission(MISSION_GUARD);
 		techno->Commence();
