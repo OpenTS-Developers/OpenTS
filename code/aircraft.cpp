@@ -93,6 +93,7 @@
 
 #include "aircraft.h"
 
+#include "_keyboar.h"
 #include "_map.h"
 #include "_rtti.h"
 #include "_rules.h"
@@ -108,6 +109,7 @@
 #include "cell.h"
 #include "dbgprint.h"
 #include "findmake.h"
+#include "goptions.h"
 #include "house.h"
 #include "houstype.h"
 #include "incdec.h"
@@ -686,7 +688,7 @@ int AircraftClass::Do_MISSION_UNLOAD(void)
 				if (NavCom == NULL && Class->IsDropship && HeightAGL > 0) {
 					BuildingClass * building = NULL;
 					for (int index = 0; index < Class->Dock.Count(); index++) {
-						building = Find_Docking_Bay(Class->Dock[index], false);
+						building = Find_Docking_Bay(Class->Dock[index], false, true);
 						if (building != NULL) {
 							break;
 						}
@@ -1324,6 +1326,11 @@ int AircraftClass::Do_MISSION_MOVE_Normal(void)
 		**	Land on target.
 		*/
 		case LAND:
+			if (Should_Apply_QMove()) {
+				Status = VALIDATE_LZ;
+				return(1);
+			}
+
 			if (Locomotion->Is_Moving()) {
 				if (NavCom != NULL && !Cell_Seems_Ok(NavCom->Destination_Coord().As_Cell(), true)) {
 					Status = VALIDATE_LZ;
@@ -1474,6 +1481,10 @@ int AircraftClass::Do_MISSION_MOVE_Carryall(void)
 		case FLY_TO_LZ:
 			if (NavCom != NULL && !Is_Target_Cell(NavCom) && Contact_With_Whom() != NavCom) {
 				DebugString("Do_MISSION_MOVE_Carryall - FLY_TO_LZ - Lost contact\n");
+				if (In_Radio_Contact()) {
+					NavCom = nullptr;
+					Enter_Idle_Mode();
+				}
 				Status = VALIDATE_LZ;
 				return(1);
 			}
@@ -1499,6 +1510,12 @@ int AircraftClass::Do_MISSION_MOVE_Carryall(void)
 				}
 
 			}
+
+			if (Should_Apply_QMove()) {
+				Status = VALIDATE_LZ;
+				return(1);
+			}
+
 			if (!Locomotion->Is_Moving()) {
 				DebugString("Do_MISSION_MOVE_Carryall - FLY_TO_LZ - Stopped moving\n");
 				Status = LAND;
@@ -1535,6 +1552,18 @@ int AircraftClass::Do_MISSION_MOVE_Carryall(void)
 				} else {
 					Status = VALIDATE_LZ;
 				}
+
+				if (!Cargo.Is_Something_Attached(RTTI_UNIT)) return 0;
+
+				if (NavQueue.Count() > 0) {
+					NavCom = nullptr;
+
+					Handle_Navigation_List();
+					if (NavCom != nullptr) {
+						Status = VALIDATE_LZ;
+					}
+				}
+
 				Transmit_Message(RADIO_OVER_OUT);
 				Mark(MARK_DOWN);
 				IsReadyToCommence = true;
@@ -1607,7 +1636,7 @@ int AircraftClass::Do_MISSION_PATROL(void)
 			if (Ammo == 0) {
 				BuildingClass * building = NULL;
 				for (i = 0; i < Class->Dock.Count(); i++) {
-					building = Find_Docking_Bay(Class->Dock[i], false);
+					building = Find_Docking_Bay(Class->Dock[i], false, true);
 					if (building != NULL) {
 						break;
 					}
@@ -1712,6 +1741,12 @@ bool AircraftClass::Enter_Idle_Mode(bool initial, bool resume_waypoint)
 
 	bool result = BASECLASS::Enter_Idle_Mode(initial, resume_waypoint);
 
+	Handle_Navigation_List();
+	if (NavCom != nullptr) {
+		Assign_Mission(MISSION_MOVE);
+		return(true);
+	}
+
 	MissionType mission = (House->Is_Human_Player() || Team || !Is_Weapon_Equipped()) ? MISSION_GUARD : MISSION_GUARD_AREA;
 
 	int landingalt = Landing_Altitude();
@@ -1800,7 +1835,7 @@ bool AircraftClass::Enter_Idle_Mode(bool initial, bool resume_waypoint)
 							*/
 							BuildingClass * building = NULL;
 							for (int i = 0; i < Class->Dock.Count(); i++) {
-								building = Find_Docking_Bay(Class->Dock[i], false, false);
+								building = Find_Docking_Bay(Class->Dock[i], false, true);
 								if (building) break;
 							}
 							Assign_Destination(NULL);
@@ -1963,6 +1998,15 @@ void AircraftClass::Player_Assign_Mission(MissionType mission, AbstractClass * t
 			Response_Move();
 		}
 	}
+
+	/*
+	**	Cooerce the movement mission into a queued movement mission if the ALT key was
+	**	held down.
+	*/
+	if (mission == MISSION_MOVE && (Keyboard->Down(Options.KeyQueueMove1) || Keyboard->Down(Options.KeyQueueMove2))) {
+		mission = MISSION_QMOVE;
+	}
+
 	TargetClass dest(destination);
 	TargetClass targ(target);
 	Queue_Mission(TargetClass(this), mission, targ, dest);
@@ -3339,7 +3383,7 @@ int AircraftClass::Do_MISSION_GUARD(void)
 			(HeightAGL == 0 &&
 				(Contact_With_Whom()->RTTI != RTTI_BUILDING || ((BuildingClass *)Contact_With_Whom())->Class_Of() != Rule->RepairBay))) {
 
-			BuildingClass * building = Find_Docking_Bay(Rule->RepairBay, true);
+			BuildingClass * building = Find_Docking_Bay(Rule->RepairBay, true, true);
 			if (building != NULL) {
 				Assign_Mission(MISSION_ENTER);
 				Assign_Destination(building);
@@ -3358,7 +3402,7 @@ int AircraftClass::Do_MISSION_GUARD(void)
 		if (!In_Radio_Contact()) {
 			BuildingClass * building = NULL;
 			for (int index = 0; index < Class->Dock.Count(); index++) {
-				building = Find_Docking_Bay(Class->Dock[index], false);
+				building = Find_Docking_Bay(Class->Dock[index], false, true);
 				if (building != NULL) {
 					break;
 				}
@@ -4229,6 +4273,49 @@ char const * AircraftClass::Full_Name(void) const
 DirType AircraftClass::Turret_Facing(void) const
 {
 	return(SecondaryFacing.Current());
+}
+
+
+/// <summary>
+/// Determines if the aircraft applies their next QMove while moving.
+/// </summary>
+/// <returns>Returns whether the aircraft has been assigned to the next QMove target.</returns>
+bool AircraftClass::Should_Apply_QMove()
+{
+	if (NavQueue.Count() <= 0) {
+		return false;
+	}
+
+	if (NavCom == nullptr) {
+		return false;
+	}
+
+	// For carryalls, if the current navcom is a unit, then we want to stop by and pick it up.
+	// Defer to pick up patch to handle Q-Move instead
+	if (Class->IsCarryall && NavCom->Fetch_RTTI() == RTTI_UNIT) {
+		return false;
+	}
+
+	Coord dest_coords = NavCom->Center_Coord();
+	Coord current_coords = Get_Coord();
+
+	dest_coords.Z = 0;
+	current_coords.Z = 0;
+
+	int distance = dest_coords.Distance_To(current_coords);
+
+	if (distance < CELL_LEPTON) {
+		if (NavQueue.Count() > 0) {
+			NavCom = nullptr;
+
+			Handle_Navigation_List();
+			if (NavCom != nullptr) {
+				return true;
+			}
+		}
+	}
+
+	return false;
 }
 
 
