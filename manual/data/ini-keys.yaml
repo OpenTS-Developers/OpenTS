@@ -14575,6 +14575,21 @@ MinAngularVelocity:
 MinDamage:
   key: MinDamage
   scopes:
+  - applies_to: *id013
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: integer
+    status: reviewed
+    _provenance:
+      default_candidate: '-1'
+      declared_in: WarheadTypeClass
+      member: MinDamage
+      source: code/warhead.cpp
+      guard: null
+    note: A negative value, not only the default, falls back to the value in the [CombatDamage] section.
+    level: WarheadTypeClass
   - applies_to:
     - global rules
     file: rules.ini
@@ -14582,7 +14597,7 @@ MinDamage:
       kind: literal
       name: CombatDamage
     value_type: integer
-    status: generated
+    status: reviewed
     _provenance:
       default_candidate: '1'
       declared_in: RulesClass

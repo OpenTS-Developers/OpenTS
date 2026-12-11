@@ -159,6 +159,8 @@ Every candidate receives the same raw figure and then reduces it separately, so 
 11. **`MaxDamage` ceiling.** The result is capped at [`MaxDamage`](/keys/maxdamage/). The cap applies to each object separately, not to the blast as a whole.
 12. **Strength lost.** The result is taken off the target's strength, but never more than the strength it had. A killing blow therefore counts only the strength the target had left.
 
+Steps 8 and 10 use the warhead's own [`MinDamage`](/keys/mindamage/#scope-warheadtype) when it is zero or higher. An omitted or negative value uses the [global floor](/keys/mindamage/#scope-global-rules) from `[CombatDamage]`.
+
 Steps 3 to 6 apply only to vehicles, infantry, aircraft and structures, so a tree or a veinhole monster skips them.
 
 A tree takes no damage at all unless the warhead is [`Wood=yes`](/keys/wood/).
@@ -167,8 +169,8 @@ A blast never deals forced damage. The engine deals forced damage directly, for 
 
 Unforced damage with no warhead, or any unforced damage in a scenario with [`Inert=yes`](/keys/inert/), does nothing, because step 8 gives zero. An ordinary blast in either case damages nothing and has none of the ground effects below. A [wide-area blast](#the-wide-area-blast) in an `Inert=yes` scenario can still crater the ground at its center.
 
-:::caution[`Verses=0%` is not immunity]
-While `MinDamage` is above zero, a result that rounds down to zero at step 8 becomes one point, so no `Verses` percentage can take a positive figure below one point. A warhead with `0%` against an armor class still deals `MinDamage` to targets of that class near the blast. It stops harming them only from the fourth distance step outward, where the single point divided by the step count rounds down to zero. Small raw figures are barely changed by the table for the same reason: at a raw figure of `1`, every percentage below `200%` gives one point. To make an object type take no damage, set `Immune=yes` on it. With `MinDamage=0`, a `0%` entry does protect its armor class, and small raw figures round down to zero.
+:::caution[What a `0%` `Verses` entry does]
+A `0%` entry leaves damage at zero when the floor in force is zero or lower. With a positive floor, step 8 gives one point. At fewer than four distance steps, the game raises the result to the floor, then applies `MaxDamage`. At four or more distance steps, the one point divides down to zero.
 :::
 
 ### How distance thins the damage
