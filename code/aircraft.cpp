@@ -1553,8 +1553,6 @@ int AircraftClass::Do_MISSION_MOVE_Carryall(void)
 					Status = VALIDATE_LZ;
 				}
 
-				if (!Cargo.Is_Something_Attached(RTTI_UNIT)) return 0;
-
 				if (NavQueue.Count() > 0) {
 					NavCom = nullptr;
 
@@ -1567,7 +1565,10 @@ int AircraftClass::Do_MISSION_MOVE_Carryall(void)
 				Transmit_Message(RADIO_OVER_OUT);
 				Mark(MARK_DOWN);
 				IsReadyToCommence = true;
-				Enter_Idle_Mode();
+
+				if (!Cargo.Is_Something_Attached(RTTI_UNIT)) {
+					Enter_Idle_Mode();
+				}
 			}
 			return(1);
 	}
