@@ -3979,7 +3979,7 @@ BulletClass * TechnoClass::Fire_At(AbstractClass * target, int which)
 		if (weapon->IsSuicide) {
 			if (weapon->IsDeleteOnSuicide) {
 				Delete_Me();
-			} else if (RTTI != RTTI_AIRCRAFT) {
+			} else {
 				int damage = TClass->MaxStrength;
 				Take_Damage(damage, 0, Rule->C4Warhead, nullptr, true);
 			}

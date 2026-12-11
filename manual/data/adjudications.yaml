@@ -341,6 +341,10 @@ Strength:
     verdict: distinct
     specializes: "ObjectTypeClass::MaxStrength"
 
+Suicide:
+  "TeamTypeClass::IsSuicide": {verdict: distinct}
+  "WeaponTypeClass::IsSuicide": {verdict: distinct}
+
 SurvivorDivisor:
   "RulesClass::SurvivorDivisor": {verdict: distinct}
   "SideClass::SurvivorDivisor":

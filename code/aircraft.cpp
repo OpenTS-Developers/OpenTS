@@ -2300,7 +2300,13 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 				case FIRE_OK:
 					IsToSpendAmmo = true;
 					if (In_Range(TarCom)) {
-						Fire_At(TarCom, 0);
+						int which = 0;
+						Fire_At(TarCom, which);
+
+						WeaponTypeClass const * weapon = Get_Class_Weapon_Data(which)->Weapon;
+						if (weapon->IsSuicide) {
+							return(1);
+						}
 					}
 					Map[TarCom->Center_Coord()].Incoming(PositionCoord, true);
 					if (Is_Strafe()) {
