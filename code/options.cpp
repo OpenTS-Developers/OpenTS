@@ -630,17 +630,31 @@ int OptionsClass::Get_Scroll_Method(void) const
 
 
 /// <summary>
-/// Sets the game speed directly or as an event when it is a multiplayer game.
-/// If the speed that was requested is beyond the allowed ranges of 0-6, it is clamped.
+/// Sets the player's speed setting outside a scenario, or queues a game speed order during
+/// one. In a game played alone it also updates the setting. A speed outside 0 to 6 is clamped.
 /// </summary>
 void OptionsClass::Set_Game_Speed(int speed)
 {
 	speed = std::clamp(speed, 0, MAX_SPEED_SETTING - 1);
-	if (GameSpeed == speed) return;
+	if (!Is_In_Scenario()) {
+		GameSpeed = speed;
+		return;
+	}
 
-	if (GameActive && Session.Is_Network_Game()) {
-		OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::GAMESPEED, speed));
-	} else {
+	if (Session.Pending_Game_Speed() == speed) return;
+
+	if (!Session.Is_Network_Game()) {
 		GameSpeed = speed;
 	}
+
+	OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::GAMESPEED, speed));
+}
+
+
+/// <summary>
+/// Returns whether a scenario is currently active.
+/// </summary>
+bool OptionsClass::Is_In_Scenario(void) const
+{
+	return (GameActive && ScenarioActive && PlayerPtr != NULL);
 }

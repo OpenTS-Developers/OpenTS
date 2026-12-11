@@ -59,6 +59,7 @@ class OptionsClass {
 		int Normalize_Volume(int volume) const;
 		int Get_Scroll_Method(void) const;
 		void Set_Game_Speed(int speed);
+		bool Is_In_Scenario(void) const;
 
 		void Hotkey_Dialog(void);
 

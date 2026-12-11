@@ -13,4 +13,4 @@ credit:
 - JoyfulShush
 ---
 
-Two new commands change the game speed during play. For a [`GameSpeed`](/keys/gamespeed/) from `0`, the fastest, to `6`, the slowest, Increase Game Speed steps toward `0` and Decrease Game Speed toward `6`, one step at a time; a value of `7` in `sun.ini`, which runs as fast as `0`, is set to `6` by either command. Neither command has a key binding until the player sets one, and both do nothing in a multiplayer game.
+Two new commands change the game speed during play. For a [`GameSpeed`](/keys/gamespeed/) from `0`, the fastest, to `6`, the slowest, Increase Game Speed steps toward `0` and Decrease Game Speed toward `6`, one step at a time; in a campaign mission or skirmish the change also replaces the player's `GameSpeed` setting, as a pick in the game controls dialog does. Neither command has a key binding until the player sets one, and both do nothing in a multiplayer game.

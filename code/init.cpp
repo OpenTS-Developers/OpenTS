@@ -5181,9 +5181,7 @@ class IncreaseGameSpeedCommandClass : public CommandClass
 			int game_speed = Session.Pending_Game_Speed();
 			game_speed -= 1;
 
-			game_speed = std::clamp(game_speed, 0, OptionsClass::MAX_SPEED_SETTING - 1);
-
-			OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::GAMESPEED, game_speed));
+			Options.Set_Game_Speed(game_speed);
 		}
 };
 
@@ -5203,9 +5201,7 @@ class DecreaseGameSpeedCommandClass : public CommandClass
 			int game_speed = Session.Pending_Game_Speed();
 			game_speed += 1;
 
-			game_speed = std::clamp(game_speed, 0, OptionsClass::MAX_SPEED_SETTING - 1);
-
-			OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::GAMESPEED, game_speed));
+			Options.Set_Game_Speed(game_speed);
 		}
 };
 

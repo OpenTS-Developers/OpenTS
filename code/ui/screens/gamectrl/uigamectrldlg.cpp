@@ -30,11 +30,6 @@
 namespace
 {
 
-bool Is_In_Scenario(void)
-{
-	return(GameActive && ScenarioActive && PlayerPtr != NULL);
-}
-
 
 class UIGameControlsEngineServiceClass : public UIGameControlsServiceClass
 {
@@ -43,17 +38,7 @@ class UIGameControlsEngineServiceClass : public UIGameControlsServiceClass
 		// in every session type; only in a game played alone is the pick also the setting.
 		virtual void Set_Game_Speed(int speed) override
 		{
-			if (!Is_In_Scenario()) {
-				Options.GameSpeed = speed;
-				return;
-			}
-
-			if (Session.Pending_Game_Speed() == speed) return;
-
-			if (!Session.Is_Network_Game()) {
-				Options.GameSpeed = speed;
-			}
-			OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::GAMESPEED, speed));
+			Options.Set_Game_Speed(speed);
 		}
 
 		virtual void Set_Scroll_Rate(int rate) override
@@ -136,7 +121,7 @@ void UI_Game_Controls_State(UIGameControlsState & state)
 {
 	state = UIGameControlsState();
 
-	state.Speed = Is_In_Scenario() ? Session.Pending_Game_Speed() : Options.GameSpeed;
+	state.Speed = Options.Is_In_Scenario() ? Session.Pending_Game_Speed() : Options.GameSpeed;
 	state.Scroll = Options.ScrollRate;
 	state.Detail = Options.DetailLevel;
 	state.Difficulty = Options.Difficulty;
