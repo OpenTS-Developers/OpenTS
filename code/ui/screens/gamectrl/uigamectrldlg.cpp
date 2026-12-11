@@ -30,6 +30,10 @@
 namespace
 {
 
+bool Is_In_Scenario(void)
+{
+	return (GameActive && ScenarioActive && PlayerPtr != NULL);
+}
 
 class UIGameControlsEngineServiceClass : public UIGameControlsServiceClass
 {
@@ -121,7 +125,7 @@ void UI_Game_Controls_State(UIGameControlsState & state)
 {
 	state = UIGameControlsState();
 
-	state.Speed = Options.Is_In_Scenario() ? Session.Pending_Game_Speed() : Options.GameSpeed;
+	state.Speed = Is_In_Scenario() ? Session.Pending_Game_Speed() : Options.GameSpeed;
 	state.Scroll = Options.ScrollRate;
 	state.Detail = Options.DetailLevel;
 	state.Difficulty = Options.Difficulty;

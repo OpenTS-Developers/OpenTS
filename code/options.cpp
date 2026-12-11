@@ -636,7 +636,9 @@ int OptionsClass::Get_Scroll_Method(void) const
 void OptionsClass::Set_Game_Speed(int speed)
 {
 	speed = std::clamp(speed, 0, MAX_SPEED_SETTING - 1);
-	if (!Is_In_Scenario()) {
+	bool is_in_scenario = GameActive && ScenarioActive && PlayerPtr != NULL;
+
+	if (!is_in_scenario) {
 		GameSpeed = speed;
 		return;
 	}
@@ -648,13 +650,4 @@ void OptionsClass::Set_Game_Speed(int speed)
 	}
 
 	OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::GAMESPEED, speed));
-}
-
-
-/// <summary>
-/// Returns whether a scenario is currently active.
-/// </summary>
-bool OptionsClass::Is_In_Scenario(void) const
-{
-	return (GameActive && ScenarioActive && PlayerPtr != NULL);
 }
