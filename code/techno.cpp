@@ -3975,6 +3975,17 @@ BulletClass * TechnoClass::Fire_At(AbstractClass * target, int which)
 		return(NULL);
 	}
 
+	if (IsActive && !IsInLimbo) {
+		if (weapon->IsSuicide) {
+			if (weapon->IsDeleteOnSuicide) {
+				Delete_Me();
+			} else if (RTTI != RTTI_AIRCRAFT) {
+				int damage = TClass->MaxStrength;
+				Take_Damage(damage, 0, Rule->C4Warhead, nullptr, true);
+			}
+		}
+	}
+
 	if (weapon->WarheadPtr != NULL && weapon->WarheadPtr->LimpetFactor > 0 && target->Is_Techno() == true) {
 		TechnoClass * techno = (TechnoClass *)target;
 		if (!techno->LimpetType[House]) {

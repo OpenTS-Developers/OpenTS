@@ -995,7 +995,6 @@ void AnimClass::Attach_To(ObjectClass * obj)
 	}
 
 	if (obj == NULL) return;
-	assert(obj->IsActive);
 
 	Coord center = Center_Coord();
 	Map.Remove(this);

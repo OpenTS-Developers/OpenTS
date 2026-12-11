@@ -277,6 +277,16 @@ class WeaponTypeClass : public AbstractTypeClass
 		 * If this weapon cannot be fired during an ion storm, then this flag will be true.
 		 */
 		bool IsIonSensitive;
+
+		/*
+		 * Does the firing unit destroy itself when this weapon is fired ?
+		 */		
+		bool IsSuicide;
+
+		/*
+		 * Does the firing unit get explictly deleted when this weapon is fired?
+		 */
+		bool IsDeleteOnSuicide;
 };
 
 ArmorType Armor_From_Name(char const * name);
