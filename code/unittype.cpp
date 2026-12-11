@@ -55,6 +55,7 @@
 #include "_rules.h"
 #include "bsurface.h"
 #include "convert.h"
+#include "dbgprint.h"
 #include "face.h"
 #include "findmake.h"
 #include "globals.h"
@@ -109,7 +110,6 @@ UnitTypeClass::UnitTypeClass(char const * ininame) :
 	IsNaval(false),
 	IsFireAnim(false),
 	IsTilter(true),
-	DeathFrameRate(1),
 	IsLockTurret(false),
 	IsNoFireWhileMoving(false),
 	IsDeployToFire(false),
@@ -125,20 +125,10 @@ UnitTypeClass::UnitTypeClass(char const * ininame) :
 	IsLimpetDrone(false),
 	IsMobileEMP(false),
 	IsCoreDefender(false),
-	StandingFrames(0),
-	DeathFrames(0),
 	MaxCharge(0),
 	StartCharge(0),
-	StartStandFrame(-1),
-	StartWalkFrame(-1),
-	StartFiringFrame(-1),
-	StartDeathFrame(-1),
-	MaxDeathCounter(-1),
-	Facings(FACING_COUNT),
 	TurretFacings(32),
 	StartTurretFrame(-1),
-	WalkFrames(12),
-	FiringFrames(0),
 	HeapID(UNIT_NONE),
 	AltImageFile()
 {
@@ -146,7 +136,6 @@ UnitTypeClass::UnitTypeClass(char const * ininame) :
 	Rotation = 32;
 	UnitTypes.Add(this);
 	HeapID = (UnitType)UnitTypes.ID(this);
-	FiringSyncFrame[0] = FiringSyncFrame[1] = -1;
 }
 
 
@@ -395,22 +384,6 @@ bool UnitTypeClass::Read_INI(CCINIClass const & ini)
 		IsUseTurretShadow = ArtINI.Get_Bool(Graphic_Name(), "UseTurretShadow", IsUseTurretShadow);
 		WalkFrames = ArtINI.Get_Int(Graphic_Name(), "WalkFrames", WalkFrames);
 		FiringFrames = ArtINI.Get_Int(Graphic_Name(), "FiringFrames", FiringFrames);
-		IsPassive = ini.Get_Bool(Name(), "Passive", IsPassive);
-		MovementRestrictedTo = ini.Get_LandType(Name(), "MovementRestrictedTo", MovementRestrictedTo);
-		IsSmallVisceroid = ini.Get_Bool(Name(), "SmallVisceroid", IsSmallVisceroid);
-		IsLargeVisceroid = ini.Get_Bool(Name(), "LargeVisceroid", IsLargeVisceroid);
-		IsJellyfish = ini.Get_Bool(Name(), "Jellyfish", IsJellyfish);
-		IsNonVehicle = ini.Get_Bool(Name(), "NonVehicle", IsNonVehicle);
-
-		if (IsSmallVisceroid || IsLargeVisceroid) {
-			IsNonVehicle = true;
-		}
-
-		IsLimpetDrone = ini.Get_Bool(Name(), "IsLimpetDrone", IsLimpetDrone);
-		IsCoreDefender = ini.Get_Bool(Name(), "IsCoreDefender", IsCoreDefender);
-		IsMobileEMP = ini.Get_Bool(Name(), "IsMobileEMP", IsMobileEMP);
-		MaxCharge = ini.Get_Int(Name(), "MaxCharge", MaxCharge);
-		StartCharge = ini.Get_Int(Name(), "StartCharge", StartCharge);
 
 		if (FiringFrames > 0) {
 			StandingFrames = 1;
@@ -429,8 +402,6 @@ bool UnitTypeClass::Read_INI(CCINIClass const & ini)
 		}
 
 		Facings = ArtINI.Get_Int(Graphic_Name(), "Facings", Facings);
-		TurretFacings = ArtINI.Get_Int(Graphic_Name(), "TurretFacings", TurretFacings);
-		StartTurretFrame = ArtINI.Get_Int(Graphic_Name(), "StartTurretFrame", StartTurretFrame);
 
 		if (StartWalkFrame == -1) {
 			StartWalkFrame = 0;
@@ -455,8 +426,58 @@ bool UnitTypeClass::Read_INI(CCINIClass const & ini)
 		StartDeathFrame = ArtINI.Get_Int(Graphic_Name(), "StartDeathFrame", StartDeathFrame);
 		MaxDeathCounter = ArtINI.Get_Int(Graphic_Name(), "MaxDeathCounter", MaxDeathCounter);
 
-		FiringSyncFrame[0] = ArtINI.Get_Int(Graphic_Name(), "FiringSyncFrame1", FiringSyncFrame[0]);
-		FiringSyncFrame[1] = ArtINI.Get_Int(Graphic_Name(), "FiringSyncFrame2", FiringSyncFrame[1]);
+		if (IsVoxel) {
+			int frames = ArtINI.Get_Int(Graphic_Name(), "WalkFrames", -1);
+			VoxelSequenceFrames[VOXEL_SEQUENCE_WALK] = frames == -1 ? 0 : frames;
+			int start_walk_frame = ArtINI.Get_Int(Graphic_Name(), "StartWalkFrame", -1);
+			VoxelSequenceStartFrames[VOXEL_SEQUENCE_WALK] = start_walk_frame;
+
+			frames = ArtINI.Get_Int(Graphic_Name(), "StandingFrames", -1);
+			VoxelSequenceFrames[VOXEL_SEQUENCE_STANDING] = frames == -1 ? 0 : frames;
+			int start_stand_frame = ArtINI.Get_Int(Graphic_Name(), "StartStandFrame", -1);
+			VoxelSequenceStartFrames[VOXEL_SEQUENCE_STANDING] = start_stand_frame;
+
+			frames = ArtINI.Get_Int(Graphic_Name(), "FiringFrames", -1);
+			VoxelSequenceFrames[VOXEL_SEQUENCE_FIRING] = frames == -1 ? 0 : frames;
+			int start_firing_frame = ArtINI.Get_Int(Graphic_Name(), "StartFiringFrame", -1);
+			VoxelSequenceStartFrames[VOXEL_SEQUENCE_FIRING] = start_firing_frame;
+
+			frames = ArtINI.Get_Int(Graphic_Name(), "DeathFrames", -1);
+			VoxelSequenceFrames[VOXEL_SEQUENCE_DEATH] = frames == -1 ? 0 : frames;
+			int start_death_frame = ArtINI.Get_Int(Graphic_Name(), "StartDeathFrame", -1);
+			VoxelSequenceStartFrames[VOXEL_SEQUENCE_DEATH] = start_death_frame;
+
+			if (VoxelSequenceFrames[VOXEL_SEQUENCE_FIRING] > 0
+				&& ArtINI.Get_Int(Graphic_Name(), "StandingFrames", -1) == -1) {
+				VoxelSequenceFrames[VOXEL_SEQUENCE_STANDING] = 1;
+			}
+
+			VoxelSequenceDeathFrameRate = ArtINI.Get_Int(Graphic_Name(), "DeathFrameRate", 1);
+			if (VoxelSequenceDeathFrameRate < 1) {
+				DebugString("Invalid DeathFrameRate for voxel sequences on %s; using 1.\n", (const char *)Graphic_Name());
+				VoxelSequenceDeathFrameRate = 1;
+			}
+		}
+
+		IsPassive = ini.Get_Bool(Name(), "Passive", IsPassive);
+		MovementRestrictedTo = ini.Get_LandType(Name(), "MovementRestrictedTo", MovementRestrictedTo);
+		IsSmallVisceroid = ini.Get_Bool(Name(), "SmallVisceroid", IsSmallVisceroid);
+		IsLargeVisceroid = ini.Get_Bool(Name(), "LargeVisceroid", IsLargeVisceroid);
+		IsJellyfish = ini.Get_Bool(Name(), "Jellyfish", IsJellyfish);
+		IsNonVehicle = ini.Get_Bool(Name(), "NonVehicle", IsNonVehicle);
+
+		if (IsSmallVisceroid || IsLargeVisceroid) {
+			IsNonVehicle = true;
+		}
+
+		IsLimpetDrone = ini.Get_Bool(Name(), "IsLimpetDrone", IsLimpetDrone);
+		IsCoreDefender = ini.Get_Bool(Name(), "IsCoreDefender", IsCoreDefender);
+		IsMobileEMP = ini.Get_Bool(Name(), "IsMobileEMP", IsMobileEMP);
+		MaxCharge = ini.Get_Int(Name(), "MaxCharge", MaxCharge);
+		StartCharge = ini.Get_Int(Name(), "StartCharge", StartCharge);
+
+		TurretFacings = ArtINI.Get_Int(Graphic_Name(), "TurretFacings", TurretFacings);
+		StartTurretFrame = ArtINI.Get_Int(Graphic_Name(), "StartTurretFrame", StartTurretFrame);
 
 		ini.Get_String(Name(), "AltImage", AltImageFile);
 
@@ -541,14 +562,8 @@ void UnitTypeClass::Compute_CRC(CRCEngine & crc) const
 	crc(IsLimpetDrone);
 	crc(IsMobileEMP);
 	crc(IsCoreDefender);
-	crc(DeathFrames);
 	crc((int)MaxCharge);
 	crc(StartCharge);
-	for (int i = 0; i < FIRING_SYNC_FRAME_MAX; i++) {
-		crc(FiringSyncFrame[i]);
-	}
-	crc(MaxDeathCounter);
-	crc(FiringFrames);
 }
 
 
@@ -562,6 +577,7 @@ void UnitTypeClass::Post_Load(void)
 	BASECLASS::Post_Load();
 
 	Fetch_Voxel_Image();
+	Validate_Voxel_Sequences();
 	Fetch_Normal_Image();
 
 	if (!AltImageFile.empty()) {
@@ -605,22 +621,10 @@ void UnitTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsLimpetDrone);
 	stream.Serialize(IsMobileEMP);
 	stream.Serialize(IsCoreDefender);
-	stream.Serialize(StandingFrames);
-	stream.Serialize(DeathFrames);
-	stream.Serialize(DeathFrameRate);
 	stream.Serialize(MaxCharge);
 	stream.Serialize(StartCharge);
-	stream.Serialize(FiringSyncFrame);
-	stream.Serialize(StartStandFrame);
-	stream.Serialize(StartWalkFrame);
-	stream.Serialize(StartFiringFrame);
-	stream.Serialize(StartDeathFrame);
-	stream.Serialize(MaxDeathCounter);
-	stream.Serialize(Facings);
 	stream.Serialize(TurretFacings);
 	stream.Serialize(StartTurretFrame);
-	stream.Serialize(WalkFrames);
-	stream.Serialize(FiringFrames);
 	stream.Serialize(AltImageFile);
 }
 

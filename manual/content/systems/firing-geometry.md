@@ -15,6 +15,7 @@ keys:
   - Charges
   - Elite
   - FiringSyncFrame1
+  - FiringSyncFrame2
   - IsBigLaser
   - IsLaser
   - IsRailgun
@@ -200,7 +201,7 @@ The object checks these effects in three places, with a different result each ti
 
 Each check asks only whether the hold is occupied, not what occupies it. This matters only for the spark hold, which a damaged object's sparks share with a spark weapon's spray. [Particle systems](/systems/particle-systems/#the-five-holds-an-object-keeps) covers the result.
 
-Vehicles have one more gate, unrelated to effects. [`FiringSyncFrame1`](/keys/firingsyncframe1/) times the first round of each burst to the firing animation, and [`FiringSyncFrame2`](/keys/firingsyncframe2/) times the second round. A weapon without a burst uses `FiringSyncFrame1` for every round. While the firing animation is playing, the round is treated as still reloading until the animation reaches the named frame. It then fires even if the reload delay has not run out. Only first-slot shots are timed this way.
+Vehicles and voxel aircraft have one more gate, unrelated to effects. [`FiringSyncFrame1`](/keys/firingsyncframe1/) times the first round of a primary-weapon burst to the firing animation, and [`FiringSyncFrame2`](/keys/firingsyncframe2/) times the second. A weapon without a burst uses `FiringSyncFrame1` for every round. The countdown starts at `2 × FiringFrames − 1` and falls to `0`; the round leaves when it reaches the configured value, even if the reload delay has not run out. A unit needs positive `FiringFrames`; a voxel aircraft also needs a valid firing HVA range. Secondary-weapon shots and rounds after the second are not timed this way.
 
 ## The reload delay
 

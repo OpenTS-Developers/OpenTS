@@ -3612,21 +3612,36 @@ FireErrorType TechnoClass::Can_Fire(AbstractClass * target, int which) const
 	}
 
 	check_rearm = true;
-	if (which != 1 && RTTI == RTTI_UNIT) {
-		UnitClass const * unit = dynamic_cast<UnitClass const *>(this);
-		if (unit != NULL) {
-			int burst = unit->BurstIndex % weapon->Burst;
-			if (burst < 2) {
-				if (unit->Class->FiringSyncFrame[burst] != -1 && unit->FiringSyncDelay != -1) {
-					if (unit->FiringSyncDelay != unit->Class->FiringSyncFrame[burst]) {
-						return(FIRE_REARM);
-					}
+	if (which != 1 && weapon->Burst > 0
+		&& (RTTI == RTTI_UNIT || RTTI == RTTI_AIRCRAFT)) {
+		int const burst = BurstIndex % weapon->Burst;
+		if (burst < TechnoTypeClass::FIRING_SYNC_FRAME_MAX) {
+			int sync_frame = -1;
+			int sync_delay = -1;
 
-					check_rearm = false;
+			if (RTTI == RTTI_UNIT) {
+				UnitClass const * unit = dynamic_cast<UnitClass const *>(this);
+				if (unit != NULL) {
+					sync_frame = unit->Class->FiringSyncFrame[burst];
+					sync_delay = unit->FiringSyncDelay;
+				}
+			} else if (RTTI == RTTI_AIRCRAFT) {
+				AircraftClass const * aircraft = dynamic_cast<AircraftClass const *>(this);
+				if (aircraft != NULL && aircraft->Class->IsVoxel
+					&& aircraft->Class->VoxelSequenceFrames[VOXEL_SEQUENCE_FIRING] > 0) {
+					sync_frame = aircraft->Class->FiringSyncFrame[burst];
+					sync_delay = aircraft->VoxelFiringSyncDelay;
 				}
 			}
-		}
 
+			if (sync_frame != -1 && sync_delay != -1) {
+				if (sync_delay != sync_frame) {
+					return(FIRE_REARM);
+				}
+
+				check_rearm = false;
+			}
+		}
 	}
 
 	/*
@@ -6335,6 +6350,7 @@ SurfaceRegion TechnoClass::Techno_Render_Voxel_Object(VoxelDataStruct const & vo
 	VoxelDrawSystem::Precalculate_Light(voxlib, 0, 0, mtx2, VoxelLightSource);
 	VoxelDrawSystem::Reset();
 
+	// Each layer uses the same HVA frame selected by the caller.
 	for (unsigned layer = 0; layer < voxlib->Get_Layer_Count(); layer++) {
 		if (motlib != NULL) {
 			Matrix3D mtx3 = motlib->Get_Layer_Matrix(layer, frame);

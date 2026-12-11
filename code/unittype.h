@@ -31,10 +31,6 @@ class UnitTypeClass : public TechnoTypeClass
 {
 		typedef TechnoTypeClass BASECLASS;
 
-		enum {
-			FIRING_SYNC_FRAME_MAX = 2,
-		};
-
 	public:
 		/*
 		**	This value represents the unit class. It can serve as a unique
@@ -196,27 +192,6 @@ class UnitTypeClass : public TechnoTypeClass
 		bool IsCoreDefender;
 
 		/*
-		 * This is the number of frames in the standing animation of a shape based
-		 * vehicle, counted per facing. If it is zero, then the vehicle has no idle
-		 * artwork of its own and its first walk frame is shown instead.
-		 */
-		char StandingFrames;
-
-		/*
-		 * This is the number of frames in the death animation of a shape based vehicle,
-		 * counted per facing. If it is zero, then the vehicle simply explodes when it is
-		 * destroyed rather than lingering as a wreck while an animation plays out.
-		 */
-		char DeathFrames;
-
-		/*
-		 * This is the number of game frames that each frame of the death animation is
-		 * held for. It is never allowed to be less than one, since the frame to show is
-		 * derived by dividing the vehicle's death counter by it.
-		 */
-		char DeathFrameRate;
-
-		/*
 		 * This is the charge that a mobile EM pulse cannon must build up before it may
 		 * fire. The vehicle's Charge climbs toward this value whenever it is able, and a
 		 * charging vehicle draws its pip bar as a fraction of it.
@@ -231,53 +206,6 @@ class UnitTypeClass : public TechnoTypeClass
 		int StartCharge;
 
 		/*
-		 * These are the frames of the firing animation on which the first and second
-		 * rounds of a burst are actually released, so that the shots stay in step with
-		 * the recoil artwork. If -1, then that round is not tied to the animation.
-		 */
-		int FiringSyncFrame[FIRING_SYNC_FRAME_MAX];
-
-		/*
-		 * This is the frame that the standing animation begins at within the shape file.
-		 * It defaults to just past the walk frames, but the artwork may name it outright
-		 * when the blocks are not laid down in the usual order.
-		 */
-		int StartStandFrame;
-
-		/*
-		 * This is the frame that the walking animation begins at within the shape file.
-		 * The walk frames come first in the usual layout, so this defaults to zero.
-		 */
-		int StartWalkFrame;
-
-		/*
-		 * This is the frame that the firing animation begins at within the shape file. It
-		 * defaults to just past the walk and standing frames, and falls back to the
-		 * standing frames for a vehicle that has no firing animation.
-		 */
-		int StartFiringFrame;
-
-		/*
-		 * This is the frame that the death animation begins at within the shape file, or
-		 * -1 if this vehicle has no death animation at all.
-		 */
-		int StartDeathFrame;
-
-		/*
-		 * This is the count that a destroyed vehicle's DeathCounter must reach before the
-		 * wreck finally explodes and is removed. It is derived from the extent of the
-		 * death frames, though the artwork may name it outright.
-		 */
-		int MaxDeathCounter;
-
-		/*
-		 * This specifies how many facings the shape artwork of this vehicle provides.
-		 * Artwork cut into 8, 16, 32 or 64 facings is indexed by the vehicle's own heading;
-		 * anything else is drawn from a single facing regardless of which way it points.
-		 */
-		int Facings;
-
-		/*
 		 * This specifies how many facings the turret artwork of this vehicle provides, which
 		 * need not match the hull. Every stock turret is cut into 32.
 		 */
@@ -288,20 +216,6 @@ class UnitTypeClass : public TechnoTypeClass
 		 * layout puts it at, eight walk blocks in however many facings the hull has.
 		 */
 		int StartTurretFrame;
-
-		/*
-		 * This is the number of frames in the walking animation of a shape based vehicle,
-		 * counted per facing. It doubles as the stride from one facing to the next within
-		 * the walk frames, so it must match the artwork exactly.
-		 */
-		char WalkFrames;
-
-		/*
-		 * This is the number of frames in the firing animation of a shape based vehicle,
-		 * counted per facing. If it is zero, then the vehicle has no firing animation and
-		 * its shots are never held back to line up with one.
-		 */
-		char FiringFrames;
 
 		/*
 		 * This is the name of an alternate shape file for this unit, without its
