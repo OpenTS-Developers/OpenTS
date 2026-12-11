@@ -197,7 +197,7 @@ This cycle runs only for a house under human control. For any other house, firin
 
 `Type=Firestorm` is the only behavior built for this cycle. Firing the weapon raises every [`FirestormWall=yes`](/keys/firestormwall/) structure its house owns, and firing it again lowers them.
 
-Two events outside the cycle also change the wall. Damage aimed at a raised section [shortens the countdown](/systems/laser-fences/#damage-while-the-wall-is-up) through [`DamageToFirestormDamageCoefficient`](/keys/damagetofirestormdamagecoefficient/). Losing the last working [`GDIFirestormGenerator`](/keys/gdifirestormgenerator/) structure [lowers the wall](/systems/laser-fences/#losing-the-generator), as if the weapon had been fired again.
+Two events outside the cycle also change the wall. A hit on a raised section can [shorten the countdown](/systems/laser-fences/#damage-while-the-wall-is-up) through [`DamageToFirestormDamageCoefficient`](/keys/damagetofirestormdamagecoefficient/). Losing the last working [`GDIFirestormGenerator`](/keys/gdifirestormgenerator/) structure [lowers the wall](/systems/laser-fences/#losing-the-generator), as if the weapon had been fired again.
 
 [The firestorm wall](/systems/laser-fences/#the-firestorm-wall) covers what a raised section does to what it touches, through [`FirestormWarhead`](/keys/firestormwarhead/) and the animations beside it.
 

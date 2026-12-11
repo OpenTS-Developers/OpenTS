@@ -9,6 +9,9 @@ targets:
 - type: system
   id: warheads
   effect: changed
+- type: system
+  id: laser-fences
+  effect: changed
 - type: format
   id: save-games
   effect: changed

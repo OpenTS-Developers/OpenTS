@@ -205,7 +205,7 @@ The `Inviso=yes` line check applies only the first exemption, so an `IgnoresFire
 
 ### Damage while the wall is up
 
-A raised section never takes damage. Instead, the incoming damage, before armor, is multiplied by [`DamageToFirestormDamageCoefficient`](/keys/damagetofirestormdamagecoefficient/) and taken off the countdown of the house's first `Type=Firestorm` superweapon, never below zero. For a house a human is playing, firing on the wall therefore shortens how long it stays up. It does not open a hole.
+A raised section keeps its strength when hit. For a house a human is playing, a hit that passes the [warhead's alliance filter](/systems/warheads/#damage-from-an-allied-source) can shorten how long the wall stays up. The incoming damage, before armor, is multiplied by [`DamageToFirestormDamageCoefficient`](/keys/damagetofirestormdamagecoefficient/) and taken off the countdown of the house's first `Type=Firestorm` superweapon, down to a minimum of zero.
 
 Every section takes damage like any other structure while the wall is down.
 
