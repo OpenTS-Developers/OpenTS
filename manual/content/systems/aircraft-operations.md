@@ -1,6 +1,6 @@
 ---
 title: Aircraft operations
-summary: "How aircraft choose and recheck landing zones, finish moves, unload cargo and accept attack orders."
+summary: "How aircraft choose landing zones and docking bays, queue and finish move orders, unload cargo and accept attack orders."
 category: units-movement
 keys: []
 related:
@@ -46,6 +46,20 @@ An attacking aircraft uses the same check when it picks a cell to fire from. The
 ## Completing a normal move
 
 A move order ends only when the aircraft has stopped moving. Entering the destination cell while still in motion does not end it. Until the aircraft stops, it keeps checking its landing zone and chooses a new one if the check fails. Carryalls use a separate move sequence, so this does not apply to them.
+
+## Queued move orders
+
+Hold the queue-move key, Q, while clicking a destination to add it to the end of the aircraft's queue instead of replacing its current destination. The aircraft visits the queued destinations in the order they were added, whether it is standing still or already moving.
+
+An aircraft passes an intermediate destination once it is within one cell of it. It lands only at the last destination in the queue; a carryall also stops at a queued vehicle.
+
+A queued move order clears the aircraft's target, so an aircraft that is attacking joins the queue instead of finishing its attack.
+
+A carryall can be given a pickup and a drop-off in one queue: it stops at the queued vehicle and sets it down at the queued cell that ends the queue. [Carryall](/keys/carryall/) covers the lift itself.
+
+## Choosing a docking bay
+
+An aircraft that looks for a docking bay on its own — to rearm, repair or land — considers only a bay that is not in radio contact with an object. [Dock](/keys/dock/) lists the structure types it tries for rearming and landing, and [Reaching the pad](/systems/repair/#reaching-the-pad) covers the repair route.
 
 ## Unloading cargo
 
