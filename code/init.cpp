@@ -148,6 +148,7 @@
 #include "newmenu.h"
 #include "obscure.h"
 #include "opents_build.h"
+#include "options.h"
 #include "overlay.h"
 #include "overtype.h"
 #include "ovrlight.h"
@@ -5177,10 +5178,12 @@ class IncreaseGameSpeedCommandClass : public CommandClass
 			// Not allowed in multiplayer games
 			if (Session.Is_Network_Game()) return;
 
-			int game_speed = Options.GameSpeed;
-
+			int game_speed = Session.Pending_Game_Speed();
 			game_speed -= 1;
-			Options.Set_Game_Speed(game_speed);
+
+			game_speed = std::clamp(game_speed, 0, OptionsClass::MAX_SPEED_SETTING - 1);
+
+			OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::GAMESPEED, game_speed));
 		}
 };
 
@@ -5197,10 +5200,12 @@ class DecreaseGameSpeedCommandClass : public CommandClass
 			// Not allowed in multiplayer games
 			if (Session.Is_Network_Game()) return;
 
-			int game_speed = Options.GameSpeed;
-
+			int game_speed = Session.Pending_Game_Speed();
 			game_speed += 1;
-			Options.Set_Game_Speed(game_speed);
+
+			game_speed = std::clamp(game_speed, 0, OptionsClass::MAX_SPEED_SETTING - 1);
+
+			OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::GAMESPEED, game_speed));
 		}
 };
 
