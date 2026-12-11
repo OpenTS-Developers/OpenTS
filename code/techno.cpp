@@ -9283,7 +9283,7 @@ int TechnoClass::Get_Sight_Range_Total(bool calculate_height) const
 /// <param name="warhead">The warhead that dealt the damage.</param>
 bool TechnoClass::Should_Take_Damage(const TechnoClass* source, const WarheadTypeClass* warhead)
 {
-	if (!source) {
+	if (source == nullptr || warhead == nullptr) {
 		return true;
 	}
 
