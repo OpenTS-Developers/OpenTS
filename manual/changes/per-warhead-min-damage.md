@@ -21,8 +21,6 @@ credit:
 - ZivDero
 ---
 
-A warhead type's `rules.ini` section can set `MinDamage` to give hits from that warhead their own floor. A higher value raises the least strength a close hit takes; a warhead that sets no value keeps the `[CombatDamage]` `MinDamage` in force, and a negative value does the same.
+Set `MinDamage` on a warhead type to give close hits their own damage floor. An omitted or negative value uses the global floor from `[CombatDamage]`.
 
-The [low-power damage tick](/systems/power/#the-structure-damage-tick) takes its floor from the warhead `C4Warhead` names, so a value set there changes how much each tick takes.
-
-Credits to ZivDero for the original Vinifera implementation.
+The [low-power damage tick](/systems/power/#the-structure-damage-tick) uses the floor on the warhead named by `C4Warhead`.

@@ -8,9 +8,9 @@ when_omitted:
   note: The MinDamage in the CombatDamage section of rules.ini.
 ---
 
-This warhead's floor replaces the `[CombatDamage]` [`MinDamage`](/keys/mindamage/#scope-global-rules). A target close to the blast loses at least this much strength from a hit from this warhead that is not [forced](/keys/c4warhead/), unless [`MaxDamage`](/keys/maxdamage/) is lower. "Close" means fewer than four distance steps from the impact, where the warhead's [`Spread`](/keys/spread/#scope-warheadtype) sets the size of a step.
+A nonnegative `MinDamage` replaces the [global floor](/keys/mindamage/#scope-global-rules) for this warhead. The floor applies to unforced hits fewer than four distance steps from the impact. A negative value uses the global floor.
 
-The floor applies after this warhead's [`Verses`](/keys/verses/) entry, so even a `Verses` of `0%` deals this much to a close target. At `MinDamage=0`, a hit that the `Verses` entry reduces to zero stays at zero. [What the target loses](/systems/warheads/#what-the-target-loses) lists the full order of steps, ending with the [`MaxDamage`](/keys/maxdamage/) cap.
+Set `MinDamage=0` to let a hit deal zero damage when its [`Verses`](/keys/verses/) entry reduces the result to zero. [`MaxDamage`](/keys/maxdamage/) can cap the result below a positive floor. See [What the target loses](/systems/warheads/#what-the-target-loses).
 
 ```ini title="rules.ini"
 [MyShellWH] ; a WarheadType registered in [Warheads]

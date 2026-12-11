@@ -165,9 +165,9 @@ A computer house that is not following a map plan also tries to avoid a shortfal
 
 ### The structure damage tick
 
-While a house is short of power, its structures that consume power take 1 point of damage every [`DamageDelay`](/keys/damagedelay/) game minutes. The house's timer runs whether or not the house is short, so the first tick lands anywhere up to `DamageDelay` minutes after a shortfall begins. A shortfall that ends before the next expiry costs no damage.
+While a house is short of power, damage ticks occur every [`DamageDelay`](/keys/damagedelay/) game minutes. The house's timer runs whether or not the house is short, so the first tick lands anywhere up to `DamageDelay` minutes after a shortfall begins. A shortfall that ends before the next expiry costs no damage.
 
-When the timer expires while the house is short, each structure that passes all of these tests takes 1 point of damage through [`C4Warhead`](/keys/c4warhead/):
+Each tick applies a 1-point hit at distance zero through [`C4Warhead`](/keys/c4warhead/) to structures that meet all three conditions.
 
 - the house owns it;
 - its strength is strictly above [`ConditionYellow`](/keys/conditionyellow/) of its maximum;
@@ -175,10 +175,10 @@ When the timer expires while the house is short, each structure that passes all 
 
 The tick ignores the on/off switch. A switched-off structure still takes damage, although it no longer adds to the drain. The drain test reads the structure's type only, so a structure whose drain comes entirely from its plugs is never damaged.
 
-A shortfall wears a base down to `ConditionYellow` and stops there. With a 1-point tick, it destroys nothing. The tick's floor is the [`MinDamage`](/keys/mindamage/#scope-warheadtype) on the warhead that [`C4Warhead`](/keys/c4warhead/) names, or the [global value](/keys/mindamage/#scope-global-rules) when that warhead sets none or a negative value. A tick larger than a structure's remaining strength destroys it.
+A structure stops taking ticks once its strength is at or below `ConditionYellow`. A tick can take its strength below that threshold or destroy it.
 
 :::caution[What `Verses` does to the tick]
-The tick is not forced damage, so the warhead's [`Verses`](/keys/verses/) table applies. While the floor in force is above zero, a 1-point hit multiplied by any percentage below 200, including 0, still deals 1 point; only 200 percent and above increases it. With a floor of `0`, a `0%` entry stops the tick. To exempt a structure whatever the floor says, give its type [`Immune=yes`](/keys/immune/).
+The tick uses the warhead's [`Verses`](/keys/verses/) and [damage floor](/keys/mindamage/#scope-warheadtype). With a floor of `5`, a `0%` entry still yields 5 damage before the [`MaxDamage`](/keys/maxdamage/) cap. With a floor of `0`, a `0%` entry reduces the tick to zero. A structure type with [`Immune=yes`](/keys/immune/) takes no damage from the tick.
 :::
 
 ### Production
