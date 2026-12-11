@@ -2,6 +2,8 @@
 command_id: DecreaseGameSpeed
 ---
 
-Raises [`GameSpeed`](/keys/gamespeed/) by one, from `0` up to `6`; at `6`, the slowest value, it does nothing.
+Within the `0` to `6` range, each press moves [`GameSpeed`](/keys/gamespeed/) one step toward `6`, the slowest value; at `6` it does nothing.
+
+A `GameSpeed` of `7` set in `sun.ini` runs as fast as `0`, and Decrease Game Speed sets it to `6`, the slowest value.
 
 The command does nothing in a multiplayer game.
