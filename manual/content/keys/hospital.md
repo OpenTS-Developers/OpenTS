@@ -11,17 +11,14 @@ A hospital heals damaged infantry free of charge, one at a time. With the player
 
 - the hospital has finished construction and is not being sold;
 - it is switched on;
-- it is not already treating another infantry;
 - its [`Ammo`](/keys/ammo/) count is not zero.
 
 Otherwise the cursor shows that the infantry cannot enter.
 
-Each admission uses one point of `Ammo`. Most structures refill an empty `Ammo` count at once. A hospital never does, and neither does an [`Armory=yes`](/keys/armory/) structure, so every point is one patient.
+A hospital that is already treating an infantryman offers the cursor too. The infantryman sent there walks over and waits beside it, and enters when the hospital finishes with the current patient. [Hospitals and armories](/systems/repair/#hospitals-and-armories) covers the wait and what happens when the visits run out.
 
-The patient gains [`IRepairStep`](/keys/irepairstep/) strength each time the [`IRepairRate`](/keys/irepairrate/) interval passes, and leaves once it reaches full strength. A patient that is already at full strength when the first interval passes leaves at once, and its admission point is still spent.
+Each admission uses one point of `Ammo` while any remain. Most structures refill an empty `Ammo` count at once. A hospital never does, and neither does an [`Armory=yes`](/keys/armory/) structure, so every point is one patient. A count below zero never runs out, so a hospital whose type sets no `Ammo` treats patients without limit.
+
+The patient gains [`IRepairStep`](/keys/irepairstep/) strength each time the [`IRepairRate`](/keys/irepairrate/) interval passes, and leaves once it reaches full strength. A patient that is already at full strength when the first interval passes leaves at once, and the admission still spends a point when the count is limited.
 
 A hospital can hold a [rally point](/systems/production/#rally-points). A released patient walks to the exit cell first and heads for the rally point the next time it is idle.
-
-:::caution[Set `Ammo` to the number of patients]
-A type that sets no `Ammo` starts with a count of `-1`. That count passes the admission test once, and the first admission drops it to `0`, so the hospital treats one patient and then refuses everyone. Give the type an explicit `Ammo` count.
-:::

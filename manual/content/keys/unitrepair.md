@@ -11,7 +11,7 @@ when_omitted:
 
 The flag also has these effects:
 
-- The player's selected vehicles and aircraft get the enter cursor over the depot. A helipad offers that cursor to aircraft without this flag.
+- The player's selected vehicles and aircraft get the enter cursor over an allied depot, including one that is serving another object. A vehicle waits where it is and an aircraft flies over and waits, and each docks when the depot is free. A helipad offers that cursor to aircraft without this flag.
 - A computer house sends its damaged vehicles to its nearest `UnitRepair` building, under the conditions in [Reaching the pad](/systems/repair/#reaching-the-pad).
 - A vehicle or aircraft parked on the depot can be sold where it stands.
 - The depot can hold a [rally point](/systems/production/#rally-points) for the objects it releases.
