@@ -546,10 +546,10 @@ bool TActionClass::operator() (HouseClass * house, ObjectClass * object, Trigger
 		object = NULL;
 	}
 
-	/* 
+	/*
 	 * AircraftClass debug prints expose that mission functions were named TAction_MISSION_X.
 	 * This suggests that switches on enums like this used a macro taking the enum as input.
-	 * 
+	 *
 	 * Simplifies invoking the right function and checking we aren't missing any case.
 	 */
 	#define INVOKE(e) case TACTION_ ## e: success = TAction_ ## e (house, object, trig, cell); break;
@@ -1318,7 +1318,6 @@ bool TActionClass::TAction_REVEAL_SOME(HouseClass * , ObjectClass * , TriggerCla
 				house,
 				false,
 				false,
-				false,
 				consider_elevation
 			);
 		}
@@ -1359,7 +1358,7 @@ bool TActionClass::TAction_REVEAL_ZONE(HouseClass * , ObjectClass * , TriggerCla
 		while (cellptr) {
 			if (Map.Get_Cell_Zone(cellptr->CellID, MZONE_CRUSHER) == zone) {
 				int height = cellptr->Height/2;
-				Map.Sight_From(Coord(cellptr->CellID - Cell(height/2, height/2)) + Coord(0, 0, height * LEVEL_LEPTON_H), 2, house, false, false, false, true);
+				Map.Sight_From(Coord(cellptr->CellID - Cell(height/2, height/2)) + Coord(0, 0, height * LEVEL_LEPTON_H), 2, house, false, false, true);
 			}
 			cellptr = Map.Local_Iterate();
 		}

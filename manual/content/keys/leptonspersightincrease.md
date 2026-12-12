@@ -14,7 +14,7 @@ An object sees ten percent further for each whole multiple of this value in the 
 | `50` | 20 percent further | 80 percent further |
 | `26` | 40 percent further | 160 percent further |
 
-For vehicles, infantry and structures, the bonus multiplies the sight range for the object's rank, which is [`Sight=`](/keys/sight/) or a positive [`VeteranSight`](/keys/veteransight/#scope-aircrafttype) or [`EliteSight`](/keys/elitesight/), before the `SIGHT` ability multiplier applies. The result is rounded down to whole cells. A short sight range can therefore gain nothing: `Sight=3` one level up comes to 3.6 and still reveals 3 cells. [Sight range](/systems/map-visibility/#sight-range) gives the full calculation and its ten-cell cap.
+For vehicles, infantry and structures, the bonus multiplies the sight range for the object's rank, which is [`Sight=`](/keys/sight/) or a positive [`VeteranSight`](/keys/veteransight/#scope-aircrafttype) or [`EliteSight`](/keys/elitesight/), before the `SIGHT` ability multiplier applies. The result is rounded down to whole cells. A short sight range can therefore gain nothing: `Sight=3` one level up comes to 3.6 and still reveals 3 cells. [Sight range](/systems/map-visibility/#sight-range) gives the full calculation.
 
 A vehicle, infantryman or structure uses its current height, checked on every look. Aircraft do not apply a height bonus to their sight range.
 
