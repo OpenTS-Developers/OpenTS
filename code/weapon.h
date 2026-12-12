@@ -279,12 +279,13 @@ class WeaponTypeClass : public AbstractTypeClass
 		bool IsIonSensitive;
 
 		/*
-		 * Does the firing unit destroy itself when this weapon is fired ?
-		 */		
+		 * If the firer destroys itself instead of firing this weapon, then this flag will be true.
+		 */
 		bool IsSuicide;
 
 		/*
-		 * Does the firing unit get explictly deleted when this weapon is fired?
+		 * If a suicide weapon removes its firer from the game instead of killing it, then this
+		 * flag will be true.
 		 */
 		bool IsDeleteOnSuicide;
 };

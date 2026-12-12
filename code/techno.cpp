@@ -3974,7 +3974,7 @@ BulletClass * TechnoClass::Fire_At(AbstractClass * target, int which)
 	if (Debug_Map || target == NULL) {
 		return(NULL);
 	}
-	
+
 	if (weapon->IsSuicide) {
 		if (weapon->IsDeleteOnSuicide) {
 			Delete_Me();
@@ -3983,7 +3983,7 @@ BulletClass * TechnoClass::Fire_At(AbstractClass * target, int which)
 			Take_Damage(damage, 0, Rule->C4Warhead, nullptr, true);
 		}
 		return(NULL);
-	}	
+	}
 
 	if (weapon->WarheadPtr != NULL && weapon->WarheadPtr->LimpetFactor > 0 && target->Is_Techno() == true) {
 		TechnoClass * techno = (TechnoClass *)target;

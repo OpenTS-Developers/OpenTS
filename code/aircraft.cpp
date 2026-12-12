@@ -2300,8 +2300,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 				case FIRE_OK:
 					IsToSpendAmmo = true;
 					if (In_Range(TarCom)) {
-						int which = 0;
-						Fire_At(TarCom, which);
+						Fire_At(TarCom, 0);
 					}
 
 					if (TarCom != nullptr) {
