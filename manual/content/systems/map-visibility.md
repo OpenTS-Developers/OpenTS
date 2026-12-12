@@ -138,10 +138,6 @@ Each multiplication drops any fraction, so the range stays a whole number of cel
 
 A positive rank-specific sight value prevents an aircraft from using the fog-only behavior described below.
 
-:::caution[Sight range is capped at ten cells]
-A look reaches at most ten cells, whatever the range for the rank, the height bonus and the `SIGHT` multiplier produce. Any range above ten has no further effect.
-:::
-
 :::danger[Keep LeptonsPerSightIncrease above zero]
 `LeptonsPerSightIncrease=0` crashes the game with a division by zero as soon as the first vehicle, infantryman, aircraft or structure is placed.
 :::
