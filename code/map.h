@@ -105,7 +105,6 @@ class MapClass: public GScreenClass
 		*/
 		void Fresh_Map(void);
 		void Sight_From(Coord const & xcoord, int sightrange, HouseClass * house, bool dont_map = false, bool unfog = false, bool byheight = true);
-		void Calculate_Sight_Radius_If_Needed(int sight_range);
 		bool In_Radar(Cell const & cell) const;
 		bool In_Radar(Coord const & coord) const;
 		void Place_Down(Cell const & cell, ObjectClass * object);
@@ -168,6 +167,7 @@ class MapClass: public GScreenClass
 		bool Can_Repair_Bridge(Cell const & cell);
 
 	private:
+		static void Calculate_Sight_Radius_If_Needed(int sight_range);
 
 		/*
 		 * Bridge tile state helpers

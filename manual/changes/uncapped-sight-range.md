@@ -25,4 +25,4 @@ credit:
 - JoyfulShush
 ---
 
-`Sight=` in a type's `rules.ini` section now takes effect at any size. Before, every look and reveal stopped at ten cells, so a larger range, height bonus, veteran bonus or reveal radius had no further effect. The separate reveal radii for aircraft fire, aircraft fog, drop zones and the reveal-around-waypoint action stopped at the same cap and now also take effect.
+Sight used to stop at ten cells. A longer sight range or a bonus from height or veterancy can now reveal ground beyond ten cells. The same limit has been removed for aircraft fire, fog lifted by aircraft, drop zone flares and the **Reveal around waypoint** action.

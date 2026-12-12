@@ -998,8 +998,6 @@ void MapClass::Set_Local_Dimensions(Rect const & size)
  *=============================================================================================*/
 void MapClass::Sight_From(Coord const & xcoord, int sightrange, HouseClass * house, bool dont_map, bool unfog, bool byheight)
 {
-	int xx;				// Center cell X coordinate (bounds checking).
-
 	int cell_height = xcoord.Z / LEVEL_LEPTON_H;
 
 	Coord coord = xcoord;
@@ -1015,17 +1013,11 @@ void MapClass::Sight_From(Coord const & xcoord, int sightrange, HouseClass * hou
 	if (!In_Radar(cell)) return;
 	if (sightrange <= 0) return;
 
-	/*
-	**	Determine logical cell coordinate for center scan point.
-	*/
-	xx = cell.X;
-
-	Calculate_Sight_Radius_If_Needed(sightrange);
-
-	int cell_count = RadiusCountTable[sightrange]; // Counter for number of offsets to process
-	int offsets_index = -1;
-
 	if (house == NULL) return;
+
+	// No two cells on the map are farther apart than this in octagonal distance.
+	sightrange = std::min(sightrange, MAP_CELL_W + MAP_CELL_W / 2);
+	Calculate_Sight_Radius_If_Needed(sightrange);
 
 	HouseClass * viewers[HOUSE_MAX];
 	int viewer_count = 0;
@@ -1036,31 +1028,15 @@ void MapClass::Sight_From(Coord const & xcoord, int sightrange, HouseClass * hou
 		}
 	}
 
-	/*
-	**	Process all offsets required for the desired scan.
-	*/
-	while (cell_count--) {
-		Cell newcell;		// New cell with offset.
-		int xdiff;			// New cell's X coordinate distance from center.
-        offsets_index++;
-
-		newcell = cell + RadiusOffsets[offsets_index];
-
-		/*
-		**	Determine if the map edge has been wrapped. If so,
-		**	then don't process the cell.
-		*/
+	int const cell_count = RadiusCountTable[sightrange];
+	for (int offset = 0; offset < cell_count; ++offset) {
+		Cell const newcell = cell + RadiusOffsets[offset];
 		if (!In_Radar(newcell)) continue;
-		xdiff = newcell.X - xx;
-		xdiff = abs(xdiff);
-		if (xdiff > sightrange) continue;
-		if (Distance(newcell, cell) > sightrange) continue;
 
-		// Map the cell if it is not already mapped.
 		bool ok = false;
 		CellClass * cellptr = &(*this)[newcell];
 		if (byheight && Rule->IsRevealByHeight) {
-			if (Map[newcell - hoffset + OcclusionOffsets[offsets_index]].Height <= cell_height + 3) {
+			if (Map[newcell - hoffset + OcclusionOffsets[offset]].Height <= cell_height + 3) {
 				ok = true;
 			}
 		} else {
@@ -12330,46 +12306,38 @@ void MapClass::Place_Wall(Cell const & cell, HouseClass * owner, BuildingTypeCla
 /// <param name="sight_range">The highest sight range that must be calculated.</param>
 void MapClass::Calculate_Sight_Radius_If_Needed(int sight_range)
 {
-	int current_max_radius = static_cast<int>(RadiusCountTable.size());
+	auto row_half_width = [](int radius, int absolute_y) {
+		if (absolute_y > radius) {
+			return -1;
+		}
 
-	if (sight_range <= current_max_radius - 1) {
-		return;
-	}
+		// Both x + y/2 and y + x/2 must fit within the radius for absolute offsets x and y.
+		return std::min(radius - absolute_y / 2, 2 * (radius - absolute_y) + 1);
+	};
 
-	for (int current_radius = current_max_radius; current_radius <= sight_range; ++current_radius) {
-		int search_bounds = current_radius + 2;
+	auto append_span = [](int y, int first_x, int last_x) {
+		int const absolute_y = std::abs(y);
+		for (int x = first_x; x <= last_x; ++x) {
+			int const absolute_x = std::abs(x);
+			int const toward_x = x > 0 ? -1 : 1;
+			int const toward_y = y > 0 ? -1 : 1;
 
-		for (int cell_y = -search_bounds; cell_y <= search_bounds; ++cell_y) {
-			for (int cell_x = -search_bounds; cell_x <= search_bounds; ++cell_x) {
+			RadiusOffsets.emplace_back(x, y);
+			OcclusionOffsets.emplace_back(
+				2 * absolute_x >= absolute_y ? toward_x : 0,
+				2 * absolute_y >= absolute_x ? toward_y : 0);
+		}
+	};
 
-				int absolute_x = std::abs(cell_x);
-				int absolute_y = std::abs(cell_y);
-
-				int octagonal_distance = std::max(absolute_x, absolute_y) + (std::min(absolute_x, absolute_y) / 2);
-
-				if (octagonal_distance == current_radius) {
-					RadiusOffsets.push_back(Cell(cell_x, cell_y));
-
-					short parent_direction_x = 0;
-					short parent_direction_y = 0;
-
-					if (absolute_x > absolute_y) {
-						parent_direction_x = (cell_x > 0) ? -1 : 1;
-						if (2 * absolute_y >= absolute_x) {
-							parent_direction_y = (cell_y > 0) ? -1 : 1;
-						}
-					} else if (absolute_y > absolute_x) {
-						parent_direction_y = (cell_y > 0) ? -1 : 1;
-						if (2 * absolute_x >= absolute_y) {
-							parent_direction_x = (cell_x > 0) ? -1 : 1;
-						}
-					} else {
-						parent_direction_x = (cell_x > 0) ? -1 : 1;
-						parent_direction_y = (cell_y > 0) ? -1 : 1;
-					}
-
-					OcclusionOffsets.push_back(Cell(parent_direction_x, parent_direction_y));
-				}
+	for (int radius = static_cast<int>(RadiusCountTable.size()); radius <= sight_range; ++radius) {
+		for (int y = -radius; y <= radius; ++y) {
+			int const outer = row_half_width(radius, std::abs(y));
+			int const inner = row_half_width(radius - 1, std::abs(y));
+			if (inner < 0) {
+				append_span(y, -outer, outer);
+			} else {
+				append_span(y, -outer, -inner - 1);
+				append_span(y, inner + 1, outer);
 			}
 		}
 

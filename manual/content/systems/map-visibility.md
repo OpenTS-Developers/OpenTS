@@ -144,9 +144,11 @@ A positive rank-specific sight value prevents an aircraft from using the fog-onl
 
 ### The scan
 
-A look is centered on the cell the looker is drawn over, not the cell it occupies. If that cell lies outside the playfield, the look reveals nothing. Otherwise it covers a disc: every playfield cell whose straight-line distance from the center is within the sight range. The test uses the playfield, not the smaller playable area, so a look can reveal cells in the map border.
+A look centers on the cell the object is drawn over. If that cell lies outside the playfield, the look reveals nothing. A look can reach cells in the map border outside the playable area.
 
-With [`RevealByHeight=yes`](/keys/revealbyheight/), high ground can block a cell in the disc. For each cell, the game checks the ground height of one probe cell. The cell is revealed only if the probe's ground is no more than three height levels above the looker. To find the probe, take the cell's position relative to the cell the looker stands on, move two cells down the screen, then one cell toward the looker.
+The scan covers an octagon. Count the cells from the center along each map axis. Add the larger count to half the smaller count, rounding down. The scan includes a cell if the result is at most the sight range. For example, a cell 8 steps along one axis and 6 along the other requires a range of `8 + 6 / 2 = 11`.
+
+With [`RevealByHeight=yes`](/keys/revealbyheight/), high ground can block a cell within range. For each cell, the game checks the ground height of one probe cell. The cell is revealed only if the probe's ground is no more than three height levels above the looker. To find the probe, take the cell's position relative to the cell the looker stands on, move two cells down the screen, then one cell toward the looker.
 
 Only that probe is checked. Ground between the looker and the cell is not examined, and no setting changes the three-level limit.
 
