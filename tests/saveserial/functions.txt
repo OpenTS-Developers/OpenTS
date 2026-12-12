@@ -299,6 +299,6 @@ fae3a2884b5d36ed code/warhead.cpp WarheadTypeClass::Serialize(SaveStreamClass&st
 69583436d70f2f66 code/waypoint.cpp WaypointPathClass::Compute_CRC(CRCEngine&crc)
 5916f5c2c5863424 code/waypoint.cpp WaypointPathClass::Serialize(SaveStreamClass&stream)
 f3622a9f2efb3284 code/waypoint.h Serialize(S&stream)
-b9be5fe1b7816257 code/weapon.cpp WeaponTypeClass::Compute_CRC(CRCEngine&crc)
-0c264aeebfe67109 code/weapon.cpp WeaponTypeClass::Serialize(SaveStreamClass&stream)
+79db9de96ed34615 code/weapon.cpp WeaponTypeClass::Compute_CRC(CRCEngine&crc)
+9f2c86f3f638937b code/weapon.cpp WeaponTypeClass::Serialize(SaveStreamClass&stream)
 c4d1a99c4de08677 code/zone.hh Serialize(S&stream)
