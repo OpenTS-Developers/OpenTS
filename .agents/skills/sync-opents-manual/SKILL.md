@@ -97,7 +97,7 @@ Use the table in `manual/AUTHORING.md` under "Choose the fact owner". In practic
 - A formula, ordering, limit, or interaction owns the system page. Do not copy the calculation into a key page or the values into a system page.
 - A new script or command entity owns its generated-page route. A command line option's one-sentence description lives in `manual/data/command-adapters.yaml`; longer text goes in its overlay page.
 - Visible engine additions and behavior changes own a record under `manual/changes/`.
-- A change that ports or changes a Vinifera feature also updates `manual/content/using/porting-vinifera-mods.md`.
+- A change that ports or changes a Vinifera feature also updates `manual/content/using/porting-vinifera-mods.md`. One that follows Red Alert 2 or Yuri's Revenge updates `manual/content/using/porting-red-alert-2-settings.md`.
 - Architecture and ownership notes belong under `manual/content/internals/`.
 
 Start each new page with `python manual/tools/manage.py scaffold`; see `scaffold --help` for the page types. Search the target folder first, because scaffold refuses to overwrite an existing page. Replace every `TODO:`. A multi-scope key's hub page cannot be scaffolded; write it by hand (step 7).
