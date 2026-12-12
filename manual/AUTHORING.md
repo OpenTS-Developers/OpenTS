@@ -243,6 +243,8 @@ For a new engine addition or a change to released behavior, create a record dire
 
 A change that ports a Vinifera feature, or changes a ported one, also updates [Porting a Vinifera mod](content/using/porting-vinifera-mods.md) in the same commit. Add or amend a row when a file written for Vinifera needs an edit to keep its behavior, and remove the row when it no longer does. A decision never to implement a Vinifera feature also gets a row.
 
+The same rule applies to a change that follows Red Alert 2 or Yuri's Revenge, with [Porting Red Alert 2 settings](content/using/porting-red-alert-2-settings.md) in place of the Vinifera page. A change that follows Ares or Phobos updates a separate Using OpenTS page for those extensions in the same way, and the first such change creates that page.
+
 A fix or adjustment to an unreleased addition needs no record of its own. Amend the addition's record if its description no longer matches the final behavior, and update the owning reference pages when needed.
 
 Do not create records for baseline documentation, prose edits, source-location
