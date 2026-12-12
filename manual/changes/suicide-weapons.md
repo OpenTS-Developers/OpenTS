@@ -1,5 +1,5 @@
 ---
-title: Make a weapon destroy the object that fires it
+title: Make a weapon destroy its firer instead of firing
 category: feature
 release: 0.3.0
 targets:
@@ -13,4 +13,4 @@ targets:
 credit: [JoyfulShush, CCHyper, ZivDero]
 ---
 
-Set `Suicide=yes` on a weapon in `rules.ini` to make the object that fires it destroy itself, while the shot still goes out. The firer takes its full strength as damage and dies with its usual death effects. `DeleteOnSuicide=yes` removes the firer outright instead, with no death effects.
+Set `Suicide=yes` in a weapon type's section of `rules.ini` to make its firer destroy itself instead of firing. The firer takes damage equal to its maximum strength and dies with its usual death effects; `DeleteOnSuicide=yes` removes it outright instead, with no death effects. Vinifera's implementation fires the weapon, an unintended effect.

@@ -3983,6 +3983,7 @@ BulletClass * TechnoClass::Fire_At(AbstractClass * target, int which)
 				int damage = TClass->MaxStrength;
 				Take_Damage(damage, 0, Rule->C4Warhead, nullptr, true);
 			}
+			return(NULL);
 		}
 	}
 

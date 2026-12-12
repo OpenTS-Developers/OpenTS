@@ -17,6 +17,8 @@ source_files:
   - code/scenario.cpp
   - code/house.cpp
   - code/team.cpp
+  - code/techno.cpp
+  - code/weapon.cpp
 related:
   - type: using
     id: configuration-files
@@ -28,7 +30,7 @@ related:
     id: theme-ini
 ---
 
-Many OpenTS features follow Vinifera and read the same keys, so most settings a Vinifera mod writes for those features work unchanged. The tables below list the settings that need an edit, grouped by file. Each row links the page that gives the accepted values and defaults.
+Many OpenTS features follow Vinifera and read the same keys, so most settings a Vinifera mod writes for those features work unchanged. The tables below list the settings that need an edit or behave differently in OpenTS, grouped by file. Each row links the page that gives the accepted values and defaults.
 
 The tables list features that OpenTS implements differently from Vinifera or will not implement. A Vinifera feature OpenTS has not ported has no row; OpenTS ignores its keys.
 
@@ -51,6 +53,7 @@ The tables list features that OpenTS implements differently from Vinifera or wil
 | `AINavalYardAdjacency` under `[AI]` | Lower it if the computer's shipyards should stay as close to its construction yards as before. Vinifera accepts a single water site near the base center only when it lies within this many cells of a construction yard. OpenTS tries every site within this many cells of any structure the house owns, so a shipyard can end up farther from the yards. See [Water-bound structures](/systems/ai-base-building/#water-bound-structures). |
 | `TargetZoneScan=Same`, or no `TargetZoneScan`, on a unit type that team scripts send to a building of a given type | Set [`TargetZoneScan=InRange`](/keys/targetzonescan/) if the team should skip buildings the unit cannot reach. With `Same`, Vinifera's team action skips every building outside the unit's movement zone, while OpenTS keeps the original search, which ignores movement zones. `InRange` skips such a building unless the unit's weapon reaches it from the unit's own zone. |
 | `ImmuneToEMP=no` on a type with `IsCoreDefender=yes` | Remove the line to keep the type immune. Vinifera keeps a core defender immune whatever this key says, while OpenTS reads `no` as [vulnerable](/keys/immunetoemp/). |
+| `Suicide=yes` on a weapon | No edit is needed. OpenTS destroys the firer without firing the weapon; Vinifera fires it, an unintended effect. See [`Suicide`](/keys/suicide/#scope-weapontype). |
 
 ## AI.INI
 

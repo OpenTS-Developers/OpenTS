@@ -8,7 +8,7 @@ when_omitted:
   value: "no"
 ---
 
-`Suicide=yes` makes the firer destroy itself as it fires the weapon, and the shot still goes out. A firer in limbo is unaffected.
+`Suicide=yes` makes the firer destroy itself without firing the weapon. A firer in limbo is unaffected.
 
 On its own, the key makes the firer take damage equal to its maximum strength, which kills it with the usual death effects. This includes aircraft.
 
