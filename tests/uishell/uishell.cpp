@@ -3597,7 +3597,10 @@ void Test_Game_Tip_Screen(Rml::Context & context, CountingSystemInterfaceClass &
 	CHECK_MESSAGE(UI_Game_Tip_Text("Power@Low") == "Power\nLow", "an at sign breaks the line");
 	CHECK_MESSAGE(UI_Game_Tip_Text("a\rb\r\nc\nd") == "a\nb\nc\nd", "a return, a return and line feed, and a line feed each break the line once");
 	CHECK_MESSAGE(UI_Game_Tip_Text("50% <b>&amp;") == "50% <b>&amp;", "other text is kept as written");
-	CHECK_MESSAGE(UI_Game_Tip_Text("mail\\@example\r") == "mail@example\n", "an escaped at sign stays an at sign, and a return still breaks the line");
+	CHECK_MESSAGE(UI_Game_Tip_Text("mail\\@example\r") == "mail@example\n ", "an escaped at sign stays an at sign, and a return still breaks the line");
+	CHECK_MESSAGE(UI_Game_Tip_Text("Tank\r$700\r\rArmored.") == "Tank\n$700\n \nArmored.", "a blank line holds a space so it keeps its height");
+	CHECK_MESSAGE(UI_Game_Tip_Text("@A@@@B") == " \nA\n \n \nB", "each at sign starts its own line, blank or not");
+	CHECK_MESSAGE(UI_Game_Tip_Text("").empty(), "empty text stays empty");
 
 	UIGameTipPlacement placement;
 	placement.PointerX = 100.0f;
@@ -3704,6 +3707,19 @@ void Test_Game_Tip_Screen(Rml::Context & context, CountingSystemInterfaceClass &
 	size = box->GetBox().GetSize(Rml::BoxArea::Border);
 	CHECK_MESSAGE((size.x <= 360.5f && size.x > 300.0f), "long text wraps at the style sheet's 360dp width");
 	CHECK_MESSAGE(size.y > shortheight, "and the box grows taller instead");
+
+	float heights[3] = {};
+	char const * const texts[3] = {"Tank\r$700", "Tank\r$700\rArmored.", "Tank\r$700\r\rArmored."};
+	for (int index = 0; index < 3; index++) {
+		presenter.Text = texts[index];
+		view->Sync();
+		context.Update();
+		view->Placed();
+		context.Update();
+		heights[index] = box->GetBox().GetSize(Rml::BoxArea::Border).y;
+	}
+	CHECK_MESSAGE(heights[1] > heights[0], "a line of text adds height");
+	CHECK_MESSAGE(std::abs((heights[2] - heights[1]) - (heights[1] - heights[0])) < 0.5f, "a blank line adds as much height as a line of text");
 
 	presenter.Wanted = false;
 	view->Sync();

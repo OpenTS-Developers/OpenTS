@@ -19,6 +19,7 @@
 #include "_tactica.h"
 #include "building.h"
 #include "cell.h"
+#include "detmath.h"
 #include "globals.h"
 #include "house.h"
 #include "inline.h"
@@ -123,7 +124,7 @@ void BuildingLightClass::Draw_It(Point2D const & point, Rect const & cliprect) c
 	int detection = Detection_Radius();
 
 	if (distance >= detection) {
-		double angle = std::asin((double)detection / (double)distance);
+		double angle = DetMath::asin((double)detection / (double)distance);
 
 		Matrix3D mat;
 		mat.Make_Identity();

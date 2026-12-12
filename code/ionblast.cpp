@@ -21,6 +21,7 @@
 #include "building.h"
 #include "cell.h"
 #include "combat.h"
+#include "detmath.h"
 #include "foot.h"
 #include "globals.h"
 #include "goptions.h"
@@ -221,8 +222,8 @@ void IonBlastClass::AI(void)
 							Vector3 flat = to_blast;
 
 							double facing_rad = occupier->PrimaryFacing.Current().As_Radian();
-							float facing_sin = (float)std::sin(facing_rad);
-							float facing_cos = (float)std::cos(facing_rad);
+							float facing_sin = (float)DetMath::sin(facing_rad);
+							float facing_cos = (float)DetMath::cos(facing_rad);
 
 							float blast_dist = to_blast.Length();
 
@@ -251,8 +252,8 @@ void IonBlastClass::AI(void)
 								}
 
 								double decay = blast_dist + WaveAmplitudeFalloff;
-								double height = (std::sin((blast_dist - (double)Lifetime * WavePhaseSpeed + 38.0) * WaveFrequency) * 3.5 + 3.0) * WaveAmplitudeFalloff;
-								double phase_cos = std::cos((blast_dist - (double)Lifetime * WavePhaseSpeed + 38.0) * WaveFrequency);
+								double height = (DetMath::sin((blast_dist - (double)Lifetime * WavePhaseSpeed + 38.0) * WaveFrequency) * 3.5 + 3.0) * WaveAmplitudeFalloff;
+								double phase_cos = DetMath::cos((blast_dist - (double)Lifetime * WavePhaseSpeed + 38.0) * WaveFrequency);
 								double slope = ((phase_cos * WaveFrequency * WaveAmplitudeFalloff * 3.5) * decay - height) / (decay * decay);
 
 								occupier->AngleRotatedSideways = (float)(sideways * slope * WaveRockScale);
@@ -319,7 +320,7 @@ void IonBlastClass::One_Time(void)
 			for (int x = 127; x >= 0; x--) {
 				double dist = std::sqrt(x * x + y_dist_sq);
 				if (dist >= min_dist && dist <= max_dist) {
-					double wave_height = (std::sin((dist - frame * WavePhaseSpeed + 38.0) * WaveFrequency) * 3.5 + 3.0) / (dist / WaveAmplitudeFalloff + 1.0) + 0.5;
+					double wave_height = (DetMath::sin((dist - frame * WavePhaseSpeed + 38.0) * WaveFrequency) * 3.5 + 3.0) / (dist / WaveAmplitudeFalloff + 1.0) + 0.5;
 					char spiral_index = Point_To_Spiral_Index(Point2D(0, wave_height));
 					int row = y << 8;
 					center[row + x] = spiral_index;  /// Quadrant I

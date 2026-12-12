@@ -251,7 +251,7 @@ void MechLocomotionClass::Movement_AI(bool continue_moving)
 			if (dir == FACING_COUNT) {
 
 				int tube = Map[LinkedTo->Get_Coord()].Tube;
-				if (tube >= 0 && tube < Tubes.Count()) {
+				if (tube >= 0 && tube < Tubes.Count() && !Tubes[tube]->Dirs.empty()) {
 					LinkedTo->Mark(MARK_UP);
 					LinkedTo->Clear_Occupy_Bit(LinkedTo->Get_Coord());
 
@@ -273,7 +273,7 @@ void MechLocomotionClass::Movement_AI(bool continue_moving)
 
 					int start_h = Map.Get_Height_GL(LinkedTo->Get_Coord());
 					cell = tubeptr->Exit;
-					int count = tubeptr->Count;
+					int count = (int)tubeptr->Dirs.size();
 					LinkedTo->LastTubeCoord.Z = start_h + (Map.Get_Height_GL(Coord(cell, 0)) - start_h) / count;
 					return;
 				}

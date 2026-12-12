@@ -130,6 +130,7 @@
 #include "keyboard.h"
 #include "language/language.h"
 #include "laser.h"
+#include "launcher.h"
 #include "light.h"
 #include "lightcon.h"
 #include "loaddlg.h"
@@ -147,6 +148,7 @@
 #include "newmenu.h"
 #include "obscure.h"
 #include "opents_build.h"
+#include "options.h"
 #include "overlay.h"
 #include "overtype.h"
 #include "ovrlight.h"
@@ -169,7 +171,6 @@
 #include "side.h"
 #include "skirmish.h"
 #include "smudtype.h"
-#include "spawner.h"
 #include "stimer.h"
 #include "tactical.h"
 #include "tag.h"
@@ -421,7 +422,7 @@ int Init_Game(int , char * [])
 	/*
 	**	Play the startup animation.
 	*/
-	if (!Spawner_Is_Requested() && !Headless::Is_Active()) {
+	if (!Launch::Replaces_Menu()) {
 		if (Special.IsFromInstall == true) {
 			DebugString("Playing first time intro sequence.\n");
 			Play_Movie("EVA.VQA", THEME_NONE, false);
@@ -953,8 +954,8 @@ restart:
 		 * A launch replaces the menu once. An ended match or a refusal answers false, so the
 		 * process exits and the client sees it go.
 		 */
-		if (Spawner_Is_Requested()) {
-			if (!Spawner_Prepare(gameloaded)) {
+		if (Launch::Is_Game_Requested()) {
+			if (!Launch::Prepare(gameloaded)) {
 				return(false);
 			}
 			process = false;
@@ -1222,24 +1223,26 @@ restart:
 
 		Show_Mouse();
 
+		// The random countries and colors come from the seed Init_Random set.
 		if (Session.Type != GAME_NORMAL) {
+			Draw_Player_Choices();
 			Session.PlayerHouse = (HousesType)Session.Players[0]->Player.House;
 		}
 
 		// The menu sets the difficulty pair on every path but a client launch, which chose it.
-		if (!Spawner_Is_Active()) {
+		if (!Launch::Is_Active()) {
 			Session.CampaignDifficulty = (DiffType)Options.Difficulty;
 			Session.CampaignCDifficulty = (DiffType)(DIFF_COUNT - 1 - Options.Difficulty);
 		}
 
 		// A campaign from the menu plays at the player's speed setting; every other game was
 		// given its speed when it was set up.
-		if (Session.Type == GAME_NORMAL && !Spawner_Is_Active()) {
+		if (Session.Type == GAME_NORMAL && !Launch::Is_Active()) {
 			Session.Options.GameSpeed = Options.GameSpeed;
 		}
 
-		if (Session.Type != GAME_NORMAL || Debug_ForceScenario || Spawner_Is_Active()) {
-			if (!Start_Scenario(Scen->ScenarioName, true, Spawner_Is_Active() ? Scen->Campaign : CAMPAIGN_NONE)) {
+		if (Session.Type != GAME_NORMAL || Debug_ForceScenario || Launch::Is_Active()) {
+			if (!Start_Scenario(Scen->ScenarioName, true, Launch::Is_Active() ? Scen->Campaign : CAMPAIGN_NONE)) {
 				if (Debug_Map) {
 					return(false);
 				} else {
@@ -1257,11 +1260,13 @@ restart:
 		}
 
 		// The mission read clears these, so a launch file's carried-over flags are set after it.
-		if (Spawner_Is_Active() && Session.Type == GAME_NORMAL) {
+		if (Launch::Is_Active() && Session.Type == GAME_NORMAL) {
 			for (int index = 0; index < ARRAY_SIZE(Environment.Globals); index++) {
 				Scen->Set_Global_To(index, Environment.Globals[index]);
 			}
 		}
+
+		Launch::Scenario_Started();
 
 		if (Special.IsFromInstall == true) {
 			Show_Mouse();
@@ -1275,7 +1280,7 @@ restart:
 
 	if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH) {
 		Session.Create_Connections();
-		Spawner_Announce_Master();
+		Launch::Announce_Master();
 		SaveManager.Multiplayer_Saves_Begin_Match(gameloaded || Session.LoadGame);
 
 		if (Session.Type == GAME_IPX) {
@@ -1509,28 +1514,38 @@ bool Parse_Command_Line(int argc, char * argv[])
 			continue;
 		}
 
+		// Launch::Read_Request reads the file once every switch is parsed.
+		if (strnicmp(string, "-LAUNCH=", strlen("-LAUNCH=")) == 0) {
+			Launch::Request_File(&original[strlen("-LAUNCH=")]);
+			continue;
+		}
+
 		if (strnicmp(string, "-CAPTUREMAP=", strlen("-CAPTUREMAP=")) == 0) {
+			Launch::Note_Switch("-CAPTUREMAP=");
 			MapCapture::Request_Map(&original[strlen("-CAPTUREMAP=")]);
 			continue;
 		}
 
 		if (strnicmp(string, "-CAPTUREOUT=", strlen("-CAPTUREOUT=")) == 0) {
+			Launch::Note_Switch("-CAPTUREOUT=");
 			MapCapture::Request_Output(&original[strlen("-CAPTUREOUT=")]);
 			continue;
 		}
 
 		if (strnicmp(string, "-CAPTURE=", strlen("-CAPTURE=")) == 0) {
+			Launch::Note_Switch("-CAPTURE=");
 			MapCapture::Request_Description(&original[strlen("-CAPTURE=")]);
 			continue;
 		}
 
 		// A client asking the game to launch what SPAWN.INI describes.
 		if (stricmp(string, "-SPAWN") == 0) {
-			Spawner_Request();
+			Launch::Request_Spawn_File();
 			continue;
 		}
 
 		if (memcmp(string, "-TIME=", 6) == 0) {
+			Launch::Note_Switch("-TIME=");
 			sscanf(&string[6], "%d", &TournamentTime);
 		}
 
@@ -1577,12 +1592,20 @@ bool Parse_Command_Line(int argc, char * argv[])
 			Session.ForceDesyncFrame = atoi(string + strlen("-DESYNCTEST="));
 			continue;
 		}
+
+		// Seen in every build so that -LAUNCH= can refuse it; only a Debug build takes the seed.
+		if (strstr(string, "-SEED")) {
+			Launch::Note_Switch("-SEED");
+		}
 #ifdef _DEBUG
 		/*
 		**	Specify the random number seed (for debugging)
 		*/
 		if (strstr(string, "-SEED")) {
-			CustomSeed = (unsigned short)(atoi(string + strlen("-SEED")));
+			unsigned short const seed = (unsigned short)(atoi(string + strlen("-SEED")));
+			if (seed != 0) {
+				CustomSeed = seed;
+			}
 			continue;
 		}
 #endif
@@ -1656,7 +1679,7 @@ bool Parse_Command_Line(int argc, char * argv[])
 			continue;
 		}
 	}
-	return(true);
+	return(Launch::Read_Request());
 }
 
 
@@ -1732,8 +1755,8 @@ void Init_Random(void)
 		/*
 		**	Set the optional user-specified seed
 		*/
-		if (CustomSeed != 0) {
-			Seed = CustomSeed;
+		if (CustomSeed) {
+			Seed = int(*CustomSeed);
 		} else {
 			CryptRandom.Get(&Seed, sizeof(Seed));
 			Seed = GetTickCount();
@@ -4919,18 +4942,19 @@ class ManualPlaceCommandClass : public CommandClass
 			return(Fetch_String(TXT_MANUAL_PLACE_DESC));
 		}
 
+		// A finished structure is taken before a finished defense, and one already being placed is
+		// skipped, so a second press switches placement to the other.
 		virtual void Execute(void) const {
-			FactoryClass * factory = PlayerPtr->Fetch_Factory(RTTI_BUILDING);
-			if (factory == NULL || !factory->Has_Completed()) {
-				return;
+			TechnoClass * pending = NULL;
+			for (ProductionQueueType queue : Rule->ProductionCategories.Queues_Of(RTTI_BUILDINGTYPE)) {
+				FactoryClass * factory = PlayerPtr->Production.Shared_Factory(queue);
+				if (factory != NULL && factory->Has_Completed() && factory->Get_Object() != NULL && factory->Get_Object()->RTTI == RTTI_BUILDING
+					&& factory->Get_Object() != Map.PendingObjectPtr) {
+					pending = factory->Get_Object();
+					break;
+				}
 			}
-
-			TechnoClass * pending = factory->Get_Object();
-			if (pending == NULL || pending->RTTI != RTTI_BUILDING) {
-				return;
-			}
-
-			if (Map.PendingObjectPtr == pending) {
+			if (pending == NULL) {
 				return;
 			}
 
@@ -4942,6 +4966,12 @@ class ManualPlaceCommandClass : public CommandClass
 			// Drop any superweapon cursor, so that placing the building does not return to it.
 			Map.IsTargettingMode = SUPER_NONE;
 
+			if (Map.PendingObjectPtr != NULL && Map.PendingObjectPtr->RTTI == RTTI_BUILDING) {
+				Map.PendingObjectPtr = NULL;
+				Map.PendingObject = NULL;
+				Map.PendingHouse = HOUSE_NONE;
+				Map.Set_Cursor_Shape(NULL);
+			}
 			PlayerPtr->Manual_Place(builder, (BuildingClass *)pending);
 		}
 };
@@ -4953,12 +4983,13 @@ class ManualPlaceCommandClass : public CommandClass
 /// </summary>
 static void Repeat_Last_Production(RTTIType type, int id)
 {
-	if (id < 0 || !Map.Is_On_Sidebar(type, id)) {
+	TechnoTypeClass const * techno = Fetch_Techno_Type(type, id);
+	if (techno == NULL || !Map.Is_On_Sidebar(type, id)) {
 		return;
 	}
 
 	if (type == RTTI_BUILDINGTYPE) {
-		FactoryClass * factory = PlayerPtr->Fetch_Factory(type);
+		FactoryClass * factory = PlayerPtr->Production.Shared_Factory(techno->Production_Queue());
 		if (factory != NULL && factory->Get_Object() != NULL) {
 			if (factory->Is_Building() || factory->Has_Production_Target()) {
 				Speak(VOX_NO_FACTORY);
@@ -4968,7 +4999,7 @@ static void Repeat_Last_Production(RTTIType type, int id)
 	}
 
 	Speak(type == RTTI_INFANTRYTYPE ? VOX_TRAINING : VOX_BUILDING);
-	OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::PRODUCE, type, id));
+	OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::PRODUCE, techno->Production_Queue(), id));
 }
 
 
@@ -5130,6 +5161,47 @@ class QuickLoadCommandClass : public CommandClass
 
 			// The load has to wait until the frame is over, where the menu dialogs run.
 			SpecialDialog = SDLG_QUICKLOAD;
+		}
+};
+
+
+class IncreaseGameSpeedCommandClass : public CommandClass
+{
+	public:
+		virtual char const * Get_Unique_Name(void) const { return ("IncreaseGameSpeed"); }
+		virtual char const * Get_Display_Name(void) const { return (Fetch_String(TXT_INCREASE_GAME_SPEED)); }
+		virtual char const * Get_Category(void) const { return (Fetch_String((TXT_INTERFACE))); }
+		virtual char const * Get_Description(void) const { return (Fetch_String(TXT_INCREASE_GAME_SPEED_DESC)); }
+
+		virtual void Execute(void) const
+		{
+			// Not allowed in multiplayer games
+			if (Session.Is_Network_Game()) return;
+
+			int game_speed = Session.Pending_Game_Speed();
+			game_speed -= 1;
+
+			Options.Set_Game_Speed(game_speed);
+		}
+};
+
+class DecreaseGameSpeedCommandClass : public CommandClass
+{
+	public:
+		virtual char const * Get_Unique_Name(void) const { return ("DecreaseGameSpeed"); }
+		virtual char const * Get_Display_Name(void) const { return (Fetch_String(TXT_DECREASE_GAME_SPEED)); }
+		virtual char const * Get_Category(void) const { return (Fetch_String((TXT_INTERFACE))); }
+		virtual char const * Get_Description(void) const { return (Fetch_String(TXT_DECREASE_GAME_SPEED_DESC)); }
+
+		virtual void Execute(void) const
+		{
+			// Not allowed in multiplayer games
+			if (Session.Is_Network_Game()) return;
+
+			int game_speed = Session.Pending_Game_Speed();
+			game_speed += 1;
+
+			Options.Set_Game_Speed(game_speed);
 		}
 };
 
@@ -5406,6 +5478,8 @@ static void Init_Commands(void)
 
 	AllCommands.Add(new QuickSaveCommandClass);
 	AllCommands.Add(new QuickLoadCommandClass);
+	AllCommands.Add(new IncreaseGameSpeedCommandClass);
+	AllCommands.Add(new DecreaseGameSpeedCommandClass);	
 
 	const CommandClass * chatallcmd = new ChatToAllCommandClass;
 	AllCommands.Add(chatallcmd);
@@ -5716,6 +5790,9 @@ void Delete_All_Objects(void)
 	IonBlastClass::Delete_All();
 	MoveFlashClass::Clear_All();
 
+	while (Campaigns.Count()) {
+		delete Campaigns[0];
+	}
 	while (AbstractTypes.Count()) {
 		delete AbstractTypes[0];
 	}

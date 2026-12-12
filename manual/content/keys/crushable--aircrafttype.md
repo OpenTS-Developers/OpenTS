@@ -26,6 +26,6 @@ A crusher's pathfinding treats an enemy or unowned crushable wall as open ground
 
 **Any other overlay** marked crushable survives. A crusher driving onto it still plays the sound and rocks forward.
 
-Route planning treats a cell that holds any crushable overlay, wall or not, as closed to a type whose [`MovementZone=`](/keys/movementzone/) is `Normal`, `Amphibious` or `Infantry`. Such a type plans its routes around the cell.
+Route planning treats a cell that holds any crushable overlay, wall or not, as closed to a type whose [`MovementZone=`](/keys/movementzone/) is `Normal`, `Amphibious`, `Infantry`, `Water` or `WaterBeach`. Such a type plans its routes around the cell.
 
 Any vehicle that moves with the drive locomotor, crusher or not, drives straight through a cell holding a crushable overlay. It does not curve into or out of that cell.

@@ -202,7 +202,7 @@ Against a house that neither owns the object nor senses its cell:
 - threat scans reject it, so nothing acquires it automatically;
 - weapons refuse to fire at it, with one exception described below;
 - an aircraft drops it as a target on its next frame, unless the aircraft's house considers the object allied;
-- the cursor offers no action against it, and clicking selects nothing.
+- the player can click a fully cloaked ally if it is [visible on the map](#what-the-player-sees). A fully cloaked enemy cannot be clicked.
 
 The weapon test asks two questions: whether the shot would do damage, and whether the target's owner considers the attacker's house allied. Only a harmless shot at a target whose owner counts the attacker as an ally goes through.
 

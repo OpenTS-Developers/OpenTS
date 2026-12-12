@@ -15,6 +15,7 @@
 #include "_rtti.h"
 #include "ccrand.h"
 #include "cell.h"
+#include "detmath.h"
 #include "foot.h"
 #include "globals.h"
 #include "goptions.h"
@@ -557,8 +558,8 @@ void ParticleSystemClass::Railgun_AI(void)
 		int num_particles = (int)((double)total_dist * Class->ParticlesPerCoord);
 		float dist_f = (float)total_dist;
 
-		float elevation = (float)std::asin((double)clamped_z / (double)dist_f);
-		float azimuth = (float)std::acos((double)clamped_x / (double)horiz_dist);
+		float elevation = (float)DetMath::asin((double)clamped_z / (double)dist_f);
+		float azimuth = (float)DetMath::acos((double)clamped_x / (double)horiz_dist);
 
 		if (dy < 0) {
 			azimuth = -azimuth;
@@ -577,8 +578,8 @@ void ParticleSystemClass::Railgun_AI(void)
 				float frac = (float)i / num_particles_f;
 				double angle = dist_f * frac * Class->SpiralDeltaPerCoord;
 
-				double sine = std::sin(angle);
-				double cosine = std::cos(angle);
+				double sine = DetMath::sin(angle);
+				double cosine = DetMath::cos(angle);
 				Vector3 spiral(0.0f, cosine, sine);
 				spiral = mat * spiral;
 				Vector3 scaled = spiral * (float)Class->SpiralRadius;

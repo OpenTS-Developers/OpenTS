@@ -34,6 +34,11 @@
 #include "wsproto.h"
 
 
+// A tunnelled datagram leads with the sender's and the recipient's tunnel IDs, which is
+// all the tunnel server reads in order to forward it.
+#define TUNNEL_HEADER_SIZE 4
+
+
 /*
 **	Class to allow access to UDP specific portions of the Winsock interface.
 **

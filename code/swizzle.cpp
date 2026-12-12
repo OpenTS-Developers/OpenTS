@@ -76,6 +76,19 @@ void SwizzleManagerClass::Begin_Save(void)
 
 
 /// <summary>
+/// Saves every pointer to an object that has no record of its own under a fixed identity.
+/// </summary>
+/// <param name="pointer">The object that pointers in the save may name.</param>
+/// <param name="id">The identity to save those pointers under. It must lie above any
+/// identity the save numbers, and the load must announce it through Here_I_Am.</param>
+/// <remarks>Call this after Begin_Save, which forgets the assignment.</remarks>
+void SwizzleManagerClass::Assign_ID(void const * pointer, SwizzleIDType id)
+{
+	IDTable[pointer] = id;
+}
+
+
+/// <summary>
 /// Fetches the identity a pointer is saved under.
 /// Pointers are numbered in the order the save first meets them, so what a save holds
 /// does not depend on where the objects happened to sit in memory, or on how wide a

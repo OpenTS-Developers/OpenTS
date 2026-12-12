@@ -104,7 +104,7 @@ class MapClass: public GScreenClass
 		**	as it relates to the map - not what the cell contains.
 		*/
 		void Fresh_Map(void);
-		void Sight_From(Coord const & coord, int sightrange, HouseClass * house, bool dont_map=false, bool unfog=false, bool byheight=true);
+		void Sight_From(Coord const & xcoord, int sightrange, HouseClass * house, bool dont_map = false, bool unfog = false, bool byheight = true);
 		void Calculate_Sight_Radius_If_Needed(int sight_range);
 		bool In_Radar(Cell const & cell) const;
 		bool In_Radar(Coord const & coord) const;
@@ -320,7 +320,6 @@ class MapClass: public GScreenClass
 		Cell Clip_To_Map(Cell const & cell);
 		Cell Closest_Passable_Cell(Cell const & tarcell, Cell const & objcell);
 		bool Check_Map_Integrity(void);
-		void Initialize_Wall_Ownership(void);
 		Coord Firestorm_On_Path(Coord const & from, Coord const & to, HouseClass * house);
 		void Place_Firestorm_Wall(Cell const & cell, HouseClass * owner, BuildingTypeClass * type);
 		void Place_Wall(Cell const & cell, HouseClass * owner, BuildingTypeClass * type);

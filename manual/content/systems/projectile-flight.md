@@ -105,7 +105,7 @@ The pitch comes from the first of these rules that applies:
 
 1. An [`Arcing=yes`](/keys/arcing/) projectile gets a ballistic arc to the aim point. The high arc is used when the weapon is [`Lobber=yes`](/keys/lobber/), or when the target stands higher above the firer than it is away horizontally. Otherwise the flat arc is used. When no arc at the launch speed reaches the aim point, the weapon does not fire.
 2. A [`Voxel=yes`](/keys/voxel/) projectile leaves pointing straight up.
-3. Any other projectile leaves almost level, about 1.4 degrees up, unless the aim point is more than 200 leptons above or below the weapon's mounting. Then it is pitched at the aim point, with the height difference reduced by 20 leptons first.
+3. Any other projectile leaves level, unless the aim point is more than 200 leptons above or below the weapon's mounting. Then it is pitched at the aim point, with the height difference reduced by 20 leptons first.
    - When that happens and the firer's target is a structure, the aim height becomes 200 leptons for each point of the structure's [`Height`](/keys/height/#scope-buildingtype). That height is counted from the map's zero height, not from the ground the structure stands on.
 
 A ballistic projectile does not use the weapon's [`Speed=`](/keys/speed/#scope-weapontype). Once the rules are read, the engine replaces it with a speed worked out from the weapon's [`Range=`](/keys/range/) and gravity, fast enough to carry the shot the weapon's full range. At launch that speed is capped at half the distance to the aim point, so a point-blank shot leaves more slowly than a shot at full range. An arcing shot's arc is worked out at the capped speed.

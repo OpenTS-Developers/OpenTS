@@ -16,6 +16,7 @@ registrations:
   - { section: VehicleTypes, id_from: value, entry_section: "<UnitType ID>" }
   - { section: AircraftTypes, id_from: value, entry_section: "<AircraftType ID>" }
   - { section: Sides, id_from: key, value: "Comma-separated HouseType IDs" }
+  - { section: ProductionCategories, id_from: value, value: "Production category name" }
   - { section: Theaters, id_from: value, entry_section: "<Theater ID>" }
   - { section: SuperWeaponTypes, id_from: value, entry_section: "<SuperWeaponType ID>" }
   - { section: BuildingTypes, id_from: value, entry_section: "<BuildingType ID>" }
@@ -35,7 +36,7 @@ source_files:
   - code/init.cpp
 ---
 
-Every registration section except `[Sides]` lists one ID per line, written as the value. The key only labels the line, but a repeated key drops the earlier line, as described below. The ID also names the section that defines the type:
+Every registration section except `[Sides]` and `[ProductionCategories]` lists one ID per line, written as the value. The key only labels the line, but a repeated key drops the earlier line, as described below. The ID also names the section that defines the type:
 
 ```ini title="rules.ini"
 [InfantryTypes]
@@ -65,6 +66,21 @@ Registering an ID creates the type with the built-in defaults for its kind, and 
 A later file that lists an existing side replaces that side's country list, so repeat every country the side should keep. A country left out of the new list keeps the side it had.
 
 `[Tiberiums]` registers at most four types, as [Tiberium types](/systems/tiberium/#tiberium-types) explains.
+
+## Production categories
+
+`[ProductionCategories]` adds [production categories](/systems/production/#production-categories) after the built-in `Default`, `Naval` and `Defense`, one name per line, written as the value:
+
+```ini title="rules.ini"
+[ProductionCategories]
+0=Hover
+```
+
+[`ProductionCategory=`](/keys/productioncategory/), [`FactoryCategories=`](/keys/factorycategories/) and [`AISharedQueues`](/keys/aisharedqueues/) can then name `Hover`. They find a category only if the same rules file or an earlier one adds it; a name added by a later file counts as unknown.
+
+A game has at most 16 categories, so the rules files and the map together can add 13. Spaces around a name are ignored, and names compare without regard to case. A line adds nothing when its name is already in the list, including a built-in name, or when the value is empty. A line is ignored and noted in the debug log when its name contains a comma or a colon, or would make a seventeenth category.
+
+A map can add categories for its own scenario. Each scenario starts again from the categories the rules files add.
 
 ## Theaters
 

@@ -32,6 +32,8 @@ Under parameter codes `1` to `4`, field 3 names a type. `-1` names nothing, text
 
 Most actions that take a waypoint read it from field 8. These actions read their waypoint number from field 3 instead: Apply 100 damage at, the three Light flash actions, Reveal around waypoint, Reveal zone of waypoint, and Reduce Tiberium At.
 
+[Reveal around waypoint](/mapping/actions/taction-reveal-some/) reads the radius from `TriggerRect.X` and the height-test switch from `TriggerRect.Y`.
+
 `Read_INI` parses every action's group the same way, with no per-action code, so a new action decides only which fields its handler reads. Nothing in the game writes an `[Actions]` line back out.
 
 The line is split on commas and empty fields are skipped, so nothing marks where one group ends and the next begins:

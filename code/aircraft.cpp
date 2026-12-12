@@ -806,6 +806,7 @@ int AircraftClass::Do_MISSION_UNLOAD(void)
 
 						if (Exit_Object(unit)) {
 							unit->IsInTransport = false;
+							Sound_Effect(Class->LeaveTransportSound, PositionCoord);
 						} else {
 							Cargo.Attach(unit);
 						}
@@ -1274,6 +1275,10 @@ int AircraftClass::Do_MISSION_MOVE_Normal(void)
 				Enter_Idle_Mode();
 				return(1);
 			} else {
+				if (!Locomotion->Is_Powered()) {
+					return(1);
+				}
+
 				Locomotion->Move_To(NavCom->Destination_Coord());
 				Status = FLY_TO_LZ;
 				return(1);
@@ -1454,6 +1459,11 @@ int AircraftClass::Do_MISSION_MOVE_Carryall(void)
 				Enter_Idle_Mode();
 				return(1);
 			}
+
+			if (!Locomotion->Is_Powered()) {
+				return(1);
+			}
+
 			Locomotion->Move_To(NavCom->Center_Coord());
 			Status = FLY_TO_LZ;
 			return(1);
@@ -2865,7 +2875,7 @@ AbstractClass * AircraftClass::Good_Fire_Location(AbstractClass * target) const
 				Coord newcoord = Move_Coord(tcoord, (Dir256)face, r);
 				Cell newcell = newcoord.As_Cell();
 
-				if (Map.In_Local_Radar(newcell) && (Session.Type != GAME_NORMAL || Map[newcell].IsVisible[PlayerPtr]) && Cell_Seems_Ok(newcell, true)) {
+				if (Map.In_Local_Radar(newcell) && Cell_Seems_Ok(newcell, true)) {
 					int dist;
 					if (altcoord != COORD_NONE) {
 						dist = Point2D(newcoord).Distance_To(Point2D(altcoord));
@@ -3705,7 +3715,7 @@ void AircraftClass::Look(bool dont_map)
 		return;
 	}
 
-	int sight_range = Class->SightRange;
+	int sight_range = Get_Sight_Range_Total(false);
 	if (HeightAGL == 0) {
 		sight_range = 1;
 	}

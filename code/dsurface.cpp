@@ -51,6 +51,7 @@
 
 #include "blit.h"
 #include "dbgprint.h"
+#include "detmath.h"
 #include "misc.h"
 #include "video.h"
 
@@ -1145,7 +1146,7 @@ bool DSurface::Draw_Depth_Antialiased_Line(Rect const & cliprect, Point2D const 
 	if (!onetime) {
 		onetime = true;
 		for (int i = 0; i <= 256; i++) {
-			GradientTable[i] = (int)((pow((double)i / 128.0 - 1.0, 3.0) + 1.0) * 128.0);
+			GradientTable[i] = (int)((DetMath::pow((double)i / 128.0 - 1.0, 3.0) + 1.0) * 128.0);
 		}
 	}
 

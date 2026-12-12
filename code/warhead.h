@@ -217,4 +217,9 @@ class WarheadTypeClass : public AbstractTypeClass
 		 */
 		bool IsVeinhole;
 
+		/*
+		 * The minimum damage something using this warhead can deal. Negative means to use Rule->MinDamage.
+		 */
+		int MinDamage;
+		bool IsAffectsAllies;
 };

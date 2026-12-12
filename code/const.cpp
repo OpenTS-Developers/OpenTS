@@ -60,7 +60,8 @@ char const * SpeedName[SPEED_COUNT] = {
 	"Winged",
 	"Float",
 	"Amphibious",
-	"Creep"
+	"Creep",
+	"FloatBeach"
 };
 
 

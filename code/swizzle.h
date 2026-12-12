@@ -70,6 +70,7 @@ class SwizzleManagerClass
 		SwizzleManagerClass(void);
 
 		void Begin_Save(void);
+		void Assign_ID(void const * pointer, SwizzleIDType id);
 		SwizzleIDType ID_Of(void const * pointer);
 
 		void Swizzle(void ** pointer, SwizzleIDType id, char const * ownertype = nullptr, SwizzleIDType ownerid = 0, char const * slottype = nullptr, char const * file = nullptr, unsigned int line = 0);

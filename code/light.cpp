@@ -104,9 +104,7 @@ void LightSourceClass::Reset(void)
 
 	while (LightSources.Count() != 0) {
 
-		LightSourceClass * light = LightSources[0];
-		delete light;
-		LightSources.Delete_Index(0);
+		delete LightSources[0];
 	}
 
 	for (int index = 0; index < PendingCells.Count(); index++) {
