@@ -1021,10 +1021,7 @@ void MapClass::Sight_From(Coord const & xcoord, int sightrange, HouseClass * hou
 	Calculate_Sight_Radius_If_Needed(sightrange);
 
 	int cell_count = RadiusCountTable[sightrange]; // Counter for number of offsets to process
-	Cell const * radius_offsets_ptr = RadiusOffsets.data();
-	Cell const * occlusion_offsets_ptr = OcclusionOffsets.data();
-
-	occlusion_offsets_ptr--;
+	int offsets_index = -1;
 
 	if (house == NULL) return;
 
@@ -1043,9 +1040,9 @@ void MapClass::Sight_From(Coord const & xcoord, int sightrange, HouseClass * hou
 	while (cell_count--) {
 		Cell newcell;		// New cell with offset.
 		int xdiff;			// New cell's X coordinate distance from center.
+        offsets_index++;
 
-		newcell = cell + *radius_offsets_ptr++;
-		occlusion_offsets_ptr++;
+		newcell = cell + RadiusOffsets[offsets_index];
 
 		/*
 		**	Determine if the map edge has been wrapped. If so,
@@ -1061,7 +1058,7 @@ void MapClass::Sight_From(Coord const & xcoord, int sightrange, HouseClass * hou
 		bool ok = false;
 		CellClass * cellptr = &(*this)[newcell];
 		if (byheight && Rule->IsRevealByHeight) {
-			if (Map[newcell - hoffset + *occlusion_offsets_ptr].Height <= cell_height + 3) {
+			if (Map[newcell - hoffset + OcclusionOffsets[offsets_index]].Height <= cell_height + 3) {
 				ok = true;
 			}
 		} else {
