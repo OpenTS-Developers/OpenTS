@@ -930,9 +930,15 @@ TEST_CASE("a kick vote is the matched member's, and must name another current me
 }
 
 
-TEST_CASE("the global packet keeps its wire size")
+TEST_CASE("the global packet keeps its wire size and fits through a CnCNet V3 tunnel")
 {
-	CHECK(sizeof(GlobalPacketType) == 1003u);
+	CHECK(sizeof(GlobalPacketType) == 999u);
+
+	Bytes const packet = Connection_Packet(NetAdmission::GLOBAL_HEADER_SIZE,
+		static_cast<std::uint8_t>(NetAdmission::PacketCode::DATA_ACK), sizeof(GlobalPacketType));
+	Bytes const datagram = Datagram(packet);
+	constexpr std::size_t tunnel_headers = 4 + 8;
+	CHECK(datagram.size() + tunnel_headers <= 1024u);
 }
 
 

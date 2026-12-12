@@ -40,6 +40,7 @@
 #include "ipxmgr.h"
 #include "logic.h"
 #include "mission.h"
+#include "netadmit.h"
 #include "partsys.h"
 #include "queue.h"
 #include "rndstraw.h"
@@ -421,20 +422,21 @@ int NewMaxAheadFrame2;
 **	connections.  Declaring this class doesn't perform any allocations;
 **	the class itself is 140 bytes.
 */
+constexpr std::size_t GLOBAL_PACKET_SIZE = std::max(sizeof(GlobalPacketType), sizeof(RemoteFileTransferType) - 32);
 IPXManagerClass Ipx(
-	std::max(sizeof (GlobalPacketType), sizeof(RemoteFileTransferType) - 32),		// size of Global Channel packets
+	GLOBAL_PACKET_SIZE,
 	MAX_IPX_PACKET_SIZE,
 	160,                                        // # entries in Global Queue
 	32,                                         // # entries in Private Queues
 	IPXGlobalConnClass::OPENTS);                // Product ID #
 
-// A global packet travels whole in one datagram, and the socket layer refuses one longer
-// than its queue entry.
-static_assert(std::max(sizeof(GlobalPacketType), sizeof(RemoteFileTransferType) - 32) + sizeof(GlobalHeaderType) <= WS_INTERNET_BUFFER_LEN, "the global channel packet outgrew the socket queue entry");
+constexpr std::size_t GLOBAL_PAYLOAD_SIZE = GLOBAL_PACKET_SIZE + sizeof(GlobalHeaderType);
+static_assert(GLOBAL_PAYLOAD_SIZE <= WS_INTERNET_BUFFER_LEN, "the global channel packet outgrew the socket queue entry");
 
-// CnCNet tunnel servers truncate a datagram longer than 1024 bytes. The client's tunnel bridge
-// forwards the game's datagram, tunnel header included, behind an 8-byte header of its own.
-static_assert(std::max(sizeof(GlobalPacketType), sizeof(RemoteFileTransferType) - 32) + sizeof(GlobalHeaderType) + TUNNEL_HEADER_SIZE + 8 <= 1024, "the global channel packet no longer fits through a CnCNet tunnel");
+// The CnCNet V3 bridge adds its own header before the game's tunnel header.
+constexpr std::size_t V3_BRIDGE_HEADER_SIZE = 8;
+static_assert(GLOBAL_PAYLOAD_SIZE + sizeof(NetAdmission::DatagramResult::WireCRC) + TUNNEL_HEADER_SIZE + V3_BRIDGE_HEADER_SIZE <= 1024,
+	"the global channel packet no longer fits through a CnCNet tunnel");
 
 // The settings and scenario fields of the options string take at most 320 bytes when the
 // scenario file name has at most 12 characters; the rest holds each player's name, house
@@ -442,7 +444,7 @@ static_assert(std::max(sizeof(GlobalPacketType), sizeof(RemoteFileTransferType) 
 static_assert(MAX_PLAYERS * (MPLAYER_NAME_MAX + 8) + 320 <= MAX_GAMEOPT_LENGTH, "the game options buffer cannot hold every player");
 
 // A change to either size needs a new IPXGlobalConnClass::OPENTS value before these are updated.
-static_assert(sizeof(GlobalPacketType) == 1003, "the global packet layout changed; change IPXGlobalConnClass::OPENTS");
+static_assert(sizeof(GlobalPacketType) == 999, "the global packet layout changed; change IPXGlobalConnClass::OPENTS");
 static_assert(sizeof(RemoteFileTransferType) == 487, "the file transfer packet layout changed; change IPXGlobalConnClass::OPENTS");
 
 
