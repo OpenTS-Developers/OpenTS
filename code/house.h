@@ -778,7 +778,7 @@ class HouseClass : public AbstractClass
 		HouseClass * Player_View(void) const;
 		bool Is_Player_View(void) const;
 #ifdef _DEBUG
-		void Debug_Dump(MonoClass *mono) const;
+		void Debug_Dump(MonoClass *mono) const override;
 		void Print_Zone_Stats(int x, int y, ZoneType zone, MonoClass * mono) const;
 #endif
 		virtual void AI(void) override;

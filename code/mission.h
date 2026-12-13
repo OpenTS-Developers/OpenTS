@@ -77,7 +77,7 @@ class MissionClass : public ObjectClass
 		**	Member function prototypes.
 		*/
 #ifdef _DEBUG
-		void  Debug_Dump(MonoClass *mono) const;
+		void  Debug_Dump(MonoClass *mono) const override;
 #endif
 
 		void Shorten_Mission_Timer(void) {Timer = 0;}

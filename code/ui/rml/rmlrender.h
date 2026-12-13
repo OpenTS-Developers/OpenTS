@@ -30,7 +30,7 @@ struct UIRenderStats
 class UIRmlRenderClass : public Rml::RenderInterface
 {
 	public:
-		virtual ~UIRmlRenderClass(void) = default;
+		virtual ~UIRmlRenderClass(void) override = default;
 
 		virtual bool Init(void) = 0;
 		virtual void Shutdown(void) = 0;

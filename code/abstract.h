@@ -97,7 +97,7 @@ class AbstractClass : public IPersistent
 		**	Constructor & destructors.
 		*/
 		AbstractClass(void);
-		virtual ~AbstractClass(void);
+		virtual ~AbstractClass(void) override;
 
 
 		virtual bool Load(SaveStreamClass & stream) override;

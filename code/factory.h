@@ -52,7 +52,7 @@ class FactoryClass : public AbstractClass, private StageClass
 
 	public:
 		FactoryClass(void);
-		~FactoryClass(void);
+		~FactoryClass(void) override;
 
 		virtual ClassID Class_ID(void) const override;
 

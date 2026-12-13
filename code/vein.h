@@ -32,7 +32,7 @@ class VeinholeMonsterClass : public ObjectClass
 		*/
 		VeinholeMonsterClass(void);
 		VeinholeMonsterClass(Cell const & cell);
-		~VeinholeMonsterClass(void);
+		~VeinholeMonsterClass(void) override;
 
 		virtual ClassID Class_ID(void) const override;
 

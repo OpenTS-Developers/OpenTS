@@ -302,7 +302,7 @@ class TeamClass : public AbstractClass
 
 		static void Suspend_Teams(int priority, HouseClass const * house);
 #ifdef _DEBUG
-		void Debug_Dump(MonoClass * mono) const;
+		void Debug_Dump(MonoClass * mono) const override;
 #endif
 
 	private:

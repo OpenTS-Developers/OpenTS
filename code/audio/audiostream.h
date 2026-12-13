@@ -83,7 +83,7 @@ class AudioFileStreamProducerClass : public AudioStreamProducerClass
 {
 	public:
 		AudioFileStreamProducerClass(void) = default;
-		~AudioFileStreamProducerClass(void);
+		~AudioFileStreamProducerClass(void) override;
 
 		// Takes ownership of the source and reads its format. Returns false when the
 		// data is neither an AUD nor a format miniaudio decodes.

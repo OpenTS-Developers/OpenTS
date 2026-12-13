@@ -25,7 +25,7 @@ class MiniaudioDeviceClass : public AudioDeviceClass
 {
 	public:
 		MiniaudioDeviceClass(void) = default;
-		~MiniaudioDeviceClass(void);
+		~MiniaudioDeviceClass(void) override;
 
 		bool Open(unsigned rate, unsigned channels, RenderCallback callback, void * context) override;
 		void Close(void) override;

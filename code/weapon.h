@@ -58,7 +58,7 @@ class WeaponTypeClass : public AbstractTypeClass
 
 	public:
 		WeaponTypeClass(char const * ininame = NULL);
-		~WeaponTypeClass(void);
+		~WeaponTypeClass(void) override;
 
 		virtual ClassID Class_ID(void) const override;
 
