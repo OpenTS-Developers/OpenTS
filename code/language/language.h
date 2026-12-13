@@ -1168,6 +1168,10 @@
 #define TXT_DIPLOMACY                   1720
 #define TXT_DIPLOMACY_DESC              1721
 #define TXT_NO_RENDERER                 1722
+#define TXT_INCREASE_GAME_SPEED			1723
+#define TXT_INCREASE_GAME_SPEED_DESC    1724
+#define TXT_DECREASE_GAME_SPEED			1725
+#define TXT_DECREASE_GAME_SPEED_DESC	1726
 
 // Next default values for new objects
 //

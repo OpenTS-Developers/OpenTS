@@ -3975,6 +3975,16 @@ BulletClass * TechnoClass::Fire_At(AbstractClass * target, int which)
 		return(NULL);
 	}
 
+	if (weapon->IsSuicide) {
+		if (weapon->IsDeleteOnSuicide) {
+			Delete_Me();
+		} else {
+			int damage = TClass->MaxStrength;
+			Take_Damage(damage, 0, Rule->C4Warhead, nullptr, true);
+		}
+		return(NULL);
+	}
+
 	if (weapon->WarheadPtr != NULL && weapon->WarheadPtr->LimpetFactor > 0 && target->Is_Techno() == true) {
 		TechnoClass * techno = (TechnoClass *)target;
 		if (!techno->LimpetType[House]) {
@@ -5003,6 +5013,10 @@ void TechnoClass::Set_Owner(HouseClass * newowner)
  *=============================================================================================*/
 ResultType TechnoClass::Take_Damage(int & damage, int distance, WarheadTypeClass const * warhead, TechnoClass * source, bool forced, bool no_crew)
 {
+	if (!Should_Take_Damage(source, warhead)) {
+		return(RESULT_NONE);
+	}
+
 	UnitClass const * unit = dynamic_cast<UnitClass const *>(this);
 	if (unit != nullptr && unit->DeathCounter >= 0) {
 		return(RESULT_NONE);
@@ -8060,11 +8074,6 @@ int TechnoClass::Anti_Infantry(void) const
  *                                                                                             *
  *    This routine will reveal the map around this object.                                     *
  *                                                                                             *
- * INPUT:   incremental -- This parameter can enable a more efficient map reveal logic.        *
- *                         If it is absolutely known that the object has only moved one        *
- *                         cell from its previous location that it performed a Look() at,      *
- *                         then set this parameter to TRUE. It will only perform the look      *
- *                         check on the perimeter cells.                                       *
  *                                                                                             *
  * OUTPUT:  none                                                                               *
  *                                                                                             *
@@ -8073,7 +8082,7 @@ int TechnoClass::Anti_Infantry(void) const
  * HISTORY:                                                                                    *
  *   03/14/1996 JLB : Created.                                                                 *
  *=============================================================================================*/
-void TechnoClass::Look(bool incremental, bool dontmap)
+void TechnoClass::Look(bool dontmap)
 {
 	if (IsInLimbo) {
 		return;
@@ -8081,20 +8090,17 @@ void TechnoClass::Look(bool incremental, bool dontmap)
 
 	if (IsLocked && (!House->Class->IsMultiplayPassive || Session.Type == GAME_NORMAL)) {
 		int sight_increase = 10 * (Get_Coord().Z / Rule->LeptonsPerSightIncrease);
-		if (sight_increase > SightIncrease) {
-			incremental = false;
-		}
 		SightIncrease = sight_increase;
 
 		int sight_range = Get_Sight_Range_Total(true);
 
 		if (sight_range) {
-			Map.Sight_From(PositionCoord, sight_range, House, incremental, dontmap);
+			Map.Sight_From(PositionCoord, sight_range, House, dontmap);
 
 			for (int index = 0; index < Houses.Count(); index++) {
 				HouseClass * limpet_owner = Houses[index];
 				if (limpet_owner != House && LimpetType[limpet_owner]) {
-					Map.Sight_From(PositionCoord, sight_range, limpet_owner, incremental, dontmap);
+					Map.Sight_From(PositionCoord, sight_range, limpet_owner, dontmap);
 				}
 			}
 		}
@@ -9305,4 +9311,23 @@ int TechnoClass::Get_Sight_Range_Total(bool calculate_height) const
 	}
 
 	return sight_range;
+}
+
+
+/// <summary>
+/// Returns whether the warhead's alliance filter allows this object's strength to change.
+/// </summary>
+bool TechnoClass::Should_Take_Damage(const TechnoClass* source, const WarheadTypeClass* warhead)
+{
+	if (source == nullptr || warhead == nullptr) {
+		return true;
+	}
+
+	if (!warhead->IsAffectsAllies) {
+		if (source->House->Is_Ally(House)) {
+			return false;
+		}
+	}
+
+	return true;
 }

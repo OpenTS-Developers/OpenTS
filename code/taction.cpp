@@ -546,10 +546,10 @@ bool TActionClass::operator() (HouseClass * house, ObjectClass * object, Trigger
 		object = NULL;
 	}
 
-	/* 
+	/*
 	 * AircraftClass debug prints expose that mission functions were named TAction_MISSION_X.
 	 * This suggests that switches on enums like this used a macro taking the enum as input.
-	 * 
+	 *
 	 * Simplifies invoking the right function and checking we aren't missing any case.
 	 */
 	#define INVOKE(e) case TACTION_ ## e: success = TAction_ ## e (house, object, trig, cell); break;
@@ -1286,18 +1286,43 @@ bool TActionClass::TAction_CLEAR_GLOBAL(HouseClass * , ObjectClass * , TriggerCl
 
 /// <summary>
 /// Reveals the map around a waypoint to every player who has not already been granted full
-/// vision. The radius comes from the rules file.
+/// vision. The radius can be configured per action, and falls back to the value of RevealTriggerRadius when not provided.
+/// Additionally, the trigger action can define whether or not the reveal should take elevation into account.
 /// </summary>
 bool TActionClass::TAction_REVEAL_SOME(HouseClass * , ObjectClass * , TriggerClass * , Cell const & )
 {
 	Cell waypoint = Scen->Get_Waypoint_Cell(Data.Value);
-	int height = Map[waypoint].Height + ((Map[waypoint].IsUnderBridge || Map[waypoint].WasUnderBridge) ? BRIDGE_CELL_HEIGHT : 0);
+	CellClass const & map_cell = Map[waypoint];
+
+	int height = map_cell.Height;
+	if (map_cell.IsUnderBridge || map_cell.WasUnderBridge) {
+		height += BRIDGE_CELL_HEIGHT;
+	}
+
 	for (int index = 0; index < Houses.Count(); index++) {
 		HouseClass * house = Houses[index];
 		if (house->Is_Player_View() && !house->IsVisionary) {
-			Map.Sight_From(Coord(waypoint - Cell(height/2, height/2)) + Coord(0, 0, height * LEVEL_LEPTON_H), Rule->RevealTriggerRadius, house, false ,false, false, true);
+			// Custom reveal radius per trigger
+			int radius = TriggerRect.X;
+			if (radius <= 0) {
+				radius = Rule->RevealTriggerRadius;
+			}
+
+			// Requires 'RevealByHeight=yes' (default) to consider elevation, even when set to true, since it is checked in 'Map.Sight_From'.
+			// The value is default 0 for true in order to be backwards compatible.
+			bool consider_elevation = TriggerRect.Y == 0 ? true : false; // P4 value
+
+			Map.Sight_From(
+				Coord(waypoint - Cell(height / 2, height / 2)) + Coord(0, 0, height * LEVEL_LEPTON_H),
+				radius,
+				house,
+				false,
+				false,
+				consider_elevation
+			);
 		}
 	}
+
 	return(true);
 }
 
@@ -1333,7 +1358,7 @@ bool TActionClass::TAction_REVEAL_ZONE(HouseClass * , ObjectClass * , TriggerCla
 		while (cellptr) {
 			if (Map.Get_Cell_Zone(cellptr->CellID, MZONE_CRUSHER) == zone) {
 				int height = cellptr->Height/2;
-				Map.Sight_From(Coord(cellptr->CellID - Cell(height/2, height/2)) + Coord(0, 0, height * LEVEL_LEPTON_H), 2, house, false, false, false, true);
+				Map.Sight_From(Coord(cellptr->CellID - Cell(height/2, height/2)) + Coord(0, 0, height * LEVEL_LEPTON_H), 2, house, false, false, true);
 			}
 			cellptr = Map.Local_Iterate();
 		}

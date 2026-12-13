@@ -395,8 +395,7 @@ class TechnoClass :	public RadioClass,
 		/*
 		 * This is the bonus added to this object's sight range, expressed as a percentage of
 		 * the range its type normally has. An object standing high up can see further, so the
-		 * bonus is derived from its height each time it looks, and a bonus that has grown since
-		 * the last look forces a full reveal rather than an incremental one.
+		 * bonus is derived from its height each time it looks.
 		 */
 		int SightIncrease;
 
@@ -608,6 +607,8 @@ class TechnoClass :	public RadioClass,
 		double Target_Threat(TechnoClass * target, Coord const & firing_coord = COORD_NONE) const;
 
 		virtual ResultType Take_Damage(int & damage, int distance, WarheadTypeClass const * warhead, TechnoClass * source=0, bool forced=false, bool=false) override;
+		bool Should_Take_Damage(const TechnoClass * source, const WarheadTypeClass * warhead);
+
 		bool Evaluate_Cell(ThreatType method, int mask, Cell const & cell, int range, TechnoClass const ** object, int & value, int zone=0) const;
 		bool Evaluate_Object(ThreatType method, int mask, int range, TechnoClass const * object, int & value, int zone=-1, Coord const & coord=COORD_NONE) const;
 		bool Can_Target_Outside_Zone(TechnoClass const * object, int zone) const;
@@ -688,7 +689,7 @@ class TechnoClass :	public RadioClass,
 		virtual void Assign_Destination(AbstractClass * target, bool = true);
 		virtual void Per_Cell_Process(PCPType why) override;
 		virtual bool Enter_Idle_Mode(bool initial=false, bool = true);
-		virtual void Look(bool incremental=false, bool dontmap=false) override;
+		virtual void Look(bool dontmap=false) override;
 		virtual void Radar_Track(void);
 		virtual void Radar_Untrack(void);
 		virtual void Plot_On_Radar(void) const;
