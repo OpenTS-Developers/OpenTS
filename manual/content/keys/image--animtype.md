@@ -8,6 +8,11 @@ when_omitted:
   note: Uses the AnimType ID as the animation Image ID.
 ---
 
-An animation loads its artwork from `<AnimType ID>.SHP` as soon as its type is created. This setting takes effect only while the type holds no shape. Either the first load found no file under the AnimType ID, or the type sets [`DemandLoad=yes`](/keys/demandload/#scope-animtype) and loads the name given here on demand. In both cases the animation draws `<Image ID>.SHP`. An animation that never found a shape under either name draws nothing and is otherwise undisturbed.
+The animation draws `<Image ID>.SHP` when that file exists, and otherwise `<AnimType ID>.SHP`. If neither file exists, it draws nothing. The same files are used in a new game and after a saved game is loaded. An animation with [`DemandLoad=yes`](/keys/demandload/#scope-animtype) loads `<Image ID>.SHP` when a scenario starts or a saved game is loaded, and has no fallback.
 
-The stage count comes from the first shape the type holds and is not re-measured when another shape loads. The [`End`](/keys/end/) key overrides the count. The two theater paths treat this setting differently in turn: [`Theater=yes`](/keys/theater/#scope-animtype) loads the artwork under a theater-suffixed name, while [`NewTheater=yes`](/keys/newtheater/#scope-animtype) keeps the name given here and rewrites its theater letter.
+An [`End`](/keys/end/) that is omitted, `0` or `-1` plays the frame count of the shape the animation draws, so an `Image=` that selects a different shape changes it.
+
+The theater settings treat this key differently:
+
+- [`Theater=yes`](/keys/theater/#scope-animtype) names the artwork after the AnimType ID, so this key does not change which file is drawn.
+- [`NewTheater=yes`](/keys/newtheater/#scope-animtype) rewrites the theater letter in the name given here.

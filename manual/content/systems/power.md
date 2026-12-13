@@ -11,6 +11,7 @@ keys:
   - ConditionYellow
   - DamageDelay
   - FreeRadar
+  - FreeRadarOnLowPower
   - Immune
   - IsPowered
   - LaserFencePost
@@ -164,9 +165,9 @@ A computer house that is not following a map plan also tries to avoid a shortfal
 
 ### The structure damage tick
 
-While a house is short of power, its structures that consume power take 1 point of damage every [`DamageDelay`](/keys/damagedelay/) game minutes. The house's timer runs whether or not the house is short, so the first tick lands anywhere up to `DamageDelay` minutes after a shortfall begins. A shortfall that ends before the next expiry costs no damage.
+While a house is short of power, damage ticks occur every [`DamageDelay`](/keys/damagedelay/) game minutes. The house's timer runs whether or not the house is short, so the first tick lands anywhere up to `DamageDelay` minutes after a shortfall begins. A shortfall that ends before the next expiry costs no damage.
 
-When the timer expires while the house is short, each structure that passes all of these tests takes 1 point of damage through [`C4Warhead`](/keys/c4warhead/):
+Each tick applies a 1-point hit at distance zero through [`C4Warhead`](/keys/c4warhead/) to structures that meet all three conditions.
 
 - the house owns it;
 - its strength is strictly above [`ConditionYellow`](/keys/conditionyellow/) of its maximum;
@@ -174,10 +175,10 @@ When the timer expires while the house is short, each structure that passes all 
 
 The tick ignores the on/off switch. A switched-off structure still takes damage, although it no longer adds to the drain. The drain test reads the structure's type only, so a structure whose drain comes entirely from its plugs is never damaged.
 
-A shortfall wears a base down to `ConditionYellow` and stops there. With a 1-point tick, it destroys nothing. Raising [`MinDamage`](/keys/mindamage/) makes every tick larger, and a tick larger than a structure's remaining strength destroys it.
+A structure stops taking ticks once its strength is at or below `ConditionYellow`. A tick can take its strength below that threshold or destroy it.
 
-:::caution[Verses cannot soften the tick]
-The tick is not forced damage, so the warhead's [`Verses`](/keys/verses/) table applies. A 1-point hit multiplied by any percentage below 200, including 0, still deals 1 point. Only 200 percent and above increases it. To exempt a structure, give its type [`Immune=yes`](/keys/immune/).
+:::caution[What `Verses` does to the tick]
+The tick uses the warhead's [`Verses`](/keys/verses/) and [damage floor](/keys/mindamage/#scope-warheadtype). With a floor of `5`, a `0%` entry still yields 5 damage before the [`MaxDamage`](/keys/maxdamage/) cap. With a floor of `0`, a `0%` entry reduces the tick to zero. A structure type with [`Immune=yes`](/keys/immune/) takes no damage from the tick.
 :::
 
 ### Production
@@ -187,15 +188,13 @@ A house short of power builds more slowly. Its build time is divided by a produc
 | Power fraction | Production multiplier |
 | --- | --- |
 | 1 | 1 |
-| 0.75 up to but not including 1 | 0.75 |
-| 0.5 up to but not including 0.75 | the fraction itself |
-| below 0.5 | 0.5 |
+| above `BestLowPowerBuildRateCoefficient`, below 1 | `BestLowPowerBuildRateCoefficient` |
+| from `WorstLowPowerBuildRateCoefficient` to `BestLowPowerBuildRateCoefficient` | the fraction itself |
+| below `WorstLowPowerBuildRateCoefficient` | `WorstLowPowerBuildRateCoefficient` |
 
-If the multiplier is below [`MinProductionSpeed`](/keys/minproductionspeed/), it is raised to that value. A multiplier of 0.75 makes a build take a third longer, and 0.5 doubles it. The bottom row means a house with no output at all still builds at half speed or better.
+If the multiplier is below [`MinProductionSpeed`](/keys/minproductionspeed/), it is raised to that value. A multiplier of 0.75 makes a build take a third longer, and 0.5 doubles it.
 
-:::caution[Only the middle band tracks the shortfall]
-Between 0.5 and 0.75 the multiplier equals the fraction, so a house at 0.6 builds more slowly than one at 0.74. Above and below that band the penalty is flat. At the default `MinProductionSpeed` the floor equals the bottom step and changes nothing. Raising it lifts every step below the new value to that value.
-:::
+[`BestLowPowerBuildRateCoefficient`](/keys/bestlowpowerbuildratecoefficient/) defaults to 0.75, [`WorstLowPowerBuildRateCoefficient`](/keys/worstlowpowerbuildratecoefficient/) to 0.3 and `MinProductionSpeed` to 0.5, all in `[General]`. With those values, a house below half power builds at half speed, a house from half to three-quarter power builds at its power fraction, and a house above three-quarter power builds at 0.75. A `WorstLowPowerBuildRateCoefficient` below `MinProductionSpeed` therefore changes nothing.
 
 The power division is one step in the build-time calculation. [How long it takes](/systems/production/#how-long-it-takes) gives the full order, including [`BuildSpeed`](/keys/buildspeed/), the country and difficulty [`BuildTime`](/keys/buildtime/) multipliers, [`MultipleFactory`](/keys/multiplefactory/), and [`WallBuildSpeedCoefficient`](/keys/wallbuildspeedcoefficient/).
 
@@ -209,19 +208,15 @@ A [`Powered=yes`](/keys/powered/) structure that [produces cash](/systems/produc
 
 ### Radar
 
-Only the local player's house can lose its radar map. The radar is up while all of these hold:
+Only the local player's house can lose its radar map. The map is up while no ion storm is running and any one of these holds:
 
-- no ion storm is running;
-- the house is not short of power;
-- **Any of:**
-  - the scenario sets [`FreeRadar=yes`](/keys/freeradar/);
-  - the house owns a [`Radar=yes`](/keys/radar/) structure that is **All of:** switched on, out of limbo, on the map, and not being sold.
+- the map sets [`FreeRadar=yes`](/keys/freeradar/) and [`FreeRadarOnLowPower=yes`](/keys/freeradaronlowpower/), whatever the house's power;
+- the map sets `FreeRadar=yes` and the house is not short of power;
+- the map does not set `FreeRadar`; the house is not short of power and owns a [`Radar=yes`](/keys/radar/) structure that is **All of:** switched on, out of limbo, on the map, and not being sold.
 
-In a campaign game, a radar structure the player has not discovered does not count. A player who has been given the whole map keeps the radar whatever these tests say; [observers and coach mode](/systems/observers/) covers that rule.
+In a campaign game, a radar structure the player has not discovered does not count. The house tests its radar structures one after another and skips a stunned one, so a working structure supplies the map even when another radar structure is stunned.
 
-:::caution[A stunned radar can block a working one]
-The house checks its radar structures in the order they were created and stops at the first one that passes the tests above. That structure supplies the radar only if it is not stunned. A stunned radar found first therefore keeps the map dark even while a second, working radar stands beside it.
-:::
+A player who has been given the whole map keeps the radar whatever these tests say; [observers and coach mode](/systems/observers/) covers that rule.
 
 ### Superweapons
 
@@ -239,7 +234,7 @@ When a suspended [`UseChargeDrain=yes`](/keys/usechargedrain/) weapon resumes, i
 
 ### Defenses
 
-Four separate tests decide whether low power stops a defense, and they treat `TogglePower` differently.
+Three separate tests decide whether low power stops a defense, and they treat `TogglePower` differently.
 
 1. **Out of service.** A structure is **operational** unless any of these holds:
 
@@ -254,7 +249,7 @@ Four separate tests decide whether low power stops a defense, and they treat `To
 
 3. **SAM tracking.** A [`SAM=yes`](/keys/sam/) launcher that is `Powered=yes` with drain stays in its ready state while its house is short of power, so it never turns toward its target.
 
-4. **Charging.** A structure whose primary weapon has [`Charges=yes`](/keys/charges/) charges only while it has a target, its house is not short of power, and it is switched on. This test ignores `Powered` and `TogglePower`, so such a defense cannot charge during a shortfall even if it draws no power. When any of those conditions fails, the weapon loses the charge it held. An uncharged weapon of this kind cannot fire.
+The second test also stops a [`Charges=yes`](/keys/charges/) defense from starting a charge.
 
 ### Fields, fences and lights
 
@@ -291,7 +286,3 @@ The bar's colors follow the real totals. While the house is short of power, the 
 The [Power Low](/mapping/events/tevent-low-power/) trigger event holds while the named house is short of power.
 
 The [Turn off building](/mapping/actions/taction-turn-off-attached/) and [Turn on building](/mapping/actions/taction-turn-on-attached/) actions use the same switch as the power cursor, for every structure on the map that carries the trigger's tag. Turn off building affects only structures that are on, and Turn on building only those that are off.
-
-## Parsed settings without effect
-
-The production ladder above is fixed in the engine. [`WorstLowPowerBuildRateCoefficient`](/keys/worstlowpowerbuildratecoefficient/) and [`BestLowPowerBuildRateCoefficient`](/keys/bestlowpowerbuildratecoefficient/) in `[General]` are read but never used. Changing either setting has no effect. The ladder's fixed 0.75 step happens to equal the default of `BestLowPowerBuildRateCoefficient`.

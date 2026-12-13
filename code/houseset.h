@@ -10,6 +10,7 @@
 #pragma once
 
 #include <array>
+#include <bit>
 #include <cassert>
 #include <concepts>
 #include <cstdint>
@@ -48,6 +49,7 @@ class HouseSet
 
 		void Clear(void) {Bits = 0;}
 		bool Any(void) const {return(Bits != 0);}
+		int Count(void) const {return(std::popcount(Bits));}
 
 		HouseSet operator&(HouseSet other) const {return(HouseSet(Bits & other.Bits));}
 		HouseSet operator|(HouseSet other) const {return(HouseSet(Bits | other.Bits));}
@@ -99,6 +101,17 @@ class HouseArray
 		T const & operator[](H const * house) const {return(Values[House_Slot(house)]);}
 
 		void Fill(T const & value) {Values.fill(value);}
+
+		template<typename C>
+		void Compute_CRC(C & crc) const
+		{
+			for (int slot = 0; slot < HOUSE_MAX; slot++) {
+				if (!(Values[slot] == T{})) {
+					crc(slot);
+					crc((int)Values[slot]);
+				}
+			}
+		}
 
 		// Writes only the non-default slots, since most houses hold nothing in most cells.
 		template<typename S>

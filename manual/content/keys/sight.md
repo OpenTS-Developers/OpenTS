@@ -1,20 +1,22 @@
 ---
 key: Sight
 summary: Radius in cells that the type reveals around itself for its owner.
-see_also: ["system:map-visibility"]
+see_also: ["system:map-visibility", VeteranSight, EliteSight]
 when_omitted:
   kind: value
   value: "0"
 ---
-
-The value is a plain count of cells. Unlike [`GuardRange=`](/keys/guardrange/) and the other distance settings on the same section, or a weapon's [`Range=`](/keys/range/), it is not converted from cells to leptons when it is read, and the code that needs a lepton figure multiplies it itself.
-
-At zero the type reveals nothing. An aircraft type is the exception: `Sight=0` is what sends it down the [`AircraftFogReveal`](/keys/aircraftfogreveal/) path, which lifts fog without touching the shroud.
-
-The stored figure is only the starting point. [Sight range](/systems/map-visibility/#sight-range) covers the height bonus and the veteran multiplier applied over it, and the cap of ten cells that the scan applies to the result.
 
 ```ini title="rules.ini"
 [MYSCOUT] ; example UnitType
 Sight=8
 MoveToShroud=yes
 ```
+
+`Sight` counts whole cells. Unlike [`GuardRange`](/keys/guardrange/) and a weapon's [`Range`](/keys/range/#scope-weapontype), it is not converted to leptons.
+
+A vehicle, infantryman or structure with no sight range reveals nothing. For them, `Sight=0` leaves no range unless the type gives that rank a positive [`VeteranSight`](/keys/veteransight/#scope-aircrafttype) or [`EliteSight`](/keys/elitesight/). Aircraft differ: a landed aircraft always reveals a radius of one cell, and an airborne aircraft with no sight range lifts only the fog, within [`AircraftFogReveal`](/keys/aircraftfogreveal/) cells, while fog of war is on. [Who looks, and when](/systems/map-visibility/#who-looks-and-when) covers the aircraft cases in full.
+
+`Sight=` is the base range. Rookies and below-rookie objects use it; a type can replace it for promoted objects, as [Sight range](/systems/map-visibility/#sight-range) describes.
+
+Out of weapon range, a human player's object fights back only when the attacker is within the range for its rank plus half a cell. [Retaliation](/systems/target-selection/#retaliation) gives the rule.

@@ -10,14 +10,15 @@
 #include "ui/uishell.h"
 
 #include "ui/dev/uidev.h"
-#include "ui/rml/rmlfont.h"
 #include "ui/rml/rmlkeys.h"
 #include "ui/rml/rmlrender.h"
 #include "ui/rml/rmlsystem.h"
 #include "ui/rml/rmltexture.h"
+#include "ui/uifonts.h"
 #include "ui/uihost.h"
 #include "ui/uireveal.h"
 #include "ui/uiview.h"
+#include "windowevent.hh"
 
 // windowsx.h defines macros with the names of these RmlUi Element methods.
 #undef GetFirstChild
@@ -28,6 +29,7 @@
 #include <RmlUi/Core.h>
 #include <algorithm>
 #include <cassert>
+#include <cctype>
 #include <cmath>
 #include <cstdarg>
 #include <cstdio>
@@ -76,27 +78,16 @@ class UIHostClockClass : public UIClockClass
 };
 
 
-bool Input_Message(UINT message)
+bool Input_Event(WindowEventType type)
 {
-	switch (message) {
-		case WM_MOUSEMOVE:
-		case WM_LBUTTONDOWN:
-		case WM_LBUTTONDBLCLK:
-		case WM_RBUTTONDOWN:
-		case WM_RBUTTONDBLCLK:
-		case WM_MBUTTONDOWN:
-		case WM_MBUTTONDBLCLK:
-		case WM_XBUTTONDOWN:
-		case WM_XBUTTONDBLCLK:
-		case WM_LBUTTONUP:
-		case WM_RBUTTONUP:
-		case WM_MBUTTONUP:
-		case WM_XBUTTONUP:
-		case WM_MOUSEWHEEL:
-		case WM_MOUSEHWHEEL:
-		case WM_KEYDOWN:
-		case WM_KEYUP:
-		case WM_CHAR:
+	switch (type) {
+		case WINDOW_EVENT_MOUSE_MOVE:
+		case WINDOW_EVENT_MOUSE_DOWN:
+		case WINDOW_EVENT_MOUSE_UP:
+		case WINDOW_EVENT_MOUSE_WHEEL:
+		case WINDOW_EVENT_KEY_DOWN:
+		case WINDOW_EVENT_KEY_UP:
+		case WINDOW_EVENT_TEXT:
 			return(true);
 
 		default:
@@ -105,39 +96,32 @@ bool Input_Message(UINT message)
 }
 
 
-int Message_Button(UINT message, WPARAM wparam)
-{
-	switch (message) {
-		case WM_LBUTTONDOWN:
-		case WM_LBUTTONDBLCLK:
-		case WM_LBUTTONUP:
-			return(0);
-
-		case WM_RBUTTONDOWN:
-		case WM_RBUTTONDBLCLK:
-		case WM_RBUTTONUP:
-			return(1);
-
-		case WM_MBUTTONDOWN:
-		case WM_MBUTTONDBLCLK:
-		case WM_MBUTTONUP:
-			return(2);
-
-		case WM_XBUTTONDOWN:
-		case WM_XBUTTONDBLCLK:
-		case WM_XBUTTONUP:
-			return(GET_XBUTTON_WPARAM(wparam) == XBUTTON1 ? 3 : 4);
-
-		default:
-			return(-1);
-	}
-}
-
-
 int Button_Virtual_Key(unsigned button)
 {
 	static int const keys[UIInputStateClass::BUTTON_COUNT] = { VK_LBUTTON, VK_RBUTTON, VK_MBUTTON, VK_XBUTTON1, VK_XBUTTON2 };
 	return(keys[button]);
+}
+
+
+int Rml_Modifiers(int modifiers)
+{
+	int result = 0;
+	if ((modifiers & WINDOW_MOD_SHIFT) != 0) {
+		result |= Rml::Input::KM_SHIFT;
+	}
+	if ((modifiers & WINDOW_MOD_CTRL) != 0) {
+		result |= Rml::Input::KM_CTRL;
+	}
+	if ((modifiers & WINDOW_MOD_ALT) != 0) {
+		result |= Rml::Input::KM_ALT;
+	}
+	if ((modifiers & WINDOW_MOD_CAPS) != 0) {
+		result |= Rml::Input::KM_CAPSLOCK;
+	}
+	if ((modifiers & WINDOW_MOD_NUM) != 0) {
+		result |= Rml::Input::KM_NUMLOCK;
+	}
+	return(result);
 }
 
 
@@ -168,7 +152,7 @@ UIShellClass::UIShellClass(UIShellHostClass & host, std::unique_ptr<UIRmlSystemC
 	System(std::move(system)),
 	File(std::move(file)),
 	Render(std::move(render)),
-	Fonts(std::make_unique<UIFontEngineClass>())
+	Fonts(std::make_unique<UIFontRegistryClass>(host))
 {
 }
 
@@ -238,9 +222,7 @@ void UIShellClass::Apply_Dimensions(void)
 	Context->SetDimensions(Rml::Vector2i(frame.Width, frame.Height));
 	Context->SetDensityIndependentPixelRatio(ratio);
 
-	Fonts->Set_Reference_Scale(ratio);
-	PixelRatio = ratio;
-	Apply_Font_Policy();
+	Fonts->Set_Scale(ratio);
 
 	int magnification = Host.Art_Magnification();
 	if (magnification != ArtMagnification) {
@@ -259,18 +241,18 @@ void UIShellClass::Drop_Cached_Files(void)
 	Rml::Factory::ClearStyleSheetCache();
 	Rml::Factory::ClearTemplateCache();
 
-	DialogFontTried = false;
-	Ensure_Dialog_Font();
+	Fonts->Forget_Game_Fonts();
+	Fonts->Load_Game_Fonts();
 
 	UIReentryGuardClass updating(InContext);
 	Rml::ReleaseFontResources();
 }
 
 
-UIPointerPosition UIShellClass::Pointer_Position(LPARAM clientlparam) const
+UIPointerPosition UIShellClass::Pointer_Position(int x, int y) const
 {
 	UIFrameRect frame = Host.Frame();
-	return(UI_Client_To_Overlay(frame.X, frame.Y, frame.Width, frame.Height, GET_X_LPARAM(clientlparam), GET_Y_LPARAM(clientlparam)));
+	return(UI_Client_To_Overlay(frame.X, frame.Y, frame.Width, frame.Height, x, y));
 }
 
 
@@ -334,7 +316,6 @@ void UIShellClass::Drop_Presses(void)
 
 	Input.Cancel_Mouse();
 	Release_UI_Capture();
-	Reset_Text();
 }
 
 
@@ -344,14 +325,6 @@ void UIShellClass::Release_UI_Capture(void)
 		TookCapture = false;
 		Host.Release_Capture();
 	}
-}
-
-
-void UIShellClass::Reset_Text(void)
-{
-	HighSurrogate = 0;
-	Utf8.Reset();
-	LegacyLead = 0;
 }
 
 
@@ -382,6 +355,16 @@ int UIShellClass::Key_Modifiers(void) const
 bool UIShellClass::Pointer_Owned(void) const
 {
 	return(!Modals.empty() || Input.Has_UI_Mouse() || (MouseInside && Context->IsMouseInteracting()));
+}
+
+
+/// <summary>
+/// Whether the interface decides the pointer's shape, as it does while a screen covers the game
+/// or the pointer rests on a screen shown beside the game.
+/// </summary>
+bool UIShellClass::Owns_Pointer(void) const
+{
+	return(Ready && Context != nullptr && Pointer_Owned());
 }
 
 
@@ -455,121 +438,20 @@ void UIShellClass::Drain_Deferred(void)
 }
 
 
-static char const * const UI_SHEET_FONT_FAMILY = "dlgsys";
-static char const * const UI_SANS_FONT_FAMILY = "dlg-sans";
-static char const * const UI_SANS_RASTER_FILES[] = {
-	"sserife.fon",		// Western
-	"sserifee.fon",		// Central European
-	"sserifer.fon",		// Cyrillic
-	"sserifeg.fon",		// Greek
-	"sserifet.fon",		// Turkish
-	"ssee1257.fon",		// Baltic
-};
-static char const * const UI_SANS_FONT_FILE = "micross.ttf";
-static char const * const UI_SHIPPED_FONT_FILE = "Arimo.ttf";
-
 static char const * const UI_REVEAL_SOUND = "EMBLEM.AUD";
 static const float UI_REVEAL_VOLUME = 64.0f / 255.0f;
 
 static char const * const UI_REVEAL_DONE = "UI: %s opened over %d passes in %d ms\n";
 
 
-bool UIShellClass::Load_Sheet_Font(char const * family)
-{
-	std::string index = std::string(family) + "i.pcx";
-	std::string alpha = std::string(family) + "a.pcx";
-
-	UIImageIndexed indexsheet;
-	UIImageIndexed alphasheet;
-	if (!UI_Load_Indexed_Image(index.c_str(), indexsheet) || !UI_Load_Indexed_Image(alpha.c_str(), alphasheet)) {
-		return(false);
-	}
-
-	return(Fonts->Load_Sheets(family, indexsheet, alphasheet));
-}
-
-
-void UIShellClass::Register_Fonts(void)
-{
-	Fonts->Set_Fallback(Rml::GetFontEngineInterface());
-	Rml::SetFontEngineInterface(Fonts.get());
-
-	bool sansloaded = false;
-	std::vector<UIRasterStrike> strikes;
-	for (char const * const name : UI_SANS_RASTER_FILES) {
-		std::string path = Host.System_Font_Path(name);
-		std::vector<std::uint8_t> bytes;
-		if (path.empty() || !UI_Read_File(path.c_str(), bytes)) {
-			continue;
-		}
-
-		std::vector<UIRasterStrike> cut;
-		if (!UI_Read_Raster_Font(std::span<std::uint8_t const>(bytes.data(), bytes.size()), cut)) {
-			continue;
-		}
-
-		if (strikes.empty()) {
-			strikes = std::move(cut);
-			Log("UI: %s answers for %s with %d strikes\n", name, UI_SANS_FONT_FAMILY, (int)strikes.size());
-			continue;
-		}
-
-		int added = UI_Merge_Raster_Strikes(strikes, cut);
-		if (added > 0) {
-			Log("UI: %s adds %d characters to %s\n", name, added, UI_SANS_FONT_FAMILY);
-		}
-	}
-
-	if (!strikes.empty()) {
-		sansloaded = Fonts->Load_Strikes(UI_SANS_FONT_FAMILY, strikes);
-	}
-
-	std::string sans = Host.System_Font_Path(UI_SANS_FONT_FILE);
-	if (!sans.empty() && UI_Read_File(sans.c_str(), SystemFontData)) {
-		sansloaded = Rml::LoadFontFace(Rml::Span<const Rml::byte>(SystemFontData.data(), SystemFontData.size()), UI_SANS_FONT_FAMILY, Rml::Style::FontStyle::Normal) || sansloaded;
-	}
-
-	FontLoaded = Rml::LoadFontFace(UI_SHIPPED_FONT_FILE);
-	if (!FontLoaded) {
-		Log("UI: %s did not load, so no document can be shown\n", UI_SHIPPED_FONT_FILE);
-		return;
-	}
-
-	if (!sansloaded) {
-		Log("UI: neither %s nor %s is on this machine, so %s is the shipped face\n",
-			UI_SANS_RASTER_FILES[0], UI_SANS_FONT_FILE, UI_SANS_FONT_FAMILY);
-	}
-
-	Rml::LoadFontFace(UI_SHIPPED_FONT_FILE, UI_SANS_FONT_FAMILY, Rml::Style::FontStyle::Normal);
-
-	Rml::LoadFontFace(UI_SHIPPED_FONT_FILE, UI_SHEET_FONT_FAMILY, Rml::Style::FontStyle::Normal);
-}
-
-
-void UIShellClass::Apply_Font_Policy(void)
-{
-	Fonts->Set_Use_Strikes(Host.Bitmap_System_Font() && std::abs(PixelRatio - 1.0f) < 0.001f);
-}
-
-
-void UIShellClass::Ensure_Dialog_Font(void)
-{
-	if (DialogFontTried || !Ready) {
-		return;
-	}
-
-	DialogFontTried = true;
-	if (!Load_Sheet_Font(UI_SHEET_FONT_FAMILY)) {
-		Log("UI: the %s sheets are not in the game's art, so %s stays the shipped face\n", UI_SHEET_FONT_FAMILY, UI_SHEET_FONT_FAMILY);
-	}
-}
-
-
 bool UIShellClass::Advance_Reveal(UIViewClass & view, float full, int start, float & shown)
 {
-	shown = UI_Reveal_Width(full, Context->GetDensityIndependentPixelRatio(), Clock().Milliseconds() - start, shown);
+	float const ratio = Context->GetDensityIndependentPixelRatio();
+	int const elapsed = Clock().Milliseconds() - start;
+	shown = UI_Reveal_Width(full, ratio, elapsed, shown);
 
-	if (shown >= full) {
+	// The side bars stay up through the reveal's final wait.
+	if (shown >= full && UI_Reveal_Finished(full, ratio, elapsed)) {
 		view.Reveal_Done();
 		return(false);
 	}
@@ -645,7 +527,7 @@ bool UIShellClass::Init(void)
 	Apply_Dimensions();
 
 	UI_Register_Surface_Element();
-	Register_Fonts();
+	Fonts->Register();
 
 	Ready = true;
 	Log("UI: RmlUi %s ready over a %dx%d frame at %.2f pixels per dp\n",
@@ -669,7 +551,6 @@ void UIShellClass::Shutdown(void)
 		Drop_Presses();
 	}
 	Input.Reset();
-	Reset_Text();
 	if (AppliedCursor.has_value()) {
 		Restore_Cursor();
 	}
@@ -678,6 +559,7 @@ void UIShellClass::Shutdown(void)
 		view->Release();
 	}
 	Modeless.clear();
+	ModelessRevealing = nullptr;
 
 	UIDev_Shutdown(*Render);
 
@@ -688,7 +570,7 @@ void UIShellClass::Shutdown(void)
 
 	Rml::Shutdown();
 	Render->Shutdown();
-	FontLoaded = false;
+	Fonts->Shutdown();
 }
 
 
@@ -740,11 +622,14 @@ void UIShellClass::On_Video_Change(void)
 
 
 /// <summary>
-/// Drops the pictures, style sheets, templates and dialog font read from the archives. A
-/// screen already shown keeps what it was built with; the next one opened is built anew.
+/// Drops the pictures, style sheets, templates and fonts read from the archives. A screen
+/// already shown keeps its layout and style sheets but draws its pictures and text from the
+/// copies read again; the next one opened is built anew.
 /// </summary>
-void UIShellClass::On_Archives_Change(void)
+void UIShellClass::On_Archives_Change(int side)
 {
+	Side = side;
+
 	if (!Ready) {
 		return;
 	}
@@ -756,6 +641,21 @@ void UIShellClass::On_Archives_Change(void)
 	}
 
 	Host.Mark_Overlay_Dirty();
+}
+
+
+/// <summary>
+/// The mounted side's style sheet name, empty before a side is mounted; the file may not exist.
+/// </summary>
+std::string UIShellClass::Side_Sheet(void) const
+{
+	std::string name = Host.Side_Name(Side);
+	if (Side < 0 || name.empty()) {
+		return(std::string());
+	}
+
+	std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) { return((char)std::tolower(c)); });
+	return("side-" + name + ".rcss");
 }
 
 
@@ -774,6 +674,12 @@ void UIShellClass::Tick(void)
 	Drain_Deferred();
 	Reconcile_Held_Input();
 
+	if (ModelessRevealing != nullptr
+		&& !Advance_Reveal(*ModelessRevealing, ModelessRevealWidth, ModelessRevealStart, ModelessRevealShown)) {
+		Log(UI_REVEAL_DONE, ModelessRevealing->Name(), 0, Clock().Milliseconds() - ModelessRevealStart);
+		ModelessRevealing = nullptr;
+	}
+
 	{
 		UIReentryGuardClass updating(InContext);
 		Context->Update();
@@ -785,6 +691,12 @@ void UIShellClass::Tick(void)
 	}
 	for (UIViewClass * view : Modeless) {
 		view->Placed();
+	}
+
+	// Positions a view sets while placed are laid out before this pass is drawn.
+	{
+		UIReentryGuardClass updating(InContext);
+		Context->Update();
 	}
 
 	Apply_Cursor_Request();
@@ -827,9 +739,9 @@ void UIShellClass::Render_Overlay(void)
 }
 
 
-bool UIShellClass::Handle_Mouse_Move(LPARAM clientlparam)
+bool UIShellClass::Handle_Mouse_Move(int x, int y, int modifiers)
 {
-	UIPointerPosition position = Pointer_Position(clientlparam);
+	UIPointerPosition position = Pointer_Position(x, y);
 
 	UIDev_Mouse_Position(position.X, position.Y);
 	if (UIDev_Wants_Mouse()) {
@@ -838,7 +750,7 @@ bool UIShellClass::Handle_Mouse_Move(LPARAM clientlparam)
 	}
 
 	if (Input.Has_UI_Mouse() || position.Inside) {
-		Context->ProcessMouseMove(position.X, position.Y, Key_Modifiers());
+		Context->ProcessMouseMove(position.X, position.Y, modifiers);
 		MouseInside = position.Inside;
 		Host.Mark_Overlay_Dirty();
 	} else if (MouseInside) {
@@ -851,7 +763,7 @@ bool UIShellClass::Handle_Mouse_Move(LPARAM clientlparam)
 }
 
 
-bool UIShellClass::Handle_Button_Down(int button, LPARAM clientlparam)
+bool UIShellClass::Handle_Button_Down(int button, int x, int y, int modifiers)
 {
 	Input.Reconcile_Cancelled_Mouse(Physical_Buttons());
 
@@ -860,8 +772,7 @@ bool UIShellClass::Handle_Button_Down(int button, LPARAM clientlparam)
 		return(true);
 	}
 
-	UIPointerPosition position = Pointer_Position(clientlparam);
-	int modifiers = Key_Modifiers();
+	UIPointerPosition position = Pointer_Position(x, y);
 	bool haduimouse = Input.Has_UI_Mouse();
 	UIInputOwner owner = UI_INPUT_GAME;
 
@@ -898,9 +809,9 @@ bool UIShellClass::Handle_Button_Down(int button, LPARAM clientlparam)
 }
 
 
-bool UIShellClass::Handle_Button_Up(int button, LPARAM clientlparam)
+bool UIShellClass::Handle_Button_Up(int button, int x, int y, int modifiers)
 {
-	UIPointerPosition position = Pointer_Position(clientlparam);
+	UIPointerPosition position = Pointer_Position(x, y);
 	UIInputOwner owner = Input.Release_Mouse((unsigned)button);
 
 	if (owner == UI_INPUT_IMGUI) {
@@ -911,7 +822,6 @@ bool UIShellClass::Handle_Button_Up(int button, LPARAM clientlparam)
 			UIDev_Mouse_Button(button, false);
 		}
 		if (owner == UI_INPUT_RML) {
-			int modifiers = Key_Modifiers();
 			Context->ProcessMouseMove(position.X, position.Y, modifiers);
 			Context->ProcessMouseButtonUp(button, modifiers);
 			MouseInside = position.Inside;
@@ -927,16 +837,9 @@ bool UIShellClass::Handle_Button_Up(int button, LPARAM clientlparam)
 }
 
 
-bool UIShellClass::Handle_Wheel(WPARAM wparam, LPARAM screenlparam, bool horizontal)
+bool UIShellClass::Handle_Wheel(int x, int y, float delta, bool horizontal, int modifiers)
 {
-	int x = GET_X_LPARAM(screenlparam);
-	int y = GET_Y_LPARAM(screenlparam);
-	Host.Screen_To_Client(x, y);
-
-	UIFrameRect frame = Host.Frame();
-	UIPointerPosition position = UI_Client_To_Overlay(frame.X, frame.Y, frame.Width, frame.Height, x, y);
-
-	float delta = (float)(short)HIWORD(wparam) / (float)WHEEL_DELTA;
+	UIPointerPosition position = Pointer_Position(x, y);
 
 	if (!horizontal && UIDev_Active()) {
 		UIDev_Mouse_Position(position.X, position.Y);
@@ -951,25 +854,24 @@ bool UIShellClass::Handle_Wheel(WPARAM wparam, LPARAM screenlparam, bool horizon
 	}
 
 	Rml::Vector2f movement = horizontal ? Rml::Vector2f(delta, 0.0f) : Rml::Vector2f(0.0f, -delta);
-	bool consumed = !Context->ProcessMouseWheel(movement, Key_Modifiers());
+	bool consumed = !Context->ProcessMouseWheel(movement, modifiers);
 	Host.Mark_Overlay_Dirty();
 	return(consumed);
 }
 
 
-bool UIShellClass::Handle_Key(UINT message, WPARAM wparam, LPARAM lparam)
+bool UIShellClass::Handle_Key(bool down, int code, bool repeat, int modifiers)
 {
-	unsigned virtualkey = (unsigned)(wparam & 0xFF);
-	int modifiers = Key_Modifiers();
+	unsigned virtualkey = (unsigned)(code & 0xFF);
 	Rml::Input::KeyIdentifier key = UI_Key_Identifier((int)virtualkey);
 
-	if (message == WM_KEYUP) {
+	if (!down) {
 		UIInputOwner owner = Input.Release_Key(virtualkey);
 		if (owner == UI_INPUT_IMGUI) {
-			UIDev_Key(wparam, false);
+			UIDev_Key((int)virtualkey, false);
 		} else if (owner != UI_INPUT_SUPPRESSED) {
 			if (UIDev_Active()) {
-				UIDev_Key(wparam, false);
+				UIDev_Key((int)virtualkey, false);
 			}
 			if (key != Rml::Input::KI_UNKNOWN) {
 				Context->ProcessKeyUp(key, modifiers);
@@ -979,20 +881,24 @@ bool UIShellClass::Handle_Key(UINT message, WPARAM wparam, LPARAM lparam)
 		return(UI_Consumes_Input(owner));
 	}
 
-	bool repeat = (lparam & (1 << 30)) != 0;
 	if (!repeat) {
 		Input.Release_Key(virtualkey);
+	}
+
+	Rml::Element * textarea = Context->GetFocusElement();
+	if (textarea != nullptr && textarea->GetTagName() != "textarea") {
+		textarea = nullptr;
 	}
 
 	UIInputOwner owner = Input.Key_Owner(virtualkey);
 	if (owner != UI_INPUT_NONE) {
 		if (owner == UI_INPUT_IMGUI) {
-			UIDev_Key(wparam, true);
+			UIDev_Key((int)virtualkey, true);
 		} else if (owner == UI_INPUT_RML && key != Rml::Input::KI_UNKNOWN) {
 			Context->ProcessKeyDown(key, modifiers);
 		}
 	} else {
-		if (UIDev_Key(wparam, true)) {
+		if (UIDev_Key((int)virtualkey, true)) {
 			owner = UI_INPUT_IMGUI;
 		} else if (!Modals.empty()) {
 			if (key != Rml::Input::KI_UNKNOWN) {
@@ -1008,89 +914,19 @@ bool UIShellClass::Handle_Key(UINT message, WPARAM wparam, LPARAM lparam)
 		Input.Press_Key(virtualkey, owner);
 	}
 
+	// A text area takes its newline as typed text, and SDL types none for Enter.
+	if (owner == UI_INPUT_RML && key == Rml::Input::KI_RETURN && textarea != nullptr && Context->GetFocusElement() == textarea) {
+		Context->ProcessTextInput('\n');
+	}
+
 	Host.Mark_Overlay_Dirty();
 	return(UI_Consumes_Input(owner));
 }
 
 
-bool UIShellClass::Handle_Char(WPARAM wparam)
-{
-	if (Host.Window_Is_Unicode()) {
-		return(Feed_Text_Unit((wchar_t)wparam));
-	}
-	return(Feed_Text_Byte((unsigned char)wparam));
-}
-
-
-bool UIShellClass::Feed_Text_Unit(wchar_t unit)
-{
-	if (unit >= 0xD800 && unit < 0xDC00) {
-		bool consumed = false;
-		if (HighSurrogate != 0) {
-			consumed = Handle_Text(0xFFFD);
-		}
-		HighSurrogate = unit;
-		return(consumed);
-	}
-
-	char32_t code = unit;
-	if (unit >= 0xDC00 && unit < 0xE000) {
-		code = (HighSurrogate != 0) ? 0x10000 + (((char32_t)HighSurrogate - 0xD800) << 10) + ((char32_t)unit - 0xDC00) : 0xFFFD;
-	} else if (HighSurrogate != 0) {
-		Handle_Text(0xFFFD);
-	}
-	HighSurrogate = 0;
-
-	return(Handle_Text(code));
-}
-
-
-bool UIShellClass::Feed_Text_Byte(unsigned char byte)
-{
-	unsigned int codepage = Host.Text_Code_Page();
-
-	if (codepage == CP_UTF8) {
-		UIInputText text = Utf8.Feed(byte);
-		bool consumed = false;
-		for (unsigned index = 0; index < text.Count; index++) {
-			consumed = Handle_Text(text.Codepoints[index]) || consumed;
-		}
-		return(consumed);
-	}
-
-	char bytes[2];
-	int count;
-	if (LegacyLead != 0) {
-		bytes[0] = (char)LegacyLead;
-		bytes[1] = (char)byte;
-		count = 2;
-		LegacyLead = 0;
-	} else if (IsDBCSLeadByteEx(codepage, byte)) {
-		LegacyLead = byte;
-		return(false);
-	} else {
-		bytes[0] = (char)byte;
-		count = 1;
-	}
-
-	wchar_t wide[2];
-	int converted = MultiByteToWideChar(codepage, MB_ERR_INVALID_CHARS, bytes, count, wide, 2);
-	char32_t code = 0xFFFD;
-	if (converted == 1) {
-		code = wide[0];
-	} else if (converted == 2 && wide[0] >= 0xD800 && wide[0] < 0xDC00 && wide[1] >= 0xDC00 && wide[1] < 0xE000) {
-		code = 0x10000 + (((char32_t)wide[0] - 0xD800) << 10) + ((char32_t)wide[1] - 0xDC00);
-	}
-	return(Handle_Text(code));
-}
-
-
 bool UIShellClass::Handle_Text(char32_t code)
 {
-	if (code == '\r') {
-		code = '\n';
-	}
-	if ((code < 32 && code != '\n') || code == 127) {
+	if (code < 32 || code == 127) {
 		return(false);
 	}
 
@@ -1128,10 +964,12 @@ UIResult UIShellClass::Run_Modal(UIViewClass & view, UIServiceCallback const & s
 {
 	if (!Ready) {
 		Log("UI: %s cannot open; the interface system did not start\n", view.Name());
+		Report_Open_Error(view, "The interface system did not start.");
 		return(UI_RESULT_FAILED_TO_OPEN);
 	}
-	if (!FontLoaded) {
+	if (!Fonts->Shipped_Face_Loaded()) {
 		Log("UI: %s needs %s, which did not load\n", view.Name(), UI_SHIPPED_FONT_FILE);
+		Report_Open_Error(view, "Arimo.ttf did not load.");
 		return(UI_RESULT_FAILED_TO_OPEN);
 	}
 
@@ -1142,10 +980,11 @@ UIResult UIShellClass::Run_Modal(UIViewClass & view, UIServiceCallback const & s
 
 	RevealShown = 0.0f;
 	RevealStart = Clock().Milliseconds();
-	Ensure_Dialog_Font();
-	Apply_Font_Policy();
+	Fonts->Load_Game_Fonts();
+	Fonts->Apply_Policy();
 
 	if (!Prepare_View(view)) {
+		Report_Open_Error(view, Render->Error()[0] != '\0' ? Render->Error() : System->First_Error().c_str());
 		return(UI_RESULT_FAILED_TO_OPEN);
 	}
 
@@ -1156,7 +995,6 @@ UIResult UIShellClass::Run_Modal(UIViewClass & view, UIServiceCallback const & s
 		Drop_Presses();
 	}
 	Quarantine_Held_Input();
-	Reset_Text();
 
 	char label[160];
 
@@ -1176,6 +1014,7 @@ UIResult UIShellClass::Run_Modal(UIViewClass & view, UIServiceCallback const & s
 		Modals.pop_back();
 		Services.pop_back();
 		Uncover(covered);
+		Report_Open_Error(view, Render->Error());
 		return(UI_RESULT_FAILED_TO_OPEN);
 	}
 
@@ -1233,7 +1072,6 @@ UIResult UIShellClass::Run_Modal(UIViewClass & view, UIServiceCallback const & s
 		Drop_Presses();
 	}
 	Input.Cancel_UI();
-	Reset_Text();
 	view.Presenter().Discard();
 	view.Release();
 
@@ -1279,6 +1117,7 @@ void UIShellClass::Uncover(UIViewClass * covered)
 bool UIShellClass::Prepare_View(UIViewClass & view)
 {
 	Render->Clear_Error();
+	System->Clear_Error();
 	int errors = System->Error_Count();
 
 	bool ready = view.Prepare(*this) && System->Error_Count() == errors && Render->Error()[0] == '\0';
@@ -1291,19 +1130,30 @@ bool UIShellClass::Prepare_View(UIViewClass & view)
 }
 
 
+void UIShellClass::Report_Open_Error(UIViewClass const & view, char const * reason)
+{
+	std::string message = std::string("Cannot open ") + view.Name() + ".\n\n";
+	message += reason[0] != '\0' ? reason : "The screen could not be loaded.";
+	message += "\n\nRestore the ui folder supplied with this build beside the executable."
+		" Check the debug log for details and any replacement UI files in the game data folders.";
+	Host.Show_Error(message.c_str());
+}
+
+
 /// <summary>
 /// Puts a screen up beside the game and returns at once. The caller owns the view and must
-/// keep it alive until Hide_Modeless.
+/// keep it alive until Hide_Modeless. With reveal set, the screen slides in as a modal one
+/// does, advancing with each Tick, unless a modal screen is up or animations are off.
 /// </summary>
 /// <returns>False when the screen could not be opened, and nothing is shown.</returns>
-bool UIShellClass::Show_Modeless(UIViewClass & view)
+bool UIShellClass::Show_Modeless(UIViewClass & view, bool reveal)
 {
-	if (!Ready || !FontLoaded || InContext) {
+	if (!Ready || !Fonts->Shipped_Face_Loaded() || InContext) {
 		return(false);
 	}
 
-	Ensure_Dialog_Font();
-	Apply_Font_Policy();
+	Fonts->Load_Game_Fonts();
+	Fonts->Apply_Policy();
 
 	if (!Prepare_View(view)) {
 		return(false);
@@ -1313,6 +1163,21 @@ bool UIShellClass::Show_Modeless(UIViewClass & view)
 	view.Sync();
 	view.Show(false);
 	Modeless.push_back(&view);
+
+	if (reveal && Modals.empty() && ModelessRevealing == nullptr && Host.Animate_Screens()) {
+		{
+			UIReentryGuardClass updating(InContext);
+			Context->Update();
+		}
+		ModelessRevealWidth = view.Reveal_Width();
+		ModelessRevealShown = 0.0f;
+		ModelessRevealStart = Clock().Milliseconds();
+		if (ModelessRevealWidth > 0.0f && Advance_Reveal(view, ModelessRevealWidth, ModelessRevealStart, ModelessRevealShown)) {
+			ModelessRevealing = &view;
+			Host.Play_Sample(UI_REVEAL_SOUND, UI_REVEAL_VOLUME);
+		}
+	}
+
 	Refresh();
 
 	char label[160];
@@ -1327,6 +1192,9 @@ void UIShellClass::Hide_Modeless(UIViewClass & view)
 	auto const unlisted = std::remove(Modeless.begin(), Modeless.end(), &view);
 	bool const listed = unlisted != Modeless.end();
 	Modeless.erase(unlisted, Modeless.end());
+	if (ModelessRevealing == &view) {
+		ModelessRevealing = nullptr;
+	}
 	view.Release();
 
 	if (listed && Ready) {
@@ -1375,27 +1243,28 @@ void UIShellClass::Refresh(void)
 }
 
 
-/// <returns>True when the interface took the message, and the game must not act on it.
+/// <returns>True when the interface took the event, and the game must not act on it.
 /// A notification such as a lost capture is acted on and still answered false, because the
 /// game needs it too.</returns>
-bool UIShellClass::Handle_Window_Message(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam)
+bool UIShellClass::Handle_Window_Event(WindowEvent const & event)
 {
-	if (!Ready || InHook || hwnd != Host.Main_Window()) {
+	if (!Ready || InHook) {
 		return(false);
 	}
 
+	bool const key = (event.Type == WINDOW_EVENT_KEY_DOWN || event.Type == WINDOW_EVENT_KEY_UP);
+
 #ifdef _DEBUG
-	if (Host.Developer_Keys_Armed() && (message == WM_KEYDOWN || message == WM_KEYUP) && wparam == VK_F6) {
-		if (message == WM_KEYDOWN && (lparam & (1 << 30)) == 0) {
+	if (Host.Developer_Keys_Armed() && key && !event.System && event.VirtualKey == VK_F6) {
+		if (event.Type == WINDOW_EVENT_KEY_DOWN && !event.Repeat) {
 			Deferred.ToggleDev = true;
 		}
 		return(true);
 	}
 #endif
 
-	if (message == WM_CAPTURECHANGED || message == WM_CANCELMODE) {
-		bool lost = (message == WM_CANCELMODE) || (HWND)lparam != Host.Main_Window();
-		if (lost && Input.Gesture_Owner() != UI_INPUT_NONE) {
+	if (event.Type == WINDOW_EVENT_CAPTURE_LOST) {
+		if (Input.Gesture_Owner() != UI_INPUT_NONE) {
 			TookCapture = false;
 			if (InContext) {
 				Deferred.DropPresses = true;
@@ -1407,8 +1276,8 @@ bool UIShellClass::Handle_Window_Message(HWND hwnd, UINT message, WPARAM wparam,
 		return(false);
 	}
 
-	if (message == WM_ACTIVATEAPP) {
-		bool activated = (wparam != 0);
+	if (event.Type == WINDOW_EVENT_FOCUS_GAINED || event.Type == WINDOW_EVENT_FOCUS_LOST) {
+		bool activated = (event.Type == WINDOW_EVENT_FOCUS_GAINED);
 		if (InContext) {
 			Deferred.DevFocus = activated ? 1 : 0;
 		} else {
@@ -1434,16 +1303,14 @@ bool UIShellClass::Handle_Window_Message(HWND hwnd, UINT message, WPARAM wparam,
 			}
 			Input.Cancel_Keys();
 			Release_UI_Capture();
-			Reset_Text();
 		} else if (Active()) {
 			Quarantine_Held_Input();
-			Reset_Text();
 		}
 		return(false);
 	}
 
-	if (message == WM_INPUTLANGCHANGE) {
-		Reset_Text();
+	// System keys, such as those pressed with Alt held, belong to the game.
+	if (!Input_Event(event.Type) || (key && event.System)) {
 		return(false);
 	}
 
@@ -1452,59 +1319,43 @@ bool UIShellClass::Handle_Window_Message(HWND hwnd, UINT message, WPARAM wparam,
 	}
 
 	if (ModalClosing) {
-		return(Input_Message(message));
+		return(true);
 	}
 
 	UIReentryGuardClass hooking(InHook);
-	bool consumed = false;
+	bool consumed = Handle_Input_Event(event);
 
-	switch (message) {
-		case WM_MOUSEMOVE:
-			consumed = Handle_Mouse_Move(lparam);
-			break;
-
-		case WM_LBUTTONDOWN:
-		case WM_LBUTTONDBLCLK:
-		case WM_RBUTTONDOWN:
-		case WM_RBUTTONDBLCLK:
-		case WM_MBUTTONDOWN:
-		case WM_MBUTTONDBLCLK:
-		case WM_XBUTTONDOWN:
-		case WM_XBUTTONDBLCLK:
-			consumed = Handle_Button_Down(Message_Button(message, wparam), lparam);
-			break;
-
-		case WM_LBUTTONUP:
-		case WM_RBUTTONUP:
-		case WM_MBUTTONUP:
-		case WM_XBUTTONUP:
-			consumed = Handle_Button_Up(Message_Button(message, wparam), lparam);
-			break;
-
-		case WM_MOUSEWHEEL:
-			consumed = Handle_Wheel(wparam, lparam, false);
-			break;
-
-		case WM_MOUSEHWHEEL:
-			consumed = Handle_Wheel(wparam, lparam, true);
-			break;
-
-		case WM_KEYDOWN:
-		case WM_KEYUP:
-			consumed = Handle_Key(message, wparam, lparam);
-			break;
-
-		case WM_CHAR:
-			consumed = Handle_Char(wparam);
-			break;
-
-		default:
-			break;
-	}
-
-	if (!Modals.empty() && Input_Message(message)) {
+	if (!Modals.empty()) {
 		consumed = true;
 	}
 
 	return(consumed);
+}
+
+
+bool UIShellClass::Handle_Input_Event(WindowEvent const & event)
+{
+	switch (event.Type) {
+		case WINDOW_EVENT_MOUSE_MOVE:
+			return(Handle_Mouse_Move(event.X, event.Y, Rml_Modifiers(event.Modifiers)));
+
+		case WINDOW_EVENT_MOUSE_DOWN:
+			return(Handle_Button_Down((int)event.Button, event.X, event.Y, Rml_Modifiers(event.Modifiers)));
+
+		case WINDOW_EVENT_MOUSE_UP:
+			return(Handle_Button_Up((int)event.Button, event.X, event.Y, Rml_Modifiers(event.Modifiers)));
+
+		case WINDOW_EVENT_MOUSE_WHEEL:
+			return(Handle_Wheel(event.X, event.Y, event.Wheel, event.Horizontal, Rml_Modifiers(event.Modifiers)));
+
+		case WINDOW_EVENT_KEY_DOWN:
+		case WINDOW_EVENT_KEY_UP:
+			return(Handle_Key(event.Type == WINDOW_EVENT_KEY_DOWN, event.VirtualKey, event.Repeat, Rml_Modifiers(event.Modifiers)));
+
+		case WINDOW_EVENT_TEXT:
+			return(Handle_Text(event.Text));
+
+		default:
+			return(false);
+	}
 }

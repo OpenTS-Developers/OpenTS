@@ -21,6 +21,7 @@
 #include "goptions.h"
 #include "mixfile.h"
 #include "movies.h"
+#include "sdl/sdlwindow.h"
 #include "session.h"
 #include "unvqtblc.h"
 #include "vector.h"
@@ -32,6 +33,8 @@
 // lib includes here.
 #include "audio/audiomovie.h"
 
+#include <chrono>
+#include <thread>
 #include <unvq.h>
 #include <vqaplay.h>
 #include <vqaplayp.h>
@@ -43,19 +46,9 @@ intptr_t __cdecl VQACCFileHandler(VQAHandle * vqa, long action, void * buffer, l
 intptr_t __cdecl VQAEventHandler(VQAHandle * vqa, long action, void * buffer, long nbytes);
 intptr_t __cdecl VQAMemoryHandler(VQAHandle * vqa, long action, void * buffer, long nbytes);
 
-bool VQA_Message_Handler(void)
+void VQA_Message_Handler(void)
 {
-	MSG msg;
-
-	if (PeekMessageW(&msg, NULL, 0, 0, PM_NOREMOVE)) {
-		if (GetMessageW(&msg, NULL, 0, 0)) {
-			TranslateMessage(&msg);
-			DispatchMessageW(&msg);
-		} else {
-			return(false);
-		}
-	}
-	return(true);
+	Main_Window_Pump_Events();
 }
 
 
@@ -529,7 +522,7 @@ int VQAClass::Play_VQA(int last_frame_to_play, bool nobreakout)
 
 		if (sleeping == true) {
 			if (!GameInFocus) {
-				Sleep((1000/30));
+				std::this_thread::sleep_for(std::chrono::milliseconds(1000 / 30));
 				continue;
 			} else {
 				sleeping = false;
@@ -639,7 +632,7 @@ bool VQAClass::Advance_Frame(bool & finished)
 	}
 
 	if (IsPaused == true) {
-		if (!Session.Play && SpecialDialog == SDLG_NONE && GameInFocus == true) {
+		if (SpecialDialog == SDLG_NONE && GameInFocus == true) {
 			IsPaused = false;
 			DebugString("VQAClass::Advance_Frame() - Unpause\n");
 		}

@@ -13,6 +13,8 @@
 
 #include "theme.hh"
 
+#include <memory>
+
 class VQAClass;
 class Surface;
 struct VQHandle;
@@ -21,7 +23,8 @@ template<class T> class DynamicVectorClass;
 void * Movie_Lock_Surface(void);
 bool Movie_Unlock_Surface(void);
 void Movie_Blit_To_Screen(void);
-VQHandle * Movie_Create(char const * name, Surface * surface, Rect rect1, Rect rect2, int volume, bool fullscreen);
+VQHandle * Movie_Create(char const * name, Surface * surface, Rect initial_rect, Rect stretch_rect, int volume, bool fullscreen);
+VQHandle * Movie_Create_Offscreen(char const * name, int bytes_per_pixel, int volume);
 void Movie_Destroy(VQHandle * handle);
 void Movie_Play(VQHandle *movie, bool hide_mouse, ThemeType theme, bool user_break_not_allowed);
 bool Movie_Advance_Frame(VQHandle * handle, bool &finished);
@@ -43,13 +46,22 @@ struct VQHandle
 	 */
 	VQAClass *VQA;
 
-	/// Unused
-	int field_4;
-
 	/*
 	 * Pointer to the surface that the movie's frames are decoded onto before display.
 	 */
 	Surface * DrawSurface;
+
+	/*
+	 * The surface Movie_Create_Offscreen made for this movie to decode into. It is freed with
+	 * the movie, and is NULL for a movie that decodes onto a surface its caller supplied.
+	 */
+	std::unique_ptr<Surface> OwnedSurface;
+
+	/*
+	 * This is true once a frame has been decoded onto the draw surface, so that the surface
+	 * holds a picture worth showing.
+	 */
+	bool HasFrame;
 
 	/*
 	 * This selects how the movie is played (0 - 2). Mode 1 hands the repetition over to the
@@ -87,9 +99,6 @@ struct VQHandle
 	 */
 	Rect InitialRect;
 	Rect StretchRect;
-
-	/// Unused
-	bool field_44;
 
 	/*
 	 * If a movie is attached to this handle and ready to play, then this flag will be

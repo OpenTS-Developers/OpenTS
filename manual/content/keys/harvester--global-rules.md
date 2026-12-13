@@ -8,16 +8,24 @@ when_omitted:
   value: "3"
 ---
 
-A computer house whose [`IQ`](/keys/iq/) reaches this level replaces harvesters it has lost. The check runs at the head of the routine that picks the house's next vehicle, ahead of [the ordinary demand tally](/systems/ai-team-production/#production-demand). Choosing a harvester ends that pass: no other vehicle is selected until that harvester leaves the factory.
+A computer house whose [`IQ`](/keys/iq/) is at least this value builds harvesters up to a number set by its refineries. Before it chooses any other vehicle to build, it orders a harvester when **all of** the following hold:
 
-Three further conditions have to hold: the house must not be flagged as short of Tiberium, the harvester type must be within the house's tech level, and its refineries multiplied by a difficulty factor must outnumber its harvesters. That factor is `1` in a campaign game and for a house sitting in the `[Difficult]` slot, and `2` for every other house. A computer house therefore ordinarily keeps two harvesters per refinery, and only one where the factor is `1`.
+- its `IQ` is at least this value;
+- it has not been marked [short of Tiberium](/systems/tiberium/#finding-a-patch);
+- it owns fewer harvesters than its refineries multiplied by a difficulty factor;
+- it owns a factory for the harvester's production slot that has finished its [buildup](/systems/production/#buildup) and is not being sold;
+- the harvester type's [`TechLevel`](/keys/techlevel/#scope-aircrafttype) is within the house's tech level.
 
-Both counts read whole lists: every [`HarvesterUnit`](/keys/harvesterunit/) entry counts as a harvester here, and every [`BuildRefinery`](/keys/buildrefinery/) entry counts as a refinery. The replacement chosen is the first listed harvester type the house may own, falling back to the first listed type when it may own none.
+The difficulty factor is `1` in a campaign game and for a house in the `[Difficult]` difficulty slot, and `2` for every other house. A computer house therefore normally keeps two harvesters per refinery, and one where the factor is `1`.
 
-:::caution[A harvester at `TechLevel=-1` is never replaced]
-The tech level comparison is made between unsigned numbers, so `-1` on the harvester type reads as an enormous requirement rather than as no requirement, and the replacement is refused at every tech level.
+Every type listed in [`HarvesterUnit`](/keys/harvesterunit/) counts as a harvester, and every type listed in [`BuildRefinery`](/keys/buildrefinery/) counts as a refinery. The house orders the first listed harvester type its country may own, or the first listed type if it may own none.
+
+Once it has ordered a harvester, the house chooses no other vehicle until that harvester leaves the factory or its production is abandoned. When a condition fails, the house chooses its next vehicle from [production demand](/systems/ai-team-production/#production-demand) instead.
+
+:::caution[Keep the harvester's `TechLevel` at `0` or above]
+At `TechLevel=-1` the house never orders that harvester type, whatever the house's tech level.
 :::
 
 :::note[The difficulty slot is inverted for computer houses]
-In a skirmish the `[Difficult]` slot is the one a computer house is given at the player's Easy setting, so that is where the one-harvester-per-refinery factor lands. [From the setting to a slot](/systems/difficulty/#from-the-setting-to-a-slot) covers the inversion, and [the computer's bonus with more than one human](/systems/difficulty/#the-computers-bonus-with-more-than-one-human) covers the further shift a session with several people applies on top of it.
+A computer house is given the `[Difficult]` slot at the player's Easy setting, so that is where the factor of `1` applies. [From the setting to a slot](/systems/difficulty/#from-the-setting-to-a-slot) covers the inversion, and [the computer's bonus with more than one human](/systems/difficulty/#the-computers-bonus-with-more-than-one-human) covers the further shift a session with several people applies on top of it.
 :::

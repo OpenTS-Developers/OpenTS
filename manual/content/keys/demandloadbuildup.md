@@ -1,14 +1,12 @@
 ---
 key: DemandLoadBuildup
-summary: Defers loading the structure's construction artwork until a structure of the type is placed.
-see_also: ["Buildup", "FreeBuildup", "DemandLoad"]
+summary: Loads the structure's construction artwork when each scenario starts, from a loose file or any archive.
+see_also: ["Buildup", "DemandLoad"]
 when_omitted:
   kind: value
   value: "no"
 ---
 
-By default the file [`Buildup=`](/keys/buildup/) names is fetched from the archives as the rules are read. It is fetched again whenever a [`Theater=yes`](/keys/theater/) structure's theater is set up, and on a [`NewTheater=yes`](/keys/newtheater/) type as each theater is set up. With the flag set, neither fetch happens. The file is instead read from disk the first time a structure of the type asks its type for the construction artwork, which is as that structure is created. The block then belongs to the type and is released with it.
+With `DemandLoadBuildup=yes`, the file that [`Buildup=`](/keys/buildup/) specifies is loaded when a scenario starts or a saved game is loaded, rather than with the rules, and stays loaded until the next scenario or saved game is loaded. The file can be loose or in any archive. Without the flag, the file is read from a cached archive with the rules, and again when a scenario starts for a [`Theater=yes`](/keys/theater/) or [`NewTheater=yes`](/keys/newtheater/) type.
 
-The deferred read builds the filename with a `.SHP` extension and applies the structure-art theater rewrite whatever the type's own theater settings say. A `Theater=yes` structure that defers its construction artwork therefore looks for the rewritten name with a `.SHP` extension rather than for its theater-suffixed file. The deferred read gives the step count and the rate their ordinary treatment: half the frames in the file, divided into [`BuildupTime`](/keys/builduptime/). The theater fetch gives neither.
-
-Only artwork read this way is released by [`FreeBuildup=yes`](/keys/freebuildup/). Without `DemandLoadBuildup=yes`, `FreeBuildup=yes` has no effect.
+This load always looks for the name rewritten for the theater by the structure-art convention, with a `.SHP` extension, whatever the type's theater settings say. A `Theater=yes` structure that sets this flag therefore does not look for a file with the theater's extension. The load also times the animation the ordinary way `Buildup=` describes, spreading [`BuildupTime`](/keys/builduptime/) over the steps. The five-second timing of a `Theater=yes` type does not apply. Every player in a network game loads the file at the same point, so all of them use the same construction animation.

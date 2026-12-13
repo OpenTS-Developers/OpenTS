@@ -1,13 +1,13 @@
 ---
 key: VeteranLevel
-summary: The rank every member created for this team starts at.
+summary: The rank at which a reinforcement trigger creates this team's members.
 see_also: ["system:veterancy"]
 when_omitted:
   kind: value
   value: "1"
 ---
 
-The rank is assigned to each TaskForce member as it is created for a reinforcement group, before the members are sorted into transports and passengers. Transports and their cargo alike take it.
+The rank applies only to members created by the [Reinforcement (team)](/mapping/actions/taction-reinforcements/) and [Reinforcement (team) at waypoint](/mapping/actions/taction-reinforcements-special/) trigger actions. Transports and their passengers take it alike. Members that an AI team recruits or has built keep the rank they already have.
 
 | Value | Rank the member starts at |
 | --- | --- |
@@ -16,6 +16,14 @@ The rank is assigned to each TaskForce member as it is created for a reinforceme
 | `2` | Veteran |
 | `3` | Elite |
 
-Any other value leaves the member at the rank it was created with, exactly as `1` does. The ceiling in [`VeteranCap`](/keys/veterancap/) is not read, so a team can be delivered elite even where combat promotion stops at veteran.
+Any other value leaves the member at rookie, as `1` does.
 
-`0` is the only team or rules setting that produces negative experience; beyond the settings, a map's placed-object records can write the experience figure directly. In combat the state costs the member nothing: a below-rookie object holds no abilities, just as a rookie does not. It shows only in the [insignia it draws](/systems/veterancy/#rank-display) and in how a veterancy crate and an armory treat it.
+[`VeteranCap`](/keys/veterancap/) limits the starting rank too. With the default cap, a team with `VeteranLevel=3` arrives veteran. A [`Trainable=yes`](/keys/trainable/) member above the cap [drops to it](/systems/veterancy/#the-experience-ceiling) the first time it destroys an object whose owner does not count it as an ally, even an object worth no experience.
+
+`VeteranLevel=0` is the only team or rules setting that gives an object negative experience. A map's [placed-object records](/formats/scenario-objects/) can also give an object negative experience.
+
+A below-rookie member fights exactly as a rookie does, because neither rank has abilities. It differs from a rookie in three ways:
+
+- It draws a different [rank insignia](/systems/veterancy/#rank-display).
+- A veterancy crate or an armory promotes it differently, as [promotion without kills](/systems/veterancy/#promotion-without-kills) describes.
+- If it is `Trainable=yes`, it must earn `1.25` experience from kills to reach veteran, where a rookie needs `1`.

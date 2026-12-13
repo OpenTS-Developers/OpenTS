@@ -251,7 +251,7 @@ void MechLocomotionClass::Movement_AI(bool continue_moving)
 			if (dir == FACING_COUNT) {
 
 				int tube = Map[LinkedTo->Get_Coord()].Tube;
-				if (tube >= 0 && tube < Tubes.Count()) {
+				if (tube >= 0 && tube < Tubes.Count() && !Tubes[tube]->Dirs.empty()) {
 					LinkedTo->Mark(MARK_UP);
 					LinkedTo->Clear_Occupy_Bit(LinkedTo->Get_Coord());
 
@@ -273,7 +273,7 @@ void MechLocomotionClass::Movement_AI(bool continue_moving)
 
 					int start_h = Map.Get_Height_GL(LinkedTo->Get_Coord());
 					cell = tubeptr->Exit;
-					int count = tubeptr->Count;
+					int count = (int)tubeptr->Dirs.size();
 					LinkedTo->LastTubeCoord.Z = start_h + (Map.Get_Height_GL(Coord(cell, 0)) - start_h) / count;
 					return;
 				}
@@ -291,14 +291,6 @@ void MechLocomotionClass::Movement_AI(bool continue_moving)
 			head_coord.Z = Map.Get_Height_GL(head_coord);
 
 			CellClass * what_cell = &Map[what];
-
-			/*
-			 * If the bridge status of the cell being moved into differs from this
-			 * unit's bridge status, force a fresh look scan next time.
-			 */
-			if (LinkedTo->IsOnBridge ^ what_cell->IsUnderBridge) {
-				LinkedTo->IsPlanningToLook = true;
-			}
 
 			MoveType can_enter = LinkedTo->Can_Enter_Cell(&Map[what], dir, LinkedTo->Get_Cell_Height(), 0, true);
 

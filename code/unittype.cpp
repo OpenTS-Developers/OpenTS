@@ -106,6 +106,7 @@ UnitTypeClass::UnitTypeClass(char const * ininame) :
 	IsCrateGoodie(false),
 	IsToHarvest(false),
 	IsToVeinHarvest(false),
+	IsNaval(false),
 	IsFireAnim(false),
 	IsTilter(true),
 	DeathFrameRate(1),
@@ -367,6 +368,7 @@ bool UnitTypeClass::Read_INI(CCINIClass const & ini)
 		IsDeployToFire = ini.Get_Bool(Name(), "DeployToFire", IsDeployToFire);
 		IsToHarvest = ini.Get_Bool(Name(), "Harvester", IsToHarvest);
 		IsToVeinHarvest = ini.Get_Bool(Name(), "Weeder", IsToVeinHarvest);
+		IsNaval = ini.Get_Bool(Name(), "Naval", IsNaval);
 
 		/*
 		**	If this unit can drive over walls, then mark it as recognizing the crusher zone.
@@ -517,17 +519,36 @@ ClassID UnitTypeClass::Class_ID(void) const
 void UnitTypeClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
+	crc((int)HeapID);
 	crc(MovementRestrictedTo);
 	crc(IsPassive);
 	crc(IsCrateGoodie);
 	crc(IsToHarvest);
 	crc(IsToVeinHarvest);
+	crc(IsNaval);
 	crc(IsFireAnim);
 	crc(IsLockTurret);
 	crc(IsNoFireWhileMoving);
+	crc(IsDeployToFire);
 	crc(IsTilter);
 	crc(IsUseTurretShadow);
 	crc(IsTotable);
+	crc(IsSmallVisceroid);
+	crc(IsLargeVisceroid);
+	crc(IsCarriesCrate);
+	crc(IsNonVehicle);
+	crc(IsJellyfish);
+	crc(IsLimpetDrone);
+	crc(IsMobileEMP);
+	crc(IsCoreDefender);
+	crc(DeathFrames);
+	crc((int)MaxCharge);
+	crc(StartCharge);
+	for (int i = 0; i < FIRING_SYNC_FRAME_MAX; i++) {
+		crc(FiringSyncFrame[i]);
+	}
+	crc(MaxDeathCounter);
+	crc(FiringFrames);
 }
 
 
@@ -566,6 +587,7 @@ void UnitTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsCrateGoodie);
 	stream.Serialize(IsToHarvest);
 	stream.Serialize(IsToVeinHarvest);
+	stream.Serialize(IsNaval);
 	stream.Serialize(IsFireAnim);
 	stream.Serialize(IsLockTurret);
 	stream.Serialize(IsNoFireWhileMoving);

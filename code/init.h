@@ -23,21 +23,23 @@ template<class T> class TRect;
 typedef TRect<int> Rect;
 class Surface;
 class ObjectClass;
+class HouseClass;
 
 bool Parse_Command_Line(int argc, char * argv[]);
 
 int Init_Game(int argc, char * argv[]);
+void Init_Random(void);
 bool Select_Game(bool fade);
 
-int Main_Menu(unsigned int timeout);
+int Main_Menu(void);
 
 bool Allocate_Surfaces(const Rect & hidden_rect, const Rect & composite_rect, const Rect & tile_rect, const Rect & sidebar_rect, bool hidden_first = false);
 
 bool Init_Hotkeys(void);
 void Execute_Command(char const * name);
 void Reset_Selection_Filters(void);
-
-#define ATTRACT_MODE_TIMEOUT	TIMER_MINUTE
+bool Request_Alliance_Toggle(HouseClass const * house);
+bool Request_Control_Grant_Toggle(HouseClass const * house);
 
 void Title_Screen_Restore(bool force=false);
 
@@ -54,6 +56,7 @@ void Delete_All_Objects(void);
 
 void Init_Theater(TheaterType theater);
 bool Prep_For_Side(SideType side);
+void Prep_For_No_Side(void);
 bool Prep_Speech_For_Side(SideType side);
 SideType Prep_For_Side_Or_First(SideType side);
 SideType Prep_Speech_For_Side_Or_First(SideType side);

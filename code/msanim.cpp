@@ -25,10 +25,8 @@
 #include "mixfile.h"
 #include "movies.h"
 #include "msfont.h"
-#include "ownrdraw.h"
 #include "pcx.h"
 #include "shapeset.h"
-#include "srfcache.h"
 #include "utf8.h"
 
 #include <algorithm>
@@ -120,7 +118,7 @@ MSShapeAnim::MSShapeAnim(char const * name, int x, int y, ConvertClass * drawer,
 	}
 
 	StartFrame = 0;
-	StopFrame = Shape->Get_Count() - 1;
+	StopFrame = Shape != NULL ? Shape->Get_Count() - 1 : 0;
 }
 
 
@@ -149,7 +147,7 @@ void MSShapeAnim::Set_Frame(unsigned frame)
 	Rect rect = Get_Rect();
 	HiddenSurface->Blit_From(rect, *AlternateSurface, rect);
 	CurFrame = frame;
-	if (CurFrame >= (unsigned)Shape->Get_Count()) {
+	if (Shape != NULL && CurFrame >= (unsigned)Shape->Get_Count()) {
 		CurFrame = Shape->Get_Count() - 1;
 	}
 }
@@ -164,7 +162,7 @@ void MSShapeAnim::Set_Frame(unsigned frame)
 void MSShapeAnim::Set_Start_Frame(unsigned frame)
 {
 	StartFrame = frame;
-	if (StartFrame >= (unsigned)Shape->Get_Count()) {
+	if (Shape != NULL && StartFrame >= (unsigned)Shape->Get_Count()) {
 		StartFrame = Shape->Get_Count() - 1;
 	}
 }
@@ -179,7 +177,7 @@ void MSShapeAnim::Set_Start_Frame(unsigned frame)
 void MSShapeAnim::Set_Stop_Frame(unsigned frame)
 {
 	StopFrame = frame;
-	if (StopFrame >= (unsigned)Shape->Get_Count()) {
+	if (Shape != NULL && StopFrame >= (unsigned)Shape->Get_Count()) {
 		StopFrame = Shape->Get_Count() - 1;
 	}
 }
@@ -199,13 +197,7 @@ bool MSShapeAnim::Advance(Surface * surface, Rect & rect)
 
 		Timer = Rate;
 
-		Rect draw_rect = Shape->Get_Rect(CurFrame);
-		draw_rect.X += XPos;
-		draw_rect.Y += YPos;
-		if (ShapeFlags & SHAPE_CENTER) {
-			draw_rect.X -= Shape->Get_Width() / 2;
-			draw_rect.Y -= Shape->Get_Height() / 2;
-		}
+		Rect draw_rect = Frame_Rect(CurFrame);
 
 		surface->Blit_From(draw_rect, *AlternateSurface, draw_rect);
 
@@ -219,13 +211,7 @@ bool MSShapeAnim::Advance(Surface * surface, Rect & rect)
 
 		Draw_Shape(*surface, *Drawer, Shape, CurFrame, Point2D(XPos, YPos), surface->Get_Rect(), ShapeFlags_Type(ShapeFlags | SHAPE_WIN_REL));
 
-		rect = Shape->Get_Rect(CurFrame);
-		rect.X += XPos;
-		rect.Y += YPos;
-		if (ShapeFlags & SHAPE_CENTER) {
-			rect.X -= Shape->Get_Width() / 2;
-			rect.Y -= Shape->Get_Height() / 2;
-		}
+		rect = Frame_Rect(CurFrame);
 
 		rect = Union(rect, draw_rect);
 		return(false);
@@ -247,13 +233,7 @@ void MSShapeAnim::Redraw(Surface * surface, Rect const * rect)
 
 	if (rect != NULL) {
 
-		shape_rect = Shape->Get_Rect(CurFrame);
-		shape_rect.X += XPos;
-		shape_rect.Y += YPos;
-		if (ShapeFlags & SHAPE_CENTER) {
-			shape_rect.X -= Shape->Get_Width() / 2;
-			shape_rect.Y -= Shape->Get_Height() / 2;
-		}
+		shape_rect = Frame_Rect(CurFrame);
 
 		shape_rect = Intersect(*rect, shape_rect);
 
@@ -274,7 +254,22 @@ void MSShapeAnim::Redraw(Surface * surface, Rect const * rect)
 /// <returns>Returns with the bounding rectangle of the frame on display.</returns>
 Rect MSShapeAnim::Get_Rect(void) const
 {
-	Rect rect = Shape->Get_Rect(CurFrame);
+	return(Frame_Rect(CurFrame));
+}
+
+
+/// <summary>
+/// Fetches the area a frame of the shape occupies at the anim's position.
+/// </summary>
+/// <returns>Returns with the frame's bounding rectangle, or an empty rectangle when the
+/// shape file was not found.</returns>
+Rect MSShapeAnim::Frame_Rect(int frame) const
+{
+	if (Shape == NULL) {
+		return(Rect(0, 0, 0, 0));
+	}
+
+	Rect rect = Shape->Get_Rect(frame);
 	rect.X += XPos;
 	rect.Y += YPos;
 	if (ShapeFlags & SHAPE_CENTER) {
@@ -325,13 +320,7 @@ bool MSFadeAnim::Advance(Surface * surface, Rect & rect)
 			flags = ShapeFlags_Type(ShapeFlags | FadeStages[3]);
 		}
 
-		Rect draw_rect = Shape->Get_Rect(CurFrame);
-		draw_rect.X += XPos;
-		draw_rect.Y += YPos;
-		if (flags & SHAPE_CENTER) {
-			draw_rect.X -= Shape->Get_Width() / 2;
-			draw_rect.Y -= Shape->Get_Height() / 2;
-		}
+		Rect draw_rect = Frame_Rect(CurFrame);
 
 		surface->Blit_From(draw_rect, *AlternateSurface, draw_rect);
 
@@ -360,13 +349,7 @@ bool MSFadeAnim::Advance(Surface * surface, Rect & rect)
 
 		Draw_Shape(*surface, *Drawer, Shape, CurFrame, Point2D(XPos, YPos), surface->Get_Rect(), flags);
 
-		rect = Shape->Get_Rect(CurFrame);
-		rect.X += XPos;
-		rect.Y += YPos;
-		if (flags & SHAPE_CENTER) {
-			rect.X -= Shape->Get_Width() / 2;
-			rect.Y -= Shape->Get_Height() / 2;
-		}
+		rect = Frame_Rect(CurFrame);
 
 		rect = Union(rect, draw_rect);
 		return(false);
@@ -389,13 +372,7 @@ void MSFadeAnim::Redraw(Surface * surface, Rect const * rect)
 
 	if (rect != NULL) {
 
-		shape_rect = Shape->Get_Rect(CurFrame);
-		shape_rect.X += XPos;
-		shape_rect.Y += YPos;
-		if (ShapeFlags & SHAPE_CENTER) {
-			shape_rect.X -= Shape->Get_Width() / 2;
-			shape_rect.Y -= Shape->Get_Height() / 2;
-		}
+		shape_rect = Frame_Rect(CurFrame);
 
 		shape_rect = Intersect(*rect, shape_rect);
 
@@ -461,13 +438,7 @@ bool MSOverlayAnim::Advance(Surface * surface, Rect & rect)
 
 		if (CurFrame < 4 && Frame >= 0) {
 
-			rect = Shape->Get_Rect(Frame);
-			rect.X += XPos;
-			rect.Y += YPos;
-			if (ShapeFlags & SHAPE_CENTER) {
-				rect.X -= Shape->Get_Width() / 2;
-				rect.Y -= Shape->Get_Height() / 2;
-			}
+			rect = Frame_Rect(Frame);
 
 			surface->Blit_From(rect, *AlternateSurface, rect);
 
@@ -535,13 +506,7 @@ void MSOverlayAnim::Redraw(Surface * surface, Rect const * rect)
 
 	if (rect != NULL) {
 
-		shape_rect = Shape->Get_Rect(Frame);
-		shape_rect.X += XPos;
-		shape_rect.Y += YPos;
-		if (ShapeFlags & SHAPE_CENTER) {
-			shape_rect.X -= Shape->Get_Width() / 2;
-			shape_rect.Y -= Shape->Get_Height() / 2;
-		}
+		shape_rect = Frame_Rect(Frame);
 
 		shape_rect = Intersect(*rect, shape_rect);
 
@@ -882,7 +847,7 @@ int MSPrintAnim::Word_Wrap(char * string, MSFont * font, int line_width)
 		int current_width = 0;
 
 		/// Calculate the width of the current line
-		while (current_width < line_width && *char_ptr != '\0' && *char_ptr != '\n' && *char_ptr != '@') {
+		while (current_width < line_width && *char_ptr != '\0' && *char_ptr != '\n') {
 			int char_width = font->Get_Character_Width(UTF8::Decode(char_ptr));
 			current_width += char_width;
 		}
@@ -942,7 +907,7 @@ int MSPrintAnim::Word_Wrap(char * string, int length, MSFont * font, int line_wi
 		char *start_ptr = char_ptr;
 
 		/// Calculate the width of the current line
-		while (current_width < line_width && *char_ptr != '\0' && *char_ptr != '\n' && *char_ptr != '@') {
+		while (current_width < line_width && *char_ptr != '\0' && *char_ptr != '\n') {
 			int char_width = font->Get_Character_Width(UTF8::Decode(char_ptr));
 			current_width += char_width;
 		}
@@ -956,7 +921,7 @@ int MSPrintAnim::Word_Wrap(char * string, int length, MSFont * font, int line_wi
 		}
 
 		if (char_ptr == start_ptr) {
-			while (current_width < line_width && *char_ptr != '\0' && *char_ptr != ' ' && *char_ptr != '\n' && *char_ptr != '@' && *char_ptr != '-') {
+			while (current_width < line_width && *char_ptr != '\0' && *char_ptr != ' ' && *char_ptr != '\n' && *char_ptr != '-') {
 				int char_width = font->Get_Character_Width(UTF8::Decode(char_ptr));
 				current_width += char_width;
 			}
@@ -1315,183 +1280,6 @@ void MSWordAnim::Redraw(Surface * surface, Rect const * rect)
 			}
 			char_index = (unsigned)(cursor - String);
 		}
-	}
-}
-
-
-/// <summary>
-/// Creates a captioned button anim within the rectangle specified.
-/// The button pulls its artwork out of the image cache handed over. It starts out
-/// enabled and awaiting its first render.
-/// </summary>
-/// <param name="image_cache">The cache the button pulls its artwork from.</param>
-/// <param name="rect">The screen area the button occupies.</param>
-/// <param name="string">The caption to print on the button.</param>
-/// <param name="height">The artwork height to request from the cache.</param>
-/// <param name="left_cap_width">The width of the left hand end piece.</param>
-/// <param name="right_cap_width">The width of the right hand end piece.</param>
-MSButtonAnim::MSButtonAnim(SurfaceCacheClass * image_cache, Rect const & rect, char const * string, int height, int left_cap_width, int right_cap_width) :
-	MSAnim(rect.X, rect.Y, true),
-	ImageCache(image_cache),
-	Pressed(true),
-	Enabled(true),
-	Area(rect),
-	Height(height),
-	LeftCapWidth(left_cap_width),
-	RightCapWidth(right_cap_width),
-	String(string),
-	NeedsRedraw(true)
-{
-
-}
-
-
-/// <summary>
-/// Destroys the button anim.
-/// </summary>
-MSButtonAnim::~MSButtonAnim(void)
-{
-
-}
-
-
-/// <summary>
-/// Sets the enabled state of the button.
-/// A disabled button draws itself with the grayed artwork and ignores its pressed
-/// state entirely.
-/// </summary>
-void MSButtonAnim::Set_Enabled(bool enabled)
-{
-	if (enabled != Enabled) {
-		Enabled = enabled;
-		NeedsRedraw = true;
-	}
-}
-
-
-/// <summary>
-/// Draws the button whenever its appearance has changed.
-/// The artwork is only rebuilt when the pressed or enabled state has been altered
-/// since the last pass, so an idle button costs nothing.
-/// </summary>
-bool MSButtonAnim::Advance(Surface * surface, Rect & rect)
-{
-	if (Active) {
-		rect.Set(0, 0, 0, 0);
-		if (NeedsRedraw) {
-			if (surface != NULL) {
-				Render(surface);
-				NeedsRedraw = false;
-			}
-		}
-	}
-	return(false);
-}
-
-
-/// <summary>
-/// Draws the button onto the surface specified.
-/// This routine is used when another anim has drawn over the area the button sits in.
-/// </summary>
-/// <param name="rect">The damaged region to draw within, or NULL to draw unconditionally.</param>
-void MSButtonAnim::Redraw(Surface * surface, Rect const * rect)
-{
-	if (Active) {
-		if (rect == NULL || Intersect(*rect, Get_Rect()).Is_Valid()) {
-			if (surface != NULL) {
-				Render(surface);
-				NeedsRedraw = false;
-			}
-		}
-	}
-}
-
-
-/// <summary>
-/// Fetches the screen rectangle this button occupies.
-/// </summary>
-/// <returns>Returns with the bounding rectangle the button was created with.</returns>
-Rect MSButtonAnim::Get_Rect(void) const
-{
-	return(Area);
-}
-
-
-/// <summary>
-/// Draws the button's caption text.
-/// The text shifts down and to the right while the button is showing its depressed
-/// artwork, so that the label appears to sink along with it.
-/// </summary>
-void MSButtonAnim::Draw_Caption(Surface * surface)
-{
-	Rect rect(Area.X, Area.Y, Area.X + Area.Width - 2, Area.Y + Area.Height - 2);
-	if (!Pressed) {
-		rect.X += 3;
-		rect.Y += 6;
-	}
-	OD_Draw_Text_Remap(*surface, String, rect, "dlgsys", ODColorText, 5, 0);
-}
-
-
-/// <summary>
-/// Draws the button artwork onto the surface specified.
-/// The button is assembled from cached artwork pieces chosen to suit its pressed and
-/// enabled states, and the caption is printed on top of the result.
-/// </summary>
-void MSButtonAnim::Render(Surface * surface)
-{
-	char buffer[256];
-
-	char char1 = (Pressed || !Enabled) ? 'u' : 'd'; /// u is for "up", d is for "down"
-	char char2 = Enabled ? 'e' : 'd'; /// e is for "enabled", d is for "disabled"
-
-	sprintf(buffer, "b%c%c_li%02d.pcx", char1, char2, Height);
-	Surface * image = ImageCache->GetSurface(buffer);
-	if (image != NULL) {
-		Rect dr(Area.X, Area.Y, LeftCapWidth, Height);
-		Rect sr(0, 0, dr.Width, dr.Height);
-		surface->Blit_From(dr, *image, sr);
-	}
-
-	sprintf(buffer, "b%c%c_mi%02d.pcx", char1, char2, Height);
-	image = ImageCache->GetSurface(buffer);
-	if (image != NULL) {
-		ImageCache->Draw(Rect(Area.X + LeftCapWidth, Area.Y, Area.Width - RightCapWidth - LeftCapWidth, Height), *surface, *image, 0, 0);
-	}
-
-	sprintf(buffer, "b%c%c_ri%02d.pcx", char1, char2, Height);
-	image = ImageCache->GetSurface(buffer);
-	if (image != NULL) {
-		Rect dr(Area.X + Area.Width - 10, Area.Y, RightCapWidth, Height);
-		Rect sr(0, 0, dr.Width, dr.Height);
-		surface->Blit_From(dr, *image, sr);
-	}
-
-	Draw_Caption(surface);
-}
-
-
-/// <summary>
-/// Flags the button as needing to be drawn again.
-/// This routine is called when something has covered the button. The artwork is not
-/// put back on the spot, but at the next advance.
-/// </summary>
-void MSButtonAnim::Restore(Rect const & rect)
-{
-	NeedsRedraw = true;
-}
-
-
-/// <summary>
-/// Sets the pressed state of the button.
-/// The button picks up the matching artwork the next time it is advanced or redrawn,
-/// not immediately.
-/// </summary>
-void MSButtonAnim::Set_Pressed(bool pressed)
-{
-	if (Pressed != pressed) {
-		Pressed = pressed;
-		NeedsRedraw = true;
 	}
 }
 

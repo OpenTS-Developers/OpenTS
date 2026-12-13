@@ -8,7 +8,11 @@ when_omitted:
   value: "0"
 ---
 
-The loudness a sound with `Type=GLOBAL` never falls below, however far its place is from the view. The value is a fraction of full loudness; a value above 1 is read as a percentage, as for [`Volume=`](/keys/volume/). Without `GLOBAL` in the sound's [`Type=`](/keys/type/) the key has no effect, and the sound fades to silence beyond its [`Range=`](/keys/range/).
+The least loudness a sound with `GLOBAL` in its [`Type=`](/keys/type/#scope-sounds) falls to at any distance from the view, as a share of its loudness inside the view. `MinVolume=0.3` keeps such a sound at 30 percent of the loudness its [`Volume=`](/keys/volume/#scope-sounds) gives it inside the view. A value above 1 is read as a percentage, as for `Volume=`.
+
+A value below `0.05` does not keep a distant sound audible, because a placed sound quieter than five percent of its in-view loudness is cut off.
+
+Without `GLOBAL`, the key has no effect, and the sound fades to silence at its [`Range=`](/keys/range/#scope-sounds).
 
 ```ini title="sound01.ini"
 [BIGBLAST]

@@ -17,24 +17,10 @@ targets:
   effect: changed
 breaking: true
 migration:
-- 'Add an [`MPLAYER.INI`](/formats/multiplayer-rules/) with `[155mm] Damage=115` and `ROF=150` to keep the artillery figures a match used before. Without it the weapon fires at whatever `RULES.INI` gives it, which in stock data is `Damage=150` and `ROF=110`.'
-- 'Add `[ARTYHE] Verses=40%,85%,68%,35%,35%` and `ProneDamage=30%` to the same file to keep the artillery warhead. Stock data leaves `Verses=100%,85%,68%,35%,35%` and `ProneDamage=150%` in force outside campaigns, so artillery becomes markedly stronger against unarmored targets and against prone soldiers.'
+- 'To keep the previous multiplayer artillery values, set `[155mm] Damage=115` and `ROF=150` in `MPLAYER.INI`.'
+- 'In the same file, set `[ARTYHE] Verses=40%,85%,68%,35%,35%` and `ProneDamage=30%`.'
 credit:
 - ZivDero
 ---
 
-The weapon named `155mm` and the warhead named `ARTYHE` no longer have their
-figures rewritten in code once a game is not a campaign. Both sections are read
-from the rules like every other, so [`Damage`](/keys/damage/),
-[`ROF`](/keys/rof/), [`Verses`](/keys/verses/) and
-[`ProneDamage`](/keys/pronedamage/) now decide what those two use in every
-game type.
-
-[`MPLAYER.INI`](/formats/multiplayer-rules/) is where the multiplayer figures
-belong. A deployment that ships one carrying the values in the migration below
-plays exactly as it did.
-
-The warhead's organic flag is derived from its heavy-armor entry, and was
-previously computed before the rewrite rather than after it. It now follows the
-table in force. Stock `ARTYHE` has a nonzero heavy entry either way, so
-the flag does not move for unmodified data.
+Outside campaigns, the game no longer replaces the values of the `155mm` weapon and the `ARTYHE` warhead with fixed multiplayer figures. Both now take [`Damage`](/keys/damage/), [`ROF`](/keys/rof/), [`Verses`](/keys/verses/) and [`ProneDamage`](/keys/pronedamage/) from the rules in every game type. With the retail `RULES.INI`, artillery in skirmish and network games therefore deals more damage per shot, fires more often, and hits unarmored targets and prone infantry much harder than before.

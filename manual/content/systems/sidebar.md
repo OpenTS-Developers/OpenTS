@@ -6,6 +6,7 @@ keys:
   - Cameo
   - CameoSortOrder
   - CreditTicks
+  - Description
   - MaximumQueuedObjects
   - RecheckPrerequisites
   - ScoldSound
@@ -21,8 +22,8 @@ related:
     id: superweapons
   - type: system
     id: map-visibility
-  - type: command
-    id: ToggleRadar
+  - type: system
+    id: diplomacy
 ---
 
 The sidebar is the fixed-width panel along the right edge of the screen. From the top down it holds the credit readout, the radar pane, four mode buttons, and two strips of cameos with the power bar running down their left side. The panel stays up for the whole match. An observer gets the panel with both strips empty.
@@ -73,6 +74,7 @@ A cameo is removed when **Any of** these is true:
   - it is on the map;
   - it is not being sold or queued to be sold;
   - its [`Factory=`](/keys/factory/) names the type's kind;
+  - it builds the type's [production category](/systems/production/#production-categories);
   - its [`Owner=`](/keys/owner/) overlaps the type's.
 - The type's [`BuildLimit=`](/keys/buildlimit/) is zero or below and has been used up.
 - With `RecheckPrerequisites=yes`, the house may no longer build the type.
@@ -93,7 +95,7 @@ When a cameo is removed, the rest of the strip closes up. The topmost cameo that
 
 A cameo is drawn from the art [`Cameo=`](/keys/cameo/) selects. It is darkened when **Any of** these applies:
 
-- it is a structure cameo and the house has any structure order outstanding, which [the queue](/systems/production/#the-queue) covers;
+- it is a structure cameo and the house has a structure order outstanding in the cameo's production line, which [the queue](/systems/production/#the-queue) covers;
 - no switched-on structure could produce the type;
 - the house owns as many of the type as a positive `BuildLimit=` allows, which [build limits](/systems/production/#build-limits) covers.
 
@@ -120,13 +122,13 @@ The top-right corner of a cameo shows how many of that type are outstanding: the
 
 With [`SidebarCameoText=yes`](/keys/sidebarcameotext/), each cameo is captioned with its name. A name wider than the cameo is wrapped at spaces and hyphens, with earlier lines stacked above later ones. The caption never shows the price.
 
-The tooltip carries the price. It shows the price alone while captions are on, and the name and price while they are off. A superweapon's tooltip shows only its name.
+The tooltip always shows a buildable type's name and price, whether captions are on or off. [`Description=`](/keys/description/#scope-unittype) adds its text below them for any `TechnoTypeClass` type. A superweapon's tooltip shows its name, and [`Description=`](/keys/description/#scope-superweapontype) adds its text below it.
 
 ## Clicking a build cameo
 
 Both mouse buttons act when pressed, not when released.
 
-Structures, vehicles, infantry and aircraft each have their own production line. Each row below describes what the clicked cameo's line has on order at the time of the click.
+Structures, vehicles, infantry and aircraft each have their own production line. Naval vehicles and defenses have lines of their own when the rules [put types there](/systems/production/#production-categories). Each row below describes what the clicked cameo's line has on order at the time of the click.
 
 | What the cameo's production line holds | Left click | Right click |
 | --- | --- | --- |
@@ -134,17 +136,17 @@ Structures, vehicles, infantry and aircraft each have their own production line.
 | Another type on order (building, on hold, finished or queued) | Queues it, silently | Removes one queued copy of this type, if it has one |
 | This type building | Queues another, silently | Puts the build on hold, announced |
 | This type on hold | Resumes it, announced | Removes a queued copy first if one exists, otherwise cancels and refunds it; announced either way |
-| This type finished (vehicle, infantry or aircraft) | Asks the factory to let it out | Removes a queued copy first if one exists, otherwise cancels and refunds it; announced either way |
-| This type finished (structure) | Enters placement mode | Cancels and refunds it, announced, and leaves placement mode |
+| This type finished (vehicle, infantry or aircraft) | Nothing | Removes a queued copy first if one exists, otherwise cancels and refunds it; announced either way |
+| This type finished (structure) | Enters placement mode, taking it over from a structure of another line | Cancels and refunds it, announced, and leaves placement mode if this structure is being placed |
 | This type finished, no factory left to build it | Removes a queued copy first if one exists, otherwise cancels and refunds it; announces that there is no factory either way | Removes a queued copy first if one exists, otherwise cancels and refunds it; announced either way |
 
 Queuing plays no announcement, so a second click on a cameo that is already building seems to do nothing until the count appears.
 
 A right click never starts anything. Where it cancels, it removes a queued copy before touching the object in production, so one right click undoes one extra left click.
 
-A right click on any cameo whose type is in production also leaves placement mode, even when the structure being placed belongs to another cameo.
+A right click on a vehicle, infantry or aircraft cameo whose type is in production also leaves placement mode, even though the structure being placed belongs to another cameo. A right click on a structure cameo leaves placement mode only when the structure being placed is that cameo's.
 
-Structures are never queued, so the queuing rows do not apply to them. While the house has any structure order outstanding (building, on hold, or finished and waiting to be placed), a left click on any *other* structure cameo is refused. The engine announces that there is no factory and sends no order.
+Structures are never queued, so the queuing rows do not apply to them. While the house has a structure order outstanding (building, on hold, or finished and waiting to be placed), a left click on any *other* structure cameo of the same production line is refused. The engine announces that there is no factory and sends no order.
 
 The cameo of the outstanding structure order still answers: a left click resumes the order when it is on hold and enters placement mode when it is finished. While that structure is building, a left click on its own cameo is refused like the others.
 
@@ -193,13 +195,9 @@ For an observer, the readout shows the elapsed match time instead and plays no t
 
 ### The radar pane
 
-The pane sits below the credit readout. [The radar map](/systems/map-visibility/#the-radar-map) covers what raises and lowers it and what it draws while showing the map. Besides the map, the pane can show the multiplayer name and kill list, an in-game movie, or its blank frame.
+The pane sits below the credit readout. [The radar map](/systems/map-visibility/#the-radar-map) covers what raises and lowers it and what it draws while showing the map. Besides the map, the pane can show an in-game movie or its blank frame. The players and their kills are listed on the [diplomacy panel](/systems/diplomacy/) instead.
 
 With something selected, a left click in the radar picture can act as a click on that cell in the tactical view. It does so when the selection's action there is a move, blocked move, attack, enter, capture, sabotage or harvest. Any other left click, including every click with nothing selected, recenters the tactical view on that cell. The new view is kept within the playable area.
-
-:::caution[Radar Toggle does nothing in a campaign]
-[Radar Toggle](/commands/toggleradar/) switches the pane between the multiplayer name and kill list and the radar map, or the blank frame when the player has no radar. In a campaign game the command does nothing. Nothing else shows the name and kill list, so a campaign never shows it.
-:::
 
 ### The mode buttons
 

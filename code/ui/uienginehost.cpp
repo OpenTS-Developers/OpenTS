@@ -14,6 +14,7 @@
 #include "_keyboar.h"
 #include "_rules.h"
 #include "_ui.h"
+#include "_xmouse.h"
 #include "audio/audioengine.h"
 #include "conquer.h"
 #include "data.h"
@@ -26,11 +27,13 @@
 #include "movies.h"
 #include "msgloop.h"
 #include "rules.h"
+#include "sdl/sdlwindow.h"
 #include "session.h"
+#include "side.h"
 #include "ui/uishell.h"
 #include "video.h"
 #include "voc.h"
-#include "wincursor.h"
+#include "wwmouse.h"
 
 #include <cstdio>
 
@@ -43,21 +46,9 @@ std::string UI_Color_Text(COLORREF color)
 }
 
 
-static HCURSOR Window_Cursor(void)
-{
-	HCURSOR cursor = (HCURSOR)GetClassLongPtr(MainWindow, GCLP_HCURSOR);
-	return(cursor != NULL ? cursor : LoadCursor(NULL, IDC_ARROW));
-}
-
-
 class UIEngineHostClass : public UIShellHostClass
 {
 	public:
-		virtual HWND Main_Window(void) const override
-		{
-			return(MainWindow);
-		}
-
 		virtual UIFrameRect Frame(void) const override
 		{
 			VideoScaleInfo const & scale = Video_Get_Scale_Info();
@@ -145,53 +136,31 @@ class UIEngineHostClass : public UIShellHostClass
 
 		virtual void Focus_Main_Window(void) override
 		{
-			SetFocus(MainWindow);
+			Main_Window_Take_Focus();
 		}
 
 		virtual bool Take_Capture(void) override
 		{
-			if (GetCapture() == MainWindow) {
+			if (Main_Window_Mouse_Captured()) {
 				return(false);
 			}
-			SetCapture(MainWindow);
-			return(true);
+			Main_Window_Capture_Mouse(true);
+			return(Main_Window_Mouse_Captured());
 		}
 
 		virtual void Release_Capture(void) override
 		{
-			if (GetCapture() == MainWindow) {
-				ReleaseCapture();
-			}
-		}
-
-		virtual bool Screen_To_Client(int & x, int & y) const override
-		{
-			POINT point;
-			point.x = x;
-			point.y = y;
-			if (!ScreenToClient(MainWindow, &point)) {
-				return(false);
-			}
-			x = point.x;
-			y = point.y;
-			return(true);
+			Main_Window_Capture_Mouse(false);
 		}
 
 		virtual bool Key_Down(int virtualkey) const override
 		{
-			if (GetSystemMetrics(SM_SWAPBUTTON) != 0) {
-				if (virtualkey == VK_LBUTTON) {
-					virtualkey = VK_RBUTTON;
-				} else if (virtualkey == VK_RBUTTON) {
-					virtualkey = VK_LBUTTON;
-				}
-			}
-			return((GetAsyncKeyState(virtualkey) & 0x8000) != 0);
+			return(Main_Window_Key_Down(virtualkey));
 		}
 
 		virtual bool Key_Toggled(int virtualkey) const override
 		{
-			return((GetKeyState(virtualkey) & 1) != 0);
+			return(Main_Window_Key_Toggled(virtualkey));
 		}
 
 		virtual std::string System_Font_Path(char const * face) const override
@@ -210,56 +179,39 @@ class UIEngineHostClass : public UIShellHostClass
 			return(path);
 		}
 
-		virtual bool Window_Is_Unicode(void) const override
+		// Looked up per screen, since a saved game mounts archives before the side list exists.
+		virtual std::string Side_Name(int side) const override
 		{
-			return(IsWindowUnicode(MainWindow) != FALSE);
-		}
-
-		virtual unsigned int Text_Code_Page(void) const override
-		{
-			return(GetACP());
+			if (side < 0 || side >= Sides.Count() || Sides[side] == NULL) {
+				return(std::string());
+			}
+			return(std::string(Sides[side]->Name()));
 		}
 
 		virtual void Apply_Cursor(UICursor cursor) override
 		{
-			LPCTSTR shape = NULL;
-			switch (cursor) {
-				case UI_CURSOR_TEXT:
-					shape = IDC_IBEAM;
-					break;
-				case UI_CURSOR_HAND:
-					shape = IDC_HAND;
-					break;
-				case UI_CURSOR_RESIZE_NS:
-					shape = IDC_SIZENS;
-					break;
-				case UI_CURSOR_RESIZE_EW:
-					shape = IDC_SIZEWE;
-					break;
-				case UI_CURSOR_RESIZE_NESW:
-					shape = IDC_SIZENESW;
-					break;
-				case UI_CURSOR_RESIZE_NWSE:
-					shape = IDC_SIZENWSE;
-					break;
-				case UI_CURSOR_MOVE:
-					shape = IDC_SIZEALL;
-					break;
-				case UI_CURSOR_UNAVAILABLE:
-					shape = IDC_NO;
-					break;
-				default:
-					break;
-			}
-			SetCursor(shape != NULL ? LoadCursor(NULL, shape) : Window_Cursor());
+			Main_Window_Set_Cursor(Main_Window_System_Cursor(cursor));
 		}
 
 		virtual void Restore_Game_Cursor(void) override
 		{
-			Win_Cursor_Refresh();
-			if (!Win_Cursor_Handle_Set_Cursor()) {
-				SetCursor(Window_Cursor());
+			WWMouseClass * mouse = (WWMouseClass *)MouseCursor;
+			if (mouse != NULL) {
+				mouse->Refresh_Pointer_Scale();
 			}
+			if (mouse == NULL || !mouse->Show_Game_Pointer()) {
+				Main_Window_Set_Cursor(Main_Window_System_Cursor(UI_CURSOR_ARROW));
+			}
+		}
+
+		virtual std::string Clipboard_Text(void) const override
+		{
+			return(Main_Window_Clipboard_Text());
+		}
+
+		virtual void Set_Clipboard_Text(std::string const & text) override
+		{
+			Main_Window_Set_Clipboard_Text(text);
 		}
 
 		virtual char const * String(int id) const override
@@ -276,6 +228,11 @@ class UIEngineHostClass : public UIShellHostClass
 		{
 			DebugString("%s", text);
 		}
+
+		virtual void Show_Error(char const * text) override
+		{
+			Main_Window_Error_Box("OpenTS", text);
+		}
 };
 
 
@@ -287,8 +244,9 @@ UIShellHostClass & UI_Engine_Host(void)
 
 
 /// <summary>
-/// Services the game once while a modal screen is up. A network match keeps running its game
-/// loop under the screen, so it stays in step with the other players; otherwise only the
+/// Services the game once while a modal screen is up. A network match in play keeps running
+/// its game loop under the screen, so it stays in step with the other players. Before play
+/// starts, as during a refused launch or a failed load, and in other games, only the
 /// maintenance callback runs.
 /// </summary>
 /// <returns>True once the match has ended, which closes the screen.</returns>
@@ -298,7 +256,7 @@ bool UI_Service_Game(void)
 
 	Windows_Message_Handler();
 
-	if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH && !Session.NetOpen && !Session.Suspended) {
+	if (GameLoopActive && Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH && !Session.NetOpen && !Session.Suspended) {
 		if (!inmainloop) {
 			inmainloop = true;
 			bool ended = Main_Loop();
@@ -338,7 +296,7 @@ void UI_Serve_Screen(void)
 }
 
 
-void UI_On_Archives_Change(void)
+void UI_On_Archives_Change(int side)
 {
-	UIShell.On_Archives_Change();
+	UIShell.On_Archives_Change(side);
 }

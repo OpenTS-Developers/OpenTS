@@ -3,12 +3,15 @@ key: ArmorCrateStacks
 scope: global-rules
 label: Let armor crates stack
 summary: Lets an armor crate upgrade an object that an earlier armor crate already upgraded.
-see_also: [FirepowerCrateStacks, "system:crates"]
+see_also: [ArmorCrateStacksAdditively, FirepowerCrateStacks, "system:crates"]
 when_omitted:
   kind: value
   value: "no"
+  note: A later rules file or map that omits this key keeps its current value.
 ---
 
-With `ArmorCrateStacks=yes`, each armor crate multiplies the armor multiplier of every object in [`CrateRadius`](/keys/crateradius/) by the `Armor` value in `[Powerups]` again, so three crates at `2` leave an object taking an eighth of ordinary damage. A drawn armor result also stops turning into money when the collector is already upgraded.
+At `yes`, an armor crate can upgrade objects whose armor multiplier is no longer `1`. Outside a campaign, an upgraded collector keeps an armor result instead of receiving money.
 
-With `no`, an armor crate changes only objects whose armor multiplier is still exactly `1`.
+At `no`, only objects whose armor multiplier is exactly `1` can receive the upgrade. Outside a campaign, a collector whose armor multiplier is no longer `1` converts an armor result to money.
+
+[`ArmorCrateStacksAdditively`](/keys/armorcratestacksadditively/) chooses whether each upgrade adds to or multiplies the current armor multiplier. [Crates](/systems/crates/#results-that-sweep-a-radius) describes which objects a crate reaches and how the upgrade changes incoming damage.

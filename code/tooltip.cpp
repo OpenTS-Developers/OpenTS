@@ -17,18 +17,24 @@
 
 #include "data.h"
 #include "dbgprint.h"
+#include "sdl/sdlwindow.h"
 #include "vidscale.h"
+#include "windowevent.hh"
 
 
 /// <summary>
-/// Constructs an empty tooltip manager for the window specified.
+/// Constructs an empty tooltip manager.
 /// The manager starts out deactivated and carrying no tooltips, with the default hover
 /// delay and lifetime.
 /// </summary>
-/// <param name="window">The window whose tooltips this manager will look after.</param>
 /// <remarks>No tooltip will appear until Activate is called.</remarks>
-ToolTipManager::ToolTipManager(HWND window) :
-	Window(window),
+ToolTipManager::ToolTipManager(void) :
+	TimerRunning(false),
+	TimerDue(0),
+	WasShown(false),
+	HiddenAt(0),
+	IsDismissed(false),
+	DismissedID(0),
 	IsActive(false),
 	CurrentToolTip(NULL),
 	ToolTipDelay(TOOLTIP_DELAY),
@@ -40,14 +46,10 @@ ToolTipManager::ToolTipManager(HWND window) :
 
 
 /// <summary>
-/// Destroys the tooltip manager.
-/// The hover timer is handed back to Windows and every tooltip registered with the manager
-/// is destroyed along with it.
+/// Destroys the tooltip manager and every tooltip registered with it.
 /// </summary>
 ToolTipManager::~ToolTipManager(void)
 {
-	KillTimer(Window, TOOLTIP_EVENT);
-
 	Reset_Current();
 
 	ToolTipIndex.Clear();
@@ -74,8 +76,10 @@ void ToolTipManager::Activate(bool state)
 	if (IsActive != state) {
 		IsActive = state;
 		if (!IsActive) {
-			KillTimer(Window, TOOLTIP_EVENT);
+			TimerRunning = false;
 			Reset_Current();
+			WasShown = false;
+			IsDismissed = false;
 		}
 
 		DebugString("Tooltips are %s.\n", IsActive == true ? "on" : "off");
@@ -84,51 +88,106 @@ void ToolTipManager::Activate(bool state)
 
 
 /// <summary>
-/// Handles the window messages that drive the tooltip display.
-/// This routine must be fed the message pump's traffic. Mouse movement restarts the hover
-/// countdown, a button press dismisses whatever is showing, and the timer message is what
-/// brings a tooltip up and later takes it away again.
+/// Follows the mouse over the main window. A tooltip stays up while the mouse moves within
+/// its region, unless it tracks the pointer. Entering another region shows that region's
+/// tooltip at once when a tooltip is up or went away within TOOLTIP_RESHOW, and after the
+/// hover delay otherwise. A button press or release takes down whatever is showing, and that
+/// region's tooltip stays hidden until the mouse leaves it.
 /// </summary>
-/// <param name="msg">The window message to examine.</param>
-void ToolTipManager::Message_Handler(MSG * msg)
+void ToolTipManager::Handle_Window_Event(WindowEvent const & event)
 {
-	if (IsActive == true) {
+	if (IsActive != true) {
+		return;
+	}
 
-		switch (msg->message) {
-			case WM_LBUTTONDOWN:
-			case WM_LBUTTONUP:
-			case WM_RBUTTONDOWN:
-			case WM_RBUTTONUP:
-			case WM_MBUTTONDOWN:
-			case WM_MBUTTONUP:
-				KillTimer(Window, TOOLTIP_EVENT);
-				Reset_Current();
-				break;
-
-			case WM_MOUSEMOVE:
-				KillTimer(Window, TOOLTIP_EVENT);
-				SetTimer(Window, TOOLTIP_EVENT, ToolTipDelay, NULL);
-				Reset_Current();
-				break;
-
-			case WM_TIMER:
-				if (msg->wParam == TOOLTIP_EVENT) {
-					KillTimer(Window, TOOLTIP_EVENT);
-					if (CurrentToolTip != NULL) {
-						Reset_Current();
-					} else {
-						GetCursorPos((LPPOINT)&LastMousePos);
-						Screen_Point_To_Game((POINT &)LastMousePos);
-						CurrentToolTip = Find_From_Pos((Point2D &)LastMousePos);
-						if (Process() == true) {
-							SetTimer(Window, TOOLTIP_EVENT, ToolTipLifetime, NULL);
-						}
-					}
+	switch (event.Type) {
+		case WINDOW_EVENT_MOUSE_DOWN:
+		case WINDOW_EVENT_MOUSE_UP:
+			if (event.Button <= WINDOW_BUTTON_MIDDLE && event.Clicks == 1) {
+				Point2D point(event.X, event.Y);
+				Window_Point_To_Game(point);
+				ToolTip const * under = Find_From_Pos(point);
+				if (under != NULL && !under->TracksPointer) {
+					IsDismissed = true;
+					DismissedID = under->ID;
 				}
-				break;
+				TimerRunning = false;
+				Reset_Current();
+			}
+			break;
 
+		case WINDOW_EVENT_MOUSE_MOVE:
+			Follow_Pointer(event.X, event.Y);
+			break;
+
+		default:
+			break;
+	}
+}
+
+
+void ToolTipManager::Follow_Pointer(int x, int y)
+{
+	Point2D point(x, y);
+	Window_Point_To_Game(point);
+	ToolTip const * under = Find_From_Pos(point);
+
+	if (IsDismissed && (under == NULL || under->ID != DismissedID)) {
+		IsDismissed = false;
+	}
+
+	if (under != NULL && under == CurrentToolTip && !under->TracksPointer) {
+		return;
+	}
+
+	bool const warm = CurrentToolTip != NULL || (WasShown && timeGetTime() - HiddenAt <= (unsigned long)TOOLTIP_RESHOW);
+	Reset_Current();
+
+	bool const now = warm && under != NULL && !under->TracksPointer && !IsDismissed;
+	Start_Timer(now ? 0 : ToolTipDelay);
+}
+
+
+/// <summary>
+/// Brings up the tooltip under the mouse when its countdown ends, and takes it down once its
+/// lifetime has passed; that tooltip then stays hidden until the mouse leaves its region.
+/// Tooltips change only when the message pump calls this.
+/// </summary>
+void ToolTipManager::Service(void)
+{
+	if (IsActive != true || !TimerRunning || (long)(timeGetTime() - TimerDue) < 0) {
+		return;
+	}
+
+	TimerRunning = false;
+	if (CurrentToolTip != NULL) {
+		if (!CurrentToolTip->TracksPointer) {
+			IsDismissed = true;
+			DismissedID = CurrentToolTip->ID;
+		}
+		Reset_Current();
+	} else {
+		int x = 0;
+		int y = 0;
+		Main_Window_Cursor_Position(x, y);
+		LastMousePos.X = x;
+		LastMousePos.Y = y;
+		Window_Point_To_Game(LastMousePos);
+		CurrentToolTip = Find_From_Pos(LastMousePos);
+		if (CurrentToolTip != NULL && IsDismissed && CurrentToolTip->ID == DismissedID) {
+			CurrentToolTip = NULL;
+		}
+		if (Process() == true) {
+			Start_Timer(ToolTipLifetime);
 		}
 	}
+}
+
+
+void ToolTipManager::Start_Timer(int delay)
+{
+	TimerRunning = true;
+	TimerDue = timeGetTime() + (unsigned long)delay;
 }
 
 
@@ -294,8 +353,8 @@ bool ToolTipManager::Update(ToolTipText *text)
 /// <param name="text">The tooltip display record being retired.</param>
 void ToolTipManager::Reset(const ToolTipText *text)
 {
-	CurrentToolTipInfo.Pos.x = 0;
-	CurrentToolTipInfo.Pos.y = 0;
+	CurrentToolTipInfo.Pos.X = 0;
+	CurrentToolTipInfo.Pos.Y = 0;
 	CurrentToolTipInfo.TextWidth = 0;
 	CurrentToolTipInfo.TextHeight = 0;
 	CurrentToolTip = NULL;
@@ -316,26 +375,26 @@ bool ToolTipManager::Process(void)
 
 		if (str != NULL && strlen(str) > 0) {
 
-			strncpy(CurrentToolTipInfo.Text, str, sizeof(CurrentToolTipInfo.Text));
+			CurrentToolTipInfo.Text = str;
 
-			CurrentToolTipInfo.Pos.x = LastMousePos.x;
-			CurrentToolTipInfo.Pos.y = LastMousePos.y;
+			CurrentToolTipInfo.Pos.X = LastMousePos.X;
+			CurrentToolTipInfo.Pos.Y = LastMousePos.Y;
 			CurrentToolTipInfo.TextWidth = 0;
 			CurrentToolTipInfo.TextHeight = 0;
 
 			ToolTipText & txt = CurrentToolTipInfo;
 
 			if (!Update(&CurrentToolTipInfo)) {
-				txt.Pos.x = 0;
-				txt.Pos.y = 0;
+				txt.Pos.X = 0;
+				txt.Pos.Y = 0;
 				txt.TextWidth = 0;
 				txt.TextHeight = 0;
 				CurrentToolTip = NULL;
 			}
 
 		} else {
-			CurrentToolTipInfo.Pos.x = 0;
-			CurrentToolTipInfo.Pos.y = 0;
+			CurrentToolTipInfo.Pos.X = 0;
+			CurrentToolTipInfo.Pos.Y = 0;
 			CurrentToolTipInfo.TextWidth = 0;
 			CurrentToolTipInfo.TextHeight = 0;
 			CurrentToolTip = NULL;
@@ -372,7 +431,7 @@ void ToolTipManager::Draw_Current(bool refresh)
 /// <param name="text">The tooltip text and placement to render.</param>
 void ToolTipManager::Draw(const ToolTipText *text)
 {
-	DebugString("ToolTip: %s\n", text->Text);
+	DebugString("ToolTip: %s\n", text->Text.c_str());
 }
 
 
@@ -397,6 +456,8 @@ const char *ToolTipManager::ToolTip_Text(int id)
 void ToolTipManager::Reset_Current(void)
 {
 	if (CurrentToolTip != NULL) {
+		WasShown = true;
+		HiddenAt = timeGetTime();
 		Reset(&CurrentToolTipInfo);
 	}
 }

@@ -1,11 +1,10 @@
 ---
 key: WorstLowPowerBuildRateCoefficient
-summary: Parsed worst-case low-power build coefficient that the engine never uses.
-no_effect: true
-see_also: ["system:power"]
+summary: The lowest production multiplier a power shortfall can impose before MinProductionSpeed applies.
+see_also: ["system:power", "BestLowPowerBuildRateCoefficient", "MinProductionSpeed"]
 when_omitted:
   kind: value
   value: ".3"
 ---
 
-The worst production multiplier a shortfall can impose is fixed in the engine and floored by [`MinProductionSpeed`](/keys/minproductionspeed/); nothing reads this value. [The production ladder](/systems/power/#production) lists the steps that are actually applied.
+A house whose power fraction is below this value builds with this value as its production multiplier. Its build time is divided by the multiplier. [`MinProductionSpeed`](/keys/minproductionspeed/) then raises any multiplier below it, so with the default `MinProductionSpeed=.5` the default `.3` never applies. [The production table](/systems/power/#production) lists every step.

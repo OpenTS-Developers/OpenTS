@@ -35,11 +35,13 @@
 #include "classids.h"
 
 #include "_voxel.h"
+#include "ctrlgroup.h"
+#include "detmath.h"
 #include "globals.h"
 #include "goptions.h"
 #include "ipxmgr.h"
 #include "logic.h"
-#include "mission.h"
+#include "netadmit.h"
 #include "partsys.h"
 #include "queue.h"
 #include "rndstraw.h"
@@ -49,6 +51,7 @@
 #include "vector.h"
 #include "version.h"
 #include "wsproto.h"
+#include "wspudp.h"
 
 #include "house.hh"
 #include "special.hh"
@@ -68,18 +71,18 @@ const double RAD_60 = 60 * ONE_RAD;
 const double RAD_90 = 90 * ONE_RAD;
 
 /// Cell diagonal length
-const double CELL_LEPTON_DIAG = std::sqrt(pow((double)CELL_LEPTON_H, 2) * 2);					// 362.038665771484
+const double CELL_LEPTON_DIAG = std::sqrt(DetMath::pow((double)CELL_LEPTON_H, 2) * 2);					// 362.038665771484
 
 /// Isometric tile size
-const double ISO_TILE_SIZE = std::sqrt(pow(34, 2) * 2);                                        // 48.0832595825195
+const double ISO_TILE_SIZE = std::sqrt(DetMath::pow(34, 2) * 2);                                        // 48.0832595825195
 const int ISO_TILE_PIXEL_W = (int)(ISO_TILE_SIZE);                                                  // 48
-const int ISO_TILE_PIXEL_H = (int)(std::cos(RAD_60) * ISO_TILE_SIZE);                          // 24
+const int ISO_TILE_PIXEL_H = (int)(DetMath::cos(RAD_60) * ISO_TILE_SIZE);                          // 24
 
 /// Height-related
-const int LEVEL_LEPTON_H = (int)(std::tan(RAD_90 - RAD_60) * CELL_LEPTON_DIAG / 2);            // 104
+const int LEVEL_LEPTON_H = (int)(DetMath::tan(RAD_90 - RAD_60) * CELL_LEPTON_DIAG / 2);            // 104
 const int LEVEL_PIXEL_H = ISO_TILE_PIXEL_H / 2;                                                     // 12
-const double CELL_SLOPE_ANGLE = std::atan(LEVEL_LEPTON_H * (1 / (double)CELL_LEPTON_H));       // 0.372388541698456
-const double CELL_DIAG_SLOPE_ANGLE = std::atan((LEVEL_LEPTON_H * 2) / CELL_LEPTON_DIAG);       // 0.511634767055511
+const double CELL_SLOPE_ANGLE = DetMath::atan(LEVEL_LEPTON_H * (1 / (double)CELL_LEPTON_H));       // 0.372388541698456
+const double CELL_DIAG_SLOPE_ANGLE = DetMath::atan((LEVEL_LEPTON_H * 2) / CELL_LEPTON_DIAG);       // 0.511634767055511
 const int LEVEL_PIXEL_H_1 = LEVEL_PIXEL_H;                                                          // 12
 const int BRIDGE_LEPTON_HEIGHT = (int)((LEVEL_LEPTON_H * BRIDGE_CELL_HEIGHT) + 0.5);                /// 416
 
@@ -114,7 +117,6 @@ bool Debug_Check_Map = false;			// true = validate the map each frame
 bool Debug_Playtest = false;
 bool Debug_Trap_Check_Heap = false; // true = check the Heap
 bool Debug_Print_Events = false;    // true = print event & packet processing
-bool Debug_Console = false;
 bool Debug_MultipleInstances = false;	// true = let this copy run beside another one
 
 
@@ -172,8 +174,6 @@ DynamicVectorClass<TechnoTypeClass *>			TechnoTypes;
 DynamicVectorClass<ObjectClass *>				Objects;
 DynamicVectorClass<AbstractTypeClass *>			AbstractTypes;
 
-DynamicVectorClass<AnimClass *>					MoveFlashes;
-
 
 int NewINIFormat = 0;
 
@@ -183,13 +183,6 @@ int NewINIFormat = 0;
 **
 */
 bool GameInFocus = false;
-
-
-/***************************************************************************
-**	These are the mission control structures. They hold the information about
-**	how the missions should behave in the system.
-*/
-MissionControlClass MissionControl[MISSION_COUNT];
 
 
 /***************************************************************************
@@ -204,6 +197,8 @@ RandomStraw CryptRandom;
 **	are used to control access to this list. Do not modify it directly.
 */
 DynamicVectorClass<ObjectClass *> CurrentObject;
+
+ControlGroupsClass ControlGroups;
 
 
 /***************************************************************************
@@ -332,6 +327,10 @@ int BuildLevel = MPLAYER_BUILD_LEVEL_MAX;		// Buildable level (1 = simplest)
 */
 bool GameActive;
 
+// True only while Main_Game runs a scenario's game loop; a screen shown outside it advances
+// no frames.
+bool GameLoopActive = false;
+
 
 /***************************************************************************
 **	This is a scratch variable that is used to when a reference is needed to
@@ -416,16 +415,30 @@ int NewMaxAheadFrame2;
 **	connections.  Declaring this class doesn't perform any allocations;
 **	the class itself is 140 bytes.
 */
+constexpr std::size_t GLOBAL_PACKET_SIZE = std::max(sizeof(GlobalPacketType), sizeof(RemoteFileTransferType) - 32);
 IPXManagerClass Ipx(
-	std::max(sizeof (GlobalPacketType), sizeof(RemoteFileTransferType) - 32),		// size of Global Channel packets
+	GLOBAL_PACKET_SIZE,
 	MAX_IPX_PACKET_SIZE,
 	160,                                        // # entries in Global Queue
 	32,                                         // # entries in Private Queues
-	IPXGlobalConnClass::COMMAND_AND_CONQUER2);  // Product ID #
+	IPXGlobalConnClass::OPENTS);                // Product ID #
 
-// A global packet travels whole in one datagram, and the socket layer refuses one longer
-// than its queue entry.
-static_assert(std::max(sizeof(GlobalPacketType), sizeof(RemoteFileTransferType) - 32) + sizeof(GlobalHeaderType) <= WS_INTERNET_BUFFER_LEN, "the global channel packet outgrew the socket queue entry");
+constexpr std::size_t GLOBAL_PAYLOAD_SIZE = GLOBAL_PACKET_SIZE + sizeof(GlobalHeaderType);
+static_assert(GLOBAL_PAYLOAD_SIZE <= WS_INTERNET_BUFFER_LEN, "the global channel packet outgrew the socket queue entry");
+
+// The CnCNet V3 bridge adds its own header before the game's tunnel header.
+constexpr std::size_t V3_BRIDGE_HEADER_SIZE = 8;
+static_assert(GLOBAL_PAYLOAD_SIZE + sizeof(NetAdmission::DatagramResult::WireCRC) + TUNNEL_HEADER_SIZE + V3_BRIDGE_HEADER_SIZE <= 1024,
+	"the global channel packet no longer fits through a CnCNet tunnel");
+
+// The settings and scenario fields of the options string take at most 320 bytes when the
+// scenario file name has at most 12 characters; the rest holds each player's name, house
+// and color.
+static_assert(MAX_PLAYERS * (MPLAYER_NAME_MAX + 8) + 320 <= MAX_GAMEOPT_LENGTH, "the game options buffer cannot hold every player");
+
+// A change to either size needs a new IPXGlobalConnClass::OPENTS value before these are updated.
+static_assert(sizeof(GlobalPacketType) == 999, "the global packet layout changed; change IPXGlobalConnClass::OPENTS");
+static_assert(sizeof(RemoteFileTransferType) == 487, "the file transfer packet layout changed; change IPXGlobalConnClass::OPENTS");
 
 
 bool VisceroidsAsSnoBees = false;
@@ -439,11 +452,9 @@ bool Just4Fun = false;
 int Seed = 0;
 
 
-/***************************************************************************
-**	If this value is non-zero, use it as the random # seed instead; this should
-**	help reproduce some bugs.
-*/
-int CustomSeed = 0;
+// When set, the seed a campaign mission or skirmish starts from; otherwise Init_Random draws
+// one. A network game does not read it.
+std::optional<unsigned> CustomSeed;
 
 
 /***************************************************************************
@@ -473,7 +484,6 @@ bool LogDump_Print = false;		// true = print the Log time Stuff
 /***************************************************************************
 **	Win32 specific globals
 */
-int ReadyToQuit = 0;
 
 bool TacticalActive;
 

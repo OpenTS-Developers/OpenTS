@@ -1,16 +1,23 @@
 ---
 key: LeptonsPerSightIncrease
-summary: Leptons of height that earn an object ten per cent more sight range.
-see_also: ["system:map-visibility", Sight, VeteranSight]
+summary: Height in leptons that earns ten percent more sight range per step.
+see_also: ["system:map-visibility", Sight, VeteranSight, EliteSight]
 when_omitted:
   kind: value
   value: "50"
 ---
 
-The elevation of the object's own coordinate is divided by this value and truncated to a whole number. Each whole unit of that result adds ten per cent to the type's [`Sight=`](/keys/sight/), and the veteran multiplier is applied after that bonus. One height level is 104 leptons. At the default an object one level up sees a fifth further, and an object four levels up sees eighty per cent further. Lowering it to `26` makes a height level worth forty per cent.
+An object sees ten percent further for each whole multiple of this value in the height the engine records for it. Height counts from the map's lowest level, so standing on a hill counts. One height level is 104 leptons. Lower values make height worth more.
 
-The bonus is recomputed on every look and again when an object is placed on the map. A rise in it makes that same look a full scan rather than an incremental one.
+| Value | One level up | Four levels up |
+| --- | --- | --- |
+| `50` | 20 percent further | 80 percent further |
+| `26` | 40 percent further | 160 percent further |
 
-:::danger[Zero divides by zero]
-The height is divided by this value with no guard against zero. `LeptonsPerSightIncrease=0` crashes the game on the next look any object takes.
+For vehicles, infantry and structures, the bonus multiplies the sight range for the object's rank, which is [`Sight=`](/keys/sight/) or a positive [`VeteranSight`](/keys/veteransight/#scope-aircrafttype) or [`EliteSight`](/keys/elitesight/), before the `SIGHT` ability multiplier applies. The result is rounded down to whole cells. A short sight range can therefore gain nothing: `Sight=3` one level up comes to 3.6 and still reveals 3 cells. [Sight range](/systems/map-visibility/#sight-range) gives the full calculation.
+
+A vehicle, infantryman or structure uses its current height, checked on every look. Aircraft do not apply a height bonus to their sight range.
+
+:::danger[Keep the value above zero]
+`LeptonsPerSightIncrease=0` divides by zero and crashes the game as soon as the first vehicle, infantryman, aircraft or structure is placed on the map.
 :::

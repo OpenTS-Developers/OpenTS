@@ -13,10 +13,10 @@ when_omitted:
 DropZoneRadius=6
 ```
 
-The reveal happens once, on the frame a [`DropZoneAnim`](/keys/dropzoneanim/) animation is created, for every human player, whichever house's trigger dropped the flare.
+`DropZoneRadius` sets how many cells around a [`DropZoneAnim`](/keys/dropzoneanim/) flare are revealed when the flare is created.
 
-The figure is written in cells and stored at 256 leptons to the cell. The reveal divides it back down to whole cells and discards the remainder. Fractions are accepted on the way in but have no effect on the outcome unless they take the value across a whole cell. Anything below `1` leaves a radius of nothing.
+Only whole cells count: the value is cut down to a whole number, so `4.9` reveals 4 cells. A value from `0` up to but not including `1` reveals nothing.
 
-:::caution[A value of exactly `-1` is read as no value at all]
-The read asks for the figure with `-1` as its own marker for a missing entry and cannot tell that answer apart from a real one. `DropZoneRadius=-1` therefore leaves whatever an earlier rules layer set. Every other negative value is stored and then divided down to a negative cell count.
+:::caution[Keep `DropZoneRadius` at `0` or above]
+Exactly `-1` is read as if the key were absent, so it keeps the value an earlier rules file set. Any other value below `0` reveals nothing.
 :::

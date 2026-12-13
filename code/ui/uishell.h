@@ -11,7 +11,6 @@
 
 #include "ui/uiinput.h"
 #include "ui/uiscreen.h"
-#include "win.h"
 
 #include <array>
 #include <functional>
@@ -25,11 +24,12 @@ namespace Rml
 	class FileInterface;
 }
 
-class UIFontEngineClass;
+class UIFontRegistryClass;
 class UIRmlRenderClass;
 class UIRmlSystemClass;
 class UIViewClass;
 class UIShellHostClass;
+struct WindowEvent;
 
 using UIServiceCallback = std::function<bool(void)>;
 
@@ -50,7 +50,8 @@ class UIShellClass
 		void Serve_Shown_Screen(void);
 		UIResult Run_Modal(UIViewClass & view, UIServiceCallback const & service, bool hideparent = false);
 		UIServiceCallback const * Running_Service(void) const;
-		bool Show_Modeless(UIViewClass & view);
+		bool Show_Modeless(UIViewClass & view, bool reveal = false);
+		bool Owns_Pointer(void) const;
 		void Hide_Modeless(UIViewClass & view);
 		void Refresh(void);
 
@@ -58,11 +59,12 @@ class UIShellClass
 		void Play_Click(void);
 
 		void On_Video_Change(void);
-		void On_Archives_Change(void);
+		void On_Archives_Change(int side);
+		std::string Side_Sheet(void) const;
 		void Tick(void);
 		void Render_Overlay(void);
 
-		bool Handle_Window_Message(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam);
+		bool Handle_Window_Event(WindowEvent const & event);
 		bool Handle_Set_Cursor(void);
 
 		Rml::Context * Rml_Context(void) const { return(Context); }
@@ -84,52 +86,43 @@ class UIShellClass
 		};
 
 		void Log(char const * format, ...);
+		void Report_Open_Error(UIViewClass const & view, char const * reason);
 		bool Active(void) const;
 		bool Documents_Visible(void) const;
 		bool Text_Input_Focused(void) const;
 		void Apply_Dimensions(void);
 		void Drop_Cached_Files(void);
-		UIPointerPosition Pointer_Position(LPARAM clientlparam) const;
+		UIPointerPosition Pointer_Position(int x, int y) const;
 		std::array<bool, UIInputStateClass::BUTTON_COUNT> Physical_Buttons(void) const;
 		int Key_Modifiers(void) const;
 		void Quarantine_Held_Input(void);
 		void Reconcile_Held_Input(void);
 		void Drop_Presses(void);
 		void Release_UI_Capture(void);
-		void Reset_Text(void);
 		bool Pointer_Owned(void) const;
 		void Apply_Cursor_Request(void);
 		void Restore_Cursor(void);
 		bool Prepare_View(UIViewClass & view);
 		void Uncover(UIViewClass * covered);
 		void Drain_Deferred(void);
-		bool Handle_Mouse_Move(LPARAM clientlparam);
-		bool Handle_Button_Down(int button, LPARAM clientlparam);
-		bool Handle_Button_Up(int button, LPARAM clientlparam);
-		bool Handle_Wheel(WPARAM wparam, LPARAM screenlparam, bool horizontal);
-		bool Handle_Key(UINT message, WPARAM wparam, LPARAM lparam);
-		bool Handle_Char(WPARAM wparam);
-		bool Feed_Text_Unit(wchar_t unit);
-		bool Feed_Text_Byte(unsigned char byte);
+		bool Handle_Input_Event(WindowEvent const & event);
+		bool Handle_Mouse_Move(int x, int y, int modifiers);
+		bool Handle_Button_Down(int button, int x, int y, int modifiers);
+		bool Handle_Button_Up(int button, int x, int y, int modifiers);
+		bool Handle_Wheel(int x, int y, float delta, bool horizontal, int modifiers);
+		bool Handle_Key(bool down, int code, bool repeat, int modifiers);
 		bool Handle_Text(char32_t code);
 
 		UIShellHostClass & Host;
 		std::unique_ptr<UIRmlSystemClass> System;
 		std::unique_ptr<Rml::FileInterface> File;
 		std::unique_ptr<UIRmlRenderClass> Render;
-		std::unique_ptr<UIFontEngineClass> Fonts;
+		std::unique_ptr<UIFontRegistryClass> Fonts;
 
 		Rml::Context * Context = nullptr;
 		bool Ready = false;
-		bool FontLoaded = false;
-		bool DialogFontTried = false;
+		int Side = -1;
 
-		std::vector<unsigned char> SystemFontData;
-
-		void Register_Fonts(void);
-		void Ensure_Dialog_Font(void);
-		void Apply_Font_Policy(void);
-		bool Load_Sheet_Font(char const * family);
 		bool Advance_Reveal(UIViewClass & view, float full, int start, float & shown);
 		void Advance_Shown_Reveal(UIViewClass & view);
 
@@ -141,10 +134,6 @@ class UIShellClass
 		UIInputStateClass Input;
 		bool TookCapture = false;
 		bool MouseInside = false;
-
-		wchar_t HighSurrogate = 0;
-		UIUTF8DecoderClass Utf8;
-		unsigned char LegacyLead = 0;
 
 		std::optional<UICursor> AppliedCursor;
 
@@ -158,9 +147,13 @@ class UIShellClass
 		float RevealWidth = 0.0f;
 		bool Revealing = false;
 		int RevealPasses = 0;
+		// A screen beside the game slides in on its own, while the game keeps calling Tick.
+		UIViewClass * ModelessRevealing = nullptr;
+		float ModelessRevealShown = 0.0f;
+		int ModelessRevealStart = 0;
+		float ModelessRevealWidth = 0.0f;
 
 		bool DevWasActive = false;
 
 		int ArtMagnification = 1;
-		float PixelRatio = 1.0f;
 };

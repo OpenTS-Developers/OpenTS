@@ -9,12 +9,18 @@ targets:
 - type: key
   id: FirepowerCrateStacks
   effect: added
+- type: key
+  id: ArmorCrateStacksAdditively
+  effect: added
+- type: key
+  id: FirepowerCrateStacksAdditively
+  effect: added
 - type: system
   id: crates
   effect: changed
 credit: [ZivDero, dkeeton]
 ---
 
-`ArmorCrateStacks=yes` and `FirepowerCrateStacks=yes` in `[CrateRules]` of `rules.ini` let an armor or firepower crate upgrade objects that a crate of the same kind already upgraded, multiplying their multiplier again each time. An upgraded collector then also keeps the drawn result instead of receiving money. Both default to `no`, which keeps each upgrade to one crate.
+`ArmorCrateStacks` and `FirepowerCrateStacks` in `[CrateRules]` of `rules.ini` let armor and firepower crates upgrade objects again at `yes`. `ArmorCrateStacksAdditively` and `FirepowerCrateStacksAdditively` in the same section make each upgrade add the corresponding `[Powerups]` entry's third field to the current multiplier at `yes`, including on the first pickup. With the additive settings disabled, each upgrade multiplies by that field.
 
 dkeeton is credited for the ts-patches crate patch that first let armor crates stack.

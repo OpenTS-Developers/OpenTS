@@ -27,4 +27,4 @@ UIResult UI_Run_Modal(UIViewClass & view, bool hideparent = false);
 
 void UI_Serve_Screen(void);
 
-void UI_On_Archives_Change(void);
+void UI_On_Archives_Change(int side);

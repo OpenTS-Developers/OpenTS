@@ -33,6 +33,7 @@
 #pragma once
 
 #include "coord.h"
+#include "prodqueue.h"
 #include "special.h"
 #include "target.h"
 
@@ -111,6 +112,9 @@ class EventClass
 			LATENCYFUDGE,
 			NETWORK_REPORT,
 			ABANDON_COUNT,
+			GRANT_CONTROL,		// Grant or withdraw shared control of the sender's units.
+			CHAT_PROOF,			// A chat line's fingerprint. Reserved: nothing sends it, and executing it changes nothing.
+			SELECTED,			// The owner selected the object, which springs its tag's "selected by player" event.
 
 			LAST_EVENT,			// one past the last event
 		};
@@ -186,15 +190,18 @@ class EventClass
 			struct {
 				RTTIType		Type;
 				int			ID;
+				std::uint8_t	Category;	// A ProdCategoryType.
 			} Specific;
 			struct {
 				RTTIType		Type;
 				int			ID;
 				int			Count;	// How many to abandon, the one in progress last.
+				std::uint8_t	Category;	// A ProdCategoryType.
 			} AbandonCount;
 			struct {
 				RTTIType		Type;
 				xCell			Where;
+				std::uint8_t	Category;	// A ProdCategoryType.
 			} Place;
 			struct {
 				int			ID;
@@ -252,10 +259,15 @@ class EventClass
 				std::uint16_t StallMilliseconds;
 			} NetworkReport;
 
+			struct {
+				unsigned char Digest[16];
+			} ChatProof;
+
 		} Data;
 
 		//-------------- Constructors ---------------------
-		EventClass(void) {Type = EMPTY;};
+		// Every byte starts at zero, so payload bytes and padding an event type leaves unused match on every machine.
+		EventClass(void) {std::memset(static_cast<void *>(this), 0, sizeof(*this)); Type = EMPTY;};
 		EventClass(int index, SpecialClass data);
 		EventClass(int index, unsigned char type, TargetClass target);
 		EventClass(int index, unsigned char type);
@@ -266,15 +278,59 @@ class EventClass
 
 		EventClass(int index, TargetClass src, MissionType mission, TargetClass target, TargetClass destination, SpeedType speed, MPHType maxspeed);
 
-		EventClass(int index, unsigned char type, RTTIType object, int id);
-		EventClass(int index, unsigned char type, RTTIType object, int id, int count);
-		EventClass(int index, unsigned char type, RTTIType object, Cell const & cell);
+		EventClass(int index, unsigned char type, ProductionQueueType queue, int id);
+		EventClass(int index, unsigned char type, ProductionQueueType queue, int id, int count);
+		EventClass(int index, unsigned char type, ProductionQueueType queue, Cell const & cell);
 		EventClass(int index, unsigned char type, int id, Cell const & cell);
 		EventClass(int index, AnimType anim, HousesType owner, Coord const & coord);
 		EventClass(int index, unsigned char type, void *ptr, unsigned int size);
 
+		// Why a received event was refused; each value has a log name in event.cpp.
+		enum class RejectReason : unsigned int {
+			InvalidType,
+			InvalidOrigin,
+			MissingOrigin,
+			InvalidAllyHouse,
+			InvalidAnimationType,
+			InvalidAnimationOwner,
+			InvalidProductionSelector,
+			InvalidSuperWeapon,
+			InvalidMission,
+			InvalidGameSpeed,
+			InvalidRemovedHouse,
+			InvalidLatencyFudge,
+			UnauthorizedSubject,
+			UnauthorizedTiming,
+			InvalidTimingArithmetic,
+			InvalidTimingValues,
+			UnschedulableTiming,
+			InvalidNetworkReport,
+			InvalidAbandonCount,
+			UnsentEvent,
+			LiveRemoval,
+			PlacementNotBuilding,
+			PlacementOffMap,
+			PlacementTooFar,
+			PlacementShrouded,
+			ProductionNotAllowed,
+			SaleNotAllowed,
+			RepairNotAllowed,
+			PowerToggleNotAllowed,
+			WallNotOwned,
+			MissionNotAllowed,
+			TargetHidden,
+			SuperWeaponOutOfRange,
+			AllianceNotAllowed,
+			InvalidGrantHouse,
+			ControlGrantNotAllowed,
+			InvalidProductionCategory,
+			Count,
+		};
+
 		// Process the event.
 		void Execute(void);
+
+		static void Reset_Announcements(void);
 
 		int operator == (EventClass & q) {
 			return(memcmp(this, &q, sizeof(q)) == 0);
@@ -282,5 +338,52 @@ class EventClass
 
 		static unsigned char EventLength[LAST_EVENT];
 		static char const * EventNames[LAST_EVENT];
+
+	private:
+		// What the sender must hold over the object an event commands.
+		enum class SubjectRule {
+			NONE,
+			OWNER,
+			COMMANDER,	// ownership or a shared control grant
+		};
+
+		bool Is_Admitted(void) const;
+		void Reject(RejectReason reason, int detail) const;
+		TechnoClass * Subject(SubjectRule & rule) const;
+		void Announce_Setting_Change(int text) const;
+
+		void Execute_POWER(void);
+		void Execute_ARCHIVE(void);
+		void Execute_ALLY(void);
+		void Execute_DESTRUCT(void);
+		void Execute_SPECIAL(void);
+		void Execute_REPAIR(void);
+		void Execute_SELL(void);
+		void Execute_SELLCELL(void);
+		void Execute_ANIMATION(void);
+		void Execute_PLACE(void);
+		void Execute_PRODUCE(void);
+		void Execute_SUSPEND(void);
+		void Execute_ABANDON(void);
+		void Execute_ABANDON_COUNT(void);
+		void Execute_PRIMARY(void);
+		void Execute_MEGAMISSION(void);
+		void Execute_IDLE(void);
+		void Execute_DEPLOY(void);
+		void Execute_SCATTER(void);
+		void Execute_SPECIAL_PLACE(void);
+		void Execute_EXIT(void);
+		void Execute_OPTIONS(void);
+		void Execute_GAMESPEED(void);
+		void Execute_RESPONSE_TIME(void);
+		void Execute_SAVEGAME(void);
+		void Execute_ADDPLAYER(void);
+		void Execute_REMOVEPLAYER(void);
+		void Execute_LATENCYFUDGE(void);
+		void Execute_TIMING(void);
+		void Execute_PROCESS_TIME(void);
+		void Execute_NETWORK_REPORT(void);
+		void Execute_GRANT_CONTROL(void);
+		void Execute_SELECTED(void);
 };
 #pragma pack(pop)

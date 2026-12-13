@@ -155,8 +155,10 @@
 #include "ccrand.h"
 #include "cell.h"
 #include "combat.h"
+#include "ctrlgroup.h"
 #include "data.h"
 #include "dbgprint.h"
+#include "detmath.h"
 #include "dialog.h"
 #include "draw.h"
 #include "dsurface.h"
@@ -185,6 +187,7 @@
 #include "scheme.h"
 #include "session.h"
 #include "shapeset.h"
+#include "side.h"
 #include "stimer.h"
 #include "sun.h"
 #include "swizzle.h"
@@ -193,6 +196,7 @@
 #include "tag.h"
 #include "team.h"
 #include "techtype.h"
+#include "tiberium.h"
 #include "tracker.h"
 #include "uicontrol.h"
 #include "unit.h"
@@ -264,7 +268,7 @@ TechnoClass::TechnoClass(HouseClass * house) :
 	PurchasePrice(0),
 	ActLike(HOUSE_NONE),
 	Cargo(),
-	Veterancy(),
+	Veterancy([this](bool silent) { On_Promoted(silent); }),
 	RadarFlashTimer(),
 	RadarPos(0,0),
 	Group(-1),
@@ -288,8 +292,6 @@ TechnoClass::TechnoClass(HouseClass * house) :
 	SinkingYOffset(0),
 	IsSinking(false),
 	IsNeedingRescue(false),
-	UnusedCooldown(0),
-	Unused1(0),
 	SightIncrease(0),
 	IsTeamRecruitable(true),
 	IsAutocreateRecruitable(true),
@@ -793,13 +795,14 @@ void TechnoClass::Init(void)
 /// <summary>
 /// Destroys the techno object and unlinks it from the game.
 /// The object gives up its house and drops out of the global techno lists that were holding
-/// it.
+/// it and out of the player's control groups.
 /// </summary>
 TechnoClass::~TechnoClass(void)
 {
 	House=0;
 	Technos.Delete(this);
 	HousePtrTracker.Delete(this);
+	ControlGroups.Remove(this);
 }
 
 
@@ -832,12 +835,12 @@ int TechnoClass::Time_To_Build(void) const
 	*/
 	double power = House->Power_Fraction();
 	if (power > 1.0) power = 1.0;
-	if (power < 1.0 && power > 0.75) power = 0.75;
-	if (power < 0.5) power = 0.5;
+	if (power < 1.0 && power > Rule->BestLowPowerBuildRateCoefficient) power = Rule->BestLowPowerBuildRateCoefficient;
+	if (power < Rule->WorstLowPowerBuildRateCoefficient) power = Rule->WorstLowPowerBuildRateCoefficient;
 	power = std::max(power, Rule->MinLowPowerProductionSpeed);
 	val /= power;
 
-	int extra = House->Factory_Count(RTTI) - 1;
+	int extra = House->Production.Factory_Count(TClass->Production_Queue()) - 1;
 	if (Rule->MultipleFactoryCap > 0) {
 		extra = std::min(extra, Rule->MultipleFactoryCap - 1);
 	}
@@ -1579,13 +1582,13 @@ void TechnoClass::Draw_Health_Bar(Point2D const & xpoint, Rect const & cliprect)
 			if (IsSelected) {
 				Draw_Shape(*LogicalSurface, *NormalDrawer, (ShapeSet const *)ObjectTypeClass::SelectShapes, powerup ? 6 : 2, xpoint, cliprect, ShapeFlags_Type(SHAPE_ALPHA|SHAPE_WIN_REL|SHAPE_CENTER));
 			}
-			offset = Point2D(-5, -24);
+			offset = UIControls.InfantryHealthBarPos;
 			health_bar_count = 8;
 		} else {
 			if (IsSelected) {
 				Draw_Shape(*LogicalSurface, *NormalDrawer, (ShapeSet const *)ObjectTypeClass::SelectShapes, (LimpetType.Any() ? 8 : 0) + (powerup ? 4 : 0) + 3, xpoint, cliprect, ShapeFlags_Type(SHAPE_ALPHA|SHAPE_WIN_REL|SHAPE_CENTER));
 			}
-			offset = Point2D(-15, -25);
+			offset = UIControls.UnitHealthBarPos;
 			health_bar_count = 17;
 		}
 
@@ -1981,6 +1984,38 @@ double TechnoClass::Area_Modify(Cell const & cell) const
 }
 
 
+/// <summary>
+/// Reports whether TargetZoneScan= lets this object choose a target outside zone, the object's
+/// movement zone. Any always allows it and Same never does. InRange allows it when the first cell
+/// of zone found searching outward from the target is within range of the weapon this object
+/// would use against the target.
+/// </summary>
+bool TechnoClass::Can_Target_Outside_Zone(TechnoClass const * object, int zone) const
+{
+	switch (TClass->TargetZoneScan) {
+		case TZST_ANY:
+			return(true);
+
+		case TZST_INRANGE: {
+			Cell const target = object->Center_Coord().As_Cell();
+			Cell const cell = Map.Nearby_Location(target, TClass->Speed, zone, TClass->MZone, false, Point2D(1, 1), true, false, false, TClass->Speed != SPEED_FLOAT, target);
+			if (cell == CELL_NONE) {
+				return(false);
+			}
+
+			WeaponDataStruct const * weapon = Get_Class_Weapon_Data(What_Weapon_Should_I_Use((AbstractClass *)object));
+			if (weapon == NULL || weapon->Weapon == NULL) {
+				return(false);
+			}
+			return(::Distance(cell, target) * CELL_LEPTON_W < weapon->Weapon->Range);
+		}
+
+		default:
+			return(false);
+	}
+}
+
+
 /***********************************************************************************************
  * TechnoClass::Evaluate_Object -- Determines score value of specified object.                 *
  *                                                                                             *
@@ -2072,7 +2107,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method, int mask, int range, Techno
 	**	zone checking is desired.
 	*/
 	Coord objectcoord = object->Center_Coord();
-	if (zone != -1 && Map.Get_Cell_Zone(objectcoord.As_Cell(), TClass->MZone, object->IsOnBridge) != zone) {
+	if (zone != -1 && Map.Get_Cell_Zone(objectcoord.As_Cell(), TClass->MZone, object->IsOnBridge) != zone && !Can_Target_Outside_Zone(object, zone)) {
 		BEnd(BENCH_EVAL_OBJECT);
 		return(false);
 	}
@@ -2164,7 +2199,9 @@ bool TechnoClass::Evaluate_Object(ThreatType method, int mask, int range, Techno
 		return(false);		// Mask failure.
 	}
 
-	if (Session.Type != GAME_NORMAL && object->House->Class->IsMultiplayPassive && !Session.Options.AttackNeutralUnits) {
+	// A weapon with no range is often only an Explodes=yes warhead, so it does not make the object armed.
+	if (Session.Type != GAME_NORMAL && object->House->Class->IsMultiplayPassive &&
+			(!Session.Options.AttackNeutralUnits || object->PrimaryWeapon == NULL || object->PrimaryWeapon->Range == 0)) {
 		BEnd(BENCH_EVAL_OBJECT);
 		return(false);
 	}
@@ -2225,11 +2262,9 @@ bool TechnoClass::Evaluate_Object(ThreatType method, int mask, int range, Techno
 	**	if the building is not aggressive. That is, unless it is part of a team. A team
 	**	is allowed to pick any target it so chooses.
 	*/
-	// A weapon that reaches nowhere leaves the building as harmless as an unarmed one.
 	if ((!Is_Foot() || !((FootClass *)this)->Team != NULL) &&
 			House->Is_Human_Player() && !object->Considered_Vehicle() &&
-			otype == RTTI_BUILDING &&
-			(object->PrimaryWeapon == NULL || object->PrimaryWeapon->Range == 0)) {
+			otype == RTTI_BUILDING && object->PrimaryWeapon == NULL) {
 
 		if (!engineer) {
 			BEnd(BENCH_EVAL_OBJECT);
@@ -2996,7 +3031,7 @@ void TechnoClass::AI(void)
 		}
 	}
 
-	if (!House->Is_Human_Player() && TarCom != NULL && House->Is_Ally(TarCom)) {
+	if (!House->Is_Human_Player() && TarCom != NULL && House->Is_Ally(TarCom) && Combat_Damage() >= 0) {
 		if (RTTI != RTTI_AIRCRAFT && (RTTI != RTTI_INFANTRY || !((InfantryClass *)this)->Class->IsEngineer)) {
 			Assign_Target(NULL);
 		}
@@ -3034,10 +3069,6 @@ void TechnoClass::AI(void)
 	}
 
 	Door.AI();
-
-	if (UnusedCooldown) {
-		UnusedCooldown--;
-	}
 
 	Cargo.AI();
 
@@ -3191,7 +3222,7 @@ void TechnoClass::AI(void)
 				for (int i = 0; i < Anims.Count(); i++) {
 					AnimClass * anim = Anims[i];
 					if (anim != NULL && anim->xObject == this && anim->Class == Rule->EMPulseSparkles) {
-						anim->Loops = 0;
+						anim->Stage.Loops = 0;
 					}
 				}
 			} else if (Is_Foot()) {
@@ -3209,7 +3240,7 @@ void TechnoClass::AI(void)
 				for (int i = 0; i < Anims.Count(); i++) {
 					AnimClass * anim = Anims[i];
 					if (anim != NULL && anim->xObject == this && anim->Class == Rule->EMPulseSparkles) {
-						anim->Loops = 0;
+						anim->Stage.Loops = 0;
 					}
 				}
 			}
@@ -3472,9 +3503,11 @@ bool TechnoClass::Select(void)
 		/*
 		**	Speak a confirmation of selection.
 		*/
-		if (House->Is_Player_Control() && AllowVoice) {
-			if (Tag != NULL) {
-				Tag->Spring(TEVENT_SELECTED, this);
+		if (House->Is_Player_Commanded() && AllowVoice) {
+			// A shared control commander hears the unit, but only its owner springs the trigger,
+			// through an event so that every machine and a replay spring it on the same frame.
+			if (Tag != NULL && House->Is_Player_Control()) {
+				OutList.push_back(EventClass(House->HeapID, EventClass::SELECTED, TargetClass(this)));
 			}
 			Response_Select();
 		}
@@ -3864,7 +3897,7 @@ void TechnoClass::Laser_Zap(AbstractClass * target, int which, WeaponTypeClass c
 		((BuildingClass *)this)->IsCharging = false;
 	}
 
-	new LaserDrawClass(source, dest, zadjust, true, weapon->LaserInnerColor, weapon->LaserOuterColor, weapon->LaserOuterSpread, duration, false, false, 1.0, 0.0);
+	new LaserDrawClass(source, dest, zadjust, weapon->LaserInnerColor, weapon->LaserOuterColor, weapon->LaserOuterSpread, duration, false, false, 1.0, 0.0);
 	new WaveClass(source, dest, this, weapon->IsBigLaser ? WAVE_BIG_LASER : WAVE_LASER, (TechnoClass *)target);
 }
 
@@ -3889,7 +3922,7 @@ DirType TechnoClass::Barrel_Pitch(AbstractClass * target) const
 		if (bullet != NULL && bullet->IsFloater) {
 			gravity = Get_Floater_Gravity();
 		}
-		if (!Calculate_Projectile_Pitch(Should_Use_High_Arc(0), weapon->MaxSpeed, std::sqrt(pow(coord.X, 2) + pow(coord.Y, 2)), coord.Z, gravity, pitch)) {
+		if (!Calculate_Projectile_Pitch(Should_Use_High_Arc(0), weapon->MaxSpeed, std::sqrt(DetMath::pow(coord.X, 2) + DetMath::pow(coord.Y, 2)), coord.Z, gravity, pitch)) {
 			pitch = DIR_NW;
 		}
 	}
@@ -3939,6 +3972,16 @@ BulletClass * TechnoClass::Fire_At(AbstractClass * target, int which)
 	**	Perform a quick legality check to see if firing can occur.
 	*/
 	if (Debug_Map || target == NULL) {
+		return(NULL);
+	}
+
+	if (weapon->IsSuicide) {
+		if (weapon->IsDeleteOnSuicide) {
+			Delete_Me();
+		} else {
+			int damage = TClass->MaxStrength;
+			Take_Damage(damage, 0, Rule->C4Warhead, nullptr, true);
+		}
 		return(NULL);
 	}
 
@@ -4035,7 +4078,7 @@ BulletClass * TechnoClass::Fire_At(AbstractClass * target, int which)
 				fire_coord = Center_Coord();
 			}
 		} else {
-			dir = std::atan2((double)-displacement.Y, (double)displacement.X);
+			dir = DetMath::atan2((double)-displacement.Y, (double)displacement.X);
 		}
 
 		if (max_speed > displacement.Length() / 2) {
@@ -4052,7 +4095,7 @@ BulletClass * TechnoClass::Fire_At(AbstractClass * target, int which)
 		velocity.Set_Yaw(dir);
 		velocity.Set_Speed((double)max_speed);
 
-		DirType pitch((DirType(DIR_E)-DirType(DIR_STEP_256)).As_Int());
+		DirType pitch((DirType(DIR_E)-DirType(1)).As_Int());
 		bool valid_arc = true;
 		if (bullet->Class->IsArcing) {
 			double gravity = Rule->Gravity;
@@ -4081,7 +4124,7 @@ BulletClass * TechnoClass::Fire_At(AbstractClass * target, int which)
 				if (planar < 0.05) {
 					planar = 0.05;
 				}
-				double angle = std::atan2f((double)abs_z - y, planar);
+				double angle = DetMath::atan2f((double)abs_z - y, planar);
 				if (displacement.Z < 0) {
 					angle = -angle;
 				}
@@ -4154,7 +4197,7 @@ BulletClass * TechnoClass::Fire_At(AbstractClass * target, int which)
 					AnimClass * anim = new AnimClass(a, anim_coord);
 					if (RTTI == RTTI_BUILDING) {
 						int zadjust = (anim_coord.Y - Render_Coord().Y) / -4;
-						anim->ZAdjust = std::min(zadjust, 0);
+						anim->Draw.ZAdjust = std::min(zadjust, 0);
 					}
 					if (anim != NULL && RTTI != RTTI_BUILDING) {
 						anim->Attach_To(this);
@@ -4307,7 +4350,7 @@ ActionType TechnoClass::What_Action(ObjectClass const * object, bool disallow_fo
 		**	object cannot do anything special with itself, then just return with
 		**	the no action flag.
 		*/
-		if (object == this && CurrentObject.Count() == 1 && House->Is_Player_Control()) {
+		if (object == this && CurrentObject.Count() == 1 && House->Is_Player_Commanded()) {
 			return(ACTION_SELF);
 		}
 
@@ -4330,7 +4373,7 @@ ActionType TechnoClass::What_Action(ObjectClass const * object, bool disallow_fo
 		**	Special guard area mission is possible if both the control and the
 		**	alt keys are held down.
 		*/
-		if (House->Is_Player_Control() && ctrldown && altdown && Can_Player_Move()) {
+		if (House->Is_Player_Commanded() && ctrldown && altdown && Can_Player_Move()) {
 			return(ACTION_GUARD_AREA);
 		}
 
@@ -4338,7 +4381,7 @@ ActionType TechnoClass::What_Action(ObjectClass const * object, bool disallow_fo
 		**	Special override to force a move regardless of what is occupying the location.
 		*/
 		if (altdown) {
-			if (House->Is_Player_Control() && Can_Player_Move()) {
+			if (House->Is_Player_Commanded() && Can_Player_Move()) {
 				return(ACTION_MOVE);
 			}
 		}
@@ -4348,7 +4391,7 @@ ActionType TechnoClass::What_Action(ObjectClass const * object, bool disallow_fo
 		**	is held down.
 		*/
 		if (shiftdown) {
-			if (House->Is_Player_Control() && !IsALoaner) {
+			if (House->Is_Player_Commanded() && !IsALoaner) {
 				return(ACTION_TOGGLE_SELECT);
 			}
 		}
@@ -4357,7 +4400,7 @@ ActionType TechnoClass::What_Action(ObjectClass const * object, bool disallow_fo
 		**	If firing is possible and legal, then return this action potential.
 		*/
 		TechnoTypeClass const * ttype = TClass;
-		if (object->Not_Underground() && House->Is_Player_Control() && (ctrldown || !House->Is_Ally(object)) && (ctrldown || object->Class_Of()->IsLegalTarget || (Rule->IsTreeTarget && object->RTTI == RTTI_TERRAIN))) {
+		if (object->Not_Underground() && House->Is_Player_Commanded() && (ctrldown || !House->Is_Ally(object)) && (ctrldown || object->Class_Of()->IsLegalTarget || (Rule->IsTreeTarget && object->RTTI == RTTI_TERRAIN))) {
 
 			if (Is_Weapon_Equipped() ||
 					(RTTI == RTTI_INFANTRY &&
@@ -4383,7 +4426,7 @@ ActionType TechnoClass::What_Action(ObjectClass const * object, bool disallow_fo
 		/*
 		**	Possibly try to select the specified object, if that is warranted.
 		*/
-		if (!Is_Weapon_Equipped() || !House->Is_Player_Control() || object->Owner() == Owner()) {
+		if (!Is_Weapon_Equipped() || !House->Is_Player_Commanded() || object->Owner() == Owner()) {
 			if ((!IsALoaner || !IsOwnedByPlayer) && object->Class_Of()->IsSelectable && !object->IsSelected) {
 				return(ACTION_SELECT);
 			}
@@ -4458,7 +4501,7 @@ ActionType TechnoClass::What_Action(Cell const & cell, bool check_fog, bool disa
 	 * waypoint patrol.
 	 */
 	bool renovator = Is_Renovator();
-	if (House->Is_Player_Control() && ((ctrldown && altdown) || IsOnWaypointPatrol) && Can_Player_Move() && (Can_Player_Fire() || renovator)) {
+	if (House->Is_Player_Commanded() && ((ctrldown && altdown) || IsOnWaypointPatrol) && Can_Player_Move() && (Can_Player_Fire() || renovator)) {
 		if (PlayerPtr->Waypoint_At(cell) != NULL || IsOnWaypointPatrol) {
 			return(ACTION_PATROL_WAYPOINT);
 		}
@@ -4468,7 +4511,7 @@ ActionType TechnoClass::What_Action(Cell const & cell, bool check_fog, bool disa
 	/*
 	**	If firing is possible and legal, then return this action potential.
 	*/
-	if (House->Is_Player_Control() && Get_Class_Weapon_Data(0)->Weapon != NULL) {
+	if (House->Is_Player_Commanded() && Get_Class_Weapon_Data(0)->Weapon != NULL) {
 
 		bool destroyable = Map[cell].Is_Tile_Destroyable_Cliff();
 		if (destroyable) {
@@ -4500,7 +4543,7 @@ ActionType TechnoClass::What_Action(Cell const & cell, bool check_fog, bool disa
 	**	If the object can enter the cell specified, then allow
 	**	movement to it.
 	*/
-	if (House->Is_Player_Control() && (Can_Player_Move() || Is_Move_Override())) {
+	if (House->Is_Player_Commanded() && (Can_Player_Move() || Is_Move_Override())) {
 
 		if (!Map.In_Local_Radar(cell, true)) {
 			return(ACTION_NOMOVE);
@@ -4557,7 +4600,7 @@ ActionType TechnoClass::What_Action(Cell const & cell, bool check_fog, bool disa
  *=============================================================================================*/
 bool TechnoClass::Can_Player_Move(void) const
 {
-	if (House->Is_Player_Control() && !Is_Immobilized()) {
+	if (House->Is_Player_Commanded() && !Is_Immobilized()) {
 		return(true);
 	}
 	return(false);
@@ -4662,7 +4705,7 @@ bool TechnoClass::Can_Deploy_Now(void) const
  *=============================================================================================*/
 bool TechnoClass::Can_Player_Fire(void) const
 {
-	if (House->Is_Player_Control() && PrimaryWeapon != NULL && !Is_Immobilized()) {
+	if (House->Is_Player_Commanded() && PrimaryWeapon != NULL && !Is_Immobilized()) {
 		return(true);
 	}
 	return(false);
@@ -4970,6 +5013,15 @@ void TechnoClass::Set_Owner(HouseClass * newowner)
  *=============================================================================================*/
 ResultType TechnoClass::Take_Damage(int & damage, int distance, WarheadTypeClass const * warhead, TechnoClass * source, bool forced, bool no_crew)
 {
+	if (!Should_Take_Damage(source, warhead)) {
+		return(RESULT_NONE);
+	}
+
+	UnitClass const * unit = dynamic_cast<UnitClass const *>(this);
+	if (unit != nullptr && unit->DeathCounter >= 0) {
+		return(RESULT_NONE);
+	}
+
 	bool negative = damage < 0;
 
 	/*
@@ -5182,8 +5234,8 @@ ResultType TechnoClass::Take_Damage(int & damage, int distance, WarheadTypeClass
 			 * Half-strength transition may trigger a feedback voice response.
 			 */
 			TechnoTypeClass const * ttype = TClass;
-			if (ttype->VoiceFeedback.Count() > 0 && Scen->RandomNumber(0, 99) < 30) {
-				VocType voc = (VocType)ttype->VoiceFeedback.Pick(Scen->RandomNumber());
+			if (ttype->VoiceFeedback.Count() > 0 && Sim_Random_Pick(0, 99) < 30) {
+				VocType voc = (VocType)ttype->VoiceFeedback.Pick(NonCriticalRandomNumber());
 				Sound_Effect(voc, Center_Coord());
 			}
 			break;
@@ -5258,7 +5310,7 @@ ResultType TechnoClass::Take_Damage(int & damage, int distance, WarheadTypeClass
 					bool retaliate = In_Range(target, which);
 					if (!retaliate) {
 						if (House->Is_Human_Player()) {
-							retaliate = ((double)(int)Distance(target->Center_Coord()) <= ((double)TClass->SightRange + 0.5) * CELL_LEPTON);
+							retaliate = ((double)(int)Distance(target->Center_Coord()) <= ((double)Get_Sight_Range() + 0.5) * CELL_LEPTON);
 						} else {
 							retaliate = true;
 						}
@@ -5359,37 +5411,27 @@ void TechnoClass::Record_The_Kill(TechnoClass * source)
 					}
 
 					if (source != NULL) {
-						if (Session.Type == GAME_INTERNET) {
-							source->House->DestroyedBuildings->Increment_Unit_Total(((BuildingClass*)this)->Class->HeapID);
-						}
+						source->House->DestroyedBuildings->Increment_Unit_Total(((BuildingClass*)this)->Class->HeapID);
 						source->House->BuildingsKilled[Owner()]++;
-					}
-
-					/*
-					**	If the map is displaying the multiplayer player names & their
-					** # of kills, tell it to redraw.
-					*/
-					if (Map.Is_Player_Names()) {
-						Map.Redraw_Radar(false);
 					}
 				}
 			}
 			break;
 
 		case RTTI_AIRCRAFT:
-			if (source != NULL && Session.Type == GAME_INTERNET) {
+			if (source != NULL) {
 				source->House->DestroyedAircraft->Increment_Unit_Total(((AircraftClass*)this)->Class->HeapID);
 				total_recorded++;
 			}
 			//Fall through.....
 		case RTTI_INFANTRY:
-			if (source != NULL && !total_recorded && Session.Type == GAME_INTERNET) {
+			if (source != NULL && !total_recorded) {
 				source->House->DestroyedInfantry->Increment_Unit_Total(((InfantryClass*)this)->Class->HeapID);
 				total_recorded++;
 			}
 			//Fall through.....
 		case RTTI_UNIT:
-			if (source != NULL && !total_recorded && Session.Type == GAME_INTERNET) {
+			if (source != NULL && !total_recorded) {
 				source->House->DestroyedUnits->Increment_Unit_Total(((UnitClass*)this)->Class->HeapID);
 				total_recorded++;
 			}
@@ -5397,14 +5439,6 @@ void TechnoClass::Record_The_Kill(TechnoClass * source)
 
 			House->UnitsLost++;
 			if (source != NULL) source->House->UnitsKilled[Owner()]++;
-
-			/*
-			**	If the map is displaying the multiplayer player names & their
-			** # of kills, tell it to redraw.
-			*/
-			if (Map.Is_Player_Names()) {
-				Map.Redraw_Radar(false);
-			}
 			break;
 
 		default:
@@ -5479,7 +5513,8 @@ void TechnoClass::Do_Uncloak(bool silent)
 		CloakingDevice.Set_Rate(TClass->CloakingSpeed);
 		CloakingDevice.Set_Step(-1);
 		if (!silent) {
-			Sound_Effect(Rule->CloakSound, PositionCoord);
+			VocType uncloak_sound = TClass->UncloakSound != VOC_NONE ? TClass->UncloakSound : Rule->CloakSound;
+			Sound_Effect(uncloak_sound, PositionCoord);
 		}
 	}
 }
@@ -5508,7 +5543,8 @@ void TechnoClass::Do_Cloak(bool silent)
 		CloakingDevice.Set_Rate(TClass->CloakingSpeed);
 		CloakingDevice.Set_Step(1);
 		if (!silent) {
-			Sound_Effect(Rule->CloakSound, PositionCoord);
+			VocType cloak_sound = TClass->CloakSound != VOC_NONE ? TClass->CloakSound : Rule->CloakSound;
+			Sound_Effect(cloak_sound, PositionCoord);
 		}
 	}
 }
@@ -5556,8 +5592,16 @@ void TechnoClass::Do_Shimmer(void)
  *=============================================================================================*/
 VisualType TechnoClass::Visual_Character(bool raw, HouseClass const * house) const
 {
-	if (TClass->IsInvisible && IsOwnedByPlayer) return(VISUAL_NORMAL);
-	if (TClass->IsInvisible && !IsOwnedByPlayer && !Debug_Map) return(VISUAL_HIDDEN);
+	if (TClass->IsInvisible) {
+		if (raw) {
+			// The simulation uses this result, so it must depend on the observing house and never on
+			// the local player.
+			if (house != NULL) return((house == House) ? VISUAL_NORMAL : VISUAL_HIDDEN);
+		} else {
+			if (IsOwnedByPlayer) return(VISUAL_NORMAL);
+			if (!Debug_Map) return(VISUAL_HIDDEN);
+		}
+	}
 
 	/*
 	**	When uncloaked or in map editor mode, always draw the object normally.
@@ -5978,7 +6022,7 @@ int TechnoClass::Get_Z_Adjust(void) const
  *   07/08/1995 JLB : Created.                                                                 *
  *   01/11/1996 JLB : Added rotation and scaling.                                              *
  *=============================================================================================*/
-void TechnoClass::Techno_Draw_Object(ShapeSet const * shapefile, int shapenum, Point2D const & xdrawpoint, Rect const & rect, Dir256 rotation, int scale, int xzadjust, ZGradientType zgrad, bool zwrite, int brightness, ShapeSet const * zshapefile, int zshapenum, Point2D zoff, ShapeFlags_Type negflags) const
+void TechnoClass::Techno_Draw_Object(ShapeSet const * shapefile, int shapenum, Point2D const & xdrawpoint, Rect const & rect, Dir256 rotation, int scale, int xzadjust, ZGradientType zgrad, bool zwrite, int brightness, DepthShapeClass * zshape, Point2D zoff, ShapeFlags_Type negflags) const
 {
 	if (shapefile != NULL) {
 		bool shadow = DrawShapeShadows;
@@ -6103,7 +6147,7 @@ void TechnoClass::Techno_Draw_Object(ShapeSet const * shapefile, int shapenum, P
 
 		switch (visual) {
 			case VISUAL_NORMAL:
-				Draw_Shape(*LogicalSurface, *converter, shapefile, shapenum, drawpoint, rect, ShapeFlags_Type(flags|SHAPE_CENTER|SHAPE_WIN_REL), NULL, zadjust - 2, zgrad, brightness, zshapefile, zshapenum, zoff);
+				Draw_Shape(*LogicalSurface, *converter, shapefile, shapenum, drawpoint, rect, ShapeFlags_Type(flags|SHAPE_CENTER|SHAPE_WIN_REL), NULL, zadjust - 2, zgrad, brightness, zshape, zoff);
 				if (shadow) {
 					zadjust = -2 - TacticalMap->Z_Lepton_To_Pixel(Height);
 					if (IsInTransport) {
@@ -6114,7 +6158,7 @@ void TechnoClass::Techno_Draw_Object(ShapeSet const * shapefile, int shapenum, P
 				break;
 
 			case VISUAL_INDISTINCT:
-				Draw_Shape(*LogicalSurface, *converter, shapefile, shapenum, drawpoint, rect, ShapeFlags_Type(flags|SHAPE_CENTER|SHAPE_WIN_REL), NULL, zadjust - 2, zgrad, brightness, zshapefile, zshapenum, zoff);
+				Draw_Shape(*LogicalSurface, *converter, shapefile, shapenum, drawpoint, rect, ShapeFlags_Type(flags|SHAPE_CENTER|SHAPE_WIN_REL), NULL, zadjust - 2, zgrad, brightness, zshape, zoff);
 				if (DrawShapeShadows) {
 					zadjust = -2 - TacticalMap->Z_Lepton_To_Pixel(Height);
 					flags = ShapeFlags_Type(flags & ~SHAPE_TRANSLUCENT75);
@@ -6127,11 +6171,11 @@ void TechnoClass::Techno_Draw_Object(ShapeSet const * shapefile, int shapenum, P
 
 			case VISUAL_DARKEN:
 			case VISUAL_RIPPLE:
-				Draw_Shape(*LogicalSurface, *converter, shapefile, shapenum, drawpoint, rect, ShapeFlags_Type(flags|SHAPE_CENTER|SHAPE_WIN_REL), NULL, zadjust - 2, zgrad, brightness, zshapefile, zshapenum, zoff);
+				Draw_Shape(*LogicalSurface, *converter, shapefile, shapenum, drawpoint, rect, ShapeFlags_Type(flags|SHAPE_CENTER|SHAPE_WIN_REL), NULL, zadjust - 2, zgrad, brightness, zshape, zoff);
 				break;
 
 			case VISUAL_SHADOWY:
-				Draw_Shape(*LogicalSurface, *converter, shapefile, shapenum, drawpoint, rect, ShapeFlags_Type(flags|SHAPE_CENTER|SHAPE_WIN_REL), NULL, zadjust - 2, zgrad, brightness, zshapefile, zshapenum, zoff);
+				Draw_Shape(*LogicalSurface, *converter, shapefile, shapenum, drawpoint, rect, ShapeFlags_Type(flags|SHAPE_CENTER|SHAPE_WIN_REL), NULL, zadjust - 2, zgrad, brightness, zshape, zoff);
 				break;
 		}
 	}
@@ -6589,15 +6633,11 @@ InfantryTypeClass const * TechnoClass::Crew_Type(void) const
 	**	minigunner. Certain buildings, especially neutral ones, tend to have
 	**	civilians exit them instead.
 	*/
-	InfantryTypeClass const * infantry = Rule->Crew;
-	if (House->Class->Side != SIDE_NONE) {
-		if (Is_Weapon_Equipped() && Percent_Chance(15)) {
-			infantry = Rule->Technician;
-		}
-	} else {
-		infantry = Rule->Technician;
+	SideClass const * side = House->Acted_Side();
+	if (House->Class->Side == SIDE_NONE || (Is_Weapon_Equipped() && Percent_Chance(15))) {
+		return((side != nullptr && side->Technician != nullptr) ? side->Technician : Rule->Technician);
 	}
-	return(infantry);
+	return((side != nullptr && side->Crew != nullptr) ? side->Crew : Rule->Crew);
 }
 
 
@@ -7600,6 +7640,9 @@ void TechnoClass::Draw_Pips(Point2D const & bottomleft, Point2D const & center, 
 	**	pip color represents the type of occupant.
 	*/
 	if (TClass->Max_Passengers() > 0) {
+
+		// TODO: Reconcile with RA2, which fills the row from its far end and draws a vehicle
+		// passenger as one blue pip followed by a red pip for each further unit of Size.
 		ObjectClass const * object = Cargo.Attached_Object();
 		int remaining = (object != NULL) ? object->TClass->Size : 0;
 
@@ -7705,17 +7748,17 @@ void TechnoClass::Draw_Pips(Point2D const & bottomleft, Point2D const & center, 
 	**	Display what group this unit belongs to. This corresponds to the team
 	**	number assigned with the <CTRL> key.
 	*/
-	if (Group >= 0 && Group < 10) {
-		int yval = -1;
-		int group = Group+1;
+	int control_group = ControlGroups.Group_Of(this);
+	if (control_group >= 0 && control_group < ControlGroupsClass::COUNT) {
+		int group = control_group+1;
 
-		if (Class_Of()->Max_Pips()) yval -= 4;
 		if (group == 10) group = 0;
 
 		char group_text[12];
 		sprintf(group_text, "%d", group < 10 ? group : 0);
 
-		Plain_Text_Print(group_text, *LogicalSurface, rect, bottomleft + Point2D(-4, yval-3), WHITE, TBLACK, TextPrintType(TPF_FULLSHADOW|TPF_EFNT), 0, 1);
+		Point2D offset = UIControls.Group_Number_Offset(RTTI, Class_Of()->Max_Pips() != 0);
+		Plain_Text_Print(group_text, *LogicalSurface, rect, bottomleft + offset, WHITE, TBLACK, TextPrintType(TPF_FULLSHADOW|TPF_EFNT), 0, 1);
 	}
 }
 
@@ -7895,6 +7938,10 @@ Cell TechnoClass::Find_Exit_Cell(TechnoClass const *) const
  *=============================================================================================*/
 int TechnoClass::Refund_Amount(void) const
 {
+	if (TClass->Soylent >= 0) {
+		return(TClass->Soylent);
+	}
+
 	int cost = TClass->Cost_Of(House);
 
 	if (House->Is_Human_Player()) {
@@ -7925,6 +7972,9 @@ int TechnoClass::Anti_Air(void) const
 	if (Is_Weapon_Equipped()) {
 
 		WeaponTypeClass const * weapon = PrimaryWeapon;
+		if (!weapon->Bullet->IsAntiAircraft && SecondaryWeapon != NULL) {
+			weapon = SecondaryWeapon;
+		}
 		BulletTypeClass const * bullet = weapon->Bullet;
 		WarheadTypeClass const * warhead = weapon->WarheadPtr;
 
@@ -8024,11 +8074,6 @@ int TechnoClass::Anti_Infantry(void) const
  *                                                                                             *
  *    This routine will reveal the map around this object.                                     *
  *                                                                                             *
- * INPUT:   incremental -- This parameter can enable a more efficient map reveal logic.        *
- *                         If it is absolutely known that the object has only moved one        *
- *                         cell from its previous location that it performed a Look() at,      *
- *                         then set this parameter to TRUE. It will only perform the look      *
- *                         check on the perimeter cells.                                       *
  *                                                                                             *
  * OUTPUT:  none                                                                               *
  *                                                                                             *
@@ -8037,29 +8082,25 @@ int TechnoClass::Anti_Infantry(void) const
  * HISTORY:                                                                                    *
  *   03/14/1996 JLB : Created.                                                                 *
  *=============================================================================================*/
-void TechnoClass::Look(bool incremental, bool dontmap)
+void TechnoClass::Look(bool dontmap)
 {
-	assert(!IsInLimbo);
+	if (IsInLimbo) {
+		return;
+	}
 
 	if (IsLocked && (!House->Class->IsMultiplayPassive || Session.Type == GAME_NORMAL)) {
 		int sight_increase = 10 * (Get_Coord().Z / Rule->LeptonsPerSightIncrease);
-		if (sight_increase > SightIncrease) {
-			incremental = false;
-		}
 		SightIncrease = sight_increase;
 
-		int sight_range = TClass->SightRange * (SightIncrease * 0.01 + 1.0);
-		if (Has_Ability(ABILITY_SIGHT) && Rule->VeteranSight != 0.0) {
-			sight_range *= Rule->VeteranSight + 1;
-		}
+		int sight_range = Get_Sight_Range_Total(true);
 
 		if (sight_range) {
-			Map.Sight_From(PositionCoord, sight_range, House, incremental, dontmap);
+			Map.Sight_From(PositionCoord, sight_range, House, dontmap);
 
 			for (int index = 0; index < Houses.Count(); index++) {
 				HouseClass * limpet_owner = Houses[index];
 				if (limpet_owner != House && LimpetType[limpet_owner]) {
-					Map.Sight_From(PositionCoord, sight_range, limpet_owner, incremental, dontmap);
+					Map.Sight_From(PositionCoord, sight_range, limpet_owner, dontmap);
 				}
 			}
 		}
@@ -8086,8 +8127,8 @@ void TechnoClass::Rock(Coord const & coord, float force)
 		Vector3 vec2 = vec1;
 
 		float theta = PrimaryFacing.Current().As_Radian();
-		double sangle = std::sin(theta);
-		double cangle = std::cos(theta);
+		double sangle = DetMath::sin(theta);
+		double cangle = DetMath::cos(theta);
 
 		float dist1 = vec1.Length();
 
@@ -8249,8 +8290,8 @@ Coord TechnoClass::Predict_Target_Coord(void) const
 				if (weapon != NULL) {
 					int travel = (distance / (weapon->MaxSpeed * 0.9) * speed);
 					double dir = unit->PrimaryFacing.Current().As_Radian();
-					coord.Y -= std::sin(dir) * travel;
-					coord.X += std::cos(dir) * travel;
+					coord.Y -= DetMath::sin(dir) * travel;
+					coord.X += DetMath::cos(dir) * travel;
 				}
 			}
 		}
@@ -8363,8 +8404,6 @@ void TechnoClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsOwnedByPlayer);
 	stream.Serialize(DiscoveredBy);
 	stream.Serialize(IsALemon);
-	stream.Serialize(UnusedCooldown);
-	stream.Serialize(Unused1);
 	stream.Serialize(SightIncrease);
 	stream.Serialize(IsTeamRecruitable);
 	stream.Serialize(IsAutocreateRecruitable);
@@ -8395,27 +8434,58 @@ void TechnoClass::Serialize(SaveStreamClass & stream)
 void TechnoClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
-	crc(Group);
 	crc(ActLike);
+	crc(Cargo.How_Many());
+	if (Cargo.Attached_Object() != NULL) crc(Cargo.Attached_Object()->Fetch_ID());
+	crc(Veterancy.Get_Experience());
 	crc(ArmorBias);
 	crc(FirepowerBias);
 	crc((int)IdleTimer);
 	SpiedBy.Compute_CRC(crc);
+	crc(Group);
+	if (ArchivedTarget != NULL) crc(ArchivedTarget->Fetch_ID());
+	if (House != NULL) crc(House->Fetch_ID());
 	crc(Cloak);
+	crc(CloakingDevice.Fetch_Stage());
+	crc(CloakingDevice.Fetch_Rate());
+	crc(CloakingDevice.Fetch_Step());
 	crc((int)CloakDelay);
 	crc(PredatorOffset);
+	if (TarCom != NULL) crc(TarCom->Fetch_ID());
+	if (SuspendedTarCom != NULL) crc(SuspendedTarCom->Fetch_ID());
 	crc(PitchAngle);
 	crc((int)Arm);
 	crc(Ammo);
 	crc(PurchasePrice);
-	crc(BurstIndex);
-	crc(IsBurstResetPending);
-	crc((int)BurstResetTimer);
+	for (int i = 0; i < ATTACHED_PARTICLE_COUNT; i++) {
+		if (ParticleSystems[i] != NULL) crc(ParticleSystems[i]->Fetch_ID());
+	}
+	if (Wave != NULL) crc(Wave->Fetch_ID());
 	crc(AngleRotatedSideways);
 	crc(AngleRotatedForwards);
 	crc(RockingSidewaysPerFrame);
 	crc(RockingForwardsPerFrame);
-	crc(SinkingYOffset);
+	crc((int)EnteredByInfType);
+	for (int i = 0; i < Tiberiums.Count(); i++) {
+		crc(Storage.Get_Amount(i));
+	}
+	crc(Door.Is_Count_Up_Active());
+	crc(Door.Is_Count_Down_Active());
+	crc(Door.Is_Count_Up_Complete());
+	crc(Door.Has_Ended());
+	crc(Door.Percent_Complete());
+	crc(BarrelPitch.Current().As_Int());
+	crc(BarrelPitch.Desired().As_Int());
+	crc(BarrelPitch.Turn_Arc());
+	crc(PrimaryFacing.Current().As_Int());
+	crc(PrimaryFacing.Desired().As_Int());
+	crc(PrimaryFacing.Turn_Arc());
+	crc(SecondaryFacing.Current().As_Int());
+	crc(SecondaryFacing.Desired().As_Int());
+	crc(SecondaryFacing.Turn_Arc());
+	crc(BurstIndex);
+	crc(IsBurstResetPending);
+	crc((int)BurstResetTimer);
 	crc(IsSinking);
 	crc(IsNeedingRescue);
 	crc(IsUseless);
@@ -8426,16 +8496,20 @@ void TechnoClass::Compute_CRC(CRCEngine & crc) const
 	crc(IsLocked);
 	crc(IsInRecoilState);
 	crc(IsTethered);
-	if (Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH) {
-		crc(IsOwnedByPlayer);
-	}
 	DiscoveredBy.Compute_CRC(crc);
 	crc(IsALemon);
-	crc(StunDuration);
-	crc(UnusedCooldown);
-	crc(Unused1);
 	crc(SightIncrease);
+	crc(IsTeamRecruitable);
+	crc(IsAutocreateRecruitable);
+	crc(IsInTransport);
+	crc(IsRocking);
+	if (NearbyObject != NULL) crc(NearbyObject->Fetch_ID());
+	crc(StunDuration);
 	LimpetType.Compute_CRC(crc);
+	crc(StageClass::Fetch_Stage());
+	crc(StageClass::Fetch_Rate());
+	crc(StageClass::Fetch_Step());
+	crc(LimpetSpeedFactor);
 }
 
 
@@ -8595,6 +8669,12 @@ Coord TechnoClass::Railgun_Beam_Damage(Coord & coord, AbstractClass *abstract, W
 
 	for (int j = 0; j < targets.Count(); j++) {
 		int damage = weapon->AmbientDamage;
+		if (damage > 0) {
+			damage = (int)(House->FirepowerBias * FirepowerBias * damage);
+			if (Has_Ability(ABILITY_FIREPOWER)) {
+				damage = (int)((Rule->VeteranCombat + 1.0) * damage);
+			}
+		}
 		targets[j]->Take_Damage(damage, 0, weapon->WarheadPtr, this);
 	}
 
@@ -8970,11 +9050,11 @@ void TechnoClass::Remove_Damage_Particle(void)
 
 
 /// <summary>
-/// Sends this object into the building it was waiting to enter.
-/// A unit that is sent to a repair bay, or an aircraft sent to a helipad, remembers the
-/// building it wants and asks again once it has finished moving. This routine makes that
-/// second attempt. An aircraft that only needs rearming settles for docking instead, and
-/// a building that has been destroyed in the meantime is simply forgotten.
+/// Sends this object into the building or vehicle transport it was waiting to enter.
+/// A unit sent to a repair bay or a vehicle transport, or an aircraft sent to a helipad,
+/// remembers what it wants to enter and asks again each frame until that object answers.
+/// A transport without room left for this object is given up, as is a target that has been
+/// destroyed. An aircraft that only needs rearming settles for docking instead.
 /// </summary>
 /// <returns>bool; Was the enter mission assigned?</returns>
 bool TechnoClass::Enter_Object_Nearby(void)
@@ -8984,6 +9064,16 @@ bool TechnoClass::Enter_Object_Nearby(void)
 			TechnoClass * techno = NearbyObject->As_TechnoClass();
 			if (techno != NULL) {
 				if (Transmit_Message(RADIO_HELLO, techno) == RADIO_ROGER) {
+
+					// A transport that filled up while this object waited turns it away.
+					if (techno->RTTI != RTTI_BUILDING && Transmit_Message(RADIO_CAN_LOAD, techno) != RADIO_ROGER) {
+						Transmit_Message(RADIO_OVER_OUT, techno);
+						NearbyObject = NULL;
+						Assign_Destination(NULL);
+						Enter_Idle_Mode();
+						return(true);
+					}
+
 					Assign_Mission(MISSION_ENTER);
 					Assign_Destination(techno);
 					NearbyObject = NULL;
@@ -9014,8 +9104,9 @@ bool TechnoClass::Move_To_Object_Nearby(void)
 	if (NearbyObject != NULL) {
 		if (NearbyObject->IsActive) {
 			TechnoClass * techno = NearbyObject->As_TechnoClass();
-			if (techno != NULL) {
-				Assign_Destination(&Map[Nearby_Location(techno)]);
+			Cell cell = (techno != NULL) ? Nearby_Location(techno) : CELL_NONE;
+			if (cell != CELL_NONE) {
+				Assign_Destination(&Map[cell]);
 				Assign_Mission(MISSION_MOVE);
 				return(true);
 			}
@@ -9149,4 +9240,94 @@ void TechnoClass::Set_Talker(TechnoClass * techno, TalkType bubble)
 		TalkBubbleOwner = NULL;
 		TalkBubbleTimer = 0;
 	}
+}
+
+
+/// <summary>
+/// Event callback function produced by VeterancyClass after a promotion occurs.
+/// This handles sight range changes and notifying the player for the promotion happening via sounds and visuals,
+/// if the techno being promoted is under his control.
+/// Dumbasses being promoted to rookies never notify players for their promotions.
+/// </summary>
+/// <param name="silent">Whether the player should be notified via sounds and visuals for the promotion of their technos.</param>
+void TechnoClass::On_Promoted(bool silent)
+{
+	auto new_rank = Veterancy.Get_Rank();
+
+	// force the techno to look again around itself in case sight range was changed by the promotion.
+	Look();
+	
+	if (new_rank == RANK_ROOKIE) return;
+	if (!silent) return;
+	if (!House->Is_Player_Control()) return;
+
+	auto sound = new_rank == RANK_ELITE ? Rule->UpgradeEliteSound : Rule->UpgradeVeteranSound;
+	int flash_count = new_rank == RANK_ELITE ? Rule->EliteFlashTimer : Rule->VeteranFlashTimer;
+
+	Speak(Rule->VoxUnitPromoted);
+	Sound_Effect(sound, PositionCoord);
+	FlashCount = flash_count;
+}
+
+
+/// <summary>
+/// Returns the sight range, in cells, for this object's rank, without the height bonus or
+/// the SIGHT ability multiplier.
+/// </summary>
+int TechnoClass::Get_Sight_Range() const
+{
+	int sight_range = TClass->SightRange;
+	if (Veterancy.Is_Elite()) {
+		if (TClass->EliteSightRange > 0) {
+			sight_range = TClass->EliteSightRange;
+		} else if (TClass->VeteranSightRange > 0) {
+			sight_range = TClass->VeteranSightRange;
+		}
+	} else if (Veterancy.Is_Veteran()) {
+		if (TClass->VeteranSightRange > 0) {
+			sight_range = TClass->VeteranSightRange;
+		}
+	}
+
+	return sight_range;
+}
+
+
+/// <summary>
+/// Returns the sight range, in cells, for this object's rank, multiplied by the SIGHT
+/// ability bonus when its rank grants that ability. The result is not capped at ten cells.
+/// </summary>
+/// <param name="calculate_height">Whether to apply the height bonus stored by the last look.</param>
+int TechnoClass::Get_Sight_Range_Total(bool calculate_height) const
+{
+	int sight_range = Get_Sight_Range();
+
+	if (calculate_height) {
+		sight_range *= (SightIncrease * 0.01 + 1.0);
+	}
+
+	if (Has_Ability(ABILITY_SIGHT) && Rule->VeteranSight != 0.0) {
+		sight_range *= Rule->VeteranSight + 1;
+	}
+
+	return sight_range;
+}
+
+
+/// <summary>
+/// Returns whether the warhead's alliance filter allows this object's strength to change.
+/// </summary>
+bool TechnoClass::Should_Take_Damage(const TechnoClass* source, const WarheadTypeClass* warhead)
+{
+	if (source == nullptr || warhead == nullptr) {
+		return true;
+	}
+
+	if (!warhead->IsAffectsAllies) {
+		if (source->House->Is_Ally(House)) {
+			return false;
+		}
+	}
+
+	return true;
 }

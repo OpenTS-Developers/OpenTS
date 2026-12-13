@@ -8,8 +8,13 @@ when_omitted:
   value: none
 ---
 
-Seven names are recognized, in any letter case: `MultiMissile`, `EMPulse`, `Firestorm`, `IonCannon`, `HunterSeeker`, `ChemMissile` and `DropPod`. Each selects one of [the effects the engine can deliver](/systems/superweapons/#what-each-behavior-delivers). Everything else about the weapon (its delay, its cameo, its cursor, the structure that grants it) comes from the other settings in the section. Several sections may therefore name the same behavior and remain independent weapons.
+`Type=` selects which of the engine's seven built-in effects the weapon delivers when it fires: `MultiMissile`, `EMPulse`, `Firestorm`, `IonCannon`, `HunterSeeker`, `ChemMissile` or `DropPod`, in any letter case. [What each behavior delivers](/systems/superweapons/#what-each-behavior-delivers) describes them.
 
-A name the engine does not recognize is not rejected and does not clear the value: the assignment is skipped and whatever was already in force stands. In a section that has never named a behavior, that leaves the weapon with none, and it charges, shows a cameo and can be fired while delivering nothing.
+The section's other keys set the rest: its delay, cameo, cursor and required [`AuxBuilding=`](/keys/auxbuilding/) structure. Several sections can therefore share one behavior and remain independent weapons. Two things come from elsewhere:
 
-The value is also what the [firestorm defense](/systems/superweapons/#the-firestorm-defense) needs before raising and lowering the wall does anything. The drain state machine that governs it is switched on by [`UseChargeDrain=yes`](/keys/usechargedrain/) instead.
+- A `Type=EMPulse` weapon takes its cursor from its behavior, as [`Action=`](/keys/action/#scope-superweapontype) explains.
+- A one-time `MultiMissile` or `ChemMissile` weapon fires the hard-coded weapon `MultiLauncher` or `ChemLauncher` and ignores its section's `WeaponType=`.
+
+An unrecognized name is ignored, and the section keeps the behavior it already had. A section that has never named a valid behavior has none: it charges, shows a cameo and can be fired, but firing it has no effect.
+
+Firing a `Type=Firestorm` weapon raises the [firestorm wall](/systems/superweapons/#the-firestorm-defense). Only a [`UseChargeDrain=yes`](/keys/usechargedrain/) weapon lowers it again, for example when fired a second time or when its drain runs out. Without that key, nothing lowers the wall once the first shot raises it. The stock firestorm section sets both keys.

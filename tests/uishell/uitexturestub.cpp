@@ -13,7 +13,7 @@
 int UITestSheetLookups = 0;
 
 
-UIImageResult UI_Load_Image(char const *, std::vector<unsigned char> & rgba, int & width, int & height)
+UIImageResult UI_Load_Image(char const *, std::vector<unsigned char> & rgba, int & width, int & height, bool)
 {
 	rgba.clear();
 	width = 0;
@@ -23,6 +23,13 @@ UIImageResult UI_Load_Image(char const *, std::vector<unsigned char> & rgba, int
 
 
 bool UI_Read_File(char const *, std::vector<unsigned char> & bytes)
+{
+	bytes.clear();
+	return(false);
+}
+
+
+bool UI_Read_Game_File(char const *, std::vector<unsigned char> & bytes)
 {
 	bytes.clear();
 	return(false);

@@ -64,6 +64,7 @@
 #include "cell.h"
 #include "combat.h"
 #include "convert.h"
+#include "detmath.h"
 #include "draw.h"
 #include "empulse.h"
 #include "fly.h"
@@ -125,7 +126,6 @@ BulletClass::BulletClass(void) :
 	Fuse(),
 	IsBright(false),
 	SmoothedClosure(0),
-	field_A4(true),
 	IsLaunching(true),
 	BounceCount(0),
 	TarCom(NULL),
@@ -450,7 +450,7 @@ void BulletClass::AI(void)
 		 */
 		double & rotvar = Rule->MissileROTVar;
 		double phase = ((Frame + Fetch_ID()) % TICKS_PER_SECOND) * (1.0 / TICKS_PER_SECOND);
-		int rot = (std::sin(phase * DEG_TO_RAD(360)) * rotvar + (rotvar + 1)) * Class->ROT;
+		int rot = (DetMath::sin(phase * DEG_TO_RAD(360)) * rotvar + (rotvar + 1)) * Class->ROT;
 
 		/*
 		 * Allow a sharper turn over the last cell of the approach so that the
@@ -889,7 +889,7 @@ int BulletClass::Shape_Number(void) const
 	int shapenum = 0;
 
 	if (!Class->IsFaceless) {
-		shapenum = UnitClass::BodyShape[DirType(std::atan2(-Velocity.Y, Velocity.X)).As_Dir32()];
+		shapenum = UnitClass::BodyShape[DirType(DetMath::atan2(-Velocity.Y, Velocity.X)).As_Dir32()];
 	}
 
 	if (Class->AnimLow || Class->AnimHigh) {
@@ -1446,7 +1446,6 @@ void BulletClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsBright);
 	stream.Serialize(Velocity);
 	stream.Serialize(BounceCount);
-	stream.Serialize(field_A4);
 	stream.Serialize(IsLaunching);
 	stream.Serialize(TarCom);
 	stream.Serialize(MaxSpeed);

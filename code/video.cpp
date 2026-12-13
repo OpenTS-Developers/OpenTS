@@ -17,19 +17,23 @@
 
 #include "_surface.h"
 #include "_ui.h"
+#include "_xmouse.h"
 #include "bgfxbackend.h"
 #include "dbgprint.h"
 #include "dsurface.h"
 #include "globals.h"
 #include "goptions.h"
 #include "misc.h"
+#include "sdl/sdlwindow.h"
 #include "surface.h"
 #include "ui/uishell.h"
 #include "videodirty.h"
-#include "wincursor.h"
+#include "wwmouse.h"
 
 #include <cstdint>
 #include <cstdlib>
+#include <utility>
+#include <vector>
 
 
 /*
@@ -66,6 +70,15 @@ static int _PendingHeight = 0;
 
 static std::uint64_t _PresentCount = 0;
 static std::uint64_t _FrameUploadCount = 0;
+
+
+static void Refresh_Mouse_Pointer(void)
+{
+	Refresh_Window_Arrow();
+	if (MouseCursor != NULL) {
+		((WWMouseClass *)MouseCursor)->Refresh_Pointer_Scale();
+	}
+}
 
 
 /// <summary>
@@ -179,6 +192,7 @@ bool Video_Init(NativeWindow const & window, int drawablewidth, int drawableheig
 	}
 
 	Update_Scale_Info();
+	Refresh_Mouse_Pointer();
 	Update_Present_Interval(refreshrate);
 	return(true);
 }
@@ -193,7 +207,6 @@ void Video_Shutdown(void)
 		return;
 	}
 
-	Win_Cursor_Shutdown();
 	Backend_Shutdown();
 	_Initialized = false;
 	_Dirty.Reset();
@@ -203,6 +216,16 @@ void Video_Shutdown(void)
 	_PresentSecondStart = 0;
 	_PresentCount = 0;
 	_FrameUploadCount = 0;
+}
+
+
+/// <summary>
+/// Reports whether the presenter started without a graphics API, so nothing it presents
+/// reaches the screen.
+/// </summary>
+bool Video_Renderer_Is_Null(void)
+{
+	return(_Initialized && Backend_Renderer_Is_Null());
 }
 
 
@@ -228,7 +251,7 @@ bool Video_Set_Mode(int width, int height)
 	VideoModeHeight = height;
 
 	Update_Scale_Info();
-	Win_Cursor_Refresh();
+	Refresh_Mouse_Pointer();
 	UIShell.On_Video_Change();
 	_Dirty.Invalidate_Frame();
 	return(true);
@@ -256,7 +279,7 @@ void Video_On_Resize(int drawablewidth, int drawableheight)
 	_ScaleInfo.DrawableHeight = drawableheight;
 	Backend_On_Resize(drawablewidth, drawableheight);
 	Update_Scale_Info();
-	Win_Cursor_Refresh();
+	Refresh_Mouse_Pointer();
 	UIShell.On_Video_Change();
 	Video_Mark_Overlay_Dirty();
 }
@@ -299,7 +322,7 @@ static void Present(void)
 	if (!_Initialized || _Presenting || VisibleSurface == NULL) {
 		return;
 	}
-	if (MainWindow != NULL && IsIconic(MainWindow)) {
+	if (Main_Window_Minimized()) {
 		return;
 	}
 
@@ -418,24 +441,7 @@ std::uint64_t Video_Frame_Upload_Count(void)
 
 
 /// <summary>
-/// Compares two display modes by width and then height.
-/// </summary>
-static int __cdecl Compare_Modes(void const * left, void const * right)
-{
-	int const * lhs = (int const *)left;
-	int const * rhs = (int const *)right;
-
-	if (lhs[0] != rhs[0]) {
-		return(lhs[0] - rhs[0]);
-	}
-	return(lhs[1] - rhs[1]);
-}
-
-
-/// <summary>
-/// Collects the display resolutions that fall within the given bounds.
-/// Only the sizes matter; the desktop decides the color depth, and duplicates that differ
-/// only by refresh rate are reported once.
+/// Collects the primary display's mode sizes within the given bounds, smallest first.
 /// </summary>
 /// <param name="minwidth">The narrowest mode to report.</param>
 /// <param name="minheight">The shortest mode to report.</param>
@@ -445,67 +451,21 @@ static int __cdecl Compare_Modes(void const * left, void const * right)
 /// when nothing matched.</returns>
 int * EnumDisplayModes(int minwidth, int minheight, int maxwidth, int maxheight)
 {
-	DEVMODE devmode;
-	int count = 0;
-	int capacity = 0;
-	int * modes = NULL;
+	std::vector<std::pair<int, int>> sizes = Main_Window_Fullscreen_Sizes();
+	std::erase_if(sizes, [&](std::pair<int, int> const & size) {
+		return(size.first < minwidth || size.first > maxwidth || size.second < minheight || size.second > maxheight);
+	});
 
-	for (int pass = 0; pass < 2; pass++) {
-
-		count = 0;
-
-		for (int index = 0; ; index++) {
-			memset(&devmode, 0, sizeof(devmode));
-			devmode.dmSize = sizeof(devmode);
-
-			if (!EnumDisplaySettings(NULL, index, &devmode)) {
-				break;
-			}
-
-			int width = (int)devmode.dmPelsWidth;
-			int height = (int)devmode.dmPelsHeight;
-
-			if (width < minwidth || width > maxwidth || height < minheight || height > maxheight) {
-				continue;
-			}
-
-			if (modes != NULL) {
-				// The list is being filled from a second enumeration; should it have
-				// grown since the one that sized the array, the extra modes are dropped.
-				if (count >= capacity) {
-					break;
-				}
-				modes[count * 2] = width;
-				modes[count * 2 + 1] = height;
-			}
-			count++;
-		}
-
-		if (modes != NULL) {
-			break;
-		}
-
-		if (count == 0) {
-			return(NULL);
-		}
-
-		capacity = count;
-		modes = new int[(count + 1) * 2];
+	if (sizes.empty()) {
+		return(NULL);
 	}
 
-	qsort(modes, count, sizeof(int) * 2, Compare_Modes);
-
-	// The same size is listed once per refresh rate and color depth it supports.
-	int unique = 0;
-	for (int index = 0; index < count; index++) {
-		if (unique == 0 || modes[unique * 2 - 2] != modes[index * 2] || modes[unique * 2 - 1] != modes[index * 2 + 1]) {
-			modes[unique * 2] = modes[index * 2];
-			modes[unique * 2 + 1] = modes[index * 2 + 1];
-			unique++;
-		}
+	int * modes = new int[(sizes.size() + 1) * 2];
+	for (size_t index = 0; index < sizes.size(); index++) {
+		modes[index * 2] = sizes[index].first;
+		modes[index * 2 + 1] = sizes[index].second;
 	}
-
-	modes[unique * 2] = 0;
-	modes[unique * 2 + 1] = 0;
+	modes[sizes.size() * 2] = 0;
+	modes[sizes.size() * 2 + 1] = 0;
 	return(modes);
 }

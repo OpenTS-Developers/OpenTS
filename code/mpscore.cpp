@@ -77,8 +77,6 @@ class MultiScore : public MSEngine
 		int YPos;
 		Surface * ScoreSurface;
 		MSFont * Font;
-		/// Unused
-		MSFont * UnusedFont;
 		MPlayerScoreType * Scores[MAX_PLAYERS];
 
 };
@@ -121,8 +119,7 @@ MultiScore::MultiScore(void) :
 	XPos(0),
 	YPos(0),
 	ScoreSurface(NULL),
-	Font(NULL),
-	UnusedFont(NULL)
+	Font(NULL)
 {
 
 }
@@ -264,10 +261,6 @@ void MultiScore::Deinit(void)
 		delete Font;
 		Font = NULL;
 	}
-	if (UnusedFont != NULL) {
-		delete UnusedFont;
-		UnusedFont = NULL;
-	}
 	if (ScoreSurface != NULL) {
 		delete ScoreSurface;
 		ScoreSurface = NULL;
@@ -350,7 +343,6 @@ void MultiScore::Tally_Score(void)
 	HouseClass * hptr;
 	HouseClass * hptr2;
 	int score_index;
-	int i;
 
 	Session.NumScores = 0;
 
@@ -384,6 +376,12 @@ void MultiScore::Tally_Score(void)
 		/*
 		**	Just add this player to the end of the array, if there's room
 		*/
+		// A full game on a map that makes an extra house a player has more scoring houses than rows; the later houses are left off.
+		if (Session.NumScores >= MAX_MULTI_NAMES) {
+			DebugString("MultiScore: No score row left for house %d.\n", (int)house);
+			continue;
+		}
+
 		score_index = Session.NumScores++;
 
 		/*
@@ -440,15 +438,9 @@ void MultiScore::Tally_Score(void)
 		/*
 		**	Tally up all kills for this player
 		*/
-		int kills = 0;
+		int const kills = hptr->Total_Kills();
 		int losses = 0;
 
-		for (i = 0; i < ARRAY_SIZE(hptr->UnitsKilled); i++) {
-			kills += hptr->UnitsKilled[i];
-		}
-		for (i = 0; i < ARRAY_SIZE(hptr->BuildingsKilled); i++) {
-			kills += hptr->BuildingsKilled[i];
-		}
 		Session.Score[score_index].Kills[0] = kills;
 
 		losses += hptr->UnitsLost;

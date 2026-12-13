@@ -17,7 +17,6 @@
 #include "data.h"
 #include "dbgprint.h"
 #include "globals.h"
-#include "goptions.h"
 #include "ipxmgr.h"
 #include "language/language.h"
 #include "lzopipe.h"
@@ -460,10 +459,8 @@ bool DecodePubGameopt(char * options, char * name)
 		Seed = atol(token);
 	}
 
+	// The host's speed setting, which the match does not use; the match speed is a later field.
 	token = strtok(NULL, ",");
-	if (token != NULL) {
-		Options.GameSpeed = atol(token);
-	}
 
 	token = strtok(NULL, ",");
 	if (token != NULL) {
@@ -541,7 +538,6 @@ bool DecodePubGameopt(char * options, char * name)
 		}
 	}
 
-	Scen->Scenario = -1;
 	Frame = 0;
 	Session.CommProtocol = DEFAULT_COMM_PROTOCOL;
 
@@ -713,11 +709,9 @@ void Commit_Session_Specials(void)
 /// </summary>
 void PregameSetup(void)
 {
-	Scen->Scenario = Session.Options.ScenarioIndex;
 	Frame = 0;
 	Session.NumPlayers = Session.Players.Count();
 	DebugString("Pregame setup for %d players.\n", Session.NumPlayers);
-	Options.GameSpeed = Session.Options.GameSpeed;
 	Session.CommProtocol = DEFAULT_COMM_PROTOCOL;
 	Commit_Session_Specials();
 }
@@ -848,16 +842,14 @@ void Receive_Random_Map_Preview(void)
 
 /// <summary>
 /// Sets the session's scenario information from the scenario list.
-/// This routine is used whenever the host picks a different map. If the scenario file is not
-/// on the hard drive, the player is asked for the disk that holds it, and the selection
-/// fails if that disk cannot be made available.
+/// An invalid index clears the selection. A missing scenario file leaves the previous
+/// selection unchanged and shows an error message.
 /// </summary>
-/// <param name="index">Index into the multiplayer scenario list, or -1 to clear the
-/// selection.</param>
+/// <param name="index">Index into the multiplayer scenario list.</param>
 /// <returns>bool; Was the scenario information set?</returns>
 bool Set_Scenario_Info_From_Index(int index)
 {
-	if (index == -1) {
+	if (index < 0 || index >= Session.Scenarios.Count()) {
 		Session.ScenarioFileName[0] = '\0';
 		Session.ScenarioDigest[0] = '\0';
 		Session.ScenarioFileLength = 0;
@@ -929,7 +921,7 @@ void Send_Preview_To_Guests(void)
 				Call_Back();
 
 				GlobalPacketType response = {};
-				int length = 455;
+				int length = 0;
 				unsigned short product_id;
 
 				if (Ipx.Get_Global_Message(&response, sizeof(response), &length, &sender_address, &product_id)) {
@@ -1051,7 +1043,7 @@ void CalcRandomMapDigest(char * digest, int bufsize)
 int CreateRandomMap(void)
 {
 	int result;
-	if (Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) {
+	if (Session.Is_Network_Game()) {
 		result = Do_Random_Map_Dialog(Net2Callback);
 	} else {
 		result = Do_Random_Map_Dialog(MapGen_Call_Back);

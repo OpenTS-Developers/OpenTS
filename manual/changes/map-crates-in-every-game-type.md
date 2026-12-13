@@ -4,7 +4,7 @@ category: feature
 release: 0.2.0
 breaking: true
 migration:
-- Remove the crate overlay from a multiplayer map that should not hand one out. A crate the map draws is now placed in every game type, and switching the match's Crates option off no longer removes it.
+- Remove crate overlays from multiplayer maps where you do not want placed crates. Turning off the match's Crates option does not remove them.
 targets:
 - type: system
   id: crates
@@ -15,4 +15,4 @@ targets:
 credit: [ZivDero, Rampastring]
 ---
 
-Crates a map places in its overlay layer are now kept in skirmish and network games; they used to be removed outside campaigns. The match's Crates option now controls random crates only.
+Crates a map places in its overlay layer now appear in skirmish and network games; they used to be removed from every game that was not a campaign. Turning the match's Crates option off does not remove them, because that option controls random crates only.

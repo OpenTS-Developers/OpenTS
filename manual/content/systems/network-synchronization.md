@@ -70,7 +70,7 @@ A change that shortens either setting waits until every command scheduled under 
 
 A change that lengthens the send period but shortens the look-ahead switches the send period when its event executes. The look-ahead then steps down to the target in the same way.
 
-A command scheduled for a frame that is no longer a send frame executes on the next send frame, on every machine alike. A recording stores it with that send frame's commands, still tagged with its original frame.
+A command scheduled for a frame that is no longer a send frame executes on the next send frame, on every machine alike.
 
 If the master picks another target before a staged decrease finishes, the new target replaces it. It is applied or staged from the timing in force at that moment, by the rules above.
 
@@ -84,7 +84,7 @@ Only an executed removal event changes the master. A machine that loses its conn
 
 ## Player feedback
 
-When the options dialog opens in an internet game, a disabled Connection slider shows the rung in force. The slider is mirrored, so rung 1 sits at its right end. The label beside it names the tier and the rung, such as `Fast (rung 2)`.
+The top line of the [diplomacy panel](/systems/diplomacy/) names the quality tier of the timing in force:
 
 | Rungs | Tier |
 | --- | --- |
@@ -97,10 +97,10 @@ A look-ahead longer than its rung normally uses also reads as Bad. This happens 
 
 When a timing event executes with a target in a different tier from the previous target, the message list shows "Connection quality target:" followed by the new tier. For a decrease, the message appears before the staged change takes effect.
 
-The Speed slider in the same dialog sets the game speed, which caps the [frame rate](#frame-rate).
-
 ## Compatibility
 
-`NETWORK_REPORT` is a network event that OpenTS adds, and it appears in multiplayer recordings. Every player therefore needs the same OpenTS snapshot, and a recording should be played by the snapshot that wrote it. The events that Tiberian Sun already had keep their IDs.
+`NETWORK_REPORT` is a network event that OpenTS adds, so every player needs the same OpenTS snapshot. The events that Tiberian Sun already had keep their IDs.
 
-The timing reads the measured round trips directly. `LATENCYFUDGE` keeps its event ID and its session setting so that recordings still play, but nothing sends it, and the timing does not read it.
+OpenTS 0.3.0 ignores the network games of earlier versions, and they ignore its games. Neither lists a LAN game the other hosts, and in a game a client starts across the two, the machines never connect.
+
+The timing reads the measured round trips directly. `LATENCYFUDGE` keeps its event ID and its session setting, but nothing sends it, and the timing does not read it.

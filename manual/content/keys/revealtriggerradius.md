@@ -1,12 +1,12 @@
 ---
 key: RevealTriggerRadius
-summary: Radius in cells that the reveal-around-waypoint trigger action uncovers.
+summary: Default radius in cells for the reveal-around-waypoint trigger action.
 see_also: ["system:map-visibility"]
 when_omitted:
   kind: value
   value: "5"
 ---
 
-[Reveal around waypoint...](/mapping/actions/taction-reveal-some/) is the only reader. The reveal is centered on the waypoint's own ground level, raised by the bridge height when the waypoint lies under a bridge. The [height test](/keys/revealbyheight/) that blocks a reveal behind high ground applies, so a waypoint at the foot of a cliff uncovers less than the radius names.
+The [Reveal around waypoint...](/mapping/actions/taction-reveal-some/) action uses this key when its radius field is `0` or less. When the key supplies the radius, a value of `0` or less reveals nothing.
 
-The value is a plain count of cells and shares the sight scan's cap of ten cells, so a larger value uncovers ten. The action uncovers the ground for every human player except one who has already been given full vision.
+The reveal is centered on the waypoint's ground level, raised by the bridge height when the waypoint lies under a bridge. With [`RevealByHeight=yes`](/keys/revealbyheight/), cells behind high ground stay covered unless the action line skips the height test, so a waypoint at the foot of a cliff uncovers less than the radius names.

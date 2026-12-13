@@ -1,24 +1,27 @@
 ---
 key: ActsLike
-summary: The country a scenario's house plays as, whose things its construction yard builds.
+summary: The country a campaign house builds and plans as.
 see_also: [Owner, HunterSeeker, MultiplayPassive, "system:production", "system:ai-base-building"]
 when_omitted:
   kind: computed
-  note: The house's own country, or no country at all for a country that takes no part in the multiplayer contest.
+  note: The house's own country, or no country at all for a [`MultiplayPassive=yes`](/keys/multiplaypassive/) country such as the stock `Neutral` and `Special`.
 ---
 
-The value names a country, by its identifier or by its position in the rules country list, and `<none>` names no country at all. A value naming no country is logged and leaves the default standing. Only a campaign mission reads its house records, so this is a campaign setting; outside a campaign every house acts for its own country.
+`ActsLike` makes a house build and plan as another country. Name the country by its section name, by its `Name=`, or by its position in the rules country list. `<none>` makes the house act for no country. A value that names no country leaves the default in place.
+
+Only a campaign mission reads its house records, so this is a campaign setting. Outside a campaign, every house keeps the default.
 
 ```ini title="scenario map file"
 [Special] ; a house record in the scenario's own house list
-ActsLike=Nod ; play as Nod; ActsLike=1 names the same country by position in the stock rules
+ActsLike=Nod ; ActsLike=1 names the same country in the stock rules
 ```
 
-Four things read it.
+The house uses that country for these decisions.
 
-- Every role list the computer plans from, prices, and is handed resolves to the first entry the country named here may own. The lists cover [construction yards](/keys/buildconst/), [power plants](/keys/buildpower/), [barracks](/keys/buildbarracks/), [factories](/keys/buildweapons/), [radars](/keys/buildradar/), [tech centers](/keys/buildtech/), [refineries](/keys/buildrefinery/), [harvesters](/keys/harvesterunit/), [walls](/keys/concretewalls/) and [gates](/keys/ewgates/). The candidates a [base plan](/systems/ai-base-building/) is built from are filtered on that country's [`Owner`](/keys/owner/) bit. A house acting for no country plans nothing.
-- Every object the house creates copies the value into a record of its own, which is what survives a capture. A construction yard can only put up a BuildingType whose [`Owner`](/keys/owner/) list includes the country its own copy names, so a captured yard keeps building for the country it was built by.
-- A hunter-seeker discharge creates the [`HunterSeeker`](/keys/hunterseeker/#scope-side) of the country's side.
-- An AI trigger restricted to one side runs only for a house whose country here belongs to that side.
-
-The default is the house's own country whatever it is called: a country named `GDI-Reserve` no longer inherits a country from its name. The stock `Neutral` and `Special`, and any other [`MultiplayPassive=yes`](/keys/multiplaypassive/) country, act for no country at all unless the record says otherwise.
+- **Computer base planning.** The house plans and builds from the first entry that this country may own in each of these lists: [power plants](/keys/buildpower/), [barracks](/keys/buildbarracks/), [factories](/keys/buildweapons/), [radars](/keys/buildradar/), [tech centers](/keys/buildtech/), [refineries](/keys/buildrefinery/), [walls](/keys/concretewalls/) and gates ([east-west](/keys/ewgates/) and [north-south](/keys/nsgates/)). A replacement [harvester](/keys/harvesterunit/) is the first entry this country may own, or the list's first entry when the country may own none. A [base plan](/systems/ai-base-building/) only includes structures whose [`Owner`](/keys/owner/) list names this country. The house also follows the base-building settings of this country's side. A house that acts for no country plans no base.
+- **Construction yards.** Each object the house creates keeps its own copy of the country, and keeps it when captured. A [construction yard](/keys/buildconst/) builds only BuildingTypes whose [`Owner`](/keys/owner/) list includes the country in its copy, so a captured yard keeps building for the country that built it. [`MultiMCV=yes`](/keys/multimcv/) removes this restriction.
+- **Unit crates.** When one of the house's objects collects a unit crate, a randomly chosen reward vehicle is drawn only from types this country may own.
+- **Hunter-seekers.** A hunter-seeker launched by the house is the [`HunterSeeker`](/keys/hunterseeker/#scope-side) of this country's side.
+- **Side-restricted AI triggers.** An AI trigger restricted to one side runs for the house only when this country belongs to that side.
+- **Survivors.** This country's side can set the [types and count of survivors](/systems/capture/#survivors) the house's structures leave and the types its vehicles leave.
+- **Disguises.** This country's side can set the [name and artwork](/keys/disguise/#scope-side) the house's disguised soldiers show.

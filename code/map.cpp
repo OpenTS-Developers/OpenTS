@@ -110,53 +110,10 @@
 #include <utility>
 #include <vector>
 
-Cell const MapClass::RadiusOffset[] = {
-	/* 0  */	Cell(0,0),
-	/* 1  */	Cell(1,-1),Cell(0,-1),Cell(-1,-1),Cell(-1,0),Cell(1,0),Cell(-1,1),Cell(0,1),Cell(1,1),
-	/* 2  */	Cell(-1,-2),Cell(0,-2),Cell(1,-2),Cell(-2,-1),Cell(2,-1),Cell(-2,0),Cell(2,0),Cell(-2,1),Cell(2,1),Cell(-1,2),Cell(0,2),Cell(1,2),
-	/* 3  */	Cell(-1,-3),Cell(0,-3),Cell(1,-3),Cell(-2,-2),Cell(2,-2),Cell(-3,-1),Cell(3,-1),Cell(-3,0),Cell(3,0),Cell(-3,1),Cell(3,1),Cell(-2,2),Cell(2,2),Cell(-1,3),Cell(0,3),Cell(1,3),
-	/* 4  */	Cell(-1,-4),Cell(0,-4),Cell(1,-4),Cell(-3,-3),Cell(-2,-3),Cell(2,-3),Cell(3,-3),Cell(-3,-2),Cell(3,-2),Cell(-4,-1),Cell(4,-1),Cell(-4,0),Cell(4,0),Cell(-4,1),Cell(4,1),Cell(-3,2),Cell(3,2),Cell(-3,3),Cell(-2,3),Cell(2,3),Cell(3,3),Cell(-1,4),Cell(0,4),Cell(1,4),
-	/* 5  */	Cell(-1,-5),Cell(0,-5),Cell(1,-5),Cell(-3,-4),Cell(-2,-4),Cell(2,-4),Cell(3,-4),Cell(-4,-3),Cell(4,-3),Cell(-4,-2),Cell(4,-2),Cell(-5,-1),Cell(5,-1),Cell(-5,0),Cell(5,0),Cell(-5,1),Cell(5,1),Cell(-4,2),Cell(4,2),Cell(-4,3),Cell(4,3),Cell(-3,4),Cell(-2,4),Cell(2,4),Cell(3,4),Cell(-1,5),Cell(0,5),Cell(1,5),
-	/* 6  */	Cell(-1,-6),Cell(0,-6),Cell(1,-6),Cell(-3,-5),Cell(-2,-5),Cell(2,-5),Cell(3,-5),Cell(-4,-4),Cell(4,-4),Cell(-5,-3),Cell(5,-3),Cell(-5,-2),Cell(5,-2),Cell(-6,-1),Cell(6,-1),Cell(-6,0),Cell(6,0),Cell(-6,1),Cell(6,1),Cell(-5,2),Cell(5,2),Cell(-5,3),Cell(5,3),Cell(-4,4),Cell(4,4),Cell(-3,5),Cell(-2,5),Cell(2,5),Cell(3,5),Cell(-1,6),Cell(0,6),Cell(1,6),
-	/* 7  */	Cell(-1,-7),Cell(0,-7),Cell(1,-7),Cell(-3,-6),Cell(-2,-6),Cell(2,-6),Cell(3,-6),Cell(-5,-5),Cell(-4,-5),Cell(4,-5),Cell(5,-5),Cell(-5,-4),Cell(5,-4),Cell(-6,-3),Cell(6,-3),Cell(-6,-2),Cell(6,-2),Cell(-7,-1),Cell(7,-1),Cell(-7,0),Cell(7,0),Cell(-7,1),Cell(7,1),Cell(-6,2),Cell(6,2),Cell(-6,3),Cell(6,3),Cell(-5,4),Cell(5,4),Cell(-5,5),Cell(-4,5),Cell(4,5),Cell(5,5),Cell(-3,6),Cell(-2,6),Cell(2,6),Cell(3,6),Cell(-1,7),Cell(0,7),Cell(1,7),
-	/* 8  */	Cell(-1,-8),Cell(0,-8),Cell(1,-8),Cell(-3,-7),Cell(-2,-7),Cell(2,-7),Cell(3,-7),Cell(-5,-6),Cell(-4,-6),Cell(4,-6),Cell(5,-6),Cell(-6,-5),Cell(6,-5),Cell(-6,-4),Cell(6,-4),Cell(-7,-3),Cell(7,-3),Cell(-7,-2),Cell(7,-2),Cell(-8,-1),Cell(8,-1),Cell(-8,0),Cell(8,0),Cell(-8,1),Cell(8,1),Cell(-7,2),Cell(7,2),Cell(-7,3),Cell(7,3),Cell(-6,4),Cell(6,4),Cell(-6,5),Cell(6,5),Cell(-5,6),Cell(-4,6),Cell(4,6),Cell(5,6),Cell(-3,7),Cell(-2,7),Cell(2,7),Cell(3,7),Cell(-1,8),Cell(0,8),Cell(1,8),
-	/* 9  */	Cell(-1,-9),Cell(0,-9),Cell(1,-9),Cell(-3,-8),Cell(-2,-8),Cell(2,-8),Cell(3,-8),Cell(-5,-7),Cell(-4,-7),Cell(4,-7),Cell(5,-7),Cell(-6,-6),Cell(6,-6),Cell(-7,-5),Cell(7,-5),Cell(-7,-4),Cell(7,-4),Cell(-8,-3),Cell(8,-3),Cell(-8,-2),Cell(8,-2),Cell(-9,-1),Cell(9,-1),Cell(-9,0),Cell(9,0),Cell(-9,1),Cell(9,1),Cell(-8,2),Cell(8,2),Cell(-8,3),Cell(8,3),Cell(-7,4),Cell(7,4),Cell(-7,5),Cell(7,5),Cell(-6,6),Cell(6,6),Cell(-5,7),Cell(-4,7),Cell(4,7),Cell(5,7),Cell(-3,8),Cell(-2,8),Cell(2,8),Cell(3,8),Cell(-1,9),Cell(0,9),Cell(1,9),
-	/* 10 */	Cell(-1,-10),Cell(0,-10),Cell(1,-10),Cell(-3,-9),Cell(-2,-9),Cell(2,-9),Cell(3,-9),Cell(-5,-8),Cell(-4,-8),Cell(4,-8),Cell(5,-8),Cell(-7,-7),Cell(-6,-7),Cell(6,-7),Cell(7,-7),Cell(-7,-6),Cell(7,-6),Cell(-8,-5),Cell(8,-5),Cell(-8,-4),Cell(8,-4),Cell(-9,-3),Cell(9,-3),Cell(-9,-2),Cell(9,-2),Cell(-10,-1),Cell(10,-1),Cell(-10,0),Cell(10,0),Cell(-10,1),Cell(10,1),Cell(-9,2),Cell(9,2),Cell(-9,3),Cell(9,3),Cell(-8,4),Cell(8,4),Cell(-8,5),Cell(8,5),Cell(-7,6),Cell(7,6),Cell(-7,7),Cell(-6,7),Cell(6,7),Cell(7,7),Cell(-5,8),Cell(-4,8),Cell(4,8),Cell(5,8),Cell(-3,9),Cell(-2,9),Cell(2,9),Cell(3,9),Cell(-1,10),Cell(0,10),Cell(1,10)
-};
-
-Cell const MapClass::OcclusionOffset[] = {
-	/* 0  */	Cell(0,0),
-	/* 1  */	Cell(-1,1),Cell(0,1),Cell(1,1),Cell(1,0),Cell(-1,0),Cell(1,-1),Cell(0,-1),Cell(-1,-1),
-	/* 2  */	Cell(1,1),Cell(0,1),Cell(-1,1),Cell(1,1),Cell(-1,1),Cell(1,0),Cell(-1,0),Cell(1,-1),Cell(-1,-1),Cell(1,-1),Cell(0,-1),Cell(-1,-1),
-	/* 3  */	Cell(0,1),Cell(0,1),Cell(0,1),Cell(1,1),Cell(-1,1),Cell(1,0),Cell(-1,0),Cell(1,0),Cell(-1,0),Cell(1,0),Cell(-1,0),Cell(1,-1),Cell(-1,-1),Cell(0,-1),Cell(0,-1),Cell(0,-1),
-	/* 4  */	Cell(0,1),Cell(0,1),Cell(0,1),Cell(1,1),Cell(1,1),Cell(-1,1),Cell(-1,1),Cell(1,1),Cell(-1,1),Cell(1,0),Cell(-1,0),Cell(1,0),Cell(-1,0),Cell(1,0),Cell(-1,0),Cell(1,-1),Cell(-1,-1),Cell(1,-1),Cell(1,-1),Cell(-1,-1),Cell(-1,-1),Cell(0,-1),Cell(0,-1),Cell(0,-1),
-	/* 5  */	Cell(0,1),Cell(0,1),Cell(0,1),Cell(1,1),Cell(1,1),Cell(-1,1),Cell(-1,1),Cell(1,1),Cell(-1,1),Cell(1,1),Cell(-1,1),Cell(1,0),Cell(-1,0),Cell(1,0),Cell(-1,0),Cell(1,0),Cell(-1,0),Cell(1,-1),Cell(-1,-1),Cell(1,-1),Cell(-1,-1),Cell(1,-1),Cell(1,-1),Cell(-1,-1),Cell(-1,-1),Cell(0,-1),Cell(0,-1),Cell(0,-1),
-	/* 6  */	Cell(0,1),Cell(0,1),Cell(0,1),Cell(1,1),Cell(0,1),Cell(0,1),Cell(-1,1),Cell(1,1),Cell(-1,1),Cell(1,1),Cell(-1,1),Cell(1,0),Cell(1,0),Cell(1,0),Cell(-1,0),Cell(1,0),Cell(-1,0),Cell(1,0),Cell(-1,0),Cell(1,0),Cell(-1,0),Cell(1,-1),Cell(-1,-1),Cell(1,-1),Cell(-1,-1),Cell(1,-1),Cell(0,-1),Cell(0,-1),Cell(-1,-1),Cell(0,-1),Cell(0,-1),Cell(0,-1),
-	/* 7  */	Cell(0,1),Cell(0,1),Cell(0,1),Cell(1,1),Cell(0,1),Cell(0,1),Cell(-1,1),Cell(1,1),Cell(1,1),Cell(-1,1),Cell(-1,1),Cell(1,1),Cell(-1,1),Cell(1,1),Cell(-1,1),Cell(1,0),Cell(-1,0),Cell(1,0),Cell(-1,0),Cell(1,0),Cell(-1,0),Cell(1,0),Cell(-1,0),Cell(1,0),Cell(-1,0),Cell(1,-1),Cell(-1,-1),Cell(1,-1),Cell(-1,-1),Cell(1,-1),Cell(1,-1),Cell(-1,-1),Cell(-1,-1),Cell(1,-1),Cell(0,-1),Cell(0,-1),Cell(-1,-1),Cell(0,-1),Cell(0,-1),Cell(0,-1),
-	/* 8  */	Cell(0,1),Cell(0,1),Cell(0,1),Cell(0,1),Cell(0,1),Cell(0,1),Cell(0,1),Cell(1,1),Cell(1,1),Cell(-1,1),Cell(-1,1),Cell(1,1),Cell(-1,1),Cell(1,1),Cell(-1,1),Cell(1,0),Cell(-1,0),Cell(1,0),Cell(-1,0),Cell(1,0),Cell(-1,0),Cell(1,0),Cell(-1,0),Cell(1,0),Cell(-1,0),Cell(1,0),Cell(-1,0),Cell(1,0),Cell(-1,0),Cell(1,-1),Cell(-1,-1),Cell(1,-1),Cell(-1,-1),Cell(1,-1),Cell(1,-1),Cell(-1,-1),Cell(-1,-1),Cell(0,-1),Cell(0,-1),Cell(0,-1),Cell(0,-1),Cell(0,-1),Cell(0,-1),Cell(0,-1),
-	/* 9  */	Cell(0,1),Cell(0,1),Cell(0,1),Cell(0,1),Cell(0,1),Cell(0,1),Cell(0,1),Cell(1,1),Cell(1,1),Cell(-1,1),Cell(-1,1),Cell(1,1),Cell(-1,1),Cell(1,1),Cell(-1,1),Cell(1,1),Cell(-1,1),Cell(1,0),Cell(-1,0),Cell(1,0),Cell(-1,0),Cell(1,0),Cell(-1,0),Cell(1,0),Cell(-1,0),Cell(1,0),Cell(-1,0),Cell(1,0),Cell(-1,0),Cell(1,0),Cell(-1,0),Cell(1,-1),Cell(-1,-1),Cell(1,-1),Cell(-1,-1),Cell(1,-1),Cell(-1,-1),Cell(1,-1),Cell(1,-1),Cell(-1,-1),Cell(-1,-1),Cell(0,-1),Cell(0,-1),Cell(0,-1),Cell(0,-1),Cell(0,-1),Cell(0,-1),Cell(0,-1),
-	/* 10 */	Cell(0,1),Cell(0,1),Cell(0,1),Cell(0,1),Cell(0,1),Cell(0,1),Cell(0,1),Cell(1,1),Cell(1,1),Cell(-1,1),Cell(-1,1),Cell(1,1),Cell(1,1),Cell(-1,1),Cell(-1,1),Cell(1,1),Cell(-1,1),Cell(1,1),Cell(-1,1),Cell(1,1),Cell(-1,1),Cell(1,0),Cell(-1,0),Cell(1,0),Cell(-1,0),Cell(1,0),Cell(-1,0),Cell(1,0),Cell(-1,0),Cell(1,0),Cell(-1,0),Cell(1,0),Cell(-1,0),Cell(1,0),Cell(-1,0),Cell(1,-1),Cell(-1,-1),Cell(1,-1),Cell(-1,-1),Cell(1,-1),Cell(-1,-1),Cell(1,-1),Cell(1,-1),Cell(-1,-1),Cell(-1,-1),Cell(1,-1),Cell(1,-1),Cell(-1,-1),Cell(-1,-1),Cell(0,-1),Cell(0,-1),Cell(0,-1),Cell(0,-1),Cell(0,-1),Cell(0,-1),Cell(0,-1)
-};
-
-/*
- * This is a running total of the entries in the RadiusOffset table, so that entry N covers
- * every cell out to a radius of N. The sums are spelled out rather than folded together so
- * that the size of each ring (8, 12, 16, ...) stays visible.
- */
-int const MapClass::RadiusCount[] = {
-	/* 0  */	1,
-	/* 1  */	1 + 8,
-	/* 2  */	1 + 8 + 12,
-	/* 3  */	1 + 8 + 12 + 16,
-	/* 4  */	1 + 8 + 12 + 16 + 24,
-	/* 5  */	1 + 8 + 12 + 16 + 24 + 28,
-	/* 6  */	1 + 8 + 12 + 16 + 24 + 28 + 32,
-	/* 7  */	1 + 8 + 12 + 16 + 24 + 28 + 32 + 40,
-	/* 8  */	1 + 8 + 12 + 16 + 24 + 28 + 32 + 40 + 44,
-	/* 9  */	1 + 8 + 12 + 16 + 24 + 28 + 32 + 40 + 44 + 48,
-	/* 10 */	1 + 8 + 12 + 16 + 24 + 28 + 32 + 40 + 44 + 48 + 56,
-};
-
+// Initialize sight offsets vectors with the values for Radius 0
+std::vector<int> MapClass::RadiusCountTable = {1};
+std::vector<Cell> MapClass::RadiusOffsets = {Cell(0, 0)};
+std::vector<Cell> MapClass::OcclusionOffsets = {Cell(0, 0)};
 
 CellClass BlubCell;
 
@@ -166,17 +123,19 @@ CellClass BlubCell;
  * grouping, hierarchical path gating, and every reachability flood in the game.
  */
 int MZonePassability[MZONE_COUNT][PASSABLE_COUNT] = {
-	/// LAND                CRUSH                 BLOCKED               WATER                 PARTIALLY_BLOCKED     NO                    OUTSIDE
-	{ TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	/// NORMAL
-	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	/// CRUSHER
-	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	/// DESTROYER
-	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	/// AMPHIBIOUS_DESTROYER
-	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	/// AMPHIBIOUS_CRUSHER
-	{ TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	/// AMPHIBIOUS
-	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_ILLEGAL },	/// SUBTERANNEAN
-	{ TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	/// INFANTRY
-	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	/// INFANTRY_DESTROYER
-	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_ILLEGAL },	/// FLYER
+	// LAND                 CRUSH                 BLOCKED               BEACH                 WATER                 PARTIALLY_BLOCKED     NO                    OUTSIDE
+	{ TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	// NORMAL
+	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	// CRUSHER
+	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	// DESTROYER
+	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	// AMPHIBIOUS_DESTROYER
+	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	// AMPHIBIOUS_CRUSHER
+	{ TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	// AMPHIBIOUS
+	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_ILLEGAL },	// SUBTERANNEAN
+	{ TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	// INFANTRY
+	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	// INFANTRY_DESTROYER
+	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_ILLEGAL },	// FLYER
+	{ TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	// WATER
+	{ TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	// WATER_BEACH
 };
 
 
@@ -479,13 +438,13 @@ CellClass & MapClass::operator[](Cell const & cell) const
 /// before treating a cell reference as anything more than scratch space, since the
 /// subscript operator will hand out the throwaway cell rather than fail.
 /// </summary>
-/// <returns>bool; Is there a genuine cell at that location?</returns>
-/// <remarks>The location is not range checked. It must lie within the cell array.</remarks>
+/// <returns>bool; Is there a genuine cell at that location? A location outside the cell
+/// array returns false.</returns>
 bool MapClass::Is_Valid(Cell const & cell)
 {
-	int cellnum = cell.X + cell.Y * MAP_CELL_H;
+	int cellnum = Cell_Slot(cell);
 
-	if (Array[cellnum] != NULL) {
+	if (cellnum >= 0 && Array[cellnum] != NULL) {
 		return(true);
 	}
 	return(false);
@@ -649,7 +608,6 @@ void MapClass::Free_Cells(void)
 		CellClass * cptr = Array[i];
 		if (cptr != NULL) {
 			cptr->BridgeDeckCell = NULL;
-			cptr->UnusedCell = 0;
 		}
 	}
 
@@ -759,7 +717,6 @@ void MapClass::Set_Map_Dimensions(Rect const & rect, bool reset_cells, int cell_
 		while (cptr != NULL) {
 			*cells = *cptr;
 			cells->BridgeDeckCell = NULL;
-			cells->UnusedCell = NULL;
 			cptr = Iterate();
 			cellcount++;
 			cells++;
@@ -1029,10 +986,6 @@ void MapClass::Set_Local_Dimensions(Rect const & size)
  *                                                                                             *
  *          sightrange-- The distance in cells that sighting extends.                          *
  *                                                                                             *
- *          incremental-- Is this an incremental sighting. In other                            *
- *                      words, has this function been called before where                      *
- *                      the center coordinate is no more than one cell                         *
- *                      distant from the last time?                                            *
  *                                                                                             *
  * OUTPUT:  none                                                                               *
  *                                                                                             *
@@ -1043,13 +996,8 @@ void MapClass::Set_Local_Dimensions(Rect const & size)
  *   03/08/1994 JLB : Updated to use sight table and incremental flag.                         *
  *   05/18/1994 JLB : Converted to member function.                                            *
  *=============================================================================================*/
-void MapClass::Sight_From(Coord const & xcoord, int sightrange, HouseClass * house, bool incremental, bool dont_map, bool unfog, bool byheight)
+void MapClass::Sight_From(Coord const & xcoord, int sightrange, HouseClass * house, bool dont_map, bool unfog, bool byheight)
 {
-	int xx;				// Center cell X coordinate (bounds checking).
-	Cell const * ptr;	// Offset pointer.
-	Cell const * ptr2;	// Offset pointer.
-	int count;			// Counter for number of offsets to process.
-
 	int cell_height = xcoord.Z / LEVEL_LEPTON_H;
 
 	Coord coord = xcoord;
@@ -1063,31 +1011,13 @@ void MapClass::Sight_From(Coord const & xcoord, int sightrange, HouseClass * hou
 	**	Units that are off-map cannot sight.
 	*/
 	if (!In_Radar(cell)) return;
-	if (!sightrange) return;
-	sightrange = std::min(sightrange, 10);
-
-	/*
-	**	Determine logical cell coordinate for center scan point.
-	*/
-	xx = cell.X;
-
-	/*
-	**	Incremental scans only scan the outer rings. Full scans
-	**	scan all internal cells as well.
-	*/
-	count = RadiusCount[sightrange];
-	ptr = &RadiusOffset[0];
-	ptr2 = &OcclusionOffset[0];
-	if (!Rule->IsRevealByHeight && incremental) {
-		if (sightrange > 2) {
-			ptr += RadiusCount[sightrange-3];
-			ptr2 += RadiusCount[sightrange-3];
-			count -= RadiusCount[sightrange-3];
-		}
-	}
-	ptr2--;
+	if (sightrange <= 0) return;
 
 	if (house == NULL) return;
+
+	// No two cells on the map are farther apart than this in octagonal distance.
+	sightrange = std::min(sightrange, MAP_CELL_W + MAP_CELL_W / 2);
+	Calculate_Sight_Radius_If_Needed(sightrange);
 
 	HouseClass * viewers[HOUSE_MAX];
 	int viewer_count = 0;
@@ -1098,35 +1028,15 @@ void MapClass::Sight_From(Coord const & xcoord, int sightrange, HouseClass * hou
 		}
 	}
 
-	/*
-	**	Process all offsets required for the desired scan.
-	*/
-	while (count--) {
-		Cell newcell;		// New cell with offset.
-		int xdiff;			// New cell's X coordinate distance from center.
-
-		newcell = cell + *ptr++;
-		ptr2++;
-
-		/*
-		**	Determine if the map edge has been wrapped. If so,
-		**	then don't process the cell.
-		*/
+	int const cell_count = RadiusCountTable[sightrange];
+	for (int offset = 0; offset < cell_count; ++offset) {
+		Cell const newcell = cell + RadiusOffsets[offset];
 		if (!In_Radar(newcell)) continue;
-		xdiff = newcell.X - xx;
-		xdiff = abs(xdiff);
-		if (xdiff > sightrange) continue;
-		if (Distance(newcell, cell) > sightrange) continue;
 
-		/*
-		**	Map the cell. For incremental scans, then update
-		**	adjacent cells as well. For full scans, just update
-		**	the cell itself.
-		*/
 		bool ok = false;
 		CellClass * cellptr = &(*this)[newcell];
 		if (byheight && Rule->IsRevealByHeight) {
-			if (Map[newcell - hoffset + *ptr2].Height <= cell_height + 3) {
+			if (Map[newcell - hoffset + OcclusionOffsets[offset]].Height <= cell_height + 3) {
 				ok = true;
 			}
 		} else {
@@ -1315,7 +1225,6 @@ int MapClass::Overpass(void)
 	iter = Iterate();
 	while (iter) {
 
-		iter->UnusedCell = NULL;
 		iter->Init_Drawer();
 		iter->IsAnimAttached = false;
 
@@ -2328,21 +2237,25 @@ bool MapClass::Read_Binary_3(Straw & straw)
 /// Cells the map no longer has room for are read past and thrown away.
 /// </summary>
 /// <param name="straw">The straw supplying the compressed map data.</param>
-/// <returns>bool; Was the map read? False if the data was damaged or ended before its
-/// terminator, in which case the cells read before that point are still in place.</returns>
+/// <returns>bool; Was the map read? False if the data was damaged or ended partway through
+/// a cell coordinate, in which case the cells read before that point are still in place.</returns>
 bool MapClass::Read_Binary_4(Straw & straw)
 {
 	LZOStraw decomp(LZOStraw::DECOMPRESS);
 	decomp.Get_From(&straw);
 
-	// A pack that runs out before its CELL_NONE terminator was cut short, even when every
-	// block it did carry decompressed.
-	bool terminated = false;
+	// Some map editors end the records with the stream rather than a CELL_NONE record, and
+	// the original game accepted both.
+	bool complete = false;
 	Cell cell;
 
-	while (decomp.Get(&cell, sizeof(cell)) == sizeof(cell)) {
-		if (cell == CELL_NONE) {
-			terminated = true;
+	for (;;) {
+		int const count = decomp.Get(&cell, sizeof(cell));
+		if (count == 0 || (count == sizeof(cell) && cell == CELL_NONE)) {
+			complete = true;
+			break;
+		}
+		if (count != sizeof(cell)) {
 			break;
 		}
 		CellClass * cellptr = &(*this)[cell];
@@ -2358,7 +2271,7 @@ bool MapClass::Read_Binary_4(Straw & straw)
 		}
 	}
 	new (&BlubCell) CellClass;
-	return(terminated && !decomp.Is_Damaged());
+	return(complete && !decomp.Is_Damaged());
 }
 
 
@@ -2369,21 +2282,25 @@ bool MapClass::Read_Binary_4(Straw & straw)
 /// thrown away.
 /// </summary>
 /// <param name="straw">The straw supplying the compressed map data.</param>
-/// <returns>bool; Was the map read? False if the data was damaged or ended before its
-/// terminator, in which case the cells read before that point are still in place.</returns>
+/// <returns>bool; Was the map read? False if the data was damaged or ended partway through
+/// a cell coordinate, in which case the cells read before that point are still in place.</returns>
 bool MapClass::Read_Binary_5(Straw & straw)
 {
 	LZOStraw decomp(LZOStraw::DECOMPRESS);
 	decomp.Get_From(&straw);
 
-	// A pack that runs out before its CELL_NONE terminator was cut short, even when every
-	// block it did carry decompressed.
-	bool terminated = false;
+	// Some map editors end the records with the stream rather than a CELL_NONE record, and
+	// the original game accepted both.
+	bool complete = false;
 	Cell cell;
 
-	while (decomp.Get(&cell, sizeof(cell)) == sizeof(cell)) {
-		if (cell == CELL_NONE) {
-			terminated = true;
+	for (;;) {
+		int const count = decomp.Get(&cell, sizeof(cell));
+		if (count == 0 || (count == sizeof(cell) && cell == CELL_NONE)) {
+			complete = true;
+			break;
+		}
+		if (count != sizeof(cell)) {
 			break;
 		}
 		CellClass * cellptr = &(*this)[cell];
@@ -2400,7 +2317,7 @@ bool MapClass::Read_Binary_5(Straw & straw)
 		}
 	}
 	new (&BlubCell) CellClass;
-	return(terminated && !decomp.Is_Damaged());
+	return(complete && !decomp.Is_Damaged());
 }
 
 
@@ -7380,7 +7297,7 @@ bool MapClass::Crack_Ice(CellClass * cellptr, FootClass * object)
 					TacticalMap->Register_Dirty_Area(dirty);
 
 					if (Rule->IceCrackSounds.Count() > 0) {
-						Sound_Effect((VocType)Rule->IceCrackSounds.Pick(Scen->RandomNumber()));
+						Sound_Effect((VocType)Rule->IceCrackSounds.Pick(NonCriticalRandomNumber()));
 					}
 				}
 				return(false);
@@ -7484,7 +7401,7 @@ bool MapClass::Break_Ice(CellClass * cellptr, FootClass * object)
 					if (foot != NULL) {
 						MZoneType mzone = foot->TClass->MZone;
 						if (foot->RTTI != RTTI_AIRCRAFT && foot->RTTI != RTTI_INFANTRY) {
-							if (mzone != MZONE_AMPHIBIOUS_DESTROYER && mzone != MZONE_AMPHIBIOUS_CRUSHER && mzone != MZONE_AMPHIBIOUS) {
+							if (mzone != MZONE_AMPHIBIOUS_DESTROYER && mzone != MZONE_AMPHIBIOUS_CRUSHER && mzone != MZONE_AMPHIBIOUS && mzone != MZONE_WATER && mzone != MZONE_WATER_BEACH) {
 								foot->IsSinking = true;
 								foot->Stun();
 								new AnimClass(Rule->Wake, foot->PositionCoord);
@@ -10366,8 +10283,8 @@ void MapClass::Register_Zone_Connection_Entries(ZoneConnectionClass & connection
 			return;
 		}
 
-		newcell1 = Follow_Path(enter1, tube1->Count, tube1->Dirs);
-		newcell2 = Follow_Path(enter2, tube2->Count, tube2->Dirs);
+		newcell1 = Follow_Path(enter1, (int)tube1->Dirs.size(), tube1->Dirs.data());
+		newcell2 = Follow_Path(enter2, (int)tube2->Dirs.size(), tube2->Dirs.data());
 	} else {
 		IsometricTileType bridge_set = cell1ptr->Is_Tile_Bridge() ? IsometricTileTypeClass::BridgeSet : IsometricTileTypeClass::TrainBridgeSet;
 		FacingType dir = BridgeSideFacings[cell1ptr->ITType - bridge_set];
@@ -11130,44 +11047,6 @@ void MapClass::Register_Subzone_Connection(ZoneConnectionClass * connection)
 			conn2.IsCrossBlock = false;
 			SubzoneTracking[i][sidx2].Connections.Add(conn2);
 		}
-	}
-}
-
-/// <summary>
-/// Hands every wall on the map to a house.
-/// A wall overlay carries no owner of its own, so this routine gives each one to whichever
-/// house has the nearest building capable of owning walls. Walls that arrive as plain terrain
-/// end up belonging to somebody rather than to nobody at all.
-/// </summary>
-void MapClass::Initialize_Wall_Ownership(void)
-{
-	Reset_Iterator();
-	CellClass * cellptr = MapClass::Iterate();
-
-	while (cellptr != NULL) {
-		if (cellptr->Overlay != OVERLAY_NONE) {
-			if (OverlayTypes[cellptr->Overlay]->IsWall) {
-				int bestindex = -1;
-				int index = 0;
-				int bestdist = 0x7FFFFFFF;
-
-				for (index = 0; index < Buildings.Count(); index++) {
-					BuildingClass * bptr = Buildings[index];
-					int dist = bptr->Distance(cellptr);
-					if (bptr->IsActive && bptr->IsDown && bptr->House->Class->IsWallOwner) {
-						if (bestindex == -1 || dist < bestdist) {
-							bestdist = dist;
-							bestindex = index;
-						}
-					}
-				}
-
-				if (bestindex != -1) {
-					cellptr->Owner = Buildings[bestindex]->House->HeapID;
-				}
-			}
-		}
-		cellptr = Iterate();
 	}
 }
 
@@ -12415,5 +12294,53 @@ void MapClass::Place_Wall(Cell const & cell, HouseClass * owner, BuildingTypeCla
 				break;
 			}
 		}
+	}
+}
+
+
+/// <summary>
+/// Populates the radius and occlusion tables through the requested sight range.
+/// The generated results are retained so later requests for the same or a smaller
+/// range can reuse the cached tables.
+/// </summary>
+/// <param name="sight_range">The highest sight range that must be calculated.</param>
+void MapClass::Calculate_Sight_Radius_If_Needed(int sight_range)
+{
+	auto row_half_width = [](int radius, int absolute_y) {
+		if (absolute_y > radius) {
+			return -1;
+		}
+
+		// Both x + y/2 and y + x/2 must fit within the radius for absolute offsets x and y.
+		return std::min(radius - absolute_y / 2, 2 * (radius - absolute_y) + 1);
+	};
+
+	auto append_span = [](int y, int first_x, int last_x) {
+		int const absolute_y = std::abs(y);
+		for (int x = first_x; x <= last_x; ++x) {
+			int const absolute_x = std::abs(x);
+			int const toward_x = x > 0 ? -1 : 1;
+			int const toward_y = y > 0 ? -1 : 1;
+
+			RadiusOffsets.emplace_back(x, y);
+			OcclusionOffsets.emplace_back(
+				2 * absolute_x >= absolute_y ? toward_x : 0,
+				2 * absolute_y >= absolute_x ? toward_y : 0);
+		}
+	};
+
+	for (int radius = static_cast<int>(RadiusCountTable.size()); radius <= sight_range; ++radius) {
+		for (int y = -radius; y <= radius; ++y) {
+			int const outer = row_half_width(radius, std::abs(y));
+			int const inner = row_half_width(radius - 1, std::abs(y));
+			if (inner < 0) {
+				append_span(y, -outer, outer);
+			} else {
+				append_span(y, -outer, -inner - 1);
+				append_span(y, inner + 1, outer);
+			}
+		}
+
+		RadiusCountTable.push_back(static_cast<int>(RadiusOffsets.size()));
 	}
 }

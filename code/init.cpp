@@ -97,11 +97,11 @@
 #include "bullettype.h"
 #include "campaign.h"
 #include "ccfile.h"
-#include "cctooltip.h"
 #include "cell.h"
 #include "chat.h"
 #include "command.h"
 #include "conquer.h"
+#include "ctrlgroup.h"
 #include "data.h"
 #include "dbgprint.h"
 #include "deploymentconfig.h"
@@ -118,21 +118,25 @@
 #include "gamedlg.h"
 #include "getcpu.h"
 #include "globals.h"
+#include "headless.h"
 #include "houstype.h"
 #include "incdec.h"
 #include "infatype.h"
 #include "inline.h"
 #include "intro.h"
+#include "ion.h"
 #include "ionblast.h"
 #include "ipxmgr.h"
 #include "keyboard.h"
 #include "language/language.h"
 #include "laser.h"
+#include "launcher.h"
 #include "light.h"
 #include "lightcon.h"
 #include "loaddlg.h"
 #include "logic.h"
 #include "mainopt.h"
+#include "mapcapture.h"
 #include "misc.h"
 #include "mixfile.h"
 #include "mono.h"
@@ -144,6 +148,7 @@
 #include "newmenu.h"
 #include "obscure.h"
 #include "opents_build.h"
+#include "options.h"
 #include "overlay.h"
 #include "overtype.h"
 #include "ovrlight.h"
@@ -161,11 +166,11 @@
 #include "scenario.h"
 #include "scheme.h"
 #include "script.h"
+#include "sdl/sdlwindow.h"
 #include "session.h"
 #include "side.h"
 #include "skirmish.h"
 #include "smudtype.h"
-#include "spawner.h"
 #include "stimer.h"
 #include "tactical.h"
 #include "tag.h"
@@ -179,10 +184,12 @@
 #include "tube.h"
 #include "tutorial.h"
 #include "ui/screens/campaign/uicampaign.h"
+#include "ui/screens/diplomacy/uidiplomacy.h"
 #include "ui/screens/menu/uimenu.h"
 #include "ui/screens/version/uiversion.h"
 #include "ui/uienginehost.h"
 #include "uicontrol.h"
+#include "uitooltip.h"
 #include "unit.h"
 #include "unittype.h"
 #include "vein.h"
@@ -191,7 +198,6 @@
 #include "vqoption.h"
 #include "wave.h"
 #include "waypoint.h"
-#include "winfix.h"
 #include "winstub.h"
 #include "wsproto.h"
 #include "wspudp.h"
@@ -254,15 +260,6 @@ static CampaignType Choose_Campaign(void);
 static void Init_Threads(void);
 void Draw_Version_Text(Surface * surface);
 void Version_Dialog(void);
-
-INT_PTR CALLBACK Rules_Choice_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
-
-void Init_Random(void);
-
-#define ATTRACT_MODE_TIMEOUT	TIMER_MINUTE		// timeout for attract mode
-
-bool Load_Recording_Values(CCFileClass & file);
-bool Save_Recording_Values(CCFileClass & file);
 
 struct CheatEntryStruct {
 	bool * State;
@@ -410,8 +407,7 @@ int Init_Game(int , char * [])
 	Init_Threads();
 
 	/*
-	**	Read game options, so the GameSpeed is initialized when multiplayer
-	**	dialogs are invoked. (GameSpeed must be synchronized between systems.)
+	**	Read game options.
 	*/
 	DebugString("Reading Game Settings\n");
 	Options.Load_Settings();
@@ -426,7 +422,7 @@ int Init_Game(int , char * [])
 	/*
 	**	Play the startup animation.
 	*/
-	if (!Spawner_Is_Requested()) {
+	if (!Launch::Replaces_Menu()) {
 		if (Special.IsFromInstall == true) {
 			DebugString("Playing first time intro sequence.\n");
 			Play_Movie("EVA.VQA", THEME_NONE, false);
@@ -573,62 +569,6 @@ int Init_Game(int , char * [])
 
 
 /// <summary>
-/// Handles the messages for the rules file choice dialog.
-/// This routine lists the name of every rules file that was found, and ends the dialog
-/// with the index of the one that the player settled upon.
-/// </summary>
-/// <remarks>The dialog must be created with the vector of rules files as its parameter.</remarks>
-static INT_PTR CALLBACK Rules_Choice_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
-{
-	char buffer[128];
-
-	switch (message) {
-		case WM_INITDIALOG: {
-			Center_Window_Within_Window(window);
-
-			DynamicVectorClass<CCINIClass*> * rules;
-			rules = (DynamicVectorClass<CCINIClass*> *)lparam;
-
-			HWND list = GetDlgItem(window, IDC_RULES_LIST);
-
-			for (int index = 0; index < rules->Count(); index++) {
-				(*rules)[index]->Get_String("General", "Name", "", buffer, sizeof(buffer));
-				ListBox_AddString(list, buffer);
-			}
-			ListBox_SetCurSel(list, 0);
-		}
-		break;
-
-		case WM_HELP:
-			On_WM_HELP(lparam);
-			break;
-
-		case WM_CONTEXTMENU:
-			On_WM_CONTEXTMENU(wparam);
-			break;
-
-		case WM_MOVING:
-			return(On_WM_MOVING(window, wparam, lparam));
-
-		case WM_COMMAND:
-			switch (LOWORD(wparam)) {
-				case IDCANCEL:
-				case IDC_RULES_OK:
-					if (HIWORD(wparam) == BN_CLICKED) {
-						HWND list = GetDlgItem(window, IDC_RULES_LIST);
-						EndDialog(window, ListBox_GetCurSel(list));
-						DestroyWindow(window);
-					}
-					break;
-			}
-			break;
-	}
-
-	return(0);
-}
-
-
-/// <summary>
 /// Reads the campaign definitions out of the battle control files.
 /// This routine gathers every battle file it can find, along with the expansion's own,
 /// so that added campaigns show up in the list beside the ones that shipped.
@@ -730,10 +670,12 @@ void Prepare_Side_Roster(void)
 bool Campaign_Available(CampaignClass * campaign)
 {
 	if (Addon_Enabled(ADDON_ANY) == true) {
-		if (campaign->RequiredAddon == ADDON_BASE_GAME) {
+		int addon = campaign->RequiredAddon;
+		if (addon == ADDON_BASE_GAME) {
 			return(false);
 		}
-		if (Addon_Enabled((AddonType)campaign->RequiredAddon)) {
+		// Addon_Enabled takes only ADDON_ANY or a real addon, so a campaign with any other number is never listed.
+		if (addon >= ADDON_ANY && addon < ADDON_COUNT && Addon_Enabled((AddonType)addon)) {
 			return(true);
 		}
 		return(false);
@@ -770,44 +712,16 @@ static CampaignType Choose_Campaign(void)
 
 /// <summary>
 /// Loads the rules and the art control files.
-/// This routine gathers every rules file it can find and, should there be more than one,
-/// asks the player which of them to play with. It then loads the art, expansion, multiplayer,
-/// AI and language override files, and seeds the multiplayer defaults from the rules just
-/// read. The addon is chosen later, so the multiplayer expansion file cannot seed them.
+/// This routine loads the configured rules file, then the art, expansion, multiplayer, AI and
+/// language override files, and seeds the multiplayer defaults from the rules just read. The
+/// addon is chosen later, so the multiplayer expansion file cannot seed them.
 /// </summary>
 /// <returns>bool; Were the rules loaded successfully?</returns>
 static bool Init_Rules(void)
 {
-	DynamicVectorClass<CCINIClass*> Rules;
-
-	bool found = false;
-
-	for (std::string const & name : Search_Files("RULE*.INI")) {
-		CCFileClass file(name.c_str());
-		CCINIClass * rule = new CCINIClass;
-
-		rule->Load(file, false);
-
-		if (stricmp(name.c_str(), DeploymentConfig.RulesFile.c_str()) == 0) {
-			found = true;
-			Rules.Add_Head(rule);
-		} else {
-			Rules.Add(rule);
-		}
-	}
-
-	if (!found) {
-		CCFileClass file(DeploymentConfig.RulesFile.c_str());
-		CCINIClass * rule = new CCINIClass;
-		rule->Load(file, false);
-		Rules.Add_Head(rule);
-	}
-
-	assert(Rules.Count() > 0);
-
-	if (Rules.Count() <= 0) {
-		return(false);
-	}
+	CCINIClass * rules = new CCINIClass;
+	CCFileClass rules_file(DeploymentConfig.RulesFile.c_str());
+	rules->Load(rules_file, false);
 
 	CCFileClass art_file(DeploymentConfig.ArtFile.c_str());
 
@@ -853,19 +767,7 @@ static bool Init_Rules(void)
 		}
 	}
 
-	if (Rules.Count() == 1) {
-		RuleINI = Rules[0];
-	} else {
-		MouseCursor->Release_Mouse();
-		int rules_choice = DialogBoxParam(ProgramInstance, MAKEINTRESOURCE(IDD_RULES_CHOICE), MainWindow, Rules_Choice_Dialog_Proc, (LPARAM)&Rules);
-		MouseCursor->Capture_Mouse();
-
-		if (rules_choice == -1) {
-			rules_choice = 0;
-		}
-
-		RuleINI = Rules[rules_choice];
-	}
+	RuleINI = rules;
 
 	Rule->Color_Schemes(*RuleINI);
 	Rule->Do_Movies(ArtINI);
@@ -897,11 +799,7 @@ static bool Init_Rules(void)
 		Rule->Addition(lang_ini);
 	}
 
-	for (int index = 0; index < Rules.Count(); index++) {
-		if (Rules[index] != RuleINI) {
-			delete Rules[index];
-		}
-	}
+	Rule->Set_Baseline();
 
 	CCFileClass ai_file(DeploymentConfig.AIFile.c_str());
 	AIINI.Load(ai_file, true);
@@ -950,6 +848,9 @@ bool Select_Game(bool )
 	Show_Mouse();
 
 restart:
+	// A scenario that failed to start returns here with its side's archives still searched first.
+	Prep_For_No_Side();
+
 	gameloaded = false;
 	process = true;
 
@@ -971,6 +872,26 @@ restart:
 	PlayerAborts = false;
 	Session.ObiWan = false;
 	Session.AIOnly = false;
+
+	// Game options start from their defaults; only the launch switches are kept for the next game.
+	bool const from_install = Special.IsFromInstall;
+	Special.Init();
+	Special.IsFromInstall = from_install;
+	Special.IsInert = Debug_Inert;
+	Special.IsSpeedBuild = Debug_SpeedBuild;
+
+	// Only a launch file or a save sets these, so a menu game must not keep a loaded save's values.
+	Session.Options.CoachMode = false;
+	Session.Options.AITakeover = true;
+	Session.Options.BuildOffAlly = false;
+	Session.Options.AutoDeployMCV = false;
+	Session.Options.AttackNeutralUnits = false;
+	Session.Options.ScrapMetal = false;
+	Session.Options.SharedControl = false;
+	Session.Options.PlayMovies = false;
+
+	// A new game must not read an earlier game's copy of a scenario file with the same name.
+	Scen->SourceFile.Clear();
 #ifdef _DEBUG
 	Debug_Unshroud = false;
 #endif
@@ -1019,31 +940,22 @@ restart:
 	*/
 	if (!Debug_Map) {
 
+		if (Headless::Is_Active()) {
+			Headless::Run();
+			return(false);
+		}
+
 		/*
 		**	Menu selection processing loop
 		*/
 		Theme.Play_Song(Fetch_Main_Menu_Theme());
 
 		/*
-		**	If we're playing back a recording, load all pertinent values & skip
-		**	the menu loop.  Hide the now-useless mouse pointer.
-		*/
-		if (Session.Play && Session.RecordFile.Is_Available()) {
-			if (Session.RecordFile.Open(FileClass::READ)) {
-				Load_Recording_Values(Session.RecordFile);
-				process = false;
-				Theme.Stop(true);
-			} else {
-				Session.Play = false;
-			}
-		}
-
-		/*
 		 * A launch replaces the menu once. An ended match or a refusal answers false, so the
 		 * process exits and the client sees it go.
 		 */
-		if (Spawner_Is_Requested()) {
-			if (!Spawner_Prepare(gameloaded)) {
+		if (Launch::Is_Game_Requested()) {
+			if (!Launch::Prepare(gameloaded)) {
 				return(false);
 			}
 			process = false;
@@ -1063,7 +975,7 @@ restart:
 				if (Get_New_Menu()->MixFile) {
 					selection = New_Main_Menu();
 				} else {
-					selection = Main_Menu(ATTRACT_MODE_TIMEOUT);
+					selection = Main_Menu();
 				}
 			}
 
@@ -1116,9 +1028,11 @@ restart:
 				case SEL_LOAD_GAME:
 					if (LoadOptionsClass().Load()) {
 						Theme.Stop();
+						IonStormClass::Restart_Audio();
 						process = false;
 						gameloaded = true;
 					} else {
+						Prep_For_No_Side();
 						selection = SEL_NONE;
 					}
 
@@ -1265,24 +1179,6 @@ restart:
 				case SEL_FAME:
 					break;
 
-				case SEL_TIMEOUT: {
-						if (Session.Attract && Session.RecordFile.Is_Available()) {
-							Session.Play = true;
-
-							if (Session.RecordFile.Open(FileClass::READ)) {
-								Load_Recording_Values(Session.RecordFile);
-								process = false;
-								Theme.Stop(true);
-							} else {
-								Session.Play = false;
-								selection = SEL_NONE;
-							}
-						} else {
-							selection = SEL_NONE;
-						}
-					}
-					break;
-
 				default:
 					break;
 			}
@@ -1300,6 +1196,8 @@ restart:
 	*/
 	Keyboard->Clear();
 	SaveManager.Reset_Multiplayer_Save_State();
+	EventClass::Reset_Announcements();
+	Session.Reset_Departures();
 
 	/*
 	**	Initialize the random number generator(s)
@@ -1325,18 +1223,26 @@ restart:
 
 		Show_Mouse();
 
+		// The random countries and colors come from the seed Init_Random set.
 		if (Session.Type != GAME_NORMAL) {
+			Draw_Player_Choices();
 			Session.PlayerHouse = (HousesType)Session.Players[0]->Player.House;
 		}
 
 		// The menu sets the difficulty pair on every path but a client launch, which chose it.
-		if (!Spawner_Is_Active()) {
+		if (!Launch::Is_Active()) {
 			Session.CampaignDifficulty = (DiffType)Options.Difficulty;
 			Session.CampaignCDifficulty = (DiffType)(DIFF_COUNT - 1 - Options.Difficulty);
 		}
 
-		if (Session.Type != GAME_NORMAL || Debug_ForceScenario || Session.Play || Spawner_Is_Active()) {
-			if (!Start_Scenario(Scen->ScenarioName, true, Spawner_Is_Active() ? Scen->Campaign : CAMPAIGN_NONE)) {
+		// A campaign from the menu plays at the player's speed setting; every other game was
+		// given its speed when it was set up.
+		if (Session.Type == GAME_NORMAL && !Launch::Is_Active()) {
+			Session.Options.GameSpeed = Options.GameSpeed;
+		}
+
+		if (Session.Type != GAME_NORMAL || Debug_ForceScenario || Launch::Is_Active()) {
+			if (!Start_Scenario(Scen->ScenarioName, true, Launch::Is_Active() ? Scen->Campaign : CAMPAIGN_NONE)) {
 				if (Debug_Map) {
 					return(false);
 				} else {
@@ -1354,22 +1260,13 @@ restart:
 		}
 
 		// The mission read clears these, so a launch file's carried-over flags are set after it.
-		if (Spawner_Is_Active() && Session.Type == GAME_NORMAL) {
+		if (Launch::Is_Active() && Session.Type == GAME_NORMAL) {
 			for (int index = 0; index < ARRAY_SIZE(Environment.Globals); index++) {
 				Scen->Set_Global_To(index, Environment.Globals[index]);
 			}
 		}
 
-		/*
-		**	Save initialization values if we're recording this game.
-		*/
-		if (Session.Record) {
-			if (Session.RecordFile.Open(FileClass::WRITE)) {
-				Save_Recording_Values(Session.RecordFile);
-			} else {
-				Session.Record = false;
-			}
-		}
+		Launch::Scenario_Started();
 
 		if (Special.IsFromInstall == true) {
 			Show_Mouse();
@@ -1381,9 +1278,9 @@ restart:
 	DebugString("IsTGrowth = %d\n", Special.IsTGrowth);
 	DebugString("IsTSpread = %d\n", Special.IsTSpread);
 
-	if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH && !Session.Play) {
+	if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH) {
 		Session.Create_Connections();
-		Spawner_Announce_Master();
+		Launch::Announce_Master();
 		SaveManager.Multiplayer_Saves_Begin_Match(gameloaded || Session.LoadGame);
 
 		if (Session.Type == GAME_IPX) {
@@ -1396,8 +1293,6 @@ restart:
 				Ipx.Set_Timing(std::max<unsigned>(TIMER_SECOND, Ipx.Global_Response_Time() + 2), (unsigned int) -1, 10 * TIMER_SECOND);
 			}
 		}
-	} else if (Session.Play && (Session.Type == GAME_IPX || Session.Type == GAME_INTERNET)) {
-		Session.Reset_Network_Timing(Frame >= 0 ? static_cast<unsigned int>(Frame) : 0u);
 	}
 
 	/*
@@ -1548,6 +1443,10 @@ bool Parse_Command_Line(int argc, char * argv[])
 		**	Print usage text only if requested.
 		*/
 		if (stricmp("/?", string) == 0 || stricmp("-?", string) == 0 || stricmp("-h", string) == 0 || stricmp("/h", string) == 0) {
+#ifdef _DEBUG
+			Debug_Enable_Console();
+#endif
+
 			/*
 			**	Unrecognized command line parameter... Display usage
 			**	and then exit.
@@ -1615,13 +1514,38 @@ bool Parse_Command_Line(int argc, char * argv[])
 			continue;
 		}
 
+		// Launch::Read_Request reads the file once every switch is parsed.
+		if (strnicmp(string, "-LAUNCH=", strlen("-LAUNCH=")) == 0) {
+			Launch::Request_File(&original[strlen("-LAUNCH=")]);
+			continue;
+		}
+
+		if (strnicmp(string, "-CAPTUREMAP=", strlen("-CAPTUREMAP=")) == 0) {
+			Launch::Note_Switch("-CAPTUREMAP=");
+			MapCapture::Request_Map(&original[strlen("-CAPTUREMAP=")]);
+			continue;
+		}
+
+		if (strnicmp(string, "-CAPTUREOUT=", strlen("-CAPTUREOUT=")) == 0) {
+			Launch::Note_Switch("-CAPTUREOUT=");
+			MapCapture::Request_Output(&original[strlen("-CAPTUREOUT=")]);
+			continue;
+		}
+
+		if (strnicmp(string, "-CAPTURE=", strlen("-CAPTURE=")) == 0) {
+			Launch::Note_Switch("-CAPTURE=");
+			MapCapture::Request_Description(&original[strlen("-CAPTURE=")]);
+			continue;
+		}
+
 		// A client asking the game to launch what SPAWN.INI describes.
 		if (stricmp(string, "-SPAWN") == 0) {
-			Spawner_Request();
+			Launch::Request_Spawn_File();
 			continue;
 		}
 
 		if (memcmp(string, "-TIME=", 6) == 0) {
+			Launch::Note_Switch("-TIME=");
 			sscanf(&string[6], "%d", &TournamentTime);
 		}
 
@@ -1637,24 +1561,8 @@ bool Parse_Command_Line(int argc, char * argv[])
 			continue;
 		}
 
-		/*
-		**	Allow "attract" mode
-		*/
-		if (strstr(string, "-ATTRACT")) {
-			Session.Attract = true;
-			continue;
-		}
-
 		if (isdigit((unsigned char)string[1])) {
 			sscanf(string, "-%dX%d", &Options.ScreenWidth, &Options.ScreenHeight);
-			continue;
-		}
-
-		/*
-		**	Set screen to 640x480 instead of 640x400
-		*/
-		if (strcmp(string, "-480") == 0) {
-			Options.ScreenHeight = 480;
 			continue;
 		}
 
@@ -1684,12 +1592,20 @@ bool Parse_Command_Line(int argc, char * argv[])
 			Session.ForceDesyncFrame = atoi(string + strlen("-DESYNCTEST="));
 			continue;
 		}
+
+		// Seen in every build so that -LAUNCH= can refuse it; only a Debug build takes the seed.
+		if (strstr(string, "-SEED")) {
+			Launch::Note_Switch("-SEED");
+		}
 #ifdef _DEBUG
 		/*
 		**	Specify the random number seed (for debugging)
 		*/
 		if (strstr(string, "-SEED")) {
-			CustomSeed = (unsigned short)(atoi(string + strlen("-SEED")));
+			unsigned short const seed = (unsigned short)(atoi(string + strlen("-SEED")));
+			if (seed != 0) {
+				CustomSeed = seed;
+			}
 			continue;
 		}
 #endif
@@ -1729,20 +1645,6 @@ bool Parse_Command_Line(int argc, char * argv[])
 						break;
 
 					/*
-					**	"Record" a multi-player game
-					*/
-					case 'X':
-						Session.Record = 1;
-						break;
-
-					/*
-					**	"Play Back" a multi-player game
-					*/
-					case 'Y':
-						Session.Play = 1;
-						break;
-
-					/*
 					**	Print lots of debug stuff about events & packets
 					*/
 					case 'P':
@@ -1754,8 +1656,7 @@ bool Parse_Command_Line(int argc, char * argv[])
 					 * Enable debug output to a console.
 					 */
 					case 'C':
-						Debug_Console = true;
-						Debug_Init_Console();
+						/* Argument already processed by dbgprint module. */
 						break;
 
 					/*
@@ -1766,6 +1667,9 @@ bool Parse_Command_Line(int argc, char * argv[])
 						break;
 
 					default:
+#ifdef _DEBUG
+						Debug_Enable_Console();
+#endif
 						puts(Fetch_String(TXT_INVALID));
 						return(false);
 				}
@@ -1775,7 +1679,7 @@ bool Parse_Command_Line(int argc, char * argv[])
 			continue;
 		}
 	}
-	return(true);
+	return(Launch::Read_Request());
 }
 
 
@@ -1798,25 +1702,17 @@ void Init_Random(void)
 {
 	DebugString("Init random number\n");
 	/*
-	**	Do nothing if we've loaded a multiplayer game, or we're playing back
-	**	a recording; the random number generator is initialized by loading
-	**	the game.
+	**	Do nothing if we've loaded a multiplayer game; the random number
+	**	generator is initialized by loading the game.
 	*/
 	if (Session.LoadGame) {
 		return;
 	}
 
-	if (Session.Play) {
-		Scen->RandomNumber = Seed;
-		NonCriticalRandomNumber = Seed;
-		DebugString("Seed is %08x\n", Seed);
-		return;
-	}
-
 	/*
 	**	Initialize the random number Seed.  For multiplayer, this will have been done
-	**	in the connection dialogs.  For single-player games, AND if we're not playing
-	**	back a recording, init the Seed to a random value.
+	**	in the connection dialogs.  For single-player games, init the Seed to a
+	**	random value.
 	*/
 	if (Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH) {
 
@@ -1859,8 +1755,8 @@ void Init_Random(void)
 		/*
 		**	Set the optional user-specified seed
 		*/
-		if (CustomSeed != 0) {
-			Seed = CustomSeed;
+		if (CustomSeed) {
+			Seed = int(*CustomSeed);
 		} else {
 			CryptRandom.Get(&Seed, sizeof(Seed));
 			Seed = GetTickCount();
@@ -2710,80 +2606,6 @@ static void Init_Keys(void)
 }
 
 
-/***************************************************************************
- * Save_Recording_Values -- Saves multiplayer-specific values              *
- *                                                                         *
- * This routine saves multiplayer values that need to be restored for a    *
- * save game.  In addition to saving the random # seed for this scenario,  *
- * it saves the contents of the actual random number generator; this       *
- * ensures that the random # sequencer will pick up where it left off when *
- * the game was saved.                                                     *
- * This routine also saves the header for a Recording file, so it must     *
- * save some data not needed specifically by a save-game file (ie Seed).   *
- *                                                                         *
- * INPUT:                                                                  *
- *      file      file to save to                                          *
- *                                                                         *
- * OUTPUT:                                                                 *
- *      true = success, false = failure                                    *
- *                                                                         *
- * WARNINGS:                                                               *
- *      none.                                                              *
- *                                                                         *
- * HISTORY:                                                                *
- *   09/28/1995 BRR : Created.                                             *
- *=========================================================================*/
-bool Save_Recording_Values(CCFileClass & file)
-{
-	//Session.Save(file);
-	DebugString("Saving recording values for scenario : %s\n", Scen->ScenarioName);
-	file.Write(&BuildLevel, sizeof(BuildLevel));
-#if defined(_DEBUG)
-	file.Write(&Debug_Unshroud, sizeof(Debug_Unshroud));
-#endif
-	file.Write(&Seed, sizeof(Seed));
-	file.Write(&Scen->Scenario, sizeof(Scen->Scenario));
-	file.Write(Scen->ScenarioName, sizeof(Scen->ScenarioName));
-	file.Write(&Whom, sizeof(Whom));
-	file.Write(&Special, sizeof(SpecialClass));
-	file.Write(&Options, sizeof(OptionsClass));
-	return(true);
-}
-
-
-/***************************************************************************
- * Load_Recording_Values -- Loads multiplayer-specific values              *
- *                                                                         *
- * INPUT:                                                                  *
- *      file         file to load from                                     *
- *                                                                         *
- * OUTPUT:                                                                 *
- *      true = success, false = failure                                    *
- *                                                                         *
- * WARNINGS:                                                               *
- *      none.                                                              *
- *                                                                         *
- * HISTORY:                                                                *
- *   09/28/1995 BRR : Created.                                             *
- *=========================================================================*/
-bool Load_Recording_Values(CCFileClass & file)
-{
-	//Session.Load(file);
-	file.Read(&BuildLevel, sizeof(BuildLevel));
-#if defined(_DEBUG)
-	file.Read(&Debug_Unshroud, sizeof(Debug_Unshroud));
-#endif
-	file.Read(&Seed, sizeof(Seed));
-	file.Read(&Scen->Scenario, sizeof(Scen->Scenario));
-	file.Read(Scen->ScenarioName, sizeof(Scen->ScenarioName));
-	file.Read(&Whom, sizeof(Whom));
-	file.Read(&Special, sizeof(SpecialClass));
-	file.Read(&Options, sizeof(OptionsClass));
-	DebugString("Loaded recording values for scenario : %s\n", Scen->ScenarioName);
-	return(true);
-}
-
-
 /// <summary>
 /// Appends the code letters of the active cheats to the version string.
 /// This routine is used by the version text so that the corner of the screen betrays
@@ -2905,7 +2727,7 @@ static bool Main_Menu_Keys(void)
  *      none.                                                              *
  *                                                                         *
  * OUTPUT:                                                                 *
- *      index of item selected, -1 if time out                             *
+ *      index of item selected                                             *
  *                                                                         *
  * WARNINGS:                                                               *
  *      none.                                                              *
@@ -2913,11 +2735,9 @@ static bool Main_Menu_Keys(void)
  * HISTORY:                                                                *
  *   05/17/1995 BRR : Created.                                             *
  *=========================================================================*/
-int Main_Menu(unsigned int timeout)
+int Main_Menu(void)
 {
 	int retval = SEL_NONE;
-
-	timeout = 0;
 
 	MainMenuKeyResult = SEL_NONE;
 
@@ -2945,7 +2765,7 @@ int Main_Menu(unsigned int timeout)
 	GetSystemTime(&stamp);
 	CryptRandom.Seed_Byte(stamp.wMilliseconds);
 
-	SetFocus(MainWindow);
+	Main_Window_Take_Focus();
 	return(retval);
 }
 
@@ -3030,7 +2850,7 @@ static void Select_Team_Members(int team)
 {
 	for (int i = 0; i < Technos.Count(); i++) {
 		TechnoClass * obj = Technos[i];
-		if (obj && !obj->IsInLimbo && obj->Group == team - 1 && obj->House->Is_Player_Control()) {
+		if (obj && !obj->IsInLimbo && ControlGroups.Group_Of(obj) == team - 1 && obj->House->Is_Player_Commanded()) {
 			if (!obj->IsSelected) {
 				obj->Select();
 				AllowVoice = false;
@@ -3044,12 +2864,12 @@ static void Assign_Selection_To_Team(int team)
 {
 	for (int i = 0; i < Technos.Count(); i++) {
 		TechnoClass * obj = Technos[i];
-		if (obj && !obj->IsInLimbo && obj->House->Is_Player_Control()) {
-			if (obj->Group == team - 1) {
-				obj->Group = -1;
+		if (obj && !obj->IsInLimbo && obj->House->Is_Player_Commanded()) {
+			if (ControlGroups.Group_Of(obj) == team - 1) {
+				ControlGroups.Remove(obj);
 			}
 			if (obj->IsSelected) {
-				obj->Group = team - 1;
+				ControlGroups.Assign(obj, team - 1);
 			}
 		}
 	}
@@ -3111,7 +2931,7 @@ class SelectTeamCommandClass : public CommandClass
 			Map.Repair_Mode_Control(0);
 			Map.Sell_Mode_Control(0);
 
-			bool already = CurrentObject.Count() > 0 && CurrentObject[0]->Is_Foot() && ((FootClass *)CurrentObject[0])->Group == (Team - 1);
+			bool already = CurrentObject.Count() > 0 && CurrentObject[0]->Is_Foot() && ControlGroups.Group_Of((FootClass *)CurrentObject[0]) == (Team - 1);
 			if (CurrentObject.Count() > 0 && !already) {
 				Unselect_All();
 			}
@@ -3243,7 +3063,7 @@ class CenterTeamCommandClass : public CommandClass
 			Map.Repair_Mode_Control(0);
 			Map.Sell_Mode_Control(0);
 
-			if (CurrentObject.Count() && (!CurrentObject[0]->Is_Foot() || ((TechnoClass *)CurrentObject[0])->Group != Team - 1)) {
+			if (CurrentObject.Count() && (!CurrentObject[0]->Is_Foot() || ControlGroups.Group_Of((TechnoClass *)CurrentObject[0]) != Team - 1)) {
 				Unselect_All();
 			}
 
@@ -3547,6 +3367,36 @@ class CenterBaseCommandClass : public CommandClass
 };
 
 
+/// <summary>
+/// Queues a change of the local player's alliance with the given house when the player may
+/// change it. The change allies an enemy, or ends an alliance on both sides.
+/// </summary>
+/// <returns>bool; Was the change queued?</returns>
+bool Request_Alliance_Toggle(HouseClass const * house)
+{
+	if (PlayerPtr == NULL || house == NULL || !PlayerPtr->Can_Change_Alliance(house)) {
+		return(false);
+	}
+	OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::ALLY, house->HeapID));
+	return(true);
+}
+
+
+/// <summary>
+/// Queues a grant of shared control to the given house, or the withdrawal of one, when the
+/// local player may grant it control.
+/// </summary>
+/// <returns>bool; Was the change queued?</returns>
+bool Request_Control_Grant_Toggle(HouseClass const * house)
+{
+	if (PlayerPtr == NULL || house == NULL || !PlayerPtr->Can_Grant_Control(house)) {
+		return(false);
+	}
+	OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::GRANT_CONTROL, house->HeapID));
+	return(true);
+}
+
+
 class AllianceCommandClass : public CommandClass
 {
 	public:
@@ -3564,12 +3414,32 @@ class AllianceCommandClass : public CommandClass
 		}
 
 		virtual void Execute(void) const {
-			if (Session.Type != GAME_NORMAL && !Scen->Special.IsAllianceFixed && Session.Options.AlliesAllowed) {
-				if (CurrentObject.Count() && !PlayerPtr->IsDefeated) {
-					if (CurrentObject[0]->Owner_HouseClass() != PlayerPtr && CurrentObject[0]->Owner_HouseClass()->IsHuman) {
-						OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::ALLY, CurrentObject[0]->Owner()));
-					}
-				}
+			if (CurrentObject.Count()) {
+				Request_Alliance_Toggle(CurrentObject[0]->Owner_HouseClass());
+			}
+		}
+};
+
+
+class GrantControlCommandClass : public CommandClass
+{
+	public:
+		virtual char const * Get_Unique_Name(void) const {
+			return("GrantControl");
+		}
+		virtual char const * Get_Display_Name(void) const {
+			return(Fetch_String(TXT_GRANT_CONTROL));
+		}
+		virtual char const * Get_Category(void) const {
+			return(Fetch_String((TXT_CONTROL)));
+		}
+		virtual char const * Get_Description(void) const {
+			return(Fetch_String(TXT_GRANT_CONTROL_DESC));
+		}
+
+		virtual void Execute(void) const {
+			if (CurrentObject.Count()) {
+				Request_Control_Grant_Toggle(CurrentObject[0]->Owner_HouseClass());
 			}
 		}
 };
@@ -3697,24 +3567,24 @@ class CenterREventCommandClass : public CommandClass
 };
 
 
-class ToggleRadarCommandClass : public CommandClass
+class DiplomacyCommandClass : public CommandClass
 {
 	public:
 		virtual char const * Get_Unique_Name(void) const {
-			return("ToggleRadar");
+			return("Diplomacy");
 		}
 		virtual char const * Get_Display_Name(void) const {
-			return(Fetch_String(TXT_RADAR_TOGGLE));
+			return(Fetch_String(TXT_DIPLOMACY));
 		}
 		virtual char const * Get_Category(void) const {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
 		virtual char const * Get_Description(void) const {
-			return(Fetch_String(TXT_RADAR_TOGGLE_DESC));
+			return(Fetch_String(TXT_DIPLOMACY_DESC));
 		}
 
 		virtual void Execute(void) const {
-			Map.Zoom_Mode_Control();
+			UI_Diplomacy_Toggle();
 		}
 };
 
@@ -4718,7 +4588,7 @@ class SelectSameTypeCommandClass : public CommandClass
 			SoughtTypes.clear();
 			for (int i = 0; i < CurrentObject.Count(); i++) {
 				ObjectClass * obj = CurrentObject[i];
-				if (!obj->Is_Techno() || !((TechnoClass *)obj)->House->Is_Player_Control()) {
+				if (!obj->Is_Techno() || !((TechnoClass *)obj)->House->Is_Player_Commanded()) {
 					continue;
 				}
 				SoughtTypes.insert(obj->TClass);
@@ -4751,7 +4621,7 @@ class SelectSameTypeCommandClass : public CommandClass
 		/// <remarks>SoughtTypes must hold the desired types before calling this routine.</remarks>
 		static void Select_Callback(ObjectClass * obj)
 		{
-			if (obj != NULL && obj->Is_Techno() && obj->IsDown && !obj->IsSelected && SoughtTypes.contains(obj->TClass) && ((TechnoClass *)obj)->House->Is_Player_Control()) {
+			if (obj != NULL && obj->Is_Techno() && obj->IsDown && !obj->IsSelected && SoughtTypes.contains(obj->TClass) && ((TechnoClass *)obj)->House->Is_Player_Commanded()) {
 				obj->Select();
 			}
 		}
@@ -4804,7 +4674,7 @@ void SelectionFilterClass::Execute(bool add_lower)
 			continue;
 		}
 		TechnoClass * techno = (TechnoClass *)obj;
-		if (!techno->House->Is_Player_Control()) {
+		if (!techno->House->Is_Player_Commanded()) {
 			continue;
 		}
 		int tier = Tier(techno);
@@ -4897,7 +4767,7 @@ SelectionFilterClass::TechnoList SelectionFilterClass::Resolve_Last_Full(void) c
 	TechnoList list;
 	for (TargetClass const & target : LastFull) {
 		TechnoClass * techno = target.As_Techno();
-		if (techno != NULL && techno->IsActive && !techno->IsInLimbo && techno->House->Is_Player_Control()) {
+		if (techno != NULL && techno->IsActive && !techno->IsInLimbo && techno->House->Is_Player_Commanded()) {
 			list.push_back(techno);
 		}
 	}
@@ -5072,18 +4942,19 @@ class ManualPlaceCommandClass : public CommandClass
 			return(Fetch_String(TXT_MANUAL_PLACE_DESC));
 		}
 
+		// A finished structure is taken before a finished defense, and one already being placed is
+		// skipped, so a second press switches placement to the other.
 		virtual void Execute(void) const {
-			FactoryClass * factory = PlayerPtr->Fetch_Factory(RTTI_BUILDING);
-			if (factory == NULL || !factory->Has_Completed()) {
-				return;
+			TechnoClass * pending = NULL;
+			for (ProductionQueueType queue : Rule->ProductionCategories.Queues_Of(RTTI_BUILDINGTYPE)) {
+				FactoryClass * factory = PlayerPtr->Production.Shared_Factory(queue);
+				if (factory != NULL && factory->Has_Completed() && factory->Get_Object() != NULL && factory->Get_Object()->RTTI == RTTI_BUILDING
+					&& factory->Get_Object() != Map.PendingObjectPtr) {
+					pending = factory->Get_Object();
+					break;
+				}
 			}
-
-			TechnoClass * pending = factory->Get_Object();
-			if (pending == NULL || pending->RTTI != RTTI_BUILDING) {
-				return;
-			}
-
-			if (Map.PendingObjectPtr == pending) {
+			if (pending == NULL) {
 				return;
 			}
 
@@ -5095,6 +4966,12 @@ class ManualPlaceCommandClass : public CommandClass
 			// Drop any superweapon cursor, so that placing the building does not return to it.
 			Map.IsTargettingMode = SUPER_NONE;
 
+			if (Map.PendingObjectPtr != NULL && Map.PendingObjectPtr->RTTI == RTTI_BUILDING) {
+				Map.PendingObjectPtr = NULL;
+				Map.PendingObject = NULL;
+				Map.PendingHouse = HOUSE_NONE;
+				Map.Set_Cursor_Shape(NULL);
+			}
 			PlayerPtr->Manual_Place(builder, (BuildingClass *)pending);
 		}
 };
@@ -5106,12 +4983,13 @@ class ManualPlaceCommandClass : public CommandClass
 /// </summary>
 static void Repeat_Last_Production(RTTIType type, int id)
 {
-	if (id < 0 || !Map.Is_On_Sidebar(type, id)) {
+	TechnoTypeClass const * techno = Fetch_Techno_Type(type, id);
+	if (techno == NULL || !Map.Is_On_Sidebar(type, id)) {
 		return;
 	}
 
 	if (type == RTTI_BUILDINGTYPE) {
-		FactoryClass * factory = PlayerPtr->Fetch_Factory(type);
+		FactoryClass * factory = PlayerPtr->Production.Shared_Factory(techno->Production_Queue());
 		if (factory != NULL && factory->Get_Object() != NULL) {
 			if (factory->Is_Building() || factory->Has_Production_Target()) {
 				Speak(VOX_NO_FACTORY);
@@ -5121,7 +4999,7 @@ static void Repeat_Last_Production(RTTIType type, int id)
 	}
 
 	Speak(type == RTTI_INFANTRYTYPE ? VOX_TRAINING : VOX_BUILDING);
-	OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::PRODUCE, type, id));
+	OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::PRODUCE, techno->Production_Queue(), id));
 }
 
 
@@ -5219,7 +5097,7 @@ class RepeatLastAircraftCommandClass : public CommandClass
 /// </summary>
 static bool Quick_Save_Allowed(void)
 {
-	if (!ScenarioActive || Session.Play || Scen->IsInputLocked) {
+	if (!ScenarioActive || Scen->IsInputLocked) {
 		return(false);
 	}
 	if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH) {
@@ -5287,6 +5165,47 @@ class QuickLoadCommandClass : public CommandClass
 };
 
 
+class IncreaseGameSpeedCommandClass : public CommandClass
+{
+	public:
+		virtual char const * Get_Unique_Name(void) const { return ("IncreaseGameSpeed"); }
+		virtual char const * Get_Display_Name(void) const { return (Fetch_String(TXT_INCREASE_GAME_SPEED)); }
+		virtual char const * Get_Category(void) const { return (Fetch_String((TXT_INTERFACE))); }
+		virtual char const * Get_Description(void) const { return (Fetch_String(TXT_INCREASE_GAME_SPEED_DESC)); }
+
+		virtual void Execute(void) const
+		{
+			// Not allowed in multiplayer games
+			if (Session.Is_Network_Game()) return;
+
+			int game_speed = Session.Pending_Game_Speed();
+			game_speed -= 1;
+
+			Options.Set_Game_Speed(game_speed);
+		}
+};
+
+class DecreaseGameSpeedCommandClass : public CommandClass
+{
+	public:
+		virtual char const * Get_Unique_Name(void) const { return ("DecreaseGameSpeed"); }
+		virtual char const * Get_Display_Name(void) const { return (Fetch_String(TXT_DECREASE_GAME_SPEED)); }
+		virtual char const * Get_Category(void) const { return (Fetch_String((TXT_INTERFACE))); }
+		virtual char const * Get_Description(void) const { return (Fetch_String(TXT_DECREASE_GAME_SPEED_DESC)); }
+
+		virtual void Execute(void) const
+		{
+			// Not allowed in multiplayer games
+			if (Session.Is_Network_Game()) return;
+
+			int game_speed = Session.Pending_Game_Speed();
+			game_speed += 1;
+
+			Options.Set_Game_Speed(game_speed);
+		}
+};
+
+
 class ChatToAllCommandClass : public CommandClass
 {
 	public:
@@ -5297,7 +5216,7 @@ class ChatToAllCommandClass : public CommandClass
 			return(Fetch_String(TXT_CHAT_TO_ALL));
 		}
 		virtual char const * Get_Category(void) const {
-			return(Fetch_String(TXT_CHAT));
+			return(Fetch_String(TXT_INTERFACE));
 		}
 		virtual char const * Get_Description(void) const {
 			return(Fetch_String(TXT_CHAT_TO_ALL_DESC));
@@ -5319,7 +5238,7 @@ class ChatToAlliesCommandClass : public CommandClass
 			return(Fetch_String(TXT_CHAT_TO_ALLIES));
 		}
 		virtual char const * Get_Category(void) const {
-			return(Fetch_String(TXT_CHAT));
+			return(Fetch_String(TXT_INTERFACE));
 		}
 		virtual char const * Get_Description(void) const {
 			return(Fetch_String(TXT_CHAT_TO_ALLIES_DESC));
@@ -5459,7 +5378,7 @@ static void Init_Commands(void)
 
 	AllCommands.Add(new CenterREventCommandClass);
 
-	AllCommands.Add(new ToggleRadarCommandClass);
+	AllCommands.Add(new DiplomacyCommandClass);
 	AllCommands.Add(new TogglePowerCommandClass);
 	AllCommands.Add(new ToggleSellCommandClass);
 	AllCommands.Add(new ToggleRepairCommandClass);
@@ -5467,6 +5386,7 @@ static void Init_Commands(void)
 	AllCommands.Add(new SelectViewCommandClass);
 
 	AllCommands.Add(new AllianceCommandClass);
+	AllCommands.Add(new GrantControlCommandClass);
 
 	AllCommands.Add(new CenterBaseCommandClass);
 	AllCommands.Add(new CenterViewCommandClass);
@@ -5558,6 +5478,8 @@ static void Init_Commands(void)
 
 	AllCommands.Add(new QuickSaveCommandClass);
 	AllCommands.Add(new QuickLoadCommandClass);
+	AllCommands.Add(new IncreaseGameSpeedCommandClass);
+	AllCommands.Add(new DecreaseGameSpeedCommandClass);	
 
 	const CommandClass * chatallcmd = new ChatToAllCommandClass;
 	AllCommands.Add(chatallcmd);
@@ -5588,7 +5510,9 @@ static void Init_Commands(void)
 /// <summary>
 /// Binds the game commands to the keys named in KEYBOARD.INI.
 /// This routine throws the current key assignments away and rebuilds them from the
-/// player's keyboard file, matching each entry against a command's unique name.
+/// player's keyboard file, matching each entry against a command's unique name. A
+/// ToggleRadar entry, from before the radar's player list was retired, binds Diplomacy. When
+/// the file binds one key more than once, the first entry for it is used.
 /// </summary>
 /// <returns>bool; Was the keyboard file loaded?</returns>
 /// <remarks>The command list must already be built before calling this routine.</remarks>
@@ -5605,15 +5529,21 @@ bool Init_Hotkeys(void)
 			const char *entry = ini.Get_Entry("Hotkey", index);
 			int id = ini.Get_Int("Hotkey", entry, 0);
 			const CommandClass *command = NULL;
+			char const * name = (strcmp(entry, "ToggleRadar") == 0) ? "Diplomacy" : entry;
 
 			for (int cindex = 0; cindex < AllCommands.Count(); cindex++) {
-				if (strcmp(AllCommands[cindex]->Get_Unique_Name(), entry) == 0) {
+				if (strcmp(AllCommands[cindex]->Get_Unique_Name(), name) == 0) {
 					command = AllCommands[cindex];
 					break;
 				}
 			}
 
 			if ((command != NULL) && (id != 0)) {
+				// A key bound twice, as when a file keeps ToggleRadar beside Diplomacy, keeps its first binding.
+				if (HotkeyCommands.Is_Present(id)) {
+					DebugString("KEYBOARD.INI binds key %d again, to %s; the earlier binding stands.\n", id, entry);
+					continue;
+				}
 				HotkeyCommands.Add_Index(id, command);
 			}
 		}
@@ -5857,7 +5787,12 @@ void Delete_All_Objects(void)
 	Process_Deferred_Deletion();
 
 	LaserDrawClass::All_Clear();
+	IonBlastClass::Delete_All();
+	MoveFlashClass::Clear_All();
 
+	while (Campaigns.Count()) {
+		delete Campaigns[0];
+	}
 	while (AbstractTypes.Count()) {
 		delete AbstractTypes[0];
 	}
@@ -6028,6 +5963,38 @@ void Init_Theater(TheaterType theater)
 }
 
 
+// The side's archives in the order they were mounted, which is also their search order.
+static std::vector<MFCD *> SideMixfiles;
+static bool SideMixfilesFirst = false;
+
+
+/// <summary>
+/// Mounts a side archive so that it is searched after the patch and expansion archives
+/// mounted at startup and before every other archive, behind the side archives mounted
+/// before it.
+/// </summary>
+static MFCD * Mount_Side_Mixfile(char const * name)
+{
+	MFCD * anchor = NULL;
+	for (int index = (int)SideMixfiles.size() - 1; anchor == NULL && index >= 0; index--) {
+		if (SideMixfiles[index]->Is_Valid()) {
+			anchor = SideMixfiles[index];
+		}
+	}
+	for (int index = ExpandMix.Count() - 1; anchor == NULL && index >= 0; index--) {
+		if (ExpandMix[index]->Is_Valid()) {
+			anchor = ExpandMix[index];
+		}
+	}
+
+	MFCD * mix = new MFCD(name, &FastKey);
+	mix->Search_After(anchor);
+	SideMixfiles.push_back(mix);
+	SideMixfilesFirst = true;
+	return(mix);
+}
+
+
 /// <summary>
 /// Prepares the art and data mixfiles for the specified side.
 /// This routine is called whenever the side being played changes. It releases the previous
@@ -6035,7 +6002,7 @@ void Init_Theater(TheaterType theater)
 /// and then lets the map rebuild whatever it keeps on a per house basis.
 /// </summary>
 /// <param name="side">The side whose archives should be made available.</param>
-/// <returns>bool; Were all of the required archives for the side found?</returns>
+/// <returns>bool; Was the side's SIDEC archive found?</returns>
 bool Prep_For_Side(SideType side)
 {
 	int id;
@@ -6043,6 +6010,8 @@ bool Prep_For_Side(SideType side)
 	int index;
 
 	DebugString("Preparing Mixfiles for Side %02d.\n", side);
+
+	SideMixfiles.clear();
 
 	if (SideCMix != NULL) {
 		DebugString("     Releasing %s\n", SideCMix->Filename);
@@ -6076,7 +6045,7 @@ bool Prep_For_Side(SideType side)
 			if (CCFileClass(name).Is_Available()) {
 
 				DebugString("     Initializing %s\n", name);
-				MFCD * mix = new MFCD(name, &FastKey);
+				MFCD * mix = Mount_Side_Mixfile(name);
 				ExpandSideMix.Add(mix);
 				mix->Cache();
 			}
@@ -6087,7 +6056,7 @@ bool Prep_For_Side(SideType side)
 	DebugString("     Initializing %s\n", name);
 
 	if (CCFileClass(name).Is_Available()) {
-		SideCMix = new MFCD(name, &FastKey);
+		SideCMix = Mount_Side_Mixfile(name);
 	}
 
 	if (SideCMix == NULL) {
@@ -6104,7 +6073,7 @@ bool Prep_For_Side(SideType side)
 			if (CCFileClass(name).Is_Available()) {
 
 				DebugString("     Initializing %s\n", name);
-				MFCD *mix = new MFCD(name, &FastKey);
+				MFCD * mix = Mount_Side_Mixfile(name);
 				ExpandSideMix.Add(mix);
 			}
 		}
@@ -6114,7 +6083,7 @@ bool Prep_For_Side(SideType side)
 	DebugString("     Initializing %s\n", name);
 
 	if (CCFileClass(name).Is_Available()) {
-		SideNCMix = new MFCD(name, &FastKey);
+		SideNCMix = Mount_Side_Mixfile(name);
 	}
 
 	if (Session.Type == GAME_NORMAL) {
@@ -6124,7 +6093,7 @@ bool Prep_For_Side(SideType side)
 
 			DebugString("     Initializing %s\n", name);
 			if (CCFileClass(name).Is_Available()) {
-				SideCDMix = new MFCD(name, &FastKey);
+				SideCDMix = Mount_Side_Mixfile(name);
 			}
 		}
 
@@ -6134,22 +6103,43 @@ bool Prep_For_Side(SideType side)
 
 			DebugString("     Initializing %s\n", name);
 			if (CCFileClass(name).Is_Available()) {
-				SideCDMix = new MFCD(name, &FastKey);
+				SideCDMix = Mount_Side_Mixfile(name);
 			}
 		}
 
 		if (SideCDMix == NULL) {
-			DebugString("     FAILED!\n");
-			return(false);
+			DebugString("     Not found\n");
 		}
 	}
 
 	UIControls.Read_INI_File(DeploymentConfig.UIFile.c_str(), true);
-	UI_On_Archives_Change();
+	UI_On_Archives_Change(side);
 
 	Map.Init_For_House();
 
 	return(true);
+}
+
+
+/// <summary>
+/// Clears the player's side when a match ends or a scenario fails to start. The side's archives
+/// stay mounted until the next side is prepared, but move behind every archive mounted so far,
+/// and the interface drops the side's style sheet and reads its files again. Does nothing when
+/// no side's archives are searched first.
+/// </summary>
+void Prep_For_No_Side(void)
+{
+	if (!SideMixfilesFirst) {
+		return;
+	}
+	SideMixfilesFirst = false;
+
+	for (MFCD * mix : SideMixfiles) {
+		mix->Search_Last();
+	}
+
+	UIControls.Read_INI_File(DeploymentConfig.UIFile.c_str(), true);
+	UI_On_Archives_Change(SIDE_NONE);
 }
 
 
@@ -6247,11 +6237,11 @@ SideType Prep_Speech_For_Side_Or_First(SideType side)
 /// <summary>
 /// Fetches the theme to play behind the main menu.
 /// </summary>
-/// <returns>Returns with the theme to play, favoring the expansion's own music whenever the
-/// expansion is installed.</returns>
+/// <returns>Returns with the theme to play, favoring the expansion's own music while the
+/// expansion is running.</returns>
 ThemeType Fetch_Main_Menu_Theme(void)
 {
-	if (Addon_Installed(ADDON_FIRESTORM)) {
+	if (Addon_Enabled(ADDON_FIRESTORM)) {
 		ThemeType theme = Theme.From_Name("FSMENU");
 		if (theme != THEME_NONE) {
 			return(theme);
@@ -6340,7 +6330,7 @@ int New_Main_Menu(void)
 	int selection = newmenu->Process_Game_Select();
 
 	if (selection == NSEL_OLD_MENU) {
-		return(Main_Menu(TIMER_MINUTE));
+		return(Main_Menu());
 	}
 
 	switch (selection) {

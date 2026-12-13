@@ -108,7 +108,6 @@
 #include "building.h"
 #include "builtype.h"
 #include "bullettype.h"
-#include "cctooltip.h"
 #include "cell.h"
 #include "conquer.h"
 #include "convert.h"
@@ -141,6 +140,7 @@
 #include "tag.h"
 #include "tagtype.h"
 #include "terrtype.h"
+#include "uitooltip.h"
 #include "unittype.h"
 #include "vein.h"
 #include "vector3.h"
@@ -403,6 +403,7 @@ void DisplayClass::Set_View_Dimensions(Rect const & dimensions)
 		tooltip.ID = 500;
 		tooltip.Text = TXT_NONE;
 		tooltip.Region = TacticalRect;
+		tooltip.TracksPointer = true;
 		ToolTips->Remove(500);
 		ToolTips->Add(&tooltip);
 	}
@@ -546,7 +547,23 @@ bool DisplayClass::Passes_Proximity_Check(ObjectTypeClass const * object, Houses
 		return(true);
 	}
 
-	BuildingTypeClass const * building = (BuildingTypeClass const *)object;
+	return(Is_Anchored_Placement((BuildingTypeClass const *)object, Houses[house], trycell));
+}
+
+
+/// <summary>
+/// Reports whether a building placed with its top corner at the given cell would stand within
+/// its <c>Adjacent=</c> distance of the house's base. A wall may also join the house's walls,
+/// and an upgrade may be placed on a building of the house that accepts it.
+/// </summary>
+bool DisplayClass::Is_Anchored_Placement(BuildingTypeClass const * building, HouseClass const * house, Cell const & trycell)
+{
+	if (!building->PowersUpBuilding.empty()) {
+		ObjectClass const * host = Map.Cell_Object(trycell, Point2D(0, 0));
+		if (host != NULL && host->RTTI == RTTI_BUILDING && ((BuildingClass const *)host)->Can_Upgrade(building, house)) {
+			return(true);
+		}
+	}
 
 	int height = building->Height();
 	int width = building->Width();
@@ -584,7 +601,7 @@ bool DisplayClass::Passes_Proximity_Check(ObjectTypeClass const * object, Houses
 				//BG: Modified so only walls can be placed next to walls - buildings can't.
 				if (building->IsWall) {
 
-					if (cellptr->Owner == house) {
+					if (cellptr->Owner == house->HeapID) {
 						retval = true;
 						//break;
 					}
@@ -593,7 +610,7 @@ bool DisplayClass::Passes_Proximity_Check(ObjectTypeClass const * object, Houses
 				BuildingClass * newbase = cellptr->Cell_Building();
 
 				// we've found a building...
-				if (newbase != NULL && Is_Adjacency_Anchor(newbase, Houses[house])) {
+				if (newbase != NULL && Is_Adjacency_Anchor(newbase, house)) {
 					retval = true;
 					//break;
 				}
@@ -639,8 +656,16 @@ bool DisplayClass::Passes_Shroud_Check(ObjectTypeClass const * object, HousesTyp
 		return(true);
 	}
 
-	BuildingTypeClass const * building = (BuildingTypeClass const *)object;
+	return(Is_Unshrouded_Placement((BuildingTypeClass const *)object, Houses[house], trycell));
+}
 
+
+/// <summary>
+/// Reports whether a building placed with its top corner at the given cell would avoid the
+/// house's shroud. A building that lays its own tile may be placed into the shroud.
+/// </summary>
+bool DisplayClass::Is_Unshrouded_Placement(BuildingTypeClass const * building, HouseClass const * house, Cell const & trycell)
+{
 	int height = building->Height();
 	int width = building->Width();
 
@@ -652,7 +677,7 @@ bool DisplayClass::Passes_Shroud_Check(ObjectTypeClass const * object, HousesTyp
 			Coord coord = Coord(Cell(x, y));
 			coord.Z = Map.Get_Height_GL(coord);
 
-			if (Map.Is_Shrouded(coord)) {
+			if (Map.Is_Shrouded(coord, house)) {
 				if (building->ToTile == NULL) {
 					return(false);
 				}
@@ -1249,6 +1274,7 @@ ObjectClass * DisplayClass::Next_Object(ObjectClass * object) const
 	}
 
 	static LayerType _layers[] = {
+		LAYER_UNDERGROUND,
 		LAYER_GROUND,
 		LAYER_AIR,
 		LAYER_TOP
@@ -1300,7 +1326,8 @@ ObjectClass * DisplayClass::Prev_Object(ObjectClass * object)  const
 	static LayerType _layers[] = {
 		LAYER_TOP,
 		LAYER_AIR,
-		LAYER_GROUND
+		LAYER_GROUND,
+		LAYER_UNDERGROUND
 	};
 
 	for (int lindex = 0; lindex < ARRAY_SIZE(_layers); lindex++) {
@@ -1504,7 +1531,9 @@ Cell DisplayClass::Calculated_Cell(SourceType dir, Cell const & waypoint, Cell c
 			index = cells.Count();
 
 			if (trycell == CELL_NONE) {
-				punt = cells[Random_Pick(0, index)];
+				if (index > 0) {
+					punt = cells[Random_Pick(0, index - 1)];
+				}
 			} else {
 				int dist = -1;
 				Cell best = CELL_NONE;
@@ -2144,21 +2173,15 @@ void DisplayClass::Mouse_Left_Release(Coord const & coord, Cell const & cell, Ob
 	if (PendingObjectPtr) {
 
 		if (PendingObject->RTTI == RTTI_BUILDINGTYPE) {
-			ProximityCheck = Passes_Proximity_Check(PendingObject, PendingHouse, CursorSize, ZoneCell+ZoneOffset);
-		}
-
-		if (PendingObject->RTTI == RTTI_BUILDINGTYPE && object != NULL && object->RTTI == RTTI_BUILDING) {
-			BuildingClass *building = (BuildingClass *)object;
-			if (building->Can_Upgrade((const BuildingTypeClass *)PendingObject, PlayerPtr)) {
-				ProximityCheck = true;
-			}
+			ProximityCheck = Passes_Proximity_Check(PendingObject, PendingHouse, CursorSize, cell + ZoneOffset);
+			ShroudCheck = Passes_Shroud_Check(PendingObject, PendingHouse, CursorSize, cell + ZoneOffset);
 		}
 
 		/*
 		**	Try to place the pending object onto the map.
 		*/
 		if (ProximityCheck && ShroudCheck) {
-			OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::PLACE, PendingObjectPtr->RTTI, cell + ZoneOffset));
+			OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::PLACE, PendingObject->Production_Queue(), cell + ZoneOffset));
 		} else {
 			Speak(VOX_DEPLOY);
 		}
@@ -2186,7 +2209,7 @@ void DisplayClass::Mouse_Left_Release(Coord const & coord, Cell const & cell, Ob
 			**	Toggle the select state of the object.
 			*/
 			if (action == ACTION_TOGGLE_SELECT) {
-				if (!object || !CurrentObject.Count() || !CurrentObject[0]->Owner_HouseClass()->Is_Player_Control()) {
+				if (!object || !CurrentObject.Count() || !CurrentObject[0]->Owner_HouseClass()->Is_Player_Commanded()) {
 					action = ACTION_SELECT;
 				} else {
 					if (object->IsSelected) {
@@ -2201,20 +2224,17 @@ void DisplayClass::Mouse_Left_Release(Coord const & coord, Cell const & cell, Ob
 			**	Selection of other object action.
 			*/
 			if ((action == ACTION_SELECT && object != NULL) || (action == ACTION_NONE && object && object->Class_Of()->IsSelectable && !object->IsSelected)) {
-				BuildingClass *building = (BuildingClass *)object;
-				if (building->RTTI != RTTI_BUILDING || building->House->Is_Player_Control() || building->TranslucencyLevel != 15 || building->Is_Sensed_By_Player()) {
-					Unselect_All();
-					object->Select();
-					Set_Default_Mouse(MOUSE_NORMAL, wsmall);
-					TechnoClass::Reset_Action_Line_Timer();
-				}
+				Unselect_All();
+				object->Select();
+				Set_Default_Mouse(MOUSE_NORMAL, wsmall);
+				TechnoClass::Reset_Action_Line_Timer();
 			}
 
 			/*
 			**	If an action was detected as possible, then pass this action event
 			**	to all selected objects.
 			*/
-			if (action != ACTION_NONE && action != ACTION_SELECT) {
+			if (action != ACTION_NONE && action != ACTION_SELECT && action != ACTION_TOGGLE_SELECT) {
 
 				/*
 				**	Pass the action to all the selected objects. But first, redetermine
@@ -2329,7 +2349,7 @@ void Bandbox_Selection_Callback(ObjectClass *object)
 	HouseClass *house = object->Owner_HouseClass();
 	BuildingClass *bptr = object->RTTI == RTTI_BUILDING ? (BuildingClass *)object : NULL;
 
-	if (house != NULL && house->Is_Player_Control()) {
+	if (house != NULL && house->Is_Player_Commanded()) {
 		if (object->Class_Of()->IsSelectable) {
 			bool selectable = false;
 			if (bptr != NULL) {
@@ -3043,11 +3063,7 @@ bool DisplayClass::Read_INI(CCINIClass const & ini)
 	*/
 	int uniqueid = Scen->UniqueID;
 	TerrainTypeClass::Init(Scen->Theater);
-	if (Scen->Theater != LastTheater) {
-		IsometricTileTypeClass::Read_Control_File(Scen->Theater, true);
-	} else {
-		IsometricTileTypeClass::Clear_Use_Counts();
-	}
+	IsometricTileTypeClass::Read_Control_File(Scen->Theater, true);
 	Scen->UniqueID = uniqueid + 10000;
 	OverlayTypeClass::Init(Scen->Theater);
 	UnitTypeClass::Init(Scen->Theater);
@@ -3487,14 +3503,14 @@ void DisplayClass::All_To_Look(bool units_only, bool is_fog, HouseClass const * 
 			// A campaign keeps the original sweep, which leaves an ally's vehicles and infantry out;
 			// elsewhere every object looks for its own house.
 			if (Session.Type != GAME_NORMAL) {
-				tech->Look(false, is_fog);
+				tech->Look(is_fog);
 			} else if (tech->House->Is_Player_Control()) {
 				if (tech->DiscoveredBy[PlayerPtr]) {
-					tech->Look(false, is_fog);
+					tech->Look(is_fog);
 				}
 			} else {
 				if (tech->RTTI == RTTI_BUILDING && Rule->IsAllyReveal && tech->House->Is_Ally(PlayerPtr)) {
-					tech->Look(is_fog, false);
+					tech->Look(false);
 				}
 			}
 		}
@@ -3686,10 +3702,6 @@ char const * DisplayClass::Help_Text(int id)
 /// </summary>
 void DisplayClass::Reposition_Sidebar(void)
 {
-	if (UnusedWindow) {
-		CloseWindow(UnusedWindow);
-		UnusedWindow = 0;
-	}
 }
 
 

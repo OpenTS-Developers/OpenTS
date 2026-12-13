@@ -243,8 +243,8 @@ void Sync_Recorder_Arm(void)
 {
 	SyncRecorder.Reset();
 
-	bool const network = (Session.Type == GAME_IPX || Session.Type == GAME_INTERNET);
-	SyncRecorder.Set_Recording(network || Session.Record || Session.Play);
+	bool const network = Session.Is_Network_Game();
+	SyncRecorder.Set_Recording(network);
 
 	ModuleBase = (uintptr_t)GetModuleHandle(nullptr);
 	ModuleSize = 0;

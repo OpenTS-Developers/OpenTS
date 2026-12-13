@@ -84,7 +84,7 @@ A cell has several places to stand, each occupied separately. Three of them are 
 
 ## The terrain table
 
-The terrain table is twelve `rules.ini` sections, one per [land type](/reference/enums/land-type/): `[Clear]`, `[Road]`, `[Water]`, `[Rock]`, `[Wall]`, `[Tiberium]`, `[Beach]`, `[Rough]`, `[Ice]`, `[Railroad]`, `[Tunnel]` and `[Weeds]`. Each section holds one figure per [speed type](/reference/enums/speed-type/), `Foot=`, `Track=`, `Wheel=`, `Hover=`, `Winged=`, `Float=`, `Amphibious=` and `Creep=`, plus [`Buildable=`](/keys/buildable/). The engine has no built-in values for any of the 96 figures.
+The terrain table is twelve `rules.ini` sections, one per [land type](/reference/enums/land-type/): `[Clear]`, `[Road]`, `[Water]`, `[Rock]`, `[Wall]`, `[Tiberium]`, `[Beach]`, `[Rough]`, `[Ice]`, `[Railroad]`, `[Tunnel]` and `[Weeds]`. Each section holds one figure per [speed type](/reference/enums/speed-type/), `Foot=`, `Track=`, `Wheel=`, `Hover=`, `Winged=`, `Float=`, `Amphibious=`, `Creep=` and `FloatBeach=`, plus [`Buildable=`](/keys/buildable/). The engine has no built-in values for any of the 108 figures.
 
 A land type is read only from files that contain its section. If no file declares the section, every figure for that land type is zero and `Buildable` is off. Zero means impassable, not slow, so deleting `[Rough]` closes rough ground to every infantryman and vehicle instead of speeding it up.
 
@@ -116,7 +116,7 @@ The skimmer needs its first two settings to cross water. `SpeedType=Hover` makes
 
 The hover locomotor is not needed to cross water. It moves the skimmer at the same speed whatever the `Hover=` figure is, as long as it is not zero. The drive locomotor would scale that speed by the figure.
 
-Aircraft never read the `Winged` column, because the aircraft cell test treats every cell as clear before it reaches the table. The sections the game ships contain no `Winged=` line, so that column is zero for all twelve land types. A vehicle given `SpeedType=Winged` is therefore refused every cell on the map until a rules file fills the column in.
+Aircraft never read the `Winged` column, because the aircraft cell test treats every cell as clear before it reaches the table. The sections the game ships contain no `Winged=` line, so that column is zero for all twelve land types. A vehicle given `SpeedType=Winged` is therefore refused every cell on the map until a rules file fills the column in. The same holds for `FloatBeach`: the sections the game ships contain no `FloatBeach=` line, so a `SpeedType=FloatBeach` vehicle is refused every cell until a rules file sets that column.
 
 ## Why a cell refuses a vehicle
 
@@ -183,8 +183,8 @@ An aircraft's test reads no terrain at all. Height, walls, cliffs, water and occ
 
 Before a route is planned, the engine checks that the destination is reachable on the zone map, which is rebuilt when the ground changes. The zone map is built in three stages:
 
-1. Every cell gets one of seven **blockage ratings**.
-2. Each of the ten [movement zone](/reference/enums/movement-zone/) classes accepts some ratings and refuses the others.
+1. Every cell gets one of eight **blockage ratings**.
+2. Each of the twelve [movement zone](/reference/enums/movement-zone/) classes accepts some ratings and refuses the others.
 3. Each connected run of accepted cells becomes one of that class's [movement zones](/glossary/#movement-zone). A destination outside the object's zone is unreachable.
 
 A cell takes the first rating in this table that fits. The rating ignores the object, its speed type and every terrain column except `Wheel`, so one rating serves every class.
@@ -195,7 +195,8 @@ A cell takes the first rating in this table that fits. The rating ignores the ob
 | Crushable | The cell has a [`Crushable=yes`](/keys/crushable/) overlay |
 | Blocked | The cell has a wall overlay |
 | Impassable | The overlay's land type prices `Wheel=` at exactly zero |
-| Water | The land type is `Water` or `Beach`, whatever those sections say |
+| Water | The land type is `Water`, whatever that section says |
+| Beach | The land type is `Beach`, whatever that section says |
 | Impassable | The cell's land type prices `Wheel=` at `0.01` or below, or an active firestorm wall stands there |
 | Partly blocked | A terrain object covers some, but not all, of the places infantry could stand in the cell |
 | Blocked | A terrain object covers all of those places |
@@ -211,10 +212,11 @@ The table below shows which classes accept each rating. A movement zone name mea
 
 | Rating | Movement zones that accept it |
 | --- | --- |
-| Open land | All ten |
+| Open land | All except `Water` and `WaterBeach` |
 | Crushable | `Crusher`, `Destroyer`, `AmphibiousDestroyer`, `AmphibiousCrusher`, `Subterannean`, `InfantryDestroyer`, `Fly` |
 | Blocked | `Destroyer`, `AmphibiousDestroyer`, `Subterannean`, `InfantryDestroyer`, `Fly` |
-| Water | `Amphibious`, `AmphibiousCrusher`, `AmphibiousDestroyer`, `Fly` |
+| Beach | `Amphibious`, `AmphibiousCrusher`, `AmphibiousDestroyer`, `WaterBeach`, `Fly` |
+| Water | `Amphibious`, `AmphibiousCrusher`, `AmphibiousDestroyer`, `Water`, `WaterBeach`, `Fly` |
 | Partly blocked | `Infantry`, `InfantryDestroyer`, `Fly` |
 | Impassable | `Subterannean`, `Fly` |
 | Outside | None |
@@ -274,13 +276,17 @@ The damage penalty in step 3 belongs to the drive locomotor alone. Every other o
 | Walk, Mech | Steps 5 to 10 above, with the throttle fixed at full | Ignored |
 | Hover | The same, times the hover locomotor's own acceleration ramp | Ignored |
 | Tunnel | The same, times [`TunnelSpeed`](/keys/tunnelspeed/) while digging down and coming up; a fixed rate underground | Ignored |
-| Fly | The type's top speed times the aircraft's own throttle, and nothing else | Ignored |
+| Fly | The type's top speed times the house's [air-speed bias](/systems/difficulty/#how-the-figures-are-combined), the [veteran speed ability](/keys/veteranspeed/) and the aircraft's own throttle | Ignored |
 | Jumpjet | `[JumpjetControls]` alone; the type's `Speed=` is not read | Ignored |
 | Levitate | `[LEVITATION]` alone; the type's `Speed=` is not read | Ignored |
 | Drop pod | Its height above the ground, with the rules-wide descent rate as the minimum | Ignored |
 | Teleport | Instantaneous | Ignored |
 
-An aircraft's speed therefore ignores the ground speed bias, the crate multiplier, the veteran ability, the flag penalty and the damage penalty. The setting meant to give aircraft a bias of their own is stored but never read; [difficulty settings](/systems/difficulty/#parsed-settings-without-effect) covers it.
+An aircraft's speed does not use the ground speed bias, the flag penalty or the damage penalty. The veteran speed multiplier applies only when the aircraft has [`FASTER`](/systems/veterancy/#abilities).
+
+The [speed crate](/systems/crates/) multiplier is part of the calculation, but only a speed crate sets it and aircraft cannot pick up crates, so it is 1 for every aircraft.
+
+The engine rounds the result down to a whole number after the air-speed bias, again after the veteran speed multiplier and again after the throttle. A slow type therefore loses proportionally more to each factor than a fast one.
 
 The other movement settings on this page each reach only the locomotors listed here:
 

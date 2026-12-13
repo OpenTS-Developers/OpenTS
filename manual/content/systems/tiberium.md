@@ -7,6 +7,7 @@ keys:
   - Buildable
   - ChainReaction
   - Color
+  - DamageToInfantry
   - Debris
   - Dock
   - DockUnload
@@ -224,6 +225,8 @@ A harvester does not always pick a free bay. It compares the nearest free bay wi
 
 The wait counts what the vehicle at that building still has to unload, that vehicle's drive in if it has not arrived yet, and every load already waiting in line there. Waiting reserves nothing: the harvester chooses again when it arrives, by which time the bay may be free or the line longer.
 
+A harvester heading for a bay that is destroyed, sold or captured before it docks goes back to harvesting, whoever owns it. A full harvester looks for another bay at once, and one with room left first fills up. This also applies to a harvester the player ordered into the bay.
+
 A docked harvester turns to face east, and the building west of it plays its pre-production animation. The harvester then hands its house one unit every [`HarvesterDumpRate`](/keys/harvesterdumprate/) minutes of game time, starting with its lowest slot.
 
 Once it is empty, the harvester waits for a [`Refinery=yes`](/keys/refinery/) building west of it to finish its production animation. It then resumes harvesting, unless the player has given it another order.
@@ -252,7 +255,7 @@ A building with [`SiloDamage=yes`](/keys/silodamage/) shows how full it is with 
 
 ## Damage
 
-Infantry take damage each time they finish moving into a Tiberium cell. The damage is the Tiberium type's [`Power`](/keys/power/#scope-tiberium) divided by ten, rounded down, and at least 1. Armor, veterancy and other damage reductions do not lower it.
+Infantry take damage each time they finish moving into a Tiberium cell. The damage is the type's [`Power`](/keys/power/#scope-tiberium) divided by ten, rounded down, and at least 1. Armor, veterancy and other damage reductions do not lower it. A type whose [`DamageToInfantry`](/keys/damagetoinfantry/) is above 0 deals that amount instead; at `0`, or a negative value other than `-1`, the type deals no damage.
 
 Infantry whose type sets [`TiberiumProof=yes`](/keys/tiberiumproof/), or that have the [`TIBERIUM_PROOF`](/systems/veterancy/#abilities) veteran ability, take none. When the scenario sets [`TiberiumDeathToVisceroid=yes`](/keys/tiberiumdeathtovisceroid/), infantry killed this way leave a small visceroid owned by the Neutral house, unless a vehicle stands in the cell.
 
@@ -289,4 +292,3 @@ The following settings have no effect:
 - [`TiberiumGrows` in `[MultiplayerDefaults]`](/keys/tiberiumgrows/#scope-global-rules). The scenario's `[SpecialFlags]` entry is the one that works.
 - [`TiberiumExplosive` in `[SpecialFlags]`](/keys/tiberiumexplosive/#scope-scenarios). Use the `[CombatDamage]` entry.
 - [`TiberiumStrength`](/keys/tiberiumstrength/) in `[CombatDamage]`.
-- [`TiberiumTransmogrify`](/keys/tiberiumtransmogrify/) in `[General]`.

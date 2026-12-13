@@ -303,6 +303,46 @@ bool SuperClass::Recharge(bool player)
 }
 
 
+BuildingClass * SuperClass::Pulse_Launch_Site(Cell const & cell) const
+{
+	int mindist = INT_MAX;
+	BuildingClass * launchsite = NULL;
+	CellClass * target = &Map[cell];
+
+	for (int index = 0; index < Buildings.Count(); index++) {
+		BuildingClass * b = Buildings[index];
+		if (!b->IsInLimbo && b->Class->IsEMPulseCannon && b->House == House && b->Is_Powered_On()) {
+			if (b->Distance(target) < mindist) {
+				mindist = b->Distance(target);
+				launchsite = b;
+			}
+		}
+	}
+	return(launchsite);
+}
+
+
+/// <summary>
+/// Reports whether the weapon can reach the cell. Only the electromagnetic pulse has a range,
+/// measured from the cannon that would fire it, as the targeting cursor measures it.
+/// </summary>
+bool SuperClass::Is_In_Range(Cell const & cell) const
+{
+	if (Class->Type != SUPER_EM_PULSE) {
+		return(true);
+	}
+
+	BuildingClass const * cannon = Pulse_Launch_Site(cell);
+	if (cannon == NULL || cannon->Get_Class_Weapon_Data()->Weapon == NULL) {
+		return(true);
+	}
+
+	int range = cannon->Get_Class_Weapon_Data()->Weapon->Range / CELL_LEPTON;
+	Cell dist(cell - cannon->PositionCell);
+	return(dist.X * dist.X + dist.Y * dist.Y < range * range);
+}
+
+
 /***********************************************************************************************
  * Superclass::Discharged -- Handles discharged action for special super weapon.               *
  *                                                                                             *
@@ -628,22 +668,7 @@ void SuperClass::Place(Cell const & cell, bool player)
 
 		case SUPER_EM_PULSE:
 			if (IsReady && (!IsOneTime || !IsPresent)) {
-				int mindist = INT_MAX;
-				BuildingClass * launchsite = NULL;
-				CellClass * target = &Map[cell];
-
-				/*
-				 * Search for a suitable launch site for the EMP.
-				 */
-				for (int index = 0; index < Buildings.Count(); index++) {
-					BuildingClass * b = Buildings[index];
-					if (!b->IsInLimbo && b->Class->IsEMPulseCannon && b->House == House && b->Is_Powered_On()) {
-						if (b->Distance(target) < mindist) {
-							mindist = b->Distance(target);
-							launchsite = b;
-						}
-					}
-				}
+				BuildingClass * launchsite = Pulse_Launch_Site(cell);
 
 				/*
 				 * If a launch site was found, then proceed with the normal launch
@@ -663,8 +688,8 @@ void SuperClass::Place(Cell const & cell, bool player)
 
 		case SUPER_FIRESTORM:
 			House->Activate_Firestorm();
+			House->IsRecalcNeeded = true;
 			if (player) {
-				House->IsRecalcNeeded = true;
 				Map.Column[1].IsToRedraw = true;
 			}
 			break;
@@ -718,7 +743,7 @@ void SuperClass::Place(Cell const & cell, bool player)
 								launchsite->Assign_Mission(MISSION_MISSILE);
 								launchsite->Commence();
 								House->NukeDest = cell;
-								launchsite->LastSuperWeaponIndex = Class->Type;
+								launchsite->LastSuperWeaponIndex = Class->HeapID;
 							}
 
 							break;
@@ -776,8 +801,8 @@ void SuperClass::Deactivate_Firestorm(int, bool player) const
 {
 	if (Class->Type == SUPER_FIRESTORM) {
 		House->Deactivate_Firestorm();
+		House->IsRecalcNeeded = true;
 		if (player) {
-			House->IsRecalcNeeded = true;
 			Map.Column[1].IsToRedraw = true;
 		}
 	}
@@ -852,12 +877,21 @@ void SuperClass::Detach(AbstractClass const * target, bool all)
 void SuperClass::Compute_CRC(CRCEngine &crc) const
 {
 	BASECLASS::Compute_CRC(crc);
+	if (Class != NULL) {
+		crc(Class->Fetch_ID());
+	}
+	if (House != NULL) {
+		crc(House->Fetch_ID());
+	}
+	crc((int)Control);
+	crc(Control.Is_Active());
+	crc(NeedsBuilding);
 	crc(IsPresent);
 	crc(IsOneTime);
 	crc(IsReady);
+	crc(IsSuspended);
 	crc(OldStage);
 	crc(ChargeDrainState);
-	crc(NeedsBuilding);
 }
 
 
@@ -886,7 +920,7 @@ void SuperClass::Drop_Pods(Cell const & cell) const
 
 		Cell nearby = Map.Nearby_Location(working_cell, SPEED_FOOT, -1, MZONE_INFANTRY, false, Point2D(1,1), false, false, false, false);
 		if (inf->Can_Enter_Cell(&Map[nearby]) == MOVE_OK) {
-			inf->Veterancy.Set_Elite(true);
+			inf->Veterancy.Set_Elite(false);
 			inf->Link_DropPod();
 			inf->PositionCoord = nearby;
 			inf->Assign_Destination(&Map[nearby]);

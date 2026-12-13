@@ -25,6 +25,7 @@
 #include "builtype.h"
 #include "ccfile.h"
 #include "coord.h"
+#include "crc.h"
 #include "globals.h"
 #include "house.h"
 #include "mixfile.h"
@@ -301,7 +302,7 @@ void ObjectTypeClass::One_Time(void)
 /// <param name="legal">Must the house also meet the prerequisites and tech level?</param>
 bool ObjectTypeClass::Can_Be_Built_At(BuildingClass const * building, bool needsnopower, bool legal, HouseClass const * house) const
 {
-	if (building->IsInLimbo || building->House != house || building->Class->ToBuild != RTTI) {
+	if (building->IsInLimbo || building->House != house || !building->Class->Serves_Queue(Production_Queue())) {
 		return(false);
 	}
 	if ((needsnopower && !building->IsOn) || building->Mission == MISSION_DECONSTRUCTION || building->MissionQueue == MISSION_DECONSTRUCTION) {
@@ -360,7 +361,7 @@ BuildingClass * ObjectTypeClass::Who_Can_Build_Me(bool intheory, bool needsnopow
 			**	fixed wing craft only.
 			*/
 			if (intheory || !building->In_Radio_Contact() || RTTI != RTTI_AIRCRAFTTYPE) {
-				if (building->IsLeader) return(building);
+				if (building->Is_Primary_For(Production_Queue().Category)) return(building);
 				freebuilding = building;
 			} else {
 				AircraftTypeClass * air = (AircraftTypeClass *)this;
@@ -730,6 +731,24 @@ void ObjectTypeClass::Serialize(SaveStreamClass & stream)
 	// AuxVoxelIndex
 	// ShadowVoxelIndex
 	// AuxVoxel2Index
+}
+
+
+void ObjectTypeClass::Compute_CRC(CRCEngine & crc) const
+{
+	BASECLASS::Compute_CRC(crc);
+	crc((int)Armor);
+	crc(MaxStrength);
+	crc(IsCrushable);
+	crc(IsStealthy);
+	crc(IsSelectable);
+	crc(IsLegalTarget);
+	crc(IsInsignificant);
+	crc(IsImmune);
+	crc(IsSentient);
+	crc(IsFootprint);
+	crc(IsVoxel);
+	crc(IsIgnoresFirestorm);
 }
 
 

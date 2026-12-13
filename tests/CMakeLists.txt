@@ -2,15 +2,73 @@
 # runs. Set before the subdirectories so every target below inherits it.
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/test-bin")
 
+if(NOT EXISTS "${CMAKE_SOURCE_DIR}/thirdparty/doctest/doctest/doctest.h")
+    message(FATAL_ERROR
+        "thirdparty/doctest is empty. Fetch the submodules with:\n"
+        "  git submodule update --init --recursive")
+endif()
+
+# The option spellings are MSVC's, so a target built by another compiler takes its defaults
+# instead.
+function(opents_test_compile_options target)
+    target_compile_features(${target} PRIVATE cxx_std_20)
+    if(MSVC)
+        set_property(TARGET ${target} PROPERTY MSVC_RUNTIME_LIBRARY
+            "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+    endif()
+    target_compile_options(${target} PRIVATE
+        $<$<CXX_COMPILER_ID:MSVC>:/EHsc>
+        $<$<CXX_COMPILER_ID:MSVC>:/Zc:__cplusplus>
+    )
+endfunction()
+
+# Every doctest harness links this entry point instead of compiling doctest's runner itself.
+add_library(OpenTSDoctestMain STATIC "${CMAKE_CURRENT_SOURCE_DIR}/doctestmain.cpp")
+target_include_directories(OpenTSDoctestMain PUBLIC "${CMAKE_SOURCE_DIR}/thirdparty/doctest")
+set_target_properties(OpenTSDoctestMain PROPERTIES FOLDER "Tests")
+opents_test_compile_options(OpenTSDoctestMain)
+
+# Registers each test case of a doctest harness as its own CTest test named <name>.<case>.
+# The build writes the case list once per configuration, so a build directory holding Debug
+# and Release runs the executable that `ctest -C` selects. Extra arguments are CTest
+# properties set on every case.
+function(opents_discover_doctest target name)
+    set(list_base "${CMAKE_CURRENT_BINARY_DIR}/${target}_tests")
+    list(JOIN ARGN "$<SEMICOLON>" properties)
+    add_custom_command(TARGET ${target} POST_BUILD
+        COMMAND "${CMAKE_COMMAND}"
+            -D "TEST_EXECUTABLE=$<TARGET_FILE:${target}>"
+            -D "TEST_WORKING_DIR=${CMAKE_CURRENT_BINARY_DIR}"
+            -D "TEST_PREFIX=${name}."
+            -D "TEST_LIST=${target}_TESTS"
+            -D "TEST_PROPERTIES=${properties}"
+            -D "CTEST_FILE=${list_base}-$<CONFIG>.cmake"
+            -P "${CMAKE_SOURCE_DIR}/thirdparty/doctest/scripts/cmake/doctestAddTests.cmake"
+        VERBATIM
+    )
+
+    set(include_file "${CMAKE_CURRENT_BINARY_DIR}/${target}_include.cmake")
+    file(WRITE "${include_file}"
+        "if(EXISTS \"${list_base}-\${CTEST_CONFIGURATION_TYPE}.cmake\")\n"
+        "    include(\"${list_base}-\${CTEST_CONFIGURATION_TYPE}.cmake\")\n"
+        "else()\n"
+        "    add_test(${name}_NOT_BUILT ${name}_NOT_BUILT)\n"
+        "endif()\n"
+    )
+    set_property(DIRECTORY APPEND PROPERTY TEST_INCLUDE_FILES "${include_file}")
+endfunction()
+
 # Builds one test harness and registers it with CTest.
 #
 # A harness compiles the engine sources it exercises instead of linking the game, so ENGINE
 # names them per test, relative to code/. SOURCES are relative to the test's own directory.
 # FLOAT adds the float semantics the engine builds with, so a harness measuring numeric
 # results matches it. UTF8 is for a harness whose own source holds non-ASCII text. STAMP is
-# for a harness that reaches the generated version headers.
+# for a harness that reaches the generated version headers. DOCTEST is for a harness written
+# with doctest; CTest then lists each of its test cases separately. SERIAL is for a harness
+# that measures timing, so CTest never runs it beside another test.
 function(opents_add_test target)
-    cmake_parse_arguments(TEST "FLOAT;UTF8;STAMP" "NAME"
+    cmake_parse_arguments(TEST "FLOAT;UTF8;STAMP;DOCTEST;SERIAL" "NAME"
         "SOURCES;ENGINE;INCLUDES;DEFINITIONS;LIBRARIES" ${ARGN})
 
     set(sources "")
@@ -22,8 +80,8 @@ function(opents_add_test target)
     endforeach()
 
     add_executable(${target} ${sources})
-    target_compile_features(${target} PRIVATE cxx_std_20)
     set_target_properties(${target} PROPERTIES FOLDER "Tests")
+    opents_test_compile_options(${target})
 
     target_include_directories(${target} PRIVATE
         "${CMAKE_SOURCE_DIR}/code"
@@ -34,14 +92,6 @@ function(opents_add_test target)
         target_compile_definitions(${target} PRIVATE ${TEST_DEFINITIONS})
     endif()
 
-    # The option spellings and the Win32 import libraries below are MSVC's, so a harness built
-    # by another compiler takes its defaults instead.
-    target_compile_options(${target} PRIVATE
-        $<$<CXX_COMPILER_ID:MSVC>:$<$<CONFIG:Debug>:/MTd>>
-        $<$<CXX_COMPILER_ID:MSVC>:$<$<CONFIG:Release>:/MT>>
-        $<$<CXX_COMPILER_ID:MSVC>:/EHsc>
-        $<$<CXX_COMPILER_ID:MSVC>:/Zc:__cplusplus>
-    )
     if(TEST_UTF8)
         target_compile_options(${target} PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
     endif()
@@ -64,21 +114,41 @@ function(opents_add_test target)
         add_dependencies(${target} OpenTSBuildStamp)
     endif()
 
-    add_test(NAME ${TEST_NAME} COMMAND ${target})
+    if(TEST_DOCTEST)
+        # Every test case adds its own registration objects, which a large harness such as
+        # uishell carries past the default section limit of an x64 object file.
+        target_compile_options(${target} PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/bigobj>)
+        target_link_libraries(${target} PRIVATE OpenTSDoctestMain)
+        set(properties "")
+        if(TEST_SERIAL)
+            set(properties RUN_SERIAL TRUE)
+        endif()
+        opents_discover_doctest(${target} ${TEST_NAME} ${properties})
+    else()
+        add_test(NAME ${TEST_NAME} COMMAND ${target})
+        if(TEST_SERIAL)
+            set_tests_properties(${TEST_NAME} PROPERTIES RUN_SERIAL TRUE)
+        endif()
+    endif()
 endfunction()
 
 add_subdirectory(actionids)
 add_subdirectory(cpudetect)
 add_subdirectory(gamedirs)
+add_subdirectory(mixorder)
 add_subdirectory(ini)
 add_subdirectory(logstress)
 add_subdirectory(netpacket)
+add_subdirectory(statspacket)
 add_subdirectory(nettiming)
 add_subdirectory(socketudp)
 add_subdirectory(sosparity)
 add_subdirectory(spawner)
 add_subdirectory(spawnhouse)
+add_subdirectory(gamelaunch)
 add_subdirectory(syncrec)
+add_subdirectory(random)
+add_subdirectory(simdefaults)
 add_subdirectory(unvqdelta)
 add_subdirectory(colorops)
 add_subdirectory(voxeldraw)
@@ -86,6 +156,7 @@ add_subdirectory(unvqdec)
 add_subdirectory(lcwcomp)
 add_subdirectory(lcwblock)
 add_subdirectory(lzoblock)
+add_subdirectory(detmath)
 add_subdirectory(autosave)
 add_subdirectory(audioring)
 add_subdirectory(audiohandle)
@@ -96,6 +167,7 @@ add_subdirectory(audiomixer)
 add_subdirectory(audiostream)
 add_subdirectory(audioevent)
 add_subdirectory(soundini)
+add_subdirectory(themeini)
 add_subdirectory(voxqueue)
 add_subdirectory(desync)
 add_subdirectory(scenfile)
@@ -103,13 +175,29 @@ add_subdirectory(deploymentconfig)
 add_subdirectory(tutorial)
 add_subdirectory(utf8)
 add_subdirectory(shapefacing)
+add_subdirectory(animstage)
 add_subdirectory(zbufring)
+add_subdirectory(rlezshape)
 add_subdirectory(priorityqueue)
 add_subdirectory(save)
+add_subdirectory(saveserial)
+add_subdirectory(swizzle)
 add_subdirectory(png)
+add_subdirectory(replay)
 add_subdirectory(houseset)
+add_subdirectory(ctrlgroup)
+add_subdirectory(exitring)
+add_subdirectory(prodqueuename)
+add_subdirectory(statehash)
 add_subdirectory(uishell)
 add_subdirectory(uilogic)
+add_subdirectory(sdlkeys)
+add_subdirectory(sdlevents)
+add_subdirectory(sdlinput)
+add_subdirectory(keyqueue)
+if(OPENTS_DESKTOP_TESTS)
+    add_subdirectory(sdlwindow)
+endif()
 
 # The script reads the sources directly, so the check needs no compiler and runs in every CI
 # job's ctest step.

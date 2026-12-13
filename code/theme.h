@@ -39,28 +39,48 @@
 #include "side.hh"
 #include "theme.hh"
 
+#include <stdlib.h>
+#include <vector>
+
 class CCINIClass;
+class INIClass;
 
 struct ThemeControl {
 	ThemeControl(void);
-	bool Fill_In(CCINIClass const & ini);
+	bool Fill_In(INIClass const & ini);
+	bool Allows_Side(SideType side) const;
 
-	char Name[256];			// Filename of score.
-	char Fullname[64];		// Text number for full score name.
+	char Name[256];			// Section name; also the file's base name unless Sound is set.
+	char Fullname[64];		// Title shown in the sound options.
+	char Sound[256];		// File base name; empty to use Name.
+	char File[_MAX_FNAME+_MAX_EXT];	// The file Scan found, extension included.
 	int Scenario;			// Scenario when it first becomes available.
-	float Duration;			// Duration of theme in seconds.
+	float Duration;			// Length= in minutes.
+	float Volume;			// Share of the music volume.
+	int RequiredAddon;		// Expansion that must be running; 0 for none.
 	bool Normal;			// Allowed in normal game play?
 	bool Repeat;			// Always repeat this score?
+	bool StartFailed = false;	// The last attempt to open the file failed.
 	bool Available;			// Is the score available?
-	int Owner;				// What houses are allowed to play this theme (bit field)?
+	float Measured;			// Seconds the file states; 0 if none, -1 until measured.
+	std::vector<SideType> Owners;	// Sides that may hear this score; empty for all.
+
+	private:
+		void Read_Sides(char const * text);
 };
 
 class ThemeClass
 {
 	private:
 		char const * Theme_File_Name(ThemeType theme);
+		bool Start(ThemeType theme, bool fadein);
+		bool Loops(ThemeType theme) const;
+		float Level(ThemeType theme) const;
+		void Discard_Interruption(void);
+		void Retire(int ms);
 
-		AudioHandle Current;		// Handle to current score.
+		AudioHandle Current;		// The current score, never one fading out.
+		AudioHandle Fading;			// The score fading out, if any.
 		ThemeType Score;			// Score number currently being played.
 		ThemeType Pending;			// Score to play next.
 
@@ -79,7 +99,7 @@ class ThemeClass
 
 		/*
 		 * If the next score is to be picked at random rather than in order, then this flag
-		 * will be true. The score just played is never picked again immediately.
+		 * will be true. The score just played is only picked again when no other is allowed.
 		 */
 		bool IsShuffle;
 
@@ -89,8 +109,50 @@ class ThemeClass
 		 */
 		DynamicVectorClass<ThemeControl *> Themes;
 
+		// The score that last ended with nothing after it; the next pick continues from it.
+		ThemeType LastEnded;
+
+		// After a failed start, no score starts before this time.
+		unsigned RetryAt;
+
+		// Having no allowed score is already logged.
+		bool NoneAllowedLogged;
+
+		// The next score rises from silence, after a crossfading change.
+		bool FadeInNext;
+
+		// THEME.INI [General] FadeOut= and CrossFade=, in milliseconds.
+		int FadeOutMs;
+		int CrossFadeMs;
+
+		// THEME.INI [General] IonStormVolume=, and the scale on every score's volume: that
+		// value while a storm plays its storm sound, else 1.
+		float IonStormLevel;
+		float StormLevel;
+
+		// The current score is paused until Resume.
+		bool IsPaused;
+
+		// The score Begin_Interruption paused and the state to restore; not intact once
+		// another request changes the music.
+		struct InterruptionClass {
+			bool Active = false;
+			bool Intact = false;
+			ThemeType Theme = THEME_NONE;
+			AudioHandle Handle;
+			ThemeType Score = THEME_NONE;
+			ThemeType Pending = THEME_NONE;
+			ThemeType LastEnded = THEME_NONE;
+			bool FadeInNext = false;
+		} Interrupt;
+
+		static constexpr float DEFAULT_ION_STORM_LEVEL = 0.33f;
+
 		enum {
-			THEME_FADE_MS = 1500		// The 60 maintenance ticks the old driver took to fade.
+			DEFAULT_FADE_OUT_MS = 1500,	// The 60 maintenance ticks the old driver took to fade.
+			FADE_CUT_MS = 100,			// How quickly a newer fade cuts an older one short.
+			RETRY_MS = 1000,
+			PAUSE_FADE_MS = 250			// Pauses and resumes without a crossfade take this long.
 		};
 
 	public:
@@ -112,13 +174,19 @@ class ThemeClass
 		void Fade_Out(void) {Queue_Song(THEME_QUIET);}
 		void Queue_Song(ThemeType index);
 		void Stop(bool fade = false);
+		void Pause(void);
+		void Resume(void);
+		void Begin_Interruption(ThemeType theme);
+		void End_Interruption(void);
+		void Set_Storm_Level(bool storm, bool instant);
 		void Set_Shuffle(bool on) {IsShuffle = on;}
-		void Set_Repeat(bool on) {IsRepeat = on;}
+		void Set_Repeat(bool on);
 		bool Is_Shuffle(void) const {return(IsShuffle);}
 
 		void Set_Volume(int volume);
 
 		void Init_Themes(CCINIClass const & ini);
+		void Read_General(INIClass const & ini);
 		void Free_Themes(void);
 };
 

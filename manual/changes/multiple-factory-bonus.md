@@ -4,7 +4,7 @@ category: balance
 release: 0.2.0
 breaking: true
 migration:
-- Rules that set `MultipleFactory` above `0`, or leave it unset, now get the new result. Set it to the build-time multiplier each extra factory should apply, such as `0.8` for 20% shorter builds per factory.
+- If `MultipleFactory` under `[General]` in `rules.ini` is positive or omitted, set it to the intended build-time multiplier per extra factory. For example, `0.8` gives about 20% shorter builds per extra factory; `0` disables the bonus.
 targets:
 - type: key
   id: MultipleFactory
@@ -18,7 +18,7 @@ targets:
 credit: [ZivDero, CCHyper, dkeeton, Krnyoshi]
 ---
 
-Each factory of a category past the first now multiplies that category's build times by `MultipleFactory` in `[General]` of `rules.ini`: at `0.8`, two factories build in 80% of the time and three in 64%. Before, the build time was multiplied once by `1 / ((factories - 1) × MultipleFactory)`, so at `1` a second factory gave no discount and below `1` it slowed production. The stock rules set `MultipleFactory=0`, which still gives no discount.
+Each factory of a category past the first now multiplies that category's build times by `MultipleFactory` in `[General]` of `rules.ini`: at `0.8`, two factories build in about 80% of the time and three in about 64%. Before, the build time was divided once by `(factories - 1) × MultipleFactory`. At `1` a second factory gave no discount and a third halved build times, and below `1` a second factory lengthened them. The stock rules set `MultipleFactory=0`, which still gives no discount.
 
 `MultipleFactoryCap` in the same section limits how many factories count toward the discount.
 

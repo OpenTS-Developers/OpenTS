@@ -45,6 +45,7 @@
 
 class DSurface;
 class BSurface;
+struct VQHandle;
 template<class T> class DynamicVectorClass;
 
 typedef DynamicVectorClass<Point2D> FOUNDATION_LIST;
@@ -136,12 +137,6 @@ class RadarClass: public DisplayClass
 
 		void Flag_Background_Update(Cell const & cell) {Radar_Background(cell); }
 
-		/*
-		**	Toggles player names on & off
-		*/
-		//void Player_Names(bool on);
-		bool Is_Player_Names(void);
-		void Draw_Names(void);
 		void Noop(int, int);
 		void Compute_Radar_Image(void);
 		Rect Compute_Background(Rect const & cell_rect, Rect & update_rect, bool fill_in);
@@ -172,6 +167,7 @@ class RadarClass: public DisplayClass
 
 		void Render_Radar(void);
 		void Play_Movie(void);
+		void Show_Movie_Frame(VQHandle const * handle);
 		void Complete_Radar_Refresh(void);
 
 		void Queue_Next_Movie(void) {RadarState = RSTATE_NEXT_MOVIE; RadarAnimFrame = RADAR_ACTIVATED_FRAME;}
@@ -285,9 +281,6 @@ class RadarClass: public DisplayClass
 		int RadarScale;
 		int RadarX;
 
-		/// Unused
-		int field_149C;
-
 		/*
 		 * This is the row origin of the radar picture -- the smallest sum of X and Y among the
 		 * cells of the local map. Subtracting it puts that corner on the radar's first row.
@@ -321,15 +314,15 @@ class RadarClass: public DisplayClass
 		enum RadarModeType {
 			RMODE_UNAVAILABLE,
 			RMODE_TACTICAL,
-			RMODE_PLAYER_NAMES,
+			RMODE_PLAYER_NAMES,		// Retired; kept because saves store the mode.
 			RMODE_MOVIE,
 			RMODE_4,
 			RMODE_5,
 		};
 
 		/*
-		 * This is what the radar pane is presently showing -- the radar map itself, the list
-		 * of player names, or a movie. See RadarModeType for the choices.
+		 * This is what the radar pane is presently showing -- the radar map itself or a movie.
+		 * See RadarModeType for the choices.
 		 */
 		int RadarMode;
 

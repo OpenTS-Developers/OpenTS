@@ -196,6 +196,8 @@ A depot accepts a [docking request](/internals/radio/) only from an allied vehic
 
 When the object arrives, the depot starts its service mission and the object goes to sleep. Once the object is within 150 leptons of the depot's center, the depot switches off the object's locomotor and clears its destination. This holds the object still on the pad.
 
+A vehicle that is stopped or given another order while it drives onto the pad is released by the depot. When it reaches the pad cell it was heading for, it moves to the nearest free cell. It stays on the pad if no cell is free or if it is still turning.
+
 ### One step at a time
 
 The depot asks the parked object for one repair step at a time. The object refuses while it has a destination.
@@ -212,7 +214,9 @@ The depot acts on the object's answer to each request:
 
 - **Paid.** The strength is added and the cycle continues.
 - **Unaffordable.** The depot announces insufficient funds and stops the cycle. The object stays parked, and the depot asks again at each mission update as it does for the first step.
-- **Anything else.** This covers a step that finishes the repair, an object that needs nothing, and an object that has been given a destination. The depot announces that the unit is repaired and releases the object. A computer-owned object with a remembered position returns there, as a computer vehicle does after [reaching the pad](#reaching-the-pad) on its own. Every other object moves to an exit cell beside the depot.
+- **Anything else.** This covers a step that finishes the repair, an object that needs nothing, and an object that has been given a destination. The depot announces that the unit is repaired and releases the object. A computer-owned object with a remembered position returns there, as a computer vehicle does after [reaching the pad](#reaching-the-pad) on its own. Every other object moves to the depot's [rally point](/systems/production/#rally-points), or to an exit cell beside the depot when the depot has none or the object cannot follow it.
+
+A released object gets its locomotor's power back and can leave the pad at once. During an [ion storm](/systems/ion-storms/), an object whose locomotor [the storm grounds](/systems/ion-storms/#grounded-locomotors) stays on the pad without power until the storm ends.
 
 ### What a depot does for free
 
@@ -262,7 +266,7 @@ Set `Ammo` to the number of visits the building should serve for the whole match
 
 A hospital heals [`IRepairStep`](/keys/irepairstep/) strength per step, at no charge. It takes a step each time its count reaches `IRepairRate * 900`, counting once per frame. It releases the occupant at maximum strength. An occupant that needs no healing is released at the first count and still uses up its admission.
 
-An armory heals nothing. When its count reaches `IRepairRate * 900`, it promotes the occupant and releases it. Below-rookie infantry leaves as veteran, and any other infantry leaves as elite. A rookie therefore gains two ranks in one visit, and a veteran gains one. [Promotion without kills](/systems/veterancy/#promotion-without-kills) compares the armory with the other sources of rank. The [`VeteranAbilities`](/keys/veteranabilities/) or [`EliteAbilities`](/keys/eliteabilities/) of the new rank apply as soon as the occupant leaves.
+An armory heals nothing. When its count reaches `IRepairRate * 900`, it promotes the occupant and releases it. Below-rookie infantry leaves as veteran, and any other infantry leaves as elite, up to [`VeteranCap`](/keys/veterancap/). A rookie therefore gains two ranks in one visit, and a veteran one, when the limit allows elite; with the default limit of `1`, every occupant leaves veteran. [Promotion without kills](/systems/veterancy/#promotion-without-kills) compares the armory with the other sources of rank. The [`VeteranAbilities`](/keys/veteranabilities/) or [`EliteAbilities`](/keys/eliteabilities/) of the new rank apply as soon as the occupant leaves.
 
 :::caution[The same `IRepairRate` runs about fourteen times slower in an armory]
 A hospital's count advances once per frame, so it reaches 15 in 15 frames at the default. An armory's count advances once per update of its service mission, every 14 frames at the default `Rate` of the `[Repair]` mission, so it takes about 210 frames. Changing `IRepairRate` changes both buildings by the same factor; neither can be tuned alone.

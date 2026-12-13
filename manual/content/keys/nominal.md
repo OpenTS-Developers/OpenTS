@@ -12,6 +12,10 @@ when_omitted:
 Nominal=yes
 ```
 
-Holding the cursor over an object names it. An object belonging to a house the player is allied with always gives its own [`Name=`](/keys/name/). One belonging to anybody else is normally reduced to a generic label: "Enemy Soldier" for infantry, "Enemy Vehicle" for a vehicle or an aircraft, "Enemy Structure" for a building. This key is what exempts a type from that reduction, so a civilian or story structure keeps its real name for every player on the map. A structure placed by a map file can have the same exemption on the individual building, whatever its type says.
+Holding the cursor over an object shows its name. That is normally the type's [`Name=`](/keys/name/), though a technician (below) and a [disguised](/keys/disguise/) soldier can show another name. The player sees the name on objects that the player or an ally owns, and an [observer](/systems/observers/) sees it on every object. Any other object normally shows a generic label instead: "Enemy Soldier" for infantry, "Enemy Vehicle" for a vehicle or aircraft, and "Enemy Structure" for a structure. `Nominal=yes` exempts the type, so a civilian or story structure shows its real name to every player.
 
-The flag has a second, unrelated use on InfantryTypes. A structure's [survivor](/systems/capture/#survivors) is marked a technician when its own InfantryType sets `Nominal=yes`. That relabels it, keeps it out of its house's infantry tally, and bars it from being lifted out as a civilian evacuee. [`Technician`](/keys/technician/) covers which structures mark their survivors that way.
+A structure placed by a map can carry the same exemption on that one building, whatever its type sets.
+
+On an InfantryType, the key has a second, unrelated effect. A survivor of this type can be marked as a technician. A marked survivor is named with the game's "Technician" text, cannot be picked up as a civilian evacuee, and is not counted among its house's infantry. A sold structure marks every such survivor; a destroyed structure marks them only if it has build-up artwork; a vehicle's escaping crew is never marked.
+
+The mark applies whatever type the survivor is, whether it came from [`Crew`](/keys/crew/), [`Technician`](/keys/technician/) or [`Engineer`](/keys/engineer/).

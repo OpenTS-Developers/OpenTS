@@ -28,6 +28,29 @@ site_exclusions:
     canonical_key: Cameo
     reason: Save-game restoration re-reads the same Cameo art setting already extracted from the type reader.
 
+  - path: code/mapcapture.cpp
+    function: Is_Campaign_Map
+    keys: [MultiplayerOnly]
+    classification: duplicate
+    canonical_key: MultiplayerOnly
+    reason: A map capture reads the scenario's own MultiplayerOnly setting early to choose how to load the map.
+  - path: code/mapcapture.cpp
+    function: Is_Campaign_Map
+    keys: [Player]
+    classification: duplicate
+    canonical_key: Player
+    reason: A map capture reads the scenario's own Player setting early to choose how to load the map.
+  - path: code/mapcapture.cpp
+    function: Read_Settings
+    keys: [Frames]
+    classification: excluded
+    reason: Frames belongs to a map capture description file, which its own format page documents, not to game data.
+  - path: code/mapcapture.cpp
+    function: Read_Description
+    keys: [Map, Output]
+    classification: excluded
+    reason: Map and Output belong to a map capture description file, which its own format page documents, not to game data.
+
   # The map digest is written into the tail of a map file by the editor and read
   # back only to check that two players hold the same scenario. Its entry name is
   # the numeral 1, which is why no rule could name it until the key-name contract
@@ -120,17 +143,6 @@ site_exclusions:
     classification: excluded
     reason: These fields configure the legacy campaign-selection UI territory map, not game or mod data.
 
-  - path: code/winfix.cpp
-    function: read_views_from_ini
-    keys: [X, Y]
-    classification: excluded
-    reason: These coordinates restore private diagnostic window positions and are not player-facing settings.
-  - path: code/init.cpp
-    function: Rules_Choice_Dialog_Proc
-    keys: [Name]
-    classification: excluded
-    reason: This lookup reads an internal rules-choice dialog label rather than an engine setting.
-
   - path: code/deploymentconfig.cpp
     function: DeploymentConfigClass::Read_INI
     keys: [SearchPaths, CarryScenarioFile, Rules, RulesExpansion, Art, ArtExpansion, AI, AIExpansion, Sound, SoundExpansion, Theme, ThemeExpansion, Battle, BattleExpansion, LanguageRules, LanguageRulesExpansion, MultiplayerRules, MultiplayerRulesExpansion, Tutorial, UI, Settings, Scheme, Game]
@@ -138,12 +150,12 @@ site_exclusions:
     reason: Each is a setting of the deployment's own file, documented as that format rather than as game data.
 
   - path: code/spawnerconfig.cpp
-    function: SpawnerConfigClass::Read_Slots
+    function: Spawner::Config::Read_Slots
     keys: [Color, Side, Port]
     classification: excluded
     reason: Each names one seat of a match inside a section the CnCNet client numbers per seat, not an authored game-data setting.
   - path: code/spawnerconfig.cpp
-    function: SpawnerConfigClass::Read_INI
-    keys: [AIDifficulty, AIPlayers, AlliesAllowed, AttackNeutralUnits, AutoDeployMCV, AutoSaveGame, AutoSurrender, Bases, BridgeDestroy, BuildOffAlly, CampaignID, CoachMode, ConnTimeout, Crates, Credits, DifficultyBasedAINames, DifficultyModeComputer, DifficultyModeHuman, Firestorm, FogOfWar, GameSpeed, HarvesterTruce, Host, IsSinglePlayer, LoadSaveGame, MCVRedeploy, MultiEngineer, NextSPAutoSaveId, NextSkirmishAutoSaveId, PlayMoviesInMultiplayer, Port, QuickMatch, ReconnectTimeout, ScrapMetal, Seed, ShortGame, SkipScoreScreen, TechLevel, UnitCount]
+    function: Spawner::Config::Read_INI
+    keys: [AIDifficulty, AIPlayers, AlliesAllowed, AttackNeutralUnits, AutoDeployMCV, AutoSaveGame, AutoSurrender, Bases, BridgeDestroy, BuildOffAlly, CampaignID, CoachMode, ConnTimeout, Crates, Credits, DifficultyBasedAINames, DifficultyModeComputer, DifficultyModeHuman, Firestorm, FogOfWar, GameID, GameSpeed, HarvesterTruce, Host, IsSinglePlayer, LoadSaveGame, MCVRedeploy, MultiEngineer, NextSPAutoSaveId, NextSkirmishAutoSaveId, PlayMoviesInMultiplayer, Port, QuickMatch, ReconnectTimeout, ScrapMetal, Seed, SharedControl, ShortGame, SkipScoreScreen, TechLevel, UnitCount, WriteStatistics]
     classification: excluded
     reason: The CnCNet client writes these per launch to describe one match, so they are not part of the authored game-data key catalog.

@@ -24,6 +24,7 @@
 #include "convert.h"
 #include "coord.h"
 #include "crc.h"
+#include "depthshape.h"
 #include "draw.h"
 #include "globals.h"
 #include "goptions.h"
@@ -191,10 +192,10 @@ FoggedObjectClass::FoggedObjectClass(BuildingClass * object, bool fade) :
 
 	for (int i = 0; i < BANIM_COUNT; i++) {
 		if (object->Anims[i] != NULL) {
-			object->Anims[i]->IsFogged = true;
+			object->Anims[i]->Draw.IsFogged = true;
 			AnimTypeClass *atype = object->Anims[i]->Class;
 			BoundingRect = Union(BoundingRect, object->Anims[i]->Get_Visual_Rect());
-			Records.Add(DrawRecord(atype, atype->Start + object->Anims[i]->Fetch_Stage(), 0, object->Anims[i]->ZAdjust));
+			Records.Add(DrawRecord(atype, atype->Start + object->Anims[i]->Fetch_Stage(), 0, object->Anims[i]->Draw.ZAdjust));
 		}
 	}
 
@@ -257,7 +258,7 @@ FoggedObjectClass::~FoggedObjectClass(void)
 			bptr->IsFogged = false;
 			for (int i = 0; i < BANIM_COUNT; i++) {
 				if (bptr->Anims[i] != NULL) {
-					bptr->Anims[i]->IsFogged = false;
+					bptr->Anims[i]->Draw.IsFogged = false;
 				}
 			}
 		}
@@ -398,18 +399,16 @@ void Draw_Fogged_Objects(Rect const & rect)
 						int zadjust = type->NormalZAdjust;
 
 						Point2D shapepoint = drawpoint;
-						int height = drawpoint.Y + shape->Get_Height() / 2;
+						int height = drawpoint.Y + (shape != NULL ? shape->Get_Height() / 2 : 0);
 						Rect shapeclip = cliprect;
 						if (shapeclip.Height > height) {
 							shapeclip.Height = height;
 						}
 
-						Point2D zdrawpoint(144, 172);
+						Point2D zdrawpoint = BUILDING_DEPTH_NORTH_CORNER;
 						zdrawpoint += type->ZShapePointMove;
 						Point2D zsizeoffset(type->Width() * CELL_LEPTON - CELL_LEPTON, type->Height() * CELL_LEPTON - CELL_LEPTON);
 						zdrawpoint -= TacticalMap->Coord_To_Pixel_Absolute(zsizeoffset);
-
-						ShapeSet const * zshapefile = (ShapeSet const *)BuildingTypeClass::BuildingZShape;
 
 						int zlepton = -TacticalMap->Z_Lepton_To_Pixel(((Coord)*position).Z);
 						int brightness = Map[(Coord)*position].Brightness + type->ExtraLight;
@@ -419,12 +418,12 @@ void Draw_Fogged_Objects(Rect const & rect)
 						}
 						ConvertClass * drawconvert = type->IsTerrainPalette ? cellptr->Drawer : converter;
 
-						if (shapeclip.Height > 0) {
+						if (shape != NULL && shapeclip.Height > 0) {
 							if (heightadjust) {
 								Draw_Shape(*LogicalSurface, *drawconvert, shape, shapenum, shapepoint, shapeclip, ShapeFlags_Type(SHAPE_CENTER|SHAPE_WIN_REL|SHAPE_ALPHA|SHAPE_ZWRITE), NULL, zlepton - 2, ZGRAD_GROUND, brightness);
 								Draw_Shape(*LogicalSurface, *drawconvert, shape, shapenum + shape->Get_Count() / 2, shapepoint, shapeclip, ShapeFlags_Type(SHAPE_DARKEN|SHAPE_CENTER|SHAPE_WIN_REL|SHAPE_ALPHA|SHAPE_ZWRITE), NULL, zlepton - 2, ZGRAD_GROUND, NORMAL_LIGHT);
 							} else {
-								Draw_Shape(*LogicalSurface, *drawconvert, shape, shapenum, shapepoint, shapeclip, ShapeFlags_Type(SHAPE_CENTER|SHAPE_WIN_REL|SHAPE_ALPHA|SHAPE_ZWRITE), NULL, zlepton + zadjust - 2, ZGRAD_90DEG, brightness, zshapefile, 0, zdrawpoint);
+								Draw_Shape(*LogicalSurface, *drawconvert, shape, shapenum, shapepoint, shapeclip, ShapeFlags_Type(SHAPE_CENTER|SHAPE_WIN_REL|SHAPE_ALPHA|SHAPE_ZWRITE), NULL, zlepton + zadjust - 2, ZGRAD_90DEG, brightness, &BuildingDepthShape, zdrawpoint);
 								Draw_Shape(*LogicalSurface, *drawconvert, shape, shapenum + shape->Get_Count() / 2, shapepoint, shapeclip, ShapeFlags_Type(SHAPE_DARKEN|SHAPE_CENTER|SHAPE_WIN_REL|SHAPE_ALPHA|SHAPE_ZWRITE), NULL, zlepton - 2, ZGRAD_GROUND, NORMAL_LIGHT);
 							}
 						}
@@ -599,28 +598,13 @@ ClassID FoggedObjectClass::Class_ID(void) const
 
 
 /// <summary>
-/// Adds this fogged object's state to a CRC calculation.
-/// This routine is used by the multiplayer sync check to prove that every machine
-/// remembers the same things under the fog.
+/// Adds this fogged object's identity to a CRC calculation. The snapshot itself is left out,
+/// since it records what the local player last saw and differs between machines.
 /// </summary>
 /// <param name="crc">The CRC engine to submit this object's data to.</param>
 void FoggedObjectClass::Compute_CRC(CRCEngine &crc) const
 {
 	BASECLASS::Compute_CRC(crc);
-	crc(Overlay);
-	crc(OverlayData);
-	crc(RTTI);
-	crc(Position.X);
-	crc(Position.Y);
-	crc(Position.Z);
-	crc(BoundingRect.X);
-	crc(BoundingRect.Y);
-	crc(BoundingRect.Width);
-	crc(BoundingRect.Height);
-	crc(CellHeight);
-	crc(Smudge);
-	crc(SmudgeData);
-	crc(Records.Count());
 }
 
 

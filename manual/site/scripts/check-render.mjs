@@ -3,7 +3,7 @@ import './check-selector-render.mjs';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { UI } from '../src/i18n/en.mjs';
-import { readCollection } from './lib/content-sources.mjs';
+import { readCollection, readDataYaml } from './lib/content-sources.mjs';
 import {
 	developmentRelease,
 	escapeHtml,
@@ -50,14 +50,14 @@ const cases = [
 	['reference/other/sounds/index.html', ['Sound sections in SOUND.INI / SOUND01.INI', '[&lt;Sound ID&gt;]']],
 	['reference/other/themes/index.html', ['Theme sections in THEME.INI + THEME01.INI', '[&lt;Theme ID&gt;]']],
 	['mapping/scenario/basic/index.html', ['Scenario format', 'data-reference-table']],
-	['mapping/actions/taction-change-house/index.html', ['Change House', 'Transfers every active object']],
+	['mapping/actions/taction-change-house/index.html', ['Change House', 'Hands every infantry, vehicle, aircraft and structure']],
 	['mapping/actions/taction-play-anim/index.html', ['Parameters', 'Animation', 'Waypoint', 'INI example', '[Actions]', '&lt;TriggerID&gt;=1,41,0,&lt;Animation&gt;']],
 	['mapping/missions/tmission-play-anim/index.html', ['Animation', 'Loop count']],
-	['mapping/events/tevent-near-waypoint/index.html', ['Comes near waypoint', 'Behavior', 'INI example', '&lt;TriggerID&gt;=1,34,0,&lt;Waypoint&gt;']],
+	['mapping/events/tevent-near-waypoint/index.html', ['Comes near waypoint', 'of the named waypoint, five cells by default', 'INI example', '&lt;TriggerID&gt;=1,34,0,&lt;Waypoint&gt;']],
 	['mapping/missions/tmission-loop/index.html', ['Jump to line', 'one-based']],
 	['internals/class-hierarchy/index.html', ['Object and type system', 'Primary runtime hierarchy', 'Type-definition hierarchy', 'AbstractTypeClass', 'code/abstype.h']],
 	['internals/radio/index.html', ['Radio contact protocol', 'Contact state', 'Messages and responses', 'Compute_CRC', 'code/radio.cpp']],
-	['internals/locomotion/index.html', ['Locomotion and piggybacking', 'FootClass::Locomotion', 'IPiggyback', 'Class_ID']],
+	['internals/locomotion/index.html', ['Locomotion and piggybacking', 'FootClass::Locomotion', 'IPiggyback', 'End_Piggyback']],
 	['reference/enums/mission/index.html', ['data-enum-table', 'MISSION_HUNT', 'Stored value', 'Used by', 'TMISSION_DO']],
 	['systems/drop-pods/index.html', ['ots-page-subtitle', 'Entry paths', 'Approach and descent', 'Touchdown']],
 	['systems/base-adjacency/index.html', ['ots-page-subtitle', 'Base placement and adjacency', 'Placement decision order', 'Adjacent']],
@@ -65,13 +65,13 @@ const cases = [
 	['reference/theater-controls/index.html', ['[General]', '[&lt;TileSet ID&gt;]', '<strong data-visible-count>']],
 	['using/project-status/index.html', ['Project status', 'Toolchain and targets', 'Authoritative files', 'docs/BUILDING.md']],
 	['commands/follow/index.html', ['Command', 'Hotkey command', 'KEYBOARD.INI', 'Release and Debug']],
-	['using/command-line/help/index.html', ['Command-line help', 'Syntax', 'Aliases', 'Release and Debug', 'ots-breadcrumb']],
-	['commands/fixed-map-zoom/index.html', ['Map zoom', 'Fixed control', 'Fixed controls', 'ots-breadcrumb']],
+	['using/command-line/index.html', ['Command line options', 'Passing options', 'Command-line help', '<var>&lt;path&gt;</var>', 'ots-breadcrumb']],
+	['commands/fixed-options-menu/index.html', ['Options menu', 'Fixed control', 'Fixed controls', 'ots-breadcrumb']],
 	['formats/mix/index.html', ['MIX archives', 'Binary format', '<dt>Role</dt>', 'code/ccfile.cpp', 'Source files', 'code/mixfile.h']],
 	['changes/opents-manual/index.html', ['OpenTS manual', 'Released in', '0.1.0', 'reference pages for every']],
-	['changes/fastmath-runtime/index.html', ['Replace the fastmath lookup tables', 'numerical results may differ', 'same OpenTS version']],
+	['changes/fastmath-runtime/index.html', ['Replace the fastmath lookup tables', 'Numerical results may differ', 'network synchronization']],
 	['changes/cd-search-path/index.html', ['Remove CD-ROM-dependent startup behavior', 'local data search path', 'PlayIntro']],
-	['changes/modem-play/index.html', ['Remove modem and null-modem play', 'SerialDefaults', 'keep their stored values']],
+	['changes/modem-play/index.html', ['Remove modem and null-modem play', 'phone book have been removed', 'settings are ignored']],
 ];
 
 const renderedMain = (relative) => {
@@ -108,7 +108,6 @@ const searchScopeContracts = [
 	...taxonomyContracts('using', 'using', UI.usingCategories, UI.navigation.using),
 	['formats/mix/index.html', ['Topic:Binary format', 'Part of the manual:Formats']],
 	['commands/follow/index.html', ['Topic:Player commands', 'Topic:Hotkey commands', 'Part of the manual:Commands']],
-	['using/command-line/help/index.html', ['Topic:Command line options', 'Topic:Developer commands', 'Part of the manual:Using OpenTS']],
 	['keys/bounceanim/index.html', ['Topic:Art', 'Topic:Rules', 'Part of the manual:INI reference']],
 	['keys/action/index.html', ['Topic:Rules', 'Topic:Scenario format', 'Part of the manual:INI reference', 'Part of the manual:Mapping']],
 	['mapping/actions/taction-change-house/index.html', ['Topic:Trigger actions', 'Part of the manual:Mapping']],
@@ -145,11 +144,11 @@ const indexContracts = [
 		['Hotkey commands bound through', 'KEYBOARD.INI', 'data-command-index', 'Filter commands', 'Player commands', 'Debug only'],
 		['invented default', 'Rebindable command', 'Launch option', 'Command line option', 'command line options accepted', 'Fixed control']],
 	['commands/fixed-controls/index.html',
-		['Controls with hardcoded keys', 'data-command-index', 'Filter controls', 'ots-breadcrumb', 'Map zoom', 'Debug only'],
+		['Controls with hardcoded keys', 'data-command-index', 'Filter controls', 'ots-breadcrumb', 'Options menu', 'Debug only'],
 		['All types', 'Filter commands', 'Hotkey command', 'Command line option', 'fixed:']],
 	['using/command-line/index.html',
-		['Options accepted on the command line.', 'data-command-index', 'Filter options', 'ots-breadcrumb', 'Command-line help', 'Windowed mode', 'Debug only'],
-		['All types', 'Filter commands', 'Hotkey command', 'Fixed control', 'launch:']],
+		['Passing options', 'data-launch-reference', 'Filter options', 'ots-breadcrumb', 'Command-line help', 'Windowed mode', 'Debug build only', 'Removed options'],
+		['data-command-index', 'Developer commands', 'Debug only', 'Hotkey command', 'launch:']],
 	['formats/index.html',
 		['File syntax, registration, record layout, and binary data.', 'Syntax', 'Configuration file', 'Registry', 'Record', 'Binary format', 'MIX archives', 'Map seed files', 'sl-link-card'],
 		['byte layout', 'compatibility boundaries', 'Map seed file format', 'Theater control file format']],
@@ -190,7 +189,7 @@ const indexContracts = [
 		['>Changes</h1>', 'Versioned behavior and compatibility changes, newest release first.', 'ots-release-badge', 'sl-badge', '0.1.0', 'Upgrade to 0.1.0', 'data-change-list'],
 		["What's new", 'A permanent, versioned record of deliberate OpenTS changes.']],
 	['changes/0.1.0/index.html',
-		['Upgrade to 0.1.0', 'Released', 'migration before existing content is used with this version.', 'Serialize save games member by member', 'View all changes for 0.1.0'],
+		['Upgrade to 0.1.0', 'Released', 'Review these steps if you use the affected content or settings.', 'Serialize save games member by member', 'View all changes for 0.1.0'],
 		['no recorded migration steps']],
 ];
 
@@ -439,6 +438,16 @@ for (const relative of ['keys/aa/index.html', 'keys/basenormal/index.html']) {
 const aiAssistanceNotice = 'This manual was produced with AI assistance and may contain imprecisions.';
 const filterTableRoot = /<div class="[^"]*\bots-filter-table\b[^"]*" data-reference-table>[\s\S]*?<p class="ots-empty"/g;
 const aiNoticePages = [];
+// RC notes belong only in the release candidates' GitHub notes; the manual validation
+// keeps their IDs apart from change record IDs, so a page at a note's ID is a leaked note.
+const rcNoteFolder = resolve('../changes/rc');
+if (existsSync(rcNoteFolder)) {
+	for (const name of readdirSync(rcNoteFolder).filter((file) => file.endsWith('.md'))) {
+		if (existsSync(resolve('dist/changes', name.slice(0, -3)))) {
+			throw new Error(`The site publishes the RC note changes/rc/${name}`);
+		}
+	}
+}
 for (const relative of readdirSync(resolve('dist'), { recursive: true })) {
 	const path = String(relative).split('\\').join('/');
 	if (!path.endsWith('.html')) continue;
@@ -718,6 +727,21 @@ for (const [relative, rootMarker] of [
    agree with what the page rendered, including its plural. */
 const changesIndex = readFileSync(resolve('dist/changes/index.html'), 'utf8');
 for (const release of releaseExpectations(base)) {
+	const upgrade = renderedMain(`changes/${release.version}/index.html`);
+	for (const change of release.breaking) {
+		const hasMigration = Boolean(change.migration?.length);
+		const href = `href="${base}/changes/${change.id}/"`;
+		if (upgrade.includes(href) !== hasMigration) {
+			throw new Error(`Upgrade guide ${release.version} has incorrect migration inclusion for ${change.id}`);
+		}
+		const detail = renderedMain(`changes/${change.id}/index.html`);
+		if (!detail.includes('ots-badge-breaking')) {
+			throw new Error(`Breaking badge is missing from ${change.id}`);
+		}
+		if (detail.includes('id="migration"') !== hasMigration) {
+			throw new Error(`Change ${change.id} has an incorrect migration section`);
+		}
+	}
 	const required = [
 		release.version,
 		release.anchor,
@@ -728,6 +752,7 @@ for (const release of releaseExpectations(base)) {
 		...release.credits.map(escapeHtml),
 	];
 	if (release.status === 'development') required.push('In development');
+	if (release.status === 'candidate') required.push('Release candidate');
 	for (const text of required) {
 		if (!changesIndex.includes(text)) {
 			throw new Error(`Changes index does not contain ${JSON.stringify(text)}`);
@@ -796,6 +821,38 @@ for (const [alias, destination] of [
 		throw new Error(`${alias} is not a compatibility redirect to ${destination}`);
 	}
 }
+
+/* Every launch option is an entry on the command line page. Its established
+   route redirects to that entry, and a link into the page has to name an id the
+   page carries, because the link check ignores fragments. */
+const commandLineMain = renderedMain('using/command-line/index.html');
+const commandLineIds = [...commandLineMain.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
+const repeatedIds = [...new Set(commandLineIds.filter((id, index) => commandLineIds.indexOf(id) !== index))];
+if (repeatedIds.length) throw new Error(`using/command-line/ repeats element ids: ${repeatedIds.join(', ')}`);
+for (const option of readDataYaml('commands.yaml').launch_options) {
+	if (!commandLineIds.includes(option.route_id)) {
+		throw new Error(`using/command-line/ has no entry #${option.route_id} for ${option.id}`);
+	}
+	const redirect = readFileSync(resolve('dist/using/command-line', option.route_id, 'index.html'), 'utf8');
+	if (!redirect.includes('Redirecting to:') || !redirect.includes(`${base}/using/command-line/#${option.route_id}"`)) {
+		throw new Error(`using/command-line/${option.route_id}/ is not a redirect to its entry`);
+	}
+}
+for (const [, fragment] of commandLineMain.matchAll(/href="#([^"]+)"/g)) {
+	if (!commandLineIds.includes(fragment)) throw new Error(`using/command-line/ links to its own missing #${fragment}`);
+}
+const escapedBase = base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const commandLineLink = new RegExp(`href="${escapedBase}/using/command-line/#([^"]+)"`, 'g');
+for (const relative of readdirSync(resolve('dist'), { recursive: true })) {
+	if (!String(relative).endsWith('.html')) continue;
+	const html = readFileSync(resolve('dist', relative), 'utf8');
+	for (const [, fragment] of html.matchAll(commandLineLink)) {
+		if (!commandLineIds.includes(fragment)) {
+			throw new Error(`${relative} links to using/command-line/#${fragment}, which the page does not have`);
+		}
+	}
+}
+
 /* Both primary entry points carry the same button affordance the reference
    landing already uses, and neither falls back to a bare link. */
 const landingHtml = readFileSync(resolve('dist/index.html'), 'utf8');
@@ -865,7 +922,7 @@ for (const [relative, view, expected] of [
 	['keys/aa/index.html', 'reference', [`location:${UI.navigation.allKeys}`]],
 	['commands/follow/index.html', 'commands', [`location:${UI.navigation.browseCommands}`]],
 	['mapping/actions/taction-play-anim/index.html', 'mapping', [`location:${UI.navigation.actions}`]],
-	['using/command-line/help/index.html', 'using', [`location:${UI.navigation.commandLine}`]],
+	['using/command-line/index.html', 'using', [`page:${UI.navigation.commandLine}`]],
 	['reference/rules/buildingtype/index.html', 'reference', ['page:BuildingType']],
 	['internals/locomotion/index.html', 'internals', ['page:Locomotion and piggybacking']],
 ]) {

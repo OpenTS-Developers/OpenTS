@@ -8,33 +8,32 @@
  ******************************************************************************/
 
 #pragma once
-#include "abstype.h"
+#include "stringid.h"
 
 #include "campaign.hh"
 #include "vq.hh"
 
+#include <cstdlib>
+
 class CCINIClass;
 
-class CampaignClass : public AbstractTypeClass
+class CampaignClass
 {
-		typedef AbstractTypeClass BASECLASS;
-
 	public:
-		CampaignClass(char const * name = NULL);
-		virtual ~CampaignClass(void) override;
+		CampaignClass(char const * name);
+		~CampaignClass(void);
 
-		virtual ClassID Class_ID(void) const override;
-
-		virtual void Serialize(SaveStreamClass & stream) override;
-
-		virtual RTTIType Fetch_RTTI(void) const override;
-		virtual void Compute_CRC(CRCEngine & crc) const override;
-
-		virtual bool Read_INI(CCINIClass const & ini) override;
+		bool Read_INI(CCINIClass const & ini);
 
 		static CampaignType From_Name(char const * name);
 
 	public:
+		/*
+		 * This is the campaign's name in the [Battles] list and the section its settings are
+		 * read from. A longer name is cut to fit, so it never matches its own entry again.
+		 */
+		TStringID<24> IniName;
+
 		/*
 		 * This is the side the campaign is played as, read from its "CD" key. The key is
 		 * named for the game disc the campaign shipped on, one disc per side, which is why
@@ -55,7 +54,7 @@ class CampaignClass : public AbstractTypeClass
 
 		/*
 		 * This is the campaign's title as it appears in the mission selection list. Until the
-		 * rules supply one, it is borrowed from the campaign's given name.
+		 * rules supply one, it is the campaign's name.
 		 */
 		char Description[128];
 

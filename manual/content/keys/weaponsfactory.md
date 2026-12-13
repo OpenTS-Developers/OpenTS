@@ -7,8 +7,10 @@ when_omitted:
   value: "no"
 ---
 
-The object is put down at a fixed coordinate inside the structure's footprint rather than on a searched exit cell. The structure then switches to its unload mission, which opens the door, clears whatever is standing on the exit cell and the cells around it, drives the object out and closes again.
+A finished object appears at a fixed point inside the structure's footprint, not on an exit cell beside it. The structure then opens its door. While another object stands on the exit cell, that object and anything in the cells around the exit cell are told to move away. Once the exit cell is empty and the door is open, the finished object drives out, and the door closes behind it.
 
-Two exceptions to the ordinary exit rules follow. The structure is exempt from the one-object-at-a-time rule that makes a factory still in contact with its last object refuse the next attempt. While it is still unloading, it looks for another idle structure of the same type owned by the same house and lends it the production slot, so that structure lets the object out instead. With none free, the attempt is reported as a temporary blockage and retried. [Leaving the factory](/systems/production/#leaving-the-factory) covers what each outcome does to the order.
+A weapons factory lets out one object at a time. While it is unloading, the attempt to let out the next object is temporarily blocked. [Leaving the factory](/systems/production/#leaving-the-factory) covers the other factories the object may leave through instead and what a blocked attempt does to the order.
 
-A carryall is also refused the pick-up cursor over an object standing on such a structure.
+With `WeaponsFactory=no`, a [`Factory=UnitType`](/keys/factory/) structure places each vehicle on a free cell beside its footprint instead, and waits while no cell beside it is free. [Leaving the factory](/systems/production/#leaving-the-factory) describes how the cell is chosen.
+
+A carryall cannot be ordered to pick up an object standing on such a structure.

@@ -1,15 +1,15 @@
 ---
 key: Side
 scope: themes
-label: Score side restriction
-see_also: [Normal, Scenario]
+label: Track side restriction
+see_also: [Normal, Scenario, RequiredAddon]
 when_omitted:
   kind: value
   value: <none>
-  note: No restriction, which offers the score to every side.
+  note: No restriction, which offers the track to every side.
 ---
 
-The value is a side identifier. A score that names one is offered only while the local player's country belongs to that side. The check is against the country's [`Side=`](/keys/side/#scope-housetype), not against the country itself, so it covers every country grouped under the same side. Writing `<none>` leaves the score unrestricted, exactly as omitting the key does.
+`Side=` restricts the music track to players of the sides it lists, separated by commas. The track is allowed only while the local player's country belongs to one of those sides, so every country on them gets it. A country's side comes from `[Sides]` or its own [`Side=`](/keys/side/#scope-housetype).
 
 ```ini title="theme.ini"
 [DUSKHOUR]
@@ -18,6 +18,10 @@ Length=4.11
 Side=GDI
 ```
 
-The restriction applies to the automatic playlist and to the sound options track list alike. A score can still be started outright by name whatever this is set to. Before a player's house has been settled the test is skipped, so an early score is not withheld for want of a side to compare against.
+`Side=GDI,Nod` allows the track for both sides and keeps it from a third side a mod declares.
 
-A value naming no declared side is logged and ignored, which leaves the score unrestricted.
+For a player of any other side, the track is missing from the automatic playlist and from the sound options track list, and the [next track](/commands/nexttheme/) and [previous track](/commands/prevtheme/) commands skip it. Other ways of starting the track, listed under [`Normal`](/keys/normal/), still play it.
+
+While no game is loaded there is no player's country to compare, so the restriction is not applied.
+
+A name that no `[Sides]` entry declares is skipped. When the list names no declared side at all, the key is ignored and the track stays unrestricted. `Side=<none>` also leaves the track unrestricted.

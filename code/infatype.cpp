@@ -108,6 +108,16 @@ InfantryTypeClass::InfantryTypeClass(char const * ininame) :
 	InfantryTypes.Add(this);
 	HeapID = (InfantryType)InfantryTypes.ID(this);
 
+	// A type whose art names no sequence still draws, saves and checksums these blank controls.
+	DoInfoStruct * control = new DoInfoStruct[DO_COUNT];
+	for (int i = 0; i < DO_COUNT; i++) {
+		control[i].Frame = 0;
+		control[i].Count = 0;
+		control[i].Jump = 0;
+		control[i].Facing = FACING_NONE;
+	}
+	DoControls = control;
+
 	/*
 	**	Forced infantry overrides from the default.
 	*/
@@ -129,7 +139,7 @@ InfantryTypeClass::~InfantryTypeClass(void)
 {
 	Detach_This_From_All(this);
 	InfantryTypes.Delete(this);
-	delete (DoInfoStruct *)DoControls;
+	delete [] (DoInfoStruct *)DoControls;
 	DoControls = NULL;
 }
 
@@ -287,16 +297,6 @@ void InfantryTypeClass::Read_Sequence_INI(void)
 
 		DoInfoStruct * control = (DoInfoStruct *)DoControls;
 
-		if (control == NULL) {
-			control = new DoInfoStruct[DO_COUNT];
-			for (int i = 0; i < DO_COUNT; i++) {
-				control[i].Frame = 0;
-				control[i].Count = 0;
-				control[i].Jump = 0;
-				control[i].Facing = FACING_NONE;
-			}
-		}
-
 		for (int i = 0; i < DO_COUNT; i++) {
 			char dostring[32];
 			char facing[10] = {""};
@@ -324,7 +324,6 @@ void InfantryTypeClass::Read_Sequence_INI(void)
 				}
 			}
 		}
-		DoControls = (DoInfoStruct const *)control;
 	}
 }
 
@@ -436,11 +435,17 @@ Coord const InfantryTypeClass::Coord_Fixup(Coord const & coord) const
 void InfantryTypeClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
+	crc((int)HeapID);
 	crc(Pip);
-	crc(DoControls, sizeof(*DoControls) * DO_COUNT);
+	for (int i = 0; i < DO_COUNT; i++) {
+		crc(DoControls[i].Frame);
+		crc(DoControls[i].Count);
+		crc(DoControls[i].Jump);
+		crc((int)DoControls[i].Facing);
+	}
 	crc(FireLaunch);
 	crc(ProneLaunch);
-	crc(VoiceComment.Count());
+	crc(IsCyborg);
 	crc(IsFearless);
 	crc(IsCrawling);
 	crc(IsCapture);
@@ -453,6 +458,9 @@ void InfantryTypeClass::Compute_CRC(CRCEngine & crc) const
 	crc(IsAgent);
 	crc(IsThief);
 	crc(IsVehicleThief);
+	crc(IsDoggie);
+	crc(IsJumpJet);
+	crc(IsWebImmune);
 }
 
 
@@ -485,9 +493,6 @@ void InfantryTypeClass::Serialize(SaveStreamClass & stream)
 	 * The animation sequence data hangs off the type rather than living inside it, so the
 	 * pointer means nothing to a save game and the block it names travels instead.
 	 */
-	if (stream.Is_Loading()) {
-		DoControls = new DoInfoStruct[DO_COUNT];
-	}
 	stream.Serialize_Bytes((void *)DoControls, sizeof(*DoControls) * DO_COUNT);
 
 	stream.Serialize(FireLaunch);

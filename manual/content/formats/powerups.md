@@ -1,10 +1,10 @@
 ---
 format_id: powerups
 title: Crate powerups
-summary: Sets each crate type's share of the crate draw, the animation it plays, and the figure its effect uses.
+summary: Sets each crate result's share of the random crate draw, the animation it plays, and the number its effect uses.
 kind: record
 files:
-  - RULE*.INI
+  - RULES.INI
   - LANGRULE.INI
   - FIRESTRM.INI
   - LANGFS.INI
@@ -12,18 +12,18 @@ files:
   - MPLAYERFS.INI
   - map file
 section: Powerups
-syntax: "<crate type>=<shares>,<AnimType ID>,<data>"
+syntax: "<crate result>=<shares>,<AnimType ID>,<data>"
 fields:
   - { position: 1, label: Shares, value: Integer weight in the crate draw, required: true }
   - { position: 2, label: Animation, value: AnimType ID played where the crate was collected, required: false, note: "`<none>` for no animation" }
-  - { position: 3, label: Data, value: Figure the crate's own effect interprets, required: false }
+  - { position: 3, label: Data, value: Number the result's effect uses, required: false }
 source_files:
   - code/rules.cpp
   - code/const.cpp
   - code/cell.cpp
 ---
 
-The crate types are fixed by the engine, and this section's keys are their names: the result tokens listed on the [crate result](/reference/enums/crate/) page, and no others. Nothing here registers a crate: the section is read by walking the engine's own list of crate types, asking the file for each name in turn. An entry whose key is not one of those names is never looked at, so a misspelled name is inert rather than a new kind of crate, and no message says so.
+The keys of `[Powerups]` are the result names on the [crate result](/reference/enums/crate/) page. The game reads only those names, so any other key, including a misspelled result name, has no effect. The section cannot add a new crate result. [Crates](/systems/crates/#what-each-result-does) describes what each result does with its number.
 
 ```ini title="rules.ini"
 [Powerups]
@@ -32,28 +32,36 @@ Napalm=25,<none>,600
 Reveal=8,REVEAL
 ```
 
-Every rules layer is offered the section in turn, and the map is offered it after them, so a map can reweight the draw for one scenario.
+Each rules file that has a `[Powerups]` section applies it in the [order the rules files are read](/formats/multiplayer-rules/#when-they-are-read). A map's section is applied after all of them, so a map can reweight the draw for games on that map.
+
+Each time a scenario loads, the crate settings first return to the values they had before the first scenario, and the `[Powerups]` sections are then applied again. A value a map sets therefore applies only to games on that map.
 
 ## Reading an entry
 
-The three fields are read in order and each one that is present replaces what that crate held. An entry that stops early leaves the remaining settings as they stand, which is how the two-field entries above keep their data figures.
+Each field an entry writes replaces that result's current value. Fields the entry leaves off keep their current values, so `Reveal=8,REVEAL` above keeps the number `Reveal` already had.
 
-The animation is named by its AnimType ID. `<none>`, `none`, and a name that matches no registered AnimType all mean no animation; nothing distinguishes them. An ID that is registered only in a later rules layer counts as unmatched when the section is read. The data figure is read as a real number, and a percent sign anywhere in it divides the figure by one hundred.
+The animation field takes an AnimType ID. `<none>`, `none`, and an ID that matches no registered AnimType all give no animation. The AnimType must be registered by the same rules file or an earlier one; an ID that only a later file registers gives no animation.
 
-:::caution[An empty field shifts the ones after it]
-The split hands back the runs of text lying between commas and never an empty run, so two commas together read as one separator and the field between them is not held open. In `Money=40,,500` the second run handed back is therefore `500`, which is taken as the animation name and matches no AnimType, leaving the crate with no animation. Nothing is handed back third, so the data figure is not touched at all.
+The data field is a decimal number. Written with a percent sign, it is divided by 100, so `50%` gives `0.5`.
+
+:::caution[Leave no field empty]
+Two commas in a row count as one, so an empty field moves every later field one place to the left. In `Money=40,,500`, `500` is read as the animation ID. It matches no AnimType, so `Money` gets no animation, and its number stays unchanged.
 :::
 
 ## Crates the section leaves out
 
-Because the section is read by asking for each crate name, a name it does not have is not left alone. The answer to a name that is not there is the built-in `0,NONE`, which takes that crate out of the draw and clears its animation, leaving only its data figure as it stands.
+A `[Powerups]` section with at least one entry resets every crate result it does not list to a share of `0` with no animation. Only the number of an omitted result keeps its current value.
 
-A layer that contains `[Powerups]` at all therefore has to list every crate it wants kept. Reweighting two crates in a map by writing a section with two entries sets the other seventeen to zero for that scenario.
+List every result you want to keep in each `[Powerups]` section you write. For example, a map section with two entries takes the other seventeen results out of the draw in that map's games.
 
 ## How the shares are used
 
-The shares are weights rather than percentages. Collecting a crate adds up the shares of every crate type, then picks a number from `1` to that total. It walks the types adding each share to a running total until the total reaches the number picked, so a crate's chance is its own share over the total of all of them. A share of zero takes a crate out of the draw without removing it from the game: a scenario can still hand it out directly. Crates collected in a campaign game ignore the shares entirely, because those come from the rules settings that name a crate for each crate image, which [Crates](/systems/crates/#in-a-campaign) lists and applies.
+Shares are relative weights and need not add up to 100. Outside a campaign, each collected crate draws one result, and a result's chance of being drawn is its share divided by the total of all shares. The drawn result can then be replaced, as [Crates](/systems/crates/#outside-a-campaign) describes.
 
-:::danger[Shares that add up to zero pick a crate that does not exist]
-The draw is not guarded against an empty pool. Where every share is zero, the number is asked for from `1` to `0`. A range given the wrong way round is put back in order rather than refused, so what comes back is `0` or `1` with about even odds. The running total never leaves zero, and the walk stops only once that total has reached the number picked, so a `0` stops at the first crate type and a `1` takes the walk past the last. About half of all pickups outside a campaign game therefore end past the end of the crate list. The effect and animation for that pickup are then read one entry beyond the end of the tables that hold them. The crate does nothing, and the animation number found past the end is looked up in the animation list, which the game may not survive. A section that gives a weight of zero to every crate it names reaches this, because the crates it leaves out are set to zero as they are read.
+A share of `0` keeps a result out of the random draw, but a campaign crate or a replacement after the draw can still give it. Campaign crates ignore the shares: each gives the result that the rules name for its crate overlay, as [Crates](/systems/crates/#in-a-campaign) lists.
+
+:::danger[Keep the total of the shares above zero]
+If the shares add up to `0` or less, crates collected outside a campaign can draw a result past the end of the result list. Unless that crate is replaced by a free MCV, it has no effect, and its animation is read from past the end of the animation settings, which can play an unrelated animation or crash the game.
+
+When every share is `0`, about half of the crates collected outside a campaign draw `Money` and the other half run past the end. A section that sets `0` for every result it lists causes this, because the results it leaves out are also set to `0`. A negative share can also bring the total to `0` or less while other shares are above zero.
 :::

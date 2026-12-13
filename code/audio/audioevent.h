@@ -149,13 +149,20 @@ class AudioEventPoolClass
 
 		void Retarget(AudioHandle handle, float volume, float pan);
 		void Set_Volume(AudioHandle handle, float volume);
+		void Set_Volume(AudioHandle handle, float volume, int ms);
 		void Set_Pan(AudioHandle handle, float pan);
 		void Stop(AudioHandle handle);
 		void End(AudioHandle handle);
 		void End_Looping(AudioHandle handle);
 		void Fade(AudioHandle handle, int ms);
-		void Pause(AudioHandle handle);
-		void Resume(AudioHandle handle);
+
+		// Stops the event within ms, even one already fading out; a fade that would
+		// end sooner keeps its own end.
+		void Cut(AudioHandle handle, int ms);
+
+		// A paused event keeps its voice and place, silent, until resumed or stopped.
+		void Pause(AudioHandle handle, int ms = 0);
+		void Resume(AudioHandle handle, int ms = 0);
 
 		// Screens that own their sample data address it by pointer.
 		bool Is_Tag_Playing(void const * tag) const;
@@ -180,8 +187,11 @@ class AudioEventPoolClass
 		EventClass * Allocate(void);
 		int Random(int low, int high);
 		float Current_Level(EventClass const & event) const;
-		void Push_Level(EventClass & event, float ramp);
-		void Push_Pan(EventClass & event, float ramp);
+		// True when the mixer got the value, or the event has no voice yet.
+		bool Push_Level(EventClass & event, float ramp);
+		bool Push_Pan(EventClass & event, float ramp);
+		void Send_Volume(EventClass & event, float volume, float ramp);
+		void Send_Pan(EventClass & event, float pan, float ramp);
 		bool Enforce_Limit(EventClass & event);
 		bool Acquire_Voice(EventClass & event);
 		bool Issue(EventClass & event, bool attack, bool body, bool decay);

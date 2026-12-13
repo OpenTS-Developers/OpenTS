@@ -49,7 +49,7 @@
 
 #include "theme.h"
 
-#include "ccfile.h"
+#include "addon.h"
 #include "ccini.h"
 #include "ccrand.h"
 #include "audio/audioengine.h"
@@ -64,47 +64,6 @@
 
 
 /// <summary>
-/// Constructs a nameless and unavailable theme control.
-/// The control is a blank slate until Fill_In supplies the real settings from the rules
-/// database, so it belongs to no side and will not be considered for play.
-/// </summary>
-ThemeControl::ThemeControl(void) :
-	Scenario(0),
-	Duration(0),
-	Normal(true),
-	Repeat(false),
-	Available(false),
-	Owner(-1)
-{
-	Name[0] = '\0';
-	Fullname[0] = '\0';
-
-}
-
-
-/// <summary>
-/// Fetches this score's settings from the INI database.
-/// This routine is used by Init_Themes to flesh out a theme control from the section
-/// that bears its name. Any setting the section leaves out keeps the value it had.
-/// </summary>
-/// <param name="ini">The INI database to fetch the settings from.</param>
-/// <returns>bool; Was a section for this score found?</returns>
-bool ThemeControl::Fill_In(CCINIClass const & ini)
-{
-	if (ini.Is_Present(Name)) {
-		ini.Get_String(Name, "Name", Fullname, Fullname, sizeof(Fullname));
-		Scenario = ini.Get_Int(Name, "Scenario", Scenario);
-		Duration = ini.Get_Float(Name, "Length", Duration);
-		Normal = ini.Get_Bool(Name, "Normal", Normal);
-		Repeat = ini.Get_Bool(Name, "Repeat", Repeat);
-		Owner = ini.Get_Side(Name, "Side", (SideType)Owner);
-		return(true);
-	}
-	return(false);
-}
-
-
-/// <summary>
 /// Builds the theme list from the INI database.
 /// This routine is used when the rules are read. A theme that is already known is
 /// updated rather than duplicated, so a later rules file may amend the scores that an
@@ -113,6 +72,8 @@ bool ThemeControl::Fill_In(CCINIClass const & ini)
 /// <param name="ini">The INI database to fetch the theme list from.</param>
 void ThemeClass::Init_Themes(CCINIClass const & ini)
 {
+	Read_General(ini);
+
 	ThemeControl *ctrl;
 	int count = ini.Entry_Count("Themes");
 	for (int i = 0; i < count; i++) {
@@ -167,12 +128,13 @@ void ThemeClass::Free_Themes(void)
  *=============================================================================================*/
 void ThemeClass::Scan(void)
 {
-	char name[_MAX_FNAME+_MAX_EXT];
-
 	if (ScoresPresent && AudioEngine.Is_Available() && !Debug_Quiet) {
 		for (ThemeType theme = THEME_FIRST; theme < Themes.Count(); theme++) {
-			_makepath(name, NULL, NULL, Themes[theme]->Name, ".AUD");
-			Themes[theme]->Available = CCFileClass(name).Is_Available();
+			ThemeControl & control = *Themes[theme];
+			char const * base = (control.Sound[0] != '\0') ? control.Sound : control.Name;
+			control.StartFailed = false;
+			control.Available = AudioEngineClass::Find_Named_File(base, control.File, sizeof(control.File));
+			control.Measured = -1.0f;
 		}
 	}
 }
@@ -219,11 +181,21 @@ char const * ThemeClass::Base_Name(ThemeType theme) const
  *=============================================================================================*/
 ThemeClass::ThemeClass(void) :
 	Current(),
+	Fading(),
 	Score(THEME_NONE),
 	Pending(THEME_NONE),
 	Volume(255),
 	IsRepeat(false),
-	IsShuffle(false)
+	IsShuffle(false),
+	LastEnded(THEME_NONE),
+	RetryAt(0),
+	NoneAllowedLogged(false),
+	FadeInNext(false),
+	FadeOutMs(DEFAULT_FADE_OUT_MS),
+	CrossFadeMs(0),
+	IonStormLevel(DEFAULT_ION_STORM_LEVEL),
+	StormLevel(1.0f),
+	IsPaused(false)
 {
 }
 
@@ -253,32 +225,47 @@ char const * ThemeClass::Full_Name(ThemeType theme) const
 }
 
 
-/***********************************************************************************************
- * ThemeClass::AI -- Process the theme engine and restart songs.                               *
- *                                                                                             *
- *    This is a maintenance function that will restart an appropriate theme if the current one *
- *    has finished. This routine should be called frequently.                                  *
- *                                                                                             *
- * INPUT:   none                                                                               *
- *                                                                                             *
- * OUTPUT:  none                                                                               *
- *                                                                                             *
- * WARNINGS:   none                                                                            *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   09/08/1994 JLB : Created.                                                                 *
- *   01/23/1995 JLB : Picks new song just as it is about to play it.                           *
- *=============================================================================================*/
+/// <summary>
+/// Starts the next score once nothing is playing. Call it often.
+/// </summary>
+/// <remarks>A crossfaded score starts during the previous one's fade; any other waits for
+/// the fade to end.</remarks>
 void ThemeClass::AI(void)
 {
 	if (AudioEngine.Is_Available() && !Debug_Quiet) {
-		if (ScoresPresent && Volume > 0 && !Still_Playing()) {
+		if (!Fading.Is_Null() && Fading.Is_Finished()) {
+			Fading.Clear();
+		}
+
+		// A repeating song ends only when repeat came on too late to loop its stream, and plays
+		// again. After a song that nothing follows, the next pick continues from it.
+		if (!Current.Is_Null() && Current.Is_Finished()) {
+			Current.Clear();
+			if (Loops(Score) && (Pending == THEME_NONE || Pending == THEME_PICK_ANOTHER)) {
+				Pending = Score;
+			} else if (Pending == THEME_NONE) {
+				LastEnded = Score;
+				Score = THEME_NONE;
+			}
+		}
+
+		if (ScoresPresent && Volume > 0 && Current.Is_Finished() && (FadeInNext || Fading.Is_Finished()) && !IsPaused && (int)(AudioEngine.Now_Ms() - RetryAt) >= 0) {
 			if (Pending != THEME_NONE && Pending != THEME_QUIET && !ScenarioInit) {
 				/*
 				**	If the pending song needs to be picked, then pick it now.
 				*/
 				if (Pending == THEME_PICK_ANOTHER) {
-					Pending = Next_Song(Score);
+					Pending = Next_Song(Score != THEME_NONE ? Score : LastEnded);
+					if (Pending == THEME_NONE) {
+						Pending = THEME_PICK_ANOTHER;
+						if (!NoneAllowedLogged) {
+							DebugString("Theme::AI(No song is allowed)\n");
+							NoneAllowedLogged = true;
+						}
+						RetryAt = AudioEngine.Now_Ms() + RETRY_MS;
+						return;
+					}
+					NoneAllowedLogged = false;
 					DebugString("Theme::AI(Next song = %d)\n", Pending);
 				}
 
@@ -286,7 +273,8 @@ void ThemeClass::AI(void)
 				**	Start the song playing and then flag it so that a new song will
 				**	be picked when this one ends.
 				*/
-				Play_Song(Pending);
+				Current.Clear();
+				Start(Pending, FadeInNext);
 				Pending = THEME_PICK_ANOTHER;
 			}
 		}
@@ -294,85 +282,62 @@ void ThemeClass::AI(void)
 }
 
 
-/***********************************************************************************************
- * ThemeClass::Next_Song -- Calculates the next song number to play.                           *
- *                                                                                             *
- *    use this routine to figure out what song number to play. It examines the option settings *
- *    for repeat and shuffle so that it can return the correct value.                          *
- *                                                                                             *
- * INPUT:   theme -- The origin (last) index. The new value is related to this for all but     *
- *                   the shuffling method of play.                                             *
- *                                                                                             *
- * OUTPUT:  Returns with the song number for the next song to play.                            *
- *                                                                                             *
- * WARNINGS:   none                                                                            *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   01/16/1995 JLB : Created.                                                                 *
- *   01/19/1995 JLB : Will not play the same song twice when in shuffle mode.                  *
- *=============================================================================================*/
+/// <summary>
+/// Chooses the song to play after the specified one.
+/// </summary>
+/// <param name="theme">The song that played last, or THEME_NONE to start from the top of
+/// the list.</param>
+/// <returns>Returns with the same song when it repeats and its last start worked. Otherwise
+/// returns with an allowed song, at random with shuffle on but not the last one while
+/// another is allowed, or else the next allowed one in list order; THEME_NONE if none is
+/// allowed.</returns>
 ThemeType ThemeClass::Next_Song(ThemeType theme) const
 {
-	int i;
+	if ((unsigned)theme < (unsigned)Themes.Count() && Themes[theme]->Available && !Themes[theme]->StartFailed && Loops(theme)) {
+		return(theme);
+	}
 
-	// A score the game does not hold would repeat forever, and nothing else would be picked.
-	if ((unsigned)theme >= (unsigned)Themes.Count() || !Themes[theme]->Available ||
-		(!Themes[theme]->Repeat && !IsRepeat)) {
-		if (IsShuffle == true) {
+	if (IsShuffle) {
 
-			/*
-			**	Shuffle the theme, but never pick the same theme that was just
-			**	playing.
-			*/
-			ThemeType newtheme;
-			i = 0;
-			do {
-				newtheme = (ThemeType)NonCriticalRandomNumber(THEME_FIRST, Themes.Count() - 1);
-				i++;
-			} while (i < 1000 && (newtheme == theme || !Is_Allowed(newtheme)));
-			if (i == 1000) {
-				newtheme = THEME_FIRST;
+		/*
+		**	Shuffle the theme, but never pick the same theme that was just
+		**	playing unless no other is allowed.
+		*/
+		std::vector<ThemeType> choices;
+		for (ThemeType candidate = THEME_FIRST; candidate < Themes.Count(); candidate = ThemeType(candidate + 1)) {
+			if (candidate != theme && Is_Allowed(candidate)) {
+				choices.push_back(candidate);
 			}
-			return(newtheme);
+		}
+		if (choices.empty()) {
+			return(((unsigned)theme < (unsigned)Themes.Count() && Is_Allowed(theme)) ? theme : THEME_NONE);
+		}
+		return(choices[NonCriticalRandomNumber(0, (int)choices.size() - 1)]);
+	}
 
-		} else {
-			i = Themes.Count();
-			i++;
-			/*
-			**	Sequential score playing.
-			*/
-			do {
-				theme = ThemeType(theme + 1);//theme++;
-				if (theme >= Themes.Count()) {
-					theme = THEME_FIRST;
-				}
-				i--;
-				if (i == 0) {
-					return(THEME_FIRST);
-				}
-			} while (!Is_Allowed(theme));
+	/*
+	**	Sequential score playing.
+	*/
+	int count = Themes.Count();
+	int start = ((unsigned)theme < (unsigned)count) ? theme + 1 : THEME_FIRST;
+	for (int step = 0; step < count; step++) {
+		ThemeType candidate = ThemeType((start + step) % count);
+		if (Is_Allowed(candidate)) {
+			return(candidate);
 		}
 	}
-	return(theme);
+	return(THEME_NONE);
 }
 
 
-/***********************************************************************************************
- * ThemeClass::Queue_Song -- Queues the song to the play queue.                                *
- *                                                                                             *
- *    This routine will cause the current song to fade and the specified song to start. This   *
- *    is the normal and friendly method of changing the current song.                          *
- *                                                                                             *
- * INPUT:   theme -- The song to start playing. If -1 is passed in, then just the current song.*
- *                   is faded.                                                                 *
- *                                                                                             *
- * OUTPUT:  none                                                                               *
- *                                                                                             *
- * WARNINGS:   none                                                                            *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   01/16/1995 JLB : Created.                                                                 *
- *=============================================================================================*/
+/// <summary>
+/// Queues the song to play once the current one has faded out. This is the normal and
+/// friendly method of changing the current song.
+/// </summary>
+/// <param name="theme">The song to play next. THEME_NONE or THEME_QUIET only fades the
+/// current song out.</param>
+/// <remarks>Ignored while another song waits, unless it is THEME_NONE or THEME_QUIET. With
+/// a crossfade the next song starts at once and fades in as the current one fades out.</remarks>
 void ThemeClass::Queue_Song(ThemeType theme)
 {
 	/*
@@ -397,55 +362,43 @@ void ThemeClass::Queue_Song(ThemeType theme)
 	**	set the queued theme accordingly.
 	*/
 	if (Pending == THEME_NONE || Pending == THEME_PICK_ANOTHER || theme == THEME_NONE || theme == THEME_QUIET) {
+		if (Pending != theme) {
+			DebugString("Theme::QueueSong(%d)\n", theme);
+		}
 		Pending = theme;
-		DebugString("Theme::QueueSong(%d)\n", theme);
-		if (Still_Playing() == true) {
-			Current.Fade(THEME_FADE_MS);
+
+		// Picking another song for a repeating one picks the same song, so it plays on.
+		if (theme == THEME_PICK_ANOTHER && !Current.Is_Finished() && Loops(Score)) {
+			return;
+		}
+
+		Interrupt.Intact = false;
+		if (theme == THEME_QUIET) {
+			Discard_Interruption();
+		}
+
+		if (!Current.Is_Finished()) {
+			bool crossfade = CrossFadeMs > 0 && theme != THEME_NONE && theme != THEME_QUIET;
+			Retire(crossfade ? CrossFadeMs : FadeOutMs);
+			FadeInNext = crossfade;
 		}
 	}
 }
 
 
-/***********************************************************************************************
- * ThemeClass::Play_Song -- Starts the specified song play NOW.                                *
- *                                                                                             *
- *    This routine is used to start the specified theme playing right now. If there is already *
- *    a theme playing, it is cut short so that this one may start.                             *
- *                                                                                             *
- * INPUT:   theme -- The theme number to start playing.                                        *
- *                                                                                             *
- * OUTPUT:  Returns with the sample play handle.                                               *
- *                                                                                             *
- * WARNINGS:   This cuts off any current song in a abrupt manner. Only use this routine when   *
- *             necessary.                                                                      *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   01/16/1995 JLB : Created.                                                                 *
- *=============================================================================================*/
+/// <summary>
+/// Starts the specified song playing now, cutting off any song already playing.
+/// </summary>
+/// <param name="theme">The song to play. THEME_PICK_ANOTHER, or any song while the music
+/// volume is zero, waits for the next pick instead.</param>
+/// <returns>Returns with the handle of the song started, or a null handle.</returns>
 AudioHandle ThemeClass::Play_Song(ThemeType theme)
 {
 	if (ScoresPresent && AudioEngine.Is_Available() && !Debug_Quiet) {
 		Stop(false);
 		if (theme != THEME_NONE && theme != THEME_QUIET) {
 			if (theme > THEME_NONE && Volume > 0) {
-				Current = AudioEngine.Open_Stream(Theme_File_Name(theme), AUDIO_GROUP_MUSIC, 1.0f, false);
-
-				/*
-				 * Stopping a score that never started does nothing, so recording one that
-				 * failed to start as the current score would silence the game for good.
-				 */
-				if (Current.Is_Null()) {
-					DebugString("Theme::PlaySong(%d) - Unavailable\n", theme);
-					Score = THEME_NONE;
-					Pending = THEME_NONE;
-					return(Current);
-				}
-
-				Score = theme;
-				DebugString("Theme::PlaySong(%d) - %s\n", Score, IsRepeat == true || Themes[theme]->Repeat == true ? "Repeating" : "Playing");
-				if (IsRepeat == true || Themes[theme]->Repeat == true) {
-					Pending = theme;
-				}
+				Start(theme, false);
 			} else {
 				Pending = theme;
 			}
@@ -455,114 +408,323 @@ AudioHandle ThemeClass::Play_Song(ThemeType theme)
 }
 
 
-/***********************************************************************************************
- * ThemeClass::Theme_File_Name -- Constructs a filename for the specified theme.               *
- *                                                                                             *
- *    This routine will construct (into a static buffer) a filename that matches the theme     *
- *    number specified. This constructed filename is returned as a pointer. The filename will  *
- *    remain valid until the next call to this routine.                                        *
- *                                                                                             *
- * INPUT:   theme -- The theme number to convert to a filename.                                *
- *                                                                                             *
- * OUTPUT:  Returns with a pointer to the constructed filename for the specified theme number. *
- *                                                                                             *
- * WARNINGS:   none                                                                            *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   01/16/1995 JLB : Created.                                                                 *
- *   05/09/1995 JLB : Theme variation support.                                                 *
- *=============================================================================================*/
+/// <summary>
+/// Opens the stream for a song and makes it the current one.
+/// </summary>
+/// <param name="theme">The song to start.</param>
+/// <param name="fadein">Should the song rise from silence over the crossfade time?</param>
+/// <returns>bool; Did the song start?</returns>
+bool ThemeClass::Start(ThemeType theme, bool fadein)
+{
+	FadeInNext = false;
+	if ((unsigned)theme >= (unsigned)Themes.Count()) {
+		return(false);
+	}
+
+	ThemeControl & control = *Themes[theme];
+	float level = Level(theme);
+	Current = AudioEngine.Open_Stream(Theme_File_Name(theme), AUDIO_GROUP_MUSIC, fadein ? 0.0f : level, Loops(theme));
+
+	/*
+	 * Stopping a score that never started does nothing, so recording one that
+	 * failed to start as the current score would silence the game for good.
+	 */
+	if (Current.Is_Null()) {
+		if (!control.StartFailed) {
+			DebugString("Theme::PlaySong(%d) - Unavailable\n", theme);
+			control.StartFailed = true;
+		}
+		Score = THEME_NONE;
+		Pending = THEME_NONE;
+		LastEnded = theme;
+		RetryAt = AudioEngine.Now_Ms() + RETRY_MS;
+		return(false);
+	}
+	if (fadein) {
+		Current.Set_Volume(level, CrossFadeMs);
+	}
+
+	control.StartFailed = false;
+	Score = theme;
+	DebugString("Theme::PlaySong(%d) - %s\n", Score, Loops(theme) ? "Repeating" : "Playing");
+	return(true);
+}
+
+
+/// <summary>
+/// Does the song start over at its end, by its own Repeat= or the repeat option?
+/// </summary>
+bool ThemeClass::Loops(ThemeType theme) const
+{
+	if ((unsigned)theme >= (unsigned)Themes.Count()) return(false);
+	return(IsRepeat || Themes[theme]->Repeat || (Interrupt.Active && theme == Interrupt.Theme));
+}
+
+
+/// <summary>
+/// Turns the repeat option on or off. The song playing now follows the new setting.
+/// </summary>
+/// <remarks>In about the last five seconds of a song, turning repeat on lets it restart after
+/// a short gap, and turning it off lets it play once more.</remarks>
+void ThemeClass::Set_Repeat(bool on)
+{
+	IsRepeat = on;
+	if (!Current.Is_Finished()) {
+		AudioEngine.Set_Stream_Loop(Current, Loops(Score));
+	}
+	if (Interrupt.Active && !Interrupt.Handle.Is_Finished()) {
+		AudioEngine.Set_Stream_Loop(Interrupt.Handle, Loops(Interrupt.Score));
+	}
+}
+
+
+/// <summary>
+/// Fades the current song out over the time given, cutting short any older fade.
+/// </summary>
+void ThemeClass::Retire(int ms)
+{
+	if (!Fading.Is_Finished()) {
+		Fading.Cut(FADE_CUT_MS);
+	}
+	Fading = Current;
+	Current.Fade(ms);
+	Current.Clear();
+}
+
+
+/// <summary>
+/// Fetches the file Scan found for the specified theme, extension included.
+/// </summary>
+/// <returns>Returns with the file name, or an empty string for an invalid theme or one
+/// whose file was not found.</returns>
 char const * ThemeClass::Theme_File_Name(ThemeType theme)
 {
-	static char name[_MAX_FNAME+_MAX_EXT];
-
 	if ((unsigned)theme < (unsigned)Themes.Count()) {
-		_makepath(name, NULL, NULL, Themes[theme]->Name, ".AUD");
-		return((char const *)(&name[0]));
+		return(Themes[theme]->File);
 	}
 
 	return("");
 }
 
 
-/***********************************************************************************************
- * ThemeClass::Track_Length -- Calculates the length of the song (in seconds).                 *
- *                                                                                             *
- *    Use this routine to calculate the length of the song. The length is determined by        *
- *    reading the header of the song and dividing the sample rate into the sample length.      *
- *                                                                                             *
- * INPUT:   theme -- The song number to examine to find its length.                            *
- *                                                                                             *
- * OUTPUT:  Returns with the length of the specified theme. This length is in the form of      *
- *          seconds.                                                                           *
- *                                                                                             *
- * WARNINGS:   This routine goes to disk to fetch this information. Don't call frivolously.    *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   01/16/1995 JLB : Created.                                                                 *
- *=============================================================================================*/
+/// <summary>
+/// Fetches the length of the specified song, in whole seconds.
+/// </summary>
+/// <returns>Returns with the length the file states, else Length=; zero for an invalid
+/// song.</returns>
+/// <remarks>The first call opens the file; the result is kept until the next Scan.</remarks>
 int ThemeClass::Track_Length(ThemeType theme) const
 {
 	if ((unsigned)theme < (unsigned)Themes.Count()) {
-		return(Themes[theme]->Duration * 60);
+		ThemeControl & control = *Themes[theme];
+		if (control.Measured < 0.0f) {
+			control.Measured = control.Available ? AudioEngineClass::Stream_Seconds(control.File) : 0.0f;
+		}
+		if (control.Measured > 0.0f) {
+			return((int)control.Measured);
+		}
+		return(control.Duration * 60);
 	}
 	return(0);
 }
 
 
-/***********************************************************************************************
- * ThemeClass::Stop -- Stops the current theme from playing.                                   *
- *                                                                                             *
- *    Use this routine to stop the current theme. After this routine is called, no more music  *
- *    will play until the Start() function is called.                                          *
- *                                                                                             *
- * INPUT:   none                                                                               *
- *                                                                                             *
- * OUTPUT:  none                                                                               *
- *                                                                                             *
- * WARNINGS:   none                                                                            *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   09/08/1994 JLB : Created.                                                                 *
- *=============================================================================================*/
+/// <summary>
+/// Stops the current song. No more music plays until a song is started or queued.
+/// </summary>
+/// <param name="fade">Should the song fade out over the fade out time rather than stop at
+/// once? A song already fading out finishes either way.</param>
+/// <remarks>Also drops a song Begin_Interruption set aside.</remarks>
 void ThemeClass::Stop(bool fade)
 {
-	if (ScoresPresent && AudioEngine.Is_Available() && !Debug_Quiet && !Current.Is_Null()) {
-
-		// A score already fading out is left to finish on its own.
-		if (fade && Still_Playing() == true) {
-			DebugString("Theme::Stop(%d) - Fading\n", Score);
-			Current.Fade(THEME_FADE_MS);
-		} else if (Current.Is_Valid()) {
-			DebugString("Theme::Stop(%d)\n", Score);
-			AudioEngine.Stop_Stream(Current);
+	if (ScoresPresent && AudioEngine.Is_Available() && !Debug_Quiet) {
+		Discard_Interruption();
+		IsPaused = false;
+		if (!Current.Is_Finished()) {
+			if (fade) {
+				DebugString("Theme::Stop(%d) - Fading\n", Score);
+				Retire(FadeOutMs);
+			} else {
+				DebugString("Theme::Stop(%d)\n", Score);
+				Current.Stop();
+			}
 		}
 		Current.Clear();
 		Score = THEME_NONE;
 		Pending = THEME_NONE;
+		LastEnded = THEME_NONE;
+		RetryAt = AudioEngine.Now_Ms();
+		FadeInNext = false;
 	}
 }
 
 
-/***********************************************************************************************
- * ThemeClass::Still_Playing -- Determines if music is still playing.                          *
- *                                                                                             *
- *    Use this routine to determine if music is still playing.                                 *
- *                                                                                             *
- * INPUT:   none                                                                               *
- *                                                                                             *
- * OUTPUT:  bool; Is the music still audible?                                                  *
- *                                                                                             *
- * WARNINGS:   none                                                                            *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   12/20/1994 JLB : Created.                                                                 *
- *=============================================================================================*/
+/// <summary>
+/// Pauses the current song in place, as for a movie played over it.
+/// </summary>
+/// <remarks>Cuts short a song still fading out. No song starts until Resume or Stop.</remarks>
+void ThemeClass::Pause(void)
+{
+	if (!Fading.Is_Finished()) {
+		Fading.Cut(FADE_CUT_MS);
+	}
+	if (!IsPaused && !Current.Is_Finished()) {
+		DebugString("Theme::Pause(%d)\n", Score);
+		Current.Pause(PAUSE_FADE_MS);
+		IsPaused = true;
+	}
+}
+
+
+/// <summary>
+/// Resumes a song paused by Pause from the point it reached.
+/// </summary>
+void ThemeClass::Resume(void)
+{
+	if (IsPaused) {
+		IsPaused = false;
+		if (!Current.Is_Finished()) {
+			DebugString("Theme::Resume(%d)\n", Score);
+			Current.Resume(PAUSE_FADE_MS);
+		}
+	}
+}
+
+
+/// <summary>
+/// Pauses the current song and plays the specified one looping in its place, as an ion
+/// storm does.
+/// </summary>
+/// <param name="theme">The song to play for the interruption.</param>
+/// <remarks>Does nothing while the music is off or silent, or when the song is not
+/// available.</remarks>
+void ThemeClass::Begin_Interruption(ThemeType theme)
+{
+	if (!ScoresPresent || !AudioEngine.Is_Available() || Debug_Quiet || Volume <= 0) return;
+	if ((unsigned)theme >= (unsigned)Themes.Count() || !Themes[theme]->Available) return;
+
+	// An earlier interruption ends first, so its paused song is the one set aside.
+	End_Interruption();
+	Resume();
+
+	int ms = CrossFadeMs > 0 ? CrossFadeMs : PAUSE_FADE_MS;
+	Interrupt.Handle = Current.Is_Finished() ? AudioHandle() : Current;
+	Interrupt.Score = Score;
+	Interrupt.Pending = Pending;
+	Interrupt.LastEnded = LastEnded;
+	Interrupt.FadeInNext = FadeInNext;
+	if (!Interrupt.Handle.Is_Null()) {
+		Interrupt.Handle.Pause(ms);
+	}
+	DebugString("Theme::BeginInterruption(%d) - Setting %d aside\n", theme, Score);
+
+	Current.Clear();
+	Score = THEME_NONE;
+	Pending = THEME_NONE;
+	Interrupt.Theme = theme;
+	Interrupt.Active = true;
+	Interrupt.Intact = true;
+	if (!Start(theme, CrossFadeMs > 0)) {
+		End_Interruption();
+	}
+}
+
+
+/// <summary>
+/// Ends an interruption: the song set aside resumes where it paused. If the music was
+/// changed meanwhile, the song playing now continues and the set aside one is dropped.
+/// </summary>
+void ThemeClass::End_Interruption(void)
+{
+	if (!Interrupt.Active) return;
+	Interrupt.Active = false;
+
+	if (!Interrupt.Intact) {
+		DebugString("Theme::EndInterruption - Keeping %d\n", Score);
+		if (!Interrupt.Handle.Is_Finished()) {
+			Interrupt.Handle.Stop();
+		}
+		Interrupt.Handle.Clear();
+		return;
+	}
+
+	int ms = CrossFadeMs > 0 ? CrossFadeMs : PAUSE_FADE_MS;
+	if (!Current.Is_Finished()) {
+		Retire(ms);
+	}
+	Current.Clear();
+	Score = Interrupt.Score;
+	Pending = Interrupt.Pending;
+	LastEnded = Interrupt.LastEnded;
+	FadeInNext = Interrupt.FadeInNext;
+	DebugString("Theme::EndInterruption - Resuming %d\n", Score);
+
+	if (!Interrupt.Handle.Is_Finished()) {
+		Current = Interrupt.Handle;
+		if ((unsigned)Score < (unsigned)Themes.Count()) {
+			Current.Set_Volume(Level(Score), 0);
+			AudioEngine.Set_Stream_Loop(Current, Loops(Score));
+		}
+		Current.Resume(ms);
+	} else if (Score != THEME_NONE && Pending == THEME_NONE) {
+		// A set aside song that is gone counts as one that played to its end.
+		LastEnded = Score;
+		Score = THEME_NONE;
+	}
+	Interrupt.Handle.Clear();
+}
+
+
+/// <summary>
+/// Drops the song set aside by an interruption, if any, without playing it again.
+/// </summary>
+void ThemeClass::Discard_Interruption(void)
+{
+	if (Interrupt.Active) {
+		if (!Interrupt.Handle.Is_Finished()) {
+			Interrupt.Handle.Stop();
+		}
+		Interrupt.Handle.Clear();
+		Interrupt.Active = false;
+	}
+}
+
+
+/// <summary>
+/// Scales every song's volume by IonStormVolume= while a storm plays its storm sound, or by 1.
+/// </summary>
+/// <param name="storm">Is the storm sound playing?</param>
+/// <param name="instant">Should the song playing now change at once rather than over the
+/// fade out time?</param>
+void ThemeClass::Set_Storm_Level(bool storm, bool instant)
+{
+	float level = storm ? IonStormLevel : 1.0f;
+	if (level != StormLevel) {
+		DebugString("Theme::StormLevel(%.2f)\n", level);
+	}
+	StormLevel = level;
+	if (!Current.Is_Finished() && (unsigned)Score < (unsigned)Themes.Count()) {
+		Current.Set_Volume(Level(Score), instant ? 0 : FadeOutMs);
+	}
+}
+
+
+/// <summary>
+/// The volume the specified song plays at: its own Volume= under any ion storm lowering.
+/// </summary>
+float ThemeClass::Level(ThemeType theme) const
+{
+	return(Themes[theme]->Volume * StormLevel);
+}
+
+
+/// <summary>
+/// Is music still audible? A song fading out counts until it is silent.
+/// </summary>
 bool ThemeClass::Still_Playing(void) const
 {
 	if (ScoresPresent && AudioEngine.Is_Available() && Volume > 0 && !Debug_Quiet) {
-		// A fading score counts until it is silent, so the next waits for it.
-		return(!Current.Is_Finished());
+		return(!Current.Is_Finished() || !Fading.Is_Finished());
 	}
 	return(false);
 }
@@ -606,7 +768,11 @@ bool ThemeClass::Is_Allowed(ThemeType index) const
 	**	it. If the player's house hasn't yet been determined, then presume this test
 	**	passes.
 	*/
-	if (PlayerPtr != NULL && Themes[index]->Owner != -1 && PlayerPtr->Class->Side != Themes[index]->Owner) return(false);
+	if (PlayerPtr != NULL && !Themes[index]->Allows_Side(PlayerPtr->Class->Side)) return(false);
+
+	// An expansion requirement holds only while that expansion runs; one naming none never does.
+	int addon = Themes[index]->RequiredAddon;
+	if (addon != ADDON_BASE_GAME && (addon < ADDON_ANY || addon >= ADDON_COUNT || !Addon_Enabled((AddonType)addon))) return(false);
 
 	/*
 	**	If the scenario doesn't allow this theme yet, then return the failure flag. The
@@ -660,8 +826,12 @@ ThemeType ThemeClass::From_Name(char const * name) const
 		**	yield a match, but is not guaranteed to be unique.
 		*/
 		for (theme = THEME_FIRST; theme < Themes.Count(); theme = ThemeType(theme + 1)) {
-			if (strstr(Themes[theme]->Fullname, name) != NULL) {
-				return(theme);
+			char const * fullname = Themes[theme]->Fullname;
+			size_t const length = strlen(name);
+			for (; *fullname != '\0'; fullname++) {
+				if (strnicmp(fullname, name, length) == 0) {
+					return(theme);
+				}
 			}
 		}
 	}
