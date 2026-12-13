@@ -115,7 +115,7 @@ Three deaths are not announced, and they leave the Goto Radar Event cell where i
 
 ## A vehicle
 
-A vehicle whose artwork declares [`DeathFrames`](/keys/deathframes/) survives the destroying hit as a wreck. It is put back to one point of strength and stays where it is, unable to move, while it plays its wreck animation. When its counter passes [`MaxDeathCounter`](/keys/maxdeathcounter/), it plays its death explosion, picked the same way as for an outright death below, and it is taken off the map. The wreck path releases no passengers, no crew and no truck crate. [`CrewEscape`](/keys/crewescape/) covers the crew roll that it skips.
+A vehicle whose artwork declares [`DeathFrames`](/keys/deathframes/) survives the destroying hit as a wreck. It is put back to one point of strength and stays where it is, unable to move, while it plays its wreck animation. A voxel vehicle with a valid death range draws that sequence from HVA frames, as [Voxel sequences](/systems/voxel-sequences/) describes. When its counter passes [`MaxDeathCounter`](/keys/maxdeathcounter/), it plays its death explosion, picked the same way as for an outright death below, and it is taken off the map. The wreck path releases no passengers, no crew and no truck crate. [`CrewEscape`](/keys/crewescape/) covers the crew roll that it skips.
 
 :::caution[Hits on a wreck count as new kills]
 Nothing records that a wreck has already died. It stays on the map and holds its cell, and any hit that takes its last point of strength destroys it again and puts it back to one point. Each such hit:

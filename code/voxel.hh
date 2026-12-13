@@ -182,7 +182,8 @@ struct VoxelAnimFileHeaderStruct
 
 	/*
 	 * This is the number of frames in the animation. The transformation matrices are
-	 * stored frame by frame, one per layer within each frame.
+	 * stored frame by frame, one per layer within each frame. State ranges come from type
+	 * metadata because the file does not label them.
 	 */
 	int FrameCount;
 

@@ -12,3 +12,5 @@ A vehicle with [`DeathFrames`](/keys/deathframes/) above `0` stays on the map as
 The death animation runs for `DeathFrames × DeathFrameRate` game frames and then holds its last frame. A longer value leaves the wreck on that last frame for the rest of the time, and a shorter one cuts the animation off.
 
 Left unset, the value is longer than the death animation at the default [`DeathFrameRate`](/keys/deathframerate/), so the wreck holds its last frame for a while before it explodes.
+
+For a voxel vehicle, [Voxel sequences](/systems/voxel-sequences/) describes how the death frames are selected from its HVA file.

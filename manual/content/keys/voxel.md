@@ -1,13 +1,15 @@
 ---
 key: Voxel
 summary: Draws a vehicle, aircraft, or projectile from a voxel model instead of a shape file.
-see_also: ["Image", "ShadowIndex", "Turret", "Theater"]
+see_also: ["system:voxel-sequences", "Image", "ShadowIndex", "Turret", "Theater"]
 when_omitted:
   kind: value
   value: "no"
 ---
 
 A vehicle, aircraft, projectile, infantry, or structure type marked here loads `<Image ID>.VXL` together with its `<Image ID>.HVA` motion file. Vehicles, aircraft, and projectiles draw their body from that model. Infantry and structures load it but go on drawing their shape. An aircraft draws its body only from a voxel model, so an AircraftType without `Voxel=yes` has no body drawn at all.
+
+Voxel vehicles and aircraft can use HVA frame ranges for named movement, standing, firing and death sequences. The engine selects frames from those ranges instead of playing an HVA animation; [Voxel sequences](/systems/voxel-sequences/) describes the settings.
 
 ```ini title="art.ini"
 [MYTANK] ; the Image ID of a UnitType

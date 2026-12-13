@@ -52,6 +52,7 @@
 #include "_mixfile.h"
 #include "_rules.h"
 #include "aircraft.h"
+#include "dbgprint.h"
 #include "findmake.h"
 #include "globals.h"
 #include "incdec.h"
@@ -268,6 +269,39 @@ bool AircraftTypeClass::Read_INI(CCINIClass const & ini)
 {
 	if (BASECLASS::Read_INI(ini)) {
 
+		if (IsVoxel) {
+			int frames = ArtINI.Get_Int(Graphic_Name(), "WalkFrames", -1);
+			VoxelSequenceFrames[VOXEL_SEQUENCE_WALK] = frames == -1 ? 0 : frames;
+			int start_walk_frame = ArtINI.Get_Int(Graphic_Name(), "StartWalkFrame", -1);
+			VoxelSequenceStartFrames[VOXEL_SEQUENCE_WALK] = start_walk_frame;
+
+			frames = ArtINI.Get_Int(Graphic_Name(), "StandingFrames", -1);
+			VoxelSequenceFrames[VOXEL_SEQUENCE_STANDING] = frames == -1 ? 0 : frames;
+			int start_stand_frame = ArtINI.Get_Int(Graphic_Name(), "StartStandFrame", -1);
+			VoxelSequenceStartFrames[VOXEL_SEQUENCE_STANDING] = start_stand_frame;
+
+			frames = ArtINI.Get_Int(Graphic_Name(), "FiringFrames", -1);
+			VoxelSequenceFrames[VOXEL_SEQUENCE_FIRING] = frames == -1 ? 0 : frames;
+			int start_firing_frame = ArtINI.Get_Int(Graphic_Name(), "StartFiringFrame", -1);
+			VoxelSequenceStartFrames[VOXEL_SEQUENCE_FIRING] = start_firing_frame;
+
+			frames = ArtINI.Get_Int(Graphic_Name(), "DeathFrames", -1);
+			VoxelSequenceFrames[VOXEL_SEQUENCE_DEATH] = frames == -1 ? 0 : frames;
+			int start_death_frame = ArtINI.Get_Int(Graphic_Name(), "StartDeathFrame", -1);
+			VoxelSequenceStartFrames[VOXEL_SEQUENCE_DEATH] = start_death_frame;
+
+			if (VoxelSequenceFrames[VOXEL_SEQUENCE_FIRING] > 0
+				&& ArtINI.Get_Int(Graphic_Name(), "StandingFrames", -1) == -1) {
+				VoxelSequenceFrames[VOXEL_SEQUENCE_STANDING] = 1;
+			}
+
+			VoxelSequenceDeathFrameRate = ArtINI.Get_Int(Graphic_Name(), "DeathFrameRate", 1);
+			if (VoxelSequenceDeathFrameRate < 1) {
+				DebugString("Invalid DeathFrameRate for voxel sequences on %s; using 1.\n", (const char *)Graphic_Name());
+				VoxelSequenceDeathFrameRate = 1;
+			}
+		}
+
 		IsLandable = ini.Get_Bool(Name(), "Landable", IsLandable);
 		IsCarryall = ini.Get_Bool(Name(), "Carryall", IsCarryall);
 		IsRotorEquipped = ArtINI.Get_Bool(Graphic_Name(), "Rotors", IsRotorEquipped);
@@ -307,6 +341,7 @@ void AircraftTypeClass::Post_Load(void)
 	BASECLASS::Post_Load();
 
 	Fetch_Voxel_Image();
+	Validate_Voxel_Sequences();
 	Fetch_Normal_Image();
 }
 

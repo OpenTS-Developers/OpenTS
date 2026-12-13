@@ -145,8 +145,20 @@ class TrackedCatalogRouteTests(unittest.TestCase):
             else:
                 indistinguishable.add(name)
         self.assertEqual(
-            indistinguishable, {"Official"},
-            "only Official's two [Basic] reads agree on every published field")
+            indistinguishable,
+            {
+                "DeathFrameRate",
+                "DeathFrames",
+                "FiringFrames",
+                "Official",
+                "StandingFrames",
+                "StartDeathFrame",
+                "StartFiringFrame",
+                "StartStandFrame",
+                "StartWalkFrame",
+                "WalkFrames",
+            },
+            "these keys have scopes that agree on every published field")
 
 
 if __name__ == "__main__":

@@ -26,6 +26,7 @@
 #include "cell.h"
 #include "classids.h"
 #include "combat.h"
+#include "dbgprint.h"
 #include "findmake.h"
 #include "globals.h"
 #include "infatype.h"
@@ -119,6 +120,20 @@ TechnoTypeClass::TechnoTypeClass(char const * ininame, SpeedType speed) :
 	Points(0),
 	CollateralDamageCoefficient(.33f),
 	WalkRate(1),
+	StandingFrames(0),
+	DeathFrames(0),
+	DeathFrameRate(1),
+	StartStandFrame(-1),
+	StartWalkFrame(-1),
+	StartFiringFrame(-1),
+	StartDeathFrame(-1),
+	MaxDeathCounter(-1),
+	Facings(FACING_COUNT),
+	WalkFrames(12),
+	FiringFrames(0),
+	VoxelSequenceFrames{0, 0, 0, 0},
+	VoxelSequenceStartFrames{-1, -1, -1, -1},
+	VoxelSequenceDeathFrameRate(1),
 	SpecialThreatValue(0),
 	MyEffectivenessCoefficient(0),
 	TargetEffectivenessCoefficient(0),
@@ -220,6 +235,9 @@ TechnoTypeClass::TechnoTypeClass(char const * ininame, SpeedType speed) :
 		Weapons[i].BarrelLength = 0;
 		Weapons[i].BarrelThickness = 0;
 		Weapons[i].FireFLH = Point3D(0,0,0);
+	}
+	for (int i = 0; i < FIRING_SYNC_FRAME_MAX; i++) {
+		FiringSyncFrame[i] = -1;
 	}
 
 	AbstractTypePtrTracker.Add(this);
@@ -749,6 +767,8 @@ bool TechnoTypeClass::Read_INI(CCINIClass const & ini)
 		Weapons[2].BarrelThickness = ArtINI.Get_Int(Graphic_Name(), "PBarrelThickness", Weapons[2].BarrelThickness);
 
 		TurretNotExportedOnGround = ArtINI.Get_Bool(Graphic_Name(), "TurretNotExportedOnGround", TurretNotExportedOnGround);
+		FiringSyncFrame[0] = ArtINI.Get_Int(Graphic_Name(), "FiringSyncFrame1", FiringSyncFrame[0]);
+		FiringSyncFrame[1] = ArtINI.Get_Int(Graphic_Name(), "FiringSyncFrame2", FiringSyncFrame[1]);
 
 		/*
 		**	Check to see what zone this object should recognize.
@@ -758,6 +778,7 @@ bool TechnoTypeClass::Read_INI(CCINIClass const & ini)
 
 		if (IsVoxel) {
 			Fetch_Voxel_Image();
+			Validate_Voxel_Sequences();
 		} else if (IsTurretEquipped) {
 			Fetch_Aux_Voxel_Image();
 		}
@@ -949,6 +970,109 @@ bool TechnoTypeClass::In_Range(Coord const & coord, AbstractClass * target, Weap
 
 
 /// <summary>
+/// Returns a frame from one configured HVA sequence.
+/// Looping sequences wrap their progress; the death sequence holds its final frame.
+/// </summary>
+int TechnoTypeClass::Fetch_Voxel_Sequence_Frame(VoxelSequenceType sequence, int progress) const
+{
+	int const sequence_index = static_cast<int>(sequence);
+	if (sequence_index < 0 || sequence_index >= VOXEL_SEQUENCE_COUNT) {
+		return(-1);
+	}
+
+	int const frames = VoxelSequenceFrames[sequence_index];
+	if (frames <= 0) {
+		return(-1);
+	}
+
+	int const start = VoxelSequenceStartFrames[sequence_index];
+	if (start < 0) {
+		return(-1);
+	}
+
+	progress = std::max(progress, 0);
+	if (sequence_index == VOXEL_SEQUENCE_DEATH) {
+		progress = std::min(progress, frames - 1);
+	} else {
+		progress %= frames;
+	}
+
+	return(start + progress);
+}
+
+
+/// <summary>
+/// Checks configured HVA ranges against the loaded motion file.
+/// Invalid ranges are disabled so drawing can retain its existing fallback animation.
+/// </summary>
+void TechnoTypeClass::Validate_Voxel_Sequences(void)
+{
+	bool has_sequences = false;
+	for (int sequence = 0; sequence < VOXEL_SEQUENCE_COUNT; ++sequence) {
+		has_sequences = has_sequences || VoxelSequenceFrames[sequence] != 0;
+	}
+	if (!has_sequences) {
+		return;
+	}
+
+	if (Voxel.VoxLib == NULL || Voxel.MotLib == NULL
+		|| Voxel.VoxLib->Load_Failed() || Voxel.MotLib->Load_Failed()) {
+		DebugString("Voxel sequences for %s are disabled because its VXL/HVA pair did not load.\n", (const char *)Graphic_Name());
+		for (int sequence = 0; sequence < VOXEL_SEQUENCE_COUNT; ++sequence) {
+			VoxelSequenceFrames[sequence] = 0;
+			VoxelSequenceStartFrames[sequence] = -1;
+		}
+		return;
+	}
+
+	int const hva_frame_count = Voxel.MotLib->Get_Frame_Count();
+	int next_start = 0;
+	static char const * const sequence_names[VOXEL_SEQUENCE_COUNT] = {
+		"WalkFrames",
+		"StandingFrames",
+		"FiringFrames",
+		"DeathFrames"
+	};
+
+	for (int sequence = 0; sequence < VOXEL_SEQUENCE_COUNT; ++sequence) {
+		int const frames = VoxelSequenceFrames[sequence];
+		if (frames == 0) {
+			VoxelSequenceStartFrames[sequence] = -1;
+			continue;
+		}
+
+		if (frames < 0) {
+			DebugString("Invalid %s for voxel sequences on %s; disabling that sequence.\n",
+				sequence_names[sequence], (const char *)Graphic_Name());
+			VoxelSequenceFrames[sequence] = 0;
+			VoxelSequenceStartFrames[sequence] = -1;
+			continue;
+		}
+
+		int start = VoxelSequenceStartFrames[sequence];
+		if (start == -1) {
+			start = next_start;
+		} else if (start < 0) {
+			DebugString("Invalid start frame for %s on %s; using the default range position.\n",
+				sequence_names[sequence], (const char *)Graphic_Name());
+			start = next_start;
+		}
+
+		if (hva_frame_count <= 0 || start > hva_frame_count || frames > hva_frame_count - start) {
+			DebugString("Voxel sequence %s on %s exceeds its HVA frame count; disabling that sequence.\n",
+				sequence_names[sequence], (const char *)Graphic_Name());
+			VoxelSequenceFrames[sequence] = 0;
+			VoxelSequenceStartFrames[sequence] = -1;
+			continue;
+		}
+
+		VoxelSequenceStartFrames[sequence] = start;
+		next_start = std::max(next_start, start + frames);
+	}
+}
+
+
+/// <summary>
 /// Re-attaches the artwork this techno type names.
 /// Artwork is never written to a save game, so the shape and the sidebar cameo are
 /// re-fetched from the mix files once the members have been read.
@@ -985,6 +1109,21 @@ void TechnoTypeClass::Serialize(SaveStreamClass & stream)
 
 	stream.Serialize(CollateralDamageCoefficient);
 	stream.Serialize(WalkRate);
+	stream.Serialize(StandingFrames);
+	stream.Serialize(DeathFrames);
+	stream.Serialize(DeathFrameRate);
+	stream.Serialize(FiringSyncFrame);
+	stream.Serialize(StartStandFrame);
+	stream.Serialize(StartWalkFrame);
+	stream.Serialize(StartFiringFrame);
+	stream.Serialize(StartDeathFrame);
+	stream.Serialize(MaxDeathCounter);
+	stream.Serialize(Facings);
+	stream.Serialize(WalkFrames);
+	stream.Serialize(FiringFrames);
+	stream.Serialize(VoxelSequenceFrames);
+	stream.Serialize(VoxelSequenceStartFrames);
+	stream.Serialize(VoxelSequenceDeathFrameRate);
 	stream.Serialize(VeteranAbilities);
 	stream.Serialize(EliteAbilities);
 	stream.Serialize(SpecialThreatValue);
@@ -1138,6 +1277,25 @@ void TechnoTypeClass::Serialize(SaveStreamClass & stream)
 void TechnoTypeClass::Compute_CRC(class CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
+	crc(StandingFrames);
+	crc(DeathFrames);
+	crc(DeathFrameRate);
+	for (int sequence = 0; sequence < FIRING_SYNC_FRAME_MAX; ++sequence) {
+		crc(FiringSyncFrame[sequence]);
+	}
+	crc(StartStandFrame);
+	crc(StartWalkFrame);
+	crc(StartFiringFrame);
+	crc(StartDeathFrame);
+	crc(MaxDeathCounter);
+	crc(Facings);
+	crc(WalkFrames);
+	crc(FiringFrames);
+	for (int sequence = 0; sequence < VOXEL_SEQUENCE_COUNT; ++sequence) {
+		crc(VoxelSequenceFrames[sequence]);
+		crc(VoxelSequenceStartFrames[sequence]);
+	}
+	crc(VoxelSequenceDeathFrameRate);
 	crc(CollateralDamageCoefficient);
 	for (int i = ABILITY_FIRST; i < ABILITY_COUNT; i++) {
 		crc(VeteranAbilities[(AbilityType)i]);
