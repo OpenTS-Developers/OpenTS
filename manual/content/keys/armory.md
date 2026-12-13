@@ -9,7 +9,14 @@ when_omitted:
 
 An `Armory=yes` building promotes infantry that the player sends into it. It takes one infantry at a time, holds it for the servicing delay that [`IRepairRate`](/keys/irepairrate/) sets, then promotes and releases it.
 
-The player gets the enter cursor for their own infantry that is not yet elite, when the building is theirs or an ally's and its [`Ammo`](/keys/ammo/) count is not zero. The building also offers the cursor while it is servicing another infantryman: the infantryman sent there walks over and waits beside it, and enters when the building is free. [Hospitals and armories](/systems/repair/#hospitals-and-armories) covers the wait and what happens when the visits run out.
+The player gets the enter cursor for their own infantry that is not yet elite when **all of** these hold:
+
+- the building is theirs or an ally's;
+- it has finished construction and is not being sold;
+- it is switched on;
+- its [`Ammo`](/keys/ammo/) count is not zero.
+
+The building also offers the cursor while it is servicing another infantryman: the infantryman sent there walks over and waits beside it, and enters when the building is free. [Hospitals and armories](/systems/repair/#hospitals-and-armories) covers the wait, the refusal of an infantryman already sent there when the building is switched off, and what happens when the visits run out.
 
 The promotion depends on the infantry's rank when it enters. Infantry below rookie leaves as a veteran, and any other infantry leaves as elite, so a rookie skips the veteran rank. [`VeteranCap`](/keys/veterancap/) limits the result: with the default limit of `1`, every admission leaves the infantry veteran. [Promotion without kills](/systems/veterancy/#promotion-without-kills) compares the armory with the other sources of rank.
 

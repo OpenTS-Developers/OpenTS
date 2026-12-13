@@ -432,10 +432,20 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 				return(RADIO_NEGATIVE);
 			}
 			if ((Class->IsArmory || Class->IsHospital) && from->RTTI == RTTI_INFANTRY) {
-				if (Ammo != 0) {
-					return(RADIO_ROGER);
+				if (Ammo == 0) {
+					return(RADIO_NEGATIVE);
 				}
-				return(RADIO_NEGATIVE);
+
+				auto infantry = from->As_InfantryClass();
+				if (Class->IsArmory && infantry->Veterancy.Is_Elite()) {
+					return(RADIO_NEGATIVE);
+				}
+
+				if (Class->IsHospital && infantry->Strength == infantry->Class->MaxStrength) {
+					return(RADIO_NEGATIVE);
+				}
+
+				return(RADIO_ROGER);
 			}
 			if (Class->IsHelipad) {
 				if (from->What_Am_I() == RTTI_AIRCRAFT) {
@@ -483,11 +493,11 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 		case RADIO_DOCKING: {
 			BASECLASS::Receive_Message(from, message, param);
 
-			if (!IsOn) {
-				return(RADIO_NEGATIVE);
-			}
-
 			if (Class->IsCanUnitRepair) {
+				if (!IsOn) {
+					return(RADIO_NEGATIVE);
+				}
+
 				RadioClass * radio = Contact_With_Whom();
 				if (radio != NULL && radio == from) {
 					if (Transmit_Message(RADIO_NEED_REPAIR) == RADIO_NEGATIVE) {
@@ -502,6 +512,10 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 			**	preoccupying task.
 			*/
 			if (Class->IsCanUnitReload) {
+				if (!IsOn) {
+					return(RADIO_NEGATIVE);
+				}
+
 				FootClass * radio = (FootClass *)Contact_With_Whom();
 				if (radio != NULL && radio != from) {
 					if (Transmit_Message(RADIO_ON_DEPOT) == RADIO_ROGER) {
@@ -516,11 +530,12 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 			}
 
 			if (Class->IsHospital || Class->IsArmory) {
-				if (Ammo == 0) {
+				if (Ammo == 0 || !IsOn) {
 					if (ArchiveTarget != nullptr) {
 						auto techno = from->As_TechnoClass();
+						techno->Assign_Archive_Target(nullptr);
 						techno->Assign_Mission(MISSION_MOVE);
-						techno->Assign_Destination(ArchivedTarget);
+						techno->Assign_Destination(Rally_Point_For(techno));
 					}
 
 					return RADIO_NEGATIVE;
@@ -536,6 +551,10 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 					Transmit_Message(RADIO_MOVE_HERE, param);
 				}
 				return(RADIO_ROGER);
+			}
+
+			if (!IsOn) {
+				return(RADIO_NEGATIVE);
 			}
 
 			/*

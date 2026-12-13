@@ -260,6 +260,8 @@ Each admission uses up one point of `Ammo` while any remain, and a count below z
 
 A building that is already serving an infantryman offers the enter cursor too. The infantryman walks to the building and waits beside it, and enters when the building is free. Several infantrymen can wait at once; the building takes them one at a time, and waiting uses no `Ammo`.
 
+A building that is switched off offers no enter cursor and refuses new visitors. An infantryman that already has an order to enter it is refused too. It heads for the building's [rally point](/systems/production/#rally-points) when the building has one; without one, it tries to enter and is refused.
+
 With an `Ammo` count of zero the building offers no enter cursor. An infantryman that is still waiting when that count reaches zero is refused and does not enter; it heads for the building's [rally point](/systems/production/#rally-points) when the building has one.
 
 :::caution[Set `Ammo` to limit the visits]

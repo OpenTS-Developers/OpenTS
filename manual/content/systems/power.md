@@ -149,7 +149,7 @@ Switching a structure off:
 - starts shrinking its cloaking field;
 - drops its laser fences;
 - stops its powered animations;
-- refuses units that try to dock with it, such as harvesters at a refinery or vehicles at a repair depot;
+- refuses objects that try to dock with it or enter it, such as harvesters at a refinery, vehicles at a repair depot, or infantry at a hospital or armory;
 - makes its house recheck what it can produce, if the structure is a factory;
 - discharges an active firestorm wall, if it was the house's last switched-on [`GDIFirestormGenerator`](/keys/gdifirestormgenerator/).
 

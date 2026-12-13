@@ -15,7 +15,7 @@ A hospital heals damaged infantry free of charge, one at a time. With the player
 
 Otherwise the cursor shows that the infantry cannot enter.
 
-A hospital that is already treating an infantryman offers the cursor too. The infantryman sent there walks over and waits beside it, and enters when the hospital finishes with the current patient. [Hospitals and armories](/systems/repair/#hospitals-and-armories) covers the wait and what happens when the visits run out.
+A hospital that is already treating an infantryman offers the cursor too. The infantryman sent there walks over and waits beside it, and enters when the hospital finishes with the current patient. [Hospitals and armories](/systems/repair/#hospitals-and-armories) covers the wait, the refusal of an infantryman already sent there when the hospital is switched off, and what happens when the visits run out.
 
 Each admission uses one point of `Ammo` while any remain. Most structures refill an empty `Ammo` count at once. A hospital never does, and neither does an [`Armory=yes`](/keys/armory/) structure, so every point is one patient. A count below zero never runs out, so a hospital whose type sets no `Ammo` treats patients without limit.
 

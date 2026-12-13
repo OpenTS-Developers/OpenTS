@@ -1159,7 +1159,7 @@ void InfantryClass::Assign_Destination(AbstractClass * target, bool immediate)
 				**	toward the transport and try to establish contact at a later time.
 				*/
 				if (techno->In_Radio_Contact()) {
-// TCTCTC -- call for an update from the transport to get a good rendezvous position.					
+// TCTCTC -- call for an update from the transport to get a good rendezvous position.
 					if (techno->RTTI != RTTI_BUILDING) {
 						ArchiveTarget = target;
 					}
@@ -2728,30 +2728,15 @@ ActionType InfantryClass::What_Action(ObjectClass const * object, bool disallow_
 
 	if (object->RTTI == RTTI_BUILDING && House->Is_Ally(object) && House->Is_Player_Commanded()) {
 		BuildingClass const * bldg = (BuildingClass *)object;
-		if (bldg->Class->IsHospital) {
-			if (Strength < Class->MaxStrength) {
-				switch (((InfantryClass *)this)->Transmit_Message(RADIO_CAN_LOAD, (RadioClass *)object)) {
-					case RADIO_ROGER:
-						action = ACTION_ENTER;
-						break;
+		if (bldg->Class->IsHospital || bldg->Class->IsArmory) {
+			switch (((InfantryClass *)this)->Transmit_Message(RADIO_CAN_LOAD, (RadioClass *)object)) {
+				case RADIO_ROGER:
+					action = ACTION_ENTER;
+					break;
 
-					case RADIO_NEGATIVE:
-						action = ACTION_NO_ENTER;
-						break;
-				}
-			} else {
-				action = ACTION_NO_ENTER;
-			}
-		}
-	}
-
-	if (object->RTTI == RTTI_BUILDING && House->Is_Ally(object) && House->Is_Player_Commanded()) {
-		BuildingClass const * bldg = (BuildingClass *)object;
-		if (bldg->Class->IsArmory) {
-			action = ACTION_ENTER;
-
-			if (Veterancy.Is_Elite() || bldg->Ammo == 0) {
-				action = ACTION_NO_ENTER;
+				case RADIO_NEGATIVE:
+					action = ACTION_NO_ENTER;
+					break;
 			}
 		}
 	}
