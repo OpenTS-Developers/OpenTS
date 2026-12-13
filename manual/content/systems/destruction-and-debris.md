@@ -32,9 +32,13 @@ keys:
   - SmallFire
   - SplashList
   - Storage
+  - ShipSinkingWeight
+  - SinkingSound
+  - Sinks
   - SurvivorDivisor
   - TiberiumExplosive
   - TiberiumHeal
+  - VoiceSinking
   - Wake
 related:
   - type: system
@@ -49,7 +53,7 @@ related:
     id: CenterOnRadarEvent
 ---
 
-A destroyed vehicle, structure, infantry soldier or aircraft goes through two steps. The shared step runs first for every kind of object: it throws wreckage and sets off the collateral blast. The step for the object's kind follows. It plays the death animation, lets any survivors walk away, and takes the object off the map. Three cases change that sequence: a fall into water, a vehicle's wreck animation, and a structure whose removal is delayed.
+A destroyed vehicle, structure, infantry soldier or aircraft goes through two steps. The shared step runs first for every kind of object: it throws wreckage and sets off the collateral blast. The step for the object's kind follows. It plays the death animation, lets any survivors walk away, and takes the object off the map. Four cases change that sequence: a fall into water, a vehicle's wreck animation, a vehicle that sinks, and a structure whose removal is delayed.
 
 This page starts once the object is destroyed. [Projectile flight and impact](/systems/projectile-flight/) covers where a blast lands and how many blasts a shot delivers. [Engineers, capture and sabotage](/systems/capture/#survivors) owns the number of soldiers a destroyed structure releases, because selling a structure uses the same count. That count also decides whether the structure's [footprint walk](#survivors-and-the-scarring-are-one-walk) runs.
 
@@ -127,9 +131,10 @@ Nothing records that a wreck has already died. It stays on the map and holds its
 
 A vehicle without `DeathFrames` is finished outright. Its death animation is the first of these that applies:
 
-1. Killed by the [`[CombatDamage] FirestormWarhead`](/keys/firestormwarhead/): seven to nine firestorm particle systems.
-2. Fallen into water, as the water exit describes: a [`Wake`](/keys/wake/) and the last entry of [`SplashList`](/keys/splashlist/).
-3. Otherwise: one random entry of its [`Explosion`](/keys/explosion/) list, where it stood. With [`ScrapMetal`](/keys/scrapmetal/) on, a type that names a [`ScrapExplosion`](/keys/scrapexplosion/) list uses that list instead. An `Explodes=yes` vehicle, or one with the explodes ability, plays the last entry of the list while it still has [ammunition](/keys/ammo/), which includes unlimited ammunition.
+1. Destroyed on water, off a bridge, when its type [sinks](/keys/sinks/): no death animation. It keeps one point of strength and starts to sink, as [Sinking vehicles](#sinking-vehicles) describes.
+2. Killed by the [`[CombatDamage] FirestormWarhead`](/keys/firestormwarhead/): seven to nine firestorm particle systems.
+3. Fallen into water, as the water exit describes: a [`Wake`](/keys/wake/) and the last entry of [`SplashList`](/keys/splashlist/).
+4. Otherwise: one random entry of its [`Explosion`](/keys/explosion/) list, where it stood. With [`ScrapMetal`](/keys/scrapmetal/) on, a type that names a [`ScrapExplosion`](/keys/scrapexplosion/) list uses that list instead. An `Explodes=yes` vehicle, or one with the explodes ability, plays the last entry of the list while it still has [ammunition](/keys/ammo/), which includes unlimited ammunition.
 
 The rest follows in this order:
 
@@ -138,7 +143,27 @@ The rest follows in this order:
 3. Each passenger gets out if it can enter the vehicle's cell, and the rest are killed. Every passenger is killed when the damage was forced or the vehicle fell from a height.
 4. One crew member may escape; [`CrewEscape`](/keys/crewescape/) owns that roll. A vehicle taken by a hijacker skips the roll, and [the hijacker steps back out](/systems/capture/#stealing-a-vehicle) instead.
 5. A crate-carrying truck may drop a wooden crate on a nearby cell, when the scenario enables [truck crates](/keys/truckcrate/) or, for a train, [train crates](/keys/traincrate/).
-6. The vehicle is taken off the map.
+6. The vehicle is taken off the map, unless it is sinking. A sinking vehicle is taken off the map once it has gone under.
+
+## Sinking vehicles
+
+A vehicle sinks in two cases:
+
+- It is destroyed on water and its type sinks, as [`Sinks`](/keys/sinks/) and [`ShipSinkingWeight`](/keys/shipsinkingweight/) describe.
+- Ice breaks under it and its movement zone cannot swim, as [`IceBreakingWeight`](/keys/icebreakingweight/) describes.
+
+As it starts to sink, the vehicle plays its [`VoiceSinking`](/keys/voicesinking/) and its [`SinkingSound`](/keys/sinkingsound/), or the rules-wide `SinkingSound` when its type sets none. It is deselected and drops its target and its destination. While it sinks it cannot fire, no object can take it as a target, and it is not plotted on the radar. It is taken off the map once it is more than 400 leptons below the surface.
+
+The two cases differ in the rest:
+
+| | Destroyed on water | Ice broke under it |
+| --- | --- | --- |
+| Its cell | It leaves its cell at once, so other objects can enter the cell | It stays in its cell until it is taken off the map |
+| Motion | Straight down, 5 leptons a frame, for about 80 game frames | 9 leptons down a frame, drifting a little along its facing, for about 45 game frames |
+| Tilt | Pitches by 0.01 radians a frame, up to 45 degrees, nose up or down depending on its facing | Pitches forward by 0.03 radians a frame, up to 45 degrees |
+| Wake | A [`Wake`](/keys/wake/) every fourth game frame, scattered up to 170 leptons around it | One `Wake` when the ice breaks |
+| Damage | None; it keeps one point of strength | It can still be damaged, and if it is destroyed it is handled like any other destroyed vehicle |
+| Loss and kill | Recorded once, when it is destroyed, and credited to the attacker | Recorded when it is taken off the map, and credited to no one, unless it was destroyed first |
 
 ## A structure
 

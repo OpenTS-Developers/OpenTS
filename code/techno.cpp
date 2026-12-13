@@ -291,6 +291,7 @@ TechnoClass::TechnoClass(HouseClass * house) :
 	TargetingLaserTimer(),
 	SinkingYOffset(0),
 	IsSinking(false),
+	IsSinkingFromDeath(false),
 	IsNeedingRescue(false),
 	SightIncrease(0),
 	IsTeamRecruitable(true),
@@ -3541,7 +3542,15 @@ FireErrorType TechnoClass::Can_Fire(AbstractClass * target, int which) const
 		return(FIRE_ILLEGAL);
 	}
 
+	if (IsSinking) {
+		return(FIRE_ILLEGAL);
+	}
+
 	TechnoClass const * techno = Dynamic_Cast<TechnoClass const *>((AbstractClass const *)target);
+	if (techno != NULL && techno->IsSinking) {
+		return(FIRE_ILLEGAL);
+	}
+
 	CellClass * cellptr = &Map[target->Center_Coord()];
 	WeaponTypeClass const * weapon;
 	WeaponTypeClass const * other_weapon;
@@ -3740,6 +3749,8 @@ void TechnoClass::Assign_Target(AbstractClass * target)
 			*/
 			ObjectClass * object = As_Object(target);
 			if (object != NULL && (object->IsActive == false || object->Strength == 0)) {
+				target = NULL;
+			} else if (object != NULL && object->Is_Foot() && static_cast<FootClass *>(object)->IsSinking) {
 				target = NULL;
 			}
 		}
@@ -5019,6 +5030,11 @@ ResultType TechnoClass::Take_Damage(int & damage, int distance, WarheadTypeClass
 
 	UnitClass const * unit = dynamic_cast<UnitClass const *>(this);
 	if (unit != nullptr && unit->DeathCounter >= 0) {
+		return(RESULT_NONE);
+	}
+
+	// A vehicle sinking after its destruction keeps one point of strength and must not be destroyed again.
+	if (IsSinkingFromDeath) {
 		return(RESULT_NONE);
 	}
 
@@ -8172,7 +8188,17 @@ void TechnoClass::Rocking_AI(void)
 	bool sideways_was_negative = AngleRotatedSideways < -0.00002;
 
 	if (IsSinking) {
-		if (AngleRotatedForwards < (float)DEG_TO_RAD(45)) {
+		if (IsSinkingFromDeath) {
+			float pitch = AngleRotatedForwards < 0.0f ? -AngleRotatedForwards : AngleRotatedForwards;
+			if (pitch < (float)DEG_TO_RAD(45)) {
+				FacingType facing = PrimaryFacing.Current().As_Dir8();
+				if (facing != FACING_N && facing <= FACING_SW) {
+					AngleRotatedForwards += 0.01;
+				} else {
+					AngleRotatedForwards -= 0.01;
+				}
+			}
+		} else if (AngleRotatedForwards < (float)DEG_TO_RAD(45)) {
 			AngleRotatedForwards += 0.03;
 		}
 		return;
@@ -8392,6 +8418,7 @@ void TechnoClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(SoundRandomSeed);
 	stream.Serialize(SinkingYOffset);
 	stream.Serialize(IsSinking);
+	stream.Serialize(IsSinkingFromDeath);
 	stream.Serialize(IsNeedingRescue);
 	stream.Serialize(IsUseless);
 	stream.Serialize(IsTickedOff);
@@ -8487,6 +8514,7 @@ void TechnoClass::Compute_CRC(CRCEngine & crc) const
 	crc(IsBurstResetPending);
 	crc((int)BurstResetTimer);
 	crc(IsSinking);
+	crc(IsSinkingFromDeath);
 	crc(IsNeedingRescue);
 	crc(IsUseless);
 	crc(IsTickedOff);
@@ -8880,7 +8908,7 @@ int TechnoClass::Apparent_Brightness(int brightness) const
 bool TechnoClass::Is_Radar_Visible(DetectedType & detected) const
 {
 	TechnoTypeClass const * ttype = TClass;
-	if (!ttype->IsInvisible) {
+	if (!ttype->IsInvisible && !IsSinking) {
 		if (ttype->IsRadarVisible) {
 			return(true);
 		}

@@ -248,17 +248,13 @@ Selection follows the sensing rule. When an object of a house the player does no
 
 The local player's radar asks these questions in order and uses the first answer that applies:
 
-1. Is it `Invisible=yes`? Then it is never plotted, for any house.
+1. Is it `Invisible=yes`, or is it [sinking](/systems/destruction-and-debris/#sinking-vehicles)? Then it is never plotted, for any house.
 2. Is it [`RadarVisible=yes`](/keys/radarvisible/)? Then it is always plotted.
 3. Does it belong to a house under the local player's control? Then it is plotted once the player has discovered it.
 4. Is it in plain view? It is plotted when all of these hold: it is not fogged, not hidden, not under shroud, not more than 20 leptons below ground level, and it does not hold the `RADAR_INVISIBLE` [veteran ability](/systems/veterancy/#abilities).
 5. Otherwise, it is plotted only while the player senses its cell.
 
-When an object reaches the last step and the player does not consider its house allied, it counts as a detection, unless any of these is true of it:
-
-- it holds the `RADAR_INVISIBLE` ability;
-- it is fogged or under shroud;
-- it is sinking.
+When an object reaches the last step and the player does not consider its house allied, it counts as a detection, unless it holds the `RADAR_INVISIBLE` ability or is fogged or under shroud.
 
 A player who has been given the whole map senses every cell, and never counts an object as a detection. The [observers and coach mode](/systems/observers/) page covers who that is.
 

@@ -301,10 +301,14 @@ class TechnoClass :	public RadioClass,
 
 		/*
 		 * If this object is sinking out of sight, as a vehicle does when it breaks through the
-		 * ice, then this flag will be true. A sinking object keels forward, is clipped off at
-		 * the waterline, and is stunned so that it takes no further orders on the way down.
+		 * ice or is destroyed on water, then this flag will be true. A sinking object keels
+		 * forward, is clipped off at the waterline, and is stunned so that it takes no further
+		 * orders on the way down.
 		 */
 		bool IsSinking;
+
+		// True when a destroyed vehicle sinks as a ship does; its loss was recorded when it was destroyed.
+		bool IsSinkingFromDeath;
 
 		/*
 		 * If this object should call the rest of its base to its aid when attacked, then this flag

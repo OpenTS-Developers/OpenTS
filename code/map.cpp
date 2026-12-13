@@ -99,6 +99,8 @@
 #include "tag.h"
 #include "tiberium.h"
 #include "tube.h"
+#include "unit.h"
+#include "unittype.h"
 #include "vein.h"
 #include "zbuffer.h"
 
@@ -7326,6 +7328,22 @@ bool MapClass::Is_Tile_Water_Ice(IsometricTileType tile)
 
 
 /// <summary>
+/// Tests whether the given isometric tile type is full or cracked ice. The edge pieces of an ice
+/// set are water.
+/// </summary>
+bool MapClass::Is_Tile_Ice(IsometricTileType tile)
+{
+	int const sets[] = {IsometricTileTypeClass::Ice1Set, IsometricTileTypeClass::Ice2Set, IsometricTileTypeClass::Ice3Set};
+	for (int set : sets) {
+		if (set >= 0 && tile >= set && tile < set + ICE_EDGE) {
+			return(true);
+		}
+	}
+	return(false);
+}
+
+
+/// <summary>
 /// Breaks a patch of ice open into water.
 /// A two by two block of ice, laid out ahead of whatever broke it, gives way and becomes
 /// open water. Anything caught standing on it goes with it -- vehicles that cannot swim
@@ -7364,6 +7382,7 @@ bool MapClass::Break_Ice(CellClass * cellptr, FootClass * object)
 		Cell cell = cellptr->Fetch_CellID();
 
 		int x, y;
+		bool has_ice = false;
 		for (x = 0; x < 2; x++) {
 			for (y = 0; y < 2; y++) {
 				Cell newcell = Cell(x * _directions[facing].X, y * _directions[facing].Y) + cell;
@@ -7371,7 +7390,13 @@ bool MapClass::Break_Ice(CellClass * cellptr, FootClass * object)
 				if (!Is_Tile_Water_Ice(newcellptr->ITType)) {
 					return(false);
 				}
+				if (Is_Tile_Ice(newcellptr->ITType)) {
+					has_ice = true;
+				}
 			}
+		}
+		if (!has_ice) {
+			return(false);
 		}
 
 		for (x = 0; x < 2; x++) {
@@ -7399,11 +7424,9 @@ bool MapClass::Break_Ice(CellClass * cellptr, FootClass * object)
 					occupier = occupier->Next;
 
 					if (foot != NULL) {
-						MZoneType mzone = foot->TClass->MZone;
-						if (foot->RTTI != RTTI_AIRCRAFT && foot->RTTI != RTTI_INFANTRY) {
-							if (mzone != MZONE_AMPHIBIOUS_DESTROYER && mzone != MZONE_AMPHIBIOUS_CRUSHER && mzone != MZONE_AMPHIBIOUS && mzone != MZONE_WATER && mzone != MZONE_WATER_BEACH) {
-								foot->IsSinking = true;
-								foot->Stun();
+						if (foot->RTTI == RTTI_UNIT) {
+							if (!static_cast<UnitClass *>(foot)->Class->Can_Swim()) {
+								static_cast<UnitClass *>(foot)->Start_Sinking(false);
 								new AnimClass(Rule->Wake, foot->PositionCoord);
 							}
 						} else {
@@ -7419,6 +7442,11 @@ bool MapClass::Break_Ice(CellClass * cellptr, FootClass * object)
 					}
 				}
 			}
+		}
+
+		TypeList<int> const & sounds = Rule->IceBreakSounds.Count() > 0 ? Rule->IceBreakSounds : Rule->IceCrackSounds;
+		if (sounds.Count() > 0) {
+			Sound_Effect((VocType)sounds.Pick(NonCriticalRandomNumber()), cellptr->Cell_Coord());
 		}
 		return(true);
 	}
@@ -7465,7 +7493,7 @@ bool MapClass::Ice_Growth_AI(void)
 		while (iter != NULL) {
 			if (iter->IsToGrowIce) {
 				IsometricTileType tile = iter->ITType;
-				if (tile > ice1_cracked && tile < ice2_lat || tile > ice2_cracked) {
+				if ((tile > ice1_cracked && tile < ice2_lat || tile > ice2_cracked) && !iter->Blocks_Ice_Growth()) {
 					iter->ITType = ice11;
 					Smoothen_Ice(iter->Fetch_CellID(), false);
 					smoothed = true;

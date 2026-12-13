@@ -18,6 +18,13 @@ Growth needs a theater whose [`IsIceGrowthEnabled`](/keys/isicegrowthenabled/) i
 
 Each step turns ice-edge pieces into full ice, but only in cells that the map data marks as allowing ice growth. The mark belongs to the cell, not to its tile. Open water next to a grown cell then gets edge pieces of its own, so the sheet spreads one cell outward per step. Edge pieces from the [`Ice3Set`](/keys/ice3set/) tile set never grow, and neither does the last edge piece of each set.
 
+A step leaves a cell as water while **any of** these stands in it:
+
+- a vehicle whose [`SpeedType`](/keys/speedtype/) has a cost of zero on [`[Ice]`](/systems/movement-and-terrain/#the-terrain-table), such as a ship under the stock `[Ice] Float=0%`;
+- part of a [`WaterBound=yes`](/keys/waterbound/#scope-buildingtype) structure.
+
+The cell can freeze at a later step once it is clear. The edge pieces laid around a grown cell stay water, so growth next to the cell does not freeze it either.
+
 This rate paces growth only. Cracked ice refreezes on the schedule that [`IceSolidifyFrameTime`](/keys/icesolidifyframetime/) sets.
 
 :::caution[A tiny or negative rate grows ice every frame]

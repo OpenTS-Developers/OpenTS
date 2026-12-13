@@ -11253,6 +11253,24 @@ Ice3Set:
       source: code/isotype.cpp
       guard: null
     level: IsometricTileTypeClass
+IceBreakSounds:
+  key: IceBreakSounds
+  scopes:
+  - applies_to:
+    - global rules
+    file: rules.ini
+    section:
+      kind: literal
+      name: AudioVisual
+    value_type: list of sounds
+    status: generated
+    _provenance:
+      default_candidate: ''
+      declared_in: RulesClass
+      member: IceBreakSounds
+      source: code/rules.cpp
+      guard: null
+    level: RulesClass
 IceBreakingWeight:
   key: IceBreakingWeight
   scopes:
@@ -11379,6 +11397,23 @@ IceSolidifyFrameTime:
       source: code/rules.cpp
       guard: null
     level: RulesClass
+Icebreaker:
+  key: Icebreaker
+  scopes:
+  - applies_to: *id015
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: boolean
+    status: generated
+    _provenance:
+      default_candidate: 'no'
+      declared_in: UnitTypeClass
+      member: IsIcebreaker
+      source: code/unittype.cpp
+      guard: null
+    level: UnitTypeClass
 IdleActionFrequency:
   key: IdleActionFrequency
   scopes:
@@ -20487,6 +20522,24 @@ ShareTurretData:
       source: code/vanimtype.cpp
       guard: null
     level: VoxelAnimTypeClass
+ShipSinkingWeight:
+  key: ShipSinkingWeight
+  scopes:
+  - applies_to:
+    - global rules
+    file: rules.ini
+    section:
+      kind: literal
+      name: General
+    value_type: floating point
+    status: generated
+    _provenance:
+      default_candidate: '3.0'
+      declared_in: RulesClass
+      member: ShipSinkingWeight
+      source: code/rules.cpp
+      guard: null
+    level: RulesClass
 ShorePieces:
   key: ShorePieces
   scopes:
@@ -20763,6 +20816,55 @@ SimulateWhileUnfocused:
       source: code/options.cpp
       guard: null
     level: OptionsClass
+SinkingSound:
+  key: SinkingSound
+  scopes:
+  - applies_to: *id015
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: sound
+    status: needs_review
+    _provenance:
+      default_candidate: none
+      declared_in: UnitTypeClass
+      member: SinkingSound
+      source: code/unittype.cpp
+      guard: null
+    level: UnitTypeClass
+  - applies_to:
+    - global rules
+    file: rules.ini
+    section:
+      kind: literal
+      name: AudioVisual
+    value_type: sound
+    status: needs_review
+    _provenance:
+      default_candidate: none
+      declared_in: RulesClass
+      member: SinkingSound
+      source: code/rules.cpp
+      guard: null
+    level: RulesClass
+Sinks:
+  key: Sinks
+  scopes:
+  - applies_to: *id015
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: boolean
+    status: generated
+    _provenance:
+      default_candidate: ''
+      declared_in: UnitTypeClass
+      member: Sinks
+      source: code/unittype.cpp
+      guard: null
+    level: UnitTypeClass
 Size:
   key: Size
   scopes:
@@ -26366,6 +26468,23 @@ VoiceSelect:
       source: code/techtype.cpp
       guard: null
     level: TechnoTypeClass
+VoiceSinking:
+  key: VoiceSinking
+  scopes:
+  - applies_to: *id015
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: sound
+    status: generated
+    _provenance:
+      default_candidate: none
+      declared_in: UnitTypeClass
+      member: VoiceSinking
+      source: code/unittype.cpp
+      guard: null
+    level: UnitTypeClass
 VoiceVolume:
   key: VoiceVolume
   scopes:

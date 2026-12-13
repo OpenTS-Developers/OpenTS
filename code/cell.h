@@ -604,6 +604,7 @@ class CellClass : public AbstractClass
 		bool Is_Tile_Paved_Road_Slope(void) const;
 		bool Is_Tile_Road_Median(void) const;
 		bool Is_Tile_Ice(void) const;
+		bool Blocks_Ice_Growth(void) const;
 		bool Is_Tile_Bridge(void) const;
 		bool Is_Tile_Train_Bridge(void) const;
 		bool Is_Tile_Clear_To_Sand_LAT(void) const;
