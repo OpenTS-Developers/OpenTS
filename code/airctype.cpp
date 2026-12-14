@@ -86,7 +86,8 @@ AircraftTypeClass::AircraftTypeClass(char const * ininame) :
 	IsRotorEquipped(false),
 	IsRotorCustom(false),
 	IsCarryall(false),
-	HeapID(AIRCRAFT_NONE)
+	HeapID(AIRCRAFT_NONE),
+	ReloadRate(-1)
 {
 	Create_ID();
 
@@ -272,6 +273,7 @@ bool AircraftTypeClass::Read_INI(CCINIClass const & ini)
 		IsCarryall = ini.Get_Bool(Name(), "Carryall", IsCarryall);
 		IsRotorEquipped = ArtINI.Get_Bool(Graphic_Name(), "Rotors", IsRotorEquipped);
 		IsRotorCustom = ArtINI.Get_Bool(Graphic_Name(), "CustomRotor", IsRotorCustom);
+		ReloadRate = ini.Get_Float(Name(), "ReloadRate", ReloadRate);
 		return(true);
 	}
 	return(false);
@@ -294,6 +296,7 @@ void AircraftTypeClass::Compute_CRC(CRCEngine & crc) const
 	crc(IsRotorEquipped);
 	crc(IsRotorCustom);
 	crc(IsLandable);
+	crc(ReloadRate);
 }
 
 
@@ -324,6 +327,7 @@ void AircraftTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsRotorEquipped);
 	stream.Serialize(IsRotorCustom);
 	stream.Serialize(IsLandable);
+	stream.Serialize(ReloadRate);
 }
 
 
@@ -344,4 +348,19 @@ ClassID AircraftTypeClass::Class_ID(void) const
 AircraftTypeClass * AircraftTypeClass::Find_Or_Make(char const * name)
 {
 	return(TFind_Or_Make<AircraftTypeClass>(name, AircraftTypes));
+}
+
+
+/// <summary>
+/// Returns the actual reload rate of the aircraft.
+/// If the aircraft has a custom reload rate that is positive, it is used; otherwise,
+/// the aircraft uses the global reload rate.
+/// </summary>
+double AircraftTypeClass::Get_Reload_Rate() const
+{
+	if (ReloadRate > 0) {
+		return ReloadRate;
+	}
+
+	return Rule->ReloadRate;
 }

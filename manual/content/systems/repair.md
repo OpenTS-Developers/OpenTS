@@ -232,7 +232,7 @@ A computer house sells a harvester or weeder that has run out of places to harve
 
 ### `UnitReload` is a different service
 
-[`UnitReload=yes`](/keys/unitreload/) makes a building give the docked object one ammunition point per [`ReloadRate`](/keys/reloadrate/) interval, 45 frames at the engine default. It repairs nothing. A helipad needs this flag to rearm the aircraft that land on it.
+[`UnitReload=yes`](/keys/unitreload/) makes a building give the docked aircraft one ammunition point per [`ReloadRate`](/keys/reloadrate/) interval. The aircraft type's [`ReloadRate`](/keys/reloadrate/#scope-aircrafttype) sets the interval when positive; otherwise the [`ReloadRate`](/keys/reloadrate/#scope-global-rules) under `[General]` applies, which gives 45 frames at the engine default. It repairs nothing. A helipad needs this flag to rearm the aircraft that land on it.
 
 A building runs only one service. Its service mission checks these flags in order and runs the first one the type sets:
 
