@@ -293,6 +293,9 @@ class WeaponTypeClass : public AbstractTypeClass
 
 		// A never-use weapon is never fired and never makes a target legal; its range still counts.
 		bool IsNeverUse;
+
+		// When false, the weapon fires while its owner is cloaked or cloaking and leaves it cloaked.
+		bool IsDecloakToFire;
 };
 
 ArmorType Armor_From_Name(char const * name);

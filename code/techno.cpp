@@ -3771,7 +3771,7 @@ FireErrorType TechnoClass::Can_Fire(AbstractClass * target, int which) const
 	/*
 	**	If cloaked, then firing is disabled.
 	*/
-	if (Cloak != UNCLOAKED) {
+	if (weapon->IsDecloakToFire && Cloak != UNCLOAKED) {
 		if (RTTI != RTTI_AIRCRAFT || Cloak == CLOAKED) {
 			return(FIRE_CLOAKED);
 		}

@@ -12,6 +12,7 @@ keys:
   - CloakRadiusInCells
   - CloakSound
   - CloakStop
+  - DecloakToFire
   - HasRadialIndicator
   - Invisible
   - InvisibleInGame
@@ -32,7 +33,7 @@ related:
 
 A hidden object is out of sight for other houses, and they cannot target it. An object hides by itself when it is cloakable, or because a cloaking field of its house covers the cell it stands on.
 
-Other houses get it back in two different ways. Detectors, and events such as firing or taking damage, end the cloak, so every house sees the object again. Sensor coverage leaves the cloak in place: the sensing house may see and shoot the object, and it stays hidden from everyone else.
+Other houses get it back in two different ways. Detectors, and events such as firing most weapons or taking damage, end the cloak, so every house sees the object again. Sensor coverage leaves the cloak in place: the sensing house may see and shoot the object, and it stays hidden from everyone else.
 
 ## Composing the settings
 
@@ -113,7 +114,7 @@ Projectiles in flight toward the object lose it at the same two moments, whateve
 
 Each event below ends the cloak and starts the full fade back into view:
 
-- **Firing:** an object that is not fully visible cannot fire. When it tries to, it uncloaks and does not fire. An aircraft is the exception: it may fire during either fade, and uncloaks only when it tries to fire while fully hidden.
+- **Firing:** an object that is not fully visible cannot fire a [`DecloakToFire=yes`](/keys/decloaktofire/) weapon, which is every weapon that leaves the key out. When it tries to, it uncloaks and does not fire. An aircraft is the exception: it may fire such a weapon during either fade, and uncloaks only when it tries to fire while fully hidden. A `DecloakToFire=no` weapon fires in every state and leaves the cloak as it is. The test covers only the weapon the object chose. A second weapon fired in the same volley and the later shots of an aircraft's strafing run are not tested, and a refused `SAM=yes` structure waits without uncloaking; [`DecloakToFire`](/keys/decloaktofire/) gives the details.
 - **Being hit:** any hit that does not destroy the object, including a heal and a hit its armor reduces to nothing.
 - **Crushing:** a vehicle that crushes anything.
 - **Planting a demolition charge:** an infantryman that plants one on a structure.
