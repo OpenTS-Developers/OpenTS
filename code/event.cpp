@@ -1270,8 +1270,10 @@ void EventClass::Execute_MEGAMISSION(void)
 	**	special queued move mission and there is already a valid navigation
 	**	target for this unit.
 	*/
-	bool q = (Data.MegaMission.Mission == MISSION_QMOVE);
-
+	bool queue_move = (Data.MegaMission.Mission == MISSION_QMOVE);
+	if (queue_move && techno->RTTI == RTTI_AIRCRAFT) {
+		techno->Assign_Target(nullptr);
+	}
 	techno->Assign_Mission((MissionType)Data.MegaMission.Mission);
 
 	FootClass * foot = dynamic_cast<FootClass *>(techno); /// Note, not As_FootClass(), that uses Abstract to Foot, this is Techno to Foot
@@ -1293,7 +1295,7 @@ void EventClass::Execute_MEGAMISSION(void)
 		if (foot != NULL) {
 			foot->ArchiveTarget = NULL;
 		}
-		if (q && foot != NULL) {
+		if (queue_move && foot != NULL) {
 			foot->Queue_Navigation_List(Data.MegaMission.Destination.As_Abstract());
 		} else {
 			if (foot != NULL) {
