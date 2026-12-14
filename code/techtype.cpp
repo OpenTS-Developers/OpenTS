@@ -97,6 +97,7 @@ TechnoTypeClass::TechnoTypeClass(char const * ininame, SpeedType speed) :
 	IsExploding(false),
 	MZone(MZONE_NORMAL),
 	ThreatRange(0),
+	LeadershipRating(5),
 	MaxPassengers(0),
 	Size(1),
 	SizeLimit(1),
@@ -566,6 +567,7 @@ bool TechnoTypeClass::Read_INI(CCINIClass const & ini)
 		IsTrain = ini.Get_Bool(Name(), "IsTrain", IsTrain);
 		IsDoubleOwned = ini.Get_Bool(Name(), "DoubleOwned", IsDoubleOwned);
 		ThreatRange = ini.Get_Lepton(Name(), "GuardRange", ThreatRange);
+		LeadershipRating = ini.Get_Int(Name(), "LeadershipRating", LeadershipRating);
 
 		if (RTTI == RTTI_INFANTRYTYPE) {
 			/// This routine runs before InfantryTypeClass reads its own flags, so IsCyborg is
@@ -1042,6 +1044,7 @@ void TechnoTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(AuxSound2);
 	stream.Serialize(MZone);
 	stream.Serialize(ThreatRange);
+	stream.Serialize(LeadershipRating);
 	stream.Serialize(MaxDebris);
 	stream.Serialize(MaxPassengers);
 	stream.Serialize(Size);
@@ -1188,6 +1191,7 @@ void TechnoTypeClass::Compute_CRC(class CRCEngine & crc) const
 	if (UndeploysInto != NULL) crc(UndeploysInto->Fetch_ID());
 	crc(MZone);
 	crc(ThreatRange);
+	crc(LeadershipRating);
 	crc(MaxDebris);
 	crc(MaxPassengers);
 	crc(Size);

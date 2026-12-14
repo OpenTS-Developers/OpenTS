@@ -13517,6 +13517,23 @@ LastTilesInSet:
       source: code/isotype.cpp
       guard: null
     level: IsometricTileTypeClass
+LeadershipRating:
+  key: LeadershipRating
+  scopes:
+  - applies_to: *id004
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: integer
+    status: generated
+    _provenance:
+      default_candidate: '5'
+      declared_in: TechnoTypeClass
+      member: LeadershipRating
+      source: code/techtype.cpp
+      guard: null
+    level: TechnoTypeClass
 LeaveTransportSound:
   key: LeaveTransportSound
   scopes:

@@ -9,6 +9,7 @@ keys:
   - GuardSlower
   - House
   - IonImmune
+  - LeadershipRating
   - OnlyTargetHouseEnemy
   - Priority
   - Reinforce
@@ -156,6 +157,24 @@ A team whose current line is [Follow friendlies](/mapping/missions/tmission-houn
 - a reinforcement group enters there, unless a Reinforcement (team) at waypoint action names another waypoint.
 
 The regroup step crashes the game when the team has members but none of them counts toward the center. That happens, for example, when every member in formation is in limbo, such as inside a transport, or when none has entered the playable area yet.
+
+## The team leader
+
+Several team missions act through one member, the team's **leader**. A member can lead under **all of:**
+
+- it is alive and out of [limbo](/glossary/#limbo);
+- it is [in formation](#bringing-a-member-into-formation), or it is an aircraft.
+
+The leader is the member that can lead with the highest [`LeadershipRating`](/keys/leadershiprating/). Among members with the same rating, the most recently joined leads. When no member can lead, the most recently joined member leads. Whether a member is armed does not matter, so the leader can be unarmed even when the team has armed members.
+
+The leader is used in these places:
+
+- [Attack...](/mapping/missions/tmission-attack/) searches the whole map from the leader's position, and scores targets against the leader's weapons;
+- a [patrol scan](/keys/patrolscan/) looks for a target around the leader, within the leader's guard radius;
+- a team that is not led by an aircraft and whose current target is a map cell attacks the first object standing on that cell instead, as [Attack waypoint...](/mapping/missions/tmission-att-waypt/) describes;
+- [Move to waypoint](/mapping/missions/tmission-move/) and [Scout](/mapping/missions/tmission-scout/) look for a nearby cell the leader can enter;
+- Scout marks its house as scouted once the leader is no longer on the Move mission;
+- the regroup step picks a gathering cell that is safe for the leader.
 
 ## Keeping the members together
 

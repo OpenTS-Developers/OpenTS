@@ -2267,40 +2267,20 @@ void TeamClass::Scan_Limit(void)
 }
 
 
-/***********************************************************************************************
- * TeamClass::Fetch_A_Leader -- Looks for a suitable leader member of the team.                *
- *                                                                                             *
- *    This will scan through the team members looking for one that is suitable as a leader     *
- *    type. A team can sometimes contain limboed or unarmed members. These members are not     *
- *    suitable for leadership roles.                                                           *
- *                                                                                             *
- * INPUT:   none                                                                               *
- *                                                                                             *
- * OUTPUT:  Returns with a suitable leader type unit.                                          *
- *                                                                                             *
- * WARNINGS:   none                                                                            *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   08/27/1996 JLB : Created.                                                                 *
- *=============================================================================================*/
+/// <summary>
+/// Picks the member that leads the team: the playing member with the highest LeadershipRating=,
+/// the earliest in the member list on a tie. With no playing member it is the first member.
+/// </summary>
+/// <returns>The leader; NULL only for a team with no members.</returns>
 FootClass * TeamClass::Fetch_A_Leader(void) const
 {
-	FootClass * leader = Member;
-
-	/*
-	**	Scan through the team members trying to find one that is an active member and
-	**	is equipped with a weapon.
-	*/
-	while (leader != NULL) {
-		if (_Is_It_Playing(leader) /*&& leader->Is_Weapon_Equipped()*/) break;
-		leader = leader->Member;
+	FootClass * leader = NULL;
+	for (FootClass * member = Member; member != NULL; member = member->Member) {
+		if (_Is_It_Playing(member) && (leader == NULL || member->TClass->LeadershipRating > leader->TClass->LeadershipRating)) {
+			leader = member;
+		}
 	}
 
-	/*
-	**	If no suitable leader was found, then just return with the first conveniently
-	**	accessable team member. This presumes that some member is better than no member
-	**	at all.
-	*/
 	if (leader == NULL) {
 		leader = Member;
 	}
@@ -2699,12 +2679,6 @@ void TeamClass::TMission_SCRIPT(TeamMissionClass * mission, bool)
 void TeamClass::TMission_ATTACK(TeamMissionClass * mission, bool)
 {
 	if (MissionTarget == NULL && Member != NULL) {
-
-		/*
-		**	Pick a team leader that has a weapon. Only in the case of no
-		**	team members having any weapons, will a member without a weapon
-		**	be chosen.
-		*/
 		FootClass const * candidate = Fetch_A_Leader();
 
 		/*

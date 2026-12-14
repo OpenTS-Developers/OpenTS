@@ -252,6 +252,9 @@ class TechnoTypeClass : public ObjectTypeClass
 		*/
 		LEPTON ThreatRange;
 
+		// The team member with the highest rating leads its team.
+		int LeadershipRating;
+
 		/*
 		 * This is the greatest number of pieces of debris this object may throw off as it is
 		 * destroyed. If zero, then it leaves no debris behind at all.

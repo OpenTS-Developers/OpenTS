@@ -10,6 +10,7 @@ source_files:
   - code/techtype.cpp
   - code/bullettype.cpp
   - code/techno.cpp
+  - code/team.cpp
 related:
   - type: using
     id: porting-vinifera-mods
@@ -41,6 +42,7 @@ These rows apply to object types, weapons and `[General]` settings copied from R
 | A ship destroyed on a shore cell | No setting restores the Red Alert 2 behavior. Red Alert 2 sinks a ship destroyed on any water or shore tile. OpenTS sinks it only on a cell whose land type is `Water`, and a ship on a beach explodes. |
 | A mod that counts losses or kills, such as through score or mission triggers | No edit needed, but expect lower counts. Red Alert 2 records a sinking ship's loss a second time, with no attacker, when it goes under. OpenTS records it once, when the ship is destroyed. |
 | `NeverUse=yes` on a weapon named by `Primary` or `ElitePrimary` | Remove it if the type should fire the weapon. Red Alert 2 reads the key only for the second weapon slot, while OpenTS never fires a `NeverUse=yes` weapon from either slot. See [`NeverUse`](/keys/neveruse/). |
+| `LeadershipRating` below `0` | No setting restores the Red Alert 2 behavior, which differs only for a team whose members that can lead all have negative ratings. Red Alert 2 then lets the most recently joined member lead, even one out of formation. OpenTS lets the highest-rated of them lead. See [The team leader](/systems/ai-team-execution/#the-team-leader). |
 
 ### Naval and land targeting
 
