@@ -13,6 +13,9 @@ source_files:
   - code/foot.cpp
   - code/building.cpp
   - code/team.cpp
+  - code/crate.cpp
+  - code/cell.cpp
+  - code/powerup.cpp
 related:
   - type: using
     id: porting-vinifera-mods
@@ -48,6 +51,9 @@ These rows apply to object types, weapons and `[General]` settings copied from R
 | `SensorsSight` on infantry, a vehicle or an aircraft | Keep the radius. The owner [senses the cells](/systems/cloaking/#sensor-coverage) as the object moves. |
 | A structure with a positive `SensorsSight` and no `SensorArray=yes` | Remove `SensorsSight` if it should give no coverage. Red Alert 2 requires [`SensorArray=yes`](/keys/sensorarray/), while OpenTS lets the structure sense while operational. |
 | A `SensorArray=yes` structure without a positive `SensorsSight` | Set [`CloakRadiusInCells=0`](/keys/cloakradiusincells/) if it should sense nothing. OpenTS uses that radius for detection in this case. It also sizes any cloak field on the same structure. |
+| `WaterCrateImg=WCRATE` in `[CrateRules]` | Register an OverlayType of that name in `[OverlayTypes]`, with `Crate=yes` and its own art, or remove the key. Tiberian Sun has no such overlay. With the key removed, random crates drawn on water move to land. See [`WaterCrateImg`](/keys/watercrateimg/). |
+| A `[Powerups]` entry without the `yes` or `no` water field, such as one in a map | Add the water field. Red Alert 2 keeps the earlier water setting for such an entry, while OpenTS makes the result not allowed on water. See [The water field](/formats/powerups/#the-water-field). |
+| `Unit` with `yes` in its `[Powerups]` water field | No setting restores the Red Alert 2 behavior. Red Alert 2 turns a `Unit` result on water or a beach into money. OpenTS has no beach rule, and on water it follows the water field. |
 | `LeadershipRating` below `0` | No setting restores the Red Alert 2 behavior, which differs only for a team whose members that can lead all have negative ratings. Red Alert 2 then lets the most recently joined member lead, even one out of formation. OpenTS lets the highest-rated of them lead. See [The team leader](/systems/ai-team-execution/#the-team-leader). |
 
 ### Naval and land targeting

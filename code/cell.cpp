@@ -3528,7 +3528,7 @@ bool CellClass::Goodie_Check(FootClass * object)
 		int total_shares = 0;
 		int index;
 		for (index = CRATE_FIRST; index < CRATE_COUNT; index++) {
-			total_shares += Rule->CrateShares[index];
+			total_shares += Rule->CratePowerups[index].Shares;
 		}
 
 		/*
@@ -3551,18 +3551,16 @@ bool CellClass::Goodie_Check(FootClass * object)
 				powerup = Rule->WoodCrate;
 			}
 
-#if NEVER
 			if (OverlayTypes[Overlay] == Rule->WaterCrateImg) {
 				powerup = Rule->WaterCrate;
 			}
-#endif
 
 		} else {
 			int pick = Random_Pick(1, total_shares);
 
 			int share_count = 0;
 			for (powerup = CRATE_FIRST; powerup < CRATE_COUNT; powerup++) {
-				share_count += Rule->CrateShares[powerup];
+				share_count += Rule->CratePowerups[powerup].Shares;
 				if (pick <= share_count) break;
 			}
 			assert(powerup != CRATE_COUNT);
@@ -3629,6 +3627,11 @@ bool CellClass::Goodie_Check(FootClass * object)
 				case CRATE_MONEY:
 					break;
 			}
+
+			if (Land_Type() == LAND_WATER && powerup < CRATE_COUNT && !Rule->CratePowerups[powerup].IsWaterAllowed) {
+				powerup = CRATE_MONEY;
+			}
+
 			/*
 			**	If the powerup is money but there is insufficient money to build a refinery but there is a construction
 			**	yard available, then force the money to be enough to rebuild the refinery.
@@ -3687,7 +3690,7 @@ bool CellClass::Goodie_Check(FootClass * object)
 		/*
 		**	Create the effect requested.
 		*/
-		double data = Rule->CrateData[powerup];
+		double data = Rule->CratePowerups[powerup].Data;
 		bool tospeak = false;
 		switch (powerup) {
 
@@ -4020,9 +4023,9 @@ crate_money:
 				break;
 		}
 
-		if (Rule->CrateAnims[powerup] != ANIM_NONE) {
+		if (Rule->CratePowerups[powerup].Anim != ANIM_NONE) {
 			coord = Cell_Coord() + Coord(0, 0, 200);
-			new AnimClass(AnimTypes[Rule->CrateAnims[powerup]], coord);
+			new AnimClass(AnimTypes[Rule->CratePowerups[powerup].Anim], coord);
 		}
 	}
 

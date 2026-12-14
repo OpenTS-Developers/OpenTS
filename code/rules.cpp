@@ -78,6 +78,7 @@
 #include "mission.h"
 #include "movie.h"
 #include "overtype.h"
+#include "powerup.h"
 #include "psystype.h"
 #include "ptype.h"
 #include "savestream.h"
@@ -203,6 +204,7 @@ RulesClass::RulesClass(void) :
 	AINavalYardMinimumWater(128),
 	SilverCrate(CRATE_HEAL_BASE),
 	WoodCrate(CRATE_MONEY),
+	WaterCrate(CRATE_MONEY),
 	CrateMinimum(1),
 	CrateMaximum(255),
 	LZScanRadius(16*CELL_LEPTON_W),
@@ -388,6 +390,7 @@ RulesClass::RulesClass(void) :
 	AircraftFogReveal(6),
 	WoodCrateImg(NULL),
 	CrateImg(NULL),
+	WaterCrateImg(NULL),
 	DropPod(),
 	DeadBodies(),
 	MetallicDebris(),
@@ -623,49 +626,27 @@ RulesClass::RulesClass(void) :
 	ComesNearWaypointDistance(CELL_LEPTON_W * 5),
 	IsCellTagsIgnoreStealth(true),
 	Ground(),
-	CrateShares{
-		50,     // CRATE_MONEY
-		20,     // CRATE_UNIT
-		1,      // CRATE_HEAL_BASE
-		3,      // CRATE_CLOAK
-		5,      // CRATE_EXPLOSION
-		5,      // CRATE_NAPALM
-		20,     // CRATE_SQUAD
-		1,      // CRATE_DARKNESS
-		1,      // CRATE_REVEAL
-		10,     // CRATE_ARMOR
-		10,     // CRATE_SPEED
-		10,     // CRATE_FIREPOWER
-		1,      // CRATE_ICBM
-		3,      // CRATE_INVULN
-		1,      // CRATE_VETERAN
-		1,      // CRATE_ION_STORM
-		1,      // CRATE_GAS
-		1,      // CRATE_TIBERIUM
-		1       // CRATE_POD
+	CratePowerups{
+		{50},   // CRATE_MONEY
+		{20},   // CRATE_UNIT
+		{1},    // CRATE_HEAL_BASE
+		{3},    // CRATE_CLOAK
+		{5},    // CRATE_EXPLOSION
+		{5},    // CRATE_NAPALM
+		{20},   // CRATE_SQUAD
+		{1},    // CRATE_DARKNESS
+		{1},    // CRATE_REVEAL
+		{10},   // CRATE_ARMOR
+		{10},   // CRATE_SPEED
+		{10},   // CRATE_FIREPOWER
+		{1},    // CRATE_ICBM
+		{3},    // CRATE_INVULN
+		{1},    // CRATE_VETERAN
+		{1},    // CRATE_ION_STORM
+		{1},    // CRATE_GAS
+		{1},    // CRATE_TIBERIUM
+		{1}     // CRATE_POD
 	},
-	CrateAnims{
-		ANIM_NONE,  // CRATE_MONEY
-		ANIM_NONE,  // CRATE_UNIT
-		ANIM_NONE,  // CRATE_HEAL_BASE
-		ANIM_NONE,  // CRATE_CLOAK
-		ANIM_NONE,  // CRATE_EXPLOSION
-		ANIM_NONE,  // CRATE_NAPALM
-		ANIM_NONE,  // CRATE_SQUAD
-		ANIM_NONE,  // CRATE_DARKNESS
-		ANIM_NONE,  // CRATE_REVEAL
-		ANIM_NONE,  // CRATE_ARMOR
-		ANIM_NONE,  // CRATE_SPEED
-		ANIM_NONE,  // CRATE_FIREPOWER
-		ANIM_NONE,  // CRATE_ICBM
-		ANIM_NONE,  // CRATE_INVULN
-		ANIM_NONE,  // CRATE_VETERAN
-		ANIM_NONE,  // CRATE_ION_STORM
-		ANIM_NONE,  // CRATE_GAS
-		ANIM_NONE,  // CRATE_TIBERIUM
-		ANIM_NONE   // CRATE_POD
-	},
-	CrateData(),
 	MissionControl()
 {
 	/// nothing
@@ -1064,6 +1045,7 @@ bool RulesClass::Crate_Rules(CCINIClass const & ini)
 		IsFreeMCV = ini.Get_Bool(CRATERULES, "FreeMCV", IsFreeMCV);
 		WoodCrateImg = TGet_Class(ini, CRATERULES, "WoodCrateImg", WoodCrateImg);
 		CrateImg = TGet_Class(ini, CRATERULES, "CrateImg", CrateImg);
+		WaterCrateImg = TGet_Class(ini, CRATERULES, "WaterCrateImg", WaterCrateImg);
 		HealCrateSound = ini.Get_VocType(CRATERULES, "HealCrateSound", HealCrateSound);
 		CrateMinimum = ini.Get_Int(CRATERULES, "CrateMinimum", CrateMinimum);
 		CrateMaximum = ini.Get_Int(CRATERULES, "CrateMaximum", CrateMaximum);
@@ -1078,7 +1060,7 @@ bool RulesClass::Crate_Rules(CCINIClass const & ini)
 		IsFirepowerCrateStackingAdditive = ini.Get_Bool(CRATERULES, "FirepowerCrateStacksAdditively", IsFirepowerCrateStackingAdditive);
 		SilverCrate = ini.Get_CrateType(CRATERULES, "SilverCrate", SilverCrate);
 		WoodCrate = ini.Get_CrateType(CRATERULES, "WoodCrate", WoodCrate);
-		//WaterCrate = ini.Get_CrateType(CRATERULES, "WaterCrate", WaterCrate);
+		WaterCrate = ini.Get_CrateType(CRATERULES, "WaterCrate", WaterCrate);
 		return(true);
 	}
 	return(false);
@@ -2035,37 +2017,7 @@ bool RulesClass::Powerups(CCINIClass const & ini)
 		for (int crate = CRATE_FIRST; crate < CRATE_COUNT; crate++) {
 			char buffer[128];
 			if (ini.Get_String(POWERUPS, CrateNames[crate], "0,NONE", buffer, sizeof(buffer))) {
-
-				/*
-				**	Share odds.
-				*/
-				char * token = strtok(buffer, ",");
-				if (token) {
-					strtrim(token);
-					CrateShares[crate] = atoi(token);
-				}
-
-				/*
-				**	Animation to use.
-				*/
-				token = strtok(NULL, ",");
-				if (token) {
-					strtrim(token);
-					CrateAnims[crate] = Anim_From_Name(token);
-				}
-
-				/*
-				**	Optional data number.
-				*/
-				token = strtok(NULL, ",");
-				if (token != NULL) {
-					if (strchr(token, '%') != NULL) {
-						CrateData[crate] = atof(token) / 100;
-					} else {
-						strtrim(token);
-						CrateData[crate] = atof(token);
-					}
-				}
+				CratePowerups[crate].Read(buffer);
 			}
 		}
 		return(true);
@@ -2346,6 +2298,7 @@ void RulesClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(AircraftFogReveal);
 	stream.Serialize(WoodCrateImg);
 	stream.Serialize(CrateImg);
+	stream.Serialize(WaterCrateImg);
 	stream.Serialize(DropPod);
 	stream.Serialize(DeadBodies);
 	stream.Serialize(MetallicDebris);
@@ -2650,6 +2603,7 @@ void RulesClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(AINavalYardMinimumWater);
 	stream.Serialize(SilverCrate);
 	stream.Serialize(WoodCrate);
+	stream.Serialize(WaterCrate);
 	stream.Serialize(CrateMinimum);
 	stream.Serialize(CrateMaximum);
 	stream.Serialize(LZScanRadius);
@@ -2784,9 +2738,7 @@ void RulesClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(ComesNearWaypointDistance);
 	stream.Serialize(IsCellTagsIgnoreStealth);
 	stream.Serialize(Ground);
-	stream.Serialize(CrateShares);
-	stream.Serialize(CrateAnims);
-	stream.Serialize(CrateData);
+	stream.Serialize(CratePowerups);
 	stream.Serialize(MissionControl);
 }
 
@@ -2961,17 +2913,21 @@ void RulesClass::Compute_CRC(CRCEngine & crc, std::vector<StateHash::Checkpoint>
 	crc(FireSaleStructureWeight);
 	checkpoint("[AI]");
 	for (int i = 0; i < CRATE_COUNT; i++) {
-		crc(CrateShares[i]);
+		crc(CratePowerups[i].Shares);
 	}
 	checkpoint("[Powerups] shares");
 	for (int i = 0; i < CRATE_COUNT; i++) {
-		crc((int)CrateAnims[i]);
+		crc((int)CratePowerups[i].Anim);
 	}
 	checkpoint("[Powerups] animations");
 	for (int i = 0; i < CRATE_COUNT; i++) {
-		crc(CrateData[i]);
+		crc(CratePowerups[i].Data);
 	}
 	checkpoint("[Powerups] data");
+	for (int i = 0; i < CRATE_COUNT; i++) {
+		crc(CratePowerups[i].IsWaterAllowed);
+	}
+	checkpoint("[Powerups] water");
 	for (int i = 0; i < LAND_COUNT; i++) {
 		Add_Ground(crc, Ground[i]);
 	}
@@ -3218,6 +3174,7 @@ void RulesClass::Compute_CRC(CRCEngine & crc, std::vector<StateHash::Checkpoint>
 	crc(IsFreeMCV);
 	Add_Type(crc, WoodCrateImg);
 	Add_Type(crc, CrateImg);
+	Add_Type(crc, WaterCrateImg);
 	crc(CrateMinimum);
 	crc(CrateMaximum);
 	crc(CrateRadius);
@@ -3231,6 +3188,7 @@ void RulesClass::Compute_CRC(CRCEngine & crc, std::vector<StateHash::Checkpoint>
 	crc(IsFirepowerCrateStackingAdditive);
 	crc((int)SilverCrate);
 	crc((int)WoodCrate);
+	crc((int)WaterCrate);
 	checkpoint("[CrateRules]");
 	crc(AmmoCrateDamage);
 	crc(IonCannonDamage);
@@ -3613,6 +3571,9 @@ void RulesClass::Detach(AbstractClass const * target, bool all)
 	}
 	if (target == CrateImg) {
 		CrateImg = NULL;
+	}
+	if (target == WaterCrateImg) {
+		WaterCrateImg = NULL;
 	}
 
 	Delete_Every(BarrelDebris, target);

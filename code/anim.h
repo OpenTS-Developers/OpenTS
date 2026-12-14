@@ -349,4 +349,3 @@ class MoveFlashClass
 
 
 void Shorten_Attached_Anims(ObjectClass * obj);
-AnimType Anim_From_Name(char const * name);
