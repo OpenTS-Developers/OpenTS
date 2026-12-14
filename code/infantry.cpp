@@ -1358,7 +1358,7 @@ void InfantryClass::Tunnel_AI(void)
 			} else {
 				Set_Speed(1);
 			}
-			CurrentTube = TUBE_NONE;
+			Set_Tube(TUBE_NONE);
 			Per_Cell_Process(PCP_END);
 		}
 	}

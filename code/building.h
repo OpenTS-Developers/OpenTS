@@ -317,12 +317,6 @@ class BuildingClass : public TechnoClass
 		std::vector<std::uint8_t> CloakFieldCells;
 
 		/*
-		 * Has this sensor array counted its coverage on the map? The coverage is counted once,
-		 * however often the array is switched on.
-		 */
-		bool IsSensing;
-
-		/*
 		 * This is how far this building has faded from sight, from 0 (solid) to 15 (invisible).
 		 * A cloaking building steps it up a level per frame and an uncloaking one steps it back.
 		 */
@@ -533,8 +527,9 @@ class BuildingClass : public TechnoClass
 		void Enable_Cloak_Generator(void);
 		void Disable_Cloak_Generator(void);
 		bool Cover_Cloak_Cell(int index, CellClass * cellptr, bool cover);
-		void Disable_Sensor_Array(void);
-		void Enable_Sensor_Array(void);
+		void Update_Sensor_Array(void);
+		virtual int Sensor_Radius(void) const override;
+		virtual void Set_Owner(HouseClass * newowner) override;
 
 		virtual bool Ready_To_Commence(void) override;
 		virtual int Do_MISSION_UNLOAD(void) override;

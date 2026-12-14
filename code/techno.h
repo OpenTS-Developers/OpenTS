@@ -337,6 +337,9 @@ class TechnoClass :	public RadioClass,
 		*/
 		bool IsCloakable;
 
+		// True while this object's coverage is counted on the map.
+		bool IsSensing;
+
 		/*
 		**	If this object is designated as special then this flag will be true. For
 		**	buildings, this means that it is the primary factory. For units, it means
@@ -542,6 +545,11 @@ class TechnoClass :	public RadioClass,
 		virtual bool Is_Radar_Visible(DetectedType & detected) const;
 		virtual bool Is_Sensed_By_Player(void) const;
 		virtual bool Is_Sensed_By_House(HouseClass const * house) const;
+		virtual int Sensor_Radius(void) const;
+		virtual bool Can_Sense(void) const;
+		void Enable_Sensors(void);
+		void Disable_Sensors(void);
+		void Move_Sensors(Cell const & previous);
 		virtual bool Is_Renovator(void) const;
 		virtual void Advance_Waypoint_Path(void);
 
@@ -605,7 +613,7 @@ class TechnoClass :	public RadioClass,
 		virtual BulletClass * Fire_At(AbstractClass * target, int which=0);
 		virtual int Weapon_Range(int which) const override;
 		virtual bool Captured(HouseClass * newowner);
-		void Set_Owner(HouseClass * newowner);
+		virtual void Set_Owner(HouseClass * newowner);
 		virtual void Laser_Zap(AbstractClass * target, int which, WeaponTypeClass const * weapon, Coord const & source_coord);
 		virtual void Rock(Coord const & coord, float force);
 		virtual WeaponDataStruct const * Get_Class_Weapon_Data(int which=0) const;

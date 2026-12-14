@@ -596,6 +596,7 @@ class TechnoTypeClass : public ObjectTypeClass
 		**	cloaked object?
 		*/
 		bool IsScanner;
+		int SensorsSight;
 
 		/*
 		**	If this object is always given its proper name rather than a generic

@@ -414,7 +414,7 @@ MoveType HoverLocomotionClass::While_Moving(bool first_pass)
 			HeadToCoord = exit.As_Coord();
 			LinkedTo->Advance_Path(1);
 			LinkedTo->LastPathingCell = HeadToCoord.As_Cell();
-			LinkedTo->CurrentTube = tubenum;
+			LinkedTo->Set_Tube(tubenum);
 			LinkedTo->CurrentTubeDir = FACING_FIRST;
 			LinkedTo->LastTubeCoord = Map[Adjacent_Cell((Cell)tube->Enter, tube->Dirs[0])].Cell_Coord() - Coord((Cell)tube->Enter) + LinkedTo->PositionCoord;
 			int height = LinkedTo->Height;

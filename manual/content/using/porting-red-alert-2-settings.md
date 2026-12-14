@@ -10,6 +10,7 @@ source_files:
   - code/techtype.cpp
   - code/bullettype.cpp
   - code/techno.cpp
+  - code/foot.cpp
   - code/building.cpp
   - code/team.cpp
 related:
@@ -44,6 +45,9 @@ These rows apply to object types, weapons and `[General]` settings copied from R
 | A mod that counts losses or kills, such as through score or mission triggers | No edit needed, but expect lower counts. Red Alert 2 records a sinking ship's loss a second time, with no attacker, when it goes under. OpenTS records it once, when the ship is destroyed. |
 | `NeverUse=yes` on a weapon named by `Primary` or `ElitePrimary` | Remove it if the type should fire the weapon. Red Alert 2 reads the key only for the second weapon slot, while OpenTS never fires a `NeverUse=yes` weapon from either slot. See [`NeverUse`](/keys/neveruse/). |
 | A structure with two weapons of different ranges | No edit is needed to let the second weapon reach past the first. Both games check the [chosen weapon's range](/systems/target-selection/#weapon-range). If both weapons can hit the same target, check which one [OpenTS chooses](/systems/target-selection/#which-weapon-the-score-assumes). |
+| `SensorsSight` on infantry, a vehicle or an aircraft | Keep the radius. The owner [senses the cells](/systems/cloaking/#sensor-coverage) as the object moves. |
+| A structure with a positive `SensorsSight` and no `SensorArray=yes` | Remove `SensorsSight` if it should give no coverage. Red Alert 2 requires [`SensorArray=yes`](/keys/sensorarray/), while OpenTS lets the structure sense while operational. |
+| A `SensorArray=yes` structure without a positive `SensorsSight` | Set [`CloakRadiusInCells=0`](/keys/cloakradiusincells/) if it should sense nothing. OpenTS uses that radius for detection in this case. It also sizes any cloak field on the same structure. |
 | `LeadershipRating` below `0` | No setting restores the Red Alert 2 behavior, which differs only for a team whose members that can lead all have negative ratings. Red Alert 2 then lets the most recently joined member lead, even one out of formation. OpenTS lets the highest-rated of them lead. See [The team leader](/systems/ai-team-execution/#the-team-leader). |
 
 ### Naval and land targeting

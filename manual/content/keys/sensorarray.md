@@ -1,13 +1,13 @@
 ---
 key: SensorArray
 summary: Whether the structure marks the cells around it as sensed, revealing cloaked objects standing there.
-see_also: ["system:power", "system:cloaking"]
+see_also: [SensorsSight, CloakRadiusInCells, ImmuneToEMP, "system:power", "system:cloaking"]
 when_omitted:
   kind: value
   value: "no"
 ---
 
-A sensor array marks every cell within [`CloakRadiusInCells`](/keys/cloakradiusincells/) of it as sensed for its owner. That house sees cloaked objects and fully faded enemy structures on a sensed cell as shadowy outlines, and can target the cloaked objects. [What sensing changes](/systems/cloaking/#what-sensing-changes) lists the full effect.
+A sensor array reveals cloaked objects to its owner. Its detection radius is [`SensorsSight`](/keys/sensorssight/) when positive and [`CloakRadiusInCells`](/keys/cloakradiusincells/) otherwise. [Sensor coverage](/systems/cloaking/#sensor-coverage) explains which cells it senses and how coverage overlaps.
 
 The array marks its cells at these times, each only if the array is [operational](/systems/power/#defenses) then:
 

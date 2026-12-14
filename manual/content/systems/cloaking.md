@@ -20,6 +20,7 @@ keys:
   - RadialColor
   - SensorArray
   - Sensors
+  - SensorsSight
   - UncloakSound
   - Underwater
 related:
@@ -167,31 +168,39 @@ Every field is drawn on a square grid centered on its generator, and cells outsi
 
 [`Sensors=yes`](/keys/sensors/) makes an object force nearby hidden objects out of their cloak. It uses the two tests listed under [losing a cloak](#losing-a-cloak): the one for vehicles, infantry and aircraft and the one for structures. Both apply only when the detector's owner does not consider the hidden object's house allied. The hidden object's owner may consider the detector allied, and detection still happens.
 
-Neither test marks a cell as sensed. A detector lets its house see or target nothing that is still hidden; it only ends cloaks in the cells around it. Every InfantryType sets the flag unless its section sets `Sensors=no`.
+Neither test marks a cell as sensed. Every InfantryType sets the flag unless its section sets `Sensors=no`.
+
+### Sensor coverage
+
+A positive [`SensorsSight`](/keys/sensorssight/) lets the owner sense every cell closer than that many cells to the object's center cell. The boundary itself is excluded. At a radius of 5, a cell 3 across and 4 down is exactly 5 cells away and stays outside coverage.
+
+Infantry, vehicles and aircraft start sensing when placed on the map. Coverage follows them from cell to cell, even while flying. A disabled vehicle keeps sensing during an [EM pulse](/systems/emp-pulse/). A vehicle deployed as a structure uses the structure's settings and power rules.
+
+A passenger stops sensing until unloaded. A vehicle or soldier in a map tunnel stops sensing until it exits. A burrowing vehicle stops sensing when it leaves the surface and resumes when it starts to emerge. A destroyed object stops sensing even if its wreck remains. Capture transfers a mobile sensor's coverage to the new owner.
+
+Sensors of the same house can overlap. A cell stays sensed until the last sensor of that house leaves it. A sensor belonging to another house gives no coverage to the first house.
 
 ### Sensor arrays
 
-A [`SensorArray=yes`](/keys/sensorarray/) structure marks as sensed every cell whose distance from it is less than [`CloakRadiusInCells`](/keys/cloakradiusincells/). This is the same key that sizes a cloak generator's field, but an array's coverage is not cut off by the square grid a field is drawn on.
+A [`SensorArray=yes`](/keys/sensorarray/) structure uses [`CloakRadiusInCells`](/keys/cloakradiusincells/) for detection if `SensorsSight` is absent, zero or negative. The square that limits a cloak generator's field does not limit sensing.
 
 The array marks its cells when it first opens, in a single frame, and only if it is operational at that moment. An array that is not operational when it opens marks nothing until a cloaking field next finishes growing while the array is operational.
 
 Coverage is lifted when the array is taken off the map. Capturing an array moves its coverage: the old owner stops sensing the array's cells, and the new owner senses them at once if the array is operational. A power shortfall never lifts coverage.
 
-Arrays of one house may overlap. A cell stays sensed while any of the house's arrays covers it, so taking one array away leaves the cells the others cover in place.
-
 ### What sensing changes
 
-A house that senses the cell an object stands on treats that object as though it were not hidden:
+A house that senses a cloaked enemy can target it without ending its cloak. The [target kind](/systems/target-selection/#target-kinds) still limits which weapons can hit it. Only a weapon with an [`AS=yes`](/keys/as/) projectile can hit a submerged submarine.
 
-- its threat scans and its weapons accept the object as a target;
-- the object is drawn shadowy instead of not at all;
-- an attacker keeps it as a target when it hides, and a vehicle, infantryman or aircraft keeps it as a destination;
-- the local player can click on it, read its tooltip, and get an action cursor over it;
-- it is plotted on the radar.
+- The cloak no longer prevents a threat scan from picking the object or a weapon from firing at it.
+- The player sees a shadowy outline.
+- An attacker can keep the object as a target when it hides, and a vehicle, soldier or aircraft can keep it as a destination.
+- The player can click the object, read its tooltip and get an action cursor over it.
+- The object can appear [on the radar](#on-the-radar).
 
 When the local player senses the cell of an object traveling below ground, the object's condition indicator is drawn even while it is not selected. A tunneling vehicle therefore shows a health bar on the map.
 
-None of this changes the object's cloak. It is still hidden from every other house, and being sensed never makes it reappear.
+Other houses still need their own coverage to sense the object.
 
 ### Jumpjet overflight
 
@@ -270,7 +279,7 @@ A structure goes through the same questions, with two differences. The hidden te
 
 ### Radius rings
 
-A selected structure of a [`HasRadialIndicator=yes`](/keys/hasradialindicator/) type draws an ellipse showing how far its field reaches. The ellipse appears while the structure is switched on and its house is player-controlled. Only a cloak generator and a sensor array draw one; any other type with the key draws nothing. The ellipse is sized from `CloakRadiusInCells`, drawn in [`RadialColor`](/keys/radialcolor/), and has four spokes that sweep around it. Its proportions and sweep speed are fixed in the engine.
+A selected structure of a [`HasRadialIndicator=yes`](/keys/hasradialindicator/) type draws an ellipse showing how far its field reaches. The ellipse appears while the structure is switched on and its house is player-controlled. Only a cloak generator and a sensor array draw one; any other type with the key draws nothing. The ellipse is sized from `CloakRadiusInCells`, drawn in [`RadialColor`](/keys/radialcolor/), and has four spokes that sweep around it. Its proportions and sweep speed are fixed in the engine. [`SensorsSight`](/keys/sensorssight/) alone draws no ellipse and does not change its size.
 
 ## Parsed settings without effect
 

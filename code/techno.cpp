@@ -245,6 +245,7 @@ TechnoClass::TechnoClass(HouseClass * house) :
 	IsUseless(false),
 	IsTickedOff(false),
 	IsCloakable(false),
+	IsSensing(false),
 	IsLeader(false),
 	IsALoaner(false),
 	IsLocked(false),
@@ -1875,6 +1876,8 @@ bool TechnoClass::Limbo(void)
 	}
 
 	if (!IsInLimbo) {
+		// Objects deleted while the game is inactive stay listed in the cells that Disable_Sensors visits.
+		if (GameActive) Disable_Sensors();
 		House->Tracking_Active_Remove(this, false);
 		int risk = Risk();
 		HousesType owner = Owner();
@@ -5095,8 +5098,7 @@ bool TechnoClass::Captured(HouseClass * newowner)
 		/*
 		**	Change ownership now.
 		*/
-		House = newowner;
-		IsOwnedByPlayer = (House == PlayerPtr);
+		Set_Owner(newowner);
 
 		newowner->Tracking_Active_Add(this, true);
 
@@ -5124,8 +5126,11 @@ bool TechnoClass::Captured(HouseClass * newowner)
 /// <param name="newowner">The house that will now own this object.</param>
 void TechnoClass::Set_Owner(HouseClass * newowner)
 {
+	bool const transfer = IsSensing && House != newowner;
+	if (transfer) Disable_Sensors();
 	House = newowner;
 	IsOwnedByPlayer = newowner == PlayerPtr;
+	if (transfer && newowner != nullptr) Enable_Sensors();
 }
 
 
@@ -5232,6 +5237,7 @@ ResultType TechnoClass::Take_Damage(int & damage, int distance, WarheadTypeClass
 
 	switch (result) {
 		case RESULT_DESTROYED:
+			Disable_Sensors();
 
 			/*
 			 * Play the death voice response.
@@ -6670,6 +6676,8 @@ void TechnoClass::Detach(AbstractClass const * target, bool all)
 	}
 
 	if (House == target) {
+		// Objects deleted while the game is inactive stay listed in the cells that Disable_Sensors visits.
+		if (GameActive) Disable_Sensors();
 		House = NULL;
 	}
 
@@ -8543,6 +8551,7 @@ void TechnoClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsUseless);
 	stream.Serialize(IsTickedOff);
 	stream.Serialize(IsCloakable);
+	stream.Serialize(IsSensing);
 	stream.Serialize(IsLeader);
 	stream.Serialize(IsALoaner);
 	stream.Serialize(IsLocked);
@@ -8639,6 +8648,7 @@ void TechnoClass::Compute_CRC(CRCEngine & crc) const
 	crc(IsUseless);
 	crc(IsTickedOff);
 	crc(IsCloakable);
+	crc(IsSensing);
 	crc(IsLeader);
 	crc(IsALoaner);
 	crc(IsLocked);
@@ -9056,6 +9066,96 @@ bool TechnoClass::Is_Radar_Visible(DetectedType & detected) const
 		return(true);
 	}
 	return(false);
+}
+
+
+int TechnoClass::Sensor_Radius(void) const
+{
+	return(std::max(TClass->SensorsSight, 0));
+}
+
+
+bool TechnoClass::Can_Sense(void) const
+{
+	return(IsActive && !IsInLimbo && House != nullptr && Strength > 0 && !IsSinking);
+}
+
+
+enum class SensorChange {
+	ADD,
+	REMOVE,
+	REFRESH
+};
+
+
+static void Change_Sensor_Coverage(HouseClass * house, Cell center, int radius, SensorChange change, Cell const * unchanged = nullptr)
+{
+	if (!Map.Is_Valid(center)) return;
+
+	// Any larger radius already covers the whole cell array.
+	radius = std::min(radius, MAP_CELL_W + MAP_CELL_H);
+	int const limit = radius * radius;
+	int const right = std::min(center.X + radius, MAP_CELL_W);
+	int const bottom = std::min(center.Y + radius, MAP_CELL_H);
+	for (int y = std::max(center.Y - radius + 1, 0); y < bottom; y++) {
+		for (int x = std::max(center.X - radius + 1, 0); x < right; x++) {
+			int const dx = x - center.X;
+			int const dy = y - center.Y;
+			if (dx * dx + dy * dy >= limit) continue;
+
+			if (unchanged != nullptr) {
+				int const ux = x - unchanged->X;
+				int const uy = y - unchanged->Y;
+				if (ux * ux + uy * uy < limit) continue;
+			}
+
+			Cell const pos(x, y);
+			if (!Map.Is_Valid(pos)) continue;
+			CellClass & cell = Map[pos];
+			if (change == SensorChange::REMOVE && !cell.Remove_Sensor(house)) continue;
+			if (change == SensorChange::ADD) cell.Add_Sensor(house);
+
+			cell.Cloak_Occupiers();
+			BuildingClass * building = cell.Cell_Building();
+			if (building != nullptr && building->House != PlayerPtr && building->Visual_Character() != VISUAL_NORMAL) {
+				building->IsToDisplay = true;
+			}
+		}
+	}
+}
+
+
+void TechnoClass::Enable_Sensors(void)
+{
+	if (!Can_Sense()) return;
+
+	int const radius = Sensor_Radius();
+	if (radius <= 0) return;
+
+	SensorChange const change = IsSensing ? SensorChange::REFRESH : SensorChange::ADD;
+	IsSensing = true;
+	Change_Sensor_Coverage(House, Center_Coord().As_Cell(), radius, change);
+}
+
+
+void TechnoClass::Disable_Sensors(void)
+{
+	if (!IsSensing) return;
+
+	IsSensing = false;
+	Change_Sensor_Coverage(House, Center_Coord().As_Cell(), Sensor_Radius(), SensorChange::REMOVE);
+}
+
+
+void TechnoClass::Move_Sensors(Cell const & previous)
+{
+	Cell const current = Center_Coord().As_Cell();
+	if (current == previous) return;
+
+	// Keep the intersection sensed throughout the move.
+	int const radius = Sensor_Radius();
+	Change_Sensor_Coverage(House, previous, radius, SensorChange::REMOVE, Map.Is_Valid(current) ? &current : nullptr);
+	Change_Sensor_Coverage(House, current, radius, SensorChange::ADD, Map.Is_Valid(previous) ? &previous : nullptr);
 }
 
 

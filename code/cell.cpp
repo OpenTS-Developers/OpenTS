@@ -99,6 +99,7 @@
 #include "draw.h"
 #include "dsurface.h"
 #include "fog.h"
+#include "foot.h"
 #include "globals.h"
 #include "houstype.h"
 #include "incdec.h"
@@ -6220,8 +6221,18 @@ bool CellClass::Remove_Cloak(HouseClass const * house)
 }
 
 
+void CellClass::Cloak_Occupiers(void)
+{
+	for (ObjectClass * object = Cell_Occupier(); object != nullptr; object = object->Next) {
+		if (FootClass * foot = object->As_FootClass()) {
+			foot->Try_To_Cloak();
+		}
+	}
+}
+
+
 /// <summary>
-/// Counts one more sensor array of the house specified over this cell. A sensed cell gives
+/// Counts one more sensor of the house specified over this cell. A sensed cell gives
 /// away any cloaked object standing on it to that house.
 /// </summary>
 /// <returns>bool; Was the cell not sensed by that house before?</returns>
@@ -6232,7 +6243,7 @@ bool CellClass::Add_Sensor(HouseClass const * house)
 
 
 /// <summary>
-/// Counts one sensor array of the house specified off this cell.
+/// Counts one sensor of the house specified off this cell.
 /// </summary>
 /// <returns>bool; Is the cell no longer sensed by that house?</returns>
 bool CellClass::Remove_Sensor(HouseClass const * house)

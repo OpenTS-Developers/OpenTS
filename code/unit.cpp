@@ -425,7 +425,7 @@ void UnitClass::Tunnel_AI(void)
 			Cell exit_cell = tube->Exit;
 			Coord exit_coord(exit_cell, LastTubeCoord.Z);
 			PositionCoord = exit_coord;
-			CurrentTube = TUBE_NONE;
+			Set_Tube(TUBE_NONE);
 
 			if (was_marked) Mark(MARK_DOWN);
 
@@ -1358,6 +1358,27 @@ bool UnitClass::Unlimbo(Coord const & coord, Dir256 dir)
 }
 
 
+bool UnitClass::Can_Sense(void) const
+{
+	return(BASECLASS::Can_Sense() && DeathCounter < 0);
+}
+
+
+void UnitClass::Change_Type(UnitTypeClass * type)
+{
+	if (type == nullptr) return;
+
+	if (Class->SensorsSight == type->SensorsSight) {
+		Class = type;
+		return;
+	}
+
+	Disable_Sensors();
+	Class = type;
+	Enable_Sensors();
+}
+
+
 /// <summary>
 /// Starts the vehicle sinking and stuns it; the sinking sounds play only on the first call. A
 /// vehicle sinking through ice is counted as a loss when it goes under, a destroyed one is not.
@@ -1375,6 +1396,7 @@ void UnitClass::Start_Sinking(bool destroyed)
 		}
 	}
 
+	Disable_Sensors();
 	IsSinking = true;
 	if (destroyed) {
 		IsSinkingFromDeath = true;
@@ -2158,7 +2180,7 @@ void UnitClass::Per_Cell_Process(PCPType why)
 				UnitClass * unit = static_cast<UnitClass*>(NavCom);
 				if (unit->Class->IsSmallVisceroid) {
 					if (Center_Coord().As_Cell() == NavCom->Center_Coord().As_Cell()) {
-						unit->Class = const_cast<UnitTypeClass *>(Rule->LargeVisceroid);
+						unit->Change_Type(const_cast<UnitTypeClass *>(Rule->LargeVisceroid));
 						unit->Strength = unit->Class->MaxStrength;
 						Map[unit->LastAdjacencyCell].Adjust_Threat(unit->Owner(), unit->Risk());
 						Delete_Me();

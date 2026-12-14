@@ -941,7 +941,7 @@ bool DriveLocomotionClass::While_Moving(bool just_started)
 			Cell c = tube->Exit;
 			HeadToCoord = c.As_Coord();
 			LinkedTo->Advance_Path(1);
-			LinkedTo->CurrentTube = tubenum;
+			LinkedTo->Set_Tube(tubenum);
 			LinkedTo->CurrentTubeDir = FACING_FIRST;
 			LinkedTo->LastTubeCoord = Map[Adjacent_Cell((Cell)tube->Enter, tube->Dirs[0])].Cell_Coord();
 			int current_height = Map.Get_Height_GL(LinkedTo->PositionCoord);

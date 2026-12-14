@@ -4203,6 +4203,7 @@ bool AircraftClass::Crash(TechnoClass * source)
 			}
 			Strength = 0;
 		}
+		Disable_Sensors();
 		IsRocking = true;
 		Transmit_Message(RADIO_OVER_OUT);
 		Stun();

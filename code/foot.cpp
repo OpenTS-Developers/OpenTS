@@ -1482,6 +1482,9 @@ bool FootClass::Unlimbo(Coord const & coord, Dir256 dir)
 
 		double avoidance = TClass->ThreatAvoidanceCoefficient;
 		ThreatAvoidanceCoefficient = avoidance;
+		if (TClass->SensorsSight > 0) {
+			Enable_Sensors();
+		}
 		return(true);
 	}
 	return(false);
@@ -3506,6 +3509,23 @@ LayerType FootClass::In_Which_Layer(void) const
 }
 
 
+bool FootClass::Can_Sense(void) const
+{
+	return(BASECLASS::Can_Sense() && CurrentTube == TUBE_NONE && In_Which_Layer() != LAYER_UNDERGROUND);
+}
+
+
+void FootClass::Set_Tube(int tube)
+{
+	CurrentTube = tube;
+	if (tube == TUBE_NONE) {
+		Enable_Sensors();
+	} else {
+		Disable_Sensors();
+	}
+}
+
+
 /// <summary>
 /// Sets this object's location on the map.
 /// This routine will lift the object off the map before moving it and set it back down
@@ -3513,6 +3533,7 @@ LayerType FootClass::In_Which_Layer(void) const
 /// </summary>
 void FootClass::Set_Coord(Coord const & coord)
 {
+	Cell const previous = IsSensing ? PositionCell : CELL_NONE;
 	if (IsDown) {
 		Mark(MARK_UP);
 		BASECLASS::Set_Coord(coord);
@@ -3520,6 +3541,7 @@ void FootClass::Set_Coord(Coord const & coord)
 	} else {
 		BASECLASS::Set_Coord(coord);
 	}
+	if (IsSensing) Move_Sensors(previous);
 }
 
 

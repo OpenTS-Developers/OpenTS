@@ -81,6 +81,7 @@ TechnoTypeClass::TechnoTypeClass(char const * ininame, SpeedType speed) :
 	IsInvisible(false),
 	IsLeader(false),
 	IsScanner(false),
+	SensorsSight(0),
 	IsNominal(false),
 	IsTurretEquipped(false),
 	IsCrew(false),
@@ -646,6 +647,7 @@ bool TechnoTypeClass::Read_INI(CCINIClass const & ini)
 			}
 		}
 		IsScanner = ini.Get_Bool(Name(), "Sensors", IsScanner);
+		SensorsSight = ini.Get_Int(Name(), "SensorsSight", SensorsSight);
 		PipScale = ini.Get_PipScaleType(Name(), "PipScale", PipScale);
 		if (ini.Is_Present(Name(), "MaxPips")) {
 			MaxPips = std::max(ini.Get_Int(Name(), "MaxPips", 0), 0);
@@ -1104,6 +1106,7 @@ void TechnoTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsRadarVisible);
 	stream.Serialize(IsLeader);
 	stream.Serialize(IsScanner);
+	stream.Serialize(SensorsSight);
 	stream.Serialize(IsNominal);
 	stream.Serialize(IsTurretEquipped);
 	stream.Serialize(IsRepairable);
@@ -1255,6 +1258,7 @@ void TechnoTypeClass::Compute_CRC(class CRCEngine & crc) const
 	crc(IsRadarVisible);
 	crc(IsLeader);
 	crc(IsScanner);
+	crc(SensorsSight);
 	crc(IsNominal);
 	crc(IsTurretEquipped);
 	crc(IsRepairable);

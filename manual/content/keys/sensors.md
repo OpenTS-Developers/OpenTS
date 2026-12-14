@@ -1,7 +1,7 @@
 ---
 key: Sensors
 summary: Whether the object reveals a nearby hidden object belonging to a house its owner does not consider allied.
-see_also: [SensorArray, "system:cloaking"]
+see_also: [SensorsSight, SensorArray, "system:cloaking"]
 when_omitted:
   kind: context-dependent
   note: "An InfantryType section starts at yes. An AircraftType, BuildingType or UnitType section starts at no."
@@ -16,7 +16,7 @@ Only one object is tested in each cell, the one nearest the cell's corner, so a 
 
 Both cases apply only when the detector's owner does not consider the hidden object's house allied. The hidden object's owner may consider the detector allied, and detection still happens.
 
-A detector only ends cloaks. It marks nothing as sensed, so its house cannot see or target anything that is still hidden elsewhere. A [`SensorArray=yes`](/keys/sensorarray/) structure does that instead; [Detection](/systems/cloaking/#detection) compares the two.
+This flag alone gives no [sensor coverage](/systems/cloaking/#sensor-coverage). Set [`SensorsSight`](/keys/sensorssight/) to a positive radius to let the owner detect enemies that stay cloaked.
 
 The `SENSORS` [veteran ability](/systems/veterancy/#abilities) works like this flag in the first case only. A promoted detector uncloaks a vehicle, infantryman or aircraft that moves past it, but has no effect on a cloaked structure.
 

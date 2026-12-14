@@ -420,6 +420,8 @@ class FootClass : public TechnoClass
 		virtual bool Is_Allowed_To_Leave_Map(void) const override;
 		virtual bool Is_Docked_For_Repair(void);
 		void Link_DropPod(void);
+		virtual bool Can_Sense(void) const override;
+		void Set_Tube(int tube);
 		Cell Move_Order(Cell const & where, bool consider_fog);
 
 		/*

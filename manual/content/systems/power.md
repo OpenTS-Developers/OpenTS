@@ -25,6 +25,7 @@ keys:
   - PowersUpToLevel
   - Radar
   - SensorArray
+  - SensorsSight
   - SpeakDelay
   - TogglePower
   - Upgrades
