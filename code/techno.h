@@ -592,8 +592,10 @@ class TechnoClass :	public RadioClass,
 		virtual void Reduce_Ammunition(void);
 		virtual bool Target_Something_Nearby(Coord const & coord, ThreatType threat=THREAT_NORMAL);
 		virtual void Stun(void);
-		virtual bool In_Range(Coord const & coord, int which=0) const override;
-		virtual bool In_Range(AbstractClass * target, int which=0) const;
+		virtual bool In_Range(Coord const & coord, int which) const override;
+		bool In_Range(Coord const & coord) const;
+		bool In_Range(AbstractClass * target) const;
+		virtual bool In_Range(AbstractClass * target, int which) const;
 		virtual void Death_Announcement(TechnoClass const * source=0) const = 0;
 		virtual FireErrorType Can_Fire(AbstractClass * target, int which=0) const;
 		virtual AbstractClass * Greatest_Threat(ThreatType threat, Coord const & coord, bool) const;

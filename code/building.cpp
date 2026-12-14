@@ -4247,8 +4247,7 @@ ActionType BuildingClass::What_Action(ObjectClass const * object, bool disallow_
 
 	// Offer the attack only where the weapon could take the shot, CTRL key or not.
 	if (action == ACTION_ATTACK && PrimaryWeapon != NULL) {
-		// The first slot's range is required too, since Assign_Target and AI drop most targets beyond it.
-		if (!Has_Weapon_That_May_Hit(object) || !In_Range((ObjectClass *)object, 0) || !In_Range((ObjectClass *)object, What_Weapon_Should_I_Use((ObjectClass *)object))) {
+		if (!Has_Weapon_That_May_Hit(object) || !In_Range((ObjectClass *)object)) {
 			action = ACTION_NONE;
 		} else if (Class->IsEMPulseCannon || Class->IsLimpetMine) {
 			action = ACTION_NONE;

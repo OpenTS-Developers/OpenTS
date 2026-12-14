@@ -12,7 +12,7 @@ when_omitted:
 Primary=MyCannon ; names the [MyCannon] weapon section
 ```
 
-The first weapon slot decides whether an object counts as armed. When neither slot's warhead is [`Webby=yes`](/keys/webby/), both slots may hit a target's [kind](/systems/target-selection/#target-kinds) and both rate equally against it, the object fires the first slot.
+The first weapon wins a tie when both weapons may hit the target's [kind](/systems/target-selection/#target-kinds) and neither warhead is [`Webby=yes`](/keys/webby/). When a structure chooses its [second weapon](/keys/secondary/), the first weapon's range does not limit the [attack cursor](/systems/target-selection/#weapon-range).
 
 The object never fires a [`NeverUse=yes`](/keys/neveruse/) weapon in this slot, but the slot still counts as filled. Give such a weapon a `Projectile` and a `Warhead`; without them the game crashes, as `NeverUse` describes.
 

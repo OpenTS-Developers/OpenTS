@@ -2300,7 +2300,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 
 				case FIRE_OK:
 					IsToSpendAmmo = true;
-					if (In_Range(TarCom)) {
+					if (In_Range(TarCom, 0)) {
 						Fire_At(TarCom, 0);
 					}
 
@@ -2363,7 +2363,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 					break;
 
 				case FIRE_OK:
-					if (In_Range(TarCom)) {
+					if (In_Range(TarCom, 0)) {
 						Fire_At(TarCom, 0);
 					}
 
@@ -2414,7 +2414,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 					}
 					return(1);
 			}
-			if (In_Range(TarCom)) {
+			if (In_Range(TarCom, 0)) {
 				Fire_At(TarCom, 0);
 			}
 
@@ -2447,7 +2447,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 					}
 					return(1);
 			}
-			if (In_Range(TarCom)) {
+			if (In_Range(TarCom, 0)) {
 				Fire_At(TarCom, 0);
 			}
 
@@ -2480,7 +2480,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 					}
 					return(1);
 			}
-			if (In_Range(TarCom)) {
+			if (In_Range(TarCom, 0)) {
 				Fire_At(TarCom, 0);
 			}
 
@@ -2501,7 +2501,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 				case FIRE_FACING:
 				case FIRE_RANGE:
 				case FIRE_CLOAKED:
-					if (In_Range(TarCom)) {
+					if (In_Range(TarCom, 0)) {
 						Fire_At(TarCom, 0);
 					}
 

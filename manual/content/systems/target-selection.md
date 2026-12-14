@@ -349,6 +349,16 @@ A target that is not an object, such as a cell, counts as armor class `none`.
 
 The primary slot does not always hold [`Primary`](/keys/primary/). An elite object uses its [`Elite`](/keys/elite/) weapon in that slot, and a building's plugged-in upgrades can replace the weapon in either case; [the elite weapon](/systems/veterancy/#the-elite-weapon) covers both. On this page, "primary weapon" means whatever weapon that slot holds.
 
+## Weapon range
+
+For a single selected object, the attack cursor shows whether the target is in range of the [chosen weapon](#which-weapon-the-score-assumes). For example, a defense with a short-range ground weapon and longer-range anti-aircraft missiles can target an aircraft in flight out to the missiles' [firing range](/keys/range/#scope-weapontype).
+
+A structure shows the attack cursor over an object only within the chosen weapon's range. It rejects a new target outside that range unless its first weapon slot is empty or the first weapon's projectile has [`AA=yes`](/keys/aa/). On each update it drops an out-of-range target unless the target is an aircraft in flight. The firing check can still reject that aircraft as out of range. A [`SAM=yes`](/keys/sam/) structure uses its first weapon for the firing check.
+
+A computer-owned [tick tank](/keys/ticktank/), [artillery structure](/keys/artillary/) or [Juggernaut](/keys/isjuggernaut/) starts to pack up when it rejects a new target as out of range, provided it has an [`UndeploysInto`](/keys/undeploysinto/) vehicle and is not immobilized. Losing a target on the later range check does not trigger this response.
+
+A vehicle that drives or hovers uses the chosen weapon's range when a blocked path leaves it stopped with a target. If the target is out of range, the vehicle drops it and limits its search for another.
+
 ## Picking the winner
 
 :::caution[A ring scan does not rank ground candidates]
@@ -409,9 +419,9 @@ A damaged building can also take its attacker as a target directly, without the 
 - the building is not being deconstructed;
 - the attacker is not an ally;
 - the building has a primary weapon whose projectile is not `AA=yes`;
-- the building has no target, or its target is out of range.
+- the building has no target, or its current target is out of range of the [weapon chosen for it](#weapon-range).
 
-The building then targets the attacker, unless none of its weapons may hit the attacker's [kind](#target-kinds), or the building is human-owned and [`PlayerReturnFire=no`](/keys/playerreturnfire/) is set. In those two cases it turns to a random facing instead.
+The building then tries to target the attacker. The [range check for a new target](#weapon-range) still applies. If no weapon may hit the attacker's [kind](#target-kinds), or the building is human-owned and [`PlayerReturnFire=no`](/keys/playerreturnfire/) is set, the building instead turns to a random facing unless it is already turning.
 
 ### Scattering after damage
 

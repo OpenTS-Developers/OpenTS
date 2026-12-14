@@ -13,7 +13,9 @@ Primary=MyCannon      ; each names its own weapon section
 Secondary=MyMachineGun
 ```
 
-An object fires its second weapon at a target only the second weapon may hit, judged by each projectile's [`AA`](/keys/aa/), [`AG`](/keys/ag/), [`AN`](/keys/an/) and [`AS`](/keys/as/). When both weapons may hit the target, it fires the second weapon only where it scores higher than the first. Each weapon scores by its warhead's [`Verses`](/keys/verses/) value against the target's armor. The score doubles while the target is in that weapon's range and drops to zero while the weapon cannot fire at it. A tie goes to the first slot. An aircraft never fires this slot. [Which weapon the score assumes](/systems/target-selection/#which-weapon-the-score-assumes) gives the full rule, including how a web weapon overrides the scores.
+An aircraft never fires its second weapon. A vehicle, soldier or structure choosing between weapons picks the second when it alone may hit the target's [kind](/systems/target-selection/#target-kinds). When both may hit, each scores by its warhead's [`Verses`](/keys/verses/) against the target's armor, doubled if the target is in range of that weapon. The first weapon wins a tie. [Weapon choice](/systems/target-selection/#which-weapon-the-score-assumes) explains how firing restrictions affect the scores and how web weapons override them.
+
+A structure can keep a target beyond its first weapon's reach when it chooses the second weapon and the target is [in range](/systems/target-selection/#weapon-range) of that weapon.
 
 A [`NeverUse=yes`](/keys/neveruse/) weapon in this slot can extend the [scan radius](/systems/target-selection/#scan-radius) even though the object never fires it.
 

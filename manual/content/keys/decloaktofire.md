@@ -22,4 +22,6 @@ The cloak test is made for the weapon the object chose. A weapon fired along wit
 
 A `DecloakToFire=no` weapon fires whatever the cloak state of its owner, and firing it does not end the cloak or restart the [`CloakDelay`](/keys/cloakdelay/) countdown. The owner's other ways of losing the cloak still apply, so a hidden submarine that is hit still uncloaks.
 
+This setting does not change when an object can start to cloak. A visible object stays visible while reloading or while its target is in range of the [weapon it would fire](/systems/target-selection/#weapon-range).
+
 A human player's object that can cloak by itself does not scan for targets while on the Guard mission, whatever this key says; see [when an object scans](/systems/target-selection/#mission-entry-points).

@@ -1961,6 +1961,12 @@ int TechnoClass::Get_Sight_Bonus(Coord const & coord)
 }
 
 
+bool TechnoClass::In_Range(AbstractClass * target) const
+{
+	return(In_Range(target, What_Weapon_Should_I_Use(target)));
+}
+
+
 /***********************************************************************************************
  * TechnoClass::In_Range -- Determines if specified target is within weapon range.             *
  *                                                                                             *
@@ -2012,6 +2018,12 @@ bool TechnoClass::In_Range(AbstractClass * target, int which) const
 bool TechnoClass::In_Range(Coord const & coord, int which) const
 {
 	return(In_Range(&Map[coord], which));
+}
+
+
+bool TechnoClass::In_Range(Coord const & coord) const
+{
+	return(In_Range(&Map[coord]));
 }
 
 
