@@ -200,7 +200,7 @@ The sweep tests no ownership. A jumpjet reveals its house's objects and its alli
 
 ## Targeting a hidden object
 
-Against a house that neither owns the object nor senses its cell:
+Against a house that neither owns the object nor senses its cell, which for a structure is its center cell:
 
 - threat scans reject it, so nothing acquires it automatically;
 - weapons refuse to fire at it, with one exception described below;

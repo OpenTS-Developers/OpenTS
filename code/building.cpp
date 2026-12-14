@@ -9314,8 +9314,8 @@ void BuildingClass::Compute_CRC(CRCEngine & crc) const
 
 /// <summary>
 /// Determines how visible this building appears.
-/// A cloaked building is hidden outright unless the observer owns it or is sensing the
-/// cell it stands on, and a building part way through cloaking is drawn progressively
+/// A cloaked building is hidden outright unless the observer owns it or is sensing its
+/// center cell, and a building part way through cloaking is drawn progressively
 /// dimmer. Anything not cloaked falls back to the normal object visibility rules.
 /// </summary>
 /// <param name="raw">Should the answer be given for the specified house rather than for
@@ -9328,7 +9328,7 @@ VisualType BuildingClass::Visual_Character(bool raw, HouseClass const * house) c
 		if (TranslucencyLevel > 10) {
 			if (raw) {
 				if (house != NULL) {
-					if (Map[PositionCoord.As_Cell()].Is_Sensed(house)) {
+					if (Map[Center_Coord()].Is_Sensed(house)) {
 						return(VISUAL_SHADOWY);
 					}
 				}
