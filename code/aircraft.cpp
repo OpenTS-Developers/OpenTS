@@ -1566,7 +1566,7 @@ int AircraftClass::Do_MISSION_MOVE_Carryall(void)
 				Mark(MARK_DOWN);
 				IsReadyToCommence = true;
 
-				if (!Cargo.Is_Something_Attached(RTTI_UNIT)) {
+				if (NavCom == nullptr) {
 					Enter_Idle_Mode();
 				}
 			}
