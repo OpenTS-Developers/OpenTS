@@ -112,6 +112,8 @@ Team processing also offers the team-left-map event to every tag on the general 
 
 A tag on the general list that fires on one of these offers gets no further offers from that frame's pass over the list. When firing destroys that tag, the tag listed after it also misses that frame's pass.
 
+A house's list offers each of its tags once per pass. A tag destroyed by firing earlier in the same pass is not offered.
+
 The extra offers for variables, ambient light and the mission timer change nothing for the standing events they name, because every tag on the list is already examined on the elapsed-time offer each frame. Crate collection is the one temporal event these offers name. A crate picked up during a frame is offered to the general list at the start of the next frame.
 
 Flying aircraft never make cell or zone offers. Infantry or a vehicle passing under a bridge does not trigger cell entry for the cells beneath it. Infantry or a vehicle on the bridge does.

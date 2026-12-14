@@ -63,6 +63,7 @@
 #include "state.hh"
 #include "struct.hh"
 #include "super.hh"
+#include "tevent.hh"
 #include "tiberium.hh"
 #include "unit.hh"
 #include "urgency.hh"
@@ -992,6 +993,7 @@ class HouseClass : public AbstractClass
 
 	private:
 		void Silo_Redraw_Check(int oldtib, int oldcap);
+		void Spring_House_Tags(TEventType event);
 		int AI_Building(void);
 		int AI_Unit(void);
 		int AI_Infantry(void);

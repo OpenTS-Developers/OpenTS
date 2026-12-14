@@ -1528,12 +1528,7 @@ void HouseClass::AI(void)
 	**	Try to spring all events attached to this house. The triggers will check
 	**	for themselves if they actually need to be sprung or not.
 	*/
-	for (int index = 0; index < HouseTags.Count(); index++) {
-		if (HouseTags[index]->Spring() && index > 0) {
-			index--;
-			continue;
-		}
-	}
+	Spring_House_Tags(TEVENT_ANY);
 
 #if NEVER
 	/*
@@ -1775,8 +1770,18 @@ void HouseClass::Attacked(BuildingClass * source)
 	**	If there is a trigger event associated with being attacked, process it
 	**	now.
 	*/
-	for (int index = 0; index < HouseTags.Count(); index++) {
-		HouseTags[index]->Spring(TEVENT_ATTACKED);
+	Spring_House_Tags(TEVENT_ATTACKED);
+}
+
+
+// Springs each listed tag once; a tag removed from the list during the pass stays allocated until the frame ends.
+void HouseClass::Spring_House_Tags(TEventType event)
+{
+	std::vector<TagClass *> const tags(HouseTags.begin(), HouseTags.end());
+	for (TagClass * const tag : tags) {
+		if (HouseTags.ID(tag) >= 0) {
+			tag->Spring(event);
+		}
 	}
 }
 
