@@ -359,6 +359,16 @@ bool AbstractClass::In_Air(void) const
 
 
 /// <summary>
+/// Classifies this target for the projectiles that may hit it. Only map cells and objects are
+/// targets; anything else counts as land.
+/// </summary>
+TargetKindType AbstractClass::Target_Kind(void) const
+{
+	return(TARGET_KIND_LAND);
+}
+
+
+/// <summary>
 /// Fetches this object's coordinate.
 /// Defaults to the center coordinate; objects that are located by some other
 /// reference point override this.

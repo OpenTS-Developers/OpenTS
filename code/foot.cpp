@@ -1161,6 +1161,7 @@ void FootClass::Approach_Target(void)
 				if (cellptr->Is_Tile_Destroyable_Cliff()) {
 					Cell cell = Map.Closest_Passable_Cell(cellptr->CellID, Destination_Coord().As_Cell());
 					Assign_Target(&Map[cell]);
+					if (TarCom == NULL) return;
 				}
 			}
 

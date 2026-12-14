@@ -38,6 +38,7 @@
 
 #include "house.hh"
 #include "rtti.hh"
+#include "targetkind.h"
 
 #include "persist.h"
 
@@ -156,6 +157,7 @@ class AbstractClass : public IPersistent
 
 		virtual bool On_Ground(void) const;
 		virtual bool In_Air(void) const;
+		virtual TargetKindType Target_Kind(void) const;
 
 		virtual Coord As_Coord(void) const;
 

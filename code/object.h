@@ -248,6 +248,7 @@ class ObjectClass : public AbstractClass
 		virtual int Sort_Y(void) const;
 		virtual bool On_Ground(void) const override;
 		virtual bool In_Air(void) const override;
+		virtual TargetKindType Target_Kind(void) const override;
 		virtual bool Is_Moving_Onto_Bridge(void) const;
 		virtual bool Occupies_Cells(void) const {return(true);}
 

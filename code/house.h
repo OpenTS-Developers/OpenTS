@@ -733,7 +733,7 @@ class HouseClass : public AbstractClass
 		int Total_Kills(void) const;
 		void Super_Weapon_Handler(void);
 		DiffType Assign_Handicap(DiffType handicap);
-		AbstractClass * Find_Juicy_Target(Coord const & coord) const;
+		AbstractClass * Find_Juicy_Target(TechnoClass const * attacker) const;
 		Cell Where_To_Go(FootClass const * object) const;
 		Cell Zone_Cell(ZoneType zone) const;
 		ZoneType Which_Zone(Coord const & coord) const;

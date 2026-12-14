@@ -7,7 +7,7 @@ when_omitted:
   value: none
 ---
 
-The projectile controls how the shot travels and what it may be aimed at. The weapon controls how hard the shot hits and how often it fires. Homing, arcing, bouncing, burning fuel and whether the shot is drawn at all belong to the named BulletType. So do the [`AA`](/keys/aa/) and [`AG`](/keys/ag/) flags, which decide whether the weapon may fire at objects in the air and on the ground. Those two flags and the [`AV`](/keys/av/) flag also decide [which targets an object scanning for one considers](/systems/target-selection/#what-each-kind-of-object-considers).
+The projectile controls how the shot travels and what it may be aimed at. The weapon controls how hard the shot hits and how often it fires. Homing, arcing, bouncing, burning fuel and whether the shot is drawn at all belong to the named BulletType. So do the [`AA`](/keys/aa/), [`AG`](/keys/ag/), [`AN`](/keys/an/) and [`AS`](/keys/as/) flags, which decide whether the weapon may fire at [targets](/systems/target-selection/#target-kinds) in the air, on land, on water and submerged. Those flags and the [`AV`](/keys/av/) flag also decide [which targets an object scanning for one considers](/systems/target-selection/#what-each-kind-of-object-considers).
 
 ```ini title="rules.ini"
 [MyMissileGun] ; example WeaponType

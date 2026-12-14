@@ -671,6 +671,40 @@ AIWallTowers:
       source: code/side.cpp
       guard: null
     level: SideClass
+AN:
+  key: AN
+  scopes:
+  - applies_to: *id001
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: boolean
+    status: generated
+    _provenance:
+      default_candidate: ''
+      declared_in: BulletTypeClass
+      member: IsAntiSurface
+      source: code/bullettype.cpp
+      guard: null
+    level: BulletTypeClass
+AS:
+  key: AS
+  scopes:
+  - applies_to: *id001
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: boolean
+    status: generated
+    _provenance:
+      default_candidate: 'no'
+      declared_in: BulletTypeClass
+      member: IsAntiSubmerged
+      source: code/bullettype.cpp
+      guard: null
+    level: BulletTypeClass
 AV:
   key: AV
   scopes:
@@ -13553,6 +13587,20 @@ LeptonsPerSightIncrease:
 Level:
   key: Level
   scopes:
+  - applies_to: *id001
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: boolean
+    status: needs_review
+    _provenance:
+      default_candidate: 'no'
+      declared_in: BulletTypeClass
+      member: IsLevel
+      source: code/bullettype.cpp
+      guard: null
+    level: BulletTypeClass
   - applies_to:
     - scenarios
     file: map file
@@ -25346,6 +25394,23 @@ UnderDoorAnim:
       source: code/builtype.cpp
       guard: null
     level: BuildingTypeClass
+Underwater:
+  key: Underwater
+  scopes:
+  - applies_to: *id004
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: boolean
+    status: generated
+    _provenance:
+      default_candidate: 'no'
+      declared_in: TechnoTypeClass
+      member: IsUnderwater
+      source: code/techtype.cpp
+      guard: null
+    level: TechnoTypeClass
 UnitActionLines:
   key: UnitActionLines
   scopes:

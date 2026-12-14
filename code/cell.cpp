@@ -5939,6 +5939,16 @@ Coord CellClass::As_Coord(void) const
 
 
 /// <summary>
+/// Classifies this cell for the projectiles that may hit it: surface on water or beach, land
+/// otherwise.
+/// </summary>
+TargetKindType CellClass::Target_Kind(void) const
+{
+	return(Is_Surface_Land(Land_Type()) ? TARGET_KIND_SURFACE : TARGET_KIND_LAND);
+}
+
+
+/// <summary>
 /// Is the tile on this cell a destroyable cliff?
 /// </summary>
 /// <returns>bool; Is this a cliff face that can be collapsed?</returns>

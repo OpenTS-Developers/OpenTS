@@ -4380,7 +4380,7 @@ ActionType UnitClass::What_Action(ObjectClass const * object, bool disallow_forc
 
 	if (Combat_Damage() < 0 && House->Is_Player_Commanded()) {
 		if (House->Is_Ally(object)) {
-			if (Can_Heal(object) && object != this && object->Not_Underground()) {
+			if (Can_Heal(object) && !May_Never_Hit(object) && object != this && object->Not_Underground()) {
 				if ( object->RTTI != RTTI_AIRCRAFT || Map[object->Center_Coord()].Cell_Building() == NULL) {
 					if (object->HealthRatio < Rule->ConditionGreen) {
 						action = object->RTTI == RTTI_INFANTRY ? ACTION_HEAL : ACTION_GREPAIR;

@@ -34,6 +34,7 @@
 
 #include "abstype.h"
 #include "rgb.h"
+#include "targetkind.h"
 #include "typelist.h"
 
 #include "armor.hh"
@@ -76,6 +77,7 @@ class WeaponTypeClass : public AbstractTypeClass
 		bool Read_INI(CCINIClass const & ini) override;
 		ThreatType Allowed_Threats(void) const;
 		bool Is_Wall_Destroyer(void) const;
+		bool May_Hit(TargetKindType kind) const;
 
 		void Init_Max_Speed(void);
 

@@ -7,6 +7,9 @@ source_files:
   - code/audio/audioevent.h
   - code/unit.cpp
   - code/unittype.cpp
+  - code/techtype.cpp
+  - code/bullettype.cpp
+  - code/techno.cpp
 related:
   - type: using
     id: porting-vinifera-mods
@@ -34,6 +37,22 @@ These rows apply to vehicle types and `[General]` settings copied from Red Alert
 
 | In the Red Alert 2 file | Change for OpenTS |
 | --- | --- |
-| A `Naval=yes` type with `Underwater=yes` or `Organic=yes`, at or above [`ShipSinkingWeight`](/keys/shipsinkingweight/) | Add `Sinks=no` to keep it from sinking. Red Alert 2 never sinks such a type, but OpenTS reads neither key and sinks it. See [`Sinks`](/keys/sinks/). |
+| A `Naval=yes` type with `Organic=yes`, at or above [`ShipSinkingWeight`](/keys/shipsinkingweight/) | Add `Sinks=no` to keep it from sinking. Red Alert 2 never sinks such a type, but OpenTS does not read `Organic=` and sinks it. An [`Underwater=yes`](/keys/underwater/) type needs no edit. See [`Sinks`](/keys/sinks/). |
 | A ship destroyed on a shore cell | No setting restores the Red Alert 2 behavior. Red Alert 2 sinks a ship destroyed on any water or shore tile. OpenTS sinks it only on a cell whose land type is `Water`, and a ship on a beach explodes. |
 | A mod that counts losses or kills, such as through score or mission triggers | No edit needed, but expect lower counts. Red Alert 2 records a sinking ship's loss a second time, with no attacker, when it goes under. OpenTS records it once, when the ship is destroyed. |
+
+### Naval and land targeting
+
+OpenTS does not read `NavalTargeting=` or `LandTargeting=`. When a type sets either key, the debug log gets one line naming the type and the key. What a weapon may hit is set on its projectile instead, with [`AA`](/keys/aa/), [`AG`](/keys/ag/), [`AN`](/keys/an/) and [`AS`](/keys/as/), and the object then picks between its weapons by the [usual scoring](/systems/target-selection/#which-weapon-the-score-assumes). Red Alert 2 picks the weapon by `NavalTargeting=` alone for a target on water.
+
+| In the Red Alert 2 type | Change for OpenTS |
+| --- | --- |
+| `NavalTargeting=0`, or the key omitted | No edit needed. Neither game lets such a weapon hit a submerged target. |
+| `NavalTargeting=1`, as on the destroyer | Leave the first weapon's projectile alone, and give the second weapon's projectile `AS=yes`, `AN=no` and `AG=no`. Red Alert 2 also fires the second weapon at a submarine that has surfaced; OpenTS fires the first one, since a surfaced submarine is a surface target. |
+| `NavalTargeting=2` | Give the first weapon's projectile `AS=yes` and `AN=no`. |
+| `NavalTargeting=5`, as on the submarine | Give the first weapon's projectile `AN=yes` and `AS=yes`. |
+| `NavalTargeting=6` | Give each weapon's projectile `AN=no`. |
+| `LandTargeting=1` | Give each weapon's projectile `AG=no`. With `AN=` omitted, that also stops the weapon hitting targets on water, so add `AN=yes` where the weapon should still hit them. |
+| `NavalTargeting=3` or `4`, as on the giant squid and the Navy SEAL | No setting reproduces these yet. They choose the weapon by whether the target is organic or a hover vehicle. |
+
+A projectile can be shared by several weapons and types. Copy it under a new name before changing it for one type, or the change reaches every weapon that names it. A Red Alert 2 projectile with `Level=yes` flies the same way in OpenTS, but it crosses shore tiles whose cells are water or beach, where Red Alert 2's explodes at the first shore tile: see [`Level`](/keys/level/#scope-bullettype).

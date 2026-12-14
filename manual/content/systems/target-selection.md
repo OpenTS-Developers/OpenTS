@@ -5,6 +5,8 @@ category: combat-targeting
 keys:
   - AA
   - AG
+  - AN
+  - AS
   - AV
   - ComputerBaseDefenseResponse
   - Elite
@@ -38,6 +40,7 @@ keys:
   - TargetStrengthCoefficientDefault
   - TargetZoneScan
   - ThreatPosed
+  - Underwater
   - Verses
   - WebDuration
   - Webby
@@ -77,6 +80,37 @@ Rate=.5
 ```
 
 An object in Harmless is passed over by every scan, does not turn on an attacker, and has its mission serviced about twice a minute. It stays harmless only until an attacker damages it. An object outside a team then returns to its idle mission unless the section also sets [`Zombie=yes`](/keys/zombie/).
+
+## Target kinds
+
+Every target, whether an object or a map cell, is exactly one of four kinds. The projectile of each weapon decides which kinds that weapon may hit.
+
+| Kind | Which targets | Projectile setting that allows a hit |
+| --- | --- | --- |
+| Air | An object in the air: placed on the map and at least one terrain level above the ground below it. A hover vehicle never counts | [`AA=yes`](/keys/aa/) |
+| Submerged | An object that is not in the air, whose type sets [`Underwater=yes`](/keys/underwater/), and that is not fully uncloaked | [`AS=yes`](/keys/as/) |
+| Surface | An object that is neither air nor submerged, stands in a cell whose [land type](/reference/enums/land-type/) is `Water` or `Beach`, and is not on a bridge. Also a map cell whose land type is `Water` or `Beach` | [`AN=yes`](/keys/an/), or [`AG=yes`](/keys/ag/) when `AN=` is omitted |
+| Land | Every other object and map cell, including an object on a bridge deck over water | [`AG=yes`](/keys/ag/) |
+
+An object's cell is the one holding its center. A structure therefore counts by its middle cell, so a structure built on water is a surface target. A tree or other terrain object is an object and follows the same rules. A wall or other overlay is attacked through its map cell, so the cell's land type decides its kind. A vehicle sailing under a high bridge is on the water, not the bridge, and is a surface target.
+
+### When no weapon may hit a target
+
+An armed object treats a target that none of its weapons may hit as if it were not there:
+
+- no automatic scan picks it, and a [base defense call-up](/systems/base-attacked/#which-objects-qualify) passes over the object when the attacker is such a target;
+- pointing at it, or at a map cell of that kind, shows no attack cursor, with or without the force-fire key, and a medic or repair vehicle gets no healing or repair cursor over it. The key keeps its other uses, such as attacking an ally, a tree or a map cell the object may hit;
+- damage from it never makes the object [retaliate](#retaliation);
+- a target given by any means, such as a player's order, a team or a trigger, is dropped at once, and the object's current target is dropped on the frame its kind changes to one the object may not hit, such as an aircraft taking off.
+
+An object counts as armed when either weapon slot holds a weapon. An aircraft fires only its first slot, so only that slot counts for it.
+
+Two kinds of object use a target without firing at it, and the rule does not apply to them for that target:
+
+- a [`HunterSeeker=yes`](/keys/hunterseeker/) object, for every target, because it attacks by flying into it;
+- infantry whose attack on a building becomes a capture or sabotage mission: infantry whose type sets [`Infiltrate=yes`](/keys/infiltrate/), [`C4=yes`](/keys/c4/) or [`Engineer=yes`](/keys/engineer/#scope-infantrytype), against any building, and infantry holding the `C4` ability, against a [`Repairable=yes`](/keys/repairable/) building. Such infantry keeps the building as a target, and its weapons still fire only at what they may hit.
+
+The rule depends only on the target's kind, so a passing refusal, such as reloading, facing, moving, ammunition, an ion storm, low power or a hidden target, does not trigger it. The mission the object is running can still drop a target for such a refusal; a structure on the attack mission, for example, drops a target that is out of range or that it has no ammunition for. [Teams](/systems/ai-team-execution/#members-that-cannot-hit-the-target) do not hand such a target to a member that may not hit it.
 
 ## The five stages
 
@@ -162,7 +196,7 @@ When the mission asks for no particular kind, an infantry or a vehicle fills the
 | --- | --- |
 | [`AV=yes`](/keys/av/) | Vehicles only. `AA` and `AG` on the same projectile add nothing |
 | [`AA=yes`](/keys/aa/) | Aircraft |
-| [`AG=yes`](/keys/ag/) | Infantry, vehicles and buildings |
+| [`AG=yes`](/keys/ag/), [`AN=yes`](/keys/an/) or [`AS=yes`](/keys/as/) | Infantry, vehicles and buildings. An omitted `AN=` counts as the `AG=` value |
 
 An aircraft does not fill the list from its weapons. It takes the ground fill in the next table instead, so the kinds its projectile would add never reach its scans.
 
@@ -214,7 +248,7 @@ The engine tests each candidate against these rows in order and rejects it at th
 | Its type sets [`LegalTarget=no`](/keys/legaltarget/) | |
 | It is an `IsTrain=yes` type and this object is a vehicle thief | |
 | It is a [`Disguised=yes`](/keys/disguised/) infantry | Unless this object's type sets [`DetectDisguise=yes`](/keys/detectdisguise/), or [`AIDetectDisguise=yes`](/keys/aidetectdisguise/) is set and the scanning house is computer-controlled |
-| This object's primary projectile is `AG=no` and the candidate is at ground level | This rejects every ground object, not only landed aircraft. It reads the primary slot even when the secondary would be fired |
+| None of this object's weapons may hit the candidate's [kind](#target-kinds) | See [When no weapon may hit a target](#when-no-weapon-may-hit-a-target) |
 | The scan asked for civilians | |
 | The scan is limited to capturable buildings and this is not a [`Capturable=yes`](/keys/capturable/) building | |
 | A human-owned object outside a team is looking at a building with no primary weapon | Engineers are exempt, and so is a building that can undeploy into a vehicle |
@@ -298,22 +332,21 @@ These adjustments apply after the score is calculated, in this order:
 
 ## Which weapon the score assumes
 
-The effectiveness terms and every range test in the rejection table use the weapon each side would choose against the other. Unless a web weapon is involved, the choice compares the two weapon slots:
+The effectiveness terms and every range test in the rejection table use the weapon each side would choose against the other. Only a slot whose weapon may hit the target's [kind](#target-kinds) takes part, and an aircraft considers only its first slot. When no slot may hit the target, the choice is the primary slot. When one slot may, it is chosen without scoring.
+
+When both slots may hit the target, and no web weapon is involved, the choice compares them:
 
 - Each slot scores its warhead's `Verses` percentage against the target's armor, multiplied by `1000`.
 - The score doubles when the target is within that slot's range.
-- The score is zero when the slot cannot fire at the target at that moment: the target is illegal for it, it is reloading, or something else stops it firing, such as an unpowered building.
+- The score is zero when the slot's firing check gives one of three refusals: the target is illegal for it, the slot is reloading, or the slot cannot fire at all, as for an unpowered building. Other refusals, such as facing, range or ammunition, leave the score as it is.
+- When both scores are zero, both slots are scored again as though both could fire. A reload that holds back both weapons at once therefore does not change the choice.
 - The higher score wins, and a tie goes to the primary slot.
 
-A web weapon replaces those scores. When either slot has a [`Webby=yes`](/keys/webby/) warhead and can fire at the target at that moment, the web slot is chosen against infantry that can be webbed and against most map cells. Infantry can be webbed unless it is [`IsWebImmune=yes`](/keys/iswebimmune/) or immobilized. The other slot is chosen against everything else.
+A web weapon replaces those scores. When either slot has a [`Webby=yes`](/keys/webby/) warhead and can fire at the target at that moment, or both slots were scored again, the web slot is chosen against infantry that can be webbed and against most map cells. Infantry can be webbed unless it is [`IsWebImmune=yes`](/keys/iswebimmune/) or immobilized. The other slot is chosen against everything else.
 
 A target that is not an object, such as a cell, counts as armor class `none`.
 
 The primary slot does not always hold [`Primary`](/keys/primary/). An elite object uses its [`Elite`](/keys/elite/) weapon in that slot, and a building's plugged-in upgrades can replace the weapon in either case; [the elite weapon](/systems/veterancy/#the-elite-weapon) covers both. On this page, "primary weapon" means whatever weapon that slot holds.
-
-:::danger[A web primary with no secondary reads an empty weapon slot]
-When the primary's warhead is `Webby=yes` and the secondary slot is empty, the web rule above picks the empty secondary slot for any target the web weapon can fire at but cannot web. That covers every vehicle and building, a landed aircraft, and every `IsWebImmune=yes` or immobilized infantry. Scoring copes with the empty slot and uses `GuardRange` as the range. The retaliation check does not: when such an object is damaged by something its web weapon can fire at but cannot web, the check reads the warhead of the empty slot, which is an invalid memory access. Give any object with a web primary a secondary weapon.
-:::
 
 ## Picking the winner
 
@@ -335,7 +368,7 @@ Until a ring scan finds an object, it also looks for a wall to attack in each ce
 2. the cell has no overlay, or its overlay type is not [`Wall=yes`](/keys/wall/);
 3. the wall is out of range of the weapon chosen against it;
 4. this object has no primary weapon, or its primary weapon names no warhead;
-5. the primary weapon's projectile sets `AG=no`;
+5. the primary weapon's projectile may not hit the wall's map cell, which for a wall on dry land means `AG=no`;
 6. the primary weapon's warhead is not `Wall=yes`;
 7. the wall has no owner, or belongs to this house or an ally.
 
@@ -355,8 +388,8 @@ Damage is answered without a scan. The engine tests the rows below in order, and
 | The current mission sets [`Retaliate=no`](/keys/retaliate/) | No |
 | The attacker is an ally | No |
 | The object's weapons average zero damage or less, or it has no primary weapon | No |
+| None of the object's weapons may hit the attacker's [kind](#target-kinds) | No |
 | The chosen weapon's `Verses` against the attacker's armor is `0%` | No |
-| The attacker is an aircraft and the chosen weapon's projectile is `AA=no` | No |
 | Human-owned `C4=yes` infantry, or any human-owned object holding the `C4` ability, damaged by a building | No |
 | Human-owned vehicle whose [`DeploysInto`](/keys/deploysinto/) type is [`Artillary=yes`](/keys/artillary/) | No |
 | Human-owned object other than a building, with [`PlayerReturnFire=no`](/keys/playerreturnfire/) in `[CombatDamage]`, outside Guard, Area Guard and Patrol | No |
@@ -377,7 +410,7 @@ A damaged building can also take its attacker as a target directly, without the 
 - the building has a primary weapon whose projectile is not `AA=yes`;
 - the building has no target, or its target is out of range.
 
-The building then targets the attacker, unless the attacker is an aircraft, or the building is human-owned and [`PlayerReturnFire=no`](/keys/playerreturnfire/) is set. In those two cases it turns to a random facing instead.
+The building then targets the attacker, unless none of its weapons may hit the attacker's [kind](#target-kinds), or the building is human-owned and [`PlayerReturnFire=no`](/keys/playerreturnfire/) is set. In those two cases it turns to a random facing instead.
 
 ### Scattering after damage
 
@@ -388,7 +421,7 @@ An object allowed to retaliate still scatters if it ends up with neither a targe
 - [`PlayerScatter=yes`](/keys/playerscatter/) in `[CombatDamage]`;
 - the object holds the `SCATTER` ability.
 
-Retaliating sets a target at once, so this happens only when an allowed retaliation produced no attack. There are two such cases: a `Veinhole=yes` warhead with no veinhole monster to turn on, and a human-owned object whose attacker is beyond both weapon range and the sight range for its rank plus half a cell.
+Retaliating sets a target at once, so this happens only when an allowed retaliation produced no attack. There are three such cases: a `Veinhole=yes` warhead with no veinhole monster to turn on, a veinhole monster that none of the object's weapons may hit, and a human-owned object whose attacker is beyond both weapon range and the sight range for its rank plus half a cell.
 
 An object refused retaliation scatters when **all of** these hold:
 

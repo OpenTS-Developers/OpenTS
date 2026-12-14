@@ -2425,7 +2425,7 @@ ResultType BuildingClass::Take_Damage(int & damage, int distance, WarheadTypeCla
 				!PrimaryWeapon->Bullet->IsAntiAircraft &&
 				(TarCom == NULL || !In_Range(TarCom))) {
 
-				if (source->RTTI != RTTI_AIRCRAFT && (!House->Is_Human_Player() || Rule->IsSmartDefense)) {
+				if (Has_Weapon_That_May_Hit(source) && (!House->Is_Human_Player() || Rule->IsSmartDefense)) {
 					Assign_Target(source);
 				} else {
 
@@ -4247,10 +4247,8 @@ ActionType BuildingClass::What_Action(ObjectClass const * object, bool disallow_
 
 	// Offer the attack only where the weapon could take the shot, CTRL key or not.
 	if (action == ACTION_ATTACK && PrimaryWeapon != NULL) {
-		bool engageable = PrimaryWeapon->Bullet->IsAntiGround
-			|| (object->In_Air() && PrimaryWeapon->Bullet->IsAntiAircraft);
-
-		if (!In_Range((ObjectClass *)object, 0) || !engageable) {
+		// The first slot's range is required too, since Assign_Target and AI drop most targets beyond it.
+		if (!Has_Weapon_That_May_Hit(object) || !In_Range((ObjectClass *)object, 0) || !In_Range((ObjectClass *)object, What_Weapon_Should_I_Use((ObjectClass *)object))) {
 			action = ACTION_NONE;
 		} else if (Class->IsEMPulseCannon || Class->IsLimpetMine) {
 			action = ACTION_NONE;
@@ -4333,7 +4331,7 @@ ActionType BuildingClass::What_Action(Cell const & cell, bool check_fog, bool di
 	**	is held down.
 	*/
 	if (action == ACTION_ATTACK && PrimaryWeapon != NULL) {
-		if (!PrimaryWeapon->Bullet->IsAntiGround) {
+		if (!Has_Weapon_That_May_Hit(&Map[cell])) {
 			action = ACTION_NONE;
 		} else if (Class->IsEMPulseCannon || Class->IsLimpetMine) {
 			action = ACTION_NONE;
@@ -5603,7 +5601,7 @@ int BuildingClass::Do_MISSION_ATTACK(void)
 						} else {
 							if (error == FIRE_OK) {
 								Fire_At(TarCom, 0);
-								if (TarCom != nullptr) {
+								if (TarCom != nullptr && Weapon_May_Hit(TarCom, 1)) {
 									Fire_At(TarCom, 1);
 								}
 								Status = SAM_READY;
@@ -5674,8 +5672,10 @@ int BuildingClass::Do_MISSION_ATTACK(void)
 		case FIRE_OK:
 			if (UpgradeLevel != 0 && Upgrades[0] != NULL) {
 				if (Upgrades[0]->Is_Two_Shooter()) {
-					Fire_At(TarCom, 0);
-					if (TarCom != nullptr) {
+					if (Weapon_May_Hit(TarCom, 0)) {
+						Fire_At(TarCom, 0);
+					}
+					if (TarCom != nullptr && Weapon_May_Hit(TarCom, 1)) {
 						Fire_At(TarCom, 1);
 					}
 				}

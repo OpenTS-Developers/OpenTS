@@ -574,6 +574,7 @@ class CellClass : public AbstractClass
 
 		virtual Coord Center_Coord(void) const override;
 		virtual Coord As_Coord(void) const override;
+		virtual TargetKindType Target_Kind(void) const override;
 
 		bool Is_Cloaked(HouseClass const * house) const;
 		bool Is_Sensed(HouseClass const * house) const;

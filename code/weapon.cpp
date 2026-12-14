@@ -301,7 +301,7 @@ ThreatType WeaponTypeClass::Allowed_Threats(void) const
 	if (Bullet->IsAntiAircraft) {
 		threat = ThreatType(threat | THREAT_AIR);
 	}
-	if (Bullet->IsAntiGround) {
+	if (Bullet->May_Hit(TARGET_KIND_LAND) || Bullet->May_Hit(TARGET_KIND_SURFACE) || Bullet->May_Hit(TARGET_KIND_SUBMERGED)) {
 		threat = ThreatType(threat | THREAT_INFANTRY|THREAT_VEHICLES|THREAT_BOATS|THREAT_BUILDINGS);
 	}
 	return(threat);
@@ -320,6 +320,16 @@ bool WeaponTypeClass::Is_Wall_Destroyer(void) const
 		return(true);
 	}
 	return(false);
+}
+
+
+/// <summary>
+/// Reports whether this weapon may hit a target of the kind given, from its projectile's AA=,
+/// AG=, AN= and AS=. A weapon with no projectile may hit nothing.
+/// </summary>
+bool WeaponTypeClass::May_Hit(TargetKindType kind) const
+{
+	return(Bullet != NULL && Bullet->May_Hit(kind));
 }
 
 

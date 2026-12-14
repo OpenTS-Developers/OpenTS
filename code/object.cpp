@@ -2691,6 +2691,23 @@ bool ObjectClass::In_Air(void) const
 
 
 /// <summary>
+/// Classifies this object for the projectiles that may hit it: air while it is in the air,
+/// land on a bridge, and otherwise surface or land by the cell holding its center, so a
+/// structure is classified by its middle cell.
+/// </summary>
+TargetKindType ObjectClass::Target_Kind(void) const
+{
+	if (In_Air()) {
+		return(TARGET_KIND_AIR);
+	}
+	if (IsOnBridge) {
+		return(TARGET_KIND_LAND);
+	}
+	return(Map[Center_Coord()].Target_Kind());
+}
+
+
+/// <summary>
 /// Fetches the techno type class for this object.
 /// The base object carries no shared type data of its own. Derived techno objects
 /// override this routine so that the TClass property resolves to their type.

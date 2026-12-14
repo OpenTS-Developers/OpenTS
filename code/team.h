@@ -307,6 +307,9 @@ class TeamClass : public AbstractClass
 
 	private:
 
+		bool Any_Member_May_Hit(AbstractClass const * target) const;
+		void Keep_Up_With_Team(FootClass * unit) const;
+
 		/*
 		 * The team mission handlers, one for each TeamMissionType. They are declared in
 		 * the order the enumeration gives them, and the commented out entries mark the

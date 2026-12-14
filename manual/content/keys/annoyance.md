@@ -17,10 +17,10 @@ A team that is under way responds to damage only under **all of** these conditio
 
 If any condition fails, the team does nothing: it neither regroups nor turns on the attacker, whatever this setting says.
 
-When the conditions hold, a team without this setting takes the attacker as its new target. It keeps its current target instead when that target has a primary weapon and either can fire on the team's center or the team has no center. It never switches to an aircraft attacker. With `Annoyance=yes`, the team first drops its center and reforms. It stops running its script, gathers on a newly computed center, and then resumes the script line it was on.
+When the conditions hold, a team without this setting takes the attacker as its new target. It keeps its current target instead when that target has a primary weapon and either can fire on the team's center or the team has no center. It never switches to an aircraft attacker, or to an attacker that no armed member [in formation](/systems/ai-team-execution/#bringing-a-member-into-formation), and no aircraft member, may hit by its [kind](/systems/target-selection/#target-kinds). With `Annoyance=yes`, the team first drops its center and reforms. It stops running its script, gathers on a newly computed center, and then resumes the script line it was on.
 
 :::caution[A reforming team keeps an armed target]
-The regroup comes before the team decides whether to switch targets, and a team with no center keeps a current target that has a primary weapon. A team of this type that is shooting at something armed therefore stops to reform and never turns on its attacker. A team whose current target is unarmed, or that has no target, takes the attacker as its new target, unless the attacker is an aircraft.
+The regroup comes before the team decides whether to switch targets, and a team with no center keeps a current target that has a primary weapon. A team of this type that is shooting at something armed therefore stops to reform and never turns on its attacker. A team whose current target is unarmed, or that has no target, takes the attacker as its new target, unless the attacker is an aircraft or no member may hit it.
 :::
 
 [`Suicide=yes`](/keys/suicide/#scope-teamtype) switches off the whole response to damage, including this setting.

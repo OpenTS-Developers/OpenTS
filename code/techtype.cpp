@@ -26,6 +26,7 @@
 #include "cell.h"
 #include "classids.h"
 #include "combat.h"
+#include "dbgprint.h"
 #include "findmake.h"
 #include "globals.h"
 #include "infatype.h"
@@ -86,6 +87,7 @@ TechnoTypeClass::TechnoTypeClass(char const * ininame, SpeedType speed) :
 	IsRepairable(true),
 	IsRemappable(false),
 	IsCloakable(false),
+	IsUnderwater(false),
 	IsSelfHealing(false),
 	SelfHealingStep(-1),
 	SelfHealingRate(-1),
@@ -635,6 +637,12 @@ bool TechnoTypeClass::Read_INI(CCINIClass const & ini)
 		DamageSmokeOffset = ini.Get_Offset(Name(), "DamageSmokeOffset", DamageSmokeOffset);
 		IsNominal = ini.Get_Bool(Name(), "Nominal", IsNominal);
 		IsCloakable = ini.Get_Bool(Name(), "Cloakable", IsCloakable);
+		IsUnderwater = ini.Get_Bool(Name(), "Underwater", IsUnderwater);
+		for (char const * key : {"NavalTargeting", "LandTargeting"}) {
+			if (ini.Is_Present(Name(), key)) {
+				DebugString("[%s] %s= is not read; AN= and AS= on the projectiles of its weapons replace it.\n", Name(), key);
+			}
+		}
 		IsScanner = ini.Get_Bool(Name(), "Sensors", IsScanner);
 		PipScale = ini.Get_PipScaleType(Name(), "PipScale", PipScale);
 		if (ini.Is_Present(Name(), "MaxPips")) {
@@ -1099,6 +1107,7 @@ void TechnoTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsCrew);
 	stream.Serialize(IsRemappable);
 	stream.Serialize(IsCloakable);
+	stream.Serialize(IsUnderwater);
 	stream.Serialize(IsSelfHealing);
 	stream.Serialize(SelfHealingStep);
 	stream.Serialize(SelfHealingRate);
@@ -1248,6 +1257,7 @@ void TechnoTypeClass::Compute_CRC(class CRCEngine & crc) const
 	crc(IsCrew);
 	crc(IsRemappable);
 	crc(IsCloakable);
+	crc(IsUnderwater);
 	crc(IsSelfHealing);
 	crc(SelfHealingStep);
 	crc(SelfHealingRate);

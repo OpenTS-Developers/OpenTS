@@ -20,6 +20,7 @@ keys:
   - SensorArray
   - Sensors
   - UncloakSound
+  - Underwater
 related:
   - type: system
     id: emp-pulse
@@ -105,6 +106,8 @@ A cloaking field also hides vehicles, infantry and aircraft by a second route. E
 When a computer-owned vehicle finishes hiding, it scatters, so it does not stay where it was last seen. A human-owned vehicle holds its ground.
 
 Attackers lose the object as a target when it starts to hide, and any that picked it up again lose it when it finishes. Two kinds of attacker keep it: one that belongs to the same house, and one whose house senses the cell the object stands on.
+
+Projectiles in flight toward the object lose it at the same two moments, whatever their firer's house senses. A projectile whose type is [`AS=yes`](/keys/as/) keeps an object whose type is [`Underwater=yes`](/keys/underwater/), and a homing one keeps steering at it; [steered flight](/systems/projectile-flight/#steered-flight) says what a projectile does once it has lost its target.
 
 ### Losing a cloak
 
@@ -212,6 +215,8 @@ The weapon test asks two questions: whether the shot would do damage, and whethe
 | **The shot would do no damage** | Goes through | Refused |
 
 Area damage still reaches a hidden object, because it does not check whether anything inside its radius is hidden. The damage also uncloaks the object it lands on.
+
+An object whose type sets [`Underwater=yes`](/keys/underwater/), and that is not in the air, is a [submerged target](/systems/target-selection/#target-kinds) in every state except fully visible, whether or not another house senses it. Only weapons whose projectile sets [`AS=yes`](/keys/as/) may hit it then, and an armed object with no such weapon ignores it even while it is fading and still drawn, apart from the exceptions in [When no weapon may hit a target](/systems/target-selection/#when-no-weapon-may-hit-a-target).
 
 A hidden object also does not block a vehicle's or infantryman's path. The step through its cell costs more (see [losing a cloak](#losing-a-cloak)), and a route that takes that step reveals what is standing there.
 

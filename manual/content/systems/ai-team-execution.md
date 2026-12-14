@@ -222,6 +222,19 @@ Arrival raises the [advance flag](#the-script-cursor) only for a team that is un
 
 [`TransportsReturnOnUnload=yes`](/keys/transportsreturnonunload/) makes this coordinator record a return point for each member that can carry passengers and has none yet. The point is the cell the member stands in on the first move toward a target after the Script last advanced, and it does not follow the member afterward. Each advance clears the record. The [key page](/keys/transportsreturnonunload/) explains what the transport receives.
 
+### Members that cannot hit the target
+
+When the team attacks, a member none of whose weapons may hit the team's current target by its [kind](/systems/target-selection/#target-kinds) is not given that target. An unarmed member is not affected. Such a member, when it is in formation or an aircraft, has no target of its own, is not entering, capturing, sabotaging or deploying to fire, and has none of those orders queued, keeps up with the team instead:
+
+- farther than `Stray` from the team's center and with no destination, it is put on the Move mission and sent to the center;
+- within `Stray`, it is put on the Guard mission, unless it is on Guard or Area Guard already.
+
+On Guard it scans for targets it may hit and attacks one that comes within its guard range. While it has such a target it is left alone, and it rejoins the team once that target is gone. The [team's center](#the-teams-center) is usually the member nearest the current target, so it moves forward with the members that attack.
+
+When at least one member was kept out of the attack this way, the team keeps its target only while a member in formation, or an aircraft member that is not out of ammunition, uses it. A member uses the target when one of its weapons may hit it, or when it uses the target without firing, as a [hunter seeker or a capturing or sabotaging infantry](/systems/target-selection/#when-no-weapon-may-hit-a-target) does. If no member uses it, a team whose target replaced the one its Script gave, such as an object that damaged a member, returns to the Script's target. Any other team moves on to the next line of its Script, as each attack mission's page describes.
+
+When no member was kept out, the team moves on only when it has no member in formation and every aircraft member is armed and out of ammunition, so a team of unarmed members stays on its target.
+
 ## The team's two targets
 
 A team keeps two targets. The **mission target** is what the current Script line asks for. The **current target** is what the members are actually sent against. Damage can override the current target by turning the team on its attacker; see [Answering damage](#answering-damage).

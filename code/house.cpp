@@ -5694,7 +5694,8 @@ Cell HouseClass::Where_To_Go(FootClass const * object) const
  *    Typical of this would be the attack helicopters and the roving attack bands of           *
  *    hunter killers.                                                                          *
  *                                                                                             *
- * INPUT:   coord -- The coordinate of the attacker. Closer targets are given preference.      *
+ * INPUT:   attacker -- The object that will attack. Closer targets are given preference, and  *
+ *                      targets it can never fire at are skipped.                              *
  *                                                                                             *
  * OUTPUT:  Returns with a suitable target to attack.                                          *
  *                                                                                             *
@@ -5703,15 +5704,16 @@ Cell HouseClass::Where_To_Go(FootClass const * object) const
  * HISTORY:                                                                                    *
  *   10/12/1995 JLB : Created.                                                                 *
  *=============================================================================================*/
-AbstractClass * HouseClass::Find_Juicy_Target(Coord const & coord) const
+AbstractClass * HouseClass::Find_Juicy_Target(TechnoClass const * attacker) const
 {
+	Coord const coord = attacker->PositionCoord;
 	UnitClass * best = 0;
 	int value = 0;
 
 	for (int index = 0; index < Units.Count(); index++) {
 		UnitClass * unit = Units[index];
 
-		if (unit && !unit->IsInLimbo && !Is_Ally(unit) && unit->House->Which_Zone(unit) == ZONE_NONE && unit->HeightAGL >= -20 && unit->Cloak != CLOAKED) {
+		if (unit && !unit->IsInLimbo && !Is_Ally(unit) && unit->House->Which_Zone(unit) == ZONE_NONE && unit->HeightAGL >= -20 && unit->Cloak != CLOAKED && !attacker->May_Never_Hit(unit)) {
 			int val = coord.Distance_To(unit->Center_Coord());
 
 			if (unit->Anti_Air()) val *= 2;

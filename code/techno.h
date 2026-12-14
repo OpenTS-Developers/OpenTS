@@ -508,6 +508,12 @@ class TechnoClass :	public RadioClass,
 		virtual int How_Many_Survivors(void) const;
 		virtual void Scatter_Incoming_Infantry(void) const;
 		int What_Weapon_Should_I_Use(AbstractClass * target) const;
+		virtual int Weapon_Slot_Count(void) const;
+		bool Weapon_May_Hit(AbstractClass const * target, int which) const;
+		bool Has_Weapon_That_May_Hit(AbstractClass const * target) const;
+		virtual bool Engages_Without_Firing(AbstractClass const * target) const;
+		bool May_Never_Hit(AbstractClass const * target) const;
+		virtual TargetKindType Target_Kind(void) const override;
 		virtual int Get_Collateral_Damage(void) const;
 		virtual int Get_Z_Adjust(void) const;
 		bool Is_Z_Fudge_Bridge(void) const;
@@ -747,6 +753,9 @@ class TechnoClass :	public RadioClass,
 		 * Event functions triggered by callbacks.
 		 */ 
 		void On_Promoted(bool silent);
+
+	private:
+		void Detach_For_Cloak(void);
 };
 
 inline bool TechnoClass::Is_Allowed_To_Leave_Map(void) const { return(false); }

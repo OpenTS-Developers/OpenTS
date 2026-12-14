@@ -208,6 +208,49 @@ static inline bool _Is_It_Playing(FootClass const * object)
 }
 
 
+bool TeamClass::Any_Member_May_Hit(AbstractClass const * target) const
+{
+	for (FootClass const * member = Member; member != NULL; member = member->Member) {
+		if (_Is_It_Playing(member) && member->Has_Weapon_That_May_Hit(target)) {
+			return(true);
+		}
+	}
+	return(false);
+}
+
+
+/// <summary>
+/// Keeps a member that cannot hit the team's target within the stray distance of the team's
+/// center, guarding when it is there so that it engages what it can hit. A member that has a
+/// target of its own, or is entering, capturing, sabotaging or deploying to fire or has one of
+/// those orders queued, is left alone.
+/// </summary>
+void TeamClass::Keep_Up_With_Team(FootClass * unit) const
+{
+	if (unit->TarCom != NULL || Zone == NULL) {
+		return;
+	}
+
+	auto busy = [unit](MissionType mission) {
+		return(mission == MISSION_ENTER || mission == MISSION_CAPTURE || mission == MISSION_SABOTAGE || (mission == MISSION_UNLOAD && unit->Deploy_To_Fire()));
+	};
+	if (busy(unit->Mission) || busy(unit->MissionQueue)) {
+		return;
+	}
+
+	if (unit->Distance(Zone) > Rule->StrayDistance) {
+		if (unit->NavCom == NULL) {
+			unit->Assign_Mission(MISSION_MOVE);
+			Cell dest = unit->Adjust_Dest(Zone->Center_Coord().As_Cell());
+			unit->Assign_Destination(&Map[dest]);
+		}
+	} else if (unit->Mission != MISSION_GUARD && unit->Mission != MISSION_GUARD_AREA) {
+		unit->Assign_Mission(MISSION_GUARD);
+		unit->Assign_Destination(NULL);
+	}
+}
+
+
 #ifdef _DEBUG
 /***********************************************************************************************
  * TeamClass::Debug_Dump -- Displays debug information about the team.                         *
@@ -1627,7 +1670,7 @@ void TeamClass::Took_Damage(FootClass * , ResultType result, TechnoClass * sourc
 					/*
 					**	Don't change target to aggressor if the aggressor cannot normally be attacked.
 					*/
-					if (source->RTTI == RTTI_AIRCRAFT) {
+					if (source->RTTI == RTTI_AIRCRAFT || !Any_Member_May_Hit(source)) {
 						return;
 					}
 
@@ -1668,6 +1711,7 @@ void TeamClass::Coordinate_Attack(void)
 	if (Target == NULL) {
 		Target = MissionTarget;
 	}
+	bool const overridden = MissionTarget != NULL && Target != MissionTarget;
 
 	/*
 	**	Check if they're attacking a cell.  If the contents of the cell are
@@ -1690,16 +1734,26 @@ void TeamClass::Coordinate_Attack(void)
 
 		TeamMissionClass mission = Script->Get_Current_Mission();
 		bool has_attacker = false;
+		bool has_engaging_member = false;
+		bool skipped_member = false;
 		FootClass * unit = Member;
 		while (unit != NULL) {
 
 			Coordinate_Conscript(unit);
 
 			if (_Is_It_Playing(unit)) {
+				bool engages = false;
 				if (mission.Mission == TMISSION_SPY && unit->RTTI == RTTI_INFANTRY && ((InfantryClass *)unit)->Class->IsCapture) {
 					unit->Assign_Mission(MISSION_CAPTURE);
 					unit->Assign_Target(Target);
+					engages = true;
+				} else if (unit->May_Never_Hit(Target)) {
+					skipped_member = true;
+					Keep_Up_With_Team(unit);
+					unit = unit->Member;
+					continue;
 				} else {
+					engages = unit->Has_Weapon_That_May_Hit(Target) || unit->Engages_Without_Firing(Target);
 					if (unit->Mission != MISSION_ATTACK && unit->Mission != MISSION_ENTER && unit->Mission != MISSION_CAPTURE && (unit->Mission != MISSION_UNLOAD || !unit->Deploy_To_Fire())) {
 						unit->Transmit_Message(RADIO_OVER_OUT);
 						unit->Assign_Mission(MISSION_ATTACK);
@@ -1714,12 +1768,22 @@ void TeamClass::Coordinate_Attack(void)
 
 				if (unit->RTTI != RTTI_AIRCRAFT || unit->PrimaryWeapon == NULL || unit->Ammo > 0) {
 					has_attacker = true;
+					has_engaging_member = has_engaging_member || engages;
 				}
 			}
 
 			unit = unit->Member;
 		}
-		if (!has_attacker) {
+
+		// Unarmed members keep the team on a target only when no member had to be skipped, and a
+		// target that replaced the mission target gives way to it again.
+		if (skipped_member && !has_engaging_member) {
+			if (overridden) {
+				Target = MissionTarget;
+			} else {
+				IsNextMission = true;
+			}
+		} else if (!has_attacker) {
 			IsNextMission = true;
 		}
 	}
@@ -3004,7 +3068,7 @@ void TeamClass::TMission_HOUND_DOG(TeamMissionClass * mission, bool)
 					unit->Assign_Target(NULL);
 				}
 				if (trgt->TarCom != NULL) {
-					if (!unit->Locomotion->Is_Moving() && unit->Is_Weapon_Equipped() && unit->Mission == MISSION_GUARD) {
+					if (!unit->Locomotion->Is_Moving() && unit->Is_Weapon_Equipped() && unit->Mission == MISSION_GUARD && !unit->May_Never_Hit(trgt->TarCom)) {
 						unit->Assign_Mission(MISSION_ATTACK);
 						unit->Assign_Target(trgt->TarCom);
 					}
