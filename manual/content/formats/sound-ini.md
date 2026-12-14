@@ -94,9 +94,6 @@ The keys and the flag names in [`Type=`](/keys/type/#scope-sounds) and [`Control
 
 The sound files shipped with Tiberian Sun and Firestorm read without changes. Their sound sections set at most `Priority=`. An integer priority is kept as written, so a sound with a higher number still wins a voice over one with a lower number. Every other key takes its default. Each shipped sound is therefore a one-shot at full volume, with up to three copies playing at once. When it plays at a place on the map, it fades out over the 28 cells beyond the edge of the view.
 
-Sections copied from a Yuri's Revenge file also read, with two differences:
-
-- `Volume=1` is full volume, where Yuri's Revenge reads it as one percent.
-- A `Delay=` number without a decimal point is in milliseconds. Write a delay in seconds with a decimal point, such as `Delay=5.0 15.0`.
+Sections copied from a Yuri's Revenge file also read. [Porting Red Alert 2 settings](/using/porting-red-alert-2-settings/#soundini) lists the values that need an edit.
 
 A `Volume=` above 1 written for an earlier OpenTS release now reads as a percentage; [`Volume=`](/keys/volume/#scope-sounds) explains what to change.

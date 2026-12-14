@@ -5803,6 +5803,27 @@ bool CellClass::Is_Tile_Ice(void) const
 
 
 /// <summary>
+/// Does an occupier keep this cell from freezing over? A vehicle that cannot drive on ice does,
+/// and so does part of a WaterBound structure.
+/// </summary>
+bool CellClass::Blocks_Ice_Growth(void) const
+{
+	for (ObjectClass const * occupier = Cell_Occupier(); occupier != NULL; occupier = occupier->Next) {
+		if (occupier->RTTI == RTTI_UNIT) {
+			if (Rule->Ground[LAND_ICE].Cost[static_cast<UnitClass const *>(occupier)->Class->Speed] == 0) {
+				return(true);
+			}
+		} else if (occupier->RTTI == RTTI_BUILDING) {
+			if (static_cast<BuildingClass const *>(occupier)->Class->Speed == SPEED_FLOAT) {
+				return(true);
+			}
+		}
+	}
+	return(false);
+}
+
+
+/// <summary>
 /// Is the tile on this cell part of a road bridge?
 /// </summary>
 /// <returns>bool; Is this a bridge tile?</returns>

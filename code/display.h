@@ -287,7 +287,7 @@ class DisplayClass: public MapClass
 				TacticalClass(void) : GadgetClass(0,0,0,0,LEFTPRESS|LEFTRELEASE|LEFTHELD|LEFTUP|RIGHTPRESS|RIGHTRELEASE|RIGHTHELD,true) {};
 
 			protected:
-				virtual int Action(unsigned flags, KeyNumType & key);
+				virtual int Action(unsigned flags, KeyNumType & key) override;
 		};
 		friend class TacticalClass;
 

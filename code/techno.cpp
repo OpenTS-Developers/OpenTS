@@ -291,6 +291,7 @@ TechnoClass::TechnoClass(HouseClass * house) :
 	TargetingLaserTimer(),
 	SinkingYOffset(0),
 	IsSinking(false),
+	IsSinkingFromDeath(false),
 	IsNeedingRescue(false),
 	SightIncrease(0),
 	IsTeamRecruitable(true),
@@ -3541,7 +3542,15 @@ FireErrorType TechnoClass::Can_Fire(AbstractClass * target, int which) const
 		return(FIRE_ILLEGAL);
 	}
 
+	if (IsSinking) {
+		return(FIRE_ILLEGAL);
+	}
+
 	TechnoClass const * techno = Dynamic_Cast<TechnoClass const *>((AbstractClass const *)target);
+	if (techno != NULL && techno->IsSinking) {
+		return(FIRE_ILLEGAL);
+	}
+
 	CellClass * cellptr = &Map[target->Center_Coord()];
 	WeaponTypeClass const * weapon;
 	WeaponTypeClass const * other_weapon;
@@ -3740,6 +3749,8 @@ void TechnoClass::Assign_Target(AbstractClass * target)
 			*/
 			ObjectClass * object = As_Object(target);
 			if (object != NULL && (object->IsActive == false || object->Strength == 0)) {
+				target = NULL;
+			} else if (object != NULL && object->Is_Foot() && static_cast<FootClass *>(object)->IsSinking) {
 				target = NULL;
 			}
 		}
@@ -3972,6 +3983,16 @@ BulletClass * TechnoClass::Fire_At(AbstractClass * target, int which)
 	**	Perform a quick legality check to see if firing can occur.
 	*/
 	if (Debug_Map || target == NULL) {
+		return(NULL);
+	}
+
+	if (weapon->IsSuicide) {
+		if (weapon->IsDeleteOnSuicide) {
+			Delete_Me();
+		} else {
+			int damage = TClass->MaxStrength;
+			Take_Damage(damage, 0, Rule->C4Warhead, nullptr, true);
+		}
 		return(NULL);
 	}
 
@@ -5003,8 +5024,17 @@ void TechnoClass::Set_Owner(HouseClass * newowner)
  *=============================================================================================*/
 ResultType TechnoClass::Take_Damage(int & damage, int distance, WarheadTypeClass const * warhead, TechnoClass * source, bool forced, bool no_crew)
 {
+	if (!Should_Take_Damage(source, warhead)) {
+		return(RESULT_NONE);
+	}
+
 	UnitClass const * unit = dynamic_cast<UnitClass const *>(this);
 	if (unit != nullptr && unit->DeathCounter >= 0) {
+		return(RESULT_NONE);
+	}
+
+	// A vehicle sinking after its destruction keeps one point of strength and must not be destroyed again.
+	if (IsSinkingFromDeath) {
 		return(RESULT_NONE);
 	}
 
@@ -8060,11 +8090,6 @@ int TechnoClass::Anti_Infantry(void) const
  *                                                                                             *
  *    This routine will reveal the map around this object.                                     *
  *                                                                                             *
- * INPUT:   incremental -- This parameter can enable a more efficient map reveal logic.        *
- *                         If it is absolutely known that the object has only moved one        *
- *                         cell from its previous location that it performed a Look() at,      *
- *                         then set this parameter to TRUE. It will only perform the look      *
- *                         check on the perimeter cells.                                       *
  *                                                                                             *
  * OUTPUT:  none                                                                               *
  *                                                                                             *
@@ -8073,7 +8098,7 @@ int TechnoClass::Anti_Infantry(void) const
  * HISTORY:                                                                                    *
  *   03/14/1996 JLB : Created.                                                                 *
  *=============================================================================================*/
-void TechnoClass::Look(bool incremental, bool dontmap)
+void TechnoClass::Look(bool dontmap)
 {
 	if (IsInLimbo) {
 		return;
@@ -8081,20 +8106,17 @@ void TechnoClass::Look(bool incremental, bool dontmap)
 
 	if (IsLocked && (!House->Class->IsMultiplayPassive || Session.Type == GAME_NORMAL)) {
 		int sight_increase = 10 * (Get_Coord().Z / Rule->LeptonsPerSightIncrease);
-		if (sight_increase > SightIncrease) {
-			incremental = false;
-		}
 		SightIncrease = sight_increase;
 
 		int sight_range = Get_Sight_Range_Total(true);
 
 		if (sight_range) {
-			Map.Sight_From(PositionCoord, sight_range, House, incremental, dontmap);
+			Map.Sight_From(PositionCoord, sight_range, House, dontmap);
 
 			for (int index = 0; index < Houses.Count(); index++) {
 				HouseClass * limpet_owner = Houses[index];
 				if (limpet_owner != House && LimpetType[limpet_owner]) {
-					Map.Sight_From(PositionCoord, sight_range, limpet_owner, incremental, dontmap);
+					Map.Sight_From(PositionCoord, sight_range, limpet_owner, dontmap);
 				}
 			}
 		}
@@ -8166,7 +8188,17 @@ void TechnoClass::Rocking_AI(void)
 	bool sideways_was_negative = AngleRotatedSideways < -0.00002;
 
 	if (IsSinking) {
-		if (AngleRotatedForwards < (float)DEG_TO_RAD(45)) {
+		if (IsSinkingFromDeath) {
+			float pitch = AngleRotatedForwards < 0.0f ? -AngleRotatedForwards : AngleRotatedForwards;
+			if (pitch < (float)DEG_TO_RAD(45)) {
+				FacingType facing = PrimaryFacing.Current().As_Dir8();
+				if (facing != FACING_N && facing <= FACING_SW) {
+					AngleRotatedForwards += 0.01;
+				} else {
+					AngleRotatedForwards -= 0.01;
+				}
+			}
+		} else if (AngleRotatedForwards < (float)DEG_TO_RAD(45)) {
 			AngleRotatedForwards += 0.03;
 		}
 		return;
@@ -8386,6 +8418,7 @@ void TechnoClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(SoundRandomSeed);
 	stream.Serialize(SinkingYOffset);
 	stream.Serialize(IsSinking);
+	stream.Serialize(IsSinkingFromDeath);
 	stream.Serialize(IsNeedingRescue);
 	stream.Serialize(IsUseless);
 	stream.Serialize(IsTickedOff);
@@ -8481,6 +8514,7 @@ void TechnoClass::Compute_CRC(CRCEngine & crc) const
 	crc(IsBurstResetPending);
 	crc((int)BurstResetTimer);
 	crc(IsSinking);
+	crc(IsSinkingFromDeath);
 	crc(IsNeedingRescue);
 	crc(IsUseless);
 	crc(IsTickedOff);
@@ -8874,7 +8908,7 @@ int TechnoClass::Apparent_Brightness(int brightness) const
 bool TechnoClass::Is_Radar_Visible(DetectedType & detected) const
 {
 	TechnoTypeClass const * ttype = TClass;
-	if (!ttype->IsInvisible) {
+	if (!ttype->IsInvisible && !IsSinking) {
 		if (ttype->IsRadarVisible) {
 			return(true);
 		}
@@ -9305,4 +9339,23 @@ int TechnoClass::Get_Sight_Range_Total(bool calculate_height) const
 	}
 
 	return sight_range;
+}
+
+
+/// <summary>
+/// Returns whether the warhead's alliance filter allows this object's strength to change.
+/// </summary>
+bool TechnoClass::Should_Take_Damage(const TechnoClass* source, const WarheadTypeClass* warhead)
+{
+	if (source == nullptr || warhead == nullptr) {
+		return true;
+	}
+
+	if (!warhead->IsAffectsAllies) {
+		if (source->House->Is_Ally(House)) {
+			return false;
+		}
+	}
+
+	return true;
 }

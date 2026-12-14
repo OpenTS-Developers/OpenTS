@@ -692,15 +692,21 @@ class RulesClass
 
 		/*
 		 * This is the weight at which a vehicle breaks clean through the ice instead of
-		 * merely cracking it, sinking and taking itself out of the game.
+		 * merely cracking it. A vehicle that cannot swim sinks with the ice it breaks.
 		 */
 		double IceBreakingWeight;
+
+		// A naval vehicle at or above this weight sinks when destroyed on water, unless its type sets Sinks=.
+		double ShipSinkingWeight;
 
 		/*
 		 * These are the sound effects that cracking ice may play, one of which is picked
 		 * at random each time a cell cracks.
 		 */
 		TypeList<int> IceCrackSounds;
+
+		// IceBreakSounds=: one is picked at random each time ice breaks; IceCrackSounds is used while this is empty.
+		TypeList<int> IceBreakSounds;
 
 		/*
 		 * This controls whether ground lying against the back of a cliff is treated as
@@ -755,6 +761,9 @@ class RulesClass
 		 * This is the sound effect played as an object cloaks or reappears.
 		 */
 		VocType CloakSound;
+
+		// A vehicle whose type sets no SinkingSound= plays this as it starts to sink.
+		VocType SinkingSound;
 
 		/*
 		 * This is the sound effect played when a building or unit is sold back for a

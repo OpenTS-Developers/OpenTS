@@ -452,7 +452,9 @@ RulesClass::RulesClass(void) :
 	RevealTriggerRadius(5),
 	IceCrackingWeight(2),
 	IceBreakingWeight(4),
+	ShipSinkingWeight(3.0),
 	IceCrackSounds(),
+	IceBreakSounds(),
 	CliffBackImpassability(0),
 	VeteranRatio(10),
 	VeteranCombat(1),
@@ -462,6 +464,7 @@ RulesClass::RulesClass(void) :
 	VeteranROF(1),
 	VeteranCap(1),
 	CloakSound(VOC_NONE),
+	SinkingSound(VOC_NONE),
 	SellSound(VOC_NONE),
 	GameClosed(VOC_NONE),
 	IncomingMessage(VOC_NONE),
@@ -955,6 +958,7 @@ bool RulesClass::Audio_Visual_Rules(CCINIClass const & ini)
 		ScrollMultiplier = ini.Get_Float(AUDIOVISUAL, "ScrollMultiplier", ScrollMultiplier);
 		ShakeScreen = ini.Get_Int(AUDIOVISUAL, "ShakeScreen", ShakeScreen);
 		CloakSound = ini.Get_VocType(AUDIOVISUAL, "CloakSound", CloakSound);
+		SinkingSound = ini.Get_VocType(AUDIOVISUAL, "SinkingSound", SinkingSound);
 		SellSound = ini.Get_VocType(AUDIOVISUAL, "SellSound", SellSound);
 		GameClosed = ini.Get_VocType(AUDIOVISUAL, "GameClosed", GameClosed);
 		IncomingMessage = ini.Get_VocType(AUDIOVISUAL, "IncomingMessage", IncomingMessage);
@@ -1020,6 +1024,7 @@ bool RulesClass::Audio_Visual_Rules(CCINIClass const & ini)
 
 		IceCrackSounds.Clear();
 		IceCrackSounds = ini.Get_VocType_List(ini, AUDIOVISUAL, "IceCrackSounds", IceCrackSounds);
+		IceBreakSounds = ini.Get_VocType_List(ini, AUDIOVISUAL, "IceBreakSounds", IceBreakSounds);
 
 		AmbientLightChangeRate = ini.Get_Float(AUDIOVISUAL, "AmbientChangeRate", AmbientLightChangeRate);
 		AmbientLightChangeStep = ini.Get_Float(AUDIOVISUAL, "AmbientChangeStep", AmbientLightChangeStep);
@@ -1258,6 +1263,7 @@ bool RulesClass::General(CCINIClass const & ini)
 		CloakingStages = ini.Get_Int(GENERAL, "CloakingStages", CloakingStages);
 		IceCrackingWeight = ini.Get_Float(GENERAL, "IceCrackingWeight", IceCrackingWeight);
 		IceBreakingWeight = ini.Get_Float(GENERAL, "IceBreakingWeight", IceBreakingWeight);
+		ShipSinkingWeight = ini.Get_Float(GENERAL, "ShipSinkingWeight", ShipSinkingWeight);
 		CliffBackImpassability = ini.Get_Int(GENERAL, "CliffBackImpassability", CliffBackImpassability);
 		PlacementDelay = ini.Get_Float(GENERAL, "PlacementDelay", PlacementDelay);
 		if (ini.Is_Present(GENERAL, "AISharedQueues")) {
@@ -2405,7 +2411,9 @@ void RulesClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(RevealTriggerRadius);
 	stream.Serialize(IceCrackingWeight);
 	stream.Serialize(IceBreakingWeight);
+	stream.Serialize(ShipSinkingWeight);
 	stream.Serialize(IceCrackSounds);
+	stream.Serialize(IceBreakSounds);
 	stream.Serialize(CliffBackImpassability);
 	stream.Serialize(VeteranRatio);
 	stream.Serialize(VeteranCombat);
@@ -2415,6 +2423,7 @@ void RulesClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(VeteranROF);
 	stream.Serialize(VeteranCap);
 	stream.Serialize(CloakSound);
+	stream.Serialize(SinkingSound);
 	stream.Serialize(SellSound);
 	stream.Serialize(GameClosed);
 	stream.Serialize(IncomingMessage);
@@ -3027,6 +3036,7 @@ void RulesClass::Compute_CRC(CRCEngine & crc, std::vector<StateHash::Checkpoint>
 	crc(CloakingStages);
 	crc(IceCrackingWeight);
 	crc(IceBreakingWeight);
+	crc(ShipSinkingWeight);
 	crc((int)CliffBackImpassability);
 	crc(PlacementDelay);
 	for (bool shared : AISharedQueues) {

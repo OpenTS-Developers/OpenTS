@@ -36,7 +36,7 @@ class UIRmlViewClass : public Rml::EventListener, public UIViewClass
 {
 	public:
 		UIRmlViewClass(UIPresenterClass & presenter, char const * document, char const * model);
-		virtual ~UIRmlViewClass(void);
+		virtual ~UIRmlViewClass(void) override;
 
 		bool Prepare(Rml::Context & context);
 		virtual bool Prepare(UIShellClass & shell) override;

@@ -2241,6 +2241,10 @@ ResultType BuildingClass::Take_Damage(int & damage, int distance, WarheadTypeCla
 	ResultType res = RESULT_NONE;
 	int i;
 
+	if (!Should_Take_Damage(source, warhead)) {
+		return(RESULT_NONE);
+	}
+
 	if (this != source /*&& !Class->IsInsignificant*/) {
 
 		float healthratio = HealthRatio;
@@ -5599,7 +5603,9 @@ int BuildingClass::Do_MISSION_ATTACK(void)
 						} else {
 							if (error == FIRE_OK) {
 								Fire_At(TarCom, 0);
-								Fire_At(TarCom, 1);
+								if (TarCom != nullptr) {
+									Fire_At(TarCom, 1);
+								}
 								Status = SAM_READY;
 							}
 						}
@@ -5669,7 +5675,9 @@ int BuildingClass::Do_MISSION_ATTACK(void)
 			if (UpgradeLevel != 0 && Upgrades[0] != NULL) {
 				if (Upgrades[0]->Is_Two_Shooter()) {
 					Fire_At(TarCom, 0);
-					Fire_At(TarCom, 1);
+					if (TarCom != nullptr) {
+						Fire_At(TarCom, 1);
+					}
 				}
 			} else {
 				Fire_At(TarCom, primary);

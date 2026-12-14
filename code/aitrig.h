@@ -58,7 +58,7 @@ class AITriggerTypeClass : public AbstractTypeClass
 
 	public:
 		AITriggerTypeClass(const char *name = NULL);
-		~AITriggerTypeClass(void);
+		~AITriggerTypeClass(void) override;
 
 		virtual ClassID Class_ID(void) const override;
 

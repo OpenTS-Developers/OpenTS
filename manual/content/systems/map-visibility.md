@@ -69,7 +69,7 @@ AllowShroudedSubteranneanMoves=no
 AttackingAircraftSightRange=8   ; cells a human player's aircraft reveals when it fires near shroud
 LeptonsPerSightIncrease=25      ; leptons of height per 10 percent of extra sight
 RevealByHeight=yes
-RevealTriggerRadius=7           ; cells the Reveal around waypoint action uncovers
+RevealTriggerRadius=7           ; default radius in cells for the Reveal around waypoint action
 VeteranSight=.5                 ; a SIGHT veteran's sight range is multiplied by one more than this
 FlashFrameTime=4                ; frames between flashes of a damaged object's radar blip
 RadarCombatFlashTime=30         ; frames a damaged object's radar blip keeps flashing
@@ -138,23 +138,19 @@ Each multiplication drops any fraction, so the range stays a whole number of cel
 
 A positive rank-specific sight value prevents an aircraft from using the fog-only behavior described below.
 
-:::caution[Sight range is capped at ten cells]
-A look reaches at most ten cells, whatever the range for the rank, the height bonus and the `SIGHT` multiplier produce. Any range above ten has no further effect.
-:::
-
 :::danger[Keep LeptonsPerSightIncrease above zero]
 `LeptonsPerSightIncrease=0` crashes the game with a division by zero as soon as the first vehicle, infantryman, aircraft or structure is placed.
 :::
 
 ### The scan
 
-A look is centered on the cell the looker is drawn over, not the cell it occupies. If that cell lies outside the playfield, the look reveals nothing. Otherwise it covers a disc: every playfield cell whose straight-line distance from the center is within the sight range. The test uses the playfield, not the smaller playable area, so a look can reveal cells in the map border.
+A look centers on the cell the object is drawn over. If that cell lies outside the playfield, the look reveals nothing. A look can reach cells in the map border outside the playable area.
 
-With [`RevealByHeight=yes`](/keys/revealbyheight/), high ground can block a cell in the disc. For each cell, the game checks the ground height of one probe cell. The cell is revealed only if the probe's ground is no more than three height levels above the looker. To find the probe, take the cell's position relative to the cell the looker stands on, move two cells down the screen, then one cell toward the looker.
+The scan covers an octagon. Count the cells from the center along each map axis. Add the larger count to half the smaller count, rounding down. The scan includes a cell if the result is at most the sight range. For example, a cell 8 steps along one axis and 6 along the other requires a range of `8 + 6 / 2 = 11`.
+
+With [`RevealByHeight=yes`](/keys/revealbyheight/), high ground can block a cell within range. For each cell, the game checks the ground height of one probe cell. The cell is revealed only if the probe's ground is no more than three height levels above the looker. To find the probe, take the cell's position relative to the cell the looker stands on, move two cells down the screen, then one cell toward the looker.
 
 Only that probe is checked. Ground between the looker and the cell is not examined, and no setting changes the three-level limit.
-
-With `RevealByHeight=no`, a vehicle or infantryman that has moved one cell rescans only the outer three rings of its disc. With `RevealByHeight=yes`, every look scans the whole disc.
 
 ### Who looks, and when
 
@@ -206,7 +202,7 @@ The mark is recomputed from the spied house's remaining radar structures when a 
 
 These trigger actions and this team mission reveal ground for every human player:
 
-- [Reveal around waypoint...](/mapping/actions/taction-reveal-some/) reveals [`RevealTriggerRadius`](/keys/revealtriggerradius/) cells around a waypoint, with the height test.
+- [Reveal around waypoint...](/mapping/actions/taction-reveal-some/) reveals a radius of cells around a waypoint. The action line can set the radius and skip the height test; when it leaves the radius at `0` or below, the action uses [`RevealTriggerRadius`](/keys/revealtriggerradius/).
 - [Reveal zone of waypoint...](/mapping/actions/taction-reveal-zone/) reveals two cells around every playable-area cell that shares the waypoint's crusher [movement zone](/glossary/#movement-zone), with the height test.
 - [Reveal all map](/mapping/actions/taction-reveal-all/) lifts both covers from every cell of the playfield.
 - [Reveal map](/mapping/missions/tmission-reveal/) lifts the shroud only and leaves the fog.

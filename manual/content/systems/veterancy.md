@@ -79,7 +79,7 @@ A kill gives no experience if the defeated owner considers the killer an ally. S
 Destroying a transport also awards experience for each passenger killed inside it. Crushing an object counts as a kill for the vehicle that crushed it.
 
 :::note[Capturing awards no experience]
-Capturing an object gives score points equal to its cost, but no experience. Selling a building or losing an object by sinking gives neither score points nor experience to anyone.
+Capturing an object gives score points equal to its cost, but no experience. Selling a building or losing a vehicle through ice gives neither score points nor experience to anyone. A vehicle that [sinks after being destroyed](/keys/sinks/) rewards its attacker as any other kill does.
 :::
 
 Experience does not decrease over time, and changing owners does not reset it.
@@ -196,7 +196,7 @@ Sonic weapons and weapons using fire particles receive no firepower bonus. Sonic
 
 A type can give its veterans and elites their own sight ranges. [`VeteranSight`](/keys/veteransight/#scope-aircrafttype) in the type's section replaces [`Sight=`](/keys/sight/) for its veterans, and [`EliteSight`](/keys/elitesight/) replaces both for its elites. Only a positive value takes effect. An elite whose type leaves `EliteSight` unset or non-positive uses the type's `VeteranSight` when that is positive, and `Sight=` otherwise.
 
-The `SIGHT` ability then multiplies whichever range applies, after the height bonus that only vehicles, infantry and structures get. [Sight range](/systems/map-visibility/#sight-range) gives the full calculation and the ten-cell cap.
+The `SIGHT` ability then multiplies whichever range applies, after the height bonus that only vehicles, infantry and structures get. [Sight range](/systems/map-visibility/#sight-range) gives the full calculation.
 
 ### The elite weapon
 

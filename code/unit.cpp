@@ -433,7 +433,6 @@ void UnitClass::Tunnel_AI(void)
 				Scatter(Coord(0, 0, 0), true, true);
 			}
 
-			IsPlanningToLook = true;
 			Per_Cell_Process(PCP_END);
 			Set_Speed(1);
 
@@ -505,7 +504,20 @@ void UnitClass::AI(void)
 	}
 	BASECLASS::AI();
 
-	if (IsSinking) {
+	if (IsSinking && IsSinkingFromDeath) {
+		PositionCoord = PositionCoord - Coord(0, 0, 5);
+
+		if (HeightAGL < -400) {
+			Delete_Me();
+			return;
+		}
+
+		if ((Frame & 3) == 0 && Rule->Wake != NULL) {
+			int y = Random_Pick(-170, 170);
+			int x = Random_Pick(-170, 170);
+			new AnimClass(Rule->Wake, PositionCoord + Coord(x, y, -HeightAGL));
+		}
+	} else if (IsSinking) {
 		static Coord _sink_coords[] = {
 			Coord( 0, -1, 0),
 			Coord( 1, -1, 0),
@@ -1346,6 +1358,31 @@ bool UnitClass::Unlimbo(Coord const & coord, Dir256 dir)
 }
 
 
+/// <summary>
+/// Starts the vehicle sinking and stuns it; the sinking sounds play only on the first call. A
+/// vehicle sinking through ice is counted as a loss when it goes under, a destroyed one is not.
+/// </summary>
+/// <param name="destroyed">Was the vehicle destroyed?</param>
+void UnitClass::Start_Sinking(bool destroyed)
+{
+	if (!IsSinking) {
+		if (Class->VoiceSinking != VOC_NONE) {
+			Sound_Effect(Class->VoiceSinking, Get_Coord());
+		}
+		VocType const sound = Class->SinkingSound != VOC_NONE ? Class->SinkingSound : Rule->SinkingSound;
+		if (sound != VOC_NONE) {
+			Sound_Effect(sound, Get_Coord());
+		}
+	}
+
+	IsSinking = true;
+	if (destroyed) {
+		IsSinkingFromDeath = true;
+	}
+	Stun();
+}
+
+
 /***********************************************************************************************
  * UnitClass::Take_Damage -- Inflicts damage points on a unit.                                 *
  *                                                                                             *
@@ -1416,7 +1453,13 @@ ResultType UnitClass::Take_Damage(int & damage, int distance, WarheadTypeClass c
 			IsActive = true;
 		} else {
 			Death_Announcement(source);
-			if (warhead == Rule->FirestormWarhead) {
+
+			bool const sink = Class->Sinks_When_Destroyed() && !IsOnBridge && Map[Get_Coord()].Land_Type() == LAND_WATER;
+			if (sink) {
+				Strength = 1;
+				IsActive = true;
+				Start_Sinking(true);
+			} else if (warhead == Rule->FirestormWarhead) {
 				int count = 7 + abs(Scen->RandomNumber % 3);
 				while (count > 0) {
 					ParticleSystemClass * partsys = new ParticleSystemClass(Rule->DefaultFirestormExplosionSystem, Center_Coord(), NULL, this);
@@ -1559,7 +1602,9 @@ ResultType UnitClass::Take_Damage(int & damage, int distance, WarheadTypeClass c
 			/*
 			**	Finally, delete the vehicle.
 			*/
-			Delete_Me();
+			if (!sink) {
+				Delete_Me();
+			}
 		}
 
 	} else {
@@ -2304,30 +2349,23 @@ void UnitClass::Per_Cell_Process(PCPType why)
 			return;
 		}
 
-		/*
-		**	The unit performs looking around at this time. If the
-		**	unit moved further than one square during the last track
-		**	move, don't do an incremental look. Do a full look around
-		**	instead.
-		*/
-		if (IsPlanningToLook) {
-			IsPlanningToLook = false;
-			Look(false);
-		} else {
-			Look(true);
-		}
+		Look();
 
 		bool broke_ice = false;
 		if (TheaterClass::As_Reference(Scen->Theater).IsIceGrowth) {
 			Map.DirtyIceCells.Clear();
-			if (Class->Weight >= Rule->IceBreakingWeight) {
-				broke_ice = Map.Break_Ice(&Map[(Coord const &)PositionCoord], this);
-			} else if (Class->Weight >= Rule->IceCrackingWeight) {
-				broke_ice = Map.Crack_Ice(&Map[(Coord const &)PositionCoord], this);
+			CellClass * cellptr = &Map[(Coord const &)PositionCoord];
+			// A ship leaves ice alone unless its type is an icebreaker.
+			bool const ship = Class->MZone == MZONE_WATER || Class->MZone == MZONE_WATER_BEACH;
+			if (Class->IsIcebreaker || (!ship && Class->Weight >= Rule->IceBreakingWeight)) {
+				broke_ice = Map.Break_Ice(cellptr, this);
+			} else if (!ship && Class->Weight >= Rule->IceCrackingWeight) {
+				broke_ice = Map.Crack_Ice(cellptr, this);
 			}
 			if (broke_ice) {
-				IsSinking = true;
-				Stun();
+				if (!Class->Can_Swim()) {
+					Start_Sinking(false);
+				}
 				Map.Recalc_Ice_Cells();
 			}
 		}
