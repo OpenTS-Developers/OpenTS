@@ -293,6 +293,7 @@ HouseClass::HouseClass(HouseTypeClass const * type) :
 	CurBuildings(0),
 	CurInfantry(0),
 	CurAircraft(0),
+	CurNaval(0),
 	Credits(0),
 	Capacity(0),
 	AircraftTotals(NULL),
@@ -5408,6 +5409,9 @@ void HouseClass::Tracking_Remove(TechnoClass const * techno)
 
 		case RTTI_UNIT:
 			CurUnits--;
+			if (Is_Water_Only_Zone(techno->TClass->MZone)) {
+				CurNaval--;
+			}
 			UQuantity.Decrement(techno->TClass->Fetch_Heap_ID());
 			break;
 
@@ -5470,6 +5474,9 @@ void HouseClass::Tracking_Add(TechnoClass const * techno)
 
 		case RTTI_UNIT:
 			CurUnits++;
+			if (Is_Water_Only_Zone(techno->TClass->MZone)) {
+				CurNaval++;
+			}
 			unit = (UnitType)techno->TClass->Fetch_Heap_ID();
 			UQuantity.Increment(unit);
 			UnitTotals->Increment_Unit_Total(unit);
@@ -5678,7 +5685,7 @@ Cell HouseClass::Where_To_Go(FootClass const * object) const
 
 	// A ship is sent to reachable water near the chosen cell, or near itself when there is none there.
 	TechnoTypeClass const * type = object->Techno_Type_Class();
-	if (type->MZone == MZONE_WATER || type->MZone == MZONE_WATER_BEACH) {
+	if (Is_Water_Only_Zone(type->MZone)) {
 		Cell const from = object->PositionCoord.As_Cell();
 		int const own_zone = Map.Get_Cell_Zone(from, type->MZone, object->IsOnBridge);
 		Cell where = Map.Nearby_Location(cell, type->Speed, own_zone, type->MZone);
@@ -6773,6 +6780,7 @@ void HouseClass::Compute_CRC(CRCEngine & crc) const
 	crc(CurBuildings);
 	crc(CurInfantry);
 	crc(CurAircraft);
+	crc(CurNaval);
 	for (int i = 0; i < 4; i++) {
 		crc(Tiberium.Get_Amount(i));
 		crc(Weed.Get_Amount(i));
@@ -6954,6 +6962,7 @@ void HouseClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(CurBuildings);
 	stream.Serialize(CurInfantry);
 	stream.Serialize(CurAircraft);
+	stream.Serialize(CurNaval);
 	stream.Serialize(Tiberium);
 	stream.Serialize(Credits);
 	stream.Serialize(Capacity);

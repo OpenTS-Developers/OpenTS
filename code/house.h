@@ -482,6 +482,9 @@ class HouseClass : public AbstractClass
 		int CurInfantry;
 		int CurAircraft;
 
+		// The vehicles counted in CurUnits whose movement zone is water-only.
+		int CurNaval;
+
 		/*
 		**	This is the running total of the number of credits this house has accumulated.
 		*/
@@ -1086,6 +1089,7 @@ class HouseClass : public AbstractClass
 		int QuantityU(int index) {return(UQuantity.Value(index));}
 		int QuantityI(int index) {return(IQuantity.Value(index));}
 		int QuantityA(int index) {return(AQuantity.Value(index));}
+		int CurLand(void) const {return(CurUnits - CurNaval);}
 
 		/*
 		 * Pointer to the coverage grid, over Base.BaseAreaRect, for the kind of defense being

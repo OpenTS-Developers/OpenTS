@@ -83,9 +83,9 @@ bbca8c9acd8b16d4 code/fog.cpp FoggedObjectClass::Serialize(SaveStreamClass&strea
 ecab7781627373b6 code/fuse.h Serialize(S&stream)
 953b15b45f091cae code/ground.hh Serialize(S&stream)
 c822c0590ac76e7b code/gscreen.cpp GScreenClass::Serialize(SaveStreamClass&stream)
-8af6eb2d56878972 code/house.cpp HouseClass::Compute_CRC(CRCEngine&crc)
+93d35e2cc4995dca code/house.cpp HouseClass::Compute_CRC(CRCEngine&crc)
 fad8020f562764ab code/house.cpp HouseClass::Load(SaveStreamClass&stream)
-7ff45bd1f90521b7 code/house.cpp HouseClass::Serialize(SaveStreamClass&stream)
+b9f34d912a89c591 code/house.cpp HouseClass::Serialize(SaveStreamClass&stream)
 970d9c5177e7a5da code/house.h Serialize(S&stream)
 a75d923436089627 code/house.h Serialize(S&stream) #2
 e8a447009a2a023f code/houseprod.cpp HouseProductionClass::Compute_CRC(CRCEngine&crc)

@@ -133,6 +133,7 @@ function(opents_add_test target)
 endfunction()
 
 add_subdirectory(actionids)
+add_subdirectory(eventids)
 add_subdirectory(cpudetect)
 add_subdirectory(gamedirs)
 add_subdirectory(mixorder)

@@ -1368,6 +1368,18 @@ void UnitClass::Change_Type(UnitTypeClass * type)
 {
 	if (type == nullptr) return;
 
+	// HouseClass::Tracking_Remove adjusts the counts by the type the vehicle has when it is removed.
+	if (House != nullptr) {
+		if (Class->IsInsignificant != type->IsInsignificant) {
+			House->CurUnits += type->IsInsignificant ? -1 : 1;
+		}
+		bool const wasnaval = !Class->IsInsignificant && Is_Water_Only_Zone(Class->MZone);
+		bool const isnaval = !type->IsInsignificant && Is_Water_Only_Zone(type->MZone);
+		if (wasnaval != isnaval) {
+			House->CurNaval += isnaval ? 1 : -1;
+		}
+	}
+
 	if (Class->SensorsSight == type->SensorsSight) {
 		Class = type;
 		return;
@@ -2378,7 +2390,7 @@ void UnitClass::Per_Cell_Process(PCPType why)
 			Map.DirtyIceCells.Clear();
 			CellClass * cellptr = &Map[(Coord const &)PositionCoord];
 			// A ship leaves ice alone unless its type is an icebreaker.
-			bool const ship = Class->MZone == MZONE_WATER || Class->MZone == MZONE_WATER_BEACH;
+			bool const ship = Is_Water_Only_Zone(Class->MZone);
 			if (Class->IsIcebreaker || (!ship && Class->Weight >= Rule->IceBreakingWeight)) {
 				broke_ice = Map.Break_Ice(cellptr, this);
 			} else if (!ship && Class->Weight >= Rule->IceCrackingWeight) {

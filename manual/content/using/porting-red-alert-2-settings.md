@@ -16,6 +16,7 @@ source_files:
   - code/crate.cpp
   - code/cell.cpp
   - code/powerup.cpp
+  - code/tevent.cpp
 related:
   - type: using
     id: porting-vinifera-mods
@@ -71,3 +72,13 @@ OpenTS does not read `NavalTargeting=` or `LandTargeting=`. When a type sets eit
 | `NavalTargeting=3` or `4`, as on the giant squid and the Navy SEAL | No setting reproduces these yet. They choose the weapon by whether the target is organic or a hover vehicle. |
 
 A projectile can be shared by several weapons and types. Copy it under a new name before changing it for one type, or the change reaches every weapon that names it. A Red Alert 2 projectile with `Level=yes` flies the same way in OpenTS, but it crosses shore tiles whose cells are water or beach, where Red Alert 2's explodes at the first shore tile: see [`Level`](/keys/level/#scope-bullettype).
+
+## Maps
+
+These rows apply to triggers copied from a Red Alert 2 or Yuri's Revenge map.
+
+| In the Red Alert 2 map | Change for OpenTS |
+| --- | --- |
+| Event 55, all naval units destroyed | Change the number to 81, [Destroyed, Units, Naval...](/mapping/events/tevent-naval-units-destroyed/). In OpenTS, event 55 is [Limped](/mapping/events/tevent-limped/). |
+| Event 56, all land units destroyed | Change the number to 82, [Destroyed, Units, Land...](/mapping/events/tevent-land-units-destroyed/). OpenTS gives event 56 no meaning. |
+| Either event, in a mod with ships that carry passengers or with naval types that do not sail only on water | Check which units the event counts. Red Alert 2 counts a `Naval=yes` vehicle as naval unless it has passenger room. OpenTS counts a vehicle as naval when its `MovementZone` is `Water` or `WaterBeach`, transports included, whatever its `Naval` setting. |

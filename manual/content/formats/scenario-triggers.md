@@ -79,6 +79,8 @@ Every event needs all three of its fields. [Mission Timer Expired](/mapping/even
 
 Write as many events as the count says. Events beyond the count are ignored, and a row with fewer fields than its count requires crashes the game when the scenario loads.
 
+Event numbers 56 to 80 are named after Vinifera's events, such as [Compare Global with Constant](/mapping/events/tevent-compare-global-with-constant/), but OpenTS does not implement them. Such an event puts its tag on no list, so it never causes the trigger to be examined. It counts as satisfied whenever the trigger is examined for another reason, such as another of its events or an object or cell that holds its tag.
+
 The game examines a trigger's events in the reverse of their order in the row, so in the second row above it examines event 17 before event 12. [Remembering a satisfied event](/systems/trigger-springing/#remembering-a-satisfied-event) covers what the order decides.
 
 ## The action row
