@@ -58,7 +58,7 @@ class WeaponTypeClass : public AbstractTypeClass
 
 	public:
 		WeaponTypeClass(char const * ininame = NULL);
-		~WeaponTypeClass(void);
+		~WeaponTypeClass(void) override;
 
 		virtual ClassID Class_ID(void) const override;
 
@@ -73,7 +73,7 @@ class WeaponTypeClass : public AbstractTypeClass
 		static WeaponTypeClass *Find_Or_Make(const char * name);
 
 		char const * Name(void) const {return(IniName);}
-		bool Read_INI(CCINIClass const & ini);
+		bool Read_INI(CCINIClass const & ini) override;
 		ThreatType Allowed_Threats(void) const;
 		bool Is_Wall_Destroyer(void) const;
 
@@ -277,6 +277,17 @@ class WeaponTypeClass : public AbstractTypeClass
 		 * If this weapon cannot be fired during an ion storm, then this flag will be true.
 		 */
 		bool IsIonSensitive;
+
+		/*
+		 * If the firer destroys itself instead of firing this weapon, then this flag will be true.
+		 */
+		bool IsSuicide;
+
+		/*
+		 * If a suicide weapon removes its firer from the game instead of killing it, then this
+		 * flag will be true.
+		 */
+		bool IsDeleteOnSuicide;
 };
 
 ArmorType Armor_From_Name(char const * name);

@@ -15,6 +15,8 @@
 
 #include "facing.hh"
 
+#include <vector>
+
 class CCINIClass;
 
 
@@ -63,15 +65,10 @@ class TubeClass : public AbstractClass
 
 		/*
 		 * This is the chain of facings that traces the tunnel's path underground, one step per
-		 * cell from the entrance to the exit. The path is terminated by FACING_NONE.
+		 * cell from the entrance to the exit. A tunnel the cell code creates for an unlisted
+		 * tunnel tile has no steps, and objects refuse to enter it.
 		 */
-		FacingType Dirs[100];
-
-		/*
-		 * This is the number of steps recorded in the Dirs path. A tunnel may be no longer
-		 * than 99 steps, after which it refuses to be extended any further.
-		 */
-		int Count;
+		std::vector<FacingType> Dirs;
 
 		/*
 		 * This is the name of the map file section that the tunnels are written to and read

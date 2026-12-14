@@ -28,7 +28,7 @@ The game reads its configuration from these files:
 - [`UI.INI`](/formats/ui-ini/), which a mod or deployment may ship, sets how order lines, the sighting laser, control group numbers and health bars are drawn.
 - Rules, art, sound, theme, and scenario files supply game and mod data.
 
-A mod written for Vinifera needs a few edits to these files; [Porting a Vinifera mod](/using/porting-vinifera-mods/) lists them.
+A mod written for Vinifera needs a few edits to these files; [Porting a Vinifera mod](/using/porting-vinifera-mods/) lists them. [Porting Red Alert 2 settings](/using/porting-red-alert-2-settings/) lists the edits for settings copied from Red Alert 2 or Yuri's Revenge.
 
 A deployment can rename these files in [`OPENTS.INI`](/formats/opents-ini/#the-files-it-reads): the settings file, `UI.INI`, the tutorial file, and the rules, language rules, multiplayer rules, art, AI, sound, theme, and campaign list files together with their expansion copies. `KEYBOARD.INI` and scenario files cannot be renamed.
 

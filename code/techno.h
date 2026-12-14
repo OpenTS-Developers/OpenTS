@@ -63,6 +63,7 @@
 #include <cstdint>
 
 
+class DepthShapeClass;
 class ParticleSystemClass;
 class WaveClass;
 class WeaponTypeClass;
@@ -300,10 +301,14 @@ class TechnoClass :	public RadioClass,
 
 		/*
 		 * If this object is sinking out of sight, as a vehicle does when it breaks through the
-		 * ice, then this flag will be true. A sinking object keels forward, is clipped off at
-		 * the waterline, and is stunned so that it takes no further orders on the way down.
+		 * ice or is destroyed on water, then this flag will be true. A sinking object keels
+		 * forward, is clipped off at the waterline, and is stunned so that it takes no further
+		 * orders on the way down.
 		 */
 		bool IsSinking;
+
+		// True when a destroyed vehicle sinks as a ship does; its loss was recorded when it was destroyed.
+		bool IsSinkingFromDeath;
 
 		/*
 		 * If this object should call the rest of its base to its aid when attacked, then this flag
@@ -394,10 +399,9 @@ class TechnoClass :	public RadioClass,
 		/*
 		 * This is the bonus added to this object's sight range, expressed as a percentage of
 		 * the range its type normally has. An object standing high up can see further, so the
-		 * bonus is derived from its height each time it looks, and a bonus that has grown since
-		 * the last look forces a full reveal rather than an incremental one.
+		 * bonus is derived from its height each time it looks.
 		 */
-		char SightIncrease;
+		int SightIncrease;
 
 		// Both recruitment permissions default to true and can be set per object in the map.
 		bool IsTeamRecruitable;			// Required by teams whose TeamType currently has Autocreate=no.
@@ -599,14 +603,19 @@ class TechnoClass :	public RadioClass,
 		virtual WeaponDataStruct const * Get_Class_Weapon_Data(int which=0) const;
 		virtual bool Is_Turret_Equipped(void) const;
 		int Get_Sight_Bonus(Coord const & coord);
+		int Get_Sight_Range_Total(bool calculate_height) const;
+		int Get_Sight_Range() const;
 		static void Remove_Target(AbstractClass * target);
 		bool Has_Ability(AbilityType ability) const;
 		bool Should_Use_High_Arc(int which) const;
 		double Target_Threat(TechnoClass * target, Coord const & firing_coord = COORD_NONE) const;
 
 		virtual ResultType Take_Damage(int & damage, int distance, WarheadTypeClass const * warhead, TechnoClass * source=0, bool forced=false, bool=false) override;
+		bool Should_Take_Damage(const TechnoClass * source, const WarheadTypeClass * warhead);
+
 		bool Evaluate_Cell(ThreatType method, int mask, Cell const & cell, int range, TechnoClass const ** object, int & value, int zone=0) const;
 		bool Evaluate_Object(ThreatType method, int mask, int range, TechnoClass const * object, int & value, int zone=-1, Coord const & coord=COORD_NONE) const;
+		bool Can_Target_Outside_Zone(TechnoClass const * object, int zone) const;
 		int Evaluate_Just_Cell(Cell const & cell) const;
 
 		void Assign_Archive_Target(AbstractClass * target);
@@ -642,7 +651,7 @@ class TechnoClass :	public RadioClass,
 		**	Display and rendering support functionality. Supports imagery and how
 		**	object interacts with the map and thus indirectly controls rendering.
 		*/
-		void Techno_Draw_Object(ShapeSet const * shapefile, int shapenum, Point2D const & drawpoint, Rect const & rect, Dir256 rotation=DIR_N, int scale=0x0100, int zadjust=0, ZGradientType zgrad=ZGRAD_GROUND, bool=false, int brightness=0, ShapeSet const * zshapefile=0, int zshapenum=0, Point2D zoff = Point2D(0,0), ShapeFlags_Type negflags=SHAPE_NORMAL) const;
+		void Techno_Draw_Object(ShapeSet const * shapefile, int shapenum, Point2D const & drawpoint, Rect const & rect, Dir256 rotation=DIR_N, int scale=0x0100, int zadjust=0, ZGradientType zgrad=ZGRAD_GROUND, bool=false, int brightness=0, DepthShapeClass * zshape=NULL, Point2D zoff = Point2D(0,0), ShapeFlags_Type negflags=SHAPE_NORMAL) const;
 
 		virtual void Draw_Pre_Render(Point2D const & point, Rect const & cliprect) const override;
 		virtual void Draw_Post_Render(Point2D const & point, Rect const & cliprect) const override;
@@ -684,7 +693,7 @@ class TechnoClass :	public RadioClass,
 		virtual void Assign_Destination(AbstractClass * target, bool = true);
 		virtual void Per_Cell_Process(PCPType why) override;
 		virtual bool Enter_Idle_Mode(bool initial=false, bool = true);
-		virtual void Look(bool incremental=false, bool dontmap=false) override;
+		virtual void Look(bool dontmap=false) override;
 		virtual void Radar_Track(void);
 		virtual void Radar_Untrack(void);
 		virtual void Plot_On_Radar(void) const;

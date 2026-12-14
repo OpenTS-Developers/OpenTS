@@ -12,9 +12,11 @@ endif()
 # instead.
 function(opents_test_compile_options target)
     target_compile_features(${target} PRIVATE cxx_std_20)
+    if(MSVC)
+        set_property(TARGET ${target} PROPERTY MSVC_RUNTIME_LIBRARY
+            "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+    endif()
     target_compile_options(${target} PRIVATE
-        $<$<CXX_COMPILER_ID:MSVC>:$<$<CONFIG:Debug>:/MTd>>
-        $<$<CXX_COMPILER_ID:MSVC>:$<$<CONFIG:Release>:/MT>>
         $<$<CXX_COMPILER_ID:MSVC>:/EHsc>
         $<$<CXX_COMPILER_ID:MSVC>:/Zc:__cplusplus>
     )
@@ -154,6 +156,7 @@ add_subdirectory(unvqdec)
 add_subdirectory(lcwcomp)
 add_subdirectory(lcwblock)
 add_subdirectory(lzoblock)
+add_subdirectory(detmath)
 add_subdirectory(autosave)
 add_subdirectory(audioring)
 add_subdirectory(audiohandle)
@@ -174,6 +177,7 @@ add_subdirectory(utf8)
 add_subdirectory(shapefacing)
 add_subdirectory(animstage)
 add_subdirectory(zbufring)
+add_subdirectory(rlezshape)
 add_subdirectory(priorityqueue)
 add_subdirectory(save)
 add_subdirectory(saveserial)
@@ -182,6 +186,8 @@ add_subdirectory(png)
 add_subdirectory(replay)
 add_subdirectory(houseset)
 add_subdirectory(ctrlgroup)
+add_subdirectory(exitring)
+add_subdirectory(prodqueuename)
 add_subdirectory(statehash)
 add_subdirectory(uishell)
 add_subdirectory(uilogic)

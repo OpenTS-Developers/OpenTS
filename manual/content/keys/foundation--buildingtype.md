@@ -30,7 +30,7 @@ The width and height are the two numbers in the name, and `3x3Refinery` counts a
 
 `0x0` occupies no cells, has no exit ring, and has a width and height of zero. A structure given it marks no cells on the map, and an object that leaves by the exit ring, such as a vehicle from a factory that is not [`WeaponsFactory=yes`](/keys/weaponsfactory/), has no cell to leave by.
 
-`6x4` is the only other name whose block is not a rectangle. It occupies 21 cells: its bottom row is three cells wide and starts one cell along. Its exit ring is a single cell, two along and one above its top-left cell. It is also the only size six cells wide, and a structure that wide is normally drawn without the shared depth shape that decides whether a neighboring object appears in front of it or behind it. [`ZShapePointMove`](/keys/zshapepointmove/) covers the effect.
+`6x4` is the only other name whose block is not a rectangle. It occupies 21 cells: its bottom row is three cells wide and starts one cell along. Its exit ring is a single cell, two along and one above its top-left cell.
 
 ## The second reading
 

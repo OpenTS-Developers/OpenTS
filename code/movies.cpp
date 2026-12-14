@@ -14,6 +14,7 @@
 #include "_map.h"
 #include "_surface.h"
 #include "audio/audioengine.h"
+#include "bsurface.h"
 #include "dsurface.h"
 #include "movieskip.h"
 #include "surface.h"
@@ -91,94 +92,130 @@ void Movie_Blit_To_Screen(void)
 }
 
 
+static VQHandle * Open_Movie(char const * name, int volume, bool fullscreen)
+{
+	if (!CCFileClass(name).Is_Available()) {
+		return(NULL);
+	}
+
+	VQHandle * handle = new VQHandle;
+	int flags = 0;
+
+	if (!AudioEngine.Is_Available()) {
+		Set_Option(OPTION_NO_AUDIO);
+	}
+
+	if (Get_Option(OPTION_PLAY_FROM_MIXFILE)) {
+		flags |= VQACF_PLAY_FROM_MIXFILE;
+	}
+
+	if (MovieInt1 == 1) {
+		flags |= VQACF_2;
+	}
+
+	VQA_SURF_DRAW_CALLBACK callback = NULL;
+	if (fullscreen == true) {
+		callback = Movie_Blit_To_Screen;
+	}
+
+	handle->VQA = new VQAClass(name, flags, Movie_Lock_Surface, Movie_Unlock_Surface, callback, MovieSkip::Idle);
+	handle->VQA->Set_VQA_Volume(volume);
+
+	if (!handle->VQA->Open_And_Load_Buffers()) {
+		delete handle;
+		return(NULL);
+	}
+	return(handle);
+}
+
+
+static void Bind_Movie_Surface(VQHandle * handle, Surface * surface, Rect initial_rect, Rect stretch_rect)
+{
+	int width = handle->VQA->Get_VQA_Width();
+	int height = handle->VQA->Get_VQA_Height();
+	int cmode = handle->VQA->Get_Desired_Color_Mode();
+
+	if (cmode == 4) {
+		cmode = 1;
+	}
+
+	if (initial_rect == Rect(0,0,0,0)) {
+		initial_rect = Rect(Point2D(0, 0), width, height);
+	}
+
+	if (stretch_rect == Rect(0,0,0,0)) {
+		stretch_rect.Set((surface->Get_Width() - width) / 2, (surface->Get_Height() - height) / 2, width, height);
+	}
+
+	Rect irect1(0, 0, width, height);
+	Rect irect2(0, 0, surface->Get_Width(), surface->Get_Height());
+
+	handle->InitialRect = Intersect(initial_rect, irect1);
+	handle->StretchRect = Intersect(stretch_rect, irect2);
+
+	if (cmode == 1 || cmode == 4) {
+		handle->VQA->Set_Primary_Color_Mode(DSurface::Get_Primary_Color_Mode());
+	}
+
+	handle->DrawSurface = surface;
+	handle->VQA->Set_Draw_Buffer(NULL, surface->Stride() / surface->Bytes_Per_Pixel(), surface->Get_Height());
+	handle->IsInitialized = true;
+}
+
+
 /// <summary>
 /// Creates a playable movie from the file specified.
 /// This routine opens the movie, matches its color mode to the display, and works out where
 /// on the surface its frames will land. The handle that comes back is then given to
-/// Movie_Play, or to Movie_Queue_Ingame for the little movies that play in the radar.
+/// Movie_Play.
 /// </summary>
 /// <param name="name">Name of the movie file to play.</param>
 /// <param name="surface">The surface the movie frames will be drawn to.</param>
-/// <param name="rect1">The part of the movie frame to show. An empty rectangle takes the
-/// whole frame.</param>
-/// <param name="rect2">The area of the surface to show it in. An empty rectangle centers the
-/// movie on the surface.</param>
+/// <param name="initial_rect">The part of the movie frame to show. An empty rectangle takes
+/// the whole frame.</param>
+/// <param name="stretch_rect">The area of the surface to show it in. An empty rectangle
+/// centers the movie on the surface.</param>
 /// <param name="volume">Volume to play the movie's sound track at.</param>
 /// <param name="fullscreen">Should each finished frame go straight to the screen rather than
 /// wait for the normal screen update?</param>
 /// <returns>Returns with a pointer to the movie created. Otherwise, NULL is returned if the
 /// file is missing or the movie could not be opened.</returns>
-VQHandle * Movie_Create(char const * name, Surface * surface, Rect rect1, Rect rect2, int volume, bool fullscreen)
+VQHandle * Movie_Create(char const * name, Surface * surface, Rect initial_rect, Rect stretch_rect, int volume, bool fullscreen)
 {
-	VQA_SURF_DRAW_CALLBACK callback = NULL;
-	VQHandle *handle = new VQHandle;
+	VQHandle * handle = Open_Movie(name, volume, fullscreen);
 	if (handle != NULL) {
-		if (!CCFileClass(name).Is_Available()) {
-			return(NULL);
-		}
-		int flags = 0;
-
-		if (!AudioEngine.Is_Available()) {
-			Set_Option(OPTION_NO_AUDIO);
-		}
-
-		if (Get_Option(OPTION_PLAY_FROM_MIXFILE)) {
-			flags |= VQACF_PLAY_FROM_MIXFILE;
-		}
-
-		if (MovieInt1 == 1) {
-			flags |= VQACF_2;
-		}
-
-		if (fullscreen == true) {
-			callback = Movie_Blit_To_Screen;
-		}
-
-		handle->VQA = new VQAClass(name, flags, Movie_Lock_Surface, Movie_Unlock_Surface, callback, MovieSkip::Idle);
-		if (handle->VQA == NULL) {
-			delete handle;
-			return(NULL);
-		}
-
-		handle->VQA->Set_VQA_Volume(volume);
-
-		if (!handle->VQA->Open_And_Load_Buffers()) {
-			delete handle;
-			return(NULL);
-		}
-
-		int width = handle->VQA->Get_VQA_Width();
-		int height = handle->VQA->Get_VQA_Height();
-		int cmode = handle->VQA->Get_Desired_Color_Mode();
-
-		if (cmode == 4) {
-			cmode = 1;
-		}
-
-		if (rect1 == Rect(0,0,0,0)) {
-			rect1 = Rect(Point2D(0, 0), width, height);
-		}
-
-		if (rect2 == Rect(0,0,0,0)) {
-			rect2.Set((surface->Get_Width() - width) / 2, (surface->Get_Height() - height) / 2, width, height);
-		}
-
-		Rect irect1(0, 0, width, height);
-		Rect irect2(0, 0, surface->Get_Width(), surface->Get_Height());
-
-		handle->InitialRect = Intersect(rect1, irect1);
-		handle->StretchRect = Intersect(rect2, irect2);
-
-		if (cmode == 1 || cmode == 4) {
-			handle->VQA->Set_Primary_Color_Mode(DSurface::Get_Primary_Color_Mode());
-		}
-
-		handle->DrawSurface = surface;
-		handle->VQA->Set_Draw_Buffer(NULL, surface->Stride() / surface->Bytes_Per_Pixel(), surface->Get_Height());
-		handle->IsInitialized = true;
-		return(handle);
+		Bind_Movie_Surface(handle, surface, initial_rect, stretch_rect);
 	}
-	return(NULL);
+	return(handle);
+}
+
+
+/// <summary>
+/// Creates a movie that decodes into a surface of its own.
+/// The surface is the size of the movie frame and is freed with the movie. The caller copies
+/// each frame wherever it is to appear, which keeps the picture intact when the place it is
+/// shown gets redrawn.
+/// </summary>
+/// <param name="name">Name of the movie file to play.</param>
+/// <param name="bytes_per_pixel">Pixel size of the surface the frames will be copied to.</param>
+/// <param name="volume">Volume to play the movie's sound track at.</param>
+/// <returns>Returns with a pointer to the movie created. Otherwise, NULL is returned if the
+/// file is missing, the movie could not be opened, or its frame is too large to hold.</returns>
+VQHandle * Movie_Create_Offscreen(char const * name, int bytes_per_pixel, int volume)
+{
+	VQHandle * handle = Open_Movie(name, volume, false);
+	if (handle != NULL) {
+		long long const size = (long long)handle->VQA->Get_VQA_Width() * handle->VQA->Get_VQA_Height() * bytes_per_pixel;
+		if (size <= 0 || size > INT_MAX) {
+			Movie_Destroy(handle);
+			delete handle;
+			return(NULL);
+		}
+		handle->OwnedSurface = std::make_unique<BSurface>(handle->VQA->Get_VQA_Width(), handle->VQA->Get_VQA_Height(), bytes_per_pixel);
+		handle->OwnedSurface->Fill(0);
+		Bind_Movie_Surface(handle, handle->OwnedSurface.get(), Rect(0,0,0,0), Rect(0,0,0,0));
+	}
+	return(handle);
 }
 
 
@@ -195,6 +232,9 @@ void Movie_Destroy(VQHandle * handle)
 			delete handle->VQA;
 			handle->VQA = NULL;
 		}
+		handle->DrawSurface = NULL;
+		handle->OwnedSurface.reset();
+		handle->HasFrame = false;
 		handle->IsInitialized = false;
 	}
 }
@@ -287,6 +327,9 @@ bool Movie_Advance_Frame(VQHandle * handle, bool &finished)
 	CurrentVQ = handle;
 	bool res = handle->VQA->Advance_Frame(finished);
 	CurrentVQ = NULL;
+	if (res) {
+		handle->HasFrame = true;
+	}
 	return(res);
 }
 
@@ -333,16 +376,14 @@ void Movie_Resume(VQHandle * handle)
 
 /// <summary>
 /// Queues a movie up to play in the radar window.
-/// This routine positions the movie over the radar and hands it to the radar, which walks it
-/// along a frame at a time as part of its normal update. Use this rather than Movie_Play for
-/// the EVA messages that appear during a mission.
+/// The radar walks the movie along a frame at a time as part of its normal update and copies
+/// each frame into its pane. Use this rather than Movie_Play for the EVA messages that appear
+/// during a mission.
 /// </summary>
+/// <remarks>The movie must come from Movie_Create_Offscreen.</remarks>
 void Movie_Queue_Ingame(VQHandle * handle)
 {
 	if (handle != NULL && handle->VQA != NULL) {
-		handle->InitialRect.X = Map.RadX + Map.RadOffX;
-		handle->InitialRect.Y = Map.RadY + Map.RadOffY;
-		handle->StretchRect = handle->InitialRect;
 		IngameVQ.Add(handle);
 	}
 }
@@ -372,6 +413,8 @@ void Movie_Update_Visible_Surface(void)
 VQHandle::VQHandle(void) :
 	VQA(NULL),
 	DrawSurface(NULL),
+	OwnedSurface(),
+	HasFrame(false),
 	PlayMode(0),
 	StartFrame(0),
 	EndFrame(0),

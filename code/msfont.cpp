@@ -155,6 +155,9 @@ bool MSFont::Init(char const * file_name, char const * palette_name)
 	CCFileClass file;
 
 	AllocLoaded = false;
+	Drawer = NULL;
+	FontWidth = 0;
+	FontHeight = 0;
 	FontFile = (ShapeSet *)MFCD::Retrieve(file_name);
 
 	if (FontFile == NULL) {
@@ -323,7 +326,7 @@ int MSFont::Get_Character_Width(char32_t code)
 		return(8);
 	}
 
-	if (code > ' ') {
+	if (code > ' ' && FontFile != NULL) {
 		int shape_frame = Glyph_Frame(code);
 		return(FontFile->Get_Rect(shape_frame + 2).Width + 1);
 	}
@@ -346,7 +349,7 @@ void MSFont::Draw_Character(Surface * surface, char32_t code, int x, int y, int 
 		DebugString("Denzil!\n");
 	}
 
-	if (code > ' ') {
+	if (code > ' ' && FontFile != NULL && Drawer != NULL) {
 
 		int shape_frame = Glyph_Frame(code);
 
@@ -379,7 +382,7 @@ void MSFont::Draw_String(Surface * surface, char const * string, int x, int y, i
 			current_x = x;
 			y += FontHeight;
 		} else {
-			if (code > ' ') {
+			if (code > ' ' && FontFile != NULL && Drawer != NULL) {
 				int shape_frame = Glyph_Frame(code);
 
 				Draw_Shape(*surface, *Drawer, FontFile, shape_frame + frame, Point2D(current_x - FontFile->Get_Rect(shape_frame + 2).X, y), surface->Get_Rect(), SHAPE_WIN_REL);

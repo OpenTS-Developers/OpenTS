@@ -31,7 +31,7 @@ A vehicle moved by any other locomotor uses its column only to close cells. A ho
 
 ## SpeedType and MovementZone
 
-`SpeedType` does not decide which cells the game treats as connected; [`MovementZone`](/keys/movementzone/) does. The [zone map](/systems/movement-and-terrain/#the-zone-map) that judges whether a destination is reachable reads only the `Wheel` figures, and treats every `Water` and `Beach` cell as water whatever its figures say. A type's movement zone then decides which of those cells count as connected for it.
+`SpeedType` does not decide which cells the game treats as connected; [`MovementZone`](/keys/movementzone/) does. The [zone map](/systems/movement-and-terrain/#the-zone-map) that judges whether a destination is reachable reads only the `Wheel` figures, and rates every `Water` cell as water and every `Beach` cell as beach, whatever their figures say. A type's movement zone then decides which of those cells count as connected for it.
 
 The two settings must agree:
 

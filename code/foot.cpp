@@ -167,7 +167,6 @@ FootClass::FootClass(HouseClass * house) :
 	IsScanLimited(false),
 	IsInitiated(false),
 	IsNewNavCom(false),
-	IsPlanningToLook(false),
 	IsDeploying(false),
 	IsFiring(false),
 	IsRotating(false),
@@ -245,7 +244,6 @@ FootClass::~FootClass(void)
 void FootClass::Debug_Dump(MonoClass * mono) const
 {
 	mono->Fill_Attrib(53, 13, 12, 1, IsInitiated ? MonoClass::INVERSE : MonoClass::NORMAL);
-	mono->Fill_Attrib(1, 18, 12, 1, IsPlanningToLook ? MonoClass::INVERSE : MonoClass::NORMAL);
 	mono->Fill_Attrib(53, 14, 12, 1, IsDeploying ? MonoClass::INVERSE : MonoClass::NORMAL);
 	mono->Fill_Attrib(53, 15, 12, 1, IsFiring ? MonoClass::INVERSE : MonoClass::NORMAL);
 	mono->Fill_Attrib(53, 16, 12, 1, IsRotating ? MonoClass::INVERSE : MonoClass::NORMAL);
@@ -430,6 +428,8 @@ bool FootClass::Basic_Path(Cell cell, int path_offset, int avoidance)
 		MZONE_INFANTRY,
 		MZONE_INFANTRY,
 		MZONE_FLYER,
+		MZONE_WATER,
+		MZONE_WATER_BEACH,
 	};
 
 	PathStruct		* path;			// Pointer to path control structure.
@@ -1994,63 +1994,10 @@ void FootClass::Per_Cell_Process(PCPType why)
 			Path[0] = FACING_NONE;
 		}
 
+		Spring_Cell_Tags();
+
 		cell = PositionCell;
 		CellClass * cellptr = &Map[cell];
-
-		/*
-		**	Trigger event associated with the player entering the cell.
-		*/
-		if (Cloak != CLOAKED) {
-			TagClass * tag = cellptr->Tag;
-			int x = cell.X;
-			int y = cell.Y;
-			if (((!cellptr->IsUnderBridge && !cellptr->WasUnderBridge) || IsOnBridge) && tag != NULL) {
-				tag->Spring(TEVENT_PLAYER_ENTERED, this, PositionCell);
-			}
-
-			/*
-			**	Check for horizontal trigger crossing.
-			*/
-			if (cellptr->IsHorizontalLine) {
-				for (int index = 0; index < Map.MapRect.Width; index++) {
-					cellptr = &Map[Cell(index+Map.MapRect.X, y)];
-					tag = cellptr->Tag;
-					if (tag != NULL) {
-						if (tag->Is_Cross_Horizontal()) {
-							tag->Spring(TEVENT_CROSS_HORIZONTAL, this, PositionCell);
-						}
-					}
-				}
-			}
-
-			/*
-			**	Check for vertical trigger crossing.
-			*/
-			if (cellptr->IsVerticalLine) {
-				for (int index = 0; index < Map.MapRect.Height; index++) {
-					tag = Map[Cell(x, index+Map.MapRect.Y)].Tag;
-					if (tag != NULL) {
-						if (tag->Is_Cross_Vertical()) {
-							tag->Spring(TEVENT_CROSS_VERTICAL, this, PositionCell);
-						}
-					}
-				}
-			}
-
-			/*
-			**	Check for zone entry trigger events.
-			*/
-			for (MapTriggerID = 0; MapTriggerID < MapTags.Count(); MapTriggerID++) {
-				tag = MapTags[MapTriggerID];
-				if (tag != NULL) {
-					if (tag->Is_Enters_Zone()) {
-						if (Map.Is_Same_Cell_Zone(tag->Get_Position(), Destination_Coord().As_Cell(), TClass->MZone, Map[tag->Get_Position()].IsUnderBridge, Is_Moving_Onto_Bridge())) {
-							tag->Spring(TEVENT_ENTERS_ZONE, this, Destination_Coord().As_Cell());
-						}
-					}
-				}
-			}
-		}
 
 		BuildingClass * building = cellptr->Cell_Building();
 		if (building != NULL) {
@@ -3529,7 +3476,6 @@ void FootClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsScanLimited);
 	stream.Serialize(IsInitiated);
 	stream.Serialize(IsNewNavCom);
-	stream.Serialize(IsPlanningToLook);
 	stream.Serialize(IsDeploying);
 	stream.Serialize(IsFiring);
 	stream.Serialize(IsRotating);
@@ -3679,7 +3625,6 @@ void FootClass::Compute_CRC(CRCEngine & crc) const
 	crc(IsScanLimited);
 	crc(IsInitiated);
 	crc(IsNewNavCom);
-	crc(IsPlanningToLook);
 	crc(IsDeploying);
 	crc(IsFiring);
 	crc(IsRotating);
@@ -4797,4 +4742,63 @@ bool FootClass::On_Ground(void) const
 	ClassID const clsid = Locomotion_Class_ID(Locomotion.get());
 
 	return(IsDown && clsid == ClassID_HoverLocomotion);
+}
+
+
+void FootClass::Spring_Cell_Tags(void)
+{
+	if (Cloak == CLOAKED && Rule->IsCellTagsIgnoreStealth) {
+		return;
+	}
+
+	CellClass * cellptr = &Map[PositionCell];
+	TagClass * tag = cellptr->Tag;
+	int x = PositionCell.X;
+	int y = PositionCell.Y;
+
+	if (((!cellptr->IsUnderBridge && !cellptr->WasUnderBridge) || IsOnBridge) && tag != NULL) {
+		tag->Spring(TEVENT_PLAYER_ENTERED, this, PositionCell);
+	}
+
+	/*
+	 **	Check for horizontal trigger crossing.
+	 */
+	if (cellptr->IsHorizontalLine) {
+		for (int index = 0; index < Map.MapRect.Width; index++) {
+			tag = Map[Cell(index + Map.MapRect.X, y)].Tag;
+			if (tag != NULL) {
+				if (tag->Is_Cross_Horizontal()) {
+					tag->Spring(TEVENT_CROSS_HORIZONTAL, this, PositionCell);
+				}
+			}
+		}
+	}
+
+	/*
+	 **	Check for vertical trigger crossing.
+	 */
+	if (cellptr->IsVerticalLine) {
+		for (int index = 0; index < Map.MapRect.Height; index++) {
+			tag = Map[Cell(x, index + Map.MapRect.Y)].Tag;
+			if (tag != NULL) {
+				if (tag->Is_Cross_Vertical()) {
+					tag->Spring(TEVENT_CROSS_VERTICAL, this, PositionCell);
+				}
+			}
+		}
+	}
+
+	/*
+	 **	Check for zone entry trigger events.
+	 */
+	for (MapTriggerID = 0; MapTriggerID < MapTags.Count(); MapTriggerID++) {
+		tag = MapTags[MapTriggerID];
+		if (tag != NULL) {
+			if (tag->Is_Enters_Zone()) {
+				if (Map.Is_Same_Cell_Zone(tag->Get_Position(), Destination_Coord().As_Cell(), TClass->MZone, Map[tag->Get_Position()].IsUnderBridge, Is_Moving_Onto_Bridge())) {
+					tag->Spring(TEVENT_ENTERS_ZONE, this, Destination_Coord().As_Cell());
+				}
+			}
+		}
+	}
 }

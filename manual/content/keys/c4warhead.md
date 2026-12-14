@@ -8,7 +8,7 @@ when_omitted:
 
 `C4Warhead` names the warhead the game uses for damage that no weapon deals. Demolition charges use it, and so do many other events.
 
-Most of these events deal forced damage. Forced damage skips the warhead's [`Verses`](/keys/verses/) table and [`Immune=yes`](/keys/immune/), so the target always takes the full amount. The main events that deal forced damage through this warhead are:
+Most of these events deal forced damage. Forced damage skips the warhead's [`Verses`](/keys/verses/) table and [`Immune=yes`](/keys/immune/). When an event credits a source, [`AffectsAllies=no`](/keys/affectsallies/) on the warhead still spares objects allied to the source's house. The main events that deal forced damage through this warhead are:
 
 - a demolition charge detonating on a structure;
 - a unit docked on a structure when the structure is destroyed;

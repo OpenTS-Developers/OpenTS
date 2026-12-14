@@ -283,8 +283,8 @@ class TeamClass : public AbstractClass
 		/*
 		 * Per frame processing and teardown.
 		 */
-		void AI(void);
-		void Detach(AbstractClass const * target, bool all);
+		void AI(void) override;
+		void Detach(AbstractClass const * target, bool all) override;
 		void Took_Damage(FootClass * obj, ResultType result, TechnoClass * source);
 
 		/*
@@ -302,7 +302,7 @@ class TeamClass : public AbstractClass
 
 		static void Suspend_Teams(int priority, HouseClass const * house);
 #ifdef _DEBUG
-		void Debug_Dump(MonoClass * mono) const;
+		void Debug_Dump(MonoClass * mono) const override;
 #endif
 
 	private:

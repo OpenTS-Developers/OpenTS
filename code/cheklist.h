@@ -63,7 +63,7 @@ class CheckListClass : public ListClass
 		*/
 		CheckListClass(int id, int x, int y, int w, int h, TextPrintType flags,
 			ShapeSet const * up, ShapeSet const * down);
-		~CheckListClass(void);
+		~CheckListClass(void) override;
 
 		virtual int Add_Item(int text) override {return(BASECLASS::Add_Item(text));}
 		virtual int Add_Item(char const * text) override;

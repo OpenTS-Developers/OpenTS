@@ -32,7 +32,7 @@ class AlphaShapeClass : public AbstractClass
 		*/
 		AlphaShapeClass(ObjectClass * owner, int x, int y);
 		AlphaShapeClass(void);
-		~AlphaShapeClass(void);
+		~AlphaShapeClass(void) override;
 
 		virtual ClassID Class_ID(void) const override;
 

@@ -2724,7 +2724,7 @@ void TeamClass::TMission_LOAD(TeamMissionClass * mission, bool)
 	** only be one transport in the team.
 	*/
 	while (unit != NULL) {
-		if (unit->Techno_Type_Class()->Max_Passengers() > 0 && unit->Cargo.How_Many() < unit->Techno_Type_Class()->Max_Passengers()) {
+		if (unit->Techno_Type_Class()->Max_Passengers() > 0 && unit->Cargo.Total_Size() < unit->Techno_Type_Class()->Max_Passengers()) {
 			if ((!transportisaircraft && unit->Fetch_RTTI() == RTTI_UNIT) || (transportisaircraft && unit->Fetch_RTTI() == RTTI_AIRCRAFT)) {
 				trans = unit;
 				break;
@@ -3366,7 +3366,7 @@ void TeamClass::TMission_FULLY_LOADED(TeamMissionClass * mission, bool)
 {
 	FootClass *unit = Member;
 	while (unit != NULL) {
-		if (unit->TClass->Max_Passengers() > unit->Cargo.How_Many()) {
+		if (unit->TClass->Max_Passengers() > unit->Cargo.Total_Size()) {
 			return;
 		}
 		unit = unit->Member;
@@ -3589,10 +3589,22 @@ BuildingClass *Pick_Building_With_Property(BuildingTypeClass *type, HouseClass *
 	BuildingClass *best_same_ptr = NULL;
 	int best_dist = -1;
 	BuildingClass *best_ptr = NULL;
+	int const zone = Map.Get_Cell_Zone(unit->Center_Coord().As_Cell(), unit->TClass->MZone, unit->IsOnBridge);
 
 	for (int index = 0; index < Buildings.Count(); index++) {
 
 		BuildingClass *ptr = Buildings[index];
+
+		if (!ptr->IsActive || ptr->IsInLimbo || !ptr->IsDown) {
+			continue;
+		}
+
+		// With TargetZoneScan=InRange, a building in another movement zone is skipped unless the unit can fire on it from its own zone.
+		if (unit->TClass->TargetZoneScan == TZST_INRANGE
+			&& Map.Get_Cell_Zone(ptr->Center_Coord().As_Cell(), unit->TClass->MZone, false) != zone
+			&& !unit->Can_Target_Outside_Zone(ptr, zone)) {
+			continue;
+		}
 
 		HouseClass *hptr = ptr->House;
 

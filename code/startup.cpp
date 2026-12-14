@@ -60,7 +60,6 @@
 #include "builtype.h"
 #include "bullet.h"
 #include "bullettype.h"
-#include "campaign.h"
 #include "cell.h"
 #include "classfactory.h"
 #include "command.h"
@@ -245,7 +244,6 @@ static void RegisterClasses(void)
 	REGISTER_CLASS(SideClass, ClassID_SideClass);
 	REGISTER_CLASS(TiberiumClass, ClassID_TiberiumClass);
 	REGISTER_CLASS(TubeClass, ClassID_TubeClass);
-	REGISTER_CLASS(CampaignClass, ClassID_CampaignClass);
 	REGISTER_CLASS(BuildingLightClass, ClassID_BuildingLightClass);
 	REGISTER_CLASS(WaypointPathClass, ClassID_WaypointPath);
 	REGISTER_CLASS(TEventClass, ClassID_EventClass);
@@ -287,6 +285,7 @@ static void RegisterClasses(void)
 	REGISTER_CLASS(TeleportLocomotionClass, ClassID_TeleportLocomotion);
 	REGISTER_CLASS(MechLocomotionClass, ClassID_MechLocomotion);
 	REGISTER_CLASS(LevitateLocomotionClass, ClassID_LevitateLocomotion);
+	REGISTER_CLASS(DriveLocomotionClass, ClassID_ShipLocomotion);
 	REGISTER_CLASS(BulletClass, ClassID_BulletClass);
 	REGISTER_CLASS(FactoryClass, ClassID_FactoryClass);
 	REGISTER_CLASS(WarheadTypeClass, ClassID_WarheadTypeClass);
@@ -607,8 +606,17 @@ int CALLBACK WinMain ( HINSTANCE instance , HINSTANCE , char * , int )
 			exit(EXIT_FAILURE);
 		}
 
+		// A headless run never shows its window, so it can run without a graphics API. The
+		// renderer stops before exit() because Prog_End would otherwise crash stopping it.
+		if (Video_Renderer_Is_Null() && !Headless::Is_Active()) {
+			Video_Shutdown();
+			Main_Window_Error_Box(Fetch_String(TXT_SHORT_TITLE), Fetch_String(TXT_NO_RENDERER));
+			exit(EXIT_FAILURE);
+		}
+
 		VisibleSurface = DSurface::Create_Primary();
 		if (VisibleSurface == NULL) {
+			Video_Shutdown();
 			Main_Window_Error_Box(Fetch_String(TXT_SHORT_TITLE), Fetch_String(TXT_VIDEO_ERROR));
 			exit(EXIT_FAILURE);
 		}
@@ -679,6 +687,10 @@ int CALLBACK WinMain ( HINSTANCE instance , HINSTANCE , char * , int )
 		Windows_Message_Handler();
 
 		Game_Window_Begin_Shutdown();
+
+		// The renderer must stop before WinMain returns, because bx destroys a mutex that
+		// bgfx::shutdown locks before the exit handler Prog_End runs.
+		Reset_Surfaces();
 
 		error_code = Headless::Is_Active() ? Headless::Exit_Code() : EXIT_SUCCESS;
 
@@ -853,11 +865,6 @@ void __cdecl Prog_End(void)
 	if (CloakingSurface != NULL) {
 		delete CloakingSurface;
 		CloakingSurface = NULL;
-	}
-
-	if (BuildingTypeClass::BuildingZShape != NULL) {
-		delete (void *)BuildingTypeClass::BuildingZShape;
-		BuildingTypeClass::BuildingZShape = NULL;
 	}
 
 	Map.Shutdown();

@@ -32,7 +32,7 @@ class UIFontEngineClass : public Rml::FontEngineInterface
 {
 	public:
 		UIFontEngineClass(void);
-		virtual ~UIFontEngineClass(void);
+		virtual ~UIFontEngineClass(void) override;
 
 		bool Load_Sheets(Rml::String const & family, UIImageIndexed const & index, UIImageIndexed const & alpha);
 		bool Load_Strikes(Rml::String const & family, std::vector<UIRasterStrike> const & strikes);

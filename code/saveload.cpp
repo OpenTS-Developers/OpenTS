@@ -164,10 +164,13 @@
 // Separates development builds of one version whose saves or simulation differ. Raise it by one
 // for a change to the save layout or to what the simulation computes, and reset it to 0 in the
 // commit that changes the project version number, so that stamps of different versions differ.
-static constexpr unsigned int GameVersionSerial = 2;
+static constexpr unsigned int GameVersionSerial = 45;
 static_assert(GameVersionSerial <= 0xFF, "the serial takes the byte the packed version leaves free");
 
 unsigned int ExpectedGameVersion = (GameVersionSerial << 24) | LoadOptionsClass::GAMEVER_OPENTS;
+
+// Pointers to the scratch cell outside the map are saved and loaded under this identity.
+static constexpr SwizzleIDType BlubCellID = 0xFFFFFFFF;
 
 
 /// <summary>
@@ -1026,6 +1029,7 @@ bool Save_Game(const char *file_name, char const * descr)
 	DebugString("\nSAVING GAME [%s - %s]\n", file_name, descr);
 
 	Swizzler.Begin_Save();
+	Swizzler.Assign_ID(&BlubCell, BlubCellID);
 
 	SaveVersionInfo info;
 	info.Set_Internal_Version(ExpectedGameVersion);
@@ -1165,6 +1169,7 @@ bool Load_Game(const char *file_name)
 		DebugString("Save carries %u bytes past its last record\n", stream.Size() - stream.Offset());
 	}
 
+	Swizzle_Here_I_Am(BlubCellID, &BlubCell);
 	if (!Swizzler.Resolve()) {
 		DebugString("\t***** FAILED! (pointers left unresolved)\n");
 		return(false);

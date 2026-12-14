@@ -15,6 +15,7 @@
 #include "_rules.h"
 #include "building.h"
 #include "cell.h"
+#include "detmath.h"
 #include "foot.h"
 #include "globals.h"
 #include "house.h"
@@ -518,7 +519,7 @@ void JumpjetLocomotionClass::Movement_AI(void)
 		CurrentWobble = 0;
 	}
 
-	int desired_height = std::sin(CurrentWobble) * Rule->JumpjetWobbleDeviation + FlightLevel;
+	int desired_height = DetMath::sin(CurrentWobble) * Rule->JumpjetWobbleDeviation + FlightLevel;
 	int height = LinkedTo->Height;
 	int ground_height = Map.Get_Height_GL(LinkedTo->PositionCoord);
 

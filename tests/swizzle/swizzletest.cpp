@@ -1,6 +1,6 @@
 // Drives the pointer swizzler a saved game is loaded through: a request whose identity nobody
-// announced fails the resolve instead of ending the process, and the tables are empty after
-// either result. It reads no game data.
+// announced fails the resolve instead of ending the process, the tables are empty after
+// either result, and an object without a record keeps a fixed identity. It reads no game data.
 
 #include "swizzle.h"
 
@@ -52,6 +52,29 @@ TEST_CASE("an identity nobody announced fails the resolve and leaves its pointer
 	Swizzler.Here_I_Am(4, &First);
 	CHECK(Swizzler.Resolve());
 	CHECK(orphan == nullptr);
+}
+
+
+TEST_CASE("an assigned identity is saved in place of a number and resolves once announced")
+{
+	SwizzleIDType const fixed = 0xFFFFFFFF;
+
+	Swizzler.Begin_Save();
+	Swizzler.Assign_ID(&First, fixed);
+	CHECK(Swizzler.ID_Of(&Second) == 1);
+	CHECK(Swizzler.ID_Of(&First) == fixed);
+	CHECK(Swizzler.ID_Of(&Second) == 1);
+
+	Swizzler.Discard();
+	void * pointer = nullptr;
+	Swizzler.Swizzle(&pointer, fixed);
+	Swizzler.Here_I_Am(fixed, &First);
+	CHECK(Swizzler.Resolve());
+	CHECK(pointer == &First);
+
+	// The next save numbers the object like any other until it is assigned again.
+	Swizzler.Begin_Save();
+	CHECK(Swizzler.ID_Of(&First) == 1);
 }
 
 

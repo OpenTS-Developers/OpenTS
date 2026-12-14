@@ -208,7 +208,7 @@ class CellClass : public AbstractClass
 		 * Otherwise it is -1. Pathfinding follows it to cross terrain that is otherwise
 		 * unreachable.
 		 */
-		short Tube;
+		int Tube;
 
 		/*
 		 * This is the map redraw counter as of the last bridge draw, recorded alongside
@@ -604,6 +604,7 @@ class CellClass : public AbstractClass
 		bool Is_Tile_Paved_Road_Slope(void) const;
 		bool Is_Tile_Road_Median(void) const;
 		bool Is_Tile_Ice(void) const;
+		bool Blocks_Ice_Growth(void) const;
 		bool Is_Tile_Bridge(void) const;
 		bool Is_Tile_Train_Bridge(void) const;
 		bool Is_Tile_Clear_To_Sand_LAT(void) const;

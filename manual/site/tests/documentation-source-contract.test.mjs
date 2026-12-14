@@ -41,7 +41,7 @@ test('Drop pod approach selection keeps its ordered candidates and unconditional
 
 	assert.match(
 		moveTo,
-		/double\s+dropradius\s*=\s*\(double\)Rule->DropPodHeight\s*\/\s*std::tan\(Rule->DropPodAngle\)/,
+		/double\s+dropradius\s*=\s*\(double\)Rule->DropPodHeight\s*\/\s*DetMath::tan\(Rule->DropPodAngle\)/,
 	);
 	assert.equal(
 		(moveTo.match(/Map\.In_Local_Radar\(dropcoord\)/g) ?? []).length,
@@ -408,8 +408,8 @@ test('A house following a map plan builds under the campaign rules', () => {
 		'the compactness test passes for a house following a map plan',
 	);
 	assert.match(
-		functionBody(house, 'int HouseClass::AI_Building(void)'),
-		/if \(!Scen->Is_Campaign_Base_AI\(\) && b->Drain \+ Drain > Power - PowerSurplus/,
+		functionBody(house, 'bool HouseClass::AI_Needs_Power_First(BuildingTypeClass * type) const'),
+		/return\(!Scen->Is_Campaign_Base_AI\(\) && type->Drain \+ Drain > Power - PowerSurplus/,
 		'a power plant is inserted only for a house not following a map plan',
 	);
 	assert.match(

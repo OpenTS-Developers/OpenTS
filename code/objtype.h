@@ -16,6 +16,7 @@
 #include "_voxel.h"
 #include "abstype.h"
 #include "index.h"
+#include "prodqueue.h"
 #include "rgb.h"
 
 #include "armor.hh"
@@ -211,6 +212,7 @@ class ObjectTypeClass : public AbstractTypeClass
 		virtual Cell const * Occupy_List(bool placement=false) const;
 		virtual BuildingClass * Who_Can_Build_Me(bool intheory, bool needsnopower, bool legal, HouseClass * house) const;
 		bool Can_Be_Built_At(BuildingClass const * building, bool needsnopower, bool legal, HouseClass const * house) const;
+		virtual ProductionQueueType Production_Queue(void) const {return {RTTI, PRODCAT_DEFAULT};}
 		virtual void const * Get_Cameo_Data(void) const;
 		virtual void const * Get_Image_Data(void) const {return(ImageData);};
 

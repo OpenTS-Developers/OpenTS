@@ -42,6 +42,7 @@ struct VideoScaleInfo
 
 bool Video_Init(NativeWindow const & window, int drawablewidth, int drawableheight, int refreshrate);
 void Video_Shutdown(void);
+bool Video_Renderer_Is_Null(void);
 
 bool Video_Set_Mode(int width, int height);
 void Video_On_Resize(int drawablewidth, int drawableheight);

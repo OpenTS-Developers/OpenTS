@@ -3,6 +3,7 @@ title: Production and factories
 summary: "How houses order, build, pay for and release objects, and which rules limit what they can build."
 category: buildings-economy
 keys:
+  - AIParallelProduction
   - AltToRally
   - Armory
   - BuildLimit
@@ -13,6 +14,7 @@ keys:
   - Cost
   - DoubleOwned
   - Factory
+  - FactoryCategories
   - FreeUnit
   - GameSpeedBias
   - Gate
@@ -22,6 +24,7 @@ keys:
   - MinProductionSpeed
   - MultipleFactory
   - MultipleFactoryCap
+  - Naval
   - Owner
   - PadAircraft
   - PlacementDelay
@@ -33,9 +36,11 @@ keys:
   - PrerequisitePower
   - PrerequisiteRadar
   - PrerequisiteTech
+  - ProductionCategory
   - ScoldSound
   - SeparateAircraft
   - TechLevel
+  - UnitRepair
   - Wall
   - WallBuildSpeedCoefficient
   - WeaponsFactory
@@ -48,9 +53,9 @@ related:
 
 Players and computer houses produce objects in two different ways.
 
-A player's house has four production slots: one each for infantry, vehicles, aircraft and structures. Each slot builds one object at a time, with a queue behind it, however many factories the house owns. Six war factories do not build six vehicles at once. They only change how long the one vehicle in the slot takes, as [More than one factory](#more-than-one-factory) explains.
+A player's house has a production slot for each kind of object: one each for infantry, vehicles, aircraft and structures. Rules can add a slot for naval vehicles and one for defenses, as [Production categories](#production-categories) describes. Each slot builds one object at a time, with a queue behind it, however many factories the house owns. Six war factories do not build six vehicles at once. They only change how long the one vehicle in the slot takes, as [More than one factory](#more-than-one-factory) explains.
 
-A computer house has no production slots. Each of its factory structures builds an object of its own, so six war factories build six vehicles at a time. Every idle factory takes the type its house currently wants for that category, so factories that start together build the same type. The house chooses again each time an object of that category leaves a factory.
+A computer house shares a production slot between its factories only when [`AISharedQueues`](/keys/aisharedqueues/) lists the slot. Otherwise each of its factory structures builds an object of its own, so six war factories build six vehicles at a time. Every idle factory takes the type its house currently wants for that production slot, so factories that start together build the same type. The house chooses again each time an object of that slot leaves a factory. See [Computer production](#computer-production).
 
 In both cases an object takes 54 production steps, and part of its price is charged as the steps advance. The finished object then waits out of play until a factory lets it out.
 
@@ -70,6 +75,7 @@ When a player orders an object, the house looks for a structure that passes all 
 - it is on the map;
 - it is owned by this house;
 - its [`Factory=`](/keys/factory/) names the kind of object being ordered;
+- it builds the order's [production category](#production-categories);
 - it is switched on;
 - it is neither being sold nor queued to be sold;
 - the product has not reached its [build limit](#build-limits);
@@ -81,37 +87,54 @@ When a player orders an object, the house looks for a structure that passes all 
 
 A structure keeps the country it acts for when it changes hands, so the last test lets a captured construction yard keep building its original owner's structures.
 
-The search takes the first [primary factory](#the-primary-factory) it finds that passes. Without one, it takes the last passing structure. For an aircraft, a pad already in radio contact with an aircraft, such as one parked on it, is used only when no free pad passes.
+The search takes the first passing structure that is the [primary factory](#the-primary-factory) of the object's category. Without one, it takes the last passing structure. For an aircraft, a pad already in radio contact with an aircraft, such as one parked on it, is used only when no free pad passes.
 
-A computer house does not search. Each of its factories builds whatever the house has chosen next for its category.
+A computer house does not search when it starts an object in [per-factory production](#per-factory-production). Each of its factories builds whatever the house has chosen next for the factory's production slot. In [shared production](#shared-production), the search decides whether the house starts the object and which factory lets it out.
 
 :::caution[Use the long names in Factory=]
-Write `UnitType`, `InfantryType`, `AircraftType` or `BuildingType`. `Factory=` also accepts the short names `Unit`, `Infantry`, `Aircraft` and `Building`, but a player's factory search never matches them, so such a structure never produces for a player. It still counts toward the [multiple-factory adjustment](#more-than-one-factory) for its category. A computer house's factories accept the short names and produce normally.
+Write `UnitType`, `InfantryType`, `AircraftType` or `BuildingType`. `Factory=` also accepts the short names `Unit`, `Infantry`, `Aircraft` and `Building`, but a player's factory search never matches them, so such a structure never produces for a player. It still counts toward the [multiple-factory adjustment](#more-than-one-factory) for its kind. A computer house's factories accept the short names and produce normally in [per-factory production](#per-factory-production), but in [shared production](#shared-production) the search never matches them either, so the house builds nothing for that slot through them.
 
 Names are matched without regard to case. A name the engine does not recognize leaves the type a non-factory.
 :::
 
+### Production categories
+
+A production category gives some types of one kind a production slot of their own, so a player can build one of them while another object of that kind is under construction. A type's [`ProductionCategory=`](/keys/productioncategory/) names its category. Without that key, a UnitType with [`Naval=yes`](/keys/naval/#scope-unittype) is in the `Naval` category and every other type is in `Default`. The game's rules set neither key, so every type is in `Default`. Rules and maps can add categories in [`[ProductionCategories]`](/formats/rules-registries/#production-categories), up to 16 in all.
+
+Each factory builds the categories its [`FactoryCategories=`](/keys/factorycategories/) lists, and the factory search skips a structure that does not build the order's category. Without that key, a factory builds these:
+
+| Factory | Categories it builds |
+| --- | --- |
+| `Factory=UnitType` with [`Naval=yes`](/keys/naval/#scope-buildingtype) | `Naval` |
+| `Factory=UnitType` without `Naval=yes` | `Default` |
+| `Factory=BuildingType` | `Default` and `Defense` |
+| `Factory=InfantryType` or `Factory=AircraftType` | `Default` |
+
+A category that `[ProductionCategories]` adds is built only by a factory whose `FactoryCategories=` lists it. A type in a category that no factory of its kind builds, such as a vehicle in `Defense`, can never be built. Keep such a structure out of a computer house's base plan: the house waits for it and builds no structure after it.
+
+Each category has its own [primary factory](#the-primary-factory) and its own [multiple-factory](#more-than-one-factory) count. A factory that builds several categories, such as a construction yard, counts toward each of them.
+
+A computer house keeps one choice for each production slot. Each construction yard builds one structure of its own at a time: the `Default` choice when there is one, otherwise the `Defense` choice. With [`AIParallelProduction=yes`](/keys/aiparallelproduction/) on the yard's type, it builds one of each at the same time. In a category that [`AISharedQueues`](/keys/aisharedqueues/) lists, the house builds one at a time for all its yards. [Base planning](/systems/ai-base-building/#choosing-what-to-build-next) decides which structures it chooses.
+
+The house chooses a vehicle, infantry type or aircraft for a production slot only while it owns a factory for that slot that has finished its [buildup](#buildup) and is not being sold. It chooses among each slot's types the same way, so its naval vehicle factories build naval vehicles while its other vehicle factories build the rest.
+
 ### The primary factory
 
-A player's finished objects leave from the primary factory of their kind whenever it passes the factory search.
+A player's finished objects leave from the primary factory of their production slot whenever it passes the factory search. While the primary factory cannot let an object out yet, the object may leave through another factory of the house instead, as [Leaving the factory](#leaving-the-factory) describes. The primary flag stays where it is.
 
-Toggling the flag on a structure clears it from every other structure of the house on the map whose `Factory=` names the same kind, then sets it on the chosen one. Toggling the current primary clears its flag and leaves the house with no primary. EVA announces a newly set primary to a player-controlled house.
+A factory is primary separately for each [production category](#production-categories) it builds, and shows the primary label while it is primary for any of them. Toggling the flag on a factory that is primary for every category it builds clears all of them and leaves those categories with no primary. Toggling it on any other factory makes it primary for every category it builds, and clears those categories, and only those, from every other structure of the house on the map whose `Factory=` is written the same way. A structure that loses its last category loses the label. EVA announces a newly set primary to a player-controlled house.
 
-A structure loses the flag when it is captured. An [`IsMobileWar=yes`](/keys/ismobilewar/) structure toggles the flag on itself when it opens.
+A newly placed factory starts without the flag, and a structure loses it when it is captured. An [`IsMobileWar=yes`](/keys/ismobilewar/) structure toggles the flag on itself when it opens.
 
 The cursor that offers the toggle appears only over a structure that passes all of these, in this order:
 
 - it is not stunned by an [EM pulse](/systems/emp-pulse/);
 - its `Factory=` names a kind of object;
 - it belongs to the local player;
-- its house owns more than one factory of that kind;
+- its house owns more than one factory for one of the production slots it builds for;
 - for an infantry factory, another structure of the house has `Factory=InfantryType`.
 
 The last test checks only the long name. A second barracks written `Factory=Infantry` counts toward the test above it but not toward this one, so the cursor is not offered.
-
-:::caution[Placing a factory can flag it primary]
-A newly placed factory is flagged primary when its house owns more than one structure of the BuildingType listed eighth in `[BuildingTypes]`, whatever that type is. The number of factories does not matter, and no other structure loses its flag, so a house can end up with several primaries of one kind. Use the toggle above to choose the primary deliberately.
-:::
 
 ## What a house may build
 
@@ -210,7 +233,7 @@ The 1-to-255 range on the step sets the shortest build at 54 frames (3.6 seconds
 
 ### More than one factory
 
-Extra factories of a category can shorten its build times, depending on [`MultipleFactory`](/keys/multiplefactory/). The house counts its structures whose `Factory=` names the product's category, including ones switched off or still in buildup. The build time is multiplied by `MultipleFactory` once for each factory past the first and truncated after each multiplication. [`MultipleFactoryCap`](/keys/multiplefactorycap/) limits how many factories count; at `0` every factory counts.
+Extra factories for a production slot can shorten its build times, depending on [`MultipleFactory`](/keys/multiplefactory/). The house counts its structures that build for the product's slot, including ones switched off or still in buildup. A naval vehicle counts only naval vehicle factories, and a defense counts every construction yard. The build time is multiplied by `MultipleFactory` once for each factory past the first and truncated after each multiplication. [`MultipleFactoryCap`](/keys/multiplefactorycap/) limits how many factories count; at `0` every factory counts.
 
 | Factories | Multiplier at `MultipleFactory=0.8` | With `MultipleFactoryCap=3` as well |
 | ---: | --- | --- |
@@ -245,50 +268,47 @@ Canceling a build refunds what has been paid so far: the price minus the unpaid 
 
 ## The queue
 
-Only a player's production slots have queues. A computer house's factory holds one object with nothing behind it.
+Only a player's production slots have queues. A computer house's factory, or its slot in [shared production](#shared-production), holds one object with nothing behind it.
 
-An order placed while its slot is busy joins that slot's queue. The queue holds up to [`MaximumQueuedObjects`](/keys/maximumqueuedobjects/) entries, so at most one more than that number of objects of one category can be on order. An order is dropped if the queue is full or the type has reached its build limit, and a player-controlled house then hears [`ScoldSound`](/keys/scoldsound/).
+An order placed while its slot is busy joins that slot's queue. The queue holds up to [`MaximumQueuedObjects`](/keys/maximumqueuedobjects/) entries, so at most one more than that number of objects of one production slot can be on order. An order is dropped if the queue is full or the type has reached its build limit, and a player-controlled house then hears [`ScoldSound`](/keys/scoldsound/).
 
 A slot on hold also queues new orders. The exception is the type on hold: ordering it again resumes the held build instead of queuing a second one.
 
 When the object in progress leaves the factory, is canceled, or becomes unbuildable, the first queued type starts as if it had just been ordered.
 
-Structures never queue. The [sidebar](/systems/sidebar/#clicking-a-build-cameo) refuses a second structure order while another is outstanding, whether it is building, on hold, or finished and waiting to be placed. While a structure is on order, every other structure cameo on the sidebar is drawn darkened.
+Structures never queue. The [sidebar](/systems/sidebar/#clicking-a-build-cameo) refuses a second structure order for the same production slot while another is outstanding, whether it is building, on hold, or finished and waiting to be placed. While a structure is on order, every other structure cameo of its slot is drawn darkened. Defenses have a slot of their own, so a house can have a defense and another structure on order at once.
 
 ## Leaving the factory
 
 After the last step the finished object waits in its slot. How it leaves depends on whether a player or a computer house built it.
 
-A player's finished vehicle, aircraft or infantryman is announced and immediately tries to leave through a factory. A finished structure is announced and waits; clicking its cameo enters placement mode.
+A player's finished vehicle, aircraft or infantryman is announced and tries to leave through a factory at once, without a click. A finished structure is announced and waits; clicking its cameo enters placement mode. One structure is placed at a time. Clicking the cameo of a finished structure from the other structure slot moves placement mode to it, and the first structure stays finished on the sidebar.
 
-While every factory of its kind is switched off, a finished vehicle, aircraft or infantryman keeps waiting. Clicking its cameo then only repeats the exit attempt, which fails the same way.
+While every factory of its kind is switched off, a finished vehicle, aircraft or infantryman keeps waiting, and leaves as soon as one is switched on again.
 
 If no factory of the house could build the object any more, even a switched-off one, clicking its cameo cancels and refunds the order, and EVA reports that there is no factory.
 
-An exit attempt either succeeds, is temporarily blocked, or fails permanently. Success releases the object and clears the slot. For a player's vehicle, aircraft or infantryman, either kind of failure cancels and refunds the order, even a blockage the factory would soon have cleared. A structure is never canceled this way; it stays in the slot until it is placed.
+An exit attempt either succeeds, is temporarily blocked, or fails permanently. Success releases the object and clears the slot. A permanent failure at the factory the object first tries cancels and refunds the order. A structure is never canceled this way; it stays in the slot until it is placed.
 
-A structure placed by hand appears on the chosen cell, plays the placement sound and clears the placement cursor. A firestorm wall, or a structure that lays a wall overlay, also fills the gap between itself and a nearby wall of the same house. If the chosen cell refuses the structure, it stays in the slot.
+When the attempt at that first factory is temporarily blocked, a vehicle or infantryman tries the house's other factories that could build it, starting with the one nearest the first factory. These are the structures that pass the [factory search](#what-counts-as-a-factory) for the object, leaving out its build-limit test. The first of them that lets the object out releases it as that factory releases an object it built, so the object uses that factory's [rally point](#rally-points). One that is blocked or fails permanently is passed over. If none lets the object out, a player's object stays finished in its slot and tries again every game frame, so it leaves as soon as any of the blockages clears. Leaving through another factory does not change which factory is [primary](#the-primary-factory). An aircraft is never blocked, so it never tries another factory.
+
+A structure placed by hand appears on the chosen cell, plays the placement sound and clears the placement cursor, unless the player has meanwhile moved placement mode to a structure from the other slot. A firestorm wall, or a structure that lays a wall overlay, also fills the gap between itself and a nearby wall of the same house. If the chosen cell refuses the structure, it stays in the slot.
 
 How a factory lets an object out depends on the factory:
 
 - An aircraft appears on its pad. If the pad is already in radio contact with another aircraft, the new one appears at the edge of the playable area and flies in instead. During an ion storm, it appears on a nearby cell.
-- A [`WeaponsFactory=yes`](/keys/weaponsfactory/) structure opens its door and clears whatever stands on its exit cell. While it is still unloading the previous object, it passes the next one to another idle structure of the same type, which lets it out through its own exit. If no such structure is free, the attempt is temporarily blocked.
-- Every other factory moves the object out of its footprint to an exit cell beside it. If it finds no exit cell, the attempt fails permanently. A [`GDIBarracks=yes`](/keys/gdibarracks/) or [`NODBarracks=yes`](/keys/nodbarracks/) structure starts the object at its [`ExitCoord`](/keys/exitcoord/) offset when the exit cell is its door cell.
-- A factory lets out one vehicle or infantryman at a time. While it is still in radio contact with the last object to leave, the next attempt is temporarily blocked. [`Hospital=yes`](/keys/hospital/), [`Armory=yes`](/keys/armory/) and `WeaponsFactory=yes` structures are exempt.
-- A refinery or weeder cannot release what it produces. A vehicle briefly appears south-west of it and heads off to harvest, but the order is then canceled and refunded, which removes the vehicle again. Infantry fail the same way.
+- A [`WeaponsFactory=yes`](/keys/weaponsfactory/) structure opens its door and clears whatever stands on its exit cell. While it is still unloading the previous object, the attempt is temporarily blocked.
+- A `Factory=UnitType` structure with `WeaponsFactory=no`, other than a refinery, weeder, hospital or armory, places the vehicle on a free cell beside its footprint, facing away from the structure, and the vehicle then heads for the [rally point](#rally-points). The cells around the footprint are tried in turn, starting with the cell nearest the rally point, or the one at the footprint's south corner without a rally point, and alternating outward in both directions around the footprint. A cell qualifies when it is inside the playable area, the vehicle's [`MovementZone`](/keys/movementzone/) and [`SpeedType`](/keys/speedtype/) allow it, and nothing blocks it. If no cell qualifies, the attempt is temporarily blocked.
+- Every other factory moves the object out of its footprint to an exit cell beside it. If no exit cell is free, the attempt is temporarily blocked. A [`GDIBarracks=yes`](/keys/gdibarracks/) or [`NODBarracks=yes`](/keys/nodbarracks/) structure starts the object at its [`ExitCoord`](/keys/exitcoord/) offset when the exit cell is its door cell.
+- A factory still in its [buildup](#buildup) lets out no vehicle or infantryman. The attempt is temporarily blocked until the buildup ends.
+- A factory lets out one vehicle or infantryman at a time. While it is in radio contact with another object, such as the last object to leave or a harvester unloading at a refinery, the next attempt is temporarily blocked. [`Hospital=yes`](/keys/hospital/), [`Armory=yes`](/keys/armory/) and `WeaponsFactory=yes` structures are exempt.
+- A refinery or weeder places a vehicle it produces south-west of itself, and the vehicle heads off to harvest. Infantry cannot leave a refinery or weeder, so that attempt fails permanently.
 
 A jumpjet infantryman whose route to the rally point calls for flight skips the exit cell and flies straight to the rally point. It releases the factory's radio contact at once, so the next object can leave. Other infantry, and jumpjets with a nearby rally point or none, walk to the exit cell as usual.
 
-For a computer house, a vehicle or infantryman leaving through an exit cell (from any factory except a `WeaponsFactory=yes` one) moves to that cell first. The base position its house chooses for it is queued next and becomes the area it guards. If the house has no valid position, the object only clears the factory.
+For a computer house, an infantryman leaving through an exit cell moves to that cell first, and a vehicle placed beside its factory heads for the factory's rally point, if there is one. The base position its house chooses for the object is queued next and becomes the area it guards. For a vehicle whose [`MovementZone`](/keys/movementzone/) is `Water` or `WaterBeach`, that position is a cell of the water area the vehicle is in, near a cell of the base or, when none is found there, near the vehicle. If the house has no valid position, the infantryman only clears the factory, and the vehicle stops at the rally point or, without one, where it was placed.
 
-A computer house's factories retry exits on their own and treat the outcomes differently:
-
-- A temporary blockage waits [`PlacementDelay`](/keys/placementdelay/) minutes before the next attempt.
-- A permanent failure cancels and refunds the order.
-
-A computer factory never keeps a build on hold. If its build is put on hold or suspended, the factory cancels and refunds it.
-
-An idle computer factory starts the house's next choice for its category once the house has more than 10 credits, counting stored Tiberium.
+A computer house's finished objects leave by the rules of [Computer production](#computer-production).
 
 ### Buildup
 
@@ -302,32 +322,81 @@ A structure present at scenario start hands over no `FreeUnit`.
 
 A [`HoverPad=yes`](/keys/hoverpad/) structure also receives the first [`PadAircraft`](/keys/padaircraft/) entry, unless [`SeparateAircraft=yes`](/keys/separateaircraft/) is set or the structure's [`FreeUnit`](/keys/freeunit/) is an aircraft. A captured structure hands over neither.
 
+## Computer production
+
+A computer house produces in one of two ways in each production slot. A slot that [`AISharedQueues`](/keys/aisharedqueues/) lists uses shared production, and every other slot uses per-factory production. The game's rules list none. Either way, the house builds the type it currently wants for the slot.
+
+Two keys limit how many objects a computer house builds at once, at different levels:
+
+| Key | What it limits |
+| --- | --- |
+| [`AISharedQueues`](/keys/aisharedqueues/) under `[General]` | One object at a time in each listed slot, for the whole house, however many factories serve the slot |
+| [`AIParallelProduction`](/keys/aiparallelproduction/) on a factory type | Whether one factory of that type builds one object of its own at a time, or one in each category it builds |
+
+Separate factories always build at the same time in per-factory production, so a naval yard and a war factory each build a vehicle. `AIParallelProduction` matters only for a factory that builds more than one category, such as a construction yard, and not in a slot that `AISharedQueues` lists, where the object belongs to the house and not to a factory.
+
+Neither way keeps a build on hold. If a build is put on hold or suspended, the house cancels and refunds it.
+
+### Per-factory production
+
+Every idle factory of the slot starts the house's next choice for the slot once the house has [started production](/keys/production/) and has more than 10 credits, counting stored Tiberium. A factory in its [buildup](#buildup) or being sold starts nothing. A factory that builds more than one category and is building or holding an object of its own starts nothing in its other categories, unless its type sets [`AIParallelProduction=yes`](/keys/aiparallelproduction/). When it is idle, it starts the first category that has a choice, in the order `Default`, `Naval`, `Defense`, then the categories `[ProductionCategories]` adds in list order.
+
+A finished object tries to leave the factory that built it. One that fails permanently is canceled and refunded. When its attempt is temporarily blocked, a vehicle or infantryman tries the house's other factories as [Leaving the factory](#leaving-the-factory) describes, passing over any factory that is building an object or holding a finished one of its own. If none lets it out, and always for a structure, the object stays finished, and the factory that built it waits [`PlacementDelay`](/keys/placementdelay/) minutes before each new attempt instead of trying every game frame.
+
+### Shared production
+
+The house builds one object at a time in the slot, as a player's house does, no matter how many factories it owns for the slot. The factories start nothing of their own for it, and extra factories affect its build times only through the [multiple-factory adjustment](#more-than-one-factory). A construction yard builds for both structure slots, so with only `Building` listed, each yard still builds defenses of its own.
+
+The house starts the next object when all of these hold:
+
+- the slot has no object in progress or waiting to leave;
+- the house has [started production](/keys/production/) and has more than 10 credits, counting stored Tiberium;
+- the house has chosen an object of the slot's kind and category;
+- a structure of the house that is not in its [buildup](#buildup) passes the [factory search](#what-counts-as-a-factory) for that object, ignoring whether the structure is switched on and whether the object has reached its build limit.
+
+A finished vehicle, aircraft or infantryman leaves as a player's does: through the primary factory when it passes the factory search, otherwise through another factory that passes it. A vehicle or infantryman that this factory cannot let out yet then tries the house's other factories, as [Leaving the factory](#leaving-the-factory) describes. A finished structure is placed by [base planning](/systems/ai-base-building/#choosing-a-spot) through a construction yard that passes the search. For every kind, this search ignores build limits. The attempt ends one of three ways:
+
+- The object leaves or is placed. The house counts it as built, and the slot is free for the next object.
+- The attempt is temporarily blocked, or no switched-on structure of the house passes the search. The object stays finished, and the house waits [`PlacementDelay`](/keys/placementdelay/) minutes before trying again.
+- The attempt fails permanently. The object is canceled and refunded.
+
 ## Rally points
 
-A structure whose [`Factory=`](/keys/factory/) is `UnitType`, `InfantryType` or `AircraftType` can hold a rally point. Select it and click the ground to set one. Holding the force-move key instead gives the structure a move order, which packs up a structure that names an [`UndeploysInto`](/keys/undeploysinto/) type. [`AltToRally=yes`](/keys/alttorally/) swaps the two.
+A structure whose [`Factory=`](/keys/factory/) is `UnitType`, `InfantryType` or `AircraftType`, or one that sets [`UnitRepair=yes`](/keys/unitrepair/), [`Hospital=yes`](/keys/hospital/) or [`Armory=yes`](/keys/armory/), can hold a rally point. Select it and click the ground to set one. Holding the force-move key instead gives the structure a move order, which packs up a structure that names an [`UndeploysInto`](/keys/undeploysinto/) type. [`AltToRally=yes`](/keys/alttorally/) swaps the two.
 
-The rally point is not always the clicked cell. The engine records the nearest cell to it where infantry could stand, or where an aircraft could fly for an aircraft factory, searched within the structure's movement zone. If there is no such cell, no rally point is set.
+The rally point is not always the clicked cell:
 
-The cursor refuses some cells outright: any cell outside the playable area and, except for an aircraft factory, a cell in another movement zone or on ground that is not passable land.
+- A vehicle factory records the clicked cell as it is.
+- An aircraft factory or a service depot records the nearest cell an aircraft could fly to.
+- Any other structure records the nearest cell where infantry could stand, searched within the structure's movement zone.
 
-What the departing object does with the rally point depends on the factory:
+For the last two, no rally point is set if there is no such cell.
+
+The cursor refuses a cell outside the playable area. Except at a vehicle factory, an aircraft factory or a service depot, it also refuses a cell in another [movement zone](/glossary/#movement-zone), or on ground that is not passable land.
+
+A `Factory=UnitType` structure with [`WaterBound=yes`](/keys/waterbound/#scope-buildingtype) gets a rally point on the water beside it when it finishes building or is captured: the middle of the free three by three patch of that water nearest the structure, or the nearest free water cell if there is no such patch. When separate bodies of water touch the footprint, the one nearest the footprint's south corner is used. The structure gets no rally point when no water touches its footprint, and a structure the map places at scenario start gets none until it is captured. Capturing any other structure clears its rally point.
+
+What the departing object does with the rally point depends on the structure:
 
 - An aircraft heads for it as soon as it appears, whether on its pad or at the edge of the playable area. During an ion storm the aircraft appears on a nearby cell and ignores the rally point.
 - A [`WeaponsFactory=yes`](/keys/weaponsfactory/) structure passes it to the vehicle, which heads for it once it has cleared the building. A harvester or weeder then starts harvesting from there.
+- Any other `Factory=UnitType` structure passes it to the vehicle, which heads for it as soon as it is placed beside the footprint.
 - A barracks, [`Hospital=yes`](/keys/hospital/) or [`Armory=yes`](/keys/armory/) structure passes it to the infantryman, who walks to the exit cell first and heads for the rally point the next time he is idle.
-- Every other factory ignores it. A `Factory=UnitType` structure with [`WeaponsFactory=no`](/keys/weaponsfactory/) accepts a rally point, but the vehicles it releases stop on the exit cell.
+- A [`UnitRepair=yes`](/keys/unitrepair/) service depot heads the vehicle or aircraft it releases for the rally point. A vehicle follows the point only when the point is in the same movement zone as the vehicle; otherwise it moves to an exit cell beside the depot. An aircraft follows the point in any zone.
 
-If a departing object belongs to a house a player controls and its type cannot be ordered into the shroud, the object ignores a rally point that is still shrouded for that player and leaves as if the factory had no rally point. That covers a type with [`MoveToShroud=no`](/keys/movetoshroud/), the default for aircraft types, and a subterranean type while [`AllowShroudedSubteranneanMoves=no`](/keys/allowshroudedsubteranneanmoves/). The check is made as each object leaves, so the rally point works again once the player uncovers that ground.
+A vehicle from a vehicle factory heads for the rally point only when the point is in the vehicle's own movement zone, counted from where the factory releases it: the cell inside the footprint where the vehicle appears for a `WeaponsFactory=yes` structure, and the cell beside the footprint for any other vehicle factory. Otherwise it heads for the nearest free cell of its own zone near the rally point, and if there is none it leaves as if the factory had no rally point. A type with `MovementZone=None`, or one that travels underground, always heads for the rally point.
+
+If a departing object belongs to a house a player controls and its type cannot be ordered into the shroud, the object ignores a rally point that is still shrouded for that player and leaves as if the structure had no rally point. That covers a type with [`MoveToShroud=no`](/keys/movetoshroud/), the default for aircraft types, and a subterranean type while [`AllowShroudedSubteranneanMoves=no`](/keys/allowshroudedsubteranneanmoves/). The check is made as each object leaves, so the rally point works again once the player uncovers that ground.
 
 A structure stores its rally point as its move destination, so a structure that undeploys passes the rally point to the vehicle it becomes.
 
 ## When a factory is lost
 
-Destroying a computer house's factory cancels and refunds whatever that factory was building. For a player, the build in the matching slot is canceled and refunded only if no remaining structure of the house could build it.
+Destroying a computer house's factory cancels and refunds whatever that factory was building for itself. A build in a player's slot, or in a computer house's shared slot, is canceled and refunded only if no remaining structure of the house could build it.
 
 Capturing a factory cancels whatever it was building for a computer house before the transfer. The factory then moves from one house's factory count to the other's.
 
-A house re-examines its production slot for a category when a factory of that category is placed, leaves the map, is captured, or is switched on or off. A capture makes both houses re-examine the slot. Only a player's production slots are re-examined, and these rules apply in order:
+A house re-examines every production slot a factory builds for when that factory is placed, leaves the map, is captured, or is switched on or off. A capture makes both houses re-examine the slot. Only a player's production slots and a computer house's shared slots are re-examined, and these rules apply in order:
 
 1. Queued types that nothing the house owns could build, even in theory, are dropped from the queue.
 2. An object in progress that nothing could build any more is canceled and refunded, and the queue advances.
@@ -336,6 +405,6 @@ A house re-examines its production slot for a category when a factory of that ca
 
 A slot left with nothing in progress and nothing queued is then discarded.
 
-A computer house's factory production is not re-examined. It ends when the structure is destroyed or captured, or when the factory cancels a build that has stopped making progress.
+A computer house cancels and refunds a suspended build in a shared slot at its next update, then starts the slot's next object under the conditions in [Shared production](#shared-production). Production a computer house's factory runs for itself is not re-examined. It ends when the structure is destroyed or captured, or when the factory cancels a build that has stopped making progress.
 
 When a computer house cannot make money, it [sells its base for a replacement refinery or harvester](/systems/ai-base-building/#power-and-money-interventions) and cancels every build it has running. Handing a house over to the computer cancels its builds as well.

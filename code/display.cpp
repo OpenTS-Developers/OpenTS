@@ -2181,7 +2181,7 @@ void DisplayClass::Mouse_Left_Release(Coord const & coord, Cell const & cell, Ob
 		**	Try to place the pending object onto the map.
 		*/
 		if (ProximityCheck && ShroudCheck) {
-			OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::PLACE, PendingObjectPtr->RTTI, cell + ZoneOffset));
+			OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::PLACE, PendingObject->Production_Queue(), cell + ZoneOffset));
 		} else {
 			Speak(VOX_DEPLOY);
 		}
@@ -2224,13 +2224,10 @@ void DisplayClass::Mouse_Left_Release(Coord const & coord, Cell const & cell, Ob
 			**	Selection of other object action.
 			*/
 			if ((action == ACTION_SELECT && object != NULL) || (action == ACTION_NONE && object && object->Class_Of()->IsSelectable && !object->IsSelected)) {
-				BuildingClass *building = (BuildingClass *)object;
-				if (building->RTTI != RTTI_BUILDING || building->House->Is_Player_Control() || building->TranslucencyLevel != 15 || building->Is_Sensed_By_Player()) {
-					Unselect_All();
-					object->Select();
-					Set_Default_Mouse(MOUSE_NORMAL, wsmall);
-					TechnoClass::Reset_Action_Line_Timer();
-				}
+				Unselect_All();
+				object->Select();
+				Set_Default_Mouse(MOUSE_NORMAL, wsmall);
+				TechnoClass::Reset_Action_Line_Timer();
 			}
 
 			/*
@@ -3506,14 +3503,14 @@ void DisplayClass::All_To_Look(bool units_only, bool is_fog, HouseClass const * 
 			// A campaign keeps the original sweep, which leaves an ally's vehicles and infantry out;
 			// elsewhere every object looks for its own house.
 			if (Session.Type != GAME_NORMAL) {
-				tech->Look(false, is_fog);
+				tech->Look(is_fog);
 			} else if (tech->House->Is_Player_Control()) {
 				if (tech->DiscoveredBy[PlayerPtr]) {
-					tech->Look(false, is_fog);
+					tech->Look(is_fog);
 				}
 			} else {
 				if (tech->RTTI == RTTI_BUILDING && Rule->IsAllyReveal && tech->House->Is_Ally(PlayerPtr)) {
-					tech->Look(is_fog, false);
+					tech->Look(false);
 				}
 			}
 		}
