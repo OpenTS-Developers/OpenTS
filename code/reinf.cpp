@@ -700,15 +700,10 @@ bool Create_Reinforcement(TeamTypeClass const * teamtype, FootClass * object, Ce
 				object->Next = NULL;
 			}
 		}
+	}
 
-	/*
-	 * This delete only fires when no valid arrival cell was ever found (the
-	 * loop above never ran). When the loop runs and later aborts by setting
-	 * newcell to CELL_NONE, the object it has advanced to is intentionally
-	 * left for the trailing teardown -- do not hoist this into an
-	 * unconditional post-loop delete.
-	 */
-	} else if (object != NULL) {
+	// A remaining object was neither placed nor deleted: the first member when no arrival cell was found, or the next one when placement stopped.
+	if (object != NULL) {
 		delete object;
 	}
 
