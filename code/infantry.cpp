@@ -2599,7 +2599,7 @@ AbstractClass * InfantryClass::Greatest_Threat(ThreatType threat, Coord const & 
 	**	Organic weapon types don't consider anything but infantry to be a threat. Such
 	**	weapon types would be the dog jaw and the medic first aid kit.
 	*/
-	if (Is_Weapon_Equipped() && PrimaryWeapon->WarheadPtr->IsOrganic) {
+	if (Is_Weapon_Equipped() && !PrimaryWeapon->IsNeverUse && PrimaryWeapon->WarheadPtr->IsOrganic) {
 		threat = ThreatType(threat & ~(THREAT_BUILDINGS|THREAT_VEHICLES|THREAT_BOATS|THREAT_AIR));
 	}
 

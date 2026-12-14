@@ -18,7 +18,7 @@ On the attack mission the structure alternates between two states, and checks it
    - If the structure is switched off or stunned by an [EM pulse](/systems/emp-pulse/), or the target is illegal, cannot be hit by that weapon, or is out of range, the structure drops the target and returns to tracking.
    - If the structure has a turret that does not face the target closely enough, it returns to tracking and keeps the target. A turret must face within 11.25 degrees of the target, or exactly at it for a voxel turret. A structure without a turret is not tested for facing here.
    - If the weapon is refused for any other reason, such as reloading, the structure stays in this state and tries again on the next frame.
-   - If the shot is clear, the structure fires its first weapon slot, then its second slot if that slot's projectile may hit the target, and returns to tracking.
+   - If the shot is clear, the structure fires its first weapon slot, then its second slot if that weapon may hit the target, and returns to tracking.
 
 Tracking turns the turret only when it faces more than 45 degrees away from the target, and firing needs a much closer facing. A turreted structure whose target lies between the two limits therefore neither turns toward the target nor fires at it. This lasts until the target moves within the firing limit, which lets the structure fire, or more than 45 degrees away, which makes tracking turn the turret onto it again.
 

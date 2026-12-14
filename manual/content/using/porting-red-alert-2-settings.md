@@ -33,13 +33,14 @@ These rows apply to sections copied from Yuri's Revenge's `SOUNDMD.INI` into `SO
 
 ## rules.ini
 
-These rows apply to vehicle types and `[General]` settings copied from Red Alert 2's or Yuri's Revenge's `RULES.INI` or `RULESMD.INI`.
+These rows apply to object types, weapons and `[General]` settings copied from Red Alert 2's or Yuri's Revenge's `RULES.INI` or `RULESMD.INI`.
 
 | In the Red Alert 2 file | Change for OpenTS |
 | --- | --- |
 | A `Naval=yes` type with `Organic=yes`, at or above [`ShipSinkingWeight`](/keys/shipsinkingweight/) | Add `Sinks=no` to keep it from sinking. Red Alert 2 never sinks such a type, but OpenTS does not read `Organic=` and sinks it. An [`Underwater=yes`](/keys/underwater/) type needs no edit. See [`Sinks`](/keys/sinks/). |
 | A ship destroyed on a shore cell | No setting restores the Red Alert 2 behavior. Red Alert 2 sinks a ship destroyed on any water or shore tile. OpenTS sinks it only on a cell whose land type is `Water`, and a ship on a beach explodes. |
 | A mod that counts losses or kills, such as through score or mission triggers | No edit needed, but expect lower counts. Red Alert 2 records a sinking ship's loss a second time, with no attacker, when it goes under. OpenTS records it once, when the ship is destroyed. |
+| `NeverUse=yes` on a weapon named by `Primary` or `ElitePrimary` | Remove it if the type should fire the weapon. Red Alert 2 reads the key only for the second weapon slot, while OpenTS never fires a `NeverUse=yes` weapon from either slot. See [`NeverUse`](/keys/neveruse/). |
 
 ### Naval and land targeting
 

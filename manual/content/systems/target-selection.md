@@ -21,6 +21,7 @@ keys:
   - Mechanic
   - MyEffectivenessCoefficient
   - MyEffectivenessCoefficientDefault
+  - NeverUse
   - NoAutoFire
   - NoThreat
   - OmniHealer
@@ -103,7 +104,7 @@ An armed object treats a target that none of its weapons may hit as if it were n
 - damage from it never makes the object [retaliate](#retaliation);
 - a target given by any means, such as a player's order, a team or a trigger, is dropped at once, and the object's current target is dropped on the frame its kind changes to one the object may not hit, such as an aircraft taking off.
 
-An object counts as armed when either weapon slot holds a weapon. An aircraft fires only its first slot, so only that slot counts for it.
+An object counts as armed when either weapon slot has a weapon, including a [`NeverUse=yes`](/keys/neveruse/) weapon, which may hit no kind of target. An aircraft fires only its first slot, so only that slot counts for it.
 
 Two kinds of object use a target without firing at it, and the rule does not apply to them for that target:
 
@@ -164,11 +165,11 @@ Three scan radii are derived from [`GuardRange`](/keys/guardrange/), the object 
 | Area | Twice `GuardRange`, or twice the longer weapon range when `GuardRange` is zero. At most 16 cells |
 | Patrol | The same figure as the area radius, but kept between 7 and 16 cells |
 
-The scan walks that many whole rings of cells.
+The scan walks that many whole rings of cells. The longer weapon range includes a [`NeverUse=yes`](/keys/neveruse/) weapon, so such a weapon widens the area and patrol radii of an object without `GuardRange`.
 
 When the guard radius falls back to weapon range, the scan changes in two ways:
 
-- It walks as many rings as the longer of the two weapon ranges, in whole cells, plus one. An object with no weapon at all therefore scans only the cell it stands in.
+- It walks as many rings as the longer of the two weapon ranges, in whole cells, plus one. A `NeverUse=yes` weapon counts here too, but the range test below still limits what the object accepts. An object with no weapon at all therefore scans only the cell it stands in.
 - Each candidate must also pass a range test. An object with a primary weapon accepts a candidate only within range of the weapon it would choose against it. An object with no primary weapon accepts a candidate within `GuardRange`.
 
 A healer is an object whose weapons average negative damage, such as a medic. In Guard, a healer scans a fixed 2 cells, whatever the radius rules above give.
@@ -190,7 +191,7 @@ An idle object settles into either Guard or Area Guard, and Area Guard is the mi
 
 Before the scan runs, the kind of object doing the looking rewrites the list of wanted target kinds.
 
-When the mission asks for no particular kind, an infantry or a vehicle fills the list from its weapons, one weapon slot at a time.
+When the mission asks for no particular kind, an infantry or a vehicle fills the list from its weapons, one weapon slot at a time. A slot whose weapon is [`NeverUse=yes`](/keys/neveruse/) adds nothing.
 
 | Projectile setting | Target kinds added |
 | --- | --- |
@@ -255,7 +256,7 @@ The engine tests each candidate against these rows in order and rejects it at th
 | This object is an engineer and the candidate is not a building, or is an ally above [`ConditionRed`](/keys/conditionred/), or is an ally that costs nothing | |
 | The scan is limited to Tiberium processors and the candidate's [`Storage`](/keys/storage/) is zero | |
 | Both stand in bridge cells, and only one of the two is up on the bridge | |
-| This object has a web warhead and the candidate is an infantry still webbed for more than a quarter of the warhead's [`WebDuration`](/keys/webduration/) | The secondary slot's warhead is used when it is [`Webby=yes`](/keys/webby/), otherwise the primary slot's |
+| This object has a web warhead and the candidate is an infantry still webbed for more than a quarter of the warhead's [`WebDuration`](/keys/webduration/) | The secondary slot's warhead is used when it is [`Webby=yes`](/keys/webby/), otherwise the primary slot's. A [`NeverUse=yes`](/keys/neveruse/) weapon's warhead is never used |
 
 ## The threat score
 
@@ -263,7 +264,7 @@ Each candidate that passes gets a threat score from five coefficients. All five 
 
 | Setting | Multiplies | Sign |
 | --- | --- | --- |
-| [`TargetEffectivenessCoefficient`](/keys/targeteffectivenesscoefficient/) | The `Verses` percentage of the candidate's chosen warhead against this object's armor | Positive prefers candidates that can hurt this object |
+| [`TargetEffectivenessCoefficient`](/keys/targeteffectivenesscoefficient/) | The `Verses` percentage of the candidate's chosen warhead against this object's armor, or zero when the candidate's chosen weapon is [`NeverUse=yes`](/keys/neveruse/) | Positive prefers candidates that can hurt this object |
 | [`TargetSpecialThreatCoefficient`](/keys/targetspecialthreatcoefficient/) | The candidate type's [`SpecialThreatValue`](/keys/specialthreatvalue/) | Positive prefers a high `SpecialThreatValue` |
 | [`MyEffectivenessCoefficient`](/keys/myeffectivenesscoefficient/) | The `Verses` percentage of this object's chosen warhead against the candidate's armor | Positive prefers candidates this object can hurt |
 | [`TargetStrengthCoefficient`](/keys/targetstrengthcoefficient/) | The candidate's current strength as a fraction of its maximum, from `0` to `1` | Positive prefers healthy candidates, negative prefers wounded ones |
@@ -332,7 +333,7 @@ These adjustments apply after the score is calculated, in this order:
 
 ## Which weapon the score assumes
 
-The effectiveness terms and every range test in the rejection table use the weapon each side would choose against the other. Only a slot whose weapon may hit the target's [kind](#target-kinds) takes part, and an aircraft considers only its first slot. When no slot may hit the target, the choice is the primary slot. When one slot may, it is chosen without scoring.
+The effectiveness terms and every range test in the rejection table use the weapon each side would choose against the other. Only a slot whose weapon may hit the target's [kind](#target-kinds) takes part, so a slot holding a [`NeverUse=yes`](/keys/neveruse/) weapon never does, and an aircraft considers only its first slot. When no slot may hit the target, the choice is the primary slot. When one slot may, it is chosen without scoring.
 
 When both slots may hit the target, and no web weapon is involved, the choice compares them:
 

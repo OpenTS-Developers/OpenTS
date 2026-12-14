@@ -290,6 +290,9 @@ class WeaponTypeClass : public AbstractTypeClass
 		 * flag will be true.
 		 */
 		bool IsDeleteOnSuicide;
+
+		// A never-use weapon is never fired and never makes a target legal; its range still counts.
+		bool IsNeverUse;
 };
 
 ArmorType Armor_From_Name(char const * name);

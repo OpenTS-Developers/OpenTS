@@ -549,7 +549,8 @@ int TechnoClass::Weapon_Slot_Count(void) const
 /// <summary>
 /// Reports whether the weapon in a slot may hit the target's kind, from its projectile's AA=,
 /// AG=, AN= and AS=. The answer does not depend on range, rearming, facing or anything else
-/// that changes from moment to moment; a slot with no weapon may hit nothing.
+/// that changes from moment to moment; a slot with no weapon or a NeverUse=yes weapon may hit
+/// nothing.
 /// </summary>
 bool TechnoClass::Weapon_May_Hit(AbstractClass const * target, int which) const
 {
@@ -591,7 +592,7 @@ bool TechnoClass::Engages_Without_Firing(AbstractClass const * target) const
 /// Reports whether this object is armed and none of its weapons may hit the target's kind. Such
 /// a target is never picked by a scan, given the attack cursor, retaliated against or
 /// kept as a target. The answer is no for an unarmed object and for a target the object
-/// engages without firing.
+/// engages without firing. A NeverUse=yes weapon makes the object armed.
 /// </summary>
 bool TechnoClass::May_Never_Hit(AbstractClass const * target) const
 {
@@ -692,7 +693,7 @@ int TechnoClass::Combat_Damage(int which) const
 	int value = 0;
 
 	if (which == 0 || which == -1) {
-		if (PrimaryWeapon != NULL) {
+		if (PrimaryWeapon != NULL && !PrimaryWeapon->IsNeverUse) {
 			value += PrimaryWeapon->Attack;
 			value += PrimaryWeapon->AmbientDamage;
 			divisor = 1;
@@ -700,7 +701,7 @@ int TechnoClass::Combat_Damage(int which) const
 	}
 
 	if (which == 1 || which == -1) {
-		if (SecondaryWeapon != NULL) {
+		if (SecondaryWeapon != NULL && !SecondaryWeapon->IsNeverUse) {
 			value += SecondaryWeapon->Attack;
 			value += SecondaryWeapon->AmbientDamage;
 			divisor += 1;
@@ -2412,7 +2413,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method, int mask, int range, Techno
 	bool webbysecondary = false;
 	WarheadTypeClass const * wh = NULL;
 	WeaponTypeClass const * secondary = SecondaryWeapon;
-	if (secondary != NULL) {
+	if (secondary != NULL && !secondary->IsNeverUse) {
 		wh = secondary->WarheadPtr;
 		if (wh != NULL && wh->IsWebby) {
 			webbysecondary = true;
@@ -2421,7 +2422,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method, int mask, int range, Techno
 
 	if (!webbysecondary) {
 		WeaponTypeClass const * primary = PrimaryWeapon;
-		if (primary != NULL) {
+		if (primary != NULL && !primary->IsNeverUse) {
 			wh = primary->WarheadPtr;
 		} else {
 			wh = NULL;
@@ -3702,7 +3703,7 @@ FireErrorType TechnoClass::Can_Fire(AbstractClass * target, int which) const
 	**	If there is no weapon, then firing is not allowed.
 	*/
 	weapon = Get_Class_Weapon_Data(which)->Weapon;
-	if (weapon == NULL) {
+	if (weapon == NULL || weapon->IsNeverUse) {
 		goto CANT_FIRE;
 	}
 
@@ -4085,7 +4086,7 @@ BulletClass * TechnoClass::Fire_At(AbstractClass * target, int which)
 	**	If this object doesn't have a weapon, then it is obvious that firing
 	**	cannot ever succeed. Return with failure flag.
 	*/
-	if (weapon == NULL) return(NULL);
+	if (weapon == NULL || weapon->IsNeverUse) return(NULL);
 
 	BulletTypeClass const & btype = *weapon->Bullet;
 
@@ -8095,7 +8096,7 @@ int TechnoClass::Anti_Air(void) const
 	if (Is_Weapon_Equipped()) {
 
 		WeaponTypeClass const * weapon = PrimaryWeapon;
-		if (!weapon->Bullet->IsAntiAircraft && SecondaryWeapon != NULL) {
+		if (!weapon->Bullet->IsAntiAircraft && SecondaryWeapon != NULL && !SecondaryWeapon->IsNeverUse) {
 			weapon = SecondaryWeapon;
 		}
 		BulletTypeClass const * bullet = weapon->Bullet;
@@ -8905,7 +8906,7 @@ double TechnoClass::Target_Threat(TechnoClass * target, Coord const & firing_coo
 		if (target != NULL) {
 			int target_weapon_index = target->What_Weapon_Should_I_Use((AbstractClass *)this);
 			WeaponTypeClass const * target_weapon = target->Get_Class_Weapon_Data(target_weapon_index)->Weapon;
-			WarheadTypeClass const * target_warhead = target_weapon != NULL ? target_weapon->WarheadPtr : NULL;
+			WarheadTypeClass const * target_warhead = target_weapon != NULL && !target_weapon->IsNeverUse ? target_weapon->WarheadPtr : NULL;
 			if (target_warhead != NULL) {
 				if (target->TarCom == (AbstractClass *)this) {
 					threat = -target_effectiveness_coefficient * target_warhead->Modifier[ttype->Armor];

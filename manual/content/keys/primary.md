@@ -14,6 +14,8 @@ Primary=MyCannon ; names the [MyCannon] weapon section
 
 The first weapon slot decides whether an object counts as armed. When neither slot's warhead is [`Webby=yes`](/keys/webby/), both slots may hit a target's [kind](/systems/target-selection/#target-kinds) and both rate equally against it, the object fires the first slot.
 
+The object never fires a [`NeverUse=yes`](/keys/neveruse/) weapon in this slot, but the slot still counts as filled. Give such a weapon a `Projectile` and a `Warhead`; without them the game crashes, as `NeverUse` describes.
+
 Writing `none` or `<none>` empties the slot. A name with no matching weapon section is still accepted, and the slot gets a weapon of that name with every setting at its default.
 
 ## An empty first slot
