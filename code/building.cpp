@@ -288,7 +288,7 @@ BuildingClass::BuildingClass(BuildingTypeClass const * type, HouseClass * house)
 	ProduceCashTimer(0),
 	ProduceCashRemaining(0),
 	IsProduceCashStartupPaid(false),
-	PrimaryCategories(0)
+	PrimaryCategories(0),
 	IsUndeploying(false)
 {
 	Create_ID();

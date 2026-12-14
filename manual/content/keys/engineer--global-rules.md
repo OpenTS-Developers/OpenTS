@@ -10,7 +10,7 @@ when_omitted:
 
 An uncaptured structure whose type sets [`Factory=BuildingType`](/keys/factory/) has a one-in-four chance of picking this InfantryType for each survivor. The ordinary crew or technician type serves on the other rolls. The structure loses the engineer roll once it [changes hands](/systems/capture/#what-changes-hands).
 
-The roll applies whether the structure is destroyed or sold. A sale follows the [survivor type limits](/systems/capture/#survivor-types) and produces no survivors if the structure names an [`UndeploysInto`](/keys/undeploysinto/) vehicle. The shipped construction yard names one.
+The roll applies whether the structure is destroyed or sold. A sale follows the [survivor type limits](/systems/capture/#survivor-types).
 
 A side can name its own engineer type for structures of houses acting as its countries. [`Engineer`](/keys/engineer/#scope-side) covers that scope.
 

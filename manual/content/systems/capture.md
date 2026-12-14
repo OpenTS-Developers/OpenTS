@@ -271,7 +271,7 @@ When the countdown reaches zero, the structure takes damage equal to its current
 :::caution[A charge cannot be defused]
 Nothing removes an armed charge. Repairing the structure, restoring it with an engineer and capturing it all leave the countdown running.
 
-An armed charge blocks every sale except a player's sell order. A sale by a computer house, by a trigger action, or by the capture sell-off above is refused. A player's sell order starts selling the structure with the countdown still running.
+An armed charge blocks every sale and every undeploy order on a structure with construction artwork. A sale by a computer house, by a trigger action, by the capture sell-off above, or by the player leaves the structure in place, and so does a move order that would pack it up. The countdown keeps running.
 :::
 
 ### Survivors

@@ -1017,7 +1017,7 @@ void EventClass::Execute_SELL(void)
 void EventClass::Execute_UNDEPLOY(void)
 {
 	TechnoClass * techno = Data.Target.Whom.As_Techno();
-	if (techno == NULL || !techno->IsActive || techno->House->HeapID != ID || techno->RTTI != RTTI_BUILDING) {
+	if (techno == NULL || !techno->IsActive || techno->RTTI != RTTI_BUILDING) {
 		return;
 	}
 

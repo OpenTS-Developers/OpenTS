@@ -1,6 +1,6 @@
 ---
 key: GenericClick
-summary: Sound for a structure's repair or sale starting or stopping, and for pressing a dialog control.
+summary: Sound for a structure's repair starting or stopping, a sale starting, and pressing a dialog control.
 see_also: [GenericBeep, ScoldSound, SellSound]
 when_omitted:
   kind: value
@@ -12,7 +12,7 @@ when_omitted:
 GenericClick=BUTTON1 ; a sound ID registered in SOUND.INI
 ```
 
-The sound plays for two unrelated kinds of event: a structure's repair or sale starting or stopping, and the player pressing a dialog control.
+The sound plays in two unrelated cases: a structure's repair starting or stopping, a sale starting, and the player pressing a dialog control.
 
 ## In the game world
 
@@ -26,9 +26,9 @@ Repair that starts or stops without a repair click plays the sound at the struct
 
 Repair that ends because the structure is fully repaired, or because the house runs out of money, is silent.
 
-Clicking the sell cursor on a structure that has build-up artwork plays the sound without a map position. It plays even when the structure is already being sold and the click changes nothing.
+Clicking the sell cursor on a structure that has build-up artwork plays the sound without a map position when the order starts a sale. It plays no sound when the structure is already being sold or has a demolition charge counting down.
 
-Repair and sell sounds play only for a structure owned by a house the local player controls. The test looks at the owner, not at who acted: a trigger that sells one of the player's structures plays the sound, while repairs and sales on a computer house's structures are silent. The sidebar does not play this sound.
+Repair and sell sounds play only for a structure owned by a house the local player controls. The test looks at the owner, not at who acted: a trigger that starts a sale of one of the player's structures plays the sound, while repairs and sales on a computer house's structures are silent. The sidebar does not play this sound.
 
 ## In dialogs
 

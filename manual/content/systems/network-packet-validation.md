@@ -33,7 +33,7 @@ Each command is checked again when it runs. A command that fails is ignored, and
 - A game speed change names one of the seven game speeds.
 - A change to the legacy latency setting stays within `0` to `3`.
 
-In a network game, a command aimed at one object requires the sender to own that object when the command runs. This covers power on or off, repair, sell, setting a primary factory or a rally point, deploy, scatter, stop, move, attack, and other mission orders, and the selection that offers a tag's [Selected by player](/mapping/events/tevent-selected/) event. An ally who has a [shared control](/systems/shared-control/) grant from the owner may also send all of these except power, repair, sell, setting a primary factory, and that selection. A command to a missing or destroyed object does nothing. A captured object ignores commands from its former owner.
+In a network game, a command aimed at one object requires the sender to own that object when the command runs. This covers power on or off, repair, sell, setting a primary factory or a rally point, deploy, scatter, stop, move, attack, packing a structure up, and other mission orders, and the selection that offers a tag's [Selected by player](/mapping/events/tevent-selected/) event. An ally who has a [shared control](/systems/shared-control/) grant from the owner may also send all of these except power, repair, sell, setting a primary factory, and that selection. A command to a missing or destroyed object does nothing. A captured object ignores commands from its former owner.
 
 ## Interface rules in network games
 
@@ -51,7 +51,8 @@ Placing a building on the map requires all of the following:
 Other commands have these rules:
 
 - Starting production requires the prerequisites, tech level, and side that the sidebar requires. Resuming a paused object of the same type is always allowed.
-- Selling a building requires a building that the sell cursor accepts. It cannot have [`Unsellable=yes`](/keys/unsellable/), be under construction or being sold, or be a deployed vehicle. A firestorm wall can be sold only while its firestorm is off. A move order that packs a building up into a vehicle still works.
+- Selling a building requires a building that the sell cursor accepts. It cannot have [`Unsellable=yes`](/keys/unsellable/), be under construction or being sold, or be a deployed vehicle. A firestorm wall can be sold only while its firestorm is off.
+- Packing a building up requires a building whose type names an [`UndeploysInto`](/keys/undeploysinto/) vehicle, and a construction yard also requires a human owner in a game outside a campaign with `MCVRedeploy` on. The building also stays in place when its other undeploy conditions do not hold; [UndeploysInto](/keys/undeploysinto/) gives them.
 - Selling a vehicle or aircraft requires it to be docked at a building with [`UnitRepair=yes`](/keys/unitrepair/).
 - Starting a repair requires a building the repair cursor accepts: a damaged building with [`Repairable=yes`](/keys/repairable/), or one carrying a limpet drone. Stopping a repair is always allowed.
 - Turning a building's power on or off requires [`TogglePower=yes`](/keys/togglepower/) and a building that uses or needs power.
@@ -64,7 +65,7 @@ Other commands have these rules:
 
 Some of these commands can fail for a player whose game is not modified, because the match changes between the click and the command running. For example, the anchor for a placement or a prerequisite for production can be destroyed in that time, or a target can move into an area the sender has never seen.
 
-In a network game, a command that an unmodified game cannot send also shows every player the message "*player* sent an illegal command." This covers the three commands that no copy of the game sends, a check from the [command contents](#command-contents) list that fails, and these interface rules: placing a vehicle, infantry, or aircraft on a chosen cell, placing outside the playable map, toggling power on a building that does not allow it, selling another player's wall, giving a mission that players cannot order, and an alliance change the match does not allow. The message appears at most once per player for each broken rule in a match, and nobody is removed from the match. A command that fails because the match changed in the meantime is ignored without a message.
+In a network game, a command that an unmodified game cannot send also shows every player the message "*player* sent an illegal command." This covers the three commands that no copy of the game sends, a check from the [command contents](#command-contents) list that fails, and these interface rules: placing a vehicle, infantry, or aircraft on a chosen cell, placing outside the playable map, toggling power on a building that does not allow it, selling another player's wall, a move order that tries to pack up a building whose type cannot pack up or a construction yard its owner cannot redeploy, giving a mission that players cannot order, and an alliance change the match does not allow. The message appears at most once per player for each broken rule in a match, and nobody is removed from the match. A command that fails because the match changed in the meantime is ignored without a message.
 
 ## Timing changes
 

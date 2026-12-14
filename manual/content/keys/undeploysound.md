@@ -17,10 +17,11 @@ A structure plays this sound at its position when it starts to deconstruct, whet
 
 The structure stops every animation running on it as the sound plays. An [`IsJuggernaut=yes`](/keys/isjuggernaut/) structure first turns its body and barrel back to [`StartFacing`](/keys/startfacing/) and [`StartPitch`](/keys/startpitch/), and plays the sound once it gets there.
 
-Two sell orders stop short of deconstruction and play no `UndeploySound`:
+Three sell orders stop short of deconstruction and play no `UndeploySound`:
 
 - Selling a structure that holds an upgrade plug sells its most recent plug instead.
 - Selling a [`UnitRepair=yes`](/keys/unitrepair/) service depot with an object parked on it sells that object instead.
+- Selling a structure with build-up artwork and an [armed demolition charge](/systems/capture/#demolition-charges) leaves it in place.
 
 :::caution[Set either `UndeploySound` or `AuxSound2`, not both]
 `UndeploySound` and [`AuxSound2`](/keys/auxsound2/) set the same sound, and `UndeploySound` is read second. A BuildingType that sets both keeps only `UndeploySound`. A name that matches no registered sound is ignored, so the earlier value stays in place.
