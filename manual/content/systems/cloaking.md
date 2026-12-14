@@ -146,8 +146,6 @@ Destroying, selling or capturing the generator removes the whole field in a sing
 
 Fields of one house may overlap. A cell stays covered while any of the house's generators covers it, so a field that collapses or is removed leaves the cells its neighbors cover in place.
 
-On the frame a field finishes growing, every operational [`SensorArray=yes`](/keys/sensorarray/) structure, whatever its house, marks its cells if it has not marked them yet.
-
 ### What a field covers
 
 Cover is marked per house, and a generator marks only its owner's. A vehicle, infantryman or aircraft on a covered cell hides only when the cell is covered for its house. A structure of the generator's house hides when its center cell is covered, even without `Cloakable=yes`. It drops the cloak again when the field retreats past that cell.
@@ -184,9 +182,9 @@ Sensors of the same house can overlap. A cell stays sensed until the last sensor
 
 A [`SensorArray=yes`](/keys/sensorarray/) structure uses [`CloakRadiusInCells`](/keys/cloakradiusincells/) for detection if `SensorsSight` is absent, zero or negative. The square that limits a cloak generator's field does not limit sensing.
 
-The array marks its cells when it first opens, in a single frame, and only if it is operational at that moment. An array that is not operational when it opens marks nothing until a cloaking field next finishes growing while the array is operational.
+A sensor array, or any structure with a positive `SensorsSight`, senses only while it is [operational](/systems/power/#defenses), from the moment it first opens. Switching it off, stunning it or a power shortfall that takes it out of service ends its coverage, and coverage returns when the structure is operational again.
 
-Coverage is lifted when the array is taken off the map. Capturing an array moves its coverage: the old owner stops sensing the array's cells, and the new owner senses them at once if the array is operational. A power shortfall never lifts coverage.
+A structure stops sensing when removed from the map. After capture, an operational structure senses for its new owner.
 
 ### What sensing changes
 

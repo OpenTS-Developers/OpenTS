@@ -9125,16 +9125,33 @@ static void Change_Sensor_Coverage(HouseClass * house, Cell center, int radius, 
 }
 
 
+// Refreshes the coverage instead when this object already senses.
 void TechnoClass::Enable_Sensors(void)
 {
+	if (IsSensing) {
+		Refresh_Sensors();
+		return;
+	}
 	if (!Can_Sense()) return;
 
 	int const radius = Sensor_Radius();
 	if (radius <= 0) return;
 
-	SensorChange const change = IsSensing ? SensorChange::REFRESH : SensorChange::ADD;
 	IsSensing = true;
-	Change_Sensor_Coverage(House, Center_Coord().As_Cell(), radius, change);
+	Change_Sensor_Coverage(House, Center_Coord().As_Cell(), radius, SensorChange::ADD);
+}
+
+
+// Has the objects under this object's coverage reconsider cloaking and redraws the cloaked
+// structures there that the player does not own.
+void TechnoClass::Refresh_Sensors(void)
+{
+	if (!IsSensing || !Can_Sense()) return;
+
+	int const radius = Sensor_Radius();
+	if (radius <= 0) return;
+
+	Change_Sensor_Coverage(House, Center_Coord().As_Cell(), radius, SensorChange::REFRESH);
 }
 
 

@@ -548,6 +548,7 @@ class TechnoClass :	public RadioClass,
 		virtual int Sensor_Radius(void) const;
 		virtual bool Can_Sense(void) const;
 		void Enable_Sensors(void);
+		void Refresh_Sensors(void);
 		void Disable_Sensors(void);
 		void Move_Sensors(Cell const & previous);
 		virtual bool Is_Renovator(void) const;

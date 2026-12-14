@@ -9341,7 +9341,7 @@ VisualType BuildingClass::Visual_Character(bool raw, HouseClass const * house) c
 /// <summary>
 /// Brings a house's buildings into line with its power supply.
 /// Call this routine whenever the power balance of a house changes. Buildings that need
-/// power have their animations, laser fences and cloak generators started or stopped to
+/// power have their animations, laser fences, sensors and cloak generators started or stopped to
 /// suit, so that a browning out base visibly goes dark.
 /// </summary>
 /// <param name="house">The house whose buildings are to be adjusted.</param>
@@ -9352,6 +9352,7 @@ void Adjust_House_Power(HouseClass * house)
 	for (int i = 0; i < Buildings.Count(); i++) {
 		BuildingClass * bptr = Buildings[i];
 		if (bptr->House == house && bptr->IsActive && !bptr->IsInLimbo) {
+			bptr->Update_Sensor_Array();
 			if (bptr->Class->IsLaserFencePost) {
 				bptr->Toggle_Laser_Fence_Post(false);
 			}
@@ -9518,8 +9519,8 @@ void BuildingClass::Cloaking_AI(bool fast)
 				CloakGeneratorState = CLOAK_SETTLED;
 				for (int i = 0; i < Buildings.Count(); i++) {
 					BuildingClass * building = Buildings[i];
-					if (building->IsActive && building->Class->IsSensorArray && building->Is_Powered_On()) {
-						building->Enable_Sensors();
+					if (building->IsActive && building->Class->IsSensorArray && building->IsSensing) {
+						building->Refresh_Sensors();
 					}
 				}
 			} else {
