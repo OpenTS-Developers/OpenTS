@@ -18896,7 +18896,7 @@ ReloadRate:
       kind: identifier
       source: object-type
     value_type: floating point
-    status: needs_review
+    status: reviewed
     _provenance:
       default_candidate: '-1'
       declared_in: AircraftTypeClass
@@ -18911,7 +18911,7 @@ ReloadRate:
       kind: literal
       name: General
     value_type: floating point
-    status: needs_review
+    status: reviewed
     _provenance:
       default_candidate: '.05'
       declared_in: RulesClass
