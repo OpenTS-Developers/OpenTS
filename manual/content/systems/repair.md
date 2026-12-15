@@ -3,6 +3,7 @@ title: Repair and healing
 summary: "Restores structures for credits, services vehicles at a depot, heals infantry at a hospital, and mends objects that repair themselves."
 category: buildings-economy
 keys:
+  - AIRepairBaseNodes
   - Ammo
   - Armory
   - ConditionRed
@@ -318,9 +319,10 @@ The computer decides on each of its buildings in turn. It switches a building's 
 
 The repair then runs as an ordinary [repair tick](#the-repair-tick), paid from the house's money. Outside campaign games every computer house has the maximum IQ, so the first test passes whenever `RepairSell` is at or below [`MaxIQLevels`](/keys/maxiqlevels/).
 
-Three things flag a building for repair:
+Four things flag a building for repair:
 
 - outside campaign games, placing any building of a computer house that is not [`MultiplayPassive=yes`](/keys/multiplaypassive/);
+- in a campaign, placing any building of a computer house during play when [`AIRepairBaseNodes=yes`](/keys/airepairbasenodes/), except a forced placement by a trigger action;
 - a computer MCV deploying into a construction yard;
 - a map record for the structure that flags it for repair.
 

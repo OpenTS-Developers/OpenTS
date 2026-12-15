@@ -1941,7 +1941,7 @@ bool BuildingClass::Unlimbo(Coord const & coord, Dir256 dir)
 			return(true);
 		}
 
-		if (Session.Type != GAME_NORMAL && !House->Is_Human_Player() && !House->Class->IsMultiplayPassive) {
+		if (Should_Set_Repairs_AI()) {
 			IsToRepair = true;
 		}
 
@@ -10795,4 +10795,29 @@ void BuildingClass::Exit_Object_After_Repairs_Done()
 			foot->NearbyObject = NULL;
 		}
 	}
+}
+
+
+/// <summary>
+/// Getter to centralize logic around AI repairs.
+/// In skirmish, AI always repairs their buildings as long as the house isn't passive
+/// In campaign, AI only repairs base nodes it builds if it's instructed to do so. This instruction to repair buildings
+/// does not apply on buildings that were pre-placed, which have their own value read from the map file under [Structures] instead.
+/// </summary>
+/// <returns>Whether the AI should set this building as repairable</returns>
+bool BuildingClass::Should_Set_Repairs_AI()
+{
+	if (House->Is_Human_Player()) {
+		return false;
+	}
+	
+	if (Session.Type != GAME_NORMAL && !House->Class->IsMultiplayPassive) {
+		return true;
+	}
+	
+	if (!ScenarioInit && Session.Type == GAME_NORMAL && Rule->IsAIRepairBaseNodes) {
+		return true;
+	}
+
+	return false;
 }

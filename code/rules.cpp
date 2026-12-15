@@ -622,6 +622,7 @@ RulesClass::RulesClass(void) :
 	EliteFlashTimer(0),
 	ComesNearWaypointDistance(CELL_LEPTON_W * 5),
 	IsCellTagsIgnoreStealth(true),
+	IsAIRepairBaseNodes(false),
 	Ground(),
 	CrateShares{
 		50,     // CRATE_MONEY
@@ -2007,6 +2008,7 @@ bool RulesClass::AI(CCINIClass const & ini)
 		AIDetectDisguise = ini.Get_Bool(AI, "AIDetectDisguise", AIDetectDisguise);
 		FireSaleKeepThreshold = ini.Get_Int(AI, "FireSaleKeepThreshold", FireSaleKeepThreshold);
 		FireSaleStructureWeight = ini.Get_Int(AI, "FireSaleStructureWeight", FireSaleStructureWeight);
+		IsAIRepairBaseNodes = ini.Get_Bool(AI, "AIRepairBaseNodes", IsAIRepairBaseNodes);
 		return(true);
 	}
 	return(false);
@@ -2783,6 +2785,7 @@ void RulesClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(EliteFlashTimer);
 	stream.Serialize(ComesNearWaypointDistance);
 	stream.Serialize(IsCellTagsIgnoreStealth);
+	stream.Serialize(IsAIRepairBaseNodes);
 	stream.Serialize(Ground);
 	stream.Serialize(CrateShares);
 	stream.Serialize(CrateAnims);
@@ -3206,6 +3209,7 @@ void RulesClass::Compute_CRC(CRCEngine & crc, std::vector<StateHash::Checkpoint>
 	crc((int)TalkBubbleTime);
 	crc(ComesNearWaypointDistance);
 	crc(IsCellTagsIgnoreStealth);
+	crc(IsAIRepairBaseNodes);
 	checkpoint("[General]");
 	for (int i = 0; i < MISSION_COUNT; i++) {
 		Add_Mission_Control(crc, MissionControl[i]);

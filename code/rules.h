@@ -2344,6 +2344,11 @@ class RulesClass
 		bool IsCellTagsIgnoreStealth;
 
 		/*
+		 * Should the AI automatically repair buildings built as base nodes?
+		 */
+		bool IsAIRepairBaseNodes;
+
+		/*
 		 * For each land type, the fraction of full speed each speed type moves at on it, and
 		 * whether it can be built on.
 		 */
