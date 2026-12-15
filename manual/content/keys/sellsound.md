@@ -14,11 +14,11 @@ SellSound=SELL1 ; a sound ID registered in SOUND.INI
 
 The sound plays when the local player sells a structure, a vehicle or aircraft, or a wall section. Sales by other houses play nothing.
 
-A structure plays it from its position as its build-down begins, so it fades with distance from the view. It does not play in three cases:
+The sound plays at the structure's position as its build-down begins. A construction yard also plays it when it undeploys. The following actions play no structure sale sound.
 
 - Removing an upgrade. Selling an upgraded structure removes one upgrade per sale before the structure itself is sold.
 - Selling or undeploying a structure whose type sets [`UndeploysInto`](/keys/undeploysinto/), other than a construction yard.
-- Selling a structure with build-up artwork and an armed demolition charge leaves it in place.
+- Trying to sell a structure while an [armed charge](/systems/capture/#demolition-charges) blocks the sale.
 
 A vehicle or aircraft sale plays the sound at full volume, not from a map position, together with the spoken "unit sold" line.
 

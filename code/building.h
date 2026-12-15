@@ -352,11 +352,7 @@ class BuildingClass : public TechnoClass
 		// IsLeader is set exactly while this is not zero.
 		std::uint16_t PrimaryCategories;
 
-		/*
-		 * Is this building currently in the process of undeploying?
-		 * Used to differentiate between being sold and undeployed, both of which use MISSION_DECONSTRUCTION (and thus have different effects)
-		 */
-		bool IsUndeploying;
+		bool IsUndeploying; // Sales and undeployment share MISSION_DECONSTRUCTION.
 
 		/*---------------------------------------------------------------------
 		**	Constructors, Destructors, and overloaded operators.

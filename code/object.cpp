@@ -935,25 +935,9 @@ void ObjectClass::Repair(int )
 }
 
 
-/***********************************************************************************************
- * ObjectClass::Sell_Back -- Sells the object -- if possible.                                  *
- *                                                                                             *
- *    This routine is called to sell back the object. Override this routine for the more       *
- *    sophisticated objects that can actually be sold back. Normal objects can't be sold and   *
- *    this routine does nothing as a consequence.                                              *
- *                                                                                             *
- * INPUT:   control  -- How to control the sell state of this object.                          *
- *                      0  = stop selling.                                                     *
- *                      1  = start selling.                                                    *
- *                      -1 = toggle selling state.                                             *
- *                                                                                             *
- * OUTPUT:  none                                                                               *
- *                                                                                             *
- * WARNINGS:   none                                                                            *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   07/19/1995 JLB : Created.                                                                 *
- *=============================================================================================*/
+/// <summary>
+/// Objects that support selling override this method.
+/// </summary>
 void ObjectClass::Sell_Back()
 {
 	assert(this != NULL);

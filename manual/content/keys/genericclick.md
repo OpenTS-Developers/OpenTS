@@ -12,8 +12,6 @@ when_omitted:
 GenericClick=BUTTON1 ; a sound ID registered in SOUND.INI
 ```
 
-The sound plays in two unrelated cases: a structure's repair starting or stopping, a sale starting, and the player pressing a dialog control.
-
 ## In the game world
 
 Clicking a structure with the repair cursor plays the sound at the structure's position. It plays both when repair starts on a damaged structure and when repair stops. Starting repair on an undamaged structure plays [`ScoldSound`](/keys/scoldsound/) instead; repair still turns on, but no wrench appears.
@@ -26,9 +24,9 @@ Repair that starts or stops without a repair click plays the sound at the struct
 
 Repair that ends because the structure is fully repaired, or because the house runs out of money, is silent.
 
-Clicking the sell cursor on a structure that has build-up artwork plays the sound without a map position when the order starts a sale. It plays no sound when the structure is already being sold or has a demolition charge counting down.
+Starting a sale on a structure with build-up artwork plays the sound without a map position. An order to sell it again or to sell it while a [demolition charge](/systems/capture/#demolition-charges) counts down is silent.
 
-Repair and sell sounds play only for a structure owned by a house the local player controls. The test looks at the owner, not at who acted: a trigger that starts a sale of one of the player's structures plays the sound, while repairs and sales on a computer house's structures are silent. The sidebar does not play this sound.
+Only the local player's structures play this sound for repairs and sales, even when a trigger starts the sale. The sidebar does not play it.
 
 ## In dialogs
 

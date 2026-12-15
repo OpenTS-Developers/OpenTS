@@ -129,7 +129,7 @@ namespace {
 		"invalid grant house",
 		"control grant the match does not allow",
 		"invalid production category",
-		"building is not allowed to undeploy"
+		"building is not allowed to undeploy",
 	};
 
 	static_assert(ARRAY_SIZE(RejectReasonNames) == (int)Reason::Count);
@@ -815,7 +815,7 @@ void EventClass::Execute(void)
 		case NETWORK_REPORT: Execute_NETWORK_REPORT(); break;
 		case GRANT_CONTROL: Execute_GRANT_CONTROL(); break;
 		case SELECTED:      Execute_SELECTED(); break;
-		case UNDEPLOY:		Execute_UNDEPLOY(); break;
+		case UNDEPLOY:      Execute_UNDEPLOY(); break;
 		default:            break;
 	}
 }
@@ -1035,6 +1035,7 @@ void EventClass::Execute_UNDEPLOY(void)
 		building->Undeploy();
 	}
 }
+
 
 void EventClass::Execute_SELLCELL(void)
 {

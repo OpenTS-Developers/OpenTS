@@ -260,7 +260,7 @@ Rank, abilities and the elite weapon [are kept](/systems/veterancy/#carrying-ran
 
 A soldier arms a charge when it reaches a structure while on the sabotage mission, with that structure as its destination. The structure must still be `Repairable=yes` when the soldier arrives. If it is not, the soldier drops its target and destination and goes idle. There is no alliance test, so force fire can send a saboteur against a structure of its own house.
 
-The charge is armed unless the structure is already being sold. The structure then flashes as a target, and the countdown starts at [`C4Delay`](/keys/c4delay/) minutes converted to frames. For example, `C4Delay=0.03` gives 27 frames. The saboteur is recorded against the structure.
+The charge is armed unless the structure is already being sold or undeployed. The structure then flashes as a target, and the countdown starts at [`C4Delay`](/keys/c4delay/) minutes converted to frames. For example, `C4Delay=0.03` gives 27 frames. The saboteur is recorded against the structure.
 
 Whether or not the charge was armed, the saboteur then drops its destination, uncloaks, waits out its rearm delay before it can fire again, and runs away from the structure.
 
@@ -271,14 +271,16 @@ When the countdown reaches zero, the structure takes damage equal to its current
 :::caution[A charge cannot be defused]
 Nothing removes an armed charge. Repairing the structure, restoring it with an engineer and capturing it all leave the countdown running.
 
-An armed charge blocks every sale and every undeploy order on a structure with construction artwork. A sale by a computer house, by a trigger action, by the capture sell-off above, or by the player leaves the structure in place, and so does a move order that would pack it up. The countdown keeps running.
+While the charge counts down, a structure with construction artwork cannot be sold or undeployed. This applies to player orders, computer sales, trigger actions and sales after capture.
 :::
 
 ### Survivors
 
 A destroyed structure produces up to `Cost × SurvivorRate / SurvivorDivisor` survivors, limited to between 1 and 5. `SurvivorDivisor` is the one the side the owner [acts as](/keys/actslike/) names, or the `[General]` value when that side names none. The divisor is doubled for a captured structure. A type that is not [`Crewed=yes`](/keys/crewed/) produces none, and so does any structure whose divisor is `0`.
 
-Each footprint cell then rolls once for one survivor until that count is reached. Two facts set the odds: whether the structure was ever captured, and whether a live saboteur is on record against it. Arming a charge puts the saboteur on record, and the saboteur's death removes it.
+A structure destroyed [during a sale](/systems/destruction-and-debris/#when-the-structure-leaves-the-map) releases no survivors from the destruction.
+
+Otherwise each footprint cell rolls once for one survivor until that count is reached. Two facts set the odds: whether the structure was ever captured, and whether a live saboteur is on record against it. Arming a charge puts the saboteur on record, and the saboteur's death removes it.
 
 | Roll per footprint cell | No saboteur on record | Saboteur on record |
 | --- | --- | --- |

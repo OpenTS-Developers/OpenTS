@@ -176,7 +176,7 @@ A structure's step runs in the order below. Its *origin cell* is the cell at the
 5. **Fire and explosions over the footprint.** Each footprint cell has an even chance of a [`SmallFire`](/keys/smallfire/), and a cell that gets one has an even chance of a [`LargeFire`](/keys/largefire/) beside it. Each cell also plays one entry of the type's [`Explosion`](/keys/explosion/) list, or its `ScrapExplosion` list with `ScrapMetal` on, drawn separately for each cell.
 6. An [`Explodes=yes`](/keys/explodes/#scope-aircrafttype) structure places a `FIRE3` fire animation on any [explosive overlay](/keys/explodes/#scope-overlaytype) in the four cells that share an edge with its origin cell. On a structure at least two cells wide and deep, two of those cells lie inside its footprint. The explodes ability does not count here.
 7. Whatever the structure was storing is spilled one unit at a time. Each unit keeps its Tiberium type and lands one to three cells from the origin cell, wherever the ground accepts growth; [credits and storage](/systems/tiberium/#credits-and-storage) covers the rest.
-8. Strength is set to zero. Forced damage, which skips the armor table and [`Immune=yes`](/keys/immune/), marks the structure as leaving no survivors. The footprint walk below then runs.
+8. Strength is set to zero. Forced damage, which skips the armor table and [`Immune=yes`](/keys/immune/), marks the structure as leaving no survivors. The footprint walk below then runs unless the structure is being sold.
 
 ### Survivors and the scarring are one walk
 
@@ -199,10 +199,10 @@ An ordinary structure is taken off the map on the frame it dies, right after the
 - a structure that was being sold or undeployed when it died;
 - an `Explodes=yes` structure. The explodes ability does not delay removal.
 
-The delayed removal lifts the structure off its cells, runs the footprint walk a second time, and then deletes the structure.
+Delayed removal lifts the structure off its cells before the second footprint walk. A structure destroyed during a sale skips both walks. Its destruction leaves no ground marks and releases no survivors, even if the sale has yet to release the crew.
 
 :::caution[A delayed removal can release survivors twice]
-Nothing records that the walk has already run. A structure removed late therefore releases up to twice the usual number of soldiers: once when it dies and once when it is removed. A structure being sold is the exception: it skips both walks and releases none.
+When both walks run, each can release the full survivor count. This can happen during undeployment or when an `Explodes=yes` structure is destroyed outside a sale.
 :::
 
 ## Infantry and aircraft

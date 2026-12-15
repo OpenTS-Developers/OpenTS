@@ -2507,8 +2507,7 @@ void BuildingClass::Drop_Debris(AbstractClass * source)
 	Cell const * offset;
 	Cell cell;
 
-	// Prevents a structure being sold from producing a crew after it already released a crew from the sale.
-	// Does not count when the structure is undeploying.
+	// Only the sale can release crew once it starts.
 	if (Mission == MISSION_DECONSTRUCTION && !IsUndeploying) return;
 
 	/*
@@ -4118,30 +4117,16 @@ void BuildingClass::Repair(int control)
 }
 
 
-/***********************************************************************************************
- * BuildingClass::Sell_Back -- Controls the sell back (demolish) operation.                    *
- *                                                                                             *
- *    This routine will initiate or stop the sell back process for a building. It is called    *
- *    when the player clicks on a building when the sell mode is active.                       *
- *                                                                                             *
- *                                                                                             *
- * OUTPUT:  none                                                                               *
- *                                                                                             *
- * WARNINGS:   none                                                                            *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   06/25/1995 JLB : Created.                                                                 *
- *=============================================================================================*/
+/// <summary>
+/// Starts a sale unless the building is already deconstructing or has an armed charge.
+/// Without buildup artwork, only a firestorm wall can be sold, and it disappears immediately.
+/// </summary>
 void BuildingClass::Sell_Back()
 {
 	if (HasBuildupData) {
 		if (Mission == MISSION_DECONSTRUCTION) return;
 		if (IsGoingToBlow) return;
 
-		/*
-		**	At this point, we know that the repair state has changed. Perform
-		**	appropriate action.
-		*/
 		Assign_Mission(MISSION_DECONSTRUCTION);
 		Commence();
 
@@ -5136,23 +5121,9 @@ bool BuildingClass::Can_Be_Undeployed(void)
 }
 
 
-/***********************************************************************************************
- * BuildingClass::Mission_Deconstruction -- Handles building deconstruction.                   *
- *                                                                                             *
- *    This state machine is only used when the building is deconstructing as a result of       *
- *    selling.  When this mission is finished, the building will no longer exist.              *
- *                                                                                             *
- * INPUT:   none                                                                               *
- *                                                                                             *
- * OUTPUT:  Returns with the number of game frames to delay before calling this routine again. *
- *                                                                                             *
- * WARNINGS:   none                                                                            *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   06/25/1995 JLB : Created.                                                                 *
- *   08/13/1995 JLB : Enable selling of units on a repair bay.                                 *
- *   08/20/1995 JLB : Scatters infantry from scattered starting points.                        *
- *=============================================================================================*/
+/// <summary>
+/// Processes a sale or undeployment and returns the delay until the next mission update.
+/// </summary>
 int BuildingClass::Do_MISSION_DECONSTRUCTION(void)
 {
 	int i;
@@ -5241,11 +5212,6 @@ int BuildingClass::Do_MISSION_DECONSTRUCTION(void)
 			Transmit_Message(RADIO_OVER_OUT);
 			if (!IsTethered) {
 
-				/*
-				**	The crew will evacuate from the building. The number of crew
-				**	members leaving is equal to the unrecovered cost of the building
-				**	divided by 100 (the typical cost of a minigunner infantryman).
-				*/
 				if (!IsUndeploying) {
 					int count = How_Many_Survivors();
 					bool engineer = false;
@@ -5322,12 +5288,7 @@ int BuildingClass::Do_MISSION_DECONSTRUCTION(void)
 				Assign_Target(NULL);
 				if (IsOwnedByPlayer && !IsUndeploying) Speak(VOX_STRUCTURE_SOLD);
 
-				/*
-				**	Construction yards that deconstruct, really just revert back
-				**	to an MCV.
-				*/
-				if (IsUndeploying && (!Class->IsConstructionYard || (Session.Type != GAME_NORMAL && Session.Options.MCVRedeploy))
-				) {
+				if (IsUndeploying && (!Class->IsConstructionYard || (Session.Type != GAME_NORMAL && Session.Options.MCVRedeploy))) {
 
 					if (Class->IsArtillary && (BarrelPitch.Current() != Class->StartPitch || PrimaryFacing.Current() != Class->StartFace)) {
 						BarrelPitch.Set_Desired(Class->StartPitch);
@@ -10652,6 +10613,7 @@ Coord BuildingClass::Render_Coord(void) const
 }
 
 
+/// <summary>
 /// Releases the object this structure serviced and orders it away: to the place a computer house
 /// remembers it came from, to the structure's rally point, or to an exit cell when the rally point
 /// lies in another zone or is shrouded for it. When no destination is available, the object stays.
@@ -10702,10 +10664,7 @@ void BuildingClass::Exit_Object_After_Repairs_Done()
 
 
 /// <summary>
-/// Sets up a unit to undeploy.
-/// In practice, undeployment happens by using the deconstruction mission, which is the same as selling a structure via Sell_Back.
-/// However, the IsUndeploying flag is switched on during this flow to make it possible for the mission to differentiate between
-/// a sell order and an undeployment order.
+/// Begins undeployment if the building is eligible, has buildup artwork and has no armed charge.
 /// </summary>
 void BuildingClass::Undeploy()
 {
