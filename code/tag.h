@@ -75,7 +75,7 @@ class TagClass : public AbstractClass
 
 		/*
 		 * This is the head of the chain of triggers hanging off this tag. Every one of them
-		 * is offered each event the tag springs on.
+		 * is checked against each event that springs the tag.
 		 */
 		TriggerClass *Trigger;
 

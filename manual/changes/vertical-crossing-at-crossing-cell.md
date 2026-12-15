@@ -1,5 +1,5 @@
 ---
-title: Offer the vertical crossing at a crossing cell
+title: Spring tags with both crossing events where the lines cross
 category: fix
 release: 0.3.0
 targets:
@@ -13,4 +13,4 @@ credit:
 - JoyfulShush
 ---
 
-An infantryman or vehicle that finishes a move onto a cell where a horizontal and a vertical line cross now offers both crossing events. Before, at such a crossing, the vertical crossing was offered only when the last cell of the map row also lay on a vertical line, so the move usually offered only the horizontal event. The vertical crossing is now decided by the cell it entered.
+An infantryman or vehicle that finishes a move onto a cell where a horizontal and a vertical line cross now springs tags with both crossing events. Previously, the game checked for the vertical crossing only if the last cell of the map row also lay on a vertical line. Most moves onto a crossing therefore sprang tags only with the horizontal event. The cell the infantryman or vehicle enters now determines the vertical crossing.

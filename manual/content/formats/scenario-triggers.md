@@ -50,7 +50,7 @@ A tag passes on when any trigger in its chain sets field 8. It passes in these c
 - A destroyed vehicle passes the tag to the infantry that escapes from it.
 - Infantry that captures a structure or takes over a vehicle passes its tag to what it took.
 
-A vehicle that infantry took over does not offer its destruction events to a tag that passes on. The tag goes to the infantry that escapes from the wreck, if one escapes.
+When a vehicle that infantry took over is destroyed, the game does not spring a tag that passes on with its destruction events. The tag goes to the infantry that escapes from the wreck, if one escapes.
 
 Only the field for the difficulty being played is used, and [difficulty](/systems/trigger-springing/#difficulty) covers what it decides.
 
