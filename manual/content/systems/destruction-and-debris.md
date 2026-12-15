@@ -126,7 +126,7 @@ Nothing records that a wreck has already died. It stays on the map and holds its
 
 - books the kill again: score and any experience for the attacker, and another entry in both houses' loss and kill counts;
 - runs the whole shared step again, so the wreck throws a fresh batch of wreckage, and an `Explodes=yes` vehicle sets off a fresh collateral blast;
-- offers the destruction events to the wreck's tag again. [Destroyed by any house](/mapping/events/tevent-destroyed/) needs an attacker, and [Destroyed by anything](/mapping/events/tevent-destroyed-any/) does not. [Trigger persistence](/systems/trigger-springing/) decides whether a tag is still there to take them.
+- springs the wreck's tag again with the destruction events. [Destroyed by any house](/mapping/events/tevent-destroyed/) needs an attacker, and [Destroyed by anything](/mapping/events/tevent-destroyed-any/) does not. [Trigger persistence](/systems/trigger-springing/) decides whether a tag is still attached.
 :::
 
 A vehicle without `DeathFrames` is finished outright. Its death animation is the first of these that applies:

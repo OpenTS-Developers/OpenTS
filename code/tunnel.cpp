@@ -105,6 +105,7 @@ void TunnelLocomotionClass::Move_To(Coord to)
 			if (State != STATE_DESCENDING && State != STATE_ASCENDING && State != STATE_TURNING && State != STATE_EMERGING && State != STATE_DIGGING_IN) {
 				LinkedTo->Mark(MARK_UP);
 				State = STATE_TUNNELING;
+				LinkedTo->Disable_Sensors();
 			}
 		}
 		if (State == STATE_IDLE) {
@@ -208,6 +209,7 @@ bool TunnelLocomotionClass::Process(void)
 				if (hgt == -CELL_LEPTON) {
 					LinkedTo->Mark(MARK_UP);
 					State = STATE_TUNNELING;
+					LinkedTo->Disable_Sensors();
 				} else {
 					Process_Descending();
 				}
@@ -343,6 +345,7 @@ void TunnelLocomotionClass::Process_Descending(void)
 	} else {
 		LinkedTo->Mark(MARK_UP);
 		State = STATE_TUNNELING;
+		LinkedTo->Disable_Sensors();
 	}
 }
 
@@ -384,6 +387,7 @@ void TunnelLocomotionClass::Process_Tunneling(void)
 			}
 			State = STATE_ASCENDING;
 			LinkedTo->Mark(MARK_DOWN);
+			LinkedTo->Enable_Sensors();
 			IsUnderground = false;
 		}
 

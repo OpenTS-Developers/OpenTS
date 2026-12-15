@@ -63,6 +63,7 @@
 #include "state.hh"
 #include "struct.hh"
 #include "super.hh"
+#include "tevent.hh"
 #include "tiberium.hh"
 #include "unit.hh"
 #include "urgency.hh"
@@ -481,6 +482,9 @@ class HouseClass : public AbstractClass
 		int CurInfantry;
 		int CurAircraft;
 
+		// The vehicles counted in CurUnits whose movement zone is water-only.
+		int CurNaval;
+
 		/*
 		**	This is the running total of the number of credits this house has accumulated.
 		*/
@@ -733,7 +737,7 @@ class HouseClass : public AbstractClass
 		int Total_Kills(void) const;
 		void Super_Weapon_Handler(void);
 		DiffType Assign_Handicap(DiffType handicap);
-		AbstractClass * Find_Juicy_Target(Coord const & coord) const;
+		AbstractClass * Find_Juicy_Target(TechnoClass const * attacker) const;
 		Cell Where_To_Go(FootClass const * object) const;
 		Cell Zone_Cell(ZoneType zone) const;
 		ZoneType Which_Zone(Coord const & coord) const;
@@ -992,6 +996,7 @@ class HouseClass : public AbstractClass
 
 	private:
 		void Silo_Redraw_Check(int oldtib, int oldcap);
+		void Spring_House_Tags(TEventType event);
 		int AI_Building(void);
 		int AI_Unit(void);
 		int AI_Infantry(void);
@@ -1084,6 +1089,7 @@ class HouseClass : public AbstractClass
 		int QuantityU(int index) {return(UQuantity.Value(index));}
 		int QuantityI(int index) {return(IQuantity.Value(index));}
 		int QuantityA(int index) {return(AQuantity.Value(index));}
+		int CurLand(void) const {return(CurUnits - CurNaval);}
 
 		/*
 		 * Pointer to the coverage grid, over Base.BaseAreaRect, for the kind of defense being

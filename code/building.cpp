@@ -280,7 +280,6 @@ BuildingClass::BuildingClass(BuildingTypeClass const * type, HouseClass * house)
 	IsPoweredOn(true),
 	CloakGeneratorState(CLOAK_SETTLED),
 	CurrentCloakRadius(0),
-	IsSensing(false),
 	TranslucencyLevel(0),
 	Brightness(NORMAL_LIGHT),
 	UpgradeLevel(0),
@@ -2057,6 +2056,7 @@ bool BuildingClass::Unlimbo(Coord const & coord, Dir256 dir)
 		if (Class->HasSpotlight) {
 			BuildingLight = new BuildingLightClass(this);
 		}
+		if (HasOpened) Update_Sensor_Array();
 
 		if (Rule->BuildConst.Is_In_List(Class)) {
 			House->ConYards.Add(this);
@@ -2426,7 +2426,7 @@ ResultType BuildingClass::Take_Damage(int & damage, int distance, WarheadTypeCla
 				!PrimaryWeapon->Bullet->IsAntiAircraft &&
 				(TarCom == NULL || !In_Range(TarCom))) {
 
-				if (source->RTTI != RTTI_AIRCRAFT && (!House->Is_Human_Player() || Rule->IsSmartDefense)) {
+				if (Has_Weapon_That_May_Hit(source) && (!House->Is_Human_Player() || Rule->IsSmartDefense)) {
 					Assign_Target(source);
 				} else {
 
@@ -3653,9 +3653,6 @@ bool BuildingClass::Limbo(void)
 		}
 
 		if (!ScenarioInit) {
-			if (Class->IsSensorArray) {
-				Disable_Sensor_Array();
-			}
 			if (!Considered_Vehicle()) {
 				Release_Base_Area();
 			}
@@ -4007,9 +4004,6 @@ void BuildingClass::Grand_Opening(bool captured)
 			if (Class->IsLaserFencePost) {
 				Toggle_Laser_Fence_Post(false);
 			}
-			if (Class->IsSensorArray) {
-				Enable_Sensor_Array();
-			}
 			if (Class->IsMobileWar) {
 				Toggle_Primary();
 			}
@@ -4025,6 +4019,7 @@ void BuildingClass::Grand_Opening(bool captured)
 		House->IsRecalcNeeded = true;
 
 		HasOpened = true;
+		Update_Sensor_Array();
 
 		/*
 		**	Adjust the owning house according to the power, drain, and Tiberium capacity that
@@ -4223,10 +4218,7 @@ ActionType BuildingClass::What_Action(ObjectClass const * object, bool disallow_
 
 	// Offer the attack only where the weapon could take the shot, CTRL key or not.
 	if (action == ACTION_ATTACK && PrimaryWeapon != NULL) {
-		bool engageable = PrimaryWeapon->Bullet->IsAntiGround
-			|| (object->In_Air() && PrimaryWeapon->Bullet->IsAntiAircraft);
-
-		if (!In_Range((ObjectClass *)object, 0) || !engageable) {
+		if (!Has_Weapon_That_May_Hit(object) || !In_Range((ObjectClass *)object)) {
 			action = ACTION_NONE;
 		} else if (Class->IsEMPulseCannon || Class->IsLimpetMine) {
 			action = ACTION_NONE;
@@ -4309,7 +4301,7 @@ ActionType BuildingClass::What_Action(Cell const & cell, bool check_fog, bool di
 	**	is held down.
 	*/
 	if (action == ACTION_ATTACK && PrimaryWeapon != NULL) {
-		if (!PrimaryWeapon->Bullet->IsAntiGround) {
+		if (!Has_Weapon_That_May_Hit(&Map[cell])) {
 			action = ACTION_NONE;
 		} else if (Class->IsEMPulseCannon || Class->IsLimpetMine) {
 			action = ACTION_NONE;
@@ -4682,17 +4674,12 @@ bool BuildingClass::Captured(HouseClass * newowner)
 			CurrentCloakRadius = 1;
 			Cloaking_AI(true);
 		}
-		if (Class->IsSensorArray) {
-			Disable_Sensor_Array();
-		}
+		Disable_Sensors();
 
 		BASECLASS::Captured(newowner);
 
 		if (Class->IsCloakGenerator && Is_Powered_On()) {
 			Enable_Cloak_Generator();
-		}
-		if (Class->IsSensorArray) {
-			Enable_Sensor_Array();
 		}
 
 		oldowner->ToCapture = this;
@@ -5576,7 +5563,7 @@ int BuildingClass::Do_MISSION_ATTACK(void)
 						} else {
 							if (error == FIRE_OK) {
 								Fire_At(TarCom, 0);
-								if (TarCom != nullptr) {
+								if (TarCom != nullptr && Weapon_May_Hit(TarCom, 1)) {
 									Fire_At(TarCom, 1);
 								}
 								Status = SAM_READY;
@@ -5647,8 +5634,10 @@ int BuildingClass::Do_MISSION_ATTACK(void)
 		case FIRE_OK:
 			if (UpgradeLevel != 0 && Upgrades[0] != NULL) {
 				if (Upgrades[0]->Is_Two_Shooter()) {
-					Fire_At(TarCom, 0);
-					if (TarCom != nullptr) {
+					if (Weapon_May_Hit(TarCom, 0)) {
+						Fire_At(TarCom, 0);
+					}
+					if (TarCom != nullptr && Weapon_May_Hit(TarCom, 1)) {
 						Fire_At(TarCom, 1);
 					}
 				}
@@ -9178,7 +9167,6 @@ void BuildingClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(CloakGeneratorState);
 	stream.Serialize(CurrentCloakRadius);
 	stream.Serialize(CloakFieldCells);
-	stream.Serialize(IsSensing);
 	stream.Serialize(TranslucencyLevel);
 	stream.Serialize(Brightness);
 	stream.Serialize(UpgradeLevel);
@@ -9276,7 +9264,6 @@ void BuildingClass::Compute_CRC(CRCEngine & crc) const
 	for (std::uint8_t cell : CloakFieldCells) {
 		crc((int)cell);
 	}
-	crc(IsSensing);
 	crc(TranslucencyLevel);
 	crc(UpgradeLevel);
 	crc((int)ProduceCashTimer);
@@ -9289,8 +9276,8 @@ void BuildingClass::Compute_CRC(CRCEngine & crc) const
 
 /// <summary>
 /// Determines how visible this building appears.
-/// A cloaked building is hidden outright unless the observer owns it or is sensing the
-/// cell it stands on, and a building part way through cloaking is drawn progressively
+/// A cloaked building is hidden outright unless the observer owns it or is sensing its
+/// center cell, and a building part way through cloaking is drawn progressively
 /// dimmer. Anything not cloaked falls back to the normal object visibility rules.
 /// </summary>
 /// <param name="raw">Should the answer be given for the specified house rather than for
@@ -9303,7 +9290,7 @@ VisualType BuildingClass::Visual_Character(bool raw, HouseClass const * house) c
 		if (TranslucencyLevel > 10) {
 			if (raw) {
 				if (house != NULL) {
-					if (Map[PositionCoord.As_Cell()].Is_Sensed(house)) {
+					if (Map[Center_Coord()].Is_Sensed(house)) {
 						return(VISUAL_SHADOWY);
 					}
 				}
@@ -9329,7 +9316,7 @@ VisualType BuildingClass::Visual_Character(bool raw, HouseClass const * house) c
 /// <summary>
 /// Brings a house's buildings into line with its power supply.
 /// Call this routine whenever the power balance of a house changes. Buildings that need
-/// power have their animations, laser fences and cloak generators started or stopped to
+/// power have their animations, laser fences, sensors and cloak generators started or stopped to
 /// suit, so that a browning out base visibly goes dark.
 /// </summary>
 /// <param name="house">The house whose buildings are to be adjusted.</param>
@@ -9340,6 +9327,7 @@ void Adjust_House_Power(HouseClass * house)
 	for (int i = 0; i < Buildings.Count(); i++) {
 		BuildingClass * bptr = Buildings[i];
 		if (bptr->House == house && bptr->IsActive && !bptr->IsInLimbo) {
+			bptr->Update_Sensor_Array();
 			if (bptr->Class->IsLaserFencePost) {
 				bptr->Toggle_Laser_Fence_Post(false);
 			}
@@ -9416,25 +9404,6 @@ void BuildingClass::Disable_Cloak_Generator(void)
 			CurrentCloakRadius = Class->CloakRadiusInCells;
 		}
 		IsToDisplay = true;
-	}
-}
-
-
-/// <summary>
-/// Asks everything standing in the cell to reconsider cloaking.
-/// Use this routine after the cloak coverage of a cell has changed. Only the mobile
-/// occupants are given the chance; buildings look after their own cloaking.
-/// </summary>
-/// <param name="cellptr">Pointer to the cell whose occupants are to be prompted.</param>
-void Cloak_Cell_Occupiers(CellClass * cellptr)
-{
-	ObjectClass * occupier = cellptr->Cell_Occupier();
-	while (occupier != NULL) {
-		RTTIType rtti = occupier->RTTI;
-		if (rtti == RTTI_UNIT || rtti == RTTI_INFANTRY || rtti == RTTI_AIRCRAFT) {
-			((FootClass *)occupier)->Try_To_Cloak();
-		}
-		occupier = occupier->Next;
 	}
 }
 
@@ -9525,8 +9494,8 @@ void BuildingClass::Cloaking_AI(bool fast)
 				CloakGeneratorState = CLOAK_SETTLED;
 				for (int i = 0; i < Buildings.Count(); i++) {
 					BuildingClass * building = Buildings[i];
-					if (building->IsActive && building->Class->IsSensorArray && building->Is_Powered_On()) {
-						building->Enable_Sensor_Array();
+					if (building->IsActive && building->Class->IsSensorArray && building->IsSensing) {
+						building->Refresh_Sensors();
 					}
 				}
 			} else {
@@ -9542,7 +9511,7 @@ void BuildingClass::Cloaking_AI(bool fast)
 							Cell current = origin + Cell(x, y);
 							CellClass * cellptr = &Map[current];
 							if (Cover_Cloak_Cell(y * width + x, cellptr, true)) {
-								Cloak_Cell_Occupiers(cellptr);
+								cellptr->Cloak_Occupiers();
 								BuildingClass * building = cellptr->Cell_Building();
 								if (building != NULL && building->House->HeapID == houseid) {
 									if (building->Center_Coord().As_Cell() == current) {
@@ -9577,7 +9546,7 @@ void BuildingClass::Cloaking_AI(bool fast)
 						Cell current = origin + Cell(x, y);
 						CellClass * cellptr = &Map[current];
 						if (Cover_Cloak_Cell(y * width + x, cellptr, false)) {
-							Cloak_Cell_Occupiers(cellptr);
+							cellptr->Cloak_Occupiers();
 							BuildingClass * building = cellptr->Cell_Building();
 							if (building != NULL && building->House->HeapID == houseid) {
 								if (building->Center_Coord().As_Cell() == current && !fast) {
@@ -9625,74 +9594,34 @@ bool BuildingClass::Is_Powered_On(void) const
 }
 
 
-/// <summary>
-/// Switches this sensor array off.
-/// The array's coverage is lifted from every cell within its radius, so that cloaked objects
-/// standing there are hidden again unless another array of the house still covers them.
-/// </summary>
-void BuildingClass::Disable_Sensor_Array(void)
+void BuildingClass::Update_Sensor_Array(void)
 {
-	if (!IsSensing) {
-		return;
-	}
+	if (!HasOpened || (!Class->IsSensorArray && Class->SensorsSight <= 0)) return;
 
-	int radius = Class->CloakRadiusInCells;
-	int dist = radius * radius;
-	Cell origin = Center_Coord().As_Cell();
-	for (int y = -radius; y < radius; y++) {
-		for (int x = -radius; x < radius; x++) {
-			Cell newcell = Cell(origin.X + x, origin.Y + y);
-			if (x * x + y * y < dist) {
-				CellClass * cellptr = &Map[newcell];
-				if (cellptr->Remove_Sensor(House)) {
-					Cloak_Cell_Occupiers(cellptr);
-					BuildingClass * building = cellptr->Cell_Building();
-					if (building != NULL && building->House != PlayerPtr) {
-						if (building->Visual_Character() != VISUAL_NORMAL) {
-							building->IsToDisplay = true;
-						}
-					}
-				}
-			}
+	if (IsPoweredOn && Is_Powered_On()) {
+		if (!IsSensing) {
+			Enable_Sensors();
 		}
+	} else {
+		Disable_Sensors();
 	}
-	IsSensing = false;
 }
 
 
-/// <summary>
-/// Switches this sensor array on.
-/// Every cell within the array's radius is marked as sensed by the owning house, which
-/// reveals cloaked objects standing there and forces any cloaked unit in the area to
-/// reconsider whether it can stay hidden. A powered down array does nothing.
-/// </summary>
-void BuildingClass::Enable_Sensor_Array(void)
+int BuildingClass::Sensor_Radius(void) const
 {
-	if (Is_Powered_On()) {
-		bool add = !IsSensing;
-		IsSensing = true;
-		int radius = Class->CloakRadiusInCells;
-		int dist = radius * radius;
-		Cell origin = Center_Coord().As_Cell();
-		for (int y = -radius; y < radius; y++) {
-			for (int x = -radius; x < radius; x++) {
-				Cell newcell = Cell(origin.X + x, origin.Y + y);
-				if (x * x + y * y < dist) {
-					CellClass * cellptr = &Map[newcell];
-					if (add) {
-						cellptr->Add_Sensor(House);
-					}
-					Cloak_Cell_Occupiers(cellptr);
-					BuildingClass * building = cellptr->Cell_Building();
-					if (building != NULL && building->House != PlayerPtr) {
-						if (building->Visual_Character() != VISUAL_NORMAL) {
-							building->IsToDisplay = true;
-						}
-					}
-				}
-			}
-		}
-	}
+	int const radius = BASECLASS::Sensor_Radius();
+	if (radius > 0) return(radius);
+	return(Class->IsSensorArray ? Class->CloakRadiusInCells : 0);
+}
+
+
+// A structure's sensors follow its power as well as its owner.
+void BuildingClass::Set_Owner(HouseClass * newowner)
+{
+	if (IsSensing && House != newowner) Disable_Sensors();
+	BASECLASS::Set_Owner(newowner);
+	if (newowner != nullptr) Update_Sensor_Array();
 }
 
 

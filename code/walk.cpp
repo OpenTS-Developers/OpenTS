@@ -289,7 +289,7 @@ void WalkLocomotionClass::Movement_AI(bool first_pass)
 
 					LinkedTo->Advance_Path(1);
 
-					LinkedTo->CurrentTube = tube;
+					LinkedTo->Set_Tube(tube);
 					LinkedTo->CurrentTubeDir = FACING_FIRST;
 
 					cell = tube_ptr->Enter;

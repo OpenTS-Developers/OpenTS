@@ -139,12 +139,28 @@ bool CrateClass::Put_Crate(Cell & cell)
 		while (cellptr->Overlay != OVERLAY_NONE && !cellptr->Is_Clear_To_Build(SPEED_FLOAT) && !cellptr->Is_Clear_To_Build(SPEED_FOOT)) {
 			cell = Map.Pick_Random_Location();
 			cell = Map.Nearby_Location(cell, SPEED_TRACK);
-			if (cell != CELL_NONE) {
+			if (cell == CELL_NONE) {
+				ScenarioInit = old;
+				return(false);
+			}
+			cellptr = &Map[cell];
+		}
+
+		OverlayTypeClass const * image = Rule->WoodCrateImg;
+		if (cellptr->Land_Type() == LAND_WATER) {
+			if (Rule->WaterCrateImg != nullptr) {
+				image = Rule->WaterCrateImg;
+			} else {
+				cell = Map.Nearby_Location(cell, SPEED_TRACK, -1, MZONE_NORMAL, false, Point2D(1,1), true);
+				if (cell == CELL_NONE) {
+					ScenarioInit = old;
+					return(false);
+				}
 				cellptr = &Map[cell];
 			}
 		}
 
-		new OverlayClass(Rule->WoodCrateImg, cell);
+		new OverlayClass(image, cell);
 
 		Rect rect = Union(cellptr->Overlay_Render_Rect(), cellptr->Overlay_Shadow_Render_Rect());
 		Point2D pt = TacticalRect.Top_Left();
@@ -180,7 +196,8 @@ bool CrateClass::Get_Crate(Cell const & cell)
 
 		if (cellptr->Overlay != OVERLAY_NONE) {
 			if (OverlayTypes[cellptr->Overlay] == Rule->WoodCrateImg ||
-				OverlayTypes[cellptr->Overlay] == Rule->CrateImg) {
+				OverlayTypes[cellptr->Overlay] == Rule->CrateImg ||
+				OverlayTypes[cellptr->Overlay] == Rule->WaterCrateImg) {
 
 				Rect dirty = Union(cellptr->Overlay_Render_Rect(), cellptr->Overlay_Shadow_Render_Rect());
 				dirty.Y -= TacticalRect.Y;

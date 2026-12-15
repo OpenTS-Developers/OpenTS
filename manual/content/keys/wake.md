@@ -1,7 +1,7 @@
 ---
 key: Wake
 summary: The ripple laid on the water by something moving across it, falling into it or sinking through it.
-see_also: [SplashList, IceBreakingWeight, Locomotor, Sinks]
+see_also: [SplashList, IceBreakingWeight, Locomotor, Sinks, Underwater]
 when_omitted:
   kind: value
   value: none
@@ -14,7 +14,7 @@ Wake=MYWAKE ; an AnimType registered in [Animations]
 
 The animation plays in four situations.
 
-**Movement.** An object whose [`Locomotor`](/keys/locomotor/) is Drive, Hover or Levitate lays one at its position every tenth frame while it moves over open water and is not on a bridge. With the key unset, it leaves no trail.
+**Movement.** An object whose [`Locomotor`](/keys/locomotor/) is Drive, Hover or Levitate lays one at its position every tenth frame while it moves over open water and is not on a bridge. A vehicle whose type sets [`Underwater=yes`](/keys/underwater/) lays none. With the key unset, it leaves no trail.
 
 **Splashes.** Some of the splashes that [`SplashList`](/keys/splashlist/) plays also lay a wake beside them. That page lists which ones.
 

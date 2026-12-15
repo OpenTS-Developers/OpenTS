@@ -137,6 +137,31 @@ TEST_CASE("BufferIOFileClass writes a change that starts inside its cache at the
 }
 
 
+TEST_CASE("BufferIOFileClass leaves a cache buffer the caller supplied to the caller")
+{
+	char const * name = "replay-bfiofile-owned.tmp";
+	ByteVector const contents = Bytes_Of("0123456789");
+	static char buffer[BufferIOFileClass::MINIMUM_BUFFER_SIZE];
+
+	std::remove(name);
+	{
+		RawFileClass raw(name);
+		REQUIRE(raw.Open(FileClass::WRITE));
+		REQUIRE(raw.Write(contents.data(), int(contents.size())) == int(contents.size()));
+	}
+
+	{
+		BufferIOFileClass file(name);
+		REQUIRE(file.Cache(sizeof(buffer), buffer));
+		file.Free();
+		REQUIRE(file.Cache(sizeof(buffer), buffer));
+	}
+
+	CHECK(std::memcmp(buffer, contents.data(), contents.size()) == 0);
+	std::remove(name);
+}
+
+
 TEST_CASE("BufferIOFileClass reports a cache that does not reach the file")
 {
 	char const * name = "replay-bfiofile-fail.tmp";

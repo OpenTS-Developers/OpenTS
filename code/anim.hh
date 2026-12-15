@@ -359,3 +359,6 @@ enum AnimType {
 	ANIM_COUNT,
 	ANIM_FIRST=0,
 };
+
+
+AnimType Anim_From_Name(char const * name);

@@ -1358,7 +1358,7 @@ void InfantryClass::Tunnel_AI(void)
 			} else {
 				Set_Speed(1);
 			}
-			CurrentTube = TUBE_NONE;
+			Set_Tube(TUBE_NONE);
 			Per_Cell_Process(PCP_END);
 		}
 	}
@@ -2599,7 +2599,7 @@ AbstractClass * InfantryClass::Greatest_Threat(ThreatType threat, Coord const & 
 	**	Organic weapon types don't consider anything but infantry to be a threat. Such
 	**	weapon types would be the dog jaw and the medic first aid kit.
 	*/
-	if (Is_Weapon_Equipped() && PrimaryWeapon->WarheadPtr->IsOrganic) {
+	if (Is_Weapon_Equipped() && !PrimaryWeapon->IsNeverUse && PrimaryWeapon->WarheadPtr->IsOrganic) {
 		threat = ThreatType(threat & ~(THREAT_BUILDINGS|THREAT_VEHICLES|THREAT_BOATS|THREAT_AIR));
 	}
 
@@ -2692,7 +2692,7 @@ ActionType InfantryClass::What_Action(ObjectClass const * object, bool disallow_
 			const TechnoClass *tech = ::Dynamic_Cast<TechnoClass const *>(object);
 			bool boarding = !disallow_force && tech != NULL && tech->TClass->Max_Passengers() > 0
 				&& (Keyboard->Down(Options.KeyForceMove1) || Keyboard->Down(Options.KeyForceMove2));
-			if (!boarding && Can_Heal(object) && object->HealthRatio < Rule->ConditionGreen) {
+			if (!boarding && Can_Heal(object) && !May_Never_Hit(object) && object->HealthRatio < Rule->ConditionGreen) {
 				return(object->RTTI == RTTI_INFANTRY ? ACTION_HEAL : ACTION_GREPAIR);
 			}
 			if (tech == NULL || !tech->TClass->Max_Passengers()) {
@@ -2962,20 +2962,45 @@ InfantryTypeClass const * InfantryClass::Disguise_Type(void) const
  *=============================================================================================*/
 int InfantryClass::Do_MISSION_ATTACK(void)
 {
-	BuildingClass * building = dynamic_cast<BuildingClass *>(TarCom);
-	if ((Class->IsBomber || Has_Ability(ABILITY_C4)) && building != NULL && building->Class->IsRepairable) {
+	MissionType const mission = Mission_Instead_Of_Attack(TarCom);
+	if (mission != MISSION_NONE) {
 		Assign_Destination(TarCom);
-		Assign_Mission(MISSION_SABOTAGE);
-		return(1);
-	}
-
-	if (Class->IsCapture && TarCom != NULL && TarCom->RTTI == RTTI_BUILDING) {
-		Assign_Destination(TarCom);
-		Assign_Mission(MISSION_CAPTURE);
+		Assign_Mission(mission);
 		return(1);
 	}
 
 	return(BASECLASS::Do_MISSION_ATTACK());
+}
+
+
+/// <summary>
+/// Reports the mission an attack on the target becomes: sabotage for a repairable building when
+/// this infantry is a bomber or has the C4 ability, otherwise capture for any building when it
+/// is an engineer, and MISSION_NONE in every other case.
+/// </summary>
+MissionType InfantryClass::Mission_Instead_Of_Attack(AbstractClass const * target) const
+{
+	BuildingClass const * building = dynamic_cast<BuildingClass const *>(target);
+	if (building == NULL) {
+		return(MISSION_NONE);
+	}
+	if ((Class->IsBomber || Has_Ability(ABILITY_C4)) && building->Class->IsRepairable) {
+		return(MISSION_SABOTAGE);
+	}
+	if (Class->IsCapture) {
+		return(MISSION_CAPTURE);
+	}
+	return(MISSION_NONE);
+}
+
+
+/// <summary>
+/// Reports whether this object uses the target without firing at it. An attack on a building
+/// this infantry can sabotage or capture becomes that mission instead.
+/// </summary>
+bool InfantryClass::Engages_Without_Firing(AbstractClass const * target) const
+{
+	return(BASECLASS::Engages_Without_Firing(target) || Mission_Instead_Of_Attack(target) != MISSION_NONE);
 }
 
 

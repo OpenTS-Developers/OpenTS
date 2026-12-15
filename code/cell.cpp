@@ -99,6 +99,7 @@
 #include "draw.h"
 #include "dsurface.h"
 #include "fog.h"
+#include "foot.h"
 #include "globals.h"
 #include "houstype.h"
 #include "incdec.h"
@@ -3527,7 +3528,7 @@ bool CellClass::Goodie_Check(FootClass * object)
 		int total_shares = 0;
 		int index;
 		for (index = CRATE_FIRST; index < CRATE_COUNT; index++) {
-			total_shares += Rule->CrateShares[index];
+			total_shares += Rule->CratePowerups[index].Shares;
 		}
 
 		/*
@@ -3550,18 +3551,16 @@ bool CellClass::Goodie_Check(FootClass * object)
 				powerup = Rule->WoodCrate;
 			}
 
-#if NEVER
 			if (OverlayTypes[Overlay] == Rule->WaterCrateImg) {
 				powerup = Rule->WaterCrate;
 			}
-#endif
 
 		} else {
 			int pick = Random_Pick(1, total_shares);
 
 			int share_count = 0;
 			for (powerup = CRATE_FIRST; powerup < CRATE_COUNT; powerup++) {
-				share_count += Rule->CrateShares[powerup];
+				share_count += Rule->CratePowerups[powerup].Shares;
 				if (pick <= share_count) break;
 			}
 			assert(powerup != CRATE_COUNT);
@@ -3628,6 +3627,11 @@ bool CellClass::Goodie_Check(FootClass * object)
 				case CRATE_MONEY:
 					break;
 			}
+
+			if (Land_Type() == LAND_WATER && powerup < CRATE_COUNT && !Rule->CratePowerups[powerup].IsWaterAllowed) {
+				powerup = CRATE_MONEY;
+			}
+
 			/*
 			**	If the powerup is money but there is insufficient money to build a refinery but there is a construction
 			**	yard available, then force the money to be enough to rebuild the refinery.
@@ -3686,7 +3690,7 @@ bool CellClass::Goodie_Check(FootClass * object)
 		/*
 		**	Create the effect requested.
 		*/
-		double data = Rule->CrateData[powerup];
+		double data = Rule->CratePowerups[powerup].Data;
 		bool tospeak = false;
 		switch (powerup) {
 
@@ -4019,9 +4023,9 @@ crate_money:
 				break;
 		}
 
-		if (Rule->CrateAnims[powerup] != ANIM_NONE) {
+		if (Rule->CratePowerups[powerup].Anim != ANIM_NONE) {
 			coord = Cell_Coord() + Coord(0, 0, 200);
-			new AnimClass(AnimTypes[Rule->CrateAnims[powerup]], coord);
+			new AnimClass(AnimTypes[Rule->CratePowerups[powerup].Anim], coord);
 		}
 	}
 
@@ -5939,6 +5943,16 @@ Coord CellClass::As_Coord(void) const
 
 
 /// <summary>
+/// Classifies this cell for the projectiles that may hit it: surface on water or beach, land
+/// otherwise.
+/// </summary>
+TargetKindType CellClass::Target_Kind(void) const
+{
+	return(Is_Surface_Land(Land_Type()) ? TARGET_KIND_SURFACE : TARGET_KIND_LAND);
+}
+
+
+/// <summary>
 /// Is the tile on this cell a destroyable cliff?
 /// </summary>
 /// <returns>bool; Is this a cliff face that can be collapsed?</returns>
@@ -6210,8 +6224,18 @@ bool CellClass::Remove_Cloak(HouseClass const * house)
 }
 
 
+void CellClass::Cloak_Occupiers(void)
+{
+	for (ObjectClass * object = Cell_Occupier(); object != nullptr; object = object->Next) {
+		if (FootClass * foot = object->As_FootClass()) {
+			foot->Try_To_Cloak();
+		}
+	}
+}
+
+
 /// <summary>
-/// Counts one more sensor array of the house specified over this cell. A sensed cell gives
+/// Counts one more sensor of the house specified over this cell. A sensed cell gives
 /// away any cloaked object standing on it to that house.
 /// </summary>
 /// <returns>bool; Was the cell not sensed by that house before?</returns>
@@ -6222,7 +6246,7 @@ bool CellClass::Add_Sensor(HouseClass const * house)
 
 
 /// <summary>
-/// Counts one sensor array of the house specified off this cell.
+/// Counts one sensor of the house specified off this cell.
 /// </summary>
 /// <returns>bool; Is the cell no longer sensed by that house?</returns>
 bool CellClass::Remove_Sensor(HouseClass const * house)

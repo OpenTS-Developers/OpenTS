@@ -425,7 +425,7 @@ void UnitClass::Tunnel_AI(void)
 			Cell exit_cell = tube->Exit;
 			Coord exit_coord(exit_cell, LastTubeCoord.Z);
 			PositionCoord = exit_coord;
-			CurrentTube = TUBE_NONE;
+			Set_Tube(TUBE_NONE);
 
 			if (was_marked) Mark(MARK_DOWN);
 
@@ -1358,6 +1358,39 @@ bool UnitClass::Unlimbo(Coord const & coord, Dir256 dir)
 }
 
 
+bool UnitClass::Can_Sense(void) const
+{
+	return(BASECLASS::Can_Sense() && DeathCounter < 0);
+}
+
+
+void UnitClass::Change_Type(UnitTypeClass * type)
+{
+	if (type == nullptr) return;
+
+	// HouseClass::Tracking_Remove adjusts the counts by the type the vehicle has when it is removed.
+	if (House != nullptr) {
+		if (Class->IsInsignificant != type->IsInsignificant) {
+			House->CurUnits += type->IsInsignificant ? -1 : 1;
+		}
+		bool const wasnaval = !Class->IsInsignificant && Is_Water_Only_Zone(Class->MZone);
+		bool const isnaval = !type->IsInsignificant && Is_Water_Only_Zone(type->MZone);
+		if (wasnaval != isnaval) {
+			House->CurNaval += isnaval ? 1 : -1;
+		}
+	}
+
+	if (Class->SensorsSight == type->SensorsSight) {
+		Class = type;
+		return;
+	}
+
+	Disable_Sensors();
+	Class = type;
+	Enable_Sensors();
+}
+
+
 /// <summary>
 /// Starts the vehicle sinking and stuns it; the sinking sounds play only on the first call. A
 /// vehicle sinking through ice is counted as a loss when it goes under, a destroyed one is not.
@@ -1375,6 +1408,7 @@ void UnitClass::Start_Sinking(bool destroyed)
 		}
 	}
 
+	Disable_Sensors();
 	IsSinking = true;
 	if (destroyed) {
 		IsSinkingFromDeath = true;
@@ -2158,7 +2192,7 @@ void UnitClass::Per_Cell_Process(PCPType why)
 				UnitClass * unit = static_cast<UnitClass*>(NavCom);
 				if (unit->Class->IsSmallVisceroid) {
 					if (Center_Coord().As_Cell() == NavCom->Center_Coord().As_Cell()) {
-						unit->Class = const_cast<UnitTypeClass *>(Rule->LargeVisceroid);
+						unit->Change_Type(const_cast<UnitTypeClass *>(Rule->LargeVisceroid));
 						unit->Strength = unit->Class->MaxStrength;
 						Map[unit->LastAdjacencyCell].Adjust_Threat(unit->Owner(), unit->Risk());
 						Delete_Me();
@@ -2356,7 +2390,7 @@ void UnitClass::Per_Cell_Process(PCPType why)
 			Map.DirtyIceCells.Clear();
 			CellClass * cellptr = &Map[(Coord const &)PositionCoord];
 			// A ship leaves ice alone unless its type is an icebreaker.
-			bool const ship = Class->MZone == MZONE_WATER || Class->MZone == MZONE_WATER_BEACH;
+			bool const ship = Is_Water_Only_Zone(Class->MZone);
 			if (Class->IsIcebreaker || (!ship && Class->Weight >= Rule->IceBreakingWeight)) {
 				broke_ice = Map.Break_Ice(cellptr, this);
 			} else if (!ship && Class->Weight >= Rule->IceCrackingWeight) {
@@ -2902,7 +2936,7 @@ void UnitClass::Unit_Draw_Shape(Point2D xdrawpoint, Rect xcliprect, int brightne
 			nmtx.Translate(-flh);
 
 			FacingClass face = BarrelPitch;
-			if (PrimaryWeapon->Bullet->IsInvisible) {
+			if (PrimaryWeapon != NULL && PrimaryWeapon->Bullet->IsInvisible) {
 				Dir256 dir256 = face.Current().As_Dir256();
 				if (dir256 > DIR_E && dir256 <= DIR_S) {
 					dir256 = (Dir256)((dir256 - DIR_E) / 3 + DIR_E);
@@ -4380,7 +4414,7 @@ ActionType UnitClass::What_Action(ObjectClass const * object, bool disallow_forc
 
 	if (Combat_Damage() < 0 && House->Is_Player_Commanded()) {
 		if (House->Is_Ally(object)) {
-			if (Can_Heal(object) && object != this && object->Not_Underground()) {
+			if (Can_Heal(object) && !May_Never_Hit(object) && object != this && object->Not_Underground()) {
 				if ( object->RTTI != RTTI_AIRCRAFT || Map[object->Center_Coord()].Cell_Building() == NULL) {
 					if (object->HealthRatio < Rule->ConditionGreen) {
 						action = object->RTTI == RTTI_INFANTRY ? ACTION_HEAL : ACTION_GREPAIR;

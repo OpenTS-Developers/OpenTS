@@ -593,10 +593,7 @@ class BuildingTypeClass : public TechnoTypeClass
 		 */
 		bool IsCloakGenerator;
 
-		/*
-		 * If this building reveals cloaked and burrowed objects out to CloakRadiusInCells,
-		 * then this flag will be true. It is also a mobile deployer, and faces east.
-		 */
+		// A sensor array also counts as a deployed vehicle and faces east.
 		bool IsSensorArray;
 
 		/*
