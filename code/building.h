@@ -352,6 +352,8 @@ class BuildingClass : public TechnoClass
 		// IsLeader is set exactly while this is not zero.
 		std::uint16_t PrimaryCategories;
 
+		bool IsUndeploying; // Sales and undeployment share MISSION_DECONSTRUCTION.
+
 		/*---------------------------------------------------------------------
 		**	Constructors, Destructors, and overloaded operators.
 		*/
@@ -507,7 +509,7 @@ class BuildingClass : public TechnoClass
 		void Animation_AI(void);
 		virtual bool Revealed(HouseClass * house) override;
 		virtual void Repair(int control) override;
-		virtual void Sell_Back(int control) override;
+		virtual void Sell_Back() override;
 		virtual RadioMessageType Receive_Message(RadioClass * from, RadioMessageType message, intptr_t & param) override;
 		virtual void AI(void) override;
 		virtual void Cloaking_AI(bool fast) override;
@@ -578,6 +580,7 @@ class BuildingClass : public TechnoClass
 		void Set_Anim_Translucency(int translucency);
 		bool Anim_Active(BAnimType anim) { return(Anims[anim] != NULL); }
 		void Exit_Object_After_Repairs_Done();
+		void Undeploy();
 
 		/*
 		**	Scenario and debug support.

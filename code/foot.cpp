@@ -2802,34 +2802,19 @@ bool FootClass::Can_Demolish(void) const
 }
 
 
-/***********************************************************************************************
- * FootClass::Sell_Back -- Causes this object to be sold back.                                 *
- *                                                                                             *
- *    When an object is sold back, a certain amount of money is refunded to the owner and then *
- *    the object is removed from the game system.                                              *
- *                                                                                             *
- * INPUT:   control  -- The action to perform. The only supported action is "1", which means   *
- *                      to sell back.                                                          *
- *                                                                                             *
- * OUTPUT:  none                                                                               *
- *                                                                                             *
- * WARNINGS:   none                                                                            *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   08/13/1995 JLB : Created.                                                                 *
- *=============================================================================================*/
-void FootClass::Sell_Back(int control)
+/// <summary>
+/// Refunds the owner and removes this object from play.
+/// </summary>
+void FootClass::Sell_Back()
 {
-	if (control != 0) {
-		if (House->Is_Player_Control()) {
-			Speak(VOX_UNIT_SOLD);
-			Sound_Effect(Rule->SellSound);
-		}
-		House->Refund_Money(Refund_Amount(), INCOME_SOLD_UNIT);
-		Stun();
-		Limbo();
-		Delete_Me();
+	if (House->Is_Player_Control()) {
+		Speak(VOX_UNIT_SOLD);
+		Sound_Effect(Rule->SellSound);
 	}
+	House->Refund_Money(Refund_Amount(), INCOME_SOLD_UNIT);
+	Stun();
+	Limbo();
+	Delete_Me();
 }
 
 

@@ -1,6 +1,6 @@
 ---
 key: GenericClick
-summary: Sound for a structure's repair or sale starting or stopping, and for pressing a dialog control.
+summary: Sound for a structure's repair starting or stopping, a sale starting, and pressing a dialog control.
 see_also: [GenericBeep, ScoldSound, SellSound]
 when_omitted:
   kind: value
@@ -11,8 +11,6 @@ when_omitted:
 [AudioVisual]
 GenericClick=BUTTON1 ; a sound ID registered in SOUND.INI
 ```
-
-The sound plays for two unrelated kinds of event: a structure's repair or sale starting or stopping, and the player pressing a dialog control.
 
 ## In the game world
 
@@ -26,9 +24,9 @@ Repair that starts or stops without a repair click plays the sound at the struct
 
 Repair that ends because the structure is fully repaired, or because the house runs out of money, is silent.
 
-Clicking the sell cursor on a structure that has build-up artwork plays the sound without a map position. It plays even when the structure is already being sold and the click changes nothing.
+Starting a sale on a structure with build-up artwork plays the sound without a map position. An order to sell it again or to sell it while a [demolition charge](/systems/capture/#demolition-charges) counts down is silent.
 
-Repair and sell sounds play only for a structure owned by a house the local player controls. The test looks at the owner, not at who acted: a trigger that sells one of the player's structures plays the sound, while repairs and sales on a computer house's structures are silent. The sidebar does not play this sound.
+Only the local player's structures play this sound for repairs and sales, even when a trigger starts the sale. The sidebar does not play it.
 
 ## In dialogs
 
