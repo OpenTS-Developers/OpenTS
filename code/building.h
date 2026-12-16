@@ -583,7 +583,7 @@ class BuildingClass : public TechnoClass
 		void Set_Anim_Translucency(int translucency);
 		bool Anim_Active(BAnimType anim) { return(Anims[anim] != NULL); }
 		void Exit_Object_After_Repairs_Done();
-		bool Should_Set_Repairs_AI();
+		bool Should_Enable_AI_Repair(void) const;
 
 		/*
 		**	Scenario and debug support.

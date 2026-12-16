@@ -1,5 +1,5 @@
 ---
-title: Let campaign computers repair structures they place
+title: Automatic repair for structures built by the campaign AI
 category: feature
 release: 0.3.0
 targets:
@@ -16,4 +16,4 @@ credit:
 - JoyfulShush
 ---
 
-`AIRepairBaseNodes=yes` in `[AI]` lets computer houses in a campaign flag the structures they place during play for repair, so the repair routine can start on them. This includes structures a trigger action places normally, but not its forced placement. At the default `no`, those structures stay unflagged, and outside a campaign the key changes nothing.
+Set `AIRepairBaseNodes=yes` in `[AI]` to let computer houses automatically repair structures they build during a campaign, including those outside their base plans. Structures already on the map keep their individual repair settings.

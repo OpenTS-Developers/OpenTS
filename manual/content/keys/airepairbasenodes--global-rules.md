@@ -1,17 +1,19 @@
 ---
 key: AIRepairBaseNodes
 scope: global-rules
-label: Campaign computer repairs
-summary: Whether a computer house in a campaign flags the structures it places for automatic repair.
+label: Automatic repair in campaigns
+summary: Whether computer houses can automatically repair structures they build during a campaign.
 see_also: ["system:repair", "system:ai-base-building"]
 when_omitted:
   kind: value
   value: "no"
 ---
 
-With `AIRepairBaseNodes=yes`, a computer house in a campaign flags for repair each structure it places during play, except a trigger action's forced placement. The computer's repair routine can then switch repair on for it under the conditions in [When the computer repairs](/systems/repair/#when-the-computer-repairs). At `no`, the default, those structures stay unflagged.
+With `AIRepairBaseNodes=yes`, computer houses mark new structures for automatic repair when they build them during a campaign. This includes structures outside the house's [base plan](/systems/ai-base-building/). Repairs start only when the [usual repair conditions](/systems/repair/#when-the-computer-repairs) are met.
 
-The flag applies to any structure a computer house places in the normal way, including one a trigger action places, not only the structures in its base plan. A structure the scenario loads keeps the flag from its map record. Outside a campaign, placing a computer house's structure already flags it, so the key changes nothing there. A human house's structures never need the flag.
+Structures already on the map keep the repair setting in their `[Structures]` entry. For structures placed by [Create Building At...](/mapping/actions/taction-create-building-at/), the key applies only when the action's force flag is `0`.
+
+A computer house can still repair a construction yard it deploys from an MCV with `AIRepairBaseNodes=no`. The key has no effect outside campaigns or on human players.
 
 ```ini title="rules.ini"
 [AI]

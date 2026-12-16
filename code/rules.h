@@ -2343,9 +2343,7 @@ class RulesClass
 		 */
 		bool IsCellTagsIgnoreStealth;
 
-		/*
-		 * Should the AI automatically repair buildings built as base nodes?
-		 */
+		// Campaign repairs also apply to structures outside the base plan.
 		bool IsAIRepairBaseNodes;
 
 		/*
