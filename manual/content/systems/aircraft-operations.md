@@ -49,7 +49,9 @@ A move order ends only when the aircraft has stopped moving. Entering the destin
 
 ## Unloading cargo
 
-A loaded aircraft cannot unload while its cell holds a building. This applies to every building, including a helipad or repair facility. Over such a cell, the deploy cursor on the aircraft becomes a no-deploy cursor, and the unload order cannot be given.
+A loaded aircraft cannot unload while its cell holds a building. This applies to every building, including a helipad or repair facility. Over such a cell, the deploy cursor on the aircraft becomes a no-deploy cursor, so a click on the aircraft cannot give the unload order.
+
+The [Deploy Object](/commands/deployobject/) command can give the unload order to a loaded aircraft transport or a carryall carrying a vehicle; the building check above still applies.
 
 The aircraft checks again when it lands to unload and before each passenger leaves. If a building is in its cell at that point:
 
