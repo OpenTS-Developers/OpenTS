@@ -25,4 +25,4 @@ credit:
 - JoyfulShush
 ---
 
-A hospital or armory whose type sets no `Ammo` now serves visitors without limit, where it used to serve one and then refuse everyone for the rest of the match. `Ammo` in the type's `rules.ini` section sets the number of visits the building serves, and a count below zero means no limit.
+Hospitals and armories now allow unlimited visits when `Ammo` is omitted or negative. Previously, either setting allowed just one visit.

@@ -27,7 +27,7 @@ Only this type is searched for. A player can still use a depot of another type b
 
 Set [`UnitRepair=yes`](/keys/unitrepair/) on the type named here. Without it, the building refuses every vehicle, and a vehicle on the `Repair` mission keeps searching for as long as its house owns one.
 
-This setting does not decide whether a selected player-controlled aircraft can enter a clicked building. That direct order accepts any allied `UnitRepair=yes` building or helipad that holds nothing, including a depot that is already serving another object.
+Direct orders ignore `RepairBay`. Players can send aircraft to any type of allied [service depot](/systems/repair/#docking) or [helipad](/keys/helipad/) that meets the docking conditions and carries no cargo. Aircraft wait at a busy depot and look for another pad at a busy helipad.
 
 :::danger[Set `RepairBay` to a building type]
 With no type named, the game crashes the first time any of these happens:

@@ -28,14 +28,10 @@ credit:
 - JoyfulShush
 ---
 
-An infantryman sent into a hospital or armory that is already serving someone now walks there and waits beside it, and enters when the building is free. Before, the cursor refused while the building served someone, so a second infantryman could not be sent in.
+Players can now send infantry to a busy hospital or armory. They wait beside the building and enter one at a time. If the building is switched off or out of visits when they try to enter, they leave for its rally point if they can use it.
 
-An infantryman that still has an order to enter when the building's visits are spent or the building is switched off is refused. It heads for the building's rally point when the building has one; without one it stops trying to enter.
+Players can also send vehicles and aircraft to a busy service depot. Vehicles wait in place and aircraft fly to the depot to wait. Stop cancels the wait at a hospital, armory or depot.
 
-The enter cursor for a vehicle or aircraft now also appears over a service depot that is serving another object. A vehicle waits where it is and an aircraft flies over and waits, and each docks when the depot is free.
+Vehicles on the Repair mission and damaged computer-controlled aircraft can now wait for a busy depot even when a more distant depot is free.
 
-A vehicle on the Repair mission and a damaged computer aircraft can now choose a depot that is serving another object. They wait for it instead of looking for a farther free depot.
-
-The enter cursor for an aircraft now also appears over a helipad that is serving another aircraft. The aircraft looks for another free pad of a type its `Dock=` lists, or lands at a clear landing spot when there is none.
-
-Stop now also cancels a wait to enter a hospital, armory or service depot.
+A busy helipad now shows the enter cursor. An aircraft sent there looks for a free pad of a type listed in `Dock=`. If it finds none, it looks for a clear landing spot.
