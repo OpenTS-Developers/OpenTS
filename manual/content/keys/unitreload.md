@@ -1,16 +1,14 @@
 ---
 key: UnitReload
-summary: Makes the building rearm the object docked with it, one ammunition point at a time.
+summary: Allows a building to rearm docked aircraft for free.
 see_also: ["system:repair"]
 when_omitted:
   kind: value
   value: "no"
 ---
 
-`UnitReload=yes` makes a building rearm the object docked with it. The object gains one point of [`Ammo`](/keys/ammo/) every [`ReloadRate`](/keys/reloadrate/) interval until its ammunition is full. The interval is the [`ReloadRate`](/keys/reloadrate/#scope-aircrafttype) of the object's type when positive, and otherwise the global [`ReloadRate`](/keys/reloadrate/#scope-global-rules) under `[General]`. Rearming is free and repairs nothing.
+Set `UnitReload=yes` on a helipad to rearm aircraft that land there. Each [`ReloadRate`](/keys/reloadrate/) interval, the building tries to restore one shot. [An aircraft with a target](/systems/repair/#unitreload-is-a-different-service) can stop gaining ammunition before it is full.
 
-A helipad rearms the aircraft that land on it only if it also sets this flag.
+[`UnitRepair=yes`](/keys/unitrepair/) takes precedence over `UnitReload=yes`. A service depot can still [refill a vehicle's ammunition](/systems/repair/#what-a-depot-does-for-free) in one step if the vehicle has `ManualReload=yes`.
 
-A building with both `UnitReload=yes` and [`UnitRepair=yes`](/keys/unitrepair/) repairs and never gives the one-point rearming, because the building runs only [the first service its flags match](/systems/repair/#unitreload-is-a-different-service). Such a depot still [refills a `ManualReload=yes` object for free](/systems/repair/#what-a-depot-does-for-free).
-
-When another aircraft asks to dock, a parked aircraft with full ammunition moves to a nearby cell to make room for it. Otherwise the parked object keeps its place and the building refuses the newcomer.
+When another aircraft asks to dock, a fully armed aircraft parked on the pad moves to a nearby cell to make room. If the parked aircraft still needs ammunition, the building refuses the newcomer.

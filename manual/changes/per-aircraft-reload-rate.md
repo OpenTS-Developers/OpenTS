@@ -1,5 +1,5 @@
 ---
-title: Give object types their own reload rate
+title: Set the reload interval for each aircraft type
 category: feature
 release: 0.3.0
 targets:
@@ -18,6 +18,6 @@ credit:
 - CCHyper
 ---
 
-An object type can now set `ReloadRate=` in its `rules.ini` section to choose how long it waits between ammunition points while a `UnitReload=yes` building rearms it. A positive value replaces the global `[General]` `ReloadRate` for that type; zero or a negative value uses the global value. The value is a fraction of a minute, multiplied by 900 frames and truncated.
+An aircraft type can now override the global reload interval at `UnitReload=yes` buildings. Set `ReloadRate` to a positive number of minutes in the aircraft type's `rules.ini` section.
 
-CCHyper is credited for the original Vinifera implementation.
+CCHyper implemented the original feature in Vinifera.

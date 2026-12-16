@@ -1,4 +1,4 @@
 ---
 key: ReloadRate
-summary: The interval between ammunition points when a building rearms a docked object, set globally or for an object type.
+summary: The interval in minutes between attempts to rearm a docked aircraft.
 ---

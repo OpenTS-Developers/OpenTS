@@ -784,9 +784,7 @@ class TechnoTypeClass : public ObjectTypeClass
 		 */
 		int EliteSightRange;
 
-		/*
-		 * This is the rate that this aircraft will reload its ammo when docked with a helipad.
-		 */
+		// A positive value overrides the global reload interval in minutes.
 		double ReloadRate;
 
 		//--------------------------------------------------------------------

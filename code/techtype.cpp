@@ -1335,11 +1335,6 @@ int TechnoTypeClass::Flight_Level(void) const
 }
 
 
-/// <summary>
-/// Returns the actual reload rate of the aircraft.
-/// If the aircraft has a custom reload rate that is positive, it is used; otherwise,
-/// the aircraft uses the global reload rate.
-/// </summary>
 double TechnoTypeClass::Get_Reload_Rate() const
 {
 	if (ReloadRate > 0) {
