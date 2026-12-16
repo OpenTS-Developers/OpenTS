@@ -18,6 +18,9 @@ targets:
 - type: system
   id: repair
   effect: changed
+- type: system
+  id: veterancy
+  effect: changed
 credit:
 - JoyfulShush
 ---

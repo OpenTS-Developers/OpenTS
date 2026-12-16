@@ -177,7 +177,7 @@ Five routes lead to a depot. Some look for a `UnitRepair` building and some look
 | --- | --- | --- |
 | Player moves a vehicle onto a depot | `UnitRepair` | The depot is allied. A depot that is serving another object also accepts the order: the vehicle waits where it is and drives onto the pad when the depot is free. The vehicle does not need to be damaged |
 | Player sends an aircraft in | `UnitRepair` or a helipad | The building is allied and holds nothing. A depot that is serving another object also takes the order: the aircraft flies over and waits, and docks when the depot is free |
-| Repair order | `RepairBay` | The nearest own or allied building of exactly that type that accepts the vehicle, in the same [movement zone](/glossary/#movement-zone) as the vehicle's destination cell. The search runs only while the vehicle's house owns a building of that type |
+| Repair order | `RepairBay` | The nearest own or allied building of exactly that type that accepts the vehicle, in the same [movement zone](/glossary/#movement-zone) as the vehicle's destination cell. A building that is serving another object also accepts the vehicle, and the vehicle waits for it. The search runs only while the vehicle's house owns a building of that type |
 | Computer vehicle, checked every 16 frames | `UnitRepair` | The vehicle is damaged, has no mission queued, and is not a harvester or weeder. It is on area guard duty, or on guard duty with no remembered position. It picks its house's nearest depot within twenty cell diagonals, a little over 28 cells |
 | Computer aircraft | `RepairBay` | The aircraft is on guard duty below its flight level, and at or below [`ConditionYellow`](/keys/conditionyellow/). It is not in contact with another object, unless it has landed and that object is not a `RepairBay` building. Its house has at least 100 credits, a floor fixed in the engine. The building is chosen as for a repair order, except that aircraft skip the movement-zone test |
 
@@ -191,8 +191,9 @@ A depot accepts a [docking request](/internals/radio/) only from an allied vehic
 
 - it is switched off;
 - it is under construction, being sold, or still playing its buildup;
-- it is already in contact with another object;
 - the requesting object is already standing on it.
+
+A depot that is serving another object still accepts the request; the requesting object waits until the depot is free.
 
 When the object arrives, the depot starts its service mission and the object goes to sleep. Once the object is within 150 leptons of the depot's center, the depot switches off the object's locomotor and clears its destination. This holds the object still on the pad.
 
@@ -260,9 +261,9 @@ Each admission uses up one point of `Ammo` while any remain, and a count below z
 
 A building that is already serving an infantryman offers the enter cursor too. The infantryman walks to the building and waits beside it, and enters when the building is free. Several infantrymen can wait at once; the building takes them one at a time, and waiting uses no `Ammo`.
 
-A building that is switched off offers no enter cursor and refuses new visitors. An infantryman that already has an order to enter it is refused too. It heads for the building's [rally point](/systems/production/#rally-points) when the building has one; without one, it tries to enter and is refused.
+A building that is switched off offers no enter cursor and refuses new visitors. An infantryman that already has an order to enter it is refused too. It heads for the building's [rally point](/systems/production/#rally-points) when the building has one; without one, it stops trying to enter.
 
-With an `Ammo` count of zero the building offers no enter cursor. An infantryman that is still waiting when that count reaches zero is refused and does not enter; it heads for the building's [rally point](/systems/production/#rally-points) when the building has one.
+With an `Ammo` count of zero the building offers no enter cursor. An infantryman that is still waiting when that count reaches zero is refused and does not enter. It heads for the building's [rally point](/systems/production/#rally-points) when the building has one; without one, it stops trying to enter.
 
 :::caution[Set `Ammo` to limit the visits]
 Set `Ammo` to the number of visits the building should serve for the whole match. Hospitals and armories never restock, unlike other buildings.

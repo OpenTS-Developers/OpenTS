@@ -8,6 +8,7 @@ Stops each selected object that the player can move or fire. The object drops it
 - a hunting unit stops looking for targets across the map;
 - a harvester stops working;
 - a transport that is unloading keeps the passengers still aboard.
+- an infantryman, vehicle or aircraft waiting to enter a building stops waiting.
 
 A vehicle that has already started turning to deploy still deploys.
 

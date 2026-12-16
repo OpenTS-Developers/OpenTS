@@ -531,9 +531,10 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 
 			if (Class->IsHospital || Class->IsArmory) {
 				if (Ammo == 0 || !IsOn) {
+					auto techno = from->As_TechnoClass();
+					techno->Assign_Archive_Target(nullptr);
+
 					if (ArchiveTarget != nullptr) {
-						auto techno = from->As_TechnoClass();
-						techno->Assign_Archive_Target(nullptr);
 						techno->Assign_Mission(MISSION_MOVE);
 						techno->Assign_Destination(Rally_Point_For(techno));
 					}

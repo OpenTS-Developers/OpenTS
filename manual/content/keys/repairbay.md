@@ -18,7 +18,6 @@ UnitRepair=yes      ; without this, the named type turns every arrival away
 A vehicle on the [`Repair` mission](/reference/enums/mission/) heads for the nearest building of exactly this type that meets all of these conditions:
 
 - it belongs to the vehicle's house or an ally;
-- it is not already serving another object;
 - it lies in the same [movement zone](/glossary/#movement-zone) as the cell the vehicle stands in or is moving into;
 - it accepts the vehicle.
 
@@ -28,7 +27,7 @@ Only this type is searched for. A player can still use a depot of another type b
 
 Set [`UnitRepair=yes`](/keys/unitrepair/) on the type named here. Without it, the building refuses every vehicle, and a vehicle on the `Repair` mission keeps searching for as long as its house owns one.
 
-This setting does not decide whether a selected player-controlled aircraft can enter a clicked building. That direct order accepts any idle, empty `UnitRepair=yes` building or helipad.
+This setting does not decide whether a selected player-controlled aircraft can enter a clicked building. That direct order accepts any allied `UnitRepair=yes` building or helipad that holds nothing, including a depot that is already serving another object.
 
 :::danger[Set `RepairBay` to a building type]
 With no type named, the game crashes the first time any of these happens:

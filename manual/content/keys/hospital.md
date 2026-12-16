@@ -9,7 +9,7 @@ when_omitted:
 
 A hospital heals damaged infantry free of charge, one at a time. With the player's infantry selected, pointing at an allied hospital shows the enter cursor when the infantry is below full strength and **all of** the following hold:
 
-- the hospital has finished construction and is not being sold;
+- it is not under construction, being sold, or still playing its buildup;
 - it is switched on;
 - its [`Ammo`](/keys/ammo/) count is not zero.
 

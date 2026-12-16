@@ -12,7 +12,7 @@ An `Armory=yes` building promotes infantry that the player sends into it. It tak
 The player gets the enter cursor for their own infantry that is not yet elite when **all of** these hold:
 
 - the building is theirs or an ally's;
-- it has finished construction and is not being sold;
+- it is not under construction, being sold, or still playing its buildup;
 - it is switched on;
 - its [`Ammo`](/keys/ammo/) count is not zero.
 

@@ -120,7 +120,7 @@ Crates also promote enemy and neutral objects within `CrateRadius`, including bu
 :::
 
 :::caution[An armory skips the veteran rank]
-Rookie and veteran infantry leave an armory as elite, and below-rookie infantry as veteran, unless [`VeteranCap`](/keys/veterancap/) is below `2`. With the default limit of `1`, every admission leaves the infantry veteran. Elite infantry do not get an enter cursor. Each admission uses one point of the building's [`Ammo`](/keys/ammo/), which an armory never replenishes.
+Rookie and veteran infantry leave an armory as elite, and below-rookie infantry as veteran, unless [`VeteranCap`](/keys/veterancap/) is below `2`. With the default limit of `1`, every admission leaves the infantry veteran. Elite infantry do not get an enter cursor. Each admission uses one point of the building's [`Ammo`](/keys/ammo/) while any remain; an armory never restocks, and a count below zero never runs out.
 :::
 
 The training time is set by [`IRepairRate`](/keys/irepairrate/), which also controls hospital treatment time.
