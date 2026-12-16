@@ -262,7 +262,7 @@ void MechLocomotionClass::Movement_AI(bool continue_moving)
 
 					LinkedTo->Advance_Path(1);
 
-					LinkedTo->CurrentTube = tube;
+					LinkedTo->Set_Tube(tube);
 					LinkedTo->CurrentTubeDir = FACING_FIRST;
 
 					cell = tubeptr->Enter;

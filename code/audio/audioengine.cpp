@@ -51,7 +51,7 @@ class CCFileByteSourceClass : public AudioByteSourceClass
 			}
 		}
 
-		~CCFileByteSourceClass(void)
+		~CCFileByteSourceClass(void) override
 		{
 			if (Opened) {
 				File.Close();

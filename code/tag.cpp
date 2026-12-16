@@ -234,7 +234,7 @@ bool TagClass::Is_Trigger_Attached(TriggerClass *trigger) const
 
 /// <summary>
 /// Springs this tag in response to a game event.
-/// Every trigger hanging off this tag is offered the event and any that recognize it
+/// Each trigger on this tag is checked against the event and any that recognize it
 /// will fire their actions. The tag type's persistence decides what becomes of the tag
 /// afterwards -- it may detach itself from whatever it was riding on and queue itself
 /// for destruction, or it may stay behind to fire again.

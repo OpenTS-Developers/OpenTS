@@ -2418,6 +2418,336 @@ trigger_events:
     line: <TriggerID>=1,55,0,0
   attaches_to: ATTACH_OBJECT
   status: generated
+- id: TEVENT_COMPARE_GLOBAL_WITH_CONSTANT
+  kind: trigger-event
+  index: 56
+  editor_name: Compare Global with Constant
+  editor_description: A Vinifera event that OpenTS does not implement.
+  need: NEED_NONE
+  parameters: []
+  ini_example:
+    section: '[Events]'
+    line: <TriggerID>=1,56,0,0
+  attaches_to: null
+  status: generated
+- id: TEVENT_COMPARE_GLOBAL_WITH_GLOBAL
+  kind: trigger-event
+  index: 57
+  editor_name: Compare Global with Global
+  editor_description: A Vinifera event that OpenTS does not implement.
+  need: NEED_NONE
+  parameters: []
+  ini_example:
+    section: '[Events]'
+    line: <TriggerID>=1,57,0,0
+  attaches_to: null
+  status: generated
+- id: TEVENT_COMPARE_GLOBAL_WITH_LOCAL
+  kind: trigger-event
+  index: 58
+  editor_name: Compare Global with Local
+  editor_description: A Vinifera event that OpenTS does not implement.
+  need: NEED_NONE
+  parameters: []
+  ini_example:
+    section: '[Events]'
+    line: <TriggerID>=1,58,0,0
+  attaches_to: null
+  status: generated
+- id: TEVENT_GLOBAL_EQUALS_CONSTANT
+  kind: trigger-event
+  index: 59
+  editor_name: Global equals Constant
+  editor_description: A Vinifera event that OpenTS does not implement.
+  need: NEED_NONE
+  parameters: []
+  ini_example:
+    section: '[Events]'
+    line: <TriggerID>=1,59,0,0
+  attaches_to: null
+  status: generated
+- id: TEVENT_GLOBAL_EQUALS_GLOBAL
+  kind: trigger-event
+  index: 60
+  editor_name: Global equals Global
+  editor_description: A Vinifera event that OpenTS does not implement.
+  need: NEED_NONE
+  parameters: []
+  ini_example:
+    section: '[Events]'
+    line: <TriggerID>=1,60,0,0
+  attaches_to: null
+  status: generated
+- id: TEVENT_GLOBAL_EQUALS_LOCAL
+  kind: trigger-event
+  index: 61
+  editor_name: Global equals Local
+  editor_description: A Vinifera event that OpenTS does not implement.
+  need: NEED_NONE
+  parameters: []
+  ini_example:
+    section: '[Events]'
+    line: <TriggerID>=1,61,0,0
+  attaches_to: null
+  status: generated
+- id: TEVENT_GLOBAL_GREATER_THAN_CONSTANT
+  kind: trigger-event
+  index: 62
+  editor_name: Global greater than Constant
+  editor_description: A Vinifera event that OpenTS does not implement.
+  need: NEED_NONE
+  parameters: []
+  ini_example:
+    section: '[Events]'
+    line: <TriggerID>=1,62,0,0
+  attaches_to: null
+  status: generated
+- id: TEVENT_GLOBAL_GREATER_THAN_GLOBAL
+  kind: trigger-event
+  index: 63
+  editor_name: Global greater than Global
+  editor_description: A Vinifera event that OpenTS does not implement.
+  need: NEED_NONE
+  parameters: []
+  ini_example:
+    section: '[Events]'
+    line: <TriggerID>=1,63,0,0
+  attaches_to: null
+  status: generated
+- id: TEVENT_GLOBAL_GREATER_THAN_LOCAL
+  kind: trigger-event
+  index: 64
+  editor_name: Global greater than Local
+  editor_description: A Vinifera event that OpenTS does not implement.
+  need: NEED_NONE
+  parameters: []
+  ini_example:
+    section: '[Events]'
+    line: <TriggerID>=1,64,0,0
+  attaches_to: null
+  status: generated
+- id: TEVENT_GLOBAL_LESS_THAN_CONSTANT
+  kind: trigger-event
+  index: 65
+  editor_name: Global less than Constant
+  editor_description: A Vinifera event that OpenTS does not implement.
+  need: NEED_NONE
+  parameters: []
+  ini_example:
+    section: '[Events]'
+    line: <TriggerID>=1,65,0,0
+  attaches_to: null
+  status: generated
+- id: TEVENT_GLOBAL_LESS_THAN_GLOBAL
+  kind: trigger-event
+  index: 66
+  editor_name: Global less than Global
+  editor_description: A Vinifera event that OpenTS does not implement.
+  need: NEED_NONE
+  parameters: []
+  ini_example:
+    section: '[Events]'
+    line: <TriggerID>=1,66,0,0
+  attaches_to: null
+  status: generated
+- id: TEVENT_GLOBAL_LESS_THAN_LOCAL
+  kind: trigger-event
+  index: 67
+  editor_name: Global less than Local
+  editor_description: A Vinifera event that OpenTS does not implement.
+  need: NEED_NONE
+  parameters: []
+  ini_example:
+    section: '[Events]'
+    line: <TriggerID>=1,67,0,0
+  attaches_to: null
+  status: generated
+- id: TEVENT_COMPARE_LOCAL_WITH_CONSTANT
+  kind: trigger-event
+  index: 68
+  editor_name: Compare Local with Constant
+  editor_description: A Vinifera event that OpenTS does not implement.
+  need: NEED_NONE
+  parameters: []
+  ini_example:
+    section: '[Events]'
+    line: <TriggerID>=1,68,0,0
+  attaches_to: null
+  status: generated
+- id: TEVENT_COMPARE_LOCAL_WITH_GLOBAL
+  kind: trigger-event
+  index: 69
+  editor_name: Compare Local with Global
+  editor_description: A Vinifera event that OpenTS does not implement.
+  need: NEED_NONE
+  parameters: []
+  ini_example:
+    section: '[Events]'
+    line: <TriggerID>=1,69,0,0
+  attaches_to: null
+  status: generated
+- id: TEVENT_COMPARE_LOCAL_WITH_LOCAL
+  kind: trigger-event
+  index: 70
+  editor_name: Compare Local with Local
+  editor_description: A Vinifera event that OpenTS does not implement.
+  need: NEED_NONE
+  parameters: []
+  ini_example:
+    section: '[Events]'
+    line: <TriggerID>=1,70,0,0
+  attaches_to: null
+  status: generated
+- id: TEVENT_LOCAL_EQUALS_CONSTANT
+  kind: trigger-event
+  index: 71
+  editor_name: Local equals Constant
+  editor_description: A Vinifera event that OpenTS does not implement.
+  need: NEED_NONE
+  parameters: []
+  ini_example:
+    section: '[Events]'
+    line: <TriggerID>=1,71,0,0
+  attaches_to: null
+  status: generated
+- id: TEVENT_LOCAL_EQUALS_GLOBAL
+  kind: trigger-event
+  index: 72
+  editor_name: Local equals Global
+  editor_description: A Vinifera event that OpenTS does not implement.
+  need: NEED_NONE
+  parameters: []
+  ini_example:
+    section: '[Events]'
+    line: <TriggerID>=1,72,0,0
+  attaches_to: null
+  status: generated
+- id: TEVENT_LOCAL_EQUALS_LOCAL
+  kind: trigger-event
+  index: 73
+  editor_name: Local equals Local
+  editor_description: A Vinifera event that OpenTS does not implement.
+  need: NEED_NONE
+  parameters: []
+  ini_example:
+    section: '[Events]'
+    line: <TriggerID>=1,73,0,0
+  attaches_to: null
+  status: generated
+- id: TEVENT_LOCAL_GREATER_THAN_CONSTANT
+  kind: trigger-event
+  index: 74
+  editor_name: Local greater than Constant
+  editor_description: A Vinifera event that OpenTS does not implement.
+  need: NEED_NONE
+  parameters: []
+  ini_example:
+    section: '[Events]'
+    line: <TriggerID>=1,74,0,0
+  attaches_to: null
+  status: generated
+- id: TEVENT_LOCAL_GREATER_THAN_GLOBAL
+  kind: trigger-event
+  index: 75
+  editor_name: Local greater than Global
+  editor_description: A Vinifera event that OpenTS does not implement.
+  need: NEED_NONE
+  parameters: []
+  ini_example:
+    section: '[Events]'
+    line: <TriggerID>=1,75,0,0
+  attaches_to: null
+  status: generated
+- id: TEVENT_LOCAL_GREATER_THAN_LOCAL
+  kind: trigger-event
+  index: 76
+  editor_name: Local greater than Local
+  editor_description: A Vinifera event that OpenTS does not implement.
+  need: NEED_NONE
+  parameters: []
+  ini_example:
+    section: '[Events]'
+    line: <TriggerID>=1,76,0,0
+  attaches_to: null
+  status: generated
+- id: TEVENT_LOCAL_LESS_THAN_CONSTANT
+  kind: trigger-event
+  index: 77
+  editor_name: Local less than Constant
+  editor_description: A Vinifera event that OpenTS does not implement.
+  need: NEED_NONE
+  parameters: []
+  ini_example:
+    section: '[Events]'
+    line: <TriggerID>=1,77,0,0
+  attaches_to: null
+  status: generated
+- id: TEVENT_LOCAL_LESS_THAN_GLOBAL
+  kind: trigger-event
+  index: 78
+  editor_name: Local less than Global
+  editor_description: A Vinifera event that OpenTS does not implement.
+  need: NEED_NONE
+  parameters: []
+  ini_example:
+    section: '[Events]'
+    line: <TriggerID>=1,78,0,0
+  attaches_to: null
+  status: generated
+- id: TEVENT_LOCAL_LESS_THAN_LOCAL
+  kind: trigger-event
+  index: 79
+  editor_name: Local less than Local
+  editor_description: A Vinifera event that OpenTS does not implement.
+  need: NEED_NONE
+  parameters: []
+  ini_example:
+    section: '[Events]'
+    line: <TriggerID>=1,79,0,0
+  attaches_to: null
+  status: generated
+- id: TEVENT_BUILDING_DOES_NOT_EXIST
+  kind: trigger-event
+  index: 80
+  editor_name: Building does not exist
+  editor_description: A Vinifera event that OpenTS does not implement.
+  need: NEED_NONE
+  parameters: []
+  ini_example:
+    section: '[Events]'
+    line: <TriggerID>=1,80,0,0
+  attaches_to: null
+  status: generated
+- id: TEVENT_NAVAL_UNITS_DESTROYED
+  kind: trigger-event
+  index: 81
+  editor_name: Destroyed, Units, Naval...
+  editor_description: Triggers when all naval units of the specified house have been destroyed. A vehicle
+    is naval when its movement zone is Water or WaterBeach.
+  need: NEED_HOUSE
+  parameters:
+  - name: House
+    type: house
+  ini_example:
+    section: '[Events]'
+    line: <TriggerID>=1,81,0,<House>
+  attaches_to: ATTACH_HOUSE
+  status: generated
+- id: TEVENT_LAND_UNITS_DESTROYED
+  kind: trigger-event
+  index: 82
+  editor_name: Destroyed, Units, Land...
+  editor_description: Triggers when all land units of the specified house have been destroyed. Land units
+    are infantry and every vehicle that is not naval.
+  need: NEED_HOUSE
+  parameters:
+  - name: House
+    type: house
+  ini_example:
+    section: '[Events]'
+    line: <TriggerID>=1,82,0,<House>
+  attaches_to: ATTACH_HOUSE
+  status: generated
 team_missions:
 - id: TMISSION_ATTACK
   kind: team-mission

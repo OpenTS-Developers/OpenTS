@@ -248,6 +248,7 @@ class ObjectClass : public AbstractClass
 		virtual int Sort_Y(void) const;
 		virtual bool On_Ground(void) const override;
 		virtual bool In_Air(void) const override;
+		virtual TargetKindType Target_Kind(void) const override;
 		virtual bool Is_Moving_Onto_Bridge(void) const;
 		virtual bool Occupies_Cells(void) const {return(true);}
 
@@ -319,7 +320,7 @@ class ObjectClass : public AbstractClass
 		/*
 		**	Combat related.
 		*/
-		virtual bool In_Range(Coord const & coord, int which=0) const;
+		virtual bool In_Range(Coord const & coord, int which) const;
 		virtual int Weapon_Range(int =0) const;
 		virtual ResultType Take_Damage(int & damage, int distance, WarheadTypeClass const * warhead, TechnoClass * source=0, bool forced=false, bool=false);
 		virtual void Scatter(Coord const &, bool forced=false, bool nokidding=false);
@@ -339,7 +340,7 @@ class ObjectClass : public AbstractClass
 		virtual RadioMessageType Receive_Message(RadioClass * from, RadioMessageType message, intptr_t & param);
 		virtual bool Revealed(HouseClass * house);
 		virtual void Repair(int);
-		virtual void Sell_Back(int);
+		virtual void Sell_Back();
 		virtual void Set_Waypoint_Path(PathType path, char index);
 		virtual void AI(void) override;
 

@@ -35,9 +35,11 @@
 /// <param name="aircraft">Is the projectile chasing an aircraft?</param>
 /// <param name="airburst">Should the projectile detonate in the air rather than stoop?</param>
 /// <param name="veryhigh">Should the projectile cruise at extra altitude?</param>
+/// <param name="level">Should the projectile keep its pitch, neither following the terrain nor
+/// diving onto the target?</param>
 /// <returns>Returns with the distance still to be covered, with the vertical component
 /// discounted. A projectile with nothing to home on returns a nominal short distance.</returns>
-int Projectile_Motion(Coord & coord, TVelocity3D<double> & velocity, Coord const & target_coord, DirType const & rot, bool aircraft, bool airburst, bool veryhigh)
+int Projectile_Motion(Coord & coord, TVelocity3D<double> & velocity, Coord const & target_coord, DirType const & rot, bool aircraft, bool airburst, bool veryhigh, bool level)
 {
 	if (target_coord == COORD_NONE) {
 		/*
@@ -85,23 +87,25 @@ int Projectile_Motion(Coord & coord, TVelocity3D<double> & velocity, Coord const
 			cell_distance = 5;
 		}
 
-		int height_delta = coord.Z - LEVEL_LEPTON_H * cell_distance - terrain_height;
-		if (height_delta < -20) {
-			coord.Z += 18;
-		} else if (height_delta > 20) {
-			coord.Z -= 18;
-		}
+		if (!level) {
+			int height_delta = coord.Z - LEVEL_LEPTON_H * cell_distance - terrain_height;
+			if (height_delta < -20) {
+				coord.Z += 18;
+			} else if (height_delta > 20) {
+				coord.Z -= 18;
+			}
 
-		if (height_delta < -(LEVEL_LEPTON_H / 2)) {
-			desired_pitch.Turn(DirType(DIR_NE), rot / 2);
-		} else if (height_delta > LEVEL_LEPTON_H / 2) {
-			desired_pitch.Turn(DirType(Dir256(DIR_E + DIR_STEP_32)), rot / 2);
-		} else {
-			DirType level_pitch(DIR_E);
-			DirType turn_rate = rot / 2;
-			desired_pitch.Turn(level_pitch, turn_rate);
+			if (height_delta < -(LEVEL_LEPTON_H / 2)) {
+				desired_pitch.Turn(DirType(DIR_NE), rot / 2);
+			} else if (height_delta > LEVEL_LEPTON_H / 2) {
+				desired_pitch.Turn(DirType(Dir256(DIR_E + DIR_STEP_32)), rot / 2);
+			} else {
+				DirType level_pitch(DIR_E);
+				DirType turn_rate = rot / 2;
+				desired_pitch.Turn(level_pitch, turn_rate);
+			}
 		}
-	} else {
+	} else if (!level) {
 		DirType turn_rate = (rot + 256);
 		desired_pitch.Turn(target_direction.Get_Pitch(), turn_rate / 2);
 	}

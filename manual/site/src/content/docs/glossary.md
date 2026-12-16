@@ -222,7 +222,7 @@ Each copy charges on its own timer, and firing it delivers an effect wired into 
 
 A tag is the half of a trigger that rides on something: a scenario object, a map cell, or one of the three lists a scenario keeps. It names the trigger, or the head of a chain of linked triggers, and it carries the persistence.
 
-The persistence decides whether the tag is destroyed, kept, or counted down after the trigger fires, and [trigger springing](/systems/trigger-springing/#tags-triggers-and-events-in-brief) owns the three kinds. A tag is not the trigger: it holds no events and no actions, and every occurrence offered to it is passed along the chain.
+The persistence decides whether the tag is destroyed, kept, or counted down after the trigger fires, and [trigger springing](/systems/trigger-springing/#tags-triggers-and-events-in-brief) owns the three kinds. A tag is not the trigger: it holds no events and no actions, and each time it is sprung, every trigger in its chain is checked.
 
 ## Team
 
@@ -256,7 +256,7 @@ A tile is not a cell. A cell is the grid square the game plays on, and the tile 
 
 ## Trigger
 
-A trigger is a record a map fires: the house that owns it, the events it waits for, and the actions it runs. Nothing examines it on a schedule. It is offered an occurrence by whatever produced it, and it fires only if every event on it is satisfied during that one offer.
+A trigger is a record a map fires: the house that owns it, the events it waits for, and the actions it runs. Nothing examines it on a schedule. It is checked when whatever produced an occurrence springs its tag, and it fires only if every event on it is satisfied during that one check.
 
 The engine splits the record in two, and [trigger springing](/systems/trigger-springing/) owns the split. The tag is the half that rides on an object, a cell or a list, and it decides what happens after the firing. Reading the trigger as the part that rides on the object is the usual mistake.
 

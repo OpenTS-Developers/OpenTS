@@ -24,6 +24,8 @@ keys:
   - TrainCrate
   - TruckCrate
   - UnitCrateType
+  - WaterCrate
+  - WaterCrateImg
   - WoodCrate
   - WoodCrateImg
 related:
@@ -45,7 +47,7 @@ related:
     id: TACTION_TOGGLE_TRAIN_CARGO
 ---
 
-A crate is an overlay. Any OverlayType with [`Crate=yes`](/keys/crate/) is collected as a crate. Crates the engine places itself always use the overlay type named by [`WoodCrateImg`](/keys/woodcrateimg/). In a campaign, `WoodCrateImg` and [`CrateImg`](/keys/crateimg/) also decide which result a crate gives.
+A crate is an overlay. Any OverlayType with [`Crate=yes`](/keys/crate/) is collected as a crate. Crates the engine places itself use the overlay type named by [`WoodCrateImg`](/keys/woodcrateimg/), except that a random crate on water uses [`WaterCrateImg`](/keys/watercrateimg/) when it is set. In a campaign, these two settings and [`CrateImg`](/keys/crateimg/) also decide which result a crate gives.
 
 Outside a campaign, the engine places random crates, draws each crate's result from weighted shares, and replaces crates as they expire or are collected. A campaign does none of this: its crates come only from the map and from destroyed vehicles, and each gives a fixed result.
 
@@ -73,23 +75,24 @@ Placing a random crate makes up to 1000 attempts. Each attempt draws a random ce
 
 1. If the cell lies outside the playable area, the attempt fails and the next attempt draws a new cell.
 2. If the cell holds an overlay, the engine draws a fresh random cell, then takes a nearby cell that is unoccupied, lies in the playable area and can be crossed by tracked vehicles. It repeats this until the cell has no overlay or has one that allows a crate. The new cell is not near the rejected one.
-3. The engine creates the `WoodCrateImg` overlay on that cell. It never places `CrateImg`.
-4. The crate appears only if the cell passes **all of** these tests, in this order:
+3. If the cell's land type is `Water` and [`WaterCrateImg`](/keys/watercrateimg/) names no overlay, the crate moves to one of the closest cells that is unoccupied, has no overlay, lies in the playable area and can be crossed by tracked vehicles. If no such cell lies within 31 cells, the attempt fails and the next attempt draws a new cell.
+4. The engine creates the crate overlay on that cell: the `WaterCrateImg` overlay on a `Water` cell, and the `WoodCrateImg` overlay on any other cell. It never places `CrateImg`, unless one of those two settings names the same overlay.
+5. The crate appears only if the cell passes **all of** these tests, in this order:
 
    - the cell is flat or has one of the four standard ramps;
    - it holds no infantry, vehicle, building, landed aircraft, or terrain object such as a tree;
    - it has no wall;
-   - tracked vehicles can cross its land type;
+   - tracked vehicles can cross its land type, or, for a `WaterCrateImg` crate on a `Water` cell, the `Float` speed type can;
    - the overlay already in the cell, if there is one, does not set [`Overrides=yes`](/keys/overrides/).
 
-In step 2, an overlay allows a crate only when its type sets [`BuildableOver=yes`](/keys/buildableover/), it is not a wall, and the cell's land type is passable to the `Foot` or the `Float` speed type. Any other overlay forces a redraw, including Tiberium, veins, walls, bridges and an existing crate. A crate placed on such a cell replaces the overlay, unless the overlay also sets `Overrides=yes`, in which case step 4 rejects the cell.
+In step 2, an overlay allows a crate only when its type sets [`BuildableOver=yes`](/keys/buildableover/), it is not a wall, and the cell's land type is passable to the `Foot` or the `Float` speed type. Any other overlay forces a redraw, including Tiberium, veins, walls, bridges and an existing crate. A crate placed on such a cell replaces the overlay, unless the overlay also sets `Overrides=yes`, in which case step 5 rejects the cell.
 
-The wall test in step 4 never fails, because step 2 always moves away from a wall.
+The wall test in step 5 never fails, because step 2 always moves away from a wall.
 
 :::caution[A rejected cell still uses up a crate]
-If the cell fails a step 4 test, no crate appears, but the placement still counts as a success. The tracking slot and lifetime timer start as usual, so the match has one crate fewer until that timer expires and a replacement is placed elsewhere.
+If the cell fails a step 5 test, no crate appears, but the placement still counts as a success. The tracking slot and lifetime timer start as usual, so the match has one crate fewer until that timer expires and a replacement is placed elsewhere.
 
-Random crates never land on water for this reason: tracked vehicles cannot cross water, so a crate placed there is rejected. A crate drawn into the map on water stays, because drawn crates skip these tests.
+A crate moved off water in step 3 can still be rejected this way when its new cell is not flat or a standard ramp. A ship on a water cell rejects a `WaterCrateImg` crate the same way. A crate drawn into the map on water stays, because drawn crates skip these tests.
 :::
 
 ### How long a crate lasts
@@ -122,7 +125,7 @@ A dropped crate takes no tracking slot, so, like a crate drawn into the map, it 
 
 Infantry, walkers, hovercraft and driven vehicles collect a crate when they move into its cell. These are the walking, mech, hovering and driving locomotors. Objects with any other locomotor never collect a crate: jump-jet infantry and flying aircraft pass over the cell, and buildings never move onto one.
 
-A crate can be collected anywhere its collector can move. Crates placed by the engine always lie inside the playable area, so any crate in the map border was drawn there by the map.
+A crate can be collected anywhere its collector can move. A crate on water is collected by whichever of these objects can move onto its cell, such as a ship, a hovercraft or an amphibious vehicle. Crates placed by the engine always lie inside the playable area, so any crate in the map border was drawn there by the map.
 
 Some objects refuse to enter a crate's cell at all. The table shows which, by whether a human plays the object's house and whether the match is a campaign:
 
@@ -150,6 +153,8 @@ Crates without `CrateTrigger=yes` fire neither event.
 
 Each value is a comma list of `Share,Anim,Data`. The animation can be `<none>` or `none`; an AnimType name the rules do not register also gives no animation. The third field is optional. Written with a percent sign, it is divided by 100: `Armor=33,ARMOR,50%` stores `0.5`.
 
+An entry can also use the Red Alert 2 layout `Share,Anim,Water,Data`, where `Water` is `yes` or `no` and the number moves to the fourth field. This page calls the number the third field in either layout. Only a result whose entry has `yes` in the water field is [allowed on water](#outside-a-campaign); every Tiberian Sun entry, which has no water field, is not. [Crate powerups](/formats/powerups/#the-water-field) explains how the two layouts are told apart.
+
 ```ini title="rules.ini"
 [Powerups]
 Money=55,MONEY,2000     ; share 55, plays the MONEY animation, pays at least 2000 credits
@@ -159,7 +164,7 @@ Veteran=15,VETERAN,1    ; share 15, plays VETERAN, one promotion step per object
 ```
 
 :::caution[List every result you want to keep]
-A `[Powerups]` section in any rules file or map sets every result it omits to a share of `0` with no animation. Only the omitted result's third field keeps its value. The four rows above are an example, not the shipped section: on their own they would disable the other fifteen results.
+A `[Powerups]` section in any rules file or map sets every result it omits to a share of `0` with no animation, not allowed on water. Only the omitted result's third field keeps its value. The four rows above are an example, not the shipped section: on their own they would disable the other fifteen results.
 :::
 
 :::danger[Keep the total share above zero]
@@ -174,12 +179,17 @@ In a campaign, a crate's result depends only on its overlay type, and the shares
 
 1. An overlay matching `CrateImg` gives the [`SilverCrate`](/keys/silvercrate/) result.
 2. An overlay matching `WoodCrateImg` gives the [`WoodCrate`](/keys/woodcrate/) result, replacing the result from step 1.
-3. Any other crate overlay gives money.
+3. An overlay matching `WaterCrateImg` gives the [`WaterCrate`](/keys/watercrate/) result, replacing the result from steps 1 and 2.
+4. Any other crate overlay gives money.
+
+The `[Powerups]` water field does not apply in a campaign, so a campaign crate on water gives its overlay's result.
 
 A campaign crate that is collected is not replaced. A `Squad` result becomes money, as described under [results without effect](#settings-and-results-without-effect).
 
 :::caution[Give SilverCrate its own overlay type]
 When `WoodCrateImg` and `CrateImg` name the same overlay type, step 2 always overrides step 1, so every crate gives the `WoodCrate` result and `SilverCrate` never applies. The shipped rules name `CRATE` for both, and `CRATE` is the only overlay type with `Crate=yes`. To use `SilverCrate`, add a second OverlayType with `Crate=yes`, name it in `CrateImg` only, and draw it into the map.
+
+For the same reason, name an overlay in `WaterCrateImg` that neither other setting names. Otherwise every crate of that overlay gives the `WaterCrate` result.
 :::
 
 ### Outside a campaign
@@ -207,6 +217,8 @@ Six results are then converted to money. The conversions run after the MCV overr
 :::caution[The conversions check only the collector]
 `Armor`, `Speed`, `Firepower` and `Cloak` affect every object inside [`CrateRadius`](/keys/crateradius/), but the conversion checks only the collector. With `FirepowerCrateStacks` disabled, a firepower crate collected by an already-boosted vehicle becomes money even when a dozen unboosted vehicles stand inside the radius.
 :::
+
+A crate whose cell has the `Water` land type then gives money in place of any result whose `[Powerups]` entry does not set the water field to `yes`. The check applies to every crate on water, whichever overlay it uses, and runs after the MCV override and the conversions, so a free MCV becomes money on water unless the `Unit` entry allows water. With the shipped `[Powerups]` section, which has no water field, every crate collected on water outside a campaign pays money.
 
 ## What each result does
 

@@ -113,6 +113,7 @@ class AircraftClass : public FootClass, public IFlyControl
 		virtual DirType Fire_Direction(void) const override;
 		virtual bool Can_Player_Fire(void) const override;
 		virtual FireErrorType Can_Fire(AbstractClass * target, int which) const override;
+		virtual int Weapon_Slot_Count(void) const override;
 		virtual bool Should_Delete_Off_Map(void) override;
 
 		/*

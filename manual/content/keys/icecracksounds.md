@@ -1,7 +1,7 @@
 ---
 key: IceCrackSounds
 summary: Sounds the game picks from at random when ice cracks.
-see_also: [IceCrackingWeight, IceBreakingWeight, IceSolidifyFrameTime, Weight]
+see_also: [IceBreakSounds, IceCrackingWeight, IceBreakingWeight, IceSolidifyFrameTime, Weight]
 when_omitted:
   kind: value
   value: ""
@@ -16,10 +16,10 @@ Each time full ice cracks, the game plays one sound picked at random from this l
 
 Ice cracks in a theater whose [`IsIceGrowthEnabled`](/keys/isicegrowthenabled/) is `yes`, in two ways:
 
-- a vehicle enters the cell with a [`Weight`](/keys/weight/) at or above [`IceCrackingWeight`](/keys/icecrackingweight/) and below [`IceBreakingWeight`](/keys/icebreakingweight/);
+- a vehicle enters the cell with a [`Weight`](/keys/weight/) at or above [`IceCrackingWeight`](/keys/icecrackingweight/) and below [`IceBreakingWeight`](/keys/icebreakingweight/), unless it is an [`Icebreaker=yes`](/keys/icebreaker/) vehicle or its movement zone is `Water` or `WaterBeach`;
 - a warhead with [`Wall=yes`](/keys/wall/#scope-warheadtype) or [`Fire=yes`](/keys/fire/) explodes in the cell.
 
-Breaking the ice plays no sound from this list. That covers a vehicle heavy enough to break the ice outright, and any vehicle or explosion that breaks an already cracked cell.
+Breaking the ice also plays a sound from this list while [`IceBreakSounds`](/keys/icebreaksounds/) is empty. That sound is placed at the broken cell.
 
 Each name must match a sound ID registered in [SOUND.INI](/formats/sound-ini/). Names that match nothing are dropped. An empty list plays no sound.
 

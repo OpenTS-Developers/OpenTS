@@ -243,6 +243,7 @@ class MapClass: public GScreenClass
 		bool Crack_Ice(CellClass * cellptr, FootClass * object);
 		bool Break_Ice(CellClass * cellptr, FootClass * object);
 		static bool Is_Tile_Water_Ice(IsometricTileType tile);
+		static bool Is_Tile_Ice(IsometricTileType tile);
 		bool Ice_Growth_AI(void);
 		void Ice_Solidification_AI(void);
 		void Recalc_Ice_Cells(void);

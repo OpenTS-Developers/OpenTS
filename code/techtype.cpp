@@ -26,6 +26,7 @@
 #include "cell.h"
 #include "classids.h"
 #include "combat.h"
+#include "dbgprint.h"
 #include "findmake.h"
 #include "globals.h"
 #include "infatype.h"
@@ -80,12 +81,14 @@ TechnoTypeClass::TechnoTypeClass(char const * ininame, SpeedType speed) :
 	IsInvisible(false),
 	IsLeader(false),
 	IsScanner(false),
+	SensorsSight(0),
 	IsNominal(false),
 	IsTurretEquipped(false),
 	IsCrew(false),
 	IsRepairable(true),
 	IsRemappable(false),
 	IsCloakable(false),
+	IsUnderwater(false),
 	IsSelfHealing(false),
 	SelfHealingStep(-1),
 	SelfHealingRate(-1),
@@ -95,6 +98,7 @@ TechnoTypeClass::TechnoTypeClass(char const * ininame, SpeedType speed) :
 	IsExploding(false),
 	MZone(MZONE_NORMAL),
 	ThreatRange(0),
+	LeadershipRating(5),
 	MaxPassengers(0),
 	Size(1),
 	SizeLimit(1),
@@ -564,6 +568,7 @@ bool TechnoTypeClass::Read_INI(CCINIClass const & ini)
 		IsTrain = ini.Get_Bool(Name(), "IsTrain", IsTrain);
 		IsDoubleOwned = ini.Get_Bool(Name(), "DoubleOwned", IsDoubleOwned);
 		ThreatRange = ini.Get_Lepton(Name(), "GuardRange", ThreatRange);
+		LeadershipRating = ini.Get_Int(Name(), "LeadershipRating", LeadershipRating);
 
 		if (RTTI == RTTI_INFANTRYTYPE) {
 			/// This routine runs before InfantryTypeClass reads its own flags, so IsCyborg is
@@ -635,7 +640,14 @@ bool TechnoTypeClass::Read_INI(CCINIClass const & ini)
 		DamageSmokeOffset = ini.Get_Offset(Name(), "DamageSmokeOffset", DamageSmokeOffset);
 		IsNominal = ini.Get_Bool(Name(), "Nominal", IsNominal);
 		IsCloakable = ini.Get_Bool(Name(), "Cloakable", IsCloakable);
+		IsUnderwater = ini.Get_Bool(Name(), "Underwater", IsUnderwater);
+		for (char const * key : {"NavalTargeting", "LandTargeting"}) {
+			if (ini.Is_Present(Name(), key)) {
+				DebugString("[%s] %s= is not read; AN= and AS= on the projectiles of its weapons replace it.\n", Name(), key);
+			}
+		}
 		IsScanner = ini.Get_Bool(Name(), "Sensors", IsScanner);
+		SensorsSight = ini.Get_Int(Name(), "SensorsSight", SensorsSight);
 		PipScale = ini.Get_PipScaleType(Name(), "PipScale", PipScale);
 		if (ini.Is_Present(Name(), "MaxPips")) {
 			MaxPips = std::max(ini.Get_Int(Name(), "MaxPips", 0), 0);
@@ -1034,6 +1046,7 @@ void TechnoTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(AuxSound2);
 	stream.Serialize(MZone);
 	stream.Serialize(ThreatRange);
+	stream.Serialize(LeadershipRating);
 	stream.Serialize(MaxDebris);
 	stream.Serialize(MaxPassengers);
 	stream.Serialize(Size);
@@ -1093,12 +1106,14 @@ void TechnoTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsRadarVisible);
 	stream.Serialize(IsLeader);
 	stream.Serialize(IsScanner);
+	stream.Serialize(SensorsSight);
 	stream.Serialize(IsNominal);
 	stream.Serialize(IsTurretEquipped);
 	stream.Serialize(IsRepairable);
 	stream.Serialize(IsCrew);
 	stream.Serialize(IsRemappable);
 	stream.Serialize(IsCloakable);
+	stream.Serialize(IsUnderwater);
 	stream.Serialize(IsSelfHealing);
 	stream.Serialize(SelfHealingStep);
 	stream.Serialize(SelfHealingRate);
@@ -1179,6 +1194,7 @@ void TechnoTypeClass::Compute_CRC(class CRCEngine & crc) const
 	if (UndeploysInto != NULL) crc(UndeploysInto->Fetch_ID());
 	crc(MZone);
 	crc(ThreatRange);
+	crc(LeadershipRating);
 	crc(MaxDebris);
 	crc(MaxPassengers);
 	crc(Size);
@@ -1242,12 +1258,14 @@ void TechnoTypeClass::Compute_CRC(class CRCEngine & crc) const
 	crc(IsRadarVisible);
 	crc(IsLeader);
 	crc(IsScanner);
+	crc(SensorsSight);
 	crc(IsNominal);
 	crc(IsTurretEquipped);
 	crc(IsRepairable);
 	crc(IsCrew);
 	crc(IsRemappable);
 	crc(IsCloakable);
+	crc(IsUnderwater);
 	crc(IsSelfHealing);
 	crc(SelfHealingStep);
 	crc(SelfHealingRate);

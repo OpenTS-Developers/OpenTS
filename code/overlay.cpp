@@ -308,7 +308,9 @@ bool OverlayClass::Mark(MarkType mark)
 			{
 				bool clear;
 				if (!ScenarioInit) {
-					if (Class == Rule->CrateImg || Class == Rule->WoodCrateImg) {
+					if (Class == Rule->WaterCrateImg && cellptr->Land_Type() == LAND_WATER) {
+						clear = cellptr->Is_Clear_To_Move(SPEED_FLOAT, false, false);
+					} else if (Class == Rule->CrateImg || Class == Rule->WoodCrateImg || Class == Rule->WaterCrateImg) {
 						clear = cellptr->Is_Clear_To_Move(SPEED_TRACK, false, false);
 					} else {
 						if (Class->HeapID == OVERLAY_BRIDGE1 || Class->HeapID == OVERLAY_BRIDGE2 ||

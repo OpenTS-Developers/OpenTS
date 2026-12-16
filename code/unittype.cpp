@@ -107,6 +107,10 @@ UnitTypeClass::UnitTypeClass(char const * ininame) :
 	IsToHarvest(false),
 	IsToVeinHarvest(false),
 	IsNaval(false),
+	Sinks(),
+	IsIcebreaker(false),
+	SinkingSound(VOC_NONE),
+	VoiceSinking(VOC_NONE),
 	IsFireAnim(false),
 	IsTilter(true),
 	DeathFrameRate(1),
@@ -369,6 +373,12 @@ bool UnitTypeClass::Read_INI(CCINIClass const & ini)
 		IsToHarvest = ini.Get_Bool(Name(), "Harvester", IsToHarvest);
 		IsToVeinHarvest = ini.Get_Bool(Name(), "Weeder", IsToVeinHarvest);
 		IsNaval = ini.Get_Bool(Name(), "Naval", IsNaval);
+		if (ini.Is_Present(Name(), "Sinks")) {
+			Sinks = ini.Get_Bool(Name(), "Sinks", false);
+		}
+		IsIcebreaker = ini.Get_Bool(Name(), "Icebreaker", IsIcebreaker);
+		SinkingSound = ini.Get_VocType(Name(), "SinkingSound", SinkingSound);
+		VoiceSinking = ini.Get_VocType(Name(), "VoiceSinking", VoiceSinking);
 
 		/*
 		**	If this unit can drive over walls, then mark it as recognizing the crusher zone.
@@ -505,6 +515,24 @@ bool UnitTypeClass::Is_Immune_To_EMP(void) const
 }
 
 
+/// <summary>
+/// Does a vehicle of this type sink in place of exploding when it is destroyed on water?
+/// </summary>
+bool UnitTypeClass::Sinks_When_Destroyed(void) const
+{
+	return(Sinks.value_or(!IsUnderwater && IsNaval && Weight >= Rule->ShipSinkingWeight));
+}
+
+
+/// <summary>
+/// Does a vehicle of this type stay afloat when the ice under it breaks?
+/// </summary>
+bool UnitTypeClass::Can_Swim(void) const
+{
+	return(MZone == MZONE_AMPHIBIOUS_DESTROYER || MZone == MZONE_AMPHIBIOUS_CRUSHER || MZone == MZONE_AMPHIBIOUS || MZone == MZONE_WATER || MZone == MZONE_WATER_BEACH);
+}
+
+
 ClassID UnitTypeClass::Class_ID(void) const
 {
 	return(ClassID_UnitTypeClass);
@@ -526,6 +554,8 @@ void UnitTypeClass::Compute_CRC(CRCEngine & crc) const
 	crc(IsToHarvest);
 	crc(IsToVeinHarvest);
 	crc(IsNaval);
+	crc(Sinks_When_Destroyed());
+	crc(IsIcebreaker);
 	crc(IsFireAnim);
 	crc(IsLockTurret);
 	crc(IsNoFireWhileMoving);
@@ -588,6 +618,10 @@ void UnitTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsToHarvest);
 	stream.Serialize(IsToVeinHarvest);
 	stream.Serialize(IsNaval);
+	stream.Serialize(Sinks);
+	stream.Serialize(IsIcebreaker);
+	stream.Serialize(SinkingSound);
+	stream.Serialize(VoiceSinking);
 	stream.Serialize(IsFireAnim);
 	stream.Serialize(IsLockTurret);
 	stream.Serialize(IsNoFireWhileMoving);

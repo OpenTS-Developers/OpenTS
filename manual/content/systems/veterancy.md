@@ -79,7 +79,7 @@ A kill gives no experience if the defeated owner considers the killer an ally. S
 Destroying a transport also awards experience for each passenger killed inside it. Crushing an object counts as a kill for the vehicle that crushed it.
 
 :::note[Capturing awards no experience]
-Capturing an object gives score points equal to its cost, but no experience. Selling a building or losing an object by sinking gives neither score points nor experience to anyone.
+Capturing an object gives score points equal to its cost, but no experience. Selling a building or losing a vehicle through ice gives neither score points nor experience to anyone. A vehicle that [sinks after being destroyed](/keys/sinks/) rewards its attacker as any other kill does.
 :::
 
 Experience does not decrease over time, and changing owners does not reset it.

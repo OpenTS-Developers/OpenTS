@@ -161,7 +161,7 @@ A stunned vehicle, cyborg or aircraft stops where it is and cannot move. It is g
 
 A stunned object cannot fire. Unless it has the `CLOAK` ability or stands in its house's cloaking field, it [uncloaks](/systems/cloaking/) and cannot recloak until the stun ends.
 
-A stunned structure is powered off: its lights, laser fence and cloaking field stop. Its powered animations stop too, but restart the next time its house's power balance changes while the house has enough power. The player cannot switch it back on or undeploy it. It cannot serve as a launch site for the EM pulse cannon. A stunned [`Radar=yes`](/keys/radar/) structure can take away the player's radar map, as [radar](/systems/power/#radar) describes.
+A stunned structure is powered off: its lights, laser fence, cloaking field and [sensor coverage](/systems/cloaking/#sensor-arrays) stop. Its powered animations stop too, but restart the next time its house's power balance changes while the house has enough power. The player cannot switch it back on or undeploy it. It cannot serve as a launch site for the EM pulse cannon. A stunned [`Radar=yes`](/keys/radar/) structure can take away the player's radar map, as [radar](/systems/power/#radar) describes.
 
 A stun does not change a structure's power output or drain. A stunned power plant keeps feeding the grid, as [what each structure contributes](/systems/power/#what-each-structure-contributes) describes.
 
@@ -169,7 +169,7 @@ A stun does not change a structure's power output or drain. A stunned power plan
 
 Each object recovers when its own stun runs out:
 
-- A structure powers back on, and a `Radar=yes` structure can supply the radar map again. One the player had switched off stays off.
+- A structure powers back on, a `Radar=yes` structure can supply the radar map again, and a sensing structure senses again if it is operational. One the player had switched off stays off.
 - A vehicle, cyborg or aircraft can move again.
 - A harvester listed in [`HarvesterUnit`](/keys/harvesterunit/) is sent back to harvesting, unless it was unloading.
 

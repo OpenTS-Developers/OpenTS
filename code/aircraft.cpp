@@ -2014,7 +2014,8 @@ ActionType AircraftClass::What_Action(ObjectClass const * target, bool disallow_
 		}
 	}
 
-	if (action == ACTION_ATTACK && PrimaryWeapon == NULL) {
+	// The cell fallback above can choose an attack on an object this aircraft may not hit.
+	if (action == ACTION_ATTACK && (PrimaryWeapon == NULL || May_Never_Hit(target))) {
 		action = ACTION_NONE;
 	}
 
@@ -2299,7 +2300,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 
 				case FIRE_OK:
 					IsToSpendAmmo = true;
-					if (In_Range(TarCom)) {
+					if (In_Range(TarCom, 0)) {
 						Fire_At(TarCom, 0);
 					}
 
@@ -2362,7 +2363,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 					break;
 
 				case FIRE_OK:
-					if (In_Range(TarCom)) {
+					if (In_Range(TarCom, 0)) {
 						Fire_At(TarCom, 0);
 					}
 
@@ -2413,7 +2414,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 					}
 					return(1);
 			}
-			if (In_Range(TarCom)) {
+			if (In_Range(TarCom, 0)) {
 				Fire_At(TarCom, 0);
 			}
 
@@ -2446,7 +2447,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 					}
 					return(1);
 			}
-			if (In_Range(TarCom)) {
+			if (In_Range(TarCom, 0)) {
 				Fire_At(TarCom, 0);
 			}
 
@@ -2479,7 +2480,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 					}
 					return(1);
 			}
-			if (In_Range(TarCom)) {
+			if (In_Range(TarCom, 0)) {
 				Fire_At(TarCom, 0);
 			}
 
@@ -2500,7 +2501,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 				case FIRE_FACING:
 				case FIRE_RANGE:
 				case FIRE_CLOAKED:
-					if (In_Range(TarCom)) {
+					if (In_Range(TarCom, 0)) {
 						Fire_At(TarCom, 0);
 					}
 
@@ -3427,7 +3428,7 @@ int AircraftClass::Do_MISSION_GUARD(void)
 	**	shield of their base.
 	*/
 	if (!House->Is_Human_Player() && House->State != STATE_ATTACKED) {
-		AbstractClass * target = House->Find_Juicy_Target(PositionCoord);
+		AbstractClass * target = House->Find_Juicy_Target(this);
 
 		if (target != NULL) {
 			Assign_Target(target);
@@ -3529,6 +3530,15 @@ FireErrorType AircraftClass::Can_Fire(AbstractClass * target, int which) const
 	}
 
 	return(BASECLASS::Can_Fire(target, which));
+}
+
+
+/// <summary>
+/// An aircraft fires from its first weapon slot only.
+/// </summary>
+int AircraftClass::Weapon_Slot_Count(void) const
+{
+	return(1);
 }
 
 
@@ -4193,6 +4203,7 @@ bool AircraftClass::Crash(TechnoClass * source)
 			}
 			Strength = 0;
 		}
+		Disable_Sensors();
 		IsRocking = true;
 		Transmit_Message(RADIO_OVER_OUT);
 		Stun();

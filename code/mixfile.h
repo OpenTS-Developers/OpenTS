@@ -30,7 +30,7 @@ class MixFileClass : public Node<MixFileClass *>
 
 
 		MixFileClass(char const *filename, PKey const * key);
-		virtual ~MixFileClass(void);
+		virtual ~MixFileClass(void) override;
 
 		static bool Free(char const *filename);
 		void Free(void);
