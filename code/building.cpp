@@ -421,7 +421,7 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 		case RADIO_CAN_LOAD:
 			BASECLASS::Receive_Message(from, message, param);
 			if (!House->Is_Ally(from)) return(RADIO_STATIC);
-			if (Mission == MISSION_CONSTRUCTION || Mission == MISSION_DECONSTRUCTION || BState == BSTATE_CONSTRUCTION || (!ScenarioInit && In_Radio_Contact() && Contact_With_Whom() != from)) return(RADIO_NEGATIVE);
+			if (Mission == MISSION_CONSTRUCTION || Mission == MISSION_DECONSTRUCTION || BState == BSTATE_CONSTRUCTION) return(RADIO_NEGATIVE);
 			if (!IsOn) return(RADIO_NEGATIVE);
 			if (Class->IsCanUnitRepair) {
 				if (from->RTTI == RTTI_UNIT || (from->RTTI == RTTI_AIRCRAFT)) {
@@ -432,10 +432,20 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 				return(RADIO_NEGATIVE);
 			}
 			if ((Class->IsArmory || Class->IsHospital) && from->RTTI == RTTI_INFANTRY) {
-				if (Ammo != 0 && Mission != MISSION_REPAIR) {
-					return(RADIO_ROGER);
+				if (Ammo == 0) {
+					return(RADIO_NEGATIVE);
 				}
-				return(RADIO_NEGATIVE);
+
+				auto infantry = from->As_InfantryClass();
+				if (Class->IsArmory && infantry->Veterancy.Is_Elite()) {
+					return(RADIO_NEGATIVE);
+				}
+
+				if (Class->IsHospital && infantry->Strength == infantry->Class->MaxStrength) {
+					return(RADIO_NEGATIVE);
+				}
+
+				return(RADIO_ROGER);
 			}
 			if (Class->IsHelipad) {
 				if (from->What_Am_I() == RTTI_AIRCRAFT) {
@@ -443,6 +453,9 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 				}
 				return(RADIO_NEGATIVE);
 			}
+
+			if (!ScenarioInit && In_Radio_Contact() && Contact_With_Whom() != from) return RADIO_NEGATIVE;
+
 			if (Class->IsDockUnload && from->RTTI == RTTI_UNIT && ((UnitClass *)from)->Class->IsToHarvest &&
 				((UnitClass *)from)->House->Is_Ally(House) && (ScenarioInit || !Cargo.Is_Something_Attached())) {
 				return(RADIO_ROGER);
@@ -480,11 +493,11 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 		case RADIO_DOCKING: {
 			BASECLASS::Receive_Message(from, message, param);
 
-			if (!IsOn) {
-				return(RADIO_NEGATIVE);
-			}
-
 			if (Class->IsCanUnitRepair) {
+				if (!IsOn) {
+					return(RADIO_NEGATIVE);
+				}
+
 				RadioClass * radio = Contact_With_Whom();
 				if (radio != NULL && radio == from) {
 					if (Transmit_Message(RADIO_NEED_REPAIR) == RADIO_NEGATIVE) {
@@ -499,6 +512,10 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 			**	preoccupying task.
 			*/
 			if (Class->IsCanUnitReload) {
+				if (!IsOn) {
+					return(RADIO_NEGATIVE);
+				}
+
 				FootClass * radio = (FootClass *)Contact_With_Whom();
 				if (radio != NULL && radio != from) {
 					if (Transmit_Message(RADIO_ON_DEPOT) == RADIO_ROGER) {
@@ -513,6 +530,18 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 			}
 
 			if (Class->IsHospital || Class->IsArmory) {
+				if (Ammo == 0 || !IsOn) {
+					auto techno = from->As_TechnoClass();
+					techno->Assign_Archive_Target(nullptr);
+
+					if (ArchiveTarget != nullptr) {
+						techno->Assign_Mission(MISSION_MOVE);
+						techno->Assign_Destination(Rally_Point_For(techno));
+					}
+
+					return RADIO_NEGATIVE;
+				}
+
 				if (Contact_With_Whom() != from) {
 					if (Transmit_Message(RADIO_NEED_REPAIR) != RADIO_NEGATIVE) {
 						return(RADIO_ROGER);
@@ -523,6 +552,10 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 					Transmit_Message(RADIO_MOVE_HERE, param);
 				}
 				return(RADIO_ROGER);
+			}
+
+			if (!IsOn) {
+				return(RADIO_NEGATIVE);
 			}
 
 			/*
@@ -5758,8 +5791,7 @@ int BuildingClass::Do_MISSION_REPAIR(void)
 				IsReadyToCommence = false;
 				BuildingStage.Set_Stage(0);
 				BuildingStage.Set_Rate(1);
-				Ammo--;
-				Ammo = std::max(Ammo, 0);
+				Reduce_Ammunition();
 				break;
 
 			case DURING:
@@ -5798,8 +5830,7 @@ int BuildingClass::Do_MISSION_REPAIR(void)
 				IsReadyToCommence = false;
 				BuildingStage.Set_Stage(0);
 				BuildingStage.Set_Rate(1);
-				Ammo--;
-				Ammo = std::max(Ammo, 0);
+				Reduce_Ammunition();
 				break;
 
 			case DURING:
