@@ -293,7 +293,7 @@ Report:
   "WeaponTypeClass::Sound": {verdict: distinct}
 
 ReloadRate:
-  "AircraftTypeClass::ReloadRate": {verdict: distinct}
+  "TechnoTypeClass::ReloadRate": {verdict: distinct}
   "RulesClass::ReloadRate": {verdict: distinct}
 
 Scenario:

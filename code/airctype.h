@@ -54,11 +54,6 @@ class AircraftTypeClass : public TechnoTypeClass
 		*/
 		bool IsLandable;
 
-		/*
-		 * This is the rate that this aircraft will reload its ammo when docked with a helipad.
-		 */
-		double ReloadRate;
-
 		AircraftTypeClass(char const * ininame = NULL);
 		virtual ~AircraftTypeClass(void) override;
 
@@ -81,7 +76,6 @@ class AircraftTypeClass : public TechnoTypeClass
 		virtual bool Create_And_Place(Cell const & cell, HouseClass * house = NULL) const override;
 		virtual ObjectClass * Create_One_Of(HouseClass * house) const override;
 		virtual Cell const * Occupy_List(bool placement=false) const override;
-		double Get_Reload_Rate() const;
 
 		static void const * LRotorData;
 		static void const * RRotorData;

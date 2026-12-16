@@ -18989,7 +18989,7 @@ Reinforce:
 ReloadRate:
   key: ReloadRate
   scopes:
-  - applies_to: *id019
+  - applies_to: *id004
     file: rules.ini
     section:
       kind: identifier
@@ -18998,11 +18998,11 @@ ReloadRate:
     status: reviewed
     _provenance:
       default_candidate: '-1'
-      declared_in: AircraftTypeClass
+      declared_in: TechnoTypeClass
       member: ReloadRate
-      source: code/airctype.cpp
+      source: code/techtype.cpp
       guard: null
-    level: AircraftTypeClass
+    level: TechnoTypeClass
   - applies_to:
     - global rules
     file: rules.ini

@@ -1,13 +1,13 @@
 ---
 key: UnitReload
-summary: Makes the building rearm the aircraft docked with it, one ammunition point at a time.
+summary: Makes the building rearm the object docked with it, one ammunition point at a time.
 see_also: ["system:repair"]
 when_omitted:
   kind: value
   value: "no"
 ---
 
-`UnitReload=yes` makes a building rearm the aircraft docked with it. The aircraft gains one point of [`Ammo`](/keys/ammo/) every [`ReloadRate`](/keys/reloadrate/) interval until its ammunition is full. The interval is set by the aircraft type's [`ReloadRate`](/keys/reloadrate/#scope-aircrafttype) when positive, and otherwise by the global [`ReloadRate`](/keys/reloadrate/#scope-global-rules) under `[General]`. Rearming is free and repairs nothing.
+`UnitReload=yes` makes a building rearm the object docked with it. The object gains one point of [`Ammo`](/keys/ammo/) every [`ReloadRate`](/keys/reloadrate/) interval until its ammunition is full. The interval is the [`ReloadRate`](/keys/reloadrate/#scope-aircrafttype) of the object's type when positive, and otherwise the global [`ReloadRate`](/keys/reloadrate/#scope-global-rules) under `[General]`. Rearming is free and repairs nothing.
 
 A helipad rearms the aircraft that land on it only if it also sets this flag.
 

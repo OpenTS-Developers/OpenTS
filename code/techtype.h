@@ -784,6 +784,11 @@ class TechnoTypeClass : public ObjectTypeClass
 		 */
 		int EliteSightRange;
 
+		/*
+		 * This is the rate that this aircraft will reload its ammo when docked with a helipad.
+		 */
+		double ReloadRate;
+
 		//--------------------------------------------------------------------
 		TechnoTypeClass(char const * ininame, SpeedType speed);
 		virtual ~TechnoTypeClass() override;
@@ -812,6 +817,7 @@ class TechnoTypeClass : public ObjectTypeClass
 		virtual int Max_Pips(void) const override;
 		bool In_Range(Coord const & coord, AbstractClass * target, WeaponTypeClass * weapon) const;
 		virtual bool Read_INI(CCINIClass const & ini) override;
+		double Get_Reload_Rate() const;
 
 		WeaponDataStruct const * Get_Weapon(int which) const;
 		void Set_Weapon(WeaponDataStruct const & weapon, int which);

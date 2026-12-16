@@ -6049,10 +6049,10 @@ int BuildingClass::Do_MISSION_REPAIR(void)
 			case INITIAL:
 				if (Transmit_Message(RADIO_NEED_TO_MOVE) == RADIO_ROGER && Transmit_Message(RADIO_PREPARED) == RADIO_NEGATIVE) {
 					Begin_Mode(BSTATE_ACTIVE);
-					auto aircraft = Contact_With_Whom()->As_AircraftClass();
-					aircraft->Assign_Mission(MISSION_SLEEP);
+					auto techno = Contact_With_Whom();
+					techno->Assign_Mission(MISSION_SLEEP);
 					Status = DURING;
-					double reload_rate = aircraft->Class->Get_Reload_Rate();
+					double reload_rate = techno->TClass->Get_Reload_Rate();
 					return(int(reload_rate * TICKS_PER_MINUTE));
 				}
 				if (In_Radio_Contact()) {
@@ -6094,8 +6094,8 @@ int BuildingClass::Do_MISSION_REPAIR(void)
 						Assign_Mission(MISSION_GUARD);
 						return(1);
 					} else {
-						auto aircraft = Contact_With_Whom()->As_AircraftClass();
-						double reload_rate = aircraft->Class->Get_Reload_Rate();
+						auto techno = Contact_With_Whom();
+						double reload_rate = techno->TClass->Get_Reload_Rate();
 						return(int(reload_rate * TICKS_PER_MINUTE));
 					}
 				//}

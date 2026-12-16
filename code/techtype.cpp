@@ -211,7 +211,8 @@ TechnoTypeClass::TechnoTypeClass(char const * ininame, SpeedType speed) :
 	CloakSound(VOC_NONE),
 	UncloakSound(VOC_NONE),
 	VeteranSightRange(-1),
-	EliteSightRange(-1)
+	EliteSightRange(-1),
+	ReloadRate(-1)
 {
 	IsSentient = true;
 
@@ -722,6 +723,7 @@ bool TechnoTypeClass::Read_INI(CCINIClass const & ini)
 		UncloakSound = ini.Get_VocType(Name(), "UncloakSound", UncloakSound);
 		VeteranSightRange = ini.Get_Int(Name(), "VeteranSight", VeteranSightRange);
 		EliteSightRange = ini.Get_Int(Name(), "EliteSight", EliteSightRange);
+		ReloadRate = ini.Get_Float(Name(), "ReloadRate", ReloadRate);
 
 		IsLeader = false;
 		if (Weapons[0].Weapon != NULL && Weapons[0].Weapon->Attack > 0) {
@@ -1142,6 +1144,7 @@ void TechnoTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(UncloakSound);
 	stream.Serialize(VeteranSightRange);
 	stream.Serialize(EliteSightRange);
+	stream.Serialize(ReloadRate);
 }
 
 
@@ -1287,6 +1290,7 @@ void TechnoTypeClass::Compute_CRC(class CRCEngine & crc) const
 	crc(IsAccelerates);
 	crc(VeteranSightRange);
 	crc(EliteSightRange);
+	crc(ReloadRate);
 }
 
 
@@ -1328,4 +1332,19 @@ int TechnoTypeClass::Flight_Level(void) const
 		return(Rule->FlightLevel);
 	}
 	return(FlightLevel);
+}
+
+
+/// <summary>
+/// Returns the actual reload rate of the aircraft.
+/// If the aircraft has a custom reload rate that is positive, it is used; otherwise,
+/// the aircraft uses the global reload rate.
+/// </summary>
+double TechnoTypeClass::Get_Reload_Rate() const
+{
+	if (ReloadRate > 0) {
+		return ReloadRate;
+	}
+
+	return Rule->ReloadRate;
 }
