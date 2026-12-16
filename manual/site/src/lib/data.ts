@@ -348,6 +348,7 @@ export interface TriggerParameter {
 
 interface RawTriggerRecord {
 	id: string;
+	engine_id?: string;
 	index: number;
 	editor_name?: string | null;
 	editor_description?: string | null;

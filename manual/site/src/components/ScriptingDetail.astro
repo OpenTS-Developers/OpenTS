@@ -64,7 +64,7 @@ const pageHeadings = [
 	{summary && <p class="ots-lede">{summary}</p>}
 	<div class="ots-spec"><div class="ots-spec-head">{UI.scripting.editorData}</div><dl>
 		<dt>Numeric ID</dt><dd><code>{record.index}</code></dd>
-		<dt>Engine ID</dt><dd data-pagefind-weight="10"><code>{record.id}</code></dd>
+		<dt>Engine ID</dt><dd data-pagefind-weight="10"><code>{record.engine_id ?? record.id}</code></dd>
 		<dt>Editor name</dt><dd>{record.editor_name ?? <span class="ots-unknown">{UI.omission.notDocumented}</span>}</dd>
 		<dt>Need token</dt><dd><code>{record.need}</code></dd>
 		<dt>Parameters</dt><dd>

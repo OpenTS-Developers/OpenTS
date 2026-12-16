@@ -79,7 +79,7 @@ enum TEventType {
 	TEVENT_ENEMY_IN_SPOTLIGHT_REPEATING,	/// As enemy-in-spotlight, but re-tested each poll, not latched.
 	TEVENT_LIMPED,							/// When limped by a limpet drone.
 
-	// Vinifera's events 56 to 80 keep their numbers here; OpenTS does not implement them.
+	// Reserve 56 to 79 for Vinifera's variable comparisons.
 	TEVENT_COMPARE_GLOBAL_WITH_CONSTANT,
 	TEVENT_COMPARE_GLOBAL_WITH_GLOBAL,
 	TEVENT_COMPARE_GLOBAL_WITH_LOCAL,
@@ -104,8 +104,8 @@ enum TEventType {
 	TEVENT_LOCAL_LESS_THAN_CONSTANT,
 	TEVENT_LOCAL_LESS_THAN_GLOBAL,
 	TEVENT_LOCAL_LESS_THAN_LOCAL,
-	TEVENT_BUILDING_DOES_NOT_EXIST,
 
+	TEVENT_BUILDING_NOT_EXISTS,
 	TEVENT_NAVAL_UNITS_DESTROYED,			// all house's water-only vehicles destroyed
 	TEVENT_LAND_UNITS_DESTROYED,			// all house's other vehicles and infantry destroyed
 

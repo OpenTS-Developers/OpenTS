@@ -81,13 +81,10 @@ targets:
 - type: event
   id: TEVENT_LOCAL_LESS_THAN_LOCAL
   effect: added
-- type: event
-  id: TEVENT_BUILDING_DOES_NOT_EXIST
-  effect: added
 credit:
 - ZivDero
 ---
 
 Event 81 is satisfied while the named house owns no vehicles whose `MovementZone` is `Water` or `WaterBeach`. Event 82 is satisfied while it owns no infantry and no other vehicles. A vehicle whose type changes between one with `Insignificant=yes` and one without, as a team's loaded and empty trucks can, is now counted by its current type in the house's vehicle total.
 
-Events 56 to 80 are now named after Vinifera's events, such as Compare Global with Constant and Building does not exist. OpenTS does not implement them, and a map that uses one behaves as before: the event counts as satisfied whenever its trigger is examined.
+Events 56 to 79 have Vinifera's names. They still count as satisfied whenever the trigger is examined.

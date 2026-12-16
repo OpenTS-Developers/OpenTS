@@ -337,6 +337,10 @@ Published routes are stable. Moving or removing a page requires a redirect,
 alias, or tombstone at its established URL and an artifact-level test. Changing
 a title must not change its route by accident.
 
+When a trigger event's C++ name changes, map the new name to the existing
+manual ID in `EVENT_MANUAL_IDS` in `tools/scripting_engine.py`. The catalog
+keeps `id` for routes and history and uses `engine_id` for the new name.
+
 Numeric scripting indices are serialized engine identities. Their compatibility
 paths live in `data/scripting-route-aliases.yaml`; never assign a reserved
 numeric path to another engine ID. Removed keys, scripting entities, formats,

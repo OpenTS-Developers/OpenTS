@@ -402,6 +402,10 @@ def extract_actions():
     return records, orphans
 
 
+# Keep page URLs and release history stable across engine enum renames.
+EVENT_MANUAL_IDS = {"TEVENT_BUILDING_NOT_EXISTS": "TEVENT_BUILDING_DOES_NOT_EXIST"}
+
+
 def extract_events():
     hh = read("tevent.hh")
     cpp = read("tevent.cpp")
@@ -420,7 +424,8 @@ def extract_events():
     for i, e in enumerate(enums):
         text = table[i] if i < len(table) else None
         records.append({
-            "id": e["enum"],
+            "id": EVENT_MANUAL_IDS.get(e["enum"], e["enum"]),
+            **({"engine_id": e["enum"]} if e["enum"] in EVENT_MANUAL_IDS else {}),
             "kind": "trigger-event",
             "index": i,
             "editor_name": text["name"] if text else None,

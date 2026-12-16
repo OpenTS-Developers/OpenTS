@@ -150,7 +150,7 @@ static const struct {
 	{"Local less than Constant", "A Vinifera event that OpenTS does not implement."},
 	{"Local less than Global", "A Vinifera event that OpenTS does not implement."},
 	{"Local less than Local", "A Vinifera event that OpenTS does not implement."},
-	{"Building does not exist", "A Vinifera event that OpenTS does not implement."},
+	{"Building does not exist", "Triggers when the house has no buildings of the specified type."},
 	{"Destroyed, Units, Naval...", "Triggers when all naval units of the specified house have been destroyed. A vehicle is naval when its movement zone is Water or WaterBeach."},
 	{"Destroyed, Units, Land...", "Triggers when all land units of the specified house have been destroyed. Land units are infantry and every vehicle that is not naval."}
 };
@@ -403,6 +403,11 @@ bool TEventClass::operator () (TEventType event, HouseClass const * house, Objec
 				tripped = true;
 				break;
 
+			case TEVENT_BUILDING_NOT_EXISTS:
+				if (house->ABQuantity.Value(Data.Structure) != 0) return(false);
+				tripped = true;
+				break;
+
 			/*
 			**	Verify that the structure has been built.
 			*/
@@ -637,6 +642,7 @@ NeedType Event_Needs(TEventType event)
 			return(NEED_LOCAL);
 
 		case TEVENT_BUILDING_EXISTS:
+		case TEVENT_BUILDING_NOT_EXISTS:
 		case TEVENT_BUILD:
 			return(NEED_STRUCTURE);
 
@@ -797,6 +803,7 @@ AttachType Attaches_To(TEventType event)
 		case TEVENT_LOW_POWER:
 		case TEVENT_EVAC_CIVILIAN:
 		case TEVENT_BUILDING_EXISTS:
+		case TEVENT_BUILDING_NOT_EXISTS:
 		case TEVENT_BUILD:
 		case TEVENT_BUILD_UNIT:
 		case TEVENT_BUILD_INFANTRY:

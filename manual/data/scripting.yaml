@@ -2707,16 +2707,19 @@ trigger_events:
   attaches_to: null
   status: generated
 - id: TEVENT_BUILDING_DOES_NOT_EXIST
+  engine_id: TEVENT_BUILDING_NOT_EXISTS
   kind: trigger-event
   index: 80
   editor_name: Building does not exist
-  editor_description: A Vinifera event that OpenTS does not implement.
-  need: NEED_NONE
-  parameters: []
+  editor_description: Triggers when the house has no buildings of the specified type.
+  need: NEED_STRUCTURE
+  parameters:
+  - name: Building type
+    type: building-type
   ini_example:
     section: '[Events]'
-    line: <TriggerID>=1,80,0,0
-  attaches_to: null
+    line: <TriggerID>=1,80,0,<Building type>
+  attaches_to: ATTACH_HOUSE
   status: generated
 - id: TEVENT_NAVAL_UNITS_DESTROYED
   kind: trigger-event
