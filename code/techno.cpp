@@ -4771,56 +4771,115 @@ bool TechnoClass::Can_Attack_Now(void) const
 /// <returns>bool; Can the object deploy now?</returns>
 bool TechnoClass::Can_Deploy_Now(void) const
 {
-	UnitClass const * unit = dynamic_cast<UnitClass const *>(this);
-	bool blocked = false;
-
-	if (unit != NULL) {
-		blocked = unit->Is_Immobilized() || unit->CurrentTube >= TUBE_FIRST;
-		if (unit->Class->DeploysInto == NULL && unit->Class->Max_Passengers() == 0 && !unit->Class->IsMobileEMP) {
-			blocked = true;
-		}
-		if (unit->Class->Max_Passengers() > 0) {
-			if (unit->IsOnBridge) {
-				blocked = true;
-			}
-		}
-		if (unit->Class->Max_Passengers() > 0) {
-			Cell cell = PositionCell;
-			CellClass * cellptr = &Map[cell];
-			if (cellptr != NULL) {
-				CellClass * cellptr_s = &Map[Adjacent_Cell(cell, FACING_S)];
-				CellClass * cellptr_n = &Map[Adjacent_Cell(cell, FACING_N)];
-				CellClass * cellptr_e = &Map[Adjacent_Cell(cell, FACING_E)];
-				CellClass * cellptr_w = &Map[Adjacent_Cell(cell, FACING_W)];
-
-				if (cellptr->IsUnderBridge ||
-					cellptr_s != NULL && cellptr_s->IsUnderBridge ||
-					cellptr_w != NULL && cellptr_w->IsUnderBridge ||
-					cellptr_e != NULL && cellptr_e->IsUnderBridge ||
-					cellptr_n != NULL && cellptr_n->IsUnderBridge) {
-
-					blocked = true;
-				}
-			}
-		}
-	} else {
-		blocked = Is_Immobilized();
-		if (TClass->Max_Passengers() == 0) {
-			blocked = true;
-		}
-	}
-
-	BuildingClass const * building = dynamic_cast<BuildingClass const *>(this);
-	if (building != NULL && building->Class->Can_Always_Undeploy()) {
-		blocked = false;
-	}
-
 	Cell cell = PositionCell;
 	CellClass * cellptr = &Map[cell];
-	if ((cellptr != NULL && cellptr->Is_Near_Tunnel_NW()) || blocked) {
-		return(false);
+
+	if (cellptr != NULL && cellptr->Is_Near_Tunnel_NW()) {
+		return false;
 	}
-	return(true);
+
+	switch (RTTI) {
+		case RTTI_UNIT: {
+			UnitClass const * unit = dynamic_cast<UnitClass const *>(this);
+			if (Is_Immobilized()) {
+				return false;
+			}
+
+			if (unit->CurrentTube >= TUBE_FIRST) {
+				return false;
+			}
+
+			if (unit->Class->DeploysInto == NULL && unit->Class->Max_Passengers() == 0 && !unit->Class->IsMobileEMP) {
+				return false;
+			}
+
+			if (unit->Class->Max_Passengers() > 0) {
+				if (Cargo.Quantity == 0) {
+					return false;
+				}
+
+				if (IsOnBridge) {
+					return false;
+				}
+
+				Cell cell = PositionCell;
+				CellClass * cellptr = &Map[cell];
+				if (cellptr != NULL) {
+					if (cellptr->IsUnderBridge) {
+						return false;
+					}
+
+					FacingType facings[4] = {FACING_S, FACING_N, FACING_E, FACING_W};
+
+					for (FacingType facing : facings) {
+						CellClass * adjacent_cell_ptr = &Map[Adjacent_Cell(cell, facing)];
+						if (adjacent_cell_ptr != NULL && adjacent_cell_ptr->IsUnderBridge) {
+							return false;
+						}
+					}
+				}
+			}
+
+			return true;
+		}
+
+		case RTTI_AIRCRAFT: {
+			AircraftClass const * aircraft = dynamic_cast<AircraftClass const *>(this);
+			if (Is_Immobilized()) {
+				return false;
+			}
+
+			if (aircraft->Class->IsCarryall && Cargo.Is_Something_Attached()) {
+				return true;
+			}
+
+			if (TClass->Max_Passengers() == 0 || Cargo.Quantity == 0) {
+				return false;
+			}
+
+			return true;
+		}
+
+		case RTTI_INFANTRY: {
+			if (Is_Immobilized()) {
+				return false;
+			}
+
+			if (TClass->Max_Passengers() == 0 || Cargo.Quantity == 0) {
+				return false;
+			}
+
+			return true;
+		}
+
+		case RTTI_BUILDING: {
+			BuildingClass const * building = dynamic_cast<BuildingClass const *>(this);
+			if (building->Class->Can_Always_Undeploy()) {
+				return true;
+			}
+
+			if (Is_Immobilized()) {
+				return false;
+			}
+
+			if (TClass->Max_Passengers() == 0 || Cargo.Quantity == 0) {
+				return false;
+			}
+
+			return true;
+		}
+
+		default:
+			if (Is_Immobilized()) {
+				return false;
+			}
+
+			if (TClass->Max_Passengers() == 0 || Cargo.Quantity == 0) {
+				return false;
+			}
+
+			return true;
+	}
 }
 
 
