@@ -126,7 +126,7 @@ Nothing records that a wreck has already died. It stays on the map and holds its
 
 - books the kill again: score and any experience for the attacker, and another entry in both houses' loss and kill counts;
 - runs the whole shared step again, so the wreck throws a fresh batch of wreckage, and an `Explodes=yes` vehicle sets off a fresh collateral blast;
-- offers the destruction events to the wreck's tag again. [Destroyed by any house](/mapping/events/tevent-destroyed/) needs an attacker, and [Destroyed by anything](/mapping/events/tevent-destroyed-any/) does not. [Trigger persistence](/systems/trigger-springing/) decides whether a tag is still there to take them.
+- springs the wreck's tag again with the destruction events. [Destroyed by any house](/mapping/events/tevent-destroyed/) needs an attacker, and [Destroyed by anything](/mapping/events/tevent-destroyed-any/) does not. [Trigger persistence](/systems/trigger-springing/) decides whether a tag is still attached.
 :::
 
 A vehicle without `DeathFrames` is finished outright. Its death animation is the first of these that applies:
@@ -176,7 +176,7 @@ A structure's step runs in the order below. Its *origin cell* is the cell at the
 5. **Fire and explosions over the footprint.** Each footprint cell has an even chance of a [`SmallFire`](/keys/smallfire/), and a cell that gets one has an even chance of a [`LargeFire`](/keys/largefire/) beside it. Each cell also plays one entry of the type's [`Explosion`](/keys/explosion/) list, or its `ScrapExplosion` list with `ScrapMetal` on, drawn separately for each cell.
 6. An [`Explodes=yes`](/keys/explodes/#scope-aircrafttype) structure places a `FIRE3` fire animation on any [explosive overlay](/keys/explodes/#scope-overlaytype) in the four cells that share an edge with its origin cell. On a structure at least two cells wide and deep, two of those cells lie inside its footprint. The explodes ability does not count here.
 7. Whatever the structure was storing is spilled one unit at a time. Each unit keeps its Tiberium type and lands one to three cells from the origin cell, wherever the ground accepts growth; [credits and storage](/systems/tiberium/#credits-and-storage) covers the rest.
-8. Strength is set to zero. Forced damage, which skips the armor table and [`Immune=yes`](/keys/immune/), marks the structure as leaving no survivors. The footprint walk below then runs.
+8. Strength is set to zero. Forced damage, which skips the armor table and [`Immune=yes`](/keys/immune/), marks the structure as leaving no survivors. The footprint walk below then runs unless the structure is being sold.
 
 ### Survivors and the scarring are one walk
 
@@ -196,13 +196,13 @@ A mark cannot land on a cell a structure still stands on, and the walk runs whil
 
 An ordinary structure is taken off the map on the frame it dies, right after the walk. Two kinds stay at zero strength and are removed on their next update:
 
-- a structure that was being sold when it died;
+- a structure that was being sold or undeployed when it died;
 - an `Explodes=yes` structure. The explodes ability does not delay removal.
 
-The delayed removal lifts the structure off its cells, runs the footprint walk a second time, and then deletes the structure.
+Delayed removal lifts the structure off its cells before the second footprint walk. A structure destroyed during a sale skips both walks. Its destruction leaves no ground marks and releases no survivors, even if the sale has yet to release the crew.
 
-:::caution[A delayed removal releases survivors twice]
-Nothing records that the walk has already run. A structure removed late therefore releases up to twice the usual number of soldiers: once when it dies and once when it is removed.
+:::caution[A delayed removal can release survivors twice]
+When both walks run, each can release the full survivor count. This can happen during undeployment or when an `Explodes=yes` structure is destroyed outside a sale.
 :::
 
 ## Infantry and aircraft

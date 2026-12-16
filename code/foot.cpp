@@ -1161,6 +1161,7 @@ void FootClass::Approach_Target(void)
 				if (cellptr->Is_Tile_Destroyable_Cliff()) {
 					Cell cell = Map.Closest_Passable_Cell(cellptr->CellID, Destination_Coord().As_Cell());
 					Assign_Target(&Map[cell]);
+					if (TarCom == NULL) return;
 				}
 			}
 
@@ -1481,6 +1482,9 @@ bool FootClass::Unlimbo(Coord const & coord, Dir256 dir)
 
 		double avoidance = TClass->ThreatAvoidanceCoefficient;
 		ThreatAvoidanceCoefficient = avoidance;
+		if (TClass->SensorsSight > 0) {
+			Enable_Sensors();
+		}
 		return(true);
 	}
 	return(false);
@@ -2798,34 +2802,19 @@ bool FootClass::Can_Demolish(void) const
 }
 
 
-/***********************************************************************************************
- * FootClass::Sell_Back -- Causes this object to be sold back.                                 *
- *                                                                                             *
- *    When an object is sold back, a certain amount of money is refunded to the owner and then *
- *    the object is removed from the game system.                                              *
- *                                                                                             *
- * INPUT:   control  -- The action to perform. The only supported action is "1", which means   *
- *                      to sell back.                                                          *
- *                                                                                             *
- * OUTPUT:  none                                                                               *
- *                                                                                             *
- * WARNINGS:   none                                                                            *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   08/13/1995 JLB : Created.                                                                 *
- *=============================================================================================*/
-void FootClass::Sell_Back(int control)
+/// <summary>
+/// Refunds the owner and removes this object from play.
+/// </summary>
+void FootClass::Sell_Back()
 {
-	if (control != 0) {
-		if (House->Is_Player_Control()) {
-			Speak(VOX_UNIT_SOLD);
-			Sound_Effect(Rule->SellSound);
-		}
-		House->Refund_Money(Refund_Amount(), INCOME_SOLD_UNIT);
-		Stun();
-		Limbo();
-		Delete_Me();
+	if (House->Is_Player_Control()) {
+		Speak(VOX_UNIT_SOLD);
+		Sound_Effect(Rule->SellSound);
 	}
+	House->Refund_Money(Refund_Amount(), INCOME_SOLD_UNIT);
+	Stun();
+	Limbo();
+	Delete_Me();
 }
 
 
@@ -3505,6 +3494,23 @@ LayerType FootClass::In_Which_Layer(void) const
 }
 
 
+bool FootClass::Can_Sense(void) const
+{
+	return(BASECLASS::Can_Sense() && CurrentTube == TUBE_NONE && In_Which_Layer() != LAYER_UNDERGROUND);
+}
+
+
+void FootClass::Set_Tube(int tube)
+{
+	CurrentTube = tube;
+	if (tube == TUBE_NONE) {
+		Enable_Sensors();
+	} else {
+		Disable_Sensors();
+	}
+}
+
+
 /// <summary>
 /// Sets this object's location on the map.
 /// This routine will lift the object off the map before moving it and set it back down
@@ -3512,6 +3518,7 @@ LayerType FootClass::In_Which_Layer(void) const
 /// </summary>
 void FootClass::Set_Coord(Coord const & coord)
 {
+	Cell const previous = IsSensing ? PositionCell : CELL_NONE;
 	if (IsDown) {
 		Mark(MARK_UP);
 		BASECLASS::Set_Coord(coord);
@@ -3519,6 +3526,7 @@ void FootClass::Set_Coord(Coord const & coord)
 	} else {
 		BASECLASS::Set_Coord(coord);
 	}
+	if (IsSensing) Move_Sensors(previous);
 }
 
 

@@ -11,4 +11,4 @@ when_omitted:
 
 The value is one of the [crate result](/reference/enums/crate/) tokens. An unrecognized token gives `Money`, so a misspelled result behaves exactly like `Money`.
 
-When `WoodCrateImg` and [`CrateImg`](/keys/crateimg/) name the same OverlayType, every crate of that overlay gives this result. [In a campaign](/systems/crates/#in-a-campaign) explains why.
+When `WoodCrateImg` and [`CrateImg`](/keys/crateimg/) name the same OverlayType, every crate of that overlay gives this result, unless [`WaterCrateImg`](/keys/watercrateimg/) also names it. [In a campaign](/systems/crates/#in-a-campaign) explains why.

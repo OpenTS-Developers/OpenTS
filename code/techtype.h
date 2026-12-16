@@ -46,7 +46,10 @@ class TechnoTypeClass : public ObjectTypeClass
 	public:
 
 		enum {
-			WEAPON_SLOT_COUNT = 3
+			WEAPON_SLOT_COUNT = 3,
+
+			// Slot 2 is the elite form of slot 0, so an object fires from slots 0 and 1 only.
+			FIRING_SLOT_COUNT = 2
 		};
 
 		/*
@@ -248,6 +251,9 @@ class TechnoTypeClass : public ObjectTypeClass
 		**	weapon range is used.
 		*/
 		LEPTON ThreatRange;
+
+		// The team member with the highest rating leads its team.
+		int LeadershipRating;
 
 		/*
 		 * This is the greatest number of pieces of debris this object may throw off as it is
@@ -590,6 +596,7 @@ class TechnoTypeClass : public ObjectTypeClass
 		**	cloaked object?
 		*/
 		bool IsScanner;
+		int SensorsSight;
 
 		/*
 		**	If this object is always given its proper name rather than a generic
@@ -630,6 +637,9 @@ class TechnoTypeClass : public ObjectTypeClass
 		**	Is the unit capable of cloaking?  Only Stealth Tank can do so now.
 		*/
 		bool IsCloakable;
+
+		// Underwater=: an object of this type that is not in the air and not fully uncloaked is submerged.
+		bool IsUnderwater;
 
 		/*
 		**	Can this object self heal? Mammoth tanks from C&C had this feature.

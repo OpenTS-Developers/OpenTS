@@ -420,6 +420,8 @@ class FootClass : public TechnoClass
 		virtual bool Is_Allowed_To_Leave_Map(void) const override;
 		virtual bool Is_Docked_For_Repair(void);
 		void Link_DropPod(void);
+		virtual bool Can_Sense(void) const override;
+		void Set_Tube(int tube);
 		Cell Move_Order(Cell const & where, bool consider_fog);
 
 		/*
@@ -465,7 +467,7 @@ class FootClass : public TechnoClass
 		**	AI.
 		*/
 		virtual void AI(void) override;
-		virtual void Sell_Back(int control) override;
+		virtual void Sell_Back() override;
 		virtual void Set_Waypoint_Path(PathType path, char index) override;
 		void Execute_Waypoint_Path(WaypointClass * waypoint);
 		virtual int Offload_Tiberium_Bail(void);

@@ -111,7 +111,9 @@ WeaponTypeClass::WeaponTypeClass(char const * ininame) :
 	Sound(),
 	Anim(),
 	IsSuicide(false),
-	IsDeleteOnSuicide(false)
+	IsDeleteOnSuicide(false),
+	IsNeverUse(false),
+	IsDecloakToFire(true)
 {
 	for (int i = 0; i < ARRAY_SIZE(BurstDelay); i++) {
 		BurstDelay[i] = -1;
@@ -210,6 +212,8 @@ bool WeaponTypeClass::Read_INI(CCINIClass const & ini)
 		IsIonSensitive = ini.Get_Bool(IniName, "IonSensitive", IsIonSensitive);
 		IsSuicide = ini.Get_Bool(IniName, "Suicide", IsSuicide);
 		IsDeleteOnSuicide = ini.Get_Bool(IniName, "DeleteOnSuicide", IsDeleteOnSuicide);
+		IsNeverUse = ini.Get_Bool(IniName, "NeverUse", IsNeverUse);
+		IsDecloakToFire = ini.Get_Bool(IniName, "DecloakToFire", IsDecloakToFire);
 
 		char buffer[20];
 		buffer[0] = '\0';
@@ -294,6 +298,10 @@ ArmorType Armor_From_Name(char const * name)
  *=============================================================================================*/
 ThreatType WeaponTypeClass::Allowed_Threats(void) const
 {
+	// The loader accepts a weapon with no Projectile=, so Bullet may be NULL for any weapon.
+	if (IsNeverUse || Bullet == NULL) {
+		return(THREAT_NORMAL);
+	}
 	if (Bullet->IsAntiVehicle) {
 		return(THREAT_VEHICLES);
 	}
@@ -301,7 +309,7 @@ ThreatType WeaponTypeClass::Allowed_Threats(void) const
 	if (Bullet->IsAntiAircraft) {
 		threat = ThreatType(threat | THREAT_AIR);
 	}
-	if (Bullet->IsAntiGround) {
+	if (Bullet->May_Hit(TARGET_KIND_LAND) || Bullet->May_Hit(TARGET_KIND_SURFACE) || Bullet->May_Hit(TARGET_KIND_SUBMERGED)) {
 		threat = ThreatType(threat | THREAT_INFANTRY|THREAT_VEHICLES|THREAT_BOATS|THREAT_BUILDINGS);
 	}
 	return(threat);
@@ -320,6 +328,16 @@ bool WeaponTypeClass::Is_Wall_Destroyer(void) const
 		return(true);
 	}
 	return(false);
+}
+
+
+/// <summary>
+/// Reports whether this weapon may hit a target of the kind given, from its projectile's AA=,
+/// AG=, AN= and AS=. A NeverUse=yes weapon or one with no projectile may hit nothing.
+/// </summary>
+bool WeaponTypeClass::May_Hit(TargetKindType kind) const
+{
+	return(!IsNeverUse && Bullet != NULL && Bullet->May_Hit(kind));
 }
 
 
@@ -367,6 +385,8 @@ void WeaponTypeClass::Compute_CRC(CRCEngine &crc) const
 	crc(IsIonSensitive);
 	crc(IsSuicide);
 	crc(IsDeleteOnSuicide);
+	crc(IsNeverUse);
+	crc(IsDecloakToFire);
 }
 
 
@@ -417,6 +437,8 @@ void WeaponTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsIonSensitive);
 	stream.Serialize(IsSuicide);
 	stream.Serialize(IsDeleteOnSuicide);
+	stream.Serialize(IsNeverUse);
+	stream.Serialize(IsDecloakToFire);
 }
 
 

@@ -40,6 +40,8 @@
 
 #include "result.hh"
 
+class BuildingClass;
+class BuildingTypeClass;
 class TeamTypeClass;
 class ScriptClass;
 class TechnoClass;
@@ -306,6 +308,11 @@ class TeamClass : public AbstractClass
 #endif
 
 	private:
+
+		bool Any_Member_May_Hit(AbstractClass const * target) const;
+		bool Any_Member_May_Reach(BuildingClass const * building) const;
+		BuildingClass * Pick_Building_With_Property(BuildingTypeClass const * type, HouseClass const * house, TargetPropertyType prop) const;
+		void Keep_Up_With_Team(FootClass * unit) const;
 
 		/*
 		 * The team mission handlers, one for each TeamMissionType. They are declared in

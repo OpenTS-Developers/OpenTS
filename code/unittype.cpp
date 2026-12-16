@@ -520,7 +520,7 @@ bool UnitTypeClass::Is_Immune_To_EMP(void) const
 /// </summary>
 bool UnitTypeClass::Sinks_When_Destroyed(void) const
 {
-	return(Sinks.value_or(IsNaval && Weight >= Rule->ShipSinkingWeight));
+	return(Sinks.value_or(!IsUnderwater && IsNaval && Weight >= Rule->ShipSinkingWeight));
 }
 
 

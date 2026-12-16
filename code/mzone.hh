@@ -38,6 +38,16 @@ enum MZoneType {
 	MZONE_FIRST=0,
 };
 
+
+/// <summary>
+/// Is this the movement zone of a water-only vehicle? Such a vehicle is naval; every other
+/// vehicle is a land vehicle, including hover and amphibious ones.
+/// </summary>
+constexpr bool Is_Water_Only_Zone(MZoneType zone)
+{
+	return(zone == MZONE_WATER || zone == MZONE_WATER_BEACH);
+}
+
 #define	MZONEF_NORMAL					(1<<MZONE_NORMAL)
 #define	MZONEF_CRUSHER					(1<<MZONE_CRUSHER)
 #define	MZONEF_DESTROYER				(1<<MZONE_DESTROYER)

@@ -1,13 +1,13 @@
 ---
 key: WoodCrateImg
-summary: The OverlayType used for every crate the engine places itself.
+summary: The OverlayType used for the crates the engine places itself on land.
 see_also: ["system:crates"]
 when_omitted:
   kind: value
   value: none
 ---
 
-`WoodCrateImg` names the overlay of every crate the engine places itself. The engine places a crate itself in two cases:
+`WoodCrateImg` names the overlay of every crate the engine places itself, except a random crate on water while [`WaterCrateImg`](/keys/watercrateimg/) is set. The engine places a crate itself in two cases:
 
 - the random crates placed outside a campaign;
 - the crate a destroyed [`CarriesCrate=yes`](/keys/carriescrate/) vehicle drops when the scenario allows it.

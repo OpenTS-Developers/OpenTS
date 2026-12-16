@@ -1,10 +1,10 @@
 ---
 key: Sinks
 summary: Whether a vehicle destroyed on water sinks instead of exploding.
-see_also: ["ShipSinkingWeight", "Naval", "DeathFrames", "system:destruction-and-debris"]
+see_also: ["ShipSinkingWeight", "Naval", "Underwater", "DeathFrames", "system:destruction-and-debris"]
 when_omitted:
   kind: context-dependent
-  note: A `Naval=yes` type whose `Weight` is at least the `[General]` `ShipSinkingWeight` sinks. Any other type explodes.
+  note: A `Naval=yes` type whose `Weight` is at least the `[General]` `ShipSinkingWeight` sinks, unless it sets `Underwater=yes`. Any other type explodes.
 ---
 
 ```ini title="rules.ini"
