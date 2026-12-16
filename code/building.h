@@ -581,6 +581,7 @@ class BuildingClass : public TechnoClass
 		bool Anim_Active(BAnimType anim) { return(Anims[anim] != NULL); }
 		void Exit_Object_After_Repairs_Done();
 		void Undeploy();
+		bool Should_Enable_AI_Repair(void) const;
 
 		/*
 		**	Scenario and debug support.

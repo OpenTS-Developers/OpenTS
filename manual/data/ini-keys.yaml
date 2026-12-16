@@ -530,6 +530,24 @@ AIParallelProduction:
       source: code/builtype.cpp
       guard: null
     level: BuildingTypeClass
+AIRepairBaseNodes:
+  key: AIRepairBaseNodes
+  scopes:
+  - applies_to:
+    - global rules
+    file: rules.ini
+    section:
+      kind: literal
+      name: AI
+    value_type: boolean
+    status: generated
+    _provenance:
+      default_candidate: 'no'
+      declared_in: RulesClass
+      member: IsAIRepairBaseNodes
+      source: code/rules.cpp
+      guard: null
+    level: RulesClass
 AISharedQueues:
   key: AISharedQueues
   scopes:
