@@ -162,7 +162,7 @@ class CellClass : public AbstractClass
 		Rect LastBridgeDrawRect;
 
 		/*
-		 * These count, for each house, the cloak generators and sensor arrays covering this
+		 * These count, for each house, the cloak generators and sensors covering this
 		 * cell, and mark the houses that have built over it. Cloaking and sensing are per house
 		 * because an object hidden from one player may be plainly visible to another, and the
 		 * occupation marks let base placement logic tell whose structures already stand here.
@@ -574,11 +574,13 @@ class CellClass : public AbstractClass
 
 		virtual Coord Center_Coord(void) const override;
 		virtual Coord As_Coord(void) const override;
+		virtual TargetKindType Target_Kind(void) const override;
 
 		bool Is_Cloaked(HouseClass const * house) const;
 		bool Is_Sensed(HouseClass const * house) const;
 		bool Add_Cloak(HouseClass const * house);
 		bool Remove_Cloak(HouseClass const * house);
+		void Cloak_Occupiers(void);
 		bool Add_Sensor(HouseClass const * house);
 		bool Remove_Sensor(HouseClass const * house);
 		bool Should_Draw_As_Cloaked(HouseClass const * house) const;

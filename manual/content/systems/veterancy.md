@@ -119,8 +119,8 @@ The other sources set the rank directly. The armory's result depends on the infa
 Crates also promote enemy and neutral objects within `CrateRadius`, including buildings, if their types have `Trainable=yes`.
 :::
 
-:::caution[An armory skips the veteran rank]
-Rookie and veteran infantry leave an armory as elite, and below-rookie infantry as veteran, unless [`VeteranCap`](/keys/veterancap/) is below `2`. With the default limit of `1`, every admission leaves the infantry veteran. Elite infantry do not get an enter cursor. Each admission uses one point of the building's [`Ammo`](/keys/ammo/), which an armory never replenishes.
+:::caution[Check the rank limit before sending veterans to an armory]
+An armory promotes rookies and veterans to elite and infantry below rookie rank to veteran. [`VeteranCap`](/keys/veterancap/) limits the result. At the default cap of `1`, a rookie becomes a veteran and a veteran gains no rank. Both use a [visit](/systems/repair/#hospitals-and-armories). Elite infantry cannot enter.
 :::
 
 The training time is set by [`IRepairRate`](/keys/irepairrate/), which also controls hospital treatment time.

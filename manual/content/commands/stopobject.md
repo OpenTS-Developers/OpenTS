@@ -9,6 +9,8 @@ Stops each selected object that the player can move or fire. The object drops it
 - a harvester stops working;
 - a transport that is unloading keeps the passengers still aboard.
 
+Stop also cancels a wait at a hospital, armory or service depot.
+
 A vehicle that has already started turning to deploy still deploys.
 
 Three kinds of object ignore the command:

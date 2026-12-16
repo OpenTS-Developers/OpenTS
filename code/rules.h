@@ -35,6 +35,7 @@
 #include "ccini.h"
 #include "face.h"
 #include "mission.h"
+#include "powerup.h"
 #include "prodqueue.h"
 
 #include "anim.hh"
@@ -358,6 +359,9 @@ class RulesClass
 		 */
 		OverlayTypeClass const * WoodCrateImg;
 		OverlayTypeClass const * CrateImg;
+
+		// WaterCrateImg=: the overlay of a random crate placed on water. Unset, such a crate moves to land.
+		OverlayTypeClass const * WaterCrateImg;
 
 		/*
 		 * These are the landing animations for a drop pod, one per compass corner the pod
@@ -1732,6 +1736,9 @@ class RulesClass
 		CrateType SilverCrate;
 		CrateType WoodCrate;
 
+		// WaterCrate=: the result of a WaterCrateImg crate in solo play.
+		CrateType WaterCrate;
+
 		/*
 		**	This specifies the minimum number of crates to place on the map in spite
 		**	of the number of actual human players.
@@ -2352,13 +2359,8 @@ class RulesClass
 		 */
 		GroundType Ground[LAND_COUNT];
 
-		/*
-		 * For each crate powerup, its relative odds, the animation played when a crate gives
-		 * it, and a value whose meaning depends on the powerup.
-		 */
-		int CrateShares[CRATE_COUNT];
-		AnimType CrateAnims[CRATE_COUNT];
-		double CrateData[CRATE_COUNT];
+		// The [Powerups] entry of each crate result.
+		PowerupStruct CratePowerups[CRATE_COUNT];
 
 		/*
 		 * For each mission, how an object on it responds to threats and how often its mission

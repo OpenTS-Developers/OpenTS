@@ -155,7 +155,7 @@ A limpet mine does not stop a repair, and repairing does not remove it. A mined 
 
 ### Two settings, two different questions
 
-[`UnitRepair=yes`](/keys/unitrepair/) makes a building a service depot. The depot accepts vehicles and aircraft that ask to dock, offers the player's selected vehicles a move cursor onto its pad, and runs the repair cycle.
+[`UnitRepair=yes`](/keys/unitrepair/) makes a building a service depot. Players can send vehicles and aircraft there for repairs even while the depot is busy.
 
 [`RepairBay`](/keys/repairbay/) names the one BuildingType that repair orders look for. The engine reads the two settings separately, so they can name different buildings:
 
@@ -176,9 +176,9 @@ Five routes lead to a depot. Some look for a `UnitRepair` building and some look
 
 | Route | Looks for | Conditions |
 | --- | --- | --- |
-| Player moves a vehicle onto a depot | `UnitRepair` | The depot is allied, not serving anyone, and holds nothing. The vehicle does not need to be damaged |
-| Player sends an aircraft in | `UnitRepair` or a helipad | The building is allied, not serving anyone, and holds nothing |
-| Repair order | `RepairBay` | The nearest own or allied building of exactly that type that accepts the vehicle, in the same [movement zone](/glossary/#movement-zone) as the vehicle's destination cell. The search runs only while the vehicle's house owns a building of that type |
+| Player sends a vehicle to a depot | `UnitRepair` | The depot belongs to the player or an ally. The vehicle can be undamaged. If the depot is busy, the vehicle waits in place |
+| Player sends an aircraft in | `UnitRepair` or a [helipad](/keys/helipad/) | The building belongs to the player or an ally and carries no cargo. The aircraft flies to a busy depot and waits nearby. At a busy helipad it looks for another pad |
+| Repair order | `RepairBay` | The vehicle's house must own a building of this type. The vehicle normally chooses the nearest eligible building of that type belonging to its house or an ally in the same [movement zone](/glossary/#movement-zone) as its destination cell. It can wait for a busy depot even when another is free |
 | Computer vehicle, checked every 16 frames | `UnitRepair` | The vehicle is damaged, has no mission queued, and is not a harvester or weeder. It is on area guard duty, or on guard duty with no remembered position. It picks its house's nearest depot within twenty cell diagonals, a little over 28 cells |
 | Computer aircraft | `RepairBay` | The aircraft is on guard duty below its flight level, and at or below [`ConditionYellow`](/keys/conditionyellow/). It is not in contact with another object, unless it has landed and that object is not a `RepairBay` building. Its house has at least 100 credits, a floor fixed in the engine. The building is chosen as for a repair order, except that aircraft skip the movement-zone test |
 
@@ -192,8 +192,9 @@ A depot accepts a [docking request](/internals/radio/) only from an allied vehic
 
 - it is switched off;
 - it is under construction, being sold, or still playing its buildup;
-- it is already in contact with another object;
 - the requesting object is already standing on it.
+
+A busy depot accepts new orders. Vehicles and aircraft dock one at a time. Stop cancels the wait.
 
 When the object arrives, the depot starts its service mission and the object goes to sleep. Once the object is within 150 leptons of the depot's center, the depot switches off the object's locomotor and clears its destination. This holds the object still on the pad.
 
@@ -247,23 +248,18 @@ The docking check uses a different order and tests `UnitRepair` before the two i
 
 ## Hospitals and armories
 
-[`Hospital=yes`](/keys/hospital/) and [`Armory=yes`](/keys/armory/) serve infantry only, and only infantry that the player sends in with the enter cursor. The building must be allied. A hospital offers the cursor to damaged infantry, and an armory to infantry that is not yet elite.
+Send injured infantry to a [hospital](/keys/hospital/) for treatment or infantry below elite rank to an [armory](/keys/armory/) for promotion. The enter cursor requires **all of** the following.
 
-The building admits the infantry under **all of**, in this order:
+- The building belongs to you or an ally.
+- Construction and the buildup animation have finished, and the owner is not selling the building.
+- The building is switched on.
+- Its [`Ammo`](/keys/ammo/) count is nonzero.
 
-- its house is allied with the infantry's;
-- it is not under construction, being sold, or still playing its buildup;
-- it is not in contact with anything other than this infantry;
-- it is switched on;
-- the caller is infantry, not a vehicle or an aircraft;
-- its [`Ammo`](/keys/ammo/) count is not zero;
-- it is not already serving someone.
+You can send several infantrymen to a busy building. They wait beside it and enter one at a time. Stop cancels the wait.
 
-Each admission uses up one point of `Ammo`.
+A positive `Ammo` value limits the total number of visits to each building. Each admission uses one visit, even if the patient has already healed or the infantryman has reached the rank limit. Waiting uses no visits. The building never regains spent visits. Omit `Ammo` or set it to a negative value for unlimited visits.
 
-:::caution[Give hospitals and armories an `Ammo` count]
-Set `Ammo` to the number of visits the building should serve for the whole match. Hospitals and armories never restock, unlike other buildings. A building with no `Ammo` set admits one visitor and then refuses everyone for the rest of the match.
-:::
+If the building is switched off or out of visits when infantry try to enter, they abandon the order. They head for the building's [rally point](/systems/production/#rally-points) if one is set. Infantry that cannot move into the shroud ignore a rally point in shrouded terrain.
 
 A hospital heals [`IRepairStep`](/keys/irepairstep/) strength per step, at no charge. It takes a step each time its count reaches `IRepairRate * 900`, counting once per frame. It releases the occupant at maximum strength. An occupant that needs no healing is released at the first count and still uses up its admission.
 

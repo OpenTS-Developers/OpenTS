@@ -1522,7 +1522,8 @@ Cell DisplayClass::Calculated_Cell(SourceType dir, Cell const & waypoint, Cell c
 			for (x = 0; x < LocalRect.Width; x++) {
 				for (y = 0; y < 15; y++) {
 					Cell newcell(LocalRect_To_Cell_Point(Point2D(x, y + 2 * LocalRect.Height)));
-					if (!In_Local_Radar(newcell, true) && Good_Reinforcement_Cell(newcell, trycell, loco, zone, mzone)) {
+					Cell incell(LocalRect_To_Cell_Point(Point2D(x, y + 2 * LocalRect.Height + modifier)));
+					if (!In_Local_Radar(newcell, true) && Good_Reinforcement_Cell(newcell, incell, loco, zone, mzone)) {
 						cells.Add(newcell);
 						break;
 					}
@@ -2016,7 +2017,7 @@ void DisplayClass::Mouse_Left_Up(Cell const & cell, bool shadow, ObjectClass * o
 				break;
 
 			case ACTION_ATTACK:
-				if (target != NULL && CurrentObject.Count() == 1 && CurrentObject[0]->Is_Techno() && ((TechnoClass *)CurrentObject[0])->In_Range(target, 0)) {
+				if (target != NULL && CurrentObject.Count() == 1 && CurrentObject[0]->Is_Techno() && ((TechnoClass *)CurrentObject[0])->In_Range(target)) {
 					Set_Default_Mouse(MOUSE_STAY_ATTACK, wsmall);
 					break;
 				}

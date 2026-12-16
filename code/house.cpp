@@ -293,6 +293,7 @@ HouseClass::HouseClass(HouseTypeClass const * type) :
 	CurBuildings(0),
 	CurInfantry(0),
 	CurAircraft(0),
+	CurNaval(0),
 	Credits(0),
 	Capacity(0),
 	AircraftTotals(NULL),
@@ -1528,12 +1529,7 @@ void HouseClass::AI(void)
 	**	Try to spring all events attached to this house. The triggers will check
 	**	for themselves if they actually need to be sprung or not.
 	*/
-	for (int index = 0; index < HouseTags.Count(); index++) {
-		if (HouseTags[index]->Spring() && index > 0) {
-			index--;
-			continue;
-		}
-	}
+	Spring_House_Tags(TEVENT_ANY);
 
 #if NEVER
 	/*
@@ -1775,8 +1771,18 @@ void HouseClass::Attacked(BuildingClass * source)
 	**	If there is a trigger event associated with being attacked, process it
 	**	now.
 	*/
-	for (int index = 0; index < HouseTags.Count(); index++) {
-		HouseTags[index]->Spring(TEVENT_ATTACKED);
+	Spring_House_Tags(TEVENT_ATTACKED);
+}
+
+
+// Springs each listed tag once; a tag removed from the list during the pass stays allocated until the frame ends.
+void HouseClass::Spring_House_Tags(TEventType event)
+{
+	std::vector<TagClass *> const tags(HouseTags.begin(), HouseTags.end());
+	for (TagClass * const tag : tags) {
+		if (HouseTags.ID(tag) >= 0) {
+			tag->Spring(event);
+		}
 	}
 }
 
@@ -4512,7 +4518,7 @@ bool HouseClass::AI_Raise_Money(UrgencyType urgency)
 				RecalcRadar = true;
 				Adjust_House_Power(this);
 			} else {
-				bptr->Sell_Back(1);
+				bptr->Sell_Back();
 				if (bptr->Class->IsGate) {
 					Base.Nodes.Delete_Index(i);
 				}
@@ -5403,6 +5409,9 @@ void HouseClass::Tracking_Remove(TechnoClass const * techno)
 
 		case RTTI_UNIT:
 			CurUnits--;
+			if (Is_Water_Only_Zone(techno->TClass->MZone)) {
+				CurNaval--;
+			}
 			UQuantity.Decrement(techno->TClass->Fetch_Heap_ID());
 			break;
 
@@ -5465,6 +5474,9 @@ void HouseClass::Tracking_Add(TechnoClass const * techno)
 
 		case RTTI_UNIT:
 			CurUnits++;
+			if (Is_Water_Only_Zone(techno->TClass->MZone)) {
+				CurNaval++;
+			}
 			unit = (UnitType)techno->TClass->Fetch_Heap_ID();
 			UQuantity.Increment(unit);
 			UnitTotals->Increment_Unit_Total(unit);
@@ -5673,7 +5685,7 @@ Cell HouseClass::Where_To_Go(FootClass const * object) const
 
 	// A ship is sent to reachable water near the chosen cell, or near itself when there is none there.
 	TechnoTypeClass const * type = object->Techno_Type_Class();
-	if (type->MZone == MZONE_WATER || type->MZone == MZONE_WATER_BEACH) {
+	if (Is_Water_Only_Zone(type->MZone)) {
 		Cell const from = object->PositionCoord.As_Cell();
 		int const own_zone = Map.Get_Cell_Zone(from, type->MZone, object->IsOnBridge);
 		Cell where = Map.Nearby_Location(cell, type->Speed, own_zone, type->MZone);
@@ -5694,7 +5706,8 @@ Cell HouseClass::Where_To_Go(FootClass const * object) const
  *    Typical of this would be the attack helicopters and the roving attack bands of           *
  *    hunter killers.                                                                          *
  *                                                                                             *
- * INPUT:   coord -- The coordinate of the attacker. Closer targets are given preference.      *
+ * INPUT:   attacker -- The object that will attack. Closer targets are given preference, and  *
+ *                      targets it can never fire at are skipped.                              *
  *                                                                                             *
  * OUTPUT:  Returns with a suitable target to attack.                                          *
  *                                                                                             *
@@ -5703,15 +5716,16 @@ Cell HouseClass::Where_To_Go(FootClass const * object) const
  * HISTORY:                                                                                    *
  *   10/12/1995 JLB : Created.                                                                 *
  *=============================================================================================*/
-AbstractClass * HouseClass::Find_Juicy_Target(Coord const & coord) const
+AbstractClass * HouseClass::Find_Juicy_Target(TechnoClass const * attacker) const
 {
+	Coord const coord = attacker->PositionCoord;
 	UnitClass * best = 0;
 	int value = 0;
 
 	for (int index = 0; index < Units.Count(); index++) {
 		UnitClass * unit = Units[index];
 
-		if (unit && !unit->IsInLimbo && !Is_Ally(unit) && unit->House->Which_Zone(unit) == ZONE_NONE && unit->HeightAGL >= -20 && unit->Cloak != CLOAKED) {
+		if (unit && !unit->IsInLimbo && !Is_Ally(unit) && unit->House->Which_Zone(unit) == ZONE_NONE && unit->HeightAGL >= -20 && unit->Cloak != CLOAKED && !attacker->May_Never_Hit(unit)) {
 			int val = coord.Distance_To(unit->Center_Coord());
 
 			if (unit->Anti_Air()) val *= 2;
@@ -6007,7 +6021,7 @@ bool HouseClass::Fire_Sale(void)
 			BuildingClass * b = Buildings[index];
 
 			if (b != NULL && b != keep && !b->IsInLimbo && b->House == this && b->Strength > 0) {
-				b->Sell_Back(1);
+				b->Sell_Back();
 			}
 		}
 		return(false);
@@ -6766,6 +6780,7 @@ void HouseClass::Compute_CRC(CRCEngine & crc) const
 	crc(CurBuildings);
 	crc(CurInfantry);
 	crc(CurAircraft);
+	crc(CurNaval);
 	for (int i = 0; i < 4; i++) {
 		crc(Tiberium.Get_Amount(i));
 		crc(Weed.Get_Amount(i));
@@ -6947,6 +6962,7 @@ void HouseClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(CurBuildings);
 	stream.Serialize(CurInfantry);
 	stream.Serialize(CurAircraft);
+	stream.Serialize(CurNaval);
 	stream.Serialize(Tiberium);
 	stream.Serialize(Credits);
 	stream.Serialize(Capacity);

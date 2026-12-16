@@ -20,7 +20,7 @@ A vehicle or infantry with a destination refuses to fire the weapon, even before
 
 While the stream is alive, neither of the object's weapons can fire, as [Firing geometry](/systems/firing-geometry/#effects-that-hold-the-weapon-shut) describes. The next shot waits for the stream to end and for [`ROF`](/keys/rof/#scope-weapontype) to pass. The weapon's `ROF` is used as written, without the house multiplier, burst gaps or random extra frames. A structure that had more than one round of ammunition when it fired waits a single frame instead, so only the stream's lifetime paces it.
 
-The stream ends early when the firer is given a destination, or a new target outside its first weapon's range. The particles already thrown finish their flight. The weapon can fire again once the delay set at the shot has passed. Clearing the target does not end the stream.
+The stream ends early when the firer gets a destination or accepts a new target outside the range of the [weapon it would fire at that target](/systems/target-selection/#weapon-range). Clearing the target leaves the stream running. The stream ending does not remove particles already in flight.
 
 :::danger[Name a particle system for every fire weapon]
 If [`AttachedParticleSystem=`](/keys/attachedparticlesystem/) is missing or names no registered particle system, the game crashes the first time the weapon fires.

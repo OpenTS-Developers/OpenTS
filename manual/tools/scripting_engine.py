@@ -338,6 +338,9 @@ def parse_switch_map(text, func_re, case_prefix, ret_re, accumulate=False):
             pending.append(cm.group(1))
         if re.match(r"\s*default\s*:", line):
             in_default = True
+        # An accumulating default that only breaks adds nothing to the accumulator.
+        if accumulate and in_default and re.match(r"\s*break\s*;", line):
+            in_default = False
         rm = re.search(ret_re, line)
         if rm:
             value = rm.group(1).strip()

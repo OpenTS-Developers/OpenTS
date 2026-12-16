@@ -44,6 +44,9 @@ keys:
   - VeryHigh
   - Voxel
 related:
+  - type: key
+    id: Level
+    scope: bullettype
   - type: system
     id: firing-geometry
   - type: system
@@ -168,6 +171,8 @@ Terrain following looks six frames of travel ahead and holds the projectile abov
 
 In a dive, the pitch turns straight toward the target at just over half the allowance.
 
+A [`Level=yes`](/keys/level/#scope-bullettype) projectile skips both pitch rules. It is never moved toward the terrain-following height, and while it has a target its pitch does not turn. It keeps the pitch it was launched with while its heading still turns toward the target.
+
 [`VeryHigh`](/keys/veryhigh/) raises the clearance and starts the dive farther out. [`Airburst`](/keys/airburst/) raises the clearance and keeps following the terrain all the way to the target, as long as the other two conditions hold.
 
 The projectile has arrived when the distance still to go is no more than half its speed per frame, or when it is at ground level. That distance counts only a quarter of the height difference, or none of it for an `Airburst=yes` projectile. A projectile that arrives in the air is moved onto its homing point, unless it is `Airburst=yes`.
@@ -176,9 +181,9 @@ A steered projectile that stops gaining on its target detonates instead of circl
 
 A steered projectile that crosses the height of a bridge deck over a bridge cell, from above or below, ends its flight at deck height.
 
-:::caution[A homing shot that loses its target detonates at the map corner]
-A steered projectile loses its target when that target is destroyed, captured, enters a transport or a structure, or starts to cloak. With nothing to home on, the projectile stops moving and counts as arrived once its speed is 2 leptons a frame or more. Arriving moves it onto its homing point, which is now the coordinate `0,0,0`, the corner of the cell grid outside the playfield. The blast, its explosion and its lighting all happen there, and nothing near the flight path is damaged. An [`Airburst=yes`](/keys/airburst/) projectile, or one already at ground level, goes off where it stands instead.
-:::
+A steered projectile loses its target when that target is destroyed, captured, enters a transport or a structure, or starts cloaking. A target other than a structure is also lost when it finishes cloaking. With nothing to home on, the projectile stops moving, counts as arrived once its speed is 2 leptons a frame or more, and explodes where it stands.
+
+A projectile whose type is [`AS=yes`](/keys/as/) keeps its target when that target's type is [`Underwater=yes`](/keys/underwater/) and it starts or finishes cloaking, so a torpedo keeps steering at a submarine that dives. Every other projectile loses a target that cloaks, whether or not the firer's house senses it.
 
 ## Ballistic flight
 
@@ -232,6 +237,7 @@ This table gathers every way a flight ends, in the order a turn tests them. The 
 | It stands in a raised [firestorm wall](/systems/laser-fences/#projectiles) that does not let it through | Both | Nowhere. The wall consumes it without a blast |
 | A [`High=yes`](/keys/high/#scope-overlaytype) overlay stands in its cell, the projectile is less than 100 leptons above the ground, and it is not [`High=yes`](/keys/high/#scope-bullettype) itself | Both | Where it stands |
 | It is below ground level | Both | Where it stands |
+| It is `Level=yes` and over a cell whose land type is neither `Water` nor `Beach` | Both | Where it stands |
 | It is [`AA=yes`](/keys/aa/) and within 128 leptons of the aircraft, or the airborne jumpjet infantry, it is chasing | Both | Where it stands |
 | Its fuse tripped | Steered, but never a `Dropping=yes` projectile | Where it stands. A trip within 64 leptons of the fuse point moves it onto the target, as described below |
 

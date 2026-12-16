@@ -471,7 +471,7 @@ void BulletClass::AI(void)
 			is_aircraft = true;
 		}
 
-		distance = Projectile_Motion(coord, velocity, target_coord, DirType((Dir256)(IsLaunching == false ? rot : 0)), (bool &)is_aircraft, Class->IsAirburst, Class->IsVeryHigh);
+		distance = Projectile_Motion(coord, velocity, target_coord, DirType((Dir256)(IsLaunching == false ? rot : 0)), (bool &)is_aircraft, Class->IsAirburst, Class->IsVeryHigh, Class->IsLevel);
 		CellClass * cellptr = &Map[coord];
 		TVelocity3D<double> new_velocity = velocity;
 		Velocity = new_velocity;
@@ -487,7 +487,7 @@ void BulletClass::AI(void)
 		if (distance <= half_speed || HeightAGL <= 0) {
 			forced = true;
 			impact = IMPACT_NORMAL;
-			if (HeightAGL > 0 && !Class->IsAirburst) {
+			if (HeightAGL > 0 && !Class->IsAirburst && target_coord != COORD_NONE) {
 				coord = target_coord;
 			}
 		}
@@ -1182,6 +1182,10 @@ bool BulletClass::Is_Forced_To_Explode(Coord & coord) const
 	}
 
 	if (height < 0) {
+		return(true);
+	}
+
+	if (Class->IsLevel && !Is_Surface_Land(cellptr->Land_Type())) {
 		return(true);
 	}
 

@@ -218,7 +218,7 @@ bool BufferIOFileClass::Cache( int size, void * ptr )
 	}
 
 	if (Buffer) {
-		IsAllocated			= true;
+		IsAllocated			= (ptr == NULL);
 		IsDiskOpen			= false;
 		BufferPos			= 0;
 		BufferFilePos		= 0;

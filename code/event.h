@@ -115,6 +115,7 @@ class EventClass
 			GRANT_CONTROL,		// Grant or withdraw shared control of the sender's units.
 			CHAT_PROOF,			// A chat line's fingerprint. Reserved: nothing sends it, and executing it changes nothing.
 			SELECTED,			// The owner selected the object, which springs its tag's "selected by player" event.
+			UNDEPLOY,			// Undeploy a building.
 
 			LAST_EVENT,			// one past the last event
 		};
@@ -324,6 +325,7 @@ class EventClass
 			InvalidGrantHouse,
 			ControlGrantNotAllowed,
 			InvalidProductionCategory,
+			UndeployNotAllowed,
 			Count,
 		};
 
@@ -385,5 +387,6 @@ class EventClass
 		void Execute_NETWORK_REPORT(void);
 		void Execute_GRANT_CONTROL(void);
 		void Execute_SELECTED(void);
+		void Execute_UNDEPLOY(void);
 };
 #pragma pack(pop)

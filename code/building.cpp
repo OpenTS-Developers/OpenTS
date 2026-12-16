@@ -280,7 +280,6 @@ BuildingClass::BuildingClass(BuildingTypeClass const * type, HouseClass * house)
 	IsPoweredOn(true),
 	CloakGeneratorState(CLOAK_SETTLED),
 	CurrentCloakRadius(0),
-	IsSensing(false),
 	TranslucencyLevel(0),
 	Brightness(NORMAL_LIGHT),
 	UpgradeLevel(0),
@@ -288,7 +287,8 @@ BuildingClass::BuildingClass(BuildingTypeClass const * type, HouseClass * house)
 	ProduceCashTimer(0),
 	ProduceCashRemaining(0),
 	IsProduceCashStartupPaid(false),
-	PrimaryCategories(0)
+	PrimaryCategories(0),
+	IsUndeploying(false)
 {
 	Create_ID();
 
@@ -421,7 +421,7 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 		case RADIO_CAN_LOAD:
 			BASECLASS::Receive_Message(from, message, param);
 			if (!House->Is_Ally(from)) return(RADIO_STATIC);
-			if (Mission == MISSION_CONSTRUCTION || Mission == MISSION_DECONSTRUCTION || BState == BSTATE_CONSTRUCTION || (!ScenarioInit && In_Radio_Contact() && Contact_With_Whom() != from)) return(RADIO_NEGATIVE);
+			if (Mission == MISSION_CONSTRUCTION || Mission == MISSION_DECONSTRUCTION || BState == BSTATE_CONSTRUCTION) return(RADIO_NEGATIVE);
 			if (!IsOn) return(RADIO_NEGATIVE);
 			if (Class->IsCanUnitRepair) {
 				if (from->RTTI == RTTI_UNIT || (from->RTTI == RTTI_AIRCRAFT)) {
@@ -432,10 +432,20 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 				return(RADIO_NEGATIVE);
 			}
 			if ((Class->IsArmory || Class->IsHospital) && from->RTTI == RTTI_INFANTRY) {
-				if (Ammo != 0 && Mission != MISSION_REPAIR) {
-					return(RADIO_ROGER);
+				if (Ammo == 0) {
+					return(RADIO_NEGATIVE);
 				}
-				return(RADIO_NEGATIVE);
+
+				auto infantry = from->As_InfantryClass();
+				if (Class->IsArmory && infantry->Veterancy.Is_Elite()) {
+					return(RADIO_NEGATIVE);
+				}
+
+				if (Class->IsHospital && infantry->Strength == infantry->Class->MaxStrength) {
+					return(RADIO_NEGATIVE);
+				}
+
+				return(RADIO_ROGER);
 			}
 			if (Class->IsHelipad) {
 				if (from->What_Am_I() == RTTI_AIRCRAFT) {
@@ -443,6 +453,9 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 				}
 				return(RADIO_NEGATIVE);
 			}
+
+			if (!ScenarioInit && In_Radio_Contact() && Contact_With_Whom() != from) return RADIO_NEGATIVE;
+
 			if (Class->IsDockUnload && from->RTTI == RTTI_UNIT && ((UnitClass *)from)->Class->IsToHarvest &&
 				((UnitClass *)from)->House->Is_Ally(House) && (ScenarioInit || !Cargo.Is_Something_Attached())) {
 				return(RADIO_ROGER);
@@ -480,11 +493,11 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 		case RADIO_DOCKING: {
 			BASECLASS::Receive_Message(from, message, param);
 
-			if (!IsOn) {
-				return(RADIO_NEGATIVE);
-			}
-
 			if (Class->IsCanUnitRepair) {
+				if (!IsOn) {
+					return(RADIO_NEGATIVE);
+				}
+
 				RadioClass * radio = Contact_With_Whom();
 				if (radio != NULL && radio == from) {
 					if (Transmit_Message(RADIO_NEED_REPAIR) == RADIO_NEGATIVE) {
@@ -499,6 +512,10 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 			**	preoccupying task.
 			*/
 			if (Class->IsCanUnitReload) {
+				if (!IsOn) {
+					return(RADIO_NEGATIVE);
+				}
+
 				FootClass * radio = (FootClass *)Contact_With_Whom();
 				if (radio != NULL && radio != from) {
 					if (Transmit_Message(RADIO_ON_DEPOT) == RADIO_ROGER) {
@@ -513,6 +530,18 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 			}
 
 			if (Class->IsHospital || Class->IsArmory) {
+				if (Ammo == 0 || !IsOn) {
+					auto techno = from->As_TechnoClass();
+					techno->Assign_Archive_Target(nullptr);
+
+					if (ArchiveTarget != nullptr) {
+						techno->Assign_Mission(MISSION_MOVE);
+						techno->Assign_Destination(Rally_Point_For(techno));
+					}
+
+					return RADIO_NEGATIVE;
+				}
+
 				if (Contact_With_Whom() != from) {
 					if (Transmit_Message(RADIO_NEED_REPAIR) != RADIO_NEGATIVE) {
 						return(RADIO_ROGER);
@@ -523,6 +552,10 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 					Transmit_Message(RADIO_MOVE_HERE, param);
 				}
 				return(RADIO_ROGER);
+			}
+
+			if (!IsOn) {
+				return(RADIO_NEGATIVE);
 			}
 
 			/*
@@ -2056,6 +2089,7 @@ bool BuildingClass::Unlimbo(Coord const & coord, Dir256 dir)
 		if (Class->HasSpotlight) {
 			BuildingLight = new BuildingLightClass(this);
 		}
+		if (HasOpened) Update_Sensor_Array();
 
 		if (Rule->BuildConst.Is_In_List(Class)) {
 			House->ConYards.Add(this);
@@ -2425,7 +2459,7 @@ ResultType BuildingClass::Take_Damage(int & damage, int distance, WarheadTypeCla
 				!PrimaryWeapon->Bullet->IsAntiAircraft &&
 				(TarCom == NULL || !In_Range(TarCom))) {
 
-				if (source->RTTI != RTTI_AIRCRAFT && (!House->Is_Human_Player() || Rule->IsSmartDefense)) {
+				if (Has_Weapon_That_May_Hit(source) && (!House->Is_Human_Player() || Rule->IsSmartDefense)) {
 					Assign_Target(source);
 				} else {
 
@@ -2505,6 +2539,9 @@ void BuildingClass::Drop_Debris(AbstractClass * source)
 {
 	Cell const * offset;
 	Cell cell;
+
+	// Only the sale can release crew once it starts.
+	if (Mission == MISSION_DECONSTRUCTION && !IsUndeploying) return;
 
 	/*
 	**	Generate random survivors from the destroyed building.
@@ -2671,7 +2708,7 @@ bool BuildingClass::Active_Click_With(ActionType action, Cell const & cell, bool
 	if (action == ACTION_MOVE && Can_Redeploy()) {
 		if (Class->UndeploysInto != NULL) {
 			Assign_Rally_Point(cell);
-			OutList.push_back(EventClass(Owner(), EventClass::SELL, TargetClass(this)));
+			OutList.push_back(EventClass(Owner(), EventClass::UNDEPLOY, TargetClass(this)));
 		}
 		return(true);
 	}
@@ -2903,8 +2940,7 @@ void BuildingClass::Assign_Target(AbstractClass * target)
 			BASECLASS::Assign_Target(target);
 			if (Class->IsTickTank || Class->IsArtillary || Class->IsJuggernaut) {
 				if (!House->Is_Human_Player() && !Is_Immobilized() && Class->UndeploysInto != NULL) {
-					Assign_Mission(MISSION_DECONSTRUCTION);
-					Commence();
+					Undeploy();
 				}
 			}
 			return;
@@ -3649,9 +3685,6 @@ bool BuildingClass::Limbo(void)
 		}
 
 		if (!ScenarioInit) {
-			if (Class->IsSensorArray) {
-				Disable_Sensor_Array();
-			}
 			if (!Considered_Vehicle()) {
 				Release_Base_Area();
 			}
@@ -4003,9 +4036,6 @@ void BuildingClass::Grand_Opening(bool captured)
 			if (Class->IsLaserFencePost) {
 				Toggle_Laser_Fence_Post(false);
 			}
-			if (Class->IsSensorArray) {
-				Enable_Sensor_Array();
-			}
 			if (Class->IsMobileWar) {
 				Toggle_Primary();
 			}
@@ -4021,6 +4051,7 @@ void BuildingClass::Grand_Opening(bool captured)
 		House->IsRecalcNeeded = true;
 
 		HasOpened = true;
+		Update_Sensor_Array();
 
 		/*
 		**	Adjust the owning house according to the power, drain, and Tiberium capacity that
@@ -4119,66 +4150,24 @@ void BuildingClass::Repair(int control)
 }
 
 
-/***********************************************************************************************
- * BuildingClass::Sell_Back -- Controls the sell back (demolish) operation.                    *
- *                                                                                             *
- *    This routine will initiate or stop the sell back process for a building. It is called    *
- *    when the player clicks on a building when the sell mode is active.                       *
- *                                                                                             *
- * INPUT:   control  -- The action to perform. 0 = turn deconstruction off, 1 = deconstruct,   *
- *                      -1 = toggle deconstruction state.                                      *
- *                                                                                             *
- * OUTPUT:  none                                                                               *
- *                                                                                             *
- * WARNINGS:   none                                                                            *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   06/25/1995 JLB : Created.                                                                 *
- *=============================================================================================*/
-void BuildingClass::Sell_Back(int control)
+/// <summary>
+/// Starts a sale unless the building is already deconstructing or has an armed charge.
+/// Without buildup artwork, only a firestorm wall can be sold, and it disappears immediately.
+/// </summary>
+void BuildingClass::Sell_Back()
 {
 	if (HasBuildupData) {
-		bool decon = false;
-		switch (control) {
-			case -1:
-				decon = (Mission != MISSION_DECONSTRUCTION);
-				break;
+		if (Mission == MISSION_DECONSTRUCTION) return;
+		if (IsGoingToBlow) return;
 
-			case 1:
-				if (Mission == MISSION_DECONSTRUCTION) return;
-				if (IsGoingToBlow) return;
-				decon = true;
-				break;
+		Assign_Mission(MISSION_DECONSTRUCTION);
+		Commence();
 
-			case 0:
-				if (Mission != MISSION_DECONSTRUCTION) return;
-				decon = false;
-				break;
-
-			default:
-				break;
-		}
-
-		/*
-		**	At this point, we know that the repair state has changed. Perform
-		**	appropriate action.
-		*/
-		if (decon) {
-			Assign_Mission(MISSION_DECONSTRUCTION);
-			Commence();
-			//if (House->Is_Player_Control()) {
-			//	Clicked_As_Target(PlayerPtr->Class->House);
-			//}
-		}
 		if (House->Is_Player_Control()) {
 			Sound_Effect(Rule->GenericClick);
 		}
 	} else {
 		if (Class->IsFirestormWall) {
-			/// The results of these two calls are discarded.
-			Class->Cost_Of(House);
-			House->Is_Human_Player();
-			//
 			Limbo();
 			Delete_Me();
 		}
@@ -4247,10 +4236,7 @@ ActionType BuildingClass::What_Action(ObjectClass const * object, bool disallow_
 
 	// Offer the attack only where the weapon could take the shot, CTRL key or not.
 	if (action == ACTION_ATTACK && PrimaryWeapon != NULL) {
-		bool engageable = PrimaryWeapon->Bullet->IsAntiGround
-			|| (object->In_Air() && PrimaryWeapon->Bullet->IsAntiAircraft);
-
-		if (!In_Range((ObjectClass *)object, 0) || !engageable) {
+		if (!Has_Weapon_That_May_Hit(object) || !In_Range((ObjectClass *)object)) {
 			action = ACTION_NONE;
 		} else if (Class->IsEMPulseCannon || Class->IsLimpetMine) {
 			action = ACTION_NONE;
@@ -4333,7 +4319,7 @@ ActionType BuildingClass::What_Action(Cell const & cell, bool check_fog, bool di
 	**	is held down.
 	*/
 	if (action == ACTION_ATTACK && PrimaryWeapon != NULL) {
-		if (!PrimaryWeapon->Bullet->IsAntiGround) {
+		if (!Has_Weapon_That_May_Hit(&Map[cell])) {
 			action = ACTION_NONE;
 		} else if (Class->IsEMPulseCannon || Class->IsLimpetMine) {
 			action = ACTION_NONE;
@@ -4706,17 +4692,12 @@ bool BuildingClass::Captured(HouseClass * newowner)
 			CurrentCloakRadius = 1;
 			Cloaking_AI(true);
 		}
-		if (Class->IsSensorArray) {
-			Disable_Sensor_Array();
-		}
+		Disable_Sensors();
 
 		BASECLASS::Captured(newowner);
 
 		if (Class->IsCloakGenerator && Is_Powered_On()) {
 			Enable_Cloak_Generator();
-		}
-		if (Class->IsSensorArray) {
-			Enable_Sensor_Array();
 		}
 
 		oldowner->ToCapture = this;
@@ -5173,23 +5154,9 @@ bool BuildingClass::Can_Be_Undeployed(void)
 }
 
 
-/***********************************************************************************************
- * BuildingClass::Mission_Deconstruction -- Handles building deconstruction.                   *
- *                                                                                             *
- *    This state machine is only used when the building is deconstructing as a result of       *
- *    selling.  When this mission is finished, the building will no longer exist.              *
- *                                                                                             *
- * INPUT:   none                                                                               *
- *                                                                                             *
- * OUTPUT:  Returns with the number of game frames to delay before calling this routine again. *
- *                                                                                             *
- * WARNINGS:   none                                                                            *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   06/25/1995 JLB : Created.                                                                 *
- *   08/13/1995 JLB : Enable selling of units on a repair bay.                                 *
- *   08/20/1995 JLB : Scatters infantry from scattered starting points.                        *
- *=============================================================================================*/
+/// <summary>
+/// Processes a sale or undeployment and returns the delay until the next mission update.
+/// </summary>
 int BuildingClass::Do_MISSION_DECONSTRUCTION(void)
 {
 	int i;
@@ -5223,7 +5190,7 @@ int BuildingClass::Do_MISSION_DECONSTRUCTION(void)
 				TechnoClass * tech = Contact_With_Whom();
 				Transmit_Message(RADIO_OVER_OUT);
 				if (IsOwnedByPlayer) Speak(VOX_UNIT_SOLD);
-				tech->Sell_Back(1);
+				tech->Sell_Back();
 				Assign_Mission(MISSION_GUARD);
 				return(1);
 			}
@@ -5278,12 +5245,7 @@ int BuildingClass::Do_MISSION_DECONSTRUCTION(void)
 			Transmit_Message(RADIO_OVER_OUT);
 			if (!IsTethered) {
 
-				/*
-				**	The crew will evacuate from the building. The number of crew
-				**	members leaving is equal to the unrecovered cost of the building
-				**	divided by 100 (the typical cost of a minigunner infantryman).
-				*/
-				if (ArchiveTarget == NULL && Class->UndeploysInto == NULL) {
+				if (!IsUndeploying) {
 					int count = How_Many_Survivors();
 					bool engineer = false;
 
@@ -5357,17 +5319,9 @@ int BuildingClass::Do_MISSION_DECONSTRUCTION(void)
 			if (IsReadyToCommence) {
 				House->IsRecalcNeeded = true;
 				Assign_Target(NULL);
-				if (IsOwnedByPlayer && Class->UndeploysInto == NULL) Speak(VOX_STRUCTURE_SOLD);
+				if (IsOwnedByPlayer && !IsUndeploying) Speak(VOX_STRUCTURE_SOLD);
 
-				/*
-				**	Construction yards that deconstruct, really just revert back
-				**	to an MCV.
-				*/
-				if (Class->UndeploysInto != NULL &&
-					(Class->Is_Mobile_Deployer() ||
-					Class->Can_Always_Undeploy() ||
-					(Session.Type != GAME_NORMAL && ArchiveTarget != NULL && House->Is_Human_Player() && (Session.Type == GAME_NORMAL || Session.Options.MCVRedeploy)))
-				) {
+				if (IsUndeploying && (!Class->IsConstructionYard || (Session.Type != GAME_NORMAL && Session.Options.MCVRedeploy))) {
 
 					if (Class->IsArtillary && (BarrelPitch.Current() != Class->StartPitch || PrimaryFacing.Current() != Class->StartFace)) {
 						BarrelPitch.Set_Desired(Class->StartPitch);
@@ -5603,7 +5557,7 @@ int BuildingClass::Do_MISSION_ATTACK(void)
 						} else {
 							if (error == FIRE_OK) {
 								Fire_At(TarCom, 0);
-								if (TarCom != nullptr) {
+								if (TarCom != nullptr && Weapon_May_Hit(TarCom, 1)) {
 									Fire_At(TarCom, 1);
 								}
 								Status = SAM_READY;
@@ -5674,8 +5628,10 @@ int BuildingClass::Do_MISSION_ATTACK(void)
 		case FIRE_OK:
 			if (UpgradeLevel != 0 && Upgrades[0] != NULL) {
 				if (Upgrades[0]->Is_Two_Shooter()) {
-					Fire_At(TarCom, 0);
-					if (TarCom != nullptr) {
+					if (Weapon_May_Hit(TarCom, 0)) {
+						Fire_At(TarCom, 0);
+					}
+					if (TarCom != nullptr && Weapon_May_Hit(TarCom, 1)) {
 						Fire_At(TarCom, 1);
 					}
 				}
@@ -5835,8 +5791,7 @@ int BuildingClass::Do_MISSION_REPAIR(void)
 				IsReadyToCommence = false;
 				BuildingStage.Set_Stage(0);
 				BuildingStage.Set_Rate(1);
-				Ammo--;
-				Ammo = std::max(Ammo, 0);
+				Reduce_Ammunition();
 				break;
 
 			case DURING:
@@ -5875,8 +5830,7 @@ int BuildingClass::Do_MISSION_REPAIR(void)
 				IsReadyToCommence = false;
 				BuildingStage.Set_Stage(0);
 				BuildingStage.Set_Rate(1);
-				Ammo--;
-				Ammo = std::max(Ammo, 0);
+				Reduce_Ammunition();
 				break;
 
 			case DURING:
@@ -5992,7 +5946,7 @@ int BuildingClass::Do_MISSION_REPAIR(void)
 							**	sell it back to get some money.
 							*/
 							if (client->IsUseless && !client->House->Is_Human_Player()) {
-								client->Sell_Back(1);
+								client->Sell_Back();
 								Status = INITIAL;
 								IsReadyToCommence = true;
 							} else {
@@ -7679,7 +7633,7 @@ void BuildingClass::Repair_AI(void)
 					Class->ToBuild != RTTI_BUILDINGTYPE &&
 					HealthRatio < Rule->ConditionRed)
 				{
-					Sell_Back(1);
+					Sell_Back();
 				}
 			}
 		}
@@ -9205,7 +9159,6 @@ void BuildingClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(CloakGeneratorState);
 	stream.Serialize(CurrentCloakRadius);
 	stream.Serialize(CloakFieldCells);
-	stream.Serialize(IsSensing);
 	stream.Serialize(TranslucencyLevel);
 	stream.Serialize(Brightness);
 	stream.Serialize(UpgradeLevel);
@@ -9214,6 +9167,7 @@ void BuildingClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(ProduceCashRemaining);
 	stream.Serialize(IsProduceCashStartupPaid);
 	stream.Serialize(PrimaryCategories);
+	stream.Serialize(IsUndeploying);
 }
 
 
@@ -9302,20 +9256,20 @@ void BuildingClass::Compute_CRC(CRCEngine & crc) const
 	for (std::uint8_t cell : CloakFieldCells) {
 		crc((int)cell);
 	}
-	crc(IsSensing);
 	crc(TranslucencyLevel);
 	crc(UpgradeLevel);
 	crc((int)ProduceCashTimer);
 	crc(ProduceCashRemaining);
 	crc(IsProduceCashStartupPaid);
 	crc(int(PrimaryCategories));
+	crc(IsUndeploying);
 }
 
 
 /// <summary>
 /// Determines how visible this building appears.
-/// A cloaked building is hidden outright unless the observer owns it or is sensing the
-/// cell it stands on, and a building part way through cloaking is drawn progressively
+/// A cloaked building is hidden outright unless the observer owns it or is sensing its
+/// center cell, and a building part way through cloaking is drawn progressively
 /// dimmer. Anything not cloaked falls back to the normal object visibility rules.
 /// </summary>
 /// <param name="raw">Should the answer be given for the specified house rather than for
@@ -9328,7 +9282,7 @@ VisualType BuildingClass::Visual_Character(bool raw, HouseClass const * house) c
 		if (TranslucencyLevel > 10) {
 			if (raw) {
 				if (house != NULL) {
-					if (Map[PositionCoord.As_Cell()].Is_Sensed(house)) {
+					if (Map[Center_Coord()].Is_Sensed(house)) {
 						return(VISUAL_SHADOWY);
 					}
 				}
@@ -9354,7 +9308,7 @@ VisualType BuildingClass::Visual_Character(bool raw, HouseClass const * house) c
 /// <summary>
 /// Brings a house's buildings into line with its power supply.
 /// Call this routine whenever the power balance of a house changes. Buildings that need
-/// power have their animations, laser fences and cloak generators started or stopped to
+/// power have their animations, laser fences, sensors and cloak generators started or stopped to
 /// suit, so that a browning out base visibly goes dark.
 /// </summary>
 /// <param name="house">The house whose buildings are to be adjusted.</param>
@@ -9365,6 +9319,7 @@ void Adjust_House_Power(HouseClass * house)
 	for (int i = 0; i < Buildings.Count(); i++) {
 		BuildingClass * bptr = Buildings[i];
 		if (bptr->House == house && bptr->IsActive && !bptr->IsInLimbo) {
+			bptr->Update_Sensor_Array();
 			if (bptr->Class->IsLaserFencePost) {
 				bptr->Toggle_Laser_Fence_Post(false);
 			}
@@ -9441,25 +9396,6 @@ void BuildingClass::Disable_Cloak_Generator(void)
 			CurrentCloakRadius = Class->CloakRadiusInCells;
 		}
 		IsToDisplay = true;
-	}
-}
-
-
-/// <summary>
-/// Asks everything standing in the cell to reconsider cloaking.
-/// Use this routine after the cloak coverage of a cell has changed. Only the mobile
-/// occupants are given the chance; buildings look after their own cloaking.
-/// </summary>
-/// <param name="cellptr">Pointer to the cell whose occupants are to be prompted.</param>
-void Cloak_Cell_Occupiers(CellClass * cellptr)
-{
-	ObjectClass * occupier = cellptr->Cell_Occupier();
-	while (occupier != NULL) {
-		RTTIType rtti = occupier->RTTI;
-		if (rtti == RTTI_UNIT || rtti == RTTI_INFANTRY || rtti == RTTI_AIRCRAFT) {
-			((FootClass *)occupier)->Try_To_Cloak();
-		}
-		occupier = occupier->Next;
 	}
 }
 
@@ -9550,8 +9486,8 @@ void BuildingClass::Cloaking_AI(bool fast)
 				CloakGeneratorState = CLOAK_SETTLED;
 				for (int i = 0; i < Buildings.Count(); i++) {
 					BuildingClass * building = Buildings[i];
-					if (building->IsActive && building->Class->IsSensorArray && building->Is_Powered_On()) {
-						building->Enable_Sensor_Array();
+					if (building->IsActive && building->Class->IsSensorArray && building->IsSensing) {
+						building->Refresh_Sensors();
 					}
 				}
 			} else {
@@ -9567,7 +9503,7 @@ void BuildingClass::Cloaking_AI(bool fast)
 							Cell current = origin + Cell(x, y);
 							CellClass * cellptr = &Map[current];
 							if (Cover_Cloak_Cell(y * width + x, cellptr, true)) {
-								Cloak_Cell_Occupiers(cellptr);
+								cellptr->Cloak_Occupiers();
 								BuildingClass * building = cellptr->Cell_Building();
 								if (building != NULL && building->House->HeapID == houseid) {
 									if (building->Center_Coord().As_Cell() == current) {
@@ -9602,7 +9538,7 @@ void BuildingClass::Cloaking_AI(bool fast)
 						Cell current = origin + Cell(x, y);
 						CellClass * cellptr = &Map[current];
 						if (Cover_Cloak_Cell(y * width + x, cellptr, false)) {
-							Cloak_Cell_Occupiers(cellptr);
+							cellptr->Cloak_Occupiers();
 							BuildingClass * building = cellptr->Cell_Building();
 							if (building != NULL && building->House->HeapID == houseid) {
 								if (building->Center_Coord().As_Cell() == current && !fast) {
@@ -9650,74 +9586,34 @@ bool BuildingClass::Is_Powered_On(void) const
 }
 
 
-/// <summary>
-/// Switches this sensor array off.
-/// The array's coverage is lifted from every cell within its radius, so that cloaked objects
-/// standing there are hidden again unless another array of the house still covers them.
-/// </summary>
-void BuildingClass::Disable_Sensor_Array(void)
+void BuildingClass::Update_Sensor_Array(void)
 {
-	if (!IsSensing) {
-		return;
-	}
+	if (!HasOpened || (!Class->IsSensorArray && Class->SensorsSight <= 0)) return;
 
-	int radius = Class->CloakRadiusInCells;
-	int dist = radius * radius;
-	Cell origin = Center_Coord().As_Cell();
-	for (int y = -radius; y < radius; y++) {
-		for (int x = -radius; x < radius; x++) {
-			Cell newcell = Cell(origin.X + x, origin.Y + y);
-			if (x * x + y * y < dist) {
-				CellClass * cellptr = &Map[newcell];
-				if (cellptr->Remove_Sensor(House)) {
-					Cloak_Cell_Occupiers(cellptr);
-					BuildingClass * building = cellptr->Cell_Building();
-					if (building != NULL && building->House != PlayerPtr) {
-						if (building->Visual_Character() != VISUAL_NORMAL) {
-							building->IsToDisplay = true;
-						}
-					}
-				}
-			}
+	if (IsPoweredOn && Is_Powered_On()) {
+		if (!IsSensing) {
+			Enable_Sensors();
 		}
+	} else {
+		Disable_Sensors();
 	}
-	IsSensing = false;
 }
 
 
-/// <summary>
-/// Switches this sensor array on.
-/// Every cell within the array's radius is marked as sensed by the owning house, which
-/// reveals cloaked objects standing there and forces any cloaked unit in the area to
-/// reconsider whether it can stay hidden. A powered down array does nothing.
-/// </summary>
-void BuildingClass::Enable_Sensor_Array(void)
+int BuildingClass::Sensor_Radius(void) const
 {
-	if (Is_Powered_On()) {
-		bool add = !IsSensing;
-		IsSensing = true;
-		int radius = Class->CloakRadiusInCells;
-		int dist = radius * radius;
-		Cell origin = Center_Coord().As_Cell();
-		for (int y = -radius; y < radius; y++) {
-			for (int x = -radius; x < radius; x++) {
-				Cell newcell = Cell(origin.X + x, origin.Y + y);
-				if (x * x + y * y < dist) {
-					CellClass * cellptr = &Map[newcell];
-					if (add) {
-						cellptr->Add_Sensor(House);
-					}
-					Cloak_Cell_Occupiers(cellptr);
-					BuildingClass * building = cellptr->Cell_Building();
-					if (building != NULL && building->House != PlayerPtr) {
-						if (building->Visual_Character() != VISUAL_NORMAL) {
-							building->IsToDisplay = true;
-						}
-					}
-				}
-			}
-		}
-	}
+	int const radius = BASECLASS::Sensor_Radius();
+	if (radius > 0) return(radius);
+	return(Class->IsSensorArray ? Class->CloakRadiusInCells : 0);
+}
+
+
+// A structure's sensors follow its power as well as its owner.
+void BuildingClass::Set_Owner(HouseClass * newowner)
+{
+	if (IsSensing && House != newowner) Disable_Sensors();
+	BASECLASS::Set_Owner(newowner);
+	if (newowner != nullptr) Update_Sensor_Array();
 }
 
 
@@ -10381,7 +10277,7 @@ void BuildingClass::Sell_All_Upgrades(void)
 		Adjust_House_Power(House);
 		level = UpgradeLevel;
 	}
-	Sell_Back(true);
+	Sell_Back();
 }
 
 
@@ -10795,6 +10691,22 @@ void BuildingClass::Exit_Object_After_Repairs_Done()
 			foot->NearbyObject = NULL;
 		}
 	}
+}
+
+
+/// <summary>
+/// Begins undeployment if the building is eligible, has buildup artwork and has no armed charge.
+/// </summary>
+void BuildingClass::Undeploy()
+{
+	if (!Can_Be_Undeployed()) return;
+	if (!HasBuildupData) return;
+	if (Mission == MISSION_DECONSTRUCTION) return;
+	if (IsGoingToBlow) return;
+
+	IsUndeploying = true;
+	Assign_Mission(MISSION_DECONSTRUCTION);
+	Commence();
 }
 
 
