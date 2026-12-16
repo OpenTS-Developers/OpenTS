@@ -6049,9 +6049,11 @@ int BuildingClass::Do_MISSION_REPAIR(void)
 			case INITIAL:
 				if (Transmit_Message(RADIO_NEED_TO_MOVE) == RADIO_ROGER && Transmit_Message(RADIO_PREPARED) == RADIO_NEGATIVE) {
 					Begin_Mode(BSTATE_ACTIVE);
-					Contact_With_Whom()->Assign_Mission(MISSION_SLEEP);
+					auto techno = Contact_With_Whom();
+					techno->Assign_Mission(MISSION_SLEEP);
 					Status = DURING;
-					return(int(Rule->ReloadRate * TICKS_PER_MINUTE)); //return(1);
+					double reload_rate = techno->TClass->Get_Reload_Rate();
+					return(int(reload_rate * TICKS_PER_MINUTE));
 				}
 				if (In_Radio_Contact()) {
 					Contact_With_Whom()->Advance_Waypoint_Path();
@@ -6092,14 +6094,9 @@ int BuildingClass::Do_MISSION_REPAIR(void)
 						Assign_Mission(MISSION_GUARD);
 						return(1);
 					} else {
-						//fixed pfrac = Saturate(House->Power_Fraction(), 1);
-						//if (pfrac < fixed::_1_2) pfrac = fixed::_1_2;
-						//int time;// = Inverse(pfrac) * Rule->ReloadRate * TICKS_PER_MINUTE;
-//						int time = std::clamp((int)(TICKS_PER_SECOND * Saturate(House->Power_Fraction(), 1)), 0, TICKS_PER_SECOND);
-//						time = (TICKS_PER_SECOND*3) - time;
-						//IsReadyToCommence = false;
-						//return(time);
-						return(int(Rule->ReloadRate * TICKS_PER_MINUTE)); //return(1);
+						auto techno = Contact_With_Whom();
+						double reload_rate = techno->TClass->Get_Reload_Rate();
+						return(int(reload_rate * TICKS_PER_MINUTE));
 					}
 				//}
 				break;

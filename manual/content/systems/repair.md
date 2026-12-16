@@ -234,7 +234,11 @@ A computer house sells a harvester or weeder that has run out of places to harve
 
 ### `UnitReload` is a different service
 
-[`UnitReload=yes`](/keys/unitreload/) makes a building give the docked object one ammunition point per [`ReloadRate`](/keys/reloadrate/) interval, 45 frames at the engine default. It repairs nothing. A helipad needs this flag to rearm the aircraft that land on it.
+A [`UnitReload=yes`](/keys/unitreload/) building rearms docked aircraft one shot at a time. Vehicles use a [separate depot service](/systems/repair/#what-a-depot-does-for-free) with `ManualReload=yes`.
+
+The building waits one [`ReloadRate`](/keys/reloadrate/) interval before each attempt, including the first. The game multiplies the interval in minutes by 900 and drops any fractional frame. The default of `.05` gives 45 frames. If the result is less than one frame, the building tries every frame.
+
+An aircraft with a target gains no more ammunition once it has at least half its [`Ammo`](/keys/ammo/) capacity, rounded down. For example, an aircraft with `Ammo=5` and two shots left gains no ammunition while it has a target.
 
 A building runs only one service. Its service mission checks these flags in order and runs the first one the type sets:
 

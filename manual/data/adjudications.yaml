@@ -292,6 +292,10 @@ Report:
   "AnimTypeClass::Sound": {verdict: distinct}
   "WeaponTypeClass::Sound": {verdict: distinct}
 
+ReloadRate:
+  "TechnoTypeClass::ReloadRate": {verdict: distinct}
+  "RulesClass::ReloadRate": {verdict: distinct}
+
 Scenario:
   "CampaignClass::ScenarioName": {verdict: distinct}
   "ThemeControl::Scenario": {verdict: distinct}
