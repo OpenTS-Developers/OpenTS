@@ -2350,6 +2350,9 @@ class RulesClass
 		 */
 		bool IsCellTagsIgnoreStealth;
 
+		// Campaign repairs also apply to structures outside the base plan.
+		bool IsAIRepairBaseNodes;
+
 		/*
 		 * For each land type, the fraction of full speed each speed type moves at on it, and
 		 * whether it can be built on.
