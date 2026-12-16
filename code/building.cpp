@@ -1974,7 +1974,7 @@ bool BuildingClass::Unlimbo(Coord const & coord, Dir256 dir)
 			return(true);
 		}
 
-		if (Session.Type != GAME_NORMAL && !House->Is_Human_Player() && !House->Class->IsMultiplayPassive) {
+		if (Should_Enable_AI_Repair()) {
 			IsToRepair = true;
 		}
 
@@ -10704,4 +10704,19 @@ void BuildingClass::Undeploy()
 	IsUndeploying = true;
 	Assign_Mission(MISSION_DECONSTRUCTION);
 	Commence();
+}
+
+
+bool BuildingClass::Should_Enable_AI_Repair(void) const
+{
+	if (House->Is_Human_Player()) {
+		return(false);
+	}
+
+	if (Session.Type != GAME_NORMAL) {
+		return(!House->Class->IsMultiplayPassive);
+	}
+
+	// Forced placement by Create Building At also sets ScenarioInit.
+	return(!ScenarioInit && Rule->IsAIRepairBaseNodes);
 }

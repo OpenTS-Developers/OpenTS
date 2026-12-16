@@ -3,6 +3,7 @@ title: Repair and healing
 summary: "Restores structures for credits, services vehicles at a depot, heals infantry at a hospital, and mends objects that repair themselves."
 category: buildings-economy
 keys:
+  - AIRepairBaseNodes
   - Ammo
   - Armory
   - ConditionRed
@@ -314,11 +315,12 @@ The computer decides on each of its buildings in turn. It switches a building's 
 
 The repair then runs as an ordinary [repair tick](#the-repair-tick), paid from the house's money. Outside campaign games every computer house has the maximum IQ, so the first test passes whenever `RepairSell` is at or below [`MaxIQLevels`](/keys/maxiqlevels/).
 
-Three things flag a building for repair:
+A structure gets the repair flag in any of these cases:
 
-- outside campaign games, placing any building of a computer house that is not [`MultiplayPassive=yes`](/keys/multiplaypassive/);
-- a computer MCV deploying into a construction yard;
-- a map record for the structure that flags it for repair.
+- Its `[Structures]` entry on the map enables repair.
+- A computer-controlled vehicle deploys into the structure, as when an MCV deploys into a construction yard.
+- In a campaign, a computer house builds the structure with [`AIRepairBaseNodes=yes`](/keys/airepairbasenodes/). This also covers [Create Building At...](/mapping/actions/taction-create-building-at/) with the force flag set to `0`.
+- Outside campaigns, a computer house places the structure and its country does not have [`MultiplayPassive=yes`](/keys/multiplaypassive/).
 
 After a computer house starts one repair, it waits a random time between `RepairDelay * 225` and `RepairDelay * 1800` frames before it may start another. At the [`RepairDelay`](/keys/repairdelay/) default that is 4 to 36 frames, so a base's repairs start one at a time. A human-controlled house has no waiting time and may start another repair on its next update.
 
