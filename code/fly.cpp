@@ -258,7 +258,9 @@ void FlyLocomotionClass::Move_To(Coord to)
 			} else {
 				DestinationCoord = to;
 
-				if (LinkedTo->TarCom && LinkedTo->Ammo) {
+				AircraftClass const * aircraft = dynamic_cast<AircraftClass const *>(LinkedTo);
+
+				if (aircraft != NULL && LinkedTo->TarCom && (LinkedTo->Ammo || aircraft->ShotsFired > 0)) {
 					DestinationCoord.Z = LinkedTo->TClass->Flight_Level() + Map.Get_Height_GL(to);
 				}
 
@@ -751,7 +753,8 @@ void FlyLocomotionClass::Movement_AI(void)
 	}
 
 	if (!IsElevating && LinkedTo->Strength > 0 && !IsLanding && !IsTakingOff) {
-		if (DestinationCoord.As_Cell() == LinkedTo->Get_Cell() && TargetSpeed == 0.0 && (!LinkedTo->TarCom || !LinkedTo->Ammo)) {
+		AircraftClass const * aircraft = dynamic_cast<AircraftClass const *>(LinkedTo);
+		if (aircraft != NULL && DestinationCoord.As_Cell() == LinkedTo->Get_Cell() && TargetSpeed == 0.0 && (!LinkedTo->TarCom || (LinkedTo->Ammo == 0 && aircraft->ShotsFired == 0))) {
 			Land();
 		}
 	}
@@ -1074,12 +1077,13 @@ bool FlyLocomotionClass::Process_Landing(void)
 int FlyLocomotionClass::Nearing_Target(bool stage_approach, Coord coord)
 {
 	IFlyControl * const flyctrl = dynamic_cast<IFlyControl *>(LinkedTo);
+	auto aircraft = dynamic_cast<AircraftClass const *>(LinkedTo);
 
 	/*
 	 * A strafing aircraft that is over an ammo-bearing attack run should ignore the
 	 * "nearing target" speed staging so that it can blast straight over the target.
 	 */
-	if (flyctrl != NULL && LinkedTo->TarCom != NULL && LinkedTo->Ammo && flyctrl->Is_Strafe()) {
+	if (flyctrl != NULL && LinkedTo->TarCom != NULL && (LinkedTo->Ammo || aircraft->ShotsFired > 0) && flyctrl->Is_Strafe()) {
 		stage_approach = false;
 	}
 
@@ -1124,7 +1128,7 @@ int FlyLocomotionClass::Nearing_Target(bool stage_approach, Coord coord)
 	 */
 	if (dist < CELL_LEPTON && stage_approach && !LinkedTo->TClass->IsHunterSeeker) {
 
-		if (LinkedTo->TarCom != NULL && LinkedTo->Ammo &&
+		if (LinkedTo->TarCom != NULL && (LinkedTo->Ammo || aircraft->ShotsFired > 0) &&
 			(flyctrl == NULL || !flyctrl->Is_Strafe())) {
 
 			if (flyctrl == NULL || !flyctrl->Is_Locked()) {
@@ -1723,11 +1727,12 @@ bool FlyLocomotionClass::Needs_To_Land(void)
 	}
 
 	IFlyControl * const flyctrl = dynamic_cast<IFlyControl *>(LinkedTo);
+	AircraftClass const * aircraft = dynamic_cast<AircraftClass const *>(LinkedTo);
 	if (flyctrl != NULL && !flyctrl->Is_Strafe()) {
 		return(true);
 	}
 
-	if (LinkedTo->Ammo == 0) {
+	if (aircraft != NULL && LinkedTo->Ammo == 0 && aircraft->ShotsFired == 0) {
 		return(true);
 	}
 	return(false);
@@ -1744,10 +1749,12 @@ bool FlyLocomotionClass::Needs_To_Land(void)
 /// <returns>bool; Must the aircraft hold a level straight course?</returns>
 bool FlyLocomotionClass::Is_Locked_To_Straight_Flight(void)
 {
+	AircraftClass const * aircraft = dynamic_cast<AircraftClass const *>(LinkedTo);
+
 	if (DestinationCoord.Z > Map.Get_Height_GL(DestinationCoord) + 120) {
 		return(true);
 	}
-	if (LinkedTo->TarCom != NULL && LinkedTo->Ammo) {
+	if (aircraft != NULL && LinkedTo->TarCom != NULL && (LinkedTo->Ammo || aircraft->ShotsFired > 0)) {
 		return(true);
 	}
 

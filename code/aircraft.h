@@ -149,6 +149,7 @@ class AircraftClass : public FootClass, public IFlyControl
 		virtual BulletClass * Fire_At(AbstractClass * target, int which) override;
 		virtual void Reduce_Ammunition(void) override;
 		bool Crash(TechnoClass * source);
+		int Calculate_Shots_Per_Ammo();
 
 		/*
 		**	AI.
@@ -176,11 +177,11 @@ class AircraftClass : public FootClass, public IFlyControl
 	public:
 
 		/*
-		 * If this aircraft has fired during its current attack run, then this flag will be
-		 * true. The ammunition is deducted when the run ends rather than at each shot, so a
-		 * strafing pass costs one round however many shots it fires.
+		 * The amount of shots that fired in this run by this aircraft.
+		 * Ammo will only be reduced from an aircraft if it's its first shot; it can keep firing
+		 * until it reaches the weapon's Burst count or until the aircraft is interrupted.
 		 */
-		bool IsToSpendAmmo;
+		int ShotsFired;
 
 		/*
 		**	If this is a passenger carrying aircraft then this flag will be set. This is

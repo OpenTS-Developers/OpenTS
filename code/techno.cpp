@@ -3780,7 +3780,14 @@ FireErrorType TechnoClass::Can_Fire(AbstractClass * target, int which) const
 	**	If there is no ammo left, then it can't fire.
 	*/
 	if (!Ammo) {
-		return(FIRE_AMMO);
+		if (RTTI != RTTI_AIRCRAFT) {
+			return(FIRE_AMMO);
+		}
+
+		auto aircraft = dynamic_cast<AircraftClass const *>(this);
+		if (aircraft->ShotsFired == 0) {
+			return (FIRE_AMMO);
+		}
 	}
 
 	/*

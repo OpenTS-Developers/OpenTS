@@ -86,6 +86,7 @@ AircraftTypeClass::AircraftTypeClass(char const * ininame) :
 	IsRotorEquipped(false),
 	IsRotorCustom(false),
 	IsCarryall(false),
+	ShotsPerAmmo(-1),
 	HeapID(AIRCRAFT_NONE)
 {
 	Create_ID();
@@ -272,6 +273,7 @@ bool AircraftTypeClass::Read_INI(CCINIClass const & ini)
 		IsCarryall = ini.Get_Bool(Name(), "Carryall", IsCarryall);
 		IsRotorEquipped = ArtINI.Get_Bool(Graphic_Name(), "Rotors", IsRotorEquipped);
 		IsRotorCustom = ArtINI.Get_Bool(Graphic_Name(), "CustomRotor", IsRotorCustom);
+		ShotsPerAmmo = ini.Get_Int(Name(), "ShotsPerAmmo", ShotsPerAmmo);
 		return(true);
 	}
 	return(false);
@@ -294,6 +296,7 @@ void AircraftTypeClass::Compute_CRC(CRCEngine & crc) const
 	crc(IsRotorEquipped);
 	crc(IsRotorCustom);
 	crc(IsLandable);
+	crc(ShotsPerAmmo);
 }
 
 
@@ -324,6 +327,7 @@ void AircraftTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsRotorEquipped);
 	stream.Serialize(IsRotorCustom);
 	stream.Serialize(IsLandable);
+	stream.Serialize(ShotsPerAmmo);
 }
 
 
