@@ -2228,7 +2228,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 		**	Fire at the target.
 		*/
 		case FIRE_AT_TARGET:
-			if (TarCom == NULL || (ShotsFired == 0 && Ammo == 0)) {
+			if (TarCom == NULL || !Has_Ammo_Remaining()) {
 				Status = RETURN_TO_BASE;
 				return(1);
 			}
@@ -2294,7 +2294,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 					return(normal_delay);
 
 				default:
-					if (!Ammo && ShotsFired == 0) {
+					if (!Has_Ammo_Remaining()) {
 						Status = RETURN_TO_BASE;
 					} else {
 						if (!In_Range(TarCom)) {
@@ -4209,4 +4209,15 @@ int AircraftClass::Calculate_Shots_Per_Ammo()
 	int weapon_burst = Get_Class_Weapon_Data()->Weapon->Burst;
 
 	return default_shots * weapon_burst;
+}
+
+
+/// <summary>
+/// Returns whether this aircraft still has ammunition through its ammo charges or through
+/// the remaining shots that it can still fire in the current volley.
+/// </summary>
+/// <returns>Returns whether the aircraft still has ammunition to fire at a target</returns>
+bool AircraftClass::Has_Ammo_Remaining(void) const
+{
+	return(Ammo > 0 || ShotsFired > 0);
 }

@@ -149,6 +149,7 @@ class AircraftClass : public FootClass, public IFlyControl
 		virtual BulletClass * Fire_At(AbstractClass * target, int which) override;
 		virtual void Reduce_Ammunition(void) override;
 		bool Crash(TechnoClass * source);
+		bool Has_Ammo_Remaining(void) const;
 		int Calculate_Shots_Per_Ammo();
 
 		/*

@@ -3785,7 +3785,7 @@ FireErrorType TechnoClass::Can_Fire(AbstractClass * target, int which) const
 		}
 
 		auto aircraft = dynamic_cast<AircraftClass const *>(this);
-		if (aircraft->ShotsFired == 0) {
+		if (!aircraft->Has_Ammo_Remaining()) {
 			return (FIRE_AMMO);
 		}
 	}
