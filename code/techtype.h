@@ -784,6 +784,9 @@ class TechnoTypeClass : public ObjectTypeClass
 		 */
 		int EliteSightRange;
 
+		// A positive value overrides the global reload interval in minutes.
+		double ReloadRate;
+
 		//--------------------------------------------------------------------
 		TechnoTypeClass(char const * ininame, SpeedType speed);
 		virtual ~TechnoTypeClass() override;
@@ -812,6 +815,7 @@ class TechnoTypeClass : public ObjectTypeClass
 		virtual int Max_Pips(void) const override;
 		bool In_Range(Coord const & coord, AbstractClass * target, WeaponTypeClass * weapon) const;
 		virtual bool Read_INI(CCINIClass const & ini) override;
+		double Get_Reload_Rate() const;
 
 		WeaponDataStruct const * Get_Weapon(int which) const;
 		void Set_Weapon(WeaponDataStruct const & weapon, int which);
