@@ -2176,13 +2176,13 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 
 				if (Is_Strafe()) {
 					if (Planar_Distance(TarCom) < PrimaryWeapon->Range) {
-						Status = Is_Strafe() ? FIRE_AT_TARGET_STRAFE : FIRE_AT_TARGET;
+						Status = FIRE_AT_TARGET;
 						return(1);
 					}
 					Assign_Destination(TarCom);
 				} else {
 					if (!Locomotion->Is_Moving_Now()) {
-						Status = Is_Strafe() ? FIRE_AT_TARGET_STRAFE : FIRE_AT_TARGET;
+						Status = FIRE_AT_TARGET;
 						return(1);
 					}
 				}
@@ -2203,7 +2203,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 					SecondaryFacing.Set_Desired(Direction(TarCom));
 
 					if (distance < 0x0010) {
-						Status = Is_Strafe() ? FIRE_AT_TARGET_STRAFE : FIRE_AT_TARGET;
+						Status = FIRE_AT_TARGET;
 						Assign_Destination(NULL);
 					}
 				} else {
@@ -2221,6 +2221,11 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 		case FIRE_AT_TARGET:
 			if (TarCom == NULL || !Has_Ammo_Remaining()) {
 				Status = RETURN_TO_BASE;
+				return(1);
+			}
+
+			if (Is_Strafe()) {
+				Status = FIRE_AT_TARGET_STRAFE;
 				return(1);
 			}
 
