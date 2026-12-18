@@ -753,8 +753,8 @@ void FlyLocomotionClass::Movement_AI(void)
 	}
 
 	if (!IsElevating && LinkedTo->Strength > 0 && !IsLanding && !IsTakingOff) {
-		AircraftClass const * aircraft = dynamic_cast<AircraftClass const *>(LinkedTo);
-		if (aircraft != NULL && DestinationCoord.As_Cell() == LinkedTo->Get_Cell() && TargetSpeed == 0.0 && (!LinkedTo->TarCom || !aircraft->Has_Ammo_Remaining())) {
+		AircraftClass * aircraft = dynamic_cast<AircraftClass *>(LinkedTo);
+		if (aircraft != NULL && DestinationCoord.As_Cell() == LinkedTo->Get_Cell() && TargetSpeed == 0.0 && (!LinkedTo->TarCom || (!aircraft->Has_Ammo_Remaining() && !aircraft->Should_Continue_Strafe_Pass()))) {
 			Land();
 		}
 	}
@@ -1077,13 +1077,13 @@ bool FlyLocomotionClass::Process_Landing(void)
 int FlyLocomotionClass::Nearing_Target(bool stage_approach, Coord coord)
 {
 	IFlyControl * const flyctrl = dynamic_cast<IFlyControl *>(LinkedTo);
-	auto aircraft = dynamic_cast<AircraftClass const *>(LinkedTo);
+	AircraftClass * aircraft = dynamic_cast<AircraftClass *>(LinkedTo);
 
 	/*
 	 * A strafing aircraft that is over an ammo-bearing attack run should ignore the
 	 * "nearing target" speed staging so that it can blast straight over the target.
 	 */
-	if (flyctrl != NULL && LinkedTo->TarCom != NULL && aircraft->Has_Ammo_Remaining() && flyctrl->Is_Strafe()) {
+	if (flyctrl != NULL && LinkedTo->TarCom != NULL && aircraft != NULL && aircraft->Should_Continue_Strafe_Pass()) {
 		stage_approach = false;
 	}
 
@@ -1727,7 +1727,11 @@ bool FlyLocomotionClass::Needs_To_Land(void)
 	}
 
 	IFlyControl * const flyctrl = dynamic_cast<IFlyControl *>(LinkedTo);
-	AircraftClass const * aircraft = dynamic_cast<AircraftClass const *>(LinkedTo);
+	AircraftClass * aircraft = dynamic_cast<AircraftClass *>(LinkedTo);
+	if (aircraft != NULL && aircraft->Should_Continue_Strafe_Pass()) {
+		return(false);
+	}
+
 	if (flyctrl != NULL && !flyctrl->Is_Strafe()) {
 		return(true);
 	}

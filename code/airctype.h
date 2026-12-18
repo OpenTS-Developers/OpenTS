@@ -58,7 +58,7 @@ class AircraftTypeClass : public TechnoTypeClass
 		 * How many times the aircraft can fire in total before it has to consume the next ammo?
 		 * Negative values use the original game values.
 		 */
-		int ShotsPerAmmo;
+		int Salvo;
 
 		AircraftTypeClass(char const * ininame = NULL);
 		virtual ~AircraftTypeClass(void) override;

@@ -150,7 +150,13 @@ class AircraftClass : public FootClass, public IFlyControl
 		virtual void Reduce_Ammunition(void) override;
 		bool Crash(TechnoClass * source);
 		bool Has_Ammo_Remaining(void) const;
-		int Calculate_Shots_Per_Ammo();
+		bool Should_Continue_Strafe_Pass(void);
+		bool Has_Active_Salvo(void) const;
+		bool Is_Last_Salvo_Shot(void) const;
+		void Start_Salvo(void);
+		void Consume_Salvo_Shot(void);
+		void Clear_Active_Salvo(void);
+		int Calculate_Salvo_Shots();
 
 		/*
 		**	AI.
@@ -182,7 +188,7 @@ class AircraftClass : public FootClass, public IFlyControl
 		 * Ammo will only be reduced from an aircraft if it's its first shot; it can keep firing
 		 * until it reaches the weapon's Burst count or until the aircraft is interrupted.
 		 */
-		int ShotsFired;
+		int SalvoShotsRemaining;
 
 		/*
 		**	If this is a passenger carrying aircraft then this flag will be set. This is
