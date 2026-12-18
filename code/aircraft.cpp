@@ -2123,16 +2123,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 		PICK_ATTACK_LOCATION,
 		FLY_TO_POSITION,
 		FIRE_AT_TARGET,
-
-		/*
-		 * A strafing run is five shots -- the first is fired by FIRE_AT_TARGET, then one
-		 * by each of these states, spaced by the weapon's rate of fire.
-		 */
-		STRAFE_SHOT2,
-		STRAFE_SHOT3,
-		STRAFE_SHOT4,
-		STRAFE_LAST_SHOT,
-
+		FIRE_AT_TARGET_STRAFE,
 		RETURN_TO_BASE
 	};
 
@@ -2185,13 +2176,13 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 
 				if (Is_Strafe()) {
 					if (Planar_Distance(TarCom) < PrimaryWeapon->Range) {
-						Status = FIRE_AT_TARGET;
+						Status = Is_Strafe() ? FIRE_AT_TARGET_STRAFE : FIRE_AT_TARGET;
 						return(1);
 					}
 					Assign_Destination(TarCom);
 				} else {
 					if (!Locomotion->Is_Moving_Now()) {
-						Status = FIRE_AT_TARGET;
+						Status = Is_Strafe() ? FIRE_AT_TARGET_STRAFE : FIRE_AT_TARGET;
 						return(1);
 					}
 				}
@@ -2212,7 +2203,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 					SecondaryFacing.Set_Desired(Direction(TarCom));
 
 					if (distance < 0x0010) {
-						Status = FIRE_AT_TARGET;
+						Status = Is_Strafe() ? FIRE_AT_TARGET_STRAFE : FIRE_AT_TARGET;
 						Assign_Destination(NULL);
 					}
 				} else {
@@ -2233,208 +2224,148 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 				return(1);
 			}
 
-			if (!Is_Strafe()) {
-				PrimaryFacing.Set_Desired(Direction(TarCom));
-				SecondaryFacing.Set_Desired(Direction(TarCom));
-			}
+			PrimaryFacing.Set_Desired(Direction(TarCom));
+			SecondaryFacing.Set_Desired(Direction(TarCom));
+
 			switch (Can_Fire(TarCom, 0)) {
-				case FIRE_CLOAKED:
-					Do_Uncloak();
-					return(ShotsFired == 0 ? 1 : normal_delay);
+			case FIRE_CLOAKED:
+				Do_Uncloak();
+				return (ShotsFired == 0 ? 1 : normal_delay);
 
-				case FIRE_REARM:
-					return(ShotsFired == 0 ? 1 : normal_delay);
+			case FIRE_REARM:
+				return (ShotsFired == 0 ? 1 : normal_delay);
 
-				case FIRE_FACING:
-					if (In_Range(TarCom) && !Is_Strafe()) {
-						Status = Rule->IsCurleyShuffle ? PICK_ATTACK_LOCATION : FIRE_AT_TARGET;
-					} else {
+			case FIRE_FACING:
+				if (!In_Range(TarCom) || Rule->IsCurleyShuffle) {
+					Status = PICK_ATTACK_LOCATION;
+				}
+				return (ShotsFired == 0 ? 1 : normal_delay);
+
+			case FIRE_OK:
+				if (In_Range(TarCom, 0)) {
+					Fire_At(TarCom, 0);
+
+					if (ShotsFired == 0) {
+						if (Ammo > 0) {
+							Ammo--;
+						}
+					}
+
+					ShotsFired++;
+				}
+
+				if (TarCom != nullptr) {
+					Map[TarCom->Center_Coord()].Incoming(PositionCoord, true);
+				}
+
+				if (ShotsFired == Calculate_Shots_Per_Ammo()) {
+					ShotsFired = 0;
+
+					if (Rule->IsCurleyShuffle) {
 						Status = PICK_ATTACK_LOCATION;
 					}
-					if (Is_Strafe()) {
-						return(45);
+				}
+
+				if (ShotsFired == 1) {
+					return (1);
+				}
+
+				return (normal_delay);
+
+			default:
+				if (!Has_Ammo_Remaining()) {
+					Status = RETURN_TO_BASE;
+				} else {
+					if (!In_Range(TarCom) || Rule->IsCurleyShuffle) {
+						Status = PICK_ATTACK_LOCATION;
 					}
-					return (ShotsFired == 0 ? 1 : normal_delay);
+				}
+
+				return (ShotsFired == 0 ? 1 : normal_delay);
+			}
+			return (normal_delay);
+
+		/*
+		**	Fire at the target through a strafing attack.
+		*/
+		case FIRE_AT_TARGET_STRAFE: {		
+			if (TarCom == NULL || !Has_Ammo_Remaining()) {
+				Status = RETURN_TO_BASE;
+				return (1);
+			}
+
+			bool incremented_shots = false;
+
+			switch (Can_Fire(TarCom, 0)) {
+				case FIRE_CLOAKED:
+					if (ShotsFired == 0) {
+						Do_Uncloak();
+						return(1);
+					}
+					break;
+
+				case FIRE_FACING:
+					if (ShotsFired == 0) {
+						Status = PICK_ATTACK_LOCATION;
+						return (45);
+					}
+					break;
 
 				case FIRE_OK:
-					if (In_Range(TarCom, 0)) {
-						Fire_At(TarCom, 0);
+					break;
 
-						if (ShotsFired == 0) {
-							if (Ammo > 0) {
-								Ammo--;
-							}
-						}
-
-						ShotsFired++;
-					}
-
-					if (TarCom != nullptr) {
-						Map[TarCom->Center_Coord()].Incoming(PositionCoord, true);
-						if (Is_Strafe()) {
-							Status = STRAFE_SHOT2;
-							IsLockedStraight = true;
-						}
-					}
-
-					if (ShotsFired == Calculate_Shots_Per_Ammo()) {
-						ShotsFired = 0;
-
-						if (Is_Strafe() || Rule->IsCurleyShuffle) {
-							Status = PICK_ATTACK_LOCATION;
-						}
-
-						return(normal_delay);
-					}
-
-					if (ShotsFired == 1) {
+				case FIRE_RANGE:
+					if (ShotsFired == 0) {
 						return(1);
 					}
 
-					return(normal_delay);
+					ShotsFired++;
+					incremented_shots = true;
+					break;
 
 				default:
 					if (!Has_Ammo_Remaining()) {
 						Status = RETURN_TO_BASE;
-					} else {
-						if (!In_Range(TarCom)) {
-							Status = PICK_ATTACK_LOCATION;
-						} else {
-							Status = Rule->IsCurleyShuffle ? PICK_ATTACK_LOCATION : FIRE_AT_TARGET;
-						}
-					}
-					return(ShotsFired == 0 ? 1 : normal_delay);
-			}
-			return(normal_delay);
-
-		case STRAFE_SHOT2:
-			if (TarCom == NULL) {
-				Status = RETURN_TO_BASE;
-				return(1);
-			}
-			switch (Can_Fire(TarCom, 0)) {
-				case FIRE_OK:
-				case FIRE_FACING:
-				case FIRE_CLOAKED:
-					break;
-
-				case FIRE_RANGE:
-					Assign_Destination(TarCom);
-					break;
-
-				default:
-					if (!Ammo) {
-						Status = RETURN_TO_BASE;
 						IsLockedStraight = false;
 					}
-					return(1);
-			}
+					return (1);
+				}
+
 			if (In_Range(TarCom, 0)) {
 				Fire_At(TarCom, 0);
+
+				if (ShotsFired == 0) {
+					if (Ammo > 0) {
+						Ammo--;
+					}
+				}
+
+				if (!incremented_shots) {
+					ShotsFired++;
+					incremented_shots = true;
+				}
+			}
+
+			if (ShotsFired > 0 && !incremented_shots) {
+				ShotsFired++;
 			}
 
 			if (TarCom != nullptr) {
 				Map[TarCom->Center_Coord()].Incoming(PositionCoord, true);
-				Assign_Destination(TarCom);
-				Status = STRAFE_SHOT3;
-			}
-			return(PrimaryWeapon->ROF);
+				IsLockedStraight = true;
 
-		case STRAFE_SHOT3:
-			if (TarCom == NULL) {
-				Status = RETURN_TO_BASE;
-				return(1);
-			}
-			switch (Can_Fire(TarCom, 0)) {
-				case FIRE_OK:
-				case FIRE_FACING:
-				case FIRE_CLOAKED:
-					break;
-
-				case FIRE_RANGE:
+				if (ShotsFired > 1 && ShotsFired < (Calculate_Shots_Per_Ammo())) {
 					Assign_Destination(TarCom);
-					break;
-
-				default:
-					if (!Ammo) {
-						Status = RETURN_TO_BASE;
-						IsLockedStraight = false;
-					}
-					return(1);
-			}
-			if (In_Range(TarCom, 0)) {
-				Fire_At(TarCom, 0);
+				}
 			}
 
-			if (TarCom != nullptr) {
-				Map[TarCom->Center_Coord()].Incoming(PositionCoord, true);
-				Assign_Destination(TarCom);
-				Status = STRAFE_SHOT4;
+			if (ShotsFired == Calculate_Shots_Per_Ammo()) {
+				Status = FLY_TO_POSITION;
+				return((PrimaryWeapon->Range + 4 * CELL_LEPTON) / Class->MaxSpeed);
 			}
+
 			return(PrimaryWeapon->ROF);
-
-		case STRAFE_SHOT4:
-			if (TarCom == NULL) {
-				Status = RETURN_TO_BASE;
-				return(1);
-			}
-			switch (Can_Fire(TarCom, 0)) {
-				case FIRE_OK:
-				case FIRE_FACING:
-				case FIRE_CLOAKED:
-					break;
-
-				case FIRE_RANGE:
-					Assign_Destination(TarCom);
-					break;
-
-				default:
-					if (!Ammo) {
-						Status = RETURN_TO_BASE;
-						IsLockedStraight = false;
-					}
-					return(1);
-			}
-			if (In_Range(TarCom, 0)) {
-				Fire_At(TarCom, 0);
-			}
-
-			if (TarCom != nullptr) {
-				Map[TarCom->Center_Coord()].Incoming(PositionCoord, true);
-				Assign_Destination(TarCom);
-				Status = STRAFE_LAST_SHOT;
-			}
-			return(PrimaryWeapon->ROF);
-
-		case STRAFE_LAST_SHOT:
-			if (TarCom == NULL) {
-				Status = RETURN_TO_BASE;
-				return(1);
-			}
-			switch (Can_Fire(TarCom, 0)) {
-				case FIRE_OK:
-				case FIRE_FACING:
-				case FIRE_RANGE:
-				case FIRE_CLOAKED:
-					if (In_Range(TarCom, 0)) {
-						Fire_At(TarCom, 0);
-					}
-
-					if (TarCom != nullptr) {
-						Map[TarCom->Center_Coord()].Incoming(PositionCoord, true);
-					}
-
-					Status = FLY_TO_POSITION;
-					return((PrimaryWeapon->Range + 4 * CELL_LEPTON) / Class->MaxSpeed);
-
-				default:
-					if (!Ammo) {
-						Status = RETURN_TO_BASE;
-						IsLockedStraight = false;
-					}
-					break;
-			}
-			return(1);
+		}
 
 		/*
 		**	Fly back to landing spot.
