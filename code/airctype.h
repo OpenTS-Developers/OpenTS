@@ -56,7 +56,7 @@ class AircraftTypeClass : public TechnoTypeClass
 
 		/*
 		 * How many times the aircraft can fire in total before it has to consume the next ammo?
-		 * Negative values use the original game values.
+		 * Negative values use the original defaults.
 		 */
 		int Salvo;
 

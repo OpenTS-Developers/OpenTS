@@ -2154,7 +2154,6 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 
 			if (TarCom == NULL || Ammo == 0) {
 				Status = RETURN_TO_BASE;
-				break;
 			} else {
 				Assign_Destination(Good_Fire_Location(TarCom));
 				if (NavCom != NULL) {
@@ -2251,7 +2250,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 						Start_Salvo();
 					}
 					Fire_At(TarCom, 0);
-					Consume_Salvo_Shot();					
+					Consume_Salvo_Shot();
 
 					if (TarCom != nullptr) {
 						Map[TarCom->Center_Coord()].Incoming(PositionCoord, true);
@@ -2267,7 +2266,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 						return(1);
 					}
 
-					return (normal_delay);
+					return(normal_delay);
 
 				default:
 					if (!Has_Ammo_Remaining()) {
@@ -2279,7 +2278,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 					}
 					return(!Has_Active_Salvo() ? 1 : normal_delay);
 			}
-			return (normal_delay);
+			return(normal_delay);
 
 		/*
 		**	Fire at the target through a strafing attack.
@@ -4094,6 +4093,7 @@ DirType AircraftClass::Turret_Facing(void) const
 	return(SecondaryFacing.Current());
 }
 
+
 /***********************************************************************************************
  * AircraftClass::Class_Of -- Fetches a reference to the class type for this object.           *
  *                                                                                             *
@@ -4124,7 +4124,7 @@ ObjectTypeClass const * AircraftClass::Class_Of(void) const
 /// 6 times (2x3) before consuming its next ammo charge.
 /// </summary>
 /// <returns>How many shots can the aircraft fire before needing to consume another ammo charge</returns>
-int AircraftClass::Calculate_Salvo_Shots()
+int AircraftClass::Calculate_Salvo_Shots(void)
 {
 	if (Class->Salvo > 0) {
 		return Class->Salvo;

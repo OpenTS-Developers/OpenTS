@@ -1763,7 +1763,7 @@ void TeamClass::Coordinate_Attack(void)
 					unit->Assign_Target(Target);
 				}
 
-				if (unit->RTTI != RTTI_AIRCRAFT || unit->PrimaryWeapon == NULL || static_cast<AircraftClass const *>(unit)->Has_Ammo_Remaining()) {
+				if (unit->RTTI != RTTI_AIRCRAFT || unit->PrimaryWeapon == NULL || unit->As_AircraftClass()->Has_Ammo_Remaining()) {
 					has_attacker = true;
 					has_engaging_member = has_engaging_member || engages;
 				}
