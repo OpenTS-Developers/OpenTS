@@ -54,6 +54,12 @@ class AircraftTypeClass : public TechnoTypeClass
 		*/
 		bool IsLandable;
 
+		/*
+		 * How many times the aircraft can fire in total before it has to consume the next ammo?
+		 * Negative values use the original defaults.
+		 */
+		int Salvo;
+
 		AircraftTypeClass(char const * ininame = NULL);
 		virtual ~AircraftTypeClass(void) override;
 

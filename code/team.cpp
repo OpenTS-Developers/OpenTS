@@ -1042,7 +1042,7 @@ bool TeamClass::Can_Add(FootClass * obj, int & typeindex) const
 	/*
 	**	Aircraft that have no ammo for their weapons cannot be recruited into a team.
 	*/
-	if (obj->RTTI == RTTI_AIRCRAFT && obj->PrimaryWeapon != NULL && !obj->Ammo) {
+	if (obj->RTTI == RTTI_AIRCRAFT && obj->PrimaryWeapon != NULL && !obj->As_AircraftClass()->Has_Ammo_Remaining()) {
 		return(false);
 	}
 
@@ -1763,7 +1763,7 @@ void TeamClass::Coordinate_Attack(void)
 					unit->Assign_Target(Target);
 				}
 
-				if (unit->RTTI != RTTI_AIRCRAFT || unit->PrimaryWeapon == NULL || unit->Ammo > 0) {
+				if (unit->RTTI != RTTI_AIRCRAFT || unit->PrimaryWeapon == NULL || unit->As_AircraftClass()->Has_Ammo_Remaining()) {
 					has_attacker = true;
 					has_engaging_member = has_engaging_member || engages;
 				}
@@ -3948,17 +3948,25 @@ void TeamClass::TMission_TALK_BUBBLE(TeamMissionClass * mission, bool first_time
 /// <returns>bool; Is at least one member of the team still armed?</returns>
 bool TeamClass::Ammo_Check(void) const
 {
-	bool r = false;
-
 	FootClass *unit = Member;
 	while (unit != NULL) {
-		if (unit->TClass->MaxAmmo <= 0 || unit->Ammo > 0) {
-			r = true;
-			break;
+		if (unit->TClass->MaxAmmo <= 0) {
+			return(true);
+		}
+
+		if (unit->RTTI != RTTI_AIRCRAFT) {
+			if (unit->Ammo > 0) {
+				return(true);
+			}
+		} else {
+			auto aircraft = unit->As_AircraftClass();
+			if (aircraft->Has_Ammo_Remaining()) {
+				return(true);
+			}
 		}
 		unit = unit->Member;
 	}
-	return(r);
+	return(false);
 }
 
 

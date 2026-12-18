@@ -207,7 +207,7 @@ bool Counts_As_Civ_Evac(ObjectClass const * candidate)
  *=============================================================================================*/
 AircraftClass::AircraftClass(AircraftTypeClass const * type, HouseClass * house) :
 	BASECLASS(house),
-	IsToSpendAmmo(false),
+	SalvoShotsRemaining(0),
 	Class((AircraftTypeClass *)type),
 	Passenger(false),
 	IsLockedStraight(false),
@@ -609,10 +609,9 @@ void AircraftClass::AI(void)
 		Commence();
 	}
 
-	if (IsToSpendAmmo) {
+	if (Has_Active_Salvo()) {
 		if (CurrentMission != MISSION_ATTACK) {
-			IsToSpendAmmo = false;
-			Ammo--;
+			Clear_Active_Salvo();
 		}
 	}
 
@@ -1800,7 +1799,7 @@ bool AircraftClass::Enter_Idle_Mode(bool initial, bool resume_waypoint)
 							*/
 							BuildingClass * building = NULL;
 							for (int i = 0; i < Class->Dock.Count(); i++) {
-								building = Find_Docking_Bay(Class->Dock[i], false, false);
+								building = Find_Docking_Bay(Class->Dock[i], false, true);
 								if (building) break;
 							}
 							Assign_Destination(NULL);
@@ -2122,22 +2121,14 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 	enum {
 		VALIDATE_AZ,
 		PICK_ATTACK_LOCATION,
-		TAKE_OFF,
 		FLY_TO_POSITION,
 		FIRE_AT_TARGET,
-		FIRE_AT_TARGET2,
-
-		/*
-		 * A strafing run is five shots -- the first is fired by FIRE_AT_TARGET, then one
-		 * by each of these states, spaced by the weapon's rate of fire.
-		 */
-		STRAFE_SHOT2,
-		STRAFE_SHOT3,
-		STRAFE_SHOT4,
-		STRAFE_LAST_SHOT,
-
+		FIRE_AT_TARGET_STRAFE,
 		RETURN_TO_BASE
 	};
+
+	int normal_delay = Current_Mission_Control().Normal_Delay() + Random_Pick(0, 2);
+
 	switch (Status) {
 
 		/*
@@ -2145,6 +2136,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 		*/
 		case VALIDATE_AZ:
 			IsLockedStraight = false;
+			Clear_Active_Salvo();
 
 			if (TarCom == NULL) {
 				Status = RETURN_TO_BASE;
@@ -2158,11 +2150,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 		*/
 		case PICK_ATTACK_LOCATION:
 			IsLockedStraight = false;
-
-			if (IsToSpendAmmo) {
-				IsToSpendAmmo = false;
-				Ammo--;
-			}
+			Clear_Active_Salvo();
 
 			if (TarCom == NULL || Ammo == 0) {
 				Status = RETURN_TO_BASE;
@@ -2176,48 +2164,12 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 			}
 			break;
 
-#if OBSOLETE
-		/*
-		**	Take off (if necessary).
-		*/
-		case TAKE_OFF:
-			if (TarCom == NULL) {
-				Status = RETURN_TO_BASE;
-			} else {
-				if (Process_Take_Off()) {
-					Status = FLY_TO_POSITION;
-
-					/*
-					**	Break off radio contact with the helipad it is taking off from.
-					*/
-					if (In_Radio_Contact() && Map[Coord].Cell_Building() == Contact_With_Whom()) {
-						Transmit_Message(RADIO_OVER_OUT);
-					}
-
-					/*
-					**	Start flying toward the destination by skewing at first.
-					**	As the flight progresses, the body will rotate to face
-					**	the direction of travel.
-					*/
-					int diff = SecondaryFacing.Difference(Direction(NavCom));
-					diff = Bound(diff, -DIR_STEP_2, DIR_STEP_2);
-					PrimaryFacing = Dir256((int)SecondaryFacing.Current()+diff);
-				}
-				return(1);
-			}
-			break;
-#endif
-
 		/*
 		**	Fly to attack location.
 		*/
 		case FLY_TO_POSITION:
-
-			if (IsToSpendAmmo) {
-				IsToSpendAmmo = false;
-				Ammo--;
-			}
 			IsLockedStraight = false;
+			Clear_Active_Salvo();
 
 			if (TarCom != NULL && Ammo) {
 
@@ -2266,260 +2218,147 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 		**	Fire at the target.
 		*/
 		case FIRE_AT_TARGET:
-			if (TarCom == NULL || Ammo == 0) {
+			if (TarCom == NULL || !Has_Ammo_Remaining()) {
 				Status = RETURN_TO_BASE;
 				return(1);
 			}
 
-			if (!Is_Strafe()) {
-				PrimaryFacing.Set_Desired(Direction(TarCom));
-				SecondaryFacing.Set_Desired(Direction(TarCom));
-			}
-			switch (Can_Fire(TarCom, 0)) {
-				case FIRE_CLOAKED:
-					Do_Uncloak();
-					break;
-
-				case FIRE_REARM:
-					break;
-
-				case FIRE_FACING:
-					if (!Ammo) {
-						Status = RETURN_TO_BASE;
-					} else {
-						if (In_Range(TarCom) && !Is_Strafe()) {
-							Status = Rule->IsCurleyShuffle ? PICK_ATTACK_LOCATION : FIRE_AT_TARGET;
-						} else {
-							Status = PICK_ATTACK_LOCATION;
-						}
-						if (Is_Strafe()) {
-							return(45);
-						}
-					}
-					break;
-
-				case FIRE_OK:
-					IsToSpendAmmo = true;
-					if (In_Range(TarCom, 0)) {
-						Fire_At(TarCom, 0);
-					}
-
-					if (TarCom != nullptr) {
-						Map[TarCom->Center_Coord()].Incoming(PositionCoord, true);
-						if (Is_Strafe()) {
-							Status = STRAFE_SHOT2;
-							IsLockedStraight = true;
-						} else {
-							Status = FIRE_AT_TARGET2;
-							break;
-						}
-					}
-					return(PrimaryWeapon->ROF);
-
-				default:
-					if (!Ammo) {
-						Status = RETURN_TO_BASE;
-					} else {
-						if (!Is_Strafe()) {
-							Status = FIRE_AT_TARGET2;
-						}
-					}
-					break;
-			}
-			return(1);
-
-		/*
-		**	Fire at the target.
-		*/
-		case FIRE_AT_TARGET2:
-			if (TarCom == NULL) {
-				Status = RETURN_TO_BASE;
+			if (Is_Strafe()) {
+				Status = FIRE_AT_TARGET_STRAFE;
 				return(1);
 			}
 
 			PrimaryFacing.Set_Desired(Direction(TarCom));
 			SecondaryFacing.Set_Desired(Direction(TarCom));
+
 			switch (Can_Fire(TarCom, 0)) {
 				case FIRE_CLOAKED:
 					Do_Uncloak();
-					break;
+					return (!Has_Active_Salvo() ? 1 : normal_delay);
 
 				case FIRE_REARM:
-					break;
+					return (!Has_Active_Salvo() ? 1 : normal_delay);
 
 				case FIRE_FACING:
-					if (!Ammo) {
-						Status = RETURN_TO_BASE;
-					} else {
-						if (In_Range(TarCom) && !Is_Strafe()) {
-							Status = Rule->IsCurleyShuffle ? PICK_ATTACK_LOCATION : FIRE_AT_TARGET;
-						} else {
-							Status = PICK_ATTACK_LOCATION;
-						}
-						if (Is_Strafe()) {
-							return(45);
-						}
+					if (!In_Range(TarCom) || Rule->IsCurleyShuffle) {
+						Status = PICK_ATTACK_LOCATION;
 					}
-					break;
+					return (!Has_Active_Salvo() ? 1 : normal_delay);
 
 				case FIRE_OK:
-					if (In_Range(TarCom, 0)) {
-						Fire_At(TarCom, 0);
+					if (!Has_Active_Salvo()) {
+						Start_Salvo();
 					}
+					Fire_At(TarCom, 0);
+					Consume_Salvo_Shot();
 
 					if (TarCom != nullptr) {
 						Map[TarCom->Center_Coord()].Incoming(PositionCoord, true);
 					}
 
-					if (Ammo) {
-						Status = Rule->IsCurleyShuffle ? PICK_ATTACK_LOCATION : FIRE_AT_TARGET;
-					} else {
-						Status = RETURN_TO_BASE;
-					}
-					break;
-
-				default:
-					if (!Ammo) {
-						Status = RETURN_TO_BASE;
-					} else {
-						if (!In_Range(TarCom)) {
+					if (!Has_Active_Salvo()) {
+						if (Rule->IsCurleyShuffle) {
 							Status = PICK_ATTACK_LOCATION;
-						} else {
-							Status = Rule->IsCurleyShuffle ? PICK_ATTACK_LOCATION : FIRE_AT_TARGET;
 						}
 					}
-					break;
-			}
-			break;
 
-		case STRAFE_SHOT2:
-			if (TarCom == NULL) {
+					if (Calculate_Salvo_Shots() > 1 && SalvoShotsRemaining == Calculate_Salvo_Shots() - 1) {
+						return(1);
+					}
+
+					return(normal_delay);
+
+				default:
+					if (!Has_Ammo_Remaining()) {
+						Status = RETURN_TO_BASE;
+					} else {
+						if (!In_Range(TarCom) || Rule->IsCurleyShuffle) {
+							Status = PICK_ATTACK_LOCATION;
+						}
+					}
+					return(!Has_Active_Salvo() ? 1 : normal_delay);
+			}
+			return(normal_delay);
+
+		/*
+		**	Fire at the target through a strafing attack.
+		*/
+		case FIRE_AT_TARGET_STRAFE: {
+			if (TarCom == NULL || !Has_Ammo_Remaining()) {
 				Status = RETURN_TO_BASE;
 				return(1);
 			}
+
+			bool salvo_consumed = false;
+
 			switch (Can_Fire(TarCom, 0)) {
-				case FIRE_OK:
-				case FIRE_FACING:
 				case FIRE_CLOAKED:
+					if (!Has_Active_Salvo()) {
+						Do_Uncloak();
+						return(1);
+					}
+					break;
+
+				case FIRE_FACING:
+					if (!Has_Active_Salvo()) {
+						Status = PICK_ATTACK_LOCATION;
+						return(45);
+					}
+					break;
+
+				case FIRE_OK:
 					break;
 
 				case FIRE_RANGE:
-					Assign_Destination(TarCom);
+					if (!Has_Active_Salvo()) {
+						return(1);
+					}
+
+					Consume_Salvo_Shot();
+					salvo_consumed = true;
 					break;
 
 				default:
-					if (!Ammo) {
+					if (!Has_Ammo_Remaining()) {
 						Status = RETURN_TO_BASE;
 						IsLockedStraight = false;
 					}
 					return(1);
-			}
+				}
+
 			if (In_Range(TarCom, 0)) {
+				if (!Has_Active_Salvo()) {
+					Start_Salvo();
+				}
 				Fire_At(TarCom, 0);
+
+				if (!salvo_consumed) {
+					Consume_Salvo_Shot();
+					salvo_consumed = true;
+				}
+			}
+
+			if (Has_Active_Salvo() && !salvo_consumed) {
+				Consume_Salvo_Shot();
+				salvo_consumed = true;
 			}
 
 			if (TarCom != nullptr) {
 				Map[TarCom->Center_Coord()].Incoming(PositionCoord, true);
-				Assign_Destination(TarCom);
-				Status = STRAFE_SHOT3;
-			}
-			return(PrimaryWeapon->ROF);
+				IsLockedStraight = true;
 
-		case STRAFE_SHOT3:
-			if (TarCom == NULL) {
-				Status = RETURN_TO_BASE;
-				return(1);
-			}
-			switch (Can_Fire(TarCom, 0)) {
-				case FIRE_OK:
-				case FIRE_FACING:
-				case FIRE_CLOAKED:
-					break;
-
-				case FIRE_RANGE:
+				if (SalvoShotsRemaining > 0 && SalvoShotsRemaining < (Calculate_Salvo_Shots() - 1)) {
 					Assign_Destination(TarCom);
-					break;
-
-				default:
-					if (!Ammo) {
-						Status = RETURN_TO_BASE;
-						IsLockedStraight = false;
-					}
-					return(1);
-			}
-			if (In_Range(TarCom, 0)) {
-				Fire_At(TarCom, 0);
+				}
 			}
 
-			if (TarCom != nullptr) {
-				Map[TarCom->Center_Coord()].Incoming(PositionCoord, true);
-				Assign_Destination(TarCom);
-				Status = STRAFE_SHOT4;
+			if (!Has_Active_Salvo() && salvo_consumed) {
+				Status = FLY_TO_POSITION;
+				return((PrimaryWeapon->Range + 4 * CELL_LEPTON) / Class->MaxSpeed);
 			}
+
 			return(PrimaryWeapon->ROF);
-
-		case STRAFE_SHOT4:
-			if (TarCom == NULL) {
-				Status = RETURN_TO_BASE;
-				return(1);
-			}
-			switch (Can_Fire(TarCom, 0)) {
-				case FIRE_OK:
-				case FIRE_FACING:
-				case FIRE_CLOAKED:
-					break;
-
-				case FIRE_RANGE:
-					Assign_Destination(TarCom);
-					break;
-
-				default:
-					if (!Ammo) {
-						Status = RETURN_TO_BASE;
-						IsLockedStraight = false;
-					}
-					return(1);
-			}
-			if (In_Range(TarCom, 0)) {
-				Fire_At(TarCom, 0);
-			}
-
-			if (TarCom != nullptr) {
-				Map[TarCom->Center_Coord()].Incoming(PositionCoord, true);
-				Assign_Destination(TarCom);
-				Status = STRAFE_LAST_SHOT;
-			}
-			return(PrimaryWeapon->ROF);
-
-		case STRAFE_LAST_SHOT:
-			if (TarCom == NULL) {
-				Status = RETURN_TO_BASE;
-				return(1);
-			}
-			switch (Can_Fire(TarCom, 0)) {
-				case FIRE_OK:
-				case FIRE_FACING:
-				case FIRE_RANGE:
-				case FIRE_CLOAKED:
-					if (In_Range(TarCom, 0)) {
-						Fire_At(TarCom, 0);
-					}
-
-					if (TarCom != nullptr) {
-						Map[TarCom->Center_Coord()].Incoming(PositionCoord, true);
-					}
-
-					Status = FLY_TO_POSITION;
-					return((PrimaryWeapon->Range + 4 * CELL_LEPTON) / Class->MaxSpeed);
-
-				default:
-					if (!Ammo) {
-						Status = RETURN_TO_BASE;
-						IsLockedStraight = false;
-					}
-					break;
-			}
-			return(1);
+		}
 
 		/*
 		**	Fly back to landing spot.
@@ -2527,11 +2366,8 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 		case RETURN_TO_BASE:
 
 			IsLockedStraight = false;
-
-			if (IsToSpendAmmo) {
-				IsToSpendAmmo = false;
-				Ammo--;
-			}
+			Clear_Active_Salvo();
+			
 			/*
 			**	Break off of firing at the target if there is no more
 			**	point in attacking it this mission. The player will
@@ -2544,10 +2380,8 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 			} else if (TarCom != NULL) {
 				Status = PICK_ATTACK_LOCATION;
 				return(1);
-			}
-
-			IsLockedStraight = false;
-			Assign_Destination(NULL);
+			}			
+			
 			Enter_Idle_Mode();
 			return(1);
 
@@ -2555,7 +2389,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 			break;
 	}
 
-	return(Current_Mission_Control().Normal_Delay() + Random_Pick(0, 2));
+	return(normal_delay);
 }
 
 
@@ -3947,7 +3781,7 @@ void AircraftClass::Serialize(SaveStreamClass & stream)
 	BASECLASS::Serialize(stream);
 
 	stream.Serialize(Class);
-	stream.Serialize(IsToSpendAmmo);
+	stream.Serialize(SalvoShotsRemaining);
 	stream.Serialize(Passenger);
 	stream.Serialize(IsLockedStraight);
 	stream.Serialize(SightTimer);
@@ -3995,7 +3829,7 @@ void AircraftClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
 	if (Class != NULL) crc(Class->Fetch_ID());
-	crc(IsToSpendAmmo);
+	crc(SalvoShotsRemaining);
 	crc(Passenger);
 	crc(IsLockedStraight);
 	crc((int)SightTimer);
@@ -4277,4 +4111,101 @@ DirType AircraftClass::Turret_Facing(void) const
 ObjectTypeClass const * AircraftClass::Class_Of(void) const
 {
 	return(Class);
+}
+
+
+/// <summary>
+/// Calculates how many shots the aircraft can fire before it has to expend the next ammo.
+/// If it is specified in its class, then it will simply use that value.
+/// In the case that it is omitted (or a non-positive), we will revert back to the original game values of
+/// 5 shots when strafing and 2 when not.
+/// Note that because the way we calculate shots was changed to be per shot, we now need to take the weapon's burst
+/// value into account. A Burst=2 weapon that should fire 3 times, for example, means that the aircraft will fire
+/// 6 times (2x3) before consuming its next ammo charge.
+/// </summary>
+/// <returns>How many shots can the aircraft fire before needing to consume another ammo charge</returns>
+int AircraftClass::Calculate_Salvo_Shots(void)
+{
+	if (Class->Salvo > 0) {
+		return Class->Salvo;
+	}
+
+	int default_shots = Is_Strafe() ? 5 : 2;
+	int weapon_burst = Get_Class_Weapon_Data()->Weapon->Burst;
+
+	return default_shots * weapon_burst;
+}
+
+
+/// <summary>
+/// Returns whether this aircraft still has ammunition through its ammo charges or through
+/// the remaining shots that it can still fire in the current volley.
+/// </summary>
+/// <returns>Returns whether the aircraft still has ammunition to fire at a target</returns>
+bool AircraftClass::Has_Ammo_Remaining(void) const
+{
+	return(Ammo > 0 || SalvoShotsRemaining > 0);
+}
+
+
+/// <summary>
+/// Reports whether a strafing aircraft must continue flying through its attack pass.
+/// The locked heading covers the exit delay after its final shot.
+/// </summary>
+/// <returns>Returns whether the aircraft remains on an active strafing pass.</returns>
+bool AircraftClass::Should_Continue_Strafe_Pass(void)
+{
+	return(Is_Strafe() && (Has_Ammo_Remaining() || IsLockedStraight));
+}
+
+
+/// <summary>
+/// Returns whether this aircraft has an active salvo with shots remaining.
+/// </summary>
+/// <returns>Returns whether the aircraft is currently firing a salvo.</returns>
+bool AircraftClass::Has_Active_Salvo(void) const
+{
+	return(SalvoShotsRemaining > 0);
+}
+
+
+/// <summary>
+/// Returns whether the next shot will be the last shot in the active salvo.
+/// </summary>
+/// <returns>Returns whether one shot remains in the active salvo.</returns>
+bool AircraftClass::Is_Last_Salvo_Shot(void) const
+{
+	return(SalvoShotsRemaining == 1);
+}
+
+
+/// <summary>
+/// Starts a new salvo and spends one ammunition charge.
+/// </summary>
+void AircraftClass::Start_Salvo(void)
+{
+	if (Ammo > 0) {
+		Ammo--;
+	}
+	SalvoShotsRemaining = Calculate_Salvo_Shots();
+}
+
+
+/// <summary>
+/// Consumes one shot from the active salvo.
+/// </summary>
+void AircraftClass::Consume_Salvo_Shot(void)
+{
+	if (Has_Active_Salvo()) {
+		SalvoShotsRemaining--;
+	}
+}
+
+
+/// <summary>
+/// Clears the active salvo without changing the aircraft's ammunition charges.
+/// </summary>
+void AircraftClass::Clear_Active_Salvo(void)
+{
+	SalvoShotsRemaining = 0;
 }
