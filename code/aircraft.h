@@ -91,6 +91,7 @@ class AircraftClass : public FootClass, public IFlyControl
 		virtual int Do_MISSION_PATROL(void) override;
 
 		virtual void Assign_Destination(AbstractClass * target, bool = true) override;
+		virtual void Assign_Target(AbstractClass * target) override;
 
 		/*
 		**	Query functions.
@@ -149,6 +150,12 @@ class AircraftClass : public FootClass, public IFlyControl
 		virtual BulletClass * Fire_At(AbstractClass * target, int which) override;
 		virtual void Reduce_Ammunition(void) override;
 		bool Crash(TechnoClass * source);
+		virtual bool Has_Ammo_Remaining(void) const override;
+		bool Has_Active_Salvo(void) const;
+		void Start_Salvo(void);
+		void Consume_Salvo_Shot(void);
+		void Clear_Active_Salvo(void);
+		int Calculate_Salvo_Shots(void);
 
 		/*
 		**	AI.
@@ -175,12 +182,8 @@ class AircraftClass : public FootClass, public IFlyControl
 
 	public:
 
-		/*
-		 * If this aircraft has fired during its current attack run, then this flag will be
-		 * true. The ammunition is deducted when the run ends rather than at each shot, so a
-		 * strafing pass costs one round however many shots it fires.
-		 */
-		bool IsToSpendAmmo;
+		// During a strafing pass, an out-of-range attempt still uses a shot.
+		int SalvoShotsRemaining;
 
 		/*
 		**	If this is a passenger carrying aircraft then this flag will be set. This is

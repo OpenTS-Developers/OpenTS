@@ -720,6 +720,7 @@ class TechnoClass :	public RadioClass,
 		void Remove_Damage_Particle(void);
 		bool Enter_Object_Nearby(void);
 		bool Move_To_Object_Nearby(void);
+		virtual bool Has_Ammo_Remaining(void) const;
 
 		/*
 		**	Map entry and exit logic.
