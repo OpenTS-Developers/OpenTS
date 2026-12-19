@@ -5560,7 +5560,9 @@ void TechnoClass::Record_The_Kill(TechnoClass * source)
 					source->House->BuildingsKilled[Owner()]++;
 				}
 
-				House->BuildingsLost++;
+				if (((BuildingClass *)this)->WhoLastHurtMe != HOUSE_NONE) {
+					House->BuildingsLost++;
+				}
 			}
 			break;
 		}
