@@ -784,8 +784,16 @@ class TechnoTypeClass : public ObjectTypeClass
 		 */
 		int EliteSightRange;
 
-		// A positive value overrides the global reload interval in minutes.
+		/*
+		 * A positive value overrides the global reload interval in minutes.
+		 */
 		double ReloadRate;
+
+		/*
+		 * How many crew members should exit this vehicle or aircraft when it is destroyed?
+		 * Not in use for buildings, which use Survivor keys instead.
+		 */
+		int CrewCount;
 
 		//--------------------------------------------------------------------
 		TechnoTypeClass(char const * ininame, SpeedType speed);

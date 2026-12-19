@@ -1152,19 +1152,21 @@ ResultType AircraftClass::Take_Damage(int & damage, int distance, WarheadTypeCla
 	ResultType res = RESULT_NONE;
 
 	/*
+	 *	Remember if this object was selected. If it was and it gets destroyed and it has
+	 *	passengers that pop out, then the passengers will inherit the select state.
+	 */
+	bool select = (IsSelected && House->Is_Player_Control());
+
+	/*
 	**	Apply the damage to the aircraft.
 	*/
 	res = BASECLASS::Take_Damage(damage, distance, warhead, source, forced, no_crew);
 
 	/*
 	**	Special action is performed if the aircraft is killed -- the cargo is destroyed
-	**	as well.
+	**	as well if it was flying.
 	*/
 	switch (res) {
-		case RESULT_ALREADY_DESTROYED:
-			res = RESULT_ALREADY_DESTROYED;
-			break;
-
 		case RESULT_DESTROYED:
 			Death_Announcement();
 			if (warhead == Rule->FirestormWarhead) {
@@ -1191,7 +1193,9 @@ ResultType AircraftClass::Take_Damage(int & damage, int distance, WarheadTypeCla
 			}
 #endif
 
-			if (!Crash(source)){
+			if (!Crash(source)) {
+				Mark(MARK_UP);
+				Generate_Survivors(source, forced, no_crew, select);
 				Delete_Me();
 			}
 

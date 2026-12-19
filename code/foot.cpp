@@ -4812,3 +4812,116 @@ void FootClass::Spring_Cell_Tags(void)
 		}
 	}
 }
+
+
+/// <summary>
+/// Generates survivors from a destroyed vehicle or aircraft.
+/// First checks for transports cargo; if there are any survivors from the cargo, only they can survive. The crew is not generated.
+/// Otherwise, determines if any crew members can make it out from the destroyed object safely.
+/// </summary>
+/// <param name="source">The source to be credited for kills of cargo units that could not exit the object</param>
+/// <param name="forced">Whether the damage was forced, which should leave no cargo survivors. Does not apply to crew.</param>
+/// <param name="no_crew">Whether a crew can be ejected from the object that was destroyed. Does not apply to cargo.</param>
+/// <param name="select">Whether the survivors should be selected.</param>
+void FootClass::Generate_Survivors(TechnoClass * source, bool forced, bool no_crew, bool select)
+{
+	bool cargo_ejected = false;
+
+	while (Cargo.Is_Something_Attached()) {
+		FootClass * object = Cargo.Detach_Object();
+
+		if (object == NULL) break;
+
+		ScenarioInit++;
+		object->IsOnBridge = IsOnBridge;
+
+		/*
+		 * A passenger can run from a destroyed vehicle, if the ground it stood on
+		 * will take it. Even then, it is not a sure thing.
+		 */
+		Coord coord = PositionCoord;
+		if (!IsOnBridge) {
+			coord.Z = Get_Cell_Ptr()->Center_Coord().Z;
+		}
+
+		// A passenger that already escaped is driving off the cell, and that does not
+		// stop the next one.
+		MoveType move = object->Can_Enter_Cell(&Map[Get_Coord()]);
+		bool can_enter = (move == MOVE_OK || move == MOVE_MOVING_BLOCK);
+
+		if (!forced && !IsToExplode && can_enter && object->Unlimbo(coord, PrimaryFacing.Current().As_Dir256())) {
+			cargo_ejected = true;
+			object->Scatter(COORD_NONE, true);
+			if (!House->Is_Human_Player()) {
+				if (Team != NULL) {
+					Team->Add(object);
+				} else {
+					object->Assign_Mission(MISSION_HUNT);
+				}
+			}
+			if (select) object->Select();
+		} else {
+			object->Record_The_Kill(source);
+			delete object;
+		}
+
+		ScenarioInit--;
+	}
+
+	if (cargo_ejected) return;
+
+	/*
+	 * Possibly have the crew member run away.
+	 */
+	bool make_crew = false;
+	bool make_infiltrator = false;
+	std::vector<InfantryClass *> crew;
+
+	if (EnteredByInfType == INFANTRY_NONE) {
+		if (!no_crew && TClass->IsCrew) {
+			if (Rule->CrewEscape > Random_Double(0.0, 1.0)) {
+				make_crew = true;
+			}
+		}
+	} else {
+		make_infiltrator = true;
+	}
+
+	if (make_infiltrator) {
+		crew.push_back(new InfantryClass(InfantryTypes[EnteredByInfType], House));
+	}
+
+	if (make_crew) {
+		InfantryTypeClass const * crew_type = Crew_Type();
+		if (crew_type) {
+			int amount = How_Many_Survivors();
+			for (int i = 0; i < amount; i++) {
+				crew.push_back(new InfantryClass(crew_type, House));
+			}
+		}
+	}
+
+	ScenarioInit++;
+
+	for (InfantryClass * infantry : crew) {
+		infantry->IsOnBridge = IsOnBridge;
+		MoveType move = infantry->Can_Enter_Cell(&Map[Get_Coord()]);
+		bool can_enter = (move == MOVE_OK || move == MOVE_MOVING_BLOCK);
+
+		if (can_enter && infantry->Unlimbo(PositionCoord, DIR_N)) {
+			infantry->Strength = Random_Pick(5, (int)infantry->Class->MaxStrength / 2);
+			infantry->Scatter(PositionCoord, true);
+			if (!House->Is_Human_Player()) {
+				infantry->Assign_Mission(MISSION_HUNT);
+			} else {
+				infantry->Assign_Mission(MISSION_GUARD);
+			}
+			if (select) infantry->Select();
+			if (Tag != NULL && Tag->Is_To_Inherit()) infantry->Attach_Tag(Tag);
+		} else {
+			delete infantry;
+		}
+	}
+
+	ScenarioInit--;
+}
