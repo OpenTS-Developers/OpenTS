@@ -132,7 +132,7 @@ class AircraftClass : public FootClass, public IFlyControl
 		**	object interacts with the map and thus indirectly controls rendering.
 		*/
 		virtual void Look(bool dont_map=false) override;
-		void Draw_Rotors(Point2D const & xy, Rect const & cliprect) const;
+		void Draw_Rotors(Point2D const & xy, Rect const & cliprect, Matrix3D const& matrix, int brightness) const;
 		virtual int Exit_Object(TechnoClass *) override;
 		virtual void Draw_It(Point2D const & point, Rect const & cliprect) const override;
 
@@ -222,6 +222,8 @@ class AircraftClass : public FootClass, public IFlyControl
 
 		int Do_MISSION_MOVE_Carryall(void);
 		int Do_MISSION_MOVE_Normal(void);
+		void Draw_SHP_Rotors(Point2D const & xy, Rect const & cliprect, Matrix3D const& matrix, VisualType visual) const;
+		void Draw_Voxel_Rotors(Point2D const & xy, Rect const & cliprect, Matrix3D const& matrix, VisualType visual, int brightness) const;
 
 		/*
 		 * This is the name of the scenario INI section that lists the aircraft to be
