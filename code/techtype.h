@@ -787,6 +787,13 @@ class TechnoTypeClass : public ObjectTypeClass
 		// A positive value overrides the global reload interval in minutes.
 		double ReloadRate;
 
+		/*
+		 * Should this unit not be scored when killed, granting no points, XP, or being counted on kill counters.
+		 * This also makes the unit not be added or removed to the owner house object totals.
+		 * Has no impact on house loss trackers, still counting them as objects that were destroyed.
+		 */
+		bool IsDontScore;
+
 		//--------------------------------------------------------------------
 		TechnoTypeClass(char const * ininame, SpeedType speed);
 		virtual ~TechnoTypeClass() override;
