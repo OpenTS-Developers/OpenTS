@@ -4119,9 +4119,6 @@ ObjectTypeClass const * AircraftClass::Class_Of(void) const
 /// If it is specified in its class, then it will simply use that value.
 /// In the case that it is omitted (or a non-positive), we will revert back to the original game values of
 /// 5 shots when strafing and 2 when not.
-/// Note that because the way we calculate shots was changed to be per shot, we now need to take the weapon's burst
-/// value into account. A Burst=2 weapon that should fire 3 times, for example, means that the aircraft will fire
-/// 6 times (2x3) before consuming its next ammo charge.
 /// </summary>
 /// <returns>How many shots can the aircraft fire before needing to consume another ammo charge</returns>
 int AircraftClass::Calculate_Salvo_Shots(void)
@@ -4131,9 +4128,8 @@ int AircraftClass::Calculate_Salvo_Shots(void)
 	}
 
 	int default_shots = Is_Strafe() ? 5 : 2;
-	int weapon_burst = Get_Class_Weapon_Data()->Weapon->Burst;
 
-	return default_shots * weapon_burst;
+	return default_shots;
 }
 
 
