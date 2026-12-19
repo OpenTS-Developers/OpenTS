@@ -3893,6 +3893,11 @@ void TechnoClass::Assign_Target(AbstractClass * target)
 	*/
 	TarCom = target;
 
+	if (RTTI == RTTI_AIRCRAFT) {
+		AircraftClass * aircraft = static_cast<AircraftClass *>(this);
+		aircraft->Clear_Active_Salvo();
+	}
+
 	if (target != NULL) {
 		IsBurstResetPending = false;
 		BurstResetTimer = 0;

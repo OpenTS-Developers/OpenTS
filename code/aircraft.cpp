@@ -4144,7 +4144,7 @@ int AircraftClass::Calculate_Salvo_Shots(void)
 /// <returns>Returns whether the aircraft still has ammunition to fire at a target</returns>
 bool AircraftClass::Has_Ammo_Remaining(void) const
 {
-	return(Ammo > 0 || SalvoShotsRemaining > 0);
+	return(Ammo != 0 || SalvoShotsRemaining > 0);
 }
 
 
