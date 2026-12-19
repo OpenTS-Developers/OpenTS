@@ -13,6 +13,7 @@ keys:
   - Pip
   - Loadable
   - DeployTime
+  - CrewCount
   - CrewEscape
 ---
 
@@ -81,13 +82,13 @@ A passenger that gets out faces the way the transport faced and scatters. A comp
 
 Every passenger is killed when the killing damage was forced or the vehicle fell from a height. Forced damage ignores armor and [`Immune=yes`](/keys/immune/). [Destruction and debris](/systems/destruction-and-debris/#a-vehicle) gives the full order of what a destroyed vehicle does.
 
-An aircraft transport's passengers always die with it.
+An aircraft transport's passengers escape when it is destroyed on the ground and each passenger can enter the aircraft's cell. Passengers die with an aircraft that is destroyed in the air.
 
 Each passenger killed with a vehicle transport, or with an aircraft transport shot down in the air, counts as a kill for the attacker and can earn it [experience](/systems/veterancy/#earning-experience).
 
 A vehicle whose artwork sets [`DeathFrames`](/keys/deathframes/) becomes a wreck when it is destroyed, and releases no passengers. Passengers still aboard when the wreck is removed are removed with it.
 
-Any vehicle with `Passengers` above zero produces no escaping crew when it is destroyed, whether or not it carries anyone. [`CrewEscape`](/keys/crewescape/) covers that exclusion. A transport taken by a vehicle thief still [releases the thief](/systems/capture/#stealing-a-vehicle).
+An empty crewed transport can produce crew when it is destroyed. If one or more passengers escape, the transport produces no crew in that destruction. [`CrewEscape`](/keys/crewescape/) sets the roll and [`CrewCount`](/keys/crewcount/) sets the number. A transport taken by a vehicle thief still [releases the thief](/systems/capture/#stealing-a-vehicle).
 
 ## Showing the hold
 

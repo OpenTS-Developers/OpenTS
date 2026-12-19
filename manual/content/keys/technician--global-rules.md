@@ -8,7 +8,7 @@ when_omitted:
   value: none
 ---
 
-A [`Crewed=yes`](/keys/crewed/) structure or vehicle takes a technician as its survivor in either of two cases:
+A [`Crewed=yes`](/keys/crewed/) structure, vehicle or aircraft that is stationary on the ground takes a technician as its survivor in either of two cases:
 
 - its owning house's country has no [side](/keys/side/#scope-housetype), so every survivor is a technician;
 - that country has a side and the object has a primary weapon, so each survivor is a technician on a 15% roll.
