@@ -379,6 +379,12 @@ class ScenarioClass {
 		bool IsFreeRadar;
 
 		/*
+		 * Determines whether Free Radar would still apply even during Low Power.
+		 * Requires 'FreeRadar=yes' on the scenario to properly apply.
+		 */
+		bool IsFreeRadarOnLowPower;
+
+		/*
 		 * If trains are supposed to drop wood crates when they explode, then this flag
 		 * will be set to true. This is the train counterpart of the IsTruckCrate flag.
 		 */
@@ -611,6 +617,7 @@ enum class ScenarioState {
 ScenarioState Read_Scenario_INI(CCINIClass const & ini, bool is_mapgen=false);
 SideType Side_For_Player(void);
 int Scan_Place_Object(ObjectClass * obj, Cell const & cell, int min_dist = 1, int max_dist = 31);
+void Draw_Player_Choices(void);
 void Assign_Houses(void);
 
 void Post_Load_Game(void);

@@ -72,6 +72,8 @@ class TiberiumClass : public AbstractTypeClass
 		void Clear_Growth(void);
 		void Queue_Growth(Cell const & cell);
 
+		int Damage_To_Infantry(void) const;
+
 		static void Post_Load_Game(void);
 
 		/*
@@ -202,6 +204,11 @@ class TiberiumClass : public AbstractTypeClass
 		 * This counts down the frames remaining until this tiberium's next growth pass.
 		 */
 		CDTimerClass<FrameTimerClass> GrowthTimer;
+
+		/*
+		 * The damage this Tiberium does to infantry.
+		 */
+		int DamageToInfantry;
 };
 
 extern DynamicVectorClass<TiberiumClass *> Tiberiums;

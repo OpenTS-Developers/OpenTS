@@ -35,7 +35,7 @@ A line may be any length. When a setting stores its value in fixed-size storage,
 
 ## Line breaks in text
 
-An at sign (`@`) starts a new line in the text of a sidebar or map tooltip, a mission's written briefing, and the map selection screens. Write `\@` to print an at sign there, and `\\` to print a backslash. Any other backslash prints as written. For example, `Drop at LZ\@2@Hold` prints `Drop at LZ@2` and then `Hold` on the next line, and `C:\\@Next` prints `C:\` and then `Next`.
+An at sign (`@`) starts a new line in the text of a sidebar or map tooltip, a mission's written briefing, and the map selection screens. Write `\@` to print an at sign there, and `\\` to print a backslash. Any other backslash prints as written. For example, `Drop at LZ\@2@Hold` prints `Drop at LZ@2` and then `Hold` on the next line, and `C:\\@Next` prints `C:\` and then `Next`. In a tooltip or a written briefing, each at sign starts its own line, so `Ready.@@Fire.` leaves a blank line between `Ready.` and `Fire.`.
 
 The rule covers everything those places print, such as a unit's name in its tooltip. The same text shown anywhere else, such as a name under a cameo, prints `@` and `\` as written.
 

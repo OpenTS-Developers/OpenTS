@@ -130,6 +130,7 @@
 #include "keyboard.h"
 #include "language/language.h"
 #include "laser.h"
+#include "launcher.h"
 #include "light.h"
 #include "lightcon.h"
 #include "loaddlg.h"
@@ -147,6 +148,7 @@
 #include "newmenu.h"
 #include "obscure.h"
 #include "opents_build.h"
+#include "options.h"
 #include "overlay.h"
 #include "overtype.h"
 #include "ovrlight.h"
@@ -169,7 +171,6 @@
 #include "side.h"
 #include "skirmish.h"
 #include "smudtype.h"
-#include "spawner.h"
 #include "stimer.h"
 #include "tactical.h"
 #include "tag.h"
@@ -421,7 +422,7 @@ int Init_Game(int , char * [])
 	/*
 	**	Play the startup animation.
 	*/
-	if (!Spawner_Is_Requested() && !Headless::Is_Active()) {
+	if (!Launch::Replaces_Menu()) {
 		if (Special.IsFromInstall == true) {
 			DebugString("Playing first time intro sequence.\n");
 			Play_Movie("EVA.VQA", THEME_NONE, false);
@@ -953,8 +954,8 @@ restart:
 		 * A launch replaces the menu once. An ended match or a refusal answers false, so the
 		 * process exits and the client sees it go.
 		 */
-		if (Spawner_Is_Requested()) {
-			if (!Spawner_Prepare(gameloaded)) {
+		if (Launch::Is_Game_Requested()) {
+			if (!Launch::Prepare(gameloaded)) {
 				return(false);
 			}
 			process = false;
@@ -1222,24 +1223,26 @@ restart:
 
 		Show_Mouse();
 
+		// The random countries and colors come from the seed Init_Random set.
 		if (Session.Type != GAME_NORMAL) {
+			Draw_Player_Choices();
 			Session.PlayerHouse = (HousesType)Session.Players[0]->Player.House;
 		}
 
 		// The menu sets the difficulty pair on every path but a client launch, which chose it.
-		if (!Spawner_Is_Active()) {
+		if (!Launch::Is_Active()) {
 			Session.CampaignDifficulty = (DiffType)Options.Difficulty;
 			Session.CampaignCDifficulty = (DiffType)(DIFF_COUNT - 1 - Options.Difficulty);
 		}
 
 		// A campaign from the menu plays at the player's speed setting; every other game was
 		// given its speed when it was set up.
-		if (Session.Type == GAME_NORMAL && !Spawner_Is_Active()) {
+		if (Session.Type == GAME_NORMAL && !Launch::Is_Active()) {
 			Session.Options.GameSpeed = Options.GameSpeed;
 		}
 
-		if (Session.Type != GAME_NORMAL || Debug_ForceScenario || Spawner_Is_Active()) {
-			if (!Start_Scenario(Scen->ScenarioName, true, Spawner_Is_Active() ? Scen->Campaign : CAMPAIGN_NONE)) {
+		if (Session.Type != GAME_NORMAL || Debug_ForceScenario || Launch::Is_Active()) {
+			if (!Start_Scenario(Scen->ScenarioName, true, Launch::Is_Active() ? Scen->Campaign : CAMPAIGN_NONE)) {
 				if (Debug_Map) {
 					return(false);
 				} else {
@@ -1257,11 +1260,13 @@ restart:
 		}
 
 		// The mission read clears these, so a launch file's carried-over flags are set after it.
-		if (Spawner_Is_Active() && Session.Type == GAME_NORMAL) {
+		if (Launch::Is_Active() && Session.Type == GAME_NORMAL) {
 			for (int index = 0; index < ARRAY_SIZE(Environment.Globals); index++) {
 				Scen->Set_Global_To(index, Environment.Globals[index]);
 			}
 		}
+
+		Launch::Scenario_Started();
 
 		if (Special.IsFromInstall == true) {
 			Show_Mouse();
@@ -1275,7 +1280,7 @@ restart:
 
 	if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH) {
 		Session.Create_Connections();
-		Spawner_Announce_Master();
+		Launch::Announce_Master();
 		SaveManager.Multiplayer_Saves_Begin_Match(gameloaded || Session.LoadGame);
 
 		if (Session.Type == GAME_IPX) {
@@ -1509,28 +1514,38 @@ bool Parse_Command_Line(int argc, char * argv[])
 			continue;
 		}
 
+		// Launch::Read_Request reads the file once every switch is parsed.
+		if (strnicmp(string, "-LAUNCH=", strlen("-LAUNCH=")) == 0) {
+			Launch::Request_File(&original[strlen("-LAUNCH=")]);
+			continue;
+		}
+
 		if (strnicmp(string, "-CAPTUREMAP=", strlen("-CAPTUREMAP=")) == 0) {
+			Launch::Note_Switch("-CAPTUREMAP=");
 			MapCapture::Request_Map(&original[strlen("-CAPTUREMAP=")]);
 			continue;
 		}
 
 		if (strnicmp(string, "-CAPTUREOUT=", strlen("-CAPTUREOUT=")) == 0) {
+			Launch::Note_Switch("-CAPTUREOUT=");
 			MapCapture::Request_Output(&original[strlen("-CAPTUREOUT=")]);
 			continue;
 		}
 
 		if (strnicmp(string, "-CAPTURE=", strlen("-CAPTURE=")) == 0) {
+			Launch::Note_Switch("-CAPTURE=");
 			MapCapture::Request_Description(&original[strlen("-CAPTURE=")]);
 			continue;
 		}
 
 		// A client asking the game to launch what SPAWN.INI describes.
 		if (stricmp(string, "-SPAWN") == 0) {
-			Spawner_Request();
+			Launch::Request_Spawn_File();
 			continue;
 		}
 
 		if (memcmp(string, "-TIME=", 6) == 0) {
+			Launch::Note_Switch("-TIME=");
 			sscanf(&string[6], "%d", &TournamentTime);
 		}
 
@@ -1577,12 +1592,20 @@ bool Parse_Command_Line(int argc, char * argv[])
 			Session.ForceDesyncFrame = atoi(string + strlen("-DESYNCTEST="));
 			continue;
 		}
+
+		// Seen in every build so that -LAUNCH= can refuse it; only a Debug build takes the seed.
+		if (strstr(string, "-SEED")) {
+			Launch::Note_Switch("-SEED");
+		}
 #ifdef _DEBUG
 		/*
 		**	Specify the random number seed (for debugging)
 		*/
 		if (strstr(string, "-SEED")) {
-			CustomSeed = (unsigned short)(atoi(string + strlen("-SEED")));
+			unsigned short const seed = (unsigned short)(atoi(string + strlen("-SEED")));
+			if (seed != 0) {
+				CustomSeed = seed;
+			}
 			continue;
 		}
 #endif
@@ -1656,7 +1679,7 @@ bool Parse_Command_Line(int argc, char * argv[])
 			continue;
 		}
 	}
-	return(true);
+	return(Launch::Read_Request());
 }
 
 
@@ -1732,8 +1755,8 @@ void Init_Random(void)
 		/*
 		**	Set the optional user-specified seed
 		*/
-		if (CustomSeed != 0) {
-			Seed = CustomSeed;
+		if (CustomSeed) {
+			Seed = int(*CustomSeed);
 		} else {
 			CryptRandom.Get(&Seed, sizeof(Seed));
 			Seed = GetTickCount();
@@ -2858,20 +2881,20 @@ class CreateTeamCommandClass : public CommandClass
 	public:
 		CreateTeamCommandClass(int team) : Team(team) {}
 
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return(Team_Command_String(UniqueName, "TeamCreate_%d", Team));
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Team_Command_String(DisplayName, Fetch_String(TXT_CREATE_TEAM), Team));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_TEAM)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Team_Command_String(Description, Fetch_String(TXT_CREATE_TEAM_DESC), Team));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Assign_Selection_To_Team(Team);
 		}
 
@@ -2889,20 +2912,20 @@ class SelectTeamCommandClass : public CommandClass
 	public:
 		SelectTeamCommandClass(int team) : Team(team) {}
 
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return(Team_Command_String(UniqueName, "TeamSelect_%d", Team));
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Team_Command_String(DisplayName, Fetch_String(TXT_SELECT_TEAM), Team));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_TEAM)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Team_Command_String(Description, Fetch_String(TXT_SELECT_TEAM_DESC), Team));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Map.Power_Mode_Control(0);
 			Map.Waypoint_Mode_Control(0);
 			Map.Repair_Mode_Control(0);
@@ -2947,20 +2970,20 @@ class AddTeamCommandClass : public CommandClass
 	public:
 		AddTeamCommandClass(int team) : Team(team) {}
 
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return(Team_Command_String(UniqueName, "TeamAddSelect_%d", Team));
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Team_Command_String(DisplayName, Fetch_String(TXT_ADD_SELECT_TEAM), Team));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_TEAM)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Team_Command_String(Description, Fetch_String(TXT_ADD_SELECT_TEAM_DESC), Team));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Map.Power_Mode_Control(0);
 			Map.Waypoint_Mode_Control(0);
 			Map.Repair_Mode_Control(0);
@@ -2983,20 +3006,20 @@ class AddToTeamCommandClass : public CommandClass
 	public:
 		AddToTeamCommandClass(int team) : Team(team) {}
 
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return(Team_Command_String(UniqueName, "TeamAddTo_%d", Team));
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Team_Command_String(DisplayName, Fetch_String(TXT_ADD_TO_TEAM), Team));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_TEAM)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Team_Command_String(Description, Fetch_String(TXT_ADD_TO_TEAM_DESC), Team));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Map.Power_Mode_Control(0);
 			Map.Waypoint_Mode_Control(0);
 			Map.Repair_Mode_Control(0);
@@ -3021,20 +3044,20 @@ class CenterTeamCommandClass : public CommandClass
 	public:
 		CenterTeamCommandClass(int team) : Team(team) {}
 
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return(Team_Command_String(UniqueName, "TeamCenter_%d", Team));
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Team_Command_String(DisplayName, Fetch_String(TXT_CENTER_TEAM), Team));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_TEAM)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Team_Command_String(Description, Fetch_String(TXT_CENTER_TEAM_DESC), Team));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Map.Power_Mode_Control(0);
 			Map.Waypoint_Mode_Control(0);
 			Map.Repair_Mode_Control(0);
@@ -3063,20 +3086,20 @@ class CenterTeamCommandClass : public CommandClass
 class PrevObjectCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("PreviousObject");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_PREV_OBJECT));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_SELECTION)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_PREV_OBJECT_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Map.Power_Mode_Control(0);
 			Map.Waypoint_Mode_Control(0);
 			Map.Repair_Mode_Control(0);
@@ -3097,20 +3120,20 @@ class PrevObjectCommandClass : public CommandClass
 class StopCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("StopObject");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_STOP_OBJECT));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_CONTROL)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_STOP_OBJECT_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			if (CurrentObject.Count() > 0) {
 				for (int index = 0; index < CurrentObject.Count(); index++) {
 					ObjectClass const * tech = CurrentObject[index];
@@ -3128,20 +3151,20 @@ class StopCommandClass : public CommandClass
 class DeployCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("DeployObject");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_DEPLOY_OBJECT));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_CONTROL)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_DEPLOY_OBJECT_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			if (CurrentObject.Count() > 0) {
 				bool done = false;
 				AllowVoice = true;
@@ -3168,20 +3191,20 @@ class DeployCommandClass : public CommandClass
 class GuardCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("GuardObject");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_GUARD));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_CONTROL)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_GUARD_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			if (CurrentObject.Count() > 0) {
 				AllowVoice = true;
 				for (int index = 0; index < CurrentObject.Count(); index++) {
@@ -3216,20 +3239,20 @@ class GuardCommandClass : public CommandClass
 class ScatterCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("ScatterObject");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_SCATTER));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_CONTROL)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_SCATTER_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			if (CurrentObject.Count() > 0) {
 				for (int index = 0; index < CurrentObject.Count(); index++) {
 					ObjectClass const * tech = CurrentObject[index];
@@ -3247,20 +3270,20 @@ class ScatterCommandClass : public CommandClass
 class CenterViewCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("CenterView");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_CENTER_VIEW));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_SELECTION)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_CENTER_VIEW_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			if (CurrentObject.Count() > 0) {
 				Map.Center_Map();
 				Map.Flag_To_Redraw(GS_REDRAW_TACTICAL);
@@ -3272,20 +3295,20 @@ class CenterViewCommandClass : public CommandClass
 class CenterBaseCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("CenterBase");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_CENTER_BASE));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_SELECTION)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_CENTER_BASE_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 
 			Coord conyard_coord = COORD_NONE;
 			Coord any_building_coord = COORD_NONE;
@@ -3377,20 +3400,20 @@ bool Request_Control_Grant_Toggle(HouseClass const * house)
 class AllianceCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("ToggleAlliance");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_ALLIANCE));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_CONTROL)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_ALLIANCE_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			if (CurrentObject.Count()) {
 				Request_Alliance_Toggle(CurrentObject[0]->Owner_HouseClass());
 			}
@@ -3401,20 +3424,20 @@ class AllianceCommandClass : public CommandClass
 class GrantControlCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("GrantControl");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_GRANT_CONTROL));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_CONTROL)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_GRANT_CONTROL_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			if (CurrentObject.Count()) {
 				Request_Control_Grant_Toggle(CurrentObject[0]->Owner_HouseClass());
 			}
@@ -3425,20 +3448,20 @@ class GrantControlCommandClass : public CommandClass
 class SelectViewCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("SelectView");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_SELECT_VIEW));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_SELECTION)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_SELECT_VIEW_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			TacticalMap->Select_These(TacticalRect);
 //			TacticalMap->Select_These(TacticalMap->Pixel_To_Coord(TacticalRect.Top_Left()), TacticalMap->Pixel_To_Coord(TacticalRect.Bottom_Right()));
 		}
@@ -3448,20 +3471,20 @@ class SelectViewCommandClass : public CommandClass
 class ToggleRepairCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("ToggleRepair");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_REPAIR_MODE));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_REPAIR_MODE_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Map.Repair_Mode_Control(-1);
 		}
 };
@@ -3470,20 +3493,20 @@ class ToggleRepairCommandClass : public CommandClass
 class ToggleSellCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("ToggleSell");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_SELL_MODE));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_SELL_MODE_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Map.Sell_Mode_Control(-1);
 		}
 };
@@ -3492,20 +3515,20 @@ class ToggleSellCommandClass : public CommandClass
 class TogglePowerCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("TogglePower");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_POWER_MODE));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_POWER_MODE_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Map.Power_Mode_Control(-1);
 		}
 };
@@ -3514,20 +3537,20 @@ class TogglePowerCommandClass : public CommandClass
 class CenterREventCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("CenterOnRadarEvent");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_RADAR_EVENT));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_RADAR_EVENT_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Cell cell = LastRadarEventCell;
 
 			if (cell != Cell(0,0)) {
@@ -3547,20 +3570,20 @@ class CenterREventCommandClass : public CommandClass
 class DiplomacyCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("Diplomacy");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_DIPLOMACY));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_DIPLOMACY_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			UI_Diplomacy_Toggle();
 		}
 };
@@ -3569,20 +3592,20 @@ class DiplomacyCommandClass : public CommandClass
 class SidebarUpCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("SidebarUp");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_SIDEBAR_UP));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_SIDEBAR_UP_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Map.SidebarClass::Scroll(true, -1);
 		}
 };
@@ -3591,20 +3614,20 @@ class SidebarUpCommandClass : public CommandClass
 class LSidebarUpCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("LeftSidebarUp");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_LSIDEBAR_UP));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_LSIDEBAR_UP_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Map.SidebarClass::Scroll(true, 0);
 		}
 };
@@ -3613,20 +3636,20 @@ class LSidebarUpCommandClass : public CommandClass
 class RSidebarUpCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("RightSidebarUp");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_RSIDEBAR_UP));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_RSIDEBAR_UP_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Map.SidebarClass::Scroll(true, 1);
 		}
 };
@@ -3635,20 +3658,20 @@ class RSidebarUpCommandClass : public CommandClass
 class SidebarPageUpCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("SidebarPageUp");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_SIDEBAR_PGUP));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_SIDEBAR_PGUP_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Map.SidebarClass::Page(true, -1);
 		}
 };
@@ -3657,20 +3680,20 @@ class SidebarPageUpCommandClass : public CommandClass
 class LSidebarPageUpCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("LeftSidebarPageUp");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_LSIDEBAR_PGUP));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_LSIDEBAR_PGUP_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Map.SidebarClass::Page(true, 0);
 		}
 };
@@ -3679,20 +3702,20 @@ class LSidebarPageUpCommandClass : public CommandClass
 class RSidebarPageUpCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("RightSidebarPageUp");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_RSIDEBAR_PGUP));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_RSIDEBAR_PGUP_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Map.SidebarClass::Page(true, 1);
 		}
 };
@@ -3701,20 +3724,20 @@ class RSidebarPageUpCommandClass : public CommandClass
 class SidebarDownCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("SidebarDown");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_SIDEBAR_DOWN));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_SIDEBAR_DOWN_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Map.SidebarClass::Scroll(false, -1);
 		}
 };
@@ -3723,20 +3746,20 @@ class SidebarDownCommandClass : public CommandClass
 class LSidebarDownCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("LeftSidebarDown");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_LSIDEBAR_DOWN));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_LSIDEBAR_DOWN_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Map.SidebarClass::Scroll(false, 0);
 		}
 };
@@ -3745,20 +3768,20 @@ class LSidebarDownCommandClass : public CommandClass
 class RSidebarDownCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("RightSidebarDown");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_RSIDEBAR_DOWN));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_RSIDEBAR_DOWN_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Map.SidebarClass::Scroll(false, 1);
 		}
 };
@@ -3767,20 +3790,20 @@ class RSidebarDownCommandClass : public CommandClass
 class SidebarPageDownCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("SidebarPageDown");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_SIDEBAR_PGDN));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_SIDEBAR_PGDN_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Map.SidebarClass::Page(false, -1);
 		}
 };
@@ -3789,20 +3812,20 @@ class SidebarPageDownCommandClass : public CommandClass
 class LSidebarPageDownCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("LeftSidebarPageDown");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_LSIDEBAR_PGDN));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_LSIDEBAR_PGDN_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Map.SidebarClass::Page(false, 0);
 		}
 };
@@ -3811,20 +3834,20 @@ class LSidebarPageDownCommandClass : public CommandClass
 class RSidebarPageDownCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("RightSidebarPageDown");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_RSIDEBAR_PGDN));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_RSIDEBAR_PGDN_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Map.SidebarClass::Page(false, 1);
 		}
 };
@@ -3833,20 +3856,20 @@ class RSidebarPageDownCommandClass : public CommandClass
 class OptionsCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("Options");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_OPTIONS));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_OPTIONS_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Queue_Options();
 		}
 };
@@ -3855,20 +3878,20 @@ class OptionsCommandClass : public CommandClass
 class ScrollNCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("ScrollNorth");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_SCROLL_N));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_SCROLL_N_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			int distance = 34;
 			Map.Scroll_Map(FACING_N, distance, true);
 		}
@@ -3878,20 +3901,20 @@ class ScrollNCommandClass : public CommandClass
 class ScrollSCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("ScrollSouth");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_SCROLL_S));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_SCROLL_S_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			int distance = 34;
 			Map.Scroll_Map(FACING_S, distance, true);
 		}
@@ -3901,20 +3924,20 @@ class ScrollSCommandClass : public CommandClass
 class ScrollECommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("ScrollEast");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_SCROLL_E));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_SCROLL_E_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			int distance = 34;
 			Map.Scroll_Map(FACING_E, distance, true);
 		}
@@ -3924,20 +3947,20 @@ class ScrollECommandClass : public CommandClass
 class ScrollWCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("ScrollWest");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_SCROLL_W));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_SCROLL_W_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			int distance = 34;
 			Map.Scroll_Map(FACING_W, distance, true);
 		}
@@ -3947,20 +3970,20 @@ class ScrollWCommandClass : public CommandClass
 class ScrollNECommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("ScrollNorthEast");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_SCROLL_NE));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_SCROLL_NE_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			int distance = 34;
 			Map.Scroll_Map(FACING_NE, distance, true);
 		}
@@ -3970,20 +3993,20 @@ class ScrollNECommandClass : public CommandClass
 class ScrollSECommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("ScrollSouthEast");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_SCROLL_SE));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_SCROLL_SE_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			int distance = 34;
 			Map.Scroll_Map(FACING_SE, distance, true);
 		}
@@ -3993,20 +4016,20 @@ class ScrollSECommandClass : public CommandClass
 class ScrollSWCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("ScrollSouthWest");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_SCROLL_SW));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_SCROLL_SW_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			int distance = 34;
 			Map.Scroll_Map(FACING_SW, distance, true);
 		}
@@ -4016,20 +4039,20 @@ class ScrollSWCommandClass : public CommandClass
 class ScrollNWCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("ScrollNorthWest");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_SCROLL_NW));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_SCROLL_NW_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			int distance = 34;
 			Map.Scroll_Map(FACING_NW, distance, true);
 		}
@@ -4050,20 +4073,20 @@ static void Jump_Camera(FacingType facing)
 class JumpCameraWCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("JumpCameraWest");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_JUMP_CAMERA_W));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_JUMP_CAMERA_W_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Jump_Camera(FACING_W);
 		}
 };
@@ -4072,20 +4095,20 @@ class JumpCameraWCommandClass : public CommandClass
 class JumpCameraECommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("JumpCameraEast");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_JUMP_CAMERA_E));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_JUMP_CAMERA_E_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Jump_Camera(FACING_E);
 		}
 };
@@ -4094,20 +4117,20 @@ class JumpCameraECommandClass : public CommandClass
 class JumpCameraNCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("JumpCameraNorth");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_JUMP_CAMERA_N));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_JUMP_CAMERA_N_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Jump_Camera(FACING_N);
 		}
 };
@@ -4116,20 +4139,20 @@ class JumpCameraNCommandClass : public CommandClass
 class JumpCameraSCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("JumpCameraSouth");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_JUMP_CAMERA_S));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_JUMP_CAMERA_S_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Jump_Camera(FACING_S);
 		}
 };
@@ -4138,20 +4161,20 @@ class JumpCameraSCommandClass : public CommandClass
 class View1CommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("View1");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_VIEW_BOOKMARK1));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_VIEW_BOOKMARK1_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Coord coord(Scen->Views[0]);
 			coord.Z = Map.Get_Height_GL(coord);
 			TacticalMap->Set_Tactical_Position(coord);
@@ -4165,20 +4188,20 @@ class View1CommandClass : public CommandClass
 class View2CommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("View2");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_VIEW_BOOKMARK2));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_VIEW_BOOKMARK2_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Coord coord(Scen->Views[1]);
 			coord.Z = Map.Get_Height_GL(coord);
 			TacticalMap->Set_Tactical_Position(coord);
@@ -4192,20 +4215,20 @@ class View2CommandClass : public CommandClass
 class View3CommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("View3");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_VIEW_BOOKMARK3));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_VIEW_BOOKMARK3_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Coord coord(Scen->Views[2]);
 			coord.Z = Map.Get_Height_GL(coord);
 			TacticalMap->Set_Tactical_Position(coord);
@@ -4219,20 +4242,20 @@ class View3CommandClass : public CommandClass
 class View4CommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("View4");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_VIEW_BOOKMARK4));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_VIEW_BOOKMARK4_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Coord coord(Scen->Views[3]);
 			coord.Z = Map.Get_Height_GL(coord);
 			TacticalMap->Set_Tactical_Position(coord);
@@ -4246,20 +4269,20 @@ class View4CommandClass : public CommandClass
 class SetView1CommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("SetView1");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_SET_BOOKMARK1));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_SET_BOOKMARK1_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Point2D pixel = TacticalMap->Get_Relative_Tactical_Position();
 			Scen->Views[0] = TacticalMap->Pixel_To_Cell(pixel);
 		}
@@ -4269,20 +4292,20 @@ class SetView1CommandClass : public CommandClass
 class SetView2CommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("SetView2");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_SET_BOOKMARK2));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_SET_BOOKMARK2_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Point2D pixel = TacticalMap->Get_Relative_Tactical_Position();
 			Scen->Views[1] = TacticalMap->Pixel_To_Cell(pixel);
 		}
@@ -4292,20 +4315,20 @@ class SetView2CommandClass : public CommandClass
 class SetView3CommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("SetView3");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_SET_BOOKMARK3));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_SET_BOOKMARK3_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Point2D pixel = TacticalMap->Get_Relative_Tactical_Position();
 			Scen->Views[2] = TacticalMap->Pixel_To_Cell(pixel);
 		}
@@ -4315,20 +4338,20 @@ class SetView3CommandClass : public CommandClass
 class SetView4CommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("SetView4");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_SET_BOOKMARK4));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_SET_BOOKMARK4_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Point2D pixel = TacticalMap->Get_Relative_Tactical_Position();
 			Scen->Views[3] = TacticalMap->Pixel_To_Cell(pixel);
 		}
@@ -4338,20 +4361,20 @@ class SetView4CommandClass : public CommandClass
 class FollowCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("Follow");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_FOLLOW));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_FOLLOW_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			if (CurrentObject.Count() != 0 && Map.Object_To_Follow() == NULL) {
 				Map.Set_To_Follow(CurrentObject[0]);
 			} else {
@@ -4364,20 +4387,20 @@ class FollowCommandClass : public CommandClass
 class NextObjectCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("NextObject");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_NEXT_OBJECT));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_SELECTION)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_NEXT_OBJECT_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Map.Power_Mode_Control(0);
 			Map.Waypoint_Mode_Control(0);
 			Map.Repair_Mode_Control(0);
@@ -4400,19 +4423,19 @@ class NextObjectCommandClass : public CommandClass
 class WaypointCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("WaypointMode");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_WAYPOINTMODE));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_WAYPOINTMODE_DESC));
 		}
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Map.Waypoint_Mode_Control(-1);
 		}
 };
@@ -4423,19 +4446,19 @@ class WaypointCommandClass : public CommandClass
 class ScreenCaptureCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("ScreenCapture");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_SCRNCAP));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_SCRNCAP_DESC));
 		}
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			{
 				// The presented frame, at render resolution whatever the window size.
 				DSurface const * surface = (DSurface const *)VisibleSurface;
@@ -4499,20 +4522,20 @@ static void Step_Theme(int step)
 class PrevThemeCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("PrevTheme");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_PREV_THEME));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_PREV_THEME_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Step_Theme(-1);
 		}
 };
@@ -4521,20 +4544,20 @@ class PrevThemeCommandClass : public CommandClass
 class NextThemeCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("NextTheme");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_NEXT_THEME));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_NEXT_THEME_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Step_Theme(1);
 		}
 };
@@ -4543,20 +4566,20 @@ class NextThemeCommandClass : public CommandClass
 class SelectSameTypeCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("SelectType");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_SELECT_TYPE));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_SELECTION)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_SELECT_TYPE_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			// A second press within half a second widens the sweep from the view to the whole map.
 			int now = TickCount;
 			bool widen = (LastTick >= 0) && (now - LastTick < TIMER_SECOND / 2);
@@ -4780,20 +4803,20 @@ static int Health_Tier(TechnoClass const * techno)
 class VeterancyFilterCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("VeterancyFilter");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_VETERANCY_FILTER));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_SELECTION)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_VETERANCY_FILTER_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Filter.Execute(false);
 		}
 
@@ -4804,20 +4827,20 @@ class VeterancyFilterCommandClass : public CommandClass
 class VeterancyFilterAddLowerCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("VeterancyFilterAddLower");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_VETERANCY_FILTER_ADD));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_SELECTION)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_VETERANCY_FILTER_ADD_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			VeterancyFilterCommandClass::Filter.Execute(true);
 		}
 };
@@ -4826,20 +4849,20 @@ class VeterancyFilterAddLowerCommandClass : public CommandClass
 class HealthFilterCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("HealthFilter");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_HEALTH_FILTER));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_SELECTION)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_HEALTH_FILTER_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Filter.Execute(false);
 		}
 
@@ -4850,20 +4873,20 @@ class HealthFilterCommandClass : public CommandClass
 class HealthFilterAddLowerCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("HealthFilterAddLower");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_HEALTH_FILTER_ADD));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_SELECTION)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_HEALTH_FILTER_ADD_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			HealthFilterCommandClass::Filter.Execute(true);
 		}
 };
@@ -4872,20 +4895,20 @@ class HealthFilterAddLowerCommandClass : public CommandClass
 class SelectOneLessCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("SelectOneLess");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_SELECT_ONE_LESS));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_SELECTION)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_SELECT_ONE_LESS_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			if (CurrentObject.Count() > 0) {
 				CurrentObject[CurrentObject.Count() - 1]->Unselect();
 			}
@@ -4906,31 +4929,32 @@ void Reset_Selection_Filters(void)
 class ManualPlaceCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("ManualPlace");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_MANUAL_PLACE));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_MANUAL_PLACE_DESC));
 		}
 
-		virtual void Execute(void) const {
-			FactoryClass * factory = PlayerPtr->Fetch_Factory(RTTI_BUILDING);
-			if (factory == NULL || !factory->Has_Completed()) {
-				return;
+		// A finished structure is taken before a finished defense, and one already being placed is
+		// skipped, so a second press switches placement to the other.
+		virtual void Execute(void) const override {
+			TechnoClass * pending = NULL;
+			for (ProductionQueueType queue : Rule->ProductionCategories.Queues_Of(RTTI_BUILDINGTYPE)) {
+				FactoryClass * factory = PlayerPtr->Production.Shared_Factory(queue);
+				if (factory != NULL && factory->Has_Completed() && factory->Get_Object() != NULL && factory->Get_Object()->RTTI == RTTI_BUILDING
+					&& factory->Get_Object() != Map.PendingObjectPtr) {
+					pending = factory->Get_Object();
+					break;
+				}
 			}
-
-			TechnoClass * pending = factory->Get_Object();
-			if (pending == NULL || pending->RTTI != RTTI_BUILDING) {
-				return;
-			}
-
-			if (Map.PendingObjectPtr == pending) {
+			if (pending == NULL) {
 				return;
 			}
 
@@ -4942,6 +4966,12 @@ class ManualPlaceCommandClass : public CommandClass
 			// Drop any superweapon cursor, so that placing the building does not return to it.
 			Map.IsTargettingMode = SUPER_NONE;
 
+			if (Map.PendingObjectPtr != NULL && Map.PendingObjectPtr->RTTI == RTTI_BUILDING) {
+				Map.PendingObjectPtr = NULL;
+				Map.PendingObject = NULL;
+				Map.PendingHouse = HOUSE_NONE;
+				Map.Set_Cursor_Shape(NULL);
+			}
 			PlayerPtr->Manual_Place(builder, (BuildingClass *)pending);
 		}
 };
@@ -4953,12 +4983,13 @@ class ManualPlaceCommandClass : public CommandClass
 /// </summary>
 static void Repeat_Last_Production(RTTIType type, int id)
 {
-	if (id < 0 || !Map.Is_On_Sidebar(type, id)) {
+	TechnoTypeClass const * techno = Fetch_Techno_Type(type, id);
+	if (techno == NULL || !Map.Is_On_Sidebar(type, id)) {
 		return;
 	}
 
 	if (type == RTTI_BUILDINGTYPE) {
-		FactoryClass * factory = PlayerPtr->Fetch_Factory(type);
+		FactoryClass * factory = PlayerPtr->Production.Shared_Factory(techno->Production_Queue());
 		if (factory != NULL && factory->Get_Object() != NULL) {
 			if (factory->Is_Building() || factory->Has_Production_Target()) {
 				Speak(VOX_NO_FACTORY);
@@ -4968,27 +4999,27 @@ static void Repeat_Last_Production(RTTIType type, int id)
 	}
 
 	Speak(type == RTTI_INFANTRYTYPE ? VOX_TRAINING : VOX_BUILDING);
-	OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::PRODUCE, type, id));
+	OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::PRODUCE, techno->Production_Queue(), id));
 }
 
 
 class RepeatLastBuildingCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("RepeatLastBuilding");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_REPEAT_LAST_BUILDING));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_REPEAT_LAST_BUILDING_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Repeat_Last_Production(RTTI_BUILDINGTYPE, PlayerPtr->JustBuiltStructure);
 		}
 };
@@ -4997,20 +5028,20 @@ class RepeatLastBuildingCommandClass : public CommandClass
 class RepeatLastInfantryCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("RepeatLastInfantry");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_REPEAT_LAST_INFANTRY));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_REPEAT_LAST_INFANTRY_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Repeat_Last_Production(RTTI_INFANTRYTYPE, PlayerPtr->JustBuiltInfantry);
 		}
 };
@@ -5019,20 +5050,20 @@ class RepeatLastInfantryCommandClass : public CommandClass
 class RepeatLastUnitCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("RepeatLastUnit");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_REPEAT_LAST_UNIT));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_REPEAT_LAST_UNIT_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Repeat_Last_Production(RTTI_UNITTYPE, PlayerPtr->JustBuiltUnit);
 		}
 };
@@ -5041,20 +5072,20 @@ class RepeatLastUnitCommandClass : public CommandClass
 class RepeatLastAircraftCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("RepeatLastAircraft");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_REPEAT_LAST_AIRCRAFT));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_REPEAT_LAST_AIRCRAFT_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Repeat_Last_Production(RTTI_AIRCRAFTTYPE, PlayerPtr->JustBuiltAircraft);
 		}
 };
@@ -5079,20 +5110,20 @@ static bool Quick_Save_Allowed(void)
 class QuickSaveCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("QuickSave");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_QUICK_SAVE));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_QUICK_SAVE_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			if (Quick_Save_Allowed()) {
 				SaveManager.Request_Quick_Save();
 			}
@@ -5103,20 +5134,20 @@ class QuickSaveCommandClass : public CommandClass
 class QuickLoadCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("QuickLoad");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_QUICK_LOAD));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_QUICK_LOAD_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			if (!Quick_Save_Allowed()) {
 				return;
 			}
@@ -5134,23 +5165,64 @@ class QuickLoadCommandClass : public CommandClass
 };
 
 
+class IncreaseGameSpeedCommandClass : public CommandClass
+{
+	public:
+		virtual char const * Get_Unique_Name(void) const override { return ("IncreaseGameSpeed"); }
+		virtual char const * Get_Display_Name(void) const override { return (Fetch_String(TXT_INCREASE_GAME_SPEED)); }
+		virtual char const * Get_Category(void) const override { return (Fetch_String((TXT_INTERFACE))); }
+		virtual char const * Get_Description(void) const override { return (Fetch_String(TXT_INCREASE_GAME_SPEED_DESC)); }
+
+		virtual void Execute(void) const override
+		{
+			// Not allowed in multiplayer games
+			if (Session.Is_Network_Game()) return;
+
+			int game_speed = Session.Pending_Game_Speed();
+			game_speed -= 1;
+
+			Options.Set_Game_Speed(game_speed);
+		}
+};
+
+class DecreaseGameSpeedCommandClass : public CommandClass
+{
+	public:
+		virtual char const * Get_Unique_Name(void) const override { return ("DecreaseGameSpeed"); }
+		virtual char const * Get_Display_Name(void) const override { return (Fetch_String(TXT_DECREASE_GAME_SPEED)); }
+		virtual char const * Get_Category(void) const override { return (Fetch_String((TXT_INTERFACE))); }
+		virtual char const * Get_Description(void) const override { return (Fetch_String(TXT_DECREASE_GAME_SPEED_DESC)); }
+
+		virtual void Execute(void) const override
+		{
+			// Not allowed in multiplayer games
+			if (Session.Is_Network_Game()) return;
+
+			int game_speed = Session.Pending_Game_Speed();
+			game_speed += 1;
+
+			Options.Set_Game_Speed(game_speed);
+		}
+};
+
+
 class ChatToAllCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("ChatToAll");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_CHAT_TO_ALL));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String(TXT_INTERFACE));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_CHAT_TO_ALL_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			Chat_Begin(ChatScopeType::Everyone);
 		}
 };
@@ -5159,20 +5231,20 @@ class ChatToAllCommandClass : public CommandClass
 class ChatToAlliesCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("ChatToAllies");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_CHAT_TO_ALLIES));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String(TXT_INTERFACE));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_CHAT_TO_ALLIES_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			// An observer holds no allies; its team is the other observers.
 			Chat_Begin(PlayerPtr->IsObserver ? ChatScopeType::Observers : ChatScopeType::Allies);
 		}
@@ -5182,20 +5254,20 @@ class ChatToAlliesCommandClass : public CommandClass
 class DeleteWaypointCommandClass : public CommandClass
 {
 	public:
-		virtual char const * Get_Unique_Name(void) const {
+		virtual char const * Get_Unique_Name(void) const override {
 			return("DeleteWaypoint");
 		}
-		virtual char const * Get_Display_Name(void) const {
+		virtual char const * Get_Display_Name(void) const override {
 			return(Fetch_String(TXT_DEL_WAYPOINT));
 		}
-		virtual char const * Get_Category(void) const {
+		virtual char const * Get_Category(void) const override {
 			return(Fetch_String((TXT_INTERFACE)));
 		}
-		virtual char const * Get_Description(void) const {
+		virtual char const * Get_Description(void) const override {
 			return(Fetch_String(TXT_DEL_WAYPOINT_DESC));
 		}
 
-		virtual void Execute(void) const {
+		virtual void Execute(void) const override {
 			WaypointClass * waypoint = Map.DraggedWaypoint;
 			bool held = (waypoint != NULL);
 
@@ -5406,6 +5478,8 @@ static void Init_Commands(void)
 
 	AllCommands.Add(new QuickSaveCommandClass);
 	AllCommands.Add(new QuickLoadCommandClass);
+	AllCommands.Add(new IncreaseGameSpeedCommandClass);
+	AllCommands.Add(new DecreaseGameSpeedCommandClass);	
 
 	const CommandClass * chatallcmd = new ChatToAllCommandClass;
 	AllCommands.Add(chatallcmd);
@@ -5716,6 +5790,9 @@ void Delete_All_Objects(void)
 	IonBlastClass::Delete_All();
 	MoveFlashClass::Clear_All();
 
+	while (Campaigns.Count()) {
+		delete Campaigns[0];
+	}
 	while (AbstractTypes.Count()) {
 		delete AbstractTypes[0];
 	}

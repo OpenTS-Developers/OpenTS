@@ -38,6 +38,7 @@
 
 #include "house.hh"
 #include "rtti.hh"
+#include "targetkind.h"
 
 #include "persist.h"
 
@@ -97,7 +98,7 @@ class AbstractClass : public IPersistent
 		**	Constructor & destructors.
 		*/
 		AbstractClass(void);
-		virtual ~AbstractClass(void);
+		virtual ~AbstractClass(void) override;
 
 
 		virtual bool Load(SaveStreamClass & stream) override;
@@ -128,7 +129,7 @@ class AbstractClass : public IPersistent
 		 * its place in the map or a side table while its record is still in doubt. An
 		 * implementation chains to its base first and never touches the stream.
 		 */
-		virtual void Post_Load(void);
+		virtual void Post_Load(void) override;
 
 		virtual void Init(void);
 		virtual void Detach(AbstractClass const * target, bool all = true);
@@ -156,6 +157,7 @@ class AbstractClass : public IPersistent
 
 		virtual bool On_Ground(void) const;
 		virtual bool In_Air(void) const;
+		virtual TargetKindType Target_Kind(void) const;
 
 		virtual Coord As_Coord(void) const;
 

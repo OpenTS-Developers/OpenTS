@@ -75,6 +75,19 @@ class UnitTypeClass : public TechnoTypeClass
 		 */
 		bool IsToVeinHarvest;
 
+		// Naval=: a naval vehicle is built at a naval factory unless ProductionCategory= says otherwise.
+		bool IsNaval;
+
+		// Sinks=, empty when the INI omits it so that Sinks_When_Destroyed falls back to the naval rule.
+		std::optional<bool> Sinks;
+
+		// Icebreaker=: the vehicle breaks the ice ahead of it at every cell it reaches, whatever its weight.
+		bool IsIcebreaker;
+
+		// SinkingSound= and VoiceSinking= play once as the vehicle starts to sink.
+		VocType SinkingSound;
+		VocType VoiceSinking;
+
 		/*
 		**	If this unit has a firing animation, this flag is true. Infantry and some special
 		**	vehicles are the ones with firing animations.
@@ -335,6 +348,8 @@ class UnitTypeClass : public TechnoTypeClass
 		virtual ObjectClass * Create_One_Of(HouseClass * house) const override;
 		virtual int Repair_Step(void) const override;
 		virtual bool Is_Immune_To_EMP(void) const override;
+		bool Sinks_When_Destroyed(void) const;
+		bool Can_Swim(void) const;
 
 		TPoint2D<int> Turret_Adjust(Dir256 dir, TPoint2D<int> const & xy) const;
 

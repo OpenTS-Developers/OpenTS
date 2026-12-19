@@ -11,7 +11,7 @@
 | --- | --- |
 | Host | Windows |
 | Target platforms | 32-bit (`Win32`) and 64-bit (`x64`) |
-| Processor | SSE4.2, so an Intel Core i3, i5, or i7 or an AMD FX (Bulldozer) onward; the `x64` build needs a 64-bit processor and Windows |
+| Processor | SSE4.1, so an Intel Core 2 from the 45 nm (Penryn) generation or an AMD FX (Bulldozer) onward; the `x64` build needs a 64-bit processor and Windows |
 | Generator and compiler | Visual Studio 2022 MSVC 19.30 or newer |
 | Windows SDK | A Visual Studio-installed Windows SDK |
 | CMake | 3.23 or newer |
@@ -21,14 +21,15 @@
 Other generators, compilers, architectures, and configurations are currently
 unsupported.
 
-The processor requirement comes from bgfx's `bx` library, which sets SSE4.2 as
-its minimum and uses SSE4.1 instructions without checking for them at run time.
-The `/arch:SSE2` compiler option does not lower the requirement.
+The processor requirement comes from bgfx's `bx` library, which uses SSE4.1
+instructions without checking for them at run time. The `/arch:SSE2` compiler
+option does not lower the requirement. Upstream `bx` also uses POPCNT, which
+the patch described under [Dependencies](#dependencies) removes.
 
 Install Visual Studio 2022 with the **Desktop development with C++** workload,
 a Windows SDK, and CMake 3.23 or newer. Git for Windows is needed to clone the
-repository and initialize its dependencies, but not to compile a complete
-source tree.
+repository, initialize its submodules, and download the renderer dependencies
+during CMake configuration.
 
 ### Save and network compatibility between the platforms
 
@@ -46,18 +47,29 @@ game with peers running the same platform.
 
 ## Dependencies
 
-The renderer uses [bgfx](https://github.com/bkaradzic/bgfx), vendored through
-`thirdparty/bgfx.cmake` at a tested tag. That submodule contains bgfx, bx, and
-bimg as nested submodules, so initialize it recursively:
+The renderer uses [bgfx](https://github.com/bkaradzic/bgfx) through a pinned
+`thirdparty/bgfx.cmake` release. Initialize the project's submodules before
+configuring:
 
 ```powershell
 git submodule update --init --recursive
 ```
 
-Deflate compression comes from the copy of
-[miniz](https://github.com/richgel999/miniz) that bimg bundles under
-`3rdparty/tinyexr/deps/miniz`. bgfx.cmake compiles it into the `bimg` library,
-which the engine already links.
+By default, the first configure in a build directory downloads the pinned bgfx,
+bx, and bimg revisions from GitHub. To configure offline, provide their source
+directories with
+`-DBGFX_DIR=`, `-DBX_DIR=`, and `-DBIMG_DIR=`.
+
+The configure step applies `thirdparty/patches/<dependency>-*.patch` to each
+downloaded dependency. `bx-no-popcnt.patch` replaces `bx`'s POPCNT instruction
+with portable code. `bgfx-warp-adapter.patch` lets Direct3D 11 fall back to
+Microsoft's software renderer, WARP, when the graphics card cannot create a
+feature level 11.0 device. Sources given with `-DBGFX_DIR=`, `-DBX_DIR=`, or
+`-DBIMG_DIR=` are used as they are, so apply the patches to them yourself.
+
+The engine builds [miniz](https://github.com/richgel999/miniz) from the copy
+bundled in bimg under `3rdparty/tinyexr/deps/miniz`. The engine and its PNG and
+replay tests use the same library.
 
 The audio layer uses [miniaudio](https://github.com/mackron/miniaudio),
 vendored through `thirdparty/miniaudio` at a tested tag and compiled as one
@@ -95,6 +107,22 @@ Upstream publishes releases as a tarball rather than through a repository, so
 this copy is checked in instead of pinned as a submodule. It holds only the
 LZO1X-1 sources the engine calls; take a later release by extracting it over
 the files already there, in a separate change.
+
+The engine's trigonometry, `pow`, and `log` come from the math sources of
+[musl](https://musl.libc.org) 1.2.5, built as the `muslmath` library. The
+Win32 and x64 C runtimes return different results for some inputs, which takes
+a match between the two builds out of sync, so engine code outside `code/audio`
+and `code/ui` calls these through `code/detmath.h` instead of `<cmath>`. The
+`detmath` test holds their results to fixed values.
+
+The engine needs 28 of musl's files, so they are vendored under
+`thirdparty/musl` instead of pinning the whole C library as a submodule.
+`thirdparty/musl/src/math` holds unmodified copies of the double-precision
+files, and `thirdparty/musl/shim` replaces musl's internal headers for MSVC.
+Twelve of those files carry Sun's fdlibm notices, which
+`thirdparty/licenses/musl-fdlibm.txt` reproduces for the release package. Take a
+later release by copying the same files over these, in a separate change, and
+update that notice file if their notices change.
 
 ## Configure and build
 
@@ -175,6 +203,9 @@ cmake -S . -B build/clang-cl -G Ninja \
   -DOPENTS_MSVC_ROOT=/path/to/msvc
 cmake --build build/clang-cl
 ```
+
+`OPENTS_TARGET_ARCH` defaults to `x86`. For x64, add
+`-DOPENTS_TARGET_ARCH=x64` and use a separate build directory.
 
 The toolchain requires `clang-cl`, `lld-link`, `llvm-lib`, `llvm-mt`, and
 `llvm-rc` on `PATH`. It exports `compile_commands.json`; one configuration in

@@ -91,6 +91,7 @@ class AircraftClass : public FootClass, public IFlyControl
 		virtual int Do_MISSION_PATROL(void) override;
 
 		virtual void Assign_Destination(AbstractClass * target, bool = true) override;
+		virtual void Assign_Target(AbstractClass * target) override;
 
 		/*
 		**	Query functions.
@@ -113,6 +114,7 @@ class AircraftClass : public FootClass, public IFlyControl
 		virtual DirType Fire_Direction(void) const override;
 		virtual bool Can_Player_Fire(void) const override;
 		virtual FireErrorType Can_Fire(AbstractClass * target, int which) const override;
+		virtual int Weapon_Slot_Count(void) const override;
 		virtual bool Should_Delete_Off_Map(void) override;
 
 		/*
@@ -129,7 +131,7 @@ class AircraftClass : public FootClass, public IFlyControl
 		**	Display and rendering support functionality. Supports imagery and how
 		**	object interacts with the map and thus indirectly controls rendering.
 		*/
-		virtual void Look(bool incremental=false, bool=false) override;
+		virtual void Look(bool dont_map=false) override;
 		void Draw_Rotors(Point2D const & xy, Rect const & cliprect, Matrix3D const& matrix, int brightness) const;
 		virtual int Exit_Object(TechnoClass *) override;
 		virtual void Draw_It(Point2D const & point, Rect const & cliprect) const override;
@@ -148,6 +150,12 @@ class AircraftClass : public FootClass, public IFlyControl
 		virtual BulletClass * Fire_At(AbstractClass * target, int which) override;
 		virtual void Reduce_Ammunition(void) override;
 		bool Crash(TechnoClass * source);
+		virtual bool Has_Ammo_Remaining(void) const override;
+		bool Has_Active_Salvo(void) const;
+		void Start_Salvo(void);
+		void Consume_Salvo_Shot(void);
+		void Clear_Active_Salvo(void);
+		int Calculate_Salvo_Shots(void);
 
 		/*
 		**	AI.
@@ -174,12 +182,8 @@ class AircraftClass : public FootClass, public IFlyControl
 
 	public:
 
-		/*
-		 * If this aircraft has fired during its current attack run, then this flag will be
-		 * true. The ammunition is deducted when the run ends rather than at each shot, so a
-		 * strafing pass costs one round however many shots it fires.
-		 */
-		bool IsToSpendAmmo;
+		// During a strafing pass, an out-of-range attempt still uses a shot.
+		int SalvoShotsRemaining;
 
 		/*
 		**	If this is a passenger carrying aircraft then this flag will be set. This is

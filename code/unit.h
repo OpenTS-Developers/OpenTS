@@ -243,6 +243,9 @@ class UnitClass : public FootClass
 		void Tunnel_AI(void);
 		void Visceroid_AI(void);
 		void Jellyfish_AI(void);
+		void Start_Sinking(bool destroyed);
+		virtual bool Can_Sense(void) const override;
+		void Change_Type(UnitTypeClass * type);
 
 		/*
 		**	Scenario and debug support.

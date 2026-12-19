@@ -35,6 +35,8 @@
 #include "ccini.h"
 #include "face.h"
 #include "mission.h"
+#include "powerup.h"
+#include "prodqueue.h"
 
 #include "anim.hh"
 #include "crate.hh"
@@ -43,6 +45,7 @@
 #include "land.hh"
 #include "mission.hh"
 
+#include <array>
 #include <vector>
 
 class AircraftTypeClass;
@@ -121,6 +124,7 @@ class RulesClass
 		bool Color_Schemes(CCINIClass const & ini);
 
 		bool General(CCINIClass const & ini);
+		bool Production_Categories(CCINIClass const & ini);
 		bool MPlayer(CCINIClass const & ini);
 		bool Heap_Maximums(CCINIClass const & ini);
 
@@ -355,6 +359,9 @@ class RulesClass
 		 */
 		OverlayTypeClass const * WoodCrateImg;
 		OverlayTypeClass const * CrateImg;
+
+		// WaterCrateImg=: the overlay of a random crate placed on water. Unset, such a crate moves to land.
+		OverlayTypeClass const * WaterCrateImg;
 
 		/*
 		 * These are the landing animations for a drop pod, one per compass corner the pod
@@ -648,10 +655,19 @@ class RulesClass
 		double HoverDampen;
 
 		/*
-		 * This is how long a factory waits, expressed in minutes, before trying again to
-		 * send out a completed object whose exit was temporarily blocked.
+		 * This is how long a computer house waits, expressed in minutes, before trying again
+		 * to send out a completed object whose exit was temporarily blocked.
 		 */
 		double PlacementDelay;
+
+		/*
+		 * The queue types, indexed by ProductionQueueType::Index(), that a computer house runs
+		 * as one shared queue instead of one queue per factory.
+		 */
+		std::array<bool, ProductionQueueType::COUNT> AISharedQueues;
+
+		// The production categories: the built-in ones and those [ProductionCategories] adds.
+		ProductionCategoryList ProductionCategories;
 
 		/// Unused
 		TypeList<VoxelAnimTypeClass const *> ExplosiveVoxelDebris;
@@ -680,15 +696,21 @@ class RulesClass
 
 		/*
 		 * This is the weight at which a vehicle breaks clean through the ice instead of
-		 * merely cracking it, sinking and taking itself out of the game.
+		 * merely cracking it. A vehicle that cannot swim sinks with the ice it breaks.
 		 */
 		double IceBreakingWeight;
+
+		// A naval vehicle at or above this weight sinks when destroyed on water, unless its type sets Sinks=.
+		double ShipSinkingWeight;
 
 		/*
 		 * These are the sound effects that cracking ice may play, one of which is picked
 		 * at random each time a cell cracks.
 		 */
 		TypeList<int> IceCrackSounds;
+
+		// IceBreakSounds=: one is picked at random each time ice breaks; IceCrackSounds is used while this is empty.
+		TypeList<int> IceBreakSounds;
 
 		/*
 		 * This controls whether ground lying against the back of a cliff is treated as
@@ -743,6 +765,9 @@ class RulesClass
 		 * This is the sound effect played as an object cloaks or reappears.
 		 */
 		VocType CloakSound;
+
+		// A vehicle whose type sets no SinkingSound= plays this as it starts to sink.
+		VocType SinkingSound;
 
 		/*
 		 * This is the sound effect played when a building or unit is sold back for a
@@ -1698,11 +1723,21 @@ class RulesClass
 		 */
 		int AIBaseSpacing;
 
+		// AINavalYardAdjacency=: the most cells a computer shipyard may stand from a building of its house.
+		int AINavalYardAdjacency;
+
+		// AINavalYardMinimumWater=: the water cells ships must reach from a computer shipyard's site.
+		int AINavalYardMinimumWater;
+
+
 		/*
 		**	The silver and wood crates in solo play will have these powerups.
 		*/
 		CrateType SilverCrate;
 		CrateType WoodCrate;
+
+		// WaterCrate=: the result of a WaterCrateImg crate in solo play.
+		CrateType WaterCrate;
 
 		/*
 		**	This specifies the minimum number of crates to place on the map in spite
@@ -2311,18 +2346,21 @@ class RulesClass
 		int ComesNearWaypointDistance;
 
 		/*
+		 * Whether fully cloaked infantry and vehicles skip cell tag events when they enter a cell.
+		 */
+		bool IsCellTagsIgnoreStealth;
+
+		// Campaign repairs also apply to structures outside the base plan.
+		bool IsAIRepairBaseNodes;
+
+		/*
 		 * For each land type, the fraction of full speed each speed type moves at on it, and
 		 * whether it can be built on.
 		 */
 		GroundType Ground[LAND_COUNT];
 
-		/*
-		 * For each crate powerup, its relative odds, the animation played when a crate gives
-		 * it, and a value whose meaning depends on the powerup.
-		 */
-		int CrateShares[CRATE_COUNT];
-		AnimType CrateAnims[CRATE_COUNT];
-		double CrateData[CRATE_COUNT];
+		// The [Powerups] entry of each crate result.
+		PowerupStruct CratePowerups[CRATE_COUNT];
 
 		/*
 		 * For each mission, how an object on it responds to threats and how often its mission

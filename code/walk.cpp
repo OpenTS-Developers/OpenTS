@@ -279,7 +279,7 @@ void WalkLocomotionClass::Movement_AI(bool first_pass)
 			FacingType dir = (FacingType)LinkedTo->Path[0];
 			if (dir == FACING_COUNT) {
 				int tube = Map[LinkedTo->Get_Coord()].Tube;
-				if (tube >= 0 && tube < Tubes.Count()) {
+				if (tube >= 0 && tube < Tubes.Count() && !Tubes[tube]->Dirs.empty()) {
 					LinkedTo->Mark(MARK_UP);
 					LinkedTo->Clear_Occupy_Bit(LinkedTo->Get_Coord());
 
@@ -289,7 +289,7 @@ void WalkLocomotionClass::Movement_AI(bool first_pass)
 
 					LinkedTo->Advance_Path(1);
 
-					LinkedTo->CurrentTube = tube;
+					LinkedTo->Set_Tube(tube);
 					LinkedTo->CurrentTubeDir = FACING_FIRST;
 
 					cell = tube_ptr->Enter;
@@ -300,7 +300,7 @@ void WalkLocomotionClass::Movement_AI(bool first_pass)
 
 					int start_h = Map.Get_Height_GL(LinkedTo->Get_Coord());
 					cell = tube_ptr->Exit;
-					LinkedTo->LastTubeCoord.Z = start_h + (Map.Get_Height_GL(Coord(cell, 0)) - start_h) / tube_ptr->Count;
+					LinkedTo->LastTubeCoord.Z = start_h + (Map.Get_Height_GL(Coord(cell, 0)) - start_h) / (int)tube_ptr->Dirs.size();
 					return;
 				}
 
@@ -313,10 +313,6 @@ void WalkLocomotionClass::Movement_AI(bool first_pass)
 
 			Coord coord = Adjacent_Cell(LinkedTo->Get_Coord(), dir);
 			Cell cell = coord;
-
-			if (LinkedTo->IsOnBridge ^ Map[Adjacent_Cell(LinkedTo->Get_Coord(), dir)].IsUnderBridge) {
-				LinkedTo->IsPlanningToLook = true;
-			}
 
 			MoveType move = LinkedTo->Can_Enter_Cell(&Map[cell], dir, LinkedTo->Get_Cell_Height(), NULL, true);
 			if (move != MOVE_OK) {

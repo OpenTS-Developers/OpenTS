@@ -60,7 +60,6 @@
 #include "builtype.h"
 #include "bullet.h"
 #include "bullettype.h"
-#include "campaign.h"
 #include "cell.h"
 #include "classfactory.h"
 #include "command.h"
@@ -92,6 +91,7 @@
 #include "isotype.h"
 #include "jumpjet.h"
 #include "language/language.h"
+#include "launcher.h"
 #include "levitate.h"
 #include "light.h"
 #include "lightcon.h"
@@ -119,7 +119,6 @@
 #include "sidebar.h"
 #include "smudge.h"
 #include "smudtype.h"
-#include "spawner.h"
 #include "sun.h"
 #include "super.h"
 #include "suprtype.h"
@@ -245,7 +244,6 @@ static void RegisterClasses(void)
 	REGISTER_CLASS(SideClass, ClassID_SideClass);
 	REGISTER_CLASS(TiberiumClass, ClassID_TiberiumClass);
 	REGISTER_CLASS(TubeClass, ClassID_TubeClass);
-	REGISTER_CLASS(CampaignClass, ClassID_CampaignClass);
 	REGISTER_CLASS(BuildingLightClass, ClassID_BuildingLightClass);
 	REGISTER_CLASS(WaypointPathClass, ClassID_WaypointPath);
 	REGISTER_CLASS(TEventClass, ClassID_EventClass);
@@ -287,6 +285,7 @@ static void RegisterClasses(void)
 	REGISTER_CLASS(TeleportLocomotionClass, ClassID_TeleportLocomotion);
 	REGISTER_CLASS(MechLocomotionClass, ClassID_MechLocomotion);
 	REGISTER_CLASS(LevitateLocomotionClass, ClassID_LevitateLocomotion);
+	REGISTER_CLASS(DriveLocomotionClass, ClassID_ShipLocomotion);
 	REGISTER_CLASS(BulletClass, ClassID_BulletClass);
 	REGISTER_CLASS(FactoryClass, ClassID_FactoryClass);
 	REGISTER_CLASS(WarheadTypeClass, ClassID_WarheadTypeClass);
@@ -607,8 +606,17 @@ int CALLBACK WinMain ( HINSTANCE instance , HINSTANCE , char * , int )
 			exit(EXIT_FAILURE);
 		}
 
+		// A headless run never shows its window, so it can run without a graphics API. The
+		// renderer stops before exit() because Prog_End would otherwise crash stopping it.
+		if (Video_Renderer_Is_Null() && !Headless::Is_Active()) {
+			Video_Shutdown();
+			Main_Window_Error_Box(Fetch_String(TXT_SHORT_TITLE), Fetch_String(TXT_NO_RENDERER));
+			exit(EXIT_FAILURE);
+		}
+
 		VisibleSurface = DSurface::Create_Primary();
 		if (VisibleSurface == NULL) {
+			Video_Shutdown();
 			Main_Window_Error_Box(Fetch_String(TXT_SHORT_TITLE), Fetch_String(TXT_VIDEO_ERROR));
 			exit(EXIT_FAILURE);
 		}
@@ -648,7 +656,7 @@ int CALLBACK WinMain ( HINSTANCE instance , HINSTANCE , char * , int )
 		**	Check for forced intro movie run disabling. If the conquer
 		**	configuration file says "no", then don't run the intro.
 		*/
-		if (!Special.IsFromInstall && !Spawner_Is_Requested() && !Headless::Is_Active()) {
+		if (!Special.IsFromInstall && !Launch::Replaces_Menu()) {
 			Special.IsFromInstall = ConfigINI.Get_Bool("Intro", "PlayIntro", true);
 		}
 
@@ -656,7 +664,7 @@ int CALLBACK WinMain ( HINSTANCE instance , HINSTANCE , char * , int )
 		**	Regardless of whether we should run it or not, here we're
 		**	gonna change it to say "no" in the future.
 		*/
-		if (Special.IsFromInstall == true && !Spawner_Is_Requested() && !Headless::Is_Active()) {
+		if (Special.IsFromInstall == true && !Launch::Replaces_Menu()) {
 			ConfigINI.Put_Bool("Intro", "PlayIntro", false);
 
 			// Left closed, so that saving opens it for writing itself.
@@ -680,6 +688,10 @@ int CALLBACK WinMain ( HINSTANCE instance , HINSTANCE , char * , int )
 
 		Game_Window_Begin_Shutdown();
 
+		// The renderer must stop before WinMain returns, because bx destroys a mutex that
+		// bgfx::shutdown locks before the exit handler Prog_End runs.
+		Reset_Surfaces();
+
 		error_code = Headless::Is_Active() ? Headless::Exit_Code() : EXIT_SUCCESS;
 
 	} else {
@@ -690,13 +702,18 @@ int CALLBACK WinMain ( HINSTANCE instance , HINSTANCE , char * , int )
 		 */
 		if (*Game_Directory_Error() != '\0') {
 			Main_Window_Error_Box(Fetch_String(TXT_SHORT_TITLE), Game_Directory_Error());
+		} else if (Launch::Refusal() != NULL) {
+			Main_Window_Error_Box(Fetch_String(TXT_SHORT_TITLE), Launch::Refusal());
 		}
 
 		// The help and the invalid option message are of no use if the console closes with
-		// the process a moment later.
-		Debug_Console_Hold();
+		// the process a moment later. A launch with a result file does not wait for a key press.
+		if (!Launch::Has_Result_File()) {
+			Debug_Console_Hold();
+		}
 	}
 
+	Launch::Write_Result();
 
 	return(error_code);
 }
@@ -848,11 +865,6 @@ void __cdecl Prog_End(void)
 	if (CloakingSurface != NULL) {
 		delete CloakingSurface;
 		CloakingSurface = NULL;
-	}
-
-	if (BuildingTypeClass::BuildingZShape != NULL) {
-		delete (void *)BuildingTypeClass::BuildingZShape;
-		BuildingTypeClass::BuildingZShape = NULL;
 	}
 
 	Map.Shutdown();

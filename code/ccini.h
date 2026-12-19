@@ -57,12 +57,14 @@
 #include "mzone.hh"
 #include "overlay.hh"
 #include "pip.hh"
+#include "prodcat.hh"
 #include "rtti.hh"
 #include "side.hh"
 #include "source.hh"
 #include "speed.hh"
 #include "struct.hh"
 #include "super.hh"
+#include "tzonescan.hh"
 #include "terrain.hh"
 #include "theater.hh"
 #include "theme.hh"
@@ -75,6 +77,7 @@
 
 class TriggerTypeClass;
 class HouseTypeClass;
+class ProductionCategoryList;
 
 enum INIScopeType {
 	SCOPE_LOCAL,
@@ -155,6 +158,8 @@ class CCINIClass : public INIClass
 		HSVClass Get_HSVClass(char const * section, char const * entry, HSVClass const & defvalue) const;
 		BSizeType Get_BSizeType(char const * section, char const * entry, BSizeType defvalue) const;
 		MZoneType Get_MZoneType(char const * section, char const * entry, MZoneType defvalue) const;
+		ProdCategoryType Get_ProdCategoryType(char const * section, char const * entry, ProdCategoryType defvalue, ProductionCategoryList const & categories) const;
+		TargetZoneScanType Get_TargetZoneScanType(char const * section, char const * entry, TargetZoneScanType defvalue) const;
 		ActionType Get_ActionType(char const * section, char const * entry, ActionType defvalue) const;
 		SuperWeaponType Get_SuperWeaponType(char const * section, char const * entry, SuperWeaponType defvalue) const;
 		VoxType Get_VoxType(char const * section, char const * entry, VoxType defvalue) const;

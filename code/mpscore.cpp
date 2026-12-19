@@ -47,10 +47,10 @@ class MultiScore : public MSEngine
 {
 	public:
 		MultiScore(void);
-		virtual ~MultiScore(void);
+		virtual ~MultiScore(void) override;
 
-		virtual void Do_Custom_Draw(Surface * surface);
-		virtual void Process_Idle(void);
+		virtual void Do_Custom_Draw(Surface * surface) override;
+		virtual void Process_Idle(void) override;
 
 		bool Init(void);
 		void Deinit(void);

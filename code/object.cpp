@@ -648,10 +648,6 @@ void ObjectClass::Hidden(void)
  *    This routine is called when the object needs to look around the terrain. For player      *
  *    owned objects, the terrain is revealed. For non-player objects, not effect occurs.       *
  *                                                                                             *
- * INPUT:   incremental -- If true, then the looking algorithm will only examine the edges     *
- *                         of the sight range. This is more efficient and work well if the     *
- *                         object has only moved one cell since the last time it has performed *
- *                         the look operation.                                                 *
  *                                                                                             *
  * OUTPUT:  none                                                                               *
  *                                                                                             *
@@ -660,7 +656,7 @@ void ObjectClass::Hidden(void)
  * HISTORY:                                                                                    *
  *   09/21/1995 JLB : Created.                                                                 *
  *=============================================================================================*/
-void ObjectClass::Look(bool, bool)
+void ObjectClass::Look(bool)
 {
 	assert(this != NULL);
 }
@@ -939,26 +935,10 @@ void ObjectClass::Repair(int )
 }
 
 
-/***********************************************************************************************
- * ObjectClass::Sell_Back -- Sells the object -- if possible.                                  *
- *                                                                                             *
- *    This routine is called to sell back the object. Override this routine for the more       *
- *    sophisticated objects that can actually be sold back. Normal objects can't be sold and   *
- *    this routine does nothing as a consequence.                                              *
- *                                                                                             *
- * INPUT:   control  -- How to control the sell state of this object.                          *
- *                      0  = stop selling.                                                     *
- *                      1  = start selling.                                                    *
- *                      -1 = toggle selling state.                                             *
- *                                                                                             *
- * OUTPUT:  none                                                                               *
- *                                                                                             *
- * WARNINGS:   none                                                                            *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   07/19/1995 JLB : Created.                                                                 *
- *=============================================================================================*/
-void ObjectClass::Sell_Back(int )
+/// <summary>
+/// Objects that support selling override this method.
+/// </summary>
+void ObjectClass::Sell_Back()
 {
 	assert(this != NULL);
 }
@@ -2691,6 +2671,23 @@ bool ObjectClass::In_Air(void) const
 		return(true);
 	}
 	return(false);
+}
+
+
+/// <summary>
+/// Classifies this object for the projectiles that may hit it: air while it is in the air,
+/// land on a bridge, and otherwise surface or land by the cell holding its center, so a
+/// structure is classified by its middle cell.
+/// </summary>
+TargetKindType ObjectClass::Target_Kind(void) const
+{
+	if (In_Air()) {
+		return(TARGET_KIND_AIR);
+	}
+	if (IsOnBridge) {
+		return(TARGET_KIND_LAND);
+	}
+	return(Map[Center_Coord()].Target_Kind());
 }
 
 

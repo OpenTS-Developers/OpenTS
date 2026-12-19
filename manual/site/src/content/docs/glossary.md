@@ -129,7 +129,7 @@ Reading a mission as a map is the common error. The two share the word and nothi
 
 The phrase carries two meanings, and both are in use.
 
-The first is a movement class — one of ten descriptions of which terrain and which obstacles count as crossable, named on a type by `MovementZone=`. The second is a region of connected ground. The map is divided into zones once for each movement class, and two cells sit in the same movement zone for a class only where something of that class can travel between them. This is the sense meant when two cells are said to sit in different movement zones, and it is what a wall, a laser fence or a collapsed cliff changes when it is said to rebuild the movement zones.
+The first is a movement class — one of twelve descriptions of which terrain and which obstacles count as crossable, named on a type by `MovementZone=`. The second is a region of connected ground. The map is divided into zones once for each movement class, and two cells sit in the same movement zone for a class only where something of that class can travel between them. This is the sense meant when two cells are said to sit in different movement zones, and it is what a wall, a laser fence or a collapsed cliff changes when it is said to rebuild the movement zones.
 
 What readers get wrong is that a zone means nothing on its own, because it is comparable only within one class. A stretch of land and the water beside it stay two separate movement zones for a tracked vehicle, and become one for a hovercraft. The claim that two cells share a movement zone therefore means nothing until the class is named as well. [The zone map](/systems/movement-and-terrain/#the-zone-map) owns both meanings.
 
@@ -222,7 +222,7 @@ Each copy charges on its own timer, and firing it delivers an effect wired into 
 
 A tag is the half of a trigger that rides on something: a scenario object, a map cell, or one of the three lists a scenario keeps. It names the trigger, or the head of a chain of linked triggers, and it carries the persistence.
 
-The persistence decides whether the tag is destroyed, kept, or counted down after the trigger fires, and [trigger springing](/systems/trigger-springing/#tags-triggers-and-events-in-brief) owns the three kinds. A tag is not the trigger: it holds no events and no actions, and every occurrence offered to it is passed along the chain.
+The persistence decides whether the tag is destroyed, kept, or counted down after the trigger fires, and [trigger springing](/systems/trigger-springing/#tags-triggers-and-events-in-brief) owns the three kinds. A tag is not the trigger: it holds no events and no actions, and each time it is sprung, every trigger in its chain is checked.
 
 ## Team
 
@@ -256,7 +256,7 @@ A tile is not a cell. A cell is the grid square the game plays on, and the tile 
 
 ## Trigger
 
-A trigger is a record a map fires: the house that owns it, the events it waits for, and the actions it runs. Nothing examines it on a schedule. It is offered an occurrence by whatever produced it, and it fires only if every event on it is satisfied during that one offer.
+A trigger is a record a map fires: the house that owns it, the events it waits for, and the actions it runs. Nothing examines it on a schedule. It is checked when whatever produced an occurrence springs its tag, and it fires only if every event on it is satisfied during that one check.
 
 The engine splits the record in two, and [trigger springing](/systems/trigger-springing/) owns the split. The tag is the half that rides on an object, a cell or a list, and it decides what happens after the firing. Reading the trigger as the part that rides on the object is the usual mistake.
 

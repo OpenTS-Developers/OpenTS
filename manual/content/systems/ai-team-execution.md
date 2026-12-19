@@ -9,6 +9,7 @@ keys:
   - GuardSlower
   - House
   - IonImmune
+  - LeadershipRating
   - OnlyTargetHouseEnemy
   - Priority
   - Reinforce
@@ -157,6 +158,24 @@ A team whose current line is [Follow friendlies](/mapping/missions/tmission-houn
 
 The regroup step crashes the game when the team has members but none of them counts toward the center. That happens, for example, when every member in formation is in limbo, such as inside a transport, or when none has entered the playable area yet.
 
+## The team leader
+
+Several team missions act through one member, the team's **leader**. A member can lead under **all of:**
+
+- it is alive and out of [limbo](/glossary/#limbo);
+- it is [in formation](#bringing-a-member-into-formation), or it is an aircraft.
+
+The leader is the member that can lead with the highest [`LeadershipRating`](/keys/leadershiprating/). Among members with the same rating, the most recently joined leads. When no member can lead, the most recently joined member leads. Whether a member is armed does not matter, so the leader can be unarmed even when the team has armed members.
+
+The leader is used in these places:
+
+- [Attack...](/mapping/missions/tmission-attack/) searches the whole map from the leader's position, and scores targets against the leader's weapons;
+- a [patrol scan](/keys/patrolscan/) looks for a target around the leader, within the leader's guard radius;
+- a team that is not led by an aircraft and whose current target is a map cell attacks the first object standing on that cell instead, as [Attack waypoint...](/mapping/missions/tmission-att-waypt/) describes;
+- [Move to waypoint](/mapping/missions/tmission-move/) and [Scout](/mapping/missions/tmission-scout/) look for a nearby cell the leader can enter;
+- Scout marks its house as scouted once the leader is no longer on the Move mission;
+- the regroup step picks a gathering cell that is safe for the leader.
+
 ## Keeping the members together
 
 ### Bringing a member into formation
@@ -222,6 +241,19 @@ Arrival raises the [advance flag](#the-script-cursor) only for a team that is un
 
 [`TransportsReturnOnUnload=yes`](/keys/transportsreturnonunload/) makes this coordinator record a return point for each member that can carry passengers and has none yet. The point is the cell the member stands in on the first move toward a target after the Script last advanced, and it does not follow the member afterward. Each advance clears the record. The [key page](/keys/transportsreturnonunload/) explains what the transport receives.
 
+### Members that cannot hit the target
+
+When the team attacks, a member none of whose weapons may hit the team's current target by its [kind](/systems/target-selection/#target-kinds) is not given that target. An unarmed member is not affected. Such a member, when it is in formation or an aircraft, has no target of its own, is not entering, capturing, sabotaging or deploying to fire, and has none of those orders queued, keeps up with the team instead:
+
+- farther than `Stray` from the team's center and with no destination, it is put on the Move mission and sent to the center;
+- within `Stray`, it is put on the Guard mission, unless it is on Guard or Area Guard already.
+
+On Guard it scans for targets it may hit and attacks one that comes within its guard range. While it has such a target it is left alone, and it rejoins the team once that target is gone. The [team's center](#the-teams-center) is usually the member nearest the current target, so it moves forward with the members that attack.
+
+When at least one member was kept out of the attack this way, the team keeps its target only while a member in formation, or an aircraft member that is not out of ammunition, uses it. A member uses the target when one of its weapons may hit it, or when it uses the target without firing, as a [hunter seeker or a capturing or sabotaging infantry](/systems/target-selection/#when-no-weapon-may-hit-a-target) does. If no member uses it, a team whose target replaced the one its Script gave, such as an object that damaged a member, returns to the Script's target. Any other team moves on to the next line of its Script, as each attack mission's page describes.
+
+When no member was kept out, the team moves on only when it has no member in formation and every aircraft member is armed and out of ammunition, so a team of unarmed members stays on its target.
+
 ## The team's two targets
 
 A team keeps two targets. The **mission target** is what the current Script line asks for. The **current target** is what the members are actually sent against. Damage can override the current target by turning the team on its attacker; see [Answering damage](#answering-damage).
@@ -262,7 +294,7 @@ Damage from an allied house leaves the team's target and its members' orders alo
 
 With [`Annoyance=yes`](/keys/annoyance/), damage that passes those conditions makes the team drop its center and reform. With the center gone, the team keeps an armed current target and does not switch to the attacker.
 
-[`Suicide=yes`](/keys/suicide/) switches the whole response off.
+[`Suicide=yes`](/keys/suicide/#scope-teamtype) switches the whole response off.
 
 ## Leaving the map
 
@@ -286,7 +318,7 @@ Belonging to a team changes a member in the ways listed below. The group number 
 - On joining, its group number is set to the team's group, and [its autocreate-recruitable state](/systems/ai-team-production/#recruitment) to the TeamType's setting.
 - A team of strictly higher [`Priority`](/keys/priority/#scope-teamtype) can take it. It is removed from its team when a base defense call-up suspends teams below the [base defense threshold](/systems/base-attacked/#teams-are-emptied-first).
 - [`IonImmune=yes`](/keys/ionimmune/) keeps ion storm bolts from aiming at it, unless its type is a lightning rod, and keeps the ion storm warhead from damaging it.
-- [`Suicide=yes`](/keys/suicide/) stops it retaliating, and stops a computer-owned member from looking for targets while it is on the Move mission.
+- [`Suicide=yes`](/keys/suicide/#scope-teamtype) stops it retaliating, and stops a computer-owned member from looking for targets while it is on the Move mission.
 - [`AvoidThreats=yes`](/keys/avoidthreats/) sets the member's [threat avoidance](/systems/base-attacked/#what-reads-the-map) coefficient to `1`, whatever its type says.
 - When its destination is temporarily blocked, it switches to a nearby free cell only while it is farther than [`Stray`](/keys/stray/) from the destination. An object on no team uses [`CloseEnough`](/keys/closeenough/) for the same test.
 - When it is a transport, [`Loadable`](/keys/loadable/) decides whether the player may order passengers into it.

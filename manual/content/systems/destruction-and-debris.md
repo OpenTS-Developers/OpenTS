@@ -32,9 +32,13 @@ keys:
   - SmallFire
   - SplashList
   - Storage
+  - ShipSinkingWeight
+  - SinkingSound
+  - Sinks
   - SurvivorDivisor
   - TiberiumExplosive
   - TiberiumHeal
+  - VoiceSinking
   - Wake
 related:
   - type: system
@@ -49,7 +53,7 @@ related:
     id: CenterOnRadarEvent
 ---
 
-A destroyed vehicle, structure, infantry soldier or aircraft goes through two steps. The shared step runs first for every kind of object: it throws wreckage and sets off the collateral blast. The step for the object's kind follows. It plays the death animation, lets any survivors walk away, and takes the object off the map. Three cases change that sequence: a fall into water, a vehicle's wreck animation, and a structure whose removal is delayed.
+A destroyed vehicle, structure, infantry soldier or aircraft goes through two steps. The shared step runs first for every kind of object: it throws wreckage and sets off the collateral blast. The step for the object's kind follows. It plays the death animation, lets any survivors walk away, and takes the object off the map. Four cases change that sequence: a fall into water, a vehicle's wreck animation, a vehicle that sinks, and a structure whose removal is delayed.
 
 This page starts once the object is destroyed. [Projectile flight and impact](/systems/projectile-flight/) covers where a blast lands and how many blasts a shot delivers. [Engineers, capture and sabotage](/systems/capture/#survivors) owns the number of soldiers a destroyed structure releases, because selling a structure uses the same count. That count also decides whether the structure's [footprint walk](#survivors-and-the-scarring-are-one-walk) runs.
 
@@ -122,14 +126,15 @@ Nothing records that a wreck has already died. It stays on the map and holds its
 
 - books the kill again: score and any experience for the attacker, and another entry in both houses' loss and kill counts;
 - runs the whole shared step again, so the wreck throws a fresh batch of wreckage, and an `Explodes=yes` vehicle sets off a fresh collateral blast;
-- offers the destruction events to the wreck's tag again. [Destroyed by any house](/mapping/events/tevent-destroyed/) needs an attacker, and [Destroyed by anything](/mapping/events/tevent-destroyed-any/) does not. [Trigger persistence](/systems/trigger-springing/) decides whether a tag is still there to take them.
+- springs the wreck's tag again with the destruction events. [Destroyed by any house](/mapping/events/tevent-destroyed/) needs an attacker, and [Destroyed by anything](/mapping/events/tevent-destroyed-any/) does not. [Trigger persistence](/systems/trigger-springing/) decides whether a tag is still attached.
 :::
 
 A vehicle without `DeathFrames` is finished outright. Its death animation is the first of these that applies:
 
-1. Killed by the [`[CombatDamage] FirestormWarhead`](/keys/firestormwarhead/): seven to nine firestorm particle systems.
-2. Fallen into water, as the water exit describes: a [`Wake`](/keys/wake/) and the last entry of [`SplashList`](/keys/splashlist/).
-3. Otherwise: one random entry of its [`Explosion`](/keys/explosion/) list, where it stood. With [`ScrapMetal`](/keys/scrapmetal/) on, a type that names a [`ScrapExplosion`](/keys/scrapexplosion/) list uses that list instead. An `Explodes=yes` vehicle, or one with the explodes ability, plays the last entry of the list while it still has [ammunition](/keys/ammo/), which includes unlimited ammunition.
+1. Destroyed on water, off a bridge, when its type [sinks](/keys/sinks/): no death animation. It keeps one point of strength and starts to sink, as [Sinking vehicles](#sinking-vehicles) describes.
+2. Killed by the [`[CombatDamage] FirestormWarhead`](/keys/firestormwarhead/): seven to nine firestorm particle systems.
+3. Fallen into water, as the water exit describes: a [`Wake`](/keys/wake/) and the last entry of [`SplashList`](/keys/splashlist/).
+4. Otherwise: one random entry of its [`Explosion`](/keys/explosion/) list, where it stood. With [`ScrapMetal`](/keys/scrapmetal/) on, a type that names a [`ScrapExplosion`](/keys/scrapexplosion/) list uses that list instead. An `Explodes=yes` vehicle, or one with the explodes ability, plays the last entry of the list while it still has [ammunition](/keys/ammo/), which includes unlimited ammunition.
 
 The rest follows in this order:
 
@@ -138,7 +143,27 @@ The rest follows in this order:
 3. Each passenger gets out if it can enter the vehicle's cell, and the rest are killed. Every passenger is killed when the damage was forced or the vehicle fell from a height.
 4. One crew member may escape; [`CrewEscape`](/keys/crewescape/) owns that roll. A vehicle taken by a hijacker skips the roll, and [the hijacker steps back out](/systems/capture/#stealing-a-vehicle) instead.
 5. A crate-carrying truck may drop a wooden crate on a nearby cell, when the scenario enables [truck crates](/keys/truckcrate/) or, for a train, [train crates](/keys/traincrate/).
-6. The vehicle is taken off the map.
+6. The vehicle is taken off the map, unless it is sinking. A sinking vehicle is taken off the map once it has gone under.
+
+## Sinking vehicles
+
+A vehicle sinks in two cases:
+
+- It is destroyed on water and its type sinks, as [`Sinks`](/keys/sinks/) and [`ShipSinkingWeight`](/keys/shipsinkingweight/) describe.
+- Ice breaks under it and its movement zone cannot swim, as [`IceBreakingWeight`](/keys/icebreakingweight/) describes.
+
+As it starts to sink, the vehicle plays its [`VoiceSinking`](/keys/voicesinking/) and its [`SinkingSound`](/keys/sinkingsound/), or the rules-wide `SinkingSound` when its type sets none. It is deselected and drops its target and its destination. While it sinks it cannot fire, no object can take it as a target, and it is not plotted on the radar. It is taken off the map once it is more than 400 leptons below the surface.
+
+The two cases differ in the rest:
+
+| | Destroyed on water | Ice broke under it |
+| --- | --- | --- |
+| Its cell | It leaves its cell at once, so other objects can enter the cell | It stays in its cell until it is taken off the map |
+| Motion | Straight down, 5 leptons a frame, for about 80 game frames | 9 leptons down a frame, drifting a little along its facing, for about 45 game frames |
+| Tilt | Pitches by 0.01 radians a frame, up to 45 degrees, nose up or down depending on its facing | Pitches forward by 0.03 radians a frame, up to 45 degrees |
+| Wake | A [`Wake`](/keys/wake/) every fourth game frame, scattered up to 170 leptons around it | One `Wake` when the ice breaks |
+| Damage | None; it keeps one point of strength | It can still be damaged, and if it is destroyed it is handled like any other destroyed vehicle |
+| Loss and kill | Recorded once, when it is destroyed, and credited to the attacker | Recorded when it is taken off the map, and credited to no one, unless it was destroyed first |
 
 ## A structure
 
@@ -151,7 +176,7 @@ A structure's step runs in the order below. Its *origin cell* is the cell at the
 5. **Fire and explosions over the footprint.** Each footprint cell has an even chance of a [`SmallFire`](/keys/smallfire/), and a cell that gets one has an even chance of a [`LargeFire`](/keys/largefire/) beside it. Each cell also plays one entry of the type's [`Explosion`](/keys/explosion/) list, or its `ScrapExplosion` list with `ScrapMetal` on, drawn separately for each cell.
 6. An [`Explodes=yes`](/keys/explodes/#scope-aircrafttype) structure places a `FIRE3` fire animation on any [explosive overlay](/keys/explodes/#scope-overlaytype) in the four cells that share an edge with its origin cell. On a structure at least two cells wide and deep, two of those cells lie inside its footprint. The explodes ability does not count here.
 7. Whatever the structure was storing is spilled one unit at a time. Each unit keeps its Tiberium type and lands one to three cells from the origin cell, wherever the ground accepts growth; [credits and storage](/systems/tiberium/#credits-and-storage) covers the rest.
-8. Strength is set to zero. Forced damage, which skips the armor table and [`Immune=yes`](/keys/immune/), marks the structure as leaving no survivors. The footprint walk below then runs.
+8. Strength is set to zero. Forced damage, which skips the armor table and [`Immune=yes`](/keys/immune/), marks the structure as leaving no survivors. The footprint walk below then runs unless the structure is being sold.
 
 ### Survivors and the scarring are one walk
 
@@ -159,7 +184,7 @@ The footprint walk releases survivors and marks the ground in one pass over the 
 
 - the structure is not [`Crewed=yes`](/keys/crewed/);
 - it was destroyed by forced damage;
-- the game uses a [`SurvivorDivisor`](/keys/survivordivisor/) of `0`.
+- the [`SurvivorDivisor`](/keys/survivordivisor/) in force for the structure is `0`.
 
 When the count is above zero, each footprint cell in turn may release one survivor, at the odds [capture](/systems/capture/#survivors) sets out, until the count runs out. A multiplayer house whose player has resigned gets no survivors, and neither does one whose player left a game without AI takeover.
 
@@ -171,13 +196,13 @@ A mark cannot land on a cell a structure still stands on, and the walk runs whil
 
 An ordinary structure is taken off the map on the frame it dies, right after the walk. Two kinds stay at zero strength and are removed on their next update:
 
-- a structure that was being sold when it died;
+- a structure that was being sold or undeployed when it died;
 - an `Explodes=yes` structure. The explodes ability does not delay removal.
 
-The delayed removal lifts the structure off its cells, runs the footprint walk a second time, and then deletes the structure.
+Delayed removal lifts the structure off its cells before the second footprint walk. A structure destroyed during a sale skips both walks. Its destruction leaves no ground marks and releases no survivors, even if the sale has yet to release the crew.
 
-:::caution[A delayed removal releases survivors twice]
-Nothing records that the walk has already run. A structure removed late therefore releases up to twice the usual number of soldiers: once when it dies and once when it is removed.
+:::caution[A delayed removal can release survivors twice]
+When both walks run, each can release the full survivor count. This can happen during undeployment or when an `Explodes=yes` structure is destroyed outside a sale.
 :::
 
 ## Infantry and aircraft

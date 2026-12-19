@@ -79,7 +79,7 @@ class MapSelect : public MSEngine {
 		void Start_Voice(char const * name);
 		void Stop_Voice(bool fade);
 
-		virtual void Process_Idle(void);
+		virtual void Process_Idle(void) override;
 		const char * Process_Input(MapStage * stage);
 
 	private:

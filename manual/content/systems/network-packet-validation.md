@@ -25,6 +25,7 @@ Each command is checked again when it runs. A command that fails is ignored, and
 
 - The sending player exists.
 - A production order names an existing vehicle, infantry, aircraft, or structure type.
+- A production order names an existing [production category](/systems/production/#production-categories). An order for a particular type names that type's category.
 - A superweapon strike names one of the sender's superweapons.
 - A mission order names a defined mission, or none.
 - An alliance names an existing player.
@@ -32,7 +33,7 @@ Each command is checked again when it runs. A command that fails is ignored, and
 - A game speed change names one of the seven game speeds.
 - A change to the legacy latency setting stays within `0` to `3`.
 
-In a network game, a command aimed at one object requires the sender to own that object when the command runs. This covers power on or off, repair, sell, setting a primary factory or a rally point, deploy, scatter, stop, move, attack, and other mission orders, and the selection that offers a tag's [Selected by player](/mapping/events/tevent-selected/) event. An ally who has a [shared control](/systems/shared-control/) grant from the owner may also send all of these except power, repair, sell, setting a primary factory, and that selection. A command to a missing or destroyed object does nothing. A captured object ignores commands from its former owner.
+In a network game, a command aimed at one object requires the sender to own that object when the command runs. This covers power on or off, repair, sell, setting a primary factory or a rally point, deploy, undeploy, scatter, stop, move, attack, and other mission orders, and the selection that springs the object's tag with the [Selected by player](/mapping/events/tevent-selected/) event. An ally who has a [shared control](/systems/shared-control/) grant from the owner may also send all of these except power, repair, sell, setting a primary factory, and that selection. A command to a missing or destroyed object does nothing. A captured object ignores commands from its former owner.
 
 ## Interface rules in network games
 
@@ -50,7 +51,8 @@ Placing a building on the map requires all of the following:
 Other commands have these rules:
 
 - Starting production requires the prerequisites, tech level, and side that the sidebar requires. Resuming a paused object of the same type is always allowed.
-- Selling a building requires a building that the sell cursor accepts. It cannot have [`Unsellable=yes`](/keys/unsellable/), be under construction or being sold, or be a deployed vehicle. A firestorm wall can be sold only while its firestorm is off. A move order that packs a building up into a vehicle still works.
+- Selling a building requires a building that the sell cursor accepts. It cannot have [`Unsellable=yes`](/keys/unsellable/), be under construction or being sold, or be a deployed vehicle. A firestorm wall can be sold only while its firestorm is off.
+- A move order can pack up a building only if it meets the [undeployment conditions](/keys/undeploysinto/). A rejected undeploy order produces no public warning.
 - Selling a vehicle or aircraft requires it to be docked at a building with [`UnitRepair=yes`](/keys/unitrepair/).
 - Starting a repair requires a building the repair cursor accepts: a damaged building with [`Repairable=yes`](/keys/repairable/), or one carrying a limpet drone. Stopping a repair is always allowed.
 - Turning a building's power on or off requires [`TogglePower=yes`](/keys/togglepower/) and a building that uses or needs power.

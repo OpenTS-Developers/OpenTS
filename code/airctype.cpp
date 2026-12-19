@@ -82,7 +82,7 @@ void const * AircraftTypeClass::RRotorData = NULL;
  * HISTORY:                                                                                    *
  *   07/26/1994 JLB : Created.                                                                 *
  *=============================================================================================*/
-AircraftTypeClass::AircraftTypeClass(char const* ininame) :
+AircraftTypeClass::AircraftTypeClass(char const * ininame) :
 	BASECLASS(ininame, SPEED_WINGED),
 	HeapID(AIRCRAFT_NONE),
 	IsCarryall(false),
@@ -313,7 +313,7 @@ Point3D AircraftTypeClass::Lepton_Dimensions(void) const
  * HISTORY:                                                                                    *
  *   07/19/1996 JLB : Created.                                                                 *
  *=============================================================================================*/
-bool AircraftTypeClass::Read_INI(CCINIClass const& ini)
+bool AircraftTypeClass::Read_INI(CCINIClass const & ini)
 {
 	if (BASECLASS::Read_INI(ini)) {
 
@@ -438,6 +438,7 @@ bool AircraftTypeClass::Read_INI(CCINIClass const& ini)
 			}
 		}
 		Load_Rotor_Assets();
+		Salvo = ini.Get_Int(Name(), "Salvo", Salvo);
 		return(true);
 	}
 	return(false);
@@ -465,6 +466,7 @@ void AircraftTypeClass::Compute_CRC(CRCEngine & crc) const
 		crc(RotorMovingRate[rotor]);
 	}
 	crc(IsLandable);
+	crc(Salvo);
 }
 
 
@@ -513,6 +515,7 @@ void AircraftTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(RotorMovingVoxelFiles);
 	stream.Serialize(RotorIdleRate);
 	stream.Serialize(RotorMovingRate);
+	stream.Serialize(Salvo);
 }
 
 

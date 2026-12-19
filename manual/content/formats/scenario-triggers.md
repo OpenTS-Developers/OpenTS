@@ -50,7 +50,7 @@ A tag passes on when any trigger in its chain sets field 8. It passes in these c
 - A destroyed vehicle passes the tag to the infantry that escapes from it.
 - Infantry that captures a structure or takes over a vehicle passes its tag to what it took.
 
-A vehicle that infantry took over does not offer its destruction events to a tag that passes on. The tag goes to the infantry that escapes from the wreck, if one escapes.
+When a vehicle that infantry took over is destroyed, the game does not spring a tag that passes on with its destruction events. The tag goes to the infantry that escapes from the wreck, if one escapes.
 
 Only the field for the difficulty being played is used, and [difficulty](/systems/trigger-springing/#difficulty) covers what it decides.
 
@@ -78,6 +78,8 @@ The entry name is the trigger's ID. The value starts with the number of events, 
 Every event needs all three of its fields. [Mission Timer Expired](/mapping/events/tevent-mission-timer-expired/) takes no parameter (its page lists the Need token `NEED_NONE`), so the first row writes `0,0` after the event number. A trigger with no events may leave out its row or write `0`.
 
 Write as many events as the count says. Events beyond the count are ignored, and a row with fewer fields than its count requires crashes the game when the scenario loads.
+
+Event numbers 56 to 79 are named after Vinifera's events, such as [Compare Global with Constant](/mapping/events/tevent-compare-global-with-constant/), but OpenTS does not implement them. Such an event puts its tag on no list, so it never causes the trigger to be examined. It counts as satisfied whenever the trigger is examined for another reason, such as another of its events or an object or cell that holds its tag.
 
 The game examines a trigger's events in the reverse of their order in the row, so in the second row above it examines event 17 before event 12. [Remembering a satisfied event](/systems/trigger-springing/#remembering-a-satisfied-event) covers what the order decides.
 

@@ -23,14 +23,14 @@ class Find_File_Data_Win : public Find_File_Data
 {
 	public:
 		Find_File_Data_Win();
-		virtual ~Find_File_Data_Win();
+		virtual ~Find_File_Data_Win() override;
 
-		virtual const char * GetName() const;
-		virtual unsigned int GetTime() const;
+		virtual const char * GetName() const override;
+		virtual unsigned int GetTime() const override;
 
-		virtual bool FindFirst(const char * fname);
-		virtual bool FindNext();
-		virtual void Close();
+		virtual bool FindFirst(const char * fname) override;
+		virtual bool FindNext() override;
+		virtual void Close() override;
 
 	private:
 		HANDLE FindHandle;

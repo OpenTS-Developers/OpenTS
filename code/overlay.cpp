@@ -111,8 +111,13 @@ OverlayClass::OverlayClass(OverlayTypeClass const * ttype, Cell const & pos, Hou
 
 	if (pos != CELL_NONE) {
 		ToOwn = house;
-		Unlimbo(Coord(pos));
+		bool const placed = Unlimbo(Coord(pos));
 		ToOwn = HOUSE_NONE;
+
+		// Mark deletes the overlay on its own failures; this covers a refusal before Mark runs.
+		if (!placed && IsActive) {
+			Delete_Me();
+		}
 	}
 }
 
@@ -163,6 +168,7 @@ bool OverlayClass::Mark(MarkType mark)
 			OverlayType type = Class->HeapID;
 
 			if (cellptr->Ramp > 4 && type != OVERLAY_VEINHOLE_DUMMY) {
+				Delete_Me();
 				return(false);
 			}
 
@@ -302,7 +308,9 @@ bool OverlayClass::Mark(MarkType mark)
 			{
 				bool clear;
 				if (!ScenarioInit) {
-					if (Class == Rule->CrateImg || Class == Rule->WoodCrateImg) {
+					if (Class == Rule->WaterCrateImg && cellptr->Land_Type() == LAND_WATER) {
+						clear = cellptr->Is_Clear_To_Move(SPEED_FLOAT, false, false);
+					} else if (Class == Rule->CrateImg || Class == Rule->WoodCrateImg || Class == Rule->WaterCrateImg) {
 						clear = cellptr->Is_Clear_To_Move(SPEED_TRACK, false, false);
 					} else {
 						if (Class->HeapID == OVERLAY_BRIDGE1 || Class->HeapID == OVERLAY_BRIDGE2 ||

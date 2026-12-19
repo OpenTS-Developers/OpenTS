@@ -99,7 +99,7 @@ static bool _Pop_Group_Out_Of_Object(FootClass * group, TechnoClass * object)
 			**	The infantry just walks out of a building.
 			*/
 			case RTTI_BUILDING:
-				if (object->Exit_Object(todo) != 2) {
+				if (object->Exit_Object(todo) != EXIT_LEFT) {
 					delete todo;
 				} else {
 					object->Transmit_Message(RADIO_OVER_OUT);
@@ -147,6 +147,12 @@ static bool _Pop_Group_Out_Of_Object(FootClass * group, TechnoClass * object)
 bool _Need_To_Take(AircraftClass const * air)
 {
 	return(false);
+}
+
+
+static bool _Is_Ship(FootClass const * object)
+{
+	return(object->RTTI == RTTI_UNIT && Is_Water_Only_Zone(object->TClass->MZone));
 }
 
 
@@ -200,6 +206,7 @@ static FootClass * _Create_Group(TeamTypeClass const * teamtype)
 	*/
 	FootClass * transport = NULL;
 	FootClass * object = NULL;
+	FootClass * ships = NULL;
 	for (int index = 0; index < teamtype->TaskForce->ClassCount; index++) {
 		TechnoTypeClass const * tclass = teamtype->TaskForce->Members[index].Class;
 
@@ -264,6 +271,10 @@ static FootClass * _Create_Group(TeamTypeClass const * teamtype)
 					*/
 					temp->Next = transport;
 					transport = temp;
+				} else if (_Is_Ship(temp)) {
+					// A ship that is not a transport is never loaded as a passenger.
+					temp->Next = ships;
+					ships = temp;
 				} else {
 					if (drop_pod) {
 						temp->Link_DropPod();
@@ -284,15 +295,25 @@ static FootClass * _Create_Group(TeamTypeClass const * teamtype)
 	**	objects to be passengers on the transport.
 	*/
 	if (transport != NULL && object != NULL) {
-		transport->Cargo.Attach_Group(object);
+
+		// The transport listed last carries the passengers, or the ship listed last when a ship is among them.
+		FootClass * carrier = transport;
+		for (FootClass * candidate = transport; candidate != NULL; candidate = (FootClass *)(ObjectClass *)candidate->Next) {
+			if (_Is_Ship(candidate)) {
+				carrier = candidate;
+				break;
+			}
+		}
+
+		carrier->Cargo.Attach_Group(object);
 
 		/*
 		**	HACK ALERT! If the this team has an unload mission, then flag the transport
 		**	as a loaner so that it will exit from the map when the unload process is
 		**	complete, but only if the transport is an aircraft type.
 		*/
-		if (hasunload && transport->RTTI == RTTI_AIRCRAFT) {
-			transport->IsALoaner = true;
+		if (hasunload && carrier->RTTI == RTTI_AIRCRAFT) {
+			carrier->IsALoaner = true;
 		}
 	}
 
@@ -304,7 +325,7 @@ static FootClass * _Create_Group(TeamTypeClass const * teamtype)
 	//	transport->IsALoaner = false;
 	//}
 
-	if (transport == NULL && object == NULL) {
+	if (transport == NULL && object == NULL && ships == NULL) {
 		if (team != NULL) delete team;
 		return(NULL);
 	}
@@ -313,11 +334,18 @@ static FootClass * _Create_Group(TeamTypeClass const * teamtype)
 	**	If this group consists only of non-transport object, then just return with a pointer
 	**	to the first member of the group.
 	*/
-	if (transport == NULL) {
-		return(object);
+	FootClass * group = (transport != NULL) ? transport : object;
+	if (group == NULL) {
+		return(ships);
 	}
 
-	return(transport);
+	ObjectClass * last = group;
+	while (last->Next != NULL) {
+		last = last->Next;
+	}
+	last->Next = ships;
+
+	return(group);
 }
 
 
@@ -544,6 +572,66 @@ inline bool _Can_Burrow(FootClass * object)
 
 
 /// <summary>
+/// Removes the ships from a reinforcement chain, keeping the order of both parts.
+/// </summary>
+/// <param name="chain">The chain to split. It is left with the other members, or NULL
+/// when every member is a ship.</param>
+/// <returns>The chain of ships, or NULL when the chain has none.</returns>
+static FootClass * _Split_Off_Ships(FootClass *& chain)
+{
+	FootClass * ships = NULL;
+	FootClass * others = NULL;
+	FootClass * last_ship = NULL;
+	FootClass * last_other = NULL;
+
+	while (chain != NULL) {
+		FootClass * member = chain;
+		chain = (FootClass *)(ObjectClass *)member->Next;
+		member->Next = NULL;
+
+		FootClass *& first = _Is_Ship(member) ? ships : others;
+		FootClass *& last = _Is_Ship(member) ? last_ship : last_other;
+		if (last != NULL) {
+			last->Next = member;
+		} else {
+			first = member;
+		}
+		last = member;
+	}
+
+	chain = others;
+	return(ships);
+}
+
+
+/// <summary>
+/// Picks the off-map cell where reinforcement ships of this type enter.
+/// </summary>
+/// <param name="source">The house's reinforcement edge, used when there is no origin.</param>
+/// <param name="origin">The team's waypoint, or CELL_NONE. The ships enter from the map edge
+/// nearest the water closest to it, in that water's zone.</param>
+/// <returns>An edge cell the type can float on, or CELL_NONE when that edge has none.</returns>
+static Cell _Ship_Entry_Cell(SourceType source, Cell const & origin, TechnoTypeClass const * tclass)
+{
+	Cell target = origin;
+	if (target != CELL_NONE) {
+		Cell const water = Map.Nearby_Location(target, tclass->Speed);
+		if (water != CELL_NONE) {
+			target = water;
+		}
+	}
+
+	Cell const cell = Map.Calculated_Cell(source, target, CELL_NONE, tclass->Speed, true, tclass->MZone);
+
+	// When its scan finds nothing, Calculated_Cell returns a fixed cell that may not be water.
+	if (cell == CELL_NONE || !Map[cell].Is_Clear_To_Move(tclass->Speed, true, true)) {
+		return(CELL_NONE);
+	}
+	return(cell);
+}
+
+
+/// <summary>
 /// Brings a chain of reinforcement objects onto the map.
 /// This routine is used by the reinforcement handlers to deliver a group, arriving either
 /// by drop pod, by burrowing in underground, or by driving onto the map from the owning
@@ -557,6 +645,18 @@ inline bool _Can_Burrow(FootClass * object)
 /// <returns>bool; Was at least one object placed onto the map?</returns>
 bool Create_Reinforcement(TeamTypeClass const * teamtype, FootClass * object, Cell const & xcell, bool atwaypoint)
 {
+	// Ships and the rest of the group find separate entry cells.
+	FootClass * ships = _Split_Off_Ships(object);
+	if (ships != NULL && object != NULL) {
+		bool const others_placed = Create_Reinforcement(teamtype, object, xcell, atwaypoint);
+		bool const ships_placed = Create_Reinforcement(teamtype, ships, xcell, atwaypoint);
+		return(others_placed || ships_placed);
+	}
+	bool const is_ship_group = ships != NULL;
+	if (is_ship_group) {
+		object = ships;
+	}
+
 	bool drop_pod = false;
 	if (teamtype->IsDroppod) {
 		if (teamtype->TaskForce->Has_Only_Infantry()) {
@@ -569,6 +669,17 @@ bool Create_Reinforcement(TeamTypeClass const * teamtype, FootClass * object, Ce
 	FacingType eface = FACING_N;	// Facing to enter map.
 
 	Cell cell = xcell;
+
+	// Every ship enters at or beside one cell, so a Water ship's needs choose it when the group has one.
+	TechnoTypeClass const * entryclass = object->TClass;
+	if (is_ship_group) {
+		for (ObjectClass const * member = object; member != NULL; member = member->Next) {
+			if (((FootClass const *)member)->TClass->MZone == MZONE_WATER) {
+				entryclass = ((FootClass const *)member)->TClass;
+				break;
+			}
+		}
+	}
 
 	if (!drop_pod && !burrow && !atwaypoint) {
 
@@ -583,9 +694,13 @@ bool Create_Reinforcement(TeamTypeClass const * teamtype, FootClass * object, Ce
 		}
 
 		eface = (FacingType)(source << 1);
-		cell = Map.Calculated_Cell(source, cell, CELL_NONE, object->TClass->Speed);
+		if (is_ship_group) {
+			cell = _Ship_Entry_Cell(source, cell, entryclass);
+		} else {
+			cell = Map.Calculated_Cell(source, cell, CELL_NONE, object->TClass->Speed);
+		}
 	} else {
-		cell = Map.Nearby_Location(cell, object->TClass->Speed);
+		cell = Map.Nearby_Location(cell, entryclass->Speed);
 	}
 
 	Cell newcell = cell;
@@ -700,15 +815,10 @@ bool Create_Reinforcement(TeamTypeClass const * teamtype, FootClass * object, Ce
 				object->Next = NULL;
 			}
 		}
+	}
 
-	/*
-	 * This delete only fires when no valid arrival cell was ever found (the
-	 * loop above never ran). When the loop runs and later aborts by setting
-	 * newcell to CELL_NONE, the object it has advanced to is intentionally
-	 * left for the trailing teardown -- do not hoist this into an
-	 * unconditional post-loop delete.
-	 */
-	} else if (object != NULL) {
+	// A remaining object was neither placed nor deleted: the first member when no arrival cell was found, or the next one when placement stopped.
+	if (object != NULL) {
 		delete object;
 	}
 

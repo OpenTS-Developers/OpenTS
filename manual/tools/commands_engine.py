@@ -133,7 +133,7 @@ def class_bodies(text):
 
 
 def method_body(class_body, method):
-    match = re.search(rf"\b{re.escape(method)}\s*\(\s*void\s*\)\s*const\s*\{{", class_body)
+    match = re.search(rf"\b{re.escape(method)}\s*\(\s*void\s*\)\s*const\s*(?:override\s*)?\{{", class_body)
     if not match:
         return None
     opening = class_body.find("{", match.start(), match.end())

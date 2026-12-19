@@ -30,7 +30,7 @@ class VoxelAnimTypeClass : public ObjectTypeClass
 		**	Constructor & destructors.
 		*/
 		VoxelAnimTypeClass(char const * ininame = NULL);
-		~VoxelAnimTypeClass(void);
+		~VoxelAnimTypeClass(void) override;
 
 		virtual ClassID Class_ID(void) const override;
 

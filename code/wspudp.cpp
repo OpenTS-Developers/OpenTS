@@ -53,10 +53,6 @@
 
 extern int WestwoodOnline_PortNumber;
 
-// A tunnelled datagram leads with the sender's and the recipient's tunnel IDs, which is
-// all the tunnel server reads in order to forward it.
-#define TUNNEL_HEADER_SIZE 4
-
 /***********************************************************************************************
  * UDPInterfaceClass::UDPInterfaceClass -- Class constructor.                                  *
  *                                                                                             *

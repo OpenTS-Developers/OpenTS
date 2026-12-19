@@ -34,6 +34,7 @@
 
 #include "abstype.h"
 #include "rgb.h"
+#include "targetkind.h"
 #include "typelist.h"
 
 #include "armor.hh"
@@ -58,7 +59,7 @@ class WeaponTypeClass : public AbstractTypeClass
 
 	public:
 		WeaponTypeClass(char const * ininame = NULL);
-		~WeaponTypeClass(void);
+		~WeaponTypeClass(void) override;
 
 		virtual ClassID Class_ID(void) const override;
 
@@ -73,9 +74,10 @@ class WeaponTypeClass : public AbstractTypeClass
 		static WeaponTypeClass *Find_Or_Make(const char * name);
 
 		char const * Name(void) const {return(IniName);}
-		bool Read_INI(CCINIClass const & ini);
+		bool Read_INI(CCINIClass const & ini) override;
 		ThreatType Allowed_Threats(void) const;
 		bool Is_Wall_Destroyer(void) const;
+		bool May_Hit(TargetKindType kind) const;
 
 		void Init_Max_Speed(void);
 
@@ -277,6 +279,23 @@ class WeaponTypeClass : public AbstractTypeClass
 		 * If this weapon cannot be fired during an ion storm, then this flag will be true.
 		 */
 		bool IsIonSensitive;
+
+		/*
+		 * If the firer destroys itself instead of firing this weapon, then this flag will be true.
+		 */
+		bool IsSuicide;
+
+		/*
+		 * If a suicide weapon removes its firer from the game instead of killing it, then this
+		 * flag will be true.
+		 */
+		bool IsDeleteOnSuicide;
+
+		// A never-use weapon is never fired and never makes a target legal; its range still counts.
+		bool IsNeverUse;
+
+		// When false, the weapon fires while its owner is cloaked or cloaking and leaves it cloaked.
+		bool IsDecloakToFire;
 };
 
 ArmorType Armor_From_Name(char const * name);
