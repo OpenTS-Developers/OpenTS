@@ -74,7 +74,7 @@ A building with a [`FreeUnit`](/keys/freeunit/) usually awards experience based 
 
 Keep `VeteranRatio` and the killer's cost above `0`: the formula divides by both. With a positive victim cost, a zero divisor sets experience to `VeteranCap`.
 
-A kill gives no experience if the defeated owner considers the killer an ally. Score, loss counts, and destruction triggers still update.
+A kill gives no experience if the defeated owner considers the killer an ally. Score, loss counts, and destruction triggers still update in that case. An object with [`DontScore=yes`](/keys/dontscore/#scope-aircrafttype) also gives no experience, score, kill count, or destruction statistic when destroyed; it still counts as a loss and still runs destruction triggers.
 
 Destroying a transport also awards experience for each passenger killed inside it. Crushing an object counts as a kill for the vehicle that crushed it.
 

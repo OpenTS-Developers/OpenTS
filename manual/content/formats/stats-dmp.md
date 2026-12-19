@@ -129,3 +129,5 @@ The count fields are lists of counts, one for each type in the order the game cr
 | `INK`, `UNK`, `PLK`, `BLK` | Infantry, vehicles, aircraft and buildings the player destroyed |
 | `BLC` | Buildings the player captured |
 | `CRA` | Crates the player picked up, by crate kind |
+
+`PLB` and `PLK` leave out an object whose type sets [`DontScore=yes`](/keys/dontscore/#scope-aircrafttype). `PLL` still lists such an object while the player has it at the end of the match.

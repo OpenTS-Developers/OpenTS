@@ -4631,10 +4631,11 @@ bool BuildingClass::Captured(HouseClass * newowner)
 
 		IsToDisplay = true;
 
-		/*
-		**	Add this building to the list of buildings captured this game. For internet stats purposes.
-		*/
-		newowner->CapturedBuildings->Increment_Unit_Total(Class->HeapID);
+		
+		// Add this building to the list of buildings captured this game if it's a scored building. For stats collection purposes.
+		if (!Class->IsDontScore) {
+			newowner->CapturedBuildings->Increment_Unit_Total(Class->HeapID);
+		}
 
 		/*
 		**	If there is something loaded, then it gets captured as well.
