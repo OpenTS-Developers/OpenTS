@@ -223,8 +223,8 @@ Every soldier that walks into its target structure is deleted, even when nothing
 A structure, a vehicle and an aircraft change owner through the same steps.
 
 - The object's entered trigger springs.
-- The object is recorded as a kill with no attacker. The capturing house gains score points equal to the object's cost, and [nothing gains experience](/systems/veterancy/#earning-experience). The object keeps its current rank.
-- The object moves from the losing house's inventory counts to the new owner's. An [`Insignificant=yes`](/keys/insignificant/#scope-aircrafttype) type is kept out of those counts, so nothing moves.
+- The object is recorded as a kill with no attacker. The capturing house gains score points equal to the object's cost, and [nothing gains experience](/systems/veterancy/#earning-experience). A type with [`DontScore=yes`](/keys/dontscore/#scope-aircrafttype) is not added to the capturing house's kill count, but it still gives that house score points. The object keeps its current rank.
+- The object moves from the losing house's inventory counts to the new owner's. An [`Insignificant=yes`](/keys/insignificant/#scope-aircrafttype) or [`DontScore=yes`](/keys/dontscore/#scope-aircrafttype) type is kept out of those counts, so nothing moves.
 - The object's target and destination are cleared, and everything tracking it drops it. Its threat on the map moves from one house to the other.
 
 A captured structure also goes through these steps:

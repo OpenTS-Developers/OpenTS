@@ -7,9 +7,9 @@ when_omitted:
   value: "2147483647"
 ---
 
-A positive value caps how many objects of the type the house owns at once. Losing one lets the house build another.
+A positive value caps how many objects of the type the house owns at once. Losing one lets the house build another. An object with [`DontScore=yes`](/keys/dontscore/#scope-aircrafttype) is left out of this tally.
 
-A negative value caps how many the house finishes building over the whole scenario, at the value's size: `BuildLimit=-2` allows two. Losing one frees nothing.
+A negative value caps how many the house finishes building over the whole scenario, at the value's size: `BuildLimit=-2` allows two. Losing one frees nothing. An object with `DontScore=yes` is left out of this tally too.
 
 `BuildLimit=0` makes the type unbuildable.
 

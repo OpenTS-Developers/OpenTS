@@ -30,7 +30,7 @@ The panel closes on Tab, Escape, its Close button, or the `Diplomacy` command. I
 
 The Players group lists the local player first, then every other house whose country has [`Multiplay=yes`](/keys/multiplay/), computer players included. Observers are listed in a group of their own. Each name is shown as it is in [chat](/systems/chat/), in the house's color, and a defeated house's name is grey.
 
-**Kills** counts the units and buildings the house has destroyed, whoever owned them.
+**Kills** counts the units and buildings the house has destroyed, whoever owned them, except types with [`DontScore=yes`](/keys/dontscore/#scope-aircrafttype).
 
 The line at the top shows the map's name and the time played. In a game against other machines it also shows the connection quality the game has settled on.
 
