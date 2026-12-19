@@ -2127,8 +2127,6 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 		RETURN_TO_BASE
 	};
 
-	int normal_delay = Current_Mission_Control().Normal_Delay() + Random_Pick(0, 2);
-
 	switch (Status) {
 
 		/*
@@ -2234,16 +2232,16 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 			switch (Can_Fire(TarCom, 0)) {
 				case FIRE_CLOAKED:
 					Do_Uncloak();
-					return (!Has_Active_Salvo() ? 1 : normal_delay);
+					return(!Has_Active_Salvo() ? 1 : Current_Mission_Control().Normal_Delay() + Random_Pick(0, 2));
 
 				case FIRE_REARM:
-					return (!Has_Active_Salvo() ? 1 : normal_delay);
+					return(!Has_Active_Salvo() ? 1 : Current_Mission_Control().Normal_Delay() + Random_Pick(0, 2));
 
 				case FIRE_FACING:
 					if (!In_Range(TarCom) || Rule->IsCurleyShuffle) {
 						Status = PICK_ATTACK_LOCATION;
 					}
-					return (!Has_Active_Salvo() ? 1 : normal_delay);
+					return(!Has_Active_Salvo() ? 1 : Current_Mission_Control().Normal_Delay() + Random_Pick(0, 2));
 
 				case FIRE_OK:
 					if (!Has_Active_Salvo()) {
@@ -2266,7 +2264,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 						return(1);
 					}
 
-					return(normal_delay);
+					return(Current_Mission_Control().Normal_Delay() + Random_Pick(0, 2));
 
 				default:
 					if (!Has_Ammo_Remaining()) {
@@ -2276,9 +2274,8 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 							Status = PICK_ATTACK_LOCATION;
 						}
 					}
-					return(!Has_Active_Salvo() ? 1 : normal_delay);
+					return(!Has_Active_Salvo() ? 1 : Current_Mission_Control().Normal_Delay() + Random_Pick(0, 2));
 			}
-			return(normal_delay);
 
 		/*
 		**	Fire at the target through a strafing attack.
@@ -2389,7 +2386,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 			break;
 	}
 
-	return(normal_delay);
+	return(Current_Mission_Control().Normal_Delay() + Random_Pick(0, 2));
 }
 
 
