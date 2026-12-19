@@ -7693,6 +7693,23 @@ Doggie:
       source: code/infatype.cpp
       guard: null
     level: InfantryTypeClass
+DontScore:
+  key: DontScore
+  scopes:
+  - applies_to: *id004
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: boolean
+    status: generated
+    _provenance:
+      default_candidate: 'no'
+      declared_in: TechnoTypeClass
+      member: IsDontScore
+      source: code/techtype.cpp
+      guard: null
+    level: TechnoTypeClass
 DoorAnim:
   key: DoorAnim
   scopes:

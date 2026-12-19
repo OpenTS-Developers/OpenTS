@@ -33,13 +33,13 @@ Each row's name band and bars use the house's color, so two houses with the same
 | Column | What it counts |
 | --- | --- |
 | Losses | The house's vehicles, infantry, aircraft and structures that were destroyed or captured. A sold structure does not count. |
-| Kills | The vehicles, infantry, aircraft and structures the house destroyed or captured, whoever owned them, including the house itself. |
+| Kills | The vehicles, infantry, aircraft and structures the house destroyed or captured, whoever owned them, including the house itself, except types with [`DontScore=yes`](/keys/dontscore/#scope-aircrafttype). |
 | Economy | The credits the house spent, as a percentage of what the biggest spender spent. The biggest spender reads 100. |
 | Score | The points the house earned, plus a bonus if the house is undefeated. |
 
-A destroyed structure with [`Insignificant=yes`](/keys/insignificant/) counts in neither Losses nor Kills.
+A destroyed structure with [`Insignificant=yes`](/keys/insignificant/) counts in neither Losses nor Kills. An object with [`DontScore=yes`](/keys/dontscore/#scope-aircrafttype) remains in Losses but counts in neither Kills nor Score when destroyed.
 
-Destroying or capturing an object earns points equal to its cost. Harvesting also earns points.
+Destroying an object earns points equal to its cost unless its type has [`DontScore=yes`](/keys/dontscore/#scope-aircrafttype). Capturing an object earns points equal to its cost even when its type has `DontScore=yes`. Harvesting also earns points.
 
 An undefeated house receives a bonus of half the average points of all the other listed houses, allies included. The bonus is at least 100.
 

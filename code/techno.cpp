@@ -5060,19 +5060,21 @@ bool TechnoClass::Captured(HouseClass * newowner)
 		newowner->PointTotal += TClass->Cost_Of(House);
 		House->Tracking_Remove(this);
 		newowner->Tracking_Add(this);
-		switch ((RTTIType)RTTI) {
-			case RTTI_BUILDING:
-				newowner->BuildingsKilled[Owner()]++;
-				break;
+		if (!TClass->IsDontScore) {
+			switch ((RTTIType)RTTI) {
+				case RTTI_BUILDING:				
+					newowner->BuildingsKilled[Owner()]++;
+					break;
 
-			case RTTI_AIRCRAFT:
-			case RTTI_INFANTRY:
-			case RTTI_UNIT:
-				newowner->UnitsKilled[Owner()]++;
-				break;
+				case RTTI_AIRCRAFT:
+				case RTTI_INFANTRY:
+				case RTTI_UNIT:
+					newowner->UnitsKilled[Owner()]++;
+					break;
 
-			default:
-				break;
+				default:
+					break;
+			}
 		}
 		House->WhoLastHurtMe = newowner->Class->House;
 
@@ -5514,9 +5516,8 @@ ResultType TechnoClass::Take_Damage(int & damage, int distance, WarheadTypeClass
  *=============================================================================================*/
 void TechnoClass::Record_The_Kill(TechnoClass * source)
 {
-	int total_recorded = 0;
-
 	int points = TClass->Cost_Of(House);
+	bool should_score = source != NULL && !TClass->IsDontScore;
 
 	/*
 	**	Handle any trigger event associated with this object.
@@ -5534,7 +5535,7 @@ void TechnoClass::Record_The_Kill(TechnoClass * source)
 		if (IsActive && Tag) Tag->Spring(TEVENT_DESTROYED_ANY_X, this);
 	}
 
-	if (source != NULL) {
+	if (should_score) {
 		if (source->TClass->IsTrainable && !House->Is_Ally(source)) {
 			source->Veterancy.Made_A_Kill(source->TClass->Cost_Of(House), points);
 		}
@@ -5546,54 +5547,52 @@ void TechnoClass::Record_The_Kill(TechnoClass * source)
 		*/
 		source->House->PointTotal += points;
 	}
+	
+	bool is_destroyed_object_unit = true;
 
 	switch ((RTTIType)RTTI) {
 		case RTTI_BUILDING:
-			{
-				if (!TClass->IsInsignificant) {
-					if (((BuildingClass *)this)->WhoLastHurtMe != HOUSE_NONE) {
-						House->BuildingsLost++;
-					}
-
-					if (source != NULL) {
-						source->House->DestroyedBuildings->Increment_Unit_Total(((BuildingClass*)this)->Class->HeapID);
-						source->House->BuildingsKilled[Owner()]++;
-					}
+		{
+			is_destroyed_object_unit = false;
+			if (!TClass->IsInsignificant) {
+				if (should_score) {
+					source->House->DestroyedBuildings->Increment_Unit_Total(((BuildingClass*)this)->Class->HeapID);
+					source->House->BuildingsKilled[Owner()]++;
 				}
+
+				House->BuildingsLost++;
 			}
 			break;
+		}
 
 		case RTTI_AIRCRAFT:
-			if (source != NULL) {
+			if (should_score) {
 				source->House->DestroyedAircraft->Increment_Unit_Total(((AircraftClass*)this)->Class->HeapID);
-				total_recorded++;
 			}
-			//Fall through.....
+			break;
+			
 		case RTTI_INFANTRY:
-			if (source != NULL && !total_recorded) {
+			if (should_score) {
 				source->House->DestroyedInfantry->Increment_Unit_Total(((InfantryClass*)this)->Class->HeapID);
-				total_recorded++;
 			}
-			//Fall through.....
-		case RTTI_UNIT:
-			if (source != NULL && !total_recorded) {
-				source->House->DestroyedUnits->Increment_Unit_Total(((UnitClass*)this)->Class->HeapID);
-				total_recorded++;
-			}
-
-
-			House->UnitsLost++;
-			if (source != NULL) source->House->UnitsKilled[Owner()]++;
 			break;
 
+		case RTTI_UNIT:
+			if (should_score) {
+				source->House->DestroyedUnits->Increment_Unit_Total(((UnitClass*)this)->Class->HeapID);
+			}
+			break;
 		default:
+			is_destroyed_object_unit = false;
 			break;
 	}
 
-	/*
-	**	Since we lost an object, we lose the associated points as well.
-	*/
-	//House->PointTotal -= points;
+	if (is_destroyed_object_unit) {
+		House->UnitsLost++;
+		if (should_score) {
+			source->House->UnitsKilled[Owner()]++;
+		}
+	}
 }
 
 

@@ -191,9 +191,9 @@ The sign of [`BuildLimit=`](/keys/buildlimit/) chooses what the limit counts.
 
 | `BuildLimit=` | Counted | Effect |
 | --- | --- | --- |
-| Above zero | Objects of the type the house owns now, including one still in production | Losing one frees room for another |
+| Above zero | Objects of the type the house owns now, including one still in production, except objects with [`DontScore=yes`](/keys/dontscore/#scope-aircrafttype) | Losing one frees room for another |
 | Zero | Nothing | The type can never be built |
-| Below zero | Objects of the type the house has ever produced | Losing one frees nothing |
+| Below zero | Objects of the type the house has ever produced, except objects with [`DontScore=yes`](/keys/dontscore/#scope-aircrafttype) | Losing one frees nothing |
 
 A positive limit counts more than the objects of the type itself:
 

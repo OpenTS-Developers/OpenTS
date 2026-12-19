@@ -3063,22 +3063,30 @@ void HouseClass::Just_Built(TechnoClass * product)
 	switch (product->Fetch_RTTI()) {
 		case RTTI_UNIT:
 			JustBuiltUnit = (UnitType)ttype->Fetch_Heap_ID();
-			PUQuantity.Increment(ttype->Fetch_Heap_ID());
+			if (!ttype->IsDontScore) {
+				PUQuantity.Increment(ttype->Fetch_Heap_ID());
+			}
 			break;
 
 		case RTTI_INFANTRY:
 			JustBuiltInfantry = (InfantryType)ttype->Fetch_Heap_ID();
-			PIQuantity.Increment(ttype->Fetch_Heap_ID());
+			if (!ttype->IsDontScore) {
+				PIQuantity.Increment(ttype->Fetch_Heap_ID());
+			}
 			break;
 
 		case RTTI_BUILDING:
 			JustBuiltStructure = (StructType)ttype->Fetch_Heap_ID();
-			PBQuantity.Increment(ttype->Fetch_Heap_ID());
+			if (!ttype->IsDontScore) {
+				PBQuantity.Increment(ttype->Fetch_Heap_ID());
+			}
 			break;
 
 		case RTTI_AIRCRAFT:
 			JustBuiltAircraft = (AircraftType)ttype->Fetch_Heap_ID();
-			PAQuantity.Increment(ttype->Fetch_Heap_ID());
+			if (!ttype->IsDontScore) {
+				PAQuantity.Increment(ttype->Fetch_Heap_ID());
+			}
 			break;
 	}
 	IsRecalcNeeded = true;
@@ -5386,6 +5394,7 @@ void HouseClass::Production_Begun(TechnoClass const * product)
 void HouseClass::Tracking_Remove(TechnoClass const * techno)
 {
 	if (techno->TClass->IsInsignificant) return;
+	if (techno->TClass->IsDontScore) return;
 
 	switch ((RTTIType)techno->RTTI) {
 		case RTTI_BUILDING:
@@ -5445,6 +5454,7 @@ void HouseClass::Tracking_Add(TechnoClass const * techno)
 	UnitType unit;
 
 	if (techno->TClass->IsInsignificant) return;
+	if (techno->TClass->IsDontScore) return;
 
 	switch ((RTTIType)techno->RTTI) {
 		case RTTI_BUILDING:
@@ -6549,7 +6559,9 @@ void HouseClass::Tracking_Active_Remove(TechnoClass * techno, bool bycapture)
 	switch (techno->Fetch_RTTI()) {
 		case RTTI_BUILDING:
 			ttype = techno->TClass;
-			ABQuantity.Decrement(ttype->Fetch_Heap_ID());
+			if (!ttype->IsDontScore) {
+				ABQuantity.Decrement(ttype->Fetch_Heap_ID());
+			}
 
 			if (techno != NULL) {
 				BuildingClass * bptr = (BuildingClass *)techno;
@@ -6572,17 +6584,23 @@ void HouseClass::Tracking_Active_Remove(TechnoClass * techno, bool bycapture)
 
 		case RTTI_AIRCRAFT:
 			ttype = techno->TClass;
-			AAQuantity.Decrement(ttype->Fetch_Heap_ID());
+			if (!ttype->IsDontScore) {
+				AAQuantity.Decrement(ttype->Fetch_Heap_ID());
+			}
 			break;
 
 		case RTTI_INFANTRY:
 			ttype = techno->TClass;
-			AIQuantity.Decrement(ttype->Fetch_Heap_ID());
+			if (!ttype->IsDontScore) {
+				AIQuantity.Decrement(ttype->Fetch_Heap_ID());
+			}
 			break;
 
 		case RTTI_UNIT:
 			ttype = techno->TClass;
-			AUQuantity.Decrement(ttype->Fetch_Heap_ID());
+			if (!ttype->IsDontScore) {
+				AUQuantity.Decrement(ttype->Fetch_Heap_ID());
+			}
 			break;
 	}
 }
@@ -6602,7 +6620,9 @@ void HouseClass::Tracking_Active_Add(TechnoClass * techno, bool bycapture)
 	switch (techno->Fetch_RTTI()) {
 		case RTTI_BUILDING:
 			ttype = techno->TClass;
-			ABQuantity.Increment(ttype->Fetch_Heap_ID());
+			if (!ttype->IsDontScore) {
+				ABQuantity.Increment(ttype->Fetch_Heap_ID());
+			}
 			bptr = dynamic_cast<BuildingClass *>(techno);
 			if (bptr != NULL) {
 				Adjust_Drain(bptr->Power_Drain());
@@ -6613,19 +6633,25 @@ void HouseClass::Tracking_Active_Add(TechnoClass * techno, bool bycapture)
 
 		case RTTI_AIRCRAFT:
 			ttype = techno->TClass;
-			AAQuantity.Increment(ttype->Fetch_Heap_ID());
+			if (!ttype->IsDontScore) {
+				AAQuantity.Increment(ttype->Fetch_Heap_ID());
+			}
 			break;
 
 		case RTTI_INFANTRY:
 			if (!((InfantryClass *)techno)->IsTechnician) {
 				ttype = techno->TClass;
-				AIQuantity.Increment(ttype->Fetch_Heap_ID());
+				if (!ttype->IsDontScore) {
+					AIQuantity.Increment(ttype->Fetch_Heap_ID());
+				}
 			}
 			break;
 
 		case RTTI_UNIT:
 			ttype = techno->TClass;
-			AUQuantity.Increment(ttype->Fetch_Heap_ID());
+			if (!ttype->IsDontScore) {
+				AUQuantity.Increment(ttype->Fetch_Heap_ID());
+			}
 			break;
 	}
 }
