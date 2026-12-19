@@ -988,7 +988,7 @@ bool TeamTypeClass::Can_Recruit(FootClass * foot, HouseClass * house) const
 		return(false);
 	}
 
-	if (foot->RTTI == RTTI_AIRCRAFT && foot->PrimaryWeapon != NULL && !foot->As_AircraftClass()->Has_Ammo_Remaining()) {
+	if (foot->RTTI == RTTI_AIRCRAFT && foot->PrimaryWeapon != NULL && !foot->Has_Ammo_Remaining()) {
 		return(false);
 	}
 

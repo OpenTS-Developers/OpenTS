@@ -91,6 +91,7 @@ class AircraftClass : public FootClass, public IFlyControl
 		virtual int Do_MISSION_PATROL(void) override;
 
 		virtual void Assign_Destination(AbstractClass * target, bool = true) override;
+		virtual void Assign_Target(AbstractClass * target) override;
 
 		/*
 		**	Query functions.
@@ -149,8 +150,7 @@ class AircraftClass : public FootClass, public IFlyControl
 		virtual BulletClass * Fire_At(AbstractClass * target, int which) override;
 		virtual void Reduce_Ammunition(void) override;
 		bool Crash(TechnoClass * source);
-		bool Has_Ammo_Remaining(void) const;
-		bool Should_Continue_Strafe_Pass(void);
+		virtual bool Has_Ammo_Remaining(void) const override;
 		bool Has_Active_Salvo(void) const;
 		bool Is_Last_Salvo_Shot(void) const;
 		void Start_Salvo(void);

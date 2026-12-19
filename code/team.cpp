@@ -1042,7 +1042,7 @@ bool TeamClass::Can_Add(FootClass * obj, int & typeindex) const
 	/*
 	**	Aircraft that have no ammo for their weapons cannot be recruited into a team.
 	*/
-	if (obj->RTTI == RTTI_AIRCRAFT && obj->PrimaryWeapon != NULL && !obj->As_AircraftClass()->Has_Ammo_Remaining()) {
+	if (obj->RTTI == RTTI_AIRCRAFT && obj->PrimaryWeapon != NULL && !obj->Has_Ammo_Remaining()) {
 		return(false);
 	}
 
@@ -1763,7 +1763,7 @@ void TeamClass::Coordinate_Attack(void)
 					unit->Assign_Target(Target);
 				}
 
-				if (unit->RTTI != RTTI_AIRCRAFT || unit->PrimaryWeapon == NULL || unit->As_AircraftClass()->Has_Ammo_Remaining()) {
+				if (unit->RTTI != RTTI_AIRCRAFT || unit->PrimaryWeapon == NULL || unit->Has_Ammo_Remaining()) {
 					has_attacker = true;
 					has_engaging_member = has_engaging_member || engages;
 				}
@@ -3954,16 +3954,10 @@ bool TeamClass::Ammo_Check(void) const
 			return(true);
 		}
 
-		if (unit->RTTI != RTTI_AIRCRAFT) {
-			if (unit->Ammo > 0) {
-				return(true);
-			}
-		} else {
-			auto aircraft = unit->As_AircraftClass();
-			if (aircraft->Has_Ammo_Remaining()) {
-				return(true);
-			}
+		if (unit->Has_Ammo_Remaining()) {
+			return(true);
 		}
+		
 		unit = unit->Member;
 	}
 	return(false);

@@ -4140,18 +4140,7 @@ int AircraftClass::Calculate_Salvo_Shots(void)
 /// <returns>Returns whether the aircraft still has ammunition to fire at a target</returns>
 bool AircraftClass::Has_Ammo_Remaining(void) const
 {
-	return(Ammo != 0 || SalvoShotsRemaining > 0);
-}
-
-
-/// <summary>
-/// Reports whether a strafing aircraft must continue flying through its attack pass.
-/// The locked heading covers the exit delay after its final shot.
-/// </summary>
-/// <returns>Returns whether the aircraft remains on an active strafing pass.</returns>
-bool AircraftClass::Should_Continue_Strafe_Pass(void)
-{
-	return(Is_Strafe() && (Has_Ammo_Remaining() || IsLockedStraight));
+	return(BASECLASS::Has_Ammo_Remaining() || SalvoShotsRemaining > 0);
 }
 
 
@@ -4162,16 +4151,6 @@ bool AircraftClass::Should_Continue_Strafe_Pass(void)
 bool AircraftClass::Has_Active_Salvo(void) const
 {
 	return(SalvoShotsRemaining > 0);
-}
-
-
-/// <summary>
-/// Returns whether the next shot will be the last shot in the active salvo.
-/// </summary>
-/// <returns>Returns whether one shot remains in the active salvo.</returns>
-bool AircraftClass::Is_Last_Salvo_Shot(void) const
-{
-	return(SalvoShotsRemaining == 1);
 }
 
 
@@ -4204,4 +4183,18 @@ void AircraftClass::Consume_Salvo_Shot(void)
 void AircraftClass::Clear_Active_Salvo(void)
 {
 	SalvoShotsRemaining = 0;
+}
+
+/// <summary>
+/// Assigns a target to TarCom. If the target changes, aircraft will also clear their current active salvo, if any.
+/// </summary>
+/// <param name="target">The target to set as TarCom</param>
+void AircraftClass::Assign_Target(AbstractClass * target)
+{
+	AbstractClass * old_target = TarCom;
+	BASECLASS::Assign_Target(target);
+
+	if (TarCom != old_target) {
+		Clear_Active_Salvo();
+	}
 }

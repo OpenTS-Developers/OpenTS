@@ -3778,17 +3778,10 @@ FireErrorType TechnoClass::Can_Fire(AbstractClass * target, int which) const
 
 	/*
 	**	If there is no ammo left, then it can't fire.
-	*/
-	if (!Ammo) {
-		if (RTTI != RTTI_AIRCRAFT) {
-			return(FIRE_AMMO);
-		}
-
-		auto aircraft = dynamic_cast<AircraftClass const *>(this);
-		if (!aircraft->Has_Ammo_Remaining()) {
-			return (FIRE_AMMO);
-		}
-	}
+	*/	
+	if (!Has_Ammo_Remaining()) {
+		return(FIRE_AMMO);
+	}	
 
 	/*
 	**	If cloaked, then firing is disabled.
@@ -3892,11 +3885,6 @@ void TechnoClass::Assign_Target(AbstractClass * target)
 	**	Set the unit's targeting computer.
 	*/
 	TarCom = target;
-
-	if (RTTI == RTTI_AIRCRAFT) {
-		AircraftClass * aircraft = static_cast<AircraftClass *>(this);
-		aircraft->Clear_Active_Salvo();
-	}
 
 	if (target != NULL) {
 		IsBurstResetPending = false;
@@ -9607,4 +9595,14 @@ bool TechnoClass::Should_Take_Damage(const TechnoClass* source, const WarheadTyp
 	}
 
 	return true;
+}
+
+
+/// <summary>
+/// Simple check that returns whether this techno has ammunition.
+/// -1 is considered unlimited.
+/// </summary>
+bool TechnoClass::Has_Ammo_Remaining(void) const
+{
+	return (Ammo != 0);
 }
