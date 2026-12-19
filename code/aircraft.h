@@ -152,7 +152,6 @@ class AircraftClass : public FootClass, public IFlyControl
 		bool Crash(TechnoClass * source);
 		virtual bool Has_Ammo_Remaining(void) const override;
 		bool Has_Active_Salvo(void) const;
-		bool Is_Last_Salvo_Shot(void) const;
 		void Start_Salvo(void);
 		void Consume_Salvo_Shot(void);
 		void Clear_Active_Salvo(void);
@@ -183,11 +182,7 @@ class AircraftClass : public FootClass, public IFlyControl
 
 	public:
 
-		/*
-		 * The amount of shots that fired in this run by this aircraft.
-		 * Ammo will only be reduced from an aircraft if it's its first shot; it can keep firing
-		 * until it reaches the weapon's Burst count or until the aircraft is interrupted.
-		 */
+		// During a strafing pass, an out-of-range attempt still uses a shot.
 		int SalvoShotsRemaining;
 
 		/*

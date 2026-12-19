@@ -1,5 +1,5 @@
 ---
-title: Configure aircraft salvos and restore CurleyShuffle=no firing
+title: Set aircraft salvo size and fix ammunition use with CurleyShuffle=no
 category: feature
 release: 0.3.0
 targets:
@@ -13,6 +13,6 @@ credit:
 - JoyfulShush
 ---
 
-Aircraft types can set `Salvo` in their `rules.ini` sections to choose how many shots they fire from each ammo charge. Positive values override the default count, and zero or negative values keep it.
+Set `Salvo` on an aircraft type to choose how many shots it can fire per round of ammunition. For strafing aircraft, the setting limits firing attempts per pass.
 
-A non-strafing aircraft with `CurleyShuffle=no` now spends one ammo charge for each configured salvo while it stays at the firing position. Previously, it never spent ammunition there and could keep firing indefinitely while the target remained in range and no new order replaced the attack.
+With `CurleyShuffle=no`, a hovering aircraft could keep firing from one position without spending ammunition. It now spends one round at the start of each salvo.

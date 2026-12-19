@@ -3957,7 +3957,7 @@ bool TeamClass::Ammo_Check(void) const
 		if (unit->Has_Ammo_Remaining()) {
 			return(true);
 		}
-		
+
 		unit = unit->Member;
 	}
 	return(false);

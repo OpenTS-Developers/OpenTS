@@ -2364,7 +2364,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 
 			IsLockedStraight = false;
 			Clear_Active_Salvo();
-			
+
 			/*
 			**	Break off of firing at the target if there is no more
 			**	point in attacking it this mission. The player will
@@ -2377,8 +2377,8 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 			} else if (TarCom != NULL) {
 				Status = PICK_ATTACK_LOCATION;
 				return(1);
-			}			
-			
+			}
+
 			Enter_Idle_Mode();
 			return(1);
 
@@ -3980,13 +3980,10 @@ bool AircraftClass::Should_Delete_Off_Map(void)
 
 
 /// <summary>
-/// Spends a round of this aircraft's ammunition.
-/// Aircraft do not lose ammunition through the normal firing sequence -- their supply is
-/// accounted for by the mission code instead -- so this override does nothing at all.
+/// Aircraft spend ammunition at the start of each salvo.
 /// </summary>
 void AircraftClass::Reduce_Ammunition(void)
 {
-	//nothing
 }
 
 
@@ -4111,13 +4108,6 @@ ObjectTypeClass const * AircraftClass::Class_Of(void) const
 }
 
 
-/// <summary>
-/// Calculates how many shots the aircraft can fire before it has to expend the next ammo.
-/// If it is specified in its class, then it will simply use that value.
-/// In the case that it is omitted (or a non-positive), we will revert back to the original game values of
-/// 5 shots when strafing and 2 when not.
-/// </summary>
-/// <returns>How many shots can the aircraft fire before needing to consume another ammo charge</returns>
 int AircraftClass::Calculate_Salvo_Shots(void)
 {
 	if (Class->Salvo > 0) {
@@ -4131,29 +4121,20 @@ int AircraftClass::Calculate_Salvo_Shots(void)
 
 
 /// <summary>
-/// Returns whether this aircraft still has ammunition through its ammo charges or through
-/// the remaining shots that it can still fire in the current volley.
+/// An aircraft can finish its last salvo after its ammunition count reaches zero.
 /// </summary>
-/// <returns>Returns whether the aircraft still has ammunition to fire at a target</returns>
 bool AircraftClass::Has_Ammo_Remaining(void) const
 {
 	return(BASECLASS::Has_Ammo_Remaining() || SalvoShotsRemaining > 0);
 }
 
 
-/// <summary>
-/// Returns whether this aircraft has an active salvo with shots remaining.
-/// </summary>
-/// <returns>Returns whether the aircraft is currently firing a salvo.</returns>
 bool AircraftClass::Has_Active_Salvo(void) const
 {
 	return(SalvoShotsRemaining > 0);
 }
 
 
-/// <summary>
-/// Starts a new salvo and spends one ammunition charge.
-/// </summary>
 void AircraftClass::Start_Salvo(void)
 {
 	if (Ammo > 0) {
@@ -4163,9 +4144,6 @@ void AircraftClass::Start_Salvo(void)
 }
 
 
-/// <summary>
-/// Consumes one shot from the active salvo.
-/// </summary>
 void AircraftClass::Consume_Salvo_Shot(void)
 {
 	if (Has_Active_Salvo()) {
@@ -4174,18 +4152,12 @@ void AircraftClass::Consume_Salvo_Shot(void)
 }
 
 
-/// <summary>
-/// Clears the active salvo without changing the aircraft's ammunition charges.
-/// </summary>
 void AircraftClass::Clear_Active_Salvo(void)
 {
 	SalvoShotsRemaining = 0;
 }
 
-/// <summary>
-/// Assigns a target to TarCom. If the target changes, aircraft will also clear their current active salvo, if any.
-/// </summary>
-/// <param name="target">The target to set as TarCom</param>
+
 void AircraftClass::Assign_Target(AbstractClass * target)
 {
 	AbstractClass * old_target = TarCom;

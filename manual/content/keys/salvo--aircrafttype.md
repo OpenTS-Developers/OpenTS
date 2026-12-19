@@ -2,20 +2,22 @@
 key: Salvo
 scope: aircrafttype
 label: Aircraft type
-summary: How many shots an aircraft fires from one ammo charge.
+summary: How many shots an aircraft can fire per round of ammunition.
 when_omitted:
   kind: value
   value: "-1"
-  note: The aircraft uses the default shot count for its attack style and primary weapon burst.
+  note: Zero and negative values allow five firing attempts per strafing pass or two shots per hovering salvo.
 ---
 
-`Salvo` sets the total projectile shots an aircraft fires from one ammo charge. A positive value replaces the default count for both strafing and non-strafing attacks. When the value is omitted or non-positive, the default count includes the primary weapon's burst shots.
+An aircraft spends one round of [`Ammo`](/keys/ammo/) when it starts a salvo. It can finish that salvo even if the first shot used its last round. The aircraft forfeits any remaining shots if it changes targets, loses its target or stops attacking.
 
 ```ini title="rules.ini"
 [ORCA]
-Salvo=6
+Salvo=3
 ```
 
-An aircraft with `Salvo=6` spends one ammo charge when it starts a six-shot salvo. A value of `0` or a negative value uses five shots for a strafing aircraft or two shots for another aircraft, multiplied by the primary weapon's [`Burst`](/keys/burst/).
+An Orca with this setting can fire three missiles per round, regardless of [`Burst`](/keys/burst/). With `Burst=2`, the first salvo consists of a pair of missiles and the first missile of the next burst.
 
-`Salvo` counts projectile shots, while [`Burst`](/keys/burst/) controls their grouping and short delays. The salvo count does not round to a multiple of `Burst`: `Salvo=5` with `Burst=2` fires five shots, so the salvo ends after two complete bursts and the first shot of the next burst. The next salvo continues the weapon's burst sequence.
+For a hovering aircraft, [`CurleyShuffle`](/keys/curleyshuffle/) determines whether it moves between salvos. Picking a new firing position ends the current salvo.
+
+For a strafing aircraft, the salvo size limits the number of firing attempts per pass. After the first shot, attempts count even when the target is out of range. The weapon's [reload delay](/keys/rof/#scope-weapontype) limits how often the aircraft can try again, even within a burst.

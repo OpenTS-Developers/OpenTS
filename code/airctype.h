@@ -54,10 +54,7 @@ class AircraftTypeClass : public TechnoTypeClass
 		*/
 		bool IsLandable;
 
-		/*
-		 * How many times the aircraft can fire in total before it has to consume the next ammo?
-		 * Negative values use the original defaults.
-		 */
+		// Zero and negative values select the default salvo size for the attack style.
 		int Salvo;
 
 		AircraftTypeClass(char const * ininame = NULL);

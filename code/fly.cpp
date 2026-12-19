@@ -1722,7 +1722,7 @@ bool FlyLocomotionClass::Needs_To_Land(void)
 		return(true);
 	}
 
-	IFlyControl * const flyctrl = dynamic_cast<IFlyControl *>(LinkedTo);	
+	IFlyControl * const flyctrl = dynamic_cast<IFlyControl *>(LinkedTo);
 	if (Should_Continue_Strafe_Pass()) {
 		return(false);
 	}
@@ -1767,10 +1767,8 @@ bool FlyLocomotionClass::Is_Locked_To_Straight_Flight(void)
 
 
 /// <summary>
-/// Reports whether a strafing aircraft must continue flying through its attack pass.
-/// The locked heading covers the exit delay after its final shot.
+/// The heading lock keeps the aircraft flying through the end of its last pass.
 /// </summary>
-/// <returns>Returns whether the aircraft remains on an active strafing pass.</returns>
 bool FlyLocomotionClass::Should_Continue_Strafe_Pass() const
 {
 	auto flyctrl = dynamic_cast<IFlyControl *>(LinkedTo);
