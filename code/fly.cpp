@@ -1731,7 +1731,7 @@ bool FlyLocomotionClass::Needs_To_Land(void)
 		return(true);
 	}
 
-	if (LinkedTo != NULL && LinkedTo->Has_Ammo_Remaining()) {
+	if (!LinkedTo->Has_Ammo_Remaining()) {
 		return(true);
 	}
 
