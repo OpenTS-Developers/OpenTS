@@ -2238,7 +2238,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 					return(!Has_Active_Salvo() ? 1 : Current_Mission_Control().Normal_Delay() + Random_Pick(0, 2));
 
 				case FIRE_FACING:
-					if (!In_Range(TarCom) || Rule->IsCurleyShuffle) {
+					if (!In_Range(TarCom) || Get_IsCurleyShuffle()) {
 						Status = PICK_ATTACK_LOCATION;
 					}
 					return(!Has_Active_Salvo() ? 1 : Current_Mission_Control().Normal_Delay() + Random_Pick(0, 2));
@@ -2255,7 +2255,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 					}
 
 					if (!Has_Active_Salvo()) {
-						if (Rule->IsCurleyShuffle) {
+						if (Get_IsCurleyShuffle()) {
 							Status = PICK_ATTACK_LOCATION;
 						}
 					}
@@ -2270,7 +2270,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 					if (!Has_Ammo_Remaining()) {
 						Status = RETURN_TO_BASE;
 					} else {
-						if (!In_Range(TarCom) || Rule->IsCurleyShuffle) {
+						if (!In_Range(TarCom) || Get_IsCurleyShuffle()) {
 							Status = PICK_ATTACK_LOCATION;
 						}
 					}
@@ -4166,4 +4166,10 @@ void AircraftClass::Assign_Target(AbstractClass * target)
 	if (TarCom != old_target) {
 		Clear_Active_Salvo();
 	}
+}
+
+
+bool AircraftClass::Get_IsCurleyShuffle() const
+{
+	return Class->IsCurleyShuffle.value_or(Rule->IsCurleyShuffle);
 }

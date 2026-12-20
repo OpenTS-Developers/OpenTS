@@ -87,6 +87,7 @@ AircraftTypeClass::AircraftTypeClass(char const * ininame) :
 	IsRotorCustom(false),
 	IsCarryall(false),
 	Salvo(-1),
+	IsCurleyShuffle(std::nullopt),
 	HeapID(AIRCRAFT_NONE)
 {
 	Create_ID();
@@ -274,6 +275,9 @@ bool AircraftTypeClass::Read_INI(CCINIClass const & ini)
 		IsRotorEquipped = ArtINI.Get_Bool(Graphic_Name(), "Rotors", IsRotorEquipped);
 		IsRotorCustom = ArtINI.Get_Bool(Graphic_Name(), "CustomRotor", IsRotorCustom);
 		Salvo = ini.Get_Int(Name(), "Salvo", Salvo);
+		if (ini.Is_Present(Name(), "CurleyShuffle")) {
+			IsCurleyShuffle = ini.Get_Bool(Name(), "CurleyShuffle", IsCurleyShuffle.value_or(Rule->IsCurleyShuffle));
+		}
 		return(true);
 	}
 	return(false);
@@ -297,6 +301,7 @@ void AircraftTypeClass::Compute_CRC(CRCEngine & crc) const
 	crc(IsRotorCustom);
 	crc(IsLandable);
 	crc(Salvo);
+	crc(IsCurleyShuffle.value_or(Rule->IsCurleyShuffle));
 }
 
 
@@ -328,6 +333,7 @@ void AircraftTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsRotorCustom);
 	stream.Serialize(IsLandable);
 	stream.Serialize(Salvo);
+	stream.Serialize(IsCurleyShuffle);
 }
 
 

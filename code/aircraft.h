@@ -156,6 +156,7 @@ class AircraftClass : public FootClass, public IFlyControl
 		void Consume_Salvo_Shot(void);
 		void Clear_Active_Salvo(void);
 		int Calculate_Salvo_Shots(void);
+		bool Get_IsCurleyShuffle() const;
 
 		/*
 		**	AI.

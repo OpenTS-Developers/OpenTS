@@ -13,9 +13,8 @@
 
 #pragma once
 
-#include "techtype.h"
-
 #include "aircraft.hh"
+#include "techtype.h"
 
 
 /****************************************************************************
@@ -29,8 +28,8 @@ class AircraftTypeClass : public TechnoTypeClass
 	public:
 
 		/*
-		**	This is the kind of aircraft identifier number.
-		*/
+		 * This is the kind of aircraft identifier number.
+		 */
 		AircraftType HeapID;
 
 		/*
@@ -40,22 +39,30 @@ class AircraftTypeClass : public TechnoTypeClass
 		bool IsCarryall;
 
 		/*
-		**	Does this aircraft have a rotor blade (helicopter) type propulsion?
-		*/
+		 * Does this aircraft have a rotor blade (helicopter) type propulsion?
+		 */
 		bool IsRotorEquipped;	// Is a rotor attached?
 
 		/*
-		**	Is there a custom rotor animation stage set for each facing of the aircraft?
-		*/
+		 * Is there a custom rotor animation stage set for each facing of the aircraft?
+		 */
 		bool IsRotorCustom;	// Custom rotor sets for each facing?
 
 		/*
-		**	Can this aircraft land?  If it can land it is presumed to be controllable by the player.
-		*/
+		 * Can this aircraft land?  If it can land it is presumed to be controllable by the player.
+		 */
 		bool IsLandable;
 
-		// Zero and negative values select the default salvo size for the attack style.
+		/*
+		 * Zero and negative values select the default salvo size for the attack style.
+		 */ 
 		int Salvo;
+           
+        /*
+		 * Should this aircraft shuffle its position between firing at its target?
+		 * Defaults to the global rule when not specified.
+		 */ 
+		std::optional<bool> IsCurleyShuffle;
 
 		AircraftTypeClass(char const * ininame = NULL);
 		virtual ~AircraftTypeClass(void) override;
