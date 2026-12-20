@@ -117,6 +117,7 @@
 #include "rules.h"
 #include "saveload.h"
 #include "savestream.h"
+#include "scenarioinit.h"
 #include "session.h"
 #include "swizzle.h"
 #include "syncrechook.h"
@@ -4832,26 +4833,15 @@ void FootClass::Generate_Survivors(TechnoClass * source, bool forced, bool no_cr
 
 		if (object == NULL) break;
 
-		ScenarioInit++;
-		object->IsOnBridge = IsOnBridge;
-
-		/*
-		 * A passenger can run from a destroyed vehicle, if the ground it stood on
-		 * will take it. Even then, it is not a sure thing.
-		 */
-		Coord coord = PositionCoord;
-		if (!IsOnBridge) {
-			coord.Z = Get_Cell_Ptr()->Center_Coord().Z;
-		}
-
-		// A passenger that already escaped is driving off the cell, and that does not
-		// stop the next one.
+		ScenarioInitScope scope;
+		object->IsOnBridge = IsOnBridge;		
 		MoveType move = object->Can_Enter_Cell(&Map[Get_Coord()]);
 		bool can_enter = (move == MOVE_OK || move == MOVE_MOVING_BLOCK);
 
-		if (!forced && !IsToExplode && can_enter && object->Unlimbo(coord, PrimaryFacing.Current().As_Dir256())) {
-			cargo_ejected = true;
+		if (object->Is_Infantry() && !forced && !IsToExplode && can_enter && object->Unlimbo(PositionCoord, DIR_N)) {
 			object->Scatter(COORD_NONE, true);
+			if (select) object->Select();
+
 			if (!House->Is_Human_Player()) {
 				if (Team != NULL) {
 					Team->Add(object);
@@ -4859,13 +4849,10 @@ void FootClass::Generate_Survivors(TechnoClass * source, bool forced, bool no_cr
 					object->Assign_Mission(MISSION_HUNT);
 				}
 			}
-			if (select) object->Select();
 		} else {
 			object->Record_The_Kill(source);
 			delete object;
 		}
-
-		ScenarioInit--;
 	}
 
 	if (cargo_ejected) return;
@@ -4873,37 +4860,22 @@ void FootClass::Generate_Survivors(TechnoClass * source, bool forced, bool no_cr
 	/*
 	 * Possibly have the crew member run away.
 	 */
-	bool make_crew = false;
-	bool make_infiltrator = false;
 	std::vector<InfantryClass *> crew;
 
-	if (EnteredByInfType == INFANTRY_NONE) {
-		if (!no_crew && TClass->IsCrew) {
-			if (Rule->CrewEscape > Random_Double(0.0, 1.0)) {
-				make_crew = true;
-			}
-		}
-	} else {
-		make_infiltrator = true;
-	}
-
-	if (make_infiltrator) {
+	if (EnteredByInfType != INFANTRY_NONE) {
 		crew.push_back(new InfantryClass(InfantryTypes[EnteredByInfType], House));
-	}
-
-	if (make_crew) {
-		InfantryTypeClass const * crew_type = Crew_Type();
-		if (crew_type) {
-			int amount = How_Many_Survivors();
-			for (int i = 0; i < amount; i++) {
+	} else if (!no_crew && TClass->IsCrew && Rule->CrewEscape > Random_Double(0.0, 1.0)) {
+		int amount = How_Many_Survivors();
+		for (int i = 0; i < amount; i++) {
+			InfantryTypeClass const * crew_type = Crew_Type();
+			if (crew_type) {
 				crew.push_back(new InfantryClass(crew_type, House));
 			}
 		}
 	}
 
-	ScenarioInit++;
-
 	for (InfantryClass * infantry : crew) {
+		ScenarioInitScope scope;
 		infantry->IsOnBridge = IsOnBridge;
 		MoveType move = infantry->Can_Enter_Cell(&Map[Get_Coord()]);
 		bool can_enter = (move == MOVE_OK || move == MOVE_MOVING_BLOCK);
@@ -4922,6 +4894,4 @@ void FootClass::Generate_Survivors(TechnoClass * source, bool forced, bool no_cr
 			delete infantry;
 		}
 	}
-
-	ScenarioInit--;
 }
