@@ -88,6 +88,10 @@ Cost:
   "TechnoTypeClass::Cost": {verdict: distinct}
   "HouseTypeClass::CostBias": {verdict: distinct}
 
+CurleyShuffle:
+  "AircraftTypeClass::IsCurleyShuffle": {verdict: distinct}
+  "RulesClass::IsCurleyShuffle": {verdict: distinct}
+
 Crater:
   "AnimTypeClass::IsCraterForming": {verdict: distinct}
   "SmudgeTypeClass::IsCrater": {verdict: distinct}

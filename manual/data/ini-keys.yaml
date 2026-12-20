@@ -6269,6 +6269,20 @@ CrystalTile:
 CurleyShuffle:
   key: CurleyShuffle
   scopes:
+  - applies_to: *id019
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: boolean
+    status: reviewed
+    _provenance:
+      default_candidate: std::nullopt
+      declared_in: AircraftTypeClass
+      member: IsCurleyShuffle
+      source: code/airctype.cpp
+      guard: null
+    level: AircraftTypeClass
   - applies_to:
     - global rules
     file: rules.ini
@@ -6276,7 +6290,7 @@ CurleyShuffle:
       kind: literal
       name: General
     value_type: boolean
-    status: generated
+    status: reviewed
     _provenance:
       default_candidate: 'no'
       declared_in: RulesClass
