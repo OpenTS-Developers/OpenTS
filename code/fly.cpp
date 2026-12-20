@@ -258,7 +258,7 @@ void FlyLocomotionClass::Move_To(Coord to)
 			} else {
 				DestinationCoord = to;
 
-				if (LinkedTo->TarCom && LinkedTo->Ammo) {
+				if (LinkedTo->TarCom && LinkedTo->Has_Ammo_Remaining()) {
 					DestinationCoord.Z = LinkedTo->TClass->Flight_Level() + Map.Get_Height_GL(to);
 				}
 
@@ -751,7 +751,7 @@ void FlyLocomotionClass::Movement_AI(void)
 	}
 
 	if (!IsElevating && LinkedTo->Strength > 0 && !IsLanding && !IsTakingOff) {
-		if (DestinationCoord.As_Cell() == LinkedTo->Get_Cell() && TargetSpeed == 0.0 && (!LinkedTo->TarCom || !LinkedTo->Ammo)) {
+		if (DestinationCoord.As_Cell() == LinkedTo->Get_Cell() && TargetSpeed == 0.0 && (!LinkedTo->TarCom || (!LinkedTo->Has_Ammo_Remaining() && !Should_Continue_Strafe_Pass()))) {
 			Land();
 		}
 	}
@@ -1079,7 +1079,7 @@ int FlyLocomotionClass::Nearing_Target(bool stage_approach, Coord coord)
 	 * A strafing aircraft that is over an ammo-bearing attack run should ignore the
 	 * "nearing target" speed staging so that it can blast straight over the target.
 	 */
-	if (flyctrl != NULL && LinkedTo->TarCom != NULL && LinkedTo->Ammo && flyctrl->Is_Strafe()) {
+	if (flyctrl != NULL && LinkedTo->TarCom != NULL && Should_Continue_Strafe_Pass()) {
 		stage_approach = false;
 	}
 
@@ -1124,7 +1124,7 @@ int FlyLocomotionClass::Nearing_Target(bool stage_approach, Coord coord)
 	 */
 	if (dist < CELL_LEPTON && stage_approach && !LinkedTo->TClass->IsHunterSeeker) {
 
-		if (LinkedTo->TarCom != NULL && LinkedTo->Ammo &&
+		if (LinkedTo->TarCom != NULL && LinkedTo->Has_Ammo_Remaining() &&
 			(flyctrl == NULL || !flyctrl->Is_Strafe())) {
 
 			if (flyctrl == NULL || !flyctrl->Is_Locked()) {
@@ -1723,13 +1723,18 @@ bool FlyLocomotionClass::Needs_To_Land(void)
 	}
 
 	IFlyControl * const flyctrl = dynamic_cast<IFlyControl *>(LinkedTo);
+	if (Should_Continue_Strafe_Pass()) {
+		return(false);
+	}
+
 	if (flyctrl != NULL && !flyctrl->Is_Strafe()) {
 		return(true);
 	}
 
-	if (LinkedTo->Ammo == 0) {
+	if (!LinkedTo->Has_Ammo_Remaining()) {
 		return(true);
 	}
+
 	return(false);
 }
 
@@ -1747,7 +1752,7 @@ bool FlyLocomotionClass::Is_Locked_To_Straight_Flight(void)
 	if (DestinationCoord.Z > Map.Get_Height_GL(DestinationCoord) + 120) {
 		return(true);
 	}
-	if (LinkedTo->TarCom != NULL && LinkedTo->Ammo) {
+	if (LinkedTo->TarCom != NULL && LinkedTo->Has_Ammo_Remaining()) {
 		return(true);
 	}
 
@@ -1758,4 +1763,14 @@ bool FlyLocomotionClass::Is_Locked_To_Straight_Flight(void)
 		}
 	}
 	return(false);
+}
+
+
+/// <summary>
+/// The heading lock keeps the aircraft flying through the end of its last pass.
+/// </summary>
+bool FlyLocomotionClass::Should_Continue_Strafe_Pass() const
+{
+	auto flyctrl = dynamic_cast<IFlyControl *>(LinkedTo);
+	return flyctrl != nullptr && flyctrl->Is_Strafe() && (LinkedTo->Has_Ammo_Remaining() || flyctrl->Is_Locked());
 }

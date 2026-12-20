@@ -18,6 +18,8 @@ BurstDelay0=4 ; frames between the first shot and the second
 
 The gap after each shot but the last comes from the weapon's [`BurstDelay0`](/keys/burstdelay0/) to [`BurstDelay3`](/keys/burstdelay3/), chosen by the shot just fired: `BurstDelay0` after the first shot, `BurstDelay1` after the second, and so on. An entry left at `-1` gives a random three to five frames. So does every gap after the fifth or a later shot, because no entry covers it.
 
+A short burst delay cannot make a strafing aircraft fire sooner than its [unadjusted `ROF`](/keys/rof/#scope-weapontype) allows.
+
 Two cases never use the short gap:
 
 - A weapon with [`IsSonic=yes`](/keys/issonic/), [`IsRailgun=yes`](/keys/israilgun/), [`UseFireParticles=yes`](/keys/usefireparticles/) or [`UseSparkParticles=yes`](/keys/usesparkparticles/) waits its bare [`ROF`](/keys/rof/#scope-weapontype) after every shot, without that page's adjustments. A burst on such a weapon still alternates muzzles, but its shots are never grouped.

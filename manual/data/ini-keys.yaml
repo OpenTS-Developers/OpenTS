@@ -19663,6 +19663,23 @@ SBarrelThickness:
       source: code/techtype.cpp
       guard: null
     level: TechnoTypeClass
+Salvo:
+  key: Salvo
+  scopes:
+  - applies_to: *id019
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: integer
+    status: generated
+    _provenance:
+      default_candidate: '-1'
+      declared_in: AircraftTypeClass
+      member: Salvo
+      source: code/airctype.cpp
+      guard: null
+    level: AircraftTypeClass
 SandTile:
   key: SandTile
   scopes:
