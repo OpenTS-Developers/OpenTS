@@ -243,6 +243,7 @@ class InfantryClass : public FootClass
 		virtual void Stop_Movement_Animation(void) override;
 		bool Is_JumpJet(void) const;
 		bool Should_JumpJet_Fly(Cell const & from, Cell const & to);
+		virtual bool Can_Deploy_Now(void) const override;
 
 		/*
 		**	Translation table to convert facing into infantry shape number. This special

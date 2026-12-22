@@ -4167,3 +4167,27 @@ void AircraftClass::Assign_Target(AbstractClass * target)
 		Clear_Active_Salvo();
 	}
 }
+
+
+/// <summary>
+/// Can this aircraft deploy?
+/// This routine is consulted before a deploy order is accepted.
+/// Accepts aircraft that can carry units, as long as they are not landed on top of a building.
+/// </summary>
+/// <returns>bool; Can this aircraft deploy now?</returns>
+bool AircraftClass::Can_Deploy_Now(void) const
+{
+	if (!BASECLASS::Can_Deploy_Now()) {
+		return(false);
+	}
+
+	if (On_Ground() && Map[(Coord const &)PositionCoord].Cell_Building() != NULL) {
+		return(false);
+	}
+
+	if (Cargo.How_Many() == 0) {
+		return(false);
+	}
+
+	return(true);
+}

@@ -4781,12 +4781,6 @@ bool TechnoClass::Can_Deploy_Now(void) const
 	if (Is_Immobilized()) {
 		return(false);
 	}
-
-	if (RTTI != RTTI_UNIT) {
-		if (TClass->Max_Passengers() == 0 || Cargo.Quantity == 0) {
-			return(false);
-		}
-	}
 	
 	return(true);
 }

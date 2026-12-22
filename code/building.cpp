@@ -10722,17 +10722,7 @@ bool BuildingClass::Should_Enable_AI_Repair(void) const
 }
 
 
-/// <summary>
-/// Can this building deploy?
-/// This routine is consulted before a deploy or undeploy order is accepted.
-/// Accepts buildings that undeploy into another object.
-/// </summary>
-/// <returns>bool; Can the building deploy now?</returns>
 bool BuildingClass::Can_Deploy_Now(void) const
-{	
-	if (Class->Can_Always_Undeploy()) {
-		return (true);
-	}
-
-	return BASECLASS::Can_Deploy_Now();
+{
+	return(false);
 }

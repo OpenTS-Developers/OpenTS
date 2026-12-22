@@ -4346,3 +4346,9 @@ bool InfantryClass::Active_Click_With(ActionType action, Cell const & cell, bool
 {
 	return(BASECLASS::Active_Click_With(action, cell, is_waypoint));
 }
+
+
+bool InfantryClass::Can_Deploy_Now(void) const
+{
+	return(false);
+}
