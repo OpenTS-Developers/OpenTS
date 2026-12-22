@@ -124,7 +124,7 @@ int Modify_Damage(int damage, WarheadTypeClass const * warhead, ArmorType armor,
 	}
 
 	int min_damage = warhead->MinDamage >= 0 ? warhead->MinDamage : Rule->MinDamage;
-	int modified = damage * warhead->Modifier[armor];
+	int modified = damage * warhead->Modifier_Against(armor);
 	damage = (min_damage > 0) ? 1 : 0;
 	if (modified) {
 		damage = modified;

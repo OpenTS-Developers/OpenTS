@@ -474,7 +474,7 @@ int TechnoClass::What_Weapon_Should_I_Use(AbstractClass * target) const
 		WeaponTypeClass const * wptr = Get_Class_Weapon_Data(which)->Weapon;
 		if (wptr->WarheadPtr != NULL) {
 			candidate.IsWebby = wptr->WarheadPtr->IsWebby;
-			candidate.Value = wptr->WarheadPtr->Modifier[armor] * 1000;
+			candidate.Value = wptr->WarheadPtr->Modifier_Against(armor) * 1000;
 		}
 		if (In_Range(target, which)) candidate.Value *= 2;
 		return(candidate);
@@ -6983,7 +6983,7 @@ void TechnoClass::Base_Is_Attacked(TechnoClass const * enemy)
 			**	Don't allow a response if it doesn't have a weapon that will affect the
 			**	enemy object.
 			*/
-			if (infantry->Get_Class_Weapon_Data(0)->Weapon->WarheadPtr->Modifier[enemy->TClass->Armor] == 0 || infantry->May_Never_Hit(enemy)) {
+			if (infantry->Get_Class_Weapon_Data(0)->Weapon->WarheadPtr->Modifier_Against(enemy->TClass->Armor) == 0 || infantry->May_Never_Hit(enemy)) {
 				continue;
 			}
 
@@ -7072,7 +7072,7 @@ void TechnoClass::Base_Is_Attacked(TechnoClass const * enemy)
 			**	Don't allow a response if it doesn't have a weapon that will affect the
 			**	enemy object.
 			*/
-			if (unit->Get_Class_Weapon_Data(0)->Weapon->WarheadPtr->Modifier[enemy->TClass->Armor] == 0 || unit->May_Never_Hit(enemy)) {
+			if (unit->Get_Class_Weapon_Data(0)->Weapon->WarheadPtr->Modifier_Against(enemy->TClass->Armor) == 0 || unit->May_Never_Hit(enemy)) {
 				continue;
 			}
 
@@ -7240,7 +7240,7 @@ bool TechnoClass::Is_Allowed_To_Retaliate(TechnoClass const * source, WarheadTyp
 	int which = What_Weapon_Should_I_Use((AbstractClass *)source);
 	WeaponDataStruct const * wdata = Get_Class_Weapon_Data(which);
 	if (wdata->Weapon->WarheadPtr != NULL &&
-		wdata->Weapon->WarheadPtr->Modifier[source->TClass->Armor] == 0) {
+		wdata->Weapon->WarheadPtr->Modifier_Against(source->TClass->Armor) == 0) {
 			return(false);
 	}
 
@@ -8083,7 +8083,7 @@ int TechnoClass::Anti_Air(void) const
 		WarheadTypeClass const * warhead = weapon->WarheadPtr;
 
 		if (bullet->IsAntiAircraft) {
-			int value = ((weapon->Attack * warhead->Modifier[ARMOR_ALUMINUM]) * weapon->Range) / weapon->ROF;
+			int value = ((weapon->Attack * warhead->Modifier_Against(ARMOR_ALUMINUM)) * weapon->Range) / weapon->ROF;
 
 			if (TClass->Is_Two_Shooter()) {
 				value *= 2;
@@ -8121,7 +8121,7 @@ int TechnoClass::Anti_Armor(void) const
 		WarheadTypeClass const * warhead = weapon->WarheadPtr;
 		int mrange = std::min(weapon->Range, 4 * CELL_LEPTON);
 
-		int value = ((weapon->Attack * warhead->Modifier[ARMOR_STEEL]) * mrange * warhead->SpreadFactor) / weapon->ROF;
+		int value = ((weapon->Attack * warhead->Modifier_Against(ARMOR_STEEL)) * mrange * warhead->SpreadFactor) / weapon->ROF;
 		if (TClass->Is_Two_Shooter()) {
 			value *= 2;
 		}
@@ -8160,7 +8160,7 @@ int TechnoClass::Anti_Infantry(void) const
 		WarheadTypeClass const * warhead = weapon->WarheadPtr;
 		int mrange = std::min(weapon->Range, 4 * CELL_LEPTON);
 
-		int value = ((weapon->Attack * warhead->Modifier[ARMOR_NONE]) * mrange * warhead->SpreadFactor) / weapon->ROF;
+		int value = ((weapon->Attack * warhead->Modifier_Against(ARMOR_NONE)) * mrange * warhead->SpreadFactor) / weapon->ROF;
 		if (TClass->Is_Two_Shooter()) {
 			value *= 2;
 		}
@@ -8891,9 +8891,9 @@ double TechnoClass::Target_Threat(TechnoClass * target, Coord const & firing_coo
 			WarheadTypeClass const * target_warhead = target_weapon != NULL && !target_weapon->IsNeverUse ? target_weapon->WarheadPtr : NULL;
 			if (target_warhead != NULL) {
 				if (target->TarCom == (AbstractClass *)this) {
-					threat = -target_effectiveness_coefficient * target_warhead->Modifier[ttype->Armor];
+					threat = -target_effectiveness_coefficient * target_warhead->Modifier_Against(ttype->Armor);
 				} else {
-					threat = target_effectiveness_coefficient * target_warhead->Modifier[ttype->Armor];
+					threat = target_effectiveness_coefficient * target_warhead->Modifier_Against(ttype->Armor);
 				}
 			}
 
@@ -8906,7 +8906,7 @@ double TechnoClass::Target_Threat(TechnoClass * target, Coord const & firing_coo
 	}
 
 	if (my_weapon && my_weapon->WarheadPtr) {
-		threat += my_effectiveness_coefficient * my_weapon->WarheadPtr->Modifier[target->Class_Of()->Armor];
+		threat += my_effectiveness_coefficient * my_weapon->WarheadPtr->Modifier_Against(target->Class_Of()->Armor);
 	}
 
 	threat += target->HealthRatio * target_strength_coefficient;

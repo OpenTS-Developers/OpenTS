@@ -87,7 +87,6 @@ WarheadTypeClass::WarheadTypeClass(char const * ininame) :
 	IsWebby(false),
 	IsWoodDestroyer(false),
 	IsTiberiumDestroyer(false),
-	IsOrganic(false),
 	IsSparky(false),
 	IsFire(false),
 	IsConventional(false),
@@ -102,10 +101,6 @@ WarheadTypeClass::WarheadTypeClass(char const * ininame) :
 
 	Warheads.Add(this);
 	AbstractTypePtrTracker.Add(this);
-
-	for (int armor = ARMOR_FIRST; armor < ARMOR_COUNT; armor++) {
-		Modifier[armor] = 1;
-	}
 }
 
 
@@ -175,20 +170,28 @@ bool WarheadTypeClass::Read_INI(CCINIClass const & ini)
 		MinDamage = ini.Get_Int(Name(), "MinDamage", MinDamage);
 		IsAffectsAllies = ini.Get_Bool(Name(), "AffectsAllies", IsAffectsAllies);
 
-		char buffer[128];
-		if (ini.Get_String(Name(), "Verses", "", buffer, sizeof(buffer))) {
-			char * aval = strtok(buffer, ",");
-			for (int armor = ARMOR_FIRST; armor < ARMOR_COUNT && aval != NULL; armor++) {
-				Modifier[armor] = Parse_Percentage(aval);
-				aval = strtok(NULL, ",");
-			}
-		}
+		Modifiers.Read_List(ini.Get_String(Name(), "Verses"));
+		Modifiers.Read_Keys(ini, Name(), "Modifier");
 
-		IsOrganic = (Modifier[ARMOR_STEEL] == 0);
+		if (ini.Is_Present(Name(), "Organic")) {
+			Organic = ini.Get_Bool(Name(), "Organic", Is_Organic());
+		}
 
 		return(true);
 	}
 	return(false);
+}
+
+
+double WarheadTypeClass::Modifier_Against(ArmorType armor) const
+{
+	return(Modifiers.Against(armor));
+}
+
+
+bool WarheadTypeClass::Is_Organic(void) const
+{
+	return(Organic.value_or(Modifier_Against(ARMOR_STEEL) == 0));
 }
 
 
@@ -201,8 +204,8 @@ void WarheadTypeClass::Compute_CRC(CRCEngine &crc) const
 {
 	BASECLASS::Compute_CRC(crc);
 	crc(Deform);
-	for (int armor = ARMOR_FIRST; armor < ARMOR_COUNT; armor++) {
-		crc(Modifier[armor]);
+	for (int armor = ARMOR_FIRST; armor < ArmorTypes.Count(); armor++) {
+		crc(Modifier_Against(ArmorType(armor)));
 	}
 	crc(ProneDamage);
 	crc(DeformThreshhold);
@@ -221,7 +224,7 @@ void WarheadTypeClass::Compute_CRC(CRCEngine &crc) const
 	crc(IsWebby);
 	crc(IsWoodDestroyer);
 	crc(IsTiberiumDestroyer);
-	crc(IsOrganic);
+	crc(Is_Organic());
 	crc(IsSparky);
 	crc(IsFire);
 	crc(IsConventional);
@@ -249,7 +252,7 @@ void WarheadTypeClass::Serialize(SaveStreamClass & stream)
 	BASECLASS::Serialize(stream);
 
 	stream.Serialize(Deform);
-	stream.Serialize(Modifier);
+	stream.Serialize(Modifiers);
 	stream.Serialize(ProneDamage);
 	stream.Serialize(DeformThreshhold);
 	stream.Serialize(ExplosionSet);
@@ -264,7 +267,7 @@ void WarheadTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsWebby);
 	stream.Serialize(IsWoodDestroyer);
 	stream.Serialize(IsTiberiumDestroyer);
-	stream.Serialize(IsOrganic);
+	stream.Serialize(Organic);
 	stream.Serialize(IsSparky);
 	stream.Serialize(IsFire);
 	stream.Serialize(IsConventional);

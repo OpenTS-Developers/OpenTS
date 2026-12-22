@@ -3013,6 +3013,24 @@ BarrelParticle:
       source: code/rules.cpp
       guard: null
     level: RulesClass
+BaseArmor:
+  key: BaseArmor
+  scopes:
+  - applies_to: &id025
+    - ArmorType
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: string
+    status: generated
+    _provenance:
+      default_candidate: null
+      declared_in: ArmorTypeClass
+      member: basename
+      source: code/armortype.cpp
+      guard: null
+    level: ArmorTypeClass
 BaseBias:
   key: BaseBias
   scopes:
@@ -14997,6 +15015,23 @@ MissileSpeedVar:
       source: code/rules.cpp
       guard: null
     level: RulesClass
+Modifier:
+  key: Modifier
+  scopes:
+  - applies_to: *id025
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: string
+    status: generated
+    _provenance:
+      default_candidate: null
+      declared_in: ArmorTypeClass
+      member: modifier
+      source: code/armortype.cpp
+      guard: null
+    level: ArmorTypeClass
 Money:
   key: Money
   scopes:
@@ -15446,6 +15481,7 @@ Name:
     - AITriggerType
     - AircraftType
     - AnimType
+    - ArmorType
     - BuildingType
     - BulletType
     - HouseType
@@ -15754,7 +15790,7 @@ NewTheater:
     level: ObjectTypeClass
   - applies_to: *id005
     file: art.ini
-    section: &id025
+    section: &id026
       kind: identifier
       source: object-type
     value_type: boolean
@@ -15773,7 +15809,7 @@ NewTheater:
       value_type: boolean
       applies_to: *id005
     - file: art.ini
-      section: *id025
+      section: *id026
       value_type: boolean
       applies_to: *id005
     precedence: accepted under more than one entry heading; the last one the engine reads wins
@@ -16497,6 +16533,23 @@ OptionsChanged:
       source: code/rules.cpp
       guard: null
     level: RulesClass
+Organic:
+  key: Organic
+  scopes:
+  - applies_to: *id007
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: boolean
+    status: generated
+    _provenance:
+      default_candidate: null
+      declared_in: WarheadTypeClass
+      member: Organic
+      source: code/warhead.cpp
+      guard: null
+    level: WarheadTypeClass
 Overrides:
   key: Overrides
   scopes:
@@ -23878,7 +23931,7 @@ Theater:
     level: ObjectTypeClass
   - applies_to: *id005
     file: art.ini
-    section: &id026
+    section: &id027
       kind: identifier
       source: object-type
     value_type: boolean
@@ -23897,7 +23950,7 @@ Theater:
       value_type: boolean
       applies_to: *id005
     - file: art.ini
-      section: *id026
+      section: *id027
       value_type: boolean
       applies_to: *id005
     precedence: accepted under more than one entry heading; the last one the engine reads wins
@@ -26317,7 +26370,7 @@ Verses:
     _provenance:
       default_candidate: null
       declared_in: WarheadTypeClass
-      member: buffer
+      member: null
       source: code/warhead.cpp
       guard: null
     level: WarheadTypeClass

@@ -252,36 +252,6 @@ void WeaponTypeClass::Init_Max_Speed(void)
 
 
 /***********************************************************************************************
- * Armor_From_Name -- Convert ASCII name into armor type number.                               *
- *                                                                                             *
- *    This will find the armor type that matches the ASCII name specified and then will return *
- *    the armor ID number of it.                                                               *
- *                                                                                             *
- * INPUT:   name  -- Pointer to the ASCII name of the armor to find.                           *
- *                                                                                             *
- * OUTPUT:  Returns with the armor ID number of the armor that matches the name specified. If  *
- *          no match could be found, then ARMOR_NONE is returned.                              *
- *                                                                                             *
- * WARNINGS:   none                                                                            *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   07/17/1996 JLB : Created.                                                                 *
- *=============================================================================================*/
-ArmorType Armor_From_Name(char const * name)
-{
-	if (!name) return(ARMOR_NONE);
-
-	for (ArmorType index = ARMOR_FIRST; index < ARMOR_COUNT; index++) {
-		if (stricmp(ArmorName[index], name) == 0) {
-			return(index);
-		}
-	}
-
-	return(ARMOR_NONE);
-}
-
-
-/***********************************************************************************************
  * WeaponTypeClass::Allowed_Threats -- Determine what threats this weapon can address.         *
  *                                                                                             *
  *    This routine will examine the capabilities of this weapon and return with the threat     *

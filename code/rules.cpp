@@ -60,6 +60,7 @@
 #include "airctype.h"
 #include "anim.h"
 #include "animtype.h"
+#include "armortype.h"
 #include "bench.h"
 #include "builtype.h"
 #include "bullettype.h"
@@ -752,6 +753,9 @@ void RulesClass::Initialize(CCINIClass const & ini)
 	while (::Warheads.Count()) {
 		delete ::Warheads[0];
 	}
+	while (ArmorTypes.Count()) {
+		delete ArmorTypes[0];
+	}
 	while (VoxelAnimTypes.Count()) {
 		delete VoxelAnimTypes[0];
 	}
@@ -845,6 +849,7 @@ bool RulesClass::Addition(CCINIClass const & ini)
 	Do_OverlayTypes(ini);
 	Do_WeaponTypes(ini);
 	Do_SuperWeaponTypes(ini);
+	Do_ArmorTypes(ini);
 	Do_WarheadTypes(ini);
 	Do_SmudgeTypes(ini);
 	Do_TerrainTypes(ini);
@@ -1818,6 +1823,28 @@ bool RulesClass::Do_WeaponTypes(CCINIClass const & ini)
 	for (int i = 0; i < count; i++) {
 		if (ini.Get_String(WEAPONS, ini.Get_Entry(WEAPONS, i), "", buffer, sizeof(buffer))) {
 			WeaponTypeClass::Find_Or_Make(buffer);
+		}
+	}
+	return(count > 0);
+}
+
+
+/// <summary>
+/// Adds the armors that [ArmorTypes] lists after the ones already known, creating the built-in
+/// armors first when there are none.
+/// </summary>
+/// <returns>bool; Were any armors declared?</returns>
+bool RulesClass::Do_ArmorTypes(CCINIClass const & ini)
+{
+	if (ArmorTypes.Count() == 0) {
+		ArmorTypeClass::Create_Builtin();
+	}
+
+	char buffer[32];
+	int count = ini.Entry_Count("ArmorTypes");
+	for (int i = 0; i < count; i++) {
+		if (ini.Get_String("ArmorTypes", ini.Get_Entry("ArmorTypes", i), "", buffer, sizeof(buffer))) {
+			ArmorTypeClass::Find_Or_Make(buffer);
 		}
 	}
 	return(count > 0);
@@ -3658,6 +3685,10 @@ bool RulesClass::Objects(CCINIClass const & ini)
 	// Every country has named its side by now, so the sides read their own sections last.
 	for (int side = 0; side < Sides.Count(); side++) {
 		Sides[side]->Read_INI(ini);
+	}
+
+	for (int armor = ARMOR_FIRST; armor < ArmorTypes.Count(); armor++) {
+		ArmorTypes[armor]->Read_INI(ini);
 	}
 
 	/*

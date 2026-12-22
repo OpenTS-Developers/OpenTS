@@ -83,6 +83,7 @@
 #include "_source.h"
 #include "_theater.h"
 #include "airctype.h"
+#include "armortype.h"
 #include "builtype.h"
 #include "category.h"
 #include "conquer.h"
@@ -1185,10 +1186,16 @@ bool CCINIClass::Put_Owners(char const * section, char const * entry, int value)
  *=============================================================================================*/
 ArmorType CCINIClass::Get_ArmorType(char const * section, char const * entry, ArmorType defvalue) const
 {
-	char buffer[128];
-
-	Get_String(section, entry, ArmorName[defvalue], buffer, sizeof(buffer));
-	return(Armor_From_Name(buffer));
+	std::string const name = Get_String(section, entry);
+	if (name.empty()) {
+		return(defvalue);
+	}
+	ArmorType const armor = ArmorTypeClass::From_Name(name.c_str());
+	if (armor == ARMOR_INVALID) {
+		DebugString("[%s] %s=%s is not an armor; using none.\n", section, entry, name.c_str());
+		return(ARMOR_NONE);
+	}
+	return(armor);
 }
 
 
@@ -1212,7 +1219,7 @@ ArmorType CCINIClass::Get_ArmorType(char const * section, char const * entry, Ar
  *=============================================================================================*/
 bool CCINIClass::Put_ArmorType(char const * section, char const * entry, ArmorType value)
 {
-	return(Put_String(section, entry, ArmorName[value]));
+	return(Put_String(section, entry, ArmorTypes[value]->Name()));
 }
 
 

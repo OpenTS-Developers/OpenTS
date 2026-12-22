@@ -2181,12 +2181,12 @@ void BuildingTypeClass::Calculate_Base_Defense_Values(void)
 			int damage = weapon->Attack / (weapon->ROF * 0.025);
 
 			if (weapon->Bullet->IsAntiAircraft) {
-				AntiAirValue = std::min((double)Rule->MaximumBaseDefenseValue, damage * weapon->WarheadPtr->Modifier[ARMOR_STEEL]);
+				AntiAirValue = std::min((double)Rule->MaximumBaseDefenseValue, damage * weapon->WarheadPtr->Modifier_Against(ARMOR_STEEL));
 			}
 
 			if (weapon->Bullet->IsAntiGround) {
-				AntiArmorValue = std::min((double)Rule->MaximumBaseDefenseValue, damage * weapon->WarheadPtr->Modifier[ARMOR_STEEL]);
-				AntiInfantryValue = std::min((double)Rule->MaximumBaseDefenseValue, damage * weapon->WarheadPtr->Modifier[ARMOR_NONE]);
+				AntiArmorValue = std::min((double)Rule->MaximumBaseDefenseValue, damage * weapon->WarheadPtr->Modifier_Against(ARMOR_STEEL));
+				AntiInfantryValue = std::min((double)Rule->MaximumBaseDefenseValue, damage * weapon->WarheadPtr->Modifier_Against(ARMOR_NONE));
 			}
 		}
 	}

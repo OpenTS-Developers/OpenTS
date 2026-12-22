@@ -8,6 +8,7 @@ keys:
   - AnimList
   - Armor
   - AtomDamage
+  - BaseArmor
   - BridgeStrength
   - Bright
   - ChainReaction
@@ -34,6 +35,7 @@ keys:
   - LimpetFactor
   - MaxDamage
   - MinDamage
+  - Modifier
   - Particle
   - ProneDamage
   - Rocker
@@ -87,7 +89,7 @@ ProneDamage=50%                ; what reaches an infantryman lying down
 AnimList=MYBANG16,MYBANG24     ; example AnimTypes
 ```
 
-`Verses` lists five percentages in a fixed order, one for each [armor class](/reference/enums/armor/) an object type can have. The warhead above deals its whole figure to an unarmored target and a fifth of it to a concrete one. The values are examples.
+`Verses` lists percentages in a fixed order, one for each [armor class](/reference/enums/armor/) an object type can have. A mod can [add classes](/formats/rules-registries/#armor-types), which follow the five shown here. The warhead above deals its whole figure to an unarmored target and a fifth of it to a concrete one. The values are examples.
 
 Three warhead settings replace blast damage entirely:
 
@@ -154,7 +156,7 @@ Every candidate receives the same raw figure and then reduces it separately, so 
 5. **Minimum of one.** If steps 3 and 4 left less than one point, the figure becomes one point. Armor multipliers cannot reduce a hit to nothing.
 6. **Type immunity.** An object whose type is [`TypeImmune=yes`](/keys/typeimmune/) takes no damage from a credited attacker of the same type owned by the same house.
 7. **Object immunity.** An object whose type is [`Immune=yes`](/keys/immune/#scope-aircrafttype) takes no damage. Neither does an object already at zero strength.
-8. **Armor table.** The figure is multiplied by the warhead's [`Verses`](/keys/verses/) entry for the target's [`Armor=`](/keys/armor/#scope-aircrafttype) class and rounded down. A result of zero becomes one point, unless [`MinDamage`](/keys/mindamage/) is `0` or less, when it stays zero.
+8. **Armor table.** The figure is multiplied by the warhead's [`Verses`](/keys/verses/) entry for the target's [`Armor=`](/keys/armor/#scope-aircrafttype) class and rounded down. A class the warhead gives no entry uses its [`BaseArmor`](/keys/basearmor/) or [`Modifier`](/keys/modifier/). A result of zero becomes one point, unless [`MinDamage`](/keys/mindamage/) is `0` or less, when it stays zero.
 9. **Distance.** The result is divided by the number of distance steps between the blast and the target, as [the next section](#how-distance-thins-the-damage) explains.
 10. **`MinDamage` floor.** When the target is fewer than four distance steps away, the result is raised to at least [`MinDamage`](/keys/mindamage/).
 11. **`MaxDamage` ceiling.** The result is capped at [`MaxDamage`](/keys/maxdamage/). The cap applies to each object separately, not to the blast as a whole.

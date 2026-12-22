@@ -37,7 +37,6 @@
 #include "targetkind.h"
 #include "typelist.h"
 
-#include "armor.hh"
 #include "mph.hh"
 #include "threat.hh"
 #include "weapon.hh"
@@ -297,5 +296,3 @@ class WeaponTypeClass : public AbstractTypeClass
 		// When false, the weapon fires while its owner is cloaked or cloaking and leaves it cloaked.
 		bool IsDecloakToFire;
 };
-
-ArmorType Armor_From_Name(char const * name);

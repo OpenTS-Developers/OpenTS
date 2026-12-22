@@ -25,6 +25,7 @@ keys:
   - NoAutoFire
   - NoThreat
   - OmniHealer
+  - Organic
   - PlayerReturnFire
   - Primary
   - Retaliate
@@ -216,7 +217,7 @@ Infantry make the most changes. They apply in this order:
 - A computer-owned unarmed [`Infiltrate=yes`](/keys/infiltrate/) infantry goes straight for its house's recapture target when that building is within 15 cells, without scanning. Otherwise its scan is limited to capturable buildings. [`C4=yes`](/keys/c4/) and [`Engineer=yes`](/keys/engineer/) both imply `Infiltrate=yes`.
 - A [`VehicleThief=yes`](/keys/vehiclethief/) infantry already heading for a vehicle within 15 cells that is not [`IsTrain=yes`](/keys/istrain/) keeps that vehicle as its target, without scanning.
 - An unarmed infantry that is neither `Infiltrate=yes` nor `VehicleThief=yes` finds nothing. An unarmed vehicle thief looks for vehicles, never buildings or aircraft.
-- An infantry whose primary weapon has an organic warhead considers only infantry. A warhead counts as organic when its [`Verses`](/keys/verses/) percentage against `heavy` armor is exactly `0%`; no setting marks it directly. This is what confines a dog to infantry. A healer's list is replaced by the healer rule below, so this rule never decides what a healer treats.
+- An infantry whose primary weapon has an organic warhead considers only infantry. A warhead is organic when it sets [`Organic=yes`](/keys/organic/), or when it leaves the key out and its [`Verses`](/keys/verses/) percentage against `heavy` armor is exactly `0%`. This is what confines a dog to infantry. A healer's list is replaced by the healer rule below, so this rule never decides what a healer treats.
 - A human-owned armed infantry drops buildings. A computer-owned `C4=yes` infantry, or one holding the `C4` ability, adds them.
 - A [`Thief=yes`](/keys/thief/) infantry considers only capturable buildings that have a nonzero `Storage`.
 
@@ -270,7 +271,7 @@ Each candidate that passes gets a threat score from five coefficients. All five 
 | [`TargetStrengthCoefficient`](/keys/targetstrengthcoefficient/) | The candidate's current strength as a fraction of its maximum, from `0` to `1` | Positive prefers healthy candidates, negative prefers wounded ones |
 | [`TargetDistanceCoefficient`](/keys/targetdistancecoefficient/) | How far beyond weapon range the candidate lies, and zero inside it | Negative penalizes distance; positive rewards distant candidates |
 
-Both effectiveness terms use [`Verses`](/keys/verses/) as a fraction against the relevant [armor class](/reference/enums/armor/): `none`, `wood`, `light`, `heavy` or `concrete`.
+Both effectiveness terms use [`Verses`](/keys/verses/) as a fraction against the relevant [armor class](/reference/enums/armor/).
 
 ```text title="threat score, in evaluation order"
 threat = ± TargetEffectivenessCoefficient × Verses of the candidate's warhead vs. my armor

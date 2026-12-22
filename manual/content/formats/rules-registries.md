@@ -26,12 +26,14 @@ registrations:
   - { section: Animations, id_from: value, entry_section: "<AnimType ID>" }
   - { section: VoxelAnims, id_from: value, entry_section: "<VoxelAnimType ID>" }
   - { section: Weapons, id_from: value, entry_section: "<WeaponType ID>" }
+  - { section: ArmorTypes, id_from: value, entry_section: "<ArmorType ID>" }
   - { section: Warheads, id_from: value, entry_section: "<WarheadType ID>" }
   - { section: Particles, id_from: value, entry_section: "<ParticleType ID>" }
   - { section: ParticleSystems, id_from: value, entry_section: "<ParticleSystemType ID>" }
   - { section: Tiberiums, id_from: value, entry_section: "<Tiberium ID>" }
 source_files:
   - code/rules.cpp
+  - code/armortype.cpp
   - code/tiberium.cpp
   - code/init.cpp
 ---
@@ -66,6 +68,27 @@ Registering an ID creates the type with the built-in defaults for its kind, and 
 A later file that lists an existing side replaces that side's country list, so repeat every country the side should keep. A country left out of the new list keeps the side it had.
 
 `[Tiberiums]` registers at most four types, as [Tiberium types](/systems/tiberium/#tiberium-types) explains.
+
+## Armor types
+
+`[ArmorTypes]` adds [armor classes](/reference/enums/armor/) after the built-in `none`, `wood`, `light`, `heavy` and `concrete`:
+
+```ini title="rules.ini"
+[ArmorTypes]
+0=plate
+
+[plate]
+BaseArmor=heavy
+
+[MYTANK] ; example UnitType
+Armor=plate
+```
+
+The class's section can set [`BaseArmor`](/keys/basearmor/) and [`Modifier`](/keys/modifier/), which decide the damage it takes from warheads that do not mention it. The built-in classes need no registration, and their sections accept the same keys.
+
+Each class added takes the next place in every warhead's [`Verses`](/keys/verses/) list. [`Armor=`](/keys/armor/#scope-aircrafttype) finds a class only if the same rules file or an earlier one adds it; otherwise the type gets `none`.
+
+A map can add classes for its own scenario. Each scenario starts again from the classes the rules files add.
 
 ## Production categories
 

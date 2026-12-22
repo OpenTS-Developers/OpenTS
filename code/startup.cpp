@@ -53,6 +53,7 @@
 #include "alphashp.h"
 #include "anim.h"
 #include "animtype.h"
+#include "armortype.h"
 #include "audio/audioengine.h"
 #include "blight.h"
 #include "bsurface.h"
@@ -242,6 +243,7 @@ static void RegisterClasses(void)
 	REGISTER_CLASS(EMPulseClass, ClassID_EMPulseClass);
 	REGISTER_CLASS(LightSourceClass, ClassID_LightSource);
 	REGISTER_CLASS(SideClass, ClassID_SideClass);
+	REGISTER_CLASS(ArmorTypeClass, ClassID_ArmorTypeClass);
 	REGISTER_CLASS(TiberiumClass, ClassID_TiberiumClass);
 	REGISTER_CLASS(TubeClass, ClassID_TubeClass);
 	REGISTER_CLASS(BuildingLightClass, ClassID_BuildingLightClass);
