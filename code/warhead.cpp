@@ -44,6 +44,8 @@
 #include "ccini.h"
 #include "findmake.h"
 #include "globals.h"
+#include "object.h"
+#include "objtype.h"
 #include "partsys.h"
 #include "psystype.h"
 #include "savestream.h"
@@ -73,6 +75,11 @@
 WarheadTypeClass::WarheadTypeClass(char const * ininame) :
 	BASECLASS(ininame),
 	Deform(0),
+	InfantryModifier(1.0),
+	VehicleModifier(1.0),
+	AircraftModifier(1.0),
+	BuildingModifier(1.0),
+	TerrainModifier(1.0),
 	ProneDamage(1.),
 	DeformThreshhold(0),
 	ExplosionSet(),
@@ -172,6 +179,11 @@ bool WarheadTypeClass::Read_INI(CCINIClass const & ini)
 
 		Modifiers.Read_List(ini.Get_String(Name(), "Verses"));
 		Modifiers.Read_Keys(ini, Name(), "Modifier");
+		InfantryModifier = ini.Get_Float(Name(), "InfantryModifier", InfantryModifier);
+		VehicleModifier = ini.Get_Float(Name(), "VehicleModifier", VehicleModifier);
+		AircraftModifier = ini.Get_Float(Name(), "AircraftModifier", AircraftModifier);
+		BuildingModifier = ini.Get_Float(Name(), "BuildingModifier", BuildingModifier);
+		TerrainModifier = ini.Get_Float(Name(), "TerrainModifier", TerrainModifier);
 		ForceFire.Read_List(ini.Get_String(Name(), "ForceFire"));
 		ForceFire.Read_Keys(ini, Name(), "ForceFire");
 		PassiveAcquire.Read_List(ini.Get_String(Name(), "PassiveAcquire"));
@@ -192,6 +204,36 @@ bool WarheadTypeClass::Read_INI(CCINIClass const & ini)
 double WarheadTypeClass::Modifier_Against(ArmorType armor) const
 {
 	return(Modifiers.Against(armor));
+}
+
+
+double WarheadTypeClass::Kind_Modifier(RTTIType kind) const
+{
+	switch (kind) {
+		case RTTI_INFANTRY:
+			return(InfantryModifier);
+
+		case RTTI_UNIT:
+			return(VehicleModifier);
+
+		case RTTI_AIRCRAFT:
+			return(AircraftModifier);
+
+		case RTTI_BUILDING:
+			return(BuildingModifier);
+
+		case RTTI_TERRAIN:
+			return(TerrainModifier);
+
+		default:
+			return(1.0);
+	}
+}
+
+
+double WarheadTypeClass::Modifier_Against(ObjectClass const & target) const
+{
+	return(Modifier_Against(target.Class_Of()->Armor) * Kind_Modifier(target.RTTI));
 }
 
 
@@ -234,6 +276,11 @@ void WarheadTypeClass::Compute_CRC(CRCEngine &crc) const
 		crc(May_Acquire(ArmorType(armor)));
 		crc(May_Retaliate_Against(ArmorType(armor)));
 	}
+	crc(InfantryModifier);
+	crc(VehicleModifier);
+	crc(AircraftModifier);
+	crc(BuildingModifier);
+	crc(TerrainModifier);
 	crc(ProneDamage);
 	crc(DeformThreshhold);
 	crc(ExplosionSet.Count());
@@ -280,6 +327,11 @@ void WarheadTypeClass::Serialize(SaveStreamClass & stream)
 
 	stream.Serialize(Deform);
 	stream.Serialize(Modifiers);
+	stream.Serialize(InfantryModifier);
+	stream.Serialize(VehicleModifier);
+	stream.Serialize(AircraftModifier);
+	stream.Serialize(BuildingModifier);
+	stream.Serialize(TerrainModifier);
 	stream.Serialize(ForceFire);
 	stream.Serialize(PassiveAcquire);
 	stream.Serialize(Retaliate);

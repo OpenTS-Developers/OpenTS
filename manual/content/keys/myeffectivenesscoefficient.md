@@ -7,7 +7,7 @@ when_omitted:
   note: Takes the value of MyEffectivenessCoefficientDefault in [General], which is itself 0 when that key is absent too.
 ---
 
-During [automatic target selection](/systems/target-selection/), the coefficient multiplies the [`Verses`](/keys/verses/) value of the warhead this object would use against a candidate, taken for the candidate's [armor class](/reference/enums/armor/). A `Verses` value of `100%` counts as `1`. A positive coefficient draws the object toward candidates it damages well, and a negative one steers it away from them.
+During [automatic target selection](/systems/target-selection/), the coefficient multiplies the [`Verses`](/keys/verses/) value of the warhead this object would use against a candidate, taken for the candidate's [armor class](/reference/enums/armor/) and multiplied by the warhead's [modifier for the kind of object](/systems/warheads/#modifiers-by-kind-of-object). A result of `100%` counts as `1`. A positive coefficient draws the object toward candidates it damages well, and a negative one steers it away from them.
 
 The value comes from the type of the object doing the choosing. The candidate's setting plays no part.
 

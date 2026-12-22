@@ -91,7 +91,7 @@
  *                                                                                             *
  *          warhead  -- The source of the damage points.                                       *
  *                                                                                             *
- *          armor    -- The type of armor defending against the damage.                        *
+ *          target   -- The object defending against the damage.                               *
  *                                                                                             *
  *          distance -- The distance (in leptons) from the source of the damage.               *
  *                                                                                             *
@@ -106,7 +106,7 @@
  *   01/01/1995 JLB : Takes into account distance from damage source.                          *
  *   04/11/1996 JLB : Changed damage fall-off formula for less damage fall-off.                *
  *=============================================================================================*/
-int Modify_Damage(int damage, WarheadTypeClass const * warhead, ArmorType armor, int distance)
+int Modify_Damage(int damage, WarheadTypeClass const * warhead, ObjectClass const & target, int distance)
 {
 	/*
 	**	If there is no raw damage value to start with, then
@@ -124,7 +124,8 @@ int Modify_Damage(int damage, WarheadTypeClass const * warhead, ArmorType armor,
 	}
 
 	int min_damage = warhead->MinDamage >= 0 ? warhead->MinDamage : Rule->MinDamage;
-	int modified = damage * warhead->Modifier_Against(armor);
+	// Combining the two modifiers first would lose a point to rounding more often.
+	int modified = damage * warhead->Modifier_Against(target.Class_Of()->Armor) * warhead->Kind_Modifier(target.RTTI);
 	damage = (min_damage > 0) ? 1 : 0;
 	if (modified) {
 		damage = modified;

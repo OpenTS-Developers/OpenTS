@@ -37,8 +37,10 @@
 #include "typelist.h"
 
 #include "armor.hh"
+#include "rtti.hh"
 
 class AnimTypeClass;
+class ObjectClass;
 class ParticleSystemTypeClass;
 
 /**********************************************************************
@@ -71,6 +73,12 @@ class WarheadTypeClass : public AbstractTypeClass
 		// The damage multiplier against the armor.
 		double Modifier_Against(ArmorType armor) const;
 
+		// The damage multiplier against the kind of object, whatever its armor.
+		double Kind_Modifier(RTTIType kind) const;
+
+		// The damage multiplier against the object, from both its armor and its kind.
+		double Modifier_Against(ObjectClass const & target) const;
+
 		// May a weapon with this warhead fire at the armor, pick it as a target by itself, and answer
 		// its fire?
 		bool May_Fire_At(ArmorType armor) const;
@@ -92,6 +100,12 @@ class WarheadTypeClass : public AbstractTypeClass
 		**	defender has. This table is what gives weapons their "character".
 		*/
 		ArmorModifiers Modifiers;
+
+		double InfantryModifier;
+		double VehicleModifier;
+		double AircraftModifier;
+		double BuildingModifier;
+		double TerrainModifier;
 
 		ArmorForceFire ForceFire;
 		ArmorPassiveAcquire PassiveAcquire;

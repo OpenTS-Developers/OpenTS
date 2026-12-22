@@ -4,6 +4,7 @@ summary: "How a blast chooses the objects it damages, how much strength each one
 category: weapons-projectiles
 keys:
   - AffectsAllies
+  - AircraftModifier
   - AmmoCrateDamage
   - AnimList
   - Armor
@@ -11,6 +12,7 @@ keys:
   - BaseArmor
   - BridgeStrength
   - Bright
+  - BuildingModifier
   - ChainReaction
   - CollapseChance
   - Conventional
@@ -25,6 +27,7 @@ keys:
   - HarvesterUnit
   - Immune
   - Inert
+  - InfantryModifier
   - InfDeath
   - InvisibleInGame
   - IonImmune
@@ -42,9 +45,11 @@ keys:
   - Sparky
   - SplashList
   - Spread
+  - TerrainModifier
   - Tiberium
   - TiberiumExplosive
   - TypeImmune
+  - VehicleModifier
   - Veinhole
   - Verses
   - VeteranArmor
@@ -156,7 +161,7 @@ Every candidate receives the same raw figure and then reduces it separately, so 
 5. **Minimum of one.** If steps 3 and 4 left less than one point, the figure becomes one point. Armor multipliers cannot reduce a hit to nothing.
 6. **Type immunity.** An object whose type is [`TypeImmune=yes`](/keys/typeimmune/) takes no damage from a credited attacker of the same type owned by the same house.
 7. **Object immunity.** An object whose type is [`Immune=yes`](/keys/immune/#scope-aircrafttype) takes no damage. Neither does an object already at zero strength.
-8. **Armor table.** The figure is multiplied by the warhead's [`Verses`](/keys/verses/) entry for the target's [`Armor=`](/keys/armor/#scope-aircrafttype) class and rounded down. A class the warhead gives no entry uses its [`BaseArmor`](/keys/basearmor/) or [`Modifier`](/keys/modifier/). A result of zero becomes one point, unless [`MinDamage`](/keys/mindamage/) is `0` or less, when it stays zero.
+8. **Armor table.** The figure is multiplied by the warhead's [`Verses`](/keys/verses/) entry for the target's [`Armor=`](/keys/armor/#scope-aircrafttype) class, then by its [modifier for the kind of object](#modifiers-by-kind-of-object), and rounded down once. A class the warhead gives no entry uses its [`BaseArmor`](/keys/basearmor/) or [`Modifier`](/keys/modifier/). A result of zero becomes one point, unless [`MinDamage`](/keys/mindamage/) is `0` or less, when it stays zero.
 9. **Distance.** The result is divided by the number of distance steps between the blast and the target, as [the next section](#how-distance-thins-the-damage) explains.
 10. **`MinDamage` floor.** When the target is fewer than four distance steps away, the result is raised to at least [`MinDamage`](/keys/mindamage/).
 11. **`MaxDamage` ceiling.** The result is capped at [`MaxDamage`](/keys/maxdamage/). The cap applies to each object separately, not to the blast as a whole.
@@ -175,6 +180,31 @@ Unforced damage with no warhead, or any unforced damage in a scenario with [`Ine
 :::caution[What a `0%` `Verses` entry does]
 A `0%` entry leaves damage at zero when the floor in force is zero or lower. With a positive floor, step 8 gives one point. At fewer than four distance steps, the game raises the result to the floor, then applies `MaxDamage`. At four or more distance steps, the one point divides down to zero.
 :::
+
+### Modifiers by kind of object
+
+A warhead can deal more or less damage to one kind of object, whatever its armor class:
+
+| Key | Applies to |
+| --- | --- |
+| [`InfantryModifier`](/keys/infantrymodifier/) | Infantry |
+| [`VehicleModifier`](/keys/vehiclemodifier/) | Vehicles |
+| [`AircraftModifier`](/keys/aircraftmodifier/) | Aircraft |
+| [`BuildingModifier`](/keys/buildingmodifier/) | Structures, including deployed vehicles |
+| [`TerrainModifier`](/keys/terrainmodifier/) | Terrain objects, such as trees |
+
+Each is `100%` unless set. Damage to a wall or a veinhole monster has no such modifier. A hit of 100 points on a vehicle, with a `Verses` entry of `40%` and `VehicleModifier=150%`, comes to 60 points before the distance step.
+
+The modifier multiplies the `Verses` entry in these decisions too:
+
+- [Which weapon an object uses](/systems/target-selection/#which-weapon-the-score-assumes) against a target.
+- [Which target it prefers](/systems/target-selection/#the-threat-score), for both sides' warheads. Most scans [do not rank ground targets](/systems/target-selection/#picking-the-winner), so this mainly affects whole-map scans.
+- Whether it [retaliates](/systems/target-selection/#retaliation) or is [called back to defend a base](/systems/base-attacked/#which-objects-qualify). At `0%` it does neither, as with a `0%` `Verses` entry. [A damaged structure](/systems/target-selection/#a-damaged-building) that returns fire checks neither value.
+- How the computer rates [base defenses](/systems/ai-base-building/#defense-values).
+
+A `0%` modifier behaves as a `0%` `Verses` entry does in the damage steps above, so a positive floor still lets close targets take damage. It does not forbid an attack; [`ForceFire`](/keys/forcefire/#scope-warheadtype) does that for an armor class. It also does not make a warhead [organic](/keys/organic/).
+
+Healing and forced damage ignore these keys.
 
 ### How distance thins the damage
 

@@ -13,7 +13,7 @@ Primary=MyCannon      ; each names its own weapon section
 Secondary=MyMachineGun
 ```
 
-An aircraft never fires its second weapon. A vehicle, soldier or structure choosing between weapons picks the second when it alone may hit the target's [kind](/systems/target-selection/#target-kinds). When both may hit, each scores by its warhead's [`Verses`](/keys/verses/) against the target's armor, doubled if the target is in range of that weapon. The first weapon wins a tie. [Weapon choice](/systems/target-selection/#which-weapon-the-score-assumes) explains how firing restrictions affect the scores and how web weapons override them.
+An aircraft never fires its second weapon. A vehicle, soldier or structure choosing between weapons picks the second when it alone may hit the target's [kind](/systems/target-selection/#target-kinds). When both may hit, each scores by its warhead's [damage multiplier](/systems/target-selection/#the-threat-score) against the target, doubled if the target is in range of that weapon. The first weapon wins a tie. [Weapon choice](/systems/target-selection/#which-weapon-the-score-assumes) explains how firing restrictions affect the scores and how web weapons override them.
 
 A structure can keep a target beyond its first weapon's reach when it chooses the second weapon and the target is [in range](/systems/target-selection/#weapon-range) of that weapon.
 

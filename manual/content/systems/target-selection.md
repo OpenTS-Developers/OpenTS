@@ -271,19 +271,19 @@ Each candidate that passes gets a threat score from five coefficients. All five 
 
 | Setting | Multiplies | Sign |
 | --- | --- | --- |
-| [`TargetEffectivenessCoefficient`](/keys/targeteffectivenesscoefficient/) | The `Verses` percentage of the candidate's chosen warhead against this object's armor, or zero when the candidate's chosen weapon is [`NeverUse=yes`](/keys/neveruse/) | Positive prefers candidates that can hurt this object |
+| [`TargetEffectivenessCoefficient`](/keys/targeteffectivenesscoefficient/) | The damage multiplier of the candidate's chosen warhead against this object, or zero when the candidate's chosen weapon is [`NeverUse=yes`](/keys/neveruse/) | Positive prefers candidates that can hurt this object |
 | [`TargetSpecialThreatCoefficient`](/keys/targetspecialthreatcoefficient/) | The candidate type's [`SpecialThreatValue`](/keys/specialthreatvalue/) | Positive prefers a high `SpecialThreatValue` |
-| [`MyEffectivenessCoefficient`](/keys/myeffectivenesscoefficient/) | The `Verses` percentage of this object's chosen warhead against the candidate's armor | Positive prefers candidates this object can hurt |
+| [`MyEffectivenessCoefficient`](/keys/myeffectivenesscoefficient/) | The damage multiplier of this object's chosen warhead against the candidate | Positive prefers candidates this object can hurt |
 | [`TargetStrengthCoefficient`](/keys/targetstrengthcoefficient/) | The candidate's current strength as a fraction of its maximum, from `0` to `1` | Positive prefers healthy candidates, negative prefers wounded ones |
 | [`TargetDistanceCoefficient`](/keys/targetdistancecoefficient/) | How far beyond weapon range the candidate lies, and zero inside it | Negative penalizes distance; positive rewards distant candidates |
 
-Both effectiveness terms use [`Verses`](/keys/verses/) as a fraction against the relevant [armor class](/reference/enums/armor/).
+A warhead's damage multiplier against an object is its [`Verses`](/keys/verses/) entry for the object's [armor class](/reference/enums/armor/), as a fraction, times its [modifier for the kind of object](/systems/warheads/#modifiers-by-kind-of-object), such as `VehicleModifier`.
 
 ```text title="threat score, in evaluation order"
-threat = ± TargetEffectivenessCoefficient × Verses of the candidate's warhead vs. my armor
+threat = ± TargetEffectivenessCoefficient × multiplier of the candidate's warhead vs. me
        +   TargetSpecialThreatCoefficient × the candidate's SpecialThreatValue
        +   EnemyHouseThreatBonus                        (candidate belongs to the declared enemy)
-       +   MyEffectivenessCoefficient     × Verses of my warhead vs. the candidate's armor
+       +   MyEffectivenessCoefficient     × multiplier of my warhead vs. the candidate
        +   TargetStrengthCoefficient      × the candidate's health fraction
        +   TargetDistanceCoefficient      × max(0, distance − weapon range)
        +   100000
@@ -344,7 +344,7 @@ The effectiveness terms and every range test in the rejection table use the weap
 
 When both slots may hit the target, and no web weapon is involved, the choice compares them:
 
-- Each slot scores its warhead's `Verses` percentage against the target's armor, multiplied by `1000`.
+- Each slot scores its warhead's [damage multiplier](#the-threat-score) against the target, times `1000`.
 - The score doubles when the target is within that slot's range.
 - The score is zero when the slot's firing check gives one of three refusals: the target is illegal for it, the slot is reloading, or the slot cannot fire at all, as for an unpowered building. Other refusals, such as facing, range or ammunition, leave the score as it is.
 - When both scores are zero, both slots are scored again as though both could fire. A reload that holds back both weapons at once therefore does not change the choice.
@@ -407,7 +407,7 @@ Damage is answered without a scan. The engine tests the rows below in order, and
 | The attacker is an ally | No |
 | The object's weapons average zero damage or less, or it has no primary weapon | No |
 | None of the object's weapons [may hit the attacker](#when-no-weapon-may-hit-a-target) | No |
-| The chosen weapon's `Verses` against the attacker's armor is `0%` | No |
+| The chosen weapon's warhead has a [damage multiplier](#the-threat-score) of zero against the attacker | No |
 | The chosen weapon's warhead has [`Retaliate=no`](/keys/retaliate/#scope-warheadtype) for the attacker's armor class | No |
 | Human-owned `C4=yes` infantry, or any human-owned object holding the `C4` ability, damaged by a building | No |
 | Human-owned vehicle whose [`DeploysInto`](/keys/deploysinto/) type is [`Artillary=yes`](/keys/artillary/) | No |

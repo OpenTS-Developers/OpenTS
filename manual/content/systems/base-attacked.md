@@ -276,7 +276,7 @@ The call-up examines infantry first, then vehicles. Aircraft and structures are 
 | Its recruitable state or its autocreate-recruitable state is off | Both start set; see [recruitment](/systems/ai-team-production/#recruitment) |
 | It has no primary weapon | |
 | Its current mission sets [`Recruitable=no`](/keys/recruitable/) | Campaigns only |
-| Its weapon's warhead has a [`Verses`](/keys/verses/) value of exactly `0%` against the attacker's [`Armor`](/keys/armor/), or none of its weapons [may hit the attacker](/systems/target-selection/#when-no-weapon-may-hit-a-target) | The `Verses` test reads the primary weapon, or the elite weapon for an elite object |
+| Its weapon's warhead has a [damage multiplier](/systems/target-selection/#the-threat-score) of zero against the attacker, or none of its weapons [may hit the attacker](/systems/target-selection/#when-no-weapon-may-hit-a-target) | The multiplier test reads the primary weapon, or the elite weapon for an elite object |
 | It is not in the same movement zone as the damaged object | Its destination is compared with the damaged object's, using its [`MovementZone`](/keys/movementzone/) |
 | Its rating is zero | See below |
 
