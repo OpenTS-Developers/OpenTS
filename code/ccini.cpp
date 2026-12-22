@@ -905,6 +905,33 @@ ProdCategoryType CCINIClass::Get_ProdCategoryType(char const * section, char con
 
 
 /// <summary>
+/// Fetches an AttackController= value: Auto, Hover, Shuffle or Strafe, in any letter case.
+/// Returns defvalue when the entry is missing or has another value, and logs the latter.
+/// </summary>
+AttackControllerType CCINIClass::Get_AttackControllerType(char const * section, char const * entry, AttackControllerType defvalue) const
+{
+	static char const * const _names[ATTACKCTRL_COUNT] = {
+		"Auto",
+		"Hover",
+		"Shuffle",
+		"Strafe",
+	};
+
+	std::string const value = Get_String(section, entry);
+	if (value.empty()) {
+		return(defvalue);
+	}
+	for (int index = 0; index < ARRAY_SIZE(_names); index++) {
+		if (!strcmpi(value.c_str(), _names[index])) {
+			return(AttackControllerType)(index);
+		}
+	}
+	DebugString("[%s] %s is set to \"%s\", which is no attack controller; ignored.\n", section, entry, value.c_str());
+	return(defvalue);
+}
+
+
+/// <summary>
 /// Fetches a TargetZoneScan= value: Same, InRange or Any, in any letter case. Returns defvalue
 /// when the entry is missing or has another value.
 /// </summary>

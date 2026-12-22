@@ -12,4 +12,4 @@ With `CurleyShuffle=yes`, the aircraft picks a new firing position before starti
 
 If the target moves out of range, either setting ends the salvo. The aircraft picks a new firing position if it has another round left.
 
-Strafing aircraft ignore `CurleyShuffle`. An aircraft strafes when its primary weapon fires a projectile with [`ROT`](/keys/rot/#scope-bullettype) of 1 or less and [`Inviso=no`](/keys/inviso/).
+Strafing aircraft ignore `CurleyShuffle`. An aircraft type can also replace it with [`AttackController`](/keys/attackcontroller/): `Hover` acts as `no`, and `Shuffle` acts as `yes`. That page also says which aircraft strafe.

@@ -18,7 +18,7 @@ Homing also changes the launch:
 
 Aircraft treat two figures specially:
 
-- At `ROT=0`, the shot leaves level along the aircraft's heading at the aircraft's current speed.
+- At `ROT=0`, the shot leaves level along the aircraft's heading at the aircraft's current speed, or at 100 leptons per frame if the aircraft is stationary.
 - At `ROT=1`, the aircraft aims the shot straight at its target and launches it at the speed of the aircraft's primary weapon.
 
-An aircraft makes strafing runs only when the projectile of its first weapon has a `ROT` of `1` or less.
+An aircraft makes strafing runs only when the projectile of its first weapon has a `ROT` of `1` or less, unless its [`AttackController`](/keys/attackcontroller/) chooses another attack.

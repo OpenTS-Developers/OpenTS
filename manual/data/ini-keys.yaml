@@ -2645,6 +2645,24 @@ Attack:
       source: code/vocini.cpp
       guard: null
     level: VocClass
+AttackController:
+  key: AttackController
+  scopes:
+  - applies_to: &id016
+    - AircraftType
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: attackcontrollertype
+    status: generated
+    _provenance:
+      default_candidate: null
+      declared_in: AircraftTypeClass
+      member: AttackController
+      source: code/airctype.cpp
+      guard: null
+    level: AircraftTypeClass
 AttackDelay:
   key: AttackDelay
   scopes:
@@ -3105,7 +3123,7 @@ Bases:
 BehavesLike:
   key: BehavesLike
   scopes:
-  - applies_to: &id017
+  - applies_to: &id018
     - ParticleType
     file: rules.ini
     section:
@@ -4140,7 +4158,7 @@ Buildable:
 BuildableOver:
   key: BuildableOver
   scopes:
-  - applies_to: &id016
+  - applies_to: &id017
     - OverlayType
     file: rules.ini
     section:
@@ -4265,7 +4283,7 @@ BuildupTime:
 Burn:
   key: Burn
   scopes:
-  - applies_to: &id018
+  - applies_to: &id019
     - SmudgeType
     file: rules.ini
     section:
@@ -4610,8 +4628,7 @@ CarryOverMoney:
 Carryall:
   key: Carryall
   scopes:
-  - applies_to: &id019
-    - AircraftType
+  - applies_to: *id016
     file: rules.ini
     section:
       kind: identifier
@@ -4645,7 +4662,7 @@ Category:
 CellAnim:
   key: CellAnim
   scopes:
-  - applies_to: *id016
+  - applies_to: *id017
     file: rules.ini
     section:
       kind: identifier
@@ -4680,7 +4697,7 @@ CellTagsIgnoreStealth:
 ChainReaction:
   key: ChainReaction
   scopes:
-  - applies_to: *id016
+  - applies_to: *id017
     file: rules.ini
     section:
       kind: identifier
@@ -5371,7 +5388,7 @@ Color:
 ColorList:
   key: ColorList
   scopes:
-  - applies_to: *id017
+  - applies_to: *id018
     file: rules.ini
     section:
       kind: identifier
@@ -5388,7 +5405,7 @@ ColorList:
 ColorSpeed:
   key: ColorSpeed
   scopes:
-  - applies_to: *id017
+  - applies_to: *id018
     file: rules.ini
     section:
       kind: identifier
@@ -5698,7 +5715,7 @@ Cost:
 Crate:
   key: Crate
   scopes:
-  - applies_to: *id016
+  - applies_to: *id017
     file: rules.ini
     section:
       kind: identifier
@@ -5840,7 +5857,7 @@ CrateRegen:
 CrateTrigger:
   key: CrateTrigger
   scopes:
-  - applies_to: *id016
+  - applies_to: *id017
     file: rules.ini
     section:
       kind: identifier
@@ -5871,7 +5888,7 @@ Crater:
       source: code/animtype.cpp
       guard: null
     level: AnimTypeClass
-  - applies_to: *id018
+  - applies_to: *id019
     file: rules.ini
     section:
       kind: identifier
@@ -6305,7 +6322,7 @@ CursorScale:
 CustomRotor:
   key: CustomRotor
   scopes:
-  - applies_to: *id019
+  - applies_to: *id016
     file: art.ini
     section:
       kind: image
@@ -6353,7 +6370,7 @@ Damage:
       source: code/animtype.cpp
       guard: null
     level: AnimTypeClass
-  - applies_to: *id017
+  - applies_to: *id018
     file: rules.ini
     section:
       kind: identifier
@@ -6416,7 +6433,7 @@ DamageDelay:
 DamageLevels:
   key: DamageLevels
   scopes:
-  - applies_to: *id016
+  - applies_to: *id017
     file: art.ini
     section:
       kind: image
@@ -6550,7 +6567,7 @@ DamagedDoor:
 Deacc:
   key: Deacc
   scopes:
-  - applies_to: *id017
+  - applies_to: *id018
     file: rules.ini
     section:
       kind: identifier
@@ -7007,7 +7024,7 @@ Delay:
 DeleteOnStateLimit:
   key: DeleteOnStateLimit
   scopes:
-  - applies_to: *id017
+  - applies_to: *id018
     file: rules.ini
     section:
       kind: identifier
@@ -7069,7 +7086,7 @@ DemandLoad:
       source: code/animtype.cpp
       guard: null
     level: AnimTypeClass
-  - applies_to: *id016
+  - applies_to: *id017
     file: art.ini
     section:
       kind: image
@@ -7766,7 +7783,7 @@ Drag:
 DrawFlat:
   key: DrawFlat
   scopes:
-  - applies_to: *id016
+  - applies_to: *id017
     file: rules.ini
     section:
       kind: identifier
@@ -8381,7 +8398,7 @@ EndOfGame:
 EndStateAI:
   key: EndStateAI
   scopes:
-  - applies_to: *id017
+  - applies_to: *id018
     file: rules.ini
     section:
       kind: identifier
@@ -8646,7 +8663,7 @@ Explodes:
       source: code/techtype.cpp
       guard: null
     level: TechnoTypeClass
-  - applies_to: *id016
+  - applies_to: *id017
     file: rules.ini
     section:
       kind: identifier
@@ -8962,7 +8979,7 @@ FillSilos:
 FinalDamageState:
   key: FinalDamageState
   scopes:
-  - applies_to: *id017
+  - applies_to: *id018
     file: rules.ini
     section:
       kind: identifier
@@ -10715,7 +10732,7 @@ Height:
       source: code/builtype.cpp
       guard: null
     level: BuildingTypeClass
-  - applies_to: *id018
+  - applies_to: *id019
     file: rules.ini
     section:
       kind: identifier
@@ -10832,7 +10849,7 @@ High:
       source: code/bullettype.cpp
       guard: null
     level: BulletTypeClass
-  - applies_to: *id016
+  - applies_to: *id017
     file: rules.ini
     section:
       kind: identifier
@@ -12582,7 +12599,7 @@ IonStorms:
 IsARock:
   key: IsARock
   scopes:
-  - applies_to: *id016
+  - applies_to: *id017
     file: rules.ini
     section:
       kind: identifier
@@ -13184,7 +13201,7 @@ IsVeinhole:
 IsVeinholeMonster:
   key: IsVeinholeMonster
   scopes:
-  - applies_to: *id016
+  - applies_to: *id017
     file: rules.ini
     section:
       kind: identifier
@@ -13215,7 +13232,7 @@ IsVeins:
       source: code/animtype.cpp
       guard: null
     level: AnimTypeClass
-  - applies_to: *id016
+  - applies_to: *id017
     file: rules.ini
     section:
       kind: identifier
@@ -13300,7 +13317,7 @@ JumpJet:
 Land:
   key: Land
   scopes:
-  - applies_to: *id016
+  - applies_to: *id017
     file: rules.ini
     section:
       kind: identifier
@@ -13317,7 +13334,7 @@ Land:
 Landable:
   key: Landable
   scopes:
-  - applies_to: *id019
+  - applies_to: *id016
     file: rules.ini
     section:
       kind: identifier
@@ -14257,7 +14274,7 @@ MaxCharge:
 MaxDC:
   key: MaxDC
   scopes:
-  - applies_to: *id017
+  - applies_to: *id018
     file: rules.ini
     section:
       kind: identifier
@@ -14326,7 +14343,7 @@ MaxDebris:
 MaxEC:
   key: MaxEC
   scopes:
-  - applies_to: *id017
+  - applies_to: *id018
     file: rules.ini
     section:
       kind: identifier
@@ -14877,7 +14894,7 @@ MinZVel:
 MinZVelocity:
   key: MinZVelocity
   scopes:
-  - applies_to: *id017
+  - applies_to: *id018
     file: rules.ini
     section:
       kind: identifier
@@ -15781,7 +15798,7 @@ Next:
 NextParticle:
   key: NextParticle
   scopes:
-  - applies_to: *id017
+  - applies_to: *id018
     file: rules.ini
     section:
       kind: identifier
@@ -15798,7 +15815,7 @@ NextParticle:
 NextParticleOffset:
   key: NextParticleOffset
   scopes:
-  - applies_to: *id017
+  - applies_to: *id018
     file: rules.ini
     section:
       kind: identifier
@@ -15885,7 +15902,7 @@ NoThreat:
 NoUseTileLandType:
   key: NoUseTileLandType
   scopes:
-  - applies_to: *id016
+  - applies_to: *id017
     file: rules.ini
     section:
       kind: identifier
@@ -16161,7 +16178,7 @@ Normalized:
       source: code/animtype.cpp
       guard: null
     level: AnimTypeClass
-  - applies_to: *id017
+  - applies_to: *id018
     file: rules.ini
     section:
       kind: identifier
@@ -16263,7 +16280,7 @@ NukeWarhead:
 NumLoopFrames:
   key: NumLoopFrames
   scopes:
-  - applies_to: *id017
+  - applies_to: *id018
     file: rules.ini
     section:
       kind: identifier
@@ -16483,7 +16500,7 @@ OptionsChanged:
 Overrides:
   key: Overrides
   scopes:
-  - applies_to: *id016
+  - applies_to: *id017
     file: rules.ini
     section:
       kind: identifier
@@ -18483,7 +18500,7 @@ RadialColor:
 Radius:
   key: Radius
   scopes:
-  - applies_to: *id017
+  - applies_to: *id018
     file: rules.ini
     section:
       kind: identifier
@@ -19510,7 +19527,7 @@ Rotates:
 Rotors:
   key: Rotors
   scopes:
-  - applies_to: *id019
+  - applies_to: *id016
     file: art.ini
     section:
       kind: image
@@ -19649,7 +19666,7 @@ SBarrelThickness:
 Salvo:
   key: Salvo
   scopes:
-  - applies_to: *id019
+  - applies_to: *id016
     file: rules.ini
     section:
       kind: identifier
@@ -22479,7 +22496,7 @@ StartCharge:
 StartColor1:
   key: StartColor1
   scopes:
-  - applies_to: *id017
+  - applies_to: *id018
     file: rules.ini
     section:
       kind: identifier
@@ -22496,7 +22513,7 @@ StartColor1:
 StartColor2:
   key: StartColor2
   scopes:
-  - applies_to: *id017
+  - applies_to: *id018
     file: rules.ini
     section:
       kind: identifier
@@ -22564,7 +22581,7 @@ StartFiringFrame:
 StartFrame:
   key: StartFrame
   scopes:
-  - applies_to: *id017
+  - applies_to: *id018
     file: rules.ini
     section:
       kind: identifier
@@ -22646,7 +22663,7 @@ StartStandFrame:
 StartStateAI:
   key: StartStateAI
   scopes:
-  - applies_to: *id017
+  - applies_to: *id018
     file: rules.ini
     section:
       kind: identifier
@@ -22715,7 +22732,7 @@ StartingDropships:
 StateAIAdvance:
   key: StateAIAdvance
   scopes:
-  - applies_to: *id017
+  - applies_to: *id018
     file: rules.ini
     section:
       kind: identifier
@@ -22841,7 +22858,7 @@ Strength:
       source: code/objtype.cpp
       guard: null
     level: ObjectTypeClass
-  - applies_to: *id016
+  - applies_to: *id017
     file: rules.ini
     section:
       kind: identifier
@@ -23974,7 +23991,7 @@ ThreatPosed:
 Tiberium:
   key: Tiberium
   scopes:
-  - applies_to: *id016
+  - applies_to: *id017
     file: rules.ini
     section:
       kind: identifier
@@ -24848,7 +24865,7 @@ Translucency:
       source: code/animtype.cpp
       guard: null
     level: AnimTypeClass
-  - applies_to: *id017
+  - applies_to: *id018
     file: rules.ini
     section:
       kind: identifier
@@ -24913,7 +24930,7 @@ Translucent:
 Translucent25State:
   key: Translucent25State
   scopes:
-  - applies_to: *id017
+  - applies_to: *id018
     file: rules.ini
     section:
       kind: identifier
@@ -24930,7 +24947,7 @@ Translucent25State:
 Translucent50State:
   key: Translucent50State
   scopes:
-  - applies_to: *id017
+  - applies_to: *id018
     file: rules.ini
     section:
       kind: identifier
@@ -26256,7 +26273,7 @@ VeinholeWarhead:
 Velocity:
   key: Velocity
   scopes:
-  - applies_to: *id017
+  - applies_to: *id018
     file: rules.ini
     section:
       kind: identifier
@@ -26953,7 +26970,7 @@ Wall:
       source: code/builtype.cpp
       guard: null
     level: BuildingTypeClass
-  - applies_to: *id016
+  - applies_to: *id017
     file: rules.ini
     section:
       kind: identifier
@@ -27101,7 +27118,7 @@ Warhead:
       source: code/animtype.cpp
       guard: null
     level: AnimTypeClass
-  - applies_to: *id017
+  - applies_to: *id018
     file: rules.ini
     section:
       kind: identifier
@@ -27650,7 +27667,7 @@ Whiner:
 Width:
   key: Width
   scopes:
-  - applies_to: *id018
+  - applies_to: *id019
     file: rules.ini
     section:
       kind: identifier
@@ -27718,7 +27735,7 @@ WindDirection:
 WindEffect:
   key: WindEffect
   scopes:
-  - applies_to: *id017
+  - applies_to: *id018
     file: rules.ini
     section:
       kind: identifier
@@ -27878,7 +27895,7 @@ WorstLowPowerBuildRateCoefficient:
 XVelocity:
   key: XVelocity
   scopes:
-  - applies_to: *id017
+  - applies_to: *id018
     file: rules.ini
     section:
       kind: identifier
@@ -27946,7 +27963,7 @@ YSortAdjust:
 YVelocity:
   key: YVelocity
   scopes:
-  - applies_to: *id017
+  - applies_to: *id018
     file: rules.ini
     section:
       kind: identifier
@@ -28048,7 +28065,7 @@ ZShapePointMove:
 ZVelocityRange:
   key: ZVelocityRange
   scopes:
-  - applies_to: *id017
+  - applies_to: *id018
     file: rules.ini
     section:
       kind: identifier
