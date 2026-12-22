@@ -5,7 +5,7 @@ see_also: ["system:ai-base-building", "system:target-selection"]
 when_omitted:
   kind: value
   value: "100%,100%,100%,100%,100%"
-  note: The default is applied whenever the warhead's section is present without the key, so a later file that contains the section and omits the key restores full damage against every armor class.
+  note: A later file that contains the warhead's section without the key keeps the entries an earlier file set.
 ---
 
 `Verses` lists five percentages, one for each [armor class](/reference/enums/armor/) in the order `none`, `wood`, `light`, `heavy`, `concrete`. Damage from this warhead is multiplied by the entry for the target type's [`Armor`](/keys/armor/#scope-aircrafttype) class. A plain fraction such as `0.5` is accepted in place of `50%`, and entries after the fifth are ignored.

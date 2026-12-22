@@ -176,7 +176,7 @@ bool WarheadTypeClass::Read_INI(CCINIClass const & ini)
 		IsAffectsAllies = ini.Get_Bool(Name(), "AffectsAllies", IsAffectsAllies);
 
 		char buffer[128];
-		if (ini.Get_String(Name(), "Verses", "100%%,100%%,100%%,100%%,100%%", buffer, sizeof(buffer))) {
+		if (ini.Get_String(Name(), "Verses", "", buffer, sizeof(buffer))) {
 			char * aval = strtok(buffer, ",");
 			for (int armor = ARMOR_FIRST; armor < ARMOR_COUNT && aval != NULL; armor++) {
 				Modifier[armor] = Parse_Percentage(aval);
