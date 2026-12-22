@@ -4827,18 +4827,35 @@ void FootClass::Spring_Cell_Tags(void)
 void FootClass::Generate_Survivors(TechnoClass * source, bool forced, bool no_crew, bool select)
 {
 	bool cargo_ejected = false;
+	FacingType facings[] = {
+		FACING_N,
+		FACING_NE,
+		FACING_E,
+		FACING_SE,
+		FACING_S,
+		FACING_SW,
+		FACING_W,
+		FACING_NW
+	};
+	int i = 0;
 
 	while (Cargo.Is_Something_Attached()) {
 		FootClass * object = Cargo.Detach_Object();
 
 		if (object == NULL) break;
 
-		int strength = object->TClass->MaxStrength;
-		if (!forced && !IsToExplode && Place_Survivor(object, CELL_NONE, select, strength, false, true)) {
+		FacingType facing = facings[i];
+		if (!forced && !IsToExplode && Place_Survivor(object, facing, select, object->Strength, false, true)) {
 			cargo_ejected = true;
 		} else {
 			object->Record_The_Kill(source);
 			delete object;
+		}
+
+		i++;
+
+		if (i > std::size(facings)) {
+			i = 0;
 		}
 	}
 
@@ -4849,7 +4866,8 @@ void FootClass::Generate_Survivors(TechnoClass * source, bool forced, bool no_cr
 	 */
 	if (EnteredByInfType != INFANTRY_NONE) {
 		InfantryClass * hijacker = new InfantryClass(InfantryTypes[EnteredByInfType], House);
-		if (!Place_Survivor(hijacker, PositionCoord, select, true, true, false)) {
+		int strength = Random_Pick(5, (int)hijacker->TClass->MaxStrength / 2);
+		if (!Place_Survivor(hijacker, FACING_N, select, strength, true, false)) {
 			delete hijacker;
 		}
 	} else if (!no_crew && TClass->IsCrew && Rule->CrewEscape > Random_Double(0.0, 1.0)) {
@@ -4860,9 +4878,15 @@ void FootClass::Generate_Survivors(TechnoClass * source, bool forced, bool no_cr
 			if (crew_type) {
 				InfantryClass * infantry = new InfantryClass(crew_type, House);
 				int strength = Random_Pick(5, (int)infantry->TClass->MaxStrength / 2);
-				if (!Place_Survivor(infantry, PositionCoord, select, strength, true, false)) {
+				if (!Place_Survivor(infantry, facings[i], select, strength, true, false)) {
 					delete infantry;
 					break;
+				}
+
+				i++;
+
+				if (i > std::size(facings)) {
+					i = 0;
 				}
 			}
 		}
@@ -4883,21 +4907,39 @@ void FootClass::Generate_Survivors(TechnoClass * source, bool forced, bool no_cr
 /// <param name="attach_tag">Whether to assign the destroyed object's tag to the survivor</param>
 /// <param name="add_to_team">Whether to add the survivor to the destroyed object's team</param>
 /// <returns>Whether the survivor was successful placed onto the map</returns>
-bool FootClass::Place_Survivor(FootClass * survivor, Coord scatter_from, bool select, int strength, bool attach_tag, bool add_to_team) {
-	ScenarioInitScope scope;
+bool FootClass::Place_Survivor(FootClass * survivor, FacingType facing, bool select, int strength, bool attach_tag, bool add_to_team)
+{
 	MoveType move = survivor->Can_Enter_Cell(&Map[Get_Coord()]);
 	bool can_enter = (move == MOVE_OK || move == MOVE_MOVING_BLOCK);
 
 	if (!can_enter) {
-		return false;
+		return(false);
 	}
 
-	if (!survivor->Unlimbo(PositionCoord, PrimaryFacing.Current().As_Dir256())) {
-		return false;
+	Coord coord = PositionCoord;
+	if (!IsOnBridge) {
+		coord.Z = Get_Cell_Ptr()->Center_Coord().Z;
 	}
 
-	survivor->IsOnBridge = IsOnBridge;
-	survivor->Scatter(scatter_from, true);
+	bool placed = survivor->Unlimbo(coord, PrimaryFacing.Current().As_Dir256());
+	if (!placed) {
+		ScenarioInitScope scope;
+		placed = survivor->Unlimbo(coord, PrimaryFacing.Current().As_Dir256());
+	}
+
+	if (!placed) {
+		return(false);
+	}
+
+	survivor->IsOnBridge = IsOnBridge;	
+	auto adjacent_cell = Adjacent_Cell(PositionCoord, facing).As_Cell();
+	survivor->Assign_Destination(&Map[adjacent_cell]);
+	survivor->Assign_Mission(MISSION_MOVE);
+
+	if (Ready_To_Commence()) {
+		Commence();
+	}
+
 	survivor->Strength = strength;
 	if (select) survivor->Select();
 
@@ -4915,5 +4957,5 @@ bool FootClass::Place_Survivor(FootClass * survivor, Coord scatter_from, bool se
 		survivor->Assign_Mission(MISSION_GUARD);
 	}
 
-	return true;
+	return(true);
 }
