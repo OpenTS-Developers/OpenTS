@@ -6897,42 +6897,19 @@ bool UnitClass::Can_Deploy_Now(void) const
 		return(false);
 	}
 
-	if (Class->DeploysInto != NULL) {
-		return(true);
-	}
-
-	if (Class->IsMobileEMP) {
-		return(true);
-	}
-
-	if (Class->Max_Passengers() == 0) {
-		return(false);
-	} else {
-		if (Cargo.How_Many() == 0) {
+	if (Class->Max_Passengers() > 0) {
+		if (!Cargo.Is_Something_Attached() || IsOnBridge || Map[PositionCell].IsUnderBridge) {
 			return(false);
 		}
 
-		if (IsOnBridge) {
-			return(false);
-		}
-
-		Cell cell = PositionCell;
-		CellClass * cellptr = &Map[cell];
-		if (cellptr != NULL) {
-			if (cellptr->IsUnderBridge) {
+		for (FacingType facing : {FACING_N, FACING_E, FACING_S, FACING_W}) {
+			if (Map[Adjacent_Cell(PositionCell, facing)].IsUnderBridge) {
 				return(false);
 			}
-
-			FacingType facings[4] = {FACING_S, FACING_N, FACING_E, FACING_W};
-
-			for (FacingType facing : facings) {
-				CellClass * adjacent_cell_ptr = &Map[Adjacent_Cell(cell, facing)];
-				if (adjacent_cell_ptr != NULL && adjacent_cell_ptr->IsUnderBridge) {
-					return(false);
-				}
-			}
 		}
+
+		return(true);
 	}
 
-	return(true);
+	return (Class->DeploysInto != NULL || Class->IsMobileEMP);
 }
