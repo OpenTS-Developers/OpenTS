@@ -136,7 +136,7 @@ A satisfied event is marked when **all of:**
 - the event is temporal;
 - the event can be remembered.
 
-Every check of a persistent tag is a remembering check. On a tag of any persistence, remembering can also begin partway through a check when certain events are satisfied. They are cell entry, either line crossing, zone entry, the team-left-map event, the building-exists event and the four build events. Remembering then stays on for the rest of that trigger's examination. Events are examined in the reverse of their order in `[Events]`, so such an event can mark only the events written before it on that line, and itself when it can be remembered.
+Every check of a persistent tag is a remembering check. On a tag of any persistence, remembering can also begin partway through a check when certain events are satisfied. They are cell entry, either line crossing, zone entry, the team-left-map event, Building exists, Building does not exist and the four build events. Remembering then stays on for the rest of that trigger's examination. Events are examined in the reverse of their order in `[Events]`, so such an event can mark only the events written before it on that line, and itself when it can be remembered.
 
 Five events can never be remembered and are tested again on every check: the two attacked events, cell entry, the paralyzed event and the repeating spotlight event. The plain spotlight event can be remembered, which is the only difference between the two spotlight events.
 

@@ -12,6 +12,7 @@ sys.path.insert(0, str(TOOLS))
 
 import manage
 import schema_validation
+import scripting_engine
 import versioning
 import validate_manual
 
@@ -31,6 +32,13 @@ def entry(*scopes):
 
 
 class DeltaTests(unittest.TestCase):
+    def test_building_absence_keeps_its_manual_id(self):
+        event = scripting_engine.extract_events()[80]
+        self.assertEqual(event["id"], "TEVENT_BUILDING_DOES_NOT_EXIST")
+        self.assertEqual(event["engine_id"], "TEVENT_BUILDING_NOT_EXISTS")
+        self.assertEqual(event["need"], "NEED_STRUCTURE")
+        self.assertEqual(event["attaches_to"], "ATTACH_HOUSE")
+
     def test_key_delta_ignores_candidates_and_detects_semantic_changes(self):
         base = {
             "Same": entry(scope(candidate="1")),

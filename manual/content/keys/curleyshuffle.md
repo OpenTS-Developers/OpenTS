@@ -1,18 +1,15 @@
 ---
 key: CurleyShuffle
-summary: Whether an attacking aircraft moves to a new firing position after every second shot.
+summary: Whether a hovering aircraft changes firing position between salvos.
 when_omitted:
   kind: value
   value: "no"
 ---
 
-`CurleyShuffle` decides whether an attacking aircraft fires from one position or moves between shots. It matters only while the aircraft is in range of its target and is not strafing.
+While the target stays in range, `CurleyShuffle=no` lets the aircraft fire successive [salvos](/keys/salvo/) from the same position. If it needs to turn to face the target, it turns in place.
 
-- With `CurleyShuffle=no`, the aircraft stays at its firing position and keeps firing until it loses the target or the target leaves range. If it is not facing the target, it turns where it is.
-- With `CurleyShuffle=yes`, the aircraft fires up to two shots from each position, then picks a new position and flies there. If it is not facing the target, it moves to a new position instead of turning.
+With `CurleyShuffle=yes`, the aircraft picks a new firing position before starting another salvo. If it needs to turn to fire, it ends the current salvo early.
 
-An aircraft that is out of range of its target picks a new position under either setting.
+If the target moves out of range, either setting ends the salvo. The aircraft picks a new firing position if it has another round left.
 
-An attacking aircraft spends one round of [`Ammo`](/keys/ammo/) per firing position, however many shots it fires there. With `CurleyShuffle=yes`, that is one round for every two shots. With `CurleyShuffle=no`, the round is spent only when the aircraft leaves the position, so it never runs out of ammunition while it stays.
-
-An aircraft strafes when the projectile of its primary weapon has a [`ROT`](/keys/rot/#scope-bullettype) of `1` or less and is not [`Inviso=yes`](/keys/inviso/). A strafing run ignores `CurleyShuffle`. It fires up to five shots spaced by the weapon's rate of fire and spends one round.
+Strafing aircraft ignore `CurleyShuffle`. An aircraft strafes when its primary weapon fires a projectile with [`ROT`](/keys/rot/#scope-bullettype) of 1 or less and [`Inviso=no`](/keys/inviso/).

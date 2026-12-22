@@ -54,6 +54,9 @@ class AircraftTypeClass : public TechnoTypeClass
 		*/
 		bool IsLandable;
 
+		// Zero and negative values select the default salvo size for the attack style.
+		int Salvo;
+
 		AircraftTypeClass(char const * ininame = NULL);
 		virtual ~AircraftTypeClass(void) override;
 

@@ -3779,7 +3779,7 @@ FireErrorType TechnoClass::Can_Fire(AbstractClass * target, int which) const
 	/*
 	**	If there is no ammo left, then it can't fire.
 	*/
-	if (!Ammo) {
+	if (!Has_Ammo_Remaining()) {
 		return(FIRE_AMMO);
 	}
 
@@ -9654,4 +9654,13 @@ bool TechnoClass::Should_Take_Damage(const TechnoClass* source, const WarheadTyp
 	}
 
 	return true;
+}
+
+
+/// <summary>
+/// Negative ammunition counts give an unlimited supply.
+/// </summary>
+bool TechnoClass::Has_Ammo_Remaining(void) const
+{
+	return (Ammo != 0);
 }

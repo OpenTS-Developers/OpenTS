@@ -64,6 +64,8 @@ The tables list features that OpenTS implements differently from Vinifera or wil
 
 ## Campaigns and maps
 
+Keep event 80, [Building does not exist](/mapping/events/tevent-building-does-not-exist/), and its building type number if the type has the same position in `[BuildingTypes]`.
+
 | In the Vinifera file | Change for OpenTS |
 | --- | --- |
 | `FreeRadarOnLowPower=` under `[General]` in a map | Move [`FreeRadarOnLowPower=`](/keys/freeradaronlowpower/) to `[Basic]` in the same map. |
