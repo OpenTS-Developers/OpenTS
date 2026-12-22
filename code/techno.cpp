@@ -4763,10 +4763,8 @@ bool TechnoClass::Can_Attack_Now(void) const
 
 /// <summary>
 /// Can this object deploy where it stands?
-/// This routine is consulted before a deploy or undeploy order is accepted. A vehicle that
-/// cannot move, that has nothing to deploy into, or that is riding a tunnel is refused, as
-/// is a transport standing under a bridge. A building that is allowed to undeploy anywhere
-/// overrides all of that, but nothing at all may deploy against a tunnel mouth.
+/// This routine is consulted before a deploy order is accepted. It refuses an object that is
+/// immobilized or close to a tunnel mouth. Overrides add the rules for each kind of object.
 /// </summary>
 /// <returns>bool; Can the object deploy now?</returns>
 bool TechnoClass::Can_Deploy_Now(void) const
@@ -4781,7 +4779,7 @@ bool TechnoClass::Can_Deploy_Now(void) const
 	if (Is_Immobilized()) {
 		return(false);
 	}
-	
+
 	return(true);
 }
 

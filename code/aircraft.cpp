@@ -4172,7 +4172,7 @@ void AircraftClass::Assign_Target(AbstractClass * target)
 /// <summary>
 /// Can this aircraft deploy?
 /// This routine is consulted before a deploy order is accepted.
-/// Accepts aircraft that can carry units, as long as they are not landed on top of a building.
+/// Accepts aircraft with something aboard, unless they are landed on top of a building.
 /// </summary>
 /// <returns>bool; Can this aircraft deploy now?</returns>
 bool AircraftClass::Can_Deploy_Now(void) const
