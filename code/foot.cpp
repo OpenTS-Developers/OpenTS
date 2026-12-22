@@ -4833,22 +4833,9 @@ void FootClass::Generate_Survivors(TechnoClass * source, bool forced, bool no_cr
 
 		if (object == NULL) break;
 
-		ScenarioInitScope scope;
-		object->IsOnBridge = IsOnBridge;		
-		MoveType move = object->Can_Enter_Cell(&Map[Get_Coord()]);
-		bool can_enter = (move == MOVE_OK || move == MOVE_MOVING_BLOCK);
-
-		if (object->Is_Infantry() && !forced && !IsToExplode && can_enter && object->Unlimbo(PositionCoord, DIR_N)) {
-			object->Scatter(COORD_NONE, true);
-			if (select) object->Select();
-
-			if (!House->Is_Human_Player()) {
-				if (Team != NULL) {
-					Team->Add(object);
-				} else {
-					object->Assign_Mission(MISSION_HUNT);
-				}
-			}
+		int strength = object->TClass->MaxStrength;
+		if (!forced && !IsToExplode && Place_Survivor(object, CELL_NONE, select, strength, false, true)) {
+			cargo_ejected = true;
 		} else {
 			object->Record_The_Kill(source);
 			delete object;
@@ -4860,38 +4847,73 @@ void FootClass::Generate_Survivors(TechnoClass * source, bool forced, bool no_cr
 	/*
 	 * Possibly have the crew member run away.
 	 */
-	std::vector<InfantryClass *> crew;
-
 	if (EnteredByInfType != INFANTRY_NONE) {
-		crew.push_back(new InfantryClass(InfantryTypes[EnteredByInfType], House));
+		InfantryClass * hijacker = new InfantryClass(InfantryTypes[EnteredByInfType], House);
+		if (!Place_Survivor(hijacker, PositionCoord, select, true, true, false)) {
+			delete hijacker;
+		}
 	} else if (!no_crew && TClass->IsCrew && Rule->CrewEscape > Random_Double(0.0, 1.0)) {
 		int amount = How_Many_Survivors();
+		
 		for (int i = 0; i < amount; i++) {
 			InfantryTypeClass const * crew_type = Crew_Type();
 			if (crew_type) {
-				crew.push_back(new InfantryClass(crew_type, House));
+				InfantryClass * infantry = new InfantryClass(crew_type, House);
+				int strength = Random_Pick(5, (int)infantry->TClass->MaxStrength / 2);
+				if (!Place_Survivor(infantry, PositionCoord, select, strength, true, false)) {
+					delete infantry;
+					break;
+				}
 			}
 		}
 	}
+}
 
-	for (InfantryClass * infantry : crew) {
-		ScenarioInitScope scope;
-		infantry->IsOnBridge = IsOnBridge;
-		MoveType move = infantry->Can_Enter_Cell(&Map[Get_Coord()]);
-		bool can_enter = (move == MOVE_OK || move == MOVE_MOVING_BLOCK);
 
-		if (can_enter && infantry->Unlimbo(PositionCoord, DIR_N)) {
-			infantry->Strength = Random_Pick(5, (int)infantry->Class->MaxStrength / 2);
-			infantry->Scatter(PositionCoord, true);
-			if (!House->Is_Human_Player()) {
-				infantry->Assign_Mission(MISSION_HUNT);
-			} else {
-				infantry->Assign_Mission(MISSION_GUARD);
-			}
-			if (select) infantry->Select();
-			if (Tag != NULL && Tag->Is_To_Inherit()) infantry->Attach_Tag(Tag);
+/// <summary>
+/// Places a survivor coming out from an exploding vehicle or aircraft on their position and scatters around,
+/// either as cargo (like APCs) or as crew operating the object.
+/// Does not allow placing a survivor over an impassable terrain, or one occupied by enemy units.
+/// It allows multiple units that belong to the player to occupy the same space before scattering them.
+/// </summary>
+/// <param name="survivor">object coming out of the destroyed vehicle or aircraft</param>
+/// <param name="scatter_from">The position from which to scatter away from</param>
+/// <param name="select">Whether the object should be selected</param>
+/// <param name="strength">The strength to set for the object</param>
+/// <param name="attach_tag">Whether to assign the destroyed object's tag to the survivor</param>
+/// <param name="add_to_team">Whether to add the survivor to the destroyed object's team</param>
+/// <returns>Whether the survivor was successful placed onto the map</returns>
+bool FootClass::Place_Survivor(FootClass * survivor, Coord scatter_from, bool select, int strength, bool attach_tag, bool add_to_team) {
+	ScenarioInitScope scope;
+	MoveType move = survivor->Can_Enter_Cell(&Map[Get_Coord()]);
+	bool can_enter = (move == MOVE_OK || move == MOVE_MOVING_BLOCK);
+
+	if (!can_enter) {
+		return false;
+	}
+
+	if (!survivor->Unlimbo(PositionCoord, PrimaryFacing.Current().As_Dir256())) {
+		return false;
+	}
+
+	survivor->IsOnBridge = IsOnBridge;
+	survivor->Scatter(scatter_from, true);
+	survivor->Strength = strength;
+	if (select) survivor->Select();
+
+	if (attach_tag) {
+		if (Tag != NULL && Tag->Is_To_Inherit()) survivor->Attach_Tag(Tag);
+	}
+	
+	if (!House->Is_Human_Player()) {
+		if (add_to_team && Team != NULL) {
+			Team->Add(survivor);
 		} else {
-			delete infantry;
+			survivor->Assign_Mission(MISSION_HUNT);
 		}
+	} else {
+		survivor->Assign_Mission(MISSION_GUARD);
 	}
+
+	return true;
 }
