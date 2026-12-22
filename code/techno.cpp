@@ -549,31 +549,29 @@ int TechnoClass::Weapon_Slot_Count(void) const
 
 /// <summary>
 /// Reports whether the weapon in a slot may hit the target's kind, from its projectile's AA=,
-/// AG=, AN= and AS=. The answer does not depend on range, rearming, facing or anything else
-/// that changes from moment to moment; a slot with no weapon or a NeverUse=yes weapon may hit
-/// nothing.
+/// AG=, AN= and AS=, and may be fired at its armor, from the warhead's ForceFire=. The answer
+/// does not depend on range, rearming, facing or anything else that changes from moment to
+/// moment; a slot with no weapon or a NeverUse=yes weapon may hit nothing.
 /// </summary>
 bool TechnoClass::Weapon_May_Hit(AbstractClass const * target, int which) const
 {
 	if (target == NULL) return(false);
 
 	WeaponTypeClass const * weapon = Get_Class_Weapon_Data(which)->Weapon;
-	return(weapon != NULL && weapon->May_Hit(target->Target_Kind()));
+	return(weapon != NULL && weapon->May_Fire_At(target));
 }
 
 
 /// <summary>
 /// Reports whether any weapon slot this object fires from has a weapon that may hit the
-/// target's kind.
+/// target's kind and be fired at its armor.
 /// </summary>
 bool TechnoClass::Has_Weapon_That_May_Hit(AbstractClass const * target) const
 {
 	if (target == NULL) return(false);
 
-	TargetKindType const kind = target->Target_Kind();
 	for (int which = 0; which < Weapon_Slot_Count(); which++) {
-		WeaponTypeClass const * weapon = Get_Class_Weapon_Data(which)->Weapon;
-		if (weapon != NULL && weapon->May_Hit(kind)) return(true);
+		if (Weapon_May_Hit(target, which)) return(true);
 	}
 	return(false);
 }
@@ -590,25 +588,48 @@ bool TechnoClass::Engages_Without_Firing(AbstractClass const * target) const
 
 
 /// <summary>
-/// Reports whether this object is armed and none of its weapons may hit the target's kind. Such
-/// a target is never picked by a scan, given the attack cursor, retaliated against or
-/// kept as a target. The answer is no for an unarmed object and for a target the object
-/// engages without firing. A NeverUse=yes weapon makes the object armed.
+/// Reports whether this object is armed and none of its weapons may hit the target's kind and be
+/// fired at its armor. Such a target is never picked by a scan, given the attack cursor,
+/// retaliated against or kept as a target. The answer is no for an unarmed object and for a
+/// target the object engages without firing. A NeverUse=yes weapon makes the object armed.
 /// </summary>
 bool TechnoClass::May_Never_Hit(AbstractClass const * target) const
 {
 	if (target == NULL || Engages_Without_Firing(target)) return(false);
 
-	TargetKindType const kind = target->Target_Kind();
 	bool armed = false;
 	for (int which = 0; which < Weapon_Slot_Count(); which++) {
 		WeaponTypeClass const * weapon = Get_Class_Weapon_Data(which)->Weapon;
 		if (weapon != NULL) {
-			if (weapon->May_Hit(kind)) return(false);
+			if (weapon->May_Fire_At(target)) return(false);
 			armed = true;
 		}
 	}
 	return(armed);
+}
+
+
+/// <summary>
+/// Reports whether this object may pick the target by itself, from the PassiveAcquire= of the
+/// weapon it would fire. The answer is yes for a target the object engages without firing.
+/// </summary>
+bool TechnoClass::May_Acquire(TechnoClass const * target) const
+{
+	if (Engages_Without_Firing(target)) return(true);
+
+	WeaponTypeClass const * weapon = Get_Class_Weapon_Data(What_Weapon_Should_I_Use((AbstractClass *)target))->Weapon;
+	return(weapon == NULL || weapon->WarheadPtr == NULL || weapon->WarheadPtr->May_Acquire(target->TClass->Armor));
+}
+
+
+/// <summary>
+/// Reports whether this object may answer an attack by the target, from the Retaliate= of the
+/// weapon it would fire.
+/// </summary>
+bool TechnoClass::May_Retaliate_Against(TechnoClass const * target) const
+{
+	WeaponTypeClass const * weapon = Get_Class_Weapon_Data(What_Weapon_Should_I_Use((AbstractClass *)target))->Weapon;
+	return(weapon == NULL || weapon->WarheadPtr == NULL || weapon->WarheadPtr->May_Retaliate_Against(target->TClass->Armor));
 }
 
 
@@ -2455,6 +2476,11 @@ bool TechnoClass::Evaluate_Object(ThreatType method, int mask, int range, Techno
 	}
 
 
+	if (!May_Acquire(object)) {
+		BEnd(BENCH_EVAL_OBJECT);
+		return(false);
+	}
+
 	/*
 	**	If this target value is better than the previously recorded best
 	**	target value then record this target for possible return as the
@@ -3737,7 +3763,7 @@ FireErrorType TechnoClass::Can_Fire(AbstractClass * target, int which) const
 		}
 	}
 
-	if (!weapon->Bullet->May_Hit(target->Target_Kind())) {
+	if (!weapon->May_Fire_At(target)) {
 		goto CANT_FIRE;
 	}
 
@@ -7242,6 +7268,9 @@ bool TechnoClass::Is_Allowed_To_Retaliate(TechnoClass const * source, WarheadTyp
 	if (wdata->Weapon->WarheadPtr != NULL &&
 		wdata->Weapon->WarheadPtr->Modifier_Against(source->TClass->Armor) == 0) {
 			return(false);
+	}
+	if (!May_Retaliate_Against(source)) {
+		return(false);
 	}
 
 	/*

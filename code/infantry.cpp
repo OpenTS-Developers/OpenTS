@@ -1714,7 +1714,7 @@ MoveType InfantryClass::Can_Enter_Cell(CellClass const * cellptr, FacingType dir
 								retval = MOVE_CLOSED_GATE;
 							}
 						} else {
-							if (!Is_Weapon_Equipped()) {
+							if (!Is_Weapon_Equipped() || May_Never_Hit(building)) {
 								return(MOVE_NO);
 							}
 							if (retval < MOVE_DESTROYABLE) {
@@ -1806,9 +1806,9 @@ MoveType InfantryClass::Can_Enter_Cell(CellClass const * cellptr, FacingType dir
 
 						/*
 						**	Any non-allied blockage is considered impassible if the infantry
-						**	is not equipped with a weapon.
+						**	is not equipped with a weapon that may hit it.
 						*/
-						if (Combat_Damage() <= 0 && rtti != RTTI_TERRAIN) return(MOVE_NO);
+						if ((Combat_Damage() <= 0 || May_Never_Hit(obj)) && rtti != RTTI_TERRAIN) return(MOVE_NO);
 
 						/*
 						**	Some kinds of terrain are considered destroyable if the infantry is equipped

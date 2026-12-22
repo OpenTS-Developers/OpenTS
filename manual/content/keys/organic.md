@@ -1,7 +1,7 @@
 ---
 key: Organic
 summary: Limits infantry whose primary weapon uses the warhead to infantry targets when they look for a target.
-see_also: ["Verses", "system:target-selection"]
+see_also: ["Verses", "PassiveAcquire", "system:target-selection"]
 when_omitted:
   kind: computed
   note: The warhead is organic when it deals exactly 0% to heavy armor.
@@ -12,7 +12,8 @@ Infantry whose primary weapon uses an `Organic=yes` warhead [considers only infa
 ```ini title="rules.ini"
 [MyRifleWH] ; example WarheadType
 Verses=100%,60%,40%,0%,0%
-Organic=no ; still looks for light vehicles by itself
+Organic=no              ; still looks for light vehicles by itself
+PassiveAcquire.heavy=no ; but not for heavy ones
 ```
 
 The key does not change damage, and a player can still order an attack on any target the weapon may hit.

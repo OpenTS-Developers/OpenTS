@@ -24,6 +24,7 @@
 #include <cassert>
 #include <cstddef>
 #include <cstring>
+#include <type_traits>
 
 
 /***************************************************************************
@@ -41,6 +42,9 @@ static char const * const ArmorName[ARMOR_COUNT] = {
 ArmorTypeClass::ArmorTypeClass(char const * ininame) :
 	BASECLASS(ininame),
 	Modifier(1.0),
+	IsForceFire(true),
+	IsPassiveAcquire(true),
+	IsRetaliate(true),
 	BaseArmor(ARMOR_INVALID)
 {
 	Create_ID();
@@ -110,6 +114,10 @@ bool ArmorTypeClass::Read_INI(CCINIClass const & ini)
 		Modifier = Parse_Percentage(modifier.c_str());
 	}
 
+	IsForceFire = ini.Get_Bool(Name(), "ForceFire", IsForceFire);
+	IsPassiveAcquire = ini.Get_Bool(Name(), "PassiveAcquire", IsPassiveAcquire);
+	IsRetaliate = ini.Get_Bool(Name(), "Retaliate", IsRetaliate);
+
 	std::string const basename = ini.Get_String(Name(), "BaseArmor");
 	if (!basename.empty()) {
 		ArmorType const base = From_Name(basename.c_str());
@@ -130,6 +138,9 @@ void ArmorTypeClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
 	crc(Modifier);
+	crc(IsForceFire);
+	crc(IsPassiveAcquire);
+	crc(IsRetaliate);
 	crc((int)BaseArmor);
 }
 
@@ -145,51 +156,82 @@ void ArmorTypeClass::Serialize(SaveStreamClass & stream)
 	BASECLASS::Serialize(stream);
 
 	stream.Serialize(Modifier);
+	stream.Serialize(IsForceFire);
+	stream.Serialize(IsPassiveAcquire);
+	stream.Serialize(IsRetaliate);
 	stream.Serialize(BaseArmor);
 }
 
 
-void ArmorModifiers::Set(ArmorType armor, double modifier)
+template<typename T>
+static std::optional<T> Parse_Value(char const * text)
 {
-	if (std::size_t(armor) >= Modifiers.size()) {
-		Modifiers.resize(std::size_t(armor) + 1);
-	}
-	Modifiers[armor] = modifier;
-}
-
-
-void ArmorModifiers::Read_List(std::string text)
-{
-	char const * value = strtok(text.data(), ",");
-	for (int index = 0; index < ArmorTypes.Count() && value != NULL; index++) {
-		Set(ArmorType(index), Parse_Percentage(value));
-		value = strtok(NULL, ",");
+	if constexpr (std::is_same_v<T, bool>) {
+		return(Parse_Boolean(text));
+	} else {
+		return(Parse_Percentage(text));
 	}
 }
 
 
-void ArmorModifiers::Read_Keys(CCINIClass const & ini, char const * section, char const * key)
+template<typename T, T ArmorTypeClass::* DEFAULT>
+void ArmorValues<T, DEFAULT>::Set(ArmorType armor, T value)
+{
+	if (std::size_t(armor) >= Values.size()) {
+		Values.resize(std::size_t(armor) + 1);
+	}
+	Values[armor] = value;
+}
+
+
+template<typename T, T ArmorTypeClass::* DEFAULT>
+void ArmorValues<T, DEFAULT>::Read_List(std::string text)
+{
+	char const * token = strtok(text.data(), ",");
+	for (int index = 0; index < ArmorTypes.Count() && token != NULL; index++) {
+		std::optional<T> const value = Parse_Value<T>(token);
+		if (value) {
+			Set(ArmorType(index), *value);
+		}
+		token = strtok(NULL, ",");
+	}
+}
+
+
+template<typename T, T ArmorTypeClass::* DEFAULT>
+void ArmorValues<T, DEFAULT>::Read_Keys(CCINIClass const & ini, char const * section, char const * key)
 {
 	for (int index = 0; index < ArmorTypes.Count(); index++) {
 		std::string const entry = std::string(key) + "." + ArmorTypes[index]->Name();
-		std::string const value = ini.Get_String(section, entry.c_str());
-		if (!value.empty()) {
-			Set(ArmorType(index), Parse_Percentage(value.c_str()));
+		std::string const text = ini.Get_String(section, entry.c_str());
+		if (text.empty()) {
+			continue;
+		}
+		std::optional<T> const value = Parse_Value<T>(text.c_str());
+		if (value) {
+			Set(ArmorType(index), *value);
 		}
 	}
 }
 
 
-double ArmorModifiers::Against(ArmorType armor) const
+template<typename T, T ArmorTypeClass::* DEFAULT>
+T ArmorValues<T, DEFAULT>::Against(ArmorType armor) const
 {
 	for (;;) {
-		if (std::size_t(armor) < Modifiers.size() && Modifiers[armor]) {
-			return(*Modifiers[armor]);
+		if (std::size_t(armor) < Values.size() && Values[armor]) {
+			return(*Values[armor]);
 		}
 		ArmorTypeClass const * type = ArmorTypes[armor];
 		if (type->BaseArmor == ARMOR_INVALID) {
-			return(type->Modifier);
+			return(type->*DEFAULT);
 		}
 		armor = type->BaseArmor;
 	}
 }
+
+
+template class ArmorValues<double, &ArmorTypeClass::Modifier>;
+template class ArmorValues<bool, &ArmorTypeClass::IsForceFire>;
+template class ArmorValues<bool, &ArmorTypeClass::IsPassiveAcquire>;
+template class ArmorValues<bool, &ArmorTypeClass::IsRetaliate>;

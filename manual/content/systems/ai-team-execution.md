@@ -243,7 +243,7 @@ Arrival raises the [advance flag](#the-script-cursor) only for a team that is un
 
 ### Members that cannot hit the target
 
-When the team attacks, a member none of whose weapons may hit the team's current target by its [kind](/systems/target-selection/#target-kinds) is not given that target. An unarmed member is not affected. Such a member, when it is in formation or an aircraft, has no target of its own, is not entering, capturing, sabotaging or deploying to fire, and has none of those orders queued, keeps up with the team instead:
+When the team attacks, a member none of whose weapons [may hit](/systems/target-selection/#when-no-weapon-may-hit-a-target) the team's current target is not given that target. An unarmed member is not affected. Such a member, when it is in formation or an aircraft, has no target of its own, is not entering, capturing, sabotaging or deploying to fire, and has none of those orders queued, keeps up with the team instead:
 
 - farther than `Stray` from the team's center and with no destination, it is put on the Move mission and sent to the center;
 - within `Stray`, it is put on the Guard mission, unless it is on Guard or Area Guard already.

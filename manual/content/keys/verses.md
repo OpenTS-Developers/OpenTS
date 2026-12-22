@@ -1,7 +1,7 @@
 ---
 key: Verses
 summary: The percentage of a weapon's damage the warhead delivers against each armor class, in armor order.
-see_also: ["Modifier", "BaseArmor", "Organic", "system:ai-base-building", "system:target-selection"]
+see_also: ["Modifier", "BaseArmor", "Organic", "ForceFire", "PassiveAcquire", "Retaliate", "system:ai-base-building", "system:target-selection"]
 when_omitted:
   kind: value
   value: "100%,100%,100%,100%,100%"
@@ -22,6 +22,8 @@ Verses=100%,80%,60%,40%,20% ; none, wood, light, heavy, concrete
 A `0%` entry reduces damage to zero when the [`MinDamage`](/keys/mindamage/) in force is zero or lower. A positive floor still lets close targets take damage. See [What the target loses](/systems/warheads/#what-the-target-loses).
 
 An empty `Verses=` counts as leaving the key out.
+
+No value here forbids an attack. [`ForceFire`](/keys/forcefire/), [`PassiveAcquire`](/keys/passiveacquire/) and [`Retaliate`](/keys/retaliate/#scope-warheadtype) control which armor classes a weapon may fire at, pick and answer.
 
 The same table also decides how objects armed with this warhead choose and answer targets:
 

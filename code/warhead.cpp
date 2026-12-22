@@ -172,6 +172,12 @@ bool WarheadTypeClass::Read_INI(CCINIClass const & ini)
 
 		Modifiers.Read_List(ini.Get_String(Name(), "Verses"));
 		Modifiers.Read_Keys(ini, Name(), "Modifier");
+		ForceFire.Read_List(ini.Get_String(Name(), "ForceFire"));
+		ForceFire.Read_Keys(ini, Name(), "ForceFire");
+		PassiveAcquire.Read_List(ini.Get_String(Name(), "PassiveAcquire"));
+		PassiveAcquire.Read_Keys(ini, Name(), "PassiveAcquire");
+		Retaliate.Read_List(ini.Get_String(Name(), "Retaliate"));
+		Retaliate.Read_Keys(ini, Name(), "Retaliate");
 
 		if (ini.Is_Present(Name(), "Organic")) {
 			Organic = ini.Get_Bool(Name(), "Organic", Is_Organic());
@@ -186,6 +192,24 @@ bool WarheadTypeClass::Read_INI(CCINIClass const & ini)
 double WarheadTypeClass::Modifier_Against(ArmorType armor) const
 {
 	return(Modifiers.Against(armor));
+}
+
+
+bool WarheadTypeClass::May_Fire_At(ArmorType armor) const
+{
+	return(ForceFire.Against(armor));
+}
+
+
+bool WarheadTypeClass::May_Acquire(ArmorType armor) const
+{
+	return(PassiveAcquire.Against(armor));
+}
+
+
+bool WarheadTypeClass::May_Retaliate_Against(ArmorType armor) const
+{
+	return(Retaliate.Against(armor));
 }
 
 
@@ -206,6 +230,9 @@ void WarheadTypeClass::Compute_CRC(CRCEngine &crc) const
 	crc(Deform);
 	for (int armor = ARMOR_FIRST; armor < ArmorTypes.Count(); armor++) {
 		crc(Modifier_Against(ArmorType(armor)));
+		crc(May_Fire_At(ArmorType(armor)));
+		crc(May_Acquire(ArmorType(armor)));
+		crc(May_Retaliate_Against(ArmorType(armor)));
 	}
 	crc(ProneDamage);
 	crc(DeformThreshhold);
@@ -253,6 +280,9 @@ void WarheadTypeClass::Serialize(SaveStreamClass & stream)
 
 	stream.Serialize(Deform);
 	stream.Serialize(Modifiers);
+	stream.Serialize(ForceFire);
+	stream.Serialize(PassiveAcquire);
+	stream.Serialize(Retaliate);
 	stream.Serialize(ProneDamage);
 	stream.Serialize(DeformThreshhold);
 	stream.Serialize(ExplosionSet);

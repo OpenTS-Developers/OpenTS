@@ -312,6 +312,20 @@ bool WeaponTypeClass::May_Hit(TargetKindType kind) const
 
 
 /// <summary>
+/// Reports whether this weapon may hit the target's kind and, for an object, whether its warhead
+/// may be fired at the object's armor. A map cell has no armor, so only its kind counts.
+/// </summary>
+bool WeaponTypeClass::May_Fire_At(AbstractClass const * target) const
+{
+	if (!May_Hit(target->Target_Kind())) return(false);
+
+	ObjectClass const * object = target->As_ObjectClass();
+	ObjectTypeClass const * type = object != NULL ? object->Class_Of() : NULL;
+	return(type == NULL || WarheadPtr == NULL || WarheadPtr->May_Fire_At(type->Armor));
+}
+
+
+/// <summary>
 /// Adds this weapon type's data to the CRC calculation.
 /// This routine is used by the multiplayer sync checker to prove that every machine agrees
 /// about the weapon, so the projectile and warhead it refers to are submitted by identifier

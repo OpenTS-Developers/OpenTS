@@ -502,6 +502,23 @@ TEST_CASE_FIXTURE(Fixture, "a percentage keeps the precision that damage is trun
 }
 
 
+TEST_CASE("a flag is read from the first character of its text")
+{
+	for (char const * text : {"yes", "Y", "true", "T", "1", " yes"}) {
+		CAPTURE(text);
+		CHECK(Parse_Boolean(text) == true);
+	}
+	for (char const * text : {"no", "N", "false", "F", "0", " no"}) {
+		CAPTURE(text);
+		CHECK(Parse_Boolean(text) == false);
+	}
+	for (char const * text : {"", " ", "maybe", "2"}) {
+		CAPTURE(text);
+		CHECK_FALSE(Parse_Boolean(text).has_value());
+	}
+}
+
+
 TEST_CASE_FIXTURE(Fixture, "a section with no keys is not stored")
 {
 	INIClass ini;

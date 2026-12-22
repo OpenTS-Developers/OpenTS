@@ -4030,7 +4030,7 @@ MoveType UnitClass::Can_Enter_Cell(CellClass const * cellptr, FacingType dir, in
 						if (bptr->House->Is_Ally(House)) {
 							if (retval < MOVE_CLOSED_GATE) retval = MOVE_CLOSED_GATE;
 						} else {
-							if (!Is_Weapon_Equipped()) {
+							if (!Is_Weapon_Equipped() || May_Never_Hit(bptr)) {
 								return(MOVE_NO);
 							}
 							if (retval < MOVE_DESTROYABLE) retval = MOVE_DESTROYABLE;
@@ -4165,9 +4165,9 @@ MoveType UnitClass::Can_Enter_Cell(CellClass const * cellptr, FacingType dir, in
 
 						/*
 						 * Any non-allied blockage is considered impassable if the unit
-						 * is not equipped with a weapon (unless it is a train).
+						 * is not equipped with a weapon that may hit it (unless it is a train).
 						 */
-						if (PrimaryWeapon == NULL && !Class->IsTrain) return(MOVE_NO);
+						if ((PrimaryWeapon == NULL || May_Never_Hit(obj)) && !Class->IsTrain) return(MOVE_NO);
 
 						/*
 						**	Some kinds of terrain are considered destroyable if the unit is equipped

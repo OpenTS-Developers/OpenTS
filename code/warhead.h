@@ -71,6 +71,12 @@ class WarheadTypeClass : public AbstractTypeClass
 		// The damage multiplier against the armor.
 		double Modifier_Against(ArmorType armor) const;
 
+		// May a weapon with this warhead fire at the armor, pick it as a target by itself, and answer
+		// its fire?
+		bool May_Fire_At(ArmorType armor) const;
+		bool May_Acquire(ArmorType armor) const;
+		bool May_Retaliate_Against(ArmorType armor) const;
+
 		// Should infantry with this as the primary warhead look only for infantry to attack?
 		bool Is_Organic(void) const;
 
@@ -86,6 +92,10 @@ class WarheadTypeClass : public AbstractTypeClass
 		**	defender has. This table is what gives weapons their "character".
 		*/
 		ArmorModifiers Modifiers;
+
+		ArmorForceFire ForceFire;
+		ArmorPassiveAcquire PassiveAcquire;
+		ArmorRetaliate Retaliate;
 
 		/*
 		 * This is the fraction of the damage that reaches an infantryman who is lying prone,

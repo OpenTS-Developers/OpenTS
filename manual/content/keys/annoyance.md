@@ -19,12 +19,12 @@ If any condition fails, the team does nothing: it neither regroups nor turns on 
 
 A team without this setting keeps a current target that has a primary weapon if the team has no center or the target has the team's center cell in range. The range comes from the [weapon the target would choose](/systems/target-selection/#which-weapon-the-score-assumes) against that cell.
 
-Otherwise the team switches to the attacker, unless the attacker is an aircraft or no armed member [in formation](/systems/ai-team-execution/#bringing-a-member-into-formation) or aircraft member may hit its [kind](/systems/target-selection/#target-kinds).
+Otherwise the team switches to the attacker, unless the attacker is an aircraft or no armed member [in formation](/systems/ai-team-execution/#bringing-a-member-into-formation) or aircraft member has a weapon that [may hit it](/systems/target-selection/#when-no-weapon-may-hit-a-target) and [may retaliate](/keys/retaliate/#scope-warheadtype) against its armor class.
 
 With `Annoyance=yes`, the team first drops its center and reforms. It stops running its script, gathers on a newly computed center, and then resumes the script line it was on.
 
 :::caution[A reforming team keeps an armed target]
-The regroup comes before the team decides whether to switch targets, and a team with no center keeps a current target that has a primary weapon. A team of this type that is shooting at something armed therefore stops to reform and never turns on its attacker. A team whose current target is unarmed, or that has no target, takes the attacker as its new target, unless the attacker is an aircraft or no member may hit it.
+The regroup comes before the team decides whether to switch targets, and a team with no center keeps a current target that has a primary weapon. A team of this type that is shooting at something armed therefore stops to reform and never turns on its attacker. A team whose current target is unarmed, or that has no target, takes the attacker as its new target, unless the attacker is an aircraft or no member may hit it and retaliate against it.
 :::
 
 [`Suicide=yes`](/keys/suicide/#scope-teamtype) switches off the whole response to damage, including this setting.

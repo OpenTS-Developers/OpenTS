@@ -84,7 +84,7 @@ BaseArmor=heavy
 Armor=plate
 ```
 
-The class's section can set [`BaseArmor`](/keys/basearmor/) and [`Modifier`](/keys/modifier/), which decide the damage it takes from warheads that do not mention it. The built-in classes need no registration, and their sections accept the same keys.
+The class's section can set [`BaseArmor`](/keys/basearmor/) and [`Modifier`](/keys/modifier/), which decide the damage it takes from warheads that do not mention it. [`ForceFire`](/keys/forcefire/#scope-armortype), [`PassiveAcquire`](/keys/passiveacquire/#scope-armortype) and [`Retaliate`](/keys/retaliate/#scope-armortype) there decide whether weapons with those warheads may target it. The built-in classes need no registration, and their sections accept the same keys.
 
 Each class added takes the next place in every warhead's [`Verses`](/keys/verses/) list. [`Armor=`](/keys/armor/#scope-aircrafttype) finds a class only if the same rules file or an earlier one adds it; otherwise the type gets `none`.
 

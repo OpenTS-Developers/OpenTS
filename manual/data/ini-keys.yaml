@@ -3016,7 +3016,7 @@ BarrelParticle:
 BaseArmor:
   key: BaseArmor
   scopes:
-  - applies_to: &id025
+  - applies_to: &id023
     - ArmorType
     file: rules.ini
     section:
@@ -3156,7 +3156,7 @@ BehavesLike:
       source: code/ptype.cpp
       guard: null
     level: ParticleTypeClass
-  - applies_to: &id023
+  - applies_to: &id024
     - ParticleSystemType
     file: rules.ini
     section:
@@ -9636,6 +9636,37 @@ FogRate:
       source: code/rules.cpp
       guard: null
     level: RulesClass
+ForceFire:
+  key: ForceFire
+  scopes:
+  - applies_to: *id023
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: boolean
+    status: needs_review
+    _provenance:
+      default_candidate: 'yes'
+      declared_in: ArmorTypeClass
+      member: IsForceFire
+      source: code/armortype.cpp
+      guard: null
+    level: ArmorTypeClass
+  - applies_to: *id007
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: string
+    status: needs_review
+    _provenance:
+      default_candidate: null
+      declared_in: WarheadTypeClass
+      member: null
+      source: code/warhead.cpp
+      guard: null
+    level: WarheadTypeClass
 Foundation:
   key: Foundation
   scopes:
@@ -10884,7 +10915,7 @@ High:
 HighRadarBrightness:
   key: HighRadarBrightness
   scopes:
-  - applies_to: &id024
+  - applies_to: &id025
     - Theater
     file: rules.ini
     section:
@@ -10902,7 +10933,7 @@ HighRadarBrightness:
 HoldsWhat:
   key: HoldsWhat
   scopes:
-  - applies_to: *id023
+  - applies_to: *id024
     file: rules.ini
     section:
       kind: identifier
@@ -11649,7 +11680,7 @@ Image:
 ImageLetter:
   key: ImageLetter
   scopes:
-  - applies_to: *id024
+  - applies_to: *id025
     file: rules.ini
     section:
       kind: identifier
@@ -12668,7 +12699,7 @@ IsAnimatedTiberium:
 IsArctic:
   key: IsArctic
   scopes:
-  - applies_to: *id024
+  - applies_to: *id025
     file: rules.ini
     section:
       kind: identifier
@@ -12815,7 +12846,7 @@ IsFlammable:
 IsIceGrowthEnabled:
   key: IsIceGrowthEnabled
   scopes:
-  - applies_to: *id024
+  - applies_to: *id025
     file: rules.ini
     section:
       kind: identifier
@@ -13284,7 +13315,7 @@ IsWebImmune:
 IsoRoot:
   key: IsoRoot
   scopes:
-  - applies_to: *id024
+  - applies_to: *id025
     file: rules.ini
     section:
       kind: identifier
@@ -13419,7 +13450,7 @@ LargeVisceroid:
 Laser:
   key: Laser
   scopes:
-  - applies_to: *id023
+  - applies_to: *id024
     file: rules.ini
     section:
       kind: identifier
@@ -13436,7 +13467,7 @@ Laser:
 LaserColor:
   key: LaserColor
   scopes:
-  - applies_to: *id023
+  - applies_to: *id024
     file: rules.ini
     section:
       kind: identifier
@@ -13721,7 +13752,7 @@ Level:
 Lifetime:
   key: Lifetime
   scopes:
-  - applies_to: *id023
+  - applies_to: *id024
     file: rules.ini
     section:
       kind: identifier
@@ -13806,7 +13837,7 @@ LightRedTint:
 LightSize:
   key: LightSize
   scopes:
-  - applies_to: *id023
+  - applies_to: *id024
     file: rules.ini
     section:
       kind: identifier
@@ -14101,7 +14132,7 @@ Lose:
 LowRadarBrightness:
   key: LowRadarBrightness
   scopes:
-  - applies_to: *id024
+  - applies_to: *id025
     file: rules.ini
     section:
       kind: identifier
@@ -14154,7 +14185,7 @@ MMRampBase:
 MMSuffix:
   key: MMSuffix
   scopes:
-  - applies_to: *id024
+  - applies_to: *id025
     file: rules.ini
     section:
       kind: identifier
@@ -15018,7 +15049,7 @@ MissileSpeedVar:
 Modifier:
   key: Modifier
   scopes:
-  - applies_to: *id025
+  - applies_to: *id023
     file: rules.ini
     section:
       kind: identifier
@@ -15214,7 +15245,7 @@ MovementLineThick:
 MovementPerturbationCoefficient:
   key: MovementPerturbationCoefficient
   scopes:
-  - applies_to: *id023
+  - applies_to: *id024
     file: rules.ini
     section:
       kind: identifier
@@ -16466,7 +16497,7 @@ OnTransOnly:
 OneFrameLight:
   key: OneFrameLight
   scopes:
-  - applies_to: *id023
+  - applies_to: *id024
     file: rules.ini
     section:
       kind: identifier
@@ -16728,7 +16759,7 @@ Particle:
 ParticleCap:
   key: ParticleCap
   scopes:
-  - applies_to: *id023
+  - applies_to: *id024
     file: rules.ini
     section:
       kind: identifier
@@ -16745,7 +16776,7 @@ ParticleCap:
 ParticlesPerCoord:
   key: ParticlesPerCoord
   scopes:
-  - applies_to: *id023
+  - applies_to: *id024
     file: rules.ini
     section:
       kind: identifier
@@ -16793,6 +16824,37 @@ Passive:
       source: code/unittype.cpp
       guard: null
     level: UnitTypeClass
+PassiveAcquire:
+  key: PassiveAcquire
+  scopes:
+  - applies_to: *id023
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: boolean
+    status: needs_review
+    _provenance:
+      default_candidate: 'yes'
+      declared_in: ArmorTypeClass
+      member: IsPassiveAcquire
+      source: code/armortype.cpp
+      guard: null
+    level: ArmorTypeClass
+  - applies_to: *id007
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: string
+    status: needs_review
+    _provenance:
+      default_candidate: null
+      declared_in: WarheadTypeClass
+      member: null
+      source: code/warhead.cpp
+      guard: null
+    level: WarheadTypeClass
 PathDelay:
   key: PathDelay
   scopes:
@@ -17307,7 +17369,7 @@ PoseDir:
 PositionPerturbationCoefficient:
   key: PositionPerturbationCoefficient
   scopes:
-  - applies_to: *id023
+  - applies_to: *id024
     file: rules.ini
     section:
       kind: identifier
@@ -19390,6 +19452,34 @@ RequiredForRMG:
 Retaliate:
   key: Retaliate
   scopes:
+  - applies_to: *id023
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: boolean
+    status: needs_review
+    _provenance:
+      default_candidate: 'yes'
+      declared_in: ArmorTypeClass
+      member: IsRetaliate
+      source: code/armortype.cpp
+      guard: null
+    level: ArmorTypeClass
+  - applies_to: *id007
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: string
+    status: needs_review
+    _provenance:
+      default_candidate: null
+      declared_in: WarheadTypeClass
+      member: null
+      source: code/warhead.cpp
+      guard: null
+    level: WarheadTypeClass
   - applies_to:
     - mission behavior
     file: rules.ini
@@ -19397,7 +19487,7 @@ Retaliate:
       kind: identifier
       source: mission
     value_type: boolean
-    status: generated
+    status: needs_review
     _provenance:
       default_candidate: 'yes'
       declared_in: MissionControlClass
@@ -19530,7 +19620,7 @@ RollAngle:
 Root:
   key: Root
   scopes:
-  - applies_to: *id024
+  - applies_to: *id025
     file: rules.ini
     section:
       kind: identifier
@@ -21224,7 +21314,7 @@ SlopeSetPieces2:
 Slowdown:
   key: Slowdown
   scopes:
-  - applies_to: *id023
+  - applies_to: *id024
     file: rules.ini
     section:
       kind: identifier
@@ -21485,7 +21575,7 @@ Soylent:
 SparkSpawnFrames:
   key: SparkSpawnFrames
   scopes:
-  - applies_to: *id023
+  - applies_to: *id024
     file: rules.ini
     section:
       kind: identifier
@@ -21550,7 +21640,7 @@ SpawnCount:
 SpawnCutoff:
   key: SpawnCutoff
   scopes:
-  - applies_to: *id023
+  - applies_to: *id024
     file: rules.ini
     section:
       kind: identifier
@@ -21567,7 +21657,7 @@ SpawnCutoff:
 SpawnDirection:
   key: SpawnDirection
   scopes:
-  - applies_to: *id023
+  - applies_to: *id024
     file: rules.ini
     section:
       kind: identifier
@@ -21584,7 +21674,7 @@ SpawnDirection:
 SpawnFrames:
   key: SpawnFrames
   scopes:
-  - applies_to: *id023
+  - applies_to: *id024
     file: rules.ini
     section:
       kind: identifier
@@ -21601,7 +21691,7 @@ SpawnFrames:
 SpawnRadius:
   key: SpawnRadius
   scopes:
-  - applies_to: *id023
+  - applies_to: *id024
     file: rules.ini
     section:
       kind: identifier
@@ -21618,7 +21708,7 @@ SpawnRadius:
 SpawnSparkPercentage:
   key: SpawnSparkPercentage
   scopes:
-  - applies_to: *id023
+  - applies_to: *id024
     file: rules.ini
     section:
       kind: identifier
@@ -21635,7 +21725,7 @@ SpawnSparkPercentage:
 SpawnTranslucencyCutoff:
   key: SpawnTranslucencyCutoff
   scopes:
-  - applies_to: *id023
+  - applies_to: *id024
     file: rules.ini
     section:
       kind: identifier
@@ -21666,7 +21756,7 @@ Spawns:
       source: code/animtype.cpp
       guard: null
     level: AnimTypeClass
-  - applies_to: *id023
+  - applies_to: *id024
     file: rules.ini
     section:
       kind: identifier
@@ -22273,7 +22363,7 @@ SpeedType:
 SpiralDeltaPerCoord:
   key: SpiralDeltaPerCoord
   scopes:
-  - applies_to: *id023
+  - applies_to: *id024
     file: rules.ini
     section:
       kind: identifier
@@ -22290,7 +22380,7 @@ SpiralDeltaPerCoord:
 SpiralRadius:
   key: SpiralRadius
   scopes:
-  - applies_to: *id023
+  - applies_to: *id024
     file: rules.ini
     section:
       kind: identifier
@@ -22960,7 +23050,7 @@ Suffix:
       source: code/houstype.cpp
       guard: null
     level: HouseTypeClass
-  - applies_to: *id024
+  - applies_to: *id025
     file: rules.ini
     section:
       kind: identifier
@@ -26343,7 +26433,7 @@ Velocity:
 VelocityPerturbationCoefficient:
   key: VelocityPerturbationCoefficient
   scopes:
-  - applies_to: *id023
+  - applies_to: *id024
     file: rules.ini
     section:
       kind: identifier

@@ -89,6 +89,12 @@ struct ArmorFixture
 		Read(ini, text);
 		Modifiers.Read_List(ini.Get_String("WH", "Verses"));
 		Modifiers.Read_Keys(ini, "WH", "Modifier");
+		ForceFire.Read_List(ini.Get_String("WH", "ForceFire"));
+		ForceFire.Read_Keys(ini, "WH", "ForceFire");
+		PassiveAcquire.Read_List(ini.Get_String("WH", "PassiveAcquire"));
+		PassiveAcquire.Read_Keys(ini, "WH", "PassiveAcquire");
+		Retaliate.Read_List(ini.Get_String("WH", "Retaliate"));
+		Retaliate.Read_Keys(ini, "WH", "Retaliate");
 	}
 
 	double Against(char const * name) const
@@ -105,6 +111,9 @@ struct ArmorFixture
 	}
 
 	ArmorModifiers Modifiers;
+	ArmorForceFire ForceFire;
+	ArmorPassiveAcquire PassiveAcquire;
+	ArmorRetaliate Retaliate;
 };
 
 
@@ -307,6 +316,66 @@ TEST_CASE_FIXTURE(ArmorFixture, "percentages keep double precision in every key"
 }
 
 
+TEST_CASE_FIXTURE(ArmorFixture, "every permission is granted until something withholds it")
+{
+	Read_Armors({"plate"});
+	Read_Warhead("[WH]\nVerses=0%,0%,0%,0%,0%,0%\n");
+	for (int armor = ARMOR_FIRST; armor < ArmorTypes.Count(); armor++) {
+		CHECK(ForceFire.Against(ArmorType(armor)));
+		CHECK(PassiveAcquire.Against(ArmorType(armor)));
+		CHECK(Retaliate.Against(ArmorType(armor)));
+	}
+}
+
+
+TEST_CASE_FIXTURE(ArmorFixture, "permissions are read from lists and named keys")
+{
+	Read_Armors({"plate"});
+	Read_Warhead("[WH]\nForceFire=yes, no,true,0\nForceFire.wood=yes\nPassiveAcquire.plate=no\nRetaliate=no\n");
+	CHECK(ForceFire.Against(ARMOR_NONE));
+	CHECK(ForceFire.Against(ARMOR_WOOD));
+	CHECK(ForceFire.Against(ARMOR_ALUMINUM));
+	CHECK_FALSE(ForceFire.Against(ARMOR_STEEL));
+	CHECK(ForceFire.Against(ARMOR_CONCRETE));
+	CHECK(PassiveAcquire.Against(ARMOR_CONCRETE));
+	CHECK_FALSE(PassiveAcquire.Against(ArmorTypeClass::From_Name("plate")));
+	CHECK_FALSE(Retaliate.Against(ARMOR_NONE));
+	CHECK(Retaliate.Against(ARMOR_WOOD));
+
+	Read_Warhead("[WH]\nForceFire=yes,no\n");
+	CHECK_FALSE(ForceFire.Against(ARMOR_WOOD));
+	CHECK_FALSE(ForceFire.Against(ARMOR_STEEL));
+}
+
+
+TEST_CASE_FIXTURE(ArmorFixture, "a permission that is neither yes nor no keeps the earlier one")
+{
+	Read_Armors({});
+	Read_Warhead("[WH]\nForceFire=no,no,no\n");
+	Read_Warhead("[WH]\nForceFire=maybe,yes\nForceFire.light=perhaps\n");
+	CHECK_FALSE(ForceFire.Against(ARMOR_NONE));
+	CHECK(ForceFire.Against(ARMOR_WOOD));
+	CHECK_FALSE(ForceFire.Against(ARMOR_ALUMINUM));
+}
+
+
+TEST_CASE_FIXTURE(ArmorFixture, "permissions fall back to the base and then to the armor's default")
+{
+	Read_Armors({"plate", "foam"}, "[plate]\nBaseArmor=heavy\nForceFire=no\n[foam]\nForceFire=no\nPassiveAcquire=no\nRetaliate=no\n");
+	ArmorType const plate = ArmorTypeClass::From_Name("plate");
+	ArmorType const foam = ArmorTypeClass::From_Name("foam");
+	CHECK(ForceFire.Against(plate));
+	CHECK_FALSE(ForceFire.Against(foam));
+	CHECK_FALSE(PassiveAcquire.Against(foam));
+	CHECK_FALSE(Retaliate.Against(foam));
+
+	Read_Warhead("[WH]\nForceFire.heavy=no\nForceFire.foam=yes\n");
+	CHECK_FALSE(ForceFire.Against(plate));
+	CHECK(ForceFire.Against(foam));
+	CHECK_FALSE(PassiveAcquire.Against(foam));
+}
+
+
 TEST_CASE_FIXTURE(ArmorFixture, "the checksum covers the default and the base")
 {
 	Read_Armors({"plate"});
@@ -316,13 +385,20 @@ TEST_CASE_FIXTURE(ArmorFixture, "the checksum covers the default and the base")
 	Read_Armors({}, "[plate]\nBaseArmor=none\n");
 	CHECK(plain != halved);
 	CHECK(halved != CRC_Of("plate"));
+
+	for (char const * text : {"[wood]\nForceFire=no\n", "[light]\nPassiveAcquire=no\n", "[heavy]\nRetaliate=no\n"}) {
+		std::string const name = std::string(text).substr(1, std::string(text).find(']') - 1);
+		int const before = CRC_Of(name.c_str());
+		Read_Armors({}, text);
+		CHECK(before != CRC_Of(name.c_str()));
+	}
 }
 
 
 TEST_CASE_FIXTURE(ArmorFixture, "the armors and the warhead values survive a save")
 {
-	Read_Armors({"plate", "tile"}, "[plate]\nModifier=35%\n[tile]\nBaseArmor=heavy\n");
-	Read_Warhead("[WH]\nVerses=100%,80%,60%,40%\n");
+	Read_Armors({"plate", "tile"}, "[plate]\nModifier=35%\nForceFire=no\n[tile]\nBaseArmor=heavy\n[concrete]\nPassiveAcquire=no\nRetaliate=no\n");
+	Read_Warhead("[WH]\nVerses=100%,80%,60%,40%\nForceFire.heavy=no\nPassiveAcquire.wood=no\nRetaliate.none=no\n");
 	int const count = ArmorTypes.Count();
 	std::vector<double> before;
 	std::vector<unsigned char> buffer;
@@ -333,20 +409,32 @@ TEST_CASE_FIXTURE(ArmorFixture, "the armors and the warhead values survive a sav
 		REQUIRE(ArmorTypes[index]->Save(save, false));
 	}
 	save.Serialize(Modifiers);
+	save.Serialize(ForceFire);
+	save.Serialize(PassiveAcquire);
+	save.Serialize(Retaliate);
 	REQUIRE_FALSE(save.Was_Error());
 
 	Clear();
 	Modifiers = ArmorModifiers();
+	ForceFire = ArmorForceFire();
+	PassiveAcquire = ArmorPassiveAcquire();
+	Retaliate = ArmorRetaliate();
 	SaveStreamClass load(buffer, SaveStreamClass::MODE_LOAD);
 	for (int index = 0; index < count; index++) {
 		REQUIRE((new ArmorTypeClass)->Load(load));
 	}
 	load.Serialize(Modifiers);
+	load.Serialize(ForceFire);
+	load.Serialize(PassiveAcquire);
+	load.Serialize(Retaliate);
 	REQUIRE_FALSE(load.Was_Error());
 
 	CHECK(std::string(ArmorTypes[5]->Name()) == "plate");
 	CHECK(Base_Of("tile") == ARMOR_STEEL);
 	for (int index = 0; index < count; index++) {
 		CHECK(Modifiers.Against(ArmorType(index)) == before[index]);
+		CHECK(ForceFire.Against(ArmorType(index)) == (index != ARMOR_STEEL && index != 5 && index != 6));
+		CHECK(PassiveAcquire.Against(ArmorType(index)) == (index != ARMOR_WOOD && index != ARMOR_CONCRETE));
+		CHECK(Retaliate.Against(ArmorType(index)) == (index != ARMOR_NONE && index != ARMOR_CONCRETE));
 	}
 }

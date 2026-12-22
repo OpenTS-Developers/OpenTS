@@ -5707,7 +5707,7 @@ Cell HouseClass::Where_To_Go(FootClass const * object) const
  *    hunter killers.                                                                          *
  *                                                                                             *
  * INPUT:   attacker -- The object that will attack. Closer targets are given preference, and  *
- *                      targets it can never fire at are skipped.                              *
+ *                      targets it can never fire at or may not pick are skipped.              *
  *                                                                                             *
  * OUTPUT:  Returns with a suitable target to attack.                                          *
  *                                                                                             *
@@ -5725,7 +5725,7 @@ AbstractClass * HouseClass::Find_Juicy_Target(TechnoClass const * attacker) cons
 	for (int index = 0; index < Units.Count(); index++) {
 		UnitClass * unit = Units[index];
 
-		if (unit && !unit->IsInLimbo && !Is_Ally(unit) && unit->House->Which_Zone(unit) == ZONE_NONE && unit->HeightAGL >= -20 && unit->Cloak != CLOAKED && !attacker->May_Never_Hit(unit)) {
+		if (unit && !unit->IsInLimbo && !Is_Ally(unit) && unit->House->Which_Zone(unit) == ZONE_NONE && unit->HeightAGL >= -20 && unit->Cloak != CLOAKED && !attacker->May_Never_Hit(unit) && attacker->May_Acquire(unit)) {
 			int val = coord.Distance_To(unit->Center_Coord());
 
 			if (unit->Anti_Air()) val *= 2;

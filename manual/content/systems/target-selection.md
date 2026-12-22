@@ -12,6 +12,7 @@ keys:
   - Elite
   - EnemyHouseThreatBonus
   - FireSupress
+  - ForceFire
   - GuardArea
   - GuardRange
   - HasStupidGuardMode
@@ -26,6 +27,7 @@ keys:
   - NoThreat
   - OmniHealer
   - Organic
+  - PassiveAcquire
   - PlayerReturnFire
   - Primary
   - Retaliate
@@ -68,7 +70,7 @@ Four mission settings affect the decisions on this page and on [engineers, captu
 | Setting | What it decides for an object in that mission |
 | --- | --- |
 | [`NoThreat`](/keys/nothreat/) | At `yes`, no other object's scan will [accept it as a candidate](#why-a-candidate-is-rejected). The candidate's mission decides this, not the scanning object's |
-| [`Retaliate`](/keys/retaliate/) | At `no`, damage never makes it [turn on its attacker](#retaliation) |
+| [`Retaliate`](/keys/retaliate/#scope-mission-behavior) | At `no`, damage never makes it [turn on its attacker](#retaliation) |
 | [`Scatter`](/keys/scatter/#scope-mission-behavior) | At `no`, the object does not scatter from a threat. On this page, that stops an object [refused retaliation](#retaliation) from stepping aside |
 | [`Rate`](/keys/rate/#scope-mission-behavior) | The fraction of a minute between one servicing pass of the mission and the next |
 
@@ -98,12 +100,15 @@ An object's cell is the one holding its center. A structure therefore counts by 
 
 ### When no weapon may hit a target
 
+A weapon may hit a target when its projectile allows the target's kind and its warhead's [`ForceFire`](/keys/forcefire/#scope-warheadtype) allows the target's [armor class](/reference/enums/armor/). A map cell has no armor class, so only its kind counts.
+
 An armed object treats a target that none of its weapons may hit as if it were not there:
 
 - no automatic scan picks it, and a [base defense call-up](/systems/base-attacked/#which-objects-qualify) passes over the object when the attacker is such a target;
-- pointing at it, or at a map cell of that kind, shows no attack cursor, with or without the force-fire key, and a medic or repair vehicle gets no healing or repair cursor over it. The key keeps its other uses, such as attacking an ally, a tree or a map cell the object may hit;
+- pointing at it, or at a map cell of a kind no weapon may hit, shows no attack cursor, with or without the force-fire key, and a medic or repair vehicle gets no healing or repair cursor over it. The key keeps its other uses, such as attacking an ally, a tree or a map cell the object may hit;
 - damage from it never makes the object [retaliate](#retaliation);
-- a target given by any means, such as a player's order, a team or a trigger, is dropped at once, and the object's current target is dropped on the frame its kind changes to one the object may not hit, such as an aircraft taking off.
+- a target given by any means, such as a player's order, a team or a trigger, is dropped at once, and the object's current target is dropped on the frame its kind changes to one the object may not hit, such as an aircraft taking off;
+- an infantry or vehicle does not attack such a target to clear its way. It looks for a way around, as an unarmed one does.
 
 An object counts as armed when either weapon slot has a weapon, including a [`NeverUse=yes`](/keys/neveruse/) weapon, which may hit no kind of target. An aircraft fires only its first slot, so only that slot counts for it.
 
@@ -112,7 +117,7 @@ Two kinds of object use a target without firing at it, and the rule does not app
 - a [`HunterSeeker=yes`](/keys/hunterseeker/) object, for every target, because it attacks by flying into it;
 - infantry whose attack on a building becomes a capture or sabotage mission: infantry whose type sets [`Infiltrate=yes`](/keys/infiltrate/), [`C4=yes`](/keys/c4/) or [`Engineer=yes`](/keys/engineer/#scope-infantrytype), against any building, and infantry holding the `C4` ability, against a [`Repairable=yes`](/keys/repairable/) building. Such infantry keeps the building as a target, and its weapons still fire only at what they may hit.
 
-The rule depends only on the target's kind, so a passing refusal, such as reloading, facing, moving, ammunition, an ion storm, low power or a hidden target, does not trigger it. The mission the object is running can still drop a target for such a refusal; a structure on the attack mission, for example, drops a target that is out of range or that it has no ammunition for. [Teams](/systems/ai-team-execution/#members-that-cannot-hit-the-target) do not hand such a target to a member that may not hit it.
+The rule depends only on the target's kind and armor class, so a passing refusal, such as reloading, facing, moving, ammunition, an ion storm, low power or a hidden target, does not trigger it. The mission the object is running can still drop a target for such a refusal; a structure on the attack mission, for example, drops a target that is out of range or that it has no ammunition for. [Teams](/systems/ai-team-execution/#members-that-cannot-hit-the-target) do not hand such a target to a member that may not hit it.
 
 ## The five stages
 
@@ -250,7 +255,7 @@ The engine tests each candidate against these rows in order and rejects it at th
 | Its type sets [`LegalTarget=no`](/keys/legaltarget/) | |
 | It is an `IsTrain=yes` type and this object is a vehicle thief | |
 | It is a [`Disguised=yes`](/keys/disguised/) infantry | Unless this object's type sets [`DetectDisguise=yes`](/keys/detectdisguise/), or [`AIDetectDisguise=yes`](/keys/aidetectdisguise/) is set and the scanning house is computer-controlled |
-| None of this object's weapons may hit the candidate's [kind](#target-kinds) | See [When no weapon may hit a target](#when-no-weapon-may-hit-a-target) |
+| None of this object's weapons may hit the candidate | See [When no weapon may hit a target](#when-no-weapon-may-hit-a-target) |
 | The scan asked for civilians | |
 | The scan is limited to capturable buildings and this is not a [`Capturable=yes`](/keys/capturable/) building | |
 | A human-owned object outside a team is looking at a building with no primary weapon | Engineers are exempt, and so is a building that can undeploy into a vehicle |
@@ -258,6 +263,7 @@ The engine tests each candidate against these rows in order and rejects it at th
 | The scan is limited to Tiberium processors and the candidate's [`Storage`](/keys/storage/) is zero | |
 | Both stand in bridge cells, and only one of the two is up on the bridge | |
 | This object has a web warhead and the candidate is an infantry still webbed for more than a quarter of the warhead's [`WebDuration`](/keys/webduration/) | The secondary slot's warhead is used when it is [`Webby=yes`](/keys/webby/), otherwise the primary slot's. A [`NeverUse=yes`](/keys/neveruse/) weapon's warhead is never used |
+| The warhead of the weapon chosen against it has [`PassiveAcquire=no`](/keys/passiveacquire/#scope-warheadtype) for its armor class | Unless this object [uses the candidate without firing](#when-no-weapon-may-hit-a-target) |
 
 ## The threat score
 
@@ -334,7 +340,7 @@ These adjustments apply after the score is calculated, in this order:
 
 ## Which weapon the score assumes
 
-The effectiveness terms and every range test in the rejection table use the weapon each side would choose against the other. Only a slot whose weapon may hit the target's [kind](#target-kinds) takes part, so a slot holding a [`NeverUse=yes`](/keys/neveruse/) weapon never does, and an aircraft considers only its first slot. When no slot may hit the target, the choice is the primary slot. When one slot may, it is chosen without scoring.
+The effectiveness terms and every range test in the rejection table use the weapon each side would choose against the other. Only a slot whose weapon [may hit the target](#when-no-weapon-may-hit-a-target) takes part, so a slot holding a [`NeverUse=yes`](/keys/neveruse/) weapon never does, and an aircraft considers only its first slot. When no slot may hit the target, the choice is the primary slot. When one slot may, it is chosen without scoring.
 
 When both slots may hit the target, and no web weapon is involved, the choice compares them:
 
@@ -397,11 +403,12 @@ Damage is answered without a scan. The engine tests the rows below in order, and
 | Human-owned and already has a target | No |
 | The warhead is [`Veinhole=yes`](/keys/veinhole/) | Yes, unless the object is human-owned and has a movement destination |
 | No attacker is known | No |
-| The current mission sets [`Retaliate=no`](/keys/retaliate/) | No |
+| The current mission sets [`Retaliate=no`](/keys/retaliate/#scope-mission-behavior) | No |
 | The attacker is an ally | No |
 | The object's weapons average zero damage or less, or it has no primary weapon | No |
-| None of the object's weapons may hit the attacker's [kind](#target-kinds) | No |
+| None of the object's weapons [may hit the attacker](#when-no-weapon-may-hit-a-target) | No |
 | The chosen weapon's `Verses` against the attacker's armor is `0%` | No |
+| The chosen weapon's warhead has [`Retaliate=no`](/keys/retaliate/#scope-warheadtype) for the attacker's armor class | No |
 | Human-owned `C4=yes` infantry, or any human-owned object holding the `C4` ability, damaged by a building | No |
 | Human-owned vehicle whose [`DeploysInto`](/keys/deploysinto/) type is [`Artillary=yes`](/keys/artillary/) | No |
 | Human-owned object other than a building, with [`PlayerReturnFire=no`](/keys/playerreturnfire/) in `[CombatDamage]`, outside Guard, Area Guard and Patrol | No |
@@ -422,7 +429,7 @@ A damaged building can also take its attacker as a target directly, without the 
 - the building has a primary weapon whose projectile is not `AA=yes`;
 - the building has no target, or its current target is out of range of the [weapon chosen for it](#weapon-range).
 
-The building then tries to target the attacker. The [range check for a new target](#weapon-range) still applies. If no weapon may hit the attacker's [kind](#target-kinds), or the building is human-owned and [`PlayerReturnFire=no`](/keys/playerreturnfire/) is set, the building instead turns to a random facing unless it is already turning.
+The building then tries to target the attacker. The [range check for a new target](#weapon-range) still applies. If no weapon [may hit the attacker](#when-no-weapon-may-hit-a-target), the chosen weapon's warhead has [`Retaliate=no`](/keys/retaliate/#scope-warheadtype) for the attacker's armor class, or the building is human-owned and [`PlayerReturnFire=no`](/keys/playerreturnfire/) is set, the building instead turns to a random facing unless it is already turning.
 
 ### Scattering after damage
 
