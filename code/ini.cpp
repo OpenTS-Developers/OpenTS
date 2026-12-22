@@ -1252,6 +1252,22 @@ double INIClass::Get_Float(char const * section, char const * entry, double defv
 }
 
 
+/// <summary>
+/// Converts a number written as a percentage or as a plain fraction to a multiplier, so that
+/// "35%" and "0.35" both give 0.35. A percentage keeps only its whole number.
+/// </summary>
+/// <param name="text">The text to convert. It must not be NULL.</param>
+/// <returns>The multiplier, or zero when the text does not start with a number.</returns>
+double Parse_Percentage(char const * text)
+{
+	// Damage truncates the product, so a narrower type or a division by 100 costs some hits a point.
+	if (strchr(text, '%') != NULL) {
+		return(atoi(text) * 0.01);
+	}
+	return(atof(text));
+}
+
+
 /***********************************************************************************************
  * INIClass::Put_Float -- Store a floating point number to the database.                       *
  *                                                                                             *
