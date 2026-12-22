@@ -4778,108 +4778,17 @@ bool TechnoClass::Can_Deploy_Now(void) const
 		return(false);
 	}
 
-	switch (RTTI) {
-		case RTTI_UNIT: {
-			UnitClass const * unit = dynamic_cast<UnitClass const *>(this);
-			if (Is_Immobilized()) {
-				return(false);
-			}
-
-			if (unit->CurrentTube >= TUBE_FIRST) {
-				return(false);
-			}
-
-			if (unit->Class->DeploysInto == NULL && unit->Class->Max_Passengers() == 0 && !unit->Class->IsMobileEMP) {
-				return(false);
-			}
-
-			if (unit->Class->Max_Passengers() > 0) {
-				if (Cargo.Quantity == 0) {
-					return(false);
-				}
-
-				if (IsOnBridge) {
-					return(false);
-				}
-
-				Cell cell = PositionCell;
-				CellClass * cellptr = &Map[cell];
-				if (cellptr != NULL) {
-					if (cellptr->IsUnderBridge) {
-						return (false);
-					}
-
-					FacingType facings[4] = {FACING_S, FACING_N, FACING_E, FACING_W};
-
-					for (FacingType facing : facings) {
-						CellClass * adjacent_cell_ptr = &Map[Adjacent_Cell(cell, facing)];
-						if (adjacent_cell_ptr != NULL && adjacent_cell_ptr->IsUnderBridge) {
-							return (false);
-						}
-					}
-				}
-			}
-
-			return(true);
-		}
-
-		case RTTI_AIRCRAFT: {
-			AircraftClass const * aircraft = dynamic_cast<AircraftClass const *>(this);
-			if (Is_Immobilized()) {
-				return(false);
-			}
-
-			if (aircraft->Class->IsCarryall && Cargo.Is_Something_Attached()) {
-				return(true);
-			}
-
-			if (TClass->Max_Passengers() == 0 || Cargo.Quantity == 0) {
-				return(false);
-			}
-
-			return(true);
-		}
-
-		case RTTI_INFANTRY: {
-			if (Is_Immobilized()) {
-				return(false);
-			}
-
-			if (TClass->Max_Passengers() == 0 || Cargo.Quantity == 0) {
-				return(false);
-			}
-
-			return(true);
-		}
-
-		case RTTI_BUILDING: {
-			BuildingClass const * building = dynamic_cast<BuildingClass const *>(this);
-			if (building->Class->Can_Always_Undeploy()) {
-				return(true);
-			}
-
-			if (Is_Immobilized()) {
-				return(false);
-			}
-
-			if (TClass->Max_Passengers() == 0 || Cargo.Quantity == 0) {
-				return(false);
-			}
-
-			return(true);
-		}
-
-		default:
-			if (Is_Immobilized()) {
-				return(false);
-			}
-
-			if (TClass->Max_Passengers() == 0 || Cargo.Quantity == 0) {
-				return(false);
-			}
-
-			return(true);
+	if (Is_Immobilized()) {
+		return(false);
 	}
+
+	if (RTTI != RTTI_UNIT) {
+		if (TClass->Max_Passengers() == 0 || Cargo.Quantity == 0) {
+			return(false);
+		}
+	}
+	
+	return(true);
 }
 
 

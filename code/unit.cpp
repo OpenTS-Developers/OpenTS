@@ -6879,3 +6879,60 @@ DirType UnitClass::Turret_Facing(void) const
 		return(PrimaryFacing.Current());
 	}
 }
+
+
+/// <summary>
+/// Can this vehicle deploy?
+/// This routine is consulted before a deploy or undeploy order is accepted.
+/// Accepts vehicles that deploy into another object, Mobile EMP, or transports with cargo.
+/// </summary>
+/// <returns>bool; Can the vehicle deploy now?</returns>
+bool UnitClass::Can_Deploy_Now(void) const
+{
+	if (!BASECLASS::Can_Deploy_Now()) {
+		return(false);
+	}
+
+	if (CurrentTube >= TUBE_FIRST) {
+		return(false);
+	}
+
+	if (Class->DeploysInto != NULL) {
+		return(true);
+	}
+
+	if (Class->IsMobileEMP) {
+		return(true);
+	}
+
+	if (Class->Max_Passengers() == 0) {
+		return(false);
+	} else {
+		if (Cargo.How_Many() == 0) {
+			return(false);
+		}
+
+		if (IsOnBridge) {
+			return(false);
+		}
+
+		Cell cell = PositionCell;
+		CellClass * cellptr = &Map[cell];
+		if (cellptr != NULL) {
+			if (cellptr->IsUnderBridge) {
+				return(false);
+			}
+
+			FacingType facings[4] = {FACING_S, FACING_N, FACING_E, FACING_W};
+
+			for (FacingType facing : facings) {
+				CellClass * adjacent_cell_ptr = &Map[Adjacent_Cell(cell, facing)];
+				if (adjacent_cell_ptr != NULL && adjacent_cell_ptr->IsUnderBridge) {
+					return(false);
+				}
+			}
+		}
+	}
+
+	return(true);
+}
