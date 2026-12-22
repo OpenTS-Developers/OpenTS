@@ -2242,7 +2242,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 					return(!Has_Active_Salvo() ? 1 : Current_Mission_Control().Normal_Delay() + Random_Pick(0, 2));
 
 				case FIRE_FACING:
-					if (!In_Range(TarCom) || Rule->IsCurleyShuffle) {
+					if (!In_Range(TarCom) || Is_Shuffle()) {
 						Status = PICK_ATTACK_LOCATION;
 					}
 					return(!Has_Active_Salvo() ? 1 : Current_Mission_Control().Normal_Delay() + Random_Pick(0, 2));
@@ -2259,7 +2259,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 					}
 
 					if (!Has_Active_Salvo()) {
-						if (Rule->IsCurleyShuffle) {
+						if (Is_Shuffle()) {
 							Status = PICK_ATTACK_LOCATION;
 						}
 					}
@@ -2274,7 +2274,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 					if (!Has_Ammo_Remaining()) {
 						Status = RETURN_TO_BASE;
 					} else {
-						if (!In_Range(TarCom) || Rule->IsCurleyShuffle) {
+						if (!In_Range(TarCom) || Is_Shuffle()) {
 							Status = PICK_ATTACK_LOCATION;
 						}
 					}
@@ -2380,6 +2380,11 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 				}
 			} else if (TarCom != NULL) {
 				Status = PICK_ATTACK_LOCATION;
+				return(1);
+			}
+
+			// An order given while the heading was locked is still queued, and Enter_Idle_Mode would replace it.
+			if (MissionQueue != MISSION_NONE) {
 				return(1);
 			}
 
@@ -3918,7 +3923,8 @@ BOOL AircraftClass::Is_Loaded(void)
 /// <summary>
 /// Should this aircraft attack by strafing?
 /// The locomotor asks this in order to choose between a strafing run and an attack made
-/// from a hover. Only a visible and unguided projectile is suited to strafing.
+/// from a hover. AttackController= on the type decides. When it is Auto, the aircraft strafes
+/// only with a visible and unguided projectile. An aircraft without a weapon never strafes.
 /// </summary>
 /// <returns>Returns with true if the aircraft should make strafing attack runs.</returns>
 LONG AircraftClass::Is_Strafe(void)
@@ -3931,6 +3937,9 @@ LONG AircraftClass::Is_Strafe(void)
 	if (weapon == NULL) {
 		return(false);
 	}
+	if (Class->AttackController != ATTACKCTRL_AUTO) {
+		return(Class->AttackController == ATTACKCTRL_STRAFE);
+	}
 	if (weapon->Bullet->ROT > 1) {
 		return(false);
 	}
@@ -3938,6 +3947,19 @@ LONG AircraftClass::Is_Strafe(void)
 		return(false);
 	}
 	return(true);
+}
+
+
+/// <summary>
+/// Should this aircraft pick a new firing position for each salvo? This applies only to an
+/// aircraft that does not strafe.
+/// </summary>
+bool AircraftClass::Is_Shuffle(void) const
+{
+	if (Class->AttackController != ATTACKCTRL_AUTO) {
+		return(Class->AttackController == ATTACKCTRL_SHUFFLE);
+	}
+	return(Rule->IsCurleyShuffle);
 }
 
 

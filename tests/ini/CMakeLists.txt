@@ -24,6 +24,7 @@ opents_add_test(IniContract
         xstraw.cpp
     INCLUDES ${OPENTS_GENERATED_DIR}
     DEFINITIONS WIN32 _WINDOWS _MBCS NOMINMAX
+    FLOAT
     UTF8
     STAMP
     DOCTEST

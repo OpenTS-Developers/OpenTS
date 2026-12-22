@@ -46,6 +46,7 @@
 #include "action.hh"
 #include "anim.hh"
 #include "armor.hh"
+#include "attackctrl.hh"
 #include "bsize.hh"
 #include "bullet.hh"
 #include "category.hh"
@@ -159,6 +160,7 @@ class CCINIClass : public INIClass
 		BSizeType Get_BSizeType(char const * section, char const * entry, BSizeType defvalue) const;
 		MZoneType Get_MZoneType(char const * section, char const * entry, MZoneType defvalue) const;
 		ProdCategoryType Get_ProdCategoryType(char const * section, char const * entry, ProdCategoryType defvalue, ProductionCategoryList const & categories) const;
+		AttackControllerType Get_AttackControllerType(char const * section, char const * entry, AttackControllerType defvalue) const;
 		TargetZoneScanType Get_TargetZoneScanType(char const * section, char const * entry, TargetZoneScanType defvalue) const;
 		ActionType Get_ActionType(char const * section, char const * entry, ActionType defvalue) const;
 		SuperWeaponType Get_SuperWeaponType(char const * section, char const * entry, SuperWeaponType defvalue) const;

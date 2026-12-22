@@ -467,6 +467,41 @@ TEST_CASE_FIXTURE(Fixture, "a value that is not a number reads as the default")
 }
 
 
+TEST_CASE_FIXTURE(Fixture, "a percentage keeps the precision that damage is truncated from")
+{
+	struct Hit {
+		int Damage;
+		char const * Percentage;
+		int Expected;
+	};
+
+	// Single precision loses a point in each of these; dividing by 100 loses one in the last three.
+	Hit const hits[] = {
+		{20, "35%", 7},
+		{10, "70%", 7},
+		{20, "65%", 13},
+		{180, "35%", 63},
+		{90, "70%", 63},
+		{100, "57%", 57},
+	};
+	for (Hit const & hit : hits) {
+		CAPTURE(hit.Damage);
+		CAPTURE(hit.Percentage);
+		CHECK((int)(hit.Damage * Parse_Percentage(hit.Percentage)) == hit.Expected);
+	}
+
+	CHECK(Parse_Percentage("0%") == 0.0);
+	CHECK(Parse_Percentage("100%") == 1.0);
+	CHECK(Parse_Percentage("200%") == 2.0);
+	CHECK(Parse_Percentage("100%%") == 1.0);
+	CHECK(Parse_Percentage(" 50%") == 0.5);
+	CHECK(Parse_Percentage("35.9%") == Parse_Percentage("35%"));
+	CHECK(Parse_Percentage("0.35") == 0.35);
+	CHECK(Parse_Percentage("1.5") == 1.5);
+	CHECK(Parse_Percentage("abc") == 0.0);
+}
+
+
 TEST_CASE_FIXTURE(Fixture, "a section with no keys is not stored")
 {
 	INIClass ini;

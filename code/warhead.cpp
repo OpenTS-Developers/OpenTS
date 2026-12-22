@@ -54,23 +54,6 @@
 #include "vector.h"
 
 
-/// <summary>
-/// Converts a percentage string into a fractional multiplier.
-/// This routine is used when reading the warhead's armor modifier list, where each value
-/// may be written either as a percentage or as a plain fraction.
-/// </summary>
-/// <param name="string">The text to convert.</param>
-/// <returns>Returns with the value as a fraction, such that "100%" becomes one.</returns>
-float _Parse_Percentage(const char * string)
-{
-	if (strchr(string, '%')) {
-		return((double)atoi(string) / 100);
-	}
-
-	return(atof(string));
-}
-
-
 /***********************************************************************************************
  * WarheadTypeClass::WarheadTypeClass -- Default constructor for warhead objects.              *
  *                                                                                             *
@@ -196,8 +179,7 @@ bool WarheadTypeClass::Read_INI(CCINIClass const & ini)
 		if (ini.Get_String(Name(), "Verses", "100%%,100%%,100%%,100%%,100%%", buffer, sizeof(buffer))) {
 			char * aval = strtok(buffer, ",");
 			for (int armor = ARMOR_FIRST; armor < ARMOR_COUNT && aval != NULL; armor++) {
-				double percent = _Parse_Percentage(aval);
-				Modifier[armor] = percent;
+				Modifier[armor] = Parse_Percentage(aval);
 				aval = strtok(NULL, ",");
 			}
 		}

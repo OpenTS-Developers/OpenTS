@@ -13,4 +13,4 @@ An active [firestorm wall](/systems/laser-fences/#projectiles) on the line betwe
 
 The explosion animation and any lighting flash appear 32 leptons (an eighth of a cell) from the detonation point, in a random direction, so repeated hits do not all show on the same spot. The damage is still dealt at the detonation point.
 
-An aircraft whose first weapon fires an invisible projectile makes no strafing runs.
+An aircraft whose first weapon fires an invisible projectile makes no strafing runs unless it has [`AttackController=Strafe`](/keys/attackcontroller/).
