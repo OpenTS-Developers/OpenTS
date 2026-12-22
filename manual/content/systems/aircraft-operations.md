@@ -1,6 +1,6 @@
 ---
 title: Aircraft operations
-summary: "How aircraft choose and recheck landing zones, finish moves, unload cargo and accept attack orders."
+summary: "How aircraft choose and recheck landing zones, finish moves, follow orders during a strafing pass, unload cargo and accept attack orders."
 category: units-movement
 keys: []
 related:
@@ -46,6 +46,15 @@ An attacking aircraft uses the same check when it picks a cell to fire from. The
 ## Completing a normal move
 
 A move order ends only when the aircraft has stopped moving. Entering the destination cell while still in motion does not end it. Until the aircraft stops, it keeps checking its landing zone and chooses a new one if the check fails. Carryalls use a separate move sequence, so this does not apply to them.
+
+## Orders during a strafing pass
+
+A strafing aircraft holds its heading from the first shot of a pass until it has flown past the target. An order to move, patrol or enter a building stops the firing at once, but the aircraft cannot turn to follow it straight away:
+
+- If the pass still has shots left, the aircraft starts on the order when its weapon's [reload delay](/keys/rof/#scope-weapontype) runs out.
+- If the last shot has been fired, the aircraft finishes flying past the target first.
+
+A queued move does not stop the firing. The aircraft starts on it after the pass.
 
 ## Unloading cargo
 

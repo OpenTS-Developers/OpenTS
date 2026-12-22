@@ -2379,6 +2379,11 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 				return(1);
 			}
 
+			// An order given while the heading was locked is still queued, and Enter_Idle_Mode would replace it.
+			if (MissionQueue != MISSION_NONE) {
+				return(1);
+			}
+
 			Enter_Idle_Mode();
 			return(1);
 
