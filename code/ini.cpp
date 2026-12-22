@@ -1237,16 +1237,16 @@ double INIClass::Get_Float(char const * section, char const * entry, double defv
 
 	char const * text = entryptr->Value.c_str();
 	char * end = NULL;
-	float const val = strtof(text, &end);
+	double result = strtod(text, &end);
 	if (end == text) {
 		char const * source = Source_Of(*entryptr);
 		DebugString("INI: %s%s[%s] %s=%s is not a number; using the default.\n", source, *source ? " " : "", section, entry, text);
 		return(defvalue);
 	}
 
-	double result = val;
+	// Damage truncates its products, so dividing by 100 here would cost some hits a point.
 	if (strchr(text, '%') != NULL) {
-		result /= 100.0;
+		result *= 0.01;
 	}
 	return(result);
 }

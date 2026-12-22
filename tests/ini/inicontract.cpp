@@ -488,7 +488,16 @@ TEST_CASE_FIXTURE(Fixture, "a percentage keeps the precision that damage is trun
 		CAPTURE(hit.Damage);
 		CAPTURE(hit.Percentage);
 		CHECK((int)(hit.Damage * Parse_Percentage(hit.Percentage)) == hit.Expected);
+
+		INIClass ini;
+		Read(ini, (std::string("[V]\nM=") + hit.Percentage + "\n").c_str());
+		CHECK((int)(hit.Damage * ini.Get_Float("V", "M")) == hit.Expected);
 	}
+
+	// A delay written as a fraction of a minute has to reach its whole frame.
+	INIClass delay;
+	Read(delay, "[V]\nD=.03\n");
+	CHECK((int)(900 * delay.Get_Float("V", "D")) == 27);
 
 	CHECK(Parse_Percentage("0%") == 0.0);
 	CHECK(Parse_Percentage("100%") == 1.0);
