@@ -181,6 +181,7 @@ class UnitClass : public FootClass
 		virtual int Get_Max_Speed(void) const override;
 		bool Is_Route_Broken(Cell const & from, Cell const & to) const;
 		AbstractClass * Plan_Route(AbstractClass const & object) const;
+		virtual bool Can_Deploy_Now(void) const override;
 
 		/*
 		**	Object entry and exit from the game system.

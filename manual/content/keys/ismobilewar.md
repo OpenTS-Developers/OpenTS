@@ -17,7 +17,7 @@ When the engineer arrives, the mobile war factory still counts as a vehicle, and
 
 The flag has these further effects:
 
-- The structure can be undeployed whether or not the session allows redeploying, and the [Deploy Object](/commands/deployobject/) command accepts it.
+- The structure can be undeployed whether or not the session allows redeploying.
 - Drag selection passes it over, as it does a construction yard. The player's other structures that set `UndeploysInto` are picked up.
 - When a vehicle deploys into a mobile war factory, a [`VehicleThief=yes`](/keys/vehiclethief/) infantryman targeting that vehicle drops its target. Every other object targeting the vehicle switches to the new structure.
 - The first time the structure finishes deploying, its [primary factory](/systems/production/#the-primary-factory) status is toggled.

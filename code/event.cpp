@@ -1379,7 +1379,7 @@ void EventClass::Execute_DEPLOY(void)
 		}
 	}
 
-	if (techno->CurrentMission == MISSION_CONSTRUCTION || techno->CurrentMission == MISSION_DECONSTRUCTION || techno->RTTI == RTTI_AIRCRAFT) {
+	if (techno->CurrentMission == MISSION_CONSTRUCTION || techno->CurrentMission == MISSION_DECONSTRUCTION) {
 		return;
 	}
 

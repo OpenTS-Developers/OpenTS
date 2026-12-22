@@ -6879,3 +6879,39 @@ DirType UnitClass::Turret_Facing(void) const
 		return(PrimaryFacing.Current());
 	}
 }
+
+
+/// <summary>
+/// Can this vehicle deploy?
+/// This routine is consulted before a deploy order is accepted. A vehicle with passenger
+/// capacity needs something aboard and must be clear of bridges, even if it has another
+/// deploy action. Any other vehicle must deploy into a structure or be a mobile EMP.
+/// </summary>
+/// <returns>bool; Can the vehicle deploy now?</returns>
+bool UnitClass::Can_Deploy_Now(void) const
+{
+	if (!BASECLASS::Can_Deploy_Now()) {
+		return(false);
+	}
+
+	if (CurrentTube >= TUBE_FIRST) {
+		return(false);
+	}
+
+	// Do_MISSION_UNLOAD only ever unloads a vehicle with capacity, whatever else it could do.
+	if (Class->Max_Passengers() > 0) {
+		if (!Cargo.Is_Something_Attached() || IsOnBridge || Map[PositionCell].IsUnderBridge) {
+			return(false);
+		}
+
+		for (FacingType facing : {FACING_N, FACING_E, FACING_S, FACING_W}) {
+			if (Map[Adjacent_Cell(PositionCell, facing)].IsUnderBridge) {
+				return(false);
+			}
+		}
+
+		return(true);
+	}
+
+	return(Class->DeploysInto != NULL || Class->IsMobileEMP);
+}

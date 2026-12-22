@@ -4763,63 +4763,23 @@ bool TechnoClass::Can_Attack_Now(void) const
 
 /// <summary>
 /// Can this object deploy where it stands?
-/// This routine is consulted before a deploy or undeploy order is accepted. A vehicle that
-/// cannot move, that has nothing to deploy into, or that is riding a tunnel is refused, as
-/// is a transport standing under a bridge. A building that is allowed to undeploy anywhere
-/// overrides all of that, but nothing at all may deploy against a tunnel mouth.
+/// This routine is consulted before a deploy order is accepted. It refuses an object that is
+/// immobilized or close to a tunnel mouth. Overrides add the rules for each kind of object.
 /// </summary>
 /// <returns>bool; Can the object deploy now?</returns>
 bool TechnoClass::Can_Deploy_Now(void) const
 {
-	UnitClass const * unit = dynamic_cast<UnitClass const *>(this);
-	bool blocked = false;
-
-	if (unit != NULL) {
-		blocked = unit->Is_Immobilized() || unit->CurrentTube >= TUBE_FIRST;
-		if (unit->Class->DeploysInto == NULL && unit->Class->Max_Passengers() == 0 && !unit->Class->IsMobileEMP) {
-			blocked = true;
-		}
-		if (unit->Class->Max_Passengers() > 0) {
-			if (unit->IsOnBridge) {
-				blocked = true;
-			}
-		}
-		if (unit->Class->Max_Passengers() > 0) {
-			Cell cell = PositionCell;
-			CellClass * cellptr = &Map[cell];
-			if (cellptr != NULL) {
-				CellClass * cellptr_s = &Map[Adjacent_Cell(cell, FACING_S)];
-				CellClass * cellptr_n = &Map[Adjacent_Cell(cell, FACING_N)];
-				CellClass * cellptr_e = &Map[Adjacent_Cell(cell, FACING_E)];
-				CellClass * cellptr_w = &Map[Adjacent_Cell(cell, FACING_W)];
-
-				if (cellptr->IsUnderBridge ||
-					cellptr_s != NULL && cellptr_s->IsUnderBridge ||
-					cellptr_w != NULL && cellptr_w->IsUnderBridge ||
-					cellptr_e != NULL && cellptr_e->IsUnderBridge ||
-					cellptr_n != NULL && cellptr_n->IsUnderBridge) {
-
-					blocked = true;
-				}
-			}
-		}
-	} else {
-		blocked = Is_Immobilized();
-		if (TClass->Max_Passengers() == 0) {
-			blocked = true;
-		}
-	}
-
-	BuildingClass const * building = dynamic_cast<BuildingClass const *>(this);
-	if (building != NULL && building->Class->Can_Always_Undeploy()) {
-		blocked = false;
-	}
-
 	Cell cell = PositionCell;
 	CellClass * cellptr = &Map[cell];
-	if ((cellptr != NULL && cellptr->Is_Near_Tunnel_NW()) || blocked) {
+
+	if (cellptr != NULL && cellptr->Is_Near_Tunnel_NW()) {
 		return(false);
 	}
+
+	if (Is_Immobilized()) {
+		return(false);
+	}
+
 	return(true);
 }
 

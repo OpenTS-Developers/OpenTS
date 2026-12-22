@@ -10720,3 +10720,9 @@ bool BuildingClass::Should_Enable_AI_Repair(void) const
 	// Forced placement by Create Building At also sets ScenarioInit.
 	return(!ScenarioInit && Rule->IsAIRepairBaseNodes);
 }
+
+
+bool BuildingClass::Can_Deploy_Now(void) const
+{
+	return(false);
+}

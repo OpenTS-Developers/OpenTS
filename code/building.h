@@ -582,6 +582,7 @@ class BuildingClass : public TechnoClass
 		void Exit_Object_After_Repairs_Done();
 		void Undeploy();
 		bool Should_Enable_AI_Repair(void) const;
+		virtual bool Can_Deploy_Now(void) const override;
 
 		/*
 		**	Scenario and debug support.
