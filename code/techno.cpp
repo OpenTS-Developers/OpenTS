@@ -610,6 +610,37 @@ bool TechnoClass::May_Never_Hit(AbstractClass const * target) const
 
 
 /// <summary>
+/// Reports whether the unit will cease targeting another unit that becomes an invalid target.
+/// Examples include light infantry losing target when a grounded aircraft they are attacking lifts off,
+/// any unit losing target on a Sub APC or Devil's Tongue that has burrowed, or any unit losing target on
+/// a Stealth Tank that has cloaked and is not revealed by a sensor unit.
+/// </summary>
+bool TechnoClass::May_Keep_Target(AbstractClass const * target) const
+{
+	if (target == NULL || IsSinking) return(false);
+	if (May_Never_Hit(target)) return(false);
+
+	TechnoClass const * techno = Dynamic_Cast<TechnoClass const *>(target);
+	if (techno != NULL) {
+		if (techno->IsSinking || !techno->Not_Underground()) return(false);
+
+		CellClass * cellptr = &Map[target->Center_Coord()];
+		if (techno->Visual_Character(true, House) == VISUAL_HIDDEN
+			&& !cellptr->Is_Sensed(House) && techno->House != House
+			&& (Combat_Damage() > 0 || !techno->House->Is_Ally(House))) {
+
+			return(false);
+		}
+
+		if (Combat_Damage() < 0 && (!Can_Heal(techno) || techno->HealthRatio >= Rule->ConditionGreen)) {
+			return(false);
+		}
+	}
+	return(true);
+}
+
+
+/// <summary>
 /// Reports whether this object may pick the target by itself, from the PassiveAcquire= of the
 /// weapon it would fire. The answer is yes for a target the object engages without firing.
 /// </summary>
@@ -7587,7 +7618,7 @@ bool TechnoClass::Target_Something_Nearby(Coord const & coord, ThreatType threat
 	if (TarCom != NULL) {
 		if ((threat & THREAT_RANGE)) {
 			int primary = What_Weapon_Should_I_Use(TarCom);
-			if (!In_Range(TarCom, primary)) {
+			if (!May_Keep_Target(TarCom) || !In_Range(TarCom, primary)) {
 				Assign_Target(NULL);
 			}
 		}
@@ -9510,7 +9541,7 @@ void TechnoClass::On_Promoted(bool silent)
 
 	// force the techno to look again around itself in case sight range was changed by the promotion.
 	Look();
-	
+
 	if (new_rank == RANK_ROOKIE) return;
 	if (!silent) return;
 	if (!House->Is_Player_Control()) return;
