@@ -3331,6 +3331,18 @@ void TechnoClass::AI(void)
 	}
 
 	/*
+	**	Recheck at regular intervals whether the current target may still be fired at,
+	**	excluding temporary refusals. The check is staggered by object ID so that not
+	**	every object rechecks on the same frame.
+	*/
+	if (TarCom != NULL && ((Frame + ID) % 30) == 0
+		&& Mission != MISSION_CAPTURE && Mission != MISSION_SABOTAGE && Mission != MISSION_UNLOAD
+		&& !May_Keep_Target(TarCom)) {
+
+		Assign_Target(NULL);
+	}
+
+	/*
 	**	Perform a maintenance check to see that if somehow this object is trying to fire
 	**	upon an object it can never hit (because it can't reach it), then abort the tarcom
 	*/
