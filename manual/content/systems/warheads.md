@@ -143,7 +143,7 @@ Each candidate is then tested in the order below. It is damaged only if it meets
 - it is not a structure whose type is [`InvisibleInGame=yes`](/keys/invisibleingame/);
 - its strength is above zero;
 - it is placed on the map and not in [limbo](/glossary/#limbo);
-- it is less than one and a half cells from the blast, measured as [the distance section](#how-distance-thins-the-damage) describes;
+- it is at most one and a half cells from the blast, measured as [the distance section](#how-distance-thins-the-damage) describes;
 - **any of:**
   - the warhead is not the one [`IonStormWarhead`](/keys/ionstormwarhead/) names;
   - the candidate is not an infantryman, vehicle or aircraft;
@@ -211,7 +211,7 @@ Healing and forced damage ignore these keys.
 The distance used for a target differs from its plain distance to the point of impact in three ways:
 
 - A height difference of less than one terrain level (104 leptons) is ignored. A target slightly above or below the blast counts as level with it.
-- An aircraft counts at half its true distance, so it takes more damage than a vehicle at the same distance. The halved distance is also used for the one-and-a-half-cell reach test, but the airborne sweep's one-cell limit uses the true distance.
+- An aircraft in the air counts at half its true distance, so it takes more damage than a vehicle at the same distance. A landed aircraft counts at its true distance, like a vehicle. The halved distance is also used for the one-and-a-half-cell reach test, but the airborne sweep's one-cell limit uses the true distance.
 - A structure in the blast's cell counts as a direct hit, at distance zero, however far its center is from the impact. This applies only while no other object stands in that cell. If an infantryman shares the cell, for example, the structure's distance is measured normally.
 
 The distance in leptons is then converted to a number of distance steps. It is divided by three times the warhead's [`Spread`](/keys/spread/#scope-warheadtype), rounded down, and held between `0` and `16`. The damage is then divided by the number of steps and rounded down. At `0` steps the damage is not divided.

@@ -404,11 +404,11 @@ void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, W
 				distance = 0;
 			} else {
 				distance = Explosion_Distance(coord, object->Target_Coord());
-				if (object->RTTI == RTTI_AIRCRAFT) {
+				if (object->RTTI == RTTI_AIRCRAFT && object->HeightAGL > 0) {
 					distance /= 2;
 				}
 			}
-			if (object->Strength > 0 && object->IsDown && !object->IsInLimbo && distance < range) {
+			if (object->Strength > 0 && object->IsDown && !object->IsInLimbo && distance <= range) {
 				int damage = strength;
 				if (warhead != Rule->IonStormWarhead || !object->Is_Foot() || ((FootClass *)object)->Team == NULL || !((FootClass *)object)->Team->Class->IsIonImmune) {
 					object->Take_Damage(damage, distance, warhead, source);
