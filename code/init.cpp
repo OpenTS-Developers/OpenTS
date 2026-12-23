@@ -738,10 +738,7 @@ static bool Init_Rules(void)
 	if (lang_file.Is_Available() == true) {
 		CCINIClass lang_ini;
 
-		// The digest of the file is wrong or missing.
-		if (lang_ini.Load(lang_file, true) > 1) {
-			return(false);
-		}
+		lang_ini.Load(lang_file, false);
 
 		Rule->Addition(lang_ini);
 	}
