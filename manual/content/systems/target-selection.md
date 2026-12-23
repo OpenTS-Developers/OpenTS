@@ -117,7 +117,7 @@ Two kinds of object use a target without firing at it, and the rule does not app
 - a [`HunterSeeker=yes`](/keys/hunterseeker/) object, for every target, because it attacks by flying into it;
 - infantry whose attack on a building becomes a capture or sabotage mission: infantry whose type sets [`Infiltrate=yes`](/keys/infiltrate/), [`C4=yes`](/keys/c4/) or [`Engineer=yes`](/keys/engineer/#scope-infantrytype), against any building, and infantry holding the `C4` ability, against a [`Repairable=yes`](/keys/repairable/) building. Such infantry keeps the building as a target, and its weapons still fire only at what they may hit.
 
-The rule depends only on the target's kind and armor class, so a passing refusal, such as reloading, facing, moving, ammunition, an ion storm, low power or a hidden target, does not trigger it. The mission the object is running can still drop a target for such a refusal; a structure on the attack mission, for example, drops a target that is out of range or that it has no ammunition for. [Teams](/systems/ai-team-execution/#members-that-cannot-hit-the-target) do not hand such a target to a member that may not hit it.
+The rule depends only on the target's kind and armor class, so a passing refusal, such as reloading, facing, moving, ammunition, an ion storm or low power, does not trigger it. A hidden target does not trigger it either, but an object on Guard drops a current target that has hidden from its house, as [the Guard check](#when-an-object-scans) describes. The mission the object is running can still drop a target for such a refusal; a structure on the attack mission, for example, drops a target that is out of range or that it has no ammunition for. [Teams](/systems/ai-team-execution/#members-that-cannot-hit-the-target) do not hand such a target to a member that may not hit it.
 
 ## The five stages
 
@@ -153,7 +153,15 @@ The middle column gives each scan's shape and reach. A *ring* scan walks whole r
 | Team attack | Whole map | The team mission's [Quarry](/reference/enums/quarry/) sets the kind of target. A TeamType with [`OnlyTargetHouseEnemy=yes`](/keys/onlytargethouseenemy/) considers only its house's declared enemy |
 | Team patrol | Ring, guard radius | The team leader scans every [`PatrolScan`](/keys/patrolscan/) minutes |
 
-In Guard, an infantry or vehicle that is not an engineer checks its current target before scanning. If the target is out of range of the weapon chosen against it, the object drops it and scans for another. It therefore does not keep chasing something it can no longer shoot.
+In Guard, an infantry or vehicle that is not an engineer, and a human-owned aircraft, checks its current target before scanning. It drops the target and scans for another when **any of** these holds:
+
+- the target is out of range of the weapon chosen against it;
+- none of the object's weapons [may hit the target](#when-no-weapon-may-hit-a-target);
+- the object or the target is sinking, or the target is more than 20 leptons below ground level, as a burrowed subterranean vehicle is;
+- the target is [hidden](/systems/cloaking/#targeting-a-hidden-object) from the object's house and its cell is not sensed by that house. An object whose weapons do no damage on average, such as a healer, drops a hidden target on this ground only when the target's house is not allied to its own;
+- the object is a healer and the target is no longer damaged, or is of a kind it does not mend.
+
+It therefore does not keep chasing something it can no longer shoot. A passing refusal alone does not drop the target: reloading, facing, moving, a lack of ammunition, an ion storm and low power all leave the target in place until the object can fire.
 
 Three conditions stop a scan before it starts. **Any of** them is enough, and each applies only to a human-owned object:
 

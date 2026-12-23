@@ -212,7 +212,7 @@ Against a house that neither owns the object nor senses its cell, which for a st
 
 - threat scans reject it, so nothing acquires it automatically;
 - weapons refuse to fire at it, with one exception described below;
-- an aircraft drops it as a target on its next frame, unless the aircraft's house considers the object allied;
+- an aircraft drops it as a target on its next frame, unless the aircraft's house considers the object allied. An infantry, vehicle or human-owned aircraft on Guard also drops it when it next checks its target, and scans for another; see [the Guard check](/systems/target-selection/#when-an-object-scans). A healer on Guard keeps a hidden patient of an allied house;
 - the player can click a fully cloaked ally if it is [visible on the map](#what-the-player-sees). A fully cloaked enemy cannot be clicked.
 
 The weapon test asks two questions: whether the shot would do damage, and whether the target's owner considers the attacker's house allied. Only a harmless shot at a target whose owner counts the attacker as an ally goes through.
