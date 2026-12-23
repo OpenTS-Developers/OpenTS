@@ -45,6 +45,8 @@ Each time a scenario loads, the game applies the rules files in this order, and 
 
 A scenario that sets one of these values therefore overrides both files, as it overrides every other rules file.
 
+`LANGRULE.INI` loads the same way as `LANGFS.INI` and no longer needs a `[Digest]` section: the game reads the file as written, in Debug and Release builds alike. `LanguageRules=` and `LanguageRulesExpansion=` in [`OPENTS.INI`](/formats/opents-ini/#the-files-it-reads) name the two files.
+
 Each time a scenario loads, the game rebuilds its object types from the rules files: vehicles, infantry, aircraft, structures, weapons, warheads, projectiles, superweapons, animations, voxel animations, particles, particle systems, overlays, terrain objects, smudges, Tiberium types, countries, sides and the colors in `[Colors]`. It also returns the settings in sections such as `[General]`, `[CombatDamage]` and `[Powerups]`, and the land type sections such as `[Clear]`, to the values they had before the first scenario. A value `MPLAYER.INI` or `MPLAYERFS.INI` sets in any of them therefore does not reach a campaign started later without restarting the game; the campaign uses the value the other rules files give the key, or its default. `[MultiplayerDefaults]` is the exception: the game also reads that section from `MPLAYER.INI` before the first scenario, so its values there reach a campaign too.
 
 `MultiplayerRules=` and `MultiplayerRulesExpansion=` in [`OPENTS.INI`](/formats/opents-ini/#the-files-it-reads) name the two files. The game looks for them in the same folders, in the same order, as every other file it opens. Only the named file is read; no wildcard gathers other multiplayer rules files.
