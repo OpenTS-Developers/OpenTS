@@ -29,9 +29,8 @@ The setting also changes how the soldier moves and picks targets:
 
 A vehicle this type has stolen counts against the type's positive [`BuildLimit`](/keys/buildlimit/) while the thief's house owns it. With `BuildLimit=1`, a house that owns a vehicle this type stole cannot build the type again. A stolen aircraft does not count, and neither does a vehicle taken when it drives over its thief. A stolen vehicle that deploys into a structure stops counting, and it does not count again after it undeploys.
 
-When a stolen vehicle is destroyed, a soldier of the thief's type steps out of the wreck, unless it cannot be placed there. It belongs to whoever owns the vehicle at that moment and has between 5 hit points and half its maximum strength, whatever [`Crewed`](/keys/crewed/) says. No soldier steps out of these:
+When a stolen vehicle or grounded aircraft is destroyed and no passenger escapes, a soldier of the thief's type steps out of the wreck, unless it cannot be placed there. It belongs to whoever owns the object at that moment and has between 5 hit points and half its maximum strength, whatever [`Crewed`](/keys/crewed/) says. A stolen aircraft destroyed in the air does not return its thief. No soldier steps out when:
 
-- a stolen aircraft;
 - a vehicle taken when it drives over its thief;
 - a vehicle type with a death animation, set by [`DeathFrames`](/keys/deathframes/) above 0;
 - a stolen vehicle that deployed into a structure and later undeployed.

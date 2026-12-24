@@ -8,7 +8,7 @@ when_omitted:
   value: none
 ---
 
-Only a [`Crewed=yes`](/keys/crewed/) structure, vehicle or stationary aircraft on the ground produces survivors.
+A [`Crewed=yes`](/keys/crewed/) structure, vehicle or stationary aircraft on the ground uses this type for its ordinary survivors.
 
 A structure uses this type for the survivors released when it is destroyed or sold. [Survivors](/systems/capture/#survivors) covers the structure's count and placement. A vehicle or a stationary aircraft on the ground uses this type for crew that survives its [`CrewEscape`](/keys/crewescape/) roll. [`CrewCount`](/keys/crewcount/) sets how many crew members it can produce, and [CrewEscape](/keys/crewescape/) sets the chance that the roll succeeds.
 

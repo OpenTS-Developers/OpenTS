@@ -228,7 +228,7 @@ A flash lasts the number of frames its timer gives. The promoted object's bright
 
 A vehicle keeps its experience when it deploys into a building, and the building passes that experience back when it undeploys. Capturing an object also preserves its rank and any abilities or elite weapon that rank grants.
 
-Passengers who survive a destroyed transport keep their ranks. Crew created when a vehicle or building is destroyed start at rookie.
+Passengers who survive a destroyed transport keep their ranks. Crew created when a vehicle, aircraft or building is destroyed start at rookie.
 
 ## Rank display
 

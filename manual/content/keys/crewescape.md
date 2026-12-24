@@ -15,12 +15,12 @@ A vehicle or stationary aircraft on the ground takes the roll only when **all of
 - its type has [`Crewed=yes`](/keys/crewed/);
 - it has no passengers that can escape from the wreck.
 
-A transport with passengers that escape does not also produce crew. An empty transport can produce crew. Structures do not use this setting; their survivor count comes from [`SurvivorRate`](/keys/survivorrate/) and [`SurvivorDivisor`](/keys/survivordivisor/).
+A transport with passengers that escape does not also produce crew. A grounded transport with no escaping passenger can produce crew. Structures do not use this setting; their survivor count comes from [`SurvivorRate`](/keys/survivorrate/) and [`SurvivorDivisor`](/keys/survivordivisor/).
 
 Several kinds of destruction leave no crew, whatever this setting says. They include an energizing laser fence, a firestorm wall, an aircraft crashing onto the vehicle, and a bridge collapse, for a vehicle on the deck, beneath it, or driving onto it.
 
-A vehicle or aircraft taken by a hijacker skips the roll. [The hijacker steps back out](/systems/capture/#stealing-a-vehicle) in the crew's place, whatever this setting, `Crewed=` or the cause of destruction.
+A stolen vehicle, or a stolen aircraft destroyed on the ground with no escaping passenger, skips the roll and [returns its hijacker](/systems/capture/#stealing-a-vehicle) in the crew's place, whatever this setting, `Crewed=` or the cause of destruction. A stolen aircraft destroyed in the air does not return its hijacker.
 
 :::caution[A death animation removes the crew]
-A vehicle or aircraft whose artwork declares [`DeathFrames`](/keys/deathframes/) survives the killing hit at one point of strength, plays its death animation, and is then exploded and removed. That path skips the crew roll, so such an object never produces a crew or a hijacker, and never drops a crate it carries.
+A vehicle whose artwork declares [`DeathFrames`](/keys/deathframes/) survives the killing hit at one point of strength, plays its death animation, and is then exploded and removed. That path skips the crew roll, so such a vehicle never produces a crew or a hijacker, and never drops a crate it carries.
 :::

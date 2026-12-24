@@ -4826,36 +4826,25 @@ void FootClass::Spring_Cell_Tags(void)
 /// <param name="select">Whether the survivors should be selected.</param>
 void FootClass::Generate_Survivors(TechnoClass * source, bool forced, bool no_crew, bool select)
 {
-	bool cargo_ejected = false;
-	FacingType facings[] = {
-		FACING_N,
-		FACING_NE,
-		FACING_E,
-		FACING_SE,
-		FACING_S,
-		FACING_SW,
-		FACING_W,
-		FACING_NW
-	};
-	int i = 0;
+	bool cargo_ejected = false;	
+	int facing = 0;
 
 	while (Cargo.Is_Something_Attached()) {
 		FootClass * object = Cargo.Detach_Object();
 
 		if (object == NULL) break;
-
-		FacingType facing = facings[i];
-		if (!forced && !IsToExplode && Place_Survivor(object, facing, select, object->Strength, false, true)) {
+		
+		if (!forced && !IsToExplode && Place_Survivor(object, (FacingType)facing, select, object->Strength, false, true)) {
 			cargo_ejected = true;
 		} else {
 			object->Record_The_Kill(source);
 			delete object;
 		}
 
-		i++;
+		facing++;
 
-		if (i > std::size(facings)) {
-			i = 0;
+		if (facing == FACING_COUNT) {
+			facing = 0;
 		}
 	}
 
@@ -4878,16 +4867,16 @@ void FootClass::Generate_Survivors(TechnoClass * source, bool forced, bool no_cr
 			if (crew_type) {
 				InfantryClass * infantry = new InfantryClass(crew_type, House);
 				int strength = Random_Pick(5, (int)infantry->TClass->MaxStrength / 2);
-				if (!Place_Survivor(infantry, facings[i], select, strength, true, false)) {
+				if (!Place_Survivor(infantry, (FacingType)facing, select, strength, true, false)) {
 					delete infantry;
 					break;
 				}
+			}
 
-				i++;
+			facing++;
 
-				if (i > std::size(facings)) {
-					i = 0;
-				}
+			if (facing == FACING_COUNT) {
+				facing = 0;
 			}
 		}
 	}

@@ -88,7 +88,7 @@ Each passenger killed with a vehicle transport, or with an aircraft transport sh
 
 A vehicle whose artwork sets [`DeathFrames`](/keys/deathframes/) becomes a wreck when it is destroyed, and releases no passengers. Passengers still aboard when the wreck is removed are removed with it.
 
-An empty crewed transport can produce crew when it is destroyed. If one or more passengers escape, the transport produces no crew in that destruction. [`CrewEscape`](/keys/crewescape/) sets the roll and [`CrewCount`](/keys/crewcount/) sets the number. A transport taken by a vehicle thief still [releases the thief](/systems/capture/#stealing-a-vehicle).
+A crewed vehicle transport, or a grounded aircraft transport, can produce crew when it is destroyed if no passenger escapes. If one or more passengers escape, the transport produces no crew in that destruction. [`CrewEscape`](/keys/crewescape/) sets the roll and [`CrewCount`](/keys/crewcount/) sets the number. A transport taken by a vehicle thief [releases the thief](/systems/capture/#stealing-a-vehicle) only when no passenger escapes.
 
 ## Showing the hold
 

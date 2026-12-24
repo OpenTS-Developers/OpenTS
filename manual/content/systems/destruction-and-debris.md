@@ -217,7 +217,7 @@ A forced kill of a [`Cyborg=yes`](/keys/cyborg/) soldier always removes it, what
 
 The soldier stays on the map to play three of those deaths: the gun death, the explosion death, and the burning death of a `Doggie=yes` type. When a gun or explosion death finishes, a soldier that is not `Doggie=yes` leaves a corpse from [`DeadBodies`](/keys/deadbodies/). Every other death removes the soldier at once and leaves an animation in its place, or nothing.
 
-An aircraft plays one entry of its [`Explosion`](/keys/explosion/) list where it was hit, or of its `ScrapExplosion` list with `ScrapMetal` on. A kill by the firestorm warhead plays seven to nine firestorm particle systems instead. An aircraft on the ground is then removed at once.
+An aircraft plays one entry of its [`Explosion`](/keys/explosion/) list where it was hit, or of its `ScrapExplosion` list with `ScrapMetal` on. A kill by the firestorm warhead plays seven to nine firestorm particle systems instead. An aircraft on the ground releases passengers that can enter its cell before it is removed. If no passenger escapes, a `Crewed=yes` aircraft can release crew through [`CrewEscape`](/keys/crewescape/), with [`CrewCount`](/keys/crewcount/) setting the count. A grounded stolen aircraft with no escaping passenger returns its hijacker instead.
 
 An aircraft in the air falls instead. Its passengers are killed, and it falls faster and faster until it reaches the ground. There it explodes with a fixed 1000 points of area damage through [`C4Warhead`](/keys/c4warhead/), credited to no one. The crash plays a combat explosion animation sized to that figure, with a lighting flash when `C4Warhead` is `Bright=yes`, and the aircraft is removed. Its wreckage and its `Explosion` entry appear where it was hit, not where it crashes.
 
@@ -236,7 +236,7 @@ The table lists what can remain after each kind of object dies, besides the Tibe
 | Marks laid by the object itself | No | The central mark on a structure at least 2×2, and footprint marks on a delayed removal | No | No |
 | Fire animations | Only from a `Flamer=yes` or `Scorch=yes` animation | Up to two per footprint cell | Only from a `Flamer=yes` or `Scorch=yes` animation | Only from a `Flamer=yes` or `Scorch=yes` animation |
 | A corpse | No | No | After a gun or explosion death, except on a `Doggie=yes` type | No |
-| Soldiers who walk away | Passengers who can get out, and the type's crew on the crew roll or the hijacker who stole it; none from a wreck | Up to five, twice that on a delayed removal | No | No |
+| Soldiers who walk away | Passengers who can get out, and the type's crew on the crew roll or the hijacker who stole it; none from a wreck | Up to five, twice that on a delayed removal | No | Passengers who can get out, and the type's crew on the crew roll or the hijacker who stole it when grounded and no passenger escapes; none from an aircraft in the air |
 | Tiberium | A harvester's load, when it is `Explodes=yes` or has the explodes ability | Whatever it was storing | No | No |
 
 A terrain object, such as a tree, leaves nothing standing. When one is destroyed, it starts to crumble and is removed from the map in the same step, so the crumble is never seen. A [`SpawnsTiberium=yes`](/keys/spawnstiberium/) tree skips the crumble. It explodes with 100 points of damage through `C4Warhead` and can set off [the Tiberium in its cell](/systems/tiberium/#damage).
