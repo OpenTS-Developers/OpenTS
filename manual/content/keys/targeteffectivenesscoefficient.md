@@ -7,7 +7,7 @@ when_omitted:
   note: Takes the value of TargetEffectivenessCoefficientDefault in [General], which is itself 0 when that key is absent too.
 ---
 
-The coefficient multiplies how badly a candidate target could hurt the object that is choosing. That measure is the [`Verses`](/keys/verses/) value of the candidate's warhead against the chooser's [armor class](/reference/enums/armor/), as a fraction, so `100%` counts as `1`. The warhead is the one on the weapon the candidate would use against the chooser. A candidate with no such weapon, or whose weapon has no warhead, adds nothing to this term.
+The coefficient multiplies how badly a candidate target could hurt the object that is choosing. That measure is the [`Verses`](/keys/verses/) value of the candidate's warhead against the chooser's [armor class](/reference/enums/armor/), multiplied by that warhead's [modifier for the kind of object](/systems/warheads/#modifiers-by-kind-of-object). It is a fraction, so `100%` counts as `1`. The warhead is the one on the weapon the candidate would use against the chooser. A candidate with no such weapon, or whose weapon has no warhead, adds nothing to this term.
 
 The coefficient comes from the type of the object doing the choosing, never from the candidate's type.
 

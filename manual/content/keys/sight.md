@@ -17,6 +17,6 @@ MoveToShroud=yes
 
 A vehicle, infantryman or structure with no sight range reveals nothing. For them, `Sight=0` leaves no range unless the type gives that rank a positive [`VeteranSight`](/keys/veteransight/#scope-aircrafttype) or [`EliteSight`](/keys/elitesight/). Aircraft differ: a landed aircraft always reveals a radius of one cell, and an airborne aircraft with no sight range lifts only the fog, within [`AircraftFogReveal`](/keys/aircraftfogreveal/) cells, while fog of war is on. [Who looks, and when](/systems/map-visibility/#who-looks-and-when) covers the aircraft cases in full.
 
-`Sight=` is the base range. Rookies and below-rookie objects use it; a type can replace it for promoted objects, as [Sight range](/systems/map-visibility/#sight-range) describes. Every look reaches at most ten cells.
+`Sight=` is the base range. Rookies and below-rookie objects use it; a type can replace it for promoted objects, as [Sight range](/systems/map-visibility/#sight-range) describes.
 
 Out of weapon range, a human player's object fights back only when the attacker is within the range for its rank plus half a cell. [Retaliation](/systems/target-selection/#retaliation) gives the rule.

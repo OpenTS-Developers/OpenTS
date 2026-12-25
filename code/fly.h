@@ -104,6 +104,7 @@ class FlyLocomotionClass : public LocomotionClass
 		void Tumble(void);
 		bool Needs_To_Land(void);
 		bool Is_Locked_To_Straight_Flight(void);
+		bool Should_Continue_Strafe_Pass() const;
 
 	private:
 		/*

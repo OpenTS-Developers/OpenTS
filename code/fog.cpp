@@ -24,6 +24,7 @@
 #include "convert.h"
 #include "coord.h"
 #include "crc.h"
+#include "depthshape.h"
 #include "draw.h"
 #include "globals.h"
 #include "goptions.h"
@@ -398,18 +399,16 @@ void Draw_Fogged_Objects(Rect const & rect)
 						int zadjust = type->NormalZAdjust;
 
 						Point2D shapepoint = drawpoint;
-						int height = drawpoint.Y + shape->Get_Height() / 2;
+						int height = drawpoint.Y + (shape != NULL ? shape->Get_Height() / 2 : 0);
 						Rect shapeclip = cliprect;
 						if (shapeclip.Height > height) {
 							shapeclip.Height = height;
 						}
 
-						Point2D zdrawpoint(144, 172);
+						Point2D zdrawpoint = BUILDING_DEPTH_NORTH_CORNER;
 						zdrawpoint += type->ZShapePointMove;
 						Point2D zsizeoffset(type->Width() * CELL_LEPTON - CELL_LEPTON, type->Height() * CELL_LEPTON - CELL_LEPTON);
 						zdrawpoint -= TacticalMap->Coord_To_Pixel_Absolute(zsizeoffset);
-
-						ShapeSet const * zshapefile = (ShapeSet const *)BuildingTypeClass::BuildingZShape;
 
 						int zlepton = -TacticalMap->Z_Lepton_To_Pixel(((Coord)*position).Z);
 						int brightness = Map[(Coord)*position].Brightness + type->ExtraLight;
@@ -419,12 +418,12 @@ void Draw_Fogged_Objects(Rect const & rect)
 						}
 						ConvertClass * drawconvert = type->IsTerrainPalette ? cellptr->Drawer : converter;
 
-						if (shapeclip.Height > 0) {
+						if (shape != NULL && shapeclip.Height > 0) {
 							if (heightadjust) {
 								Draw_Shape(*LogicalSurface, *drawconvert, shape, shapenum, shapepoint, shapeclip, ShapeFlags_Type(SHAPE_CENTER|SHAPE_WIN_REL|SHAPE_ALPHA|SHAPE_ZWRITE), NULL, zlepton - 2, ZGRAD_GROUND, brightness);
 								Draw_Shape(*LogicalSurface, *drawconvert, shape, shapenum + shape->Get_Count() / 2, shapepoint, shapeclip, ShapeFlags_Type(SHAPE_DARKEN|SHAPE_CENTER|SHAPE_WIN_REL|SHAPE_ALPHA|SHAPE_ZWRITE), NULL, zlepton - 2, ZGRAD_GROUND, NORMAL_LIGHT);
 							} else {
-								Draw_Shape(*LogicalSurface, *drawconvert, shape, shapenum, shapepoint, shapeclip, ShapeFlags_Type(SHAPE_CENTER|SHAPE_WIN_REL|SHAPE_ALPHA|SHAPE_ZWRITE), NULL, zlepton + zadjust - 2, ZGRAD_90DEG, brightness, zshapefile, 0, zdrawpoint);
+								Draw_Shape(*LogicalSurface, *drawconvert, shape, shapenum, shapepoint, shapeclip, ShapeFlags_Type(SHAPE_CENTER|SHAPE_WIN_REL|SHAPE_ALPHA|SHAPE_ZWRITE), NULL, zlepton + zadjust - 2, ZGRAD_90DEG, brightness, &BuildingDepthShape, zdrawpoint);
 								Draw_Shape(*LogicalSurface, *drawconvert, shape, shapenum + shape->Get_Count() / 2, shapepoint, shapeclip, ShapeFlags_Type(SHAPE_DARKEN|SHAPE_CENTER|SHAPE_WIN_REL|SHAPE_ALPHA|SHAPE_ZWRITE), NULL, zlepton - 2, ZGRAD_GROUND, NORMAL_LIGHT);
 							}
 						}

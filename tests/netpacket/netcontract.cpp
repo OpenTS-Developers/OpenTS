@@ -34,6 +34,8 @@ using Bytes = std::vector<std::byte>;
 using VariableDataType = decltype(std::declval<EventClass>().Data.Variable);
 using NetworkReportType = decltype(std::declval<EventClass>().Data.NetworkReport);
 using AbandonCountType = decltype(std::declval<EventClass>().Data.AbandonCount);
+using SpecificType = decltype(std::declval<EventClass>().Data.Specific);
+using PlaceType = decltype(std::declval<EventClass>().Data.Place);
 
 constexpr int Sender = 3;
 constexpr int PacketFrame = 120;
@@ -303,7 +305,8 @@ TEST_CASE("the inherited events keep their numbers, and the new ones append afte
 	CHECK(EventClass::GRANT_CONTROL == 38);
 	CHECK(EventClass::CHAT_PROOF == 39);
 	CHECK(EventClass::SELECTED == 40);
-	CHECK(EventClass::LAST_EVENT == 41);
+	CHECK(EventClass::UNDEPLOY == 41);
+	CHECK(EventClass::LAST_EVENT == 42);
 }
 
 
@@ -313,7 +316,7 @@ TEST_CASE("the appended events have their payload sizes and diagnostic names")
 	CHECK(sizeof(NetworkReportType) == 6u);
 	CHECK(std::string(EventClass::EventNames[EventClass::NETWORK_REPORT]) == "NETWORK_REPORT");
 	CHECK(EventClass::EventLength[EventClass::ABANDON_COUNT] == sizeof(AbandonCountType));
-	CHECK(sizeof(AbandonCountType) == 12u);
+	CHECK(sizeof(AbandonCountType) == 13u);
 	CHECK(std::string(EventClass::EventNames[EventClass::ABANDON_COUNT]) == "ABANDON_COUNT");
 	CHECK_MESSAGE(EventClass::EventLength[EventClass::GRANT_CONTROL] == sizeof(int), "GRANT_CONTROL carries one house index");
 	CHECK(std::string(EventClass::EventNames[EventClass::GRANT_CONTROL]) == "GRANT_CONTROL");
@@ -322,6 +325,27 @@ TEST_CASE("the appended events have their payload sizes and diagnostic names")
 	CHECK_MESSAGE(EventClass::EventLength[EventClass::SELECTED] == EventClass::EventLength[EventClass::IDLE],
 		"SELECTED has one object, as IDLE does");
 	CHECK(std::string(EventClass::EventNames[EventClass::SELECTED]) == "SELECTED");
+	CHECK(EventClass::EventLength[EventClass::UNDEPLOY] == EventClass::EventLength[EventClass::IDLE]);
+	CHECK(std::string(EventClass::EventNames[EventClass::UNDEPLOY]) == "UNDEPLOY");
+}
+
+
+TEST_CASE("the production events carry a one-byte category after their earlier fields")
+{
+	CHECK(sizeof(SpecificType) == 9u);
+	CHECK(offsetof(SpecificType, Category) == 8u);
+	CHECK(sizeof(std::declval<SpecificType>().Category) == 1u);
+	CHECK(EventClass::EventLength[EventClass::PRODUCE] == sizeof(SpecificType));
+	CHECK(EventClass::EventLength[EventClass::SUSPEND] == sizeof(SpecificType));
+	CHECK(EventClass::EventLength[EventClass::ABANDON] == sizeof(SpecificType));
+
+	CHECK(offsetof(AbandonCountType, Category) == 12u);
+	CHECK(sizeof(std::declval<AbandonCountType>().Category) == 1u);
+
+	CHECK(sizeof(PlaceType) == 9u);
+	CHECK(offsetof(PlaceType, Category) == 8u);
+	CHECK(sizeof(std::declval<PlaceType>().Category) == 1u);
+	CHECK(EventClass::EventLength[EventClass::PLACE] == sizeof(PlaceType));
 }
 
 
@@ -937,9 +961,15 @@ TEST_CASE("a kick vote is the matched member's, and must name another current me
 }
 
 
-TEST_CASE("the global packet keeps its wire size")
+TEST_CASE("the global packet keeps its wire size and fits through a CnCNet V3 tunnel")
 {
-	CHECK(sizeof(GlobalPacketType) == 1036u);
+	CHECK(sizeof(GlobalPacketType) == 999u);
+
+	Bytes const packet = Connection_Packet(NetAdmission::GLOBAL_HEADER_SIZE,
+		static_cast<std::uint8_t>(NetAdmission::PacketCode::DATA_ACK), sizeof(GlobalPacketType));
+	Bytes const datagram = Datagram(packet);
+	constexpr std::size_t tunnel_headers = 4 + 8;
+	CHECK(datagram.size() + tunnel_headers <= 1024u);
 }
 
 

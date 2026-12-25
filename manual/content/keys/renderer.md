@@ -17,10 +17,10 @@ The number selects the graphics interface the game asks for when it starts. It e
 | `3` | Vulkan |
 | `4` | OpenGL |
 
-A value outside this range is treated as `0`. Direct3D 11 requires feature level 11.0 or higher. OpenGL requires version 4.3 or higher.
+A value outside this range is treated as `0`. Direct3D 11 needs a graphics card with feature level 11.0 or higher; on an older card it draws through Microsoft's software renderer instead, which runs on the processor and is slower. OpenGL requires version 4.3 or higher.
 
 The [debug log](/using/debug-logging/) names the interface that started. Check it to confirm that a requested interface is in use.
 
-If the game cannot start drawing, it reports that it is unable to set the video mode and closes. Set `Renderer` back to `0` in the settings file to undo a value that causes this.
+If no graphics interface starts, the game reports that it could not start Direct3D, Vulkan or OpenGL and closes. If the game cannot start drawing for another reason, it reports that it is unable to set the video mode and closes. Set `Renderer` back to `0` in the settings file to undo a value that causes this.
 
 A change takes effect at the next launch.

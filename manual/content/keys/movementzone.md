@@ -14,7 +14,7 @@ For each [movement zone](/reference/enums/movement-zone/) class, the engine divi
 Two automatic decisions compare zones directly without plotting a route:
 
 - The [base defense call-up](/systems/base-attacked/#which-objects-qualify) drops a candidate whose destination is not in the same zone as the damaged object.
-- [Target selection](/systems/target-selection/#why-a-candidate-is-rejected) rejects a candidate in a different zone. It skips this test in a range scan and when the scanning object is a structure or an aircraft.
+- [Target selection](/systems/target-selection/#why-a-candidate-is-rejected) rejects a candidate in a different zone. It skips this test in a range scan and when the scanning object is a structure or an aircraft, and [`TargetZoneScan`](/keys/targetzonescan/) can relax it.
 
 Both use the class named by the type that moves or scans, never the other object's class.
 

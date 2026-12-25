@@ -872,16 +872,16 @@ namespace WorldDominationTour
 			class Anim : public MSAnim {
 				public:
 					Anim(Voices *voices);
-					virtual ~Anim(void);
+					virtual ~Anim(void) override;
 
-					virtual void Set_Active(bool active);
-					virtual void Pause(void);
-					virtual void Resume(void);
-					virtual bool Advance(Surface * surface, Rect & rect);
-					virtual void Redraw(Surface * surface, Rect const * rect=NULL);
-					virtual Rect Get_Rect(void) const;
-					virtual bool Has_Finished(void) const;
-					virtual void Restore(Rect const & rect);
+					virtual void Set_Active(bool active) override;
+					virtual void Pause(void) override;
+					virtual void Resume(void) override;
+					virtual bool Advance(Surface * surface, Rect & rect) override;
+					virtual void Redraw(Surface * surface, Rect const * rect=NULL) override;
+					virtual Rect Get_Rect(void) const override;
+					virtual bool Has_Finished(void) const override;
+					virtual void Restore(Rect const & rect) override;
 
 				public:
 					/*
@@ -1036,7 +1036,7 @@ namespace WorldDominationTour
 
 		public:
 			Selection(Campaign *campaign, bool vq_anim);
-			~Selection(void);
+			~Selection(void) override;
 
 			void Set_Long_Description(void);
 			Territory * Pick_Territory(void);

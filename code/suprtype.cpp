@@ -225,7 +225,7 @@ bool SuperWeaponTypeClass::Read_INI(CCINIClass const & ini)
 
 		CameoSortOrder = ini.Get_Int(IniName, "CameoSortOrder", CameoSortOrder);
 
-		float recharge = ini.Get_Float(IniName, "RechargeTime");
+		double recharge = ini.Get_Float(IniName, "RechargeTime");
 		if (recharge != 0.0) {
 			RechargeTime = recharge * TICKS_PER_MINUTE;
 		}

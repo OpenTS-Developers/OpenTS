@@ -95,6 +95,7 @@
           "required": ["id", "kind", "index", "editor_name", "editor_description", "need", "parameters", "status", "attaches_to", "ini_example"],
           "properties": {
             "id": true, "kind": { "const": "trigger-event" }, "index": true,
+            "engine_id": { "type": "string", "pattern": "^TEVENT_[A-Z0-9_]+$" },
             "editor_name": true, "editor_description": true, "need": true,
             "parameters": true, "status": true,
             "attaches_to": { "type": ["string", "null"] },

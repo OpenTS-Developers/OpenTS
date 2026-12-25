@@ -40,7 +40,7 @@ A cell of the block is swept only when its ground lies within 384 [leptons](/glo
 - it is not an [`InvisibleInGame=yes`](/keys/invisibleingame/) structure;
 - it is not an ally.
 
-Each target is stung for the `Primary` weapon's [`Damage`](/keys/damage/#scope-weapontype) multiplied by the warhead's [`Verses`](/keys/verses/) entry for the target's armor and rounded down, credited to the jellyfish. [The damage calculation](/systems/warheads/#what-the-target-loses) for a target at the point of impact then runs on that figure, so the `Verses` entry applies a second time. A `50%` entry therefore leaves a quarter of the damage. A sting that the first multiplication rounds down to zero, such as one against a `0%` entry, does no damage. No projectile is created.
+Each target is stung for the `Primary` weapon's [`Damage`](/keys/damage/#scope-weapontype) multiplied by the warhead's [`Verses`](/keys/verses/) entry for the target's armor and rounded down, credited to the jellyfish. [The damage calculation](/systems/warheads/#what-the-target-loses) for a target at the point of impact then runs on that figure, so the `Verses` entry applies a second time. A `50%` entry therefore leaves a quarter of the damage. The warhead's [modifier for the kind of object](/systems/warheads/#modifiers-by-kind-of-object) applies once, in the second calculation. A sting that the first multiplication rounds down to zero, such as one against a `0%` entry, does no damage. No projectile is created.
 
 A structure is stung once for each of its cells inside the block.
 

@@ -60,19 +60,8 @@ char const * SpeedName[SPEED_COUNT] = {
 	"Winged",
 	"Float",
 	"Amphibious",
-	"Creep"
-};
-
-
-/***************************************************************************
-**	These are the text names for the various armor types a unit may possess.
-*/
-char const * const ArmorName[ARMOR_COUNT] = {
-	"none",
-	"wood",
-	"light",
-	"heavy",
-	"concrete"
+	"Creep",
+	"FloatBeach"
 };
 
 

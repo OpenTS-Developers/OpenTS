@@ -189,13 +189,13 @@ class MultiplayerLoadOptionsClass : public LoadOptionsClass
 
 		MultiplayerLoadOptionsClass(void);
 
-		virtual bool Load_File(const char * file_name);
-		virtual bool Read_File(FileEntryClass * entry, WIN32_FIND_DATAA * ff);
+		virtual bool Load_File(const char * file_name) override;
+		virtual bool Read_File(FileEntryClass * entry, WIN32_FIND_DATAA * ff) override;
 
 		char const * Picked_File(void) const {return(Picked);}
 
 	protected:
-		virtual std::size_t Scan_Limit(void) const {return(LIST_LIMIT);}
+		virtual std::size_t Scan_Limit(void) const override {return(LIST_LIMIT);}
 
 	private:
 		char Picked[32];

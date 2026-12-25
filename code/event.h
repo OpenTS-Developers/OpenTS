@@ -33,6 +33,7 @@
 #pragma once
 
 #include "coord.h"
+#include "prodqueue.h"
 #include "special.h"
 #include "target.h"
 
@@ -114,6 +115,7 @@ class EventClass
 			GRANT_CONTROL,		// Grant or withdraw shared control of the sender's units.
 			CHAT_PROOF,			// A chat line's fingerprint. Reserved: nothing sends it, and executing it changes nothing.
 			SELECTED,			// The owner selected the object, which springs its tag's "selected by player" event.
+			UNDEPLOY,			// Undeploy a building.
 
 			LAST_EVENT,			// one past the last event
 		};
@@ -189,15 +191,18 @@ class EventClass
 			struct {
 				RTTIType		Type;
 				int			ID;
+				std::uint8_t	Category;	// A ProdCategoryType.
 			} Specific;
 			struct {
 				RTTIType		Type;
 				int			ID;
 				int			Count;	// How many to abandon, the one in progress last.
+				std::uint8_t	Category;	// A ProdCategoryType.
 			} AbandonCount;
 			struct {
 				RTTIType		Type;
 				xCell			Where;
+				std::uint8_t	Category;	// A ProdCategoryType.
 			} Place;
 			struct {
 				int			ID;
@@ -274,9 +279,9 @@ class EventClass
 
 		EventClass(int index, TargetClass src, MissionType mission, TargetClass target, TargetClass destination, SpeedType speed, MPHType maxspeed);
 
-		EventClass(int index, unsigned char type, RTTIType object, int id);
-		EventClass(int index, unsigned char type, RTTIType object, int id, int count);
-		EventClass(int index, unsigned char type, RTTIType object, Cell const & cell);
+		EventClass(int index, unsigned char type, ProductionQueueType queue, int id);
+		EventClass(int index, unsigned char type, ProductionQueueType queue, int id, int count);
+		EventClass(int index, unsigned char type, ProductionQueueType queue, Cell const & cell);
 		EventClass(int index, unsigned char type, int id, Cell const & cell);
 		EventClass(int index, AnimType anim, HousesType owner, Coord const & coord);
 		EventClass(int index, unsigned char type, void *ptr, unsigned int size);
@@ -319,6 +324,8 @@ class EventClass
 			AllianceNotAllowed,
 			InvalidGrantHouse,
 			ControlGrantNotAllowed,
+			InvalidProductionCategory,
+			UndeployNotAllowed,
 			Count,
 		};
 
@@ -380,5 +387,6 @@ class EventClass
 		void Execute_NETWORK_REPORT(void);
 		void Execute_GRANT_CONTROL(void);
 		void Execute_SELECTED(void);
+		void Execute_UNDEPLOY(void);
 };
 #pragma pack(pop)

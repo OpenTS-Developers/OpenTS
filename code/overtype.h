@@ -163,7 +163,7 @@ class OverlayTypeClass: public ObjectTypeClass
 
 		//----------------------------------------------------------
 		OverlayTypeClass(char const * ininame = NULL);
-		~OverlayTypeClass(void);
+		~OverlayTypeClass(void) override;
 
 		virtual ClassID Class_ID(void) const override;
 

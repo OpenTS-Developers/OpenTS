@@ -26,6 +26,7 @@
 #include "mzone.hh"
 #include "pip.hh"
 #include "speed.hh"
+#include "tzonescan.hh"
 
 class VoxelAnimTypeClass;
 class UnitTypeClass;
@@ -45,7 +46,10 @@ class TechnoTypeClass : public ObjectTypeClass
 	public:
 
 		enum {
-			WEAPON_SLOT_COUNT = 3
+			WEAPON_SLOT_COUNT = 3,
+
+			// Slot 2 is the elite form of slot 0, so an object fires from slots 0 and 1 only.
+			FIRING_SLOT_COUNT = 2
 		};
 
 		/*
@@ -248,6 +252,9 @@ class TechnoTypeClass : public ObjectTypeClass
 		*/
 		LEPTON ThreatRange;
 
+		// The team member with the highest rating leads its team.
+		int LeadershipRating;
+
 		/*
 		 * This is the greatest number of pieces of debris this object may throw off as it is
 		 * destroyed. If zero, then it leaves no debris behind at all.
@@ -276,6 +283,10 @@ class TechnoTypeClass : public ObjectTypeClass
 		 * Whether this object carries units as well as infantry.
 		 */
 		bool IsVehicleTransport;
+
+		// Sounds this transport plays when a passenger boards it or unloads from it.
+		VocType EnterTransportSound;
+		VocType LeaveTransportSound;
 
 		/*
 		**	Most objects have the ability to reveal the terrain around themselves.
@@ -502,6 +513,12 @@ class TechnoTypeClass : public ObjectTypeClass
 		 */
 		std::optional<bool> IsImmuneToEMP;
 
+		// The production category ProductionCategory= names, if set.
+		std::optional<ProdCategoryType> ProductionCategory;
+
+		// TargetZoneScan=: which targets outside its movement zone the object considers when it searches without a range limit.
+		TargetZoneScanType TargetZoneScan;
+
 		/*
 		 * If this object mends itself while it stands on tiberium, then this flag will be
 		 * true. It recovers a repair step at the interval given by the TiberiumHeal rule, and
@@ -579,6 +596,7 @@ class TechnoTypeClass : public ObjectTypeClass
 		**	cloaked object?
 		*/
 		bool IsScanner;
+		int SensorsSight;
 
 		/*
 		**	If this object is always given its proper name rather than a generic
@@ -619,6 +637,9 @@ class TechnoTypeClass : public ObjectTypeClass
 		**	Is the unit capable of cloaking?  Only Stealth Tank can do so now.
 		*/
 		bool IsCloakable;
+
+		// Underwater=: an object of this type that is not in the air and not fully uncloaked is submerged.
+		bool IsUnderwater;
 
 		/*
 		**	Can this object self heal? Mammoth tanks from C&C had this feature.
@@ -763,6 +784,9 @@ class TechnoTypeClass : public ObjectTypeClass
 		 */
 		int EliteSightRange;
 
+		// A positive value overrides the global reload interval in minutes.
+		double ReloadRate;
+
 		//--------------------------------------------------------------------
 		TechnoTypeClass(char const * ininame, SpeedType speed);
 		virtual ~TechnoTypeClass() override;
@@ -773,6 +797,7 @@ class TechnoTypeClass : public ObjectTypeClass
 		virtual void Compute_CRC(CRCEngine & crc) const override;
 		bool Is_Two_Shooter(void) const;
 		virtual bool Is_Immune_To_EMP(void) const;
+		virtual ProductionQueueType Production_Queue(void) const override;
 		virtual bool Legal_Placement(Cell const & pos, HouseClass * house) const;
 		virtual int Raw_Cost(void) const;
 		int Max_Passengers(void) const {return(MaxPassengers);}
@@ -790,6 +815,7 @@ class TechnoTypeClass : public ObjectTypeClass
 		virtual int Max_Pips(void) const override;
 		bool In_Range(Coord const & coord, AbstractClass * target, WeaponTypeClass * weapon) const;
 		virtual bool Read_INI(CCINIClass const & ini) override;
+		double Get_Reload_Rate() const;
 
 		WeaponDataStruct const * Get_Weapon(int which) const;
 		void Set_Weapon(WeaponDataStruct const & weapon, int which);

@@ -125,7 +125,34 @@ static const struct {
 	{"Credits below...","Triggers when the house (for this trigger) credit total is below this specified amount."},
 	{"Paralyzed", "Triggers when a object is paralyzed under EMP effect or web."},
 	{"Enemy In Spotlight... (repeating)", "Triggers when an enemy unit enters the spotlight cast by the attached building. Unlike the other spotlight event, this one is re-tested every time the trigger is polled instead of staying satisfied once it has fired."},
-	{"Limped", "Triggers when a object has been limped by a limpet drone."}
+	{"Limped", "Triggers when a object has been limped by a limpet drone."},
+	{"Compare Global with Constant", "A Vinifera event that OpenTS does not implement."},
+	{"Compare Global with Global", "A Vinifera event that OpenTS does not implement."},
+	{"Compare Global with Local", "A Vinifera event that OpenTS does not implement."},
+	{"Global equals Constant", "A Vinifera event that OpenTS does not implement."},
+	{"Global equals Global", "A Vinifera event that OpenTS does not implement."},
+	{"Global equals Local", "A Vinifera event that OpenTS does not implement."},
+	{"Global greater than Constant", "A Vinifera event that OpenTS does not implement."},
+	{"Global greater than Global", "A Vinifera event that OpenTS does not implement."},
+	{"Global greater than Local", "A Vinifera event that OpenTS does not implement."},
+	{"Global less than Constant", "A Vinifera event that OpenTS does not implement."},
+	{"Global less than Global", "A Vinifera event that OpenTS does not implement."},
+	{"Global less than Local", "A Vinifera event that OpenTS does not implement."},
+	{"Compare Local with Constant", "A Vinifera event that OpenTS does not implement."},
+	{"Compare Local with Global", "A Vinifera event that OpenTS does not implement."},
+	{"Compare Local with Local", "A Vinifera event that OpenTS does not implement."},
+	{"Local equals Constant", "A Vinifera event that OpenTS does not implement."},
+	{"Local equals Global", "A Vinifera event that OpenTS does not implement."},
+	{"Local equals Local", "A Vinifera event that OpenTS does not implement."},
+	{"Local greater than Constant", "A Vinifera event that OpenTS does not implement."},
+	{"Local greater than Global", "A Vinifera event that OpenTS does not implement."},
+	{"Local greater than Local", "A Vinifera event that OpenTS does not implement."},
+	{"Local less than Constant", "A Vinifera event that OpenTS does not implement."},
+	{"Local less than Global", "A Vinifera event that OpenTS does not implement."},
+	{"Local less than Local", "A Vinifera event that OpenTS does not implement."},
+	{"Building does not exist", "Triggers when the house has no buildings of the specified type."},
+	{"Destroyed, Units, Naval...", "Triggers when all naval units of the specified house have been destroyed. A vehicle is naval when its movement zone is Water or WaterBeach."},
+	{"Destroyed, Units, Land...", "Triggers when all land units of the specified house have been destroyed. Land units are infantry and every vehicle that is not naval."}
 };
 #endif
 
@@ -376,6 +403,11 @@ bool TEventClass::operator () (TEventType event, HouseClass const * house, Objec
 				tripped = true;
 				break;
 
+			case TEVENT_BUILDING_NOT_EXISTS:
+				if (house->ABQuantity.Value(Data.Structure) != 0) return(false);
+				tripped = true;
+				break;
+
 			/*
 			**	Verify that the structure has been built.
 			*/
@@ -458,6 +490,14 @@ bool TEventClass::operator () (TEventType event, HouseClass const * house, Objec
 			*/
 			case TEVENT_UNITS_DESTROYED:
 				if (house->CurUnits > 0 || house->CurInfantry > 0) return(false);
+				break;
+
+			case TEVENT_NAVAL_UNITS_DESTROYED:
+				if (house->CurNaval > 0) return(false);
+				break;
+
+			case TEVENT_LAND_UNITS_DESTROYED:
+				if (house->CurLand() > 0 || house->CurInfantry > 0) return(false);
 				break;
 
 			/*
@@ -575,6 +615,8 @@ NeedType Event_Needs(TEventType event)
 		case TEVENT_HOUSE_DISCOVERED:
 		case TEVENT_BUILDINGS_DESTROYED:
 		case TEVENT_UNITS_DESTROYED:
+		case TEVENT_NAVAL_UNITS_DESTROYED:
+		case TEVENT_LAND_UNITS_DESTROYED:
 		case TEVENT_ALL_DESTROYED:
 		case TEVENT_LOW_POWER:
 		case TEVENT_ATTACKED_BY:
@@ -600,6 +642,7 @@ NeedType Event_Needs(TEventType event)
 			return(NEED_LOCAL);
 
 		case TEVENT_BUILDING_EXISTS:
+		case TEVENT_BUILDING_NOT_EXISTS:
 		case TEVENT_BUILD:
 			return(NEED_STRUCTURE);
 
@@ -760,6 +803,7 @@ AttachType Attaches_To(TEventType event)
 		case TEVENT_LOW_POWER:
 		case TEVENT_EVAC_CIVILIAN:
 		case TEVENT_BUILDING_EXISTS:
+		case TEVENT_BUILDING_NOT_EXISTS:
 		case TEVENT_BUILD:
 		case TEVENT_BUILD_UNIT:
 		case TEVENT_BUILD_INFANTRY:
@@ -768,6 +812,8 @@ AttachType Attaches_To(TEventType event)
 		case TEVENT_BUILDINGS_DESTROYED:
 		case TEVENT_NBUILDINGS_DESTROYED:
 		case TEVENT_UNITS_DESTROYED:
+		case TEVENT_NAVAL_UNITS_DESTROYED:
+		case TEVENT_LAND_UNITS_DESTROYED:
 		case TEVENT_NUNITS_DESTROYED:
 		case TEVENT_ALL_DESTROYED:
 		case TEVENT_HOUSE_DISCOVERED:

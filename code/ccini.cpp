@@ -83,6 +83,7 @@
 #include "_source.h"
 #include "_theater.h"
 #include "airctype.h"
+#include "armortype.h"
 #include "builtype.h"
 #include "category.h"
 #include "conquer.h"
@@ -93,6 +94,7 @@
 #include "incdec.h"
 #include "infatype.h"
 #include "movie.h"
+#include "prodqueue.h"
 #include "scheme.h"
 #include "shapipe.h"
 #include "side.h"
@@ -886,8 +888,71 @@ const char * _mzones[MZONE_COUNT] = {
 	"Subterannean",
 	"Infantry",
 	"InfantryDestroyer",
-	"Fly"
+	"Fly",
+	"Water",
+	"WaterBeach"
 };
+
+
+/// <summary>
+/// Returns the category of the list that the entry names, or the default when the entry is
+/// absent or names no category.
+/// </summary>
+ProdCategoryType CCINIClass::Get_ProdCategoryType(char const * section, char const * entry, ProdCategoryType defvalue, ProductionCategoryList const & categories) const
+{
+	ProdCategoryType const category = categories.Find(Get_String(section, entry));
+	return((category != PRODCAT_NONE) ? category : defvalue);
+}
+
+
+/// <summary>
+/// Fetches an AttackController= value: Auto, Hover, Shuffle or Strafe, in any letter case.
+/// Returns defvalue when the entry is missing or has another value, and logs the latter.
+/// </summary>
+AttackControllerType CCINIClass::Get_AttackControllerType(char const * section, char const * entry, AttackControllerType defvalue) const
+{
+	static char const * const _names[ATTACKCTRL_COUNT] = {
+		"Auto",
+		"Hover",
+		"Shuffle",
+		"Strafe",
+	};
+
+	std::string const value = Get_String(section, entry);
+	if (value.empty()) {
+		return(defvalue);
+	}
+	for (int index = 0; index < ARRAY_SIZE(_names); index++) {
+		if (!strcmpi(value.c_str(), _names[index])) {
+			return(AttackControllerType)(index);
+		}
+	}
+	DebugString("[%s] %s is set to \"%s\", which is no attack controller; ignored.\n", section, entry, value.c_str());
+	return(defvalue);
+}
+
+
+/// <summary>
+/// Fetches a TargetZoneScan= value: Same, InRange or Any, in any letter case. Returns defvalue
+/// when the entry is missing or has another value.
+/// </summary>
+TargetZoneScanType CCINIClass::Get_TargetZoneScanType(char const * section, char const * entry, TargetZoneScanType defvalue) const
+{
+	static char const * const _names[TZST_COUNT] = {
+		"Same",
+		"InRange",
+		"Any",
+	};
+	char buffer[32];
+
+	Get_String(section, entry, "", buffer, sizeof(buffer));
+	for (int index = 0; index < ARRAY_SIZE(_names); index++) {
+		if (!strcmpi(buffer, _names[index])) {
+			return(TargetZoneScanType)(index);
+		}
+	}
+	return(defvalue);
+}
 
 
 /// <summary>
@@ -1121,10 +1186,16 @@ bool CCINIClass::Put_Owners(char const * section, char const * entry, int value)
  *=============================================================================================*/
 ArmorType CCINIClass::Get_ArmorType(char const * section, char const * entry, ArmorType defvalue) const
 {
-	char buffer[128];
-
-	Get_String(section, entry, ArmorName[defvalue], buffer, sizeof(buffer));
-	return(Armor_From_Name(buffer));
+	std::string const name = Get_String(section, entry);
+	if (name.empty()) {
+		return(defvalue);
+	}
+	ArmorType const armor = ArmorTypeClass::From_Name(name.c_str());
+	if (armor == ARMOR_INVALID) {
+		DebugString("[%s] %s=%s is not an armor; using none.\n", section, entry, name.c_str());
+		return(ARMOR_NONE);
+	}
+	return(armor);
 }
 
 
@@ -1148,7 +1219,7 @@ ArmorType CCINIClass::Get_ArmorType(char const * section, char const * entry, Ar
  *=============================================================================================*/
 bool CCINIClass::Put_ArmorType(char const * section, char const * entry, ArmorType value)
 {
-	return(Put_String(section, entry, ArmorName[value]));
+	return(Put_String(section, entry, ArmorTypes[value]->Name()));
 }
 
 

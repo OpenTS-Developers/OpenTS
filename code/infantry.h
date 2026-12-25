@@ -177,6 +177,8 @@ class InfantryClass : public FootClass
 		virtual BulletClass * Fire_At(AbstractClass * target, int which) override;
 		virtual ResultType Take_Damage(int & damage, int distance, WarheadTypeClass const * warhead, TechnoClass * source=0, bool forced=false, bool=false) override;
 		virtual FireErrorType Can_Fire(AbstractClass * target, int which) const override;
+		virtual bool Engages_Without_Firing(AbstractClass const * target) const override;
+		MissionType Mission_Instead_Of_Attack(AbstractClass const * target) const;
 		virtual void Assign_Target(AbstractClass *) override;
 		virtual void Set_Occupy_Bit(Coord const & coord) override;
 		virtual void Clear_Occupy_Bit(Coord const & coord) override;
@@ -241,6 +243,7 @@ class InfantryClass : public FootClass
 		virtual void Stop_Movement_Animation(void) override;
 		bool Is_JumpJet(void) const;
 		bool Should_JumpJet_Fly(Cell const & from, Cell const & to);
+		virtual bool Can_Deploy_Now(void) const override;
 
 		/*
 		**	Translation table to convert facing into infantry shape number. This special

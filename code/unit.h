@@ -181,6 +181,7 @@ class UnitClass : public FootClass
 		virtual int Get_Max_Speed(void) const override;
 		bool Is_Route_Broken(Cell const & from, Cell const & to) const;
 		AbstractClass * Plan_Route(AbstractClass const & object) const;
+		virtual bool Can_Deploy_Now(void) const override;
 
 		/*
 		**	Object entry and exit from the game system.
@@ -243,6 +244,9 @@ class UnitClass : public FootClass
 		void Tunnel_AI(void);
 		void Visceroid_AI(void);
 		void Jellyfish_AI(void);
+		void Start_Sinking(bool destroyed);
+		virtual bool Can_Sense(void) const override;
+		void Change_Type(UnitTypeClass * type);
 
 		/*
 		**	Scenario and debug support.

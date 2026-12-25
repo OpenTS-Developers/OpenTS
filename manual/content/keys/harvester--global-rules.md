@@ -13,6 +13,7 @@ A computer house whose [`IQ`](/keys/iq/) is at least this value builds harvester
 - its `IQ` is at least this value;
 - it has not been marked [short of Tiberium](/systems/tiberium/#finding-a-patch);
 - it owns fewer harvesters than its refineries multiplied by a difficulty factor;
+- it owns a factory for the harvester's production slot that has finished its [buildup](/systems/production/#buildup) and is not being sold;
 - the harvester type's [`TechLevel`](/keys/techlevel/#scope-aircrafttype) is within the house's tech level.
 
 The difficulty factor is `1` in a campaign game and for a house in the `[Difficult]` difficulty slot, and `2` for every other house. A computer house therefore normally keeps two harvesters per refinery, and one where the factor is `1`.

@@ -586,3 +586,13 @@ char const * Backend_Renderer_Name(void)
 	}
 	return(bgfx::getRendererName(bgfx::getRendererType()));
 }
+
+
+/// <summary>
+/// Reports whether bgfx started its null renderer, which shows nothing. bgfx starts it
+/// when none of the graphics APIs it supports works on this machine.
+/// </summary>
+bool Backend_Renderer_Is_Null(void)
+{
+	return(_Initialized && bgfx::getRendererType() == bgfx::RendererType::Noop);
+}

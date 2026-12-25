@@ -601,7 +601,7 @@ bool DriveLocomotionClass::Process(void)
 	}
 
 	if (Is_Moving_Now() && (Frame % 10) == 0) {
-		if (!LinkedTo->IsOnBridge && LinkedTo->Get_Cell_Ptr()->Land_Type() == LAND_WATER) {
+		if (!LinkedTo->IsOnBridge && !LinkedTo->TClass->IsUnderwater && LinkedTo->Get_Cell_Ptr()->Land_Type() == LAND_WATER) {
 			if (Rule->Wake != NULL) {
 				new AnimClass(Rule->Wake, LinkedTo->PositionCoord);
 			}
@@ -941,7 +941,7 @@ bool DriveLocomotionClass::While_Moving(bool just_started)
 			Cell c = tube->Exit;
 			HeadToCoord = c.As_Coord();
 			LinkedTo->Advance_Path(1);
-			LinkedTo->CurrentTube = tubenum;
+			LinkedTo->Set_Tube(tubenum);
 			LinkedTo->CurrentTubeDir = FACING_FIRST;
 			LinkedTo->LastTubeCoord = Map[Adjacent_Cell((Cell)tube->Enter, tube->Dirs[0])].Cell_Coord();
 			int current_height = Map.Get_Height_GL(LinkedTo->PositionCoord);
@@ -1531,12 +1531,6 @@ bool DriveLocomotionClass::Start_Of_Move(bool & stop_processing, bool retry, boo
 
 	int cell_height = Map[(Coord const &)LinkedTo->PositionCoord].Height + (LinkedTo->IsOnBridge ? BRIDGE_CELL_HEIGHT : 0);
 
-	/*
-	 * If this move crosses a bridge transition, force a full scan next process.
-	 */
-	if (LinkedTo->IsOnBridge ^ Map[Adjacent_Cell(LinkedTo->PositionCoord, facing)].IsUnderBridge) {
-		LinkedTo->IsPlanningToLook = true;
-	}
 	if (!LinkedTo->Is_Ready_To_Move()) {
 		return(true);
 	}
@@ -1919,7 +1913,6 @@ bool DriveLocomotionClass::Start_Of_Move(bool & stop_processing, bool retry, boo
 
 			} else {
 				LinkedTo->Advance_Path(2);
-				LinkedTo->IsPlanningToLook = true;
 			}
 		} else {
 			LinkedTo->Advance_Path(1);

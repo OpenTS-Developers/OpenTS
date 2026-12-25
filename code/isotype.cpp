@@ -627,6 +627,20 @@ void IsometricTileTypeClass::Init_Drawers(void)
 }
 
 
+// Returns a copy the caller frees with delete [], or NULL when the file is missing or empty.
+static ShapeSet * Load_Owned_Shape(char const * name)
+{
+	CCFileClass file(name);
+	int size = file.Is_Available() ? file.Size() : 0;
+	if (size <= 0) {
+		return(NULL);
+	}
+	char * data = new char[size];
+	file.Read(data, size);
+	return((ShapeSet *)data);
+}
+
+
 /// <summary>
 /// Reads the tile control file for a theater.
 /// This routine builds the isometric tile type heap from scratch: it loads the theater
@@ -652,13 +666,11 @@ void IsometricTileTypeClass::Read_Control_File(TheaterType theater, bool from_cc
 
 	memset(ShadowCasterTiles, 0, sizeof(ShadowCasterTiles));
 
-	CCFileClass cshadow("C_SHADOW.SHP");
 	if (CellShadowShapes) {
 		delete [] ((char *)CellShadowShapes);
 		CellShadowShapes = NULL;
 	}
-	CellShadowShapes = (ShapeSet *)new char[cshadow.Size()];
-	cshadow.Read(CellShadowShapes, cshadow.Size());
+	CellShadowShapes = Load_Owned_Shape("C_SHADOW.SHP");
 
 	if (TileInsertTypes.Count() != 0) {
 		for (i = TileInsertTypes.Count() - 1; i >= 0; --i) {
@@ -674,28 +686,11 @@ void IsometricTileTypeClass::Read_Control_File(TheaterType theater, bool from_cc
 		}
 	}
 
-	char slopzname[_MAX_PATH];
-	sprintf(slopzname, "SLOP01Z.%s", data.Suffix.c_str());
-	CCFileClass slopz(slopzname);
-
-	SlopeZShapes[0] = (ShapeSet *)new char[slopz.Size()];
-	slopz.Read(SlopeZShapes[0], slopz.Size());
-
-	// Index five is the digit of the "SLOP01Z" literal above.
-	slopzname[5] = '2';
-	slopz.Set_Name(slopzname);
-	SlopeZShapes[1] = (ShapeSet *)new char[slopz.Size()];
-	slopz.Read(SlopeZShapes[1], slopz.Size());
-
-	slopzname[5] = '3';
-	slopz.Set_Name(slopzname);
-	SlopeZShapes[2] = (ShapeSet *)new char[slopz.Size()];
-	slopz.Read(SlopeZShapes[2], slopz.Size());
-
-	slopzname[5] = '4';
-	slopz.Set_Name(slopzname);
-	SlopeZShapes[3] = (ShapeSet *)new char[slopz.Size()];
-	slopz.Read(SlopeZShapes[3], slopz.Size());
+	for (i = 0; i < ARRAY_SIZE(SlopeZShapes); i++) {
+		char slopzname[_MAX_PATH];
+		sprintf(slopzname, "SLOP0%dZ.%s", i + 1, data.Suffix.c_str());
+		SlopeZShapes[i] = Load_Owned_Shape(slopzname);
+	}
 
 	while (IsometricTileTypes.Count() != 0) {
 		delete IsometricTileTypes[0];

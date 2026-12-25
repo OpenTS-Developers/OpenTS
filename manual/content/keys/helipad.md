@@ -7,11 +7,11 @@ when_omitted:
   value: "no"
 ---
 
-An allied aircraft may dock with a `Helipad=yes` structure. The pad refuses any other kind of object. Like every docking structure, it refuses while it is being built or sold, switched off, or already serving another object. On a structure that also sets [`UnitRepair=yes`](/keys/unitrepair/), the repair bay's docking rules decide instead.
+A helipad accepts allied aircraft once construction and the buildup animation finish. A pad that is switched off or being sold refuses aircraft. If the structure also sets [`UnitRepair=yes`](/keys/unitrepair/), the depot's [docking rules](/systems/repair/#docking) take precedence.
 
 A plain pad neither repairs a docked aircraft nor restores its ammunition. Repair comes from `UnitRepair=`, and ammunition from [`UnitReload=`](/keys/unitreload/). The stock pads set `UnitReload=yes`.
 
-A player's aircraft ordered onto a pad docks there only while the pad is free, meaning it is in radio contact with nothing and carries no cargo. An aircraft heading for a pad that is already taken looks for another free structure of a type its [`Dock=`](/keys/dock/) lists. If it finds none, it lands at a clear landing spot instead. An empty carryall ordered into a pad lands at ground level.
+The enter cursor appears even over a busy pad as long as it carries no cargo. If the pad is already in radio contact with another object, the aircraft looks for a free pad of a type listed in [`Dock=`](/keys/dock/). If it finds none, it looks for a clear landing spot. An empty carryall ordered onto a pad lands at ground level.
 
 A [`FreeUnit=`](/keys/freeunit/) aircraft handed out by a pad stays docked on it.
 

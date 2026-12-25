@@ -15,6 +15,11 @@ source_files:
   - code/vocini.cpp
   - code/spawnerconfig.cpp
   - code/scenario.cpp
+  - code/house.cpp
+  - code/techno.cpp
+  - code/weapon.cpp
+  - code/warhead.cpp
+  - code/bullet.cpp
 related:
   - type: using
     id: configuration-files
@@ -46,7 +51,15 @@ The tables list features that OpenTS implements differently from Vinifera or wil
 | A side whose section leaves out its power plants or hunter-seeker | Set [`RegularPowerPlant`](/keys/regularpowerplant/), [`AdvancedPowerPlant`](/keys/advancedpowerplant/), [`PowerTurbine`](/keys/powerturbine/) and [`HunterSeeker`](/keys/hunterseeker/#scope-side) in that side's section, unless it is the first side and its name contains `GDI` or the second side and its name does not. Vinifera gives a side whose name contains `GDI`, in capitals, the GDI plants and hunter-seeker from `[General]`, and every other side the Nod ones. OpenTS gives the GDI ones to the first side in `[Sides]`, the Nod ones to the second, and none to the rest. |
 | `BuildOffAlly` under `[MultiplayerDefaults]`, or `EligibleForAllyBuilding` on a structure type | Not read. Vinifera lets a player build next to an ally's construction yards, and next to other structure types only with `EligibleForAllyBuilding=yes`. OpenTS lets any of the ally's structures count. Set [`BuildOffAllyAnyStructure=no`](/keys/buildoffallyanystructure/) to keep construction yards only. The launch file's [`BuildOffAlly`](/formats/spawn-ini/#the-options-every-house-plays-under) turns the feature on. |
 | `AutoDeployMCV` under `[MultiplayerDefaults]` | Not read. Set `AutoDeployMCV=yes` in the launch file's [`[Settings]`](/formats/spawn-ini/#the-options-every-house-plays-under) instead. Unlike Vinifera's key, it also deploys the computer houses' base units, and it works in a match that starts with more than one unit. |
+| `Torpedo=yes` on a projectile | Not read. Set [`Level=yes`](/keys/level/#scope-bullettype) on the projectile, with [`AG=no`](/keys/ag/) and [`AN=yes`](/keys/an/). Its weapon then fires at targets on water and beaches, where Vinifera's fires only at targets on cells whose land type is `Water`. A level projectile explodes over the first cell whose land type is neither `Water` nor `Beach`, where Vinifera's explodes over the first cell whose land type is not `Water`. Unlike Vinifera's, it does not snap onto a bridge that blocks it, and with a nonzero [`ROT`](/keys/rot/#scope-bullettype) it does not explode on an enemy object it passes. |
+| `AINavalYardAdjacency` under `[AI]` | Lower it if the computer's shipyards should stay as close to its construction yards as before. Vinifera accepts a single water site near the base center only when it lies within this many cells of a construction yard. OpenTS tries every site within this many cells of any structure the house owns, so a shipyard can end up farther from the yards. See [Water-bound structures](/systems/ai-base-building/#water-bound-structures). |
 | `ImmuneToEMP=no` on a type with `IsCoreDefender=yes` | Remove the line to keep the type immune. Vinifera keeps a core defender immune whatever this key says, while OpenTS reads `no` as [vulnerable](/keys/immunetoemp/). |
+| A map or later rules file that changes a warhead's value for `heavy` to or from `0%` | Set [`Organic=`](/keys/organic/) on the warhead if infantry using it should keep looking for the same kinds of target. Vinifera decides from the first file that has the warhead's section, while OpenTS decides from the final value. |
+| `ForceFire=no` for an armor class, with `PassiveAcquire` or `Retaliate` at `yes` | No edit needed. In OpenTS, a weapon that [may not fire](/keys/forcefire/#scope-warheadtype) at a class is also never used to pick or answer it. |
+| `PassiveAcquire=no` on the warhead of only one of an object's two weapons | Check the result. OpenTS follows the [weapon the object would use](/keys/passiveacquire/#scope-warheadtype) in every scan, while Vinifera's main scan checks the primary weapon. |
+| `InfantryModifier`, `VehicleModifier`, `AircraftModifier` or `BuildingModifier` on a warhead | Check how armed objects behave. Vinifera uses these keys for damage and to choose between two weapons. OpenTS also uses them to choose targets and rate the computer's base defenses, and an object whose weapon has `0%` against its attacker does not retaliate. Damage can also differ by a point, because OpenTS rounds once after [both multipliers](/systems/warheads/#modifiers-by-kind-of-object), while Vinifera rounds after each. |
+| `Suicide=yes` on a weapon | Give the firer's type [`Explodes=yes`](/keys/explodes/#scope-aircrafttype), and the weapon a `Range` inside the blast's radius, if the firer should still damage its target. Vinifera fires the weapon as the firer dies, so the shot deals the weapon's damage. OpenTS destroys the firer without firing, so only its death blast can damage anything, at a strength set by the firer's type. See [`Suicide`](/keys/suicide/#scope-weapontype). |
+| `DecloakToFire=no` on an infantry, vehicle, aircraft or structure type | Move it to the section of each weapon the type should fire while hidden. OpenTS reads [`DecloakToFire`](/keys/decloaktofire/) on weapons, as Red Alert 2 does, and ignores it on a type. |
 
 ## AI.INI
 
@@ -55,6 +68,8 @@ The tables list features that OpenTS implements differently from Vinifera or wil
 | An AI trigger's side field, other than `0` | Replace it with the position in `[Sides]`, counted from one, of the side that the intended country belongs to. Vinifera reads the field as a country's position in `[Houses]`, also counted from one; the two agree when every country has the same position in `[Houses]` as its side has in `[Sides]`. A trigger can no longer be limited to one country of a side that has several. See [AI triggers](/mapping/ai-triggers/). |
 
 ## Campaigns and maps
+
+Keep event 80, [Building does not exist](/mapping/events/tevent-building-does-not-exist/), and its building type number if the type has the same position in `[BuildingTypes]`.
 
 | In the Vinifera file | Change for OpenTS |
 | --- | --- |

@@ -16,6 +16,7 @@
 #include "techtype.h"
 
 #include "aircraft.hh"
+#include "attackctrl.hh"
 
 
 /****************************************************************************
@@ -53,6 +54,12 @@ class AircraftTypeClass : public TechnoTypeClass
 		**	Can this aircraft land?  If it can land it is presumed to be controllable by the player.
 		*/
 		bool IsLandable;
+
+		// Zero and negative values select the default salvo size for the attack style.
+		int Salvo;
+
+		// AttackController=: how the aircraft attacks.
+		AttackControllerType AttackController;
 
 		AircraftTypeClass(char const * ininame = NULL);
 		virtual ~AircraftTypeClass(void) override;

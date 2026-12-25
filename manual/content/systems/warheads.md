@@ -3,12 +3,16 @@ title: Warheads and damage
 summary: "How a blast chooses the objects it damages, how much strength each one loses, and what else the blast does to the ground."
 category: weapons-projectiles
 keys:
+  - AffectsAllies
+  - AircraftModifier
   - AmmoCrateDamage
   - AnimList
   - Armor
   - AtomDamage
+  - BaseArmor
   - BridgeStrength
   - Bright
+  - BuildingModifier
   - ChainReaction
   - CollapseChance
   - Conventional
@@ -23,6 +27,7 @@ keys:
   - HarvesterUnit
   - Immune
   - Inert
+  - InfantryModifier
   - InfDeath
   - InvisibleInGame
   - IonImmune
@@ -33,15 +38,18 @@ keys:
   - LimpetFactor
   - MaxDamage
   - MinDamage
+  - Modifier
   - Particle
   - ProneDamage
   - Rocker
   - Sparky
   - SplashList
   - Spread
+  - TerrainModifier
   - Tiberium
   - TiberiumExplosive
   - TypeImmune
+  - VehicleModifier
   - Veinhole
   - Verses
   - VeteranArmor
@@ -86,7 +94,7 @@ ProneDamage=50%                ; what reaches an infantryman lying down
 AnimList=MYBANG16,MYBANG24     ; example AnimTypes
 ```
 
-`Verses` lists five percentages in a fixed order, one for each [armor class](/reference/enums/armor/) an object type can have. The warhead above deals its whole figure to an unarmored target and a fifth of it to a concrete one. The values are examples.
+`Verses` lists percentages in a fixed order, one for each [armor class](/reference/enums/armor/) an object type can have. A mod can [add classes](/formats/rules-registries/#armor-types), which follow the five shown here. The warhead above deals its whole figure to an unarmored target and a fifth of it to a concrete one. The values are examples.
 
 Three warhead settings replace blast damage entirely:
 
@@ -153,23 +161,50 @@ Every candidate receives the same raw figure and then reduces it separately, so 
 5. **Minimum of one.** If steps 3 and 4 left less than one point, the figure becomes one point. Armor multipliers cannot reduce a hit to nothing.
 6. **Type immunity.** An object whose type is [`TypeImmune=yes`](/keys/typeimmune/) takes no damage from a credited attacker of the same type owned by the same house.
 7. **Object immunity.** An object whose type is [`Immune=yes`](/keys/immune/#scope-aircrafttype) takes no damage. Neither does an object already at zero strength.
-8. **Armor table.** The figure is multiplied by the warhead's [`Verses`](/keys/verses/) entry for the target's [`Armor=`](/keys/armor/#scope-aircrafttype) class and rounded down. A result of zero becomes one point, unless [`MinDamage`](/keys/mindamage/) is `0` or less, when it stays zero.
+8. **Armor table.** The figure is multiplied by the warhead's [`Verses`](/keys/verses/) entry for the target's [`Armor=`](/keys/armor/#scope-aircrafttype) class, then by its [modifier for the kind of object](#modifiers-by-kind-of-object), and rounded down once. A class the warhead gives no entry uses its [`BaseArmor`](/keys/basearmor/) or [`Modifier`](/keys/modifier/). A result of zero becomes one point, unless [`MinDamage`](/keys/mindamage/) is `0` or less, when it stays zero.
 9. **Distance.** The result is divided by the number of distance steps between the blast and the target, as [the next section](#how-distance-thins-the-damage) explains.
 10. **`MinDamage` floor.** When the target is fewer than four distance steps away, the result is raised to at least [`MinDamage`](/keys/mindamage/).
 11. **`MaxDamage` ceiling.** The result is capped at [`MaxDamage`](/keys/maxdamage/). The cap applies to each object separately, not to the blast as a whole.
 12. **Strength lost.** The result is taken off the target's strength, but never more than the strength it had. A killing blow therefore counts only the strength the target had left.
 
+Steps 8 and 10 use the warhead's own [`MinDamage`](/keys/mindamage/#scope-warheadtype) when it is zero or higher. An omitted or negative value uses the [global floor](/keys/mindamage/#scope-global-rules) from `[CombatDamage]`.
+
 Steps 3 to 6 apply only to vehicles, infantry, aircraft and structures, so a tree or a veinhole monster skips them.
 
 A tree takes no damage at all unless the warhead is [`Wood=yes`](/keys/wood/).
 
-A blast never deals forced damage. The engine deals forced damage directly, for example when a C4 charge destroys a structure. Forced damage skips step 1 and steps 3 to 11, so of the numbered steps only the web of step 2 and step 12 apply. It still does nothing to an object already at zero strength. Refusals that belong to a particular kind of object also still apply, such as a tree's need for a `Wood=yes` warhead and a harvester's protection under the harvester truce.
+A blast never deals forced damage. The engine deals forced damage directly, for example when a C4 charge destroys a structure. Forced damage skips step 1 and steps 3 to 11, so of the numbered steps only the web of step 2 and step 12 apply. It still does nothing to an object already at zero strength or to one protected by the [warhead's alliance filter](#damage-from-an-allied-source). Refusals that belong to a particular kind of object also still apply, such as a tree's need for a `Wood=yes` warhead and a harvester's protection under the harvester truce.
 
 Unforced damage with no warhead, or any unforced damage in a scenario with [`Inert=yes`](/keys/inert/), does nothing, because step 8 gives zero. An ordinary blast in either case damages nothing and has none of the ground effects below. A [wide-area blast](#the-wide-area-blast) in an `Inert=yes` scenario can still crater the ground at its center.
 
-:::caution[`Verses=0%` is not immunity]
-While `MinDamage` is above zero, a result that rounds down to zero at step 8 becomes one point, so no `Verses` percentage can take a positive figure below one point. A warhead with `0%` against an armor class still deals `MinDamage` to targets of that class near the blast. It stops harming them only from the fourth distance step outward, where the single point divided by the step count rounds down to zero. Small raw figures are barely changed by the table for the same reason: at a raw figure of `1`, every percentage below `200%` gives one point. To make an object type take no damage, set `Immune=yes` on it. With `MinDamage=0`, a `0%` entry does protect its armor class, and small raw figures round down to zero.
+:::caution[What a `0%` `Verses` entry does]
+A `0%` entry leaves damage at zero when the floor in force is zero or lower. With a positive floor, step 8 gives one point. At fewer than four distance steps, the game raises the result to the floor, then applies `MaxDamage`. At four or more distance steps, the one point divides down to zero.
 :::
+
+### Modifiers by kind of object
+
+A warhead can deal more or less damage to one kind of object, whatever its armor class:
+
+| Key | Applies to |
+| --- | --- |
+| [`InfantryModifier`](/keys/infantrymodifier/) | Infantry |
+| [`VehicleModifier`](/keys/vehiclemodifier/) | Vehicles |
+| [`AircraftModifier`](/keys/aircraftmodifier/) | Aircraft |
+| [`BuildingModifier`](/keys/buildingmodifier/) | Structures, including deployed vehicles |
+| [`TerrainModifier`](/keys/terrainmodifier/) | Terrain objects, such as trees |
+
+Each is `100%` unless set. Damage to a wall or a veinhole monster has no such modifier. A hit of 100 points on a vehicle, with a `Verses` entry of `40%` and `VehicleModifier=150%`, comes to 60 points before the distance step.
+
+The modifier multiplies the `Verses` entry in these decisions too:
+
+- [Which weapon an object uses](/systems/target-selection/#which-weapon-the-score-assumes) against a target.
+- [Which target it prefers](/systems/target-selection/#the-threat-score), for both sides' warheads. Most scans [do not rank ground targets](/systems/target-selection/#picking-the-winner), so this mainly affects whole-map scans.
+- Whether it [retaliates](/systems/target-selection/#retaliation) or is [called back to defend a base](/systems/base-attacked/#which-objects-qualify). At `0%` it does neither, as with a `0%` `Verses` entry. [A damaged structure](/systems/target-selection/#a-damaged-building) that returns fire checks neither value.
+- How the computer rates [base defenses](/systems/ai-base-building/#defense-values).
+
+A `0%` modifier behaves as a `0%` `Verses` entry does in the damage steps above, so a positive floor still lets close targets take damage. It does not forbid an attack; [`ForceFire`](/keys/forcefire/#scope-warheadtype) does that for an armor class. It also does not make a warhead [organic](/keys/organic/).
+
+Healing and forced damage ignore these keys.
 
 ### How distance thins the damage
 
@@ -196,9 +231,17 @@ At the default `Spread=1`, damage halves 6 leptons from the impact, about a fort
 At `Spread=0` the distance is divided by two instead of by three times `Spread`, so damage thins one and a half times as fast as at `Spread=1`. A negative `Spread` does turn thinning off. Every target within the blast's reach takes the full armor-adjusted figure, raised to `MinDamage` if it is lower.
 :::
 
+### Damage from an allied source
+
+With [`AffectsAllies=no`](/keys/affectsallies/), a hit cannot change the strength of a structure, vehicle, infantryman or aircraft owned by the source's house or a house it considers an ally. The source is the object credited with the hit, such as the firer. If GDI alone declares an alliance with Nod, GDI's warhead spares Nod and Nod's warhead can still damage GDI.
+
+The same filter applies to healing and forced damage. A hit with no source or no warhead skips this check. Tiberium chain reactions and ion cannon blasts have no credited source.
+
+A blast can still [affect the ground and walls](#what-one-blast-does-besides-damage). A [`Webby=yes`](/keys/webby/) warhead still webs allied infantry.
+
 ## Healing
 
-A weapon with a negative [`Damage=`](/keys/damage/#scope-weapontype) heals. A healing figure skips every reduction above: the prone fraction, the armor multipliers, veteran armor, type immunity, the armor table, distance thinning, `MinDamage` and `MaxDamage`. The target regains the whole figure, up to its type's maximum strength, if it meets **all of:**
+A weapon with a negative [`Damage=`](/keys/damage/#scope-weapontype) heals. A healing figure skips every reduction above: the prone fraction, the armor multipliers, veteran armor, type immunity, the armor table, distance thinning, `MinDamage` and `MaxDamage`. The target regains the whole figure, up to its type's maximum strength, if it passes the [warhead's alliance filter](#damage-from-an-allied-source) and meets **all of:**
 
 - it is less than 8 leptons from the blast, a thirty-second of a cell, so a healing shot repairs only what it hits and nothing beside it;
 - it is not `Immune=yes`;
@@ -206,7 +249,7 @@ A weapon with a negative [`Damage=`](/keys/damage/#scope-weapontype) heals. A he
 
 No trigger event springs from a heal, and the healed object does not fire back at the healer.
 
-Healing also clears every [limpet](/keys/limpetfactor/) mark from a vehicle, infantryman, aircraft or structure. This happens to every such object the blast reached within one and a half cells, before the 8-lepton and immunity tests. A healing blast therefore strips limpet marks from everything around it but repairs only what it hits.
+A healing blast clears every [limpet](/keys/limpetfactor/) mark from each vehicle, infantryman, aircraft or structure it reaches within one and a half cells, provided the target passes the alliance filter. The marks clear before the 8-lepton and immunity tests.
 
 ## What one blast does besides damage
 

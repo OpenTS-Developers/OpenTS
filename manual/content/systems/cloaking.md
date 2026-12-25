@@ -12,6 +12,7 @@ keys:
   - CloakRadiusInCells
   - CloakSound
   - CloakStop
+  - DecloakToFire
   - HasRadialIndicator
   - Invisible
   - InvisibleInGame
@@ -19,7 +20,9 @@ keys:
   - RadialColor
   - SensorArray
   - Sensors
+  - SensorsSight
   - UncloakSound
+  - Underwater
 related:
   - type: system
     id: emp-pulse
@@ -31,7 +34,7 @@ related:
 
 A hidden object is out of sight for other houses, and they cannot target it. An object hides by itself when it is cloakable, or because a cloaking field of its house covers the cell it stands on.
 
-Other houses get it back in two different ways. Detectors, and events such as firing or taking damage, end the cloak, so every house sees the object again. Sensor coverage leaves the cloak in place: the sensing house may see and shoot the object, and it stays hidden from everyone else.
+Other houses get it back in two different ways. Detectors, and events such as firing most weapons or taking damage, end the cloak, so every house sees the object again. Sensor coverage leaves the cloak in place: the sensing house may see and shoot the object, and it stays hidden from everyone else.
 
 ## Composing the settings
 
@@ -92,7 +95,7 @@ Any of the following refuses the attempt:
 
 - the object is already hidden, or is part way through either fade;
 - its weapon is still reloading;
-- its target is within range of its primary weapon;
+- its target is within range of the [weapon it would fire at that target](/systems/target-selection/#weapon-range);
 - the [`CloakDelay`](/keys/cloakdelay/) countdown is still running;
 - for a structure, a [`Sensors=yes`](/keys/sensors/) object stands within one cell of its footprint, and that object's owner does not consider the structure allied.
 
@@ -106,11 +109,13 @@ When a computer-owned vehicle finishes hiding, it scatters, so it does not stay 
 
 Attackers lose the object as a target when it starts to hide, and any that picked it up again lose it when it finishes. Two kinds of attacker keep it: one that belongs to the same house, and one whose house senses the cell the object stands on.
 
+Projectiles in flight toward the object lose it at the same two moments, whatever their firer's house senses. A projectile whose type is [`AS=yes`](/keys/as/) keeps an object whose type is [`Underwater=yes`](/keys/underwater/), and a homing one keeps steering at it; [steered flight](/systems/projectile-flight/#steered-flight) says what a projectile does once it has lost its target.
+
 ### Losing a cloak
 
 Each event below ends the cloak and starts the full fade back into view:
 
-- **Firing:** an object that is not fully visible cannot fire. When it tries to, it uncloaks and does not fire. An aircraft is the exception: it may fire during either fade, and uncloaks only when it tries to fire while fully hidden.
+- **Firing:** an object that is not fully visible cannot fire a [`DecloakToFire=yes`](/keys/decloaktofire/) weapon, which is every weapon that leaves the key out. When it tries to, it uncloaks and does not fire. An aircraft is the exception: it may fire such a weapon during either fade, and uncloaks only when it tries to fire while fully hidden. A `DecloakToFire=no` weapon fires in every state and leaves the cloak as it is. The test covers only the weapon the object chose. A second weapon fired in the same volley and the later shots of an aircraft's strafing run are not tested, and a refused `SAM=yes` structure waits without uncloaking; [`DecloakToFire`](/keys/decloaktofire/) gives the details.
 - **Being hit:** any hit that does not destroy the object, including a heal and a hit its armor reduces to nothing.
 - **Crushing:** a vehicle that crushes anything.
 - **Planting a demolition charge:** an infantryman that plants one on a structure.
@@ -141,8 +146,6 @@ Destroying, selling or capturing the generator removes the whole field in a sing
 
 Fields of one house may overlap. A cell stays covered while any of the house's generators covers it, so a field that collapses or is removed leaves the cells its neighbors cover in place.
 
-On the frame a field finishes growing, every operational [`SensorArray=yes`](/keys/sensorarray/) structure, whatever its house, marks its cells if it has not marked them yet.
-
 ### What a field covers
 
 Cover is marked per house, and a generator marks only its owner's. A vehicle, infantryman or aircraft on a covered cell hides only when the cell is covered for its house. A structure of the generator's house hides when its center cell is covered, even without `Cloakable=yes`. It drops the cloak again when the field retreats past that cell.
@@ -163,31 +166,39 @@ Every field is drawn on a square grid centered on its generator, and cells outsi
 
 [`Sensors=yes`](/keys/sensors/) makes an object force nearby hidden objects out of their cloak. It uses the two tests listed under [losing a cloak](#losing-a-cloak): the one for vehicles, infantry and aircraft and the one for structures. Both apply only when the detector's owner does not consider the hidden object's house allied. The hidden object's owner may consider the detector allied, and detection still happens.
 
-Neither test marks a cell as sensed. A detector lets its house see or target nothing that is still hidden; it only ends cloaks in the cells around it. Every InfantryType sets the flag unless its section sets `Sensors=no`.
+Neither test marks a cell as sensed. Every InfantryType sets the flag unless its section sets `Sensors=no`.
+
+### Sensor coverage
+
+A positive [`SensorsSight`](/keys/sensorssight/) lets the owner sense every cell closer than that many cells to the object's center cell. The boundary itself is excluded. At a radius of 5, a cell 3 across and 4 down is exactly 5 cells away and stays outside coverage.
+
+Infantry, vehicles and aircraft start sensing when placed on the map. Coverage follows them from cell to cell, even while flying. A disabled vehicle keeps sensing during an [EM pulse](/systems/emp-pulse/). A vehicle deployed as a structure uses the structure's settings and power rules.
+
+A passenger stops sensing until unloaded. A vehicle or soldier in a map tunnel stops sensing until it exits. A burrowing vehicle stops sensing when it leaves the surface and resumes when it starts to emerge. A destroyed object stops sensing even if its wreck remains. Capture transfers a mobile sensor's coverage to the new owner.
+
+Sensors of the same house can overlap. A cell stays sensed until the last sensor of that house leaves it. A sensor belonging to another house gives no coverage to the first house.
 
 ### Sensor arrays
 
-A [`SensorArray=yes`](/keys/sensorarray/) structure marks as sensed every cell whose distance from it is less than [`CloakRadiusInCells`](/keys/cloakradiusincells/). This is the same key that sizes a cloak generator's field, but an array's coverage is not cut off by the square grid a field is drawn on.
+A [`SensorArray=yes`](/keys/sensorarray/) structure uses [`CloakRadiusInCells`](/keys/cloakradiusincells/) for detection if `SensorsSight` is absent, zero or negative. The square that limits a cloak generator's field does not limit sensing.
 
-The array marks its cells when it first opens, in a single frame, and only if it is operational at that moment. An array that is not operational when it opens marks nothing until a cloaking field next finishes growing while the array is operational.
+A sensor array, or any structure with a positive `SensorsSight`, senses only while it is [operational](/systems/power/#defenses), from the moment it first opens. Switching it off, stunning it or a power shortfall that takes it out of service ends its coverage, and coverage returns when the structure is operational again.
 
-Coverage is lifted when the array is taken off the map. Capturing an array moves its coverage: the old owner stops sensing the array's cells, and the new owner senses them at once if the array is operational. A power shortfall never lifts coverage.
-
-Arrays of one house may overlap. A cell stays sensed while any of the house's arrays covers it, so taking one array away leaves the cells the others cover in place.
+A structure stops sensing when removed from the map. After capture, an operational structure senses for its new owner.
 
 ### What sensing changes
 
-A house that senses the cell an object stands on treats that object as though it were not hidden:
+A house that senses a cloaked enemy can target it without ending its cloak. The [target kind](/systems/target-selection/#target-kinds) still limits which weapons can hit it. Only a weapon with an [`AS=yes`](/keys/as/) projectile can hit a submerged submarine.
 
-- its threat scans and its weapons accept the object as a target;
-- the object is drawn shadowy instead of not at all;
-- an attacker keeps it as a target when it hides, and a vehicle, infantryman or aircraft keeps it as a destination;
-- the local player can click on it, read its tooltip, and get an action cursor over it;
-- it is plotted on the radar.
+- The cloak no longer prevents a threat scan from picking the object or a weapon from firing at it.
+- The player sees a shadowy outline.
+- An attacker can keep the object as a target when it hides, and a vehicle, soldier or aircraft can keep it as a destination.
+- The player can click the object, read its tooltip and get an action cursor over it.
+- The object can appear [on the radar](#on-the-radar).
 
 When the local player senses the cell of an object traveling below ground, the object's condition indicator is drawn even while it is not selected. A tunneling vehicle therefore shows a health bar on the map.
 
-None of this changes the object's cloak. It is still hidden from every other house, and being sensed never makes it reappear.
+Other houses still need their own coverage to sense the object.
 
 ### Jumpjet overflight
 
@@ -197,12 +208,12 @@ The sweep tests no ownership. A jumpjet reveals its house's objects and its alli
 
 ## Targeting a hidden object
 
-Against a house that neither owns the object nor senses its cell:
+Against a house that neither owns the object nor senses its cell, which for a structure is its center cell:
 
 - threat scans reject it, so nothing acquires it automatically;
 - weapons refuse to fire at it, with one exception described below;
 - an aircraft drops it as a target on its next frame, unless the aircraft's house considers the object allied;
-- the cursor offers no action against it, and clicking selects nothing.
+- the player can click a fully cloaked ally if it is [visible on the map](#what-the-player-sees). A fully cloaked enemy cannot be clicked.
 
 The weapon test asks two questions: whether the shot would do damage, and whether the target's owner considers the attacker's house allied. Only a harmless shot at a target whose owner counts the attacker as an ally goes through.
 
@@ -212,6 +223,8 @@ The weapon test asks two questions: whether the shot would do damage, and whethe
 | **The shot would do no damage** | Goes through | Refused |
 
 Area damage still reaches a hidden object, because it does not check whether anything inside its radius is hidden. The damage also uncloaks the object it lands on.
+
+An object whose type sets [`Underwater=yes`](/keys/underwater/), and that is not in the air, is a [submerged target](/systems/target-selection/#target-kinds) in every state except fully visible, whether or not another house senses it. Only weapons whose projectile sets [`AS=yes`](/keys/as/) may hit it then, and an armed object with no such weapon ignores it even while it is fading and still drawn, apart from the exceptions in [When no weapon may hit a target](/systems/target-selection/#when-no-weapon-may-hit-a-target).
 
 A hidden object also does not block a vehicle's or infantryman's path. The step through its cell costs more (see [losing a cloak](#losing-a-cloak)), and a route that takes that step reveals what is standing there.
 
@@ -248,17 +261,13 @@ Selection follows the sensing rule. When an object of a house the player does no
 
 The local player's radar asks these questions in order and uses the first answer that applies:
 
-1. Is it `Invisible=yes`? Then it is never plotted, for any house.
+1. Is it `Invisible=yes`, or is it [sinking](/systems/destruction-and-debris/#sinking-vehicles)? Then it is never plotted, for any house.
 2. Is it [`RadarVisible=yes`](/keys/radarvisible/)? Then it is always plotted.
 3. Does it belong to a house under the local player's control? Then it is plotted once the player has discovered it.
 4. Is it in plain view? It is plotted when all of these hold: it is not fogged, not hidden, not under shroud, not more than 20 leptons below ground level, and it does not hold the `RADAR_INVISIBLE` [veteran ability](/systems/veterancy/#abilities).
 5. Otherwise, it is plotted only while the player senses its cell.
 
-When an object reaches the last step and the player does not consider its house allied, it counts as a detection, unless any of these is true of it:
-
-- it holds the `RADAR_INVISIBLE` ability;
-- it is fogged or under shroud;
-- it is sinking.
+When an object reaches the last step and the player does not consider its house allied, it counts as a detection, unless it holds the `RADAR_INVISIBLE` ability or is fogged or under shroud.
 
 A player who has been given the whole map senses every cell, and never counts an object as a detection. The [observers and coach mode](/systems/observers/) page covers who that is.
 
@@ -268,7 +277,7 @@ A structure goes through the same questions, with two differences. The hidden te
 
 ### Radius rings
 
-A selected structure of a [`HasRadialIndicator=yes`](/keys/hasradialindicator/) type draws an ellipse showing how far its field reaches. The ellipse appears while the structure is switched on and its house is player-controlled. Only a cloak generator and a sensor array draw one; any other type with the key draws nothing. The ellipse is sized from `CloakRadiusInCells`, drawn in [`RadialColor`](/keys/radialcolor/), and has four spokes that sweep around it. Its proportions and sweep speed are fixed in the engine.
+A selected structure of a [`HasRadialIndicator=yes`](/keys/hasradialindicator/) type draws an ellipse showing how far its field reaches. The ellipse appears while the structure is switched on and its house is player-controlled. Only a cloak generator and a sensor array draw one; any other type with the key draws nothing. The ellipse is sized from `CloakRadiusInCells`, drawn in [`RadialColor`](/keys/radialcolor/), and has four spokes that sweep around it. Its proportions and sweep speed are fixed in the engine. [`SensorsSight`](/keys/sensorssight/) alone draws no ellipse and does not change its size.
 
 ## Parsed settings without effect
 

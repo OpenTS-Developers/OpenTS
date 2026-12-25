@@ -19,7 +19,7 @@
 	X(BuildingTypes) X(Buildings) X(AircraftTypes) X(Aircraft) X(AITriggerTypes) \
 	X(Anims) X(AnimTypes) X(TaskForces) X(TeamTypes) X(Teams) X(ScriptTypes) X(Scripts) \
 	X(TagTypes) X(Tags) X(TriggerTypes) X(Triggers) X(Actions) X(Events) X(Factories) \
-	X(VoxelAnimTypes) X(VoxelAnims) X(Warheads) X(Weapons) X(ParticleTypes) X(Particles) \
+	X(VoxelAnimTypes) X(VoxelAnims) X(ArmorTypes) X(Warheads) X(Weapons) X(ParticleTypes) X(Particles) \
 	X(ParticleSystems) X(ParticleSystemTypes) X(BulletTypes) X(Bullets) \
 	X(SmudgeTypes) X(OverlayTypes) X(LightSources) X(BuildingLights) X(Tubes) X(Sides) \
 	X(Tiberiums) X(EMPulseClass::EMPulses) X(SuperWeaponTypes) X(SuperWeapons) \
@@ -34,6 +34,6 @@
 #define OBJECT_HEAP_LIST_TYPES(X) \
 	X(HouseTypes) X(UnitTypes) X(InfantryTypes) X(BuildingTypes) X(AircraftTypes) \
 	X(AITriggerTypes) X(AnimTypes) X(TaskForces) X(TeamTypes) X(ScriptTypes) X(TagTypes) \
-	X(TriggerTypes) X(VoxelAnimTypes) X(Warheads) X(Weapons) X(ParticleTypes) \
+	X(TriggerTypes) X(VoxelAnimTypes) X(ArmorTypes) X(Warheads) X(Weapons) X(ParticleTypes) \
 	X(ParticleSystemTypes) X(BulletTypes) X(SmudgeTypes) X(OverlayTypes) X(Sides) \
 	X(Tiberiums) X(SuperWeaponTypes) X(TerrainTypes)

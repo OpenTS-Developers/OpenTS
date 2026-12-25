@@ -12,10 +12,9 @@ when_omitted:
 Primary=MyCannon ; names the [MyCannon] weapon section
 ```
 
-The first weapon slot decides whether an object counts as armed. It also decides two other things:
+The first weapon wins a tie when both weapons may hit the target's [kind](/systems/target-selection/#target-kinds) and neither warhead is [`Webby=yes`](/keys/webby/). When a structure chooses its [second weapon](/keys/secondary/), the first weapon's range does not limit the [attack cursor](/systems/target-selection/#weapon-range).
 
-- If the first slot's projectile is not anti-ground ([`AG=no`](/keys/ag/)), a target scan skips targets standing at the map's lowest height level, such as an aircraft landed there. The test uses absolute height, so a landed aircraft on raised ground can still be picked.
-- When neither slot's warhead is [`Webby=yes`](/keys/webby/) and both slots rate equally against a target, the object fires the first slot.
+The object never fires a [`NeverUse=yes`](/keys/neveruse/) weapon in this slot, but the slot still counts as filled. Give such a weapon a `Projectile` and a `Warhead`; without them the game crashes, as `NeverUse` describes.
 
 Writing `none` or `<none>` empties the slot. A name with no matching weapon section is still accepted, and the slot gets a weapon of that name with every setting at its default.
 

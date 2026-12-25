@@ -25,6 +25,7 @@ keys:
   - PowersUpToLevel
   - Radar
   - SensorArray
+  - SensorsSight
   - SpeakDelay
   - TogglePower
   - Upgrades
@@ -149,7 +150,7 @@ Switching a structure off:
 - starts shrinking its cloaking field;
 - drops its laser fences;
 - stops its powered animations;
-- refuses units that try to dock with it, such as harvesters at a refinery or vehicles at a repair depot;
+- refuses objects that try to dock with it or enter it, such as harvesters at a refinery, vehicles at a repair depot, or infantry at a hospital or armory;
 - makes its house recheck what it can produce, if the structure is a factory;
 - discharges an active firestorm wall, if it was the house's last switched-on [`GDIFirestormGenerator`](/keys/gdifirestormgenerator/).
 
@@ -165,9 +166,9 @@ A computer house that is not following a map plan also tries to avoid a shortfal
 
 ### The structure damage tick
 
-While a house is short of power, its structures that consume power take 1 point of damage every [`DamageDelay`](/keys/damagedelay/) game minutes. The house's timer runs whether or not the house is short, so the first tick lands anywhere up to `DamageDelay` minutes after a shortfall begins. A shortfall that ends before the next expiry costs no damage.
+While a house is short of power, damage ticks occur every [`DamageDelay`](/keys/damagedelay/) game minutes. The house's timer runs whether or not the house is short, so the first tick lands anywhere up to `DamageDelay` minutes after a shortfall begins. A shortfall that ends before the next expiry costs no damage.
 
-When the timer expires while the house is short, each structure that passes all of these tests takes 1 point of damage through [`C4Warhead`](/keys/c4warhead/):
+Each tick applies a 1-point hit at distance zero through [`C4Warhead`](/keys/c4warhead/) to structures that meet all three conditions.
 
 - the house owns it;
 - its strength is strictly above [`ConditionYellow`](/keys/conditionyellow/) of its maximum;
@@ -175,10 +176,10 @@ When the timer expires while the house is short, each structure that passes all 
 
 The tick ignores the on/off switch. A switched-off structure still takes damage, although it no longer adds to the drain. The drain test reads the structure's type only, so a structure whose drain comes entirely from its plugs is never damaged.
 
-A shortfall wears a base down to `ConditionYellow` and stops there. With a 1-point tick, it destroys nothing. Raising [`MinDamage`](/keys/mindamage/) makes every tick larger, and a tick larger than a structure's remaining strength destroys it.
+A structure stops taking ticks once its strength is at or below `ConditionYellow`. A tick can take its strength below that threshold or destroy it.
 
-:::caution[Verses cannot soften the tick]
-The tick is not forced damage, so the warhead's [`Verses`](/keys/verses/) table applies. A 1-point hit multiplied by any percentage below 200, including 0, still deals 1 point. Only 200 percent and above increases it. To exempt a structure, give its type [`Immune=yes`](/keys/immune/).
+:::caution[What `Verses` does to the tick]
+The tick uses the warhead's [`Verses`](/keys/verses/) and [damage floor](/keys/mindamage/#scope-warheadtype). With a floor of `5`, a `0%` entry still yields 5 damage before the [`MaxDamage`](/keys/maxdamage/) cap. With a floor of `0`, a `0%` entry reduces the tick to zero. A structure type with [`Immune=yes`](/keys/immune/) takes no damage from the tick.
 :::
 
 ### Production
@@ -243,7 +244,7 @@ Three separate tests decide whether low power stops a defense, and they treat `T
    - its strength has reached zero;
    - **All of:** its type is `Powered=yes`, its type has drain, its type is `TogglePower=yes`, and its house is short of power.
 
-   A structure that is not operational cannot fire. Spotlights, [laser fences](/systems/laser-fences/), sensor-array refreshes, cloak generators, and the choice of which EM pulse cannon fires use the same test.
+   A structure that is not operational cannot fire. Spotlights, [laser fences](/systems/laser-fences/), [sensor coverage](/systems/cloaking/#sensor-arrays), cloak generators, and the choice of which EM pulse cannon fires use the same test.
 
 2. **Weapons.** An operational structure still cannot fire while its house is short of power if its type is `Powered=yes` and has drain. This test ignores `TogglePower`, so a `Powered=yes`, `TogglePower=no` defense stops firing even though it remains operational.
 
@@ -256,11 +257,8 @@ The second test also stops a [`Charges=yes`](/keys/charges/) defense from starti
 - A [`CloakGenerator=yes`](/keys/cloakgenerator/) structure that stops being operational shrinks its field ring by ring. It regrows the field the same way, out to [`CloakRadiusInCells`](/keys/cloakradiusincells/), once it is operational again and, for a `Powered=yes` type, once its house is no longer short of power. A generator that stays operational, such as one left at `Powered=no`, keeps its field through any shortfall.
 - [Laser fences](/systems/laser-fences/) are rechecked at every change to the balance. A fence run is up only while the posts at both ends are operational, so low power at either end drops the whole run.
 - A spotlight is neither drawn nor able to notice an intruder unless its structure is operational.
+- A [`SensorArray=yes`](/keys/sensorarray/) structure, or one with [`SensorsSight`](/keys/sensorssight/) above zero, loses its [sensor coverage](/systems/cloaking/#sensor-coverage) when it stops being operational and regains it when it is operational again.
 - When a house is not short of power, every structure it owns runs its powered animations and powered lights, including a structure that is switched off. When the house is short, only a type that is `Powered=yes`, has drain, and is `TogglePower=yes` stops them.
-
-:::caution[A sensor array does not go dark with the rest of the base]
-A power change does not remove sensor coverage. A [`SensorArray=yes`](/keys/sensorarray/) structure keeps its cells until it is taken off the map or captured. Low power matters only to an array that has not marked its cells yet: an array that finishes building while it is not operational marks nothing until any house's cloak field finishes growing while it is operational.
-:::
 
 :::caution[A TogglePower=no defense is silenced but stays lit]
 The animation shutdown and the out-of-service test both spare a `TogglePower=no` structure, but the weapon test does not. Such a defense holds fire through a shortfall while its animations and lights keep running, so it looks like a working turret.

@@ -7,7 +7,7 @@ when_omitted:
   value: "0.1"
 ---
 
-While a house's firestorm wall is up, its [`FirestormWall=yes`](/keys/firestormwall/) sections [take no damage](/systems/laser-fences/#damage-while-the-wall-is-up). For a house a human is playing, each hit on a section shortens how long the wall stays up instead, and a larger coefficient brings the wall down sooner. [A computer house's wall](/systems/laser-fences/#computer-houses) does not drain, so firing on it never brings it down.
+While a house's firestorm wall is up, its [`FirestormWall=yes`](/keys/firestormwall/) sections [take no damage](/systems/laser-fences/#damage-while-the-wall-is-up). For a house a human is playing, a damaging hit on a section can shorten how long the wall stays up if it passes the [warhead's alliance filter](/systems/warheads/#damage-from-an-allied-source). A larger coefficient spends more charge per hit. [A computer house's wall](/systems/laser-fences/#computer-houses) does not drain, so firing on it never brings it down.
 
 The hit's full damage, before armor and before any reduction for distance from the impact, is multiplied by this value. A splash that lands far from a section therefore costs the wall as much as a direct hit. The result is taken off the countdown of the house's firestorm superweapon in frames, rounded up to a whole frame, so every damaging hit costs at least one frame. The countdown never goes below zero. With `0.1`, a hit of 25 damage costs three frames.
 

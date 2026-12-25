@@ -597,6 +597,11 @@ void MissionClass::Compute_CRC(CRCEngine &crc) const
 /// mission.</returns>
 MissionControlClass const & MissionClass::Current_Mission_Control(void) const
 {
+	// A new building can have no mission until its AI starts one, and it can be scanned as a target
+	// before that.
+	static MissionControlClass const no_mission;
+	if (CurrentMission == MISSION_NONE) return(no_mission);
+
 	return(Rule->MissionControl[CurrentMission]);
 }
 

@@ -26,6 +26,7 @@
 #include "cell.h"
 #include "classids.h"
 #include "combat.h"
+#include "dbgprint.h"
 #include "findmake.h"
 #include "globals.h"
 #include "infatype.h"
@@ -80,12 +81,14 @@ TechnoTypeClass::TechnoTypeClass(char const * ininame, SpeedType speed) :
 	IsInvisible(false),
 	IsLeader(false),
 	IsScanner(false),
+	SensorsSight(0),
 	IsNominal(false),
 	IsTurretEquipped(false),
 	IsCrew(false),
 	IsRepairable(true),
 	IsRemappable(false),
 	IsCloakable(false),
+	IsUnderwater(false),
 	IsSelfHealing(false),
 	SelfHealingStep(-1),
 	SelfHealingRate(-1),
@@ -95,10 +98,13 @@ TechnoTypeClass::TechnoTypeClass(char const * ininame, SpeedType speed) :
 	IsExploding(false),
 	MZone(MZONE_NORMAL),
 	ThreatRange(0),
+	LeadershipRating(5),
 	MaxPassengers(0),
 	Size(1),
 	SizeLimit(1),
 	IsVehicleTransport(false),
+	EnterTransportSound(VOC_NONE),
+	LeaveTransportSound(VOC_NONE),
 	SightRange(0),
 	Cost(0),
 	Soylent(-1),
@@ -176,6 +182,7 @@ TechnoTypeClass::TechnoTypeClass(char const * ininame, SpeedType speed) :
 	IsDamageSparks(true),
 	IsTargetLaser(false),
 	IsImmuneToVeins(false),
+	TargetZoneScan(TZST_SAME),
 	IsTiberiumHeal(false),
 	IsCloakStop(false),
 	IsTrain(false),
@@ -204,7 +211,8 @@ TechnoTypeClass::TechnoTypeClass(char const * ininame, SpeedType speed) :
 	CloakSound(VOC_NONE),
 	UncloakSound(VOC_NONE),
 	VeteranSightRange(-1),
-	EliteSightRange(-1)
+	EliteSightRange(-1),
+	ReloadRate(-1)
 {
 	IsSentient = true;
 
@@ -491,6 +499,23 @@ bool TechnoTypeClass::Is_Immune_To_EMP(void) const
 }
 
 
+/// <summary>
+/// Returns the production queue this type is built in: its kind, and the category
+/// ProductionCategory= names. Without that key a vehicle with Naval=yes is built in the naval
+/// category and any other type in the default one.
+/// </summary>
+ProductionQueueType TechnoTypeClass::Production_Queue(void) const
+{
+	if (ProductionCategory.has_value()) {
+		return {RTTI, *ProductionCategory};
+	}
+	if (RTTI == RTTI_UNITTYPE && static_cast<UnitTypeClass const *>(this)->IsNaval) {
+		return {RTTI, PRODCAT_NAVAL};
+	}
+	return {RTTI, PRODCAT_DEFAULT};
+}
+
+
 /***********************************************************************************************
  * _Scale_To_256 -- Scales a 1..100 number into a 1..255 number.                               *
  *                                                                                             *
@@ -544,6 +569,7 @@ bool TechnoTypeClass::Read_INI(CCINIClass const & ini)
 		IsTrain = ini.Get_Bool(Name(), "IsTrain", IsTrain);
 		IsDoubleOwned = ini.Get_Bool(Name(), "DoubleOwned", IsDoubleOwned);
 		ThreatRange = ini.Get_Lepton(Name(), "GuardRange", ThreatRange);
+		LeadershipRating = ini.Get_Int(Name(), "LeadershipRating", LeadershipRating);
 
 		if (RTTI == RTTI_INFANTRYTYPE) {
 			/// This routine runs before InfantryTypeClass reads its own flags, so IsCyborg is
@@ -615,7 +641,14 @@ bool TechnoTypeClass::Read_INI(CCINIClass const & ini)
 		DamageSmokeOffset = ini.Get_Offset(Name(), "DamageSmokeOffset", DamageSmokeOffset);
 		IsNominal = ini.Get_Bool(Name(), "Nominal", IsNominal);
 		IsCloakable = ini.Get_Bool(Name(), "Cloakable", IsCloakable);
+		IsUnderwater = ini.Get_Bool(Name(), "Underwater", IsUnderwater);
+		for (char const * key : {"NavalTargeting", "LandTargeting"}) {
+			if (ini.Is_Present(Name(), key)) {
+				DebugString("[%s] %s= is not read; AN= and AS= on the projectiles of its weapons replace it.\n", Name(), key);
+			}
+		}
 		IsScanner = ini.Get_Bool(Name(), "Sensors", IsScanner);
+		SensorsSight = ini.Get_Int(Name(), "SensorsSight", SensorsSight);
 		PipScale = ini.Get_PipScaleType(Name(), "PipScale", PipScale);
 		if (ini.Is_Present(Name(), "MaxPips")) {
 			MaxPips = std::max(ini.Get_Int(Name(), "MaxPips", 0), 0);
@@ -650,6 +683,8 @@ bool TechnoTypeClass::Read_INI(CCINIClass const & ini)
 		Size = ini.Get_Int(Name(), "Size", Size);
 		SizeLimit = ini.Get_Int(Name(), "SizeLimit", SizeLimit);
 		IsVehicleTransport = ini.Get_Bool(Name(), "IsVehicleTransport", IsVehicleTransport);
+		EnterTransportSound = ini.Get_VocType(Name(), "EnterTransportSound", EnterTransportSound);
+		LeaveTransportSound = ini.Get_VocType(Name(), "LeaveTransportSound", LeaveTransportSound);
 		FireAngle = ini.Get_Int(Name(), "FireAngle", FireAngle);
 		DeployTime = ini.Get_Float(Name(), "DeployTime", DeployTime);
 		IsDisableable = ini.Get_Bool(Name(), "Disableable", IsDisableable);
@@ -659,6 +694,11 @@ bool TechnoTypeClass::Read_INI(CCINIClass const & ini)
 		if (ini.Is_Present(Name(), "ImmuneToEMP")) {
 			IsImmuneToEMP = ini.Get_Bool(Name(), "ImmuneToEMP", false);
 		}
+		ProdCategoryType const category = ini.Get_ProdCategoryType(Name(), "ProductionCategory", PRODCAT_NONE, Rule->ProductionCategories);
+		if (category != PRODCAT_NONE) {
+			ProductionCategory = category;
+		}
+		TargetZoneScan = ini.Get_TargetZoneScanType(Name(), "TargetZoneScan", TargetZoneScan);
 		IsAllowedToStartInMultiplayer = ini.Get_Bool(Name(), "AllowedToStartInMultiplayer", IsAllowedToStartInMultiplayer);
 		IsTargetLaser = ini.Get_Bool(Name(), "TargetLaser", IsTargetLaser);
 		IsHunterSeeker = ini.Get_Bool(Name(), "HunterSeeker", IsHunterSeeker);
@@ -683,6 +723,7 @@ bool TechnoTypeClass::Read_INI(CCINIClass const & ini)
 		UncloakSound = ini.Get_VocType(Name(), "UncloakSound", UncloakSound);
 		VeteranSightRange = ini.Get_Int(Name(), "VeteranSight", VeteranSightRange);
 		EliteSightRange = ini.Get_Int(Name(), "EliteSight", EliteSightRange);
+		ReloadRate = ini.Get_Float(Name(), "ReloadRate", ReloadRate);
 
 		IsLeader = false;
 		if (Weapons[0].Weapon != NULL && Weapons[0].Weapon->Attack > 0) {
@@ -942,6 +983,9 @@ void TechnoTypeClass::Post_Load(void)
 		}
 		_makepath(fname, NULL, NULL, buffer, ".SHP");
 		CameoData = (const ShapeSet *)MFCD::Retrieve(fname);
+		if (CameoData == NULL) {
+			CameoData = (const ShapeSet *)MFCD::Retrieve("XXICON.SHP");
+		}
 }
 
 
@@ -1004,11 +1048,14 @@ void TechnoTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(AuxSound2);
 	stream.Serialize(MZone);
 	stream.Serialize(ThreatRange);
+	stream.Serialize(LeadershipRating);
 	stream.Serialize(MaxDebris);
 	stream.Serialize(MaxPassengers);
 	stream.Serialize(Size);
 	stream.Serialize(SizeLimit);
 	stream.Serialize(IsVehicleTransport);
+	stream.Serialize(EnterTransportSound);
+	stream.Serialize(LeaveTransportSound);
 	stream.Serialize(SightRange);
 	stream.Serialize(Cost);
 	stream.Serialize(Soylent);
@@ -1047,6 +1094,8 @@ void TechnoTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsTargetLaser);
 	stream.Serialize(IsImmuneToVeins);
 	stream.Serialize(IsImmuneToEMP);
+	stream.Serialize(ProductionCategory);
+	stream.Serialize(TargetZoneScan);
 	stream.Serialize(IsTiberiumHeal);
 	stream.Serialize(IsCloakStop);
 	stream.Serialize(IsTrain);
@@ -1059,12 +1108,14 @@ void TechnoTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsRadarVisible);
 	stream.Serialize(IsLeader);
 	stream.Serialize(IsScanner);
+	stream.Serialize(SensorsSight);
 	stream.Serialize(IsNominal);
 	stream.Serialize(IsTurretEquipped);
 	stream.Serialize(IsRepairable);
 	stream.Serialize(IsCrew);
 	stream.Serialize(IsRemappable);
 	stream.Serialize(IsCloakable);
+	stream.Serialize(IsUnderwater);
 	stream.Serialize(IsSelfHealing);
 	stream.Serialize(SelfHealingStep);
 	stream.Serialize(SelfHealingRate);
@@ -1093,6 +1144,7 @@ void TechnoTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(UncloakSound);
 	stream.Serialize(VeteranSightRange);
 	stream.Serialize(EliteSightRange);
+	stream.Serialize(ReloadRate);
 }
 
 
@@ -1145,6 +1197,7 @@ void TechnoTypeClass::Compute_CRC(class CRCEngine & crc) const
 	if (UndeploysInto != NULL) crc(UndeploysInto->Fetch_ID());
 	crc(MZone);
 	crc(ThreatRange);
+	crc(LeadershipRating);
 	crc(MaxDebris);
 	crc(MaxPassengers);
 	crc(Size);
@@ -1194,6 +1247,8 @@ void TechnoTypeClass::Compute_CRC(class CRCEngine & crc) const
 	crc(IsTargetLaser);
 	crc(IsImmuneToVeins);
 	crc(Is_Immune_To_EMP());
+	crc(Production_Queue().Category);
+	crc(TargetZoneScan);
 	crc(IsTiberiumHeal);
 	crc(IsCloakStop);
 	crc(IsTrain);
@@ -1206,12 +1261,14 @@ void TechnoTypeClass::Compute_CRC(class CRCEngine & crc) const
 	crc(IsRadarVisible);
 	crc(IsLeader);
 	crc(IsScanner);
+	crc(SensorsSight);
 	crc(IsNominal);
 	crc(IsTurretEquipped);
 	crc(IsRepairable);
 	crc(IsCrew);
 	crc(IsRemappable);
 	crc(IsCloakable);
+	crc(IsUnderwater);
 	crc(IsSelfHealing);
 	crc(SelfHealingStep);
 	crc(SelfHealingRate);
@@ -1233,6 +1290,7 @@ void TechnoTypeClass::Compute_CRC(class CRCEngine & crc) const
 	crc(IsAccelerates);
 	crc(VeteranSightRange);
 	crc(EliteSightRange);
+	crc(ReloadRate);
 }
 
 
@@ -1274,4 +1332,14 @@ int TechnoTypeClass::Flight_Level(void) const
 		return(Rule->FlightLevel);
 	}
 	return(FlightLevel);
+}
+
+
+double TechnoTypeClass::Get_Reload_Rate() const
+{
+	if (ReloadRate > 0) {
+		return ReloadRate;
+	}
+
+	return Rule->ReloadRate;
 }

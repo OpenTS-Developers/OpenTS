@@ -1,6 +1,6 @@
 ---
 title: Aircraft operations
-summary: "How aircraft choose and recheck landing zones, finish moves, unload cargo and accept attack orders."
+summary: "How aircraft choose and recheck landing zones, finish moves, follow orders during a strafing pass, unload cargo and accept attack orders."
 category: units-movement
 keys: []
 related:
@@ -47,9 +47,20 @@ An attacking aircraft uses the same check when it picks a cell to fire from. The
 
 A move order ends only when the aircraft has stopped moving. Entering the destination cell while still in motion does not end it. Until the aircraft stops, it keeps checking its landing zone and chooses a new one if the check fails. Carryalls use a separate move sequence, so this does not apply to them.
 
+## Orders during a strafing pass
+
+A strafing aircraft holds its heading from the first shot of a pass until it has flown past the target. An order to move, patrol or enter a building stops the firing at once, but the aircraft cannot turn to follow it straight away:
+
+- If the pass still has shots left, the aircraft starts on the order when its weapon's [reload delay](/keys/rof/#scope-weapontype) runs out.
+- If the last shot has been fired, the aircraft finishes flying past the target first.
+
+A queued move does not stop the firing. The aircraft starts on it after the pass.
+
 ## Unloading cargo
 
-A loaded aircraft cannot unload while its cell holds a building. This applies to every building, including a helipad or repair facility. Over such a cell, the deploy cursor on the aircraft becomes a no-deploy cursor, and the unload order cannot be given.
+The player gives a loaded aircraft the unload order by clicking it while it is the only object selected, or with the [Deploy Object](/commands/deployobject/) command. The command also works on a larger selection. Both work on an aircraft transport with passengers and on a carryall carrying a vehicle.
+
+A loaded aircraft cannot unload while its cell holds a building. This applies to every building, including a helipad or repair facility. An aircraft that has landed on such a cell shows the no-deploy cursor and takes no unload order from a click or the command. An aircraft in flight over a building accepts the order and heads for a nearby cell to land.
 
 The aircraft checks again when it lands to unload and before each passenger leaves. If a building is in its cell at that point:
 

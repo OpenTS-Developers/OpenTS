@@ -907,8 +907,13 @@ void InfantryClass::Per_Cell_Process(PCPType why)
 				if (Get_Cell() == techno->Get_Cell() && techno == NavCom) {
 					if (Transmit_Message(RADIO_CAN_LOAD, techno) == RADIO_ROGER) {
 						ArchiveTarget = NULL;
+
+						// Unloading never places a passenger on a bridge, and one still flagged as on a
+						// bridge is destroyed when it walks or drives into its next cell.
+						IsOnBridge = false;
 						Limbo();
 						techno->Cargo.Attach(this);
+						Sound_Effect(techno->TClass->EnterTransportSound, techno->PositionCoord);
 						Hidden();
 					} else {
 						Assign_Destination(NULL);
@@ -1011,12 +1016,7 @@ void InfantryClass::Per_Cell_Process(PCPType why)
 		}
 		Commence();
 
-		if (IsPlanningToLook) {
-			IsPlanningToLook = false;
-			Look(false);
-		} else {
-			Look(true);
-		}
+		Look();
 
 		/*
 		**	If after all is said and done, the unit finishes its move on an impassable cell, then
@@ -1143,27 +1143,31 @@ void InfantryClass::Assign_Destination(AbstractClass * target, bool immediate)
 			TechnoClass * techno = Dynamic_Cast<TechnoClass *>(target);
 			if (techno != NULL) {
 
+				if (techno->RTTI == RTTI_BUILDING) {
+					auto building = techno->As_BuildingClass();
+					if (building->Class->IsHospital || building->Class->IsArmory) {
+						if (building->Ammo != 0) {
+							Assign_Archive_Target(building);
+							NearbyObject = building;
+							Assign_Mission(MISSION_MOVE);
+						}
+					}
+				}
+
 				/*
 				**	Determine if the transport is already in radio contact. If so, then just move
 				**	toward the transport and try to establish contact at a later time.
 				*/
 				if (techno->In_Radio_Contact()) {
 // TCTCTC -- call for an update from the transport to get a good rendezvous position.
-
-					if (techno->RTTI == RTTI_BUILDING) {
-						ArchiveTarget = NULL;
-						target = NULL;
-					} else {
+					if (techno->RTTI != RTTI_BUILDING) {
 						ArchiveTarget = target;
 					}
 				} else {
 					if (Transmit_Message(RADIO_HELLO, techno) == RADIO_ROGER) {
 						if (Transmit_Message(RADIO_DOCKING) != RADIO_ROGER) {
 							Transmit_Message(RADIO_OVER_OUT);
-						} //else {
-							//BG: keep retransmitted navcom from radio-move-here.
-							//return;
-						//}
+						}
 					}
 				}
 			}
@@ -1358,8 +1362,7 @@ void InfantryClass::Tunnel_AI(void)
 			} else {
 				Set_Speed(1);
 			}
-			CurrentTube = TUBE_NONE;
-			IsPlanningToLook = true;
+			Set_Tube(TUBE_NONE);
 			Per_Cell_Process(PCP_END);
 		}
 	}
@@ -1711,7 +1714,7 @@ MoveType InfantryClass::Can_Enter_Cell(CellClass const * cellptr, FacingType dir
 								retval = MOVE_CLOSED_GATE;
 							}
 						} else {
-							if (!Is_Weapon_Equipped()) {
+							if (!Is_Weapon_Equipped() || May_Never_Hit(building)) {
 								return(MOVE_NO);
 							}
 							if (retval < MOVE_DESTROYABLE) {
@@ -1803,9 +1806,9 @@ MoveType InfantryClass::Can_Enter_Cell(CellClass const * cellptr, FacingType dir
 
 						/*
 						**	Any non-allied blockage is considered impassible if the infantry
-						**	is not equipped with a weapon.
+						**	is not equipped with a weapon that may hit it.
 						*/
-						if (Combat_Damage() <= 0 && rtti != RTTI_TERRAIN) return(MOVE_NO);
+						if ((Combat_Damage() <= 0 || May_Never_Hit(obj)) && rtti != RTTI_TERRAIN) return(MOVE_NO);
 
 						/*
 						**	Some kinds of terrain are considered destroyable if the infantry is equipped
@@ -2600,7 +2603,7 @@ AbstractClass * InfantryClass::Greatest_Threat(ThreatType threat, Coord const & 
 	**	Organic weapon types don't consider anything but infantry to be a threat. Such
 	**	weapon types would be the dog jaw and the medic first aid kit.
 	*/
-	if (Is_Weapon_Equipped() && PrimaryWeapon->WarheadPtr->IsOrganic) {
+	if (Is_Weapon_Equipped() && !PrimaryWeapon->IsNeverUse && PrimaryWeapon->WarheadPtr->Is_Organic()) {
 		threat = ThreatType(threat & ~(THREAT_BUILDINGS|THREAT_VEHICLES|THREAT_BOATS|THREAT_AIR));
 	}
 
@@ -2693,7 +2696,7 @@ ActionType InfantryClass::What_Action(ObjectClass const * object, bool disallow_
 			const TechnoClass *tech = ::Dynamic_Cast<TechnoClass const *>(object);
 			bool boarding = !disallow_force && tech != NULL && tech->TClass->Max_Passengers() > 0
 				&& (Keyboard->Down(Options.KeyForceMove1) || Keyboard->Down(Options.KeyForceMove2));
-			if (!boarding && Can_Heal(object) && object->HealthRatio < Rule->ConditionGreen) {
+			if (!boarding && Can_Heal(object) && !May_Never_Hit(object) && object->HealthRatio < Rule->ConditionGreen) {
 				return(object->RTTI == RTTI_INFANTRY ? ACTION_HEAL : ACTION_GREPAIR);
 			}
 			if (tech == NULL || !tech->TClass->Max_Passengers()) {
@@ -2725,38 +2728,15 @@ ActionType InfantryClass::What_Action(ObjectClass const * object, bool disallow_
 
 	if (object->RTTI == RTTI_BUILDING && House->Is_Ally(object) && House->Is_Player_Commanded()) {
 		BuildingClass const * bldg = (BuildingClass *)object;
-		if (bldg->Class->IsHospital) {
-			if (Strength < Class->MaxStrength) {
-				switch (((InfantryClass *)this)->Transmit_Message(RADIO_CAN_LOAD, (RadioClass *)object)) {
-					case RADIO_ROGER:
-						action = ACTION_ENTER;
-						break;
+		if (bldg->Class->IsHospital || bldg->Class->IsArmory) {
+			switch (((InfantryClass *)this)->Transmit_Message(RADIO_CAN_LOAD, (RadioClass *)object)) {
+				case RADIO_ROGER:
+					action = ACTION_ENTER;
+					break;
 
-					case RADIO_NEGATIVE:
-						action = ACTION_NO_ENTER;
-						break;
-				}
-			} else {
-				action = ACTION_NO_ENTER;
-			}
-		}
-	}
-
-	if (object->RTTI == RTTI_BUILDING && House->Is_Ally(object) && House->Is_Player_Commanded()) {
-		BuildingClass const * bldg = (BuildingClass *)object;
-		if (bldg->Class->IsArmory) {
-			if (!Veterancy.Is_Elite()) {
-				switch (((InfantryClass *)this)->Transmit_Message(RADIO_CAN_LOAD, (RadioClass *)object)) {
-					case RADIO_ROGER:
-						action = ACTION_ENTER;
-						break;
-
-					case RADIO_NEGATIVE:
-						action = ACTION_NO_ENTER;
-						break;
-				}
-			} else {
-				action = ACTION_NO_ENTER;
+				case RADIO_NEGATIVE:
+					action = ACTION_NO_ENTER;
+					break;
 			}
 		}
 	}
@@ -2963,20 +2943,45 @@ InfantryTypeClass const * InfantryClass::Disguise_Type(void) const
  *=============================================================================================*/
 int InfantryClass::Do_MISSION_ATTACK(void)
 {
-	BuildingClass * building = dynamic_cast<BuildingClass *>(TarCom);
-	if ((Class->IsBomber || Has_Ability(ABILITY_C4)) && building != NULL && building->Class->IsRepairable) {
+	MissionType const mission = Mission_Instead_Of_Attack(TarCom);
+	if (mission != MISSION_NONE) {
 		Assign_Destination(TarCom);
-		Assign_Mission(MISSION_SABOTAGE);
-		return(1);
-	}
-
-	if (Class->IsCapture && TarCom != NULL && TarCom->RTTI == RTTI_BUILDING) {
-		Assign_Destination(TarCom);
-		Assign_Mission(MISSION_CAPTURE);
+		Assign_Mission(mission);
 		return(1);
 	}
 
 	return(BASECLASS::Do_MISSION_ATTACK());
+}
+
+
+/// <summary>
+/// Reports the mission an attack on the target becomes: sabotage for a repairable building when
+/// this infantry is a bomber or has the C4 ability, otherwise capture for any building when it
+/// is an engineer, and MISSION_NONE in every other case.
+/// </summary>
+MissionType InfantryClass::Mission_Instead_Of_Attack(AbstractClass const * target) const
+{
+	BuildingClass const * building = dynamic_cast<BuildingClass const *>(target);
+	if (building == NULL) {
+		return(MISSION_NONE);
+	}
+	if ((Class->IsBomber || Has_Ability(ABILITY_C4)) && building->Class->IsRepairable) {
+		return(MISSION_SABOTAGE);
+	}
+	if (Class->IsCapture) {
+		return(MISSION_CAPTURE);
+	}
+	return(MISSION_NONE);
+}
+
+
+/// <summary>
+/// Reports whether this object uses the target without firing at it. An attack on a building
+/// this infantry can sabotage or capture becomes that mission instead.
+/// </summary>
+bool InfantryClass::Engages_Without_Firing(AbstractClass const * target) const
+{
+	return(BASECLASS::Engages_Without_Firing(target) || Mission_Instead_Of_Attack(target) != MISSION_NONE);
 }
 
 
@@ -3578,9 +3583,11 @@ void InfantryClass::Firing_AI(void)
 				}
 			}
 
-			const WeaponDataStruct * wdata = Get_Class_Weapon_Data(0);
-			if (wdata->Weapon->MaxSpeed < Rule->Incoming) {
-				Map[TarCom->Center_Coord()].Incoming(PositionCoord, true);
+			if (TarCom != nullptr) {
+				const WeaponDataStruct * wdata = Get_Class_Weapon_Data(0);
+				if (wdata->Weapon->MaxSpeed < Rule->Incoming) {
+					Map[TarCom->Center_Coord()].Incoming(PositionCoord, true);
+				}
 			}
 		}
 	} else {
@@ -4338,4 +4345,10 @@ RTTIType InfantryClass::Fetch_RTTI(void) const
 bool InfantryClass::Active_Click_With(ActionType action, Cell const & cell, bool is_waypoint)
 {
 	return(BASECLASS::Active_Click_With(action, cell, is_waypoint));
+}
+
+
+bool InfantryClass::Can_Deploy_Now(void) const
+{
+	return(false);
 }

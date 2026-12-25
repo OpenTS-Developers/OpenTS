@@ -58,6 +58,7 @@
 
 #include "teamtype.h"
 
+#include "aircraft.h"
 #include "_rules.h"
 #include "aitrig.h"
 #include "ccini.h"
@@ -987,7 +988,7 @@ bool TeamTypeClass::Can_Recruit(FootClass * foot, HouseClass * house) const
 		return(false);
 	}
 
-	if (foot->RTTI == RTTI_AIRCRAFT && foot->PrimaryWeapon != NULL && foot->Ammo == NULL) {
+	if (foot->RTTI == RTTI_AIRCRAFT && foot->PrimaryWeapon != NULL && !foot->Has_Ammo_Remaining()) {
 		return(false);
 	}
 

@@ -1,7 +1,7 @@
 ---
 key: PatrolScan
 summary: How often a patrolling team looks around for something to attack.
-see_also: ["system:target-selection"]
+see_also: [LeadershipRating, "system:target-selection"]
 when_omitted:
   kind: value
   value: ".016"
@@ -11,7 +11,7 @@ The value is in minutes and becomes a whole number of frames, so the default is 
 
 At each interval, a patrolling team looks for the greatest threat within its leader's [`GuardRange`](/keys/guardrange/), or within the leader's weapon range when `GuardRange` is zero. If it finds one, the team attacks it. If it finds none, the team drops any target it was attacking and continues toward its waypoint.
 
-The leader is the first member that has joined up with the team; an aircraft counts as joined at once. If no member has joined yet, the first member leads.
+[The team leader](/systems/ai-team-execution/#the-team-leader) explains which member leads.
 
 The interval counts game frames, not the time since each team started patrolling, so every patrolling team in the scenario scans on the same frames.
 

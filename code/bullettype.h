@@ -15,8 +15,12 @@
 
 #include "objtype.h"
 
+#include "targetkind.h"
+
 #include "bullet.hh"
 #include "scheme.hh"
+
+#include <optional>
 
 
 class WeaponTypeClass;
@@ -124,6 +128,15 @@ class BulletTypeClass : public ObjectTypeClass
 		**	If this bullet can fire upon ground targets, then this flag will be true.
 		*/
 		bool IsAntiGround;
+
+		// AN=, empty when the INI omits it so that the AG= value applies to targets on water or beach.
+		std::optional<bool> IsAntiSurface;
+
+		// AS=: whether this bullet can be fired at a submerged object.
+		bool IsAntiSubmerged;
+
+		// Level=: a homing projectile keeps the pitch it was launched at, and the projectile explodes over any cell whose land type is neither water nor beach.
+		bool IsLevel;
 
 		/*
 		**	If this bullet should lose strength as it travels toward the target, then
@@ -257,6 +270,8 @@ class BulletTypeClass : public ObjectTypeClass
 		static void One_Time(void) {BASECLASS::One_Time();}
 
 		virtual bool Read_INI(CCINIClass const & ini) override;
+
+		bool May_Hit(TargetKindType kind) const;
 
 		virtual Coord const Coord_Fixup(Coord const & coord) const override;
 		virtual bool Create_And_Place(Cell const & cell, HouseClass * house) const override {return(false);};

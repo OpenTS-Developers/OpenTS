@@ -11,7 +11,7 @@
 | --- | --- |
 | Host | Windows |
 | Target platforms | 32-bit (`Win32`) and 64-bit (`x64`) |
-| Processor | SSE4.2, so an Intel Core i3, i5, or i7 or an AMD FX (Bulldozer) onward; the `x64` build needs a 64-bit processor and Windows |
+| Processor | SSE4.1, so an Intel Core 2 from the 45 nm (Penryn) generation or an AMD FX (Bulldozer) onward; the `x64` build needs a 64-bit processor and Windows |
 | Generator and compiler | Visual Studio 2022 MSVC 19.30 or newer |
 | Windows SDK | A Visual Studio-installed Windows SDK |
 | CMake | 3.23 or newer |
@@ -21,9 +21,10 @@
 Other generators, compilers, architectures, and configurations are currently
 unsupported.
 
-The processor requirement comes from bgfx's `bx` library, which sets SSE4.2 as
-its minimum and uses SSE4.1 instructions without checking for them at run time.
-The `/arch:SSE2` compiler option does not lower the requirement.
+The processor requirement comes from bgfx's `bx` library, which uses SSE4.1
+instructions without checking for them at run time. The `/arch:SSE2` compiler
+option does not lower the requirement. Upstream `bx` also uses POPCNT, which
+the patch described under [Dependencies](#dependencies) removes.
 
 Install Visual Studio 2022 with the **Desktop development with C++** workload,
 a Windows SDK, and CMake 3.23 or newer. Git for Windows is needed to clone the
@@ -58,6 +59,13 @@ By default, the first configure in a build directory downloads the pinned bgfx,
 bx, and bimg revisions from GitHub. To configure offline, provide their source
 directories with
 `-DBGFX_DIR=`, `-DBX_DIR=`, and `-DBIMG_DIR=`.
+
+The configure step applies `thirdparty/patches/<dependency>-*.patch` to each
+downloaded dependency. `bx-no-popcnt.patch` replaces `bx`'s POPCNT instruction
+with portable code. `bgfx-warp-adapter.patch` lets Direct3D 11 fall back to
+Microsoft's software renderer, WARP, when the graphics card cannot create a
+feature level 11.0 device. Sources given with `-DBGFX_DIR=`, `-DBX_DIR=`, or
+`-DBIMG_DIR=` are used as they are, so apply the patches to them yourself.
 
 The engine builds [miniz](https://github.com/richgel999/miniz) from the copy
 bundled in bimg under `3rdparty/tinyexr/deps/miniz`. The engine and its PNG and

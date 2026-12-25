@@ -255,3 +255,7 @@ class INIClass {
 		std::vector<std::string> SourceNames;
 		unsigned LoadGeneration = 0;
 };
+
+
+std::optional<bool> Parse_Boolean(char const * text);
+double Parse_Percentage(char const * text);

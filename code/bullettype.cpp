@@ -90,6 +90,9 @@ BulletTypeClass::BulletTypeClass(char const * name) :
 	IsInaccurate(false),
 	IsAntiAircraft(false),
 	IsAntiGround(true),
+	IsAntiSurface(),
+	IsAntiSubmerged(false),
+	IsLevel(false),
 	IsDegenerate(false),
 	IsBouncy(false),
 	IsAnimPalette(false),
@@ -173,6 +176,11 @@ bool BulletTypeClass::Read_INI(CCINIClass const & ini)
 		IsInaccurate = ini.Get_Bool(Name(), "Inaccurate", IsInaccurate);
 		IsAntiAircraft = ini.Get_Bool(Name(), "AA", IsAntiAircraft);
 		IsAntiGround = ini.Get_Bool(Name(), "AG", IsAntiGround);
+		if (ini.Is_Present(Name(), "AN")) {
+			IsAntiSurface = ini.Get_Bool(Name(), "AN", false);
+		}
+		IsAntiSubmerged = ini.Get_Bool(Name(), "AS", IsAntiSubmerged);
+		IsLevel = ini.Get_Bool(Name(), "Level", IsLevel);
 		IsDegenerate = ini.Get_Bool(Name(), "Degenerates", IsDegenerate);
 		IsBouncy = ini.Get_Bool(Name(), "Bouncy", IsBouncy);
 		IsAirburst = ini.Get_Bool(Name(), "Airburst", IsAirburst);
@@ -267,6 +275,26 @@ Coord const BulletTypeClass::Coord_Fixup(Coord const & coord) const
 
 
 /// <summary>
+/// Reports whether a weapon firing this projectile may hit a target of the kind given, from AA=,
+/// AG=, AN= and AS=. An absent AN= takes the AG= value.
+/// </summary>
+bool BulletTypeClass::May_Hit(TargetKindType kind) const
+{
+	switch (kind) {
+		case TARGET_KIND_AIR:
+			return(IsAntiAircraft);
+		case TARGET_KIND_SUBMERGED:
+			return(IsAntiSubmerged);
+		case TARGET_KIND_SURFACE:
+			return(IsAntiSurface.value_or(IsAntiGround));
+		case TARGET_KIND_LAND:
+		default:
+			return(IsAntiGround);
+	}
+}
+
+
+/// <summary>
 /// Submits this bullet type's data to the running checksum.
 /// This routine is used by the multiplayer sync check to prove that every machine is
 /// playing by the same bullet rules.
@@ -289,6 +317,9 @@ void BulletTypeClass::Compute_CRC(CRCEngine & crc) const
 	crc(IsInaccurate);
 	crc(IsAntiAircraft);
 	crc(IsAntiGround);
+	crc(May_Hit(TARGET_KIND_SURFACE));
+	crc(IsAntiSubmerged);
+	crc(IsLevel);
 	crc(IsDegenerate);
 	crc(IsBouncy);
 	crc(IsSplits);
@@ -340,6 +371,9 @@ void BulletTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsInaccurate);
 	stream.Serialize(IsAntiAircraft);
 	stream.Serialize(IsAntiGround);
+	stream.Serialize(IsAntiSurface);
+	stream.Serialize(IsAntiSubmerged);
+	stream.Serialize(IsLevel);
 	stream.Serialize(IsDegenerate);
 	stream.Serialize(IsBouncy);
 	stream.Serialize(IsAnimPalette);
