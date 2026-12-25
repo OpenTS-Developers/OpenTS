@@ -66,18 +66,6 @@ char const * SpeedName[SPEED_COUNT] = {
 
 
 /***************************************************************************
-**	These are the text names for the various armor types a unit may possess.
-*/
-char const * const ArmorName[ARMOR_COUNT] = {
-	"none",
-	"wood",
-	"light",
-	"heavy",
-	"concrete"
-};
-
-
-/***************************************************************************
 **	Relative coordinate offsets from the center of a cell for each
 **	of the legal positions that an object in a cell may stop at. Only infantry
 **	are allowed to stop at other than the center of the cell.

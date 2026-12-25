@@ -16,6 +16,7 @@ source_files:
   - code/crate.cpp
   - code/cell.cpp
   - code/powerup.cpp
+  - code/armortype.cpp
   - code/tevent.cpp
 related:
   - type: using
@@ -44,9 +45,12 @@ These rows apply to object types, weapons and `[General]` settings copied from R
 
 | In the Red Alert 2 file | Change for OpenTS |
 | --- | --- |
-| A `Naval=yes` type with `Organic=yes`, at or above [`ShipSinkingWeight`](/keys/shipsinkingweight/) | Add `Sinks=no` to keep it from sinking. Red Alert 2 never sinks such a type, but OpenTS does not read `Organic=` and sinks it. An [`Underwater=yes`](/keys/underwater/) type needs no edit. See [`Sinks`](/keys/sinks/). |
+| A `Naval=yes` type with `Organic=yes`, at or above [`ShipSinkingWeight`](/keys/shipsinkingweight/) | Add `Sinks=no` to keep it from sinking. Red Alert 2 never sinks such a type, but OpenTS reads [`Organic=`](/keys/organic/) only on warheads and sinks it. An [`Underwater=yes`](/keys/underwater/) type needs no edit. See [`Sinks`](/keys/sinks/). |
 | A ship destroyed on a shore cell | No setting restores the Red Alert 2 behavior. Red Alert 2 sinks a ship destroyed on any water or shore tile. OpenTS sinks it only on a cell whose land type is `Water`, and a ship on a beach explodes. |
 | A mod that counts losses or kills, such as through score or mission triggers | No edit needed, but expect lower counts. Red Alert 2 records a sinking ship's loss a second time, with no attacker, when it goes under. OpenTS records it once, when the ship is destroyed. |
+| `Verses` on a warhead | Reorder the list. Red Alert 2's eleven entries are for `none`, `flak`, `plate`, `light`, `medium`, `heavy`, `wood`, `steel`, `concrete`, `special_1` and `special_2`. OpenTS reads `none`, `wood`, `light`, `heavy` and `concrete` first, then the classes your mod adds. |
+| A `0%`, `1%` or `2%` entry in `Verses` | Keep the entry and add permissions for that armor class. OpenTS gives these values no special meaning. For `0%`, set [`ForceFire.<armor>=no`](/keys/forcefire/#scope-warheadtype). For `1%`, set [`PassiveAcquire.<armor>=no`](/keys/passiveacquire/#scope-warheadtype), and for a Yuri's Revenge mod also [`Retaliate.<armor>=no`](/keys/retaliate/#scope-warheadtype). For `2%` in a Yuri's Revenge mod, set `PassiveAcquire.<armor>=no`. |
+| `Armor` set to `flak`, `plate`, `medium`, `steel`, `special_1` or `special_2` | Register the class in [`[ArmorTypes]`](/formats/rules-registries/#armor-types). OpenTS reads an unregistered name as `none`. |
 | `NeverUse=yes` on a weapon named by `Primary` or `ElitePrimary` | Remove it if the type should fire the weapon. Red Alert 2 reads the key only for the second weapon slot, while OpenTS never fires a `NeverUse=yes` weapon from either slot. See [`NeverUse`](/keys/neveruse/). |
 | A structure with two weapons of different ranges | No edit is needed to let the second weapon reach past the first. Both games check the [chosen weapon's range](/systems/target-selection/#weapon-range). If both weapons can hit the same target, check which one [OpenTS chooses](/systems/target-selection/#which-weapon-the-score-assumes). |
 | `SensorsSight` on infantry, a vehicle or an aircraft | Keep the radius. The owner [senses the cells](/systems/cloaking/#sensor-coverage) as the object moves. |

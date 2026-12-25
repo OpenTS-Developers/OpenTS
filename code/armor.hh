@@ -19,6 +19,7 @@
 **	combination of armor and weaponry. Each vehicle or building has armor
 **	rated according to one of the following types.
 */
+// The armors [ArmorTypes] adds are numbered from ARMOR_COUNT up.
 enum ArmorType {
 	ARMOR_NONE,     // Vulnerable to SA and HE.
 	ARMOR_WOOD,     // Vulnerable to HE and Fire.
@@ -27,5 +28,6 @@ enum ArmorType {
 	ARMOR_CONCRETE, // Vulnerable to HE and AP.
 
 	ARMOR_COUNT,
-	ARMOR_FIRST=0
+	ARMOR_FIRST=0,
+	ARMOR_INVALID=-1
 };

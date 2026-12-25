@@ -2459,7 +2459,7 @@ ResultType BuildingClass::Take_Damage(int & damage, int distance, WarheadTypeCla
 				!PrimaryWeapon->Bullet->IsAntiAircraft &&
 				(TarCom == NULL || !In_Range(TarCom))) {
 
-				if (Has_Weapon_That_May_Hit(source) && (!House->Is_Human_Player() || Rule->IsSmartDefense)) {
+				if (Has_Weapon_That_May_Hit(source) && May_Retaliate_Against(source) && (!House->Is_Human_Player() || Rule->IsSmartDefense)) {
 					Assign_Target(source);
 				} else {
 
@@ -10719,4 +10719,10 @@ bool BuildingClass::Should_Enable_AI_Repair(void) const
 
 	// Forced placement by Create Building At also sets ScenarioInit.
 	return(!ScenarioInit && Rule->IsAIRepairBaseNodes);
+}
+
+
+bool BuildingClass::Can_Deploy_Now(void) const
+{
+	return(false);
 }

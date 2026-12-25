@@ -516,6 +516,8 @@ class TechnoClass :	public RadioClass,
 		bool Has_Weapon_That_May_Hit(AbstractClass const * target) const;
 		virtual bool Engages_Without_Firing(AbstractClass const * target) const;
 		bool May_Never_Hit(AbstractClass const * target) const;
+		bool May_Acquire(TechnoClass const * target) const;
+		bool May_Retaliate_Against(TechnoClass const * target) const;
 		virtual TargetKindType Target_Kind(void) const override;
 		virtual int Get_Collateral_Damage(void) const;
 		virtual int Get_Z_Adjust(void) const;

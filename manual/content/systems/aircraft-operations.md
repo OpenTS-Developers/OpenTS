@@ -58,7 +58,9 @@ A queued move does not stop the firing. The aircraft starts on it after the pass
 
 ## Unloading cargo
 
-A loaded aircraft cannot unload while its cell holds a building. This applies to every building, including a helipad or repair facility. Over such a cell, the deploy cursor on the aircraft becomes a no-deploy cursor, and the unload order cannot be given.
+The player gives a loaded aircraft the unload order by clicking it while it is the only object selected, or with the [Deploy Object](/commands/deployobject/) command. The command also works on a larger selection. Both work on an aircraft transport with passengers and on a carryall carrying a vehicle.
+
+A loaded aircraft cannot unload while its cell holds a building. This applies to every building, including a helipad or repair facility. An aircraft that has landed on such a cell shows the no-deploy cursor and takes no unload order from a click or the command. An aircraft in flight over a building accepts the order and heads for a nearby cell to land.
 
 The aircraft checks again when it lands to unload and before each passenger leaves. If a building is in its cell at that point:
 

@@ -1041,7 +1041,7 @@ void UnitClass::Jellyfish_AI(void)
 									}
 
 									if (!visceroid && !invisible && !House->Is_Ally(techno)) {
-										int damage = weapon->Attack * warhead->Modifier[techno->TClass->Armor];
+										int damage = weapon->Attack * warhead->Modifier_Against(techno->TClass->Armor);
 										techno->Take_Damage(damage, 0, warhead, this);
 										attacked = true;
 									}
@@ -3942,7 +3942,7 @@ MoveType UnitClass::Can_Enter_Cell(CellClass const * cellptr, FacingType dir, in
 						if (bptr->House->Is_Ally(House)) {
 							if (retval < MOVE_CLOSED_GATE) retval = MOVE_CLOSED_GATE;
 						} else {
-							if (!Is_Weapon_Equipped()) {
+							if (!Is_Weapon_Equipped() || May_Never_Hit(bptr)) {
 								return(MOVE_NO);
 							}
 							if (retval < MOVE_DESTROYABLE) retval = MOVE_DESTROYABLE;
@@ -4077,9 +4077,9 @@ MoveType UnitClass::Can_Enter_Cell(CellClass const * cellptr, FacingType dir, in
 
 						/*
 						 * Any non-allied blockage is considered impassable if the unit
-						 * is not equipped with a weapon (unless it is a train).
+						 * is not equipped with a weapon that may hit it (unless it is a train).
 						 */
-						if (PrimaryWeapon == NULL && !Class->IsTrain) return(MOVE_NO);
+						if ((PrimaryWeapon == NULL || May_Never_Hit(obj)) && !Class->IsTrain) return(MOVE_NO);
 
 						/*
 						**	Some kinds of terrain are considered destroyable if the unit is equipped
@@ -6790,4 +6790,40 @@ DirType UnitClass::Turret_Facing(void) const
 	} else {
 		return(PrimaryFacing.Current());
 	}
+}
+
+
+/// <summary>
+/// Can this vehicle deploy?
+/// This routine is consulted before a deploy order is accepted. A vehicle with passenger
+/// capacity needs something aboard and must be clear of bridges, even if it has another
+/// deploy action. Any other vehicle must deploy into a structure or be a mobile EMP.
+/// </summary>
+/// <returns>bool; Can the vehicle deploy now?</returns>
+bool UnitClass::Can_Deploy_Now(void) const
+{
+	if (!BASECLASS::Can_Deploy_Now()) {
+		return(false);
+	}
+
+	if (CurrentTube >= TUBE_FIRST) {
+		return(false);
+	}
+
+	// Do_MISSION_UNLOAD only ever unloads a vehicle with capacity, whatever else it could do.
+	if (Class->Max_Passengers() > 0) {
+		if (!Cargo.Is_Something_Attached() || IsOnBridge || Map[PositionCell].IsUnderBridge) {
+			return(false);
+		}
+
+		for (FacingType facing : {FACING_N, FACING_E, FACING_S, FACING_W}) {
+			if (Map[Adjacent_Cell(PositionCell, facing)].IsUnderBridge) {
+				return(false);
+			}
+		}
+
+		return(true);
+	}
+
+	return(Class->DeploysInto != NULL || Class->IsMobileEMP);
 }

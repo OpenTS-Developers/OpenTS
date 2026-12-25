@@ -474,7 +474,7 @@ int TechnoClass::What_Weapon_Should_I_Use(AbstractClass * target) const
 		WeaponTypeClass const * wptr = Get_Class_Weapon_Data(which)->Weapon;
 		if (wptr->WarheadPtr != NULL) {
 			candidate.IsWebby = wptr->WarheadPtr->IsWebby;
-			candidate.Value = wptr->WarheadPtr->Modifier[armor] * 1000;
+			candidate.Value = wptr->WarheadPtr->Modifier_Against(armor) * wptr->WarheadPtr->Kind_Modifier(target->RTTI) * 1000;
 		}
 		if (In_Range(target, which)) candidate.Value *= 2;
 		return(candidate);
@@ -549,31 +549,29 @@ int TechnoClass::Weapon_Slot_Count(void) const
 
 /// <summary>
 /// Reports whether the weapon in a slot may hit the target's kind, from its projectile's AA=,
-/// AG=, AN= and AS=. The answer does not depend on range, rearming, facing or anything else
-/// that changes from moment to moment; a slot with no weapon or a NeverUse=yes weapon may hit
-/// nothing.
+/// AG=, AN= and AS=, and may be fired at its armor, from the warhead's ForceFire=. The answer
+/// does not depend on range, rearming, facing or anything else that changes from moment to
+/// moment; a slot with no weapon or a NeverUse=yes weapon may hit nothing.
 /// </summary>
 bool TechnoClass::Weapon_May_Hit(AbstractClass const * target, int which) const
 {
 	if (target == NULL) return(false);
 
 	WeaponTypeClass const * weapon = Get_Class_Weapon_Data(which)->Weapon;
-	return(weapon != NULL && weapon->May_Hit(target->Target_Kind()));
+	return(weapon != NULL && weapon->May_Fire_At(target));
 }
 
 
 /// <summary>
 /// Reports whether any weapon slot this object fires from has a weapon that may hit the
-/// target's kind.
+/// target's kind and be fired at its armor.
 /// </summary>
 bool TechnoClass::Has_Weapon_That_May_Hit(AbstractClass const * target) const
 {
 	if (target == NULL) return(false);
 
-	TargetKindType const kind = target->Target_Kind();
 	for (int which = 0; which < Weapon_Slot_Count(); which++) {
-		WeaponTypeClass const * weapon = Get_Class_Weapon_Data(which)->Weapon;
-		if (weapon != NULL && weapon->May_Hit(kind)) return(true);
+		if (Weapon_May_Hit(target, which)) return(true);
 	}
 	return(false);
 }
@@ -590,25 +588,48 @@ bool TechnoClass::Engages_Without_Firing(AbstractClass const * target) const
 
 
 /// <summary>
-/// Reports whether this object is armed and none of its weapons may hit the target's kind. Such
-/// a target is never picked by a scan, given the attack cursor, retaliated against or
-/// kept as a target. The answer is no for an unarmed object and for a target the object
-/// engages without firing. A NeverUse=yes weapon makes the object armed.
+/// Reports whether this object is armed and none of its weapons may hit the target's kind and be
+/// fired at its armor. Such a target is never picked by a scan, given the attack cursor,
+/// retaliated against or kept as a target. The answer is no for an unarmed object and for a
+/// target the object engages without firing. A NeverUse=yes weapon makes the object armed.
 /// </summary>
 bool TechnoClass::May_Never_Hit(AbstractClass const * target) const
 {
 	if (target == NULL || Engages_Without_Firing(target)) return(false);
 
-	TargetKindType const kind = target->Target_Kind();
 	bool armed = false;
 	for (int which = 0; which < Weapon_Slot_Count(); which++) {
 		WeaponTypeClass const * weapon = Get_Class_Weapon_Data(which)->Weapon;
 		if (weapon != NULL) {
-			if (weapon->May_Hit(kind)) return(false);
+			if (weapon->May_Fire_At(target)) return(false);
 			armed = true;
 		}
 	}
 	return(armed);
+}
+
+
+/// <summary>
+/// Reports whether this object may pick the target by itself, from the PassiveAcquire= of the
+/// weapon it would fire. The answer is yes for a target the object engages without firing.
+/// </summary>
+bool TechnoClass::May_Acquire(TechnoClass const * target) const
+{
+	if (Engages_Without_Firing(target)) return(true);
+
+	WeaponTypeClass const * weapon = Get_Class_Weapon_Data(What_Weapon_Should_I_Use((AbstractClass *)target))->Weapon;
+	return(weapon == NULL || weapon->WarheadPtr == NULL || weapon->WarheadPtr->May_Acquire(target->TClass->Armor));
+}
+
+
+/// <summary>
+/// Reports whether this object may answer an attack by the target, from the Retaliate= of the
+/// weapon it would fire.
+/// </summary>
+bool TechnoClass::May_Retaliate_Against(TechnoClass const * target) const
+{
+	WeaponTypeClass const * weapon = Get_Class_Weapon_Data(What_Weapon_Should_I_Use((AbstractClass *)target))->Weapon;
+	return(weapon == NULL || weapon->WarheadPtr == NULL || weapon->WarheadPtr->May_Retaliate_Against(target->TClass->Armor));
 }
 
 
@@ -2455,6 +2476,11 @@ bool TechnoClass::Evaluate_Object(ThreatType method, int mask, int range, Techno
 	}
 
 
+	if (!May_Acquire(object)) {
+		BEnd(BENCH_EVAL_OBJECT);
+		return(false);
+	}
+
 	/*
 	**	If this target value is better than the previously recorded best
 	**	target value then record this target for possible return as the
@@ -3737,7 +3763,7 @@ FireErrorType TechnoClass::Can_Fire(AbstractClass * target, int which) const
 		}
 	}
 
-	if (!weapon->Bullet->May_Hit(target->Target_Kind())) {
+	if (!weapon->May_Fire_At(target)) {
 		goto CANT_FIRE;
 	}
 
@@ -4763,63 +4789,23 @@ bool TechnoClass::Can_Attack_Now(void) const
 
 /// <summary>
 /// Can this object deploy where it stands?
-/// This routine is consulted before a deploy or undeploy order is accepted. A vehicle that
-/// cannot move, that has nothing to deploy into, or that is riding a tunnel is refused, as
-/// is a transport standing under a bridge. A building that is allowed to undeploy anywhere
-/// overrides all of that, but nothing at all may deploy against a tunnel mouth.
+/// This routine is consulted before a deploy order is accepted. It refuses an object that is
+/// immobilized or close to a tunnel mouth. Overrides add the rules for each kind of object.
 /// </summary>
 /// <returns>bool; Can the object deploy now?</returns>
 bool TechnoClass::Can_Deploy_Now(void) const
 {
-	UnitClass const * unit = dynamic_cast<UnitClass const *>(this);
-	bool blocked = false;
-
-	if (unit != NULL) {
-		blocked = unit->Is_Immobilized() || unit->CurrentTube >= TUBE_FIRST;
-		if (unit->Class->DeploysInto == NULL && unit->Class->Max_Passengers() == 0 && !unit->Class->IsMobileEMP) {
-			blocked = true;
-		}
-		if (unit->Class->Max_Passengers() > 0) {
-			if (unit->IsOnBridge) {
-				blocked = true;
-			}
-		}
-		if (unit->Class->Max_Passengers() > 0) {
-			Cell cell = PositionCell;
-			CellClass * cellptr = &Map[cell];
-			if (cellptr != NULL) {
-				CellClass * cellptr_s = &Map[Adjacent_Cell(cell, FACING_S)];
-				CellClass * cellptr_n = &Map[Adjacent_Cell(cell, FACING_N)];
-				CellClass * cellptr_e = &Map[Adjacent_Cell(cell, FACING_E)];
-				CellClass * cellptr_w = &Map[Adjacent_Cell(cell, FACING_W)];
-
-				if (cellptr->IsUnderBridge ||
-					cellptr_s != NULL && cellptr_s->IsUnderBridge ||
-					cellptr_w != NULL && cellptr_w->IsUnderBridge ||
-					cellptr_e != NULL && cellptr_e->IsUnderBridge ||
-					cellptr_n != NULL && cellptr_n->IsUnderBridge) {
-
-					blocked = true;
-				}
-			}
-		}
-	} else {
-		blocked = Is_Immobilized();
-		if (TClass->Max_Passengers() == 0) {
-			blocked = true;
-		}
-	}
-
-	BuildingClass const * building = dynamic_cast<BuildingClass const *>(this);
-	if (building != NULL && building->Class->Can_Always_Undeploy()) {
-		blocked = false;
-	}
-
 	Cell cell = PositionCell;
 	CellClass * cellptr = &Map[cell];
-	if ((cellptr != NULL && cellptr->Is_Near_Tunnel_NW()) || blocked) {
+
+	if (cellptr != NULL && cellptr->Is_Near_Tunnel_NW()) {
 		return(false);
 	}
+
+	if (Is_Immobilized()) {
+		return(false);
+	}
+
 	return(true);
 }
 
@@ -7023,7 +7009,7 @@ void TechnoClass::Base_Is_Attacked(TechnoClass const * enemy)
 			**	Don't allow a response if it doesn't have a weapon that will affect the
 			**	enemy object.
 			*/
-			if (infantry->Get_Class_Weapon_Data(0)->Weapon->WarheadPtr->Modifier[enemy->TClass->Armor] == 0 || infantry->May_Never_Hit(enemy)) {
+			if (infantry->Get_Class_Weapon_Data(0)->Weapon->WarheadPtr->Modifier_Against(*enemy) == 0 || infantry->May_Never_Hit(enemy)) {
 				continue;
 			}
 
@@ -7112,7 +7098,7 @@ void TechnoClass::Base_Is_Attacked(TechnoClass const * enemy)
 			**	Don't allow a response if it doesn't have a weapon that will affect the
 			**	enemy object.
 			*/
-			if (unit->Get_Class_Weapon_Data(0)->Weapon->WarheadPtr->Modifier[enemy->TClass->Armor] == 0 || unit->May_Never_Hit(enemy)) {
+			if (unit->Get_Class_Weapon_Data(0)->Weapon->WarheadPtr->Modifier_Against(*enemy) == 0 || unit->May_Never_Hit(enemy)) {
 				continue;
 			}
 
@@ -7280,8 +7266,11 @@ bool TechnoClass::Is_Allowed_To_Retaliate(TechnoClass const * source, WarheadTyp
 	int which = What_Weapon_Should_I_Use((AbstractClass *)source);
 	WeaponDataStruct const * wdata = Get_Class_Weapon_Data(which);
 	if (wdata->Weapon->WarheadPtr != NULL &&
-		wdata->Weapon->WarheadPtr->Modifier[source->TClass->Armor] == 0) {
+		wdata->Weapon->WarheadPtr->Modifier_Against(*source) == 0) {
 			return(false);
+	}
+	if (!May_Retaliate_Against(source)) {
+		return(false);
 	}
 
 	/*
@@ -8123,7 +8112,7 @@ int TechnoClass::Anti_Air(void) const
 		WarheadTypeClass const * warhead = weapon->WarheadPtr;
 
 		if (bullet->IsAntiAircraft) {
-			int value = ((weapon->Attack * warhead->Modifier[ARMOR_ALUMINUM]) * weapon->Range) / weapon->ROF;
+			int value = ((weapon->Attack * warhead->Modifier_Against(ARMOR_ALUMINUM) * warhead->Kind_Modifier(RTTI_AIRCRAFT)) * weapon->Range) / weapon->ROF;
 
 			if (TClass->Is_Two_Shooter()) {
 				value *= 2;
@@ -8161,7 +8150,7 @@ int TechnoClass::Anti_Armor(void) const
 		WarheadTypeClass const * warhead = weapon->WarheadPtr;
 		int mrange = std::min(weapon->Range, 4 * CELL_LEPTON);
 
-		int value = ((weapon->Attack * warhead->Modifier[ARMOR_STEEL]) * mrange * warhead->SpreadFactor) / weapon->ROF;
+		int value = ((weapon->Attack * warhead->Modifier_Against(ARMOR_STEEL) * warhead->Kind_Modifier(RTTI_UNIT)) * mrange * warhead->SpreadFactor) / weapon->ROF;
 		if (TClass->Is_Two_Shooter()) {
 			value *= 2;
 		}
@@ -8200,7 +8189,7 @@ int TechnoClass::Anti_Infantry(void) const
 		WarheadTypeClass const * warhead = weapon->WarheadPtr;
 		int mrange = std::min(weapon->Range, 4 * CELL_LEPTON);
 
-		int value = ((weapon->Attack * warhead->Modifier[ARMOR_NONE]) * mrange * warhead->SpreadFactor) / weapon->ROF;
+		int value = ((weapon->Attack * warhead->Modifier_Against(ARMOR_NONE) * warhead->Kind_Modifier(RTTI_INFANTRY)) * mrange * warhead->SpreadFactor) / weapon->ROF;
 		if (TClass->Is_Two_Shooter()) {
 			value *= 2;
 		}
@@ -8931,9 +8920,9 @@ double TechnoClass::Target_Threat(TechnoClass * target, Coord const & firing_coo
 			WarheadTypeClass const * target_warhead = target_weapon != NULL && !target_weapon->IsNeverUse ? target_weapon->WarheadPtr : NULL;
 			if (target_warhead != NULL) {
 				if (target->TarCom == (AbstractClass *)this) {
-					threat = -target_effectiveness_coefficient * target_warhead->Modifier[ttype->Armor];
+					threat = -target_effectiveness_coefficient * target_warhead->Modifier_Against(*this);
 				} else {
-					threat = target_effectiveness_coefficient * target_warhead->Modifier[ttype->Armor];
+					threat = target_effectiveness_coefficient * target_warhead->Modifier_Against(*this);
 				}
 			}
 
@@ -8946,7 +8935,7 @@ double TechnoClass::Target_Threat(TechnoClass * target, Coord const & firing_coo
 	}
 
 	if (my_weapon && my_weapon->WarheadPtr) {
-		threat += my_effectiveness_coefficient * my_weapon->WarheadPtr->Modifier[target->Class_Of()->Armor];
+		threat += my_effectiveness_coefficient * my_weapon->WarheadPtr->Modifier_Against(*target);
 	}
 
 	threat += target->HealthRatio * target_strength_coefficient;

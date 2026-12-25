@@ -44,6 +44,8 @@
 #include "ccini.h"
 #include "findmake.h"
 #include "globals.h"
+#include "object.h"
+#include "objtype.h"
 #include "partsys.h"
 #include "psystype.h"
 #include "savestream.h"
@@ -73,6 +75,11 @@
 WarheadTypeClass::WarheadTypeClass(char const * ininame) :
 	BASECLASS(ininame),
 	Deform(0),
+	InfantryModifier(1.0),
+	VehicleModifier(1.0),
+	AircraftModifier(1.0),
+	BuildingModifier(1.0),
+	TerrainModifier(1.0),
 	ProneDamage(1.),
 	DeformThreshhold(0),
 	ExplosionSet(),
@@ -87,7 +94,6 @@ WarheadTypeClass::WarheadTypeClass(char const * ininame) :
 	IsWebby(false),
 	IsWoodDestroyer(false),
 	IsTiberiumDestroyer(false),
-	IsOrganic(false),
 	IsSparky(false),
 	IsFire(false),
 	IsConventional(false),
@@ -102,10 +108,6 @@ WarheadTypeClass::WarheadTypeClass(char const * ininame) :
 
 	Warheads.Add(this);
 	AbstractTypePtrTracker.Add(this);
-
-	for (int armor = ARMOR_FIRST; armor < ARMOR_COUNT; armor++) {
-		Modifier[armor] = 1;
-	}
 }
 
 
@@ -175,20 +177,87 @@ bool WarheadTypeClass::Read_INI(CCINIClass const & ini)
 		MinDamage = ini.Get_Int(Name(), "MinDamage", MinDamage);
 		IsAffectsAllies = ini.Get_Bool(Name(), "AffectsAllies", IsAffectsAllies);
 
-		char buffer[128];
-		if (ini.Get_String(Name(), "Verses", "100%%,100%%,100%%,100%%,100%%", buffer, sizeof(buffer))) {
-			char * aval = strtok(buffer, ",");
-			for (int armor = ARMOR_FIRST; armor < ARMOR_COUNT && aval != NULL; armor++) {
-				Modifier[armor] = Parse_Percentage(aval);
-				aval = strtok(NULL, ",");
-			}
-		}
+		Modifiers.Read_List(ini.Get_String(Name(), "Verses"));
+		Modifiers.Read_Keys(ini, Name(), "Modifier");
+		InfantryModifier = ini.Get_Float(Name(), "InfantryModifier", InfantryModifier);
+		VehicleModifier = ini.Get_Float(Name(), "VehicleModifier", VehicleModifier);
+		AircraftModifier = ini.Get_Float(Name(), "AircraftModifier", AircraftModifier);
+		BuildingModifier = ini.Get_Float(Name(), "BuildingModifier", BuildingModifier);
+		TerrainModifier = ini.Get_Float(Name(), "TerrainModifier", TerrainModifier);
+		ForceFire.Read_List(ini.Get_String(Name(), "ForceFire"));
+		ForceFire.Read_Keys(ini, Name(), "ForceFire");
+		PassiveAcquire.Read_List(ini.Get_String(Name(), "PassiveAcquire"));
+		PassiveAcquire.Read_Keys(ini, Name(), "PassiveAcquire");
+		Retaliate.Read_List(ini.Get_String(Name(), "Retaliate"));
+		Retaliate.Read_Keys(ini, Name(), "Retaliate");
 
-		IsOrganic = (Modifier[ARMOR_STEEL] == 0);
+		if (ini.Is_Present(Name(), "Organic")) {
+			Organic = ini.Get_Bool(Name(), "Organic", Is_Organic());
+		}
 
 		return(true);
 	}
 	return(false);
+}
+
+
+double WarheadTypeClass::Modifier_Against(ArmorType armor) const
+{
+	return(Modifiers.Against(armor));
+}
+
+
+double WarheadTypeClass::Kind_Modifier(RTTIType kind) const
+{
+	switch (kind) {
+		case RTTI_INFANTRY:
+			return(InfantryModifier);
+
+		case RTTI_UNIT:
+			return(VehicleModifier);
+
+		case RTTI_AIRCRAFT:
+			return(AircraftModifier);
+
+		case RTTI_BUILDING:
+			return(BuildingModifier);
+
+		case RTTI_TERRAIN:
+			return(TerrainModifier);
+
+		default:
+			return(1.0);
+	}
+}
+
+
+double WarheadTypeClass::Modifier_Against(ObjectClass const & target) const
+{
+	return(Modifier_Against(target.Class_Of()->Armor) * Kind_Modifier(target.RTTI));
+}
+
+
+bool WarheadTypeClass::May_Fire_At(ArmorType armor) const
+{
+	return(ForceFire.Against(armor));
+}
+
+
+bool WarheadTypeClass::May_Acquire(ArmorType armor) const
+{
+	return(PassiveAcquire.Against(armor));
+}
+
+
+bool WarheadTypeClass::May_Retaliate_Against(ArmorType armor) const
+{
+	return(Retaliate.Against(armor));
+}
+
+
+bool WarheadTypeClass::Is_Organic(void) const
+{
+	return(Organic.value_or(Modifier_Against(ARMOR_STEEL) == 0));
 }
 
 
@@ -201,9 +270,17 @@ void WarheadTypeClass::Compute_CRC(CRCEngine &crc) const
 {
 	BASECLASS::Compute_CRC(crc);
 	crc(Deform);
-	for (int armor = ARMOR_FIRST; armor < ARMOR_COUNT; armor++) {
-		crc(Modifier[armor]);
+	for (int armor = ARMOR_FIRST; armor < ArmorTypes.Count(); armor++) {
+		crc(Modifier_Against(ArmorType(armor)));
+		crc(May_Fire_At(ArmorType(armor)));
+		crc(May_Acquire(ArmorType(armor)));
+		crc(May_Retaliate_Against(ArmorType(armor)));
 	}
+	crc(InfantryModifier);
+	crc(VehicleModifier);
+	crc(AircraftModifier);
+	crc(BuildingModifier);
+	crc(TerrainModifier);
 	crc(ProneDamage);
 	crc(DeformThreshhold);
 	crc(ExplosionSet.Count());
@@ -221,7 +298,7 @@ void WarheadTypeClass::Compute_CRC(CRCEngine &crc) const
 	crc(IsWebby);
 	crc(IsWoodDestroyer);
 	crc(IsTiberiumDestroyer);
-	crc(IsOrganic);
+	crc(Is_Organic());
 	crc(IsSparky);
 	crc(IsFire);
 	crc(IsConventional);
@@ -249,7 +326,15 @@ void WarheadTypeClass::Serialize(SaveStreamClass & stream)
 	BASECLASS::Serialize(stream);
 
 	stream.Serialize(Deform);
-	stream.Serialize(Modifier);
+	stream.Serialize(Modifiers);
+	stream.Serialize(InfantryModifier);
+	stream.Serialize(VehicleModifier);
+	stream.Serialize(AircraftModifier);
+	stream.Serialize(BuildingModifier);
+	stream.Serialize(TerrainModifier);
+	stream.Serialize(ForceFire);
+	stream.Serialize(PassiveAcquire);
+	stream.Serialize(Retaliate);
 	stream.Serialize(ProneDamage);
 	stream.Serialize(DeformThreshhold);
 	stream.Serialize(ExplosionSet);
@@ -264,7 +349,7 @@ void WarheadTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsWebby);
 	stream.Serialize(IsWoodDestroyer);
 	stream.Serialize(IsTiberiumDestroyer);
-	stream.Serialize(IsOrganic);
+	stream.Serialize(Organic);
 	stream.Serialize(IsSparky);
 	stream.Serialize(IsFire);
 	stream.Serialize(IsConventional);

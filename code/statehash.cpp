@@ -22,6 +22,7 @@
 #include "aitrig.h"
 #include "anim.h"
 #include "animtype.h"
+#include "armortype.h"
 #include "blight.h"
 #include "building.h"
 #include "builtype.h"

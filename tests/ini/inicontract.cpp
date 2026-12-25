@@ -488,7 +488,16 @@ TEST_CASE_FIXTURE(Fixture, "a percentage keeps the precision that damage is trun
 		CAPTURE(hit.Damage);
 		CAPTURE(hit.Percentage);
 		CHECK((int)(hit.Damage * Parse_Percentage(hit.Percentage)) == hit.Expected);
+
+		INIClass ini;
+		Read(ini, (std::string("[V]\nM=") + hit.Percentage + "\n").c_str());
+		CHECK((int)(hit.Damage * ini.Get_Float("V", "M")) == hit.Expected);
 	}
+
+	// A delay written as a fraction of a minute has to reach its whole frame.
+	INIClass delay;
+	Read(delay, "[V]\nD=.03\n");
+	CHECK((int)(900 * delay.Get_Float("V", "D")) == 27);
 
 	CHECK(Parse_Percentage("0%") == 0.0);
 	CHECK(Parse_Percentage("100%") == 1.0);
@@ -499,6 +508,23 @@ TEST_CASE_FIXTURE(Fixture, "a percentage keeps the precision that damage is trun
 	CHECK(Parse_Percentage("0.35") == 0.35);
 	CHECK(Parse_Percentage("1.5") == 1.5);
 	CHECK(Parse_Percentage("abc") == 0.0);
+}
+
+
+TEST_CASE("a flag is read from the first character of its text")
+{
+	for (char const * text : {"yes", "Y", "true", "T", "1", " yes"}) {
+		CAPTURE(text);
+		CHECK(Parse_Boolean(text) == true);
+	}
+	for (char const * text : {"no", "N", "false", "F", "0", " no"}) {
+		CAPTURE(text);
+		CHECK(Parse_Boolean(text) == false);
+	}
+	for (char const * text : {"", " ", "maybe", "2"}) {
+		CAPTURE(text);
+		CHECK_FALSE(Parse_Boolean(text).has_value());
+	}
 }
 
 

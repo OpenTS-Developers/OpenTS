@@ -257,4 +257,5 @@ class INIClass {
 };
 
 
+std::optional<bool> Parse_Boolean(char const * text);
 double Parse_Percentage(char const * text);

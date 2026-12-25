@@ -1714,7 +1714,7 @@ MoveType InfantryClass::Can_Enter_Cell(CellClass const * cellptr, FacingType dir
 								retval = MOVE_CLOSED_GATE;
 							}
 						} else {
-							if (!Is_Weapon_Equipped()) {
+							if (!Is_Weapon_Equipped() || May_Never_Hit(building)) {
 								return(MOVE_NO);
 							}
 							if (retval < MOVE_DESTROYABLE) {
@@ -1806,9 +1806,9 @@ MoveType InfantryClass::Can_Enter_Cell(CellClass const * cellptr, FacingType dir
 
 						/*
 						**	Any non-allied blockage is considered impassible if the infantry
-						**	is not equipped with a weapon.
+						**	is not equipped with a weapon that may hit it.
 						*/
-						if (Combat_Damage() <= 0 && rtti != RTTI_TERRAIN) return(MOVE_NO);
+						if ((Combat_Damage() <= 0 || May_Never_Hit(obj)) && rtti != RTTI_TERRAIN) return(MOVE_NO);
 
 						/*
 						**	Some kinds of terrain are considered destroyable if the infantry is equipped
@@ -2603,7 +2603,7 @@ AbstractClass * InfantryClass::Greatest_Threat(ThreatType threat, Coord const & 
 	**	Organic weapon types don't consider anything but infantry to be a threat. Such
 	**	weapon types would be the dog jaw and the medic first aid kit.
 	*/
-	if (Is_Weapon_Equipped() && !PrimaryWeapon->IsNeverUse && PrimaryWeapon->WarheadPtr->IsOrganic) {
+	if (Is_Weapon_Equipped() && !PrimaryWeapon->IsNeverUse && PrimaryWeapon->WarheadPtr->Is_Organic()) {
 		threat = ThreatType(threat & ~(THREAT_BUILDINGS|THREAT_VEHICLES|THREAT_BOATS|THREAT_AIR));
 	}
 
@@ -4345,4 +4345,10 @@ RTTIType InfantryClass::Fetch_RTTI(void) const
 bool InfantryClass::Active_Click_With(ActionType action, Cell const & cell, bool is_waypoint)
 {
 	return(BASECLASS::Active_Click_With(action, cell, is_waypoint));
+}
+
+
+bool InfantryClass::Can_Deploy_Now(void) const
+{
+	return(false);
 }

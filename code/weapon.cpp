@@ -252,36 +252,6 @@ void WeaponTypeClass::Init_Max_Speed(void)
 
 
 /***********************************************************************************************
- * Armor_From_Name -- Convert ASCII name into armor type number.                               *
- *                                                                                             *
- *    This will find the armor type that matches the ASCII name specified and then will return *
- *    the armor ID number of it.                                                               *
- *                                                                                             *
- * INPUT:   name  -- Pointer to the ASCII name of the armor to find.                           *
- *                                                                                             *
- * OUTPUT:  Returns with the armor ID number of the armor that matches the name specified. If  *
- *          no match could be found, then ARMOR_NONE is returned.                              *
- *                                                                                             *
- * WARNINGS:   none                                                                            *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   07/17/1996 JLB : Created.                                                                 *
- *=============================================================================================*/
-ArmorType Armor_From_Name(char const * name)
-{
-	if (!name) return(ARMOR_NONE);
-
-	for (ArmorType index = ARMOR_FIRST; index < ARMOR_COUNT; index++) {
-		if (stricmp(ArmorName[index], name) == 0) {
-			return(index);
-		}
-	}
-
-	return(ARMOR_NONE);
-}
-
-
-/***********************************************************************************************
  * WeaponTypeClass::Allowed_Threats -- Determine what threats this weapon can address.         *
  *                                                                                             *
  *    This routine will examine the capabilities of this weapon and return with the threat     *
@@ -338,6 +308,20 @@ bool WeaponTypeClass::Is_Wall_Destroyer(void) const
 bool WeaponTypeClass::May_Hit(TargetKindType kind) const
 {
 	return(!IsNeverUse && Bullet != NULL && Bullet->May_Hit(kind));
+}
+
+
+/// <summary>
+/// Reports whether this weapon may hit the target's kind and, for an object, whether its warhead
+/// may be fired at the object's armor. A map cell has no armor, so only its kind counts.
+/// </summary>
+bool WeaponTypeClass::May_Fire_At(AbstractClass const * target) const
+{
+	if (!May_Hit(target->Target_Kind())) return(false);
+
+	ObjectClass const * object = target->As_ObjectClass();
+	ObjectTypeClass const * type = object != NULL ? object->Class_Of() : NULL;
+	return(type == NULL || WarheadPtr == NULL || WarheadPtr->May_Fire_At(type->Armor));
 }
 
 

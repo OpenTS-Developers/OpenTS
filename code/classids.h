@@ -72,6 +72,7 @@ extern ClassID const ClassID_NeuronClass;
 extern ClassID const ClassID_FoggedObjectClass;
 extern ClassID const ClassID_AlphaShapeClass;
 extern ClassID const ClassID_VeinholeMonsterClass;
+extern ClassID const ClassID_ArmorTypeClass;
 extern ClassID const ClassID_DriveLocomotion;
 extern ClassID const ClassID_HoverLocomotion;
 extern ClassID const ClassID_TunnelLocomotion;

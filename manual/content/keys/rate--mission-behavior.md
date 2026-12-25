@@ -8,7 +8,7 @@ when_omitted:
   value: ".016"
 ---
 
-`Rate=` sets how often an object on this mission runs the mission's logic again. The value is a fraction of a minute of game time. The game multiplies it by 900 and drops any fraction to get the interval in game frames, so the default `.016` gives 14 frames. The game stores the value with limited precision, so a value meant to land on a whole frame count can come out one frame lower: `.030` gives 26 frames, not 27. Many missions add a random 0 to 2 frames to each interval.
+`Rate=` sets how often an object on this mission runs the mission's logic again. The value is a fraction of a minute of game time. The game multiplies it by 900 and drops any fraction to get the interval in game frames, so the default `.016` gives 14 frames. Many missions add a random 0 to 2 frames to each interval.
 
 Each mission reads its own `Rate=`, from its section such as `[Guard]` or `[Repair]`.
 

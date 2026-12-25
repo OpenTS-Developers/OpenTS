@@ -1237,18 +1237,45 @@ double INIClass::Get_Float(char const * section, char const * entry, double defv
 
 	char const * text = entryptr->Value.c_str();
 	char * end = NULL;
-	float const val = strtof(text, &end);
+	double result = strtod(text, &end);
 	if (end == text) {
 		char const * source = Source_Of(*entryptr);
 		DebugString("INI: %s%s[%s] %s=%s is not a number; using the default.\n", source, *source ? " " : "", section, entry, text);
 		return(defvalue);
 	}
 
-	double result = val;
+	// Damage truncates its products, so dividing by 100 here would cost some hits a point.
 	if (strchr(text, '%') != NULL) {
-		result /= 100.0;
+		result *= 0.01;
 	}
 	return(result);
+}
+
+
+/// <summary>
+/// Converts yes or no, true or false, or 1 or 0 to a flag. Only the first character after any
+/// leading spaces counts, in either case.
+/// </summary>
+/// <param name="text">The text to convert. It must not be NULL.</param>
+/// <returns>The flag, or no value when the text is none of these.</returns>
+std::optional<bool> Parse_Boolean(char const * text)
+{
+	while (isspace((unsigned char)*text)) {
+		text++;
+	}
+
+	switch (toupper((unsigned char)*text)) {
+		case 'Y':
+		case 'T':
+		case '1':
+			return(true);
+
+		case 'N':
+		case 'F':
+		case '0':
+			return(false);
+	}
+	return(std::nullopt);
 }
 
 
@@ -1483,17 +1510,7 @@ bool INIClass::Get_Bool(char const * section, char const * entry, bool defvalue)
 
 	INIEntry * entryptr = Find_Entry(section, entry);
 	if (entryptr != NULL) {
-		switch (toupper((unsigned char)entryptr->Value[0])) {
-			case 'Y':
-			case 'T':
-			case '1':
-				return(true);
-
-			case 'N':
-			case 'F':
-			case '0':
-				return(false);
-		}
+		return(Parse_Boolean(entryptr->Value.c_str()).value_or(defvalue));
 	}
 	return(defvalue);
 }

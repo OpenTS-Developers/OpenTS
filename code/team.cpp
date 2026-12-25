@@ -205,10 +205,10 @@ static inline bool _Is_It_Playing(FootClass const * object)
 }
 
 
-bool TeamClass::Any_Member_May_Hit(AbstractClass const * target) const
+bool TeamClass::Any_Member_May_Retaliate(TechnoClass const * source) const
 {
 	for (FootClass const * member = Member; member != NULL; member = member->Member) {
-		if (_Is_It_Playing(member) && member->Has_Weapon_That_May_Hit(target)) {
+		if (_Is_It_Playing(member) && member->Has_Weapon_That_May_Hit(source) && member->May_Retaliate_Against(source)) {
 			return(true);
 		}
 	}
@@ -1667,7 +1667,7 @@ void TeamClass::Took_Damage(FootClass * , ResultType result, TechnoClass * sourc
 					/*
 					**	Don't change target to aggressor if the aggressor cannot normally be attacked.
 					*/
-					if (source->RTTI == RTTI_AIRCRAFT || !Any_Member_May_Hit(source)) {
+					if (source->RTTI == RTTI_AIRCRAFT || !Any_Member_May_Retaliate(source)) {
 						return;
 					}
 

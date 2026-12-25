@@ -2011,8 +2011,8 @@ ActionType AircraftClass::What_Action(ObjectClass const * target, bool disallow_
 
 	if (action == ACTION_SELF) {
 		if (!Cargo.How_Many()) {
-		action = ACTION_NONE;
-		} else if (Map[(Coord const &)PositionCoord].Cell_Building() != NULL) {
+			action = ACTION_NONE;
+		} else if (!Can_Deploy_Now()) {
 			action = ACTION_NO_DEPLOY;
 		}
 	}
@@ -4192,4 +4192,28 @@ void AircraftClass::Assign_Target(AbstractClass * target)
 	if (TarCom != old_target) {
 		Clear_Active_Salvo();
 	}
+}
+
+
+/// <summary>
+/// Can this aircraft deploy?
+/// This routine is consulted before a deploy order is accepted.
+/// Accepts aircraft with something aboard, unless they are landed on top of a building.
+/// </summary>
+/// <returns>bool; Can this aircraft deploy now?</returns>
+bool AircraftClass::Can_Deploy_Now(void) const
+{
+	if (!BASECLASS::Can_Deploy_Now()) {
+		return(false);
+	}
+
+	if (On_Ground() && Map[(Coord const &)PositionCoord].Cell_Building() != NULL) {
+		return(false);
+	}
+
+	if (Cargo.How_Many() == 0) {
+		return(false);
+	}
+
+	return(true);
 }

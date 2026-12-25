@@ -19,6 +19,7 @@
 #include "_palette.h"
 #include "_surface.h"
 #include "_zbuffer.h"
+#include "armortype.h"
 #include "bsurface.h"
 #include "ccfile.h"
 #include "ccrand.h"
@@ -1158,7 +1159,7 @@ void Draw_Unit_Info(Surface *surface, ConvertClass *drawer, TechnoTypeClass *tec
 			sprintf(armament, "Armament: NONE");
 		}
 
-		sprintf(armor, "Armor: %s", ArmorName[techtype->Armor]);
+		snprintf(armor, sizeof(armor), "Armor: %s", ArmorTypes[techtype->Armor]->Name());
 
 		ColorScheme *scheme;
 		if (allowed) {

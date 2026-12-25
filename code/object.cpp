@@ -1611,7 +1611,7 @@ ResultType ObjectClass::Take_Damage(int & damage, int distance, WarheadTypeClass
 		**	it's forced damage, in which case we want full damage.
 		*/
 		if (!forced) {
-			damage = Modify_Damage(damage, warhead, Class_Of()->Armor, distance);
+			damage = Modify_Damage(damage, warhead, *this, distance);
 		}
 		if (damage == 0) return(RESULT_NONE);
 

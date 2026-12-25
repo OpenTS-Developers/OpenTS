@@ -73,6 +73,7 @@ values:
   - { constant: RTTI_FOGGEDOBJECT, value: 61, input: "FoggedObject", meaning: "Fog-memory object." }
   - { constant: RTTI_ALPHASHAPE, value: 62, input: "AlphaShape", meaning: "The blend shape that brightens the map around an object with an AlphaImage." }
   - { constant: RTTI_VEINHOLEMONSTER, value: 63, input: "VeinholeMonster", meaning: "Veinhole monster object." }
+  - { constant: RTTI_ARMORTYPE, value: 64, input: "ArmorType", meaning: "Armor class definition." }
 ---
 
 The engine fixes this list of object kinds; rules files cannot add to it. In rules, only [`Factory`](/keys/factory/) takes one of these names, to set the kind of object a structure produces. That page lists the names that make a structure produce anything.

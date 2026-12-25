@@ -116,6 +116,7 @@ class AircraftClass : public FootClass, public IFlyControl
 		virtual FireErrorType Can_Fire(AbstractClass * target, int which) const override;
 		virtual int Weapon_Slot_Count(void) const override;
 		virtual bool Should_Delete_Off_Map(void) override;
+		virtual bool Can_Deploy_Now(void) const override;
 
 		/*
 		**	Landing zone support functionality.

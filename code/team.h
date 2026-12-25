@@ -309,7 +309,7 @@ class TeamClass : public AbstractClass
 
 	private:
 
-		bool Any_Member_May_Hit(AbstractClass const * target) const;
+		bool Any_Member_May_Retaliate(TechnoClass const * source) const;
 		bool Any_Member_May_Reach(BuildingClass const * building) const;
 		BuildingClass * Pick_Building_With_Property(BuildingTypeClass const * type, HouseClass const * house, TargetPropertyType prop) const;
 		void Keep_Up_With_Team(FootClass * unit) const;

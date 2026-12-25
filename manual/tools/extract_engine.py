@@ -137,6 +137,7 @@ CONCRETE_TYPES = {
     "VoxelAnimTypeClass": "VoxelAnimType",
     "OverlayTypeClass": "OverlayType",
     "IsometricTileTypeClass": "IsometricTileType",
+    "ArmorTypeClass": "ArmorType",
     "WarheadTypeClass": "WarheadType",
     "WeaponTypeClass": "WeaponType",
     "SuperWeaponTypeClass": "SuperWeaponType",
@@ -174,6 +175,7 @@ DEFAULT_TYPE_FILE = "rules.ini"
 RULES_OBJECTS_LOADERS = {
     'HouseTypes': 'HouseTypeClass',
     'Sides': 'SideClass',
+    'ArmorTypes': 'ArmorTypeClass',
     'SuperWeaponTypes': 'SuperWeaponTypeClass',
     'AnimTypes': 'AnimTypeClass',
     'BuildingTypes': 'BuildingTypeClass',
@@ -902,6 +904,7 @@ UNITS = [
     ("isotype.cpp", "IsometricTileTypeClass"),
     ("vanimtype.cpp", "VoxelAnimTypeClass"),
     ("weapon.cpp", "WeaponTypeClass"),
+    ("armortype.cpp", "ArmorTypeClass"),
     ("warhead.cpp", "WarheadTypeClass"),
     ("tiberium.cpp", "TiberiumClass"),
     ("teamtype.cpp", "TeamTypeClass"),

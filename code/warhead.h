@@ -33,11 +33,14 @@
 #pragma once
 
 #include "abstype.h"
+#include "armortype.h"
 #include "typelist.h"
 
 #include "armor.hh"
+#include "rtti.hh"
 
 class AnimTypeClass;
+class ObjectClass;
 class ParticleSystemTypeClass;
 
 /**********************************************************************
@@ -67,6 +70,24 @@ class WarheadTypeClass : public AbstractTypeClass
 		static WarheadTypeClass *Find_Or_Make(const char *name);
 		static WarheadTypeClass *From_Name(char const * name);
 
+		// The damage multiplier against the armor.
+		double Modifier_Against(ArmorType armor) const;
+
+		// The damage multiplier against the kind of object, whatever its armor.
+		double Kind_Modifier(RTTIType kind) const;
+
+		// The damage multiplier against the object, from both its armor and its kind.
+		double Modifier_Against(ObjectClass const & target) const;
+
+		// May a weapon with this warhead fire at the armor, pick it as a target by itself, and answer
+		// its fire?
+		bool May_Fire_At(ArmorType armor) const;
+		bool May_Acquire(ArmorType armor) const;
+		bool May_Retaliate_Against(ArmorType armor) const;
+
+		// Should infantry with this as the primary warhead look only for infantry to attack?
+		bool Is_Organic(void) const;
+
 		/*
 		 * This is the chance, per point of damage inflicted, that the blast will crater the
 		 * ground beneath it. The damage must first exceed the DeformThreshhold before the
@@ -78,7 +99,17 @@ class WarheadTypeClass : public AbstractTypeClass
 		**	The warhead damage is reduced depending on the the type of armor the
 		**	defender has. This table is what gives weapons their "character".
 		*/
-		double Modifier[ARMOR_COUNT];
+		ArmorModifiers Modifiers;
+
+		double InfantryModifier;
+		double VehicleModifier;
+		double AircraftModifier;
+		double BuildingModifier;
+		double TerrainModifier;
+
+		ArmorForceFire ForceFire;
+		ArmorPassiveAcquire PassiveAcquire;
+		ArmorRetaliate Retaliate;
 
 		/*
 		 * This is the fraction of the damage that reaches an infantryman who is lying prone,
@@ -164,10 +195,8 @@ class WarheadTypeClass : public AbstractTypeClass
 		*/
 		bool IsTiberiumDestroyer;
 
-		/*
-		**	Only effective against infantry?
-		*/
-		bool IsOrganic;
+		// The Organic= setting. Without one, a warhead that does no damage to heavy armor is organic.
+		std::optional<bool> Organic;
 
 		/*
 		 * If this warhead sets what it hits alight, then this flag will be true. A terrain
