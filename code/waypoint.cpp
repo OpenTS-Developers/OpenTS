@@ -22,65 +22,6 @@ DynamicVectorClass<WaypointPathClass *> WaypointPaths;
 
 
 /// <summary>
-/// Converts a waypoint number into its display name.
-/// This routine builds the short letter label that the scenario data and the map editor
-/// use to identify a waypoint -- "A" through "Z", and then two letter labels beyond that.
-/// </summary>
-/// <param name="wp">The waypoint number to convert, or -1 for no waypoint.</param>
-/// <returns>Returns with a pointer to the name, or an empty string if there is no
-/// waypoint.</returns>
-/// <remarks>The name is built in a shared buffer, so copy it before calling this routine
-/// again.</remarks>
-const char *Waypoint_To_Name(WAYPOINT wp)
-{
-	static char _string[4];
-
-	if (wp == -1) {
-		_string[0] = '\0';
-		return(_string);
-	}
-
-	const int num_chars = ('Z' - 'A') + 1;
-
-	if (wp < num_chars) {
-
-		snprintf(_string, sizeof(_string), "%c", wp + 'A');
-		return(_string);
-	}
-
-	snprintf(_string, sizeof(_string), "%c%c", (wp / num_chars) + ('A' - 1), (wp % num_chars) + 'A');
-	return(_string);
-}
-
-
-/// <summary>
-/// Converts a waypoint name back into a waypoint number.
-/// This is the counterpart of Waypoint_To_Name and is used when reading waypoint labels
-/// out of the scenario data.
-/// </summary>
-/// <param name="string">The waypoint name to convert.</param>
-/// <returns>Returns with the waypoint number. Otherwise, -1 is returned if the text is not
-/// a waypoint label at all.</returns>
-WAYPOINT Waypoint_From_Name(const char *string)
-{
-	WAYPOINT wp = -1;
-
-	const int num_chars = ('Z' - 'A') + 1;
-
-	if (isalpha((unsigned char)string[0])) {
-
-		wp = toupper((unsigned char)string[0]) - 'A';
-
-		if (isalpha((unsigned char)string[1])) {
-			wp = toupper((unsigned char)string[1]) + (wp * num_chars) - ('A' - num_chars);
-		}
-	}
-
-	return(wp);
-}
-
-
-/// <summary>
 /// Constructs a waypoint at the map origin.
 /// The location is expected to be supplied later, either by the editing routines or by the
 /// load process.

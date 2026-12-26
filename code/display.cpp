@@ -132,8 +132,8 @@
 #include "rules.h"
 #include "savestream.h"
 #include "session.h"
-#include "smudtype.h"
 #include "sidebar.h"
+#include "smudtype.h"
 #include "suprtype.h"
 #include "surface.h"
 #include "tactical.h"
@@ -142,8 +142,8 @@
 #include "terrtype.h"
 #include "uitooltip.h"
 #include "unittype.h"
-#include "vein.h"
 #include "vector3.h"
+#include "vein.h"
 #include "vox.h"
 #include "waypoint.h"
 #include "xpipe.h"
@@ -151,6 +151,7 @@
 #include "zbuffer.h"
 
 #include "color.hh"
+#include "waypoint.hh"
 #include "super.hh"
 
 #include <algorithm>
@@ -3093,7 +3094,16 @@ bool DisplayClass::Read_INI(CCINIClass const & ini)
 		Scen->Set_Waypoint(Scen->Home, Cell((PlayRect.Width + PlayRect.Height) / 2, (PlayRect.Width + PlayRect.Height) / 2));
 	}
 
-	Cell homecell = Scen->Get_Waypoint_Cell(Scen->GlobalFlags[0].Value ? Scen->AltHome : Scen->Home);
+	Cell homecell = Cell((PlayRect.Width + PlayRect.Height) / 2, (PlayRect.Width + PlayRect.Height) / 2);
+	bool flag = Scen->GlobalFlags[0].Value;
+	WAYPOINT waypoint = flag ? Scen->AltHome : Scen->Home;
+	if (waypoint >= 0) {
+		auto waypoint_index = Scen->Try_Get_Waypoint_Slot_Position(waypoint);
+		if (waypoint_index.has_value()) {
+			homecell = Scen->MapWaypoints[waypoint_index.value()].position;
+		}
+	}
+
 	Scen->Views[0] = Scen->Views[1] = Scen->Views[2] = Scen->Views[3] = homecell;
 	Coord homecoord = homecell;
 	TacticalMap->Set_Tactical_Position(homecoord);

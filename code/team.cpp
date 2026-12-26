@@ -117,6 +117,7 @@
 #include "voc.h"
 #include "vox.h"
 
+#include "waypoint.hh"
 #include "target.hh"
 #include "tube.hh"
 

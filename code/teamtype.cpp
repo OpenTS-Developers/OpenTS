@@ -83,7 +83,6 @@
 #include "team.h"
 #include "tracker.h"
 #include "vector.h"
-#include "waypoint.h"
 
 
 
@@ -653,8 +652,9 @@ bool TeamTypeClass::Read_INI(CCINIClass const & ini)
 		AreTeamMembersRecruitable = ini.Get_Bool(IniName, "AreTeamMembersRecruitable", AreTeamMembersRecruitable);
 
 		char waypt[64];
-		if (ini.Get_String(IniName, "Waypoint", Waypoint_To_Name(Origin), waypt, sizeof(waypt)) > 0) {
-			Origin = Waypoint_From_Name(waypt);
+		const char * waypoint_name = Scen->Waypoint_To_Name(Origin);
+		if (ini.Get_String(IniName, "Waypoint", waypoint_name, waypt, sizeof(waypt)) > 0) {
+			Origin = Scen->Waypoint_From_Name(waypt);
 		}
 
 		Script = TGet_Class(ini, IniName, "Script", Script);
@@ -722,7 +722,7 @@ bool TeamTypeClass::Write_INI(CCINIClass & ini) const
 			ini.Put_String(IniName, "Tag", Tag->IniName);
 		}
 
-		ini.Put_String(IniName, "Waypoint", Waypoint_To_Name(Origin));
+		ini.Put_String(IniName, "Waypoint", Scen->Waypoint_To_Name(Origin));
 
 		/*
 		**	Record the # of missions, and each mission name & argument value.

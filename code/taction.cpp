@@ -50,7 +50,6 @@
 #include "_tactica.h"
 #include "_weapon.h"
 #include "anim.h"
-#include "savemgr.h"
 #include "blight.h"
 #include "building.h"
 #include "builtype.h"
@@ -73,6 +72,7 @@
 #include "reinf.h"
 #include "revent.h"
 #include "rules.h"
+#include "savemgr.h"
 #include "savestream.h"
 #include "scenario.h"
 #include "scheme.h"
@@ -101,6 +101,7 @@
 #include "weapon.h"
 
 #include "draw.hh"
+#include "waypoint.hh"
 #include "need.hh"
 
 #include <chrono>
@@ -404,7 +405,7 @@ void TActionClass::Build_INI_Entry(char * ptr) const
 			TriggerRect.Y,
 			TriggerRect.Width,
 			TriggerRect.Height,
-			Waypoint_To_Name(EffectLocation)
+			Scen->Waypoint_To_Name(EffectLocation)
 			);
 	}
 	else {
@@ -416,7 +417,7 @@ void TActionClass::Build_INI_Entry(char * ptr) const
 			TriggerRect.Y,
 			TriggerRect.Width,
 			TriggerRect.Height,
-			Waypoint_To_Name(EffectLocation)
+			Scen->Waypoint_To_Name(EffectLocation)
 			);
 	}
 }
@@ -498,7 +499,7 @@ void TActionClass::Read_INI(void)
 			Data.Value = atoi(temp);
 		}
 		else {
-			EffectLocation = Waypoint_From_Name(temp);
+			EffectLocation = Scen->Waypoint_From_Name(temp);
 		}
 	}
 }
@@ -1512,19 +1513,16 @@ bool TActionClass::TAction_PLAY_SOUND(HouseClass * , ObjectClass * , TriggerClas
 /// </summary>
 bool TActionClass::TAction_PLAY_SOUND_RANDOM(HouseClass * , ObjectClass * , TriggerClass * , Cell const & )
 {
-	Cell list[100];
-	int count = 0;
-
-	for (int index = 0; index < WAYPT_COUNT; index++) {
-		if (Scen->Is_Valid_Waypoint(index)) {
-			list[count++] = Scen->Get_Waypoint_Cell(index);
-			if (count == ARRAY_SIZE(list)) break;
-		}
-	}
+	int count = Scen->MapWaypoints.size();
 
 	if (count > 0) {
-		Sound_Effect(Data.Sound, Coord(list[Random_Pick(0, count-1)]));
+		int random = Random_Pick(0, count - 1);		
+
+		auto waypoint = Scen->MapWaypoints[random];
+
+		Sound_Effect(Data.Sound, Coord(waypoint.position.As_Coord()));
 	}
+
 	return(true);
 }
 

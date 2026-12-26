@@ -50,10 +50,10 @@
 #include "theater.hh"
 #include "theme.hh"
 #include "vq.hh"
-#include "waypoint.hh"
 
 #include <cstdlib>
 #include <vector>
+#include <optional>
 
 #define SCEN_LOCAL_COUNT 50
 #define SCEN_GLOBAL_COUNT 50
@@ -82,6 +82,12 @@ class ScenarioClass {
 
 		// Constructor.
 		ScenarioClass(void);
+
+		struct MapWaypoint {
+				WAYPOINT id {};
+				Cell position {};
+		};
+
 		void Set_Scenario_Name(char const * name);
 		void Reset(void);
 
@@ -116,10 +122,19 @@ class ScenarioClass {
 
 		bool Is_Campaign_Base_AI(void) const;
 
+		std::size_t Get_Waypoint_Insertion_Index(WAYPOINT waypoint) const;
+		std::optional<std::size_t> Try_Get_Waypoint_Slot_Position(WAYPOINT waypoint) const;
+		std::size_t Get_Waypoint_Slot_Position(WAYPOINT waypoint) const;
+		void Clear_All_Waypoints();
+
 		Cell Get_Waypoint_Cell(WAYPOINT waypoint) const;
 		Coord Get_Waypoint_Coord(WAYPOINT waypoint) const;
 		CellClass * Get_Waypoint_CellClass(WAYPOINT waypoint) const;
 		AbstractClass * Get_Waypoint_Target(WAYPOINT waypoint) const;
+		const char * Waypoint_To_Name(WAYPOINT wp) const;
+		WAYPOINT Waypoint_From_Name(const char * string) const;
+		Cell Cell_From_INI_Value(int value);
+		int Cell_To_INI_Value(Cell cell) const;
 
 		char const * First_Unused_Waypoint_Name(void) const;
 
@@ -129,8 +144,7 @@ class ScenarioClass {
 
 		bool Is_Valid_Waypoint(WAYPOINT waypoint) const;
 		void Set_Waypoint(WAYPOINT waypoint, Cell cell);
-		void Clear_Waypoint(WAYPOINT waypoint);
-		void Clear_All_Waypoints(void);
+		void Serialize_All_Waypoints(SaveStreamClass & stream);
 
 	public:
 
@@ -155,6 +169,8 @@ class ScenarioClass {
 		 */
 		WAYPOINT Home;
 		WAYPOINT AltHome;
+
+		std::vector<MapWaypoint> MapWaypoints;
 
 		/*
 		 * This is the running counter that hands out the unique identifier every object is
@@ -181,15 +197,6 @@ class ScenarioClass {
 		*/
 		mutable TTimerClass<SystemTimerClass> ElapsedTimer;
 
-	private:
-		/*
-		**	This is an array of waypoints; each waypoint corresponds to a letter of
-		**	the alphabet, and points to a cell number.  -1 means unassigned.
-		**	The CellClass has a bit that tells if that cell has a waypoint attached to
-		**	it; the only way to find which waypoint it is, is to scan this array.  This
-		**	shouldn't be needed often; usually, you know the waypoint & you want the CELL.
-		*/
-		Cell Waypoint[WAYPT_COUNT];
 	public:
 
 		/*

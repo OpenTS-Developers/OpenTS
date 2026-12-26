@@ -104,6 +104,7 @@
 #include "vein.h"
 #include "zbuffer.h"
 
+#include "waypoint.hh"
 #include "overlay.hh"
 #include "ramp.hh"
 
