@@ -439,7 +439,7 @@ def validate_routes(errors):
     for path in (SITE / "src").glob("**/*"):
         if path.suffix not in {".astro", ".ts", ".js", ".mjs"}:
             continue
-        if path.name in {"paths.ts", "rehype-base-links.mjs"}:
+        if path.name == "paths.ts":
             continue
         source = path.read_text(encoding="utf-8")
         if literal_link.search(source) or literal_config_link.search(source):

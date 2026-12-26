@@ -127,6 +127,7 @@ When an aircraft fires, it rewrites the projectile's velocity after launch. The 
 | `0` | Level, along the aircraft's heading, at the aircraft's current speed. The arc, pitch and speed worked out above are discarded, so an [`Arcing=yes`](/keys/arcing/) bomb dropped from the air does not follow its weapon's arc |
 | `1` | Pointed straight at the target's center in three dimensions, at the full [`Speed=`](/keys/speed/#scope-weapontype) of the aircraft's primary weapon, whichever weapon fired. It does not start along the gun heading at 1 lepton a frame |
 | `2` or more | Unchanged |
+
 :::
 
 ## The turn

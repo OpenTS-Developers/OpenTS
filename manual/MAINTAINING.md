@@ -41,6 +41,11 @@ The full check sets `MANUAL_CHECK_TYPES=1` for the fixture build. Astro starts
 before the build can pass. Keep the standalone `astro check` in
 `check --skip-build` so it generates fresh types without a build.
 
+Astro renders Markdown with Sätteri during content sync. The
+[`markdownBaseLinks` plugin](site/src/lib/markdown-base-links.mjs) adds the
+deployment base to root-relative links and images. Check both the root and a
+subpath deployment when changing this plugin.
+
 `check --skip-build --incremental` runs the tests alongside validation and
 extraction. It can reuse successful results from earlier checks in the same
 working tree. The local records in `.cache/manual/` contain only input hashes.

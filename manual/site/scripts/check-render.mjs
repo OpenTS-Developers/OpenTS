@@ -822,6 +822,9 @@ for (const relative of readdirSync(resolve('dist'), { recursive: true })) {
 	if (!path.endsWith('.html')) continue;
 	const html = readFileSync(resolve('dist', relative), 'utf8');
 	checkRetiredCopy(html, path);
+	if (/<td\b[^>]*>\s*:{3,}\s*<\/td>/.test(html)) {
+		throw new Error(`${path} renders an aside marker in a table. Add a blank line before the closing :::`);
+	}
 	if (html.includes(aiAssistanceNotice)) aiNoticePages.push(path);
 	if (html.includes('https://opents.net/discord')) discordPage ??= path;
 	for (const [table] of html.matchAll(filterTableRoot)) {

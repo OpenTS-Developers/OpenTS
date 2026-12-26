@@ -134,7 +134,7 @@ test('workflow consumes native toolchain authorities instead of version literals
 
 test('build-time packages are production dependencies and tooling remains development-only', () => {
 	const packageJson = JSON.parse(readRepositoryFile('manual/site/package.json'));
-	for (const dependency of ['@astrojs/markdown-remark', 'ajv']) {
+	for (const dependency of ['@astrojs/markdown-satteri', 'ajv']) {
 		assert.ok(packageJson.dependencies[dependency], `${dependency} must be available to production builds`);
 		assert.equal(packageJson.devDependencies[dependency], undefined);
 	}

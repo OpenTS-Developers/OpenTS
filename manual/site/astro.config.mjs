@@ -3,11 +3,11 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
-import { unified } from '@astrojs/markdown-remark';
+import { satteri } from '@astrojs/markdown-satteri';
 import { load } from 'js-yaml';
 import { checkTypes } from './scripts/check-types.mjs';
 import { searchNames } from './scripts/search-names.mjs';
-import rehypeBaseLinks from './src/lib/rehype-base-links.mjs';
+import markdownBaseLinks from './src/lib/markdown-base-links.mjs';
 import {
 	OTHER_INI_FILES,
 	REFERENCE_PAGES,
@@ -183,7 +183,7 @@ export default defineConfig({
 	build: { concurrency: 4 },
 	trailingSlash: 'always',
 	markdown: {
-		processor: unified({ rehypePlugins: [[rehypeBaseLinks, { base: siteConfig.base }]] }),
+		processor: satteri({ hastPlugins: [markdownBaseLinks(siteConfig.base)] }),
 	},
 	integrations: [
 		process.env.MANUAL_CHECK_TYPES === '1' && checkTypes(),

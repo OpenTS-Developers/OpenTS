@@ -225,6 +225,9 @@ risk. A danger aside states the input and the outcome. Title an aside with its
 topic or the action it asks for rather than a verdict on the engine, and do not
 raise a severity for emphasis.
 
+If an aside ends with a table, leave a blank line before the closing `:::`.
+Otherwise the last row contains `:::` and the aside stays open.
+
 Avoid raw HTML, MDX-only widgets, one-off components, empty paragraphs, and
 callouts used only for visual hierarchy. Put recurring presentation in shared
 Astro components and CSS.
