@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import unittest
 
 try:
     import yaml
@@ -20,6 +21,7 @@ except ModuleNotFoundError:
     raise SystemExit(2)
 
 from io_utils import load_yaml
+import check_cache
 import enum_drift
 import formats as format_catalogs
 import validate_manual
@@ -82,12 +84,15 @@ def run_capture(label, command, cwd=ROOT, env=None):
     return label, result.returncode, result.stdout, time.perf_counter() - started
 
 
-def run_parallel(jobs):
+def run_parallel(jobs, *, type_check=None):
     """Run checks that share no inputs together, reporting every failure."""
 
-    workers = min(len(jobs), max(2, (os.cpu_count() or 4) - 1))
+    # Incremental checks share the machine with validation and the three generators.
+    reserved = 1 if type_check is None else 1 + len(GENERATOR_SPECS)
+    workers = max(2, (os.cpu_count() or 4) - reserved)
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
-        submitted = [pool.submit(run_capture, *job) for job in jobs]
+        submitted = [pool.submit(type_check)] if type_check else []
+        submitted.extend(pool.submit(run_capture, *job) for job in jobs)
         results = [future.result() for future in submitted]
 
     # A redirected stream may use a code page without Astro's symbols.
@@ -147,6 +152,9 @@ def replace_generated(generated, data_directory=DATA):
     replaced = []
     try:
         for name, target in targets.items():
+            backup = backups[name]
+            if backup is not None and backup.replace(b"\r\n", b"\n") == generated[name].read_bytes():
+                continue
             os.replace(generated[name], target)
             replaced.append(name)
     except OSError:
@@ -162,13 +170,17 @@ def replace_generated(generated, data_directory=DATA):
         raise
 
 
-def update_generated(runner=generator_runner, data_directory=DATA):
+def update_generated(runner=generator_runner, data_directory=DATA, *, base_ref=None):
     data_directory = Path(data_directory)
     data_directory.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(
             prefix=".manual-generate-", dir=data_directory) as temporary:
-        generated = generate_files(temporary, runner)
+        with concurrent.futures.ThreadPoolExecutor(1) as pool:
+            generation = pool.submit(generate_files, temporary, runner)
+            reference, base = load_base(base_ref)
+            generated = generation.result()
         replace_generated(generated, data_directory)
+    return reference, base
 
 
 def drift_errors(generated, data_directory=DATA):
@@ -262,17 +274,20 @@ def texts_at_ref(reference, paths):
     return texts
 
 
-def _markdown_at_ref(reference, directory):
-    """Return {path: text} for the Markdown files directly in *directory* at *reference*."""
-    listing = git_output(
-        "ls-tree", "-r", "--name-only", reference, directory)
+def _markdown_at_ref(reference, *directories):
+    """Read the direct Markdown children of each directory in one Git batch."""
+    listing = git_output("ls-tree", "-r", "--name-only", reference, *directories)
     if listing.returncode != 0:
-        raise ManualCommandError(f"cannot list {directory} at {reference}")
-    paths = [
-        path for path in listing.stdout.splitlines()
-        if Path(path).suffix == ".md" and Path(path).parent.as_posix() == directory
-    ]
-    return texts_at_ref(reference, paths)
+        raise ManualCommandError(f"cannot list {', '.join(directories)} at {reference}")
+    groups = {directory: {} for directory in directories}
+    parents = {}
+    for path in listing.stdout.splitlines():
+        parent = path.rpartition("/")[0]
+        if parent in groups and Path(path).suffix == ".md":
+            parents[path] = parent
+    for path, text in texts_at_ref(reference, parents).items():
+        groups[parents[path]][path] = text
+    return groups
 
 
 def change_records_at_ref(reference, directory="manual/changes"):
@@ -280,8 +295,12 @@ def change_records_at_ref(reference, directory="manual/changes"):
 
     The default *directory* holds change records; manual/changes/rc holds RC notes.
     """
+    return _change_records(_markdown_at_ref(reference, directory)[directory])
+
+
+def _change_records(sources):
     records = {}
-    for path, source in _markdown_at_ref(reference, directory).items():
+    for path, source in sources.items():
         match = re.match(r"^---\r?\n([\s\S]*?)\r?\n---", source or "")
         if match:
             records[Path(path).stem] = {
@@ -289,17 +308,9 @@ def change_records_at_ref(reference, directory="manual/changes"):
     return records
 
 
-def changes_at_ref(reference):
-    return {
-        change_id: record["data"]
-        for change_id, record in change_records_at_ref(reference).items()
-    }
-
-
-def enums_at_ref(reference):
-    sources = _markdown_at_ref(reference, "manual/content/enums")
+def _enum_records(sources):
     records = {}
-    for source in (sources or {}).values():
+    for source in sources.values():
         match = re.match(r"^---\r?\n([\s\S]*?)\r?\n---", source or "")
         if match:
             data = load_yaml(match.group(1)) or {}
@@ -308,8 +319,7 @@ def enums_at_ref(reference):
     return records
 
 
-def formats_at_ref(reference):
-    sources = _markdown_at_ref(reference, "manual/content/formats")
+def _format_records(sources):
     documents = [
         (path, source) for path, source in sources.items() if source is not None]
     if not documents:
@@ -426,29 +436,34 @@ def load_base(reference=None):
         print("NOTE     HEAD is unavailable; branch-relative checks are skipped")
         return selected, None
 
-    enum_sources = texts_at_ref(selected, enum_drift.source_paths())
-    releases = yaml_at_ref(selected, "manual/data/releases.yaml")
+    catalogs = {
+        "keys": "manual/data/ini-keys.yaml",
+        "scripting": "manual/data/scripting.yaml",
+        "commands": "manual/data/commands.yaml",
+        "releases": "manual/data/releases.yaml",
+        "aliases": "manual/data/scripting-route-aliases.yaml",
+    }
+    sources = texts_at_ref(selected, [*enum_drift.source_paths(), *catalogs.values()])
+    if sources[catalogs["keys"]] is None:
+        raise ManualCommandError(f"{selected} does not contain {catalogs['keys']}")
+    data = {
+        name: load_yaml(sources[path]) if sources[path] is not None else None
+        for name, path in catalogs.items()
+    }
+    markdown = _markdown_at_ref(
+        selected, "manual/changes", "manual/changes/rc", "manual/content/enums",
+        "manual/content/formats")
+    changes = _change_records(markdown["manual/changes"])
 
     return selected, {
-        "keys": yaml_at_ref(selected, "manual/data/ini-keys.yaml", required=True),
-        "scripting": yaml_at_ref(selected, "manual/data/scripting.yaml"),
-        "commands": yaml_at_ref(selected, "manual/data/commands.yaml"),
-        "formats": formats_at_ref(selected),
-        "releases": releases,
-        "release_refs": release_refs(selected, releases),
-        "aliases": yaml_at_ref(selected, "manual/data/scripting-route-aliases.yaml"),
-        "changes": changes_at_ref(selected),
-        "rc_notes": set(change_records_at_ref(selected, "manual/changes/rc")),
-        "enums": enums_at_ref(selected),
-        "enum_signatures": enum_drift.signatures_from_sources(enum_sources),
+        **data,
+        "formats": _format_records(markdown["manual/content/formats"]),
+        "release_refs": release_refs(selected, data["releases"]),
+        "changes": {name: record["data"] for name, record in changes.items()},
+        "rc_notes": set(_change_records(markdown["manual/changes/rc"])),
+        "enums": _enum_records(markdown["manual/content/enums"]),
+        "enum_signatures": enum_drift.signatures_from_sources(sources),
     }
-
-
-def load_working_data():
-    return (
-        validate_manual.read_yaml(DATA / "ini-keys.yaml"),
-        validate_manual.read_yaml(DATA / "scripting.yaml"),
-    )
 
 
 def print_names(label, values):
@@ -457,10 +472,8 @@ def print_names(label, values):
         print(f"  {label}: {', '.join(values)}")
 
 
-def report_deltas(reference, current_keys, base_keys, current_scripting, base_scripting, base=None):
-    if base_keys is None:
-        return
-    delta = validate_manual.classify_key_deltas(current_keys, base_keys)
+def report_deltas(reference, contracts, base):
+    delta = validate_manual.classify_key_deltas(contracts.keys, base["keys"])
     print(
         f"DELTA    {reference}: {len(delta['added'])} keys added, "
         f"{len(delta['changed'])} changed, {len(delta['removed'])} removed")
@@ -468,11 +481,12 @@ def report_deltas(reference, current_keys, base_keys, current_scripting, base_sc
     print_names("changed keys", delta["changed"])
     print_names("removed keys", delta["removed"])
 
+    base_scripting = base.get("scripting")
     if base_scripting is None:
         print("NOTE     base revision has no scripting dataset to compare")
-        base_scripting = current_scripting
+        base_scripting = contracts.scripting
     scripting = validate_manual.classify_scripting_deltas(
-        current_scripting, base_scripting)
+        contracts.scripting, base_scripting)
     for kind, changes in scripting.items():
         if not any(changes.values()):
             continue
@@ -496,9 +510,8 @@ def report_deltas(reference, current_keys, base_keys, current_scripting, base_sc
         if base_commands is None:
             print("NOTE     base revision has no command dataset to compare")
         else:
-            current_commands = validate_manual.read_yaml(DATA / "commands.yaml")
             command_delta = validate_manual.classify_command_deltas(
-                current_commands, base_commands)
+                contracts.commands, base_commands)
             print(
                 f"DELTA    commands: {len(command_delta['added'])} added, "
                 f"{len(command_delta['changed'])} changed, "
@@ -540,14 +553,44 @@ def npm_command():
     return npm
 
 
-def run_site_checks(build=True):
-    """Run the tests and the type check, then build and check the site.
+def _test_ids(suite):
+    for test in suite:
+        if isinstance(test, unittest.TestSuite):
+            yield from _test_ids(test)
+        else:
+            yield test.id()
 
-    The tests and the repository Markdown checker read sources rather than
-    build output, so they run beside the build.  The type check runs after the
-    build because both regenerate the ``.astro`` type cache, and it runs beside
-    the checks of the built pages.  With *build* false, the type check runs
-    beside the tests and nothing is built.
+
+def _release_test_jobs(path, groups):
+    """Spread the independent temporary Git repositories across workers."""
+    loader = unittest.TestLoader()
+    suite = loader.discover(str(path.parent), pattern=path.name)
+    if loader.errors:
+        raise ManualCommandError("\n".join(loader.errors))
+    names = list(_test_ids(suite))
+    if not names:
+        raise ManualCommandError(f"no tests discovered in {path.name}")
+    for index in range(min(groups, len(names))):
+        yield (f"python {path.stem} part {index + 1}", [
+            sys.executable, "-m", "unittest", *names[index::groups]], path.parent, None)
+
+
+def _incremental_types(node):
+    label, code, output, seconds = run_capture("astro sync", [node, "--run", "sync"], SITE)
+    if code:
+        return label, code, output, seconds
+    stamp = check_cache.CheckStamp("types", check_cache.type_inputs, incremental=True)
+    if stamp.reused:
+        return label, 0, output + "REUSED   Astro type diagnostics", seconds
+    _, code, diagnostics, elapsed = run_capture(
+        "astro-check", [node, "--run", "check:types"], SITE)
+    if not code:
+        stamp.record_success()
+    return "astro sync and type check", code, output + diagnostics, seconds + elapsed
+
+
+def run_site_checks(build=True, incremental=False):
+    """Run source checks alongside the build or a standalone type check.
 
     The build carries the removed-entity fixtures, whose pages are the only
     tombstones the manual has; the artifact checks then cover a superset of the
@@ -556,43 +599,75 @@ def run_site_checks(build=True):
     verifies that build before it uploads.
     """
 
+    if build and incremental:
+        raise ManualCommandError("incremental checks require --skip-build")
     npm = npm_command()
-    # Several test modules re-extract the whole engine catalog, so run them as
-    # separate processes rather than one serial discovery.
-    python_tests = [
-        (f"python {path.stem}", [
-            sys.executable, "-m", "unittest", "discover",
-            "-s", str(TOOLS / "tests"), "-p", path.name], ROOT, None)
-        for path in sorted((TOOLS / "tests").glob("test_*.py"))
-    ]
-    if not python_tests:
+    node = shutil.which("node")
+    if not node:
+        raise ManualCommandError("Node is missing; install the version in manual/site/.nvmrc")
+    release_stamp = check_cache.CheckStamp(
+        "release-tests", check_cache.python_inputs, incremental=incremental)
+    extraction_stamp = check_cache.CheckStamp(
+        "extraction-tests", check_cache.extraction_test_inputs, incremental=incremental)
+    if release_stamp.reused:
+        print("REUSED   release lifecycle and release notes tests", flush=True)
+    if extraction_stamp.reused:
+        print("REUSED   extractor tests", flush=True)
+    release_tests = []
+    python_tests = []
+    short_tests = []
+    extraction_tests = {
+        "test_commands", "test_object_type_contexts", "test_scope_coalescing",
+        "test_section_selectors", "test_tooling",
+    }
+    release_groups = {"test_release_lifecycle": 3, "test_release_notes": 2}
+    for path in sorted((TOOLS / "tests").glob("test_*.py")):
+        if path.stem in release_groups:
+            if not release_stamp.reused:
+                release_tests.extend(_release_test_jobs(path, release_groups[path.stem]))
+        elif extraction_stamp.reused and path.stem in extraction_tests:
+            continue
+        elif incremental and path.stem not in extraction_tests:
+            short_tests.append(path.stem)
+        else:
+            python_tests.append((f"python {path.stem}", [
+                sys.executable, "-m", "unittest", "discover",
+                "-s", str(path.parent), "-p", path.name], ROOT, None))
+    if short_tests:
+        python_tests.append(("python unit tests", [
+            sys.executable, "-m", "unittest", *short_tests], TOOLS / "tests", None))
+    if not python_tests and not release_tests:
         raise ManualCommandError("no Python test modules were discovered")
 
     source_checks = [
+        *release_tests,
         *python_tests,
-        ("node tests", [npm, "test"], SITE, None),
-        ("markdown links", [npm, "run", "check:docs"], SITE, None),
+        ("node tests", [node, "--run", "test"], SITE, None),
+        ("markdown links", [node, "--run", "check:docs"], SITE, None),
     ]
+    if build:
+        fixture_environment = os.environ.copy()
+        fixture_environment["MANUAL_TEST_FIXTURES"] = "1"
+    if incremental:
+        timed("tests and type check", lambda: run_parallel(
+            source_checks, type_check=lambda: _incremental_types(node)))
+    else:
+        type_stamp = check_cache.CheckStamp("types", check_cache.type_inputs, incremental=False)
+        if build:
+            build_environment = {**fixture_environment, "MANUAL_CHECK_TYPES": "1"}
+            job = ("site build and type check", [npm, "run", "build"], SITE, build_environment)
+        else:
+            job = ("astro check", [node, "--run", "check"], SITE, None)
+        timed("tests and site build" if build else "tests and type check",
+              lambda: run_parallel([job, *source_checks]))
+        type_stamp.record_success()
+    release_stamp.record_success()
+    extraction_stamp.record_success()
     if not build:
-        timed("tests and type check", lambda: run_parallel([
-            ("astro check", [npm, "run", "check"], SITE, None),
-            *source_checks,
-        ]))
         return
-
-    fixture_environment = os.environ.copy()
-    fixture_environment["MANUAL_TEST_FIXTURES"] = "1"
-    # The longest job goes first so a small worker pool starts it at once.
-    timed("tests and site build", lambda: run_parallel([
-        ("site build", [npm, "run", "build"], SITE, fixture_environment),
-        *source_checks,
-    ]))
-    timed("type and built-page checks", lambda: run_parallel([
-        ("astro check", [npm, "run", "check"], SITE, None),
-        *[
-            (command, [npm, "run", command], SITE, fixture_environment)
-            for command in ("check:render", "check:search", "check:links")
-        ],
+    timed("built-page checks", lambda: run_parallel([
+        (command, [node, "--run", command], SITE, fixture_environment)
+        for command in ("check:render", "check:search", "check:links")
     ]))
     print(
         "NOTE     manual/site/dist holds the fixture build; run npm run build "

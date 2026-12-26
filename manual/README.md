@@ -89,12 +89,18 @@ repository Markdown link check without building the site. It misses prose
 links to site pages that do not exist, pages that fail to render, and the
 render, search, and link checks of the built pages. CI still runs those.
 
-The opt-in pre-push hook runs `check --skip-build` when the pushed commits
-change a path that starts the Manual workflow on a push. It checks the working
+The opt-in pre-push hook runs `check --skip-build --incremental` when the
+pushed commits change a path that starts the Manual workflow. It checks the working
 tree, including uncommitted changes. It compares against the commit the remote
 branch had. For a new branch, it compares against the commit where the branch
 left the remote's default branch, or against `HEAD` when Git does not know
 that branch. `git push --no-verify` skips the hook.
+
+The hook always regenerates and compares the catalogs, validates the working
+tree against the Git base, and syncs Astro content. It prints `REUSED` for
+extractor tests, release tests, or type diagnostics that passed with the same
+[inputs](MAINTAINING.md#generation-and-validation). Run `check --skip-build`
+without `--incremental` to rerun all checks that need no build.
 
 To enable the hook, run `git config core.hooksPath manual/tools/hooks` from
 the repository root. That setting stops Git from running hooks in

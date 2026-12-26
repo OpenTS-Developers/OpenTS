@@ -11,6 +11,7 @@ TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
 
 import manage
+import manage_engine
 import schema_validation
 import scripting_engine
 import versioning
@@ -622,7 +623,92 @@ class DeltaTests(unittest.TestCase):
         self.assertEqual(delta["shifted"], {"A": (0, 1), "Shift": (2, 3)})
 
 
+class BaseTests(unittest.TestCase):
+    def test_batch_keeps_rc_notes_separate_from_changes(self):
+        files = {
+            "manual/changes/fix.md": "change",
+            "manual/changes/rc/note.md": "note",
+            "manual/changes/rc/nested/other.md": "ignored",
+            "manual/changes/other.txt": "ignored",
+        }
+        listing = mock.Mock(returncode=0, stdout="\n".join(files))
+        with (
+            mock.patch.object(manage_engine, "git_output", return_value=listing) as git,
+            mock.patch.object(manage_engine, "texts_at_ref",
+                              side_effect=lambda ref, paths: {p: files[p] for p in paths}) as read,
+        ):
+            groups = manage_engine._markdown_at_ref(
+                "HEAD", "manual/changes", "manual/changes/rc", "manual/content/enums")
+        git.assert_called_once()
+        read.assert_called_once()
+        self.assertEqual(groups, {
+            "manual/changes": {"manual/changes/fix.md": "change"},
+            "manual/changes/rc": {"manual/changes/rc/note.md": "note"},
+            "manual/content/enums": {},
+        })
+
+    def test_report_and_validation_use_the_same_corrections_without_mutating_the_base(self):
+        base = {"keys": {"Existing": entry(scope("integer"))}}
+        current = {"Existing": entry(scope("string")), "New": entry(scope("integer"))}
+        contracts = validate_manual.Contracts([], current, {}, {}, {})
+        with (
+            mock.patch.object(manage, "historical_corrections", return_value={"Existing"}),
+            mock.patch.object(manage_engine, "report_deltas") as report,
+            redirect_stdout(io.StringIO()),
+        ):
+            adjusted = manage._report_working(manage_engine, "HEAD", base, contracts)
+        report.assert_called_once_with("HEAD", contracts, adjusted)
+        self.assertEqual(adjusted["keys"], {"Existing": current["Existing"]})
+        self.assertEqual(base["keys"]["Existing"], entry(scope("integer")))
+
+    def test_explicit_missing_base_revision_fails(self):
+        with self.assertRaises(manage.ManualCommandError):
+            manage.load_base("refs/heads/definitely-not-a-real-manual-base")
+
+
+class CheckTests(unittest.TestCase):
+    def test_incremental_check_still_fails_on_drift_or_validation_errors(self):
+        for drift, errors in [(["drift"], []), ([], ["missing record"])]:
+            with (
+                mock.patch.object(manage_engine, "load_base", return_value=("HEAD", None)),
+                mock.patch.object(validate_manual, "validate_contracts"),
+                mock.patch.object(manage, "_check_drift", return_value=drift),
+                mock.patch.object(manage, "_report_working"),
+                mock.patch.object(manage, "_validate_working", return_value=errors),
+                mock.patch.object(manage_engine, "run_site_checks") as site,
+                redirect_stdout(io.StringIO()),
+            ):
+                args = manage.parser().parse_args(["check", "--skip-build", "--incremental"])
+                self.assertEqual(manage.command_check(args), 1)
+                site.assert_called_once_with(build=False, incremental=True)
+
+    def test_release_jobs_cover_each_discovered_case_once(self):
+        for path in (TOOLS / "tests").glob("test_release_*.py"):
+            suite = unittest.TestLoader().discover(str(path.parent), pattern=path.name)
+            jobs = list(manage_engine._release_test_jobs(path, 3))
+            names = [name for _, command, _, _ in jobs for name in command[3:]]
+            self.assertEqual(len(names), suite.countTestCases())
+            self.assertCountEqual(names, manage_engine._test_ids(suite))
+
+    def test_drift_stops_the_site_checks_even_if_validation_passes(self):
+        with (
+            mock.patch.object(manage_engine, "load_base", return_value=("HEAD", None)),
+            mock.patch.object(validate_manual, "validate_contracts"),
+            mock.patch.object(manage, "_check_drift", return_value=["drift"]),
+            mock.patch.object(manage, "_report_working"),
+            mock.patch.object(manage, "_validate_working", return_value=[]),
+            mock.patch.object(manage_engine, "run_site_checks") as site,
+            redirect_stdout(io.StringIO()),
+        ):
+            self.assertEqual(manage.command_check(mock.Mock(base_ref=None, incremental=False)), 1)
+            site.assert_not_called()
+
+
 class GenerationTests(unittest.TestCase):
+    def setUp(self):
+        self.load_base = self.enterContext(mock.patch.object(
+            manage_engine, "load_base", return_value=("HEAD", None)))
+
     @staticmethod
     def successful_runner(script, arguments, output):
         Path(output).write_text(script.name, encoding="utf-8")
@@ -663,6 +749,24 @@ class GenerationTests(unittest.TestCase):
             for _, _, name in manage.GENERATOR_SPECS:
                 self.assertEqual(
                     (data / name).read_text(encoding="utf-8"), "old")
+
+    def test_base_failure_does_not_publish_generated_files(self):
+        self.load_base.side_effect = manage.ManualCommandError("missing base")
+        with tempfile.TemporaryDirectory() as temporary:
+            data = Path(temporary)
+            with self.assertRaisesRegex(manage.ManualCommandError, "missing base"):
+                manage.update_generated(self.successful_runner, data)
+            self.assertEqual(list(data.iterdir()), [])
+
+    def test_update_preserves_unchanged_files_with_checkout_line_endings(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            target = root / "catalog.yaml"
+            target.write_bytes(b"key: value\r\n")
+            fresh = root / "fresh.yaml"
+            fresh.write_bytes(b"key: value\n")
+            manage.replace_generated({target.name: fresh}, root)
+            self.assertEqual(target.read_bytes(), b"key: value\r\n")
 
     def test_os_replace_failure_rolls_back_the_first_target(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -711,10 +815,6 @@ class GenerationTests(unittest.TestCase):
 
             self.assertTrue(errors)
             self.assertEqual(target.read_text(encoding="utf-8"), "old\n")
-
-    def test_explicit_missing_base_revision_fails(self):
-        with self.assertRaises(manage.ManualCommandError):
-            manage.load_base("refs/heads/definitely-not-a-real-manual-base")
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const html = (relative) => readFileSync(resolve('dist', relative), 'utf8');
@@ -64,6 +64,8 @@ const rejected = [
 	'Browse the manual',
 	"What's new",
 	'Explanation wanted',
+	'aria-label="Documentation status"',
+	'Except BuildingType',
 	'Evidence boundary',
 	'source-traced; not runtime-tested',
 	'illustrative, not recommended',
@@ -71,9 +73,8 @@ const rejected = [
 	'One action record. Replace values in angle brackets.',
 	'There are no focused automated tests',
 ];
-for (const relative of readdirSync(resolve('dist'), { recursive: true })) {
-	if (!relative.endsWith('.html')) continue;
-	const source = html(relative);
+
+export function checkRetiredCopy(source, relative) {
 	for (const phrase of rejected) rejectText(source, phrase, relative);
 }
 

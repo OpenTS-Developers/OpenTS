@@ -10,6 +10,8 @@
   "scripts": {
     "dev": "astro dev",
     "check": "astro check",
+    "sync": "astro sync",
+    "check:types": "astro-check",
     "build": "astro build",
     "check:docs": "node scripts/check-doc-links.mjs",
     "check:links": "node scripts/check-links.mjs",

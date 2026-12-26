@@ -46,17 +46,22 @@ function targetFor(url, sourceFile) {
 	return join(dist, local, 'index.html');
 }
 
+// Only root-relative links resolve to the same target from every page.
+const verified = new Set();
+function checkLink(link, file) {
+	if (verified.has(link)) return;
+	const target = targetFor(link, file);
+	if (!target) return;
+	if (!existsSync(target)) failures.push(`${relative(dist, file)} -> ${link}`);
+	else if (link.startsWith('/')) verified.add(link);
+}
+
 for (const file of htmlFiles) {
 	const html = readFileSync(file, 'utf8');
-	const links = [...html.matchAll(/\b(?:href|src)=["']([^"']+)["']/gi)].map((match) => match[1]);
-	for (const link of links) {
-		const target = targetFor(link, file);
-		if (target && !existsSync(target)) failures.push(`${relative(dist, file)} -> ${link}`);
-	}
+	for (const [, link] of html.matchAll(/\b(?:href|src)=["']([^"']+)["']/gi)) checkLink(link, file);
 	for (const match of html.matchAll(/\bsrcset=["']([^"']+)["']/gi)) {
 		for (const item of match[1].split(',').map((part) => part.trim().split(/\s+/)[0])) {
-			const target = targetFor(item, file);
-			if (target && !existsSync(target)) failures.push(`${relative(dist, file)} -> ${item}`);
+			checkLink(item, file);
 		}
 	}
 }

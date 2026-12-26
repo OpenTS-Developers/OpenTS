@@ -57,6 +57,10 @@ def validate_commands(errors, manual):
         errors.append(f"manual/data/commands.yaml: cannot load command catalog: {error}")
         return {}
 
+    return validate_command_records(errors, manual, data)
+
+
+def validate_command_records(errors, manual, data):
     records = {}
     routes = {}
     for table in COMMAND_TABLES:

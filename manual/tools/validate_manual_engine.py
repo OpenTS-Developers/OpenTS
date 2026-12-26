@@ -121,8 +121,7 @@ def classify_scripting_deltas(current, base):
     return result
 
 
-def validate_keys(errors):
-    current = read_yaml(MANUAL / "data" / "ini-keys.yaml")
+def validate_keys(errors, current, key_pages):
     if not isinstance(current, dict) or not current:
         errors.append("current INI key data must be a non-empty mapping")
         return {}, {}
@@ -150,8 +149,7 @@ def validate_keys(errors):
         errors.extend(scope_route_order_errors(name, entry.get("scopes", [])))
 
     omission_claims = {}
-    for path in (MANUAL / "content" / "keys").glob("*.md"):
-        data = frontmatter(path)
+    for path, data in key_pages.items():
         key = data.get("key")
         if key not in current:
             errors.append(f"{path.relative_to(MANUAL)}: unknown key {key}")
@@ -239,12 +237,11 @@ def validate_required_omission_targets(
                     "for an added or behavior-changed key")
 
 
-def validate_authored(errors, current):
+def validate_authored(errors, current, key_pages):
     guide_ids = {path.stem for path in (MANUAL / "content" / "guides").glob("*.md")}
     system_ids = {path.stem for path in (MANUAL / "content" / "systems").glob("*.md")}
 
-    for path in (MANUAL / "content" / "keys").glob("*.md"):
-        data = frontmatter(path)
+    for path, data in key_pages.items():
         for reference in data.get("see_also", []):
             if reference in current:
                 continue
@@ -291,8 +288,7 @@ def validate_internals(errors):
                 errors.append(f"{label}: source path does not exist: {source_file}")
     return records
 
-def validate_scripting(errors):
-    data = read_yaml(MANUAL / "data" / "scripting.yaml")
+def validate_scripting(errors, data):
     if not isinstance(data, dict):
         errors.append("current scripting data must be a mapping")
         return {}
@@ -450,15 +446,15 @@ def validate_routes(errors):
             errors.append(f"{path.relative_to(MANUAL)}: unhandled root-relative link")
 
 
-def validate_all(base=None):
+def validate_all(base, contracts):
     errors = []
-    current, omission_claims = validate_keys(errors)
-    validate_authored(errors, current)
+    current, omission_claims = validate_keys(errors, contracts.keys, contracts.key_pages)
+    validate_authored(errors, current, contracts.key_pages)
     validate_internals(errors)
     enums = enum_drift.validate_enums(errors, MANUAL, MANUAL.parent)
-    scripting = validate_scripting(errors)
+    scripting = validate_scripting(errors, contracts.scripting)
     formats = validate_formats(errors, current)
-    commands = catalog_validation.validate_commands(errors, MANUAL)
+    commands = catalog_validation.validate_command_records(errors, MANUAL, contracts.commands)
     entities = catalog_validation.active_page_entities(errors, MANUAL, commands)
     catalog_validation.validate_using_sources(errors, MANUAL, entities)
     registry = versioning.validate_releases(errors, MANUAL, MANUAL.parent)

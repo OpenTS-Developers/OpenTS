@@ -27,13 +27,33 @@ just to silence validation.
 ## Generation and validation
 
 Use `tools/manage.py` as the contributor interface. `update` runs `extract.py`,
-`scripting.py`, and `commands.py`, checks that all three produced output, then
-replaces the tracked catalogs. It rolls back on an operating-system failure;
-launcher changes must keep the transaction atomic.
+`scripting.py`, and `commands.py` while it reads the Git base. It replaces
+changed catalogs only after the base check and all three generators succeed.
+It preserves unchanged files, including their checkout line endings, and rolls
+back replacements on an operating-system failure.
 
-`check` writes the same three files to a temporary directory and compares them
-with the tracked copies before validating authored data and checking the site.
-It must not change the tracked catalogs.
+`check` validates the working tree while the generators write temporary copies.
+It leaves the tracked catalogs unchanged. By default, the tests and site checks
+start only if validation passes and all three copies match the tracked catalogs.
+
+The full check sets `MANUAL_CHECK_TYPES=1` for the fixture build. Astro starts
+`astro-check` after generating the types in `.astro/` and waits for diagnostics
+before the build can pass. Keep the standalone `astro check` in
+`check --skip-build` so it generates fresh types without a build.
+
+`check --skip-build --incremental` runs the tests alongside validation and
+extraction. It can reuse successful results from earlier checks in the same
+working tree. The local records in `.cache/manual/` contain only input hashes.
+
+| Result | Inputs that must match |
+| --- | --- |
+| Release tests in temporary repositories | Manual tools and tests, schemas, Python and its pinned package versions, and Git |
+| Extractor tests | The release test inputs, `code/`, and `manual/data/` |
+| Astro type diagnostics | Site sources and configuration, schemas, declarations after `astro sync`, Node, and npm installation metadata |
+
+When a test starts reading another input, include it in `tools/check_cache.py`
+or take that test out of the cached group. Run without `--incremental` after
+editing installed dependencies in place.
 
 The repository-wide typed-INI inventory is fail-closed. Exclude only a genuinely
 non-public or exceptional read, with a durable reason. Where an enrolled reader

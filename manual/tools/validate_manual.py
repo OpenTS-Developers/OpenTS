@@ -6,7 +6,7 @@ case-collision invariants, scaffold-marker checks, and compatibility handling
 for the new public ``level`` field.
 """
 
-import copy
+from dataclasses import dataclass
 import json
 from pathlib import Path
 import re
@@ -81,7 +81,19 @@ AUTHORED_CONTRACTS = (
 )
 
 
-def validate_contracts(errors):
+@dataclass
+class Contracts:
+    errors: list
+    keys: dict
+    scripting: dict
+    commands: dict
+    key_pages: dict
+
+
+def validate_contracts():
+    errors = []
+    catalogs = {}
+    key_pages = {}
     for filename, schema_name in DATA_CONTRACTS:
         path = MANUAL / "data" / filename
         if not path.is_file():
@@ -94,6 +106,8 @@ def validate_contracts(errors):
             continue
         errors.extend(schema_validation.errors_for(
             data, schema_name, f"manual/data/{filename}"))
+        if isinstance(data, dict):
+            catalogs[filename] = data
 
     for folder, pattern, schema_name in AUTHORED_CONTRACTS:
         for path in sorted((MANUAL / folder).glob(pattern)):
@@ -104,6 +118,11 @@ def validate_contracts(errors):
                 continue
             errors.extend(schema_validation.errors_for(
                 data, schema_name, str(path.relative_to(MANUAL))))
+            if folder == "content/keys":
+                key_pages[path] = data
+    return Contracts(
+        errors, catalogs.get("ini-keys.yaml", {}), catalogs.get("scripting.yaml", {}),
+        catalogs.get("commands.yaml", {}), key_pages)
 
 
 def validate_section_selectors(errors, keys):
@@ -165,13 +184,9 @@ def validate_case_collisions(errors, keys):
                     f"{sorted(expected - {name})}")
 
 
-def validate_key_filenames(errors, keys):
+def validate_key_filenames(errors, keys, key_pages):
     seen = {}
-    for path in sorted((MANUAL / "content" / "keys").glob("*.md")):
-        try:
-            data = _engine.frontmatter(path)
-        except (OSError, ValueError):
-            continue
+    for path, data in key_pages.items():
         name = data.get("key")
         if name not in keys:
             continue
@@ -206,17 +221,6 @@ def validate_placeholders(errors):
                     f"{match.group(0).strip()!r}; replace it with source-checked prose")
 
 
-def _with_extraction_corrections(base, current):
-    if not base or not base.get("extraction_corrections"):
-        return base
-    effective = copy.deepcopy(base)
-    effective.setdefault("keys", {})
-    for key in effective["extraction_corrections"]:
-        if key in current:
-            effective["keys"][key] = current[key]
-    return effective
-
-
 def _actionable(error):
     omission = re.match(
         r"^([^\[]+)\[([^\]]+)\]: authored when_omitted metadata is required",
@@ -243,22 +247,17 @@ def _actionable(error):
     return error
 
 
-def validate_all(base=None):
-    contract_errors = []
-    validate_contracts(contract_errors)
-
-    try:
-        current = _engine.read_yaml(MANUAL / "data" / "ini-keys.yaml") or {}
-    except (OSError, ValueError):
-        current = {}
-    effective_base = _with_extraction_corrections(base, current)
-    core_errors, summary = _engine.validate_all(effective_base)
+def validate_all(base=None, contracts=None):
+    if contracts is None:
+        contracts = validate_contracts()
+    current = contracts.keys
+    core_errors, summary = _engine.validate_all(base, contracts)
 
     extra_errors = []
     validate_section_selectors(extra_errors, current)
     validate_case_collisions(extra_errors, current)
-    validate_key_filenames(extra_errors, current)
+    validate_key_filenames(extra_errors, current, contracts.key_pages)
     validate_placeholders(extra_errors)
 
-    errors = contract_errors + core_errors + extra_errors
+    errors = contracts.errors + core_errors + extra_errors
     return [_actionable(error) for error in errors], summary

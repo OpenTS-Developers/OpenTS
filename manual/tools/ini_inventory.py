@@ -24,6 +24,7 @@ FUNCTION_RE = re.compile(
     r"\([^;{}]*\)\s*(?:const\s*)?(?:noexcept\s*)?\{",
     re.M,
 )
+DELIMITER_RE = re.compile(r"[;{}]")
 READ_INI_RE = re.compile(
     r"\b(?:bool|void|int)\s+(?P<class>[A-Za-z_]\w*)::Read_INI\s*\(")
 CONTROL_NAMES = {"if", "for", "switch", "while", "catch"}
@@ -61,11 +62,19 @@ def _matching_brace(text, opening):
 @functools.lru_cache(maxsize=None)
 def _function_spans(text):
     spans = []
-    for match in FUNCTION_RE.finditer(text):
+    end = 0
+    for delimiter in DELIMITER_RE.finditer(text):
+        # A header ends at its opening brace and cannot cross a semicolon or another brace.
+        start, end = end, delimiter.end()
+        if delimiter.group() != "{":
+            continue
+        match = FUNCTION_RE.search(text, start, end)
+        if not match:
+            continue
         name = match.group("name")
         if name in CONTROL_NAMES:
             continue
-        opening = text.find("{", match.start(), match.end())
+        opening = delimiter.start()
         spans.append((opening, _matching_brace(text, opening), name))
     return tuple(spans)
 
@@ -109,15 +118,28 @@ def literal_key(args):
     return _string_literal(args[1])
 
 
+def _accessor_calls(text):
+    """Scan only ranges containing Get_, retaining the original match offsets."""
+    cursor = 0
+    while (position := text.find("Get_", cursor)) >= 0:
+        # GET_CALL_RE ends at '(' and cannot cross a semicolon, even for nested calls.
+        start = text.rfind(";", 0, position) + 1
+        end = text.find(";", position)
+        if end < 0:
+            end = len(text)
+        yield from extract.GET_CALL_RE.finditer(text, start, end)
+        cursor = end + 1
+
+
 def sites_in_text(raw, relative):
     """Return the typed literal reads in one source text."""
 
+    if "Get_" not in raw:
+        return []
     text = extract.strip_comments(raw)
-    spans = function_spans(text)
-    lines = raw.splitlines()
-    starts = line_starts(raw)
+    spans = None
     sites = []
-    for match in extract.GET_CALL_RE.finditer(text):
+    for match in _accessor_calls(text):
         inner, _ = extract.match_call(text, match.end() - 1)
         if inner is None:
             continue
@@ -131,6 +153,10 @@ def sites_in_text(raw, relative):
         key = literal_key(args)
         if key is None or not extract.KEY_NAME_RE.fullmatch(key):
             continue
+        if spans is None:
+            spans = function_spans(text)
+            lines = raw.splitlines()
+            starts = line_starts(raw)
         line = line_at(starts, match.start())
         context = lines[line - 1].strip() if line <= len(lines) else ""
         sites.append(ReadSite(
@@ -170,15 +196,21 @@ def load_manifest(path=MANIFEST):
     return data
 
 
-def discover_read_ini_readers(code_directory):
+def _read_ini_definitions(code_directory):
     root = Path(code_directory)
-    readers = set()
     for path in sorted(root.rglob("*.cpp")):
-        source = extract.strip_comments(path.read_text(encoding="latin-1"))
-        relative = "code/" + path.relative_to(root).as_posix()
-        for match in READ_INI_RE.finditer(source):
-            readers.add((relative, f"{match.group('class')}::Read_INI"))
-    return readers
+        raw = path.read_text(encoding="latin-1")
+        if "Read_INI" not in raw:
+            continue
+        for match in READ_INI_RE.finditer(extract.strip_comments(raw)):
+            yield path.relative_to(root).as_posix(), match.group("class")
+
+
+def discover_read_ini_readers(code_directory):
+    return {
+        ("code/" + path, f"{cls}::Read_INI")
+        for path, cls in _read_ini_definitions(code_directory)
+    }
 
 
 def discover_read_ini_units(code_directory, manifest, configured=()):
@@ -189,20 +221,10 @@ def discover_read_ini_units(code_directory, manifest, configured=()):
         (row["path"], row["function"])
         for row in manifest.get("reader_exclusions", [])
     }
-    units = []
-    root = Path(code_directory)
-    for path in sorted(root.rglob("*.cpp")):
-        source = extract.strip_comments(path.read_text(encoding="latin-1"))
-        source_path = path.relative_to(root).as_posix()
-        relative = "code/" + source_path
-        for match in READ_INI_RE.finditer(source):
-            cls = match.group("class")
-            identity = (source_path, cls)
-            function = f"{cls}::Read_INI"
-            if identity in configured or (relative, function) in excluded:
-                continue
-            units.append(identity)
-    return units
+    return [
+        (path, cls) for path, cls in _read_ini_definitions(code_directory)
+        if (path, cls) not in configured and ("code/" + path, f"{cls}::Read_INI") not in excluded
+    ]
 
 
 def extracted_sites(records_by_class):

@@ -5,6 +5,7 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import { unified } from '@astrojs/markdown-remark';
 import { load } from 'js-yaml';
+import { checkTypes } from './scripts/check-types.mjs';
 import rehypeBaseLinks from './src/lib/rehype-base-links.mjs';
 import {
 	OTHER_INI_FILES,
@@ -178,11 +179,13 @@ const social = [
 export default defineConfig({
 	site: siteConfig.site,
 	base: astroBase,
+	build: { concurrency: 4 },
 	trailingSlash: 'always',
 	markdown: {
 		processor: unified({ rehypePlugins: [[rehypeBaseLinks, { base: siteConfig.base }]] }),
 	},
 	integrations: [
+		process.env.MANUAL_CHECK_TYPES === '1' && checkTypes(),
 		starlight({
 			title: 'OpenTS Manual',
 			description: 'OpenTS setup, features, commands, formats, INI files, mapping, internals, and changes.',

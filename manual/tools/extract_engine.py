@@ -268,12 +268,13 @@ def computed_key_records(path, cls, raw, body, offset):
 # ---------------------------------------------------------------------------
 
 _COMMENT_OR_STRING = re.compile(r'"(?:[^"\\]|\\.)*"?|//[^\n]*|/\*.*?(?:\*/|\Z)', re.S)
-_NOT_NEWLINE = re.compile(r"[^\n]")
 
 
 def _blank_comment(match):
     token = match.group()
-    return token if token[0] == '"' else _NOT_NEWLINE.sub(" ", token)
+    if token[0] == '"':
+        return token
+    return "\n".join(" " * len(line) for line in token.split("\n"))
 
 
 # Every scanner strips the same source files, so one process strips each once.

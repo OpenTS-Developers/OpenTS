@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { EventEmitter } from 'node:events';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { load as loadYaml } from 'js-yaml';
+import { checkTypes } from '../scripts/check-types.mjs';
 
 const site = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repository = resolve(site, '../..');
@@ -64,6 +66,7 @@ test('the gate builds the site once and keeps the checks that need no build out 
 	const checks = engine.slice(engine.indexOf('def run_site_checks'));
 	assert.equal(checks.match(/"run", "build"/g)?.length, 1, 'the gate must build once');
 	assert.match(checks, /MANUAL_TEST_FIXTURES"\] = "1"/);
+	assert.match(checks, /"MANUAL_CHECK_TYPES": "1"/);
 	assert.match(checks, /unittest", "discover"/, 'the Python tests must stay in the gate');
 	assert.match(checks, /glob\("test_\*\.py"\)/, 'every Python test module must be discovered');
 	for (const command of ['check:render', 'check:search', 'check:links', 'check:docs']) {
@@ -73,6 +76,40 @@ test('the gate builds the site once and keeps the checks that need no build out 
 	const scripts = JSON.parse(readRepositoryFile('manual/site/package.json')).scripts;
 	assert.equal(scripts['check:links'], 'node scripts/check-links.mjs',
 		'check:docs reads the repository rather than dist, so it runs on its own');
+});
+
+test('the build waits for diagnostics and fails if the checker fails or is interrupted', async () => {
+	for (const code of [0, 1, null]) {
+		const child = new EventEmitter();
+		const { hooks } = checkTypes(() => child);
+		hooks['astro:build:start']();
+		const done = hooks['astro:build:done']();
+		child.emit('close', code);
+		if (code === 0) await done;
+		else await assert.rejects(done, /type check failed/);
+	}
+});
+
+test('built links resolve per page and report every broken reference', () => {
+	const fixture = mkdtempSync(join(tmpdir(), 'opents-page-links-'));
+	try {
+		const dist = join(fixture, 'dist');
+		mkdirSync(join(dist, 'other'), { recursive: true });
+		writeFileSync(join(dist, 'asset.png'), '');
+		const links = '<img src="asset.png" srcset="/asset.png 1x, /missing.png 2x">';
+		for (const dir of [dist, join(dist, 'other')]) {
+			writeFileSync(join(dir, 'index.html'), links);
+		}
+		const result = spawnSync(process.execPath, [resolve(site, 'scripts/check-links.mjs')], {
+			cwd: fixture, encoding: 'utf8', env: { ...process.env, DOCS_BASE: '/' },
+		});
+		assert.equal(result.status, 1);
+		assert.match(result.stderr, /other[\\/]index.html -> asset.png/);
+		assert.equal(result.stderr.match(/ -> \/missing.png/g)?.length, 2);
+		assert.match(result.stderr, /Internal link check failed \(3\)/);
+	} finally {
+		rmSync(fixture, { recursive: true, force: true });
+	}
 });
 
 test('workflow consumes native toolchain authorities instead of version literals', () => {
