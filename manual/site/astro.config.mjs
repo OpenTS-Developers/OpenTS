@@ -196,6 +196,7 @@ export default defineConfig({
 				PageTitle: './src/components/PageTitle.astro',
 			},
 			favicon: '/favicon.svg',
+			disable404Route: true,
 			pagination: false,
 			lastUpdated: true,
 			markdown: {

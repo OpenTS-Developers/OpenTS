@@ -54,6 +54,7 @@ export const OTHER_INI_FILES = [
 		label: 'SOUND.INI / SOUND01.INI',
 		title: 'Sound effects',
 		sourceFiles: ['sound01.ini'],
+		literalSlugs: { general: 'sound-general' },
 		purpose: 'Priority and volume settings in each sound section.',
 		loadBehavior: 'The base game selects SOUND.INI. Firestorm selects SOUND01.INI instead.',
 		sectionGroup: { slug: 'sounds', title: 'Sound sections' },
@@ -238,6 +239,9 @@ function contextualizeOtherGroups(groups) {
 			group.navTitle = file.sectionGroup.title;
 			group.displayTitle = `${file.sectionGroup.title} in ${file.label}`;
 		} else {
+			if (group.literal && file.literalSlugs && Object.hasOwn(file.literalSlugs, group.slug)) {
+				group.slug = file.literalSlugs[group.slug];
+			}
 			group.navTitle = group.title;
 			group.displayTitle = `${group.title} in ${file.label}`;
 		}
@@ -257,9 +261,17 @@ function contextualizeOtherGroups(groups) {
 
 export function referenceGroups(raw, page) {
 	if (!(page in REFERENCE_PAGES)) throw new Error(`Unknown reference family: ${page}`);
-	if (page === 'art') return effectiveArtGroups(raw);
-	const groups = hierarchyGroups(raw, page);
-	return page === 'other' ? contextualizeOtherGroups(groups) : groups;
+	const groups = page === 'art' ? effectiveArtGroups(raw) : hierarchyGroups(raw, page);
+	if (page === 'other') contextualizeOtherGroups(groups);
+	const routes = new Map();
+	for (const group of groups) {
+		const title = group.displayTitle ?? group.title;
+		if (routes.has(group.slug)) {
+			throw new Error(`Duplicate /reference/${page}/${group.slug}/ for ${routes.get(group.slug)} and ${title}`);
+		}
+		routes.set(group.slug, title);
+	}
+	return groups;
 }
 
 export function scenarioGroups(raw) {

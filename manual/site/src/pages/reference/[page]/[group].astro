@@ -10,14 +10,21 @@ import {
 	referenceSections,
 } from '../../../lib/data';
 import { referenceTableRows } from '../../../lib/reference-rows';
+import { withBase } from '../../../lib/paths';
 import { sectionSelectorLabel } from '../../../lib/section-selector.mjs';
 import { cachedCollection } from '../../../lib/collections';
 
 export async function getStaticPaths() {
 	const pages = Object.keys(REFERENCE_PAGES) as Array<keyof typeof REFERENCE_PAGES>;
-	return pages.flatMap((page) =>
-		referenceSections(page).map((group) => ({ params: { page, group: group.slug }, props: { group } })),
-	);
+	return pages.flatMap((page) => {
+		const groups = referenceSections(page);
+		return groups.map((group) => {
+			const sameSection = page === 'other' && group.literal
+				? groups.filter((other) => other.literal && other.file !== group.file && other.title === group.title)
+				: [];
+			return { params: { page, group: group.slug }, props: { group, sameSection } };
+		});
+	});
 }
 
 const requestedPage = Astro.params.page;
@@ -25,7 +32,7 @@ if (!requestedPage || !(requestedPage in REFERENCE_PAGES)) {
 	throw new Error(`Unknown reference family: ${requestedPage ?? '<missing>'}`);
 }
 const page = requestedPage as keyof typeof REFERENCE_PAGES;
-const { group } = Astro.props;
+const { group, sameSection } = Astro.props;
 const meta = REFERENCE_PAGES[page];
 const title = group.displayTitle ?? group.title;
 const firstRow = group.rows[0];
@@ -48,6 +55,9 @@ const rows = referenceTableRows(group.rows, prose, {
 		{ label: breadcrumbLabel },
 	]} />
 	<p class="ots-lede">Settings read from <code>{sectionLabel}</code>.</p>
+	{sameSection.map((other) => (
+		<p>See also <a href={withBase(`/reference/${page}/${other.slug}/`)}>{other.displayTitle}</a>.</p>
+	))}
 	<ReferenceTable rows={rows} showImageFilter={page === 'art'} />
 	<Feedback title={`${meta.title}: ${title}`} path={`/reference/${page}/${group.slug}/`} />
 </StarlightPage>

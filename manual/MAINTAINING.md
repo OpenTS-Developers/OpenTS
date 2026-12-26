@@ -357,6 +357,12 @@ Published routes are stable. Moving or removing a page requires a redirect,
 alias, or tombstone at its established URL and an artifact-level test. Changing
 a title must not change its route by accident.
 
+In Other INI files, the music `[General]` section keeps
+`/reference/other/general/`. The sound effects section uses
+`/reference/other/sound-general/`. If another section would share a route,
+set `literalSlugs` on its file in `OTHER_INI_FILES` in
+`site/src/lib/reference.mjs`. Leave the existing route in place.
+
 When a trigger event's C++ name changes, map the new name to the existing
 manual ID in `EVENT_MANUAL_IDS` in `tools/scripting_engine.py`. The catalog
 keeps `id` for routes and history and uses `engine_id` for the new name.

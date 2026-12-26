@@ -16,6 +16,7 @@ export interface OtherIniFileMetadata {
 	purpose: string;
 	loadBehavior: string;
 	groupOrder?: string[];
+	literalSlugs?: Record<string, string>;
 	sectionGroup?: { slug: string; title: string };
 }
 

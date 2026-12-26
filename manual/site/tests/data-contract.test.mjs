@@ -236,6 +236,25 @@ test('scenario views merge selector-equivalent sections and preserve compatibili
 	assert.deepEqual(Object.keys(referenceGroups(keys, 'rules')[0]).includes('rows'), true);
 });
 
+test('sound and music General sections keep distinct routes regardless of which files are present', () => {
+	for (const [file, slug] of [['sound01.ini', 'sound-general'], ['theme01.ini', 'general']]) {
+		const group = referenceGroups(keys, 'other').find((entry) => entry.file === file && entry.title === '[General]');
+		assert.equal(group?.slug, slug);
+		const alone = Object.fromEntries(group.rows.map(({ key, scope }) => [key, { scopes: [scope] }]));
+		assert.equal(referenceGroups(alone, 'other')[0].slug, slug);
+	}
+});
+
+test('an unassigned duplicate reference route fails with both file names', () => {
+	const entry = (file) => ({ scopes: [{
+		file, level: 'global', section: { kind: 'literal', name: 'Shared' },
+	}] });
+	assert.throws(
+		() => referenceGroups({ A: entry('sun.ini'), B: entry('battle.ini') }, 'other'),
+		/\/reference\/other\/shared\/.*SUN\.INI.*BATTLE\*\.INI/,
+	);
+});
+
 test('Other INI references are file-first, ordered, and use selector labels', () => {
 	assert.deepEqual(OTHER_INI_FILES.map((file) => file.id), ['sun', 'campaigns', 'sounds', 'themes']);
 	const groups = referenceGroups(keys, 'other');

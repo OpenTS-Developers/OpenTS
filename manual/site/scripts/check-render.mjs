@@ -623,7 +623,27 @@ if (!locomotionNavigationLink?.includes('aria-current="page"')) {
 	throw new Error('Locomotion is not the current Internals navigation entry on its own page');
 }
 
+const notFound = renderedMain('404.html');
+if (!notFound.includes('Page not found') || !notFound.includes(`href="${base}/"`) || notFound.includes('data-pagefind-body')) {
+	throw new Error('404.html must link back to the manual and stay out of search');
+}
+
 const otherMain = renderedMain('reference/other/index.html');
+const otherNav = renderedLocalNavigation('reference/other/index.html', 'reference');
+for (const [slug, sibling, key] of [
+	['general', 'sound-general', 'crossfade'],
+	['sound-general', 'general', 'channels'],
+]) {
+	const relative = `reference/other/${slug}/index.html`;
+	const link = `href="${base}/reference/other/${slug}/"`;
+	if (!otherMain.includes(link) || !otherNav.includes(link)) {
+		throw new Error(`Other INI files must link to ${slug} from the index and sidebar`);
+	}
+	renderedReferenceRow(relative, key);
+	if (!renderedMain(relative).includes(`href="${base}/reference/other/${sibling}/"`)) {
+		throw new Error(`${relative} must link to the other [General] section`);
+	}
+}
 for (const text of [
 	'SUN.INI', 'Options file', 'BATTLE*.INI', 'Campaign definitions',
 	'SOUND.INI / SOUND01.INI', 'Sound effects', 'THEME.INI + THEME01.INI', 'Music tracks',
