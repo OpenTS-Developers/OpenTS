@@ -14,8 +14,8 @@ structure, compatibility, and use.
 
 - [Authoring](AUTHORING.md) defines page ownership, evidence, lifecycle, and the
   contribution workflow.
-- [Style](STYLE.md) defines the public manual's voice, terminology, examples,
-  and Markdown vocabulary.
+- [Style](STYLE.md) explains how to write pages and change notes: what to keep,
+  order, examples, wording, and the rules for each type of page.
 - [Maintaining](MAINTAINING.md) defines generated contracts, releases, routes,
   extraction changes, and publication behavior.
 - [Agent instructions](AGENTS.md) apply these guides to agent work.

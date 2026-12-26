@@ -1,9 +1,9 @@
 # Authoring the OpenTS manual
 
-The manual describes the current OpenTS tree for experienced Tiberian Sun
-modders, players following development, and contributors who need engine
-details. Each fact has one owner, and every behavioral claim must stay within
-its evidence.
+The manual describes the current OpenTS tree for Tiberian Sun modders,
+including those who are new to modding, players following development, and
+contributors who need engine details. Each fact has one owner, and every
+behavioral claim must stay within its evidence.
 
 Read [Style](STYLE.md) before writing public prose. Also read
 [Maintaining](MAINTAINING.md) before changing contracts, releases, or routes.
@@ -56,11 +56,10 @@ assignment's behavior into a guide. Dynamic registries such as houses, weapons,
 sounds, and user-defined object types are formats or registry references, not
 enums.
 
-Every key page must state the assignment's effect in full before linking to a
-longer explanation. The system page owns the derivation, tables, decision order,
-and defect details; the key page keeps the outcome. Move or promote any key
-section that has grown into an explanation of the surrounding mechanic, then
-leave a link on the key page.
+Every key page must say what the key does before linking to a longer
+explanation. The system page owns the formulas, tables, and decision order; the
+key page keeps the outcome. Move or promote any key section that has grown into
+an explanation of the surrounding mechanic, then leave a link on the key page.
 
 Gameplay mechanics belong under `content/systems/`. Their categories determine
 their navigation group:
@@ -73,7 +72,7 @@ their navigation group:
 | `interface-runtime` | `interface-controls`, `rendering-presentation`, `audio-speech`, `multiplayer-networking`, `tools-diagnostics` |
 
 Choose a category by what the mechanic does in the game, not by its
-implementation. A structure's animation slots are a building subject; a
+implementation. A building's animation slots are a building subject; a
 damage-carrying particle system is a weapons subject. Categories with no pages
 stay out of the navigation.
 
@@ -223,8 +222,9 @@ Before handoff, have the page read by someone with the rendered page and no repo
 ask what they would write and where. That question is the gate. A reader who cannot answer it has
 found a real gap, not a preference. Give them no earlier draft and no account of what you meant.
 
-Also ask which sentences they had to read twice, and why. A reader who eventually finds the right
-settings has not shown that the page is easy to read.
+Also ask which sentences they had to read twice, and why, and which sentences and lines of an
+example they could do without. A reader who eventually finds the right settings has not shown that
+the page is easy to read.
 
 Questions about what they could not picture, or expected and did not get, are suggestions rather
 than failures — some of what they ask for is out of scope or owned by another page, and satisfying
@@ -297,46 +297,18 @@ the note is added, so it stays valid after the version is released.
 
 ### What a record says
 
+[Change notes](STYLE.md#change-notes) in the style guide covers the title and
+the text.
+
 Migration steps name the affected setup and the edit needed to keep it working or preserve its behavior. Omit optional deletion of ignored settings, generic advice to check the new behavior, and advice to use another mode after a feature is removed. A breaking change without a useful upgrade action stays in the changelog but has no migration list. Adding a setting alone does not require migration.
 
-Write for someone comparing released builds. An addition states only the new
-behavior: what the reader can now do. Everything else is a pair: what the
-behavior was, and what it is now. Either way, two or three sentences, then stop.
-
-Order a pair however the record reads best. Lead with the old behavior when the
-fault is what the reader recognizes, and with the new one when the record
-answers "what can I do now."
-
-- Give the reader the difference, not the mechanism that produced it. Name the
-  faulty result rather than the routine, buffer, or call that caused it.
-- Remove background, restatement, why the change matters, and details that do
-  not change a reader's decision. In an addition, the gap the feature fills is
-  background: do not open by saying what was impossible before. Do not list what
-  stayed the same unless a reader would otherwise assume it changed.
-- Describe the outcome: what the reader can do, will see, or must migrate. Omit
-  internal fields, refactors, and structures with no visible consequence.
-- Do not narrate the development cycle, work that landed in stages,
-  interoperability between unreleased builds, or earlier drafts.
 - Write one record per visible change, not per commit or pull request. Until the
   release, fold later work on the same visible change into its record, and
   rewrite the record when later work supersedes it.
-- If the names alone do not explain a credit, add one sentence saying what it
-  is for, such as a prior implementation the change follows. One sentence is
-  the limit.
-
-A change wide enough to need more than three sentences states each visible
-change the same way and stops at one paragraph each. Length comes from the
-number of visible changes, never from explaining one of them.
-
-A record that names a key the reader sets names its file and section and states in prose what the
-key does, including which direction a value moves the behavior. The accepted values and the default
-belong on the key page, which renders them from structured fields; the record reaches them through
-its `targets` list. A record with an empty `targets` list carries no route to them.
-
-State a visible symptom where there is one: what the reader will see, or what they must change.
-A record describing only an internal state transition leaves a reader unable to tell whether it
-affects them. Where a change genuinely has no visible effect, say what the reader can now do
-instead.
+- The accepted values and the default of a key belong on its page, which the
+  record reaches through its `targets` list. When that list is empty, link the
+  page in the text.
+- When a change has no visible effect, say what the reader can now do instead.
 
 ## Handoff
 

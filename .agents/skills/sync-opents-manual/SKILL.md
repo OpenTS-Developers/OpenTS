@@ -15,7 +15,7 @@ Paths in this skill are relative to the repository root.
 - `manual/AGENTS.md`, `manual/README.md`, `manual/AUTHORING.md`, `manual/STYLE.md`, and `manual/MAINTAINING.md`.
 - Read `docs/BUILDING.md` before making or repeating a build claim.
 
-This skill orders the work. `manual/AUTHORING.md` owns the authoring rules; where the two differ, follow `AUTHORING.md` and say so in the handoff.
+This skill orders the work. `manual/AUTHORING.md` owns the authoring rules, and `manual/STYLE.md` the wording of pages and records; where this skill differs, follow them and say so in the handoff. Many pages are older than the style guide, so don't copy their wording.
 
 ## 2. Agree who runs the manual tooling
 
@@ -135,7 +135,7 @@ Follow "Lifecycle records" in `manual/AUTHORING.md`, which owns these rules. Che
 - Target every entity the reader reaches: added keys with their scope, a system whose behavior changed, and any other changed owner. Use `breaking: true` only for a real compatibility break, with ordered `migration` steps only when users have a concrete upgrade action.
 - A removed engine entity needs a tombstone at its established route. Removing one scope of an active key needs a scoped removal target and no tombstone. Moving a page needs a redirect or alias. Never change a route as part of prose work.
 - Every record needs a non-empty `credit` list with the author first. Ask the user who to credit if the commits do not make it clear.
-- Keep the body to the visible difference: two or three sentences per visible change, no development narrative, no internal fields, and no restatement.
+- Write the title and the text as "Change notes" in `manual/STYLE.md` describes.
 
 ## 10. Verify before handoff
 

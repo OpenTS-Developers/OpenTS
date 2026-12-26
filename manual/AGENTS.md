@@ -15,6 +15,11 @@ instructions.
 
 ## Working rules
 
+- Write pages, change records, and the text in their frontmatter by
+  [STYLE.md](STYLE.md). It replaces `## Writing prose` in the root
+  instructions for them.
+- Many pages are older than the style guide. Take facts to check from them, not
+  wording.
 - Use `python manual/tools/manage.py` as the contributor interface. Do not
   duplicate extraction or validation in an ad hoc script.
 - Do not hand-edit `data/ini-keys.yaml`, `data/scripting.yaml`, or

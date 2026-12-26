@@ -60,12 +60,13 @@ text. Do not replace them with forced casualness, fragments, or a performed
 voice.
 
 These prose rules apply to repository files and durable project communication:
-documentation, manual pages, change records, source comments, commit messages,
-and pull requests. Source comments also follow `## Comments` in
-`code/AGENTS.md`, and manual pages and change records also follow the manual
-guides. The rules do not constrain chat-only execution plans or status
-updates. Plans should prioritize clarity, dependencies, risks, and
-verification over brevity.
+documentation, source comments, commit messages, and pull requests. Source
+comments also follow `## Comments` in `code/AGENTS.md`. The rules do not
+constrain chat-only execution plans or status updates. Plans should prioritize
+clarity, dependencies, risks, and verification over brevity.
+
+Manual pages and change records, in `manual/content/` and `manual/changes/`,
+follow `manual/STYLE.md` instead of this section.
 
 In reference and workflow documents, give every sentence a fact the reader can
 act on and every paragraph one job. Keep a mechanism only when it explains an
