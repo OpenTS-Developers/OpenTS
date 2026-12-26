@@ -687,7 +687,7 @@ void TechnoClass::Detach_For_Cloak(void)
 int TechnoClass::How_Many_Survivors(void) const
 {
 	if (TClass->IsCrew) {
-		return(1);
+		return(TClass->CrewCount);
 	}
 	return(0);
 }

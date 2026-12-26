@@ -533,6 +533,8 @@ class FootClass : public TechnoClass
 		bool Weed_Check(Cell & center, int x, int y);
 		bool Goto_Weed(int rad);
 		Cell Search_For_Weed(int rad);
+		void Generate_Survivors(TechnoClass * source, bool forced, bool no_crew, bool select);
+		bool Place_Survivor(FootClass * survivor, FacingType facing, bool select, int take_damage, bool attach_tag, bool add_to_team);
 
 	private:
 		void Spring_Cell_Tags(void);

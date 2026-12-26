@@ -117,6 +117,7 @@
 #include "rules.h"
 #include "saveload.h"
 #include "savestream.h"
+#include "scenarioinit.h"
 #include "session.h"
 #include "swizzle.h"
 #include "syncrechook.h"
@@ -4811,4 +4812,139 @@ void FootClass::Spring_Cell_Tags(void)
 			}
 		}
 	}
+}
+
+
+/// <summary>
+/// Generates survivors from a destroyed vehicle or aircraft.
+/// First checks for transports cargo; if there are any survivors from the cargo, only they can survive. The crew is not generated.
+/// Otherwise, determines if any crew members can make it out from the destroyed object safely.
+/// </summary>
+/// <param name="source">The source to be credited for kills of cargo units that could not exit the object</param>
+/// <param name="forced">Whether the damage was forced, which should leave no cargo survivors. Does not apply to crew.</param>
+/// <param name="no_crew">Whether a crew can be ejected from the object that was destroyed. Does not apply to cargo.</param>
+/// <param name="select">Whether the survivors should be selected.</param>
+void FootClass::Generate_Survivors(TechnoClass * source, bool forced, bool no_crew, bool select)
+{
+	bool cargo_ejected = false;	
+	int facing = 0;
+
+	while (Cargo.Is_Something_Attached()) {
+		FootClass * object = Cargo.Detach_Object();
+
+		if (object == NULL) break;
+		
+		if (!forced && !IsToExplode && Place_Survivor(object, (FacingType)facing, select, object->Strength, false, true)) {
+			cargo_ejected = true;
+		} else {
+			object->Record_The_Kill(source);
+			delete object;
+		}
+
+		facing++;
+
+		if (facing == FACING_COUNT) {
+			facing = 0;
+		}
+	}
+
+	if (cargo_ejected) return;
+
+	/*
+	 * Possibly have the crew member run away.
+	 */
+	if (EnteredByInfType != INFANTRY_NONE) {
+		InfantryClass * hijacker = new InfantryClass(InfantryTypes[EnteredByInfType], House);
+		int strength = Random_Pick(5, (int)hijacker->TClass->MaxStrength / 2);
+		if (!Place_Survivor(hijacker, FACING_N, select, strength, true, false)) {
+			delete hijacker;
+		}
+	} else if (!no_crew && TClass->IsCrew && Rule->CrewEscape > Random_Double(0.0, 1.0)) {
+		int amount = How_Many_Survivors();
+		
+		for (int i = 0; i < amount; i++) {
+			InfantryTypeClass const * crew_type = Crew_Type();
+			if (crew_type) {
+				InfantryClass * infantry = new InfantryClass(crew_type, House);
+				int strength = Random_Pick(5, (int)infantry->TClass->MaxStrength / 2);
+				if (!Place_Survivor(infantry, (FacingType)facing, select, strength, true, false)) {
+					delete infantry;
+					break;
+				}
+			}
+
+			facing++;
+
+			if (facing == FACING_COUNT) {
+				facing = 0;
+			}
+		}
+	}
+}
+
+
+/// <summary>
+/// Places a survivor coming out from an exploding vehicle or aircraft on their position and scatters around,
+/// either as cargo (like APCs) or as crew operating the object.
+/// Does not allow placing a survivor over an impassable terrain, or one occupied by enemy units.
+/// It allows multiple units that belong to the player to occupy the same space before scattering them.
+/// </summary>
+/// <param name="survivor">object coming out of the destroyed vehicle or aircraft</param>
+/// <param name="scatter_from">The position from which to scatter away from</param>
+/// <param name="select">Whether the object should be selected</param>
+/// <param name="strength">The strength to set for the object</param>
+/// <param name="attach_tag">Whether to assign the destroyed object's tag to the survivor</param>
+/// <param name="add_to_team">Whether to add the survivor to the destroyed object's team</param>
+/// <returns>Whether the survivor was successful placed onto the map</returns>
+bool FootClass::Place_Survivor(FootClass * survivor, FacingType facing, bool select, int strength, bool attach_tag, bool add_to_team)
+{
+	MoveType move = survivor->Can_Enter_Cell(&Map[Get_Coord()]);
+	bool can_enter = (move == MOVE_OK || move == MOVE_MOVING_BLOCK);
+
+	if (!can_enter) {
+		return(false);
+	}
+
+	Coord coord = PositionCoord;
+	if (!IsOnBridge) {
+		coord.Z = Get_Cell_Ptr()->Center_Coord().Z;
+	}
+
+	bool placed = survivor->Unlimbo(coord, PrimaryFacing.Current().As_Dir256());
+	if (!placed) {
+		ScenarioInitScope scope;
+		placed = survivor->Unlimbo(coord, PrimaryFacing.Current().As_Dir256());
+	}
+
+	if (!placed) {
+		return(false);
+	}
+
+	survivor->IsOnBridge = IsOnBridge;	
+	auto adjacent_cell = Adjacent_Cell(PositionCoord, facing).As_Cell();
+	survivor->Assign_Destination(&Map[adjacent_cell]);
+	survivor->Assign_Mission(MISSION_MOVE);
+
+	if (Ready_To_Commence()) {
+		Commence();
+	}
+
+	survivor->Strength = strength;
+	if (select) survivor->Select();
+
+	if (attach_tag) {
+		if (Tag != NULL && Tag->Is_To_Inherit()) survivor->Attach_Tag(Tag);
+	}
+	
+	if (!House->Is_Human_Player()) {
+		if (add_to_team && Team != NULL) {
+			Team->Add(survivor);
+		} else {
+			survivor->Assign_Mission(MISSION_HUNT);
+		}
+	} else {
+		survivor->Assign_Mission(MISSION_GUARD);
+	}
+
+	return(true);
 }

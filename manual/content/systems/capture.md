@@ -310,7 +310,7 @@ A sale releases at most one survivor whose type sets `Engineer=yes`. Once it pic
 
 ## Stealing a vehicle
 
-`VehicleThief=yes` and `Thief=yes` are separate settings with separate cursors, targeting and limits. Both record the soldier type that took the vehicle. When a vehicle stolen either way is destroyed, a soldier of that type steps back out of the wreck. It is created at the wreck with strength between 5 and half its maximum, whatever `Crewed=` says and with no crew-escape roll. It hunts for a computer house and stands guard for a human one. A stolen aircraft does not return its thief.
+`VehicleThief=yes` and `Thief=yes` are separate settings with separate cursors, targeting and limits. Both record the soldier type that took the vehicle. When a stolen vehicle or grounded aircraft is destroyed and no passenger escapes, a soldier of that type steps back out of the wreck. It is created at the wreck with strength between 5 and half its maximum, whatever `Crewed=` says and with no crew-escape roll. It hunts for a computer house and stands guard for a human one. A stolen aircraft destroyed in the air does not return its thief.
 
 A `VehicleThief=yes` soldier is the one with a cursor. It takes the vehicle through [the vehicle branch](#the-vehicle-branch).
 
