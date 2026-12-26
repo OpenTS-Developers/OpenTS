@@ -54,6 +54,7 @@
  */
 :root {
 	--sl-content-width: 67.5rem;
+	--ots-prose-width: 80ch;
 	--sl-text-h3: 1.375rem;
 }
 
@@ -71,7 +72,7 @@
 .sl-markdown-content > ul,
 .sl-markdown-content > ol,
 .sl-markdown-content > blockquote {
-	max-width: 65ch;
+	max-width: var(--ots-prose-width);
 }
 
 /* Map the palette onto Starlight's own variables. */
@@ -109,7 +110,7 @@ h1.ots-keytitle {
 	font-size: 1.125rem;
 	line-height: 1.6;
 	margin: 0 0 1.75rem;
-	max-width: 62ch;
+	max-width: var(--ots-prose-width);
 }
 
 .ots-lede.ots-compact {
@@ -123,7 +124,7 @@ h1.ots-keytitle {
 	border-top: 1px solid var(--ots-line-soft);
 	font-size: 0.85rem;
 	color: var(--ots-muted);
-	max-width: 62ch;
+	max-width: var(--ots-prose-width);
 }
 
 .ots-system-breadcrumb + .sl-heading-wrapper.level-h2 {
@@ -302,7 +303,7 @@ h1.ots-keytitle {
 	border-radius: 5px;
 	border-left: 3px solid var(--ots-line);
 	background: var(--ots-surface);
-	max-width: 65ch;
+	max-width: var(--ots-prose-width);
 	font-size: 0.9375rem;
 }
 
@@ -783,7 +784,7 @@ h1.ots-keytitle {
 }
 
 .sl-markdown-content .ots-launch-body > * {
-	max-width: 65ch;
+	max-width: var(--ots-prose-width);
 	margin: 0.5rem 0 0;
 }
 
@@ -909,7 +910,7 @@ h1.ots-keytitle {
 
 .ots-upgrade {
 	--sl-content-gap-y: 0.5rem;
-	max-width: 65ch;
+	max-width: var(--ots-prose-width);
 }
 
 .ots-upgrade > section {
@@ -1096,7 +1097,7 @@ h1.ots-keytitle {
 }
 
 .ots-history {
-	max-width: 65ch;
+	max-width: var(--ots-prose-width);
 	margin: 2rem 0;
 }
 
