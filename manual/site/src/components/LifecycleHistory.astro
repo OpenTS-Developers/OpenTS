@@ -43,7 +43,7 @@ const statusBadge = latestState?.effect === 'removed'
 )}
 
 {showHistory && events.length > 0 && (
-	<section class="ots-history" aria-labelledby="entity-history">
+	<section class="ots-history" aria-labelledby="entity-history" data-pagefind-ignore>
 		<h2 id="entity-history">History</h2>
 		<ol>
 			{events.map((event) => {

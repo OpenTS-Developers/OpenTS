@@ -20,7 +20,7 @@ const categories = USING_CATEGORIES.map((category) => ({
 		<section class="ots-hub-section">
 			<h2 id={category.id}>{category.title}</h2>
 			<p class="ots-compact">{category.description}</p>
-			<CardGrid>
+			<div data-pagefind-ignore><CardGrid>
 				{category.entries.map((entry) => (
 					<LinkCard
 						title={entry.data.title}
@@ -28,7 +28,7 @@ const categories = USING_CATEGORIES.map((category) => ({
 						description={entry.data.summary}
 					/>
 				))}
-			</CardGrid>
+			</CardGrid></div>
 		</section>
 	))}
 </StarlightPage>

@@ -39,9 +39,9 @@ const pageHeadings = [
 	<p class="ots-lede">{entry.data.summary}</p>
 	<Content />
 	<RelatedResources resources={related} />
-	<h2 id="source-files">Source files</h2>
-	<p class="ots-source-revision">Linked at revision <code data-pagefind-ignore>{revision.slice(0, 12)}</code>.</p>
-	<ul class="ots-source-files">
+	<h2 id="source-files" data-pagefind-ignore>Source files</h2>
+	<p class="ots-source-revision" data-pagefind-ignore>Linked at revision <code>{revision.slice(0, 12)}</code>.</p>
+	<ul class="ots-source-files" data-pagefind-ignore>
 		{entry.data.source_files.map((path) => <li><a href={sourceFileUrl(path)}><code>{path}</code></a></li>)}
 	</ul>
 	<Feedback title={entry.data.title} path={`/internals/${entry.id}/`} />

@@ -706,7 +706,7 @@ for (const [relative, rootMarker] of [
 	['reference/enums/mission/index.html', 'data-enum-table'],
 ]) {
 	const main = renderedMain(relative);
-	const root = main.match(new RegExp(`<div class="[^"]*\\bots-filter-table\\b[^"]*" ${rootMarker}>[\\s\\S]*?<p class="ots-empty"`))?.[0];
+	const root = main.match(new RegExp(`<div class="[^"]*\\bots-filter-table\\b[^"]*" ${rootMarker}\\b[^>]*>[\\s\\S]*?<p class="ots-empty"`))?.[0];
 	if (!root || !/<div class="ots-reference-controls">[\s\S]*?<\/div><div class="ots-tablewrap">/.test(root)) {
 		throw new Error(`${relative} must keep controls and results as direct children of the filter-table frame`);
 	}
@@ -814,7 +814,7 @@ const escapedBase = base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const commandLineLink = new RegExp(`href="${escapedBase}/using/command-line/#([^"]+)"`, 'g');
 
 const aiAssistanceNotice = 'This manual was produced with AI assistance and may contain imprecisions.';
-const filterTableRoot = /<div class="[^"]*\bots-filter-table\b[^"]*" data-reference-table>[\s\S]*?<p class="ots-empty"/g;
+const filterTableRoot = /<div class="[^"]*\bots-filter-table\b[^"]*" data-reference-table\b[^>]*>[\s\S]*?<p class="ots-empty"/g;
 const aiNoticePages = [];
 let discordPage;
 for (const relative of readdirSync(resolve('dist'), { recursive: true })) {

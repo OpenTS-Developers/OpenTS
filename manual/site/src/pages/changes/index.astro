@@ -31,7 +31,7 @@ const labels = UI.changeCategories;
 			</h2>
 			{release.date && <p class="ots-release-date"><time datetime={release.date}>{release.date}</time></p>}
 			<p class="ots-upgrade-link"><a href={withBase(`/changes/${release.version}/`)}>Upgrade to {release.version}</a></p>
-			<ul class="ots-change-list" data-change-list>
+			<ul class="ots-change-list" data-change-list data-pagefind-ignore>
 				{items.map((item) => (
 					<li>
 						<span class="ots-change-kind" data-category={item.data.category}>

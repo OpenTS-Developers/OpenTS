@@ -15,7 +15,7 @@ interface Props {
 const { crumbs, class: className } = Astro.props;
 ---
 
-<p class:list={['ots-breadcrumb', className]}>
+<p class:list={['ots-breadcrumb', className]} data-pagefind-ignore>
 	{crumbs.map((crumb, index) => (
 		<>
 			{index > 0 && <span class="ots-crumb-separator" aria-hidden="true">·</span>}

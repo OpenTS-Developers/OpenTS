@@ -37,7 +37,7 @@ const effectState = (row: Row): EffectState => row.effect ?? 'used';
 const showEffectFilter = (rows as Row[]).some((row) => effectState(row) !== 'used');
 ---
 
-<div class="ots-reference ots-filter-table" data-reference-table>
+<div class="ots-reference ots-filter-table" data-reference-table data-pagefind-ignore>
 	<div class="ots-reference-controls">
 		<label>
 			<span>{searchLabel}</span>

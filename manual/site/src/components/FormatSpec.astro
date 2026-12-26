@@ -21,28 +21,28 @@ const roleLabel = format.kind === 'binary'
 <div class="ots-spec">
 	<div class="ots-spec-head">Format</div>
 	<dl>
-		<dt>Kind</dt><dd>{formatKindLabel(format.kind)}</dd>
-		{format.kind === 'syntax' && <><dt>Applies to</dt><dd>{format.applies_to.join(', ')}</dd></>}
-		{format.kind === 'file' && <><dt>Filename</dt><dd>{format.filenames.map((name, index) => <>{index > 0 && ', '}<code>{name}</code></>)}</dd></>}
-		{format.kind === 'registry' && <><dt>File</dt><dd>{format.files.map((name, index) => <>{index > 0 && ', '}<code>{name}</code></>)}</dd></>}
+		<dt>Kind</dt> <dd>{formatKindLabel(format.kind)}</dd>{' '}
+		{format.kind === 'syntax' && <><dt>Applies to</dt> <dd>{format.applies_to.join(', ')}</dd></>}{' '}
+		{format.kind === 'file' && <><dt>Filename</dt> <dd>{format.filenames.map((name, index) => <>{index > 0 && ', '}<code>{name}</code></>)}</dd></>}{' '}
+		{format.kind === 'registry' && <><dt>File</dt> <dd>{format.files.map((name, index) => <>{index > 0 && ', '}<code>{name}</code></>)}</dd></>}{' '}
 		{format.kind === 'record' && (
 			<>
-				<dt>File</dt><dd>{format.files.map((name, index) => <>{index > 0 && ', '}<code>{name}</code></>)}</dd>
-				{format.registration && <><dt>Registered in</dt><dd><code>{section(format.registration.section)}</code></dd></>}
-				<dt>Section</dt><dd><code>{section(format.registration?.entry_section ?? format.section)}</code></dd>
-				<dt>Record form</dt><dd><code>{format.syntax}</code></dd>
-				{format.enable_section && <><dt>Enable section</dt><dd><code>{section(format.enable_section)}</code></dd></>}
+				<dt>File</dt> <dd>{format.files.map((name, index) => <>{index > 0 && ', '}<code>{name}</code></>)}</dd>{' '}
+				{format.registration && <><dt>Registered in</dt> <dd><code>{section(format.registration.section)}</code></dd></>}{' '}
+				<dt>Section</dt> <dd><code>{section(format.registration?.entry_section ?? format.section)}</code></dd>{' '}
+				<dt>Record form</dt> <dd><code>{format.syntax}</code></dd>{' '}
+				{format.enable_section && <><dt>Enable section</dt> <dd><code>{section(format.enable_section)}</code></dd></>}{' '}
 			</>
 		)}
 		{format.kind === 'binary' && (
 			<>
-				<dt>Extension</dt><dd>{format.extensions.map((extension, index) => <>{index > 0 && ', '}<code>{extension}</code></>)}</dd>
-				<dt>Role</dt><dd>{roleLabel}</dd>
-				{format.companion_formats.length > 0 && <><dt>Companion</dt><dd>{format.companion_formats.map((id, index) => {
+				<dt>Extension</dt> <dd>{format.extensions.map((extension, index) => <>{index > 0 && ', '}<code>{extension}</code></>)}</dd>{' '}
+				<dt>Role</dt> <dd>{roleLabel}</dd>{' '}
+				{format.companion_formats.length > 0 && <><dt>Companion</dt> <dd>{format.companion_formats.map((id, index) => {
 					const companion = allFormats().get(id);
 					if (!companion) throw new Error(`Format ${format.format_id}: unknown companion format ${id}`);
 					return <>{index > 0 && ', '}<a href={withBase(companion.route)}>{companion.title}</a></>;
-				})}</dd></>}
+				})}</dd></>}{' '}
 			</>
 		)}
 	</dl>

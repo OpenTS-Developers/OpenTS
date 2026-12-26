@@ -6,6 +6,7 @@ import starlight from '@astrojs/starlight';
 import { unified } from '@astrojs/markdown-remark';
 import { load } from 'js-yaml';
 import { checkTypes } from './scripts/check-types.mjs';
+import { searchNames } from './scripts/search-names.mjs';
 import rehypeBaseLinks from './src/lib/rehype-base-links.mjs';
 import {
 	OTHER_INI_FILES,
@@ -186,6 +187,7 @@ export default defineConfig({
 	},
 	integrations: [
 		process.env.MANUAL_CHECK_TYPES === '1' && checkTypes(),
+		searchNames(),
 		starlight({
 			title: 'OpenTS Manual',
 			description: 'OpenTS setup, features, commands, formats, INI files, mapping, internals, and changes.',
@@ -194,6 +196,7 @@ export default defineConfig({
 				Head: './src/components/Head.astro',
 				Sidebar: './src/components/Sidebar.astro',
 				PageTitle: './src/components/PageTitle.astro',
+				Search: './src/components/Search.astro',
 			},
 			favicon: '/favicon.svg',
 			disable404Route: true,

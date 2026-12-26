@@ -11,6 +11,7 @@ import {
 	SEARCH_VIEWS,
 	SYSTEM_GROUP_AREAS,
 } from '../src/lib/search-scopes.mjs';
+import { indexNames, matchNames, SEARCH_NAMES_FILE, TEXT_RANKING } from '../src/lib/search-names.mjs';
 
 
 const pagefindDirectory = resolve('dist/pagefind');
@@ -54,6 +55,7 @@ const pagefind = await import(pathToFileURL(pagefindModule).href + `?check=${Dat
 await pagefind.options({
 	basePath: pathToFileURL(pagefindDirectory + sep).href,
 	baseUrl: `https://local.invalid${base}`,
+	ranking: TEXT_RANKING,
 });
 const availableFilters = await pagefind.filters();
 const expectedFilterNames = Object.values(SEARCH_FILTERS).sort();
@@ -115,6 +117,48 @@ async function expectNoRoute(query, route, filters) {
 	}
 	console.log(`OK       ${JSON.stringify(query)}${filterLabel(filters)} excludes ${route}`);
 }
+
+const names = indexNames(JSON.parse(await readFile(resolve('dist', SEARCH_NAMES_FILE), 'utf8')));
+const nameOptions = {
+	topicViews: [SEARCH_VIEWS.systems, SEARCH_VIEWS.using, SEARCH_VIEWS.guides],
+	historyView: SEARCH_VIEWS.changes,
+};
+
+// Every page must come first for its own title, or tie with pages that share it.
+for (const page of names) {
+	const { pages } = matchNames(names, page.title, nameOptions);
+	const ties = pages.filter((match) => match.titleKey === pages[0].titleKey);
+	if (!ties.includes(page)) {
+		throw new Error(`Name search for ${JSON.stringify(page.title)} puts ${pages[0]?.route} ahead of ${page.route}`);
+	}
+}
+const indexed = (await pagefind.search(null)).results.length;
+if (names.length !== indexed) {
+	throw new Error(`${SEARCH_NAMES_FILE} lists ${names.length} pages, but the text index has ${indexed}`);
+}
+console.log(`OK       ${names.length} pages lead the name search for their own title`);
+
+function expectFirst(query, route) {
+	const { pages } = matchNames(names, query, nameOptions);
+	if (pages[0]?.route !== route) {
+		throw new Error(`Name search for ${JSON.stringify(query)} starts with ${pages[0]?.route ?? 'nothing'}, not ${route}`);
+	}
+	console.log(`OK       ${JSON.stringify(query)} starts with ${route}`);
+}
+expectFirst('Burst', '/keys/burst/');
+expectFirst('speed', '/keys/speed/');
+expectFirst('cloaking', '/systems/cloaking/');
+expectFirst('veterancy', '/systems/veterancy/');
+expectFirst('ion storm', '/systems/ion-storms/');
+expectFirst('Action 14', '/mapping/actions/taction-change-house/');
+expectFirst('TACTION_PLAY_ANIM', '/mapping/actions/taction-play-anim/');
+expectFirst('0.2.0', '/changes/0.2.0/');
+expectFirst('event 45', '/mapping/events/tevent-ambient-less-than/');
+expectFirst('Primary=120mm', '/keys/primary/');
+expectFirst('what does trigger action 41 do', '/mapping/actions/taction-play-anim/');
+expectFirst('vetrancy', '/systems/veterancy/');
+expectFirst('cloacking', '/systems/cloaking/');
+expectFirst('locomoter', '/keys/locomotor/');
 
 await expectRoute('Strength', `${base}/keys/strength/`);
 await expectRoute('DropPod', `${base}/keys/droppod-global-rules/`);

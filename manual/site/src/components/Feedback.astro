@@ -24,12 +24,11 @@ issue.searchParams.set(
 );
 ---
 
-<aside class="ots-feedback" aria-label={UI.feedback.aria}>
+<aside class="ots-feedback" aria-label={UI.feedback.aria} data-pagefind-ignore>
 	<div>
 		<strong>{UI.feedback.title}</strong>
 		<p>{UI.feedback.body}</p>
 	</div>
 	<a class="ots-feedback-link" href={issue.toString()}>{UI.feedback.link}</a>
-	{/* Pagefind splits a hash into letter and digit runs, so indexing it would put tokens such as "6" on every page and flatten the ranking for numeric identifiers. */}
-	<small>{UI.feedback.revision} <code data-pagefind-ignore>{revision.slice(0, 12)}</code></small>
+	<small>{UI.feedback.revision} <code>{revision.slice(0, 12)}</code></small>
 </aside>

@@ -13,7 +13,7 @@ interface Props { rows: Row[]; noun: string }
 const { rows, noun } = Astro.props;
 ---
 
-<div class="ots-reference ots-filter-table" data-scripting-table>
+<div class="ots-reference ots-filter-table" data-scripting-table data-pagefind-ignore>
 	<div class="ots-reference-controls">
 		<label><span>{UI.scripting.filter(noun)}</span><input type="search" data-filter placeholder={UI.scripting.placeholder} autocomplete="off" /></label>
 		<p class="ots-result-count" aria-live="polite"><strong data-visible-count>{rows.length}</strong> {UI.scripting.of} {rows.length}</p>

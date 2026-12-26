@@ -14,7 +14,7 @@ interface Props {
 const { items }: Props = Astro.props;
 ---
 
-<ul class="ots-compact-index not-content" data-compact-index>
+<ul class="ots-compact-index not-content" data-compact-index data-pagefind-ignore>
 	{items.map((item) => (
 		<li>
 			<a href={item.href}>

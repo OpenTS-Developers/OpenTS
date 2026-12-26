@@ -32,7 +32,7 @@ const groups = SYSTEM_GROUPS.map((group) => ({
 						<h3 id={`category-${category.id}`}>{category.title}</h3>
 						<p>{category.description}</p>
 						{category.entries.length > 0 && (
-							<ul>
+							<ul data-pagefind-ignore>
 								{category.entries.map((entry) => (
 									<li>
 										<a href={withBase(`/systems/${entry.id}/`)}>{entry.data.title}</a>

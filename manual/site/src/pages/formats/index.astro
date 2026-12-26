@@ -17,9 +17,9 @@ const groups = UI.formatKinds;
 			<section class="ots-hub-section">
 				<h2>{group.title}</h2>
 				<p>{group.description}</p>
-				<CardGrid>{entries.map((format) => (
+				<div data-pagefind-ignore><CardGrid>{entries.map((format) => (
 					<LinkCard title={format.title} href={withBase(format.route)} description={format.summary} />
-				))}</CardGrid>
+				))}</CardGrid></div>
 			</section>
 		);
 	})}

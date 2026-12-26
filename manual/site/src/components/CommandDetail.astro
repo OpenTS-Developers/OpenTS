@@ -9,18 +9,18 @@ const { record } = Astro.props;
 <div class="ots-spec">
 	<div class="ots-spec-head">Command</div>
 	<dl>
-		<dt>Type</dt><dd>{commandKindLabel(record.kind)}</dd>
+		<dt>Type</dt> <dd>{commandKindLabel(record.kind)}</dd>{' '}
 		{record.kind === 'registered' && <>
-			<dt>Identifier</dt><dd data-pagefind-weight="10"><code>{record.id}</code></dd>
-			<dt>Category</dt><dd>{record.category}</dd>
-			<dt>Binding</dt><dd>{record.forced_binding ? <><kbd>{record.forced_binding}</kbd> <small>Reclaimed after <code>KEYBOARD.INI</code> is loaded.</small></> : <>Configured in <code>KEYBOARD.INI</code></>}</dd>
+			<dt>Identifier</dt> <dd data-pagefind-weight="10"><code>{record.id}</code></dd>{' '}
+			<dt>Category</dt> <dd>{record.category}</dd>{' '}
+			<dt>Binding</dt> <dd>{record.forced_binding ? <><kbd>{record.forced_binding}</kbd> <small>Reclaimed after <code>KEYBOARD.INI</code> is loaded.</small></> : <>Configured in <code>KEYBOARD.INI</code></>}</dd>{' '}
 		</>}
 		{record.kind === 'fixed' && <>
-			<dt>Binding</dt><dd>{record.bindings.map((binding) => <kbd>{binding}</kbd>)}</dd>
-			<dt>Context</dt><dd>{record.context}</dd>
+			<dt>Binding</dt> <dd>{record.bindings.map((binding) => <kbd>{binding}</kbd>)}</dd>{' '}
+			<dt>Context</dt> <dd>{record.context}</dd>{' '}
 		</>}
-		<dt>Audience</dt><dd>{record.audience[0].toUpperCase() + record.audience.slice(1)}</dd>
-		<dt>Availability</dt><dd>{commandAvailabilityLabel(record.availability)}</dd>
+		<dt>Audience</dt> <dd>{record.audience[0].toUpperCase() + record.audience.slice(1)}</dd>{' '}
+		<dt>Availability</dt> <dd>{commandAvailabilityLabel(record.availability)}</dd>{' '}
 	</dl>
 </div>
 

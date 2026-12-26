@@ -52,9 +52,9 @@ const pageHeadings = [
 	<Content />
 	<FormatKeyTable format={format} />
 	<RelatedResources resources={related} />
-	<h2 id="source-files">Source files</h2>
-	<p class="ots-source-revision">Linked at revision <code data-pagefind-ignore>{siteConfig.revision.slice(0, 12)}</code>.</p>
-	<ul class="ots-source-files">
+	<h2 id="source-files" data-pagefind-ignore>Source files</h2>
+	<p class="ots-source-revision" data-pagefind-ignore>Linked at revision <code>{siteConfig.revision.slice(0, 12)}</code>.</p>
+	<ul class="ots-source-files" data-pagefind-ignore>
 		{format.source_files.map((path) => <li><a href={sourceFileUrl(path)}><code>{path}</code></a></li>)}
 	</ul>
 	<LifecycleHistory reference={{ type: 'format', id: format.format_id }} showBadges={false} />

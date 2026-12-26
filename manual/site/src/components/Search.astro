@@ -1,0 +1,1111 @@
+---
+import { Icon } from '@astrojs/starlight/components';
+import { UI } from '../i18n/en.mjs';
+import { cachedCollection } from '../lib/collections';
+import { SEARCH_FILTERS, SEARCH_VIEWS } from '../lib/search-scopes.mjs';
+
+const text = UI.search;
+const hasGuides = (await cachedCollection('guides')).length > 0;
+const views = Object.values(SEARCH_VIEWS).filter((view) => hasGuides || view !== SEARCH_VIEWS.guides);
+const settings = {
+	text: text.dialog,
+	viewFilter: SEARCH_FILTERS.view,
+	areaFilter: SEARCH_FILTERS.area,
+	settingMeta: UI.noEffect.searchMeta,
+	topicViews: [SEARCH_VIEWS.systems, SEARCH_VIEWS.using, SEARCH_VIEWS.guides],
+	areaViews: [SEARCH_VIEWS.reference, SEARCH_VIEWS.mapping],
+	historyView: SEARCH_VIEWS.changes,
+};
+---
+
+<ots-search class={Astro.props.class} data-settings={JSON.stringify(settings)}>
+	<button type="button" class="ots-search-open" data-search-open disabled aria-label={text.label} aria-haspopup="dialog" aria-keyshortcuts="Control+K">
+		<Icon name="magnifier" />
+		<span class="sl-hidden md:sl-block" aria-hidden="true">{text.label}</span>
+		<kbd class="sl-hidden md:sl-flex" aria-hidden="true"><kbd data-search-modifier>{text.controlKey}</kbd><kbd>K</kbd></kbd>
+	</button>
+
+	<dialog class="ots-search-dialog" aria-label={text.label}>
+		<div class="ots-search-frame">
+			<div class="ots-search-bar">
+				<Icon name="magnifier" />
+				<input
+					type="text"
+					role="combobox"
+					aria-label={text.label}
+					aria-autocomplete="list"
+					aria-expanded="false"
+					aria-controls="ots-search-results"
+					placeholder={text.placeholder}
+					autocomplete="off"
+					autocapitalize="off"
+					autocorrect="off"
+					spellcheck="false"
+					enterkeyhint="go"
+					maxlength="200"
+				/>
+				<button type="button" class="ots-search-clear" data-search-clear hidden>{text.clear}</button>
+				<button type="button" class="ots-search-close" data-search-close aria-label={text.close}><Icon name="close" /></button>
+			</div>
+			<div class="ots-search-views" role="group" aria-label={text.filterGroups.view}>
+				<button type="button" data-search-view="" aria-pressed="true">{text.allViews}</button>
+				{views.map((view) => <button type="button" data-search-view={view} aria-pressed="false">{view}</button>)}
+			</div>
+			<div class="ots-search-body">
+				<div class="ots-search-scroll" data-search-scroll>
+					<p class="ots-search-message" data-search-message>{text.dialog.hint}</p>
+					<div id="ots-search-results" role="listbox" aria-label={text.results} data-search-results></div>
+				</div>
+				<button type="button" class="ots-search-jump" data-search-jump hidden></button>
+			</div>
+			<p class="ots-search-keys" aria-hidden="true">
+				<span><kbd>↑</kbd><kbd>↓</kbd> {text.keys.move}</span>
+				<span><kbd>Enter</kbd> {text.keys.open}</span>
+				<span><kbd data-search-modifier>{text.controlKey}</kbd><kbd>Enter</kbd> {text.keys.newTab}</span>
+				<span><kbd>Esc</kbd> {text.keys.close}</span>
+			</p>
+			<p class="sr-only" role="status" data-search-status></p>
+		</div>
+	</dialog>
+</ots-search>
+
+<script>
+	import {
+		containsWord,
+		indexNames,
+		matchesText,
+		matchNames,
+		rankPartial,
+		searchedName,
+		stem,
+		SEARCH_NAMES_FILE,
+		TEXT_RANKING,
+		withoutFiller,
+		withoutHeading,
+	} from '../lib/search-names.mjs';
+	import type { IndexedPage, NamedPage } from '../lib/search-names.mjs';
+
+	interface TextSection {
+		title: string;
+		url: string;
+		excerpt: string;
+		weighted_locations: { balanced_score: number }[];
+	}
+	interface TextPage {
+		url: string;
+		excerpt: string;
+		meta: Record<string, string>;
+		filters: Record<string, string[]>;
+		sub_results: TextSection[];
+	}
+	interface TextResult {
+		id: string;
+		score: number;
+		data(): Promise<TextPage>;
+	}
+	interface TextIndex {
+		options(options: Record<string, unknown>): Promise<void>;
+		search(query: string, options: { filters: Record<string, unknown> }): Promise<{ results: TextResult[] }>;
+	}
+	interface Row {
+		href: string;
+		title: string;
+		section?: string;
+		views: string[];
+		areas: string[];
+		setting?: string;
+		/** Plain text, unless `marked` says it is an excerpt with <mark> tags. */
+		detail: string;
+		marked?: boolean;
+	}
+
+	const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+	const TEXT_BATCH = 20;
+	const TEXT_DELAY = 120;
+	/* A stalled name list must not hold back the text matches. */
+	const NAMES_TIMEOUT = 2500;
+	const ANNOUNCE_WAIT = 1000;
+	const PAGE_STEP = 8;
+	/* Names fill the visible list from about this many on, hiding the text matches below. */
+	const JUMP_FROM = 8;
+	const STORED_SEARCH = 'ots-search';
+	const MOST_WORDS = 8;
+
+	/* Loads text matches a batch at a time, leaving out pages already listed by name. */
+	class TextBatches {
+		#found: TextResult[];
+		#query: string;
+		#listed: Set<string>;
+		#next = 0;
+
+		constructor(found: TextResult[], query: string, listed: IndexedPage[]) {
+			this.#found = found;
+			this.#query = query;
+			this.#listed = new Set(listed.map((page) => `${base}${page.route}`));
+		}
+
+		get more() {
+			return this.#next < this.#found.length;
+		}
+
+		async next() {
+			const matching: TextPage[] = [];
+			let failed = false;
+			let unavailable = false;
+			while (matching.length === 0 && this.more) {
+				const batch = this.#found.slice(this.#next, this.#next + TEXT_BATCH);
+				this.#next += batch.length;
+				const loaded = await Promise.allSettled(batch.map((result) => result.data()));
+				const pages = loaded
+					.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []))
+					.filter((page) => !this.#listed.has(page.url));
+				failed ||= loaded.some((result) => result.status === 'rejected');
+				// Without a connection every later batch would fail as well.
+				if (loaded.every((result) => result.status === 'rejected')) {
+					unavailable = true;
+					this.#next = this.#found.length;
+				}
+				matching.push(...pages.filter((page) => matchesText(page.excerpt, this.#query)));
+				// Pagefind also returns similar words; those pages follow the ones with the typed word.
+				const similar = (page: TextPage) => Number(!containsWord(page.excerpt, this.#query));
+				matching.sort((left, right) => similar(left) - similar(right));
+				// Weaker matches only follow, so a batch without a real one ends the list.
+				if (pages.length > 0 && matching.length === 0) this.#next = this.#found.length;
+			}
+			return { pages: matching, failed, unavailable };
+		}
+	}
+
+	const pointerPlace = (event: PointerEvent) => `${event.screenX},${event.screenY}`;
+
+	class ManualSearch extends HTMLElement {
+		#settings = JSON.parse(this.dataset.settings!);
+		#dialog = this.querySelector('dialog')!;
+		#input = this.querySelector('input')!;
+		#clear = this.querySelector<HTMLButtonElement>('[data-search-clear]')!;
+		#results = this.querySelector<HTMLElement>('[data-search-results]')!;
+		#scroll = this.querySelector<HTMLElement>('[data-search-scroll]')!;
+		#message = this.querySelector<HTMLElement>('[data-search-message]')!;
+		#status = this.querySelector<HTMLElement>('[data-search-status]')!;
+		#jump = this.querySelector<HTMLButtonElement>('[data-search-jump]')!;
+		#chips = [...this.querySelectorAll<HTMLButtonElement>('[data-search-view]')];
+
+		#names?: Promise<IndexedPage[]>;
+		#text?: Promise<TextIndex>;
+		#view = '';
+		/* The view and query of the last search, to skip one that would change nothing. */
+		#searched = '';
+		/* The query brought back by opening, until the reader edits it. */
+		#restored = '';
+		#textGroup?: HTMLElement;
+		#run = 0;
+		#timer = 0;
+		#busy = false;
+		/* Enter pressed before any result arrived opens the first one that does. */
+		#queued?: 'here' | 'tab';
+		#selected?: HTMLElement;
+		#optionCount = 0;
+		#pointer = '';
+		#note?: HTMLElement;
+		#moreText?: IntersectionObserver;
+
+		connectedCallback() {
+			const opener = this.querySelector<HTMLButtonElement>('[data-search-open]')!;
+			const apple = /Mac|iPhone|iPod|iPad/i.test(navigator.platform);
+			if (apple) {
+				for (const key of this.querySelectorAll('[data-search-modifier]')) key.textContent = '⌘';
+				opener.setAttribute('aria-keyshortcuts', 'Meta+K');
+			}
+			opener.disabled = false;
+			opener.addEventListener('click', () => this.#open());
+			this.querySelector('[data-search-close]')!.addEventListener('click', () => this.#dialog.close());
+
+			window.addEventListener('keydown', (event) => {
+				// The physical key keeps the shortcut working on a non-Latin layout.
+				const isK = event.key.toLowerCase() === 'k' || (event.code === 'KeyK' && !/^[a-z]$/i.test(event.key));
+				if (!isK || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+				event.preventDefault();
+				if (this.#dialog.open) this.#dialog.close();
+				else this.#open();
+			});
+
+			// A drag that starts on a text selection and ends outside must not close the dialog.
+			let pressedOutside = false;
+			this.#dialog.addEventListener('pointerdown', (event) => {
+				pressedOutside = event.target === this.#dialog;
+			});
+			this.#dialog.addEventListener('click', (event) => {
+				if (pressedOutside && event.target === this.#dialog) this.#dialog.close();
+			});
+			this.#dialog.addEventListener('close', () => {
+				document.documentElement.removeAttribute('data-search-open');
+				this.#cancel();
+			});
+
+			this.#input.addEventListener('input', () => this.#edit());
+			this.#input.addEventListener('keydown', (event) => this.#key(event));
+			this.#clear.addEventListener('click', () => {
+				this.#input.value = '';
+				this.#input.focus();
+				this.#search();
+			});
+			for (const chip of this.#chips) {
+				chip.addEventListener('click', () => {
+					this.#setView(chip.dataset.searchView!);
+					this.#input.focus();
+					this.#search();
+				});
+			}
+			this.#results.addEventListener('pointermove', (event) => {
+				// Browsers repeat the event when rows move under a resting pointer.
+				if (!this.#pointer || pointerPlace(event) === this.#pointer) return;
+				const option = (event.target as Element).closest<HTMLElement>('[role="option"]');
+				if (option && option !== this.#selected) this.#select(option, false);
+			});
+			// Runs after the handler above, and also follows the pointer outside the results.
+			window.addEventListener('pointermove', (event) => { this.#pointer = pointerPlace(event); }, { passive: true });
+			this.#jump.addEventListener('click', () => {
+				const group = this.#inText() ? this.#results.querySelector('[role="group"]') : this.#textGroup;
+				this.#select(group?.querySelector<HTMLElement>('[role="option"]') ?? undefined, false);
+				group?.scrollIntoView({ block: 'start' });
+				this.#labelJump();
+				this.#input.focus();
+			});
+			this.#scroll.addEventListener('scroll', () => this.#labelJump(), { passive: true });
+			// An on-screen keyboard covers the page without resizing it.
+			window.visualViewport?.addEventListener('resize', () => {
+				const { height, scale } = window.visualViewport!;
+				this.#dialog.style.setProperty('--ots-search-height', `${height * scale}px`);
+			});
+			this.#results.addEventListener('click', (event) => {
+				const link = (event.target as Element).closest('a');
+				if (link && !event.ctrlKey && !event.metaKey && !event.shiftKey) this.#dialog.close();
+			});
+		}
+
+		#open() {
+			this.#dialog.showModal();
+			document.documentElement.toggleAttribute('data-search-open', true);
+			if (!this.#input.value) {
+				const [query = '', view = ''] = this.#recall();
+				this.#input.value = query;
+				this.#setView(query ? view : '');
+			}
+			this.#restored = this.#input.value;
+			this.#input.focus();
+			this.#input.select();
+			this.#search();
+		}
+
+		/* Drops the running search along with any Enter waiting for it. */
+		#cancel() {
+			this.#run += 1;
+			this.#queued = undefined;
+			this.#busy = false;
+			clearTimeout(this.#timer);
+			this.#moreText?.disconnect();
+		}
+
+		/* The close event can arrive well after the dialog has closed. */
+		#current(run: number) {
+			return run === this.#run && this.#dialog.open;
+		}
+
+		/* Typing a new query over the restored one also drops its filter. */
+		#edit() {
+			const { value } = this.#input;
+			const kept = value.startsWith(this.#restored) || (value.length > 1 && this.#restored.startsWith(value));
+			if (this.#restored && !kept) this.#setView('');
+			this.#restored = '';
+			this.#clear.hidden = value === '';
+			if (this.#searched !== `${this.#view}:${value.trim()}`) this.#search();
+		}
+
+		/* The page-text group can be too short to scroll to the top, so its selection counts too. */
+		#inText() {
+			const group = this.#textGroup;
+			if (!group) return false;
+			return group.contains(this.#selected ?? null)
+				|| group.getBoundingClientRect().top <= this.#scroll.getBoundingClientRect().top + 1;
+		}
+
+		#labelJump() {
+			if (this.#jump.hidden) return;
+			const { text } = this.#settings;
+			this.#jump.textContent = this.#inText() ? text.jumpToNames : text.jumpToText;
+		}
+
+		/* Storage throws when the browser blocks site data. */
+		#recall(): string[] {
+			try {
+				return JSON.parse(sessionStorage.getItem(STORED_SEARCH) ?? '[]');
+			} catch {
+				return [];
+			}
+		}
+
+		#remember(query: string) {
+			try {
+				sessionStorage.setItem(STORED_SEARCH, JSON.stringify([query, this.#view]));
+			} catch {}
+		}
+
+		#setView(view: string) {
+			this.#view = view;
+			for (const chip of this.#chips) chip.setAttribute('aria-pressed', String(chip.dataset.searchView === view));
+		}
+
+		#loadNames() {
+			this.#names ??= fetch(`${base}/${SEARCH_NAMES_FILE}`)
+				.then((response) => {
+					if (!response.ok) throw new Error(`${SEARCH_NAMES_FILE}: ${response.status}`);
+					return response.json() as Promise<NamedPage[]>;
+				})
+				.then(indexNames)
+				.catch((error) => {
+					this.#names = undefined;
+					throw error;
+				});
+			return this.#names;
+		}
+
+		#loadText() {
+			this.#text ??= (import(/* @vite-ignore */ `${base}/pagefind/pagefind.js`) as Promise<TextIndex>)
+				.then(async (index) => {
+					await index.options({ baseUrl: `${base}/`, ranking: TEXT_RANKING, excerptLength: 24 });
+					return index;
+				})
+				.catch((error) => {
+					this.#text = undefined;
+					throw error;
+				});
+			return this.#text;
+		}
+
+		/* Pages about the current engine come before change records, which repeat their words. */
+		async #find(index: TextIndex, words: string, history = true) {
+			const { viewFilter, historyView } = this.#settings;
+			const search = async (filters: Record<string, unknown>) => (await index.search(words, { filters })).results;
+			if (this.#view) return search({ [viewFilter]: this.#view });
+			const current = await search({ none: { [viewFilter]: historyView } });
+			return history ? [...current, ...await search({ [viewFilter]: historyView })] : current;
+		}
+
+		/* Pagefind lists only pages with every word, so a short list gets pages with some of them. */
+		async #findSome(index: TextIndex, words: string, found: TextResult[]) {
+			const separate = words.startsWith('"') ? [] : [...new Set(words.split(/\s+/))].slice(0, MOST_WORDS);
+			if (separate.length < 2 || found.length >= TEXT_BATCH) return [];
+			const lists = await Promise.all(separate.map((word) => this.#find(index, word, false)));
+			return rankPartial(lists, found).slice(0, TEXT_BATCH);
+		}
+
+		async #search() {
+			this.#cancel();
+			// Rows of the previous query can stay visible for a moment but must not open.
+			this.#select(undefined);
+			const run = this.#run;
+			const query = this.#input.value.trim();
+			const { text } = this.#settings;
+			this.#clear.hidden = this.#input.value === '';
+			this.#searched = `${this.#view}:${query}`;
+			this.#remember(query);
+			const names = this.#loadNames().catch(() => undefined);
+			this.#loadText().catch(() => undefined);
+			if (!query) {
+				this.#reset();
+				this.#say(text.hint);
+				return;
+			}
+
+			this.#busy = true;
+			if (!this.#results.hasChildNodes()) this.#say(text.searching, true);
+			setTimeout(() => {
+				if (this.#current(run) && this.#busy && !this.#selected) this.#status.textContent = text.searching;
+			}, ANNOUNCE_WAIT);
+			const pages = await Promise.race([
+				names,
+				new Promise<undefined>((resolve) => { setTimeout(resolve, NAMES_TIMEOUT); }),
+			]);
+			if (!this.#current(run)) return;
+			if (!pages) names.then((late) => { if (late) this.#addLateNames(run); });
+			const name = searchedName(pages ?? [], query);
+			const matched = pages
+				? matchNames(pages, query, {
+					view: this.#view || undefined,
+					topicViews: this.#settings.topicViews,
+					historyView: this.#settings.historyView,
+				})
+				: { pages: [], close: false };
+			const words = withoutFiller(name);
+			const named = matched.pages.length > 0 && !matched.close;
+			// Without a name match the old rows stay until the new ones arrive, so the list does not blink.
+			if (named) {
+				this.#reset();
+				this.#showNames(matched.pages, `${text.names} (${matched.pages.length})`, words);
+			}
+
+			this.#timer = window.setTimeout(async () => {
+				let failure = pages ? '' : text.namesUnavailable;
+				let found: TextResult[] = [];
+				let some: TextResult[] = [];
+				try {
+					const index = await this.#loadText();
+					found = await this.#find(index, words);
+					some = await this.#findSome(index, words, found);
+				} catch {
+					failure = text.textUnavailable;
+				}
+				if (!this.#current(run)) return;
+				const listed = named ? matched.pages : [];
+				const batches = new TextBatches(found, words, listed);
+				const [first, partial] = await Promise.all([batches.next(), new TextBatches(some, words, listed).next()]);
+				if (!this.#current(run)) return;
+				if (first.failed || partial.failed) failure = first.unavailable ? text.textUnavailable : text.textIncomplete;
+				if (!named) this.#reset();
+				const typed = first.pages.some((page) => containsWord(page.excerpt, words));
+				// An Enter pressed in advance must not open a guess.
+				if (!named && !typed) this.#queued = undefined;
+				if (matched.close && !typed) this.#showNames(matched.pages, text.closeNames, query);
+				const similar = this.#selected ? text.similar : text.similarOnly.replace('{query}', name);
+				this.#showText(typed ? text.mentions : similar, first.pages, words, run, batches);
+				this.#showText(text.partial, partial.pages, words, run);
+				this.#busy = false;
+				this.#finish(query, failure, batches.more);
+			}, TEXT_DELAY);
+		}
+
+		/* Searches again once the names arrive, unless the reader has moved into the list. */
+		#addLateNames(run: number) {
+			const moved = this.#selected !== this.#options()[0] || this.#scroll.scrollTop > 0;
+			if (!this.#current(run) || moved) return;
+			const queued = this.#queued;
+			this.#search();
+			this.#queued = queued;
+		}
+
+		#reset() {
+			this.#moreText?.disconnect();
+			this.#jump.hidden = true;
+			this.#note?.remove();
+			this.#status.textContent = '';
+			this.#results.replaceChildren();
+			this.#textGroup = undefined;
+			this.#select(undefined);
+			this.#scroll.scrollTop = 0;
+			this.#input.setAttribute('aria-expanded', 'false');
+		}
+
+		#say(message: string, waiting = false) {
+			this.#message.textContent = message;
+			this.#message.classList.toggle('ots-search-waiting', waiting);
+			this.#message.hidden = message === '';
+		}
+
+		/* Reports the rows listed so far, and any that could not be loaded. */
+		#announce(failure: string, more: boolean) {
+			const { text } = this.#settings;
+			const count = String(this.#results.querySelectorAll('a').length);
+			const listed = (more ? text.listedMore : text.listed).replace('{count}', count);
+			this.#status.textContent = failure ? `${listed} ${failure}` : listed;
+			if (!failure || this.#note?.isConnected) return;
+			this.#note = document.createElement('p');
+			this.#note.className = 'ots-search-message';
+			this.#note.textContent = failure;
+			this.#results.after(this.#note);
+		}
+
+		#finish(query: string, failure: string, more: boolean) {
+			const { text } = this.#settings;
+			if (this.#selected) {
+				this.#announce(failure, more);
+				return;
+			}
+			const failed = failure !== '';
+			this.#queued = undefined;
+			const where = this.#view ? text.noneInView.replace('{view}', this.#view) : text.none;
+			const unavailable = import.meta.env.DEV ? text.needsBuild : text.unavailable;
+			this.#say(failed ? unavailable : where.replace('{query}', query));
+			this.#status.textContent = this.#message.textContent;
+			if (this.#view && !failed) {
+				const all = document.createElement('button');
+				all.type = 'button';
+				all.textContent = text.searchAll;
+				all.addEventListener('click', () => {
+					this.#setView('');
+					this.#input.focus();
+					this.#search();
+				});
+				this.#message.append(' ', all);
+			}
+		}
+
+		#showNames(pages: IndexedPage[], label: string, query: string) {
+			if (pages.length === 0) return;
+			const group = this.#group(label);
+			group.append(...pages.map((page) => this.#row({
+				href: `${base}${page.route}`,
+				title: page.title,
+				views: page.views,
+				areas: page.areas,
+				setting: page.setting,
+				detail: page.description,
+			}, query)));
+			this.#shown();
+		}
+
+		/* Lists the first batch, then adds the rest as the reader scrolls toward it. */
+		#showText(label: string, first: TextPage[], words: string, run: number, batches?: TextBatches) {
+			if (first.length === 0) return;
+			const names = this.#results.querySelectorAll('a').length;
+			const group = this.#group(label);
+			group.append(...first.map((page) => this.#row(this.#textRow(page), words)));
+			if (!this.#textGroup) {
+				this.#textGroup = group;
+				this.#jump.hidden = names < JUMP_FROM;
+				this.#labelJump();
+			}
+			this.#shown();
+			if (!batches?.more) return;
+
+			const end = document.createElement('div');
+			end.className = 'ots-search-end';
+			group.after(end);
+			const observer = new IntersectionObserver(async (entries) => {
+				if (!entries.some((entry) => entry.isIntersecting)) return;
+				observer.disconnect();
+				const { pages, failed } = await batches.next();
+				if (!this.#current(run)) return;
+				group.append(...pages.map((page) => this.#row(this.#textRow(page), words)));
+				this.#announce(failed ? this.#settings.text.textIncomplete : '', batches.more);
+				if (batches.more) observer.observe(end);
+				else end.remove();
+			}, { root: this.#scroll, rootMargin: '0px 0px 600px 0px' });
+			observer.observe(end);
+			this.#moreText = observer;
+		}
+
+		#textRow(page: TextPage): Row {
+			const score = (section: TextSection) => section.weighted_locations
+				.reduce((total, location) => total + location.balanced_score, 0);
+			const best = page.sub_results.reduce<TextSection | undefined>(
+				(current, section) => (!current || score(section) > score(current) ? section : current), undefined);
+			const title = page.meta.title ?? page.url;
+			const inside = best && best.url.includes('#') && best.title !== title;
+			return {
+				href: inside ? best.url : page.url,
+				title,
+				section: inside ? best.title : undefined,
+				views: page.filters[this.#settings.viewFilter] ?? [],
+				areas: page.filters[this.#settings.areaFilter] ?? [],
+				setting: page.meta[this.#settings.settingMeta],
+				detail: withoutHeading(best?.excerpt ?? page.excerpt, inside ? best.title : title),
+				marked: true,
+			};
+		}
+
+		#group(label: string) {
+			const group = document.createElement('div');
+			const heading = document.createElement('p');
+			heading.className = 'ots-search-group';
+			heading.id = `ots-search-group-${this.#results.childElementCount}`;
+			heading.textContent = label;
+			group.setAttribute('role', 'group');
+			group.setAttribute('aria-labelledby', heading.id);
+			group.append(heading);
+			this.#results.append(group);
+			return group;
+		}
+
+		#row(row: Row, query = '') {
+			const link = document.createElement('a');
+			link.className = 'ots-search-row';
+			link.id = `ots-search-option-${this.#optionCount++}`;
+			link.href = row.href;
+			link.tabIndex = -1;
+			link.setAttribute('role', 'option');
+
+			const title = document.createElement('span');
+			title.className = 'ots-search-title';
+			title.append(...this.#highlight(row.title, query));
+			if (row.section) {
+				const section = document.createElement('span');
+				section.className = 'ots-search-section';
+				section.append(' › ', ...this.#highlight(row.section, query));
+				title.append(section);
+			}
+			if (row.setting) {
+				const setting = document.createElement('span');
+				setting.className = 'ots-search-setting';
+				setting.textContent = row.setting;
+				title.append(' ', setting);
+			}
+
+			const kind = document.createElement('span');
+			kind.className = 'ots-search-kind';
+			// A page can belong to several sections; name the one the reader filtered by.
+			const [main = ''] = row.views;
+			const view = row.views.includes(this.#view) ? this.#view : main;
+			const areas = view === main && this.#settings.areaViews.includes(view) ? row.areas.join(', ') : '';
+			kind.textContent = areas ? `${view} · ${areas}` : view;
+
+			const detail = document.createElement('span');
+			detail.className = 'ots-search-detail';
+			// Pagefind escapes the page text and adds only <mark> tags.
+			if (row.marked) detail.innerHTML = /[.!?]$/.test(row.detail) ? row.detail : `${row.detail} …`;
+			else detail.textContent = row.detail;
+			link.append(title, kind, detail);
+			return link;
+		}
+
+		#highlight(title: string, query: string): (string | HTMLElement)[] {
+			const words = query.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+			if (words.length === 0) return [title];
+			const whole = new RegExp(`(${[...words.join('')].join('[^\\p{L}\\p{N}]*')})`, 'iu');
+			const each = words.map((word) => stem(word.toLowerCase())).filter((word) => word.length > 2 || words.length === 1);
+			const pattern = whole.test(title) || each.length === 0 ? whole : new RegExp(`((?:${each.join('|')})(?:ings?|ers?|e[ds]|s|e)?)`, 'giu');
+			// Splitting on one capture group puts every match at an odd position.
+			return title.split(pattern).map((part, index) => {
+				if (index % 2 === 0) return part;
+				const mark = document.createElement('mark');
+				mark.textContent = part;
+				return mark;
+			});
+		}
+
+		#options() {
+			return [...this.#results.querySelectorAll<HTMLElement>('[role="option"]')];
+		}
+
+		#shown() {
+			this.#say('');
+			this.#input.setAttribute('aria-expanded', 'true');
+			if (!this.#selected) this.#select(this.#options()[0]);
+			if (this.#queued) this.#activate(this.#queued === 'tab');
+		}
+
+		#select(option: HTMLElement | undefined, scroll = true) {
+			this.#selected?.setAttribute('aria-selected', 'false');
+			this.#selected = option;
+			this.#labelJump();
+			if (!option) {
+				this.#input.removeAttribute('aria-activedescendant');
+				return;
+			}
+			option.setAttribute('aria-selected', 'true');
+			this.#input.setAttribute('aria-activedescendant', option.id);
+			if (!scroll) return;
+			// The first row brings its group heading back into view.
+			if (option === this.#options()[0]) this.#scroll.scrollTop = 0;
+			else option.scrollIntoView({ block: 'nearest' });
+		}
+
+		#activate(newTab: boolean) {
+			const option = this.#selected;
+			this.#queued = undefined;
+			if (newTab && option instanceof HTMLAnchorElement) window.open(option.href, '_blank', 'noopener');
+			else option?.click();
+		}
+
+		#key(event: KeyboardEvent) {
+			if (event.isComposing) return;
+			if (event.key === 'Enter') {
+				event.preventDefault();
+				const newTab = event.ctrlKey || event.metaKey;
+				if (this.#selected) this.#activate(newTab);
+				else if (this.#busy) this.#queued = newTab ? 'tab' : 'here';
+				return;
+			}
+			const step = { ArrowDown: 1, ArrowUp: -1, PageDown: PAGE_STEP, PageUp: -PAGE_STEP }[event.key];
+			if (!step || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+			event.preventDefault();
+			const options = this.#options();
+			if (options.length === 0) return;
+			const current = this.#selected ? options.indexOf(this.#selected) : -1;
+			this.#select(options[Math.max(0, Math.min(current + step, options.length - 1))]);
+		}
+	}
+	customElements.define('ots-search', ManualSearch);
+</script>
+
+<style is:global>
+	ots-search {
+		display: contents;
+	}
+
+	.ots-search-open {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		height: 2.5rem;
+		border: 0;
+		background: transparent;
+		color: var(--ots-ink);
+		font-size: var(--sl-text-xl);
+		cursor: pointer;
+	}
+
+	.ots-search-open > kbd {
+		gap: 0.25em;
+		margin-inline-start: auto;
+	}
+
+	.ots-search-dialog kbd,
+	.ots-search-open > kbd {
+		border-radius: 0.25rem;
+		padding-inline: 0.375rem;
+		background: var(--ots-surface-2);
+		color: var(--ots-ink);
+		font-family: var(--__sl-font);
+		font-size: var(--sl-text-2xs);
+	}
+
+	.ots-search-open kbd kbd {
+		padding: 0;
+		background: none;
+		font: inherit;
+	}
+
+	@media (min-width: 50rem) {
+		.ots-search-open {
+			width: 100%;
+			max-width: 22rem;
+			border: 1px solid var(--ots-line);
+			border-radius: 0.5rem;
+			padding-inline: 0.75rem 0.5rem;
+			background: var(--ots-ground);
+			font-size: var(--sl-text-sm);
+		}
+
+		.ots-search-open:hover {
+			border-color: var(--ots-muted);
+			color: var(--ots-ink-strong);
+		}
+	}
+
+	/* The gutter stays while the page cannot scroll, so opening search does not shift it. */
+	html[data-search-open] {
+		overflow: hidden;
+		scrollbar-gutter: stable;
+	}
+
+	.ots-search-dialog {
+		width: 100%;
+		max-width: 100%;
+		height: var(--ots-search-height, 100dvh);
+		max-height: 100dvh;
+		margin: 0;
+		border: 0;
+		padding: 0;
+		background: var(--ots-surface);
+		color: var(--ots-ink);
+	}
+
+	.ots-search-dialog::backdrop {
+		background: rgb(0 0 0 / 55%);
+	}
+
+	.ots-search-frame {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.ots-search-frame > * {
+		margin: 0;
+	}
+
+	.ots-search-bar {
+		display: flex;
+		align-items: center;
+		gap: 0.625rem;
+		border-bottom: 1px solid var(--ots-line);
+		padding: 0.5rem 0.75rem 0.5rem 1rem;
+	}
+
+	.ots-search-bar:focus-within {
+		border-bottom-color: var(--ots-accent);
+	}
+
+	.ots-search-bar > svg {
+		flex: none;
+		color: var(--ots-muted);
+		font-size: 1.125rem;
+	}
+
+	.ots-search-bar input {
+		flex: 1;
+		min-width: 0;
+		height: 2.5rem;
+		border: 0;
+		outline: 0;
+		background: transparent;
+		color: var(--ots-ink-strong);
+		font: inherit;
+		font-size: 1.125rem;
+	}
+
+	.ots-search-bar input::placeholder {
+		color: var(--ots-muted);
+		opacity: 1;
+	}
+
+	.ots-search-bar button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 2.25rem;
+		height: 2.25rem;
+		border: 0;
+		border-radius: 0.375rem;
+		background: transparent;
+		color: var(--ots-muted);
+		font-size: 0.8125rem;
+		cursor: pointer;
+	}
+
+	.ots-search-bar button[hidden] {
+		display: none;
+	}
+
+	.ots-search-bar button:hover {
+		background: var(--ots-surface-2);
+		color: var(--ots-ink-strong);
+	}
+
+	.ots-search-views {
+		display: flex;
+		flex: none;
+		gap: 0.375rem;
+		overflow-x: auto;
+		scrollbar-width: none;
+		border-bottom: 1px solid var(--ots-line-soft);
+		padding: 0.625rem 1rem;
+	}
+
+	.ots-search-views button {
+		flex: none;
+		border: 1px solid var(--ots-line);
+		border-radius: 1rem;
+		padding: 0.25rem 0.625rem;
+		background: transparent;
+		color: var(--ots-ink);
+		font-size: 0.8125rem;
+		line-height: 1.3;
+		cursor: pointer;
+	}
+
+	.ots-search-views button:hover {
+		border-color: var(--ots-muted);
+	}
+
+	.ots-search-views button[aria-pressed='true'] {
+		border-color: var(--ots-accent);
+		background: var(--ots-accent-soft);
+		color: var(--ots-ink-strong);
+	}
+
+	.ots-search-body {
+		position: relative;
+		flex: 1;
+		min-height: 0;
+	}
+
+	.ots-search-scroll {
+		height: 100%;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		padding: 0 0.5rem 0.5rem;
+	}
+
+	.ots-search-jump {
+		position: absolute;
+		z-index: 2;
+		inset-block-start: 0.375rem;
+		inset-inline-end: 1.75rem;
+		border: 0;
+		padding: 0.125rem 0.25rem;
+		background: var(--ots-surface);
+		color: var(--ots-accent);
+		font-size: 0.75rem;
+		cursor: pointer;
+	}
+
+	.ots-search-jump:hover {
+		text-decoration: underline;
+	}
+
+	.ots-search-jump[hidden] {
+		display: none;
+	}
+
+	/* A short wait shows no message, so the list does not flicker while typing. */
+	.ots-search-waiting {
+		animation: ots-search-wait 0s 0.4s backwards;
+	}
+
+	@keyframes ots-search-wait {
+		from {
+			visibility: hidden;
+		}
+	}
+
+	.ots-search-end {
+		height: 1px;
+	}
+
+	.ots-search-message {
+		margin: 0;
+		padding: 1rem 0.5rem;
+		color: var(--ots-muted);
+		font-size: 0.9375rem;
+	}
+
+	.ots-search-message button {
+		border: 0;
+		padding: 0;
+		background: none;
+		color: var(--ots-accent);
+		font: inherit;
+		text-decoration: underline;
+		cursor: pointer;
+	}
+
+	.ots-search-group {
+		position: sticky;
+		z-index: 1;
+		inset-block-start: 0;
+		margin: 0;
+		padding: 0.5rem 0.5rem 0.25rem;
+		background: var(--ots-surface);
+		color: var(--ots-muted);
+		font-size: 0.75rem;
+		font-weight: 600;
+	}
+
+	.ots-search-row {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		column-gap: 1rem;
+		border-radius: 0.375rem;
+		padding: 0.4375rem 0.5rem;
+		color: var(--ots-ink);
+		line-height: 1.4;
+		text-decoration: none;
+		scroll-margin-block: 2.25rem 0.5rem;
+	}
+
+	.ots-search-row[aria-selected='true'] {
+		background: var(--ots-accent-soft);
+		box-shadow: inset 3px 0 var(--ots-accent);
+	}
+
+	.ots-search-title {
+		color: var(--ots-ink-strong);
+		font-size: 0.9375rem;
+		font-weight: 600;
+		overflow-wrap: anywhere;
+	}
+
+	.ots-search-section {
+		font-weight: 400;
+	}
+
+	.ots-search-setting {
+		border-radius: 0.25rem;
+		padding: 0.0625rem 0.375rem;
+		background: var(--ots-warn-soft);
+		color: var(--ots-warn);
+		font-size: 0.6875rem;
+		white-space: nowrap;
+	}
+
+	.ots-search-kind {
+		align-self: center;
+		color: var(--ots-muted);
+		font-size: 0.75rem;
+	}
+
+	.ots-search-detail {
+		display: -webkit-box;
+		grid-column: 1 / -1;
+		overflow: hidden;
+		color: var(--ots-muted);
+		font-size: 0.8125rem;
+		overflow-wrap: anywhere;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+	}
+
+	.ots-search-detail:empty {
+		display: none;
+	}
+
+	.ots-search-row[aria-selected='true'] :is(.ots-search-kind, .ots-search-detail) {
+		color: var(--ots-ink);
+	}
+
+	.ots-search-row mark {
+		background: none;
+		color: var(--ots-accent);
+		font-weight: 600;
+	}
+
+	.ots-search-keys {
+		display: none;
+	}
+
+	/* Forced colors drop the backgrounds that mark the current choice. */
+	@media (forced-colors: active) {
+		.ots-search-row[aria-selected='true'],
+		.ots-search-views button[aria-pressed='true'] {
+			outline: 2px solid Highlight;
+			outline-offset: -2px;
+		}
+	}
+
+	@media (max-width: 49.99rem) {
+		.ots-search-views button {
+			min-height: 2.25rem;
+			padding-inline: 0.75rem;
+		}
+
+		.ots-search-row {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.ots-search-kind {
+			justify-self: start;
+		}
+	}
+
+	@media (min-width: 50rem) and (min-height: 35rem) {
+		.ots-search-dialog {
+			width: min(46rem, calc(100% - 4rem));
+			height: min(44rem, calc(var(--ots-search-height, 100dvh) - 8rem));
+			margin: 4rem auto auto;
+			border: 1px solid var(--ots-line);
+			border-radius: 0.625rem;
+			box-shadow: var(--sl-shadow-lg);
+		}
+
+		.ots-search-views {
+			flex-wrap: wrap;
+		}
+	}
+
+	@media (min-width: 50rem) and (min-height: 35rem) and (hover: hover) {
+		.ots-search-keys {
+			display: flex;
+			gap: 1.25rem;
+			border-top: 1px solid var(--ots-line-soft);
+			padding: 0.5rem 1rem;
+			color: var(--ots-muted);
+			font-size: 0.75rem;
+		}
+
+		.ots-search-keys kbd + kbd {
+			margin-inline-start: 0.1875rem;
+		}
+	}
+</style>

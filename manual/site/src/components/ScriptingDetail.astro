@@ -63,11 +63,11 @@ const pageHeadings = [
 	<LifecycleHistory reference={{ type: entityType, id: record.id }} showHistory={false} />
 	{summary && <p class="ots-lede">{summary}</p>}
 	<div class="ots-spec"><div class="ots-spec-head">{UI.scripting.editorData}</div><dl>
-		<dt>Numeric ID</dt><dd><code>{record.index}</code></dd>
-		<dt>Engine ID</dt><dd data-pagefind-weight="10"><code>{record.engine_id ?? record.id}</code></dd>
-		<dt>Editor name</dt><dd>{record.editor_name ?? <span class="ots-unknown">{UI.omission.notDocumented}</span>}</dd>
-		<dt>Need token</dt><dd><code>{record.need}</code></dd>
-		<dt>Parameters</dt><dd>
+		<dt>Numeric ID</dt> <dd><code>{record.index}</code></dd>{' '}
+		<dt>Engine ID</dt> <dd data-pagefind-weight="10"><code>{record.engine_id ?? record.id}</code></dd>{' '}
+		<dt>Editor name</dt> <dd>{record.editor_name ?? <span class="ots-unknown">{UI.omission.notDocumented}</span>}</dd>{' '}
+		<dt>Need token</dt> <dd><code>{record.need}</code></dd>{' '}
+		<dt>Parameters</dt> <dd>
 			{record.parameters.length ? (
 				<ol class="ots-parameter-list">
 					{record.parameters.map((parameter) => {
@@ -76,8 +76,8 @@ const pageHeadings = [
 					})}
 				</ol>
 			) : UI.scripting.none}
-		</dd>
-		{record.kind !== 'missions' && <><dt>Attachment</dt><dd>{attachment}</dd></>}
+		</dd>{' '}
+		{record.kind !== 'missions' && <><dt>Attachment</dt> <dd>{attachment}</dd></>}{' '}
 	</dl></div>
 
 	{record.ini_example && (

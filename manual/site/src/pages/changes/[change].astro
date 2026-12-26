@@ -39,10 +39,10 @@ const pageHeadings = [
 		},
 	]} />
 	<div class="ots-badges">
-		<span class="ots-badge ots-badge-change">{categoryLabels[entry.data.category]}</span>
+		<span class="ots-badge ots-badge-change">{categoryLabels[entry.data.category]}</span>{' '}
 		<span class="ots-badge ots-badge-release">
 			{release?.status === 'released' ? 'Released in' : 'Planned for'} {entry.data.release}
-		</span>
+		</span>{' '}
 		{entry.data.breaking && <span class="ots-badge ots-badge-breaking">Breaking</span>}
 	</div>
 	<Content />

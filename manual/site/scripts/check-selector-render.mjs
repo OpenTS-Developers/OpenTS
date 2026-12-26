@@ -10,12 +10,12 @@ const rejectText = (source, text, context) => {
 };
 
 const direct = html('keys/aa/index.html');
-requireText(direct, '<dt>Section</dt><dd><code>[&lt;ObjectType ID&gt;]</code></dd>', 'Direct key specification');
+requireText(direct, '<dt>Section</dt> <dd><code>[&lt;ObjectType ID&gt;]</code></dd>', 'Direct key specification');
 rejectText(direct, 'Loaded through', 'Direct key specification');
 rejectText(direct, 'Image ID: Image= value; ObjectType ID when omitted', 'Direct key specification');
 
 const image = html('keys/fireangle/index.html');
-requireText(image, '<dt>Section</dt><dd><code>[&lt;Image ID&gt;]</code><small>Image ID: Image= value; ObjectType ID when omitted</small></dd>', 'Image key specification');
+requireText(image, '<dt>Section</dt> <dd><code>[&lt;Image ID&gt;]</code> <small>Image ID: Image= value; ObjectType ID when omitted</small></dd>', 'Image key specification');
 requireText(image, '<th>Order</th><th>File</th><th>Section</th>', 'Secondary read table');
 requireText(image, '<code>[&lt;ObjectType ID&gt;]</code>', 'Secondary direct read');
 

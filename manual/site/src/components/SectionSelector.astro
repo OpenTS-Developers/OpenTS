@@ -19,4 +19,4 @@ const imageDetail = imageSectionHasObjectFallback(selector)
 ---
 
 <code>{sectionSelectorLabel(selector)}</code>
-{explainImage && isImageSection(selector) && <small>{imageDetail}</small>}
+{explainImage && isImageSection(selector) && <>{' '}<small>{imageDetail}</small></>}

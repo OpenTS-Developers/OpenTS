@@ -20,7 +20,7 @@ const populatedCategories = GUIDE_CATEGORIES.map((category) => ({
 		<section class="ots-hub-section">
 			<h2 id={category.id}>{category.title}</h2>
 			<p class="ots-compact">{category.description}</p>
-			<CardGrid>
+			<div data-pagefind-ignore><CardGrid>
 				{category.entries.map((guide) => (
 					<LinkCard
 						title={guide.data.title}
@@ -28,7 +28,7 @@ const populatedCategories = GUIDE_CATEGORIES.map((category) => ({
 						description={guide.data.summary}
 					/>
 				))}
-			</CardGrid>
+			</CardGrid></div>
 		</section>
 	)) : <p>The manual contains no guides yet.</p>}
 </StarlightPage>

@@ -29,28 +29,29 @@ const valueEnum = enumForValueType(scope.value_type);
 	<div class="ots-spec-head">
 		{UI.specification.title}{label && <span class="ots-scopename">{' \u2014 '}{label}</span>}
 	</div>
+	{/* The spaces keep labels and values apart in search excerpts. */}
 	<dl>
-		<dt>{UI.specification.appliesTo}</dt>
+		<dt>{UI.specification.appliesTo}</dt>{' '}
 		<dd>
 			{condensedCoverage ? (
 				<details class="ots-type-coverage">
 					<summary><a href={withBase('/internals/class-hierarchy/')}>{coverage}</a></summary>
-					<div class="ots-typelist">{scope.applies_to.map((type) => <span>{type}</span>)}</div>
+					<div class="ots-typelist">{scope.applies_to.map((type) => <><span>{type}</span>{' '}</>)}</div>
 				</details>
-			) : <div class="ots-typelist">{scope.applies_to.map((type) => <span>{type}</span>)}</div>}
-		</dd>
-		<dt>{UI.specification.file}</dt>
-		<dd><code>{referenceFileLabel(scope.file)}</code></dd>
-		<dt>{UI.specification.section}</dt>
-		<dd><SectionSelector selector={scope.section} explainImage /></dd>
-		<dt>{UI.specification.value}</dt>
-		<dd>{valueEnum ? <a href={withBase(`/reference/enums/${valueEnum.slug}/`)}>{scope.value_type}</a> : scope.value_type}</dd>
-		<dt>{UI.specification.whenOmitted}</dt>
+			) : <div class="ots-typelist">{scope.applies_to.map((type) => <><span>{type}</span>{' '}</>)}</div>}
+		</dd>{' '}
+		<dt>{UI.specification.file}</dt>{' '}
+		<dd><code>{referenceFileLabel(scope.file)}</code></dd>{' '}
+		<dt>{UI.specification.section}</dt>{' '}
+		<dd><SectionSelector selector={scope.section} explainImage /></dd>{' '}
+		<dt>{UI.specification.value}</dt>{' '}
+		<dd>{valueEnum ? <a href={withBase(`/reference/enums/${valueEnum.slug}/`)}>{scope.value_type}</a> : scope.value_type}</dd>{' '}
+		<dt>{UI.specification.whenOmitted}</dt>{' '}
 		<dd>
-			{omission.code ? <code>{omission.text}</code> : <em>{omission.text}</em>}
+			{omission.code ? <code>{omission.text}</code> : <em>{omission.text}</em>}{' '}
 			{omission.note && <small>{omission.note}</small>}
-		</dd>
-		{noEffect && <><dt>{UI.specification.usedByGame}</dt><dd>{UI.specification.notUsed}</dd></>}
+		</dd>{' '}
+		{noEffect && <><dt>{UI.specification.usedByGame}</dt> <dd>{UI.specification.notUsed}</dd></>}{' '}
 	</dl>
 </div>
 

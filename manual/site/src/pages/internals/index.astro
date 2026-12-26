@@ -17,11 +17,11 @@ const populated = INTERNAL_CATEGORIES
 		<section class="ots-hub-section">
 			<h2 id={category.id}>{category.title}</h2>
 			<p class="ots-compact">{category.description}</p>
-			<CardGrid>
+			<div data-pagefind-ignore><CardGrid>
 				{category.pages.map((page) => (
 					<LinkCard title={page.data.title} description={page.data.summary} href={withBase(`/internals/${page.id}/`)} />
 				))}
-			</CardGrid>
+			</CardGrid></div>
 		</section>
 	))}
 </StarlightPage>

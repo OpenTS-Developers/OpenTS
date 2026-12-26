@@ -381,6 +381,29 @@ over that route.
 Every route change must be deliberate and reviewed with the rendered route
 diff.
 
+## Search
+
+`site/src/components/Search.astro` replaces Starlight's search dialog. It lists
+pages whose names match the query, then pages whose text matches.
+
+- The build writes every page's title, description, and section to
+  `dist/search-names.json`. `site/src/lib/search-names.mjs` orders the name
+  matches: exact names first, then names that start with the query, with
+  feature pages before settings.
+- A change record is listed by name only for its exact title or when the
+  Changes filter is on. Among text matches, all change records follow the other
+  pages.
+- Words such as "how do I" are left out of a query. When fewer than 20 pages
+  contain every remaining word, the dialog adds up to 20 pages that contain two
+  or more of them, or one when no other page has two.
+- Pagefind supplies the text matches. Mark repeated content, such as a table
+  that lists other pages, with `data-pagefind-ignore`; otherwise the listing
+  page competes with the pages it links to.
+
+`check:search` fails when a page does not come first for its own title. Add a
+query there when a ranking change fixes a specific search. Search works only in
+a built site: run `npm run build`, then `npm run preview`.
+
 ## Publication
 
 The site reads these build-time settings:
