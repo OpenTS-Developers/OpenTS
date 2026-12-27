@@ -788,10 +788,11 @@ bool Calculate_Projectile_Pitch(bool high_arc, int speed, int distance, int heig
 		 * The low arc solution can also come back pointing upwards, which makes no sense for
 		 * a flat shot. Solving again for a slightly greater distance reveals which way it
 		 * points: a smaller angle means the solution is the wrong way round and is reversed.
+		 * At the very end of the range the greater distance has no solution, and the shot
+		 * points upwards.
 		 */
 		double test;
-		Calculate_Projectile_Angle(false, speed, distance + 1, height, gravity, test);
-		if (test < angle) {
+		if (Calculate_Projectile_Angle(false, speed, distance + 1, height, gravity, test) && test < angle) {
 			pitch = DirType(-angle);
 		} else {
 			pitch = DirType(angle);

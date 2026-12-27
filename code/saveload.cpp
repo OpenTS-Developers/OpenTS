@@ -63,6 +63,7 @@
 #include "anim.h"
 #include "animtype.h"
 #include "armortype.h"
+#include "astar.h"
 #include "blight.h"
 #include "building.h"
 #include "builtype.h"
@@ -77,6 +78,7 @@
 #include "enviro.h"
 #include "factory.h"
 #include "fog.h"
+#include "foot.h"
 #include "gamedirs.h"
 #include "globals.h"
 #include "goptions.h"
@@ -85,6 +87,7 @@
 #include "infatype.h"
 #include "init.h"
 #include "ion.h"
+#include "ionblast.h"
 #include "language/language.h"
 #include "launcher.h"
 #include "loaddlg.h"
@@ -131,6 +134,7 @@
 #include "terrtype.h"
 #include "tevent.h"
 #include "tiberium.h"
+#include "tracker.h"
 #include "trigger.h"
 #include "trigtype.h"
 #include "tube.h"
@@ -150,6 +154,7 @@
 
 #include "objheaps.hh"
 
+#include <algorithm>
 #include <memory>
 #include <new>
 #include <stdexcept>
@@ -165,7 +170,7 @@
 // Separates development builds of one version whose saves or simulation differ. Raise it by one
 // for a change to the save layout or to what the simulation computes, and reset it to 0 in the
 // commit that changes the project version number, so that stamps of different versions differ.
-static constexpr unsigned int GameVersionSerial = 78;
+static constexpr unsigned int GameVersionSerial = 79;
 static_assert(GameVersionSerial <= 0xFF, "the serial takes the byte the packed version leaves free");
 
 unsigned int ExpectedGameVersion = (GameVersionSerial << 24) | LoadOptionsClass::GAMEVER_OPENTS;
@@ -739,6 +744,21 @@ static bool Put_All(SaveStreamClass & stream, int save_net)
 
 
 /// <summary>
+/// Sorts a list by object ID, which is the order its members were created in. Members without
+/// an ID go last and keep their order.
+/// </summary>
+template<class T>
+static void Restore_Creation_Order(DynamicVectorClass<T *> & list)
+{
+	if (list.Count() > 1) {
+		std::stable_sort(&list[0], &list[0] + list.Count(), [](T const * a, T const * b) {
+			return((unsigned int)a->Fetch_ID() < (unsigned int)b->Fetch_ID());
+		});
+	}
+}
+
+
+/// <summary>
 /// Restores all of the save game data from the stream.
 /// This routine is the counterpart of Put_All. It tears down the current scenario, puts
 /// back the addon, theater and rules that the game was saved under, rebuilds the display
@@ -750,6 +770,12 @@ static bool Get_All(SaveStreamClass & stream, bool save_net)
 {
 	Clear_Scenario();
 	Scen->Load(stream);
+
+	// Creating the objects below takes new IDs and draws random numbers, so both are put back at
+	// the end.
+	int const unique_id = Scen->UniqueID;
+	Random2Class const random_number = Scen->RandomNumber;
+
 	Disable_Addon(ADDON_ANY);
 	Set_Required_Addon(Scen->RequiredAddOn);
 	if (!Addon_Installed(Scen->RequiredAddOn)) {
@@ -807,7 +833,7 @@ static bool Get_All(SaveStreamClass & stream, bool save_net)
 		return(false);
 	}
 
-	Map.Reset_All_Subzones();
+	Search.Reset();
 	if (!Logic.Load(stream)) {
 		return(false);
 	}
@@ -990,6 +1016,24 @@ static bool Get_All(SaveStreamClass & stream, bool save_net)
 	}
 
 	Map.Flag_To_Redraw(GS_REDRAW_ALL);
+
+	Scen->UniqueID = unique_id;
+	Scen->RandomNumber = random_number;
+
+	// Each object joined these lists as its class was loaded, but the simulation depends on the
+	// order the running game had.
+	Restore_Creation_Order(Objects);
+	Restore_Creation_Order(Technos);
+	Restore_Creation_Order(Feet);
+	Restore_Creation_Order(TechnoTypes);
+	Restore_Creation_Order(ObjectTypeClass::ObjectTypes);
+	Restore_Creation_Order(ObjectPtrTracker);
+	Restore_Creation_Order(TagPtrTracker);
+	Restore_Creation_Order(TriggerPtrTracker);
+	Restore_Creation_Order(AnimPtrTracker);
+	Restore_Creation_Order(FactoryPtrTracker);
+	Restore_Creation_Order(EventActionPtrTracker);
+	Restore_Creation_Order(TeamPtrTracker);
 
 	return(!stream.Was_Error());
 }
@@ -1197,8 +1241,6 @@ bool Load_Game(const char *file_name)
 	Map.Init_IO();
 	Map.Activate(1);
 	Map.Reposition_Sidebar();
-	TiberiumClass::Init_Tiberium_Growth_System();
-	TiberiumClass::Init_Tiberium_Spread_System();
 	Map.Complete_Radar_Refresh();
 
 	// A network game runs at the speed its save recorded. A game played alone runs at the
@@ -1246,6 +1288,7 @@ static void Serialize_Misc_Values(SaveStreamClass & stream)
 	stream.Serialize(ControlGroups);
 
 	IonStormClass::Serialize(stream);
+	IonBlastClass::Serialize_All(stream);
 
 	stream.Serialize(LogicTags);
 	stream.Serialize(MapTags);

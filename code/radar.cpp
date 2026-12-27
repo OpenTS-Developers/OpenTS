@@ -725,14 +725,22 @@ void RadarClass::Reposition_Sidebar(void)
 
 /// <summary>
 /// Sets the local map dimensions and refits the radar to them.
-/// The radar shows the local map rather than the whole playfield, so this routine works out
-/// where the visible portion lands in radar cell space and how large a rectangle it needs.
+/// The radar shows the local map rather than the whole playfield, so its extent changes with
+/// the local map.
 /// </summary>
 /// <param name="size">The new local map rectangle.</param>
 void RadarClass::Set_Local_Dimensions(Rect const & size)
 {
 	BASECLASS::Set_Local_Dimensions(size);
+	Compute_Radar_Extent();
+}
 
+
+/// <summary>
+/// Works out where the local map lands in radar cell space and how large a rectangle it needs.
+/// </summary>
+void RadarClass::Compute_Radar_Extent(void)
+{
 	RadarRect.Y = 10000;
 	RadarRect.X = 10000;
 	RadarRect.Height = 0;
@@ -1414,7 +1422,9 @@ void RadarClass::Post_Load_Radar_Fixup(void)
 
 	Init_Radar();
 
-	Map.Set_Local_Dimensions(Map.LocalRect);
+	// Set_Local_Dimensions would also decide again which objects have entered the map, and the
+	// save already holds that.
+	Compute_Radar_Extent();
 	Compute_Radar_Image();
 
 	for (int i = 0; i < Technos.Count(); i++) {

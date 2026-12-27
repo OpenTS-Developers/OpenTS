@@ -486,6 +486,11 @@ bool MouseClass::Load(SaveStreamClass & stream)
 			return(false);
 		}
 
+		Serialize_Subzones(stream);
+		if (stream.Was_Error()) {
+			return(false);
+		}
+
 		for (i = 0; i < Array.Length(); i++) {
 			delete Array[i];
 			Array[i] = NULL;
@@ -559,6 +564,11 @@ bool MouseClass::Save(SaveStreamClass & stream)
 		}
 
 		stream.Serialize(ZoneConnections);
+		if (stream.Was_Error()) {
+			return(false);
+		}
+
+		Serialize_Subzones(stream);
 		if (stream.Was_Error()) {
 			return(false);
 		}

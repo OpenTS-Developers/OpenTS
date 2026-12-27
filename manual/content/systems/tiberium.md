@@ -118,7 +118,7 @@ Each cell taken gains one stage if it still holds this type's Tiberium. A cell t
 
 After it grows, a cell below stage 11 goes back into the queue, near the back, and is queued to [spread](#spread) if it can. A cell that reaches stage 11 leaves the growth queue.
 
-The queue is rebuilt from the map when a scenario starts and when a saved game loads. During play, it is also rebuilt once it has taken in about as many entries as the map has cells.
+The queue is built from the map when a scenario starts, and a [saved game](/formats/save-games/) keeps it. During play, it is rebuilt once it has taken in about as many entries as the map has cells.
 
 A cell the map stores at stage 11 does not grow at scenario start, even if its stage is lowered when the scenario loads. It joins the queue at the next rebuild.
 

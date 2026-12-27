@@ -229,10 +229,10 @@ void MapClass::Serialize(SaveStreamClass & stream)
 	// ZoneConnections -- likewise part of the zone graph, read outside the archive.
 	// CellZones
 	stream.Serialize(CellZoneCount);
-	// CellSubzones -- the subzone graph, grown again from the loaded terrain.
+	// CellSubzones -- the subzone graph, which Serialize_Subzones carries.
 	// SubzoneTrackingEntryCount
-	// SubzoneConnectionStaging
 	// SubzoneTracking
+	// SubzoneConnectionStaging -- scratch for the subzone updates, which clear it first.
 	stream.Serialize(PendingBridgeCells);
 	stream.Serialize(DirtyIceCells);
 	stream.Serialize(PlayRect);
@@ -273,6 +273,27 @@ void MapClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(Crates);
 	stream.Serialize(Redraws);
 	stream.Serialize(TaggedCells);
+}
+
+
+/// <summary>
+/// Carries the subzone graph to or from a save game.
+/// The pathfinder settles a tie by the order the links are listed in, and that order depends on
+/// every terrain change the game went through, so a graph grown again from the loaded terrain
+/// would send units along other paths.
+/// </summary>
+/// <param name="stream">The stream carrying the graph.</param>
+/// <remarks>When loading, allocate CellSubzones first, and call Search.Reset afterwards.</remarks>
+void MapClass::Serialize_Subzones(SaveStreamClass & stream)
+{
+	for (int index = 0; index < CellZoneCount && !stream.Was_Error(); index++) {
+		stream.Serialize(CellSubzones[index]);
+	}
+
+	for (int level = 0; level < SUBZONE_COUNT; level++) {
+		stream.Serialize(SubzoneTracking[level]);
+		SubzoneTrackingEntryCount[level] = SubzoneTracking[level].Count();
+	}
 }
 
 

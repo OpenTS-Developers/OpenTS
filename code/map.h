@@ -142,6 +142,7 @@ class MapClass: public GScreenClass
 		/*
 		 * Zone / subzone connection graph
 		 */
+		void Serialize_Subzones(SaveStreamClass & stream);
 		void Reset_All_Subzones(void);
 		void Reset_Subzone(int subzone);
 		int Subzone_Span(CellSubzoneStruct * seed, int subzone_level, int subzone_id, Rect const & bounds, Cell const & cell);

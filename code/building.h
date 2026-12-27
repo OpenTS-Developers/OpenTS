@@ -364,6 +364,7 @@ class BuildingClass : public TechnoClass
 		virtual bool Load(SaveStreamClass & stream) override;
 		virtual void Serialize(SaveStreamClass & stream) override;
 		virtual void Post_Load(void) override;
+		static void Post_Load_Game(void);
 
 		/*---------------------------------------------------------------------
 		**	Member function prototypes.

@@ -1046,6 +1046,8 @@ void Fill_In_Data(void)
 void Post_Load_Game(void)
 {
 	BuildingTypeClass::Post_Load_Game();
+	BuildingClass::Post_Load_Game();
+	WaveClass::Init_Statics();
 	TiberiumClass::Post_Load_Game();
 	VeinholeMonsterClass::Init(Scen->Theater);
 

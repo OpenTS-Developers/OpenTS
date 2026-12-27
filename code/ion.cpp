@@ -480,10 +480,9 @@ void IonStormClass::AI(void)
 
 /// <summary>
 /// Re-applies the visible effects of an ion storm.
-/// This routine is used to put the world back into the state a raging storm leaves it
-/// in -- ion sensitive locomotors shut down, the ambient light dimmed, and every tile
-/// drawer and color scheme tinted. The save game loader calls this after restoring a
-/// scenario that was saved while a storm was in progress.
+/// This routine starts the storm's audio and tints every tile drawer and color scheme. The
+/// save game loader calls this after restoring a scenario that was saved while a storm was in
+/// progress. The save itself holds the locomotors the storm shut down and the ambient light.
 /// </summary>
 /// <param name="do_static">Should the screen static be shown while the tinting proceeds?</param>
 void IonStormClass::Apply_Secondary_Effect(bool do_static)
@@ -492,15 +491,7 @@ void IonStormClass::Apply_Secondary_Effect(bool do_static)
 	static int static_frame = 0;
 
 	if (Is_Ion_Storm_Active()) {
-		for (i = 0; i < Feet.Count(); i++) {
-			FootClass * foot = Feet[i];
-			if (foot->Locomotion != NULL && foot->Locomotion->Is_Ion_Sensitive()) {
-				foot->Locomotion->Power_Off();
-			}
-		}
-
 		Start_Audio(true);
-		Scen->DesiredAmbientLight = Scen->IonAmbientLight;
 		PlayerPtr->RecalcRadar = true;
 
 		CDTimerClass<SystemTimerClass> static_timer;

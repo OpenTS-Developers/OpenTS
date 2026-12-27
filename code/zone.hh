@@ -199,6 +199,15 @@ struct CellSubzoneStruct
 
 	/// Unused
 	char Unused1;
+
+	// Carries the cell's subzones to or from a save game.
+	template<typename S>
+	void Serialize(S & stream)
+	{
+		stream.Serialize(SubzoneID);
+		stream.Serialize(ZoneID);
+		stream.Serialize(Height);
+	}
 };
 
 
@@ -212,6 +221,14 @@ struct SubzoneConnectionStruct
 
 	bool operator==(const SubzoneConnectionStruct & that) const { return(SubzoneID == that.SubzoneID); }
 	bool operator!=(const SubzoneConnectionStruct & that) const { return(SubzoneID != that.SubzoneID); }
+
+	// Carries the link to or from a save game.
+	template<typename S>
+	void Serialize(S & stream)
+	{
+		stream.Serialize(SubzoneID);
+		stream.Serialize(IsCrossBlock);
+	}
 
 	/*
 	 * This is the subzone that the owning subzone connects to.
@@ -242,6 +259,16 @@ struct SubzoneTrackingStruct
 
 	bool operator==(const SubzoneTrackingStruct & that) const { return(ParentSubzoneID == that.ParentSubzoneID && Passability == that.Passability); }
 	bool operator!=(const SubzoneTrackingStruct & that) const { return(ParentSubzoneID != that.ParentSubzoneID || Passability != that.Passability); }
+
+	// Carries the subzone record to or from a save game.
+	template<typename S>
+	void Serialize(S & stream)
+	{
+		stream.Serialize(Connections);
+		stream.Serialize(ParentSubzoneID);
+		stream.Serialize(Passability);
+		stream.Serialize(ThreatRegion);
+	}
 
 	/*
 	 * These are the subzones adjacent to this one at its own level of coarseness. Every

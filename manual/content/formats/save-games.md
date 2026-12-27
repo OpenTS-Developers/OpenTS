@@ -27,6 +27,9 @@ source_files:
   - code/scenfile.cpp
   - code/abstract.cpp
   - code/objtype.cpp
+  - code/ionblast.cpp
+  - code/map.cpp
+  - code/tiberium.cpp
   - code/unittype.cpp
   - code/ambient.cpp
   - code/voc.cpp
@@ -113,6 +116,8 @@ The game state is a fixed sequence of records, written and read in the same orde
 The type definitions are stored in the save. A loaded game therefore uses the rules types it was saved with, not those in the current rules files. Artwork is not stored: once a type is restored, its shapes and voxel models are loaded again from the game's files, so a save loaded against changed files shows the current artwork.
 
 The global values include the looping sounds that [Play Sound Effect At](/mapping/actions/taction-play-sound-at/) left at waypoints, each stored as the sound and its location. The sound that was playing is not stored. It starts again once its location is within hearing range after the load.
+
+The file also holds the state that decides how the game goes on: the position of the random number sequence, the next object number, the queues in which Tiberium grows and spreads, the pathfinder's map of connected ground, whether each unit has [entered the playable area](/systems/map-visibility/), and the ion and EMP blasts in progress. A loaded game therefore plays on as the game that was saved would have, if it receives the same commands. Commands still waiting to be executed when the file was written are not stored.
 
 When [`CarryScenarioFile`](/formats/opents-ini/#what-a-save-carries) in `OPENTS.INI` asks for it, the scenario record also holds the scenario file itself, name and contents. The record has room for the file either way and is left empty when the file is not included. A [restart or replay](/systems/campaign-progression/#losing-and-restarting) after a load reads this copy, not the file on disk, which a client resuming the save may have replaced. A random map has no file to include.
 

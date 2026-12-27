@@ -62,7 +62,8 @@ EMPulseClass::EMPulseClass(Cell cell, int spread, int duration, TechnoClass * so
 /// <summary>
 /// Creates a blank pulse.
 /// This routine is used by the save/load system, which needs an empty object to read the
-/// saved state into.
+/// saved state into. The pulse joins the global pulse list, so that it expires as it would have
+/// in the running game.
 /// </summary>
 EMPulseClass::EMPulseClass(void) :
 	BASECLASS(),
@@ -71,7 +72,7 @@ EMPulseClass::EMPulseClass(void) :
 	CreationFrame(0),
 	Duration(0)
 {
-
+	EMPulses.Add(this);
 }
 
 

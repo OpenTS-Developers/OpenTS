@@ -27,6 +27,7 @@
 #include "goptions.h"
 #include "infantry.h"
 #include "rules.h"
+#include "savestream.h"
 #include "tactical.h"
 #include "unit.h"
 #include "vector.h"
@@ -368,6 +369,26 @@ void IonBlastClass::Delete_All(void)
 {
 	while (IonBlasts.Count()) {
 		delete IonBlasts[0];
+	}
+}
+
+
+/// <summary>
+/// Carries every blast in progress to or from a save game. Loading adds the saved blasts to the
+/// list, which must be empty.
+/// </summary>
+void IonBlastClass::Serialize_All(SaveStreamClass & stream)
+{
+	int count = IonBlasts.Count();
+	stream.Serialize(count);
+
+	for (int i = 0; i < count && !stream.Was_Error(); i++) {
+		IonBlastClass * blast = stream.Is_Loading() ? new IonBlastClass(COORD_NONE) : IonBlasts[i];
+		stream.Serialize(blast->Position);
+		stream.Serialize(blast->Lifetime);
+		if (blast->Lifetime < 0) {
+			stream.Fail();
+		}
 	}
 }
 

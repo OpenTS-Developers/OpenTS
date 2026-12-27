@@ -227,18 +227,36 @@ ClassID TiberiumClass::Class_ID(void) const
 
 /// <summary>
 /// Loads this tiberium type from a stream.
-/// The spread and growth pools are dropped before the members arrive, since the counts
-/// they track are about to be replaced with the saved ones.
+/// The spread and growth queues it held before are dropped, and the saved ones replace them.
 /// </summary>
 /// <returns>bool; Was the record read whole?</returns>
-/// <remarks>The spread and growth systems are not saved, so they come back empty. They
-/// must be rebuilt once the game has finished loading.</remarks>
+/// <remarks>The map must be loaded first, because its size sets how many cell flags the record
+/// holds.</remarks>
 bool TiberiumClass::Load(SaveStreamClass & stream)
 {
 	Clear_Spread();
 	Clear_Growth();
 
 	return(Load_Members(stream));
+}
+
+
+/// <summary>
+/// Carries one flag per map cell, or the fact that there are none. Loading allocates the flags.
+/// </summary>
+static void Serialize_Cell_Flags(SaveStreamClass & stream, bool * & flags)
+{
+	bool present = (flags != NULL);
+	stream.Serialize(present);
+	if (!present || stream.Was_Error()) {
+		return;
+	}
+
+	if (stream.Is_Loading()) {
+		delete [] flags;
+		flags = new bool [Map_Cell_Count()];
+	}
+	stream.Serialize_Bytes(flags, Map_Cell_Count());
 }
 
 
@@ -264,13 +282,12 @@ void TiberiumClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(Variety);
 	stream.Serialize(RampVariety);
 	stream.Serialize(SpreadCount);
-	// SpreadQueue -- sized to the map rather than to saved state; Load drops these and the
-	// tiberium systems build them again from the map itself.
-	// SpreadState
+	stream.Serialize(SpreadQueue);
+	Serialize_Cell_Flags(stream, SpreadState);
 	stream.Serialize(SpreadTimer);
 	stream.Serialize(GrowthCount);
-	// GrowthQueue -- the growth records, dropped and rebuilt the same way.
-	// GrowthState
+	stream.Serialize(GrowthQueue);
+	Serialize_Cell_Flags(stream, GrowthState);
 	stream.Serialize(GrowthTimer);
 	stream.Serialize(DamageToInfantry);
 }

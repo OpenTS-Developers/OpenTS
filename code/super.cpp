@@ -81,7 +81,8 @@
 /// <summary>
 /// Default constructor for the super weapon objects.
 /// This routine creates a blank super weapon with no type and no owning house, and adds
-/// it to the global super weapon list.
+/// it to the global super weapon list and to the trackers that watch its weapon type and its
+/// owning house.
 /// </summary>
 SuperClass::SuperClass(void) :
 	Class(NULL),
@@ -95,6 +96,8 @@ SuperClass::SuperClass(void) :
 	ChargeDrainState(SUSPENDED)
 {
 	SuperWeapons.Add(this);
+	AbstractTypePtrTracker.Add(this);
+	HousePtrTracker.Add(this);
 }
 
 

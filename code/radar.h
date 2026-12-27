@@ -138,6 +138,7 @@ class RadarClass: public DisplayClass
 		void Flag_Background_Update(Cell const & cell) {Radar_Background(cell); }
 
 		void Noop(int, int);
+		void Compute_Radar_Extent(void);
 		void Compute_Radar_Image(void);
 		Rect Compute_Background(Rect const & cell_rect, Rect & update_rect, bool fill_in);
 		void Fill_In_Background(Rect const & cell_rect, Rect const & update_rect);

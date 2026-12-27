@@ -9180,6 +9180,21 @@ void BuildingClass::Post_Load(void)
 
 
 /// <summary>
+/// Lists the loaded buildings that repair units again. Call it once the pointers of the loaded
+/// game are in place, since a building's type is not known before that.
+/// </summary>
+void BuildingClass::Post_Load_Game(void)
+{
+	UnitRepairFacilities.Clear();
+	for (int i = 0; i < Buildings.Count(); i++) {
+		if (Buildings[i]->Class->IsCanUnitRepair) {
+			UnitRepairFacilities.Add(Buildings[i]);
+		}
+	}
+}
+
+
+/// <summary>
 /// Is this building waiting to be told to get on with it?
 /// A building that has finished its current animation stage sits idle until the mission
 /// logic acknowledges the fact and moves it along.
