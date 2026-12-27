@@ -12,7 +12,6 @@
 
 #include "mappicture.h"
 
-#include "_logic.h"
 #include "_map.h"
 #include "_rect.h"
 #include "_surface.h"
@@ -26,15 +25,13 @@
 #include "init.h"
 #include "launch/gamelaunch.h"
 #include "light.h"
-#include "logic.h"
+#include "mainloop.h"
 #include "png.h"
-#include "queue.h"
 #include "rawfile.h"
 #include "scenario.h"
 #include "session.h"
 #include "sidebar.h"
 #include "tactical.h"
-#include "tracker.h"
 
 #include <cstdint>
 #include <string>
@@ -67,17 +64,6 @@ namespace MapPicture
 			}
 
 			return(false);
-		}
-
-
-		// The simulation steps of Main_Loop. If you change one, change the other too.
-		void Run_Logic_Frame(void)
-		{
-			DisplayClass::Layer[LAYER_GROUND].Sort();
-			Logic.AI();
-			Queue_AI();
-			Frame++;
-			Process_Deferred_Deletion();
 		}
 
 

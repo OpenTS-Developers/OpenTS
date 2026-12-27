@@ -108,7 +108,7 @@ files = [
 uses = ["core", "platform", "gfx", "audio", "sim", "ui"]
 files = [
     "_command", "_tactica", "_tooltip", "actionline", "chat", "credits", "display", "ending",
-    "gscreen", "intro", "mappicture", "mapedit", "mouse", "movie", "movies", "movieskip", "mpscore",
+    "gscreen", "intro", "mapedit", "mouse", "movie", "movies", "movieskip", "mpscore",
     "msglist", "power", "preview", "progress", "radar", "restate", "score", "scroll", "sidebar",
     "tab", "tactical", "theme", "themeini", "tooltip", "voc", "vocini", "vox",
 ]
@@ -118,6 +118,6 @@ files = [
 uses = ["core", "platform", "gfx", "audio", "net", "sim", "ui", "view"]
 files = [
     "_deploymentconfig", "_launcher", "_savemgr", "autosave", "conquer", "debug", "deploymentconfig", "headless",
-    "init", "launcher", "launcher_apply", "mainloop", "mplayer", "mpload", "saveload", "savemgr", "session", "skirmish",
+    "init", "launcher", "launcher_apply", "mainloop", "mappicture", "mplayer", "mpload", "saveload", "savemgr", "session", "skirmish",
     "spawnhouse", "startup", "stats",
 ]

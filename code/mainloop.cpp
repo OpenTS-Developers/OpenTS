@@ -221,6 +221,57 @@ static int Target_Frame_Rate(void)
 	return(Session.DesiredFrameRate);
 }
 
+
+// Set Session.ProcessTimer first.
+static void Run_Simulation(void)
+{
+	/*
+	**	Sort the map's ground layer by y-coordinate value.  This is done
+	**	outside the IsToRedraw check, for the purposes of game sync'ing
+	**	between machines; this way, all machines will sort the Map's
+	**	layer in the same way, and any processing done that's based on
+	**	the order of this layer will remain in sync.
+	*/
+	DisplayClass::Layer[LAYER_GROUND].Sort();
+
+	/*
+	**	AI logic operations are performed here.
+	*/
+	Logic.AI();
+
+	/*
+	**	Manage the inter-player message list.  If Manage() returns true, it means
+	**	a message has expired & been removed, and the entire map must be updated.
+	*/
+	Session.Messages.Manage();
+
+	//
+	// Measure how long it took to process the AI
+	//
+	// Do this before Queue_AI, which sends the average to the other players.
+	Session.ProcessTicks += std::min<int>(1000, (timeGetTime() - Session.ProcessTimer));
+	Session.ProcessFrames++;
+
+	/*
+	**	Process all commands that are ready to be processed.
+	*/
+	Queue_AI();
+}
+
+
+/// <summary>
+/// Runs one frame without input, drawing or a frame rate limit.
+/// </summary>
+void Run_Logic_Frame(void)
+{
+	Reset_Float_State();
+	Session.ProcessTimer = timeGetTime();
+	Run_Simulation();
+	Frame++;
+	Process_Deferred_Deletion();
+}
+
+
 /***********************************************************************************************
  * Main_Loop -- This is the main game loop (as a single loop).                                 *
  *                                                                                             *
@@ -319,38 +370,7 @@ bool Main_Loop(void)
 	// on.
 	Reset_Float_State();
 
-	/*
-	**	Sort the map's ground layer by y-coordinate value.  This is done
-	**	outside the IsToRedraw check, for the purposes of game sync'ing
-	**	between machines; this way, all machines will sort the Map's
-	**	layer in the same way, and any processing done that's based on
-	**	the order of this layer will remain in sync.
-	*/
-	// If you change a step of the simulation from here on, change Run_Logic_Frame in mappicture.cpp
-	// too.
-	DisplayClass::Layer[LAYER_GROUND].Sort();
-
-	/*
-	**	AI logic operations are performed here.
-	*/
-	Logic.AI();
-
-	/*
-	**	Manage the inter-player message list.  If Manage() returns true, it means
-	**	a message has expired & been removed, and the entire map must be updated.
-	*/
-	Session.Messages.Manage();
-
-	//
-	// Measure how long it took to process the AI
-	//
-	Session.ProcessTicks += std::min<int>(1000, (timeGetTime() - Session.ProcessTimer));
-	Session.ProcessFrames++;
-
-	/*
-	**	Process all commands that are ready to be processed.
-	*/
-	Queue_AI();
+	Run_Simulation();
 
 	Call_Back();
 
@@ -399,8 +419,8 @@ bool Main_Loop(void)
 	}
 
 	if (!done) {
-		// Do this after Queue_AI. Otherwise, a save made in the menu could miss the player's last
-		// orders. A pending load drops the request.
+		// Do this after Run_Simulation. Otherwise, a save made in the menu could miss the player's
+		// last orders. A pending load drops the request.
 		if (OptionsMenuRequested && !SaveManager.Multiplayer_Load_Is_Pending()) {
 			OptionsMenuRequested = false;
 			// A quick load comes first.
