@@ -89,6 +89,7 @@
 #include "ipxmgr.h"
 #include "isotype.h"
 #include "language/language.h"
+#include "launcher.h"
 #include "light.h"
 #include "logic.h"
 #include "mainopt.h"
@@ -1020,6 +1021,7 @@ void Clear_Scenario(void)
 	Stop_All_Sound_Effects();
 	Sync_Recorder_Disarm();
 	StateHash::Clear_Start();
+	Launcher.Finish_Recording(false);
 	UI_Diplomacy_Close();
 	OptionsMenuRequested = false;
 

@@ -6,6 +6,9 @@ kind: file
 source_files:
 - code/launcher.cpp
 - code/launcher_apply.cpp
+- code/launcher_replay.cpp
+- code/replay/replayrecorder.cpp
+- code/replay/replayrecorder_game.cpp
 - code/queue.cpp
 - code/launch/gamelaunch.cpp
 - code/gamedirs.cpp
@@ -98,7 +101,7 @@ scenarios {
   outcome: GAME_OUTCOME_WON
   completed: true
   last_frame: 25311
-  not_recorded: NOT_RECORDED_DISABLED
+  replay_path: "C:\\Games\\OpenTS\\Replays\\2026-11-21 18-05-09 Tread Lightly.cncr"
 }
 ```
 
@@ -190,7 +193,7 @@ One of `play`, `load` and `picture` is required, and only one can be set.
 | `map_path` | `string` | Required | The map or mission, up to 259 bytes. See [File paths](/formats/launch-request/#file-paths) |
 | `session` | [`Session`](/formats/launch-request/#session) | Required | Settings of this computer |
 | `network` | [`Network`](/formats/launch-request/#network) | Required in multiplayer | Connection to the other players. Refused in a mission or skirmish |
-| `recording` | `Recording` | | Not used. This version doesn't record replays |
+| `recording` | [`Recording`](/formats/launch-request/#recording) | Skirmish and multiplayer are recorded | Settings of the replay file |
 | `fixture` | `Fixture` | | Always refused in this version, even if it is empty |
 
 **In multiplayer, send the same `game` to all computers.** The game doesn't compare the requests. It compares the loaded games before the first frame and ends if it finds a difference. A difference that it doesn't find there can let the match go out of sync later. The map also has to be the same file for everyone, but `map_path` can differ. In `session`, only `autosave_interval` has to be the same.
@@ -337,8 +340,8 @@ These settings are for the computer that gets this request. The column "Games" s
 | `write_statistics` | `bool` | Multiplayer | `false` | Writes [`stats.dmp`](/formats/stats-dmp/). Has no effect for an observer |
 | `game_id` | `uint32` | Multiplayer | `0` | Number of the match for `stats.dmp` |
 | `map_hash` | `string` | Multiplayer | Not in the file | Hash of the map for `stats.dmp`. The game copies it without a check |
-| `map_name` | `string` | Multiplayer | The name in the map | Name of the map for `stats.dmp` |
-| `game_mode` | `string` | None | | Not used by the game |
+| `map_name` | `string` | Skirmish and multiplayer | The name in the map | Name of the map for the replay and `stats.dmp` |
+| `game_mode` | `string` | Skirmish and multiplayer | Not in the file | Name of the game mode for the replay |
 | `load_screen` | `LoadScreen` | All | The usual picture | Picture while the map is loaded, see below |
 | `difficulty_name` | `string` | Missions | The usual name | Name of the difficulty in the message at the start of a mission, up to 31 bytes. The usual one depends on `CampaignComputerDifficulty` |
 
@@ -388,6 +391,27 @@ An address has to have four numbers with dots between them. Names of computers, 
 The number of a player at the tunnel can be from `-65535` to `65535`, but not `0`. The game only sends its lowest 16 bits, so `-1` and `65535` are the same.
 
 The game rounds both waiting times down to a multiple of 16. The lowest is 960 and the highest 576,000 milliseconds, and `0` means the default. Give all computers the same times, because the game doesn't check this. If `reconnect_timeout` runs out before the first frame, or while the players wait for each other after loading a save during the match, the match ends. Otherwise, the game drops the player who is furthest behind and waits again. The players see [a window](/systems/reconnect-dialog/#waiting-for-a-player) in the meantime.
+
+### Recording
+
+The game records every new skirmish and multiplayer match as a replay. It doesn't record missions and loaded games.
+
+| Field | Type | If it is missing | Contents |
+| --- | --- | --- | --- |
+| `enabled` | `optional bool` | `true` | With `false`, the game records nothing |
+| `file_out` | `string` | A new file in `Replays`, see below | The replay file. A relative path starts at the user folder. The game creates a missing folder and overwrites an old file. It can't be the map |
+| `package` | `string` | Empty | Name of the mod or package. The game only copies it to the replay |
+| `package_version` | `string` | Empty | Its version, also only copied |
+| `files` | list of `FileHash` | Empty | Files of the installation, each with a `path` and a `hash`. The game only copies them, so that a launcher can compare them before it plays the replay |
+| `embed_map` | `optional bool` | See below | `true` stores the map in the replay, `false` doesn't |
+
+Without `file_out`, the file is in the folder `Replays` of the user folder. Its name has the local time at the start and the name of the map, such as `2026-11-21 18-05-09 Tread Lightly.cncr`. The game replaces characters that Windows doesn't allow in file names with `_`, and adds ` (2)`, ` (3)` and so on if the name is already taken. It never deletes these files.
+
+If the player restarts a skirmish, a new replay begins. With `file_out`, it overwrites the one before.
+
+Without `embed_map`, the replay contains the map unless that is in a MIX file. A [random map](/systems/map-generation/) that the game generates is never stored.
+
+The format is described in [`REPLAY-FORMAT.md`](https://github.com/OpenTS-Developers/OpenTS/blob/main/docs/replay/REPLAY-FORMAT.md) in the OpenTS repository. If the game crashes, the end of the file is missing, and usually the last seconds of the match too. The rest can still be read.
 
 ### Load
 
@@ -491,9 +515,9 @@ A restart and each next mission of a campaign add an entry to `scenarios`. A sav
 | `map_path` | `string` | Name of the map in capital letters, with the folder if the request had one |
 | `outcome` | `GameOutcome` | See [Outcomes](/formats/launch-request/#outcomes) |
 | `completed` | `bool` | `true` if the mission or match was won or lost, even if this player was an observer |
-| `last_frame` | `optional uint32` | Number of the frame in which it ended. Missing for outcome `7` and for a mission or match that crashed |
-| `not_recorded` | `NotRecorded` | Always `1`, because this version doesn't record replays |
-| `replay_path` | `string` | Always empty |
+| `last_frame` | `optional uint32` | Number of the last frame that the game ran, counted from `0` at the start of the mission or match. Missing for outcome `7` and for a mission or match that crashed |
+| `replay_path` | `string` | Full path of the [replay](/formats/launch-request/#recording), or empty if there is none |
+| `not_recorded` | `NotRecorded` | Why there is no replay. `1`: `enabled` is `false`, or it is a mission. `2`: a saved game was loaded. `5`: the file couldn't be written, or `file_out` is the map. `0` if there is a replay |
 
 ### Outcomes
 

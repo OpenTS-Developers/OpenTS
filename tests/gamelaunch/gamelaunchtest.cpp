@@ -15,6 +15,7 @@
 #include "proto/wire.h"
 
 #include <algorithm>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -449,6 +450,47 @@ TEST_CASE("an accepted launch encodes to the same bytes whatever order its optio
 	Launch::Game again;
 	REQUIRE_MESSAGE(again.From_Message(written, LIMITS, fault), fault);
 	CHECK(Launch::Encoded(again.To_Message()) == first);
+}
+
+
+// Values that the game could choose for the players of Match. The houses have a different order
+// than the list.
+std::vector<Launch::SeatType> Seats(void)
+{
+	return(std::vector<Launch::SeatType>{
+		Launch::SeatType{ 6, "Nod", 1, 4, 2 },
+		Launch::SeatType{ 4, "GDI", 0, 1, 0 },
+		Launch::SeatType{ 9, "GDI", 0, 7, std::nullopt },
+	});
+}
+
+
+TEST_CASE("a recorded launch lists its players and their allies by house")
+{
+	Launch::Message::Game launch = Accepted(Match()).To_Message();
+	launch.Players[0].Allies = { 1, 2 };
+	launch.Players[1].Allies = { 0 };
+
+	std::uint32_t recorder = 99;
+	Launch::Message::Game const recorded = Launch::To_Recording(launch, Seats(), 0, recorder);
+	CHECK(recorder == 1);
+	REQUIRE(recorded.Players.size() == 3);
+
+	CHECK(recorded.Players[0].Name == "Bravo");
+	CHECK(recorded.Players[0].House == 4);
+	CHECK(recorded.Players[0].CountryName == "GDI");
+	CHECK(recorded.Players[0].Allies == std::vector<std::uint32_t>{ 6 });
+
+	CHECK(recorded.Players[1].Name == "Alpha");
+	CHECK(recorded.Players[1].House == 6);
+	CHECK(recorded.Players[1].ResolvedCountry == 1);
+	CHECK(recorded.Players[1].ResolvedColor == 4);
+	CHECK(recorded.Players[1].ResolvedStart == 2);
+	CHECK(recorded.Players[1].Allies == std::vector<std::uint32_t>{ 4, 9 });
+
+	CHECK(recorded.Players[2].House == 9);
+	CHECK(!recorded.Players[2].ResolvedStart);
+	CHECK(recorded.Players[2].Allies.empty());
 }
 
 

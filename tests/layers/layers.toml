@@ -80,7 +80,7 @@ files = [
     "hover", "infantry", "infatype", "ion", "ionblast", "isotile", "isotype", "jumpjet", "laser",
     "layer", "levitate", "light", "loco", "logic", "map", "mapgen", "mech", "missile", "mission",
     "object", "objtype", "options", "overlay", "overtype", "ovrlight", "particle", "partsys",
-    "psystype", "ptype", "quarry", "queue", "radio", "reinf", "replayevent", "revent", "rules", "scenario",
+    "psystype", "ptype", "quarry", "queue", "radio", "reinf", "replayevent", "replayrecorder_game", "revent", "rules", "scenario",
     "scenfile", "script", "side", "smartdeform", "smudge", "smudtype", "special", "statehash", "storage",
     "super", "suprtype", "syncrec", "syncrechook", "syncreport", "taction", "tag", "tagtype",
     "target", "taskforc", "team", "teamtype", "techno", "techtype", "teleport", "terrain",
@@ -118,6 +118,6 @@ files = [
 uses = ["core", "platform", "gfx", "audio", "net", "sim", "ui", "view"]
 files = [
     "_deploymentconfig", "_launcher", "_savemgr", "autosave", "conquer", "debug", "deploymentconfig", "headless",
-    "init", "launcher", "launcher_apply", "mainloop", "mappicture", "mplayer", "mpload", "saveload", "savemgr", "session", "skirmish",
-    "spawnhouse", "startup", "stats",
+    "init", "launcher", "launcher_apply", "launcher_replay", "mainloop", "mappicture", "mplayer", "mpload",
+    "saveload", "savemgr", "session", "skirmish", "spawnhouse", "startup", "stats",
 ]

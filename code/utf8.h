@@ -37,6 +37,7 @@ namespace UTF8
 
 	std::size_t Copy(char * dest, std::size_t size, char const * source);
 	std::size_t Boundary_Before(char const * text, std::size_t limit);
+	std::string Clean(std::string_view text, std::size_t limit);
 
 	std::string From_Windows_1252(std::string_view text);
 	std::string To_Windows_1252(std::string_view text);

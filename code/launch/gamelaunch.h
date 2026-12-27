@@ -180,6 +180,7 @@ class Launch::Machine
 		std::optional<int> LoadScreenX;
 		std::optional<int> LoadScreenY;
 		std::optional<NetworkType> Network;
+		Launch::Message::Recording Recording;
 
 		// These two don't come from the request. Standalone means that all players are on this
 		// computer.
@@ -199,6 +200,17 @@ namespace Launch
 	bool Set_Up_Picture(Message::Picture const & picture, bool campaign_map, Game::LimitsType const & limits, Game & game, Machine & machine, std::string & fault, FaultSite * site = nullptr);
 	bool Is_Headless(Message::Request const & request);
 	int Exit_Code_Of(ResultCode code);
+
+	// The values of a player after the game has replaced the random ones.
+	struct SeatType {
+		std::uint32_t House = 0;
+		std::string CountryName;
+		int Country = 0;
+		int Color = 0;
+		std::optional<int> Start;
+	};
+
+	Message::Game To_Recording(Message::Game launch, std::vector<SeatType> const & seats, int local, std::uint32_t & recorder);
 
 	enum class ScenarioEnd {
 		LEFT,

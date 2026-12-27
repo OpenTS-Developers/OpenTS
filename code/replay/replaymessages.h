@@ -18,7 +18,6 @@
 #include <optional>
 #include <set>
 #include <string>
-#include <string_view>
 #include <variant>
 #include <vector>
 
@@ -363,5 +362,7 @@ namespace Replay
 			std::set<std::uint32_t> Numbers;
 	};
 
-	std::string Clean_Text(std::string_view text, std::size_t limit);
+	// Only relative paths without ".." are allowed, so that a replay can't read files outside the
+	// game folder.
+	bool Is_Map_Path(std::string const & path);
 }

@@ -458,6 +458,7 @@ void Launch::INIConfig::To_Request(Launch::Message::Request & request) const
 	if (type == LaunchType::Multiplayer) {
 		To_Network(play.Network.emplace());
 	}
+	play.Recording.Enabled = EnableReplayRecording;
 
 	request.Verb = std::move(play);
 }
@@ -645,6 +646,7 @@ void Launch::INIConfig::Read_INI(INIClass const & ini)
 	DifficultyName = Read_Text(ini, SETTINGS, "DifficultyName", DifficultyName);
 
 	WriteStatistics = ini.Get_Bool(SETTINGS, "WriteStatistics", WriteStatistics);
+	EnableReplayRecording = ini.Get_Bool(SETTINGS, "EnableReplayRecording", EnableReplayRecording);
 	GameID = ini.Get_Int(SETTINGS, "GameID", GameID);
 	MapHash = Read_Text(ini, SETTINGS, "MapHash", MapHash);
 

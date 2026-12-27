@@ -150,6 +150,8 @@ class Launch::INIConfig
 		int GameID = 0;
 		std::string MapHash;
 
+		bool EnableReplayRecording = true;
+
 		// Players, then the AI, then empty slots. The index is the number of the house.
 		std::array<SlotType, SLOT_COUNT> Slots;
 		int HumanCount = 0;

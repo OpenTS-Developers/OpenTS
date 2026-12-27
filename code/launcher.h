@@ -54,10 +54,13 @@ class LauncherClass
 		bool Apply(Launch::Game const & game, Launch::Machine const & machine, std::string & fault);
 		static Launch::Game::LimitsType Limits(void);
 		void Announce_Master(void);
+		void Start_Recording(void);
+		void Finish_Recording(bool completed);
 
 		void On_Scenario_Started(void);
 		void On_All_Players_Loaded(void);
 		void On_Scenario_Ended(Launch::ScenarioEnd end);
+		void On_Frame_Begun(int frame);
 
 		char const * Refusal(void) const;
 		bool Has_Result_File(void) const;
@@ -82,6 +85,8 @@ class LauncherClass
 		void Run_Picture(void);
 		bool Start_Saved_Game(void);
 		bool Start_New_Game(void);
+		Launch::NotRecorded Why_Not_Recorded(void) const;
+		void Set_Recording_Result(std::string const & path, Launch::NotRecorded reason);
 		void Set_Missing_Result_Code(void);
 
 		// Empty for options without a value.
@@ -100,6 +105,7 @@ class LauncherClass
 		Launch::Message::Result Result;
 		bool IsScenarioRunning = false;
 		bool HaveAllPlayersLoaded = false;
+		std::optional<int> LastFrame;	// Of the current scenario.
 		// If this is set, it replaces ResultCode::OK.
 		Launch::ResultCode EndCode = Launch::ResultCode::UNKNOWN;
 		// Not set for saved games.

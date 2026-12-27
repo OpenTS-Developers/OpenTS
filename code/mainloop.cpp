@@ -53,6 +53,7 @@
 #include "nettiming.h"
 #include "pcx.h"
 #include "queue.h"
+#include "replay/replayrecorder.h"
 #include "rules.h"
 #include "savemgr.h"
 #include "scenario.h"
@@ -307,12 +308,18 @@ bool Main_Loop(void)
 	InMainLoop = true;
 
 	// Do this before the player can change anything in this frame.
-	StateHash::Take_Start();
+	if (StateHash::Take_Start()) {
+		Launcher.Start_Recording();
+	}
 
 	/*
 	**	Call the focus loss handler
 	*/
 	Check_For_Focus_Loss();
+
+	// Writing to the recording must not count as processing time.
+	ReplayRecorder.Begin_Frame(Frame, Target_Frame_Rate());
+	Launcher.On_Frame_Begun(Frame);
 
 	//
 	// Initialize our AI processing timer

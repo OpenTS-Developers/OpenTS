@@ -748,6 +748,22 @@ TEST_CASE("the results file is written only on request")
 }
 
 
+// The players of a match can have different settings here.
+TEST_CASE("a launch file records the game unless it turns recording off")
+{
+	char const off[] = "[Settings]\nEnableReplayRecording=No\n";
+	CHECK(Play_Of(Read(off, sizeof(off) - 1)).Recording.Enabled == std::optional<bool>(false));
+
+	char const silent[] = "[Settings]\n";
+	Launch::Message::Play const recorded = Play_Of(Read(silent, sizeof(silent) - 1));
+	CHECK(recorded.Recording.Enabled == std::optional<bool>(true));
+
+	char const on[] = "[Settings]\nEnableReplayRecording=Yes\n";
+	Launch::Message::Play const unrecorded = Play_Of(Read(off, sizeof(off) - 1));
+	CHECK_MESSAGE(Game_Bytes(Play_Of(Read(on, sizeof(on) - 1))) == Game_Bytes(unrecorded), "the recording setting is not part of the game");
+}
+
+
 // Reading a launch file cannot fail, so whether what it describes can be played is checked
 // separately, against the tables the game has loaded by the time it launches.
 TEST_CASE("reading a launch file cannot fail")

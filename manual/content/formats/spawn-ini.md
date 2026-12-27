@@ -8,6 +8,7 @@ source_files:
 - code/launch/launchini.h
 - code/launcher.cpp
 - code/launcher_apply.cpp
+- code/launcher_replay.cpp
 filenames:
 - SPAWN.INI
 related:
@@ -327,7 +328,7 @@ These can be different:
 - `Host`, and for direct connections `Ip` and `Port`
 - `ConnTimeout` and `ReconnectTimeout`
 - `QuickMatch`, `SkipScoreScreen`, `CustomLoadScreen` and `CustomLoadScreenPos`
-- `WriteStatistics`, `GameID`, `MapHash` and `UIMapName`
+- `WriteStatistics`, `GameID`, `MapHash`, `UIMapName` and `EnableReplayRecording`
 
 `DifficultyBasedAINames` only changes names, but it is best to use the same value for all players.
 
@@ -566,6 +567,20 @@ These keys in `[Settings]` are for [`stats.dmp`](/formats/stats-dmp/), which the
 | `GameID` | number | `0` | Number of the match. A negative number `n` is written as `4294967296 + n` |
 | `MapHash` | text | none | Identifies the map. The game doesn't check it. Without it, the field is missing in the file |
 | `UIMapName` | text | none | Name of the map. Without it, the game uses the name from the map |
+
+[Replays](#replays) contain the `UIMapName` too.
+
+## Replays
+
+The game records every new skirmish and multiplayer match as a replay, for example as `Replays\2026-11-21 18-05-09 Tread Lightly.cncr`. The folder `Replays` is in the `-USERDIR` folder or in the game's own folder. The name of the file has the local time at the start, and the `UIMapName` or the name in the map. The game never deletes replays.
+
+To record nothing, set this key in `[Settings]`:
+
+| Key | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `EnableReplayRecording` | yes/no | `yes` | Records the match |
+
+Missions, loaded games and matches with [`-TIME`](/using/command-line/#tournament-time) are never recorded. The [launch request](/formats/launch-request/#recording) has more settings for replays, and explains when they contain the map.
 
 ## Errors
 

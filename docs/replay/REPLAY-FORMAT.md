@@ -781,9 +781,11 @@ When several results apply, the reader reports the first of these that applies: 
 
 ## 12. Engine notes
 
-These notes say how each registered engine fills the fields whose content the format leaves to the engine. No engine records games in this format yet, so the notes define what an engine writes once it does.
+These notes say how each registered engine fills the fields whose content the format leaves to the engine.
 
 ### OpenTS
+
+OpenTS doesn't write `Frame.view`, `messages`, `samples`, `income`, `CKPT`, `STAT` and `SessionType` yet, and doesn't read `UIGameMode`. The notes about them say what it will do.
 
 - `Frame.hash` is the engine's 32-bit synchronization hash.
 - `INIT` includes a 32-bit hash of the loaded game state, taken once before the first frame's logic runs, over every object, type, and cell and the rules. Machines may have map files that differ in bytes and load to the same state.

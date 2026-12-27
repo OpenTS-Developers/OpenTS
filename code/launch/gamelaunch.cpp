@@ -647,6 +647,38 @@ int Launch::Exit_Code_Of(Launch::ResultCode code)
 }
 
 
+/// <summary>
+/// The players are sorted by house, so recorder gets the new index of the local player.
+/// </summary>
+/// <param name="seats">In the order of the players in launch.</param>
+Launch::Message::Game Launch::To_Recording(Launch::Message::Game launch, std::vector<Launch::SeatType> const & seats, int local, std::uint32_t & recorder)
+{
+	for (std::size_t index = 0; index < launch.Players.size(); index++) {
+		Launch::Message::Player & player = launch.Players[index];
+		Launch::SeatType const & seat = seats[index];
+
+		player.House = seat.House;
+		player.CountryName = seat.CountryName;
+		player.ResolvedCountry = seat.Country;
+		player.ResolvedColor = seat.Color;
+		player.ResolvedStart = seat.Start;
+		for (std::uint32_t & ally : player.Allies) {
+			ally = seats[ally].House;
+		}
+		std::sort(player.Allies.begin(), player.Allies.end());
+	}
+
+	std::sort(launch.Players.begin(), launch.Players.end(), [](Launch::Message::Player const & a, Launch::Message::Player const & b) { return(a.House < b.House); });
+	recorder = 0;
+	for (std::size_t index = 0; index < launch.Players.size(); index++) {
+		if (launch.Players[index].House == seats[std::size_t(local)].House) {
+			recorder = std::uint32_t(index);
+		}
+	}
+	return(launch);
+}
+
+
 Launch::Message::ScenarioResult Launch::Scenario_Result(std::string const & map_path)
 {
 	Launch::Message::ScenarioResult result;
@@ -892,6 +924,7 @@ bool Launch::Machine::From_Request(Launch::Message::Play const & request, Launch
 
 	machine.LocalPlayer = int(local);
 	machine.MapPath = request.MapPath;
+	machine.Recording = request.Recording;
 
 	*this = std::move(machine);
 	return(true);

@@ -461,6 +461,7 @@ bool LauncherClass::Start_Saved_Game(void)
 
 	DebugString("[Launch] Resuming %s.\n", load.Save.c_str());
 	On_Scenario_Started();
+	Set_Recording_Result(std::string(), Launch::NotRecorded::RESUMED);
 	return(true);
 }
 
@@ -549,6 +550,7 @@ void LauncherClass::On_Scenario_Started(void)
 	Result.Scenarios.push_back(Launch::Scenario_Result(Scen->ScenarioName));
 	IsScenarioRunning = true;
 	HaveAllPlayersLoaded = false;
+	LastFrame.reset();
 	Register_Crash_Result();
 }
 
@@ -560,19 +562,44 @@ void LauncherClass::On_All_Players_Loaded(void)
 
 
 /// <summary>
-/// Only the first call after Scenario_Started has an effect.
+/// Only the first call after On_Scenario_Started has an effect.
 /// </summary>
 void LauncherClass::On_Scenario_Ended(Launch::ScenarioEnd end)
+{
+	Finish_Recording(end == Launch::ScenarioEnd::WON || end == Launch::ScenarioEnd::LOST);
+
+	if (!IsScenarioRunning || Result.Scenarios.empty()) {
+		return;
+	}
+
+	Launch::Close_Scenario(Result.Scenarios.back(), end, HaveAllPlayersLoaded, PlayerPtr != NULL && PlayerPtr->IsObserver, std::uint32_t(LastFrame.value_or(Frame)));
+	if (EndCode == Launch::ResultCode::UNKNOWN) {
+		EndCode = Launch::Scenario_End_Code(end, HaveAllPlayersLoaded);
+	}
+	IsScenarioRunning = false;
+	Register_Crash_Result();
+}
+
+
+/// <summary>
+/// Call this before the logic of each frame.
+/// </summary>
+void LauncherClass::On_Frame_Begun(int frame)
+{
+	LastFrame = frame;
+}
+
+
+// If path is empty, the scenario isn't recorded, and reason says why.
+void LauncherClass::Set_Recording_Result(std::string const & path, Launch::NotRecorded reason)
 {
 	if (!IsScenarioRunning || Result.Scenarios.empty()) {
 		return;
 	}
 
-	Launch::Close_Scenario(Result.Scenarios.back(), end, HaveAllPlayersLoaded, PlayerPtr != NULL && PlayerPtr->IsObserver, std::uint32_t(Frame));
-	if (EndCode == Launch::ResultCode::UNKNOWN) {
-		EndCode = Launch::Scenario_End_Code(end, HaveAllPlayersLoaded);
-	}
-	IsScenarioRunning = false;
+	Launch::Message::ScenarioResult & entry = Result.Scenarios.back();
+	entry.ReplayPath = path.empty() ? std::string() : Absolute_Path(path);
+	entry.NotRecorded = reason;
 	Register_Crash_Result();
 }
 

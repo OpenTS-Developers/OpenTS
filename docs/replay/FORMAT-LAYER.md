@@ -1,6 +1,6 @@
 # The replay format layer
 
-`code/replay/` writes and reads replay files in the format that [REPLAY-FORMAT.md](REPLAY-FORMAT.md) defines. The game does not call it yet. The sections below give the behavior of each part and the decisions that the format leaves to an implementation. The format and the meaning of every field are in the specification.
+`code/replay/` writes and reads replay files in the format that [REPLAY-FORMAT.md](REPLAY-FORMAT.md) defines. The game records its matches with it, but does not play replays yet. The sections below give the behavior of each part and the decisions that the format leaves to an implementation. The format and the meaning of every field are in the specification.
 
 ## Files
 
@@ -8,12 +8,21 @@
 | --- | --- |
 | `replay.hh` | The engine name and data version of OpenTS, section tags, codecs, the seal version and interval, the flush interval, the section 10 limits as `LimitsType`, and the enumerations of `replay.proto` |
 | `replayfields.hh` | The field number of every field of `replay.proto`, and of the fields that only OpenTS has |
-| `replaymessages.h`, `.cpp` | One struct per message, including the `INIT` message of OpenTS, with `Encode`, `Decode`, `Check_Limits`, `Check_Order`, `Check_Income_Kinds`, `IncomeKindSet`, and `Clean_Text` |
+| `replaymessages.h`, `.cpp` | One struct per message, including the `INIT` message of OpenTS, with `Encode`, `Decode`, `Check_Limits`, `Check_Order`, `Check_Income_Kinds`, and `IncomeKindSet` |
 | `replayseal.h`, `.cpp` | `S0`, the canonical bytes of a frame, the seal chain, and the seal verifier |
 | `replaywriter.h`, `.cpp` | `FileWriter`, which writes a replay file |
 | `replayreader.h`, `.cpp` | `FileReader`, which reads a replay file, `Verify_Seals`, and `Verify_File` |
 | `replayrecorder.h`, `.cpp` | `ReplayRecorderClass`, which collects what happens in each frame of a game and writes it with `FileWriter` |
 | `replayplayback.h`, `.cpp` | `ReplayPlaybackClass`, which opens a replay from OpenTS, returns its events frame by frame, and compares the game with it |
+
+These files in the same folder use the rest of the engine and are not part of the layer:
+
+| File | Content |
+| --- | --- |
+| `replayrecorder_game.cpp` | The functions of `ReplayRecorderClass` that need the running game, for example to store its players, events and defeated houses |
+| `_replayrecorder.cpp` | The object that the game uses, `ReplayRecorder` |
+
+`code/launcher_replay.cpp` decides which matches are recorded, and to which file.
 
 The layer uses these files outside `code/replay/`, which the launch interface also uses:
 
@@ -26,7 +35,17 @@ The layer uses these files outside `code/replay/`, which the launch interface al
 
 The Protocol Buffers wire encoding is in `code/proto/` and raw deflate streams are in `code/`, because they are not specific to replays. `code/proto/wire.h` declares the varint, zigzag, and fixed-value functions, the field writer, and a bounded field reader in namespace `ProtoWire`. `code/deflate.h` declares `DeflaterClass` and `InflaterClass`. `replaymessages.h` declares the `ProtoWire` names in `Replay`, so replay code uses them without a prefix.
 
-The layer uses no engine types. Besides the standard library it uses `code/proto/wire.cpp`, `code/deflate.cpp`, `code/sha256.cpp`, `CRC::Memory` from `code/crc.cpp`, the UTF-8 checks of `code/utf8.cpp`, the `FileClass` interface of `code/wwfile.h`, and, through `code/deflate.cpp`, the miniz copy described in [Building OpenTS](../BUILDING.md). `tests/layers/layers.toml` places the `replay` and `proto` directories and the `deflate` file in the `core` layer.
+The files of the layer use no engine types. Besides the standard library, they use `code/proto/wire.cpp`, `code/deflate.cpp`, `code/sha256.cpp`, `CRC::Memory` from `code/crc.cpp`, the UTF-8 checks of `code/utf8.cpp`, the `FileClass` interface of `code/wwfile.h`, and, through `code/deflate.cpp`, the miniz copy described in [Building OpenTS](../BUILDING.md). `tests/layers/layers.toml` places the `replay` and `proto` directories and the `deflate` file in the `core` layer, and lists the files that use the rest of the engine under `sim`.
+
+## One frame
+
+`Main_Loop` does this for each frame:
+
+1. Before the first frame, `Launcher.Start_Recording` starts the recording.
+2. `ReplayRecorder.Begin_Frame` writes the record of the previous frame and starts a new one.
+3. `Queue_AI` calls `Record_Hash` and `Record_Defeats`, and `Record_Event` for each event before it is executed. After the event, it calls `Record_Event_Result`.
+
+When the scenario ends, `Launcher.Finish_Recording` finishes the recording.
 
 ## Messages
 
@@ -46,7 +65,7 @@ Each of these makes the whole message malformed:
 
 Every struct keeps the fields its decoder did not know in `Unknown`, with their tags, and `Encode` writes them back among the known fields in ascending field number. A known field with another wire type is also kept there, as protobuf parsers do. The engine-private fields of OpenTS are members like the others: `RecordingInfo::Build` and `Event::Rejected`. In a replay of another engine their numbers mean something else, so check `RecordingInfo::Engine` before you use them.
 
-`Encode` writes strings as given and does not check them. `Is_Map_Path` checks that a path can be stored in `RecordingInfo.map_path`, which has to be relative and without `..`. The caller changes its separators to `/`. Callers that fill a message from engine text use `Clean_Text`. It replaces each maximal invalid UTF-8 sequence with U+FFFD, as Python's and .NET's decoders do, and cuts the result on a character boundary at a byte limit.
+`Encode` writes strings as given and does not check them. `Is_Map_Path` checks that a path can be stored in `RecordingInfo.map_path`, which has to be relative and without `..`. The caller changes its separators to `/`. Callers that fill a message from engine text use `UTF8::Clean` from `code/utf8.h`. It replaces each maximal invalid UTF-8 sequence with U+FFFD, as Python's and .NET's decoders do, and cuts the result on a character boundary at a byte limit.
 
 `Check_Limits` applies the section 10 limits to a decoded or prepared message: string lengths, the player, house, and income kind counts, the events in a record, and each payload and sealed payload.
 

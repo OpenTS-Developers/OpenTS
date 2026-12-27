@@ -755,22 +755,17 @@ TEST_CASE("INFO lists each income kind once, and income uses only listed kinds")
 }
 
 
-TEST_CASE("text is cleaned to valid UTF-8 and cut on a character boundary")
+TEST_CASE("a map path stays inside the game folder")
 {
-	std::string const fffd = "\xEF\xBF\xBD";
-	CHECK(Clean_Text("abc", 1024) == "abc");
-	CHECK(Clean_Text("\xC3\xA9", 1024) == "\xC3\xA9");
-	CHECK(Clean_Text("\xF0\x9F\x98\x80", 1024) == "\xF0\x9F\x98\x80");
-	CHECK(Clean_Text("a\xFF" "b", 1024) == "a" + fffd + "b");
-	CHECK_MESSAGE(Clean_Text("\xE2\x82", 1024) == fffd, "a cut sequence is one replacement");
-	CHECK(Clean_Text("\xE2\x82" "x", 1024) == fffd + "x");
-	CHECK_MESSAGE(Clean_Text("\xED\xA0\x80", 1024) == fffd + fffd + fffd, "a surrogate is three");
-	CHECK(Clean_Text("\xC0\xAF", 1024) == fffd + fffd);
-	CHECK(Clean_Text("\xF4\x90\x80\x80", 1024) == fffd + fffd + fffd + fffd);
-
-	CHECK(Clean_Text("a\xC3\xA9", 2) == "a");
-	CHECK(Clean_Text("a\xC3\xA9", 3) == "a\xC3\xA9");
-	CHECK(Clean_Text("abc", 0).empty());
+	CHECK(Is_Map_Path("map.map"));
+	CHECK(Is_Map_Path("Maps/Custom/map..v2.map"));
+	CHECK(Is_Map_Path("Maps\\Custom\\map.map"));
+	CHECK_FALSE(Is_Map_Path("../map.map"));
+	CHECK_FALSE(Is_Map_Path("Maps\\..\\..\\map.map"));
+	CHECK_FALSE(Is_Map_Path("C:\\Maps\\map.map"));
+	CHECK_FALSE(Is_Map_Path("C:map.map"));
+	CHECK_FALSE(Is_Map_Path("/map.map"));
+	CHECK_FALSE(Is_Map_Path("\\\\server\\share\\map.map"));
 }
 
 

@@ -14,6 +14,7 @@
 #include "replay/replayseal.h"
 #include "replaytest.h"
 #include "sha256.h"
+#include "utf8.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -534,7 +535,7 @@ TEST_CASE("the Python vector computations match the layer")
 			computed++;
 		} else if (name == "utf8_replacement") {
 			ByteVector const input = From_Hex(entry["input"].Text);
-			std::string const cleaned = Clean_Text(std::string_view(reinterpret_cast<char const *>(input.data()), input.size()), 1024);
+			std::string const cleaned = UTF8::Clean(std::string_view(reinterpret_cast<char const *>(input.data()), input.size()), 1024);
 			CHECK(Hex_Text(cleaned) == entry["output"].Text);
 			computed++;
 		} else if (name == "launch_request") {

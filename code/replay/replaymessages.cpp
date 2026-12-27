@@ -10,12 +10,13 @@
 #include "replay/replaymessages.h"
 
 #include "proto/messagecodec.h"
-#include "utf8.h"
 
 #include "launch/launchfields.hh"
 #include "replay/replayfields.hh"
 
 #include <algorithm>
+#include <filesystem>
+#include <string_view>
 #include <utility>
 
 
@@ -1047,36 +1048,13 @@ RuleBreak IncomeKindSet::Check(Message::Frame const & frame) const
 }
 
 
-/// <summary>
-/// Replaces invalid UTF-8 and cuts the text to limit bytes. The format defines the exact result, so
-/// don't change it.
-/// </summary>
-std::string Clean_Text(std::string_view text, std::size_t limit)
+bool Is_Map_Path(std::string const & path)
 {
-	static char const replacement[] = "\xEF\xBF\xBD";
-
-	std::string clean;
-	clean.reserve(text.size());
-	std::size_t i = 0;
-	while (i < text.size()) {
-		int subpart = 0;
-		int const length = UTF8::Sequence_At(text.substr(i), subpart);
-		if (length > 0) {
-			clean.append(text.substr(i, std::size_t(length)));
-		} else {
-			clean += replacement;
-		}
-		i += std::size_t(subpart);
+	std::filesystem::path const parsed(path);
+	if (parsed.has_root_path()) {
+		return(false);
 	}
-
-	if (clean.size() > limit) {
-		std::size_t cut = limit;
-		while (cut > 0 && UTF8::Is_Continuation(static_cast<unsigned char>(clean[cut]))) {
-			cut--;
-		}
-		clean.resize(cut);
-	}
-	return(clean);
+	return(std::find(parsed.begin(), parsed.end(), "..") == parsed.end());
 }
 
 }
