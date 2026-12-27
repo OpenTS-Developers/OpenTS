@@ -1,17 +1,19 @@
 # The replay format layer
 
-`code/replay/` writes and reads replay files in the format that [REPLAY-FORMAT.md](REPLAY-FORMAT.md) defines. The game does not call it yet: no recorder or playback uses it. The sections below give the behavior of each part and the decisions that the format leaves to an implementation. The format and the meaning of every field are in the specification.
+`code/replay/` writes and reads replay files in the format that [REPLAY-FORMAT.md](REPLAY-FORMAT.md) defines. The game does not call it yet. The sections below give the behavior of each part and the decisions that the format leaves to an implementation. The format and the meaning of every field are in the specification.
 
 ## Files
 
 | File | Content |
 | --- | --- |
-| `replay.hh` | Section tags, codecs, the seal version and interval, the flush interval, the section 10 limits as `LimitsType`, and the enumerations of `replay.proto` |
-| `replayfields.hh` | The field number of every field of `replay.proto` |
-| `replaymessages.h`, `.cpp` | One struct per message, with `Encode`, `Decode`, `Check_Limits`, `Check_Order`, `Check_Income_Kinds`, `IncomeKindSet`, and `Clean_Text` |
+| `replay.hh` | The engine name and data version of OpenTS, section tags, codecs, the seal version and interval, the flush interval, the section 10 limits as `LimitsType`, and the enumerations of `replay.proto` |
+| `replayfields.hh` | The field number of every field of `replay.proto`, and of the fields that only OpenTS has |
+| `replaymessages.h`, `.cpp` | One struct per message, including the `INIT` message of OpenTS, with `Encode`, `Decode`, `Check_Limits`, `Check_Order`, `Check_Income_Kinds`, `IncomeKindSet`, and `Clean_Text` |
 | `replayseal.h`, `.cpp` | `S0`, the canonical bytes of a frame, the seal chain, and the seal verifier |
 | `replaywriter.h`, `.cpp` | `FileWriter`, which writes a replay file |
 | `replayreader.h`, `.cpp` | `FileReader`, which reads a replay file, `Verify_Seals`, and `Verify_File` |
+| `replayrecorder.h`, `.cpp` | `ReplayRecorderClass`, which collects what happens in each frame of a game and writes it with `FileWriter` |
+| `replayplayback.h`, `.cpp` | `ReplayPlaybackClass`, which opens a replay from OpenTS, returns its events frame by frame, and compares the game with it |
 
 The layer uses these files outside `code/replay/`, which the launch interface also uses:
 
@@ -42,9 +44,9 @@ Each of these makes the whole message malformed:
 - a varint longer than ten bytes or past 64 bits
 - a string field that is not valid UTF-8
 
-Every struct keeps the fields its decoder did not know in `Unknown`, with their tags, and `Encode` writes them back among the known fields in ascending field number. A known field with another wire type is also kept there, as protobuf parsers do. Engine-private fields from 100 to 199 are written and read through `Unknown`. This layer defines none; the recorder will add the ones the specification's OpenTS notes name.
+Every struct keeps the fields its decoder did not know in `Unknown`, with their tags, and `Encode` writes them back among the known fields in ascending field number. A known field with another wire type is also kept there, as protobuf parsers do. The engine-private fields of OpenTS are members like the others: `RecordingInfo::Build` and `Event::Rejected`. In a replay of another engine their numbers mean something else, so check `RecordingInfo::Engine` before you use them.
 
-`Encode` writes strings as given and does not check them. Callers that fill a message from engine text use `Clean_Text`. It replaces each maximal invalid UTF-8 sequence with U+FFFD, as Python's and .NET's decoders do, and cuts the result on a character boundary at a byte limit.
+`Encode` writes strings as given and does not check them. `Is_Map_Path` checks that a path can be stored in `RecordingInfo.map_path`, which has to be relative and without `..`. The caller changes its separators to `/`. Callers that fill a message from engine text use `Clean_Text`. It replaces each maximal invalid UTF-8 sequence with U+FFFD, as Python's and .NET's decoders do, and cuts the result on a character boundary at a byte limit.
 
 `Check_Limits` applies the section 10 limits to a decoded or prepared message: string lengths, the player, house, and income kind counts, the events in a record, and each payload and sealed payload.
 
@@ -211,6 +213,8 @@ A malformed file is reported as `MALFORMED` even when its `seal_version`, or the
 - seal vectors computed with Python's `hashlib` from the byte layouts of section 7, including an empty interval, a final seal on an interval boundary, and a verifier that finds an edited record;
 - the writer's section order, flush interval, `REFUSED` results, and a file whose write, seek, or flush fails at every call, with each file it leaves read back;
 - the reader on a file cut at every byte, the limits, forged sizes and counts, the income kind rules, malformed containers, bytes after a closed stream's terminator, invalid deflate data at the end of an unfinished stream, checkpoints out of order, an allocation failure inside each reader call, and 3,000 mutated files;
+- `INIT` and the private fields of OpenTS against hand-assembled hex, and the frames, events and summary of a recorder read back, including a recorder whose write fails;
+- playback of a complete, an unfinished and a damaged recording, the differences that it finds, the check of its seals, and replays that it does not open, such as those of another engine or data version;
 - the test vectors in `tests/replay/vectors/`: each file's `S0`, seals, and canonical bytes, and the result `Verify_File` gives it, against the manifest, and `launch_play.bin` and `launch_result.bin` decoded and encoded again to the same bytes.
 
 The case `replay.synthetic replay files are written for other readers` writes seven recordings to `tests/replay/out/` under the build directory, for readers in other languages: `minimal.cncr`, `three-intervals.cncr`, `interval-boundary.cncr`, `embedded-map.cncr`, `checkpoint-frame0.cncr`, `sealed-payload.cncr`, and `unclosed.cncr`. Run it after building the `ReplayTest` target:

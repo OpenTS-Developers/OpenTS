@@ -13,6 +13,7 @@
 
 #include "event.h"
 #include "replay/replayevent.h"
+#include "replay/replay.hh"
 
 #include "doctest/doctest.h"
 

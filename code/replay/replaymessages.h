@@ -68,6 +68,16 @@ namespace Replay::Message
 		UnknownFields Unknown;
 	};
 
+	// The build of the game, and the rules, art and AI files.
+	struct BuildIdentity {
+		std::optional<std::uint32_t> Version;	// Of the simulation and the save layout.
+		std::optional<std::uint32_t> Rules;
+		std::optional<std::uint32_t> Art;
+		std::optional<std::uint32_t> AI;
+
+		bool operator == (BuildIdentity const &) const = default;
+	};
+
 	struct RecordingInfo {
 		std::string Engine;
 		std::string EngineVersion;
@@ -84,6 +94,7 @@ namespace Replay::Message
 		std::uint32_t SealVersion = 0;
 		std::vector<PlayerColor> Colors;
 		std::vector<IncomeKind> IncomeKinds;
+		BuildIdentity Build;	// Only valid if Engine is ENGINE_NAME.
 		UnknownFields Unknown;
 	};
 
@@ -95,6 +106,18 @@ namespace Replay::Message
 		bool Local = false;
 		EventRole Role = EventRole::NONE;
 		std::optional<Bytes> SealedPayload;
+		bool Rejected = false;	// Only valid in a replay of OpenTS.
+		UnknownFields Unknown;
+	};
+
+	// The INIT section of OpenTS: the state of the game before the logic of the first frame.
+	struct StartState {
+		std::optional<std::uint32_t> Hash;	// From StateHash::Take_Start.
+		std::uint32_t RandomIndex1 = 0;
+		std::uint32_t RandomIndex2 = 0;
+		std::vector<std::uint32_t> RandomTable;
+		std::uint32_t UniqueId = 0;	// The ID of the next object.
+		std::uint32_t HouseCount = 0;
 		UnknownFields Unknown;
 	};
 
@@ -261,6 +284,7 @@ namespace Replay::Message
 	void Encode(PlayerColor const & message, Bytes & out);
 	void Encode(IncomeKind const & message, Bytes & out);
 	void Encode(Event const & message, Bytes & out);
+	void Encode(StartState const & message, Bytes & out);
 	void Encode(ViewState const & message, Bytes & out);
 	void Encode(Point const & message, Bytes & out);
 	void Encode(Selection const & message, Bytes & out);
@@ -283,6 +307,7 @@ namespace Replay::Message
 	bool Decode(ByteSpan data, PlayerColor & message);
 	bool Decode(ByteSpan data, IncomeKind & message);
 	bool Decode(ByteSpan data, Event & message);
+	bool Decode(ByteSpan data, StartState & message);
 	bool Decode(ByteSpan data, ViewState & message);
 	bool Decode(ByteSpan data, Point & message);
 	bool Decode(ByteSpan data, Selection & message);

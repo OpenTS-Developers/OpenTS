@@ -34,6 +34,7 @@ using ProtoWire::WireWriter;
 using ProtoWire::WireError;
 using ProtoWire::WireField;
 using ProtoWire::WireReader;
+using ProtoWire::Read_Repeated_Fixed32;
 using ProtoWire::Read_Repeated_Uint32;
 
 struct DecodeContext {
@@ -89,6 +90,7 @@ class Emitter
 		void Present_Blob(std::uint32_t field, ByteSpan value) { At(field).Present_Blob(field, value); }
 		void Present_String(std::uint32_t field, std::string_view value) { At(field).Present_String(field, value); }
 		void Packed_Uint32(std::uint32_t field, std::span<std::uint32_t const> value) { At(field).Packed_Uint32(field, value); }
+		void Packed_Fixed32(std::uint32_t field, std::span<std::uint32_t const> value) { At(field).Packed_Fixed32(field, value); }
 		void Present_Message(std::uint32_t field, ByteSpan value) { At(field).Present_Message(field, value); }
 
 		template<typename T>
@@ -355,6 +357,17 @@ class Fields
 				return;
 			}
 			if (!Read_Repeated_Uint32(Field, values)) {
+				Bad = true;
+			}
+		}
+
+		void Packed_Fixed32(std::vector<std::uint32_t> & values)
+		{
+			if (Field.Type != WireType::FIXED32 && Field.Type != WireType::LENGTH) {
+				Keep();
+				return;
+			}
+			if (!Read_Repeated_Fixed32(Field, values)) {
 				Bad = true;
 			}
 		}

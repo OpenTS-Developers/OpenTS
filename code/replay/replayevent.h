@@ -17,9 +17,6 @@ class EventClass;
 
 namespace Replay
 {
-	// Increase this if the payload of an event changes. Older replays can't be played then.
-	inline constexpr std::uint32_t REPLAY_DATA_VERSION = 1;
-
 	ProtoWire::Bytes Event_Payload(EventClass const & event);
 	bool Event_From_Payload(std::uint32_t type, ProtoWire::ByteSpan payload, EventClass & event, ProtoWire::Bytes & variable);
 }

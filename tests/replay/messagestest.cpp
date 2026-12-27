@@ -772,3 +772,59 @@ TEST_CASE("text is cleaned to valid UTF-8 and cut on a character boundary")
 	CHECK(Clean_Text("a\xC3\xA9", 3) == "a\xC3\xA9");
 	CHECK(Clean_Text("abc", 0).empty());
 }
+
+
+TEST_CASE("the build identity is in the fields from 100 on, and a missing part stays missing")
+{
+	Message::RecordingInfo info;
+	CHECK(Encoded_Hex(info) == "");
+	info.Build = Message::BuildIdentity{ 1, 2, 0, 0xFFFFFFFF };
+	ByteVector const bytes = From_Hex("a506 01000000  ad06 02000000  b506 00000000  bd06 ffffffff");
+	CHECK(Encoded_Hex(info) == Hex(bytes));
+	Message::RecordingInfo const back = Round_Trip<Message::RecordingInfo>(bytes);
+	CHECK(back.Build == info.Build);
+	CHECK(back.Unknown.empty());
+
+	Message::RecordingInfo const partial = Round_Trip<Message::RecordingInfo>(From_Hex("a506 01000000"));
+	CHECK(partial.Build.Version == 1u);
+	CHECK_FALSE(partial.Build.Rules);
+}
+
+
+TEST_CASE("a rejected event is marked in field 100")
+{
+	Message::Event event;
+	event.Type = 4;
+	event.Rejected = true;
+	CHECK(Encoded_Hex(event) == Hex(From_Hex("0804  a006 01")));
+
+	Message::Event const back = Round_Trip<Message::Event>(From_Hex("0804  a006 01"));
+	CHECK(back.Rejected);
+	CHECK(back.Unknown.empty());
+	CHECK_FALSE(Round_Trip<Message::Event>(From_Hex("0804")).Rejected);
+}
+
+
+TEST_CASE("the start state is read back, and tells a missing hash from a hash of 0")
+{
+	Message::StartState state;
+	state.Hash = 0x12345678;
+	state.RandomIndex1 = 1;
+	state.RandomTable = { 0xAABBCCDD, 0 };
+	state.UniqueId = 300;
+	state.HouseCount = 2;
+	ByteVector const bytes = From_Hex("0d 78563412  10 01  22 08 ddccbbaa 00000000  28 ac02  30 02");
+	CHECK(Encoded_Hex(state) == Hex(bytes));
+
+	Message::StartState const back = Round_Trip<Message::StartState>(bytes);
+	CHECK(back.Hash == state.Hash);
+	CHECK(back.RandomIndex1 == 1);
+	CHECK(back.RandomIndex2 == 0);
+	CHECK(back.RandomTable == state.RandomTable);
+	CHECK(back.UniqueId == 300);
+	CHECK(back.HouseCount == 2);
+
+	CHECK(Round_Trip<Message::StartState>(From_Hex("0d 00000000")).Hash == 0u);
+	CHECK_FALSE(Round_Trip<Message::StartState>(From_Hex("30 02")).Hash);
+	CHECK_FALSE(Decode(From_Hex("0d 78563412  10"), state));
+}

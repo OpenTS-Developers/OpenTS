@@ -33,6 +33,7 @@ using ProtoMessage::Allies_In_Order;
 bool Read_Message(ByteSpan data, PlayerColor & message, DecodeContext * context);
 bool Read_Message(ByteSpan data, RecordingInfo & message, DecodeContext * context);
 bool Read_Message(ByteSpan data, Event & message, DecodeContext * context);
+bool Read_Message(ByteSpan data, StartState & message, DecodeContext * context);
 bool Read_Message(ByteSpan data, Point & message, DecodeContext * context);
 bool Read_Message(ByteSpan data, Selection & message, DecodeContext * context);
 bool Read_Message(ByteSpan data, ViewState & message, DecodeContext * context);
@@ -87,6 +88,10 @@ void Encode(RecordingInfo const & message, Bytes & out)
 	emit.Uint(F::RecordingInfo::SEAL_VERSION, message.SealVersion);
 	emit.Repeated(F::RecordingInfo::COLORS, message.Colors);
 	emit.Repeated(F::RecordingInfo::INCOME_KINDS, message.IncomeKinds);
+	emit.Optional_Fixed32(F::RecordingInfo::BUILD_VERSION, message.Build.Version);
+	emit.Optional_Fixed32(F::RecordingInfo::BUILD_RULES, message.Build.Rules);
+	emit.Optional_Fixed32(F::RecordingInfo::BUILD_ART, message.Build.Art);
+	emit.Optional_Fixed32(F::RecordingInfo::BUILD_AI, message.Build.AI);
 }
 
 
@@ -102,6 +107,19 @@ void Encode(Event const & message, Bytes & out)
 	if (message.SealedPayload) {
 		emit.Present_Blob(F::Event::SEALED_PAYLOAD, *message.SealedPayload);
 	}
+	emit.Bool(F::Event::REJECTED, message.Rejected);
+}
+
+
+void Encode(StartState const & message, Bytes & out)
+{
+	Emitter emit(out, message.Unknown);
+	emit.Optional_Fixed32(F::StartState::HASH, message.Hash);
+	emit.Uint(F::StartState::RANDOM_INDEX_1, message.RandomIndex1);
+	emit.Uint(F::StartState::RANDOM_INDEX_2, message.RandomIndex2);
+	emit.Packed_Fixed32(F::StartState::RANDOM_TABLE, message.RandomTable);
+	emit.Uint(F::StartState::UNIQUE_ID, message.UniqueId);
+	emit.Uint(F::StartState::HOUSE_COUNT, message.HouseCount);
 }
 
 
@@ -339,6 +357,10 @@ bool Read_Message(ByteSpan data, RecordingInfo & message, DecodeContext * contex
 			case I::SEAL_VERSION: fields.Uint32(message.SealVersion); break;
 			case I::COLORS: fields.Repeated(message.Colors); break;
 			case I::INCOME_KINDS: fields.Repeated(message.IncomeKinds, Limit(context, &LimitsType::IncomeKinds)); break;
+			case I::BUILD_VERSION: fields.Optional(message.Build.Version, &Fields::Fixed32); break;
+			case I::BUILD_RULES: fields.Optional(message.Build.Rules, &Fields::Fixed32); break;
+			case I::BUILD_ART: fields.Optional(message.Build.Art, &Fields::Fixed32); break;
+			case I::BUILD_AI: fields.Optional(message.Build.AI, &Fields::Fixed32); break;
 			default: fields.Keep(); break;
 		}
 	}
@@ -359,6 +381,26 @@ bool Read_Message(ByteSpan data, Event & message, DecodeContext * context)
 			case F::Event::LOCAL: fields.Bool(message.Local); break;
 			case F::Event::ROLE: fields.Enum(message.Role); break;
 			case F::Event::SEALED_PAYLOAD: fields.Optional(message.SealedPayload, &Fields::Limited_Blob, Limit(context, &LimitsType::EventPayload)); break;
+			case F::Event::REJECTED: fields.Bool(message.Rejected); break;
+			default: fields.Keep(); break;
+		}
+	}
+	return(fields.Good());
+}
+
+
+bool Read_Message(ByteSpan data, StartState & message, DecodeContext * context)
+{
+	message = StartState();
+	Fields fields("StartState", data, message.Unknown, context);
+	while (fields.Next()) {
+		switch (fields.Number()) {
+			case F::StartState::HASH: fields.Optional(message.Hash, &Fields::Fixed32); break;
+			case F::StartState::RANDOM_INDEX_1: fields.Uint32(message.RandomIndex1); break;
+			case F::StartState::RANDOM_INDEX_2: fields.Uint32(message.RandomIndex2); break;
+			case F::StartState::RANDOM_TABLE: fields.Packed_Fixed32(message.RandomTable); break;
+			case F::StartState::UNIQUE_ID: fields.Uint32(message.UniqueId); break;
+			case F::StartState::HOUSE_COUNT: fields.Uint32(message.HouseCount); break;
 			default: fields.Keep(); break;
 		}
 	}
@@ -697,6 +739,12 @@ bool Decode(ByteSpan data, RecordingInfo & message)
 
 
 bool Decode(ByteSpan data, Event & message)
+{
+	return(Read_Message(data, message, nullptr));
+}
+
+
+bool Decode(ByteSpan data, StartState & message)
 {
 	return(Read_Message(data, message, nullptr));
 }

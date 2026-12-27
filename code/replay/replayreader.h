@@ -138,6 +138,7 @@ namespace Replay
 		std::optional<std::uint32_t> FirstMismatch;
 		std::optional<std::uint32_t> FirstMisplaced;	// The seal is missing or in the wrong record.
 		std::optional<std::uint32_t> LateRecord;		// The frame of a record after last_frame.
+		std::optional<std::uint32_t> LastRecord;		// The last frame that could be read.
 	};
 
 	SealReport Verify_Seals(FileReader & reader);

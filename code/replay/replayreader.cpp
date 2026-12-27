@@ -714,7 +714,6 @@ SealReport Check_Seals(FileReader & reader)
 
 	reader.Rewind_Frames();
 	std::uint32_t frame = 0;
-	std::optional<std::uint32_t> last_record;
 	Message::Frame record;
 	for (;;) {
 		FrameStep step = reader.Get_Frame(frame, record);
@@ -722,7 +721,7 @@ SealReport Check_Seals(FileReader & reader)
 			if (verifier) {
 				verifier->Add(frame, record);
 			}
-			last_record = frame;
+			report.LastRecord = frame;
 			continue;
 		}
 		if (step == FrameStep::FAILED) {
@@ -740,9 +739,9 @@ SealReport Check_Seals(FileReader & reader)
 		}
 
 		// Without last_frame, no frame ran.
-		if (last_record && (!summary.LastFrame || *last_record > *summary.LastFrame)) {
+		if (report.LastRecord && (!summary.LastFrame || *report.LastRecord > *summary.LastFrame)) {
 			report.Error = ReadResult::MALFORMED;
-			report.LateRecord = last_record;
+			report.LateRecord = report.LastRecord;
 			return(report);
 		}
 	}

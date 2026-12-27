@@ -802,9 +802,29 @@ These notes say how each registered engine fills the fields whose content the fo
 - A campaign mission is identified by the scenario name in `RecordingInfo.map_path`.
 - `ObjectType.insignificant` is the rules' `Insignificant` flag.
 - `CrateCount.id` is the name of the crate type's entry in the rules' `[Powerups]` section, such as `Money` or `Veteran`.
-- OpenTS writes a build identity in an engine-private `INFO` field. The identity changes whenever the simulation or the save layout changes. Playback on a build with another identity warns first and reports a hash mismatch as a different build.
+- OpenTS writes a build identity in the engine-private `INFO` fields below. The identity changes whenever the simulation or the save layout changes. Playback on a build with another identity warns first and reports a hash mismatch as a different build.
 - OpenTS writes no chat fingerprints.
 - OpenTS accepts launch requests in the format of `docs/launch/launch.proto`. Its `Play.game` field is the `Game` message before the engine has filled in what it assigns, and `launch.proto` lists the differences.
+
+OpenTS has these engine-private fields:
+
+| Message | Field | Type | Meaning |
+|---|---|---|---|
+| `RecordingInfo` | 100 | `fixed32` | Version of the simulation and the save layout |
+| `RecordingInfo` | 101 | `fixed32` | ID of the rules files |
+| `RecordingInfo` | 102 | `fixed32` | ID of the art files |
+| `RecordingInfo` | 103 | `fixed32` | ID of the AI files |
+| `Event` | 100 | `uint32` | 1 if the engine rejected the event, otherwise absent |
+
+`INIT` is a message with these fields. Their values are from before the first frame's logic runs:
+
+| Field | Type | Meaning |
+|---|---|---|
+| 1 | `fixed32` | Hash of the loaded game state |
+| 2 and 3 | `uint32` | The two positions of the synchronized random number generator |
+| 4 | `repeated fixed32` | Table of the generator |
+| 5 | `uint32` | Next object ID |
+| 6 | `uint32` | Number of houses |
 
 OpenTS writes these `IncomeKind.id` values:
 

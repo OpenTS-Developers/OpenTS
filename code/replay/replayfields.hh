@@ -11,7 +11,8 @@
 
 #include <cstdint>
 
-// These numbers are in the files, so they must match docs/replay/replay.proto.
+// These numbers are in the files, so they must match docs/replay/replay.proto. Only OpenTS uses
+// StartState and the numbers from 100 on, which docs/replay/REPLAY-FORMAT.md lists.
 
 namespace Replay::Field
 {
@@ -32,6 +33,10 @@ namespace Replay::Field
 		constexpr std::uint32_t SEAL_VERSION = 13;
 		constexpr std::uint32_t COLORS = 14;
 		constexpr std::uint32_t INCOME_KINDS = 15;
+		constexpr std::uint32_t BUILD_VERSION = 100;
+		constexpr std::uint32_t BUILD_RULES = 101;
+		constexpr std::uint32_t BUILD_ART = 102;
+		constexpr std::uint32_t BUILD_AI = 103;
 	}
 
 	namespace PlayerColor
@@ -69,6 +74,17 @@ namespace Replay::Field
 		constexpr std::uint32_t LOCAL = 5;
 		constexpr std::uint32_t ROLE = 6;
 		constexpr std::uint32_t SEALED_PAYLOAD = 7;
+		constexpr std::uint32_t REJECTED = 100;
+	}
+
+	namespace StartState
+	{
+		constexpr std::uint32_t HASH = 1;
+		constexpr std::uint32_t RANDOM_INDEX_1 = 2;
+		constexpr std::uint32_t RANDOM_INDEX_2 = 3;
+		constexpr std::uint32_t RANDOM_TABLE = 4;
+		constexpr std::uint32_t UNIQUE_ID = 5;
+		constexpr std::uint32_t HOUSE_COUNT = 6;
 	}
 
 	namespace ViewState

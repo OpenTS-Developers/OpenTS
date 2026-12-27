@@ -19,6 +19,12 @@
 
 namespace Replay
 {
+	inline constexpr char const * ENGINE_NAME = "opents";
+
+	// Increase this if the INIT section, the payload of an event or a field from 100 on changes.
+	// Older replays can't be played then.
+	constexpr std::uint32_t REPLAY_DATA_VERSION = 1;
+
 	constexpr std::uint32_t CONTAINER_VERSION = 1;
 
 	// The size of a section that isn't finished yet.
