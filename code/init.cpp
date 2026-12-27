@@ -109,7 +109,7 @@
 #include "loaddlg.h"
 #include "logic.h"
 #include "mainopt.h"
-#include "mapcapture.h"
+#include "mappicture.h"
 #include "mapsel.h"
 #include "misc.h"
 #include "mixfile.h"
@@ -1449,21 +1449,21 @@ bool Parse_Command_Line(int argc, char * argv[])
 			continue;
 		}
 
-		if (strnicmp(string, "-CAPTUREMAP=", strlen("-CAPTUREMAP=")) == 0) {
-			Launcher.Note_Switch("-CAPTUREMAP=");
-			MapCapture::Request_Map(&original[strlen("-CAPTUREMAP=")]);
+		if (strnicmp(string, "-PICTUREMAP=", strlen("-PICTUREMAP=")) == 0) {
+			Launcher.Note_Switch("-PICTUREMAP=");
+			MapPicture::Request_Map(&original[strlen("-PICTUREMAP=")]);
 			continue;
 		}
 
-		if (strnicmp(string, "-CAPTUREOUT=", strlen("-CAPTUREOUT=")) == 0) {
-			Launcher.Note_Switch("-CAPTUREOUT=");
-			MapCapture::Request_Output(&original[strlen("-CAPTUREOUT=")]);
+		if (strnicmp(string, "-PICTUREOUT=", strlen("-PICTUREOUT=")) == 0) {
+			Launcher.Note_Switch("-PICTUREOUT=");
+			MapPicture::Request_Output(&original[strlen("-PICTUREOUT=")]);
 			continue;
 		}
 
-		if (strnicmp(string, "-CAPTURE=", strlen("-CAPTURE=")) == 0) {
-			Launcher.Note_Switch("-CAPTURE=");
-			MapCapture::Request_Description(&original[strlen("-CAPTURE=")]);
+		if (strnicmp(string, "-PICTURE=", strlen("-PICTURE=")) == 0) {
+			Launcher.Note_Switch("-PICTURE=");
+			MapPicture::Request_Description(&original[strlen("-PICTURE=")]);
 			continue;
 		}
 

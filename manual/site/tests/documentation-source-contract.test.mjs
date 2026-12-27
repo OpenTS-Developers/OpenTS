@@ -774,11 +774,11 @@ test('A match against other machines is assembled whole and wired to its network
 		'Start_Scenario(Scen->ScenarioName',
 	], 'random countries and colors are drawn from the seeded scenario numbers before the player’s house is read');
 
-	assertOrdered(functionBody(source('code/mapcapture.cpp'), 'bool Run(void)'), [
+	assertOrdered(functionBody(source('code/mappicture.cpp'), 'bool Run(void)'), [
 		'Init_Random();',
 		'Draw_Player_Choices();',
 		'Read_Scenario(Scen->ScenarioName)',
-	], 'a capture draws its seats’ random countries and colors as a launched match does');
+	], 'a picture draws its seats’ random countries and colors as a launched match does');
 
 	assertOrdered(functionBody(source('code/launch/gamelaunch.cpp'), 'bool Launch::Game::From_Message(Launch::Message::Game const & request, LimitsType const & limits, std::string & fault, Launch::FaultSite * site)'), [
 		'!game.Players[index - 1].Human',

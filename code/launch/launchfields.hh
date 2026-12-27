@@ -63,7 +63,7 @@ namespace Launch::Field
 		constexpr std::uint32_t LOAD = 3;
 		constexpr std::uint32_t REPLAY = 4;
 		constexpr std::uint32_t VERIFY = 5;
-		constexpr std::uint32_t CAPTURE = 6;
+		constexpr std::uint32_t PICTURE = 6;
 		constexpr std::uint32_t RESULT_PATH = 7;
 		constexpr std::uint32_t CHANNEL = 8;
 		constexpr std::uint32_t REQUEST_ID = 9;
@@ -179,7 +179,7 @@ namespace Launch::Field
 		constexpr std::uint32_t MAP_PATH = 3;
 	}
 
-	namespace Capture
+	namespace Picture
 	{
 		constexpr std::uint32_t MAP_PATH = 1;
 		constexpr std::uint32_t OUT_PATH = 2;

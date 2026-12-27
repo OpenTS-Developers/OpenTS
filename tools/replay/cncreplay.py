@@ -275,7 +275,7 @@ MESSAGE_TABLE = {
         (3, 'load', 'Load', 'oneof verb'),
         (4, 'replay', 'Replay', 'oneof verb'),
         (5, 'verify', 'Verify', 'oneof verb'),
-        (6, 'capture', 'Capture', 'oneof verb'),
+        (6, 'picture', 'Picture', 'oneof verb'),
         (7, 'result_path', 'string'),
         (8, 'channel', 'string'),
         (9, 'request_id', 'string'))),
@@ -353,7 +353,7 @@ MESSAGE_TABLE = {
         (1, 'file', 'string'),
         (2, 'out_path', 'string'),
         (3, 'map_path', 'string'))),
-    'cnclaunch.Capture': (RESERVED_PRIVATE, (
+    'cnclaunch.Picture': (RESERVED_PRIVATE, (
         (1, 'map_path', 'string'),
         (2, 'out_path', 'string'),
         (3, 'description_path', 'string'))),
@@ -2600,7 +2600,7 @@ def launch_warnings(name, msg):
     if name == 'cnclaunch.Request':
         if msg.get('version', 0) != 1:
             warnings.append('version is %d; the engine knows version 1' % msg.get('version', 0))
-        if not any(msg.get(v) is not None for v in ('play', 'load', 'replay', 'verify', 'capture')):
+        if not any(msg.get(v) is not None for v in ('play', 'load', 'replay', 'verify', 'picture')):
             warnings.append('no verb is set')
     return warnings
 

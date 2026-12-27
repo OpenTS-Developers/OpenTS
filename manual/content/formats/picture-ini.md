@@ -1,10 +1,10 @@
 ---
-format_id: capture-ini
-title: Map capture description
+format_id: picture-ini
+title: Map picture settings
 summary: An INI file for a PNG picture of a map, with settings for the area, the shroud, the players and the time at which it is drawn.
 kind: file
 source_files:
-- code/mapcapture.cpp
+- code/mappicture.cpp
 - code/headless.cpp
 filenames:
 - '*.INI'
@@ -14,38 +14,38 @@ related:
 - type: format
   id: spawn-ini
 - type: command
-  id: launch:capture
+  id: launch:picture
 - type: command
-  id: launch:capture-map
+  id: launch:picture-map
 ---
 
-The game can draw a map as a PNG picture without a window, for example for the map list of a client. This INI file says which map it draws and how. The game reads it if it is started with [`-CAPTURE=<file>`](/using/command-line/#capture), or with a [launch request](/formats/launch-request/#capture) that has a `description_path`. It draws the map and exits.
+The game can draw a map as a PNG picture without a window, for example for the map list of a client. This INI file says which map it draws and how. The game reads it if it is started with [`-PICTURE=<file>`](/using/command-line/#picture), or with a [launch request](/formats/launch-request/#picture) that has a `description_path`. It draws the map and exits.
 
 This is enough for a picture with the default settings:
 
 ```ini title="mymap-picture.ini"
-[Capture]
+[Picture]
 Map=mymap.map
 Output=mymap.png
 ```
 
 ```text title="Command Prompt"
-Game.exe -CAPTURE=mymap-picture.ini
+Game.exe -PICTURE=mymap-picture.ini
 ```
 
-The INI file can have any name. A relative path in `-CAPTURE=` starts at the game's folder, which is the one with `Game.exe`. For a single picture with these defaults, [`-CAPTUREMAP`](/using/command-line/#capture-map) and [`-CAPTUREOUT`](/using/command-line/#capture-output) do the same without a file.
+The INI file can have any name. A relative path in `-PICTURE=` starts at the game's folder, which is the one with `Game.exe`. For a single picture with these defaults, [`-PICTUREMAP`](/using/command-line/#picture-map) and [`-PICTUREOUT`](/using/command-line/#picture-output) do the same without a file.
 
 ## Settings
 
-All of them are in `[Capture]`:
+All of them are in `[Picture]`:
 
 | Setting | Values | Default | Effect |
 | --- | --- | --- | --- |
 | `Map` | File name or path, up to 259 bytes | Required | The map to draw, with its extension |
 | `Output` | File name or path, up to 259 bytes | Required | The PNG file to write. A relative path starts at the folder of the INI file. The folder has to exist, and an old file is overwritten |
 | `Area` | `Local` or `Full` | `Local` | `Local` draws the playable area ([`LocalSize`](/keys/localsize/)), `Full` the whole map |
-| `Shroud` | `None` or `Player` | `None` | `None` shows everything. `Player` shows only what the [player](/formats/capture-ini/#players) has explored |
-| `Seats` | `Observer` or `Listed` | `Observer` | `Listed` adds [players](/formats/capture-ini/#players) to a multiplayer map. Has no effect on a mission |
+| `Shroud` | `None` or `Player` | `None` | `None` shows everything. `Player` shows only what the [player](/formats/picture-ini/#players) has explored |
+| `Seats` | `Observer` or `Listed` | `Observer` | `Listed` adds [players](/formats/picture-ini/#players) to a multiplayer map. Has no effect on a mission |
 | `Frames` | `0` to 2,147,483,647 | `0` | Number of frames that the game runs before it draws the map |
 
 The names of the values aren't case-sensitive. An empty setting is treated as missing. The game stops with an error if `Map` or `Output` is missing, if a value isn't in the table, or if `Frames` is negative. It ignores unknown settings. `Frames` can also be a hexadecimal number such as `$1E`. Text that isn't a number is treated as `0`, and paths longer than 259 bytes are cut off after 259 bytes.
@@ -63,13 +63,13 @@ width in pixels  = 48 × width of the area in cells
 height in pixels = 24 × height of the area in cells + 108
 ```
 
-For both values of `Area`, the game leaves out at least 2 cells at the left, upper and right edges of the map and 6 at the lower one. The size of the area that remains is in the debug log, in the line that begins with `MapCapture: wrote`.
+For both values of `Area`, the game leaves out at least 2 cells at the left, upper and right edges of the map and 6 at the lower one. The size of the area that remains is in the debug log, in the line that begins with `MapPicture: wrote`.
 
 `Area=Full` also makes the whole map the playable area while the `Frames` run, so units outside `LocalSize` take part.
 
 The map has its own [lighting](/systems/lighting/#map-lighting). There is no sidebar, cursor or text in the picture. By default, the random numbers begin with the seed `1`, so `Frames` runs in the same way each time with the same version and files. For another result, use `Seats=Listed` and set `Seed` in `[Settings]` to a number other than `0`. The option `-SEED` has no effect.
 
-The game first generates a [random map](/systems/map-generation/). For a map file with [`RandomMap=yes`](/keys/randommap/), it uses the same random numbers as for the capture. A `.SED` file other than `RandMap.Sed` has to be in `Saved Games`, and there has to be another copy in the game's folder. The game only checks whether this copy exists, and uses the one in `Saved Games`.
+The game first generates a [random map](/systems/map-generation/). For a map file with [`RandomMap=yes`](/keys/randommap/), it uses the same random numbers as for the picture. A `.SED` file other than `RandMap.Sed` has to be in `Saved Games`, and there has to be another copy in the game's folder. The game only checks whether this copy exists, and uses the one in `Saved Games`.
 
 Multiplayer maps are drawn with Firestorm. To turn it off, use `Seats=Listed` and `Firestorm=no` in `[Settings]`. For a mission, [`RequiredAddOn`](/keys/requiredaddon-scenarios/) in the map determines this. Without the setting, it is drawn without Firestorm.
 
@@ -86,7 +86,7 @@ With `Seats=Observer`, a multiplayer map has no players. There are no starting u
 `Seats=Listed` starts the map with players, as in a skirmish. It also shows units and buildings on the map if a player has their country. The players are in the same INI file, in the sections of [`spawn.ini`](/formats/spawn-ini/):
 
 ```ini title="mymap-start.ini"
-[Capture]
+[Picture]
 Map=mymap.map
 Output=mymap-start.png
 Seats=Listed
@@ -139,18 +139,18 @@ The Command Prompt and PowerShell don't wait until the game has exited. In a bat
 
 ```bat title="picture.bat"
 del mymap.png
-start "" /wait Game.exe -CAPTURE=mymap-picture.ini
+start "" /wait Game.exe -PICTURE=mymap-picture.ini
 if not exist mymap.png echo There is no picture.
 ```
 
-The reason for an error is in the [debug log](/using/debug-logging/), normally after `MapCapture:`. It is also shown in the Command Prompt from which the game was started, but can't be redirected to a file. After a [launch request](/formats/launch-request/#result-file), it is normally in the result file.
+The reason for an error is in the [debug log](/using/debug-logging/), normally after `MapPicture:`. It is also shown in the Command Prompt from which the game was started, but can't be redirected to a file. After a [launch request](/formats/launch-request/#result-file), it is normally in the result file.
 
 | Error | What to do |
 | --- | --- |
-| `The capture description <file> was not found.` | Check the path in `-CAPTURE=`. A relative one starts at the game's folder |
-| `[Capture] needs both Map= and Output=.` | Set both |
-| `[Capture] <setting>=<value> is not one of the values it accepts.` | Use a value from the [table](/formats/capture-ini/#settings) |
-| `[Capture] Frames=<number> is negative.` | Use `0` or more |
+| `The picture settings file <file> was not found.` | Check the path in `-PICTURE=`. A relative one starts at the game's folder |
+| `[Picture] needs both Map= and Output=.` | Set both |
+| `[Picture] <setting>=<value> is not one of the values it accepts.` | Use a value from the [table](/formats/picture-ini/#settings) |
+| `[Picture] Frames=<number> is negative.` | Use `0` or more |
 | `The map <file> was not found.` | Check the path, and add the extension |
 | `The map <file> could not be loaded.` | The file isn't a map that the game can play. The preceding line in the debug log may explain why |
 | `Shroud=Player needs a playing seat: ...` | Add `Seats=Listed` and a player in `[Settings]` who isn't an observer |
@@ -158,7 +158,7 @@ The reason for an error is in the [debug log](/using/debug-logging/), normally a
 | `The map's LocalSize <numbers> leaves nothing to draw.` | The area is too small. Correct [`LocalSize`](/keys/localsize/) in the map, or use `Area=Full` |
 | `No <width>x<height> drawing surface could be allocated.` | There isn't enough memory. For very large maps, use the 64-bit version |
 | `Couldn't write <file>.` | Create the folder, or check whether it is write-protected |
-| `Use either -CAPTURE=<file> or -CAPTUREMAP=<map> with -CAPTUREOUT=<png>, not both.` | Remove one of them from the command line |
-| `A map capture needs both -CAPTUREMAP=<map> and -CAPTUREOUT=<png>.` | Add the missing option. The same error appears if there is only a `-CAPTURE=` without a file |
+| `Use either -PICTURE=<file> or -PICTUREMAP=<map> with -PICTUREOUT=<png>, not both.` | Remove one of them from the command line |
+| `A map picture needs both -PICTUREMAP=<map> and -PICTUREOUT=<png>.` | Add the missing option. The same error appears if there is only a `-PICTURE=` without a file |
 
 After a crash, there is normally also a [crash report](/using/crash-reports/).

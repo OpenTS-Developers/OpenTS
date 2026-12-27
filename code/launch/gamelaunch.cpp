@@ -505,13 +505,13 @@ bool Launch::Can_Run_Request(Launch::RequestFault fault, Launch::Message::Reques
 		}
 	}
 
-	if (Launch::Message::Capture const * capture = std::get_if<Launch::Message::Capture>(&request.Verb)) {
-		bool const shorthand = !capture->MapPath.empty() || !capture->OutPath.empty();
-		if (!capture->DescriptionPath.empty() && shorthand) {
-			return(Fault(refusal, "The capture request sets description_path together with map_path or out_path."));
+	if (Launch::Message::Picture const * picture = std::get_if<Launch::Message::Picture>(&request.Verb)) {
+		bool const shorthand = !picture->MapPath.empty() || !picture->OutPath.empty();
+		if (!picture->DescriptionPath.empty() && shorthand) {
+			return(Fault(refusal, "The picture request sets description_path together with map_path or out_path."));
 		}
-		if (capture->DescriptionPath.empty() && (capture->MapPath.empty() || capture->OutPath.empty())) {
-			return(Fault(refusal, "The capture request needs map_path and out_path, or description_path alone."));
+		if (picture->DescriptionPath.empty() && (picture->MapPath.empty() || picture->OutPath.empty())) {
+			return(Fault(refusal, "The picture request needs map_path and out_path, or description_path alone."));
 		}
 	}
 

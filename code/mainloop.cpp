@@ -326,7 +326,7 @@ bool Main_Loop(void)
 	**	layer in the same way, and any processing done that's based on
 	**	the order of this layer will remain in sync.
 	*/
-	// If you change a step of the simulation from here on, change Run_Logic_Frame in mapcapture.cpp
+	// If you change a step of the simulation from here on, change Run_Logic_Frame in mappicture.cpp
 	// too.
 	DisplayClass::Layer[LAYER_GROUND].Sort();
 

@@ -13,7 +13,7 @@
 #include <string>
 
 
-namespace MapCapture
+namespace MapPicture
 {
 	void Request_Map(char const * name);
 	void Request_Output(char const * path);

@@ -13,7 +13,7 @@
 //
 // Paths. Paths are UTF-8 and use '/' or '\'. A relative path is relative to
 // the game's folder. The files the engine writes for the launcher
-// (result_path, Recording.file_out, Verify.out_path, Capture.out_path) are
+// (result_path, Recording.file_out, Verify.out_path, Picture.out_path) are
 // the exception: when -USERDIR= is set, a relative path is relative to that
 // folder, as it is for stats.dmp. An absolute path is used as given. Paths
 // in a Result are absolute.
@@ -32,7 +32,7 @@ message Request {
     Load    load    = 3;
     Replay  replay  = 4;
     Verify  verify  = 5;
-    Capture capture = 6;
+    Picture picture = 6;
   }
   string result_path = 7;        // where the engine writes a Result; empty for none
   string channel     = 8;        // name of a live channel to the launcher; not used yet
@@ -346,15 +346,15 @@ message Verify {
   reserved 100 to 199;
 }
 
-// ---- capture ----
+// ---- picture ----
 
-// Renders a map to an image, as -CAPTUREMAP=, -CAPTUREOUT=, and -CAPTURE= do.
+// Renders a map to an image, as -PICTUREMAP=, -PICTUREOUT=, and -PICTURE= do.
 // Set map_path and out_path, or description_path alone. The engine refuses a
 // request that sets description_path with either of the others.
-message Capture {
+message Picture {
   string map_path         = 1;
   string out_path         = 2;
-  string description_path = 3;   // a capture description file
+  string description_path = 3;   // a picture settings file
 
   reserved 100 to 199;
 }
@@ -394,7 +394,7 @@ message Result {
                                  // mismatch, `through` of the first seal that
                                  // differed
 
-  // capture
+  // picture
   string output_path  = 9;
 
   string crash_path   = 10;      // the crash report folder, when the engine crashed

@@ -532,30 +532,30 @@ launch_options:
     availability: *all
     sites:
       - { file: code/init.cpp, function: Parse_Command_Line, expression: 'literal:-LAUNCH=' }
-  - id: launch:capture-map
-    title: Map capture
-    syntax: -CAPTUREMAP=<map>
-    description: Draws the map named to a PNG picture with the default capture settings, then exits without having shown a window, a console or a dialog.
-    group: map-capture
+  - id: launch:picture-map
+    title: Map picture
+    syntax: -PICTUREMAP=<map>
+    description: Draws this map as a PNG picture with the default settings and exits, without opening a window.
+    group: map-picture
     availability: *all
     sites:
-      - { file: code/init.cpp, function: Parse_Command_Line, expression: 'literal:-CAPTUREMAP=' }
-  - id: launch:capture-output
-    title: Map capture file
-    syntax: -CAPTUREOUT=<path>
-    description: Names the PNG file a `-CAPTUREMAP=` capture writes, replacing any file already there.
-    group: map-capture
+      - { file: code/init.cpp, function: Parse_Command_Line, expression: 'literal:-PICTUREMAP=' }
+  - id: launch:picture-output
+    title: Map picture file
+    syntax: -PICTUREOUT=<path>
+    description: The PNG file that `-PICTUREMAP` writes. An old file is overwritten.
+    group: map-picture
     availability: *all
     sites:
-      - { file: code/init.cpp, function: Parse_Command_Line, expression: 'literal:-CAPTUREOUT=' }
-  - id: launch:capture
-    title: Map capture description
-    syntax: -CAPTURE=<file>
-    description: Makes a map capture with the settings in the file, then exits without having shown a window, a console or a dialog.
-    group: map-capture
+      - { file: code/init.cpp, function: Parse_Command_Line, expression: 'literal:-PICTUREOUT=' }
+  - id: launch:picture
+    title: Map picture settings
+    syntax: -PICTURE=<file>
+    description: Draws a map as a PNG picture with the settings from this file and exits, without opening a window.
+    group: map-picture
     availability: *all
     sites:
-      - { file: code/init.cpp, function: Parse_Command_Line, expression: 'literal:-CAPTURE=' }
+      - { file: code/init.cpp, function: Parse_Command_Line, expression: 'literal:-PICTURE=' }
   - id: launch:tournament-time
     title: Tournament time limit
     syntax: -TIME=<minutes>
@@ -655,7 +655,7 @@ launch_options:
   - id: launch:console-debug
     title: Console debug output
     syntax: -XC
-    description: Opens the debug console in a Release build. A Debug build opens it without this option, except during a map capture.
+    description: Opens the debug console in a Release build. A Debug build opens it without this option, except when it draws a map picture.
     group: testing
     availability: *all
     sites:

@@ -90,10 +90,10 @@ namespace Launch
 		struct Load;
 		struct Replay;
 		struct Verify;
-		struct Capture;
+		struct Picture;
 	}
 
-	using Verb = std::variant<std::monostate, Message::Play, Message::Load, Message::Replay, Message::Verify, Message::Capture>;
+	using Verb = std::variant<std::monostate, Message::Play, Message::Load, Message::Replay, Message::Verify, Message::Picture>;
 }
 
 namespace Launch::Message
@@ -248,7 +248,7 @@ namespace Launch::Message
 		UnknownFields Unknown;
 	};
 
-	struct Capture {
+	struct Picture {
 		std::string MapPath;
 		std::string OutPath;
 		std::string DescriptionPath;
@@ -298,7 +298,7 @@ namespace Launch::Message
 	void Encode(Load const & message, Bytes & out);
 	void Encode(Replay const & message, Bytes & out);
 	void Encode(Verify const & message, Bytes & out);
-	void Encode(Capture const & message, Bytes & out);
+	void Encode(Picture const & message, Bytes & out);
 	void Encode(Session const & message, Bytes & out);
 	void Encode(LoadScreen const & message, Bytes & out);
 	void Encode(Network const & message, Bytes & out);

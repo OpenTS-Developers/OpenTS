@@ -77,7 +77,7 @@ If writing takes longer than a minute, the game closes without a window, and the
 
 To test whether reports are written, make the game crash with [`-EXCEPTIONTEST=av-read`](/using/command-line/#exception-test).
 
-If a program has started the game with a [launch request](/formats/launch-request/), it normally gets the path of the folder in the [result file](/formats/launch-request/#result-file), if it asked for one. A [map capture](/formats/capture-ini/) shows no window after a crash.
+If a program has started the game with a [launch request](/formats/launch-request/), it normally gets the path of the folder in the [result file](/formats/launch-request/#result-file), if it asked for one. With a [map picture](/formats/picture-ini/), the game shows no window after a crash.
 
 ## Before sharing a folder
 

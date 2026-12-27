@@ -10,7 +10,7 @@
 
 #include "always.h"
 
-#include "mapcapture.h"
+#include "mappicture.h"
 
 #include "_logic.h"
 #include "_map.h"
@@ -46,20 +46,20 @@
 #include <vector>
 
 
-namespace MapCapture
+namespace MapPicture
 {
 	namespace {
 
 		// Always the same seed, so that the same map gives the same picture.
-		constexpr int CAPTURE_SEED = 1;
+		constexpr int PICTURE_SEED = 1;
 
-		char const * const SETTINGS_SECTION = "Capture";
+		char const * const SETTINGS_SECTION = "Picture";
 
 		enum class ShroudType { None, Player };
 		enum class SeatsType { Observer, Listed };
 		enum class AreaType { Local, Full };
 
-		struct CaptureType
+		struct PictureType
 		{
 			std::string Map;
 			std::string Output;
@@ -69,7 +69,7 @@ namespace MapCapture
 			int Frames = 0;
 		};
 
-		CaptureType Capture;
+		PictureType Picture;
 		std::string DescriptionPath;
 		bool IsShorthand = false;
 		// The file can contain the same sections as SPAWN.INI.
@@ -96,29 +96,28 @@ namespace MapCapture
 		}
 
 
-		// On an error, these functions call Headless::Fail and return false.
 		bool Read_Settings(INIClass const & ini)
 		{
 			static char const * const _shrouds[] = { "None", "Player" };
 			static char const * const _seats[] = { "Observer", "Listed" };
 			static char const * const _areas[] = { "Local", "Full" };
 
-			int shroud = (int)Capture.Shroud;
-			int seats = (int)Capture.Seats;
-			int area = (int)Capture.Area;
+			int shroud = (int)Picture.Shroud;
+			int seats = (int)Picture.Seats;
+			int area = (int)Picture.Area;
 			if (!Read_Choice(ini, "Shroud", _shrouds, ARRAY_SIZE(_shrouds), shroud)
 					|| !Read_Choice(ini, "Seats", _seats, ARRAY_SIZE(_seats), seats)
 					|| !Read_Choice(ini, "Area", _areas, ARRAY_SIZE(_areas), area)) {
 				return(false);
 			}
 
-			Capture.Shroud = (ShroudType)shroud;
-			Capture.Seats = (SeatsType)seats;
-			Capture.Area = (AreaType)area;
-			Capture.Frames = ini.Get_Int(SETTINGS_SECTION, "Frames", Capture.Frames);
+			Picture.Shroud = (ShroudType)shroud;
+			Picture.Seats = (SeatsType)seats;
+			Picture.Area = (AreaType)area;
+			Picture.Frames = ini.Get_Int(SETTINGS_SECTION, "Frames", Picture.Frames);
 
-			if (Capture.Frames < 0) {
-				Headless::Fail("[%s] Frames=%d is negative.", SETTINGS_SECTION, Capture.Frames);
+			if (Picture.Frames < 0) {
+				Headless::Fail("[%s] Frames=%d is negative.", SETTINGS_SECTION, Picture.Frames);
 				return(false);
 			}
 			return(true);
@@ -129,7 +128,7 @@ namespace MapCapture
 		{
 			RawFileClass file(DescriptionPath.c_str());
 			if (!file.Is_Available()) {
-				Headless::Fail("The capture description %s was not found.", DescriptionPath.c_str());
+				Headless::Fail("The picture settings file %s was not found.", DescriptionPath.c_str());
 				return(false);
 			}
 
@@ -142,19 +141,19 @@ namespace MapCapture
 
 			char value[_MAX_PATH];
 			ini.Get_String(SETTINGS_SECTION, "Map", "", value, sizeof(value));
-			Capture.Map = value;
+			Picture.Map = value;
 			ini.Get_String(SETTINGS_SECTION, "Output", "", value, sizeof(value));
-			Capture.Output = value;
+			Picture.Output = value;
 
-			if (Capture.Map.empty() || Capture.Output.empty()) {
+			if (Picture.Map.empty() || Picture.Output.empty()) {
 				Headless::Fail("[%s] needs both Map= and Output=.", SETTINGS_SECTION);
 				return(false);
 			}
 
-			std::filesystem::path output(Capture.Output);
+			std::filesystem::path output(Picture.Output);
 			if (output.is_relative()) {
 				output = std::filesystem::absolute(std::filesystem::path(DescriptionPath)).parent_path() / output;
-				Capture.Output = output.string();
+				Picture.Output = output.string();
 			}
 
 			ListedSeats.Read_INI(ini);
@@ -368,15 +367,14 @@ namespace MapCapture
 			DSurface const * surface = (DSurface const *)CompositeSurface;
 			unsigned short const * pixels = (unsigned short const *)surface->Get_Buffer();
 
-			RawFileClass file(Capture.Output.c_str());
+			RawFileClass file(Picture.Output.c_str());
 			if (!Write_PNG_File(file, view.Width, view.Height, surface->Stride(), pixels)) {
 				file.Delete();
-				Headless::Fail("%s could not be written.", Capture.Output.c_str());
+				Headless::Fail("%s could not be written.", Picture.Output.c_str());
 				return(false);
 			}
 
-			DebugString("MapCapture: wrote %s, %dx%d, from LocalSize %d,%d,%d,%d.\n", Capture.Output.c_str(),
-				view.Width, view.Height, local.X, local.Y, local.Width, local.Height);
+			DebugString("MapPicture: wrote %s, %dx%d, from LocalSize %d,%d,%d,%d.\n", Picture.Output.c_str(), view.Width, view.Height, local.X, local.Y, local.Width, local.Height);
 			return(true);
 		}
 
@@ -385,14 +383,14 @@ namespace MapCapture
 		{
 			if (!DescriptionPath.empty()) {
 				if (IsShorthand) {
-					Headless::Fail("Use either -CAPTURE=<file> or -CAPTUREMAP=<map> with -CAPTUREOUT=<png>, not both.");
+					Headless::Fail("Use either -PICTURE=<file> or -PICTUREMAP=<map> with -PICTUREOUT=<png>, not both.");
 					return(false);
 				}
 				return(Read_Description());
 			}
 
-			if (Capture.Map.empty() || Capture.Output.empty()) {
-				Headless::Fail("A map capture needs both -CAPTUREMAP=<map> and -CAPTUREOUT=<png>.");
+			if (Picture.Map.empty() || Picture.Output.empty()) {
+				Headless::Fail("A map picture needs both -PICTUREMAP=<map> and -PICTUREOUT=<png>.");
 				return(false);
 			}
 			return(true);
@@ -401,19 +399,18 @@ namespace MapCapture
 
 		bool Run(void)
 		{
-			CCFileClass file(Capture.Map.c_str());
+			CCFileClass file(Picture.Map.c_str());
 			if (!file.Is_Available()) {
-				Headless::Fail("The map %s was not found.", Capture.Map.c_str());
+				Headless::Fail("The map %s was not found.", Picture.Map.c_str());
 				return(false);
 			}
 
 			CCINIClass ini;
 			ini.Load(file, false);
 			bool const campaign = Is_Campaign_Map(ini);
-			bool const listed = !campaign && Capture.Seats == SeatsType::Listed;
+			bool const listed = !campaign && Picture.Seats == SeatsType::Listed;
 
-			if (Capture.Shroud == ShroudType::Player && !campaign
-					&& (!listed || ListedSeats.Slots[ListedSeats.LocalSlot].IsSpectator)) {
+			if (Picture.Shroud == ShroudType::Player && !campaign && (!listed || ListedSeats.Slots[ListedSeats.LocalSlot].IsSpectator)) {
 				Headless::Fail("Shroud=Player needs a playing seat: set Seats=Listed with a local seat that is not a spectator.");
 				return(false);
 			}
@@ -434,7 +431,7 @@ namespace MapCapture
 				Seat_Observer();
 			}
 
-			CustomSeed = (listed && ListedSeats.Seed != 0) ? ListedSeats.Seed : CAPTURE_SEED;
+			CustomSeed = (listed && ListedSeats.Seed != 0) ? ListedSeats.Seed : PICTURE_SEED;
 			Init_Random();
 
 			// Choose random countries and colors. The seed has to be set before this.
@@ -445,27 +442,26 @@ namespace MapCapture
 				Session.PlayerHouse = (HousesType)Session.Players[0]->Player.House;
 			}
 
-			std::snprintf(Scen->ScenarioName, sizeof(Scen->ScenarioName), "%s", Capture.Map.c_str());
-			DebugString("MapCapture: loading %s as a %s.\n", Scen->ScenarioName,
-				campaign ? "campaign map" : (listed ? "multiplayer map with listed seats" : "multiplayer map"));
+			std::snprintf(Scen->ScenarioName, sizeof(Scen->ScenarioName), "%s", Picture.Map.c_str());
+			DebugString("MapPicture: loading %s as a %s.\n", Scen->ScenarioName, campaign ? "campaign map" : (listed ? "multiplayer map with listed seats" : "multiplayer map"));
 
 			if (!Read_Scenario(Scen->ScenarioName)) {
-				Headless::Fail("The map %s could not be loaded.", Capture.Map.c_str());
+				Headless::Fail("The map %s could not be loaded.", Picture.Map.c_str());
 				return(false);
 			}
 
-			if (Capture.Area == AreaType::Full) {
+			if (Picture.Area == AreaType::Full) {
 				Map.Set_Local_Dimensions(Map.PlayRect);
 			}
 
-			for (int frame = 0; frame < Capture.Frames && GameActive; frame++) {
+			for (int frame = 0; frame < Picture.Frames && GameActive; frame++) {
 				Run_Logic_Frame();
 			}
 
 			// The time for lighting is limited in each frame, so finish the rest now.
 			LightSourceClass::Process_Lighting(0, true);
 
-			if (Capture.Shroud == ShroudType::None && !PlayerPtr->IsObserver) {
+			if (Picture.Shroud == ShroudType::None && !PlayerPtr->IsObserver) {
 				Map.Reveal_The_Map(PlayerPtr, true);
 				Session.ObiWan = 1;
 			}
@@ -474,7 +470,7 @@ namespace MapCapture
 		}
 
 
-		Headless::Task const Task = { "MapCapture", Check, Run };
+		Headless::Task const Task = { "MapPicture", Check, Run };
 	}
 
 
@@ -483,7 +479,7 @@ namespace MapCapture
 	/// </summary>
 	void Request_Map(char const * name)
 	{
-		Capture.Map = name;
+		Picture.Map = name;
 		IsShorthand = true;
 		Headless::Request(Task);
 	}
@@ -491,7 +487,7 @@ namespace MapCapture
 
 	void Request_Output(char const * path)
 	{
-		Capture.Output = path;
+		Picture.Output = path;
 		IsShorthand = true;
 		Headless::Request(Task);
 	}
@@ -509,6 +505,6 @@ namespace MapCapture
 	/// </summary>
 	std::string Output_Path(void)
 	{
-		return(Capture.Output);
+		return(Picture.Output);
 	}
 }

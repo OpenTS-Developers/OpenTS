@@ -230,10 +230,10 @@ TEST_CASE("every verb survives an encode and a decode byte for byte")
 	verify.OutPath = "b.cncr";
 	Check_Round_Trip(Request_With(1, verify));
 
-	Message::Capture capture;
-	capture.MapPath = "maps/a.map";
-	capture.OutPath = "a.png";
-	Check_Round_Trip(Request_With(1, capture));
+	Message::Picture picture;
+	picture.MapPath = "maps/a.map";
+	picture.OutPath = "a.png";
+	Check_Round_Trip(Request_With(1, picture));
 
 	// A field no version defines is kept in place.
 	Message::Request unknown;

@@ -2324,38 +2324,38 @@ launch_options:
   _provenance:
     source: code/init.cpp
     guard: null
-- id: launch:capture-map
-  route_id: capture-map
+- id: launch:picture-map
+  route_id: picture-map
   kind: launch
-  title: Map capture
-  description: Draws the map named to a PNG picture with the default capture settings, then exits without
-    having shown a window, a console or a dialog.
-  group: map-capture
+  title: Map picture
+  description: Draws this map as a PNG picture with the default settings and exits, without opening a
+    window.
+  group: map-picture
   availability: *id001
-  syntax: -CAPTUREMAP=<map>
+  syntax: -PICTUREMAP=<map>
   _provenance:
     source: code/init.cpp
     guard: null
-- id: launch:capture-output
-  route_id: capture-output
+- id: launch:picture-output
+  route_id: picture-output
   kind: launch
-  title: Map capture file
-  description: Names the PNG file a `-CAPTUREMAP=` capture writes, replacing any file already there.
-  group: map-capture
+  title: Map picture file
+  description: The PNG file that `-PICTUREMAP` writes. An old file is overwritten.
+  group: map-picture
   availability: *id001
-  syntax: -CAPTUREOUT=<path>
+  syntax: -PICTUREOUT=<path>
   _provenance:
     source: code/init.cpp
     guard: null
-- id: launch:capture
-  route_id: capture
+- id: launch:picture
+  route_id: picture
   kind: launch
-  title: Map capture description
-  description: Makes a map capture with the settings in the file, then exits without having shown a window,
-    a console or a dialog.
-  group: map-capture
+  title: Map picture settings
+  description: Draws a map as a PNG picture with the settings from this file and exits, without opening
+    a window.
+  group: map-picture
   availability: *id001
-  syntax: -CAPTURE=<file>
+  syntax: -PICTURE=<file>
   _provenance:
     source: code/init.cpp
     guard: null
@@ -2497,7 +2497,7 @@ launch_options:
   kind: launch
   title: Console debug output
   description: Opens the debug console in a Release build. A Debug build opens it without this option,
-    except during a map capture.
+    except when it draws a map picture.
   group: testing
   availability: *id001
   syntax: -XC

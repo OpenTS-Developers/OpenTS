@@ -19,12 +19,12 @@ related:
 - type: format
   id: spawn-ini
 - type: format
-  id: capture-ini
+  id: picture-ini
 - type: format
   id: stats-dmp
 ---
 
-A launcher or client writes this file and starts the game with [`-LAUNCH=<file>`](/using/command-line/#launch). The game then skips its startup movies and menus, does what the file asks for, and exits. It can start a mission, a skirmish or a multiplayer match, load a saved game, or [draw a map](/formats/capture-ini/) as a PNG picture. If the launcher asks for one, the game also writes a result file.
+A launcher or client writes this file and starts the game with [`-LAUNCH=<file>`](/using/command-line/#launch). The game then skips its startup movies and menus, does what the file asks for, and exits. It can start a mission, a skirmish or a multiplayer match, load a saved game, or [draw a map](/formats/picture-ini/) as a PNG picture. If the launcher asks for one, the game also writes a result file.
 
 The older [`spawn.ini`](/formats/spawn-ini/) starts the same types of games and is easier to write, because it is a text file. Use a launch request in new launchers: its file can have any name, and the game can write a result file for it.
 
@@ -32,7 +32,7 @@ The request and the result are messages in the binary encoding of [Protocol Buff
 
 ## Steps
 
-1. Create a `Request` with `version` set to `1` and one of `play`, `load` or `capture`.
+1. Create a `Request` with `version` set to `1` and one of `play`, `load` or `picture`.
 2. Set `result_path`, and a new `request_id` for each start. The result repeats the `request_id`, so the launcher can recognize an old file.
 3. Write the request to a file, with any name and in any folder. Delete an old file at `result_path`.
 4. Start `Game.exe` with `-LAUNCH=` and the full path of the request. If the path has spaces, put the whole option in quotes: `"-LAUNCH=C:\My Launcher\request.bin"`. The option can have up to 511 bytes, including `-LAUNCH=`.
@@ -43,7 +43,7 @@ Always check the result file and not the exit code of the process. The [exit cod
 
 The game reads the request only once, right after it was started. The launcher can delete it when the process has ended.
 
-Only one copy of the game can run at a time, unless it was started with [`-MULTIINSTANCE`](/using/command-line/#multiple-instances). A second copy exits immediately and writes no result file. This doesn't apply to a `capture`, which also works while another copy is running.
+Only one copy of the game can run at a time, unless it was started with [`-MULTIINSTANCE`](/using/command-line/#multiple-instances). A second copy exits immediately and writes no result file. This doesn't apply to a `picture`, which also works while another copy is running.
 
 ## Examples
 
@@ -155,8 +155,8 @@ All paths are UTF-8, and `/` and `\` both work. "Relative" means that the path h
 
 | Path | Where the game looks for the file |
 | --- | --- |
-| The request in `-LAUNCH=`, and `capture.description_path` | A relative path starts at the game's folder |
-| `result_path` and `capture.out_path` | A relative path starts at the user folder |
+| The request in `-LAUNCH=`, and `picture.description_path` | A relative path starts at the game's folder |
+| `result_path` and `picture.out_path` | A relative path starts at the user folder |
 | `map_path` and `load_screen.image`, only a file name | In the user folder first, then in the game's folder and [all other places](/formats/opents-ini/#the-order-files-are-searched-for-in), including the MIX files |
 | `map_path` and `load_screen.image`, relative with a folder, such as `Maps\mymap.map` | From the game's folder first, then from the data folder and the folders in `SearchPaths`, but not from the user folder |
 | `load.save` | Only a file name, in the folder `Saved Games` of the user folder |
@@ -174,13 +174,13 @@ In these tables, "Required" means that the game refuses the request without the 
 | `version` | `uint32` | Required | Always `1` |
 | `play` | [`Play`](/formats/launch-request/#play) | | Starts a new game |
 | `load` | [`Load`](/formats/launch-request/#load) | | Loads a saved game |
-| `capture` | [`Capture`](/formats/launch-request/#capture) | | Makes a picture of a map |
+| `picture` | [`Picture`](/formats/launch-request/#picture) | | Makes a picture of a map |
 | `replay`, `verify` | `Replay`, `Verify` | | Always refused in this version |
 | `result_path` | `string` | No result file | Path of the [result file](/formats/launch-request/#result-file) |
 | `request_id` | `string` | Empty in the result | Any text. The game copies it to the result |
 | `channel` | `string` | | Not used by the game |
 
-One of `play`, `load` and `capture` is required, and only one can be set.
+One of `play`, `load` and `picture` is required, and only one can be set.
 
 ### Play
 
@@ -423,13 +423,13 @@ The match starts at the speed from the save. The `game_speed` of the player with
 
 The waiting times come from `network` and not from the save.
 
-### Capture
+### Picture
 
 | Field | Type | Contents |
 | --- | --- | --- |
-| `map_path` | `string` | The map, the same as [`-CAPTUREMAP`](/using/command-line/#capture-map) |
-| `out_path` | `string` | The PNG file, like [`-CAPTUREOUT`](/using/command-line/#capture-output), but a relative path starts at the user folder |
-| `description_path` | `string` | A [map capture description](/formats/capture-ini/), the same as [`-CAPTURE`](/using/command-line/#capture) |
+| `map_path` | `string` | The map, the same as [`-PICTUREMAP`](/using/command-line/#picture-map) |
+| `out_path` | `string` | The PNG file, like [`-PICTUREOUT`](/using/command-line/#picture-output), but a relative path starts at the user folder |
+| `description_path` | `string` | A [map picture settings file](/formats/picture-ini/), the same as [`-PICTURE`](/using/command-line/#picture) |
 
 Set either `map_path` and `out_path`, or only `description_path`. Everything else is refused. While it makes the picture, the game shows no window and no messages.
 
@@ -443,15 +443,15 @@ After a crash, the game writes the file too, unless:
 - its path, including the user folder, is longer than 255 bytes
 - the result is larger than 65,536 bytes without `crash_path`, for example because of a very long `request_id`
 
-Only `-LAUNCH` writes a result file, but not [`-SPAWN`](/using/command-line/#spawn) or the capture options.
+Only `-LAUNCH` writes a result file, but not [`-SPAWN`](/using/command-line/#spawn) or the picture options.
 
 | Field | Type | Contents |
 | --- | --- | --- |
 | `request_id` | `string` | The text from the request |
 | `code` | `ResultCode` | See [Result codes](/formats/launch-request/#result-codes) |
 | `message` | `string` | The reason in English if `code` isn't `1`. Only the first mistake is in it. It is for people, and the text can change in later versions, so don't let the launcher depend on it |
-| `scenarios` | list of `ScenarioResult` | One entry for each mission or match, in order. Empty for a `capture` |
-| `output_path` | `string` | Full path of the picture after a `capture` that worked |
+| `scenarios` | list of `ScenarioResult` | One entry for each mission or match, in order. Empty for a `picture` |
+| `output_path` | `string` | Full path of the picture after a `picture` that worked |
 | `crash_path` | `string` | Full path of the folder with the [crash report](/using/crash-reports/) after a crash |
 | `statistics_path`, `different_build`, `unverified`, `mismatch_frame` | `string`, `bool`, `bool`, `optional uint32` | Never set in this version |
 
@@ -515,7 +515,7 @@ If the old file is write-protected or open in another program, the game can't de
 
 ## Errors
 
-The game refuses a request with a mistake as a whole. It then starts nothing and changes no settings. With a `result_path`, the reason is only in the result file and the debug log. Without one, the game also shows it in a message box, unless the command line has one of the capture options.
+The game rejects a request with a mistake as a whole. It then starts nothing and changes no settings. With a `result_path`, the reason is only in the result file and the debug log. Without one, the game also shows it in a message box, unless the command line has one of the picture options.
 
 The debug log has these lines:
 
@@ -533,15 +533,15 @@ These reasons are about the file as a whole:
 | `The launch request <file> is missing or can't be read.` | The path in `-LAUNCH=` is wrong, or the file can't be opened. A relative path starts at the game's folder |
 | `The launch request is not a file this version can read.` | The file is damaged, larger than 1,048,576 bytes, not a Protocol Buffers message, or has more than 64 players or peers |
 | `The launch request has version <n>; this version runs version 1.` | `version` is missing or wrong |
-| `The launch request asks for nothing this version can do.` | `play`, `load` and `capture` are all missing |
+| `The launch request asks for nothing this version can do.` | `play`, `load` and `picture` are all missing |
 | `The launch request has text that is not UTF-8.` | A text field has another encoding, such as Windows-1252 |
-| `-LAUNCH= can't be used together with <option>.` | The command line also has `-SPAWN`, `-CAPTUREMAP=`, `-CAPTUREOUT=`, `-CAPTURE=`, [`-TIME=`](/using/command-line/#tournament-time) or `-SEED` |
+| `-LAUNCH= can't be used together with <option>.` | The command line also has `-SPAWN`, `-PICTUREMAP=`, `-PICTUREOUT=`, `-PICTURE=`, [`-TIME=`](/using/command-line/#tournament-time) or `-SEED` |
 
 All other command line options work together with `-LAUNCH`, except for `-?` and wrong `-X` options, which [end the game first](/formats/launch-request/#no-result-file).
 
 The rest of the reasons name the field or the player. Players are counted from `0` there. If there are several mistakes, only the first one is reported.
 
-Even with a `result_path`, the player has to close some messages before the game exits. A `capture` shows none of these:
+Even with a `result_path`, the player has to close some messages before the game exits. A `picture` shows none of these:
 
 - the map can't be loaded
 - another player doesn't answer
@@ -552,8 +552,8 @@ Even with a `result_path`, the player has to close some messages before the game
 
 | Exit code | When |
 | --- | --- |
-| `0` | The game was started and closed again, even if the request was refused or failed after the start. Also if the picture of a `capture` was made, another copy was running, or `Language.dll` is missing |
-| `1` | The request file itself was refused, the command line had `-?` or a wrong `-X` option, a folder from `-USERDIR` or `-DATADIR` can't be used, there isn't enough space on the drive, the game couldn't open a window or use the graphics card, a `capture` failed, or the game crashed |
+| `0` | The game was started and closed again, even if the request was rejected or failed after the start. Also if the picture of a `picture` was made, another copy was running, or `Language.dll` is missing |
+| `1` | The request file itself was rejected, the command line had `-?` or a wrong `-X` option, a folder from `-USERDIR` or `-DATADIR` can't be used, there isn't enough space on the drive, the game couldn't open a window or use the graphics card, a `picture` failed, or the game crashed |
 
 ## Encoding
 
@@ -569,7 +569,7 @@ A program that writes the bytes itself needs the field numbers from the [schema]
 
 - `seed` is a `fixed32` with the wire type 5, and not a varint. `sint32` and `sint64` use the ZigZag encoding.
 - `allies` and `global_flags` can be packed or not.
-- If a field that isn't a list is there twice, the last one is used. Two copies of a message such as `session` aren't merged, unlike in most libraries. The same goes for two of `play`, `load` and `capture`, and for two values in an option.
+- If a field that isn't a list is there twice, the last one is used. Two copies of a message such as `session` aren't merged, unlike in most libraries. The same goes for two of `play`, `load` and `picture`, and for two values in an option.
 - A field with the wrong wire type is ignored. The old wire types for groups, a field number of `0` or above 536,870,911, a varint of more than 10 bytes or 64 bits, and any length that goes past the end make the whole file unreadable.
 - For a `uint32` or `sint32`, only the lowest 32 bits of the varint are used. Every `bool` except `0` is `true`.
 

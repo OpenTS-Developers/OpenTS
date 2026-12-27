@@ -23,7 +23,7 @@
 #include "language/language.h"
 #include "launch/gamelaunch.h"
 #include "launch/launchmessages.h"
-#include "mapcapture.h"
+#include "mappicture.h"
 #include "msgbox.h"
 #include "scenario.h"
 #include "session.h"
@@ -125,16 +125,16 @@ bool LauncherClass::Refuse_In_Game(Launch::ResultCode code, std::string const & 
 }
 
 
-void LauncherClass::Start_Capture(Launch::Message::Capture const & capture)
+void LauncherClass::Start_Picture(Launch::Message::Picture const & picture)
 {
-	IsCapture = true;
-	if (!capture.DescriptionPath.empty()) {
-		MapCapture::Request_Description(capture.DescriptionPath.c_str());
+	IsPicture = true;
+	if (!picture.DescriptionPath.empty()) {
+		MapPicture::Request_Description(picture.DescriptionPath.c_str());
 		return;
 	}
 
-	MapCapture::Request_Map(capture.MapPath.c_str());
-	MapCapture::Request_Output(Launcher_File_Name(capture.OutPath.c_str()).c_str());
+	MapPicture::Request_Map(picture.MapPath.c_str());
+	MapPicture::Request_Output(Launcher_File_Name(picture.OutPath.c_str()).c_str());
 }
 
 
@@ -244,8 +244,8 @@ bool LauncherClass::Read_Request(void)
 
 	if (std::holds_alternative<Launch::Message::Play>(Request.Verb) || std::holds_alternative<Launch::Message::Load>(Request.Verb)) {
 		IsGameRequested = true;
-	} else if (Launch::Message::Capture const * capture = std::get_if<Launch::Message::Capture>(&Request.Verb)) {
-		Start_Capture(*capture);
+	} else if (Launch::Message::Picture const * picture = std::get_if<Launch::Message::Picture>(&Request.Verb)) {
+		Start_Picture(*picture);
 	}
 
 	Register_Crash_Result();
@@ -398,13 +398,13 @@ void LauncherClass::Write_Result(void)
 	}
 
 	if (Result.Code == Launch::ResultCode::UNKNOWN) {
-		if (IsCapture) {
+		if (IsPicture) {
 			if (Headless::Exit_Code() == EXIT_SUCCESS) {
 				Result.Code = Launch::ResultCode::OK;
-				Result.OutputPath = Absolute_Path(MapCapture::Output_Path());
+				Result.OutputPath = Absolute_Path(MapPicture::Output_Path());
 			} else {
 				Result.Code = Launch::ResultCode::FAILED;
-				Result.Message = *Headless::Failure() != '\0' ? Headless::Failure() : "The capture failed.";
+				Result.Message = *Headless::Failure() != '\0' ? Headless::Failure() : "The map picture could not be drawn.";
 			}
 		} else if (IsGameRequested && !IsStarted) {
 			Result.Code = Launch::ResultCode::FAILED;

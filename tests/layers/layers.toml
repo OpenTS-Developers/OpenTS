@@ -108,7 +108,7 @@ files = [
 uses = ["core", "platform", "gfx", "audio", "sim", "ui"]
 files = [
     "_command", "_tactica", "_tooltip", "actionline", "chat", "credits", "display", "ending",
-    "gscreen", "intro", "mapcapture", "mapedit", "mouse", "movie", "movies", "movieskip", "mpscore",
+    "gscreen", "intro", "mappicture", "mapedit", "mouse", "movie", "movies", "movieskip", "mpscore",
     "msglist", "power", "preview", "progress", "radar", "restate", "score", "scroll", "sidebar",
     "tab", "tactical", "theme", "themeini", "tooltip", "voc", "vocini", "vox",
 ]

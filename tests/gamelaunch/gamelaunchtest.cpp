@@ -570,7 +570,7 @@ std::string Request_Refusal(Launch::RequestFault fault, Launch::Message::Request
 }
 
 
-TEST_CASE("a play request, a load request and a capture request are run")
+TEST_CASE("a play request, a load request and a picture request are run")
 {
 	std::string refusal = "untouched";
 	CHECK_MESSAGE(Launch::Can_Run_Request(Launch::RequestFault::NONE, Request_Of(Play_Request(Skirmish())), nullptr, refusal), refusal);
@@ -580,13 +580,13 @@ TEST_CASE("a play request, a load request and a capture request are run")
 	load.Save = "SAVEGAME.001";
 	CHECK_MESSAGE(Launch::Can_Run_Request(Launch::RequestFault::NONE, Request_Of(load), nullptr, refusal), refusal);
 
-	Launch::Message::Capture shorthand;
+	Launch::Message::Picture shorthand;
 	shorthand.MapPath = "maps/two.map";
 	shorthand.OutPath = "two.png";
 	CHECK_MESSAGE(Launch::Can_Run_Request(Launch::RequestFault::NONE, Request_Of(shorthand), nullptr, refusal), refusal);
 
-	Launch::Message::Capture described;
-	described.DescriptionPath = "capture.ini";
+	Launch::Message::Picture described;
+	described.DescriptionPath = "picture.ini";
 	CHECK_MESSAGE(Launch::Can_Run_Request(Launch::RequestFault::NONE, Request_Of(described), nullptr, refusal), refusal);
 }
 
@@ -606,7 +606,7 @@ TEST_CASE("a request that did not decode is refused for its fault")
 TEST_CASE("a request given with another switch that starts or changes a game is refused")
 {
 	Launch::Message::Request const request = Request_Of(Play_Request(Skirmish()));
-	for (char const * name : { "-SPAWN", "-CAPTUREMAP=", "-CAPTUREOUT=", "-CAPTURE=", "-TIME=", "-SEED" }) {
+	for (char const * name : { "-SPAWN", "-PICTUREMAP=", "-PICTUREOUT=", "-PICTURE=", "-TIME=", "-SEED" }) {
 		CHECK(Request_Refusal(Launch::RequestFault::NONE, request, name) == std::string("-LAUNCH= can't be used together with ") + name + ".");
 	}
 }
@@ -623,17 +623,17 @@ TEST_CASE("the verbs this version cannot run are refused")
 }
 
 
-TEST_CASE("a capture names a map and a picture, or a description alone")
+TEST_CASE("a picture request names a map and a PNG file, or a description alone")
 {
-	Launch::Message::Capture both;
-	both.DescriptionPath = "capture.ini";
+	Launch::Message::Picture both;
+	both.DescriptionPath = "picture.ini";
 	both.OutPath = "two.png";
-	CHECK(Request_Refusal(Launch::RequestFault::NONE, Request_Of(both)) == "The capture request sets description_path together with map_path or out_path.");
+	CHECK(Request_Refusal(Launch::RequestFault::NONE, Request_Of(both)) == "The picture request sets description_path together with map_path or out_path.");
 
-	Launch::Message::Capture half;
+	Launch::Message::Picture half;
 	half.MapPath = "maps/two.map";
-	CHECK(Request_Refusal(Launch::RequestFault::NONE, Request_Of(half)) == "The capture request needs map_path and out_path, or description_path alone.");
-	CHECK(Request_Refusal(Launch::RequestFault::NONE, Request_Of(Launch::Message::Capture())) == "The capture request needs map_path and out_path, or description_path alone.");
+	CHECK(Request_Refusal(Launch::RequestFault::NONE, Request_Of(half)) == "The picture request needs map_path and out_path, or description_path alone.");
+	CHECK(Request_Refusal(Launch::RequestFault::NONE, Request_Of(Launch::Message::Picture())) == "The picture request needs map_path and out_path, or description_path alone.");
 }
 
 

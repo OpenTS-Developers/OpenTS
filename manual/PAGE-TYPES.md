@@ -147,7 +147,7 @@ If a change adds something and also changes how existing mods or games work, use
 
 These are technical documentation for people who write a client, a launcher or a tool that has to work with OpenTS. They build their program from the page, so a missing detail becomes a bug in it:
 
-- `formats/`: `launch-request`, `spawn-ini`, `capture-ini`, `stats-dmp`, `save-games`, `mix`, `shp`, `vxl-hva`, `aud`, `vqa` and `scenario-terrain`
+- `formats/`: `launch-request`, `spawn-ini`, `picture-ini`, `stats-dmp`, `save-games`, `mix`, `shp`, `vxl-hva`, `aud`, `vqa` and `scenario-terrain`
 - everything in `internals/`, which is for people who work on the engine and may assume that they know C++ and the repository
 
 Treat any other page that is clearly written for programmers the same way. The rules for words, sentences, headings and format pages still apply, with these differences:

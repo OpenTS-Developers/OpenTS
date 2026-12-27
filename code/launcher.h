@@ -58,7 +58,7 @@ class LauncherClass
 		static bool Can_Resume_Save(Launch::Message::Load const & request, std::string & fault, Launch::FaultSite * site);
 		static bool Apply_Load(Launch::Message::Load const & request, bool & gameloaded, std::string & fault);
 		static bool Wire_Network(Launch::Machine const & machine, std::string & fault);
-		void Start_Capture(Launch::Message::Capture const & capture);
+		void Start_Picture(Launch::Message::Picture const & picture);
 
 		std::string RequestFile;
 		bool IsSpawnFileRequested = false;
@@ -69,7 +69,7 @@ class LauncherClass
 		bool IsFromSpawnINI = false;
 		int SessionIdentity = 0;
 		bool IsHost = false;
-		bool IsCapture = false;
+		bool IsPicture = false;
 		std::string RefusalText;
 
 		// Empty if no result is needed or it has already been written.

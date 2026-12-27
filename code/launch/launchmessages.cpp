@@ -47,7 +47,7 @@ bool Read_Message(ByteSpan data, Play & message, DecodeContext * context);
 bool Read_Message(ByteSpan data, Load & message, DecodeContext * context);
 bool Read_Message(ByteSpan data, Replay & message, DecodeContext * context);
 bool Read_Message(ByteSpan data, Verify & message, DecodeContext * context);
-bool Read_Message(ByteSpan data, Capture & message, DecodeContext * context);
+bool Read_Message(ByteSpan data, Picture & message, DecodeContext * context);
 bool Read_Message(ByteSpan data, Request & message, DecodeContext * context);
 bool Read_Message(ByteSpan data, ScenarioResult & message, DecodeContext * context);
 bool Read_Message(ByteSpan data, Result & message, DecodeContext * context);
@@ -237,9 +237,9 @@ void Encode(Verify const & message, Bytes & out)
 }
 
 
-void Encode(Capture const & message, Bytes & out)
+void Encode(Picture const & message, Bytes & out)
 {
-	namespace C = L::Capture;
+	namespace C = L::Picture;
 	Emitter emit(out, message.Unknown);
 	emit.String(C::MAP_PATH, message.MapPath);
 	emit.String(C::OUT_PATH, message.OutPath);
@@ -260,8 +260,8 @@ void Encode(Request const & message, Bytes & out)
 		emit.Present_Message(Q::REPLAY, Encoded(*replay));
 	} else if (auto verify = std::get_if<Verify>(&message.Verb)) {
 		emit.Present_Message(Q::VERIFY, Encoded(*verify));
-	} else if (auto capture = std::get_if<Capture>(&message.Verb)) {
-		emit.Present_Message(Q::CAPTURE, Encoded(*capture));
+	} else if (auto picture = std::get_if<Picture>(&message.Verb)) {
+		emit.Present_Message(Q::PICTURE, Encoded(*picture));
 	}
 	emit.String(Q::RESULT_PATH, message.ResultPath);
 	emit.String(Q::CHANNEL, message.Channel);
@@ -523,11 +523,11 @@ bool Read_Message(ByteSpan data, Verify & message, DecodeContext * context)
 }
 
 
-bool Read_Message(ByteSpan data, Capture & message, DecodeContext * context)
+bool Read_Message(ByteSpan data, Picture & message, DecodeContext * context)
 {
-	namespace C = L::Capture;
-	message = Capture();
-	Fields fields("Capture", data, message.Unknown, context);
+	namespace C = L::Picture;
+	message = Picture();
+	Fields fields("Picture", data, message.Unknown, context);
 	while (fields.Next()) {
 		switch (fields.Number()) {
 			case C::MAP_PATH: fields.Text(message.MapPath); break;
@@ -552,7 +552,7 @@ bool Read_Message(ByteSpan data, Request & message, DecodeContext * context)
 			case Q::LOAD: Verb_Message<Load>(fields, message.Verb); break;
 			case Q::REPLAY: Verb_Message<Replay>(fields, message.Verb); break;
 			case Q::VERIFY: Verb_Message<Verify>(fields, message.Verb); break;
-			case Q::CAPTURE: Verb_Message<Capture>(fields, message.Verb); break;
+			case Q::PICTURE: Verb_Message<Picture>(fields, message.Verb); break;
 			case Q::RESULT_PATH: fields.Text(message.ResultPath); break;
 			case Q::CHANNEL: fields.Text(message.Channel); break;
 			case Q::REQUEST_ID: fields.Text(message.RequestId); break;
