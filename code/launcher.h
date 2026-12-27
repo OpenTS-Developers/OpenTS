@@ -25,6 +25,8 @@ enum class LaunchSwitch {
 	PICTURE,
 	PICTURE_MAP,
 	PICTURE_OUT,
+	REPLAY,
+	VERIFY_REPLAY,
 	TIME,
 	SEED,
 	COUNT
@@ -56,6 +58,8 @@ class LauncherClass
 		void Announce_Master(void);
 		void Start_Recording(void);
 		void Finish_Recording(bool completed);
+		void Start_Playback(void);
+		void Finish_Playback(void);
 
 		void On_Scenario_Started(void);
 		void On_All_Players_Loaded(void);
@@ -83,10 +87,15 @@ class LauncherClass
 		bool Make_Request(LaunchSwitch launch_switch, std::string & fault);
 		bool Read_Picture_INI(std::string const & path, Launch::Message::Picture & picture, std::string & fault);
 		void Run_Picture(void);
+		void Run_Verify(void);
+		bool Load_Replay(void);
 		bool Start_Saved_Game(void);
 		bool Start_New_Game(void);
+		void Verify_Replay(Launch::Message::Verify const & request);
+		bool Open_Replay(std::string const & file, std::string const & map_path, Launch::ResultCode & code, std::string & message);
 		Launch::NotRecorded Why_Not_Recorded(void) const;
 		void Set_Recording_Result(std::string const & path, Launch::NotRecorded reason);
+		void Set_Result(Launch::ResultCode code, std::string message);
 		void Set_Missing_Result_Code(void);
 
 		// Empty for options without a value.

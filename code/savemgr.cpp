@@ -234,6 +234,11 @@ bool SaveManagerClass::Is_Multiplayer_Saving_Allowed(void) const
 
 void SaveManagerClass::Autosave_Service(void)
 {
+	// The autosaves of a replay would overwrite those of the player.
+	if (Session.Is_Replay()) {
+		return;
+	}
+
 	bool single = Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH;
 
 	if (!single && (!MultiplayerSavingAllowed || MultiplayerLoad.Is_Pending())) return;

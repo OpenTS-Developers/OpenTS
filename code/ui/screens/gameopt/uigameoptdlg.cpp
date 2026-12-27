@@ -75,6 +75,11 @@ void UI_Game_Options_State(UIGameOptionsState & state)
 		state.LoadEnabled = SaveManager.Multiplayer_Load_Is_Allowed()
 			&& MultiplayerLoadOptionsClass().Files_Present();
 	}
+
+	if (Session.Is_Replay()) {
+		state.SaveEnabled = false;
+		state.LoadEnabled = false;
+	}
 }
 
 

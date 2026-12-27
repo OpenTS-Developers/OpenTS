@@ -398,8 +398,9 @@ enum PictureArea {
 message Result {
   string request_id   = 1;       // Request.request_id
   ResultCode code     = 2;
-  string message      = 3;       // English, for a person, when code is not
-                                 // RESULT_CODE_OK. A launcher does not parse it
+  string message      = 3;       // English, for a person. Launchers do not parse it.
+                                 // Says why when code is not RESULT_CODE_OK, and what
+                                 // was checked when a verify ends with RESULT_CODE_OK
 
   // play, load
   repeated ScenarioResult scenarios = 4; // every scenario this launch started, in order.
@@ -413,7 +414,8 @@ message Result {
                                  // from the file, and playback went on
   optional uint32 mismatch_frame = 8; // the first frame whose hash differed. For a seal
                                  // mismatch, `through` of the first seal that
-                                 // differed
+                                 // differed. For an order mismatch, the frame of the
+                                 // first such order
 
   // picture
   string output_path  = 9;
@@ -444,7 +446,8 @@ enum ResultCode {
   RESULT_CODE_FAILED         = 3; // the request was accepted and could not be completed
   RESULT_CODE_CRASHED        = 4;
   RESULT_CODE_UNREADABLE     = 5; // replay, verify: the file is missing or is not a
-                                  // readable replay
+                                  // readable replay. verify: also when its seals do not
+                                  // match its own frames
   RESULT_CODE_MAP_MISSING    = 6; // replay, verify: no map was found for a file that
                                   // does not embed one
   RESULT_CODE_START_MISMATCH = 7; // play, load: the machines' start states differed,
@@ -452,6 +455,9 @@ enum ResultCode {
                                   // verify: the start state differed from the file
   RESULT_CODE_HASH_MISMATCH  = 8; // verify: a frame hash differed
   RESULT_CODE_SEAL_MISMATCH  = 9; // verify: the hashes matched and a seal did not
+  RESULT_CODE_ORDER_MISMATCH = 10; // verify: the hashes matched, and an order was rejected
+                                  // in the recording and carried out here, or the other
+                                  // way round
 }
 
 enum GameOutcome {

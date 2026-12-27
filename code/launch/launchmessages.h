@@ -54,6 +54,7 @@ namespace Launch
 		START_MISMATCH = 7,
 		HASH_MISMATCH = 8,
 		SEAL_MISMATCH = 9,
+		ORDER_MISMATCH = 10,
 	};
 
 	enum class GameOutcome : std::int32_t {

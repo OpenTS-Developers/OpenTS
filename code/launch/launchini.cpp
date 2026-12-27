@@ -318,12 +318,18 @@ void Launch::INIConfig::To_Network(Launch::Message::Network & network) const
 
 
 /// <summary>
-/// Only use the request if Is_Launchable returns true.
+/// Only use the request if Is_Launchable returns true. A load request always gets the players and
+/// the network, because only the save shows if they are needed.
 /// </summary>
 void Launch::INIConfig::To_Request(Launch::Message::Request & request) const
 {
 	request = Launch::Message::Request();
 	request.Version = Launch::REQUEST_VERSION;
+
+	if (!ReplayFile.empty()) {
+		request.Verb.emplace<Launch::Message::Replay>().File = ReplayFile;
+		return;
+	}
 
 	LaunchType const type = Launch_Type();
 	if (type == LaunchType::Resume) {
@@ -470,8 +476,9 @@ void Launch::INIConfig::To_Request(Launch::Message::Request & request) const
 /// </summary>
 bool Launch::INIConfig::Is_Launchable(std::string & fault) const
 {
+	// A replay has its own settings, so nothing else in the file is used.
 	LaunchType const kind = Launch_Type();
-	if (kind == LaunchType::Resume || kind == LaunchType::Campaign) {
+	if (!ReplayFile.empty() || kind == LaunchType::Resume || kind == LaunchType::Campaign) {
 		return(true);
 	}
 
@@ -647,6 +654,7 @@ void Launch::INIConfig::Read_INI(INIClass const & ini)
 
 	WriteStatistics = ini.Get_Bool(SETTINGS, "WriteStatistics", WriteStatistics);
 	EnableReplayRecording = ini.Get_Bool(SETTINGS, "EnableReplayRecording", EnableReplayRecording);
+	ReplayFile = Read_Text(ini, SETTINGS, "ReplayFile", ReplayFile);
 	GameID = ini.Get_Int(SETTINGS, "GameID", GameID);
 	MapHash = Read_Text(ini, SETTINGS, "MapHash", MapHash);
 
@@ -742,6 +750,9 @@ bool Launch::Read_Picture_INI(INIClass const & ini, std::string const & path, Me
 /// </summary>
 bool Launch::Check_Listed_Players(INIConfig const & players, std::string & fault)
 {
+	if (!players.ReplayFile.empty()) {
+		return(Fault(fault, "%s plays a replay.", players.File.c_str()));
+	}
 	if (players.Launch_Type() == INIConfig::LaunchType::Resume) {
 		return(Fault(fault, "%s loads a saved game.", players.File.c_str()));
 	}

@@ -527,7 +527,7 @@ launch_options:
   - id: launch:launch
     title: Launch request
     syntax: -LAUNCH=<file>
-    description: Starts the game or makes the picture from a launch request, without the menu. The game exits when it ends.
+    description: Starts the game, plays the replay or makes the picture from a launch request, without the menu. The game exits when it ends.
     group: startup
     availability: *all
     sites:
@@ -556,6 +556,22 @@ launch_options:
     availability: *all
     sites:
       - { file: code/launcher.cpp, function: SWITCHES, expression: 'literal:-PICTURE=' }
+  - id: launch:replay
+    title: Replay playback
+    syntax: -REPLAY=<file>
+    description: Plays a replay without the menu. The game exits when it ends.
+    group: startup
+    availability: *all
+    sites:
+      - { file: code/launcher.cpp, function: SWITCHES, expression: 'literal:-REPLAY=' }
+  - id: launch:verify-replay
+    title: Replay verification
+    syntax: -VERIFYREPLAY=<file>
+    description: Checks whether a replay plays out as it was recorded and exits, without opening a window.
+    group: testing
+    availability: *all
+    sites:
+      - { file: code/launcher.cpp, function: SWITCHES, expression: 'literal:-VERIFYREPLAY=' }
   - id: launch:tournament-time
     title: Tournament time limit
     syntax: -TIME=<minutes>
@@ -655,7 +671,7 @@ launch_options:
   - id: launch:console-debug
     title: Console debug output
     syntax: -XC
-    description: Opens the debug console in a Release build. A Debug build opens it without this option, except when it draws a map picture.
+    description: Opens the debug console in a Release build. A Debug build opens it without this option, except when it draws a map picture or verifies a replay.
     group: testing
     availability: *all
     sites:

@@ -80,7 +80,7 @@ files = [
     "hover", "infantry", "infatype", "ion", "ionblast", "isotile", "isotype", "jumpjet", "laser",
     "layer", "levitate", "light", "loco", "logic", "map", "mapgen", "mech", "missile", "mission",
     "object", "objtype", "options", "overlay", "overtype", "ovrlight", "particle", "partsys",
-    "psystype", "ptype", "quarry", "queue", "radio", "reinf", "replayevent", "replayrecorder_game", "revent", "rules", "scenario",
+    "psystype", "ptype", "quarry", "queue", "radio", "reinf", "replayevent", "replayplayback_game", "replayrecorder_game", "revent", "rules", "scenario",
     "scenfile", "script", "side", "smartdeform", "smudge", "smudtype", "special", "statehash", "storage",
     "super", "suprtype", "syncrec", "syncrechook", "syncreport", "taction", "tag", "tagtype",
     "target", "taskforc", "team", "teamtype", "techno", "techtype", "teleport", "terrain",

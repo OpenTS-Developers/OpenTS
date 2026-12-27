@@ -1,7 +1,7 @@
 ---
 format_id: launch-request
 title: Launch request
-summary: A file with which a launcher starts a game, loads a saved game or makes a picture of a map, and the result file that the game writes back.
+summary: A file with which a launcher starts a game, loads a saved game, plays a replay or makes a picture of a map, and the result file that the game writes back.
 kind: file
 source_files:
 - code/launcher.cpp
@@ -9,6 +9,8 @@ source_files:
 - code/launcher_replay.cpp
 - code/replay/replayrecorder.cpp
 - code/replay/replayrecorder_game.cpp
+- code/replay/replayplayback.cpp
+- code/replay/replayplayback_game.cpp
 - code/queue.cpp
 - code/launch/gamelaunch.cpp
 - code/gamedirs.cpp
@@ -27,7 +29,7 @@ related:
   id: stats-dmp
 ---
 
-A launcher or client writes this file and starts the game with [`-LAUNCH=<file>`](/using/command-line/#launch). The game then skips its startup movies and menus, does what the file asks for, and exits. It can start a mission, a skirmish or a multiplayer match, load a saved game, or [draw a map](/formats/picture-ini/) as a PNG picture. If the launcher asks for one, the game also writes a result file.
+A launcher or client writes this file and starts the game with [`-LAUNCH=<file>`](/using/command-line/#launch). The game then skips its startup movies and menus, does what the file asks for, and exits. It can start a mission, a skirmish or a multiplayer match, load a saved game, [play](/formats/launch-request/#replay) or [verify](/formats/launch-request/#verify) a replay, or [draw a map](/formats/picture-ini/) as a PNG picture. If the launcher asks for one, the game also writes a result file.
 
 The older [`spawn.ini`](/formats/spawn-ini/) starts the same types of games and is easier to write, because it is a text file. Use a launch request in new launchers: its file can have any name, and the game can write a result file for it.
 
@@ -35,7 +37,7 @@ The request and the result are messages in the binary encoding of [Protocol Buff
 
 ## Steps
 
-1. Create a `Request` with `version` set to `1` and one of `play`, `load` or `picture`.
+1. Create a `Request` with `version` set to `1` and one of `play`, `load`, `picture`, `replay` or `verify`.
 2. Set `result_path`, and a new `request_id` for each start. The result repeats the `request_id`, so the launcher can recognize an old file.
 3. Write the request to a file, with any name and in any folder. Delete an old file at `result_path`.
 4. Start `Game.exe` with `-LAUNCH=` and the full path of the request. If the path has spaces, put the whole option in quotes: `"-LAUNCH=C:\My Launcher\request.bin"`. The option can have up to 511 bytes, including `-LAUNCH=`.
@@ -46,7 +48,7 @@ Always check the result file and not only the [exit code](/formats/launch-reques
 
 The game reads the request only once, right after it was started. The launcher can delete it when the process has ended.
 
-Only one copy of the game can run at a time, unless it was started with [`-MULTIINSTANCE`](/using/command-line/#multiple-instances). A second copy exits immediately and writes no result file. This doesn't apply to a `picture`, which also works while another copy is running.
+Only one copy of the game can run at a time, unless it was started with [`-MULTIINSTANCE`](/using/command-line/#multiple-instances). A second copy exits immediately and writes no result file. This doesn't apply to `picture` and `verify`, which also work while another copy is running.
 
 ## Examples
 
@@ -158,8 +160,8 @@ All paths are UTF-8, and `/` and `\` both work. "Relative" means that the path h
 
 | Path | Where the game looks for the file |
 | --- | --- |
-| The request in `-LAUNCH=` | A relative path starts at the game's folder |
-| `result_path` and `picture.out_path` | A relative path starts at the user folder |
+| The request in `-LAUNCH=`, `replay.file` and `verify.file` | A relative path starts at the game's folder |
+| `result_path`, `picture.out_path`, `recording.file_out` and `verify.out_path` | A relative path starts at the user folder |
 | `map_path` and `load_screen.image`, only a file name | In the user folder first, then in the game's folder and [all other places](/formats/opents-ini/#the-order-files-are-searched-for-in), including the MIX files |
 | `map_path` and `load_screen.image`, relative with a folder, such as `Maps\mymap.map` | From the game's folder first, then from the data folder and the folders in `SearchPaths`, but not from the user folder |
 | `load.save` | Only a file name, in the folder `Saved Games` of the user folder |
@@ -178,12 +180,13 @@ In these tables, "Required" means that the game refuses the request without the 
 | `play` | [`Play`](/formats/launch-request/#play) | | Starts a new game |
 | `load` | [`Load`](/formats/launch-request/#load) | | Loads a saved game |
 | `picture` | [`Picture`](/formats/launch-request/#picture) | | Makes a picture of a map |
-| `replay`, `verify` | `Replay`, `Verify` | | Always refused in this version |
+| `replay` | [`Replay`](/formats/launch-request/#replay) | | Plays a replay |
+| `verify` | [`Verify`](/formats/launch-request/#verify) | | Checks that a replay plays out as it was recorded |
 | `result_path` | `string` | No result file | Path of the [result file](/formats/launch-request/#result-file) |
 | `request_id` | `string` | Empty in the result | Any text. The game copies it to the result |
 | `channel` | `string` | | Not used by the game |
 
-One of `play`, `load` and `picture` is required, and only one can be set.
+One of `play`, `load`, `picture`, `replay` and `verify` is required, and only one can be set.
 
 ### Play
 
@@ -394,7 +397,7 @@ The game rounds both waiting times down to a multiple of 16. The lowest is 960 a
 
 ### Recording
 
-The game records every new skirmish and multiplayer match as a replay. It doesn't record missions and loaded games.
+The game records every new skirmish and multiplayer match as a replay. It doesn't record missions, loaded games and replays.
 
 | Field | Type | If it is missing | Contents |
 | --- | --- | --- | --- |
@@ -470,6 +473,57 @@ Without `game`, a multiplayer map has only an observer, and no starting units, r
 
 If the map is [drawn as a mission](/formats/picture-ini/#missions), `game` and `view_player` have no effect, and a `shroud` of `1` shows what the player's house has explored.
 
+### Replay
+
+| Field | Type | If it is missing | Contents |
+| --- | --- | --- | --- |
+| `file` | `string` | Required | The replay |
+| `map_path` | `string` | See below | The map, for a replay that doesn't contain it |
+| `watch_player`, `free_view`, `start_frame` | `optional uint32`, `bool`, `uint32` | | Not possible in this version. The request is rejected if one of them is set |
+| `load_screen` | `LoadScreen` | | Not used by the game |
+
+The replay starts at its first frame and shows what the player who recorded it could see. The person watching can scroll, select units and open the options menu, but not give orders, write messages, change the speed, save or load. The game runs at the speed of the recorded match, records nothing and writes no saves.
+
+Only replays from OpenTS with the same data version can be played, and no replays of missions. A replay from another build with this data version is played too. The result then has `different_build`.
+
+The game uses the first of these maps that is the recorded one, with exactly the same content:
+
+1. the map in the replay
+2. `map_path`
+3. the path in the replay, if it is relative and has no `..`
+
+If none of them is the recorded one, it uses the first that exists, and the replay may play out differently.
+
+If the game goes differently than the recorded match, the replay continues, and the result has `unverified`. At the first frame that is different, the game writes an [out-of-sync report](/using/out-of-sync-reports/).
+
+The replay ends after its last frame, or when the recorded player wins, loses or leaves. A replay whose end is missing after a crash plays up to its last complete frame. If the file is damaged further inside, it ends there, and the result has the code `5`.
+
+### Verify
+
+| Field | Type | If it is missing | Contents |
+| --- | --- | --- | --- |
+| `file` | `string` | Required | The replay |
+| `out_path` | `string` | Not saved | While the game plays the replay, it records it again. This is the file for the new recording. An old file is overwritten, but it can't be the replay itself or its map |
+| `map_path` | `string` | As for a `replay` | The map, for a replay that doesn't contain it |
+
+This plays a replay as fast as the computer can and checks that the game plays out as it was recorded. There is no window and no message. The maps are the same as for a `replay`, and so are the replays that can be played.
+
+First, the game checks the seals in the file, which are checksums for blocks of 900 frames. If the start of the match, its orders, its checksums or the defeated players were damaged or changed after the recording, the result has the code `5`. Then it plays the replay and stops at the first of these differences:
+
+| Difference | Result code |
+| --- | --- |
+| The game is different before the first frame | `7` |
+| The checksum of a frame is different | `8` |
+
+At the end, it compares two more things:
+
+| Difference | Result code |
+| --- | --- |
+| An order was carried out here but rejected in the recording, or the other way round | `10` |
+| A seal of the new recording is different | `9` |
+
+A replay whose end is missing is checked up to its last complete frame. If the seals have a version that the game doesn't know, it doesn't compare them. With code `8`, the game also writes an [out-of-sync report](/using/out-of-sync-reports/).
+
 ## Result file
 
 The game tries to delete the file at `result_path` after it has read the request, and writes the new one when it exits. It creates missing folders. It first writes `<result_path>.tmp` and then renames it, so the launcher never sees half a file.
@@ -480,31 +534,37 @@ After a crash, the game writes the file too, unless:
 - its path, including the user folder, is longer than 255 bytes
 - the result is larger than 65,536 bytes without `crash_path`, for example because of a very long `request_id`
 
-Only `-LAUNCH` writes a result file, but not [`-SPAWN`](/using/command-line/#spawn) or the picture options.
+Only `-LAUNCH` writes a result file, but not [`-SPAWN`](/using/command-line/#spawn), the picture options, `-REPLAY` or `-VERIFYREPLAY`.
 
 | Field | Type | Contents |
 | --- | --- | --- |
 | `request_id` | `string` | The text from the request |
 | `code` | `ResultCode` | See [Result codes](/formats/launch-request/#result-codes) |
-| `message` | `string` | The reason in English if `code` isn't `1`. Only the first mistake is in it. It is for people, and the text can change in later versions, so don't let the launcher depend on it |
-| `scenarios` | list of `ScenarioResult` | One entry for each mission or match, in order. Empty for a `picture` |
+| `message` | `string` | The reason in English if `code` isn't `1`. For a `verify` with the code `1`, what was checked. Only the first mistake is in it. It is for people, and the text can change in later versions, so don't let the launcher depend on it |
+| `scenarios` | list of `ScenarioResult` | One entry for each mission or match, in order. Empty for a `picture`, a `replay` and a `verify` |
 | `output_path` | `string` | Full path of the picture after a `picture` that worked |
 | `crash_path` | `string` | Full path of the folder with the [crash report](/using/crash-reports/) after a crash |
-| `statistics_path`, `different_build`, `unverified`, `mismatch_frame` | `string`, `bool`, `bool`, `optional uint32` | Never set in this version |
+| `different_build` | `bool` | The replay was recorded by another build, or with other rules, art or AI files. This can be the reason for a difference |
+| `unverified` | `bool` | Only for a `replay`: the start, a checksum or the result of an order was different, or an order couldn't be carried out |
+| `mismatch_frame` | `optional uint32` | First frame with another checksum. With code `9`, the last frame of the first block that is different. With code `10`, the frame of the first order that is different |
+| `statistics_path` | `string` | Never set in this version |
 
-As usual in proto3, a field with the value `0`, `false` or an empty text isn't in the file. `last_frame` is the exception.
+As usual in proto3, a field with the value `0`, `false` or an empty text isn't in the file. `last_frame` and `mismatch_frame` are the exceptions.
 
 ### Result codes
 
 | `code` | Name | Meaning |
 | --- | --- | --- |
-| `1` | `RESULT_CODE_OK` | The picture was made, or at least one mission or match was started. How it ended is in `scenarios`. If the outcome there is `7`, the match ended before its first frame |
-| `2` | `RESULT_CODE_REFUSED` | The game refused the request and started nothing |
+| `1` | `RESULT_CODE_OK` | The picture was made, the replay was played, the replay to verify plays out as recorded, or at least one mission or match was started. How it ended is in `scenarios`. If the outcome there is `7`, the match ended before its first frame |
+| `2` | `RESULT_CODE_REFUSED` | The game rejected the request and started nothing. Also if this version can't play the replay |
 | `3` | `RESULT_CODE_FAILED` | The request was correct, but something else went wrong: the map or the save couldn't be loaded, the players don't match the save, the network couldn't be opened, the picture couldn't be made, or a folder from `-USERDIR` or [`-DATADIR`](/using/command-line/#data-directory) can't be used |
 | `4` | `RESULT_CODE_CRASHED` | The game crashed |
-| `7` | `RESULT_CODE_START_MISMATCH` | The [loaded games](/systems/reconnect-dialog/#scenarios-dont-match) of the players were different, so the multiplayer match ended before its first frame |
-
-This version never writes the other codes in the schema.
+| `5` | `RESULT_CODE_UNREADABLE` | The replay is missing, isn't a replay or is damaged. For a `verify`, also if it was changed, contains an order that this version can't carry out, or has no checksums |
+| `6` | `RESULT_CODE_MAP_MISSING` | The replay doesn't contain its map, and it wasn't found |
+| `7` | `RESULT_CODE_START_MISMATCH` | For a `verify`, the game was different before the first frame, so the map or the game files aren't the recorded ones. Otherwise, the [loaded games](/systems/reconnect-dialog/#scenarios-dont-match) of the players were different, so the multiplayer match ended before its first frame |
+| `8` | `RESULT_CODE_HASH_MISMATCH` | Only for a `verify`: the checksum of a frame is different |
+| `9` | `RESULT_CODE_SEAL_MISMATCH` | Only for a `verify`: the checksums are the same, but not the seals |
+| `10` | `RESULT_CODE_ORDER_MISMATCH` | Only for a `verify`: the checksums are the same, but an order was only carried out in one of the two games |
 
 ### Missions and matches
 
@@ -540,7 +600,7 @@ A computer that loses its own connection can't tell this from all others being g
 
 If the process has ended without a result file, one of these is the reason:
 
-- The game couldn't open the request, or `result_path` was empty or couldn't be read.
+- The game couldn't open the request, or `result_path` was empty, couldn't be read or was another file from the request.
 - Another copy of the game was running, and `-MULTIINSTANCE` was missing.
 - The command line had [`-?`](/using/command-line/#help) or an unknown letter after `-X`. The game then doesn't read the request.
 - `Language.dll` is missing.
@@ -552,7 +612,7 @@ If the old file is write-protected or open in another program, the game can't de
 
 ## Errors
 
-The game rejects a request with a mistake as a whole. It then starts nothing and changes no settings. With a `result_path`, the reason is only in the result file and the debug log. Without one, the game also shows it in a message box. For a `picture`, or if the command line has one of the picture options, it never opens a message box, and writes the reason to the Command Prompt from which it was started.
+The game rejects a request with a mistake as a whole. It then starts nothing and changes no settings. With a `result_path`, the reason is only in the result file and the debug log. Without one, the game also shows it in a message box. For a `picture` or a `verify`, or if the command line has one of the picture options or [`-VERIFYREPLAY`](/using/command-line/#verify-replay), it never opens a message box, and writes the reason to the Command Prompt from which it was started.
 
 The debug log has these lines:
 
@@ -562,7 +622,7 @@ The debug log has these lines:
 | `[Launch] Launching <map> with session identity <number>.` | The request was accepted, and the game starts the map or the connection. The number is calculated from `game`, so it should be the same on all computers |
 | `[Launch] Resuming <save>.` | A saved game was loaded |
 | `[Launch] Refusing the launch request: <reason>` | The request was rejected |
-| `[Launch] The launch failed: <reason>` | The request was accepted, but the picture couldn't be made, or something went wrong before the game was started |
+| `[Launch] The launch failed: <reason>` | The request was accepted, but the picture couldn't be made, the replay didn't play out as recorded, or something went wrong before the game was started |
 
 These reasons are about the file as a whole:
 
@@ -571,15 +631,16 @@ These reasons are about the file as a whole:
 | `The launch request <file> is missing or can't be read.` | The path in `-LAUNCH=` is wrong, or the file can't be opened. A relative path starts at the game's folder |
 | `The launch request is not a file this version can read.` | The file is damaged, larger than 1,048,576 bytes, not a Protocol Buffers message, or has more than 64 players or peers |
 | `The launch request has version <n>; this version runs version 1.` | `version` is missing or wrong |
-| `The launch request asks for nothing this version can do.` | `play`, `load` and `picture` are all missing |
+| `The launch request asks for nothing this version can do.` | `play`, `load`, `picture`, `replay` and `verify` are all missing |
 | `The launch request has text that is not UTF-8.` | A text field has another encoding, such as Windows-1252 |
-| `-LAUNCH= can't be used together with <option>.` | The command line also has `-SPAWN`, `-PICTUREMAP=`, `-PICTUREOUT=`, `-PICTURE=`, [`-TIME=`](/using/command-line/#tournament-time) or `-SEED` |
+| `result_path is the same file as another file in the request.` | Use a separate file for the result. It would replace the map, the save, the replay or the picture |
+| `-LAUNCH= can't be used together with <option>.` | The command line also has `-SPAWN`, `-PICTUREMAP=`, `-PICTUREOUT=`, `-PICTURE=`, `-REPLAY=`, `-VERIFYREPLAY=`, [`-TIME=`](/using/command-line/#tournament-time) or `-SEED` |
 
 All other command line options work together with `-LAUNCH`, except for `-?` and wrong `-X` options, which [end the game first](/formats/launch-request/#no-result-file).
 
 The rest of the reasons name the field or the player. Players are counted from `0` there. If there are several mistakes, only the first one is reported.
 
-Even with a `result_path`, the player has to close some messages before the game exits. A `picture` shows none of these:
+Even with a `result_path`, the player has to close some messages before the game exits. A `picture` and a `verify` show none of these:
 
 - the map can't be loaded
 - another player doesn't answer
@@ -588,7 +649,7 @@ Even with a `result_path`, the player has to close some messages before the game
 
 ### Exit codes
 
-They are the same with [`-SPAWN`](/using/command-line/#spawn) and the picture options, which write no result file.
+They are the same with [`-SPAWN`](/using/command-line/#spawn), [`-REPLAY`](/using/command-line/#replay), [`-VERIFYREPLAY`](/using/command-line/#verify-replay) and the picture options, which write no result file.
 
 | Exit code | When |
 | --- | --- |
@@ -609,7 +670,7 @@ A program that writes the bytes itself needs the field numbers from the [schema]
 
 - `seed` is a `fixed32` with the wire type 5, and not a varint. `sint32` and `sint64` use the ZigZag encoding.
 - `allies` and `global_flags` can be packed or not.
-- If a field that isn't a list is there twice, the last one is used. Two copies of a message such as `session` aren't merged, unlike in most libraries. The same goes for two of `play`, `load` and `picture`, and for two values in an option.
+- If a field that isn't a list is there twice, the last one is used. Two copies of a message such as `session` aren't merged, unlike in most libraries. The same goes for two of `play`, `load`, `picture`, `replay` and `verify`, and for two values in an option.
 - A field with the wrong wire type is ignored. The old wire types for groups, a field number of `0` or above 536,870,911, a varint of more than 10 bytes or 64 bits, and any length that goes past the end make the whole file unreadable.
 - For a `uint32` or `sint32`, only the lowest 32 bits of the varint are used. Every `bool` except `0` is `true`.
 

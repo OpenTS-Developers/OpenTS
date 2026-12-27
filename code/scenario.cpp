@@ -525,7 +525,7 @@ void Unlock_Scenario_Input(void)
 /// </summary>
 bool Wait_For_Players_To_Load(void)
 {
-	if (Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH) {
+	if (!Session.Is_Connected()) {
 		return(true);
 	}
 
@@ -1144,7 +1144,7 @@ void Clear_Scenario(void)
  *=============================================================================================*/
 void Do_Win(void)
 {
-	if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH) {
+	if (Session.Is_Connected()) {
 		Wait_For_End_Of_Queue();
 	}
 
@@ -1304,7 +1304,7 @@ void Do_Win(void)
  *=============================================================================================*/
 void Do_Lose(void)
 {
-	if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH) {
+	if (Session.Is_Connected()) {
 		Wait_For_End_Of_Queue();
 	}
 
@@ -1482,6 +1482,29 @@ static int Load_Held_Scenario_File(CCINIClass & ini, char const * name, bool wit
 }
 
 
+/// <summary>
+/// Returns false if the file is missing or empty.
+/// </summary>
+bool Read_Map_File(char const * name, std::vector<char> & bytes)
+{
+	bytes.clear();
+
+	CCFileClass file(name);
+	if (!file.Is_Available() || !file.Open(FileClass::READ)) {
+		return(false);
+	}
+
+	int const size = file.Size();
+	if (size > 0) {
+		bytes.resize(size);
+		int const read = file.Read(bytes.data(), size);
+		bytes.resize(read > 0 ? read : 0);
+	}
+	file.Close();
+	return(!bytes.empty());
+}
+
+
 // Keeps the file in Scen->SourceFile. Later loads of the same scenario use that copy.
 static int Load_Scenario_File(CCINIClass & ini, char const * name, bool withdigest)
 {
@@ -1489,28 +1512,15 @@ static int Load_Scenario_File(CCINIClass & ini, char const * name, bool withdige
 		return(Load_Held_Scenario_File(ini, name, withdigest));
 	}
 
-	CCFileClass file(name);
-	if (!file.Is_Available() || !file.Open(FileClass::READ)) {
-		DebugString("Load_Scenario_File - %s is not available\n", name);
-		return(0);
-	}
-
 	std::vector<char> bytes;
-	int size = file.Size();
-	if (size > 0) {
-		bytes.resize(size);
-		int read = file.Read(bytes.data(), size);
-		bytes.resize(read > 0 ? read : 0);
-	}
-	file.Close();
-
-	if (bytes.empty()) {
+	if (!Read_Map_File(name, bytes)) {
+		DebugString("Load_Scenario_File - %s is not available\n", name);
 		return(0);
 	}
 	DebugString("Load_Scenario_File - %s read from the file (%d bytes)\n", name, (int)bytes.size());
 
 	BufferStraw straw(bytes.data(), (int)bytes.size());
-	int result = ini.Load(straw, withdigest, false, file.File_Name());
+	int result = ini.Load(straw, withdigest, false, name);
 	if (result != 0) {
 		Scen->SourceFile.Assign(name, std::move(bytes));
 	}

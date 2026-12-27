@@ -336,6 +336,7 @@ EnumEntry const LAUNCH_ENUMS[] = {
 	{ "ResultCode", "RESULT_CODE_START_MISMATCH", int(Launch::ResultCode::START_MISMATCH) },
 	{ "ResultCode", "RESULT_CODE_HASH_MISMATCH", int(Launch::ResultCode::HASH_MISMATCH) },
 	{ "ResultCode", "RESULT_CODE_SEAL_MISMATCH", int(Launch::ResultCode::SEAL_MISMATCH) },
+	{ "ResultCode", "RESULT_CODE_ORDER_MISMATCH", int(Launch::ResultCode::ORDER_MISMATCH) },
 	{ "GameOutcome", "GAME_OUTCOME_UNKNOWN", int(Launch::GameOutcome::UNKNOWN) },
 	{ "GameOutcome", "GAME_OUTCOME_WON", int(Launch::GameOutcome::WON) },
 	{ "GameOutcome", "GAME_OUTCOME_LOST", int(Launch::GameOutcome::LOST) },

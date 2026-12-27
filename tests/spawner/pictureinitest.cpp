@@ -172,4 +172,7 @@ TEST_CASE("invalid listed players are rejected with the section and key at fault
 
 	CHECK(Players_Fault("[Picture]\nMap=A.MAP\nOutput=a.png\nSeats=Listed\n"
 		"[Settings]\nLoadSaveGame=Yes\nSaveGameName=SAVEGAME.001\n") == "listed.ini loads a saved game.");
+
+	CHECK(Players_Fault("[Picture]\nMap=A.MAP\nOutput=a.png\nSeats=Listed\n"
+		"[Settings]\nReplayFile=a.cncr\n") == "listed.ini plays a replay.");
 }

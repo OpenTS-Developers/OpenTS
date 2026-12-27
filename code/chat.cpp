@@ -77,7 +77,7 @@ bool Chat_Reaches(HouseClass const * from, HouseClass const * to, ChatScopeType 
 /// <param name="house">Only needed for ChatScopeType::Player.</param>
 bool Chat_Begin(ChatScopeType scope, int house)
 {
-	if (!Session.Is_Network_Game()) {
+	if (!Session.Is_Connected()) {
 		return(false);
 	}
 	if (Session.Messages.Is_Edit() || !Chat_Can_Open(scope)) {

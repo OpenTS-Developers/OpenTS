@@ -1828,3 +1828,22 @@ TEST_CASE("reading SPAWN.INI makes a request even if the settings are wrong")
 	CHECK(fault == "SPAWN.INI [Settings] AIPlayers: 9 is outside 0 to 7, the free seats.");
 	CHECK(config.AIPlayers == 9);
 }
+
+
+TEST_CASE("a launch file that names a replay asks for that replay and nothing else")
+{
+	char const replay[] = "[Settings]\nReplayFile=Replays\\game.cncr\nLoadSaveGame=Yes\nSaveGameName=SAVEGAME.001\n";
+	Launch::INIConfig config = Read(replay, sizeof(replay) - 1);
+	CHECK(config.ReplayFile == "Replays\\game.cncr");
+
+	Launch::Message::Request request;
+	config.To_Request(request);
+	Launch::Message::Replay const * asked = std::get_if<Launch::Message::Replay>(&request.Verb);
+	REQUIRE_MESSAGE(asked != nullptr, "a replay is played even when the file also asks for a saved game");
+	CHECK(asked->File == "Replays\\game.cncr");
+	CHECK(asked->MapPath.empty());
+	CHECK(!asked->WatchPlayer);
+
+	char const silent[] = "[Settings]\n";
+	CHECK(Read(silent, sizeof(silent) - 1).ReplayFile.empty());
+}

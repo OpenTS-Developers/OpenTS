@@ -152,6 +152,9 @@ class Launch::INIConfig
 
 		bool EnableReplayRecording = true;
 
+		// If this is set, the game settings in the file are ignored.
+		std::string ReplayFile;
+
 		// Players, then the AI, then empty slots. The index is the number of the house.
 		std::array<SlotType, SLOT_COUNT> Slots;
 		int HumanCount = 0;

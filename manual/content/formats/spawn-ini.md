@@ -1,7 +1,7 @@
 ---
 format_id: spawn-ini
 title: Client launch file
-summary: Contains the settings with which a client starts a skirmish, multiplayer match, mission or saved game.
+summary: Contains the settings with which a client starts a skirmish, multiplayer match, mission, saved game or replay.
 kind: file
 source_files:
 - code/launch/launchini.cpp
@@ -18,7 +18,7 @@ related:
   id: launch:spawn
 ---
 
-A client writes `spawn.ini` and starts the game with [`-SPAWN`](/using/command-line/#spawn). The game then skips the menu. Depending on the file, it starts a skirmish, a multiplayer match, a campaign mission or a saved game. When it is over, the program ends.
+A client writes `spawn.ini` and starts the game with [`-SPAWN`](/using/command-line/#spawn). The game then skips the menu. Depending on the file, it starts a skirmish, a multiplayer match, a campaign mission, a saved game or a replay. When it is over, the program ends.
 
 New clients can use a [launch request](/formats/launch-request/) instead, which can also return a result file. Use `spawn.ini` if the client already writes it, or if a file that can be read and edited as text is more important.
 
@@ -106,12 +106,14 @@ These keys in `[Settings]` determine what the game starts:
 | `LoadSaveGame` | yes/no | `no` | Loads a [saved game](#resuming-a-saved-game) |
 | `SaveGameName` | file name | none | The saved game, needed with `LoadSaveGame=yes` |
 | `IsSinglePlayer` | yes/no | `no` | Starts a [campaign mission](#campaign-missions) |
-| `Scenario` | file name, up to 259 bytes | `spawnmap.ini` | The map or mission. Not used for saved games |
+| `Scenario` | file name, up to 259 bytes | `spawnmap.ini` | The map or mission. Not used for saved games and replays |
+| `ReplayFile` | file name or path | none | Plays this [replay](#replays) |
 
 The first line that applies decides the type:
 
 | Condition | Type |
 | --- | --- |
+| `ReplayFile` is set | Replay. All other settings are ignored |
 | `LoadSaveGame=yes` | Saved game. The save contains what kind of game it is |
 | `IsSinglePlayer=yes` | Campaign mission |
 | More than one human player, observers included | Multiplayer match |
@@ -580,7 +582,16 @@ To record nothing, set this key in `[Settings]`:
 | --- | --- | --- | --- |
 | `EnableReplayRecording` | yes/no | `yes` | Records the match |
 
-Missions, loaded games and matches with [`-TIME`](/using/command-line/#tournament-time) are never recorded. The [launch request](/formats/launch-request/#recording) has more settings for replays, and explains when they contain the map.
+Missions, loaded games, replays and matches with [`-TIME`](/using/command-line/#tournament-time) are never recorded. The [launch request](/formats/launch-request/#recording) has more settings for replays, and explains when they contain the map.
+
+To play a replay, set `ReplayFile` in `[Settings]`. A relative path starts at the game's folder:
+
+```ini title="spawn.ini"
+[Settings]
+ReplayFile=Replays\2026-11-21 18-05-09 Tread Lightly.cncr
+```
+
+This does the same as a [`replay` request](/formats/launch-request/#replay) with this `file`. The page about launch requests explains which replays work and where the game finds the map.
 
 ## Errors
 
@@ -588,7 +599,7 @@ If the game refuses a setting in `spawn.ini`, it shows a message with the first 
 
 The [exit code](/formats/launch-request/#exit-codes) is then `1`. It is also `1` if the map or the save couldn't be loaded, or if the match ended before the first frame because the players had loaded different games. After a match, it is `0`. A client that needs to know the reason can read the log, or use a [launch request](/formats/launch-request/) with a result file.
 
-`-SPAWN` doesn't work together with [`-LAUNCH`](/using/command-line/#launch) or the options for [map pictures](/formats/picture-ini/). The game then exits without reading `spawn.ini`.
+`-SPAWN` doesn't work together with [`-LAUNCH`](/using/command-line/#launch), [`-REPLAY`](/using/command-line/#replay), [`-VERIFYREPLAY`](/using/command-line/#verify-replay) or the options for [map pictures](/formats/picture-ini/). The game then exits without reading `spawn.ini`.
 
 Most messages begin with the section and the key: `SPAWN.INI [Other1] Side: `. **Players are counted from `0` in color order.** In the tables, `N` stands for a number, and `X` for a name or address.
 

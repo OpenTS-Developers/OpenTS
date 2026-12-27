@@ -185,6 +185,7 @@ class Launch::Machine
 		// These two don't come from the request. Standalone means that all players are on this
 		// computer.
 		bool Standalone = false;
+		bool Playback = false;
 };
 
 
@@ -199,6 +200,7 @@ namespace Launch
 	bool Can_Play_Setup(Game const & game, Machine const & machine, std::string & fault);
 	bool Set_Up_Picture(Message::Picture const & picture, bool campaign_map, Game::LimitsType const & limits, Game & game, Machine & machine, std::string & fault, FaultSite * site = nullptr);
 	bool Is_Headless(Message::Request const & request);
+	bool From_Recording(Message::Game const & recorded, std::optional<std::uint32_t> recorder, Message::Game & request, int & local, std::string & fault);
 	int Exit_Code_Of(ResultCode code);
 
 	// The values of a player after the game has replaced the random ones.

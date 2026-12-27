@@ -93,6 +93,7 @@
 #include "partsys.h"
 #include "psystype.h"
 #include "ptype.h"
+#include "replay/replayplayback.h"
 #include "replay/replayrecorder.h"
 #include "rules.h"
 #include "savemgr.h"
@@ -325,7 +326,8 @@ static int Execute_DoList(int max_houses, HousesType base_house,
 	ConnManClass *net, CDTimerClass<FrameTimerClass> *skip_crc,
 //	ConnManClass *net, TCountDownTimerClass *skip_crc,
 	FrameSyncStruct *their);
-static void Execute_Queued_Event(EventClass & event, HousesType house, ConnManClass * net);
+static void Queue_AI_Playback(void);
+static bool Execute_Queued_Event(EventClass & event, HousesType house, ConnManClass * net, std::optional<bool> outcome = std::nullopt);
 static void Clean_DoList(ConnManClass *net);
 
 //...........................................................................
@@ -420,6 +422,12 @@ bool Queue_Mission(TargetClass whom, MissionType mission, TargetClass & target, 
  *=========================================================================*/
 bool Queue_Exit(void)
 {
+	// A replay ignores new events, so end the game directly.
+	if (Session.Is_Replay()) {
+		PlayerAborts = true;
+		return(true);
+	}
+
 	OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::EXIT));
 	return(true);
 
@@ -443,6 +451,12 @@ bool Queue_Exit(void)
  *=========================================================================*/
 void Queue_AI(void)
 {
+	// A replay has no connections, and its events come from the file.
+	if (ReplayPlayback.Is_Active()) {
+		Queue_AI_Playback();
+		return;
+	}
+
 	if (Frame >= 0 && Session.CommProtocol == COMM_PROTOCOL_MULTI_E_COMP
 		&& Session.Is_Network_Game()) {
 		Session.Advance_Network_Timing(static_cast<unsigned int>(Frame));
@@ -519,6 +533,38 @@ static void Queue_AI_Normal(void)
 	Clean_DoList(NULL);
 
 }	/* end of Queue_AI_Normal */
+
+
+// Executes the recorded events of this frame. Those that were given on this computer are discarded.
+static void Queue_AI_Playback(void)
+{
+	Compute_Game_CRC();
+
+	// -DESYNCTEST= causes a mismatch on purpose.
+	if (Session.ForceDesyncFrame >= 1 && Frame >= Session.ForceDesyncFrame) {
+		Session.ForceDesyncFrame = -1;
+		GameCRC ^= 0x5A5A5A5Au;
+		DebugString("Forcing a checksum mismatch on frame %d for out-of-sync testing\n", Frame);
+	}
+
+	Store_Game_CRC();
+
+	OutList.clear();
+
+	if (!ReplayPlayback.Check_Hash(GameCRC)) {
+		DebugString("[Replay] Frame %d: the checksum is %08x, but it is %08x in the recording.\n", Frame, GameCRC, ReplayPlayback.Differences().RecordedHash);
+		Report_Out_Of_Sync(NULL, 0, CRC, ARRAY_SIZE(CRC));
+	}
+
+	EventClass event;
+	std::optional<bool> outcome;
+	while (ReplayPlayback.Get_Next_Event(event, outcome)) {
+		bool const ran = Execute_Queued_Event(event, (HousesType)event.ID, NULL, outcome);
+		if (!ReplayPlayback.Check_Event_Result(ran)) {
+			DebugString("[Replay] Frame %d: %s from house %d was %s in the recording and %s in playback.\n", Frame, EventClass::EventNames[event.Type], event.ID, ran ? "rejected" : "executed", ran ? "executed" : "rejected");
+		}
+	}
+}
 
 
 /***************************************************************************
@@ -3027,7 +3073,8 @@ static int Add_Compressed_Events(void *buf, int bufsize, int frame_delay,
 }	// end of Add_Compressed_Events
 
 
-static void Execute_Queued_Event(EventClass & event, HousesType house, ConnManClass * net)
+// If outcome is set, the event isn't executed. false means that the recorded game rejected it.
+static bool Execute_Queued_Event(EventClass & event, HousesType house, ConnManClass * net, std::optional<bool> outcome)
 {
 	bool accepted = true;
 	if (event.Type != EventClass::FRAMEINFO) {
@@ -3090,7 +3137,7 @@ static void Execute_Queued_Event(EventClass & event, HousesType house, ConnManCl
 
 		if (event.ID == PlayerPtr->HeapID) {
 			Sync_Record_Event(event, SYNC_EVENT_EXECUTED);
-			accepted = event.Execute();
+			accepted = outcome ? *outcome : event.Execute();
 		} else if (event.Type==EventClass::EXIT) {
 		//............................................................
 		// If this EXIT event isn't from myself, destroy the connection
@@ -3114,7 +3161,7 @@ static void Execute_Queued_Event(EventClass & event, HousesType house, ConnManCl
 	//...............................................................
 	else {
 		Sync_Record_Event(event, SYNC_EVENT_EXECUTED);
-		accepted = event.Execute();
+		accepted = outcome ? *outcome : event.Execute();
 	}
 
 	if (event.Type != EventClass::FRAMEINFO) {
@@ -3125,6 +3172,7 @@ static void Execute_Queued_Event(EventClass & event, HousesType house, ConnManCl
 	// Mark this event as executed.
 	//...............................................................
 	event.IsExecuted = 1;
+	return(accepted);
 }
 
 

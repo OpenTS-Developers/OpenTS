@@ -53,6 +53,7 @@
 #include "rules.h"
 #include "savestream.h"
 #include "sdl/sdlwindow.h"
+#include "session.h"
 #include "suprtype.h"
 #include "surface.h"
 #include "tactical.h"
@@ -215,7 +216,7 @@ ActionType ScrollClass::What_Action(Cell const & cell, ObjectClass * object, boo
 	**	If there is a currently selected object, then the action to perform if
 	**	the left mouse button were clicked must be determined.
 	*/
-	if (CurrentObject.Count()) {
+	if (CurrentObject.Count() && !Session.Is_Replay()) {
 		if (object != NULL) {
 			action = Best_Selected_Object()->What_Action(object);
 		} else {
@@ -325,6 +326,11 @@ ActionType ScrollClass::What_Action(Cell const & cell, ObjectClass * object, boo
 		if (Map.PendingObject != NULL) {
 			action = ACTION_NONE;
 		}
+	}
+
+	// In a replay, the player can only select units.
+	if (Session.Is_Replay() && action != ACTION_SELECT) {
+		action = ACTION_NONE;
 	}
 
 	return(action);

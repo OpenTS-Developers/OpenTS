@@ -8,6 +8,8 @@
  ******************************************************************************/
 
 #pragma once
+
+#include "launch/gamelaunch.h"
 #include "replay/replaymessages.h"
 #include "replay/replayreader.h"
 
@@ -15,7 +17,10 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <string>
 #include <vector>
+
+class EventClass;
 class FileClass;
 
 namespace Replay
@@ -53,20 +58,29 @@ namespace Replay
 }
 
 
-// Plays a replay. Call Open, set up the game and start it, and then call Begin_Frame before each
-// frame.
+// Plays a replay. Call Open, set up and start the game, call Start, and then call Begin_Frame before
+// each frame. The functions that need the running game are in replayplayback_game.cpp, so that the
+// tests can use the others.
 class ReplayPlaybackClass
 {
 	public:
-		Replay::OpenResult Open(std::unique_ptr<FileClass> file);
+		// Map is the content of the file. Machine.MapPath is only its name.
+		struct SetupType {
+			Launch::Game Game;
+			Launch::Machine Machine;
+			std::vector<char> Map;
+		};
+
+		bool Open(std::string const & file, std::string const & map_path, Launch::Game::LimitsType const & limits, SetupType & setup, Launch::ResultCode & code, std::string & message);
 		void Close(void);
 		bool Is_Active(void) const { return(Input != nullptr); }
-		bool Start(Replay::Message::StartState const & current_state, Replay::Message::BuildIdentity const & current_build);
+
+		bool Start(void);
 
 		bool Begin_Frame(int frame);
 		int Get_Frame_Rate(int fallback) const;
 		bool Check_Hash(unsigned int hash);
-		Replay::Message::Event const * Get_Next_Event(void);
+		bool Get_Next_Event(EventClass & event, std::optional<bool> & outcome);
 		bool Check_Event_Result(bool ran);
 
 		// Call these before Close.
@@ -84,8 +98,15 @@ class ReplayPlaybackClass
 		Replay::SealReport Verify_Seals(void) { return(Replay::Verify_Seals(*Input)); }
 		Replay::SealsType Read_Seals(void) { return(Replay::Read_Seals(*Input)); }
 
+		// The functions above with the same names call these. The tests call these directly, because
+		// they have no running game.
+		Replay::OpenResult Open(std::unique_ptr<FileClass> file);
+		bool Start(Replay::Message::StartState const & current_state, Replay::Message::BuildIdentity const & current_build);
+		Replay::Message::Event const * Get_Next_Event(void);
+
 	private:
 		Replay::OpenResult Read_Start(void);
+		bool Choose_Map(std::string const & map_path, SetupType & setup, std::string & tried) const;
 		bool Read_Next(void);
 
 		std::unique_ptr<FileClass> File;
@@ -102,6 +123,7 @@ class ReplayPlaybackClass
 		std::optional<std::uint32_t> CurrentFrame;
 		Replay::Message::Frame Current;		// Empty if the frame has no record.
 		std::size_t EventsRead = 0;			// The number of events of Current that have been read.
+		std::unique_ptr<char[]> EventData;	// Only set if running the event doesn't free its data.
 		std::optional<std::uint32_t> LastRecord;
 		std::uint32_t FrameMicros = 0;
 
@@ -109,3 +131,5 @@ class ReplayPlaybackClass
 		Replay::DifferenceType Found;
 		std::size_t Checked = 0;
 };
+
+extern ReplayPlaybackClass ReplayPlayback;

@@ -50,6 +50,7 @@ bool Campaign_Available(CampaignClass * campaign);
 
 void Prepare_Theater_Roster(void);
 void Prepare_Side_Roster(void);
+void Reset_Match_State(void);
 
 void Delete_All_Objects(void);
 

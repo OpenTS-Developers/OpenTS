@@ -28,8 +28,7 @@ void UI_Abort_State(UIAbortState & state)
 	if (Session.Type != GAME_NORMAL) {
 		state.RestartCaption = Fetch_String(TXT_SURRENDER);
 		if (PlayerPtr != NULL) {
-			state.RestartEnabled = !(PlayerPtr->IsDefeated || PlayerPtr->IsToWin
-				|| PlayerPtr->IsToLose || PlayerPtr->IsToDie);
+			state.RestartEnabled = !Session.Is_Replay() && !(PlayerPtr->IsDefeated || PlayerPtr->IsToWin || PlayerPtr->IsToLose || PlayerPtr->IsToDie);
 		}
 	} else {
 		state.RestartCaption = "Restart";

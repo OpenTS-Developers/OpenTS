@@ -2316,8 +2316,8 @@ launch_options:
   route_id: launch
   kind: launch
   title: Launch request
-  description: Starts the game or makes the picture from a launch request, without the menu. The game
-    exits when it ends.
+  description: Starts the game, plays the replay or makes the picture from a launch request, without the
+    menu. The game exits when it ends.
   group: startup
   availability: *id001
   syntax: -LAUNCH=<file>
@@ -2356,6 +2356,28 @@ launch_options:
   group: map-picture
   availability: *id001
   syntax: -PICTURE=<file>
+  _provenance:
+    source: code/launcher.cpp
+    guard: null
+- id: launch:replay
+  route_id: replay
+  kind: launch
+  title: Replay playback
+  description: Plays a replay without the menu. The game exits when it ends.
+  group: startup
+  availability: *id001
+  syntax: -REPLAY=<file>
+  _provenance:
+    source: code/launcher.cpp
+    guard: null
+- id: launch:verify-replay
+  route_id: verify-replay
+  kind: launch
+  title: Replay verification
+  description: Checks whether a replay plays out as it was recorded and exits, without opening a window.
+  group: testing
+  availability: *id001
+  syntax: -VERIFYREPLAY=<file>
   _provenance:
     source: code/launcher.cpp
     guard: null
@@ -2497,7 +2519,7 @@ launch_options:
   kind: launch
   title: Console debug output
   description: Opens the debug console in a Release build. A Debug build opens it without this option,
-    except when it draws a map picture.
+    except when it draws a map picture or verifies a replay.
   group: testing
   availability: *id001
   syntax: -XC

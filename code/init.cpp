@@ -616,6 +616,17 @@ void Prepare_Side_Roster(void)
 
 
 /// <summary>
+/// Call this before every new game.
+/// </summary>
+void Reset_Match_State(void)
+{
+	SaveManager.Reset_Multiplayer_Save_State();
+	EventClass::Reset_Announcements();
+	Session.Reset_Departures();
+}
+
+
+/// <summary>
 /// The campaigns of the base game aren't available while an addon is enabled.
 /// </summary>
 bool Campaign_Available(CampaignClass * campaign)
@@ -1119,9 +1130,7 @@ restart:
 	**	Don't carry stray keystrokes into game.
 	*/
 	Keyboard->Clear();
-	SaveManager.Reset_Multiplayer_Save_State();
-	EventClass::Reset_Announcements();
-	Session.Reset_Departures();
+	Reset_Match_State();
 
 	/*
 	**	Initialize the random number generator(s)
@@ -1205,7 +1214,8 @@ restart:
 	DebugString("IsTGrowth = %d\n", Special.IsTGrowth);
 	DebugString("IsTSpread = %d\n", Special.IsTSpread);
 
-	if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH) {
+	// A replay has no connections, and this would delete the saves of the last match.
+	if (Session.Is_Connected()) {
 		Session.Create_Connections();
 		Launcher.Announce_Master();
 		SaveManager.Multiplayer_Saves_Begin_Match(gameloaded || Session.LoadGame);
@@ -4777,7 +4787,7 @@ class RepeatLastAircraftCommandClass : public CommandClass
 
 static bool Quick_Save_Allowed(void)
 {
-	if (!ScenarioActive || Scen->IsInputLocked) {
+	if (!ScenarioActive || Scen->IsInputLocked || Session.Is_Replay()) {
 		return(false);
 	}
 	if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH) {

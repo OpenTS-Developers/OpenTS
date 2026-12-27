@@ -1,6 +1,6 @@
 # The replay format layer
 
-`code/replay/` writes and reads replay files in the format that [REPLAY-FORMAT.md](REPLAY-FORMAT.md) defines. The game records its matches with it, but does not play replays yet. The sections below give the behavior of each part and the decisions that the format leaves to an implementation. The format and the meaning of every field are in the specification.
+`code/replay/` writes and reads replay files in the format that [REPLAY-FORMAT.md](REPLAY-FORMAT.md) defines. The game uses it to record matches and to play replays. The sections below give the behavior of each part and the decisions that the format leaves to an implementation. The format and the meaning of every field are in the specification.
 
 ## Files
 
@@ -20,9 +20,10 @@ These files in the same folder use the rest of the engine and are not part of th
 | File | Content |
 | --- | --- |
 | `replayrecorder_game.cpp` | The functions of `ReplayRecorderClass` that need the running game, for example to store its players, events and defeated houses |
-| `_replayrecorder.cpp` | The object that the game uses, `ReplayRecorder` |
+| `replayplayback_game.cpp` | The functions of `ReplayPlaybackClass` that need the running game. They find the map of a replay, prepare its game, and turn the recorded events into events of the engine |
+| `_replayrecorder.cpp`, `_replayplayback.cpp` | The objects that the game uses, `ReplayRecorder` and `ReplayPlayback` |
 
-`code/launcher_replay.cpp` decides which matches are recorded, and to which file.
+`code/launcher_replay.cpp` decides which matches are recorded, and to which file. It starts and verifies replays, and writes the result of a playback.
 
 The layer uses these files outside `code/replay/`, which the launch interface also uses:
 
@@ -39,13 +40,14 @@ The files of the layer use no engine types. Besides the standard library, they u
 
 ## One frame
 
-`Main_Loop` does this for each frame:
+`Main_Loop` does this for each frame. When a replay is verified, only steps 2 to 4 run, without input, drawing or a frame rate limit.
 
-1. Before the first frame, `Launcher.Start_Recording` starts the recording.
-2. `ReplayRecorder.Begin_Frame` writes the record of the previous frame and starts a new one.
-3. `Queue_AI` calls `Record_Hash` and `Record_Defeats`, and `Record_Event` for each event before it is executed. After the event, it calls `Record_Event_Result`.
+1. Before the first frame, `Launcher.Start_Recording` starts the recording. In a replay, `Launcher.Start_Playback` compares the start state.
+2. In a replay, `ReplayPlayback.Begin_Frame` reads the record of the frame. If it returns false, the replay is over and the game ends.
+3. `ReplayRecorder.Begin_Frame` writes the record of the previous frame and starts a new one.
+4. `Queue_AI` calls `Record_Hash` and `Record_Defeats`, and `Record_Event` for each event before it is executed. After the event, it calls `Record_Event_Result`. In a replay, it calls `Check_Hash`, gets the events from `Get_Next_Event`, and calls `Check_Event_Result` after each one.
 
-When the scenario ends, `Launcher.Finish_Recording` finishes the recording.
+When the scenario ends, `Launcher.Finish_Recording` finishes the recording. `Launcher.Finish_Playback` stores the result of a playback and closes the replay.
 
 ## Messages
 

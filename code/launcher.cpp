@@ -30,6 +30,7 @@
 #include "mappicture.h"
 #include "msgbox.h"
 #include "rawfile.h"
+#include "replay/replayplayback.h"
 #include "scenario.h"
 #include "session.h"
 
@@ -65,6 +66,8 @@ constexpr SwitchInfo SWITCHES[] = {
 	{ "-PICTURE=", true, true },
 	{ "-PICTUREMAP=", true, true },
 	{ "-PICTUREOUT=", true, true },
+	{ "-REPLAY=", true, false },
+	{ "-VERIFYREPLAY=", true, true },
 	{ "-TIME=", false, false },
 	{ "-SEED", false, false },
 };
@@ -77,6 +80,33 @@ std::string Absolute_Path(std::string const & path)
 	std::error_code error;
 	std::filesystem::path const absolute = std::filesystem::absolute(path, error);
 	return(error ? path : absolute.string());
+}
+
+
+// Does the request read or write this file? A relative path can start at the game's folder or at the
+// user folder.
+bool Uses_File(Launch::Message::Request const & request, std::string const & path)
+{
+	auto same = [&](std::string const & file) {
+		return(!file.empty() && (Is_Same_File(file, path) || Is_Same_File(Launcher_File_Name(file.c_str()), path)));
+	};
+
+	if (auto play = std::get_if<Launch::Message::Play>(&request.Verb)) {
+		return(same(play->MapPath) || same(play->Recording.FileOut));
+	}
+	if (auto load = std::get_if<Launch::Message::Load>(&request.Verb)) {
+		return(same(Saved_Game_Name(load->Save.c_str())));
+	}
+	if (auto picture = std::get_if<Launch::Message::Picture>(&request.Verb)) {
+		return(same(picture->MapPath) || same(picture->OutPath));
+	}
+	if (auto replay = std::get_if<Launch::Message::Replay>(&request.Verb)) {
+		return(same(replay->File) || same(replay->MapPath));
+	}
+	if (auto verify = std::get_if<Launch::Message::Verify>(&request.Verb)) {
+		return(same(verify->File) || same(verify->OutPath) || same(verify->MapPath));
+	}
+	return(false);
 }
 
 
@@ -267,6 +297,8 @@ void LauncherClass::Set_Missing_Result_Code(void)
 	if (!IsStarted) {
 		Result.Code = Launch::ResultCode::FAILED;
 		Result.Message = "The game stopped before it set up the launch.";
+	} else if (ReplayPlayback.Is_Active()) {
+		Finish_Playback();
 	} else if (Result.Scenarios.empty()) {
 		Result.Code = Launch::ResultCode::FAILED;
 		Result.Message = "The game ended before its scenario started.";
@@ -280,17 +312,17 @@ void LauncherClass::Set_Missing_Result_Code(void)
 
 
 /// <summary>
-/// True if a match or a saved game starts instead of the menu. Call Read_Request
+/// True if a match, a saved game or a replay starts instead of the menu. Call Read_Request
 /// and Read_Spawn_INI first.
 /// </summary>
 bool LauncherClass::Is_Game_Requested(void) const
 {
-	return(std::holds_alternative<Launch::Message::Play>(Request.Verb) || std::holds_alternative<Launch::Message::Load>(Request.Verb));
+	return(std::holds_alternative<Launch::Message::Play>(Request.Verb) || std::holds_alternative<Launch::Message::Load>(Request.Verb) || std::holds_alternative<Launch::Message::Replay>(Request.Verb));
 }
 
 
 /// <summary>
-/// Unlike Is_Game_Requested, this is also true for headless runs.
+/// Unlike Is_Game_Requested, this is also true for map pictures and -VERIFYREPLAY=.
 /// </summary>
 bool LauncherClass::Replaces_Menu(void) const
 {
@@ -314,7 +346,8 @@ bool LauncherClass::Is_From_Spawn_INI(void) const
 
 
 /// <summary>
-/// Calculated from the settings of the game, so it is the same for all players. 0 for saved games.
+/// Calculated from the settings of the game, so it is the same for all players. 0 for saved games
+/// and replays.
 /// </summary>
 int LauncherClass::Session_Identity(void) const
 {
@@ -350,7 +383,8 @@ bool LauncherClass::Parse_Switch(char const * argument)
 }
 
 
-// Even if this returns false, the request ID and the result path are set if the file has them.
+// Even if this returns false, the request ID and the result path are set if the file has them and
+// the path can be used.
 bool LauncherClass::Read_Launch_File(std::string & fault)
 {
 	std::string const path = Switch_Value(LaunchSwitch::LAUNCH);
@@ -367,14 +401,20 @@ bool LauncherClass::Read_Launch_File(std::string & fault)
 
 	Launch::RequestFault const request_fault = Launch::Decode_Request(bytes, Request);
 	Result.RequestId = Request.RequestId;
-	if (!Request.ResultPath.empty()) {
-		ResultPath = Launcher_File_Name(Request.ResultPath.c_str());
-		DeleteFileA(ResultPath.c_str());
-	}
 
 	// Do this first, so that errors don't open a dialog.
 	if (Launch::Is_Headless(Request)) {
 		Headless::Enter();
+	}
+
+	if (!Request.ResultPath.empty()) {
+		std::string const result_path = Launcher_File_Name(Request.ResultPath.c_str());
+		if (Uses_File(Request, result_path)) {
+			fault = "result_path is the same file as another file in the request.";
+			return(false);
+		}
+		ResultPath = result_path;
+		DeleteFileA(ResultPath.c_str());
 	}
 
 	return(Launch::Can_Run_Request(request_fault, Request, fault));
@@ -385,16 +425,21 @@ bool LauncherClass::Read_Launch_File(std::string & fault)
 bool LauncherClass::Make_Request(LaunchSwitch launch_switch, std::string & fault)
 {
 	Request.Version = Launch::REQUEST_VERSION;
-
-	Launch::Message::Picture & picture = Request.Verb.emplace<Launch::Message::Picture>();
-	if (launch_switch == LaunchSwitch::PICTURE) {
-		if (!Read_Picture_INI(Switch_Value(LaunchSwitch::PICTURE), picture, fault)) {
-			return(false);
-		}
+	if (launch_switch == LaunchSwitch::REPLAY) {
+		Request.Verb.emplace<Launch::Message::Replay>().File = Switch_Value(LaunchSwitch::REPLAY);
+	} else if (launch_switch == LaunchSwitch::VERIFY_REPLAY) {
+		Request.Verb.emplace<Launch::Message::Verify>().File = Switch_Value(LaunchSwitch::VERIFY_REPLAY);
 	} else {
-		picture.MapPath = Switch_Value(LaunchSwitch::PICTURE_MAP);
-		// A relative path starts in the game folder, not in the folder from -USERDIR=.
-		picture.OutPath = Absolute_Path(Switch_Value(LaunchSwitch::PICTURE_OUT));
+		Launch::Message::Picture & picture = Request.Verb.emplace<Launch::Message::Picture>();
+		if (launch_switch == LaunchSwitch::PICTURE) {
+			if (!Read_Picture_INI(Switch_Value(LaunchSwitch::PICTURE), picture, fault)) {
+				return(false);
+			}
+		} else {
+			picture.MapPath = Switch_Value(LaunchSwitch::PICTURE_MAP);
+			// A relative path starts in the game folder, not in the folder from -USERDIR=.
+			picture.OutPath = Absolute_Path(Switch_Value(LaunchSwitch::PICTURE_OUT));
+		}
 	}
 
 	return(Launch::Can_Run_Request(Launch::RequestFault::NONE, Request, fault));
@@ -512,12 +557,20 @@ bool LauncherClass::Start(bool & gameloaded)
 
 	Prepare_Side_Roster();
 
+	if (std::holds_alternative<Launch::Message::Verify>(Request.Verb)) {
+		Run_Verify();
+		return(false);
+	}
+
 	// SPAWN.INI has been read, but not checked yet.
 	std::string fault;
 	if (FileConfig && !FileConfig->Is_Launchable(fault)) {
 		return(Refuse_In_Game(Launch::ResultCode::REFUSED, fault));
 	}
 
+	if (std::holds_alternative<Launch::Message::Replay>(Request.Verb)) {
+		return(Load_Replay());
+	}
 	if (std::holds_alternative<Launch::Message::Load>(Request.Verb)) {
 		gameloaded = Start_Saved_Game();
 		return(gameloaded);
@@ -542,7 +595,7 @@ void LauncherClass::Announce_Master(void)
 /// </summary>
 void LauncherClass::On_Scenario_Started(void)
 {
-	if (!IsStarted) {
+	if (!IsStarted || std::holds_alternative<Launch::Message::Replay>(Request.Verb)) {
 		return;
 	}
 

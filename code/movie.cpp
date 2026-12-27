@@ -25,6 +25,7 @@
 #include "globals.h"
 #include "goptions.h"
 #include "gscreen.h"
+#include "headless.h"
 #include "movies.h"
 #include "movieskip.h"
 #include "session.h"
@@ -71,6 +72,10 @@ unsigned			PaletteCounter;
  *=============================================================================================*/
 void Play_Movie(char const * name, ThemeType theme, bool clrscrn_after, bool stretch, bool clrscrn_before)
 {
+	if (Headless::Is_Active()) {
+		return;
+	}
+
 	if (Session.Type != GAME_NORMAL && !Session.Options.PlayMovies) {
 		return;
 	}
@@ -120,7 +125,7 @@ void Play_Movie(char const * name, ThemeType theme, bool clrscrn_after, bool str
 		}
 
 		// The other players would have to wait.
-		if (Session.Is_Network_Game()) {
+		if (Session.Is_Connected()) {
 			vqa->VQA->Set_Pause_On_Focus_Loss(false);
 		}
 

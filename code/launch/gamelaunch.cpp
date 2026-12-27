@@ -506,11 +506,24 @@ bool Launch::Can_Run_Request(Launch::RequestFault fault, Launch::Message::Reques
 			return(Fault(refusal, "The launch request is not a file this version can read."));
 	}
 
-	if (std::holds_alternative<Launch::Message::Replay>(request.Verb)) {
-		return(Fault(refusal, "This version cannot play a replay."));
+	if (Launch::Message::Replay const * replay = std::get_if<Launch::Message::Replay>(&request.Verb)) {
+		if (replay->File.empty()) {
+			return(Fault(refusal, "No replay file was given."));
+		}
+		if (replay->WatchPlayer) {
+			return(Fault(refusal, "This version doesn't support watch_player."));
+		}
+		if (replay->FreeView) {
+			return(Fault(refusal, "This version doesn't support free_view."));
+		}
+		if (replay->StartFrame != 0) {
+			return(Fault(refusal, "This version doesn't support start_frame."));
+		}
 	}
-	if (std::holds_alternative<Launch::Message::Verify>(request.Verb)) {
-		return(Fault(refusal, "This version cannot verify a replay."));
+	if (Launch::Message::Verify const * verify = std::get_if<Launch::Message::Verify>(&request.Verb)) {
+		if (verify->File.empty()) {
+			return(Fault(refusal, "No replay file was given."));
+		}
 	}
 
 	if (Launch::Message::Play const * play = std::get_if<Launch::Message::Play>(&request.Verb)) {
@@ -553,10 +566,13 @@ bool Launch::Can_Play_Setup(Launch::Game const & game, Launch::Machine const & m
 	if (machine.Network && machine.Standalone) {
 		return(Fault(fault, "A game with all players on one computer can't have network settings."));
 	}
+	if (machine.Network && machine.Playback) {
+		return(Fault(fault, "A replay can't have network settings."));
+	}
 	if (!multiplayer && machine.Network) {
 		return(Fault(fault, "Only a multiplayer launch sets network."));
 	}
-	if (multiplayer && !machine.Network && !machine.Standalone) {
+	if (multiplayer && !machine.Network && !machine.Standalone && !machine.Playback) {
 		return(Fault(fault, "A multiplayer launch needs network."));
 	}
 
@@ -637,7 +653,44 @@ bool Launch::Set_Up_Picture(Launch::Message::Picture const & picture, bool campa
 
 bool Launch::Is_Headless(Launch::Message::Request const & request)
 {
-	return(std::holds_alternative<Launch::Message::Picture>(request.Verb));
+	return(std::holds_alternative<Launch::Message::Picture>(request.Verb) || std::holds_alternative<Launch::Message::Verify>(request.Verb));
+}
+
+
+/// <summary>
+/// local gets the index of the player who recorded the game.
+/// </summary>
+bool Launch::From_Recording(Launch::Message::Game const & recorded, std::optional<std::uint32_t> recorder, Launch::Message::Game & request, int & local, std::string & fault)
+{
+	if (!recorder || *recorder >= recorded.Players.size()) {
+		return(Fault(fault, "The replay doesn't say which player recorded it."));
+	}
+	if (!recorded.Seed) {
+		return(Fault(fault, "The replay has no seed."));
+	}
+
+	Launch::Message::Game game = recorded;
+	for (std::size_t index = 0; index < game.Players.size(); index++) {
+		Launch::Message::Player & player = game.Players[index];
+		for (std::uint32_t & ally : player.Allies) {
+			auto const found = std::find_if(recorded.Players.begin(), recorded.Players.end(), [&](Launch::Message::Player const & other) { return(other.House == ally); });
+			if (found == recorded.Players.end()) {
+				return(Fault(fault, "Player %d in the replay is allied with house %u, but no player has that house.", int(index), ally));
+			}
+			ally = std::uint32_t(found - recorded.Players.begin());
+		}
+		std::sort(player.Allies.begin(), player.Allies.end());
+
+		player.House = 0;
+		player.CountryName.clear();
+		player.ResolvedCountry.reset();
+		player.ResolvedColor.reset();
+		player.ResolvedStart.reset();
+	}
+
+	request = std::move(game);
+	local = int(*recorder);
+	return(true);
 }
 
 

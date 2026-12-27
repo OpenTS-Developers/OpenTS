@@ -580,6 +580,13 @@ TEST_CASE("a multiplayer game is played over a network or with every player on t
 	machine.Standalone = false;
 	CHECK(!Launch::Can_Play_Setup(skirmish, machine, fault));
 
+	// The replay of a multiplayer game has no network either.
+	Launch::Machine playback;
+	playback.Playback = true;
+	CHECK_MESSAGE(Launch::Can_Play_Setup(match, playback, fault), fault);
+	playback.Network = Launch::Machine::NetworkType();
+	CHECK(!Launch::Can_Play_Setup(match, playback, fault));
+
 	// LocalPlayer has to be a human player.
 	machine.Network.reset();
 	machine.LocalPlayer = 1;
@@ -776,7 +783,7 @@ TEST_CASE("a request that did not decode is refused for its fault")
 
 TEST_CASE("a launch switch cannot be combined with another switch that starts or changes a game")
 {
-	for (char const * name : { "-SPAWN", "-PICTUREMAP=", "-PICTUREOUT=", "-PICTURE=", "-TIME=", "-SEED" }) {
+	for (char const * name : { "-SPAWN", "-PICTUREMAP=", "-PICTUREOUT=", "-PICTURE=", "-REPLAY=", "-VERIFYREPLAY=", "-TIME=", "-SEED" }) {
 		std::string refusal;
 		CHECK(!Launch::Can_Combine_Switches("-LAUNCH=", name, refusal));
 		CHECK(refusal == std::string("-LAUNCH= can't be used together with ") + name + ".");
@@ -805,7 +812,7 @@ TEST_CASE("a long fault is cut between UTF-8 characters")
 }
 
 
-TEST_CASE("only a picture runs headless")
+TEST_CASE("only a picture or verify request runs headless")
 {
 	Launch::Message::Picture picture;
 	picture.MapPath = "maps/two.map";
@@ -814,6 +821,8 @@ TEST_CASE("only a picture runs headless")
 
 	CHECK(!Launch::Is_Headless(Request_Of(Play_Request(Skirmish()))));
 	CHECK(!Launch::Is_Headless(Request_Of(Launch::Message::Load())));
+	CHECK(!Launch::Is_Headless(Request_Of(Launch::Message::Replay())));
+	CHECK(Launch::Is_Headless(Request_Of(Launch::Message::Verify())));
 }
 
 
@@ -829,11 +838,133 @@ TEST_CASE("a launch exits with 0 only when its result is OK")
 }
 
 
-TEST_CASE("the verbs this version cannot run are refused")
+TEST_CASE("a replay request needs a file and can set only what this version supports")
 {
-	CHECK(Request_Refusal(Launch::RequestFault::NONE, Request_Of(Launch::Message::Replay())) == "This version cannot play a replay.");
-	CHECK(Request_Refusal(Launch::RequestFault::NONE, Request_Of(Launch::Message::Verify())) == "This version cannot verify a replay.");
+	CHECK(Request_Refusal(Launch::RequestFault::NONE, Request_Of(Launch::Message::Replay())) == "No replay file was given.");
 
+	Launch::Message::Replay replay;
+	replay.File = "Replays/game.cncr";
+	replay.MapPath = "maps/two.map";
+	std::string refusal;
+	CHECK_MESSAGE(Launch::Can_Run_Request(Launch::RequestFault::NONE, Request_Of(replay), refusal), refusal);
+
+	Launch::Message::Replay seat = replay;
+	seat.WatchPlayer = 0u;
+	CHECK(Request_Refusal(Launch::RequestFault::NONE, Request_Of(seat)) == "This version doesn't support watch_player.");
+
+	Launch::Message::Replay free = replay;
+	free.FreeView = true;
+	CHECK(Request_Refusal(Launch::RequestFault::NONE, Request_Of(free)) == "This version doesn't support free_view.");
+
+	Launch::Message::Replay later = replay;
+	later.StartFrame = 60;
+	CHECK(Request_Refusal(Launch::RequestFault::NONE, Request_Of(later)) == "This version doesn't support start_frame.");
+}
+
+
+TEST_CASE("a verify request needs a file")
+{
+	CHECK(Request_Refusal(Launch::RequestFault::NONE, Request_Of(Launch::Message::Verify())) == "No replay file was given.");
+
+	Launch::Message::Verify verify;
+	verify.File = "Replays/game.cncr";
+	std::string refusal;
+	CHECK_MESSAGE(Launch::Can_Run_Request(Launch::RequestFault::NONE, Request_Of(verify), refusal), refusal);
+}
+
+
+// LNCH as the recorder writes it, with the players sorted by house.
+Launch::Message::Game Recorded_Match(void)
+{
+	Launch::Message::Game launch = Accepted(Match()).To_Message();
+	launch.Players[0].Allies = { 1 };
+	launch.Players[1].Allies = { 0 };
+	for (std::size_t index = 0; index < launch.Players.size(); index++) {
+		Launch::Message::Player & player = launch.Players[index];
+		player.House = std::uint32_t(index);
+		player.CountryName = "GDI";
+		player.ResolvedCountry = 0;
+		player.ResolvedColor = int(index);
+		player.ResolvedStart = int(index);
+	}
+	return(launch);
+}
+
+
+TEST_CASE("a recording's launch turns back into the original request, with the recorder as the local player")
+{
+	Launch::Message::Game const recorded = Recorded_Match();
+
+	Launch::Message::Game request;
+	int local = -1;
+	std::string fault;
+	REQUIRE_MESSAGE(Launch::From_Recording(recorded, 1u, request, local, fault), fault);
+	CHECK(local == 1);
+	REQUIRE(request.Players.size() == recorded.Players.size());
+	for (Launch::Message::Player const & player : request.Players) {
+		CHECK(player.House == 0);
+		CHECK(player.CountryName.empty());
+		CHECK(!player.ResolvedCountry);
+		CHECK(!player.ResolvedColor);
+		CHECK(!player.ResolvedStart);
+	}
+	CHECK(request.Players[0].Allies == std::vector<std::uint32_t>{ 1 });
+
+	// Without the values that the game chose, this is the original launch again.
+	Launch::Message::Game expected = Accepted(Match()).To_Message();
+	expected.Players[0].Allies = { 1 };
+	expected.Players[1].Allies = { 0 };
+	CHECK(Launch::Encoded(request) == Launch::Encoded(expected));
+	CHECK(Launch::Encoded(Accepted(request).To_Message()) == Launch::Encoded(request));
+}
+
+
+TEST_CASE("allies recorded by house become positions in the player list")
+{
+	Launch::Message::Game recorded = Recorded_Match();
+	recorded.Players[0].House = 4;
+	recorded.Players[1].House = 6;
+	recorded.Players[2].House = 9;
+	recorded.Players[0].Allies = { 6 };
+	recorded.Players[1].Allies = { 4 };
+
+	Launch::Message::Game request;
+	int local = -1;
+	std::string fault;
+	REQUIRE_MESSAGE(Launch::From_Recording(recorded, 0u, request, local, fault), fault);
+	CHECK(request.Players[0].Allies == std::vector<std::uint32_t>{ 1 });
+	CHECK(request.Players[1].Allies == std::vector<std::uint32_t>{ 0 });
+}
+
+
+TEST_CASE("a recording without its recorder or seed, or with an ally no player has, cannot be launched")
+{
+	Launch::Message::Game const recorded = Recorded_Match();
+	Launch::Message::Game request;
+	int local = -1;
+	std::string fault;
+
+	CHECK(!Launch::From_Recording(recorded, std::nullopt, request, local, fault));
+	CHECK(fault == "The replay doesn't say which player recorded it.");
+	CHECK(!Launch::From_Recording(recorded, 3u, request, local, fault));
+	CHECK(fault == "The replay doesn't say which player recorded it.");
+
+	Launch::Message::Game unseeded = recorded;
+	unseeded.Seed.reset();
+	CHECK(!Launch::From_Recording(unseeded, 0u, request, local, fault));
+	CHECK(fault == "The replay has no seed.");
+
+	Launch::Message::Game stray = recorded;
+	stray.Players[1].Allies = { 7 };
+	CHECK(!Launch::From_Recording(stray, 0u, request, local, fault));
+	CHECK(fault == "Player 1 in the replay is allied with house 7, but no player has that house.");
+	CHECK(request.Players.empty());
+	CHECK(local == -1);
+}
+
+
+TEST_CASE("a play request with a fixture is rejected")
+{
 	Launch::Message::Play fixture = Play_Request(Skirmish());
 	fixture.Fixture.emplace();
 	CHECK(Request_Refusal(Launch::RequestFault::NONE, Request_Of(fixture)) == "The play request sets fixture, which this version does not run.");

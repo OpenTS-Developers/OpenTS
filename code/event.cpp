@@ -1428,8 +1428,10 @@ bool EventClass::Execute_RESPONSE_TIME(void)
 
 bool EventClass::Execute_SAVEGAME(void)
 {
-	SaveManager.Request_Multiplayer_Save(Fetch_String(TXT_MULTIPLAYER_GAME), false,
-		SaveManagerClass::NoticeType::Requested);
+	// A replay must not overwrite the player's saves.
+	if (!Session.Is_Replay()) {
+		SaveManager.Request_Multiplayer_Save(Fetch_String(TXT_MULTIPLAYER_GAME), false, SaveManagerClass::NoticeType::Requested);
+	}
 	return(true);
 }
 

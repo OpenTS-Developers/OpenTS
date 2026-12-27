@@ -799,7 +799,7 @@ test('The scenario file is kept from its first read and carried in the save', ()
 	assertOrdered(functionBody(definitionFrom(scenario, 'static int Load_Scenario_File(CCINIClass & ini, char const * name, bool withdigest)'), 'static int Load_Scenario_File(CCINIClass & ini, char const * name, bool withdigest)'), [
 		'Scen->SourceFile.Matches(name)',
 		'Load_Held_Scenario_File(ini, name, withdigest)',
-		'CCFileClass file(name);',
+		'Read_Map_File(name, bytes)',
 		'Scen->SourceFile.Assign(name, std::move(bytes));',
 	], 'a file the scenario already has is read from memory, and a fresh read is kept');
 

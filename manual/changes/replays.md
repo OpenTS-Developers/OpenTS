@@ -3,6 +3,12 @@ title: Add replays of skirmish and multiplayer matches
 category: feature
 release: 0.3.0
 targets:
+- type: command
+  id: launch:replay
+  effect: added
+- type: command
+  id: launch:verify-replay
+  effect: added
 - type: format
   id: spawn-ini
   effect: changed
@@ -12,3 +18,7 @@ credit: [ZivDero]
 The game now records every new skirmish and multiplayer match that is started with [`spawn.ini`](/formats/spawn-ini/#replays) or a [launch request](/formats/launch-request/#recording). The replays are in the folder `Replays`, and the game never deletes them. Missions and loaded games aren't recorded.
 
 To turn this off, a client can set `EnableReplayRecording=no` in `spawn.ini` or `recording.enabled` to `false` in the launch request. A launch request can also set the file and decide whether it contains the map, and its result has the path of the replay.
+
+[`-REPLAY=<file>`](/using/command-line/#replay) plays a replay and exits at its end. It shows what the player who recorded it could see. You can scroll and select units, but not give orders. Clients can also use a [launch request](/formats/launch-request/#replay) or `ReplayFile` in `spawn.ini`.
+
+[`-VERIFYREPLAY=<file>`](/using/command-line/#verify-replay) plays a replay without a window and compares every frame with the recording. The exit code is `0` if everything is the same, so a script can test whether a change to the game or a mod affects old replays. With a [launch request](/formats/launch-request/#verify), the result file also says what is different and in which frame.

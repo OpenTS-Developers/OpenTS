@@ -53,6 +53,7 @@
 #include "nettiming.h"
 #include "pcx.h"
 #include "queue.h"
+#include "replay/replayplayback.h"
 #include "replay/replayrecorder.h"
 #include "rules.h"
 #include "savemgr.h"
@@ -212,14 +213,25 @@ static void Finish_Decided_Game(void)
 }
 
 
-// 0 means no limit.
+static void Abort_Game(void)
+{
+	PlayerWins = false;
+	PlayerLoses = false;
+	PlayerRestarts = false;
+	PlayerAborts = false;
+	Launcher.On_Scenario_Ended(Launch::ScenarioEnd::LEFT);
+	Do_Abort();
+}
+
+
+// 0 means no limit. In a replay, call ReplayPlayback.Begin_Frame first.
 static int Target_Frame_Rate(void)
 {
 	if (Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH) {
-		return((int)NetTiming::Solo_Game_Speed_Frame_Rate(Session.Options.GameSpeed));
+		return(ReplayPlayback.Get_Frame_Rate((int)NetTiming::Solo_Game_Speed_Frame_Rate(Session.Options.GameSpeed)));
 	}
 
-	return(Session.DesiredFrameRate);
+	return(ReplayPlayback.Get_Frame_Rate(Session.DesiredFrameRate));
 }
 
 
@@ -309,7 +321,19 @@ bool Main_Loop(void)
 
 	// Do this before the player can change anything in this frame.
 	if (StateHash::Take_Start()) {
-		Launcher.Start_Recording();
+		if (ReplayPlayback.Is_Active()) {
+			Launcher.Start_Playback();
+		} else {
+			Launcher.Start_Recording();
+		}
+	}
+
+	// At the end of a replay, close the game as if the player had left it.
+	if (ReplayPlayback.Is_Active() && !ReplayPlayback.Begin_Frame(Frame)) {
+		Unlock_Scenario_Input();
+		Abort_Game();
+		InMainLoop = false;
+		return(!GameActive);
 	}
 
 	/*
@@ -397,7 +421,7 @@ bool Main_Loop(void)
 	}
 
 	if (!done) {
-		if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH && TournamentTime > 0 && TournamentTimer == 0) {
+		if (Session.Is_Connected() && TournamentTime > 0 && TournamentTimer == 0) {
 			if (Single_Score_Presentation(PlayerPtr)) {
 				PlayerPtr->Flag_To_Win();
 			} else {
@@ -415,12 +439,7 @@ bool Main_Loop(void)
 			Launcher.On_Scenario_Started();
 			done = true;
 		} else if (PlayerAborts) {
-			PlayerWins = false;
-			PlayerLoses = false;
-			PlayerRestarts = false;
-			PlayerAborts = false;
-			Launcher.On_Scenario_Ended(Launch::ScenarioEnd::LEFT);
-			Do_Abort();
+			Abort_Game();
 			done = true;
 		}
 	}
@@ -527,6 +546,11 @@ void Keyboard_Process(KeyNumType & input)
 		}
 
 #ifdef _DEBUG
+		// The debug keys change the game, so ignore them in a replay.
+		if (Session.Is_Replay()) {
+			return;
+		}
+
 		if (Debug_Flag) {
 			switch (int(input)) {
 				case int(int(KN_M) | int(KN_SHIFT_BIT)):
