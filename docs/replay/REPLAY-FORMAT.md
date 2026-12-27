@@ -787,7 +787,8 @@ These notes say how each registered engine fills the fields whose content the fo
 
 - `Frame.hash` is the engine's 32-bit synchronization hash.
 - `INIT` includes a 32-bit hash of the loaded game state, taken once before the first frame's logic runs, over every object, type, and cell and the rules. Machines may have map files that differ in bytes and load to the same state.
-- An event's `payload` is the first `EventLength[type]` bytes of the event. OpenTS writes no `sealed_payload`: a group order is compressed for the network only when every order in the group is equal apart from its unit, so receivers rebuild the sender's values.
+- An event's `payload` is the first `EventLength[type]` bytes of the event's data, without its type, frame and house. For `RESPONSE_TIME`, it is one byte with the delay. For `ADDPLAYER`, it is a 4-byte size followed by that many bytes.
+- OpenTS writes no `sealed_payload`: a group order is compressed for the network only when every order in the group is equal apart from its unit, so receivers rebuild the sender's values.
 - `Frame.view.camera` is the position of the center of the view in tactical map pixels, which depend on the tile size. `Selection.ids` lists each selected object's target value, whose top 8 bits are the object's kind.
 - In a skirmish or multiplayer game, a player's house number is its position in `Game.players`. In a campaign the map creates the houses.
 - For a `country`, `color`, or `start` request of -1, the engine draws a value, for a human or a computer player, and writes it in the resolved field.
