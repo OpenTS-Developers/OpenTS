@@ -168,7 +168,7 @@ All paths are UTF-8, and `/` and `\` both work. "Relative" means that the path h
 
 A full path is always used as it is. Use one for `map_path` if another file with the same name could be in one of the other folders.
 
-Always give the name of the map with its extension, because the game doesn't add one. The path needs at least four bytes, or the game can crash. A [map seed file](/formats/map-seed/) (`.SED`) has to be in `Saved Games`, except `RandMap.Sed`.
+Always give the name of the map with its extension, because the game doesn't add one. A [map seed file](/formats/map-seed/) (`.SED`) has to be in `Saved Games`, except `RandMap.Sed`.
 
 ## Request
 

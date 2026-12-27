@@ -638,10 +638,10 @@ bool Read_Scenario(char const * fname)
 	Scen->IsReadingScenario = true;
 	ScenarioInit++;
 
-	char * ext = name + strlen(name) - 4;
+	std::size_t const length = strlen(name);
 
 	CCINIClass requested;
-	bool const is_seed_file = (stricmp(ext, ".SED") == 0);
+	bool const is_seed_file = length >= 4 && stricmp(name + length - 4, ".SED") == 0;
 	bool file_read = false;
 	bool random_map = false;
 	if (!is_seed_file) {
