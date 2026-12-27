@@ -530,9 +530,9 @@ Launch::Message::ScenarioResult Launch::Scenario_Result(std::string const & map_
 
 
 /// <summary>
-/// joined is false if the game ended before all players were connected.
+/// all_loaded is false if the game ended before all players had finished loading.
 /// </summary>
-void Launch::Close_Scenario(Launch::Message::ScenarioResult & entry, Launch::ScenarioEnd end, bool joined, bool observer, std::uint32_t frame)
+void Launch::Close_Scenario(Launch::Message::ScenarioResult & entry, Launch::ScenarioEnd end, bool all_loaded, bool observer, std::uint32_t frame)
 {
 	using Launch::GameOutcome;
 	using Launch::ScenarioEnd;
@@ -552,13 +552,13 @@ void Launch::Close_Scenario(Launch::Message::ScenarioResult & entry, Launch::Sce
 			outcome = GameOutcome::DESYNC;
 			break;
 		case ScenarioEnd::CONNECTION_LOST:
-			outcome = joined ? GameOutcome::CONNECTION_LOST : GameOutcome::NOT_STARTED;
+			outcome = all_loaded ? GameOutcome::CONNECTION_LOST : GameOutcome::NOT_STARTED;
 			break;
 		case ScenarioEnd::WAIT_CANCELLED:
-			outcome = joined ? GameOutcome::ABORTED : GameOutcome::NOT_STARTED;
+			outcome = all_loaded ? GameOutcome::ABORTED : GameOutcome::NOT_STARTED;
 			break;
 		case ScenarioEnd::START_MISMATCH:
-			outcome = joined ? GameOutcome::DESYNC : GameOutcome::NOT_STARTED;
+			outcome = all_loaded ? GameOutcome::DESYNC : GameOutcome::NOT_STARTED;
 			break;
 	}
 
@@ -577,9 +577,9 @@ void Launch::Close_Scenario(Launch::Message::ScenarioResult & entry, Launch::Sce
 /// <summary>
 /// Returns ResultCode::UNKNOWN if the way it ended doesn't need a result code of its own.
 /// </summary>
-Launch::ResultCode Launch::Scenario_End_Code(Launch::ScenarioEnd end, bool joined)
+Launch::ResultCode Launch::Scenario_End_Code(Launch::ScenarioEnd end, bool all_loaded)
 {
-	if (end == Launch::ScenarioEnd::START_MISMATCH && !joined) {
+	if (end == Launch::ScenarioEnd::START_MISMATCH && !all_loaded) {
 		return(Launch::ResultCode::START_MISMATCH);
 	}
 	return(Launch::ResultCode::UNKNOWN);

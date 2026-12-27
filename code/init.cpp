@@ -385,7 +385,7 @@ int Init_Game(int , char * [])
 	/*
 	**	Play the startup animation.
 	*/
-	if (!Launch::Replaces_Menu()) {
+	if (!Launcher.Replaces_Menu()) {
 		if (Special.IsFromInstall == true) {
 			DebugString("Playing first time intro sequence.\n");
 			Play_Movie("EVA.VQA", THEME_NONE, false);
@@ -887,8 +887,9 @@ restart:
 		*/
 		Theme.Play_Song(Fetch_Main_Menu_Theme());
 
-		if (Launch::Is_Game_Requested()) {
-			if (!Launch::Prepare(gameloaded)) {
+		// Returning false closes the game.
+		if (Launcher.Is_Game_Requested()) {
+			if (!Launcher.Prepare(gameloaded)) {
 				return(false);
 			}
 			process = false;
@@ -1155,17 +1156,19 @@ restart:
 			Session.PlayerHouse = (HousesType)Session.Players[0]->Player.House;
 		}
 
-		if (!Launch::Is_Active()) {
+		// A launched game already has its difficulty.
+		if (!Launcher.Has_Started()) {
 			Session.CampaignDifficulty = (DiffType)Options.Difficulty;
 			Session.CampaignCDifficulty = (DiffType)(DIFF_COUNT - 1 - Options.Difficulty);
 		}
 
-		if (Session.Type == GAME_NORMAL && !Launch::Is_Active()) {
+		// All other games already have their speed.
+		if (Session.Type == GAME_NORMAL && !Launcher.Has_Started()) {
 			Session.Options.GameSpeed = Options.GameSpeed;
 		}
 
-		if (Session.Type != GAME_NORMAL || Debug_ForceScenario || Launch::Is_Active()) {
-			if (!Start_Scenario(Scen->ScenarioName, true, Launch::Is_Active() ? Scen->Campaign : CAMPAIGN_NONE)) {
+		if (Session.Type != GAME_NORMAL || Debug_ForceScenario || Launcher.Has_Started()) {
+			if (!Start_Scenario(Scen->ScenarioName, true, Launcher.Has_Started() ? Scen->Campaign : CAMPAIGN_NONE)) {
 				if (Debug_Map) {
 					return(false);
 				} else {
@@ -1184,7 +1187,7 @@ restart:
 
 		// Loading the mission has reset the global variables, so set those from the launch file
 		// now.
-		if (Launch::Is_Active() && Session.Type == GAME_NORMAL) {
+		if (Launcher.Has_Started() && Session.Type == GAME_NORMAL) {
 			for (int index = 0; index < ARRAY_SIZE(Environment.Globals); index++) {
 				Scen->Set_Global_To(index, Environment.Globals[index]);
 			}
@@ -1195,7 +1198,7 @@ restart:
 			DebugString("[Launch] The campaign continues from stage %d.\n", Scen->Stage);
 		}
 
-		Launch::Scenario_Started();
+		Launcher.On_Scenario_Started();
 
 		if (Special.IsFromInstall == true) {
 			Show_Mouse();
@@ -1209,7 +1212,7 @@ restart:
 
 	if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH) {
 		Session.Create_Connections();
-		Launch::Announce_Master();
+		Launcher.Announce_Master();
 		SaveManager.Multiplayer_Saves_Begin_Match(gameloaded || Session.LoadGame);
 
 		if (Session.Type == GAME_IPX) {
@@ -1440,37 +1443,37 @@ bool Parse_Command_Line(int argc, char * argv[])
 			continue;
 		}
 
+		// This only stores the option. Launcher.Read_Request uses it later.
 		if (strnicmp(string, "-LAUNCH=", strlen("-LAUNCH=")) == 0) {
-			Launch::Request_File(&original[strlen("-LAUNCH=")]);
+			Launcher.Request_File(&original[strlen("-LAUNCH=")]);
 			continue;
 		}
 
 		if (strnicmp(string, "-CAPTUREMAP=", strlen("-CAPTUREMAP=")) == 0) {
-			// Options with Note_Switch can't be used together with -LAUNCH=.
-			Launch::Note_Switch("-CAPTUREMAP=");
+			Launcher.Note_Switch("-CAPTUREMAP=");
 			MapCapture::Request_Map(&original[strlen("-CAPTUREMAP=")]);
 			continue;
 		}
 
 		if (strnicmp(string, "-CAPTUREOUT=", strlen("-CAPTUREOUT=")) == 0) {
-			Launch::Note_Switch("-CAPTUREOUT=");
+			Launcher.Note_Switch("-CAPTUREOUT=");
 			MapCapture::Request_Output(&original[strlen("-CAPTUREOUT=")]);
 			continue;
 		}
 
 		if (strnicmp(string, "-CAPTURE=", strlen("-CAPTURE=")) == 0) {
-			Launch::Note_Switch("-CAPTURE=");
+			Launcher.Note_Switch("-CAPTURE=");
 			MapCapture::Request_Description(&original[strlen("-CAPTURE=")]);
 			continue;
 		}
 
 		if (stricmp(string, "-SPAWN") == 0) {
-			Launch::Request_Spawn_File();
+			Launcher.Request_Spawn_File();
 			continue;
 		}
 
 		if (memcmp(string, "-TIME=", 6) == 0) {
-			Launch::Note_Switch("-TIME=");
+			Launcher.Note_Switch("-TIME=");
 			sscanf(&string[6], "%d", &TournamentTime);
 		}
 
@@ -1513,7 +1516,7 @@ bool Parse_Command_Line(int argc, char * argv[])
 
 		// Release builds ignore this option, but it still can't be used together with -LAUNCH=.
 		if (strstr(string, "-SEED")) {
-			Launch::Note_Switch("-SEED");
+			Launcher.Note_Switch("-SEED");
 		}
 #ifdef _DEBUG
 		/*
@@ -1594,7 +1597,7 @@ bool Parse_Command_Line(int argc, char * argv[])
 			continue;
 		}
 	}
-	return(Launch::Read_Request());
+	return(Launcher.Read_Request());
 }
 
 

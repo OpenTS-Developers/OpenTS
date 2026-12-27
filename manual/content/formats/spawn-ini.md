@@ -8,8 +8,7 @@ source_files:
 - code/spawnerconfig.h
 - code/spawner.cpp
 - code/launcher.cpp
-- code/launcherapply.cpp
-- code/launcherapply.h
+- code/launcher_apply.cpp
 filenames:
 - SPAWN.INI
 related:

@@ -40,7 +40,7 @@ class Launch::Game
 		static constexpr int PLAYER_MAX = 8;
 		static constexpr int START_MAX = 8;
 
-		// The same as in the engine. launcherapply.cpp checks these.
+		// The same as in the engine. launcher_apply.cpp checks these.
 		static constexpr int GAME_SPEED_COUNT = 7;
 		static constexpr int DIFFICULTY_COUNT = 3;
 		static constexpr int NAME_LENGTH_MAX = 63; // In bytes.
@@ -204,8 +204,8 @@ namespace Launch
 	};
 
 	Message::ScenarioResult Scenario_Result(std::string const & map_path);
-	void Close_Scenario(Message::ScenarioResult & entry, ScenarioEnd end, bool joined, bool observer, std::uint32_t frame);
-	ResultCode Scenario_End_Code(ScenarioEnd end, bool joined);
+	void Close_Scenario(Message::ScenarioResult & entry, ScenarioEnd end, bool all_loaded, bool observer, std::uint32_t frame);
+	ResultCode Scenario_End_Code(ScenarioEnd end, bool all_loaded);
 	bool Local_Win(bool campaign, bool player_wins, bool local_defeated);
 	Message::Result Crash_Result(Message::Result const & result);
 

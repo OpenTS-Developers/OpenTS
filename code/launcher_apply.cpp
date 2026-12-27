@@ -10,7 +10,7 @@
 
 #include "always.h"
 
-#include "launcherapply.h"
+#include "launcher.h"
 
 #include "addon.h"
 #include "campaign.h"
@@ -53,23 +53,10 @@ static_assert(Launch::Game::NAME_LENGTH_MAX == HOUSE_NAME_MAX - 1,
 	"a launch accepts a name a house can store");
 
 
-std::optional<Launch::SetupType> Launch::Setup;
-
-
 namespace {
 
 using GameKind = Launch::GameKind;
 using Launch::Fault;
-
-
-unsigned Allies_Mask(Launch::Game::PlayerType const & player)
-{
-	unsigned mask = 0;
-	for (int ally : player.Allies) {
-		mask |= 1u << ally;
-	}
-	return(mask);
-}
 
 
 void Apply_Presentation(Launch::Machine const & machine)
@@ -157,7 +144,9 @@ NodeNameType * Player_Node(Launch::Game::PlayerType const & player)
 	node->Player.House = player.Country;
 	node->Player.Color = player.Color;
 	node->Player.SpawnChoice = player.Start;
-	node->Player.AlliesMask = Allies_Mask(player);
+	for (int const ally : player.Allies) {
+		node->Player.AlliesMask |= 1u << ally;
+	}
 	return(node);
 }
 
@@ -225,8 +214,7 @@ void Apply_Scenario(Launch::Machine const & machine)
 {
 	std::snprintf(Scen->ScenarioName, sizeof(Scen->ScenarioName), "%s", machine.MapPath.c_str());
 	std::snprintf(Session.ScenarioFileName, sizeof(Session.ScenarioFileName), "%s", machine.MapPath.c_str());
-	std::snprintf(Session.Options.ScenarioDescription, sizeof(Session.Options.ScenarioDescription),
-		"%s", machine.MapName.c_str());
+	std::snprintf(Session.Options.ScenarioDescription, sizeof(Session.Options.ScenarioDescription), "%s", machine.MapName.c_str());
 
 	Session.Options.ScenarioIndex = -1;
 	Session.ScenarioFileLength = CCFileClass(Scen->ScenarioName).Size();
@@ -331,18 +319,19 @@ int Lowest_Player_House(void)
 
 
 /// <summary>
-/// Call Prepare_Side_Roster first.
+/// Call Prepare_Side_Roster and Start first.
 /// </summary>
-Launch::Game::LimitsType Launch::Limits(void)
+Launch::Game::LimitsType LauncherClass::Limits(void)
 {
 	return(Launch::Game::LimitsType{ HouseTypes.Count(), Session.Color_Count(), Campaigns.Count(), int(std::size(Environment.Globals)) });
 }
 
 
 /// <summary>
-/// Sets up a new game. For multiplayer, call Wire_Network next.
+/// Sets up a new game, or changes nothing if it returns false. For multiplayer, call Wire_Network
+/// next.
 /// </summary>
-bool Launch::Apply(Launch::Game const & game, Launch::Machine const & machine, std::string & fault)
+bool LauncherClass::Apply(Launch::Game const & game, Launch::Machine const & machine, std::string & fault)
 {
 	bool const campaign = game.Kind == GameKind::CAMPAIGN;
 	bool const multiplayer = game.Kind == GameKind::MULTIPLAYER;
@@ -375,7 +364,7 @@ bool Launch::Apply(Launch::Game const & game, Launch::Machine const & machine, s
 		Apply_Match(game, machine);
 	}
 
-	Launch::Setup = Launch::SetupType{ game, machine };
+	GameSetup = SetupType{ game, machine };
 	return(true);
 }
 
@@ -383,7 +372,7 @@ bool Launch::Apply(Launch::Game const & game, Launch::Machine const & machine, s
 /// <summary>
 /// Only checks if the saved game can be loaded. Call Prepare_Side_Roster first.
 /// </summary>
-bool Launch::Can_Resume_Save(Launch::Message::Load const & request, std::string & fault, Launch::FaultSite * site)
+bool LauncherClass::Can_Resume_Save(Launch::Message::Load const & request, std::string & fault, Launch::FaultSite * site)
 {
 	Launch::Machine machine;
 	GameType type = GAME_NORMAL;
@@ -394,7 +383,7 @@ bool Launch::Can_Resume_Save(Launch::Message::Load const & request, std::string 
 /// <summary>
 /// Loads the saved game. In multiplayer, this opens the network too.
 /// </summary>
-bool Launch::Apply_Load(Launch::Message::Load const & request, bool & gameloaded, std::string & fault)
+bool LauncherClass::Apply_Load(Launch::Message::Load const & request, bool & gameloaded, std::string & fault)
 {
 	Launch::Machine machine;
 	GameType type = GAME_NORMAL;
@@ -424,7 +413,7 @@ bool Launch::Apply_Load(Launch::Message::Load const & request, bool & gameloaded
 		Clear_Vector(&Session.Computers);
 		Add_Human_Players(humans, machine);
 
-		if (!Launch::Wire_Network(machine, fault)) {
+		if (!Wire_Network(machine, fault)) {
 			return(false);
 		}
 		Session.LoadGame = true;
@@ -461,7 +450,7 @@ bool Launch::Apply_Load(Launch::Message::Load const & request, bool & gameloaded
 /// <summary>
 /// Call this when the list of players is complete.
 /// </summary>
-bool Launch::Wire_Network(Launch::Machine const & machine, std::string & fault)
+bool LauncherClass::Wire_Network(Launch::Machine const & machine, std::string & fault)
 {
 	if (!machine.Network) {
 		fault = "Only a multiplayer launch opens a network.";
@@ -470,8 +459,7 @@ bool Launch::Wire_Network(Launch::Machine const & machine, std::string & fault)
 
 	Launch::Machine::NetworkType const & network = *machine.Network;
 	if (network.Tunnel) {
-		Ipx.Configure_Tunnel(htons((unsigned short)network.Port),
-			inet_addr(network.Tunnel->Address.c_str()), htons((unsigned short)network.Tunnel->Port));
+		Ipx.Configure_Tunnel(htons((unsigned short)network.Port), inet_addr(network.Tunnel->Address.c_str()), htons((unsigned short)network.Tunnel->Port));
 	} else {
 		Ipx.Configure_Direct_Peers((unsigned short)network.Port);
 	}

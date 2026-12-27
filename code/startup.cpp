@@ -615,7 +615,7 @@ int CALLBACK WinMain ( HINSTANCE instance , HINSTANCE , char * , int )
 		**	configuration file says "no", then don't run the intro.
 		*/
 		// IsFromInstall means that the intro is played.
-		if (!Special.IsFromInstall && !Launch::Replaces_Menu()) {
+		if (!Special.IsFromInstall && !Launcher.Replaces_Menu()) {
 			Special.IsFromInstall = ConfigINI.Get_Bool("Intro", "PlayIntro", true);
 		}
 
@@ -623,7 +623,7 @@ int CALLBACK WinMain ( HINSTANCE instance , HINSTANCE , char * , int )
 		**	Regardless of whether we should run it or not, here we're
 		**	gonna change it to say "no" in the future.
 		*/
-		if (Special.IsFromInstall == true && !Launch::Replaces_Menu()) {
+		if (Special.IsFromInstall == true && !Launcher.Replaces_Menu()) {
 			ConfigINI.Put_Bool("Intro", "PlayIntro", false);
 
 			// Save only works if the file is closed.
@@ -657,16 +657,17 @@ int CALLBACK WinMain ( HINSTANCE instance , HINSTANCE , char * , int )
 		// There is no window yet, so show the error in a message box.
 		if (*Game_Directory_Error() != '\0') {
 			Main_Window_Error_Box(Fetch_String(TXT_SHORT_TITLE), Game_Directory_Error());
-		} else if (Launch::Refusal() != NULL) {
-			Main_Window_Error_Box(Fetch_String(TXT_SHORT_TITLE), Launch::Refusal());
+		} else if (Launcher.Refusal() != NULL) {
+			Main_Window_Error_Box(Fetch_String(TXT_SHORT_TITLE), Launcher.Refusal());
 		}
 
-		if (!Launch::Has_Result_File()) {
+		// Keep the console open, so that the player can read the message.
+		if (!Launcher.Has_Result_File()) {
 			Debug_Console_Hold();
 		}
 	}
 
-	Launch::Write_Result();
+	Launcher.Write_Result();
 
 	return(error_code);
 }

@@ -505,7 +505,7 @@ test('The campaign handicap pair lives on the session, and the mission reader ne
 });
 
 test('A campaign spawn writes the game its own state and nothing more', () => {
-	const apply = source('code/launcherapply.cpp');
+	const apply = source('code/launcher_apply.cpp');
 
 	assertOrdered(functionBody(apply, 'void Apply_Campaign(Launch::Game const & game, Launch::Machine const & machine)'), [
 		'Session.Type = GAME_NORMAL;',
@@ -517,24 +517,24 @@ test('A campaign spawn writes the game its own state and nothing more', () => {
 	], 'a campaign launch lands in the game’s own state');
 
 	assertOrdered(functionBody(source('code/init.cpp'), 'bool Select_Game(bool )'), [
-		'Launch::Is_Active() ? Scen->Campaign : CAMPAIGN_NONE',
+		'Launcher.Has_Started() ? Scen->Campaign : CAMPAIGN_NONE',
 		'Scen->Set_Global_To(index, Environment.Globals[index]);',
 	], 'a spawned mission is named by the file and starts with the flags it carried');
 });
 
 test('A resume is checked before it is loaded, and the save answers for the rest', () => {
-	const apply = source('code/launcherapply.cpp');
+	const apply = source('code/launcher_apply.cpp');
 
 	assertOrdered(functionBody(source('code/launch/gamelaunch.cpp'), 'bool Launch::Machine::From_Load(Launch::Message::Load const & request, bool network, std::string & fault, Launch::FaultSite * site)'), [
 		'request.Save.empty()',
 		'request.GameSpeed &&',
 	], 'a resume without a save is refused before the save is looked for');
 
-	assertOrdered(functionBody(source('code/launcher.cpp'), 'bool Launch::Prepare(bool & gameloaded)'), [
+	assertOrdered(functionBody(source('code/launcher.cpp'), 'bool LauncherClass::Prepare(bool & gameloaded)'), [
 		'Spawner::Read_Request(Request, spawn_file, fault)',
 		'spawn_file->Describe_Fault(site, fault)',
-		'Launch::Can_Resume_Save(*load, fault, &site)',
-		'Launch::Apply_Load(*load, gameloaded, fault)',
+		'Can_Resume_Save(*load, fault, &site)',
+		'Apply_Load(*load, gameloaded, fault)',
 	], 'a resume is checked, and refused in the terms of the file that asked, before the load');
 
 	assertOrdered(functionBody(apply, 'bool Take_Load(Launch::Message::Load const & request, Launch::Machine & machine, GameType & type, std::string & fault, Launch::FaultSite * site)'), [
@@ -545,10 +545,10 @@ test('A resume is checked before it is loaded, and the save answers for the rest
 		'taken.From_Load(request, true, fault, site)',
 	], 'a load is checked before anything in the game changes');
 
-	assertOrdered(functionBody(apply, 'bool Launch::Apply_Load(Launch::Message::Load const & request, bool & gameloaded, std::string & fault)'), [
+	assertOrdered(functionBody(apply, 'bool LauncherClass::Apply_Load(Launch::Message::Load const & request, bool & gameloaded, std::string & fault)'), [
 		'Take_Load(request, machine, type, fault, nullptr)',
 		'Add_Human_Players(humans, machine);',
-		'Launch::Wire_Network(machine, fault)',
+		'Wire_Network(machine, fault)',
 		'Session.LoadGame = true;',
 		'LoadOptionsClass().Load_File(name)',
 		'Reconcile_Players()',
@@ -656,19 +656,19 @@ test('An out-of-sync frame is reported before the players are asked to decide', 
 
 test('A launched network game records why it ended before the game stops', () => {
 	assertOrdered(definitionFrom(source('code/queue.cpp'), 'static void Queue_AI_Multiplayer(void)'), [
-		'Launch::Scenario_Ended(Wait_Failure_End(rc));',
+		'Launcher.On_Scenario_Ended(Wait_Failure_End(rc));',
 		'Stop_Game(!is_error);',
-		'Launch::Scenario_Joined();',
-		'Launch::Scenario_Ended(Wait_Failure_End(rc));',
+		'Launcher.On_All_Players_Loaded();',
+		'Launcher.On_Scenario_Ended(Wait_Failure_End(rc));',
 		'Stop_Game(!is_error);',
-		'Launch::Scenario_Ended(Launch::ScenarioEnd::DESYNC);',
+		'Launcher.On_Scenario_Ended(Launch::ScenarioEnd::DESYNC);',
 		'Stop_Game();',
 	], 'each failed wait and a failed frame record the end before the game stops, and a passed start wait is recorded');
 
 	assertOrdered(functionBody(source('code/conquer.cpp'), 'void Main_Game(int argc, char * argv[])'), [
 		'Main_Loop()',
 		'GameLoopActive = false;',
-		'Launch::Scenario_Ended(Launch::ScenarioEnd::LEFT);',
+		'Launcher.On_Scenario_Ended(Launch::ScenarioEnd::LEFT);',
 	], 'a scenario still open when the game loop ends is recorded as left');
 });
 
@@ -681,7 +681,7 @@ test('A multiplayer load replaces the match around the seats it keeps', () => {
 		'LoadOptionsClass().Load_File(file_name)',
 		'Reconcile_Players()',
 		'Session.Create_Connections()',
-		'Launch::Announce_Master();',
+		'Launcher.Announce_Master();',
 		'Reset_Multiplayer_Save_State();',
 	], 'the old traffic is discarded, the save read, the seats matched, and the connections rebuilt in that order');
 
@@ -718,7 +718,7 @@ test('A multiplayer load replaces the match around the seats it keeps', () => {
 
 test('A match against other machines is assembled whole and wired to its network last', () => {
 	const spawner = source('code/spawner.cpp');
-	const apply = source('code/launcherapply.cpp');
+	const apply = source('code/launcher_apply.cpp');
 
 	assertOrdered(functionBody(spawner, 'bool Spawner::Read_Request(Launch::Message::Request & request, std::optional<Config> & file, std::string & fault)'), [
 		'config.Read_INI(ini);',
@@ -726,15 +726,15 @@ test('A match against other machines is assembled whole and wired to its network
 		'config.To_Request(request);',
 	], 'the file is read, checked for what a request cannot show, and turned into a request');
 
-	assertOrdered(functionBody(source('code/launcher.cpp'), 'bool Launch::Prepare(bool & gameloaded)'), [
+	assertOrdered(functionBody(source('code/launcher.cpp'), 'bool LauncherClass::Prepare(bool & gameloaded)'), [
 		'Spawner::Read_Request(Request, spawn_file, fault)',
-		'game.From_Message(play.Game, Launch::Limits(), fault, &site)',
+		'game.From_Message(play.Game, Limits(), fault, &site)',
 		'machine.From_Request(play, game, fault, &site)',
-		'Launch::Apply(game, machine, fault)',
-		'Session.Type == GAME_INTERNET && !Launch::Wire_Network(machine, fault)',
+		'Apply(game, machine, fault)',
+		'Session.Type == GAME_INTERNET && !Wire_Network(machine, fault)',
 	], 'the match is checked and assembled before its network is opened');
 
-	assertOrdered(functionBody(apply, 'bool Launch::Wire_Network(Launch::Machine const & machine, std::string & fault)'), [
+	assertOrdered(functionBody(apply, 'bool LauncherClass::Wire_Network(Launch::Machine const & machine, std::string & fault)'), [
 		'Ipx.Configure_Tunnel(',
 		'Ipx.Configure_Direct_Peers(',
 		'Ipx.Add_Peer(Session.Players[index]->Address);',

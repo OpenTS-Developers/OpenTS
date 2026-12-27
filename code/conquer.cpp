@@ -408,7 +408,7 @@ void Main_Game(int argc, char * argv[])
 		GameLoopActive = false;
 
 		// Has no effect if the result is already known.
-		Launch::Scenario_Ended(Launch::ScenarioEnd::LEFT);
+		Launcher.On_Scenario_Ended(Launch::ScenarioEnd::LEFT);
 
 		Stop_Ingame_Movie();
 		IonStormClass::Stop_Audio();

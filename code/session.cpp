@@ -280,7 +280,8 @@ void SessionClass::One_Time(void)
 {
 	//Read_MultiPlayer_Settings();
 
-	if (!Launch::Is_Game_Requested()) {
+	// A launched game already has its map.
+	if (!Launcher.Is_Game_Requested()) {
 		Read_Scenario_Descriptions();
 	}
 
@@ -1015,7 +1016,7 @@ static int const ColorChoiceEntries[MAX_MPLAYER_COLORS] = { 1, 10, 23, 36, 13, 2
 
 int SessionClass::Color_Count(void) const
 {
-	if (Launch::Is_Active()) {
+	if (Launcher.Has_Started()) {
 		return(ColorSchemes.Count() / 2);
 	}
 	return(MAX_MPLAYER_COLORS);
@@ -1024,7 +1025,7 @@ int SessionClass::Color_Count(void) const
 
 int SessionClass::Color_Choice(int choice) const
 {
-	if (Launch::Is_Active()) {
+	if (Launcher.Has_Started()) {
 		return(ColorChoiceEntries[choice]);
 	}
 	return(choice);
@@ -1033,7 +1034,7 @@ int SessionClass::Color_Choice(int choice) const
 
 int SessionClass::Color_Index_To_Scheme(int id) const
 {
-	if (Launch::Is_Active()) {
+	if (Launcher.Has_Started()) {
 		return((2 * id) + 1);
 	}
 

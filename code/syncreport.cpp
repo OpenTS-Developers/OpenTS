@@ -211,7 +211,7 @@ void Print_CRCs(EventClass const * events, int count, unsigned const * crc_ring,
 	fprintf(fp, "Release Build: %s - %s\r\n", OPENTS_BUILD_DESCRIPTION, OPENTS_COMMIT_DATE);
 
 	fprintf(fp, "Local house: H%d %s\n", PlayerPtr->HeapID, PlayerPtr->IniName.c_str());
-	int identity = Launch::Session_Identity();
+	int identity = Launcher.Session_Identity();
 	if (identity != 0) {
 		fprintf(fp, "Session identity: %08x\n", identity);
 	} else {

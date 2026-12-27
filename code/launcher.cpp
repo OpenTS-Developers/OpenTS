@@ -23,7 +23,6 @@
 #include "language/language.h"
 #include "launch/gamelaunch.h"
 #include "launch/launchmessages.h"
-#include "launcherapply.h"
 #include "mapcapture.h"
 #include "msgbox.h"
 #include "scenario.h"
@@ -45,26 +44,6 @@ namespace {
 // Increase this if the same settings now lead to a different game.
 constexpr int SESSION_IDENTITY_VERSION = 3;
 
-std::string RequestFile;
-bool IsSpawnFileRequested = false;
-char const * ConflictingSwitch = nullptr;
-Launch::Message::Request Request;
-bool IsGameRequested = false;
-bool IsGameConsumed = false;
-bool IsFromSpawnFile = false;
-int SessionIdentity = 0;
-bool IsHost = false;
-bool IsCapture = false;
-std::string RefusalText;
-
-// Empty if no result is needed or it has already been written.
-std::string ResultFile;
-Launch::Message::Result Result;
-bool IsScenarioOpen = false;
-bool IsScenarioJoined = false;
-// If this is set, it replaces ResultCode::OK.
-Launch::ResultCode EndCode = Launch::ResultCode::UNKNOWN;
-
 
 bool Read_Request_File(std::string const & path, Launch::Bytes & bytes)
 {
@@ -80,20 +59,6 @@ bool Read_Request_File(std::string const & path, Launch::Bytes & bytes)
 	std::fclose(file);
 	bytes.resize(read);
 	return(ok);
-}
-
-
-// The launcher never sees an incomplete file.
-bool Write_File_Whole(std::string const & path, Launch::Bytes const & bytes)
-{
-	std::error_code error;
-	std::filesystem::path const folder = std::filesystem::path(path).parent_path();
-	if (!folder.empty()) {
-		std::filesystem::create_directories(folder, error);
-	}
-
-	std::string const temporary = path + ".tmp";
-	return(Replace_File(path.c_str(), temporary.c_str(), bytes.data(), unsigned(bytes.size())));
 }
 
 
@@ -116,30 +81,32 @@ int Identity_Of(Launch::Game const & game)
 	return(crc());
 }
 
+}
+
 
 // Prepares the result file that is written if the game crashes from now on.
-void Register_Crash_Result(void)
+void LauncherClass::Register_Crash_Result(void)
 {
-	if (ResultFile.empty() || Result.Code != Launch::ResultCode::UNKNOWN) {
+	if (ResultPath.empty() || Result.Code != Launch::ResultCode::UNKNOWN) {
 		Exception_Register_Result(nullptr, nullptr, 0, 0);
 		return;
 	}
 
 	Launch::Bytes bytes;
 	Launch::Encode(Launch::Crash_Result(Result), bytes);
-	if (!Exception_Register_Result(ResultFile.c_str(), bytes.data(), unsigned(bytes.size()), Launch::RESULT_CRASH_PATH_FIELD)) {
+	if (!Exception_Register_Result(ResultPath.c_str(), bytes.data(), unsigned(bytes.size()), Launch::RESULT_CRASH_PATH_FIELD)) {
 		DebugString("[Launch] A crash now writes no result file; the result or its path is too long.\n");
 	}
 }
 
 
 // Always returns false.
-bool Record_Refusal(Launch::ResultCode code, std::string const & text)
+bool LauncherClass::Record_Refusal(Launch::ResultCode code, std::string const & text)
 {
 	DebugString("[Launch] Refusing the launch request: %s\n", text.c_str());
 	Result.Code = code;
 	Result.Message = text;
-	if (ResultFile.empty()) {
+	if (ResultPath.empty()) {
 		RefusalText = text;
 	}
 	Register_Crash_Result();
@@ -148,17 +115,17 @@ bool Record_Refusal(Launch::ResultCode code, std::string const & text)
 
 
 // Only call this when there is a window. Always returns false.
-bool Refuse_In_Game(Launch::ResultCode code, std::string const & text)
+bool LauncherClass::Refuse_In_Game(Launch::ResultCode code, std::string const & text)
 {
 	Record_Refusal(code, text);
-	if (ResultFile.empty()) {
+	if (ResultPath.empty()) {
 		WWMessageBox().Process(text.c_str(), TXT_OK);
 	}
 	return(false);
 }
 
 
-void Start_Capture(Launch::Message::Capture const & capture)
+void LauncherClass::Start_Capture(Launch::Message::Capture const & capture)
 {
 	IsCapture = true;
 	if (!capture.DescriptionPath.empty()) {
@@ -170,13 +137,11 @@ void Start_Capture(Launch::Message::Capture const & capture)
 	MapCapture::Request_Output(Launcher_File_Name(capture.OutPath.c_str()).c_str());
 }
 
-}
-
 
 /// <summary>
-/// True if a match or a saved game starts instead of the menu.
+/// True if a match or a saved game starts instead of the menu. Call Read_Request first.
 /// </summary>
-bool Launch::Is_Game_Requested(void)
+bool LauncherClass::Is_Game_Requested(void) const
 {
 	return(IsSpawnFileRequested || IsGameRequested);
 }
@@ -185,31 +150,34 @@ bool Launch::Is_Game_Requested(void)
 /// <summary>
 /// Unlike Is_Game_Requested, this is also true for headless runs.
 /// </summary>
-bool Launch::Replaces_Menu(void)
+bool LauncherClass::Replaces_Menu(void) const
 {
 	return(Is_Game_Requested() || Headless::Is_Active());
 }
 
 
 /// <summary>
-/// True as soon as Prepare has been called.
+/// True as soon as Prepare has been called, even if nothing could be started.
 /// </summary>
-bool Launch::Is_Active(void)
+bool LauncherClass::Has_Started(void) const
 {
-	return(IsGameConsumed);
+	return(IsStarted);
 }
 
 
-bool Launch::Is_From_Spawn_File(void)
+/// <summary>
+/// True as soon as SPAWN.INI has been read, even if the game can't be started with it.
+/// </summary>
+bool LauncherClass::Is_From_Spawn_INI(void) const
 {
-	return(IsFromSpawnFile);
+	return(IsFromSpawnINI);
 }
 
 
 /// <summary>
 /// Calculated from the settings of the game, so it is the same for all players. 0 for saved games.
 /// </summary>
-int Launch::Session_Identity(void)
+int LauncherClass::Session_Identity(void) const
 {
 	return(SessionIdentity);
 }
@@ -218,13 +186,13 @@ int Launch::Session_Identity(void)
 /// <summary>
 /// Sets the file from -LAUNCH=. Read_Request loads it.
 /// </summary>
-void Launch::Request_File(char const * path)
+void LauncherClass::Request_File(char const * path)
 {
 	RequestFile = path;
 }
 
 
-void Launch::Request_Spawn_File(void)
+void LauncherClass::Request_Spawn_File(void)
 {
 	IsSpawnFileRequested = true;
 }
@@ -233,7 +201,7 @@ void Launch::Request_Spawn_File(void)
 /// <summary>
 /// Call this for each command line option that can't be used together with -LAUNCH=.
 /// </summary>
-void Launch::Note_Switch(char const * name)
+void LauncherClass::Note_Switch(char const * name)
 {
 	if (ConflictingSwitch == nullptr) {
 		ConflictingSwitch = name;
@@ -245,14 +213,14 @@ void Launch::Note_Switch(char const * name)
 /// Call this after the command line has been read. If it returns false, close the game. True if
 /// there is no request.
 /// </summary>
-bool Launch::Read_Request(void)
+bool LauncherClass::Read_Request(void)
 {
 	if (RequestFile.empty()) {
 		return(true);
 	}
 
 	if (IsSpawnFileRequested) {
-		Launch::Note_Switch("-SPAWN");
+		Note_Switch("-SPAWN");
 	}
 
 	Launch::Bytes bytes;
@@ -265,8 +233,8 @@ bool Launch::Read_Request(void)
 	Launch::RequestFault const fault = Launch::Decode_Request(bytes, Request);
 	Result.RequestId = Request.RequestId;
 	if (!Request.ResultPath.empty()) {
-		ResultFile = Launcher_File_Name(Request.ResultPath.c_str());
-		DeleteFileA(ResultFile.c_str());
+		ResultPath = Launcher_File_Name(Request.ResultPath.c_str());
+		DeleteFileA(ResultPath.c_str());
 	}
 
 	std::string refusal;
@@ -292,12 +260,12 @@ bool Launch::Read_Request(void)
 /// after the match.
 /// </summary>
 /// <param name="gameloaded">Set to true if a saved game was loaded.</param>
-bool Launch::Prepare(bool & gameloaded)
+bool LauncherClass::Prepare(bool & gameloaded)
 {
-	if (!(IsSpawnFileRequested || IsGameRequested) || IsGameConsumed) {
+	if (!(IsSpawnFileRequested || IsGameRequested) || IsStarted) {
 		return(false);
 	}
-	IsGameConsumed = true;
+	IsStarted = true;
 
 	Prepare_Side_Roster();
 
@@ -305,7 +273,7 @@ bool Launch::Prepare(bool & gameloaded)
 	std::optional<Spawner::Config> spawn_file;
 	if (IsSpawnFileRequested) {
 		bool const read = Spawner::Read_Request(Request, spawn_file, fault);
-		IsFromSpawnFile = spawn_file.has_value();
+		IsFromSpawnINI = spawn_file.has_value();
 		if (!read) {
 			return(Refuse_In_Game(Launch::ResultCode::REFUSED, fault));
 		}
@@ -317,26 +285,26 @@ bool Launch::Prepare(bool & gameloaded)
 	};
 
 	if (Launch::Message::Load const * load = std::get_if<Launch::Message::Load>(&Request.Verb)) {
-		if (!Launch::Can_Resume_Save(*load, fault, &site)) {
+		if (!Can_Resume_Save(*load, fault, &site)) {
 			return(refuse());
 		}
-		if (!Launch::Apply_Load(*load, gameloaded, fault)) {
+		if (!Apply_Load(*load, gameloaded, fault)) {
 			return(Refuse_In_Game(Launch::ResultCode::FAILED, fault));
 		}
 		IsHost = load->Session.Host;
 
 		DebugString("[Launch] Resuming %s.\n", load->Save.c_str());
-		Launch::Scenario_Started();
+		On_Scenario_Started();
 		return(true);
 	}
 
 	Launch::Message::Play const & play = std::get<Launch::Message::Play>(Request.Verb);
 	Launch::Game game;
 	Launch::Machine machine;
-	if (!game.From_Message(play.Game, Launch::Limits(), fault, &site) || !machine.From_Request(play, game, fault, &site)) {
+	if (!game.From_Message(play.Game, Limits(), fault, &site) || !machine.From_Request(play, game, fault, &site)) {
 		return(refuse());
 	}
-	if (!Launch::Apply(game, machine, fault)) {
+	if (!Apply(game, machine, fault)) {
 		return(Refuse_In_Game(Launch::ResultCode::REFUSED, fault));
 	}
 	IsHost = machine.Host;
@@ -344,7 +312,8 @@ bool Launch::Prepare(bool & gameloaded)
 
 	DebugString("[Launch] Launching %s with session identity %08x.\n", Scen->ScenarioName, SessionIdentity);
 
-	if (Session.Type == GAME_INTERNET && !Launch::Wire_Network(machine, fault)) {
+	// Everything else has to be set up before this.
+	if (Session.Type == GAME_INTERNET && !Wire_Network(machine, fault)) {
 		return(Refuse_In_Game(Launch::ResultCode::FAILED, fault));
 	}
 
@@ -352,9 +321,12 @@ bool Launch::Prepare(bool & gameloaded)
 }
 
 
-void Launch::Announce_Master(void)
+/// <summary>
+/// Does nothing unless this computer is the host.
+/// </summary>
+void LauncherClass::Announce_Master(void)
 {
-	if (IsGameConsumed && IsHost && Session.Type == GAME_INTERNET) {
+	if (IsStarted && IsHost && Session.Type == GAME_INTERNET) {
 		Session.Announce_Master();
 	}
 }
@@ -363,43 +335,40 @@ void Launch::Announce_Master(void)
 /// <summary>
 /// Adds the scenario to the result file. Call Scenario_Ended when it is over.
 /// </summary>
-void Launch::Scenario_Started(void)
+void LauncherClass::On_Scenario_Started(void)
 {
-	if (ResultFile.empty() || !IsGameConsumed) {
+	if (ResultPath.empty() || !IsStarted) {
 		return;
 	}
 
-	Launch::Scenario_Ended(Launch::ScenarioEnd::LEFT);
+	On_Scenario_Ended(Launch::ScenarioEnd::LEFT);
 	Result.Scenarios.push_back(Launch::Scenario_Result(Scen->ScenarioName));
-	IsScenarioOpen = true;
-	IsScenarioJoined = false;
+	IsScenarioRunning = true;
+	HaveAllPlayersLoaded = false;
 	Register_Crash_Result();
 }
 
 
-/// <summary>
-/// Call this when all players have finished loading.
-/// </summary>
-void Launch::Scenario_Joined(void)
+void LauncherClass::On_All_Players_Loaded(void)
 {
-	IsScenarioJoined = true;
+	HaveAllPlayersLoaded = true;
 }
 
 
 /// <summary>
 /// Only the first call after Scenario_Started has an effect.
 /// </summary>
-void Launch::Scenario_Ended(Launch::ScenarioEnd end)
+void LauncherClass::On_Scenario_Ended(Launch::ScenarioEnd end)
 {
-	if (!IsScenarioOpen || Result.Scenarios.empty()) {
+	if (!IsScenarioRunning || Result.Scenarios.empty()) {
 		return;
 	}
 
-	Launch::Close_Scenario(Result.Scenarios.back(), end, IsScenarioJoined, PlayerPtr != NULL && PlayerPtr->IsObserver, std::uint32_t(Frame));
+	Launch::Close_Scenario(Result.Scenarios.back(), end, HaveAllPlayersLoaded, PlayerPtr != NULL && PlayerPtr->IsObserver, std::uint32_t(Frame));
 	if (EndCode == Launch::ResultCode::UNKNOWN) {
-		EndCode = Launch::Scenario_End_Code(end, IsScenarioJoined);
+		EndCode = Launch::Scenario_End_Code(end, HaveAllPlayersLoaded);
 	}
-	IsScenarioOpen = false;
+	IsScenarioRunning = false;
 	Register_Crash_Result();
 }
 
@@ -407,24 +376,24 @@ void Launch::Scenario_Ended(Launch::ScenarioEnd end)
 /// <summary>
 /// The error to show to the player. NULL if there is none or it is written to the result file.
 /// </summary>
-char const * Launch::Refusal(void)
+char const * LauncherClass::Refusal(void) const
 {
 	return(RefusalText.empty() ? NULL : RefusalText.c_str());
 }
 
 
-bool Launch::Has_Result_File(void)
+bool LauncherClass::Has_Result_File(void) const
 {
-	return(!ResultFile.empty());
+	return(!ResultPath.empty());
 }
 
 
 /// <summary>
 /// Call this before the game closes. Only the first call writes the file.
 /// </summary>
-void Launch::Write_Result(void)
+void LauncherClass::Write_Result(void)
 {
-	if (ResultFile.empty()) {
+	if (ResultPath.empty()) {
 		return;
 	}
 
@@ -437,7 +406,7 @@ void Launch::Write_Result(void)
 				Result.Code = Launch::ResultCode::FAILED;
 				Result.Message = *Headless::Failure() != '\0' ? Headless::Failure() : "The capture failed.";
 			}
-		} else if (IsGameRequested && !IsGameConsumed) {
+		} else if (IsGameRequested && !IsStarted) {
 			Result.Code = Launch::ResultCode::FAILED;
 			Result.Message = "The game stopped before it set up the launch.";
 		} else if (Result.Scenarios.empty()) {
@@ -453,9 +422,13 @@ void Launch::Write_Result(void)
 
 	Launch::Bytes bytes;
 	Launch::Encode(Result, bytes);
-	if (!Write_File_Whole(ResultFile, bytes)) {
-		DebugString("[Launch] The result file %s could not be written.\n", ResultFile.c_str());
+	std::error_code error;
+	std::filesystem::create_directories(std::filesystem::path(ResultPath).parent_path(), error);
+	// Another program never sees an incomplete result file.
+	std::string const temporary = ResultPath + ".tmp";
+	if (!Replace_File(ResultPath.c_str(), temporary.c_str(), bytes.data(), unsigned(bytes.size()))) {
+		DebugString("[Launch] The result file %s could not be written.\n", ResultPath.c_str());
 	}
-	ResultFile.clear();
+	ResultPath.clear();
 	Register_Crash_Result();
 }

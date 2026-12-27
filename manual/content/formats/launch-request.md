@@ -5,7 +5,7 @@ summary: A file with which a launcher starts a game, loads a saved game or makes
 kind: file
 source_files:
 - code/launcher.cpp
-- code/launcherapply.cpp
+- code/launcher_apply.cpp
 - code/queue.cpp
 - code/launch/gamelaunch.cpp
 - code/gamedirs.cpp

@@ -255,7 +255,8 @@ void SaveManagerClass::Autosave_Service(void)
 		return;
 	}
 
-	if ((single || Launch::Is_Active()) && Autosave.Is_Due(Frame)) {
+	// In multiplayer, all players need the same interval, so it has to come from a launch file.
+	if ((single || Launcher.Has_Started()) && Autosave.Is_Due(Frame)) {
 		// Save on the next call, so that the message is drawn first.
 		Autosave.Arm();
 		Add_Save_Message(SAVE_ANNOUNCEMENT_ID, TXT_AUTOSAVING);
@@ -331,7 +332,7 @@ void SaveManagerClass::Multiplayer_Saves_Begin_Match(bool resumed)
 		DebugString("Removed the launch-file copy of a previous match\n");
 	}
 
-	SpawnCopyPending = Launch::Is_From_Spawn_File();
+	SpawnCopyPending = Launcher.Is_From_Spawn_INI();
 }
 
 
@@ -493,7 +494,7 @@ bool SaveManagerClass::Perform_Multiplayer_Load(char const * file_name)
 		return(false);
 	}
 	Ipx.Set_Timing(std::max<unsigned>(TIMER_SECOND, Ipx.Global_Response_Time() + 2), (unsigned int)-1, 10 * TIMER_SECOND);
-	Launch::Announce_Master();
+	Launcher.Announce_Master();
 
 	Reset_Multiplayer_Save_State();
 	Map.Flag_To_Redraw(GS_REDRAW_ALL);

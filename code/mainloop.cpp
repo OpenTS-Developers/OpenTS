@@ -197,7 +197,7 @@ static void Finish_Decided_Game(void)
 	PlayerRestarts = false;
 	PlayerAborts = false;
 	bool const local_win = Launch::Local_Win(Session.Type == GAME_NORMAL, won, PlayerPtr != NULL && PlayerPtr->IsDefeated);
-	Launch::Scenario_Ended(local_win ? Launch::ScenarioEnd::WON : Launch::ScenarioEnd::LOST);
+	Launcher.On_Scenario_Ended(local_win ? Launch::ScenarioEnd::WON : Launch::ScenarioEnd::LOST);
 	if (won) {
 		Do_Win();
 	} else {
@@ -206,7 +206,7 @@ static void Finish_Decided_Game(void)
 
 	// The next mission of the campaign has started, or the same one again.
 	if (GameActive) {
-		Launch::Scenario_Started();
+		Launcher.On_Scenario_Started();
 	}
 }
 
@@ -383,16 +383,16 @@ bool Main_Loop(void)
 			PlayerLoses = false;
 			PlayerRestarts = false;
 			PlayerAborts = false;
-			Launch::Scenario_Ended(Launch::ScenarioEnd::LEFT);
+			Launcher.On_Scenario_Ended(Launch::ScenarioEnd::LEFT);
 			Do_Restart();
-			Launch::Scenario_Started();
+			Launcher.On_Scenario_Started();
 			done = true;
 		} else if (PlayerAborts) {
 			PlayerWins = false;
 			PlayerLoses = false;
 			PlayerRestarts = false;
 			PlayerAborts = false;
-			Launch::Scenario_Ended(Launch::ScenarioEnd::LEFT);
+			Launcher.On_Scenario_Ended(Launch::ScenarioEnd::LEFT);
 			Do_Abort();
 			done = true;
 		}

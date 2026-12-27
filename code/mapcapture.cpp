@@ -26,7 +26,7 @@
 #include "headless.h"
 #include "house.h"
 #include "init.h"
-#include "launcherapply.h"
+#include "launcher.h"
 #include "light.h"
 #include "logic.h"
 #include "mplayer.h"
@@ -244,7 +244,7 @@ namespace MapCapture
 				if (play == nullptr) {
 					playable = false;
 					fault = "The description resumes a saved game.";
-				} else if (!game.From_Message(play->Game, Launch::Limits(), fault, &site)) {
+				} else if (!game.From_Message(play->Game, Launcher.Limits(), fault, &site)) {
 					playable = false;
 					fault = ListedSeats.Describe_Fault(site, fault);
 				}

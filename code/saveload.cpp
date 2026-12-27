@@ -1085,7 +1085,7 @@ bool Load_Game(const char *file_name)
 	Swizzler.Discard();
 
 	// Without other players, keep the current game speed. The one in the save is ignored.
-	int const solo_speed = Launch::Is_Active() ? Session.Pending_Game_Speed() : Options.GameSpeed;
+	int const solo_speed = Launcher.Has_Started() ? Session.Pending_Game_Speed() : Options.GameSpeed;
 
 	SaveStreamClass stream(file.Content, SaveStreamClass::MODE_LOAD);
 	bool res = false;

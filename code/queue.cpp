@@ -506,7 +506,7 @@ static void Queue_AI_Normal(void)
 	// Execute the DoList; if an error occurs, bail out.
 	//------------------------------------------------------------------------
 	if (!Execute_DoList(1, PlayerPtr->Class->House, NULL, NULL, NULL)) {
-		Launch::Scenario_Ended(Launch::ScenarioEnd::DESYNC);
+		Launcher.On_Scenario_Ended(Launch::ScenarioEnd::DESYNC);
 		GameActive = 0;
 		return;
 	}
@@ -744,7 +744,7 @@ static void Queue_AI_Multiplayer(void)
 		}
 
 		if (rc != RC_NORMAL) {
-			Launch::Scenario_Ended(Wait_Failure_End(rc));
+			Launcher.On_Scenario_Ended(Wait_Failure_End(rc));
 			if (Session.Type == GAME_INTERNET){
 				Register_Game_End_Time();
 			}
@@ -763,7 +763,7 @@ static void Queue_AI_Multiplayer(void)
 			Stop_Game(!is_error);
 			return;
 		}
-		Launch::Scenario_Joined();
+		Launcher.On_All_Players_Loaded();
 
 		//.....................................................................
 		// Re-initialize frame numbers (in case somebody signed off while I was
@@ -852,7 +852,7 @@ static void Queue_AI_Multiplayer(void)
 
 	if (rc != RC_NORMAL) {
 		DebugString("Wait_For_Players returned %d\n", rc);
-		Launch::Scenario_Ended(Wait_Failure_End(rc));
+		Launcher.On_Scenario_Ended(Wait_Failure_End(rc));
 		if (Session.Type == GAME_INTERNET) {
 			Register_Game_End_Time();
 		}
@@ -877,7 +877,7 @@ static void Queue_AI_Multiplayer(void)
 	//------------------------------------------------------------------------
 	if (!Execute_DoList(Session.MaxPlayers, HOUSE_FIRST, net, &skip_crc, TheirFrameSync)) {
 		DebugString("Failure executing DoList\n");
-		Launch::Scenario_Ended(Launch::ScenarioEnd::DESYNC);
+		Launcher.On_Scenario_Ended(Launch::ScenarioEnd::DESYNC);
 		if (Session.Type == GAME_INTERNET){
 			Register_Game_End_Time();
 		}
@@ -1219,7 +1219,7 @@ static RetcodeType Wait_For_Players(int first_time, ConnManClass *net,
 					DebugString("Kicking player %s from the game due to %d votes\n", Session.Players[i]->Name, votes);
 					if (i == 0) {
 						DebugString("Outvoted player is me!\n");
-						Launch::Scenario_Ended(Launch::ScenarioEnd::CONNECTION_LOST);
+						Launcher.On_Scenario_Ended(Launch::ScenarioEnd::CONNECTION_LOST);
 						if (reconnect_dlg) {
 							Close_Reconnect_Dialog();
 						}
