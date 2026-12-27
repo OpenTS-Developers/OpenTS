@@ -3681,7 +3681,8 @@ double HouseClass::Power_Fraction(void) const
  *   08/05/1995 JLB : Created.                                                                 *
  *   11/02/1996 JLB : Checks unsellable bit for wall type.                                     *
  *=============================================================================================*/
-void HouseClass::Sell_Wall(Cell const & cell, bool quiet)
+// Returns true if a wall was sold.
+bool HouseClass::Sell_Wall(Cell const & cell, bool quiet)
 {
 	if (cell != CELL_NONE) {
 		CellClass const & cptr = Map[cell];
@@ -3717,11 +3718,13 @@ void HouseClass::Sell_Wall(Cell const & cell, bool quiet)
 						Map.Radar_Background(cell);
 						Map.Update_Cell_Zone(cell);
 						Map.Update_Cell_Subzones(cell);
+						return(true);
 					}
 				}
 			}
 		}
 	}
+	return(false);
 }
 
 

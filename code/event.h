@@ -329,7 +329,7 @@ class EventClass
 		};
 
 		// Process the event.
-		void Execute(void);
+		bool Execute(void);
 
 		static void Reset_Announcements(void);
 
@@ -352,38 +352,38 @@ class EventClass
 		TechnoClass * Subject(SubjectRule & rule) const;
 		void Announce_Setting_Change(int text) const;
 
-		void Execute_POWER(void);
-		void Execute_ARCHIVE(void);
-		void Execute_ALLY(void);
-		void Execute_DESTRUCT(void);
-		void Execute_SPECIAL(void);
-		void Execute_REPAIR(void);
-		void Execute_SELL(void);
-		void Execute_SELLCELL(void);
-		void Execute_ANIMATION(void);
-		void Execute_PLACE(void);
-		void Execute_PRODUCE(void);
-		void Execute_SUSPEND(void);
-		void Execute_ABANDON(void);
-		void Execute_ABANDON_COUNT(void);
-		void Execute_PRIMARY(void);
-		void Execute_MEGAMISSION(void);
-		void Execute_IDLE(void);
-		void Execute_DEPLOY(void);
-		void Execute_SCATTER(void);
-		void Execute_SPECIAL_PLACE(void);
-		void Execute_EXIT(void);
-		void Execute_GAMESPEED(void);
-		void Execute_RESPONSE_TIME(void);
-		void Execute_SAVEGAME(void);
-		void Execute_ADDPLAYER(void);
-		void Execute_REMOVEPLAYER(void);
-		void Execute_LATENCYFUDGE(void);
-		void Execute_TIMING(void);
-		void Execute_PROCESS_TIME(void);
-		void Execute_NETWORK_REPORT(void);
-		void Execute_GRANT_CONTROL(void);
-		void Execute_SELECTED(void);
-		void Execute_UNDEPLOY(void);
+		bool Execute_POWER(void);
+		bool Execute_ARCHIVE(void);
+		bool Execute_ALLY(void);
+		bool Execute_DESTRUCT(void);
+		bool Execute_SPECIAL(void);
+		bool Execute_REPAIR(void);
+		bool Execute_SELL(void);
+		bool Execute_SELLCELL(void);
+		bool Execute_ANIMATION(void);
+		bool Execute_PLACE(void);
+		bool Execute_PRODUCE(void);
+		bool Execute_SUSPEND(void);
+		bool Execute_ABANDON(void);
+		bool Execute_ABANDON_COUNT(void);
+		bool Execute_PRIMARY(void);
+		bool Execute_MEGAMISSION(void);
+		bool Execute_IDLE(void);
+		bool Execute_DEPLOY(void);
+		bool Execute_SCATTER(void);
+		bool Execute_SPECIAL_PLACE(void);
+		bool Execute_EXIT(void);
+		bool Execute_GAMESPEED(void);
+		bool Execute_RESPONSE_TIME(void);
+		bool Execute_SAVEGAME(void);
+		bool Execute_ADDPLAYER(void);
+		bool Execute_REMOVEPLAYER(void);
+		bool Execute_LATENCYFUDGE(void);
+		bool Execute_TIMING(void);
+		bool Execute_PROCESS_TIME(void);
+		bool Execute_NETWORK_REPORT(void);
+		bool Execute_GRANT_CONTROL(void);
+		bool Execute_SELECTED(void);
+		bool Execute_UNDEPLOY(void);
 };
 #pragma pack(pop)
