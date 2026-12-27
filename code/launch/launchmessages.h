@@ -310,17 +310,14 @@ namespace Launch::Message
 	void Encode(ScenarioResult const & message, Bytes & out);
 
 	RequestFault Decode_Request(ByteSpan data, Request & request);
-
 	bool Decode(ByteSpan data, Game & message);
 	bool Decode(ByteSpan data, Player & message);
 	bool Decode(ByteSpan data, Option & message);
 	bool Decode(ByteSpan data, FileHash & message);
 	bool Decode(ByteSpan data, Result & message);
-
 	bool Decode(ByteSpan data, Game & message, LimitsType const & limits, RuleBreak & broken);
 
 	RuleBreak Check_Limits(Game const & message, LimitsType const & limits);
-
 	RuleBreak Check_Order(Game const & message);
 
 	bool Read_Message(ByteSpan data, Game & message, ProtoMessage::DecodeContext * context);

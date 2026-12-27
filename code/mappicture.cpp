@@ -26,6 +26,7 @@
 #include "headless.h"
 #include "house.h"
 #include "init.h"
+#include "launch/launchini.h"
 #include "launcher.h"
 #include "light.h"
 #include "logic.h"
@@ -36,7 +37,6 @@
 #include "scenario.h"
 #include "session.h"
 #include "sidebar.h"
-#include "spawnerconfig.h"
 #include "tactical.h"
 #include "tracker.h"
 
@@ -72,8 +72,7 @@ namespace MapPicture
 		PictureType Picture;
 		std::string DescriptionPath;
 		bool IsShorthand = false;
-		// The file can contain the same sections as SPAWN.INI.
-		Spawner::Config ListedSeats;
+		Launch::INIConfig ListedSeats;
 
 
 		// True if the key is missing.
@@ -218,11 +217,11 @@ namespace MapPicture
 		}
 
 
-		unsigned Allies_Mask(Spawner::Config::SlotType const & seat)
+		unsigned Allies_Mask(Launch::INIConfig::SlotType const & seat)
 		{
 			unsigned mask = 0;
 			for (int ally : seat.Alliances) {
-				if (ally >= 0 && ally < Spawner::Config::SLOT_COUNT) {
+				if (ally >= 0 && ally < Launch::INIConfig::SLOT_COUNT) {
 					mask |= 1u << ally;
 				}
 			}
@@ -267,7 +266,7 @@ namespace MapPicture
 			Session.Options.FogOfWar = ListedSeats.FogOfWar;
 			BuildLevel = ListedSeats.TechLevel;
 
-			Spawner::Config::SlotType const & local = ListedSeats.Slots[ListedSeats.LocalSlot];
+			Launch::INIConfig::SlotType const & local = ListedSeats.Slots[ListedSeats.LocalSlot];
 			std::snprintf(Session.Handle, sizeof(Session.Handle), "%s", local.Name.empty() ? "Player" : local.Name.c_str());
 			Session.House = local.Country;
 			Session.ColorIdx = local.Color;
@@ -282,7 +281,7 @@ namespace MapPicture
 			}
 
 			for (int index : humans) {
-				Spawner::Config::SlotType const & seat = ListedSeats.Slots[index];
+				Launch::INIConfig::SlotType const & seat = ListedSeats.Slots[index];
 				NodeNameType * node = new NodeNameType;
 				std::snprintf(node->Name, sizeof(node->Name), "%s", seat.Name.empty() ? "Player" : seat.Name.c_str());
 				node->Player.House = seat.Country;
@@ -294,16 +293,16 @@ namespace MapPicture
 				Session.Players.Add(node);
 			}
 
-			for (int index = ListedSeats.HumanCount; index < Spawner::Config::SLOT_COUNT; index++) {
-				Spawner::Config::SlotType const & seat = ListedSeats.Slots[index];
-				if (seat.Occupancy != Spawner::Config::OccupancyType::Computer) {
+			for (int index = ListedSeats.HumanCount; index < Launch::INIConfig::SLOT_COUNT; index++) {
+				Launch::INIConfig::SlotType const & seat = ListedSeats.Slots[index];
+				if (seat.Occupancy != Launch::INIConfig::OccupancyType::Computer) {
 					continue;
 				}
 
 				NodeNameType * node = new NodeNameType;
 				node->Player.House = seat.Country;
 				node->Player.Color = seat.Color;
-				node->Player.Handicap = Spawner::Config::Playable_Handicap(seat.Handicap);
+				node->Player.Handicap = Launch::INIConfig::Playable_Handicap(seat.Handicap);
 				node->Player.SpawnChoice = seat.StartingPosition;
 				node->Player.AlliesMask = Allies_Mask(seat);
 				Session.Computers.Add(node);

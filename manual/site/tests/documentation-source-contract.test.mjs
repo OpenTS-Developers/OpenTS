@@ -223,17 +223,17 @@ test('Building main-shape Image is additive to the inherited ObjectType Image re
 });
 
 test('Every field the launch file reader carries is used', () => {
-	const header = source('code/spawnerconfig.h');
-	const config = source('code/spawnerconfig.cpp');
+	const header = source('code/launch/launchini.h');
+	const config = source('code/launch/launchini.cpp');
 	const users = [
-		source('code/spawner.cpp'),
-		functionBody(config, 'Spawner::Config::LaunchType Spawner::Config::Launch_Type(void) const'),
-		functionBody(config, 'bool Spawner::Config::Is_Launchable(std::string & fault) const'),
-		functionBody(config, 'std::string Spawner::Config::Describe_Fault(Launch::FaultSite const & site, std::string const & text) const'),
-		functionBody(config, 'std::string Spawner::Config::Computer_Name(SlotType const & slot) const'),
-		functionBody(config, 'void Spawner::Config::To_Request(Launch::Message::Request & request) const'),
-		functionBody(config, 'void Spawner::Config::To_Session(Launch::Message::Session & session) const'),
-		functionBody(config, 'void Spawner::Config::To_Network(Launch::Message::Network & network) const'),
+		functionBody(config, 'void Log_Handicaps(Launch::INIConfig const & config)'),
+		functionBody(config, 'Launch::INIConfig::LaunchType Launch::INIConfig::Launch_Type(void) const'),
+		functionBody(config, 'bool Launch::INIConfig::Is_Launchable(std::string & fault) const'),
+		functionBody(config, 'std::string Launch::INIConfig::Describe_Fault(Launch::FaultSite const & site, std::string const & text) const'),
+		functionBody(config, 'std::string Launch::INIConfig::Computer_Name(SlotType const & slot) const'),
+		functionBody(config, 'void Launch::INIConfig::To_Request(Launch::Message::Request & request) const'),
+		functionBody(config, 'void Launch::INIConfig::To_Session(Launch::Message::Session & session) const'),
+		functionBody(config, 'void Launch::INIConfig::To_Network(Launch::Message::Network & network) const'),
 	].join('\n');
 
 	const fields = [];
@@ -247,7 +247,7 @@ test('Every field the launch file reader carries is used', () => {
 		assert.match(
 			users,
 			new RegExp(String.raw`\b${field}\b`),
-			`${field} is read from a launch file but neither code/spawner.cpp nor the launch checks use it`,
+			`${field} is read from a launch file but the launch request does not use it`,
 		);
 	}
 });
@@ -477,7 +477,7 @@ test('Starting units are placed from three to thirty-two cells out and are no lo
 	assert.doesNotMatch(create, /deployed_list/, 'the list that existed only to scatter is gone');
 });
 
-test('The campaign handicap pair lives on the session, and the mission reader never asks the spawner', () => {
+test('The campaign handicap pair lives on the session, and the mission reader never asks the launcher', () => {
 	const scenario = source('code/scenario.cpp');
 
 	assertOrdered(
@@ -490,8 +490,8 @@ test('The campaign handicap pair lives on the session, and the mission reader ne
 	);
 	assert.doesNotMatch(
 		scenario,
-		/#include "spawner\.h"/,
-		'the mission reader has no line to the spawner',
+		/#include "launch\/launchini\.h"/,
+		'the mission reader has no line to the launch file reader',
 	);
 
 	assertOrdered(
@@ -531,7 +531,7 @@ test('A resume is checked before it is loaded, and the save answers for the rest
 	], 'a resume without a save is refused before the save is looked for');
 
 	assertOrdered(functionBody(source('code/launcher.cpp'), 'bool LauncherClass::Prepare(bool & gameloaded)'), [
-		'Spawner::Read_Request(Request, spawn_file, fault)',
+		'Read_Spawn_INI(spawn_file, fault)',
 		'spawn_file->Describe_Fault(site, fault)',
 		'Can_Resume_Save(*load, fault, &site)',
 		'Apply_Load(*load, gameloaded, fault)',
@@ -717,17 +717,17 @@ test('A multiplayer load replaces the match around the seats it keeps', () => {
 });
 
 test('A match against other machines is assembled whole and wired to its network last', () => {
-	const spawner = source('code/spawner.cpp');
+	const reader = source('code/launch/launchini.cpp');
 	const apply = source('code/launcher_apply.cpp');
 
-	assertOrdered(functionBody(spawner, 'bool Spawner::Read_Request(Launch::Message::Request & request, std::optional<Config> & file, std::string & fault)'), [
+	assertOrdered(functionBody(reader, 'bool Launch::Read_Spawn_INI(INIClass const & ini, Message::Request & request, INIConfig & config, std::string & fault)'), [
 		'config.Read_INI(ini);',
 		'config.Is_Launchable(fault)',
 		'config.To_Request(request);',
 	], 'the file is read, checked for what a request cannot show, and turned into a request');
 
 	assertOrdered(functionBody(source('code/launcher.cpp'), 'bool LauncherClass::Prepare(bool & gameloaded)'), [
-		'Spawner::Read_Request(Request, spawn_file, fault)',
+		'Read_Spawn_INI(spawn_file, fault)',
 		'game.From_Message(play.Game, Limits(), fault, &site)',
 		'machine.From_Request(play, game, fault, &site)',
 		'Apply(game, machine, fault)',

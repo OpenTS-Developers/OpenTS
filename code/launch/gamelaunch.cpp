@@ -338,8 +338,7 @@ bool Launch::Game::From_Message(Launch::Message::Game const & request, LimitsTyp
 		return(Fault_At(out, -1, "players", "The launch lists %d players; the most a game takes is %d.", int(request.Players.size()), PLAYER_MAX));
 	}
 
-	int const humans = int(std::count_if(request.Players.begin(), request.Players.end(),
-		[](Launch::Message::Player const & player) { return(player.Human); }));
+	int const humans = int(std::count_if(request.Players.begin(), request.Players.end(), [](Launch::Message::Player const & player) { return(player.Human); }));
 	if (kind == KIND_CAMPAIGN) {
 		if (request.Players.size() != 1 || humans != 1) {
 			return(Fault_At(out, -1, "players", "A campaign launch lists exactly one player, the human one."));

@@ -17,23 +17,22 @@
 
 class INIClass;
 
-namespace Launch {
-	struct FaultSite;
-}
-
 namespace Launch::Message {
 	struct Request;
 	struct Network;
 	struct Session;
 }
 
-namespace Spawner {
-	class Config;
+namespace Launch {
+	struct FaultSite;
+	class INIConfig;
+
+	bool Read_Spawn_INI(INIClass const & ini, Message::Request & request, INIConfig & config, std::string & fault);
 }
 
 
-// The settings from SPAWN.INI.
-class Spawner::Config
+// The settings from SPAWN.INI, or from a file with the settings of a map picture.
+class Launch::INIConfig
 {
 	public:
 
@@ -72,13 +71,10 @@ class Spawner::Config
 
 		void Read_INI(INIClass const & ini);
 		LaunchType Launch_Type(void) const;
-
 		bool Is_Launchable(std::string & fault) const;
 		std::string Describe_Fault(Launch::FaultSite const & site, std::string const & text) const;
-
 		static int Playable_Handicap(int asked);
 		std::string Computer_Name(SlotType const & slot) const;
-
 		void To_Request(Launch::Message::Request & request) const;
 
 		bool IsCampaign = false;

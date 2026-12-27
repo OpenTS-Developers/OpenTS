@@ -114,7 +114,6 @@ class Launch::Game
 		};
 
 		static std::span<OptionEntry const> Option_Table(void);
-
 		bool From_Message(Launch::Message::Game const & message, LimitsType const & limits, std::string & fault, Launch::FaultSite * site = nullptr);
 		Launch::Message::Game To_Message(void) const;
 		int Human_Count(void) const;
@@ -162,7 +161,6 @@ class Launch::Machine
 
 		bool From_Request(Launch::Message::Play const & request, Launch::Game const & game, std::string & fault, Launch::FaultSite * site = nullptr);
 		bool From_Load(Launch::Message::Load const & request, bool network, std::string & fault, Launch::FaultSite * site = nullptr);
-
 		static int Timeout_Ticks(std::uint32_t milliseconds, int fallback);
 
 		int LocalPlayer = 0;

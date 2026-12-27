@@ -4,9 +4,8 @@ title: Client launch file
 summary: Contains the settings with which a client starts a skirmish, multiplayer match, mission or saved game.
 kind: file
 source_files:
-- code/spawnerconfig.cpp
-- code/spawnerconfig.h
-- code/spawner.cpp
+- code/launch/launchini.cpp
+- code/launch/launchini.h
 - code/launcher.cpp
 - code/launcher_apply.cpp
 filenames:
@@ -651,12 +650,12 @@ Some lines in the log show how the game has understood the file:
 
 | Line | Meaning |
 | --- | --- |
-| `[Spawner] Read SPAWN.INI.` | The file was found and read |
+| `[Launch] Read SPAWN.INI.` | The file was found and read |
 | `[Launch] Launching X with session identity N.` | A new game starts |
 | `[Launch] Resuming X.` | The saved game was loaded |
 | `[Players] Player 0, human Alice: country 0 GDI (given), color 1 (drawn)` | One line for each player in color order. `drawn` means that the game chose the value |
 | `Seed is 0000002a` | The seed that is used, as a hexadecimal number |
-| `[Spawner] Seat 3 asked for difficulty 5 and is played at 2.` | A number from `3` to `6` in `[HouseHandicaps]`. The players are counted from `1` in color order |
+| `[Launch] Seat 3 asked for difficulty 5 and is played at 2.` | A number from `3` to `6` in `[HouseHandicaps]`. The players are counted from `1` in color order |
 | `Loading screen X (from the launch file)` | `CustomLoadScreen` is used |
 | `The load screen X is missing.` | The file for `CustomLoadScreen` wasn't found |
 | `Wrote spawnSG.ini beside the multiplayer saves` | The copy for resuming the match was written |

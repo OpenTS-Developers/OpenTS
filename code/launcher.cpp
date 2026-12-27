@@ -12,6 +12,8 @@
 
 #include "launcher.h"
 
+#include "ccfile.h"
+#include "ccini.h"
 #include "crc.h"
 #include "dbgprint.h"
 #include "except.h"
@@ -22,12 +24,12 @@
 #include "init.h"
 #include "language/language.h"
 #include "launch/gamelaunch.h"
+#include "launch/launchini.h"
 #include "launch/launchmessages.h"
 #include "mappicture.h"
 #include "msgbox.h"
 #include "scenario.h"
 #include "session.h"
-#include "spawner.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -81,6 +83,27 @@ int Identity_Of(Launch::Game const & game)
 	return(crc());
 }
 
+}
+
+
+// config is set even if the result is false.
+bool LauncherClass::Read_Spawn_INI(std::optional<Launch::INIConfig> & config, std::string & fault)
+{
+	config.reset();
+
+	CCFileClass file("SPAWN.INI");
+	if (!file.Is_Available()) {
+		return(Launch::Fault(fault, "SPAWN.INI is missing. The game was started with -SPAWN, which needs it."));
+	}
+
+	CCINIClass ini;
+	ini.Load(file, false);
+	if (!Launch::Read_Spawn_INI(ini, Request, config.emplace(), fault)) {
+		return(false);
+	}
+
+	DebugString("[Launch] Read SPAWN.INI.\n");
+	return(true);
 }
 
 
@@ -270,9 +293,9 @@ bool LauncherClass::Prepare(bool & gameloaded)
 	Prepare_Side_Roster();
 
 	std::string fault;
-	std::optional<Spawner::Config> spawn_file;
+	std::optional<Launch::INIConfig> spawn_file;
 	if (IsSpawnFileRequested) {
-		bool const read = Spawner::Read_Request(Request, spawn_file, fault);
+		bool const read = Read_Spawn_INI(spawn_file, fault);
 		IsFromSpawnINI = spawn_file.has_value();
 		if (!read) {
 			return(Refuse_In_Game(Launch::ResultCode::REFUSED, fault));

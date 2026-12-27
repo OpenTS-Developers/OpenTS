@@ -8,8 +8,9 @@
  ******************************************************************************/
 
 
-#include "spawnerconfig.h"
+#include "launch/launchini.h"
 
+#include "dbgprint.h"
 #include "ini.h"
 #include "launch/gamelaunch.h"
 #include "launch/launchmessages.h"
@@ -44,7 +45,7 @@ std::string Read_Text(INIClass const & ini, char const * section, char const * e
 
 int Clamp_Timeout(int ticks)
 {
-	return(std::clamp(ticks, Spawner::Config::TIMEOUT_MIN, Spawner::Config::TIMEOUT_MAX));
+	return(std::clamp(ticks, Launch::INIConfig::TIMEOUT_MIN, Launch::INIConfig::TIMEOUT_MAX));
 }
 
 
@@ -61,10 +62,25 @@ std::string Seat_Section(int position)
 }
 
 
+void Log_Handicaps(Launch::INIConfig const & config)
+{
+	for (int index = config.HumanCount; index < Launch::INIConfig::SLOT_COUNT; index++) {
+		Launch::INIConfig::SlotType const & seat = config.Slots[index];
+		if (seat.Occupancy != Launch::INIConfig::OccupancyType::Computer) {
+			continue;
+		}
+
+		int played = Launch::INIConfig::Playable_Handicap(seat.Handicap);
+		if (played != seat.Handicap) {
+			DebugString("[Launch] Seat %d asked for difficulty %d and is played at %d.\n", index + 1, seat.Handicap, played);
+		}
+	}
+}
+
 }
 
 
-void Spawner::Config::Read_Slots(INIClass const & ini)
+void Launch::INIConfig::Read_Slots(INIClass const & ini)
 {
 	std::array<SlotType, SLOT_COUNT> staging;
 
@@ -154,7 +170,7 @@ void Spawner::Config::Read_Slots(INIClass const & ini)
 /// <summary>
 /// For a saved game, this is Resume, even in multiplayer.
 /// </summary>
-Spawner::Config::LaunchType Spawner::Config::Launch_Type(void) const
+Launch::INIConfig::LaunchType Launch::INIConfig::Launch_Type(void) const
 {
 	if (LoadSaveGame) {
 		return(LaunchType::Resume);
@@ -173,7 +189,7 @@ Spawner::Config::LaunchType Spawner::Config::Launch_Type(void) const
 /// Clients can use easier levels than the game has. They become DIFF_HARD, the easiest AI. -1 means
 /// that AIDifficulty is used.
 /// </summary>
-int Spawner::Config::Playable_Handicap(int asked)
+int Launch::INIConfig::Playable_Handicap(int asked)
 {
 	if (asked < 0) {
 		return(-1);
@@ -185,7 +201,10 @@ int Spawner::Config::Playable_Handicap(int asked)
 }
 
 
-std::string Spawner::Config::Computer_Name(SlotType const & slot) const
+/// <summary>
+/// If this is empty, the game chooses the name.
+/// </summary>
+std::string Launch::INIConfig::Computer_Name(SlotType const & slot) const
 {
 	// The difficulty of a house is reversed: with DIFF_EASY, the house has it easy.
 	static char const * const _ai_names[DIFF_COUNT] = { "Hard AI", "Medium AI", "Easy AI" };
@@ -202,7 +221,7 @@ std::string Spawner::Config::Computer_Name(SlotType const & slot) const
 }
 
 
-void Spawner::Config::To_Session(Launch::Message::Session & session) const
+void Launch::INIConfig::To_Session(Launch::Message::Session & session) const
 {
 	session.LocalPlayer = Launch_Type() == LaunchType::Campaign ? 0u : std::uint32_t(LocalSlot);
 	session.Host = IsHost;
@@ -226,7 +245,7 @@ void Spawner::Config::To_Session(Launch::Message::Session & session) const
 }
 
 
-void Spawner::Config::To_Network(Launch::Message::Network & network) const
+void Launch::INIConfig::To_Network(Launch::Message::Network & network) const
 {
 	bool const tunnel = TunnelPort != 0;
 	if (tunnel) {
@@ -258,7 +277,7 @@ void Spawner::Config::To_Network(Launch::Message::Network & network) const
 /// <summary>
 /// Call Is_Launchable first.
 /// </summary>
-void Spawner::Config::To_Request(Launch::Message::Request & request) const
+void Launch::INIConfig::To_Request(Launch::Message::Request & request) const
 {
 	request = Launch::Message::Request();
 	request.Version = Launch::REQUEST_VERSION;
@@ -342,8 +361,7 @@ void Spawner::Config::To_Request(Launch::Message::Request & request) const
 		}
 		game.Players.push_back(std::move(player));
 	} else {
-		game.Kind = type == LaunchType::Multiplayer
-			? Launch::GameKind::MULTIPLAYER : Launch::GameKind::SKIRMISH;
+		game.Kind = type == LaunchType::Multiplayer ? Launch::GameKind::MULTIPLAYER : Launch::GameKind::SKIRMISH;
 
 		// The empty slots are at the end.
 		int occupied = 0;
@@ -406,7 +424,7 @@ void Spawner::Config::To_Request(Launch::Message::Request & request) const
 /// Only checks what To_Request would change without an error. The rest is checked when the game is
 /// set up.
 /// </summary>
-bool Spawner::Config::Is_Launchable(std::string & fault) const
+bool Launch::INIConfig::Is_Launchable(std::string & fault) const
 {
 	LaunchType const kind = Launch_Type();
 	if (kind == LaunchType::Resume || kind == LaunchType::Campaign) {
@@ -442,7 +460,7 @@ bool Spawner::Config::Is_Launchable(std::string & fault) const
 /// <summary>
 /// Adds the section and key of SPAWN.INI to the error text.
 /// </summary>
-std::string Spawner::Config::Describe_Fault(Launch::FaultSite const & site, std::string const & text) const
+std::string Launch::INIConfig::Describe_Fault(Launch::FaultSite const & site, std::string const & text) const
 {
 	static constexpr struct { char const * Field; char const * Key; } _settings[] = {
 		{ "seed", "Seed" },
@@ -520,7 +538,7 @@ std::string Spawner::Config::Describe_Fault(Launch::FaultSite const & site, std:
 /// <summary>
 /// Missing keys use their default.
 /// </summary>
-void Spawner::Config::Read_INI(INIClass const & ini)
+void Launch::INIConfig::Read_INI(INIClass const & ini)
 {
 	IsCampaign = ini.Get_Bool(SETTINGS, "IsSinglePlayer", IsCampaign);
 	IsHost = ini.Get_Bool(SETTINGS, "Host", IsHost);
@@ -603,4 +621,23 @@ void Spawner::Config::Read_INI(INIClass const & ini)
 	}
 
 	Read_Slots(ini);
+}
+
+
+/// <summary>
+/// Check the request before you use it. config is set even if the result is false.
+/// </summary>
+bool Launch::Read_Spawn_INI(INIClass const & ini, Message::Request & request, INIConfig & config, std::string & fault)
+{
+	config = INIConfig();
+	config.Read_INI(ini);
+	if (!config.Is_Launchable(fault)) {
+		return(false);
+	}
+
+	config.To_Request(request);
+	if (std::holds_alternative<Message::Play>(request.Verb)) {
+		Log_Handicaps(config);
+	}
+	return(true);
 }

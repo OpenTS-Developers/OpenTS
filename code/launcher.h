@@ -11,6 +11,7 @@
 #pragma once
 
 #include "launch/gamelaunch.h"
+#include "launch/launchini.h"
 
 #include <optional>
 #include <string>
@@ -51,6 +52,7 @@ class LauncherClass
 		void Write_Result(void);
 
 	private:
+		bool Read_Spawn_INI(std::optional<Launch::INIConfig> & config, std::string & fault);
 		void Register_Crash_Result(void);
 		bool Record_Refusal(Launch::ResultCode code, std::string const & text);
 		bool Refuse_In_Game(Launch::ResultCode code, std::string const & text);
