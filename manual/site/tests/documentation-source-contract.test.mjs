@@ -522,7 +522,7 @@ test('A campaign spawn writes the game its own state and nothing more', () => {
 	], 'a spawned mission is named by the file and starts with the flags it carried');
 });
 
-test('A resume is judged before it is loaded, and the save answers for the rest', () => {
+test('A resume is checked before it is loaded, and the save answers for the rest', () => {
 	const apply = source('code/launcherapply.cpp');
 
 	assertOrdered(functionBody(source('code/launch/gamelaunch.cpp'), 'bool Launch::Machine::From_Load(Launch::Message::Load const & request, bool network, std::string & fault, Launch::FaultSite * site)'), [
@@ -533,9 +533,9 @@ test('A resume is judged before it is loaded, and the save answers for the rest'
 	assertOrdered(functionBody(source('code/launcher.cpp'), 'bool Launch::Prepare(bool & gameloaded)'), [
 		'Spawner::Read_Request(Request, spawn_file, fault)',
 		'spawn_file->Describe_Fault(site, fault)',
-		'Launch::Judge_Load(*load, fault, &site)',
+		'Launch::Can_Resume_Save(*load, fault, &site)',
 		'Launch::Apply_Load(*load, gameloaded, fault)',
-	], 'a resume is judged, and refused in the terms of the file that asked, before the load');
+	], 'a resume is checked, and refused in the terms of the file that asked, before the load');
 
 	assertOrdered(functionBody(apply, 'bool Take_Load(Launch::Message::Load const & request, Launch::Machine & machine, GameType & type, std::string & fault, Launch::FaultSite * site)'), [
 		'taken.From_Load(request, false, fault, site)',
@@ -543,7 +543,7 @@ test('A resume is judged before it is loaded, and the save answers for the rest'
 		'info.Get_Internal_Version() != ExpectedGameVersion',
 		'type == GAME_IPX',
 		'taken.From_Load(request, true, fault, site)',
-	], 'a load is judged before anything in the game changes');
+	], 'a load is checked before anything in the game changes');
 
 	assertOrdered(functionBody(apply, 'bool Launch::Apply_Load(Launch::Message::Load const & request, bool & gameloaded, std::string & fault)'), [
 		'Take_Load(request, machine, type, fault, nullptr)',
@@ -732,7 +732,7 @@ test('A match against other machines is assembled whole and wired to its network
 		'machine.From_Request(play, game, fault, &site)',
 		'Launch::Apply(game, machine, fault)',
 		'Session.Type == GAME_INTERNET && !Launch::Wire_Network(machine, fault)',
-	], 'the match is judged and assembled before its network is opened');
+	], 'the match is checked and assembled before its network is opened');
 
 	assertOrdered(functionBody(apply, 'bool Launch::Wire_Network(Launch::Machine const & machine, std::string & fault)'), [
 		'Ipx.Configure_Tunnel(',

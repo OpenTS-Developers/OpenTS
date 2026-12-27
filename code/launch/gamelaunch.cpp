@@ -472,7 +472,7 @@ Launch::Message::Game Launch::Game::To_Message(void) const
 /// fault is the result of Decode_Request. conflict is a switch that can't be used together with
 /// -LAUNCH=, or null.
 /// </summary>
-bool Launch::Judge_Request(Launch::RequestFault fault, Launch::Message::Request const & request, char const * conflict, std::string & refusal)
+bool Launch::Can_Run_Request(Launch::RequestFault fault, Launch::Message::Request const & request, char const * conflict, std::string & refusal)
 {
 	switch (fault) {
 		case Launch::RequestFault::NONE:

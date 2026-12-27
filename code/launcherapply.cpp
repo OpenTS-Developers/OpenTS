@@ -41,7 +41,7 @@
 
 
 static_assert(HOUSE_NAME_MAX == MPLAYER_NAME_MAX,
-	"a player is judged and ordered by the name the session carries");
+	"the longest name is the same for houses and for players in Session");
 
 static_assert(Launch::Game::GAME_SPEED_COUNT == OptionsClass::MAX_SPEED_SETTING,
 	"a launch accepts the game speeds the options offer");
@@ -383,7 +383,7 @@ bool Launch::Apply(Launch::Game const & game, Launch::Machine const & machine, s
 /// <summary>
 /// Only checks if the saved game can be loaded. Call Prepare_Side_Roster first.
 /// </summary>
-bool Launch::Judge_Load(Launch::Message::Load const & request, std::string & fault, Launch::FaultSite * site)
+bool Launch::Can_Resume_Save(Launch::Message::Load const & request, std::string & fault, Launch::FaultSite * site)
 {
 	Launch::Machine machine;
 	GameType type = GAME_NORMAL;

@@ -75,6 +75,7 @@ void Spawner::Config::Read_Slots(INIClass const & ini)
 		slot.FilePosition = index;
 		if (ini.Section_Present(section.c_str())) {
 			slot.Occupancy = OccupancyType::Human;
+			// The order depends on the name, so use it as the game stores it.
 			std::string name = Read_Text(ini, section.c_str(), "Name", "");
 			slot.Name = name.substr(0, UTF8::Boundary_Before(name.c_str(), HOUSE_NAME_MAX - 1));
 			slot.Color = ini.Get_Int(section.c_str(), "Color", -1);

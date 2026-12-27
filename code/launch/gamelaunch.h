@@ -191,7 +191,7 @@ namespace Launch
 	bool Is_Address(std::string const & text);
 	bool Is_Tunnel_Number(int value);
 
-	bool Judge_Request(RequestFault fault, Message::Request const & request, char const * conflict, std::string & refusal);
+	bool Can_Run_Request(RequestFault fault, Message::Request const & request, char const * conflict, std::string & refusal);
 
 	enum class ScenarioEnd {
 		LEFT,

@@ -7,7 +7,7 @@
  * See LICENSE.md for applicable additional terms and warranty disclaimers.
  ******************************************************************************/
 
-// Tests the rules a launch request is judged by, without the engine or game data: what is
+// Tests the rules a launch request is checked by, without the engine or game data: what is
 // refused, what is accepted, and the bytes an accepted game encodes to.
 
 #include "doctest/doctest.h"
@@ -563,7 +563,7 @@ Launch::Message::Request Request_Of(Launch::Verb verb)
 std::string Request_Refusal(Launch::RequestFault fault, Launch::Message::Request const & request, char const * conflict = nullptr)
 {
 	std::string refusal;
-	CHECK_MESSAGE(!Launch::Judge_Request(fault, request, conflict, refusal), "the request was accepted");
+	CHECK_MESSAGE(!Launch::Can_Run_Request(fault, request, conflict, refusal), "the request was accepted");
 	return(refusal);
 }
 
@@ -573,21 +573,21 @@ std::string Request_Refusal(Launch::RequestFault fault, Launch::Message::Request
 TEST_CASE("a play request, a load request and a capture request are run")
 {
 	std::string refusal = "untouched";
-	CHECK_MESSAGE(Launch::Judge_Request(Launch::RequestFault::NONE, Request_Of(Play_Request(Skirmish())), nullptr, refusal), refusal);
+	CHECK_MESSAGE(Launch::Can_Run_Request(Launch::RequestFault::NONE, Request_Of(Play_Request(Skirmish())), nullptr, refusal), refusal);
 	CHECK(refusal.empty());
 
 	Launch::Message::Load load;
 	load.Save = "SAVEGAME.001";
-	CHECK_MESSAGE(Launch::Judge_Request(Launch::RequestFault::NONE, Request_Of(load), nullptr, refusal), refusal);
+	CHECK_MESSAGE(Launch::Can_Run_Request(Launch::RequestFault::NONE, Request_Of(load), nullptr, refusal), refusal);
 
 	Launch::Message::Capture shorthand;
 	shorthand.MapPath = "maps/two.map";
 	shorthand.OutPath = "two.png";
-	CHECK_MESSAGE(Launch::Judge_Request(Launch::RequestFault::NONE, Request_Of(shorthand), nullptr, refusal), refusal);
+	CHECK_MESSAGE(Launch::Can_Run_Request(Launch::RequestFault::NONE, Request_Of(shorthand), nullptr, refusal), refusal);
 
 	Launch::Message::Capture described;
 	described.DescriptionPath = "capture.ini";
-	CHECK_MESSAGE(Launch::Judge_Request(Launch::RequestFault::NONE, Request_Of(described), nullptr, refusal), refusal);
+	CHECK_MESSAGE(Launch::Can_Run_Request(Launch::RequestFault::NONE, Request_Of(described), nullptr, refusal), refusal);
 }
 
 
@@ -715,7 +715,7 @@ TEST_CASE("only a start mismatch before every machine joined gives the launch a 
 
 
 // Defeating the last opponent flags the defeated house to win, which sets PlayerLoses on the
-// winner's machine, so a match is judged by whether the local house was defeated.
+// winner's machine, so a match is decided by whether the local house was defeated.
 TEST_CASE("a match is won by the player whose house was not defeated")
 {
 	CHECK(Launch::Local_Win(false, false, false));
@@ -769,7 +769,7 @@ TEST_CASE("a launch result encodes the scenarios a launch started")
 }
 
 
-// A load request is judged without its save: the save name, the speed, and, for a save played
+// A load request is checked without its save: the save name, the speed, and, for a save played
 // against other machines, the players and how to reach them.
 TEST_CASE("a load request keeps the rules of launch.proto")
 {

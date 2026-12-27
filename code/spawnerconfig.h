@@ -32,6 +32,7 @@ namespace Spawner {
 }
 
 
+// The settings from SPAWN.INI.
 class Spawner::Config
 {
 	public:

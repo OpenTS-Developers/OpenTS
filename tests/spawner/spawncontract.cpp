@@ -206,7 +206,7 @@ bool Request_Is_Taken(Spawner::Config const & config, int countries, int colors,
 
 /// <summary>
 /// Does the game accept what a file describes? The file's checks come first, then the rules of
-/// the request it gives; a resume with more than one human player is judged as a save from a
+/// the request it gives; a resume with more than one human player is checked as a save from a
 /// game against other machines. fault describes the first refusal in the file's terms.
 /// </summary>
 bool File_Is_Taken(Spawner::Config const & config, int countries, int colors, int campaigns, std::string & fault)
@@ -239,7 +239,7 @@ bool File_Is_Taken(Spawner::Config const & config, int countries, int colors, in
 }
 
 
-bool Judge(char const * text, int length, int countries, int colors, std::string & fault)
+bool Is_Playable(char const * text, int length, int countries, int colors, std::string & fault)
 {
 	return(File_Is_Taken(Read(text, length), countries, colors, 1, fault));
 }
@@ -755,13 +755,13 @@ TEST_CASE("the results file is written only on request")
 }
 
 
-// Reading a launch file cannot fail, so whether what it describes can be played is judged
+// Reading a launch file cannot fail, so whether what it describes can be played is checked
 // separately, against the tables the game has loaded by the time it launches.
 TEST_CASE("reading a launch file cannot fail")
 {
 	std::string fault;
 
-	CHECK_MESSAGE(Judge(_Skirmish, sizeof(_Skirmish) - 1, 2, 8, fault), "a match the loaded rules can hold is played");
+	CHECK_MESSAGE(Is_Playable(_Skirmish, sizeof(_Skirmish) - 1, 2, 8, fault), "a match the loaded rules can hold is played");
 
 	char const crowded[] =
 		"[Settings]\n"
@@ -769,7 +769,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"Side=0\n"
 		"Color=0\n"
 		"AIPlayers=8\n";
-	CHECK_MESSAGE(!Judge(crowded, sizeof(crowded) - 1, 2, 8, fault), "more computer players than seats names both counts");
+	CHECK_MESSAGE(!Is_Playable(crowded, sizeof(crowded) - 1, 2, 8, fault), "more computer players than seats names both counts");
 	CHECK_MESSAGE(fault.find("8") != std::string::npos, "more computer players than seats names both counts");
 	CHECK_MESSAGE(fault.find("7") != std::string::npos, "more computer players than seats names both counts");
 
@@ -779,19 +779,19 @@ TEST_CASE("reading a launch file cannot fail")
 		"Side=0\n"
 		"Color=0\n"
 		"AIPlayers=-1\n";
-	CHECK_MESSAGE(!Judge(negative, sizeof(negative) - 1, 2, 8, fault), "fewer than no computer players is refused");
+	CHECK_MESSAGE(!Is_Playable(negative, sizeof(negative) - 1, 2, 8, fault), "fewer than no computer players is rejected");
 
 	char const nameless_country[] =
 		"[Settings]\n"
 		"Name=Commander\n"
 		"Color=0\n";
-	CHECK_MESSAGE(Judge(nameless_country, sizeof(nameless_country) - 1, 2, 8, fault), "a person who names no country is given one");
+	CHECK_MESSAGE(Is_Playable(nameless_country, sizeof(nameless_country) - 1, 2, 8, fault), "a person who names no country is given one");
 
 	char const nameless_color[] =
 		"[Settings]\n"
 		"Name=Commander\n"
 		"Side=0\n";
-	CHECK_MESSAGE(Judge(nameless_color, sizeof(nameless_color) - 1, 2, 8, fault), "a person who names no color is given one");
+	CHECK_MESSAGE(Is_Playable(nameless_color, sizeof(nameless_color) - 1, 2, 8, fault), "a person who names no color is given one");
 
 	char const drawn_computer[] =
 		"[Settings]\n"
@@ -805,14 +805,14 @@ TEST_CASE("reading a launch file cannot fail")
 		"\n"
 		"[HouseCountries]\n"
 		"Multi2=-1\n";
-	CHECK_MESSAGE(Judge(drawn_computer, sizeof(drawn_computer) - 1, 2, 8, fault), "a computer seat may leave its country and color to the game");
+	CHECK_MESSAGE(Is_Playable(drawn_computer, sizeof(drawn_computer) - 1, 2, 8, fault), "a computer seat may leave its country and color to the game");
 
 	char const past_countries[] =
 		"[Settings]\n"
 		"Name=Commander\n"
 		"Side=2\n"
 		"Color=0\n";
-	CHECK_MESSAGE(!Judge(past_countries, sizeof(past_countries) - 1, 2, 8, fault), "a country the rules did not declare is refused under the key that set it");
+	CHECK_MESSAGE(!Is_Playable(past_countries, sizeof(past_countries) - 1, 2, 8, fault), "a country the rules did not declare is rejected under the key that set it");
 	CHECK_MESSAGE(fault.find("SPAWN.INI [Settings] Side: ") != std::string::npos, "a country the rules did not declare is refused under the key that set it");
 
 	char const sorted_past_countries[] =
@@ -827,7 +827,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"Color=0\n"
 		"Ip=10.0.0.9\n"
 		"Port=50002\n";
-	CHECK_MESSAGE(!Judge(sorted_past_countries, sizeof(sorted_past_countries) - 1, 2, 8, fault), "a refusal names the person's own section after house order has moved them");
+	CHECK_MESSAGE(!Is_Playable(sorted_past_countries, sizeof(sorted_past_countries) - 1, 2, 8, fault), "a refusal names the person's own section after house order has moved them");
 	CHECK_MESSAGE(fault.find("SPAWN.INI [Settings] Side: ") != std::string::npos, "a refusal names the person's own section after house order has moved them");
 
 	char const past_colors[] =
@@ -835,7 +835,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"Name=Commander\n"
 		"Side=0\n"
 		"Color=8\n";
-	CHECK_MESSAGE(!Judge(past_colors, sizeof(past_colors) - 1, 2, 8, fault), "a color the game has no scheme for is refused");
+	CHECK_MESSAGE(!Is_Playable(past_colors, sizeof(past_colors) - 1, 2, 8, fault), "a color the game has no scheme for is rejected");
 
 	char const shared_color[] =
 		"[Settings]\n"
@@ -849,7 +849,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"Color=3\n"
 		"Ip=10.0.0.9\n"
 		"Port=50002\n";
-	CHECK_MESSAGE(!Judge(shared_color, sizeof(shared_color) - 1, 2, 8, fault), "two people of one color are refused against other machines");
+	CHECK_MESSAGE(!Is_Playable(shared_color, sizeof(shared_color) - 1, 2, 8, fault), "two people of one color are rejected against other machines");
 
 	char const shared_with_computer[] =
 		"[Settings]\n"
@@ -860,7 +860,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"\n"
 		"[HouseColors]\n"
 		"Multi2=3\n";
-	CHECK_MESSAGE(Judge(shared_with_computer, sizeof(shared_with_computer) - 1, 2, 8, fault), "a computer player may take the color its opponent plays");
+	CHECK_MESSAGE(Is_Playable(shared_with_computer, sizeof(shared_with_computer) - 1, 2, 8, fault), "a computer player may take the color its opponent plays");
 
 	char const past_difficulty[] =
 		"[Settings]\n"
@@ -871,7 +871,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"\n"
 		"[HouseHandicaps]\n"
 		"Multi2=7\n";
-	CHECK_MESSAGE(!Judge(past_difficulty, sizeof(past_difficulty) - 1, 2, 8, fault), "a difficulty naming none is refused under the entry that set it");
+	CHECK_MESSAGE(!Is_Playable(past_difficulty, sizeof(past_difficulty) - 1, 2, 8, fault), "a difficulty naming none is rejected under the entry that set it");
 	CHECK_MESSAGE(fault.find("SPAWN.INI [HouseHandicaps] Multi2: 7") != std::string::npos, "a difficulty naming none is refused under the entry that set it");
 
 	char const easy_difficulty[] =
@@ -883,7 +883,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"\n"
 		"[HouseHandicaps]\n"
 		"Multi2=6\n";
-	CHECK_MESSAGE(Judge(easy_difficulty, sizeof(easy_difficulty) - 1, 2, 8, fault), "a difficulty easier than the game holds is played, not refused");
+	CHECK_MESSAGE(Is_Playable(easy_difficulty, sizeof(easy_difficulty) - 1, 2, 8, fault), "a difficulty easier than the game holds is played, not rejected");
 
 	CHECK_MESSAGE(Spawner::Config::Playable_Handicap(-1) == -1, "an easier opponent than the game has comes to the easiest opponent it has");
 	CHECK_MESSAGE(Spawner::Config::Playable_Handicap(0) == 0, "an easier opponent than the game has comes to the easiest opponent it has");
@@ -903,7 +903,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"Color=5\n"
 		"Ip=10.0.0.9\n"
 		"Port=50002\n";
-	CHECK_MESSAGE(Judge(two_machines, sizeof(two_machines) - 1, 2, 8, fault), "a match against another machine with everybody named is played");
+	CHECK_MESSAGE(Is_Playable(two_machines, sizeof(two_machines) - 1, 2, 8, fault), "a match against another machine with everybody named is played");
 
 	char const nameless_machine[] =
 		"[Settings]\n"
@@ -916,7 +916,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"Color=5\n"
 		"Ip=10.0.0.9\n"
 		"Port=50002\n";
-	CHECK_MESSAGE(!Judge(nameless_machine, sizeof(nameless_machine) - 1, 2, 8, fault), "a person the file leaves unnamed is refused against other machines");
+	CHECK_MESSAGE(!Is_Playable(nameless_machine, sizeof(nameless_machine) - 1, 2, 8, fault), "a person the file leaves unnamed is rejected against other machines");
 
 	char const one_name[] =
 		"[Settings]\n"
@@ -930,19 +930,19 @@ TEST_CASE("reading a launch file cannot fail")
 		"Color=5\n"
 		"Ip=10.0.0.9\n"
 		"Port=50002\n";
-	CHECK_MESSAGE(!Judge(one_name, sizeof(one_name) - 1, 2, 8, fault), "two people under one name are refused however either is spelled");
+	CHECK_MESSAGE(!Is_Playable(one_name, sizeof(one_name) - 1, 2, 8, fault), "two people under one name are rejected however either is spelled");
 	CHECK_MESSAGE(fault.find("SPAWN.INI [Other1] Name: ") == 0, fault);
 
 	char const alone[] =
 		"[Settings]\n"
 		"Side=0\n"
 		"Color=0\n";
-	CHECK_MESSAGE(Judge(alone, sizeof(alone) - 1, 2, 8, fault), "somebody playing alone need not be named");
+	CHECK_MESSAGE(Is_Playable(alone, sizeof(alone) - 1, 2, 8, fault), "somebody playing alone need not be named");
 
 	char const nobody[] =
 		"[GlobalFlags]\n"
 		"GlobalFlag0=yes\n";
-	CHECK_MESSAGE(!Judge(nobody, sizeof(nobody) - 1, 2, 8, fault), "a file seating nobody at this machine is refused");
+	CHECK_MESSAGE(!Is_Playable(nobody, sizeof(nobody) - 1, 2, 8, fault), "a file seating nobody at this machine is rejected");
 
 	char const past_ai_difficulty[] =
 		"[Settings]\n"
@@ -950,7 +950,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"Side=0\n"
 		"Color=0\n"
 		"AIDifficulty=7\n";
-	CHECK_MESSAGE(!Judge(past_ai_difficulty, sizeof(past_ai_difficulty) - 1, 2, 8, fault), "a computer difficulty the game does not have is refused");
+	CHECK_MESSAGE(!Is_Playable(past_ai_difficulty, sizeof(past_ai_difficulty) - 1, 2, 8, fault), "a computer difficulty the game does not have is rejected");
 
 	char const unreachable[] =
 		"[Settings]\n"
@@ -963,7 +963,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"Side=1\n"
 		"Color=5\n"
 		"Ip=10.0.0.9\n";
-	CHECK_MESSAGE(!Judge(unreachable, sizeof(unreachable) - 1, 2, 8, fault), "a machine the file gives no port is refused");
+	CHECK_MESSAGE(!Is_Playable(unreachable, sizeof(unreachable) - 1, 2, 8, fault), "a machine the file gives no port is rejected");
 
 	char const nowhere[] =
 		"[Settings]\n"
@@ -977,7 +977,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"Color=5\n"
 		"Ip=10.0.0.\n"
 		"Port=50002\n";
-	CHECK_MESSAGE(!Judge(nowhere, sizeof(nowhere) - 1, 2, 8, fault), "an address naming no machine is refused");
+	CHECK_MESSAGE(!Is_Playable(nowhere, sizeof(nowhere) - 1, 2, 8, fault), "an address naming no machine is rejected");
 
 	char const tunnelled[] =
 		"[Settings]\n"
@@ -995,7 +995,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"[Tunnel]\n"
 		"Ip=88.99.11.22\n"
 		"Port=50010\n";
-	CHECK_MESSAGE(Judge(tunnelled, sizeof(tunnelled) - 1, 2, 8, fault), "a tunnelled machine is named by its number rather than an address");
+	CHECK_MESSAGE(Is_Playable(tunnelled, sizeof(tunnelled) - 1, 2, 8, fault), "a tunnelled machine is named by its number rather than an address");
 
 	char const client_tunnel[] =
 		"[Settings]\n"
@@ -1014,7 +1014,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"[Tunnel]\n"
 		"Ip=88.99.11.22\n"
 		"Port=50000\n";
-	CHECK_MESSAGE(Judge(client_tunnel, sizeof(client_tunnel) - 1, 2, 8, fault), "the client's negative tunnel numbers are accepted");
+	CHECK_MESSAGE(Is_Playable(client_tunnel, sizeof(client_tunnel) - 1, 2, 8, fault), "the client's negative tunnel numbers are accepted");
 
 	char const zero_tunnel_number[] =
 		"[Settings]\n"
@@ -1032,7 +1032,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"[Tunnel]\n"
 		"Ip=88.99.11.22\n"
 		"Port=50000\n";
-	CHECK_MESSAGE(!Judge(zero_tunnel_number, sizeof(zero_tunnel_number) - 1, 2, 8, fault), "a seat the tunnel knows as zero is refused");
+	CHECK_MESSAGE(!Is_Playable(zero_tunnel_number, sizeof(zero_tunnel_number) - 1, 2, 8, fault), "a seat the tunnel knows as zero is rejected");
 
 	char const portless_tunnel[] =
 		"[Settings]\n"
@@ -1049,7 +1049,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"[Tunnel]\n"
 		"Ip=88.99.11.22\n"
 		"Port=50000\n";
-	CHECK_MESSAGE(!Judge(portless_tunnel, sizeof(portless_tunnel) - 1, 2, 8, fault), "a seat the tunnel is given no number for is refused");
+	CHECK_MESSAGE(!Is_Playable(portless_tunnel, sizeof(portless_tunnel) - 1, 2, 8, fault), "a seat the tunnel is given no number for is rejected");
 
 	/*
 	 * A client that runs the tunnel beside the game points the match at the loopback
@@ -1071,7 +1071,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"[Tunnel]\n"
 		"Ip=127.0.0.1\n"
 		"Port=48000\n";
-	CHECK_MESSAGE(Judge(bridged, sizeof(bridged) - 1, 2, 8, fault), "a tunnel beside the game is reached like any other");
+	CHECK_MESSAGE(Is_Playable(bridged, sizeof(bridged) - 1, 2, 8, fault), "a tunnel beside the game is reached like any other");
 
 	char const strange_tunnel[] =
 		"[Settings]\n"
@@ -1089,7 +1089,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"[Tunnel]\n"
 		"Ip=88.99.11\n"
 		"Port=50010\n";
-	CHECK_MESSAGE(!Judge(strange_tunnel, sizeof(strange_tunnel) - 1, 2, 8, fault), "a tunnel at an address naming no machine is refused");
+	CHECK_MESSAGE(!Is_Playable(strange_tunnel, sizeof(strange_tunnel) - 1, 2, 8, fault), "a tunnel at an address naming no machine is rejected");
 
 	char const wide_tunnel_port[] =
 		"[Settings]\n"
@@ -1107,7 +1107,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"[Tunnel]\n"
 		"Ip=88.99.11.22\n"
 		"Port=65536\n";
-	CHECK_MESSAGE(!Judge(wide_tunnel_port, sizeof(wide_tunnel_port) - 1, 2, 8, fault), "a tunnel port too wide to carry is refused rather than cut down");
+	CHECK_MESSAGE(!Is_Playable(wide_tunnel_port, sizeof(wide_tunnel_port) - 1, 2, 8, fault), "a tunnel port too wide to carry is rejected rather than cut down");
 
 	char const wide_tunnel_number[] =
 		"[Settings]\n"
@@ -1125,7 +1125,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"[Tunnel]\n"
 		"Ip=88.99.11.22\n"
 		"Port=50010\n";
-	CHECK_MESSAGE(!Judge(wide_tunnel_number, sizeof(wide_tunnel_number) - 1, 2, 8, fault), "a tunnel number too wide to carry is refused rather than cut down");
+	CHECK_MESSAGE(!Is_Playable(wide_tunnel_number, sizeof(wide_tunnel_number) - 1, 2, 8, fault), "a tunnel number too wide to carry is rejected rather than cut down");
 
 	char const wide_listen_port[] =
 		"[Settings]\n"
@@ -1140,7 +1140,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"Color=5\n"
 		"Ip=10.0.0.9\n"
 		"Port=50002\n";
-	CHECK_MESSAGE(!Judge(wide_listen_port, sizeof(wide_listen_port) - 1, 2, 8, fault), "a listening port too wide to bind is refused rather than cut down");
+	CHECK_MESSAGE(!Is_Playable(wide_listen_port, sizeof(wide_listen_port) - 1, 2, 8, fault), "a listening port too wide to bind is rejected rather than cut down");
 
 	char const one_kept_name[] =
 		"[Settings]\n"
@@ -1154,7 +1154,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"Color=5\n"
 		"Ip=10.0.0.9\n"
 		"Port=50002\n";
-	CHECK_MESSAGE(!Judge(one_kept_name, sizeof(one_kept_name) - 1, 2, 8, fault), "two names the game keeps as one are refused");
+	CHECK_MESSAGE(!Is_Playable(one_kept_name, sizeof(one_kept_name) - 1, 2, 8, fault), "two names the game keeps as one are rejected");
 
 	char const unheld_ally[] =
 		"[Settings]\n"
@@ -1164,7 +1164,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"\n"
 		"[Multi1_Alliances]\n"
 		"HouseAllyOne=5\n";
-	CHECK_MESSAGE(!Judge(unheld_ally, sizeof(unheld_ally) - 1, 2, 8, fault), "an alliance with a seat nobody occupies is refused");
+	CHECK_MESSAGE(!Is_Playable(unheld_ally, sizeof(unheld_ally) - 1, 2, 8, fault), "an alliance with a seat nobody occupies is rejected");
 
 	char const past_seats[] =
 		"[Settings]\n"
@@ -1174,7 +1174,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"\n"
 		"[Multi1_Alliances]\n"
 		"HouseAllyOne=8\n";
-	CHECK_MESSAGE(!Judge(past_seats, sizeof(past_seats) - 1, 2, 8, fault), "an alliance with a seat the match does not hold is refused");
+	CHECK_MESSAGE(!Is_Playable(past_seats, sizeof(past_seats) - 1, 2, 8, fault), "an alliance with a seat the match does not hold is rejected");
 
 	char const watcher[] =
 		"[Settings]\n"
@@ -1185,9 +1185,9 @@ TEST_CASE("reading a launch file cannot fail")
 		"\n"
 		"[IsSpectator]\n"
 		"Multi1=Yes\n";
-	CHECK_MESSAGE(Judge(watcher, sizeof(watcher) - 1, 2, 8, fault), "a seat that watches a computer match is accepted");
+	CHECK_MESSAGE(Is_Playable(watcher, sizeof(watcher) - 1, 2, 8, fault), "a seat that watches a computer match is accepted");
 
-	CHECK_MESSAGE(Judge(_Network, sizeof(_Network) - 1, 2, 8, fault), "a seat that watches another machine play is accepted");
+	CHECK_MESSAGE(Is_Playable(_Network, sizeof(_Network) - 1, 2, 8, fault), "a seat that watches another machine play is accepted");
 
 	char const watchers_alone[] =
 		"[Settings]\n"
@@ -1197,9 +1197,9 @@ TEST_CASE("reading a launch file cannot fail")
 		"\n"
 		"[IsSpectator]\n"
 		"Multi1=Yes\n";
-	CHECK_MESSAGE(Judge(watchers_alone, sizeof(watchers_alone) - 1, 2, 8, fault), "a match of watchers alone is accepted");
+	CHECK_MESSAGE(Is_Playable(watchers_alone, sizeof(watchers_alone) - 1, 2, 8, fault), "a match of watchers alone is accepted");
 
-	CHECK_MESSAGE(!Judge(_Skirmish, sizeof(_Skirmish) - 1, 0, 8, fault), "a match is refused rather than read against countries the rules never declared");
+	CHECK_MESSAGE(!Is_Playable(_Skirmish, sizeof(_Skirmish) - 1, 0, 8, fault), "a match is rejected rather than read against countries the rules never declared");
 }
 
 
@@ -1727,7 +1727,7 @@ TEST_CASE("a speed outside the options is refused as the file wrote it")
 		"LoadSaveGame=Yes\n"
 		"SaveGameName=SAVEGAME.001\n"
 		"GameSpeed=-1\n";
-	CHECK_MESSAGE(!File_Is_Taken(Read(resume, sizeof(resume) - 1), 2, 8, 1, fault), "a resume's speed is judged too");
+	CHECK_MESSAGE(!File_Is_Taken(Read(resume, sizeof(resume) - 1), 2, 8, 1, fault), "a resume's speed is checked too");
 	CHECK_MESSAGE(fault.find("SPAWN.INI [Settings] GameSpeed: ") == 0, fault);
 }
 

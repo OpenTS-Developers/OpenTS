@@ -270,7 +270,7 @@ bool Launch::Read_Request(void)
 	}
 
 	std::string refusal;
-	if (!Launch::Judge_Request(fault, Request, ConflictingSwitch, refusal)) {
+	if (!Launch::Can_Run_Request(fault, Request, ConflictingSwitch, refusal)) {
 		return(Record_Refusal(Launch::ResultCode::REFUSED, refusal));
 	}
 
@@ -317,7 +317,7 @@ bool Launch::Prepare(bool & gameloaded)
 	};
 
 	if (Launch::Message::Load const * load = std::get_if<Launch::Message::Load>(&Request.Verb)) {
-		if (!Launch::Judge_Load(*load, fault, &site)) {
+		if (!Launch::Can_Resume_Save(*load, fault, &site)) {
 			return(refuse());
 		}
 		if (!Launch::Apply_Load(*load, gameloaded, fault)) {

@@ -31,6 +31,6 @@ namespace Launch
 
 	bool Apply(Game const & game, Machine const & machine, std::string & fault);
 
-	bool Judge_Load(Message::Load const & request, std::string & fault, FaultSite * site = nullptr);
+	bool Can_Resume_Save(Message::Load const & request, std::string & fault, FaultSite * site = nullptr);
 	bool Apply_Load(Message::Load const & request, bool & gameloaded, std::string & fault);
 }
