@@ -24,7 +24,7 @@ New clients can use a [launch request](/formats/launch-request/) instead, which 
 ## Steps
 
 1. Write the map, normally as `spawnmap.ini`, and then `spawn.ini`. Both have to be complete before the game starts.
-2. Start the game with `-SPAWN`, and let its window come to the front. The game only reads `spawn.ini` when its window has the focus. If the client keeps the focus, the game waits without a message.
+2. Start the game with `-SPAWN`, and let its window come to the front. The game only continues to load when its window has the focus. If the client keeps the focus, the game waits without a message.
 3. Don't change or delete the two files while the game is running. In a multiplayer match, the game copies `spawn.ini` when it saves for the first time, and a random map is read again at a restart.
 4. Wait until the process ends. If the file has `WriteStatistics=yes`, read [`stats.dmp`](/formats/stats-dmp/) after a multiplayer match.
 
@@ -36,9 +36,9 @@ Write `spawn.ini` and the map into the game's own folder, which is the one with 
 2. the game's own folder
 3. the folder set with [`-DATADIR`](/using/command-line/#data-directory)
 4. the [search folders](/formats/opents-ini/#folders) from `opents.ini`
-5. the `ui` folder and the MIX files
+5. the `ui` folder
 
-So an old `spawn.ini` in the `-USERDIR` folder is used instead of a new one in the game's own folder. The game looks for `Scenario` and `CustomLoadScreen` in the same way. If their value contains a folder, the `-USERDIR` folder is skipped.
+So an old `spawn.ini` in the `-USERDIR` folder is used instead of a new one in the game's own folder. The game looks for `Scenario` and `CustomLoadScreen` in the same way, and after that in the MIX files. If their value contains a folder, the `-USERDIR` folder is skipped.
 
 ## Skirmish example
 
@@ -571,7 +571,9 @@ These keys in `[Settings]` are for [`stats.dmp`](/formats/stats-dmp/), which the
 
 If the game refuses a setting in `spawn.ini`, it shows a message with the first error and ends when the player confirms it. It never goes to the menu. The text is always in English, and the [log](/using/debug-logging/) contains it after `[Launch] Refusing the launch request: `.
 
-The exit code is `0` even then, and also when the map couldn't be loaded. It is only `1` for errors before the game reads the file, such as a wrong command line. A client that needs to know the reason can read the log, or use a [launch request](/formats/launch-request/) with a result file.
+The [exit code](/formats/launch-request/#exit-codes) is then `1`. It is also `1` if the map or the save couldn't be loaded, or if the match ended before the first frame because the players had loaded different games. After a match, it is `0`. A client that needs to know the reason can read the log, or use a [launch request](/formats/launch-request/) with a result file.
+
+`-SPAWN` doesn't work together with [`-LAUNCH`](/using/command-line/#launch) or the options for [map pictures](/formats/picture-ini/). The game then exits without reading `spawn.ini`.
 
 Most messages begin with the section and the key: `SPAWN.INI [Other1] Side: `. **Players are counted from `0` in color order.** In the tables, `N` stands for a number, and `X` for a name or address.
 

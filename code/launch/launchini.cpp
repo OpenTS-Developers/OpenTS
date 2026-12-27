@@ -24,6 +24,9 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <iterator>
+#include <utility>
+#include <variant>
 #include <vector>
 
 
@@ -75,6 +78,46 @@ void Log_Handicaps(Launch::INIConfig const & config)
 			DebugString("[Launch] Seat %d asked for difficulty %d and is played at %d.\n", index + 1, seat.Handicap, played);
 		}
 	}
+}
+
+
+// If the key is missing, this returns true and doesn't change choice.
+bool Read_Choice(INIClass const & ini, char const * section, char const * key, char const * const * names, int count, int & choice, std::string & fault)
+{
+	char value[64];
+	if (ini.Get_String(section, key, "", value, sizeof(value)) == 0) {
+		return(true);
+	}
+
+	for (int index = 0; index < count; index++) {
+		if (stricmp(value, names[index]) == 0) {
+			choice = index;
+			return(true);
+		}
+	}
+
+	return(Launch::Fault(fault, "[%s] %s=%s is not one of the values it accepts.", section, key, value));
+}
+
+
+void Read_Listed_Players(INIClass const & ini, std::string const & name, Launch::Message::Picture & picture, std::optional<Launch::INIConfig> & players)
+{
+	Launch::INIConfig listed;
+	listed.File = name;
+	listed.Read_INI(ini);
+
+	Launch::Message::Request request;
+	listed.To_Request(request);
+	if (Launch::Message::Play * play = std::get_if<Launch::Message::Play>(&request.Verb)) {
+		// 0 means that the file has no seed.
+		if (listed.Seed == 0) {
+			play->Game.Seed.reset();
+		}
+
+		picture.Game = std::move(play->Game);
+		picture.ViewPlayer = play->Session.LocalPlayer;
+	}
+	players = std::move(listed);
 }
 
 }
@@ -275,7 +318,7 @@ void Launch::INIConfig::To_Network(Launch::Message::Network & network) const
 
 
 /// <summary>
-/// Call Is_Launchable first.
+/// Only use the request if Is_Launchable returns true.
 /// </summary>
 void Launch::INIConfig::To_Request(Launch::Message::Request & request) const
 {
@@ -433,7 +476,7 @@ bool Launch::INIConfig::Is_Launchable(std::string & fault) const
 
 	int const free_seats = SLOT_COUNT - HumanCount;
 	if (AIPlayers < 0 || AIPlayers > free_seats) {
-		return(Fault(fault, "SPAWN.INI [Settings] AIPlayers: %d is outside 0 to %d, the free seats.", AIPlayers, free_seats));
+		return(Fault(fault, "%s [Settings] AIPlayers: %d is outside 0 to %d, the free seats.", File.c_str(), AIPlayers, free_seats));
 	}
 
 	for (int index = 0; index < SLOT_COUNT; index++) {
@@ -443,12 +486,12 @@ bool Launch::INIConfig::Is_Launchable(std::string & fault) const
 		}
 
 		if (slot.Handicap < -1 || slot.Handicap > 6) {
-			return(Fault(fault, "SPAWN.INI [HouseHandicaps] Multi%d: %d is outside -1 to 6.", slot.FilePosition + 1, slot.Handicap));
+			return(Fault(fault, "%s [HouseHandicaps] Multi%d: %d is outside -1 to 6.", File.c_str(), slot.FilePosition + 1, slot.Handicap));
 		}
 
 		for (int ally : slot.Alliances) {
 			if (ally < -1) {
-				return(Fault(fault, "SPAWN.INI [Multi%d_Alliances]: %d is not a seat; use 0 to %d, or -1 for none.", index + 1, ally, SLOT_COUNT - 1));
+				return(Fault(fault, "%s [Multi%d_Alliances]: %d is not a seat; use 0 to %d, or -1 for none.", File.c_str(), index + 1, ally, SLOT_COUNT - 1));
 			}
 		}
 	}
@@ -458,7 +501,7 @@ bool Launch::INIConfig::Is_Launchable(std::string & fault) const
 
 
 /// <summary>
-/// Adds the section and key of SPAWN.INI to the error text.
+/// Adds the file name, the section and the key to the error text.
 /// </summary>
 std::string Launch::INIConfig::Describe_Fault(Launch::FaultSite const & site, std::string const & text) const
 {
@@ -531,7 +574,7 @@ std::string Launch::INIConfig::Describe_Fault(Launch::FaultSite const & site, st
 		}
 	}
 
-	return(where.empty() ? "SPAWN.INI: " + text : "SPAWN.INI " + where + ": " + text);
+	return(where.empty() ? File + ": " + text : File + " " + where + ": " + text);
 }
 
 
@@ -625,19 +668,80 @@ void Launch::INIConfig::Read_INI(INIClass const & ini)
 
 
 /// <summary>
-/// Check the request before you use it. config is set even if the result is false.
+/// This doesn't check the settings. Call Is_Launchable of config before you use the request.
 /// </summary>
-bool Launch::Read_Spawn_INI(INIClass const & ini, Message::Request & request, INIConfig & config, std::string & fault)
+void Launch::Read_Spawn_INI(INIClass const & ini, Message::Request & request, INIConfig & config)
 {
 	config = INIConfig();
 	config.Read_INI(ini);
-	if (!config.Is_Launchable(fault)) {
-		return(false);
-	}
-
 	config.To_Request(request);
 	if (std::holds_alternative<Message::Play>(request.Verb)) {
 		Log_Handicaps(config);
 	}
+}
+
+
+/// <summary>
+/// A relative Output starts in the folder of the settings file. players is only set with
+/// Seats=Listed. Unless the map is a mission, call Check_Listed_Players next.
+/// </summary>
+bool Launch::Read_Picture_INI(INIClass const & ini, std::string const & path, Message::Picture & picture, std::optional<INIConfig> & players, std::string & fault)
+{
+	static char const * const _shrouds[] = { "None", "Player" };
+	static char const * const _seats[] = { "Observer", "Listed" };
+	static char const * const _areas[] = { "Local", "Full" };
+
+	picture = Message::Picture();
+	players.reset();
+
+	char const * const section = "Picture";
+
+	int shroud = 0;
+	int seats = 0;
+	int area = 0;
+	if (!Read_Choice(ini, section, "Shroud", _shrouds, int(std::size(_shrouds)), shroud, fault) || !Read_Choice(ini, section, "Seats", _seats, int(std::size(_seats)), seats, fault) || !Read_Choice(ini, section, "Area", _areas, int(std::size(_areas)), area, fault)) {
+		return(false);
+	}
+
+	int const frames = ini.Get_Int(section, "Frames", 0);
+	if (frames < 0) {
+		return(Fault(fault, "[%s] Frames=%d is negative.", section, frames));
+	}
+
+	char value[_MAX_PATH];
+	ini.Get_String(section, "Map", "", value, sizeof(value));
+	std::string const map = value;
+	ini.Get_String(section, "Output", "", value, sizeof(value));
+	std::filesystem::path output(value);
+	if (map.empty() || output.empty()) {
+		return(Fault(fault, "[%s] needs both Map= and Output=.", section));
+	}
+
+	std::filesystem::path const file(path);
+	if (output.is_relative()) {
+		output = std::filesystem::absolute(file).parent_path() / output;
+	}
+
+	picture.MapPath = map;
+	picture.OutPath = output.string();
+	picture.Shroud = PictureShroud(shroud);
+	picture.Area = PictureArea(area);
+	picture.Frames = std::uint32_t(frames);
+
+	if (seats == 1) {
+		Read_Listed_Players(ini, file.filename().string(), picture, players);
+	}
 	return(true);
+}
+
+
+/// <summary>
+/// Call this before you use the players from Read_Picture_INI.
+/// </summary>
+bool Launch::Check_Listed_Players(INIConfig const & players, std::string & fault)
+{
+	if (players.Launch_Type() == INIConfig::LaunchType::Resume) {
+		return(Fault(fault, "%s loads a saved game.", players.File.c_str()));
+	}
+	return(players.Is_Launchable(fault));
 }

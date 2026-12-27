@@ -243,7 +243,11 @@ void Encode(Picture const & message, Bytes & out)
 	Emitter emit(out, message.Unknown);
 	emit.String(C::MAP_PATH, message.MapPath);
 	emit.String(C::OUT_PATH, message.OutPath);
-	emit.String(C::DESCRIPTION_PATH, message.DescriptionPath);
+	emit.Present_Message(C::GAME, message.Game);
+	emit.Optional_Uint(C::VIEW_PLAYER, Widen(message.ViewPlayer));
+	emit.Int32(C::SHROUD, std::int32_t(message.Shroud));
+	emit.Int32(C::AREA, std::int32_t(message.Area));
+	emit.Uint(C::FRAMES, message.Frames);
 }
 
 
@@ -532,7 +536,11 @@ bool Read_Message(ByteSpan data, Picture & message, DecodeContext * context)
 		switch (fields.Number()) {
 			case C::MAP_PATH: fields.Text(message.MapPath); break;
 			case C::OUT_PATH: fields.Text(message.OutPath); break;
-			case C::DESCRIPTION_PATH: fields.Text(message.DescriptionPath); break;
+			case C::GAME: fields.Optional_Message(message.Game); break;
+			case C::VIEW_PLAYER: fields.Optional(message.ViewPlayer, &Fields::Uint32); break;
+			case C::SHROUD: fields.Enum(message.Shroud); break;
+			case C::AREA: fields.Enum(message.Area); break;
+			case C::FRAMES: fields.Uint32(message.Frames); break;
 			default: fields.Keep(); break;
 		}
 	}

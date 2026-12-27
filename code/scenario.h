@@ -474,7 +474,8 @@ enum class ScenarioState {
 ScenarioState Read_Scenario_INI(CCINIClass const & ini, bool is_mapgen=false);
 SideType Side_For_Player(void);
 int Scan_Place_Object(ObjectClass * obj, Cell const & cell, int min_dist = 1, int max_dist = 31);
-void Draw_Player_Choices(void);
+void Init_Random(void);
+void Seed_And_Draw_Players(void);
 void Assign_Houses(void);
 
 void Post_Load_Game(void);

@@ -13,21 +13,10 @@
 #include <sal.h>
 
 
+// For runs without a visible window, dialogs or sound, such as map pictures.
 namespace Headless
 {
-	struct Task
-	{
-		char const * Name;
-		// Returns false if the options are wrong. Call Fail first.
-		bool (*Check)(void);
-		bool (*Run)(void);
-	};
-
-	void Request(Task const & task);
+	void Enter(void);
 	bool Is_Active(void);
-	bool Check_Request(void);
-	void Run(void);
-	void Fail(_Printf_format_string_ char const * format, ...);
-	int Exit_Code(void);
-	char const * Failure(void);
+	void Report(_Printf_format_string_ char const * format, ...);
 }

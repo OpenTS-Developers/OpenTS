@@ -523,7 +523,7 @@ launch_options:
     group: multiplayer
     availability: *all
     sites:
-      - { file: code/init.cpp, function: Parse_Command_Line, expression: 'literal:-SPAWN' }
+      - { file: code/launcher.cpp, function: SWITCHES, expression: 'literal:-SPAWN' }
   - id: launch:launch
     title: Launch request
     syntax: -LAUNCH=<file>
@@ -531,7 +531,7 @@ launch_options:
     group: startup
     availability: *all
     sites:
-      - { file: code/init.cpp, function: Parse_Command_Line, expression: 'literal:-LAUNCH=' }
+      - { file: code/launcher.cpp, function: SWITCHES, expression: 'literal:-LAUNCH=' }
   - id: launch:picture-map
     title: Map picture
     syntax: -PICTUREMAP=<map>
@@ -539,7 +539,7 @@ launch_options:
     group: map-picture
     availability: *all
     sites:
-      - { file: code/init.cpp, function: Parse_Command_Line, expression: 'literal:-PICTUREMAP=' }
+      - { file: code/launcher.cpp, function: SWITCHES, expression: 'literal:-PICTUREMAP=' }
   - id: launch:picture-output
     title: Map picture file
     syntax: -PICTUREOUT=<path>
@@ -547,7 +547,7 @@ launch_options:
     group: map-picture
     availability: *all
     sites:
-      - { file: code/init.cpp, function: Parse_Command_Line, expression: 'literal:-PICTUREOUT=' }
+      - { file: code/launcher.cpp, function: SWITCHES, expression: 'literal:-PICTUREOUT=' }
   - id: launch:picture
     title: Map picture settings
     syntax: -PICTURE=<file>
@@ -555,7 +555,7 @@ launch_options:
     group: map-picture
     availability: *all
     sites:
-      - { file: code/init.cpp, function: Parse_Command_Line, expression: 'literal:-PICTURE=' }
+      - { file: code/launcher.cpp, function: SWITCHES, expression: 'literal:-PICTURE=' }
   - id: launch:tournament-time
     title: Tournament time limit
     syntax: -TIME=<minutes>
@@ -682,5 +682,3 @@ launch_exclusions:
     reason: Supplies the comparison length for the -X branch and is not itself accepted.
   - site: { file: code/init.cpp, function: Parse_Command_Line, expression: 'literal:-X' }
     reason: Container for the individually documented compact -X controls; it has no behavior without a following code.
-  - site: { file: code/init.cpp, function: Parse_Command_Line, expression: 'literal:-SEED' }
-    reason: Noted in every build only so that -LAUNCH= can refuse the combination; the documented -SEED option is the Debug-only site.

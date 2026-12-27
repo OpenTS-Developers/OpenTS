@@ -530,29 +530,32 @@ test('A resume is checked before it is loaded, and the save answers for the rest
 		'request.GameSpeed &&',
 	], 'a resume without a save is refused before the save is looked for');
 
-	assertOrdered(functionBody(source('code/launcher.cpp'), 'bool LauncherClass::Prepare(bool & gameloaded)'), [
-		'Read_Spawn_INI(spawn_file, fault)',
-		'spawn_file->Describe_Fault(site, fault)',
-		'Can_Resume_Save(*load, fault, &site)',
-		'Apply_Load(*load, gameloaded, fault)',
+	assertOrdered(functionBody(source('code/launcher.cpp'), 'bool LauncherClass::Start(bool & gameloaded)'), [
+		'FileConfig->Is_Launchable(fault)',
+		'Start_Saved_Game()',
+		'Start_New_Game()',
+	], 'the launch file is checked before anything starts');
+
+	assertOrdered(functionBody(source('code/launcher.cpp'), 'bool LauncherClass::Start_Saved_Game(void)'), [
+		'Check_Saved_Game(load, machine, fault, site)',
+		'Reject_Setting(site, fault)',
+		'Apply_Load(load, machine, fault)',
 	], 'a resume is checked, and refused in the terms of the file that asked, before the load');
 
-	assertOrdered(functionBody(apply, 'bool Take_Load(Launch::Message::Load const & request, Launch::Machine & machine, GameType & type, std::string & fault, Launch::FaultSite * site)'), [
-		'taken.From_Load(request, false, fault, site)',
+	assertOrdered(functionBody(apply, 'bool LauncherClass::Check_Saved_Game(Launch::Message::Load const & request, Launch::Machine & machine, std::string & fault, Launch::FaultSite & site)'), [
+		'machine.From_Load(request, false, fault, &site)',
 		'Get_Savefile_Info(name, &info)',
 		'info.Get_Internal_Version() != ExpectedGameVersion',
 		'type == GAME_IPX',
-		'taken.From_Load(request, true, fault, site)',
+		'machine.From_Load(request, true, fault, &site)',
 	], 'a load is checked before anything in the game changes');
 
-	assertOrdered(functionBody(apply, 'bool LauncherClass::Apply_Load(Launch::Message::Load const & request, bool & gameloaded, std::string & fault)'), [
-		'Take_Load(request, machine, type, fault, nullptr)',
+	assertOrdered(functionBody(apply, 'bool LauncherClass::Apply_Load(Launch::Message::Load const & request, Launch::Machine const & machine, std::string & fault)'), [
 		'Add_Human_Players(humans, machine);',
 		'Wire_Network(machine, fault)',
 		'Session.LoadGame = true;',
 		'LoadOptionsClass().Load_File(name)',
 		'Reconcile_Players()',
-		'gameloaded = true;',
 	], 'a network resume seats the players and opens the network before the save is read');
 
 	assertOrdered(functionBody(source('code/ui/screens/gameopt/uigameoptdlg.cpp'), 'void UI_Game_Options_State(UIGameOptionsState & state)'), [
@@ -720,14 +723,12 @@ test('A match against other machines is assembled whole and wired to its network
 	const reader = source('code/launch/launchini.cpp');
 	const apply = source('code/launcher_apply.cpp');
 
-	assertOrdered(functionBody(reader, 'bool Launch::Read_Spawn_INI(INIClass const & ini, Message::Request & request, INIConfig & config, std::string & fault)'), [
+	assertOrdered(functionBody(reader, 'void Launch::Read_Spawn_INI(INIClass const & ini, Message::Request & request, INIConfig & config)'), [
 		'config.Read_INI(ini);',
-		'config.Is_Launchable(fault)',
 		'config.To_Request(request);',
-	], 'the file is read, checked for what a request cannot show, and turned into a request');
+	], 'the file is read and turned into a request');
 
-	assertOrdered(functionBody(source('code/launcher.cpp'), 'bool LauncherClass::Prepare(bool & gameloaded)'), [
-		'Read_Spawn_INI(spawn_file, fault)',
+	assertOrdered(functionBody(source('code/launcher.cpp'), 'bool LauncherClass::Start_New_Game(void)'), [
 		'game.From_Message(play.Game, Limits(), fault, &site)',
 		'machine.From_Request(play, game, fault, &site)',
 		'Apply(game, machine, fault)',
@@ -749,7 +750,7 @@ test('A match against other machines is assembled whole and wired to its network
 
 	assert.match(
 		functionBody(apply, 'void Apply_Match(Launch::Game const & game, Launch::Machine const & machine)'),
-		/GameKind::GAME_KIND_MULTIPLAYER \? GAME_INTERNET : GAME_SKIRMISH;/,
+		/networked \? GAME_INTERNET : GAME_SKIRMISH;/,
 		'one assembly serves both kinds of match',
 	);
 
@@ -767,17 +768,22 @@ test('A match against other machines is assembled whole and wired to its network
 		'Session.LocalPlayer = machine.LocalPlayer;',
 	], 'the seed is set with the match options before any player is added');
 
-	assertOrdered(functionBody(source('code/init.cpp'), 'bool Select_Game(bool )'), [
+	assertOrdered(functionBody(source('code/scenario.cpp'), 'void Seed_And_Draw_Players(void)'), [
 		'Init_Random();',
 		'Draw_Player_Choices();',
 		'Session.PlayerHouse = (HousesType)Session.Players[0]->Player.House;',
-		'Start_Scenario(Scen->ScenarioName',
 	], 'random countries and colors are drawn from the seeded scenario numbers before the player’s house is read');
 
-	assertOrdered(functionBody(source('code/mappicture.cpp'), 'bool Run(void)'), [
-		'Init_Random();',
-		'Draw_Player_Choices();',
-		'Read_Scenario(Scen->ScenarioName)',
+	assertOrdered(functionBody(source('code/init.cpp'), 'bool Select_Game(bool )'), [
+		'Seed_And_Draw_Players();',
+		'Start_Scenario(Scen->ScenarioName',
+	], 'a new game draws them before its scenario starts');
+
+	assertOrdered(functionBody(source('code/launcher.cpp'), 'void LauncherClass::Run_Picture(void)'), [
+		'Launch::Set_Up_Picture(picture, campaign, Limits(), game, machine, fault, &site)',
+		'Apply(game, machine, fault)',
+		'Seed_And_Draw_Players();',
+		'MapPicture::Draw(picture, fault)',
 	], 'a picture draws its seats’ random countries and colors as a launched match does');
 
 	assertOrdered(functionBody(source('code/launch/gamelaunch.cpp'), 'bool Launch::Game::From_Message(Launch::Message::Game const & request, LimitsType const & limits, std::string & fault, Launch::FaultSite * site)'), [

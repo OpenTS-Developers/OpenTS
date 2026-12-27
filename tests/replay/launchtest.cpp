@@ -235,6 +235,22 @@ TEST_CASE("every verb survives an encode and a decode byte for byte")
 	picture.OutPath = "a.png";
 	Check_Round_Trip(Request_With(1, picture));
 
+	picture.Game = Sample_Play().Game;
+	picture.ViewPlayer = 1;
+	picture.Shroud = PictureShroud::PLAYER;
+	picture.Area = PictureArea::FULL;
+	picture.Frames = 30;
+	Check_Round_Trip(Request_With(1, picture));
+
+	// An empty game isn't the same as no game.
+	picture = Message::Picture();
+	picture.Game = Message::Game();
+	CHECK(Hex(Encoded(picture)) == "1a00");
+	Message::Request decoded;
+	REQUIRE(Decode_Request(Encoded(Request_With(1, picture)), decoded) == RequestFault::NONE);
+	REQUIRE(std::holds_alternative<Message::Picture>(decoded.Verb));
+	CHECK(std::get<Message::Picture>(decoded.Verb).Game.has_value());
+
 	// A field no version defines is kept in place.
 	Message::Request unknown;
 	REQUIRE(Decode_Bytes(From_Hex("0801" "1200" "4000" "c00601"), unknown) == RequestFault::NONE);

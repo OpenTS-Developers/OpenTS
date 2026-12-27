@@ -109,7 +109,6 @@
 #include "loaddlg.h"
 #include "logic.h"
 #include "mainopt.h"
-#include "mappicture.h"
 #include "mapsel.h"
 #include "misc.h"
 #include "mixfile.h"
@@ -877,19 +876,16 @@ restart:
 	*/
 	if (!Debug_Map) {
 
-		if (Headless::Is_Active()) {
-			Headless::Run();
-			return(false);
-		}
-
 		/*
 		**	Menu selection processing loop
 		*/
-		Theme.Play_Song(Fetch_Main_Menu_Theme());
+		if (!Headless::Is_Active()) {
+			Theme.Play_Song(Fetch_Main_Menu_Theme());
+		}
 
 		// Returning false closes the game.
-		if (Launcher.Is_Game_Requested()) {
-			if (!Launcher.Prepare(gameloaded)) {
+		if (Launcher.Replaces_Menu()) {
+			if (!Launcher.Start(gameloaded)) {
 				return(false);
 			}
 			process = false;
@@ -1130,7 +1126,11 @@ restart:
 	/*
 	**	Initialize the random number generator(s)
 	*/
-	Init_Random();
+	if (gameloaded || Session.LoadGame) {
+		Init_Random();
+	} else {
+		Seed_And_Draw_Players();
+	}
 
 	/*
 	**	Load the scenario.
@@ -1150,11 +1150,6 @@ restart:
 		}
 
 		Show_Mouse();
-
-		if (Session.Type != GAME_NORMAL) {
-			Draw_Player_Choices();
-			Session.PlayerHouse = (HousesType)Session.Players[0]->Player.House;
-		}
 
 		// A launched game already has its difficulty.
 		if (!Launcher.Has_Started()) {
@@ -1444,36 +1439,11 @@ bool Parse_Command_Line(int argc, char * argv[])
 		}
 
 		// This only stores the option. Launcher.Read_Request uses it later.
-		if (strnicmp(string, "-LAUNCH=", strlen("-LAUNCH=")) == 0) {
-			Launcher.Request_File(&original[strlen("-LAUNCH=")]);
-			continue;
-		}
-
-		if (strnicmp(string, "-PICTUREMAP=", strlen("-PICTUREMAP=")) == 0) {
-			Launcher.Note_Switch("-PICTUREMAP=");
-			MapPicture::Request_Map(&original[strlen("-PICTUREMAP=")]);
-			continue;
-		}
-
-		if (strnicmp(string, "-PICTUREOUT=", strlen("-PICTUREOUT=")) == 0) {
-			Launcher.Note_Switch("-PICTUREOUT=");
-			MapPicture::Request_Output(&original[strlen("-PICTUREOUT=")]);
-			continue;
-		}
-
-		if (strnicmp(string, "-PICTURE=", strlen("-PICTURE=")) == 0) {
-			Launcher.Note_Switch("-PICTURE=");
-			MapPicture::Request_Description(&original[strlen("-PICTURE=")]);
-			continue;
-		}
-
-		if (stricmp(string, "-SPAWN") == 0) {
-			Launcher.Request_Spawn_File();
+		if (Launcher.Parse_Switch(original)) {
 			continue;
 		}
 
 		if (memcmp(string, "-TIME=", 6) == 0) {
-			Launcher.Note_Switch("-TIME=");
 			sscanf(&string[6], "%d", &TournamentTime);
 		}
 
@@ -1514,10 +1484,6 @@ bool Parse_Command_Line(int argc, char * argv[])
 			continue;
 		}
 
-		// Release builds ignore this option, but it still can't be used together with -LAUNCH=.
-		if (strstr(string, "-SEED")) {
-			Launcher.Note_Switch("-SEED");
-		}
 #ifdef _DEBUG
 		/*
 		**	Specify the random number seed (for debugging)
@@ -1598,97 +1564,6 @@ bool Parse_Command_Line(int argc, char * argv[])
 		}
 	}
 	return(Launcher.Read_Request());
-}
-
-
-/***************************************************************************
- * Init_Random -- Initializes the random-number generator                  *
- *                                                                         *
- * INPUT:                                                                  *
- *      none.                                                              *
- *                                                                         *
- * OUTPUT:                                                                 *
- *      none.                                                              *
- *                                                                         *
- * WARNINGS:                                                               *
- *      none.                                                              *
- *                                                                         *
- * HISTORY:                                                                *
- *   12/04/1995 BRR : Created.                                             *
- *=========================================================================*/
-void Init_Random(void)
-{
-	DebugString("Init random number\n");
-	/*
-	**	Do nothing if we've loaded a multiplayer game; the random number
-	**	generator is initialized by loading the game.
-	*/
-	if (Session.LoadGame) {
-		return;
-	}
-
-	/*
-	**	Initialize the random number Seed.  For multiplayer, this will have been done
-	**	in the connection dialogs.  For single-player games, init the Seed to a
-	**	random value.
-	*/
-	if (Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH) {
-
-	#ifdef WIN32
-		/*
-		**	Gather some "random" bits from the system timer. Actually, only the
-		**	low order millisecond bits are secure. The other bits could be
-		**	easily guessed from the system clock (most clocks are fairly accurate
-		**	and thus predictable).
-		*/
-		SYSTEMTIME t;
-		GetSystemTime(&t);
-		CryptRandom.Seed_Byte(t.wMilliseconds);
-		CryptRandom.Seed_Bit(t.wSecond);
-		CryptRandom.Seed_Bit(t.wSecond>>1);
-		CryptRandom.Seed_Bit(t.wSecond>>2);
-		CryptRandom.Seed_Bit(t.wSecond>>3);
-		CryptRandom.Seed_Bit(t.wSecond>>4);
-		CryptRandom.Seed_Bit(t.wMinute);
-		CryptRandom.Seed_Bit(t.wMinute>>1);
-		CryptRandom.Seed_Bit(t.wMinute>>2);
-		CryptRandom.Seed_Bit(t.wMinute>>3);
-		CryptRandom.Seed_Bit(t.wMinute>>4);
-		CryptRandom.Seed_Bit(t.wHour);
-		CryptRandom.Seed_Bit(t.wDay);
-		CryptRandom.Seed_Bit(t.wDayOfWeek);
-		CryptRandom.Seed_Bit(t.wMonth);
-		CryptRandom.Seed_Bit(t.wYear);
-	#else
-
-		/*
-		**	Gather some "random" bits from the DOS mode timer.
-		*/
-		struct timeb t;
-		ftime(&t);
-		CryptRandom.Seed_Byte(t.millitm);
-		CryptRandom.Seed_Byte(t.time);
-	#endif
-
-		/*
-		**	Set the optional user-specified seed
-		*/
-		if (CustomSeed) {
-			Seed = int(*CustomSeed);
-		} else {
-			CryptRandom.Get(&Seed, sizeof(Seed));
-			Seed = GetTickCount();
-			//srand(time(NULL));
-			//Seed = rand();
-		}
-	}
-
-	/*
-	**	Initialize the random-number generators
-	*/
-	DebugString("Seed is %08x\n", Seed);
-	Scen->RandomNumber = Seed;
-	NonCriticalRandomNumber = Seed;
 }
 
 

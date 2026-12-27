@@ -10,13 +10,13 @@
 
 #pragma once
 
+#include "launch/launchmessages.h"
+
 #include <string>
 
 
 namespace MapPicture
 {
-	void Request_Map(char const * name);
-	void Request_Output(char const * path);
-	void Request_Description(char const * path);
-	std::string Output_Path(void);
+	bool Read_Map_Kind(std::string const & map, bool & campaign, std::string & fault);
+	bool Draw(Launch::Message::Picture const & picture, std::string & fault);
 }

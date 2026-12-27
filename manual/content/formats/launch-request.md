@@ -39,7 +39,7 @@ The request and the result are messages in the binary encoding of [Protocol Buff
 5. Wait until the process has ended. This can take as long as the player plays.
 6. Read the result file. `code` says whether the request worked. If there is no file, see [No result file](/formats/launch-request/#no-result-file).
 
-Always check the result file and not the exit code of the process. The [exit code](/formats/launch-request/#exit-codes) is normally `0`, even if the game refused the request or couldn't load the map.
+Always check the result file and not only the [exit code](/formats/launch-request/#exit-codes) of the process, because that is also `0` if another copy of the game was running.
 
 The game reads the request only once, right after it was started. The launcher can delete it when the process has ended.
 
@@ -155,7 +155,7 @@ All paths are UTF-8, and `/` and `\` both work. "Relative" means that the path h
 
 | Path | Where the game looks for the file |
 | --- | --- |
-| The request in `-LAUNCH=`, and `picture.description_path` | A relative path starts at the game's folder |
+| The request in `-LAUNCH=` | A relative path starts at the game's folder |
 | `result_path` and `picture.out_path` | A relative path starts at the user folder |
 | `map_path` and `load_screen.image`, only a file name | In the user folder first, then in the game's folder and [all other places](/formats/opents-ini/#the-order-files-are-searched-for-in), including the MIX files |
 | `map_path` and `load_screen.image`, relative with a folder, such as `Maps\mymap.map` | From the game's folder first, then from the data folder and the folders in `SearchPaths`, but not from the user folder |
@@ -425,13 +425,26 @@ The waiting times come from `network` and not from the save.
 
 ### Picture
 
-| Field | Type | Contents |
-| --- | --- | --- |
-| `map_path` | `string` | The map, the same as [`-PICTUREMAP`](/using/command-line/#picture-map) |
-| `out_path` | `string` | The PNG file, like [`-PICTUREOUT`](/using/command-line/#picture-output), but a relative path starts at the user folder |
-| `description_path` | `string` | A [map picture settings file](/formats/picture-ini/), the same as [`-PICTURE`](/using/command-line/#picture) |
+| Field | Type | If it is missing | Contents |
+| --- | --- | --- | --- |
+| `map_path` | `string` | Required | The map or mission, up to 259 bytes. See [File paths](/formats/launch-request/#file-paths) |
+| `out_path` | `string` | Required | The PNG file. Its folder has to exist, and an old file is overwritten |
+| `game` | [`Game`](/formats/launch-request/#game) | One observer, see below | Players and options |
+| `view_player` | `optional uint32` | `0` | Position in the list of players of the human for whom the picture is drawn |
+| `shroud` | `PictureShroud` | `0` | `0` shows everything. `1` shows only what the player from `view_player` has explored, and is rejected if that is an observer |
+| `area` | `PictureArea` | `0` | `0` draws the playable area ([`LocalSize`](/keys/localsize/)), `1` the whole map |
+| `frames` | `uint32` | `0` | Number of frames that the game runs before it draws the map |
 
-Set either `map_path` and `out_path`, or only `description_path`. Everything else is refused. While it makes the picture, the game shows no window and no messages.
+[Map picture settings](/formats/picture-ini/#picture) describes what the picture shows. While the game makes it, there is no window and no message.
+
+`game` works as in `play`, with these differences:
+
+- `kind` has to be `2` or `3`. All players are on this computer, so `3` has no network.
+- Without a `seed`, the game uses `1`, so that the picture is always the same.
+
+Without `game`, a multiplayer map has only an observer, and no starting units, random crates or fog.
+
+If the map is [drawn as a mission](/formats/picture-ini/#missions), `game` and `view_player` have no effect, and a `shroud` of `1` shows what the player's house has explored.
 
 ## Result file
 
@@ -515,16 +528,17 @@ If the old file is write-protected or open in another program, the game can't de
 
 ## Errors
 
-The game rejects a request with a mistake as a whole. It then starts nothing and changes no settings. With a `result_path`, the reason is only in the result file and the debug log. Without one, the game also shows it in a message box, unless the command line has one of the picture options.
+The game rejects a request with a mistake as a whole. It then starts nothing and changes no settings. With a `result_path`, the reason is only in the result file and the debug log. Without one, the game also shows it in a message box. For a `picture`, or if the command line has one of the picture options, it never opens a message box, and writes the reason to the Command Prompt from which it was started.
 
 The debug log has these lines:
 
 | Line | Meaning |
 | --- | --- |
-| `[Launch] Read the launch request <file>.` | The file could be read. The players, options, network and save haven't been checked yet |
+| `[Launch] Read the launch request from <file>.` | The file could be read. The players, options, network and save haven't been checked yet |
 | `[Launch] Launching <map> with session identity <number>.` | The request was accepted, and the game starts the map or the connection. The number is calculated from `game`, so it should be the same on all computers |
 | `[Launch] Resuming <save>.` | A saved game was loaded |
-| `[Launch] Refusing the launch request: <reason>` | The request was refused, or it failed before the game was started |
+| `[Launch] Refusing the launch request: <reason>` | The request was rejected |
+| `[Launch] The launch failed: <reason>` | The request was accepted, but the picture couldn't be made, or something went wrong before the game was started |
 
 These reasons are about the file as a whole:
 
@@ -550,10 +564,12 @@ Even with a `result_path`, the player has to close some messages before the game
 
 ### Exit codes
 
+They are the same with [`-SPAWN`](/using/command-line/#spawn) and the picture options, which write no result file.
+
 | Exit code | When |
 | --- | --- |
-| `0` | The game was started and closed again, even if the request was rejected or failed after the start. Also if the picture of a `picture` was made, another copy was running, or `Language.dll` is missing |
-| `1` | The request file itself was rejected, the command line had `-?` or a wrong `-X` option, a folder from `-USERDIR` or `-DATADIR` can't be used, there isn't enough space on the drive, the game couldn't open a window or use the graphics card, a `picture` failed, or the game crashed |
+| `0` | The [result code](/formats/launch-request/#result-codes) is `1`. Also if another copy was running or `Language.dll` is missing |
+| `1` | The game has written or would write any other result code. Also if the command line had `-?` or a wrong `-X` option |
 
 ## Encoding
 

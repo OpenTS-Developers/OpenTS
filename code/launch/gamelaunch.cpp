@@ -11,10 +11,13 @@
 
 #include "launch/launchfields.hh"
 
+#include "utf8.h"
+
 #include <algorithm>
 #include <cctype>
 #include <climits>
 #include <cstdarg>
+#include <cstddef>
 #include <cstdio>
 #include <cstring>
 #include <set>
@@ -31,19 +34,29 @@ using Launch::Is_Tunnel_Number;
 std::uint32_t const Launch::RESULT_CRASH_PATH_FIELD = Launch::Field::Result::CRASH_PATH;
 
 
+namespace {
+
+// The result file needs valid UTF-8, so don't cut a character in half.
+std::string Fault_Text(char const * format, va_list args)
+{
+	constexpr std::size_t LENGTH_MAX = 255;
+	char buffer[LENGTH_MAX + 2];
+	std::vsnprintf(buffer, sizeof(buffer), format, args);
+	return(std::string(buffer, UTF8::Boundary_Before(buffer, LENGTH_MAX)));
+}
+
+}
+
+
 /// <summary>
 /// Always returns false, so that you can write "return(Fault(...))".
 /// </summary>
 bool Launch::Fault(std::string & fault, char const * format, ...)
 {
-	char buffer[256];
-
 	va_list args;
 	va_start(args, format);
-	std::vsnprintf(buffer, sizeof(buffer), format, args);
+	fault = Fault_Text(format, args);
 	va_end(args);
-
-	fault = buffer;
 	return(false);
 }
 
@@ -87,6 +100,9 @@ constexpr unsigned EVERY = G::KIND_CAMPAIGN | MATCH;
 constexpr std::int64_t FLAG_LOW = 0;
 constexpr std::int64_t FLAG_HIGH = 1;
 
+// Always the same seed, so that the same map gives the same picture.
+constexpr std::uint32_t PICTURE_SEED = 1;
+
 // Keep this in the order of the names. Recordings need them sorted.
 G::OptionEntry const OPTIONS[] = {
 	{ "AIDifficulty", G::OptionType::NUMBER, MATCH, &O::AIDifficulty, 0, G::DIFFICULTY_COUNT - 1 },
@@ -126,28 +142,21 @@ struct FaultOut {
 
 bool Fault(FaultOut & fault, char const * format, ...)
 {
-	char buffer[256];
-
 	va_list args;
 	va_start(args, format);
-	std::vsnprintf(buffer, sizeof(buffer), format, args);
+	fault.Text = Fault_Text(format, args);
 	va_end(args);
-
-	fault.Text = buffer;
 	return(false);
 }
 
 
 bool Fault_At(FaultOut & fault, int player, std::string const & field, char const * format, ...)
 {
-	char buffer[256];
-
 	va_list args;
 	va_start(args, format);
-	std::vsnprintf(buffer, sizeof(buffer), format, args);
+	fault.Text = Fault_Text(format, args);
 	va_end(args);
 
-	fault.Text = buffer;
 	if (fault.Site != nullptr) {
 		fault.Site->Player = player;
 		fault.Site->Field = field;
@@ -467,11 +476,21 @@ Launch::Message::Game Launch::Game::To_Message(void) const
 }
 
 
+bool Launch::Can_Combine_Switches(char const * launch_switch, char const * other, std::string & refusal)
+{
+	if (other != nullptr) {
+		return(Fault(refusal, "%s can't be used together with %s.", launch_switch, other));
+	}
+
+	refusal.clear();
+	return(true);
+}
+
+
 /// <summary>
-/// fault is the result of Decode_Request. conflict is a switch that can't be used together with
-/// -LAUNCH=, or null.
+/// fault is the result of Decode_Request. This doesn't check the game of a play request.
 /// </summary>
-bool Launch::Can_Run_Request(Launch::RequestFault fault, Launch::Message::Request const & request, char const * conflict, std::string & refusal)
+bool Launch::Can_Run_Request(Launch::RequestFault fault, Launch::Message::Request const & request, std::string & refusal)
 {
 	switch (fault) {
 		case Launch::RequestFault::NONE:
@@ -485,10 +504,6 @@ bool Launch::Can_Run_Request(Launch::RequestFault fault, Launch::Message::Reques
 			return(Fault(refusal, "The launch request has text that is not UTF-8."));
 		default:
 			return(Fault(refusal, "The launch request is not a file this version can read."));
-	}
-
-	if (conflict != nullptr) {
-		return(Fault(refusal, "-LAUNCH= cannot be combined with %s.", conflict));
 	}
 
 	if (std::holds_alternative<Launch::Message::Replay>(request.Verb)) {
@@ -505,17 +520,130 @@ bool Launch::Can_Run_Request(Launch::RequestFault fault, Launch::Message::Reques
 	}
 
 	if (Launch::Message::Picture const * picture = std::get_if<Launch::Message::Picture>(&request.Verb)) {
-		bool const shorthand = !picture->MapPath.empty() || !picture->OutPath.empty();
-		if (!picture->DescriptionPath.empty() && shorthand) {
-			return(Fault(refusal, "The picture request sets description_path together with map_path or out_path."));
+		if (picture->MapPath.empty() || picture->OutPath.empty()) {
+			return(Fault(refusal, "A map picture needs a map and an output file."));
 		}
-		if (picture->DescriptionPath.empty() && (picture->MapPath.empty() || picture->OutPath.empty())) {
-			return(Fault(refusal, "The picture request needs map_path and out_path, or description_path alone."));
+		if (picture->Shroud != Launch::PictureShroud::NONE && picture->Shroud != Launch::PictureShroud::PLAYER) {
+			return(Fault(refusal, "Unknown value for shroud: %d.", int(picture->Shroud)));
+		}
+		if (picture->Area != Launch::PictureArea::LOCAL && picture->Area != Launch::PictureArea::FULL) {
+			return(Fault(refusal, "Unknown value for area: %d.", int(picture->Area)));
 		}
 	}
 
 	refusal.clear();
 	return(true);
+}
+
+
+/// <summary>
+/// Only checks if game and machine fit together. Check each of them first.
+/// </summary>
+bool Launch::Can_Play_Setup(Launch::Game const & game, Launch::Machine const & machine, std::string & fault)
+{
+	bool const campaign = game.Kind == Launch::GameKind::CAMPAIGN;
+	bool const multiplayer = game.Kind == Launch::GameKind::MULTIPLAYER;
+
+	if (!campaign && game.Kind != Launch::GameKind::SKIRMISH && !multiplayer) {
+		return(Fault(fault, "The launch is not a campaign, a skirmish, or a multiplayer game."));
+	}
+	if (!campaign && (machine.LocalPlayer < 0 || machine.LocalPlayer >= int(game.Players.size()) || !game.Players[machine.LocalPlayer].Human)) {
+		return(Fault(fault, "The local player is not a human player of the launch."));
+	}
+	if (machine.Network && machine.Standalone) {
+		return(Fault(fault, "A game with all players on one computer can't have network settings."));
+	}
+	if (!multiplayer && machine.Network) {
+		return(Fault(fault, "Only a multiplayer launch sets network."));
+	}
+	if (multiplayer && !machine.Network && !machine.Standalone) {
+		return(Fault(fault, "A multiplayer launch needs network."));
+	}
+
+	fault.clear();
+	return(true);
+}
+
+
+/// <summary>
+/// Without a game in the picture, an observer watches an empty skirmish. If it returns false, game
+/// and machine don't change.
+/// </summary>
+bool Launch::Set_Up_Picture(Launch::Message::Picture const & picture, bool campaign_map, Launch::Game::LimitsType const & limits, Launch::Game & game, Launch::Machine & machine, std::string & fault, Launch::FaultSite * site)
+{
+	if (site != nullptr) {
+		*site = Launch::FaultSite();
+	}
+
+	Launch::Message::Game request;
+	std::uint32_t const view = campaign_map ? 0 : picture.ViewPlayer.value_or(0);
+	if (campaign_map) {
+		request.Kind = Launch::GameKind::CAMPAIGN;
+		Launch::Message::Player player;
+		player.Name = "Player";
+		player.Human = true;
+		player.Country = -1;
+		player.Color = -1;
+		player.Start = -1;
+		request.Players.push_back(std::move(player));
+	} else if (picture.Game) {
+		if (picture.Game->Kind == Launch::GameKind::CAMPAIGN) {
+			return(Fault(fault, "The players for a map picture can't be from a campaign."));
+		}
+		request = *picture.Game;
+	} else {
+		request.Kind = Launch::GameKind::SKIRMISH;
+		Launch::Message::Player observer;
+		observer.Name = "Observer";
+		observer.Human = true;
+		observer.Observer = true;
+		observer.Country = 0;
+		observer.Color = 0;
+		observer.Start = -1;
+		request.Players.push_back(std::move(observer));
+
+		for (char const * key : { "Bases", "Crates", "FogOfWar" }) {
+			request.Options.push_back(Launch::Message::Option{ key, false, {} });
+		}
+		request.Options.push_back(Launch::Message::Option{ "UnitCount", std::int64_t(0), {} });
+	}
+
+	if (!request.Seed) {
+		request.Seed = PICTURE_SEED;
+	}
+
+	Launch::Game taken;
+	if (!taken.From_Message(request, limits, fault, site)) {
+		return(false);
+	}
+
+	Launch::Machine here;
+	here.LocalPlayer = int(std::min<std::uint32_t>(view, INT_MAX));
+	here.MapPath = picture.MapPath;
+	here.Standalone = true;
+	if (!Launch::Can_Play_Setup(taken, here, fault)) {
+		return(false);
+	}
+	bool const player_shroud = picture.Shroud == Launch::PictureShroud::PLAYER;
+	if (player_shroud && !campaign_map && taken.Players[here.LocalPlayer].Observer) {
+		return(Fault(fault, "The picture can't show the shroud of an observer."));
+	}
+
+	game = std::move(taken);
+	machine = std::move(here);
+	return(true);
+}
+
+
+bool Launch::Is_Headless(Launch::Message::Request const & request)
+{
+	return(std::holds_alternative<Launch::Message::Picture>(request.Verb));
+}
+
+
+int Launch::Exit_Code_Of(Launch::ResultCode code)
+{
+	return(code == Launch::ResultCode::OK ? 0 : 1);
 }
 
 

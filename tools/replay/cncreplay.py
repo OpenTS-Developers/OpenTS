@@ -79,6 +79,10 @@ ENUM_TABLE = {
     'cnclaunch.GameKind': (
         ('GAME_KIND_UNKNOWN', 0), ('GAME_KIND_CAMPAIGN', 1),
         ('GAME_KIND_SKIRMISH', 2), ('GAME_KIND_MULTIPLAYER', 3)),
+    'cnclaunch.PictureShroud': (
+        ('PICTURE_SHROUD_NONE', 0), ('PICTURE_SHROUD_PLAYER', 1)),
+    'cnclaunch.PictureArea': (
+        ('PICTURE_AREA_LOCAL', 0), ('PICTURE_AREA_FULL', 1)),
     'cnclaunch.ResultCode': (
         ('RESULT_CODE_UNKNOWN', 0), ('RESULT_CODE_OK', 1),
         ('RESULT_CODE_REFUSED', 2), ('RESULT_CODE_FAILED', 3),
@@ -356,7 +360,11 @@ MESSAGE_TABLE = {
     'cnclaunch.Picture': (RESERVED_PRIVATE, (
         (1, 'map_path', 'string'),
         (2, 'out_path', 'string'),
-        (3, 'description_path', 'string'))),
+        (3, 'game', 'Game'),
+        (4, 'view_player', 'uint32', 'optional'),
+        (5, 'shroud', 'PictureShroud'),
+        (6, 'area', 'PictureArea'),
+        (7, 'frames', 'uint32'))),
     'cnclaunch.Result': (RESERVED_PRIVATE, (
         (1, 'request_id', 'string'),
         (2, 'code', 'ResultCode'),

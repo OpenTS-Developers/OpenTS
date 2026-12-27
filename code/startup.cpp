@@ -481,7 +481,7 @@ int CALLBACK WinMain ( HINSTANCE instance , HINSTANCE , char * , int )
 	}
 #endif
 
-	if (parsed && Headless::Check_Request() && Apply_Game_Directories()) {
+	if (parsed && Apply_Game_Directories()) {
 
 		if (!Debug_MultipleInstances && !Headless::Is_Active() && !Claim_Single_Instance()) {
 			return(EXIT_SUCCESS);
@@ -499,6 +499,12 @@ int CALLBACK WinMain ( HINSTANCE instance , HINSTANCE , char * , int )
 		}
 		uidirectory += "ui\\";
 		CDFileClass::Add_Search_Drive(uidirectory.c_str());
+
+		// There is no window yet, so show the error in a message box.
+		if (Launcher.Is_From_Spawn_INI() && !Launcher.Read_Spawn_INI()) {
+			Main_Window_Error_Box(Fetch_String(TXT_SHORT_TITLE), Launcher.Refusal());
+			return(EXIT_FAILURE);
+		}
 
 		CDFileClass *cfile = new CDFileClass(DeploymentConfig.SettingsFile.c_str());
 
@@ -650,7 +656,7 @@ int CALLBACK WinMain ( HINSTANCE instance , HINSTANCE , char * , int )
 		// Close the renderer here. In Prog_End, which runs at exit, it would be too late and crash.
 		Reset_Surfaces();
 
-		error_code = Headless::Is_Active() ? Headless::Exit_Code() : EXIT_SUCCESS;
+		error_code = Launcher.Exit_Code();
 
 	} else {
 

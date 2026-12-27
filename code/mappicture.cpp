@@ -17,20 +17,16 @@
 #include "_rect.h"
 #include "_surface.h"
 #include "_tactica.h"
-#include "addon.h"
 #include "ccfile.h"
 #include "ccini.h"
 #include "dbgprint.h"
 #include "dsurface.h"
 #include "globals.h"
-#include "headless.h"
 #include "house.h"
 #include "init.h"
-#include "launch/launchini.h"
-#include "launcher.h"
+#include "launch/gamelaunch.h"
 #include "light.h"
 #include "logic.h"
-#include "mplayer.h"
 #include "png.h"
 #include "queue.h"
 #include "rawfile.h"
@@ -40,125 +36,13 @@
 #include "tactical.h"
 #include "tracker.h"
 
-#include <cstdio>
-#include <filesystem>
+#include <cstdint>
 #include <string>
-#include <vector>
 
 
 namespace MapPicture
 {
 	namespace {
-
-		// Always the same seed, so that the same map gives the same picture.
-		constexpr int PICTURE_SEED = 1;
-
-		char const * const SETTINGS_SECTION = "Picture";
-
-		enum class ShroudType { None, Player };
-		enum class SeatsType { Observer, Listed };
-		enum class AreaType { Local, Full };
-
-		struct PictureType
-		{
-			std::string Map;
-			std::string Output;
-			ShroudType Shroud = ShroudType::None;
-			SeatsType Seats = SeatsType::Observer;
-			AreaType Area = AreaType::Local;
-			int Frames = 0;
-		};
-
-		PictureType Picture;
-		std::string DescriptionPath;
-		bool IsShorthand = false;
-		Launch::INIConfig ListedSeats;
-
-
-		// True if the key is missing.
-		bool Read_Choice(INIClass const & ini, char const * key, char const * const * names, int count, int & choice)
-		{
-			char value[64];
-			if (ini.Get_String(SETTINGS_SECTION, key, "", value, sizeof(value)) == 0) {
-				return(true);
-			}
-
-			for (int index = 0; index < count; index++) {
-				if (stricmp(value, names[index]) == 0) {
-					choice = index;
-					return(true);
-				}
-			}
-
-			Headless::Fail("[%s] %s=%s is not one of the values it accepts.", SETTINGS_SECTION, key, value);
-			return(false);
-		}
-
-
-		bool Read_Settings(INIClass const & ini)
-		{
-			static char const * const _shrouds[] = { "None", "Player" };
-			static char const * const _seats[] = { "Observer", "Listed" };
-			static char const * const _areas[] = { "Local", "Full" };
-
-			int shroud = (int)Picture.Shroud;
-			int seats = (int)Picture.Seats;
-			int area = (int)Picture.Area;
-			if (!Read_Choice(ini, "Shroud", _shrouds, ARRAY_SIZE(_shrouds), shroud)
-					|| !Read_Choice(ini, "Seats", _seats, ARRAY_SIZE(_seats), seats)
-					|| !Read_Choice(ini, "Area", _areas, ARRAY_SIZE(_areas), area)) {
-				return(false);
-			}
-
-			Picture.Shroud = (ShroudType)shroud;
-			Picture.Seats = (SeatsType)seats;
-			Picture.Area = (AreaType)area;
-			Picture.Frames = ini.Get_Int(SETTINGS_SECTION, "Frames", Picture.Frames);
-
-			if (Picture.Frames < 0) {
-				Headless::Fail("[%s] Frames=%d is negative.", SETTINGS_SECTION, Picture.Frames);
-				return(false);
-			}
-			return(true);
-		}
-
-
-		bool Read_Description(void)
-		{
-			RawFileClass file(DescriptionPath.c_str());
-			if (!file.Is_Available()) {
-				Headless::Fail("The picture settings file %s was not found.", DescriptionPath.c_str());
-				return(false);
-			}
-
-			INIClass ini;
-			ini.Load(file);
-
-			if (!Read_Settings(ini)) {
-				return(false);
-			}
-
-			char value[_MAX_PATH];
-			ini.Get_String(SETTINGS_SECTION, "Map", "", value, sizeof(value));
-			Picture.Map = value;
-			ini.Get_String(SETTINGS_SECTION, "Output", "", value, sizeof(value));
-			Picture.Output = value;
-
-			if (Picture.Map.empty() || Picture.Output.empty()) {
-				Headless::Fail("[%s] needs both Map= and Output=.", SETTINGS_SECTION);
-				return(false);
-			}
-
-			std::filesystem::path output(Picture.Output);
-			if (output.is_relative()) {
-				output = std::filesystem::absolute(std::filesystem::path(DescriptionPath)).parent_path() / output;
-				Picture.Output = output.string();
-			}
-
-			ListedSeats.Read_INI(ini);
-			return(true);
-		}
-
 
 		// Multiplayer maps can have a Player too, so check that it is one of the houses of the map.
 		bool Is_Campaign_Map(CCINIClass & ini)
@@ -186,143 +70,6 @@ namespace MapPicture
 		}
 
 
-		void Seat_Observer(void)
-		{
-			Session.Type = GAME_SKIRMISH;
-
-			Clear_Vector(&Session.Players);
-			Clear_Vector(&Session.Computers);
-
-			Session.Options.Bases = false;
-			Session.Options.Goodies = false;
-			Session.Options.UnitCount = 0;
-			Session.Options.AIPlayers = 0;
-			Session.Options.FogOfWar = false;
-
-			std::snprintf(Session.Handle, sizeof(Session.Handle), "%s", "Observer");
-			Session.House = HOUSE_FIRST;
-			Session.ColorIdx = 0;
-			Session.PrefColor = 0;
-
-			NodeNameType * node = new NodeNameType;
-			std::snprintf(node->Name, sizeof(node->Name), "%s", Session.Handle);
-			node->Player.House = Session.House;
-			node->Player.Color = Session.ColorIdx;
-			node->Player.ProcessTime = -1;
-			node->Player.IsObserver = true;
-			Session.Players.Add(node);
-
-			Session.NumPlayers = 1;
-			Session.PlayerHouse = (HousesType)Session.House;
-		}
-
-
-		unsigned Allies_Mask(Launch::INIConfig::SlotType const & seat)
-		{
-			unsigned mask = 0;
-			for (int ally : seat.Alliances) {
-				if (ally >= 0 && ally < Launch::INIConfig::SLOT_COUNT) {
-					mask |= 1u << ally;
-				}
-			}
-			return(mask);
-		}
-
-
-		bool Seat_Listed(void)
-		{
-			std::string fault;
-			bool playable = ListedSeats.Is_Launchable(fault);
-			if (playable) {
-				Launch::Message::Request request;
-				ListedSeats.To_Request(request);
-				Launch::Message::Play const * play = std::get_if<Launch::Message::Play>(&request.Verb);
-				Launch::FaultSite site;
-				Launch::Game game;
-				if (play == nullptr) {
-					playable = false;
-					fault = "The description resumes a saved game.";
-				} else if (!game.From_Message(play->Game, Launcher.Limits(), fault, &site)) {
-					playable = false;
-					fault = ListedSeats.Describe_Fault(site, fault);
-				}
-			}
-			if (!playable) {
-				Headless::Fail("The listed seats cannot be played: %s", fault.c_str());
-				return(false);
-			}
-
-			Session.Type = GAME_SKIRMISH;
-
-			Clear_Vector(&Session.Players);
-			Clear_Vector(&Session.Computers);
-
-			Session.Options.Bases = ListedSeats.Bases;
-			Session.Options.Credits = ListedSeats.Credits;
-			Session.Options.Goodies = ListedSeats.Crates;
-			Session.Options.UnitCount = ListedSeats.UnitCount;
-			Session.Options.AIPlayers = ListedSeats.AIPlayers;
-			Session.Options.AIDifficulty = (DiffType)ListedSeats.AIDifficulty;
-			Session.Options.FogOfWar = ListedSeats.FogOfWar;
-			BuildLevel = ListedSeats.TechLevel;
-
-			Launch::INIConfig::SlotType const & local = ListedSeats.Slots[ListedSeats.LocalSlot];
-			std::snprintf(Session.Handle, sizeof(Session.Handle), "%s", local.Name.empty() ? "Player" : local.Name.c_str());
-			Session.House = local.Country;
-			Session.ColorIdx = local.Color;
-			Session.PrefColor = local.Color;
-
-			// The first entry has to be the local player.
-			std::vector<int> humans = { ListedSeats.LocalSlot };
-			for (int index = 0; index < ListedSeats.HumanCount; index++) {
-				if (index != ListedSeats.LocalSlot) {
-					humans.push_back(index);
-				}
-			}
-
-			for (int index : humans) {
-				Launch::INIConfig::SlotType const & seat = ListedSeats.Slots[index];
-				NodeNameType * node = new NodeNameType;
-				std::snprintf(node->Name, sizeof(node->Name), "%s", seat.Name.empty() ? "Player" : seat.Name.c_str());
-				node->Player.House = seat.Country;
-				node->Player.Color = seat.Color;
-				node->Player.ProcessTime = -1;
-				node->Player.SpawnChoice = seat.StartingPosition;
-				node->Player.AlliesMask = Allies_Mask(seat);
-				node->Player.IsObserver = seat.IsSpectator;
-				Session.Players.Add(node);
-			}
-
-			for (int index = ListedSeats.HumanCount; index < Launch::INIConfig::SLOT_COUNT; index++) {
-				Launch::INIConfig::SlotType const & seat = ListedSeats.Slots[index];
-				if (seat.Occupancy != Launch::INIConfig::OccupancyType::Computer) {
-					continue;
-				}
-
-				NodeNameType * node = new NodeNameType;
-				node->Player.House = seat.Country;
-				node->Player.Color = seat.Color;
-				node->Player.Handicap = Launch::INIConfig::Playable_Handicap(seat.Handicap);
-				node->Player.SpawnChoice = seat.StartingPosition;
-				node->Player.AlliesMask = Allies_Mask(seat);
-				Session.Computers.Add(node);
-			}
-
-			Session.NumPlayers = ListedSeats.HumanCount;
-			Session.LocalPlayer = ListedSeats.LocalSlot;
-			return(true);
-		}
-
-
-		void Seat_Campaign(void)
-		{
-			Session.Type = GAME_NORMAL;
-			Session.CampaignDifficulty = DIFF_NORMAL;
-			Session.CampaignCDifficulty = DIFF_NORMAL;
-			Scen->Campaign = CAMPAIGN_NONE;
-		}
-
-
 		// The simulation steps of Main_Loop. If you change one, change the other too.
 		void Run_Logic_Frame(void)
 		{
@@ -334,7 +81,7 @@ namespace MapPicture
 		}
 
 
-		bool Render_And_Write(void)
+		bool Draw_And_Write(std::string const & output, std::string & fault)
 		{
 			Rect const & local = Map.LocalRect;
 
@@ -342,17 +89,12 @@ namespace MapPicture
 			// visible.
 			Rect const view(0, 0, ISO_TILE_PIXEL_W * local.Width, ISO_TILE_PIXEL_H * (2 * local.Height + 9) / 2);
 			if (!view.Is_Valid()) {
-				Headless::Fail("The map's LocalSize %d,%d,%d,%d leaves nothing to draw.", local.X, local.Y, local.Width, local.Height);
-				return(false);
+				return(Launch::Fault(fault, "The map's LocalSize %d,%d,%d,%d leaves nothing to draw.", local.X, local.Y, local.Width, local.Height));
 			}
 
 			Rect const sidebar(0, 0, SidebarClass::SIDE_WIDTH, VisibleRect.Height);
-			if (!Allocate_Surfaces(VisibleRect, view, view, sidebar)
-					|| CompositeSurface == NULL || TileSurface == NULL
-					|| ((DSurface *)CompositeSurface)->Get_Buffer() == NULL
-					|| ((DSurface *)TileSurface)->Get_Buffer() == NULL) {
-				Headless::Fail("No %dx%d drawing surface could be allocated.", view.Width, view.Height);
-				return(false);
+			if (!Allocate_Surfaces(VisibleRect, view, view, sidebar) || CompositeSurface == NULL || TileSurface == NULL || ((DSurface *)CompositeSurface)->Get_Buffer() == NULL || ((DSurface *)TileSurface)->Get_Buffer() == NULL) {
+				return(Launch::Fault(fault, "No %dx%d drawing surface could be allocated.", view.Width, view.Height));
 			}
 
 			Map.Set_View_Dimensions(view);
@@ -366,144 +108,59 @@ namespace MapPicture
 			DSurface const * surface = (DSurface const *)CompositeSurface;
 			unsigned short const * pixels = (unsigned short const *)surface->Get_Buffer();
 
-			RawFileClass file(Picture.Output.c_str());
+			RawFileClass file(output.c_str());
 			if (!Write_PNG_File(file, view.Width, view.Height, surface->Stride(), pixels)) {
 				file.Delete();
-				Headless::Fail("%s could not be written.", Picture.Output.c_str());
-				return(false);
+				return(Launch::Fault(fault, "Couldn't write %s.", output.c_str()));
 			}
 
-			DebugString("MapPicture: wrote %s, %dx%d, from LocalSize %d,%d,%d,%d.\n", Picture.Output.c_str(), view.Width, view.Height, local.X, local.Y, local.Width, local.Height);
+			DebugString("MapPicture: wrote %s, %dx%d, from LocalSize %d,%d,%d,%d.\n", output.c_str(), view.Width, view.Height, local.X, local.Y, local.Width, local.Height);
 			return(true);
 		}
+	}
 
 
-		bool Check(void)
-		{
-			if (!DescriptionPath.empty()) {
-				if (IsShorthand) {
-					Headless::Fail("Use either -PICTURE=<file> or -PICTUREMAP=<map> with -PICTUREOUT=<png>, not both.");
-					return(false);
-				}
-				return(Read_Description());
-			}
-
-			if (Picture.Map.empty() || Picture.Output.empty()) {
-				Headless::Fail("A map picture needs both -PICTUREMAP=<map> and -PICTUREOUT=<png>.");
-				return(false);
-			}
-			return(true);
+	bool Read_Map_Kind(std::string const & map, bool & campaign, std::string & fault)
+	{
+		CCFileClass file(map.c_str());
+		if (!file.Is_Available()) {
+			return(Launch::Fault(fault, "The map %s was not found.", map.c_str()));
 		}
 
-
-		bool Run(void)
-		{
-			CCFileClass file(Picture.Map.c_str());
-			if (!file.Is_Available()) {
-				Headless::Fail("The map %s was not found.", Picture.Map.c_str());
-				return(false);
-			}
-
-			CCINIClass ini;
-			ini.Load(file, false);
-			bool const campaign = Is_Campaign_Map(ini);
-			bool const listed = !campaign && Picture.Seats == SeatsType::Listed;
-
-			if (Picture.Shroud == ShroudType::Player && !campaign && (!listed || ListedSeats.Slots[ListedSeats.LocalSlot].IsSpectator)) {
-				Headless::Fail("Shroud=Player needs a playing seat: set Seats=Listed with a local seat that is not a spectator.");
-				return(false);
-			}
-
-			Disable_Addon(ADDON_ANY);
-			if (Addon_Installed(ADDON_FIRESTORM) && (!listed || ListedSeats.Firestorm)) {
-				Enable_Addon(ADDON_FIRESTORM);
-				Set_Required_Addon(ADDON_FIRESTORM);
-			}
-
-			if (campaign) {
-				Seat_Campaign();
-			} else if (listed) {
-				if (!Seat_Listed()) {
-					return(false);
-				}
-			} else {
-				Seat_Observer();
-			}
-
-			CustomSeed = (listed && ListedSeats.Seed != 0) ? ListedSeats.Seed : PICTURE_SEED;
-			Init_Random();
-
-			// Choose random countries and colors. The seed has to be set before this.
-			if (!campaign) {
-				Draw_Player_Choices();
-			}
-			if (listed) {
-				Session.PlayerHouse = (HousesType)Session.Players[0]->Player.House;
-			}
-
-			std::snprintf(Scen->ScenarioName, sizeof(Scen->ScenarioName), "%s", Picture.Map.c_str());
-			DebugString("MapPicture: loading %s as a %s.\n", Scen->ScenarioName, campaign ? "campaign map" : (listed ? "multiplayer map with listed seats" : "multiplayer map"));
-
-			if (!Read_Scenario(Scen->ScenarioName)) {
-				Headless::Fail("The map %s could not be loaded.", Picture.Map.c_str());
-				return(false);
-			}
-
-			if (Picture.Area == AreaType::Full) {
-				Map.Set_Local_Dimensions(Map.PlayRect);
-			}
-
-			for (int frame = 0; frame < Picture.Frames && GameActive; frame++) {
-				Run_Logic_Frame();
-			}
-
-			// The time for lighting is limited in each frame, so finish the rest now.
-			LightSourceClass::Process_Lighting(0, true);
-
-			if (Picture.Shroud == ShroudType::None && !PlayerPtr->IsObserver) {
-				Map.Reveal_The_Map(PlayerPtr, true);
-				Session.ObiWan = 1;
-			}
-
-			return(Render_And_Write());
-		}
-
-
-		Headless::Task const Task = { "MapPicture", Check, Run };
+		CCINIClass ini;
+		ini.Load(file, false);
+		campaign = Is_Campaign_Map(ini);
+		return(true);
 	}
 
 
 	/// <summary>
-	/// Call this and Request_Output, or only Request_Description.
+	/// Call Launcher.Apply and Seed_And_Draw_Players first.
 	/// </summary>
-	void Request_Map(char const * name)
+	bool Draw(Launch::Message::Picture const & picture, std::string & fault)
 	{
-		Picture.Map = name;
-		IsShorthand = true;
-		Headless::Request(Task);
-	}
+		DebugString("MapPicture: loading %s.\n", Scen->ScenarioName);
 
+		if (!Read_Scenario(Scen->ScenarioName)) {
+			return(Launch::Fault(fault, "The map %s could not be loaded.", picture.MapPath.c_str()));
+		}
 
-	void Request_Output(char const * path)
-	{
-		Picture.Output = path;
-		IsShorthand = true;
-		Headless::Request(Task);
-	}
+		if (picture.Area == Launch::PictureArea::FULL) {
+			Map.Set_Local_Dimensions(Map.PlayRect);
+		}
 
+		for (std::uint32_t frame = 0; frame < picture.Frames && GameActive; frame++) {
+			Run_Logic_Frame();
+		}
 
-	void Request_Description(char const * path)
-	{
-		DescriptionPath = path;
-		Headless::Request(Task);
-	}
+		// The time for lighting is limited in each frame, so finish the rest now.
+		LightSourceClass::Process_Lighting(0, true);
 
+		if (picture.Shroud == Launch::PictureShroud::NONE && !PlayerPtr->IsObserver) {
+			Map.Reveal_The_Map(PlayerPtr, true);
+			Session.ObiWan = 1;
+		}
 
-	/// <summary>
-	/// With a description file, this is empty until Headless::Check_Request has been called.
-	/// </summary>
-	std::string Output_Path(void)
-	{
-		return(Picture.Output);
+		return(Draw_And_Write(picture.OutPath, fault));
 	}
 }

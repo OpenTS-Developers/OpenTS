@@ -13,8 +13,22 @@
 #include "launch/gamelaunch.h"
 #include "launch/launchini.h"
 
+#include <array>
 #include <optional>
 #include <string>
+
+
+// The first ones start a launch. TIME and SEED can't be used together with LAUNCH.
+enum class LaunchSwitch {
+	LAUNCH,
+	SPAWN,
+	PICTURE,
+	PICTURE_MAP,
+	PICTURE_OUT,
+	TIME,
+	SEED,
+	COUNT
+};
 
 
 // Starts what the command line asks for instead of the menu, and writes the result file.
@@ -32,13 +46,11 @@ class LauncherClass
 		int Session_Identity(void) const;
 		bool Replaces_Menu(void) const;
 
-		void Request_File(char const * path);
-		void Request_Spawn_File(void);
-		void Note_Switch(char const * name);
-
+		bool Parse_Switch(char const * argument);
 		bool Read_Request(void);
+		bool Read_Spawn_INI(void);
 
-		bool Prepare(bool & gameloaded);
+		bool Start(bool & gameloaded);
 		bool Apply(Launch::Game const & game, Launch::Machine const & machine, std::string & fault);
 		static Launch::Game::LimitsType Limits(void);
 		void Announce_Master(void);
@@ -49,29 +61,38 @@ class LauncherClass
 
 		char const * Refusal(void) const;
 		bool Has_Result_File(void) const;
+		int Exit_Code(void);
 		void Write_Result(void);
 
 	private:
-		bool Read_Spawn_INI(std::optional<Launch::INIConfig> & config, std::string & fault);
 		void Register_Crash_Result(void);
-		bool Record_Refusal(Launch::ResultCode code, std::string const & text);
+		bool End_Launch(Launch::ResultCode code, std::string const & text);
 		bool Refuse_In_Game(Launch::ResultCode code, std::string const & text);
+		bool Reject_Setting(Launch::FaultSite const & site, std::string const & fault);
 
-		static bool Can_Resume_Save(Launch::Message::Load const & request, std::string & fault, Launch::FaultSite * site);
-		static bool Apply_Load(Launch::Message::Load const & request, bool & gameloaded, std::string & fault);
+		static bool Check_Saved_Game(Launch::Message::Load const & request, Launch::Machine & machine, std::string & fault, Launch::FaultSite & site);
+		static bool Apply_Load(Launch::Message::Load const & request, Launch::Machine const & machine, std::string & fault);
 		static bool Wire_Network(Launch::Machine const & machine, std::string & fault);
-		void Start_Picture(Launch::Message::Picture const & picture);
+		bool Is_Set(LaunchSwitch which) const;
+		std::string Switch_Value(LaunchSwitch which) const;
+		std::optional<LaunchSwitch> Find_Launch_Switch(std::optional<LaunchSwitch> & other) const;
+		bool Read_Launch_File(std::string & fault);
+		bool Make_Request(LaunchSwitch launch_switch, std::string & fault);
+		bool Read_Picture_INI(std::string const & path, Launch::Message::Picture & picture, std::string & fault);
+		void Run_Picture(void);
+		bool Start_Saved_Game(void);
+		bool Start_New_Game(void);
+		void Set_Missing_Result_Code(void);
 
-		std::string RequestFile;
-		bool IsSpawnFileRequested = false;
-		char const * ConflictingSwitch = nullptr;
+		// Empty for options without a value.
+		std::array<std::optional<std::string>, std::size_t(LaunchSwitch::COUNT)> SwitchValues;
+
 		Launch::Message::Request Request;
-		bool IsGameRequested = false;
+		// For error messages, which name the section and the key.
+		std::optional<Launch::INIConfig> FileConfig;
 		bool IsStarted = false;
-		bool IsFromSpawnINI = false;
 		int SessionIdentity = 0;
 		bool IsHost = false;
-		bool IsPicture = false;
 		std::string RefusalText;
 
 		// Empty if no result is needed or it has already been written.

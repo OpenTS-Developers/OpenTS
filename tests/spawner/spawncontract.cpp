@@ -1783,28 +1783,32 @@ TEST_CASE("a name that is not UTF-8 still launches")
 }
 
 
-TEST_CASE("reading SPAWN.INI writes a request only for a file the game can launch")
+TEST_CASE("reading SPAWN.INI makes a request even if the settings are wrong")
 {
-	auto const read = [](char const * text, Launch::Message::Request & request, Launch::INIConfig & config, std::string & fault) {
+	auto const read = [](char const * text, Launch::Message::Request & request, Launch::INIConfig & config) {
 		INIClass ini;
 		BufferStraw straw(text, int(std::strlen(text)));
 		ini.Load(straw);
-		return(Launch::Read_Spawn_INI(ini, request, config, fault));
+		Launch::Read_Spawn_INI(ini, request, config);
 	};
 
 	Launch::Message::Request request;
 	Launch::INIConfig config;
 	std::string fault;
 
-	REQUIRE_MESSAGE(read(_Skirmish, request, config, fault), fault);
+	read(_Skirmish, request, config);
+	CHECK_MESSAGE(config.Is_Launchable(fault), fault);
 	CHECK(std::holds_alternative<Launch::Message::Play>(request.Verb));
 	CHECK(config.AIPlayers == 2);
 
-	REQUIRE_MESSAGE(read(_Resume, request, config, fault), fault);
+	read(_Resume, request, config);
+	CHECK_MESSAGE(config.Is_Launchable(fault), fault);
 	CHECK(std::holds_alternative<Launch::Message::Load>(request.Verb));
 	CHECK_MESSAGE(config.AIPlayers == 0, "nothing is kept from the file read before");
 
-	CHECK_FALSE(read("[Settings]\nAIPlayers=9\n", request, config, fault));
+	read("[Settings]\nAIPlayers=9\n", request, config);
+	CHECK(std::holds_alternative<Launch::Message::Play>(request.Verb));
+	CHECK_FALSE(config.Is_Launchable(fault));
 	CHECK(fault == "SPAWN.INI [Settings] AIPlayers: 9 is outside 0 to 7, the free seats.");
-	CHECK_MESSAGE(config.AIPlayers == 9, "a rejected file is still kept as read");
+	CHECK(config.AIPlayers == 9);
 }

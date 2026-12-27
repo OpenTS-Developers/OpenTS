@@ -113,6 +113,7 @@
 #include "queue.h"
 #include "restate.h"
 #include "revent.h"
+#include "rndstraw.h"
 #include "rules.h"
 #include "savemgr.h"
 #include "savestream.h"
@@ -2282,11 +2283,9 @@ static std::vector<int> Open_Colors(std::vector<bool> const & taken)
 }
 
 
-/// <summary>
-/// Replaces random countries and colors (-1) with real ones. The result depends on the order of the
-/// players, which must be the same on every PC.
-/// </summary>
-void Draw_Player_Choices(void)
+// Replaces random countries and colors (-1) with real ones. The result depends on the order of the
+// players, which must be the same on every PC.
+static void Draw_Player_Choices(void)
 {
 	if (Session.LocalPlayer == -1) {
 		Clear_Vector(&Session.Computers);
@@ -2347,6 +2346,111 @@ void Draw_Player_Choices(void)
 		Session.House = local->Player.House;
 		Session.ColorIdx = local->Player.Color;
 		Session.PrefColor = Session.ColorIdx;
+	}
+}
+
+
+/***************************************************************************
+ * Init_Random -- Initializes the random-number generator                  *
+ *                                                                         *
+ * INPUT:                                                                  *
+ *      none.                                                              *
+ *                                                                         *
+ * OUTPUT:                                                                 *
+ *      none.                                                              *
+ *                                                                         *
+ * WARNINGS:                                                               *
+ *      none.                                                              *
+ *                                                                         *
+ * HISTORY:                                                                *
+ *   12/04/1995 BRR : Created.                                             *
+ *=========================================================================*/
+void Init_Random(void)
+{
+	DebugString("Init random number\n");
+	/*
+	**	Do nothing if we've loaded a multiplayer game; the random number
+	**	generator is initialized by loading the game.
+	*/
+	if (Session.LoadGame) {
+		return;
+	}
+
+	/*
+	**	Initialize the random number Seed.  For multiplayer, this will have been done
+	**	in the connection dialogs.  For single-player games, init the Seed to a
+	**	random value.
+	*/
+	if (Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH) {
+
+	#ifdef WIN32
+		/*
+		**	Gather some "random" bits from the system timer. Actually, only the
+		**	low order millisecond bits are secure. The other bits could be
+		**	easily guessed from the system clock (most clocks are fairly accurate
+		**	and thus predictable).
+		*/
+		SYSTEMTIME t;
+		GetSystemTime(&t);
+		CryptRandom.Seed_Byte(t.wMilliseconds);
+		CryptRandom.Seed_Bit(t.wSecond);
+		CryptRandom.Seed_Bit(t.wSecond>>1);
+		CryptRandom.Seed_Bit(t.wSecond>>2);
+		CryptRandom.Seed_Bit(t.wSecond>>3);
+		CryptRandom.Seed_Bit(t.wSecond>>4);
+		CryptRandom.Seed_Bit(t.wMinute);
+		CryptRandom.Seed_Bit(t.wMinute>>1);
+		CryptRandom.Seed_Bit(t.wMinute>>2);
+		CryptRandom.Seed_Bit(t.wMinute>>3);
+		CryptRandom.Seed_Bit(t.wMinute>>4);
+		CryptRandom.Seed_Bit(t.wHour);
+		CryptRandom.Seed_Bit(t.wDay);
+		CryptRandom.Seed_Bit(t.wDayOfWeek);
+		CryptRandom.Seed_Bit(t.wMonth);
+		CryptRandom.Seed_Bit(t.wYear);
+	#else
+
+		/*
+		**	Gather some "random" bits from the DOS mode timer.
+		*/
+		struct timeb t;
+		ftime(&t);
+		CryptRandom.Seed_Byte(t.millitm);
+		CryptRandom.Seed_Byte(t.time);
+	#endif
+
+		/*
+		**	Set the optional user-specified seed
+		*/
+		if (CustomSeed) {
+			Seed = int(*CustomSeed);
+		} else {
+			CryptRandom.Get(&Seed, sizeof(Seed));
+			Seed = GetTickCount();
+			//srand(time(NULL));
+			//Seed = rand();
+		}
+	}
+
+	/*
+	**	Initialize the random-number generators
+	*/
+	DebugString("Seed is %08x\n", Seed);
+	Scen->RandomNumber = Seed;
+	NonCriticalRandomNumber = Seed;
+}
+
+
+/// <summary>
+/// Call this after the session is set up and before the scenario is read.
+/// </summary>
+void Seed_And_Draw_Players(void)
+{
+	Init_Random();
+
+	if (Session.Type != GAME_NORMAL) {
+		Draw_Player_Choices();
+		Session.PlayerHouse = (HousesType)Session.Players[0]->Player.House;
 	}
 }
 

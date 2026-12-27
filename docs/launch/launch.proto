@@ -348,15 +348,36 @@ message Verify {
 
 // ---- picture ----
 
-// Renders a map to an image, as -PICTUREMAP=, -PICTUREOUT=, and -PICTURE= do.
-// Set map_path and out_path, or description_path alone. The engine refuses a
-// request that sets description_path with either of the others.
+// Renders a map to a PNG picture, as -PICTUREMAP=, -PICTUREOUT=, and -PICTURE= do. Every
+// player plays on this machine and no network opens. The engine rejects a request without
+// map_path or out_path.
+//
+// A campaign map plays its mission with one human player, and `game` and `view_player` are ignored.
+// On another map, `game` lists the players. It follows the rules of Play.game, except that it must
+// be a skirmish or a multiplayer game, and that a game without a seed uses seed 1. Without `game`,
+// one observer watches a skirmish with no bases, crates, fog of war, or starting units.
 message Picture {
-  string map_path         = 1;
-  string out_path         = 2;
-  string description_path = 3;   // a picture settings file
+  string map_path = 1;           // the map to draw, searched for like a scenario
+  string out_path = 2;           // the PNG file to write
+  Game   game     = 3;
+  optional uint32 view_player = 4; // position in game.players of the human player the
+                                 // picture is drawn for; absent: 0
+  PictureShroud shroud = 5;
+  PictureArea   area   = 6;
+  uint32 frames = 7;             // game frames to run before the picture is drawn
 
   reserved 100 to 199;
+}
+
+enum PictureShroud {
+  PICTURE_SHROUD_NONE   = 0;     // reveal the whole map and draw no fog
+  PICTURE_SHROUD_PLAYER = 1;     // the view player's shroud after the frames have run.
+                                 // Rejected for an observer, except on a campaign map
+}
+
+enum PictureArea {
+  PICTURE_AREA_LOCAL = 0;        // the map's LocalSize area
+  PICTURE_AREA_FULL  = 1;        // the area used when a map has no LocalSize
 }
 
 // ---- result ----

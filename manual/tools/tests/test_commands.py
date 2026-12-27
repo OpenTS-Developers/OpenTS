@@ -181,6 +181,20 @@ class CommandAdapterTests(unittest.TestCase):
         )
         self.assertNotEqual(launch["launch:tournament-time"]["group"], "debug-build")
 
+    def test_switch_table_rows_that_start_a_launch_are_discovered(self):
+        sites = commands_engine.discover_switch_table(
+            'constexpr SwitchInfo SWITCHES[] = {\n'
+            '\t{ "-PLAY=", true, false },\n'
+            '\t// { "-OLD=", true, false },\n'
+            '\t{ "-SEED", false, false },\n'
+            '};\n'
+            'Row const OTHER[] = {\n\t{ "-ELSEWHERE", true },\n};\n')
+        self.assertEqual([site.identity for site in sites],
+                         [("code/launcher.cpp", "SWITCHES", "literal:-PLAY=", None)])
+        self.assertEqual(sites[0].line, 2)
+        with self.assertRaisesRegex(ValueError, "SWITCHES table was not found"):
+            commands_engine.discover_switch_table("int main() {}\n")
+
     def test_debug_build_group_must_match_the_debug_guard(self):
         guarded = commands_engine.Site(
             "code/init.cpp", "Parse_Command_Line", "literal:-GUARDED", "_DEBUG", 1, "")

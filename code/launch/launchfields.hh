@@ -183,7 +183,11 @@ namespace Launch::Field
 	{
 		constexpr std::uint32_t MAP_PATH = 1;
 		constexpr std::uint32_t OUT_PATH = 2;
-		constexpr std::uint32_t DESCRIPTION_PATH = 3;
+		constexpr std::uint32_t GAME = 3;
+		constexpr std::uint32_t VIEW_PLAYER = 4;
+		constexpr std::uint32_t SHROUD = 5;
+		constexpr std::uint32_t AREA = 6;
+		constexpr std::uint32_t FRAMES = 7;
 	}
 
 	namespace Result

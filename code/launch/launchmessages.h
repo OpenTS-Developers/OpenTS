@@ -67,6 +67,16 @@ namespace Launch
 		NOT_STARTED = 7,
 	};
 
+	enum class PictureShroud : std::int32_t {
+		NONE = 0,
+		PLAYER = 1,
+	};
+
+	enum class PictureArea : std::int32_t {
+		LOCAL = 0,
+		FULL = 1,
+	};
+
 	enum class NotRecorded : std::int32_t {
 		NONE = 0,
 		DISABLED = 1,
@@ -251,7 +261,11 @@ namespace Launch::Message
 	struct Picture {
 		std::string MapPath;
 		std::string OutPath;
-		std::string DescriptionPath;
+		std::optional<Launch::Message::Game> Game;
+		std::optional<std::uint32_t> ViewPlayer;
+		PictureShroud Shroud = PictureShroud::NONE;
+		PictureArea Area = PictureArea::LOCAL;
+		std::uint32_t Frames = 0;
 		UnknownFields Unknown;
 	};
 

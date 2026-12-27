@@ -13,6 +13,7 @@
 #include "house.hh"
 
 #include <array>
+#include <optional>
 #include <string>
 
 class INIClass;
@@ -20,6 +21,7 @@ class INIClass;
 namespace Launch::Message {
 	struct Request;
 	struct Network;
+	struct Picture;
 	struct Session;
 }
 
@@ -27,7 +29,9 @@ namespace Launch {
 	struct FaultSite;
 	class INIConfig;
 
-	bool Read_Spawn_INI(INIClass const & ini, Message::Request & request, INIConfig & config, std::string & fault);
+	void Read_Spawn_INI(INIClass const & ini, Message::Request & request, INIConfig & config);
+	bool Read_Picture_INI(INIClass const & ini, std::string const & path, Message::Picture & picture, std::optional<INIConfig> & players, std::string & fault);
+	bool Check_Listed_Players(INIConfig const & players, std::string & fault);
 }
 
 
@@ -76,6 +80,9 @@ class Launch::INIConfig
 		static int Playable_Handicap(int asked);
 		std::string Computer_Name(SlotType const & slot) const;
 		void To_Request(Launch::Message::Request & request) const;
+
+		// For error messages.
+		std::string File = "SPAWN.INI";
 
 		bool IsCampaign = false;
 		bool IsHost = false;

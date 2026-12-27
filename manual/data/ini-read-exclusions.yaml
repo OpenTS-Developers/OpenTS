@@ -46,13 +46,13 @@ site_exclusions:
     classification: duplicate
     canonical_key: Player
     reason: A map picture reads the scenario's own Player setting early to choose how to load the map.
-  - path: code/mappicture.cpp
-    function: Read_Settings
+  - path: code/launch/launchini.cpp
+    function: Launch::Read_Picture_INI
     keys: [Frames]
     classification: excluded
     reason: Frames belongs to a map picture settings file, which its own format page documents, not to game data.
-  - path: code/mappicture.cpp
-    function: Read_Description
+  - path: code/launch/launchini.cpp
+    function: Launch::Read_Picture_INI
     keys: [Map, Output]
     classification: excluded
     reason: Map and Output belong to a map picture settings file, which its own format page documents, not to game data.

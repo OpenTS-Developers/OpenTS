@@ -134,6 +134,18 @@ Launch::Message::Play Play_Request(Launch::Message::Game const & launch)
 }
 
 
+Launch::Message::Picture Picture_Of(std::optional<Launch::Message::Game> const & game, std::uint32_t view_player, bool player_shroud, char const * map)
+{
+	Launch::Message::Picture picture;
+	picture.MapPath = map;
+	picture.OutPath = "out.png";
+	picture.Game = game;
+	picture.ViewPlayer = view_player;
+	picture.Shroud = player_shroud ? Launch::PictureShroud::PLAYER : Launch::PictureShroud::NONE;
+	return(picture);
+}
+
+
 std::string Machine_Refusal(Launch::Message::Play const & request)
 {
 	Launch::Game const game = Accepted(request.Game);
@@ -497,6 +509,120 @@ TEST_CASE("this machine's part of a play request is checked against the shared p
 }
 
 
+TEST_CASE("a multiplayer game is played over a network or with every player on this machine")
+{
+	Launch::Game const match = Accepted(Match());
+	Launch::Machine machine;
+	std::string fault;
+	REQUIRE_MESSAGE(machine.From_Request(Play_Request(Match()), match, fault), fault);
+	CHECK(!machine.Standalone);
+	CHECK_MESSAGE(Launch::Can_Play_Setup(match, machine, fault), fault);
+
+	machine.Standalone = true;
+	CHECK(!Launch::Can_Play_Setup(match, machine, fault));
+	CHECK(!fault.empty());
+
+	machine.Network.reset();
+	CHECK_MESSAGE(Launch::Can_Play_Setup(match, machine, fault), fault);
+
+	machine.Standalone = false;
+	CHECK(!Launch::Can_Play_Setup(match, machine, fault));
+
+	// A skirmish or a campaign has no network.
+	Launch::Game const skirmish = Accepted(Skirmish());
+	CHECK_MESSAGE(Launch::Can_Play_Setup(skirmish, machine, fault), fault);
+	machine.Standalone = true;
+	CHECK_MESSAGE(Launch::Can_Play_Setup(skirmish, machine, fault), fault);
+	CHECK_MESSAGE(Launch::Can_Play_Setup(Accepted(Campaign()), machine, fault), fault);
+	machine.Network = Launch::Machine::NetworkType();
+	machine.Standalone = false;
+	CHECK(!Launch::Can_Play_Setup(skirmish, machine, fault));
+
+	// LocalPlayer has to be a human player.
+	machine.Network.reset();
+	machine.LocalPlayer = 1;
+	CHECK(!Launch::Can_Play_Setup(skirmish, machine, fault));
+}
+
+
+TEST_CASE("a picture shows a campaign mission, the listed players, or one observer, all on this machine")
+{
+	std::optional<Launch::Message::Game> const none;
+	Launch::Game game;
+	Launch::Machine machine;
+	std::string fault;
+
+	// The players in the request are ignored for a campaign map.
+	REQUIRE_MESSAGE(Launch::Set_Up_Picture(Picture_Of(Match(), 1, true, "GDI1A.MAP"), true, LIMITS, game, machine, fault), fault);
+	CHECK(game.Kind == GameKind::CAMPAIGN);
+	CHECK(game.Players.size() == 1);
+	CHECK(game.Seed == std::optional<std::uint32_t>(1));
+	CHECK(game.Options.Campaign == -1);
+	CHECK(machine.Standalone);
+	CHECK(!machine.Network.has_value());
+	CHECK(machine.LocalPlayer == 0);
+	CHECK(machine.MapPath == "GDI1A.MAP");
+
+	// Without players, an observer watches an empty match.
+	REQUIRE_MESSAGE(Launch::Set_Up_Picture(Picture_Of(none, 0, false, "TERRACE.MAP"), false, LIMITS, game, machine, fault), fault);
+	CHECK(game.Kind == GameKind::SKIRMISH);
+	REQUIRE(game.Players.size() == 1);
+	CHECK(game.Players[0].Human);
+	CHECK(game.Players[0].Observer);
+	CHECK(game.Players[0].Country == 0);
+	CHECK(game.Players[0].Color == 0);
+	CHECK(!game.Options.Bases);
+	CHECK(!game.Options.Crates);
+	CHECK(!game.Options.FogOfWar);
+	CHECK(game.Options.UnitCount == 0);
+	CHECK(game.Seed == std::optional<std::uint32_t>(1));
+	CHECK(machine.Standalone);
+	CHECK(Launch::Can_Play_Setup(game, machine, fault));
+
+	// The observer is the only player.
+	CHECK(!Launch::Set_Up_Picture(Picture_Of(none, 1, false, "TERRACE.MAP"), false, LIMITS, game, machine, fault));
+	CHECK(!fault.empty());
+
+	// An observer has no shroud.
+	CHECK(!Launch::Set_Up_Picture(Picture_Of(none, 0, true, "TERRACE.MAP"), false, LIMITS, game, machine, fault));
+	CHECK(!fault.empty());
+
+	// All listed players are on this computer, and the seed of the request is used.
+	Launch::Message::Game listed = Match();
+	listed.Seed = 777;
+	REQUIRE_MESSAGE(Launch::Set_Up_Picture(Picture_Of(listed, 1, true, "TERRACE.MAP"), false, LIMITS, game, machine, fault), fault);
+	CHECK(game.Kind == GameKind::MULTIPLAYER);
+	CHECK(game.Players.size() == 3);
+	CHECK(game.Seed == std::optional<std::uint32_t>(777));
+	CHECK(machine.LocalPlayer == 1);
+	CHECK(machine.Standalone);
+	CHECK(!machine.Network.has_value());
+	CHECK(Launch::Can_Play_Setup(game, machine, fault));
+
+	Launch::Message::Game unseeded = Skirmish();
+	REQUIRE_MESSAGE(Launch::Set_Up_Picture(Picture_Of(unseeded, 0, false, "TERRACE.MAP"), false, LIMITS, game, machine, fault), fault);
+	CHECK(game.Seed == std::optional<std::uint32_t>(1));
+
+	// The view player has to be a human player, and not an observer if the shroud is drawn.
+	Launch::Game const kept = game;
+	CHECK(!Launch::Set_Up_Picture(Picture_Of(listed, 2, false, "TERRACE.MAP"), false, LIMITS, game, machine, fault));
+	CHECK(game.Players.size() == kept.Players.size());
+	CHECK(!Launch::Set_Up_Picture(Picture_Of(listed, 3, false, "TERRACE.MAP"), false, LIMITS, game, machine, fault));
+	listed.Players[1].Observer = true;
+	CHECK_MESSAGE(Launch::Set_Up_Picture(Picture_Of(listed, 1, false, "TERRACE.MAP"), false, LIMITS, game, machine, fault), fault);
+	CHECK(!Launch::Set_Up_Picture(Picture_Of(listed, 1, true, "TERRACE.MAP"), false, LIMITS, game, machine, fault));
+
+	// The rules of launch.proto count for listed players too.
+	Launch::FaultSite site;
+	listed = Match();
+	listed.Players[1].Color = 99;
+	CHECK(!Launch::Set_Up_Picture(Picture_Of(listed, 0, false, "TERRACE.MAP"), false, LIMITS, game, machine, fault, &site));
+	CHECK(site.Player == 1);
+	CHECK(site.Field == "color");
+	CHECK(!Launch::Set_Up_Picture(Picture_Of(Campaign(), 0, false, "TERRACE.MAP"), false, LIMITS, game, machine, fault));
+}
+
+
 TEST_CASE("the network part names every other human player once and a usable address")
 {
 	Launch::Message::Play request = Play_Request(Match());
@@ -560,10 +686,10 @@ Launch::Message::Request Request_Of(Launch::Verb verb)
 }
 
 
-std::string Request_Refusal(Launch::RequestFault fault, Launch::Message::Request const & request, char const * conflict = nullptr)
+std::string Request_Refusal(Launch::RequestFault fault, Launch::Message::Request const & request)
 {
 	std::string refusal;
-	CHECK_MESSAGE(!Launch::Can_Run_Request(fault, request, conflict, refusal), "the request was accepted");
+	CHECK_MESSAGE(!Launch::Can_Run_Request(fault, request, refusal), "the request was accepted");
 	return(refusal);
 }
 
@@ -573,21 +699,24 @@ std::string Request_Refusal(Launch::RequestFault fault, Launch::Message::Request
 TEST_CASE("a play request, a load request and a picture request are run")
 {
 	std::string refusal = "untouched";
-	CHECK_MESSAGE(Launch::Can_Run_Request(Launch::RequestFault::NONE, Request_Of(Play_Request(Skirmish())), nullptr, refusal), refusal);
+	CHECK_MESSAGE(Launch::Can_Run_Request(Launch::RequestFault::NONE, Request_Of(Play_Request(Skirmish())), refusal), refusal);
 	CHECK(refusal.empty());
 
 	Launch::Message::Load load;
 	load.Save = "SAVEGAME.001";
-	CHECK_MESSAGE(Launch::Can_Run_Request(Launch::RequestFault::NONE, Request_Of(load), nullptr, refusal), refusal);
+	CHECK_MESSAGE(Launch::Can_Run_Request(Launch::RequestFault::NONE, Request_Of(load), refusal), refusal);
 
-	Launch::Message::Picture shorthand;
-	shorthand.MapPath = "maps/two.map";
-	shorthand.OutPath = "two.png";
-	CHECK_MESSAGE(Launch::Can_Run_Request(Launch::RequestFault::NONE, Request_Of(shorthand), nullptr, refusal), refusal);
+	Launch::Message::Picture picture;
+	picture.MapPath = "maps/two.map";
+	picture.OutPath = "two.png";
+	CHECK_MESSAGE(Launch::Can_Run_Request(Launch::RequestFault::NONE, Request_Of(picture), refusal), refusal);
 
-	Launch::Message::Picture described;
-	described.DescriptionPath = "picture.ini";
-	CHECK_MESSAGE(Launch::Can_Run_Request(Launch::RequestFault::NONE, Request_Of(described), nullptr, refusal), refusal);
+	picture.Game = Match();
+	picture.ViewPlayer = 1;
+	picture.Shroud = Launch::PictureShroud::PLAYER;
+	picture.Area = Launch::PictureArea::FULL;
+	picture.Frames = 30;
+	CHECK_MESSAGE(Launch::Can_Run_Request(Launch::RequestFault::NONE, Request_Of(picture), refusal), refusal);
 }
 
 
@@ -603,11 +732,57 @@ TEST_CASE("a request that did not decode is refused for its fault")
 }
 
 
-TEST_CASE("a request given with another switch that starts or changes a game is refused")
+TEST_CASE("a launch switch cannot be combined with another switch that starts or changes a game")
 {
-	Launch::Message::Request const request = Request_Of(Play_Request(Skirmish()));
 	for (char const * name : { "-SPAWN", "-PICTUREMAP=", "-PICTUREOUT=", "-PICTURE=", "-TIME=", "-SEED" }) {
-		CHECK(Request_Refusal(Launch::RequestFault::NONE, request, name) == std::string("-LAUNCH= can't be used together with ") + name + ".");
+		std::string refusal;
+		CHECK(!Launch::Can_Combine_Switches("-LAUNCH=", name, refusal));
+		CHECK(refusal == std::string("-LAUNCH= can't be used together with ") + name + ".");
+	}
+
+	std::string refusal = "untouched";
+	CHECK(!Launch::Can_Combine_Switches("-SPAWN", "-PICTUREMAP=", refusal));
+	CHECK(refusal == "-SPAWN can't be used together with -PICTUREMAP=.");
+
+	CHECK(Launch::Can_Combine_Switches("-PICTUREMAP=", nullptr, refusal));
+	CHECK(refusal.empty());
+}
+
+
+TEST_CASE("a long fault is cut between UTF-8 characters")
+{
+	std::string name;
+	for (int index = 0; index < 200; index++) {
+		name += "\xD0\x96";
+	}
+	std::string fault;
+	CHECK(!Launch::Fault(fault, "%s", name.c_str()));
+	CHECK(fault == name.substr(0, 254));
+	CHECK(!Launch::Fault(fault, "%s", name.substr(0, 200).c_str()));
+	CHECK(fault == name.substr(0, 200));
+}
+
+
+TEST_CASE("only a picture runs headless")
+{
+	Launch::Message::Picture picture;
+	picture.MapPath = "maps/two.map";
+	picture.OutPath = "two.png";
+	CHECK(Launch::Is_Headless(Request_Of(picture)));
+
+	CHECK(!Launch::Is_Headless(Request_Of(Play_Request(Skirmish()))));
+	CHECK(!Launch::Is_Headless(Request_Of(Launch::Message::Load())));
+}
+
+
+TEST_CASE("a launch exits with 0 only when its result is OK")
+{
+	using Launch::ResultCode;
+
+	CHECK(Launch::Exit_Code_Of(ResultCode::OK) == 0);
+	for (ResultCode const code : { ResultCode::UNKNOWN, ResultCode::REFUSED, ResultCode::FAILED,
+			ResultCode::CRASHED, ResultCode::START_MISMATCH }) {
+		CHECK(Launch::Exit_Code_Of(code) == 1);
 	}
 }
 
@@ -623,17 +798,21 @@ TEST_CASE("the verbs this version cannot run are refused")
 }
 
 
-TEST_CASE("a picture request names a map and a PNG file, or a description alone")
+TEST_CASE("a picture request names a map and a PNG file, and a shroud and an area this version draws")
 {
-	Launch::Message::Picture both;
-	both.DescriptionPath = "picture.ini";
-	both.OutPath = "two.png";
-	CHECK(Request_Refusal(Launch::RequestFault::NONE, Request_Of(both)) == "The picture request sets description_path together with map_path or out_path.");
-
 	Launch::Message::Picture half;
 	half.MapPath = "maps/two.map";
-	CHECK(Request_Refusal(Launch::RequestFault::NONE, Request_Of(half)) == "The picture request needs map_path and out_path, or description_path alone.");
-	CHECK(Request_Refusal(Launch::RequestFault::NONE, Request_Of(Launch::Message::Picture())) == "The picture request needs map_path and out_path, or description_path alone.");
+	CHECK(Request_Refusal(Launch::RequestFault::NONE, Request_Of(half)) == "A map picture needs a map and an output file.");
+	CHECK(Request_Refusal(Launch::RequestFault::NONE, Request_Of(Launch::Message::Picture())) == "A map picture needs a map and an output file.");
+
+	Launch::Message::Picture picture = half;
+	picture.OutPath = "two.png";
+	picture.Shroud = Launch::PictureShroud(2);
+	CHECK(Request_Refusal(Launch::RequestFault::NONE, Request_Of(picture)) == "Unknown value for shroud: 2.");
+
+	picture.Shroud = Launch::PictureShroud::NONE;
+	picture.Area = Launch::PictureArea(5);
+	CHECK(Request_Refusal(Launch::RequestFault::NONE, Request_Of(picture)) == "Unknown value for area: 5.");
 }
 
 
