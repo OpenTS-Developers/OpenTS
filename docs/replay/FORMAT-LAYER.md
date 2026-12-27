@@ -10,8 +10,8 @@
 | `replayfields.hh` | The field number of every field of `replay.proto` |
 | `replaymessages.h`, `.cpp` | One struct per message, with `Encode`, `Decode`, `Check_Limits`, `Check_Order`, `Check_Income_Kinds`, `IncomeKindSet`, and `Clean_Text` |
 | `replayseal.h`, `.cpp` | `S0`, the canonical bytes of a frame, the seal chain, and the seal verifier |
-| `replaywriter.h`, `.cpp` | The container writer |
-| `replayreader.h`, `.cpp` | The container reader, the frame stream reader, `Verify_Seals`, and `Verify_File` |
+| `replaywriter.h`, `.cpp` | `FileWriter`, which writes a replay file |
+| `replayreader.h`, `.cpp` | `FileReader`, which reads a replay file, `Verify_Seals`, and `Verify_File` |
 
 The layer uses these files outside `code/replay/`, which the launch interface also uses:
 
@@ -52,7 +52,7 @@ Every struct keeps the fields its decoder did not know in `Unknown`, with their 
 
 `Check_Order` checks the orders the format sets: players by house, options by key in byte order, colors by number, and seals by `through`. Allies, defeated houses, and a campaign's global flags must ascend without repeats, and a house must not be listed among its own allies.
 
-`Check_Income_Kinds` returns `INVALID` when two entries of `RecordingInfo.income_kinds` have the same `number` or the same `id`, or an entry has an empty `id`. `IncomeKindSet` is built from a `RecordingInfo`, and its `Check` returns `INVALID` when an `Income` entry of a record uses a `kind` that the `RecordingInfo` does not list. The writer and `FrameReader` each build one from `INFO` before the first record.
+`Check_Income_Kinds` returns `INVALID` when two entries of `RecordingInfo.income_kinds` have the same `number` or the same `id`, or an entry has an empty `id`. `IncomeKindSet` is built from a `RecordingInfo`, and its `Check` returns `INVALID` when an `Income` entry of a record uses a `kind` that the `RecordingInfo` does not list. `FileWriter` and `FileReader` each build one from `INFO` before the first record.
 
 `Check_Limits`, `Check_Order`, `Check_Income_Kinds`, and `IncomeKindSet::Check` return a `RuleBreak` for the first rule a message breaks, or one whose `Error` is `NONE`. A `RuleBreak` names the field by its message in the schema and its number, such as `Frame` and 3 for `Frame.events`, and gives one of these errors:
 
@@ -86,12 +86,12 @@ Whatever the result, `Decode_Request` fills `Version`, `ResultPath`, and `Reques
 
 ## Writing
 
-`Writer` writes one recording into a `FileClass` that the caller opened for writing and left empty:
+`FileWriter` writes one recording into a `FileClass` that the caller opened for writing and left empty:
 
 1. `Begin` takes `INFO`, `LNCH`, `INIT`, and optionally `MAP`, checks them, and keeps them in memory. It writes `seal_version` 1 into `INFO`, because it computes version 1 seals.
-2. The first `Add_Frame` that produces a record, or `Close`, writes the preamble, these sections, and an open `FRMS` header together, and flushes the file.
-3. `Add_Frame` takes a frame number and its record. It computes `skipped`, fills `seals` with the interval seals that belong on the record, and writes the record into the frame stream. A record with nothing in it is not written.
-4. `Add_Checkpoint` compresses a checkpoint at once and keeps it in memory until `Close`. Checkpoint frames must ascend. A recording that is never closed has no checkpoints.
+2. The first `Put_Frame` that produces a record, or `Close`, writes the preamble, these sections, and an open `FRMS` header together, and flushes the file.
+3. `Put_Frame` takes a frame number and its record. It computes `skipped`, fills `seals` with the interval seals that belong on the record, and writes the record into the frame stream. A record with nothing in it is not written.
+4. `Put_Checkpoint` compresses a checkpoint at once and keeps it in memory until `Close`. Checkpoint frames must ascend. A recording that is never closed has no checkpoints.
 5. `Close` takes the summary and, optionally, the statistics. It ends the frame stream, writes the raw size and then the stored size into the `FRMS` header, flushes, and appends the checkpoints, `STAT`, and `END`. The writer fills `RecordingSummary.seals`, which then lists every interval seal and the final seal.
 
 `INFO`, `LNCH`, and `END` are stored uncompressed, so a program that lists replays reads them without inflating. `MAP`, `INIT`, `CKPT`, `STAT`, and the frame stream are raw deflate. The writer sync-flushes the frame stream and calls `FileClass::Flush` after every 60 records and when `Flush` is called, so a crash loses at most the records since the last flush. Before anything is in the file, `Flush` writes nothing and returns `OK`.
@@ -113,7 +113,7 @@ A synthetic recording with a 32-bit hash on every frame and an order every 50 fr
 
 ## Reading
 
-`Reader::Open` reads the preamble and every section header from a `FileClass` that the caller opened for reading, one small read per section, and checks the section structure. It returns one of:
+`FileReader::Open` reads the preamble and every section header from a `FileClass` that the caller opened for reading, one small read per section, and checks the section structure. It returns one of:
 
 | Result | When |
 | --- | --- |
@@ -141,32 +141,32 @@ A file cut before its `INIT` ends is malformed, as the specification says.
 
 The reader uses the stored size to skip a section with a shared tag it does not know, an engine-private section, and a section with a codec it does not know. Each still counts for the order: none may come before `LNCH` or after `END`. A known tag counts for the order and number of sections with any codec, so a second `MAP` is malformed even when its codec is unknown. `Find` does not return a section with an unknown codec, and `Unknown_Codec` reports that `INIT` or `FRMS` has one.
 
-Truncation follows section 2 of the specification. A section header cut short is ignored, and so is a closed section whose body runs past the end of the file, except `FRMS`, which is then read as an open section. A raw size is checked against its limit before anything is allocated for the section. `Read_Body` returns `MALFORMED` for a deflated body whose stream ends before its stored size, or that inflates to more or fewer bytes than its raw size.
+Truncation follows section 2 of the specification. A section header cut short is ignored, and so is a closed section whose body runs past the end of the file, except `FRMS`, which is then read as an open section. A raw size is checked against its limit before anything is allocated for the section. `Get_Body` returns `MALFORMED` for a deflated body whose stream ends before its stored size, or that inflates to more or fewer bytes than its raw size.
 
-`FrameReader::Next` returns `CUT` on every call when the file has no `FRMS` with a codec the reader knows. Otherwise its first call reads `INFO` with `Read_Info` for the income kind table. When that read fails, the step is `FAILED` with the result of `Read_Info` in `Error`. After that, `Next` returns the records in order with their frame numbers, and then one of these steps:
+`Get_Frame` returns `CUT` on every call when the file has no `FRMS` with a codec the reader knows. Otherwise its first call reads `INFO` with `Get_Info` for the income kind table. When that read fails, the step is `FAILED` and `Frame_Error` returns the result of `Get_Info`. After that, `Get_Frame` returns the records in order with their frame numbers, and then one of the steps below. After `Rewind_Frames`, the next call returns the first record again, even after a failure.
 
 | Step | When |
 | --- | --- |
 | `END` | The zero length that ends the stream. A closed stream has nothing after it, its deflate stream ends at the stored size, and its inflated size matches the raw size |
 | `CUT` | An open stream ran out of input, or its deflate data turned invalid. A final record cut short is discarded |
-| `FAILED` | The stream cannot be read further, and `Error` gives the reason |
+| `FAILED` | The stream cannot be read further, and `Frame_Error` returns the reason |
 
-`Error` is one of:
+`Frame_Error` returns one of:
 
-| `Error` | When |
+| Result | When |
 | --- | --- |
 | `MALFORMED` | A record is broken, its `defeated` list is not strictly ascending, it has income of a kind `INFO` does not list, or its frame number is past 2^32 - 1. Also a closed stream that has invalid deflate data, ends without its terminator, has a byte after it, or does not match its stored or raw size |
 | `LIMIT` | A record is past 1 MiB or past a limit of its contents |
 | `IO` | The file cannot be read |
 | `MEMORY` | Memory ran out |
 
-A closed `FRMS` whose stored size runs past the end of the file is read as an open one, so invalid deflate data in it also ends the stream with `CUT`. If a closed stream inflates to bytes after its terminator, `Next` fails as soon as it reaches them and does not keep them.
+A closed `FRMS` whose stored size runs past the end of the file is read as an open one, so invalid deflate data in it also ends the stream with `CUT`. If a closed stream inflates to bytes after its terminator, `Get_Frame` fails as soon as it reaches them and does not keep them.
 
-`Read_Info`, `Read_Launch`, and `Read_Statistics` decode with the reader's limits and return `LIMIT` for a value past one. `Read_Info` also returns `MALFORMED` when the income kind table fails `Check_Income_Kinds`.
+`Get_Info`, `Get_Launch`, and `Get_Statistics` decode with the reader's limits and return `LIMIT` for a value past one. `Get_Info` also returns `MALFORMED` when the income kind table fails `Check_Income_Kinds`.
 
-`Read_Checkpoint` returns `MALFORMED` for a checkpoint whose state does not match its `crc32`. `Check_Checkpoints` reads every checkpoint in full and returns `MALFORMED` when a state does not match its `crc32` or the frames do not ascend. It compares the decoded `frame`: its last occurrence, narrowed to 32 bits.
+`Get_Checkpoint` returns `MALFORMED` for a checkpoint whose state does not match its `crc32`. `Check_Checkpoints` reads every checkpoint in full and returns `MALFORMED` when a state does not match its `crc32` or the frames do not ascend. It compares the decoded `frame`: its last occurrence, narrowed to 32 bits.
 
-`Read_Checkpoint_Frame` inflates only the first bytes of a checkpoint and reads an absent `frame` as 0. It gives the decoded frame only for a checkpoint that starts with its one `frame` field, as a canonical writer writes it, so `Open` does not use it to check the order of checkpoints.
+`Get_Checkpoint_Frame` inflates only the first bytes of a checkpoint and reads an absent `frame` as 0. It gives the decoded frame only for a checkpoint that starts with its one `frame` field, as a canonical writer writes it, so `Open` does not use it to check the order of checkpoints.
 
 `Verify_Seals` reads `INFO`, `LNCH`, `INIT`, the frame stream, and `END `, recomputes the chain, compares it with every seal in the records and in `END `, and checks the checkpoints as `Check_Checkpoints` does. It returns one of:
 
@@ -179,11 +179,11 @@ A closed `FRMS` whose stored size runs past the end of the file is read as an op
 
 The verifier first counts the intervals that end before a record or before `last_frame`. When the record or `END ` has fewer seals than these intervals need, the file is malformed, and the verifier stops without computing their seals. A forged frame number therefore cannot make it seal millions of intervals.
 
-A malformed file is reported as `MALFORMED` even when its `seal_version`, or the codec of `INIT` or `FRMS`, is unknown. An unclosed file is checked as far as its frame stream goes.
+A malformed file is reported as `MALFORMED` even when its `seal_version`, or the codec of `INIT` or `FRMS`, is unknown. An unclosed file is checked as far as its frame stream goes. After `Verify_Seals`, `Get_Frame` starts with the first record again.
 
 `Verify_Seals` reads `LNCH` only as bytes and does not read `MAP ` or `STAT`, so a file it reports `VERIFIED` can still be malformed, for example by a `Player.country_name` that is not valid UTF-8.
 
-`Verify_File` gives the result of section 11 of the specification. It calls `Open`, reads `INFO` with `Read_Info`, `LNCH` with `Read_Launch`, the `MAP ` body with `Read_Body`, and `STAT` with `Read_Statistics`, and then calls `Verify_Seals`. The first read that fails decides the result. If none fails, the report of `Verify_Seals` decides it:
+`Verify_File` gives the result of section 11 of the specification. It calls `Open`, reads `INFO` with `Get_Info`, `LNCH` with `Get_Launch`, the `MAP ` body with `Get_Body`, and `STAT` with `Get_Statistics`, and then calls `Verify_Seals`. The first read that fails decides the result. If none fails, the report of `Verify_Seals` decides it:
 
 | Status | When |
 | --- | --- |

@@ -23,7 +23,7 @@ using namespace Replay;
 
 namespace {
 
-void Begin(Writer & writer, std::optional<ByteVector> const & map = std::nullopt)
+void Begin(FileWriter & writer, std::optional<ByteVector> const & map = std::nullopt)
 {
 	Message::RecordingInfo info = Sample_Info();
 	Message::IncomeKind kind;
@@ -81,15 +81,15 @@ Message::Frame Game_Frame(std::uint32_t frame)
 }
 
 
-void Record_Frames(Writer & writer, std::uint32_t first, std::uint32_t last)
+void Record_Frames(FileWriter & writer, std::uint32_t first, std::uint32_t last)
 {
 	for (std::uint32_t frame = first; frame <= last; frame++) {
-		REQUIRE(writer.Add_Frame(frame, Game_Frame(frame)) == WriteResult::OK);
+		REQUIRE(writer.Put_Frame(frame, Game_Frame(frame)) == WriteResult::OK);
 	}
 }
 
 
-void Close(Writer & writer, std::uint32_t last_frame, Message::Statistics const * statistics = nullptr)
+void Close(FileWriter & writer, std::uint32_t last_frame, Message::Statistics const * statistics = nullptr)
 {
 	Message::RecordingSummary summary;
 	summary.LastFrame = last_frame;
@@ -135,9 +135,9 @@ Message::Statistics Sample_Statistics(void)
 ByteVector Minimal(void)
 {
 	MemoryFile sink;
-	Writer writer(sink);
+	FileWriter writer(sink);
 	Begin(writer);
-	REQUIRE(writer.Add_Frame(0, Game_Frame(0)) == WriteResult::OK);
+	REQUIRE(writer.Put_Frame(0, Game_Frame(0)) == WriteResult::OK);
 	Close(writer, 0);
 	return(sink.Written());
 }
@@ -146,7 +146,7 @@ ByteVector Minimal(void)
 ByteVector Three_Intervals(void)
 {
 	MemoryFile sink;
-	Writer writer(sink);
+	FileWriter writer(sink);
 	Begin(writer);
 	Record_Frames(writer, 0, 2400);
 	Close(writer, 2400, nullptr);
@@ -157,7 +157,7 @@ ByteVector Three_Intervals(void)
 ByteVector Interval_Boundary(void)
 {
 	MemoryFile sink;
-	Writer writer(sink);
+	FileWriter writer(sink);
 	Begin(writer);
 	Record_Frames(writer, 0, 1799);
 	Close(writer, 1799);
@@ -168,7 +168,7 @@ ByteVector Interval_Boundary(void)
 ByteVector Embedded_Map(void)
 {
 	MemoryFile sink;
-	Writer writer(sink);
+	FileWriter writer(sink);
 	Begin(writer, Bytes_Of("[Basic]\nName=Synthetic Map\n\n[Map]\nSize=0,0,64,64\n"));
 	Record_Frames(writer, 0, 99);
 	Close(writer, 99);
@@ -179,15 +179,15 @@ ByteVector Embedded_Map(void)
 ByteVector Checkpoint_At_Zero(void)
 {
 	MemoryFile sink;
-	Writer writer(sink);
+	FileWriter writer(sink);
 	Begin(writer);
 	Record_Frames(writer, 0, 999);
 	for (std::uint32_t frame : { 0u, 900u }) {
 		Message::Checkpoint checkpoint;
 		checkpoint.Frame = frame;
 		checkpoint.State = Bytes_Of("synthetic save data at frame " + std::to_string(frame));
-		checkpoint.Crc32 = CRC::Memory(checkpoint.State.data(), unsigned(checkpoint.State.size()));
-		REQUIRE(writer.Add_Checkpoint(checkpoint) == WriteResult::OK);
+		checkpoint.Crc32 = CRC::Memory(checkpoint.State);
+		REQUIRE(writer.Put_Checkpoint(checkpoint) == WriteResult::OK);
 	}
 	Message::Statistics const statistics = Sample_Statistics();
 	Close(writer, 999, &statistics);
@@ -198,7 +198,7 @@ ByteVector Checkpoint_At_Zero(void)
 ByteVector Sealed_Payload(void)
 {
 	MemoryFile sink;
-	Writer writer(sink);
+	FileWriter writer(sink);
 	Begin(writer);
 	Record_Frames(writer, 0, 9);
 	Message::Frame record = Game_Frame(10);
@@ -208,7 +208,7 @@ ByteVector Sealed_Payload(void)
 	group.Payload = From_Hex("01020304aabbccdd");
 	group.SealedPayload = From_Hex("0102030400000000");
 	record.Events.push_back(group);
-	REQUIRE(writer.Add_Frame(10, record) == WriteResult::OK);
+	REQUIRE(writer.Put_Frame(10, record) == WriteResult::OK);
 	Record_Frames(writer, 11, 20);
 	Close(writer, 20);
 	return(sink.Written());
@@ -218,7 +218,7 @@ ByteVector Sealed_Payload(void)
 ByteVector Unclosed(void)
 {
 	MemoryFile sink;
-	Writer writer(sink);
+	FileWriter writer(sink);
 	Begin(writer);
 	Record_Frames(writer, 0, 149);
 	return(sink.Flushed());

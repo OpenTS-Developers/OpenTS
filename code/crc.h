@@ -29,7 +29,9 @@
 
 #pragma once
 
+#include <cstdint>
 #include <cstdlib>
+#include <span>
 
 
 // the CRC class defines a few static functions for dealing with CRCs a little differently than
@@ -49,6 +51,7 @@ public:
 
 	// get the CRC of a block of memory
 	static unsigned int	Memory( unsigned char const *data, unsigned int length, unsigned int crc = 0 );
+	static unsigned int	Memory(std::span<std::uint8_t const> data) { return(Memory(data.data(), (unsigned int)data.size())); }
 
 	// get the CRC of a null-terminated string
 	static unsigned int	String( const char *string, unsigned int crc = 0 );

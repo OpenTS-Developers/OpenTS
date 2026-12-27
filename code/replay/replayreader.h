@@ -14,6 +14,7 @@
 #include "replay/replayseal.h"
 #include "wwfile.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <vector>
@@ -34,6 +35,8 @@ namespace Replay
 	};
 
 	struct SectionInfo {
+		bool Is_Known_Codec(void) const { return(Codec == std::uint32_t(Replay::Codec::STORED) || Codec == std::uint32_t(Replay::Codec::DEFLATE)); }
+
 		std::uint32_t Tag = 0;
 		std::uint32_t Codec = 0;
 		std::uint64_t Offset = 0;	// Of the data, from the start of the file.
@@ -42,14 +45,21 @@ namespace Replay
 		bool Open = false;			// The section goes to the end of the file, because it isn't finished or the file is cut off.
 	};
 
+	enum class FrameStep : std::uint8_t {
+		RECORD,
+		END,	// The end of a finished recording.
+		CUT,	// The file ended first. An incomplete record is ignored.
+		FAILED,	// Frame_Error has the reason.
+	};
+
 	// Open the file for reading first. It can't be larger than 2 GiB. The functions don't throw
 	// exceptions.
-	class Reader
+	class FileReader
 	{
 		public:
-			explicit Reader(FileClass & file, LimitsType const & limits = LimitsType());
-			Reader(Reader const &) = delete;
-			Reader & operator = (Reader const &) = delete;
+			explicit FileReader(FileClass & file, LimitsType const & limits = LimitsType());
+			FileReader(FileReader const &) = delete;
+			FileReader & operator = (FileReader const &) = delete;
 
 			ReadResult Open(void);
 
@@ -58,28 +68,38 @@ namespace Replay
 
 			// False if the recording was never finished, for example after a crash.
 			bool Complete(void) const { return(Find(TAG_END) != nullptr); }
-
 			bool Unknown_Codec(void) const;
+			ReadResult Get_Info(Message::RecordingInfo & info);
+			ReadResult Get_Launch(Launch::Message::Game & launch);
+			ReadResult Get_Statistics(Message::Statistics & statistics);
+			ReadResult Get_Summary(Message::RecordingSummary & summary);
+			ReadResult Get_Body(SectionInfo const & section, Bytes & body);
 
-			ReadResult Read_Info(Message::RecordingInfo & info);
-			ReadResult Read_Launch(Launch::Message::Game & launch);
-			ReadResult Read_Statistics(Message::Statistics & statistics);
-			ReadResult Read_Summary(Message::RecordingSummary & summary);
-
-			ReadResult Read_Body(SectionInfo const & section, Bytes & body);
+			FrameStep Get_Frame(std::uint32_t & frame, Message::Frame & record);
+			ReadResult Frame_Error(void) const { return(FrameFailure); }
+			void Rewind_Frames(void);
 
 			std::vector<SectionInfo const *> const & Checkpoints(void) const { return(CheckpointList); }
-			ReadResult Read_Checkpoint(SectionInfo const & section, Message::Checkpoint & checkpoint);
-
-			ReadResult Read_Checkpoint_Frame(SectionInfo const & section, std::uint32_t & frame);
-
+			ReadResult Get_Checkpoint(SectionInfo const & section, Message::Checkpoint & checkpoint);
+			ReadResult Get_Checkpoint_Frame(SectionInfo const & section, std::uint32_t & frame);
 			ReadResult Check_Checkpoints(void);
 
-			FileClass & Input(void) { return(In); }
-			LimitsType const & Limits(void) const { return(Limit); }
-
 		private:
+			struct FrameStream {
+				FrameStream(SectionInfo const & section, Message::RecordingInfo const & info);
 
+				SectionInfo Section;
+				InflaterClass Inflater;
+				Bytes Buffer;	// Decompressed data. Everything before Consumed has been read.
+				std::size_t Consumed = 0;
+				std::uint64_t Position = 0;	// In the data of the section in the file.
+				bool InputDone = false;
+				bool StreamDone = false;
+				std::int64_t Previous = -1;	// The frame of the last record.
+				IncomeKindSet Kinds;
+			};
+
+			bool Read_Bytes_At(std::uint64_t offset, void * data, std::size_t size);
 			ReadResult Open_Sections(void);
 			ReadResult Check_Structure(void) const;
 			ReadResult Read_Body_Pieces(SectionInfo const & section, Bytes & body);
@@ -91,46 +111,17 @@ namespace Replay
 			template<typename T>
 			ReadResult Read_Record(std::uint32_t tag, T & record);
 
+			FrameStep Fail_Frames(ReadResult result);
+			FrameStep Next_Record(FrameStream & stream, std::uint32_t & frame, Message::Frame & record);
+			FrameStep End_Closed(FrameStream & stream);
+			bool Fill(FrameStream & stream);
+
 			FileClass & In;
 			LimitsType Limit;
 			std::vector<SectionInfo> List;
 			std::vector<SectionInfo const *> CheckpointList;
-	};
-
-	enum class FrameStep : std::uint8_t {
-		RECORD,
-		END,	// The end of a finished recording.
-		CUT,	// The file ended first. An incomplete record is ignored.
-		FAILED,	// Error has the reason.
-	};
-
-	// Reads the frames. Next returns CUT if the codec is unknown.
-	class FrameReader
-	{
-		public:
-			explicit FrameReader(Reader & reader);
-
-			FrameStep Next(std::uint32_t & frame, Message::Frame & record);
-			ReadResult Error(void) const { return(Failure); }
-
-		private:
-			FrameStep Fail(ReadResult result);
-			FrameStep Next_Record(std::uint32_t & frame, Message::Frame & record);
-			FrameStep End_Closed(void);
-			bool Fill(void);
-
-			Reader & Owner;
-			SectionInfo Section;
-			bool Present;
-			InflaterClass Stream;
-			Bytes Buffer;
-			std::size_t Consumed;
-			std::uint64_t Position;
-			bool InputDone;
-			bool StreamDone;
-			std::int64_t Previous;
-			std::optional<IncomeKindSet> Kinds;
-			ReadResult Failure;
+			std::optional<FrameStream> Frames;
+			ReadResult FrameFailure;
 	};
 
 	enum class SealStatus : std::uint8_t {
@@ -149,7 +140,7 @@ namespace Replay
 		std::optional<std::uint32_t> LateRecord;		// The frame of a record after last_frame.
 	};
 
-	SealReport Verify_Seals(Reader & reader);
+	SealReport Verify_Seals(FileReader & reader);
 
 	// The results in REPLAY-FORMAT.md, and LIMIT.
 	enum class FileStatus : std::uint8_t {
@@ -168,5 +159,5 @@ namespace Replay
 		std::optional<SealReport> Seals;	// Not set if there was an error before the seals.
 	};
 
-	FileReport Verify_File(Reader & reader);
+	FileReport Verify_File(FileReader & reader);
 }

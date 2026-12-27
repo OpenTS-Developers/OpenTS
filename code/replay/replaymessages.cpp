@@ -804,30 +804,37 @@ bool Decode(ByteSpan data, RecordingSummary & message)
 }
 
 
-bool Decode(ByteSpan data, RecordingInfo & message, LimitsType const & limits, RuleBreak & broken)
+template<typename T>
+static bool Decode_With_Limits(ByteSpan data, T & message, LimitsType const & limits, RuleBreak & broken)
 {
 	DecodeContext context{ limits };
 	bool const good = Read_Message(data, message, &context);
 	broken = context.Broken;
 	return(good);
+}
+
+
+bool Decode(ByteSpan data, RecordingInfo & message, LimitsType const & limits, RuleBreak & broken)
+{
+	return(Decode_With_Limits(data, message, limits, broken));
 }
 
 
 bool Decode(ByteSpan data, Frame & message, LimitsType const & limits, RuleBreak & broken)
 {
-	DecodeContext context{ limits };
-	bool const good = Read_Message(data, message, &context);
-	broken = context.Broken;
-	return(good);
+	return(Decode_With_Limits(data, message, limits, broken));
 }
 
 
 bool Decode(ByteSpan data, Statistics & message, LimitsType const & limits, RuleBreak & broken)
 {
-	DecodeContext context{ limits };
-	bool const good = Read_Message(data, message, &context);
-	broken = context.Broken;
-	return(good);
+	return(Decode_With_Limits(data, message, limits, broken));
+}
+
+
+bool Decode(ByteSpan data, RecordingSummary & message, LimitsType const & limits, RuleBreak & broken)
+{
+	return(Decode_With_Limits(data, message, limits, broken));
 }
 
 

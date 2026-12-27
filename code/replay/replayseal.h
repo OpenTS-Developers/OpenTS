@@ -25,9 +25,7 @@ namespace Replay
 {
 	using Digest = SHA256Class::DigestType;
 
-	Digest Seal_Start(std::uint32_t seal_version, std::string_view engine, std::uint32_t data_version,
-		ByteSpan launch, ByteSpan init);
-
+	Digest Seal_Start(std::uint32_t seal_version, std::string_view engine, std::uint32_t data_version, ByteSpan launch, ByteSpan init);
 	bool Canonical_Frame_Bytes(std::uint32_t frame, Message::Frame const & record, Bytes & out);
 
 	// Add the records in the order of their frames.
@@ -54,9 +52,7 @@ namespace Replay
 	{
 		public:
 			explicit SealVerifier(Digest const & start);
-
 			void Add(std::uint32_t frame, Message::Frame const & record);
-
 			void Finish(Message::RecordingSummary const & summary);
 
 			bool Good(void) const { return(!Mismatch.has_value() && !Misplaced.has_value()); }

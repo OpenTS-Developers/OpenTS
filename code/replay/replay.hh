@@ -11,6 +11,7 @@
 
 #include "proto/message.h"
 
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 
@@ -19,8 +20,6 @@
 namespace Replay
 {
 	constexpr std::uint32_t CONTAINER_VERSION = 1;
-	constexpr std::size_t PREAMBLE_SIZE = 8;
-	constexpr std::size_t SECTION_HEADER_SIZE = 24;
 
 	// The size of a section that isn't finished yet.
 	constexpr std::uint64_t OPEN_SIZE = 0xFFFFFFFFFFFFFFFFull;
@@ -34,8 +33,7 @@ namespace Replay
 	// The characters are in the order of the file, so "INFO" is 0x4F464E49.
 	constexpr std::uint32_t Make_Tag(char a, char b, char c, char d)
 	{
-		return(std::uint32_t(std::uint8_t(a)) | (std::uint32_t(std::uint8_t(b)) << 8)
-			| (std::uint32_t(std::uint8_t(c)) << 16) | (std::uint32_t(std::uint8_t(d)) << 24));
+		return(std::uint32_t(std::uint8_t(a)) | (std::uint32_t(std::uint8_t(b)) << 8) | (std::uint32_t(std::uint8_t(c)) << 16) | (std::uint32_t(std::uint8_t(d)) << 24));
 	}
 
 	constexpr std::uint32_t MAGIC = Make_Tag('C', 'N', 'C', 'R');
@@ -52,6 +50,22 @@ namespace Replay
 		STORED = 0,
 		DEFLATE = 1,
 	};
+
+	// These two are in the file exactly as they are in memory. The format is little-endian.
+	struct FileHeader {
+		std::uint32_t Magic = MAGIC;
+		std::uint32_t Version = CONTAINER_VERSION;
+	};
+
+	struct SectionHeader {
+		std::uint32_t Tag = 0;
+		std::uint32_t Codec = 0;
+		std::uint64_t Stored = 0;	// Size of the data in the file.
+		std::uint64_t Raw = 0;		// Size after decompression.
+	};
+
+	static_assert(std::endian::native == std::endian::little);
+	static_assert(sizeof(FileHeader) == 8 && sizeof(SectionHeader) == 24);
 
 	// The limits of the format for messages and sections.
 	struct LimitsType : ProtoMessage::LimitsType {

@@ -18,15 +18,6 @@ namespace Replay
 namespace
 {
 
-void Hash_U32(SHA256Class & hash, std::uint32_t value)
-{
-	std::uint8_t bytes[4] = {
-		std::uint8_t(value), std::uint8_t(value >> 8), std::uint8_t(value >> 16), std::uint8_t(value >> 24)
-	};
-	hash.Hash(bytes, sizeof(bytes));
-}
-
-
 // Returns the frame of the first seal that is wrong or missing. expected needs more seals than
 // carried.
 template<typename Expected>
@@ -44,15 +35,15 @@ std::uint32_t First_Missing(std::vector<Message::Seal> const & carried, Expected
 }
 
 
-Digest Seal_Start(std::uint32_t seal_version, std::string_view engine, std::uint32_t data_version,
-	ByteSpan launch, ByteSpan init)
+Digest Seal_Start(std::uint32_t seal_version, std::string_view engine, std::uint32_t data_version, ByteSpan launch, ByteSpan init)
 {
 	SHA256Class hash;
 	hash.Hash("CNCR", 4);
-	Hash_U32(hash, seal_version);
-	Hash_U32(hash, std::uint32_t(engine.size()));
+	hash.Hash(&seal_version, sizeof(seal_version));
+	std::uint32_t const engine_size = std::uint32_t(engine.size());
+	hash.Hash(&engine_size, sizeof(engine_size));
 	hash.Hash(engine.data(), engine.size());
-	Hash_U32(hash, data_version);
+	hash.Hash(&data_version, sizeof(data_version));
 	Digest const launch_digest = SHA256Class::Digest(launch);
 	Digest const init_digest = SHA256Class::Digest(init);
 	hash.Hash(launch_digest.data(), launch_digest.size());

@@ -300,6 +300,7 @@ namespace Replay::Message
 	bool Decode(ByteSpan data, RecordingInfo & message, LimitsType const & limits, RuleBreak & broken);
 	bool Decode(ByteSpan data, Frame & message, LimitsType const & limits, RuleBreak & broken);
 	bool Decode(ByteSpan data, Statistics & message, LimitsType const & limits, RuleBreak & broken);
+	bool Decode(ByteSpan data, RecordingSummary & message, LimitsType const & limits, RuleBreak & broken);
 
 	// Returns the first limit that the message exceeds, or NONE.
 	RuleBreak Check_Limits(RecordingInfo const & message, LimitsType const & limits);
