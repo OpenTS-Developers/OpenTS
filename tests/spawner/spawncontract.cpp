@@ -1302,7 +1302,7 @@ TEST_CASE("every machine's file for one match gives the same launch")
 	Launch::Message::Play play_b = Play_Of(b);
 
 	CHECK_MESSAGE(Game_Bytes(play_a) == Game_Bytes(play_b), "both machines give the same launch, byte for byte");
-	CHECK_MESSAGE(play_a.Game.Kind == Launch::GameKind::GAME_KIND_MULTIPLAYER, "two people make a network match");
+	CHECK_MESSAGE(play_a.Game.Kind == Launch::GameKind::MULTIPLAYER, "two people make a network match");
 	CHECK_MESSAGE(play_a.Game.Seed == std::optional<std::uint32_t>(77), "the file's seed is the match's");
 
 	REQUIRE(play_a.Game.Players.size() == 3);
@@ -1345,7 +1345,7 @@ TEST_CASE("a launch lists the players the game plays")
 	Launch::Message::Play play = Play_Of(config);
 	Launch::Message::Game const & launch = play.Game;
 
-	CHECK_MESSAGE(launch.Kind == Launch::GameKind::GAME_KIND_SKIRMISH, "one person and computers is a skirmish");
+	CHECK_MESSAGE(launch.Kind == Launch::GameKind::SKIRMISH, "one person and computers is a skirmish");
 	CHECK_MESSAGE(!play.Network.has_value(), "a skirmish reaches no other machine");
 	CHECK_MESSAGE(play.MapPath == "spawnmap.ini", "the map is the scenario the file names");
 	CHECK_MESSAGE(play.Session.NextSkirmishAutosave == 4, "the save numbering is the game's");
@@ -1517,7 +1517,7 @@ TEST_CASE("a campaign launch lists the person playing and the mission's options"
 	Launch::Message::Play play = Play_Of(config);
 	Launch::Message::Game const & launch = play.Game;
 
-	CHECK_MESSAGE(launch.Kind == Launch::GameKind::GAME_KIND_CAMPAIGN, "a single player game is a campaign");
+	CHECK_MESSAGE(launch.Kind == Launch::GameKind::CAMPAIGN, "a single player game is a campaign");
 	REQUIRE(launch.Players.size() == 1);
 	CHECK_MESSAGE(launch.Players[0].Human, "the one player is the person playing");
 	CHECK_MESSAGE(launch.Players[0].Name == "Player", "a person the file leaves unnamed is shown as Player");

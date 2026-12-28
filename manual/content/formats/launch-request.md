@@ -530,12 +530,12 @@ These reasons are about the file as a whole:
 
 | Reason | Meaning |
 | --- | --- |
-| `The launch request <file> is missing or cannot be read.` | The path in `-LAUNCH=` is wrong, or the file can't be opened. A relative path starts at the game's folder |
+| `The launch request <file> is missing or can't be read.` | The path in `-LAUNCH=` is wrong, or the file can't be opened. A relative path starts at the game's folder |
 | `The launch request is not a file this version can read.` | The file is damaged, larger than 1,048,576 bytes, not a Protocol Buffers message, or has more than 64 players or peers |
 | `The launch request has version <n>; this version runs version 1.` | `version` is missing or wrong |
 | `The launch request asks for nothing this version can do.` | `play`, `load` and `capture` are all missing |
 | `The launch request has text that is not UTF-8.` | A text field has another encoding, such as Windows-1252 |
-| `-LAUNCH= cannot be combined with <option>.` | The command line also has `-SPAWN`, `-CAPTUREMAP=`, `-CAPTUREOUT=`, `-CAPTURE=`, [`-TIME=`](/using/command-line/#tournament-time) or `-SEED` |
+| `-LAUNCH= can't be used together with <option>.` | The command line also has `-SPAWN`, `-CAPTUREMAP=`, `-CAPTUREOUT=`, `-CAPTURE=`, [`-TIME=`](/using/command-line/#tournament-time) or `-SEED` |
 
 All other command line options work together with `-LAUNCH`, except for `-?` and wrong `-X` options, which [end the game first](/formats/launch-request/#no-result-file).
 

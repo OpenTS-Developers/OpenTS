@@ -54,8 +54,7 @@ bool Read_Message(ByteSpan data, RecordingSummary & message, DecodeContext * con
 namespace F = Field;
 
 
-// Every decode context of this file holds a Replay::LimitsType, because only the Decode
-// functions below create one.
+// Only the Decode functions in this file create a context, and always with a Replay::LimitsType.
 std::size_t Limit(DecodeContext const * context, std::size_t LimitsType::* limit)
 {
 	return((context != nullptr) ? static_cast<LimitsType const &>(context->Limits).*limit : SIZE_MAX);
@@ -994,9 +993,8 @@ RuleBreak IncomeKindSet::Check(Message::Frame const & frame) const
 
 
 /// <summary>
-/// Returns text as valid UTF-8 of at most limit bytes, cut between characters. Each maximal
-/// invalid subpart becomes U+FFFD, as Unicode recommends, because every implementation of the
-/// format must clean a string to the same bytes.
+/// Replaces invalid UTF-8 and cuts the text to limit bytes. The format defines the exact result, so
+/// don't change it.
 /// </summary>
 std::string Clean_Text(std::string_view text, std::size_t limit)
 {

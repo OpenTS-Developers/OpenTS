@@ -119,7 +119,7 @@ class Launch::Game
 		Launch::Message::Game To_Message(void) const;
 		int Human_Count(void) const;
 
-		Launch::GameKind Kind = Launch::GameKind::GAME_KIND_UNKNOWN;
+		Launch::GameKind Kind = Launch::GameKind::UNKNOWN;
 		std::optional<std::uint32_t> Seed;
 		std::vector<PlayerType> Players;
 		OptionsType Options;

@@ -109,7 +109,7 @@ TEST_CASE("a player encodes in field order with optional zeros and packed allies
 TEST_CASE("the launch bytes are pinned, oneof zeros and unknown fields included")
 {
 	Launch::Message::Game launch;
-	launch.Kind = Launch::GameKind::GAME_KIND_SKIRMISH;
+	launch.Kind = Launch::GameKind::SKIRMISH;
 	launch.Seed = 0;
 	launch.Players.push_back(Sample_Player());
 
@@ -161,7 +161,7 @@ TEST_CASE("a frame encodes events, view, samples, and defeats canonically")
 	event.House = 1;
 	event.Due = -2;
 	event.Payload = { 0x01, 0x02 };
-	event.Role = EventRole::EVENT_ROLE_CHAT_PROOF;
+	event.Role = EventRole::CHAT_PROOF;
 	event.SealedPayload = Replay::Bytes();
 
 	Message::HouseSample sample;

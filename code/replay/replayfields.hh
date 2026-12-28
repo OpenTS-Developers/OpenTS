@@ -11,8 +11,7 @@
 
 #include <cstdint>
 
-// The field numbers of docs/replay/replay.proto, one namespace per message. Each number must
-// match the schema, since the numbers are the wire format.
+// These numbers are in the files, so they must match docs/replay/replay.proto.
 
 namespace Replay::Field
 {

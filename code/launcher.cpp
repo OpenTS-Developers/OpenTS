@@ -62,8 +62,8 @@ std::string ResultFile;
 Launch::Message::Result Result;
 bool IsScenarioOpen = false;
 bool IsScenarioJoined = false;
-// How the first scenario has ended.
-Launch::ResultCode EndCode = Launch::ResultCode::RESULT_CODE_UNKNOWN;
+// If this is set, it replaces ResultCode::OK.
+Launch::ResultCode EndCode = Launch::ResultCode::UNKNOWN;
 
 
 bool Read_Request_File(std::string const & path, Launch::Bytes & bytes)
@@ -120,7 +120,7 @@ int Identity_Of(Launch::Game const & game)
 // Prepares the result file that is written if the game crashes from now on.
 void Register_Crash_Result(void)
 {
-	if (ResultFile.empty() || Result.Code != Launch::ResultCode::RESULT_CODE_UNKNOWN) {
+	if (ResultFile.empty() || Result.Code != Launch::ResultCode::UNKNOWN) {
 		Exception_Register_Result(nullptr, nullptr, 0, 0);
 		return;
 	}
@@ -257,7 +257,7 @@ bool Launch::Read_Request(void)
 
 	Launch::Bytes bytes;
 	if (!Read_Request_File(RequestFile, bytes)) {
-		return(Record_Refusal(Launch::ResultCode::RESULT_CODE_REFUSED,
+		return(Record_Refusal(Launch::ResultCode::REFUSED,
 			"The launch request " + RequestFile + " is missing or cannot be read."));
 	}
 
@@ -271,7 +271,7 @@ bool Launch::Read_Request(void)
 
 	std::string refusal;
 	if (!Launch::Judge_Request(fault, Request, ConflictingSwitch, refusal)) {
-		return(Record_Refusal(Launch::ResultCode::RESULT_CODE_REFUSED, refusal));
+		return(Record_Refusal(Launch::ResultCode::REFUSED, refusal));
 	}
 
 	if (std::holds_alternative<Launch::Message::Play>(Request.Verb) || std::holds_alternative<Launch::Message::Load>(Request.Verb)) {
@@ -307,13 +307,13 @@ bool Launch::Prepare(bool & gameloaded)
 		bool const read = Spawner::Read_Request(Request, spawn_file, fault);
 		IsFromSpawnFile = spawn_file.has_value();
 		if (!read) {
-			return(Refuse_In_Game(Launch::ResultCode::RESULT_CODE_REFUSED, fault));
+			return(Refuse_In_Game(Launch::ResultCode::REFUSED, fault));
 		}
 	}
 
 	Launch::FaultSite site;
 	auto const refuse = [&](void) {
-		return(Refuse_In_Game(Launch::ResultCode::RESULT_CODE_REFUSED, spawn_file ? spawn_file->Describe_Fault(site, fault) : fault));
+		return(Refuse_In_Game(Launch::ResultCode::REFUSED, spawn_file ? spawn_file->Describe_Fault(site, fault) : fault));
 	};
 
 	if (Launch::Message::Load const * load = std::get_if<Launch::Message::Load>(&Request.Verb)) {
@@ -321,7 +321,7 @@ bool Launch::Prepare(bool & gameloaded)
 			return(refuse());
 		}
 		if (!Launch::Apply_Load(*load, gameloaded, fault)) {
-			return(Refuse_In_Game(Launch::ResultCode::RESULT_CODE_FAILED, fault));
+			return(Refuse_In_Game(Launch::ResultCode::FAILED, fault));
 		}
 		IsHost = load->Session.Host;
 
@@ -337,7 +337,7 @@ bool Launch::Prepare(bool & gameloaded)
 		return(refuse());
 	}
 	if (!Launch::Apply(game, machine, fault)) {
-		return(Refuse_In_Game(Launch::ResultCode::RESULT_CODE_REFUSED, fault));
+		return(Refuse_In_Game(Launch::ResultCode::REFUSED, fault));
 	}
 	IsHost = machine.Host;
 	SessionIdentity = Identity_Of(game);
@@ -345,7 +345,7 @@ bool Launch::Prepare(bool & gameloaded)
 	DebugString("[Launch] Launching %s with session identity %08x.\n", Scen->ScenarioName, SessionIdentity);
 
 	if (Session.Type == GAME_INTERNET && !Launch::Wire_Network(machine, fault)) {
-		return(Refuse_In_Game(Launch::ResultCode::RESULT_CODE_FAILED, fault));
+		return(Refuse_In_Game(Launch::ResultCode::FAILED, fault));
 	}
 
 	return(true);
@@ -396,7 +396,7 @@ void Launch::Scenario_Ended(Launch::ScenarioEnd end)
 	}
 
 	Launch::Close_Scenario(Result.Scenarios.back(), end, IsScenarioJoined, PlayerPtr != NULL && PlayerPtr->IsObserver, std::uint32_t(Frame));
-	if (EndCode == Launch::ResultCode::RESULT_CODE_UNKNOWN) {
+	if (EndCode == Launch::ResultCode::UNKNOWN) {
 		EndCode = Launch::Scenario_End_Code(end, IsScenarioJoined);
 	}
 	IsScenarioOpen = false;
@@ -428,26 +428,26 @@ void Launch::Write_Result(void)
 		return;
 	}
 
-	if (Result.Code == Launch::ResultCode::RESULT_CODE_UNKNOWN) {
+	if (Result.Code == Launch::ResultCode::UNKNOWN) {
 		if (IsCapture) {
 			if (Headless::Exit_Code() == EXIT_SUCCESS) {
-				Result.Code = Launch::ResultCode::RESULT_CODE_OK;
+				Result.Code = Launch::ResultCode::OK;
 				Result.OutputPath = Absolute_Path(MapCapture::Output_Path());
 			} else {
-				Result.Code = Launch::ResultCode::RESULT_CODE_FAILED;
+				Result.Code = Launch::ResultCode::FAILED;
 				Result.Message = *Headless::Failure() != '\0' ? Headless::Failure() : "The capture failed.";
 			}
 		} else if (IsGameRequested && !IsGameConsumed) {
-			Result.Code = Launch::ResultCode::RESULT_CODE_FAILED;
+			Result.Code = Launch::ResultCode::FAILED;
 			Result.Message = "The game stopped before it set up the launch.";
 		} else if (Result.Scenarios.empty()) {
-			Result.Code = Launch::ResultCode::RESULT_CODE_FAILED;
+			Result.Code = Launch::ResultCode::FAILED;
 			Result.Message = "The game ended before its scenario started.";
-		} else if (EndCode == Launch::ResultCode::RESULT_CODE_START_MISMATCH) {
+		} else if (EndCode == Launch::ResultCode::START_MISMATCH) {
 			Result.Code = EndCode;
 			Result.Message = "The machines' start states differed, and the game ended before it started.";
 		} else {
-			Result.Code = Launch::ResultCode::RESULT_CODE_OK;
+			Result.Code = Launch::ResultCode::OK;
 		}
 	}
 

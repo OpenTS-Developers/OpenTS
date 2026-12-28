@@ -22,32 +22,27 @@ namespace Replay
 {
 	enum class WriteResult : std::uint8_t {
 		OK,
-		FAILED,     // the file failed; the writer has stopped and writes nothing more
-		REFUSED,    // the input breaks a limit, an ordering rule, or an income kind rule and was not written
-		STATE,      // the call does not fit the writer's state, such as a frame after Close
+		FAILED,		// Nothing more is written after this.
+		REFUSED,	// The data breaks a rule of the format and wasn't written.
+		STATE,		// The call isn't possible now, such as Add_Frame after Close.
 	};
 
-	// Writes one recording into an empty file opened for writing. No call throws; any failure
-	// stops the writer for good. A file cannot pass 2 GiB, because FileClass positions are int.
+	// The file has to be empty and open for writing, and it can't become larger than 2 GiB. The
+	// functions don't throw exceptions.
 	class Writer
 	{
 		public:
 			explicit Writer(FileClass & file);
 
-			// Holds the first sections; map is the MAP body, or absent to leave the map out.
 			WriteResult Begin(Message::RecordingInfo const & info, Launch::Message::Game const & launch, ByteSpan init,
 				std::optional<ByteSpan> map);
 
-			// Writes the record for frame, which must follow the last record's frame.
 			WriteResult Add_Frame(std::uint32_t frame, Message::Frame record);
 
-			// Holds a checkpoint until Close. Frames must ascend.
 			WriteResult Add_Checkpoint(Message::Checkpoint const & checkpoint);
 
-			// Sync-flushes the frame stream and flushes the file.
 			WriteResult Flush(void);
 
-			// Ends the frame stream and writes the checkpoints, statistics if given, and summary.
 			WriteResult Close(Message::RecordingSummary summary, Message::Statistics const * statistics);
 
 			bool Failed(void) const { return(State == StateType::FAILED); }

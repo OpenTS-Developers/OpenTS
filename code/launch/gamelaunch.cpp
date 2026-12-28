@@ -167,9 +167,9 @@ bool Same_Name(std::string const & one, std::string const & two)
 unsigned Kind_Bit(Launch::GameKind kind)
 {
 	switch (kind) {
-		case Launch::GameKind::GAME_KIND_CAMPAIGN: return(G::KIND_CAMPAIGN);
-		case Launch::GameKind::GAME_KIND_SKIRMISH: return(G::KIND_SKIRMISH);
-		case Launch::GameKind::GAME_KIND_MULTIPLAYER: return(G::KIND_MULTIPLAYER);
+		case Launch::GameKind::CAMPAIGN: return(G::KIND_CAMPAIGN);
+		case Launch::GameKind::SKIRMISH: return(G::KIND_SKIRMISH);
+		case Launch::GameKind::MULTIPLAYER: return(G::KIND_MULTIPLAYER);
 		default: return(0);
 	}
 }
@@ -524,8 +524,7 @@ Launch::Message::ScenarioResult Launch::Scenario_Result(std::string const & map_
 {
 	Launch::Message::ScenarioResult result;
 	result.MapPath = map_path;
-	// This version doesn't record replays.
-	result.NotRecorded = Launch::NotRecorded::NOT_RECORDED_DISABLED;
+	result.NotRecorded = Launch::NotRecorded::DISABLED;
 	return(result);
 }
 
@@ -538,37 +537,36 @@ void Launch::Close_Scenario(Launch::Message::ScenarioResult & entry, Launch::Sce
 	using Launch::GameOutcome;
 	using Launch::ScenarioEnd;
 
-	GameOutcome outcome = GameOutcome::GAME_OUTCOME_ABORTED;
+	GameOutcome outcome = GameOutcome::ABORTED;
 	switch (end) {
 		case ScenarioEnd::LEFT:
-			outcome = GameOutcome::GAME_OUTCOME_ABORTED;
+			outcome = GameOutcome::ABORTED;
 			break;
 		case ScenarioEnd::WON:
-			outcome = GameOutcome::GAME_OUTCOME_WON;
+			outcome = GameOutcome::WON;
 			break;
 		case ScenarioEnd::LOST:
-			outcome = GameOutcome::GAME_OUTCOME_LOST;
+			outcome = GameOutcome::LOST;
 			break;
 		case ScenarioEnd::DESYNC:
-			outcome = GameOutcome::GAME_OUTCOME_DESYNC;
+			outcome = GameOutcome::DESYNC;
 			break;
 		case ScenarioEnd::CONNECTION_LOST:
-			outcome = joined ? GameOutcome::GAME_OUTCOME_CONNECTION_LOST : GameOutcome::GAME_OUTCOME_NOT_STARTED;
+			outcome = joined ? GameOutcome::CONNECTION_LOST : GameOutcome::NOT_STARTED;
 			break;
 		case ScenarioEnd::WAIT_CANCELLED:
-			outcome = joined ? GameOutcome::GAME_OUTCOME_ABORTED : GameOutcome::GAME_OUTCOME_NOT_STARTED;
+			outcome = joined ? GameOutcome::ABORTED : GameOutcome::NOT_STARTED;
 			break;
 		case ScenarioEnd::START_MISMATCH:
-			outcome = joined ? GameOutcome::GAME_OUTCOME_DESYNC : GameOutcome::GAME_OUTCOME_NOT_STARTED;
+			outcome = joined ? GameOutcome::DESYNC : GameOutcome::NOT_STARTED;
 			break;
 	}
 
 	// An observer can't win, lose or give up.
-	bool const personal = outcome == GameOutcome::GAME_OUTCOME_WON || outcome == GameOutcome::GAME_OUTCOME_LOST
-		|| outcome == GameOutcome::GAME_OUTCOME_ABORTED;
-	entry.Outcome = observer && personal ? GameOutcome::GAME_OUTCOME_UNKNOWN : outcome;
+	bool const personal = outcome == GameOutcome::WON || outcome == GameOutcome::LOST || outcome == GameOutcome::ABORTED;
+	entry.Outcome = observer && personal ? GameOutcome::UNKNOWN : outcome;
 	entry.Completed = end == ScenarioEnd::WON || end == ScenarioEnd::LOST;
-	if (outcome == GameOutcome::GAME_OUTCOME_NOT_STARTED) {
+	if (outcome == GameOutcome::NOT_STARTED) {
 		entry.LastFrame.reset();
 	} else {
 		entry.LastFrame = frame;
@@ -577,14 +575,14 @@ void Launch::Close_Scenario(Launch::Message::ScenarioResult & entry, Launch::Sce
 
 
 /// <summary>
-/// Returns RESULT_CODE_UNKNOWN if the way it ended doesn't need a result code of its own.
+/// Returns ResultCode::UNKNOWN if the way it ended doesn't need a result code of its own.
 /// </summary>
 Launch::ResultCode Launch::Scenario_End_Code(Launch::ScenarioEnd end, bool joined)
 {
 	if (end == Launch::ScenarioEnd::START_MISMATCH && !joined) {
-		return(Launch::ResultCode::RESULT_CODE_START_MISMATCH);
+		return(Launch::ResultCode::START_MISMATCH);
 	}
-	return(Launch::ResultCode::RESULT_CODE_UNKNOWN);
+	return(Launch::ResultCode::UNKNOWN);
 }
 
 
@@ -601,7 +599,7 @@ bool Launch::Local_Win(bool campaign, bool player_wins, bool local_defeated)
 Launch::Message::Result Launch::Crash_Result(Launch::Message::Result const & result)
 {
 	Launch::Message::Result crashed = result;
-	crashed.Code = Launch::ResultCode::RESULT_CODE_CRASHED;
+	crashed.Code = Launch::ResultCode::CRASHED;
 	crashed.Message = "The game crashed.";
 	crashed.OutputPath.clear();
 	crashed.CrashPath.clear();
@@ -735,7 +733,7 @@ bool Launch::Machine::From_Request(Launch::Message::Play const & request, Launch
 		return(Fault_At(out, -1, "session.local_player", "The play request's session gives no local_player."));
 	}
 	std::uint32_t const local = *session.LocalPlayer;
-	if (game.Kind == Launch::GameKind::GAME_KIND_CAMPAIGN) {
+	if (game.Kind == Launch::GameKind::CAMPAIGN) {
 		if (local != 0) {
 			return(Fault_At(out, -1, "session.local_player", "local_player is %u; a campaign's is 0.", local));
 		}
@@ -743,7 +741,7 @@ bool Launch::Machine::From_Request(Launch::Message::Play const & request, Launch
 		return(Fault_At(out, -1, "session.local_player", "local_player %u is not a human player.", local));
 	}
 
-	bool const multiplayer = game.Kind == Launch::GameKind::GAME_KIND_MULTIPLAYER;
+	bool const multiplayer = game.Kind == Launch::GameKind::MULTIPLAYER;
 	if (multiplayer != request.Network.has_value()) {
 		return(Fault(out, multiplayer ? "A multiplayer play request needs network." : "Only a multiplayer play request sets network."));
 	}

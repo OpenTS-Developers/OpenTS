@@ -33,7 +33,7 @@ Message::Request Request_With(std::uint32_t version, Verb verb)
 Message::Play Sample_Play(void)
 {
 	Message::Play play;
-	play.Game.Kind = GameKind::GAME_KIND_MULTIPLAYER;
+	play.Game.Kind = GameKind::MULTIPLAYER;
 	play.Game.Seed = 0;
 	Message::Player alpha;
 	alpha.Name = "Alpha";
@@ -246,13 +246,13 @@ TEST_CASE("a launch result survives an encode and a decode byte for byte")
 {
 	Message::Result result;
 	result.RequestId = "req-7";
-	result.Code = ResultCode::RESULT_CODE_START_MISMATCH;
+	result.Code = ResultCode::START_MISMATCH;
 	result.Message = "The start states differ.";
 	Message::ScenarioResult scenario;
 	scenario.MapPath = "maps/a.map";
-	scenario.Outcome = GameOutcome::GAME_OUTCOME_NOT_STARTED;
+	scenario.Outcome = GameOutcome::NOT_STARTED;
 	scenario.LastFrame = 0;
-	scenario.NotRecorded = NotRecorded::NOT_RECORDED_RESUMED;
+	scenario.NotRecorded = NotRecorded::RESUMED;
 	result.Scenarios = { scenario, Message::ScenarioResult() };
 	result.Unverified = true;
 	result.MismatchFrame = 899;
@@ -264,5 +264,5 @@ TEST_CASE("a launch result survives an encode and a decode byte for byte")
 	CHECK(Hex(Encoded(back)) == Hex(bytes));
 	REQUIRE(back.Scenarios.size() == 2);
 	CHECK(back.Scenarios[0].LastFrame == std::optional<std::uint32_t>(0));
-	CHECK(back.Code == ResultCode::RESULT_CODE_START_MISMATCH);
+	CHECK(back.Code == ResultCode::START_MISMATCH);
 }

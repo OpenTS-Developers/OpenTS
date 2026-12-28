@@ -104,7 +104,7 @@ Message::Statistics Sample_Statistics(void)
 {
 	Message::Statistics statistics;
 	Message::ObjectType yard;
-	yard.Category = ObjectCategory::OBJECT_CATEGORY_BUILDING;
+	yard.Category = ObjectCategory::BUILDING;
 	yard.Index = 0;
 	yard.Id = "GACNST";
 	yard.Name = "Construction Yard";
@@ -118,12 +118,12 @@ Message::Statistics Sample_Statistics(void)
 		entry.CountryName = (house == 0) ? "GDI" : "Nod";
 		entry.Color = (house == 0) ? 0 : 3;
 		entry.Start = (house == 0) ? 2 : 0;
-		entry.Outcome = (house == 0) ? Outcome::OUTCOME_WON : Outcome::OUTCOME_LOST;
+		entry.Outcome = (house == 0) ? Outcome::WON : Outcome::LOST;
 		entry.Final.House = house;
 		entry.Final.Credits = 5000;
 		Message::TypeCount built;
-		built.Kind = CountKind::COUNT_KIND_BUILT;
-		built.Category = ObjectCategory::OBJECT_CATEGORY_BUILDING;
+		built.Kind = CountKind::BUILT;
+		built.Category = ObjectCategory::BUILDING;
 		built.Count = 1;
 		entry.Counts.push_back(built);
 		statistics.Houses.push_back(entry);

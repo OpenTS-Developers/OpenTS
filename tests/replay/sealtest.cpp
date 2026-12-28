@@ -59,7 +59,7 @@ std::vector<std::pair<std::uint32_t, Message::Frame>> Sample_Records(void)
 	records[1].second.Events.push_back(Make_Event(9, 1, 0, "ff", true));
 	Message::Event sealed = Make_Event(8, 2, -1, "aa");
 	sealed.SealedPayload = From_Hex("bbcc");
-	sealed.Role = EventRole::EVENT_ROLE_CHAT_PROOF;
+	sealed.Role = EventRole::CHAT_PROOF;
 	records[1].second.Events.push_back(sealed);
 
 	records[2].first = 6;
@@ -238,7 +238,7 @@ TEST_CASE("the verifier accepts the chain a writer emits and finds the first alt
 	CHECK(bad.First_Mismatch() == 899u);
 
 	auto role_changed = records;
-	role_changed[1].second.Events[0].Role = EventRole::EVENT_ROLE_CHAT_PROOF;
+	role_changed[1].second.Events[0].Role = EventRole::CHAT_PROOF;
 	role_changed[2].second.Events[0].Payload[0] ^= 1;
 	CHECK_MESSAGE(verify(role_changed, summary).Good(), "role and local events are not covered");
 

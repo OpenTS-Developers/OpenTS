@@ -157,7 +157,7 @@ The reason for an error is in the [debug log](/using/debug-logging/), normally a
 | `The listed seats cannot be played: ...` | Correct the players. The text after it can mention `SPAWN.INI`, but means the sections in this file |
 | `The map's LocalSize <numbers> leaves nothing to draw.` | The area is too small. Correct [`LocalSize`](/keys/localsize/) in the map, or use `Area=Full` |
 | `No <width>x<height> drawing surface could be allocated.` | There isn't enough memory. For very large maps, use the 64-bit version |
-| `<file> could not be written.` | Create the folder, or check whether it is write-protected |
+| `Couldn't write <file>.` | Create the folder, or check whether it is write-protected |
 | `Use either -CAPTURE=<file> or -CAPTUREMAP=<map> with -CAPTUREOUT=<png>, not both.` | Remove one of them from the command line |
 | `A map capture needs both -CAPTUREMAP=<map> and -CAPTUREOUT=<png>.` | Add the missing option. The same error appears if there is only a `-CAPTURE=` without a file |
 

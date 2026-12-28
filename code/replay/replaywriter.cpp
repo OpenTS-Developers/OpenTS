@@ -40,7 +40,7 @@ WriteResult Writer::Fail(void)
 }
 
 
-// A closed file is refused, because a FileClass write to one opens the file and closes it again.
+// Writing to a closed FileClass would open it, write and close it again.
 bool Writer::Put(ByteSpan data)
 {
 	if (!Output.Is_Open() || data.size() > std::uint64_t(INT_MAX) - Offset) {
@@ -54,7 +54,7 @@ bool Writer::Put(ByteSpan data)
 }
 
 
-// Overwrites bytes already written and moves back to the end, where the next Put appends.
+// Goes back to the end of the file afterwards.
 bool Writer::Put_At(std::uint64_t offset, ByteSpan data)
 {
 	if (!Output.Is_Open() || offset > Offset || data.size() > Offset - offset) {
@@ -92,7 +92,7 @@ bool Writer::Put_Section(std::uint32_t tag, Codec codec, ByteSpan body)
 }
 
 
-// Writes everything that was held and opens the frame stream.
+// Writes the sections that Begin has stored.
 bool Writer::Start_File(void)
 {
 	Bytes preamble;
@@ -151,8 +151,7 @@ bool Writer::Sync(void)
 
 
 /// <summary>
-/// Holds the first sections until the first frame record or Close writes them. The writer sets
-/// the file's SealVersion to the version of the seals it computes and ignores the value in info.
+/// Nothing is written until the first Add_Frame. The SealVersion in info is ignored.
 /// </summary>
 WriteResult Writer::Begin(Message::RecordingInfo const & info, Launch::Message::Game const & launch, ByteSpan init,
 	std::optional<ByteSpan> map)
@@ -208,8 +207,8 @@ WriteResult Writer::Begin_Body(Message::RecordingInfo const & info, Launch::Mess
 
 
 /// <summary>
-/// Writes the record for frame, which must follow the last record's frame, with Skipped and
-/// Seals set by the writer. An empty record is not written.
+/// Call this in the order of the frames. The writer sets Skipped and Seals itself and ignores empty
+/// records.
 /// </summary>
 WriteResult Writer::Add_Frame(std::uint32_t frame, Message::Frame record)
 {
@@ -243,8 +242,7 @@ WriteResult Writer::Add_Frame_Body(std::uint32_t frame, Message::Frame & record)
 	SealChain chain = *Chain;
 	chain.Add(frame, record, record.Seals);
 
-	// Skipped is field 1 and is written first, so the rest of the record is encoded separately
-	// to tell whether it is empty.
+	// Encode the record without Skipped first, to see if it is empty.
 	Bytes rest;
 	Encode(record, rest);
 	if (rest.empty()) {
@@ -340,9 +338,7 @@ WriteResult Writer::Flush(void)
 
 
 /// <summary>
-/// Ends the frame stream and writes the checkpoints, statistics if given, and the summary, whose
-/// Seals the writer fills. Set summary.LastFrame when any record was written, no earlier than
-/// the last record's frame; otherwise the call is refused.
+/// Set summary.LastFrame if there were any records. The writer sets the seals itself.
 /// </summary>
 WriteResult Writer::Close(Message::RecordingSummary summary, Message::Statistics const * statistics)
 {
@@ -392,8 +388,8 @@ WriteResult Writer::Close_Body(Message::RecordingSummary & summary, Message::Sta
 		return(Fail());
 	}
 
-	// The stream reaches the OS before the header names its sizes, and the raw size is patched
-	// first, so a header with a real stored size always has a real raw size.
+	// Write the raw size before the stored size. If we crash in between, the section still counts
+	// as unfinished.
 	Bytes const terminator = { 0 };
 	Bytes raw_size;
 	Bytes stored_size;

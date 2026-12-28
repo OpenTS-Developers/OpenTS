@@ -22,8 +22,7 @@
 #include <variant>
 #include <vector>
 
-// The messages of replay.proto as plain structs. Encode writes the canonical encoding, Decode
-// accepts any valid one, and fields kept in Unknown are written back in field-number order.
+// The messages of docs/replay/replay.proto, which has a description of all fields.
 
 namespace Replay
 {
@@ -54,8 +53,7 @@ namespace Replay
 	using ProtoMessage::Encoded;
 }
 
-// One struct per message, named as the schema names it, with the codec functions beside them
-// so that argument-dependent lookup finds them.
+// The functions have to be in the namespace of the messages, or templates can't find them.
 namespace Replay::Message
 {
 	struct PlayerColor {
@@ -95,7 +93,7 @@ namespace Replay::Message
 		std::int32_t Due = 0;
 		Bytes Payload;
 		bool Local = false;
-		EventRole Role = EventRole::EVENT_ROLE_NONE;
+		EventRole Role = EventRole::NONE;
 		std::optional<Bytes> SealedPayload;
 		UnknownFields Unknown;
 	};
@@ -122,7 +120,7 @@ namespace Replay::Message
 		std::string Sender;
 		std::string Text;
 		std::int32_t Color = 0;
-		MessageScope Scope = MessageScope::MESSAGE_SCOPE_UNKNOWN;
+		MessageScope Scope = MessageScope::UNKNOWN;
 		std::vector<std::uint32_t> Recipients;
 		Bytes Salt;
 		UnknownFields Unknown;
@@ -188,7 +186,7 @@ namespace Replay::Message
 	};
 
 	struct ObjectType {
-		ObjectCategory Category = ObjectCategory::OBJECT_CATEGORY_UNKNOWN;
+		ObjectCategory Category = ObjectCategory::UNKNOWN;
 		std::uint32_t Index = 0;
 		std::string Id;
 		std::string Name;
@@ -201,8 +199,8 @@ namespace Replay::Message
 	};
 
 	struct TypeCount {
-		CountKind Kind = CountKind::COUNT_KIND_UNKNOWN;
-		ObjectCategory Category = ObjectCategory::OBJECT_CATEGORY_UNKNOWN;
+		CountKind Kind = CountKind::UNKNOWN;
+		ObjectCategory Category = ObjectCategory::UNKNOWN;
 		std::uint32_t Index = 0;
 		std::uint32_t Count = 0;
 		UnknownFields Unknown;
@@ -228,8 +226,8 @@ namespace Replay::Message
 		std::int32_t Color = 0;
 		std::int32_t Start = 0;
 		std::vector<std::uint32_t> Allies;
-		Replay::Outcome Outcome = Replay::Outcome::OUTCOME_UNKNOWN;
-		LeaveReason Leave = LeaveReason::LEAVE_REASON_NONE;
+		Replay::Outcome Outcome = Replay::Outcome::UNKNOWN;
+		LeaveReason Leave = LeaveReason::NONE;
 		HouseSample Final;
 		std::vector<TypeCount> Counts;
 		std::vector<HouseKills> Kills;
@@ -254,7 +252,7 @@ namespace Replay::Message
 		UnknownFields Unknown;
 	};
 
-	// Appends the canonical encoding of a message to out.
+	// Adds the encoded message to out.
 	void Encode(RecordingInfo const & message, Bytes & out);
 	void Encode(Frame const & message, Bytes & out);
 	void Encode(Checkpoint const & message, Bytes & out);
@@ -276,7 +274,7 @@ namespace Replay::Message
 	void Encode(CrateCount const & message, Bytes & out);
 	void Encode(HouseKills const & message, Bytes & out);
 
-	// Replaces message with the decoded bytes; false on malformed input, message partly filled.
+	// If these return false, message can be incomplete.
 	bool Decode(ByteSpan data, RecordingInfo & message);
 	bool Decode(ByteSpan data, Frame & message);
 	bool Decode(ByteSpan data, Checkpoint & message);
@@ -298,23 +296,22 @@ namespace Replay::Message
 	bool Decode(ByteSpan data, CrateCount & message);
 	bool Decode(ByteSpan data, HouseKills & message);
 
-	// As Decode, but false also on a broken limit, which broken names (NONE when malformed).
+	// These check the limits too. If one is exceeded, broken has its name.
 	bool Decode(ByteSpan data, RecordingInfo & message, LimitsType const & limits, RuleBreak & broken);
 	bool Decode(ByteSpan data, Frame & message, LimitsType const & limits, RuleBreak & broken);
 	bool Decode(ByteSpan data, Statistics & message, LimitsType const & limits, RuleBreak & broken);
 
-	// Returns the first of the format's limits that message breaks, or NONE.
+	// Returns the first limit that the message exceeds, or NONE.
 	RuleBreak Check_Limits(RecordingInfo const & message, LimitsType const & limits);
 	RuleBreak Check_Limits(Frame const & message, LimitsType const & limits);
 	RuleBreak Check_Limits(Statistics const & message, LimitsType const & limits);
 
-	// Returns NOT_ASCENDING when a list in message breaks the order the format sets, or NONE.
+	// Returns NOT_ASCENDING if a list isn't in the order that the format requires, or NONE.
 	RuleBreak Check_Order(RecordingInfo const & message);
 	RuleBreak Check_Order(Frame const & message);
 	RuleBreak Check_Order(Statistics const & message);
 
-	// Returns INVALID for RecordingInfo.income_kinds when two income kinds in message share a
-	// number or an id, or one has an empty id, and otherwise NONE.
+	// Returns INVALID if two income kinds have the same number or ID or if an ID is empty, or NONE.
 	RuleBreak Check_Income_Kinds(RecordingInfo const & message);
 }
 
@@ -326,21 +323,19 @@ namespace Replay
 	using Message::Check_Order;
 	using Message::Check_Income_Kinds;
 
-	// The income kind numbers that a file's RecordingInfo lists.
+	// The income kinds from the INFO section of a file.
 	class IncomeKindSet
 	{
 		public:
 			IncomeKindSet(void) = default;
 			explicit IncomeKindSet(Message::RecordingInfo const & info);
 
-			// Returns INVALID for Income.kind when an Income entry in frame uses a kind not in the
-			// set, and otherwise NONE.
+			// Returns INVALID if the frame uses an income kind that isn't in the set, or NONE.
 			RuleBreak Check(Message::Frame const & frame) const;
 
 		private:
 			std::set<std::uint32_t> Numbers;
 	};
 
-	// Returns text as valid UTF-8 of at most limit bytes.
 	std::string Clean_Text(std::string_view text, std::size_t limit);
 }

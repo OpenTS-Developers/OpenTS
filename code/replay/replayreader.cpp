@@ -28,7 +28,7 @@ constexpr std::size_t READ_PIECE = 64 * 1024;
 constexpr std::size_t FRAME_PIECE = 4 * 1024;
 constexpr std::uint64_t NO_LIMIT = ~0ull;
 
-// Enough of a checkpoint body to hold its first field: a one-byte tag and the longest varint.
+// Enough bytes for the first field of a checkpoint.
 constexpr std::size_t CHECKPOINT_PEEK = 11;
 
 
@@ -48,7 +48,7 @@ bool Known_Codec(std::uint32_t codec)
 }
 
 
-// Runs body and reports any exception as MEMORY, so body must throw only when memory runs out.
+// Every exception counts as MEMORY, so body may only throw std::bad_alloc.
 template<typename Body>
 ReadResult Guarded(Body body)
 {
@@ -74,7 +74,7 @@ bool Decode_Record(ByteSpan data, Message::RecordingSummary & record, LimitsType
 }
 
 
-// A closed file has size 0, because measuring a closed FileClass would open it.
+// FileClass::Size would open a closed file.
 std::uint64_t File_Size(FileClass & file)
 {
 	if (!file.Is_Open()) {
@@ -85,8 +85,8 @@ std::uint64_t File_Size(FileClass & file)
 }
 
 
-// Returns the bytes read, which is less than asked only at the end of the file or on a failed
-// seek or read.
+// Returns the number of bytes that were read, which is less than requested at the end of the file
+// or after an error.
 std::size_t Read_At(FileClass & file, std::uint64_t offset, std::span<std::uint8_t> out)
 {
 	if (!file.Is_Open() || offset > std::uint64_t(INT_MAX)) {
@@ -133,8 +133,8 @@ std::uint64_t Reader::Raw_Limit(std::uint32_t tag) const
 
 
 /// <summary>
-/// Returns true when INIT or FRMS uses a codec this reader does not know. Find does not return
-/// such a section, and the file's seals cannot be verified.
+/// True if INIT or FRMS has an unknown codec. Find doesn't return them then, and the seals can't be
+/// checked.
 /// </summary>
 bool Reader::Unknown_Codec(void) const
 {
@@ -159,8 +159,7 @@ SectionInfo const * Reader::Find(std::uint32_t tag) const
 
 
 /// <summary>
-/// Reads the preamble and every section header. A section cut short by the end of the file is
-/// left out, except FRMS, which is read as an open section.
+/// Call this first. If the file is cut off, the last section is ignored unless it is FRMS.
 /// </summary>
 ReadResult Reader::Open(void)
 {
@@ -216,8 +215,7 @@ ReadResult Reader::Open_Sections(void)
 			return(ReadResult::MALFORMED);
 		}
 
-		// A closed section cut short by the end of the file is ignored, except the frame
-		// stream, which is read as far as it goes.
+		// The file is cut off. We can still use the frames up to here.
 		if (stored > remaining) {
 			if (section.Tag == TAG_FRMS) {
 				section.Open = true;
@@ -232,7 +230,7 @@ ReadResult Reader::Open_Sections(void)
 			return(ReadResult::MALFORMED);
 		}
 
-		// The limit of a known tag applies even when its codec is unknown and the body is skipped.
+		// Check this even if the codec is unknown.
 		if (section.Raw > Raw_Limit(section.Tag)) {
 			return(ReadResult::LIMIT);
 		}
@@ -253,8 +251,7 @@ ReadResult Reader::Open_Sections(void)
 }
 
 
-// Checks the order and number of sections the format allows. A known tag counts with any
-// codec, and a section this reader skips still counts for the order.
+// Sections with an unknown codec count too.
 ReadResult Reader::Check_Structure(void) const
 {
 	int info = 0;
@@ -271,8 +268,7 @@ ReadResult Reader::Check_Structure(void) const
 			return(ReadResult::MALFORMED);
 		}
 
-		// END must use a known codec so the file can be listed, and INFO and LNCH must be the
-		// first two sections and use a known codec.
+		// Readers that don't know a codec still have to be able to read INFO, LNCH and END.
 		if (section.Tag == TAG_END && !Known_Codec(section.Codec)) {
 			return(ReadResult::MALFORMED);
 		}
@@ -389,10 +385,6 @@ ReadResult Reader::Read_Record(std::uint32_t tag, T & record)
 }
 
 
-/// <summary>
-/// Reads INFO. The result is MALFORMED also when two of its income kinds share a number or an
-/// id, or one has an empty id.
-/// </summary>
 ReadResult Reader::Read_Info(Message::RecordingInfo & info)
 {
 	return(Guarded([&] {
@@ -447,8 +439,7 @@ ReadResult Reader::Read_Checkpoint_Body(SectionInfo const & section, Message::Ch
 
 
 /// <summary>
-/// Reads a checkpoint's frame from the start of its section. The result is the checkpoint's
-/// frame when its writer put frame first, as a canonical writer does.
+/// Only decompresses the start of the section, so this relies on frame being the first field.
 /// </summary>
 ReadResult Reader::Read_Checkpoint_Frame(SectionInfo const & section, std::uint32_t & frame)
 {
@@ -494,8 +485,7 @@ ReadResult Reader::Read_Checkpoint_Start(SectionInfo const & section, std::uint3
 		}
 	}
 
-	// frame is written first; a checkpoint at frame 0 has no frame field. A value wider than
-	// 32 bits keeps its low bits, as a full decode does.
+	// 0x08 is the tag of the frame field. It is missing for frame 0.
 	if (start.empty() || start[0] != 0x08) {
 		return(ReadResult::OK);
 	}
@@ -510,8 +500,7 @@ ReadResult Reader::Read_Checkpoint_Start(SectionInfo const & section, std::uint3
 
 
 /// <summary>
-/// Reads every checkpoint in full. Each state must match its crc32, and the frames must ascend
-/// with no two checkpoints on one frame.
+/// Checks the checksums and the order of the frames.
 /// </summary>
 ReadResult Reader::Check_Checkpoints(void)
 {
@@ -563,8 +552,7 @@ FrameStep FrameReader::Fail(ReadResult result)
 }
 
 
-// Inflates the next piece of input onto Buffer. Returns false when no input is left, or when
-// the stream fails, which sets Failure.
+// Returns false at the end of the input or after an error, which sets Failure.
 bool FrameReader::Fill(void)
 {
 	if (InputDone || StreamDone) {
@@ -603,8 +591,7 @@ bool FrameReader::Fill(void)
 			StreamDone = true;
 			return(true);
 
-		// An unfinished stream can end in bytes the writer never wrote, so broken data ends it
-		// as the end of the input does, after what it inflated so far.
+		// An unfinished recording can end with garbage, so ignore it and keep what came before.
 		case InflateStatus::BROKEN:
 			if (Section.Open) {
 				InputDone = true;
@@ -617,7 +604,7 @@ bool FrameReader::Fill(void)
 			Failure = ReadResult::MEMORY;
 			return(false);
 
-		// Only a closed stream past its terminator has a limit.
+		// Only a finished stream has a limit, and only after its end.
 		case InflateStatus::LIMIT:
 		default:
 			Failure = ReadResult::MALFORMED;
@@ -671,7 +658,7 @@ FrameStep FrameReader::Next_Record(std::uint32_t & frame, Message::Frame & recor
 			if (Failure != ReadResult::OK) {
 				return(FrameStep::FAILED);
 			}
-			// A stream that was closed must end with its terminator.
+			// A finished stream has to end with a length of 0.
 			return(Section.Open ? FrameStep::CUT : Fail(ReadResult::MALFORMED));
 		}
 
@@ -685,8 +672,7 @@ FrameStep FrameReader::Next_Record(std::uint32_t & frame, Message::Frame & recor
 			return(Fail((broken != RuleError::NONE) ? ReadResult::LIMIT : ReadResult::MALFORMED));
 		}
 
-		// The seals cover the defeated houses in ascending order, so another order would give
-		// the list two readings.
+		// The seals are calculated in ascending order, so no other order is valid.
 		for (std::size_t i = 1; i < record.Defeated.size(); i++) {
 			if (record.Defeated[i] <= record.Defeated[i - 1]) {
 				return(Fail(ReadResult::MALFORMED));
@@ -708,8 +694,7 @@ FrameStep FrameReader::Next_Record(std::uint32_t & frame, Message::Frame & recor
 }
 
 
-// A closed stream has nothing after its terminator, inflated or stored, and its deflate data
-// ends at the stored size.
+// Nothing may follow the end of the frames.
 FrameStep FrameReader::End_Closed(void)
 {
 	if (Consumed != Buffer.size()) {
@@ -719,8 +704,7 @@ FrameStep FrameReader::End_Closed(void)
 		return((Position == Section.Stored) ? FrameStep::END : Fail(ReadResult::MALFORMED));
 	}
 
-	// The rest of the input may end the stream but not inflate to anything, so a byte it would
-	// inflate to fails the limit before it is buffered.
+	// With this limit, any further output is an error.
 	Stream.Set_Limit(Stream.Total_Out());
 	while (Fill()) {
 	}
@@ -747,7 +731,7 @@ SealReport Check_Seals(Reader & reader)
 		return(report);
 	}
 
-	// INIT is missing here only when its codec is unknown, since Open requires it.
+	// Open has checked that INIT exists. If it is missing here, its codec is unknown.
 	SectionInfo const * launch_section = reader.Find(TAG_LNCH);
 	SectionInfo const * init_section = reader.Find(TAG_INIT);
 	if (launch_section == nullptr) {
@@ -764,8 +748,7 @@ SealReport Check_Seals(Reader & reader)
 		return(report);
 	}
 
-	// A file that cannot be verified is still read as far as it can be, so that a malformed one
-	// is reported as malformed and not as not verified.
+	// Read the file anyway, so that a damaged one is reported as MALFORMED and not as NOT_CHECKED.
 	std::optional<SealVerifier> verifier;
 	if (info.SealVersion == SEAL_VERSION && !reader.Unknown_Codec()) {
 		verifier.emplace(Seal_Start(info.SealVersion, info.Engine, info.DataVersion, launch, init));
@@ -798,7 +781,7 @@ SealReport Check_Seals(Reader & reader)
 			return(report);
 		}
 
-		// A summary without last_frame means that no frame ran, so any record is too late.
+		// Without last_frame, no frame ran.
 		if (last_record && (!summary.LastFrame || *last_record > *summary.LastFrame)) {
 			report.Error = ReadResult::MALFORMED;
 			report.LateRecord = last_record;
@@ -835,10 +818,7 @@ SealReport Check_Seals(Reader & reader)
 
 
 /// <summary>
-/// Compares the seal chain recomputed from an opened file with the seals in it, and checks
-/// every checkpoint as Check_Checkpoints does. An unclosed file is checked as far as its frame
-/// stream goes. A malformed file reports MALFORMED even when its seal version is unknown, and
-/// running out of memory reports MALFORMED with Error MEMORY.
+/// Only checks the seals and checkpoints. Use Verify_File to check the whole file.
 /// </summary>
 SealReport Verify_Seals(Reader & reader)
 {
@@ -870,7 +850,7 @@ FileReport Check_File(Reader & reader)
 		return(report);
 	}
 
-	// Verify_Seals reads LNCH only as bytes and skips MAP and STAT, so their records are decoded here.
+	// Verify_Seals doesn't decode these sections.
 	Message::RecordingInfo info;
 	Launch::Message::Game launch;
 	Bytes map;
@@ -918,10 +898,8 @@ FileReport Check_File(Reader & reader)
 
 
 /// <summary>
-/// Opens the file and reads all of it: every section the reader knows, the frame stream, the
-/// checkpoints, and the seals. Returns the first result that applies in the order of section 11:
-/// NOT_REPLAY, then MALFORMED, LIMIT, or MISMATCH, then NOT_VERIFIED, then INCOMPLETE. A failed
-/// read of the file, or running out of memory, reports MALFORMED with Error IO or MEMORY.
+/// Reads the whole file. If there are several errors, the result is the first one in the list in
+/// REPLAY-FORMAT.md.
 /// </summary>
 FileReport Verify_File(Reader & reader)
 {

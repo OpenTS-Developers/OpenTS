@@ -67,7 +67,7 @@ Launch::Message::Option Number(char const * key, std::int64_t value)
 Launch::Message::Game Skirmish(void)
 {
 	Launch::Message::Game launch;
-	launch.Kind = GameKind::GAME_KIND_SKIRMISH;
+	launch.Kind = GameKind::SKIRMISH;
 	launch.Players = { Human("Alpha", 3), Computer(), Computer(5) };
 	return(launch);
 }
@@ -76,7 +76,7 @@ Launch::Message::Game Skirmish(void)
 Launch::Message::Game Match(void)
 {
 	Launch::Message::Game launch;
-	launch.Kind = GameKind::GAME_KIND_MULTIPLAYER;
+	launch.Kind = GameKind::MULTIPLAYER;
 	launch.Seed = 0;
 	launch.Players = { Human("Alpha", 1), Human("Bravo", 4), Computer() };
 	return(launch);
@@ -86,7 +86,7 @@ Launch::Message::Game Match(void)
 Launch::Message::Game Campaign(void)
 {
 	Launch::Message::Game launch;
-	launch.Kind = GameKind::GAME_KIND_CAMPAIGN;
+	launch.Kind = GameKind::CAMPAIGN;
 	launch.Players = { Human("Commander", -1) };
 	launch.Players[0].Country = -1;
 	return(launch);
@@ -120,7 +120,7 @@ Launch::Message::Play Play_Request(Launch::Message::Game const & launch)
 	request.Game = launch;
 	request.MapPath = "maps/two.map";
 	request.Session.LocalPlayer = 0;
-	if (launch.Kind == GameKind::GAME_KIND_MULTIPLAYER) {
+	if (launch.Kind == GameKind::MULTIPLAYER) {
 		Launch::Message::Network network;
 		network.Port = 1234;
 		Launch::Message::Peer peer;
@@ -184,16 +184,16 @@ TEST_CASE("a skirmish, a multiplayer game, and a campaign that keep the rules ar
 TEST_CASE("the kind of game must match the number of human players")
 {
 	Launch::Message::Game launch = Skirmish();
-	launch.Kind = GameKind::GAME_KIND_UNKNOWN;
+	launch.Kind = GameKind::UNKNOWN;
 	Refusal(launch);
 
 	launch = Skirmish();
-	launch.Kind = GameKind::GAME_KIND_MULTIPLAYER;
+	launch.Kind = GameKind::MULTIPLAYER;
 	launch.Seed = 1;
 	Refusal(launch);
 
 	launch = Match();
-	launch.Kind = GameKind::GAME_KIND_SKIRMISH;
+	launch.Kind = GameKind::SKIRMISH;
 	Refusal(launch);
 
 	// An observer counts as a human player.
@@ -607,7 +607,7 @@ TEST_CASE("a request given with another switch that starts or changes a game is 
 {
 	Launch::Message::Request const request = Request_Of(Play_Request(Skirmish()));
 	for (char const * name : { "-SPAWN", "-CAPTUREMAP=", "-CAPTUREOUT=", "-CAPTURE=", "-TIME=", "-SEED" }) {
-		CHECK(Request_Refusal(Launch::RequestFault::NONE, request, name) == std::string("-LAUNCH= cannot be combined with ") + name + ".");
+		CHECK(Request_Refusal(Launch::RequestFault::NONE, request, name) == std::string("-LAUNCH= can't be used together with ") + name + ".");
 	}
 }
 
@@ -654,17 +654,17 @@ TEST_CASE("a scenario's outcome is the local player's")
 	using Launch::GameOutcome;
 	using Launch::ScenarioEnd;
 
-	CHECK(Closed(ScenarioEnd::WON, true, false).Outcome == GameOutcome::GAME_OUTCOME_WON);
-	CHECK(Closed(ScenarioEnd::LOST, true, false).Outcome == GameOutcome::GAME_OUTCOME_LOST);
-	CHECK(Closed(ScenarioEnd::LEFT, true, false).Outcome == GameOutcome::GAME_OUTCOME_ABORTED);
+	CHECK(Closed(ScenarioEnd::WON, true, false).Outcome == GameOutcome::WON);
+	CHECK(Closed(ScenarioEnd::LOST, true, false).Outcome == GameOutcome::LOST);
+	CHECK(Closed(ScenarioEnd::LEFT, true, false).Outcome == GameOutcome::ABORTED);
 	CHECK(Closed(ScenarioEnd::WON, false, false).Completed);
 	CHECK(Closed(ScenarioEnd::LOST, false, false).Completed);
 	CHECK(!Closed(ScenarioEnd::LEFT, false, false).Completed);
 	CHECK(Closed(ScenarioEnd::LEFT, false, false).LastFrame == std::optional<std::uint32_t>(420));
 
-	CHECK(Closed(ScenarioEnd::WON, true, true).Outcome == GameOutcome::GAME_OUTCOME_UNKNOWN);
-	CHECK(Closed(ScenarioEnd::LOST, true, true).Outcome == GameOutcome::GAME_OUTCOME_UNKNOWN);
-	CHECK(Closed(ScenarioEnd::LEFT, true, true).Outcome == GameOutcome::GAME_OUTCOME_UNKNOWN);
+	CHECK(Closed(ScenarioEnd::WON, true, true).Outcome == GameOutcome::UNKNOWN);
+	CHECK(Closed(ScenarioEnd::LOST, true, true).Outcome == GameOutcome::UNKNOWN);
+	CHECK(Closed(ScenarioEnd::LEFT, true, true).Outcome == GameOutcome::UNKNOWN);
 	CHECK(Closed(ScenarioEnd::WON, true, true).Completed);
 }
 
@@ -678,13 +678,13 @@ TEST_CASE("a network failure ends a scenario uncompleted, before or after its st
 
 	for (bool const observer : { false, true }) {
 		CAPTURE(observer);
-		CHECK(Closed(ScenarioEnd::DESYNC, true, observer).Outcome == GameOutcome::GAME_OUTCOME_DESYNC);
-		CHECK(Closed(ScenarioEnd::CONNECTION_LOST, true, observer).Outcome == GameOutcome::GAME_OUTCOME_CONNECTION_LOST);
-		CHECK(Closed(ScenarioEnd::START_MISMATCH, true, observer).Outcome == GameOutcome::GAME_OUTCOME_DESYNC);
+		CHECK(Closed(ScenarioEnd::DESYNC, true, observer).Outcome == GameOutcome::DESYNC);
+		CHECK(Closed(ScenarioEnd::CONNECTION_LOST, true, observer).Outcome == GameOutcome::CONNECTION_LOST);
+		CHECK(Closed(ScenarioEnd::START_MISMATCH, true, observer).Outcome == GameOutcome::DESYNC);
 
 		for (ScenarioEnd const end : { ScenarioEnd::CONNECTION_LOST, ScenarioEnd::WAIT_CANCELLED, ScenarioEnd::START_MISMATCH }) {
 			Launch::Message::ScenarioResult const entry = Closed(end, false, observer);
-			CHECK(entry.Outcome == GameOutcome::GAME_OUTCOME_NOT_STARTED);
+			CHECK(entry.Outcome == GameOutcome::NOT_STARTED);
 			CHECK_MESSAGE(!entry.LastFrame.has_value(), "a game that never started has no last frame");
 		}
 
@@ -696,8 +696,8 @@ TEST_CASE("a network failure ends a scenario uncompleted, before or after its st
 		CHECK(Closed(ScenarioEnd::DESYNC, true, observer).LastFrame == std::optional<std::uint32_t>(420));
 	}
 
-	CHECK(Closed(ScenarioEnd::WAIT_CANCELLED, true, false).Outcome == GameOutcome::GAME_OUTCOME_ABORTED);
-	CHECK(Closed(ScenarioEnd::WAIT_CANCELLED, true, true).Outcome == GameOutcome::GAME_OUTCOME_UNKNOWN);
+	CHECK(Closed(ScenarioEnd::WAIT_CANCELLED, true, false).Outcome == GameOutcome::ABORTED);
+	CHECK(Closed(ScenarioEnd::WAIT_CANCELLED, true, true).Outcome == GameOutcome::UNKNOWN);
 }
 
 
@@ -706,10 +706,10 @@ TEST_CASE("only a start mismatch before every machine joined gives the launch a 
 	using Launch::ResultCode;
 	using Launch::ScenarioEnd;
 
-	CHECK(Launch::Scenario_End_Code(ScenarioEnd::START_MISMATCH, false) == ResultCode::RESULT_CODE_START_MISMATCH);
-	CHECK(Launch::Scenario_End_Code(ScenarioEnd::START_MISMATCH, true) == ResultCode::RESULT_CODE_UNKNOWN);
+	CHECK(Launch::Scenario_End_Code(ScenarioEnd::START_MISMATCH, false) == ResultCode::START_MISMATCH);
+	CHECK(Launch::Scenario_End_Code(ScenarioEnd::START_MISMATCH, true) == ResultCode::UNKNOWN);
 	for (ScenarioEnd const end : { ScenarioEnd::LEFT, ScenarioEnd::WON, ScenarioEnd::LOST, ScenarioEnd::DESYNC, ScenarioEnd::CONNECTION_LOST, ScenarioEnd::WAIT_CANCELLED }) {
-		CHECK(Launch::Scenario_End_Code(end, false) == ResultCode::RESULT_CODE_UNKNOWN);
+		CHECK(Launch::Scenario_End_Code(end, false) == ResultCode::UNKNOWN);
 	}
 }
 
@@ -735,14 +735,14 @@ TEST_CASE("a launch result encodes the scenarios a launch started")
 {
 	Launch::Message::Result result;
 	result.RequestId = "match-17";
-	result.Code = Launch::ResultCode::RESULT_CODE_OK;
+	result.Code = Launch::ResultCode::OK;
 
 	Launch::Message::ScenarioResult first = Launch::Scenario_Result("TSGM01EA.MAP");
 	Launch::Close_Scenario(first, Launch::ScenarioEnd::WON, true, false, 9000);
 	result.Scenarios.push_back(first);
 	result.Scenarios.push_back(Launch::Scenario_Result("TSGM02EA.MAP"));
 
-	CHECK(first.NotRecorded == Launch::NotRecorded::NOT_RECORDED_DISABLED);
+	CHECK(first.NotRecorded == Launch::NotRecorded::DISABLED);
 	CHECK(first.ReplayPath.empty());
 
 	Launch::Bytes bytes;
@@ -751,15 +751,15 @@ TEST_CASE("a launch result encodes the scenarios a launch started")
 	REQUIRE(Launch::Decode(bytes, back));
 
 	CHECK(back.RequestId == "match-17");
-	CHECK(back.Code == Launch::ResultCode::RESULT_CODE_OK);
+	CHECK(back.Code == Launch::ResultCode::OK);
 	REQUIRE(back.Scenarios.size() == 2);
 	CHECK(back.Scenarios[0].MapPath == "TSGM01EA.MAP");
-	CHECK(back.Scenarios[0].Outcome == Launch::GameOutcome::GAME_OUTCOME_WON);
+	CHECK(back.Scenarios[0].Outcome == Launch::GameOutcome::WON);
 	CHECK(back.Scenarios[0].Completed);
 	CHECK(back.Scenarios[0].LastFrame == std::optional<std::uint32_t>(9000));
-	CHECK(back.Scenarios[0].NotRecorded == Launch::NotRecorded::NOT_RECORDED_DISABLED);
+	CHECK(back.Scenarios[0].NotRecorded == Launch::NotRecorded::DISABLED);
 	CHECK(back.Scenarios[0].ReplayPath.empty());
-	CHECK(back.Scenarios[1].Outcome == Launch::GameOutcome::GAME_OUTCOME_UNKNOWN);
+	CHECK(back.Scenarios[1].Outcome == Launch::GameOutcome::UNKNOWN);
 	CHECK(!back.Scenarios[1].Completed);
 	CHECK(!back.Scenarios[1].LastFrame.has_value());
 
@@ -851,11 +851,11 @@ TEST_CASE("a crash result is the result so far with the report folder added")
 	Launch::Message::Result back;
 	REQUIRE(Launch::Decode(bytes, back));
 	CHECK(back.RequestId == "match-18");
-	CHECK(back.Code == Launch::ResultCode::RESULT_CODE_CRASHED);
+	CHECK(back.Code == Launch::ResultCode::CRASHED);
 	CHECK(back.Message == "The game crashed.");
 	CHECK(back.CrashPath == folder);
 	REQUIRE(back.Scenarios.size() == 2);
-	CHECK(back.Scenarios[0].Outcome == Launch::GameOutcome::GAME_OUTCOME_WON);
-	CHECK_MESSAGE(back.Scenarios[1].Outcome == Launch::GameOutcome::GAME_OUTCOME_UNKNOWN, "the scenario that crashed has no outcome");
+	CHECK(back.Scenarios[0].Outcome == Launch::GameOutcome::WON);
+	CHECK_MESSAGE(back.Scenarios[1].Outcome == Launch::GameOutcome::UNKNOWN, "the scenario that crashed has no outcome");
 	CHECK_MESSAGE(!back.Scenarios[1].LastFrame.has_value(), "the scenario that crashed gives no last frame");
 }

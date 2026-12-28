@@ -237,14 +237,14 @@ void Apply_Scenario(Launch::Machine const & machine)
 
 void Apply_Match(Launch::Game const & game, Launch::Machine const & machine)
 {
-	Session.Type = game.Kind == GameKind::GAME_KIND_MULTIPLAYER ? GAME_INTERNET : GAME_SKIRMISH;
+	Session.Type = game.Kind == GameKind::MULTIPLAYER ? GAME_INTERNET : GAME_SKIRMISH;
 
 	Clear_Vector(&Session.Players);
 	Clear_Vector(&Session.Computers);
 
 	Apply_Match_Options(game, machine);
 
-	if (game.Kind == GameKind::GAME_KIND_MULTIPLAYER) {
+	if (game.Kind == GameKind::MULTIPLAYER) {
 		// In multiplayer, Init_Random doesn't set the seed.
 		Seed = int(*game.Seed);
 	} else {
@@ -344,10 +344,10 @@ Launch::Game::LimitsType Launch::Limits(void)
 /// </summary>
 bool Launch::Apply(Launch::Game const & game, Launch::Machine const & machine, std::string & fault)
 {
-	bool const campaign = game.Kind == GameKind::GAME_KIND_CAMPAIGN;
-	bool const multiplayer = game.Kind == GameKind::GAME_KIND_MULTIPLAYER;
+	bool const campaign = game.Kind == GameKind::CAMPAIGN;
+	bool const multiplayer = game.Kind == GameKind::MULTIPLAYER;
 
-	if (!campaign && game.Kind != GameKind::GAME_KIND_SKIRMISH && !multiplayer) {
+	if (!campaign && game.Kind != GameKind::SKIRMISH && !multiplayer) {
 		fault = "The launch is not a campaign, a skirmish, or a multiplayer game.";
 		return(false);
 	}

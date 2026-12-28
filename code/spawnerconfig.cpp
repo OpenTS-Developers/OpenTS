@@ -326,7 +326,7 @@ void Spawner::Config::To_Request(Launch::Message::Request & request) const
 	options.CampaignComputerDifficulty = CampaignCDifficulty;
 
 	if (type == LaunchType::Campaign) {
-		game.Kind = Launch::GameKind::GAME_KIND_CAMPAIGN;
+		game.Kind = Launch::GameKind::CAMPAIGN;
 		for (int index = 0; index < GLOBAL_FLAG_COUNT; index++) {
 			if (GlobalFlags[index]) {
 				game.GlobalFlags.push_back(index);
@@ -342,7 +342,7 @@ void Spawner::Config::To_Request(Launch::Message::Request & request) const
 		game.Players.push_back(std::move(player));
 	} else {
 		game.Kind = type == LaunchType::Multiplayer
-			? Launch::GameKind::GAME_KIND_MULTIPLAYER : Launch::GameKind::GAME_KIND_SKIRMISH;
+			? Launch::GameKind::MULTIPLAYER : Launch::GameKind::SKIRMISH;
 
 		// The empty slots are at the end.
 		int occupied = 0;
