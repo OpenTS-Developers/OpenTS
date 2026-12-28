@@ -44,6 +44,7 @@ keys:
   - TargetStrengthCoefficientDefault
   - TargetZoneScan
   - ThreatPosed
+  - Torpedo
   - Underwater
   - Verses
   - WebDuration
@@ -100,14 +101,14 @@ An object's cell is the one holding its center. A structure therefore counts by 
 
 ### When no weapon may hit a target
 
-A weapon may hit a target when its projectile allows the target's kind and its warhead's [`ForceFire`](/keys/forcefire/#scope-warheadtype) allows the target's [armor class](/reference/enums/armor/). A map cell has no armor class, so only its kind counts.
+A weapon may hit a target when its projectile allows the target's kind and its warhead's [`ForceFire`](/keys/forcefire/#scope-warheadtype) allows the target's [armor class](/reference/enums/armor/). A map cell has no armor class. A [`Torpedo=yes`](/keys/torpedo/) projectile also needs the target to be on water: in a cell whose land type is `Water`, and not on a bridge.
 
 An armed object treats a target that none of its weapons may hit as if it were not there:
 
-- no automatic scan picks it, and a [base defense call-up](/systems/base-attacked/#which-objects-qualify) passes over the object when the attacker is such a target;
+- no automatic scan picks it, except [for a team](#picking-for-a-team), and a [base defense call-up](/systems/base-attacked/#which-objects-qualify) passes over the object when the attacker is such a target;
 - pointing at it, or at a map cell of a kind no weapon may hit, shows no attack cursor, with or without the force-fire key, and a medic or repair vehicle gets no healing or repair cursor over it. The key keeps its other uses, such as attacking an ally, a tree or a map cell the object may hit;
 - damage from it never makes the object [retaliate](#retaliation);
-- a target given by any means, such as a player's order, a team or a trigger, is dropped at once, and the object's current target is dropped on the frame its kind changes to one the object may not hit, such as an aircraft taking off;
+- a target given by any means, such as a player's order, a team or a trigger, is dropped at once, and the object's current target is dropped on the frame its kind changes to one the object may not hit, such as an aircraft taking off, or when a torpedo's target leaves the water;
 - an infantry or vehicle does not attack such a target to clear its way. It looks for a way around, as an unarmed one does.
 
 An object counts as armed when either weapon slot has a weapon, including a [`NeverUse=yes`](/keys/neveruse/) weapon, which may hit no kind of target. An aircraft fires only its first slot, so only that slot counts for it.
@@ -117,7 +118,16 @@ Two kinds of object use a target without firing at it, and the rule does not app
 - a [`HunterSeeker=yes`](/keys/hunterseeker/) object, for every target, because it attacks by flying into it;
 - infantry whose attack on a building becomes a capture or sabotage mission: infantry whose type sets [`Infiltrate=yes`](/keys/infiltrate/), [`C4=yes`](/keys/c4/) or [`Engineer=yes`](/keys/engineer/#scope-infantrytype), against any building, and infantry holding the `C4` ability, against a [`Repairable=yes`](/keys/repairable/) building. Such infantry keeps the building as a target, and its weapons still fire only at what they may hit.
 
-The rule depends only on the target's kind and armor class, so a passing refusal, such as reloading, facing, moving, ammunition, an ion storm, low power or a hidden target, does not trigger it. The mission the object is running can still drop a target for such a refusal; a structure on the attack mission, for example, drops a target that is out of range or that it has no ammunition for. [Teams](/systems/ai-team-execution/#members-that-cannot-hit-the-target) do not hand such a target to a member that may not hit it.
+The rule depends only on the target's kind, its armor class and, for a torpedo, whether it is on water, so a passing refusal, such as reloading, facing, moving, ammunition, an ion storm, low power or a hidden target, does not trigger it. The mission the object is running can still drop a target for such a refusal; a structure on the attack mission, for example, drops a target that is out of range or that it has no ammunition for. [Teams](/systems/ai-team-execution/#members-that-cannot-hit-the-target) do not hand such a target to a member that may not hit it.
+
+### Picking for a team
+
+A team's leader scans on the whole team's behalf in the team attack and team patrol missions. In those scans the leader can pick a target that is not on water even though its own weapons may not hit it. **All of** these must hold:
+
+- one of the leader's weapons has a `Torpedo=yes` projectile and could hit the target if it were on water;
+- a member in formation has a weapon that may hit the target, or uses it without firing.
+
+The leader does not fire at that target. It [keeps up with the team](/systems/ai-team-execution/#members-that-cannot-hit-the-target) while the others attack.
 
 ## The five stages
 
@@ -255,7 +265,7 @@ The engine tests each candidate against these rows in order and rejects it at th
 | Its type sets [`LegalTarget=no`](/keys/legaltarget/) | |
 | It is an `IsTrain=yes` type and this object is a vehicle thief | |
 | It is a [`Disguised=yes`](/keys/disguised/) infantry | Unless this object's type sets [`DetectDisguise=yes`](/keys/detectdisguise/), or [`AIDetectDisguise=yes`](/keys/aidetectdisguise/) is set and the scanning house is computer-controlled |
-| None of this object's weapons may hit the candidate | See [When no weapon may hit a target](#when-no-weapon-may-hit-a-target) |
+| None of this object's weapons may hit the candidate | See [When no weapon may hit a target](#when-no-weapon-may-hit-a-target). A torpedo-armed team leader has [an exception](#picking-for-a-team) |
 | The scan asked for civilians | |
 | The scan is limited to capturable buildings and this is not a [`Capturable=yes`](/keys/capturable/) building | |
 | A human-owned object outside a team is looking at a building with no primary weapon | Engineers are exempt, and so is a building that can undeploy into a vehicle |

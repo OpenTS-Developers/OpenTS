@@ -85,6 +85,7 @@
 #include "syncrechook.h"
 #include "tactical.h"
 #include "techno.h"
+#include "torpedo.h"
 #include "tracker.h"
 #include "unit.h"
 #include "voxdrsys.h"
@@ -1185,6 +1186,11 @@ bool BulletClass::Is_Forced_To_Explode(Coord & coord) const
 		return(true);
 	}
 
+	// Tested before Level=yes, which stops at the same cells but does not move the blast.
+	if (Class->IsTorpedo && Is_Torpedo_Stopped(coord)) {
+		return(true);
+	}
+
 	if (Class->IsLevel && !Is_Surface_Land(cellptr->Land_Type())) {
 		return(true);
 	}
@@ -1204,6 +1210,68 @@ bool BulletClass::Is_Forced_To_Explode(Coord & coord) const
 	**	indicate that no forced explosion is required.
 	*/
 	return(false);
+}
+
+
+/// <summary>
+/// Reports whether the cell this torpedo has reached sets it off, and moves the blast to match.
+/// </summary>
+/// <param name="coord">The torpedo's position. It becomes the center of a bridge cell that is not
+/// water, or the position of the object that set the torpedo off, a structure counting as the
+/// center of the torpedo's cell. Otherwise it is left alone.</param>
+/// <returns>bool; Should the torpedo explode now?</returns>
+bool BulletClass::Is_Torpedo_Stopped(Coord & coord) const
+{
+	CellClass const & cell = Map[coord];
+	TechnoClass * obstacle = Torpedo_Obstacle(cell);
+
+	switch (Torpedo_Stop(cell.Land_Type(), cell.Is_Bridge_Here(), obstacle != NULL)) {
+		case TORPEDO_STOP_SHORE:
+			return(true);
+
+		case TORPEDO_STOP_BRIDGE:
+			coord = Coord_Snap(coord);
+			return(true);
+
+		case TORPEDO_STOP_OBJECT:
+			coord = obstacle->RTTI == RTTI_BUILDING ? cell.Center_Coord() : obstacle->Target_Coord();
+			return(true);
+
+		case TORPEDO_STOP_NONE:
+		default:
+			return(false);
+	}
+}
+
+
+/// <summary>
+/// Finds the object in a cell that sets this torpedo off: its target when the target is there,
+/// and otherwise the nearest object that is not friendly. Objects on a bridge deck or in the air
+/// are left out.
+/// </summary>
+/// <returns>The object, or NULL when nothing in the cell sets the torpedo off.</returns>
+TechnoClass * BulletClass::Torpedo_Obstacle(CellClass const & cell) const
+{
+	TechnoClass * nearest = NULL;
+	int nearest_distance = 0;
+
+	for (ObjectClass * object = cell.Cell_Occupier(); object != NULL; object = object->Next) {
+		if (!object->Is_Techno()) continue;
+
+		TechnoClass * techno = (TechnoClass *)object;
+		bool is_target = techno == TarCom;
+		// With its firer gone, a projectile treats nothing as friendly.
+		bool is_friendly = Payback != NULL && Payback->House->Is_Ally(techno);
+		if (!Is_Torpedo_Obstacle(is_target, is_friendly, techno->In_Air())) continue;
+		if (is_target) return(techno);
+
+		int distance = ::Distance(PositionCoord, techno->Center_Coord());
+		if (nearest == NULL || distance < nearest_distance) {
+			nearest = techno;
+			nearest_distance = distance;
+		}
+	}
+	return(nearest);
 }
 
 

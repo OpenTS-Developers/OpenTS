@@ -138,6 +138,9 @@ class BulletTypeClass : public ObjectTypeClass
 		// Level=: a homing projectile keeps the pitch it was launched at, and the projectile explodes over any cell whose land type is neither water nor beach.
 		bool IsLevel;
 
+		// Torpedo=: the weapon fires only at targets on water, and the projectile explodes when it leaves water or shares a cell with an object that is not friendly.
+		bool IsTorpedo;
+
 		/*
 		**	If this bullet should lose strength as it travels toward the target, then
 		**	this flag will be true.

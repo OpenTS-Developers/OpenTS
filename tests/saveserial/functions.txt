@@ -49,8 +49,8 @@ d90de1649379f961 code/builtype.cpp BuildingTypeClass::Serialize(SaveStreamClass&
 cd9fe04c3d331584 code/builtype.h Serialize(S&stream)
 3df5233c0f8e1067 code/builtype.h Serialize(S&stream) #2
 34ef9e8e7c94e7eb code/bullet.cpp BulletClass::Serialize(SaveStreamClass&stream)
-df195f16503d0774 code/bullettype.cpp BulletTypeClass::Compute_CRC(CRCEngine&crc)
-4854de19ec0f9acd code/bullettype.cpp BulletTypeClass::Serialize(SaveStreamClass&stream)
+7f5047400484840f code/bullettype.cpp BulletTypeClass::Compute_CRC(CRCEngine&crc)
+0d6803872e90aa7e code/bullettype.cpp BulletTypeClass::Serialize(SaveStreamClass&stream)
 f8bd47d3b3ccc415 code/cargo.h Serialize(S&stream)
 0d9e2005760699b9 code/cell.cpp CellClass::Compute_CRC(CRCEngine&crc)
 a6c742a6dd02d199 code/cell.cpp CellClass::Serialize(SaveStreamClass&stream)

@@ -306,6 +306,7 @@ class TeamClass : public AbstractClass
 #ifdef _DEBUG
 		void Debug_Dump(MonoClass * mono) const override;
 #endif
+		bool Any_Member_Engages(TechnoClass const * target) const;
 
 	private:
 

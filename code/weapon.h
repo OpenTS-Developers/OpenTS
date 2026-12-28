@@ -77,7 +77,7 @@ class WeaponTypeClass : public AbstractTypeClass
 		ThreatType Allowed_Threats(void) const;
 		bool Is_Wall_Destroyer(void) const;
 		bool May_Hit(TargetKindType kind) const;
-		bool May_Fire_At(AbstractClass const * target) const;
+		bool May_Fire_At(AbstractClass const * target, bool ignore_water = false) const;
 
 		void Init_Max_Speed(void);
 

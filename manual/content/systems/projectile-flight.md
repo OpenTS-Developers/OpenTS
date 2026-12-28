@@ -40,6 +40,7 @@ keys:
   - Shadow
   - Speed
   - Splits
+  - Torpedo
   - Trailer
   - VeryHigh
   - Voxel
@@ -141,7 +142,7 @@ Each turn runs these steps in order:
 4. One of the two flight models moves the projectile, and may mark it to detonate.
 5. A [`Ranged=yes`](/keys/ranged/) projectile subtracts the distance it just moved from its allowance, and is marked when the allowance runs out.
 6. The projectile takes up its new position. If it now stands in a raised [firestorm wall](/systems/laser-fences/#projectiles) that does not let it through, the wall consumes it and the turn ends.
-7. A projectile not already marked goes through three standing tests: a tall overlay in its cell, ground level, and the anti-aircraft proximity test. [What ends a flight](#what-ends-a-flight) lists them.
+7. A projectile not already marked goes through the standing tests: a tall overlay in its cell, ground level, the land type its [`Level=yes`](/keys/level/#scope-bullettype) requires, the water and objects its [`Torpedo=yes`](/keys/torpedo/) tests for, and the anti-aircraft proximity test. [What ends a flight](#what-ends-a-flight) lists them.
 8. A steered projectile checks its fuse.
 9. A projectile that is not marked, and whose fuse has not tripped, keeps flying. A [`Degenerates=yes`](/keys/degenerates/) projectile then loses 1 point of damage, down to a floor of 5. Any other projectile detonates and is removed.
 
@@ -238,6 +239,8 @@ This table gathers every way a flight ends, in the order a turn tests them. The 
 | A [`High=yes`](/keys/high/#scope-overlaytype) overlay stands in its cell, the projectile is less than 100 leptons above the ground, and it is not [`High=yes`](/keys/high/#scope-bullettype) itself | Both | Where it stands |
 | It is below ground level | Both | Where it stands |
 | It is `Level=yes` and over a cell whose land type is neither `Water` nor `Beach` | Both | Where it stands |
+| It is [`Torpedo=yes`](/keys/torpedo/) and in a cell whose land type is not `Water` | Both | Where it stands, or at the center of the cell when the cell is under a high bridge |
+| It is `Torpedo=yes` and in a cell that holds its target or an object that is not friendly, not counting objects on a bridge deck or in the air | Both | On that object, or at the center of the cell when the object is a structure |
 | It is [`AA=yes`](/keys/aa/) and within 128 leptons of the aircraft, or the airborne jumpjet infantry, it is chasing | Both | Where it stands |
 | Its fuse tripped | Steered, but never a `Dropping=yes` projectile | Where it stands. A trip within 64 leptons of the fuse point moves it onto the target, as described below |
 

@@ -43,19 +43,23 @@
 
 #include "weapon.h"
 
+#include "_map.h"
 #include "_rules.h"
 #include "_weapon.h"
 #include "animtype.h"
 #include "bullettype.h"
+#include "cell.h"
 #include "combat.h"
 #include "findmake.h"
 #include "globals.h"
 #include "incdec.h"
+#include "map.h"
 #include "psystype.h"
 #include "rules.h"
 #include "savestream.h"
 #include "sun.h"
 #include "swizzle.h"
+#include "torpedo.h"
 #include "tracker.h"
 #include "warhead.h"
 
@@ -312,14 +316,21 @@ bool WeaponTypeClass::May_Hit(TargetKindType kind) const
 
 
 /// <summary>
-/// Reports whether this weapon may hit the target's kind and, for an object, whether its warhead
-/// may be fired at the object's armor. A map cell has no armor, so only its kind counts.
+/// Reports whether this weapon may hit the target's kind, whether a Torpedo=yes projectile finds
+/// the target on water and, for an object, whether the warhead may be fired at the object's
+/// armor. A map cell has no armor.
 /// </summary>
-bool WeaponTypeClass::May_Fire_At(AbstractClass const * target) const
+/// <param name="ignore_water">Leave out the water requirement of a Torpedo=yes projectile?</param>
+bool WeaponTypeClass::May_Fire_At(AbstractClass const * target, bool ignore_water) const
 {
 	if (!May_Hit(target->Target_Kind())) return(false);
 
 	ObjectClass const * object = target->As_ObjectClass();
+	if (Bullet->IsTorpedo && !ignore_water) {
+		bool on_bridge = object != NULL && object->IsOnBridge;
+		if (!May_Torpedo_Fire_At(Map[target->Center_Coord()].Land_Type(), on_bridge)) return(false);
+	}
+
 	ObjectTypeClass const * type = object != NULL ? object->Class_Of() : NULL;
 	return(type == NULL || WarheadPtr == NULL || WarheadPtr->May_Fire_At(type->Armor));
 }

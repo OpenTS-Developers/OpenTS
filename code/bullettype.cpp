@@ -93,6 +93,7 @@ BulletTypeClass::BulletTypeClass(char const * name) :
 	IsAntiSurface(),
 	IsAntiSubmerged(false),
 	IsLevel(false),
+	IsTorpedo(false),
 	IsDegenerate(false),
 	IsBouncy(false),
 	IsAnimPalette(false),
@@ -181,6 +182,7 @@ bool BulletTypeClass::Read_INI(CCINIClass const & ini)
 		}
 		IsAntiSubmerged = ini.Get_Bool(Name(), "AS", IsAntiSubmerged);
 		IsLevel = ini.Get_Bool(Name(), "Level", IsLevel);
+		IsTorpedo = ini.Get_Bool(Name(), "Torpedo", IsTorpedo);
 		IsDegenerate = ini.Get_Bool(Name(), "Degenerates", IsDegenerate);
 		IsBouncy = ini.Get_Bool(Name(), "Bouncy", IsBouncy);
 		IsAirburst = ini.Get_Bool(Name(), "Airburst", IsAirburst);
@@ -320,6 +322,7 @@ void BulletTypeClass::Compute_CRC(CRCEngine & crc) const
 	crc(May_Hit(TARGET_KIND_SURFACE));
 	crc(IsAntiSubmerged);
 	crc(IsLevel);
+	crc(IsTorpedo);
 	crc(IsDegenerate);
 	crc(IsBouncy);
 	crc(IsSplits);
@@ -374,6 +377,7 @@ void BulletTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsAntiSurface);
 	stream.Serialize(IsAntiSubmerged);
 	stream.Serialize(IsLevel);
+	stream.Serialize(IsTorpedo);
 	stream.Serialize(IsDegenerate);
 	stream.Serialize(IsBouncy);
 	stream.Serialize(IsAnimPalette);

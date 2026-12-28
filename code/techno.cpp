@@ -549,9 +549,10 @@ int TechnoClass::Weapon_Slot_Count(void) const
 
 /// <summary>
 /// Reports whether the weapon in a slot may hit the target's kind, from its projectile's AA=,
-/// AG=, AN= and AS=, and may be fired at its armor, from the warhead's ForceFire=. The answer
-/// does not depend on range, rearming, facing or anything else that changes from moment to
-/// moment; a slot with no weapon or a NeverUse=yes weapon may hit nothing.
+/// AG=, AN= and AS=, may be fired at its armor, from the warhead's ForceFire=, and finds it on
+/// water when the projectile is Torpedo=yes. The answer does not depend on range, rearming,
+/// facing or anything else that changes from moment to moment; a slot with no weapon or a
+/// NeverUse=yes weapon may hit nothing.
 /// </summary>
 bool TechnoClass::Weapon_May_Hit(AbstractClass const * target, int which) const
 {
@@ -588,10 +589,11 @@ bool TechnoClass::Engages_Without_Firing(AbstractClass const * target) const
 
 
 /// <summary>
-/// Reports whether this object is armed and none of its weapons may hit the target's kind and be
-/// fired at its armor. Such a target is never picked by a scan, given the attack cursor,
-/// retaliated against or kept as a target. The answer is no for an unarmed object and for a
-/// target the object engages without firing. A NeverUse=yes weapon makes the object armed.
+/// Reports whether this object is armed and none of its weapons may hit the target, as
+/// Weapon_May_Hit decides. Such a target is never picked by a scan, except for the whole team as
+/// May_Pick_For_Team allows, given the attack cursor, retaliated against or kept as a target. The
+/// answer is no for an unarmed object and for a target the object engages without firing. A
+/// NeverUse=yes weapon makes the object armed.
 /// </summary>
 bool TechnoClass::May_Never_Hit(AbstractClass const * target) const
 {
@@ -606,6 +608,25 @@ bool TechnoClass::May_Never_Hit(AbstractClass const * target) const
 		}
 	}
 	return(armed);
+}
+
+
+/// <summary>
+/// Reports whether this object may pick, for its whole team, a target that its own weapons may
+/// not hit: only their Torpedo=yes projectiles rule the target out, by requiring water, and
+/// another member engages it.
+/// </summary>
+bool TechnoClass::May_Pick_For_Team(TechnoClass const * target) const
+{
+	if (!Is_Foot() || ((FootClass const *)this)->Team == NULL) return(false);
+
+	for (int which = 0; which < Weapon_Slot_Count(); which++) {
+		WeaponTypeClass const * weapon = Get_Class_Weapon_Data(which)->Weapon;
+		if (weapon != NULL && weapon->May_Fire_At(target, true)) {
+			return(((FootClass const *)this)->Team->Any_Member_Engages(target));
+		}
+	}
+	return(false);
 }
 
 
@@ -2383,7 +2404,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method, int mask, int range, Techno
 	}
 	}
 
-	if (May_Never_Hit(object)) {
+	if (May_Never_Hit(object) && !((method & THREAT_TEAM) && May_Pick_For_Team(object))) {
 		BEnd(BENCH_EVAL_OBJECT);
 		return(false);
 	}

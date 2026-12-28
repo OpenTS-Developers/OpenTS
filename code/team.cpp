@@ -217,6 +217,21 @@ bool TeamClass::Any_Member_May_Retaliate(TechnoClass const * source) const
 
 
 /// <summary>
+/// Reports whether a member in formation has a weapon that may hit the target, or uses the
+/// target without firing at it.
+/// </summary>
+bool TeamClass::Any_Member_Engages(TechnoClass const * target) const
+{
+	for (FootClass const * member = Member; member != NULL; member = member->Member) {
+		if (_Is_It_Playing(member) && (member->Has_Weapon_That_May_Hit(target) || member->Engages_Without_Firing(target))) {
+			return(true);
+		}
+	}
+	return(false);
+}
+
+
+/// <summary>
 /// Keeps a member that cannot hit the team's target within the stray distance of the team's
 /// center, guarding when it is there so that it engages what it can hit. A member that has a
 /// target of its own, or is entering, capturing, sabotaging or deploying to fire or has one of
@@ -2521,7 +2536,7 @@ void TeamClass::TMission_PATROL(TeamMissionClass * mission, bool first_time)
 	if (Frame % int(Rule->PatrolTime * TICKS_PER_MINUTE) == 0) {
 		FootClass * leader = Fetch_A_Leader();
 		if (leader != NULL) {
-			AbstractClass * target = leader->Greatest_Threat(ThreatType(THREAT_NORMAL|THREAT_RANGE), leader->PositionCoord, false);
+			AbstractClass * target = leader->Greatest_Threat(ThreatType(THREAT_NORMAL|THREAT_RANGE|THREAT_TEAM), leader->PositionCoord, false);
 
 			if (target != NULL) {
 				Assign_Mission_Target(target);
@@ -2683,39 +2698,39 @@ void TeamClass::TMission_ATTACK(TeamMissionClass * mission, bool)
 		*/
 		switch (mission->Data.Quarry) {
 			case QUARRY_ANYTHING:
-				Assign_Mission_Target(candidate->Greatest_Threat(THREAT_NORMAL, candidate->PositionCoord, Class->OnlyTargetHouseEnemy));
+				Assign_Mission_Target(candidate->Greatest_Threat(ThreatType(THREAT_NORMAL|THREAT_TEAM), candidate->PositionCoord, Class->OnlyTargetHouseEnemy));
 				break;
 
 			case QUARRY_BUILDINGS:
-				Assign_Mission_Target(candidate->Greatest_Threat(THREAT_BUILDINGS, candidate->PositionCoord, Class->OnlyTargetHouseEnemy));
+				Assign_Mission_Target(candidate->Greatest_Threat(ThreatType(THREAT_BUILDINGS|THREAT_TEAM), candidate->PositionCoord, Class->OnlyTargetHouseEnemy));
 				break;
 
 			case QUARRY_HARVESTERS:
-				Assign_Mission_Target(candidate->Greatest_Threat(THREAT_TIBERIUM, candidate->PositionCoord, Class->OnlyTargetHouseEnemy));
+				Assign_Mission_Target(candidate->Greatest_Threat(ThreatType(THREAT_TIBERIUM|THREAT_TEAM), candidate->PositionCoord, Class->OnlyTargetHouseEnemy));
 				break;
 
 			case QUARRY_INFANTRY:
-				Assign_Mission_Target(candidate->Greatest_Threat(THREAT_INFANTRY, candidate->PositionCoord, Class->OnlyTargetHouseEnemy));
+				Assign_Mission_Target(candidate->Greatest_Threat(ThreatType(THREAT_INFANTRY|THREAT_TEAM), candidate->PositionCoord, Class->OnlyTargetHouseEnemy));
 				break;
 
 			case QUARRY_VEHICLES:
-				Assign_Mission_Target(candidate->Greatest_Threat(THREAT_VEHICLES, candidate->PositionCoord, Class->OnlyTargetHouseEnemy));
+				Assign_Mission_Target(candidate->Greatest_Threat(ThreatType(THREAT_VEHICLES|THREAT_TEAM), candidate->PositionCoord, Class->OnlyTargetHouseEnemy));
 				break;
 
 			case QUARRY_FACTORIES:
-				Assign_Mission_Target(candidate->Greatest_Threat(THREAT_FACTORIES, candidate->PositionCoord, Class->OnlyTargetHouseEnemy));
+				Assign_Mission_Target(candidate->Greatest_Threat(ThreatType(THREAT_FACTORIES|THREAT_TEAM), candidate->PositionCoord, Class->OnlyTargetHouseEnemy));
 				break;
 
 			case QUARRY_DEFENSE:
-				Assign_Mission_Target(candidate->Greatest_Threat(THREAT_BASE_DEFENSE, candidate->PositionCoord, Class->OnlyTargetHouseEnemy));
+				Assign_Mission_Target(candidate->Greatest_Threat(ThreatType(THREAT_BASE_DEFENSE|THREAT_TEAM), candidate->PositionCoord, Class->OnlyTargetHouseEnemy));
 				break;
 
 			case QUARRY_THREAT:
-				Assign_Mission_Target(candidate->Greatest_Threat(THREAT_NORMAL, candidate->PositionCoord, Class->OnlyTargetHouseEnemy));
+				Assign_Mission_Target(candidate->Greatest_Threat(ThreatType(THREAT_NORMAL|THREAT_TEAM), candidate->PositionCoord, Class->OnlyTargetHouseEnemy));
 				break;
 
 			case QUARRY_POWER:
-				Assign_Mission_Target(candidate->Greatest_Threat(THREAT_POWER, candidate->PositionCoord, Class->OnlyTargetHouseEnemy));
+				Assign_Mission_Target(candidate->Greatest_Threat(ThreatType(THREAT_POWER|THREAT_TEAM), candidate->PositionCoord, Class->OnlyTargetHouseEnemy));
 				break;
 
 			default:

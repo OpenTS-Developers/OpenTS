@@ -87,6 +87,8 @@ class BulletClass : public ObjectClass
 
 		void Set_Bullet_Data(BulletTypeClass const *type, AbstractClass *target, TechnoClass *payback, int strength, WarheadTypeClass const *warhead, int max_speed, int range, bool bright);
 		bool Is_Forced_To_Explode(Coord & coord) const;
+		bool Is_Torpedo_Stopped(Coord & coord) const;
+		TechnoClass * Torpedo_Obstacle(CellClass const & cell) const;
 		void Bullet_Explodes(bool forced);
 		virtual int Shape_Number(void) const;
 		virtual LayerType In_Which_Layer(void) const override;
