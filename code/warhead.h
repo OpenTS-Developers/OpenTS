@@ -85,6 +85,8 @@ class WarheadTypeClass : public AbstractTypeClass
 		bool May_Acquire(ArmorType armor) const;
 		bool May_Retaliate_Against(ArmorType armor) const;
 
+		bool Uses_Cell_Spread(void) const {return(CellSpread >= 0.0);}
+
 		// Should infantry with this as the primary warhead look only for infantry to attack?
 		bool Is_Organic(void) const;
 
@@ -141,6 +143,13 @@ class WarheadTypeClass : public AbstractTypeClass
 		**	the further the distance from the source of the damage.
 		*/
 		int SpreadFactor;
+
+		// The blast radius in cells. When it is zero or more, the damage falls evenly from the impact to
+		// PercentAtMax at the radius, and SpreadFactor does not thin it.
+		double CellSpread;
+
+		// The fraction of the damage left at the CellSpread radius.
+		double PercentAtMax;
 
 		/*
 		 * This is how long, expressed in game frames, an infantryman caught by a "webby"

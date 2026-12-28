@@ -13,6 +13,7 @@ keys:
   - BridgeStrength
   - Bright
   - BuildingModifier
+  - CellSpread
   - ChainReaction
   - CollapseChance
   - Conventional
@@ -40,6 +41,7 @@ keys:
   - MinDamage
   - Modifier
   - Particle
+  - PercentAtMax
   - ProneDamage
   - Rocker
   - Sparky
@@ -108,7 +110,7 @@ A blast first collects its full list of candidates, and only then damages any of
 
 ### The nine cells
 
-The cell sweep collects everything standing in the blast's cell and the eight cells around it: structures, vehicles, infantry, landed aircraft and trees. It never reaches further than one cell from the blast's cell, whatever `Spread` says.
+The cell sweep collects everything standing in the blast's cell and the eight cells around it: structures, vehicles, infantry, landed aircraft and trees. It never reaches further than one cell from the blast's cell, whatever `Spread` says. A warhead with [`CellSpread`](/keys/cellspread/) sweeps [its own radius](#blasts-with-a-radius-in-cells) instead.
 
 The cell sweep leaves out two kinds of candidate:
 
@@ -143,7 +145,7 @@ Each candidate is then tested in the order below. It is damaged only if it meets
 - it is not a structure whose type is [`InvisibleInGame=yes`](/keys/invisibleingame/);
 - its strength is above zero;
 - it is placed on the map and not in [limbo](/glossary/#limbo);
-- it is less than one and a half cells from the blast, measured as [the distance section](#how-distance-thins-the-damage) describes;
+- it is less than one and a half cells from the blast, measured as [the distance section](#how-distance-thins-the-damage) describes, or within the [`CellSpread` radius](#blasts-with-a-radius-in-cells) if the warhead has one;
 - **any of:**
   - the warhead is not the one [`IonStormWarhead`](/keys/ionstormwarhead/) names;
   - the candidate is not an infantryman, vehicle or aircraft;
@@ -162,8 +164,8 @@ Every candidate receives the same raw figure and then reduces it separately, so 
 6. **Type immunity.** An object whose type is [`TypeImmune=yes`](/keys/typeimmune/) takes no damage from a credited attacker of the same type owned by the same house.
 7. **Object immunity.** An object whose type is [`Immune=yes`](/keys/immune/#scope-aircrafttype) takes no damage. Neither does an object already at zero strength.
 8. **Armor table.** The figure is multiplied by the warhead's [`Verses`](/keys/verses/) entry for the target's [`Armor=`](/keys/armor/#scope-aircrafttype) class, then by its [modifier for the kind of object](#modifiers-by-kind-of-object), and rounded down once. A class the warhead gives no entry uses its [`BaseArmor`](/keys/basearmor/) or [`Modifier`](/keys/modifier/). A result of zero becomes one point, unless [`MinDamage`](/keys/mindamage/) is `0` or less, when it stays zero.
-9. **Distance.** The result is divided by the number of distance steps between the blast and the target, as [the next section](#how-distance-thins-the-damage) explains.
-10. **`MinDamage` floor.** When the target is fewer than four distance steps away, the result is raised to at least [`MinDamage`](/keys/mindamage/).
+9. **Distance.** The result is divided by the number of distance steps between the blast and the target, as [How distance thins the damage](#how-distance-thins-the-damage) explains. A warhead with `CellSpread` [thins the damage evenly](#blasts-with-a-radius-in-cells) instead.
+10. **`MinDamage` floor.** When the target is fewer than four distance steps away, the result is raised to at least [`MinDamage`](/keys/mindamage/). With `CellSpread`, this applies at every distance.
 11. **`MaxDamage` ceiling.** The result is capped at [`MaxDamage`](/keys/maxdamage/). The cap applies to each object separately, not to the blast as a whole.
 12. **Strength lost.** The result is taken off the target's strength, but never more than the strength it had. A killing blow therefore counts only the strength the target had left.
 
@@ -231,6 +233,41 @@ At the default `Spread=1`, damage halves 6 leptons from the impact, about a fort
 At `Spread=0` the distance is divided by two instead of by three times `Spread`, so damage thins one and a half times as fast as at `Spread=1`. A negative `Spread` does turn thinning off. Every target within the blast's reach takes the full armor-adjusted figure, raised to `MinDamage` if it is lower.
 :::
 
+### Blasts with a radius in cells
+
+A warhead with [`CellSpread`](/keys/cellspread/) at `0` or more replaces the one-and-a-half-cell reach and the distance steps with a radius and an even falloff. The share of the damage left at a target is:
+
+`PercentAtMax + (100% − PercentAtMax) × (radius − distance) ÷ radius`
+
+The share is `100%` at the impact and [`PercentAtMax`](/keys/percentatmax/) at the edge. A target exactly at the edge is still hit. The radius is converted to leptons and rounded down. The damage is multiplied by the share, the `Verses` entry and the modifier for the kind of object, then rounded down once and raised to the `MinDamage` floor.
+
+With `CellSpread=2` and `PercentAtMax=50%`, a blast of 200 points against a target with a `Verses` entry of `100%` deals:
+
+| Distance | Damage |
+| --- | --- |
+| Direct hit | 200 |
+| Half a cell | 175 |
+| One cell | 150 |
+| Two cells | 100 |
+| More than two cells | 0 |
+
+Distance is measured to these points:
+
+- **Structures:** the center of the nearest cell the structure occupies. A blast in any of its cells is a direct hit, even if another object stands there.
+- **Aircraft:** its true position. The distance is not halved.
+- **Everything else:** its own position, as for other blasts.
+
+A height difference of less than one terrain level is still ignored.
+
+The rest of the blast differs in these ways:
+
+- The cell sweep covers every cell the radius can touch. The rule for [objects on and under bridges](#the-nine-cells) still depends only on the blast's cell.
+- A blast above the ground reaches flying objects anywhere in the radius, but never the object credited with the blast. A blast at ground level still does not reach them.
+- A veinhole monster is hit when its own cell is in the radius, not only when the blast is centered on it.
+- Walls and Tiberium are hit in [every cell in the radius](#what-one-blast-does-besides-damage).
+
+[Healing](#healing) still reaches only 8 leptons. In a [wide-area blast](#the-wide-area-blast), the blast of every cell uses the radius, so the total damage climbs quickly as `CellSpread` grows.
+
 ### Damage from an allied source
 
 With [`AffectsAllies=no`](/keys/affectsallies/), a hit cannot change the strength of a structure, vehicle, infantryman or aircraft owned by the source's house or a house it considers an ally. The source is the object credited with the hit, such as the firer. If GDI alone declares an alliance with Nod, GDI's warhead spares Nod and Nod's warhead can still damage GDI.
@@ -249,11 +286,14 @@ A weapon with a negative [`Damage=`](/keys/damage/#scope-weapontype) heals. A he
 
 No trigger event springs from a heal, and the healed object does not fire back at the healer.
 
-A healing blast clears every [limpet](/keys/limpetfactor/) mark from each vehicle, infantryman, aircraft or structure it reaches within one and a half cells, provided the target passes the alliance filter. The marks clear before the 8-lepton and immunity tests.
+A healing blast clears every [limpet](/keys/limpetfactor/) mark from each vehicle, infantryman, aircraft or structure it reaches within one and a half cells, or within the [`CellSpread` radius](#blasts-with-a-radius-in-cells) if the warhead has one, provided the target passes the alliance filter. The marks clear before the 8-lepton and immunity tests.
 
 ## What one blast does besides damage
 
 After it damages objects, a blast acts on the ground in the order below. Every threshold below is compared with the blast's raw figure, not with the damage any object took. Armor and distance therefore never decide whether those effects happen.
+
+With [`CellSpread`](/keys/cellspread/), steps 2 and 3 apply to every cell whose center is within the radius of the center of the blast's cell, each with the full raw figure. Height counts, so an explosion high in the air may reach no cell at all. Every other step keeps the area it names.
+
 
 1. [`Rocker=yes`](/keys/rocker/) rocks every object drawn as a voxel in the seven-by-seven block of cells around the blast, when the raw figure is above 30. No setting changes that threshold.
 2. A Tiberium overlay in the blast's cell that sets [`ChainReaction=yes`](/keys/chainreaction/) may chain-react when the warhead is [`Tiberium=yes`](/keys/tiberium/#scope-warheadtype). The same hit takes a tenth of the raw figure off that cell's Tiberium. A chain-reactive overlay that is not Tiberium does not react on the flag alone, as the `ChainReaction` page explains. Several blasts the engine raises itself, including the blasts of a chain reaction, skip this step.

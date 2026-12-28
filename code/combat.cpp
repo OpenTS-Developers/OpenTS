@@ -48,6 +48,7 @@
 #include "builtype.h"
 #include "ccrand.h"
 #include "cell.h"
+#include "cellspread.h"
 #include "detmath.h"
 #include "globals.h"
 #include "incdec.h"
@@ -124,6 +125,13 @@ int Modify_Damage(int damage, WarheadTypeClass const * warhead, ObjectClass cons
 	}
 
 	int min_damage = warhead->MinDamage >= 0 ? warhead->MinDamage : Rule->MinDamage;
+
+	if (warhead->Uses_Cell_Spread()) {
+		double falloff = Cell_Spread_Falloff(Cell_Spread_Range(warhead->CellSpread), distance, warhead->PercentAtMax);
+		damage = damage * falloff * warhead->Modifier_Against(target.Class_Of()->Armor) * warhead->Kind_Modifier(target.RTTI);
+		return(std::min(std::max(damage, min_damage), Rule->MaxDamage));
+	}
+
 	// Combining the two modifiers first would lose a point to rounding more often.
 	int modified = damage * warhead->Modifier_Against(target.Class_Of()->Armor) * warhead->Kind_Modifier(target.RTTI);
 	damage = (min_damage > 0) ? 1 : 0;
@@ -243,6 +251,104 @@ inline static int Explosion_Distance(Coord const & coord1, Coord const & coord2)
 }
 
 
+/// <summary>
+/// Determines how far a building is from an explosion whose warhead uses CellSpread.
+/// </summary>
+/// <returns>Returns with the distance to the center of the nearest cell the building occupies, or
+/// zero when the explosion is in one of those cells.</returns>
+static int Building_Explosion_Distance(Coord const & coord, BuildingClass const & building)
+{
+	int height = building.PositionCoord.Z;
+	int distance = Nearest_Occupied_Distance(coord.As_Cell(), building.PositionCell, building.Occupy_List(), [&](Cell const & cell) {
+		return(Explosion_Distance(coord, cell.As_Coord(height)));
+	});
+	return(distance != INT_MAX ? distance : Explosion_Distance(coord, building.Target_Coord()));
+}
+
+
+/// <summary>
+/// Determines if an explosion above the ground collects an object from the lists of flying objects.
+/// </summary>
+/// <param name="range">The reach in leptons of a warhead that uses CellSpread.</param>
+static bool Is_In_Airborne_Reach(Coord const & coord, ObjectClass const * object, TechnoClass const * source, WarheadTypeClass const * warhead, int range)
+{
+	if (warhead->Uses_Cell_Spread()) {
+		return(object != source && Is_In_Cell_Spread(Explosion_Distance(coord, object->Target_Coord()), range));
+	}
+	return(coord.Distance_To(object->PositionCoord) < CELL_LEPTON_W);
+}
+
+
+static void Collect_Cell_Objects(CellClass const & cell, bool bridge, TechnoClass const * source, DynamicVectorClass<ObjectClass *> & objects)
+{
+	/*
+	**	Add all objects in this cell to the list of objects to possibly apply
+	**	damage to. The list stops building when the object pointer list becomes
+	**	full.  Do not include overlapping objects; selection state can affect
+	**	the overlappers, and this causes multiplayer games to go out of sync.
+	*/
+	ObjectClass * object = cell.Cell_Occupier(bridge);
+	while (object) {
+		if (object != source) {
+			if (object->RTTI != RTTI_UNIT || !Scen->Special.IsHarvesterImmune || !Rule->HarvesterUnit.Is_In_List((UnitTypeClass *)object->Class_Of())) {
+				objects.Delete(object);
+				objects.Add(object);
+			}
+		}
+		object = object->Next;
+	}
+}
+
+
+/// <summary>
+/// Calls the function with every map cell up to the given number of cells from the center, row by row.
+/// </summary>
+template<typename Function>
+static void For_Each_Cell_Around(Cell const & center, int reach, Function function)
+{
+	int right = std::min(center.X + reach, MAP_CELL_W - 1);
+	int bottom = std::min(center.Y + reach, MAP_CELL_H - 1);
+
+	for (int y = std::max(center.Y - reach, 0); y <= bottom; y++) {
+		for (int x = std::max(center.X - reach, 0); x <= right; x++) {
+			Cell cell(x, y);
+			if (Map.Is_Valid(cell)) {
+				function(Map[cell]);
+			}
+		}
+	}
+}
+
+
+/// <summary>
+/// Applies an explosion to the Tiberium or wall in one cell.
+/// </summary>
+static void Damage_Overlay(Cell const & cell, int strength, WarheadTypeClass const * warhead, bool dochainreaction)
+{
+	/*
+	**	If there is a wall present at this location, it may be destroyed. Check to
+	**	make sure that the warhead is of the kind that can destroy walls.
+	*/
+	CellClass * cellptr = &Map[cell];
+	if (cellptr->Overlay != OVERLAY_NONE) {
+		OverlayTypeClass const * optr = OverlayTypes[cellptr->Overlay];
+
+		if (optr->IsChainReaction && (!optr->IsTiberium || warhead->IsTiberiumDestroyer) && dochainreaction) {
+			Chain_Reaction_Damage(cell);
+			cellptr->Reduce_Tiberium(strength / 10);
+		}
+
+		if (optr->IsWall && (warhead->IsWallDestroyer || (warhead->IsWoodDestroyer && optr->Armor == ARMOR_WOOD))) {
+			cellptr->Reduce_Wall(strength);
+		}
+
+		if (cellptr->Overlay == OVERLAY_NONE) {
+			TechnoClass::Remove_Target(cellptr);
+		}
+	}
+}
+
+
 /***********************************************************************************************
  * Explosion_Damage -- Inflict an explosion damage affect.                                     *
  *                                                                                             *
@@ -285,7 +391,8 @@ void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, W
 
 	if (!strength && !warhead->IsWebby) return;
 
-	range = CELL_LEPTON_W + (CELL_LEPTON_W >> 1);
+	bool cellspread = warhead->Uses_Cell_Spread();
+	range = cellspread ? Cell_Spread_Range(warhead->CellSpread) : CELL_LEPTON_W + (CELL_LEPTON_W >> 1);
 	cell = coord.As_Cell();
 
 	CellClass * cellptr = &Map[cell];
@@ -298,8 +405,7 @@ void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, W
 
 			if (aircraft->IsActive) {
 				if (aircraft->IsDown && aircraft->Strength > 0) {
-					distance = coord.Distance_To(aircraft->PositionCoord);
-					if (distance < CELL_LEPTON_W) {
+					if (Is_In_Airborne_Reach(coord, aircraft, source, warhead, range)) {
 						objects.Delete(aircraft);
 						objects.Add(aircraft);
 					}
@@ -312,8 +418,7 @@ void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, W
 
 			if (infantry->IsActive && infantry->Class->IsJumpJet) {
 				if (infantry->IsDown && infantry->Strength > 0) {
-					distance = coord.Distance_To(infantry->PositionCoord);
-					if (distance < CELL_LEPTON_W) {
+					if (Is_In_Airborne_Reach(coord, infantry, source, warhead, range)) {
 						objects.Delete(infantry);
 						objects.Add(infantry);
 					}
@@ -326,8 +431,7 @@ void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, W
 
 			if (unit->IsActive && unit->Class->IsJellyfish) {
 				if (unit->IsDown && unit->Strength > 0) {
-					distance = coord.Distance_To(unit->PositionCoord);
-					if (distance < CELL_LEPTON_W) {
+					if (Is_In_Airborne_Reach(coord, unit, source, warhead, range)) {
 						objects.Delete(unit);
 						objects.Add(unit);
 					}
@@ -352,7 +456,20 @@ void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, W
 	**	assessed upon them. The units can be lifted from
 	**	the cell data directly.
 	*/
-	for (FacingType i = FACING_NONE; i < FACING_COUNT; i++) {
+	if (cellspread) {
+		For_Each_Cell_Around(cell, Cell_Spread_Reach(range), [&](CellClass & near_cell) {
+			Collect_Cell_Objects(near_cell, isbridge, source, objects);
+
+			if (near_cell.Overlay != OVERLAY_NONE && OverlayTypes[near_cell.Overlay]->IsVeinholeMonster) {
+				VeinholeMonsterClass * veinhole = VeinholeMonsterClass::Get_Monster_At(near_cell.CellID);
+				if (veinhole != NULL) {
+					objects.Delete(veinhole);
+					objects.Add(veinhole);
+				}
+			}
+		});
+	}
+	for (FacingType i = FACING_NONE; i < FACING_COUNT && !cellspread; i++) {
 
 		/*
 		**	Fetch a pointer to the cell to examine. This is either
@@ -363,22 +480,7 @@ void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, W
 			cptr = &Map[cell].Adjacent_Cell(i);
 		}
 
-		/*
-		**	Add all objects in this cell to the list of objects to possibly apply
-		**	damage to. The list stops building when the object pointer list becomes
-		**	full.  Do not include overlapping objects; selection state can affect
-		**	the overlappers, and this causes multiplayer games to go out of sync.
-		*/
-		object = cptr->Cell_Occupier(isbridge);
-		while (object) {
-			if (object != source) {
-				if (object->RTTI != RTTI_UNIT || !Scen->Special.IsHarvesterImmune || !Rule->HarvesterUnit.Is_In_List((UnitTypeClass *)object->Class_Of())) {
-					objects.Delete(object);
-					objects.Add(object);
-				}
-			}
-			object = object->Next;
-		}
+		Collect_Cell_Objects(*cptr, isbridge, source, objects);
 
 		if (cptr->Overlay != OVERLAY_NONE) {
 			if (OverlayTypes[cptr->Overlay]->IsVeinholeMonster) {
@@ -402,13 +504,15 @@ void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, W
 		if (object->IsActive && (object->RTTI != RTTI_BUILDING || !((BuildingClass *)object)->Class->IsInvisibleInGame)) {
 			if (object->RTTI == RTTI_BUILDING && impacto == object) {
 				distance = 0;
+			} else if (cellspread && object->RTTI == RTTI_BUILDING) {
+				distance = Building_Explosion_Distance(coord, *(BuildingClass *)object);
 			} else {
 				distance = Explosion_Distance(coord, object->Target_Coord());
-				if (object->RTTI == RTTI_AIRCRAFT) {
+				if (object->RTTI == RTTI_AIRCRAFT && !cellspread) {
 					distance /= 2;
 				}
 			}
-			if (object->Strength > 0 && object->IsDown && !object->IsInLimbo && distance < range) {
+			if (object->Strength > 0 && object->IsDown && !object->IsInLimbo && (cellspread ? Is_In_Cell_Spread(distance, range) : distance < range)) {
 				int damage = strength;
 				if (warhead != Rule->IonStormWarhead || !object->Is_Foot() || ((FootClass *)object)->Team == NULL || !((FootClass *)object)->Team->Class->IsIonImmune) {
 					object->Take_Damage(damage, distance, warhead, source);
@@ -445,26 +549,15 @@ void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, W
 		}
 	}
 
-	/*
-	**	If there is a wall present at this location, it may be destroyed. Check to
-	**	make sure that the warhead is of the kind that can destroy walls.
-	*/
-	cellptr = &Map[cell];
-	if (cellptr->Overlay != OVERLAY_NONE) {
-		OverlayTypeClass const * optr = OverlayTypes[cellptr->Overlay];
-
-		if (optr->IsChainReaction && (!optr->IsTiberium || warhead->IsTiberiumDestroyer) && dochainreaction) {
-			Chain_Reaction_Damage(cell);
-			cellptr->Reduce_Tiberium(strength / 10);
-		}
-
-		if (optr->IsWall && (warhead->IsWallDestroyer || (warhead->IsWoodDestroyer && optr->Armor == ARMOR_WOOD))) {
-			cellptr->Reduce_Wall(strength);
-		}
-
-		if (cellptr->Overlay == OVERLAY_NONE) {
-			TechnoClass::Remove_Target(cellptr);
-		}
+	if (cellspread) {
+		Coord center = cell.As_Coord(coord.Z);
+		For_Each_Cell_Around(cell, Cell_Spread_Reach(range), [&](CellClass & near_cell) {
+			if (Is_In_Cell_Spread(Explosion_Distance(center, near_cell.Cell_Coord()), range)) {
+				Damage_Overlay(near_cell.CellID, strength, warhead, dochainreaction);
+			}
+		});
+	} else {
+		Damage_Overlay(cell, strength, warhead, dochainreaction);
 	}
 
 	/*

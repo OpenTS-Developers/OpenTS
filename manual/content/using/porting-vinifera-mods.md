@@ -20,6 +20,7 @@ source_files:
   - code/weapon.cpp
   - code/warhead.cpp
   - code/bullet.cpp
+  - code/combat.cpp
 related:
   - type: using
     id: configuration-files
@@ -58,6 +59,7 @@ The tables list features that OpenTS implements differently from Vinifera or wil
 | `ForceFire=no` for an armor class, with `PassiveAcquire` or `Retaliate` at `yes` | No edit needed. In OpenTS, a weapon that [may not fire](/keys/forcefire/#scope-warheadtype) at a class is also never used to pick or answer it. |
 | `PassiveAcquire=no` on the warhead of only one of an object's two weapons | Check the result. OpenTS follows the [weapon the object would use](/keys/passiveacquire/#scope-warheadtype) in every scan, while Vinifera's main scan checks the primary weapon. |
 | `InfantryModifier`, `VehicleModifier`, `AircraftModifier` or `BuildingModifier` on a warhead | Check how armed objects behave. Vinifera uses these keys for damage and to choose between two weapons. OpenTS also uses them to choose targets and rate the computer's base defenses, and an object whose weapon has `0%` against its attacker does not retaliate. Damage can also differ by a point, because OpenTS rounds once after [both multipliers](/systems/warheads/#modifiers-by-kind-of-object), while Vinifera rounds after each. |
+| `CellSpread` on a warhead used against flying aircraft | Raise `CellSpread` or the damage if those hits should stay as strong. Vinifera counts a flying aircraft at half its distance from the blast, while OpenTS uses [the full distance](/systems/warheads/#blasts-with-a-radius-in-cells). Damage to any target can also differ by a point, because OpenTS rounds once at the end. |
 | `Suicide=yes` on a weapon | Give the firer's type [`Explodes=yes`](/keys/explodes/#scope-aircrafttype), and the weapon a `Range` inside the blast's radius, if the firer should still damage its target. Vinifera fires the weapon as the firer dies, so the shot deals the weapon's damage. OpenTS destroys the firer without firing, so only its death blast can damage anything, at a strength set by the firer's type. See [`Suicide`](/keys/suicide/#scope-weapontype). |
 | `DecloakToFire=no` on an infantry, vehicle, aircraft or structure type | Move it to the section of each weapon the type should fire while hidden. OpenTS reads [`DecloakToFire`](/keys/decloaktofire/) on weapons, as Red Alert 2 does, and ignores it on a type. |
 

@@ -259,7 +259,7 @@ Infantry take damage each time they finish moving into a Tiberium cell. The dama
 
 Infantry whose type sets [`TiberiumProof=yes`](/keys/tiberiumproof/), or that have the [`TIBERIUM_PROOF`](/systems/veterancy/#abilities) veteran ability, take none. When the scenario sets [`TiberiumDeathToVisceroid=yes`](/keys/tiberiumdeathtovisceroid/), infantry killed this way leave a small visceroid owned by the Neutral house, unless a vehicle stands in the cell.
 
-An overlay with [`ChainReaction=yes`](/keys/chainreaction/) lets explosions set off the Tiberium in its cell. For a Tiberium overlay, the explosion's warhead must set [`Tiberium=yes`](/keys/tiberium/#scope-warheadtype). A sonic wave sets the cell off without that warhead test.
+An overlay with [`ChainReaction=yes`](/keys/chainreaction/) lets explosions set off the Tiberium in its cell. For a Tiberium overlay, the explosion's warhead must set [`Tiberium=yes`](/keys/tiberium/#scope-warheadtype). An explosion whose warhead has [`CellSpread`](/keys/cellspread/) does this in every cell of its radius. A sonic wave sets the cell off without the warhead test.
 
 A cell detonates only at stage 2 or higher, with a chance of 5% per stage. The detonation removes half the cell's stages, rounded down. It deals that many stages multiplied by `Power` as damage, through the [`C4Warhead`](/keys/c4warhead/).
 

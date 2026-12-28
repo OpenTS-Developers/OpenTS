@@ -84,7 +84,7 @@ A change of state waits until the monster's current animation reaches a point wh
 Players can attack the monster by clicking it. Vehicles, infantry and aircraft ordered to attack its cell also attack the monster itself. A building given that order fires at the ground in the cell instead.
 
 :::caution[Splash damage reaches the monster only in its own cell]
-An explosion damages the monster only when it is centered on the monster's cell, and only if the `VEINHOLE` overlay sets [`IsVeinholeMonster=yes`](/keys/isveinholemonster/), as the shipped one does. An explosion in a neighboring cell still damages other objects in the monster's cell, but not the monster.
+An explosion damages the monster only when it is centered on the monster's cell, or when the warhead's [`CellSpread`](/keys/cellspread/) radius reaches that cell, and only if the `VEINHOLE` overlay sets [`IsVeinholeMonster=yes`](/keys/isveinholemonster/), as the shipped one does. Without `CellSpread`, an explosion in a neighboring cell still damages other objects in the monster's cell, but not the monster.
 :::
 
 A destroyed monster plays its dying animation and then turns its pit into part of the field. Its own cell and the four cells beside it take vein overlay, and the four diagonal cells lose their overlay. Veins are then placed across the five-by-five block wherever the ground accepts them, which leaves the pit's corner slopes bare.

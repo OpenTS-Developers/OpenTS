@@ -177,7 +177,7 @@ Five sources damage walls. The table gives the damage each one passes to this te
 
 | Source | Damage applied |
 | --- | --- |
-| An explosion in the cell whose warhead is [`Wall=yes`](/keys/wall/#scope-warheadtype), or [`Wood=yes`](/keys/wood/) against an overlay with wood armor | The explosion's damage |
+| An explosion in the cell, or whose [`CellSpread`](/keys/cellspread/) radius covers it, when its warhead is [`Wall=yes`](/keys/wall/#scope-warheadtype), or [`Wood=yes`](/keys/wood/) against an overlay with wood armor | The explosion's damage |
 | A sonic wave from an [`IsSonic=yes`](/keys/issonic/) weapon passing over the cell, whatever its warhead | The [`AmbientDamage`](/keys/ambientdamage/) of the firing object's primary weapon |
 | A crusher vehicle driving onto a [`Crushable=yes`](/keys/crushable/#scope-aircrafttype) wall | `-1`, which removes the segment outright |
 | The cascade described below, against each neighbor at stage zero | `200` |

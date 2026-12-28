@@ -128,7 +128,7 @@ Give [`C4Warhead`](/keys/c4warhead/) at least one `AnimList` animation. If it is
 :::
 
 :::caution[A blocked touchdown destroys the passenger]
-If the passenger cannot be placed where the pod lands, it is destroyed. The landing point takes an explosion of 100 damage with [`C4Warhead`](/keys/c4warhead/), with the passenger as the attacker. The explosion can damage objects within 1.5 cells, and the actual loss depends on distance, armor, and the warhead. The warhead's clear-ground animation plays, but the `DropPod` landing animation does not.
+If the passenger cannot be placed where the pod lands, it is destroyed. The landing point takes an explosion of 100 damage with [`C4Warhead`](/keys/c4warhead/), with the passenger as the attacker. The explosion can damage objects within 1.5 cells, or within the warhead's [`CellSpread`](/keys/cellspread/) radius if it has one, and the actual loss depends on distance, armor, and the warhead. The warhead's clear-ground animation plays, but the `DropPod` landing animation does not.
 :::
 
 :::caution[Preserve the exact key spelling]

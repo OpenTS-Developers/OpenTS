@@ -8,7 +8,7 @@ when_omitted:
   value: "1"
 ---
 
-`MinDamage` sets the floor for unforced hits fewer than four distance steps from the impact. A warhead with a nonnegative [`MinDamage`](/keys/mindamage/#scope-warheadtype) uses its own floor. [`MaxDamage`](/keys/maxdamage/) can cap the result below the floor.
+`MinDamage` sets the floor for unforced hits fewer than four distance steps from the impact, and for every such hit from a warhead with [`CellSpread`](/keys/cellspread/). A warhead with a nonnegative [`MinDamage`](/keys/mindamage/#scope-warheadtype) uses its own floor. [`MaxDamage`](/keys/maxdamage/) can cap the result below the floor.
 
 See [What the target loses](/systems/warheads/#what-the-target-loses) for the order of the armor adjustment, distance thinning, and damage limits.
 

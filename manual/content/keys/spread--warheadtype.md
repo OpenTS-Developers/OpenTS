@@ -12,6 +12,8 @@ when_omitted:
 
 `Spread` does not set how far a blast reaches. An ordinary blast damages objects within a cell and a half of the impact whatever this value is. [How distance thins the damage](/systems/warheads/#how-distance-thins-the-damage) gives the distances at which damage drops for a given `Spread`.
 
+A warhead with [`CellSpread`](/keys/cellspread/) at `0` or more ignores `Spread` when it deals blast damage. Set `CellSpread` to choose the radius of a blast.
+
 An [`EMEffect=yes`](/keys/emeffect/) warhead also uses this value as [the pulse radius in cells](/systems/emp-pulse/#firing-a-pulse), so a pulse's reach and its damage falloff cannot be set separately.
 
 ```ini title="rules.ini"
