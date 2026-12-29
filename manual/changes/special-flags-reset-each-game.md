@@ -1,5 +1,5 @@
 ---
-title: Start each game's special options from their defaults
+title: Fix bridge, Tiberium and harvester options carrying over to later games
 category: fix
 release: 0.3.0
 targets:
@@ -20,4 +20,4 @@ credit:
 - ZivDero
 ---
 
-Some game options stayed as an earlier game had left them until the game was restarted. One skirmish with bridge destruction off kept bridges indestructible in every later skirmish, a skirmish after a network game used fast Tiberium growth and that game's harvester truce, and a campaign mission that left a `[SpecialFlags]` entry out kept the previous mission's value. Each game now starts these options from their defaults.
+Some options of a game were still active in the next ones, until the game was restarted. After one skirmish in which bridges couldn't be destroyed, for example, they couldn't be destroyed in any later skirmish. A skirmish after a multiplayer match had fast Tiberium growth and the harvester truce setting of this match. A mission without one of the settings in `[SpecialFlags]`, such as [`DestroyableBridges`](/keys/destroyablebridges/), used the value from the previous mission. Now each game starts with the defaults.

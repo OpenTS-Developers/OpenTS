@@ -1,5 +1,5 @@
 ---
-title: Send unloaded passengers one cell clear of the transport
+title: Fix unloaded passengers blocking the exit for the next one
 category: fix
 release: 0.2.0
 targets:
@@ -10,4 +10,6 @@ credit:
 - ZivDero
 ---
 
-A passenger unloading from a vehicle transport used to stop in the cell next to the transport. It now prefers an exit cell whose next cell outward is also open, and moves on into that cell so the exit stays free for the passenger after it; with no such exit it still stops next to the transport. Builds on either side of this change place passengers differently and desynchronize in a network game or replay.
+Passengers that got out of a vehicle stopped in the cell next to it. Now they move on by one more cell, so that the next one can get out. The vehicle prefers a side where both cells are free. If there is none, the passengers still stop next to it.
+
+Versions with and without this change place passengers differently. Together in one network game, they go out of sync, and recordings from one don't play correctly in the other.

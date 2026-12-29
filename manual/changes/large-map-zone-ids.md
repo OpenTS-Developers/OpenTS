@@ -1,5 +1,5 @@
 ---
-title: Carry zone and subzone ids on large maps
+title: Fix pathfinding crashes on large maps, on very long routes and near the map edge
 category: fix
 release: 0.2.0
 targets:
@@ -12,4 +12,8 @@ targets:
 credit: [ZivDero]
 ---
 
-Route search no longer reads or writes outside its tables, which could corrupt memory or crash the game. A map with more than 32767 subzones, the blocks of connected cells the route search plans across, no longer produces negative table positions. A terrain change near the bottom or right edge of the playfield no longer writes past the end of the zone tables. A route longer than 2000 cells is no longer built; it used to be written past the end of the unit's move list.
+The [pathfinding](/systems/movement-and-terrain/#finding-a-way) could damage the memory of the game or crash it in these cases:
+
+- on a map that it divides into more than 32,767 areas of connected cells
+- when the terrain changed near the bottom or right edge of the playfield
+- when a route was longer than 2,000 cells. The game no longer creates such a route

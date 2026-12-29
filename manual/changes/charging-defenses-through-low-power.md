@@ -1,5 +1,5 @@
 ---
-title: Keep charging defenses working through low power
+title: Charging defenses that don't use power now fire during low power
 category: balance
 release: 0.2.0
 targets:
@@ -12,6 +12,8 @@ targets:
 credit: [ZivDero, dkeeton]
 ---
 
-A structure whose primary weapon has `Charges=yes` now charges and fires while its house is short of power, unless its type is `Powered=yes` and draws power. In the stock rules this lets Cabal's `AAOB` and `CROB` obelisks keep firing. A structure of that kind, such as the Obelisk of Light, keeps a charge it already holds and can fire it once power returns.
+Buildings whose primary weapon has [`Charges=yes`](/keys/charges/) couldn't charge during low power. Now only [`Powered=yes`](/keys/powered/) stops them, if they also use power. With the original rules, this means that CABAL's obelisks `AAOB` and `CROB` can now fire during low power, but the Obelisk of Light still can't.
+
+A building with `Powered=yes` and [`TogglePower=no`](/keys/togglepower/) can't fire during low power either if it uses power, but it no longer loses a finished charge as long as it has a target. It can fire as soon as there is enough power again.
 
 dkeeton is credited for the ts-patches change this follows.

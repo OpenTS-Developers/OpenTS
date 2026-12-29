@@ -1,5 +1,5 @@
 ---
-title: Recount superweapons safely while a scenario is cleared
+title: Fix a possible crash when a map is loaded while the old one still has superweapons
 category: fix
 release: 0.1.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero, Rampastring]
 ---
 
-Loading a scenario clears the one in play, and each house now finishes updating its superweapons after the local player has been removed. Structures are deleted after that, and their removal can suspend or restore a powered superweapon. The availability update still runs, but targeting-mode and sidebar work is skipped until there is a local player again.
+When a map is loaded, the game removes all buildings of the old one, and this can stop or continue the charging of a superweapon. The game then tried to update the sidebar for a player who had already been removed. Now it skips this until there is a player again.

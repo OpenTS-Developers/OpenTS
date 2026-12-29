@@ -1,5 +1,5 @@
 ---
-title: Re-check buildability when the sidebar recalculates
+title: Allow cameos to disappear when the player loses a prerequisite
 category: feature
 release: 0.2.0
 targets:
@@ -12,4 +12,6 @@ targets:
 credit: [ZivDero]
 ---
 
-`RecheckPrerequisites=yes` in `[General]` of `rules.ini` removes a cameo from the sidebar when the player stops meeting its tech level, prerequisites or, for a structure, ownership rules. This happens, for example, when a prerequisite structure is destroyed. The item's production is canceled: the item being built, every queued copy, and a structure waiting to be placed. Without the key, losing a prerequisite leaves a cameo on the sidebar.
+With [`RecheckPrerequisites=yes`](/keys/recheckprerequisites/) in `[General]`, a cameo is removed from the sidebar when the player no longer meets the [tech level](/systems/production/#tech-level) or [prerequisites](/systems/production/#prerequisites), for example because a building was destroyed. For buildings, this also applies to the [owners](/systems/production/#owners). Production is canceled too, including all copies in the queue and a finished building that hasn't been placed.
+
+Without this setting, the cameo stays in the sidebar when a prerequisite is lost.

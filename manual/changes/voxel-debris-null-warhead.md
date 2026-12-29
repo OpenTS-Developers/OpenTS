@@ -1,5 +1,5 @@
 ---
-title: Skip voxel debris bounce damage without a warhead
+title: Fix errors when debris without a warhead bounces
 category: fix
 release: 0.1.0
 targets:
@@ -12,4 +12,4 @@ credit:
 - AlexB
 ---
 
-A voxel-debris bounce whose `rules.ini` section names no `Warhead=` now skips only its damage pass. The piece continues through its bounce effects and physics without passing a null warhead into each cell occupant's damage path or replacing the debris type's configured `Damage` with zero.
+If voxel debris has no [`Warhead`](/keys/warhead/#scope-voxelanimtype), its bounces now do no damage, but still play their animation and sound. Before, the game tried to do damage without a warhead, and this set the `Damage` of this type of debris to `0`.

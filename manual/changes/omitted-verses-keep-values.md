@@ -1,5 +1,5 @@
 ---
-title: Keep earlier Verses values when a file omits the key
+title: Warheads keep their Verses when a map or later file changes other settings
 category: fix
 release: 0.3.0
 targets:
@@ -8,8 +8,8 @@ targets:
   effect: changed
 breaking: true
 migration:
-- In a map or later rules file that repeats a warhead's section without `Verses=` and needs full damage against every armor class, add `Verses=100%,100%,100%,100%,100%` to that section.
+- Add `Verses=100%,100%,100%,100%,100%` to the section of a warhead in a map or later rules file if this section has no `Verses` and the warhead should do full damage to the five original armor types.
 credit: [ZivDero]
 ---
 
-A map or later rules file that changes only other keys of a warhead now keeps the `Verses=` percentages an earlier file gave it. Before, leaving `Verses=` out of the repeated section raised the warhead to full damage against every armor class.
+If a map or a later rules file has the section of a warhead without [`Verses`](/keys/verses/), the values from the earlier file are now used. Before, the warhead did full damage to all armor types.

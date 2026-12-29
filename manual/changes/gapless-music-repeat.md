@@ -1,5 +1,5 @@
 ---
-title: Repeat music tracks without a gap and let queued tracks replace them
+title: Fix gaps in repeated music, and repeating tracks that triggers can't replace
 category: fix
 release: 0.2.0
 targets:
@@ -15,4 +15,6 @@ targets:
 credit: [ZivDero]
 ---
 
-A repeating music track now starts over without a gap, and changing the repeat option applies to the track already playing. A repeating track started directly, such as the ion storm or main menu track, no longer blocks Play music theme trigger actions and Play music team missions.
+A music track that repeats now starts again without a gap. When the player changes the option ["Repeat"](/keys/isscorerepeat/), this also applies to the current track.
+
+If the game itself had started a track with [`Repeat=yes`](/keys/repeat/), such as that of an ion storm or the main menu, the trigger action [Play music theme...](/mapping/actions/taction-play-music/) and the team mission [Play music...](/mapping/missions/tmission-play-music/) couldn't replace it. Now they can.

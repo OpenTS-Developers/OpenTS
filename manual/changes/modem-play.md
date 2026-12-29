@@ -1,5 +1,5 @@
 ---
-title: Remove modem and null-modem play
+title: Games over a modem or null-modem cable are removed
 category: feature
 release: 0.1.0
 breaking: true
@@ -43,4 +43,4 @@ targets:
 credit: [ZivDero]
 ---
 
-Modem and null-modem games, their setup screens and phone book have been removed. Their `sun.ini` settings are ignored.
+Their menus and the phone book are gone too, and their settings in `sun.ini` are ignored. Use a LAN game instead.

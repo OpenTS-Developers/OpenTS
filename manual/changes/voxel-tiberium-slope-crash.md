@@ -1,5 +1,5 @@
 ---
-title: Fix a crash when Tiberium debris lands on a slope
+title: Fix a crash when debris or a meteor plants Tiberium on a slope
 category: fix
 release: 0.2.0
 targets:
@@ -11,4 +11,4 @@ credit:
 - eliasylanen
 ---
 
-Voxel debris with `IsTiberium=yes` that seeded Tiberium on a sloped cell could crash the game. A meteor could crash the same way when it seeded a sloped cell around its impact. The sloped cell now gets one of the two slope overlays for its slope direction, the same choice Tiberium makes when it spreads onto a slope.
+The game could crash when voxel debris with [`IsTiberium=yes`](/keys/istiberium/#scope-voxelanimtype) or a meteor planted Tiberium on a slope. The cell now gets Tiberium that fits the slope, as when Tiberium spreads there.

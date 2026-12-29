@@ -1,5 +1,5 @@
 ---
-title: Allow campaign aircraft to fire from shrouded cells
+title: Fix aircraft not attacking targets surrounded by shroud
 category: fix
 release: 0.3.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - Rampastring
 ---
 
-In campaign, a non-strafing aircraft could get stuck in mid-air when trying to attack a target that was surrounded by shroud, because aircraft were not allowed to consider shrouded cells as valid origin cells for attacking. This restriction is now removed.
+In a campaign, a [hovering](/systems/aircraft-operations/#hovering) aircraft could get stuck in the air when its target was surrounded by shroud, because it wasn't allowed to fire from a cell under the shroud. Now it is.

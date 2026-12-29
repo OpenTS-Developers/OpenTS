@@ -71,10 +71,10 @@ const cases = [
 	['using/command-line/index.html', ['Command line options', 'Adding options', 'Command-line help', '<var>&lt;path&gt;</var>', 'ots-breadcrumb']],
 	['commands/fixed-options-menu/index.html', ['Options menu', '<dt>Where</dt> <dd>In-game</dd>', 'Fixed controls', 'ots-breadcrumb']],
 	['formats/mix/index.html', ['MIX archives', 'Binary format', '<dt>Role</dt>', 'code/ccfile.cpp', 'Source files', 'code/mixfile.h']],
-	['changes/opents-manual/index.html', ['OpenTS manual', 'Released in', '0.1.0', 'reference pages for every']],
-	['changes/fastmath-runtime/index.html', ['Replace the fastmath lookup tables', 'Numerical results may differ', 'network synchronization']],
-	['changes/cd-search-path/index.html', ['Remove CD-ROM-dependent startup behavior', 'local data search path', 'PlayIntro']],
-	['changes/modem-play/index.html', ['Remove modem and null-modem play', 'phone book have been removed', 'settings are ignored']],
+	['changes/opents-manual/index.html', ['The first release of the OpenTS manual', 'Released in', '0.1.0', 'It has a page for every']],
+	['changes/fastmath-runtime/index.html', ['New math functions change some calculations', 'instead of its own tables', 'network games']],
+	['changes/cd-search-path/index.html', ['The game no longer needs a CD', 'now adds a folder', 'PlayIntro']],
+	['changes/modem-play/index.html', ['Games over a modem or null-modem cable are removed', 'phone book are gone too', 'are ignored']],
 ];
 
 const renderedMain = (relative) => {
@@ -192,7 +192,7 @@ const indexContracts = [
 		['>Changes</h1>', 'What is different in each version, with the newest first.', 'ots-release-badge', 'sl-badge', '0.1.0', 'Upgrade to 0.1.0', 'data-change-list'],
 		["What's new", 'A permanent, versioned record of deliberate OpenTS changes.']],
 	['changes/0.1.0/index.html',
-		['Upgrade to 0.1.0', 'Released', 'Review these steps if you use the affected content or settings.', 'Serialize save games member by member', 'View all changes for 0.1.0'],
+		['Upgrade to 0.1.0', 'Released', 'Review these steps if you use the affected content or settings.', 'Saved games of Tiberian Sun and of other OpenTS versions', 'View all changes for 0.1.0'],
 		['no recorded migration steps']],
 ];
 

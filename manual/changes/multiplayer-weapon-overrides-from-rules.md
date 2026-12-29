@@ -1,5 +1,5 @@
 ---
-title: Read the multiplayer 155mm and ARTYHE values from the rules
+title: The 155mm weapon and ARTYHE warhead no longer have fixed values in skirmish and multiplayer
 category: balance
 release: 0.2.0
 targets:
@@ -17,10 +17,12 @@ targets:
   effect: changed
 breaking: true
 migration:
-- 'To keep the previous multiplayer artillery values, set `[155mm] Damage=115` and `ROF=150` in `MPLAYER.INI`.'
-- 'In the same file, set `[ARTYHE] Verses=40%,85%,68%,35%,35%` and `ProneDamage=30%`.'
+- 'Set `Damage=115` and `ROF=150` in the section `[155mm]` of `mplayer.ini` to keep the previous values in skirmish and multiplayer.'
+- 'Set `Verses=40%,85%,68%,35%,35%` and `ProneDamage=30%` in the section `[ARTYHE]` of `mplayer.ini` for the same reason.'
 credit:
 - ZivDero
 ---
 
-Outside campaigns, the game no longer replaces the values of the `155mm` weapon and the `ARTYHE` warhead with fixed multiplayer figures. Both now take [`Damage`](/keys/damage/), [`ROF`](/keys/rof/), [`Verses`](/keys/verses/) and [`ProneDamage`](/keys/pronedamage/) from the rules in every game type. With the retail `RULES.INI`, artillery in skirmish and network games therefore deals more damage per shot, fires more often, and hits unarmored targets and prone infantry much harder than before.
+Outside of missions, the game replaced some values of the weapon `155mm` and the warhead `ARTYHE` with its own. Now it uses [`Damage`](/keys/damage/), [`ROF`](/keys/rof/), [`Verses`](/keys/verses/) and [`ProneDamage`](/keys/pronedamage/) from the rules in every type of game.
+
+With the original rules, artillery in skirmish and multiplayer now does more damage per shot, fires more often, and does much more damage to targets without armor and to infantry that is lying down.

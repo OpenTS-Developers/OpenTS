@@ -1,5 +1,5 @@
 ---
-title: Make seeing through a disguise a stated ability
+title: Allow units, or the whole AI, to attack disguised infantry automatically
 category: feature
 release: 0.1.0
 targets:
@@ -18,6 +18,6 @@ targets:
 credit: [ZivDero]
 ---
 
-Two settings now decide who sees through a disguise. A type set `DetectDisguise=yes` scores a disguised soldier like any other candidate. `AIDetectDisguise=yes` in `[AI]` gives every computer-controlled house the same sight, while a player's own units still pass the soldier over.
+Units and buildings with [`DetectDisguise=yes`](/keys/detectdisguise/) now choose disguised infantry as a target like any other infantry. [`AIDetectDisguise=yes`](/keys/aidetectdisguise/) in `[AI]` does the same for all units and buildings of the AI.
 
-The rejection used to read the candidate's type alone, with no way for the rules to grant an exception. Not even the dog was exempt, though the engine's own source comments described it as such.
+Before, no unit attacked disguised infantry automatically, not even infantry with `Doggie=yes`. `Doggie=yes` alone still isn't enough for this.

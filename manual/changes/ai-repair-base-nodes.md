@@ -1,5 +1,5 @@
 ---
-title: Automatic repair for structures built by the campaign AI
+title: Allow the AI to repair the buildings that it builds during a mission
 category: feature
 release: 0.3.0
 targets:
@@ -16,4 +16,4 @@ credit:
 - JoyfulShush
 ---
 
-Set `AIRepairBaseNodes=yes` in `[AI]` to let computer houses automatically repair structures they build during a campaign, including those outside their base plans. Structures already on the map keep their individual repair settings.
+With [`AIRepairBaseNodes=yes`](/keys/airepairbasenodes/) in `[AI]`, the AI also repairs buildings that it has built during a mission, even if they aren't in its base plan. For buildings that are already on the map, the [repair field](/systems/ai-base-building/#ai-building-repair) in `[Structures]` still determines this.

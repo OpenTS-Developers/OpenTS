@@ -1,5 +1,5 @@
 ---
-title: Let any yard build for its owner with MultiMCV
+title: Add MultiMCV to lift the country limit of captured Construction Yards
 category: feature
 release: 0.2.0
 targets:
@@ -12,4 +12,6 @@ targets:
 credit: [ZivDero]
 ---
 
-A construction yard [acts as](/keys/actslike/) the country of the house that created it, or of the MCV it deployed from, and keeps that country when captured. `MultiMCV=yes` under `[General]` in `rules.ini` lets it also build structures whose `Owner` list does not include that country, both on the sidebar and in the choice of which yard builds. The key and its meaning match Vinifera's, so rules written for Vinifera carry over.
+Normally, a Construction Yard only builds what the country of the player who built it (or its MCV) can own, even after it has been captured. With [`MultiMCV=yes`](/keys/multimcv/), only the [owners](/systems/production/#owners) of the Construction Yard and of the building matter.
+
+The setting works as in Vinifera, so rules for Vinifera don't have to be changed.

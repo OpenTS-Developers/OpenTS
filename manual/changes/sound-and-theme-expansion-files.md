@@ -1,5 +1,5 @@
 ---
-title: Read the base and expansion sound and theme files together
+title: The game always reads both sound.ini and sound01.ini, and both theme.ini and theme01.ini
 category: feature
 release: 0.2.0
 targets:
@@ -11,11 +11,11 @@ targets:
   effect: changed
 breaking: true
 migration:
-- Remove unintended overrides from `SOUND01.INI` and `THEME01.INI`, or remove those files if they should not be loaded. Both now apply even without Firestorm.
+- Remove settings from `sound01.ini` and `theme01.ini` that shouldn't override those in `sound.ini` and `theme.ini`, or remove these files if the game shouldn't load them. Both are now used even without Firestorm.
 credit:
 - ZivDero
 ---
 
-Startup now reads both `SOUND.INI` and `SOUND01.INI`, and both `THEME.INI` and `THEME01.INI`, whether or not Firestorm is installed. The expansion file is read second, so a key both files set takes the expansion's value, and a key only the base file sets is kept. A game with Firestorm installed used to ignore `SOUND.INI` entirely, and one without it ignored `THEME01.INI`.
+The game now reads both files of each pair, even without Firestorm. If both have the same setting, the one in [`sound01.ini`](/formats/sound-ini/#the-two-files) or [`theme01.ini`](/formats/theme-ini/) is used. Before, `sound.ini` was ignored with Firestorm, and `theme01.ini` without it.
 
-One file of each pair is now enough, so a deployment that ships only the expansion's sounds or themes starts. Startup stops only when neither file of a pair can be read.
+One file of each pair is now enough, so a mod can have only `sound01.ini` and `theme01.ini`. The game only refuses to start if both files of a pair are missing or can't be read.

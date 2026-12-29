@@ -1,5 +1,5 @@
 ---
-title: Adapt private network retries
+title: The time before a lost packet is sent again depends on the connection
 category: performance
 release: 0.2.0
 targets:
@@ -10,6 +10,6 @@ credit:
 - ZivDero
 ---
 
-Each player's private connection to another player used to resend an unacknowledged packet at a fixed interval. It now measures that link's round trip and sets the link's retry timeout and connection timeout from the measurement. Each further resend of one packet waits twice as long as the last. When the link's latency climbs past its retry timeout, the retry timeout itself doubles, so the link can still be measured.
+In multiplayer, a packet that the other player didn't confirm used to be sent again at a fixed interval. Now the game measures the round trip to each player, and calculates from it when to [repeat a packet](/systems/network-transport-timing/#repeats) and when the connection times out. The wait doubles with each repeat of the same packet, up to a limit. If the latency gets higher than the time before a repeat, this time doubles too, up to 4 seconds, so that the connection can still be measured.
 
-The global channel, which carries lobby messages, in-game chat and other messages outside the frame traffic, keeps its fixed retry interval.
+Lobby messages, chat and other messages that don't belong to the frames of the match are still repeated at a fixed interval.

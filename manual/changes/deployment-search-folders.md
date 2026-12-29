@@ -1,10 +1,10 @@
 ---
-title: Search the folders a deployment keeps its files in
+title: Allow mods to sort their files into folders, by default INI, MIX and Maps
 category: feature
 release: 0.2.0
 breaking: true
 migration:
-- If `INI`, `MIX` or `Maps` folders contain files the game should not load, set `SearchPaths=.` under `[Paths]` in `OPENTS.INI`, or rename those folders.
+- Set `SearchPaths=.` in `[Paths]` of `opents.ini`, or rename the folders, if `INI`, `MIX` or `Maps` contain files that the game shouldn't load.
 targets:
 - type: format
   id: opents-ini
@@ -12,10 +12,10 @@ targets:
 credit: [ZivDero]
 ---
 
-A deployment can now keep its files in folders and list them in `SearchPaths` under `[Paths]` in `OPENTS.INI`. Without that setting the game searches the `INI`, `MIX` and `Maps` folders, so a deployment sorted into those folders needs no configuration.
+The game now also looks for files in the folders `INI`, `MIX` and `Maps`. To use others, list them in `SearchPaths` in `[Paths]` of [`opents.ini`](/formats/opents-ini/#folders).
 
-A search by file pattern used to stop at the first folder holding a match. The searches for campaign files, map packs, loose multiplayer maps, and map and movie archives now collect matches from every searched folder. A name found in more than one folder is taken from the folder searched first, whatever order the file system lists files in. The loose `PATCH.MIX` and `EXPAND??.MIX` archives are now found in any searched folder, where only the game's own directory used to count, and are still never read from inside another archive.
+Campaign files, map packs, loose multiplayer maps, and the archives with maps and movies are now collected from all of these folders. Before, the game stopped at the first folder that had one. If the same file name is in several folders, the one from the [first folder](/formats/opents-ini/#the-order-files-are-searched-for-in) is used. `PATCH.MIX` and `EXPAND??.MIX` can be in any of the folders too, not only in the game's own folder. They still can't be inside another archive.
 
-The settings file, the hotkey file, the hall of fame and a saved random map used to be written back to whichever copy the search found. A copy shipped in a searched folder could therefore be overwritten, and resetting the hotkeys could delete it. The game now writes and deletes files only in the user data directory, or in the game's own directory when there is none.
+The game now only writes and deletes the player's options, the hotkeys, the hall of fame and saved random maps in the [user folder](/using/command-line/#user-directory), or in its own folder if there is none. Before, it used the copy that it had found, so it could overwrite a file that came with a mod, or delete it when the player reset the hotkeys.
 
-When the first-run intro is due, the game now saves `PlayIntro=no` under `[Intro]` in the settings file, so the intro plays only once. That save used to fail, so the intro played again at every start.
+The intro movie now only plays the first time. To do this, the game saves [`PlayIntro=no`](/keys/playintro/) in the `[Intro]` section of `sun.ini` or of the settings file specified in `opents.ini`. Before, saving it failed, and the intro played at every start.

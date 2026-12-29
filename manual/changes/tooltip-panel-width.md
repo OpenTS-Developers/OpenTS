@@ -1,5 +1,5 @@
 ---
-title: Draw a tooltip that fills the width of its panel
+title: Fix missing tooltips of cameos with a long name
 category: fix
 release: 0.1.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - ZivDero
 ---
 
-Tooltips as wide as the sidebar now draw correctly. Previously a cameo whose name and price filled that width showed no tooltip.
+If the name and cost of a unit or building were as wide as the sidebar, its cameo had no tooltip. Now it is shown.

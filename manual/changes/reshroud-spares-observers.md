@@ -1,5 +1,5 @@
 ---
-title: Leave observers the whole map on Reshroud
+title: Fix Reshroud Map hiding the map from observers
 category: fix
 release: 0.2.0
 targets:
@@ -15,4 +15,4 @@ targets:
 credit: [ZivDero]
 ---
 
-The Reshroud map action and team mission no longer shroud an observer, or a player defeated while coach mode is off. Before, each machine shrouded the map for the player it was running, so an observer saw only shroud until the map was revealed again.
+The trigger action [Reshroud Map](/mapping/actions/taction-reshroud/) and the [team mission](/mapping/missions/tmission-reshroud/) with the same name also covered the map for [observers](/systems/observers/), who then saw only shroud until the map was revealed again. Now they have no effect on observers, or on defeated players in a match without [coach mode](/systems/observers/#coach-mode).

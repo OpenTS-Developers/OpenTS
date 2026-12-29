@@ -1,5 +1,5 @@
 ---
-title: Keep saved games in a folder of their own
+title: Saved games are now in the folder Saved Games
 category: feature
 release: 0.2.0
 targets:
@@ -9,10 +9,10 @@ targets:
 credit: [ZivDero, Rampastring]
 ---
 
-Saved games are now written to, listed from and loaded from a `Saved Games` folder, beside the game or in the user directory when one is named. Settings saved from the random map generator go there too.
+The game now writes, lists and loads all [saved games](/formats/save-games/#files) in the folder `Saved Games`. It is in the game's own folder, or in the [user folder](/using/command-line/#user-directory) if there is one. The saved settings of random maps are there too.
 
-Saves made by earlier releases stay beside the game. This release cannot load them.
+Saved games from earlier versions are still in the game's own folder, but this version can't load them.
 
-The missions that follow a loaded campaign save are now played at the difficulty stored in the save. They used to take the difficulty set in the menu.
+The missions after a loaded one now have the difficulty of the saved game. Before, they had the one that was set in the menu.
 
-Rampastring is credited for the ts-patches patch of the same name.
+Rampastring wrote the patch of the same name for ts-patches.

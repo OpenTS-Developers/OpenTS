@@ -1,5 +1,5 @@
 ---
-title: Keep the first binding of a key KEYBOARD.INI binds twice
+title: Fix unpredictable hotkeys when KEYBOARD.INI uses the same key twice
 category: fix
 release: 0.2.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero]
 ---
 
-A `KEYBOARD.INI` that gave one key to two entries left it unpredictable which command the key ran, and stopped a Debug build at startup. The earlier entry now keeps the key and the later one is ignored.
+If two hotkeys have the same key in [`keyboard.ini`](/formats/keyboard-ini/), the first one is now used and the later one is ignored. Before, you couldn't know which of them the key would trigger, and a Debug build stopped when it started.

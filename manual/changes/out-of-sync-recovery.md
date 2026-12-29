@@ -1,10 +1,10 @@
 ---
-title: Recover from an out-of-sync game with a dialog and an in-game multiplayer load
+title: Allow multiplayer matches to load a saved game, even after they go out of sync
 category: feature
 release: 0.2.0
 breaking: true
 migration:
-- Update tools that look for `SAVEGAME.NET` to use the numbered `SVGM_nnn.NET` files.
+- Update tools that look for `SAVEGAME.NET`, so that they use the numbered files `SVGM_nnn.NET`.
 targets:
 - type: system
   id: out-of-sync-recovery
@@ -23,10 +23,10 @@ credit:
 - Rampastring
 ---
 
-A network game that went out of sync used to show a two-button box whose Continue dropped every connection. It now halts and opens a dialog in which the master loads one of the match's saved games, continues, or quits. Everyone else waits with a player list and a chat box and can quit after ten seconds. Continue now makes each machine drop only the players out of sync with it.
+When a multiplayer match goes [out of sync](/systems/reconnect-dialog/#out-of-sync-games), it now stops, and a window opens. The host can load a saved game of this match, continue or quit. The others see a list of the players, can chat, and can quit after 10 seconds. With Continue, each computer now only removes the players whose games are different from its own. Before, there was only a box with two buttons, and its Continue button ended all connections.
 
-The master can also load one of the match's saves from the options menu during play. `Host=yes` in the `[Settings]` section of `spawn.ini` makes that machine the master after such a load. Before any load, and in a match without it, the lowest seat is the master.
+The host can also [load a saved game of the match](/formats/save-games/#loading-during-a-match) in the options menu while it is running. The host is the human player with the lowest house number. After a saved game has been loaded this way, the host is the player with [`Host=yes`](/formats/spawn-ini/#the-host) in `[Settings]` of `spawn.ini`, if there is one.
 
-Every network game now numbers its saves `SVGM_000.NET` upward, and a new match deletes the previous match's numbered saves. A match started from `spawn.ini` copies that file to `spawnSG.ini` at its first save. `SAVEGAME.NET` is no longer written.
+All multiplayer matches now number their [saved games](/formats/save-games/#numbered-multiplayer-saves), starting with `SVGM_000.NET`. A new match deletes the numbered saves of the last one. If a match was started with `spawn.ini`, the game copies this file to `spawnSG.ini` when it saves for the first time. The game no longer writes `SAVEGAME.NET`.
 
-The dialog and the in-game load follow Vinifera's, by ZivDero and Rampastring.
+ZivDero and Rampastring implemented the out-of-sync window and saved game loading in Vinifera on which these features are based.

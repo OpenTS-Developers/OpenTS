@@ -1,5 +1,5 @@
 ---
-title: Queue EVA lines instead of dropping them
+title: EVA messages are played one after another instead of being skipped
 category: feature
 release: 0.2.0
 targets:
@@ -9,4 +9,6 @@ targets:
 credit: [ZivDero]
 ---
 
-EVA lines now wait in a queue of up to eight and play one after another, half a second apart, with mission accomplished and mission failed ahead of the rest. A burst of different events is now heard in full; the game used to hold one pending line and drop further requests until it played. A line already playing or waiting is not queued again, and when eight lines are waiting, a new one replaces the oldest of the lowest-priority waiting lines.
+When several things happen at the same time, the player now hears their [EVA messages](/systems/eva-speech/#eva) one after another, with half a second between them. Before, only one message could wait, and the game skipped all others until it was played.
+
+Up to eight messages can wait. "Mission accomplished" and "Your mission has failed" are played before all others. A message that is already playing or waiting isn't added again. If eight messages are waiting, a new one replaces the oldest of the less important ones, but never one of these two.

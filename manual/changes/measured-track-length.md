@@ -1,5 +1,5 @@
 ---
-title: Show each music track's real length on the sound options screen
+title: The sound options show the real length of each music track
 category: feature
 release: 0.2.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero]
 ---
 
-The sound options track list now shows the length read from each track's file. THEME.INI's `Length=` is used only when the file does not state its length.
+The game now reads the length of a track from its file. [`Length`](/keys/length/) in `theme.ini` is only used if the file doesn't state its length.

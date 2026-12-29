@@ -1,5 +1,5 @@
 ---
-title: Resolve spawn house owners in multiplayer scenarios
+title: Allow maps to give units, triggers and teams to the player at a starting position
 category: feature
 release: 0.2.0
 targets:
@@ -18,6 +18,8 @@ credit:
 - Rampastring
 ---
 
-Vehicle, infantry, aircraft, and structure rows, trigger definitions, and TeamTypes may now be owned by `Spawn1` through `Spawn8` or `<Player @ A>` through `<Player @ H>`. Each spelling names whoever starts at that numbered position. Trigger and team mission house parameters accept the same positions as `50` through `57` or `4475` through `4482`. Start positions are assigned as the scenario loads, before those records are read. A spawn house nobody holds names no house: its object rows are skipped, its triggers are deleted, and its TeamTypes create no team.
+In skirmish and multiplayer maps, `Spawn1` to `Spawn8` or `<Player @ A>` to `<Player @ H>` can now be the owner of units, buildings, [triggers](/formats/scenario-triggers/) and [TeamTypes](/keys/house/). They mean whoever starts at this [position](/formats/scenario-objects/#spawn-houses). In triggers and scripts that take the number of a house, the positions have the numbers `50` to `57`, or `4475` to `4482`.
 
-Iran is credited for the CnCNet spawner houses this follows and Rampastring for the later fixes to them.
+If nobody starts at a position, its units, buildings and triggers are missing, and its TeamTypes create no teams.
+
+Iran is credited for the CnCNet spawner houses that this follows, and Rampastring for later fixes to them.

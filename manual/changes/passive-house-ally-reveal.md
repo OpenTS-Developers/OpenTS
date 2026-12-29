@@ -1,5 +1,5 @@
 ---
-title: Keep a passive house dark when it allies with the player
+title: Fix neutral units and buildings revealing the map when their country becomes an ally
 category: fix
 release: 0.2.0
 targets:
@@ -12,4 +12,4 @@ targets:
 credit: [ZivDero, Rampastring]
 ---
 
-Outside a campaign, the objects of a country with `MultiplayPassive=yes` in its `rules.ini` section reveal no ground, and an alliance with the player no longer changes that. With `AllyReveal=yes` in the `[AudioVisual]` section of `rules.ini`, which shares each house's sight with its allies, forming the alliance used to reveal the ground around every one of the passive house's objects once.
+In skirmish and multiplayer, infantry, vehicles and buildings of a country with [`MultiplayPassive=yes`](/keys/multiplaypassive/) don't reveal the map. But with [`AllyReveal=yes`](/keys/allyreveal/), all of them still revealed it once when the country allied with the player. Now they no longer do. Aircraft still reveal it.

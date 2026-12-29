@@ -1,5 +1,5 @@
 ---
-title: Read survivor and disguise settings from the side a house acts as
+title: Allow each side to have its own survivors and disguise
 category: feature
 release: 0.3.0
 targets:
@@ -31,6 +31,6 @@ credit:
 - ZivDero
 ---
 
-A side can now name the types its objects leave as survivors, the type its disguised soldiers show and the divisor its structures use. In the `rules.ini` section named after it, a side sets `Crew`, `Engineer`, `Technician`, `Disguise` and `SurvivorDivisor`. These replace the `[General]` values for the objects of a house that acts as a country on that side; a side that names none keeps the `[General]` value.
+A side can now set [`Crew`](/keys/crew/#scope-side), [`Engineer`](/keys/engineer/#scope-side), [`Technician`](/keys/technician/#scope-side), [`Disguise`](/keys/disguise/#scope-side) and [`SurvivorDivisor`](/keys/survivordivisor/#scope-side) in its own section of `rules.ini`, such as `[GDI]`. They replace the settings in `[General]` for the units and buildings of [this side](/systems/destruction-and-debris/#survivor-types). For a house with [`ActsLike`](/keys/actslike/), the side of the country in `ActsLike` counts. If a side doesn't set one of them, the one in `[General]` is still used.
 
-Credits to ZivDero for the Vinifera implementation.
+ZivDero wrote the original version for Vinifera.

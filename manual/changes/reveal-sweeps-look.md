@@ -1,5 +1,5 @@
 ---
-title: Give the alliance and spied-radar sweeps an ordinary look
+title: Fix the area that players see after an alliance or after spying on a radar
 category: fix
 release: 0.2.0
 targets:
@@ -12,6 +12,7 @@ targets:
 credit: [ZivDero]
 ---
 
-Two events reveal the map around every object a house owns. One is the house becoming your ally, when `AllyReveal=yes` in `[AudioVisual]` of `rules.ini` makes allies share their sight. The other is you spying on the house's radar. Each object now reveals the area it normally sees, where it used to reveal a circle of its bare `Sight=` around its center.
+A player's units and buildings reveal the map around them when this player becomes your ally with [`AllyReveal=yes`](/keys/allyreveal/), or when your spy enters their radar. They now reveal what they normally see. Before, it was a circle around their center with the radius of their `Sight`.
 
-Other than an aircraft, an object now gets its height bonus and veteran sight bonus, and it reveals nothing until it has entered the playable area. A structure reveals around the top cell of its foundation. An aircraft reveals its bare `Sight=`, or 1 cell once it has landed.
+- **Infantry, vehicles and buildings** now also get the bonuses for [height](/systems/map-visibility/#height) and [veterans](/systems/veterancy/#sight), and don't reveal anything before they have entered the playable area. Buildings reveal the map around the top cell of their foundation.
+- **Aircraft** get no bonus for their height, and only reveal 1 cell after they have landed.

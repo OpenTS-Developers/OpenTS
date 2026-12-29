@@ -1,5 +1,5 @@
 ---
-title: Keep voxel debris damage local to each impact
+title: Fix debris doing less damage with each hit
 category: fix
 release: 0.1.0
 targets:
@@ -12,4 +12,4 @@ credit:
 - AlexB
 ---
 
-Every object reached by a voxel-debris bounce now receives the `Damage=` the debris type states in `rules.ini` independently. Armor and distance still reduce each hit, but that reduction no longer overwrites the shared type value and weakens every later bounce and expiration blast from the same debris type.
+Each bounce of voxel debris now does the full [`Damage`](/keys/damage/#scope-voxelanimtype) from `rules.ini` to everything that it hits. It is only reduced as usual, for example by armor and distance. Before, each reduced value replaced the `Damage` of this type of debris, so all later bounces and explosions of the same type were weaker too.

@@ -1,9 +1,9 @@
 ---
-title: Hold the sonic ripple's samples inside the view
+title: Fix a possible crash when a sonic wave is scrolled off the screen
 category: fix
 release: 0.1.0
 targets: []
 credit: [ZivDero]
 ---
 
-Scrolling a sonic wave past the bottom or sides of the view no longer risks a crash. Pixels whose replacement would come from outside the view keep their original color.
+This could happen at the bottom and at the sides of the map view. Pixels at the edge that the wave would replace with something outside the map view are now only tinted.

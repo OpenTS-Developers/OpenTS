@@ -1,5 +1,5 @@
 ---
-title: Add a Place Building hotkey command
+title: Add a hotkey that picks up a finished building so that the player can place it
 category: feature
 release: 0.1.0
 targets:
@@ -9,12 +9,12 @@ targets:
 credit: [CCHyper, ZivDero]
 ---
 
-A building that has finished construction and sits waiting on the sidebar can now be picked up from the keyboard. Placing one meant clicking its completed cameo, so a player who had dismissed the placement cursor had to travel back to the sidebar to recover it.
+With [Place Building](/commands/manualplace/), players no longer have to click on the cameo of a finished building again after they have stopped placing it. The hotkey is under "Interface" in the keyboard options and has no key at first.
 
-The command arrives unbound, under Interface in the keyboard options, so no existing keyboard file is disturbed. It does nothing under **Any of:**
+It has no effect if:
 
-- no building is complete;
-- the finished item is not a building;
-- that building is already being placed.
+- no building is finished
+- the finished item isn't a building
+- the player is already placing this building
 
-A superweapon cursor armed at the time is dropped, so placement begins rather than the superweapon reasserting its cursor.
+If the player is choosing the target of a superweapon, this is canceled.

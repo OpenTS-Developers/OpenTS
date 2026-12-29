@@ -1,5 +1,5 @@
 ---
-title: Print an at sign in text that breaks lines at one
+title: Allow an at sign in briefings and tooltips
 category: feature
 release: 0.2.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - ZivDero
 ---
 
-In tooltips, written briefings and the map selection screens, where an at sign (`@`) starts a new line, `\@` now prints an at sign and `\\` prints a backslash. Text without these escapes prints as before.
+In tooltips and briefings and on the map selection screen, an `@` [starts a new line](/formats/ini-syntax/#line-breaks-in-text). To show an `@` there, write `\@`, and to show a backslash, write `\\`. All other texts look as before.

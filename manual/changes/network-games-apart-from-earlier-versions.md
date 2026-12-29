@@ -1,5 +1,5 @@
 ---
-title: Keep network games apart from earlier OpenTS versions
+title: Version 0.3.0 can't play multiplayer games with earlier versions
 category: internal
 release: 0.3.0
 targets:
@@ -8,9 +8,9 @@ targets:
   effect: changed
 breaking: true
 migration:
-- Update every player in a network game to this version.
+- Update OpenTS to this version for all players in a multiplayer game.
 credit:
 - ZivDero
 ---
 
-This version ignores the network games of earlier OpenTS versions, and they ignore its games. A LAN game hosted on the other version is not listed, and the machines of a game a client starts across the two versions never connect.
+LAN games of the other version aren't in the list. If a client starts a match with both versions, the computers never connect.

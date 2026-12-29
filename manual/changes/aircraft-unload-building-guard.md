@@ -1,5 +1,5 @@
 ---
-title: Keep aircraft cargo aboard over buildings
+title: Fix passengers disappearing when an aircraft has no room to unload
 category: fix
 release: 0.1.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero, Iran]
 ---
 
-A loaded aircraft now refuses self-unload while a building occupies its current cell. The check repeats when the unload mission runs. A passenger that cannot be placed is reattached at the front of the cargo hold with its transport state intact instead of being detached and lost.
+An aircraft with passengers now can't unload while there is a building in its cell. A passenger that finds no room is put back into the aircraft. Before, it could be lost.

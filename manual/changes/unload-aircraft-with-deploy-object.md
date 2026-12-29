@@ -1,5 +1,5 @@
 ---
-title: Unload aircraft with the Deploy Object command
+title: The Deploy Object hotkey also unloads aircraft
 category: fix
 release: 0.3.0
 targets:
@@ -23,12 +23,12 @@ credit:
 - Rampastring
 ---
 
-The Deploy Object command now accepts a loaded aircraft transport or a carryall carrying a vehicle, so an aircraft transport can unload its passengers with it and a carryall can set its vehicle down. Before, the command did nothing to aircraft.
+With the [Deploy Object](/commands/deployobject/) hotkey, an aircraft now unloads its passengers, and a [carryall](/systems/transports/#carryalls) puts down its vehicle. Before, the hotkey had no effect on aircraft.
 
-A transport with nothing aboard no longer accepts the command. An empty vehicle transport used to switch to guard when it was given the command.
+Transports without passengers now ignore the hotkey. Before, an empty vehicle switched to the `Guard` mission.
 
-A loaded aircraft in flight over a building now accepts the unload order from a click as well as from the command. Before, the click was refused until the aircraft had left the building's cell.
+A click on a loaded aircraft that is flying over a building now gives it the order to unload, as the hotkey does. Before, this only worked after it had left the cells of the building.
 
-Structures no longer accept the command. It never undeployed one: a limpet mine only switched to guard, and a mobile war factory with `WeaponsFactory=yes` ignored the order after the deploy sound played.
+Buildings ignore the hotkey. It never made them undeploy: a limpet mine only switched to the `Guard` mission, and a mobile war factory with `WeaponsFactory=yes` only played its deploy sound.
 
-Rampastring is credited for the original Vinifera implementation this follows.
+Rampastring wrote the Vinifera feature that this is based on.

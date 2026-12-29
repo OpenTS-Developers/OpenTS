@@ -1,5 +1,5 @@
 ---
-title: Pick a computer house's first enemy from outside its alliance
+title: Fix the AI having no enemy when its nearest neighbor is an ally
 category: fix
 release: 0.2.0
 targets:
@@ -9,6 +9,6 @@ targets:
 credit: [ZivDero, dkeeton]
 ---
 
-Outside a campaign, a computer house choosing its first enemy now passes over the houses it counts as allies and takes the nearest other house. It used to pick the nearest house even when that house was an ally, and an ally never becomes the enemy. A computer house whose nearest neighbor was an ally therefore had no enemy until another house angered it, usually by attacking it.
+In skirmish and multiplayer, an AI chose the nearest player as its first [enemy](/systems/base-attacked/#enemies), even if this was an ally. Because an ally never becomes the enemy, the AI then had none until another player angered it, usually by attacking it. Now it ignores its allies and chooses the nearest other player.
 
-dkeeton is credited for the ts-patches change this follows.
+dkeeton wrote the ts-patches change that this is based on.

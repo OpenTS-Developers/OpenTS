@@ -1,5 +1,5 @@
 ---
-title: Apply air-speed bias and veteran speed to aircraft
+title: Aircraft get the speed bonuses of difficulty levels, countries and veterans
 category: fix
 release: 0.2.0
 targets:
@@ -27,6 +27,10 @@ credit:
 - JoyfulShush
 ---
 
-`Airspeed=` now scales the top speed of a house's aircraft on the flying locomotor; a value above 1 makes them fly faster. It is set in `rules.ini`, in `[Easy]`, `[Normal]` and `[Difficult]`, and in a country's section outside a campaign. [`GameSpeedBias`](/keys/gamespeedbias/) scales that figure too, and aircraft previously flew at their type's [`Speed=`](/keys/speed/#scope-aircrafttype) alone.
+Aircraft with the `Fly` locomotor always flew at their [`Speed`](/keys/speed/#scope-aircrafttype). Now these settings in `rules.ini` change it too:
 
-An aircraft whose type lists the `FASTER` ability in `VeteranAbilities=` or `EliteAbilities=` now gains the veteran speed increase once it is promoted to the rank whose list names it. [`VeteranSpeed=`](/keys/veteranspeed/) in `[General]` of `rules.ini` sets the size of the increase; the default doubles a qualifying aircraft's top speed.
+- [`Airspeed`](/keys/airspeed/) of the [difficulty level](/systems/difficulty/#multipliers), and of the [country](/systems/countries/#bonuses) outside of campaigns
+- [`GameSpeedBias`](/keys/gamespeedbias/) in `[General]`
+- [`VeteranSpeed`](/keys/veteranspeed/) in `[General]`, for aircraft with the [ability](/systems/veterancy/#abilities) `FASTER` at the rank that has it. By default, it doubles their speed
+
+If your mod already uses one of them, check whether its aircraft are now too fast or too slow.

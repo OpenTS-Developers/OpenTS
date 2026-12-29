@@ -1,5 +1,5 @@
 ---
-title: Read base building from the side a house acts as
+title: Allow each side to have its own power plants, base defenses, walls and hunter-seeker
 category: feature
 release: 0.2.0
 targets:
@@ -83,12 +83,17 @@ targets:
 credit: [ZivDero, CCHyper, tomsons26]
 ---
 
-A computer house now builds its base from the settings of the side it acts as. Each side sets them in the `rules.ini` section named after it. They cover its power plants and turbine, its hunter-seeker, the towers it places along its walls, how many base defenses and wall towers it plans, and whether it builds walls.
+The AI now builds its [base](/systems/ai-base-building/) with the settings of its side, or in a mission with those of the side that its house [acts as](/keys/actslike/). They are read from the section of the side in `rules.ini`:
 
-When a house runs short of power, it may first add the side's turbine to a regular plant it owns that has a free upgrade slot. Otherwise it builds the side's advanced plant once it owns that plant's prerequisites, and failing that the side's regular plant. A house whose side names no regular plant builds the first `BuildPower` entry its country can own instead.
+- [`RegularPowerPlant`](/keys/regularpowerplant/), [`AdvancedPowerPlant`](/keys/advancedpowerplant/) and [`PowerTurbine`](/keys/powerturbine/) for [more power](/systems/ai-base-building/#power-plants)
+- [`AIBaseDefenseCoefficient`](/keys/aibasedefensecoefficient/), [`AIBaseDefensePlaceholders`](/keys/aibasedefenseplaceholders/) and [`AIBaseDefensesWithWalls`](/keys/aibasedefenseswithwalls/) for the number of [base defenses](/systems/ai-base-building/#base-defenses)
+- [`AIBuildsWalls`](/keys/aibuildswalls/#scope-side) for [walls](/systems/ai-base-building/#walls)
+- [`AIWallTowers`](/keys/aiwalltowers/), [`AIWallDefense`](/keys/aiwalldefense/) and [`AIWallDefenseCoefficient`](/keys/aiwalldefensecoefficient/) for [wall towers](/systems/ai-base-building/#wall-towers)
 
-A house on a side other than GDI or Nod used to take GDI's base-defense coefficient, build no wall towers, and answer a power shortage with Nod's power plants.
+[`HunterSeeker`](/keys/hunterseeker/#scope-side) in the same section sets the side's hunter-seeker.
 
-The first two sides in `[Sides]` still take the old `GDI` and `Nod` keys under `[General]` and `[AI]` from each file that sets them, so the shipped rules build the same bases as before.
+Before, the AI of any side other than GDI and Nod used GDI's number of base defenses and Nod's power plants, and built no wall towers. If a side has no `RegularPowerPlant`, its AI now builds the first building in [`BuildPower`](/keys/buildpower/) that its country can own instead.
 
-CCHyper and tomsons26 are credited for Vinifera's side sections, whose power plant, turbine and hunter-seeker keys these share.
+The older settings with `GDI` and `Nod` in their names, in `[General]` and `[AI]`, still work for the first two sides in `[Sides]`. With the original rules, the AI builds the same bases as before.
+
+CCHyper and tomsons26 are credited for the side sections in Vinifera, which have the same settings for power plants, turbines and hunter-seekers.

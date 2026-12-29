@@ -1,5 +1,5 @@
 ---
-title: Keep a structure in a Short Game fire sale
+title: The AI keeps one building in a Short Game while it still has an army
 category: balance
 release: 0.2.0
 targets:
@@ -12,6 +12,8 @@ targets:
 credit: [ZivDero, Rampastring]
 ---
 
-In a Short Game skirmish or multiplayer match, a computer house's fire sale now leaves one structure standing while its vehicles and infantry, plus 2 for each structure not yet being sold, count 8 or more. The house therefore fights on with its army instead of being defeated as its last structure is sold. The structure kept is one that keeps the house in the match, and none is kept when a structure the sale cannot sell already stands. [`FireSaleKeepThreshold`](/keys/firesalekeepthreshold/) and [`FireSaleStructureWeight`](/keys/firesalestructureweight/) in `[AI]` set the two numbers.
+In a Short Game, an AI that [sold its base](/systems/base-attacked/#fire-sale) was defeated as soon as the last building was sold. Now it keeps one building and fights on while its remaining units and buildings add up to at least 8. Each vehicle and infantry unit on the map adds 1 to them, and so does a vehicle that is deployed as a building. Each other building that isn't being sold yet adds 2. If a building that can't be sold is still there, the AI doesn't keep another one.
 
-Rampastring is credited for the ts-patches change this follows.
+In `[AI]`, [`FireSaleKeepThreshold`](/keys/firesalekeepthreshold/) sets the minimum total, and [`FireSaleStructureWeight`](/keys/firesalestructureweight/) sets the value of buildings that normally count as 2. With `FireSaleKeepThreshold=0`, the AI sells everything, as before.
+
+Rampastring wrote the ts-patches change that this is based on.

@@ -1,5 +1,5 @@
 ---
-title: Add feedback to players after a promotion
+title: Add settings for sounds, an EVA message and flashing when a unit is promoted
 category: feature
 release: 0.2.0
 targets:
@@ -26,10 +26,14 @@ credit:
 - ZivDero
 ---
 
-Announced promotions can now play a sound, request an EVA line, and flash the promoted object, but only for the local player's houses; another house's promotion adds none. `UpgradeVeteranSound` and `VeteranFlashTimer` under `[AudioVisual]` in `rules.ini` cover a rise to veteran, and `UpgradeEliteSound` and `EliteFlashTimer` cover a rise to elite, including one that skips the veteran rank; `VoxUnitPromoted` names the EVA line for either. With all five keys unset, a promotion makes no sound and does not flash.
+When a unit or building of the player gets promoted, it can now play a sound and flash, and EVA can announce it. Other players don't notice this. Without the new settings, there is no sound and no flashing:
 
-The feedback covers promotions from combat, a veterancy crate, and an armory. Promotions from `InitialVeteran`, a reinforcement's `VeteranLevel`, Drop Pods, the Make Elite trigger action, and experience set by a map's placed-object record stay silent, as does a rise from below rookie to rookie.
+- [`UpgradeVeteranSound`](/keys/upgradeveteransound/) and [`VeteranFlashTimer`](/keys/veteranflashtimer/) for a promotion to veteran
+- [`UpgradeEliteSound`](/keys/upgradeelitesound/) and [`EliteFlashTimer`](/keys/eliteflashtimer/) for a promotion to elite, even directly from rookie
+- [`VoxUnitPromoted`](/keys/voxunitpromoted/), the EVA message for both
 
-A promotion also makes the object look again, so a sight bonus from the new rank reveals the larger area at once.
+This applies to promotions by kills, veteran crates and armories. It doesn't apply to units from [`InitialVeteran`](/keys/initialveteran/), reinforcements with a [`VeteranLevel`](/keys/veteranlevel/), drop pods, the [Make Elite](/mapping/actions/taction-make-elite/) action and units that a map places with experience, or to units that only rise from below rookie to rookie.
 
-Credits to ZivDero for their original Vinifera implementation for this feature.
+If a unit or building sees farther at its new rank, the larger area is now revealed immediately.
+
+ZivDero is credited for the original implementation of this feature in Vinifera.

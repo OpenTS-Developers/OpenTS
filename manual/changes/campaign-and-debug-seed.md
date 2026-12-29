@@ -1,5 +1,5 @@
 ---
-title: Honor the seed a campaign launch or -SEED names
+title: Fix the seed being ignored for missions in spawn.ini and in the -SEED option
 category: fix
 release: 0.2.0
 targets:
@@ -12,4 +12,6 @@ targets:
 credit: [ZivDero]
 ---
 
-A campaign mission started from a launch file now uses a nonzero `Seed` from the file's `[Settings]` section, as a skirmish already did, so launching the same file repeats the same random draws. It used to draw a new seed at every launch. The Debug build's `-SEED<number>` option now uses its number, up to 65535. It used to read every number as `0`, so each launch drew a new seed.
+If a client starts a mission with a `Seed` other than `0` in `[Settings]` of [`spawn.ini`](/formats/spawn-ini/#game-options), the random results are now the same each time, as in a skirmish. Before, the game used a new seed at every start.
+
+In the Debug build, [`-SEED<number>`](/using/command-line/#seed) now uses its number, up to 65535. Before, it read every number as `0`, so each start had a new seed.

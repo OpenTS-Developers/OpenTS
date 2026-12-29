@@ -1,5 +1,5 @@
 ---
-title: Accept a CreditTicks list with fewer than two sounds
+title: Fix a crash with fewer than two sounds in CreditTicks
 category: fix
 release: 0.2.0
 targets:
@@ -9,6 +9,6 @@ targets:
 credit: [ZivDero, CCHyper]
 ---
 
-A `CreditTicks=` list with fewer than two valid sounds used to crash the game or play the wrong sound when the player's money changed. A missing sound is now silent: with no entries the credit readout counts silently, and with one entry it ticks only while the figure rises.
+If [`CreditTicks`](/keys/creditticks/) had fewer than two valid sounds, the game crashed or played a wrong sound when the player's money changed. Now a single sound is only played while the money goes up, and without any, the money counts silently.
 
-CCHyper is credited for the Vinifera fix this follows.
+CCHyper is credited for the fix in Vinifera, which this one is based on.

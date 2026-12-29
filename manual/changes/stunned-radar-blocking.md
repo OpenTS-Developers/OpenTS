@@ -1,5 +1,5 @@
 ---
-title: Stop a stunned radar structure from blocking a working one
+title: Fix the radar going off when only one of several radar buildings is disabled
 category: fix
 release: 0.3.0
 targets:
@@ -13,4 +13,4 @@ credit:
 - JoyfulShush
 ---
 
-A house that relies on its structures for the radar map now looks past a stunned one, so a working `Radar=yes` structure still supplies the map. The check used to stop at the structure it found first, so a stunned radar left the map down even while a working radar stood beside it.
+If a player had several buildings with [`Radar=yes`](/keys/radar/) and one of them was disabled by an EMP, the radar could go off although another one still worked. Now one working radar building is enough.

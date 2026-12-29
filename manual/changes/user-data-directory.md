@@ -1,5 +1,5 @@
 ---
-title: Keep a player's own files in a directory named on the command line
+title: Allow each player to have their own folder for settings, hotkeys and saved games
 category: feature
 release: 0.2.0
 targets:
@@ -9,6 +9,6 @@ targets:
 credit: [ZivDero]
 ---
 
-`-USERDIR=<path>` names the directory the game writes the player's files to: the settings file, hotkeys, saved games, the hall of fame, recordings, saved random maps, screenshots and the files a multiplayer game downloads. The game creates the directory if it does not exist. Saved games go to a `Saved Games` folder and screenshots to a `Screenshots` folder inside it. Without the option, all of these files are written to the game's directory, with saved games and screenshots still in those two folders.
+With the new command line option [`-USERDIR=<path>`](/using/command-line/#user-directory), the game writes the files of the player to this folder, and creates it if it doesn't exist. These are the settings, hotkeys, saved games, the hall of fame, recordings, saved random maps, screenshots, and files that are downloaded for a multiplayer match. Saved games are in its folder `Saved Games`, and screenshots in `Screenshots`. Without the option, the game stores all these files in the game folder, using the same two subfolders for saved games and screenshots.
 
-A file in the user directory is read before any other file of the same name, so the player's copy wins over one a deployment ships. Until the player's copy exists, the game reads the shipped one. Deleting a file removes only the player's copy, so resetting the hotkeys falls back to the hotkeys the deployment shipped.
+A file in this folder is used before all others with the same name. So a mod can include default settings or hotkeys, which are used until the player has their own. If the player's file is deleted, for example by resetting the hotkeys, the one from the mod is used again.

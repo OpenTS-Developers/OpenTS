@@ -1,5 +1,5 @@
 ---
-title: Register Tiberium types by name
+title: Tiberium types are now recognized by their name, not by their number
 category: fix
 release: 0.2.0
 targets:
@@ -12,8 +12,8 @@ targets:
 credit: [ZivDero]
 ---
 
-Each `[Tiberiums]` entry now registers the type it names, as the other rules lists do, and the number on the entry is ignored. Before, an entry whose number matched a registered type's Tiberium slot updated that type and ignored the name.
+To change a [Tiberium type](/systems/tiberium/#tiberium-types), a map or a later rules file now only needs its section. Before, it also had to list the type in its `[Tiberiums]`.
 
-A map or any later rules file now changes a Tiberium type by writing its section alone. Before, the type also had to be listed in that file's `[Tiberiums]`.
+As in the [other lists](/formats/rules-registries/), the number in front of a type no longer matters. If a type with this number already existed, the game used to change that type and ignore the name.
 
-Once four types are registered, an entry naming a new type is skipped. Before, a fifth type overran the four Tiberium compartments that harvesters, storage structures and houses hold.
+There can be four types. Any further ones are now skipped, while a fifth type used to overwrite other data of the game.

@@ -1,5 +1,5 @@
 ---
-title: Keep repeated reveal crates revealing
+title: Fix a second Reveal crate covering the map with shroud
 category: fix
 release: 0.1.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero, Rampastring]
 ---
 
-Collecting a Reveal crate for the locally controlled house now reveals the map even when that house already has full vision. Repeated Reveal crates no longer restore shroud; the Darkness result remains the crate path that reshrouds the map.
+A `Reveal` crate now always reveals the map for the player who collects it. Before, it brought back the shroud if the player had already revealed the whole map. Only `Darkness` [crates](/systems/crates/#contents) still do that.

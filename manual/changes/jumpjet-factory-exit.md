@@ -1,5 +1,5 @@
 ---
-title: Release flying jumpjets from factory exits
+title: Fix jumpjets blocking the barracks on their way to the rally point
 category: fix
 release: 0.1.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero, JoyfulShush]
 ---
 
-A newly produced jumpjet infantryman whose rally point calls for flight now heads straight there. It no longer lands at the adjacent exit cell first. The jumpjet releases the factory's radio contact immediately, so its flight no longer blocks the next infantry from leaving.
+New jumpjet infantry that has to fly to its [rally point](/systems/production/#rally-points) now goes straight there. Before, it first landed next to the building, and the next infantry unit couldn't come out during its flight.

@@ -1,5 +1,5 @@
 ---
-title: Reset rule settings a map changed before the next game
+title: Fix rules from a map staying active in later games
 category: fix
 release: 0.3.0
 targets:
@@ -13,4 +13,4 @@ credit:
 - ZivDero
 ---
 
-A value that a map or `MPLAYER.INI` set in a section such as `[General]`, `[CombatDamage]`, `[Powerups]` or a land type section stayed in force in later games until the game was restarted, wherever the rules files left the key out. These sections now return to the values they had before the first scenario each time a scenario loads.
+A map or [`mplayer.ini`](/formats/multiplayer-rules/) can set values in sections such as `[General]`, `[CombatDamage]`, [`[Powerups]`](/formats/powerups/) or those of the land types. If the rules files didn't set the same key, the value was also used in later games, until the game was restarted. Now these sections are reset each time a map is loaded.

@@ -1,5 +1,5 @@
 ---
-title: Let destroyed ships sink
+title: Destroyed ships can now sink
 category: feature
 release: 0.3.0
 targets:
@@ -29,6 +29,8 @@ targets:
 credit: [ZivDero]
 ---
 
-A vehicle destroyed on water exploded like one destroyed on land. A `Naval=yes` vehicle whose `Weight` is at least the new `ShipSinkingWeight=` under `[General]`, which defaults to `3`, now sinks instead, unless its artwork declares `DeathFrames` or it is on a bridge. `Sinks=` on a vehicle type overrides the weight rule. The kill is credited and the loss announced when the vehicle is destroyed, and it goes under in a little over five seconds, laying wakes as it sinks.
+Every vehicle that was destroyed on water exploded like on land. Now a vehicle with [`Naval=yes`](/keys/naval/#scope-unittype), but without [`Underwater=yes`](/keys/underwater/), [sinks](/systems/destruction-and-debris/#sinking-ships) if its `Weight` is at least [`ShipSinkingWeight`](/keys/shipsinkingweight/), which is `3` by default. This takes about 80 frames, but the ship counts as destroyed from the beginning. [`Sinks`](/keys/sinks/) turns it on or off for a single vehicle. Vehicles on a bridge, or with [`DeathFrames`](/keys/deathframes/) in their artwork, never sink when they are destroyed.
 
-A sinking vehicle plays its `VoiceSinking=` and `SinkingSound=` once, or the `SinkingSound=` under `[AudioVisual]` when its type sets none. The sounds also play for a vehicle that sinks through ice. No stock vehicle type sets `Naval=yes`, so stock vehicles still explode.
+A sinking vehicle plays its [`VoiceSinking`](/keys/voicesinking/) and [`SinkingSound`](/keys/sinkingsound/) once, even if it sinks because ice breaks. If it has no `SinkingSound`, the one in `[AudioVisual]` is used.
+
+No original vehicle has `Naval=yes`, so all of them still explode.

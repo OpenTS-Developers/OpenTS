@@ -1,5 +1,5 @@
 ---
-title: Read a map's own tutorial lines
+title: Allow maps to contain their own texts for the Text Trigger action
 category: feature
 release: 0.2.0
 targets:
@@ -17,6 +17,8 @@ credit:
 - CCHyper
 ---
 
-A scenario file can now carry its own `[Tutorial]` section. Each line in it replaces the `TUTORIAL.INI` line with the same number, or adds a new one, for as long as that mission is played, and the mission's saved games keep those lines. A line is no longer cut at 299 characters, and a key that is not a whole number is skipped, with a note in the debug log, instead of being read as line 0.
+A map can now have its own [`[Tutorial]`](/formats/tutorial-ini/) section. Its texts are added to those in `tutorial.ini`, or replace the ones with the same number, but only in this mission. Its saved games contain them too.
 
-CCHyper is credited for the Vinifera feature this ports.
+Texts are no longer cut off after 299 characters. A line whose number isn't a whole number is now skipped, with a note in the debug log. Before, it was read as text `0`.
+
+CCHyper wrote the Vinifera feature that this comes from.
