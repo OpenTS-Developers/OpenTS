@@ -175,8 +175,8 @@ def prose_context(root: Path, paths: list[Path]) -> str:
     if pages:
         contexts.append(
             "This edit changes a manual page or change record. It follows "
-            "`manual/STYLE.md`, which replaces `## Writing prose` in `AGENTS.md` "
-            "for this text. Read it before you go on if you have not yet."
+            "`manual/STYLE.md`, which adds to `## Writing prose` in `AGENTS.md`. "
+            "Read both before you go on if you have not yet."
         )
     return "\n\n".join(contexts)
 

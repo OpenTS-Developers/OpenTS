@@ -1,97 +1,60 @@
 # Style
 
-OpenTS follows the Westwood conventions found in Electronic Arts' source
-releases and the inherited tree. This keeps old and new code consistent and
-makes historical comparisons easier. Follow the surrounding file unless this
-guide or a compatibility requirement says otherwise.
+OpenTS follows the style of Westwood's code, as in the source releases of Electronic Arts. Old and new code then look the same, and it is easier to compare them with the original. If this guide doesn't mention something, do it like the rest of the file.
 
-Use C++20 for new and substantially rewritten code. Modernize language,
-ownership, and structure incrementally, without broad formatting passes.
+## Changing existing code
 
-See [CONTRIBUTING.md](../CONTRIBUTING.md) for contribution structure,
-documentation, and validation.
+- Only format lines that you change, with the `.clang-format` file of the repository. It doesn't break or join comments.
+- Put formatting and renaming into a separate change, not together with a change in behavior.
+- Keep the layout and the names of old code.
+- Don't rename placeholders such as `func_XXXXXX`, `field_XXX` and `entry_XX` until you know what they are.
 
-## Editing discipline
+## New code
 
-- Format only touched code. Keep broad formatting and renaming separate from
-  behavior changes.
-- Preserve local layout and naming in inherited code.
-- Keep reconstruction placeholders such as `func_XXXXXX`, `field_XXX`, and
-  `entry_XX` until evidence supports a precise name.
+The old game objects belong to one deep class hierarchy. OpenTS is moving step by step toward an entity-component architecture, without a complete rewrite. New code, and code that you largely rewrite, should make this easier:
 
-Use the repository `.clang-format` file for mechanical formatting; it does not
-reflow comments. Do not run it across unrelated source.
+- Put new state into a separate class or struct instead of adding another level of inheritance.
+- Separate data from the code that works with it.
+- Don't connect new code to the existing classes more than necessary.
 
 ## Language and ownership
 
-Prefer RAII, standard-library ownership types, explicit initialization,
-`nullptr`, `override`, scoped enumerations, and compiler-checked interfaces.
+Use C++20 for new code and for code that you largely rewrite. Modernize other old code only where you change it anyway. Prefer:
 
-Before changing types or ownership at a serialized, network, COM, ABI,
-deterministic, or hardware-facing boundary, establish its representation and
-consumer requirements. Use fixed-width types when the representation requires
-them.
+- RAII and the smart pointers and containers of the standard library
+- `nullptr`, `override` and `enum class`
+- variables that are initialized where they are declared
+- interfaces that the compiler can check
 
-Outside `code/audio` and `code/ui`, call `sin`, `cos`, `tan`, `asin`, `acos`,
-`atan`, `atan2`, `pow`, and `log` through `DetMath` in `code/detmath.h`, not
-`<cmath>`. The Win32 and x64 C runtimes return different results for some
-inputs, and a result that differs between builds takes a match between them out
-of sync. Other `<cmath>` functions that are not correctly rounded, such as
-`exp` and `hypot`, have no `DetMath` version; add one before simulation code
-uses them. `std::sqrt` is safe, because it is correctly rounded everywhere.
+Be careful when you change a type or who owns an object if it is saved, sent over the network, part of a COM interface or used by the simulation. Find out first who depends on its size and layout. Use types with a fixed size, such as `uint32_t`, where the size matters.
+
+Outside of `code/audio` and `code/ui`, call `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `pow` and `log` through `DetMath` in `code/detmath.h`, not from `<cmath>`. The functions in `<cmath>` give different results in Win32 and x64 builds for some values, and a match between the two would go out of sync. This also applies to functions such as `exp` and `hypot`, but `DetMath` doesn't have them yet, so add them before the simulation uses them. `std::sqrt` is safe.
 
 ## Formatting
 
-- Keep source files UTF-8 with no byte order mark. Escape a non-ASCII byte in
-  a C++ string or character literal; a resource script holds its text directly.
-- Use tabs for indentation, displayed at four columns, and spaces for
-  alignment.
-- Keep established brace placement and local spacing.
-- Separate consecutive function definitions with two blank lines.
-- Center pointer and reference declarators: `TechnoClass * target`,
-  `SaveStreamClass & stream`.
-- Write `const` to the right of what it qualifies: `char const * name`,
-  `CellClass const & cell`, `int Fetch_ID(void) const`.
-- Put `code/always.h` first in implementation files that use the inherited
-  precompiled-header convention.
-- Group project headers before system and standard-library headers.
+- Files are UTF-8 without a byte order mark. In C++ strings, write characters outside of ASCII as escapes. In resource scripts, write them directly.
+- Indent and align with tabs, shown as four columns.
+- Leave two blank lines between functions.
+- Put spaces on both sides of `*` and `&` in declarations: `TechnoClass * target`, `SaveStreamClass & stream`.
+- Put `const` to the right of what it belongs to: `char const * name`, `CellClass const & cell`, `int Fetch_ID(void) const`.
+- In `.cpp` files that use the old precompiled header, include `code/always.h` first.
+- After it come the other `.h` files of the project, then its `.hh` files, then the headers of the system and the standard library. `clang-format` sorts them like this.
 
 ## Naming
 
-- Classes use PascalCase and commonly end in `Class` or `TypeClass`.
-- Functions use the established `Pascal_With_Underscores` form.
-- Constants and enumerators use uppercase names with appropriate subsystem
-  prefixes.
-- Do not introduce `m_` prefixes into inherited classes.
-- Definitions and enumerations normally live in their own `.hh` headers. Keep
-  new `.hh` files free of static initialization and avoid nontrivial inline code.
-- Globals and static initializations live in the underscore-prefixed init
-  files. [Rationale](RATIONALE.md) records why both conventions exist.
-- Preserve external names unless the change versions or migrates the
-  interface.
+- Classes use PascalCase and mostly end in `Class` or `TypeClass`.
+- Functions are written `Like_This`.
+- Constants and enum values are in capitals, with a prefix for their part of the engine.
+- Don't use the prefix `m_` in old classes.
+- Don't rename anything that other programs or files use, unless you handle the old name as well.
+
+## Files
+
+- Each enum or group of definitions normally has its own `.hh` file. A file that needs only an enum can then include this small file instead of a class header and everything that the class header includes, which makes compiling faster. Don't put static initialization or inline functions that are more than trivial into a new `.hh` file.
+- Global variables and their initialization are in files that start with an underscore, such as `_rules.cpp`.
+
+[History](HISTORY.md#names-and-files) tells where these two conventions come from.
 
 ## Comments and notices
 
-Comment only what the code does not make clear, such as unexpected behavior,
-an invariant, or a compatibility constraint. A function comment describes its
-effect for the caller, not its implementation. A clearly named private helper
-needs no comment. Do not restate the code or narrate the edit that produced it.
-
-Comment prose follows the repository
-[writing rules](../AGENTS.md#writing-prose). State the effect or constraint
-first, with its condition in the same sentence. Use plain terms rather than
-personifying the code. The claim must hold on every path it covers, including
-failure and cleanup.
-
-Use `//` or a plain `/* */` block for new prose. Reserve `///` for genuine XML
-documentation; inherited trailing `///` prose is not a convention to follow.
-XML documentation sits above the definition rather than the declaration, so it
-goes in the `.cpp` unless the header defines the thing itself. Do not add
-Westwood-style `**` decoration.
-
-Keep accurate historical comments and correct inaccurate ones narrowly. A
-function banner that needs substantial rewriting becomes `///` XML
-documentation. An ordinary Westwood comment that needs substantial rewriting
-becomes `//` prose. Comment syntax does not establish authorship. Keep
-historical file headers and legal notices unchanged, including an unmaintained
-`Functions:` table.
+[Comments](../code/AGENTS.md#comments) has the rules for comments. Don't change the old file headers and legal notices, not even an outdated list of `Functions:`.

@@ -1,8 +1,6 @@
 # Claude Code instructions
 
-`AGENTS.md` is the canonical instruction set for every agent. The files are
-imported here so Claude receives their rules at the start of a session. Do not
-repeat those rules in this file.
+The rules for all agents are in the `AGENTS.md` files. Claude Code loads them here, so don't repeat them in this file.
 
 @AGENTS.md
 @code/AGENTS.md
@@ -10,25 +8,15 @@ repeat those rules in this file.
 
 ## Writing-rule hook
 
-`.claude/settings.json` runs the shared `.agents/hooks/style-rules.py` on five
-events. Edit, Write, and NotebookEdit payloads are checked as they land.
-Markdown edits re-inject the writing rules from `AGENTS.md`. Manual pages and
-change records get a pointer to `manual/STYLE.md` instead, and local notes and
-drafts in `docs/legacy/` get nothing. C and C++ edits under `code/` re-inject
-the comment rules from `code/AGENTS.md` when they touch comments and report
-objective violations. Subagents receive both rule sections at start, and
-compaction re-injects them. Shell and script writes are not checked while they
-run: SessionStart records a worktree baseline, and Stop diffs the tree against
-it and reports what changed. That scan covers the whole worktree, so edits
-another session or an editor makes in the same tree land in its report too. No
-hook blocks. Edit results are context for the agent, and the end-of-turn scan
-is a message to the user. Codex uses the same script through
-`.codex/hooks.json` with the per-edit subset; the `AGENTS.md` files and
-`manual/STYLE.md` remain the only source of the rules.
+`.claude/settings.json` runs `.agents/hooks/style-rules.py`, which reminds you of the rules for text and comments. It never blocks anything:
+
+- After you edit a Markdown file, it shows "Writing prose" from `AGENTS.md`. For manual pages and change notes, it points to `manual/STYLE.md` instead. Nothing is shown for `docs/legacy/`.
+- After you edit comments in C or C++ files under `code/`, it shows "Comments" from `code/AGENTS.md`, and lists mistakes that a script can find.
+- Subagents get both when they start. You get them again after the conversation was compacted.
+- At the end of a turn, or when a subagent stops, it compares the worktree with its state at the start of the session. It tells the user about new mistakes in comments and, once per session, which Markdown files and source comments changed. This includes changes made by scripts or shell commands, but also those of other sessions or an editor in the same folder.
+
+Codex uses the same script with `.codex/hooks.json`, but without the comparison at the end of a turn.
 
 ## Skills
 
-Shared skills live in `.agents/skills/`, which Codex reads directly. Claude
-Code reads only `.claude/skills/`, so each skill there is a stub that repeats
-the shared skill's frontmatter and points to its `SKILL.md`. When a shared
-skill's `name` or `description` changes, update its stub to match.
+The skills are in `.agents/skills/`, where Codex reads them. Claude Code only reads `.claude/skills/`, so each skill has a short file there with the same `name` and `description` that points to the real one. If you change one of these two fields, change it in both files.

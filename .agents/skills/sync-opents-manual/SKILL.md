@@ -1,173 +1,186 @@
 ---
 name: sync-opents-manual
-description: 'Use when the current OpenTS branch, worktree, or a named range of commits contains engine changes and the manual under manual/ must be brought up to date. Derives the documentation scope from the diff instead of a fixed checklist, updates the owning pages, key scopes, lifecycle records, and catalog contracts, and verifies with the manual tooling.'
+description: 'Use after any OpenTS change under code/ or ui/ that a player, modder, mapper or client author can notice, even without a new setting: a fix, a default or limit, a hotkey, a command line option, a trigger, a file format, a screen, or something removed. Also use it to bring the manual up to date with a branch or a range of commits. Finds every manual page that the change makes wrong or incomplete, updates the pages, change records and catalogs, and runs the manual check.'
 ---
 
 # Sync the OpenTS manual with engine changes
 
-The diff defines the work. Establish what changed before reading or editing any page, and update only what those changes affect.
+After this, every page that the engine changes affect is correct and complete, and nothing else has changed. Start from the diff, not from the pages.
 
-Paths in this skill are relative to the repository root.
+Paths are relative to the repository root. The searches use `rg`; use your own search tool if it isn't installed.
 
-## 1. Read the binding instructions
+## 1. Read the rules
 
-- `AGENTS.md`, `CONTRIBUTING.md`, and `docs/STYLE.md`.
-- `manual/AGENTS.md`, `manual/README.md`, `manual/AUTHORING.md`, `manual/STYLE.md`, and `manual/MAINTAINING.md`.
-- Read `docs/BUILDING.md` before making or repeating a build claim.
+- `AGENTS.md`, `manual/AGENTS.md`, `manual/README.md` and `manual/AUTHORING.md`.
+- `manual/STYLE.md`, the section for your type of page in `manual/PAGE-TYPES.md`, and in `manual/WORDS.md` the parts "All pages", "Grammar" and those for your topic.
+- `manual/MAINTAINING.md` if you remove something, or change a command line option, a fixed key, a schema, a route or the tooling.
 
-This skill orders the work. `manual/AUTHORING.md` owns the authoring rules, and `manual/STYLE.md` the wording of pages and records; where this skill differs, follow them and say so in the handoff. Many pages are older than the style guide, so don't copy their wording.
+If this skill conflicts with these guides, follow the guides and mention the conflict in the handoff. The manual describes the code, so pages are never evidence: check every statement in the source.
 
-## 2. Agree who runs the manual tooling
+In a fresh worktree, run `python manual/tools/manage.py doctor`, and install what is missing as "Setup" in `manual/README.md` describes. A newer Node.js of the same major version is fine if `check` works.
 
-`manage.py update` regenerates the catalogs, `check` runs the full local suite, which takes over a minute, and `serve` runs `update` before it starts the site. Before running any of them, ask the user one question: will they run the tooling themselves, or should you? Record the answer and follow it in steps 5, 10, and for `serve`.
+## 2. List what changed
 
-- If you run them, run `update` in step 5 and `check` in step 10.
-- If the user runs them, give them the exact command with its `--base-ref`, ask them to run `update` before you read the catalog delta, and to run `check` and report its result before the handoff. Do not run any of the three yourself.
-- If nobody can answer, such as in a non-interactive run, run them yourself and say so in the handoff.
+Find the base and turn it into a hash with `git rev-parse`:
 
-In a fresh worktree, run `python manual/tools/manage.py doctor` first, or have the user run it, and install what it reports missing as `manual/README.md` under "Setup" describes.
-
-## 3. Establish the change set every run
-
-Never assume the change set. Confirm the worktree and inspect it:
+- On a topic branch, it is `git merge-base HEAD origin/main`, or `upstream/main` in a fork that has it. Don't use the branch's own upstream, because a branch you've just pushed is identical to its upstream.
+- If the user names commits or a range, use those. The base of a single commit is its parent. Leave out uncommitted changes unless they are part of the work the user asked you to cover. On `main`, ask which commits to cover if the user hasn't said it.
 
 ```powershell
-git rev-parse --show-toplevel
 git status --short
-git branch -vv
-git log --oneline --decorate -10
-```
-
-Pick the base, then resolve it to a commit hash with `git rev-parse <base>` so later commands use the same point:
-
-- On a topic branch, use `git merge-base HEAD origin/main`. Do not use the branch's own upstream: a pushed topic branch tracks its own remote copy, and that diff is empty. Use `upstream/main` in place of `origin/main` when that remote exists and the branch was cut from it.
-- On `main`, the engine changes may already be pushed. Ask the user which commits to cover, such as a commit range or "since tag X", unless they already named one.
-- When the user names a base or range, use it.
-
-List and read the changes, with `<base>` as the hash:
-
-```powershell
-git diff --stat <base>...HEAD
-git diff <base>...HEAD -- code/ ui/
-git diff --stat HEAD
+git diff --stat <base> <end>
+git diff <base> <end> -- . ":(exclude)manual"
 git diff HEAD
 git ls-files --others --exclude-standard
 ```
 
-Include uncommitted, staged, and untracked work. A change set may contain several related additions, fixes, and intermediate documentation commits; review all of them, and check whether an existing change record already covers part of the work. Treat manual pages and records the change set already touched as drafts to verify, not as settled text.
+`<end>` is normally `HEAD`. If it is an older commit, check that later commits haven't changed the behavior again: the pages describe the current code. Open the untracked files too. Manual pages and records that are already part of the changes are drafts to check.
 
-Classify each behavior change as preserved, fixed, or intentionally changed, and trace it in the source:
+**Make a list of everything that a player, modder, mapper or client author could notice.** Go through the diff file by file. Commit messages often leave out side effects. Each line says what happened before, what happens now, and when. Include removed things, defaults and limits, files that the game reads or writes, hotkeys, texts on the screen, and fixes. Sum up the rest in one line, such as "refactoring, no visible effect".
 
-- Find the concrete reader, caller, initialization order, and first consequential use.
-- When a shared helper replaces direct member access, follow **every** call site. The helper can add behavior the feature name does not mention, such as extra multipliers, fallbacks, or cached state. If the reach beyond the stated feature is unclear or contradicts existing documentation, ask the user whether to document it as intended or narrow the code first.
-- Check boundaries: omission, zero, negative, fractional, rounding, clamping, and type variants where they differ.
+Check each line in the source:
 
-## 4. Note the release state
+- **Follow every caller and reader of a function, value, message or condition that changed,** including those outside the diff. In a past change to the queue at hospitals, this led to the Stop command, repair depots and buildings that are switched off.
+- **Follow the consequences too,** up to what the player sees. If something is destroyed, sold or stopped in a different way, that can change experience, score, survivors, sounds, visibility and trigger events.
+- Compare what each changed condition did before and does now, including an order that is given twice or interrupted.
+- Try the limits: no value, `0`, negative numbers, fractions, very high values, other types of units and buildings.
+- If a change reaches further than it seems to be meant to, ask the user whether that is intended before you describe it.
 
-Read `manual/data/releases.yaml`. Note the `development` version, which new records target, and any `candidate` version. While a version is a candidate, its release branch owns its records; see "Release candidates" in `manual/AUTHORING.md`. A change made only on `main` takes a development record, even when it changes an entity the candidate added.
+If the changes touch what is saved or calculated in a match, the skill `save-serial-lockfile` applies too. Use it, or say in the handoff that it is still to do.
 
-## 5. Inventory the generated entities
-
-Run `update`, or have the user run it, as agreed in step 2:
+## 3. Update the catalogs
 
 ```powershell
 python manual/tools/manage.py update --base-ref <base>
+git diff <base> -- manual/data
 ```
 
-Without `--base-ref`, `update` and `check` compare against `HEAD`. On `main` with the engine commits already in, that delta is empty and missing omission metadata or records pass unnoticed.
+Without `--base-ref`, both `update` and `check` compare with `HEAD` and miss what is already committed.
 
-`update` writes the catalogs first and then validates. A nonzero exit after the catalogs are written usually lists authoring work this skill is about to do, such as a missing page or omission field; read the messages and continue. If extraction itself fails, such as an INI read or command the extractor does not recognize, stop and ask the user. Extractor adapters, exclusions, and aliases are contracts; do not edit them to make `update` pass.
+`update` writes the three catalogs `ini-keys.yaml`, `scripting.yaml` and `commands.yaml` in `manual/data/`. Never edit them by hand. It ends with an error if pages or records are still missing, which is normal at this point. Each new key, command, trigger action, event and team mission needs a page and a record.
 
-Then inspect the committed and uncommitted catalog deltas:
+- **New command line option or fixed key:** `update` fails until it has an entry in `manual/data/command-adapters.yaml`. Copy a similar entry and change it. "Generation and validation" in `manual/MAINTAINING.md` has the rules.
+- **`needs_review`:** a key is now read in places that may mean different things. Enter a decision in `manual/data/adjudications.yaml`, as described at the top of that file, and run `update` again. If you can't tell whether they mean the same, ask the user.
+- **Any other failure,** such as an INI read that it doesn't recognize: ask the user. Don't add an exclusion or change an existing entry only to make `update` pass.
 
-```powershell
-git diff <base>...HEAD -- manual/data
-git diff HEAD -- manual/data
-```
+## 4. Find every affected page
 
-New or changed keys, key scopes, commands, trigger actions, events, and missions need authored pages and lifecycle targets. Never edit `manual/data/ini-keys.yaml`, `manual/data/scripting.yaml`, or `manual/data/commands.yaml` by hand. `commands.yaml` and `scripting.yaml` may show as modified only by line endings; confirm with `git diff` before reporting a catalog change.
+The page of the changed setting is rarely the only one. Do this for each change on your list, and note the pages that you find:
 
-A key whose spelling is now read by readers with different backing members gains multiple scopes, which the catalog marks `needs_review` until `manual/data/adjudications.yaml` records a verdict. The header of that file gives the format. List every scope of the flagged key, keyed by its `DeclaringClass::member` identity, and choose for each: `distinct` for a separate setting that shares the name, `absorbs` for reads of the same setting, or `specializes` for a narrower meaning that replaces a broader scope. Then run `update` again, or ask the user to. If you cannot tell whether two readers mean the same setting, ask the user.
+1. **Settings.** Collect the keys that the changed code uses, from the diff and from `manual/data/ini-keys.yaml`, where `declared_in` and `member` name the C++ class and member that most keys fill. Some keys are first read into a local variable, so search for the name of the key as well. Include the settings that decided the result before the change, and those that assign the thing that changed, such as `Primary` for a weapon. Then find the pages that name them. Read the system pages and the pages of these keys completely, and look at the matching lines of the others before you rule them out:
 
-## 6. Choose the page owner
+   ```powershell
+   rg -l -w "KeyOne|KeyTwo" manual/content manual/changes manual/site/src/content/docs
+   ```
 
-Use the table in `manual/AUTHORING.md` under "Choose the fact owner". In practice:
+   If this finds nothing for a key that has a page, the command is wrong.
+2. **Hotkeys, triggers and team missions.** If one of them runs the changed code, follow the callers up to its class or constant. Look it up: in `commands.yaml`, `route_id` of the entry with this `class` is the name of the file in `commands/`. In `scripting.yaml`, `index` of the entry with this `id` is the name of the file in `scripting/actions/`, `events/` or `missions/`.
+3. **Words.** An outdated sentence often names no setting. Search for what the reader would see. For weapons that can now be fired while cloaked:
 
-- A new or changed INI assignment owns a key page: parsing, accepted values, omission, and one statement of its effect.
-- A formula, ordering, limit, or interaction owns the system page. Do not copy the calculation into a key page or the values into a system page.
-- A new script or command entity owns its generated-page route. A command line option's one-sentence description lives in `manual/data/command-adapters.yaml`; longer text goes in its overlay page.
-- Visible engine additions and behavior changes own a record under `manual/changes/`.
-- A change that ports or changes a Vinifera feature also updates `manual/content/using/porting-vinifera-mods.md`. One that follows Red Alert 2 or Yuri's Revenge updates `manual/content/using/porting-red-alert-2-settings.md`.
-- Architecture and ownership notes belong under `manual/content/internals/`.
+   ```powershell
+   rg -n -i "uncloak|surface|submerged" manual/content manual/changes manual/site/src/content/docs manual/data/command-adapters.yaml
+   ```
 
-Start each new page with `python manual/tools/manage.py scaffold`; see `scaffold --help` for the page types. Search the target folder first, because scaffold refuses to overwrite an existing page. Replace every `TODO:`. A multi-scope key's hub page cannot be scaffolded; write it by hand (step 7).
+4. **Lists that are now incomplete.** A change often adds something to a group that already exists: what stops without power, who can enter, what the Stop command cancels. The code next to the change usually shows the other members. Search for them, such as "laser fence" when sensors now need power too, and check each list, table, "all", "only" and "never" that you find.
+5. **Files.** Pages in `formats/`, `enums/`, `using/` and `internals/` name their source files: `rg -l "code/<file>" manual/content`. The other pages don't.
+6. **Links.** Search for links to the pages that you found, such as `/keys/primary/`. The sentence around a link may no longer be true.
+7. **Areas without settings:**
 
-## 7. Key pages, scopes, and omission
+   | Change | Look at |
+   | --- | --- |
+   | Launch files, results, statistics | `formats/launch-request.md`, `formats/spawn-ini.md`, `formats/stats-dmp.md` |
+   | Network, saved games, out-of-sync errors | `systems/network-*.md`, `formats/save-games.md`, `using/compatibility-and-saves.md`, `using/out-of-sync-reports.md` |
+   | Options in `sun.ini` or `opents.ini` | `systems/game-options.md`, `formats/opents-ini.md` |
+   | Files in `ui/`, or the data that the game gives them | `systems/ui-files.md`, and the page about what the screen shows |
+   | Debug commands and logs | `systems/developer-mode.md`, `using/debug-logging.md` |
 
-- Keep an existing key's page layout. Some single-scope keys have only a `<route>--<scope>.md` page; adding an unscoped page with `when_omitted` beside it fails as a duplicate omission claim.
-- A new single-scope key uses the page that `scaffold key` creates, with `when_omitted` on that page.
-- A multi-scope key keeps an unscoped hub page with `key` and `summary` and no `when_omitted`, plus one `<route>--<scope>.md` page per scope with `scope:`, `label:`, and its own `when_omitted`. Scaffold each scope page with `--scope`. A hub body is optional and renders after the scope sections.
-- The hub summary renders in reference tables for every scope, so it must describe the key as a whole. A scope label becomes that scope's section heading and its row label in multi-reading tables.
-- `when_omitted` on the hub page of a multi-scope key is invalid. Validation requires omission metadata for every scope of an added or behavior-changed key, and names the missing scope.
-- Take scope ids from the catalog or from the scaffold error, which lists them. An id is usually the slug of the first `applies_to` entry, but takes a numeric suffix on a collision and falls back to the section when `applies_to` is empty. Scope anchors are `/keys/<route>/#scope-<scope>`.
-- When an existing key gains a second meaning, split its page and rewrite the hub summary. Keep the established `/keys/<route>/` URL as the hub.
-- A new key is an addition target; a new scope of an existing key is an addition target that names that scope.
+8. **Mods and maps that need an edit.** If the original game, Vinifera or Red Alert 2 has the same feature, compare how it works there, even if the setting has the same name. Look it up in the documentation or source of that engine. If a file made for it needs an edit to work the same way, add that to `porting-tiberian-sun-mods.md`, `porting-vinifera-mods.md` or `porting-red-alert-2-settings.md` in `manual/content/using/`, and delete advice that is no longer needed. "Lifecycle records" in `manual/AUTHORING.md` has the rules, including those for Ares and Phobos. If you can't, say so in the handoff, and don't guess.
+9. **Outside the manual:** `README.md`, `CONTRIBUTING.md` and `docs/`.
 
-## 8. Update every page that states the old behavior
+## 5. Write
 
-Link facts to their owner; do not copy rendered fields such as file, section, applicability, accepted values, omission, or command metadata into prose.
+On each page that you found:
 
-Search all public content for the old claim, not only the owning page:
+- Correct what is wrong now, in the text and in summaries, defaults, tables, INI blocks and warnings. If a fix makes advice unnecessary, delete the advice.
+- Add what is new, if "What to keep" in `manual/STYLE.md` lets it in. Otherwise the change record is enough.
+- Leave everything else alone.
 
-```powershell
-rg -n "old term|old key|old limit" manual/content manual/changes manual/data/command-adapters.yaml
-```
+"Choose the fact owner" in `manual/AUTHORING.md` says where a fact belongs. Write it once and link to it.
 
-Use the grep tool when `rg` is not installed. Follow links in both directions. A key page, a system page, and a change record may all need to change for one behavior. Remove or narrow claims that the new source contradicts, including claims about cached state, defaults, or type variants in adjacent pages.
+**A new key** gets a page and a place in a topic:
 
-## 9. Lifecycle records
+1. Create the page with `python manual/tools/manage.py scaffold key <Key>`. Use this form even if `update` suggests `--scope`, unless the key has several meanings (step 6).
+2. Find the system page with the settings that are used together with it. If the key has an effect, add it to `keys:` there and to the INI block of the section where a modder would set it. If the section has no block, add one. Only start a new topic if none fits.
+3. Name this section on the page of the key. The site then shows it there, so don't repeat it:
 
-Follow "Lifecycle records" in `manual/AUTHORING.md`, which owns these rules. Check the existing records and Git history first, and establish whether the affected behavior shipped in a released version.
+   ```yaml
+   ---
+   key: LeadershipRating
+   summary: The unit with the highest rating leads its team and chooses the targets.
+   section: ai-team-production#choosing-targets
+   when_omitted:
+     kind: value
+     value: "5"
+   ---
+   ```
 
-- Do not add a record for documentation-only work, prose edits, source-location fixes, extraction corrections, or catalog migrations.
-- A fix or adjustment to an unreleased addition needs no record of its own. Amend the addition's record if its description no longer matches; keep its release, and add targets for any new entities it now covers.
-- A new engine entity or a change to released behavior needs a record targeting the development version from step 4. Do not add or edit a candidate's record on `main`.
-- Target every entity the reader reaches: added keys with their scope, a system whose behavior changed, and any other changed owner. Use `breaking: true` only for a real compatibility break, with ordered `migration` steps only when users have a concrete upgrade action.
-- A removed engine entity needs a tombstone at its established route. Removing one scope of an active key needs a scoped removal target and no tombstone. Moving a page needs a redirect or alias. Never change a route as part of prose work.
-- Every record needs a non-empty `credit` list with the author first. Ask the user who to credit if the commits do not make it clear.
-- Write the title and the text as "Change notes" in `manual/STYLE.md` describes.
+4. Below that, only write what concerns this key alone. Many keys need no text. Delete every `TODO:`.
 
-## 10. Verify before handoff
+`scaffold --help` lists the other types of pages. The description of a command line option is in `manual/data/command-adapters.yaml`.
 
-Run `check`, or wait for the user's result, as agreed in step 2:
+These mistakes are the most common:
+
+- The text explains more than a reader needs to set the key.
+- It gives values or units of the original rules as if they were part of the engine.
+- It explains how the code works, or mentions a bug where "What to keep" doesn't allow it. Bugs go into the handoff.
+- A sentence broke when it was shortened.
+
+## 6. Keys with several meanings
+
+Skip this step unless a key has, or now gets, more than one scope. One scope can cover several types and is named after the first.
+
+- The key has a main page with `key` and `summary` only, and one page `<route>--<scope>.md` for each scope, with `scope`, `label`, `summary` and `when_omitted`. Create these with `scaffold key <Key> --scope <scope>`, and write the main page by hand. The names of the scopes are in the catalog.
+- If a key gets a second meaning, split its page this way and rewrite the `summary` of the main page so that it covers both. The address `/keys/<route>/` stays the same.
+- Some keys with one scope only have a page with `--<scope>` in its name. Leave them like that.
+
+## 7. Change records
+
+"Lifecycle records" in `manual/AUTHORING.md` has the rules, and "Change notes" in `manual/PAGE-TYPES.md` says how to write one. `manual/data/releases.yaml` has the version in development, and the one that is a release candidate, if any. See "Release candidates" in `manual/AUTHORING.md` for that case.
+
+- **Something new, or a change to something that was in a release,** needs a record for the version in development. Look for an existing one first.
+- **A change to something that hasn't been released yet** needs no record. Correct the one that announced it.
+- **Documentation alone** needs none.
+- **Targets:** everything that changed and is a key, command, action, event, mission, format, enum or system. A new key is a target without `scope`. Name the `scope` when an existing key gets or loses a meaning.
+- **`breaking: true`** if a mod, map, saved setting or client stops working as before, with `migration` steps if somebody can do something about it. If a step is for mods or maps, the porting page from step 4 needs the same advice.
+- **Something removed:** see "Public routes" in `manual/MAINTAINING.md`. Delete the page, add an entry to `manual/data/tombstones.yaml`, and give the record the effect `removed`. Then take the name out of all `keys:` lists, INI blocks and links. If a key only loses one of its meanings, it needs no entry there.
+- **`credit`:** the author first. Ask the user if the commits don't show who it was.
+- **File name:** what changes for the reader, such as `weapons-fire-while-cloaked`.
+
+## 8. Check
 
 ```powershell
 python manual/tools/manage.py check --base-ref <base>
 ```
 
-- `check` regenerates the catalogs and compares them with the tracked files, so a stale tracked catalog fails as drift. Run `update` first, or ask the user to, when adjudications or engine changes since step 5 may have changed the catalogs.
-- If `check` fails, fix the cause and run it again, or ask the user to. Do not hand off with a failing `check` unless the failure is unrelated to this work and you say so.
-- For presentation changes, use `serve --base-ref <base>`, or ask the user to, and inspect representative desktop and narrow layouts.
-- Have each new or substantially changed page read by someone who has not read the source, as "Have the page read by someone who has not read the source" in `manual/AUTHORING.md` describes, or list it in the handoff as not done.
-- Inspect the final diff for generated churn, route changes, temporary files, and out-of-scope edits. Keep unrelated dirty-worktree changes intact.
+This takes about a minute. Fix what it reports and run it again. It can't tell whether the text is right or a page is missing, and it doesn't notice links to a heading that doesn't exist. So also do this:
 
-## 11. Handoff
+- Go through your list from step 2 once more. Each line needs its pages and its record, or a reason why not.
+- Read the whole section around each sentence that you changed. The text next to it may now say the opposite.
+- If you renamed a heading, search for links to it.
+- Have new and largely rewritten pages read by somebody who hasn't seen the code, as `manual/AUTHORING.md` describes. If nobody is available, say so in the handoff.
+- Look through the final diff for changes that don't belong there.
+
+## 9. Handoff
 
 Report:
 
-- the worktree, branch, base hash or range, and the change set reviewed;
-- each behavior and the manual pages that now own it;
-- the generated-catalog delta, or that it is empty;
-- the exact commands run, who ran them, and their results;
-- the checks not run and why.
+- the base, and the commits and files that you covered;
+- your list, with the pages and the record for each change, or the reason why it needs none;
+- what you couldn't check or weren't sure about, such as how another engine does it;
+- bugs in the engine, and things that the change forgot, with file and function;
+- the commands that you ran and their results;
+- if there is no new or changed record: that the pull request needs the label `no change record`.
 
-Commit or push only when the user explicitly asks. Leave pull requests, issues, and other messages to maintainers to the human, as `AGENTS.md` requires.
+Only commit or push if the user asks for it. Pull requests, issues and messages to maintainers are written by people, as `AGENTS.md` says.
 
-## Traps
-
-- A confined shell, such as the Codex sandbox, may be denied reads of freshly written generated files while the file-reading tools still work. Use the file tools, or `git show HEAD:<path>` for the committed copy, and report the access problem only if it blocks the work.
-- Do not infer the base from a branch name or its upstream. Confirm the merge base or range and read the diff.
-- On `main`, an empty upstream diff does not mean there is nothing to document.
-- A state change or helper substitution can affect callers that never mention the feature. Trace them.
-- A key that gains a scope changes the omission and scaffold contract even though its spelling did not change.
-- An existing route that now needs a split must remain reachable. Never change a route to fix prose.
+A sandbox, such as the one Codex uses, can prevent `update` and `check` from writing or reading their files. If this isn't a problem with the manual itself, run what works, such as `check --skip-build`, and report the rest as not done.
