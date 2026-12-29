@@ -97,7 +97,11 @@ def release_notes(version, tag=None):
 
 def command_release_notes(arguments):
     try:
-        sys.stdout.write(release_notes(arguments.version, arguments.tag))
+        notes = release_notes(arguments.version, arguments.tag)
+        # Windows uses its own code page for redirected output, which lacks some characters.
+        if hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(encoding="utf-8")
+        sys.stdout.write(notes)
     except (OSError, ValueError) as error:
         print(f"ACTION REQUIRED\n  - {error}", file=sys.stderr)
         return 1
