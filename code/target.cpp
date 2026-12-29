@@ -78,13 +78,6 @@
 IndexClass<int, AbstractClass *> TargetTracker;
 
 
-/// <summary>
-/// Creates a target that refers to a game object.
-/// This routine is the usual way a target is made. A cell is recorded by its location so
-/// that it survives being reallocated; everything else is recorded by its tracker ID. A
-/// NULL pointer produces an empty target.
-/// </summary>
-/// <param name="ptr">Pointer to the object the target should refer to.</param>
 TargetClass::TargetClass(AbstractClass const * ptr)
 {
 	if (ptr != NULL) {
@@ -104,12 +97,6 @@ TargetClass::TargetClass(AbstractClass const * ptr)
 }
 
 
-/// <summary>
-/// Creates a target that refers to a map cell.
-/// A cell of CELL_NONE produces an empty target, so the caller need not screen out the
-/// no-cell case before building one.
-/// </summary>
-/// <param name="cell">The cell to build the target from.</param>
 TargetClass::TargetClass(Cell const & cell)
 {
 	if (cell == CELL_NONE) {
@@ -122,12 +109,6 @@ TargetClass::TargetClass(Cell const & cell)
 }
 
 
-/// <summary>
-/// Creates a target that refers to the cell under a coordinate.
-/// Use this routine when a piece of logic has a location in hand but wants to aim at the
-/// map rather than at whatever happens to be standing there.
-/// </summary>
-/// <param name="coord">The coordinate to build the target from.</param>
 TargetClass::TargetClass(Coord const & coord)
 {
 	RTTI = RTTI_CELL;
@@ -135,13 +116,6 @@ TargetClass::TargetClass(Coord const & coord)
 }
 
 
-/// <summary>
-/// Converts a target into a type class pointer.
-/// This routine is used when the target is expected to name one of the static type objects
-/// rather than something on the map. If it doesn't, then NULL is returned.
-/// </summary>
-/// <returns>Returns with a pointer to the type object that this target represents, or NULL
-/// if it doesn't represent one.</returns>
 AbstractTypeClass * xTargetClass::As_TypeClass(void) const
 {
 	if (RTTI == RTTI_ABSTRACT) {
@@ -151,13 +125,6 @@ AbstractTypeClass * xTargetClass::As_TypeClass(void) const
 }
 
 
-/// <summary>
-/// Converts a target into a tag pointer.
-/// This routine is used to convert the target object into a pointer to the tag it
-/// represents. If it represents something else, then NULL is returned.
-/// </summary>
-/// <returns>Returns with a pointer to the tag that this target represents, or NULL if it
-/// doesn't represent one.</returns>
 TagClass * xTargetClass::As_Tag(void) const
 {
 	if (RTTI == RTTI_ABSTRACT) {
@@ -167,13 +134,6 @@ TagClass * xTargetClass::As_Tag(void) const
 }
 
 
-/// <summary>
-/// Converts a target into a tag type pointer.
-/// This routine is used to convert the target object into a pointer to the tag type it
-/// represents. If it represents something else, then NULL is returned.
-/// </summary>
-/// <returns>Returns with a pointer to the tag type that this target represents, or NULL if
-/// it doesn't represent one.</returns>
 TagTypeClass * xTargetClass::As_TagType(void) const
 {
 	if (RTTI == RTTI_ABSTRACT) {
@@ -263,13 +223,6 @@ ObjectClass * xTargetClass::As_Object(void) const
 }
 
 
-/// <summary>
-/// Converts a target into a foot object pointer.
-/// This routine is used when only a mobile object will do. If the target represents a
-/// building or something that isn't an object at all, then NULL is returned.
-/// </summary>
-/// <returns>Returns with a pointer to the mobile object that this target represents, or
-/// NULL if it doesn't represent one.</returns>
 FootClass * xTargetClass::As_Foot(void) const
 {
 	if (RTTI == RTTI_ABSTRACT) {
@@ -303,13 +256,6 @@ TriggerClass * xTargetClass::As_Trigger(void) const
 }
 
 
-/// <summary>
-/// Converts a target into a house pointer.
-/// This routine is used to convert the target object into a pointer to the house class
-/// object it represents. If the target isn't a house, then NULL is returned.
-/// </summary>
-/// <returns>Returns with a pointer to the house that this target represents, or NULL if it
-/// doesn't represent one.</returns>
 HouseClass * xTargetClass::As_House(void) const
 {
 	if (RTTI == RTTI_ABSTRACT) {
@@ -393,13 +339,6 @@ TeamTypeClass * xTargetClass::As_TeamType(void) const
 }
 
 
-/// <summary>
-/// Converts a target into a terrain object pointer.
-/// This routine is used to convert the target object into a pointer to a terrain class
-/// object. If the target doesn't specify a terrain object, then NULL is returned.
-/// </summary>
-/// <returns>Returns with a pointer to the terrain object that this target represents, or
-/// NULL if it doesn't represent one.</returns>
 TerrainClass * xTargetClass::As_Terrain(void) const
 {
 	if (RTTI == RTTI_ABSTRACT) {

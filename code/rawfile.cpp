@@ -195,16 +195,8 @@ char const * RawFileClass::Set_Name(char const * filename)
 	}
 
 #ifndef _WIN32
-	/*
-	** If we ever save this file, make sure we save it in lowercase but
-	** if Resolve_File finds an actual file on-disk we use the real name
-	** instead.
-	*/
 	_strlwr(Filename);
 
-	/*
-	** Try to locate an existing file ignoring case, updates Filename
-	*/
 	Resolve_File(Filename);
 #endif
 
@@ -305,7 +297,6 @@ int RawFileClass::Open(int rights)
 				break;
 
 			case READ|WRITE:
-				// SKB 5/13/99 try "r+" first before using "w+" so that files
 				//             does not get destroyed.
 				Handle = fopen(Filename, "r+b");
 				if (Handle == nullptr) {
@@ -433,24 +424,15 @@ void RawFileClass::Close(void)
 		*/
 		Handle = nullptr;
 
-		/*
-		**	Clear any positioning information incase class is reused to open another file.
-		*/
 		BiasStart = 0;
 		BiasLength = -1;
 	}
 }
 
 
-/// <summary>
-/// Hands the bytes written so far to the operating system, so another reader of the file sees
-/// them and they survive a crash of this process. Returns false when the file is not open or
-/// the operating system refused the bytes.
-/// </summary>
 bool RawFileClass::Flush(void)
 {
-	// A derived Is_Open can report a file open that has no handle, and fflush(NULL) would
-	// flush every stream of the process.
+	// fflush(NULL) would flush every open file.
 	if (Handle == nullptr) {
 		return(false);
 	}
@@ -514,6 +496,7 @@ int RawFileClass::Read(void * buffer, int size)
 		size = size < remainder ? size : remainder;
 	}
 
+	// The C library requires a seek between writing and reading the same file.
 	if (!opened && LastAccessType != 0 && LastAccessType != READ) {
 		if (fseek(Handle, ftell(Handle), SEEK_SET) < 0) {
 			Error(errno, false, Filename);
@@ -584,6 +567,7 @@ int RawFileClass::Write(void const * buffer, int size)
 		opened = true;
 	}
 
+	// The C library requires a seek between reading and writing the same file.
 	if (!opened && LastAccessType != 0 && LastAccessType != WRITE) {
 		if (fseek(Handle, ftell(Handle), SEEK_SET) < 0) {
 			Error(errno, false, Filename);
@@ -728,9 +712,6 @@ int RawFileClass::Size(void)
 	*/
 	if (Is_Open()) {
 
-		/*
-		** With stdio we seek to end to obtain the length, then reset the position back.
-		*/
 		clearerr(Handle);
 
 		int position = ftell(Handle);
@@ -906,13 +887,6 @@ unsigned int RawFileClass::Get_Date_Time(void)
 		}
 	}
 #else
-	/*
-	**	DOS date/time format:
-	**	https://learn.microsoft.com/en-us/windows/win32/api/oleauto/nf-oleauto-dosdatetimetovarianttime
-	**
-	**	POSIX date/time format:
-	**	https://pubs.opengroup.org/onlinepubs/009696799/basedefs/time.h.html
-	*/
 	struct stat statbuf;
 
 	if (stat(Filename, &statbuf) == 0) {
@@ -966,13 +940,6 @@ bool RawFileClass::Set_Date_Time(unsigned int datetime)
 		}
 	}
 #else
-	/*
-	**	DOS date/time format:
-	**	https://learn.microsoft.com/en-us/windows/win32/api/oleauto/nf-oleauto-dosdatetimetovarianttime
-	**
-	**	POSIX date/time format:
-	**	https://pubs.opengroup.org/onlinepubs/009696799/basedefs/time.h.html
-	*/
 	struct tm input_time = { 0 };
 	time_t unix_time;
 
@@ -1077,13 +1044,6 @@ int RawFileClass::Raw_Seek(int pos, int dir)
 
 		clearerr(Handle);
 
-		/*
-		**	If pos == 0 and dir == SEEK_CUR, fseek should basically do nothing.
-		**	However, some very bad implementations (like the Nintendo DS's libfat)
-		**	just goes back to the beginning of the file and iterate it until it
-		**	finds the current position, which is awful.  So instead of doing that,
-		**	guard this case so that sequential ::Read's do not take too much time.
-		*/
 		if (!(pos == 0 && dir == SEEK_CUR)) {
 			if (fseek(Handle, pos, dir) < 0) {
 				Error(errno, false, Filename);

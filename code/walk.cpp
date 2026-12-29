@@ -36,11 +36,6 @@
 #include "layer.hh"
 
 
-/// <summary>
-/// Constructs a walking locomotor.
-/// This is the locomotor used by infantry, who travel on foot between the sub-cell
-/// spots of the map rather than from cell center to cell center.
-/// </summary>
 WalkLocomotionClass::WalkLocomotionClass(void) :
 	BASECLASS(),
 	DestinationCoord(COORD_NONE),
@@ -52,30 +47,17 @@ WalkLocomotionClass::WalkLocomotionClass(void) :
 }
 
 
-/// <summary>
-/// Destroys the walking locomotor.
-/// </summary>
 WalkLocomotionClass::~WalkLocomotionClass(void)
 {
 }
 
 
-/// <summary>
-/// Is the infantry traveling somewhere?
-/// </summary>
-/// <returns>bool; Does the infantry have somewhere it is trying to get to?</returns>
 bool WalkLocomotionClass::Is_Moving(void)
 {
 	return(IsMoving);
 }
 
 
-/// <summary>
-/// Is the infantry under way at this moment?
-/// This routine separates an infantry that is walking here and now from one that is
-/// merely under orders to travel but is standing still.
-/// </summary>
-/// <returns>bool; Is the infantry moving right now?</returns>
 bool WalkLocomotionClass::Is_Moving_Now(void)
 {
 	if (Is_Moving() && LinkedTo->Speed > 0 && HeadToCoord != COORD_NONE) {
@@ -85,11 +67,6 @@ bool WalkLocomotionClass::Is_Moving_Now(void)
 }
 
 
-/// <summary>
-/// Fetches the ultimate destination of the infantry.
-/// </summary>
-/// <returns>Returns with the coordinate being traveled to, or COORD_NONE if the infantry has
-/// nowhere it needs to be.</returns>
 Coord WalkLocomotionClass::Destination(void)
 {
 	if (Is_Moving()) {
@@ -99,11 +76,6 @@ Coord WalkLocomotionClass::Destination(void)
 }
 
 
-/// <summary>
-/// Fetches the spot the infantry is stepping to.
-/// </summary>
-/// <returns>Returns with the immediate destination, or the current position if the infantry
-/// is not part way between spots.</returns>
 Coord WalkLocomotionClass::Head_To_Coord(void)
 {
 	if (HeadToCoord != COORD_NONE) {
@@ -113,12 +85,6 @@ Coord WalkLocomotionClass::Head_To_Coord(void)
 }
 
 
-/// <summary>
-/// Performs one logic pass of the walking locomotor.
-/// The owning foot object calls this routine every game logic loop to advance the
-/// infantry along its path.
-/// </summary>
-/// <returns>bool; Is the infantry still traveling somewhere?</returns>
 bool WalkLocomotionClass::Process(void)
 {
 	IsProcessingMovement = true;
@@ -128,19 +94,13 @@ bool WalkLocomotionClass::Process(void)
 }
 
 
-/// <summary>
-/// Sets the ultimate destination for the infantry to walk to.
-/// A stunned infantry ignores the request outright. A destination that lies under a
-/// bridge is raised to the bridge deck, so that the infantry walks over it rather
-/// than beneath it.
-/// </summary>
-/// <param name="to">The coordinate to travel to, or COORD_NONE to clear the destination.</param>
 void WalkLocomotionClass::Move_To(Coord to)
 {
 	if (LinkedTo->StunDuration <= 0) {
 		DestinationCoord = to;
 		if (to != COORD_NONE) {
 			if (Map[to].IsUnderBridge) {
+				// Four levels, the height of a bridge.
 				DestinationCoord.Z += TacticalMap->Pixel_To_Z_Lepton(4 * ISO_TILE_PIXEL_H / 2);
 			}
 			IsMoving = true;
@@ -153,11 +113,6 @@ void WalkLocomotionClass::Move_To(Coord to)
 }
 
 
-/// <summary>
-/// Stops the infantry from traveling any further.
-/// The step already under way is allowed to finish; it is the ultimate destination
-/// that is forgotten.
-/// </summary>
 void WalkLocomotionClass::Stop_Moving(void)
 {
 	DestinationCoord = COORD_NONE;
@@ -167,23 +122,12 @@ void WalkLocomotionClass::Stop_Moving(void)
 }
 
 
-/// <summary>
-/// Turns the infantry to face the direction specified.
-/// Infantry snap around instantly, so there is no rotation to play out over time.
-/// </summary>
-/// <param name="dir">The direction the infantry should face.</param>
 void WalkLocomotionClass::Do_Turn(DirType dir)
 {
 	LinkedTo->PrimaryFacing.Set(dir);
 }
 
 
-/// <summary>
-/// Sets the spot that the infantry is stepping to right now.
-/// This routine overrides the step in progress. It is used when the infantry must be
-/// redirected without waiting for the current step to finish.
-/// </summary>
-/// <param name="coord">The coordinate to step to, or COORD_NONE to abandon the step.</param>
 void WalkLocomotionClass::Force_Immediate_Destination(Coord coord)
 {
 	HeadToCoord = coord;
@@ -213,6 +157,7 @@ void WalkLocomotionClass::Movement_AI(bool first_pass)
 {
 	if (HeadToCoord == COORD_NONE) {
 		if (DestinationCoord != COORD_NONE) {
+			// Look for a path.
 			if (LinkedTo->Path[0] == FACING_NONE) {
 				if (LinkedTo->PathDelay != 0) {
 					LinkedTo->Stop_Movement_Animation();
@@ -277,6 +222,7 @@ void WalkLocomotionClass::Movement_AI(bool first_pass)
 			}
 
 			FacingType dir = (FacingType)LinkedTo->Path[0];
+			// FACING_COUNT in the path is the entrance of a tunnel.
 			if (dir == FACING_COUNT) {
 				int tube = Map[LinkedTo->Get_Coord()].Tube;
 				if (tube >= 0 && tube < Tubes.Count() && !Tubes[tube]->Dirs.empty()) {
@@ -315,6 +261,7 @@ void WalkLocomotionClass::Movement_AI(bool first_pass)
 			Cell cell = coord;
 
 			MoveType move = LinkedTo->Can_Enter_Cell(&Map[cell], dir, LinkedTo->Get_Cell_Height(), NULL, true);
+			// The next cell is blocked. On the first pass, look for another path and try again.
 			if (move != MOVE_OK) {
 				IsReallyMoving = false;
 				LinkedTo->Stop_Movement_Animation();
@@ -447,6 +394,7 @@ void WalkLocomotionClass::Movement_AI(bool first_pass)
 
 		IsReallyMoving = true;
 
+		// Closer than 17 leptons counts as arrived.
 		if (Distance(Point2D(LinkedTo->Center_Coord()), Point2D(HeadToCoord)) < 17) {
 			LinkedTo->Mark(MARK_UP);
 
@@ -532,6 +480,7 @@ void WalkLocomotionClass::Movement_AI(bool first_pass)
 			Map[LinkedTo->Get_Coord()].Trigger_Veins();
 			LinkedTo->IsNewNavCom = false;
 		} else {
+			// The soldier is in the same cell, so don't mark it again.
 			bool was_down = LinkedTo->IsDown;
 			LinkedTo->IsDown = false;
 			LinkedTo->Set_Coord(new_coord);
@@ -543,17 +492,7 @@ void WalkLocomotionClass::Movement_AI(bool first_pass)
 }
 
 
-/// <summary>
-/// Reserves the sub-cell spot that the infantry is about to step onto.
-/// The spot currently held is released first, then the closest free spot within the
-/// destination is claimed instead. Whatever crate happens to be waiting there is
-/// collected as part of the move.
-/// </summary>
-/// <param name="coord">The coordinate to step toward, or COORD_NONE to merely release the
-/// spot currently held.</param>
-/// <returns>bool; Was a spot successfully reserved?</returns>
-/// <remarks>Collecting a crate can destroy the infantry outright, so the caller must not
-/// presume it still exists when this routine returns false.</remarks>
+// Reserves a free spot in the cell. COORD_NONE releases the reserved one.
 bool WalkLocomotionClass::Mark_Head_To(Coord const & coord)
 {
 	if (HeadToCoord != COORD_NONE) {
@@ -610,13 +549,6 @@ ClassID WalkLocomotionClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Lists the members this walk locomotor carries.
-/// The locomotor this one was stacked on top of is a separate persistent object rather
-/// than a member, so it travels as a record of its own and is recreated as the class it was
-/// saved as.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void WalkLocomotionClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -640,23 +572,12 @@ void WalkLocomotionClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Fetches the display layer that walking objects belong in.
-/// </summary>
-/// <returns>Returns with the layer that objects using this locomotor render into.</returns>
 LayerType WalkLocomotionClass::In_Which_Layer(void)
 {
 	return(LAYER_GROUND);
 }
 
 
-/// <summary>
-/// Attaches a piggybacking locomotor to this one.
-/// This routine is used when some temporary means of travel, such as being carried
-/// along, must take over from ordinary walking.
-/// </summary>
-/// <param name="carried">The locomotor that is to take over the unit.</param>
-/// <returns>bool; Was the locomotor taken on? One already carrying a locomotor refuses.</returns>
 bool WalkLocomotionClass::Begin_Piggyback(std::unique_ptr<ILocomotion> & carried)
 {
 	if (carried == nullptr || Piggybacker != nullptr) {
@@ -667,23 +588,12 @@ bool WalkLocomotionClass::Begin_Piggyback(std::unique_ptr<ILocomotion> & carried
 }
 
 
-/// <summary>
-/// Ends the piggyback session and hands back the locomotor that was riding along.
-/// Ownership of the piggybacking locomotor passes to the caller.
-/// </summary>
-/// <returns>Returns with the locomotor that was riding, or nothing when none was.</returns>
 std::unique_ptr<ILocomotion> WalkLocomotionClass::End_Piggyback(void)
 {
 	return(std::move(Piggybacker));
 }
 
 
-/// <summary>
-/// Can the piggybacking locomotor hand control back now?
-/// This routine is consulted before a piggyback session is ended, so that walking is
-/// not resumed part way through a step.
-/// </summary>
-/// <returns>bool; Is it safe to end the piggyback?</returns>
 bool WalkLocomotionClass::Is_Ok_To_End(void)
 {
 	if (!Is_Moving() && Piggybacker != NULL && !IsProcessingMovement) {
@@ -693,12 +603,6 @@ bool WalkLocomotionClass::Is_Ok_To_End(void)
 }
 
 
-/// <summary>
-/// Releases the sub-cell spot that this infantry has reserved.
-/// This routine is called when the infantry is being lifted off the map so that the
-/// spot it had claimed becomes available to others again.
-/// </summary>
-/// <param name="mark">The occupancy marking operation being performed.</param>
 void WalkLocomotionClass::Mark_All_Occupation_Bits(int mark)
 {
 	if (mark == MARK_UP) {
@@ -707,13 +611,6 @@ void WalkLocomotionClass::Mark_All_Occupation_Bits(int mark)
 }
 
 
-/// <summary>
-/// Is the infantry stepping to the location specified?
-/// This routine is used by the occupancy logic to discover whether this infantry has
-/// already laid claim to the spot in question.
-/// </summary>
-/// <param name="to">The coordinate to test the immediate destination against.</param>
-/// <returns>bool; Is the infantry walking to that spot?</returns>
 bool WalkLocomotionClass::Is_Moving_Here(Coord to)
 {
 	Coord headto = Head_To_Coord();
@@ -724,12 +621,6 @@ bool WalkLocomotionClass::Is_Moving_Here(Coord to)
 }
 
 
-/// <summary>
-/// Is the infantry actually walking right now?
-/// This routine tells apart an infantry that is genuinely under way from one that
-/// merely holds orders to travel but has yet to take a step.
-/// </summary>
-/// <returns>bool; Is the infantry really moving at this moment?</returns>
 bool WalkLocomotionClass::Is_Really_Moving_Now(void)
 {
 	return(IsReallyMoving);

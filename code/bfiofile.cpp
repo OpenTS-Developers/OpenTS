@@ -368,7 +368,7 @@ bool BufferIOFileClass::Commit( void )
 	int start = TrueFileStart + BufferFilePos + BufferChangeBeg;
 	bool written = false;
 
-	// A file opened before Cache() has its handle open without IsDiskOpen.
+	// IsDiskOpen isn't set if the file was already open when Cache was called.
 	if (BASECLASS::Is_Open()) {
 		written = BASECLASS::Seek( start, SEEK_SET ) == start &&
 					 BASECLASS::Write( (char *)Buffer + BufferChangeBeg, size ) == size;
@@ -698,7 +698,7 @@ int BufferIOFileClass::Write(void const * buffer, int size)
 			Error(EACCES);
 		}
 
-		// Commit before the Close below, which cannot report a failed write.
+		// Close doesn't report a failed write.
 		if (opened && !Commit()) {
 			sizewritten = sizecommitted;
 		}
@@ -989,11 +989,6 @@ void BufferIOFileClass::Close(void)
 }
 
 
-/// <summary>
-/// Writes the changed part of the cache to the file and hands the file's bytes to the operating
-/// system. Returns false when the file is not open, the cache did not reach the file, or the
-/// operating system refused the bytes.
-/// </summary>
 bool BufferIOFileClass::Flush(void)
 {
 	if (!Is_Open()) {
@@ -1005,7 +1000,6 @@ bool BufferIOFileClass::Flush(void)
 
 	bool committed = Commit();
 
-	// A whole file cached for reading has no handle to flush.
 	if (!IsDiskOpen && !BASECLASS::Is_Open()) {
 		return(committed);
 	}

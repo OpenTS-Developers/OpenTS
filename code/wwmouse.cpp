@@ -76,12 +76,9 @@
 #include <vector>
 
 
-/// <summary>
-/// Works out how much larger than its shape the cursor should be drawn.
-/// </summary>
-/// <returns>int; A whole multiple between one and eight.</returns>
 static int Cursor_Scale(void)
 {
+	// Negative values turn scaling off. 0 uses the scale of the picture.
 	if (Options.CursorScale < 0) {
 		return(1);
 	}
@@ -100,13 +97,6 @@ static int Cursor_Scale(void)
 }
 
 
-/// <summary>
-/// Draws one shape frame into a cursor.
-/// The canvas covers the shape's whole frame rather than the trimmed part that holds
-/// pixels, so the hotspot, which is measured from the frame's corner, still lands in the
-/// right place. Palette entry zero is the transparent one.
-/// </summary>
-/// <returns>The cursor, or NULL if it could not be built.</returns>
 static SDL_Cursor * Build_Cursor(ShapeSet const * shape, int frame, int hotx, int hoty, int scale)
 {
 	if (shape == NULL || MouseDrawer == NULL) {
@@ -129,8 +119,6 @@ static SDL_Cursor * Build_Cursor(ShapeSet const * shape, int frame, int hotx, in
 
 	std::vector<unsigned int> bits((size_t)width * height, 0);
 
-	// The shapes are palette indices and the primary is 565, so the drawer's table is
-	// what turns one into the other.
 	unsigned short const * table = (unsigned short const *)MouseDrawer->Get_Translate_Table();
 
 	for (int y = 0; y < rect.Height; y++) {
@@ -142,6 +130,7 @@ static SDL_Cursor * Build_Cursor(ShapeSet const * shape, int frame, int hotx, in
 			}
 
 			unsigned short pixel = table[index];
+			// The colors are RGB565.
 			unsigned int red = ((pixel >> 11) & 0x1F) << 3;
 			unsigned int green = ((pixel >> 5) & 0x3F) << 2;
 			unsigned int blue = (pixel & 0x1F) << 3;
@@ -167,10 +156,6 @@ static SDL_Cursor * Build_Cursor(ShapeSet const * shape, int frame, int hotx, in
 }
 
 
-/// <summary>
-/// Constructs the mouse handler object for the main window, which must already exist.
-/// The mouse begins in a non-captured state.
-/// </summary>
 WWMouseClass::WWMouseClass(void) :
 	MouseState(0),
 	IsCaptured(false),
@@ -187,9 +172,6 @@ WWMouseClass::WWMouseClass(void) :
 }
 
 
-/// <summary>
-/// Destroys the mouse handler and every cursor it built. Delete it before Main_Window_Destroy.
-/// </summary>
 WWMouseClass::~WWMouseClass(void)
 {
 	Main_Window_Set_Cursor(NULL);
@@ -329,10 +311,6 @@ void WWMouseClass::Capture_Mouse(void)
 		DebugString("Capture_Mouse()\n");
 		IsCaptured = true;
 
-		/*
-		 * There is no exclusive display mode any more, so the pointer is kept inside
-		 * the window by hand while the game covers the screen.
-		 */
 		if (!WindowedMode) {
 			Main_Window_Confine_Cursor(true);
 		}
@@ -371,7 +349,6 @@ void WWMouseClass::Release_Mouse(void)
 		Main_Window_Confine_Cursor(false);
 		Main_Window_Capture_Mouse(false);
 
-		// The arrow starts visible on each release, whatever the game has hidden.
 		ReleasedState = 0;
 		Show_Released_Pointer();
 	}
@@ -450,7 +427,6 @@ void WWMouseClass::Convert_Coordinate(int & x, int & y) const
 }
 
 
-// Converts a position in the window's client area into one held inside the frame.
 void WWMouseClass::Client_To_Game(int & x, int & y) const
 {
 	Point2D point(x, y);
@@ -466,7 +442,6 @@ void WWMouseClass::Client_To_Game(int & x, int & y) const
 }
 
 
-// Shows the window's arrow while the released pointer's show count allows it.
 void WWMouseClass::Show_Released_Pointer(void) const
 {
 	Main_Window_Set_Cursor(ReleasedState >= 0 ? Main_Window_System_Cursor(UI_CURSOR_ARROW) : NULL);
@@ -545,7 +520,6 @@ void WWMouseClass::Select_Cursor(ShapeSet const * shape, int frame, int hotx, in
 
 	CurrentCursor = cursor;
 
-	// Over a screen shown beside the game, the screen's pointer stays until the mouse leaves it.
 	if (apply && !UIShell.Owns_Pointer()) {
 		Main_Window_Set_Cursor(CursorVisible ? CurrentCursor : NULL);
 	}
@@ -560,16 +534,14 @@ void WWMouseClass::Set_Cursor_Visible(bool visible)
 		return;
 	}
 
-	// Until the game builds a pointer, the window's arrow stands in for it.
 	SDL_Cursor * cursor = (CurrentCursor != NULL) ? CurrentCursor : Main_Window_System_Cursor(UI_CURSOR_ARROW);
 	Main_Window_Set_Cursor(visible ? cursor : NULL);
 }
 
 
 /// <summary>
-/// Shows the game's pointer over the window.
+/// Returns false if the game has no cursor to show. Show the system cursor then.
 /// </summary>
-/// <returns>False while the mouse is released or before a pointer has been built.</returns>
 bool WWMouseClass::Show_Game_Pointer(void)
 {
 	if (!Is_Captured()) {
@@ -585,9 +557,6 @@ bool WWMouseClass::Show_Game_Pointer(void)
 }
 
 
-/// <summary>
-/// Rebuilds the pointer if the window has been resized enough to want a different size.
-/// </summary>
 void WWMouseClass::Refresh_Pointer_Scale(void)
 {
 	if (CurrentShape != NULL && Cursor_Scale() != CursorCacheScale) {
@@ -596,10 +565,6 @@ void WWMouseClass::Refresh_Pointer_Scale(void)
 }
 
 
-/// <summary>
-/// Makes cursor.png, at the pointer's scale, the window's arrow, or the system's arrow when
-/// Options.SystemCursor is set or the file cannot be read.
-/// </summary>
 void Refresh_Window_Arrow(void)
 {
 	static bool _loaded = false;

@@ -70,7 +70,6 @@ class RAMFileClass : public FileClass
 
 		operator char const * () {return(File_Name());}
 
-		// The file's bytes. A write that grows a growable file moves them.
 		std::span<std::uint8_t const> Contents(void) const;
 
 	private:
@@ -113,7 +112,7 @@ class RAMFileClass : public FileClass
 		*/
 		bool IsAllocated;
 
-		// A growable file keeps its bytes here, and Buffer and MaxLength describe them.
 		std::vector<char> Storage;
+		// The default constructor sets this. The memory grows when more is written.
 		bool IsGrowable;
 };

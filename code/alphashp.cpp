@@ -32,15 +32,6 @@ unsigned char AlphaShapeClass::BrightnessTable[256][256];
 static bool BrightnessCalculated = false;
 
 
-/// <summary>
-/// Creates an alpha shape for the object specified.
-/// This routine attaches the light casting shape declared by the owner's type at the
-/// screen position given. The shape adds itself to the global list, so the tactical map
-/// will blend it into the alpha buffer from here on.
-/// </summary>
-/// <param name="owner">The object that this alpha shape belongs to.</param>
-/// <param name="x">The horizontal pixel position to place the shape at.</param>
-/// <param name="y">The vertical pixel position to place the shape at.</param>
 AlphaShapeClass::AlphaShapeClass(ObjectClass * owner, int x, int y) :
 	BASECLASS(),
 	Owner(owner),
@@ -59,11 +50,6 @@ AlphaShapeClass::AlphaShapeClass(ObjectClass * owner, int x, int y) :
 }
 
 
-/// <summary>
-/// Creates a blank alpha shape.
-/// This routine is used by the save/load system, which needs an empty object to read the
-/// saved state into.
-/// </summary>
 AlphaShapeClass::AlphaShapeClass(void) :
 	BASECLASS(),
 	Owner(NULL),
@@ -80,11 +66,6 @@ AlphaShapeClass::AlphaShapeClass(void) :
 }
 
 
-/// <summary>
-/// Destroys the alpha shape.
-/// This routine takes the shape out of the global list so that it stops contributing
-/// light to the tactical map.
-/// </summary>
 AlphaShapeClass::~AlphaShapeClass(void)
 {
 	AlphaShapes.Delete(this);
@@ -98,22 +79,12 @@ ClassID AlphaShapeClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Fetches the run time type identifier of this object.
-/// </summary>
-/// <returns>Returns with RTTI_ALPHASHAPE.</returns>
 RTTIType AlphaShapeClass::Fetch_RTTI(void) const
 {
 	return(RTTI_ALPHASHAPE);
 }
 
 
-/// <summary>
-/// Adds the state of this alpha shape to the running game checksum.
-/// This routine is used by the multiplayer sync check to prove that every machine holds
-/// an identical copy of this object.
-/// </summary>
-/// <param name="crc">The checksum engine to submit the object state to.</param>
 void AlphaShapeClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -124,28 +95,16 @@ void AlphaShapeClass::Compute_CRC(CRCEngine & crc) const
 }
 
 
-/// <summary>
-/// Lists the members this alpha shape carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void AlphaShapeClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
 
 	stream.Serialize(Owner);
 	stream.Serialize(DrawRect);
-	// ImageData -- fetched again from the owner's type the next time the shape is drawn.
 	stream.Serialize(IsToDelete);
-	// BrightnessTable -- a blending table built once and shared by every shape.
 }
 
 
-/// <summary>
-/// Removes any reference this shape has to the object specified.
-/// When the object going away is this shape's owner, the shape flags itself for deletion
-/// rather than lingering with a dangling owner pointer.
-/// </summary>
-/// <param name="target">The object that is about to be removed from the game.</param>
 void AlphaShapeClass::Detach(AbstractClass const * target, bool all)
 {
 	if (target == Owner) {
@@ -155,9 +114,7 @@ void AlphaShapeClass::Detach(AbstractClass const * target, bool all)
 
 
 /// <summary>
-/// Purges the alpha shapes that have been flagged for deletion.
-/// This routine is used by the game logic to clean up the shapes whose owning object has
-/// gone away, and to ensure the brightness table exists before any drawing is attempted.
+/// Deletes the shapes whose objects are gone. Call this before drawing.
 /// </summary>
 void AlphaShapeClass::Update_All(void)
 {
@@ -174,17 +131,11 @@ void AlphaShapeClass::Update_All(void)
 
 
 /// <summary>
-/// Draws the alpha shapes that fall across a single map tile.
-/// This routine is the per cell counterpart to Draw_All. Each shape's light is blended
-/// into the alpha buffer as usual, but only where it lands inside the diamond of the
-/// tile being drawn.
+/// Draws only inside one cell, for cells that are redrawn alone.
 /// </summary>
-/// <param name="point">The pixel position of the tile being drawn.</param>
-/// <param name="cliprect">The clipping rectangle to draw within.</param>
+/// <param name="point">Top left of the cell on the screen.</param>
 void AlphaShapeClass::Draw_In_Area(Point2D const & point, Rect const & cliprect)
 {
-	/// The table is spelled with literal 0x20 (space) and 0xDB (solid block) characters,
-	/// written as escapes here so that it survives text encoding conversions.
 	#define __ "\x20"
 	#define XX "\xDB"
 
@@ -232,6 +183,7 @@ void AlphaShapeClass::Draw_In_Area(Point2D const & point, Rect const & cliprect)
 				int dx = r4.X - r3.X;
 				int dy = r4.Y - r3.Y;
 
+				// ImageData is not saved, so get it from the owner after loading.
 				ShapeSet const * shape = AlphaShapes[i]->ImageData;
 				if (shape == NULL) {
 					AlphaShapes[i]->ImageData = (ShapeSet const *)AlphaShapes[i]->Owner->Class_Of()->AlphaImageData;
@@ -256,6 +208,7 @@ void AlphaShapeClass::Draw_In_Area(Point2D const & point, Rect const & cliprect)
 
 				unsigned short * alphaptr = AlphaBuffer->Get_Buffer_Offset(Point2D(left, top - TacticalRect.Y));
 				unsigned char * shapeptr = (unsigned char *)&shapedata[src_x + src_y * shape_rect.Width];
+				// The area could continue at the start of the buffer, so check after every pixel.
 				if (&alphaptr[right - left + (bottom - top) * AlphaBuffer->Get_Buffer_Width() + 2] >= AlphaBuffer->Get_Buffer_End()) {
 					for (int i = top; i < bottom; i++) {
 						for (int j = left; j < right; j++) {
@@ -291,13 +244,6 @@ void AlphaShapeClass::Draw_In_Area(Point2D const & point, Rect const & cliprect)
 }
 
 
-/// <summary>
-/// Draws every alpha shape into the alpha buffer.
-/// This routine is used by the tactical map to lay down the light contribution of all
-/// registered shapes in one pass, blending each shape against whatever light has already
-/// been recorded for that spot.
-/// </summary>
-/// <param name="cliprect">The clipping rectangle to draw within.</param>
 void AlphaShapeClass::Draw_All(Rect const & cliprect)
 {
 	for (int i = 0; i < AlphaShapes.Count(); i++) {
@@ -313,6 +259,7 @@ void AlphaShapeClass::Draw_All(Rect const & cliprect)
 				int x1 = r1.X;
 				int y1 = r1.Y;
 
+				// ImageData is not saved, so get it from the owner after loading.
 				ShapeSet const * shape = AlphaShapes[i]->ImageData;
 				if (shape == NULL) {
 					AlphaShapes[i]->ImageData = (ShapeSet const *)AlphaShapes[i]->Owner->Class_Of()->AlphaImageData;
@@ -336,6 +283,7 @@ void AlphaShapeClass::Draw_All(Rect const & cliprect)
 				unsigned short * alphaptr = AlphaBuffer->Get_Buffer_Offset(Point2D(left - TacticalRect.X, top - TacticalRect.Y));
 
 				unsigned char * shapeptr = (unsigned char *)&shapedata[src_x + src_y * shape_rect.Width];
+				// The area could continue at the start of the buffer, so check after every pixel.
 				if (&alphaptr[right - left + (bottom - top) * AlphaBuffer->Get_Buffer_Width() + 2] >= AlphaBuffer->Get_Buffer_End()) {
 					for (int i = top; i < bottom; i++) {
 						for (int j = left; j < right; j++) {
@@ -365,19 +313,15 @@ void AlphaShapeClass::Draw_All(Rect const & cliprect)
 }
 
 
-/// <summary>
-/// Builds the alpha blending brightness table.
-/// The table pairs a shape pixel with the light level already recorded in the alpha
-/// buffer and yields the resulting brightness, so that the draw routines can blend with
-/// a single lookup. It is built once, the first time an alpha shape is needed.
-/// </summary>
 void AlphaShapeClass::Calculate_Brightness_Table(void)
 {
 	BrightnessCalculated = true;
 	for (int i = 0; i < 256*256; i++) {
 		int low = i % 256;
 		int high = i / 256;
+		// 127 leaves the brightness as it is.
 		int brightness = std::max(0, std::min(255, low * high / 127));
+		// The index runs past the first row, so this fills the whole table.
 		BrightnessTable[0][i] = brightness;
 	}
 }

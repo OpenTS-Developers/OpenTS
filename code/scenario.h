@@ -140,26 +140,12 @@ class ScenarioClass {
 		*/
 		SpecialClass Special;
 
-		/*
-		 * These are the scenarios that follow this one when the map selection screen is
-		 * skipped. The alternate is taken in place of the first when global flag 1 is set,
-		 * which is how a mission branches on what the player accomplished.
-		 */
 		char NextScenarioName[_MAX_PATH];
-		char AltNextScenarioName[_MAX_PATH];
+		char AltNextScenarioName[_MAX_PATH];	// Used if global variable 1 is set.
 
-		/*
-		 * These are the waypoints the tactical view is centered on as the scenario opens.
-		 * The alternate is taken in place of the first when global flag 0 is set, so a
-		 * branching mission can start the player looking somewhere else.
-		 */
 		WAYPOINT Home;
-		WAYPOINT AltHome;
+		WAYPOINT AltHome;	// Used if global variable 0 is set.
 
-		/*
-		 * This is the running counter that hands out the unique identifier every object is
-		 * given as it is created. Fetch the next one through the Get_Unique_ID function.
-		 */
 		int UniqueID;
 
 		/*
@@ -171,6 +157,7 @@ class ScenarioClass {
 		/*
 		**	This is the difficulty setting of the game.
 		*/
+		// For the AI, DIFF_EASY is the strongest setting.
 		DiffType Difficulty;    // For human player.
 		DiffType CDifficulty;   // For computer players.
 
@@ -206,22 +193,10 @@ class ScenarioClass {
 		*/
 		CDTimerClass<FrameTimerClass> ShroudTimer;
 
-		/*
-		 * The fog regrowth (if enabled) is regulated by this timer. When the
-		 * timer expires, the fog will regrow one step.
-		 */
 		CDTimerClass<FrameTimerClass> FogTimer;
 
-		/*
-		 * The ice regrowth (if enabled) is regulated by this timer. When the
-		 * timer expires, the ice will regrow one step.
-		 */
 		CDTimerClass<FrameTimerClass> IceGrowthTimer;
 
-		/*
-		 * The gradual change of the ambient light level is regulated by this timer. When
-		 * the timer expires, the current level takes one more step toward the desired one.
-		 */
 		CDTimerClass<FrameTimerClass> AmbientChangeTimer;
 
 		/*
@@ -239,7 +214,6 @@ class ScenarioClass {
 		*/
 		char ScenarioName[_MAX_PATH];
 
-		// The scenario file as it was read, so that a restart replays what was started.
 		ScenarioFileClass SourceFile;
 
 		/*
@@ -273,14 +247,8 @@ class ScenarioClass {
 		*/
 		VQType ActionMovie;
 
-		/*
-		 * The filename of the movie to play after the score screen has been shown.
-		 */
 		VQType PostScoreMovie;
 
-		/*
-		 * The filename of the movie to play just before the map selection screen.
-		 */
 		VQType PreMapSelectMovie;
 
 		/*
@@ -297,19 +265,11 @@ class ScenarioClass {
 		*/
 		ThemeType TransitTheme;
 
-		/*
-		 * The country the player is playing, and its side, which decides which art, speech and
-		 * interface archives the scenario is presented with. The side is kept as well because a
-		 * load mounts the archives before the countries are back to look it up in.
-		 */
 		HousesType PlayerHouse;
 		SideType PlayerSide;
 
-		/*
-		 * The picture a launch file asked to show while the scenario loads, and where its bars
-		 * go, kept so that a mission restarted or resumed from a save shows the same picture.
-		 */
 		char LoadScreen[_MAX_PATH];
+		// Position of the loading bars in LoadScreen. If either is 0, the default position is used.
 		int LoadScreenX;
 		int LoadScreenY;
 
@@ -317,31 +277,25 @@ class ScenarioClass {
 		**	The percentage of money that is allowed to be carried over into the
 		**	following scenario.
 		*/
-		double CarryOverPercent;
+		double CarryOverPercent;	// 0 to 1.
 
 		/*
 		**	This specifies the maximum amount of money that is allowed to be
 		**	carried over from the previous scenario. This limits the amount
 		**	regardless of what the carry over percentage is set to.
 		*/
-		int CarryOverCap;
+		int CarryOverCap;	// -1 means no limit.
 
 		/*
 		**	This is the percent that the computer controlled base is to be
 		**	built up to at the scenario start.
 		*/
-		int Percent;
+		int Percent;	// Unused.
 
 		struct ScenarioFlagType {
-			/*
-			 * A scenario flag is a named boolean that the trigger system can test and set.
-			 * The name is the one the designer gave it in the scenario file, and is left
-			 * empty for a slot that was never declared.
-			 */
 			char VariableName[40];
 			bool Value;
 
-			// Carries the scenario flag to or from a save game.
 			template<typename S>
 			void Serialize(S & stream)
 			{
@@ -356,10 +310,6 @@ class ScenarioClass {
 		*/
 		ScenarioFlagType GlobalFlags[SCEN_GLOBAL_COUNT];
 
-		/*
-		 * Local flags that are used in the trigger system but last only for the duration
-		 * of the scenario that declared them.
-		 */
 		ScenarioFlagType LocalFlags[SCEN_LOCAL_COUNT];
 
 		/*
@@ -370,31 +320,14 @@ class ScenarioClass {
 		/*
 		**	This is the number of active passable bridges in the current game.
 		*/
-		int BridgeCount;
+		int BridgeCount;	// Unused.
 
-		/*
-		 * If the player is to have a radar map without building or holding a radar
-		 * structure, then this flag will be true.
-		 */
 		bool IsFreeRadar;
 
-		/*
-		 * Determines whether Free Radar would still apply even during Low Power.
-		 * Requires 'FreeRadar=yes' on the scenario to properly apply.
-		 */
 		bool IsFreeRadarOnLowPower;
 
-		/*
-		 * If trains are supposed to drop wood crates when they explode, then this flag
-		 * will be set to true. This is the train counterpart of the IsTruckCrate flag.
-		 */
 		bool IsTrainCargo;
 
-		/*
-		 * These flags control whether tiberium, veins and ice are allowed to spread over
-		 * the course of the scenario. The scenario establishes them and a trigger action
-		 * can switch any of them while the mission is in progress.
-		 */
 		bool IsTibGrowth;
 		bool IsVeinGrowth;
 		bool IsIceGrowth;
@@ -411,10 +344,6 @@ class ScenarioClass {
 		*/
 		bool IsGlobalChanged;
 
-		/*
-		 * If the ambient light level has changed and the lighting trigger events must be
-		 * processed, then this flag will be set to true.
-		 */
 		bool IsAmbientLightChanged;
 
 		/*
@@ -460,36 +389,16 @@ class ScenarioClass {
 		*/
 		bool IsMoneyTiberium;
 
-		/*
-		 * If infantry killed by tiberium poisoning are to leave a visceroid behind, then
-		 * this flag will be set to true.
-		 */
 		bool IsTiberiumDeathToVisceroid;
 
-		/*
-		 * If the scenario brings its own AI triggers and the standard set would interfere,
-		 * then this flag will be true and every global scope AI trigger is passed over.
-		 */
 		bool IsIgnoreGlobalAITriggers;
 
-		/// Unused. Round-trips through the scenario INI and feeds the CRC, but nothing acts on it.
-		bool IsMultiplayerOnly;
+		bool IsMultiplayerOnly;	// Unused.
 
-		// Set by the map: outside a campaign the computer follows the base plan written for its
-		// start position and builds as it does in a campaign.
 		bool IsMPAIBaseNodes;
 
-		/*
-		 * If the map being played was built by the random map generator rather than read
-		 * from a scenario file, then this flag will be true.
-		 */
-		bool IsRandom;
+		bool IsRandom;	// The map was generated.
 
-		/*
-		 * If a crate was picked up during this game frame, then this flag will be true. It
-		 * gives the crate pickup trigger events their chance to spring, and is cleared
-		 * again once the logic pass is over.
-		 */
 		bool IsCrateBeenPickedUp;
 
 		/*
@@ -497,69 +406,33 @@ class ScenarioClass {
 		**	fading to b&w or color will progress.  This timer represents a
 		**	percentage of the Options.Get_Saturation() to fade towards.
 		*/
-		CDTimerClass<FrameTimerClass> FadeTimer;
+		CDTimerClass<FrameTimerClass> FadeTimer;	// Unused.
 
-		/*
-		 * This is the campaign that the current scenario belongs to, or CAMPAIGN_NONE if
-		 * this is not a campaign mission. It decides which CD the mission's movies live on
-		 * and which credits movie plays at the end of the game.
-		 */
 		CampaignType Campaign;
 
-		/*
-		 * This is the number of dropships the player is given to fill before the mission
-		 * begins. If zero, then the dropship loadout screen is skipped entirely.
-		 */
 		int StartingDropships;
 
-		/*
-		 * These three lists run in parallel and restrict what the player may bring in on
-		 * the dropship -- the unit type, how many of it the scenario allows (-1 for no
-		 * limit), and how many have been ordered so far.
-		 */
 		TypeList<TechnoTypeClass *> AllowableUnits;
-		TypeList<int> AllowableUnitMaximums;
+		TypeList<int> AllowableUnitMaximums;	// Per entry of AllowableUnits. -1 means no limit.
 		TypeList<int> AllowableUnitCounts;
 
-		/*
-		 * This is the scenario's base ambient light level, expressed in hundredths where
-		 * 100 is normal daylight. Both the current and the desired level start out at it.
-		 */
+		// The ambient light and the tints are in percent: 100 is normal.
 		int AmbientLight;
 
-		/*
-		 * This is the ambient level actually in force. It drifts toward the desired level
-		 * one step at a time, as governed by the AmbientChangeTimer.
-		 */
 		int CurrentAmbientLight;
 
-		/*
-		 * This is the ambient level the lighting is heading toward. Triggers and ion storms
-		 * set it, and the gradual approach is what makes the change look natural rather
-		 * than instant.
-		 */
-		int DesiredAmbientLight;
+		int DesiredAmbientLight;	// CurrentAmbientLight changes to this value over time.
 
-		/*
-		 * These are the color tints applied to the scenario's lighting, expressed in
-		 * hundredths where 100 leaves the color untouched.
-		 */
 		int RedTint;
 		int GreenTint;
 		int BlueTint;
 
-		/*
-		 * These bias a cell's brightness by its height -- LevelLight is added for every
-		 * level the cell stands above the ground and GroundLight is subtracted outright.
-		 * Both are expressed in thousandths, where NORMAL_LIGHT is full strength.
-		 */
+		// NORMAL_LIGHT is 1.0 in the INI file. GroundLight is subtracted, LevelLight is added per
+		// height level.
 		int GroundLight;
 		int LevelLight;
 
-		/*
-		 * These are the lighting values that take the place of the normal ones while an ion
-		 * storm is raging. They are expressed just as their counterparts are.
-		 */
+		// Used during an ion storm.
 		int IonAmbientLight;
 		int IonRedTint;
 		int IonGreenTint;
@@ -567,47 +440,22 @@ class ScenarioClass {
 		int IonGroundLight;
 		int IonLevelLight;
 
-		/*
-		 * If a scenario is in the process of being read in, then this flag will be true.
-		 * The game is not running yet, so only the housekeeping the load needs is done.
-		 */
 		bool IsReadingScenario;
 
-		/// Unused. Round-trips through the scenario INI, but nothing acts on it.
-		int InitTime;
+		int InitTime;	// Unused.
 
-		/*
-		 * This is the expansion pack that must be installed before this scenario can be
-		 * played. It is enabled as the scenario starts so that its rules and art apply.
-		 */
 		AddonType RequiredAddOn;
 
-		/*
-		 * This is the side whose voice set the mission is to be narrated with. If SIDE_NONE,
-		 * then the player's own side supplies the speech instead.
-		 */
 		SideType SpeechSide;
 
-		/*
-		 * This is how far the player has progressed through the campaign's branching map
-		 * selection, expressed as an index into the stages the player's house declares.
-		 * The map selection screen offers the choices that lead on from this stage and
-		 * records the one taken here. It carries over from one mission to the next.
-		 */
-		unsigned short Stage;
+		unsigned short Stage;	// ID of the current stage on the map selection.
 
-		/*
-		 * If the player's control of the game has been taken away -- during a scripted
-		 * sequence or a modal screen -- then this flag will be true.
-		 */
 		bool IsInputLocked;
 };
 
 
 void Write_Scenario_INI(char const * root, bool mplayer=false);
 
-// Why a scenario read stopped. Scoped because success is zero, which an unscoped result would
-// let a caller test as a bool and read backwards.
 enum class ScenarioState {
 	Ok,
 	NotRead,

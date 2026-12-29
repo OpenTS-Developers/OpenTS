@@ -61,12 +61,6 @@ typedef union {
 } Int;
 
 
-/// <summary>
-/// Constructor for the Blowfish engine.
-/// This will construct the engine in an unkeyed state. No data can be processed until a
-/// key has been submitted to it.
-/// </summary>
-/// <remarks>You must submit the key before calling the encrypt or decrypt routines.</remarks>
 BlowfishEngine::BlowfishEngine(void) :
 	IsKeyed(false)
 {

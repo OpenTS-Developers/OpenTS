@@ -26,8 +26,6 @@ std::vector<ClassEntryType> Classes;
 }	// namespace
 
 
-// A later registration of the same identifier wins, as the last class object
-// published did before.
 void Register_Class(ClassID const & classid, ClassCreatorType creator)
 {
 	for (ClassEntryType & entry : Classes) {
@@ -47,10 +45,8 @@ void Unregister_Classes(void)
 
 
 /// <summary>
-/// Creates a new object of the registered class named by the identifier.
+/// Returns nullptr if the class isn't registered.
 /// </summary>
-/// <returns>The object, owned by the caller, or nothing with a debug line naming the
-/// identifier when no class was registered for it.</returns>
 std::unique_ptr<IPersistent> Create_Object(ClassID const & classid)
 {
 	for (ClassEntryType const & entry : Classes) {

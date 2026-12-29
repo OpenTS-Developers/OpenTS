@@ -17,20 +17,18 @@
 #include <cstdint>
 #include <vector>
 
-// The file a saved game is kept in: a fixed header, a table of listing fields, and one
-// compressed block of game state. docs/SAVE-FORMAT.md records the layout.
 class SaveFileClass
 {
 	public:
 		enum ResultType {
 			RESULT_OK,
-			RESULT_MISSING,				// No file under that name.
-			RESULT_NOT_A_SAVE,			// The file does not begin with the signature.
-			RESULT_UNSUPPORTED_VERSION,	// A format version, or a header flag, this build does not read.
-			RESULT_CORRUPT,				// A length, checksum or block that does not add up.
-			RESULT_WRITE_FAILED,		// The file could not be written or moved into place.
-			RESULT_NO_MEMORY,			// The file is within its limits but the process cannot hold it.
-			RESULT_TOO_LARGE,			// The content or a listing field is more than a save can hold.
+			RESULT_MISSING,
+			RESULT_NOT_A_SAVE,
+			RESULT_UNSUPPORTED_VERSION,
+			RESULT_CORRUPT,
+			RESULT_WRITE_FAILED,
+			RESULT_NO_MEMORY,
+			RESULT_TOO_LARGE,
 		};
 
 		enum {
@@ -55,9 +53,10 @@ class SaveFileClass
 		static char const * Result_Text(ResultType result);
 		static std::uint32_t Checksum(unsigned char const * data, std::uint32_t length, std::uint32_t seed = 0);
 
-		std::vector<unsigned char> Content;
+		std::vector<unsigned char> Content;	// Uncompressed.
 
 	private:
+		// The numbers are stored in the files, so don't change them.
 		enum FieldKind {
 			FIELD_STRING = 1,
 			FIELD_INT = 2,

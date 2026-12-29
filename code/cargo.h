@@ -68,7 +68,6 @@ class CargoClass {
 		void Attach(FootClass * object);
 		void Attach_Group(FootClass * object);
 
-		// Carries the cargo hold to or from a save game.
 		template<typename S>
 		void Serialize(S & stream)
 		{

@@ -110,32 +110,18 @@ void memrev(char * buffer, size_t length);
 unsigned short mp_quo_digit(unsigned short * dividend);
 
 
-/// <summary>
-/// Fetches the table of small prime numbers.
-/// This routine gives the primality tests access to the shared table of small primes.
-/// </summary>
-/// <returns>Returns with a pointer to the small prime table.</returns>
 unsigned short const * XMP_Fetch_Prime_Table(void)
 {
 	return(primeTable);
 }
 
 
-/// <summary>
-/// Fetches the number of entries in the small prime table.
-/// </summary>
-/// <returns>Returns with the count of small primes available.</returns>
 int XMP_Fetch_Prime_Size(void)
 {
 	return(ARRAY_SIZE(primeTable));
 }
 
 
-/// <summary>
-/// Determines if the MP number is equal to the integer specified.
-/// </summary>
-/// <param name="i">The integer value to compare the MP number against.</param>
-/// <returns>bool; Does the MP number equal the integer?</returns>
 bool XMP_Test_Eq_Int(digit const * r, int i, int p)
 {
 	return( (*r == (digit)i ) && XMP_Significance(r,p) <= 1 );
@@ -2098,11 +2084,6 @@ void XMP_Mod_Mult_Clear(int precision)
 **      modulus.
 */
 
-/// <summary>
-/// Computes a trial quotient digit for the modulo reduction.
-/// </summary>
-/// <param name="dividend">Pointer to the most significant unit of the dividend.</param>
-/// <returns>Returns with the trial quotient digit.</returns>
 unsigned short mp_quo_digit(unsigned short * dividend)
 {
 	unsigned int q, q0, q1, q2;
@@ -2137,12 +2118,6 @@ unsigned short mp_quo_digit(unsigned short * dividend)
 **	WARNING: All the arguments must be less than the modulus!
 */
 
-/// <summary>
-/// Raises an MP number to a power, modulo another MP number.
-/// This routine is the workhorse behind the public key encoding and decoding operations.
-/// </summary>
-/// <returns>Returns with zero if the result was computed. Otherwise, a negative error code
-/// is returned to describe which argument was unusable.</returns>
 int xmp_exponent_mod(digit * expout, const digit * expin, const digit * exponent_ptr, const digit * modulus, int precision)
 {
 	digit product[MAX_UNIT_PRECISION];
@@ -2253,14 +2228,6 @@ void memrev(char * buffer, size_t length)
 }
 
 
-/// <summary>
-/// Compares a candidate value against an entry of the small prime table.
-/// This is the support routine that lets a binary search run over the small prime table.
-/// </summary>
-/// <param name="pkey">Pointer to the value being searched for.</param>
-/// <param name="base">Pointer to the table entry to compare against.</param>
-/// <returns>Returns with a negative value, zero, or a positive value according to whether the
-/// key sorts before, equal to, or after the entry examined.</returns>
 int _USERENTRY pfunc(const void * pkey, const void * base)
 {
 	if (*(unsigned short *)pkey < *(unsigned short *)base) return(-1);

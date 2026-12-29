@@ -67,12 +67,6 @@ FacingClass::FacingClass(void) :
 }
 
 
-/// <summary>
-/// Constructor for the facing class that presets the rate of turn.
-/// This constructor starts the desired and current facing values out the same (North),
-/// then submits the rate specified to Set_ROT.
-/// </summary>
-/// <param name="rate">The rate of turn to assign, expressed in binary angle units.</param>
 FacingClass::FacingClass(int rate) :
 	DesiredFacing(DIR_N),
 	StartFacing(DIR_N),
@@ -116,12 +110,8 @@ bool FacingClass::Set_Desired(DirType const & facing)
 
 
 /// <summary>
-/// Snaps both the current and the desired facing to the value specified.
-/// Use this routine when an object must be pointed in a direction outright rather than
-/// turning to it over time. Any turn in progress is abandoned.
+/// Changes the direction at once, without a rotation. Returns false if it already was this one.
 /// </summary>
-/// <param name="facing">The new facing to snap to.</param>
-/// <returns>bool; Did the facing actually change?</returns>
 bool FacingClass::Set(DirType const & facing)
 {
 	Sync_Record_Facing(facing, (unsigned)(uintptr_t)_ReturnAddress());
@@ -138,13 +128,6 @@ bool FacingClass::Set(DirType const & facing)
 }
 
 
-/// <summary>
-/// Fetches the facing as of this moment.
-/// While a turn is under way, the facing is interpolated between the facing the turn
-/// started from and the facing it is heading for, according to how much of the turn
-/// remains. Once the turn is over, the desired facing is what is returned.
-/// </summary>
-/// <returns>Returns with the facing the object is presently turned to.</returns>
 DirType FacingClass::Current(void) const
 {
 	if (Is_Rotating()) {
@@ -161,33 +144,18 @@ DirType FacingClass::Current(void) const
 }
 
 
-/// <summary>
-/// Fetches the facing that is being turned toward.
-/// This is the facing the object will settle at once any rotation under way has run
-/// its course.
-/// </summary>
 DirType FacingClass::Desired(void) const
 {
 	return(DesiredFacing);
 }
 
 
-/// <summary>
-/// Is the facing in the middle of a turn?
-/// A facing with no rate of turn assigned never rotates -- it arrives at whatever
-/// facing is desired the moment it is asked for.
-/// </summary>
 bool FacingClass::Is_Rotating(void) const
 {
 	return(ROT.Facing > 0 && RotationTimer);
 }
 
 
-/// <summary>
-/// Is the facing turning clockwise?
-/// Use this routine when the direction of the turn matters and not merely the fact of
-/// it. A facing that is not turning at all answers false.
-/// </summary>
 bool FacingClass::Is_Rotating_CW(void) const
 {
 	if (Is_Rotating()) {
@@ -197,11 +165,6 @@ bool FacingClass::Is_Rotating_CW(void) const
 }
 
 
-/// <summary>
-/// Is the facing turning counterclockwise?
-/// Use this routine when the direction of the turn matters and not merely the fact of
-/// it. A facing that is not turning at all answers false.
-/// </summary>
 bool FacingClass::Is_Rotating_CCW(void) const
 {
 	if (Is_Rotating()) {
@@ -211,35 +174,19 @@ bool FacingClass::Is_Rotating_CCW(void) const
 }
 
 
-/// <summary>
-/// Determines how much turning remains to be done.
-/// </summary>
-/// <returns>Returns with the difference between the desired facing and the facing as of
-/// this moment.</returns>
 DirType FacingClass::Difference(void)
 {
 	return(Desired() - Current());
 }
 
 
-/// <summary>
-/// Determines how far this facing is turned away from another.
-/// </summary>
-/// <param name="facing">The facing to measure against.</param>
-/// <returns>Returns with the difference between the facing specified and the facing as
-/// of this moment.</returns>
 DirType FacingClass::Difference(DirType const & facing)
 {
 	return(facing - Current());
 }
 
 
-/// <summary>
-/// Sets the rate of turn for this facing.
-/// This routine is used when an object's turning speed is established or changed. The
-/// rate submitted is clamped to just under a half circle.
-/// </summary>
-/// <param name="rate">The rate of turn, expressed in binary angle units.</param>
+// In 1/256 of a turn per frame, up to just under half a turn.
 void FacingClass::Set_ROT(int rate)
 {
 	ROT.From_Dir256((Dir256)std::min(rate, DIR_S - 1));

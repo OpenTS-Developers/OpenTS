@@ -18,11 +18,12 @@ enum UIResult
 {
 	UI_RESULT_ACCEPTED,
 	UI_RESULT_CANCELLED,
-	UI_RESULT_SESSION_ENDED,
+	UI_RESULT_SESSION_ENDED, // The service function of the screen returned true.
 	UI_RESULT_FAILED_TO_OPEN,
 };
 
 
+// An action of the player. The documents send it with queue('name', value, 'text').
 struct UIIntent
 {
 	std::string Name;
@@ -50,7 +51,7 @@ class UIPresenterClass
 		virtual void Execute(UIIntent const & intent) = 0;
 		virtual void Refresh(void) = 0;
 
-		std::optional<UIResult> Result;
+		std::optional<UIResult> Result; // Set this to close the screen.
 
 	private:
 		std::vector<UIIntent> Pending;

@@ -78,11 +78,6 @@
 #include <algorithm>
 
 
-/// <summary>
-/// Default constructor for the super weapon objects.
-/// This routine creates a blank super weapon with no type and no owning house, and adds
-/// it to the global super weapon list.
-/// </summary>
 SuperClass::SuperClass(void) :
 	Class(NULL),
 	House(NULL),
@@ -137,11 +132,6 @@ SuperClass::SuperClass(SuperWeaponTypeClass * type, HouseClass * owner) :
 }
 
 
-/// <summary>
-/// Destructor for the super weapon objects.
-/// This routine unhooks the super weapon from the global super weapon list and from the
-/// trackers that watch its weapon type and its owning house.
-/// </summary>
 SuperClass::~SuperClass(void)
 {
 	SuperWeapons.Delete(this);
@@ -303,6 +293,10 @@ bool SuperClass::Recharge(bool player)
 }
 
 
+/// <summary>
+/// Returns the nearest EM pulse cannon that has power, even if it is out of range, or NULL if there
+/// is none.
+/// </summary>
 BuildingClass * SuperClass::Pulse_Launch_Site(Cell const & cell) const
 {
 	int mindist = INT_MAX;
@@ -323,8 +317,8 @@ BuildingClass * SuperClass::Pulse_Launch_Site(Cell const & cell) const
 
 
 /// <summary>
-/// Reports whether the weapon can reach the cell. Only the electromagnetic pulse has a range,
-/// measured from the cannon that would fire it, as the targeting cursor measures it.
+/// True for all superweapons except the EM pulse. It's true for the EM pulse, too, if there is no
+/// cannon, so check Pulse_Launch_Site first.
 /// </summary>
 bool SuperClass::Is_In_Range(Cell const & cell) const
 {
@@ -365,6 +359,7 @@ bool SuperClass::Discharged(bool player, Cell const & cell)
 	if (Class->UseChargeDrain) {
 		if (House->Is_Human_Player()) {
 			if (ChargeDrainState == FIRESTORM_ON) {
+				// Switched off early, so the charge that is left counts.
 				ChargeDrainState = READY;
 				Control = Class->RechargeTime - Control.Value() / Rule->ChargeToDrainRatio;
 				Deactivate_Firestorm(0, player);
@@ -563,10 +558,6 @@ void SuperClass::Forced_Charge(bool player)
 }
 
 
-/// <summary>
-/// Does the super weapon need power in order to charge?
-/// </summary>
-/// <returns>bool; Is this super weapon dependent upon the owner's power supply?</returns>
 bool SuperClass::Is_Powered(void) const
 {
 	return(Class->IsPowered);
@@ -574,12 +565,8 @@ bool SuperClass::Is_Powered(void) const
 
 
 /// <summary>
-/// Fetches the status text for the super weapon.
-/// This routine is used by the sidebar to caption the super weapon's cameo with a
-/// description of what it is currently up to.
+/// Returns NULL if the sidebar should show no text.
 /// </summary>
-/// <returns>Returns with a pointer to the text to display, or NULL if the weapon has
-/// nothing worth saying.</returns>
 char const * SuperClass::State_String(void) const
 {
 	if (!IsSuspended) {
@@ -613,12 +600,6 @@ char const * SuperClass::State_String(void) const
 }
 
 
-/// <summary>
-/// Can the super weapon be fired right now?
-/// This routine is used to decide whether clicking the cameo should arm the targeting
-/// cursor. A suspended weapon can never be fired, no matter how charged it is.
-/// </summary>
-/// <returns>bool; Is the super weapon ready to be used?</returns>
 bool SuperClass::Can_Place(void) const
 {
 	if (!IsSuspended) {
@@ -632,16 +613,8 @@ bool SuperClass::Can_Place(void) const
 
 
 /// <summary>
-/// Unleashes the super weapon upon the cell specified.
-/// This routine is called once the target has been chosen, either by the player
-/// clicking on the map or by the computer deciding where to strike. Each kind of super
-/// weapon does its own thing here -- some order a launch site to fire, others create
-/// their effect outright, and the hunter seeker simply walks out of the nearest
-/// suitable building.
+/// Only causes the effect. Call Discharged to fire the superweapon and recharge it.
 /// </summary>
-/// <param name="cell">The cell that was designated as the target.</param>
-/// <param name="player">Is this for a player owned super weapon? If so, then the
-/// targeting cursor gets cleared.</param>
 void SuperClass::Place(Cell const & cell, bool player)
 {
 	switch (Class->Type) {
@@ -697,6 +670,8 @@ void SuperClass::Place(Cell const & cell, bool player)
 		case SUPER_MULTI_MISSILE:
 		case SUPER_CHEM_MISSILE:
 			if (IsReady) {
+				// A superweapon from a crate has no silo, so the missile comes from the nearest
+				// edge of the map.
 				if (IsOneTime && IsPresent) {
 					Cell target = cell;
 					Coord start = target.As_Coord();
@@ -790,13 +765,6 @@ void SuperClass::Place(Cell const & cell, bool player)
 }
 
 
-/// <summary>
-/// Shuts the firestorm defense back down.
-/// This routine is called when the firestorm wall is toggled off or its charge runs
-/// out. Any other kind of super weapon ignores the request.
-/// </summary>
-/// <param name="player">Is this for a player owned super weapon? If so, then the sidebar
-/// will want redrawing.</param>
 void SuperClass::Deactivate_Firestorm(int, bool player) const
 {
 	if (Class->Type == SUPER_FIRESTORM) {
@@ -810,12 +778,8 @@ void SuperClass::Deactivate_Firestorm(int, bool player) const
 
 
 /// <summary>
-/// Is the super weapon building up toward its next use?
-/// This routine is used by the sidebar to decide whether the charge-up clock should be
-/// drawn over the cameo. A charge-drain weapon is always considered to be charging,
-/// since it never simply sits at the ready.
+/// Always true with UseChargeDrain. Call Can_Place to find out if the superweapon can be used.
 /// </summary>
-/// <returns>bool; Is the super weapon charging?</returns>
 bool SuperClass::Is_Charging(void) const
 {
 	if (Class->UseChargeDrain) {
@@ -831,10 +795,6 @@ ClassID SuperClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Lists the members this super weapon carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void SuperClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -852,12 +812,6 @@ void SuperClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Removes any reference to the object specified.
-/// This routine is called when an object is about to be destroyed, so that the super
-/// weapon does not keep pointing at the type or the house that is going away.
-/// </summary>
-/// <param name="target">The object that is about to disappear.</param>
 void SuperClass::Detach(AbstractClass const * target, bool all)
 {
 	if (target == House) {
@@ -869,11 +823,6 @@ void SuperClass::Detach(AbstractClass const * target, bool all)
 }
 
 
-/// <summary>
-/// Submits the super weapon's state to the game CRC.
-/// This routine is used by the multiplayer synchronization check to prove that every
-/// machine agrees about the charge state of this super weapon.
-/// </summary>
 void SuperClass::Compute_CRC(CRCEngine &crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -895,14 +844,6 @@ void SuperClass::Compute_CRC(CRCEngine &crc) const
 }
 
 
-/// <summary>
-/// Delivers a squad of elite infantry by drop pod.
-/// This routine is used by the drop pod super weapon to land a handful of veteran
-/// soldiers on the map. Each pod aims for a cell adjacent to the one before it, so the
-/// squad arrives as a cluster rather than stacked on one spot, and any soldier that
-/// cannot find room to land is quietly thrown away.
-/// </summary>
-/// <param name="cell">The cell to begin dropping the squad around.</param>
 void SuperClass::Drop_Pods(Cell const & cell) const
 {
 	Cell working_cell = cell;
@@ -913,7 +854,7 @@ void SuperClass::Drop_Pods(Cell const & cell) const
 	InfantryTypeClass const * altinftype = InfantryTypes[i2];
 
 	int toplace = count;
-	int attempts = 3 * count;
+	int attempts = 3 * count;	// A cell can be blocked, so allow three attempts for each infantry unit.
 
 	while (toplace && attempts--) {
 		InfantryClass * inf = (InfantryClass *)(((Random_Double(0.0, 1.0) < 0.5) ? inftype : altinftype)->Create_One_Of(House));
@@ -932,6 +873,7 @@ void SuperClass::Drop_Pods(Cell const & cell) const
 				toplace--;
 			}
 
+			// Land the next one in a free cell beside this one.
 			FacingType start_dir = Random_Pick(FACING_N, FACING_NW);
 
 			for (int offset = 0; offset < FACING_COUNT; offset++) {

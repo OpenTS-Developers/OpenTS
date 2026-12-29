@@ -27,12 +27,13 @@
 #include <imgui.h>
 
 
+// The developer window, drawn with Dear ImGui. In Debug builds, F6 opens it if Debug_Flag is set.
 static ImGuiContext * _Context = NULL;
 static bool _Shown = false;
 static bool _ShowDemo = false;
 static long long _LastFrameTicks = 0;
 
-static int _CPUSpeed = 0;
+static int _CPUSpeed = 0; // In MHz. 0 if it isn't known.
 
 struct UIBenchmarkSample
 {
@@ -40,6 +41,7 @@ struct UIBenchmarkSample
 	unsigned int Count;
 };
 
+// The results of the last second.
 static UIBenchmarkSample _Samples[BENCH_COUNT];
 static bool _SamplesValid = false;
 static bool _ResetEachSecond = true;
@@ -233,6 +235,7 @@ static ImGuiKey Modifier_Of(ImGuiKey key)
 }
 
 
+// The monochrome display resets the benchmarks itself.
 static bool Snapshots_In_Use(void)
 {
 	return(_ResetEachSecond && !MonoClass::Is_Enabled());
@@ -244,6 +247,7 @@ static void Sample_Benchmarks(void)
 	for (int index = BENCH_FIRST; index < BENCH_COUNT; index++) {
 		_Samples[index].Value = Benches[index].Value();
 		_Samples[index].Count = Benches[index].Count();
+		// These two only measure the loading times, so keep their results.
 		if (index != BENCH_RULES && index != BENCH_SCENARIO) {
 			Benches[index].Reset();
 		}
@@ -270,6 +274,7 @@ static UIBenchmarkSample Read_Benchmark(BenchType type)
 static void Format_Average(char * buffer, size_t size, unsigned int ticks)
 {
 	if (_CPUSpeed > 0) {
+		// The benchmarks count in units of 16 processor cycles.
 		std::snprintf(buffer, size, "%.1f", (double)ticks * 16.0 / (double)_CPUSpeed);
 	} else {
 		std::snprintf(buffer, size, "%u", ticks);
@@ -440,6 +445,7 @@ void UIDev_Tick(void)
 	QueryPerformanceCounter(&now);
 	QueryPerformanceFrequency(&frequency);
 	float delta = (_LastFrameTicks == 0 || frequency.QuadPart == 0) ? (1.0f / 60.0f) : (float)(now.QuadPart - _LastFrameTicks) / (float)frequency.QuadPart;
+	// ImGui needs a value above 0.
 	if (delta < 0.0001f) {
 		delta = 0.0001f;
 	}
@@ -526,6 +532,7 @@ bool UIDev_Key(WPARAM virtualkey, bool down)
 	ImGuiIO & io = ImGui::GetIO();
 	ImGuiKey key = _KeyMap[virtualkey & 0xFF];
 	if (key != ImGuiKey_None) {
+		// ImGui needs an extra event for Shift, Ctrl, Alt and the Windows key.
 		ImGuiKey modifier = Modifier_Of(key);
 		if (modifier != ImGuiKey_None) {
 			io.AddKeyEvent(modifier, down);

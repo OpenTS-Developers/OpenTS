@@ -46,13 +46,9 @@ typedef enum VeterancyRankType {
 } VeterancyRankType;
 
 
-/*
- * This class handles hero tracking.
- */
 class VeterancyClass
 {
 	public:
-		// Event callbacks.
 		using PromotedCallback = std::function<void(bool quiet)>;
 
 		/*
@@ -61,7 +57,7 @@ class VeterancyClass
 		explicit VeterancyClass(PromotedCallback callback);
 		~VeterancyClass(void);
 
-		// A copy would keep the callback bound to the original object; use Set_Experience instead.
+		// A copy would call the callback of the original object. Copy the experience instead.
 		VeterancyClass(const VeterancyClass &) = delete;
 		VeterancyClass & operator=(const VeterancyClass &) = delete;
 
@@ -77,22 +73,15 @@ class VeterancyClass
 		double Get_Experience(void) const;
 		VeterancyRankType Get_Rank() const;
 
-		/*
-		 * Sets the current XP level.
-		 */
 		void Set_Dumbass();
 		void Set_Rookie();
 		void Set_Veteran(bool silent = true);
 		void Set_Elite(bool silent = true);
 		void Set_Experience(double value, bool silent = true);
 
-		/*
-		 * I/O.
-		 */
 		int To_Integer(void) const;
 		void From_Integer(int value);
 
-		// Carries the accumulated experience to or from a save game.
 		template<typename S>
 		void Serialize(S & stream)
 		{
@@ -100,13 +89,9 @@ class VeterancyClass
 		}
 
 	private:
-		/*
-		 * This keeps track of the amount of experience the unit has accumulated.
-		 * When it reaches a certain point, the unit improves.
-		 */
+		// 0 is a rookie, 1 a veteran and 2 elite. Below 0 is a dumbass.
 		double Experience;
 
-		// Callback function for promotion events.
 		PromotedCallback On_Unit_Promoted_Callback;		
 };
 

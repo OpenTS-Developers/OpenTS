@@ -36,11 +36,6 @@ class PaletteClass;
 class HSVClass;
 
 
-/*
- * The three color guns as the game's data files store them. Voxel palettes and the control
- * section of the isometric tile artwork are read straight onto this layout, so its size and
- * packing are fixed by those formats.
- */
 #pragma pack(1)
 struct RGBStruct
 {
@@ -78,7 +73,6 @@ class RGBClass
 		RGBClass & Set(RGBClass const & rgb, float value);
 		void Adjust(int ratio, RGBClass const & rgb);
 		int Difference(RGBClass const & rgb) const;
-		// Carries the color to or from a save game.
 		template<typename S>
 		void Serialize(S & stream)
 		{

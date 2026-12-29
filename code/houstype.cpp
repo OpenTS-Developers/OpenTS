@@ -97,11 +97,6 @@ HouseTypeClass::HouseTypeClass(char const * ininame) :
 }
 
 
-/// <summary>
-/// Removes this house type from the game.
-/// Everything that refers to this house type is detached from it before it is dropped from
-/// the house type heap.
-/// </summary>
 HouseTypeClass::~HouseTypeClass(void)
 {
 	Detach_This_From_All(this, true);
@@ -189,7 +184,6 @@ bool HouseTypeClass::Read_INI(CCINIClass const & ini)
 		SideType oldside = Side;
 		Side = ini.Get_Side(Name(), "Side", Side);
 
-		// The side list is the roster of record, so a country it places is not moved by its own key.
 		if (Side != oldside) {
 			if (oldside != SIDE_NONE && Sides[oldside]->Houses.Is_In_List((int)House)) {
 				DebugString("%s: Side=%s ignored; [Sides] places it under %s.\n", Name(), Side != SIDE_NONE ? (char const *)Sides[Side]->IniName : "<none>", (char const *)Sides[oldside]->IniName);
@@ -206,11 +200,6 @@ bool HouseTypeClass::Read_INI(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Submits this house type to the game state checksum.
-/// The network sync check uses this routine to prove that every machine in the game is
-/// running with identical house rules.
-/// </summary>
 void HouseTypeClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -233,10 +222,6 @@ void HouseTypeClass::Compute_CRC(CRCEngine & crc) const
 }
 
 
-/// <summary>
-/// Lists the members this house type carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void HouseTypeClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -267,33 +252,18 @@ ClassID HouseTypeClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Fetches the house type of the name specified, creating it if need be.
-/// This routine is used while processing the rules and scenario INI databases, where a house
-/// can be mentioned before it has been declared.
-/// </summary>
-/// <param name="ininame">The internal INI name of the house type wanted.</param>
-/// <returns>Returns with a pointer to the matching house type.</returns>
 HouseTypeClass * HouseTypeClass::Find_Or_Make(char const * ininame)
 {
 	return(TFind_Or_Make<HouseTypeClass>(ininame, HouseTypes));
 }
 
 
-/// <summary>
-/// Fetches the RTTI type of this object.
-/// </summary>
-/// <returns>Returns with RTTI_HOUSETYPE.</returns>
 RTTIType HouseTypeClass::Fetch_RTTI(void) const
 {
 	return(RTTI_HOUSETYPE);
 }
 
 
-/// <summary>
-/// Fetches the heap index of this house type.
-/// </summary>
-/// <returns>Returns with the position of this house type within the house type heap.</returns>
 int HouseTypeClass::Fetch_Heap_ID(void) const
 {
 	return(HeapID);

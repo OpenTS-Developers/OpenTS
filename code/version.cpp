@@ -63,11 +63,8 @@
 // including) the next version number in the table.  The last protocol in
 // the table is the default protocol for this version.
 //
-// One entry covers every version, because OpenTS speaks one protocol. A threshold
-// added here has to be an OpenTS version number: they start from zero again, so a
-// threshold drawn from the original game's numbering would capture OpenTS versions
-// that happen to reach it.
 static VersionProtocolType VersionProtocol[] = {
+	// These are OpenTS versions, not those of Tiberian Sun.
 	{0x00000000,COMM_PROTOCOL_MULTI_E_COMP},
 };
 
@@ -486,13 +483,6 @@ unsigned int VersionClass::Max_Version(void)
 }	/* end of Max_Version */
 
 
-/// <summary>
-/// Fetches the product version string of the running program.
-/// The text is the build stamp, so the number shown to the player always matches the build
-/// that shipped. Use this routine for anything the player sees -- the menu version line, the
-/// crash report, and the sync error log all print it.
-/// </summary>
-/// <returns>Returns with the product version text.</returns>
 char const * Version_Name(void)
 {
 	return(OPENTS_VERSION_DISPLAY);

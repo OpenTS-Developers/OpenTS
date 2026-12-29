@@ -7,10 +7,6 @@
  * See LICENSE.md for applicable additional terms and warranty disclaimers.
  ******************************************************************************/
 
-// The engine's side of the presenter. The game draws its frame into the visible surface
-// as it always has; this decides when that frame reaches the screen and where in the
-// window it lands, and hands it to the renderer behind video.h.
-
 #include "always.h"
 
 #include "video.h"
@@ -36,17 +32,9 @@
 #include <vector>
 
 
-/*
- * The size of the frame the game renders into. It is not tied to the window, which may be
- * any size, nor to the desktop, whose mode the game no longer changes.
- */
 int VideoModeWidth = 0;
 int VideoModeHeight = 0;
 
-/*
- * Is the game running in a framed, resizable window rather than in a borderless one
- * covering the whole screen? The display mode is never changed either way.
- */
 bool WindowedMode = false;
 
 static bool _Initialized = false;
@@ -55,14 +43,12 @@ static VideoScaleInfo _ScaleInfo;
 static VideoDirtyStateClass _Dirty;
 
 static unsigned int _LastPresentTime = 0;
-static unsigned int _PresentInterval = 16;
+static unsigned int _PresentInterval = 16;	// In milliseconds.
 
 static unsigned int _PresentsThisSecond = 0;
 static unsigned int _PresentsLastSecond = 0;
 static unsigned int _PresentSecondStart = 0;
 
-// A window that repaints itself can start a present inside the engine's own; the inner one is
-// skipped. A resize that arrives during a present waits for it to finish.
 static bool _Presenting = false;
 static bool _ResizePending = false;
 static int _PendingWidth = 0;
@@ -81,9 +67,6 @@ static void Refresh_Mouse_Pointer(void)
 }
 
 
-/// <summary>
-/// Works out the shortest sensible gap between presents from the display's refresh rate.
-/// </summary>
 static void Update_Present_Interval(int refreshrate)
 {
 	if (refreshrate <= 1) {
@@ -100,11 +83,6 @@ static void Update_Present_Interval(int refreshrate)
 }
 
 
-/// <summary>
-/// Works out where the game's frame sits inside the window.
-/// The frame keeps its shape, so it is grown by whichever of the two axes runs out first
-/// and centered in what is left over.
-/// </summary>
 static void Update_Scale_Info(void)
 {
 	_ScaleInfo.GameWidth = VideoModeWidth;
@@ -137,9 +115,6 @@ static void Update_Scale_Info(void)
 }
 
 
-/// <summary>
-/// Converts the configured filter into the one the renderer names.
-/// </summary>
 static BackendScaleMode Backend_Scale_Mode(void)
 {
 	switch (Options.ScaleMode) {
@@ -155,14 +130,6 @@ static BackendScaleMode Backend_Scale_Mode(void)
 }
 
 
-/// <summary>
-/// Starts the presenter on the game's window.
-/// </summary>
-/// <param name="window">The native window whose drawable area receives the frame.</param>
-/// <param name="drawablewidth">The drawable area's width in physical pixels.</param>
-/// <param name="drawableheight">The drawable area's height in physical pixels.</param>
-/// <param name="refreshrate">The display refresh rate in hertz, or zero when unknown.</param>
-/// <returns>bool; Did the presenter start? A false return is fatal to the game.</returns>
 bool Video_Init(NativeWindow const & window, int drawablewidth, int drawableheight, int refreshrate)
 {
 	if (_Initialized) {
@@ -198,9 +165,6 @@ bool Video_Init(NativeWindow const & window, int drawablewidth, int drawableheig
 }
 
 
-/// <summary>
-/// Stops the presenter and releases the renderer.
-/// </summary>
 void Video_Shutdown(void)
 {
 	if (!_Initialized) {
@@ -219,10 +183,6 @@ void Video_Shutdown(void)
 }
 
 
-/// <summary>
-/// Reports whether the presenter started without a graphics API, so nothing it presents
-/// reaches the screen.
-/// </summary>
 bool Video_Renderer_Is_Null(void)
 {
 	return(_Initialized && Backend_Renderer_Is_Null());
@@ -230,13 +190,8 @@ bool Video_Renderer_Is_Null(void)
 
 
 /// <summary>
-/// Moves the game to a different render resolution.
-/// The caller replaces the surfaces afterwards; this only resizes what the frame is
-/// presented from and leaves the previous mode untouched when it fails.
+/// Changes the resolution of the game. The window keeps its size.
 /// </summary>
-/// <param name="width">The new frame width.</param>
-/// <param name="height">The new frame height.</param>
-/// <returns>bool; Was the mode changed?</returns>
 bool Video_Set_Mode(int width, int height)
 {
 	if (!_Initialized || width <= 0 || height <= 0) {
@@ -258,9 +213,6 @@ bool Video_Set_Mode(int width, int height)
 }
 
 
-/// <summary>
-/// Tells the presenter the drawable area changed size.
-/// </summary>
 void Video_On_Resize(int drawablewidth, int drawableheight)
 {
 	if (!_Initialized || drawablewidth <= 0 || drawableheight <= 0) {
@@ -285,9 +237,6 @@ void Video_On_Resize(int drawablewidth, int drawableheight)
 }
 
 
-/// <summary>
-/// Sets the refresh rate used to pace presentation.
-/// </summary>
 void Video_Set_Refresh_Rate(int refreshrate)
 {
 	if (!_Initialized) {
@@ -299,18 +248,12 @@ void Video_Set_Refresh_Rate(int refreshrate)
 }
 
 
-/// <summary>
-/// Records that the visible surface has been drawn to since the last present.
-/// </summary>
 void Video_Mark_Dirty(void)
 {
 	_Dirty.Mark_Game();
 }
 
 
-/// <summary>
-/// Records that the UI overlay has changed since the last present.
-/// </summary>
 void Video_Mark_Overlay_Dirty(void)
 {
 	_Dirty.Mark_Overlay();
@@ -377,10 +320,8 @@ void Video_Present(void)
 
 
 /// <summary>
-/// Puts the visible surface on the screen if it or the UI overlay has changed and a display
-/// refresh has passed since the last present.
-/// A skipped present keeps the changes marked, so the next present shows the newest content.
-/// This never waits: the game loop is not paced by presentation.
+/// Does nothing until the display has refreshed since the last call. Use Video_Present_Now if you
+/// can't wait.
 /// </summary>
 void Video_Present_If_Dirty(void)
 {
@@ -407,9 +348,6 @@ void Video_Present_Now(void)
 }
 
 
-/// <summary>
-/// Reports where the game's frame is drawn inside the window.
-/// </summary>
 VideoScaleInfo const & Video_Get_Scale_Info(void)
 {
 	return(_ScaleInfo);
@@ -441,14 +379,9 @@ std::uint64_t Video_Frame_Upload_Count(void)
 
 
 /// <summary>
-/// Collects the primary display's mode sizes within the given bounds, smallest first.
+/// Returns pairs of width and height that end with two zeros, or NULL if there are none. Free them
+/// with delete[].
 /// </summary>
-/// <param name="minwidth">The narrowest mode to report.</param>
-/// <param name="minheight">The shortest mode to report.</param>
-/// <param name="maxwidth">The widest mode to report.</param>
-/// <param name="maxheight">The tallest mode to report.</param>
-/// <returns>A caller owned array of width and height pairs ending in a zero pair, or NULL
-/// when nothing matched.</returns>
 int * EnumDisplayModes(int minwidth, int minheight, int maxwidth, int maxheight)
 {
 	std::vector<std::pair<int, int>> sizes = Main_Window_Fullscreen_Sizes();

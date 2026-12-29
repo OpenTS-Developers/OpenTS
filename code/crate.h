@@ -48,7 +48,6 @@ class CrateClass {
 		bool Is_Expired(void) const {return(Is_Valid() && Timer == 0);}
 		bool Is_Valid(void) const {return(Location != CELL_NONE);}
 
-		// Carries the crate to or from a save game.
 		template<typename S>
 		void Serialize(S & stream)
 		{
@@ -64,10 +63,5 @@ class CrateClass {
 
 		CDTimerClass<FrameTimerClass> Timer;
 
-		/*
-		 * This is the cell the crate overlay was placed in. It is CELL_NONE while this
-		 * crate object is not tracking a crate at all, so it doubles as the validity flag
-		 * for the whole object.
-		 */
 		Cell Location;
 };

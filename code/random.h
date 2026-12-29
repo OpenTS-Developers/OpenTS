@@ -92,11 +92,10 @@ class Random2Class {
 		int operator() (void);
 		int operator() (int minval, int maxval);
 
-		// The two lagged-Fibonacci table cursors, reported by the out-of-sync diagnostics.
 		int Index_1(void) const {return(Index1);}
 		int Index_2(void) const {return(Index2);}
 
-		// The value the next draw returns, read without advancing the generator.
+		// The next number. The state of the generator doesn't change.
 		int Peek(void) const {return(Table[Index1] ^ Table[Index2]);}
 
 		enum {
@@ -104,11 +103,6 @@ class Random2Class {
 			SIGNIFICANT_BITS=32				// Random number bit significance.
 		};
 
-		/*
-		 * Carries the generator to or from a save game. The whole lagged Fibonacci table
-		 * travels, since a game resumed with a differently seeded generator would drift out
-		 * of step with the other machines in a network game.
-		 */
 		template<typename S>
 		void Serialize(S & stream)
 		{
@@ -124,7 +118,6 @@ class Random2Class {
 };
 
 
-/// This code is adapted from the book "Inner Loops" by Rick Booth.
 /*
 **	This class functions like a 'magic' number where it returns a different value every
 **	time it is read. It is nearly identical in function to the RandomClass and Random2Class,

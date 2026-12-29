@@ -227,14 +227,6 @@ int SHAEngine::Result(void * result) const
 }
 
 
-/// <summary>
-/// Rotates the bits of a value to the left.
-/// This routine supplies the rotate operation that the C language lacks. It is used by
-/// the hash block processor, which is built out of rotate and add steps.
-/// </summary>
-/// <param name="X">The value to rotate.</param>
-/// <param name="n">The number of bit positions to rotate by.</param>
-/// <returns>Returns with the value rotated left by the specified number of bits.</returns>
 template<class T>
 T _rotl(T X, int n)
 {

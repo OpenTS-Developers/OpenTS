@@ -79,17 +79,13 @@ class CRCEngine {
 		void operator() (char datum);
 		void operator() (bool datum);
 
-		/// Submits one word sized datum to the CRC accumulator.
 		void operator() (short datum);
 
-		/// Submits one dword sized datum to the CRC accumulator.
 		void operator() (int datum);
 		void operator() (float datum);
 
-		/// Submits one qword sized datum to the CRC accumulator.
 		void operator() (double datum);
 
-		/// Submits zero terminated buffer to the CRC accumulator.
 		void operator() (const char * buffer);
 
 		// Submits an arbitrary buffer to the CRC accumulator.

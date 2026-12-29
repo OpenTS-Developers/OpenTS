@@ -125,15 +125,6 @@ Coord Coord_Scatter(Coord const & coord, int distance, bool lock)
 }
 
 
-/// <summary>
-/// Fetches the adjacent coordinate, following the lay of the land.
-/// This routine steps one cell in the direction specified and then shifts the result
-/// vertically by the difference in ground height, so it stays the same distance above
-/// the terrain as the coordinate it came from. Use this routine when walking across
-/// sloped ground, where a plain adjacent coordinate would end up buried in a hill or
-/// hanging over a cliff.
-/// </summary>
-/// <returns>Returns with the adjacent coordinate, adjusted to match the ground.</returns>
 Coord Adjacent_Coord_With_Height(Coord const & coord, FacingType dir)
 {
 	Coord newcoord = (coord + AdjacentPoint[(int)dir]);

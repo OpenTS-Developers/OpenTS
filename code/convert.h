@@ -122,11 +122,6 @@ class ConvertClass
 		Blitter * Translucent2Blitter;  // 50% translucent.
 		Blitter * Translucent3Blitter;  // 75% translucent.
 
-		/*
-		 * These are the blitters that test the depth buffer but leave it alone, so a sprite is
-		 * hidden by whatever was drawn in front of it. The Warp variants blend with a
-		 * destination pixel offset from the one they cover, distorting the scene behind them.
-		 */
 		Blitter * BlitPlainXlatZReadPtr;
 		Blitter * BlitTransXlatZReadPtr;
 		Blitter * BlitTransDarkenZReadPtr;
@@ -138,10 +133,6 @@ class ConvertClass
 		Blitter * BlitTransLucent50ZReadWarpPtr;
 		Blitter * BlitTransLucent25ZReadWarpPtr;
 
-		/*
-		 * These are the blitters that both test the depth buffer and record the depth of every
-		 * pixel they draw, so that whatever is drawn after them is occluded in turn.
-		 */
 		Blitter * BlitPlainXlatZReadWritePtr;
 		Blitter * BlitTransXlatZReadWritePtr;
 		Blitter * BlitTransDarkenZReadWritePtr;
@@ -150,9 +141,6 @@ class ConvertClass
 		Blitter * BlitTransLucent50ZReadWritePtr;
 		Blitter * BlitTransLucent25ZReadWritePtr;
 
-		/*
-		 * These are the alpha lit blitters that ignore the depth buffer entirely.
-		 */
 		Blitter * BlitPlainXlatAlphaPtr;
 		Blitter * BlitTransXlatAlphaPtr;
 		Blitter * BlitTransZRemapXlatAlphaPtr;
@@ -160,36 +148,16 @@ class ConvertClass
 		Blitter * BlitTransLucent50AlphaPtr;
 		Blitter * BlitTransLucent25AlphaPtr;
 
-		/*
-		 * These two write no color at all. Each non-transparent source pixel accumulates a
-		 * value into the alpha buffer instead, the Mult variant scaling its contribution by
-		 * the source pixel, so that a light can be laid down before the objects it lights.
-		 */
 		Blitter * BlitTransXlatWriteAlphaPtr;
 		Blitter * BlitTransXlatMultWriteAlphaPtr;
 
-		/*
-		 * This is the blitter that composites with the per-pixel alpha in the alpha buffer,
-		 * weighting the source and the destination by that value across all three color
-		 * components rather than by one of the fixed translucency ratios.
-		 */
 		Blitter * BlitTranslucentWriteAlphaPtr;
 
-		/*
-		 * These are the blitters that gate a fixed 50% or 75% translucency on the alpha
-		 * buffer -- the Nonzero variants blend only where the alpha value under the pixel is
-		 * set, and the Zero variants only where it is clear.
-		 */
 		Blitter * BlitTranslucent50NonzeroAlphaPtr;
 		Blitter * BlitTranslucent50ZeroAlphaPtr;
 		Blitter * BlitTranslucent75NonzeroAlphaPtr;
 		Blitter * BlitTranslucent75ZeroAlphaPtr;
 
-		/*
-		 * These are the alpha lit blitters that test the depth buffer but leave it alone. The
-		 * Warp variants blend with a destination pixel offset from the one they cover, which
-		 * is how a cloaked object appears to distort the scene behind it.
-		 */
 		Blitter * BlitPlainXlatAlphaZReadPtr;
 		Blitter * BlitTransXlatAlphaZReadPtr;
 		Blitter * BlitTransZRemapXlatAlphaZReadPtr;
@@ -200,10 +168,6 @@ class ConvertClass
 		Blitter * BlitTransLucent50AlphaZReadWarpPtr;
 		Blitter * BlitTransLucent25AlphaZReadWarpPtr;
 
-		/*
-		 * These are the alpha lit blitters that both test the depth buffer and record the
-		 * depth of every pixel they draw.
-		 */
 		Blitter * BlitPlainXlatAlphaZReadWritePtr;
 		Blitter * BlitTransXlatAlphaZReadWritePtr;
 		Blitter * BlitTransZRemapXlatAlphaZReadWritePtr;
@@ -222,10 +186,6 @@ class ConvertClass
 		RLEBlitter * RLETranslucent2Blitter;    // 50% translucent.
 		RLEBlitter * RLETranslucent3Blitter;    // 75% translucent.
 
-		/*
-		 * These are the RLE blitters that test the depth buffer but leave it alone. The Warp
-		 * variants distort what is already on the surface as they draw.
-		 */
 		RLEBlitter * RLEBlitTransXlatZReadPtr;
 		RLEBlitter * RLEBlitTransZRemapXlatZReadPtr;
 		RLEBlitter * RLEBlitTransDarkenZReadPtr;
@@ -236,10 +196,6 @@ class ConvertClass
 		RLEBlitter * RLEBlitTransLucent50ZReadWarpPtr;
 		RLEBlitter * RLEBlitTransLucent25ZReadWarpPtr;
 
-		/*
-		 * These are the RLE blitters that both test the depth buffer and record the depth of
-		 * every pixel they draw.
-		 */
 		RLEBlitter * RLEBlitTransXlatZReadWritePtr;
 		RLEBlitter * RLEBlitTransZRemapXlatZReadWritePtr;
 		RLEBlitter * RLEBlitTransDarkenZReadWritePtr;
@@ -247,19 +203,12 @@ class ConvertClass
 		RLEBlitter * RLEBlitTransLucent50ZReadWritePtr;
 		RLEBlitter * RLEBlitTransLucent25ZReadWritePtr;
 
-		/*
-		 * These are the alpha lit RLE blitters that ignore the depth buffer entirely.
-		 */
 		RLEBlitter * RLEBlitTransXlatAlphaPtr;
 		RLEBlitter * RLEBlitTransZRemapXlatAlphaPtr;
 		RLEBlitter * RLEBlitTransLucent75AlphaPtr;
 		RLEBlitter * RLEBlitTransLucent50AlphaPtr;
 		RLEBlitter * RLEBlitTransLucent25AlphaPtr;
 
-		/*
-		 * These are the alpha lit RLE blitters that test the depth buffer but leave it alone.
-		 * The Warp variants distort what is already on the surface as they draw.
-		 */
 		RLEBlitter * RLEBlitTransXlatAlphaZReadPtr;
 		RLEBlitter * RLEBlitTransZRemapXlatAlphaZReadPtr;
 		RLEBlitter * RLEBlitTransLucent75AlphaZReadPtr;
@@ -269,27 +218,16 @@ class ConvertClass
 		RLEBlitter * RLEBlitTransLucent50AlphaZReadWarpPtr;
 		RLEBlitter * RLEBlitTransLucent25AlphaZReadWarpPtr;
 
-		/*
-		 * These are the alpha lit RLE blitters that both test the depth buffer and record the
-		 * depth of every pixel they draw.
-		 */
 		RLEBlitter * RLEBlitTransXlatAlphaZReadWritePtr;
 		RLEBlitter * RLEBlitTransZRemapXlatAlphaZReadWritePtr;
 		RLEBlitter * RLEBlitTransLucent75AlphaZReadWritePtr;
 		RLEBlitter * RLEBlitTransLucent50AlphaZReadWritePtr;
 		RLEBlitter * RLEBlitTransLucent25AlphaZReadWritePtr;
 
-		/*
-		 * This is the number of brightness steps the translation table was built with. A
-		 * drawer that does no alpha lighting is built with a single level.
-		 */
 		int IntensityLevels;
 
-		/*
-		 * This points to the whole translation table -- IntensityLevels consecutive 256 entry
-		 * tables running from black up to double brightness. The alpha lighting blitters index
-		 * it by source pixel and light level together; Translator points at its middle level.
-		 */
+		// Tables of 256 colors each, from black to double brightness. Translator points to the one
+		// with normal brightness.
 		void * IntensityTranslator;
 
 		/*
@@ -311,19 +249,9 @@ class ConvertClass
 		*/
 		mutable unsigned char const * RemapTable;
 
-		/*
-		 * These are the channel masks the shadow and translucency blitters use to halve or
-		 * quarter a hicolor pixel without bleeding one color component into the next. They
-		 * come from the display surface, so they are only meaningful to a hicolor drawer.
-		 */
 		int HalfbrightMask;
 		int QuarterbrightMask;
 
 	public:
-		/*
-		 * This is the list of every drawer object in existence. A drawer adds itself when it is
-		 * constructed and takes itself off again when it is destroyed, so that the hicolor
-		 * translation tables can all be rebuilt when the display changes pixel format.
-		 */
 		static DynamicVectorClass<ConvertClass *> Drawers;
 };

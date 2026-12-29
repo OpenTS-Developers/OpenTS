@@ -38,10 +38,6 @@
 #include <algorithm>
 #include <cstdlib>
 
-/// <summary>
-/// Reads how large a picture is without decoding it.
-/// </summary>
-/// <returns>bool; Was a picture found to measure?</returns>
 bool Read_PCX_Size(FileClass & file, int & width, int & height)
 {
 	PCX_HEADER header;
@@ -61,6 +57,7 @@ bool Read_PCX_Size(FileClass & file, int & width, int & height)
 		return(false);
 	}
 
+	// The header has the last column and row, despite the names.
 	width = header.width - header.x + 1;
 	height = header.height - header.y + 1;
 
@@ -151,12 +148,6 @@ Surface * Read_PCX_File(FileClass & file_handle, PaletteClass * palette, void * 
 
 		if ( header.color_planes == 3 ) {
 
-			/*
-			 * The pcx file is stored as three separate red, green and blue
-			 * planes per scanline. Decode each scanline into a temporary
-			 * line buffer, then interleave the three planes into hicolor
-			 * pixels on the surface.
-			 */
 			unsigned char * line = new unsigned char [in_line];
 			if (line == NULL) {
 				pic->Unlock();

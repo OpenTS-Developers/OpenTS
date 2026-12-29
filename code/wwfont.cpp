@@ -89,8 +89,8 @@ WWFontClass::WWFontClass(void const * fontdata, bool isoutlined, int shadow) :
 	Set_XSpacing(0);
 	Set_YSpacing(0);
 
-	// A font with the full table is laid out as Windows-1252; the 12-point metal font stops
-	// at 219 glyphs and follows code page 437.
+	// The file does not say which character set it uses, but only the Windows-1252 fonts have this
+	// many glyphs.
 	IsWindows1252 = Glyph_Count() >= 0xFF;
 	DebugString("WWFontClass: %d glyphs, %dx%d cell, %s order\n", Glyph_Count(), Raw_Width(), Raw_Height(), IsWindows1252 ? "Windows-1252" : "code page 437");
 }
@@ -114,7 +114,7 @@ WWFontClass::WWFontClass(void const * fontdata, bool isoutlined, int shadow) :
  *=============================================================================================*/
 int WWFontClass::Char_Pixel_Width(char32_t code) const
 {
-	if (code < ' ') return(0); /// ' ' is the first printable character
+	if (code < ' ') return(0); // ' ' is the first printable character
 	int raw = (*(((unsigned char *)FontData) + FontData->WidthBlockOffset + Glyph_Index(code)));
 	raw += FontXSpacing;
 	return(raw);
@@ -252,11 +252,6 @@ int WWFontClass::Glyph_Count(void) const
 }
 
 
-/// <summary>
-/// Returns the glyph slot that draws code, or the slot for '?' when the font has none.
-/// Westwood added the oe ligature to its code page 437 layout at 0xCE, and a slot holding
-/// the shared placeholder box at data offset 0 counts as absent.
-/// </summary>
 unsigned char WWFontClass::Glyph_Index(char32_t code) const
 {
 	if (code < ' ') {
@@ -267,6 +262,7 @@ unsigned char WWFontClass::Glyph_Index(char32_t code) const
 	if (IsWindows1252) {
 		index = UTF8::Windows_1252_Glyph(code);
 	} else if (code == 0x0153) {
+		// Code page 437 has no oe ligature, so our fonts have it in place of another character.
 		index = 0xCE;
 	} else {
 		index = UTF8::OEM_437_Glyph(code);
@@ -276,6 +272,7 @@ unsigned char WWFontClass::Glyph_Index(char32_t code) const
 	}
 
 	unsigned short const * fontoffset = (unsigned short const *)(((unsigned char const *)FontData) + FontData->OffsetBlockOffset);
+	// The font has no glyph for this character.
 	if (index > ' ' && fontoffset[index] == 0) {
 		return('?');
 	}

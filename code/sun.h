@@ -16,26 +16,19 @@
 #include "classids.h"
 #include <cstring>
 
-/// Everything from here on is the content of defines.h.
-
 #include "ability.hh"
 #include "do.hh"
 #include "facing.hh"
 
 
-/*
- * Undefine this for the demo build of the game
- * Must be first!
- */
 //#define DEMO
 
 
 #ifdef _DEBUG
-#define _DEBUG_PRINT	/// Not to be confused with DebugString being omitted from builds -- the release binary still contains those strings.
+#define _DEBUG_PRINT	// Unused.
 #endif
 
 
-/// Undefine this for the demo build of the game -- Must be first!
 //#define _DEMO
 
 
@@ -50,7 +43,7 @@
 **	Defines for verifying free disk space
 */
 #define	INIT_FREE_DISK_SPACE		8192
-#define	SAVE_GAME_DISK_SPACE		 (INIT_FREE_DISK_SPACE - (1024*4096))		/// was 100000
+#define	SAVE_GAME_DISK_SPACE		 (INIT_FREE_DISK_SPACE - (1024*4096))
 
 
 /**********************************************************************
@@ -78,6 +71,7 @@
 
 #define	REFRESH_EOL				Cell(32767, 32767)	// This number ends a refresh/occupy offset list.
 
+// The names are swapped. A cell is 48 pixels wide and 24 high.
 #define CELL_PIXEL_W			24
 #define CELL_PIXEL_H			48
 #define CELL_LEPTON_W			256
@@ -126,4 +120,4 @@ enum {
 };
 
 
-#define NORMAL_LIGHT 1000
+#define NORMAL_LIGHT 1000	// 100% brightness

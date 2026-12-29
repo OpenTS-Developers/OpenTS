@@ -23,11 +23,6 @@
 #include "unittype.h"
 
 
-/// <summary>
-/// Creates a side and adds it to the global side list.
-/// This routine is used as the rules are parsed. The side is given its unique heap
-/// identifier so that it can be referred to by the houses that belong to it.
-/// </summary>
 SideClass::SideClass(char const * ininame) :
 	BASECLASS(ininame),
 	Houses(),
@@ -52,9 +47,8 @@ SideClass::SideClass(char const * ininame) :
 	Create_ID();
 	Sides.Add(this);
 
-	// No rules key seeds these, so the first two positions take what Tiberian Sun hard-coded
-	// for GDI and Nod.
 	int position = Sides.ID(this);
+	// The first two sides are GDI and Nod. They get different defaults.
 	if (position == 0) {
 		AIBaseDefensePlaceholders = 3;
 	} else if (position == 1) {
@@ -63,11 +57,6 @@ SideClass::SideClass(char const * ininame) :
 }
 
 
-/// <summary>
-/// Destroys the side and removes it from the game.
-/// This routine detaches anything that referred to this side before dropping it from
-/// the global side list.
-/// </summary>
 SideClass::~SideClass(void)
 {
 	Detach_This_From_All(this);
@@ -75,13 +64,6 @@ SideClass::~SideClass(void)
 }
 
 
-/// <summary>
-/// Converts a side name into a side index.
-/// This routine is used when the rules are parsed and a side must be resolved from the
-/// text name it was written under. The comparison ignores case.
-/// </summary>
-/// <returns>Returns with the identifier of the matching side, or SIDE_NONE if there is no
-/// such side.</returns>
 SideType SideClass::From_Name(char const * name)
 {
 	for (int classid = 0; classid < Sides.Count(); classid++) {
@@ -94,11 +76,6 @@ SideType SideClass::From_Name(char const * name)
 }
 
 
-/// <summary>
-/// Adds this side to the running game state checksum.
-/// This routine is used by the multiplayer sync checking to prove that every machine
-/// agrees on the side definitions it was handed.
-/// </summary>
 void SideClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -128,10 +105,6 @@ void SideClass::Compute_CRC(CRCEngine & crc) const
 }
 
 
-/// <summary>
-/// Reads this side's base building settings from the section carrying its own name.
-/// </summary>
-/// <returns>bool; Was a section for this side present?</returns>
 bool SideClass::Read_INI(CCINIClass const & ini)
 {
 	if (!ini.Is_Present(Name())) {
@@ -166,10 +139,6 @@ ClassID SideClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Lists the members this side carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void SideClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);

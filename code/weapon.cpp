@@ -233,12 +233,9 @@ bool WeaponTypeClass::Read_INI(CCINIClass const & ini)
 
 
 /// <summary>
-/// Sets the launch speed for a ballistic weapon.
-/// A weapon that throws an unguided projectile must launch it hard enough to carry it the
-/// weapon's full range, so the speed is worked out from that range and the gravity the
-/// projectile falls under. A guided projectile steers itself and is left alone.
+/// Replaces the speed of weapons without homing projectiles by the speed that they need for their
+/// range. Call this after the rules have been read.
 /// </summary>
-/// <remarks>Only call this routine once the rules have been read, since it leans on them.</remarks>
 void WeaponTypeClass::Init_Max_Speed(void)
 {
 	if (Bullet != NULL && Bullet->ROT == 0) {
@@ -268,7 +265,6 @@ void WeaponTypeClass::Init_Max_Speed(void)
  *=============================================================================================*/
 ThreatType WeaponTypeClass::Allowed_Threats(void) const
 {
-	// The loader accepts a weapon with no Projectile=, so Bullet may be NULL for any weapon.
 	if (IsNeverUse || Bullet == NULL) {
 		return(THREAT_NORMAL);
 	}
@@ -286,12 +282,6 @@ ThreatType WeaponTypeClass::Allowed_Threats(void) const
 }
 
 
-/// <summary>
-/// Can this weapon knock down a wall?
-/// The answer comes from the warhead the weapon fires, and it is used when deciding whether
-/// an object should bother attacking a wall that is in its way.
-/// </summary>
-/// <returns>bool; Will this weapon destroy walls?</returns>
 bool WeaponTypeClass::Is_Wall_Destroyer(void) const
 {
 	if (WarheadPtr != NULL && WarheadPtr->IsWallDestroyer) {
@@ -301,20 +291,12 @@ bool WeaponTypeClass::Is_Wall_Destroyer(void) const
 }
 
 
-/// <summary>
-/// Reports whether this weapon may hit a target of the kind given, from its projectile's AA=,
-/// AG=, AN= and AS=. A NeverUse=yes weapon or one with no projectile may hit nothing.
-/// </summary>
 bool WeaponTypeClass::May_Hit(TargetKindType kind) const
 {
 	return(!IsNeverUse && Bullet != NULL && Bullet->May_Hit(kind));
 }
 
 
-/// <summary>
-/// Reports whether this weapon may hit the target's kind and, for an object, whether its warhead
-/// may be fired at the object's armor. A map cell has no armor, so only its kind counts.
-/// </summary>
 bool WeaponTypeClass::May_Fire_At(AbstractClass const * target) const
 {
 	if (!May_Hit(target->Target_Kind())) return(false);
@@ -325,13 +307,6 @@ bool WeaponTypeClass::May_Fire_At(AbstractClass const * target) const
 }
 
 
-/// <summary>
-/// Adds this weapon type's data to the CRC calculation.
-/// This routine is used by the multiplayer sync checker to prove that every machine agrees
-/// about the weapon, so the projectile and warhead it refers to are submitted by identifier
-/// rather than by pointer.
-/// </summary>
-/// <param name="crc">The checksum engine to submit the data to.</param>
 void WeaponTypeClass::Compute_CRC(CRCEngine &crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -380,10 +355,6 @@ ClassID WeaponTypeClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Lists the members this weapon type carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void WeaponTypeClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -426,13 +397,6 @@ void WeaponTypeClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Fetches the weapon of the name specified, creating it if it does not exist yet.
-/// Use this routine while processing the rules so that a weapon mentioned before its own
-/// section has been read will still resolve to a real object.
-/// </summary>
-/// <param name="name">The INI name of the weapon desired.</param>
-/// <returns>Returns with a pointer to the weapon type of that name.</returns>
 WeaponTypeClass * WeaponTypeClass::Find_Or_Make(const char *name)
 {
 	return(TFind_Or_Make<WeaponTypeClass>(name, Weapons));

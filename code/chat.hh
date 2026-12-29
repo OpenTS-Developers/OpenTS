@@ -11,7 +11,6 @@
 #pragma once
 
 
-// Who an in-game message is for. It travels in the message packet, so the values are fixed.
 enum class ChatScopeType : unsigned char {
 	Everyone,
 	Allies,

@@ -95,7 +95,6 @@ class WinsockInterfaceClass {
 		virtual bool Start_Listening (void);
 		virtual void Stop_Listening (void);
 
-		// Call wherever the manager is serviced.
 		virtual void Service(void);
 
 		virtual void Clear_Error(void);
@@ -113,8 +112,6 @@ class WinsockInterfaceClass {
 			return(false);
 		};
 
-		// Replaces the socket this transport sends through. A test hands in a
-		// null socket here; anything already open is closed first.
 		void Set_Socket(std::unique_ptr<SocketClass> socket);
 
 		virtual int Get_Num_Local_Addresses(void) { return(0); }
@@ -165,7 +162,6 @@ class WinsockInterfaceClass {
 		unsigned int Calculate_Packet_CRC(void const *buffer, int buffer_len) const;
 		void Record_Packet_Drop(PacketDropReasonType reason);
 
-		// A protocol supplies both; a transport without one moves no packets.
 		virtual void Receive_Pending(void) {}
 		virtual void Send_Pending(void) {}
 
@@ -203,7 +199,6 @@ class WinsockInterfaceClass {
 		*/
 		std::unique_ptr<SocketClass>	Socket;
 
-		// Whether Service may poll the socket.
 		bool				Listening;
 
 		/*

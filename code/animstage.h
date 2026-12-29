@@ -20,21 +20,24 @@
 #include <climits>
 
 
-// The stage numbers and rate settings an animation type plays with its current art.
 struct AnimSequence
 {
+	// Number of frames. Start, LoopStart and LoopEnd are frames of the picture.
 	int Stages = 0;
 	int Start = 0;
 	int LoopStart = 0;
 	int LoopEnd = 0;
 	bool IsPingPong = false;
 	bool IsReverse = false;
+	// In game frames per frame.
 	int Delay = 0;
 	int RandomRateMin = 0;
 	int RandomRateMax = 0;
 	bool IsNormalized = false;
+	// Game frames to wait before the next loop.
 	int RandomLoopDelayMin = 0;
 	int RandomLoopDelayMax = 0;
+	// 255 loops forever.
 	int Loops = 0;
 };
 
@@ -42,14 +45,12 @@ struct AnimSequence
 enum class AnimStageResult
 {
 	PLAYING,
-	TURNED,		// A ping-pong animation reversed its direction.
-	LOOPED,		// A loop ended with another to go, and the stage went back to the loop start.
-	ENDED,		// The last frame of the last loop has been shown.
+	TURNED,	// The direction of a ping-pong animation has changed.
+	LOOPED,
+	ENDED,
 };
 
 
-// The stage, rate, remaining loops and delay of a playing animation. The delay pauses play at
-// the start or between loops.
 struct AnimStageClass
 {
 	StageClass Playback;
@@ -93,10 +94,6 @@ struct AnimStageClass
 };
 
 
-/// <summary>
-/// Starts play at the first stage, or at the loop end running backwards for a reverse
-/// sequence. A loop count that truncates to zero plays once.
-/// </summary>
 inline void AnimStageClass::Begin(AnimSequence const & seq, int rate, int loops, int delay)
 {
 	Playback.Set_Rate(rate);
@@ -107,10 +104,6 @@ inline void AnimStageClass::Begin(AnimSequence const & seq, int rate, int loops,
 }
 
 
-/// <summary>
-/// Returns true the first time it is called, so that the owner draws the first stage before
-/// it advances.
-/// </summary>
 inline bool AnimStageClass::Skip_First_Pass(void)
 {
 	if (IsBrandNew) {
@@ -121,13 +114,7 @@ inline bool AnimStageClass::Skip_First_Pass(void)
 }
 
 
-/// <summary>
-/// Counts the delay down by one while it is not zero. The delay pauses play before the first
-/// stage or, after a loop, before the next one. A negative delay moves away from zero, so play
-/// never resumes.
-/// </summary>
-/// <returns>Returns true on the call that brings the delay to zero; the owner then runs its
-/// start step, such as playing the type's sound.</returns>
+// Returns true in the frame in which the delay ends.
 inline bool AnimStageClass::Wait(void)
 {
 	if (Delay == 0) {
@@ -138,21 +125,13 @@ inline bool AnimStageClass::Wait(void)
 }
 
 
-/// <summary>
-/// Moves to the next stage when the rate timer has run out.
-/// </summary>
-/// <returns>Returns true when the stage changed; the owner then calls Check_End.</returns>
+// Returns true if the frame of the animation has changed. Call Check_End then.
 inline bool AnimStageClass::Advance(void)
 {
 	return(Playback.Graphic_Logic());
 }
 
 
-/// <summary>
-/// Checks the stage that Advance reached against the end of the sequence. It reverses a
-/// ping-pong sequence at either end, takes a loop off at the end of a loop, and returns to the
-/// loop start while loops remain. A loop count of UCHAR_MAX never runs out.
-/// </summary>
 inline AnimStageResult AnimStageClass::Check_End(AnimSequence const & seq)
 {
 	int const stage = Playback.Fetch_Stage();
@@ -188,9 +167,6 @@ inline AnimStageResult AnimStageClass::Check_End(AnimSequence const & seq)
 }
 
 
-/// <summary>
-/// Restarts play at the start stage of the sequence chained to, keeping the direction of play.
-/// </summary>
 inline void AnimStageClass::Chain(AnimSequence const & next, int rate, int loops)
 {
 	Loops = (unsigned char)loops;

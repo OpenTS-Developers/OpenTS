@@ -50,72 +50,27 @@ class ProgressScreenClass
 		void Advance_Milestone(int index, Point2D pt);
 
 	public:
-		/*
-		 * These are the amounts of the job that each player being tracked has finished so
-		 * far, one slot per player. A slot is measured against MainProgress rather than
-		 * against a hundred, so the bar drawn for it is the ratio of the two.
-		 */
-		double PlayerProgress[MAX_PLAYERS];
+		double PlayerProgress[MAX_PLAYERS];	// 0 to MainProgress.
 
-		/*
-		 * This is the total amount of work that the job under way amounts to. Every player's
-		 * progress is measured against it, so whatever units the caller counts its work in
-		 * will do.
-		 */
-		double MainProgress;
+		double MainProgress;	// The value that means 100%.
 
-		/*
-		 * Pointer to the caption printed above the progress bars, or NULL if the screen
-		 * carries no caption. The text is not copied, so it must outlive the job.
-		 */
 		const char * String;
 
-		/*
-		 * Pointer to the progress bar artwork. A bar is drawn by clipping the first frame of
-		 * this shape down to the fraction of the job finished, so the frame's width is also
-		 * the width of a full bar.
-		 */
 		ShapeSet * Shape;
 
-		/*
-		 * Pointer to the name of the title page loaded to sit behind the bars, or NULL if
-		 * the caller asked for no backdrop.
-		 */
 		const char * Background;
 
-		/*
-		 * If a job is under way and progress updates should be drawn, then this flag will be
-		 * true. It is cleared when the job ends, so that a stray progress request arriving
-		 * outside a job is quietly ignored.
-		 */
 		bool IsActive;
 
-		/*
-		 * This is the number of players whose progress is being tracked, and so the number
-		 * of bars drawn. It is never less than one -- a single player job draws one centered
-		 * bar, while a multiplayer job stacks a bar per player with the names alongside.
-		 */
 		char PlayerCount;
 
-		/*
-		 * The notice shown instead of the full-screen progress display when the caller asks
-		 * for one, for work that must not take over the screen.
-		 */
 		UIWaitBoxClass Box;
 
-		/*
-		 * This is the center of the progress bar display, expressed in screen pixels. A job
-		 * that names no spot of its own is centered on the hidden surface.
-		 */
-		Point2D Pos;
+		Point2D Pos;	// The center of the first bar.
 
-		/*
-		 * This is the highest loading message threshold already announced (0 - 100), or -1
-		 * before any has been. Each message is printed and its notification sound played
-		 * only when the progress first passes its threshold, so that none of them repeat.
-		 */
-		int Percentage;
+		int Percentage;	// The last message that was reached.
 
+		// Indexes of the messages. -1 is none.
 		int Reached;
 		int Printed;
 };

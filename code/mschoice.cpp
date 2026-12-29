@@ -23,11 +23,6 @@
 #include "goptions.h"
 #include "mixfile.h"
 
-/// <summary>
-/// Creates an empty map choice database.
-/// The stage, animation and sound lists start out empty. Call Initialize to fill them
-/// in from the map selection control file.
-/// </summary>
 MapChoice::MapChoice(void)
 {
 	Stages.Clear();
@@ -36,24 +31,12 @@ MapChoice::MapChoice(void)
 }
 
 
-/// <summary>
-/// Destroys the map choice database.
-/// Everything the database loaded is released by way of Deinit.
-/// </summary>
 MapChoice::~MapChoice(void)
 {
 	Deinit();
 }
 
 
-/// <summary>
-/// Loads the map selection data for the specified house.
-/// This routine reads the map selection control file belonging to whichever addon is
-/// required and builds the stages, background animations and sound effects that the
-/// map selection screen presents. Any previously loaded data is discarded first.
-/// </summary>
-/// <param name="house_name">Name of the house whose campaign is being presented.</param>
-/// <returns>bool; Was the map selection data loaded?</returns>
 bool MapChoice::Initialize(char const * house_name)
 {
 	char buffer[256];
@@ -78,6 +61,7 @@ bool MapChoice::Initialize(char const * house_name)
 		return(false);
 	}
 
+	// Read the stages.
 	for (index = 1; index <= 100; index++) {
 
 		sprintf(key, "%d", index);
@@ -100,6 +84,7 @@ bool MapChoice::Initialize(char const * house_name)
 		return(false);
 	}
 
+	// Read the position of the text and the animations.
 	if (ini.Get_String(house_name, "Anims", NULL, section, sizeof(section)) > 0) {
 
 		if (ini.Get_String(section, "TextRect", NULL, buffer, sizeof(buffer)) > 0) {
@@ -147,6 +132,7 @@ bool MapChoice::Initialize(char const * house_name)
 		}
 	}
 
+	// Read the sounds.
 	if (AudioEngine.Is_Available()) {
 		if (ini.Get_String(house_name, "Sounds", NULL, section, sizeof(section)) > 0) {
 			for (index = 0; index < ini.Entry_Count(section); index++) {
@@ -170,12 +156,6 @@ bool MapChoice::Initialize(char const * house_name)
 }
 
 
-/// <summary>
-/// Discards the loaded map selection data.
-/// This routine releases the stages, animations and sound effects and puts the
-/// database back into the empty state it was constructed in. Initialize calls it
-/// first, so it is safe to call more than once.
-/// </summary>
 void MapChoice::Deinit(void)
 {
 	int i;
@@ -209,13 +189,6 @@ void MapChoice::Deinit(void)
 }
 
 
-/// <summary>
-/// Fetches the stage with the specified label.
-/// The label is the control file section name, so the comparison ignores case and a
-/// selection may spell its destination however it likes.
-/// </summary>
-/// <param name="name">Label of the stage to search for.</param>
-/// <returns>Returns with a pointer to the stage. Otherwise, NULL is returned.</returns>
 MapStage * MapChoice::Find_Stage_By_Name(char const * name)
 {
 	if (name != NULL) {
@@ -229,12 +202,6 @@ MapStage * MapChoice::Find_Stage_By_Name(char const * name)
 }
 
 
-/// <summary>
-/// Fetches the stage with the specified identifier.
-/// This is the counterpart of Get_Stage_ID and is how the scenario record's remembered
-/// stage is turned back into something the map selection screen can present.
-/// </summary>
-/// <returns>Returns with a pointer to the stage. Otherwise, NULL is returned.</returns>
 MapStage * MapChoice::Find_Stage_By_ID(unsigned short index)
 {
 	if (Stages.Count() <= index) {
@@ -244,25 +211,12 @@ MapStage * MapChoice::Find_Stage_By_ID(unsigned short index)
 }
 
 
-/// <summary>
-/// Fetches the identifier of the specified stage.
-/// The scenario record remembers which stage the player reached as a number rather
-/// than as a pointer, so this is how a stage is turned into something storable.
-/// </summary>
-/// <returns>Returns with the stage identifier, or -1 if the stage is not one of ours.</returns>
 short MapChoice::Get_Stage_ID(MapStage * stage)
 {
 	return(Stages.ID(stage));
 }
 
 
-/// <summary>
-/// Fetches the sound effect registered under the specified name.
-/// The map selection screen asks for its sounds by name rather than by file, so that
-/// the control file may re-point them without the screen caring.
-/// </summary>
-/// <param name="name">Name of the sound effect as the control file spells it.</param>
-/// <returns>Returns with a pointer to the sound effect. Otherwise, NULL is returned.</returns>
 MSSfxEntry * MapChoice::Find_Sound(char const * name)
 {
 	if (!AudioEngine.Is_Available()) return(NULL);
@@ -277,15 +231,6 @@ MSSfxEntry * MapChoice::Find_Sound(char const * name)
 }
 
 
-/// <summary>
-/// Creates a map selection stage from its control file section.
-/// This routine gathers everything the map selection screen needs in order to present
-/// one stage -- the scenario it launches, its description and voice over, the movie
-/// and overlay artwork, the target markers, and the click map regions the player may
-/// pick from.
-/// </summary>
-/// <param name="ini">The map selection control file to read the stage from.</param>
-/// <param name="label">Name of the section that describes this stage.</param>
 MapStage::MapStage(INIClass const & ini, char const * label) :
 	Targets(),
 	TextEntries(),
@@ -304,6 +249,7 @@ MapStage::MapStage(INIClass const & ini, char const * label) :
 
 	Description = NULL;
 	if (ini.Get_String(label, "Description", NULL, buffer, sizeof(buffer)) > 0) {
+		// Either the number of a string or the name of a section with the text.
 		int txt = atol(buffer);
 		if (txt == TXT_NONE && isalpha((unsigned char)buffer[0])) {
 			if (strlen(buffer) != 0) {
@@ -385,6 +331,7 @@ MapStage::MapStage(INIClass const & ini, char const * label) :
 		}
 	}
 
+	// The keys are colors of the click map.
 	for (index = 0; index < 256; ++index) {
 		sprintf(key, "%d", index);
 
@@ -401,11 +348,6 @@ MapStage::MapStage(INIClass const & ini, char const * label) :
 }
 
 
-/// <summary>
-/// Destroys the map selection stage.
-/// The strings this stage copied out of the control file, along with its text entries
-/// and its selections, are all released here.
-/// </summary>
 MapStage::~MapStage(void)
 {
 	int index;
@@ -451,13 +393,6 @@ MapStage::~MapStage(void)
 }
 
 
-/// <summary>
-/// Fetches the selection that leads to the named stage.
-/// This routine is used to get at the target animation of a click map region once
-/// Find_Selection has named the stage that region selects.
-/// </summary>
-/// <param name="name">Label of the stage the selection leads to.</param>
-/// <returns>Returns with a pointer to the selection. Otherwise, NULL is returned.</returns>
 MapSelection * MapStage::Find_Selection_By_Name(char const * name) const
 {
 	if (name == NULL) return(NULL);
@@ -474,14 +409,8 @@ MapSelection * MapStage::Find_Selection_By_Name(char const * name) const
 
 
 /// <summary>
-/// Determines which stage the specified click map region leads to.
-/// The map selection screen reads a pixel out of the stage's click map artwork and
-/// hands the color here to learn whether the player is pointing at something, and if
-/// so, at what.
+/// Returns the label of the stage, not the MapSelection. Pass a color of the click map.
 /// </summary>
-/// <param name="index">Click map color of the region the player is pointing at.</param>
-/// <returns>Returns with the label of the stage that region selects, or NULL if the region
-/// is not selectable.</returns>
 char * MapStage::Find_Selection_By_Index(int index) const
 {
 	for (int i = 0; i < Selections.Count(); i++) {
@@ -493,12 +422,6 @@ char * MapStage::Find_Selection_By_Index(int index) const
 }
 
 
-/// <summary>
-/// Creates a stage text entry from its control file line.
-/// The line gives the screen position, the moment the text is due to appear, and the
-/// text itself.
-/// </summary>
-/// <param name="string">The control file line to parse; it is chopped up in place.</param>
 MSTextEntry::MSTextEntry(char * string) :
 	XPos(0),
 	YPos(0),
@@ -527,12 +450,6 @@ MSTextEntry::MSTextEntry(char * string) :
 }
 
 
-/// <summary>
-/// Creates a map selection animation entry from its control file line.
-/// The line names the animation to play and gives the screen position and the rate to
-/// play it at.
-/// </summary>
-/// <param name="string">The control file line to parse; it is chopped up in place.</param>
 MSAnimEntry::MSAnimEntry(char * string) :
 	Filename(NULL),
 	XPos(0),
@@ -561,14 +478,10 @@ MSAnimEntry::MSAnimEntry(char * string) :
 
 
 /// <summary>
-/// Creates a map selection sound effect from its control file line.
-/// The line names the sample file and the volume to play it at. The sample comes from
-/// the mixfiles, or from a loose file if the mixfiles do not carry it. Nothing is
-/// loaded when the audio system is unavailable or the volume works out to silence.
+/// If the volume is 0 or there is no audio, Get_Name returns NULL. Delete the entry then.
 /// </summary>
-/// <param name="name">Name the map selection screen will ask for this sound by.</param>
-/// <param name="string">The control file line to parse; it is chopped up in place.</param>
-/// <remarks>Check Get_Name for NULL to tell whether the sound effect is usable.</remarks>
+/// <param name="string">The file name, optionally followed by a comma and the volume in percent. Is
+/// modified.</param>
 MSSfxEntry::MSSfxEntry(char const * name, char * string) :
 	Name(NULL),
 	AllocLoaded(false),
@@ -607,11 +520,6 @@ MSSfxEntry::MSSfxEntry(char const * name, char * string) :
 }
 
 
-/// <summary>
-/// Destroys the sound effect.
-/// Any playback in progress is stopped first, and the sample data is released only if
-/// this entry is the one that loaded it.
-/// </summary>
 MSSfxEntry::~MSSfxEntry(void)
 {
 	if (Sample != NULL) {
@@ -628,11 +536,6 @@ MSSfxEntry::~MSSfxEntry(void)
 }
 
 
-/// <summary>
-/// Plays the sound effect.
-/// The volume this entry was configured with is scaled by the player's sound volume
-/// option before the sample is handed to the audio system.
-/// </summary>
 void MSSfxEntry::Play(void)
 {
 	if (Sample != NULL) {

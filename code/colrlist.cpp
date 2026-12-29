@@ -172,11 +172,6 @@ void ColorListClass::Remove_Item(char const * text)
 }
 
 
-/// <summary>
-/// Removes the specified entry from the list.
-/// This routine will discard the color assigned to the entry as well, so that the color
-/// list stays in step with the text list.
-/// </summary>
 void ColorListClass::Remove_Item(int index)
 {
 	if (index != -1) {

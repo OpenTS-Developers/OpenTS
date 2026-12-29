@@ -48,10 +48,6 @@
 
 class ListClass;
 
-/// <summary>
-/// Prompts the player for which kind of multiplayer game to start.
-/// </summary>
-/// <returns>Returns with the chosen game type, or GAME_NORMAL if the player backed out.</returns>
 GameType Select_MPlayer_Game (void)
 {
 	GameType retval = GAME_NORMAL;

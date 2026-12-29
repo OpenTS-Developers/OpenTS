@@ -56,37 +56,16 @@ class ShapeButtonClass : public ToggleClass
 
 		bool ReflectButtonState;
 
-		/*
-		 * These are the pixel offsets added to the button's position when its shape is
-		 * drawn. The sidebar uses them to shift a button out of screen space and into the
-		 * coordinate space of the surface it actually renders onto.
-		 */
+		// Added to the position when the button is drawn, for example on the sidebar surface.
 		int DrawOffsetX;
 		int DrawOffsetY;
 
-		/*
-		 * If this button renders onto the sidebar surface rather than the logical surface,
-		 * then this flag will be true.
-		 */
 		bool DrawOnSidebar;
 
-		/*
-		 * This is the converter that translates the shape's palette indices into screen
-		 * pixels. Sidebar and cameo buttons substitute their own for the NormalDrawer default.
-		 */
 		ConvertClass *ShapeDrawer;
 
-		/*
-		 * Whenever this button actually renders its shape, this flag is set true. The sidebar
-		 * polls and clears it to learn that its surface has changed and must be copied to the
-		 * visible page.
-		 */
-		bool IsDrawn;
+		bool IsDrawn;	// Set when the button is drawn. Reset it yourself.
 
-		/*
-		 * If the button's shape is to be drawn translucently rather than solid, then this flag
-		 * will be true.
-		 */
 		bool DrawFaded;
 
 	protected:

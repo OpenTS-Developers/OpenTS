@@ -43,11 +43,6 @@ class DirType;
 
 inline DirType Direction(Coord const & coord1, Coord const & coord2);
 
-/*
- * Free rather than member so that either side may be an unconverted Dir256,
- * FacingType or int. The ordering operators weigh magnitude, so they mean
- * something only when comparing a turn threshold against a difference.
- */
 bool operator == (DirType const & lvalue, DirType const & rvalue);
 bool operator != (DirType const & lvalue, DirType const & rvalue);
 bool operator < (DirType const & lvalue, DirType const & rvalue);
@@ -55,10 +50,6 @@ bool operator > (DirType const & lvalue, DirType const & rvalue);
 bool operator <= (DirType const & lvalue, DirType const & rvalue);
 bool operator >= (DirType const & lvalue, DirType const & rvalue);
 
-/*
- * The 32 facing grid of the body and turret artwork. Typed only so that a
- * DirType built from one picks the shifting constructor over the raw one.
- */
 enum Dir32 {};
 
 // Enumerations of the facing values returned from Desired_Facing().
@@ -74,18 +65,14 @@ enum Dir256 {
 	DIR_NW=7<<5,
 	DIR_MAX=255,
 
-	/*
-	 * One step of each facing grid, for turn tolerances and for composing
-	 * the directions that fall between compass points.
-	 */
-	DIR_STEP_2=1<<7,		/// 180 degrees, one of 2 facings
-	DIR_STEP_4=1<<6,		/// 90 degrees
-	DIR_STEP_8=1<<5,		/// 45 degrees
-	DIR_STEP_16=1<<4,		/// 22.5 degrees
-	DIR_STEP_32=1<<3,		/// 11.25 degrees
-	DIR_STEP_64=1<<2,		/// 5.625 degrees
-	DIR_STEP_128=1<<1,		/// 2.8125 degrees
-	DIR_STEP_256=1			/// 1.40625 degrees
+	DIR_STEP_2=1<<7,	// 180 degrees, one of 2 facings
+	DIR_STEP_4=1<<6,	// 90 degrees
+	DIR_STEP_8=1<<5,	// 45 degrees
+	DIR_STEP_16=1<<4,	// 22.5 degrees
+	DIR_STEP_32=1<<3,	// 11.25 degrees
+	DIR_STEP_64=1<<2,	// 5.625 degrees
+	DIR_STEP_128=1<<1,	// 2.8125 degrees
+	DIR_STEP_256=1		// 1.40625 degrees
 };
 
 #define DIR_SW_X1	Dir256((5<<5)-8)
@@ -123,10 +110,6 @@ class DirType
 
 			return *this;
 		}
-		/*
-		 * Builds the direction from a facing grid index. The shift is 16 minus
-		 * the log2 of the grid size; the store width supplies the wrap.
-		 */
 		void From_Dir4(int dir)
 		{
 			Facing = 0;
@@ -151,21 +134,13 @@ class DirType
 			Facing |= (dir << 8);
 		}
 
+		// Radians start at east and go counterclockwise.
 		void From_Radian(double rad)
 		{
-			/// The circle spans 65534 binary-angle units rather than 65536 -- an
-			/// off-by-one that the reverse conversion shares.
 			Facing = short((rad - M_PI / 2) / -DEG_TO_RAD(360.0 / 65534.0));
 		}
 
-		/*
-		 * Rounds to the nearest facing of the grid without wrapping, so a
-		 * direction past the last facing comes back as the count itself and the
-		 * caller must wrap -- by mask, or by feeding it back through From_.
-		 *
-		 * These read the whole word, padding included, which is why the wrap can
-		 * never be dropped downstream.
-		 */
+		// These don't wrap. A direction just before north gives the number of facings instead of 0.
 		unsigned int	Round_To_4(void) const		{ return	((((unsigned int)Raw >> 13) + 1) >> 1); }
 		unsigned int	Round_To_8(void) const		{ return	((((unsigned int)Raw >> 12) + 1) >> 1); }
 		unsigned int	Round_To_16(void) const		{ return	((((unsigned int)Raw >> 11) + 1) >> 1); }
@@ -173,31 +148,16 @@ class DirType
 		unsigned int	Round_To_64(void) const		{ return	((((unsigned int)Raw >> 9) + 1) >> 1); }
 		unsigned int	Round_To_256(void) const	{ return	((((unsigned int)Raw >> 7) + 1) >> 1); }
 
-		/*
-		 * The same rounding, wrapped to a legal index of the grid.
-		 */
 		int			As_Dir4(void) const		{ return				(Round_To_4() % (4)); }
 		FacingType	As_Dir8(void) const		{ return (FacingType)	(Round_To_8() % (8)); }
 		Dir32		As_Dir32(void) const	{ return (Dir32)		(Round_To_32() % (32)); }
 		Dir256		As_Dir256(void) const	{ return (Dir256)		(Round_To_256() % (256)); }
 
+		// Opposite directions have the same axis.
 		int			As_Axis(void) const		{ return (int)			(Round_To_8() % (4)); }
 
-		/*
-		 * As_Facing reads Facing where the As_Dir conversions read Raw -- the
-		 * whole difference from As_Dir8. They always agree, since padding only
-		 * reaches bits above the wrap, so it decides folding rather than value:
-		 * only this form folds for a constant direction whatever the padding
-		 * holds, and the constant DIR_ conversions are built on it.
-		 */
 		FacingType	As_Facing(void) const	{ return (FacingType)	((((((unsigned int)Facing >> 12) + 1) >> 1)) % (8)); }
 
-		/*
-		 * Truncates onto the grid in place -- down, not to nearest -- handing
-		 * back a reference so the result passes on without binding a temporary.
-		 * Snapping to 256 cannot change a direction built from a 256 grid
-		 * index, which is the only way it is used.
-		 */
 		DirType const & Snap_To_4(void)		{ Facing &= 0xC000; return(*this); }
 		DirType const & Snap_To_8(void)		{ Facing &= 0xE000; return(*this); }
 		DirType const & Snap_To_32(void)	{ Facing &= 0xF800; return(*this); }
@@ -234,6 +194,7 @@ class DirType
 			return(false);
 		}
 
+		// Returns true when the direction has been reached.
 		bool Turn(DirType const & towards, DirType const & by)
 		{
 			if (Is_Complete_Turn(towards, by)) {
@@ -249,32 +210,17 @@ class DirType
 			return(false);
 		}
 
-		/*
-		 * Carries the direction to or from a save game. The whole storage travels rather than
-		 * the 16 bit angle alone, since the rounding conversions read the padding with it.
-		 */
 		template<typename S>
 		void Serialize(S & stream)
 		{
 			stream.Serialize(Raw);
 		}
 
-	/// probably should be private.
 	public:
+		// Facing is 0 for north and 0x4000 for east. Raw is the same value without a sign.
 		union {
-			/*
-			 * This is the direction, expressed as a 16 bit binary angle -- zero is north and
-			 * the value rises clockwise, so that 0x4000 is east. Every write goes through
-			 * this member, so the upper half of the storage keeps whatever it was built with.
-			 */
 			short Facing;
 
-			/*
-			 * This is the whole of the storage read as one dword, which is what the rounding
-			 * conversions read. Construction zeroes it, but a direction restored from a save
-			 * game can carry any value in the upper half, which is why those conversions must
-			 * always wrap.
-			 */
 			int Raw = 0;
 		};
 };
@@ -282,12 +228,13 @@ class DirType
 inline bool operator == (DirType const & lvalue, DirType const & rvalue) { return lvalue.Facing == rvalue.Facing; }
 inline bool operator != (DirType const & lvalue, DirType const & rvalue) { return lvalue.Facing != rvalue.Facing; }
 
+// The comparisons use the size of a turn and ignore its direction.
 inline bool operator < (DirType const & lvalue, DirType const & rvalue) {return abs(lvalue.Facing) < abs(rvalue.Facing); }
 inline bool operator > (DirType const & lvalue, DirType const & rvalue) {return abs(lvalue.Facing) > abs(rvalue.Facing); }
 inline bool operator <= (DirType const & lvalue, DirType const & rvalue) {return abs(lvalue.Facing) <= abs(rvalue.Facing); }
 inline bool operator >= (DirType const & lvalue, DirType const & rvalue) {return abs(lvalue.Facing) >= abs(rvalue.Facing); }
 
-// The eighth of a turn puts index zero on northwest, where the eight facing layout has it.
+// The first frame of an SHP file faces north-west.
 inline int Shape_Facing_Index(DirType dir, int count)
 {
 	switch (count) {

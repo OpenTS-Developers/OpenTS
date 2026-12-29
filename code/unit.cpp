@@ -172,9 +172,11 @@
 
 char const * const UnitClass::INI_NAME = "Units";
 
+// The part of EightBitSurface that the current unit was drawn on.
 Rect UnitCompositeDirtyRect(RECT_NONE);
 
 
+// Animation stages per direction. From 90 on, the frames come from AltImageData.
 int UnitClass::Visceroid_Fire_List[FACING_COUNT] = { 100, 105, 110, 115, 120, 125, 90, 95 };
 
 
@@ -335,20 +337,15 @@ void UnitClass::Debug_Dump(MonoClass * mono) const
 #endif
 
 
-/// <summary>
-/// Handles a unit's passage through a tunnel.
-/// This routine walks the vehicle along the segments of the tube it entered, following the
-/// tunnel's slope, and hands it back to the map at the far mouth. If the exit cell is
-/// already spoken for the unit waits underground, first shooing any idle occupier away.
-/// </summary>
 void UnitClass::Tunnel_AI(void)
 {
 	Coord coord;
 	TubeClass * tube = Tubes[CurrentTube];
+	// Move to the next point of the tunnel.
 	bool finished = CurrentTubeDir >= (int)tube->Dirs.size();
 	if (!finished) {
 		int distance = Distance(LastTubeCoord);
-		Get_Coord();	/// Result discarded.
+		Get_Coord();
 
 		DirType direction_temp;
 		DirType direction = direction_temp.Direction(Center_Coord(), LastTubeCoord);
@@ -399,11 +396,12 @@ void UnitClass::Tunnel_AI(void)
 		}
 	}
 
+	// Leave the tunnel. If another unit is on the exit, wait until it has moved away.
 	if (finished) {
 		CellClass * cellptr = &Map[Get_Coord()];
 		ObjectClass * occupier = cellptr->Cell_Occupier();
-		bool was_down = true;
-		bool was_marked = true;
+		bool was_down = true;	// Is the exit free?
+		bool was_marked = true;	// False if this unit is already on the exit cell.
 
 		while (occupier) {
 			if (occupier == this) {
@@ -770,13 +768,6 @@ void UnitClass::Reload_AI(void)
 }
 
 
-/// <summary>
-/// Should this unit deploy in order to attack?
-/// This routine is used to decide whether a deployable vehicle such as the tick tank is
-/// better off digging in before it opens fire. A computer controlled tick tank only
-/// bothers when its target warrants it and there is somewhere legal to set down.
-/// </summary>
-/// <returns>bool; Should the unit deploy before firing?</returns>
 bool UnitClass::Deploy_To_Fire(void) const
 {
 	if (Class->IsDeployToFire) {
@@ -921,12 +912,6 @@ void UnitClass::Firing_AI(void)
 }
 
 
-/// <summary>
-/// Handles the per frame logic for a visceroid.
-/// This routine drives the creature's aimless wandering, sends a small visceroid off to
-/// merge with any neighbor it stumbles across, and steers a wounded one onto Tiberium so
-/// that it can heal.
-/// </summary>
 void UnitClass::Visceroid_AI(void)
 {
 	Cell cell = PositionCell;
@@ -946,6 +931,7 @@ void UnitClass::Visceroid_AI(void)
 	Set_Rate(1);
 
 	if (!Locomotion->Is_Moving()) {
+		// Call another small visceroid. They merge in Per_Cell_Process.
 		if (Class->IsSmallVisceroid) {
 			FacingType facing = FACING_NW;
 			for (int i = 0; i < FACING_COUNT; i++) {
@@ -998,11 +984,6 @@ void UnitClass::Visceroid_AI(void)
 }
 
 
-/// <summary>
-/// Handles the per frame logic for a jellyfish.
-/// This routine lets the jellyfish sting anything hostile that drifts into the cells
-/// around it, and drives its animation between the idle and stinging states.
-/// </summary>
 void UnitClass::Jellyfish_AI(void)
 {
 	Cell pos = PositionCell;
@@ -1010,6 +991,7 @@ void UnitClass::Jellyfish_AI(void)
 	WarheadTypeClass const * warhead = weapon ? weapon->WarheadPtr : NULL;
 	int stage = Fetch_Stage();
 
+	// The stages from 16 to 32 are the attack animation.
 	bool time_to_attack = (stage % 8 == 0) || stage == 32;
 	bool attacked = false;
 
@@ -1364,11 +1346,14 @@ bool UnitClass::Can_Sense(void) const
 }
 
 
+/// <summary>
+/// Doesn't change the health, even if the new type has a lower maximum.
+/// </summary>
 void UnitClass::Change_Type(UnitTypeClass * type)
 {
 	if (type == nullptr) return;
 
-	// HouseClass::Tracking_Remove adjusts the counts by the type the vehicle has when it is removed.
+	// When the unit is deleted, the counters go down by its new type.
 	if (House != nullptr) {
 		if (Class->IsInsignificant != type->IsInsignificant) {
 			House->CurUnits += type->IsInsignificant ? -1 : 1;
@@ -1391,11 +1376,6 @@ void UnitClass::Change_Type(UnitTypeClass * type)
 }
 
 
-/// <summary>
-/// Starts the vehicle sinking and stuns it; the sinking sounds play only on the first call. A
-/// vehicle sinking through ice is counted as a loss when it goes under, a destroyed one is not.
-/// </summary>
-/// <param name="destroyed">Was the vehicle destroyed?</param>
 void UnitClass::Start_Sinking(bool destroyed)
 {
 	if (!IsSinking) {
@@ -1479,6 +1459,7 @@ ResultType UnitClass::Take_Damage(int & damage, int distance, WarheadTypeClass c
 	}
 
 	if (res == RESULT_DESTROYED) {
+		// Keep the unit alive until AI has played its death animation.
 		if (Class->DeathFrames > 0) {
 			if (DeathCounter == -1) {
 				DeathCounter = 0;
@@ -1549,8 +1530,6 @@ ResultType UnitClass::Take_Damage(int & damage, int distance, WarheadTypeClass c
 					coord.Z = Get_Cell_Ptr()->Center_Coord().Z;
 				}
 
-				// A passenger that already escaped is driving off the cell, and that does not
-				// stop the next one.
 				MoveType move = object->Can_Enter_Cell(&Map[Get_Coord()]);
 				bool can_enter = (move == MOVE_OK || move == MOVE_MOVING_BLOCK);
 
@@ -2252,19 +2231,15 @@ void UnitClass::Per_Cell_Process(PCPType why)
 		*/
 		TechnoTypeClass const * ttype = (techno != NULL) ? techno->TClass : NULL;
 
-		// NavCom is not tested here: a walking passenger clears it before it arrives, so
-		// the radio contact is what identifies the transport.
 		if (Mission == MISSION_ENTER && ttype != NULL && ttype->Max_Passengers() > 0 &&
 			PositionCell == techno->PositionCell) {
 
 			BASECLASS::Per_Cell_Process(PCP_END);
 
-			// RADIO_IM_IN is answered with RADIO_ATTACH even by a full transport, so the
-			// room has to be checked here as well.
+			// Check the room here. A full transport accepts the passenger too.
 			if (techno->Can_Fit_Passenger(this) && Transmit_Message(RADIO_IM_IN, techno) == RADIO_ATTACH) {
 
-				// Unloading never places a passenger on a bridge, and one still flagged as on a
-				// bridge is destroyed when it walks or drives into its next cell.
+				// Passengers are never unloaded on a bridge.
 				IsOnBridge = false;
 				Limbo();
 				techno->Cargo.Attach(this);
@@ -2272,7 +2247,6 @@ void UnitClass::Per_Cell_Process(PCPType why)
 				Hidden();
 			} else {
 
-				// The hold filled up on the way here, so drive off the transport's cell.
 				Transmit_Message(RADIO_OVER_OUT, techno);
 				Assign_Destination(NULL);
 				Assign_Mission(MISSION_GUARD);
@@ -2321,7 +2295,6 @@ void UnitClass::Per_Cell_Process(PCPType why)
 								Transmit_Message(RADIO_DOCKING, techno);
 							}
 						} else if (Class->IsToHarvest || Class->IsToVeinHarvest) {
-							// Only a weapons factory or a repair bay answers RADIO_RUN_AWAY.
 							Assign_Mission(MISSION_HARVEST);
 						} else {
 							BuildingClass * building = dynamic_cast<BuildingClass *>(contact);
@@ -2386,10 +2359,10 @@ void UnitClass::Per_Cell_Process(PCPType why)
 		Look();
 
 		bool broke_ice = false;
+		// Break or crack the ice under a heavy unit.
 		if (TheaterClass::As_Reference(Scen->Theater).IsIceGrowth) {
 			Map.DirtyIceCells.Clear();
 			CellClass * cellptr = &Map[(Coord const &)PositionCoord];
-			// A ship leaves ice alone unless its type is an icebreaker.
 			bool const ship = Is_Water_Only_Zone(Class->MZone);
 			if (Class->IsIcebreaker || (!ship && Class->Weight >= Rule->IceBreakingWeight)) {
 				broke_ice = Map.Break_Ice(cellptr, this);
@@ -2444,7 +2417,6 @@ void UnitClass::Per_Cell_Process(PCPType why)
 		LandType land = cellptr->Land_Type();
 		if (!Locomotion->Is_Moving() && Can_Enter_Cell(cellptr) == MOVE_NO && (!IsOnBridge || !cellptr->IsUnderBridge) && !IsSinking) {
 
-			// A vehicle blocked by a structure, such as a service depot it lost contact with, is sent off the cell instead.
 			if (cellptr->Cell_Building() != NULL) {
 				Scatter(COORD_NONE, true, true);
 			} else {
@@ -2487,14 +2459,6 @@ void UnitClass::Per_Cell_Process(PCPType why)
 }
 
 
-/// <summary>
-/// Determines if this unit should be rendered, and marks it for redraw if so.
-/// A vehicle still being disgorged by a building is held back until the building's door
-/// says it may be seen, so that it does not appear before it has been let out.
-/// </summary>
-/// <param name="rect">The rectangle to record the unit's dirty area within.</param>
-/// <param name="forced">Is this redraw forced by outside circumstances?</param>
-/// <returns>bool; Was the unit rendered?</returns>
 bool UnitClass::Render(Rect & rect, bool forced, bool extras_only) const
 {
 	if (IsTethered) {
@@ -2507,28 +2471,15 @@ bool UnitClass::Render(Rect & rect, bool forced, bool extras_only) const
 			}
 		}
 	}
-	/*
-	 * Units have no extras pass (only buildings do), so always render the body.
-	 */
 	return(BASECLASS::Render(rect, forced, false));
 }
 
 
-/// <summary>
-/// Transfers the composed unit image to the destination surface.
-/// This routine is the last step of drawing a turreted vehicle. The image built up on the
-/// scratch surface is blitted out with whatever cloaking or translucency effect the unit's
-/// visual character calls for. A vehicle too tall to fit under a bridge goes across in two
-/// pieces, so that its upper half sorts above the bridge deck.
-/// </summary>
-/// <param name="surface">The surface to blit the composed unit onto.</param>
-/// <param name="drawpoint">The pixel position to center the unit upon.</param>
-/// <param name="cliprect">The clipping rectangle to draw within.</param>
-/// <param name="brightness">The lighting level to blit the unit at.</param>
 void UnitClass::Unit_Blit_Voxel(Surface & surface, Point2D drawpoint, Rect cliprect, int brightness) const
 {
 	bool fudge = false;
 	Point2D pt;
+	// The unit was drawn around (80,80) of EightBitSurface.
 	pt.Y = (2 * (80 - UnitCompositeDirtyRect.Y) - UnitCompositeDirtyRect.Height) / 2;
 	pt.X = (2 * (80 - UnitCompositeDirtyRect.X) - UnitCompositeDirtyRect.Width) / 2;
 
@@ -2594,6 +2545,8 @@ void UnitClass::Unit_Blit_Voxel(Surface & surface, Point2D drawpoint, Rect clipr
 		((UnitClass *)this)->Calculate_Sinking_Offset(rect.Y + cliprect.Y, UnitCompositeDirtyRect.Height);
 	}
 
+	// A tall unit is under a bridge or in the door of a weapons factory. Draw the top 32 lines with
+	// a different depth.
 	if (fudge) {
 		Rect source_rect;
 		rect.Height = 32;
@@ -2613,15 +2566,6 @@ void UnitClass::Unit_Blit_Voxel(Surface & surface, Point2D drawpoint, Rect clipr
 }
 
 
-/// <summary>
-/// Draws this unit from its voxel model.
-/// This routine lays down the vehicle's shadow, its hull, and whatever turret and barrel
-/// it carries. A turreted vehicle is composed on the scratch surface first so that the
-/// pieces sort correctly against one another, then blitted to the screen in one piece.
-/// </summary>
-/// <param name="xdrawpoint">The pixel position to center the unit's model upon.</param>
-/// <param name="xcliprect">The clipping rectangle to draw within.</param>
-/// <param name="brightness">The lighting level to draw the unit at.</param>
 void UnitClass::Unit_Draw_Voxel(Point2D xdrawpoint, Rect xcliprect, int brightness) const
 {
 	VoxelDataStruct *voxl;
@@ -2631,6 +2575,7 @@ void UnitClass::Unit_Draw_Voxel(Point2D xdrawpoint, Rect xcliprect, int brightne
 
 	int frame = TotalFramesWalked / 2 % Class->Voxel.MotLib->Get_Frame_Count();
 
+	// The turret moves up and down with the steps, in pixels.
 	switch (frame) {
 		case 0:
 		case 7:
@@ -2669,6 +2614,7 @@ void UnitClass::Unit_Draw_Voxel(Point2D xdrawpoint, Rect xcliprect, int brightne
 			shadow_drawpoint += Locomotion->Shadow_Point();
 		}
 
+		// IsInTransport means that a carryall has picked up the unit.
 		if (IsInTransport) {
 			shadow_drawpoint.Y -= 14;
 		}
@@ -2705,6 +2651,7 @@ void UnitClass::Unit_Draw_Voxel(Point2D xdrawpoint, Rect xcliprect, int brightne
 
 	main_matrix = Locomotion->Draw_Matrix(&key);
 
+	// The lowest 5 bits of the cache key are the frame. With -1, the voxel isn't cached.
 	if (key != -1) {
 		key = frame | (key << 5);
 	}
@@ -2716,6 +2663,7 @@ void UnitClass::Unit_Draw_Voxel(Point2D xdrawpoint, Rect xcliprect, int brightne
 
 	UnitCompositeDirtyRect = RECT_NONE;
 
+	// The APC has a different voxel on water.
 	if (strcmp(Class->IniName, "APC") == 0 && Map[Get_Coord()].Land_Type() == LAND_WATER && !IsOnBridge && HeightAGL < LEVEL_LEPTON_H) {
 		Draw_Voxel(Class->AuxVoxel, frame, -1, NULL, rect, drawpoint, Get_Isometric_View_Matrix() * main_matrix, brightness, flags);
 	} else {
@@ -2748,6 +2696,7 @@ void UnitClass::Unit_Draw_Voxel(Point2D xdrawpoint, Rect xcliprect, int brightne
 		barrel_matrix.Translate(vec2);
 
 		bool draw_barrel;
+		// Draw the barrel first if the turret points away from the viewer.
 		if (SecondaryFacing.Current().As_Dir4() <= 0 || SecondaryFacing.Current().As_Dir4() >= 3) {
 			draw_barrel = false;
 			voxl = &Class->AuxVoxel2;
@@ -2789,16 +2738,6 @@ void UnitClass::Unit_Draw_Voxel(Point2D xdrawpoint, Rect xcliprect, int brightne
 }
 
 
-/// <summary>
-/// Draws this unit from its shape artwork.
-/// This routine handles the unit types that are drawn from shapes rather than voxels --
-/// visceroids, jellyfish, limpet drones and the sprite based vehicles. A turreted vehicle
-/// is composed on the scratch surface first so that its turret and voxel barrel can be
-/// layered in the right order, then blitted to the destination in one piece.
-/// </summary>
-/// <param name="xdrawpoint">The pixel position to center the unit's artwork upon.</param>
-/// <param name="xcliprect">The clipping rectangle to draw within.</param>
-/// <param name="brightness">The lighting level to draw the unit at.</param>
 void UnitClass::Unit_Draw_Shape(Point2D xdrawpoint, Rect xcliprect, int brightness) const
 {
 	VoxelDataStruct * voxl;
@@ -2812,6 +2751,7 @@ void UnitClass::Unit_Draw_Shape(Point2D xdrawpoint, Rect xcliprect, int brightne
 	bool barrel_above_turret = true;
 
 	if (Class->IsSmallVisceroid || Class->IsLargeVisceroid) {
+		// Four directions with two frames each.
 		if (VisceroidsAsSnoBees) {
 			if (Class->IsSmallVisceroid) {
 				shapefile = (ShapeSet const *)UnitTypeClass::SmallVisceroidShapes;
@@ -2899,6 +2839,7 @@ void UnitClass::Unit_Draw_Shape(Point2D xdrawpoint, Rect xcliprect, int brightne
 		**	Actually perform the draw. Overlay an optional shimmer effect as necessary.
 		*/
 		if (shapefile != NULL) {
+			// The second half of the SHP has the shadows.
 			Draw_Shape(*LogicalSurface, *NormalDrawer, shapefile, shapenum + shapefile->Get_Count() / 2, drawpoint, xcliprect, ShapeFlags_Type(SHAPE_DARKEN | SHAPE_CENTER | SHAPE_WIN_REL | SHAPE_ALPHA | SHAPE_ZGRAD), NULL, Get_Z_Adjust() - 2);
 		}
 
@@ -2936,6 +2877,7 @@ void UnitClass::Unit_Draw_Shape(Point2D xdrawpoint, Rect xcliprect, int brightne
 			nmtx.Translate(-flh);
 
 			FacingClass face = BarrelPitch;
+			// With an invisible projectile, the barrel is only raised a third as far.
 			if (PrimaryWeapon != NULL && PrimaryWeapon->Bullet->IsInvisible) {
 				Dir256 dir256 = face.Current().As_Dir256();
 				if (dir256 > DIR_E && dir256 <= DIR_S) {
@@ -2961,18 +2903,14 @@ void UnitClass::Unit_Draw_Shape(Point2D xdrawpoint, Rect xcliprect, int brightne
 			}
 		}
 
-		/// Draw the main shape
 		Draw_Object(shapefile, shapenum, pt, srect, DIR_N, 256, 0, ZGRAD_GROUND, 0, brightness, NULL, Point2D(0, 0), ShapeFlags_Type(SHAPE_ALPHA|SHAPE_ZGRAD));
 
-		/*
-		 * The the voxel barrel below the turret at certain angles
-		 */
 		voxl = &Class->AuxVoxel2;
 		if (voxl->VoxLib != NULL && voxl->MotLib != NULL && !barrel_above_turret) {
 			Draw_Voxel(Class->AuxVoxel2, 0, -1, 0, srect, pt, Get_Isometric_View_Matrix() * nmtx, brightness, ShapeFlags_Type(SHAPE_ZGRAD|SHAPE_ALPHA));
 		}
 
-		// Eight rather than Facings, because artwork lays the strip after eight walk blocks.
+		// This is always 8 times WalkFrames, whatever Facings is.
 		int turretframe = Class->StartTurretFrame;
 		if (turretframe == -1) {
 			turretframe = FACING_COUNT * Class->WalkFrames;
@@ -2981,9 +2919,6 @@ void UnitClass::Unit_Draw_Shape(Point2D xdrawpoint, Rect xcliprect, int brightne
 		turretframe += Shape_Facing_Index(SecondaryFacing.Current(), Class->TurretFacings);
 		Draw_Object(shapefile, turretframe, pt, srect, DIR_N, 256, 0, ZGRAD_GROUND, false, brightness, NULL, Point2D(0, 0), ShapeFlags_Type(SHAPE_NOTRANS|SHAPE_ALPHA|SHAPE_ZGRAD));
 
-		/*
-		 * The the voxel barrel above the turret at other angles
-		 */
 		voxl = &Class->AuxVoxel2;
 		if (voxl->VoxLib != NULL && voxl->MotLib != NULL && barrel_above_turret) {
 			Draw_Voxel(Class->AuxVoxel2, 0, -1, 0, srect, pt, Get_Isometric_View_Matrix() * nmtx, brightness, ShapeFlags_Type(SHAPE_NOTRANS|SHAPE_ZGRAD|SHAPE_ALPHA));
@@ -3047,6 +2982,7 @@ void UnitClass::Draw_It(Point2D const & point, Rect const & cliprect) const
 		CellClass * cptr = &Map[Get_Coord()];
 
 		int brightness = 0;
+			// A unit on or above a bridge is lit 4 levels higher.
 			if (((!IsOnBridge && height >= BRIDGE_LEPTON_HEIGHT) || (IsOnBridge && height >= 0)) &&
 				(cptr->IsUnderBridge &&
 					(cptr->IsBridgeEastWest && cptr->Adjacent_Cell(FACING_N).IsUnderBridge ||
@@ -3064,11 +3000,10 @@ void UnitClass::Draw_It(Point2D const & point, Rect const & cliprect) const
 			Draw_Shape(*LogicalSurface, *AnimDrawer, harvesting_shape, (Frame + TotalFramesWalked) % 15, pixel, cliprect, ShapeFlags_Type(SHAPE_CENTER|SHAPE_ALPHA|SHAPE_ZGRAD), NULL, Get_Z_Adjust() - 2, ZGRAD_GROUND, brightness);
 		}
 
+		// Draw a harvester as its UnloadingClass while it unloads.
 		UnitTypeClass * oldclass = Class;
 		if (IsDumping && (Class->IsToHarvest || Class->IsToVeinHarvest)) {
 
-			// The rules default has only ever covered Tiberium harvesters, so a weeder
-			// swaps only where its own type names a class.
 			UnitTypeClass const * unloading = Class->IsToHarvest ? Rule->UnloadingHarvester : NULL;
 			if (Class->UnloadingClass != NULL) {
 				unloading = Class->UnloadingClass;
@@ -3219,7 +3154,6 @@ int UnitClass::Do_MISSION_UNLOAD(void)
 	BuildingClass * building;
 
 	if (Class->Max_Passengers() > 0) {
-		/// derives from RA's UNIT_TRUCK
 		switch (Status) {
 			case INITIAL_CHECK:
 				if (Locomotion->Is_Moving()) {
@@ -3247,14 +3181,13 @@ int UnitClass::Do_MISSION_UNLOAD(void)
 					FootClass * passenger = Cargo.Detach_Object();
 
 					if (passenger != NULL) {
-						/// The 8 grid wrap is deferred until each facing is tested.
 						FacingType toface = (FacingType)(DirType((DirType(DIR_S)-DirType(1)).As_Int()) + PrimaryFacing.Current()).Round_To_8();
 						bool placed = false;
 						Cell newcell;
 						Cell destcell;
 
-						// The first pass only takes an exit whose next cell outward is also open, and
-						// sends the passenger on to that cell so the exit is free for the next one.
+						// Look for a direction with two free cells first, then for one with a
+						// single free cell.
 						for (int pass = 0; pass < 2 && !placed; pass++) {
 							bool two_cells = (pass == 0);
 							FacingType nextface = toface;
@@ -3270,8 +3203,6 @@ int UnitClass::Do_MISSION_UNLOAD(void)
 
 								Coord coord = newcell.As_Coord();
 
-								// Sub-cell spots are for infantry. A vehicle left on one
-								// draws wrong and cannot dock a repair bay.
 								if (passenger->RTTI == RTTI_INFANTRY) {
 									coord = Map.Closest_Free_Spot(coord);
 								}
@@ -3316,7 +3247,6 @@ int UnitClass::Do_MISSION_UNLOAD(void)
 		}
 		return(Current_Mission_Control().Normal_Delay() + Random_Pick(0, 2));
 	} else if (Class->IsToHarvest || Class->IsToVeinHarvest) {
-		/// derives from RA's UNIT_HARVESTER
 		if (!In_Radio_Contact()) {
 			Enter_Idle_Mode();
 			IsDumping = false;
@@ -3329,6 +3259,7 @@ int UnitClass::Do_MISSION_UNLOAD(void)
 			return(1);
 		}
 
+		// A harvester has to face east to unload.
 		if (PrimaryFacing.Current().As_Dir256() != DIR_E) {
 			if (!IsRotating) {
 				Locomotion->Do_Turn(DirType(DIR_E));
@@ -3348,6 +3279,8 @@ int UnitClass::Do_MISSION_UNLOAD(void)
 				}
 			}
 
+			// With status 3, the harvester unloads. With 4, it waits for the animation of the
+			// refinery.
 			Status = 3;
 		} else {
 			switch (Status) {
@@ -3440,7 +3373,7 @@ int UnitClass::Do_MISSION_UNLOAD(void)
 		}
 		return(Current_Mission_Control().Normal_Delay() + Random_Pick(0, 2));
 	} else if (Class->DeploysInto != NULL) {
-		/// derives from RA's UNIT_MCV
+		// 0 stops the unit, 1 deploys it when it has stopped, and 2 waits until it has deployed.
 		switch (Status) {
 			case 0:
 				Transmit_Message(RADIO_OVER_OUT);
@@ -3492,8 +3425,8 @@ int UnitClass::Do_MISSION_UNLOAD(void)
 
 
 /// <summary>
-/// The leptons this harvester could drive in the time it would wait at the dock: the load being
-/// unloaded plus every load queued there by harvesters naming it in QueuedDock.
+/// Returns the time until the dock is free as the distance in leptons that this harvester could
+/// drive in that time.
 /// </summary>
 int UnitClass::Queue_Wait_Distance(BuildingClass * dock) const
 {
@@ -3561,7 +3494,6 @@ int UnitClass::Do_MISSION_HARVEST(void)
 	*/
 	if (!Class->IsToHarvest && !Class->IsToVeinHarvest) return(TICKS_PER_SECOND*30);
 
-	// A harvester holds a place in line only while it is still looking for one.
 	if (Status != FINDHOME) {
 		QueuedDock = NULL;
 	}
@@ -3574,6 +3506,7 @@ int UnitClass::Do_MISSION_HARVEST(void)
 	/*
 	**	If there are no more refineries, then drop into guard mode.
 	*/
+	// This only runs once, for the first type of dock that the player owns.
 	for (i = 0; i < Class->Dock.Count(); i++) {
 
 			if (House->BQuantity.Value(Class->Dock[i]->HeapID) <= 0) {
@@ -3607,7 +3540,7 @@ int UnitClass::Do_MISSION_HARVEST(void)
 				/*
 				**	Look for ore where we last found some - mine the same patch
 				*/
-				bool hastarget = true;
+				bool hastarget = true;	// Despite the name, true if there is no ArchiveTarget.
 				if (ArchiveTarget != NULL) {
 					Assign_Destination(ArchiveTarget);
 					ArchiveTarget = 0;
@@ -3716,12 +3649,13 @@ int UnitClass::Do_MISSION_HARVEST(void)
 				int anydist = 0;
 				BuildingClass * freebay = Find_Docking_Bay(Class->Dock, false, false, &freedist);
 
-				// Under ScenarioInit a busy refinery does not refuse, so this sweep sees every bay.
+				// With ScenarioInit, docks that are in use are found too.
 				ScenarioInit++;
 				BuildingClass * anybay = Find_Docking_Bay(Class->Dock, false, false, &anydist);
 				ScenarioInit--;
 
 				BuildingClass * nearest = freebay;
+				// Wait for the closer dock if this is faster than driving to the free one.
 				if (freebay != NULL && anybay != NULL && freebay != anybay &&
 					freedist > anydist + Queue_Wait_Distance(anybay)) {
 
@@ -3736,12 +3670,8 @@ int UnitClass::Do_MISSION_HARVEST(void)
 				*/
 				if (nearest != NULL && Transmit_Message(RADIO_HELLO, nearest) == RADIO_ROGER) {
 					Status = HEADINGHOME;
-///					if (nearest->House == PlayerPtr && (PlayerPtr->Capacity - PlayerPtr->Tiberium) < 300 && PlayerPtr->Capacity > 500 && (PlayerPtr->ActiveBScan & (STRUCTF_REFINERY | STRUCTF_CONST))) {
-///						Speak(VOX_NEED_MO_CAPACITY);
-///					}
 				} else if (anybay != NULL) {
 
-					// Nothing is reserved, so the choice is made again on arrival.
 					QueuedDock = anybay;
 					if (Distance_To(anybay) > 3 * CELL_LEPTON) {
 						Cell cell = Cell(anybay->Get_Coord());
@@ -3885,6 +3815,7 @@ MoveType UnitClass::Can_Enter_Cell(CellClass const * cellptr, FacingType dir, in
 	TubeClass *tunnel = cellptr->Get_Tunnel();
 
 	if (Class->MovementRestrictedTo != LAND_NONE) {
+		// Only one cell of a tunnel entrance can be used.
 		if (cellptr->Land_Type() == LAND_TUNNEL) {
 			IsometricTileTypeClass * itptr = IsometricTileTypes[cellptr->ITType];
 			if (itptr->Width == 5 && itptr->Height == 3 || itptr->Width == 4 && itptr->Height == 3) {
@@ -3902,6 +3833,7 @@ MoveType UnitClass::Can_Enter_Cell(CellClass const * cellptr, FacingType dir, in
 		}
 	}
 
+	// FACING_COUNT means that the unit goes into the tunnel.
 	if (dir == FACING_COUNT) {
 		if (tunnel != NULL) {
 			Cell exit = tunnel->Exit;
@@ -3912,6 +3844,7 @@ MoveType UnitClass::Can_Enter_Cell(CellClass const * cellptr, FacingType dir, in
 		return(MOVE_NO);
 	}
 
+	// Don't enter or leave a tunnel from the side.
 	if (tunnel != NULL) {
 		int dist = abs(dir - tunnel->EnterDir);
 		if (dist > 2 && dist < 6 && dir != FACING_NONE) {
@@ -3919,10 +3852,6 @@ MoveType UnitClass::Can_Enter_Cell(CellClass const * cellptr, FacingType dir, in
 		}
 	}
 
-	/*
-	 * Check the tunnel of the cell entered from (the cell in the opposite
-	 * direction) so that the unit can't drive through a tunnel sideways.
-	 */
 	TubeClass *backtunnel = cellptr->Adjacent_Cell(Facing_Sub(dir, FACING_180)).Get_Tunnel();
 	if (backtunnel != NULL) {
 		int dist = abs(Facing_Sub(dir, FACING_180) - backtunnel->EnterDir);
@@ -4040,18 +3969,12 @@ MoveType UnitClass::Can_Enter_Cell(CellClass const * cellptr, FacingType dir, in
 					continue;
 				}
 
-				/*
-				 * A unit can drive onto the building it is trying to enter (repair
-				 * bay) if that building is in the cell it is entering from.
-				 */
+				// The unit is already on the service depot.
 				if (dir != FACING_NONE && bptr->Class->IsCanUnitRepair && Map[Adjacent_Cell(cellptr->CellID, Facing_Sub(dir, FACING_180))].Cell_Building() == bptr) {
 					obj = obj->Next;
 					continue;
 				}
 
-				/*
-				 * Various special-purpose buildings do not block movement.
-				 */
 				if (bptr->Class->IsInvisibleInGame) {
 					obj = obj->Next;
 					continue;
@@ -4060,6 +3983,7 @@ MoveType UnitClass::Can_Enter_Cell(CellClass const * cellptr, FacingType dir, in
 					obj = obj->Next;
 					continue;
 				}
+				// Frames 8 and 12 are a laser fence that is turned off.
 				if (bptr->Class->IsLaserFence && (bptr->LaserFenceFrame == 12 || bptr->LaserFenceFrame == 8)) {
 					obj = obj->Next;
 					continue;
@@ -4072,10 +3996,7 @@ MoveType UnitClass::Can_Enter_Cell(CellClass const * cellptr, FacingType dir, in
 					continue;
 				}
 
-				/*
-				 * The bib of a refinery or weeder is a legal destination for a
-				 * harvester whose house is mutually allied and that is heading for the dock.
-				 */
+				// The bib doesn't block vehicles.
 				if (bptr->Class->IsBibbed) {
 					if (Map[Adjacent_Cell(cellptr->CellID, FACING_E)].Cell_Building() != bptr) {
 						obj = obj->Next;
@@ -4084,6 +4005,7 @@ MoveType UnitClass::Can_Enter_Cell(CellClass const * cellptr, FacingType dir, in
 					if (Class->IsToHarvest && bptr->Class->IsRefinery &&
 						House->Is_Ally(bptr->House) && bptr->House->Is_Ally(House)) {
 						Cell bcell = bptr->PositionCell;
+						// The cell where the harvester unloads.
 						if (cellptr->CellID == bcell + Cell(2, 1)) {
 							obj = obj->Next;
 							continue;
@@ -4135,11 +4057,6 @@ MoveType UnitClass::Can_Enter_Cell(CellClass const * cellptr, FacingType dir, in
 					}
 				} else {
 
-					/*
-					 * An allied object that is not moving blocks the cell outright
-					 * if it is a building; otherwise it only temporarily blocks
-					 * the cell.
-					 */
 					if (obj->RTTI == RTTI_BUILDING) return(MOVE_NO);
 
 					if (!Class->IsJellyfish) {
@@ -4211,12 +4128,8 @@ MoveType UnitClass::Can_Enter_Cell(CellClass const * cellptr, FacingType dir, in
 			}
 		} else {
 
-			/*
-			 * Ignore this unit itself; clear its own vehicle reservation from
-			 * the cell flags so it isn't considered a blockage.
-			 */
 			vehicle = false;
-			flags &= ~0x20;
+			flags &= ~0x20;	// The Vehicle bit.
 		}
 
 		/*
@@ -4409,7 +4322,6 @@ ActionType UnitClass::What_Action(ObjectClass const * object, bool disallow_forc
 		}
 	}
 
-	// A repairing vehicle that can deploy keeps its deploy verdict over itself.
 	bool deploying = object == this && (action == ACTION_SELF || action == ACTION_NO_DEPLOY);
 
 	if (Combat_Damage() < 0 && House->Is_Player_Commanded()) {
@@ -4613,12 +4525,6 @@ int UnitClass::Do_MISSION_MOVE(void)
 }
 
 
-/// <summary>
-/// Handles the patrol mission for a vehicle.
-/// This routine sees the transport door shut before handing the mission over to the
-/// normal foot object patrol logic.
-/// </summary>
-/// <returns>The delay in game frames before this mission should be processed again.</returns>
 int UnitClass::Do_MISSION_PATROL(void)
 {
 	IsHarvesting = false;
@@ -5321,17 +5227,14 @@ void UnitClass::Assign_Destination(AbstractClass * target, bool immediate)
 	*/
 	TechnoClass * loader = In_Radio_Contact() ? Contact_With_Whom() : NULL;
 
-	// Never hang up on the object being headed for: a transport can be a passenger too,
-	// and cutting contact mid-dock restarts the docking handshake without end.
+	// Keep the contact if the target is the transport that this vehicle gets into.
 	if (Class->Max_Passengers() > 0 && loader != NULL && loader != target &&
 		(loader->RTTI == RTTI_INFANTRY || loader->RTTI == RTTI_UNIT)) {
 
 		Transmit_Message(RADIO_OVER_OUT);
 	}
 
-	/*
-	 * If tethered to a carryall while sleeping, untether before moving.
-	 */
+	// Tell a carryall that is about to pick up this unit to leave.
 	if (target != NULL && In_Radio_Contact() && Mission == MISSION_SLEEP && IsTethered && Contact_With_Whom()->RTTI == RTTI_AIRCRAFT) {
 		AircraftClass * a = (AircraftClass *)Contact_With_Whom();
 		if (a->Class->IsCarryall) {
@@ -5388,8 +5291,7 @@ void UnitClass::Assign_Destination(AbstractClass * target, bool immediate)
 				TechnoClass * techno = Dynamic_Cast<TechnoClass *>(target);
 				if (techno != NULL && techno->RTTI == RTTI_UNIT) {
 
-					// Wait beside a vehicle transport until it answers. A vehicle that drives
-					// onto the transport's cell without radio contact can never board.
+					// Wait next to the transport until it answers.
 					NearbyObject = techno;
 					ArchiveTarget = NULL;
 					target = NULL;
@@ -5421,10 +5323,8 @@ void UnitClass::Assign_Destination(AbstractClass * target, bool immediate)
 
 	bool useplan = false;
 
-	/*
-	 * Subterranean units prepend their navigation target onto the queue and
-	 * re-target the nearest reachable cell when driving rather than burrowing.
-	 */
+	// The vehicle is driving on the surface. Let it stop at the next cell before it goes to the
+	// target.
 	if (target != NULL && Class->IsSubterranean && Locomotion->Is_Moving()) {
 		ClassID const clsid = Locomotion_Class_ID(Locomotion.get());
 		if (clsid == ClassID_DriveLocomotion) {
@@ -5442,15 +5342,13 @@ void UnitClass::Assign_Destination(AbstractClass * target, bool immediate)
 		}
 	}
 
-	bool needsswap = false;
+	bool needsswap = false;	// Drive on the surface instead of digging.
 
 	if (target != NULL) {
 		bool surface = false;
 
-		/*
-		 * A subterranean unit that is told to move immediately must decide whether
-		 * it can burrow straight to the destination or has to plan a surface route.
-		 */
+		// Check if a subterranean vehicle needs a route with stops, because it can't dig in here or
+		// come up at the target.
 		if (Class->IsSubterranean && immediate) {
 			bool isbridge = Is_Moving_Onto_Bridge();
 
@@ -5491,10 +5389,6 @@ void UnitClass::Assign_Destination(AbstractClass * target, bool immediate)
 			}
 		}
 
-		/*
-		 * The non-subterranean (and the no-plan subterranean) immediate path clears
-		 * the route queue before surfacing a tunneler that is on its way up.
-		 */
 		if (!surface) {
 			if (immediate) {
 				RouteQueue.Clear();
@@ -5502,21 +5396,14 @@ void UnitClass::Assign_Destination(AbstractClass * target, bool immediate)
 			}
 		}
 
-		/*
-		 * Surfacing tunneler keeps its current cell at the route front.
-		 */
 		if (surface) {
+			// Come up first, then go to the target.
 			if (Locomotion->Is_Surfacing()) {
 				RouteQueue.Add_Head(target);
 				target = &Map[Get_Coord()];
 			}
 		}
 
-		/*
-		 * If the locomotor is a tunnel locomotor and the unit is on the ground,
-		 * surface the tunneler by swapping the tunnel locomotor for a drive one.
-		 * (Mirrors BuildingClass weapons-factory exit, building.cpp:6236-6251.)
-		 */
 		if (target != NULL && !Locomotion->Is_Moving()) {
 			ClassID const clsid = Locomotion_Class_ID(Locomotion.get());
 			if (clsid == ClassID_TunnelLocomotion && Get_Height_AGL() == 0) {
@@ -5524,6 +5411,7 @@ void UnitClass::Assign_Destination(AbstractClass * target, bool immediate)
 				int gl = Map.Get_Height_GL(tc);
 				if (tc.Z < gl) tc.Z = gl;
 
+				// Switch to the drive locomotor if the vehicle drives instead of digging.
 				bool doswap = needsswap;
 				if (!doswap) {
 					if (!Is_Moving_Onto_Bridge()
@@ -5589,10 +5477,7 @@ void UnitClass::Assign_Destination(AbstractClass * target, bool immediate)
 		}
 	}
 
-	/*
-	 * A weapons factory that this unit is exiting wants the unit driven to its
-	 * exit cell before anything else; queue the real destination behind it.
-	 */
+	// A new unit has to leave the weapons factory first, so queue the target.
 	BuildingClass * wf = (BuildingClass *)Contact_With_Whom();
 	if (wf != NULL && wf->Fetch_RTTI() == RTTI_BUILDING && wf->Class->IsWeaponsFactory) {
 		Cell exitcell = wf->Get_Coord().As_Cell() + Cell(3, 1);
@@ -5606,10 +5491,7 @@ void UnitClass::Assign_Destination(AbstractClass * target, bool immediate)
 		}
 	}
 
-	/*
-	 * Harvesters and weeders automatically enter their dock building when the
-	 * clicked target is that building (and the houses are allied).
-	 */
+	// Send a harvester to the refinery, or close to it if the refinery is in use.
 	if (b != NULL && Class->Dock.Count() > 0 && b->Class == (BuildingTypeClass *)Class->Dock[0] &&
 		Fetch_RTTI() == RTTI_UNIT && (Class->IsToHarvest || Class->IsToVeinHarvest) &&
 		Mission != MISSION_UNLOAD && b->House->Is_Ally(House) && House->Is_Ally(b->House)) {
@@ -5630,10 +5512,7 @@ void UnitClass::Assign_Destination(AbstractClass * target, bool immediate)
 		}
 	}
 
-	/*
-	 * If the locomotor is unpowered and we are not in an ion storm, power it
-	 * back on when an adjacent friendly repair facility occupies our cell.
-	 */
+	// Per_Cell_Process turned off the locomotor on the service depot.
 	if (!Locomotion->Is_Powered() && !IonStormClass::Is_Ion_Storm_Active()) {
 		CellClass * cellptr = Get_Cell_Ptr();
 		if (!cellptr->IsUnderBridge) {
@@ -6115,12 +5994,6 @@ int UnitClass::Do_MISSION_GUARD_AREA(void)
 }
 
 
-/// <summary>
-/// Is this unit free to start moving?
-/// A transport must have its door settled shut before it may drive off; one that is open
-/// or still animating holds the vehicle where it is.
-/// </summary>
-/// <returns>bool; May the unit begin moving?</returns>
 bool UnitClass::Is_Ready_To_Move(void) const
 {
 	if (Door.Is_Ready_To_Open()) {
@@ -6131,11 +6004,6 @@ bool UnitClass::Is_Ready_To_Move(void) const
 }
 
 
-/// <summary>
-/// Marks the cell at the coordinate specified as occupied by this unit.
-/// A vehicle riding a bridge claims the bridge deck rather than the ground below it.
-/// </summary>
-/// <param name="coord">The coordinate of the cell to occupy.</param>
 void UnitClass::Set_Occupy_Bit(Coord const & coord)
 {
 	CellClass &cell = Map[coord];
@@ -6147,11 +6015,6 @@ void UnitClass::Set_Occupy_Bit(Coord const & coord)
 }
 
 
-/// <summary>
-/// Releases this unit's claim on the cell at the coordinate specified.
-/// A vehicle riding a bridge gives up the bridge deck rather than the ground below it.
-/// </summary>
-/// <param name="coord">The coordinate of the cell to release.</param>
 void UnitClass::Clear_Occupy_Bit(Coord const & coord)
 {
 	CellClass &cell = Map[coord];
@@ -6163,13 +6026,6 @@ void UnitClass::Clear_Occupy_Bit(Coord const & coord)
 }
 
 
-/// <summary>
-/// May this unit be handed its next order now?
-/// The mission system consults this routine before starting a queued mission. A vehicle
-/// that is still rolling, still unloading, or still being disgorged by a war factory is
-/// left to finish what it is doing.
-/// </summary>
-/// <returns>bool; Is the unit ready to begin its next mission?</returns>
 bool UnitClass::Ready_To_Commence(void)
 {
 	if (CurrentMission == MISSION_STICKY || CurrentMission == MISSION_RESCUE) {
@@ -6208,25 +6064,14 @@ bool UnitClass::Ready_To_Commence(void)
 }
 
 
-/// <summary>
-/// Reads this unit back in from a save game stream.
-/// The unit is withdrawn from the target tracker under the identity it is carrying now,
-/// since the one it is about to be given is the one it was saved with. Post_Load enters it
-/// again once that identity has arrived.
-/// </summary>
-/// <param name="stream">The stream to read this unit from.</param>
-/// <returns>bool; Was the record read whole?</returns>
 bool UnitClass::Load(SaveStreamClass & stream)
 {
+	// The ID changes when the unit is loaded.
 	TargetTracker.Remove_Index(Fetch_ID());
 	return(BASECLASS::Load(stream));
 }
 
 
-/// <summary>
-/// Lists the members this unit carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void UnitClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -6247,9 +6092,6 @@ void UnitClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Enters this unit in the target tracker under the identity it was saved with.
-/// </summary>
 void UnitClass::Post_Load(void)
 {
 	BASECLASS::Post_Load();
@@ -6258,12 +6100,6 @@ void UnitClass::Post_Load(void)
 }
 
 
-/// <summary>
-/// Adds this unit's state to the running game state checksum.
-/// The network code compares these checksums between machines in order to detect a game
-/// that has fallen out of sync.
-/// </summary>
-/// <param name="crc">The checksum engine to submit this unit's state to.</param>
 void UnitClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -6289,13 +6125,6 @@ void UnitClass::Compute_CRC(CRCEngine & crc) const
 }
 
 
-/// <summary>
-/// Removes all references this unit holds to the object specified.
-/// This routine is called when an object is about to disappear, so that no dangling
-/// pointer to it survives anywhere in the game.
-/// </summary>
-/// <param name="target">The object that is going away.</param>
-/// <param name="all">Should even the passive references be severed?</param>
 void UnitClass::Detach(AbstractClass const * target, bool all)
 {
 	BASECLASS::Detach(target, all);
@@ -6311,12 +6140,6 @@ void UnitClass::Detach(AbstractClass const * target, bool all)
 }
 
 
-/// <summary>
-/// Records the destruction of this unit.
-/// This routine springs whatever destruction events are hanging off the unit's tag before
-/// handing the kill on for the usual scoring bookkeeping.
-/// </summary>
-/// <param name="source">The object responsible for the kill, or NULL if there was none.</param>
 void UnitClass::Record_The_Kill(TechnoClass * source)
 {
 	if (Tag != NULL) {
@@ -6381,11 +6204,6 @@ double UnitClass::Weed_Load(void) const
 }
 
 
-/// <summary>
-/// Fetches the maximum speed this unit may travel at.
-/// A limpet drone clamped to the vehicle drags its top speed down; otherwise this is the
-/// normal speed for any foot object.
-/// </summary>
 int UnitClass::Get_Max_Speed(void) const
 {
 	int speed = BASECLASS::Get_Max_Speed();
@@ -6397,19 +6215,16 @@ int UnitClass::Get_Max_Speed(void) const
 
 
 /// <summary>
-/// Plans a route from the unit's destination cell to the given target. When the journey
-/// crosses movement zones (under-bridge destinations, burrowable start or end cells,
-/// bridge approaches), the intermediate travel legs (bridge entry/exit cells, zone
-/// connection cells, nearest reachable cells) are queued in RouteQueue ahead of the
-/// target itself. The first leg is then popped and returned as the immediate destination.
+/// For subterranean vehicles. Returns the first stop on the way to the object and adds the others
+/// to RouteQueue. Returns null if there is no way.
 /// </summary>
-/// <param name="object">The desired final movement target.</param>
-/// <returns>The first leg of the planned route, or NULL if no route is possible.</returns>
 AbstractClass * UnitClass::Plan_Route(AbstractClass const & object) const
 {
 	DynamicVectorClass<AbstractClass *> & route = ((UnitClass *)this)->RouteQueue;
 	route.Clear();
 
+	// frombridge and tobridge are the ends of bridges. The vehicle digs in at fromspot and comes up
+	// at tospot.
 	bool onbridge = Is_Moving_Onto_Bridge();
 
 	Cell from = Destination_Coord().As_Cell();
@@ -6688,15 +6503,8 @@ AbstractClass * UnitClass::Plan_Route(AbstractClass const & object) const
 
 
 /// <summary>
-/// Determines whether a clean direct route exists between two cells, or whether route
-/// planning must insert intermediate travel legs. The route is considered broken if the
-/// cells are in different movement zones, if the unit is underground, if distant cells
-/// fall outside the local radar, or if a trial path walk between them fails. Identical
-/// and adjacent cell pairs are never considered broken.
+/// Returns true if the vehicle should dig, because the way on the surface is blocked or too long.
 /// </summary>
-/// <param name="from">Starting cell.</param>
-/// <param name="to">Ending cell.</param>
-/// <returns>true if there is no clean direct route between the cells.</returns>
 bool UnitClass::Is_Route_Broken(Cell const & from, Cell const & to) const
 {
 	if (HeightAGL >= 0 && Map.Is_Same_Cell_Zone(from, to, MZONE_NORMAL, 0, 0, 0)) {
@@ -6716,13 +6524,6 @@ bool UnitClass::Is_Route_Broken(Cell const & from, Cell const & to) const
 }
 
 
-/// <summary>
-/// Changes ownership of this unit to the house specified.
-/// A vehicle that has another following it takes its follower along, so that a captured
-/// pair does not end up split between two houses.
-/// </summary>
-/// <param name="house">The house that is to take ownership of this unit.</param>
-/// <returns>bool; Did ownership actually change hands?</returns>
 bool UnitClass::Captured(HouseClass * house)
 {
 	if (house != House) {
@@ -6741,27 +6542,16 @@ bool UnitClass::Captured(HouseClass * house)
 }
 
 
-/// <summary>
-/// Is this object treated as a vehicle by the rest of the game?
-/// Some unit types -- visceroids and their kin -- are units only as a convenience and
-/// should not be counted or handled as vehicles.
-/// </summary>
-/// <returns>bool; Should this object be considered a vehicle?</returns>
 bool UnitClass::Considered_Vehicle(void) const
 {
 	return(!Class->IsNonVehicle);
 }
 
 
-/// <summary>
-/// Discharges this unit's stored EM pulse charge.
-/// This routine is used by the mobile EM pulse cannon once it has built up a full charge.
-/// The pulse goes off at the vehicle's own position and the charge is spent.
-/// </summary>
 void UnitClass::EMPulse_Blast(void)
 {
 	if (!Is_Immobilized() && Charge >= Class->MaxCharge) {
-		// TODO: look the weapon up once the rules must declare it, so no match grows the list.
+		// TODO: Use this instead when the rules have to contain the weapon. Find_Or_Make adds it if it is missing.
 		// WeaponType index = WeaponTypeClass::From_Name("MobileEMPulseWeapon");
 		// WeaponTypeClass const * weapon = index != WEAPON_NONE ? Weapons[index] : NULL;
 		WeaponTypeClass const * weapon = WeaponTypeClass::Find_Or_Make("MobileEMPulseWeapon");
@@ -6779,11 +6569,6 @@ void UnitClass::EMPulse_Blast(void)
 }
 
 
-/// <summary>
-/// Creates the explosion that accompanies this unit's destruction.
-/// A loaded harvester adds a blast in proportion to the Tiberium it was carrying, and a
-/// sufficiently sturdy vehicle will rock the screen on its way out.
-/// </summary>
 void UnitClass::Explode(void)
 {
 	TypeList<AnimTypeClass const *> const & explosion = Class->Explosion_Set();
@@ -6827,12 +6612,6 @@ void UnitClass::Explode(void)
 }
 
 
-/// <summary>
-/// Is this unit unable to move?
-/// A vehicle that is playing out its death throes is immobilized on top of all the usual
-/// reasons that apply to any foot object.
-/// </summary>
-/// <returns>bool; Is the unit prevented from moving?</returns>
 bool UnitClass::Is_Immobilized(void) const
 {
 	return(DeathCounter != -1 || BASECLASS::Is_Immobilized());
@@ -6845,32 +6624,18 @@ ClassID UnitClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Fetches the RTTI type of this object.
-/// </summary>
-/// <returns>Returns with RTTI_UNIT.</returns>
 RTTIType UnitClass::Fetch_RTTI(void) const
 {
 	return(RTTI_UNIT);
 }
 
 
-/// <summary>
-/// Fetches the displayable name of this unit.
-/// </summary>
-/// <returns>Returns with a pointer to the name to present to the player.</returns>
 char const * UnitClass::Full_Name(void) const
 {
 	return(Class->GivenName);
 }
 
 
-/// <summary>
-/// Fetches the direction this unit's weapon is pointing.
-/// This routine returns the turret facing for a turreted vehicle and the body facing for
-/// everything else, so a caller need not know which kind of unit it is dealing with.
-/// </summary>
-/// <returns>Returns with the direction the unit is currently aiming.</returns>
 DirType UnitClass::Turret_Facing(void) const
 {
 	if (Class->IsTurretEquipped) {
@@ -6881,13 +6646,6 @@ DirType UnitClass::Turret_Facing(void) const
 }
 
 
-/// <summary>
-/// Can this vehicle deploy?
-/// This routine is consulted before a deploy order is accepted. A vehicle with passenger
-/// capacity needs something aboard and must be clear of bridges, even if it has another
-/// deploy action. Any other vehicle must deploy into a structure or be a mobile EMP.
-/// </summary>
-/// <returns>bool; Can the vehicle deploy now?</returns>
 bool UnitClass::Can_Deploy_Now(void) const
 {
 	if (!BASECLASS::Can_Deploy_Now()) {
@@ -6898,7 +6656,7 @@ bool UnitClass::Can_Deploy_Now(void) const
 		return(false);
 	}
 
-	// Do_MISSION_UNLOAD only ever unloads a vehicle with capacity, whatever else it could do.
+	// Transports unload their passengers instead of deploying into something.
 	if (Class->Max_Passengers() > 0) {
 		if (!Cargo.Is_Something_Attached() || IsOnBridge || Map[PositionCell].IsUnderBridge) {
 			return(false);

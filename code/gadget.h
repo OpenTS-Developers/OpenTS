@@ -158,7 +158,6 @@ class GadgetClass : public LinkClass
 		/*
 		**	Sets the current color scheme
 		*/
-		/// UNSAFE
 		static void Set_Color_Scheme(const char *scheme) { CurrentColorScheme = scheme; }
 
 		static int Get_Color_Scheme(void);

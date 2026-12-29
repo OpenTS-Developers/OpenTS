@@ -17,10 +17,6 @@
 
 namespace {
 
-/*
- * How one hicolor layout packs a color. The mask keeps the bits a channel is allowed to
- * carry, and the shift moves them into place; red and green shift up, blue shifts down.
- */
 struct PackFormat {
 	std::uint32_t RedMask;
 	std::uint32_t RedShift;
@@ -36,13 +32,7 @@ PackFormat const _Format556 = {0xF8, 8, 0xF8, 3, 0xFC, 2};
 PackFormat const _Format655 = {0xFC, 8, 0xF8, 2, 0xF8, 3};
 
 
-/// <summary>
-/// Scales one channel by a fixed point factor and holds the result at 255. The assembly built
-/// the ceiling out of the carry flag; the multiply wraps at 32 bits either way.
-/// </summary>
-/// <param name="channel">The channel value, 0 to 255.</param>
-/// <param name="scale">The 16.16 fixed point factor to scale it by.</param>
-/// <returns>std::uint32_t; The scaled channel, at most 255.</returns>
+// scale is 16.16 fixed point, so 0x10000 changes nothing.
 inline std::uint32_t Scale_Channel(std::uint32_t channel, std::uint32_t scale)
 {
 	std::uint32_t const scaled = (std::uint32_t)(channel * scale) >> 16;
@@ -53,9 +43,7 @@ inline std::uint32_t Scale_Channel(std::uint32_t channel, std::uint32_t scale)
 void Adjust_Color(std::uint8_t const * palette, std::uint16_t * translator, std::int32_t red, std::int32_t green,
 	std::int32_t blue, std::int32_t intensity, std::uint8_t const * mask, PackFormat const & format)
 {
-	/*
-	 * Index zero is the transparent one and is never scaled.
-	 */
+	// Color 0 is transparent.
 	translator[0] = 0;
 
 	for (std::int32_t i = 1; i < 256; i++) {
@@ -67,6 +55,7 @@ void Adjust_Color(std::uint8_t const * palette, std::uint16_t * translator, std:
 		std::uint32_t greenscale = (std::uint32_t)intensity;
 		std::uint32_t bluescale = (std::uint32_t)intensity;
 
+		// Marked colors get the tint, the others only the intensity.
 		if (mask[i] != 0) {
 			redscale = (std::uint32_t)red;
 			greenscale = (std::uint32_t)green;
@@ -84,12 +73,6 @@ void Adjust_Color(std::uint8_t const * palette, std::uint16_t * translator, std:
 }
 
 
-/// <summary>
-/// Adds two channel values, holding the result at 255 rather than letting it wrap.
-/// </summary>
-/// <param name="left">One value.</param>
-/// <param name="right">The other.</param>
-/// <returns>std::uint32_t; The sum, at most 255.</returns>
 inline std::uint32_t Add_Saturated(std::uint32_t left, std::uint32_t right)
 {
 	std::uint32_t const sum = (left & 0xFF) + (right & 0xFF);
@@ -97,10 +80,6 @@ inline std::uint32_t Add_Saturated(std::uint32_t left, std::uint32_t right)
 }
 
 
-/*
- * How the table-driven brightening puts a pixel back together. The channels arrive already
- * separated, so only the reassembly differs between layouts.
- */
 struct BrightenFormat {
 	std::uint32_t Down;
 	std::uint32_t BlueDown;
@@ -109,12 +88,7 @@ struct BrightenFormat {
 	std::uint32_t Mask;
 };
 
-/*
- * The 655 entry carries 0x423A0A60 where the others carry a channel mask. The assembly treated
- * that value as a marker selecting a different reassembly, and then masked green with it as
- * well. It is preserved because the recorded output depends on it, not because it reads like a
- * mask anyone intended.
- */
+// Selects different code in Brighten_Color, which masks green with this value too.
 std::uint32_t const ALTERNATE_MARKER = 0x423A0A60;
 
 BrightenFormat const _Brighten565 = {2, 1, 5, 10, 0xF8};
@@ -141,10 +115,6 @@ void Brighten_Color(std::uint8_t const * mulbuffer, std::uint16_t * colorbuffer,
 				std::uint32_t const pixel = *color;
 				std::uint32_t const entry = (std::uint32_t)colortable[pixel];
 
-				/*
-				 * The table holds the three channels one per byte, which the assembly
-				 * widened to a word each before scaling them together.
-				 */
 				std::uint32_t const blue = entry & 0xFF;
 				std::uint32_t const green = (entry >> 8) & 0xFF;
 				std::uint32_t const red = (entry >> 16) & 0xFF;
@@ -229,4 +199,4 @@ void __cdecl Brighten_Color_655(std::uint8_t * mulbuffer, std::uint16_t * colorb
 	Brighten_Color(mulbuffer, colorbuffer, mulbuffwidth, colorbuffwidth, width, height, colortable, _Brighten655);
 }
 
-}	// extern "C"
+}

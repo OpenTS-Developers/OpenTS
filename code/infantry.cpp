@@ -173,11 +173,11 @@ DoStruct const InfantryClass::MasterDoControls[DO_COUNT] = {
 	{false,	false,	false,	1},	// DO_EXPLOSION2_DEATH
 	{false,	false,	false,	1},	// DO_GRENADE_DEATH
 	{false,	false,	false,	1},	// DO_FIRE_DEATH
-	{true,	true,	false,	1},	/// DO_HOVER
-	{true,	true,	false,	1},	/// DO_FLY
-	{true,	true,	false,	1},	/// DO_TUMBLE
-	{true,	true,	false,	1},	/// DO_FIREFLY
-	{false,	false,	true,	3},	/// DO_STRUGGLE
+	{true,	true,	false,	1},	// DO_HOVER
+	{true,	true,	false,	1},	// DO_FLY
+	{true,	true,	false,	1},	// DO_TUMBLE
+	{true,	true,	false,	1},	// DO_FIREFLY
+	{false,	false,	true,	3},	// DO_STRUGGLE
 };
 
 
@@ -370,6 +370,7 @@ ResultType InfantryClass::Take_Damage(int & damage, int distance, WarheadTypeCla
 	**	Prone infantry take only half damage, but never below one damage point.
 	*/
 	if (warhead != NULL && IsProne && damage > 0 && !forced) {
+		// ProneDamage can be any factor, so this isn't always half.
 		damage = (int)(damage * warhead->ProneDamage);
 
 		if (damage < 1) {
@@ -377,9 +378,6 @@ ResultType InfantryClass::Take_Damage(int & damage, int distance, WarheadTypeCla
 		}
 	}
 
-	/*
-	 * If the warhead is webby and we're not web immune, paralyze us.
-	 */
 	if (warhead != NULL && warhead->IsWebby && !Class->IsWebImmune) {
 		damage = 0;
 		int variation = Random_Pick(-warhead->WebDurationVariation, warhead->WebDurationVariation);
@@ -402,6 +400,7 @@ ResultType InfantryClass::Take_Damage(int & damage, int distance, WarheadTypeCla
 	** damage gets upped to max.
 	*/
 
+	// The code for this hack is gone.
 	if (res == RESULT_NONE) return(res);
 
 	if (res == RESULT_DESTROYED) {
@@ -439,7 +438,7 @@ ResultType InfantryClass::Take_Damage(int & damage, int distance, WarheadTypeCla
 			*/
 			int infdeath = warhead != NULL ? warhead->InfantryDeath : 0;
 			if (source != NULL && source->RTTI == RTTI_BUILDING && reinterpret_cast<BuildingClass*>(source)->Class->IsLaserFence) {
-				infdeath = 5;
+				infdeath = 5;	// Electrocution.
 			}
 
 			switch (infdeath) {
@@ -818,6 +817,8 @@ void InfantryClass::Per_Cell_Process(PCPType why)
 							iscapturable = ((BuildingClass *)tech)->Class->IsCaptureable;
 						}
 
+						// With this option, two engineers bring a building down to half of
+						// ConditionRed. The next one captures it.
 						if (Session.Type != GAME_NORMAL && Session.Options.CrapEngineers && tech->HealthRatio > Rule->ConditionRed
 							&& tech->House->Class->HeapID != HouseTypeClass::From_Name("Neutral")) {
 							int maxdamage = tech->Strength - int(tech->TClass->MaxStrength * Rule->ConditionRed / 2);
@@ -908,8 +909,6 @@ void InfantryClass::Per_Cell_Process(PCPType why)
 					if (Transmit_Message(RADIO_CAN_LOAD, techno) == RADIO_ROGER) {
 						ArchiveTarget = NULL;
 
-						// Unloading never places a passenger on a bridge, and one still flagged as on a
-						// bridge is destroyed when it walks or drives into its next cell.
 						IsOnBridge = false;
 						Limbo();
 						techno->Cargo.Attach(this);
@@ -998,6 +997,7 @@ void InfantryClass::Per_Cell_Process(PCPType why)
 			**	in order to make room for more.
 			*/
 			if (IsOnBridge) {
+				// 0x1C are the three infantry spots.
 				if ((cellptr->BridgeFlag.Composite & 0x01C) == 0x01C) {
 					cellptr->Incoming(COORD_NONE, true, true, true);
 				}
@@ -1045,6 +1045,7 @@ void InfantryClass::Per_Cell_Process(PCPType why)
 							UnitClass * visceroid = new UnitClass(Rule->SmallVisceroid, House_From_HousesType(HouseTypeClass::From_Name("Neutral")));
 							if (visceroid) {
 								Coord cell_coord = Map[coord].Cell_Coord();
+								// 0x20 is the bit for vehicles.
 								if ((Map[cell_coord].Flag.Composite & 0x020) == 0) {
 									ScenarioInit++;
 									visceroid->Unlimbo(coord);
@@ -1268,14 +1269,6 @@ void InfantryClass::Assign_Target(AbstractClass * target)
 }
 
 
-/// <summary>
-/// Handles the infantry traveling through a subterranean tunnel.
-/// This routine walks the soldier along the tube it entered, following the tube's own
-/// path and sinking or rising with it along the way. When the far mouth is reached the
-/// infantry is set back down on the map, marked down into its cell, and given a per
-/// cell process so that it rejoins the world properly. Anything standing in the way of
-/// the exit is told to scatter first.
-/// </summary>
 void InfantryClass::Tunnel_AI(void)
 {
 	TubeClass * tube = Tubes[CurrentTube];
@@ -1292,10 +1285,12 @@ void InfantryClass::Tunnel_AI(void)
 			Coord exit(tube_cell);
 			tube_cell = tube->Enter;
 			Coord enter(tube_cell);
+			// From here on, this is the height difference per cell.
 			height_step = (int)tube->Dirs.size();
 			height_step = (Map.Get_Height_GL(exit) - Map.Get_Height_GL(enter)) / height_step;
 		}
 
+		// The next cell is reached. Use the remaining speed for the one after it.
 		if (distance <= speed) {
 			CurrentTubeDir++;
 			finished = CurrentTubeDir >= (int)tube->Dirs.size();
@@ -1337,6 +1332,7 @@ void InfantryClass::Tunnel_AI(void)
 	if (finished) {
 		CellClass * cellptr = &Map[Get_Coord()];
 		ObjectClass * occupier = cellptr->Cell_Occupier();
+		// The exit is blocked. Stay in the tunnel and scatter the units there.
 		if (Can_Enter_Cell(cellptr, FACING_NONE, 0) != MOVE_OK) {
 			while (occupier != NULL) {
 				if (occupier->RTTI == RTTI_UNIT || occupier->RTTI == RTTI_INFANTRY) {
@@ -1945,8 +1941,6 @@ MoveType InfantryClass::Can_Enter_Cell(CellClass const * cellptr, FacingType dir
  *=============================================================================================*/
 FireErrorType InfantryClass::Can_Fire(AbstractClass * target, int which) const
 {
-	// A healer refuses a patient it cannot mend and one that is already whole, so that it
-	// does not stand over a finished target healing it forever.
 	if (Combat_Damage() < 0) {
 		TechnoClass const * targ = Dynamic_Cast<TechnoClass const *>((AbstractClass const *)target);
 		if (!Can_Heal(targ) || targ->HealthRatio >= Rule->ConditionGreen) {
@@ -1975,12 +1969,6 @@ FireErrorType InfantryClass::Can_Fire(AbstractClass * target, int which) const
 }
 
 
-/// <summary>
-/// Is the infantry unable to move at the moment?
-/// A soldier struggling back to its feet after being knocked prone is pinned in place
-/// until it has finished doing so.
-/// </summary>
-/// <returns>bool; Is the infantry immobilized?</returns>
 bool InfantryClass::Is_Immobilized(void) const
 {
 	return(ProneStruggleTimer > 0 || BASECLASS::Is_Immobilized());
@@ -2687,13 +2675,13 @@ ActionType InfantryClass::What_Action(ObjectClass const * object, bool disallow_
 
 	}
 
-	// Force-move outranks a healer's offer over a transport, and is the only way to board one.
 	if (Combat_Damage() < 0 && House->Is_Player_Commanded()) {
 		if (House->Is_Ally(object)) {
 			if (object == this) {
 				return(ACTION_GUARD_AREA);
 			}
 			const TechnoClass *tech = ::Dynamic_Cast<TechnoClass const *>(object);
+			// With the force move key, healers get into a damaged vehicle instead of repairing it.
 			bool boarding = !disallow_force && tech != NULL && tech->TClass->Max_Passengers() > 0
 				&& (Keyboard->Down(Options.KeyForceMove1) || Keyboard->Down(Options.KeyForceMove2));
 			if (!boarding && Can_Heal(object) && !May_Never_Hit(object) && object->HealthRatio < Rule->ConditionGreen) {
@@ -2954,11 +2942,6 @@ int InfantryClass::Do_MISSION_ATTACK(void)
 }
 
 
-/// <summary>
-/// Reports the mission an attack on the target becomes: sabotage for a repairable building when
-/// this infantry is a bomber or has the C4 ability, otherwise capture for any building when it
-/// is an engineer, and MISSION_NONE in every other case.
-/// </summary>
 MissionType InfantryClass::Mission_Instead_Of_Attack(AbstractClass const * target) const
 {
 	BuildingClass const * building = dynamic_cast<BuildingClass const *>(target);
@@ -2975,10 +2958,6 @@ MissionType InfantryClass::Mission_Instead_Of_Attack(AbstractClass const * targe
 }
 
 
-/// <summary>
-/// Reports whether this object uses the target without firing at it. An attack on a building
-/// this infantry can sabotage or capture becomes that mission instead.
-/// </summary>
 bool InfantryClass::Engages_Without_Firing(AbstractClass const * target) const
 {
 	return(BASECLASS::Engages_Without_Firing(target) || Mission_Instead_Of_Attack(target) != MISSION_NONE);
@@ -3426,14 +3405,6 @@ bool InfantryClass::Edge_Of_World_AI(void)
 }
 
 
-/// <summary>
-/// Handles a thief stealing the vehicle it has been sent after.
-/// A thief that gets close enough to an enemy vehicle on its own level captures the
-/// vehicle outright and is consumed in the process. Failing that, the thief keeps
-/// chasing, re-aiming itself whenever the vehicle wanders away from where it was
-/// headed.
-/// </summary>
-/// <returns>bool; Was the vehicle stolen, and this infantry consumed doing it?</returns>
 bool InfantryClass::Theft_AI(void)
 {
 	if (!Class->IsThief) return(false);
@@ -3447,10 +3418,6 @@ bool InfantryClass::Theft_AI(void)
 	int z = coord.Z;
 	coord = Center_Coord();
 
-	/*
-	 * If the thief is close enough to the vehicle (and on the same level),
-	 * then capture the vehicle outright.
-	 */
 	if (abs(z - coord.Z) < LEVEL_LEPTON_H) {
 		if (Distance_To(unit) < CELL_LEPTON / 2) {
 			if (unit->Tag != NULL) {
@@ -3468,10 +3435,6 @@ bool InfantryClass::Theft_AI(void)
 		}
 	}
 
-	/*
-	 * The vehicle is too far away to capture. Keep chasing it down unless
-	 * the thief is already heading toward it.
-	 */
 	if (Distance_To(unit) < 2 * CELL_LEPTON) {
 		if (Coord(Locomotion->Destination()) != COORD_NONE) {
 			if (unit->Distance(Coord(Locomotion->Destination())) <= CELL_LEPTON / 2) {
@@ -3953,13 +3916,6 @@ void InfantryClass::Clear_Occupy_Bit(Coord const & coord)
 }
 
 
-/// <summary>
-/// Reads this infantry back in from the save game stream.
-/// The soldier is withdrawn from the target tracker under the identity it is carrying now,
-/// since the one it is about to be given is the one it was saved with. Post_Load enters it
-/// again once that identity has arrived.
-/// </summary>
-/// <returns>bool; Was the record read whole?</returns>
 bool InfantryClass::Load(SaveStreamClass & stream)
 {
 	TargetTracker.Remove_Index(Fetch_ID());
@@ -3967,10 +3923,6 @@ bool InfantryClass::Load(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Lists the members this infantry carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void InfantryClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -3990,9 +3942,6 @@ void InfantryClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Enters this infantry in the target tracker under the identity it was saved with.
-/// </summary>
 void InfantryClass::Post_Load(void)
 {
 	BASECLASS::Post_Load();
@@ -4001,11 +3950,6 @@ void InfantryClass::Post_Load(void)
 }
 
 
-/// <summary>
-/// Stops the walking or crawling animation.
-/// The locomotion code calls this routine when the infantry comes to rest, so that the
-/// soldier does not carry on marching in place.
-/// </summary>
 void InfantryClass::Stop_Movement_Animation(void)
 {
 	if (Doing == DO_CRAWL || Doing == DO_WALK) {
@@ -4014,13 +3958,6 @@ void InfantryClass::Stop_Movement_Animation(void)
 }
 
 
-/// <summary>
-/// Is the infantry ready to be given something new to do?
-/// The mission logic uses this routine to find a safe moment to change the infantry's
-/// orders. A soldier that is firing, falling, or partway through an animation that
-/// must not be cut short will refuse until it is finished.
-/// </summary>
-/// <returns>bool; Can the infantry be handed a new order right now?</returns>
 bool InfantryClass::Ready_To_Commence(void)
 {
 	if (CurrentMission != MISSION_STICKY && CurrentMission != MISSION_RESCUE) {
@@ -4037,11 +3974,6 @@ bool InfantryClass::Ready_To_Commence(void)
 }
 
 
-/// <summary>
-/// Frightens this infantry as much as it can be frightened.
-/// Types flagged as fearless, and veterans who have earned the fearless ability, pay
-/// this routine no attention at all.
-/// </summary>
 void InfantryClass::Start_Fear(void)
 {
 	if (!Class->IsFearless && !Has_Ability(ABILITY_FEARLESS)) {
@@ -4050,11 +3982,6 @@ void InfantryClass::Start_Fear(void)
 }
 
 
-/// <summary>
-/// Clears any fear this infantry is feeling.
-/// Use this routine to bring a cowering soldier back to its senses immediately, rather
-/// than waiting for its nerve to recover on its own.
-/// </summary>
 void InfantryClass::Stop_Fear(void)
 {
 	if (!Class->IsFearless) {
@@ -4063,12 +3990,6 @@ void InfantryClass::Stop_Fear(void)
 }
 
 
-/// <summary>
-/// Performs one of the infantry's idle animations.
-/// This routine is used by the random animation logic to give a soldier that has been
-/// standing around too long something to do with itself.
-/// </summary>
-/// <param name="which">The idle animation variation to perform.</param>
 void InfantryClass::Do_Idle(int which)
 {
 	switch (which) {
@@ -4083,12 +4004,6 @@ void InfantryClass::Do_Idle(int which)
 }
 
 
-/// <summary>
-/// Submits this infantry's state to the game checksum.
-/// The multiplayer sync check uses this routine to prove that every machine agrees
-/// about the object. Only the members that steer the game logic are submitted.
-/// </summary>
-/// <param name="crc">The checksum engine to submit the values to.</param>
 void InfantryClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -4106,25 +4021,12 @@ void InfantryClass::Compute_CRC(CRCEngine & crc) const
 }
 
 
-/// <summary>
-/// Fetches the coordinate that this infantry's weapon is mounted at.
-/// Infantry carry their weapon rather than mount it, so this routine just hands back the
-/// same spot the weapon is fired from.
-/// </summary>
-/// <param name="which">The weapon slot to fetch the mounting for.</param>
-/// <returns>Returns with the coordinate the projectile should first appear at.</returns>
 Coord InfantryClass::Turret_Coord(int which) const
 {
 	return(Fire_Coord(which));
 }
 
 
-/// <summary>
-/// Fetches the speed this infantry should be moving at.
-/// Going prone changes the pace. The types that crawl are slowed down by it, while the
-/// types that merely duck actually cover ground faster than they do upright.
-/// </summary>
-/// <returns>Returns with the movement speed to use.</returns>
 int InfantryClass::Current_Speed(void)
 {
 	int speed = BASECLASS::Current_Speed();
@@ -4132,6 +4034,7 @@ int InfantryClass::Current_Speed(void)
 		if (Class->IsCrawling) {
 			speed -= speed / 3;
 		} else {
+			// Infantry that can't crawl run instead.
 			speed += speed / 2;
 		}
 	}
@@ -4139,27 +4042,14 @@ int InfantryClass::Current_Speed(void)
 }
 
 
-/// <summary>
-/// Handles the infantry discovering that its way is blocked.
-/// The locomotion code calls this routine when the infantry cannot proceed along its
-/// path, so that the object gets a chance to react to the obstruction.
-/// </summary>
 void InfantryClass::On_Movement_Blocked(void)
 {
 	BASECLASS::On_Movement_Blocked();
 	if (NavCom != NULL && Distance(NavCom) < CELL_LEPTON_W * 4 && Is_JumpJet()) {
-		/// nothing
 	}
 }
 
 
-/// <summary>
-/// Switches a grounded jumpjet over to walking.
-/// This routine is used when the remaining journey is too short to be worth taking off
-/// for. A walk locomotor is piggybacked onto the jumpjet one and carries the infantry
-/// the rest of the way to its navigation target.
-/// </summary>
-/// <returns>bool; Was the walk locomotor engaged?</returns>
 bool InfantryClass::JumpJet_To_Walk(void)
 {
 	int path_length = 0;
@@ -4170,6 +4060,7 @@ bool InfantryClass::JumpJet_To_Walk(void)
 			path_length++;
 		}
 	}
+	// Only walk the last few cells.
 	if (path_length >= 4) return(false);
 
 	if (Is_JumpJet()) {
@@ -4192,24 +4083,12 @@ bool InfantryClass::JumpJet_To_Walk(void)
 }
 
 
-/// <summary>
-/// Sends this infantry berzerk.
-/// Use this routine to drive a soldier out of its mind. A berzerk soldier will attack
-/// whatever happens to be nearby, with no regard for who owns it.
-/// </summary>
 void InfantryClass::Berzerk(void)
 {
 	IsBerzerk = true;
 }
 
 
-/// <summary>
-/// Is this infantry flying under jumpjet power?
-/// A jumpjet type can have a walk locomotor piggybacked onto it while it is down on
-/// the ground, so the type alone is not enough -- the locomotor actually in control
-/// is examined as well.
-/// </summary>
-/// <returns>bool; Is the jumpjet locomotor the one in control?</returns>
 bool InfantryClass::Is_JumpJet(void) const
 {
 	if (!Class->IsJumpJet) {
@@ -4221,20 +4100,10 @@ bool InfantryClass::Is_JumpJet(void) const
 }
 
 
-/// <summary>
-/// Should the jumpjet infantry fly in order to reach the destination cell?
-/// This routine is used to choose between flying and walking for the next leg of a
-/// journey. A trip that ground movement can manage easily is walked, so that jumpjets
-/// do not take off for every step, but anything ground movement cannot reach -- or
-/// would take too long over -- is flown instead. An ion storm keeps the unit down.
-/// </summary>
-/// <param name="from">The cell the infantry is starting out from.</param>
-/// <param name="to">The cell the infantry wants to reach.</param>
-/// <returns>bool; Should the trip be made by air?</returns>
 bool InfantryClass::Should_JumpJet_Fly(Cell const & from, Cell const & to)
 {
 	int height = HeightAGL;
-	height = height; /// dead code
+	height = height; // dead code
 
 	if (IonStormClass::Is_Ion_Storm_Active()) {
 		return(false);
@@ -4269,12 +4138,6 @@ bool InfantryClass::Should_JumpJet_Fly(Cell const & from, Cell const & to)
 }
 
 
-/// <summary>
-/// Moves the infantry closer to whatever it is attacking.
-/// Engineers are the special case here -- they must physically reach the building they
-/// have been aimed at, so they are given it as a movement destination rather than
-/// merely closing to weapon range.
-/// </summary>
 void InfantryClass::Approach_Target(void)
 {
 	if (TarCom) {
@@ -4288,25 +4151,15 @@ void InfantryClass::Approach_Target(void)
 }
 
 
-/// <summary>
-/// Can this infantry repair and capture buildings?
-/// </summary>
-/// <returns>bool; Is this soldier an engineer?</returns>
 bool InfantryClass::Is_Renovator(void) const
 {
 	return(Class->IsEngineer);
 }
 
 
-/// <summary>
-/// Handles the guard mission for this infantry.
-/// Attack dogs left standing about on tiberium will turn to face east and then lie
-/// down, which is how they come to be found sleeping in the fields. Everything else
-/// about guard duty is left to the normal FootClass handler.
-/// </summary>
-/// <returns>The delay in game frames before this mission should be processed again.</returns>
 int InfantryClass::Do_MISSION_GUARD(void)
 {
+	// Tiberium fiends lie down on Tiberium.
 	if (!IsProne && TarCom == NULL && NavCom == NULL && !PrimaryFacing.Is_Rotating() && Class->IsDoggie && Get_Cell_Ptr()->Land_Type() == LAND_TIBERIUM) {
 		if (PrimaryFacing.Current().As_Dir8() != FACING_E) {
 			DirType dir(DIR_E);
@@ -4326,22 +4179,12 @@ ClassID InfantryClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Fetches the RTTI type of this object.
-/// </summary>
-/// <returns>Returns with RTTI_INFANTRY.</returns>
 RTTIType InfantryClass::Fetch_RTTI(void) const
 {
 	return(RTTI_INFANTRY);
 }
 
 
-/// <summary>
-/// Handles a player click on a map cell while this infantry is selected.
-/// This routine defers to the FootClass handler; infantry have no cell click
-/// behavior of their own beyond the normal movement and attack orders.
-/// </summary>
-/// <returns>bool; Was the click acted upon?</returns>
 bool InfantryClass::Active_Click_With(ActionType action, Cell const & cell, bool is_waypoint)
 {
 	return(BASECLASS::Active_Click_With(action, cell, is_waypoint));

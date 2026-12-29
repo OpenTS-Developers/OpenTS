@@ -79,10 +79,6 @@ class BasicTimerClass {
 		// Function operator to allow timer object definition to be cascaded.
 		int operator () (void) const;
 
-		/*
-		 * Carries the timer to or from a save game. Only the start reading travels; the
-		 * regulator reads a clock the whole game shares and holds nothing of its own.
-		 */
 		template<typename S>
 		void Serialize(S & stream)
 		{
@@ -116,8 +112,7 @@ class BasicTimerClass {
 template<class T>
 inline BasicTimerClass<T>::BasicTimerClass(int set)
 {
-	// Assigned in the body because Timer is declared after Started, so it is not
-	// alive yet while the member initializers run.
+	// Not in the initializer list, because Timer is declared after Started.
 	Started = Timer()-set;
 }
 
@@ -231,7 +226,6 @@ class TTimerClass : public BasicTimerClass<T> {
 		// Queries whether the timer is currently active.
 		bool Is_Active(void) const;
 
-		// Carries the counting up timer to or from a save game.
 		template<typename S>
 		void Serialize(S & stream)
 		{
@@ -460,7 +454,6 @@ class CDTimerClass : public BasicTimerClass<T> {
 		// Queries whether the timer is currently active.
 		bool Is_Active(void) const;
 
-		// Carries the countdown timer to or from a save game.
 		template<typename S>
 		void Serialize(S & stream)
 		{
@@ -686,10 +679,6 @@ inline bool CDTimerClass<T>::Is_Active(void) const
 }
 
 
-/*
- * This timer counts down from the specified (or constructed) value down towards zero,
- * just like CDTimerClass, but does so at a specified rate.
- */
 template<class T>
 class ProgressTimerClass : protected CDTimerClass<T>
 {
@@ -706,9 +695,9 @@ class ProgressTimerClass : protected CDTimerClass<T>
 		bool Has_Completed(void) const;
 		bool Has_Completed2(void) const;
 
+		// The time that has passed becomes the time that is left.
 		void Reverse(void) { DelayTime = Time_Spent(); }
 
-		// Carries the progress timer to or from a save game.
 		template<typename S>
 		void Serialize(S & stream)
 		{
@@ -717,10 +706,6 @@ class ProgressTimerClass : protected CDTimerClass<T>
 		}
 
 	protected:
-		/*
-		 * This is the full span the timer was constructed with. It is the denominator that
-		 * the Progress function divides the elapsed time by, and it never changes thereafter.
-		 */
 		int TotalTime;
 };
 

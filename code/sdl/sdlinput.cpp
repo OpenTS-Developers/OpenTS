@@ -20,8 +20,7 @@
 
 namespace
 {
-
-// Windows also answers for each side of a modifier.
+// The left or right version of a modifier key.
 int Side_Key(int scancode)
 {
 	switch (scancode) {
@@ -50,7 +49,6 @@ int Generic_Key(int sidekey)
 }
 
 
-// Mouse buttons are read live, and a modifier is held by its sides.
 bool Holdable_Key(int virtualkey)
 {
 	switch (virtualkey) {
@@ -96,15 +94,23 @@ void SDLInputStateClass::Reset(void)
 }
 
 
+/// <summary>
+/// Call this when SDL adds the event to its queue. By the time of Track_Key, it's too late to tell
+/// AltGr from Alt.
+/// </summary>
 void SDLInputStateClass::Note_Queued_Key(SDL_KeyboardEvent const & key)
 {
 	if (key.down && key.scancode == SDL_SCANCODE_RALT && !key.repeat) {
+		// For AltGr, Windows holds the left Ctrl key too, but SDL hides that.
 		bool const altgr = Windows_Holds(VK_LCONTROL) && !SDL_GetKeyboardState(nullptr)[SDL_SCANCODE_LCTRL] && !Unreported[VK_LCONTROL];
 		RightAltPresses.push_back({ key.timestamp, altgr });
 	}
 }
 
 
+/// <summary>
+/// Returns true if the key was already down before SDL noticed it. This isn't a new key press.
+/// </summary>
 bool SDLInputStateClass::Track_Key(SDL_KeyboardEvent const & key)
 {
 	KeyModifiers = key.mod;
@@ -128,6 +134,7 @@ bool SDLInputStateClass::Track_Key(SDL_KeyboardEvent const & key)
 
 void SDLInputStateClass::Focus_Gained(void)
 {
+	// Caps Lock and the others can have changed while another window had the focus.
 	SDL_Keymod const locks = SDL_KMOD_CAPS | SDL_KMOD_NUM | SDL_KMOD_SCROLL;
 	KeyModifiers = (SDL_Keymod)((KeyModifiers & ~locks) | (SDL_GetModState() & locks));
 	Hold_Windows_Keys();
@@ -140,6 +147,9 @@ void SDLInputStateClass::Focus_Lost(void)
 }
 
 
+/// <summary>
+/// Call this when keys could have been pressed without SDL noticing it.
+/// </summary>
 void SDLInputStateClass::Hold_Windows_Keys(void)
 {
 	for (int virtualkey = 1; virtualkey < 255; virtualkey++) {
@@ -219,7 +229,7 @@ void SDLInputStateClass::Rebuild_Held_Keys(void)
 	}
 	HeldKeys[0] = false;
 
-	// Windows holds Left Ctrl down for as long as AltGr is held.
+	// AltGr counts as Ctrl and Alt, as in Windows.
 	if (AltGr) {
 		HeldKeys[VK_CONTROL] = true;
 		HeldKeys[VK_LCONTROL] = true;
@@ -251,7 +261,6 @@ void SDLInputStateClass::Report_Key(int virtualkey)
 }
 
 
-// Takes what Note_Queued_Key noted when SDL queued this Right Alt press.
 bool SDLInputStateClass::Pressed_As_AltGr(Uint64 timestamp)
 {
 	for (size_t index = 0; index < RightAltPresses.size(); index++) {
@@ -271,6 +280,7 @@ void SDLInputStateClass::Release_Unreported_Keys(bool all)
 		return;
 	}
 
+	// SDL doesn't report when these keys are released, so ask Windows.
 	bool released = false;
 	for (int virtualkey = 1; virtualkey < 255; virtualkey++) {
 		if (Unreported[virtualkey] && (all || !Windows_Holds(virtualkey))) {

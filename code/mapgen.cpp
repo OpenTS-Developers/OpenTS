@@ -81,6 +81,8 @@ DynamicVectorClass<Cell> * Pick_Spread_Cells(DynamicVectorClass<Cell> & cells);
 
 MapGeneratorClass RandomMapGen;
 
+// All players generate the map from the same seed, so use no other random numbers here. The two
+// macros round differently. If you replace one with the other, the seeds give different maps.
 Random2Class RMGRandom;
 #define RMG_RANDOM_DOUBLE(max_value) ((unsigned int)RMGRandom() * (double)(max_value)) * (1.0 / UINT_MAX)
 #define RMG_RANDOM_DOUBLE2(max_value) ((unsigned int)RMGRandom() * (1.0 / UINT_MAX)) * (double)(max_value)
@@ -89,6 +91,7 @@ double Sample_Normal(double mean, double standard_dev);
 
 
 
+// A place where a road leaves a tile: the cell within the tile, and the direction.
 struct DirtRoadLink {
 	DirtRoadLink(void);
 	DirtRoadLink(Cell const & cell, FacingType dir);
@@ -113,6 +116,8 @@ struct DirtRoadTile {
 };
 
 
+// An open end of a dirt road. Tile continues the road. If nothing can be connected to Tile, CapTile
+// is placed instead and ends the road.
 struct DirtRoadNode {
 	DirtRoadNode(void);
 	DirtRoadNode(IsometricTileType road_tile, Cell const & origin, IsometricTileType cap_tile, Cell const & cap_origin, int link_index);
@@ -122,14 +127,14 @@ struct DirtRoadNode {
 	Cell Origin;
 	IsometricTileType CapTile;
 	Cell CapOrigin;
-	int BackLinkIndex;
+	int BackLinkIndex;	// The link to the previous tile, or -1 for the first tile.
 };
 
 
 extern DirtRoadTile DirtRoadTiles[];
 
 
-/// Gaussian (normal) random number generator using the Marsaglia polar form of the Box-Muller transform.
+// Mean 0 and standard deviation 1. Every calculation gives two numbers. Spare is the second one.
 class NormalDistribution
 {
 	public:
@@ -155,12 +160,6 @@ DynamicVectorClass<MapRegionClass *> MapRegionClass::MapRegions;
 DynamicVectorClass<Cell> * TiberiumLayoutCells;
 
 
-/// <summary>
-/// Creates a cleared working record for a map cell.
-/// This routine puts the cell into the state the random map generator expects to find it in
-/// before any region has laid claim to it -- unowned, flat, unforested and with no tile
-/// placed on it yet.
-/// </summary>
 MapRegionClass::CellData::CellData(void) :
 	CellID(0,0),
 	HillHeight(0),
@@ -188,12 +187,6 @@ void Init_Dirt_Roads(void);
 int Dirt_Road_Tile_Index(IsometricTileType ittype);
 
 
-/// <summary>
-/// Fetches a random cell from anywhere on the map.
-/// Slots the generator never filled in are passed over, so the cell handed back is
-/// always a real one.
-/// </summary>
-/// <returns>Returns with the cell picked, chosen uniformly from the mapped cells.</returns>
 Cell MapRegionClass::Pick_Random_Map_Cell(void)
 {
 	int grid_size = MapCellStride * MapCellStride;
@@ -206,13 +199,8 @@ Cell MapRegionClass::Pick_Random_Map_Cell(void)
 
 
 /// <summary>
-/// Fetches a random clear cell from anywhere on the map.
-/// This is the map wide counterpart of Pick_Random_Clear_Cell, for callers that do not
-/// care which region the cell falls in. The search gives up rather than blocking if the
-/// map is congested.
+/// Returns Cell(0, 0) if 200 random cells weren't clear.
 /// </summary>
-/// <returns>Returns with the clear cell found, or Cell(0,0) if the map has none to
-/// spare.</returns>
 Cell MapRegionClass::Pick_Random_Clear_Map_Cell(void)
 {
 	int tries = 0;
@@ -228,12 +216,6 @@ Cell MapRegionClass::Pick_Random_Clear_Map_Cell(void)
 }
 
 
-/// <summary>
-/// Constructs a map region grown from a seed cell.
-/// The region takes its terrain from the seed and joins the generator's list of regions,
-/// which is what the map generator later grows, merges and scores.
-/// </summary>
-/// <param name="cell">The seed cell the region starts out from.</param>
 MapRegionClass::MapRegionClass(Cell cell) :
 	NeighborRegions(0),
 	ID(TotalCount),
@@ -254,20 +236,12 @@ MapRegionClass::MapRegionClass(Cell cell) :
 }
 
 
-/// <summary>
-/// Destructor. Removes this region from the global MapRegions list.
-/// </summary>
 MapRegionClass::~MapRegionClass(void)
 {
 	MapRegions.Delete(this);
 }
 
 
-/// <summary>
-/// Removes every map region the generator has built.
-/// This routine wipes the slate between generation attempts, so that a fresh run starts
-/// with no regions at all and its region numbering back at zero.
-/// </summary>
 void MapRegionClass::Delete_All_Regions(void)
 {
 	MapRegionClass::TotalCount = 0;
@@ -286,57 +260,30 @@ void MapRegionClass::Delete_All_Regions(void)
 }
 
 
-/// <summary>
-/// Determines if the generator may still alter this cell.
-/// </summary>
-/// <returns>bool; Is the cell still unprotected?</returns>
 bool MapRegionClass::CellData::Is_Not_Inviolate(Cell const &cell)
 {
 	return(!MapRegionClass::Get_Cell_Data(cell).Inviolate);
 }
 
 
-/// <summary>
-/// Determines if the cell lies well in from the edge of its region.
-/// The interior flag is what keeps lake seeding off the fringe of the ground it grows on.
-/// </summary>
-/// <returns>bool; Does the cell lie in the interior?</returns>
 bool MapRegionClass::CellData::Is_Interior(Cell const &cell)
 {
 	return(MapRegionClass::Get_Cell_Data(cell).Interior);
 }
 
 
-/// <summary>
-/// Protects a cell from further alteration.
-/// This routine is used to pin down a cell the generator has finished with, so that a
-/// later pass leaves it alone.
-/// </summary>
 void MapRegionClass::CellData::Set_Inviolate(Cell const &cell)
 {
 	MapRegionClass::Get_Cell_Data(cell).Inviolate = true;
 }
 
 
-/// <summary>
-/// Lifts the protection from a cell.
-/// This routine is the counterpart of Set_Inviolate, and hands a pinned down cell back to
-/// the passes that follow.
-/// </summary>
 void MapRegionClass::CellData::Clear_Inviolate(Cell const &cell)
 {
 	MapRegionClass::Get_Cell_Data(cell).Inviolate = false;
 }
 
 
-/// The loop body indexes with the bound `grid_size` rather than the loop variable, so
-/// nothing within the grid is cleared and the write lands one slot past the end of it.
-
-/// <summary>
-/// Lifts the protection from every cell on the map.
-/// This routine is used between generator passes, when cells that an earlier pass pinned
-/// down are meant to become fair game again.
-/// </summary>
 void MapRegionClass::CellData::Clear_Inviolates(void)
 {
 	int grid_size = MapCellStride * MapCellStride;
@@ -346,37 +293,18 @@ void MapRegionClass::CellData::Clear_Inviolates(void)
 }
 
 
-/// <summary>
-/// Fetches the generator's working record for a cell.
-/// Every cell carries one of these records for as long as the random map generator is
-/// running. It is where region ownership, the terrain chances and the protection flag
-/// live, and every other routine here reaches its cell through this one.
-/// </summary>
-/// <returns>Returns with a reference to the cell's working record.</returns>
 MapRegionClass::CellData & MapRegionClass::Get_Cell_Data(Cell const & cell)
 {
 	return(RMGCellData[cell.X + cell.Y * MapCellStride]);
 }
 
 
-/// <summary>
-/// Fetches the generator's working record for a grid slot.
-/// This is the raw index overload, for callers that are already walking the cell data
-/// grid rather than holding a cell.
-/// </summary>
-/// <param name="index">The slot within the cell data grid.</param>
-/// <returns>Returns with a reference to the working record at that slot.</returns>
 MapRegionClass::CellData & MapRegionClass::Get_Cell_Data(int index)
 {
 	return(RMGCellData[index]);
 }
 
 
-/// <summary>
-/// Brings this region's cell tally back in step with the grid.
-/// Regions hand cells back and forth as they grow, merge and split, which leaves the
-/// running count stale. Use this routine to re-establish it.
-/// </summary>
 void MapRegionClass::Recount_Cells(void)
 {
 	CellCount = 0;
@@ -390,10 +318,6 @@ void MapRegionClass::Recount_Cells(void)
 }
 
 
-/// <summary>
-/// Fetches a random cell belonging to this region.
-/// </summary>
-/// <returns>Returns with the cell picked, chosen uniformly from the region's cells.</returns>
 Cell MapRegionClass::Pick_Random_Cell(void)
 {
 	int grid_size = MapCellStride * MapCellStride;
@@ -407,12 +331,8 @@ Cell MapRegionClass::Pick_Random_Cell(void)
 
 
 /// <summary>
-/// Fetches a random clear cell from this region.
-/// This routine is used when the generator needs somewhere unobstructed to place
-/// something. The search gives up rather than blocking if the region is congested.
+/// Returns Cell(0, 0) if 200 random cells weren't clear.
 /// </summary>
-/// <returns>Returns with the clear cell found, or Cell(0,0) if the region has none to
-/// spare.</returns>
 Cell MapRegionClass::Pick_Random_Clear_Cell(void)
 {
 	int tries = 0;
@@ -428,16 +348,7 @@ Cell MapRegionClass::Pick_Random_Clear_Cell(void)
 }
 
 
-/// The candidate is assigned through a reference bound to grid entry 0, so the search
-/// scribbles over that entry as it runs and the cell handed back is read from it.
-
-/// <summary>
-/// Fetches a random clear cell from the interior of this region.
-/// This routine is used where the generator must keep well away from the region's edges.
-/// The search gives up rather than blocking if the interior is congested.
-/// </summary>
-/// <returns>Returns with the clear interior cell found, or Cell(0,0) if the region has
-/// none to spare.</returns>
+// Unused.
 Cell MapRegionClass::Pick_Random_Clear_Interior_Cell(void)
 {
 	MapRegionClass::CellData & data = RMGCellData[0];
@@ -459,14 +370,9 @@ Cell MapRegionClass::Pick_Random_Clear_Interior_Cell(void)
 
 
 /// <summary>
-/// Fetches a random clear cell lying within a movement zone.
-/// This routine is used when the generator needs somewhere unobstructed that is also
-/// reachable -- a starting point, or anything that would be useless marooned. The search
-/// gives up rather than blocking if nothing suitable turns up.
+/// Returns Cell(0, 0) if no cell was found.
 /// </summary>
-/// <param name="zone">The movement zone the cell must lie within.</param>
-/// <param name="region_id">The region the cell must belong to, or -1 to accept any region.</param>
-/// <returns>Returns with the cell found, or Cell(0,0) if the zone has none to spare.</returns>
+/// <param name="region_id">-1 for any region.</param>
 Cell MapRegionClass::Pick_Random_Clear_Cell_In_Zone(int zone, int region_id)
 {
 	MapRegionClass::CellData & data = RMGCellData[0];
@@ -490,12 +396,7 @@ Cell MapRegionClass::Pick_Random_Clear_Cell_In_Zone(int zone, int region_id)
 }
 
 
-/// <summary>
-/// Clears the spread markers on every cell, back to -1.
-/// Every routine that spreads out from a seed cell stamps its own id here to remember which
-/// cells it has already reached. This routine wipes the grid clean for the next one.
-/// Note that Clear_Cell_Data_Spreads clears to zero rather than to -1.
-/// </summary>
+// Sets -1, but MapGeneratorClass::Clear_Cell_Data_Spreads sets 0.
 void MapRegionClass::CellData::Reset_Spreads(bool)
 {
 	int grid_size = MapCellStride * MapCellStride;
@@ -505,18 +406,7 @@ void MapRegionClass::CellData::Reset_Spreads(bool)
 }
 
 
-/// <summary>
-/// Scores a step against a preferred direction.
-/// This routine is used to steer the wandering boundary that Split_Region grows. A dash
-/// of randomness is mixed into the score so that the boundary does not come out looking
-/// ruler-drawn.
-/// </summary>
-/// <param name="cell1">The cell the step starts from.</param>
-/// <param name="cell2">The cell the step ends at.</param>
-/// <param name="ref_angle">The preferred direction, in radians.</param>
-/// <returns>Returns with the score. It rises with both the length of the step and how
-/// far the step strays from the preferred direction, so the lowest-scoring step is the
-/// one that suits best.</returns>
+// The cell with the lowest score is used first. ref_angle is in radians and counterclockwise.
 double MapRegionClass::Get_Angle_Score(const Cell & cell1, const Cell & cell2, double ref_angle)
 {
 	static const double _angle_weight = 1.5;
@@ -545,15 +435,9 @@ double MapRegionClass::Get_Angle_Score(const Cell & cell1, const Cell & cell2, d
 
 
 /// <summary>
-/// Creates a region grown out from a seed cell.
-/// This routine gathers up every cell reachable from the seed that shares its height and
-/// its wet or dry character, and makes a region of them. A dry patch too small to be
-/// worth keeping is dissolved into its surroundings instead of becoming a region, and
-/// the ground under it is flattened to match.
+/// The region has all connected cells at the same height, either land or water. Returns NULL if it
+/// had less than 75 cells of land and was merged into a neighbor.
 /// </summary>
-/// <param name="cptr">The cell to grow the region out from.</param>
-/// <returns>Returns with the region created. NULL is returned when the patch was
-/// dissolved rather than kept.</returns>
 MapRegionClass *MapRegionClass::Create_Region_From_Cell(CellClass *cptr)
 {
 	int i;
@@ -567,6 +451,7 @@ MapRegionClass *MapRegionClass::Create_Region_From_Cell(CellClass *cptr)
 	int cell_height = cptr->Height;
 	int processed_count = 0;
 
+	// Find the connected cells.
 	while (cells.Count()) {
 		Cell cell = cells[cells.Count() - 1];
 		cells.Delete_Index(cells.Count() - 1);
@@ -594,6 +479,7 @@ MapRegionClass *MapRegionClass::Create_Region_From_Cell(CellClass *cptr)
 		processed_count++;
 	}
 
+	// Merge a small region into a neighbor.
 	if (processed_count < 75 && !has_water) {
 		bool reset_done = false;
 
@@ -662,6 +548,7 @@ MapRegionClass *MapRegionClass::Create_Region_From_Cell(CellClass *cptr)
 		}
 	}
 
+	// Create the region.
 	MapRegionClass * region = new MapRegionClass(cptr->Fetch_CellID());
 	region->CellHeight = cell_height;
 	region->ContainsWater = has_water;
@@ -671,11 +558,6 @@ MapRegionClass *MapRegionClass::Create_Region_From_Cell(CellClass *cptr)
 }
 
 
-/// <summary>
-/// Discards every region on the map.
-/// This routine strips the region assignments out of the generator's cell grid and
-/// destroys the regions themselves. Use it before rebuilding the regions from scratch.
-/// </summary>
 void MapRegionClass::Destroy_Cell_Regions(void)
 {
 	if (RMGCellData != NULL) {
@@ -697,11 +579,6 @@ void MapRegionClass::Destroy_Cell_Regions(void)
 }
 
 
-/// <summary>
-/// Creates a region for every stretch of water.
-/// This routine is run ahead of the land pass so that water and swamp are gathered up
-/// first, leaving Create_Land_Regions to mop up whatever is left over.
-/// </summary>
 void MapRegionClass::Create_Water_Regions(void)
 {
 	int grid_size = MapCellStride * MapCellStride;
@@ -718,12 +595,6 @@ void MapRegionClass::Create_Water_Regions(void)
 }
 
 
-/// <summary>
-/// Creates regions out of the remaining land cells.
-/// This routine is the companion to Create_Water_Regions and is run after it, so that
-/// every cell the water pass left over ends up belonging to some region of land.
-/// </summary>
-/// <param name="unsplittable">Should the regions created be exempt from later splitting?</param>
 void MapRegionClass::Create_Land_Regions(bool unsplittable)
 {
 	int grid_size = MapCellStride * MapCellStride;
@@ -740,12 +611,6 @@ void MapRegionClass::Create_Land_Regions(bool unsplittable)
 }
 
 
-/// <summary>
-/// Assigns a cell to a region.
-/// This routine quietly does nothing when the generator's cell grid has not been
-/// allocated.
-/// </summary>
-/// <param name="region_id">The region id to store.</param>
 void MapRegionClass::CellData::Set_Region(Cell const &cell, int region_id)
 {
 	if (RMGCellData != NULL) {
@@ -755,11 +620,6 @@ void MapRegionClass::CellData::Set_Region(Cell const &cell, int region_id)
 }
 
 
-/// <summary>
-/// Fetches the region that a cell belongs to.
-/// </summary>
-/// <returns>Returns with the cell's region id. -1 is returned if the generator's cell
-/// grid has not been allocated.</returns>
 int MapRegionClass::CellData::Get_Region(Cell const &cell)
 {
 	if (RMGCellData == NULL) {
@@ -769,37 +629,18 @@ int MapRegionClass::CellData::Get_Region(Cell const &cell)
 }
 
 
-/// <summary>
-/// Marks a cell as reached by the spread currently running.
-/// </summary>
-/// <param name="cell">The cell to mark.</param>
-/// <param name="patch_id">The id the spreading routine knows itself by.</param>
 void MapRegionClass::CellData::Set_Spread(Cell const &cell, int patch_id)
 {
 	MapRegionClass::Get_Cell_Data(cell).SpreadID = patch_id;
 }
 
 
-/// <summary>
-/// Fetches the spread marker for a cell.
-/// A spreading routine tests this against its own id to tell whether it has already been over
-/// the cell, so that it cannot double back on itself.
-/// </summary>
-/// <returns>Returns with the id of the spread that last reached the cell.</returns>
 int MapRegionClass::CellData::Get_Spread(Cell const &cell)
 {
 	return(MapRegionClass::Get_Cell_Data(cell).SpreadID);
 }
 
 
-/// <summary>
-/// Wipes this region's cells back to bare ground.
-/// This routine hands every cell of the region over to another region and flattens the
-/// tile underneath it, optionally setting a new height as it goes. Use it when a region
-/// is being dissolved or merged away.
-/// </summary>
-/// <param name="new_id">The region the freed cells are handed to.</param>
-/// <param name="cell_height">Height to set on each cell, or -1 to leave heights alone.</param>
 void MapRegionClass::Clear_Cells(int new_id, int cell_height)
 {
 	int grid_size = MapCellStride * MapCellStride;
@@ -821,14 +662,6 @@ void MapRegionClass::Clear_Cells(int new_id, int cell_height)
 }
 
 
-/// <summary>
-/// Hands this region's outer cells over to another region.
-/// This routine peels the region inward, a ring at a time, stamping every cell it takes
-/// with the region id given. It is used both to shave a region back and, with a scratch
-/// id, to work out how far in from the border a cell lies.
-/// </summary>
-/// <param name="rings">How many rings deep to peel.</param>
-/// <param name="region_id">The region id stamped onto each cell taken.</param>
 void MapRegionClass::Reassign_Border_Cells(int rings, unsigned int region_id)
 {
 	DynamicVectorClass<Cell> * cells = Build_Border_Cell_List();
@@ -874,13 +707,8 @@ void MapRegionClass::Reassign_Border_Cells(int rings, unsigned int region_id)
 
 
 /// <summary>
-/// Fetches the cells along this region's edge.
-/// This routine sweeps the whole map looking for cells of this region that touch some
-/// other region. Build_Border_Cell_List2 does the same job from the region's own cell
-/// list and is the cheaper of the two when that list can be trusted.
+/// Delete the result.
 /// </summary>
-/// <returns>Returns with a newly allocated vector of the region's edge cells. The caller
-/// owns it and must delete it.</returns>
 DynamicVectorClass<Cell> *MapRegionClass::Build_Border_Cell_List(void)
 {
 	DynamicVectorClass<Cell> *cells = new DynamicVectorClass<Cell>;
@@ -914,10 +742,6 @@ DynamicVectorClass<Cell> *MapRegionClass::Build_Border_Cell_List(void)
 }
 
 
-/// <summary>
-/// Raises or lowers every cell in this region.
-/// </summary>
-/// <param name="cell_height">The signed amount to add to each cell's height.</param>
 void MapRegionClass::Increase_Height(char cell_height)
 {
 	Map.Reset_Iterator();
@@ -933,14 +757,8 @@ void MapRegionClass::Increase_Height(char cell_height)
 
 
 /// <summary>
-/// Splits this region into two smaller regions.
-/// This routine is how the generator turns a large flat expanse into varied ground. A
-/// wandering boundary is grown out from a random cell until it has taken a fair share of
-/// the region, and each half then becomes a region in its own right, one of them at a
-/// new height. Fragments too small to stand on their own are folded into the largest
-/// neighbor instead. A region marked unsplittable is left well alone.
+/// Replaces this region with smaller ones. If this returns true, delete the region.
 /// </summary>
-/// <returns>bool; Was the region split?</returns>
 bool MapRegionClass::Split_Region(void)
 {
 	int i, j;
@@ -956,6 +774,8 @@ bool MapRegionClass::Split_Region(void)
 	CellData::Reset_Spreads(false);
 
 	int spread_count = 0;
+	// Select an eighth to a third of the cells, in a random direction. The region is -3 for them
+	// and -2 for the others.
 	for (i = Cells.Count() - 1; i >= 0; i--) {
 		MapRegionClass::Get_Cell_Data(Cells[i]).RegionID = -2;
 	}
@@ -1012,6 +832,7 @@ bool MapRegionClass::Split_Region(void)
 	}
 
 
+	// Create a region for every connected group of cells.
 	DynamicVectorClass<MapRegionClass *> new_regions;
 	for (i = Cells.Count() - 1; i >= 0; i--) {
 		Cell cell = Cells[i];
@@ -1050,6 +871,7 @@ bool MapRegionClass::Split_Region(void)
 		}
 	}
 
+	// Find the neighbors of each new region.
 	for (i = new_regions.Count() - 1; i >= 0; i--) {
 		MapRegionClass * region = new_regions[i];
 		if (region->Discardable) {
@@ -1115,6 +937,7 @@ bool MapRegionClass::Split_Region(void)
 			}
 		}
 
+		// Find the heights that differ by one cliff from the neighbors. A cliff has 4 levels.
 		DynamicVectorClass<int> heights;
 		int diff = max_height - min_height;
 		if (diff != 0) {
@@ -1137,6 +960,7 @@ bool MapRegionClass::Split_Region(void)
 
 		delete[] adjacent;
 
+		// Change the height, or merge a small region into its largest neighbor.
 		if (region->CellCount > 100) {
 			int old_height = region->CellHeight;
 			unsigned int max_index = (unsigned int)heights.Count() - 1;
@@ -1190,13 +1014,8 @@ bool MapRegionClass::Split_Region(void)
 
 
 /// <summary>
-/// Fetches the cells along this region's edge.
-/// This routine works from the region's own cell list rather than sweeping the whole
-/// map, so it is the cheaper of the two border builders. Use it whenever that list can
-/// be trusted to be current.
+/// Only works if Cells is filled. Delete the result.
 /// </summary>
-/// <returns>Returns with a newly allocated vector of the region's edge cells. The caller
-/// owns it and must delete it.</returns>
 DynamicVectorClass<Cell> *MapRegionClass::Build_Border_Cell_List2(void)
 {
 	DynamicVectorClass<Cell> *cells = new DynamicVectorClass<Cell>;
@@ -1225,13 +1044,9 @@ DynamicVectorClass<Cell> *MapRegionClass::Build_Border_Cell_List2(void)
 
 
 /// <summary>
-/// Grows this region outward into unclaimed ground.
-/// This routine takes clear, unowned cells that lie at the region's own height, working
-/// outward a ring at a time. Running into ground owned by another region abandons the
-/// whole attempt, so a caller may use this to find out whether there is room to grow.
+/// Returns false if another region is in the way. The cells that were added until then stay in this
+/// region.
 /// </summary>
-/// <param name="rings">How far out to grow, in rings.</param>
-/// <returns>bool; Did the region grow without running into a neighbor?</returns>
 bool MapRegionClass::Grow(int rings)
 {
 	DynamicVectorClass<Cell> * cells = Build_Border_Cell_List();
@@ -1270,12 +1085,6 @@ bool MapRegionClass::Grow(int rings)
 }
 
 
-/// <summary>
-/// Claims every expandable cell this region can reach.
-/// This routine spreads out from the region's border through ground that is still
-/// unowned and marked as expandable, taking all of it for this region.
-/// </summary>
-/// <returns>bool; Always true.</returns>
 bool MapRegionClass::Claim_Expandable_Cells(void)
 {
 	int i;
@@ -1314,11 +1123,8 @@ bool MapRegionClass::Claim_Expandable_Cells(void)
 
 
 /// <summary>
-/// Breaks the map's oversized regions down into smaller ones.
-/// This routine first brings every region's cell list and bounding rectangle back in
-/// step with the cell grid, then keeps splitting any dry region larger than the map's
-/// cliff setting allows until nothing oversized is left. Regions small enough to keep
-/// are marked unsplittable so that they are not picked over again.
+/// Splits large land regions into smaller ones at different heights. Despite the name, this isn't
+/// used for the ice of the tundra.
 /// </summary>
 void MapRegionClass::Make_Ice_Regions(void)
 {
@@ -1329,6 +1135,7 @@ void MapRegionClass::Make_Ice_Regions(void)
 		MapRegionClass::MapRegions[i]->RegionBounds = Rect(9999, 9999, 0, 0);
 	}
 
+	// Fill Cells of all regions.
 	int grid_size = MapCellStride * MapCellStride;
 	for (i = grid_size - 1; i >= 0; i--) {
 		CellData & data = MapRegionClass::Get_Cell_Data(i);
@@ -1372,6 +1179,7 @@ void MapRegionClass::Make_Ice_Regions(void)
 		}
 	}
 
+	// Split the regions until they are small enough.
 	double size_limit = ((double)RandomMapGen.SeedData.Cliffs * 0.005 + 0.05) * (double)(int)RandomMapGen.LocalWidth * (double)(int)RandomMapGen.LocalHeight;
 	int limit = (int)(size_limit + size_limit);
 
@@ -1400,11 +1208,7 @@ void MapRegionClass::Make_Ice_Regions(void)
 }
 
 
-/// <summary>
-/// Marks the cells lying deep inside this region.
-/// This routine flags every cell of the region that sits well in from its border,
-/// leaving the fringe unmarked. The region itself is left owning all of its cells.
-/// </summary>
+// Unused.
 void MapRegionClass::Mark_Interior_Cells(void)
 {
 	int grid_size = MapCellStride * MapCellStride;
@@ -1425,13 +1229,6 @@ void MapRegionClass::Mark_Interior_Cells(void)
 }
 
 
-/// <summary>
-/// Divides the finished terrain up into regions.
-/// This routine is the top level of the region pass. The height regions are expanded,
-/// the map is carved up afresh, and every region then works out which regions it borders
-/// and connects itself to them with bridges and ramps.
-/// </summary>
-/// <returns>bool; Always true.</returns>
 bool MapRegionClass::Make_Regions(void)
 {
 	bool success = RandomMapGen.Expand_All_High_Ground();
@@ -1454,12 +1251,6 @@ bool MapRegionClass::Make_Regions(void)
 }
 
 
-/// <summary>
-/// Builds the list of regions bordering this one.
-/// This routine is called by Make_Regions before any connections are laid out, since
-/// deciding where a bridge or a ramp should go means knowing which regions touch. The
-/// region's cell tally is brought back up to date on the way through.
-/// </summary>
 void MapRegionClass::Build_Neighbor_Regions(void)
 {
 	NeighborRegions = new DynamicVectorClass<int>;
@@ -1495,16 +1286,6 @@ void MapRegionClass::Build_Neighbor_Regions(void)
 }
 
 
-/// <summary>
-/// Connects two regions with a bridge over the water.
-/// This routine is used when a stretch of water separates two pieces of land. It hunts
-/// for a straight span whose ends land in the two regions given, lays a low bridge and
-/// its approach roads along it, and drops a repair hut at either end. The search gives
-/// up rather than blocking if the water proves too awkward to cross.
-/// </summary>
-/// <param name="region1">First region to connect.</param>
-/// <param name="region2">Second region to connect.</param>
-/// <returns>bool; Was a bridge placed?</returns>
 bool MapRegionClass::Connect_Regions_With_Bridge(MapRegionClass * region1, MapRegionClass * region2)
 {
 	int id1 = region1->ID;
@@ -1528,6 +1309,8 @@ bool MapRegionClass::Connect_Regions_With_Bridge(MapRegionClass * region1, MapRe
 		bool allow_rect3 = true;
 		bool allow_rect1 = true;
 
+		// Look for land to the north and south of a random cell. The road on both sides needs 3
+		// more cells.
 		while (!MapGeneratorClass::Can_Place_Paved_Road(rect1, false, false)) {
 			Cell cell1;
 			Cell cell2;
@@ -1572,6 +1355,7 @@ bool MapRegionClass::Connect_Regions_With_Bridge(MapRegionClass * region1, MapRe
 			}
 		}
 
+		// Do the same to the west and east.
 		while (!MapGeneratorClass::Can_Place_Paved_Road(rect3, false, false)) {
 			Cell cell1;
 			Cell cell2;
@@ -1616,6 +1400,7 @@ bool MapRegionClass::Connect_Regions_With_Bridge(MapRegionClass * region1, MapRe
 			}
 		}
 
+		// Check which regions were found. If both directions are possible, use the shorter one.
 		int len1 = 999;
 		int len2 = 999;
 		int region_a = -1;
@@ -1665,6 +1450,7 @@ bool MapRegionClass::Connect_Regions_With_Bridge(MapRegionClass * region1, MapRe
 			}
 		}
 
+		// The more often this failed, the longer the bridge can be.
 		Rect bridge(0, 0, 0, 0);
 		int max_len = tries / 25 + 8;
 
@@ -1677,6 +1463,7 @@ bool MapRegionClass::Connect_Regions_With_Bridge(MapRegionClass * region1, MapRe
 		if (bridge.Is_Valid()) {
 			if (allow_rect3) {
 				if (Is_Bridge_Allowed(bridge)) {
+					// Place a bridge from west to east, with a road at each end.
 					for (int y = bridge.Y; y < bridge.Y + bridge.Height; y++) {
 						for (int x = bridge.X; x < bridge.X + bridge.Width; x++) {
 							if (x == bridge.X) {
@@ -1713,6 +1500,7 @@ bool MapRegionClass::Connect_Regions_With_Bridge(MapRegionClass * region1, MapRe
 					result = true;
 				}
 			} else if (bridge.Height > 0 && allow_rect1 && Is_Bridge_Allowed(bridge)) {
+				// Do the same for a bridge from north to south.
 				for (int y = bridge.Y; y < bridge.Y + bridge.Height; y++) {
 					for (int x = bridge.X; x < bridge.X + bridge.Width; x++) {
 						if (y == bridge.Y) {
@@ -1756,14 +1544,6 @@ bool MapRegionClass::Connect_Regions_With_Bridge(MapRegionClass * region1, MapRe
 }
 
 
-/// <summary>
-/// Determines if a bridge may be built here.
-/// This routine is used by the bridge layer to vet a candidate span before committing to
-/// it. The ground must lie on the map, and be unobstructed, level, and either clear or
-/// water throughout.
-/// </summary>
-/// <param name="rect">The candidate bridge footprint.</param>
-/// <returns>bool; May the bridge be built?</returns>
 bool MapRegionClass::Is_Bridge_Allowed(Rect const & rect) const
 {
 	int height = Map[Cell(rect.X, rect.Y)].Height;
@@ -1792,13 +1572,6 @@ bool MapRegionClass::Is_Bridge_Allowed(Rect const & rect) const
 }
 
 
-/// <summary>
-/// Places a repair hut at the end of a bridge.
-/// This routine hunts within the given area for somewhere the hut will actually fit and
-/// builds it there for the neutral house. Only the one hut is placed.
-/// </summary>
-/// <param name="rect">The area to search for a buildable cell.</param>
-/// <returns>bool; Was a hut placed?</returns>
 bool MapRegionClass::Place_Bridge_Hut(Rect const & rect) const
 {
 	for (int y = rect.Y; y < rect.Y + rect.Height + 1; y++) {
@@ -1817,14 +1590,6 @@ bool MapRegionClass::Place_Bridge_Hut(Rect const & rect) const
 }
 
 
-/// <summary>
-/// Creates the connections from this region to its neighbors.
-/// This routine is called once per region by Make_Regions. A water region spans itself
-/// with bridges to link the dry land on either side; dry land instead carves ramps down
-/// to each lower neighbor, as many of them as the map's accessibility setting will bear.
-/// A region that ends up with nothing joining it to its neighbors is flagged as
-/// unconnected.
-/// </summary>
 void MapRegionClass::Make_Region_Connections(void)
 {
 	if (ContainsWater) {
@@ -1850,6 +1615,7 @@ void MapRegionClass::Make_Region_Connections(void)
 
 				int tries = 0;
 
+				// id1 is the higher region. The ramps are built from there.
 				int id1 = region->CellHeight > CellHeight ? region->ID : ID;
 				int id2 = region->CellHeight > CellHeight ? ID : region->ID;
 
@@ -1875,17 +1641,10 @@ void MapRegionClass::Make_Region_Connections(void)
 
 
 /// <summary>
-/// Carves a ramp joining this region to a lower neighbor.
-/// This routine is called by the region connector for each candidate cell along the
-/// boundary. It looks at which way the region continues around the cell, picks the ramp
-/// orientation that suits -- corner ramps first, then the straight ones -- and hands the
-/// digging to the matching builder. A caller that has run out of patience may ask for
-/// the fallback, which tries the four straight ramps at default endpoints instead.
+/// Call this for the higher region, with a cell at its border.
 /// </summary>
-/// <param name="cell">The cell around which to attempt the ramp.</param>
-/// <param name="region_id">The region on the far side of the height change.</param>
-/// <param name="allow_fallback">Should default ramp placements be tried if nothing suits?</param>
-/// <returns>bool; Was a ramp carved?</returns>
+/// <param name="allow_fallback">If no ramp fits the border, try a straight ramp in any
+/// direction.</param>
 bool MapRegionClass::Connect_Regions_With_Ramp(Cell const & cell, int region_id, bool allow_fallback)
 {
 	bool valid = true;
@@ -1904,10 +1663,7 @@ bool MapRegionClass::Connect_Regions_With_Ramp(Cell const & cell, int region_id,
 		Cell c1;
 		Cell c2;
 
-		/*
-		 * Try each of the four corner ramp orientations that matches the
-		 * neighbor mask, then the four straight ramp orientations.
-		 */
+		// Try the corners first.
 		if ((mask & (MG_FACINGF_N | MG_FACINGF_E)) == (MG_FACINGF_N | MG_FACINGF_E)
 			&& (mask & (MG_FACINGF_S | MG_FACINGF_SW | MG_FACINGF_W)) == 0) {
 			c1.X = cell.X - 1;
@@ -1968,6 +1724,7 @@ bool MapRegionClass::Connect_Regions_With_Ramp(Cell const & cell, int region_id,
 			result = Build_Corner_Ramp_NE(c1, c2, region_id);
 		}
 
+		// Then try the straight ramps.
 		if (!result && (mask & (MG_FACINGF_SW | MG_FACINGF_W | MG_FACINGF_NW)) == 0
 			&& (mask & (MG_FACINGF_N | MG_FACINGF_S)) != 0) {
 			c1.X = cell.X - 1;
@@ -2052,10 +1809,6 @@ bool MapRegionClass::Connect_Regions_With_Ramp(Cell const & cell, int region_id,
 			result = Build_South_Ramp(c1, c2, region_id);
 		}
 
-		/*
-		 * If nothing fit the mask, optionally force a default straight ramp
-		 * in whatever direction isn't blocked by a diagonal neighbor.
-		 */
 		if (allow_fallback) {
 			if (!result) {
 
@@ -2082,17 +1835,7 @@ bool MapRegionClass::Connect_Regions_With_Ramp(Cell const & cell, int region_id,
 }
 
 
-/// <summary>
-/// Determines which way this region continues around a cell.
-/// This routine samples the eight patches of ground surrounding the cell and reports
-/// which of them still belong to this region. Connect_Regions_With_Ramp uses the answer
-/// to pick a ramp orientation, and the site is refused outright when the ground under
-/// the cell itself is barely part of the region at all.
-/// </summary>
-/// <param name="cell">The cell at the center of the area to sample.</param>
-/// <param name="valid">Cleared when the site is unsuitable for a ramp.</param>
-/// <returns>Returns with a mask of the facings in which the region continues, or zero
-/// if the site was refused.</returns>
+// Sets a bit if at least 6 cells of the 5x5 block in that direction are in this region.
 unsigned MapRegionClass::Build_Neighbor_Region_Mask(Cell const & cell, bool & valid, int unknown)
 {
 	Cell c = (cell - Cell(2, 2));
@@ -2109,8 +1852,6 @@ unsigned MapRegionClass::Build_Neighbor_Region_Mask(Cell const & cell, bool & va
 		for (int x = 0; x < 3; x++) {
 			if (y != 1 || x != 1) {
 				if (MapGeneratorClass::Region_Cell_Count_At_Least(Rect(ox + 5 * (x - 1), oy + 5 * (y - 1), 5, 5), ID, unknown, 6)) {
-					/// One bit per neighboring direction, clockwise from the northeast, laid out
-					/// as a 3x3 grid so that it can be indexed by the offsets of the scan below.
 					static int _facing_bits[3][3] = {
 						MG_FACINGF_NW, MG_FACINGF_N, MG_FACINGF_NE,
 						MG_FACINGF_W, 0, MG_FACINGF_E,
@@ -2126,31 +1867,15 @@ unsigned MapRegionClass::Build_Neighbor_Region_Mask(Cell const & cell, bool & va
 }
 
 
-/// <summary>
-/// Carves a south-facing transition ramp between two cells.
-/// This routine cuts one of the four straight ramps the region connector uses to join
-/// ground at differing heights. The ramp runs west to east with the low ground lying to
-/// the south of it. The east, north and west builders are this same routine turned a
-/// quarter at a time.
-/// </summary>
-/// <param name="cell1">Left endpoint of the ramp.</param>
-/// <param name="cell2">Right endpoint of the ramp.</param>
-/// <param name="region_id">The region whose height the leveled ground adopts.</param>
-/// <returns>bool; Was the ramp carved?</returns>
+// The straight ramps lead down from this region to region_id. cell1 and cell2 are the two ends of
+// the ramp. If one of them is farther forward, a part of the ramp is diagonal.
 bool MapRegionClass::Build_South_Ramp(Cell const & cell1, Cell const & cell2, int region_id)
 {
-	/*
-	 * Compute a bounding rect around the ramp area and validate it.
-	 */
 	Rect rect(cell1.X - 5, std::min(cell1.Y, cell2.Y) - 3, cell2.X - cell1.X + 9, std::max(cell1.Y, cell2.Y) - std::min(cell1.Y, cell2.Y) + 11);
 	if (!Is_Ramp_Area_Clear(rect, region_id)) {
 		return(false);
 	}
 
-	/*
-	 * The ramp body drifts sideways as it runs; reject if the drift is too
-	 * large to fit within the horizontal span.
-	 */
 	int dy = cell2.Y - cell1.Y;
 	int abs_dy = abs(dy);
 	int dx = cell2.X - cell1.X;
@@ -2160,29 +1885,19 @@ bool MapRegionClass::Build_South_Ramp(Cell const & cell1, Cell const & cell2, in
 
 	int half = (dx + 1) / 2 + 3;
 
-	/*
-	 * Level the left and right halves on either side of the ramp, the far
-	 * side to the target region's height and the near side to ours.
-	 */
+	// Prepare the ground: region_id at the bottom of the ramp, this region at the top.
 	Flatten_Area(Rect(rect.X, cell1.Y + 1, half + 2, rect.Height - cell1.Y + rect.Y + 1), region_id);
 	Flatten_Area(Rect(cell2.X - (dx + 1) / 2, cell2.Y + 1, half + 2, rect.Height - cell2.Y + rect.Y + 1), region_id);
 	Flatten_Area(Rect(rect.X + 4, rect.Y + 2, half - 2, cell1.Y - rect.Y - 1));
 	Flatten_Area(Rect(cell2.X - half + 2, rect.Y + 2, half - 1, cell2.Y - rect.Y - 1));
 
-	/*
-	 * Place the two slope set pieces at the ramp ends.
-	 */
 	MapGeneratorClass::Place_Tile(IsometricTileTypeClass::SlopeSetPieces, cell1, region_id, CellHeight);
 	MapGeneratorClass::Place_Tile((IsometricTileType)(IsometricTileTypeClass::SlopeSetPieces + 1), cell2 - Cell(2, 0), region_id, CellHeight);
 
-	/*
-	 * Carve the diagonal jog that absorbs the vertical drift between the two
-	 * endpoints. A random pick decides whether the jog sits at the near or the
-	 * far end of the ramp; the straight remainder is offset accordingly.
-	 */
 	Cell cell;
 	Cell tail(0, 0);
 
+	// Place the diagonal part next to cell1 or next to cell2.
 	if (dy != 0) {
 		int rsel = Pick_Random_UInt(0, 1);
 
@@ -2203,6 +1918,7 @@ bool MapRegionClass::Build_South_Ramp(Cell const & cell1, Cell const & cell2, in
 			int backward = 0;
 			do {
 				static int _heights[] = {3, 2, 1, 0, 0};
+				// RampType, from the top to the bottom of the ramp. The first 5 are for dy < 0.
 				static int _ramps[] = {11, 15, 15, 15, 7, 12, 16, 16, 16, 8};
 
 				for (int row = 0; row < 5; row++) {
@@ -2228,9 +1944,7 @@ bool MapRegionClass::Build_South_Ramp(Cell const & cell1, Cell const & cell2, in
 		}
 	}
 
-	/*
-	 * Extend the straight ramp over whatever horizontal span the jog didn't use.
-	 */
+	// Place the straight part.
 	for (int x = 0; x < cell2.X - cell1.X - abs_dy - 5; x++) {
 		for (int i = 0; i < 4; i++) {
 			cell = Cell(cell1.X + 3, cell1.Y) + Cell(x, i) + tail;
@@ -2247,21 +1961,8 @@ bool MapRegionClass::Build_South_Ramp(Cell const & cell1, Cell const & cell2, in
 }
 
 
-/// <summary>
-/// Carves an east-facing transition ramp between two cells.
-/// This routine cuts one of the four straight ramps the region connector uses to join
-/// ground at differing heights. The ramp runs south to north with the low ground lying
-/// to the east of it. See Build_South_Ramp for the rest of the family.
-/// </summary>
-/// <param name="cell1">Bottom endpoint of the ramp.</param>
-/// <param name="cell2">Top endpoint of the ramp.</param>
-/// <param name="region_id">The region whose height the leveled ground adopts.</param>
-/// <returns>bool; Was the ramp carved?</returns>
 bool MapRegionClass::Build_East_Ramp(Cell const & cell1, Cell const & cell2, int region_id)
 {
-	/*
-	 * Compute a bounding rect around the ramp area and validate it.
-	 */
 	int x_max = std::max(cell1.X, cell2.X);
 	int x_min = std::min(cell1.X, cell2.X);
 
@@ -2275,10 +1976,6 @@ bool MapRegionClass::Build_East_Ramp(Cell const & cell1, Cell const & cell2, int
 		return(false);
 	}
 
-	/*
-	 * The ramp body drifts sideways as it runs; reject if the drift is too
-	 * large to fit within the vertical span.
-	 */
 	int dx = cell2.X - cell1.X;
 	int dy = cell1.Y - cell2.Y;
 	int abs_dx = abs(dx);
@@ -2288,26 +1985,14 @@ bool MapRegionClass::Build_East_Ramp(Cell const & cell1, Cell const & cell2, int
 
 	int half = (dy + 1) / 2 + 2;
 
-	/*
-	 * Level the top and bottom halves on either side of the ramp, the far
-	 * side to the target region's height and the near side to ours.
-	 */
 	Flatten_Area(Rect(cell1.X + 1, cell1.Y - (dy + 1) / 2, 7, half + 3), region_id);
 	Flatten_Area(Rect(cell2.X + 1, rect.Y, 7, half + 2), region_id);
 	Flatten_Area(Rect(rect.X + 2, cell1.Y - (dy + 1) / 2, cell1.X - rect.X - 1, (dy + 1) / 2 + 1));
 	Flatten_Area(Rect(rect.X + 2, cell2.Y, cell2.X - rect.X - 1, (dy + 1) / 2));
 
-	/*
-	 * Place the two slope set pieces at the ramp ends.
-	 */
 	MapGeneratorClass::Place_Tile((IsometricTileType)(IsometricTileTypeClass::SlopeSetPieces + 2), cell1 - Cell(0, 2), region_id, CellHeight);
 	MapGeneratorClass::Place_Tile((IsometricTileType)(IsometricTileTypeClass::SlopeSetPieces + 3), cell2, region_id, CellHeight);
 
-	/*
-	 * Carve the diagonal jog that absorbs the horizontal drift between the two
-	 * endpoints. A random pick decides whether the jog sits at the near or the
-	 * far end of the ramp; the straight remainder is offset accordingly.
-	 */
 	Cell cell;
 	Cell tail(0, 0);
 
@@ -2354,9 +2039,6 @@ bool MapRegionClass::Build_East_Ramp(Cell const & cell1, Cell const & cell2, int
 		}
 	}
 
-	/*
-	 * Extend the straight ramp over whatever vertical span the jog didn't use.
-	 */
 	for (int y = 0; y < cell1.Y - cell2.Y - abs_dx - 5; y++) {
 		for (int i = 0; i < 4; i++) {
 			cell = Cell(cell1.X, cell1.Y - 3) + Cell(i, -y) + tail;
@@ -2373,30 +2055,13 @@ bool MapRegionClass::Build_East_Ramp(Cell const & cell1, Cell const & cell2, int
 }
 
 
-/// <summary>
-/// Carves a north-facing transition ramp between two cells.
-/// This routine cuts one of the four straight ramps the region connector uses to join
-/// ground at differing heights. The ramp runs east to west with the low ground lying to
-/// the north of it. See Build_South_Ramp for the rest of the family.
-/// </summary>
-/// <param name="cell1">East endpoint of the ramp.</param>
-/// <param name="cell2">West endpoint of the ramp.</param>
-/// <param name="region_id">The region whose height the leveled ground adopts.</param>
-/// <returns>bool; Was the ramp carved?</returns>
 bool MapRegionClass::Build_North_Ramp(Cell const & cell1, Cell const & cell2, int region_id)
 {
-	/*
-	 * Compute a bounding rect around the ramp area and validate it.
-	 */
 	Rect rect(cell2.X - 4, std::min(cell1.Y, cell2.Y) - 7, cell1.X - cell2.X + 8, std::max(cell1.Y, cell2.Y) - std::min(cell1.Y, cell2.Y) + 11);
 	if (!Is_Ramp_Area_Clear(rect, region_id)) {
 		return(false);
 	}
 
-	/*
-	 * The ramp body drifts sideways as it runs; reject if the drift is too
-	 * large to fit within the horizontal span.
-	 */
 	int dy = cell2.Y - cell1.Y;
 	int dx = cell1.X - cell2.X;
 	int abs_dy = abs(dy);
@@ -2406,27 +2071,15 @@ bool MapRegionClass::Build_North_Ramp(Cell const & cell1, Cell const & cell2, in
 
 	int half = (dx + 1) / 2 + 3;
 
-	/*
-	 * Level the left and right halves on either side of the ramp, the far
-	 * side to the target region's height and the near side to ours.
-	 */
 	Flatten_Area(Rect(rect.X, rect.Y, half + 2, cell2.Y - rect.Y), region_id);
 	Flatten_Area(Rect(cell1.X - half + 2, rect.Y, half + 3, cell1.Y - rect.Y), region_id);
 	Flatten_Area(Rect(cell2.X, cell2.Y, half - 2, rect.Height + rect.Y - cell2.Y - 2));
 	Flatten_Area(Rect(cell1.X - half + 2, cell1.Y, half - 1, rect.Height + rect.Y - cell1.Y - 2));
 
-	/*
-	 * Place the three slope set pieces at the ramp ends.
-	 */
 	MapGeneratorClass::Place_Tile((IsometricTileType)(IsometricTileTypeClass::SlopeSetPieces + 4), cell2 - Cell(0, 3), region_id, CellHeight);
 	MapGeneratorClass::Place_Tile((IsometricTileType)(IsometricTileTypeClass::SlopeSetPieces + 5), cell1 - Cell(2, 3), region_id, CellHeight);
 	MapGeneratorClass::Place_Tile((IsometricTileType)(IsometricTileTypeClass::SlopeSetPieces + 6), cell1 - Cell(1, 1), region_id, CellHeight);
 
-	/*
-	 * Carve the diagonal jog that absorbs the vertical drift between the two
-	 * endpoints. A random pick decides whether the jog sits at the near or the
-	 * far end of the ramp; the straight remainder is offset accordingly.
-	 */
 	Cell cell;
 	Cell tail(0, 0);
 
@@ -2475,9 +2128,6 @@ bool MapRegionClass::Build_North_Ramp(Cell const & cell1, Cell const & cell2, in
 		}
 	}
 
-	/*
-	 * Extend the straight ramp over whatever horizontal span the jog didn't use.
-	 */
 	for (int x = 0; x < cell1.X - cell2.X - abs_dy - 5; x++) {
 		for (int i = 0; i < 4; i++) {
 			cell = Cell(cell2.X + 3, cell2.Y) + Cell(x, -i) + tail;
@@ -2494,23 +2144,8 @@ bool MapRegionClass::Build_North_Ramp(Cell const & cell1, Cell const & cell2, in
 }
 
 
-/// <summary>
-/// Carves a west facing ramp between two regions.
-/// One of the four straight ramp builders, each a duplicate of the same algorithm turned a
-/// quarter circle. This routine runs the slope north to south with the low ground off to its
-/// west, levels the ground either side of it, and jogs sideways as far as it must to meet
-/// both endpoints.
-/// </summary>
-/// <param name="cell1">The northern endpoint of the ramp.</param>
-/// <param name="cell2">The southern endpoint of the ramp.</param>
-/// <param name="region_id">The region on the low side, whose height the leveled ground
-/// takes.</param>
-/// <returns>bool; Was the ramp carved?</returns>
 bool MapRegionClass::Build_West_Ramp(Cell const & cell1, Cell const & cell2, int region_id)
 {
-	/*
-	 * Compute a bounding rect around the ramp area and validate it.
-	 */
 	int x_max = std::max(cell1.X, cell2.X);
 	int x_min = std::min(cell1.X, cell2.X);
 
@@ -2524,10 +2159,6 @@ bool MapRegionClass::Build_West_Ramp(Cell const & cell1, Cell const & cell2, int
 		return(false);
 	}
 
-	/*
-	 * The ramp body drifts sideways as it runs; reject if the drift is too
-	 * large to fit within the vertical span.
-	 */
 	int dx = cell2.X - cell1.X;
 	int dy = cell2.Y - cell1.Y;
 	int abs_dx = abs(dx);
@@ -2537,27 +2168,15 @@ bool MapRegionClass::Build_West_Ramp(Cell const & cell1, Cell const & cell2, int
 
 	int half = (dy + 1) / 2 + 2;
 
-	/*
-	 * Level the top and bottom halves on either side of the ramp, the far
-	 * side to the target region's height and the near side to ours.
-	 */
 	Flatten_Area(Rect(rect.X, rect.Y, cell1.X - rect.X, half + 2), region_id);
 	Flatten_Area(Rect(rect.X, cell2.Y - half + 3, cell2.X - rect.X, half + 2), region_id);
 	Flatten_Area(Rect(cell1.X, cell1.Y, rect.X + rect.Width - cell1.X - 1, half - 1));
 	Flatten_Area(Rect(cell2.X, cell2.Y - half + 3, rect.X + rect.Width - cell2.X - 1, half - 2));
 
-	/*
-	 * Place the three slope set pieces at the ramp ends.
-	 */
 	MapGeneratorClass::Place_Tile((IsometricTileType)(IsometricTileTypeClass::SlopeSetPieces + 7), cell1 - Cell(3, 0), region_id, CellHeight);
 	MapGeneratorClass::Place_Tile((IsometricTileType)(IsometricTileTypeClass::SlopeSetPieces + 8), cell2 - Cell(3, 2), region_id, CellHeight);
 	MapGeneratorClass::Place_Tile((IsometricTileType)(IsometricTileTypeClass::SlopeSetPieces + 9), cell2 - Cell(1, 1), region_id, CellHeight);
 
-	/*
-	 * Carve the diagonal jog that absorbs the horizontal drift between the two
-	 * endpoints. A random pick decides whether the jog sits at the near or the
-	 * far end of the ramp; the straight remainder is offset accordingly.
-	 */
 	Cell cell;
 	Cell tail(0, 0);
 
@@ -2604,9 +2223,6 @@ bool MapRegionClass::Build_West_Ramp(Cell const & cell1, Cell const & cell2, int
 		}
 	}
 
-	/*
-	 * Extend the straight ramp over whatever vertical span the jog didn't use.
-	 */
 	for (int y = 0; y < cell2.Y - cell1.Y - abs_dx - 5; y++) {
 		for (int i = 0; i < 4; i++) {
 			cell = Cell(cell1.X, cell1.Y + 3) + Cell(-i, y) + tail;
@@ -2623,17 +2239,7 @@ bool MapRegionClass::Build_West_Ramp(Cell const & cell1, Cell const & cell2, int
 }
 
 
-/// <summary>
-/// Carves a ramp around the southeast corner of the high ground.
-/// One of the four corner ramp builders. This routine joins the high ground to the low
-/// ground lying off to its south and east, with a diagonal slope turning the corner between
-/// the two straight faces. The corner must measure at least three cells on either arm.
-/// </summary>
-/// <param name="cell1">The west endpoint of the corner, upon the south facing arm.</param>
-/// <param name="cell2">The north endpoint of the corner, upon the east facing arm.</param>
-/// <param name="region_id">The region on the low side, whose height the leveled ground
-/// takes.</param>
-/// <returns>bool; Was the corner ramp carved?</returns>
+// The corner ramps lead down around a corner of this region.
 bool MapRegionClass::Build_Corner_Ramp_SE(Cell const & cell1, Cell const & cell2, int region_id)
 {
 	int dx = cell2.X - cell1.X;
@@ -2688,17 +2294,6 @@ bool MapRegionClass::Build_Corner_Ramp_SE(Cell const & cell1, Cell const & cell2
 }
 
 
-/// <summary>
-/// Carves a ramp around the northeast corner of the high ground.
-/// One of the four corner ramp builders. This routine joins the high ground to the low
-/// ground lying off to its north and east, with a diagonal slope turning the corner between
-/// the two straight faces. The corner must measure at least three cells on either arm.
-/// </summary>
-/// <param name="cell1">The lower right endpoint of the corner.</param>
-/// <param name="cell2">The upper left endpoint of the corner.</param>
-/// <param name="region_id">The region on the low side, whose height the leveled ground
-/// takes.</param>
-/// <returns>bool; Was the corner ramp carved?</returns>
 bool MapRegionClass::Build_Corner_Ramp_NE(Cell const & cell1, Cell const & cell2, int region_id)
 {
 	int dx = cell1.X - cell2.X;
@@ -2753,17 +2348,6 @@ bool MapRegionClass::Build_Corner_Ramp_NE(Cell const & cell1, Cell const & cell2
 }
 
 
-/// <summary>
-/// Carves a ramp around the northwest corner of the high ground.
-/// One of the four corner ramp builders. This routine joins the high ground to the low
-/// ground lying off to its north and west, with a diagonal slope turning the corner between
-/// the two straight faces. The corner must measure at least three cells on either arm.
-/// </summary>
-/// <param name="cell2">The upper right endpoint of the corner.</param>
-/// <param name="cell1">The lower left endpoint of the corner.</param>
-/// <param name="region_id">The region on the low side, whose height the leveled ground
-/// takes.</param>
-/// <returns>bool; Was the corner ramp carved?</returns>
 bool MapRegionClass::Build_Corner_Ramp_NW(Cell const & cell2, Cell const & cell1, int region_id)
 {
 	int dx = cell2.X - cell1.X;
@@ -2820,17 +2404,6 @@ bool MapRegionClass::Build_Corner_Ramp_NW(Cell const & cell2, Cell const & cell1
 }
 
 
-/// <summary>
-/// Carves a ramp around the southwest corner of the high ground.
-/// One of the four corner ramp builders. This routine joins the high ground to the low
-/// ground lying off to its south and west, with a diagonal slope turning the corner between
-/// the two straight faces. The corner must measure at least three cells on either arm.
-/// </summary>
-/// <param name="cell1">The upper left endpoint of the corner.</param>
-/// <param name="cell2">The lower right endpoint of the corner.</param>
-/// <param name="region_id">The region on the low side, whose height the leveled ground
-/// takes.</param>
-/// <returns>bool; Was the corner ramp carved?</returns>
 bool MapRegionClass::Build_Corner_Ramp_SW(Cell const & cell1, Cell const & cell2, int region_id)
 {
 	int dx = cell2.X - cell1.X;
@@ -2884,15 +2457,7 @@ bool MapRegionClass::Build_Corner_Ramp_SW(Cell const & cell1, Cell const & cell2
 }
 
 
-/// <summary>
-/// Is there room upon the map to carve a ramp here?
-/// Every ramp builder asks this routine before it disturbs a single cell, so that a ramp is
-/// never left half carved. The area must lie on the playable map, be clear of anything
-/// already laid down, and belong to no region but the two being joined.
-/// </summary>
-/// <param name="rect">The area the ramp would occupy.</param>
-/// <param name="id">The other region allowed to hold cells here, besides this one.</param>
-/// <returns>bool; Is the area free for the ramp?</returns>
+// The area may only have cells of this region and of region id.
 bool MapRegionClass::Is_Ramp_Area_Clear(Rect & rect, int id)
 {
 	if (Map.In_Local_Radar(Cell(rect.X, rect.Y)) &&
@@ -2919,14 +2484,6 @@ bool MapRegionClass::Is_Ramp_Area_Clear(Rect & rect, int id)
 }
 
 
-/// <summary>
-/// Levels an area of ground into another region.
-/// This is the counterpart of the one argument version, used by the ramp builders to prepare
-/// the ground on the far side of a slope -- the side belonging to the region being joined to
-/// rather than to this one.
-/// </summary>
-/// <param name="rect">The area of cells to level.</param>
-/// <param name="region_id">The region to claim the cells for, and to take the height from.</param>
 void MapRegionClass::Flatten_Area(Rect const & rect, int region_id)
 {
 	for (int y = rect.Y; y < rect.Y + rect.Height; y++) {
@@ -2942,12 +2499,6 @@ void MapRegionClass::Flatten_Area(Rect const & rect, int region_id)
 }
 
 
-/// <summary>
-/// Levels an area of ground into this region.
-/// The cells are claimed by this region and dragged to its height. This routine is used by
-/// the ramp builders to prepare the flat ground on the near side of a slope.
-/// </summary>
-/// <param name="rect">The area of cells to level.</param>
 void MapRegionClass::Flatten_Area(Rect const & rect)
 {
 	for (int y = rect.Y; y < rect.Y + rect.Height; y++) {
@@ -2962,14 +2513,6 @@ void MapRegionClass::Flatten_Area(Rect const & rect)
 }
 
 
-/// <summary>
-/// Fetches a region by the number it is known by.
-/// The cell data grid records nothing but region numbers, so every routine that works from
-/// the grid comes back through here to reach the region itself.
-/// </summary>
-/// <param name="id">The region number to look up.</param>
-/// <returns>Returns with a pointer to the region. Otherwise, NULL is returned if no region
-/// carries that number.</returns>
 MapRegionClass * MapRegionClass::From_ID(int id)
 {
 	for (int i = 0; i < MapRegions.Count(); i++) {
@@ -2981,14 +2524,6 @@ MapRegionClass * MapRegionClass::From_ID(int id)
 }
 
 
-/// <summary>
-/// Picks the player start locations for a random map.
-/// This routine hunts for open buildable ground on the larger land masses, and only on the
-/// ones the players can actually reach one another across. The starts are then spread as far
-/// apart as the candidates allow, and whatever candidates are left over are handed on as the
-/// layout for the tiberium fields.
-/// </summary>
-/// <returns>bool; Was a start location found for every player?</returns>
 bool Generate_Starting_Points(void)
 {
 	int zone = Map.Zone_Reset();
@@ -3014,6 +2549,7 @@ bool Generate_Starting_Points(void)
 		}
 	}
 
+	// Pick 15 random cells per player that are away from the edge of the map and have enough room.
 	Rect bounds(Map.LocalRect.X + 4, Map.LocalRect.Y + 4, Map.LocalRect.Width - 8, Map.LocalRect.Height - 8);
 
 	while (cells->Count() < 15 * RandomMapGen.SeedData.NumPlayers) {
@@ -3044,6 +2580,7 @@ bool Generate_Starting_Points(void)
 		return(false);
 	}
 
+	// The first cells of the layout become the start positions. The others get Tiberium.
 	DynamicVectorClass<Cell> *layout = Pick_Spread_Cells(*cells);
 
 	for (i = 0; i < RandomMapGen.SeedData.NumPlayers; i++) {
@@ -3071,14 +2608,8 @@ bool Generate_Starting_Points(void)
 }
 
 
-/// <summary>
-/// Chooses a well spread out subset of the candidate cells.
-/// This routine is used to place the things that must not end up bunched together -- the
-/// player start points and the tiberium fields. Cells in different regions are reckoned
-/// further apart than they really are, so the picks favor separate pieces of ground.
-/// </summary>
-/// <param name="cells">The candidate cells to choose from.</param>
-/// <returns>Returns with a newly allocated list of the cells chosen. The caller owns it.</returns>
+// Returns cells that are as far away from each other as possible. Cells in different regions count
+// as 20 cells farther apart.
 DynamicVectorClass<Cell> * Pick_Spread_Cells(DynamicVectorClass<Cell> & cells)
 {
 	double max_distance = -1.0;
@@ -3092,6 +2623,7 @@ DynamicVectorClass<Cell> * Pick_Spread_Cells(DynamicVectorClass<Cell> & cells)
 	int current_pos = 0;
 	int first = 0;
 	if (cells.Count() - 1 > 0) {
+		// Start with a cell of the pair with the largest distance.
 		do {
 			current = first;
 			Cell c1 = cells[current];
@@ -3109,10 +2641,6 @@ DynamicVectorClass<Cell> * Pick_Spread_Cells(DynamicVectorClass<Cell> & cells)
 
 					double score = std::sqrt((double)(dy * dy + dx * dx)) + (double)(region2 != region1 ? 20 : 0);
 
-					/*
-					 * The check against zero here is always true; the inner cursor
-					 * starts past the first cell.
-					 */
 					if (current) {
 						if (score > max_distance) {
 							max_distance = score;
@@ -3131,6 +2659,7 @@ DynamicVectorClass<Cell> * Pick_Spread_Cells(DynamicVectorClass<Cell> & cells)
 
 	layout->Add(cells[max_cell_index]);
 
+	// Always add the cell that is farthest from the ones we have.
 	while (layout->Count() < target_count) {
 		double best_score = -1.0;
 		int best_index = -1;
@@ -3165,12 +2694,6 @@ DynamicVectorClass<Cell> * Pick_Spread_Cells(DynamicVectorClass<Cell> & cells)
 }
 
 
-/// <summary>
-/// Creates a random map seed with the default settings.
-/// This routine establishes the map parameters the random map dialog offers the player
-/// before anything has been chosen, and gives the seed the file extension and description
-/// that the load and save dialogs list it under.
-/// </summary>
 MapSeedClass::MapSeedClass(void) :
 	Biome(BIOME_TUNDRA),
 	Hills(0),
@@ -3199,9 +2722,6 @@ MapSeedClass::MapSeedClass(void) :
 }
 
 
-/// <summary>
-/// Puts every setting and the description back to the dialog's defaults.
-/// </summary>
 void MapSeedClass::Reset_Settings(void)
 {
 	MapSeedClass const defaults;
@@ -3229,11 +2749,6 @@ void MapSeedClass::Reset_Settings(void)
 }
 
 
-/// <summary>
-/// Constructs the random map generator.
-/// The game keeps a single generator for its whole run; this routine merely puts it into the
-/// idle state it must be in before the first map is asked of it.
-/// </summary>
 MapGeneratorClass::MapGeneratorClass(void) :
 	SeedData(),
 	MapSeeder(NULL),
@@ -3248,11 +2763,6 @@ MapGeneratorClass::MapGeneratorClass(void) :
 }
 
 
-/// <summary>
-/// Destroys the random map generator.
-/// This routine gives back the regions, the cell data grid, and the preview and seed objects
-/// the generator accumulated while it was building maps.
-/// </summary>
 MapGeneratorClass::~MapGeneratorClass(void)
 {
 	MapRegionClass::Destroy_Cell_Regions();
@@ -3275,30 +2785,25 @@ MapGeneratorClass::~MapGeneratorClass(void)
 
 
 /// <summary>
-/// Runs the random map generator dialog.
-/// Use this routine to let the player lay out and preview a random battlefield before a
-/// skirmish or multiplayer game begins. It does not return until the player accepts the map
-/// or gives up on it.
+/// Returns IDOK or IDCANCEL. The preview of the map is saved as RandMap.img.
 /// </summary>
-/// <param name="callback">Called between the steps of generating a map, and not while the
-/// screen waits for the player.</param>
-/// <returns>1 if the player accepted the map, otherwise 2.</returns>
 int Do_Random_Map_Dialog(bool (*callback)())
 {
 	RMGCallback = callback;
 
-	LONG res = 2;
+	LONG res = 2;	// IDCANCEL
 	if (UI_Map_Generator_Dialog() == UI_MAPGEN_ACCEPT) {
 		if (RandomMapGen.MapPreview == NULL || RandomMapGen.MapPreview->Get_Preview_Surface() == NULL) {
 			RandomMapGen.Generate_Random_Map(true);
 		}
-		res = 1;
+		res = 1;	// IDOK
 	}
 
 	RMGCallback = MapGen_Call_Back;
 
 	if (RandomMapGen.MapPreview != NULL) {
 		if (RandomMapGen.MapPreview->Get_Preview_Surface() != NULL) {
+			// This is a PCX file, despite its extension.
 			RawFileClass file("RandMap.img");
 			Write_PCX_File(file, *RandomMapGen.MapPreview->Get_Preview_Surface(), &GamePalette);
 		}
@@ -3315,11 +2820,6 @@ int Do_Random_Map_Dialog(bool (*callback)())
 }
 
 
-/// <summary>
-/// Prunes the random map preview cache.
-/// This routine is called after a fresh preview has been cached. It throws away the previews
-/// that have gone longest untouched, so that the cache directory cannot grow forever.
-/// </summary>
 void Clean_Up_RMCache(void)
 {
 	WIN32_FIND_DATA *ff;
@@ -3340,16 +2840,8 @@ void Clean_Up_RMCache(void)
 		FindClose(handle);
 	}
 
-	/*
-	 * The last record was allocated but never added to the list (the
-	 * enumeration ended). Free it here.
-	 */
 	delete ff;
 
-	/*
-	 * Limit the cache to a fixed number of entries. While there are too many
-	 * cached maps, repeatedly find the oldest file and delete it.
-	 */
 	while (files.Count() > 70) {
 		FILETIME oldesttime;
 		oldesttime.dwLowDateTime = 0xFFFFFFFF;
@@ -3399,14 +2891,7 @@ void Clean_Up_RMCache(void)
 }
 
 
-/// <summary>
-/// Generates the random map the player has asked for.
-/// This routine is what the map generator dialog's preview and generate buttons come down
-/// to. A map that has been built for these exact settings before is kept in a cache and
-/// merely fetched back, so flipping between two seeds costs nothing the second time. The
-/// finished preview is left in RandMap.img for the lobby to show.
-/// </summary>
-/// <param name="callback">Progress callback to run while the map is being built.</param>
+// Unused, and so is Clean_Up_RMCache.
 void Do_Random_Map(bool (*callback)())
 {
 	if (Session.Type == GAME_INTERNET && Session.IsWDT && WDT_Get_Territory(Session.WDTTerritory) != NULL) {
@@ -3474,13 +2959,6 @@ void Do_Random_Map(bool (*callback)())
 }
 
 
-/// <summary>
-/// Rolls a fresh set of map generation settings.
-/// This routine is what the dialog's randomize button calls, handing the player a whole new
-/// map to consider for the price of one click. A tournament territory may forbid the player
-/// to touch some of the settings; those are left alone, and the rest are rolled within
-/// whatever range the territory allows.
-/// </summary>
 void MapSeedClass::Randomize(void)
 {
 	WDTTerritory *wdt = NULL;
@@ -3557,12 +3035,6 @@ void MapSeedClass::Randomize(void)
 }
 
 
-/// <summary>
-/// Imposes the tournament territory's map settings.
-/// A Worldwide Domination Tournament game does not let the players design the battlefield --
-/// the territory being fought over dictates what it looks like. This routine replaces the
-/// generator settings with that territory's own, and does nothing at all in any other game.
-/// </summary>
 void MapSeedClass::Fixup_WDT_Settings(void)
 {
 	if (Session.Type == GAME_INTERNET && Session.IsWDT) {
@@ -3672,12 +3144,6 @@ void MapSeedClass::Fixup_WDT_Settings(void)
 }
 
 
-/// <summary>
-/// Clamps every map generation setting to its legal range. Call it after anything changes the
-/// settings: reading the screen, a randomize, or a load. A tournament territory narrows the
-/// ranges further; without the Firestorm addon, the mutated biome becomes temperate and the
-/// other Firestorm settings are cleared.
-/// </summary>
 void MapSeedClass::Fixup_Settings(void)
 {
 	if (Session.Type == GAME_INTERNET && Session.IsWDT) {
@@ -3704,6 +3170,7 @@ void MapSeedClass::Fixup_Settings(void)
 		Biome = BIOME_TEMPERATE;
 	}
 
+	// With Firestorm, blue Tiberium can't be turned off.
 	if (Addon_Enabled(ADDON_FIRESTORM)) {
 		UseBlueTiberium = true;
 	} else {
@@ -3807,15 +3274,10 @@ void MapSeedClass::Fixup_Settings(void)
 
 
 /// <summary>
-/// Forces a setting back within its legal range.
-/// This routine is used to hold a single map generation setting to the limits imposed upon
-/// it. A setting that is already legal is left exactly as it is.
+/// Checks a setting against its limits.
 /// </summary>
-/// <param name="setting">The setting to police. It is only written when found out of range.</param>
-/// <param name="min">The lowest legal value.</param>
-/// <param name="max">The highest legal value.</param>
-/// <param name="use_midpoint">Should an illegal value land in the middle of the range rather
-/// than on the boundary it broke?</param>
+/// <param name="use_midpoint">Replace a wrong value with the middle of the range instead of the
+/// nearest limit.</param>
 void MapSeedClass::Clamp_Setting(int & setting, int min, int max, bool use_midpoint) const
 {
 	int value = setting;
@@ -3839,12 +3301,8 @@ void MapSeedClass::Clamp_Setting(int & setting, int min, int max, bool use_midpo
 
 
 /// <summary>
-/// Saves the current map generator settings.
-/// Name a file to write it directly. Pass NULL instead and the standard save dialog asks the
-/// player where to put it and what to call it.
+/// Shows the dialog for saving if name is NULL.
 /// </summary>
-/// <param name="name">Name of the settings file, or NULL to ask the player.</param>
-/// <returns>bool; Were the settings saved?</returns>
 bool MapSeedClass::Save(const char * name)
 {
 	if (name) {
@@ -3859,10 +3317,7 @@ bool MapSeedClass::Save(const char * name)
 }
 
 
-/// <summary>
-/// Is this the generator's own map rather than settings a player saved? The map travels to
-/// the other machines with the match, so it is kept where the game's own files are.
-/// </summary>
+// RandMap.Sed is the current map. The maps that the player saved are in the folder for saved games.
 static bool Is_Shared_Map_File(char const * file_name)
 {
 	return(stricmp(file_name, RANDOM_MAP_FILE_NAME) == 0);
@@ -3870,14 +3325,8 @@ static bool Is_Shared_Map_File(char const * file_name)
 
 
 /// <summary>
-/// Writes the map generator settings to a file.
-/// This routine records everything the random map dialog offers, so that loading the file
-/// back and generating again lays down the very same terrain.
+/// Returns true even if the file couldn't be written.
 /// </summary>
-/// <param name="file_name">Name of the settings file to write.</param>
-/// <param name="descr">Description to keep with the settings. This is the text the load
-/// dialog lists the map under.</param>
-/// <returns>bool; Were the settings written?</returns>
 bool MapSeedClass::Save_File(const char * file_name, const char * descr)
 {
 	if (file_name != NULL) {
@@ -3913,10 +3362,6 @@ bool MapSeedClass::Save_File(const char * file_name, const char * descr)
 }
 
 
-/// <summary>
-/// Saved settings are not a game, and this dialog runs with no scenario behind it, so it
-/// confirms a save with a box of its own rather than through the message list.
-/// </summary>
 int MapSeedClass::Save_Confirmation(void) const
 {
 	return(TXT_GAME_WAS_SAVED);
@@ -3924,12 +3369,8 @@ int MapSeedClass::Save_Confirmation(void) const
 
 
 /// <summary>
-/// Loads a saved set of map generator settings.
-/// Name a file to read it directly. Pass NULL instead and the standard load dialog asks the
-/// player which of the saved maps to bring back.
+/// Shows the dialog for loading if name is NULL. Call Fixup_Settings afterwards.
 /// </summary>
-/// <param name="name">Name of the settings file, or NULL to ask the player.</param>
-/// <returns>bool; Were the settings loaded?</returns>
 bool MapSeedClass::Load(const char * name)
 {
 	if (name) {
@@ -3943,13 +3384,6 @@ bool MapSeedClass::Load(const char * name)
 }
 
 
-/// <summary>
-/// Reads the map generator settings from a file.
-/// This routine restores a set of options saved earlier, so that a map the player liked can
-/// be generated all over again. Any setting the file leaves out keeps the value it has.
-/// </summary>
-/// <param name="file_name">Name of the settings file to read.</param>
-/// <returns>bool; Were the settings read?</returns>
 bool MapSeedClass::Load_File(const char * file_name)
 {
 	if (file_name != NULL) {
@@ -3968,10 +3402,6 @@ bool MapSeedClass::Load_File(const char * file_name)
 }
 
 
-/// <summary>
-/// Takes the map generator settings from the database's [RandomMap] section. Any setting the
-/// section leaves out takes its default, and nothing is held to its range here.
-/// </summary>
 void MapSeedClass::Read_INI(INIClass const & ini)
 {
 	Reset_Settings();
@@ -3998,40 +3428,18 @@ void MapSeedClass::Read_INI(INIClass const & ini)
 }
 
 
-/// <summary>
-/// Discards a saved set of map generator settings.
-/// The standard delete dialog asks the player which of the saved maps to throw away.
-/// </summary>
-/// <returns>bool; Were the settings deleted?</returns>
 bool MapSeedClass::Delete(void)
 {
 	return(BASECLASS::Delete());
 }
 
 
-/// <summary>
-/// Removes a saved settings file from the disk.
-/// This routine is what the delete dialog calls once the player has settled on which of the
-/// saved maps is to go.
-/// </summary>
-/// <param name="file_name">Name of the settings file to remove.</param>
-/// <returns>bool; Was the file removed?</returns>
 bool MapSeedClass::Delete_File(const char * file_name)
 {
 	return(BASECLASS::Delete_File(file_name));
 }
 
 
-/// <summary>
-/// Fills in a list entry for a saved random map.
-/// This routine is called once per candidate file as the load and save dialogs build their
-/// lists. The description stored inside the map becomes the text the player picks from; a
-/// map that carries no description is listed as unusable. The generator's own scratch file
-/// is passed over.
-/// </summary>
-/// <param name="entry">The list entry to fill in.</param>
-/// <param name="ff">The file the directory search turned up.</param>
-/// <returns>bool; Was the entry filled in from a readable random map file?</returns>
 bool MapSeedClass::Read_File(FileEntryClass * entry, WIN32_FIND_DATAA * ff)
 {
 	char buffer[128];
@@ -4065,27 +3473,13 @@ bool MapSeedClass::Read_File(FileEntryClass * entry, WIN32_FIND_DATAA * ff)
 }
 
 
-/// <summary>
-/// Fetches a random fraction from the map generator.
-/// This routine is the uniform source that every other random pick in the generator is
-/// built upon. It draws from the generator's own stream rather than the game's, so the
-/// terrain a given map seed produces never varies.
-/// </summary>
-/// <returns>Returns with a fraction from zero up to, but never reaching, one.</returns>
 double Random_Fraction(void)
 {
 	return RMG_RANDOM_DOUBLE(1);
 }
 
 
-/// <summary>
-/// Fetches a random number within the specified range.
-/// This is the workhorse random pick of the map generator. Use this routine wherever a
-/// count, an index, or an offset must be chosen at random. Both bounds are legal picks.
-/// </summary>
-/// <param name="minval">The lowest number that may be picked.</param>
-/// <param name="maxval">The highest number that may be picked.</param>
-/// <returns>Returns with the number picked, somewhere from minval to maxval inclusive.</returns>
+// Both limits are included.
 unsigned int Pick_Random_UInt(unsigned int minval, unsigned int maxval)
 {
 	unsigned int value = 0;
@@ -4099,14 +3493,6 @@ unsigned int Pick_Random_UInt(unsigned int minval, unsigned int maxval)
 }
 
 
-/// <summary>
-/// Constructs a normal distribution sampler.
-/// This routine builds a bell curve source on top of whatever uniform random generator the
-/// caller supplies. The map generator uses it wherever a value should cluster about a mean
-/// rather than land anywhere in a range with equal chance.
-/// </summary>
-/// <param name="function">The uniform random source to draw upon. It must return a fraction
-/// from zero up to one.</param>
 NormalDistribution::NormalDistribution(double (*function)(void))
 {
 	HasSpare = false;
@@ -4115,20 +3501,10 @@ NormalDistribution::NormalDistribution(double (*function)(void))
 }
 
 
-/// <summary>
-/// Draws a value from the standard normal distribution.
-/// Values come out of the polar method two at a time, so every other call is served from the one
-/// held over from the call before it and consumes nothing from the random source.
-/// </summary>
-/// <returns>Returns with a sample of mean zero and unit standard deviation.</returns>
 double NormalDistribution::operator ()(void)
 {
 	if (HasSpare) {
 		HasSpare = false;
-		/*
-		 * The parentheses are deliberately left off here; adding them swaps the
-		 * order of the generated instructions.
-		 */
 		return Spare;
 	}
 
@@ -4150,31 +3526,13 @@ double NormalDistribution::operator ()(void)
 }
 
 
-/// <summary>
-/// Draws a normally distributed value.
-/// The map generator reaches for this routine wherever it wants a quantity that clusters about a
-/// preferred value rather than being spread evenly across a range.
-/// </summary>
-/// <param name="mean">The center of the distribution.</param>
-/// <param name="standard_dev">The spread of the distribution.</param>
-/// <returns>Returns with the sample drawn.</returns>
 double Sample_Normal(double mean, double standard_dev)
 {
 	return(standard_dev * RMGGaussian() + mean);
 }
 
 
-/// <summary>
-/// Draws a normally distributed value that keeps within bounds.
-/// Samples that stray outside the bounds are thrown away and drawn again. A distribution that
-/// sits outside the bounds altogether is recentered on them first, so that the draw does have
-/// something to land on.
-/// </summary>
-/// <param name="mean">The center of the distribution to draw from.</param>
-/// <param name="scale">The spread of the distribution to draw from.</param>
-/// <param name="lower_bound">The lowest value that may be returned.</param>
-/// <param name="upper_bound">The highest value that may be returned.</param>
-/// <returns>Returns with the sample drawn, which always lies within the bounds.</returns>
+// If the mean is too far outside the limits, the middle between them is used instead.
 double Sample_Truncated_Normal(double mean, double scale, double lower_bound, double upper_bound)
 {
 	double value;
@@ -4196,22 +3554,17 @@ double Sample_Truncated_Normal(double mean, double scale, double lower_bound, do
 
 
 /// <summary>
-/// Generates a complete random map.
-/// This is the top level of the random map generator. Working from the seed data the player
-/// settled on, it lays down the water, carves the terrain into regions, finds somewhere for each
-/// player to start, and then dresses the result with veinholes, tiberium, towns, hills and
-/// vegetation, reporting its progress as it goes.
+/// Call SeedData.Fixup_Settings first.
 /// </summary>
-/// <param name="full_init">Should the scenario be rebuilt from scratch and the preview redrawn
-/// between phases?</param>
-/// <param name="scenario">A map file that asked to be generated. Its sections apply where the
-/// generator writes none of its own, and the generator writes into it.</param>
-/// <returns>How the scenario read back; anything but Ok leaves the map ungenerated.</returns>
+/// <param name="full_init">True for the preview in the menu, false when a game starts.</param>
+/// <param name="scenario">The keys of the map are added to this INI, which is then read like a
+/// scenario. It can be NULL and is only read if full_init is false.</param>
 ScenarioState MapGeneratorClass::Generate_Random_Map(bool full_init, CCINIClass * scenario)
 {
 	if (RMGCallback != NULL) RMGCallback();
 
 	RMGRandom = Random2Class(SeedData.Seed);
+	// A spare number of the previous map would change this one.
 	RMGGaussian = NormalDistribution(Random_Fraction);
 
 	if (RMGCallback != NULL) RMGCallback();
@@ -4470,12 +3823,6 @@ ScenarioState MapGeneratorClass::Generate_Random_Map(bool full_init, CCINIClass 
 }
 
 
-/// <summary>
-/// Releases the working state generation leaves behind.
-/// The per-cell bookkeeping and the region objects are thrown away, and the finished map is
-/// handed back to the game proper with its overpass, its dimensions and its radar image all
-/// brought up to date.
-/// </summary>
 void MapGeneratorClass::Cleanup(void)
 {
 	SeededWaterAmount = 0;
@@ -4501,17 +3848,6 @@ void MapGeneratorClass::Cleanup(void)
 }
 
 
-/// <summary>
-/// Prepares a blank map for the generator to work on.
-/// The biome, size and time of day the player chose are written out as a scenario the engine can
-/// swallow, and the map comes back sized, cleared to its fill terrain and lit to suit the hour.
-/// A full initialization goes further and tears down the previous scenario altogether -- its
-/// objects, houses and theater data -- which is what the generator dialog does between previews.
-/// </summary>
-/// <param name="full_init">Should the whole scenario and theater be rebuilt from scratch?</param>
-/// <param name="scenario">A scenario file that asked to be generated, as Generate_Random_Map
-/// describes.</param>
-/// <returns>How the scenario read back, always Ok for a full initialization.</returns>
 ScenarioState MapGeneratorClass::Init_Map(bool full_init, CCINIClass * scenario)
 {
 	int biome = SeedData.Biome;
@@ -4541,8 +3877,6 @@ ScenarioState MapGeneratorClass::Init_Map(bool full_init, CCINIClass * scenario)
 
 	double tod = _tod_values[SeedData.Time];
 
-	// The generator lays out only the two theaters Tiberian Sun shipped, so it names them
-	// rather than numbering them.
 	auto _biome_to_theater = [&_theaters](int index) {
 		TheaterType theater = TheaterClass::From_Name(_theaters[index]);
 		if (theater == THEATER_NONE) {
@@ -4555,10 +3889,7 @@ ScenarioState MapGeneratorClass::Init_Map(bool full_init, CCINIClass * scenario)
 
 	double scale = TheaterClass::As_Reference(_biome_to_theater(biome)).IsArctic ? 0.75 : 1.0;
 
-	/*
-	 * Interpolate the local map dimensions between the minimum and maximum size
-	 * tables (indexed by player count) by the requested Width/Height fraction.
-	 */
+	// In cells, for 2 to 8 players.
 	static const int _width_min[] = {50, 65, 75, 85, 100, 120, 135};
 	static const int _width_max[] = {100, 115, 128, 140, 160, 170, 175};
 	static const int _height_min[] = {50, 65, 75, 85, 100, 120, 135};
@@ -4570,7 +3901,7 @@ ScenarioState MapGeneratorClass::Init_Map(bool full_init, CCINIClass * scenario)
 	LocalWidth = (int)std::lerp((double)_width_min[size_index], (double)_width_max[size_index], (double)width_frac);
 	LocalHeight = (int)std::lerp((double)_height_min[size_index], (double)_height_max[size_index], (double)height_frac);
 
-	// The entries written below replace any a requesting scenario file gave for the same keys.
+	// Keys that the scenario already has are overwritten.
 	CCINIClass generated;
 	CCINIClass & ini = scenario != NULL ? *scenario : generated;
 
@@ -4599,6 +3930,7 @@ ScenarioState MapGeneratorClass::Init_Map(bool full_init, CCINIClass * scenario)
 
 	if (RMGCallback != NULL) RMGCallback();
 
+	// When a game starts, read the INI like a normal scenario. For the preview, reset the map here.
 	TiberiumClass::Deinit_Tiberium_Spread_System();
 	TiberiumClass::Deinit_Tiberium_Growth_System();
 	if (!full_init) {
@@ -4644,11 +3976,7 @@ ScenarioState MapGeneratorClass::Init_Map(bool full_init, CCINIClass * scenario)
 
 		if (RMGCallback != NULL) RMGCallback();
 
-		/*
-		 * On a theater/seed change strip the isometric tile types from the
-		 * AbstractTypes list, tear down all existing objects, then re-add the
-		 * (possibly reloaded) isometric tile types.
-		 */
+		// Delete all objects, but keep the tile types.
 		if (MapSeeder == NULL || theater != last || changed) {
 			for (int index = AbstractTypes.Count() - 1; index >= 0; index--) {
 				if (AbstractTypes[index]->What_Am_I() == RTTI_ISOTILETYPE) {
@@ -4671,6 +3999,7 @@ ScenarioState MapGeneratorClass::Init_Map(bool full_init, CCINIClass * scenario)
 
 		if (RMGCallback != NULL) RMGCallback();
 
+		// Set the new size, and clear the map.
 		if (changed) {
 			Map.Init_Clear();
 			Map.Set_Map_Dimensions(size, true, 0, true);
@@ -4752,6 +4081,7 @@ ScenarioState MapGeneratorClass::Init_Map(bool full_init, CCINIClass * scenario)
 
 		if (RMGCallback != NULL) RMGCallback();
 
+		// Load the rules and the artwork of the theater.
 		if (MapSeeder == NULL || theater != last || changed) {
 			Rule->Initialize(*RuleINI);
 			Scen->Read_Global_INI(*RuleINI);
@@ -4808,6 +4138,7 @@ ScenarioState MapGeneratorClass::Init_Map(bool full_init, CCINIClass * scenario)
 
 	if (RMGCallback != NULL) RMGCallback();
 
+	// Prepare the data of the generator.
 	delete [] RMGCellData;
 
 	RMGCellData = new MapRegionClass::CellData[MapCellStride * MapCellStride];
@@ -4835,6 +4166,7 @@ ScenarioState MapGeneratorClass::Init_Map(bool full_init, CCINIClass * scenario)
 	Map.Init_Radar();
 	Map.Compute_Radar_Image();
 
+	// Set the lighting, and add the triggers for the time of day and ion storms.
 	Scen->AmbientLight = tod * 100.0;
 	Scen->LevelLight = 1;
 
@@ -4884,15 +4216,11 @@ ScenarioState MapGeneratorClass::Init_Map(bool full_init, CCINIClass * scenario)
 }
 
 
-/// <summary>
-/// Reports how far generation has come.
-/// The word goes to the loading screen when a scenario is being read, and to the map generator
-/// dialog's own progress bar otherwise.
-/// </summary>
-/// <param name="percent_progress">How far along generation is, from 0 to 100.</param>
 void MapGeneratorClass::Update_Progress(int percent_progress)
 {
 	if (Scen->IsReadingScenario) {
+		// For random maps, SessionClass::Update_Progress divides by 2. Reading the scenario was the
+		// first half.
 		Session.Update_Progress(percent_progress + 99);
 	} else {
 		Progress.Set_Progress_Percent(0, percent_progress);
@@ -4900,12 +4228,6 @@ void MapGeneratorClass::Update_Progress(int percent_progress)
 }
 
 
-/// <summary>
-/// Puts the map's water onto the terrain.
-/// This routine is the water phase of generation. A river is attempted first on any map wet
-/// enough to carry one, then a lake, each of them retried a few times before the generator
-/// gives up and settles for a drier map than was asked for.
-/// </summary>
 void MapGeneratorClass::Seed_Water(void)
 {
 	WorkingRegionID++;
@@ -4947,16 +4269,6 @@ void MapGeneratorClass::Seed_Water(void)
 }
 
 
-/// <summary>
-/// Wipes out a region and hands its cells to another.
-/// This routine is used when the generator abandons something it has already laid down. The
-/// cells are flattened back to clear terrain at a single height, are barred from expanding
-/// again, and become the property of the region named by the caller.
-/// </summary>
-/// <param name="id">The region whose cells are to be wiped out.</param>
-/// <param name="new_id">The region that is to inherit the wiped cells.</param>
-/// <param name="cell_height">The height to flatten the cells to, or -1 to use the
-/// generator's own working height.</param>
 void MapGeneratorClass::Clear_Region_Cells(int id, int new_id, int cell_height)
 {
 	Map.Reset_Iterator();
@@ -4976,19 +4288,14 @@ void MapGeneratorClass::Clear_Region_Cells(int id, int new_id, int cell_height)
 
 
 /// <summary>
-/// Seeds a lake on a temperate map.
-/// The water spreads out from a seed cell until the map's water budget is spent, and is then
-/// handed to the water region builder -- on a mutated map it may be soured into swamp along the
-/// way. A lake that comes out too small to be worth keeping is rolled back and the ground
-/// restored.
+/// Pass Cell(0, 0) for a random place. For any other cell, call MapClass::Build_All_Shores
+/// afterwards.
 /// </summary>
-/// <param name="cell">The cell to grow the lake from, or Cell(0,0) to let the routine choose
-/// one.</param>
-/// <returns>bool; Was a lake of usable size seeded?</returns>
 bool MapGeneratorClass::Seed_Lake(const Cell & cell)
 {
 	bool success = true;
 
+	// Share of the map that is covered with water if WaterAmount is 100.
 	float ratios[BIOME_COUNT] = {
 		0.40f,
 		0.35f,
@@ -5016,6 +4323,7 @@ bool MapGeneratorClass::Seed_Lake(const Cell & cell)
 		iter = Map.Iterate();
 	}
 
+	// Keep a random lake at least 2 cells away from other water.
 	int grid_size = MapCellStride * MapCellStride;
 
 	if (cell == Cell(0, 0)) {
@@ -5040,6 +4348,7 @@ bool MapGeneratorClass::Seed_Lake(const Cell & cell)
 		}
 	}
 
+	// Pick the first cell. x goes to the right of the screen, and y goes down.
 	int tries = 0;
 	Cell seed_cell;
 	if (cell == Cell(0, 0)) {
@@ -5064,6 +4373,7 @@ bool MapGeneratorClass::Seed_Lake(const Cell & cell)
 		seed_cell = cell;
 	}
 
+	// Add cells until the lake has its size.
 	int seeded_count = 0;
 
 	int max_spread = 76;
@@ -5129,6 +4439,7 @@ bool MapGeneratorClass::Seed_Lake(const Cell & cell)
 		} while (seeded_count < spread_count);
 	}
 
+	// The cells that are still in the queue become water, too.
 	std::optional<CellNode> remaining = queue.Extract_Min();
 	while (remaining) {
 		if (!success) {
@@ -5154,6 +4465,7 @@ bool MapGeneratorClass::Seed_Lake(const Cell & cell)
 	}
 
 	if (success) {
+		// Build the shores, unless the lake is too small.
 		if (seeded_count <= 75 || seeded_count <= spread_count / 4) {
 			success = false;
 		} else {
@@ -5189,14 +4501,9 @@ bool MapGeneratorClass::Seed_Lake(const Cell & cell)
 
 
 /// <summary>
-/// Turns part of a water body into swamp.
-/// This routine is used on a mutated map to spoil an otherwise respectable lake. The water is
-/// soured out from a seed cell, the transitions along the new shore are tidied, and a little
-/// foliage is dropped on top to finish the job.
+/// Turns a part of a lake into swamp.
 /// </summary>
-/// <param name="cells">The water cells the swamp may claim.</param>
-/// <param name="last">The size of the water body, which decides how far the swamp may
-/// spread.</param>
+/// <param name="last">Number of cells in the lake.</param>
 void MapGeneratorClass::Generate_Swamp(DynamicVectorClass<Cell> &cells, int last)
 {
 	Cell swamp_origin = CELL_NONE;
@@ -5204,6 +4511,7 @@ void MapGeneratorClass::Generate_Swamp(DynamicVectorClass<Cell> &cells, int last
 
 	DebugString("Generating swamp\n");
 
+	// Pick the first cell.
 	while (swamp_origin == CELL_NONE) {
 		Cell c = cells[Pick_Random_UInt(0, cells.Count() - 1)];
 		if (!Map[c].Is_Tile_Swamp()) {
@@ -5268,6 +4576,7 @@ void MapGeneratorClass::Generate_Swamp(DynamicVectorClass<Cell> &cells, int last
 		Map[swamp_cells[i]].Fixup_LAT();
 	}
 
+	// Place some of the special swamp tiles, each of them only once.
 	DynamicVectorClass<unsigned short> swamp_tiles;
 
 	for (i = 0; i < SWAMP_COUNT - 1; i++) {
@@ -5331,15 +4640,6 @@ void MapGeneratorClass::Generate_Swamp(DynamicVectorClass<Cell> &cells, int last
 }
 
 
-/// <summary>
-/// Seeds a frozen lake on an arctic map.
-/// This is the tundra counterpart of Seed_Lake. The sheet spreads out from a seed cell until the
-/// map's water budget is spent and is then given its edge variants. A lake that cannot be grown
-/// to a worthwhile size is abandoned and the ground put back the way it was found.
-/// </summary>
-/// <param name="cell">The cell to grow the lake from, or Cell(0,0) to let the routine choose
-/// one.</param>
-/// <returns>bool; Was a lake of usable size seeded?</returns>
 bool MapGeneratorClass::Seed_Arctic_Lake(const Cell & cell)
 {
 	float ratios[BIOME_COUNT] = {
@@ -5397,6 +4697,7 @@ bool MapGeneratorClass::Seed_Arctic_Lake(const Cell & cell)
 		seed_cell = cell;
 	}
 
+	// Add cells until the lake has its size.
 	bool success = true;
 	int seeded_count = 0;
 
@@ -5476,6 +4777,7 @@ bool MapGeneratorClass::Seed_Arctic_Lake(const Cell & cell)
 		seeded_count++;
 	}
 
+	// Add patches of the other two ice tiles.
 	Seed_Ice(*ice_cells, (IsometricTileType)(IsometricTileTypeClass::Ice1Set + ICE_CRACKED));
 	Seed_Ice(*ice_cells, (IsometricTileType)(IsometricTileTypeClass::Ice1Set + ICE_EDGE));
 
@@ -5491,14 +4793,7 @@ bool MapGeneratorClass::Seed_Arctic_Lake(const Cell & cell)
 }
 
 
-/// <summary>
-/// Scatters an edge variant over a sheet of ice.
-/// This routine is run over an ice sheet once it has been laid down, dabbing blotches of one of
-/// the ice variants here and there so that the sheet does not read as one flat expanse. It is
-/// called once per variant.
-/// </summary>
-/// <param name="cells">The ice cells that may be painted.</param>
-/// <param name="last">The ice variant to paint with.</param>
+// Places up to 15 patches of the tile last on the ice in cells.
 void MapGeneratorClass::Seed_Ice(DynamicVectorClass<Cell> & cells, IsometricTileType last)
 {
 	double rand_scale = last == IsometricTileTypeClass::Ice1Set + ICE_CRACKED ? ICE_CRACKED - 1 : 1;
@@ -5556,15 +4851,6 @@ void MapGeneratorClass::Seed_Ice(DynamicVectorClass<Cell> & cells, IsometricTile
 }
 
 
-/// <summary>
-/// Scores a candidate cell for a spreading patch of ice.
-/// This is the ice counterpart of Get_Spread_Score. Ground near the seed is claimed first, and
-/// the weight given to the random term decides how ragged the edge of the patch turns out.
-/// </summary>
-/// <param name="cell1">The cell the patch is spreading from.</param>
-/// <param name="cell2">The candidate cell being scored.</param>
-/// <param name="random_range">How much randomness to allow into the score.</param>
-/// <returns>Returns with the candidate's priority. Lower is claimed first.</returns>
 double MapGeneratorClass::Get_Ice_Score(const Cell & cell1, const Cell & cell2, double random_range) const
 {
 	int x = cell1.X - cell2.X;
@@ -5574,13 +4860,6 @@ double MapGeneratorClass::Get_Ice_Score(const Cell & cell1, const Cell & cell2, 
 }
 
 
-/// <summary>
-/// Fetches how much water this map is meant to hold.
-/// The figure follows from the water setting the player chose, the biome, and the size of the
-/// playable area. The seeding routines treat it as a budget and stop once they have spent it.
-/// </summary>
-/// <returns>Returns with the wanted number of water cells, or zero for a map that is to have no
-/// water at all.</returns>
 int MapGeneratorClass::Get_Target_Water_Amount(void)
 {
 	float ratios[BIOME_COUNT] = {
@@ -5598,17 +4877,6 @@ int MapGeneratorClass::Get_Target_Water_Amount(void)
 }
 
 
-/// <summary>
-/// Scores a candidate cell for a spreading water body.
-/// The flood fill takes the lowest scoring candidate first, so ground near the seed is claimed
-/// first while a dose of randomness keeps the resulting shore from coming out round. The score
-/// also eases off as the spread wears on, which lets the shape reach further out than it
-/// otherwise would.
-/// </summary>
-/// <param name="cell1">The cell the body is spreading from.</param>
-/// <param name="cell2">The candidate cell being scored.</param>
-/// <param name="spread_step">How far along the spread already is.</param>
-/// <returns>Returns with the candidate's priority. Lower is claimed first.</returns>
 double MapGeneratorClass::Get_Spread_Score(const Cell & cell1, const Cell & cell2, int spread_step) const
 {
 	static const float scale = 0.5;
@@ -5628,16 +4896,9 @@ double MapGeneratorClass::Get_Spread_Score(const Cell & cell1, const Cell & cell
 
 
 /// <summary>
-/// Draws a wandering river of water tiles across the map, perturbing the heading
-/// and brush width at each step, occasionally spawning a branch or a waterfall.
-/// On success the painted region is converted into proper water regions and, for
-/// elevation-4 maps, an optional raised lake edge is built. This is the temperate
-/// sibling of Seed_Arctic_River.
+/// Pass Cell(0, 0) for a river that starts at a random edge of the map.
 /// </summary>
-/// <param name="cell">Seed cell, or Cell(0, 0) to pick a random edge seed.</param>
-/// <param name="start_angle">Initial heading angle in radians (used when cell is given).</param>
-/// <param name="is_branch">True when invoked recursively as a branch sub-call.</param>
-/// <returns>True if enough water was painted, false otherwise.</returns>
+/// <param name="start_angle">In radians. Only used with a cell.</param>
 bool MapGeneratorClass::Seed_River(const Cell & cell, double start_angle, bool is_branch)
 {
 	bool orig_subcall = is_branch;
@@ -5677,6 +4938,7 @@ bool MapGeneratorClass::Seed_River(const Cell & cell, double start_angle, bool i
 
 	int seeded_count = 0;
 
+	// Pick a width. The river must have at least length steps before a waterfall.
 	double width_d = (double)SeedData.WaterAmount * 0.07;
 	if (1.0 > width_d) {
 		width_d = 1.0;
@@ -5698,6 +4960,7 @@ bool MapGeneratorClass::Seed_River(const Cell & cell, double start_angle, bool i
 	double stop_roll = 1.0;
 	while (My_In_Radar(Cell((int)cur_x, (int)cur_y)) && success) {
 
+		// (step_x, step_y) goes across the river. The river itself moves by (step_y, -step_x).
 		double step_y = DetMath::cos(cur_angle);
 		double step_x = DetMath::sin(cur_angle);
 
@@ -5712,6 +4975,7 @@ bool MapGeneratorClass::Seed_River(const Cell & cell, double start_angle, bool i
 		double offset_y = (double)(span - 1) * step_y * 0.5;
 		double py = cur_y - offset_y;
 
+		// Place one row of water across the river.
 		if (span > 0) {
 			int i = span;
 			Cell pcell;
@@ -5753,6 +5017,7 @@ bool MapGeneratorClass::Seed_River(const Cell & cell, double start_angle, bool i
 			}
 		}
 
+		// Place a waterfall if the row is parallel to an edge of the cells.
 		if (fabs(step_y) > fabs(step_x)) {
 			y_run = false;
 		} else {
@@ -5786,6 +5051,7 @@ bool MapGeneratorClass::Seed_River(const Cell & cell, double start_angle, bool i
 		cur_x += step_y;
 		cur_y -= step_x;
 
+		// Start a branch. A river has one at most.
 		if (Random_Fraction() < 0.01) {
 			if (success) {
 				if (!is_branch && waterfall_count == 0) {
@@ -5800,6 +5066,7 @@ bool MapGeneratorClass::Seed_River(const Cell & cell, double start_angle, bool i
 			}
 		}
 
+		// Change the direction and the width a little.
 		if (seeded_count > 5) {
 			double delta_angle = Sample_Truncated_Normal(0.0, DEG_TO_RAD(18),
 					angle_lo - cur_angle, angle_hi - cur_angle);
@@ -5823,6 +5090,7 @@ bool MapGeneratorClass::Seed_River(const Cell & cell, double start_angle, bool i
 		success = false;
 	}
 
+	// A river that ended by chance flows into a lake.
 	if (stop_roll < 0.005) {
 		if (My_In_Radar(Cell((int)cur_x, (int)cur_y)) && success) {
 			if (!Seed_Lake(Cell((int)cur_x, (int)cur_y))) {
@@ -5835,6 +5103,7 @@ bool MapGeneratorClass::Seed_River(const Cell & cell, double start_angle, bool i
 		success = Map.Build_All_Shores(WorkingRegionID);
 	}
 
+	// Put most rivers into a valley by raising all other land.
 	bool raised = false;
 
 	if (waterfall_count == 0 && success && CellHeight == 4 && !orig_subcall) {
@@ -5884,6 +5153,7 @@ bool MapGeneratorClass::Seed_River(const Cell & cell, double start_angle, bool i
 
 	Clear_Region_Cells(WorkingRegionID, 0, -1);
 
+	// The part above the waterfall has the ID before this one.
 	if (waterfall_count > 0) {
 		Clear_Region_Cells(WorkingRegionID - 1, 0, -1);
 	}
@@ -5892,15 +5162,7 @@ bool MapGeneratorClass::Seed_River(const Cell & cell, double start_angle, bool i
 }
 
 
-/// <summary>
-/// Draws a wandering "river of ice" polyline of Ice1Set tiles across the map.
-/// Each step perturbs the heading and length, occasionally recurses to spawn a
-/// branch, and finally scatters ice-edge variants via Seed_Ice. This is the
-/// arctic sibling of Seed_River.
-/// </summary>
-/// <param name="cell">Seed cell, or Cell(0, 0) to pick a random edge seed.</param>
-/// <param name="start_angle">Initial heading angle in radians (used when cell is given).</param>
-/// <returns>True if enough ice was painted, false otherwise.</returns>
+// Works like Seed_River, but places ice and has no waterfalls.
 bool MapGeneratorClass::Seed_Arctic_River(const Cell & cell, double start_angle)
 {
 	bool success = true;
@@ -5938,6 +5200,7 @@ bool MapGeneratorClass::Seed_Arctic_River(const Cell & cell, double start_angle)
 
 	int seeded_count = 0;
 
+	// The length is the width of the river here.
 	double length_d = (double)SeedData.WaterAmount * 0.09;
 	if (4.0 > length_d) {
 		length_d = 4.0;
@@ -6041,13 +5304,6 @@ bool MapGeneratorClass::Seed_Arctic_River(const Cell & cell, double start_angle)
 }
 
 
-/// <summary>
-/// Levels a region to a single height.
-/// Every cell the region owns is forced to the height given, which is how the generator makes a
-/// plateau or a basin out of ground that was grown at whatever height it happened to find.
-/// </summary>
-/// <param name="id">The region to level.</param>
-/// <param name="cell_height">The height every one of its cells takes.</param>
 void MapGeneratorClass::Set_Height_Of_ID(int id, char cell_height)
 {
 	Map.Reset_Iterator();
@@ -6062,13 +5318,6 @@ void MapGeneratorClass::Set_Height_Of_ID(int id, char cell_height)
 }
 
 
-/// <summary>
-/// Raises the terrain belonging to one region.
-/// This routine lifts a region bodily, so that the ground it owns keeps whatever shape it was
-/// grown with while rising above its neighbors.
-/// </summary>
-/// <param name="id">The region to raise.</param>
-/// <param name="cell_height">The amount each of its cells is to rise by.</param>
 void MapGeneratorClass::Increase_Height_Of_ID(int id, char cell_height)
 {
 	Map.Reset_Iterator();
@@ -6084,35 +5333,28 @@ void MapGeneratorClass::Increase_Height_Of_ID(int id, char cell_height)
 
 
 /// <summary>
-/// Places a waterfall where a river spills off a shelf.
-/// This routine is used by the river seeding to carry water down a change in height. The ground
-/// beyond the drop is examined for room; if there is any, it is painted with water, raised into
-/// a shelf of its own, and dressed with the waterfall tiles for the heading given. When there is
-/// no room the terrain is left exactly as it was found and the river must go elsewhere.
+/// Returns true even if there was no room for the waterfall. Check placed.
 /// </summary>
-/// <param name="region_id">The region the painted spillway cells are given to.</param>
-/// <param name="cell1">One end of the river edge the waterfall hangs from.</param>
-/// <param name="cell2">The other end of that river edge.</param>
-/// <param name="direction">The cardinal heading the water falls toward -- 0 north, 2 east,
-/// 4 south, 6 west.</param>
-/// <param name="placed">Set to whether the waterfall went in. Mirrors the return value.</param>
-/// <param name="head_x">The river head X, carried past the waterfall on success.</param>
-/// <param name="head_y">The river head Y, carried past the waterfall on success.</param>
-/// <returns>bool; Was the waterfall placed?</returns>
+/// <param name="cell1">One end of the last row of the river. cell2 is the other end.</param>
+/// <param name="direction">FACING_N, FACING_E, FACING_S or FACING_W.</param>
+/// <param name="head_x">Moved to the other side of the waterfall, like head_y.</param>
 bool MapGeneratorClass::Place_Waterfall(int region_id, Cell const & cell1, Cell const & cell2, int direction, bool & placed, double & head_x, double & head_y)
 {
 	placed = false;
 
+	// This area has to be free.
 	int pre_x = 0;
 	int pre_y = 0;
 	int pre_w = 0;
 	int pre_h = 0;
 
+	// The 4 cells of water above the waterfall.
 	int seed_x = 0;
 	int seed_y = 0;
 	int seed_w = 0;
 	int seed_h = 0;
 
+	// The 8 cells of water below it.
 	int patch_x = 0;
 	int patch_y = 0;
 	int patch_w = 0;
@@ -6121,6 +5363,7 @@ bool MapGeneratorClass::Place_Waterfall(int region_id, Cell const & cell1, Cell 
 	Rect bounds_rect(0, 0, 0, 0);
 	Cell center(0, 0);
 
+	// Find the areas. The bounds contain everything above the waterfall.
 	switch (direction) {
 		case FACING_N: {
 			int dx = cell2.X - cell1.X;
@@ -6217,6 +5460,7 @@ bool MapGeneratorClass::Place_Waterfall(int region_id, Cell const & cell1, Cell 
 	int yy;
 	int xx;
 
+	// Check the area, and place the upper water.
 	for (yy = pre_y; yy < pre_y + pre_h; yy++) {
 		for (xx = pre_x; xx < pre_x + pre_w; xx++) {
 			if (My_In_Radar(Cell(xx, yy))) {
@@ -6245,6 +5489,7 @@ bool MapGeneratorClass::Place_Waterfall(int region_id, Cell const & cell1, Cell 
 		}
 	}
 
+	// Raise the river and the land around it by one cliff.
 	bool success = Grow_Water_Region(WorkingRegionID, 0.003f, bounds_rect, center, false);
 	if (success) {
 		success = Map.Build_All_Shores(WorkingRegionID);
@@ -6263,6 +5508,7 @@ bool MapGeneratorClass::Place_Waterfall(int region_id, Cell const & cell1, Cell 
 					cptr = Map.Iterate();
 				}
 
+				// Place the lower water.
 				for (yy = patch_y; yy < patch_y + patch_h; yy++) {
 					for (xx = patch_x; xx < patch_x + patch_w; xx++) {
 						if (My_In_Radar(Cell(xx, yy))) {
@@ -6277,6 +5523,8 @@ bool MapGeneratorClass::Place_Waterfall(int region_id, Cell const & cell1, Cell 
 					}
 				}
 
+				// Place the tiles of the waterfall. The first and the last tile of a set are the
+				// ends. The second is 1 cell wide, and the third is 2 cells wide.
 				bool place_ok = true;
 				IsometricTileType tile = ISOTILE_CLEAR;
 
@@ -6509,40 +5757,24 @@ bool MapGeneratorClass::Place_Waterfall(int region_id, Cell const & cell1, Cell 
 }
 
 
-/// <summary>
-/// Assigns a cell to a region.
-/// This routine is the generator's shorthand for the region data hanging off each cell.
-/// </summary>
 void MapGeneratorClass::Set_Cell_Data_Region(Cell const &cell, int region_id)
 {
 	MapRegionClass::CellData::Set_Region(cell, region_id);
 }
 
 
-/// <summary>
-/// Fetches the region a cell belongs to.
-/// This routine is the generator's shorthand for the region data hanging off each cell.
-/// </summary>
 int MapGeneratorClass::Get_Cell_Data_Region(Cell const &cell)
 {
 	return(MapRegionClass::CellData::Get_Region(cell));
 }
 
 
-/// <summary>
-/// Marks a cell as reached by the spread currently running.
-/// This routine is the generator's shorthand for the region data hanging off each cell.
-/// </summary>
 void MapGeneratorClass::Set_Cell_Data_Spread(Cell const &cell, int patch_id)
 {
 	MapRegionClass::CellData::Set_Spread(cell, patch_id);
 }
 
 
-/// <summary>
-/// Fetches the id of the spread that last reached a cell.
-/// This routine is the generator's shorthand for the region data hanging off each cell.
-/// </summary>
 int MapGeneratorClass::Get_Cell_Data_Spread(Cell const &cell)
 {
 	return(MapRegionClass::CellData::Get_Spread(cell));
@@ -6550,18 +5782,11 @@ int MapGeneratorClass::Get_Cell_Data_Spread(Cell const &cell)
 
 
 /// <summary>
-/// Grows a region outward into the ground around it.
-/// The region spreads from its own border, claiming unowned clear ground that lies within the
-/// bounding rectangle, and gives up the moment it runs into ground another region already owns.
-/// This routine is how the generator turns a seed into a region of usable size.
+/// Returns false if another region is in the way. The cells that were added until then stay in this
+/// region.
 /// </summary>
-/// <param name="id">The region to grow.</param>
-/// <param name="rings">How far out from its border the region may spread.</param>
-/// <param name="rect">The area the region is confined to.</param>
-/// <param name="set_height">Should the claimed ground be flattened to the given height, taking
-/// over the preceding region and any water it meets along the way?</param>
-/// <param name="height">The height given to newly claimed ground.</param>
-/// <returns>bool; Did the region grow without running into a neighbor?</returns>
+/// <param name="set_height">For the river below a waterfall. Sets the height of the new cells, and
+/// also adds cells of the region above the waterfall.</param>
 bool MapGeneratorClass::Grow_Region(int id, int rings, Rect rect, char set_height, char height)
 {
 	DynamicVectorClass<Cell> * cells = Build_Region_Border_Cell_List(id);
@@ -6604,15 +5829,8 @@ bool MapGeneratorClass::Grow_Region(int id, int rings, Rect rect, char set_heigh
 
 
 /// <summary>
-/// Flattens a band of terrain around the edge of a region.
-/// The cells along the border are stripped back to plain clear ground at the working height and
-/// handed to another region. This routine is used to give a region a clean skirt before
-/// anything is grown or placed against it.
+/// Moves the outer cells of a region to the region new_id and removes their tiles.
 /// </summary>
-/// <param name="id">The region whose border is to be cleared.</param>
-/// <param name="rings">How many cells deep the cleared band should reach.</param>
-/// <param name="new_id">The region the cleared cells are handed to.</param>
-/// <returns>bool; Always true.</returns>
 bool MapGeneratorClass::Clear_Region_Border(int id, int rings, int new_id)
 {
 	int i;
@@ -6679,14 +5897,6 @@ bool MapGeneratorClass::Clear_Region_Border(int id, int rings, int new_id)
 }
 
 
-/// <summary>
-/// Gathers the border cells of a region.
-/// A cell counts as border when at least one of its neighbors belongs to somebody else. The
-/// growing and clearing routines take this list as the frontier they work outward from.
-/// </summary>
-/// <param name="id">The region whose boundary is wanted.</param>
-/// <returns>Returns with a pointer to a freshly allocated list of the region's border cells.
-/// The caller owns the list and must delete it.</returns>
 DynamicVectorClass<Cell> *MapGeneratorClass::Build_Region_Border_Cell_List(int id)
 {
 	DynamicVectorClass<Cell> *cells = new DynamicVectorClass<Cell>;
@@ -6718,26 +5928,16 @@ DynamicVectorClass<Cell> *MapGeneratorClass::Build_Region_Border_Cell_List(int i
 
 
 /// <summary>
-/// Grows the region identified by region_id outward across the map as a
-/// priority-queue flood fill, scoring candidate cells by their angle relative
-/// to a reference cell. Border cells that abut a different region clear the
-/// success flag.
+/// Adds land around the water to its region. Returns false if another region is in the way.
 /// </summary>
-/// <param name="region_id">Region id written into the cell data of claimed cells.</param>
-/// <param name="spread_scale">Scale factor controlling how far the region spreads.</param>
-/// <param name="bounds">Bounding rectangle the spread is confined to.</param>
-/// <param name="origin">Reference origin used when computing the spread angle.</param>
-/// <param name="claim_frontier">When true, drain the remaining frontier into the region.</param>
-/// <returns>True if the region grew without colliding with another region.</returns>
+/// <param name="claim_frontier">Add the cells that are still in the queue at the end, too.</param>
 bool MapGeneratorClass::Grow_Water_Region(int region_id, float spread_scale, Rect const & bounds, Cell const & origin, bool claim_frontier)
 {
 	PriorityQueueClass<CellNode> queue(std::max(2 * LocalHeight * LocalWidth, 100));
 
 	bool result_flag = true;
 
-	/*
-	 * Seed the starting angle from which side of the map the region touches.
-	 */
+	// Start in the direction away from the waterfall.
 	double angle = 0.0;
 	if (bounds.X != 0) {
 		angle = 0.0;
@@ -6752,9 +5952,7 @@ bool MapGeneratorClass::Grow_Water_Region(int region_id, float spread_scale, Rec
 
 	Clear_Cell_Data_Spreads();
 
-	/*
-	 * Insert the region's border cells as the initial frontier.
-	 */
+	// Start with the border of the water.
 	DynamicVectorClass<Cell> * seed_cells = Build_Region_Border_Cell_List(region_id);
 	int seed_count = seed_cells->Count();
 
@@ -6775,9 +5973,6 @@ bool MapGeneratorClass::Grow_Water_Region(int region_id, float spread_scale, Rec
 
 	delete seed_cells;
 
-	/*
-	 * Compute how far to spread.
-	 */
 	double scale = DetMath::log((double)seed_count);
 	if (1.0 > scale) {
 		scale = 1.0;
@@ -6844,9 +6039,6 @@ bool MapGeneratorClass::Grow_Water_Region(int region_id, float spread_scale, Rec
 		}
 	}
 
-	/*
-	 * Optionally drain the remaining frontier and assign it to the region.
-	 */
 	if (claim_frontier) {
 		std::optional<CellNode> remaining = queue.Extract_Min();
 		while (remaining) {
@@ -6878,16 +6070,6 @@ bool MapGeneratorClass::Grow_Water_Region(int region_id, float spread_scale, Rec
 }
 
 
-/// <summary>
-/// Scores how far a step strays from the wanted heading.
-/// The generator uses this routine to bias a spread toward a preferred direction -- a low score
-/// means the step points the right way. A little randomness is mixed in so that two equally
-/// good candidates do not always resolve the same way.
-/// </summary>
-/// <param name="cell1">The cell being stepped from.</param>
-/// <param name="cell2">The cell being stepped to.</param>
-/// <param name="ref_angle">The preferred heading, in radians.</param>
-/// <returns>Returns with the penalty for this step. Lower is better.</returns>
 double MapGeneratorClass::Get_Angle_Score(const Cell & cell1, const Cell & cell2, double ref_angle)
 {
 	static const double _random_weight = 2.0;
@@ -6913,11 +6095,6 @@ double MapGeneratorClass::Get_Angle_Score(const Cell & cell1, const Cell & cell2
 }
 
 
-/// <summary>
-/// Clears the spread marker from every cell, back to zero.
-/// This routine wipes the markers so that the next routine to spread out from a seed starts
-/// from a clean map. Note that Reset_Spreads clears to -1 rather than to zero.
-/// </summary>
 void MapGeneratorClass::Clear_Cell_Data_Spreads(void)
 {
 	Map.Reset_Iterator();
@@ -6929,13 +6106,6 @@ void MapGeneratorClass::Clear_Cell_Data_Spreads(void)
 }
 
 
-/// <summary>
-/// Raises the terrain everywhere outside one region.
-/// Use this routine to sink a region relative to the rest of the map; the named region keeps
-/// the height it has while the world around it climbs.
-/// </summary>
-/// <param name="cell_height">The amount every other cell is to rise by.</param>
-/// <param name="id">The region to leave alone.</param>
 void MapGeneratorClass::Increase_Height_Except_ID(int cell_height, int id)
 {
 	Map.Reset_Iterator();
@@ -6950,12 +6120,6 @@ void MapGeneratorClass::Increase_Height_Except_ID(int cell_height, int id)
 }
 
 
-/// <summary>
-/// Rebuilds the generator's regions from scratch.
-/// Whatever regions an earlier pass left behind are thrown away and derived afresh from the
-/// terrain as it now stands. The water regions are settled first and given room to breathe, so
-/// that the land regions fill in around them.
-/// </summary>
 void MapGeneratorClass::Init_Regions(void)
 {
 	int i;
@@ -6975,13 +6139,6 @@ void MapGeneratorClass::Init_Regions(void)
 }
 
 
-/// <summary>
-/// Builds the region map for the generated terrain.
-/// This routine runs once the ground itself has settled. Ice regions are gathered first on any
-/// biome that has ice, then the general regions, and finally the map's own height regions are
-/// rebuilt so that placement and pathfinding agree with the new landscape.
-/// </summary>
-/// <returns>bool; Were the height regions built?</returns>
 bool MapGeneratorClass::Make_Regions(void)
 {
 	if (SeedData.Biome != BIOME_TUNDRA) {
@@ -6992,16 +6149,6 @@ bool MapGeneratorClass::Make_Regions(void)
 }
 
 
-/// <summary>
-/// Determines if a region holds enough of an area to count.
-/// Build_Neighbor_Region_Mask uses this routine to decide which of the blocks around a cell
-/// belong to a region, and so which directions a ramp may be run in. Counting stops as soon as
-/// the answer is settled.
-/// </summary>
-/// <param name="rect">The area of cells to examine.</param>
-/// <param name="region_id">The region being looked for.</param>
-/// <param name="count">The number of cells the region must own for the test to pass.</param>
-/// <returns>bool; Does the region own at least that many cells within the area?</returns>
 bool MapGeneratorClass::Region_Cell_Count_At_Least(Rect const & rect, int region_id, int, int count)
 {
 	Cell cell(rect.X, rect.Y);
@@ -7024,12 +6171,6 @@ bool MapGeneratorClass::Region_Cell_Count_At_Least(Rect const & rect, int region
 }
 
 
-/// <summary>
-/// Expands the high ground over the whole map.
-/// This routine is the map wide driver for MapClass::Expand_High_Ground. It stops at the
-/// first cell that will not expand, so that the caller can throw the map away and start again.
-/// </summary>
-/// <returns>bool; Did every cell expand successfully?</returns>
 bool MapGeneratorClass::Expand_All_High_Ground(void)
 {
 	bool success = true;
@@ -7048,13 +6189,9 @@ bool MapGeneratorClass::Expand_All_High_Ground(void)
 
 
 /// <summary>
-/// Floods clear, in-radar cells outward from every player's start waypoint, marking each
-/// visited cell Inviolate. A player passes only if the flood reaches exactly 400 cells; if any
-/// player's flood runs dry first, the Inviolate flags are cleared and the routine fails so the
-/// caller regenerates the map.
+/// Reserves the 400 closest cells for each start position. Returns false if one of them has less
+/// room.
 /// </summary>
-/// <returns>True if every player's start point spreads 400 cells; false (after clearing the
-/// Inviolate flags) if any player falls short.</returns>
 bool MapGeneratorClass::Init_Start_Points(void)
 {
 	int player_index = 0;
@@ -7128,13 +6265,6 @@ bool MapGeneratorClass::Init_Start_Points(void)
 }
 
 
-/// <summary>
-/// Distributes tiberium across the map.
-/// This routine seeds a field at every point of the map's tiberium layout, then hands out a
-/// compensating field to each player's start point -- the further a player sits from the
-/// tiberium already placed, the more of it is put on their doorstep, so that nobody begins the
-/// game starved.
-/// </summary>
 void MapGeneratorClass::Create_Tiberium(void)
 {
 	int tiberium_count = SeedData.NumPlayers * (30 * SeedData.Tiberium + 2500) / TiberiumLayoutCells->Count();
@@ -7143,6 +6273,8 @@ void MapGeneratorClass::Create_Tiberium(void)
 
 	if (TiberiumLayoutCells->Count() > 0) {
 		do {
+			// Place the Tiberium fields. use_blue_tiberium is true for green Tiberium, despite the
+			// name.
 			int amount = (int)((double)tiberium_count + Sample_Truncated_Normal(0.0, 50.0, -100.0, 100.0));
 			bool use_blue_tiberium;
 			bool use_tiberium_tree;
@@ -7163,6 +6295,8 @@ void MapGeneratorClass::Create_Tiberium(void)
 		} while (++layout_index < TiberiumLayoutCells->Count());
 	}
 
+	// Place a field near each start position. It is larger if the player is farther away from the
+	// other fields.
 	double *mean_distances = new double[SeedData.NumPlayers];
 	double *mean_distances_start = mean_distances;
 	int player_index = 0;
@@ -7217,20 +6351,10 @@ void MapGeneratorClass::Create_Tiberium(void)
 
 
 /// <summary>
-/// Grows one tiberium field outward from a cell.
-/// This routine spreads tiberium over open ground, thickening what is already there rather than
-/// overwriting it, and will pick a fresh start if the growth stalls early. It can also plant a
-/// tiberium tree at the heart of the field and, with the Firestorm addon present, turn a few
-/// tiberium creatures loose in it -- which is how wildlife reaches a generated map.
+/// Creates a field near the cell, outside of the reserved area.
 /// </summary>
-/// <param name="cell">The cell the field grows out from.</param>
-/// <param name="count">The number of cells of tiberium to lay down.</param>
-/// <param name="patch_id">Tag marking a cell as claimed by this field, so that the field cannot
-/// grow back over itself.</param>
-/// <param name="use_primary_tiberium">Should the primary tiberium overlays be used rather than
-/// the alternate ones?</param>
-/// <param name="place_tree">Should a tiberium tree be planted in the field?</param>
-/// <param name="spawn_wildlife">Should tiberium creatures be turned loose in the field?</param>
+/// <param name="count">The amount of Tiberium. A cell can have more than one.</param>
+/// <param name="use_primary_tiberium">True for green, false for blue.</param>
 void MapGeneratorClass::Create_Tiberium_Patch(Cell const &cell, int count, int patch_id, bool use_primary_tiberium, bool place_tree, bool spawn_wildlife)
 {
 	static char const *_tib_creature_names[] = {
@@ -7246,11 +6370,6 @@ void MapGeneratorClass::Create_Tiberium_Patch(Cell const &cell, int count, int p
 		"TIBTRE03"
 	};
 
-	/*
-	 * A slot in the node pool below, ordered by the score that slot carries. The queue holds
-	 * these rather than the nodes themselves so that the spread keeps reading its cell out
-	 * of the pool, which is what the restart further down depends on.
-	 */
 	struct PoolSlot {
 		int Index;
 		float Score;
@@ -7273,6 +6392,7 @@ void MapGeneratorClass::Create_Tiberium_Patch(Cell const &cell, int count, int p
 		wildlife_count = 0;
 	}
 
+	// A creature is created when placed_count reaches this.
 	int wildlife_trigger = Pick_Random_UInt(0, count);
 	HouseClass *neutral = House_From_HousesType(HouseTypeClass::From_Name("Neutral"));
 
@@ -7286,6 +6406,7 @@ void MapGeneratorClass::Create_Tiberium_Patch(Cell const &cell, int count, int p
 			break;
 		}
 
+		// Start again at the first cell. Cells that already have Tiberium get more.
 		if (node_index < 0) {
 			queue.Clear();
 
@@ -7310,16 +6431,11 @@ void MapGeneratorClass::Create_Tiberium_Patch(Cell const &cell, int count, int p
 			spread_origin = cell;
 		}
 
-		/*
-		 * Every use below reads the cell back out of its pool slot, and the loop re-reads
-		 * it on every pass. This is load-bearing: the neighbor writes go to
-		 * nodes[marker_index], and marker_index is reset to 0 in the block below while the
-		 * slot in hand is still nodes[0], so the first neighbor stored OVERWRITES that cell
-		 * and the remaining directions are taken from the new one. Holding the cell in a
-		 * local would silently scan the true 8-neighborhood and generate different fields.
-		 */
+		// Always read the cell from nodes[node_index]. The code below can overwrite it while the
+		// neighbors are added, and every other order gives different fields for the same seed.
 		CellClass *cellptr = &Map[nodes[node_index].Element];
 		if (MapRegionClass::CellData::Is_Not_Inviolate(nodes[node_index].Element)) {
+			// This is the first cell that isn't reserved, so the field starts here.
 			if (!queue_was_reset_for_spread) {
 				spread_origin = nodes[node_index].Element;
 				queue.Clear();
@@ -7329,9 +6445,9 @@ void MapGeneratorClass::Create_Tiberium_Patch(Cell const &cell, int count, int p
 
 			if (cellptr->Overlay == OVERLAY_NONE) {
 				if (use_primary_tiberium) {
-					cellptr->Overlay = OverlayType(Pick_Random_UInt(0, 11) + 102);
+					cellptr->Overlay = OverlayType(Pick_Random_UInt(0, 11) + 102);	// OVERLAY_TIBERIUM01
 				} else {
-					cellptr->Overlay = OverlayType(Pick_Random_UInt(0, 11) + 127);
+					cellptr->Overlay = OverlayType(Pick_Random_UInt(0, 11) + 127);	// OVERLAY_TIBERIUM2_01
 				}
 				placed_count++;
 				visited++;
@@ -7347,6 +6463,7 @@ void MapGeneratorClass::Create_Tiberium_Patch(Cell const &cell, int count, int p
 				first_placed_cell = nodes[node_index].Element;
 			}
 
+			// Create a creature.
 			if (placed_count == wildlife_trigger && wildlife_count > 0 && spawn_wildlife) {
 				int creature_index = Pick_Random_UInt(0, 3);
 				FootClass *foot = NULL;
@@ -7402,14 +6519,6 @@ void MapGeneratorClass::Create_Tiberium_Patch(Cell const &cell, int count, int p
 }
 
 
-/// <summary>
-/// Fetches the spread priority of a candidate tiberium cell.
-/// Create_Tiberium_Patch grows in cheapest first order, so this score is what keeps a field
-/// gathered about its origin while leaving the edge irregular.
-/// </summary>
-/// <param name="cell1">The cell the field is growing out from.</param>
-/// <param name="cell2">The candidate cell being considered.</param>
-/// <returns>Returns with the score, where a lower score means the cell is reached sooner.</returns>
 double MapGeneratorClass::Get_Tiberium_Score(const Cell & cell1, const Cell & cell2) const
 {
 	static const double _random_range = 5.0;
@@ -7421,13 +6530,6 @@ double MapGeneratorClass::Get_Tiberium_Score(const Cell & cell1, const Cell & ce
 }
 
 
-/// <summary>
-/// Works out how high the hills of the map should stand.
-/// This routine sweeps the map giving each cell a height drawn from its already settled
-/// neighbors, which is what makes the terrain roll rather than jump. The seed's hills setting
-/// governs how far the heights are allowed to wander, and a flat enough setting leaves the map
-/// alone entirely. Cells anchored by Seed_Hill_Anchors keep the height they were given.
-/// </summary>
 void MapGeneratorClass::Seed_Hill_Heights(void)
 {
 	static const double scale = 0.005;
@@ -7439,6 +6541,7 @@ void MapGeneratorClass::Seed_Hill_Heights(void)
 	double max_volatility = SeedData.Hills * 0.005;
 
 	if (min_volatility >= scale) {
+		// Calculate the height from the neighbors to the west and north, with a random change.
 		for (i = 0; i < grid_size; i++) {
 			MapRegionClass::CellData & data = MapRegionClass::Get_Cell_Data(i);
 			Cell cell = data.CellID;
@@ -7499,6 +6602,7 @@ void MapGeneratorClass::Seed_Hill_Heights(void)
 			}
 		}
 
+		// Round to full levels.
 		for (i = 0; i < grid_size; i++) {
 			MapRegionClass::CellData & data = MapRegionClass::Get_Cell_Data(i);
 			if (data.HillHeight < 0) {
@@ -7512,12 +6616,7 @@ void MapGeneratorClass::Seed_Hill_Heights(void)
 }
 
 
-/// <summary>
-/// Pins down the hill heights that must not move.
-/// This routine runs ahead of Seed_Hill_Heights and protects the ground beside shorelines and
-/// cliffs, so that the random walk which follows cannot raise a hill into the sea or bury an
-/// existing cliff face.
-/// </summary>
+// Keeps the ground next to shores and cliffs flat.
 void MapGeneratorClass::Seed_Hill_Anchors(void)
 {
 	Map.Reset_Iterator();
@@ -7547,12 +6646,6 @@ void MapGeneratorClass::Seed_Hill_Anchors(void)
 }
 
 
-/// <summary>
-/// Raises the hills of the map.
-/// This routine takes the per cell hill heights worked out by the seeding passes and lifts the
-/// terrain to meet them one step at a time, letting the smoothing system cut the slopes and
-/// ramps in as it goes. Ramp groups that turn out to be redundant are flattened away again.
-/// </summary>
 void MapGeneratorClass::Generate_Hills(void)
 {
 	Seed_Hill_Anchors();
@@ -7583,6 +6676,7 @@ void MapGeneratorClass::Generate_Hills(void)
 	Cell offsets[] = { Cell(0, 0), Cell(1, 0), Cell(1, 1), Cell(0, 1)};
 	RampType ramps[] = { RAMP_MID_SE, RAMP_MID_SW, RAMP_MID_NW, RAMP_MID_NE };
 
+	// Remove hills and pits that have only one raised or lowered point.
 	while (cptr != NULL) {
 		int height_step = 0;
 		bool raise = true;
@@ -7618,12 +6712,6 @@ void MapGeneratorClass::Generate_Hills(void)
 }
 
 
-/// <summary>
-/// Seeds the ground cover chances of the map.
-/// This routine decides, cell by cell, how likely each kind of ground cover is before
-/// Generate_Vegetation does the actual planting. The seed's vegetation setting scales the lot,
-/// and the ground along a shoreline is made far greener than the interior.
-/// </summary>
 void MapGeneratorClass::Seed_Vegetation(void)
 {
 	Map.Reset_Iterator();
@@ -7632,11 +6720,11 @@ void MapGeneratorClass::Seed_Vegetation(void)
 	int index = SeedData.Biome - 2;
 	double density = SeedData.Vegetation * 0.01;
 
+	// Rough, green, sand, forest.
 	double chances[3][4] = {
-		/// rough, green, sand, forest
-		{0.005,   0.02,  0.0,  0.003}, /// Temperate
-		{0.01,    0.0,   0.03, 0.001}, /// Desert
-		{0.005,   0.02,  0.0,  0.003}  /// Mutated
+		{0.005,   0.02,  0.0,  0.003},	// Temperate
+		{0.01,    0.0,   0.03, 0.001},	// Desert
+		{0.005,   0.02,  0.0,  0.003}	// Mutated
 	};
 
 	while (cptr != NULL) {
@@ -7663,19 +6751,14 @@ void MapGeneratorClass::Seed_Vegetation(void)
 }
 
 
-/// <summary>
-/// Seeds the ground cover chances of an arctic map.
-/// This is the tundra and taiga counterpart of Seed_Vegetation, and like it, it runs ahead of
-/// Generate_Arctic_Vegetation, which does the actual planting.
-/// </summary>
 void MapGeneratorClass::Seed_Arctic_Vegetation(void)
 {
 	int index = SeedData.Biome;
 
+	// Rough, forest, rocks. The chance for rocks is stored in SandTileChance.
 	double chances[2][3] = {
-		/// rough, forest, sand
-		{0.005,   0.0005, 0.002}, /// Tundra
-		{0.005,   0.0015, 0.001}  /// Taiga
+		{0.005,   0.0005, 0.002},	// Tundra
+		{0.005,   0.0015, 0.001}	// Taiga
 	};
 
 	Map.Reset_Iterator();
@@ -7692,16 +6775,11 @@ void MapGeneratorClass::Seed_Arctic_Vegetation(void)
 }
 
 
-/// <summary>
-/// Dresses a temperate, desert or mutated map with ground cover.
-/// This routine walks the map planting green, rough and sand patches and the occasional wood
-/// against the chances that Seed_Vegetation left on each cell, then litters the result with
-/// rocks. A mutated map is given its mold and crystal growths first.
-/// </summary>
 void MapGeneratorClass::Generate_Vegetation(void)
 {
 	CellClass * cptr;
 
+	// Place the mold and the crystals.
 	if (SeedData.Biome == BIOME_MUTATED) {
 		int map_size = ((SeedData.Width + 1) * (SeedData.Height + 1));
 
@@ -7715,6 +6793,7 @@ void MapGeneratorClass::Generate_Vegetation(void)
 		Map.Reset_Iterator();
 		cptr = Map.Iterate();
 		while (cptr != NULL) {
+			// Only these cliffs have a version with crystals.
 			if (cptr->Is_Tile_Cliff() && cptr->SubTile == 0) {
 				int cliff = cptr->ITType - IsometricTileTypeClass::CliffSet;
 				if ((cliff >= 4 && cliff <= 6 || cliff >= 14 && cliff <= 16)) {
@@ -7737,6 +6816,7 @@ void MapGeneratorClass::Generate_Vegetation(void)
 		}
 	}
 
+	// Place rough ground tiles.
 	if (SeedData.Biome == BIOME_MUTATED || SeedData.Biome == BIOME_DESERT) {
 		int rough_count = Pick_Random_UInt(5, 30);
 		int placed = 0;
@@ -7756,10 +6836,11 @@ void MapGeneratorClass::Generate_Vegetation(void)
 	cptr = Map.Iterate();
 
 	int mean_index = SeedData.Biome - 2;
+	// Average number of cells in a patch: green, rough, sand.
 	int means[3][3] = {
-		{30, 20, 20}, /// Temperate
-		{20, 20, 40}, /// Desert
-		{30, 20, 20}  /// Mutated
+		{30, 20, 20},	// Temperate
+		{20, 20, 40},	// Desert
+		{30, 20, 20}	// Mutated
 	};
 
 	while (cptr != NULL) {
@@ -7793,6 +6874,7 @@ void MapGeneratorClass::Generate_Vegetation(void)
 		cptr = Map.Iterate();
 	}
 
+	// Place rocks.
 	int overlay_count = Pick_Random_UInt(0, Map_Cell_Count() / 100);
 	if (SeedData.Biome == BIOME_TEMPERATE) {
 		overlay_count /= 2;
@@ -7817,12 +6899,6 @@ void MapGeneratorClass::Generate_Vegetation(void)
 }
 
 
-/// <summary>
-/// Dresses an arctic map with ground cover.
-/// This is the tundra and taiga counterpart of Generate_Vegetation. It scatters rough ground,
-/// then walks the map planting rough patches, woods and rock fields against the chances that
-/// Seed_Arctic_Vegetation left on each cell.
-/// </summary>
 void MapGeneratorClass::Generate_Arctic_Vegetation(void)
 {
 	CellClass * cptr;
@@ -7845,9 +6921,9 @@ void MapGeneratorClass::Generate_Arctic_Vegetation(void)
 
 	int mean_index = SeedData.Biome;
 	int means[3] = {
-		20, /// Tundra
-		20, /// Taiga
-		0,  /// Temperate
+		20,	// Tundra
+		20,	// Taiga
+		0,	// Temperate
 	};
 
 	while (cptr != NULL) {
@@ -7877,15 +6953,7 @@ void MapGeneratorClass::Generate_Arctic_Vegetation(void)
 }
 
 
-/// <summary>
-/// Plants a wood outward from a starting cell.
-/// This routine spreads over the ground around the seed cell and plants a tree on only some of
-/// what it reaches, which is what gives a wood a dense heart and a thinning edge. Ground it has
-/// walked over is remembered, so that woods do not pile up on one another.
-/// </summary>
-/// <param name="cellptr">The cell the wood grows out from.</param>
-/// <param name="count">The number of cells the wood may spread over.</param>
-/// <param name="density">The chance, from 0 to 1, that a cell reached is given a tree.</param>
+// density is the chance for a tree in each cell, from 0 to 1.
 void MapGeneratorClass::Place_Forest(CellClass const * cellptr, int count, double density)
 {
 	PriorityQueueClass<CellNode> queue(10 * count);
@@ -7945,14 +7013,6 @@ void MapGeneratorClass::Place_Forest(CellClass const * cellptr, int count, doubl
 }
 
 
-/// <summary>
-/// Fetches the spread priority of a candidate forest cell.
-/// Place_Forest plants in cheapest first order, so this score is what gives a wood its rounded
-/// shape and its uneven treeline.
-/// </summary>
-/// <param name="cell1">The cell the forest is growing out from.</param>
-/// <param name="cell2">The candidate cell being considered.</param>
-/// <returns>Returns with the score, where a lower score means the cell is reached sooner.</returns>
 double MapGeneratorClass::Get_Forest_Score(const Cell & cell1, const Cell & cell2) const
 {
 	static const double _random_range = 5.0;
@@ -7965,17 +7025,9 @@ double MapGeneratorClass::Get_Forest_Score(const Cell & cell1, const Cell & cell
 
 
 /// <summary>
-/// Grows a patch of one isometric tile type across the ground.
-/// This is how the vegetation pass lays down its blotches of green, rough and sand ground. The
-/// patch spreads outward from the starting cell over open ground alone, and stops once it has
-/// claimed its quota of cells.
+/// Call Clear_Cell_Data_Spreads before the first patch.
 /// </summary>
-/// <param name="cellptr">The cell the patch grows out from.</param>
-/// <param name="ittype">The isometric tile type to lay down.</param>
-/// <param name="count">The number of cells the patch may claim.</param>
-/// <param name="origin_id">Tag marking a cell as claimed by this patch, so that the patch cannot
-/// grow back over itself.</param>
-/// <param name="on_pavement">May the patch spread over pavement as well as open ground?</param>
+/// <param name="origin_id">A different number for each patch.</param>
 void MapGeneratorClass::Place_Tile_Patch(CellClass * cellptr, IsometricTileType ittype, int count, int origin_id, bool on_pavement)
 {
 	PriorityQueueClass<CellNode> queue(10 * count);
@@ -8019,14 +7071,6 @@ void MapGeneratorClass::Place_Tile_Patch(CellClass * cellptr, IsometricTileType 
 }
 
 
-/// <summary>
-/// Fetches the spread priority of a candidate patch cell.
-/// Place_Tile_Patch fills in cheapest first order, so this score is what keeps a patch roughly
-/// round while leaving its edge ragged.
-/// </summary>
-/// <param name="cell1">The cell the patch is growing out from.</param>
-/// <param name="cell2">The candidate cell being considered.</param>
-/// <returns>Returns with the score, where a lower score means the cell is filled sooner.</returns>
 double MapGeneratorClass::Get_Tile_Patch_Score(const Cell & cell1, const Cell & cell2) const
 {
 	static const double _random_range = 5.0;
@@ -8038,12 +7082,6 @@ double MapGeneratorClass::Get_Tile_Patch_Score(const Cell & cell1, const Cell & 
 }
 
 
-/// <summary>
-/// Grows one patch of blue mold on a mutated map.
-/// This routine hunts for an unobstructed spot, spreads mold outward from it, then blends the
-/// patch into the surrounding ground and dresses it with a little foliage. If nowhere suitable
-/// turns up it does nothing rather than force a patch into a bad place.
-/// </summary>
 void MapGeneratorClass::Generate_Mold(void)
 {
 	Cell mold_origin = CELL_NONE;
@@ -8065,6 +7103,7 @@ void MapGeneratorClass::Generate_Mold(void)
 		return;
 	}
 
+	// Add the mold cells.
 	DynamicVectorClass<Cell> cells;
 	cells.Set_Growth_Step(500);
 
@@ -8159,13 +7198,7 @@ void MapGeneratorClass::Generate_Mold(void)
 }
 
 
-/// <summary>
-/// Grows one crystal deposit on a mutated map.
-/// The seed may be open ground or a cliff face; on a cliff the routine hangs a crystal
-/// formation off the rock and spreads out from the foot of it. The finished patch is blended
-/// into its surroundings and dressed with a little foliage.
-/// </summary>
-/// <param name="cell">The cell to seed the deposit at.</param>
+// The cell must be clear, or the first cell of a cliff that has a version with crystals.
 void MapGeneratorClass::Generate_Crystals(const Cell & cell)
 {
 	bool on_cliff = false;
@@ -8175,6 +7208,7 @@ void MapGeneratorClass::Generate_Crystals(const Cell & cell)
 
 	DebugString("Generating crystal\n");
 
+	// Replace the cliff, and start on the side where there is room.
 	if (!Map[cell].Is_Tile_Clear()) {
 		on_cliff = true;
 
@@ -8216,6 +7250,7 @@ void MapGeneratorClass::Generate_Crystals(const Cell & cell)
 		return;
 	}
 
+	// Add the crystal cells.
 	DynamicVectorClass<Cell> cells;
 	cells.Set_Growth_Step(500);
 	int spread_count = Pick_Random_UInt(30, 150);
@@ -8307,17 +7342,11 @@ void MapGeneratorClass::Generate_Crystals(const Cell & cell)
 
 }
 
+// Chances that a civilian building or unit starts damaged.
 double ConditionRedChances[BIOME_COUNT] = {0.5, 0.2, 0.2, 0.6, 0.8};
 double ConditionYellowChances[BIOME_COUNT] = {0.5, 0.3, 0.2, 0.5, 0.95};
 
 
-/// <summary>
-/// Scatters settlements across the map.
-/// This routine is the civilization pass of the generator. It works out how much settlement
-/// the seed asked for, then either grows a full urban area with roads, buildings and traffic,
-/// or drops a smaller rural cluster instead. It gives up rather than hunt forever for
-/// somewhere to build.
-/// </summary>
 void MapGeneratorClass::Generate_Urban_Areas(void)
 {
 	int count = (SeedData.Cities + 0.32) * 3;
@@ -8370,13 +7399,8 @@ void MapGeneratorClass::Generate_Urban_Areas(void)
 
 
 /// <summary>
-/// Paves an urban area by flood-filling pavement tiles outward from a seed cell
-/// using a priority queue, then trims the border cells and scatters miscellaneous
-/// pavement tiles across the result.
+/// Paves an area for a city. Returns NULL if there wasn't enough room. Delete the result.
 /// </summary>
-/// <param name="cell">The seed cell to grow the urban area from.</param>
-/// <param name="size">The maximum number of cells to process during the flood fill.</param>
-/// <returns>The collected urban area cells, or NULL if the area is too small or sparse.</returns>
 DynamicVectorClass<Cell> * MapGeneratorClass::Create_Urban_Area(Cell const & cell, int size)
 {
 	PriorityQueueClass<CellNode> queue(10 * size);
@@ -8431,6 +7455,7 @@ DynamicVectorClass<Cell> * MapGeneratorClass::Create_Urban_Area(Cell const & cel
 
 	Rect bounds = Get_Cell_Bounding_Rect(*cells);
 
+	// Remove the pavement again if the area is too small or too ragged.
 	if (processed <= 100 || (double)(bounds.Width * bounds.Height) >= (double)cells->Count() * 1.6) {
 		for (int j = cells->Count() - 1; j >= 0; j--) {
 			Map[(*cells)[j]].ITType = ISOTILE_NONE;
@@ -8439,6 +7464,7 @@ DynamicVectorClass<Cell> * MapGeneratorClass::Create_Urban_Area(Cell const & cel
 		return(NULL);
 	}
 
+	// Leave out the cells at the edge, and reserve the others.
 	for (int cell_index = cells->Count() - 1; cell_index >= 0; cell_index--) {
 		Cell c = (*cells)[cell_index];
 		for (FacingType dir = FACING_FIRST; dir < FACING_COUNT; dir++) {
@@ -8453,6 +7479,7 @@ DynamicVectorClass<Cell> * MapGeneratorClass::Create_Urban_Area(Cell const & cel
 		MapRegionClass::CellData::Set_Inviolate((*cells)[k]);
 	}
 
+	// Place some different pavement tiles. From 4 on, they are 2x2 cells large.
 	int patch_count = cells->Count() / 3;
 	for (int i = 0; i < patch_count; i++) {
 		Cell base = (*cells)[Pick_Random_UInt(0, cells->Count() - 1)];
@@ -8479,14 +7506,6 @@ DynamicVectorClass<Cell> * MapGeneratorClass::Create_Urban_Area(Cell const & cel
 }
 
 
-/// <summary>
-/// Fetches the spread priority of a candidate urban cell.
-/// Create_Urban_Area paves in cheapest first order, so this score is what gives a town its
-/// roughly square plan and its ragged outskirts.
-/// </summary>
-/// <param name="cell1">The cell the area is growing out from.</param>
-/// <param name="cell2">The candidate cell being considered.</param>
-/// <returns>Returns with the score, where a lower score means the cell is paved sooner.</returns>
 double MapGeneratorClass::Get_Urban_Score(const Cell & cell1, const Cell & cell2) const
 {
 	static const double _random_range = 3.0;
@@ -8498,18 +7517,14 @@ double MapGeneratorClass::Get_Urban_Score(const Cell & cell1, const Cell & cell2
 }
 
 
-/// <summary>
-/// Lays the road grid of an urban area.
-/// This routine rules roads east to west and then north to south across the town, complete
-/// with junctions, medians and end caps. It runs before the buildings go in, since
-/// Generate_Urban_Buildings will only build on the pavement this leaves behind.
-/// </summary>
-/// <param name="cells">The cells of the urban area the road grid is fitted to.</param>
+// Tiles in PavedRoads: 0 from west to east, 1 from north to south, 3 crossing, 5 and 7 junctions at
+// the north and south end of a road, 9, 10, 12 and 13 long road ends in the west, east, south and
+// north. Tiles in PavedRoadEnds: 0 to 3 for the ends in the east, north, west and south.
 void MapGeneratorClass::Generate_Urban_Roads(const DynamicVectorClass<Cell> & cells)
 {
 	Rect bounds = Get_Cell_Bounding_Rect(cells);
 
-	/// Horizontal east-west road bands
+	// Build the roads from west to east.
 	if (bounds.Height > 5) {
 		Cell start;
 		start.Y = bounds.Y + 2;
@@ -8523,19 +7538,16 @@ void MapGeneratorClass::Generate_Urban_Roads(const DynamicVectorClass<Cell> & ce
 
 			if (end != Cell(0, 0) && start != Cell(0, 0) && (end.X - start.X) >= 6) {
 
-				/// Left road cap / start piece
 				if (Can_Place_Paved_Road(Rect(junction.X - 4, junction.Y, 4, 3), false, false) && Pick_Random_UInt(0, 1)) {
 					Place_Tile((IsometricTileType)(IsometricTileTypeClass::PavedRoads + 9), junction - Cell(3, 0));
 				} else {
 					Place_Tile((IsometricTileType)(IsometricTileTypeClass::PavedRoadEnds + 2), junction);
 				}
 
-				/// Fill straight horizontal road
 				for (int x = 0; x < end.X - junction.X - 1; x++) {
 					Place_Tile(IsometricTileTypeClass::PavedRoads, junction + Cell(x + 1, 0));
 				}
 
-				/// Right road cap / end piece
 				if (Can_Place_Paved_Road(Rect(end.X, end.Y, 4, 3), false, false) && Pick_Random_UInt(0, 1)) {
 					Place_Tile((IsometricTileType)(IsometricTileTypeClass::PavedRoads + 10), end);
 				} else {
@@ -8551,7 +7563,7 @@ void MapGeneratorClass::Generate_Urban_Roads(const DynamicVectorClass<Cell> & ce
 		}
 	}
 
-	/// Vertical north-south road bands
+	// Build the roads from north to south, with junctions where they meet the others.
 	if (bounds.Width > 8) {
 
 		int remaining = bounds.Height - 5;
@@ -8572,6 +7584,7 @@ void MapGeneratorClass::Generate_Urban_Roads(const DynamicVectorClass<Cell> & ce
 
 				while (cursor.Y < end.Y) {
 
+					// Start a piece of road.
 					if (!in_segment) {
 						Rect road_rect;
 						Rect junction_rect;
@@ -8603,7 +7616,7 @@ void MapGeneratorClass::Generate_Urban_Roads(const DynamicVectorClass<Cell> & ce
 						}
 					} else {
 
-						/// Straight vertical road segment
+						// Continue it.
 						if (Can_Place_Paved_Road(Rect(cursor.X, cursor.Y, 3, 1), false, false)) {
 
 							Place_Tile((IsometricTileType)(IsometricTileTypeClass::PavedRoads + 1), cursor);
@@ -8618,6 +7631,7 @@ void MapGeneratorClass::Generate_Urban_Roads(const DynamicVectorClass<Cell> & ce
 							}
 						} else {
 
+							// Something is in the way. Cross it if it is a road, or end this piece.
 							Rect junction_rect(cursor.X, cursor.Y, 3, 4);
 
 							if (median_pending) {
@@ -8681,7 +7695,6 @@ void MapGeneratorClass::Generate_Urban_Roads(const DynamicVectorClass<Cell> & ce
 						Place_Tile((IsometricTileType)(IsometricTileTypeClass::Medians + 3), cursor + Cell(1, -1));
 					}
 
-					/// Final vertical end cap
 					if (Can_Place_Paved_Road(Rect(cursor.X, cursor.Y, 3, 4), false, false) && Pick_Random_UInt(0, 1)) {
 						Place_Tile((IsometricTileType)(IsometricTileTypeClass::PavedRoads + 12), cursor);
 					} else {
@@ -8700,13 +7713,6 @@ void MapGeneratorClass::Generate_Urban_Roads(const DynamicVectorClass<Cell> & ce
 }
 
 
-/// <summary>
-/// Places civilian buildings across an urban area.
-/// This routine fills the pavement laid down by Generate_Urban_Roads with city blocks, giving
-/// each building the worn look the biome calls for. Landmarks that should appear only once are
-/// dropped from the pool as soon as they have been placed.
-/// </summary>
-/// <param name="cells">The cells of the urban area available to build on.</param>
 void MapGeneratorClass::Generate_Urban_Buildings(const DynamicVectorClass<Cell> & cells)
 {
 	static char const * _names[] = {
@@ -8789,6 +7795,7 @@ void MapGeneratorClass::Generate_Urban_Buildings(const DynamicVectorClass<Cell> 
 
 						was_placed = true;
 						placed++;
+						// Place only one hospital.
 						if (name_index > 17) {
 							names.Delete_Index(name_index);
 						}
@@ -8810,13 +7817,6 @@ void MapGeneratorClass::Generate_Urban_Buildings(const DynamicVectorClass<Cell> 
 }
 
 
-/// <summary>
-/// Scatters civilian traffic through an urban area.
-/// This routine populates a finished town with a handful of neutral pedestrians and vehicles.
-/// How many turn up, and how battered they are, follows from the biome -- a mutated map keeps
-/// few civilians and most of those are in poor shape.
-/// </summary>
-/// <param name="cells">The cells of the urban area the civilians may occupy.</param>
 void MapGeneratorClass::Generate_Urban_Units(const DynamicVectorClass<Cell> & cells)
 {
 	static char const * _names[] = {
@@ -8830,11 +7830,11 @@ void MapGeneratorClass::Generate_Urban_Units(const DynamicVectorClass<Cell> & ce
 	};
 
 	static int _max_counts[BIOME_COUNT] = {
-		4, /// Tundra
-		6, /// Taiga
-		6, /// Temperate
-		3, /// Desert
-		2  /// Mutated
+		4,	// Tundra
+		6,	// Taiga
+		6,	// Temperate
+		3,	// Desert
+		2	// Mutated
 	};
 
 	HouseClass * neutral = House_From_HousesType(HouseTypeClass::From_Name("Neutral"));
@@ -8899,13 +7899,6 @@ void MapGeneratorClass::Generate_Urban_Units(const DynamicVectorClass<Cell> & ce
 }
 
 
-/// <summary>
-/// Determines if the ground around a cell is free of cliffs.
-/// This routine is used when the generator is looking for somewhere to drop a settlement -- a
-/// town wants a decent patch of open ground, not a cliff face through the middle of it.
-/// </summary>
-/// <param name="cell">The center of the area to examine.</param>
-/// <returns>bool; Is the surrounding ground free of cliffs?</returns>
 bool MapGeneratorClass::Is_Area_Cliff_Free(const Cell & cell)
 {
 	int yy = cell.Y;
@@ -8928,15 +7921,10 @@ bool MapGeneratorClass::Is_Area_Cliff_Free(const Cell & cell)
 
 
 /// <summary>
-/// Stamps an isometric tile onto the map.
-/// This routine covers the whole footprint of a multi-cell tile, so the generator can lay down
-/// a cliff, a road piece or a block of pavement with one call. Any part of the footprint that
-/// falls off the map is quietly skipped.
+/// The region of the cells is always changed, by default to -1.
 /// </summary>
-/// <param name="ittype">The isometric tile type to stamp down.</param>
-/// <param name="cell">The top left cell of the tile's footprint.</param>
-/// <param name="region">The generator region the covered cells are credited to.</param>
-/// <param name="height">The height to lay the tile at, or -1 to leave heights alone.</param>
+/// <param name="height">Level of the ground at the top of the slope or cliff. -1 keeps the height
+/// of the cells.</param>
 void MapGeneratorClass::Place_Tile(IsometricTileType ittype, const Cell & cell, int region, int height)
 {
 	IsometricTileTypeClass * itype = IsometricTileTypes[ittype];
@@ -8965,17 +7953,7 @@ void MapGeneratorClass::Place_Tile(IsometricTileType ittype, const Cell & cell, 
 }
 
 
-/// <summary>
-/// Finds the cell a paved road run should start from.
-/// This routine walks outward until it reaches paved ground that will take a road, then backs
-/// off by a random amount. Generate_Urban_Roads pairs it with Plan_Paved_Road to fix both ends
-/// of every road in the grid.
-/// </summary>
-/// <param name="cell">The cell to start walking from.</param>
-/// <param name="rect">The bounding rectangle of the urban area the road must stay inside.</param>
-/// <param name="dir">The direction the road runs -- FACING_E or FACING_S.</param>
-/// <returns>Returns with the junction cell found. Otherwise, Cell(0,0) is returned if the walk
-/// left the area first.</returns>
+// Returns a cell where a road in the direction dir can start, or Cell(0, 0).
 Cell MapGeneratorClass::Plan_Paved_Road_Junction(Cell const & cell, Rect const & rect, FacingType dir)
 {
 	Cell wcell = cell;
@@ -9029,16 +8007,7 @@ Cell MapGeneratorClass::Plan_Paved_Road_Junction(Cell const & cell, Rect const &
 }
 
 
-/// <summary>
-/// Finds the far end of a paved road run.
-/// This routine walks outward from the junction cell for as long as road may legally be laid
-/// and the run stays within the town, then backs off. A long road is trimmed by a random
-/// amount so that the road grid does not look stamped out.
-/// </summary>
-/// <param name="cell">The cell the road run starts from.</param>
-/// <param name="rect">The bounding rectangle of the urban area the road must stay inside.</param>
-/// <param name="dir">The direction the road runs -- FACING_E or FACING_S.</param>
-/// <returns>Returns with the cell the road run ends at.</returns>
+// Returns the last cell of a road that starts at cell.
 Cell MapGeneratorClass::Plan_Paved_Road(Cell const & cell, Rect const & rect, FacingType dir)
 {
 	bool south = dir == FACING_S;
@@ -9081,15 +8050,6 @@ Cell MapGeneratorClass::Plan_Paved_Road(Cell const & cell, Rect const & rect, Fa
 }
 
 
-/// <summary>
-/// Determines if an area of the map is clear ground.
-/// This routine is used before dropping down something that needs elbow room -- a mold seed,
-/// or the ground beside a crystal cliff face. Any part of the area lying off the map counts
-/// against it.
-/// </summary>
-/// <param name="rect">The area of cells to examine.</param>
-/// <param name="check_data">Should cells the generator has protected be rejected too?</param>
-/// <returns>bool; Is the whole area clear?</returns>
 bool MapGeneratorClass::Is_Cell_Area_Clear(Rect const & rect, bool check_data)
 {
 	if (My_In_Radar(Cell(rect.X, rect.Y)) &&
@@ -9116,16 +8076,6 @@ bool MapGeneratorClass::Is_Cell_Area_Clear(Rect const & rect, bool check_data)
 }
 
 
-/// <summary>
-/// Determines if a paved road may be laid over an area.
-/// The urban road planner uses this routine both to walk a road out to its full length and to
-/// decide whether a junction or a cap will fit, so the caller states which kinds of road tile
-/// it is willing to build over.
-/// </summary>
-/// <param name="rect">The area of cells the road would cover.</param>
-/// <param name="overlap_road">May road already laid be built over?</param>
-/// <param name="overlap_road_end">May an end cap already laid be built over?</param>
-/// <returns>bool; May the road be placed here?</returns>
 bool MapGeneratorClass::Can_Place_Paved_Road(Rect const & rect, bool overlap_road, bool overlap_road_end)
 {
 	if (My_In_Radar(Cell(rect.X, rect.Y)) &&
@@ -9155,14 +8105,6 @@ bool MapGeneratorClass::Can_Place_Paved_Road(Rect const & rect, bool overlap_roa
 }
 
 
-/// <summary>
-/// Determines if a paved road end cap may be laid over an area.
-/// This is the level ground variant of Can_Place_Paved_Road -- an end cap cannot straddle a
-/// slope, so every cell of the area must sit at the same height.
-/// </summary>
-/// <param name="rect">The area of cells the end cap would cover.</param>
-/// <param name="overlap_road">May road already laid be built over?</param>
-/// <returns>bool; May the end cap be placed here?</returns>
 bool MapGeneratorClass::Can_Place_Paved_Road_End(Rect const & rect, bool overlap_road)
 {
 	if (My_In_Radar(Cell(rect.X, rect.Y)) &&
@@ -9193,11 +8135,6 @@ bool MapGeneratorClass::Can_Place_Paved_Road_End(Rect const & rect, bool overlap
 }
 
 
-/// <summary>
-/// Fetches the rectangle that encloses a group of cells.
-/// </summary>
-/// <param name="cells">The cells to enclose.</param>
-/// <returns>Returns with the smallest rectangle that holds every one of the cells.</returns>
 Rect MapGeneratorClass::Get_Cell_Bounding_Rect(const DynamicVectorClass<Cell> & cells)
 {
 	Cell cmin;
@@ -9217,13 +8154,6 @@ Rect MapGeneratorClass::Get_Cell_Bounding_Rect(const DynamicVectorClass<Cell> & 
 }
 
 
-/// <summary>
-/// Determines if a paved road junction will fit.
-/// A junction has to grow out of road that is already there, so the ground it would take
-/// over must be paved road or median, and the row it would spill onto must be free for it.
-/// </summary>
-/// <param name="rect">The area the junction would cover.</param>
-/// <returns>bool; Will the junction fit?</returns>
 bool MapGeneratorClass::Can_Place_Paved_Road_Junction(Rect & rect)
 {
 	if (My_In_Radar(Cell(rect.X, rect.Y)) &&
@@ -9251,13 +8181,6 @@ bool MapGeneratorClass::Can_Place_Paved_Road_Junction(Rect & rect)
 }
 
 
-/// <summary>
-/// Weathers a city's pavement with scattered patches.
-/// This routine is used to break up the flat sameness of a large paved area. Patches of the
-/// alternate pavement tiles are laid over it wherever one of the stock patch shapes will
-/// fit, in proportion to how much pavement there is.
-/// </summary>
-/// <param name="cells">The paved cells that may serve as patch anchors.</param>
 void MapGeneratorClass::Generate_Urban_Pavement(DynamicVectorClass<Cell> & cells)
 {
 	Rect sizes[5] = {
@@ -9303,13 +8226,6 @@ void MapGeneratorClass::Generate_Urban_Pavement(DynamicVectorClass<Cell> & cells
 }
 
 
-/// <summary>
-/// Determines if a patch of decorative pavement will fit.
-/// The ground has to be paved already and clear of anything standing on it, since the patch
-/// only changes how the pavement looks and not what may be built there.
-/// </summary>
-/// <param name="rect">The area the patch would cover.</param>
-/// <returns>bool; Will the patch fit?</returns>
 bool MapGeneratorClass::Can_Place_Misc_Pavement(Rect const & rect)
 {
 	if (My_In_Radar(Cell(rect.X, rect.Y)) &&
@@ -9336,16 +8252,10 @@ bool MapGeneratorClass::Can_Place_Misc_Pavement(Rect const & rect)
 
 
 /// <summary>
-/// Determines if a tile will fit where it is wanted.
-/// The generator asks this routine before laying anything down. The ground the tile would
-/// cover must be clear and sloped the way the tile expects; the caller may also insist that
-/// no other tile has spoken for it, and that the whole tile lands inside the map.
+/// Only for tiles that go on clear ground or on ramps.
 /// </summary>
-/// <param name="ittype">The isometric tile type to test.</param>
-/// <param name="cell">The cell the tile would be anchored at.</param>
-/// <param name="collision">Should ground another tile has claimed be refused?</param>
-/// <param name="in_map">Must the whole tile land inside the map?</param>
-/// <returns>bool; Will the tile fit?</returns>
+/// <param name="collision">Also check for cells that were reserved with Mark_Tile.</param>
+/// <param name="in_map">All cells of the tile must be on the map.</param>
 bool MapGeneratorClass::Can_Place_Tile(IsometricTileType ittype, Cell const & cell, bool collision, bool in_map)
 {
 	IsometricTileTypeClass * itype = IsometricTileTypes[ittype];
@@ -9373,13 +8283,6 @@ bool MapGeneratorClass::Can_Place_Tile(IsometricTileType ittype, Cell const & ce
 }
 
 
-/// <summary>
-/// Takes a tile back off the map.
-/// This routine undoes a placement the generator has thought better of, leaving the ground
-/// it covered blank for something else to claim.
-/// </summary>
-/// <param name="ittype">The isometric tile type to remove.</param>
-/// <param name="cell">The cell the tile is anchored at.</param>
 void MapGeneratorClass::Remove_Tile(IsometricTileType ittype, Cell const & cell)
 {
 	IsometricTileTypeClass * itype = IsometricTileTypes[ittype];
@@ -9403,15 +8306,7 @@ void MapGeneratorClass::Remove_Tile(IsometricTileType ittype, Cell const & cell)
 }
 
 
-/// <summary>
-/// Reserves or gives back the ground a tile would cover.
-/// The dirt road builder uses this routine to stop two road pieces laying claim to the same
-/// ground while it is still deciding, and to release that claim when a stretch of road is
-/// abandoned.
-/// </summary>
-/// <param name="ittype">The isometric tile type whose footprint is affected.</param>
-/// <param name="cell">The cell the tile is anchored at.</param>
-/// <param name="placed">Should the ground be reserved?</param>
+// Reserves the cells of a tile, or releases them. See Can_Place_Tile.
 void MapGeneratorClass::Mark_Tile(IsometricTileType ittype, Cell const & cell, bool placed)
 {
 	IsometricTileTypeClass * itype = IsometricTileTypes[ittype];
@@ -9433,12 +8328,6 @@ void MapGeneratorClass::Mark_Tile(IsometricTileType ittype, Cell const & cell, b
 }
 
 
-/// <summary>
-/// Plants the rural settlements the map calls for.
-/// This routine finds open ground with room enough for a road junction and then hands it to
-/// the road, building and unit generators in turn, so that every settlement ends up with a
-/// road network and something standing along it.
-/// </summary>
 void MapGeneratorClass::Generate_Rural_Areas(void)
 {
 	Init_Dirt_Roads();
@@ -9479,14 +8368,6 @@ void MapGeneratorClass::Generate_Rural_Areas(void)
 }
 
 
-/// <summary>
-/// Scatters civilian structures about a rural settlement.
-/// This routine drops a handful of neutral buildings on the flat ground near the center,
-/// taking each one out of the pool as it is used so the settlement is not built from the
-/// same house over and over. The desert, temperate and mutated biomes draw on the civilian
-/// structures alone and leave the abandoned ones out.
-/// </summary>
-/// <param name="cell">The center of the settlement to build around.</param>
 void MapGeneratorClass::Generate_Rural_Buildings(const Cell & cell)
 {
 	static char const * _names[] = {
@@ -9537,7 +8418,7 @@ void MapGeneratorClass::Generate_Rural_Buildings(const Cell & cell)
 	int min_building = 0;
 	int max_building = ARRAY_SIZE(_names) - 1;
 	if (SeedData.Biome == BIOME_DESERT || SeedData.Biome == BIOME_TEMPERATE || SeedData.Biome == BIOME_MUTATED) {
-		min_building = 15;
+		min_building = 15;	// No ABAN buildings.
 	}
 
 	DynamicVectorClass<char *> names;
@@ -9602,12 +8483,6 @@ void MapGeneratorClass::Generate_Rural_Buildings(const Cell & cell)
 }
 
 
-/// <summary>
-/// Scatters civilians and their vehicles about a rural settlement.
-/// This routine gives the settlement some neutral life of its own. The harsher the biome,
-/// the likelier each of them is to turn up already the worse for wear.
-/// </summary>
-/// <param name="cell">The center of the settlement to populate.</param>
 void MapGeneratorClass::Generate_Rural_Units(const Cell & cell)
 {
 	static char const * _names[] = {
@@ -9620,11 +8495,11 @@ void MapGeneratorClass::Generate_Rural_Units(const Cell & cell)
 	};
 
 	static int _max_counts[BIOME_COUNT] = {
-		4, /// Tundra
-		6, /// Taiga
-		6, /// Temperate
-		3, /// Desert
-		1  /// Mutated
+		4,	// Tundra
+		6,	// Taiga
+		6,	// Temperate
+		3,	// Desert
+		1	// Mutated
 	};
 
 	HouseClass * neutral = House_From_HousesType(HouseTypeClass::From_Name("Neutral"));
@@ -9685,25 +8560,14 @@ void MapGeneratorClass::Generate_Rural_Units(const Cell & cell)
 
 
 /// <summary>
-/// Lays out the dirt roads of a rural settlement.
-/// This routine starts from a junction at the cell given and grows the road outward until
-/// it runs out of room. Every loose end is sealed with a cap piece, and a stretch that
-/// cannot be carried onward is taken back off the map and capped instead, so the network
-/// never trails off into open ground.
+/// Call Init_Dirt_Roads first. Returns false if no road fits here.
 /// </summary>
-/// <param name="cell">The cell the road network should start from.</param>
-/// <returns>bool; Was anything more than a lone junction laid down?</returns>
 bool MapGeneratorClass::Generate_Rural_Roads(const Cell & cell)
 {
 	std::deque<DirtRoadNode> queue;
 
 	int processed = 0;
 
-	/*
-	 * Pick a junction tile that fits at the starting cell. All eleven junction
-	 * shapes are tried once, beginning at a random shape so that the roads
-	 * don't always start out looking the same.
-	 */
 	int attempt = 0;
 	unsigned int random_offset = Pick_Random_UInt(0, 10);
 	IsometricTileType junction;
@@ -9717,17 +8581,9 @@ bool MapGeneratorClass::Generate_Rural_Roads(const Cell & cell)
 		}
 	}
 
-	/*
-	 * Seed the work queue with the junction tile. It has no cap tile and no
-	 * back link, since there is no road leading into it yet.
-	 */
 	DirtRoadNode root(junction, cell, ISOTILE_NONE, cell, -1);
 	queue.push_back(root);
 
-	/*
-	 * Grow the road network breadth-first until the queue runs dry or the
-	 * pending road count reaches its limit.
-	 */
 	while ((int)queue.size() < 1020) {
 		bool success = true;
 		DirtRoadNode node = queue.front();
@@ -9737,10 +8593,6 @@ bool MapGeneratorClass::Generate_Rural_Roads(const Cell & cell)
 
 		if (node.Tile != ISOTILE_NONE) {
 
-			/*
-			 * Commit this tile to the map. The cap tile that provisionally
-			 * terminated the road here is no longer needed.
-			 */
 			if (node.CapTile != ISOTILE_NONE) {
 				Mark_Tile(node.CapTile, node.CapOrigin, false);
 			}
@@ -9748,10 +8600,8 @@ bool MapGeneratorClass::Generate_Rural_Roads(const Cell & cell)
 
 			DirtRoadTile & tile = DirtRoadTiles[Dirt_Road_Tile_Index(node.Tile)];
 
-			/*
-			 * Extend the road out of every link of this tile except the one
-			 * that leads back the way it came.
-			 */
+			// Find a tile for each open link, and a road end that is used if the tile has to be
+			// removed.
 			if (tile.Count > 1) {
 				int link_count = tile.Count - (node.BackLinkIndex != -1);
 				children = new DirtRoadNode[link_count];
@@ -9762,12 +8612,6 @@ bool MapGeneratorClass::Generate_Rural_Roads(const Cell & cell)
 							DirtRoadLink link = tile.Links[link_index];
 							FacingType reverse = Facing_Sub(link.Facing, FACING_180);
 
-							/*
-							 * Find a road piece to continue with at the cell this
-							 * link connects to, along with a cap piece in case the
-							 * continuation is later rolled back. Failing to connect
-							 * dooms the whole tile.
-							 */
 							Cell connection = Adjacent_Cell(node.Origin + link.Offset, link.Facing);
 							int cap_link = 0;
 							if (Find_Dirt_Road_Tile(reverse, connection, 1, child->CapTile, child->CapOrigin, cap_link)) {
@@ -9791,10 +8635,7 @@ bool MapGeneratorClass::Generate_Rural_Roads(const Cell & cell)
 
 		if (success && node.Tile != ISOTILE_NONE) {
 
-			/*
-			**	Every link found a continuation, so queue the new road pieces up
-			**	for processing of their own links.
-			*/
+			// All links continue, so add their next tiles to the queue.
 			if (children != NULL) {
 				DirtRoadNode * src = children;
 				for (int j = 0; j < child_count; j++) {
@@ -9804,11 +8645,7 @@ bool MapGeneratorClass::Generate_Rural_Roads(const Cell & cell)
 			}
 		} else {
 
-			/*
-			 * One of the links could not be connected. Take the tile back off
-			 * the map, unmark whatever continuations were already found, and
-			 * terminate the incoming road with the cap tile instead.
-			 */
+			// One link had no room, so remove the tile again and end the road here.
 			if (node.Tile != ISOTILE_NONE) {
 				Remove_Tile(node.Tile, node.Origin);
 				DirtRoadNode * undo = children;
@@ -9839,10 +8676,7 @@ bool MapGeneratorClass::Generate_Rural_Roads(const Cell & cell)
 		}
 	}
 
-	/*
-	 * The pending road count reached its limit before the network was
-	 * finished. Every pending road gets sealed off with its cap tile.
-	 */
+	// The network is large enough. End all open roads.
 	while (!queue.empty()) {
 		DirtRoadNode node = queue.front();
 		Place_Tile(node.CapTile, node.CapOrigin);
@@ -9851,6 +8685,7 @@ bool MapGeneratorClass::Generate_Rural_Roads(const Cell & cell)
 	return(processed > 1);
 }
 
+// These are indexes into DirtRoadTiles, sorted by the direction and the number of links.
 // --- FACING 0 (NORTH) ---
 static int Road_N_1Way[] = {95, 96, 97};
 static int Road_N_2Way[] = {0, 1, 2, 3, 4, 5, 11, 84, 85, 86, 87, 88, 89, 90, 91, 98, 99};
@@ -9899,10 +8734,6 @@ static int Road_NW_2Way[] = {5, 10, 15, 21, 22, 23, 68, 69, 70, 71, 72, 73, 74, 
 static int Road_NW_3Way[] = {30, 31, 32};
 static int Road_NW_4Way[] = {33};
 
-/*
- * --- THE MASTER LOOKUP TABLE ---
- * Organizes the sub-arrays into FACING_COUNT arrays
- */
 static int * RoadTileLibrary[FACING_COUNT][4] = {
 	{ Road_N_1Way,  Road_N_2Way,  Road_N_3Way,  Road_N_4Way  }, // North
 	{ Road_NE_1Way, Road_NE_2Way, Road_NE_3Way, Road_NE_4Way }, // North-East
@@ -9914,10 +8745,6 @@ static int * RoadTileLibrary[FACING_COUNT][4] = {
 	{ Road_NW_1Way, Road_NW_2Way, Road_NW_3Way, Road_NW_4Way }  // North-West
 };
 
-/*
- * --- THE COUNT TABLE ---
- * Stores the number of tile variations available for each direction/complexity pair
- */
 static int RoadTileCounts[FACING_COUNT][4] = {
 	{ ARRAY_SIZE(Road_N_1Way),  ARRAY_SIZE(Road_N_2Way),  ARRAY_SIZE(Road_N_3Way),  ARRAY_SIZE(Road_N_4Way)  }, // N
 	{ ARRAY_SIZE(Road_NE_1Way), ARRAY_SIZE(Road_NE_2Way), ARRAY_SIZE(Road_NE_3Way), ARRAY_SIZE(Road_NE_4Way) }, // NE
@@ -9930,21 +8757,6 @@ static int RoadTileCounts[FACING_COUNT][4] = {
 };
 
 
-/// <summary>
-/// Finds a dirt road piece that connects the way the road needs to go.
-/// This routine is used by the rural road builder to carry a road onward. It hunts the road
-/// library for a shape that offers a connection facing the right way and that will fit on
-/// the ground where that connection would land. How many ways the piece branches is left
-/// to chance within the caller's limit, so junctions turn up of their own accord.
-/// </summary>
-/// <param name="facing">The direction the piece must connect in.</param>
-/// <param name="target_cell">The cell the matching connection must land on.</param>
-/// <param name="max_connections">The most connections the chosen piece may have.</param>
-/// <param name="out_ittype">Filled in with the road piece chosen.</param>
-/// <param name="out_origin">Filled in with the cell to anchor the piece at.</param>
-/// <param name="out_link_index">Filled in with the connection that matched.</param>
-/// <returns>bool; Was a road piece found that fits? The outputs are cleared when none
-/// does.</returns>
 bool MapGeneratorClass::Find_Dirt_Road_Tile(FacingType facing, Cell const & target_cell, int max_connections, IsometricTileType & out_ittype, Cell & out_origin, int & out_link_index)
 {
 	int current_conn_count;
@@ -9958,11 +8770,13 @@ bool MapGeneratorClass::Find_Dirt_Road_Tile(FacingType facing, Cell const & targ
 	}
 
 	while (true) {
+		// If no tile with this number of links fits, try the other numbers.
 		int tile_count = RoadTileCounts[facing][current_conn_count - 1];
 		int * tile_list = RoadTileLibrary[facing][current_conn_count - 1];
 
 		int start_index;
 		if (current_conn_count == 2 && Random_Fraction() < 0.7) {
+			// Prefer the straight roads. They are at the end of the lists.
 			start_index = Pick_Random_UInt(7, tile_count - 1);
 		} else {
 			start_index = Pick_Random_UInt(0, tile_count - 1);
@@ -10004,11 +8818,6 @@ bool MapGeneratorClass::Find_Dirt_Road_Tile(FacingType facing, Cell const & targ
 }
 
 
-/// <summary>
-/// Blends the edges of the ice laid down on the map.
-/// This routine runs once the ice is in place, so that every sheet of it meets the ground
-/// around it with the proper transition tiles rather than a hard edge.
-/// </summary>
 void MapGeneratorClass::Smooth_Ice(void)
 {
 	int frst = IsometricTileTypeClass::Ice1Set;
@@ -10026,12 +8835,6 @@ void MapGeneratorClass::Smooth_Ice(void)
 }
 
 
-/// <summary>
-/// Rings each player's start position with floodlights.
-/// This routine is used to light the starting positions on maps set at dusk or at night.
-/// The ring is turned to whatever angle clears the terrain, and the lights are tagged so
-/// that they can be switched with the time of day when the map uses transitions.
-/// </summary>
 void MapGeneratorClass::Generate_Lights(void)
 {
 	TagTypeClass * onoff = NULL;
@@ -10041,6 +8844,7 @@ void MapGeneratorClass::Generate_Lights(void)
 
 	StructType glite = BuildingTypeClass::From_Name("GALITE");
 	if (glite != STRUCT_NONE) {
+		// Place lights in a circle around each start position, 8 cells away.
 		HouseClass * hptr = House_From_HousesType(HouseTypeClass::From_Name("Special"));
 		if (hptr != NULL) {
 			bool old = Debug_Map;
@@ -10094,12 +8898,6 @@ void MapGeneratorClass::Generate_Lights(void)
 }
 
 
-/// <summary>
-/// Plants the veinhole monsters the map calls for.
-/// This routine looks for flat open ground with room for a monster and the patch of veins
-/// it starts out with. A crowded map simply gets fewer monsters rather than holding the
-/// generator up.
-/// </summary>
 void MapGeneratorClass::Generate_Veinholes(void)
 {
 	int tries = 0;
@@ -10107,6 +8905,7 @@ void MapGeneratorClass::Generate_Veinholes(void)
 	int count = SeedData.VeinholeMonsters;
 
 	int save_init = ScenarioInit;
+	// Otherwise, Can_Monster_Go_Here always returns true, and the veinhole gets no ramps.
 	ScenarioInit = 0;
 
 	while (tries < 200 && placed < count) {
@@ -10168,11 +8967,6 @@ void MapGeneratorClass::Generate_Veinholes(void)
 }
 
 
-/// <summary>
-/// Constructs a DirtRoadLink from a cell offset and a facing direction.
-/// </summary>
-/// <param name="cell">Cell offset stored in Offset.</param>
-/// <param name="dir">Facing direction stored in Facing.</param>
 DirtRoadLink::DirtRoadLink(Cell const & cell, FacingType dir) :
 	Offset(cell),
 	Facing(dir)
@@ -10181,9 +8975,6 @@ DirtRoadLink::DirtRoadLink(Cell const & cell, FacingType dir) :
 }
 
 
-/// <summary>
-/// Default constructor; sets Offset to (0,0) and Facing to FACING_NONE.
-/// </summary>
 DirtRoadLink::DirtRoadLink(void) :
 	Offset(0, 0),
 	Facing(FACING_NONE)
@@ -10192,10 +8983,6 @@ DirtRoadLink::DirtRoadLink(void) :
 }
 
 
-/// <summary>
-/// Copy constructor; copies Offset and Facing from another DirtRoadLink.
-/// </summary>
-/// <param name="that">Source link to copy.</param>
 DirtRoadLink::DirtRoadLink(DirtRoadLink const & that) :
 	Offset(that.Offset),
 	Facing(that.Facing)
@@ -10204,18 +8991,6 @@ DirtRoadLink::DirtRoadLink(DirtRoadLink const & that) :
 }
 
 
-/// <summary>
-/// Constructs a pending stretch of dirt road.
-/// A node pairs the road piece to be laid with the cap piece that seals it off should the
-/// road get no further, and remembers the way the road came in so the builder does not
-/// double back on itself. The rural road generator keeps these in its work queue.
-/// </summary>
-/// <param name="road_tile">The road piece to lay.</param>
-/// <param name="origin">The cell the road piece is anchored at.</param>
-/// <param name="cap_tile">The cap piece that seals this stretch off.</param>
-/// <param name="cap_origin">The cell the cap piece is anchored at.</param>
-/// <param name="link_index">The connection the road arrived through, or -1 for the first
-/// piece.</param>
 DirtRoadNode::DirtRoadNode(IsometricTileType road_tile, Cell const & origin, IsometricTileType cap_tile, Cell const & cap_origin, int link_index) :
 	Tile(road_tile),
 	Origin(origin),
@@ -10227,9 +9002,6 @@ DirtRoadNode::DirtRoadNode(IsometricTileType road_tile, Cell const & origin, Iso
 }
 
 
-/// <summary>
-/// Constructs an empty dirt road node.
-/// </summary>
 DirtRoadNode::DirtRoadNode(void) :
 	Tile(ISOTILE_NONE),
 	Origin(Cell(0, 0)),
@@ -10241,10 +9013,6 @@ DirtRoadNode::DirtRoadNode(void) :
 }
 
 
-/// <summary>
-/// Copy constructor; copies all five members from another DirtRoadNode.
-/// </summary>
-/// <param name="that">Source struct to copy.</param>
 DirtRoadNode::DirtRoadNode(DirtRoadNode const & that) :
 	Tile(that.Tile),
 	Origin(that.Origin),
@@ -10256,10 +9024,6 @@ DirtRoadNode::DirtRoadNode(DirtRoadNode const & that) :
 }
 
 
-/// <summary>
-/// Constructs a dirt road tile with a single connection.
-/// This is the shape the road builder uses to cap a road off.
-/// </summary>
 DirtRoadTile::DirtRoadTile(DirtRoadLink const & link1) :
 	ITType(ISOTILE_CLEAR)
 {
@@ -10269,9 +9033,6 @@ DirtRoadTile::DirtRoadTile(DirtRoadLink const & link1) :
 }
 
 
-/// <summary>
-/// Constructs a dirt road tile with two connections.
-/// </summary>
 DirtRoadTile::DirtRoadTile(DirtRoadLink const & link1, DirtRoadLink const & link2) :
 	ITType(ISOTILE_CLEAR)
 {
@@ -10282,9 +9043,6 @@ DirtRoadTile::DirtRoadTile(DirtRoadLink const & link1, DirtRoadLink const & link
 }
 
 
-/// <summary>
-/// Constructs a dirt road tile with three connections.
-/// </summary>
 DirtRoadTile::DirtRoadTile(DirtRoadLink const & link1, DirtRoadLink const & link2, DirtRoadLink const & link3) :
 	ITType(ISOTILE_CLEAR)
 {
@@ -10296,9 +9054,6 @@ DirtRoadTile::DirtRoadTile(DirtRoadLink const & link1, DirtRoadLink const & link
 }
 
 
-/// <summary>
-/// Constructs a dirt road tile with four connections.
-/// </summary>
 DirtRoadTile::DirtRoadTile(DirtRoadLink const & link1, DirtRoadLink const & link2, DirtRoadLink const & link3, DirtRoadLink const & link4) :
 	ITType(ISOTILE_CLEAR)
 {
@@ -10311,10 +9066,6 @@ DirtRoadTile::DirtRoadTile(DirtRoadLink const & link1, DirtRoadLink const & link
 }
 
 
-/// <summary>
-/// Constructs a dirt road tile with no connections.
-/// This is the placeholder for the library slots that carry no road at all.
-/// </summary>
 DirtRoadTile::DirtRoadTile()// :
 {
 	Count = 0;
@@ -10322,9 +9073,6 @@ DirtRoadTile::DirtRoadTile()// :
 }
 
 
-/// <summary>
-/// Destructor; deletes the Links array and sets Links to NULL.
-/// </summary>
 DirtRoadTile::~DirtRoadTile(void)
 {
 	delete Links;
@@ -10332,6 +9080,8 @@ DirtRoadTile::~DirtRoadTile(void)
 }
 
 
+// The index is the position in the tile set, starting with DirtRoadCurve. The last 8 are
+// DirtRoadSlopes.
 DirtRoadTile DirtRoadTiles[] = {
 	/* 0 */ DirtRoadTile(DirtRoadLink(Cell(0, 0), FACING_N), DirtRoadLink(Cell(2, 0), FACING_NE)),
 	/* 1 */ DirtRoadTile(DirtRoadLink(Cell(0, 0), FACING_N), DirtRoadLink(Cell(1, 0), FACING_E)),
@@ -10445,14 +9195,6 @@ DirtRoadTile DirtRoadTiles[] = {
 };
 
 
-/// <summary>
-/// Fetches the road library entry for a dirt road tile.
-/// Use this routine to get from a tile already sitting on the map back to the entry that
-/// describes where its roads connect. Anything that is not a dirt road lands on the first
-/// entry.
-/// </summary>
-/// <param name="ittype">The isometric tile type to look up.</param>
-/// <returns>Returns with the index of the matching dirt road entry.</returns>
 int Dirt_Road_Tile_Index(IsometricTileType ittype)
 {
 	if (ittype >= IsometricTileTypeClass::DirtRoadCurve && ittype < IsometricTileTypeClass::DirtRoadCurve + DIRT_ROAD_TILE_TOTAL) {
@@ -10465,12 +9207,7 @@ int Dirt_Road_Tile_Index(IsometricTileType ittype)
 }
 
 
-/// <summary>
-/// Stamps every dirt road entry with its tile type.
-/// The road library is written out as connection data alone, so nothing in it knows which
-/// isometric tile it stands for until this routine runs. Call it before laying any dirt
-/// road.
-/// </summary>
+// Call this after the tiles of the theater were loaded.
 void Init_Dirt_Roads(void)
 {
 	int i;

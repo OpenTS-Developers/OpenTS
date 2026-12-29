@@ -35,20 +35,20 @@
 
 namespace
 {
-
-// How often the open screen re-reads the game, in milliseconds.
 constexpr NetTiming::Milliseconds UI_DIPLOMACY_REFRESH = 250;
 
-// A click waits at most this long for its event before the box shows the game again.
 constexpr NetTiming::Milliseconds UI_DIPLOMACY_PENDING_LIMIT = 10000;
 
-// The waiting mark appears once this machine has waited this long on a player in the window.
+// Shorter waits are not shown.
 constexpr NetTiming::Milliseconds UI_DIPLOMACY_WAITING_MARK = 1000;
 
+// A latency above these is shown in yellow or red.
 constexpr NetTiming::Milliseconds UI_DIPLOMACY_LATENCY_FAIR = 150;
 constexpr NetTiming::Milliseconds UI_DIPLOMACY_LATENCY_POOR = 300;
 
 
+// A click on Ally or Give only queues an event. Until the event is executed, the checkbox shows
+// what the player picked and is disabled.
 struct UIDiplomacyPending
 {
 	bool Active = false;
@@ -83,16 +83,14 @@ void Mark_Pending(UIDiplomacyPending & pending, bool wanted)
 }
 
 
-/// <summary>
-/// Returns the state a box shows: the requested one while its event is on the way, the game's
-/// once the game agrees, the event has had time to run, or the wait limit passes.
-/// </summary>
 bool Shown_State(UIDiplomacyPending & pending, bool actual)
 {
 	if (!pending.Active) {
 		return(actual);
 	}
 
+	// By this frame the event should have been executed. The limit in milliseconds is for a game
+	// that stands still while it waits for a player.
 	int const due = pending.QueuedFrame + (int)Session.MaxAhead + (int)Session.FrameSendRate;
 	if (actual == pending.Wanted || Frame > due
 		|| NetTiming::Milliseconds_Have_Elapsed(pending.QueuedAt, Now(), UI_DIPLOMACY_PENDING_LIMIT)) {
@@ -385,8 +383,7 @@ bool Can_Show(void)
 
 
 /// <summary>
-/// Opens the diplomacy screen beside the game, or closes it when it is open. Nothing opens in a
-/// campaign, during a recording's playback, or while another screen or dialog is up.
+/// The panel doesn't open in the campaign or while another dialog is open.
 /// </summary>
 void UI_Diplomacy_Toggle(void)
 {
@@ -412,9 +409,7 @@ void UI_Diplomacy_Toggle(void)
 
 
 /// <summary>
-/// Runs the open screen: its clicks take effect, its rows follow the game within a quarter
-/// second, and it closes when it may no longer show. Each loop that renders the map calls it
-/// once per pass.
+/// Call this regularly during a game. Without it, clicks in the panel do nothing.
 /// </summary>
 void UI_Diplomacy_Update(void)
 {
@@ -437,6 +432,7 @@ void UI_Diplomacy_Update(void)
 	if (acted || NetTiming::Milliseconds_Have_Elapsed(LastBuild, Now(), UI_DIPLOMACY_REFRESH)) {
 		LastBuild = Now();
 		UIDiplomacyState state = Build_State();
+		// RmlUi has already switched the clicked checkbox. Set it again, even in the same state.
 		if (acted || state != Presenter->State) {
 			Presenter->State = std::move(state);
 			View->Sync();

@@ -21,18 +21,21 @@
 
 static char const * const UI_SHEET_FONT_FAMILY = "dlgsys";
 static char const * const UI_SANS_FONT_FAMILY = "dlg-sans";
+// MS Sans Serif for several code pages. The first file that has a character is used.
 static char const * const UI_SANS_RASTER_FILES[] = {
-	"sserife.fon",		// Western
-	"sserifee.fon",		// Central European
-	"sserifer.fon",		// Cyrillic
-	"sserifeg.fon",		// Greek
-	"sserifet.fon",		// Turkish
-	"ssee1257.fon",		// Baltic
+	"sserife.fon",
+	"sserifee.fon",
+	"sserifer.fon",
+	"sserifeg.fon",
+	"sserifet.fon",
+	"ssee1257.fon",
 };
 static char const * const UI_SANS_FONT_FILE = "micross.ttf";
+// Arial replaces the font of FULLFNT3.SHP, which looks similar.
 static char const * const UI_PRINT_FONT_FAMILY = "fullfnt";
 static char const * const UI_PRINT_FONT_FILE = "arial.ttf";
 
+// The spacing and the outline are the same as in Init_Fonts.
 struct UIGameFontType
 {
 	char const * File;
@@ -42,8 +45,6 @@ struct UIGameFontType
 	bool Gradient;
 };
 
-// The spacing and outline settings the game loads each font with, and whether its text
-// printing colors the font's shade values.
 static UIGameFontType const UI_GAME_FONTS[] = {
 	{ "KIA6PT.FNT", "wwfont-kia6pt", 1, false, false },
 	{ "6POINT.FNT", "wwfont-6point", 1, true, false },
@@ -80,8 +81,7 @@ void UIFontRegistryClass::Log(char const * format, ...)
 
 
 /// <summary>
-/// Installs the font engine and loads the system and shipped faces. Call it once RmlUi is
-/// initialized; the game's own fonts wait for Load_Game_Fonts.
+/// Call this after Rml::Initialise, because our font engine needs the default one of RmlUi.
 /// </summary>
 void UIFontRegistryClass::Register(void)
 {
@@ -91,6 +91,7 @@ void UIFontRegistryClass::Register(void)
 	Engine->Set_Fallback(Rml::GetFontEngineInterface());
 	Rml::SetFontEngineInterface(Engine.get());
 
+	// Load the bitmap version of MS Sans Serif.
 	bool sansloaded = false;
 	std::vector<UIRasterStrike> strikes;
 	for (char const * const name : UI_SANS_RASTER_FILES) {
@@ -121,6 +122,7 @@ void UIFontRegistryClass::Register(void)
 		sansloaded = Engine->Load_Strikes(UI_SANS_FONT_FAMILY, strikes);
 	}
 
+	// Load the TrueType fonts of Windows.
 	bool sansface = false;
 	std::string sans = Host.System_Font_Path(UI_SANS_FONT_FILE);
 	if (!sans.empty() && UI_Read_File(sans.c_str(), SystemFontData)) {
@@ -128,7 +130,6 @@ void UIFontRegistryClass::Register(void)
 		sansloaded = sansface || sansloaded;
 	}
 
-	// Stands in for FULLFNT3.SHP, which resembles Arial.
 	bool printface = false;
 	std::string print = Host.System_Font_Path(UI_PRINT_FONT_FILE);
 	if (!print.empty() && UI_Read_File(print.c_str(), PrintFontData)
@@ -139,6 +140,7 @@ void UIFontRegistryClass::Register(void)
 		Log("UI: %s is not on this machine, so %s is the shipped face\n", UI_PRINT_FONT_FILE, UI_PRINT_FONT_FAMILY);
 	}
 
+	// Load our own font.
 	ShippedLoaded = Rml::LoadFontFace(UI_SHIPPED_FONT_FILE);
 	if (!ShippedLoaded) {
 		Log("UI: %s did not load, so no document can be shown\n", UI_SHIPPED_FONT_FILE);
@@ -150,15 +152,16 @@ void UIFontRegistryClass::Register(void)
 			UI_SANS_RASTER_FILES[0], UI_SANS_FONT_FILE, UI_SANS_FONT_FAMILY);
 	}
 
-	// Where a system face loaded, the shipped face adds only its bold weight, which the system
-	// faces lack, since a weight loaded twice keeps the first face.
+	// The Windows fonts are only loaded in normal weight. Use our font for bold text.
 	Rml::LoadFontFace(UI_SHIPPED_FONT_FILE, UI_SANS_FONT_FAMILY, Rml::Style::FontStyle::Normal,
 		sansface ? Rml::Style::FontWeight::Bold : Rml::Style::FontWeight::Auto);
 	Rml::LoadFontFace(UI_SHIPPED_FONT_FILE, UI_PRINT_FONT_FAMILY, Rml::Style::FontStyle::Normal,
 		printface ? Rml::Style::FontWeight::Bold : Rml::Style::FontWeight::Auto);
 
+	// This is used if the game has no images for the dialog font.
 	Rml::LoadFontFace(UI_SHIPPED_FONT_FILE, UI_SHEET_FONT_FAMILY, Rml::Style::FontStyle::Normal);
 
+	// Documents must not replace these fonts.
 	for (char const * const family : { UI_SHEET_FONT_FAMILY, UI_SANS_FONT_FAMILY, UI_PRINT_FONT_FAMILY }) {
 		Engine->Reserve_Family(family);
 	}
@@ -176,8 +179,7 @@ void UIFontRegistryClass::Shutdown(void)
 
 
 /// <summary>
-/// Loads the game's .FNT fonts and the dialog sheet font from the mounted archives, once
-/// after Register and again after each Forget_Game_Fonts.
+/// Only the first call loads the fonts. Call Forget_Game_Fonts first to load them again.
 /// </summary>
 void UIFontRegistryClass::Load_Game_Fonts(void)
 {
@@ -207,6 +209,9 @@ void UIFontRegistryClass::Set_Magnification(int factor)
 }
 
 
+/// <summary>
+/// Call this after the player's setting for the bitmap font may have changed.
+/// </summary>
 void UIFontRegistryClass::Apply_Policy(void)
 {
 	Engine->Set_Use_Strikes(Host.Bitmap_System_Font() && std::abs(PixelRatio - 1.0f) < 0.001f);

@@ -24,9 +24,7 @@
 using namespace WorldDominationTour;
 
 
-// The name a tour campaign is recorded under. The online service that supplied it is
-// gone, so it stays empty until a tour server can be reached again.
-static char g_NickName[40];
+static char g_NickName[40];	// Never set.
 
 
 extern WDTPointer<WDTState> g_WDTNewState;
@@ -38,11 +36,7 @@ extern WDTPointer<Campaign> g_WDTResumedCampaign;
 
 
 
-/// <summary>
-/// Asks the player which side to fight for in the tour.
-/// This routine runs the graphic menu that offers the two sides and tidies it away again.
-/// </summary>
-/// <returns>Returns with the side the player chose, or zero if the choice was declined.</returns>
+// Returns 2 for GDI, 3 for Nod and 0 if the player canceled.
 int Do_WDT_Faction_Choice_Menu(void)
 {
 	GraphicMenu *gmenu = Do_Graphic_Menu("WDTChoice.ini", "WDTFactionChoiceMenu");
@@ -61,27 +55,13 @@ int Do_WDT_Faction_Choice_Menu(void)
 int g_WDTChosenSide;
 
 
-/// <summary>
-/// Asks the tour server for the campaign cycle the player is to fight in next.
-/// </summary>
-/// <returns>bool; Was a cycle obtained? Never, at present: the tour was reached over an
-/// online service that has been retired, and nothing has taken over its side of this
-/// exchange, so a tour game can get no further than the side choice.</returns>
+// Always fails, because the server is gone. No tour can start.
 bool Request_WDT_Cycle(void)
 {
 	return(false);
 }
 
 
-/// <summary>
-/// Sets up a World Domination Tour game for play.
-/// This routine mounts the tour data files, asks the player which side to fight for,
-/// negotiates a cycle with the tour server and then hands the campaign to the mission
-/// selection screen. A player who abandons the selection is offered the side choice again
-/// rather than being dumped back to the main menu.
-/// </summary>
-/// <param name="first_time">Is this the first tour game since the player logged in?</param>
-/// <returns>bool; Is there a tour mission ready to play?</returns>
 bool WDT_Setup_Game(bool first_time)
 {
 	MFCD *wdtmix = NULL;
@@ -161,12 +141,6 @@ WDTPointer<Campaign> g_WDTNewCampaign;
 WDTPointer<Campaign> g_WDTResumedCampaign;
 
 
-/// <summary>
-/// Fetches the tour state the new campaign was built from.
-/// </summary>
-/// <returns>
-/// Returns with a pointer to the new state, or NULL if no campaign has been started.
-/// </returns>
 WDTState * WDT_Get_New_State(void)
 {
 	return(*g_WDTNewState);
@@ -174,11 +148,8 @@ WDTState * WDT_Get_New_State(void)
 
 
 /// <summary>
-/// Starts a fresh World Domination Tour campaign.
-/// This routine adopts the state block the tour server handed back and builds the campaign
-/// object that the tour screens work through for the logged in player.
+/// Don't delete the state yourself. The next call does it.
 /// </summary>
-/// <param name="state">The tour state to start the campaign from.</param>
 void WDT_Start_New_Campaign(WDTState *state)
 {
 	g_WDTNewState = state;
@@ -186,24 +157,12 @@ void WDT_Start_New_Campaign(WDTState *state)
 }
 
 
-/// <summary>
-/// Fetches the tour state the resumed campaign was built from.
-/// </summary>
-/// <returns>
-/// Returns with a pointer to the resumed state, or NULL if nothing was resumed.
-/// </returns>
 WDTState * WDT_Get_Resumed_State(void)
 {
 	return(*g_WDTResumedState);
 }
 
 
-/// <summary>
-/// Resumes a World Domination Tour campaign already in progress.
-/// This routine adopts the state block the tour server handed back and builds the campaign
-/// object that the tour screens work through for the logged in player.
-/// </summary>
-/// <param name="state">The tour state to resume the campaign from.</param>
 void WDT_Resume_Campaign(WDTState *state)
 {
 	g_WDTResumedState = state;
@@ -211,79 +170,42 @@ void WDT_Resume_Campaign(WDTState *state)
 }
 
 
-/// <summary>
-/// Fetches the first of the tour's spare state pointers.
-/// </summary>
-/// <returns>Returns with the pointer held, or NULL if none was ever set.</returns>
 void * WDT_Get_Unused_Pointer1(void)
 {
 	return(*g_WDTUnusedPointer1);
 }
 
 
-/// <summary>
-/// Sets the first of the tour's spare state pointers.
-/// </summary>
-/// <param name="p">The pointer to take ownership of.</param>
 void WDT_Set_Unused_Pointer1(void *p)
 {
 	g_WDTUnusedPointer1 = p;
 }
 
 
-/// <summary>
-/// Fetches the second of the tour's spare state pointers.
-/// </summary>
-/// <returns>Returns with the pointer held, or NULL if none was ever set.</returns>
 void * WDT_Get_Unused_Pointer2(void)
 {
 	return(*g_WDTUnusedPointer2);
 }
 
 
-/// <summary>
-/// Sets the second of the tour's spare state pointers.
-/// </summary>
-/// <param name="p">The pointer to take ownership of.</param>
 void WDT_Set_Unused_Pointer2(void *p)
 {
 	g_WDTUnusedPointer2 = p;
 }
 
 
-/// <summary>
-/// Fetches the campaign the player has just begun.
-/// </summary>
-/// <returns>
-/// Returns with a pointer to the new campaign, or NULL if none has been started.
-/// </returns>
 void * WDT_Get_New_Campaign(void)
 {
 	return(*g_WDTNewCampaign);
 }
 
 
-/// <summary>
-/// Fetches the campaign the player is picking up again.
-/// </summary>
-/// <returns>
-/// Returns with a pointer to the resumed campaign, or NULL if nothing was resumed.
-/// </returns>
 void * WDT_Get_Resumed_Campaign(void)
 {
 	return(*g_WDTResumedCampaign);
 }
 
 
-/// <summary>
-/// Fetches the territory that one of the campaign's conflicts is fought over.
-/// This routine is used to resolve a conflict slot of the new campaign into the piece of
-/// the world map it disputes.
-/// </summary>
-/// <param name="index">Index of the conflict to look up.</param>
-/// <returns>
-/// Returns with a pointer to the territory in dispute. Otherwise, NULL is returned.
-/// </returns>
 WDTTerritory *WDT_Get_Territory(int index)
 {
 	Conflict * conflict = (*g_WDTNewCampaign)->FindConflict(index);
@@ -294,12 +216,6 @@ WDTTerritory *WDT_Get_Territory(int index)
 }
 
 
-/// <summary>
-/// Determines if the World Domination Tour is available.
-/// This routine guards every entry point into the tour. The mode ships with the Firestorm
-/// addon, so a plain Tiberian Sun installation never sees it.
-/// </summary>
-/// <returns>bool; Is the tour available to the player?</returns>
 bool WDT_Is_Allowed(void)
 {
 	return(Addon_Enabled(ADDON_FIRESTORM));

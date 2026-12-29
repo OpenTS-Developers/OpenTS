@@ -23,6 +23,6 @@ enum ResultType {
 	RESULT_HALF,				// Damaged to below half strength (only returned on transition).
 	RESULT_MAJOR,				// Damaged down to 1 hit point.
 	RESULT_DESTROYED,			// Damaged to complete destruction.
-	RESULT_ALREADY_DESTROYED	/// Some damage was taken, but did not kill the target.
-								/// However, something else has finished the target off and handled its destruction.
+	RESULT_ALREADY_DESTROYED	// Some damage was taken, but did not kill the target.
+// Returned if the object was dead before, or if one of its triggers removed it.
 };

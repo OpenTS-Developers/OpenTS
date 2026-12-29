@@ -557,11 +557,6 @@ void Show_Who_Was_Responsible (void)
 			}
 		}
 
-		/*
-		 * The scroll is performed by copying the middle of the visible surface two
-		 * scan lines upward. The top and bottom bands lie outside that copy, so they
-		 * are cleared and then refreshed from the background surface every frame.
-		 */
 		Rect scroll_dest(0, 32, VideoModeWidth, VideoModeHeight - 66);
 		Rect scroll_source(0, 34, VideoModeWidth, VideoModeHeight - 66);
 		Rect top_band(0, 0, VideoModeWidth, 34);

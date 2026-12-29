@@ -41,18 +41,9 @@ class ScrollClass: public TabClass
 {
 		typedef TabClass BASECLASS;
 
-		/*
-		 * The radar's tactical gadget invokes the right-click release handler directly, and
-		 * that handler is protected here as it is in DisplayClass. RadarClass grants the
-		 * gadget the same friendship for its own members.
-		 */
 		friend class RadarClass::RTacticalClass;
 
 	private:
-		/*
-		 * The inertia ramp climbs or decays a step each time this count down timer reaches
-		 * zero. The scroll distance itself is paced off the clock, not off this.
-		 */
 		static CDTimerClass<SystemTimerClass> Counter;
 
 		/*
@@ -60,32 +51,15 @@ class ScrollClass: public TabClass
 		*/
 		int	Inertia;
 
-		/*
-		 * If the map is allowed to coast scroll under a right button drag, then this flag
-		 * will be true. It is what lets a rubber band selection claim the drag first -- the
-		 * coast scroll only takes over once no band is in progress.
-		 */
 		bool IsCoastScrollAllowed;
 
-		/*
-		 * This is the point, relative to the tactical view, at which the right mouse button
-		 * was last pressed. A coast scroll takes both its direction and its speed from how
-		 * far the mouse has been pulled away from it.
-		 */
+		// In pixels, relative to the tactical view.
 		Point2D RightPressPoint;
 
-		/*
-		 * If the right button has been pulled far enough from its press point to count as a
-		 * drag rather than a click, then this flag will be true. It is what keeps the
-		 * release that ends a coast scroll from being taken as an ordinary deselect click.
-		 */
+		// The player is scrolling with the right mouse button.
 		bool IsDragOperation;
 
-		/*
-		 * If a mouse button is being held down over the tactical map, then this flag will
-		 * be true. While it is set the map hands movement to the held button's own handler
-		 * rather than tracking the cursor, and it reports itself as scrolling.
-		 */
+		// The left or the right button was pressed over the tactical view.
 		bool IsMouseDown;
 
 	public:

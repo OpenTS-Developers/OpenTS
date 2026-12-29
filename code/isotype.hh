@@ -12,21 +12,21 @@
 enum IsometricTileType {
 	ISOTILE_CLEAR = 0,
 
+	// -1 in a map file, where tile numbers have 16 bits.
 	ISOTILE_NONE = 0xFFFF, // -1
 	TILE_NONE = ISOTILE_NONE,
 
-	/*
-	 * Tiberian Dawn's TEMPLATE_NONE, from when the tile index was a byte. The index
-	 * has widened since, but the old value is still checked for.
-	 */
 	ISOTILE_NONE_LEGACY = 0xFF,
 
+	// For tile sets that the theater does not have. Cells without a tile use ISOTILE_NONE.
 	ISOTILE_INVALID = -1,
+	// For DestroyableCliffs. With -1, the second tile of the missing set would be tile 0.
 	ISOTILE_INVALID_CLIFF = -2,
 
 	ISOTILE_FIRST = 0
 };
 
+// Positions within an ice tile set.
 #define ICE_LAT 1
 #define ICE_CRACKED 16
 #define ICE_EDGE 17

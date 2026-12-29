@@ -75,6 +75,7 @@ class UIShellClass
 		UIInputStateClass const & Input_State(void) const { return(Input); }
 
 	private:
+		// Work that came up while RmlUi was updating or drawing. We do it afterwards.
 		struct DeferredWorkType
 		{
 			bool ToggleDev = false;
@@ -82,7 +83,7 @@ class UIShellClass
 			bool DropFiles = false;
 			bool DropPresses = false;
 			bool Leave = false;
-			int DevFocus = -1;
+			int DevFocus = -1; // 1 if the window got the focus, 0 if it lost it, -1 for no change.
 		};
 
 		void Log(char const * format, ...);
@@ -126,28 +127,30 @@ class UIShellClass
 		bool Advance_Reveal(UIViewClass & view, float full, int start, float & shown);
 		void Advance_Shown_Reveal(UIViewClass & view);
 
-		bool InContext = false;
-		bool InHook = false;
+		bool InContext = false;	// RmlUi is updating or drawing. Don't change documents now.
+		bool InHook = false;	// Handle_Window_Event is passing on an event.
 		bool InTick = false;
 		DeferredWorkType Deferred;
 
 		UIInputStateClass Input;
-		bool TookCapture = false;
+		bool TookCapture = false; // We captured the mouse, not the game.
 		bool MouseInside = false;
 
 		std::optional<UICursor> AppliedCursor;
 
+		// The screens from Run_Modal and their service functions. The last one is on top.
 		std::vector<UIViewClass *> Modals;
 		std::vector<UIServiceCallback const *> Services;
 		bool ModalClosing = false;
 		std::vector<UIViewClass *> Modeless;
 
+		// The opening animation of the top screen. Widths are in pixels, times in milliseconds.
 		float RevealShown = 0.0f;
 		int RevealStart = 0;
 		float RevealWidth = 0.0f;
 		bool Revealing = false;
-		int RevealPasses = 0;
-		// A screen beside the game slides in on its own, while the game keeps calling Tick.
+		int RevealPasses = 0; // Only for the log.
+		// The same for a view from Show_Modeless. Only one at a time can be animated.
 		UIViewClass * ModelessRevealing = nullptr;
 		float ModelessRevealShown = 0.0f;
 		int ModelessRevealStart = 0;

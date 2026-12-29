@@ -33,19 +33,11 @@ DynamicVectorClass<LightSourceClass::PendingCellClass *> LightSourceClass::Pendi
 
 bool LightSourceClass::Recalc = true;
 
-// Where Process_Lighting is in the queue, kept between calls so the work can span frames.
 static int _pending_index = 0;
 static int _pending_remaining = 0;
 static bool _commit_ready = false;
 
 
-/// <summary>
-/// Creates a light source at the location specified.
-/// The light is listed with the other light sources but starts out switched off; call
-/// Enable on it once it is ready to contribute to the scene.
-/// </summary>
-/// <param name="visibility">The distance, in leptons, that the light reaches.</param>
-/// <param name="intensity">The strength of the light at its center.</param>
 LightSourceClass::LightSourceClass(Coord coord, int visibility, int intensity, int red, int green, int blue) :
 	BASECLASS(),
 	Intensity(intensity),
@@ -60,11 +52,6 @@ LightSourceClass::LightSourceClass(Coord coord, int visibility, int intensity, i
 }
 
 
-/// <summary>
-/// Creates a blank light source.
-/// The light has no position, no tint and is switched off, but it is already listed
-/// with the other light sources so that it will be processed along with them.
-/// </summary>
 LightSourceClass::LightSourceClass(void) :
 	BASECLASS(),
 	Intensity(0),
@@ -79,11 +66,6 @@ LightSourceClass::LightSourceClass(void) :
 }
 
 
-/// <summary>
-/// Removes this light source from the game.
-/// The light is switched off so that the cells it was tinting revert to normal, it
-/// leaves the global light list, and anything still pointing at it is notified.
-/// </summary>
 LightSourceClass::~LightSourceClass(void)
 {
 	Detach_This_From_All(this);
@@ -93,11 +75,6 @@ LightSourceClass::~LightSourceClass(void)
 }
 
 
-/// <summary>
-/// Destroys every light source in the game and drops the cells still waiting to be relit.
-/// This routine is used when tearing a scenario down. Cell recalculation is held off
-/// while the lights go away, so the map is not rebuilt once for every light removed.
-/// </summary>
 void LightSourceClass::Reset(void)
 {
 	Recalc = false;
@@ -119,12 +96,6 @@ void LightSourceClass::Reset(void)
 }
 
 
-/// <summary>
-/// Turns this light source on.
-/// The cells within reach are rebuilt so that the light's tint shows up in the scene.
-/// Enabling a light that is already on does nothing.
-/// </summary>
-/// <param name="defer">Should the affected cells be queued rather than updated here?</param>
 void LightSourceClass::Enable(bool defer)
 {
 	if (!IsEnabled) {
@@ -134,12 +105,6 @@ void LightSourceClass::Enable(bool defer)
 }
 
 
-/// <summary>
-/// Turns this light source off.
-/// The cells the light was reaching are rebuilt so that its contribution disappears
-/// from the scene. Disabling a light that is already off does nothing.
-/// </summary>
-/// <param name="defer">Should the affected cells be queued rather than updated here?</param>
 void LightSourceClass::Disable(bool defer)
 {
 	if (IsEnabled) {
@@ -150,12 +115,8 @@ void LightSourceClass::Disable(bool defer)
 
 
 /// <summary>
-/// Rebuilds the drawers of the cells this light reaches.
-/// Every cell within the light's visibility is given a fresh drawer so that this
-/// source's tint is either taken into account or dropped, and the tactical map is
-/// flagged for a redraw.
+/// With defer, Process_Lighting updates the cells later, all at once.
 /// </summary>
-/// <param name="defer">Should the affected cells be queued rather than updated here?</param>
 void LightSourceClass::Recalculate_Affected_Cells(bool defer)
 {
 	if (Recalc) {
@@ -192,13 +153,9 @@ void LightSourceClass::Recalculate_Affected_Cells(bool defer)
 
 
 /// <summary>
-/// Handles the lighting work that has been put off until later.
-/// Cells queued by a light source have their drawers picked here and are then committed
-/// to the map in one pass. The work is spread across calls so that a sweeping lighting
-/// change does not stall the game loop.
+/// Call this every frame.
 /// </summary>
-/// <param name="time_budget_ms">The milliseconds this routine may spend before yielding.</param>
-/// <param name="force">Should the whole queue be finished regardless of the budget?</param>
+/// <param name="force">Ignores the time limit.</param>
 void LightSourceClass::Process_Lighting(int time_budget_ms, bool force)
 {
 	static unsigned _update_frames = 0;
@@ -216,6 +173,7 @@ void LightSourceClass::Process_Lighting(int time_budget_ms, bool force)
 			_pending_index = _pending_remaining - 1;
 		}
 		for (; _pending_index >= 0; _pending_index--) {
+			// Check the time only every 16 cells.
 			if (!force && ((unsigned)_pending_index % 16) == 15) {
 				if (MillisecondTimer - update_start_time >= time_budget_ms) {
 					break;
@@ -245,6 +203,7 @@ void LightSourceClass::Process_Lighting(int time_budget_ms, bool force)
 	double time_left = time_budget_ms - (MillisecondTimer - update_start_time);
 
 	if (_commit_ready) {
+		// All cells change in the same frame, so wait until there is enough time.
 		if (force || time_left >= time_budget_ms - 1) {
 			for (int i = 0; i < PendingCells.Count(); i++) {
 				PendingCellClass * pending = PendingCells[i];
@@ -267,12 +226,6 @@ void LightSourceClass::Process_Lighting(int time_budget_ms, bool force)
 }
 
 
-/// <summary>
-/// Submits this light source to the game state checksum.
-/// This routine is used by the network sync check so that every machine can prove it
-/// agrees about the lighting in the scene.
-/// </summary>
-/// <param name="crc">The checksum engine to feed this object's state into.</param>
 void LightSourceClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -291,10 +244,6 @@ ClassID LightSourceClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Lists the members this light source carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void LightSourceClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -306,15 +255,9 @@ void LightSourceClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(Position);
 	stream.Serialize(Visibility);
 	stream.Serialize(IsEnabled);
-	// PendingCells -- the relighting queue and its gate, shared by every light.
-	// Recalc
 }
 
 
-/// <summary>
-/// Fetches the RTTI type identifier of this object.
-/// </summary>
-/// <returns>Returns with RTTI_LIGHTSOURCE.</returns>
 RTTIType LightSourceClass::Fetch_RTTI(void) const
 {
 	return(RTTI_LIGHTSOURCE);

@@ -54,10 +54,6 @@
 #include <functional>
 
 
-/// <summary>
-/// Constructs an empty growable file, which owns its bytes. A Write past its end extends it,
-/// and a Seek stops at its end.
-/// </summary>
 RAMFileClass::RAMFileClass(void) :
 	Buffer(NULL),
 	MaxLength(0),
@@ -458,8 +454,8 @@ int RAMFileClass::Write(void const * buffer, int size)
 	}
 
 	if (IsGrowable && size > MaxLength - Offset) {
-		// A source inside this file's bytes moves with them when they grow.
 		char const * source = static_cast<char const *>(buffer);
+		// The data can be in our buffer, which Grow can move.
 		std::ptrdiff_t inside = -1;
 		if (Buffer != NULL && std::less_equal<>()(Buffer, source) && std::less<>()(source, Buffer + MaxLength)) {
 			inside = source - Buffer;
@@ -518,7 +514,6 @@ std::span<std::uint8_t const> RAMFileClass::Contents(void) const
 }
 
 
-// Leaves the storage as it was when it cannot be extended, so the Write that asked comes up short.
 void RAMFileClass::Grow(int length)
 {
 	try {
@@ -532,6 +527,7 @@ void RAMFileClass::Grow(int length)
 		}
 		Storage.resize(std::size_t(length));
 	} catch (std::exception const &) {
+		// There isn't enough memory. The buffer is unchanged, so Write writes less.
 		return;
 	}
 	Buffer = Storage.data();

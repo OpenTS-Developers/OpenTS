@@ -80,37 +80,21 @@ class TActionClass : public AbstractClass
 
 	public:
 
-		/*
-		 * This is the index of this action within the Actions vector, assigned as the action
-		 * is created and returned by Fetch_Heap_ID.
-		 */
 		int HeapID;
 
-		/*
-		 * This points to the next action of the trigger this one belongs to. A trigger's
-		 * actions are chained in the order they were read, and every one of them is carried
-		 * out when the trigger springs.
-		 */
 		TActionClass * Next;
 
 		TActionType Action;	// Action to perform.
 
 		TeamTypeClass * Team;	// Team type pointer for this action (if needed).
 
-		// The scenario format stores this rectangle for every action; extended actions reuse its fields.
+		// Some actions use X and Y for other numbers, such as a radius or an amount.
 		Rect TriggerRect;
 
-		/*
-		 * This is the waypoint the action takes effect at, for those actions that happen
-		 * somewhere in particular -- a lightning strike, a reinforcement arrival, a sound
-		 * effect. If -1, then no waypoint was given for this action.
-		 */
+		// Only for actions that have another parameter. Actions with just a waypoint have it in
+		// Data.Value.
 		WAYPOINT EffectLocation;
 
-		/*
-		 * This points to the tag type this action names, for the actions that work upon a tag
-		 * rather than upon an object. If NULL, then this action does not concern a tag.
-		 */
 		TagTypeClass * Tag;
 
 		TriggerTypeClass * Trigger;	// Trigger type pointer for this action (if needed).

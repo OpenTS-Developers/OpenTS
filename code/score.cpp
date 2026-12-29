@@ -126,6 +126,7 @@ void ScoreClass::Presentation(void)
 	CCFileClass file;
 	struct Fame hallfame[NUMFAMENAMES];
 
+	// The screen is 640x400 and centered.
 	XPos = (HiddenSurface->Get_Width() - 640) / 2;
 	YPos = (HiddenSurface->Get_Height() - 400) / 2;
 
@@ -139,11 +140,8 @@ void ScoreClass::Presentation(void)
 	PaletteClass *fontpal = (PaletteClass *)Load_Alloc_Data(file);
 	file.Close();
 
-	/*
-	 * The score-screen palette is stored in 6-bit VGA gun values. Scale every
-	 * component up to 8-bit (value * 4) as it is copied into the game palette.
-	 */
 	if (fontpal != NULL) {
+		// The colors in the file are 0 to 63.
 		for (i = 0; i < 256; i++) {
 			CCPalette[i] = RGBClass(
 				((unsigned char *)*fontpal)[i*3]<<2,
@@ -234,9 +232,7 @@ void ScoreClass::Presentation(void)
 
 	DoSound("Efficiency", 128);
 
-	/*
-	 * Animate the efficiency emblem (box art), then restore the area behind it.
-	 */
+	// Draw the mission efficiency.
 	for (i = 0; i < 10; i++) {
 		Draw_Shape(*HiddenSurface, *Drawer, efic01shape, i, Point2D(XPos + 480, YPos + 23), HiddenSurface->Get_Rect(), SHAPE_WIN_REL);
 		Call_Back_Delay(4);
@@ -263,9 +259,7 @@ void ScoreClass::Presentation(void)
 
 	Wait_For_Print(obj);
 
-	/*
-	 * Animate the currency box art, then restore the area behind it.
-	 */
+	// Draw the credits.
 	for (i = 0; i < 10; i++) {
 		Draw_Shape(*HiddenSurface, *Drawer, curr01shape, i, Point2D(XPos + 481, YPos + 148), HiddenSurface->Get_Rect(), SHAPE_WIN_REL);
 		Call_Back_Delay(4);
@@ -287,9 +281,7 @@ void ScoreClass::Presentation(void)
 
 	Show_Credits();
 
-	/*
-	 * Animate the mission-time box art, then restore the area behind it.
-	 */
+	// Draw the mission time.
 	for (i = 0; i < 10; i++) {
 		Draw_Shape(*HiddenSurface, *Drawer, time01shape, i, Point2D(XPos + 444, YPos + 273), HiddenSurface->Get_Rect(), SHAPE_WIN_REL);
 		Call_Back_Delay(4);
@@ -309,9 +301,7 @@ void ScoreClass::Presentation(void)
 
 	DoSound("Emblem", 256);
 
-	/*
-	 * Animate the casualties box art (two emblems), then restore the area behind it.
-	 */
+	// Draw the casualties.
 	for (i = 0; i < 10; i++) {
 		Draw_Shape(*HiddenSurface, *Drawer, casu01shape, i, Point2D(XPos + 186, YPos + 54), HiddenSurface->Get_Rect(), SHAPE_WIN_REL);
 		Draw_Shape(*HiddenSurface, *Drawer, casu02shape, i, Point2D(XPos + 186, YPos + 254), HiddenSurface->Get_Rect(), SHAPE_WIN_REL);
@@ -361,9 +351,7 @@ void ScoreClass::Presentation(void)
 
 	DoSound("BestBox", 256);
 
-	/*
-	 * Animate the best-scores box art (two emblems), then restore the area behind it.
-	 */
+	// Draw the best scores.
 	for (i = 0; i < 10; i++) {
 		Draw_Shape(*HiddenSurface, *Drawer, best01shape, i, Point2D(XPos, YPos + 188), HiddenSurface->Get_Rect(), SHAPE_WIN_REL);
 		Draw_Shape(*HiddenSurface, *Drawer, best02shape, i, Point2D(XPos, YPos + 388), HiddenSurface->Get_Rect(), SHAPE_WIN_REL);
@@ -395,6 +383,7 @@ void ScoreClass::Presentation(void)
 	**	remove their data, move everyone down a notch, and set index = where
 	**	their info goes
 	*/
+	// This makes room, so any score above 0 gets into the list.
 	if (hallfame[NUMFAMENAMES-1].score >= total)
 								hallfame[NUMFAMENAMES-1].score = 0;
 	for (index = 0; index < NUMFAMENAMES; index++) {
@@ -506,23 +495,14 @@ void ScoreClass::Presentation(void)
 
 
 /// <summary>
-/// Adds an object to the score screen's animation list.
-/// The score screen owns the object from here on and will delete it once the object
-/// reports that it has finished.
+/// The object is deleted when its animation is finished or the screen closes.
 /// </summary>
-/// <returns>Returns with true if the object was accepted into the list.</returns>
 int ScoreClass::Alloc_Object(ScoreAnimClass *obj)
 {
 	return(ScoreObjs.Add(obj));
 }
 
 
-/// <summary>
-/// Has this object left the score screen's animation list?
-/// An object is dropped from the list as soon as it reports that it has finished, so this
-/// is how the score screen tells that a queued piece of text has printed itself out.
-/// </summary>
-/// <returns>bool; Is the object gone from the animation list?</returns>
 bool ScoreClass::Score_Object_Not_Present(ScoreAnimClass * obj)
 {
 	if (ScoreObjs.ID(obj) == -1) {
@@ -532,13 +512,6 @@ bool ScoreClass::Score_Object_Not_Present(ScoreAnimClass * obj)
 }
 
 
-/// <summary>
-/// Waits for a queued score screen object to finish.
-/// This routine is used after handing a piece of text to the score screen, so that the
-/// screen builds itself up one line at a time rather than all at once. The score screen
-/// keeps ticking over while it waits.
-/// </summary>
-/// <param name="obj">The score screen object to wait on.</param>
 void ScoreClass::Wait_For_Print(ScoreAnimClass * obj)
 {
 	if (!Score_Object_Not_Present(obj)) {
@@ -549,11 +522,6 @@ void ScoreClass::Wait_For_Print(ScoreAnimClass * obj)
 }
 
 
-/// <summary>
-/// Waits for the player to press a key before moving on.
-/// A minimum idle period is served first, so that a keystroke left over from the mission
-/// cannot skip the screen the instant it appears.
-/// </summary>
 void ScoreClass::Cycle_Wait_Click(bool cycle)
 {
 	int counter = 0;
@@ -573,12 +541,9 @@ void ScoreClass::Cycle_Wait_Click(bool cycle)
 
 
 /// <summary>
-/// Determines the efficiency rating for the score screen.
-/// The rating weighs how much of what the house and its allies built came through the
-/// mission alive against how much of the money they had to spend went unspent.
+/// Returns a percentage: the average of the units and buildings that are left and the credits that
+/// are left. Allies count for the first one.
 /// </summary>
-/// <param name="house">The house being rated -- normally the player.</param>
-/// <returns>Returns with the efficiency rating, expressed as a percentage.</returns>
 unsigned int ScoreClass::Do_Calc(HouseClass * house)
 {
 	int remain = 0;
@@ -620,13 +585,6 @@ unsigned int ScoreClass::Do_Calc(HouseClass * house)
 }
 
 
-/// <summary>
-/// Draws the casualty bar graphs onto the score screen.
-/// Losses are tallied for the player and its allies on one hand and for everybody else on
-/// the other, then handed to Do_Graph as a buildings pair and a units pair. Which tally
-/// is drawn on which bar depends on the player's side, so that each house's own color
-/// always lands in the same place.
-/// </summary>
 void ScoreClass::Do_Graphs(void)
 {
 	int allyu = 0;
@@ -784,11 +742,6 @@ void ScoreClass::Do_Graph(int gkilled, int nkilled, int xpos)
 }
 
 
-/// <summary>
-/// Prints the player's leftover credits onto the score screen.
-/// This routine does not return until the figure has finished typing itself out, so that
-/// the score screen fills in one line at a time.
-/// </summary>
 void ScoreClass::Show_Credits(void)
 {
 	char str[20];
@@ -908,10 +861,6 @@ void ScoreClass::Input_Name(char str[], int xpos, int ypos)
 			key = Keyboard->To_ASCII(Keyboard->Get());
 			Call_Back();
 
-			/*
-			 * Once the cursor has run off the right edge of the name field,
-			 * throw away any further queued keys.
-			 */
 			if (x >= xpos + 90) {
 				while (Keyboard->Check()) {
 					Keyboard->Get();
@@ -931,9 +880,6 @@ void ScoreClass::Input_Name(char str[], int xpos, int ypos)
 
 			if (key == KN_BACKSPACE) {
 
-				/*
-				 * Any other backspace erases the previous character.
-				 */
 				if (index) {
 					index = (int)(UTF8::Previous(str, str + index) - str);
 					int cw = FullFont->Char_Width(UTF8::Peek(str + index)) + 1;
@@ -947,9 +893,6 @@ void ScoreClass::Input_Name(char str[], int xpos, int ypos)
 
 			} else if (key != KN_KEYPAD_RETURN && key >= KN_SPACE) {
 
-				/*
-				 * Draw the new (or overwritten) character and advance the cursor.
-				 */
 				char32_t code = (char32_t)key;
 				int cw = FullFont->Char_Width(code) + 1;
 				if (x + FullFont->Get_Width() <= xpos + 90) {
@@ -977,14 +920,6 @@ void ScoreClass::Input_Name(char str[], int xpos, int ypos)
 }
 
 
-/// <summary>
-/// Blinks the hall of fame name entry cursor.
-/// The cursor alternates between a drawn underline and the artwork behind it. Moving to a
-/// new position erases the cursor from the old one first.
-/// </summary>
-/// <param name="pos">The horizontal pixel position to draw the cursor at.</param>
-/// <param name="ypos">The top of the letter the cursor sits beneath.</param>
-/// <remarks>Call this routine every frame while the player is entering a name.</remarks>
 void ScoreClass::Animate_Cursor(int pos, int ypos)
 {
 	static int _lastpos = 0, _state;
@@ -1068,12 +1003,6 @@ void ScoreClass::Call_Back_Delay(int time)
 }
 
 
-/// <summary>
-/// Updates every animating object on the score screen.
-/// Each object is given its chance to advance, and any that report they have finished are
-/// deleted. The screen is rebuilt from the alternate surface first if the display was
-/// lost while the game sat in the background.
-/// </summary>
 void ScoreClass::Animate_Score_Objs(void)
 {
 	StillUpdating = false;
@@ -1087,9 +1016,6 @@ void ScoreClass::Animate_Score_Objs(void)
 }
 
 
-/// <summary>
-/// Blits the finished score screen to the visible surface.
-/// </summary>
 void ScoreClass::Draw(void)
 {
 	Rect rect1(XPos, YPos, 640, 400);
@@ -1099,12 +1025,6 @@ void ScoreClass::Draw(void)
 }
 
 
-/// <summary>
-/// Holds the score screen still while the game is out of focus.
-/// Every animating object is stopped, the routine idles until the window comes back to
-/// the foreground, and then the objects are started again. Without this the tallies would
-/// count themselves up while the player was away.
-/// </summary>
 void ScoreClass::Timing(void)
 {
 	if (GameInFocus == true) {
@@ -1128,14 +1048,7 @@ void ScoreClass::Timing(void)
 }
 
 
-/// <summary>
-/// Plays one of the score screen's sound effects by name.
-/// The sound is looked up in the list the score screen loaded at startup. A name that is
-/// not in the list, or one whose sample failed to load, simply plays nothing.
-/// </summary>
-/// <param name="name">The name the sound was registered under.</param>
-/// <param name="volume">The volume to play at, before the player's sound setting is
-/// applied.</param>
+/// <param name="volume">0 to 255.</param>
 void ScoreClass::DoSound(const char * name, int volume)
 {
 	if (name != NULL && AudioEngine.Is_Available()) {
@@ -1160,11 +1073,6 @@ struct ScoreTextSoundStruct {
 } text_sounds[3];
 
 
-/// <summary>
-/// Constructs an empty score screen font.
-/// The derived font classes build on this form and fill in their own glyph shapes and
-/// dimensions afterwards.
-/// </summary>
 ScoreFontClass::ScoreFontClass(void) :
 	Width(0),
 	Height(0),
@@ -1176,14 +1084,6 @@ ScoreFontClass::ScoreFontClass(void) :
 }
 
 
-/// <summary>
-/// Constructs a score screen font from glyph shapes that already exist.
-/// The font does not own the shape data in this form, so it will not release it.
-/// </summary>
-/// <param name="w">The nominal glyph width.</param>
-/// <param name="h">The nominal glyph height.</param>
-/// <param name="data">The shape set holding the font's glyphs.</param>
-/// <param name="drawer">The palette converter to draw the glyphs with.</param>
 ScoreFontClass::ScoreFontClass(int w, int h, void const * data, ConvertClass * drawer) :
 	Width(w),
 	Height(h),
@@ -1195,11 +1095,6 @@ ScoreFontClass::ScoreFontClass(int w, int h, void const * data, ConvertClass * d
 }
 
 
-/// <summary>
-/// Destroys a score screen font.
-/// Any glyph shapes this font loaded for itself are released, and when the last font goes
-/// away the typing sounds they share are stopped and freed as well.
-/// </summary>
 ScoreFontClass::~ScoreFontClass(void)
 {
 	if (ShapePtr != NULL && IsShapeAllocated == true) {
@@ -1225,11 +1120,6 @@ ScoreFontClass::~ScoreFontClass(void)
 }
 
 
-/// <summary>
-/// Loads the typing sounds used by the score screen fonts.
-/// The samples come from the mixfiles where possible and from disk otherwise. They are
-/// shared by every font and are not released until the last font is destroyed.
-/// </summary>
 void ScoreFontClass::Load_Sounds(void)
 {
 	if (AudioEngine.Is_Available()) {
@@ -1262,12 +1152,6 @@ void ScoreFontClass::Load_Sounds(void)
 }
 
 
-/// <summary>
-/// Fetches the printed width of a string in this font.
-/// This routine is used to center and right align the score screen's figures, which are
-/// not known until the mission is over.
-/// </summary>
-/// <returns>Returns with the width in pixels that the string would occupy.</returns>
 int ScoreFontClass::String_Width(const char * string)
 {
 	const char * str = string;
@@ -1279,22 +1163,17 @@ int ScoreFontClass::String_Width(const char * string)
 }
 
 
-// The glyph shapes are in code page 437 order; a code point they lack draws as '?'.
 int ScoreFontClass::Glyph_Frame(char32_t code) const
 {
 	int index = UTF8::OEM_437_Glyph(code);
 	if (index < 0) {
 		index = '?';
 	}
+	// Each character has three frames, which are shown one after the other while the text appears.
 	return(3 * std::min(std::max(index - 33, 0), 216));
 }
 
 
-/// <summary>
-/// Fetches the printed width of a character in this font.
-/// The font is proportional, so every glyph must be measured rather than assumed.
-/// </summary>
-/// <returns>Returns with the width in pixels that the character occupies.</returns>
 int ScoreFontClass::Char_Width(char32_t code)
 {
 	if (code == 32) {
@@ -1309,13 +1188,6 @@ int ScoreFontClass::Char_Width(char32_t code)
 }
 
 
-/// <summary>
-/// Prints a single character with this font.
-/// This is the low level glyph blitter that the score screen's typewriter effect is built
-/// out of. It will also play one of the typing sounds as the character lands.
-/// </summary>
-/// <param name="v">The brightness frame to draw the glyph with.</param>
-/// <param name="play_sound">Should a typing sound be played along with the character?</param>
 void ScoreFontClass::Print_Char(Surface *surf, char32_t code, int x, int y, int v, bool play_sound)
 {
 	if (code != 32 && ShapePtr != NULL) {
@@ -1332,12 +1204,6 @@ void ScoreFontClass::Print_Char(Surface *surf, char32_t code, int x, int y, int 
 }
 
 
-/// <summary>
-/// Prints a whole string with this font.
-/// This routine draws the string in one go and in silence, unlike the typewriter effect
-/// the score screen builds out of Print_Char.
-/// </summary>
-/// <param name="brightness_frame">The brightness frame to draw the glyphs with.</param>
 void ScoreFontClass::Print_String(Surface *surf, const char * string, int x, int y, int brightness_frame)
 {
 	while (*string != '\0') {
@@ -1352,12 +1218,6 @@ void ScoreFontClass::Print_String(Surface *surf, const char * string, int x, int
 }
 
 
-/// <summary>
-/// Constructs the standard score screen font.
-/// The glyph shapes are fetched from the mixfiles, or loaded from disk if they are not
-/// there. This is the font the score screen prints its labels and tallies with.
-/// </summary>
-/// <param name="drawer">The palette converter to draw the glyphs with.</param>
 ScoreFullFontClass::ScoreFullFontClass(ConvertClass * drawer) :
 	ScoreFontClass()
 {
@@ -1376,12 +1236,6 @@ ScoreFullFontClass::ScoreFullFontClass(ConvertClass * drawer) :
 }
 
 
-/// <summary>
-/// Constructs the large score screen font.
-/// The glyph shapes are fetched from the mixfiles, or loaded from disk if they are not
-/// there. This is the font the score screen prints its headline figures with.
-/// </summary>
-/// <param name="drawer">The palette converter to draw the glyphs with.</param>
 ScoreBigFontClass::ScoreBigFontClass(ConvertClass * drawer) :
 	ScoreFontClass()
 {
@@ -1400,13 +1254,6 @@ ScoreBigFontClass::ScoreBigFontClass(ConvertClass * drawer) :
 }
 
 
-/// <summary>
-/// Constructs a looping animated graphic for the score screen.
-/// </summary>
-/// <param name="data">The shape set holding the animation frames.</param>
-/// <param name="maxval">The number of frames in the animation loop.</param>
-/// <param name="xtimer">The delay between frames.</param>
-/// <param name="drawer">The palette converter to draw the shape with.</param>
 ScoreTimeClass::ScoreTimeClass(int xpos, int ypos, void const * data, int maxval, int xtimer, ConvertClass * drawer) :
 	ScoreAnimClass(xpos, ypos, data),
 	Stage(0),
@@ -1417,13 +1264,6 @@ ScoreTimeClass::ScoreTimeClass(int xpos, int ypos, void const * data, int maxval
 }
 
 
-/// <summary>
-/// Advances the animation of a looping score screen graphic.
-/// The next frame is drawn each time the object's timer expires, onto the alternate
-/// surface as well as the hidden one so that the animation survives a background restore.
-/// </summary>
-/// <returns>bool; Has the object finished? Never -- these graphics loop until the score
-/// screen tears them down.</returns>
 bool ScoreTimeClass::Update(Surface * surf)
 {
 	if (!Timer) {
@@ -1436,14 +1276,6 @@ bool ScoreTimeClass::Update(Surface * surf)
 }
 
 
-/// <summary>
-/// Constructs a score screen text object from a string table entry.
-/// This is the form used for the fixed labels of the score screen, which must come out of
-/// the string table so that they follow the language the game was installed in.
-/// </summary>
-/// <param name="string">The string table identifier of the text to print.</param>
-/// <param name="font">The score screen font to print the text with.</param>
-/// <param name="is_fully_lit">Should the text appear fully lit instead of typing itself in?</param>
 ScorePrintClass::ScorePrintClass(int string, int xpos, int ypos, ScoreFontClass * font, bool is_fully_lit) :
 	ScoreAnimClass(xpos, ypos, Fetch_String(string)),
 	Pos(0),
@@ -1455,13 +1287,8 @@ ScorePrintClass::ScorePrintClass(int string, int xpos, int ypos, ScoreFontClass 
 
 
 /// <summary>
-/// Constructs a score screen text object from a literal string.
-/// This is the form used for the figures the score screen builds for itself, such as the
-/// credit and time totals.
+/// The text isn't copied, so keep it until the object is deleted.
 /// </summary>
-/// <param name="font">The score screen font to print the text with.</param>
-/// <param name="is_fully_lit">Should the text appear fully lit instead of typing itself in?</param>
-/// <remarks>The string is not copied, so its buffer must outlive this object.</remarks>
 ScorePrintClass::ScorePrintClass(void const * string, int xpos, int ypos, ScoreFontClass * font, bool is_fully_lit) :
 	ScoreAnimClass(xpos, ypos, string),
 	Pos(0),
@@ -1472,14 +1299,6 @@ ScorePrintClass::ScorePrintClass(void const * string, int xpos, int ypos, ScoreF
 }
 
 
-/// <summary>
-/// Advances the typewriter printing of this text.
-/// One more character is revealed each time the object's timer expires, the trailing few
-/// drawn in the brightening frames that give the score screen its typewriter look. The
-/// settled characters are laid into the alternate surface as well, so they survive a
-/// background restore.
-/// </summary>
-/// <returns>bool; Has the text finished printing, so that the object may be deleted?</returns>
 bool ScorePrintClass::Update(Surface * surf)
 {
 
@@ -1532,14 +1351,6 @@ bool ScorePrintClass::Update(Surface * surf)
 }
 
 
-/// <summary>
-/// Constructs a score screen sound effect entry.
-/// The sample is fetched from the mixfiles when it lives there, and otherwise loaded from
-/// disk with this entry taking ownership of the buffer. Nothing is loaded at all when
-/// audio is unavailable.
-/// </summary>
-/// <param name="name">The name the score screen will ask for this sound by.</param>
-/// <param name="filename">The file the sample is loaded from.</param>
 SfxEntry::SfxEntry(char const * name, char const *filename) :
 	Name(NULL),
 	Sample(NULL),
@@ -1559,12 +1370,6 @@ SfxEntry::SfxEntry(char const * name, char const *filename) :
 }
 
 
-/// <summary>
-/// Destroys a score screen sound effect entry.
-/// Any playback still in progress is stopped before the sample is released, so a sound
-/// can never outlive the buffer it is playing from. Samples that came out of a mixfile
-/// are left alone.
-/// </summary>
 SfxEntry::~SfxEntry(void)
 {
 	if (Sample != NULL) {
@@ -1580,13 +1385,6 @@ SfxEntry::~SfxEntry(void)
 }
 
 
-/// <summary>
-/// Constructs a score screen animation object.
-/// This is the base for every animated element of the score screen -- the counters, the
-/// typewriter text and the looping graphics all derive from it. Derived classes supply
-/// the shape or string data and drive the object from their own Update routine.
-/// </summary>
-/// <param name="data">The shape or string data this object will draw from.</param>
 ScoreAnimClass::ScoreAnimClass(int x, int y, void const * data) :
 	XPos(x),
 	YPos(y),

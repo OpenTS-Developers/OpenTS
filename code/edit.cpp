@@ -473,12 +473,6 @@ bool EditClass::Handle_Key(KeyASCIIType ascii)
 }
 
 
-/// <summary>
-/// Gives the keyboard focus to this edit gadget.
-/// This routine will resynchronize the edit length with whatever text the gadget was
-/// handed before letting the normal focus processing proceed, so that typing continues
-/// from the end of the existing text rather than overwriting it.
-/// </summary>
 void EditClass::Set_Focus(void)
 {
 	Length = 0;

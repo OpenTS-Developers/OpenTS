@@ -45,7 +45,6 @@ void UIWaitBoxPresenterClass::Set_Fraction(double fraction)
 
 namespace
 {
-
 class UIWaitBoxViewClass : public UIRmlViewClass
 {
 	public:

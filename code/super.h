@@ -84,42 +84,26 @@ class SuperClass : public AbstractClass
 		char const * State_String(void) const;
 
 	public:
-		/*
-		 * This points to the type class that describes this super weapon -- its recharge
-		 * time, its cameo, and the action it performs when it is unleashed.
-		 */
 		SuperWeaponTypeClass *Class;
 
 		bool Recharge(bool player=false);
 
-		/*
-		 * This is the house that owns this super weapon and that is credited as the
-		 * attacker for whatever the weapon unleashes.
-		 */
 		HouseClass * House;
 
 		CDTimerClass<FrameTimerClass> Control;
 
 	public:
-		/*
-		 * If this super weapon lasts only as long as the house owns a building that grants
-		 * it, then this flag will be true. A trigger action can clear it to hand the weapon
-		 * over permanently.
-		 */
+		// If this is false, the superweapon stays even without a building for it.
 		bool NeedsBuilding;
 	private:
 		bool IsPresent;
-		bool IsOneTime;
+		bool IsOneTime;	// Can be used only once, such as from a crate.
 		bool IsReady;
 		bool IsSuspended;
 
-		int OldStage;
+		int OldStage;	// -1 forces a redraw.
 
-		/*
-		 * This is where a charge drain weapon (such as the firestorm defense) sits in its
-		 * cycle. Such a weapon charges to full, stays ready until it is switched on, and
-		 * then drains back down while it is running instead of discharging in one shot.
-		 */
+		// Only used with UseChargeDrain.
 		enum {
 			SUSPENDED = -1,
 			CHARGING,

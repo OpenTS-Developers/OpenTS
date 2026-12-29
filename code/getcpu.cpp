@@ -64,21 +64,14 @@
 
 extern "C" {
 
+// The family number of the processor, such as 6. CPU_Id sets this and VendorID.
 char CPUType = 0;
 
-/*
- * Filled in by CPU_Id from CPUID leaf 0. The buffer holds the twelve vendor characters,
- * the separating space the original wrote after them, and the terminator Get_CPU_Type
- * copies up to.
- */
 char VendorID[20] = "Not available";
 
 }
 
 
-/// <summary>
-/// Records the processor family in CPUType and the vendor in VendorID.
-/// </summary>
 void __cdecl CPU_Id(void)
 {
 	int regs[4];
@@ -88,6 +81,7 @@ void __cdecl CPU_Id(void)
 	__cpuid(regs, 0);
 	int const maxleaf = regs[0];
 
+	// The vendor text is in EBX, EDX and ECX, in this order.
 	std::memcpy(&VendorID[0], &regs[1], 4);
 	std::memcpy(&VendorID[4], &regs[3], 4);
 	std::memcpy(&VendorID[8], &regs[2], 4);

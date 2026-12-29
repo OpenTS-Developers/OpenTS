@@ -138,17 +138,8 @@ class TerrainClass : public ObjectClass, public StageClass
 		*/
 		bool IsCrumbling;
 
-		/*
-		 * This is the position of this terrain object in absolute tactical pixel space,
-		 * computed once when the object is unlimboed and biased by the terrain type's
-		 * YDrawFudge. Terrain never moves, so the render rectangle is built by subtracting
-		 * the current scroll position from it rather than converting the coordinate again.
-		 */
+		// In pixels on the whole map. Set by Unlimbo.
 		Point2D RenderPixelPos;
 
-		/*
-		 * This is the name of the scenario INI section that lists the terrain objects to
-		 * be placed upon the map when the scenario begins.
-		 */
 		static char const * const INI_NAME;
 };

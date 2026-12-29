@@ -108,38 +108,19 @@ class TriggerTypeClass : public AbstractTypeClass
 
 	public:
 
-		/*
-		 * This is the index of this trigger type within the TriggerTypes vector, assigned as
-		 * the type is created and returned by Fetch_Heap_ID.
-		 */
 		int HeapID;
 
 	private:
-		/*
-		 * If triggers of this type start out able to spring, then this flag will be true. A
-		 * disabled trigger stays attached to its tag but ignores its events until some
-		 * action enables it. It is reached through the IsEnabled property.
-		 */
 		bool _IsEnabled;
 
 	public:
-		/*
-		 * These specify the difficulty levels this trigger is active at. A trigger switched
-		 * off for the scenario's difficulty is disabled as it is created, so it never
-		 * springs.
-		 */
 		bool IsEnabledOnEasy;
 		bool IsEnabledOnMedium;
 		bool IsEnabledOnHard;
 
 	private:
 
-		/*
-		 * If a tag carrying this trigger should be handed over when its object is replaced
-		 * by another, then this flag will be true. Capturing a building or vehicle will pass
-		 * the capturing infantry's tag along to the prize, and a destroyed vehicle will pass
-		 * its tag to the crew that survives.
-		 */
+		// The tag is passed on, for example to the survivors of a destroyed vehicle.
 		bool IsToInherit;
 
 	public:
@@ -149,11 +130,6 @@ class TriggerTypeClass : public AbstractTypeClass
 		*/
 		HouseClass * House;
 
-		/*
-		 * This points to the next trigger type hanging off the same tag, or is NULL if this
-		 * is the last of them. Springing the tag creates and fires a trigger for every type
-		 * in the chain, so a single tag may carry several unrelated behaviors.
-		 */
 		TriggerTypeClass * LinkedTo;
 
 		/*
@@ -167,10 +143,6 @@ class TriggerTypeClass : public AbstractTypeClass
 		*/
 		TActionClass * FirstAction;
 
-		/*
-		 * These are the names of the map file sections that the trigger types, their
-		 * actions and their events are stored under.
-		 */
 		static char const * const INI_NAME;
 		static char const * const INI_ACTION_NAME;
 		static char const * const INI_EVENT_NAME;

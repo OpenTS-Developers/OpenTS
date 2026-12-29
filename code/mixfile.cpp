@@ -71,17 +71,6 @@
 //template<class T>
 List<MixFileClass *> MixFileClass::List;
 
-/// template class MixFileClass<CCFileClass>;
-
-/// <summary>
-/// Compares two mixfile index entries by their filename CRC.
-/// This is the support routine that the standard search and sort routines use when they
-/// need to order or scan the index block of a mixfile.
-/// </summary>
-/// <param name="ptr1">Pointer to the first index entry to compare.</param>
-/// <param name="ptr2">Pointer to the second index entry to compare.</param>
-/// <returns>Returns with -1, 0, or 1 according to whether the first entry sorts before,
-/// with, or after the second.</returns>
 int __cdecl compfunc(void const * ptr1, void const * ptr2)
 {
 	if (*(int const *)ptr1 < *(int const *)ptr2) return(-1);
@@ -190,9 +179,7 @@ MixFileClass::MixFileClass(char const * filename, PKey const * key) :
 
 
 /// <summary>
-/// Moves this mixfile to be searched right after anchor, or before every other mixfile when
-/// anchor is NULL. A non-NULL anchor must be another mixfile that is being searched. A mixfile
-/// that failed to open stays out of the search.
+/// With NULL, this mixfile is searched first.
 /// </summary>
 void MixFileClass::Search_After(MixFileClass * anchor)
 {
@@ -210,10 +197,6 @@ void MixFileClass::Search_After(MixFileClass * anchor)
 }
 
 
-/// <summary>
-/// Moves this mixfile to be searched after every other mixfile. A mixfile that failed to open
-/// stays out of the search.
-/// </summary>
 void MixFileClass::Search_Last(void)
 {
 	if (!Is_Valid()) {
@@ -424,10 +407,9 @@ bool MixFileClass::Cache(Buffer const * buffer)
 		Data = new char [DataSize];
 		IsAllocated = true;
 
-		/// Purpose unknown; possibly a debugging aid.
+		// Touch every page, so that Windows allocates the memory now.
 		for (char *i = (char *)Data; i < &((char *)Data)[DataSize]; i += 4096) {
 
-			/// Required to stop the compiler from optimizing this loop away.
 			volatile char tmp = *i;
 		}
 
@@ -569,7 +551,6 @@ bool MixFileClass::Offset(char const * filename, void ** realptr, MixFileClass *
 	**	Create the key block that will be used to binary search for the file.
 	*/
 
-	/// Can't call strupr on a const string.
 	char filename_upper[_MAX_PATH];
 	strcpy(filename_upper, filename);
 	strupr(filename_upper);

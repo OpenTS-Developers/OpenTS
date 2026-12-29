@@ -17,9 +17,8 @@
 
 
 /// <summary>
-/// Is the frame drawn at some size or position other than the window's own?
+/// Returns true even if the picture is only moved by black borders.
 /// </summary>
-/// <returns>bool; Do window positions need converting before the game sees them?</returns>
 bool Video_Scaling_Active(void)
 {
 	VideoScaleInfo const & scale = Video_Get_Scale_Info();
@@ -29,11 +28,8 @@ bool Video_Scaling_Active(void)
 
 
 /// <summary>
-/// Converts a position in the window's client area into one in the frame.
-/// A position on one of the letterbox bars lands outside the frame rather than being
-/// pulled onto its edge.
+/// The result can be outside the picture. Call Clamp_To_Game if you can't use that.
 /// </summary>
-/// <param name="point">The position to convert in place.</param>
 void Window_Point_To_Game(Point2D & point)
 {
 	VideoScaleInfo const & scale = Video_Get_Scale_Info();
@@ -45,11 +41,6 @@ void Window_Point_To_Game(Point2D & point)
 }
 
 
-/// <summary>
-/// Converts a position in the frame into one in the window's client area.
-/// </summary>
-/// <param name="point">The position to convert in place. It comes back at the top left
-/// corner of the area the frame pixel covers on screen.</param>
 void Game_Point_To_Window(Point2D & point)
 {
 	VideoScaleInfo const & scale = Video_Get_Scale_Info();
@@ -61,10 +52,6 @@ void Game_Point_To_Window(Point2D & point)
 }
 
 
-/// <summary>
-/// Pulls a position onto the frame if it lies outside it.
-/// </summary>
-/// <param name="point">The position to clamp in place.</param>
 void Clamp_To_Game(Point2D & point)
 {
 	VideoScaleInfo const & scale = Video_Get_Scale_Info();

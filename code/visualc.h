@@ -90,11 +90,7 @@
 #pragma warning(disable : 4711)
 
 
-/*
- * Make some warnings errors.
- */
-
-/// deletion of pointer to incomplete type 'X'; no destructor called
+// Deleting an object of an incomplete type doesn't call its destructor.
 #pragma warning(error : 4150)
 
 #endif
@@ -143,7 +139,6 @@
 #define M_SQRT_2    0.707106781186547524401
 #endif
 
-// Single precision pi, for the float paths that would otherwise round M_PI at every use.
 #ifndef M_FPI
 #define M_FPI 3.141592654f
 #endif

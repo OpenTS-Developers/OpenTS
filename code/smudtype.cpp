@@ -108,11 +108,6 @@ SmudgeTypeClass::SmudgeTypeClass(char const * ini) :
 }
 
 
-/// <summary>
-/// Destroys this smudge type object.
-/// Anything still pointing at this type is detached from it before the type is dropped from
-/// the smudge type heap.
-/// </summary>
 SmudgeTypeClass::~SmudgeTypeClass(void)
 {
 	Detach_This_From_All(this, true);
@@ -262,12 +257,6 @@ void SmudgeTypeClass::Draw_It(Point2D const & point, Rect const & cliprect, int 
 }
 
 
-/// <summary>
-/// Fetches this smudge type's settings from the rules.
-/// This routine picks up the size of the smudge and whether it counts as a crater or a
-/// scorch, and it loads the artwork for the type as well.
-/// </summary>
-/// <returns>bool; Was an entry for this smudge type found and read?</returns>
 bool SmudgeTypeClass::Read_INI(CCINIClass const & ini)
 {
 	if (BASECLASS::Read_INI(ini)) {
@@ -290,11 +279,6 @@ bool SmudgeTypeClass::Read_INI(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Adds this smudge type to the game state checksum.
-/// The network sync check uses this to prove that every machine in the game is working
-/// from the same rules.
-/// </summary>
 void SmudgeTypeClass::Compute_CRC(CRCEngine &crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -306,11 +290,6 @@ void SmudgeTypeClass::Compute_CRC(CRCEngine &crc) const
 }
 
 
-/// <summary>
-/// Re-attaches the artwork this smudge type names.
-/// The artwork is fetched again once the members have been read, since pointers into the
-/// mix files do not survive a save.
-/// </summary>
 void SmudgeTypeClass::Post_Load(void)
 {
 	BASECLASS::Post_Load();
@@ -320,10 +299,6 @@ void SmudgeTypeClass::Post_Load(void)
 }
 
 
-/// <summary>
-/// Lists the members this smudge type carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void SmudgeTypeClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -342,13 +317,6 @@ ClassID SmudgeTypeClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Fetches the smudge type of the specified name.
-/// This routine is used while the rules are being read, where a type may be referred to
-/// before its own section has been reached.
-/// </summary>
-/// <returns>Returns with a pointer to the smudge type, which is created and added to the
-/// heap if no type of that name exists yet.</returns>
 SmudgeTypeClass * SmudgeTypeClass::Find_Or_Make(const char *name)
 {
 	return(TFind_Or_Make<SmudgeTypeClass>(name, SmudgeTypes));
@@ -356,14 +324,10 @@ SmudgeTypeClass * SmudgeTypeClass::Find_Or_Make(const char *name)
 
 
 /// <summary>
-/// Scorches the ground at the specified location.
-/// This routine is called when fire or an explosion should leave a burn mark on the
-/// terrain. A scorch that suits the location and the size of the blast is picked at random
-/// from the scorch types the rules declare.
+/// Places a random scorch mark that fits. Always returns false.
 /// </summary>
-/// <param name="width">The width of the blast, in pixels.</param>
-/// <param name="height">The height of the blast, in pixels.</param>
-/// <param name="large">Should only the multiple cell scorches be considered?</param>
+/// <param name="width">Size of the explosion in pixels.</param>
+/// <param name="large">Prefer marks of more than one cell, and allow them under buildings.</param>
 bool SmudgeTypeClass::Scorch_The_Ground(Coord const & coord, int width, int height, bool large)
 {
 	int i;
@@ -407,14 +371,11 @@ bool SmudgeTypeClass::Scorch_The_Ground(Coord const & coord, int width, int heig
 
 
 /// <summary>
-/// Craters the ground at the specified location.
-/// This routine is called when an explosion should leave a permanent mark on the terrain.
-/// A crater that suits the location and the size of the blast is picked at random from the
-/// crater types the rules declare.
+/// Places a random crater that fits. Always returns false.
 /// </summary>
-/// <param name="width">The width of the blast, in pixels.</param>
-/// <param name="height">The height of the blast, in pixels.</param>
-/// <param name="large">Should only the multiple cell craters be considered?</param>
+/// <param name="width">Size of the explosion in pixels.</param>
+/// <param name="large">Prefer craters of more than one cell, and allow them under
+/// buildings.</param>
 bool SmudgeTypeClass::Crater_The_Ground(Coord const & coord, int width, int height, bool large)
 {
 	int i;
@@ -457,16 +418,6 @@ bool SmudgeTypeClass::Crater_The_Ground(Coord const & coord, int width, int heig
 }
 
 
-/// <summary>
-/// Can this smudge type be laid down at the specified location?
-/// Every cell the smudge would cover must be flat unmarked ground of a kind that will take
-/// a smudge, though the radar bounds are tested against the origin cell alone. This routine
-/// is used to filter the candidate smudges before one is picked.
-/// </summary>
-/// <param name="origin">The upper left cell of the area the smudge would cover.</param>
-/// <param name="underbuildings">Should a cell that a building sits on still count as
-/// clear?</param>
-/// <returns>bool; Is the location suitable for this smudge?</returns>
 bool SmudgeTypeClass::Can_Place_Here(Cell const & origin, bool underbuildings) const
 {
 	for (int h = 0; h < Height; h++) {
@@ -501,13 +452,8 @@ bool SmudgeTypeClass::Can_Place_Here(Cell const & origin, bool underbuildings) c
 
 
 /// <summary>
-/// Stamps this smudge type onto the map.
-/// This routine lays the smudge across the whole area it covers and flags the affected
-/// cells so that anything overlapping them is redrawn.
+/// Overwrites the smudges that are already there. Call Can_Place_Here first.
 /// </summary>
-/// <param name="origin">The upper left cell of the area the smudge will cover.</param>
-/// <remarks>Check the location with Can_Place_Here first -- this routine overwrites
-/// whatever it finds.</remarks>
 void SmudgeTypeClass::Place(Cell const & origin) const
 {
 	for (int h = 0; h < Height; h++) {

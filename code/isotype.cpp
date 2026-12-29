@@ -60,17 +60,10 @@ enum {
 	ISO_DRAW_HEIGHT = ISO_HEIGHT-1,
 };
 
-/// Handy macro to shorten all the tileset checks
 #define IS_SET_VALID(setname) (IsometricTileTypeClass::setname != ISOTILE_INVALID)
 #define IS_TILE_IN_SET(setname, setsize) (ITType >= IsometricTileTypeClass::setname && ITType < IsometricTileTypeClass::setname + setsize)
 #define IS_TILE_IN_VALID_SET(setname, setsize) (IS_SET_VALID(setname) && IS_TILE_IN_SET(setname, setsize))
 
-/*
- * Z-depth shape data for the four straight ramp directions, loaded from
- * SLOP01Z through SLOP04Z for the current theater. Passed to Draw_Shape
- * as the z-shape file for depth-correct rendering on ramped cells,
- * indexed as SlopeZShapes[Ramp - 1].
- */
 ShapeSet * SlopeZShapes[4];
 
 void * IsometricTileTypeClass::CellShadowShapes;
@@ -83,8 +76,11 @@ PaletteClass IsoTilePalette;
 DynamicVectorClass<IsometricTileTypeClass::TileInsertType *> IsometricTileTypeClass::TileInsertTypes;
 
 struct ShadowCasterInfo {
+	// Frame of C_SHADOW.SHP plus 1. 0 if this cliff has no shadow.
 	int Frame;
+	// Cell of the tile that draws the shadow.
 	int Index;
+	// In pixels.
 	int XOffset;
 	int YOffset;
 
@@ -276,12 +272,6 @@ IsometricTileTypeClass::IsometricTileTypeClass(IsometricTileType type, char cons
 }
 
 
-/// <summary>
-/// Destroys this tile type and everything hanging off it.
-/// The rest of the variation chain goes with it, along with any artwork and preview colors
-/// it owns, and the tile type is unhooked from the type heaps so that nothing is left
-/// pointing at it.
-/// </summary>
 IsometricTileTypeClass::~IsometricTileTypeClass(void)
 {
 	Detach_This_From_All(this, true);
@@ -347,13 +337,13 @@ LandType IsometricTileTypeClass::Land_Type(int tile) const
 				LAND_TUNNEL,
 				LAND_RAILROAD,
 				LAND_ROCK,
-				LAND_ROCK,			// Rock
+				LAND_ROCK,
 				LAND_WATER,
 				LAND_BEACH,
 				LAND_ROAD,
 				LAND_ROAD,
 				LAND_CLEAR,
-				LAND_ROUGH,			// Rough
+				LAND_ROUGH,
 				LAND_ROCK,
 			};
 
@@ -365,11 +355,8 @@ LandType IsometricTileTypeClass::Land_Type(int tile) const
 
 
 /// <summary>
-/// Does this tile set hold the specified sub-tile?
+/// False if the tile has no ground at this position. If the image isn't loaded, pass true for load.
 /// </summary>
-/// <param name="tile">The sub-tile index to look for.</param>
-/// <param name="load">Should the artwork be loaded first if it is not resident?</param>
-/// <returns>bool; Does the sub-tile exist?</returns>
 bool IsometricTileTypeClass::Is_Tile_Index_Valid(int tile, bool load)
 {
 	if (load) {
@@ -384,10 +371,6 @@ bool IsometricTileTypeClass::Is_Tile_Index_Valid(int tile, bool load)
 }
 
 
-/// <summary>
-/// Ensures that this tile type's artwork is resident.
-/// </summary>
-/// <returns>bool; Is the artwork loaded and ready to draw?</returns>
 bool IsometricTileTypeClass::Load_Tile_Image(void)
 {
 	if (ImageData == NULL && IsFileLoaded) {
@@ -397,13 +380,6 @@ bool IsometricTileTypeClass::Load_Tile_Image(void)
 }
 
 
-/// <summary>
-/// Fetches this tile type's artwork.
-/// The artwork is loaded on demand, so a tile type whose image was trimmed out of memory
-/// will quietly reload itself the moment something asks to draw it.
-/// </summary>
-/// <returns>Returns with a pointer to the tile set data. Otherwise, NULL is returned if
-/// the artwork could not be loaded.</returns>
 void const * IsometricTileTypeClass::Get_Image_Data(void) const
 {
 	void const * data = BASECLASS::Get_Image_Data();
@@ -483,14 +459,6 @@ Cell const * IsometricTileTypeClass::Occupy_List(bool placement) const
 }
 
 
-/// <summary>
-/// Fetches one of the variations of this tile type.
-/// A tile type that has several visual variations keeps them on a chain, and this routine
-/// walks along to the one asked for. The index wraps around the chain, so the caller may
-/// hand in any value at all.
-/// </summary>
-/// <param name="index">The variation wanted.</param>
-/// <returns>Returns with a pointer to the tile type for that variation.</returns>
 IsometricTileTypeClass * IsometricTileTypeClass::Next_Tile_From_Set(int index)
 {
 	int num = NumTileTypesInSet;
@@ -512,13 +480,8 @@ IsometricTileTypeClass * IsometricTileTypeClass::Next_Tile_From_Set(int index)
 
 
 /// <summary>
-/// Adjusts a tile type index for any inserted tile sets.
-/// Extra tile sets can be spliced into the middle of the heap, which shifts everything
-/// that follows them. Use this routine to bring an index that was recorded before the
-/// insertion back into line with the heap as it now stands.
+/// Converts a tile number from a map that was saved before the tile sets got more tiles.
 /// </summary>
-/// <param name="current_type">The tile type index to adjust.</param>
-/// <returns>Returns with the adjusted tile type index.</returns>
 IsometricTileType IsometricTileTypeClass::Fixup_Tile_Type(IsometricTileType current_type)
 {
 	IsometricTileType new_type = current_type;
@@ -531,9 +494,6 @@ IsometricTileType IsometricTileTypeClass::Fixup_Tile_Type(IsometricTileType curr
 		if (tileinsert->Count > current_type) {
 			break;
 		}
-		/*
-		 * Apply the offset caused by this insert (shift tile ID forward).
-		 */
 		new_type += tileinsert->Offset;
 	}
 	return(new_type);
@@ -541,16 +501,8 @@ IsometricTileType IsometricTileTypeClass::Fixup_Tile_Type(IsometricTileType curr
 
 
 /// <summary>
-/// Fetches a tile lighting converter for the specified tint.
-/// This routine hands back the converter already built for that tint, making one if the
-/// tint has not been asked for before. Cells share their converters this way instead of
-/// each building its own set of remap tables.
+/// Returns NULL if there is no window to draw to.
 /// </summary>
-/// <param name="r">The red tint level of the lighting.</param>
-/// <param name="g">The green tint level of the lighting.</param>
-/// <param name="b">The blue tint level of the lighting.</param>
-/// <returns>Returns with a pointer to the converter to draw with. Otherwise, NULL is
-/// returned if there is no visible surface to build one for.</returns>
 LightConvertClass * IsometricTileTypeClass::Find_Or_Make_Drawer(int r, int g, int b)
 {
 	LightConvertClass * drawer;
@@ -579,19 +531,9 @@ LightConvertClass * IsometricTileTypeClass::Find_Or_Make_Drawer(int r, int g, in
 }
 
 
-/// This routine is a stub: no drawer is ever collected, and LightConvertClass::ReferenceCount
-/// is maintained but never consulted.
-/// The name is inferred from the two call sites, not attested.
-
 /// <summary>
-/// Frees the tile drawers that no cell is drawing through any more.
-/// Drawers accumulate as changing light mints new tints, so this routine is used to hand the
-/// unreferenced ones back. The sweep is spread across calls so that reclaiming a large pool
-/// does not stall the game loop.
+/// Does nothing. Drawers stay until the next call of Init_Drawers.
 /// </summary>
-/// <param name="time_budget_ms">The milliseconds this routine may spend before yielding.</param>
-/// <param name="force">Should the whole pool be swept regardless of the budget?</param>
-/// <returns>bool; Is there more left to free?</returns>
 bool IsometricTileTypeClass::Free_Unused_Drawers(int time_budget_ms, bool force)
 {
 	return(false);
@@ -599,10 +541,7 @@ bool IsometricTileTypeClass::Free_Unused_Drawers(int time_budget_ms, bool force)
 
 
 /// <summary>
-/// Creates the default tile lighting converter.
-/// This routine throws away the converters built for the previous theater and installs a
-/// fresh untinted one in their place. Every cell is told to forget its cached converter
-/// so that it will ask for a new one as it redraws.
+/// Removes the drawers of all cells. Call Init_Drawer for each cell afterward.
 /// </summary>
 void IsometricTileTypeClass::Init_Drawers(void)
 {
@@ -627,7 +566,7 @@ void IsometricTileTypeClass::Init_Drawers(void)
 }
 
 
-// Returns a copy the caller frees with delete [], or NULL when the file is missing or empty.
+// Copies the file. Delete the copy with delete [], as an array of char.
 static ShapeSet * Load_Owned_Shape(char const * name)
 {
 	CCFileClass file(name);
@@ -641,16 +580,6 @@ static ShapeSet * Load_Owned_Shape(char const * name)
 }
 
 
-/// <summary>
-/// Reads the tile control file for a theater.
-/// This routine builds the isometric tile type heap from scratch: it loads the theater
-/// palette, the cell shadow and slope depth shapes, and then creates a tile type for
-/// every entry of every tile set named in the theater's INI file. Whatever theater was
-/// loaded before is discarded first, so this is what a theater change goes through.
-/// </summary>
-/// <param name="theater">The theater to read the tile control file for.</param>
-/// <param name="from_ccfile">Should the tile artwork be found as loose files and loaded on
-/// demand, rather than pulled out of the mix files right away?</param>
 void IsometricTileTypeClass::Read_Control_File(TheaterType theater, bool from_ccfile)
 {
 	int i;
@@ -686,16 +615,19 @@ void IsometricTileTypeClass::Read_Control_File(TheaterType theater, bool from_cc
 		}
 	}
 
+	// Load the depth shapes for slopes.
 	for (i = 0; i < ARRAY_SIZE(SlopeZShapes); i++) {
 		char slopzname[_MAX_PATH];
 		sprintf(slopzname, "SLOP0%dZ.%s", i + 1, data.Suffix.c_str());
 		SlopeZShapes[i] = Load_Owned_Shape(slopzname);
 	}
 
+	// Delete the tiles of the previous theater.
 	while (IsometricTileTypes.Count() != 0) {
 		delete IsometricTileTypes[0];
 	}
 
+	// Load the palette, which has 6 bits per color in the file.
 	char palname[_MAX_PATH];
 	sprintf(palname, "ISO%s.PAL", data.Suffix.c_str());
 	CCFileClass palette(palname);
@@ -718,6 +650,7 @@ void IsometricTileTypeClass::Read_Control_File(TheaterType theater, bool from_cc
 	int heapid = 0;
 	int tile_count = 0;
 
+	// These are numbers of tile sets. The numbers of their first tiles are set below.
 	IsometricTileType _RampStart = (IsometricTileType)ini.Get_Int("General", "RampBase", ISOTILE_INVALID);
 	IsometricTileType _RampSmooth = (IsometricTileType)ini.Get_Int("General", "RampSmooth", ISOTILE_INVALID);
 	IsometricTileType _MMRampBase = (IsometricTileType)ini.Get_Int("General", "MMRampBase", ISOTILE_INVALID);
@@ -850,6 +783,7 @@ void IsometricTileTypeClass::Read_Control_File(TheaterType theater, bool from_cc
 	std::vector<TileSetRange> tile_set_lookup;
 	callback_timer = 4;
 
+	// Create the tiles of each set.
 	while (true) {
 		if (callback_timer == 0) {
 			Call_Back();
@@ -928,6 +862,7 @@ void IsometricTileTypeClass::Read_Control_File(TheaterType theater, bool from_cc
 		if (setid == _BlueMoldTile) BlueMoldTile = (IsometricTileType)heapid;
 		if (setid == _ClearToBlueMoldLat) ClearToBlueMoldLat = (IsometricTileType)heapid;
 
+		// If the set has got more tiles, tile numbers in old maps have to change.
 		int last_tiles_in_set = ini.Get_Int(section, "LastTilesInSet", -1);
 		if (last_tiles_in_set == -1 || last_tiles_in_set == tiles_in_set) {
 			tile_count += tiles_in_set;
@@ -973,6 +908,7 @@ void IsometricTileTypeClass::Read_Control_File(TheaterType theater, bool from_cc
 			IsoTileSet * mixfile_set = NULL;
 			bool found_image = false;
 
+			// Look for variations of the tile, whose file names end in a letter.
 			do {
 				char letter_suffix[2];
 				char suffix[12];
@@ -1058,6 +994,7 @@ void IsometricTileTypeClass::Read_Control_File(TheaterType theater, bool from_cc
 						found_image = true;
 					}
 				}
+				// Marble Madness tiles can have a file extension of their own.
 				if (!found_image && _NonMarbleMadness && !data.MMSuffix.empty()) {
 					_makepath(file_path, NULL, NULL, tile_name, data.MMSuffix);
 					if (from_ccfile) {
@@ -1129,6 +1066,7 @@ void IsometricTileTypeClass::Read_Control_File(TheaterType theater, bool from_cc
 		setid++;
 	}
 
+	// These two are still numbers of tile sets. Change them to tile numbers.
 	for (j = 0; j < IsometricTileTypes.Count(); ++j) {
 		IsometricTileTypeClass * isotype = IsometricTileTypes[j];
 		int offset = isotype->HeapID - isotype->TileSetBaseID;
@@ -1160,7 +1098,7 @@ void IsometricTileTypeClass::Read_Control_File(TheaterType theater, bool from_cc
 		remap(isotype->NonMarbleMadness, "NonMarbleMadness");
 	}
 
-	/// Remap ice tiles to water
+	// The edges of the ice count as water.
 	if (data.IsIceGrowth) {
 		if (Ice1Set != ISOTILE_INVALID) {
 			for (k = ICE_EDGE; k < ICE1_COUNT; k++) {
@@ -1191,14 +1129,10 @@ void IsometricTileTypeClass::Read_Control_File(TheaterType theater, bool from_cc
 
 
 /// <summary>
-/// Loads the tile artwork that the scenario needs.
-/// This routine walks the map to find which tile types are actually in use, loads the
-/// artwork for those, and frees the artwork for the rest. It is called once the map has
-/// been read, so that the unused half of a theater does not sit in memory.
+/// Loads the images that the map needs and frees the others.
 /// </summary>
-/// <param name="skipiteration">Should the map scan be skipped and every tile type kept?</param>
-/// <param name="isrand">Is this a random map, where the tiles the generator needs must be
-/// kept even if nothing on the map uses them yet?</param>
+/// <param name="skipiteration">Load all images, even if the map doesn't use them.</param>
+/// <param name="isrand">Keep the images that random maps may need.</param>
 void IsometricTileTypeClass::Load_Tiles(bool skipiteration, bool isrand)
 {
 	CDTimerClass<SystemTimerClass> timer = 0;
@@ -1270,12 +1204,8 @@ void IsometricTileTypeClass::Load_Tiles(bool skipiteration, bool isrand)
 
 
 /// <summary>
-/// Loads this tile type's artwork from its file.
-/// This routine reads the tile set into memory and rebuilds the preview colors from it.
-/// Any artwork already resident is thrown away first, so a tile type never holds two
-/// copies.
+/// Returns the size of the file in bytes.
 /// </summary>
-/// <returns>Returns with the number of bytes the artwork occupies.</returns>
 int IsometricTileTypeClass::Load_Tile_Data(void)
 {
 	CCFileClass file(Filename.c_str());
@@ -1299,14 +1229,8 @@ int IsometricTileTypeClass::Load_Tile_Data(void)
 
 
 /// <summary>
-/// Fetches the pixel dimensions of a sub-tile.
-/// The height reported takes in any extra artwork that hangs above the tile diamond, so
-/// the caller gets the full extent of what will be drawn.
+/// The height includes the part of the picture above the ground, such as a cliff face.
 /// </summary>
-/// <param name="tile">The sub-tile index within this tile set.</param>
-/// <param name="width">Receives the tile width in pixels.</param>
-/// <param name="height">Receives the tile height in pixels.</param>
-/// <returns>bool; Were the dimensions available?</returns>
 bool IsometricTileTypeClass::Get_Tile_Pixel_Dimensions(int tile, int & width, int & height)
 {
 	IsoTileSet const * tileset = (IsoTileSet const *)Get_Image_Data();
@@ -1325,13 +1249,6 @@ bool IsometricTileTypeClass::Get_Tile_Pixel_Dimensions(int tile, int & width, in
 }
 
 
-/// <summary>
-/// Fetches the ramp type of a sub-tile.
-/// The ramp type tells the movement and drawing code which way the ground slopes beneath
-/// the tile.
-/// </summary>
-/// <param name="tile">The sub-tile index within this tile set.</param>
-/// <returns>Returns with the ramp type, or zero if the ground there is flat.</returns>
 int IsometricTileTypeClass::Ramp_Type(int tile) const
 {
 	IsoTileSet const * tileset = (IsoTileSet const *)Get_Image_Data();
@@ -1347,12 +1264,8 @@ int IsometricTileTypeClass::Ramp_Type(int tile) const
 
 
 /// <summary>
-/// Is this sub-tile flagged as randomized?
-/// A randomized tile takes its variation at random rather than from the usual clear
-/// terrain pattern, so that large open areas do not repeat.
+/// True means that the other pictures of the tile show damage. They are not picked at random.
 /// </summary>
-/// <param name="tile">The sub-tile index within this tile set.</param>
-/// <returns>bool; Is the sub-tile randomized?</returns>
 bool IsometricTileTypeClass::Is_Randomized(int tile) const
 {
 	IsoTileSet const * tileset = (IsoTileSet const *)Get_Image_Data();
@@ -1367,17 +1280,6 @@ bool IsometricTileTypeClass::Is_Randomized(int tile) const
 }
 
 
-/// <summary>
-/// Draws the shadow that this tile casts.
-/// Cliff and slope tiles have a shadow shape associated with them, taken from the shared
-/// cell shadow shape file and nudged so that it falls away from the tile. A tile with no
-/// shadow of its own draws nothing.
-/// </summary>
-/// <param name="index">The sub-tile index within this tile set.</param>
-/// <param name="surf">The surface to draw the shadow onto.</param>
-/// <param name="point">The tactical pixel position of the tile.</param>
-/// <param name="cliprect">The clipping rectangle to draw within.</param>
-/// <param name="offset">The depth offset to draw the shadow at.</param>
 void IsometricTileTypeClass::Draw_Shadow_Caster(int index, Surface * surf, Point2D point, Rect cliprect, int offset)
 {
 	int x;
@@ -1456,12 +1358,9 @@ void IsometricTileTypeClass::Draw_Shadow_Caster(int index, Surface * surf, Point
 
 
 /// <summary>
-/// Fetches the list of cells that this tile casts its shadow over.
-/// This routine is used by the redraw logic so that the cells darkened by a cliff shadow
-/// are refreshed along with the cliff itself.
+/// Returns the cells in the shadow, relative to the cell that draws it. The list ends with
+/// CELL_NONE or REFRESH_EOL.
 /// </summary>
-/// <returns>Returns with a pointer to the cell offset list, terminated by REFRESH_EOL.
-/// Otherwise, NULL is returned if this tile casts no shadow.</returns>
 Cell const * IsometricTileTypeClass::Shadow_Caster_List(void) const
 {
 	if (IsShadowCaster) {
@@ -1518,29 +1417,6 @@ Cell const * IsometricTileTypeClass::Shadow_Caster_List(void) const
 	return(NULL);
 }
 
-/// Scratch state for the iso-tile rasterizer, the C++ loop in
-/// IsometricTileTypeClass::Draw_Tile. The field names below describe how that loop uses them.
-///
-/// The rasterizer walks the iso diamond one scanline at a time using three precomputed span
-/// tables (RowSrcOffset/RowStartCol/RowRunLength), reading a palette index per pixel, looking
-/// up a per-pixel light level from the alpha buffer (LightRemap), translating to 16bpp
-/// (PixelTranslate) and depth-testing against the Z buffer.
-/// Row tables (advance ISO_DRAW_WIDTH entries per scanline):
-/// RowSrcOffset   per-row offset into the tile image / depth data
-/// RowStartCol    per-row left column of the diamond span
-/// RowRunLength   per-row pixel count of the diamond span
-/// Image sources:
-/// ImageBase      base of the tile's palette-index pixels (record + 1)
-/// DepthBase      base of the tile's per-pixel depth bytes
-/// SrcPixel       running source palette-index pointer
-/// SrcDepth       running source depth-byte pointer
-///     BaseDepth      depth value added to each source depth byte (from drawpoint.Y/height)
-/// Destinations (running + per-row start):
-/// DestPtr/RowDest    surface, DepthPtr/RowDepth  Z buffer, AlphaPtr/RowAlpha  alpha buffer
-///   Strides: SurfacePitch (bytes), DepthWidth, AlphaWidth (u16 elements)
-///   Lookups: LightRemap (alpha->light), PixelTranslate (palette+light -> 16bpp)
-/// Clip/span: ClipLeft, ClipTop, SpanWidth, SpanHeight
-/// Fill constants: FillDepth (depth-only / fill passes), FogColor (shroud fog), HalfbrightMask
 struct IsoBlitState {
 	unsigned char *SrcPixel;
 	unsigned char *SrcDepth;
@@ -1575,49 +1451,21 @@ struct IsoBlitState {
 IsoBlitState IsoDrawData;
 unsigned short _iso_row_offsets[ISO_DRAW_WIDTH*ISO_DRAW_HEIGHT];
 unsigned char _iso_start_cols[ISO_DRAW_WIDTH*ISO_DRAW_HEIGHT];
-/*
- * The run-length span table is indexed [right_clip_shift][row*ISO_DRAW_WIDTH + col]. The one-time span
- * builder fills it from the last row (shift (ISO_DRAW_WIDTH-1)) downward; the blit reads the row selected by
- * the tile's right-edge clip (shift (ISO_DRAW_WIDTH-1) == unclipped).
- */
 unsigned char _iso_run_lengths[ISO_DRAW_WIDTH][ISO_DRAW_WIDTH*ISO_DRAW_HEIGHT];
 char IsoSpanTablesBuilt;
 
 
-/// <summary>
-/// Draws a single isometric terrain tile.
-/// This is the low level tile blitter that the map renderer relies on for every terrain
-/// cell it lays down. The tile is clipped, lit, and optionally depth tested against the
-/// Z buffer as it is drawn. The callers are CellClass::Draw_It for a normal tile and
-/// CellClass::Wipe_Depth for the depth only pass.
-/// </summary>
-/// <param name="drawer">The lighting converter that supplies the palette tables.</param>
-/// <param name="subtile">The sub-tile image index within the template set.</param>
-/// <param name="surface">The destination surface to draw upon.</param>
-/// <param name="x">The destination pixel X of the tile diamond.</param>
-/// <param name="y">The destination pixel Y of the tile diamond.</param>
-/// <param name="cliprect">The clipping rectangle to draw within.</param>
-/// <param name="height">The cell height level, which biases the tile's base depth.</param>
-/// <param name="brightness">The lighting level to remap the tile pixels with.</param>
-/// <param name="use_z">Should the tile be depth tested and the Z buffer updated?</param>
-/// <param name="cell_variation">The variant to draw from this tile's set. Zero draws
-/// this tile.</param>
-/// <param name="fill">Should the footprint be stamped solid with the fog color instead?</param>
-/// <param name="depth_only">Should only the Z buffer be written?</param>
-/// <param name="fog">Should the footprint be darkened as fog instead of drawn?</param>
-/// <param name="fog_color">The tint to apply for the fill and fog passes.</param>
-/// <remarks>
-/// At most one of fill, depth_only and fog may be set on any one call. With none of them
-/// set, the tile is drawn normally.
-/// </remarks>
+/// <param name="cell_variation">Number of the variation from Clear_Icon, or 1 for the damaged
+/// picture.</param>
+/// <param name="fill">Draw the ground in fog_color.</param>
+/// <param name="depth_only">Only reset the depth buffer.</param>
 void IsometricTileTypeClass::Draw_Tile(LightConvertClass * drawer, int subtile, Surface & surface, int x, int y, Rect cliprect, int height, int brightness, bool use_z, int cell_variation, bool fill, bool depth_only, bool fog, signed int fog_color) const
 {
+	// Offset of each row in the pixels of a tile, which only has the pixels inside the diamond.
 	static int const _iso_row_bases[ISO_HEIGHT] = {
 		0, 4, 12, 24, 40, 60, 84, 112, 144, 180, 220, 264, 312, 356, 396, 432, 464, 492, 516, 536, 552, 564, 572, 576
 	};
 
-	/// The table is spelled with literal 0x20 (space) and 0xDB (box) characters, written as
-	/// escapes here so that the file stays plain ASCII.
 	#define __ "\x20"
 	#define XX "\xDB"
 
@@ -1655,10 +1503,7 @@ void IsometricTileTypeClass::Draw_Tile(LightConvertClass * drawer, int subtile, 
 	IsometricTileTypeClass const * tileptr;
 	tileptr = this;
 	if (drawtest != NULL) {
-		/*
-		 * If a random variation was requested, walk the tile-set list to the
-		 * requested variation and draw that tile instead of this one.
-		 */
+		// Find the picture for the variation.
 		while (true) {
 			IsoDrawData.HalfbrightMask = DSurface::Get_Halfbright_Mask();
 			if (cell_variation == 0) {
@@ -1687,13 +1532,8 @@ void IsometricTileTypeClass::Draw_Tile(LightConvertClass * drawer, int subtile, 
 		IsoDrawData.LightRemap = aremap->Get_Table(brightness);
 		IsoDrawData.PixelTranslate = (unsigned short *)drawer->IntensityTranslator;
 
-		/*
-		 * One-time build of the iso-diamond span tables. For each of the ISO_DRAW_HEIGHT
-		 * scanlines of the ISO_DRAW_WIDTH-wide tile diamond record the left column of the
-		 * solid span (_iso_start_cols), the per-pixel source offset (_iso_row_offsets)
-		 * and, for every possible right-edge clip, the run length (_iso_run_lengths).
-		 * Driven by the diamond bitmap in _tilemask.
-		 */
+		// For each row and each column at which a tile can be cut off, find the first pixel and the
+		// number of pixels.
 		if (!IsoSpanTablesBuilt) {
 			int cell_offset = 0;
 			const int * lut = _iso_row_bases;
@@ -1701,10 +1541,6 @@ void IsometricTileTypeClass::Draw_Tile(LightConvertClass * drawer, int subtile, 
 			do {
 				int span_count;
 
-				/*
-				 * Find the first non-space column of this mask row and the
-				 * length of the solid span that follows it.
-				 */
 				int first_col = 0;
 				while (first_col < ISO_DRAW_WIDTH && _tilemask[cell_offset + first_col] == 32) {
 					++first_col;
@@ -1765,6 +1601,7 @@ void IsometricTileTypeClass::Draw_Tile(LightConvertClass * drawer, int subtile, 
 					IsoDrawData.BaseDepth += height * set->Height / -2;
 				}
 
+				// Clip the tile.
 				int spanw = ISO_DRAW_WIDTH;
 				int spanh = ISO_DRAW_HEIGHT;
 				const IsoTileRecord * record = set->Fetch_Record_Pointer(subtile);
@@ -1781,13 +1618,6 @@ void IsometricTileTypeClass::Draw_Tile(LightConvertClass * drawer, int subtile, 
 				IsoDrawData.RowStartCol = (unsigned char *)_iso_start_cols;
 				IsoDrawData.RowRunLength = (unsigned char *)_iso_run_lengths;
 
-				/*
-				 * Clip the ISO_DRAW_WIDTHxISO_DRAW_HEIGHT tile diamond against the clip rectangle, adjusting
-				 * the span dimensions and the left/top source offsets. If the tile
-				 * clips away entirely, skip straight to the extra-image pass.
-				 */
-
-				/// Initial left/top clipping uses the original draw coordinates.
 				if (x < cliprect.X) {
 					spanw = x - cliprect.X + IsoDrawData.SpanWidth;
 					IsoDrawData.ClipLeft = cliprect.X - x;
@@ -1875,15 +1705,14 @@ void IsometricTileTypeClass::Draw_Tile(LightConvertClass * drawer, int subtile, 
 						IsoDrawData.ImageBase = (unsigned char *)(record + 1);
 						IsoDrawData.DepthBase = IsoDrawData.SrcDepth;
 
+						// Draw the ground with the depth buffer.
 						if (use_z) {
 							zrow = IsoDrawData.DepthPtr;
+							// The buffers are ring buffers. The slower loops are for tiles that go
+							// past the end.
 							if (&IsoDrawData.DepthPtr[IsoDrawData.SpanWidth + 2 + IsoDrawData.SpanHeight * DepthBuffer->BufferWidth] >= DepthBuffer->Get_Buffer_End()) {
 								if (fill) {
 
-									/*
-									 * Fill pass: stamp FillDepth into the Z buffer and FogColor
-									 * into the surface across the whole span.
-									 */
 									unsigned short * destrow = IsoDrawData.DestPtr;
 									for (int row = 0; row < IsoDrawData.SpanHeight; ++row) {
 										int start = *IsoDrawData.RowStartCol * 2;
@@ -1912,10 +1741,6 @@ void IsometricTileTypeClass::Draw_Tile(LightConvertClass * drawer, int subtile, 
 									}
 								} else if (depth_only) {
 
-									/*
-									 * Depth-only fill: stamp FillDepth across the span without
-									 * touching the surface (occludes without drawing).
-									 */
 									for (int row = 0; row < IsoDrawData.SpanHeight; ++row) {
 										IsoDrawData.RowDepth = zrow;
 										IsoDrawData.DepthPtr = &zrow[*IsoDrawData.RowStartCol];
@@ -1934,12 +1759,9 @@ void IsometricTileTypeClass::Draw_Tile(LightConvertClass * drawer, int subtile, 
 										IsoDrawData.RowRunLength += ISO_DRAW_WIDTH;
 									}
 								} else if (fog) {
+									// Only every second pixel gets the fog color.
 									if (!Rule->IsBlendedFog) {
 
-										/*
-										 * Checkerboard fog: as above but only every other pixel of
-										 * the span is darkened, so the fog reads as a dither.
-										 */
 										unsigned char * destrow = (unsigned char *)IsoDrawData.DestPtr;
 										for (int row = 0; row < IsoDrawData.SpanHeight; ++row) {
 											unsigned short rowoff = *IsoDrawData.RowSrcOffset;
@@ -1975,10 +1797,6 @@ void IsometricTileTypeClass::Draw_Tile(LightConvertClass * drawer, int subtile, 
 										}
 									} else {
 
-										/*
-										 * Blended fog: where the tile pixel wins the depth test,
-										 * darken the surface pixel and clear its depth to zero.
-										 */
 										unsigned char * destrow = (unsigned char *)IsoDrawData.DestPtr;
 										for (int row = 0; row < IsoDrawData.SpanHeight; ++row) {
 											IsoDrawData.SrcPixel = IsoDrawData.ImageBase + *IsoDrawData.RowSrcOffset;
@@ -2012,11 +1830,6 @@ void IsometricTileTypeClass::Draw_Tile(LightConvertClass * drawer, int subtile, 
 									}
 								} else {
 
-									/*
-									 * Default depth-buffered draw: depth-test each tile pixel and,
-									 * if it wins, write its lit color and update the Z buffer.
-									 * Both the Z and alpha cursors wrap at their buffer ends.
-									 */
 									unsigned char * destrow = (unsigned char *)IsoDrawData.DestPtr;
 									for (int row = 0; row < IsoDrawData.SpanHeight; ++row) {
 										unsigned short rowoff = *IsoDrawData.RowSrcOffset;
@@ -2209,6 +2022,7 @@ void IsometricTileTypeClass::Draw_Tile(LightConvertClass * drawer, int subtile, 
 									}
 								}
 							}
+						// Draw the ground without the depth buffer.
 						} else {
 							if (&arow[IsoDrawData.SpanWidth + 2 + IsoDrawData.SpanHeight * AlphaBuffer->Get_Buffer_Width()] >= AlphaBuffer->Get_Buffer_End()) {
 								unsigned char * destrow = (unsigned char *)IsoDrawData.DestPtr;
@@ -2272,6 +2086,7 @@ void IsometricTileTypeClass::Draw_Tile(LightConvertClass * drawer, int subtile, 
 					}
 				}
 
+				// Draw the part that reaches beyond the ground, such as a cliff face.
 				if (!skip_extra) {
 					if (record->IsHasExtraData && !fill && !depth_only && !fog) {
 						int ex = record->ExtraX - record->X + x;
@@ -2328,9 +2143,6 @@ void IsometricTileTypeClass::Draw_Tile(LightConvertClass * drawer, int subtile, 
 									IsoDrawData.SrcDepth = IsoDrawData.ClipTop * record->ExtraWidth + IsoDrawData.SrcDepth;
 									if (&IsoDrawData.DepthPtr[IsoDrawData.SpanWidth + 2 + IsoDrawData.SpanHeight * DepthBuffer->BufferWidth] >= DepthBuffer->Get_Buffer_End()) {
 
-										/*
-										 * Depth-tested extra image, Z buffer wrapping.
-										 */
 										for (int row = 0; row < IsoDrawData.SpanHeight; ++row) {
 											for (int col = 0; col < (int)IsoDrawData.SpanWidth; ++col) {
 												if (*IsoDrawData.SrcPixel) {
@@ -2357,9 +2169,6 @@ void IsometricTileTypeClass::Draw_Tile(LightConvertClass * drawer, int subtile, 
 										}
 									} else {
 
-										/*
-										 * Depth-tested extra image, no wrapping.
-										 */
 										for (int row = 0; row < IsoDrawData.SpanHeight; ++row) {
 											for (int col = 0; col < (int)IsoDrawData.SpanWidth; ++col) {
 												if (*IsoDrawData.SrcPixel) {
@@ -2383,9 +2192,6 @@ void IsometricTileTypeClass::Draw_Tile(LightConvertClass * drawer, int subtile, 
 									}
 								} else if (&IsoDrawData.AlphaPtr[IsoDrawData.SpanWidth + 2 + IsoDrawData.SpanHeight * AlphaBuffer->Get_Buffer_Width()] >= AlphaBuffer->Get_Buffer_End()) {
 
-									/*
-									 * Plain extra image (no depth), alpha buffer wrapping.
-									 */
 									for (int row = 0; row < IsoDrawData.SpanHeight; ++row) {
 										for (int col = 0; col < (int)IsoDrawData.SpanWidth; ++col) {
 											if (*IsoDrawData.SrcPixel) {
@@ -2403,9 +2209,6 @@ void IsometricTileTypeClass::Draw_Tile(LightConvertClass * drawer, int subtile, 
 									}
 								} else {
 
-									/*
-									 * Plain extra image (no depth), no wrapping.
-									 */
 									for (int row = 0; row < IsoDrawData.SpanHeight; ++row) {
 										for (int col = 0; col < (int)IsoDrawData.SpanWidth; ++col) {
 											if (*IsoDrawData.SrcPixel) {
@@ -2432,22 +2235,8 @@ void IsometricTileTypeClass::Draw_Tile(LightConvertClass * drawer, int subtile, 
 }
 
 
-/// <summary>
-/// Fetches a sub-tile's artwork as a plain rectangular image.
-/// This routine unpacks the diamond shaped tile data, along with any extra artwork
-/// attached to it, into a buffer the caller supplies. It is used where the tile is wanted
-/// as an ordinary image rather than as a shape to blit.
-/// </summary>
-/// <param name="tilenum">The sub-tile index within this tile set.</param>
-/// <param name="buffer">Pointer to the destination buffer to unpack the tile into.</param>
-/// <param name="width">The width of the destination buffer in pixels.</param>
-/// <param name="height">The height of the destination buffer in pixels.</param>
-/// <returns>bool; Was the tile unpacked?</returns>
-/// <remarks>The destination buffer is cleared first, so the caller need not do so.</remarks>
 bool IsometricTileTypeClass::Get_Tile_Image(int tilenum, unsigned char **buffer, int width, int height)
 {
-	/// The table is spelled with literal 0x20 (space) and 0xDB (box) characters, written as
-	/// escapes here so that the file stays plain ASCII.
 	#define __ "\x20"
 	#define XX "\xDB"
 
@@ -2567,13 +2356,7 @@ bool IsometricTileTypeClass::Get_Tile_Image(int tilenum, unsigned char **buffer,
 }
 
 
-/// <summary>
-/// Converts a map position into isometric screen pixels.
-/// </summary>
-/// <param name="x">The map X position to convert.</param>
-/// <param name="y">The map Y position to convert.</param>
-/// <param name="xx">Receives the screen pixel X position.</param>
-/// <param name="yy">Receives the screen pixel Y position.</param>
+// From cells to pixels.
 void World_To_Screen(int x, int y, int & xx, int & yy)
 {
 	xx = x * ISO_TILE_PIXEL_W / 2;
@@ -2584,13 +2367,8 @@ void World_To_Screen(int x, int y, int & xx, int & yy)
 
 
 /// <summary>
-/// Fetches the vertical draw offset of a sub-tile.
-/// A tile that carries extra artwork reaches up above its own diamond, and this routine
-/// reports how far. Plain tiles have no offset at all.
+/// Returns 0 or less: how many pixels the picture starts above the ground.
 /// </summary>
-/// <param name="tile">The sub-tile index within this tile set.</param>
-/// <returns>Returns with the vertical offset in pixels, or zero if the tile is a plain
-/// diamond.</returns>
 int IsometricTileTypeClass::Get_Y_Offset(int tile)
 {
 	IsoTileSet const * tileset = (IsoTileSet const *)Get_Image_Data();
@@ -2655,8 +2433,7 @@ ObjectClass * IsometricTileTypeClass::Create_One_Of(HouseClass * house) const
 
 
 /// <summary>
-/// Forgets the cached cliff shadow and slope depth shapes.
-/// The shapes themselves are left alone; only the pointers to them are dropped.
+/// Doesn't free the shapes.
 /// </summary>
 void IsometricTileTypeClass::Clear_Z_Shapes(void)
 {
@@ -2668,24 +2445,12 @@ void IsometricTileTypeClass::Clear_Z_Shapes(void)
 }
 
 
-/// <summary>
-/// Adjusts a coordinate to the legal position for this object type.
-/// A tile covers its whole cell, so any coordinate within it is as good as another and
-/// the coordinate is handed straight back.
-/// </summary>
-/// <returns>Returns with the coordinate to use.</returns>
 Coord const IsometricTileTypeClass::Coord_Fixup(Coord const & coord) const
 {
 	return(coord);
 }
 
 
-/// <summary>
-/// Submits this tile type to the running game state checksum.
-/// This routine is used by the multiplayer sync check to prove that every machine agrees
-/// about the terrain.
-/// </summary>
-/// <param name="crc">The checksum engine to submit the object data to.</param>
 void IsometricTileTypeClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -2705,22 +2470,19 @@ void IsometricTileTypeClass::Compute_CRC(CRCEngine & crc) const
 	crc(ZAdjust);
 	crc(IsMorphable);
 	crc(IsShadowCaster);
-	// Width and Height stay 0 until the tile file loads, which drawing can cause, so they are left out.
+	// Width and Height are left out because they are only set when the image is loaded, which
+	// drawing can cause.
 	crc(NumTileTypesInSet);
 	crc(IsAllowBurrowing);
 	crc(IsAllowTiberium);
 }
 
 
-/// <summary>
-/// Rebuilds the presentation state this tile type carries.
-/// The lighting converters and the preview colors do not survive a save game, so they are
-/// discarded here and rebuilt from the artwork once the object has been read.
-/// </summary>
 void IsometricTileTypeClass::Post_Load(void)
 {
 	BASECLASS::Post_Load();
 
+	// Init_Drawers creates them again after loading.
 	for (int i = 0; i < TileDrawers.Count(); i++) {
 		delete TileDrawers[i];
 		TileDrawers[i] = NULL;
@@ -2730,10 +2492,6 @@ void IsometricTileTypeClass::Post_Load(void)
 }
 
 
-/// <summary>
-/// Lists the members this tile type carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void IsometricTileTypeClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -2742,7 +2500,6 @@ void IsometricTileTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(MarbleMadness);
 	stream.Serialize(NonMarbleMadness);
 	stream.Serialize(TileSetBaseID);
-	// PreviewTiles -- radar and preview colors, baked again as this loads.
 	stream.Serialize(NextTileTypeInSet);
 	stream.Serialize(ToSnowTheater);
 	stream.Serialize(ToTemperateTheater);
@@ -2771,12 +2528,6 @@ ClassID IsometricTileTypeClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Removes any reference this tile type has to the specified object.
-/// This routine is called when an object is about to disappear, so that the tile type is
-/// not left pointing at something that no longer exists.
-/// </summary>
-/// <param name="target">The object that is going away.</param>
 void IsometricTileTypeClass::Detach(AbstractClass const * target, bool all)
 {
 	if (NextTileTypeInSet == target) {
@@ -2789,13 +2540,6 @@ void IsometricTileTypeClass::Detach(AbstractClass const * target, bool all)
 }
 
 
-/// <summary>
-/// Fetches a single preview color of a sub-tile at the specified lighting level.
-/// </summary>
-/// <param name="tile">The sub-tile index within this tile set.</param>
-/// <param name="level">The lighting level to fetch the preview color for.</param>
-/// <param name="use_high_color">Should the high color be fetched rather than the low one?</param>
-/// <returns>Returns with the 16bpp preview color.</returns>
 unsigned short IsometricTileTypeClass::Preview_Tile_Color(int tile, int level, bool use_high_color)
 {
 	return(PreviewTiles[tile][(use_high_color ? 1 : 0) + level * 2]);
@@ -2803,13 +2547,8 @@ unsigned short IsometricTileTypeClass::Preview_Tile_Color(int tile, int level, b
 
 
 /// <summary>
-/// Fetches the preview colors of a sub-tile at the specified lighting level.
-/// The tile artwork is loaded on demand, so this routine is safe to call on a tile type
-/// that has been trimmed out of memory.
+/// Returns the low and the high color for this height level.
 /// </summary>
-/// <param name="tile">The sub-tile index within this tile set.</param>
-/// <param name="level">The lighting level to fetch the preview colors for.</param>
-/// <returns>Returns with a pointer to the low and high preview colors for that level.</returns>
 unsigned short *IsometricTileTypeClass::Preview_Tile(int tile, int level)
 {
 	Load_Tile_Image();
@@ -2817,13 +2556,6 @@ unsigned short *IsometricTileTypeClass::Preview_Tile(int tile, int level)
 }
 
 
-/// <summary>
-/// Builds the preview colors for every sub-tile in this set.
-/// This routine bakes the low and high control colors of each tile record into a small
-/// ramp of 16bpp colors, one pair per lighting level, so that the radar and the map
-/// preview can draw terrain without touching the tile artwork itself. Any ramps built
-/// previously are discarded first.
-/// </summary>
 void IsometricTileTypeClass::Build_Preview_Tiles(void)
 {
 	int i;
@@ -2875,12 +2607,6 @@ void IsometricTileTypeClass::Build_Preview_Tiles(void)
 }
 
 
-/// <summary>
-/// Picks one of the three ice tile sets at random.
-/// This routine is used when ice is laid down so that a frozen stretch of map does not
-/// end up paved with a single monotonous pattern.
-/// </summary>
-/// <returns>Returns with the tile set that was picked.</returns>
 IsometricTileType Pick_Ice_Tile_Set(void)
 {
 	int r = Scen->RandomNumber(0,2);

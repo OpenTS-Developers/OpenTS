@@ -66,19 +66,13 @@
 #define	ARRAY_SIZE(x)		int(sizeof(x)/sizeof(x[0]))
 
 
-/// <summary>
-/// Halts the game for a waiting programmer.
-/// This routine is what the Scroll Lock key calls. It does nothing on its own -- the
-/// point of it is to be somewhere convenient to hang a breakpoint, so that the game can
-/// be stopped from the keyboard at an interesting moment.
-/// </summary>
 void Stop_Execution (void)
 {
 	//	__asm nop			// Is this line needed?
 }
 
 
-// SDL sends no text for these keys, so the queue supplies the character each one types.
+// SDL sends no text events for these keys.
 static int Control_Character(unsigned short key)
 {
 	switch (key & 0xFF) {
@@ -270,8 +264,8 @@ bool WWKeyboardClass::Put_Key_Message(unsigned short vk_key, bool release, int m
 	int const slot = Tail;
 	bool const queued = Put(vk_key);
 
-	// The character a key press types arrives after it and belongs to it.
 	if (!release && !Is_Mouse_Key(vk_key)) {
+		// The character comes with a later event. Put_Text stores it for this key.
 		TextSlot = (queued && Control_Character(vk_key) == 0) ? slot : -1;
 		DropText = false;
 	}
@@ -279,11 +273,6 @@ bool WWKeyboardClass::Put_Key_Message(unsigned short vk_key, bool release, int m
 }
 
 
-/// <summary>
-/// Queues a typed character with the key press that typed it, or as a KN_TEXT entry when no
-/// queued press can take it. A character typed by a held key's repeat is dropped.
-/// </summary>
-/// <returns>False when the character was dropped or the queue is full.</returns>
 bool WWKeyboardClass::Put_Text(char32_t code)
 {
 	if (DropText) {
@@ -338,13 +327,9 @@ bool WWKeyboardClass::Put_Mouse_Message(unsigned short vk_key, int x, int y, boo
 
 
 /// <summary>
-/// Converts a key code from the queue into the character it typed. Only the key the last Get
-/// returned carries its character; Esc, Enter, Backspace and Tab give their control characters
-/// whichever entry they come from.
+/// Returns a Unicode character, despite the name. Only the last key from Get has one. Others only
+/// return control characters, such as Enter.
 /// </summary>
-/// <param name="key">The key code to convert; the key the last Get returned.</param>
-/// <returns>The Unicode character the key typed, or 0 for a release or a key that typed
-/// nothing.</returns>
 int WWKeyboardClass::To_ASCII(unsigned short key)
 {
 	/*
@@ -581,15 +566,6 @@ void WWKeyboardClass::Clear(void)
 }
 
 
-/// <summary>
-/// Queues what a window event means to the keyboard: key presses, key releases and typed
-/// characters, and presses and releases of the left, right and middle mouse buttons with their
-/// positions held inside the frame. A repeat of a held key is not queued, and neither is a
-/// Scroll Lock press, which calls Stop_Execution instead.
-/// </summary>
-/// <param name="event">The window event; a mouse position must already be in frame
-/// coordinates.</param>
-/// <returns>True when the event was a key, a character or one of those mouse buttons.</returns>
 bool WWKeyboardClass::Handle_Window_Event(WindowEvent const & event)
 {
 	Point2D point(event.X, event.Y);
@@ -610,6 +586,7 @@ bool WWKeyboardClass::Handle_Window_Event(WindowEvent const & event)
 			} else if (!event.Repeat) {
 				Put_Key_Message((unsigned short)event.VirtualKey, false, event.Modifiers);
 			} else {
+				// Ignore the characters of repeated keys.
 				DropText = true;
 				TextSlot = -1;
 			}
@@ -621,7 +598,6 @@ bool WWKeyboardClass::Handle_Window_Event(WindowEvent const & event)
 		case WINDOW_EVENT_KEY_UP:
 			Put_Key_Message((unsigned short)event.VirtualKey, true, event.Modifiers);
 
-			// A repeat's character always arrives before the key's release.
 			DropText = false;
 			return(true);
 
@@ -701,7 +677,6 @@ int WWKeyboardClass::Available_Buffer_Room(void) const
 }
 
 
-/// Appeared in TS 2.00
 int WWKeyboardClass::Noop(void) const
 {
 	return(0);

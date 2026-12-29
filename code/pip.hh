@@ -22,17 +22,17 @@ enum PipEnum {
 	PIP_NONE = -1,
 
 	PIP_EMPTY,			// Empty pip spot.
-	PIP_GREEN,			/// Full pip with green coloring.
-	PIP_YELLOW,			/// Full pip with yellow coloring.
-	PIP_WHITE,			/// Full pip with white coloring.
-	PIP_RED,			/// Full pip with red coloring.
-	PIP_BLUE,			/// Full pip with blue coloring.
+	PIP_GREEN,			// Full pip with green coloring.
+	PIP_YELLOW,			// Full pip with yellow coloring.
+	PIP_WHITE,			// Full pip with white coloring.
+	PIP_RED,			// Full pip with red coloring.
+	PIP_BLUE,			// Full pip with blue coloring.
 	PIP_MEDIC,			// Little medic red cross.
-	PIP_VETERAN,		/// Veteran unit pip.
-	PIP_ELITE,			/// Elite unit pip.
-	PIP_HEALTH_GREEN,	/// Green health pip.
-	PIP_HEALTH_YELLOW,	/// Yellow health pip.
-	PIP_HEALTH_RED,		/// Red health pip.
+	PIP_VETERAN,		// Veteran unit pip.
+	PIP_ELITE,			// Elite unit pip.
+	PIP_HEALTH_GREEN,	// Green health pip.
+	PIP_HEALTH_YELLOW,	// Yellow health pip.
+	PIP_HEALTH_RED,		// Red health pip.
 
 	PIP_COUNT,
 };
@@ -42,12 +42,12 @@ enum Pip2Enum  {
 	PIP2_NONE = -1,
 
 	PIP2_EMPTY,			// Empty pip spot.
-	PIP2_GREEN,			/// Full pip with green coloring.
-	PIP2_YELLOW,		/// Full pip with yellow coloring.
-	PIP2_WHITE,			/// Full pip with white coloring.
-	PIP2_RED,			/// Full pip with red coloring.
-	PIP2_BLUE,			/// Full pip with blue coloring.
-	PIP2_AMMO,			/// Ammo pip.
+	PIP2_GREEN,			// Full pip with green coloring.
+	PIP2_YELLOW,		// Full pip with yellow coloring.
+	PIP2_WHITE,			// Full pip with white coloring.
+	PIP2_RED,			// Full pip with red coloring.
+	PIP2_BLUE,			// Full pip with blue coloring.
+	PIP2_AMMO,			// Ammo pip.
 
 	PIP2_COUNT,
 };

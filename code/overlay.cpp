@@ -114,7 +114,7 @@ OverlayClass::OverlayClass(OverlayTypeClass const * ttype, Cell const & pos, Hou
 		bool const placed = Unlimbo(Coord(pos));
 		ToOwn = HOUSE_NONE;
 
-		// Mark deletes the overlay on its own failures; this covers a refusal before Mark runs.
+		// Mark deletes the object once the overlay is placed. If that failed, we do it here.
 		if (!placed && IsActive) {
 			Delete_Me();
 		}
@@ -122,11 +122,6 @@ OverlayClass::OverlayClass(OverlayTypeClass const * ttype, Cell const & pos, Hou
 }
 
 
-/// <summary>
-/// Removes the overlay from the game.
-/// This routine detaches the overlay from anything that might still be referring to it
-/// and then lifts it off the map.
-/// </summary>
 OverlayClass::~OverlayClass(void)
 {
 	Detach_This_From_All(this, true);
@@ -237,6 +232,7 @@ bool OverlayClass::Mark(MarkType mark)
 			}
 			else if (Class->HeapID >= OVERLAY_LOWBRIDGE_FAKE_END1 && Class->HeapID <= OVERLAY_LOWBRIDGE_FAKE_END4)
 			{
+				// Place the end of a low bridge, and the bridge if there is another end.
 				int index = Class->HeapID - OVERLAY_LOWBRIDGE_FAKE_END1;
 
 				static Cell _type_to_offset[4] = {Cell(0, -1), Cell(0, -1), Cell(-1, 0), Cell(-1, 0)};
@@ -467,12 +463,6 @@ void OverlayClass::Read_INI(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Stores the map's overlay layer into the INI database.
-/// This routine is used when a scenario is saved. The overlay and overlay data of every
-/// cell are compressed into the OverlayPack and OverlayDataPack sections, replacing
-/// whatever the database held before.
-/// </summary>
 void OverlayClass::Write_INI(CCINIClass & ini)
 {
 	/*
@@ -521,10 +511,6 @@ void OverlayClass::Write_INI(CCINIClass & ini)
 }
 
 
-/// <summary>
-/// Lists the members this overlay carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void OverlayClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -533,14 +519,6 @@ void OverlayClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Draws this overlay onto the tactical map.
-/// This routine handles the three flavors of overlay separately. Tiberium is drawn with
-/// the color scheme of the tiberium it belongs to, veins with the player's own scheme,
-/// and every other overlay with the drawer of the cell it occupies.
-/// </summary>
-/// <param name="point">The pixel location to draw the overlay at.</param>
-/// <param name="cliprect">The clipping rectangle to draw within.</param>
 void OverlayClass::Editor_Draw_It(Point2D const & point, Rect const & cliprect) const
 {
 	ShapeSet const * shapefile = (ShapeSet const *)Class->Get_Image_Data();
@@ -577,13 +555,6 @@ void OverlayClass::Editor_Draw_It(Point2D const & point, Rect const & cliprect) 
 }
 
 
-/// <summary>
-/// Fetches the drawing offset that an overlay requires.
-/// Not every overlay sits centered on its cell the way the generic draw code assumes.
-/// This routine is used to nudge those overlays into place before their shape is drawn.
-/// </summary>
-/// <param name="overlay">The overlay type to fetch the offset for.</param>
-/// <returns>Returns with the pixel offset to add to the overlay's draw point.</returns>
 Point2D Overlay_Draw_Offset(OverlayType overlay)
 {
 	OverlayTypeClass const & otype = *OverlayTypes[overlay];
@@ -604,13 +575,9 @@ Point2D Overlay_Draw_Offset(OverlayType overlay)
 
 
 /// <summary>
-/// Determines which tiberium an overlay belongs to.
-/// Each tiberium claims a block of overlay types for its growth and ramp stages. Use
-/// this routine to get back from one of those overlays to the tiberium that owns it.
+/// Returns TIBERIUM_NONE if the overlay isn't Tiberium, and TIBERIUM_RIPARIUS if no Tiberium type
+/// uses it.
 /// </summary>
-/// <param name="overlay">The overlay type to identify.</param>
-/// <returns>Returns with the tiberium type that owns the overlay. If the overlay is not
-/// tiberium at all, then TIBERIUM_NONE is returned.</returns>
 TiberiumType Which_Tiberium_Type(OverlayType overlay)
 {
 	if (overlay != OVERLAY_NONE) {
@@ -636,10 +603,6 @@ TiberiumType Which_Tiberium_Type(OverlayType overlay)
 }
 
 
-/// <summary>
-/// Fetches the type class of this overlay.
-/// </summary>
-/// <returns>Returns with a pointer to the type class this overlay was made from.</returns>
 ObjectTypeClass const * OverlayClass::Class_Of(void) const
 {
 	return(Class);
@@ -647,10 +610,7 @@ ObjectTypeClass const * OverlayClass::Class_Of(void) const
 
 
 /// <summary>
-/// Repairs the vein overlay after a scenario has been loaded.
-/// This routine is called once the map cells are in place. The saved veins are
-/// stripped back to bare ground and the solid ones are then placed again, so that the
-/// vein network ends up consistent with the terrain it grew over.
+/// Places thin veins around the fully grown ones. Call Init_Vein_Growth_System afterwards.
 /// </summary>
 void OverlayClass::Post_Read_Vein_Fixups(void)
 {

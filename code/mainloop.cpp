@@ -84,14 +84,9 @@ void Multiplayer_Debug_Print(void);
 
 
 /// <summary>
-/// Captures the visible screen to a movie sequence.
-/// This routine grabs the client area of the game window into an off screen surface
-/// each time it is called, and when the sequence is full it writes the whole thing out
-/// as numbered PCX files. It is a debugging aid and does nothing unless motion capture
-/// has been switched on.
+/// For debugging. Call it once per frame. The pictures are saved as cap*.pcx after MovieTime
+/// minutes.
 /// </summary>
-/// <remarks>Call this routine once per frame -- one call captures one frame of the
-/// sequence.</remarks>
 void Motion_Capture(void)
 {
 	if (Debug_MotionCapture) {
@@ -110,7 +105,7 @@ void Motion_Capture(void)
 
 		Rect rect = VisibleSurface->Get_Rect();
 
-		/// Compensate for screen shake
+		// Leave out the empty edge while the screen is shaking.
 		if (Map.ScreenX != 0 || Map.ScreenY != 0) {
 			if (Map.ScreenX > 0) {
 				rect.X += Map.ScreenX;
@@ -155,25 +150,17 @@ void Motion_Capture(void)
 }
 
 
-/// <summary>
-/// Handles the game losing the input focus.
-/// This routine parks the main loop while another application holds the focus, pumping
-/// the Windows message queue so that the game can be restored. A network game cannot
-/// afford to stall, so it pumps the queue once and lets play carry on regardless, and
-/// the SimulateWhileUnfocused option asks for the same of a solo or skirmish game.
-/// </summary>
+// In multiplayer, the game always continues without the focus.
 static void Check_For_Focus_Loss(void)
 {
 	bool parks = (Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH) && !Options.SimulateWhileUnfocused;
 
-	// Time parked is not play time; a clock a menu already stopped stays stopped.
 	bool const stops_clock = parks && !GameInFocus && Scen->ElapsedTimer.Is_Active();
 	if (stops_clock) {
 		Scen->ElapsedTimer.Stop();
 	}
 
 	while (!GameInFocus) {
-		// A running game already sleeps in Sync_Delay, so a pause here would only slow it.
 		if (!parks) {
 			Windows_Message_Handler();
 			break;
@@ -187,6 +174,7 @@ static void Check_For_Focus_Loss(void)
 	}
 }
 
+// Unused.
 bool InMainLoop = false;
 
 
@@ -216,16 +204,14 @@ static void Finish_Decided_Game(void)
 		Do_Lose();
 	}
 
-	// A campaign goes on to its next mission, or restarts the lost one, inside the call.
+	// The next mission of the campaign has started, or the same one again.
 	if (GameActive) {
 		Launch::Scenario_Started();
 	}
 }
 
 
-/// <summary>
-/// The frame rate the loop is held to, or zero for no limit.
-/// </summary>
+// 0 means no limit.
 static int Target_Frame_Rate(void)
 {
 	if (Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH) {
@@ -269,7 +255,7 @@ bool Main_Loop(void)
 
 	InMainLoop = true;
 
-	// This frame's input and drawing come after, so they cannot change the recorded state.
+	// Do this before the player can change anything in this frame.
 	StateHash::Take_Start();
 
 	/*
@@ -280,7 +266,7 @@ bool Main_Loop(void)
 	//
 	// Initialize our AI processing timer
 	//
-	Session.ProcessTimer = timeGetTime();/// TickCount;
+	Session.ProcessTimer = timeGetTime();
 
 	if (Session.TrapCheckHeap) {
 		Debug_Trap_Check_Heap = true;
@@ -329,11 +315,9 @@ bool Main_Loop(void)
 
 	drag_select_aborted = false;
 
-	// Drawing the frame above can leave the floating-point state changed by a driver.
+	// A graphics driver can have changed the floating-point settings, which the simulation depends
+	// on.
 	Reset_Float_State();
-
-	// Run_Logic_Frame in mapcapture.cpp runs the same simulation steps from this sort to the
-	// deferred deletion, so a step added to either loop must be added to the other.
 
 	/*
 	**	Sort the map's ground layer by y-coordinate value.  This is done
@@ -342,6 +326,8 @@ bool Main_Loop(void)
 	**	layer in the same way, and any processing done that's based on
 	**	the order of this layer will remain in sync.
 	*/
+	// If you change a step of the simulation from here on, change Run_Logic_Frame in mapcapture.cpp
+	// too.
 	DisplayClass::Layer[LAYER_GROUND].Sort();
 
 	/*
@@ -358,7 +344,7 @@ bool Main_Loop(void)
 	//
 	// Measure how long it took to process the AI
 	//
-	Session.ProcessTicks += std::min<int>(1000, (timeGetTime() - Session.ProcessTimer)); // (TickCount - Session.ProcessTimer)
+	Session.ProcessTicks += std::min<int>(1000, (timeGetTime() - Session.ProcessTimer));
 	Session.ProcessFrames++;
 
 	/*
@@ -547,8 +533,8 @@ void Keyboard_Process(KeyNumType & input)
 
 
 /// <summary>
-/// Waits out the rest of the frame the main loop armed, taking input and redrawing the view
-/// while there is time.
+/// Waits until the time of the frame is over. The player can still give orders, and the map is
+/// drawn again if there is enough time.
 /// </summary>
 void Sync_Delay(void)
 {
@@ -562,7 +548,7 @@ void Sync_Delay(void)
 		if (SpecialDialog == SDLG_NONE && GameInFocus == true) {
 			KeyNumType input = KN_NONE;
 			int x, y;
-			if (FrameTimer > 10) {
+			if (FrameTimer > 10) {	// milliseconds
 				Map.Input(input, x, y);
 				Keyboard_Process(input);
 				TacticalMap->AI();
@@ -577,7 +563,6 @@ void Sync_Delay(void)
 			UI_Serve_Screen();
 		}
 
-		// Out of focus nothing is drawn, so the wait gives the processor back.
 		if (GameInFocus) {
 			std::this_thread::yield();
 		} else {
@@ -694,11 +679,7 @@ void Message_Input(KeyNumType &input)
 
 
 /// <summary>
-/// Draws the network statistics overlay.
-/// This routine prints the frame counter, frame rate, latency and processing figures
-/// across the bottom of the screen, and then lets the connection manager add its own
-/// per-connection display. It is used while debugging a multiplayer game and does
-/// nothing at all in a single player game.
+/// Draws the network statistics at the bottom of the screen.
 /// </summary>
 void Multiplayer_Debug_Print(void)
 {

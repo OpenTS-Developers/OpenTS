@@ -282,14 +282,6 @@ void OptionsClass::Set_Sound_Volume(float volume, bool feedback)
 }
 
 
-/// <summary>
-/// Sets the speech volume level.
-/// This routine will set the volume that the EVA and taunt speech plays back at. It can
-/// generate a feedback sound if desired -- a taunt while a game is in progress, and a plain
-/// beep otherwise.
-/// </summary>
-/// <param name="volume">The volume setting to use for the new value. Zero to one.</param>
-/// <param name="feedback">Should a feedback sound be generated?</param>
 void OptionsClass::Set_Voice_Volume(float volume, bool feedback)
 {
 	VoiceVolume = std::min(volume, 1.0f);
@@ -307,12 +299,6 @@ void OptionsClass::Set_Voice_Volume(float volume, bool feedback)
 }
 
 
-/// <summary>
-/// Turns the name of a frame filter into the filter itself.
-/// </summary>
-/// <param name="name">The name as it appears in the settings file.</param>
-/// <param name="fallback">What to return when the name is not one of them.</param>
-/// <returns>int; One of the VideoScaleMode values.</returns>
 static int Scale_Mode_From_Name(char const * name, int fallback)
 {
 	if (stricmp(name, "Nearest") == 0) return(VIDEO_SCALE_NEAREST);
@@ -323,11 +309,6 @@ static int Scale_Mode_From_Name(char const * name, int fallback)
 }
 
 
-/// <summary>
-/// Names the frame filter setting for writing back.
-/// </summary>
-/// <param name="mode">One of the VideoScaleMode values.</param>
-/// <returns>The name the settings file uses for that filter.</returns>
 static char const * Scale_Mode_Name(int mode)
 {
 	switch (mode) {
@@ -609,30 +590,18 @@ int OptionsClass::Normalize_Volume(int volume) const
 }
 
 
-/// <summary>
-/// Displays the keyboard configuration dialog.
-/// This routine brings up the hotkey assignment screen and does not return until the player
-/// dismisses it.
-/// </summary>
 void OptionsClass::Hotkey_Dialog(void)
 {
 	UI_Keyboard_Dialog();
 }
 
 
-/// <summary>
-/// Fetches the tactical map scrolling method the player prefers.
-/// </summary>
 int OptionsClass::Get_Scroll_Method(void) const
 {
 	return(ScrollMethod);
 }
 
 
-/// <summary>
-/// Sets the player's speed setting outside a scenario, or queues a game speed order during
-/// one. In a game played alone it also updates the setting. A speed outside 0 to 6 is clamped.
-/// </summary>
 void OptionsClass::Set_Game_Speed(int speed)
 {
 	speed = std::clamp(speed, 0, MAX_SPEED_SETTING - 1);

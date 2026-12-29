@@ -232,11 +232,6 @@ TechnoTypeClass::TechnoTypeClass(char const * ininame, SpeedType speed) :
 }
 
 
-/// <summary>
-/// Destroys the object type.
-/// The type removes itself from the master type lists so that nothing can look it up
-/// after it is gone.
-/// </summary>
 TechnoTypeClass::~TechnoTypeClass(void)
 {
 	AbstractTypePtrTracker.Delete(this);
@@ -403,12 +398,6 @@ int TechnoTypeClass::Repair_Step(void) const
 }
 
 
-/// <summary>
-/// Returns the animations a destroyed object of this type leaves behind: its ScrapExplosion
-/// list where scrap wreckage is on and the type names one, its Explosion list otherwise.
-/// The result is a reference, so a caller that picks one entry and then reaches for another
-/// indexes the same list both times.
-/// </summary>
 TypeList<AnimTypeClass const *> const & TechnoTypeClass::Explosion_Set(void) const
 {
 	if (Scen->Special.IsScrapMetal && ScrapExplosion.Count() > 0) {
@@ -419,20 +408,12 @@ TypeList<AnimTypeClass const *> const & TechnoTypeClass::Explosion_Set(void) con
 }
 
 
-/// <summary>
-/// Fetches the strength one self-healing tick restores to an object of this type.
-/// </summary>
-/// <returns>Returns with the type's step, else the game-wide one, never below one.</returns>
 int TechnoTypeClass::Self_Heal_Step(void) const
 {
 	return(std::max(SelfHealingStep >= 0 ? SelfHealingStep : Rule->SelfHealStep, 1));
 }
 
 
-/// <summary>
-/// Fetches the interval between this type's self-healing ticks, in minutes.
-/// </summary>
-/// <returns>Returns with the type's interval, else the game-wide one, else RepairRate.</returns>
 double TechnoTypeClass::Self_Heal_Rate(void) const
 {
 	if (SelfHealingRate >= 0) {
@@ -442,10 +423,6 @@ double TechnoTypeClass::Self_Heal_Rate(void) const
 }
 
 
-/// <summary>
-/// Fetches the health ratio at which an object of this type stops healing itself.
-/// </summary>
-/// <returns>Returns with the type's ceiling, else the game-wide one, else ConditionYellow.</returns>
 double TechnoTypeClass::Self_Heal_Cap(void) const
 {
 	if (SelfHealingCap >= 0) {
@@ -489,21 +466,12 @@ bool TechnoTypeClass::Is_Two_Shooter(void) const
 }
 
 
-/// <summary>
-/// Does an EM pulse leave this type alone? An immune object still springs its paralyzed
-/// trigger event.
-/// </summary>
 bool TechnoTypeClass::Is_Immune_To_EMP(void) const
 {
 	return(IsImmuneToEMP.value_or(false));
 }
 
 
-/// <summary>
-/// Returns the production queue this type is built in: its kind, and the category
-/// ProductionCategory= names. Without that key a vehicle with Naval=yes is built in the naval
-/// category and any other type in the default one.
-/// </summary>
 ProductionQueueType TechnoTypeClass::Production_Queue(void) const
 {
 	if (ProductionCategory.has_value()) {
@@ -572,8 +540,6 @@ bool TechnoTypeClass::Read_INI(CCINIClass const & ini)
 		LeadershipRating = ini.Get_Int(Name(), "LeadershipRating", LeadershipRating);
 
 		if (RTTI == RTTI_INFANTRYTYPE) {
-			/// This routine runs before InfantryTypeClass reads its own flags, so IsCyborg is
-			/// still false on the first pass through the rules.
 			if (((InfantryTypeClass *)this)->IsCyborg) {
 				CollateralDamageCoefficient = 0.33f;
 			} else {
@@ -758,6 +724,7 @@ bool TechnoTypeClass::Read_INI(CCINIClass const & ini)
 		Weapons[1].FireFLH = ArtINI.Get_Point(Graphic_Name(), "SecondaryFireFLH", Weapons[1].FireFLH);
 		Weapons[1].BarrelLength = ArtINI.Get_Int(Graphic_Name(), "SBarrelLength", Weapons[1].BarrelLength);
 		Weapons[1].BarrelThickness = ArtINI.Get_Int(Graphic_Name(), "SBarrelThickness", Weapons[1].BarrelThickness);
+		// The elite weapon uses the settings of the primary weapon.
 		Weapons[2].FireFLH = ArtINI.Get_Point(Graphic_Name(), "PrimaryFireFLH", Weapons[2].FireFLH);
 		Weapons[2].BarrelLength = ArtINI.Get_Int(Graphic_Name(), "PBarrelLength", Weapons[2].BarrelLength);
 		Weapons[2].BarrelThickness = ArtINI.Get_Int(Graphic_Name(), "PBarrelThickness", Weapons[2].BarrelThickness);
@@ -787,16 +754,6 @@ bool TechnoTypeClass::Read_INI(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Determines if this object type may legally be placed at the specified location.
-/// Every square of the object's foundation is examined for obstacles -- buildings are
-/// weighed against the house's own build restrictions, everything else merely has to fit.
-/// A building that paves what it covers is more forgiving, since it only needs one square
-/// of the foundation to be free.
-/// </summary>
-/// <param name="pos">The cell to anchor the object's foundation at.</param>
-/// <param name="house">The house that wishes to do the placing.</param>
-/// <returns>bool; May the object be placed at this location?</returns>
 bool TechnoTypeClass::Legal_Placement(Cell const & pos, HouseClass * house) const
 {
 	if (pos == CELL_NONE) return(0);
@@ -831,6 +788,7 @@ bool TechnoTypeClass::Legal_Placement(Cell const & pos, HouseClass * house) cons
 		}
 	}
 
+	// For pavement, one free cell is enough.
 	if (build && bptr->ToTile != NULL) {
 		return(any_clear);
 	}
@@ -838,12 +796,6 @@ bool TechnoTypeClass::Legal_Placement(Cell const & pos, HouseClass * house) cons
 }
 
 
-/// <summary>
-/// Fetches the number of pips this object type displays.
-/// The pip scale assigned in the rules decides both what the pips stand for -- ammo,
-/// passengers, tiberium, power or charge -- and how many of them there can be.
-/// </summary>
-/// <returns>Returns with the maximum pip count, or zero if this object type shows none.</returns>
 int TechnoTypeClass::Max_Pips(void) const
 {
 	switch (PipScale) {
@@ -890,6 +842,7 @@ bool TechnoTypeClass::In_Range(Coord const & coord, AbstractClass * target, Weap
 	bool is_within_ground_firing_angle;
 
 	if (target != NULL && weapon != NULL) {
+		// The actual range is a third of a cell shorter.
 		int range = weapon->Range - CELL_LEPTON / 3;
 		Coord tcoord = target->Center_Coord();
 		int minrange = weapon->MinimumRange;
@@ -911,6 +864,7 @@ bool TechnoTypeClass::In_Range(Coord const & coord, AbstractClass * target, Weap
 
 			BuildingClass const * building = target->As_BuildingClass();
 			if (building != NULL) {
+				// Measure to the edge of the building.
 				range += ((building->Class->Width() + building->Class->Height()) * (CELL_LEPTON_W / 4));
 			}
 
@@ -925,6 +879,7 @@ bool TechnoTypeClass::In_Range(Coord const & coord, AbstractClass * target, Weap
 				return(false);
 			}
 
+			// Nothing below a bridge can hit a target on it.
 			if (Map[coord].IsUnderBridge) {
 				int height = BRIDGE_LEPTON_HEIGHT + Map.Get_Height_GL(coord);
 				if (coord.Z < height && tcoord.Z >= height) {
@@ -932,12 +887,9 @@ bool TechnoTypeClass::In_Range(Coord const & coord, AbstractClass * target, Weap
 				}
 			}
 
-			/*
-			 * A ground weapon cannot hit a target that is too high above it -- the
-			 * target must be no higher than the horizontal distance to it.
-			 */
 			Coord coord1 = coord;
 			Coord coord2 = tcoord;
+			// Only anti-aircraft projectiles can be fired up at more than 45 degrees.
 			if (!weapon->Bullet->IsAntiAircraft) {
 				Point2D dist2d = Point2D(coord1 - coord2);
 				if (tcoord.Z - coord.Z >= dist2d.Length()) {
@@ -949,6 +901,7 @@ bool TechnoTypeClass::In_Range(Coord const & coord, AbstractClass * target, Weap
 			is_within_ground_firing_angle = coord.Z - tcoord.Z < dist2d.Length();
 		}
 
+		// Only aircraft in the air can fire down at more than 45 degrees.
 		if (!is_within_ground_firing_angle) {
 			int hoffset = Map[coord].IsUnderBridge ? BRIDGE_LEPTON_HEIGHT : 0;
 			if (coord.Z <= hoffset + Map.Get_Height_GL(coord)) {
@@ -962,11 +915,6 @@ bool TechnoTypeClass::In_Range(Coord const & coord, AbstractClass * target, Weap
 }
 
 
-/// <summary>
-/// Re-attaches the artwork this techno type names.
-/// Artwork is never written to a save game, so the shape and the sidebar cameo are
-/// re-fetched from the mix files once the members have been read.
-/// </summary>
 void TechnoTypeClass::Post_Load(void)
 {
 	BASECLASS::Post_Load();
@@ -989,10 +937,6 @@ void TechnoTypeClass::Post_Load(void)
 }
 
 
-/// <summary>
-/// Lists the members every techno type carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void TechnoTypeClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -1015,10 +959,6 @@ void TechnoTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(DebrisTypes);
 	stream.Serialize(DebrisMaximums);
 
-	/*
-	 * A class identifier is a plain sixteen byte value from the Windows SDK with no member
-	 * of its own to describe, so it travels as its raw image.
-	 */
 	stream.Serialize_Bytes(&Locomotor, sizeof(Locomotor));
 
 	stream.Serialize(VoxelCenterY);
@@ -1070,7 +1010,6 @@ void TechnoTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(Ownable);
 	stream.Serialize(IsAllowedToStartInMultiplayer);
 	stream.Serialize(CameoFilename);
-	// CameoData -- artwork, fetched from the mix files again as this loads.
 	stream.Serialize(CameoSortOrder);
 	stream.Serialize(Rotation);
 	stream.Serialize(ROT);
@@ -1148,11 +1087,6 @@ void TechnoTypeClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Adds this object type's rule data to a running checksum.
-/// This routine is used by the multiplayer sync check to prove that every machine in the
-/// game is playing by the same rules.
-/// </summary>
 void TechnoTypeClass::Compute_CRC(class CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -1295,12 +1229,8 @@ void TechnoTypeClass::Compute_CRC(class CRCEngine & crc) const
 
 
 /// <summary>
-/// Fetches the weapon data for one of this object type's weapon slots.
-/// An object type that was never given an elite weapon quietly serves up its primary
-/// instead, so a veteran object may ask for its elite armament without checking first.
+/// If which is 2, this returns the elite weapon, or the primary weapon if there is none.
 /// </summary>
-/// <param name="which">The weapon slot desired.</param>
-/// <returns>Returns with a pointer to the weapon data for that slot.</returns>
 WeaponDataStruct const * TechnoTypeClass::Get_Weapon(int which) const
 {
 	if (which == 2 && Weapons[which].Weapon == NULL) {
@@ -1310,22 +1240,12 @@ WeaponDataStruct const * TechnoTypeClass::Get_Weapon(int which) const
 }
 
 
-/// <summary>
-/// Sets one of this object type's weapon slots.
-/// </summary>
-/// <param name="which">The weapon slot to fill in.</param>
 void TechnoTypeClass::Set_Weapon(WeaponDataStruct const & weapon, int which)
 {
 	Weapons[which] = weapon;
 }
 
 
-/// <summary>
-/// Fetches the altitude that this object type travels at.
-/// An object type that does not name a flight level of its own falls back on the global
-/// rule, so most flying objects share one cruising height.
-/// </summary>
-/// <returns>Returns with the height above ground that this object type should fly at.</returns>
 int TechnoTypeClass::Flight_Level(void) const
 {
 	if (FlightLevel == -1) {

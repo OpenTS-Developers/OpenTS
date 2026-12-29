@@ -61,59 +61,26 @@ class BuildingLightClass : public ObjectClass
 		int Sweep_Stage(void) const;
 
 	public:
-		/*
-		 * This is how far the beam has been rotated, expressed in radians, from the arc the
-		 * light was laid out with. A sweeping light swings it back and forth under
-		 * Acceleration, while a circling light simply winds it on and wraps it at a full turn.
-		 */
+		// Current angle in radians, despite the name.
 		double Speed;
 
-		/*
-		 * This is the point the beam is swung about, placed behind the owner when the light's
-		 * arc is laid out. Pivoting from behind is what makes the beam sweep across the ground
-		 * in front of the building rather than spin about on the spot.
-		 */
+		// LIGHT_BEHAVIOR_SWEEP turns RotationTarget around this point.
 		Coord RotationPivot;
 
-		/*
-		 * This is where the beam rests when it has not been rotated at all, placed out in
-		 * front of the owner. Both the sweep and the circle turn the vector that runs to it,
-		 * so it fixes how far the light reaches as well as which way it points.
-		 */
+		// Position of the light at angle 0.
 		Coord RotationTarget;
 
-		/*
-		 * This is the rate that the beam's rotation is being changed by. It winds up to the
-		 * rule book's spotlight speed while the beam travels and then falls away through zero
-		 * as the far end of the arc is neared, which gives the sweep its lazy reversal.
-		 */
+		// Change of the angle per game frame, despite the name.
 		double Acceleration;
 
-		/*
-		 * If the beam is sweeping back the other way along its arc, then this flag will be
-		 * true. Alternate lights are created with it already set, so that a row of spotlights
-		 * does not swing in unison.
-		 */
+		// True while the angle grows.
 		bool IsOppositeDirection;
 
-		/*
-		 * This specifies the manner in which the beam travels -- sweeping across its arc,
-		 * circling its owner, or chasing a target. A light left at LIGHT_BEHAVIOR_NONE is not
-		 * drawn at all.
-		 */
+		// A LightBehaviorType.
 		int Behavior;
 
-		/*
-		 * This points to the object the beam is chasing while the light is set to follow. It
-		 * is chosen as the nearest enemy in the neighborhood when that behavior is taken up,
-		 * and the beam gives up on it once it strays beyond the spotlight movement radius.
-		 */
+		// Only for LIGHT_BEHAVIOR_FOLLOW.
 		TechnoClass * Target;
 
-		/*
-		 * This points to the building the light is mounted upon. Everything about the light
-		 * is measured from it -- the arc swept, the beam drawn back up to the caster, and the
-		 * triggers sprung by an intruder -- so a light outliving its owner deletes itself.
-		 */
 		TechnoClass * Owner;
 };

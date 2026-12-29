@@ -86,21 +86,12 @@ class DisplayClass: public MapClass
 		Cell ZoneOffset;
 		Cell const *CursorSize;
 		bool ProximityCheck;				// Is proximity check ok?
-		bool ShroudCheck;					/// Is shroud check ok?
+		bool ShroudCheck;					// Is shroud check ok?
 
-		/*
-		 * These record the object that the tactical view is following, if any. While the
-		 * flag is set, the view is recentered on the object every game frame, and the
-		 * object clears both of them as it leaves the map.
-		 */
 		bool FollowingObject;
+		// The view follows this object.
 		ObjectClass * FollowingObjectPtr;
 
-		/*
-		 * This records the object under the mouse on the tactical view. It backs the
-		 * condition indicator drawn on hover, and the object clears it as it leaves the
-		 * map.
-		 */
 		ObjectClass * HoverObject;
 
 		/*
@@ -116,7 +107,6 @@ class DisplayClass: public MapClass
 		//-------------------------------------------------------------------------
 		DisplayClass(void);
 
-		// False when the terrain packs were damaged and only part of the map was read.
 		virtual bool Read_INI(CCINIClass const & ini);
 		void Write_INI(CCINIClass & ini);
 
@@ -221,16 +211,8 @@ class DisplayClass: public MapClass
 		*/
 		bool IsSellMode;
 
-		/*
-		 * If the player is currently in "power toggle" mode, then this flag will be
-		 * true. While in this mode, anything clicked on will have its power state toggled.
-		 */
 		bool IsPowerMode;
 
-		/*
-		 * If the player is currently in "waypoint" mode, then this flag will be
-		 * true. While in this mode, the player can manage waypoint paths.
-		 */
 		bool IsWaypointMode;
 
 		/*
@@ -240,25 +222,11 @@ class DisplayClass: public MapClass
 		*/
 		SuperWeaponType IsTargettingMode;
 
-		/*
-		 * This is the waypoint that the player has picked up and is dragging about the map.
-		 * While it is set, the waypoint follows the mouse from cell to cell and is left
-		 * wherever the cursor was when the drag ends.
-		 */
 		WaypointClass * DraggedWaypoint;
 
-		/*
-		 * This is where the dragged waypoint stood before it was picked up. Units already
-		 * traveling the path head for it rather than chase the waypoint about, and it is
-		 * where the waypoint is put back if the drag is abandoned.
-		 */
+		// Where the waypoint was before it was dragged.
 		Coord DraggedWaypointCoord;
 
-		/*
-		 * This is the mouse cursor color as it was before a waypoint path recolored it. It
-		 * is remembered the first time a waypoint cursor is displayed and put back when the
-		 * cursor moves off the waypoint actions.
-		 */
 		RGBClass WaypointColor;
 
 	protected:
@@ -318,11 +286,6 @@ class DisplayClass: public MapClass
 
 		static void const *ShadowShapes;
 
-		/*
-		 * This is the artwork of the building placement cursor -- the tiles laid over the
-		 * cells a pending structure would occupy, drawn with the clear frame where the
-		 * ground will take the building and with the matching ramp frame where it will not.
-		 */
 		static void const *PlacementShapes;
 
 		bool Good_Reinforcement_Cell(Cell const & outcell, Cell const & incell, SpeedType loco, int zone, MZoneType mzone) const;

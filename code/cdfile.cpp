@@ -49,17 +49,9 @@
 */
 CDFileClass::SearchDriveType * CDFileClass::First = NULL;
 
-// Where this player's own files are kept, ending in a separator, or empty when the player
-// has no directory of their own.
 static std::string UserPath;
 
 
-/// <summary>
-/// Constructs a CD file object for the file specified.
-/// The name is searched for in the player's own directory, the current directory and every
-/// configured path, so the object refers to the first matching local file.
-/// </summary>
-/// <param name="filename">The name of the file this object should refer to.</param>
 CDFileClass::CDFileClass(char const *filename) :
 	IsDisabled(false),
 	RequestedName(NULL)
@@ -69,10 +61,6 @@ CDFileClass::CDFileClass(char const *filename) :
 }
 
 
-/// <summary>
-/// Constructs a CD file object with no file attached to it yet.
-/// Use Set_Name to give the object a file to work with before trying to open it.
-/// </summary>
 CDFileClass::CDFileClass(void) :
 	IsDisabled(false),
 	RequestedName(NULL)
@@ -104,9 +92,6 @@ CDFileClass::~CDFileClass(void)
  *=============================================================================================*/
 int CDFileClass::Open(int rights)
 {
-	// A file being written belongs to the player, so it is opened where the player's own
-	// files are kept rather than wherever a copy happened to be found. What a deployment
-	// ships is read from and never written over.
 	if ((rights & WRITE) != 0) {
 		Point_At_Own_Copy();
 	}
@@ -159,13 +144,6 @@ void CDFileClass::Add_Search_Drive(char const * path)
 }
 
 
-/// <summary>
-/// Records where this player's own files are kept.
-/// A file the game writes, creates or deletes goes here, and a file it reads is looked for
-/// here before anywhere else. Passing nothing puts the game back to keeping everything
-/// together in the directory it is run from.
-/// </summary>
-/// <param name="path">The directory to keep the player's own files in.</param>
 void CDFileClass::Set_User_Path(char const * path)
 {
 	UserPath.clear();
@@ -193,27 +171,12 @@ char const * CDFileClass::User_Path(void)
 }
 
 
-/// <summary>
-/// Reports whether a name already carries a directory of its own.
-/// Such a name has said where it goes, so neither the search nor the player's own directory
-/// touches it. The characters are the ones a directory is allowed to end with.
-/// </summary>
-/// <param name="filename">The name to examine.</param>
-/// <returns>bool; Does the name carry a directory?</returns>
 bool CDFileClass::Has_Directory(char const * filename)
 {
 	return(filename != NULL && strpbrk(filename, "\\/:") != NULL);
 }
 
 
-/// <summary>
-/// Works out where a file belongs once it is the player's own.
-/// </summary>
-/// <param name="filename">The name the game asked for.</param>
-/// <param name="buffer">Receives the pathname when one can be built.</param>
-/// <param name="size">The size of that buffer.</param>
-/// <returns>bool; Was a pathname built? It fails when the player has no directory of their
-/// own, when the caller has already named one, or when the two will not make one pathname.</returns>
 bool CDFileClass::User_Path_For(char const * filename, char * buffer, int size)
 {
 	if (UserPath.empty() || filename == NULL) return(false);
@@ -226,13 +189,6 @@ bool CDFileClass::User_Path_For(char const * filename, char * buffer, int size)
 }
 
 
-/// <summary>
-/// Keeps a copy of the name the game asked for.
-/// The copy is this object's own, so that the name survives the object being pointed at a
-/// copy found elsewhere, and survives a mixfile lookup writing over the name in place.
-/// </summary>
-/// <param name="filename">The name to keep, or NULL to let go of the one kept.</param>
-/// <returns>The kept copy, which lasts until the next name is kept.</returns>
 char const * CDFileClass::Capture_Name(char const * filename)
 {
 	char * captured = (filename != NULL) ? strdup(filename) : NULL;
@@ -246,11 +202,7 @@ char const * CDFileClass::Capture_Name(char const * filename)
 }
 
 
-/// <summary>
-/// Points the object at the file this player's own game owns, where a write and a delete
-/// both belong. Worked out from the name that was asked for rather than from the one the
-/// object carries, so that it lands in the same place however often it is done.
-/// </summary>
+// Only write to and delete files in the user folder, never one that was found in a search path.
 void CDFileClass::Point_At_Own_Copy(void)
 {
 	if (IsDisabled || RequestedName == NULL) return;
@@ -266,11 +218,8 @@ void CDFileClass::Point_At_Own_Copy(void)
 
 
 /// <summary>
-/// Reports the search path at a position in the chain, counting from zero in the order the
-/// paths are tried. This is how a scan covers the same folders a file open would.
+/// Returns NULL after the last path.
 /// </summary>
-/// <param name="index">The position in the search chain.</param>
-/// <returns>The path at that position, or NULL once the end of the chain is passed.</returns>
 char const * CDFileClass::Search_Path(int index)
 {
 	SearchDriveType const * srch = First;
@@ -319,20 +268,10 @@ void CDFileClass::Clear_Search_Drives(void)
 }
 
 
-/// <summary>
-/// Searches the current directory and configured local data paths for a file.
-/// The first match becomes this object's filename; if none is found, the raw filename is kept.
-/// </summary>
-/// <param name="filename">The file name to search for.</param>
-/// <returns>The selected file name, including a configured path when one supplies the match.</returns>
 char const * CDFileClass::Set_Name(char const *filename)
 {
-	// Kept before anything else, because the name the object ends up carrying records where
-	// a copy was found, and a write has to go back to what was asked for.
 	filename = Capture_Name(filename);
 
-	// A file this player's own game wrote is the one that answers, whatever a deployment
-	// ships under the same name.
 	if (!IsDisabled) {
 		char path[_MAX_PATH];
 
@@ -362,8 +301,6 @@ char const * CDFileClass::Set_Name(char const *filename)
 	while (srch) {
 		char path[_MAX_PATH];
 
-		// A directory and a name that will not make one pathname between them are passed
-		// over rather than truncated into a different name.
 		if (strlen(srch->Path) + strlen(filename) < sizeof(path)) {
 
 			/*
@@ -372,8 +309,6 @@ char const * CDFileClass::Set_Name(char const *filename)
 			strcpy(path, srch->Path);
 			strcat(path, filename);
 
-			// Check this path. Is_Available returns false when the file cannot be opened,
-			// allowing the search to continue with the next configured path.
 			BASECLASS::Set_Name(path);
 			if (BASECLASS::Is_Available()) {
 				return(File_Name());
@@ -449,11 +384,9 @@ int CDFileClass::Open(char const *filename, int rights)
 
 
 /// <summary>
-/// Deletes this player's own copy of the file.
-/// What a deployment ships is read from and never removed, so a file thrown away here falls
-/// back to the copy it shipped with rather than disappearing altogether.
+/// Only deletes the copy in the user folder. The file can still be found in a search path
+/// afterwards.
 /// </summary>
-/// <returns>int; Was a file deleted?</returns>
 int CDFileClass::Delete(void)
 {
 	Point_At_Own_Copy();

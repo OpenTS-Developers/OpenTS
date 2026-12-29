@@ -125,11 +125,6 @@ TriggerClass::~TriggerClass(void)
 }
 
 
-/// <summary>
-/// Does this trigger watch for a horizontal line being crossed?
-/// The linked trigger is consulted as well, so a chain of linked triggers answers as one.
-/// </summary>
-/// <returns>bool; Is this a horizontal crossing trigger?</returns>
 bool TriggerClass::Is_Cross_Horizontal(void) const
 {
 	if (LinkedTo != NULL) {
@@ -139,11 +134,6 @@ bool TriggerClass::Is_Cross_Horizontal(void) const
 }
 
 
-/// <summary>
-/// Does this trigger watch for a vertical line being crossed?
-/// The linked trigger is consulted as well, so a chain of linked triggers answers as one.
-/// </summary>
-/// <returns>bool; Is this a vertical crossing trigger?</returns>
 bool TriggerClass::Is_Cross_Vertical(void) const
 {
 	if (LinkedTo != NULL) {
@@ -153,11 +143,6 @@ bool TriggerClass::Is_Cross_Vertical(void) const
 }
 
 
-/// <summary>
-/// Does this trigger watch for something entering its zone?
-/// The linked trigger is consulted as well, so a chain of linked triggers answers as one.
-/// </summary>
-/// <returns>bool; Is this an enters-zone trigger?</returns>
 bool TriggerClass::Is_Enters_Zone(void) const
 {
 	if (LinkedTo != NULL) {
@@ -167,12 +152,6 @@ bool TriggerClass::Is_Enters_Zone(void) const
 }
 
 
-/// <summary>
-/// Must this trigger spring before the scenario can be won?
-/// The victory check consults every allow-win trigger before it declares the mission a
-/// success. The linked trigger is consulted as well, so a chain answers as one.
-/// </summary>
-/// <returns>bool; Is this an allow-win trigger?</returns>
 bool TriggerClass::Is_Allow_Win(void) const
 {
 	if (LinkedTo != NULL) {
@@ -182,12 +161,6 @@ bool TriggerClass::Is_Allow_Win(void) const
 }
 
 
-/// <summary>
-/// Is this trigger controlled by the specified global variable?
-/// The linked trigger is consulted as well, so a chain of linked triggers answers as one.
-/// </summary>
-/// <param name="global">Index of the global variable to check against.</param>
-/// <returns>bool; Is this trigger tied to that global variable?</returns>
 bool TriggerClass::Is_Linked_To_Global(int global) const
 {
 	if (LinkedTo != NULL) {
@@ -197,12 +170,6 @@ bool TriggerClass::Is_Linked_To_Global(int global) const
 }
 
 
-/// <summary>
-/// Restarts the timed events of triggers tied to the specified global variable.
-/// This routine is used when a global scenario variable changes state. The whole chain of
-/// linked triggers is walked, since a linked trigger may be tied to the variable as well.
-/// </summary>
-/// <param name="global">Index of the global variable that changed.</param>
 void TriggerClass::Reset_Global_Linked_Timed_Events(int global)
 {
 	TriggerClass * tp = this;
@@ -215,12 +182,6 @@ void TriggerClass::Reset_Global_Linked_Timed_Events(int global)
 }
 
 
-/// <summary>
-/// Restarts the timed events of triggers tied to the specified local variable.
-/// This routine is used when a local scenario variable changes state. The whole chain of
-/// linked triggers is walked, since a linked trigger may be tied to the variable as well.
-/// </summary>
-/// <param name="local">Index of the local variable that changed.</param>
 void TriggerClass::Reset_Local_Linked_Timed_Events(int local)
 {
 	TriggerClass * tp = this;
@@ -233,11 +194,6 @@ void TriggerClass::Reset_Local_Linked_Timed_Events(int local)
 }
 
 
-/// <summary>
-/// Restarts this trigger's timed events.
-/// This routine is used whenever a trigger is enabled or rearmed. Any time based event it
-/// carries begins its countdown again from the delay the trigger type specifies.
-/// </summary>
 void TriggerClass::Reset_All_Timed_Events(void)
 {
 
@@ -291,11 +247,15 @@ bool TriggerClass::Should_Spring(TEventType event, ObjectClass * object, bool fo
 		return(false);
 	}
 
+	// All events have to be true in the same call, except those that an earlier call has marked as
+	// tripped.
 	bool all_sprung = true;
 	if (!forced) {
 		TEventClass * tevent = Class->FirstEvent;
 		int index = 0;
 		while (tevent != NULL) {
+			// Some events set persistent to true when they happen. They are marked even if the tag
+			// isn't persistent.
 			if (Is_Event_Tripped(index) || tevent->operator()(event, Class->House, object, Timer, persistent, source)) {
 				if (persistent) {
 					if (tevent->Is_Time_Based() && tevent->Is_To_Flag_As_Tripped()) {
@@ -319,13 +279,9 @@ bool TriggerClass::Should_Spring(TEventType event, ObjectClass * object, bool fo
 
 
 /// <summary>
-/// Performs this trigger's actions.
-/// This routine is called once the trigger's events have all been satisfied. Every action
-/// attached to the trigger type is given its chance to run.
+/// Runs all actions without a look at the events. Returns true if at least one action was
+/// successful. Call Should_Spring first, unless the trigger is forced.
 /// </summary>
-/// <param name="object">The object the trigger is attached to, if it is attached to one.</param>
-/// <param name="cell">The cell the trigger is attached to, if it is attached to one.</param>
-/// <returns>bool; Did any of the actions actually do something?</returns>
 bool TriggerClass::Spring(ObjectClass * object, Cell cell)
 {
 	if (!IsEnabled || Is_Marked_To_Delete()) {
@@ -418,49 +374,24 @@ void TriggerClass::Detach(AbstractClass const * target, bool all)
 }
 
 
-/// <summary>
-/// Records that the specified event has been satisfied.
-/// This routine is used by the persistent trigger logic so that an event which has already
-/// occurred does not have to occur a second time.
-/// </summary>
-/// <param name="event">Index of the event that was satisfied.</param>
 void TriggerClass::Flag_Event_Tripped(int event)
 {
 	IsTripped |= (1 << event);
 }
 
 
-/// <summary>
-/// Clears the sprung record for the specified event.
-/// This routine is used when a trigger is rearmed, so that the event must be satisfied
-/// all over again before the trigger will spring.
-/// </summary>
-/// <param name="event">Index of the event to rearm.</param>
 void TriggerClass::Flag_Event_Untripped(int event)
 {
 	IsTripped &= ~(1 << event);
 }
 
 
-/// <summary>
-/// Has the specified event of this trigger already been satisfied?
-/// A persistent trigger remembers which of its events have fired, so that the ones still
-/// outstanding can be waited on without re-testing those already met.
-/// </summary>
-/// <param name="event">Index of the event to examine.</param>
-/// <returns>bool; Has the event already sprung?</returns>
 bool TriggerClass::Is_Event_Tripped(int event)
 {
 	return((IsTripped & (1 << event)) != 0);
 }
 
 
-/// <summary>
-/// Marks this trigger for deletion.
-/// The trigger stops springing right away, but it is not destroyed until the deferred deletion
-/// list is processed. This keeps a trigger from vanishing out from under the logic that
-/// is still walking it.
-/// </summary>
 void TriggerClass::Mark_To_Delete(void)
 {
 	IsToDelete = true;
@@ -468,28 +399,17 @@ void TriggerClass::Mark_To_Delete(void)
 }
 
 
-/// <summary>
-/// Has this trigger been marked for deletion?
-/// </summary>
-/// <returns>bool; Is this trigger waiting on deferred deletion list?</returns>
 bool TriggerClass::Is_Marked_To_Delete(void) const
 {
 	return(IsToDelete);
 }
 
 
-/// <summary>
-/// Adds this trigger's state to the CRC calculation.
-/// This routine is used by the network sync check to prove that every machine in the game
-/// agrees about the triggers currently in play.
-/// </summary>
-/// <param name="crc">The CRC engine to feed this trigger's values into.</param>
 void TriggerClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
 
 	crc(Class->HeapID);
-	// A trigger is never given an ID, so its type's heap position is hashed, or -1 for none.
 	crc(LinkedTo != NULL ? LinkedTo->Class->Fetch_Heap_ID() : -1);
 	crc(IsToDelete);
 	crc((int)Timer);
@@ -504,10 +424,6 @@ ClassID TriggerClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Lists the members this trigger carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void TriggerClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -522,9 +438,7 @@ void TriggerClass::Serialize(SaveStreamClass & stream)
 
 
 /// <summary>
-/// Enables this trigger.
-/// The trigger's timed events are restarted as it comes on, so a trigger switched on part
-/// way through a scenario counts its delays from that moment rather than from the start.
+/// Restarts the timed events of the trigger.
 /// </summary>
 void TriggerClass::Enable(void)
 {
@@ -533,11 +447,6 @@ void TriggerClass::Enable(void)
 }
 
 
-/// <summary>
-/// Disables this trigger.
-/// A disabled trigger ignores every event that comes its way. Use this routine when a
-/// trigger must be held in reserve until the scenario decides to switch it on.
-/// </summary>
 void TriggerClass::Disable(void)
 {
 	IsActive = false;

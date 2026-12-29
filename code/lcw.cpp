@@ -39,19 +39,9 @@
 
 
 /// <summary>
-/// Decompresses an LCW encoded data block.
-///
-/// A leading zero byte selects the relative form, where the two offset-carrying copies reach
-/// back from the current position instead of forward from the start of the destination. VQA
-/// stores its palettes, codebooks and pointer data that way, because an absolute offset is a
-/// word and cannot address past 64K.
+/// Returns the number of bytes written.
 /// </summary>
-/// <param name="source">Compressed data.</param>
-/// <param name="dest">Buffer to decompress into.</param>
-/// <param name="length">Size of the destination buffer, or zero to decode without a bound. A
-/// bounded call clamps every command against the room left, so a stream claiming more than the
-/// caller allowed is truncated instead of running past the buffer.</param>
-/// <returns>uint32_t; The number of destination bytes written.</returns>
+/// <param name="length">The most bytes to write, or 0 for no limit.</param>
 uint32_t LCW_Uncomp(void const * source, void * dest, unsigned long length)
 {
 	/*
@@ -76,6 +66,7 @@ uint32_t LCW_Uncomp(void const * source, void * dest, unsigned long length)
 	source_ptr = (unsigned char*) source;
 	dest_ptr   = (unsigned char*) dest;
 
+	// If the data starts with a 0, all offsets are counted back from the current position.
 	bool const relative = (*source_ptr == 0);
 	bool const bounded = (length != 0);
 	unsigned char * const end = (unsigned char*) dest + length;
@@ -224,10 +215,6 @@ int LCW_Comp(void const * source, void * dest, int datasize)
 	uint8_t const * srcptr = start;
 	uint8_t * dstptr = first;
 
-	/*
-	 * The first command is always a run of literals, opened here and extended in place as
-	 * more of them are emitted.
-	 */
 	bool inlen = true;
 	uint8_t * lenoff = dstptr;
 
@@ -240,11 +227,6 @@ int LCW_Comp(void const * source, void * dest, int datasize)
 		uint8_t const * matchoff = start;
 		ptrdiff_t count = 1;
 
-		/*
-		 * Find the longest run of earlier data that repeats at the current position. A
-		 * single byte repeated far enough is worth a command of its own and is emitted
-		 * straight away, without disturbing the search.
-		 */
 		while (true) {
 			uint8_t const value = *srcptr;
 			ptrdiff_t const left = end_of_data - srcptr;
@@ -256,11 +238,7 @@ int LCW_Comp(void const * source, void * dest, int datasize)
 					matched++;
 				}
 
-				/*
-				 * A run that reaches the end of the source is counted one short,
-				 * because the scan it replaces stepped past the last byte it read.
-				 * Callers hold the bytes that count produces, so it stays.
-				 */
+				// Leave at least one byte for the end of the data.
 				ptrdiff_t const runlength = (matched < left) ? matched : (left - 1);
 
 				if (runlength >= 65) {
@@ -284,9 +262,6 @@ int LCW_Comp(void const * source, void * dest, int datasize)
 				break;
 			}
 
-			/*
-			 * Look for somewhere earlier the current byte appears.
-			 */
 			uint8_t const * found = nullptr;
 
 			for (ptrdiff_t i = 0; i < window; i++) {
@@ -302,11 +277,6 @@ int LCW_Comp(void const * source, void * dest, int datasize)
 				break;
 			}
 
-			/*
-			 * Reject the candidate cheaply before measuring it: if the byte that would
-			 * end a run at least as long as the best so far does not agree, it cannot
-			 * beat it.
-			 */
 			if (srcptr[count - 1] != search[count - 2]) {
 				continue;
 			}
@@ -333,10 +303,6 @@ int LCW_Comp(void const * source, void * dest, int datasize)
 
 			if (count <= 10 && back <= 0x0FFF) {
 
-				/*
-				 * Short run: three bits of length and twelve of distance, packed into
-				 * two bytes.
-				 */
 				*dstptr++ = static_cast<uint8_t>((static_cast<size_t>(count - 3) << 4) | ((back >> 8) & 0x0F));
 				*dstptr++ = static_cast<uint8_t>(back & 0xFF);
 			} else {
@@ -348,10 +314,6 @@ int LCW_Comp(void const * source, void * dest, int datasize)
 					*dstptr++ = static_cast<uint8_t>((count >> 8) & 0xFF);
 				}
 
-				/*
-				 * The longer forms carry the match's position from the start of the
-				 * data rather than its distance back from here.
-				 */
 				size_t const offset = static_cast<size_t>(matchoff - start);
 
 				*dstptr++ = static_cast<uint8_t>(offset & 0xFF);
@@ -362,10 +324,7 @@ int LCW_Comp(void const * source, void * dest, int datasize)
 			inlen = false;
 		} else {
 
-			/*
-			 * Nothing worth referencing, so the byte goes out as a literal. A length
-			 * command counts up to 0x3F bytes before another has to be opened.
-			 */
+			// A medium copy has 63 bytes at most.
 			if (!inlen || *lenoff == 0xBF) {
 				lenoff = dstptr;
 				*dstptr++ = 0x80;

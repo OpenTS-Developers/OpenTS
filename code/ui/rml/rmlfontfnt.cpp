@@ -28,11 +28,6 @@ static int Read_Word(std::span<std::uint8_t const> data, std::size_t at)
 }
 
 
-/// <summary>
-/// Decodes a Westwood .FNT font, in either the nibble-packed or the byte-per-pixel layout.
-/// </summary>
-/// <returns>bool; Was the font read? Data that is short of any block or glyph it describes is
-/// refused, and leaves the font empty.</returns>
 bool UI_Read_Fnt(std::span<std::uint8_t const> data, UIFntFont & font)
 {
 	font = UIFntFont();
@@ -41,6 +36,7 @@ bool UI_Read_Fnt(std::span<std::uint8_t const> data, UIFntFont & font)
 		return(false);
 	}
 
+	// Read the header.
 	bool const newstyle = data[2] == UI_FNT_NEW_STYLE;
 	std::size_t const info = (std::size_t)Read_Word(data, 4);
 	std::size_t const offsets = (std::size_t)Read_Word(data, 6);
@@ -61,9 +57,11 @@ bool UI_Read_Fnt(std::span<std::uint8_t const> data, UIFntFont & font)
 	UIFntFont read;
 	read.Height = data[info + UI_FNT_INFO_MAX_HEIGHT];
 	read.MaxWidth = data[info + UI_FNT_INFO_MAX_WIDTH];
+	// Only 12METFNT.FNT has fewer glyphs. Its order is code page 437.
 	read.Windows1252 = count >= 0xFF;
 	read.Glyphs.resize(count);
 
+	// Read the glyphs.
 	for (std::size_t index = 0; index < count; index++) {
 		UIFntGlyph & glyph = read.Glyphs[index];
 		std::size_t const offset = (std::size_t)Read_Word(data, offsets + index * 2);
@@ -74,6 +72,8 @@ bool UI_Read_Fnt(std::span<std::uint8_t const> data, UIFntFont & font)
 		glyph.FirstRow = height & 0xFF;
 		glyph.Defined = index <= ' ' || offset != 0;
 
+		// New files have one byte per pixel, and the offsets start at the pixel data. Old files have
+		// two pixels per byte, and the offsets start at the beginning of the file.
 		std::size_t const stride = newstyle ? (std::size_t)glyph.Width : (std::size_t)(glyph.Width + 1) / 2;
 		std::size_t const start = newstyle ? pixels + offset : offset;
 		std::size_t const length = stride * (std::size_t)glyph.Rows;
@@ -102,10 +102,9 @@ bool UI_Read_Fnt(std::span<std::uint8_t const> data, UIFntFont & font)
 
 
 /// <summary>
-/// Finds the glyph the game draws for a character, using the font's code page.
+/// If the font does not have the character, this returns the glyph of the question mark. -1 means that
+/// nothing is drawn.
 /// </summary>
-/// <returns>The glyph index, or -1 for a control character, which has no glyph and no width.
-/// A character the font lacks gives the question mark.</returns>
 int UI_Fnt_Glyph(UIFntFont const & font, char32_t code)
 {
 	if (code < U' ') {
@@ -116,7 +115,7 @@ int UI_Fnt_Glyph(UIFntFont const & font, char32_t code)
 	if (font.Windows1252) {
 		index = UTF8::Windows_1252_Glyph(code);
 	} else if (code == 0x0153) {
-		// Westwood drew the 12-point metal font's oe ligature into an unused code page 437 slot.
+		// 12METFNT.FNT has the small oe ligature in this place.
 		index = 0xCE;
 	} else {
 		index = UTF8::OEM_437_Glyph(code);
@@ -130,13 +129,9 @@ int UI_Fnt_Glyph(UIFntFont const & font, char32_t code)
 
 
 /// <summary>
-/// Gives the spacing the game's font class settles on for a spacing override, so text is laid
-/// out at the same widths as the game draws it.
+/// Returns the same spacing as WWFontClass::Set_XSpacing and Set_YSpacing. raw is the largest width or
+/// the height of the font.
 /// </summary>
-/// <param name="raw">The font's largest glyph width, or its height for vertical spacing.</param>
-/// <param name="spacing">The override the game sets for this font.</param>
-/// <param name="outlined">Was the font loaded as outlined, which pulls its glyphs two pixels
-/// closer?</param>
 int UI_Fnt_Spacing(int raw, int spacing, bool outlined)
 {
 	int settled = spacing + (outlined ? -2 : 0);
@@ -146,9 +141,7 @@ int UI_Fnt_Spacing(int raw, int spacing, bool outlined)
 
 
 /// <summary>
-/// Fills the colors the game prints a font in when no shadow is asked for: the text color for
-/// pixel value 1, and for a gradient font for its shade values 4 to 15 as well. Every other
-/// value is clear.
+/// Shadows and outlines are transparent until you set their colors in the palette.
 /// </summary>
 void UI_Fnt_Default_Palette(std::uint32_t text, bool gradient, UIFntPalette & palette)
 {
@@ -160,11 +153,6 @@ void UI_Fnt_Default_Palette(std::uint32_t text, bool gradient, UIFntPalette & pa
 }
 
 
-/// <summary>
-/// Places every glyph of a font in its own cell of an atlas, with a clear pixel between
-/// neighbors.
-/// </summary>
-/// <returns>bool; Does the atlas fit within the limit on both sides?</returns>
 bool UI_Fnt_Layout(UIFntFont const & font, int limit, std::vector<UIFntCell> & cells, int & width, int & height)
 {
 	cells.clear();
@@ -201,11 +189,6 @@ bool UI_Fnt_Layout(UIFntFont const & font, int limit, std::vector<UIFntCell> & c
 }
 
 
-/// <summary>
-/// Draws every glyph into a premultiplied RGBA atlas, coloring each pixel value from the
-/// palette. Rows below the font's height are left out, as the game clips them.
-/// </summary>
-/// <returns>bool; Was the atlas drawn? It fails when the cells do not match the font.</returns>
 bool UI_Fnt_Atlas(UIFntFont const & font, std::vector<UIFntCell> const & cells, int width, int height, UIFntPalette const & palette, std::vector<std::uint8_t> & rgba)
 {
 	rgba.clear();

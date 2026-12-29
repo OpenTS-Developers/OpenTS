@@ -122,12 +122,6 @@ LoadOptionsClass::~LoadOptionsClass(void)
 }
 
 
-/// <summary>
-/// Brings up the load game dialog.
-/// This routine is used by the options menu to let the player pick a saved game and
-/// resume it.
-/// </summary>
-/// <returns>bool; Was a game loaded?</returns>
 bool LoadOptionsClass::Load(void)
 {
 	Style = LOAD;
@@ -136,15 +130,6 @@ bool LoadOptionsClass::Load(void)
 }
 
 
-/// <summary>
-/// Brings up the save game dialog.
-/// This routine is used by the options menu when the player wants to record the current
-/// game. The description offered is used to prime the edit field.
-/// </summary>
-/// <param name="description">The description to suggest for the saved game. After a save, it
-/// holds the one the player typed, cut to fit.</param>
-/// <param name="size">The bytes the description buffer holds.</param>
-/// <returns>bool; Was the game saved?</returns>
 bool LoadOptionsClass::Save(char *description, std::size_t size)
 {
 	Style = SAVE;
@@ -154,12 +139,6 @@ bool LoadOptionsClass::Save(char *description, std::size_t size)
 }
 
 
-/// <summary>
-/// Brings up the delete game dialog.
-/// This routine is used by the options menu to let the player clear out save games that
-/// are no longer wanted.
-/// </summary>
-/// <returns>bool; Did the player go through with the deletion?</returns>
 bool LoadOptionsClass::Delete(void)
 {
 	Style = WWDELETE;
@@ -174,11 +153,6 @@ static bool Saved_Game_Exists(char const * name)
 }
 
 
-/// <summary>
-/// Runs the load, save or delete screen, carries out the player's pick, and reopens the
-/// screen after a pick that does not finish the action.
-/// </summary>
-/// <returns>bool; Did the player commit to the action the screen offers?</returns>
 bool LoadOptionsClass::Dialog(void)
 {
 	if (Style == SAVE && Disk_Space_Available() < MinSpaceRequired) {
@@ -284,6 +258,7 @@ bool LoadOptionsClass::Dialog(void)
 
 				char const * filename = NULL;
 				char picked[256];
+				// The entry for a new save isn't valid.
 				if (entry->Valid) {
 					filename = entry->Filename;
 				} else {
@@ -295,6 +270,7 @@ bool LoadOptionsClass::Dialog(void)
 					break;
 				}
 
+				// _Process returns 0 for the first button, Yes.
 				if (Saved_Game_Exists(filename)
 					&& WWMessageBox()._Process(TXT_CONFIRM_SAVE, 1, TXT_YES, TXT_NO, TXT_NONE)) {
 					State = STATE_PENDING;
@@ -342,13 +318,6 @@ bool LoadOptionsClass::Dialog(void)
 }
 
 
-/// <summary>
-/// Fetches a save game filename that is not already in use.
-/// This routine is used when the player saves into an empty slot and there is no
-/// existing file to write over.
-/// </summary>
-/// <param name="name">Buffer to fill in with the filename chosen.</param>
-/// <remarks>Be sure the buffer is big enough to hold a complete filename.</remarks>
 void LoadOptionsClass::Pick_Filename(char *name)
 {
 	do {
@@ -405,7 +374,7 @@ void LoadOptionsClass::Clear_List(void)
 void LoadOptionsClass::Gather_Files(void)
 {
 	FileEntryClass * fdata = NULL;  // for adding entries to 'Files'
-	WIN32_FIND_DATAA ff;            // for FindFirstFile
+	WIN32_FIND_DATAA ff;
 
 	/*
 	**	Make sure the list is empty
@@ -458,7 +427,6 @@ void LoadOptionsClass::Gather_Files(void)
 		FindClose(hFind);
 	}
 
-	// Newest first, so a bounded scan reads the headers of the files that matter.
 	std::sort(found.begin(), found.end(), [](WIN32_FIND_DATAA const & a, WIN32_FIND_DATAA const & b) {
 		return(CompareFileTime(&a.ftLastWriteTime, &b.ftLastWriteTime) > 0);
 	});
@@ -528,13 +496,6 @@ int LoadOptionsClass::Initial_Row(void) const
 }
 
 
-/// <summary>
-/// Are there any save games available to load?
-/// This routine is used to decide whether the load option should be offered to the
-/// player at all. It settles the question as cheaply as it can, so it stops at the
-/// first save game it can actually read.
-/// </summary>
-/// <returns>bool; Was at least one loadable save game found?</returns>
 bool LoadOptionsClass::Files_Present(void)
 {
 	bool files_found = false;
@@ -592,12 +553,6 @@ int __cdecl LoadOptionsClass::Compare(const void * p1, const void * p2)
 }
 
 
-/// <summary>
-/// Restores the game held in the file specified.
-/// A message box is displayed while the load runs, and the scenario is taken out of
-/// play first so that nothing tries to tick while the game state is being replaced.
-/// </summary>
-/// <returns>bool; Was the game loaded?</returns>
 bool LoadOptionsClass::Load_File(const char * file_name)
 {
 	UIWaitBoxClass box;
@@ -610,13 +565,6 @@ bool LoadOptionsClass::Load_File(const char * file_name)
 }
 
 
-/// <summary>
-/// Saves the current game to the file specified.
-/// A message box is displayed while the save runs, since writing a save game takes long
-/// enough that the player would otherwise think the game had locked up.
-/// </summary>
-/// <param name="descr">The description to record alongside the saved game.</param>
-/// <returns>bool; Was the game saved?</returns>
 bool LoadOptionsClass::Save_File(const char * file_name, const char * descr)
 {
 	UIWaitBoxClass box;
@@ -628,20 +576,12 @@ bool LoadOptionsClass::Save_File(const char * file_name, const char * descr)
 }
 
 
-/// <summary>
-/// A saved game reports itself in the message list at the frame boundary, so the dialog shows
-/// no box of its own.
-/// </summary>
 int LoadOptionsClass::Save_Confirmation(void) const
 {
 	return(TXT_NONE);
 }
 
 
-/// <summary>
-/// Removes the save game file specified.
-/// </summary>
-/// <returns>bool; Was the file deleted?</returns>
 bool LoadOptionsClass::Delete_File(const char * file_name)
 {
 	if (DeleteFile(Saved_Game_Name(file_name).c_str()) == TRUE) {
@@ -651,15 +591,6 @@ bool LoadOptionsClass::Delete_File(const char * file_name)
 }
 
 
-/// <summary>
-/// Fills in a save game list entry from a file found on disk.
-/// This routine peeks at the save game's header to recover the description, scenario
-/// and player it belongs to. A save written by an older game version is still accepted,
-/// but its description is marked so the player can tell.
-/// </summary>
-/// <param name="fdata">The list entry to fill in.</param>
-/// <param name="ff">The find record naming the file to examine.</param>
-/// <returns>bool; Was a usable save game found in the file?</returns>
 bool LoadOptionsClass::Read_File(FileEntryClass * fdata, WIN32_FIND_DATAA * ff)
 {
 	if (fdata == NULL && ff == NULL) {
@@ -704,9 +635,6 @@ MultiplayerLoadOptionsClass::MultiplayerLoadOptionsClass(void)
 }
 
 
-/// <summary>
-/// Records the pick without loading it; every machine loads together once the master asks.
-/// </summary>
 bool MultiplayerLoadOptionsClass::Load_File(const char * file_name)
 {
 	std::snprintf(Picked, sizeof(Picked), "%s", file_name);
@@ -714,9 +642,6 @@ bool MultiplayerLoadOptionsClass::Load_File(const char * file_name)
 }
 
 
-/// <summary>
-/// Lists a numbered save of this kind of game and nothing else.
-/// </summary>
 bool MultiplayerLoadOptionsClass::Read_File(FileEntryClass * entry, WIN32_FIND_DATAA * ff)
 {
 	if (entry == NULL || ff == NULL || Multiplayer_Save_Slot(ff->cFileName) < 0) {

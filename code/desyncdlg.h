@@ -16,12 +16,6 @@
 #include <string>
 #include <vector>
 
-/*
- * The screen shown when a network game goes out of sync. The master chooses to load a saved
- * game, to continue without the players out of sync, or to quit; everyone else waits. Both
- * variants list the players with their state and carry a chat box. Game logic is halted while
- * it is up, and the network is kept alive with heartbeats.
- */
 class DesyncDialogClass
 {
 	public:
@@ -31,7 +25,6 @@ class DesyncDialogClass
 			Quit,
 		};
 
-		// Blocks until a decision has been made; the network is serviced throughout.
 		OutcomeType Run(void);
 
 		bool Is_Active(void) const {return(ScreenActive);}

@@ -7,18 +7,14 @@
  * See LICENSE.md for applicable additional terms and warranty disclaimers.
  ******************************************************************************/
 
-// The output device the mixer renders into, behind an interface small enough
-// that another audio library could stand in for miniaudio without touching
-// the mixer. Open, Close and Stop run on the game thread; Start may also run
-// on the feeder thread during recovery; the render callback runs on the
-// device's own thread.
-
 #pragma once
 
 #include <atomic>
 #include <memory>
 
 
+// The device calls the render callback on a thread of its own. Open, Close and Start are called
+// by the feeder thread too, when the device was lost.
 class AudioDeviceClass
 {
 	public:
@@ -34,7 +30,7 @@ class AudioDeviceClass
 		virtual bool Is_Open(void) const = 0;
 		virtual bool Is_Running(void) const = 0;
 
-		// True once the device stopped on its own after Start, until it runs again.
+		// True if the device stopped by itself, not after Stop.
 		virtual bool Is_Lost(void) const = 0;
 
 		virtual unsigned Rate(void) const = 0;
@@ -45,8 +41,7 @@ class AudioDeviceClass
 };
 
 
-// A device with no output. Tests and the engine's recovery path drive the
-// render callback through Pump instead of a device thread.
+// For tests. It has no thread, so the callback only runs when Pump is called.
 class NullAudioDeviceClass : public AudioDeviceClass
 {
 	public:
@@ -66,13 +61,8 @@ class NullAudioDeviceClass : public AudioDeviceClass
 		unsigned Periods(void) const override { return(PeriodCount); }
 		char const * Name(void) const override { return("Null"); }
 
-		// Renders into the caller's buffer, one period at a time, and returns the
-		// frames rendered. Renders nothing unless the device is running.
 		unsigned Pump(float * output, unsigned frames);
 
-		// Lets a test stand in for the hardware going away and coming back. Lost
-		// alone lets the next Start succeed, as a reroute does; unplugged refuses
-		// Start and Open until it is cleared.
 		void Set_Lost(bool lost);
 		void Set_Unplugged(bool unplugged);
 
@@ -90,5 +80,4 @@ class NullAudioDeviceClass : public AudioDeviceClass
 };
 
 
-// Creates the miniaudio-backed device. Returns null if the library cannot be set up.
 std::unique_ptr<AudioDeviceClass> Audio_Create_Miniaudio_Device(void);

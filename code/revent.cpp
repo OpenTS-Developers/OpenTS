@@ -39,14 +39,8 @@ const char * RadarEventNames[RADAREVENT_COUNT] = {
 
 
 /// <summary>
-/// Raises a radar event at the specified cell.
-/// This is the routine the game logic calls to draw the player's eye to something
-/// worth looking at. An event of a suppressible kind is quietly dropped when one of
-/// the same kind is already showing nearby.
+/// Returns false if there is already an event of this type nearby.
 /// </summary>
-/// <param name="event">The kind of event to raise.</param>
-/// <param name="cell">The cell that the event should draw attention to.</param>
-/// <returns>bool; Was an event actually created?</returns>
 bool Submit_Radar_Event(RadarEventType event, Cell cell)
 {
 	if (Can_Suppress_Radar_Event(event)) {
@@ -63,24 +57,12 @@ bool Submit_Radar_Event(RadarEventType event, Cell cell)
 }
 
 
-/// <summary>
-/// Plots a single radar event pixel.
-/// This routine is handed to the line plotter as its callback, so that the event box
-/// is stroked through the radar's own pixel routine.
-/// </summary>
-/// <param name="point">The radar pixel to light up.</param>
 void Plot_Radar_Event_Point(Point2D const & point)
 {
 	Map.Radar_Pixel(point);
 }
 
 
-/// <summary>
-/// Can this kind of radar event be suppressed?
-/// The noisier kinds are allowed to swallow their own nearby duplicates so that a running
-/// battle does not litter the radar. Anything the player must not miss is always shown.
-/// </summary>
-/// <returns>bool; May a nearby event of this kind be discarded?</returns>
 bool Can_Suppress_Radar_Event(RadarEventType event)
 {
 	switch (event) {
@@ -93,14 +75,6 @@ bool Can_Suppress_Radar_Event(RadarEventType event)
 }
 
 
-/// <summary>
-/// Creates a radar event at the specified cell.
-/// The event starts out as a wide spinning box that will close in on the cell it is
-/// flagging. It adds itself to the master list, so the caller has no need to keep
-/// hold of the pointer.
-/// </summary>
-/// <param name="type">The kind of event being flagged.</param>
-/// <param name="cell">The cell that the event should draw attention to.</param>
 RadarEventClass::RadarEventClass(RadarEventType type, Cell cell):
 	Type(type),
 	RotationAngle((float)DEG_TO_RAD(45)),
@@ -120,22 +94,12 @@ RadarEventClass::RadarEventClass(RadarEventType type, Cell cell):
 }
 
 
-/// <summary>
-/// Destroys this radar event.
-/// The event takes itself out of the master list, so deleting one is all that is
-/// needed to retire it from the radar.
-/// </summary>
 RadarEventClass::~RadarEventClass(void)
 {
 	RadarEvents.Delete(this);
 }
 
 
-/// <summary>
-/// Advances every radar event in play.
-/// This routine is called by the main game logic loop so that the radar pings keep
-/// closing in and pulsing.
-/// </summary>
 void Process_Radar_Events(void)
 {
 	for (int index = 0; index < RadarEventClass::RadarEvents.Count(); index++) {
@@ -144,12 +108,6 @@ void Process_Radar_Events(void)
 }
 
 
-/// <summary>
-/// Advances this radar event by one game frame.
-/// The event closes in on the spot it is flagging, spinning as it goes, and once it
-/// has settled square it merely pulses in place until its time runs out. The event
-/// plots itself on the radar as part of this update.
-/// </summary>
 void RadarEventClass::Process(void)
 {
 	if (IsVisible) {
@@ -162,6 +120,7 @@ void RadarEventClass::Process(void)
 		float normalized_angle = RotationAngle + (M_PI / 4) - (int)((RotationAngle + (M_PI / 4)) * (2 / M_PI)) * M_PI / 2;
 		if (IsRotating) {
 			if (fabs(Radius - Rule->RadarEventMinRadius) < 0.01) {
+				// Stop when the square is upright.
 				if (normalized_angle < RotationSpeed) {
 					RotationAngle = normalized_angle + RotationAngle;
 					IsRotating = false;
@@ -192,11 +151,6 @@ void RadarEventClass::Process(void)
 }
 
 
-/// <summary>
-/// Draws every radar event that still has something to show.
-/// This routine is called by the radar rendering code. Events that have gone quiet
-/// are passed over rather than drawn.
-/// </summary>
 void RadarEventClass::Draw_Events(void)
 {
 	for (int index = 0; index < RadarEvents.Count(); index++) {
@@ -208,12 +162,6 @@ void RadarEventClass::Draw_Events(void)
 }
 
 
-/// <summary>
-/// Draws this radar event onto the radar surface.
-/// The event box is stroked as a gradient line that cycles between the event's two
-/// colors, which is what gives the ping its pulse. The radar's dirty rectangle is
-/// grown to cover whatever was drawn.
-/// </summary>
 void RadarEventClass::Draw(void)
 {
 	Point2D event_rect[4];
@@ -252,11 +200,6 @@ void RadarEventClass::Draw(void)
 }
 
 
-/// <summary>
-/// Deletes the radar events that have run their course.
-/// This routine is called once the events have been processed for the frame, and
-/// disposes of any that have finished shrinking and outlived their duration.
-/// </summary>
 void RadarEventClass::Remove_Finished(void)
 {
 	for (int index = RadarEvents.Count() - 1; index >= 0; index--) {
@@ -268,12 +211,8 @@ void RadarEventClass::Remove_Finished(void)
 
 
 /// <summary>
-/// Should a proposed radar event be suppressed?
-/// Some event kinds are raised in floods -- a firefight will submit one every time a
-/// shot lands. This routine spots a proposed event that is close enough to one already
-/// showing that the player would learn nothing from a second ping.
+/// Only checks whether there is already an event of this type nearby.
 /// </summary>
-/// <returns>bool; Should the proposed event be thrown away?</returns>
 bool Try_Suppress_Radar_Event(RadarEventType event, int, Cell cell)
 {
 	if (Can_Suppress_Radar_Event(event)) {
@@ -289,10 +228,6 @@ bool Try_Suppress_Radar_Event(RadarEventType event, int, Cell cell)
 }
 
 
-/// <summary>
-/// Are there no radar events in play?
-/// </summary>
-/// <returns>bool; Is the radar free of events?</returns>
 bool No_Radar_Events_Submitted(void)
 {
 	if (RadarEventClass::RadarEvents.Count() == 0) {
@@ -302,11 +237,6 @@ bool No_Radar_Events_Submitted(void)
 }
 
 
-/// <summary>
-/// Plots the event box onto the radar map.
-/// This routine stamps the box as plain radar pixels rather than a shaded gradient,
-/// and grows the radar's dirty rectangle so the pixels touched will be blitted.
-/// </summary>
 void RadarEventClass::Plot(void)
 {
 	Point2D event_rect[4];
@@ -334,12 +264,6 @@ void RadarEventClass::Plot(void)
 }
 
 
-/// <summary>
-/// Builds the four corners of the event box.
-/// This routine hands back the box at its current radius and rotation, centered about
-/// the origin. Callers offset the corners to the event's place on the radar before
-/// they plot or draw them.
-/// </summary>
 void RadarEventClass::Get_Event_Rect(Point2D (& event_rect)[4]) const
 {
 	Matrix3D matrix;
@@ -358,13 +282,6 @@ void RadarEventClass::Get_Event_Rect(Point2D (& event_rect)[4]) const
 }
 
 
-/// <summary>
-/// Writes the radar events out to a saved game.
-/// This routine is called by the save/load system. Every event still in play is
-/// written, along with the cell of the most recent one.
-/// </summary>
-/// <param name="stream">The stream to write the radar events to.</param>
-/// <returns>bool; Were the events written successfully?</returns>
 bool RadarEventClass::Save(SaveStreamClass & stream)
 {
 
@@ -381,16 +298,8 @@ bool RadarEventClass::Save(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Reads the radar events back from a saved game.
-/// This routine is called by the save/load system. Any events currently in play are
-/// discarded first, so the stream's events entirely replace them.
-/// </summary>
-/// <param name="stream">The stream to read the radar events from.</param>
-/// <returns>bool; Were the events read successfully?</returns>
 bool RadarEventClass::Load(SaveStreamClass & stream)
 {
-	// The destructor takes the event off the list, so the list drains as they are deleted.
 	for (int i = RadarEvents.Count() - 1; i >= 0; i--) {
 		delete RadarEvents[i];
 	}
@@ -414,10 +323,6 @@ bool RadarEventClass::Load(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Lists the members this radar event carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void RadarEventClass::Serialize(SaveStreamClass & stream)
 {
 	stream.Serialize(Type);
@@ -433,16 +338,9 @@ void RadarEventClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsRotating);
 	stream.Serialize(IsVisible);
 
-	// RadarEvents -- the master list, rebuilt as the events are constructed.
 }
 
 
-/// <summary>
-/// Fetches the bright end of this event's color cycle.
-/// The event pulses between this color and the one Get_Min_Color returns, so that
-/// hostile events read as orange and friendly ones as green.
-/// </summary>
-/// <returns>Returns with the brightest color this event will be drawn in.</returns>
 RGBClass RadarEventClass::Get_Max_Color(void) const
 {
 	switch (Type) {
@@ -461,12 +359,6 @@ RGBClass RadarEventClass::Get_Max_Color(void) const
 }
 
 
-/// <summary>
-/// Fetches the dark end of this event's color cycle.
-/// The event pulses between this color and the one Get_Max_Color returns, so that
-/// hostile events read as red and friendly ones as green.
-/// </summary>
-/// <returns>Returns with the darkest color this event will be drawn in.</returns>
 RGBClass RadarEventClass::Get_Min_Color(void) const
 {
 	switch (Type) {
@@ -485,47 +377,24 @@ RGBClass RadarEventClass::Get_Min_Color(void) const
 }
 
 
-/// <summary>
-/// Fetches how long this event stays visible.
-/// Once the shrinking box has settled, the event holds still on the radar for this
-/// long before it stops being drawn.
-/// </summary>
-/// <returns>Returns with the number of game frames the settled event remains drawn.</returns>
 int RadarEventClass::Get_Visibility_Duration(void)
 {
 	return(Rule->RadarEventVisibilityDurations[Type]);
 }
 
 
-/// <summary>
-/// Fetches the lifetime of this radar event.
-/// The rules control this per event kind, so a combat ping can linger longer than a
-/// dropzone marker.
-/// </summary>
-/// <returns>Returns with the number of game frames this event should survive.</returns>
 int RadarEventClass::Get_Duration(void)
 {
 	return(Rule->RadarEventDurations[Type]);
 }
 
 
-/// <summary>
-/// Fetches the suppression distance for this event.
-/// A fresh event of the same kind raised within this distance of this one will be
-/// swallowed rather than added to the radar.
-/// </summary>
-/// <returns>Returns with the suppression distance, in cells.</returns>
 int RadarEventClass::Get_Suppression_Distance(void)
 {
 	return(Rule->RadarEventSuppressionDistances[Type]);
 }
 
 
-/// <summary>
-/// Removes every radar event currently in play.
-/// This routine is used when the radar events must be discarded wholesale, such as
-/// when a scenario is torn down or a saved game is about to be read in.
-/// </summary>
 void RadarEventClass::Clear(void)
 {
 	for (int i = RadarEvents.Count() - 1; i >= 0; i--) {

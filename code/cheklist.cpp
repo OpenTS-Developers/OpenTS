@@ -131,14 +131,6 @@ int CheckListClass::Add_Item(char const * text)
 }
 
 
-/// <summary>
-/// Fetches a pointer to the text of the current selection.
-/// This routine will find the text associated with the currently selected entry and return
-/// a pointer to it. Use this routine rather than the base list class version, which hands
-/// back the check object instead of the text.
-/// </summary>
-/// <returns>Returns with the text pointer of the selected entry. If there is no selection,
-/// then NULL is returned.</returns>
 char const * CheckListClass::Current_Item(void) const
 {
 	CheckObject * obj = (CheckObject *)BASECLASS::Current_Item();

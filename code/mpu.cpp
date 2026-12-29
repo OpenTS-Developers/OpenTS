@@ -84,13 +84,8 @@ unsigned int Get_CPU_Rate(unsigned int & high)
 
 
 /// <summary>
-/// Fetches the processor's time stamp counter, which increments every clock tick. The value
-/// is 64 bits wide; the low half is returned and the high half stored through the reference.
-/// RDTSC is available on every processor the supported minimum hardware covers (SSE2, so a
-/// Pentium 4 or Athlon 64 onward).
+/// Returns the lower 32 bits of the time stamp counter of the processor.
 /// </summary>
-/// <param name="high">Receives the high half of the 64 bit clock value.</param>
-/// <returns>unsigned int; the low half of the clock value.</returns>
 unsigned int Get_CPU_Clock(unsigned int & high)
 {
 	unsigned long long const stamp = __rdtsc();
@@ -101,21 +96,15 @@ unsigned int Get_CPU_Clock(unsigned int & high)
 
 
 /// <summary>
-/// Sets the floating-point control state to the runtime's startup default, which is what
-/// the /fp:precise build assumes: round to nearest, every exception masked, denormals kept,
-/// and on Win32 the x87 unit at 53-bit precision, so that the x87 instructions the compiler
-/// emits for double arithmetic, including in the musl math library, round normal-range
-/// results as SSE2 does. On x64 it also turns off the FMA3 code paths of the runtime's own
-/// math functions, so that they give the same results whether or not the processor has FMA3.
+/// The simulation needs these settings to give the same results on all computers. Drivers and
+/// libraries may change them.
 /// </summary>
-/// <remarks>A graphics or sound driver loaded into the process can change this state, so the
-/// simulation calls this before each scenario and each logic frame.</remarks>
 void Reset_Float_State(void)
 {
 #if defined(_M_IX86)
+	// _MCW_PC (precision) only exists on x86.
 	unsigned int const mask = _MCW_EM | _MCW_RC | _MCW_PC | _MCW_DN;
 #else
-	// Precision control does not exist outside the x87 unit, and asking for it is an error.
 	unsigned int const mask = _MCW_EM | _MCW_RC | _MCW_DN;
 #endif
 
@@ -123,15 +112,11 @@ void Reset_Float_State(void)
 	_controlfp_s(&current, _CW_DEFAULT, mask);
 
 #if defined(_M_X64)
+	// With FMA3, the math functions would give different results on some processors.
 	(void)_set_FMA3_enable(0);
 #endif
 }
 
-
-/*
- * Based on code released by Intel
- * http://db.zmitac.aei.polsl.pl/Electronics_Firm_Docs/PENTIUMIII/pentium/cpuinfo.zip
- */
 
 /*
 **
@@ -154,12 +139,6 @@ void Reset_Float_State(void)
 static unsigned long TSC_Low;
 static unsigned long TSC_High;
 
-/// <summary>
-/// Samples the processor's time stamp counter.
-/// This routine executes the RDTSC opcode and stashes the two halves of the 64 bit cycle
-/// count in the module's time stamp globals, where the timing code can pick them up.
-/// </summary>
-/// <remarks>Only call this routine on a processor that supports the RDTSC opcode.</remarks>
 void RDTSC(void)
 {
 	unsigned long long const stamp = __rdtsc();
@@ -169,15 +148,6 @@ void RDTSC(void)
 }
 
 
-/// <summary>
-/// Determines the speed of the processor in megahertz.
-/// This routine races the processor's time stamp counter against the Win32 high resolution
-/// performance counter. The measurement is repeated until successive readings agree, so
-/// that other activity on the machine cannot skew the result.
-/// </summary>
-/// <returns>Returns with the processor speed in megahertz. Zero is returned if the machine
-/// has no high resolution performance counter.</returns>
-/// <remarks>Only call this routine on a processor that supports the RDTSC opcode.</remarks>
 int Get_RDTSC_CPU_Speed(void)
 {
 	LARGE_INTEGER t0,t1;
@@ -197,7 +167,7 @@ int Get_RDTSC_CPU_Speed(void)
 	if ( !QueryPerformanceFrequency(&count_freq) ) return(0);
 
 
-#if 0 ///Change in Ren
+#if 0
 	HANDLE process = GetCurrentProcess();
 	DWORD processPri = GetPriorityClass(process);
 	SetPriorityClass(process, REALTIME_PRIORITY_CLASS);
@@ -279,7 +249,7 @@ int Get_RDTSC_CPU_Speed(void)
 
 	} while ( (tries < 3 ) || (tries < 20) && ((abs((int)(3 * freq -total)) > 3*TOLERANCE )|| (abs((int)(3 * freq2-total)) > 3*TOLERANCE )|| (abs((int)(3 * freq3-total)) > 3*TOLERANCE )));
 
-#if 0 ///Change in Ren
+#if 0
 	SetThreadPriority(thread, threadPri);
 	SetPriorityClass(process, processPri);
 #endif

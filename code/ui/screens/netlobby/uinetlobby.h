@@ -32,8 +32,8 @@ enum UINetChoice
 {
 	UI_NET_NONE,
 	UI_NET_CANCEL,
-	UI_NET_GO,
-	UI_NET_STARTED,
+	UI_NET_GO,		// The host clicked Go.
+	UI_NET_STARTED,	// The host of the game that we joined has started it.
 };
 
 
@@ -81,9 +81,9 @@ struct UINetPlayerRow
 {
 	std::string Name;
 	std::string Color;
-	std::string House;
-	std::string Hint;
-	std::string Mark;
+	std::string House;	// PCX file with the logo of the side.
+	std::string Hint;	// Tooltip of the logo.
+	std::string Mark;	// PCX file for the host or a player who has accepted, otherwise empty.
 	bool Selected = false;
 };
 
@@ -93,7 +93,7 @@ struct UINetLobbyState
 	UINetLobbyKind Kind = UI_NET_LOBBY_NONE;
 	bool Host = false;
 
-	bool Answered = false;
+	bool Answered = false; // Net2Response has an answer.
 
 	std::string Handle;
 	std::string Say;
@@ -122,7 +122,7 @@ struct UINetLobbyState
 	bool MultiEngineer = false;
 	bool Redeploy = true;
 
-	int GameSpeed = 0;
+	int GameSpeed = 0; // 6 is the fastest. In Session.Options, 0 is the fastest.
 	int AIPlayers = 0;
 	int AIPlayersMax = 7;
 	int AILevel = 0;
@@ -182,6 +182,7 @@ class UINetLobbyPresenterClass : public UIPresenterClass
 		UINetLobbyServiceClass & Service;
 		UINetLobbyKind Opened;
 
+		// Names instead of rows, because Read builds the list of players again.
 		std::vector<std::string> Picked;
 };
 

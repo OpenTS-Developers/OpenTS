@@ -10,15 +10,13 @@
 #pragma once
 
 
-// A production category splits one object kind into independent production queues.
 enum ProdCategoryType {
 	PRODCAT_NONE = -1,
 	PRODCAT_DEFAULT,
 	PRODCAT_NAVAL,
 	PRODCAT_DEFENSE,
 
-	// [ProductionCategories] adds categories after these, up to PRODCAT_MAX in all.
 	PRODCAT_BUILTIN_COUNT,
-	PRODCAT_MAX = 16,
+	PRODCAT_MAX = 16,	// Categories are stored as bits in 16-bit masks.
 	PRODCAT_FIRST = 0
 };

@@ -33,13 +33,14 @@
 
 static int InstanceCount = 0;
 
+// Shared by all fonts.
 static struct {
 	void * Sample;
 	bool AllocLoaded;
 } Sounds[3];
 
 
-// The glyph shapes are in code page 437 order; a code point they lack draws as '?'.
+// The font starts with the exclamation mark and has three frames per character.
 int MSFont::Glyph_Frame(char32_t code) const
 {
 	int index = UTF8::OEM_437_Glyph(code);
@@ -52,12 +53,6 @@ int MSFont::Glyph_Frame(char32_t code) const
 }
 
 
-/// <summary>
-/// Creates the standard menu font.
-/// This routine loads the common font used throughout the menu screens, colored either to
-/// suit the side being played or with the neutral palette.
-/// </summary>
-/// <param name="use_side_palette">Should the font take its colors from the side palette?</param>
 MSFont::MSFont(bool use_side_palette) :
 	Red(0),
 	Green(0),
@@ -68,12 +63,6 @@ MSFont::MSFont(bool use_side_palette) :
 }
 
 
-/// <summary>
-/// Creates a font from a shape file.
-/// The palette is presumed to sit alongside the shapes under the same name, so only the
-/// shape file has to be named.
-/// </summary>
-/// <param name="file_name">The name of the font shape file to load.</param>
 MSFont::MSFont(char const * file_name) :
 	Red(0),
 	Green(0),
@@ -89,11 +78,6 @@ MSFont::MSFont(char const * file_name) :
 }
 
 
-/// <summary>
-/// Creates a font from a shape file and a palette.
-/// Use this routine when the colors for a font do not live in a palette named after the
-/// shape file itself.
-/// </summary>
 MSFont::MSFont(char const * file_name, char const * palette_name) :
 	Red(0),
 	Green(0),
@@ -104,11 +88,6 @@ MSFont::MSFont(char const * file_name, char const * palette_name) :
 }
 
 
-/// <summary>
-/// Destroys the font.
-/// The glyph data and the typing sound effects are shared by every font in play, so they
-/// are only let go once the last font has been destroyed.
-/// </summary>
 MSFont::~MSFont(void)
 {
 	InstanceCount--;
@@ -140,16 +119,6 @@ MSFont::~MSFont(void)
 }
 
 
-/// <summary>
-/// Loads the font shapes and the palette that colors them.
-/// This is the routine every constructor leans on. It fetches the glyph shapes from the
-/// mixfiles or from disk, builds the drawer that the glyphs are remapped through, and sees
-/// to it that the typing sound effects are on hand.
-/// </summary>
-/// <param name="file_name">The name of the font shape file to load.</param>
-/// <param name="palette_name">The name of the palette to color the glyphs with.</param>
-/// <returns>bool; Was the font made ready for use?</returns>
-/// <remarks>The global CCPalette is overwritten with this font's palette.</remarks>
 bool MSFont::Init(char const * file_name, char const * palette_name)
 {
 	CCFileClass file;
@@ -242,13 +211,6 @@ bool MSFont::Init(char const * file_name, char const * palette_name)
 }
 
 
-/// <summary>
-/// Fetches the area a string will take up when printed.
-/// Use this routine to center or otherwise place a block of text before drawing it.
-/// Newlines are honored, so the rectangle spans every line of the string.
-/// </summary>
-/// <param name="rect">The rectangle to fill in. It is anchored at the origin, since it
-/// describes the size of the text rather than where it will land.</param>
 void MSFont::Get_String_Rect(char const * string, Rect & rect)
 {
 	int max_width = 0;
@@ -282,11 +244,6 @@ void MSFont::Get_String_Rect(char const * string, Rect & rect)
 }
 
 
-/// <summary>
-/// Fetches the printed width of a string.
-/// Newlines are honored, so a multiple line string reports the width of its longest line.
-/// </summary>
-/// <returns>Returns with the width in pixels.</returns>
 int MSFont::Get_String_Width(char const * string)
 {
 	int max_width = 0;
@@ -313,13 +270,6 @@ int MSFont::Get_String_Width(char const * string)
 }
 
 
-/// <summary>
-/// Fetches the printed width of a single character.
-/// This is what the measuring and printing routines step along a string with, so the width
-/// reported is an advance -- the gap that follows the glyph is included in it.
-/// </summary>
-/// <returns>Returns with the width in pixels. Characters below the space are worth
-/// nothing.</returns>
 int MSFont::Get_Character_Width(char32_t code)
 {
 	if (code == ' ') {
@@ -335,14 +285,8 @@ int MSFont::Get_Character_Width(char32_t code)
 
 
 /// <summary>
-/// Draws a single character onto the surface.
-/// This routine is used by the menu print animations, which walk a string one glyph at a
-/// time so that the text appears to be typed out. Anything below the space character has
-/// no glyph and is passed over.
+/// A character fades in over the frames 0 to 2. The sound is only played with frame 0.
 /// </summary>
-/// <param name="frame">The glyph frame to draw with. The print animations step through the
-/// frames to fade a character in.</param>
-/// <param name="do_sound">Should a typing sound accompany the character?</param>
 void MSFont::Draw_Character(Surface * surface, char32_t code, int x, int y, int frame, bool do_sound)
 {
 	if (code == 176) {
@@ -365,13 +309,6 @@ void MSFont::Draw_Character(Surface * surface, char32_t code, int x, int y, int 
 }
 
 
-/// <summary>
-/// Draws a string onto the surface.
-/// A newline in the string starts a fresh line back at the left edge it was handed. Unlike
-/// the single character routine, this one prints silently.
-/// </summary>
-/// <param name="x">The left edge to begin each line of the string at.</param>
-/// <param name="frame">The glyph frame to draw the text with.</param>
 void MSFont::Draw_String(Surface * surface, char const * string, int x, int y, int frame)
 {
 	int current_x = x;

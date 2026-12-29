@@ -81,7 +81,6 @@
 #define OFFSET_OF(typ,m)	((size_t)&(((typ*)0)->m))
 #endif
 
-/// The codebase uses both spellings; map them to one so both resolve to a single symbol.
 #ifndef strcmpi
 #define strcmpi stricmp
 #endif
@@ -93,9 +92,6 @@
 #endif
 
 
-/*
-** Define some Windows specific values that are used throghout the games
-*/
 #ifndef _WIN32
 
 #define _MAX_DRIVE 3
@@ -104,7 +100,7 @@
 #define _MAX_EXT   256
 #define _MAX_PATH  512
 #define MAX_PATH   _MAX_PATH
-#define _CONTROL   0x20  // space, first non-control character in ASCII
+#define _CONTROL   0x20
 
 #undef _stricmp
 #define stricmp  strcasecmp
@@ -222,4 +218,4 @@ inline static void _strlwr(char* str)
 	}
 }
 
-#endif // not _WIN32
+#endif

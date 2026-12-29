@@ -59,65 +59,51 @@
 #include <algorithm>
 
 
-/*
- * Various world globals. These are defined here rather than in a header, so that every
- * module that includes globals.h does not get a copy of its own.
- */
-
-/// Radian angles
 const double ONE_RAD = M_PI / 180.0;
 const double RAD_45 = 45 * ONE_RAD;
 const double RAD_60 = 60 * ONE_RAD;
 const double RAD_90 = 90 * ONE_RAD;
 
-/// Cell diagonal length
-const double CELL_LEPTON_DIAG = std::sqrt(DetMath::pow((double)CELL_LEPTON_H, 2) * 2);					// 362.038665771484
+const double CELL_LEPTON_DIAG = std::sqrt(DetMath::pow((double)CELL_LEPTON_H, 2) * 2);
 
-/// Isometric tile size
-const double ISO_TILE_SIZE = std::sqrt(DetMath::pow(34, 2) * 2);                                        // 48.0832595825195
+const double ISO_TILE_SIZE = std::sqrt(DetMath::pow(34, 2) * 2);
 const int ISO_TILE_PIXEL_W = (int)(ISO_TILE_SIZE);                                                  // 48
 const int ISO_TILE_PIXEL_H = (int)(DetMath::cos(RAD_60) * ISO_TILE_SIZE);                          // 24
 
-/// Height-related
-const int LEVEL_LEPTON_H = (int)(DetMath::tan(RAD_90 - RAD_60) * CELL_LEPTON_DIAG / 2);            // 104
+const int LEVEL_LEPTON_H = (int)(DetMath::tan(RAD_90 - RAD_60) * CELL_LEPTON_DIAG / 2);
 const int LEVEL_PIXEL_H = ISO_TILE_PIXEL_H / 2;                                                     // 12
-const double CELL_SLOPE_ANGLE = DetMath::atan(LEVEL_LEPTON_H * (1 / (double)CELL_LEPTON_H));       // 0.372388541698456
-const double CELL_DIAG_SLOPE_ANGLE = DetMath::atan((LEVEL_LEPTON_H * 2) / CELL_LEPTON_DIAG);       // 0.511634767055511
+const double CELL_SLOPE_ANGLE = DetMath::atan(LEVEL_LEPTON_H * (1 / (double)CELL_LEPTON_H));
+const double CELL_DIAG_SLOPE_ANGLE = DetMath::atan((LEVEL_LEPTON_H * 2) / CELL_LEPTON_DIAG);
 const int LEVEL_PIXEL_H_1 = LEVEL_PIXEL_H;                                                          // 12
-const int BRIDGE_LEPTON_HEIGHT = (int)((LEVEL_LEPTON_H * BRIDGE_CELL_HEIGHT) + 0.5);                /// 416
+const int BRIDGE_LEPTON_HEIGHT = (int)((LEVEL_LEPTON_H * BRIDGE_CELL_HEIGHT) + 0.5);
 
-/// "None" coordinate and cell values
 Cell const CELL_NONE(0,0);
 Coord const COORD_NONE(0,0,0);
 
 
-/*
- * Actual game globals.
- */
-
 bool ScenarioActive = false;
 bool Debug_ForceScenario = false;
-bool Debug_Create_Maps = false;
+bool Debug_Create_Maps = false;	// Unused.
 bool Debug_SpeedBuild = false;
 bool Debug_Inert = false;
 bool Debug_MotionCapture = false;
-bool Debug_Quiet = false;
+bool Debug_Quiet = false;	// true = no music, speech or sounds
 bool Debug_Cheat = false;
-bool Debug_Remap = false;
-bool Debug_Icon = false;
+bool Debug_Remap = false;	// Unused.
+bool Debug_Icon = false;	// Unused.
 bool Debug_Flag = false;
-bool Debug_Lose = false;
-bool Debug_Win = false;
+bool Debug_Lose = false;				// Unused.
+bool Debug_Win = false;					// Unused.
 bool Debug_Map = false;					// true = map editor mode
 bool Debug_Passable = false;			// true = show passable/impassable terrain
 bool Debug_Unshroud = false;			// true = hide the shroud
-bool Debug_Threat = false;
-bool Debug_Find_Path = false;
+bool Debug_Threat = false;				// Unused.
+bool Debug_Find_Path = false;			// Unused.
 bool Debug_Check_Map = false;			// true = validate the map each frame
-bool Debug_Playtest = false;
+bool Debug_Playtest = false;			// true = Alt+W wins the mission, F4 works without debug mode
 bool Debug_Trap_Check_Heap = false; // true = check the Heap
 bool Debug_Print_Events = false;    // true = print event & packet processing
-bool Debug_MultipleInstances = false;	// true = let this copy run beside another one
+bool Debug_MultipleInstances = false;
 
 
 ParticleSystemClass * GasSystem;
@@ -176,6 +162,7 @@ DynamicVectorClass<ObjectClass *>				Objects;
 DynamicVectorClass<AbstractTypeClass *>			AbstractTypes;
 
 
+// From the scenario file. We write 4. Before 4, a cell is stored as X + Y * 128.
 int NewINIFormat = 0;
 
 
@@ -224,11 +211,12 @@ ScenarioClass * Scen;
 */
 bool ScoresPresent;
 
-bool UnknownGlobalBool = true;
+bool UnknownGlobalBool = true;	// Unused.
 
 bool DrawShapeShadows = true;
 
 
+// The time limit of a multiplayer game in minutes. 0 or less means that there is none.
 int TournamentTime = -1;
 
 
@@ -310,8 +298,9 @@ SpecialClass Special;
 **	These variables should all be set together.
 */
 HousesType Whom;							// Initial command line house choice.
+// Greater than 0 while objects are created without the usual checks, such as during loading.
 int ScenarioInit;
-bool SpecialFlag = false;
+bool SpecialFlag = false;	// Unused.
 
 
 /***************************************************************************
@@ -328,8 +317,7 @@ int BuildLevel = MPLAYER_BUILD_LEVEL_MAX;		// Buildable level (1 = simplest)
 */
 bool GameActive;
 
-// True only while Main_Game runs a scenario's game loop; a screen shown outside it advances
-// no frames.
+// Only true in the loop that runs a scenario, not while it loads or in the menus.
 bool GameLoopActive = false;
 
 
@@ -368,6 +356,7 @@ std::deque<EventClass> DoList;
 **	These are arrays/lists of trigger pointers for each cell & the houses.
 */
 DynamicVectorClass<TagClass *> MapTags;
+// The tag that is being checked. It is changed if a tag before it is deleted.
 int MapTriggerID;
 DynamicVectorClass<TagClass *> LogicTags;
 int LogicTriggerID;
@@ -427,17 +416,15 @@ IPXManagerClass Ipx(
 constexpr std::size_t GLOBAL_PAYLOAD_SIZE = GLOBAL_PACKET_SIZE + sizeof(GlobalHeaderType);
 static_assert(GLOBAL_PAYLOAD_SIZE <= WS_INTERNET_BUFFER_LEN, "the global channel packet outgrew the socket queue entry");
 
-// The CnCNet V3 bridge adds its own header before the game's tunnel header.
+// CnCNet's V3 bridge adds this to each packet.
 constexpr std::size_t V3_BRIDGE_HEADER_SIZE = 8;
 static_assert(GLOBAL_PAYLOAD_SIZE + sizeof(NetAdmission::DatagramResult::WireCRC) + TUNNEL_HEADER_SIZE + V3_BRIDGE_HEADER_SIZE <= 1024,
 	"the global channel packet no longer fits through a CnCNet tunnel");
 
-// The settings and scenario fields of the options string take at most 320 bytes when the
-// scenario file name has at most 12 characters; the rest holds each player's name, house
-// and color.
+// 320 bytes for the settings and the scenario, the rest for the players.
 static_assert(MAX_PLAYERS * (MPLAYER_NAME_MAX + 8) + 320 <= MAX_GAMEOPT_LENGTH, "the game options buffer cannot hold every player");
 
-// A change to either size needs a new IPXGlobalConnClass::OPENTS value before these are updated.
+// If one of these sizes changes, use a new product ID, so that old versions ignore the packets.
 static_assert(sizeof(GlobalPacketType) == 999, "the global packet layout changed; change IPXGlobalConnClass::OPENTS");
 static_assert(sizeof(RemoteFileTransferType) == 487, "the file transfer packet layout changed; change IPXGlobalConnClass::OPENTS");
 
@@ -453,8 +440,7 @@ bool Just4Fun = false;
 int Seed = 0;
 
 
-// When set, the seed a campaign mission or skirmish starts from; otherwise Init_Random draws
-// one. A network game does not read it.
+// The seed for the next campaign mission or skirmish. If it is empty, a random one is used.
 std::optional<unsigned> CustomSeed;
 
 
@@ -477,6 +463,7 @@ bool _special_dialog_flag = true;
 //
 // Variables for helping track how much time goes bye in routines
 //
+// These are unused.
 int LogLevel = 0;
 unsigned int LogLevelTime[ MAX_LOG_LEVEL ] = { 0 };
 unsigned int LogLastTime = 0;
@@ -488,4 +475,4 @@ bool LogDump_Print = false;		// true = print the Log time Stuff
 
 bool TacticalActive;
 
-Buffer * UnkBuffer; /// Possibly TheaterBuffer.
+Buffer * UnkBuffer; // Never allocated.

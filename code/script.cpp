@@ -25,13 +25,6 @@
 
 #include <cstdio>
 
-/// <summary>
-/// Creates a running instance of the specified script type.
-/// This routine is used when a team is formed and needs its own copy of the script's
-/// execution state. The new script is registered with the master script list and starts
-/// out positioned before the first mission of its type.
-/// </summary>
-/// <param name="type">Pointer to the script type that supplies the mission list.</param>
 ScriptClass::ScriptClass(ScriptTypeClass *type):
 	Class(type),
 	CurrentLineNumber(-1)
@@ -40,11 +33,6 @@ ScriptClass::ScriptClass(ScriptTypeClass *type):
 }
 
 
-/// <summary>
-/// Destroys the script.
-/// This routine will sever any reference the game objects hold to this script before it
-/// is dropped from the master script list.
-/// </summary>
 ScriptClass::~ScriptClass(void)
 {
 	Detach_This_From_All(this, true);
@@ -52,12 +40,6 @@ ScriptClass::~ScriptClass(void)
 }
 
 
-/// <summary>
-/// Adds this script's state to the game state checksum.
-/// This routine is used by the multiplayer synchronization checker to prove that every
-/// machine has its teams at the same point in the same script.
-/// </summary>
-/// <param name="crc">The checksum engine to submit the script state to.</param>
 void ScriptClass::Compute_CRC(CRCEngine &crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -66,13 +48,6 @@ void ScriptClass::Compute_CRC(CRCEngine &crc) const
 }
 
 
-/// <summary>
-/// Fetches the mission the script is presently on.
-/// This routine is used by the team logic to discover what orders it should be carrying
-/// out at this moment.
-/// </summary>
-/// <returns>Returns with the current team mission. If the script has not been started, a
-/// TMISSION_NONE mission is returned.</returns>
 TeamMissionClass ScriptClass::Get_Current_Mission(void)
 {
 	if (CurrentLineNumber == -1) {
@@ -83,13 +58,6 @@ TeamMissionClass ScriptClass::Get_Current_Mission(void)
 }
 
 
-/// <summary>
-/// Fetches the mission that follows the current one.
-/// Use this routine to peek ahead in the script so that a team can prepare for what it
-/// will be asked to do next.
-/// </summary>
-/// <returns>Returns with the next team mission. If the script has nothing further to ask
-/// for, a TMISSION_NONE mission is returned.</returns>
 TeamMissionClass ScriptClass::Get_Next_Mission(void)
 {
 	if (CurrentLineNumber + 1 >= Class->MissionCount) {
@@ -101,9 +69,7 @@ TeamMissionClass ScriptClass::Get_Next_Mission(void)
 
 
 /// <summary>
-/// Halts execution of the script.
-/// This routine will rewind the script to before its first mission, so that a team
-/// holding it is no longer given orders until the script is started afresh.
+/// Call Next_Mission to start again with the first mission.
 /// </summary>
 bool ScriptClass::Stop_Script(void)
 {
@@ -112,12 +78,6 @@ bool ScriptClass::Stop_Script(void)
 }
 
 
-/// <summary>
-/// Sets the script to the specified mission line.
-/// Use this routine to jump a team's script to a particular line rather than letting it
-/// advance in order.
-/// </summary>
-/// <param name="linenum">The mission line to make current.</param>
 bool ScriptClass::Set_Line(int linenum)
 {
 	CurrentLineNumber = linenum;
@@ -125,12 +85,6 @@ bool ScriptClass::Set_Line(int linenum)
 }
 
 
-/// <summary>
-/// Advances the script to the mission that follows.
-/// This routine is called by the team logic once the current mission has been satisfied
-/// and the team is ready to be given its next orders.
-/// </summary>
-/// <returns>bool; Is there a mission waiting at the new line?</returns>
 bool ScriptClass::Next_Mission(void)
 {
 	CurrentLineNumber++;
@@ -138,12 +92,6 @@ bool ScriptClass::Next_Mission(void)
 }
 
 
-/// <summary>
-/// Is the script sitting on a mission it can still perform?
-/// This routine is used to tell whether the team owning this script has run off the end
-/// of its orders and needs disbanding or reassigning.
-/// </summary>
-/// <returns>bool; Does the script still have a mission to hand out?</returns>
 bool ScriptClass::Has_Missions_Remaining(void)
 {
 	return((unsigned)CurrentLineNumber < (unsigned)Class->MissionCount);
@@ -156,10 +104,6 @@ ClassID ScriptClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Lists the members this script carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void ScriptClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -169,12 +113,6 @@ void ScriptClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Creates a script type of the specified name.
-/// This routine is used as the scenario's script list is read in. The new type is added
-/// to the master script type heap and takes its heap identifier from it.
-/// </summary>
-/// <param name="name">The INI name to give this script type.</param>
 ScriptTypeClass::ScriptTypeClass(char const *name) :
 	BASECLASS(name),
 	Scope(SCOPE_LOCAL),
@@ -185,11 +123,6 @@ ScriptTypeClass::ScriptTypeClass(char const *name) :
 }
 
 
-/// <summary>
-/// Destroys the script type.
-/// This routine will sever any reference the game objects hold to this script type
-/// before it is dropped from the master script type list.
-/// </summary>
 ScriptTypeClass::~ScriptTypeClass(void)
 {
 	Detach_This_From_All(this, true);
@@ -197,14 +130,6 @@ ScriptTypeClass::~ScriptTypeClass(void)
 }
 
 
-/// <summary>
-/// Writes this script type's mission list to the INI database.
-/// This routine is used as a scenario is saved. Any mission slot this script does not
-/// use is cleared out, so that no stale lines are left behind from an earlier version of
-/// the script.
-/// </summary>
-/// <param name="ini">The INI database to write the mission list to.</param>
-/// <returns>bool; Was the script type written out?</returns>
 bool ScriptTypeClass::Write_INI(CCINIClass & ini) const
 {
 	if (BASECLASS::Write_INI(ini)) {
@@ -229,13 +154,6 @@ bool ScriptTypeClass::Write_INI(CCINIClass & ini) const
 }
 
 
-/// <summary>
-/// Reads this script type's mission list from the INI database.
-/// This routine is used as a scenario is loaded. The numbered entries in the script's own
-/// section supply the missions the teams assigned this script will carry out.
-/// </summary>
-/// <param name="ini">The INI database to read the mission list from.</param>
-/// <returns>bool; Was the script type read in?</returns>
 bool ScriptTypeClass::Read_INI(CCINIClass const & ini)
 {
 	if (BASECLASS::Read_INI(ini)) {
@@ -264,14 +182,6 @@ bool ScriptTypeClass::Read_INI(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Reads every script type declared in the INI database.
-/// This routine is used to bring in the scripts that a scenario or the rules file
-/// declares. Each script named in the list is created if it does not already exist,
-/// filled in, and tagged with the supplied scope.
-/// </summary>
-/// <param name="ini">The INI database to read the script types from.</param>
-/// <param name="scope">The scope to assign to every script type read in.</param>
 void ScriptTypeClass::Read_All(CCINIClass const & ini, INIScopeType scope)
 {
 	int len = ini.Entry_Count("ScriptTypes");
@@ -291,25 +201,12 @@ void ScriptTypeClass::Read_All(CCINIClass const & ini, INIScopeType scope)
 }
 
 
-/// <summary>
-/// Writes every script type out to the INI database.
-/// This is the counterpart to Read_All, and would be used when a scenario is saved back
-/// out.
-/// </summary>
+// Not implemented.
 void ScriptTypeClass::Write_All(CCINIClass & ini, INIScopeType scope)
 {
-	/// unimplemented
 }
 
 
-/// <summary>
-/// Finds the script type of the specified name.
-/// This routine will match against either the INI name or the name the scenario designer
-/// gave the script, so either spelling will locate it.
-/// </summary>
-/// <param name="name">The name of the script type to search for.</param>
-/// <returns>Returns with a pointer to the script type found. Otherwise, NULL is
-/// returned.</returns>
 ScriptTypeClass * ScriptTypeClass::From_Name(char const * name)
 {
 	if (name != NULL) {
@@ -323,14 +220,6 @@ ScriptTypeClass * ScriptTypeClass::From_Name(char const * name)
 }
 
 
-/// <summary>
-/// Finds the script type carrying the specified designer name.
-/// Unlike From_Name, this routine will only consider the name the scenario designer gave
-/// the script, never its INI name.
-/// </summary>
-/// <param name="name">The given name of the script type to search for.</param>
-/// <returns>Returns with a pointer to the script type found. Otherwise, NULL is
-/// returned.</returns>
 ScriptTypeClass * ScriptTypeClass::From_Given_Name(char const * name)
 {
 	if (name != NULL) {
@@ -344,13 +233,6 @@ ScriptTypeClass * ScriptTypeClass::From_Given_Name(char const * name)
 }
 
 
-/// <summary>
-/// Fetches the script type of the specified name, creating it if necessary.
-/// This routine is used while a scenario is being read, where a script can be referred
-/// to before its own section has been reached.
-/// </summary>
-/// <param name="name">The name of the script type to find or create.</param>
-/// <returns>Returns with a pointer to the script type.</returns>
 ScriptTypeClass * ScriptTypeClass::Find_Or_Make(char const * name)
 {
 	return(TFind_Or_Make<ScriptTypeClass>(name, ScriptTypes));
@@ -363,10 +245,6 @@ ClassID ScriptTypeClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Lists the members this script type carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void ScriptTypeClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -378,12 +256,6 @@ void ScriptTypeClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Adds this script type's state to the game state checksum.
-/// This routine is used by the multiplayer synchronization checker to prove that every
-/// machine is running with the same script definitions.
-/// </summary>
-/// <param name="crc">The checksum engine to submit the script type state to.</param>
 void ScriptTypeClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);

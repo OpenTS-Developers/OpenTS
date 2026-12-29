@@ -84,11 +84,7 @@ class ObjectClass : public AbstractClass
 			NO_PARACHUTE_MAX_FALL_RATE = -100,
 		};
 
-		/*
-		 * This is the rate at which the object is falling, expressed in leptons of vertical
-		 * movement per game frame -- only the Z component is meaningful. Gravity pulls it
-		 * lower each frame, down to a terminal rate that is far gentler under a parachute.
-		 */
+		// Only Z is used. This is the vertical speed of falling objects in leptons per frame.
 		Coord Riser;
 
 		/*
@@ -98,10 +94,6 @@ class ObjectClass : public AbstractClass
 		*/
 		ObjectClass * Next;
 
-		/*
-		 * Every object can be assigned a tag; the same tag can be assigned
-		 * to multiple objects.
-		 */
 		TagClass * Tag;
 
 		/*
@@ -152,11 +144,6 @@ class ObjectClass : public AbstractClass
 		*/
 		bool IsAnimAttached;
 
-		/*
-		 * If this object is on top of a bridge rather than on the ground underneath it, then
-		 * this flag will be true. A cell spanned by a bridge has two levels an object can
-		 * occupy, so zone lookups, pathfinding and cell occupancy all need to know which.
-		 */
 		bool IsOnBridge;
 
 		/*
@@ -165,33 +152,14 @@ class ObjectClass : public AbstractClass
 		*/
 		bool IsFalling;
 
-		/*
-		 * If this object is to be destroyed the moment it finishes falling, then this flag
-		 * will be true. It is set when the object loses whatever was holding it up, both so
-		 * that the object cannot simply walk away from the drop and so that its death is
-		 * played as a fall -- a splash when it lands in water rather than ground debris.
-		 */
+		// The object is destroyed when it lands. See Fall_From_Height.
 		bool IsToExplode;
 
-		/*
-		 * If this object is still a live part of the game, then this flag will be true. It
-		 * is cleared the moment the object is queued for deletion, which is what lets the
-		 * object lists be walked safely while objects on them are being destroyed.
-		 */
+		// False after Delete_Me.
 		bool IsActive;
 
-		/*
-		 * This is the display layer this object is currently submitted to, or LAYER_NONE if
-		 * it is in none. It records where the object was actually placed so it can be pulled
-		 * out of the same layer later, even if In_Which_Layer would now answer differently.
-		 */
 		LayerType Layer;
 
-		/*
-		 * If this object has been submitted to the logic layer, then this flag will be true.
-		 * Only submitted objects are given their per-frame chance to think, and the flag
-		 * keeps a double submission or a double removal from corrupting the logic list.
-		 */
 		bool IsSubmittedToLayer;
 
 		/*

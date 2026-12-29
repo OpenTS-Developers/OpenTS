@@ -60,8 +60,8 @@ class SidebarClass : public PowerClass
 		enum SideBarClassEnums {
 			SIDE_Y=148,						// The Y position of sidebar upper left corner.
 			SIDE_WIDTH=168,					// Width of the entire sidebar (in pixels).
-			SIDE_BODY_Y=138,				/// Y position where the sidebar body (below the radar) begins.
-			CREDITS_HEIGHT=16,				/// Height of the credits readout area at the top of the sidebar.
+			SIDE_BODY_Y=138,				// Y position where the sidebar body (below the radar) begins.
+			CREDITS_HEIGHT=16,				// Height of the credits readout area at the top of the sidebar.
 
 			COLUMN_ONE_X=24,				// Sidestrip upper left coordinates...
 			COLUMN_ONE_Y=26,
@@ -70,32 +70,20 @@ class SidebarClass : public PowerClass
 
 			BUTTON_ONE_X=31,				// Left button X coordinate.
 			BUTTON_ONE_Y=-9,				// Left button Y coordinate.
-			BUTTON_SPACING=27,				/// Spacing between the top row buttons (in pixels).
+			BUTTON_SPACING=27,				// Spacing between the top row buttons (in pixels).
 
-			GADGET_CAMEO=1000,				/// Tooltip ID of the first cameo slot.
+			GADGET_CAMEO=1000,				// Tooltip ID of the first cameo slot.
 
 			COLUMNS=2						// Number of side strips on sidebar.
 		};
 
+		// The frame around the cameos. The middle part is repeated for every row.
 		static ShapeSet const * SidebarShape;
 
-		/*
-		 * This is the repeating middle section of the sidebar backdrop. It is stacked
-		 * once for every visible object slot, so that one set of artwork covers the
-		 * sidebar at whatever height the current screen resolution gives it.
-		 */
 		static ShapeSet const * SidebarMiddleShape;
 
-		/*
-		 * This is the bottom cap of the sidebar backdrop, drawn directly below the last
-		 * of the stacked middle sections.
-		 */
 		static ShapeSet const * SidebarBottomShape;
 
-		/*
-		 * This is the small panel drawn below the bottom cap. It dresses up the strip of
-		 * sidebar left over beneath the object slots.
-		 */
 		static ShapeSet const * SidebarAddonShape;
 
 		SidebarClass(void);
@@ -185,16 +173,16 @@ class SidebarClass : public PowerClass
 					OBJECT_HEIGHT=51,				// Pixel height of each buildable object.
 					OBJECT_WIDTH=64,				// Pixel width of each buildable object.
 					MAX_VISIBLE=4,					// Number of object slots visible at any one time.
-					MAX_SLOTS=60,					// Maximum number of object slots at any resolution.
+					MAX_SLOTS=60,					// Maximum number of rows if the sidebar has frame artwork.
 					SCROLL_RATE=OBJECT_HEIGHT,		// The pixel jump while scrolling (larger is faster).
 					UP_X_OFFSET=5,					// Scroll up arrow coordinates.
-					UP_Y_OFFSET=25,					/// Y offset of the scroll arrows below the last object slot.
+					UP_Y_OFFSET=25,					// Y offset of the scroll arrows below the last object slot.
 					DOWN_X_OFFSET=34,				// Scroll down arrow coordinates.
 					DOWN_Y_OFFSET=UP_Y_OFFSET,
 					TEXT_X_OFFSET=30,				// X offset to print "ready" text.
 					TEXT_Y_OFFSET=2,				// Y offset to print "ready" text.
-					CAMEO_TEXT_Y_OFFSET=41,			/// Y offset to print the cameo name text.
-					QUEUE_COUNT_X_OFFSET=60			/// X offset to print the queued production count.
+					CAMEO_TEXT_Y_OFFSET=41,			// Y offset to print the cameo name text.
+					QUEUE_COUNT_X_OFFSET=60			// X offset to print the queued production count.
 				};
 
 				/*
@@ -203,10 +191,6 @@ class SidebarClass : public PowerClass
 				*/
 				int X,Y;
 
-				/*
-				 * This is the area, in sidebar coordinates, covered by the strip's visible
-				 * object slots, recomputed whenever the slot count changes.
-				 */
 				Rect ObjectRect;
 
 				/*
@@ -232,10 +216,6 @@ class SidebarClass : public PowerClass
 				*/
 				bool IsToRedraw;
 
-				/*
-				 * If the entries this strip holds have changed since it was last put in order,
-				 * then this flag will be true.
-				 */
 				bool IsToSort;
 
 				/*
@@ -249,6 +229,7 @@ class SidebarClass : public PowerClass
 				**	This controls the sidebar slide direction. If this is true, then the sidebar
 				**	will scroll downward -- revealing previous objects.
 				*/
+				// True brings the later cameos into view, false the earlier ones.
 				bool IsScrollingDown;
 
 				/*
@@ -321,7 +302,6 @@ class SidebarClass : public PowerClass
 						return(BuildableID != other.BuildableID || BuildableType != other.BuildableType);
 					}
 
-					// Carries the sidebar slot to or from a save game.
 					template<typename S>
 					void Serialize(S & stream)
 					{
@@ -356,11 +336,6 @@ class SidebarClass : public PowerClass
 
 		} Column[COLUMNS];
 
-		/*
-		 * If the player has asked for cameo text, then this flag will be true. With it
-		 * set, every build cameo is captioned with its name and cost, so the pop-up help
-		 * for a cameo mentions only the cost.
-		 */
 		bool IsCameoText;
 
 		/*
@@ -373,19 +348,8 @@ class SidebarClass : public PowerClass
 		*/
 		bool IsToRedraw;
 
-		/*
-		 * If something outside of the sidebar's own rendering has drawn over the
-		 * sidebar -- a tooltip, for instance -- then this flag will be true. It forces
-		 * the next render to rebuild the sidebar in full rather than just the parts
-		 * that changed, and is cleared once that render has taken place.
-		 */
 		bool IsForceCompleteRedraw;
 
-		/*
-		 * If the only thing that changed is the credits readout, then this flag will be
-		 * true. It lets the blitter copy just the credits strip at the top of the
-		 * sidebar to the visible page rather than the whole sidebar.
-		 */
 		bool IsToRedrawCredits;
 
 		class SBGadgetClass: public GadgetClass {
@@ -406,10 +370,6 @@ class SidebarClass : public PowerClass
 		static ShapeButtonClass Waypoint;
 		static SBGadgetClass Background;
 
-		/*
-		 * Set whenever anything rasterizes onto the sidebar surface; tells
-		 * Blit_Sidebar that the surface must be copied to the visible page.
-		 */
 		static bool IsToBlitSidebar;
 
 		bool Scroll(bool up, int column);

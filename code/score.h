@@ -60,23 +60,10 @@ class SfxEntry {
 		void * Get_Sample(void) { return(Sample);}
 
 	private:
-		/*
-		 * This is the name the score screen asks for this sound by, which is not the file
-		 * it came out of -- the presentation cues its sounds by role rather than by asset.
-		 */
 		char * Name;
 
-		/*
-		 * This points to the sample data the entry will play. It is NULL when audio is
-		 * unavailable or the sound could not be found at all.
-		 */
 		void * Sample;
 
-		/*
-		 * If the sample had to be loaded from disk rather than fetched out of a mixfile,
-		 * then this flag will be true and this entry owns the buffer. Mixfile samples are
-		 * left alone when the entry is destroyed.
-		 */
 		bool IsAllocated;
 };
 
@@ -124,54 +111,20 @@ class ScoreClass {
 		void Do_Graphs(void);
 
 	private:
-		/*
-		 * These are the screen coordinates of the upper left corner of the score screen's
-		 * 640 by 400 layout. Every element of the presentation is placed relative to them,
-		 * so the screen stays centered whatever resolution the game is running at.
-		 */
 		int XPos;
 		int YPos;
 
-		/*
-		 * This points to the off screen surface holding the score screen's backdrop. It
-		 * starts as the raw title art and takes the resting frame of each piece of box art
-		 * as that art finishes animating, so it always carries the screen as it should look
-		 * behind the text.
-		 */
 		Surface * SurfacePtr;
 
-		/*
-		 * These are the two fonts the presentation prints with -- the small one for the
-		 * labels and tallies, and the large one for the headline figures.
-		 */
 		ScoreFontClass * FullFont;
 		ScoreFontClass * BigFont;
 
-		/*
-		 * This is the palette converter every shape of the score screen is drawn through.
-		 * It is built from the score screen's own palette rather than the game's.
-		 */
 		ConvertClass * Drawer;
 
-		/*
-		 * This is the raw pixel value the blinking cursor is drawn in while the player
-		 * types a hall of fame name. It comes out of the score screen's own palette, so
-		 * the cursor matches the artwork rather than the game's colors.
-		 */
-		int Color;
+		int Color;	// Of the text cursor.
 
-		/*
-		 * These are the animating elements currently on the score screen -- the counters,
-		 * the typewriter text and the looping graphics. Each is updated once per pass and
-		 * deleted as soon as it reports that it has finished.
-		 */
 		DynamicVectorClass<ScoreAnimClass *> ScoreObjs;
 
-		/*
-		 * These are the sound effects the presentation plays, held by name so that a cue
-		 * can be asked for by its role rather than by its file. They are loaded when the
-		 * score screen starts and released when it is torn down.
-		 */
 		DynamicVectorClass<SfxEntry *> ScoreSnds;
 };
 
@@ -210,10 +163,6 @@ class ScoreTimeClass : public ScoreAnimClass {
 		int MaxStage;
 		int TimerReset;
 
-		/*
-		 * This is the palette converter this animation's frames are drawn through. It is
-		 * handed down from the score screen, which owns it.
-		 */
 		ConvertClass * Drawer;
 
 		ScoreTimeClass(int xpos, int ypos, void const * data, int max, int timer, ConvertClass * drawer);
@@ -224,26 +173,12 @@ class ScoreTimeClass : public ScoreAnimClass {
 
 class ScorePrintClass : public ScoreAnimClass {
 	public:
-		/*
-		 * This is the count of characters of the string that have been revealed so far. It
-		 * advances by one each time the timer expires, which is what produces the score
-		 * screen's typewriter effect.
-		 */
 		int Pos;
 
 		int Stage;
 
-		/*
-		 * If the text is to appear fully lit from the start rather than typing itself in a
-		 * character at a time, then this flag will be true. The background behind the text
-		 * is left alone in that case as well.
-		 */
-		bool State;
+		bool State;	// Show the text fully lit from the start.
 
-		/*
-		 * This points to the score screen font the text is printed with, which decides both
-		 * the look of the characters and the width the line will occupy.
-		 */
 		ScoreFontClass * Font;
 
 		ScorePrintClass(void const * string, int xpos, int ypos, ScoreFontClass * font, bool is_fully_lit);
@@ -268,31 +203,13 @@ class ScoreScaleClass : public ScoreAnimClass {
 class ScoreFontClass
 {
 	public:
-		/*
-		 * These are the nominal character cell dimensions of the font, in pixels. The font
-		 * is proportional, so the width is only a rough advance -- the true width of each
-		 * glyph comes from its own shape rectangle.
-		 */
 		int Width;
 		int Height;
 
-		/*
-		 * This points to the shape set holding the font's glyphs. Each character occupies
-		 * three consecutive frames, one per brightness step of the typewriter effect.
-		 */
 		ShapeSet const * ShapePtr;
 
-		/*
-		 * If the glyph shapes had to be loaded from disk rather than fetched out of a
-		 * mixfile, then this flag will be true and this font owns them. Mixfile shapes are
-		 * left alone when the font is destroyed.
-		 */
 		bool IsShapeAllocated;
 
-		/*
-		 * This is the palette converter the glyphs are drawn through. It is handed down
-		 * from the score screen, which owns it.
-		 */
 		ConvertClass * Drawer;
 
 		ScoreFontClass(void);

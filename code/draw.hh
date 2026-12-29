@@ -25,16 +25,16 @@ enum ShapeFlags_Type {
 	SHAPE_PREDATOR 			= 1 << 3,				// Predator effect
 	SHAPE_REMAP				= 1 << 4,				// Simple remap
 	SHAPE_NOTRANS			= 1 << 5,				// A non transparent but otherwise standard shape
-	SHAPE_ALPHA_BLEND		= 1 << 6,				/// Blend src into dest by per-pixel weights read from the alpha buffer.
-	SHAPE_80				= 1 << 7,				/// Unused/reserved. Never tested in blitter selection.
-	SHAPE_ALPHA_WRITE_MULT	= 1 << 8,				/// Write the alpha buffer (draws no color), scaled by the intensity argument.
+	SHAPE_ALPHA_BLEND		= 1 << 6,				// Use the alpha buffer as the opacity.
+	SHAPE_80				= 1 << 7,				// Unused.
+	SHAPE_ALPHA_WRITE_MULT	= 1 << 8,				// Write to the alpha buffer, multiplied by the intensity.
 	SHAPE_CENTER			= 1 << 9,				// Coords are based on shape's center pt
 	SHAPE_WIN_REL			= 1 << 10,				// Coordinates are window relative instead of absolute.
-	SHAPE_ALPHA				= 1 << 11,				/// Light pixels through the alpha-lighting remap read from the alpha buffer.
-	SHAPE_ZREAD				= 1 << 12,				/// Depth-test against the z-buffer, flat depth.
-	SHAPE_ZGRAD				= 1 << 13,				/// Depth-test against the z-buffer, gradient depth (see ZGradientType).
-	SHAPE_ZWRITE			= 1 << 14,				/// Depth-test AND write the z-buffer (occluders).
-	SHAPE_ALPHA_WRITE		= 1 << 15,				/// Write the alpha buffer (draws no color), unscaled.
-	SHAPE_ZERO_ALPHA		= 1 << 16,				/// Draw only where the alpha buffer is zero.
-	SHAPE_NONZERO_ALPHA		= 1 << 17,				/// Draw only where the alpha buffer is nonzero.
+	SHAPE_ALPHA				= 1 << 11,				// Light the pixels with the alpha buffer.
+	SHAPE_ZREAD				= 1 << 12,				// Hide pixels that are behind something. Same as SHAPE_ZGRAD.
+	SHAPE_ZGRAD				= 1 << 13,				// Hide pixels that are behind something.
+	SHAPE_ZWRITE			= 1 << 14,				// Hide pixels that are behind something, and store the depth.
+	SHAPE_ALPHA_WRITE		= 1 << 15,				// Write to the alpha buffer.
+	SHAPE_ZERO_ALPHA		= 1 << 16,				// Draw only where the alpha buffer is 0.
+	SHAPE_NONZERO_ALPHA		= 1 << 17,				// Draw only where the alpha buffer is not 0.
 };

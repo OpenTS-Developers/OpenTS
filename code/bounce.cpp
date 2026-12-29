@@ -23,14 +23,8 @@
 #include "vector3.h"
 
 /// <summary>
-/// Sets the bouncing object into motion in a random direction.
-/// This routine is used when the caller has no particular direction in mind and just
-/// wants the debris flung somewhere. A speed is picked from the range supplied and aimed
-/// along a random heading and pitch before the object is launched.
+/// Throws the object up in a random direction.
 /// </summary>
-/// <param name="elasticity">How much speed the object keeps when it strikes something.</param>
-/// <param name="min_speed">The low end of the speed range to launch the object at.</param>
-/// <param name="max_speed">The high end of the speed range to launch the object at.</param>
 void BounceClass::Init(Coord const & coord, double elasticity, double, double min_speed, double max_speed)
 {
 	Vector3 launch_velocity;
@@ -47,16 +41,8 @@ void BounceClass::Init(Coord const & coord, double elasticity, double, double mi
 }
 
 
-/// <summary>
-/// Sets the bouncing object into motion.
-/// This routine is called by the animation and voxel animation objects when a piece of
-/// debris is thrown. The axis the object tumbles about is picked at random, so two pieces
-/// launched with the same velocity will still spin differently.
-/// </summary>
-/// <param name="elasticity">How much speed the object keeps when it strikes something.</param>
-/// <param name="gravity">The gravity to pull the object down by each frame.</param>
-/// <param name="max_velocity">The fastest the object is allowed to travel. Use zero for no limit.</param>
-/// <param name="rotation">How quickly the object tumbles about its spin axis.</param>
+/// <param name="velocity">In leptons per frame.</param>
+/// <param name="rotation">In radians per frame, around a random axis.</param>
 void BounceClass::Init(Coord const & coord, double elasticity, double gravity, double max_velocity, Vector3 const & velocity, double rotation)
 {
 	Elasticity = elasticity;
@@ -81,38 +67,18 @@ void BounceClass::Init(Coord const & coord, double elasticity, double gravity, d
 }
 
 
-/// <summary>
-/// Fetches the current position of the bouncing object.
-/// This routine is how the owning object finds out where its debris has got to, whether
-/// to damage what it landed on or to place an effect there.
-/// </summary>
-/// <returns>Returns with the position of the object in map coordinates.</returns>
 Coord BounceClass::Get_Bounce_Coord(void) const
 {
 	return(Coord(MyCoord.X, MyCoord.Y, MyCoord.Z));
 }
 
 
-/// <summary>
-/// Fetches the orientation of the bouncing object.
-/// This routine is used by the draw code so that a tumbling piece of debris can be
-/// rendered at whatever angle it has spun to.
-/// </summary>
-/// <returns>Returns with the transformation matrix for the object's current orientation.</returns>
 Matrix3D BounceClass::Get_Matrix(void) const
 {
 	return(Build_Matrix3D(Rotation));
 }
 
 
-/// <summary>
-/// Determines how much motion the object has left in it.
-/// This routine weighs the object's speed together with how far it is still standing off
-/// the ground, so that a bouncer caught in mid air is never mistaken for one that has
-/// settled. The bounce logic uses this to decide when the object has come to rest.
-/// </summary>
-/// <returns>Returns with the residual motion of the object. A small value means it has all
-/// but stopped.</returns>
 double BounceClass::Get_Remaining_Motion(void) const
 {
 	Coord coord(MyCoord.X, MyCoord.Y, MyCoord.Z);
@@ -125,25 +91,10 @@ double BounceClass::Get_Remaining_Motion(void) const
 }
 
 
-/// <summary>
-/// Handles the physics of the bouncing object for one frame.
-/// This routine will pull the object down with gravity, move it along its velocity, and
-/// then settle it onto whatever it lands on -- the ground, a bridge deck, or a building
-/// or wall that gets in the way. An impact reflects the velocity off the slope of the
-/// cell and reverses the tumble. An object that runs off a cliff edge is put back where
-/// it started and bounced away from the drop instead.
-/// </summary>
-/// <returns>Returns BOUNCE_IMPACT if the object struck a surface this frame,
-/// BOUNCE_SETTLED if it has come to rest, or BOUNCE_MOVING if it is still traveling.</returns>
-/// <remarks>Only call this routine once per bouncing object per game logic loop.</remarks>
 BounceResultType BounceClass::AI(void)
 {
 	BounceResultType bounce_result = BOUNCE_MOVING;
 
-	/*
-	 * Remember the pre-move position and velocity so the off-cliff handler can
-	 * restore them. The saved velocity is the value before gravity is applied below.
-	 */
 	Vector3 & position = MyCoord;
 	Vector3 & velocity = Velocity;
 	Vector3 old_position = position;
@@ -151,14 +102,8 @@ BounceResultType BounceClass::AI(void)
 	double elasticity = Elasticity;
 	double max_velocity = MaxVelocity;
 
-	/*
-	 * Apply gravity to the vertical velocity component.
-	 */
 	velocity.Z = Velocity.Z - Gravity;
 
-	/*
-	 * Clamp the velocity to the maximum allowed.
-	 */
 	if (max_velocity > 0.0) {
 		double speed = velocity.Length();
 		if (speed > max_velocity) {
@@ -166,10 +111,6 @@ BounceResultType BounceClass::AI(void)
 		}
 	}
 
-	/*
-	 * Advance the position by the velocity. Remember the integer cell positions
-	 * before and after the move.
-	 */
 	Point3D previous_coord(position.X, position.Y, position.Z);
 	position += velocity;
 	Coord current_coord(position.X, position.Y, position.Z);
@@ -178,11 +119,9 @@ BounceResultType BounceClass::AI(void)
 	int bridge_height = BRIDGE_LEPTON_HEIGHT + ground_height;
 	CellClass * cellptr = &Map[current_coord];
 
-	/*
-	 * Determine if the object passed through a bridge surface this frame.
-	 */
 	bool hit_bridge_top = false;
 	bool hit_bridge_bottom = false;
+	// Check if the object has hit a bridge from above or below.
 	if (cellptr->IsUnderBridge || Map[(Coord const &)previous_coord].IsUnderBridge) {
 		if (current_coord.Z >= bridge_height) {
 			if (previous_coord.Z < bridge_height) {
@@ -193,11 +132,9 @@ BounceResultType BounceClass::AI(void)
 		}
 	}
 
-	/*
-	 * Determine if the object struck a building, wall or gate that should stop it.
-	 */
 	bool hit_obstacle = false;
 	if (!hit_bridge_top && !hit_bridge_bottom) {
+		// Buildings and walls count as 150 leptons high.
 		if (ground_height <= position.Z && position.Z - 150.0f < ground_height) {
 			BuildingClass * building = cellptr->Cell_Building();
 			if (building == NULL && !cellptr->Has_Wall_Or_Gate(OVERLAY_NONE, FACING_NONE)) {
@@ -217,11 +154,6 @@ BounceResultType BounceClass::AI(void)
 		}
 	}
 
-	/*
-	 * Decide whether this frame reached a surface, then snap the vertical position
-	 * to the ground, bridge or obstacle. A bridge crossing or obstacle counts even
-	 * when the final position remains above the ground.
-	 */
 	float ground_z = (float)ground_height;
 	bool has_impact = true;
 	if (position.Z >= ground_z) {
@@ -233,22 +165,18 @@ BounceResultType BounceClass::AI(void)
 		if (hit_bridge_top) {
 			position.Z = (float)bridge_height;
 		} else if (hit_bridge_bottom) {
-			position.Z = (float)(bridge_height - 20);
+			position.Z = (float)(bridge_height - 20);	// A bridge is 20 leptons thick.
 		} else {
 			if ((ground_height - 100) < position.Z) {
 				position.Z = ground_z;
 			}
 		}
 
-		/*
-		 * Reflect the velocity off the cell slope. The velocity is rotated into the
-		 * slope's local space, scaled by elasticity, flipped vertically, then rotated
-		 * back out.
-		 */
 		{
 			Matrix3D slope_matrix;
 			Matrix3D inverse_slope_matrix = Matrix3D::Orthogonal_Inverse(
 				slope_matrix = Get_Slope_Matrix(TacticalMap->Get_Cell_Ramp(current_coord)));
+			// The matrix has the Y axis in the other direction.
 			Vector3 bounce_velocity(velocity.X, -velocity.Y, velocity.Z);
 			bounce_velocity = inverse_slope_matrix.Rotate_Vector(bounce_velocity);
 			bounce_velocity *= (float)elasticity;
@@ -259,21 +187,15 @@ BounceResultType BounceClass::AI(void)
 			velocity.Z = bounce_velocity.Z;
 		}
 
-		/*
-		 * Invert the spin axis of the angular velocity (but not the W component).
-		 */
 		AngularVelocity[0] = -AngularVelocity[0];
 		AngularVelocity[1] = -AngularVelocity[1];
 		AngularVelocity[2] = -AngularVelocity[2];
 
-		/*
-		 * If the object fell off a cliff edge, restore its pre-move state and bounce
-		 * off the slope of the cell it would have fallen into.
-		 */
 		{
 			Coord impact_coord(MyCoord.X, MyCoord.Y, MyCoord.Z);
 			Coord previous_impact_coord(old_position.X, old_position.Y, old_position.Z);
 			int previous_cell_height = Map[(Coord const &)previous_impact_coord].Height;
+			// A cliff of 2 or more levels: bounce back from it.
 			if (Map[(Coord const &)impact_coord].Height - previous_cell_height >= 2) {
 				if (old_velocity.Z < -0.0002 && MyCoord.Z > old_position.Z
 					|| old_velocity.Z >= -0.0003 && (old_velocity.Z + old_position.Z + 1.0f < MyCoord.Z)) {

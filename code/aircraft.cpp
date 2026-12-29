@@ -381,9 +381,8 @@ void AircraftClass::Draw_It(Point2D const & xpoint, Rect const & cliprect) const
 		int key = 0;
 		int height = HeightAGL;
 
-		// The shadow is drawn with the aircraft at ground or bridge level. The height is written
-		// straight to the coordinate, since the HeightAGL setter takes the aircraft off the map
-		// and puts it back, and a draw must not change the map.
+		// The shadow is drawn at the height of the ground or bridge, so Position.Z is changed until
+		// then.
 		AircraftClass & self = const_cast<AircraftClass &>(*this);
 		int const flying_z = Position.Z;
 		int const ground_z = Map.Get_Height_GL(PositionCoord) + (IsOnBridge ? BRIDGE_LEPTON_HEIGHT : 0);
@@ -427,6 +426,7 @@ void AircraftClass::Draw_It(Point2D const & xpoint, Rect const & cliprect) const
 			brightness = Scen->LevelLight;
 		}
 
+		// Aircraft get brighter the higher they fly.
 		brightness *= (HeightAGL / (2 * LEVEL_LEPTON_H));
 		int newbrightness = brightness + Map[coord].Brightness + Rule->ExtraAircraftLight;
 
@@ -1052,16 +1052,6 @@ static inline bool Aircraft_Fire_Shrouded(Coord const & coord, HouseClass const 
 }
 
 
-/// <summary>
-/// Fires this aircraft's weapon at the target specified.
-/// An aircraft with passengers aboard paradrops them instead of firing. The projectile
-/// is launched with a velocity that suits the aircraft's own motion, and a human owner
-/// is shown the ground around the attack if any of it lies under shroud.
-/// </summary>
-/// <param name="target">The object or cell to fire upon.</param>
-/// <param name="which">Which of the weapons to fire.</param>
-/// <returns>Returns with a pointer to the projectile created, or NULL if the aircraft
-/// did not fire.</returns>
 BulletClass * AircraftClass::Fire_At(AbstractClass * target, int which)
 {
 	/*
@@ -1092,12 +1082,14 @@ BulletClass * AircraftClass::Fire_At(AbstractClass * target, int which)
 
 	if (bullet) {
 
+		// Bombs keep the speed and direction of the aircraft.
 		if (bullet->Class->ROT == 0) {
 			bullet->Velocity.Set_Speed(Locomotion->Apparent_Speed());
 			bullet->Velocity.Set_Pitch(DIR_E);
 			bullet->Velocity.Set_Yaw(SecondaryFacing.Current());
 		}
 
+		// These fly straight to the target.
 		if (bullet->Class->ROT == 1) {
 			Coord diff = target->Center_Coord() - Center_Coord();
 			TVelocity3D<double> dir(diff.X, diff.Y, diff.Z);
@@ -1232,14 +1224,6 @@ int AircraftClass::Do_MISSION_MOVE(void)
 }
 
 
-/// <summary>
-/// Handles the move mission for an aircraft.
-/// This routine picks a suitable landing zone, gets the aircraft airborne, flies it to
-/// the destination -- by way of the assigned waypoint path if there is one -- and then
-/// either lands it or drops it back into idle mode.
-/// </summary>
-/// <returns>Returns with the delay in game frames before this mission should be
-/// processed again.</returns>
 int AircraftClass::Do_MISSION_MOVE_Normal(void)
 {
 	enum {
@@ -1340,12 +1324,6 @@ int AircraftClass::Do_MISSION_MOVE_Normal(void)
 }
 
 
-/// <summary>
-/// Sets the carried unit down on the ground below.
-/// This routine is used by the carryall move mission once the aircraft has arrived over
-/// its destination. Should the unit prove impossible to place, it stays aboard and the
-/// carryall goes looking for somewhere else to put it.
-/// </summary>
 void AircraftClass::Drop_Off_Cargo(void)
 {
 	DebugString("Do_MISSION_MOVE_Carryall - LAND - Dropping off cargo\n");
@@ -1364,6 +1342,7 @@ void AircraftClass::Drop_Off_Cargo(void)
 	unit->Locomotion = Create_Locomotor(unit->TClass->Locomotor);
 	unit->Locomotion->Link_To_Object(unit);
 
+	// If the cell is blocked, the vehicle stays in the carryall.
 	if (!unit->Unlimbo(coord)) {
 		Cargo.Attach(unit);
 	} else {
@@ -1383,14 +1362,6 @@ void AircraftClass::Drop_Off_Cargo(void)
 }
 
 
-/// <summary>
-/// Handles the move mission for a carryall aircraft.
-/// This routine arranges the ride by radio, flies the carryall over the unit or landing
-/// zone it was sent to, and then either lifts the waiting unit aboard or sets down
-/// whatever it is already carrying.
-/// </summary>
-/// <returns>Returns with the delay in game frames before this mission should be
-/// processed again.</returns>
 int AircraftClass::Do_MISSION_MOVE_Carryall(void)
 {
 	enum {
@@ -1482,6 +1453,7 @@ int AircraftClass::Do_MISSION_MOVE_Carryall(void)
 				return(1);
 			}
 
+			// 1 means that the aircraft is landing.
 			if (Locomotion->Get_Status() == 1) {
 				DebugString("Do_MISSION_MOVE_Carryall - FLY_TO_LZ - Begin landing\n");
 				if (NavCom != NULL && NavCom->RTTI == RTTI_UNIT) {
@@ -1546,14 +1518,6 @@ int AircraftClass::Do_MISSION_MOVE_Carryall(void)
 }
 
 
-/// <summary>
-/// Handles the patrol mission for an aircraft.
-/// This routine walks the aircraft along its assigned waypoint path, breaking off to
-/// engage any threat it spots on the way and heading for a docking bay to rearm when it
-/// runs dry.
-/// </summary>
-/// <returns>Returns with the delay in game frames before this mission should be
-/// processed again.</returns>
 int AircraftClass::Do_MISSION_PATROL(void)
 {
 	enum {
@@ -2013,7 +1977,6 @@ ActionType AircraftClass::What_Action(ObjectClass const * target, bool disallow_
 		}
 	}
 
-	// The cell fallback above can choose an attack on an object this aircraft may not hit.
 	if (action == ACTION_ATTACK && (PrimaryWeapon == NULL || May_Never_Hit(target))) {
 		action = ACTION_NONE;
 	}
@@ -2260,6 +2223,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 						}
 					}
 
+					// The second shot of a salvo follows at once.
 					if (Calculate_Salvo_Shots() > 1 && SalvoShotsRemaining == Calculate_Salvo_Shots() - 1) {
 						return(1);
 					}
@@ -2277,9 +2241,6 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 					return(!Has_Active_Salvo() ? 1 : Current_Mission_Control().Normal_Delay() + Random_Pick(0, 2));
 			}
 
-		/*
-		**	Fire at the target through a strafing attack.
-		*/
 		case FIRE_AT_TARGET_STRAFE: {
 			if (TarCom == NULL || !Has_Ammo_Remaining()) {
 				Status = RETURN_TO_BASE;
@@ -2306,6 +2267,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 				case FIRE_OK:
 					break;
 
+				// During a salvo, a shot that is out of range is lost.
 				case FIRE_RANGE:
 					if (!Has_Active_Salvo()) {
 						return(1);
@@ -2351,6 +2313,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 
 			if (!Has_Active_Salvo() && salvo_consumed) {
 				Status = FLY_TO_POSITION;
+				// Fly on for a while before the next pass at the target.
 				return((PrimaryWeapon->Range + 4 * CELL_LEPTON) / Class->MaxSpeed);
 			}
 
@@ -2379,7 +2342,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 				return(1);
 			}
 
-			// An order given while the heading was locked is still queued, and Enter_Idle_Mode would replace it.
+			// Enter_Idle_Mode would replace an order that was given during the strafing pass.
 			if (MissionQueue != MISSION_NONE) {
 				return(1);
 			}
@@ -3311,12 +3274,6 @@ int AircraftClass::Do_MISSION_GUARD_AREA(void)
 }
 
 
-/// <summary>
-/// Determines whether the player may give this aircraft a fire order.
-/// A grounded aircraft with no ammunition must remain available for reloading instead of
-/// accepting an attack that it cannot begin.
-/// </summary>
-/// <returns>Can the player give this aircraft a fire order?</returns>
 bool AircraftClass::Can_Player_Fire(void) const
 {
 	if (Ammo == 0 && !In_Air()) {
@@ -3369,9 +3326,6 @@ FireErrorType AircraftClass::Can_Fire(AbstractClass * target, int which) const
 }
 
 
-/// <summary>
-/// An aircraft fires from its first weapon slot only.
-/// </summary>
 int AircraftClass::Weapon_Slot_Count(void) const
 {
 	return(1);
@@ -3398,27 +3352,17 @@ void AircraftClass::Assign_Destination(AbstractClass * dest, bool immediate)
 {
 	if (dest != NULL) {
 
-		/*
-		 * A flying aircraft that is told to go somewhere must abort any landing
-		 * approach it might be in the middle of.
-		 */
 		if (dest->In_Air()) {
 			dest = NULL;
 		} else {
 
-			/*
-			 * Special docking logic applies when this aircraft has been ordered to
-			 * enter a building (a helipad or a repair facility).
-			 */
 			if (dest->What_Am_I() == RTTI_BUILDING && (Mission == MISSION_ENTER || MissionQueue == MISSION_ENTER)) {
 				BuildingClass * destination = (BuildingClass *)dest;
 
 				if (!In_Radio_Contact()) {
 
-					/*
-					 * The destination building is already occupied (in radio contact).
-					 * Try to find an alternate docking bay to head for instead.
-					 */
+					// The landing pad or depot is taken. Look for another pad, or wait near the
+					// depot.
 					if (((TechnoClass *)dest)->In_Radio_Contact()) {
 						ArchiveTarget = dest;
 
@@ -3453,10 +3397,6 @@ void AircraftClass::Assign_Destination(AbstractClass * dest, bool immediate)
 
 					} else {
 
-						/*
-						 * The destination is free. Ask permission to dock; if refused,
-						 * break contact and fall back on the archive target.
-						 */
 						if (Transmit_Message(RADIO_DOCKING, (TechnoClass *)dest) != RADIO_ROGER) {
 							Transmit_Message(RADIO_OVER_OUT, LParam, NULL);
 							if (((BuildingClass *)dest)->Class->IsCanUnitRepair || ((BuildingClass *)dest)->Class->IsCanUnitReload) {
@@ -3476,12 +3416,6 @@ void AircraftClass::Assign_Destination(AbstractClass * dest, bool immediate)
 
 				} else {
 
-					/*
-					 * This aircraft is already in radio contact. If the destination
-					 * building is not yet in contact, perform the docking handshake. If
-					 * it is already our own contact there is nothing to do; if it is in
-					 * contact with someone else, just stash it as the archive target.
-					 */
 					TechnoClass * building = Dynamic_Cast<TechnoClass *>(dest);
 					if (building != NULL) {
 						if (building->In_Radio_Contact()) {
@@ -3504,11 +3438,6 @@ void AircraftClass::Assign_Destination(AbstractClass * dest, bool immediate)
 				}
 			}
 
-			/*
-			 * If sitting on top of a repair or reload building, make sure power is
-			 * restored to the locomotion and break radio contact with it if this
-			 * aircraft is being sent somewhere other than that building.
-			 */
 			CellClass * cellptr = Get_Cell_Ptr();
 			if (!cellptr->IsUnderBridge) {
 				BuildingClass * occupier = (BuildingClass *)cellptr->Cell_Occupier();
@@ -3520,6 +3449,8 @@ void AircraftClass::Assign_Destination(AbstractClass * dest, bool immediate)
 					occupier = (BuildingClass *)occupier->Next;
 				}
 
+				// The aircraft stands on a depot or landing pad, which may have turned off its
+				// power.
 				if (occupier != NULL && (occupier->Class->IsCanUnitRepair || occupier->Class->IsCanUnitReload)) {
 					if (!Locomotion->Is_Powered() && !IonStormClass::Is_Ion_Storm_Active()) {
 						Locomotion->Power_On();
@@ -3612,14 +3543,8 @@ void AircraftClass::Look(bool dont_map)
  *=============================================================================================*/
 void AircraftClass::Write_INI(CCINIClass & ini)
 {
-	/*
-	 * First, clear out all existing aircraft data from the ini file.
-	 */
 	ini.Clear(INI_NAME);
 
-	/*
-	 * Write the aircraft data out.
-	 */
 	for (int index = 0; index < Aircraft.Count(); index++) {
 		AircraftClass * air = Aircraft[index];
 		if (air != NULL && !air->IsInLimbo && air->IsActive) {
@@ -3759,14 +3684,6 @@ void AircraftClass::Read_INI(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Reads this aircraft back in from the save game stream.
-/// The aircraft is withdrawn from the target tracker under the identity it is carrying now,
-/// since the one it is about to be given is the one it was saved with. Post_Load enters it
-/// again once that identity has arrived.
-/// </summary>
-/// <param name="stream">The stream to read this object from.</param>
-/// <returns>bool; Was the record read whole?</returns>
 bool AircraftClass::Load(SaveStreamClass & stream)
 {
 	TargetTracker.Remove_Index(Fetch_ID());
@@ -3774,10 +3691,6 @@ bool AircraftClass::Load(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Lists the members this aircraft carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void AircraftClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -3792,9 +3705,6 @@ void AircraftClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Enters this aircraft in the target tracker under the identity it was saved with.
-/// </summary>
 void AircraftClass::Post_Load(void)
 {
 	BASECLASS::Post_Load();
@@ -3803,12 +3713,6 @@ void AircraftClass::Post_Load(void)
 }
 
 
-/// <summary>
-/// Is this aircraft ready to move on to its next mission step?
-/// An aircraft that is holding a locked heading, or that is on a sticky or rescue
-/// mission, is left to finish what it is doing.
-/// </summary>
-/// <returns>bool; Is the aircraft ready to commence?</returns>
 bool AircraftClass::Ready_To_Commence(void)
 {
 	if (CurrentMission != MISSION_STICKY && CurrentMission != MISSION_RESCUE && !IsLockedStraight) {
@@ -3821,12 +3725,6 @@ bool AircraftClass::Ready_To_Commence(void)
 }
 
 
-/// <summary>
-/// Adds this aircraft's state to the running checksum.
-/// This routine is used by the network synchronization check to prove that every machine
-/// agrees about the condition of this aircraft.
-/// </summary>
-/// <param name="crc">The checksum engine to submit this object's state to.</param>
 void AircraftClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -3840,13 +3738,6 @@ void AircraftClass::Compute_CRC(CRCEngine & crc) const
 }
 
 
-/// <summary>
-/// Removes all references to the specified object.
-/// This routine is called when an object is about to disappear, so that this aircraft is
-/// not left holding a pointer to it.
-/// </summary>
-/// <param name="target">The object that is going away.</param>
-/// <param name="all">Should even the loosest of references be severed?</param>
 void AircraftClass::Detach(AbstractClass const * target, bool all)
 {
 	BASECLASS::Detach(target, all);
@@ -3856,13 +3747,6 @@ void AircraftClass::Detach(AbstractClass const * target, bool all)
 }
 
 
-/// <summary>
-/// Fetches the altitude that this aircraft should settle at.
-/// An empty carryall touches right down when it has been sent to enter a helipad or
-/// repair bay, but otherwise a carryall holds station just above the ground so that it
-/// can pick up or set down its cargo.
-/// </summary>
-/// <returns>Returns with the height above ground level to settle at.</returns>
 LONG AircraftClass::Landing_Altitude(void)
 {
 	if (Class->IsCarryall && !Cargo.Is_Something_Attached() && In_Radio_Contact()) {
@@ -3876,6 +3760,7 @@ LONG AircraftClass::Landing_Altitude(void)
 		}
 	}
 
+	// A carryall hovers above the vehicle that it picks up or sets down.
 	if ((In_Radio_Contact() && Class->IsCarryall) || (Cargo.Is_Something_Attached() && Class->IsCarryall)) {
 		return(100);
 	}
@@ -3884,13 +3769,6 @@ LONG AircraftClass::Landing_Altitude(void)
 }
 
 
-/// <summary>
-/// Fetches the facing that this aircraft should land at.
-/// The aircraft lines itself up with whatever it is in radio contact with, since that is
-/// the helipad or unit it has come to service. Failing that it holds its present heading
-/// while loaded, or settles into the default parked pose.
-/// </summary>
-/// <returns>Returns with the facing to land at.</returns>
 LONG AircraftClass::Landing_Direction(void)
 {
 	TechnoClass * tptr = Contact_With_Whom();
@@ -3904,25 +3782,12 @@ LONG AircraftClass::Landing_Direction(void)
 }
 
 
-/// <summary>
-/// Is this aircraft carrying anything?
-/// The locomotor asks this so that it can fly a loaded aircraft differently from an
-/// empty one.
-/// </summary>
-/// <returns>Returns with true if there is cargo aboard this aircraft.</returns>
 BOOL AircraftClass::Is_Loaded(void)
 {
 	return(Cargo.Is_Something_Attached());
 }
 
 
-/// <summary>
-/// Should this aircraft attack by strafing?
-/// The locomotor asks this in order to choose between a strafing run and an attack made
-/// from a hover. AttackController= on the type decides. When it is Auto, the aircraft strafes
-/// only with a visible and unguided projectile. An aircraft without a weapon never strafes.
-/// </summary>
-/// <returns>Returns with true if the aircraft should make strafing attack runs.</returns>
 LONG AircraftClass::Is_Strafe(void)
 {
 	const WeaponDataStruct * data = Get_Class_Weapon_Data(0);
@@ -3946,10 +3811,6 @@ LONG AircraftClass::Is_Strafe(void)
 }
 
 
-/// <summary>
-/// Should this aircraft pick a new firing position for each salvo? This applies only to an
-/// aircraft that does not strafe.
-/// </summary>
 bool AircraftClass::Is_Shuffle(void) const
 {
 	if (Class->AttackController != ATTACKCTRL_AUTO) {
@@ -3959,24 +3820,12 @@ bool AircraftClass::Is_Shuffle(void) const
 }
 
 
-/// <summary>
-/// Is this aircraft locked into straight and level flight?
-/// The locomotor asks this so that it will not turn the aircraft while it is committed
-/// to an attack run.
-/// </summary>
-/// <returns>Returns with true if the aircraft must hold its present heading.</returns>
 LONG AircraftClass::Is_Locked(void)
 {
 	return(IsLockedStraight);
 }
 
 
-/// <summary>
-/// Starts this aircraft on its assigned mission.
-/// The aircraft is released from any straight and level flight restriction before the
-/// normal commence processing takes over.
-/// </summary>
-/// <returns>bool; Was the mission commenced?</returns>
 bool AircraftClass::Commence(void)
 {
 	IsLockedStraight = false;
@@ -3984,12 +3833,6 @@ bool AircraftClass::Commence(void)
 }
 
 
-/// <summary>
-/// Should this aircraft be quietly removed once it leaves the map?
-/// A loaner, or an aircraft belonging to a team that is on its way off the map, has no
-/// further business in the scenario and is deleted rather than left to fly forever.
-/// </summary>
-/// <returns>bool; Should this aircraft be deleted when it flies off the map?</returns>
 bool AircraftClass::Should_Delete_Off_Map(void)
 {
 	if (TarCom == NULL && IsLocked) {
@@ -4001,20 +3844,12 @@ bool AircraftClass::Should_Delete_Off_Map(void)
 }
 
 
-/// <summary>
-/// Aircraft spend ammunition at the start of each salvo.
-/// </summary>
+// Start_Salvo already takes one round for the whole salvo.
 void AircraftClass::Reduce_Ammunition(void)
 {
 }
 
 
-/// <summary>
-/// Is this aircraft to be treated as a ground vehicle?
-/// An aircraft sitting on the ground occupies its cell and is handled like any other
-/// vehicle by the code that asks this question.
-/// </summary>
-/// <returns>bool; Should this aircraft be considered a vehicle?</returns>
 bool AircraftClass::Considered_Vehicle(void) const
 {
 	return(On_Ground());
@@ -4022,13 +3857,8 @@ bool AircraftClass::Considered_Vehicle(void) const
 
 
 /// <summary>
-/// Sends this aircraft plummeting out of the sky.
-/// This routine is used when an airborne aircraft is destroyed. Rather than simply
-/// vanishing, the aircraft is stunned and set rocking so that it tumbles to the ground.
-/// The kill is credited, any attached trigger is sprung, and the cargo dies with it.
+/// Shoots down an aircraft in the air. On the ground, this does nothing and returns false.
 /// </summary>
-/// <param name="source">The object responsible for the kill. This may be NULL.</param>
-/// <returns>bool; Was the aircraft sent into a crash?</returns>
 bool AircraftClass::Crash(TechnoClass * source)
 {
 	if (HeightAGL > 0) {
@@ -4072,10 +3902,6 @@ bool AircraftClass::Crash(TechnoClass * source)
 }
 
 
-/// <summary>
-/// Fetches the run time type of this object.
-/// </summary>
-/// <returns>Returns with RTTI_AIRCRAFT.</returns>
 RTTIType AircraftClass::Fetch_RTTI(void) const
 {
 	return(RTTI_AIRCRAFT);
@@ -4088,22 +3914,12 @@ ClassID AircraftClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Fetches the descriptive name of this aircraft.
-/// </summary>
-/// <returns>Returns with a pointer to the name given to this aircraft's type.</returns>
 char const * AircraftClass::Full_Name(void) const
 {
 	return(Class->GivenName);
 }
 
 
-/// <summary>
-/// Fetches the direction that this aircraft's weapon is pointing.
-/// An aircraft carries its weapon on the secondary facing, so this is what the targeting
-/// and rendering code is told when it asks about the turret.
-/// </summary>
-/// <returns>Returns with the current turret facing.</returns>
 DirType AircraftClass::Turret_Facing(void) const
 {
 	return(SecondaryFacing.Current());
@@ -4142,9 +3958,7 @@ int AircraftClass::Calculate_Salvo_Shots(void)
 }
 
 
-/// <summary>
-/// An aircraft can finish its last salvo after its ammunition count reaches zero.
-/// </summary>
+// The round is already gone at the start of the last salvo, but the aircraft still has to fire it.
 bool AircraftClass::Has_Ammo_Remaining(void) const
 {
 	return(BASECLASS::Has_Ammo_Remaining() || SalvoShotsRemaining > 0);
@@ -4191,12 +4005,6 @@ void AircraftClass::Assign_Target(AbstractClass * target)
 }
 
 
-/// <summary>
-/// Can this aircraft deploy?
-/// This routine is consulted before a deploy order is accepted.
-/// Accepts aircraft with something aboard, unless they are landed on top of a building.
-/// </summary>
-/// <returns>bool; Can this aircraft deploy now?</returns>
 bool AircraftClass::Can_Deploy_Now(void) const
 {
 	if (!BASECLASS::Can_Deploy_Now()) {

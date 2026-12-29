@@ -52,9 +52,6 @@ extern	void (*Misc_Focus_Restore_Function)(void);
 extern	void (*Audio_Focus_Loss_Function)(void);
 
 
-/*
- * The size of the frame the game renders into, which video.cpp owns.
- */
 extern int VideoModeWidth;
 extern int VideoModeHeight;
 

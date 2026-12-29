@@ -46,13 +46,6 @@
 #include "ui/screens/gameopt/uigameopt.h"
 
 
-/// <summary>
-/// Displays the in game options dialog.
-/// This routine is used by the special dialog handler when the player calls up the options
-/// screen. Which dialog appears depends on the kind of game in progress. Game input stays
-/// locked out for as long as the dialog is up, and if the player asked for the mission
-/// briefing it is restated on the way out.
-/// </summary>
 void Game_Options_Dialog(void)
 {
 	IgnoreInput = true;
@@ -82,6 +75,7 @@ void Game_Options_Dialog(void)
 	IgnoreInput = Scen->IsInputLocked;
 
 	if (choice == UI_GAME_OPTIONS_LOAD) {
+		// Match the mouse pointer to the game that was loaded.
 		if (MouseCursor->Is_Hidden() == false && Scen->IsInputLocked == 1) {
 			Hide_Mouse();
 		} else if (MouseCursor->Is_Hidden() == true && Scen->IsInputLocked == 0) {
@@ -105,13 +99,6 @@ int Network_Quality_Text_ID(NetTiming::ConnectionQuality quality)
 }
 
 
-/// <summary>
-/// Displays the abort mission dialog and waits for an answer.
-/// This routine is used by the special dialog handler when the player asks to abandon or
-/// surrender the mission. It does not return until the player has settled on one of the
-/// choices offered.
-/// </summary>
-/// <returns>What the player chose.</returns>
 UIAbortChoice Abort_Dialog(void)
 {
 	return(UI_Abort_Dialog());

@@ -36,6 +36,7 @@ How to write it:
 - "Also" only adds another fact. "The current song uses the new setting", not "also for the song that is playing".
 - Read the comment aloud. If you wouldn't say it like that to a colleague, rewrite it.
 - Most comments have 5 to 15 words. One sentence is usually enough. Say what happens before you say why. Write two short sentences instead of joining them with a semicolon.
+- Align comments at the end of neighboring lines with tabs.
 - Use `//` everywhere, including at the end of a line. Keep one-line comments on one line and break longer ones at about 100 columns (a tab is 4).
 - Use `///` only for the XML banner of a function, in the `.cpp` file.
 
@@ -104,6 +105,8 @@ If you find a bug, report it instead of describing it in a comment.
 
 ### Westwood's comments
 
-Don't change Westwood's own comments, not even a typo or a line break. They will be replaced by a more exact version later. They are the function banners, the blocks whose lines start with `**`, and most `//` lines of the first commit, `dbfbfbfaa`. Ours are the `///` lines, the blocks whose lines start with a single `*` (but not in `vqalib/` and `lzo*`), and every comment that isn't in the first commit. If a comment of theirs is wrong, add a `//` line below it. Otherwise add nothing to them.
+Don't change Westwood's own comments, not even a typo or a line break. They will be replaced by a more exact version later. If one of them is wrong, add a `//` line below it. Otherwise add nothing to them.
+
+All comments in `/* */` are theirs, including the function banners. Ours use `//` or are XML banners with `///`. Some of the `//` lines are theirs too: if you aren't sure, search for the text in the source that Westwood released, such as Red Alert.
 
 When you add an entry to one of their lists, such as an enum, add your comment to it the way they did, with `//`.

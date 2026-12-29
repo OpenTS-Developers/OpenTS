@@ -82,10 +82,6 @@ TabClass::TabClass(void) :
 }
 
 
-/// <summary>
-/// Lists the members the tab bar holds.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void TabClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -93,9 +89,7 @@ void TabClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(Credits);
 	stream.Serialize(FlasherTimer);
 
-	// IsToRedraw -- a redraw flag; the load asks for a complete draw anyway.
 	stream.Serialize(MoneyFlashTimer);
-	// TabShape -- artwork fetched by One_Time.
 }
 
 
@@ -161,16 +155,11 @@ void TabClass::Draw_It(bool complete)
 }
 
 
-/// <summary>
-/// Draws the tab backdrop for the credits and the mission timer.
-/// This routine lays down the sidebar tab imagery that the credits readout is printed
-/// over, and prints the mission timer alongside it whenever a timer is running. The
-/// credit display calls this before it prints the new money value.
-/// </summary>
 void TabClass::Draw_Credits_Tab(void)
 {
 	Draw_Shape(*SidebarSurface, *SidebarDrawer, TabShape, 2, Point2D(0, 0), SidebarSurface->Get_Rect());
 
+	// Draw the mission timer.
 	if (Scen->MissionTimer.Is_Active()) {
 		int tab_width = TabShape != NULL ? TabShape->Get_Width() : 0;
 		bool light = ((int)Scen->MissionTimer < TICKS_PER_MINUTE * Rule->TimerWarning) || Map.FlasherTimer > 0;
@@ -199,13 +188,6 @@ void TabClass::Draw_Credits_Tab(void)
 }
 
 
-/// <summary>
-/// Draws the specified tab in its highlighted state.
-/// This routine is used to give the player some feedback while a tab is being pressed.
-/// The tab imagery and its label are redrawn in the highlight style.
-/// </summary>
-/// <param name="tab">The tab to highlight; zero for the controls tab, non-zero for the
-/// sidebar tab.</param>
 void TabClass::Hilite_Tab(int tab)
 {
 	int xpos = 0;
@@ -344,11 +326,6 @@ void TabClass::One_Time(void)
 }
 
 
-/// <summary>
-/// Initializes the tab bar for the player's house.
-/// This routine is called once the player's house has been established. It fetches the
-/// tab artwork and resets the credits readout so that it will tick up from nothing.
-/// </summary>
 void TabClass::Init_For_House(void)
 {
 	BASECLASS::Init_For_House();
@@ -357,12 +334,6 @@ void TabClass::Init_For_House(void)
 }
 
 
-/// <summary>
-/// Flashes the credits readout to catch the player's eye.
-/// This routine is used when something has happened that the player really ought to
-/// notice about the state of his funds, such as running short of cash. The tab bar is
-/// flagged for redraw and the money display pulses for a moment before settling down.
-/// </summary>
 void TabClass::Flash_Money(void)
 {
 	IsToRedraw = true;

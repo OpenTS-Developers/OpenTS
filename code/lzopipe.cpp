@@ -165,8 +165,6 @@ int LZOPipe::Put(void const * source, int slen)
 					memmove(&BlockHeader, Buffer, sizeof(BlockHeader));
 					Counter = 0;
 
-					// A count off the stream that no compressor could have written would run
-					// past the buffer as the block accumulated.
 					if (BlockHeader.CompCount > (unsigned)(BlockSize + SafetyMargin)) {
 						IsBroken = true;
 						break;
@@ -191,9 +189,6 @@ int LZOPipe::Put(void const * source, int slen)
 				**	through the pipe.
 				*/
 				if (Counter == BlockHeader.CompCount) {
-					// The block header was read from the stream, so its counts are only a
-					// claim; a block that does not expand to exactly what it promises is
-					// dropped rather than passed on.
 					lzo_uint length = BlockSize + SafetyMargin;
 					int const status = lzo1x_decompress_safe((unsigned char*)Buffer, BlockHeader.CompCount, (unsigned char*)Buffer2, &length, NULL);
 					if (status == LZO_E_OK && length == BlockHeader.UncompCount) {

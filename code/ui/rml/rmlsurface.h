@@ -9,7 +9,7 @@
 
 #pragma once
 
-// windowsx.h defines macros with the names of these RmlUi Element methods.
+// windowsx.h defines these as macros, but RmlUi has functions with the same names.
 #ifdef GetFirstChild
 #undef GetFirstChild
 #undef GetNextSibling
@@ -40,6 +40,7 @@ class UIRmlSurfaceElementClass : public Rml::Element
 
 		int Width;
 		int Height;
+		// The size of the scaled picture.
 		int DrawnWidth;
 		int DrawnHeight;
 		std::vector<std::uint8_t> Pixels;

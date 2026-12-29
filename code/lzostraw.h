@@ -55,7 +55,6 @@ class LZOStraw : public Straw
 
 		virtual int Get(void * source, int slen) override;
 
-		// Get's byte count is the same whether the stream ended or a block was rejected.
 		bool Is_Damaged(void) const { return(IsDamaged); }
 
 	private:
@@ -65,6 +64,7 @@ class LZOStraw : public Straw
 		*/
 		CompControl Control;
 
+		// The data ended too early or could not be decompressed.
 		bool IsDamaged;
 
 		/*
@@ -78,7 +78,6 @@ class LZOStraw : public Straw
 		char * Buffer;
 		char * Buffer2;
 
-		// The compressor's scratch dictionary, allocated only when this straw compresses.
 		char * Dictionary;
 
 		/*
@@ -86,8 +85,6 @@ class LZOStraw : public Straw
 		*/
 		int BlockSize;
 
-		// The headroom the working buffers carry beyond a block. It bounds what the
-		// decompressor may write, so a block claiming to expand past it is rejected.
 		int SafetyMargin;
 
 		/*

@@ -123,11 +123,6 @@ bool BaseNodeClass::operator > (BaseNodeClass const & )
 }
 
 
-/// <summary>
-/// Creates an empty base.
-/// This routine sets up a base that owns no nodes and belongs to no house. The scenario
-/// reader fills in the node list and the owner as the map is parsed.
-/// </summary>
 BaseClass::BaseClass(void) :
 	Nodes(),
 	PercentBuilt(0),
@@ -538,10 +533,6 @@ void BaseClass::Write_INI(CCINIClass & ini, char const * hname)
 	}
 }
 
-/// <summary>
-/// Reads the base back in from a save game.
-/// </summary>
-/// <returns>Returns with the result reported by the stream read.</returns>
 void BaseClass::Serialize(SaveStreamClass & stream)
 {
 	stream.Serialize(Nodes);
@@ -552,14 +543,9 @@ void BaseClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(BaseAreaRect);
 	stream.Serialize(LastBaseAreaRect);
 	stream.Serialize(House);
-	// INI_NAME -- a constant shared by every base rather than owned by one.
 }
 
 
-/// <summary>
-/// Adds the base to the running game state checksum.
-/// This routine is used by the multiplayer sync check.
-/// </summary>
 void BaseClass::Compute_CRC(CRCEngine & crc) const
 {
 	crc(Nodes.Count());

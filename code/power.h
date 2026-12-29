@@ -72,8 +72,8 @@ class PowerClass : public RadarClass
 			POWER_PIP_YELLOW=2,
 			POWER_PIP_RED=3,
 			POWER_PIP_WHITE=4,
-			POWER_FLASH_COUNT=10,			/// Number of flash toggles when the power level changes.
-			POWER_FLASH_RATE=3,				/// Delay between power bar flash toggles.
+			POWER_FLASH_COUNT=10,	// Number of flash toggles when the power level changes.
+			POWER_FLASH_RATE=3,		// Delay between power bar flash toggles.
 		};
 
 	private:
@@ -92,26 +92,14 @@ class PowerClass : public RadarClass
 		CDTimerClass<SystemTimerClass> FlashTimer;
 		int FlashCount;
 
-		/*
-		 * This is the delay before the next pip may be added to or taken from the power bar,
-		 * so that a change in the power level reads as an animation rather than a jump.
-		 */
 		CDTimerClass<SystemTimerClass> UpdateTimer;
 
-		/*
-		 * These are the number of pips of each color the power bar is currently showing. The
-		 * green band stands for the surplus power beyond the first hundred units, the yellow
-		 * band for that first hundred, and the red band for the power already being consumed.
-		 */
+		// Red is the power that is used, yellow the first 100 of the surplus, and green the rest.
 		int GreenPipCount;
 		int YellowPipCount;
 		int RedPipCount;
 
-		/*
-		 * If the power bar has not yet settled at the level it should be showing, then this
-		 * flag will be true. It keeps the bar stepping toward that level and holds the flash
-		 * off until the pips have stopped moving.
-		 */
+		// True while the bar is moving.
 		bool HasChanged;
 
 		int RecordedDrain;

@@ -77,7 +77,6 @@ class IndexClass
 		IndexClass(void);
 		~IndexClass(void);
 
-		// Copying would leave the archive pointer referring into another index's table.
 		IndexClass(IndexClass const &) = delete;
 		IndexClass & operator = (IndexClass const &) = delete;
 
@@ -125,7 +124,7 @@ class IndexClass
 		struct NodeElement {
 			NodeElement(void) {}		// Default constructor does nothing (by design).
 
-			INDEX ID;		// ID number.
+			INDEX ID;
 			T Data;			// Data element assigned to this ID number.
 
 			bool operator == (NodeElement const & rvalue) const {return(ID == rvalue.ID);}
@@ -187,7 +186,6 @@ class IndexClass
 		*/
 		NodeElement const * Search_For_Node(INDEX const & id) const;
 
-		// Put the table in ID order, which searching and position fetching both rely on.
 		void Sort_Table(void) const;
 };
 
@@ -433,11 +431,6 @@ T const & IndexClass<INDEX, T>::Fetch_By_Position(int pos) const
 }
 
 
-/// <summary>
-/// Fetches the identifier of the entry at the position specified.
-/// </summary>
-/// <remarks>Positions run in ID order, matching Fetch_By_Position, so the two may be
-/// paired to walk the index.</remarks>
 template<class INDEX, class T>
 INDEX IndexClass<INDEX, T>::Fetch_ID_By_Position(int pos) const
 {
@@ -601,15 +594,6 @@ bool IndexClass<INDEX, T>::Remove_Index(INDEX const & id)
 	**	Find the array index into the table that matches the specified id value.
 	*/
 #if 0
-	/*
-	int found_index = -1;
-	for (int index = 0; index < IndexCount; index++) {
-		if (IndexTable[index].ID == id) {
-			found_index = index;
-			break;
-		}
-	}
-	*/
 #else
 
 	/*
@@ -655,11 +639,6 @@ bool IndexClass<INDEX, T>::Remove_Index(INDEX const & id)
 }
 
 
-/// <summary>
-/// Puts the index table into ID order, if it is not in that order already.
-/// </summary>
-/// <remarks>Sorting only happens when a search or a position fetch needs it, so an index
-/// that is only being added to never pays for it.</remarks>
 template<class INDEX, class T>
 void IndexClass<INDEX, T>::Sort_Table(void) const
 {

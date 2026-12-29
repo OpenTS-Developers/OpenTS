@@ -32,7 +32,6 @@ static char const * const UI_DESYNC_LEFT_COLOR = "#c80000";
 
 namespace
 {
-
 class UIDesyncEngineServiceClass : public UIDesyncServiceClass
 {
 	public:
@@ -104,6 +103,10 @@ UIDesyncServiceClass & UI_Desync_Service(void)
 }
 
 
+/// <summary>
+/// Returns UI_DESYNC_NONE if the screen closed without a choice of this player. This happens
+/// when the host has decided, when this player becomes the host, or if the screen can't be opened.
+/// </summary>
 UIDesyncChoiceType UI_Desync_Dialog(void)
 {
 	UIDesyncPresenterClass presenter(UI_Desync_Service());

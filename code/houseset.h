@@ -18,9 +18,10 @@
 class HouseClass;
 
 
+// HouseSet has 64 bits, one for each house, so this can't be higher.
 constexpr int HOUSE_MAX = 64;
 
-// Only a HouseClass converts, so a country's heap index cannot pass for a house's.
+// A template, so that the number of a country can't be passed by mistake.
 template<std::same_as<HouseClass> H>
 int House_Slot(H const * house)
 {
@@ -29,15 +30,11 @@ int House_Slot(H const * house)
 }
 
 
-/// <summary>
-/// One bit per house.
-/// </summary>
 class HouseSet
 {
 	public:
 		constexpr HouseSet(void) : Bits(0) {}
 
-		// A NULL house is in no set.
 		template<std::same_as<HouseClass> H>
 		bool operator[](H const * house) const {return(house != nullptr && (Bits & Bit(house)) != 0);}
 
@@ -59,7 +56,6 @@ class HouseSet
 		bool operator==(HouseSet other) const {return(Bits == other.Bits);}
 		bool operator!=(HouseSet other) const {return(Bits != other.Bits);}
 
-		// For debug output only.
 		std::uint64_t Raw(void) const {return(Bits);}
 
 		template<typename C>
@@ -85,9 +81,6 @@ class HouseSet
 };
 
 
-/// <summary>
-/// One value per house.
-/// </summary>
 template<typename T>
 class HouseArray
 {
@@ -113,7 +106,6 @@ class HouseArray
 			}
 		}
 
-		// Writes only the non-default slots, since most houses hold nothing in most cells.
 		template<typename S>
 		void Serialize(S & stream)
 		{

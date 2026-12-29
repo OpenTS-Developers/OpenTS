@@ -140,15 +140,6 @@ BulletClass::BulletClass(void) :
 }
 
 
-/// <summary>
-/// Fills in the firing data for a newly created projectile.
-/// This routine is used by Create_Bullet to tell the projectile everything it must know
-/// about the shot -- what it is, what it was aimed at, and who is to be credited for the
-/// damage it causes.
-/// </summary>
-/// <param name="payback">The object that fired the shot. It receives credit for any kill.</param>
-/// <param name="strength">The damage the projectile will inflict when it detonates.</param>
-/// <param name="bright">Should the impact throw off a lighting flash?</param>
 void BulletClass::Set_Bullet_Data(BulletTypeClass const *type, AbstractClass *target, TechnoClass *payback, int strength, WarheadTypeClass const *warhead, int max_speed, int range, bool bright)
 {
 	Class = (BulletTypeClass *)type;
@@ -319,11 +310,6 @@ bool BulletClass::Mark(MarkType mark)
  *=============================================================================================*/
 void BulletClass::AI(void)
 {
-	/*
-	 * This is how many frames the closure detector spends warming up, and also
-	 * the closure value beneath which a homing projectile is judged to have
-	 * stopped gaining on its target.
-	 */
 	static const int _limit = 4 * TICKS_PER_SECOND;
 
 	Coord	coord;
@@ -341,18 +327,11 @@ void BulletClass::AI(void)
 	bool collided = false;
 	bool forced = false;			// Forced explosion.
 
-	/*
-	 * A dropping projectile that has finished its fall has arrived and must
-	 * detonate.
-	 */
 	if (Class->IsDropping && !IsFalling) {
 		forced = true;
 	}
 
-	/*
-	 * Projectiles that carry an animation cycle through their frames here,
-	 * looping back to the start of the sequence when the end is passed.
-	 */
+	// Advance the animation.
 	if (Class->AnimLow || Class->AnimHigh) {
 		AnimRate--;
 		if (AnimRate == 0) {
@@ -370,10 +349,6 @@ void BulletClass::AI(void)
 	*/
 	coord = PositionCoord;
 
-	/*
-	 * Projectiles that leave a trail behind them drop one puff of it every
-	 * third frame.
-	 */
 	if (Class->Trailer != NULL) {
 		if (!(Frame % 3)) {
 			new AnimClass(Class->Trailer, coord, 1, 1);
@@ -382,20 +357,11 @@ void BulletClass::AI(void)
 
 	ImpactType impact = IMPACT_NONE;
 
-	/*
-	 * There are two flight models. A projectile that has a rate of turn is
-	 * flown by the missile autopilot, which steers it toward its target and
-	 * over any terrain in the way. Everything else merely follows the arc it
-	 * was launched along and bounces off whatever it lands on.
-	 */
+	// Homing projectiles.
 	if (Class->ROT > 0) {
 		double speed = Velocity.Speed();
 		int max_speed = MaxSpeed;
 
-		/*
-		 * The projectile stays in its launch phase until it has worked up to
-		 * cruising speed. A fast projectile is given no launch phase at all.
-		 */
 		if (MaxSpeed >= 40 || speed + 0.5 >= max_speed) {
 			IsLaunching = false;
 		}
@@ -411,10 +377,6 @@ void BulletClass::AI(void)
 			acceleration = (Frame % 2 == 0) ? 1 : 0;
 		}
 
-		/*
-		 * Work the projectile's speed toward its maximum, accelerating while it
-		 * is flying too slowly and coasting down while it is flying too fast.
-		 */
 		if (speed < max_speed) {
 			speed += acceleration;
 			if (speed >= max_speed) {
@@ -431,42 +393,24 @@ void BulletClass::AI(void)
 
 		TVelocity3D<double> velocity = Velocity;
 
-		/*
-		 * Fetch the point to home on. An object is aimed at through its target
-		 * coordinate so that the projectile strikes the body of the victim
-		 * rather than the ground it happens to be standing on.
-		 */
 		Coord target_coord = TarCom != NULL ? TarCom->As_Coord() : COORD_NONE;
 		ObjectClass * target = dynamic_cast<ObjectClass *>(TarCom);
 		if (target != NULL) {
 			target_coord = target->Target_Coord();
 		}
 
-		/*
-		 * Swing the rate of turn above and below its nominal value over a
-		 * fifteen frame cycle. This is what gives a missile its weaving flight
-		 * path. The projectile's ID is mixed into the cycle so that missiles
-		 * fired together do not all weave in unison.
-		 */
 		double & rotvar = Rule->MissileROTVar;
+		// The turn rate rises and falls once per second. The ID makes each projectile do so at a
+		// different time.
 		double phase = ((Frame + Fetch_ID()) % TICKS_PER_SECOND) * (1.0 / TICKS_PER_SECOND);
 		int rot = (DetMath::sin(phase * DEG_TO_RAD(360)) * rotvar + (rotvar + 1)) * Class->ROT;
 
-		/*
-		 * Allow a sharper turn over the last cell of the approach so that the
-		 * projectile can still catch a target that dodges at the last moment.
-		 */
 		if (Center_Coord().Distance_To(target_coord) < CELL_LEPTON) {
 			rot *= 1.5;
 		}
 
 		Coord old_coord = coord;
 
-		/*
-		 * A projectile chasing an aircraft flies straight at its quarry rather
-		 * than hugging the terrain on the way, since there is no ground between
-		 * the two of them that needs clearing.
-		 */
 		if (TarCom != NULL && TarCom->RTTI == RTTI_AIRCRAFT) {
 			is_aircraft = true;
 		}
@@ -476,13 +420,6 @@ void BulletClass::AI(void)
 		TVelocity3D<double> new_velocity = velocity;
 		Velocity = new_velocity;
 
-		/*
-		 * The projectile has arrived once it is within half a frame's travel of
-		 * its target or it has flown into the ground. One that arrives while
-		 * still airborne is snapped onto the target first so that the explosion
-		 * is seen on the victim. An airburst projectile is left where it is,
-		 * since it is meant to go off overhead.
-		 */
 		double half_speed = Velocity.Speed() * 0.5;
 		if (distance <= half_speed || HeightAGL <= 0) {
 			forced = true;
@@ -492,15 +429,8 @@ void BulletClass::AI(void)
 			}
 		}
 
-		/*
-		 * Keep a smoothed measure of how quickly the projectile is gaining on
-		 * its target. The first sixty frames are merely accumulated; after that
-		 * the measure decays toward the closure of the moment. Should it fall
-		 * away to nearly nothing, then the projectile is circling its target
-		 * instead of closing on it and is forced to detonate rather than fly
-		 * forever. Airburst and very high projectiles are exempt, since they
-		 * come down on their targets from above.
-		 */
+		// Add up how many leptons the projectile came closer. If this is less than about 1 lepton
+		// per frame over 4 seconds, it explodes.
 		int delta = ::Distance(old_coord, target_coord) - ::Distance(coord, target_coord);
 
 		if (!IsLaunching) {
@@ -518,10 +448,7 @@ void BulletClass::AI(void)
 			}
 		}
 
-		/*
-		 * A projectile that crossed the plane of a bridge deck during this step,
-		 * from either side, strikes the bridge instead of passing through it.
-		 */
+		// Explode at a bridge that the projectile passes through from above or below.
 		if (impact == IMPACT_NONE && (cellptr->IsUnderBridge || Map[old_coord].IsUnderBridge)) {
 			int bridge_height = Map.Get_Height_GL(coord) + BRIDGE_LEPTON_HEIGHT;
 			if (coord.Z > bridge_height && old_coord.Z < bridge_height || coord.Z < bridge_height && old_coord.Z > bridge_height) {
@@ -531,19 +458,11 @@ void BulletClass::AI(void)
 			}
 		}
 	} else {
-		/*
-		 * The position local briefly holds the current velocity: it seeds the
-		 * two velocity locals and the slow-speed check before being reused as
-		 * the floating point position for the flight step below.
-		 */
+		// All other projectiles fall and can bounce.
 		TVelocity3D<double> position = Velocity;
 		TVelocity3D<double> new_velocity = position;
 		TVelocity3D<double> velocity(position.X, position.Y, position.Z);
 
-		/*
-		 * A projectile that is barely moving at all has nothing left to do but
-		 * land.
-		 */
 		if (position.Speed() < 8) {
 			impact = IMPACT_NORMAL;
 		}
@@ -551,10 +470,6 @@ void BulletClass::AI(void)
 		position.Y = coord.Y;
 		position.Z = coord.Z;
 
-		/*
-		 * Floating projectiles fall at half gravity, which is what gives them
-		 * their lazy drifting arc.
-		 */
 		double gravity = Rule->Gravity;
 		if (Class->IsFloater) {
 			gravity = Get_Floater_Gravity();
@@ -563,10 +478,6 @@ void BulletClass::AI(void)
 		TechnoClass * payback = Payback;
 		double elasticity = Class->Elasticity;
 
-		/*
-		 * Pull the projectile down by gravity and then step it forward along
-		 * its arc.
-		 */
 		velocity.Z -= gravity;
 
 		Coord old_coord(position.X, position.Y, position.Z);
@@ -578,10 +489,6 @@ void BulletClass::AI(void)
 
 		CellClass * cellptr = &Map[new_coord];
 
-		/*
-		 * See if the arc carried the projectile through the deck of a bridge,
-		 * either dropping onto it from above or rising into it from below.
-		 */
 		bool fell_through_bridge = false;
 		bool rose_through_bridge = false;
 		if (cellptr->IsUnderBridge || Map[old_coord].IsUnderBridge) {
@@ -594,19 +501,15 @@ void BulletClass::AI(void)
 			}
 		}
 
-		/*
-		 * Otherwise see if the projectile ran into a wall or a building on the
-		 * way. The firer's own building, a dormant laser fence, a vehicle that
-		 * happens to be deployed, and anything belonging to an ally are all
-		 * passed through harmlessly.
-		 */
 		bool hit_obstacle = false;
 		if (!fell_through_bridge && !rose_through_bridge) {
+			// Buildings and walls block projectiles up to 150 leptons above the ground.
 			if (position.Z >= height && position.Z - 150 < height) {
 				BuildingClass * building = cellptr->Cell_Building();
 				if (building != NULL || cellptr->Has_Wall_Or_Gate()) {
 					hit_obstacle = true;
 					if (building != NULL) {
+						// Frames from 8 on are those of a laser fence that is switched off.
 						if (building == payback || building->Class->IsLaserFence && building->LaserFenceFrame >= 8) {
 							hit_obstacle = false;
 						}
@@ -621,10 +524,6 @@ void BulletClass::AI(void)
 			}
 		}
 
-		/*
-		 * The projectile bounces unless it is still clear of the ground and has
-		 * struck nothing along the way.
-		 */
 		bool do_bounce = true;
 		if (position.Z >= height) {
 			if (!fell_through_bridge && !rose_through_bridge && !hit_obstacle) {
@@ -633,11 +532,6 @@ void BulletClass::AI(void)
 		}
 
 		if (do_bounce) {
-			/*
-			 * Bring the projectile back to the surface it struck -- the deck it
-			 * dropped onto, the underside of the deck it rose into, or the
-			 * ground itself.
-			 */
 			if (fell_through_bridge) {
 				position.Z = bridge_height;
 			} else if (rose_through_bridge) {
@@ -650,12 +544,8 @@ void BulletClass::AI(void)
 				}
 			}
 
-			/*
-			 * Bounce the projectile off that surface. Its velocity is rotated
-			 * into the frame of reference of the ground slope, damped by the
-			 * projectile's elasticity, reflected in Z, and then rotated back
-			 * out again.
-			 */
+			// Reflect the velocity on the slope of the ground. The matrix has the Y axis in the
+			// other direction.
 			Matrix3D slope_matrix = Get_Slope_Matrix(TacticalMap->Get_Cell_Ramp(new_coord));
 			Matrix3D slope_matrix_inv = Matrix3D::Orthogonal_Inverse(slope_matrix);
 			Vector3 vec(velocity.X, -velocity.Y, velocity.Z);
@@ -667,35 +557,20 @@ void BulletClass::AI(void)
 			velocity.Y = -vec.Y;
 			velocity.Z = vec.Z;
 
-			/*
-			 * See who is standing in the cell the projectile is bouncing out
-			 * of, taking care to look on top of a bridge rather than beneath it
-			 * when the projectile is riding above the deck. Neither the firer
-			 * nor an ally of the firer counts as a victim.
-			 */
 			bool on_bridge = Map[coord].IsUnderBridge && Map.Get_Height_GL(coord) + BRIDGE_LEPTON_HEIGHT <= position.Z;
 			TechnoClass * techno = Map[coord].Cell_Techno(Point2D(0, 0), on_bridge);
 			if (Payback != NULL && coord.As_Cell() == Payback->Center_Coord().As_Cell() || techno != NULL && Payback != NULL && Payback->House->Is_Ally(techno)) {
 				techno = NULL;
 			}
 
-			/*
-			 * Only a bouncy projectile survives the impact, and even then only
-			 * if it did not come down on top of somebody.
-			 */
 			if (!Class->IsBouncy || techno != NULL && (Payback == NULL || techno != Payback)) {
 				impact = IMPACT_NORMAL;
 				forced = true;
 				collided = true;
 			}
 
-			/// This test can never pass -- the check above already forces a
-			/// non-bouncy projectile to explode.
-
-			/*
-			 * A projectile aimed at a cell rather than at an object was to
-			 * detonate as soon as it landed in that cell.
-			 */
+			// Never true, because the check above has set forced for every projectile without
+			// IsBouncy.
 			if (!Class->IsBouncy && !forced) {
 				if (Is_Target_Cell(TarCom)) {
 					if (TarCom->Center_Coord().As_Cell() == coord.As_Cell()) {
@@ -706,10 +581,6 @@ void BulletClass::AI(void)
 				}
 			}
 
-			/*
-			 * A projectile is allowed only so many bounces before it is forced
-			 * to detonate wherever it happens to have landed.
-			 */
 			BounceCount++;
 			if (!forced && BounceCount >= 3) {
 				impact = IMPACT_NORMAL;
@@ -721,12 +592,8 @@ void BulletClass::AI(void)
 		coord.Y = (int)position.Y;
 		coord.Z = (int)position.Z;
 
-		/*
-		 * A projectile that is still flying detonates anyway if it passed close
-		 * enough to somebody to count as a hit. The firer and its allies are
-		 * ignored.
-		 */
 		if (!forced) {
+			// Hit an enemy less than half a cell away.
 			TechnoClass * techno = Map[coord].Cell_Techno();
 			if (Payback == NULL || techno != Payback) {
 				if (techno != NULL && (Payback == NULL || !Payback->House->Is_Ally(techno))) {
@@ -739,10 +606,6 @@ void BulletClass::AI(void)
 			}
 		}
 
-		/*
-		 * A projectile that has flown off the edge of the world is left at its
-		 * last known position and vanishes.
-		 */
 		if (!Map.In_Radar(coord)) {
 			coord = PositionCoord;
 			forced = true;
@@ -753,10 +616,6 @@ void BulletClass::AI(void)
 		new_velocity.Y = velocity.Y;
 		Velocity = TVelocity3D<double>(new_velocity.X, new_velocity.Y, velocity.Z);
 
-		/*
-		 * A projectile that is barely moving and lying close to the ground has
-		 * finished bouncing and settles where it is.
-		 */
 		if (Velocity.Speed() < 10 && HeightAGL < 10) {
 			forced = true;
 			impact = IMPACT_NORMAL;
@@ -784,10 +643,6 @@ void BulletClass::AI(void)
 		case IMPACT_NORMAL: {
 			Mark();
 
-			/*
-			 * A fueled projectile carries only so much range with it. Once the
-			 * fuel is spent, it detonates wherever it happens to be.
-			 */
 			if (Class->IsFueled) {
 				Range -= coord.Distance_To(PositionCoord);
 				if (Range <= 0) {
@@ -796,11 +651,7 @@ void BulletClass::AI(void)
 			}
 			PositionCoord = coord;
 
-			/*
-			 * A projectile that flies into an active firestorm wall is consumed
-			 * by it. The wall lets its owner's own fire through, as it does any
-			 * projectile built to ignore firestorms.
-			 */
+			// Stop at the active firestorm wall of another player.
 			BuildingClass * building = Map[coord].Cell_Building();
 			if (building != NULL && building->Class->IsFirestormWall && building->House->FirestormDefenseActivated) {
 				if (Payback == NULL || building->House != Payback->House) {
@@ -837,14 +688,7 @@ void BulletClass::AI(void)
 				}
 
 			} else {
-				/*
-				 * Nudge the detonation onto the target itself when the
-				 * projectile went off close by, so that the explosion is seen
-				 * to strike the victim rather than the air alongside it. A
-				 * collision is judged three times as generously as a mere fuse
-				 * expiry, and an airburst projectile is always left where it
-				 * went off.
-				 */
+				// If the target is close enough, move the explosion there.
 				if (TarCom != NULL) {
 					if ((fuse == FUSE_EXPLODE_CLOSE || collided) && !Class->IsAirburst) {
 						Coord midpoint = coord;
@@ -1273,19 +1117,12 @@ void BulletClass::Bullet_Explodes(bool forced)
 }
 
 
-/// <summary>
-/// Performs the projectile's damage effect at the location specified.
-/// This routine applies whatever the warhead calls for -- an electromagnetic pulse, a
-/// tiberium web, or ordinary blast damage -- and then spawns the impact animation and any
-/// lighting flash. Cluster projectiles use this moment to choose their sub-targets and
-/// launch their bomblets.
-/// </summary>
-/// <param name="coord">The location that the projectile detonates at.</param>
 void BulletClass::Detonate(Coord const & coord)
 {
 	WarheadTypeClass * warhead = Warhead;
 
 	if (warhead->IsEMEffect) {
+		// For an EMP, the damage is the duration in frames and the spread is the radius in cells.
 		new EMPulseClass(coord.As_Cell(), Warhead->SpreadFactor, Strength, Payback);
 	}
 
@@ -1313,6 +1150,7 @@ void BulletClass::Detonate(Coord const & coord)
 						while (occupier != NULL) {
 							ObjectClass * next = occupier->Next;
 							if (occupier->IsActive && occupier->IsDown && occupier->Strength > 0) {
+								// InfantryClass::Take_Damage applies the web, even without damage.
 								int damage = 0;
 								occupier->Take_Damage(damage, 0, Warhead);
 							}
@@ -1374,6 +1212,7 @@ void BulletClass::Detonate(Coord const & coord)
 		}
 	}
 
+	// Split into more projectiles, with random targets nearby.
 	if (Class->IsSplits) {
 		DynamicVectorClass<AbstractClass *> targets;
 
@@ -1398,6 +1237,7 @@ void BulletClass::Detonate(Coord const & coord)
 			}
 		}
 
+		// Fill up the list with random cells.
 		while (targets.Count() < Class->Cluster) {
 			Cell newcell = split_cell;
 			newcell.X += Random_Pick(-3, 3);
@@ -1420,12 +1260,9 @@ void BulletClass::Detonate(Coord const & coord)
 			if (target != NULL) {
 				WeaponTypeClass * weapon = Class->AirburstWeapon;
 				const BulletTypeClass * btype = weapon->Bullet;
+				// The new projectiles do ten times the Damage of their weapon.
 				BulletClass * bullet = Create_Bullet(btype, target, Payback, weapon->Attack * 10, weapon->WarheadPtr, Class->IsSplits ? 50 : Velocity.Speed(), weapon->Range, false);
 				if (bullet != NULL) {
-					/*
-					 * Send the bomblet straight down (pitch DIR_S) with a dash of
-					 * random scatter in the heading.
-					 */
 					TVelocity3D<double> velocity(DirType((Dir256)Random_Pick(DIR_MIN, DIR_NE)), DirType(DIR_S), weapon->MaxSpeed);
 					bullet->Unlimbo(PositionCoord, velocity);
 				}
@@ -1435,10 +1272,6 @@ void BulletClass::Detonate(Coord const & coord)
 }
 
 
-/// <summary>
-/// Lists the members this projectile carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void BulletClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -1462,12 +1295,6 @@ void BulletClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Can this projectile steer toward its target?
-/// The flight logic calls this routine to decide whether the projectile should be turned
-/// toward its target each game frame or simply left to follow its launch trajectory.
-/// </summary>
-/// <returns>bool; Is this projectile a homing type?</returns>
 bool BulletClass::Is_Homing(void) const
 {
 	if (Class->ROT > 0) {
@@ -1477,15 +1304,6 @@ bool BulletClass::Is_Homing(void) const
 }
 
 
-/// <summary>
-/// Creates a projectile and fills in the data for the shot.
-/// The projectile is inert until it is unlimboed with a starting position and velocity.
-/// </summary>
-/// <param name="payback">The object that fired the shot. It receives credit for any kill.</param>
-/// <param name="strength">The damage the projectile will inflict when it detonates.</param>
-/// <param name="bright">Should the impact throw off a lighting flash?</param>
-/// <returns>Returns with a pointer to the projectile created, or NULL if one could not be
-/// made.</returns>
 BulletClass * Create_Bullet(BulletTypeClass const *type, AbstractClass *target, TechnoClass *payback, int strength, WarheadTypeClass const *warhead, int max_speed, int range, bool bright)
 {
 	BulletClass * bullet = new BulletClass;
@@ -1494,14 +1312,6 @@ BulletClass * Create_Bullet(BulletTypeClass const *type, AbstractClass *target, 
 }
 
 
-/// <summary>
-/// Draws the voxel model for this projectile.
-/// This routine poses every layer of the model, renders it through the voxel draw system,
-/// and then blits the result to the logical surface in the projectile's own color scheme.
-/// </summary>
-/// <param name="voxeldata">The voxel and motion libraries to draw the projectile with.</param>
-/// <param name="cliprect">The clipping rectangle to draw within.</param>
-/// <param name="frame">The motion library frame to pose the model with.</param>
 void BulletClass::Draw_Voxel(VoxelDataStruct const & voxeldata, Matrix3D const & transform, Point2D const & drawpoint, Rect const & cliprect, int frame, ShapeFlags_Type flags, int brightness) const
 {
 	VoxelLibrary * voxlib = voxeldata.VoxLib;
@@ -1512,7 +1322,6 @@ void BulletClass::Draw_Voxel(VoxelDataStruct const & voxeldata, Matrix3D const &
 
 	for (unsigned int i = 0; i < voxlib->Get_Layer_Count(); i++) {
 		Matrix3D matrix;
-		/// Without a motion library the matrix is left uninitialized and used as it stands.
 		if (motlib != NULL) {
 			Matrix3D hva_transform = motlib->Get_Layer_Matrix(i, frame);
 			matrix = transform * hva_transform;
@@ -1526,9 +1335,6 @@ void BulletClass::Draw_Voxel(VoxelDataStruct const & voxeldata, Matrix3D const &
 }
 
 
-/// <summary>
-/// Fetches the run time type of this object.
-/// </summary>
 RTTIType BulletClass::Fetch_RTTI(void) const
 {
 	return(RTTI_BULLET);
@@ -1541,11 +1347,6 @@ ClassID BulletClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Assigns a new target for this projectile.
-/// This routine is used when the launcher wants the projectile to chase something other than
-/// what it was originally fired at. Only homing projectiles will act on the change.
-/// </summary>
 void BulletClass::Assign_Target(AbstractClass * target)
 {
 	Sync_Record_Target(*this, target, (unsigned)(uintptr_t)_ReturnAddress());
@@ -1553,10 +1354,6 @@ void BulletClass::Assign_Target(AbstractClass * target)
 }
 
 
-/// <summary>
-/// Fetches the type class object for this projectile.
-/// </summary>
-/// <returns>Returns with a pointer to the bullet type this projectile was created from.</returns>
 ObjectTypeClass const * BulletClass::Class_Of(void) const
 {
 	return((ObjectTypeClass const *)Class);

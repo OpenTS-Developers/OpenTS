@@ -64,9 +64,6 @@
 #include "warhead.h"
 
 
-/// <summary>
-/// Releases shape data that this type loaded through the file layer.
-/// </summary>
 static void Free_Uncached_Shape(void const *& data)
 {
 	delete [] (char *)data;
@@ -173,11 +170,6 @@ AnimTypeClass::AnimTypeClass(char const *ininame) :
 }
 
 
-/// <summary>
-/// Destroys this animation type.
-/// Any artwork that was demand loaded is released and the type removes itself from the
-/// heaps that track it.
-/// </summary>
 AnimTypeClass::~AnimTypeClass(void)
 {
 	if (IsDemandLoad && ImageData) {
@@ -226,12 +218,6 @@ void AnimTypeClass::Init(TheaterType theater)
 }
 
 
-/// <summary>
-/// Loads the shape this type uses in the theater through the file layer when none is loaded,
-/// then sets Biggest from the shape. Leaves the image NULL and Biggest 0 when the file is
-/// missing.
-/// </summary>
-/// <param name="theater">The theater the shape is named for.</param>
 void AnimTypeClass::Load_Uncached_Image(TheaterType theater)
 {
 	if (ImageData == NULL) {
@@ -258,12 +244,6 @@ void AnimTypeClass::Uncached_Image_Name(char * fullname, TheaterType theater) co
 }
 
 
-/// <summary>
-/// Loads any theater specific artwork for this animation.
-/// This is the single animation counterpart of Init, used when an animation type comes
-/// into being after the theater has already been established.
-/// </summary>
-/// <param name="theater">The theater to align the animation artwork with.</param>
 void AnimTypeClass::Init_Theater(TheaterType theater)
 {
 	if (Debug_Map || theater != LastTheater) {
@@ -301,12 +281,6 @@ void const * AnimTypeClass::Find_Image(TheaterType theater) const
 }
 
 
-/// <summary>
-/// Loads the artwork for this animation and takes its measurements.
-/// This routine fetches the shape file appropriate for the theater specified and then
-/// notes the animation's largest frame.
-/// </summary>
-/// <param name="theater">The theater to align the animation artwork with.</param>
 void AnimTypeClass::Load_Image(TheaterType theater)
 {
 	if (!IsDemandLoad) {
@@ -356,15 +330,6 @@ char const * AnimTypeClass::Name_From(AnimType anim)
 }
 
 
-/// <summary>
-/// Converts an ASCII animation name into an animation type number.
-/// This is the counterpart of Name_From and is used when translating the rules and the
-/// scenario scripts into something the game can work with.
-/// </summary>
-/// <param name="name">The animation name to search for.</param>
-/// <returns>
-/// Returns with the matching animation type, or ANIM_NONE if the name is not recognized.
-/// </returns>
 AnimType AnimTypeClass::From_Name(char const * name)
 {
 	if (name != NULL) {
@@ -378,14 +343,6 @@ AnimType AnimTypeClass::From_Name(char const * name)
 }
 
 
-/// <summary>
-/// Fetches this animation type's settings from the rules.
-/// This routine gathers the animation's timing, artwork, sound and behavior settings from
-/// the rules and art databases. End and LoopEnd are kept as written; Sequence turns their
-/// 0 and -1 into counts from the art.
-/// </summary>
-/// <param name="ini">The rules database to read this animation's section from.</param>
-/// <returns>bool; Was the animation type's data read?</returns>
 bool AnimTypeClass::Read_INI(CCINIClass const & ini)
 {
 	if (!ini.Section_Present(IniName)) {
@@ -418,6 +375,7 @@ bool AnimTypeClass::Read_INI(CCINIClass const & ini)
 		IsReverse = ini.Get_Bool(Name(), "Reverse", IsReverse);
 		IsTiberiumChainReaction = ini.Get_Bool(Name(), "TiberiumChainReaction", IsTiberiumChainReaction);
 
+		// Rate is in frames per minute, Delay in game frames per frame.
 		int delay = ini.Get_Int(Name(), "Rate", -1);
 		if (delay != -1) {
 			Delay = (delay > 0) ? TICKS_PER_MINUTE / delay : 0;
@@ -442,7 +400,6 @@ bool AnimTypeClass::Read_INI(CCINIClass const & ini)
 		IsTiberium = ini.Get_Bool(Name(), "IsTiberium", IsTiberium);
 		YSortAdjust = ini.Get_Int(Name(), "YSortAdjust", YSortAdjust);
 
-		// The base class may have set a shape from the Image ID alone, which Load_Image replaces.
 		IsDemandLoad = ini.Get_Bool(Name(), "DemandLoad", IsDemandLoad);
 		if (IsDemandLoad) {
 			ImageData = NULL;
@@ -504,10 +461,6 @@ bool AnimTypeClass::Read_INI(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Re-attaches the artwork this animation type names, for the theater the scenario is
-/// being restored into.
-/// </summary>
 void AnimTypeClass::Post_Load(void)
 {
 	BASECLASS::Post_Load();
@@ -518,10 +471,6 @@ void AnimTypeClass::Post_Load(void)
 }
 
 
-/// <summary>
-/// Lists the members this animation type carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void AnimTypeClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -596,11 +545,6 @@ ClassID AnimTypeClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Fetches the stage numbers and rate settings this type plays with the art it has now. An End
-/// of 0 or -1 gives the frame count of that art, which is 0 without art, and a LoopEnd of 0 or
-/// -1 gives the resulting stage count. Any other value is used as set.
-/// </summary>
 AnimSequence AnimTypeClass::Sequence(void) const
 {
 	AnimSequence seq;
@@ -622,12 +566,6 @@ AnimSequence AnimTypeClass::Sequence(void) const
 }
 
 
-/// <summary>
-/// Submits this animation type to the game state checksum.
-/// This routine is used by the network sync check to prove that every machine in the game
-/// is playing by the same rules.
-/// </summary>
-/// <param name="crc">The checksum engine to submit this object's data to.</param>
 void AnimTypeClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -639,7 +577,6 @@ void AnimTypeClass::Compute_CRC(CRCEngine & crc) const
 	crc(LoopStart);
 	crc(LoopEnd);
 	crc(Stages);
-	// The counts the art gives decide how long an animation plays, so they are hashed like Biggest.
 	AnimSequence const seq = Sequence();
 	crc(seq.LoopEnd);
 	crc(seq.Stages);
@@ -688,25 +625,12 @@ void AnimTypeClass::Compute_CRC(CRCEngine & crc) const
 }
 
 
-/// <summary>
-/// Fetches the animation type of the name specified, creating it if need be.
-/// This routine is used while the rules are being processed, so that one section may refer
-/// to an animation whose own section has not been reached yet.
-/// </summary>
-/// <param name="name">The INI name of the animation type to find.</param>
-/// <returns>Returns with a pointer to the animation type that carries that name.</returns>
 AnimTypeClass * AnimTypeClass::Find_Or_Make(char const * name)
 {
 	return(TFind_Or_Make<AnimTypeClass>(name, AnimTypes));
 }
 
 
-/// <summary>
-/// Removes this animation type's references to the object specified.
-/// This routine is called when an object is about to leave the game, so that the animation
-/// will not chain to something that no longer exists.
-/// </summary>
-/// <param name="target">The object that is about to be removed from the game.</param>
 void AnimTypeClass::Detach(AbstractClass const * target, bool all)
 {
 	if (ChainTo == target) {

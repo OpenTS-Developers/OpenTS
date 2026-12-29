@@ -80,16 +80,12 @@ class WWKeyboardClass
 		*/
 		unsigned short Buffer[256];		// buffer which holds actual keypresses
 
-		// The character each queued entry typed, at the entry's position in Buffer, or 0.
-		char32_t Text[256];
+		char32_t Text[256];	// Character of the key in the same slot of Buffer, or 0.
 
-		// The queued key press that the next typed character belongs to, or -1.
-		int TextSlot;
+		int TextSlot;	// Slot of the key that waits for its character, or -1.
 
-		// Set while a held key repeats; the characters it repeats are not queued.
 		bool DropText;
 
-		// The entry the last Get returned, and the character it typed.
 		unsigned short FetchedKey;
 		char32_t FetchedText;
 
@@ -105,7 +101,7 @@ class WWKeyboardClass
 		bool Put_Mouse_Message(unsigned short vk_key, int x, int y, bool release = false);
 		bool Put_Text(char32_t code);
 		int Available_Buffer_Room(void) const;
-		int Noop(void) const; /// Empty routine added in a TS patch.
+		int Noop(void) const; // Empty routine added in a TS patch.
 
 		/*
 		**	These are the tracking pointers to maintain the
@@ -646,8 +642,7 @@ enum KeyNumType {
 	KN_Y = VK_Y,
 	KN_Z = VK_Z,
 
-	// A queue entry for typed text that no key press carries; no key has this code.
-	KN_TEXT = 0xFF,
+	KN_TEXT = 0xFF,	// A character without a key. Get it with To_ASCII.
 
 	KN_SHIFT_BIT = WWKEY_SHIFT_BIT,
 	KN_CTRL_BIT = WWKEY_CTRL_BIT,

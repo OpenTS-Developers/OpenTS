@@ -43,13 +43,6 @@ const char * LightBehaviorNames[LIGHT_BEHAVIOR_COUNT] =
 };
 
 
-/// <summary>
-/// Creates a spotlight for the specified object.
-/// The light joins the global light list and, when it has an owner, is given a sweep arc
-/// in front of that owner and set moving. Alternate lights start out sweeping the other
-/// way, so that a row of them does not swing in unison.
-/// </summary>
-/// <param name="owner">The object that this light is mounted upon. May be NULL.</param>
 BuildingLightClass::BuildingLightClass(TechnoClass * owner) :
 	BASECLASS(),
 	Speed(0),
@@ -72,10 +65,6 @@ BuildingLightClass::BuildingLightClass(TechnoClass * owner) :
 }
 
 
-/// <summary>
-/// Destroys the spotlight.
-/// The light is taken back out of the world and dropped from the global light list.
-/// </summary>
 BuildingLightClass::~BuildingLightClass(void)
 {
 	Limbo();
@@ -83,12 +72,6 @@ BuildingLightClass::~BuildingLightClass(void)
 }
 
 
-/// <summary>
-/// Draws the spotlight and the beam that casts it.
-/// This routine renders the pool of light on the ground and the two glowing edges that
-/// run back up to the caster. Nothing is drawn when the owning building is destroyed,
-/// unpowered, or hidden away under the fog of war.
-/// </summary>
 void BuildingLightClass::Draw_It(Point2D const & point, Rect const & cliprect) const
 {
 	if (!Behavior || Owner == NULL || Owner->RTTI != RTTI_BUILDING) return;
@@ -104,6 +87,7 @@ void BuildingLightClass::Draw_It(Point2D const & point, Rect const & cliprect) c
 	int stage = Sweep_Stage();
 
 	if (planar_dist > Rule->SpotlightLocationRadius && Behavior == LIGHT_BEHAVIOR_FOLLOW) {
+		// A radius from 80 to 89 selects a circle of fixed size.
 		int radius = stage + 80;
 		radius &= (radius <= 0) - 1;
 		if (radius >= 89) {
@@ -117,6 +101,7 @@ void BuildingLightClass::Draw_It(Point2D const & point, Rect const & cliprect) c
 	spotlight->Draw_It();
 	delete spotlight;
 
+	// Draw the two edges of the beam.
 	Coord here = PositionCoord;
 	Coord there = Owner->Center_Coord();
 
@@ -163,13 +148,6 @@ void BuildingLightClass::Draw_It(Point2D const & point, Rect const & cliprect) c
 }
 
 
-/// <summary>
-/// Handles the per frame logic for the spotlight.
-/// This routine walks the beam along according to the behavior it was given -- sweeping
-/// back and forth across its arc, circling its owner, or chasing a target -- and springs
-/// the owner's spotlight triggers whenever an enemy is caught in the light. A light
-/// whose owner has left the game deletes itself here.
-/// </summary>
 void BuildingLightClass::AI(void)
 {
 	if (Owner == NULL || !Owner->IsActive) {
@@ -248,6 +226,7 @@ void BuildingLightClass::AI(void)
 
 	BuildingClass * owner_building = (Owner->RTTI == RTTI_BUILDING) ? (BuildingClass *)Owner : NULL;
 
+	// Fire the triggers for enemies in the light.
 	if (Behavior == LIGHT_BEHAVIOR_SWEEP) {
 		if (owner_building != NULL && owner_building->IsActive && owner_building->Is_Powered_On() && owner_building->Tag != NULL) {
 			bool found = false;
@@ -286,10 +265,6 @@ ClassID BuildingLightClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Lists the members this spotlight carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void BuildingLightClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -305,33 +280,18 @@ void BuildingLightClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Fetches the object type that this light was created from.
-/// A spotlight is conjured up by the building that owns it rather than built from any
-/// object type, so there is nothing to hand back.
-/// </summary>
-/// <returns>Returns with a pointer to the object type, which is always NULL.</returns>
 ObjectTypeClass const * BuildingLightClass::Class_Of(void) const
 {
 	return(NULL);
 }
 
 
-/// <summary>
-/// Fetches the display layer that this light belongs to.
-/// </summary>
-/// <returns>Returns with the layer that the light should be rendered in.</returns>
 LayerType BuildingLightClass::In_Which_Layer(void) const
 {
 	return(LAYER_AIR);
 }
 
 
-/// <summary>
-/// Removes any reference this light holds to the specified object.
-/// This routine is called when an object is about to leave the game, so that the light
-/// does not go on tracking, or claiming to be owned by, something that no longer exists.
-/// </summary>
 void BuildingLightClass::Detach(AbstractClass const * target, bool all)
 {
 	BASECLASS::Detach(target, all);
@@ -344,12 +304,6 @@ void BuildingLightClass::Detach(AbstractClass const * target, bool all)
 }
 
 
-/// <summary>
-/// Sets up the arc that the spotlight will sweep through.
-/// The pivot and target points are taken from the owner's facing, so the beam swings
-/// out in front of whatever building the light is mounted on.
-/// </summary>
-/// <param name="owner">The object that this light is mounted upon.</param>
 void BuildingLightClass::Init_Rotation_Arc(TechnoClass * owner)
 {
 	Coord target = Move_Coord(owner->PositionCoord, owner->PrimaryFacing.Current(), Rule->SpotlightLocationRadius);
@@ -362,9 +316,7 @@ void BuildingLightClass::Init_Rotation_Arc(TechnoClass * owner)
 
 
 /// <summary>
-/// Sets the manner in which the spotlight moves.
-/// This routine restarts the beam's travel and, when the light is told to follow, picks
-/// out the nearest enemy in the neighborhood for it to track.
+/// With LIGHT_BEHAVIOR_FOLLOW, the light follows the closest enemy next to it.
 /// </summary>
 void BuildingLightClass::Set_Behavior_Type(LightBehaviorType type)
 {
@@ -403,17 +355,9 @@ void BuildingLightClass::Set_Behavior_Type(LightBehaviorType type)
 }
 
 
-/// <summary>
-/// Fetches the radius within which the spotlight notices an enemy.
-/// The radius grows as the beam sweeps further out, so a light reaching for the far end
-/// of its arc will catch an intruder that one pointing at its own feet would miss.
-/// </summary>
-/// <returns>Returns with the radius to scan when looking for enemies.</returns>
 int BuildingLightClass::Detection_Radius(void) const
 {
-	/// Not 112.0 / 15.0 -- that quotient is one ULP higher, and the difference is
-	/// visible here because the radius truncates: stages 15 and 30 would give 112
-	/// and 224 where the game gives 111 and 223.
+	// Don't write 112.0 / 15.0. That is slightly larger and changes the radius for some stages.
 	static const double _scale = 7.466666666666666;
 	int radius = Sweep_Stage() * _scale;
 	radius += Rule->SpotlightRadius;
@@ -422,12 +366,8 @@ int BuildingLightClass::Detection_Radius(void) const
 
 
 /// <summary>
-/// Fetches how far out from its owner the beam has swung.
-/// The stage rises as the light travels away from the building it is mounted on, and
-/// it is used to scale the beam's radius, its brightness, and how far it can see.
+/// From 0 at SpotlightLocationRadius to 10 at SpotlightMovementRadius.
 /// </summary>
-/// <returns>Returns with the sweep stage, which is zero while the beam is still close
-/// to home.</returns>
 int BuildingLightClass::Sweep_Stage(void) const
 {
 	int dist = Center_Coord().Distance_To(Owner->Center_Coord());
@@ -439,11 +379,6 @@ int BuildingLightClass::Sweep_Stage(void) const
 }
 
 
-/// <summary>
-/// Adds the state of this spotlight to the running game checksum.
-/// This routine is used by the multiplayer sync checking code to prove that every
-/// machine agrees about where this light is pointing and who it is watching.
-/// </summary>
 void BuildingLightClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -466,12 +401,6 @@ void BuildingLightClass::Compute_CRC(CRCEngine & crc) const
 }
 
 
-/// <summary>
-/// Removes the spotlight from the game world.
-/// This routine will limbo the light and pull it back out of the logic list so that it
-/// stops being processed.
-/// </summary>
-/// <returns>bool; Was the light removed from the world?</returns>
 bool BuildingLightClass::Limbo(void)
 {
 	if (BASECLASS::Limbo()) {
@@ -482,12 +411,6 @@ bool BuildingLightClass::Limbo(void)
 }
 
 
-/// <summary>
-/// Places the spotlight into the game world.
-/// This routine will unlimbo the light and submit it to the logic list so that it
-/// begins receiving its per frame processing.
-/// </summary>
-/// <returns>bool; Was the light placed into the world?</returns>
 bool BuildingLightClass::Unlimbo(Coord const & coord, Dir256 dir)
 {
 	if (BASECLASS::Unlimbo(coord, dir)) {

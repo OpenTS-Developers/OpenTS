@@ -14,9 +14,6 @@
 #include <limits>
 
 
-// Engine code calls these instead of the <cmath> functions of the same name. They return the
-// same bits on Win32 and x64, where the C runtimes round some sin, cos and atan2 results
-// differently and a match between the two builds goes out of sync.
 extern "C" {
 	double musl_sin(double);
 	double musl_cos(double);
@@ -30,10 +27,11 @@ extern "C" {
 }
 
 
+// Use these functions for everything that affects the game. The ones of the C library can return
+// slightly different results in 32-bit and 64-bit builds.
 namespace DetMath
 {
-	// Every NaN result becomes the same quiet NaN, because the Win32 and x64 builds of musl
-	// pick a different NaN when both arguments are NaN.
+	// Every NaN gets the same bits.
 	inline double Fixed_NaN(double x) { return(x == x ? x : std::numeric_limits<double>::quiet_NaN()); }
 
 	inline double sin(double x) { return(Fixed_NaN(musl_sin(x))); }
@@ -46,8 +44,6 @@ namespace DetMath
 	inline double pow(double x, double y) { return(Fixed_NaN(musl_pow(x, y))); }
 	inline double log(double x) { return(Fixed_NaN(musl_log(x))); }
 
-	// Float arguments pick these, as they pick the float overloads of <cmath>. They round the
-	// double result, because musl's float functions gave different results on Win32 and x64.
 	inline float sin(float x) { return(float(sin(double(x)))); }
 	inline float cos(float x) { return(float(cos(double(x)))); }
 	inline float tan(float x) { return(float(tan(double(x)))); }
@@ -61,7 +57,6 @@ namespace DetMath
 	inline float cosf(float x) { return(cos(x)); }
 	inline float atan2f(float y, float x) { return(atan2(y, x)); }
 
-	// Integer arguments are taken as double, as <cmath> takes them.
 	template<std::integral T> double sin(T x) { return(sin(double(x))); }
 	template<std::integral T> double cos(T x) { return(cos(double(x))); }
 	template<std::integral T> double tan(T x) { return(tan(double(x))); }

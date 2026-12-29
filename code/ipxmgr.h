@@ -134,21 +134,13 @@ class IPXManagerClass : public ConnManClass
 {
 		typedef ConnManClass BASECLASS;
 
-	/*
-	---------------------------- Public Interface ----------------------------
-	*/
 	public:
-		/*
-		 * How the packets reach the other players. The mode decides how the transport is
-		 * set up and how an address is read, not how the game plays; a LAN game and a
-		 * tunnelled game differ only here.
-		 */
 		enum TransportModeType {
-			TRANSPORT_NONE = 0,     // not configured; Init() will fail
-			TRANSPORT_LAN,          // broadcast onto the local network to find games
-			TRANSPORT_DIRECT,       // send to the addresses a lobby outside the game supplied
-			TRANSPORT_TUNNEL,       // send through a CnCNet tunnel server
-			TRANSPORT_DIRECT_PEERS  // send straight to a known set of peers
+			TRANSPORT_NONE = 0,
+			TRANSPORT_LAN,			// Finds the other players by broadcasting.
+			TRANSPORT_DIRECT,		// Never set, because nothing calls Configure_Direct.
+			TRANSPORT_TUNNEL,		// Over a CnCNet tunnel server.
+			TRANSPORT_DIRECT_PEERS	// To a known list of addresses.
 		};
 
 		/*.....................................................................
@@ -158,10 +150,6 @@ class IPXManagerClass : public ConnManClass
 			int pvt_num_packets, unsigned short product_id);
 		virtual ~IPXManagerClass () override;	// stop listening
 
-		/*
-		 * One of these must be called before Init(). Each disposes of the transport
-		 * already in place and creates the one its mode needs; Shutdown() takes it down.
-		 */
 		void Configure_LAN(unsigned short port = 0);
 		void Configure_Direct();
 		void Configure_Tunnel(unsigned short local_id, unsigned long tunnel_ip, unsigned short tunnel_port);
@@ -253,20 +241,14 @@ class IPXManagerClass : public ConnManClass
 
 		void Multiplayer_Debug_Print(int top);
 
-	/*
-	--------------------------- Private Interface ----------------------------
-	*/
 	private:
 
 		/*.....................................................................
 		Misc variables
 		.....................................................................*/
-		TransportModeType TransportMode;	// how the packets reach the other players
+		TransportModeType TransportMode;
 		bool Listening;		// 1 = Listening is on
 
-		/*.....................................................................
-		Packet Sizes, used when allocating the channels
-		.....................................................................*/
 		int Glb_MaxPacketLen;				// Global Channel maximum packet size
 		int Glb_NumPackets;					// # Global send/receive packets
 		int Pvt_MaxPacketLen;				// Private Channel maximum packet size
@@ -298,6 +280,7 @@ class IPXManagerClass : public ConnManClass
 		/*.....................................................................
 		Timing parameters for all connections
 		.....................................................................*/
+		// In ticks. For MaxRetries and Timeout, -1 means no limit.
 		unsigned int RetryDelta;
 		unsigned int MaxRetries;
 		unsigned int Timeout;
@@ -307,7 +290,7 @@ class IPXManagerClass : public ConnManClass
 		.....................................................................*/
 		int SendOverflows;
 		int ReceiveOverflows;
-		int ReceiveDiscards;
+		int ReceiveDiscards;	// Packets that were too short to read.
 		int BadConnection;
 };
 

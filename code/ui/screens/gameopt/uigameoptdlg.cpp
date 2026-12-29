@@ -30,7 +30,6 @@
 
 namespace
 {
-
 class UIGameOptionsEngineServiceClass : public UIGameOptionsServiceClass
 {
 	public:
@@ -79,6 +78,10 @@ void UI_Game_Options_State(UIGameOptionsState & state)
 }
 
 
+/// <summary>
+/// In the campaign and in skirmish, UI_GAME_OPTIONS_LOAD means that a game has already been
+/// loaded. In multiplayer, the dialog for loading only opens afterwards.
+/// </summary>
 UIGameOptionsChoice UI_Game_Options_Dialog(void)
 {
 	UIGameOptionsState state;

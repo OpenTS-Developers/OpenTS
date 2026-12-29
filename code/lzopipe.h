@@ -61,8 +61,7 @@ class LZOPipe : public Pipe
 		*/
 		CompControl Control;
 
-		// Set once a block header claims more compressed data than the buffer accumulating it
-		// can hold. Everything after such a header is dropped.
+		// A block was damaged. The rest of the data is ignored.
 		bool IsBroken;
 
 		/*
@@ -76,7 +75,6 @@ class LZOPipe : public Pipe
 		char * Buffer;
 		char * Buffer2;
 
-		// The compressor's scratch dictionary, allocated only when this pipe compresses.
 		char * Dictionary;
 
 		/*
@@ -84,8 +82,6 @@ class LZOPipe : public Pipe
 		*/
 		int BlockSize;
 
-		// The headroom the working buffers carry beyond a block. It bounds both what the
-		// decompressor may write and what a block header may claim.
 		int SafetyMargin;
 
 		/*

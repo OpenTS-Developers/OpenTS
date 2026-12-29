@@ -55,12 +55,12 @@ class SpecialClass
 		/*
 		**	If the shroud should regenerated, then this flag will be true.
 		*/
-		unsigned IsShadowGrow:1;
+		unsigned IsShadowGrow:1;	// Unused.
 
 		/*
 		**	Controls the speedy build option -- used for testing.
 		*/
-		unsigned IsSpeedBuild:1;
+		unsigned IsSpeedBuild:1;	// Only charges superweapons at once, and only in Debug builds.
 
 		/*
 		**	If from install, then play the special installation movie and
@@ -86,89 +86,39 @@ class SpecialClass
 		**	These are duplicated from the rules.ini file and also controlled by the
 		**	multiplayer dialog box.
 		*/
+		// Tiberium grows even if IsTGrowth is false, but takes about three times as long.
 		unsigned IsTGrowth:1;
 		unsigned IsTSpread:1;
 
 		/*
 		**	If this flag is true, then the construction yard can undeploy back into an MCV.
 		*/
-		unsigned IsMCVDeploy:1;
+		unsigned IsMCVDeploy:1;	// Unused.
 
-		/*
-		 * If the units a player starts the game with are to be built as veterans, then this
-		 * flag will be true.
-		 */
-		unsigned IsInitialVeteran:1;
+		unsigned IsInitialVeteran:1;	// The units that players start with in multiplayer are elite.
 
-		/*
-		 * If the players are locked into the alliances they began with, then this flag will
-		 * be true. It is set when the alliances were dictated from outside the game -- by
-		 * clan squads on Westwood Online -- rather than agreed to in the game options.
-		 */
 		unsigned IsAllianceFixed:1;
 
-		/*
-		 * If the harvester "truce" is in effect, then this flag will be true. Harvesters
-		 * cannot then be targeted or caught in a blast, so that a player's economy cannot
-		 * be attacked directly.
-		 */
 		unsigned IsHarvesterImmune:1;
 
-		/*
-		 * If the shroud grows back into "fog" over ground nobody is watching, then this
-		 * flag will be true. Objects left behind in the fog are remembered and drawn as
-		 * they were last seen.
-		 */
 		unsigned IsFogOfWar:1;
 
-		/*
-		 * This is one of the game option flags recorded with the scenario, but nothing in
-		 * the game sets it or reads it, so what option it stands for is not known.
-		 */
-		unsigned Bit2_16:1;
+		unsigned Bit2_16:1;	// Unused.
 
-		/*
-		 * If Tiberium is to detonate when it is hit, then this flag will be true. Nothing
-		 * in the game consults it.
-		 */
-		unsigned IsTExplode:1;
+		unsigned IsTExplode:1;	// Unused.
 
-		/*
-		 * If bridges can be brought down by weapon fire, then this flag will be true. Only
-		 * a warhead that is able to destroy walls will bring one down.
-		 */
 		unsigned IsDestroyBridges:1;
 
-		/*
-		 * If meteorites are to fall during the game and seed fresh Tiberium, then this flag
-		 * will be true. Nothing in the game consults it.
-		 */
-		unsigned IsTiberiumMeteorites:1;
+		unsigned IsTiberiumMeteorites:1;	// Unused.
 
-		/*
-		 * If ion storms are to sweep across the map during the game, then this flag will be
-		 * true. Nothing in the game consults it.
-		 */
-		unsigned IsIonStorms:1;
+		unsigned IsIonStorms:1;	// Unused.
 
-		/*
-		 * If visceroids are to spawn from infantry that die in Tiberium, then this flag
-		 * will be true. Nothing in the game consults it.
-		 */
-		unsigned IsVisceroid:1;
+		unsigned IsVisceroid:1;	// Unused.
 
-		/*
-		 * If a destroyed object is to leave the animations its type names in ScrapExplosion
-		 * rather than its ordinary Explosion ones, then this flag will be true.
-		 */
 		unsigned IsScrapMetal:1;
 
-		/*
-		 * A bit field has no address to hand to the stream, so each option makes the trip
-		 * in an ordinary variable and is assigned back afterwards. The assignment is
-		 * harmless while saving.
-		 */
 		template<typename S>
+		// Serialize needs a reference, which a bit field can't give.
 		static bool Serialize_Flag(S & stream, unsigned field)
 		{
 			bool flag = (field != 0);
@@ -176,7 +126,6 @@ class SpecialClass
 			return(flag);
 		}
 
-		// Carries the option flags to or from a save game.
 		template<typename S>
 		void Serialize(S & stream)
 		{

@@ -19,16 +19,10 @@
 #include <filesystem>
 #include <windows.h>
 
-/*
- * The directories the command line named. Empty means the game's own directory, so an
- * installation that names neither resolves every file exactly as it always did.
- */
+// From the command line. Both are empty if they weren't set, and end with a separator otherwise.
 static std::string DataDirectory;
 static std::string UserDirectory;
 
-/*
- * The folder saved games are kept in, under whichever directory the player's own files go.
- */
 static char const * const SavedGamesFolder = "Saved Games";
 
 static char const * const ScreenshotsFolder = "Screenshots";
@@ -46,12 +40,6 @@ static std::string Trim_Path(std::string const & path)
 }
 
 
-/// <summary>
-/// Puts a directory in the form a file name can simply be appended to, which is what the
-/// search chain has always expected of one.
-/// </summary>
-/// <param name="path">The directory to terminate.</param>
-/// <returns>The directory, ending in a separator.</returns>
 static std::string Terminate_Path(std::string const & path)
 {
 	if (path.empty()) {
@@ -97,10 +85,6 @@ std::string Data_Directory(void)
 }
 
 
-/*
- * What went wrong with the directories, kept for whoever is in a position to tell the
- * player. Reporting it is not this module's business, since it has no window to report in.
- */
 static std::string DirectoryError;
 
 
@@ -116,6 +100,9 @@ static void Report_Directory_Error(char const * what, std::string const & path)
 }
 
 
+/// <summary>
+/// The message for the player if Apply_Game_Directories has returned false.
+/// </summary>
 char const * Game_Directory_Error(void)
 {
 	return(DirectoryError.c_str());
@@ -140,20 +127,13 @@ void Set_User_Directory(char const * path)
 {
 	UserDirectory = Terminate_Path(Trim_Path(path != NULL ? path : ""));
 
-	// The file layer places and finds the player's own files; this is the only thing that
-	// tells it where they go.
 	CDFileClass::Set_User_Path(UserDirectory.c_str());
 }
 
 
 /// <summary>
-/// Splits a configured folder list into the folders it names.
-/// Folders are separated by commas, since a semicolon opens a comment in the file the list
-/// is written in. They are returned in the order written, with the whitespace around them
-/// dropped and a trailing separator supplied, and a folder named twice is kept once.
+/// Splits a list with commas. Each folder ends with a separator.
 /// </summary>
-/// <param name="list">The comma separated list of folders.</param>
-/// <returns>The folders named, in the order they were written.</returns>
 std::vector<std::string> Parse_Search_Folders(char const * list)
 {
 	std::vector<std::string> folders;
@@ -171,17 +151,9 @@ std::vector<std::string> Parse_Search_Folders(char const * list)
 			end = text.length();
 		}
 
-		/*
-		 * Comparing the folders only once they are in the form they will be searched in
-		 * keeps the same folder written two ways from being searched twice.
-		 */
 		std::string const folder = Terminate_Path(Trim_Path(text.substr(start, end - start)));
 
-		/*
-		 * The game's own directory is examined before any of these, so naming it adds
-		 * nothing. Naming only it is how a deployment asks for no other folder, an entry
-		 * with nothing after the equals sign being one an INI file cannot carry.
-		 */
+		// The game always searches this folder first.
 		if (folder == ".\\" || folder == "./") {
 			if (end == text.length()) {
 				break;
@@ -215,12 +187,9 @@ std::vector<std::string> Parse_Search_Folders(char const * list)
 
 
 /// <summary>
-/// Makes the directories the command line named usable.
-/// The user directory is created when it is not there yet, because it is the game's own to
-/// write. A named data directory must already exist, a missing one being reported here
-/// rather than as the missing files it would become later.
+/// Call this after the command line has been read. Creates the user directory if necessary, but the
+/// data directory must exist.
 /// </summary>
-/// <returns>bool; Can the game run with the directories it was given?</returns>
 bool Apply_Game_Directories(void)
 {
 	if (!UserDirectory.empty()) {
@@ -246,6 +215,9 @@ bool Apply_Game_Directories(void)
 }
 
 
+/// <summary>
+/// Call Apply_Game_Directories first. The folders are relative to the data directory.
+/// </summary>
 void Init_Search_Folders(char const * list)
 {
 	std::string const home = Data_Directory();
@@ -261,6 +233,10 @@ void Init_Search_Folders(char const * list)
 }
 
 
+/// <summary>
+/// Use this only for files that aren't opened with our file classes. Those look in the user
+/// directory themselves.
+/// </summary>
 std::string User_File_Write_Name(char const * filename)
 {
 	if (UserDirectory.empty()) {
@@ -271,11 +247,6 @@ std::string User_File_Write_Name(char const * filename)
 }
 
 
-/// <summary>
-/// Names a file the game writes for a launcher. A path that starts at a drive or at a root
-/// folder is used as given; any other is placed as User_File_Write_Name places stats.dmp, in the
-/// user directory when one is set and otherwise in the game's folder.
-/// </summary>
 std::string Launcher_File_Name(char const * path)
 {
 	if (std::filesystem::path(path).has_root_path()) {
@@ -297,11 +268,8 @@ static std::string Own_Folder_Name(char const * folder, char const * filename)
 
 
 /// <summary>
-/// Names a saved game inside the folder they are kept in. The folder is not one of the
-/// searched ones and is created here, so a launcher can browse it before the first save is
-/// written.
+/// Returns the path of a saved game. Creates the folder if necessary.
 /// </summary>
-/// <returns>The name to open, delete or scan for.</returns>
 std::string Saved_Game_Name(char const * filename)
 {
 	return(Own_Folder_Name(SavedGamesFolder, filename));
@@ -309,7 +277,7 @@ std::string Saved_Game_Name(char const * filename)
 
 
 /// <summary>
-/// Names a screen capture inside the Screenshots folder, making the folder on every call.
+/// Returns the path of a screenshot. Creates the folder if necessary.
 /// </summary>
 std::string Screenshot_Name(char const * filename)
 {
@@ -350,21 +318,13 @@ static void Scan_Folder(char const * prefix, char const * pattern, std::vector<s
 
 
 /// <summary>
-/// Finds the files matching a pattern in every directory the game reads from.
-/// A name held by more than one directory is reported once, and opening that name afterwards
-/// lands on the same file this scan saw, because both walk the directories in the same order.
-/// The names come back sorted, so the order does not depend on the file system.
+/// Returns the names without their paths, sorted and each only once. Doesn't look into MIX
+/// archives.
 /// </summary>
-/// <param name="pattern">The wildcard pattern to match, with no directory attached.</param>
-/// <returns>The matching file names, without the directory they were found in.</returns>
 std::vector<std::string> Search_Files(char const * pattern)
 {
 	std::vector<std::string> names;
 
-	/*
-	 * Asked of the file layer rather than kept here, so that a scan and an open are reading
-	 * the very same directory.
-	 */
 	char const * user = CDFileClass::User_Path();
 	if (user != NULL) {
 		Scan_Folder(user, pattern, names);

@@ -60,6 +60,7 @@ class ShapeSet
 		Rect Get_Rect(int shape) const;
 
 
+		// Average color of the frame, for the radar.
 		RGBClass Get_Color(int shape) const;
 
 		/*
@@ -143,14 +144,8 @@ class ShapeSet
 				*/
 				short Size;
 
-				/*
-				 * This is the one color that stands in for this shape image, as red, green
-				 * and blue components. It is stored with the shape rather than worked out
-				 * from the pixels, so the radar can color a cell without examining them.
-				 */
 				unsigned char Color[3];
 
-				/// Unused
 				unsigned char Unused[5];
 
 				/*

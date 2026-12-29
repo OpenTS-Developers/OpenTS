@@ -153,12 +153,6 @@ TriggerTypeClass::~TriggerTypeClass(void)
 }
 
 
-/// <summary>
-/// Does this trigger watch for a vertical line crossing?
-/// A trigger springs on any one of the events in its list. This routine picks the
-/// vertical line crossing event out of that list.
-/// </summary>
-/// <returns>bool; Is one of this trigger's events a vertical line crossing?</returns>
 bool TriggerTypeClass::Is_Cross_Vertical(void) const
 {
 	bool found = false;
@@ -174,12 +168,6 @@ bool TriggerTypeClass::Is_Cross_Vertical(void) const
 }
 
 
-/// <summary>
-/// Does this trigger watch for a horizontal line crossing?
-/// A trigger springs on any one of the events in its list. This routine picks the
-/// horizontal line crossing event out of that list.
-/// </summary>
-/// <returns>bool; Is one of this trigger's events a horizontal line crossing?</returns>
 bool TriggerTypeClass::Is_Cross_Horizontal(void) const
 {
 	bool found = false;
@@ -195,12 +183,6 @@ bool TriggerTypeClass::Is_Cross_Horizontal(void) const
 }
 
 
-/// <summary>
-/// Does this trigger watch for something entering its zone?
-/// A trigger springs on any one of the events in its list. This routine picks the
-/// enters zone event out of that list.
-/// </summary>
-/// <returns>bool; Is one of this trigger's events an enters zone event?</returns>
 bool TriggerTypeClass::Is_Enters_Zone(void) const
 {
 	bool found = false;
@@ -216,12 +198,6 @@ bool TriggerTypeClass::Is_Enters_Zone(void) const
 }
 
 
-/// <summary>
-/// Does this trigger hold back the scenario victory?
-/// The allow win action keeps the scenario from being won until every trigger that
-/// carries it has sprung. This routine checks the trigger's action list for it.
-/// </summary>
-/// <returns>bool; Is one of this trigger's actions the allow win action?</returns>
 bool TriggerTypeClass::Is_Allow_Win(void) const
 {
 	bool found = false;
@@ -237,11 +213,6 @@ bool TriggerTypeClass::Is_Allow_Win(void) const
 }
 
 
-/// <summary>
-/// Checks whether this trigger takes part at the specified difficulty.
-/// </summary>
-/// <param name="difficulty">The difficulty the scenario is being played at.</param>
-/// <returns>Returns true if the trigger is active at that difficulty.</returns>
 bool TriggerTypeClass::Is_Enabled_At(DiffType difficulty) const
 {
 	switch (difficulty) {
@@ -260,13 +231,6 @@ bool TriggerTypeClass::Is_Enabled_At(DiffType difficulty) const
 }
 
 
-/// <summary>
-/// Is this trigger tied to the specified global variable?
-/// A trigger can watch for a global variable being set or cleared. This routine checks
-/// the trigger's whole event list for either kind of watch on the variable given.
-/// </summary>
-/// <param name="global">The global variable number to check for.</param>
-/// <returns>bool; Does one of this trigger's events watch that global variable?</returns>
 bool TriggerTypeClass::Is_Linked_To_Global(int global) const
 {
 	bool found = false;
@@ -282,13 +246,6 @@ bool TriggerTypeClass::Is_Linked_To_Global(int global) const
 }
 
 
-/// <summary>
-/// Is this trigger tied to the specified local variable?
-/// A trigger can watch for a local variable being set or cleared. This routine checks
-/// the trigger's whole event list for either kind of watch on the variable given.
-/// </summary>
-/// <param name="local">The local variable number to check for.</param>
-/// <returns>bool; Does one of this trigger's events watch that local variable?</returns>
 bool TriggerTypeClass::Is_Linked_To_Local(int local) const
 {
 	bool found = false;
@@ -391,13 +348,6 @@ static char const * PersistentName[3] = {
 };
 
 
-/// <summary>
-/// Converts a persistence name into a trigger persistence type.
-/// The persistence decides whether a trigger dies after it springs, dies once all of
-/// the objects it is attached to have sprung it, or lives on regardless.
-/// </summary>
-/// <returns>Returns with the persistence type of that name. A name that is not
-/// recognized is taken to mean VOLATILE.</returns>
 PersistentType Persistence_From_Name(char const * name)
 {
 	for (int index = 0; index < ARRAY_SIZE(PersistentName); index++) {
@@ -409,11 +359,6 @@ PersistentType Persistence_From_Name(char const * name)
 }
 
 
-/// <summary>
-/// Fetches the name of the specified trigger persistence.
-/// This routine is used when a trigger is written back out to the scenario file.
-/// </summary>
-/// <returns>Returns with a pointer to the name of that persistence type.</returns>
 char const * Name_From_Persistence(PersistentType pers)
 {
 	return(PersistentName[pers]);
@@ -502,6 +447,7 @@ bool TriggerTypeClass::Read_INI(CCINIClass const & ini)
 
 	if (!line.empty()) {
 		char * token = strtok(line.data(), ",");
+		// If the house doesn't exist, Read_All deletes the trigger.
 		House = stricmp(token, "<none>") == 0 ? House_From_HousesType(HOUSE_FIRST) : House_From_Name(token);
 		if (House == NULL) return(false);
 		token = strtok(NULL, ",");
@@ -512,6 +458,7 @@ bool TriggerTypeClass::Read_INI(CCINIClass const & ini)
 		GivenName = strtok(NULL, ",");
 
 		token = strtok(NULL, ",");
+		// 1 means disabled.
 		if (token != NULL && atoi(token) == 0) {
 			IsEnabled = true;
 		} else {
@@ -544,6 +491,7 @@ bool TriggerTypeClass::Read_INI(CCINIClass const & ini)
 			while (count) {
 				TEventClass * tevent = new TEventClass;
 				tevent->Read_INI();
+				// The events are stored in reverse order. The actions below aren't.
 				tevent->Next = FirstEvent;
 				FirstEvent = tevent;
 				count--;
@@ -576,12 +524,6 @@ bool TriggerTypeClass::Read_INI(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Reads all trigger types from the INI database specified.
-/// Every name is created before any body is read so forward links can resolve. Definitions
-/// whose owner is not live in the session are then discarded and the survivors renumbered.
-/// </summary>
-/// <param name="ini">The INI database to read the trigger types from.</param>
 void TriggerTypeClass::Read_All(CCINIClass const & ini)
 {
 	int len = ini.Entry_Count(INI_NAME);
@@ -673,12 +615,6 @@ bool TriggerTypeClass::Write_INI(CCINIClass & ini) const
 }
 
 
-/// <summary>
-/// Stores all trigger types to the INI database specified.
-/// Whatever triggers, events and actions the database already holds are cleared out
-/// first, so that what remains describes only the triggers that exist right now.
-/// </summary>
-/// <param name="ini">The INI database to write the trigger types to.</param>
 void TriggerTypeClass::Write_All(CCINIClass & ini)
 {
 	int index;
@@ -719,14 +655,6 @@ void TriggerTypeClass::Write_All(CCINIClass & ini)
 }
 
 
-/// <summary>
-/// Removes an action from this trigger.
-/// The action is unlinked from the trigger's action list and destroyed. Handing over an
-/// action that this trigger does not own is not an error -- the request is simply
-/// refused.
-/// </summary>
-/// <param name="taction">Pointer to the action to remove. It is deleted if found.</param>
-/// <returns>bool; Was the action found and removed?</returns>
 bool TriggerTypeClass::Delete_Action(TActionClass const * taction)
 {
 	assert(taction != NULL);
@@ -749,14 +677,6 @@ bool TriggerTypeClass::Delete_Action(TActionClass const * taction)
 	return(false);
 }
 
-/// <summary>
-/// Removes an event from this trigger.
-/// The event is unlinked from the trigger's event list and destroyed. Handing over an
-/// event that this trigger does not own is not an error -- the request is simply
-/// refused.
-/// </summary>
-/// <param name="tevent">Pointer to the event to remove. It is deleted if found.</param>
-/// <returns>bool; Was the event found and removed?</returns>
 bool TriggerTypeClass::Delete_Event(TEventClass const * tevent)
 {
 	assert(tevent != NULL);
@@ -780,25 +700,12 @@ bool TriggerTypeClass::Delete_Event(TEventClass const * tevent)
 }
 
 
-/// <summary>
-/// Fetches the trigger type of the specified name, creating it if necessary.
-/// This routine is used while the scenario is being read, so that a trigger can be
-/// referred to before its own declaration has been processed.
-/// </summary>
-/// <returns>Returns with a pointer to the trigger type that goes by that name.</returns>
 TriggerTypeClass * TriggerTypeClass::Find_Or_Make(char const * name)
 {
 	return(TFind_Or_Make<TriggerTypeClass>(name, TriggerTypes));
 }
 
 
-/// <summary>
-/// Adds this trigger type's data to a running checksum.
-/// A trigger is defined by the objects it hangs off, so the owning house, the linked
-/// trigger and the heads of the event and action lists are submitted by identifier
-/// rather than by pointer.
-/// </summary>
-/// <param name="crc">The checksum engine to submit the data to.</param>
 void TriggerTypeClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -821,10 +728,6 @@ ClassID TriggerTypeClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Lists the members this trigger type carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void TriggerTypeClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);

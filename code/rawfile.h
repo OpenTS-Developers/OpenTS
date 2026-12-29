@@ -118,9 +118,6 @@ class RawFileClass : public FileClass
 
 	private:
 
-		/*
-		**	This is the file handle.  A nullptr indicates an empty condition.
-		*/
 		FILE *Handle;
 
 		/*
@@ -128,9 +125,7 @@ class RawFileClass : public FileClass
 		*/
 		char *Filename;
 
-		/*
-		**	The type of the last file access operation.  Reset by fseek().
-		*/
+		// READ, WRITE, or 0 after a seek.
 		int LastAccessType;
 
 		//

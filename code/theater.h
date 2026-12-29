@@ -39,36 +39,18 @@ class TheaterClass
 	public:
 		TStringID<24> IniName;
 
-		/*
-		 * These name the files a theater loads. Root gives <Root>.MIX, <Root>.PAL and the
-		 * <Root>.INI tile set control file; IsoRoot gives the <IsoRoot>.MIX the tile artwork
-		 * is read from. Suffix is the extension theater artwork carries, and also names
-		 * <Suffix>.MIX, ISO<Suffix>.PAL and UNIT<Suffix>.PAL. MMSuffix is the extension tried
-		 * where a tile set allows marble madness artwork and the theater's own file is missing.
-		 */
 		TStringID<16> Root;
 		TStringID<16> IsoRoot;
 		TStringID<8> Suffix;
 		TStringID<8> MMSuffix;
 
-		/*
-		 * Artwork marked NewTheater carries this as the second character of its name. A letter
-		 * that also opens artwork following no such convention will capture it.
-		 */
+		// Second letter in the names of the artwork, or 0.
 		char ImageLetter;
 
-		/*
-		 * Terrain occupation bits come in a temperate and a snow pair, so a theater picks one
-		 * side of it rather than adding a third. This also darkens the waypoint path line.
-		 */
 		bool IsArctic;
 
 		bool IsIceGrowth;
 
-		/*
-		 * How far a cell's two terrain colors are scaled on the radar, at ground level and at
-		 * the top of the height range, with the cell interpolated between them by its height.
-		 */
 		float LowRadarBrightness;
 		float HighRadarBrightness;
 };

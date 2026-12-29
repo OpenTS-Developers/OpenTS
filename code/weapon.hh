@@ -65,9 +65,6 @@ enum WeaponType {
 	WEAPON_VULCAN3,
 	WEAPON_PISTOLA,
 
-	/*
-	 * Firestorm additions start here
-	 */
 	WEAPON_DROPGUN,
 	WEAPON_JUGG90MM,
 	WEAPON_LIMP,

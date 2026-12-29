@@ -101,7 +101,7 @@
 #include "mixfile.h"
 #include "movie.h"
 #include "msgloop.h"
-#include "netdlg.h" // for Shutdown_Network.
+#include "netdlg.h"
 #include "overlay.h"
 #include "overtype.h"
 #include "ovrlight.h"
@@ -181,12 +181,8 @@ HANDLE AutoPlayMutex;
 //WinTimerClass * WinTimer;
 
 /// <summary>
-/// Destroys the drawing surfaces and drops the video mode.
-/// This routine is used on the way out of the game so that the display is handed back to
-/// Windows in a sane state, rather than left sitting in the game's own video mode.
+/// Closes the renderer too. Only the first call has an effect.
 /// </summary>
-/// <remarks>It is safe to call this routine more than once; only the first call does any
-/// work, since several shutdown paths lead here.</remarks>
 void Reset_Surfaces(void)
 {
 	static bool surfaces_reset = false;
@@ -224,11 +220,7 @@ void Reset_Surfaces(void)
 	}
 }
 
-/// <summary>
-/// Registers every class a saved game or a unit type can name by class identifier.
-/// This runs during startup, before anything that lives in the object database can be
-/// created.
-/// </summary>
+// Saved games and the Locomotor setting find the classes by these IDs.
 static void RegisterClasses(void)
 {
 	#define REGISTER_CLASS(_class, _clsid) Register_Class<_class>(_clsid);
@@ -287,6 +279,7 @@ static void RegisterClasses(void)
 	REGISTER_CLASS(TeleportLocomotionClass, ClassID_TeleportLocomotion);
 	REGISTER_CLASS(MechLocomotionClass, ClassID_MechLocomotion);
 	REGISTER_CLASS(LevitateLocomotionClass, ClassID_LevitateLocomotion);
+	// Ships use the locomotor of vehicles.
 	REGISTER_CLASS(DriveLocomotionClass, ClassID_ShipLocomotion);
 	REGISTER_CLASS(BulletClass, ClassID_BulletClass);
 	REGISTER_CLASS(FactoryClass, ClassID_FactoryClass);
@@ -301,15 +294,7 @@ static void RegisterClasses(void)
 	REGISTER_CLASS(AlphaShapeClass, ClassID_AlphaShapeClass);
 }
 
-/// <summary>
-/// Builds the argument list the game parses from the command line the shell handed over.
-/// The shell's own quoting decides where one argument ends and the next begins, so a
-/// directory whose name holds spaces arrives as the single argument it was written as.
-/// </summary>
-/// <param name="path_to_exe">Full path to the running executable, which becomes the first
-/// argument the way a DOS program received it.</param>
-/// <param name="argv">Receives the argument array, which lasts as long as the process.</param>
-/// <returns>The number of arguments, which is never less than one.</returns>
+// The arguments stay valid until the next call.
 static int Build_Arguments(char const * path_to_exe, char ** & argv)
 {
 	static std::vector<std::string> arguments;
@@ -323,7 +308,6 @@ static int Build_Arguments(char const * path_to_exe, char ** & argv)
 	LPWSTR * wide_argv = CommandLineToArgvW(GetCommandLineW(), &wide_count);
 
 	if (wide_argv != NULL) {
-		// Index zero names the executable, which the caller has already established.
 		for (int index = 1; index < wide_count; index++) {
 			int length = WideCharToMultiByte(CP_ACP, 0, wide_argv[index], -1, NULL, 0, NULL, NULL);
 			if (length <= 1) continue;
@@ -345,11 +329,6 @@ static int Build_Arguments(char const * path_to_exe, char ** & argv)
 }
 
 
-/// <summary>
-/// Claims the mutexes that keep a second copy of the game from running.
-/// When another copy already holds them, its window is brought to the front instead.
-/// </summary>
-/// <returns>bool; Were the mutexes claimed? False means another copy is running.</returns>
 static bool Claim_Single_Instance(void)
 {
 	/*
@@ -450,20 +429,15 @@ int CALLBACK WinMain ( HINSTANCE instance , HINSTANCE , char * , int )
 	char	path_to_exe[MAX_PATH];
 	char	buffer[512];
 
-	// First, so that everything after it is covered, including the rest of this function.
+	// Do this first, so that every crash is reported.
 	Install_Exception_Handler();
 
 	ProgramInstance = instance;
 
 	Debug_Init();
 
-	// Handed over now because the exception path may not ask the logger for anything: the
-	// thread that crashed may be the one holding the logger's lock.
 	Exception_Register_Log_File((const char *)Debug_Log_File_Path().u8string().c_str());
 
-	// LZO asks for this before any codec call. It validates rather than initializes, and a
-	// vendored static build cannot fail it, but thirdparty/lzo is upgraded in place and a
-	// later release may expect the call.
 	int const lzo_status = lzo_init();
 	if (lzo_status != LZO_E_OK) {
 		DebugString("lzo_init failed with %d.\n", lzo_status);
@@ -506,7 +480,6 @@ int CALLBACK WinMain ( HINSTANCE instance , HINSTANCE , char * , int )
 	bool const parsed = Parse_Command_Line(argc, argv);
 
 #ifdef _DEBUG
-	// Debug builds show the console without -XC, except to a headless run, which shows nothing.
 	if (!Headless::Is_Active()) {
 		Debug_Enable_Console();
 	}
@@ -520,11 +493,7 @@ int CALLBACK WinMain ( HINSTANCE instance , HINSTANCE , char * , int )
 
 		Exception_Run_Immediate_Test();
 
-		/*
-		 * Before anything is read, so that every file the game goes on to open is looked
-		 * for where this deployment actually keeps it: the directories are applied, then
-		 * the deployment's own file is read, then the folders it names are installed.
-		 */
+		// Load the settings. The folders have to be known before any other file is opened.
 		DeploymentConfig.Read_File(Data_Directory().c_str());
 		Init_Search_Folders(DeploymentConfig.SearchPaths.c_str());
 
@@ -541,24 +510,17 @@ int CALLBACK WinMain ( HINSTANCE instance , HINSTANCE , char * , int )
 		Options.ScreenWidth = ConfigINI.Get_Int("Video", "ScreenWidth", Options.ScreenWidth);
 		Options.ScreenHeight = ConfigINI.Get_Int("Video", "ScreenHeight", Options.ScreenHeight);
 
-		/*
-		 * These are wanted before the window and the renderer exist, which is well
-		 * before the rest of the settings are read.
-		 */
 		Options.Fullscreen = ConfigINI.Get_Bool("Video", "Fullscreen", Options.Fullscreen);
 		Options.WindowWidth = ConfigINI.Get_Int("Video", "WindowWidth", Options.WindowWidth);
 		Options.WindowHeight = ConfigINI.Get_Int("Video", "WindowHeight", Options.WindowHeight);
 		Options.VSync = ConfigINI.Get_Bool("Video", "VSync", Options.VSync);
 		Options.Renderer = ConfigINI.Get_Int("Video", "Renderer", Options.Renderer);
 
-		/*
-		 * The command line asks for a window regardless of what the settings say.
-		 */
 		if (!WindowedMode) {
 			WindowedMode = !Options.Fullscreen;
 		}
 
-		// A headless run never shows its window, so the frame only has to be small and valid.
+		// The window is never shown, so it only needs a valid size.
 		if (Headless::Is_Active()) {
 			WindowedMode = true;
 			Options.ScreenWidth = 640;
@@ -586,6 +548,7 @@ int CALLBACK WinMain ( HINSTANCE instance , HINSTANCE , char * , int )
 		VideoModeWidth = Options.ScreenWidth;
 		VideoModeHeight = Options.ScreenHeight;
 
+		// Open the window and start the renderer.
 		if (!Game_Window_Open(Options.ScreenWidth, Options.ScreenHeight)) {
 			Main_Window_Error_Box(Fetch_String(TXT_SHORT_TITLE), Fetch_String(TXT_VIDEO_ERROR));
 			exit(EXIT_FAILURE);
@@ -593,7 +556,6 @@ int CALLBACK WinMain ( HINSTANCE instance , HINSTANCE , char * , int )
 
 		Exception_Run_Post_Window_Test();
 
-		// A headless run plays nothing, so it opens no audio device.
 		if (!Headless::Is_Active()) {
 			AudioEngine.Init();
 		}
@@ -608,8 +570,7 @@ int CALLBACK WinMain ( HINSTANCE instance , HINSTANCE , char * , int )
 			exit(EXIT_FAILURE);
 		}
 
-		// A headless run never shows its window, so it can run without a graphics API. The
-		// renderer stops before exit() because Prog_End would otherwise crash stopping it.
+		// Without a graphics API, only a headless run is possible.
 		if (Video_Renderer_Is_Null() && !Headless::Is_Active()) {
 			Video_Shutdown();
 			Main_Window_Error_Box(Fetch_String(TXT_SHORT_TITLE), Fetch_String(TXT_NO_RENDERER));
@@ -625,8 +586,7 @@ int CALLBACK WinMain ( HINSTANCE instance , HINSTANCE , char * , int )
 
 		UIShell.Init();
 
-		// A window that is never shown never gains the focus, and the loops that wait for it
-		// would never end.
+		// A hidden window never gets the focus, and the loop below would never end.
 		if (Headless::Is_Active()) {
 			GameInFocus = true;
 		}
@@ -658,6 +618,7 @@ int CALLBACK WinMain ( HINSTANCE instance , HINSTANCE , char * , int )
 		**	Check for forced intro movie run disabling. If the conquer
 		**	configuration file says "no", then don't run the intro.
 		*/
+		// IsFromInstall means that the intro is played.
 		if (!Special.IsFromInstall && !Launch::Replaces_Menu()) {
 			Special.IsFromInstall = ConfigINI.Get_Bool("Intro", "PlayIntro", true);
 		}
@@ -669,7 +630,7 @@ int CALLBACK WinMain ( HINSTANCE instance , HINSTANCE , char * , int )
 		if (Special.IsFromInstall == true && !Launch::Replaces_Menu()) {
 			ConfigINI.Put_Bool("Intro", "PlayIntro", false);
 
-			// Left closed, so that saving opens it for writing itself.
+			// Save only works if the file is closed.
 			cfile->Close();
 			ConfigINI.Save(*cfile, false);
 		}
@@ -690,26 +651,20 @@ int CALLBACK WinMain ( HINSTANCE instance , HINSTANCE , char * , int )
 
 		Game_Window_Begin_Shutdown();
 
-		// The renderer must stop before WinMain returns, because bx destroys a mutex that
-		// bgfx::shutdown locks before the exit handler Prog_End runs.
+		// Close the renderer here. In Prog_End, which runs at exit, it would be too late and crash.
 		Reset_Surfaces();
 
 		error_code = Headless::Is_Active() ? Headless::Exit_Code() : EXIT_SUCCESS;
 
 	} else {
 
-		/*
-		 * A startup this early has no window of its own, and may have been given no console
-		 * either, so a directory the game cannot use is reported where it will be seen.
-		 */
+		// There is no window yet, so show the error in a message box.
 		if (*Game_Directory_Error() != '\0') {
 			Main_Window_Error_Box(Fetch_String(TXT_SHORT_TITLE), Game_Directory_Error());
 		} else if (Launch::Refusal() != NULL) {
 			Main_Window_Error_Box(Fetch_String(TXT_SHORT_TITLE), Launch::Refusal());
 		}
 
-		// The help and the invalid option message are of no use if the console closes with
-		// the process a moment later. A launch with a result file does not wait for a key press.
 		if (!Launch::Has_Result_File()) {
 			Debug_Console_Hold();
 		}
@@ -748,7 +703,6 @@ void __cdecl Prog_End(void)
 	}
 	ColorSchemes.Clear();
 
-	// The theaters outlive every scenario, so they are not released with its objects.
 	TheaterClass::Clear();
 
 	Delete_All_Objects();
@@ -1043,7 +997,6 @@ void __cdecl Prog_End(void)
 		AppMutex = NULL;
 	}
 
-	// The renderer let go of the window when the surfaces were reset above.
 	Game_Window_Close();
 }
 

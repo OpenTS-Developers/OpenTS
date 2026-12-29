@@ -13,13 +13,14 @@
 
 template<class T> class DynamicVectorClass;
 
+// The IDs of the items in NewMenu.INI.
 enum {
 	NSEL_EXIT,
 	NSEL_START_NEW_GAME,
 	NSEL_LOAD_MISSION,
 	NSEL_LAN,
 	NSEL_INTERNET,
-	NSEL_SERIAL_MODEM,	// retired; slot kept to keep the button indices aligned
+	NSEL_SERIAL_MODEM,	// Unused, but the numbers of the others must not change.
 	NSEL_SKIRMISH,
 	NSEL_WDT,
 	NSEL_OPTIONS,
@@ -27,7 +28,7 @@ enum {
 	NSEL_INTRO,
 	NSEL_VERSION,
 	NSEL_VIEW_CREDITS,
-	NSEL_OLD_MENU,
+	NSEL_OLD_MENU,		// The files of the graphic menu are missing.
 
 	GMENU_TIBSUN = 100,
 	GMENU_FIRESTORM = 101,
@@ -50,25 +51,10 @@ class NewMenuClass
 		int Display_Firestorm_Menu(void);
 
 	public:
-		/*
-		 * This points to the mixfile that holds the graphical menu artwork, attached for as
-		 * long as this object lives. If it is NULL, then the artwork was never installed and
-		 * the game falls back to the old menu system.
-		 */
 		MFCD * MixFile;
 
-		/*
-		 * This specifies which main menu the player is looking at -- 0 for Tiberian Sun and
-		 * 1 for Firestorm. If -1, then neither has been chosen yet and the game select page
-		 * is showing instead.
-		 */
-		int GameMode;
+		int GameMode;	// 0 for Tiberian Sun, 1 for Firestorm, -1 if the player hasn't chosen yet.
 
-		/*
-		 * This is the name of the title page picture that the menus draw themselves over.
-		 * Each menu page adopts whichever one it was described with, so that the backdrop
-		 * changes along with the page.
-		 */
 		char * Background;
 };
 

@@ -88,7 +88,6 @@ int BufferPipe::Put(void const * source, int slen)
 
 
 //---------------------------------------------------------------------------------------------------------
-// StringPipe
 //---------------------------------------------------------------------------------------------------------
 
 
@@ -105,13 +104,6 @@ int StringPipe::Put(void const * source, int slen)
 // FilePipe
 //---------------------------------------------------------------------------------------------------------
 
-/// <summary>
-/// Closes the attached file if this pipe was the one that opened it.
-/// A file that was already open when it was submitted to the pipe is left untouched, since
-/// whoever opened it stays responsible for closing it. A pipe chain should call End()
-/// rather than rely on this routine, because destructor order between the chained pipes is
-/// not easily controlled.
-/// </summary>
 FilePipe::~FilePipe(void)
 {
 	if (Valid_File() && HasOpened) {

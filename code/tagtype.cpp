@@ -28,11 +28,6 @@ char const * const TagTypeClass::INI_NAME = "Tags";
 DynamicVectorClass<TagTypeClass *> TagTypes;
 
 
-/// <summary>
-/// Constructs a tag type of the name specified.
-/// The new tag type is added to the master tag list and to the abstract type tracker,
-/// so that the scenario reader and the save system can find it later.
-/// </summary>
 TagTypeClass::TagTypeClass(char const *name) :
 	BASECLASS(name),
 	HeapID(-1),
@@ -47,12 +42,6 @@ TagTypeClass::TagTypeClass(char const *name) :
 }
 
 
-/// <summary>
-/// Destroys this tag type.
-/// This routine will delete the trigger types hanging off the tag as well as any tag
-/// instances that were built from it, then take the tag type back out of the master
-/// tag list.
-/// </summary>
 TagTypeClass::~TagTypeClass(void)
 {
 	Detach_This_From_All(this, true);
@@ -79,12 +68,6 @@ TagTypeClass::~TagTypeClass(void)
 }
 
 
-/// <summary>
-/// Adds a trigger type to this tag's trigger list.
-/// The tag fires every trigger hanging off it, so this is how a designer gives one
-/// tag more than one thing to do.
-/// </summary>
-/// <returns>bool; Was the trigger attached?</returns>
 bool TagTypeClass::Link(TriggerTypeClass *trigger)
 {
 	if (trigger != NULL) {
@@ -96,12 +79,6 @@ bool TagTypeClass::Link(TriggerTypeClass *trigger)
 }
 
 
-/// <summary>
-/// Removes a trigger type from this tag's trigger list.
-/// This routine is used by the scenario editor when the designer breaks the tie
-/// between a tag and one of its triggers.
-/// </summary>
-/// <returns>bool; Was the trigger found and unhooked?</returns>
 bool TagTypeClass::Unlink(TriggerTypeClass *trigger)
 {
 	if (FirstTrigger == trigger) {
@@ -120,11 +97,6 @@ bool TagTypeClass::Unlink(TriggerTypeClass *trigger)
 }
 
 
-/// <summary>
-/// Removes any reference this tag type holds to the object specified.
-/// This routine is called when an object is being destroyed, so that the tag is not
-/// left pointing at a corpse.
-/// </summary>
 void TagTypeClass::Detach(AbstractClass const * target, bool all)
 {
 	BASECLASS::Detach(target, all);
@@ -135,12 +107,6 @@ void TagTypeClass::Detach(AbstractClass const * target, bool all)
 }
 
 
-/// <summary>
-/// Fetches the tag type that goes by the name specified.
-/// Both the database name and the display name are considered, and the comparison
-/// ignores case.
-/// </summary>
-/// <returns>Returns with a pointer to the tag type found, or NULL if there is no match.</returns>
 TagTypeClass * TagTypeClass::From_Name(char const * name)
 {
 	if (name != NULL) {
@@ -155,12 +121,6 @@ TagTypeClass * TagTypeClass::From_Name(char const * name)
 }
 
 
-/// <summary>
-/// Reads every tag type from the INI database.
-/// This routine will create a tag type for each entry in the tag section and announce
-/// it to the pointer swizzler, so that the objects and cells that refer to the tag can
-/// be hooked back up to it.
-/// </summary>
 void TagTypeClass::Read_All(CCINIClass const & ini)
 {
 	int len = ini.Entry_Count(INI_NAME);
@@ -179,11 +139,6 @@ void TagTypeClass::Read_All(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Writes every tag type out to the INI database.
-/// This routine will first throw away the tag entries already in the database, so that
-/// tags deleted since the last save do not linger.
-/// </summary>
 void TagTypeClass::Write_All(CCINIClass & ini)
 {
 	int numtypes = ini.Entry_Count(INI_NAME);
@@ -202,12 +157,6 @@ void TagTypeClass::Write_All(CCINIClass & ini)
 }
 
 
-/// <summary>
-/// Reads this tag type's data from the INI database.
-/// This routine fetches the persistence, the display name, and the trigger type that
-/// the tag fires.
-/// </summary>
-/// <returns>bool; Was an entry for this tag found in the database?</returns>
 bool TagTypeClass::Read_INI(CCINIClass const & ini)
 {
 	char buffer[128];
@@ -230,11 +179,6 @@ bool TagTypeClass::Read_INI(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Writes this tag type out to the INI database.
-/// The tag is stored as its persistence, its display name, and the trigger it is
-/// linked to.
-/// </summary>
 bool TagTypeClass::Write_INI(CCINIClass & ini) const
 {
 	char buffer[128];
@@ -251,13 +195,6 @@ bool TagTypeClass::Write_INI(CCINIClass & ini) const
 }
 
 
-/// <summary>
-/// Fetches what this tag may be attached to.
-/// This routine gathers the attachment types of every trigger hanging off the tag, so
-/// that the scenario reader knows whether the tag belongs to a cell, an object, or the
-/// house itself.
-/// </summary>
-/// <returns>Returns with the combined attachment flags of the attached triggers.</returns>
 AttachType TagTypeClass::Attaches_To(void) const
 {
 	AttachType attach = ATTACH_NONE;
@@ -270,12 +207,6 @@ AttachType TagTypeClass::Attaches_To(void) const
 }
 
 
-/// <summary>
-/// Can this tag grant a victory?
-/// This routine asks the triggers attached to the tag, since it is they that carry
-/// the win action.
-/// </summary>
-/// <returns>bool; Is one of the attached triggers able to win the scenario?</returns>
 bool TagTypeClass::Is_Allow_Win(void) const
 {
 	TriggerTypeClass * trigger = FirstTrigger;
@@ -289,12 +220,6 @@ bool TagTypeClass::Is_Allow_Win(void) const
 }
 
 
-/// <summary>
-/// Does this tag watch for a horizontal line crossing?
-/// This routine asks the triggers attached to the tag, since it is they that carry
-/// the events.
-/// </summary>
-/// <returns>bool; Is one of the attached triggers a horizontal crossing trigger?</returns>
 bool TagTypeClass::Is_Cross_Horizontal(void) const
 {
 	TriggerTypeClass * trigger = FirstTrigger;
@@ -308,12 +233,6 @@ bool TagTypeClass::Is_Cross_Horizontal(void) const
 }
 
 
-/// <summary>
-/// Does this tag watch for a vertical line crossing?
-/// This routine asks the triggers attached to the tag, since it is they that carry
-/// the events.
-/// </summary>
-/// <returns>bool; Is one of the attached triggers a vertical crossing trigger?</returns>
 bool TagTypeClass::Is_Cross_Vertical(void) const
 {
 	TriggerTypeClass * trigger = FirstTrigger;
@@ -327,12 +246,6 @@ bool TagTypeClass::Is_Cross_Vertical(void) const
 }
 
 
-/// <summary>
-/// Does this tag watch for an object entering a zone?
-/// This routine asks the triggers attached to the tag, since it is they that carry
-/// the events.
-/// </summary>
-/// <returns>bool; Is one of the attached triggers an enters zone trigger?</returns>
 bool TagTypeClass::Is_Enters_Zone(void) const
 {
 	TriggerTypeClass * trigger = FirstTrigger;
@@ -346,10 +259,6 @@ bool TagTypeClass::Is_Enters_Zone(void) const
 }
 
 
-/// <summary>
-/// Is the specified trigger type attached to this tag?
-/// </summary>
-/// <returns>bool; Was the trigger found in this tag's trigger list?</returns>
 bool TagTypeClass::Is_Linked(TriggerTypeClass *trigger) const
 {
 	TriggerTypeClass * trigtype = FirstTrigger;
@@ -363,12 +272,6 @@ bool TagTypeClass::Is_Linked(TriggerTypeClass *trigger) const
 }
 
 
-/// <summary>
-/// Fetches the tag type of the name specified, creating it if need be.
-/// This routine is used while reading a scenario, where a tag may be referred to
-/// before the tag section itself has been processed.
-/// </summary>
-/// <returns>Returns with a pointer to the tag type, or NULL if one could not be made.</returns>
 TagTypeClass * TagTypeClass::Find_Or_Make(char const * name)
 {
 	return(TFind_Or_Make<TagTypeClass>(name, TagTypes));
@@ -381,11 +284,6 @@ ClassID TagTypeClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Adds this tag type's data to the CRC calculation.
-/// This routine is used by the multiplayer sync checker to prove that every machine
-/// holds the same tag types.
-/// </summary>
 void TagTypeClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -396,10 +294,6 @@ void TagTypeClass::Compute_CRC(CRCEngine & crc) const
 }
 
 
-/// <summary>
-/// Lists the members this tag type carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void TagTypeClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);

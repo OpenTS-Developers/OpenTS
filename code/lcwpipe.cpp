@@ -153,8 +153,6 @@ int LCWPipe::Put(void const * source, int slen)
 					memmove(&BlockHeader, Buffer, sizeof(BlockHeader));
 					Counter = 0;
 
-					// A header the compressor could not have written passes through untouched,
-					// like a truncated block in Flush, and the sentinel resumes accumulation.
 					if (BlockHeader.CompCount == 0 || BlockHeader.CompCount > BlockSize+SafetyMargin ||
 						BlockHeader.UncompCount == 0 || BlockHeader.UncompCount > BlockSize) {
 						total += BASECLASS::Put(&BlockHeader, sizeof(BlockHeader));

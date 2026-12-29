@@ -304,14 +304,14 @@ int Random3Class::operator() (void)
 	int loword = Seed;
 	int hiword = Index++;
 	for (int i = 0; i < 4; i++) {
-		int hihold  = hiword;                                   /// save hiword for later
-		int temp    = hihold ^  Mix1[i];                        /// mix up bits of hiword
-		int itmpl   = temp   &  0xffff;                         /// decompose to hi & lo
-		int itmph   = temp   >> 16;                             /// 16-bit words
-		temp    = itmpl * itmpl + ~(itmph * itmph);             /// do a multiplicative mix
-		temp    = (temp >> 16) | (temp << 16);                  /// swap hi and lo halves
-		hiword  = loword ^ ((temp ^ Mix2[i]) + itmpl * itmph);  /// loword mix
-		loword  = hihold;                                       /// old hiword is loword
+		int hihold  = hiword;									// save hiword for later
+		int temp    = hihold ^  Mix1[i];						// mix up bits of hiword
+		int itmpl   = temp   &  0xffff;							// decompose to hi & lo
+		int itmph   = temp   >> 16;								// 16-bit words
+		temp    = itmpl * itmpl + ~(itmph * itmph);				// do a multiplicative mix
+		temp    = (temp >> 16) | (temp << 16);					// swap hi and lo halves
+		hiword  = loword ^ ((temp ^ Mix2[i]) + itmpl * itmph);	// loword mix
+		loword  = hihold;										// old hiword is loword
 	}
 	return(hiword);
 }

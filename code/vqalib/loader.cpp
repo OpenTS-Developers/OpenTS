@@ -296,9 +296,7 @@ long VQA_LoadFrame(VQAHandleP *vqap, long flags)
 }
 
 
-/* On-disk ADPCM stream-state record carried by the SN2J chunk. The fields are
- * packed (no padding) to match the 12-byte on-disk layout.
- */
+// Unused. Load_SN2J has its own version of this struct.
 #pragma pack(push,1)
 struct VQASN2J {
 	short index;
@@ -332,18 +330,14 @@ long VQA_LoadFrame_Internal(VQAHandleP *vqap, long flags)
 	curframe = loader->CurFrame;
 	chunk = &loader->CurChunkHdr;
 
-	/*-------------------------------------------------------------------------
-	 * LOOP TRANSITION. If we've run off the end of the current loop, rewind to
-	 * the loop start and (possibly) jump to a new end point.
-	 *-----------------------------------------------------------------------*/
+	// After the last frame of a loop, go back to its start or on to the next loop.
 	if (config->OptionFlags & VQAOPTF_LOOPS) {
 		if (vqap->LoopIterations > 0 || vqap->LoopIterations == -1) {
 			if (loader->CurFrameNum > vqap->LoopEndFrameMode2) {
 				long endjump = vqap->LoopEndFrameJump;
 				long end2 = vqap->LoopEndFrameMode2;
 
-				/* Stash StopFrame in the (dead past this point) flags
-				 * parameter while we rewind. */
+				// flags isn't needed anymore, so we store the old StopFrame in it.
 				flags = vqap->StopFrame;
 
 				if (endjump != -1) {
@@ -352,7 +346,6 @@ long VQA_LoadFrame_Internal(VQAHandleP *vqap, long flags)
 					vqap->StopFrame = endjump;
 				}
 
-				/* Rewind to the loop start, reseeding loader state. */
 				if (loader->CurFrameNum != vqap->LoopStartFrame0) {
 					loader->CurFrameNum = vqap->LoopStartFrame0;
 					rc = VQA_LoadLoop(vqap, vqap->LoopStartFrame0);
@@ -388,10 +381,7 @@ long VQA_LoadFrame_Internal(VQAHandleP *vqap, long flags)
 		}
 	}
 
-	/*-------------------------------------------------------------------------
-	 * EOF AUDIO TAIL. We've already read past the StopFrame; service one last
-	 * audio copy and report end-of-file.
-	 *-----------------------------------------------------------------------*/
+	// After the last frame, only the rest of the sound has to be copied.
 	if (loader->CurFrameNum > vqap->StopFrame) {
 		if (!(flags & VQALOADF_NOSND) && (config->OptionFlags & VQAOPTF_AUDIO) && !(config->OptionFlags & VQAOPTF_ALTAUDIO)) {
 			if (CopyAudio(vqap) == VQAERR_SLEEPING) {
@@ -408,9 +398,7 @@ long VQA_LoadFrame_Internal(VQAHandleP *vqap, long flags)
 	 * THE MAIN LOADER LOOP
 	 *-----------------------------------------------------------------------*/
 
-	/* Set when the current chunk's data was skipped (must seek past it)
-	 * rather than read from the stream.
-	 */
+	// False if the data of the chunk has been read.
 	VQABool skip;
 
 	/* If no buffer is available for loading then return. This allows the
@@ -448,9 +436,6 @@ long VQA_LoadFrame_Internal(VQAHandleP *vqap, long flags)
 			loader->FrameSize += iffsize;
 		}
 
-		/* Assume the chunk data will be skipped rather than read; the
-		 * pointer chunk handlers clear this when they consume the data.
-		 */
 		skip = true;
 
 		/* Handle each chunk type */
@@ -782,7 +767,7 @@ long VQA_LoadFrame_Internal(VQAHandleP *vqap, long flags)
 				}
 				break;
 
-			/* HMI ADPCM stream-state jump chunk. */
+			// State of the ADPCM decoder.
 			case ID_SN2J:
 				if (!(flags & VQALOADF_NOSND)) {
 					if ((config->OptionFlags & VQAOPTF_AUDIO) && !(config->OptionFlags & VQAOPTF_ALTAUDIO)) {
@@ -795,9 +780,8 @@ long VQA_LoadFrame_Internal(VQAHandleP *vqap, long flags)
 				break;
 			#endif
 
-			/* Skip any unknown chunks. Try the multi-frame and multi-stream
-			 * chunk tables first.
-			 */
+			/* Skip any unknown chunks. */
+			// The movie can define more chunks for the event handler.
 			default: {
 				long index = VQA_MFCIIndexFromChunkID(vqap, chunk->id);
 				if (index >= 0) {
@@ -821,12 +805,7 @@ long VQA_LoadFrame_Internal(VQAHandleP *vqap, long flags)
 			}
 			}
 
-		/* A pointer chunk has been dealt with; the frame is done. If the
-		 * chunk data was suppressed (NOPTR) rather than read, fall into
-		 * the generic skip to seek past it first.
-		 */
-
-		/* fall through to the generic skip. */
+		// Skip the data if it has not been read.
 		if (skip == true) {
 			if (config->StreamHandler((VQAHandle *)vqap, VQACMD_SEEK, (void *)SEEK_CUR, PADSIZE(iffsize))) {
 				return(VQAERR_SEEK);
@@ -844,7 +823,7 @@ long VQA_LoadFrame_Internal(VQAHandleP *vqap, long flags)
 	 *-----------------------------------------------------------------------*/
 
 
-	/* If this is a loop-start frame, re-seed the full codebook pointer. */
+	// The first frame of a loop uses the codebook that was loaded last.
 	if (VQA_IsFrameStartOfLoop(vqap, loader->CurFrameNum)
 			&& !(flags & VQALOADF_NOLFR) && !loop_loaded) {
 		loader->FullCB = loader->CurCB->Prev;
@@ -895,10 +874,6 @@ long PrimeBuffers(VQAHandle *vqa)
 }
 
 
-/// <summary>
-/// Fetches the multi-frame chunk table entry that handles the given chunk ID.
-/// </summary>
-/// <returns>Returns with the index of the matching table entry, or -1 if the chunk is not a multi-frame chunk.</returns>
 long VQA_MFCIIndexFromChunkID(VQAHandleP *vqap, unsigned long chunkid)
 {
 	VQAMFCInfo::TABLE *table = vqap->MFCInfo.Table;
@@ -912,15 +887,6 @@ long VQA_MFCIIndexFromChunkID(VQAHandleP *vqap, unsigned long chunkid)
 }
 
 
-/// <summary>
-/// Reads a multi-frame chunk's payload into the next slot of its ring buffer.
-/// The slot is stamped with the chunk size and the current frame number, and the
-/// frame being loaded is flagged as carrying chunk data so that the data is handed
-/// to the event handler when the frame is drawn.
-/// </summary>
-/// <param name="iffsize">Size of IFF chunk.</param>
-/// <param name="index">Index of the multi-frame chunk table entry to read into.</param>
-/// <returns>Returns with VQAERR_NONE if successful, or a VQAERR_??? error code.</returns>
 long VQA_MFCIReadData(VQAHandleP *vqap, unsigned long iffsize, long index)
 {
 	void *buf;
@@ -959,10 +925,6 @@ long VQA_MFCIReadData(VQAHandleP *vqap, unsigned long iffsize, long index)
 }
 
 
-/// <summary>
-/// Fetches the multi-stream chunk table entry that handles the given chunk ID.
-/// </summary>
-/// <returns>Returns with the index of the matching table entry, or -1 if the chunk is not a multi-stream chunk.</returns>
 long VQA_MSCIIndexFromChunkID(VQAHandleP *vqap, unsigned long chunkid)
 {
 	VQAMSCInfo *info = &vqap->MSCInfo;
@@ -978,16 +940,6 @@ long VQA_MSCIIndexFromChunkID(VQAHandleP *vqap, unsigned long chunkid)
 }
 
 
-/// <summary>
-/// Reads a multi-stream chunk's payload into the next slot of its ring buffer.
-/// This is the multi-stream counterpart of VQA_MFCIReadData. The slot is stamped with
-/// the chunk size and the current frame number, and the frame being loaded is flagged
-/// as carrying chunk data so that the data is handed to the event handler when the
-/// frame is drawn.
-/// </summary>
-/// <param name="iffsize">Size of IFF chunk.</param>
-/// <param name="index">Index of the multi-stream chunk table entry to read into.</param>
-/// <returns>Returns with VQAERR_NONE if successful, or a VQAERR_??? error code.</returns>
 long VQA_MSCIReadData(VQAHandleP *vqap, unsigned long iffsize, long index)
 {
 	VQAConfig *config;
@@ -1028,12 +980,6 @@ long VQA_MSCIReadData(VQAHandleP *vqap, unsigned long iffsize, long index)
 }
 
 
-/// <summary>
-/// Determines if a frame is the first frame of a loop.
-/// The loader uses this to decide when its codebook and palette state must be
-/// rebuilt, since playback can arrive at a loop start from anywhere in the movie.
-/// </summary>
-/// <returns>Returns with true if the frame begins a loop.</returns>
 VQABool VQA_IsFrameStartOfLoop(VQAHandleP *vqap, long framenum)
 {
 	int i;
@@ -1093,16 +1039,7 @@ long VQA_SeekLoop(VQAHandleP *vqap, long framenum, long flags)
 }
 
 
-/// <summary>
-/// Fetches the range of frames over which a single palette remains in effect.
-/// The movie records which of its frames carry a palette chunk. This routine finds
-/// the entry covering the requested frame and reports the inclusive frame span that
-/// the palette governs.
-/// </summary>
-/// <param name="framenum">The frame to locate.</param>
-/// <param name="first_frame">Receives the first frame of the span. May be NULL.</param>
-/// <param name="last_frame">Receives the last frame of the span. May be NULL.</param>
-/// <returns>Returns with the index of the palette entry covering the frame.</returns>
+// Returns the index of the palette. first_frame and last_frame can be NULL.
 long VQA_GetPaletteFrameRange(VQAHandleP *vqap, long framenum, long * first_frame, long * last_frame)
 {
 	VQAPaletteInfo::DATA *data = vqap->PaletteInfo.Data;
@@ -1146,15 +1083,9 @@ long VQA_GetPaletteFrameRange(VQAHandleP *vqap, long framenum, long * first_fram
 
 
 /// <summary>
-/// Reloads the palette that applies to the given frame.
-/// The palette in effect at the target frame is located and loaded on its own, so
-/// that none of the pointer, codebook or sound data of the frame carrying it is
-/// disturbed. A forced reload also resets the loader's codebook state first, so that
-/// the palette is rebuilt from the start of the movie rather than carried forward
-/// from the current position.
+/// Without force, this only loads the palette if the last loaded frame had another one. With force,
+/// it also resets the codebooks and the current frame of the loader.
 /// </summary>
-/// <param name="framenum">The frame whose palette is required.</param>
-/// <param name="force">Non-zero to force a full reload rather than reloading only when the palette has changed.</param>
 long VQA_ReloadPalette(VQAHandleP *vqap, long framenum, int force)
 {
 	VQALoader *loader;
@@ -1214,7 +1145,6 @@ long VQA_ReloadPalette(VQAHandleP *vqap, long framenum, int force)
 	}
 
 
-
 	if (pal_frame >= 0 ) {
 		if (!config->StreamHandler((VQAHandle *)vqap, VQACMD_SEEK, (void *)SEEK_SET, VQAFRAME_OFFSET(vqap->Foff[pal_frame]))) {
 
@@ -1236,18 +1166,10 @@ long VQA_ReloadPalette(VQAHandleP *vqap, long framenum, int force)
 
 
 /// <summary>
-/// Positions the loader at the frame group that contains the given frame.
-/// The codebook group covering the target frame is located, then the frames leading
-/// up to the target are loaded so that their partial codebooks accumulate into a
-/// complete one. Audio may be pre-rolled ahead of the target so that the sound buffer
-/// already holds data by the time playback resumes.
+/// Loads what is needed before framenum itself can be loaded, such as its codebook.
 /// </summary>
-/// <param name="framenum">The frame to seek to.</param>
-/// <param name="groupsize">Number of frames per codebook group, or zero if the movie carries a codebook table instead.</param>
-/// <param name="preloadaudio">Should audio be loaded ahead of the target frame?</param>
-/// <param name="reset_state">Should the loader and audio state be reset before seeking?</param>
-/// <param name="skipcodebook">Set true if the full codebook is already valid, so that the caller may skip codebook assembly.</param>
-/// <returns>Returns with VQAERR_NONE if successful, or a VQAERR_??? error code.</returns>
+/// <param name="groupsize">Frames per codebook, or 0 if the movie has a list of codebooks.</param>
+/// <param name="skipcodebook">Set to true if the codebook was already loaded.</param>
 long VQA_SeekGroup(VQAHandleP *vqap, long framenum, long groupsize, VQABool preloadaudio, VQABool reset_state, VQABool &skipcodebook)
 {
 	//VQAHandleP   *vqap;
@@ -1528,15 +1450,6 @@ long VQA_SeekGroup(VQAHandleP *vqap, long framenum, long groupsize, VQABool prel
 }
 
 
-/// <summary>
-/// Rewinds the loader to the start frame of a loop.
-/// The palette and codebook state are rebuilt for the loop start frame before its
-/// data is loaded, so that playback resumes cleanly however far into the movie the
-/// loop was entered. The rewind is refused when the frame buffer is still busy, or
-/// when the stream cannot be seeked.
-/// </summary>
-/// <param name="framenum">The loop start frame to rewind to.</param>
-/// <returns>Returns with VQAERR_NONE if successful, or a VQAERR_??? error code.</returns>
 _STATIC long VQA_LoadLoop(VQAHandleP *vqap, long framenum)
 {
 	VQALoader *loader;
@@ -1734,7 +1647,6 @@ long Load_VQF(VQAHandleP *vqap, unsigned long frame_iffsize, char flags)
 
 				skip = false;
 				break;
-
 
 
 			/* Uncompressed pointer data */
@@ -2131,15 +2043,8 @@ long Load_MSCT(VQAHandleP *vqap, unsigned long iffsize)
 }
 
 
-/// <summary>
-/// Determines if a multi-frame chunk's key frames are spread across a loop more
-/// widely than a single cycle of its ring buffer.
-/// This is a capacity probe. When it reports true the chunk needs one extra buffer
-/// slot, otherwise a key frame could be overwritten before the loop replays it.
-/// </summary>
-/// <param name="chunkid">The chunk type to examine.</param>
-/// <param name="value">The number of frames covered by one cycle of the ring buffer.</param>
-/// <returns>Returns with true if an extra buffer slot is required.</returns>
+// True if the last chunk of a loop and the first one of the next pass are less than value frames
+// apart. The buffer needs one more entry then.
 VQABool VQA_MFCISpansLoop(VQAHandleP *vqap, unsigned long chunkid, unsigned long value)
 {
 	unsigned int lcount;
@@ -2189,15 +2094,6 @@ VQABool VQA_MFCISpansLoop(VQAHandleP *vqap, unsigned long chunkid, unsigned long
 }
 
 
-/// <summary>
-/// Fetches the number of ring buffer slots a multi-frame chunk requires.
-/// Enough slots are needed to cover every buffered frame, plus one more when the
-/// chunk's key frames span a loop more widely than a single cycle of the buffer.
-/// </summary>
-/// <param name="chunkid">The chunk type to size the buffer for.</param>
-/// <param name="count">The number of frames the buffer must cover.</param>
-/// <param name="value">The number of frames covered by one cycle of the ring buffer.</param>
-/// <returns>Returns with the number of slots required, or zero if the chunk is disabled.</returns>
 long VQA_MFCICalcCount(VQAHandleP *vqap, unsigned long chunkid, long count, unsigned long value)
 {
 	if (value == 0) {
@@ -2211,14 +2107,6 @@ long VQA_MFCICalcCount(VQAHandleP *vqap, unsigned long chunkid, long count, unsi
 }
 
 
-/// <summary>
-/// Allocates the ring buffer that holds the loaded data of one multi-frame chunk.
-/// A ring of slot descriptors and one contiguous pool of slot storage are allocated
-/// through the memory handler, and the pool is then parcelled out a buffer per slot.
-/// Every slot starts out marked as empty.
-/// </summary>
-/// <param name="index">Index of the multi-frame chunk table entry to prepare.</param>
-/// <returns>Returns with VQAERR_NONE if successful, or VQAERR_NOMEM if a buffer could not be allocated.</returns>
 long VQA_MFCIPrepare(VQAHandleP *vqap, unsigned long index)
 {
 	VQAConfig *config;
@@ -2271,14 +2159,6 @@ long VQA_MFCIPrepare(VQAHandleP *vqap, unsigned long index)
 }
 
 
-/// <summary>
-/// Allocates the ring buffer that holds the loaded data of one multi-stream chunk.
-/// This is the multi-stream counterpart of VQA_MFCIPrepare. One slot is allocated per
-/// frame buffer; stream data arrives with every frame, so no allowance is needed for
-/// the spread of key frames across a loop.
-/// </summary>
-/// <param name="index">Index of the multi-stream chunk table entry to prepare.</param>
-/// <returns>Returns with VQAERR_NONE if successful, or VQAERR_NOMEM if a buffer could not be allocated.</returns>
 long VQA_MSCIPrepare(VQAHandleP *vqap, unsigned long index)
 {
 	VQAConfig *config;
@@ -2328,14 +2208,7 @@ long VQA_MSCIPrepare(VQAHandleP *vqap, unsigned long index)
 	return VQAERR_NONE;
 }
 
-/// <summary>
-/// Fetches the size of the next codebook to be assembled after the given frame.
-/// Movies that do not use a fixed codebook group size carry a table of codebook sizes
-/// instead. The loader needs the size up front, so that it can tell when the partial
-/// codebooks it is accumulating add up to a complete one.
-/// </summary>
-/// <param name="framenum">The frame to search forward from.</param>
-/// <returns>Returns with the size in bytes of the next codebook, or zero if there is none.</returns>
+// Returns the size of the first codebook after framenum, or 0 if there is none.
 long VQA_GetCodebookSize(VQAHandleP *vqap, long framenum)
 {
 	VQACodebookInfo *info = &vqap->CodebookInfo;
@@ -2359,15 +2232,7 @@ long VQA_GetCodebookSize(VQAHandleP *vqap, long framenum)
 }
 
 
-/// <summary>
-/// Fetches the range of frames over which a single codebook remains in effect.
-/// This is the codebook counterpart of VQA_GetPaletteFrameRange, and applies to
-/// movies that carry a codebook table rather than a fixed codebook group size.
-/// </summary>
-/// <param name="framenum">The frame to locate.</param>
-/// <param name="first_frame">Receives the first frame of the span. May be NULL.</param>
-/// <param name="last_frame">Receives the last frame of the span. May be NULL.</param>
-/// <returns>Returns with the index of the codebook entry covering the frame.</returns>
+// Returns the index of the codebook. first_frame and last_frame can be NULL.
 long VQA_GetCodebookFrameRange(VQAHandleP *vqap, long framenum, long *first_frame, long *last_frame)
 {
 	VQACodebookInfo::DATA *data = vqap->CodebookInfo.Data;
@@ -2399,6 +2264,7 @@ long VQA_GetCodebookFrameRange(VQAHandleP *vqap, long framenum, long *first_fram
 		start_index = 0;
 		end_index = 0;
 	} else {
+		// A codebook is loaded in parts, with the frames before the ones that use it.
 		start_index = findex - 1;
 		end_index = findex;
 	}
@@ -2687,7 +2553,7 @@ long Load_CBF0(VQAHandleP *vqap, unsigned long iffsize)
 
 	/* Clock pointers to next CB Buffer. */
 	loader->FullCB = curcb;
-	///loader->FullCB->Flags &= (~VQACBF_DOWNLOADED);
+	//loader->FullCB->Flags &= (~VQACBF_DOWNLOADED);
 	loader->CurCB = curcb->Next;
 
 	return(VQAERR_NONE);
@@ -3290,8 +3156,7 @@ long Load_SND0(VQAHandleP *vqap, unsigned long iffsize)
 *
 ****************************************************************************/
 
-/* Decodes a ZAP audio frame in place; a frame that does not decode to its
- * stated size plays as silence. */
+// Plays silence if the data is damaged.
 static void Unzap_Frame(unsigned char const *loadbuf, unsigned long padsize, unsigned char *dest, unsigned long uncompsize)
 {
 	if (!Aud_Decode_Westwood(loadbuf, (unsigned)padsize, dest, (unsigned)uncompsize)) {

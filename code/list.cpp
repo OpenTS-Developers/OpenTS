@@ -122,13 +122,6 @@ ListClass::ListClass (int id, int x, int y, int w, int h, TextPrintType flags, S
 }
 
 
-/// <summary>
-/// Copy constructor for list box objects.
-/// The copy takes over the source list's entries and scroll bar settings, but the scroll bar
-/// gadgets are made peers of the new list box so that they report to it rather than to the
-/// list they were copied from.
-/// </summary>
-/// <param name="list">The list box to copy.</param>
 ListClass::ListClass(ListClass const & list) :
 	BASECLASS(list),
 	TextFlags(list.TextFlags),
@@ -149,13 +142,7 @@ ListClass::ListClass(ListClass const & list) :
 }
 
 
-/// <summary>
-/// Sets the display position of the list box.
-/// This routine moves the list box and drags its scroll bar gadgets along with it, so that
-/// the arrow buttons and the slider stay pinned to the right hand edge of the list.
-/// </summary>
-/// <param name="x">The new X pixel coordinate of the upper left corner.</param>
-/// <param name="y">The new Y pixel coordinate of the upper left corner.</param>
+// Only moves the scroll bar. X and Y of the list stay the same.
 void ListClass::Set_Position(int x, int y)
 {
 	UpGadget.X = x + Width - UpGadget.Width;
@@ -244,13 +231,6 @@ int ListClass::Add_Item(int text)
 }
 
 
-/// <summary>
-/// Removes the entry at the index specified.
-/// This routine will drop the entry from the list box and then bring the scroll bar and the
-/// selection back into agreement with the shortened list. An index that is not in the list
-/// is quietly ignored.
-/// </summary>
-/// <param name="index">The index of the entry to remove.</param>
 void ListClass::Remove_Item(int index)
 {
 	if ((unsigned)index < (unsigned)List.Count()) {
@@ -976,12 +956,6 @@ int ListClass::Step_Selected_Index(int step)
 }
 
 
-/// <summary>
-/// Flags the list box to be redrawn.
-/// This routine marks the list box, and any scroll bar gadgets it owns, as needing to be
-/// redrawn at the next opportunity. The scroll bar pieces are peers rather than children,
-/// so they must be flagged along with the list itself.
-/// </summary>
 void ListClass::Flag_To_Redraw(void)
 {
 	if (IsScrollActive) {
@@ -993,12 +967,6 @@ void ListClass::Flag_To_Redraw(void)
 }
 
 
-/// <summary>
-/// Sets the selected entry to the one matching the text specified.
-/// This routine is used when the caller knows what the entry says but not where it sits in
-/// the list. The comparison ignores case. If no entry matches, the selection is left alone.
-/// </summary>
-/// <param name="text">The text of the entry to select.</param>
 void ListClass::Set_Selected_Index(char const * text)
 {
 	if (text && List.Count() > 0) {

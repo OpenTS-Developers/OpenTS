@@ -101,27 +101,16 @@ PowerClass::PowerClass(void) :
 }
 
 
-/// <summary>
-/// Lists the members the power bar holds.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void PowerClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
 
-	// IsToRedraw -- a redraw flag; the load asks for a complete draw anyway.
-	// FlashTimer -- both run off the system clock, so a saved value would carry the time of the
-	// save into the loaded game.
-	// UpdateTimer
-	// FlashCount -- it counts the flashes still owed by a power level change, and the timer that
-	// would pace them is not saved either.
 	stream.Serialize(GreenPipCount);
 	stream.Serialize(YellowPipCount);
 	stream.Serialize(RedPipCount);
 	stream.Serialize(HasChanged);
 	stream.Serialize(RecordedDrain);
 	stream.Serialize(RecordedPower);
-	// PowerPipShape -- artwork fetched by One_Time.
 }
 
 
@@ -176,11 +165,6 @@ void PowerClass::One_Time(void)
 }
 
 
-/// <summary>
-/// Fetches the power bar artwork for the house being played.
-/// This routine is called when the playing house is established so that the sidebar has
-/// its pip shapes on hand before anything is drawn.
-/// </summary>
 void PowerClass::Init_For_House(void)
 {
 	BASECLASS::Init_For_House();
@@ -210,13 +194,7 @@ void PowerClass::Flash_Power(void)
 }
 
 
-/// <summary>
-/// Determines how tall the power bar should be.
-/// The bar is scaled so that a modest base uses only part of the available height and a
-/// sprawling one approaches the full sidebar. This keeps the bar informative regardless of
-/// how much power the player has brought online.
-/// </summary>
-/// <returns>Returns with the desired height of the power bar, measured in pips.</returns>
+// Heights are in pips.
 int PowerClass::Desired_Power_Height(void)
 {
 	int max_pips = Max_Power_Height();
@@ -238,12 +216,6 @@ int PowerClass::Desired_Power_Height(void)
 }
 
 
-/// <summary>
-/// Fetches the delay between power bar pip adjustments.
-/// The bar animates toward its new height one pip at a time. This routine paces that
-/// animation so that a tall bar takes its time while a short one settles quickly.
-/// </summary>
-/// <returns>Returns with the delay in game frames before the next pip adjustment.</returns>
 int PowerClass::Update_Delay(void)
 {
 	int desired_pips = Desired_Power_Height();
@@ -253,16 +225,11 @@ int PowerClass::Update_Delay(void)
 		current_pips = desired_pips;
 	}
 
+	// The bar slows down near its new height.
 	return((double)current_pips / (double)desired_pips * 5.0);
 }
 
 
-/// <summary>
-/// Determines the maximum height of the power bar.
-/// This routine reports how many pips will fit alongside the sidebar at its current size.
-/// Every other power bar height is measured against this figure.
-/// </summary>
-/// <returns>Returns with the maximum number of pips the power bar can hold.</returns>
 int PowerClass::Max_Power_Height(void)
 {
 	return(SidebarClass::StripClass::SideBarGeneralEnums::OBJECT_HEIGHT * Map.Max_Visible() / POWER_PIP_HEIGHT);
@@ -270,20 +237,14 @@ int PowerClass::Max_Power_Height(void)
 
 
 /// <summary>
-/// Determines the pip count of each color band in the power bar.
-/// This routine splits the desired bar height between the green, yellow and red portions
-/// according to how much power the player is producing and how much is being consumed.
-/// The power bar logic uses it to decide which color of pip to add or remove.
+/// Returns the maximum height of the bar, not the sum of the three parts.
 /// </summary>
-/// <param name="green">Filled in with the number of surplus power pips desired.</param>
-/// <param name="yellow">Filled in with the number of marginal power pips desired.</param>
-/// <param name="red">Filled in with the number of consumed power pips desired.</param>
-/// <returns>Returns with the maximum number of pips the power bar can hold.</returns>
 int PowerClass::Desired_Levels(int & green, int & yellow, int & red)
 {
 	int max_pips = Max_Power_Height();
 	int desired_pips = Desired_Power_Height();
 
+	// These sums aren't used.
 	int drain = 0;
 	int power = 0;
 
@@ -324,6 +285,7 @@ int PowerClass::Desired_Levels(int & green, int & yellow, int & red)
 	yellow = desired_pips * yellow_fraction;
 	green = desired_pips * green_fraction;
 
+	// Red gets what was lost by rounding.
 	red += (desired_pips * green_fraction - green) + (desired_pips * yellow_fraction - yellow) + (desired_pips * red_fraction - red) + 0.01;
 
 	return(max_pips);
@@ -410,11 +372,6 @@ void PowerClass::Draw_It(bool complete)
 }
 
 
-/// <summary>
-/// Removes one pip from the power bar.
-/// This routine trims whichever color band carries more pips than it should, so that the
-/// bar shrinks toward the level the player's power warrants.
-/// </summary>
 void PowerClass::Remove_Pip(void)
 {
 	int green;
@@ -433,11 +390,6 @@ void PowerClass::Remove_Pip(void)
 }
 
 
-/// <summary>
-/// Adds one pip to the power bar.
-/// This routine grows whichever color band falls short of the level the player's power
-/// warrants. It is used by the power bar logic to animate the bar one pip at a time.
-/// </summary>
 void PowerClass::Add_Pip(void)
 {
 	int green;
@@ -487,19 +439,13 @@ void PowerClass::AI(KeyNumType &input, Point2D const &xy)
 			}
 		}
 
-		/*
-		 * If the recorded power or drain value has changed we need to adjust for
-		 * it.
-		 */
+		// Move the bar by one pip at a time until it has the new height.
 		if (PlayerPtr->Power_Drain() != RecordedDrain || PlayerPtr->Power_Output() != RecordedPower || HasChanged) {
 
 			IsToRedraw = true;
 			Map.SidebarClass::IsToRedraw = true;
 			Map.Flag_To_Redraw();
 
-			/*
-			 * Flag to flash the top of the power bar if we're adjusting the bar height.
-			 */
 			if (PlayerPtr->Power_Drain() != RecordedDrain || PlayerPtr->Power_Output() != RecordedPower) {
 				HasChanged = true;
 				Flash_Power();
@@ -514,9 +460,6 @@ void PowerClass::AI(KeyNumType &input, Point2D const &xy)
 			if (UpdateTimer == 0) {
 				HasChanged = false;
 
-				/*
-				 * If we need to move the red level height then do so.
-				 */
 				if (RedPipCount != red) {
 					HasChanged = true;
 
@@ -528,9 +471,6 @@ void PowerClass::AI(KeyNumType &input, Point2D const &xy)
 						Remove_Pip();
 					}
 
-				/*
-				 * If we need to move the green level height then do so.
-				 */
 				} else if (GreenPipCount != green) {
 					HasChanged = true;
 
@@ -542,9 +482,6 @@ void PowerClass::AI(KeyNumType &input, Point2D const &xy)
 						Remove_Pip();
 					}
 
-				/*
-				 * If we need to move the yellow level height then do so.
-				 */
 				} else if (YellowPipCount != yellow) {
 					HasChanged = true;
 
@@ -568,11 +505,6 @@ void PowerClass::AI(KeyNumType &input, Point2D const &xy)
 }
 
 
-/// <summary>
-/// Repositions the power bar tooltip region.
-/// This routine is called when the sidebar slides. It re-registers the power bar with the
-/// tooltip manager so that hovering over the bar still reports the power figures.
-/// </summary>
 void PowerClass::Reposition_Sidebar(void)
 {
 	BASECLASS::Reposition_Sidebar();
@@ -593,15 +525,6 @@ void PowerClass::Reposition_Sidebar(void)
 }
 
 
-/// <summary>
-/// Fetches the help text for a sidebar gadget.
-/// This routine supplies the power and drain readout that appears when the mouse lingers
-/// over the power bar. Any other gadget is handed on to the sidebar to answer.
-/// </summary>
-/// <param name="id">The gadget to fetch the help text for.</param>
-/// <returns>Returns with a pointer to the help text for the gadget specified.</returns>
-/// <remarks>The power bar text is built in a shared buffer, so use it before calling
-/// this routine again.</remarks>
 const char * PowerClass::Help_Text(int id)
 {
 	static char _str[128];

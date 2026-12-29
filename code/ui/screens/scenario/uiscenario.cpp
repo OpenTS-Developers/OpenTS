@@ -36,6 +36,7 @@ void UIScenarioPresenterClass::Execute(UIIntent const & intent)
 		Result = UI_RESULT_ACCEPTED;
 	} else if (intent.Name == "random") {
 		int scenario = Service.Random();
+		// The random map may be new in the list.
 		Service.Read(State);
 		if (scenario >= 0 && scenario < (int)State.Entries.size()) {
 			State.Selected = scenario;
@@ -55,7 +56,6 @@ void UIScenarioPresenterClass::Refresh(void)
 
 namespace
 {
-
 class UIScenarioViewClass : public UIRmlViewClass
 {
 	public:

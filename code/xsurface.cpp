@@ -133,9 +133,6 @@ bool XSurface::Draw_Line(Rect const & xcliprect, Point2D const & startpoint, Poi
 
 		if (start.Y == end.Y) {
 
-			/*
-			 * Simplest of the blits, straight horizontal line.
-			 */
 			if (bpp == 1) {
 				memset(buffer, color, end.X - start.X + 1);
 			} else {
@@ -147,9 +144,6 @@ bool XSurface::Draw_Line(Rect const & xcliprect, Point2D const & startpoint, Poi
 		} else if (start.X == end.X) {
 			int pitch = start.Y > end.Y ? -Stride() : Stride();
 
-			/*
-			 * Straight vertical line.
-			 */
 			int dy = abs(end.Y - start.Y);
 			for (int i = 0; i <= dy; i++) {
 				if (bpp == 1) {
@@ -160,14 +154,8 @@ bool XSurface::Draw_Line(Rect const & xcliprect, Point2D const & startpoint, Poi
 				buffer = (unsigned char *)buffer + pitch;
 			}
 		} else {
-			/*
-			 * Distances to x and y.
-			 */
 			int dx = end.X - start.X;
 			int dy = end.Y - start.Y;
-			/*
-			 * The line isn't straight so we need to do some maths.
-			 */
 			int pitch = Stride();
 			if (dy < 0) {
 				pitch = -pitch;
@@ -179,14 +167,8 @@ bool XSurface::Draw_Line(Rect const & xcliprect, Point2D const & startpoint, Poi
 
 			if (dx > dy) {
 
-				/*
-				 * The slope is not steep.
-				 */
 				int delta = dy2 - dx;
 
-				/*
-				 * Plot low line.
-				 */
 				for (int i = 0; i < dx; i++) {
 					if (bpp == 1) {
 						*((unsigned char *)buffer + i) = color;
@@ -203,15 +185,9 @@ bool XSurface::Draw_Line(Rect const & xcliprect, Point2D const & startpoint, Poi
 				}
 			} else {
 
-				/*
-				 * The slope is steep.
-				 */
 				int delta = dx2 - dy;
 				int k = 0;
 
-				/*
-				 * Plot high line.
-				 */
 				for (int i = 0; i < dy; i++) {
 					if (bpp == 1) {
 						*((unsigned char *)buffer + k) = color;
@@ -238,16 +214,10 @@ bool XSurface::Draw_Line(Rect const & xcliprect, Point2D const & startpoint, Poi
 
 
 /// <summary>
-/// Draws a dashed line on the surface.
-/// This routine plots only those pixels that the dash pattern enables. The offset it
-/// returns lets a caller chain several segments together with the dashes running unbroken
-/// across the joins.
+/// The line is not clipped. Clip it to the surface first.
 /// </summary>
-/// <param name="pattern">The dash pattern. A true entry plots a pixel, a false entry
-/// skips it.</param>
-/// <param name="offset">The starting position within the dash pattern.</param>
-/// <returns>Returns with the pattern offset to carry into the next segment.</returns>
-/// <remarks>The dash pattern must hold at least 16 entries.</remarks>
+/// <param name="pattern">16 entries. Pixels are drawn where the entry is true.</param>
+/// <returns>The offset to pass for the next line, so that the dashes continue.</returns>
 int XSurface::Draw_Dashed_Line(Point2D const & startpoint, Point2D const & endpoint, unsigned color, bool pattern[], int offset)
 {
 	Point2D start = startpoint;
@@ -270,9 +240,6 @@ int XSurface::Draw_Dashed_Line(Point2D const & startpoint, Point2D const & endpo
 
 	if (ptr != NULL) {
 		if (start.Y == end.Y) {
-			/*
-			 * Simplest of the blits, straight horizontal line.
-			 */
 			for (int i = 0; i <= end.X - start.X; i++, offset += initial_offset) {
 				if (offset < 0) {
 					offset += 16;
@@ -291,9 +258,6 @@ int XSurface::Draw_Dashed_Line(Point2D const & startpoint, Point2D const & endpo
 
 		} else if (start.X == end.X) {
 			int pitch = start.Y > end.Y ? -Stride() : Stride();
-			/*
-			 * Straight vertical line.
-			 */
 			int dy = abs(end.Y - start.Y);
 			for (int i = 0; i <= dy; i++, offset += initial_offset) {
 				if (offset < 0) {
@@ -313,14 +277,8 @@ int XSurface::Draw_Dashed_Line(Point2D const & startpoint, Point2D const & endpo
 			}
 
 		} else {
-			/*
-			 * Distances to x and y.
-			 */
 			int dx = end.X - start.X;
 			int dy = end.Y - start.Y;
-			/*
-			 * The line isn't straight so we need to do some maths.
-			 */
 			int pitch = Stride();
 			if (dy < 0) {
 				pitch = -pitch;
@@ -332,14 +290,8 @@ int XSurface::Draw_Dashed_Line(Point2D const & startpoint, Point2D const & endpo
 
 			if (dx > dy) {
 
-				/*
-				 * The slope is not steep.
-				 */
 				int delta = dy2 - dx;
 
-				/*
-				 * Plot low line.
-				 */
 				for (int i = 0; i < dx; i++, offset += initial_offset) {
 
 					if (offset < 0) {
@@ -366,15 +318,9 @@ int XSurface::Draw_Dashed_Line(Point2D const & startpoint, Point2D const & endpo
 				}
 			} else {
 
-				/*
-				 * The slope is steep.
-				 */
 				int delta = dx2 - dy;
 				int k = 0;
 
-				/*
-				 * Plot high line.
-				 */
 				for (int i = 0; i < dy; i++, offset += initial_offset) {
 
 					if (offset < 0) {
@@ -409,55 +355,30 @@ int XSurface::Draw_Dashed_Line(Point2D const & startpoint, Point2D const & endpo
 }
 
 
-/// <summary>
-/// Draws a dashed line, plotting only where the alpha mask allows.
-/// The plain surface carries no alpha mask, so it refuses the request. DSurface supplies
-/// the working version of this routine.
-/// </summary>
 int XSurface::Draw_Masked_Dashed_Line(Point2D const & startpoint, Point2D const & endpoint, unsigned color, bool pattern[], int offset, bool draw_on_zero_alpha)
 {
 	return(false);
 }
 
 
-/// <summary>
-/// Draws a line, plotting only where the alpha mask allows.
-/// The plain surface carries no alpha mask, so it refuses the request. DSurface supplies
-/// the working version of this routine.
-/// </summary>
 bool XSurface::Draw_Masked_Line(Point2D const & startpoint, Point2D const & endpoint, unsigned color, bool draw_on_zero_alpha)
 {
 	return(false);
 }
 
 
-/// <summary>
-/// Draws a line shaded between a start and an end depth.
-/// The plain surface has no depth buffer to work against, so it refuses the request.
-/// DSurface supplies the working version of this routine.
-/// </summary>
 bool XSurface::Draw_Depth_Shaded_Line(Rect const & cliprect, Point2D const & startpoint, Point2D const & endpoint, unsigned color, int start_depth, int end_depth, bool write_depth)
 {
 	return(false);
 }
 
 
-/// <summary>
-/// Draws a glowing line shaded between a start and an end depth.
-/// The plain surface has no depth buffer to work against, so it refuses the request.
-/// DSurface supplies the working version of this routine.
-/// </summary>
 bool XSurface::Draw_Depth_Glow_Line(Rect const & cliprect, Point2D const & startpoint, Point2D const & endpoint, int glow_strength, int start_depth, int end_depth, bool write_depth)
 {
 	return(false);
 }
 
 
-/// <summary>
-/// Draws an antialiased line shaded between a start and an end depth.
-/// The plain surface has no depth buffer to work against, so it refuses the request.
-/// DSurface supplies the working version of this routine.
-/// </summary>
 bool XSurface::Draw_Depth_Antialiased_Line(Rect const & cliprect, Point2D const & startpoint, Point2D const & endpoint, RGBClass & color, int start_depth, int end_depth, bool write_depth, bool blend_red, bool blend_green, bool blend_blue, float intensity)
 {
 	return(false);
@@ -465,14 +386,8 @@ bool XSurface::Draw_Depth_Antialiased_Line(Rect const & cliprect, Point2D const 
 
 
 /// <summary>
-/// Walks a clipped line, handing each point to a callback.
-/// This routine is for callers that must do more at each step than store a color -- the
-/// radar event boxes stamp their edges through it. Points that fall outside the clipping
-/// rectangle never reach the callback.
+/// Calls drawer_callback for every pixel of the line. Nothing is drawn here.
 /// </summary>
-/// <param name="xcliprect">The clipping rectangle to plot within.</param>
-/// <param name="drawer_callback">The routine to call for each point along the line.</param>
-/// <returns>bool; Did any part of the line survive the clipping?</returns>
 bool XSurface::Plot_Line(Rect const & xcliprect, Point2D & startpoint, Point2D & endpoint, void(*drawer_callback)(Point2D const &))
 {
 	//assert(xcliprect.Is_Valid());
@@ -498,18 +413,12 @@ bool XSurface::Plot_Line(Rect const & xcliprect, Point2D & startpoint, Point2D &
 
 		int x = end.X - start.X;
 
-		/*
-		 * Simplest of the blits, straight horizontal line.
-		 */
 		for (int i = 0; i <= x; i++) {
 			drawer_callback(Point2D(start.X + i, end.Y));
 		}
 
 	} else if (start.X == end.X) {
 
-		/*
-		 * Straight vertical line.
-		 */
 		int dy = abs(start.Y - end.Y);
 		int y = end.Y;
 		if (start.Y <= end.Y) {
@@ -519,15 +428,9 @@ bool XSurface::Plot_Line(Rect const & xcliprect, Point2D & startpoint, Point2D &
 			drawer_callback(Point2D(start.X, y + i));
 		}
 	} else {
-		/*
-		 * Distances to x and y.
-		 */
 		int x2 = end.X;
 		int dx = x2 - start.X;
 		int dy = end.Y - start.Y;
-		/*
-		 * The line isn't straight so we need to do some maths.
-		 */
 		int pitch = 1;
 		if (dy < 0) {
 			pitch = -pitch;
@@ -539,15 +442,9 @@ bool XSurface::Plot_Line(Rect const & xcliprect, Point2D & startpoint, Point2D &
 
 		if (dx > dy) {
 
-			/*
-			 * The slope is not steep.
-			 */
 			int delta = dy2 - dx;
 			int y = start.Y;
 
-			/*
-			 * Plot low line.
-			 */
 			for (int i = start.X; i <= x2; i++) {
 				drawer_callback(Point2D(i, y));
 
@@ -560,17 +457,11 @@ bool XSurface::Plot_Line(Rect const & xcliprect, Point2D & startpoint, Point2D &
 			}
 		} else {
 
-			/*
-			 * The slope is steep.
-			 */
 			int delta = dx2 - dy;
 			int x = start.X;
 			int y = start.Y;
 			int k = 0;
 
-			/*
-			 * Plot high line.
-			 */
 			for (int i = 0; i <= dy; i++) {
 				drawer_callback(Point2D(x + k, y));
 
@@ -585,10 +476,6 @@ bool XSurface::Plot_Line(Rect const & xcliprect, Point2D & startpoint, Point2D &
 		}
 	}
 
-	/*
-	 * This routine plots through the callback and never locks the surface, so this unlock
-	 * has nothing to pair with.
-	 */
 	Unlock();
 
 	return(true);
@@ -717,12 +604,6 @@ bool XSurface::Put_Pixel(Point2D const & point, int color)
 }
 
 
-/// <summary>
-/// Fetches the color of a pixel, but only if it lies within the clipping rectangle.
-/// </summary>
-/// <param name="rect">The clipping rectangle that the point must fall within.</param>
-/// <returns>Returns with the raw color value of the pixel, or zero if the point was
-/// clipped away.</returns>
 int XSurface::Get_Pixel_Clip(Point2D const & point, Rect const & rect) const
 {
 	unsigned pixel = 0;
@@ -743,11 +624,6 @@ int XSurface::Get_Pixel_Clip(Point2D const & point, Rect const & rect) const
 }
 
 
-/// <summary>
-/// Sets the color of a pixel, but only if it lies within the clipping rectangle.
-/// </summary>
-/// <param name="rect">The clipping rectangle that the point must fall within.</param>
-/// <returns>bool; Was the pixel plotted?</returns>
 bool XSurface::Put_Pixel_Clip(Point2D const & point, int color, Rect const & rect)
 {
 	if (rect.Is_Point_Within(point)) {
@@ -790,15 +666,7 @@ bool XSurface::Fill_Rect(Rect const & fillrect, int color)
 }
 
 
-/// <summary>
-/// Fills a run of longwords with a color value.
-/// This is the low level filler that the surface rectangle fill routines use for the bulk
-/// of each row. The pointer returned lets the caller finish off an odd trailing pixel.
-/// </summary>
-/// <param name="count">The number of longwords to fill.</param>
-/// <param name="color">The longword value to store. A 16 bit color must be doubled into
-/// both halves of it.</param>
-/// <returns>Returns with a pointer to just past the last longword written.</returns>
+// count is in units of 4 bytes.
 static inline void *surface_quick_fill(void *buf, int count, int color)
 {
 	unsigned int * ptr = (unsigned int *)buf;
@@ -917,11 +785,6 @@ bool XSurface::Fill_Rect(Rect const & cliprect, Rect const & fillrect, int color
 }
 
 
-/// <summary>
-/// Fills a rectangle with a translucent color.
-/// The plain surface cannot blend what it draws with what is already there, so it refuses
-/// the request. DSurface supplies the working version of this routine.
-/// </summary>
 bool XSurface::Fill_Rect_Trans(Rect const & rect, RGBClass const & color, unsigned int opacity)
 {
 	return(false);
@@ -929,24 +792,12 @@ bool XSurface::Fill_Rect_Trans(Rect const & rect, RGBClass const & color, unsign
 
 
 /// <summary>
-/// Draws a clipped ellipse on the surface.
-/// This routine will draw an ellipse, centered about the point specified, using the
-/// midpoint ellipse algorithm. Every pixel plotted is clipped against the clipping
-/// rectangle specified.
+/// Draws the outline only. The surface must be 16 bits per pixel.
 /// </summary>
-/// <param name="point">The center point of the ellipse.</param>
-/// <param name="radx">The horizontal radius of the ellipse.</param>
-/// <param name="rady">The vertical radius of the ellipse.</param>
-/// <param name="cliprect">The clipping rectangle to draw within.</param>
-/// <param name="color">The raw color value to draw the ellipse with.</param>
-/// <returns>bool; Was the ellipse drawn?</returns>
 bool XSurface::Draw_Ellipse(Point2D point, int radx, int rady, Rect cliprect, int color)
 {
 	int pitch = Stride() >> 1;
 
-	/*
-	 * Plot the bottom and top points of the ellipse if they are visible.
-	 */
 	int bottom = point.Y + rady;
 	if (point.X >= cliprect.X && point.X < cliprect.X + cliprect.Width && bottom >= cliprect.Y && bottom < cliprect.Y + cliprect.Height) {
 		Put_Pixel(Point2D(point.X, bottom), color);
@@ -957,10 +808,6 @@ bool XSurface::Draw_Ellipse(Point2D point, int radx, int rady, Rect cliprect, in
 		Put_Pixel(Point2D(point.X, top), color);
 	}
 
-	/*
-	 * Set up the decision variables for the flat (low slope) arcs of the
-	 * ellipse that extend away from the vertical extreme points.
-	 */
 	int rady_squared = rady * rady;
 	int radx_squared = radx * radx;
 	int product = rady * radx_squared;
@@ -980,6 +827,7 @@ bool XSurface::Draw_Ellipse(Point2D point, int radx, int rady, Rect cliprect, in
 	int xright = point.X;
 	short * bottom_left = &buffer[bottom_offset + point.X];
 
+	// Draw the flat parts, starting at the top and bottom.
 	while (true) {
 		decision += rady_squared + xterm;
 		if (decision >= 0) {
@@ -1023,9 +871,6 @@ bool XSurface::Draw_Ellipse(Point2D point, int radx, int rady, Rect cliprect, in
 		}
 	}
 
-	/*
-	 * Plot the right and left points of the ellipse if they are visible.
-	 */
 	Point2D pixel;
 
 	xright = point.X + radx;
@@ -1042,15 +887,11 @@ bool XSurface::Draw_Ellipse(Point2D point, int radx, int rady, Rect cliprect, in
 		Put_Pixel(pixel, color);
 	}
 
-	/*
-	 * Set up the decision variables for the steep (high slope) arcs of the
-	 * ellipse that extend away from the horizontal extreme points.
-	 */
 	y = 0;
 	yterm = 0;
 	product = radx * rady_squared;
 	xterm = 2 * product;
-	int x = radx;		/// This value is never used.
+	int x = radx;		// This value is never used.
 	decision = rady_squared / 4 - product;
 
 	int left_offset = pitch * point.Y - radx;
@@ -1062,6 +903,7 @@ bool XSurface::Draw_Ellipse(Point2D point, int radx, int rady, Rect cliprect, in
 	xright = point.X + radx;
 	bottom_left = &buffer[point.X + left_offset];
 
+	// Draw the steep parts, starting at the left and right.
 	while (true) {
 		decision += radx_squared + yterm;
 		if (decision >= 0) {
@@ -1108,25 +950,14 @@ bool XSurface::Draw_Ellipse(Point2D point, int radx, int rady, Rect cliprect, in
 
 
 /// <summary>
-/// Draws a filled circle on the surface.
-/// This routine fills the disc with horizontal spans rather than plotting an outline, so
-/// the result is solid. Every span is clipped against the rectangle specified.
+/// Fills the circle, despite the name.
 /// </summary>
-/// <param name="rect">The clipping rectangle to draw within.</param>
-/// <param name="color">The raw color value to fill the circle with.</param>
 void XSurface::Draw_Circle(Point2D center, int radius, Rect rect, int color)
 {
 	Point2D pt(radius, 0);
 
-	/*
-	 * The roundness factor of the circle.
-	 * 0 is circle. 50 is rect.
-	 */
 	const int roundness_val = 2;
 
-	/*
-	 * Calculate start decision delta.
-	 */
 	int d = 3 - (roundness_val * radius);
 
 	do {
@@ -1135,21 +966,12 @@ void XSurface::Draw_Circle(Point2D center, int radius, Rect rect, int color)
 		Draw_Line(rect, center + Point2D(-pt.X, -pt.Y), center + Point2D(pt.X, -pt.Y), color);
 		Draw_Line(rect, center + Point2D(-pt.Y, -pt.X), center + Point2D(pt.Y, -pt.X), color);
 
-		/*
-		 * Check decision and update it, x and y.
-		 */
 		if (d < 0) {
 
-			/*
-			 * Calculate delta for vertical pixel.
-			 */
 			d += (4 * pt.Y) + 6;
 
 		} else {
 
-			/*
-			 * Calculate delta for diagonal pixel.
-			 */
 			d += 4 * (pt.Y - pt.X) + 10;
 			pt.X--;
 		}
@@ -1643,32 +1465,19 @@ typedef int OutCode;
 **	Build bits that indicate which end points lie outside the clipping rectangle.
 **	Quick checks against these flag bits will speed the clipping process.
 */
-const int CODE_INSIDE = 0;	/// 0000
-const int CODE_LEFT = 1;	/// 0001
-const int CODE_RIGHT = 2;	/// 0010
-const int CODE_BOTTOM = 4;	/// 0100
+const int CODE_INSIDE = 0;	// 0000
+const int CODE_LEFT = 1;	// 0001
+const int CODE_RIGHT = 2;	// 0010
+const int CODE_BOTTOM = 4;	// 0100
 const int CODE_TOP = 8;		// 1000
 
 OutCode Compute_Code(double x, double y, Rect const & rect);
 
 
-/*
- * Modified version of:
- * https://en.wikipedia.org/wiki/Cohen%E2%80%93Sutherland_algorithm
- *
- * From the book "Computer Graphics. Principles and Practice in C".
- */
-
 /// <summary>
-/// Clips a line down to the part of it that lies within a rectangle.
-/// This routine is used by the surface line drawers to trim a line before any pixel is
-/// plotted, using the Cohen-Sutherland algorithm. Both end points are dragged in to the
-/// rectangle edges as required.
+/// If the line is completely outside of the rectangle, this returns false and leaves the points as
+/// they are.
 /// </summary>
-/// <param name="point1">The start point of the line; adjusted to the clipped start.</param>
-/// <param name="point2">The end point of the line; adjusted to the clipped end.</param>
-/// <param name="rect">The clipping rectangle to trim the line against.</param>
-/// <returns>bool; Does any part of the line fall within the rectangle?</returns>
 bool Clip_Line_To_Rect(Point2D & point1, Point2D & point2, Rect const & rect)
 {
 	int outcode0;
@@ -1683,20 +1492,14 @@ bool Clip_Line_To_Rect(Point2D & point1, Point2D & point2, Rect const & rect)
 	double x1 = point2.X;
 	double y1 = point2.Y;
 
-	double slope_y = (x1 - x0) / (y1 - y0); /// slope to use for possibly-vertical lines
-	double slope_x = (y1 - y0) / (x1 - x0); /// slope to use for possibly-horizontal lines
+	double slope_y = (x1 - x0) / (y1 - y0);	// slope to use for possibly-vertical lines
+	double slope_x = (y1 - y0) / (x1 - x0);	// slope to use for possibly-horizontal lines
 
-	/*
-	 * Compute outcodes for P0, P1, and whatever point lies outside the clip rectangle.
-	 */
 	outcode0 = Compute_Code(x0, y0, rect);
 	outcode1 = Compute_Code(x1, y1, rect);
 
 AGAIN:
 	if (outcode0 == CODE_INSIDE && outcode1 == CODE_INSIDE) {
-		/*
-		 * Both points inside window; trivially accept and return true.
-		 */
 		point1.X = (int)x0;
 		point1.Y = (int)y0;
 		point2.X = (int)x1;
@@ -1709,50 +1512,25 @@ AGAIN:
 	*/
 	if (outcode0 & outcode1) {
 
-		/*
-		 * Bitwise AND is not 0: both points share an outside zone (LEFT, RIGHT, TOP,
-		 * or BOTTOM), so both must be outside window; exit loop (result is false).
-		 */
 		return(false);
 	}
 
-	/*
-	 * Failed both tests, so calculate the line segment to clip
-	 * from an outside point to an intersection with clip edge.
-	 */
-
-	/*
-	 * At least one endpoint is outside the clip rectangle; pick it.
-	 */
 	outcodeOut = (outcode0 != CODE_INSIDE) ? outcode0 : outcode1;
 
-	/*
-	 * Now find the intersection point;
-	 * use formulas:
-	 * slope = (y1 - y0) / (x1 - x0)
-	 * x = x0 + (1 / slope) * (ym - y0), where ym is ymin or ymax
-	 * y = y0 + slope * (xm - x0), where xm is xmin or xmax
-	 * No need to worry about divide-by-zero because, in each case, the
-	 * outcode bit being tested guarantees the denominator is non-zero
-	 */
-	if (outcodeOut & CODE_TOP) {			/// point is above the clip window
+	if (outcodeOut & CODE_TOP) {			// point is above the clip window
 		x = (rect.Y - y0) * slope_y + x0;
 		y = rect.Y;
-	} else if (outcodeOut & CODE_BOTTOM) {  /// point is below the clip window
+	} else if (outcodeOut & CODE_BOTTOM) {  // point is below the clip window
 		x = ((rect.Y + rect.Height - 1) - y0) * slope_y + x0;
 		y = (rect.Height + rect.Y - 1);
-	} else if (outcodeOut & CODE_RIGHT) {   /// point is to the right of clip window
+	} else if (outcodeOut & CODE_RIGHT) {   // point is to the right of clip window
 		y = ((rect.X + rect.Width - 1) - x0) * slope_x + y0;
 		x = (rect.Width + rect.X - 1);
-	} else if (outcodeOut & CODE_LEFT) {	/// point is to the left of clip window
+	} else if (outcodeOut & CODE_LEFT) {	// point is to the left of clip window
 		y = (rect.X - x0) * slope_x + y0;
 		x = rect.X;
 	}
 
-	/*
-	 * Now we move outside point to intersection point to clip
-	 * and get ready for next pass.
-	 */
 	if (outcodeOut == outcode0) {
 		x0 = x;
 		y0 = y;
@@ -1768,14 +1546,6 @@ AGAIN:
 }
 
 
-/// <summary>
-/// Determines which edges of the clipping rectangle a point lies beyond.
-/// This routine is used by the line clipper to decide whether a point can be trivially
-/// accepted or which edge it must be dragged back to.
-/// </summary>
-/// <param name="rect">The clipping rectangle to test the point against.</param>
-/// <returns>Returns with the CODE_ bits for every edge crossed, or CODE_INSIDE if the
-/// point lies within the rectangle.</returns>
 OutCode Compute_Code(double x, double y, Rect const & rect)
 {
 	OutCode code = CODE_INSIDE;

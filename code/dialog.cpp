@@ -390,15 +390,6 @@ Point2D Simple_Text_Print(char const * text, Surface & surface, Rect const & rec
 }
 
 
-/// <summary>
-/// Fetches the font that a text print style calls for.
-/// This routine is used by the gadget drawing and text printing routines to turn the point
-/// size portion of a print style into the font that should actually be used. A style that
-/// names no recognized font falls back to the small six point font, so there is always a
-/// font to draw with.
-/// </summary>
-/// <param name="flags">The text print style whose point size selects the font.</param>
-/// <returns>Returns with a pointer to the font this style should be printed with.</returns>
 FontClass *Font_From_TPF(TextPrintType flags)
 {
 	FontClass *font = NULL;
@@ -717,13 +708,8 @@ Point2D Plain_Text_Print(char const * text, Surface & surface, Rect const &rect,
 
 
 /// <summary>
-/// Fetches a font remap palette for a solid color.
-/// This routine builds the small remap table that the font printing routines expect, filled
-/// so that the text prints in the requested color over a transparent background.
+/// The next call overwrites the result.
 /// </summary>
-/// <param name="color">The color to print the text in.</param>
-/// <remarks>The palette is a shared buffer, so it only lasts until the next call to this
-/// routine.</remarks>
 unsigned char * Font_Palette(int color)
 {
 	static unsigned char _fpalette[16];

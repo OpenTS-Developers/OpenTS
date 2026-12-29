@@ -89,11 +89,6 @@ char const * RadioClass::Messages[RADIO_COUNT] = {
 #endif
 
 
-/// <summary>
-/// Creates a radio set that is not in contact with anyone.
-/// The message history is cleared as well, so the first message this object receives will
-/// always be treated as a new one rather than a repeat.
-/// </summary>
 RadioClass::RadioClass(void) :
 	BASECLASS(),
 	Radio(NULL)
@@ -305,14 +300,6 @@ RadioMessageType RadioClass::Transmit_Message(RadioMessageType message, RadioCla
 }
 
 
-/// <summary>
-/// Removes any reference to the specified object.
-/// This routine is called when an object is about to be destroyed or removed from the
-/// game. Any radio contact with the doomed object must be broken here, since a stale
-/// contact would leave this object talking to freed memory.
-/// </summary>
-/// <param name="target">Pointer to the object that is going away.</param>
-/// <param name="all">Should even a casual reference to the target be severed?</param>
 void RadioClass::Detach(AbstractClass const * target, bool all)
 {
 	BASECLASS::Detach(target, all);
@@ -322,12 +309,6 @@ void RadioClass::Detach(AbstractClass const * target, bool all)
 }
 
 
-/// <summary>
-/// Adds this radio set to the game state checksum.
-/// This routine is used by the multiplayer synchronization checker. The identity of the
-/// object this radio is tuned to contributes to the checksum, so a desynchronized radio
-/// contact will be caught.
-/// </summary>
 void RadioClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -340,10 +321,6 @@ void RadioClass::Compute_CRC(CRCEngine & crc) const
 }
 
 
-/// <summary>
-/// Lists the members this radio set carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void RadioClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);

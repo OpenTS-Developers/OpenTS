@@ -88,18 +88,12 @@ GadgetClass * GadgetClass::Focused = 0;
 const char *GadgetClass::CurrentColorScheme = DEFAULT_GADGET_SCHEME;
 
 
-/// <summary>
-/// Fetches the color scheme index that the gadgets draw with.
-/// This routine resolves the current color scheme name into the index that the drawing
-/// code works with. The scheme is a class-wide setting, so every gadget shares it.
-/// </summary>
-/// <returns>Returns with the ID of the current color scheme, or zero if the name is not
-/// recognized.</returns>
 int GadgetClass::Get_Color_Scheme(void)
 {
 	ColorScheme * scheme = Fetch_Scheme_By_Name(CurrentColorScheme);
 
 	if (scheme != NULL) {
+		// ID is the index plus 1. This is the same color with more brightness levels.
 		return(scheme->ID);
 	}
 
@@ -860,13 +854,6 @@ void GadgetClass::Set_Position(int x, int y)
 }
 
 
-/// <summary>
-/// Sets the dimensions of this gadget.
-/// This routine is the companion to Set_Position. Use it to resize the screen region
-/// that the gadget considers "its own" when a dialog lays out its controls at run time.
-/// </summary>
-/// <param name="w">The width of the gadget's region, in pixels.</param>
-/// <param name="h">The height of the gadget's region, in pixels.</param>
 void GadgetClass::Set_Size(int w, int h)
 {
 	Width = w;

@@ -73,20 +73,20 @@ static Cell const _OccupyLists[BSIZE_COUNT][10] = {
 	/* BSIZE_32,	*/	{ Cell(0, 0), Cell(1, 0), Cell(2, 0), Cell(0, 1), Cell(1, 1), Cell(2, 1), REFRESH_EOL },
 	/* BSIZE_33,	*/	{ Cell(0, 0), Cell(1, 0), Cell(2, 0), Cell(0, 1), Cell(1, 1), Cell(2, 1), Cell(0, 2), Cell(1, 2), Cell(2, 2), REFRESH_EOL },
 	/* BSIZE_35,	*/	{ Cell(0, 0), Cell(1, 0), Cell(2, 0), Cell(3, 0), Cell(0, 1), Cell(1, 1), Cell(2, 1), Cell(3, 1), REFRESH_EOL },
-	/* BSIZE_42,	*/	/// NOT SET
-	/* BSIZE_33_REF	*/	/// NOT SET
-	/* BSIZE_13,	*/	/// NOT SET
-	/* BSIZE_31,	*/	/// NOT SET
-	/* BSIZE_43,	*/	/// NOT SET
-	/* BSIZE_14,	*/	/// NOT SET
-	/* BSIZE_15,	*/	/// NOT SET
-	/* BSIZE_26,	*/	/// NOT SET
-	/* BSIZE_25,	*/	/// NOT SET
-	/* BSIZE_53,	*/	/// NOT SET
-	/* BSIZE_44,	*/	/// NOT SET
-	/* BSIZE_34,	*/	/// NOT SET
-	/* BSIZE_64,	*/	/// NOT SET
-	/* BSIZE_00,	*/	/// NOT SET
+	/* BSIZE_42,	*/	// NOT SET
+	/* BSIZE_33_REF	*/	// NOT SET
+	/* BSIZE_13,	*/	// NOT SET
+	/* BSIZE_31,	*/	// NOT SET
+	/* BSIZE_43,	*/	// NOT SET
+	/* BSIZE_14,	*/	// NOT SET
+	/* BSIZE_15,	*/	// NOT SET
+	/* BSIZE_26,	*/	// NOT SET
+	/* BSIZE_25,	*/	// NOT SET
+	/* BSIZE_53,	*/	// NOT SET
+	/* BSIZE_44,	*/	// NOT SET
+	/* BSIZE_34,	*/	// NOT SET
+	/* BSIZE_64,	*/	// NOT SET
+	/* BSIZE_00,	*/	// NOT SET
 };
 
 
@@ -140,11 +140,6 @@ TerrainTypeClass::TerrainTypeClass(char const * ininame) :
 }
 
 
-/// <summary>
-/// Removes this terrain type from the game.
-/// This routine will detach the type from everything that refers to it before it
-/// drops out of the terrain type heap.
-/// </summary>
 TerrainTypeClass::~TerrainTypeClass(void)
 {
 	Detach_This_From_All(this, true);
@@ -299,13 +294,6 @@ Cell const * TerrainTypeClass::Occupy_List(bool ) const
 }
 
 
-/// <summary>
-/// Fetches the terrain type data from the INI database specified.
-/// This routine reads the rules that make a terrain object what it is -- whether it is a
-/// veinhole, whether it must sit on water, whether it burns or spawns tiberium -- along
-/// with the artwork, foundation and animation settings it draws with.
-/// </summary>
-/// <returns>bool; Was the terrain type data read?</returns>
 bool TerrainTypeClass::Read_INI(CCINIClass const & ini)
 {
 	if (BASECLASS::Read_INI(ini)) {
@@ -353,12 +341,6 @@ bool TerrainTypeClass::Read_INI(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Adjusts the coordinate so that the object will rest on the ground.
-/// This routine is used when a terrain object is placed, so that it never ends up
-/// buried in the terrain at that location.
-/// </summary>
-/// <returns>Returns with the coordinate raised to ground level if it was below it.</returns>
 Coord const TerrainTypeClass::Coord_Fixup(Coord const & coord) const
 {
 	Coord tmp = coord;
@@ -369,11 +351,6 @@ Coord const TerrainTypeClass::Coord_Fixup(Coord const & coord) const
 }
 
 
-/// <summary>
-/// Adds this terrain type's data to the CRC engine specified.
-/// This routine is used by the multiplayer sync checking logic to prove that every
-/// machine in the game loaded the same terrain rules.
-/// </summary>
 void TerrainTypeClass::Compute_CRC(CRCEngine &crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -391,11 +368,6 @@ void TerrainTypeClass::Compute_CRC(CRCEngine &crc) const
 }
 
 
-/// <summary>
-/// Re-attaches the artwork and occupy list this terrain type names.
-/// The artwork is fetched again once the members have been read, and the occupy list is
-/// picked back out of the static table that the restored foundation selects.
-/// </summary>
 void TerrainTypeClass::Post_Load(void)
 {
 	BASECLASS::Post_Load();
@@ -406,10 +378,6 @@ void TerrainTypeClass::Post_Load(void)
 }
 
 
-/// <summary>
-/// Lists the members this terrain type carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void TerrainTypeClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -428,7 +396,6 @@ void TerrainTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsFlammable);
 	stream.Serialize(IsAnimated);
 	stream.Serialize(IsVeinhole);
-	// Occupy -- points into a static table, picked again from Foundation as this loads.
 }
 
 
@@ -438,32 +405,18 @@ ClassID TerrainTypeClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Fetches the terrain type of the name specified, creating it if necessary.
-/// This routine is used while the rules are being parsed, so that a terrain type may be
-/// referred to before its own section has been reached.
-/// </summary>
-/// <returns>Returns with a pointer to the terrain type found or created.</returns>
 TerrainTypeClass * TerrainTypeClass::Find_Or_Make(const char *name)
 {
 	return(TFind_Or_Make<TerrainTypeClass>(name, TerrainTypes));
 }
 
 
-/// <summary>
-/// Fetches the RTTI type of this object.
-/// </summary>
-/// <returns>Returns with RTTI_TERRAINTYPE.</returns>
 RTTIType TerrainTypeClass::Fetch_RTTI(void) const
 {
 	return(RTTI_TERRAINTYPE);
 }
 
 
-/// <summary>
-/// Fetches the heap identifier of this terrain type.
-/// </summary>
-/// <returns>Returns with the index of this type within the terrain type heap.</returns>
 int TerrainTypeClass::Fetch_Heap_ID(void) const
 {
 	return(HeapID);

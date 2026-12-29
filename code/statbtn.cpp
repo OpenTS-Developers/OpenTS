@@ -113,10 +113,6 @@ StaticButtonClass::StaticButtonClass(void) :
 }
 
 
-/// <summary>
-/// Destroys the static button.
-/// The button holds its own copy of the text it displays, so that copy is freed here.
-/// </summary>
 StaticButtonClass::~StaticButtonClass(void)
 {
 	if (String != NULL) {

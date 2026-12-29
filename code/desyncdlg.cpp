@@ -47,11 +47,6 @@ namespace {
 }	// namespace
 
 
-/// <summary>
-/// Shows the screen and runs it until the master has decided, or this player has quit. Game
-/// logic is halted for the duration; chat, sign-offs, heartbeats and the master's decision
-/// still come through, since the network is serviced the whole time.
-/// </summary>
 DesyncDialogClass::OutcomeType DesyncDialogClass::Run(void)
 {
 	DebugString("Out-of-sync dialog opening on frame %d\n", Frame);
@@ -139,10 +134,8 @@ void DesyncDialogClass::Say(char const * text)
 
 
 /// <summary>
-/// Advances the out-of-sync decision once while the screen is on show.
+/// Returns true if the dialog should close.
 /// </summary>
-/// <returns>True once the session has settled the outcome without this player choosing it,
-/// which closes the screen.</returns>
 bool DesyncDialogClass::Service_Screen(void)
 {
 	if (ScreenSettled) {
@@ -172,10 +165,6 @@ bool DesyncDialogClass::Service_Screen(void)
 }
 
 
-/// <summary>
-/// Shows the out-of-sync screen, reopening it after a choice that leaves the outcome open,
-/// and returns the outcome reached.
-/// </summary>
 DesyncDialogClass::OutcomeType DesyncDialogClass::Run_Screen(void)
 {
 	IsHostDialog = Session.Am_I_Master();
@@ -334,10 +323,6 @@ void DesyncDialogClass::Send_Continue(void)
 }
 
 
-/// <summary>
-/// Drops the seats that have fallen silent, so a machine that died without a sign-off neither
-/// holds up the decision nor lingers in the seats a later load reconciles.
-/// </summary>
 void DesyncDialogClass::Check_Timeouts(void)
 {
 	std::int64_t const now = Monotonic_Milliseconds();

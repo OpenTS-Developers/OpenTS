@@ -108,7 +108,6 @@ InfantryTypeClass::InfantryTypeClass(char const * ininame) :
 	InfantryTypes.Add(this);
 	HeapID = (InfantryType)InfantryTypes.ID(this);
 
-	// A type whose art names no sequence still draws, saves and checksums these blank controls.
 	DoInfoStruct * control = new DoInfoStruct[DO_COUNT];
 	for (int i = 0; i < DO_COUNT; i++) {
 		control[i].Frame = 0;
@@ -130,11 +129,6 @@ InfantryTypeClass::InfantryTypeClass(char const * ininame) :
 }
 
 
-/// <summary>
-/// Removes this infantry type from the game.
-/// Everything that refers to this infantry type is detached from it, and its animation
-/// sequence controls are freed, before it is dropped from the infantry type heap.
-/// </summary>
 InfantryTypeClass::~InfantryTypeClass(void)
 {
 	Detach_This_From_All(this);
@@ -282,13 +276,6 @@ char const * SequenceName[DO_COUNT] = {
 };
 
 
-/// <summary>
-/// Fetches the animation sequence controls for this infantry type from the art database.
-/// Every do-type the soldier can perform -- walking, firing, dying, going prone -- gets its
-/// starting frame, frame count, per facing jump, and fixed facing from the sequence section
-/// named by the artwork. An infantry type with no sequence section keeps whatever controls
-/// it already had.
-/// </summary>
 void InfantryTypeClass::Read_Sequence_INI(void)
 {
 	char seqname[32];
@@ -378,45 +365,24 @@ bool InfantryTypeClass::Read_INI(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Fetches the bounding size of this infantry type, in leptons.
-/// This is the volume that collision and targeting logic treats the soldier as filling.
-/// </summary>
-/// <returns>Returns with the width, height and depth of the infantry, in leptons.</returns>
 Point3D InfantryTypeClass::Lepton_Dimensions(void) const
 {
 	return(Point3D(CELL_LEPTON_W / 3, CELL_LEPTON_H / 3, 200));
 }
 
 
-/// <summary>
-/// Fetches the strength restored by one repair step of this infantry type.
-/// </summary>
-/// <returns>Returns with the number of strength points gained per repair step.</returns>
 int InfantryTypeClass::Repair_Step(void) const
 {
 	return(Rule->IRepairStep);
 }
 
 
-/// <summary>
-/// Fetches the credit cost of one repair step for this infantry type.
-/// Infantry are healed rather than repaired, so the service is free.
-/// </summary>
-/// <returns>Returns with the cost, in credits, of a single repair step.</returns>
 int InfantryTypeClass::Repair_Cost(void) const
 {
 	return(0);
 }
 
 
-/// <summary>
-/// Adjusts a coordinate to be legal for this infantry type.
-/// Infantry cannot occupy a position below the ground, so a coordinate that has sunk beneath
-/// the terrain is lifted back up to it.
-/// </summary>
-/// <param name="coord">The coordinate to adjust.</param>
-/// <returns>Returns with the adjusted coordinate.</returns>
 Coord const InfantryTypeClass::Coord_Fixup(Coord const & coord) const
 {
 	Coord fix = coord;
@@ -427,11 +393,6 @@ Coord const InfantryTypeClass::Coord_Fixup(Coord const & coord) const
 }
 
 
-/// <summary>
-/// Submits this infantry type to the game state checksum.
-/// The network sync check uses this routine to prove that every machine in the game is
-/// running with identical infantry rules.
-/// </summary>
 void InfantryTypeClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -464,11 +425,6 @@ void InfantryTypeClass::Compute_CRC(CRCEngine & crc) const
 }
 
 
-/// <summary>
-/// Re-attaches the artwork this infantry type names.
-/// Artwork is never written to a save game, so the shape images the soldier draws with are
-/// fetched again once the members have been read.
-/// </summary>
 void InfantryTypeClass::Post_Load(void)
 {
 	BASECLASS::Post_Load();
@@ -478,10 +434,6 @@ void InfantryTypeClass::Post_Load(void)
 }
 
 
-/// <summary>
-/// Lists the members this infantry type carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void InfantryTypeClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -489,10 +441,6 @@ void InfantryTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(HeapID);
 	stream.Serialize(Pip);
 
-	/*
-	 * The animation sequence data hangs off the type rather than living inside it, so the
-	 * pointer means nothing to a save game and the block it names travels instead.
-	 */
 	stream.Serialize_Bytes((void *)DoControls, sizeof(*DoControls) * DO_COUNT);
 
 	stream.Serialize(FireLaunch);
@@ -523,33 +471,18 @@ ClassID InfantryTypeClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Fetches the infantry type of the name specified, creating it if need be.
-/// This routine is used while processing the rules and scenario INI databases, where an
-/// infantry type can be mentioned before it has been declared.
-/// </summary>
-/// <param name="name">The internal INI name of the infantry type wanted.</param>
-/// <returns>Returns with a pointer to the matching infantry type.</returns>
 InfantryTypeClass * InfantryTypeClass::Find_Or_Make(char const * name)
 {
 	return(TFind_Or_Make<InfantryTypeClass>(name, InfantryTypes));
 }
 
 
-/// <summary>
-/// Fetches the RTTI type of this object.
-/// </summary>
-/// <returns>Returns with RTTI_INFANTRYTYPE.</returns>
 RTTIType InfantryTypeClass::Fetch_RTTI(void) const
 {
 	return(RTTI_INFANTRYTYPE);
 }
 
 
-/// <summary>
-/// Fetches the heap index of this infantry type.
-/// </summary>
-/// <returns>Returns with the position of this type within the infantry type heap.</returns>
 int InfantryTypeClass::Fetch_Heap_ID(void) const
 {
 	return(HeapID);

@@ -10,8 +10,8 @@
 #include "ui/uireveal.h"
 
 
-static const int UI_REVEAL_STEP = 24;
-static const int UI_REVEAL_PERIOD = 40;
+static const int UI_REVEAL_STEP = 24;	// In dp.
+static const int UI_REVEAL_PERIOD = 40;	// Milliseconds for the first step.
 static const int UI_REVEAL_TIGHTEN = 240;
 
 
@@ -21,6 +21,7 @@ static int UI_Reveal_Half(float full, float scale)
 }
 
 
+// In milliseconds since the start. A later step can have an earlier time than the one before.
 static int UI_Reveal_Due(int frame, int half)
 {
 	int period = UI_REVEAL_PERIOD - (UI_REVEAL_TIGHTEN * frame) / half;
@@ -31,6 +32,12 @@ static int UI_Reveal_Due(int frame, int half)
 }
 
 
+/// <summary>
+/// Each call opens the screen by at most one step, even if more time has passed.
+/// </summary>
+/// <param name="scale">Pixels per dp.</param>
+/// <param name="elapsed">In milliseconds.</param>
+/// <param name="shown">The last result, or 0 at the start.</param>
 float UI_Reveal_Width(float full, float scale, int elapsed, float shown)
 {
 	if (scale <= 0.0f) {
@@ -64,7 +71,6 @@ float UI_Reveal_Width(float full, float scale, int elapsed, float shown)
 }
 
 
-// The original kept its side bars up for one more wait after the last band.
 bool UI_Reveal_Finished(float full, float scale, int elapsed)
 {
 	if (scale <= 0.0f) {

@@ -58,11 +58,6 @@ bool Expansion_Present(void)
 }
 
 
-/// <summary>
-/// Handles the expansion scenario selection.
-/// This routine is called by the main menu when the player elects to start a new
-/// scenario game. No expansion scenarios are offered, so the selection always succeeds.
-/// </summary>
 bool Expansion_Dialog(void)
 {
 	bool okval = true;

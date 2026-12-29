@@ -258,7 +258,7 @@ char const * Fetch_String(int id)
 	}
 	stringptr[sizeof(_buffers[oldest].String)-1] = '\0';
 
-	// Windows before 10 version 1903 ignores the manifest and narrows to its own code page.
+	// Before Windows 10 version 1903, LoadString returns text in the code page of the system.
 	if (GetACP() != CP_UTF8) {
 		std::string text = UTF8::From_Windows_1252(stringptr);
 		UTF8::Copy(stringptr, sizeof(_buffers[oldest].String), text.c_str());
@@ -268,13 +268,9 @@ char const * Fetch_String(int id)
 
 
 /// <summary>
-/// Loads a compressed picture into the buffer specified.
-/// This routine is a convenience layer over Load_Uncompress for callers that deal in whole
-/// screen images and would rather think in pages than in bytes.
+/// Returns the uncompressed size in units of 8000 bytes.
 /// </summary>
-/// <param name="palette">Buffer to fill in with the picture's palette, or NULL to discard
-/// it.</param>
-/// <returns>Returns with the number of pages the loaded picture occupies.</returns>
+/// <param name="palette">Receives the palette of the picture. Can be NULL.</param>
 int Load_Picture(FileClass & file, Buffer & scratchbuf, Buffer & destbuf, unsigned char * palette, PicturePlaneType )
 {
 	return(Load_Uncompress(file, scratchbuf, destbuf,  palette ) / 8000);
@@ -315,13 +311,8 @@ void * Hires_Load(FileClass & file)
 
 
 /// <summary>
-/// Loads the language resource library.
-/// This routine brings in the library that every localized string and resource is fetched
-/// from. It may be called as often as convenient -- the library is only loaded the first
-/// time. If asked to, it will tell the player to reinstall when the library is missing.
+/// Call this before you use LanguageResources. Fetch_String calls it itself.
 /// </summary>
-/// <param name="show_error">Should the player be told when the library cannot be loaded?</param>
-/// <returns>bool; Are the language resources available?</returns>
 bool Init_Language_Resources(bool show_error)
 {
 	if (LanguageResources == NULL) {
@@ -347,14 +338,9 @@ bool Init_Language_Resources(bool show_error)
 
 
 /// <summary>
-/// Fetches a description of the language pack in use.
-/// This routine composes a readable line naming the localized data set and its version,
-/// taken from the version resource of the language library. It is used when reporting the
-/// build the player is running. The string is left empty if the library is absent or
-/// carries no version information of its own.
+/// The text is empty if Language.dll isn't loaded or has no version information. The size of the
+/// buffer isn't checked.
 /// </summary>
-/// <param name="version_string">Buffer to fill in with the description.</param>
-/// <remarks>Be sure that the destination buffer is big enough to hold the composed text.</remarks>
 void Get_Language_Version(char *version_string)
 {
 	INT dwSize;

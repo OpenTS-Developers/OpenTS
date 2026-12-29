@@ -34,8 +34,6 @@ bool NullAudioDeviceClass::Open(unsigned rate, unsigned channels, RenderCallback
 }
 
 
-// Clears the lost flag as the real device does, so a failed reopen leaves the
-// device reporting neither lost nor running.
 void NullAudioDeviceClass::Close(void)
 {
 	Stop();
@@ -81,6 +79,9 @@ unsigned NullAudioDeviceClass::Pump(float * output, unsigned frames)
 }
 
 
+/// <summary>
+/// Start works again after this. Use Set_Unplugged if it should fail.
+/// </summary>
 void NullAudioDeviceClass::Set_Lost(bool lost)
 {
 	Lost.store(lost, std::memory_order_release);

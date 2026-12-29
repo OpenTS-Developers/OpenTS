@@ -65,9 +65,6 @@ class AircraftClass : public FootClass, public IFlyControl
 		virtual void Post_Load(void) override;
 
 
-		/*
-		 * IFlyControl methods.
-		 */
 		virtual LONG Landing_Altitude(void) override;
 		virtual LONG Landing_Direction(void) override;
 		virtual BOOL Is_Loaded(void) override;
@@ -184,7 +181,6 @@ class AircraftClass : public FootClass, public IFlyControl
 
 	public:
 
-		// During a strafing pass, an out-of-range attempt still uses a shot.
 		int SalvoShotsRemaining;
 
 		/*
@@ -194,11 +190,7 @@ class AircraftClass : public FootClass, public IFlyControl
 		*/
 		bool Passenger;
 
-		/*
-		 * If this aircraft is committed to a strafing run, then this flag will be true. It
-		 * is reported to the locomotor through Is_Locked so the aircraft will hold its
-		 * heading, and it keeps the aircraft from commencing a new order until the run ends.
-		 */
+		// The aircraft has fired during a strafing pass, so it flies straight on.
 		bool IsLockedStraight;
 
 	private:
@@ -214,6 +206,7 @@ class AircraftClass : public FootClass, public IFlyControl
 		**	number of attack runs the aircraft has left. When this value reaches
 		**	zero then the aircraft is technically out of ammo.
 		*/
+		// Unused. Ammo has the remaining rounds.
 		int AttacksRemaining;
 
 		/*
@@ -225,10 +218,6 @@ class AircraftClass : public FootClass, public IFlyControl
 		int Do_MISSION_MOVE_Carryall(void);
 		int Do_MISSION_MOVE_Normal(void);
 
-		/*
-		 * This is the name of the scenario INI section that lists the aircraft to be
-		 * placed upon the map when the scenario begins.
-		 */
 		static char const * const INI_NAME;
 };
 

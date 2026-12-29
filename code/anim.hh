@@ -106,15 +106,6 @@ enum AnimType {
 	ANIM_GACTWR_C,
 	ANIM_GACTWR_D,
 	ANIM_GAPILE_C,
-	/// ANIM_GAWEAP_1_,	// Duplicate in Rules!
-	/// ANIM_GAWEAP_2_,	// Duplicate in Rules!
-	/// ANIM_GAWEAP_A_,	// Duplicate in Rules!
-	/// ANIM_GAWEAP_B_,	// Duplicate in Rules!
-	/// ANIM_GACOMM_A,
-	/// ANIM_GACOMM_B,
-	/// ANIM_GACOMM_C,
-	/// ANIM_GACOMM_D,
-	/// ANIM_GACOMM_AD,
 	ANIM_NASTLH_A,
 	ANIM_NASTLH_AD,
 	ANIM_GACNSTMK,
@@ -216,7 +207,6 @@ enum AnimType {
 	ANIM_GADPSA_A,
 	ANIM_GATICK_A,
 	ANIM_GATICKMK,
-	/// ANIM_UFO,
 	ANIM_CAARAY_A,
 	ANIM_CAARAY_B,
 	ANIM_CAARAY_C,
@@ -309,9 +299,7 @@ enum AnimType {
 	ANIM_DROPEXP,
 	ANIM_INVISO,
 
-	/*
-	 * Firestorm additions start here
-	 */
+	// Added by Firestorm
 	ANIM_TWLT024,
 	ANIM_D,
 	ANIM_xxxx,

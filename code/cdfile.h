@@ -34,17 +34,6 @@
 
 #include "bfiofile.h"
 
-/*
- * This class is derived from the BufferIOFileClass, and adds the ability to search across
- * several directories for a file. A file this player's own game wrote is found first, then
- * the current directory, then every directory in the search list in turn.
- *
- * A file opened for writing, created or deleted is not searched for at all. It resolves to
- * the player's own directory, so that what a deployment ships is read from and never written
- * over. A name that already carries a directory of its own is left exactly as it was given.
- *
- * The search order is whatever order the directories were handed to Add_Search_Drive().
- */
 class CDFileClass : public BufferIOFileClass
 {
 		typedef BufferIOFileClass BASECLASS;
@@ -54,7 +43,6 @@ class CDFileClass : public BufferIOFileClass
 		CDFileClass(void);
 		virtual ~CDFileClass(void) override;
 
-		// A file object owns the name it captured, so it is not copied.
 		CDFileClass(CDFileClass const & file) = delete;
 		CDFileClass & operator = (CDFileClass const & file) = delete;
 
@@ -85,9 +73,7 @@ class CDFileClass : public BufferIOFileClass
 		*/
 		bool IsDisabled;
 
-		// The name the game asked for. Every later decision is made from this rather than
-		// from the name the object carries, because that one records where a copy was
-		// found and answers a different question.
+		// The name as passed to Set_Name, without the folder where the file was found.
 		char const * RequestedName;
 
 		/*

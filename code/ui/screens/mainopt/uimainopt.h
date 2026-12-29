@@ -29,7 +29,7 @@ enum UIMainOptionsChoice
 struct UIMainOptionsState
 {
 	bool SoundEnabled = false;
-	int Top = -1;
+	int Top = -1; // In dp. If this is -1, the dialog is centered.
 };
 
 

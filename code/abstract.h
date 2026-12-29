@@ -68,13 +68,6 @@ class AbstractClass : public IPersistent
 	public:
 
 	protected:
-		/*
-		 * These carry the record a class describes through Serialize; the record is the
-		 * swizzle identity followed by whatever members the class names. Load and Save
-		 * call them, so a class only overrides those when something must happen before
-		 * the members are read -- dropping a registration keyed by the identity the read
-		 * is about to replace, say.
-		 */
 		bool Save_Members(SaveStreamClass & stream, bool cleardirty);
 		bool Load_Members(SaveStreamClass & stream);
 
@@ -86,12 +79,10 @@ class AbstractClass : public IPersistent
 		**	the object heap appropriate for this object type.
 		*/
 		__declspec(property(get = Fetch_RTTI)) RTTIType RTTI;
+		// A number from Scen->Get_Unique_ID, not an index.
 		int ID;
 
-		/*
-		 * If this object has changed since it was last written out, then this flag will be
-		 * true. Save clears it on request.
-		 */
+		// Unused.
 		bool Dirty;
 
 		/*
@@ -115,20 +106,9 @@ class AbstractClass : public IPersistent
 			return(*this);
 		}
 
-		/*
-		 * Lists this object's members for the save game. An implementation serializes its
-		 * base class first and then names every member it owns in the order the header
-		 * declares them, so that the same description serves saving and loading.
-		 */
 		virtual void Serialize(SaveStreamClass & stream);
 
-		/*
-		 * Restores whatever the record could not carry -- artwork fetched by name, tables
-		 * shared with other objects, registrations that depend on the loaded identity.
-		 * Load_Object calls this once the record has been checked, so an object never takes
-		 * its place in the map or a side table while its record is still in doubt. An
-		 * implementation chains to its base first and never touches the stream.
-		 */
+		// Called right after the object was read. Its pointers to other objects are still NULL.
 		virtual void Post_Load(void) override;
 
 		virtual void Init(void);
@@ -173,11 +153,6 @@ class AbstractClass : public IPersistent
 		virtual void Debug_Dump(MonoClass *mono) const {};
 #endif
 
-		/*
-		 * Dynamic casts from AbstractClass to derived class.
-		 *
-		 * These must only be implemented in their respective modules!
-		 */
 		UnitClass * As_UnitClass(void);
 		TagClass * As_TagClass(void);
 		ObjectClass * As_ObjectClass(void);

@@ -14,8 +14,7 @@
 #ifndef VQADEBUG_H
 #define VQADEBUG_H
 
-// Declared here rather than through dbgprint.h so that the VQA sources stay independent of
-// the engine headers. The definitions live in the project linking to this library.
+// The same as in dbgprint.h. This library does not include the headers of the game.
 extern void __cdecl DebugString(char const * string, ...);
 extern void __cdecl DebugStringNoPrefix(char const * string, ...);
 

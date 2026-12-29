@@ -152,12 +152,6 @@ class ListClass : public ControlClass
 };
 
 
-/*
- * The templated equivalent of ListClass. Instead of text strings, the list
- * manages objects of type T. T must behave like a pointer and provide
- * Draw_It(int index, int x, int y, int width, int height, bool selected,
- * TextPrintType flags) for rendering an entry.
- */
 template<class T>
 class TListClass : public ControlClass
 {
@@ -310,6 +304,7 @@ TListClass<T>::TListClass(TListClass<T> const & list) :
 
 
 template<class T>
+// Only moves the scroll bar. X and Y of the list stay the same.
 void TListClass<T>::Set_Position(int x, int y)
 {
 	UpGadget.X = x + Width - UpGadget.Width;
@@ -341,8 +336,6 @@ void TListClass<T>::Insert_Item(T item)
 		/*
 		**	Move all trailing items upward.
 		*/
-		/// The copy walks backward from the last entry so that no write lands past the end
-		/// of the vector.
 		for (int index = List.Count()-1; index > Current_Index(); index--) {
 			List[index] = List[index-1];
 		}

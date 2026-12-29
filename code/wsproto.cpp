@@ -64,7 +64,6 @@
 
 namespace {
 
-/// <summary>Names a stable transport rejection reason.</summary>
 char const * Packet_Drop_Name(WinsockInterfaceClass::PacketDropReasonType reason)
 {
 	switch (reason) {
@@ -194,9 +193,6 @@ void WinsockInterfaceClass::Close_Socket (void)
 }
 
 
-/// <summary>
-/// Replaces the socket this transport sends through, closing whatever it held.
-/// </summary>
 void WinsockInterfaceClass::Set_Socket(std::unique_ptr<SocketClass> socket)
 {
 	Close_Socket();
@@ -204,11 +200,6 @@ void WinsockInterfaceClass::Set_Socket(std::unique_ptr<SocketClass> socket)
 }
 
 
-/// <summary>
-/// Lets Service poll the socket. Nothing is received until this succeeds; the
-/// socket is already non-blocking, since Open leaves it that way.
-/// </summary>
-/// <returns>bool; Is the socket ready to be polled?</returns>
 bool WinsockInterfaceClass::Start_Listening (void)
 {
 	if (Socket == nullptr || !Socket->Is_Open()) {
@@ -221,20 +212,12 @@ bool WinsockInterfaceClass::Start_Listening (void)
 }
 
 
-/// <summary>
-/// Stops Service polling the socket, leaving the socket itself open. WriteTo and
-/// Broadcast still send what they are given.
-/// </summary>
 void WinsockInterfaceClass::Stop_Listening (void)
 {
 	Listening = false;
 }
 
 
-/// <summary>
-/// Moves pending packets between the socket and the holding buffers, so
-/// that Read finds what has arrived and what WriteTo queued has gone out.
-/// </summary>
 void WinsockInterfaceClass::Service(void)
 {
 	if (!Listening) return;
@@ -336,8 +319,6 @@ bool WinsockInterfaceClass::Init(void)
 		return(true);
 	}
 
-	// The platform's socket library is started by the socket itself, on the
-	// first Open, so there is nothing left to bring up here.
 	if (Socket == nullptr) {
 		DebugString("No socket is available on this platform.\n");
 		return(false);
@@ -375,7 +356,6 @@ void WinsockInterfaceClass::Build_Packet_CRC(WinsockBufferType * packet)
 }
 
 
-/// <summary>Calculates the transport checksum.</summary>
 unsigned int WinsockInterfaceClass::Calculate_Packet_CRC(void const * buffer, int buffer_len) const
 {
 	if (buffer == NULL || buffer_len <= 0) {
@@ -385,7 +365,6 @@ unsigned int WinsockInterfaceClass::Calculate_Packet_CRC(void const * buffer, in
 }
 
 
-/// <summary>Returns the number of transport packets rejected for one stable reason.</summary>
 unsigned int WinsockInterfaceClass::Dropped_Packets(PacketDropReasonType reason) const
 {
 	if (reason < 0 || reason >= WS_DROP_COUNT) {
@@ -396,13 +375,13 @@ unsigned int WinsockInterfaceClass::Dropped_Packets(PacketDropReasonType reason)
 }
 
 
-/// <summary>Records a transport rejection and rate-limits its diagnostic.</summary>
 void WinsockInterfaceClass::Record_Packet_Drop(PacketDropReasonType reason)
 {
 	if (reason < 0 || reason >= WS_DROP_COUNT) {
 		return;
 	}
 
+	// Log only the 1st, 2nd, 4th, 8th and so on, so that a flood of packets doesn't fill the log.
 	unsigned int count = ++PacketDrops[reason];
 	if (count == 1 || (count & (count - 1)) == 0) {
 		DebugString("Network packet drop [%s]: %u\n", Packet_Drop_Name(reason), count);

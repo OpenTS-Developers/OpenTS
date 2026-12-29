@@ -65,10 +65,8 @@ class FacingClass
 		DirType Difference(void);
 		DirType Difference(DirType const & dir);
 
-		/// The whole arc of the turn in progress, not the rotation left to do.
 		int Turn_Arc(void) const {return((DesiredFacing - StartFacing).As_Int());}
 
-		// Carries the facing to or from a save game.
 		template<typename S>
 		void Serialize(S & stream)
 		{
@@ -81,24 +79,13 @@ class FacingClass
 	private:
 		DirType DesiredFacing;
 
-		/*
-		 * This is the facing that the turn under way started from. The facing as of this
-		 * moment is interpolated between it and DesiredFacing by the RotationTimer.
-		 */
+		// The direction when the rotation began.
 		DirType StartFacing;
 
-		/*
-		 * This is the number of game frames left before the turn under way completes, set
-		 * to the arc of that turn divided by the rate of turn. While it is running, the
-		 * facing reads as a point partway between StartFacing and DesiredFacing.
-		 */
 		CDTimerClass<FrameTimerClass> RotationTimer;
 
-		/*
-		 * This is the rate of turn, expressed as the binary angle stepped through per game
-		 * frame and clamped to just under a half circle. If it is zero, then this facing
-		 * never rotates -- it snaps to whatever facing is desired the moment one is set.
-		 */
+		// The rotation per frame. If this is 0, there is no rotation and the direction changes at
+		// once.
 		DirType ROT;
 };
 

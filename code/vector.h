@@ -88,7 +88,7 @@ class VectorClass
 
 		VectorClass(int size=0);
 		VectorClass(VectorClass<T> const &);		// Copy constructor.
-		VectorClass(VectorClass<T> &&) noexcept;	// Move constructor.
+		VectorClass(VectorClass<T> &&) noexcept;
 		VectorClass(std::initializer_list<T> list);
 		~VectorClass(void);
 
@@ -112,10 +112,6 @@ class VectorClass
 		operator std::span<T>(void) noexcept {return(std::span<T>(Vector, (std::size_t)VectorMax));};
 		operator std::span<T const>(void) const noexcept {return(std::span<T const>(Vector, (std::size_t)VectorMax));};
 
-		/*
-		 * Carries the vector to or from a save game, its length first and then the
-		 * elements. Loading sizes it before any element registers the slot it occupies.
-		 */
 		template<typename S>
 		void Serialize(S & stream, std::source_location const & where = std::source_location::current())
 		{
@@ -138,7 +134,6 @@ class VectorClass
 				}
 			} else {
 				for (int index = 0; index < count; index++) {
-					// Elements report against the member's call site, not against this loop.
 					if constexpr (requires { stream.Serialize(Vector[index], where); }) {
 						stream.Serialize(Vector[index], where);
 					} else {
@@ -240,10 +235,6 @@ VectorClass<T>::VectorClass(VectorClass<T> const & vector) :
 }
 
 
-/// <summary>
-/// Takes over the storage of another vector, leaving that vector empty.
-/// </summary>
-/// <param name="vector">The vector to take the elements from.</param>
 template<class T>
 VectorClass<T>::VectorClass(VectorClass<T> && vector) noexcept :
 	Vector(vector.Vector),
@@ -254,10 +245,6 @@ VectorClass<T>::VectorClass(VectorClass<T> && vector) noexcept :
 }
 
 
-/// <summary>
-/// Constructs a vector holding a copy of every element in the list.
-/// </summary>
-/// <param name="list">The elements to fill the vector with.</param>
 template<class T>
 VectorClass<T>::VectorClass(std::initializer_list<T> list) :
 	Vector(nullptr),
@@ -290,8 +277,6 @@ VectorClass<T> & VectorClass<T>::operator =(VectorClass<T> const & vector)
 {
 	if (this != &vector) {
 
-		// The replacement storage is built before this vector is disturbed, so a failed
-		// allocation leaves the original elements intact.
 		int newmax = vector.Length();
 		T * newptr = nullptr;
 		if (newmax > 0) {
@@ -309,11 +294,6 @@ VectorClass<T> & VectorClass<T>::operator =(VectorClass<T> const & vector)
 }
 
 
-/// <summary>
-/// Takes over the storage of another vector, leaving that vector empty.
-/// </summary>
-/// <param name="vector">The vector to take the elements from.</param>
-/// <returns>Returns with a reference to this vector.</returns>
 template<class T>
 VectorClass<T> & VectorClass<T>::operator =(VectorClass<T> && vector) noexcept
 {
@@ -431,8 +411,6 @@ bool VectorClass<T>::Resize(int newsize)
 		**	Allocate a new vector of the size specified. The default constructor
 		**	will be called for every object in this vector.
 		*/
-		// This happens before anything is released, so a failed allocation leaves
-		// this vector as it was.
 		T * newptr = new T[newsize];
 
 		/*
@@ -506,10 +484,6 @@ class DynamicVectorClass : public VectorClass<T>
 		// Fetch number of "allocated" vector objects.
 		[[nodiscard]] int Count(void) const noexcept {return(ActiveCount);};
 
-		/*
-		 * Carries the active elements to or from a save game, the count first and then the
-		 * elements. Loading sizes it before any element registers the slot it occupies.
-		 */
 		template<typename S>
 		void Serialize(S & stream, std::source_location const & where = std::source_location::current())
 		{
@@ -533,7 +507,6 @@ class DynamicVectorClass : public VectorClass<T>
 				}
 			} else {
 				for (int index = 0; index < count; index++) {
-					// Elements report against the member's call site, not against this loop.
 					if constexpr (requires { stream.Serialize((*this)[index], where); }) {
 						stream.Serialize((*this)[index], where);
 					} else {
@@ -621,10 +594,6 @@ DynamicVectorClass<T>::DynamicVectorClass(int size)
 }
 
 
-/// <summary>
-/// Takes over the storage of another vector, leaving that vector empty.
-/// </summary>
-/// <param name="that">The vector to take the elements from.</param>
 template<class T>
 DynamicVectorClass<T>::DynamicVectorClass(DynamicVectorClass<T> && that) noexcept
 	: BASECLASS(std::move(that))
@@ -635,11 +604,6 @@ DynamicVectorClass<T>::DynamicVectorClass(DynamicVectorClass<T> && that) noexcep
 }
 
 
-/// <summary>
-/// Takes over the storage of another vector, leaving that vector empty.
-/// </summary>
-/// <param name="that">The vector to take the elements from.</param>
-/// <returns>Returns with a reference to this vector.</returns>
 template<class T>
 DynamicVectorClass<T> & DynamicVectorClass<T>::operator =(DynamicVectorClass<T> && that) noexcept
 {
@@ -653,12 +617,7 @@ DynamicVectorClass<T> & DynamicVectorClass<T>::operator =(DynamicVectorClass<T> 
 }
 
 
-/// <summary>
-/// Constructs a vector holding a copy of every element in the list.
-/// </summary>
-/// <param name="list">The elements to fill the vector with.</param>
-/// <remarks>A braced single integer supplies one element rather than a size; construct
-/// with parentheses to reserve room instead.</remarks>
+// {5} makes a vector with one element, (5) reserves room for five.
 template<class T>
 DynamicVectorClass<T>::DynamicVectorClass(std::initializer_list<T> list)
 	: BASECLASS(list)
@@ -668,11 +627,6 @@ DynamicVectorClass<T>::DynamicVectorClass(std::initializer_list<T> list)
 }
 
 
-/// <summary>
-/// Makes room for one more object, expanding the vector by its growth step if needed.
-/// </summary>
-/// <returns>bool; Is there room for another object?</returns>
-/// <remarks>Growing is refused for a vector whose growth step is zero.</remarks>
 template<class T>
 bool DynamicVectorClass<T>::Grow(void)
 {
@@ -837,13 +791,6 @@ bool DynamicVectorClass<T>::Insert(int index, T const & object)
 }
 
 
-/// <summary>
-/// Inserts an object after the specified index.
-/// </summary>
-/// <param name="index">The index to insert after. An index of -1 places the object at
-/// the head of the vector.</param>
-/// <param name="object">The object to insert.</param>
-/// <returns>bool; Was the object inserted?</returns>
 template<class T>
 bool DynamicVectorClass<T>::Insert_After(int index, T const & object)
 {
@@ -929,7 +876,6 @@ void DynamicVectorClass<T>::Delete_All(void)
 }
 
 
-// The save/load and sorting code takes pointers into the element storage and walks them.
 static_assert(std::ranges::contiguous_range<VectorClass<int>>);
 static_assert(std::ranges::contiguous_range<DynamicVectorClass<int>>);
 

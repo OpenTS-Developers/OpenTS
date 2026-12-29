@@ -47,18 +47,11 @@ typedef TRect<int> Rect;
 extern Surface * HiddenSurface;
 
 
-/*
- * This is the redraw scope requested for the next GScreenClass::Render(). The levels
- * escalate: GS_REDRAW_DIRTY leaves the decision to the individual subsystem and its
- * dirty-region flags, GS_REDRAW_TACTICAL asks for a lighter refresh of the tactical map,
- * and GS_REDRAW_ALL forces the full Draw_It redraw. GS_REDRAW_DIRTY is also the neutral
- * state that DrawFlags resets to after each render.
- */
 enum GScreenRedrawFlags
 {
-	GS_REDRAW_DIRTY,		/// Redraw only subsystems or regions that have been marked dirty.
-	GS_REDRAW_TACTICAL,		/// Redraw the tactical map.
-	GS_REDRAW_ALL,			/// Redraw the entire screen including the sidebar.
+	GS_REDRAW_DIRTY,	// Only what is marked as changed.
+	GS_REDRAW_TACTICAL,
+	GS_REDRAW_ALL,		// Including the sidebar.
 };
 
 
@@ -125,21 +118,11 @@ class GScreenClass
 		*/
 		static GadgetClass * Buttons;
 
-		/*
-		 * These are the pixel offsets that the screen is currently shaken by. The
-		 * composited surface is blitted to the display shifted by them, with the edge
-		 * that gets exposed filled in, and they ease back toward zero a pixel per frame
-		 * so that a jolt from an explosion settles down of its own accord.
-		 */
+		// The picture is shifted by this many pixels. AI moves it back to 0, 1 pixel at a time.
 		int ScreenX;
 		int ScreenY;
 
 	private:
-		/*
-		 * This records how much of the screen the next render must redraw. It only ever
-		 * escalates while a frame is pending and drops back to GS_REDRAW_DIRTY once the
-		 * render is done, so a redraw request covers a single frame only.
-		 */
 		GScreenRedrawFlags DrawFlags;
 };
 

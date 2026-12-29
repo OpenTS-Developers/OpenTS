@@ -185,11 +185,7 @@ void Special_Dialog(void)
 
 
 /// <summary>
-/// Handles the in-game menu dialogs.
-/// This routine is called by the main loop whenever a dialog has been requested. The
-/// scenario is paused for as long as the player stays in the menus, and one menu chains
-/// into the next until the player leaves them behind. In a multiplayer game the menus are
-/// refused unless the player has already been defeated.
+/// Opens the menu that is set in SpecialDialog.
 /// </summary>
 void Ingame_Menu_Dialog(void)
 {
@@ -199,6 +195,7 @@ void Ingame_Menu_Dialog(void)
 				SpecialDialog = SDLG_NONE;
 				return;
 			}
+			// The player has surrendered. Don't open a menu before the defeat has happened.
 			if (!_special_dialog_flag) {
 				if (PlayerPtr->IsDefeated) {
 					_special_dialog_flag = true;
@@ -247,7 +244,6 @@ void Ingame_Menu_Dialog(void)
 							Map.Flag_To_Redraw(GS_REDRAW_ALL);
 							SpecialDialog = SDLG_NONE;
 						} else {
-							// The scenario may already be gone, so the player is left in the options menu as a failed dialog load leaves them.
 							WWMessageBox().Process(TXT_ERROR_LOADING_GAME, TXT_OK, TXT_NONE, TXT_NONE);
 							SpecialDialog = SDLG_OPTIONS;
 						}
@@ -283,6 +279,8 @@ void Ingame_Menu_Dialog(void)
 							SpecialDialog = SDLG_NONE;
 							break;
 
+						// This button restarts a mission of the campaign, but surrenders in any
+						// other game.
 						case UI_ABORT_RESTART:
 							if (Session.Type == GAME_NORMAL) {
 								PlayerRestarts = true;
@@ -445,8 +443,7 @@ void Main_Game(int argc, char * argv[])
 #endif
 		GameLoopActive = false;
 
-		// A scenario still open here ended undecided with no cause recorded, such as after a
-		// failed multiplayer load, and is recorded as left.
+		// Has no effect if the result is already known.
 		Launch::Scenario_Ended(Launch::ScenarioEnd::LEFT);
 
 		Stop_Ingame_Movie();
@@ -468,9 +465,8 @@ void Main_Game(int argc, char * argv[])
 
 		Prep_For_No_Side();
 
-		// Un-initialize whatever needs it, for each game played. The network is shut
-		// down rather than left running, so that the next game starts from a fresh
-		// one.
+		// Un-initialize whatever needs it, for each game played.
+		// Shut down the network, so that the next game starts with a new connection.
 		if (Session.Type == GAME_IPX) {
 			Shutdown_Network();
 		}
@@ -515,9 +511,6 @@ void Call_Back(void)
 		Speak_AI();
 	}
 
-	/*
-	 * Network game maintenance.
-	 */
 	if (Session.Is_Network_Game()) {
 		IPX_Call_Back();
 	}
@@ -525,11 +518,8 @@ void Call_Back(void)
 
 
 /// <summary>
-/// Handles the game maintenance while the random map generator is working.
-/// The generator calls this routine through its callback pointer so that sound, music, and
-/// network traffic keep flowing while a map is being built.
+/// Call_Back for the map generator. It would cancel if this returned true.
 /// </summary>
-/// <returns>bool; Should the map generation be abandoned?</returns>
 bool MapGen_Call_Back(void)
 {
 	Call_Back();
@@ -540,7 +530,6 @@ bool MapGen_Call_Back(void)
 static NetGlobal::RejectionCounters GlobalPacketRejections;
 
 
-/// <summary>Records a rejected global packet.</summary>
 static void Record_Global_Packet_Rejection(NetGlobal::DecodeError error)
 {
 	NetGlobal::RejectionRecord const record = GlobalPacketRejections.Record(error);
@@ -550,7 +539,7 @@ static void Record_Global_Packet_Rejection(NetGlobal::DecodeError error)
 }
 
 
-/// <summary>Resolves a registered packet source.</summary>
+// Returns NULL if the address belongs to no player or to more than one.
 static NodeNameType * Session_Member_From_Address(IPXAddressClass const & address, int & player_index, NetGlobal::DecodeError & error)
 {
 	std::array<NetGlobal::Endpoint, MAX_PLAYERS> endpoints = {};
@@ -581,7 +570,6 @@ static NodeNameType * Session_Member_From_Address(IPXAddressClass const & addres
 }
 
 
-/// <summary>Builds the membership facts used to validate a global packet.</summary>
 static NetGlobal::ValidationContext Global_Validation_Context(NodeNameType const * sender)
 {
 	NetGlobal::ValidationContext context;
@@ -604,10 +592,7 @@ static NetGlobal::ValidationContext Global_Validation_Context(NodeNameType const
 
 
 /// <summary>
-/// Handles the network maintenance for a network game.
-/// This routine services the network connection and deals with the global packets that
-/// have arrived -- players signing off, chat messages, kick proposals, movie skip votes, and
-/// the loading progress the other machines report. It needs to be called as often as possible.
+/// Call this as often as possible. Packets are only sent and received here.
 /// </summary>
 void IPX_Call_Back(void)
 {
@@ -615,7 +600,6 @@ void IPX_Call_Back(void)
 
 	Ipx.Service();
 
-	// The dialog's heartbeats must keep going while a nested dialog owns the message loop.
 	DesyncDialog.Service();
 
 	/*
@@ -659,7 +643,7 @@ void IPX_Call_Back(void)
 								Destroy_Connection(house, 0);
 								DesyncDialog.Notify_Player_Left(house, name.c_str());
 							} else if (SaveManager.Multiplayer_Load_Is_In_Progress()) {
-								// The connections are rebuilt after the load, so the seat itself goes.
+								// While a saved game is loading, there are no connections yet.
 								SaveManager.Multiplayer_Load_Unseat(sender_index);
 							}
 							break;
@@ -871,7 +855,7 @@ bool Map_Edit_Loop(void)
 				/*
 				**
 				*/
-				int scroll_distance = 21;
+				int scroll_distance = 21;	// leptons
 				bool scroll = false;
 
 				if (Keyboard->Down(Options.KeySelect1) || Keyboard->Down(Options.KeySelect2)) {
@@ -910,9 +894,6 @@ bool Map_Edit_Loop(void)
 						SpecialDialog = SDLG_OPTIONS;
 						break;
 
-					/*
-					 * Block use of the arrow keys, the interfere with the gadgets.
-					 */
 					case KN_LEFT:
 					case KN_RIGHT:
 					case KN_UP:
@@ -924,8 +905,6 @@ bool Map_Edit_Loop(void)
 						break;
 				};
 			}
-
-			/// ::Frame++;
 
 			Map.Render();
 			TacticalMap->AI();
@@ -942,13 +921,7 @@ bool Map_Edit_Loop(void)
 }
 
 
-/// <summary>
-/// Resizes the tactical view to suit the map editor.
-/// This routine reallocates the drawing surfaces and hands the map its new view dimensions,
-/// so that the tactical display either takes over the whole screen for editing, or shrinks
-/// back to leave room for the sidebar and the tab strip.
-/// </summary>
-/// <param name="flag">Should the tactical view expand to fill the entire screen?</param>
+// With true, the map fills the whole screen and there is no sidebar.
 static void Resize_Tactical_View(bool flag)
 {
 	static int _tab_height = 16;
@@ -1004,9 +977,6 @@ void Go_Editor(bool flag)
 
 	Keyboard->Clear();
 
-	/*
-	 * Toggle the tactical view area.
-	 */
 	Resize_Tactical_View(flag);
 
 	/*
@@ -1016,9 +986,6 @@ void Go_Editor(bool flag)
 		Debug_Map = true;
 		Debug_Unshroud = true;
 
-		/*
-		 * Added otherwise scrolling does not work
-		 */
 		_input_locked = IgnoreInput;
 		IgnoreInput = false;
 		Scen->IsInputLocked = false;
@@ -1056,9 +1023,6 @@ void Go_Editor(bool flag)
 		Debug_Map = false;
 		Debug_Unshroud = false;
 
-		/*
-		 * Added otherwise scrolling does not restore after editor switch.
-		 */
 		IgnoreInput = _input_locked;
 		Scen->IsInputLocked = _input_locked;
 
@@ -1177,16 +1141,14 @@ TechnoTypeClass const * Fetch_Techno_Type(RTTIType type, int id)
  * HISTORY:                                                                *
  *   08/11/1995 PWG : Created.                                             *
  *=========================================================================*/
+// The result is in KB.
 unsigned int Disk_Space_Available(void)
 {
 	ULARGE_INTEGER freebytecount;		// Free bytes on disk available to caller (caller may not have access to entire disk).
 
 	DebugString("Checking available disk space\n");
 
-	/*
-	 * Measured where the game's saved games will actually go, which is not the current
-	 * directory once a player has one of their own.
-	 */
+	// Use the drive where the saved games are.
 	std::string const user_directory = User_File_Write_Name("");
 	LPCTSTR const disk = user_directory.empty() ? NULL : user_directory.c_str();
 
@@ -1196,7 +1158,6 @@ unsigned int Disk_Space_Available(void)
 		return(0);
 	}
 
-	// The kilobyte count saturates rather than wrapping.
 	unsigned int const diskspace = (unsigned int)std::min<ULONGLONG>(freebytecount.QuadPart / 1024, UINT_MAX);
 	DebugString("Free disk space is %u Mb\n", diskspace / 1024);
 	return(diskspace);
@@ -1311,18 +1272,10 @@ void List_Copy(Cell const * source, int len, Cell * dest)
 		len--;
 	}
 
-	/// Terminate the list.
 	*(dest-1) = REFRESH_EOL;
 }
 
 
-/// <summary>
-/// Converts an ASCII name into a VQType.
-/// This routine is used when processing the movie names found in the scenario INI file.
-/// </summary>
-/// <param name="name">Pointer to the ASCII movie name to convert.</param>
-/// <returns>Returns with the movie that matches the name. VQ_NONE is returned if there is
-/// no match.</returns>
 VQType VQ_From_Name(char const * name)
 {
 	if (name != NULL && strcmpi("<none>", name)) {
@@ -1334,13 +1287,6 @@ VQType VQ_From_Name(char const * name)
 }
 
 
-/// <summary>
-/// Converts an ASCII name into a LandType.
-/// This routine is used when processing the terrain land type specified in an INI file.
-/// </summary>
-/// <param name="name">Pointer to the ASCII name to convert.</param>
-/// <returns>Returns with the land type that matches the name. LAND_NONE is returned if
-/// there is no match.</returns>
 LandType Land_From_Name(char const * name)
 {
 	if (name != NULL && strcmpi("<none>", name)) {
@@ -1352,13 +1298,6 @@ LandType Land_From_Name(char const * name)
 }
 
 
-/// <summary>
-/// Converts a land type into its ASCII name.
-/// This routine is used when writing a terrain land type back out to an INI file.
-/// </summary>
-/// <param name="land">The land type to fetch the name of.</param>
-/// <returns>Returns with a pointer to the name of the land type. An illegal land type
-/// fetches the "none" name instead.</returns>
 char const * Name_From_Land(LandType land)
 {
 	if ((unsigned)land < LAND_COUNT) {
@@ -1368,13 +1307,6 @@ char const * Name_From_Land(LandType land)
 }
 
 
-/// <summary>
-/// Converts an ASCII name into a SpeedType.
-/// This routine is used when processing the movement speed specified in an INI file.
-/// </summary>
-/// <param name="name">Pointer to the ASCII name to convert.</param>
-/// <returns>Returns with the speed type that matches the name. SPEED_NONE is returned if
-/// there is no match.</returns>
 SpeedType Speed_From_Name(char const * name)
 {
 	if (name != NULL && strcmpi("<none>", name)) {
@@ -1386,13 +1318,6 @@ SpeedType Speed_From_Name(char const * name)
 }
 
 
-/// <summary>
-/// Converts a speed type into its ASCII name.
-/// This routine is used when writing a movement speed back out to an INI file.
-/// </summary>
-/// <param name="speed">The speed type to fetch the name of.</param>
-/// <returns>Returns with a pointer to the name of the speed type. An illegal speed type
-/// fetches the "none" name instead.</returns>
 char const * Name_From_Speed(SpeedType speed)
 {
 	if ((unsigned)speed < SPEED_COUNT) {
@@ -1403,9 +1328,7 @@ char const * Name_From_Speed(SpeedType speed)
 
 
 /// <summary>
-/// Writes the multiplayer connection statistics out to a text file.
-/// Use this routine to dump the round trip times, resends, stalls, and packet loss that
-/// were recorded for each player. Only an internet game is reported upon.
+/// Writes mpstats.txt. Only for Internet games.
 /// </summary>
 void Print_MP_Stats(void)
 {

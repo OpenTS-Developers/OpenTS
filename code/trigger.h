@@ -52,11 +52,7 @@ class TriggerClass : public AbstractClass
 
 		TriggerTypeClass * Class;
 
-		/*
-		 * This points to the next trigger hanging off the same tag, or is NULL if this is the
-		 * last of them. A tag makes one trigger per trigger type it carries and examines them
-		 * all as a chain.
-		 */
+		// The next trigger of the same tag.
 		TriggerClass * LinkedTo;
 
 		/*
@@ -109,16 +105,12 @@ class TriggerClass : public AbstractClass
 		bool Is_Allow_Win(void) const;
 
 	private:
-		/*
-		 * If this trigger has been marked for deletion, then this flag will be true. It stops
-		 * springing at once but is not destroyed until the deferred deletion list is processed, so
-		 * that it cannot vanish out from under the logic still walking it.
-		 */
 		bool IsToDelete;
 
 		/*
 		**	Timer based events require a special timer control handler.
 		*/
+		// All timed events of the trigger share it. The last one in the list sets it.
 		CDTimerClass<FrameTimerClass> Timer;
 
 		/*
@@ -127,6 +119,7 @@ class TriggerClass : public AbstractClass
 		**	will return a successful event trigger flag. Typical use of this is
 		**	for when objects of a specific type are built.
 		*/
+		// One bit for each event, starting with Class->FirstEvent.
 		int IsTripped;
 
 		/*

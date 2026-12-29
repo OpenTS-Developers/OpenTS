@@ -76,9 +76,6 @@
 #include "tracker.h"
 
 
-/// <summary>
-/// Releases shape data that this type loaded through the file layer.
-/// </summary>
 static void Free_Uncached_Shape(void const *& data)
 {
 	delete [] (char *)data;
@@ -135,11 +132,6 @@ OverlayTypeClass::OverlayTypeClass(char const * ininame) :
 }
 
 
-/// <summary>
-/// Destroys this overlay type object.
-/// Any artwork that was demand loaded is released, anything still pointing at this type is
-/// detached from it, and the type is dropped from the overlay type heap.
-/// </summary>
 OverlayTypeClass::~OverlayTypeClass(void)
 {
 	if (DemandLoad && ImageData != NULL) {
@@ -320,11 +312,6 @@ void OverlayTypeClass::Init(TheaterType theater)
 }
 
 
-/// <summary>
-/// Loads the shape of every overlay type that sets DemandLoad and has none loaded, through
-/// the file layer. A missing file leaves the shape NULL.
-/// </summary>
-/// <param name="theater">The theater the shapes are named for.</param>
 void OverlayTypeClass::Load_Uncached_Art(TheaterType theater)
 {
 	for (int index = 0; index < OverlayTypes.Count(); index++) {
@@ -358,13 +345,6 @@ void OverlayTypeClass::Uncached_Image_Name(char * fullname, TheaterType theater)
 }
 
 
-/// <summary>
-/// Fetches this overlay type's settings from the rules.
-/// This routine picks up what the overlay is made of and how it behaves -- whether it is a
-/// wall, tiberium, a crate, or something that explodes when shot -- and it loads the artwork
-/// for the type unless the art has been left for demand loading.
-/// </summary>
-/// <returns>bool; Was an entry for this overlay type found and read?</returns>
 bool OverlayTypeClass::Read_INI(CCINIClass const & ini)
 {
 	char fullname[_MAX_FNAME+_MAX_EXT];
@@ -444,11 +424,6 @@ Coord const OverlayTypeClass::Coord_Fixup(Coord const & coord) const
 }
 
 
-/// <summary>
-/// Adds this overlay type to the game state checksum.
-/// The network sync check uses this to prove that every machine in the game is working
-/// from the same rules.
-/// </summary>
 void OverlayTypeClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -472,12 +447,6 @@ void OverlayTypeClass::Compute_CRC(CRCEngine & crc) const
 }
 
 
-/// <summary>
-/// Re-attaches the artwork this overlay type names.
-/// The artwork is fetched again once the members have been read, since pointers into the
-/// mix files do not survive a save. An overlay that sets DemandLoad loads its shape through
-/// the file layer.
-/// </summary>
 void OverlayTypeClass::Post_Load(void)
 {
 	BASECLASS::Post_Load();
@@ -501,10 +470,6 @@ void OverlayTypeClass::Post_Load(void)
 }
 
 
-/// <summary>
-/// Lists the members this overlay type carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void OverlayTypeClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -538,13 +503,6 @@ ClassID OverlayTypeClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Fetches the overlay type of the specified name.
-/// This routine is used while the rules are being read, where a type may be referred to
-/// before its own section has been reached.
-/// </summary>
-/// <returns>Returns with a pointer to the overlay type, which is created and added to the
-/// heap if no type of that name exists yet.</returns>
 OverlayTypeClass * OverlayTypeClass::Find_Or_Make(char const * name)
 {
 	return(TFind_Or_Make<OverlayTypeClass>(name, OverlayTypes));
@@ -573,11 +531,11 @@ RGBClass OverlayTypeClass::Get_Radar_Color(int shape) const
 	}
 
 	if (image != NULL) {
+		// Swap green and blue for the other types of Tiberium.
 		if ((HeapID >= OVERLAY_TIBERIUM2_01 && HeapID <= OVERLAY_TIBERIUM2_12) ||
 			(HeapID >= OVERLAY_TIBERIUM3_01 && HeapID <= OVERLAY_TIBERIUM3_12)) {
 
 			RGBClass color = image->Get_Color(shape);
-			/// Tiberium's art is red
 			return(RGBClass (color.Get_Red(), color.Get_Blue(), color.Get_Green()));
 		}
 		return(image->Get_Color(shape));

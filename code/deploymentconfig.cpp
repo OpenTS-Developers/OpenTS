@@ -17,9 +17,6 @@
 
 static char const * const ConfigName = "OPENTS.INI";
 
-/*
- * The folders the file itself is looked for in, relative to the data directory.
- */
 static char const * const ConfigProbes[] = {"", "INI\\", "MIX\\"};
 
 
@@ -52,11 +49,9 @@ void DeploymentConfigClass::Read_INI(INIClass const & ini)
 
 
 /// <summary>
-/// Reads the deployment's file. It is read from the disk rather than through the game's
-/// file system, so a deployment cannot hide the description of its own layout inside an
-/// archive.
+/// Returns false if there is no OPENTS.INI. All settings then have their defaults.
 /// </summary>
-/// <returns>bool; Was a file found?</returns>
+/// <param name="directory">Empty or with a backslash at the end.</param>
 bool DeploymentConfigClass::Read_File(char const * directory)
 {
 	*this = DeploymentConfigClass();

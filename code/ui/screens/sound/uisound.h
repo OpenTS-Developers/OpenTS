@@ -41,12 +41,13 @@ struct UISoundTrack
 
 struct UISoundState
 {
+	// The volumes, from 0 to UISoundPresenterClass::LEVELS.
 	int Score = 0;
 	int Sound = 0;
 	int Voice = 0;
 	bool Shuffle = false;
 	bool Repeat = false;
-	bool Enabled = false;
+	bool Enabled = false; // A sound device is available.
 	bool InGame = false;
 	std::vector<UISoundTrack> Tracks;
 	int Selected = -1;

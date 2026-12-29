@@ -158,6 +158,7 @@ void FactoryClass::AI(void)
 {
 	if (!IsSuspended && (Object != NULL || SpecialItem)) {
 		for (int index = 0; index < 1; index++) {
+			// The object is paid for in STEP_COUNT installments.
 			if (!Has_Completed() && Graphic_Logic() ) {
 				IsDifferent = true;
 
@@ -187,7 +188,6 @@ void FactoryClass::AI(void)
 					House->Spend_Money(Balance);
 					Balance = 0;
 
-					// The player's own house releases the object in this same frame, before the sidebar could announce it.
 					if (Object != NULL && Object->RTTI != RTTI_BUILDING && House == PlayerPtr && House->Is_Human_Player()) {
 						Speak(VOX_UNIT_READY);
 					}
@@ -390,13 +390,6 @@ bool FactoryClass::Start(bool onhold)
 }
 
 
-/// <summary>
-/// Fetches the production step delay for the current object.
-/// This routine turns the object's build time into the pause between production steps,
-/// so that the factory creeps forward a step at a time rather than all at once. An
-/// idle factory is given the fastest rate, since there is nothing to slow down.
-/// </summary>
-/// <returns>Returns with the number of game frames between production steps.</returns>
 int FactoryClass::Build_Rate(void) const
 {
 	int time = 0;
@@ -405,6 +398,7 @@ int FactoryClass::Build_Rate(void) const
 		time = Object->Time_To_Build();
 	}
 
+	// Frames per step.
 	time /= STEP_COUNT;
 	time = std::clamp(time, 1, 255);
 
@@ -632,10 +626,6 @@ ClassID FactoryClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Lists the members this factory carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void FactoryClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -653,12 +643,6 @@ void FactoryClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Submits this factory's state to the game checksum.
-/// This routine is used by the multiplayer sync check to prove that every machine
-/// agrees on what each factory is building and how far along it has got. It also
-/// reports the same values to the debug log so that a desync can be read by eye.
-/// </summary>
 void FactoryClass::Compute_CRC(CRCEngine &crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -680,11 +664,6 @@ void FactoryClass::Compute_CRC(CRCEngine &crc) const
 }
 
 
-/// <summary>
-/// Removes any reference this factory holds to the specified object.
-/// This routine is called when an object is about to be destroyed, so that the factory
-/// is not left pointing at the thing it was building.
-/// </summary>
 void FactoryClass::Detach(AbstractClass const * target, bool all)
 {
 	if (target == (AbstractClass *)Object) {
@@ -694,10 +673,7 @@ void FactoryClass::Detach(AbstractClass const * target, bool all)
 
 
 /// <summary>
-/// Starts the next queued object building.
-/// Use this routine when the factory has fallen idle. The object at the head of the
-/// queue is handed back to the owning house, which begins production of it as though
-/// the player had just clicked on it.
+/// Starts the next queued object. Does nothing if there is still an object in production.
 /// </summary>
 void FactoryClass::Resume_Queue(void)
 {
@@ -714,24 +690,12 @@ void FactoryClass::Resume_Queue(void)
 }
 
 
-/// <summary>
-/// Removes an object type from the production queue.
-/// Only the queue is disturbed by this routine. Whatever is under construction keeps
-/// building, even if it happens to be of the same type.
-/// </summary>
-/// <returns>bool; Was a queued object of that type found and removed?</returns>
 bool FactoryClass::Remove_From_Queue(const TechnoTypeClass *type)
 {
 	return(QueuedObjects.Delete(type));
 }
 
 
-/// <summary>
-/// Counts how many of an object type this factory has pending.
-/// This routine tallies the object under construction together with any copies still
-/// waiting in the queue, so that the sidebar can display the outstanding count.
-/// </summary>
-/// <returns>Returns with the number of objects of that type still pending.</returns>
 int FactoryClass::Total(const TechnoTypeClass *type)
 {
 	int total = 0;
@@ -750,11 +714,6 @@ int FactoryClass::Total(const TechnoTypeClass *type)
 }
 
 
-/// <summary>
-/// Is the specified object type waiting in the production queue?
-/// The object currently under construction is not considered to be queued.
-/// </summary>
-/// <returns>bool; Is that object type sitting in the queue?</returns>
 bool FactoryClass::Is_Queued(const TechnoTypeClass *type)
 {
 	for (int i = 0; i < QueuedObjects.Count(); i++) {
@@ -766,11 +725,6 @@ bool FactoryClass::Is_Queued(const TechnoTypeClass *type)
 }
 
 
-/// <summary>
-/// Refreshes the production rate of a house's factories.
-/// This routine is used after something has changed how fast a house can build, so that
-/// every factory it owns picks up the new rate without losing its current progress.
-/// </summary>
 void Recalc_House_Factories(HouseClass *house)
 {
 	for (int i = 0; i < Factories.Count(); i++) {

@@ -305,12 +305,12 @@ TextLabelClass * MessageListClass::Add_Message(char const * name, int id, char c
 	//char temp[MAX_MESSAGE_LENGTH + 30];
 	int print_this_pass;
 
-	// The text has to fit beside the name it is shown with.
 	int room = (int)sizeof(message) - (name != NULL ? (int)strlen(name) + 2 : 0);
 	if (room < 2) {
 		return(NULL);
 	}
 
+	// The text is too long for one buffer, so add it as several messages.
 	if ((int)strlen(txt) + 1 > room) {
 
 		int _len = 0;
@@ -587,12 +587,8 @@ TextLabelClass * MessageListClass::Get_Label(int id)
 
 
 /// <summary>
-/// Replaces the text, id and remaining lifetime of the message carrying the id given, leaving
-/// it where it stands in the list. The new id retires the one it was found by, so a later
-/// search does not return the same message again. The text must fit a message buffer and must
-/// not need wrapping; only the first label of a wrapped message is reached.
+/// The timeout is in ticks. If it is -1, the message stays.
 /// </summary>
-/// <returns>bool; Was a message carrying that id found?</returns>
 bool MessageListClass::Replace_Message(int id, int new_id, char const * txt, int timeout)
 {
 	if (txt == NULL) {
@@ -604,8 +600,6 @@ bool MessageListClass::Replace_Message(int id, int new_id, char const * txt, int
 		return(false);
 	}
 
-	// The eviction and expiry paths free a buffer by comparing it against the label's text
-	// pointer, so that pointer has to go on pointing into MessageBuffers.
 	for (int i = 0; i < MAX_NUM_MESSAGES; i++) {
 		if (label->Text == MessageBuffers[i]) {
 			std::snprintf(MessageBuffers[i], sizeof(MessageBuffers[i]), "%s", txt);

@@ -195,10 +195,7 @@ enum CameoGroupType {
 	CAMEO_GROUP_DEFENSE
 };
 
-/*
- * The place a cameo takes on its strip. The members are compared in declaration order, so
- * that order is the ordering rule the sidebar publishes.
- */
+// The fields are compared in this order.
 struct CameoOrderType {
 	int Category;
 	int SortOrder;
@@ -225,7 +222,6 @@ static CameoOrderType Cameo_Order(SidebarClass::StripClass::BuildType const & en
 	order.RulesIndex = entry.BuildableID;
 	order.Type = entry.BuildableType;
 
-	// A super weapon has no techno type, and a scenario trigger may name one the rules dropped.
 	if (entry.BuildableType == RTTI_SPECIAL) {
 		order.Category = CAMEO_CATEGORY_SUPERWEAPON;
 		if ((unsigned)entry.BuildableID < (unsigned)SuperWeaponTypes.Count()) {
@@ -282,12 +278,6 @@ static CameoOrderType Cameo_Order(SidebarClass::StripClass::BuildType const & en
 }
 
 
-/// <summary>
-/// Default constructor for the sidebar background gadget.
-/// This gadget exists to cover the sidebar so that the mouse reverts to its normal shape
-/// whenever it strays over there. The sidebar gives the gadget its real position and size
-/// when it lays itself out.
-/// </summary>
 SidebarClass::SBGadgetClass::SBGadgetClass(void) :
 	GadgetClass(0, 0, 1, 1, LEFTUP)
 {
@@ -335,12 +325,6 @@ SidebarClass::SidebarClass(void) :
 }
 
 
-/// <summary>
-/// Turns the cameo cost text on or off.
-/// This routine is called when the player changes the option. With the text enabled, every
-/// build cameo is captioned with its cost, so the sidebar is flagged to redraw itself.
-/// </summary>
-/// <param name="on">Should the cameo text be displayed?</param>
 void SidebarClass::Toggle_Cameo_Text(bool on)
 {
 	if (on != IsCameoText) {
@@ -503,12 +487,6 @@ void SidebarClass::Init_IO(void)
 }
 
 
-/// <summary>
-/// Loads the sidebar artwork that belongs to the player's house.
-/// This routine is called whenever the house the player controls is established. It builds
-/// the sidebar's own drawing translation table from the sidebar palette and then fetches
-/// the frame, mode button and scroll arrow shapes that are drawn through it.
-/// </summary>
 void SidebarClass::Init_For_House(void)
 {
 	int i;
@@ -633,9 +611,6 @@ bool SidebarClass::Factory_Link(FactoryClass * factory, RTTIType type, int id)
 }
 
 
-/// <summary>
-/// Reports whether an object type is offered on either side strip.
-/// </summary>
 bool SidebarClass::Is_On_Sidebar(RTTIType type, int id) const
 {
 	for (int column = 0; column < COLUMNS; column++) {
@@ -882,15 +857,6 @@ bool SidebarClass::Scroll(bool up, int column)
 }
 
 
-/// <summary>
-/// Handles paging the sidebar object strips.
-/// This routine works just like Scroll, save that the strips move a whole screenful of
-/// objects at a time. The player is scolded with a sound effect when there is nothing left
-/// in that direction to page to.
-/// </summary>
-/// <param name="up">Should the paging be upwards?</param>
-/// <param name="column">The strip to page, or -1 to page both of them together.</param>
-/// <returns>bool; Did any paging occur?</returns>
 bool SidebarClass::Page(bool up, int column)
 {
 	if (column == -1) {
@@ -1019,13 +985,6 @@ void SidebarClass::Draw_It(bool complete)
 }
 
 
-/// <summary>
-/// Copies the sidebar onto the visible screen.
-/// This routine is the last step of the sidebar's redraw. When nothing but the credits have
-/// changed, only that much is copied, so an idle sidebar costs almost nothing.
-/// </summary>
-/// <param name="complete">Should the entire sidebar be copied rather than just the portion
-/// that changed?</param>
 void SidebarClass::Blit_Sidebar(bool complete)
 {
 	if (IsSidebarActive && GameActive && ScenarioActive) {
@@ -1560,14 +1519,6 @@ bool SidebarClass::StripClass::Scroll(bool up)
 }
 
 
-/// <summary>
-/// Causes the side strip to scroll by a whole page.
-/// Use this routine to flag the side strip to move a full screenful of cameos rather than
-/// the single one that Scroll would move. As with scrolling, this routine only starts the
-/// motion; the AI and Draw_It routines carry it out.
-/// </summary>
-/// <param name="up">Should the side strip page UP? If it is to page down then pass false.</param>
-/// <returns>bool; Was the side strip started to page in the desired direction?</returns>
 bool SidebarClass::StripClass::Page(bool up)
 {
 	if (up) {
@@ -1629,7 +1580,6 @@ bool SidebarClass::StripClass::AI(KeyNumType & input, Point2D const & xy)
 	KeyNumType key = KeyNumType(input & ~KN_UNK);
 	bool redraw = false;
 
-	// Ordering waits out a slide so that the strip never moves under a scroll in progress.
 	if (IsToSort && !IsScrolling) {
 		if (Options.SidebarSorting) {
 			Sort();
@@ -1645,6 +1595,7 @@ bool SidebarClass::StripClass::AI(KeyNumType & input, Point2D const & xy)
 	*/
 	if (key == KeyNumType(UpButton[ID].ID|KN_BUTTON)) {
 		UpButton[ID].IsPressed = false;
+		// KN_UNK is set for the right mouse button, which scrolls a whole page.
 		if ((input & KN_UNK) != 0) {
 			if (!Page(true)) {
 				Sound_Effect(Rule->ScoldSound);
@@ -1753,7 +1704,6 @@ bool SidebarClass::StripClass::AI(KeyNumType & input, Point2D const & xy)
 				redraw = true;
 				if (factory->Has_Completed()) {
 
-					// A finished vehicle, aircraft or infantryman is announced by its factory, since it leaves before this runs.
 					TechnoClass * pending = factory->Get_Object();
 					if (pending != NULL && pending->RTTI == RTTI_BUILDING) {
 						Speak(VOX_CONSTRUCTION);
@@ -1776,14 +1726,6 @@ bool SidebarClass::StripClass::AI(KeyNumType & input, Point2D const & xy)
 }
 
 
-/// <summary>
-/// Fetches the tooltip text for one of the strip's cameos.
-/// This routine composes the name and cost line that appears when the mouse lingers over a
-/// build cameo. Only the cost is given when the player has cameo text turned on, since the
-/// name is already printed beneath the cameo itself.
-/// </summary>
-/// <param name="id">The cameo slot, counted from the top of the strip as it is displayed.</param>
-/// <returns>Returns with a pointer to the help text, or NULL if that slot is empty.</returns>
 char const * SidebarClass::StripClass::Help_Text(int id)
 {
 	static std::string text = "";
@@ -2121,7 +2063,7 @@ bool SidebarClass::StripClass::Recalc(void)
 		}
 
 		if (!ok) {
-			// This sweep runs for the local player alone, so the abandon travels as an event.
+			// Cancel everything that is queued of a type that can't be built anymore.
 			if (Rule->IsRecheckPrerequisites && tech != NULL) {
 				FactoryClass * fptr = PlayerPtr->Production.Shared_Factory(tech->Production_Queue());
 				int pending = (fptr != NULL) ? fptr->Total(tech) : 0;
@@ -2152,6 +2094,7 @@ bool SidebarClass::StripClass::Recalc(void)
 		}
 	}
 
+	// Keep the first cameo that is still there at its place.
 	if (scroll) {
 		bool got_old = false;
 		bool got_new = false;
@@ -2187,11 +2130,6 @@ bool SidebarClass::StripClass::Recalc(void)
 }
 
 
-/// <summary>
-/// Puts this strip's entries into the order the sidebar specifies.
-/// A strip that has been scrolled keeps the cameo on its top row there. The order is a
-/// display concern only; membership and production are untouched.
-/// </summary>
 void SidebarClass::StripClass::Sort(void)
 {
 	IsToSort = false;
@@ -2200,6 +2138,7 @@ void SidebarClass::StripClass::Sort(void)
 		return;
 	}
 
+	// The same cameo stays at the top after sorting.
 	BuildType const anchor = Buildables[std::max(0, std::min(TopIndex, BuildableCount - 1))];
 
 	CameoSortType sorted[MAX_BUILDABLES];
@@ -2224,7 +2163,6 @@ void SidebarClass::StripClass::Sort(void)
 		return;
 	}
 
-	// A strip resting at its top stays there rather than following what was on that row.
 	if (TopIndex > 0) {
 		for (int index = 0; index < BuildableCount; index++) {
 			if (Buildables[index] == anchor) {
@@ -2235,8 +2173,8 @@ void SidebarClass::StripClass::Sort(void)
 	}
 	TopIndex = std::max(0, std::min(TopIndex, BuildableCount - Map.Max_Visible()));
 
-	// A tooltip on screen holds a copy of its text and outlives the cameo it describes.
 	if (ToolTips != NULL) {
+		// The tooltip may belong to a cameo that was moved.
 		ToolTips->Reset_Current();
 	}
 
@@ -2420,9 +2358,7 @@ int SidebarClass::StripClass::SelectClass::Action(unsigned flags, KeyNumType & k
 					}
 				} else {
 
-					/*
-					 * Cancel a queued production.
-					 */
+					// Another type is being built. Remove one of this type from the queue.
 					FactoryClass * fptr = PlayerPtr->Production.Shared_Factory(choice->Production_Queue());
 					if (fptr != NULL && fptr->Is_Queued(choice)) {
 						OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::ABANDON, choice->Production_Queue(), oid));
@@ -2459,7 +2395,8 @@ int SidebarClass::StripClass::SelectClass::Action(unsigned flags, KeyNumType & k
 								**	the building is actually placed down.
 								*/
 								if (pending->RTTI == RTTI_BUILDING) {
-									// A building from another building queue takes over the placement.
+									// The player was about to place another building. Place this
+									// one instead.
 									if (Map.PendingObjectPtr != NULL && Map.PendingObjectPtr != pending && Map.PendingObjectPtr->RTTI == RTTI_BUILDING) {
 										Map.PendingObjectPtr = NULL;
 										Map.PendingObject = NULL;
@@ -2666,20 +2603,10 @@ bool SidebarClass::StripClass::Abandon_Production(FactoryClass const * factory)
 }
 
 
-/// <summary>
-/// Repositions the sidebar and everything that sits on it.
-/// This routine is called whenever the sidebar changes which edge of the screen it lives
-/// on, or the display it must fit into changes size. The sidebar rectangle is placed first
-/// and then the mode buttons, scroll arrows, cameo buttons and their tooltip regions are
-/// moved to suit.
-/// </summary>
 void SidebarClass::Reposition_Sidebar(void)
 {
 	int index;
 
-	/*
-	 * Position the sidebar.
-	 */
 	SidebarRect.X = Options.IsSidebarOnRight ? TacticalRect.X + TacticalRect.Width : 0;
 	SidebarRect.Y = SIDE_Y;
 	SidebarRect.Width = SIDE_WIDTH;
@@ -2693,12 +2620,10 @@ void SidebarClass::Reposition_Sidebar(void)
 		SidebarBottomShape = (ShapeSet const *)MFCD::Retrieve("SIDEGDI3.SHP");
 	}
 
-	/*
-	 * Position the sidebar's buttons.
-	 */
 	Background.Set_Position(SidebarRect.X + 16, TacticalRect.Y);
 	Background.Flag_To_Redraw();
 
+	// Place the buttons above the cameos.
 	Repair.Set_Position(SidebarRect.X + BUTTON_ONE_X, SidebarRect.Y + BUTTON_ONE_Y);
 	Repair.Flag_To_Redraw();
 	Repair.DrawOffsetX = -SidebarRect.X;
@@ -2715,9 +2640,6 @@ void SidebarClass::Reposition_Sidebar(void)
 	Waypoint.Flag_To_Redraw();
 	Waypoint.DrawOffsetX = -SidebarRect.X;
 
-	/*
-	 * Create the tooltips for the sidebar.
-	 */
 	if (ToolTips) {
 		ToolTip tooltip;
 
@@ -2728,6 +2650,7 @@ void SidebarClass::Reposition_Sidebar(void)
 		}
 		int arrowy = SidebarRect.Y + Map.Max_Visible() * StripClass::OBJECT_HEIGHT + StripClass::UP_Y_OFFSET;
 
+		// Place the cameos and scroll buttons of both columns.
 		for (int col = 0; col < COLUMNS; col++) {
 
 			StripClass::UpButton[col].Set_Position(SidebarRect.X + Column[col].X + StripClass::UP_X_OFFSET, arrowy);
@@ -2751,6 +2674,7 @@ void SidebarClass::Reposition_Sidebar(void)
 
 		}
 
+		// Add the tooltips of the buttons.
 		tooltip.ID = BUTTON_REPAIR;
 		tooltip.Text = TXT_REPAIR_MODE;
 		tooltip.Region.Set(Repair.X, Repair.Y, Repair.Width, Repair.Height);
@@ -2776,6 +2700,7 @@ void SidebarClass::Reposition_Sidebar(void)
 		ToolTips->Add(&tooltip);
 	}
 
+	// The background starts below the radar.
 	int x = 0;
 	int y = RadarButton.Y + RadarButton.Height;
 	if (Options.IsSidebarOnRight) {
@@ -2787,17 +2712,11 @@ void SidebarClass::Reposition_Sidebar(void)
 }
 
 
-/// <summary>
-/// Fetches the tooltip text for a sidebar gadget.
-/// This routine is called by the tooltip manager. Any gadget the map layers underneath do
-/// not claim is taken to be a build cameo and handed to the strip that owns it.
-/// </summary>
-/// <param name="id">The gadget identifier that text is wanted for.</param>
-/// <returns>Returns with a pointer to the help text, or NULL if the gadget has none.</returns>
 const char * SidebarClass::Help_Text(int id)
 {
 	const char *text = BASECLASS::Help_Text(id);
 	if (text == NULL) {
+		// The column is in the upper bits, the slot in the lowest 8.
 		id = id - GADGET_CAMEO;
 		int index = id >> 8;
 		if (index < COLUMNS && index >= 0) {
@@ -2808,14 +2727,6 @@ const char * SidebarClass::Help_Text(int id)
 }
 
 
-/// <summary>
-/// Determines how many cameos a sidebar strip can show.
-/// The answer follows from the height of the sidebar, so it varies with the screen
-/// resolution. It is used to lay the strips out and to decide when scrolling is called for.
-/// </summary>
-/// <returns>Returns with the number of build cameos that will fit in one strip.</returns>
-/// <remarks>A strip has MAX_SLOTS select buttons, so a taller picture than those can fill
-/// shows the slots it has rather than the slots that would fit.</remarks>
 int SidebarClass::Max_Visible(void)
 {
 	if (SidebarSurface != NULL && Has_Frame_Shapes() && SidebarMiddleShape->Get_Height() > 0) {
@@ -2827,17 +2738,8 @@ int SidebarClass::Max_Visible(void)
 }
 
 
-/// <summary>
-/// Prints the descriptive text that goes with a sidebar cameo.
-/// This routine is used by the strip renderer to caption a cameo with its name and cost.
-/// Text too wide for the space is broken at a space or a hyphen and carried onto as many
-/// lines as it takes.
-/// </summary>
-/// <param name="point">Where to print the last line. Earlier lines stack upward from
-/// there.</param>
-/// <param name="cliprect">The clipping rectangle to print within.</param>
-/// <param name="maxlinelen">The width, in pixels, a line may reach before it is broken.</param>
-/// <remarks>Nothing at all is printed unless the player has cameo text turned on.</remarks>
+// Splits a long name into several lines. The last line is at the given point, the others are above
+// it.
 void Print_Cameo_Text(char const * string, Point2D const & point, Rect const & cliprect, int maxlinelen)
 {
 	char buffer[64];
@@ -2903,9 +2805,6 @@ void Print_Cameo_Text(char const * string, Point2D const & point, Rect const & c
 
 			} while (len > 0 && w > maxlinelen);
 
-			/*
-			 * Print the rest of the string.
-			 */
 			finish:;
 		}
 
@@ -2914,54 +2813,24 @@ void Print_Cameo_Text(char const * string, Point2D const & point, Rect const & c
 }
 
 
-/// <summary>
-/// Lists the members the sidebar holds.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void SidebarClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
 
-	// SidebarShape -- backdrop artwork, fetched for the player's house by Init_For_House.
-	// SidebarMiddleShape
-	// SidebarBottomShape
-	// SidebarAddonShape
 	stream.Serialize(Column);
-	// IsToRedraw -- a redraw flag; the load asks for a complete draw anyway.
 	stream.Serialize(IsCameoText);
 	stream.Serialize(IsSidebarActive);
 
-	// IsForceCompleteRedraw -- likewise redraw flags.
-	// IsToRedrawCredits
-	// Repair -- the sidebar buttons and their blit flag, all set up again by Init_IO.
-	// Upgrade
-	// Power
-	// Waypoint
-	// Background
-	// IsToBlitSidebar
 	stream.Serialize(IsRepairActive);
 	stream.Serialize(IsUpgradeActive);
 	stream.Serialize(IsDemolishActive);
 }
 
 
-/// <summary>
-/// Lists the members one side strip holds.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void SidebarClass::StripClass::Serialize(SaveStreamClass & stream)
 {
 	StageClass::Serialize(stream);
 
-	/*
-	 * not saved: X, Y, ObjectRect, ID -- where the strip sits on the sidebar and which strip it
-	 * is, both established by the sidebar constructor and Init_IO for the current screen.
-	 *
-	 * not saved: IsToRedraw -- a redraw flag; the load asks for a complete draw anyway.
-	 *
-	 * not saved: IsToSort -- raised on load below, because the rules and the ordering setting
-	 * can both differ from the ones the game was saved under.
-	 */
 	stream.Serialize(IsBuilding);
 	stream.Serialize(IsScrollingDown);
 	stream.Serialize(IsScrolling);
@@ -2977,9 +2846,4 @@ void SidebarClass::StripClass::Serialize(SaveStreamClass & stream)
 		IsToSort = true;
 	}
 
-	/*
-	 * not saved: LogoShapes, ClockShapes, RechargeClockShapes, DarkenShapes, UpButton,
-	 * DownButton, SelectButton -- cameo artwork and the strip's buttons, all set up again by
-	 * One_Time, Init_For_House and Init_IO.
-	 */
 }

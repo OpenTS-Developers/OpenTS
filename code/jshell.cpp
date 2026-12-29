@@ -43,17 +43,11 @@
 #include <cstdlib>
 
 /// <summary>
-/// Reports an unrecoverable engine error and ends the process.
+/// Closes the game with a crash report. This function doesn't return.
 /// </summary>
-/// <param name="message">A printf style description of what went wrong.</param>
-/// <remarks>
-/// The message is raised as an exception rather than printed, so that the crash handler
-/// reports it with the machine state that produced it. A platform without the handler prints
-/// it instead. This never returns.
-/// </remarks>
 void Fatal(char const * message, ...)
 {
-	// Static because the report reads it from the raised exception, after this frame is gone.
+	// The crash report is written by another thread, which needs the text.
 	static char _text[1024];
 
 	va_list va;

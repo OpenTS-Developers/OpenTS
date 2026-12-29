@@ -264,18 +264,6 @@ static void Write_Pcx_ScanLine(FileClass & file, int scansize, char * ptr)
 }
 
 
-/// <summary>
-/// Compresses a PCX scanline into a memory buffer.
-/// This routine is the buffered counterpart to Write_Pcx_ScanLine. It is used when
-/// writing a hicolor picture, where the three color planes of a line are packed into
-/// one buffer and then written to the file as a single block.
-/// </summary>
-/// <param name="scansize">The number of bytes to compress.</param>
-/// <param name="ptr">Pointer to the data to compress.</param>
-/// <param name="file_ptr">Buffer to place the compressed scanline into.</param>
-/// <returns>Returns with the number of bytes placed into the destination buffer.</returns>
-/// <remarks>Be sure that the destination buffer is big enough to hold the worst case
-/// expansion of the scanline.</remarks>
 #define WRITE_CHAR(x) {	file_ptr [size++] = x ; }
 static int Write_Pcx_ScanLine_Buf( int scansize, char * ptr, char * file_ptr )
 {

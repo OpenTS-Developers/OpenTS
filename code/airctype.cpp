@@ -100,11 +100,6 @@ AircraftTypeClass::AircraftTypeClass(char const * ininame) :
 }
 
 
-/// <summary>
-/// Destroys the aircraft type.
-/// Any object still pointing at this type is told to forget it, and the type is removed
-/// from the aircraft type heap so that nothing can find it again.
-/// </summary>
 AircraftTypeClass::~AircraftTypeClass(void)
 {
 	Detach_This_From_All(this, true);
@@ -282,13 +277,6 @@ bool AircraftTypeClass::Read_INI(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Adds the aircraft type to a running checksum.
-/// This routine is used by the network code to prove that every machine in a multiplayer
-/// game agrees about the rules. Anything that differs between machines must be folded in
-/// here or a desynchronization will go unnoticed.
-/// </summary>
-/// <param name="crc">The checksum engine to submit the type's data to.</param>
 void AircraftTypeClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -303,11 +291,6 @@ void AircraftTypeClass::Compute_CRC(CRCEngine & crc) const
 }
 
 
-/// <summary>
-/// Re-attaches the artwork this aircraft type names.
-/// Artwork is never written to a save game, so the voxel and shape images the aircraft
-/// draws with are fetched again once the members have been read.
-/// </summary>
 void AircraftTypeClass::Post_Load(void)
 {
 	BASECLASS::Post_Load();
@@ -317,10 +300,6 @@ void AircraftTypeClass::Post_Load(void)
 }
 
 
-/// <summary>
-/// Lists the members this aircraft type carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void AircraftTypeClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -341,14 +320,6 @@ ClassID AircraftTypeClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Fetches the aircraft type of the name specified, creating it if need be.
-/// This routine is used while parsing the rules and the scenario so that a type may be
-/// referred to before its own section has been read. A type made this way is added to the
-/// aircraft type heap and filled in later.
-/// </summary>
-/// <param name="name">The INI name of the aircraft type to look for.</param>
-/// <returns>Returns with a pointer to the aircraft type, or NULL for "none".</returns>
 AircraftTypeClass * AircraftTypeClass::Find_Or_Make(char const * name)
 {
 	return(TFind_Or_Make<AircraftTypeClass>(name, AircraftTypes));

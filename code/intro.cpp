@@ -55,10 +55,9 @@
 void Choose_Side(int side)
 {
 	char name[16];
+	// INTRO.VQA had the same name on both CDs, so an installation with both movies renames them.
 	std::snprintf(name, sizeof(name), "INTR%d.VQA", side);
 
-	// Each side's intro was INTRO.VQA on its own disc, so an installation
-	// holding both has to keep them apart by name.
 	if (CCFileClass(name).Is_Available()) {
 		Play_Movie(name);
 		return;

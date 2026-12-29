@@ -31,11 +31,6 @@ void UIGameTipPresenterClass::Refresh(void)
 }
 
 
-/// <summary>
-/// Gives a tooltip's text as Game_Text_Lines does, with a carriage return, or a carriage
-/// return and line feed together, also written as one newline. Each empty line holds one space,
-/// since RmlUi gives a line with no width no height.
-/// </summary>
 std::string UI_Game_Tip_Text(std::string const & text)
 {
 	std::string const escaped = Game_Text_Lines(text);
@@ -48,6 +43,7 @@ std::string UI_Game_Tip_Text(std::string const & text)
 			continue;
 		}
 		char const line = (c == '\r') ? '\n' : c;
+		// RmlUi gives an empty line no height, so put a space into it.
 		if (line == '\n' && (lines.empty() || lines.back() == '\n')) {
 			lines.push_back(' ');
 		}
@@ -62,17 +58,10 @@ std::string UI_Game_Tip_Text(std::string const & text)
 }
 
 
-/// <summary>
-/// Places a tooltip box inside the placement's edges. Beside a control, the box sits against
-/// the control's side that faces the middle of the edges. It is centered on the control's
-/// height, or level with the pointer on an upright control, and never starts above the
-/// control's top. Otherwise it sits below the pointer as the game placed it: moved left to
-/// fit, and above the pointer where it would cross the bottom edge. Either way the box then
-/// moves to fit the edges, and one taller than the space is held at the top edge.
-/// </summary>
 void UI_Place_Game_Tip(UIGameTipPlacement const & placement, float width, float height, float & x, float & y)
 {
 	if (placement.Beside) {
+		// Use the side of the control that faces the middle of the screen.
 		bool const left = placement.ControlLeft + placement.ControlRight > placement.Left + placement.Right;
 		x = left ? placement.ControlLeft - width : placement.ControlRight;
 
@@ -107,7 +96,6 @@ void UI_Place_Game_Tip(UIGameTipPlacement const & placement, float width, float 
 
 namespace
 {
-
 class UIGameTipViewClass : public UIRmlViewClass
 {
 	public:
@@ -117,7 +105,7 @@ class UIGameTipViewClass : public UIRmlViewClass
 		{
 		}
 
-		// The document stays hidden until a tooltip has been laid out and placed.
+		// Placed shows the tooltip, because its size has to be known first.
 		virtual void Show(bool) override
 		{
 		}
@@ -160,7 +148,7 @@ class UIGameTipViewClass : public UIRmlViewClass
 			float y = 0.0f;
 			UI_Place_Game_Tip(Data.Placement, size.x, size.y, x, y);
 
-			// Whole pixels keep the font's pixels on the screen's.
+			// Use whole pixels, or the text gets blurry.
 			box->SetProperty(Rml::PropertyId::Left, Rml::Property(std::floor(x), Rml::Unit::PX));
 			box->SetProperty(Rml::PropertyId::Top, Rml::Property(std::floor(y), Rml::Unit::PX));
 

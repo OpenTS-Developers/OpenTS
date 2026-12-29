@@ -9,7 +9,6 @@
 
 #pragma once
 
-/// Names derived from LightBehaviorNames
 enum LightBehaviorType {
 	LIGHT_BEHAVIOR_NONE,
 	LIGHT_BEHAVIOR_SWEEP,

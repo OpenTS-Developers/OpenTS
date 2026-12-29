@@ -49,11 +49,7 @@ class UnitClass : public FootClass
 
 	public:
 
-		/*
-		 * This is the countdown that runs the firing animation of a shape based vehicle. It
-		 * rests at -1 between shots, and a burst weapon may only loose its next round on the
-		 * FiringSyncFrame of its type, so the recoil artwork and the shots stay in step.
-		 */
+		// Frames until the firing animation ends, or -1.
 		int FiringSyncDelay;
 
 		/*
@@ -67,17 +63,11 @@ class UnitClass : public FootClass
 		*/
 		UnitTypeClass * Class;
 
-		/*
-		 * This points to the next car back in a train -- the vehicle that follows this one.
-		 * The cars are chained together through it so that the head of the train can drag
-		 * the whole line along its path and halt it as one piece. If NULL, nothing follows.
-		 */
+		// The next car of a train.
 		UnitClass * FollowingMe;
 
-		/*
-		 * The docking building this loaded harvester is waiting for, so others can count the
-		 * loads queued there. It is not a reservation.
-		 */
+		// The harvester waits for this dock to become free. Other harvesters count it when they
+		// choose a dock.
 		BuildingClass * QueuedDock;
 
 		/*
@@ -85,11 +75,7 @@ class UnitClass : public FootClass
 		*/
 		HousesType Flagged;
 
-		/*
-		 * If this vehicle is a train car that is being pulled along by another, then this
-		 * flag will be true. Only the head of a train hands out movement orders to the
-		 * cars behind it, so a follower must not drag its own followers around in turn.
-		 */
+		// This is a train car behind another one.
 		bool IsFollowing;
 
 		/*
@@ -98,39 +84,17 @@ class UnitClass : public FootClass
 		*/
 		bool IsDumping;
 
-		/*
-		 * If this harvester is actively working a patch of Tiberium or veins, then this
-		 * flag will be true. It is cleared by any mission that takes the harvester away
-		 * from its patch, and it is what lays the digging animation over the vehicle.
-		 */
 		bool IsHarvesting;
 
-		/*
-		 * If this unit's artwork is being layered onto the shared eight bit scratch surface
-		 * rather than drawn straight to the screen, then this flag will be true. It tells
-		 * the drawing code to remap through the EightBitDrawer instead of the house scheme.
-		 */
 		mutable bool IsCompositingToEightBitSurface;
 
-		/*
-		 * This is the direction that a wandering visceroid prefers to keep crawling in. It
-		 * stands a good chance of being reused for the next idle step, so the creature
-		 * wanders in a line, and it is reset to FACING_NONE when its way is blocked.
-		 */
+		// The last random direction of a visceroid, or FACING_NONE.
 		FacingType VisceroidFacing;
 
-		/*
-		 * This is the accumulated charge of a mobile EM pulse cannon. It climbs by one for
-		 * every game frame that the vehicle is not immobilized, up to the MaxCharge of its
-		 * type. The cannon refuses to deploy until it is full, and firing spends all of it.
-		 */
+		// In frames, for IsMobileEMP.
 		unsigned Charge;
 
-		/*
-		 * This is the frame counter that runs the death animation of a vehicle whose artwork
-		 * provides one, and it holds -1 until the vehicle is destroyed. The wreck then
-		 * lingers at one point of strength until it passes the MaxDeathCounter and explodes.
-		 */
+		// Frames since the unit was destroyed, or -1. For units with a death animation.
 		int DeathCounter;
 
 		/*---------------------------------------------------------------------
@@ -276,10 +240,6 @@ class UnitClass : public FootClass
 		MissionType Idle_Guard_Mission(void) const;
 		int Queue_Wait_Distance(BuildingClass * dock) const;
 
-		/*
-		 * This is the list of animation stages to use when a visceroid attacks, indexed by
-		 * the direction of its target.
-		 */
 		static int Visceroid_Fire_List[FACING_COUNT];
 
 		/*
@@ -287,10 +247,6 @@ class UnitClass : public FootClass
 		*/
 		static int Harvester_Load_List[FACING_COUNT];
 
-		/*
-		 * This is the name of the scenario INI section that lists the vehicles to be
-		 * placed upon the map when the scenario begins.
-		 */
 		static char const * const INI_NAME;
 };
 

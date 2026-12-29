@@ -59,40 +59,25 @@ class ParticleClass : public ObjectClass
 		void Motion_AI(void);
 
 	public:
-		/*
-		 * This points to the type of particle object this is.
-		 */
 		ParticleTypeClass const * Class;
 
-		/*
-		 * Color used by railgun and spark particles.
-		 * Color is the "default" color used when ColorIndex is 0.
-		 */
 		RGBClass Color;
 		int ColorIndex;
+		// 0 to 1, from the color at ColorIndex to the next one.
 		double ColorAccum;
 
-		/*
-		 * Gas behavior controls.
-		 */
+		// In leptons per frame.
 		Coord GasDrift;
 		Vector3 GasVelocity;
 
-		/*
-		 * The speed at which the particle moves.
-		 */
 		float Speed;
 
-		/*
-		 * Fire behavior controls.
-		 */
+		// Fire uses the direction between these two on the screen to choose its frames.
 		Coord FireTarget;
 		Coord FireOrigin;
 		Coord FireMoveDelta;
 
-		/*
-		 * Normalized movement direction vector.
-		 */
+		// Has a length of 1, except for sparks. Theirs is the speed in leptons per frame.
 		Vector3 MovementDirection;
 
 		/*
@@ -101,48 +86,29 @@ class ParticleClass : public ObjectClass
 		*/
 		Vector3 PrecisePosition;
 
-		/*
-		 * The system this particle belongs to.
-		 */
 		ParticleSystemClass * System;
 
-		/*
-		 * Existence state machine
-		 */
+		// Frames left.
 		unsigned short RemainingEC;
+		// Frames until the next damage.
 		unsigned short RemainingDC;
+		// Game frames per frame of the animation.
 		char StateAIAdvance;
+		// Unused.
 		bool IsFireBelowGround;
+		// Frame of the animation.
 		char StateAI;
 
-		/*
-		 * This specifies how faded this particle is drawn (0, 25, 50 or 75 percent
-		 * translucent). It starts out at the particle type's translucency and steps up as
-		 * the particle ages, and it is only honored at the highest detail level.
-		 */
+		// 0, 25, 50 or 75.
 		signed char Translucency;
 
-		/*
-		 * If this particle has finished and should be removed from the game, then this flag
-		 * will be true. It is set when the particle's lifetime runs out or its behavior
-		 * decides it is done, and the system deletes it rather than moving it that frame.
-		 */
 		bool IsToDie;
 
 	private:
-		/*
-		 * These are the X and Y offsets, expressed in leptons, that the prevailing wind
-		 * drifts a smoke particle by. The wind direction indexes them, and the particle
-		 * type's wind effect decides how often the offset is applied.
-		 */
+		// In leptons, by wind direction.
 		static LEPTON SmokeWindX[FACING_COUNT];
 		static LEPTON SmokeWindY[FACING_COUNT];
 
-		/*
-		 * These are the X and Y offsets, expressed in leptons, that the prevailing wind
-		 * drifts a gas cloud by. Unlike the smoke tables, these are applied every frame
-		 * and scaled by the particle type's wind effect.
-		 */
 		static LEPTON GasWindX[FACING_COUNT];
 		static LEPTON GasWindY[FACING_COUNT];
 };

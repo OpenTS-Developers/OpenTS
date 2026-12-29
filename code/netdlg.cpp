@@ -287,7 +287,7 @@ void Destroy_Connection(int id, int error)
 	//------------------------------------------------------------------------
 	Ipx.Delete_Connection(id);
 
-	// Every survivor reports the departure; the player is removed once more than half of the others have.
+	// Every remaining player reports this, and the house is removed after most of them have.
 	if (PlayerPtr != NULL) {
 		OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::REMOVEPLAYER, id));
 	}
@@ -374,9 +374,7 @@ void Clear_Listbox(ListClass * list)
 
 
 /// <summary>
-/// Tells every seat this machine is leaving the match and waits, briefly, for the word to go
-/// out. Used where the game ends on this machine alone: quitting the out-of-sync dialog, and
-/// a multiplayer load that failed here.
+/// Tells the other players that you leave. Waits up to 2 seconds until this is sent.
 /// </summary>
 void Sign_Off_Match(void)
 {

@@ -159,8 +159,6 @@ int LCWStraw::Get(void * destbuf, int slen)
 			int incount = BASECLASS::Get(&BlockHeader, sizeof(BlockHeader));
 			if (incount != sizeof(BlockHeader)) break;
 
-			// The counts are stream data; a block the compressor could not have written
-			// would start before the buffer or expand past it.
 			if (BlockHeader.CompCount == 0 || BlockHeader.CompCount > BlockSize+SafetyMargin) break;
 			if (BlockHeader.UncompCount == 0 || BlockHeader.UncompCount > BlockSize) break;
 

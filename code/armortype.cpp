@@ -33,8 +33,8 @@
 static char const * const ArmorName[ARMOR_COUNT] = {
 	"none",
 	"wood",
-	"light",
-	"heavy",
+	"light",	// ARMOR_ALUMINUM
+	"heavy",	// ARMOR_STEEL
 	"concrete"
 };
 
@@ -59,11 +59,14 @@ ArmorTypeClass::~ArmorTypeClass(void)
 }
 
 
+/// <summary>
+/// Call this before other armor types are created, because the first ones have fixed numbers.
+/// </summary>
 void ArmorTypeClass::Create_Builtin(void)
 {
 	assert(ArmorTypes.Count() == 0);
 
-	// Find_Or_Make reads the name "none" as no armor at all.
+	// Find_Or_Make can't be used here, because it returns NULL for "none".
 	for (char const * name : ArmorName) {
 		new ArmorTypeClass(name);
 	}
@@ -98,11 +101,6 @@ bool ArmorTypeClass::Is_Based_On(ArmorTypeClass const * armor) const
 }
 
 
-/// <summary>
-/// Reads the armor's section. A BaseArmor that is unknown, or that would make the armor its own
-/// base, is logged and leaves the earlier base in place.
-/// </summary>
-/// <returns>bool; Was a section for this armor present?</returns>
 bool ArmorTypeClass::Read_INI(CCINIClass const & ini)
 {
 	if (!BASECLASS::Read_INI(ini)) {
@@ -185,6 +183,9 @@ void ArmorValues<T, DEFAULT>::Set(ArmorType armor, T value)
 
 
 template<typename T, T ArmorTypeClass::* DEFAULT>
+/// <summary>
+/// One value per armor type, separated by commas, in the order of ArmorTypes.
+/// </summary>
 void ArmorValues<T, DEFAULT>::Read_List(std::string text)
 {
 	char const * token = strtok(text.data(), ",");

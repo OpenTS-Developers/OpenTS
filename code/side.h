@@ -48,17 +48,8 @@ class SideClass : public AbstractTypeClass
 		virtual bool Read_INI(CCINIClass const & ini) override;
 
 	public:
-		/*
-		 * These are the house types that belong to this side, listed by heap index. The
-		 * list is kept in step with each house type's own Side field.
-		 */
 		TypeList<int> Houses;
 
-		/*
-		 * The base building the computer does when it plays for this side, read from the
-		 * section carrying the side's own name. The first two sides inherit the rules' GDI and
-		 * Nod keys as each file sets them; a side naming no plant falls back to the role lists.
-		 */
 		BuildingTypeClass const * RegularPowerPlant;
 		BuildingTypeClass const * AdvancedPowerPlant;
 		BuildingTypeClass const * PowerTurbine;
@@ -68,20 +59,16 @@ class SideClass : public AbstractTypeClass
 		double AIWallDefense;
 		double AIWallDefenseCoefficient;
 		bool IsAIBuildsWalls;
+		// Number of extra base defenses in the base plan. Multiplied by 3 for DIFF_EASY, 2 for
+		// DIFF_NORMAL and 1 for DIFF_HARD.
 		int AIBaseDefensePlaceholders;
 		bool IsAIBaseDefensesWithWalls;
 
-		/*
-         * Color to be used for screen text for this side.
-         */
 		RGBClass ScreenTextColor;
 
-		/*
-         * Crew per side override values
-         */
 		InfantryTypeClass const * Crew;
 		InfantryTypeClass const * Engineer;
 		InfantryTypeClass const * Technician;
 		InfantryTypeClass const * Disguise;
-		int SurvivorDivisor;
+		int SurvivorDivisor;	// -1 uses the value from [General].
 };

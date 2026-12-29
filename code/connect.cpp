@@ -329,6 +329,7 @@ int ConnectionClass::Receive_Packet (void * buf, int buflen)
 		packet_bytes, sizeof(CommHeaderType), static_cast<std::size_t>(MaxPacketLen));
 	if (!admission.Succeeded()) {
 		Record_Admission_Drop(admission.ErrorCode, admission.Code);
+		// Don't return 0 for a damaged packet. The caller would count it as a full queue.
 		return(1);
 	}
 
@@ -660,7 +661,6 @@ char const * Packet_Drop_Name(ConnectionClass::PacketDropReasonType reason)
 }	// namespace
 
 
-/// <summary>Returns the number of packets rejected for one stable admission reason.</summary>
 unsigned int ConnectionClass::Dropped_Packets(PacketDropReasonType reason) const
 {
 	if (reason < 0 || reason >= CONNECTION_DROP_COUNT) {
@@ -671,7 +671,6 @@ unsigned int ConnectionClass::Dropped_Packets(PacketDropReasonType reason) const
 }
 
 
-/// <summary>Records and rate-limits diagnostics for one rejected packet.</summary>
 void ConnectionClass::Record_Packet_Drop(PacketDropReasonType reason)
 {
 	if (reason < 0 || reason >= CONNECTION_DROP_COUNT) {
@@ -685,7 +684,6 @@ void ConnectionClass::Record_Packet_Drop(PacketDropReasonType reason)
 }
 
 
-/// <summary>Maps one shared admission failure to the connection's stable drop counters.</summary>
 void ConnectionClass::Record_Admission_Drop(NetAdmission::Error error, unsigned char code)
 {
 	switch (error) {
@@ -822,6 +820,7 @@ int ConnectionClass::Service_Send_Queue (void)
 	bool const adaptive_channel = Adaptive_Timing_Enabled();
 	bool const adaptive_timing = adaptive_channel && RoundTripEstimator.Has_Sample();
 	bool const timeout_enabled = Timeout != (unsigned int)-1;
+	// Without an estimate of the round trip, use the values from Set_Timing.
 	NetTiming::Milliseconds const connection_timeout = !timeout_enabled
 		? NetTiming::MAXIMUM_CONNECTION_TIMEOUT
 		: (adaptive_timing ? NetTiming::Connection_Timeout(RoundTripEstimator.Smoothed_Rtt(), RoundTripEstimator.Retransmit_Timeout())
@@ -910,13 +909,6 @@ int ConnectionClass::Service_Send_Queue (void)
 }	/* end of Service_Send_Queue */
 
 
-/// <summary>
-/// Handles a connection that has failed its service pass.
-/// This routine is the do-nothing default for connections that cannot clog. The
-/// connection manager calls it when Service reports failure, giving a derived
-/// connection the chance to throw away whatever is blocking its queues.
-/// </summary>
-/// <returns>Returns with the number of entries discarded, none at this level.</returns>
 int ConnectionClass::Discard_Undeliverable_Packets(void)
 {
 	return(0);
@@ -996,7 +988,9 @@ unsigned int ConnectionClass::Time (void)
 }	/* end of Time */
 
 
-/// <summary>Returns this link's smoothed round trip, or nothing until a clean acknowledgement measures it.</summary>
+/// <summary>
+/// Returns nothing until a packet has been acknowledged that was sent only once.
+/// </summary>
 std::optional<NetTiming::Milliseconds> ConnectionClass::Smoothed_Round_Trip_MS(void) const
 {
 	if (!RoundTripEstimator.Has_Sample() || RoundTripEstimator.Is_Provisional()) {

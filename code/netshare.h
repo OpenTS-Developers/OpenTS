@@ -51,7 +51,6 @@ bool DecodePubGameopt(char * options, char * name);
 void SendPublicGameopts(char const * options);
 void SendPrivateGameopts(char const * player, char const * options);
 
-// Eight hexadecimal digits, a terminator, and slack.
 constexpr int RANDOM_MAP_DIGEST_SIZE = 12;
 
 void CalcRandomMapDigest(char * digest, int bufsize);
@@ -59,9 +58,6 @@ int CreateRandomMap(void);
 
 extern COLORREF PlayerColorTable[MAX_PLAYERS];
 
-/*
- * These are the predefined colors that PMessagePrintf displays its messages in.
- */
 extern const COLORREF ColorSystem;
 extern const COLORREF ColorUser;
 extern const COLORREF ColorPriv;
