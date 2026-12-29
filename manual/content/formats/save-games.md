@@ -305,4 +305,4 @@ When loading fails in the game, the player sees `Error loading game!`, or `No qu
 
 If the file is for another version, or field `16` is missing, there is no `FAILED!` line. While the game lists the files, it writes `Saved game <file>: <reason>` for those that it can't read, but nothing for missing files and other versions.
 
-The game checks all of this before it closes the mission or match that is running. If the file passes and loading fails later, the running one is lost. This happens, for example, if the save needs Firestorm and it isn't installed. After any failed attempt, the player should load another save or start a new game, because saving, Quick Save and Quick Load may not work until then.
+The game checks all of this before it closes the mission or match that is running. If the file passes and loading fails later, the running one is lost. After any failed attempt, the player should load another save or start a new game, because saving, Quick Save and Quick Load may not work until then.

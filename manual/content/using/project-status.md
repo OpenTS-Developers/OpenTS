@@ -18,7 +18,7 @@ It is a community project with open source code, under the GNU General Public Li
 
 ## Requirements
 
-- Tiberian Sun, for example from Command & Conquer The Ultimate Collection. To play Firestorm, you also need [its files](/using/game-data/#firestorm).
+- [The files](/using/game-data/#required-files) of Tiberian Sun and Firestorm, for example from Command & Conquer The Ultimate Collection.
 - Windows 10, version 1903 or newer. OpenTS may also run on Linux with Wine, but this isn't supported.
 - A processor with SSE4.1. AMD processors have had it since the FX series, and Intel processors since the later models of the Core 2.
 

@@ -8,7 +8,7 @@ when_omitted:
   note: "`0` in a mission. In skirmish and multiplayer, the game that was started."
 ---
 
-In a mission, this setting alone turns the rules, artwork and other files of Firestorm on or off, regardless of what the player has chosen in the menu. With `1`, the mission only loads if Firestorm is installed.
+In a mission, this setting alone turns the rules, artwork and other files of Firestorm on or off, regardless of what the player has chosen in the menu.
 
 The name and briefing of a mission with `1` can be in [`mission1.ini`](/systems/campaign-progression/) instead of `mission.ini`.
 

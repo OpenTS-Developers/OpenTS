@@ -271,8 +271,6 @@ The game accepts these options in all types of games:
 | `Firestorm` | Flag | `true` | Starts a skirmish or multiplayer match with Firestorm. In a mission it has no effect, because [`RequiredAddOn`](/keys/requiredaddon-scenarios/) in the map determines this |
 | `GameSpeed` | Number, `0` to `6` | `0`, the fastest | [Game speed](/systems/game-options/#game-speed), higher is slower. The player's own setting isn't used |
 
-Set `Firestorm` to `false` if Firestorm isn't installed. Otherwise, the match still starts, but its saved games normally can't be loaded.
-
 These are only for missions:
 
 | Key | Type | Default | Effect |

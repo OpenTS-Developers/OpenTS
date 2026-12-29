@@ -58,9 +58,16 @@ The game can use other archives too, and looks for them in [a certain order](/fo
 
 ## Firestorm
 
-The menu only offers Firestorm if the game finds [`firestrm.ini`](/formats/mix/#search-order). It can be in a folder, in `PATCH.MIX` or in an `EXPAND` archive, but not in `TIBSUN.MIX`. In the original game, this file is in `EXPAND01.MIX`, together with most other files of Firestorm. The missions are in `MAPS03.MIX`, the movies in `MOVIES03.MIX`, and the music in `SCORES01.MIX`.
+Firestorm has its own files:
 
-Copy all of these files or none of them. If the game finds `firestrm.ini` but not `SOUNDS01.MIX`, which is also in `EXPAND01.MIX`, it doesn't start.
+| File | Contents |
+| --- | --- |
+| `EXPAND01.MIX` | Rules, graphics and sounds |
+| `MAPS03.MIX` | Missions |
+| `SCORES01.MIX` | Music |
+| `MOVIES03.MIX` | Movies |
+
+If a mod has the contents of `EXPAND01.MIX` in other places, the game has to find two of its files there. Without `firestrm.ini`, the menu doesn't offer Firestorm. This file can be in a folder, in `PATCH.MIX` or in an `EXPAND` archive, but not in `TIBSUN.MIX`. If there is a `firestrm.ini` but no `SOUNDS01.MIX`, the game doesn't start. See the [search order](/formats/mix/#search-order).
 
 ## Keeping the data somewhere else
 

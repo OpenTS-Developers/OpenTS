@@ -40,8 +40,6 @@ A saved game contains the units, weapons and other settings from the rules, but 
 
 The game doesn't notice if a save is from another mod. It shows it in the list and tries to load it. To avoid this, give each mod its own game folder, or start it with its own folder for the player's files, with [`-USERDIR`](/using/command-line/).
 
-Saved games of a mission or skirmish with Firestorm can normally only be loaded if Firestorm is installed.
-
 ## Multiplayer
 
 All players need the same version of OpenTS, the same mod and the same map. If the mod is different, the match can end with [`Scenarios don't match.`](/systems/reconnect-dialog/#scenarios-dont-match) at the start or [go out of sync](/systems/reconnect-dialog/#out-of-sync-games) later.

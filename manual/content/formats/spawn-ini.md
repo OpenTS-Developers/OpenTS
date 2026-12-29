@@ -240,12 +240,6 @@ The defaults are fixed. `[MultiplayerDefaults]` in the rules and the player's ow
 
 Don't combine `Bases=no` and `ShortGame=yes`, unless the map gives every player a building or an MCV. Everyone else is defeated immediately.
 
-:::caution
-
-For a match without Firestorm, always write `Firestorm=no`. With the default, saved games of the match can only be loaded if Firestorm is installed, even if the match was played without it because it was missing.
-
-:::
-
 `Seed` determines random starting positions, countries and colors. It also determines the terrain of a map with [`RandomMap=yes`](/keys/randommap/), but not that of a `.SED` file, which contains its own seed. In a skirmish or mission, `0` means a new random number at each start. In multiplayer, `0` is a normal value, so write a new random number for each match.
 
 ## Multiplayer matches

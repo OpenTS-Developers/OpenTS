@@ -71,7 +71,7 @@ The map has its own [lighting](/systems/lighting/#map-lighting). There is no sid
 
 The game first generates a [random map](/systems/map-generation/). For a map file with [`RandomMap=yes`](/keys/randommap/), it uses the same random numbers as for the capture. A `.SED` file other than `RandMap.Sed` has to be in `Saved Games`, and there has to be another copy in the game's folder. The game only checks whether this copy exists, and uses the one in `Saved Games`.
 
-If Firestorm is installed, multiplayer maps are drawn with it. To turn it off, use `Seats=Listed` and `Firestorm=no` in `[Settings]`. For a mission, [`RequiredAddOn`](/keys/requiredaddon-scenarios/) in the map determines this. Without the setting, it is drawn without Firestorm, and a mission for Firestorm can't be drawn without it.
+Multiplayer maps are drawn with Firestorm. To turn it off, use `Seats=Listed` and `Firestorm=no` in `[Settings]`. For a mission, [`RequiredAddOn`](/keys/requiredaddon-scenarios/) in the map determines this. Without the setting, it is drawn without Firestorm.
 
 ### Missions
 

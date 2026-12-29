@@ -39,6 +39,7 @@ These don't, even when they are true and took effort to find:
 - what every player knows
 - what every modder knows about the files, such as that a unit with the `Image` of another one uses its settings in `art.ini`, or that in `X,Y,Z` the `Z` is the height
 - what readers can work out from the text before it: after "Time between two steps", nobody needs "higher is slower", and if `no` simply turns something off, nobody needs a sentence about it
+- what happens if the files of Firestorm are missing: nearly everyone has them. Only [Game data](content/using/game-data.md#firestorm) explains which files it needs. Games in which the player has turned Firestorm off are a normal case.
 - what happens when a name is misspelled, has the wrong type or has no section. That is [the same for most keys](content/formats/rules-registries.md), so only mention a crash or something that is different for this key.
 
 If an exception passes the test, say exactly when it applies: "if its TeamType has `Droppod=yes` and the team consists only of infantry". If it doesn't, leave it out but keep the sentence true: make it narrower, or write "usually" or "normally". Don't use these words for something you haven't looked into.

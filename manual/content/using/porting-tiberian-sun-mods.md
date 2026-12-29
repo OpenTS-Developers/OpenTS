@@ -85,7 +85,7 @@ Verses=40%,85%,68%,35%,35% ; instead of 100% for the first
 ProneDamage=30%         ; instead of 150%
 ```
 
-If you have Firestorm, also create an `mplayerfs.ini`, or the Disc Thrower does twice as much damage there when it explodes:
+For games with Firestorm, also create an `mplayerfs.ini`. Otherwise the Disc Thrower does twice as much damage there when it explodes:
 
 ```ini title="mplayerfs.ini"
 [E2]
@@ -135,7 +135,6 @@ Don't change `[155mm]` and `[ARTYHE]` here. In missions, the original game uses 
 
 | In the mod | In OpenTS |
 | --- | --- |
-| `firestrm.ini` in a mod that doesn't use Firestorm | Remove it. For OpenTS, Firestorm is [installed](/using/game-data/#firestorm) if this file exists, even without `EXPAND01.MIX`. |
 | A file with the name `mplayer.ini` or `mplayerfs.ini` | Rename or remove it if it isn't meant for this. OpenTS uses them as [rules for skirmish and multiplayer](/formats/multiplayer-rules/). |
 | The same file in an archive of a side, such as `SIDEC01.MIX`, and in a normal or theater archive | Only include the one that you want. During a game, OpenTS uses the copy in the side's archive unless there is another copy in a `PATCH`, `PCACHE`, `EXPAND` or `ECACHE` archive. See the [search order](/formats/mix/#search-order). |
 | A section or setting that appears twice in a file | Only keep the one that you want. OpenTS [reads both sections as one](/formats/ini-syntax/#repeats-and-later-files), and uses the later value of a setting. |
@@ -276,8 +275,7 @@ The original line, `Armor=33,ARMOR,2.0`, needs no change: these crates now prote
 
 | In the mod | In OpenTS |
 | --- | --- |
-| A mod for Firestorm with a sound in `[SoundList]` of `sound.ini` whose number isn't in the list of `sound01.ini` | Move it to the [end of the list in `sound01.ini`](/formats/sound-ini/#soundlist). OpenTS always reads both files, so otherwise it comes before all sounds of `sound01.ini`, and triggers in existing maps play the wrong ones. With Firestorm installed, the original game only reads `sound01.ini`. |
-| `sound01.ini` or `theme01.ini` in a mod that doesn't use Firestorm | Remove them. OpenTS reads them even if Firestorm isn't installed, and your own sounds and tracks can then get other numbers in triggers. |
+| A sound in `[SoundList]` of `sound.ini` whose number isn't in the list of `sound01.ini` | Move it to the [end of the list in `sound01.ini`](/formats/sound-ini/#soundlist). OpenTS always reads both files, so otherwise it comes before all sounds of `sound01.ini`, and triggers in existing maps play the wrong ones. If Firestorm is installed, the original game ignores `sound.ini`. |
 | [`Volume`](/keys/volume/#scope-sounds) of a sound with a `%` | Write a number from `0` to `1`: `50%` becomes `0.5`. OpenTS ignores values with a `%`. |
 | The same sound or track as `.AUD` and in another format, such as `.WAV` | Only include the one that you want. OpenTS also plays `.WAV`, `.OGG`, `.FLAC` and `.MP3`, and uses them [before `.AUD`](/systems/sound-effects/#audio-files). |
 | No track that fits the [playlist](/systems/music/#playlist) of a side or mission | Set [`Normal=yes`](/keys/normal/) on at least one track without a `Side`, `Scenario` or `RequiredAddon`. Otherwise there is no music. The original game then plays the first track in the list. |

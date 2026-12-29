@@ -74,7 +74,7 @@ You can also use a file of your own, such as `battlemod.ini`. The game reads all
 
 The menu lists the campaigns in the order in which the game finds them. Saved games and [launch files](/formats/spawn-ini/#campaign-missions) contain the position of the campaign in this order, so add new ones at the end if you can.
 
-A campaign for Firestorm needs `RequiredAddon=1` or `-1` here and [`RequiredAddOn=1`](/keys/requiredaddon-scenarios/) in the map of every mission. A mission without it is played without Firestorm. If the map or the expansion of the next mission is missing, the campaign can't be continued or the game crashes, so test all branches.
+A campaign for Firestorm needs `RequiredAddon=1` or `-1` here and [`RequiredAddOn=1`](/keys/requiredaddon-scenarios/) in the map of every mission. A mission without it is played without Firestorm. If the map of the next mission is missing, the campaign can't be continued or the game crashes, so test all branches.
 
 ## Mission order
 
