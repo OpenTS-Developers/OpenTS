@@ -26,25 +26,6 @@
  *                                                                                             *
  *                  Last Update : October 10, 1996 [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   BulletClass::AI -- Logic processing for bullet.                                           *
- *   BulletClass::BulletClass -- Bullet constructor.                                           *
- *   BulletClass::Bullet_Explodes -- Performs bullet explosion logic.                          *
- *   BulletClass::Detach -- Removes specified target from this bullet's targeting system.      *
- *   BulletClass::Draw_It -- Displays the bullet at location specified.                        *
- *   BulletClass::In_Which_Layer -- Fetches the layer that the bullet resides in.              *
- *   BulletClass::Init -- Clears the bullets array for scenario preparation.                   *
- *   BulletClass::Is_Forced_To_Explode -- Checks if bullet should explode NOW.                 *
- *   BulletClass::Mark -- Performs related map refreshing under bullet.                        *
- *   BulletClass::Occupy_List -- Determines the bullet occupation list.                        *
- *   BulletClass::Shape_Number -- Fetches the shape number for the bullet object.              *
- *   BulletClass::Sort_Y -- Sort coordinate for bullet rendering.                              *
- *   BulletClass::Target_Coord -- Fetches coordinate to use when firing on this object.        *
- *   BulletClass::Unlimbo -- Transitions a bullet object into the game render/logic system.    *
- *   BulletClass::delete -- Bullet memory delete.                                              *
- *   BulletClass::new -- Allocates memory for bullet object.                                   *
- *   BulletClass::~BulletClass -- Destructor for bullet objects.                               *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

@@ -26,22 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 9, 1996 [JLB]                                           *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   SmudgeTypeClass::As_Reference -- Fetches a reference to the smudge type specified.        *
- *   SmudgeTypeClass::Create_And_Place -- Creates and places on map, a smudge object.          *
- *   SmudgeTypeClass::Create_One_Of -- Creates a smudge object of this type.                   *
- *   SmudgeTypeClass::Display -- Draws a generic version of this smudge type.                  *
- *   SmudgeTypeClass::Draw_It -- Renders the smudge image at the coordinate specified.         *
- *   SmudgeTypeClass::From_Name -- Converts an ASCII name into a smudge type.                  *
- *   SmudgeTypeClass::Init -- Performs theater specific initializations.                       *
- *   SmudgeTypeClass::Init_Heap -- Initialize the smudge type class object heap.               *
- *   SmudgeTypeClass::One_Time -- Performs one-time initialization                             *
- *   SmudgeTypeClass::Prep_For_Add -- Prepares the scenario editor for adding a smudge object. *
- *   SmudgeTypeClass::SmudgeTypeClass -- Constructor for smudge type objects.                  *
- *   SmudgeTypeClass::operator delete -- Returns a smudge type class object to the pool.       *
- *   SmudgeTypeClass::operator new -- Allocate a smudge type object from the memory pool.      *
- *   SmudgetypeClass::Occupy_List -- Determines occupation list for smudge object.             *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

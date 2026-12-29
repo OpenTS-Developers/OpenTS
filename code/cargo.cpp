@@ -26,12 +26,6 @@
  *                                                                                             *
  *                  Last Update : 10/31/94 [JLB]                                               *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   CargoClass::Attach -- Add unit to cargo hold.                                             *
- *   CargoClass::Attached_Object -- Determine attached unit pointer.                           *
- *   CargoClass::Debug_Dump -- Displays the cargo value to the monochrome screen.              *
- *   CargoClass::Detach_Object -- Removes a unit from the cargo hold.                          *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

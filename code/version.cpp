@@ -25,19 +25,6 @@
  *                                                                         *
  *                  Last Update : September 17, 1996 [JLB]                 *
  *                                                                         *
- *-------------------------------------------------------------------------*
- * Functions:                                                              *
- *   VersionClass::VersionClass -- Class constructor                       *
- *   VersionClass::Version_Number -- Returns program version number        *
- *   VersionClass::Major_Version -- returns major version #                *
- *   VersionClass::Minor_Version -- returns minor version (revision) number*
- *   VersionClass::Version_Name -- returns version # as char string        *
- *   VersionClass::Read_Text_String -- reads version text string from disk *
- *   VersionClass::Version_Protocol -- returns default protocol for version*
- *   VersionClass::Init_Clipping -- Initializes version clipping           *
- *   VersionClass::Clip_Version -- "clips" the given version range         *
- *   VersionClass::Min_Version -- returns lowest version # to connect to   *
- *   VersionClass::Max_Version -- returns highest version # to connect to  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

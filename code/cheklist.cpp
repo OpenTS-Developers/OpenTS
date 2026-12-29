@@ -26,18 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 6, 1996 [JLB]                                           *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   CheckListClass::Action -- action function for this class                                  *
- *   CheckListClass::Add_Item -- Adds specifies text to check list box.                        *
- *   CheckListClass::CheckListClass -- constructor                                             *
- *   CheckListClass::Check_Item -- [un]checks an items                                         *
- *   CheckListClass::Draw_Entry -- draws a list box entry                                      *
- *   CheckListClass::Get_Item -- Fetches a pointer to the text associated with the index.      *
- *   CheckListClass::Remove_Item -- Remove the item that matches the text pointer specified.   *
- *   CheckListClass::Set_Selected_Index -- Set the selected index to match the text pointer spe*
- *   CheckListClass::~CheckListClass -- Destructor for check list object.                      *
- *   CheckListClass::~CheckListClass -- destructor                                             *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

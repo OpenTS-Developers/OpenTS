@@ -26,23 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 9, 1996 [JLB]                                           *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   AircraftTypeClass::AircraftTypeClass -- Constructor for aircraft objects.                 *
- *   AircraftTypeClass::As_Reference -- Given an aircraft type, find the matching type object. *
- *   AircraftTypeClass::Create_And_Place -- Creates and places aircraft using normal game syste*
- *   AircraftTypeClass::Create_One_Of -- Creates an aircraft object of the appropriate type.   *
- *   AircraftTypeClass::Dimensions -- Fetches the graphic dimensions of the aircraft type.     *
- *   AircraftTypeClass::Display -- Displays a generic version of the aircraft type.            *
- *   AircraftTypeClass::From_Name -- Converts an ASCII name into an aircraft type number.      *
- *   AircraftTypeClass::Init_Heap -- Initialize the aircraft type class heap.                  *
- *   AircraftTypeClass::Max_Pips -- Fetches the maximum number of pips allowed.                *
- *   AircraftTypeClass::Occupy_List -- Returns with occupation list for landed aircraft.       *
- *   AircraftTypeClass::One_Time -- Performs one time initialization of the aircraft type class*
- *   AircraftTypeClass::Overlap_List -- Determines the overlap list for a landed aircraft.     *
- *   AircraftTypeClass::Prep_For_Add -- Prepares the scenario editor for adding an aircraft obj*
- *   AircraftTypeClass::operator delete -- Returns aircraft type to special memory pool.       *
- *   AircraftTypeClass::operator new -- Allocates an aircraft type object from special pool.   *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

@@ -26,13 +26,6 @@
  *                                                                                             *
  *                  Last Update : August 20, 1996 [JLB]                                        *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Fetch_Difficulty -- Fetches the difficulty setting desired.                               *
- *   Fetch_Password -- Prompts for a password entry from client.                               *
- *   PWEditClass::Draw_Text -- Draws password style obscured text.                             *
- *   Special_Dialog -- Handles the special options dialog.                                     *
- *   SpecialClass::Init -- Initialize the special class of options.                            *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

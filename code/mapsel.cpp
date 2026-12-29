@@ -26,11 +26,6 @@
  *                                                                                             *
  *                  Last Update : April 27, 1995   [BWG]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Bit_It_In -- Pixel fade graphic copy.                                                     *
- *   Map_Selection -- Starts the whole process of selecting next map to go to                  *
- *   Print_Statistics -- Prints statistics on country selected                                 *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

@@ -26,15 +26,6 @@
  *                                                                                             *
  *                  Last Update : June 25, 1995 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   LoadOptionsClass::LoadOptionsClass -- class constructor                                   *
- *   LoadOptionsClass::~LoadOptionsClass -- class destructor                                   *
- *   LoadOptionsClass::Process -- main processing routine                                      *
- *   LoadOptionsClass::Clear_List -- clears the list box & Files arrays                        *
- *   LoadOptionsClass::Fill_List -- fills the list box & GameNum arrays                        *
- *   LoadOptionsClass::Num_From_Ext -- clears the list box & GameNum arrays                    *
- *   LoadOptionsClass::Compare -- for qsort                                                    *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

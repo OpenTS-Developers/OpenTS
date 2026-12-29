@@ -32,14 +32,6 @@
  *                                                                                             *
  *                                                                                             *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *                                                                                             *
- * Exception_Proc -- Windows dialog callback for the exception dialog                          *
- * Exception_Dialog -- Brings up the exception options dialog.                                 *
- * Add_Txt -- Add the given text to the machine state dump buffer.                             *
- * Dump_Exception_Info -- Dump machine state information into a buffer                         *
- * Exception_Handler -- Exception handler filter function                                      *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

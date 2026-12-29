@@ -30,14 +30,6 @@
  * Overview:                                                                                   *
  *   This file contains stubs for undefined externals when linked under Watcom for Win 95      *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- *                                                                                             *
- * Functions:                                                                                  *
- *   Assert_Failure -- display the line and source file where a failed assert occurred         *
- *   Check_For_Focus_Loss -- check for the end of the focus loss                               *
- *   Create_Main_Window -- opens the MainWindow for C&C                                        *
- *   Focus_Loss -- this function is called when a library function detects focus loss          *
- *   Memory_Error_Handler -- Handle a possibly fatal failure to allocate memory                *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

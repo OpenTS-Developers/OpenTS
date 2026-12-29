@@ -26,17 +26,6 @@
  *                                                                                             *
  *                  Last Update : September 4, 1996 [JLB]                                      *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   HouseTypeClass::As_Reference -- Fetches a reference to the house specified.               *
- *   HouseTypeClass::From_Name -- Fetch house pointer from its name.                           *
- *   HouseTypeClass::HouseTypeClass -- Constructor for house type objects.                     *
- *   HouseTypeClass::Init_Heap -- Allocate all heap objects for the house types.               *
- *   HouseTypeClass::One_Time -- One-time initialization                                       *
- *   HouseTypeClass::Read_INI -- Fetch the house control values from ini database.             *
- *   HouseTypeClass::Remap_Table -- Fetches the remap table for this house.                    *
- *   HouseTypeClass::operator delete -- Returns a house type object back to the heap.          *
- *   HouseTypeClass::operator new -- Allocates a house type class object from special heap.    *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

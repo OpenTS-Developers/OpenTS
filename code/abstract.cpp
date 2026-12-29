@@ -26,14 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 10, 1996 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   AbstractClass::Debug_Dump -- Display debug information to mono screen.                    *
- *   AbstractClass::Distance -- Determines distance to target.                                 *
- *   AbstractTypeClass::AbstractTypeClass -- Constructor for abstract type objects.            *
- *   AbstractTypeClass::Coord_Fixup -- Performs custom adjustments to location coordinate.     *
- *   AbstractTypeClass::Full_Name -- Returns the full name (number) of this object type.       *
- *   AbstractTypeClass::Get_Ownable -- Fetch the ownable bits for this object.                 *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

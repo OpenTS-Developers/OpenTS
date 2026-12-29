@@ -27,29 +27,6 @@
  *                                                                                             *
  *                  Last Update : August 1, 1996 [JLB]                                         *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   GadgetClass::Action -- Base action for gadget.                                            *
- *   GadgetClass::Clear_Focus -- Clears the focus if this gadget has it.                       *
- *   GadgetClass::Delete_List -- Deletes all gadget objects in list.                           *
- *   GadgetClass::Disable -- Disables the gadget from input processing.                        *
- *   GadgetClass::Draw_All -- Forces all gadgets in list to be redrawn.                        *
- *   GadgetClass::Draw_Me -- Gadget redraw action (flag control).                              *
- *   GadgetClass::Enable -- Enables the gadget.                                                *
- *   GadgetClass::Extract_Gadget -- Sweeps through the gadget chain to find gadget specified.  *
- *   GadgetClass::Flag_To_Redraw -- Flags this gadget to be redrawn.                           *
- *   GadgetClass::GadgetClass -- Constructor for gadget object.                                *
- *   GadgetClass::GadgetClass -- Default constructor for a gadget class object.                *
- *   GadgetClass::Get_Next -- Returns a pointer to the next gadget in the chain.               *
- *   GadgetClass::Get_Prev -- Fetches a pointer to the previous gadget.                        *
- *   GadgetClass::Has_Focus -- Checks if this object currently has the keyboard focus.         *
- *   GadgetClass::Remove -- Removes the specified gadget from the list.                        *
- *   GadgetClass::Set_Focus -- Sets focus to this gadget.                                      *
- *   GadgetClass::Sticky_Process -- Handles the sticky flag processing.                        *
- *   GadgetClass::~GadgetClass -- Destructor for gadget object.                                *
- *   GadgetClass::Is_List_To_Redraw -- tells if any gadget in the list needs redrawing         *
- *   GadgetClass::GadgetClass -- Constructor for the gadget object.                            *
- *   GadgetClass::Set_Position -- Set the coordinate position of this gadget.                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

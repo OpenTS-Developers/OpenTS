@@ -26,61 +26,6 @@
  *                                                                                             *
  *                  Last Update : October 20, 1996 [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   DisplayClass::Compute_Start_Pos -- Computes player's start pos from unit coords.          *
- *   DisplayClass::AI -- Handles the maintenance tasks for the map display.                    *
- *   DisplayClass::All_To_Look -- Direct all objects to look around for the player.            *
- *   DisplayClass::Calculated_Cell -- Fetch a map cell based on specified method.              *
- *   DisplayClass::Cell_Object -- Determines what has been clicked on.                         *
- *   DisplayClass::Cell_Shadow   -- Determine what shadow icon to use for the cell.            *
- *   DisplayClass::Center_Map -- Centers the map about the currently selected objects          *
- *   DisplayClass::Click_Cell_Calc -- Determines cell from screen X & Y.                       *
- *   DisplayClass::Closest_Free_Spot -- Finds the closest cell sub spot that is free.          *
- *   DisplayClass::Coord_To_Pixel -- Determines X and Y pixel coordinates.                     *
- *   DisplayClass::Cursor_Mark -- Set or resets the cursor display flag bits.                  *
- *   DisplayClass::DisplayClass -- Default constructor for display class.                      *
- *   DisplayClass::Draw_It -- Draws the tactical map.                                          *
- *   DisplayClass::Encroach_Shadow -- Causes the shadow to creep back by one cell.             *
- *   DisplayClass::Flag_Cell -- Flag the specified cell to be redrawn.                         *
- *   DisplayClass::Flag_To_Redraw -- Flags the display so that it will be redrawn as soon as poss*
- *   DisplayClass::Get_Occupy_Dimensions -- computes width & height of the given occupy list   *
- *   DisplayClass::Good_Reinforcement_Cell -- Checks cell for renforcement legality.           *
- *   DisplayClass::In_View -- Determines if cell is visible on screen.                         *
- *   DisplayClass::Init_Clear -- Clears the display to a known state.                          *
- *   DisplayClass::Init_IO -- Creates the map's button list                                    *
- *   DisplayClass::Init_Theater -- Theater-specific initialization                             *
- *   DisplayClass::Is_Spot_Free -- Determines if cell sub spot is free of occupation.          *
- *   DisplayClass::Map_Cell -- Mark specified cell as having been mapped.                      *
- *   DisplayClass::Mouse_Left_Held -- Handles the left button held down.                       *
- *   DisplayClass::Mouse_Left_Press -- Handles the left mouse button press.                    *
- *   DisplayClass::Mouse_Left_Release -- Handles the left mouse button release.                *
- *   DisplayClass::Mouse_Left_Up -- Handles the left mouse "cruising" over the map.            *
- *   DisplayClass::Mouse_Right_Press -- Handles the right mouse button press.                  *
- *   DisplayClass::Next_Object -- Searches for next object on display.                         *
- *   DisplayClass::One_Time -- Performs any special one time initializations.                  *
- *   DisplayClass::Passes_Proximity_Check -- Determines if building placement is near friendly sq*
- *   DisplayClass::Pixel_To_Coord -- converts screen coord to COORDINATE                       *
- *   DisplayClass::Prev_Object -- Searches for the previous object on the map.                 *
- *   DisplayClass::Read_INI -- Reads map control data from INI file.                           *
- *   DisplayClass::Redraw_Icons -- Draws all terrain icons necessary.                          *
- *   DisplayClass::Redraw_Shadow -- Draw the shadow overlay.                                   *
- *   DisplayClass::Refresh_Band -- Causes all cells under the rubber band to be redrawn.       *
- *   DisplayClass::Refresh_Cells -- Redraws all cells in list.                                 *
- *   DisplayClass::Remove -- Removes a game object from the rendering system.                  *
- *   DisplayClass::Repair_Mode_Control -- Controls the repair mode.                            *
- *   DisplayClass::Scroll_Map -- Scroll the tactical map in desired direction.                 *
- *   DisplayClass::Select_These -- All selectable objects in region are selected.              *
- *   DisplayClass::Sell_Mode_Control -- Controls the sell mode.                                *
- *   DisplayClass::Set_Cursor_Pos -- Controls the display and animation of the tac cursor.     *
- *   DisplayClass::Set_Cursor_Shape -- Changes the shape of the terrain square cursor.         *
- *   DisplayClass::Set_Tactical_Position -- Sets the tactical view position.                   *
- *   DisplayClass::Set_View_Dimensions -- Sets the tactical display screen coordinates.        *
- *   DisplayClass::Shroud_Cell -- Returns the specified cell into the shrouded condition.      *
- *   DisplayClass::Submit -- Adds a game object to the map rendering system.                   *
- *   DisplayClass::TacticalClass::Action -- Processes input for the tactical map.              *
- *   DisplayClass::Text_Overlap_List -- Creates cell overlap list for specified text string.   *
- *   DisplayClass::Write_INI -- Write the map data to the INI file specified.                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

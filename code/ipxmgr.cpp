@@ -26,40 +26,6 @@
  *                                                                         *
  *                  Last Update : May 4, 1995 [BRR]                        *
  *                                                                         *
- *-------------------------------------------------------------------------*
- * Functions:                                                              *
- *   IPXManagerClass::IPXManagerClass -- class constructor                 *
- *   IPXManagerClass::~IPXManagerClass -- class destructor                 *
- *   IPXManagerClass::Init -- initialization routine                       *
- *   IPXManagerClass::Is_IPX -- tells if IPX is installed or not           *
- *   IPXManagerClass::Set_Timing -- sets timing for all connections        *
- *   IPXManagerClass::Create_Connection -- creates a new connection        *
- *   IPXManagerClass::Delete_Connection -- deletes a connection            *
- *   IPXManagerClass::Num_Connections -- gets the # of connections         *
- *   IPXManagerClass::Connection_ID -- gets the given connection's ID      *
- *   IPXManagerClass::Connection_Name -- gets name for given connection    *
- *   IPXManagerClass::Connection_Address -- retrieves connection's address *
- *   IPXManagerClass::Connection_Index -- gets given connection's index    *
- *   IPXManagerClass::Set_Connection_Parms -- sets connection's name & id  *
- *   IPXManagerClass::Send_Global_Message -- sends a Global Message        *
- *   IPXManagerClass::Get_Global_Message -- polls the Global Message queue *
- *   IPXManagerClass::Send_Private_Message -- Sends a Private Message      *
- *   IPXManagerClass::Get_Private_Message -- Polls Private Message queue   *
- *   IPXManagerClass::Service -- main polling routine for IPX Connections  *
- *   IPXManagerClass::Get_Bad_Connection -- returns bad connection ID      *
- *   IPXManagerClass::Global_Num_Send  -- gets # entries in send queue     *
- *   IPXManagerClass::Global_Num_Receive -- gets # entries in recv queue   *
- *   IPXManagerClass::Private_Num_Send -- gets # entries in send queue     *
- *   IPXManagerClass::Private_Num_Receive -- gets # entries in recv queue  *
- *   IPXManagerClass::Set_Bridge -- prepares to cross a bridge             *
- *   IPXManagerClass::Set_Socket -- sets socket ID for all connections     *
- *   IPXManagerClass::Response_Time -- Returns largest Avg Response Time   *
- *   IPXManagerClass::Global_Response_Time -- Returns Avg Response Time    *
- *   IPXManagerClass::Reset_Response_Time -- Reset response time           *
- *   IPXManagerClass::Oldest_Send -- gets ptr to oldest send buf           *
- *   IPXManagerClass::Mono_Debug_Print -- debug output routine             *
- *   IPXManagerClass::Alloc_RealMode_Mem -- allocates real-mode memory     *
- *   IPXManagerClass::Free_RealMode_Mem -- frees real-mode memory          *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

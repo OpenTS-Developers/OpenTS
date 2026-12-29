@@ -26,9 +26,6 @@
  *                                                                         *
  *                  Last Update : May 2, 1995   [JRJ]                      *
  *                                                                         *
- *-------------------------------------------------------------------------*
- * Functions:                                                              *
- * int Save_PCX_File (char* name, GraphicViewPortClass& pic, char* palette)*
  *= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =*/
 
 #include "always.h"

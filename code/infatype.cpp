@@ -26,23 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 19, 1996 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   InfantryTypeClass::As_Reference -- Fetches a reference to the infantry type specified.    *
- *   InfantryTypeClass::Create_And_Place -- Creates and places infantry object onto the map.   *
- *   InfantryTypeClass::Create_One_Of -- Creates an infantry object.                           *
- *   InfantryTypeClass::Display -- Displays a generic infantry object.                         *
- *   InfantryTypeClass::From_Name -- Converts an ASCII name into an infantry type number.      *
- *   InfantryTypeClass::Full_Name -- Fetches the full name text number.                        *
- *   InfantryTypeClass::Get_Cameo_Data -- Fetches the small cameo shape for sidebar strip.     *
- *   InfantryTypeClass::InfantryTypeClass -- Constructor for infantry type class objects.      *
- *   InfantryTypeClass::Init_Heap -- Initialize the infantry type class heap.                  *
- *   InfantryTypeClass::Occupy_List -- Returns with default infantry occupation list.          *
- *   InfantryTypeClass::One_Time -- Performs any one time processing for infantry system.      *
- *   InfantryTypeClass::Prep_For_Add -- Prepares the scenario editor for adding of infantry obj*
- *   InfantryTypeClass::Read_INI -- Fetches infantry override values from the INI database.    *
- *   InfantryTypeClass::operator delete -- Frees an infantry type class object.                *
- *   InfantryTypeClass::operator new -- Allocate an infanty type class object.                 *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

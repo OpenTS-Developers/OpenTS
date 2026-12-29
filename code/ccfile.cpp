@@ -26,19 +26,6 @@
  *                                                                                             *
  *                  Last Update : August 5, 1996 [JLB]                                         *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   CCFileClass::CCFileClass -- Default constructor for file object.                          *
- *   CCFileClass::CCFileClass -- Filename based constructor for C&C file.                      *
- *   CCFileClass::Close -- Closes the file.                                                    *
- *   CCFileClass::Error -- Handles displaying a file error message.                            *
- *   CCFileClass::Is_Available -- Checks for existence of file on disk or in mixfile.          *
- *   CCFileClass::Is_Open -- Determines if the file is open.                                   *
- *   CCFileClass::Open -- Opens a file from either the mixfile system or the rawfile system.   *
- *   CCFileClass::Read -- Reads data from the file.                                            *
- *   CCFileClass::Seek -- Moves the current file pointer in the file.                          *
- *   CCFileClass::Size -- Determines the size of the file.                                     *
- *   CCFileClass::Write -- Writes data to the file (non mixfile files only).                   *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

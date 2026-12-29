@@ -26,30 +26,6 @@
  *                                                                                             *
  *                  Last Update : January 23, 1996 [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   ListClass::Add -- This object adds itself to the given list                               *
- *   ListClass::Add_Head -- This gadget makes itself the head of the given list.               *
- *   ListClass::Add_Item -- Adds a text item (as number) to the list box.                      *
- *   ListClass::Add_Item -- Adds an item to the list box.                                      *
- *   ListClass::Add_Scroll_Bar -- Adds a scroll bar to the list box.                           *
- *   ListClass::Add_Tail -- Add myself to the end of the given list.                           *
- *   ListClass::Bump -- Bumps the list box up/down one "page".                                 *
- *   ListClass::Current_Index -- Fetches the current selected index.                           *
- *   ListClass::Current_Item -- Fetches pointer to current item string.                        *
- *   ListClass::Draw_Entry -- Draws a list box text line as indicated.                         *
- *   ListClass::Draw_Me -- Draws the listbox.                                                  *
- *   ListClass::Get_Item -- Fetches an arbitrary item string.                                  *
- *   ListClass::Peer_To_Peer -- A peer gadget was touched -- make adjustments.                 *
- *   ListClass::Remove -- Removes the specified object from the list.                          *
- *   ListClass::Remove_Item -- Remove specified text from list box.                            *
- *   ListClass::Remove_Scroll_Bar -- Removes the scroll bar if present                         *
- *   ListClass::Set_Selected_Index -- Set the top of the listbox to index specified.           *
- *   ListClass::Set_Tabs -- Sets the tab stop list to be used for text printing.               *
- *   ListClass::Set_View_Index -- Sets the top line for the current list view.                 *
- *   ListClass::Step -- Moves the list view one line in direction specified.                   *
- *   ListClass::Step_Selected_Index -- Change the listbox top line in direction specified.     *
- *   ListClass::~ListClass -- Destructor for list class objects.                               *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

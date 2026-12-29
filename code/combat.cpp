@@ -26,12 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 26, 1996 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Combat_Anim -- Determines explosion animation to play.                                    *
- *   Explosion_Damage -- Inflict an explosion damage affect.                                   *
- *   Modify_Damage -- Adjusts damage to reflect the nature of the target.                      *
- *   Wide_Area_Damage -- Apply wide area damage to the map.                                    *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

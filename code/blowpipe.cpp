@@ -25,11 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 1                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   BlowPipe::Flush -- Flushes any pending data out the pipe.                                 *
- *   BlowPipe::Key -- Submit a key to the blowfish pipe handler.                               *
- *   BlowPipe::Put -- Submit a block of data for encrypt/decrypt.                              *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

@@ -25,16 +25,6 @@
  *                   Start Date : December 20, 1994                        *
  *                                                                         *
  *                  Last Update : July 6, 1995 [BRR]                       *
- *-------------------------------------------------------------------------*
- * Functions:                                                              *
- *   IPXGlobalConnClass::IPXGlobalConnClass -- class constructor           *
- *   IPXGlobalConnClass::~IPXGlobalConnClass -- class destructor           *
- *   IPXGlobalConnClass::Send_Packet -- adds a packet to the send queue    *
- *   IPXGlobalConnClass::Receive_Packet -- adds packet to the receive queue*
- *   IPXGlobalConnClass::Get_Packet -- gets a packet from the receive queue*
- *   IPXGlobalConnClass::Send -- sends a packet                            *
- *   IPXGlobalConnClass::Service_Receive_Queue -- services receive queue   *
- *   IPXGlobalConnClass::Set_Bridge -- Sets up connection to cross a bridge*
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

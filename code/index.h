@@ -25,23 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 4                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   IndexClass<T>::Add_Index -- Add element to index tracking system.                         *
- *   IndexClass<T>::Clear -- Clear index handler to empty state.                               *
- *   IndexClass<T>::Count -- Fetch the number of index entries recorded.                       *
- *   IndexClass<T>::Fetch_Index -- Fetch data from specified index.                            *
- *   IndexClass<T>::Increase_Table_Size -- Increase the internal index table capacity.         *
- *   IndexClass<T>::IndexClass -- Constructor for index handler.                               *
- *   IndexClass<T>::Invalidate_Archive -- Invalidate the archive pointer.                      *
- *   IndexClass<T>::Is_Archive_Same -- Checks to see if archive pointer is same as index.      *
- *   IndexClass<T>::Is_Present -- Checks for presense of index entry.                          *
- *   IndexClass<T>::Remove_Index -- Find matching index and remove it from system.             *
- *   IndexClass<T>::Search_For_Node -- Perform a search for the specified node ID              *
- *   IndexClass<T>::Set_Archive -- Records the node pointer into the archive.                  *
- *   IndexClass<T>::Sort_Nodes -- Sorts nodes in preparation for a binary search.              *
- *   IndexClass<T>::~IndexClass -- Destructor for index handler object.                        *
- *   compfunc -- Support function for bsearch and bsort.                                       *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once

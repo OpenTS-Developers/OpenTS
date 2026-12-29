@@ -26,21 +26,6 @@
  *                                                                                             *
  *                  Last Update : September 14, 1996 [JLB]                                     *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   MissionClass::AI -- Processes order script.                                               *
- *   MissionClass::Assign_Mission -- Give an order to a unit.                                  *
- *   MissionClass::Commence -- Start script with new order.                                    *
- *   MissionClass::Debug_Dump -- Dumps status values to mono screen.                           *
- *   MissionClass::Get_Mission -- Fetches the mission that this object is acting under.        *
- *   MissionClass::MissionClass -- Default constructor for the mission object type.            *
- *   MissionClass::Mission_???  -- Stub mission functions that do nothing.                     *
- *   MissionClass::Mission_From_Name -- Fetch order pointer from its name.                     *
- *   MissionClass::Mission_Name -- Converts a mission number into an ASCII string.             *
- *   MissionClass::Override_Mission -- temporarily overrides the units mission                 *
- *   MissionClass::Restore_Mission -- Restores overridden mission                              *
- *   MissionClass::Set_Mission -- Sets the mission to the specified value.                     *
- *   MissionClass::Is_Recruitable_Mission -- Determines if this mission is recruitable for a te*
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

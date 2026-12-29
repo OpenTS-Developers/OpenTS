@@ -26,13 +26,6 @@
  *                                                                                             *
  *                  Last Update : June 5, 1996 [JLB]                                           *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   RadioClass::Debug_Dump -- Displays the current status of the radio to the mono monitor.   *
- *   RadioClass::Limbo -- When limboing a unit will always break radio contact.                *
- *   RadioClass::Receive_Message -- Handles receipt of a radio message.                        *
- *   RadioClass::Transmit_Message -- Transmit message from one object to another.              *
- *   RadioClass::Transmit_Message -- Transmits a message to the object specified.              *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

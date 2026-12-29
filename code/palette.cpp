@@ -25,14 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 1                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   PaletteClass::Adjust -- Adjusts the palette toward another palette.                       *
- *   PaletteClass::Adjust -- Adjusts this palette toward black.                                *
- *   PaletteClass::Closest_Color -- Finds closest match to color specified.                    *
- *   PaletteClass::PaletteClass -- Constructor that fills palette with color specified.        *
- *   PaletteClass::operator = -- Assignment operator for palette objects.                      *
- *   PaletteClass::operator == -- Equality operator for palette objects.                       *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

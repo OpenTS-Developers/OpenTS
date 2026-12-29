@@ -30,19 +30,6 @@
  * Routines here will be called QUITE frequently during play and must be                       *
  * as efficient as possible.                                                                   *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Cardinal_To_Fixed -- Converts cardinal numbers into a fixed point number.                 *
- *   Coord_Cell -- Convert a coordinate into a cell number.                                    *
- *   Coord_Move -- Moves a coordinate an arbitrary direction for an arbitrary distance         *
- *   Coord_Scatter -- Determines a random coordinate from an anchor point.                     *
- *   Coord_Spillage_List -- Calculate a spillage list for the dirty rectangle specified.       *
- *   Coord_Spillage_List -- Determines the offset list for cell spillage/occupation.           *
- *   Distance -- Determines the cell distance between two cells.                               *
- *   Distance -- Determines the lepton distance between two coordinates.                       *
- *   Distance -- Fetch distance between two target values.                                     *
- *   Fixed_To_Cardinal -- Converts a fixed point number into a cardinal number.                *
- *   Normal_Move_Point -- Moves point with tilt compensation.                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

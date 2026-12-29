@@ -25,11 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 2                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   ShapeSet::Fetch_Data -- Fetches pointer to raw shape data.                                *
- *   ShapeSet::Fetch_Rect -- Fetch the sub-rectangle of a shape.                               *
- *   ShapeSet::Is_Transparent -- Is the specified shape containing transparent pixels?         *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once

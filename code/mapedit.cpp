@@ -36,21 +36,6 @@
  *      mapedplc.cpp:   object-placing routines                            *
  *      mapedsel.cpp:   object-selection & manipulation routines           *
  *      mapedtm.cpp:   team-editing routines                               *
- *-------------------------------------------------------------------------*
- * Functions:                                                              *
- *   MapEditClass::AI -- The map editor's main logic                       *
- *   MapEditClass::Read_INI -- overloaded Read_INI function                *
- *   MapEditClass::AI_Menu -- menu of AI options                           *
- *   MapEditClass::Add_To_List -- adds a TypeClass to the chooseable list  *
- *   MapEditClass::Clear_List -- clears the internal chooseable object list*
- *   MapEditClass::Cycle_House -- finds next valid house for object type   *
- *   MapEditClass::Draw_It -- overloaded Redraw routine                    *
- *   MapEditClass::Fatal -- exits with error message                       *
- *   MapEditClass::Main_Menu -- main menu processor for map editor         *
- *   MapEditClass::MapEditClass -- class constructor                       *
- *   MapEditClass::Mouse_Moved -- checks for mouse motion                  *
- *   MapEditClass::One_Time -- one-time initialization                     *
- *   MapEditClass::Verify_House -- sees if given house can own given obj   *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

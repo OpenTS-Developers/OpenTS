@@ -25,24 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 2                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   DSurface::Blit_From -- Blit from one surface to this one.                                 *
- *   DSurface::Blit_From -- Blit graphic memory from one rectangle to another.                 *
- *   DSurface::Build_Hicolor_Pixel -- Construct a hicolor pixel according to the surface pixel *
- *   DSurface::Build_Remap_Table -- Build a highcolor remap table.                             *
- *   DSurface::Bytes_Per_Pixel -- Fetches the bytes per pixel of the surface.                  *
- *   DSurface::Create_Primary -- Creates a primary (visible) surface.                          *
- *   DSurface::DSurface -- Create a surface attached to specified DDraw Surface Object.        *
- *   DSurface::DSurface -- Default constructor for surface object.                             *
- *   DSurface::DSurface -- Off screen direct draw surface constructor.                         *
- *   DSurface::Fill_Rect -- Fills a rectangle with clipping control.                           *
- *   DSurface::Fill_Rect -- This routine will fill the specified rectangle.                    *
- *   DSurface::Lock -- Fetches a working pointer into surface memory.                          *
- *   DSurface::Restore_Check -- Checks for and restores surface memory if necessary.           *
- *   DSurface::Stride -- Fetches the bytes between rows.                                       *
- *   DSurface::Unlock -- Unlock a previously locked surface.                                   *
- *   DSurface::~DSurface -- Destructor for a direct draw surface object.                       *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

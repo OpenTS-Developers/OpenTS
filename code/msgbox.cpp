@@ -26,9 +26,6 @@
  *                                                                                             *
  *                  Last Update : August 24, 1995 [JLB]                                        *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   WWMessageBox::Process -- Handles all the options graphic interface.                       *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

@@ -26,24 +26,6 @@
  *                                                                                             *
  *                  Last Update : August 14, 1996 [JLB]                                        *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   OverlayTypeClass::As_Reference -- Fetch a reference to the overlay type specified.        *
- *   OverlayTypeClass::Coord_Fixup -- Adjust the coord to be legal for assignment.             *
- *   OverlayTypeClass::Create_And_Place -- Creates and places a overlay object on the map.     *
- *   OverlayTypeClass::Create_One_Of -- Creates an object of this overlay type.                *
- *   OverlayTypeClass::Display -- Displays a generic representation of overlay.                *
- *   OverlayTypeClass::Draw_It -- Draws the overlay image at location specified.               *
- *   OverlayTypeClass::From_Name -- Determine overlay from ASCII name.                         *
- *   OverlayTypeClass::Init -- Initialize the overlay graphic data per theater.                *
- *   OverlayTypeClass::Init_Heap -- Initialize the overlay type class heap.                    *
- *   OverlayTypeClass::Occupy_List -- Determines occupation list.                              *
- *   OverlayTypeClass::One_Time -- Loads all the necessary general overlay shape data.         *
- *   OverlayTypeClass::OverlayTypeClass -- Constructor for overlay type objects.               *
- *   OverlayTypeClass::Prep_For_Add -- Prepares to add overlay to scenario.                    *
- *   OverlayTypeClass::Radar_Icon -- Gets a pointer to the radar icons                         *
- *   OverlayTypeClass::operator delete -- Returns an overlay type object back to the pool.     *
- *   OverlayTypeClass::operator new -- Allocate an overlay type class object from pool.        *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

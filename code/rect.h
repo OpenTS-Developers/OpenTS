@@ -25,11 +25,6 @@
  *                                                                                             *
  *                     Revision : 20                                                           *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Union -- Combines two rectangles into one larger one.                                     *
- *   Intersect -- Find the intersection between two rectangles.                                *
- *   Intersect -- Simple intersect between two rectangles.                                     *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once

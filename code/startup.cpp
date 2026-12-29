@@ -26,10 +26,6 @@
  *                                                                                             *
  *                  Last Update : September 30, 1996 [JLB]                                     *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Prog_End -- Cleans up library systems in prep for game exit.                              *
- *   main -- Initial startup routine (preps library systems).                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

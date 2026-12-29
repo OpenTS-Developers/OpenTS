@@ -26,9 +26,6 @@
  *                                                                                             *
  *                  Last Update : June 14, 1996 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Detach_This_From_All -- Detaches this object from all others.                             *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

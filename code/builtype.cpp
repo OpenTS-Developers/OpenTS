@@ -26,33 +26,6 @@
  *                                                                                             *
  *                  Last Update : October 2, 1996 [JLB]                                        *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   BuildingTypeClass::As_Reference -- Fetches reference to the building type specified.      *
- *   BuildingTypeClass::Bib_And_Offset -- Determines the bib and appropriate cell offset.      *
- *   BuildingTypeClass::BuildingTypeClass -- This is the constructor for the building types.   *
- *   BuildingTypeClass::Coord_Fixup -- Adjusts coordinate to be legal for assignment.          *
- *   BuildingTypeClass::Cost_Of -- Fetches the cost of this building.                          *
- *   BuildingTypeClass::Create_And_Place -- Creates and places a building object onto the map. *
- *   BuildingTypeClass::Create_One_Of -- Creates a building of this type.                      *
- *   BuildingTypeClass::Dimensions -- Fetches the pixel dimensions of the building.            *
- *   BuildingTypeClass::Display -- Renders a generic view of building.                         *
- *   BuildingTypeClass::Flush_For_Placement -- Tries to clear placement area for this building *
- *   BuildingTypeClass::Full_Name -- Fetches the name to give this building.                   *
- *   BuildingTypeClass::Height -- Determines the height of the building in icons.              *
- *   BuildingTypeClass::Init -- Performs theater specific initialization.                      *
- *   BuildingTypeClass::Init_Anim -- Initialize an animation control for a building.           *
- *   BuildingTypeClass::Init_Heap -- Initialize the heap as necessary for the building type obj*
- *   BuildingTypeClass::Max_Pips -- Determines the maximum pips to display.                    *
- *   BuildingTypeClass::Occupy_List -- Fetches the occupy list for the building.               *
- *   BuildingTypeClass::One_Time -- Performs special one time action for buildings.            *
- *   BuildingTypeClass::Overlap_List -- Fetches the overlap list for the building.             *
- *   BuildingTypeClass::Prep_For_Add -- Prepares scenario editor for adding an object.         *
- *   BuildingTypeClass::Raw_Cost -- Fetches the raw (base) cost of this building type.         *
- *   BuildingTypeClass::Read_INI -- Fetch building type data from the INI database.            *
- *   BuildingTypeClass::Width -- Determines width of building in icons.                        *
- *   BuildingTypeClass::operator delete -- Deletes a building type object from the special heap*
- *   BuildingTypeClass::operator new -- Allocates a building type object from the special heap.*
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

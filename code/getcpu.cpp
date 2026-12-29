@@ -30,10 +30,6 @@
  * Overview:                                                                                   *
  *   Example of interface to assembly language code to find CPU type                           *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- *                                                                                             *
- * Functions:                                                                                  *
- *   Get_CPU_Type -- interface to ASM detection code                                           *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

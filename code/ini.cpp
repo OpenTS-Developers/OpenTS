@@ -26,44 +26,6 @@
  *                                                                                             *
  *                  Last Update : November 2, 1996 [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   INIClass::Clear -- Clears out a section (or all sections) of the INI data.                *
- *   INIClass::Entry_Count -- Fetches the number of entries in a specified section.            *
- *   INIClass::Find_Entry -- Find specified entry within section.                              *
- *   INIClass::Find_Section -- Find the specified section within the INI data.                 *
- *   INIClass::Get_Bool -- Fetch a boolean value for the section and entry specified.          *
- *   INIClass::Get_Entry -- Get the entry identifier name given ordinal number and section name*
- *   INIClass::Get_Float -- Fetch a floating point number from the database.                   *
- *   INIClass::Get_Hex -- Fetches integer [hex format] from the section and entry specified.   *
- *   INIClass::Get_Int -- Fetch an integer entry from the specified section.                   *
- *   INIClass::Get_PKey -- Fetch a key from the ini database.                                  *
- *   INIClass::Get_String -- Fetch the value of a particular entry in a specified section.     *
- *   INIClass::Get_TextBlock -- Fetch a block of normal text.                                  *
- *   INIClass::Get_UUBlock -- Fetch an encoded block from the section specified.               *
- *   INIClass::INISection::Find_Entry -- Finds a specified entry and returns pointer to it.    *
- *   INIClass::Load -- Load INI data from the file specified.                                  *
- *   INIClass::Load -- Load the INI data from the data stream (straw).                         *
- *   INIClass::Put_Bool -- Store a boolean value into the INI database.                        *
- *   INIClass::Put_Float -- Store a floating point number to the database.                     *
- *   INIClass::Put_Hex -- Store an integer into the INI database, but use a hex format.        *
- *   INIClass::Put_Int -- Stores a signed integer into the INI data base.                      *
- *   INIClass::Put_PKey -- Stores the key to the INI database.                                 *
- *   INIClass::Put_String -- Output a string to the section and entry specified.               *
- *   INIClass::Put_TextBlock -- Stores a block of text into an INI section.                    *
- *   INIClass::Put_UUBlock -- Store a binary encoded data block into the INI database.         *
- *   INIClass::Save -- Save the ini data to the file specified.                                *
- *   INIClass::Save -- Saves the INI data to a pipe stream.                                    *
- *   INIClass::Section_Count -- Counts the number of sections in the INI data.                 *
- *   INIClass::Strip_Comments -- Strips comments of the specified text line.                   *
- *   INIClass::~INIClass -- Destructor for INI handler.                                        *
- *   INIClass::Put_Rect -- Store a rectangle  into the INI database.                           *
- *   INIClass::Get_Rect -- Retrieve a rectangle data from the database.                        *
- *   INIClass::Put_Point -- Store a point value to the database.                               *
- *   INIClass::Get_Point -- Fetch a point value from the INI database.                         *
- *   INIClass::Put_Point -- Stores a 3D point to the database.                                 *
- *   INIClass::Get_Point -- Fetch a 3D point from the database.                                *
- *   INIClass::Get_Point -- Fetch a 2D point from the INI database.                            *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

@@ -25,13 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 28                                                          $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Fatal -- General purpose fatal error handler.                                             *
- *   Set_Bit -- Set bit in a bit array.                                                        *
- *   Get_Bit -- Fetch the bit value from a bit array.                                          *
- *   First_True_Bit -- Return with the first true bit index.                                   *
- *   First_False_Bit -- Find the first false bit in the bit array.                             *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

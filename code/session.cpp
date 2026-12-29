@@ -26,22 +26,6 @@
  *                                                                                             *
  *                  Last Update : September 10, 1996 [JLB]                                     *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   SessionClass::SessionClass -- Constructor                                                 *
- *   SessionClass::~SessionClass -- Destructor                                                 *
- *   SessionClass::One_Time -- one-time initializations                                        *
- *   SessionClass::Init -- Initializes all values                                              *
- *   SessionClass::Create_Connections -- forms connections to other players                    *
- *   SessionClass::Am_I_Master -- tells if the local system is the "master"                    *
- *   SessionClass::Save -- Saves this class to a file                                          *
- *   SessionClass::Load -- Loads this class from a file                                        *
- *   SessionClass::Read_MultiPlayer_Settings -- reads settings from INI                        *
- *   SessionClass::Write_MultiPlayer_Settings -- writes settings to INI                        *
- *   SessionClass::Read_Scenario_Descriptions -- reads scen. descriptions                      *
- *   SessionClass::Free_Scenario_Descriptions -- frees scen. descriptions                      *
- *   SessionClass::Trap_Object -- searches for an object, for debugging                        *
- *   SessionClass::Compute_Unique_ID -- computes unique local ID number                        *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

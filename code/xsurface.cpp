@@ -25,24 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 3                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Blit_Clip -- Perform rectangle clipping in preparation for a blit.                        *
- *   XSurface::Blit_From -- Blit entire surface.                                               *
- *   XSurface::Blit_From -- Blit from one surface to this one w/ clipping.                     *
- *   XSurface::Blit_From -- Blit one region to another.                                        *
- *   XSurface::Blit_Plain -- Blit a plain rectangle from one surface to another.               *
- *   XSurface::Blit_Trans -- Blit a rectangle with transparency checking.                      *
- *   XSurface::Draw_Line -- Draw a line and perform clipping.                                  *
- *   XSurface::Draw_Line -- Draws a line upon the surface.                                     *
- *   XSurface::Draw_Rect -- Draw a rectangle with an arbitrary clipping rectangle.             *
- *   XSurface::Draw_Rect -- Draws a rectangle on the surface.                                  *
- *   XSurface::Fill -- Fill the entire surface with the color specified.                       *
- *   XSurface::Fill_Rect -- Fill a rectangle but perform clipping on the fill.                 *
- *   XSurface::Fill_Rect -- Fills a rectangle with the color specified.                        *
- *   XSurface::Get_Pixel -- Fetches a pixel from the surface.                                  *
- *   XSurface::Prep_For_Blit -- Clips and prepares pointers for a blit operation.              *
- *   XSurface::Put_Pixel -- Stores a pixel at the location specified.                          *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

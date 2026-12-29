@@ -25,10 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 1                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   CRCPipe::Result -- Fetches the current CRC of the data.                                   *
- *   CRCPipe::Put -- Retrieves the data bytes specified and calculates CRC on it.              *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

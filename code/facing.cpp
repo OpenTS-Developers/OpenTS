@@ -26,12 +26,6 @@
  *                                                                                             *
  *                  Last Update : March 21, 1995 [JLB]                                         *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   FacingClass::FacingClass -- Default constructor for the facing class.                     *
- *   FacingClass::Rotation_Adjust -- Perform a rotation adjustment to current facing.          *
- *   FacingClass::Set_Current -- Sets the current rotation value.                              *
- *   FacingClass::Set_Desired -- Sets the desired facing  value.                               *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

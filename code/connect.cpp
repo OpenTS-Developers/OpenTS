@@ -25,19 +25,6 @@
  *                   Start Date : December 20, 1994                        *
  *                                                                         *
  *                  Last Update : May 31, 1995 [BRR]                       *
- *-------------------------------------------------------------------------*
- * Functions:                                                              *
- *   ConnectionClass::ConnectionClass -- class constructor                 *
- *   ConnectionClass::~ConnectionClass -- class destructor                 *
- *   ConnectionClass::Init -- Initializes connection queue to empty        *
- *   ConnectionClass::Send_Packet -- adds a packet to the send queue       *
- *   ConnectionClass::Receive_Packet -- adds packet to receive queue       *
- *   ConnectionClass::Get_Packet -- gets a packet from receive queue       *
- *   ConnectionClass::Service -- main polling routine; services packets    *
- *   ConnectionClass::Service_Send_Queue -- services the send queue        *
- *   ConnectionClass::Service_Receive_Queue -- services receive queue      *
- *   ConnectionClass::Time -- gets current time                            *
- *   ConnectionClass::Command_Name -- returns name for a packet command    *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

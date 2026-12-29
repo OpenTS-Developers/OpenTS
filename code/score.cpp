@@ -26,20 +26,6 @@
  *                                                                                             *
  *                  Last Update : May 3, 1995   [BWG]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Call_Back_Delay -- Combines Call_Back() and Delay() functions                             *
- *   Draw_Bar_Graphs -- Draw "Casualties" bar graphs                                           *
- *   Draw_InfantryMan -- Draw one guy in score screen, update animation                        *
- *   Draw_Infantrymen -- Draw all the guys on the score screen                                 *
- *   New_Infantry_Anim -- Start up a new animation for one of the infantrymen                  *
- *   ScoreClass::Count_Up_Print -- Prints a number (up to its max) into a string, cleanly      *
- *   ScoreClass::DO_GDI_GRAPH -- Show # of people or buildings killed on GDI score screen      *
- *   ScoreClass::Delay -- Pauses waiting for keypress.                                         *
- *   ScoreClass::Presentation -- Main routine to display score screen.                         *
- *   ScoreClass::Print_Graph_Title -- Prints title on score screen.                            *
- *   ScoreClass::Print_Minutes -- Print out hours/minutes up to max                            *
- *   ScoreClass::Pulse_Bar_Graph -- Pulses the bargraph color.                                 *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

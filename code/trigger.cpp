@@ -26,20 +26,6 @@
  *                                                                                             *
  *                  Last Update : August 13, 1996 [JLB]                                        *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Find_Or_Make -- Find or create a trigger of the type specified.                           *
- *   TriggerClass::As_Target -- Converts trigger to a target value                             *
- *   TriggerClass::Attaches_To -- Determines what trigger can attach to.                       *
- *   TriggerClass::Description -- Fetch a one line ASCII description of the trigger.           *
- *   TriggerClass::Detach -- Detach specified target from this trigger.                        *
- *   TriggerClass::Draw_It -- Draws this trigger as if it were part of a list box.             *
- *   TriggerClass::Init -- clears triggers for new scenario                                    *
- *   TriggerClass::Spring -- Spring the trigger (possibly).                                    *
- *   TriggerClass::TriggerClass -- constructor                                                 *
- *   TriggerClass::operator delete -- Returns a trigger to the special memory pool.            *
- *   TriggerClass::operator new -- 'new' operator                                              *
- *   TriggerClass::~TriggerClass -- Destructor for trigger objects.                            *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

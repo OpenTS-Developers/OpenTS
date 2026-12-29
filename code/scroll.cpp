@@ -26,11 +26,6 @@
  *                                                                                             *
  *                  Last Update : August 25, 1995 [JLB]                                        *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   ScrollClass::AI -- Handles scroll AI processing.                                          *
- *   ScrollClass::ScrollClass -- Constructor for the scroll class object.                      *
- *   ScrollClass::Set_Autoscroll -- Turns autoscrolling on or off.                             *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

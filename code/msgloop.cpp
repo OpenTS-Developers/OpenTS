@@ -25,13 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 2                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Add_Accelerator -- Adds a keyboard accelerator to the message handler.                    *
- *   Add_Modeless_Dialog -- Adds a modeless dialog box to the message handler.                 *
- *   Remove_Accelerator -- Removes an accelerator from the message processor.                  *
- *   Remove_Modeless_Dialog -- Removes the dialog box from the message tracking handler.       *
- *   Windows_Message_Handler -- Handles windows message.                                       *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

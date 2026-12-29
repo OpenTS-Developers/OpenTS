@@ -26,53 +26,6 @@
  *                                                                                             *
  *                  Last Update : November 1, 1996 [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   CCINIClass::Calculate_Message_Digest -- Calculate a message digest for the current databas*
- *   CCINIClass::Get_AnimType -- Fetch an animation type number from the INI database.         *
- *   CCINIClass::Get_ArmorType -- Fetches the armor type from the INI database.                *
- *   CCINIClass::Get_Buildings -- Fetch a building bitfield from the INI database.             *
- *   CCINIClass::Get_BulletType -- Fetch the bullet identifier from the INI database.          *
- *   CCINIClass::Get_CrateType -- Fetches a crate type value from the INI database.            *
- *   CCINIClass::Get_HousesType -- Fetch a house identifier from the INI database.             *
- *   CCINIClass::Get_Lepton -- Fetches a lepton value from the INI database.                   *
- *   CCINIClass::Get_MPHType -- Fetches the speed value as a number from 0 to 100.             *
- *   CCINIClass::Get_OverlayType -- Fetch the overlay identifier from the INI database.        *
- *   CCINIClass::Get_Owners -- Fetch the owners (list of house bits).                          *
- *   CCINIClass::Get_SourceType -- Fetch the source (edge) type from the INI database.         *
- *   CCINIClass::Get_TerrainType -- Fetch the terrain type identifier from the INI database.   *
- *   CCINIClass::Get_TheaterType -- Fetch the theater type from the INI database.              *
- *   CCINIClass::Get_ThemeType -- Fetch the theme identifier.                                  *
- *   CCINIClass::Get_TriggerType -- Fetch the trigger type identifier from the INI database.   *
- *   CCINIClass::Get_Unique_ID -- Fetch a unique identifier number for the INI file.           *
- *   CCINIClass::Get_VQType -- Fetch the VQ movie identifier from the INI database.            *
- *   CCINIClass::Get_VocType -- Fetch a voc (sound effect) from the INI database.              *
- *   CCINIClass::Get_WarheadType -- Fetch the warhead type from the INI database.              *
- *   CCINIClass::Get_WeaponType -- Fetches the weapon type from the INI database.              *
- *   CCINIClass::Invalidate_Message_Digest -- Flag message digest as being invalid.            *
- *   CCINIClass::Load -- Load the INI database from the data stream specified.                 *
- *   CCINIClass::Load -- Load the INI database from the file specified.                        *
- *   CCINIClass::Put_AnimType -- Stores the animation identifier to the INI database.          *
- *   CCINIClass::Put_ArmorType -- Store the armor type to the INI database.                    *
- *   CCINIClass::Put_Buildings -- Store a building list to the INI database.                   *
- *   CCINIClass::Put_BulletType -- Store the projectile identifier into the INI database.      *
- *   CCINIClass::Put_CrateType -- Stores the crate value in the section and entry specified.   *
- *   CCINIClass::Put_HousesType -- Store a house identifier to the INI database.               *
- *   CCINIClass::Put_Lepton -- Stores a lepton value to the INI database.                      *
- *   CCINIClass::Put_MPHType -- Stores the speed value to the section & entry specified.       *
- *   CCINIClass::Put_OverlayType -- Store the overlay identifier into the INI database.        *
- *   CCINIClass::Put_Owners -- Store the house bitfield to the INI database.                   *
- *   CCINIClass::Put_SourceType -- Store the source (edge) identifier to the INI database.     *
- *   CCINIClass::Put_TerrainType -- Store the terrain type number to the INI database.         *
- *   CCINIClass::Put_TheaterType -- Store the theater identifier to the INI database.          *
- *   CCINIClass::Put_ThemeType -- Store the theme identifier to the INI database.              *
- *   CCINIClass::Put_TriggerType -- Store the trigger identifier to the INI database.          *
- *   CCINIClass::Put_VQType -- Store the VQ movie identifier into the INI database.            *
- *   CCINIClass::Put_VocType -- Store a sound effect identifier into the INI database.         *
- *   CCINIClass::Put_WarheadType -- Stores the warhead identifier to the INI database.         *
- *   CCINIClass::Put_WeaponType -- Store the weapon identifier to the INI database.            *
- *   CCINIClass::Save -- Pipes the INI database to the pipe specified.                         *
- *   CCINIClass::Save -- Save the INI data to the file specified.                              *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

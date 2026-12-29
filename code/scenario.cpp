@@ -30,31 +30,6 @@
  * This module handles the scenario reading and writing. Scenario related                      *
  * code that is executed between scenario play can also be here.                               *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Assign_Houses -- Assigns multiplayer houses to various players                            *
- *   Clear_Flag_Spots -- Clears flag overlays off the map                                      *
- *   Clear_Scenario -- Clears all data in preparation for scenario load.                       *
- *   Clip_Move -- moves in given direction from given cell; clips to map                       *
- *   Clip_Scatter -- randomly scatters from given cell; won't fall off map                     *
- *   Create_Units -- Creates infantry & units, for non-base multiplayer                        *
- *   Do_Lose -- Display losing comments.                                                       *
- *   Do_Restart -- Handle the restart mission process.                                         *
- *   Do_Win -- Display winning congratulations.                                                *
- *   Fill_In_Data -- Recreate all data that is not loaded with scenario.                       *
- *   Post_Load_Game -- Fill in an inferred data from the game state.                           *
- *   Read_Scenario -- Reads a scenario from disk.                                              *
- *   Read_Scenario_INI -- Read specified scenario INI file.                                    *
- *   Remove_AI_Players -- Removes the computer AI houses & their units                         *
- *   Restate_Mission -- Handles restating the mission objective.                               *
- *   Scan_Place_Object -- places an object >near< the given cell                               *
- *   ScenarioClass::ScenarioClass -- Constructor for the scenario control object.              *
- *   ScenarioClass::Set_Global_To -- Set scenario global to value specified.                   *
- *   Set_Scenario_Name -- Creates the INI scenario name string.                                *
- *   Start_Scenario -- Starts the scenario.                                                    *
- *   Write_Scenario_INI -- Write the scenario INI file.                                        *
- *   ScenarioClass::Do_BW_Fade -- Cause the palette to temporarily shift to B/W.               *
- *   ScenarioClass::Do_Fade_AI -- Process the palette fading effect.                           *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

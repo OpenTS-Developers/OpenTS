@@ -26,21 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 30, 1996 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   BaseClass::Get_Building -- Returns ptr to the built building for the given node           *
- *   BaseClass::Get_Node -- Finds the node that matches the cell specified.                    *
- *   BaseClass::Get_Node -- Returns ptr to the node corresponding to given object              *
- *   BaseClass::Is_Built -- Tells if given item in the list has been built yet                 *
- *   BaseClass::Is_Node -- Tells if the given building is part of our base list                *
- *   BaseClass::Load -- loads from a saved game file                                           *
- *   BaseClass::Next_Buildable -- returns ptr to the next node that needs to be built          *
- *   BaseClass::Read_INI -- INI reading routine                                                *
- *   BaseClass::Save -- saves to a saved game file                                             *
- *   BaseClass::Write_INI -- Writes all the base information to the INI database.              *
- *   BaseNodeClass::operator != -- inequality operator                                         *
- *   BaseNodeClass::operator == -- equality operator                                           *
- *   BaseNodeClass::operator > -- greater-than operator                                        *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

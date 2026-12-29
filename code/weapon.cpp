@@ -26,17 +26,6 @@
  *                                                                                             *
  *                  Last Update : September 9, 1996 [JLB]                                      *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Armor_From_Name -- Convert ASCII name into armor type number.                             *
- *   WeaponTypeClass::As_Pointer -- Give a weapon type ID, fetch pointer to weapon type object.*
- *   WeaponTypeClass::Read_INI -- Fetch the weapon data from the INI database.                 *
- *   WeaponTypeClass::WeaponTypeClass -- Default constructor for weapon type objects.          *
- *   WeaponTypeClass::operator delete -- Returns weapon type object back to special heap.      *
- *   WeaponTypeClass::operator new -- Allocates a weapon type object form the special heap.    *
- *   WeaponTypeClass::~WeaponTypeClass -- Destructor for weapon type class objects.            *
- *   Weapon_From_Name -- Conver ASCII name to weapon type ID number.                           *
- *   WeaponTypeClass::Allowed_Threats -- Determine what threats this weapon can address.       *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

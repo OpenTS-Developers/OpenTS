@@ -26,67 +26,6 @@
  *                                                                                             *
  *                  Last Update : November 2, 1996 [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   AircraftClass::AI -- Processes the normal non-graphic AI for the aircraft.                *
- *   AircraftClass::Active_Click_With -- Handles clicking over specified cell.                 *
- *   AircraftClass::Active_Click_With -- Handles clicking over specified object.               *
- *   AircraftClass::AircraftClass -- The constructor for aircraft objects.                     *
- *   AircraftClass::Can_Enter_Cell -- Determines if the aircraft can land at this location.    *
- *   AircraftClass::Can_Fire -- Checks to see if the aircraft can fire.                        *
- *   AircraftClass::Cell_Seems_Ok -- Checks to see if a cell is good to enter.                 *
- *   AircraftClass::Desired_Load_Dir -- Determines where passengers should line up.            *
- *   AircraftClass::Draw_It -- Renders an aircraft object at the location specified.           *
- *   AircraftClass::Draw_Rotors -- Draw rotor blades on the aircraft.                          *
- *   AircraftClass::Edge_Of_World_AI -- Detect if aircraft has exited the map.                 *
- *   AircraftClass::Enter_Idle_Mode -- Gives the aircraft an appropriate mission.              *
- *   AircraftClass::Exit_Object -- Unloads passenger from aircraft.                            *
- *   AircraftClass::Fire_At -- Handles firing a projectile from an aircraft.                   *
- *   AircraftClass::Fire_Direction -- Determines the direction of fire.                        *
- *   AircraftClass::Good_Fire_Location -- Searches for and finds a good spot to fire from.     *
- *   AircraftClass::Good_LZ -- Locates a good spot ot land.                                    *
- *   AircraftClass::In_Which_Layer -- Calculates the display layer of the aircraft.            *
- *   AircraftClass::Init -- Initialize the aircraft system to an empty state.                  *
- *   AircraftClass::Is_LZ_Clear -- Determines if landing zone is free for landing.             *
- *   AircraftClass::Landing_Takeoff_AI -- Handle aircraft take off and landing processing.     *
- *   AircraftClass::Look -- Aircraft will look if they are on the ground always.               *
- *   AircraftClass::Mission_Attack -- Handles the attack mission for aircraft.                 *
- *   AircraftClass::Mission_Enter -- Control aircraft to fly to the helipad or repair center.  *
- *   AircraftClass::Mission_Guard -- Handles aircraft in guard mode.                           *
- *   AircraftClass::Mission_Guard_Area -- Handles the aircraft guard area logic.               *
- *   AircraftClass::Mission_Hunt -- Maintains hunt AI for the aircraft.                        *
- *   AircraftClass::Mission_Move -- Handles movement mission.                                  *
- *   AircraftClass::Mission_Retreat -- Handles the aircraft logic for leaving the battlefield. *
- *   AircraftClass::Mission_Unload -- Handles unloading cargo.                                 *
- *   AircraftClass::Movement_AI -- Handles aircraft physical movement logic.                   *
- *   AircraftClass::New_LZ -- Find a good landing zone.                                        *
- *   AircraftClass::Overlap_List -- Returns with list of cells the aircraft overlaps.          *
- *   AircraftClass::Paradrop_Cargo -- Drop a passenger by parachute.                           *
- *   AircraftClass::Per_Cell_Process -- Handle the aircraft per cell process.                  *
- *   AircraftClass::Pip_Count -- Returns the number of "objects" in aircraft.                  *
- *   AircraftClass::Player_Assign_Mission -- Handles player input to assign a mission.         *
- *   AircraftClass::Pose_Dir -- Fetches the natural landing facing.                            *
- *   AircraftClass::Process_Fly_To -- Handles state machine for flying to destination.         *
- *   AircraftClass::Process_Landing -- Landing process state machine handler.                  *
- *   AircraftClass::Process_Take_Off -- State machine support for taking off.                  *
- *   AircraftClass::Read_INI -- Reads aircraft object data from an INI file.                   *
- *   AircraftClass::Receive_Message -- Handles receipt of radio messages.                      *
- *   AircraftClass::Response_Attack -- Gives audio response to attack order.                   *
- *   AircraftClass::Response_Move -- Gives audio response to move request.                     *
- *   AircraftClass::Response_Select -- Gives audio response when selected.                     *
- *   AircraftClass::Rotation_AI -- Handle aircraft body and flight rotation.                   *
- *   AircraftClass::Scatter -- Causes the aircraft to move away a bit.                         *
- *   AircraftClass::Set_Speed -- Sets the speed for the aircraft.                              *
- *   AircraftClass::Shape_Number -- Fetch the shape number to use for the aircraft.            *
- *   AircraftClass::Sort_Y -- Figures the sorting coordinate.                                  *
- *   AircraftClass::Take_Damage -- Applies damage to the aircraft.                             *
- *   AircraftClass::Unlimbo -- Removes an aircraft from the limbo state.                       *
- *   AircraftClass::What_Action -- Determines what action to perform.                          *
- *   AircraftClass::What_Action -- Determines what action to perform.                          *
- *   AircraftClass::operator delete -- Deletes the aircraft object.                            *
- *   AircraftClass::operator new -- Allocates a new aircraft object from the pool              *
- *   AircraftClass::~AircraftClass -- Destructor for aircraft object.                          *
- *   _Counts_As_Civ_Evac -- Is the specified object a candidate for civilian evac logic?       *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

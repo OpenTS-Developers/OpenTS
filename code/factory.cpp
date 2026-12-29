@@ -26,25 +26,6 @@
  *                                                                                             *
  *                  Last Update : May 22, 1995 [JLB]                                           *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   FactoryClass::AI -- Process factory production logic.                                     *
- *   FactoryClass::Abandon -- Abandons current construction with money refunded.               *
- *   FactoryClass::Completed -- Clears factory object after a completed production process.    *
- *   FactoryClass::Completion -- Fetches the completion step for this factory.                 *
- *   FactoryClass::Cost_Per_Tick -- Breaks entire production cost into manageable chunks.      *
- *   FactoryClass::FactoryClass -- Default constructor for factory objects.                    *
- *   FactoryClass::Get_Object -- Fetches pointer to object being constructed.                  *
- *   FactoryClass::Get_Special_Item -- gets factory's spc prod item                            *
- *   FactoryClass::Has_Changed -- Checks to see if a production step has occurred?             *
- *   FactoryClass::Has_Completed -- Checks to see if object has completed production.          *
- *   FactoryClass::Set -- Assigns a factory to produce an object.                              *
- *   FactoryClass::Set -- Force factory to "produce" special object.                           *
- *   FactoryClass::Start -- Resumes production after suspension or creation.                   *
- *   FactoryClass::Suspend -- Temporarily stop production.                                     *
- *   FactoryClass::operator delete -- Returns a factory to the free factory pool.              *
- *   FactoryClass::operator new -- Allocates a factory object from the free factory pool.      *
- *   FactoryClass::~FactoryClass -- Default destructor for factory objects.                    *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

@@ -24,8 +24,6 @@
  *                  Last Update : April 22, 1996 [PWG]                     *
  *                                                                         *
  *  Actual member function for the field class.                            *
- *-------------------------------------------------------------------------*
- * Functions:                                                              *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

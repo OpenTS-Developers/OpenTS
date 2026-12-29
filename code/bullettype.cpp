@@ -26,16 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 19, 1996 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   BulletTypeClass::As_Reference -- Returns with a reference to the bullet type object specif*
- *   BulletTypeClass::BulletTypeClass -- Constructor for bullet type objects.                  *
- *   BulletTypeClass::Init_Heap -- Initialize the heap objects for the bullet type.            *
- *   BulletTypeClass::Load_Shapes -- Load shape data for bullet types.                         *
- *   BulletTypeClass::One_Time -- Performs the one time processing for bullets.                *
- *   BulletTypeClass::Read_INI -- Fetch the bullet type data from the INI database.            *
- *   BulletTypeClass::operator delete -- Deletes a bullet type object from the special heap.   *
- *   BulletTypeClass::operator new -- Allocates a bullet type object from the special heap.    *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

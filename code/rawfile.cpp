@@ -27,25 +27,6 @@
  *                                                                                             *
  *                    $Revision:: 13                                                          $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   RawFileClass::Bias -- Bias a file with a specific starting position and length.           *
- *   RawFileClass::Close -- Perform a closure of the file.                                     *
- *   RawFileClass::Create -- Creates an empty file.                                            *
- *   RawFileClass::Delete -- Deletes the file object from the disk.                            *
- *   RawFileClass::Error -- Handles displaying a file error message.                           *
- *   RawFileClass::Get_Date_Time -- Gets the date and time the file was last modified.         *
- *   RawFileClass::Is_Available -- Checks to see if the specified file is available to open.   *
- *   RawFileClass::Open -- Assigns name and opens file in one operation.                       *
- *   RawFileClass::Open -- Opens the file object with the rights specified.                    *
- *   RawFileClass::RawFileClass -- Simple constructor for a file object.                       *
- *   RawFileClass::Raw_Seek -- Performs a seek on the unbiased file                            *
- *   RawFileClass::Read -- Reads the specified number of bytes into a memory buffer.           *
- *   RawFileClass::Seek -- Reposition the file pointer as indicated.                           *
- *   RawFileClass::Set_Date_Time -- Sets the date and time the file was last modified.         *
- *   RawFileClass::Set_Name -- Manually sets the name for a file object.                       *
- *   RawFileClass::Size -- Determines size of file (in bytes).                                 *
- *   RawFileClass::Write -- Writes the specified data to the buffer specified.                 *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 

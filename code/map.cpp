@@ -26,35 +26,6 @@
  *                                                                                             *
  *                  Last Update : October 5, 1996 [JLB]                                        *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   MapClass::Base_Region -- Finds the owner and base zone for specified cell.                *
- *   MapClass::Cell_Region -- Determines the region from a specified cell number.              *
- *   MapClass::Cell_Threat -- Gets a houses threat value for a cell                            *
- *   MapClass::Close_Object -- Finds a clickable close object to the specified coordinate.     *
- *   MapClass::Destroy_Bridge_At -- Destroyes the bridge at location specified.                *
- *   MapClass::Detach -- Remove specified object from map references.                          *
- *   MapClass::In_Radar -- Is specified cell in the radar map?                                 *
- *   MapClass::Init -- clears all cells                                                        *
- *   MapClass::Intact_Bridge_Count -- Determine the number of intact bridges.                  *
- *   MapClass::Logic -- Handles map related logic functions.                                   *
- *   MapClass::Nearby_Location -- Finds a generally clear location near a specified cell.      *
- *   MapClass::One_Time -- Performs special one time initializations for the map.              *
- *   MapClass::Overlap_Down -- computes & marks object's overlap cells                         *
- *   MapClass::Overlap_Up -- Computes & clears object's overlap cells                          *
- *   MapClass::Overpass -- Performs any final cleanup to a freshly constructed map.            *
- *   MapClass::Pick_Up -- Removes specified object from the map.                               *
- *   MapClass::Place_Down -- Places the specified object onto the map.                         *
- *   MapClass::Place_Random_Crate -- Places a crate at random location on map.                 *
- *   MapClass::Read_Binary -- Reads the binary data from the straw specified.                  *
- *   MapClass::Remove_Crate -- Remove a crate from the specified cell.                         *
- *   MapClass::Set_Map_Dimensions -- Initialize the map.                                       *
- *   MapClass::Sight_From -- Mark as visible the cells within a specified radius.              *
- *   MapClass::Validate -- validates every cell on the map                                     *
- *   MapClass::Write_Binary -- Pipes the map template data to the destination specified.       *
- *   MapClass::Zone_Reset -- Resets all zone numbers to match the map.                         *
- *   MapClass::Zone_Span -- Flood fills the specified zone from the cell origin.               *
- *   MapClass::Pick_Random_Location -- Picks a random location on the map.                     *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

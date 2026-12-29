@@ -26,21 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 31, 1996 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Clip_Text_Print -- Prints text with clipping and <TAB> support.                           *
- *   Dialog_Box -- draws a dialog background box                                               *
- *   Display_Place_Building -- Displays the "place building" dialog box.                       *
- *   Display_Select_Target -- Displays the "choose target" prompt.                             *
- *   Display_Status -- Display the player scenario status box.                                 *
- *   Draw_Box -- Displays a highlighted box.                                                   *
- *   Draw_Caption -- Draws a caption on a dialog box.                                          *
- *   Fancy_Text_Print -- Prints text with a drop shadow.                                       *
- *   Plain_Text_Print -- Prints text without using a color scheme                              *
- *   Redraw_Needed -- Determine if sidebar needs to be redrawn.                                *
- *   Render_Bar_Graph -- Renders a specified bargraph.                                         *
- *   Simple_Text_Print -- Prints text with a drop shadow.                                      *
- *   Window_Box -- Draws a fancy box over the specified window.                                *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

@@ -26,30 +26,6 @@
  *                                                                                             *
  *                  Last Update : October 4, 1996 [JLB]                                        *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   TerrainClass::AI -- Process the terrain object AI.                                        *
- *   TerrainClass::Can_Enter_Cell -- Determines if the terrain object can exist in the cell.   *
- *   TerrainClass::Catch_Fire -- Catches the terrain object on fire.                           *
- *   TerrainClass::Center_Coord -- Fetches the center point coordinate for terrain object.     *
- *   TerrainClass::Debug_Dump -- Displays the status of the terrain object.                    *
- *   TerrainClass::Draw_It -- Renders the terrain object at the location specified.            *
- *   TerrainClass::Fire_Out -- Handles when fire has gone out.                                 *
- *   TerrainClass::Heath_Ratio -- Determines the health ratio for the terrain object.          *
- *   TerrainClass::Init -- Initialize the terrain object tracking system.                      *
- *   TerrainClass::Limbo -- Handles terrain specific limbo action.                             *
- *   TerrainClass::Mark -- Marks the terrain object on the map.                                *
- *   TerrainClass::Radar_Icon -- Fetches pointer to radar icon to use.                         *
- *   TerrainClass::Read_INI -- Reads terrain objects from INI file.                            *
- *   TerrainClass::Start_To_Crumble -- Initiates crumbling of terrain (tree) object.           *
- *   TerrainClass::Take_Damage -- Damages the terrain object as specified.                     *
- *   TerrainClass::Target_Coord -- Returns with the target coordinate.                         *
- *   TerrainClass::TerrainClass -- This is the constructor for a terrain object.               *
- *   TerrainClass::Unlimbo -- Unlimbo terrain object onto the map.                             *
- *   TerrainClass::Write_INI -- Write all terrain objects to the INI database specified.       *
- *   TerrainClass::delete -- Deletes a terrain object.                                         *
- *   TerrainClass::new -- Creates a new terrain object.                                        *
- *   TerrainClass::~TerrainClass -- Default destructor for terrain class objects.              *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

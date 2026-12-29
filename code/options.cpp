@@ -26,34 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 30, 1996 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   OptionsClass::Adjust_Palette -- Adjusts the palette according to the settings specified.  *
- *   OptionsClass::Fixup_Palette -- Adjusts the real palette to match the palette sliders.     *
- *   OptionsClass::Get_Brightness -- Fetches the current brightness setting.                   *
- *   OptionsClass::Get_Contrast -- Gets the current contrast setting.                          *
- *   OptionsClass::Get_Game_Speed -- Fetches the current game speed setting.                   *
- *   OptionsClass::Get_Saturation -- Fetches the current color setting.                        *
- *   OptionsClass::Get_Scroll_Rate -- Fetches the current scroll rate setting.                 *
- *   OptionsClass::Get_Tint -- Fetches the current tint setting.                               *
- *   OptionsClass::Load_Settings -- reads options settings from the INI file                   *
- *   OptionsClass::Normalize_Delay -- Normalizes delay factor to keep rate constant.           *
- *   OptionsClass::Normalize_Volume -- Convert to a real volume value.                         *
- *   OptionsClass::One_Time -- This performs any one time initialization for the options class.*
- *   OptionsClass::OptionsClass -- The default constructor for the options class.              *
- *   OptionsClass::Process -- Handles all the options graphic interface.                       *
- *   OptionsClass::Save_Settings -- writes options settings to the INI file                    *
- *   OptionsClass::Set -- Sets options based on current settings                               *
- *   OptionsClass::Set_Brightness -- Sets the brightness level to that specified.              *
- *   OptionsClass::Set_Contrast -- Sets the contrast to the value specified.                   *
- *   OptionsClass::Set_Game_Speed -- Sets the game speed as specified.                         *
- *   OptionsClass::Set_Repeat -- Controls the score repeat option.                             *
- *   OptionsClass::Set_Saturation -- Sets the color to the value specified.                    *
- *   OptionsClass::Set_Score_Volume -- Sets the global score volume to that specified.         *
- *   OptionsClass::Set_Scroll_Rate -- Sets the scroll rate as specified.                       *
- *   OptionsClass::Set_Shuffle -- Controls the play shuffle setting.                           *
- *   OptionsClass::Set_Sound_Volume -- Sets the sound effects volume level.                    *
- *   OptionsClass::Set_Tint -- Sets the tint setting.                                          *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

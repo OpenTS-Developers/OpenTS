@@ -26,17 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 29, 1996 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Attaches_To -- Determines what event can be attached to.                                  *
- *   EventChoiceClass::Draw_It -- Displays the event choice class as a text string.            *
- *   Event_From_Name -- retrieves EventType for given name                                     *
- *   Event_Needs -- Returns with what this event type needs for data.                          *
- *   Name_From_Event -- retrieves name for EventType                                           *
- *   TEventClass::Build_INI_Entry -- Builds the ini text for this event.                       *
- *   TEventClass::Read_INI -- Parses the INI text for this event's data.                       *
- *   TEventClass::Reset -- Reset the trigger for a subsequent "spring".                        *
- *   TEventClass::operator () -- Action operator to see if event is satisfied.                 *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

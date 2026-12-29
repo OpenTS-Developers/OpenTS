@@ -25,14 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 2                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Buffer::Buffer -- Constructor for buffer object.                                          *
- *   Buffer::Buffer -- Copy constructor for buffer object.                                     *
- *   Buffer::Buffer -- Self-allocating constructor for buffer object.                          *
- *   Buffer::Reset -- Clears the buffer object to null state.                                  *
- *   Buffer::operator = -- Assignment operator for the buffer object.                          *
- *   Buffer::~Buffer -- Destructor for buffer object.                                          *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

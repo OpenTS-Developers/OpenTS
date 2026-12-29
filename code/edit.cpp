@@ -26,16 +26,6 @@
  *                                                                                             *
  *                  Last Update : June 25, 1995 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   EditClass::Action -- Handles input events.                                                *
- *   EditClass::Draw_Background -- Draw the background to the edit gadget.                     *
- *   EditClass::Draw_Me -- Draws the edit box and embedded text.                               *
- *   EditClass::Draw_Text -- Draws the edit gadget text.                                       *
- *   EditClass::EditClass -- Normal constructor for edit class object.                         *
- *   EditClass::Handle_Key -- Handles keyboard input to edit gadget.                           *
- *   EditClass::Set_Text -- Sets the text to the edit gadget.                                  *
- *   EditClass::~EditClass -- Default destructor for the edit gadget.                          *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

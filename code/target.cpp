@@ -26,31 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 16, 1996 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   As_Aircraft -- Converts the target value into an aircraft pointer.                        *
- *   As_Animation -- Converts target value into animation pointer.                             *
- *   As_Building -- Converts a target value into a building object pointer.                    *
- *   As_Bullet -- Converts the target into a bullet pointer.                                   *
- *   As_Cell -- Converts a target value into a cell number.                                    *
- *   As_Coord -- Converts a target value into a coordinate value.                              *
- *   As_Infantry -- If the target is infantry, return a pointer to it.                         *
- *   As_Movement_Coord -- Fetches coordinate if trying to move to this target.                 *
- *   As_Object -- Converts a target value into an object pointer.                              *
- *   As_Target -- Converts a cell into a target value.                                         *
- *   As_Target -- Converts a coordinate into a target value.                                   *
- *   As_Team -- Converts a target number into a team pointer.                                  *
- *   As_TeamType -- Converts a target into a team type pointer.                                *
- *   As_Techno -- Converts a target value into a TechnoClass pointer.                          *
- *   As_TechnoType -- Convert the target number into a techno type class pointer.              *
- *   As_Trigger -- Converts specified target into a trigger pointer.                           *
- *   As_TriggerType -- Convert the specified target into a trigger type.                       *
- *   As_Unit -- Converts a target value into a unit pointer.                                   *
- *   As_Vessel -- Converts a target number into a vessel pointer.                              *
- *   TClass::TClass -- Constructor for target from object pointer.                             *
- *   TargetClass::As_Object -- Converts a target into an object pointer.                       *
- *   TargetClass::As_Techno -- Converts a target into a techno object pointer.                 *
- *   Target_Legal -- Determines if the specified target is legal.                              *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

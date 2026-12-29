@@ -26,22 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 19, 1996 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   TerrainTypeClass::As_Reference -- Fetches a reference to the terrain type object specified*
- *   TerrainTypeClass::Create_And_Place -- Creates and places terrain object on map.           *
- *   TerrainTypeClass::Create_On_Of -- Creates a terrain object from type.                     *
- *   TerrainTypeClass::Display -- Display a generic terrain object.                            *
- *   TerrainTypeClass::From_Name -- Convert name to terrain type.                              *
- *   TerrainTypeClass::Init -- Loads terrain object shape files.                               *
- *   TerrainTypeClass::Init_Heap -- Initialize the terrain object heap.                        *
- *   TerrainTypeClass::Occupy_List -- Returns with the occupy list for the terrain object type.*
- *   TerrainTypeClass::One_Time -- Performs any special one time processing for terrain types. *
- *   TerrainTypeClass::Overlap_List -- Fetches the overlap list for the terrain type.          *
- *   TerrainTypeClass::Prep_For_Add -- Prepares to add terrain object.                         *
- *   TerrainTypeClass::TerrainTypeClass -- The general constructor for the terrain type objects*
- *   TerrainTypeClass::operator delete -- Returns a terrain type object back to the mem pool.  *
- *   TerrainTypeClass::operator new -- Allocates a terrain type object from special pool.      *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

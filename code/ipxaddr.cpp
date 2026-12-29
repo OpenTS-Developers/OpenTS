@@ -26,18 +26,6 @@
  *                                                                         *
  *                  Last Update : December 19, 1994   [BR]                 *
  *                                                                         *
- *-------------------------------------------------------------------------*
- * Functions:                                                              *
- *   IPXAddressClass::IPXAddressClass -- class constructor                 *
- *   IPXAddressClass::IPXAddressClass -- class constructor form 2          *
- *   IPXAddressClass::IPXAddressClass -- class constructor form 3          *
- *   IPXAddressClass::Set_Address -- sets the IPX address values           *
- *   IPXAddressClass::Set_Address -- sets the IPX values from a header     *
- *   IPXAddressClass::Get_Address -- retrieves the IPX address values      *
- *   IPXAddressClass::Get_Address -- copies address into an IPX header     *
- *   IPXAddressClass::Is_Broadcast -- tells if this is a broadcast address *
- *   IPXAddressClass::operator== -- overloaded comparison operator         *
- *   IPXAddressClass::operator!= -- overloaded comparison operator         *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

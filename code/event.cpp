@@ -26,20 +26,6 @@
  *                                                                                             *
  *                  Last Update : November 10, 1995 [BRR]                                      *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   EventClass::EventClass -- Construct an id and cell based event.                           *
- *   EventClass::EventClass -- Construct simple target type event.                             *
- *   EventClass::EventClass -- Constructor for mission change events.                          *
- *   EventClass::EventClass -- Constructor for navigation computer events.                     *
- *   EventClass::EventClass -- Constructor for object types affecting cells event.             *
- *   EventClass::EventClass -- Constructor for sidebar build events.                           *
- *   EventClass::EventClass -- Constructs event to transfer special flags.                     *
- *   EventClass::EventClass -- Default constructor for event objects.                          *
- *   EventClass::EventClass -- Event for sequencing animations.                                *
- *   EventClass::EventClass -- Megamission assigned to unit.                                   *
- *   EventClass::Execute -- Execute a queued command.                                          *
- *   EventClass::EventClass -- construct a variable-sized event                                *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

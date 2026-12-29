@@ -24,34 +24,6 @@
  *                                                                                             *
  *                   Start Date : January 20, 1992                                             *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Anim_Init -- Initialize the VQ animation control structure.                               *
- *   Bootstrap -- Perform the initial bootstrap procedure.                                     *
- *   Calculate_CRC -- Calculates a one-way hash from a data block.                             *
- *   Init_Authorization -- Verifies that the player is authorized to play the game.            *
- *   Init_Bootstrap_Mixfiles -- Registers and caches any mixfiles needed for bootstrapping.    *
- *   Init_Bulk_Data -- Initialize the time-consuming mixfile caching.                          *
- *   Init_CDROM_Access -- Initialize the CD-ROM access handler.                                *
- *   Init_Color_Remaps -- Initialize the text remap tables.                                    *
- *   Init_Expansion_Files -- Fetch any override expansion mixfiles.                            *
- *   Init_Fonts -- Initialize all the game font pointers.                                      *
- *   Init_Game -- Main game initialization routine.                                            *
- *   Init_Heaps -- Initialize the game heaps and buffers.                                      *
- *   Init_Keys -- Initialize the cryptographic keys.                                           *
- *   Init_Mouse -- Initialize the mouse system.                                                *
- *   Init_One_Time_Systems -- Initialize internal pointers to the bulk data.                   *
- *   Init_Random -- Initializes the random-number generator                                    *
- *   Init_Secondary_Mixfiles -- Register and cache secondary mixfiles.                         *
- *   Load_Recording_Values -- Loads recording values from recording file                       *
- *   Load_Title_Page -- Load the background art for the title page.                            *
- *   Obfuscate -- Sufficiently transform parameter to thwart casual hackers.                   *
- *   Parse_Command_Line -- Parses the command line parameters.                                 *
- *   Parse_INI_File -- Parses CONQUER.INI for special options                                  *
- *   Play_Intro -- plays the introduction & logo movies                                        *
- *   Save_Recording_Values -- Saves recording values to a recording file                       *
- *   Select_Game -- The game's main menu                                                       *
- *   Load_Prolog_Page -- Loads the special pre-prolog "please wait" page.                      *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

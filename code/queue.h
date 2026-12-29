@@ -26,14 +26,6 @@
  *                                                                                             *
  *                  Last Update : December 9, 1994 [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   QueueClass<T,size>::Add -- Add object to queue.                                           *
- *   QueueClass<T,size>::First -- Fetches reference to first object in list.                   *
- *   QueueClass<T,size>::Init -- Initializes queue to empty state.                             *
- *   QueueClass<T,size>::Next -- Throws out the head of the line.                              *
- *   QueueClass<T,size>::operator[] -- Fetches reference to sub object in queue.               *
- *   QueueClass<T,size>::QueueClass -- Default constructor for QueueClass objects.             *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once

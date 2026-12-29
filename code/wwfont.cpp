@@ -25,19 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 5                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   WWFontClass::Print -- Print text to the surface specified.                                *
- *   WWFontClass::WWFontClass -- Constructor for a font class object.                          *
- *   WWFontClass::Char_Pixel_Width -- Fetch the pixel width of the character specified.        *
- *   WWFontClass::String_Pixel_Width -- Determines the width of the string in pixels.          *
- *   WWFontClass::Raw_Width -- Fetch the raw width of a character.                             *
- *   WWFontClass::Raw_Height -- Fetch the height of the font.                                  *
- *   WWFontClass::Get_Width -- Get normalized width of the nominal font character.             *
- *   WWFontClass::Get_Height -- Fetch the normalized height of the nominal font character.     *
- *   WWFontClass::Set_XSpacing -- Set the X spacing override value.                            *
- *   WWFontClass::Set_YSpacing -- Set the vertical (Y) spacing override value.                 *
- *   Set_Font_Data -- Allow font data to be set after construction.                            *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

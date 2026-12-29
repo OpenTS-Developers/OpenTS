@@ -26,11 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 30, 1996 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   LogicClass::AI -- Handles AI logic processing for game objects.                           *
- *   LogicClass::Debug_Dump -- Displays logic class status to the mono screen.                 *
- *   LogicClass::Detach -- Detatch the specified target from the logic system.                 *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

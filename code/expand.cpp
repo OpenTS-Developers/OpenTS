@@ -26,9 +26,6 @@
  *                                                                                             *
  *                  Last Update : Mar 01, 1997 [V.Grippi]                                      *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   EListClass::Draw_Entry -- Draws entry for expansion scenario.                             *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

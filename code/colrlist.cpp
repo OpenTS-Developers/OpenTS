@@ -26,14 +26,6 @@
  *                                                                                             *
  *                  Last Update : April 19, 1995 [BRR]                                         *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   ColorListClass::Add_Item -- Adds an item to the list                                      *
- *   ColorListClass::ColorListClass -- Class constructor                                       *
- *   ColorListClass::Draw_Entry -- Draws one text line                                         *
- *   ColorListClass::Remove_Item -- Removes an item from the list                              *
- *   ColorListClass::Set_Selected_Style -- tells how to draw selected item                     *
- *   ColorListClass::~ColorListClass -- Class destructor                                       *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

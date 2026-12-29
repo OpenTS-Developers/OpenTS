@@ -33,33 +33,6 @@
 * DATE
 *     August 21, 1995
 *
-*----------------------------------------------------------------------------
-*
-* PUBLIC
-*     VQA_Open      - Open a VQA file to play.
-*     VQA_Close     - Close an opened VQA file.
-*     VQA_LoadFrame - Load the next video frame from the VQA data stream.
-*     VQA_SeekFrame - Position the movie stream to the specified frame.
-*
-* PRIVATE
-*     AllocBuffers  - Allocates the numerous VQA play buffers
-*     FreeBuffers   - Frees the VQA play buffers
-*     PrimeBuffers  - Pre-Load the internal buffers.
-*     Load_FINF     - Loads the Frame Info Table.
-*     Load_VQHD     - Loads a VQA Header.
-*     Load_CBF0     - Loads a full, uncompressed codebook
-*     Load_CBFZ     - Loads a full, compressed codebook
-*     Load_CBP0     - Loads a partial uncompressed codebook
-*     Load_CBPZ     - Loads a partial compressed codebook
-*     Load_CPL0     - Loads an uncompressed palette
-*     Load_CPLZ     - Loads a compressed palette
-*     Load_VPT0     - Loads uncompressed pointers
-*     Load_VPTZ     - Loads compressed pointers
-*     Load_VQF      - Loads a VQ Frame chunk
-*     Load_SND0     - Loads an uncompressed sound chunk
-*     Load_SND1     - Loads a compressed sound chunk
-*     Load_AudFrame - Loads blocks from separate audio file, if needed.
-*
 ****************************************************************************/
 
 #include "cmp.h"

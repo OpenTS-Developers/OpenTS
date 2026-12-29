@@ -30,24 +30,6 @@
  *                                                                                             *
  *  WSProto.CPP WinsockInterfaceClass to provide an interface to Winsock protocols             *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- *                                                                                             *
- * Functions:                                                                                  *
- *                                                                                             *
- * WIC::WinsockInterfaceClass -- constructor for the WinsockInterfaceClass                     *
- * WIC::~WinsockInterfaceClass -- destructor for the WinsockInterfaceClass                     *
- * WIC::Close -- Releases any currently in use Winsock resources.                              *
- * WIC::Close_Socket -- Close the communication socket if its open                             *
- * WIC::Start_Listening -- Enable callbacks for read/write events on our socket                *
- * WIC::Stop_Listening -- Disable the winsock event callback                                   *
- * WIC::Discard_In_Buffers -- Discard any packets in our incoming packet holding buffers       *
- * WIC::Discard_In_Buffers -- Discard any packets in our outgoing packet holding buffers       *
- * WIC::Init -- Initialised Winsock and this class for use.                                    *
- * WIC::Read -- read any pending input from the communications socket                          *
- * WIC::WriteTo -- Send data via the Winsock socket                                            *
- * WIC::Broadcast -- Send data via the Winsock socket                                          *
- * WIC::Clear_Socket_Error -- Clear any outstanding erros on the socket                        *
- * WIC::Set_Socket_Options -- Sets default socket options for Winsock buffer sizes             *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

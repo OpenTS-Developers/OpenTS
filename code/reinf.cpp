@@ -26,16 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 26, 1996 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Create_Air_Reinforcement -- Creates air strike reinforcement                              *
- *   Create_Special_Reinforcement -- Ad hoc reinforcement handler.                             *
- *   Do_Reinforcements -- Create and place a reinforcement team.                               *
- *   _Consists_Only_Of_Infantry -- Determine if this group consists only of infantry.          *
- *   _Create_Group -- Create a group given team specification.                                 *
- *   _Pop_Group_Out_Of_Object -- Process popping the group out of the object.                  *
- *   _Who_Can_Pop_Out_Of -- Find a suitable host for these reinforcements.                     *
- *   _Need_To_Take -- Examines unit to determine if it should be confiscated.                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

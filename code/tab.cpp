@@ -26,13 +26,6 @@
  *                                                                                             *
  *                  Last Update : September 20, 1995 [JLB]                                     *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   TabClass::AI -- Handles player I/O with the tab buttons.                                  *
- *   TabClass::Draw_It -- Displays the tab buttons as necessary.                               *
- *   TabClass::One_Time -- Performs one time initialization of tab handler class.              *
- *   TabClass::Set_Active -- Activates a "filefolder tab" button.                              *
- *   TabClass::TabClass -- Default construct for the tab button class.                         *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

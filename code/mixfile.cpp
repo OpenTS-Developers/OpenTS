@@ -29,16 +29,6 @@
  *                                                                                             *
  *                  Modified by Vic Grippi for WwXlat Tool 10/14/96                            *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   MixFileClass::Cache -- Caches the named mixfile into RAM.                                 *
- *   MixFileClass::Cache -- Loads this particular mixfile's data into RAM.                     *
- *   MixFileClass::Finder -- Finds the mixfile object that matches the name specified.         *
- *   MixFileClass::Free -- Uncaches a cached mixfile.                                          *
- *   MixFileClass::MixFileClass -- Constructor for mixfile object.                             *
- *   MixFileClass::Offset -- Searches in mixfile for matching file and returns offset if found.*
- *   MixFileClass::Retrieve -- Retrieves a pointer to the specified data file.                 *
- *   MixFileClass::~MixFileClass -- Destructor for the mixfile object.                         *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

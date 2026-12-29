@@ -25,17 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 2                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   RandomClass::RandomClass -- Constructor for the random number class.                      *
- *   RandomClass::operator() -- Fetches the next random number in the sequence.                *
- *   RandomClass::operator() -- Ranged random number generator.                                *
- *   Random2Class::Random2Class -- Constructor for the random class.                           *
- *   Random2Class::operator -- Generates a random number between two values.                   *
- *   Random2Class::operator -- Randomizer function that returns value.                         *
- *   Random3Class::Random3Class -- Initializer for the random number generator.                *
- *   Random3Class::operator -- Generates a random number between two values.                   *
- *   Random3Class::operator -- Random number generator function.                               *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

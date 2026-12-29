@@ -26,24 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 9, 1996 [JLB]                                           *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   TriggerTypeClass::As_Target -- Convert this trigger type object into a target value.      *
- *   TriggerTypeClass::Attaches_To -- Determines what trigger can attach to.                   *
- *   TriggerTypeClass::Build_INI_Entry -- Construct the INI entry into the buffer specified.   *
- *   TriggerTypeClass::Description -- Build a text description of the trigger type.            *
- *   TriggerTypeClass::Detach -- Removes attachments to the target object specified.           *
- *   TriggerTypeClass::Draw_It -- Draws this trigger as if it were a line in a list box.       *
- *   TriggerTypeClass::Edit -- Edit the trigger type through the scenario editor.              *
- *   TriggerTypeClass::Fill_In -- fills in trigger from the given INI entry                    *
- *   TriggerTypeClass::From_Name -- Convert an ASCII name into a trigger type pointer.         *
- *   TriggerTypeClass::Init -- Initialize the trigger type object management system.           *
- *   TriggerTypeClass::Read_INI -- reads triggers from the INI file                            *
- *   TriggerTypeClass::TriggerTypeClass -- Constructor for trigger class object.               *
- *   TriggerTypeClass::Write_INI -- Stores all trigger types to the INI database specified.    *
- *   TriggerTypeClass::operator delete -- Returns a trigger type class object back to the pool *
- *   TriggerTypeClass::operator new -- Allocates a trigger type class object.                  *
- *   TriggerTypeClass::~TriggerTypeClass -- Deleting a trigger type deletes associated triggers*
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

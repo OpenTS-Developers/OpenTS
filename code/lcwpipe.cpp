@@ -25,12 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 1                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   LCWPipe::Flush -- Flushes any partially accumulated block.                                *
- *   LCWPipe::LCWPipe -- Constructor for the LCW processor pipe.                               *
- *   LCWPipe::Put -- Send some data through the LCW processor pipe.                            *
- *   LCWPipe::~LCWPipe -- Deconstructor for the LCW pipe object.                               *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

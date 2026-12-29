@@ -25,52 +25,6 @@
  *                                                                         *
  *                  Last Update : October 14, 1996 [BRR]                   *
  *                                                                         *
- *-------------------------------------------------------------------------*
- * Functions for Queueing Events:                                          *
- *   Queue_Mission -- Queue a mega mission event.                          *
- *   Queue_Options -- Queue the options event.                             *
- *   Queue_Exit -- Add the exit game event to the queue.                   *
- *                                                                         *
- * Functions for processing Queued Events:                                 *
- *   Queue_AI -- Process all queued events.                                *
- *   Queue_AI_Normal -- Process all queued events.                         *
- *   Queue_AI_Multiplayer -- Process all queued events.                    *
- *                                                                         *
- * Main Multiplayer Queue Logic:                                           *
- *   Wait_For_Players -- Waits for other systems to come on-line           *
- *   Generate_Timing_Event -- computes & queues a RESPONSE_TIME event      *
- *   Process_Send_Period -- timing for sending packets every 'n' frames    *
- *   Send_Packets -- sends out events from the OutList                     *
- *   Send_FrameSync -- Sends a FRAMESYNC packet                            *
- *   Process_Receive_Packet -- processes an incoming packet                *
- *   Process_Serial_Packet -- Handles an incoming serial packet            *
- *   Can_Advance -- determines if it's OK to advance to the next frame     *
- *   Process_Reconnect_Dialog -- processes the reconnection dialog         *
- *   Handle_Timeout -- attempts to reconnect; if fails, bails.             *
- *   Stop_Game -- stops the game                                           *
- *                                                                         *
- * Packet Compression / Decompression:                                     *
- *   Build_Send_Packet -- Builds a big packet from a bunch of little ones. *
- *   Add_Uncompressed_Events -- adds uncompressed events to a packet       *
- *   Add_Compressed_Events -- adds compressed events to a packet           *
- *   Breakup_Receive_Packet -- Splits a big packet into little ones.       *
- *   Extract_Uncompressed_Events -- extracts events from a packet          *
- *   Extract_Compressed_Events -- extracts events from a packet            *
- *                                                                         *
- * DoList Management:                                                      *
- *   Execute_DoList -- Executes commands from the DoList                   *
- *   Clean_DoList -- Cleans out old events from the DoList                 *
- *   Queue_Record -- Records the DoList to disk                            *
- *   Queue_Playback -- plays back queue entries from a record file         *
- *                                                                         *
- * Debugging:                                                              *
- *   Compute_Game_CRC -- Computes a CRC value of the entire game.          *
- *   Add_CRC -- Adds a value to a CRC                                      *
- *   Print_CRCs -- Prints a data file for finding Sync Bugs                *
- *   Init_Queue_Mono -- inits mono display                                 *
- *   Update_Queue_Mono -- updates mono display                             *
- *   Print_Framesync_Values -- displays frame-sync variables               *
- *   Check_Mirror -- Checks mirror memory                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

@@ -25,21 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 2                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   RAMFileClass::Close -- This will 'close' the ram file.                                    *
- *   RAMFileClass::Create -- Effectively clears the buffer of data.                            *
- *   RAMFileClass::Delete -- Effectively clears the buffer of data.                            *
- *   RAMFileClass::Is_Available -- Determines if the "file" is available.                      *
- *   RAMFileClass::Is_Open -- Is the file open?                                                *
- *   RAMFileClass::Open -- Opens a RAM based file for read or write.                           *
- *   RAMFileClass::Open -- Opens the RAM based file.                                           *
- *   RAMFileClass::RAMFileClass -- Construct a RAM buffer based "file" object.                 *
- *   RAMFileClass::Read -- Read data from the file.                                            *
- *   RAMFileClass::Seek -- Controls the ram file virtual read position.                        *
- *   RAMFileClass::Size -- Returns with the size of the ram file.                              *
- *   RAMFileClass::Write -- Copies data to the ram file.                                       *
- *   RAMFileClass::~RAMFileClass -- Destructor for the RAM file class.                         *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

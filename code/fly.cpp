@@ -26,10 +26,6 @@
  *                                                                                             *
  *                  Last Update : June 5, 1995 [JLB]                                           *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   FlyClass::Fly_Speed -- Sets the flying object to the speed specified.                     *
- *   FlyClass::Physics -- Performs vector physics (movement).                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

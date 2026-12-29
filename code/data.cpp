@@ -25,12 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 2                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Load_Alloc_Data -- Allocates a buffer and loads the file into it.                         *
- *   Load_Uncompress -- Loads and uncompresses data to a buffer.                               *
- *   Hires_Load -- Allocates memory for, and loads, a resolution dependant file.               *
- *   Fetch_String -- Fetches a string resource.                                                *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

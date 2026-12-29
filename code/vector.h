@@ -26,25 +26,6 @@
  *                                                                                             *
  *                  Last Update : March 13, 1995 [JLB]                                         *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   VectorClass<T>::VectorClass -- Constructor for vector class.                              *
- *   VectorClass<T>::~VectorClass -- Default destructor for vector class.                      *
- *   VectorClass<T>::VectorClass -- Copy constructor for vector object.                        *
- *   VectorClass<T>::operator = -- The assignment operator.                                    *
- *   VectorClass<T>::operator == -- Equality operator for vector objects.                      *
- *   VectorClass<T>::Clear -- Frees and clears the vector.                                     *
- *   VectorClass<T>::Resize -- Changes the size of the vector.                                 *
- *   DynamicVectorClass<T>::DynamicVectorClass -- Constructor for dynamic vector.              *
- *   DynamicVectorClass<T>::Resize -- Changes the size of a dynamic vector.                    *
- *   DynamicVectorClass<T>::Add -- Add an element to the vector.                               *
- *   DynamicVectorClass<T>::Delete -- Remove the specified object from the vector.             *
- *   DynamicVectorClass<T>::Delete -- Deletes the specified index from the vector.             *
- *   VectorClass<T>::ID -- Pointer based conversion to index number.                           *
- *   VectorClass<T>::ID -- Finds object ID based on value.                                     *
- *   DynamicVectorClass<T>::ID -- Find matching value in the dynamic vector.                   *
- *   DynamicVectorClass<T>::Uninitialized_Add -- Add an empty place to the vector.             *
- *   DynamicVectorClass<T>::Insert -- insert an object at the desired index                    *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once

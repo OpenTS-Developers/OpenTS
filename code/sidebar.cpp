@@ -26,50 +26,6 @@
  *                                                                                             *
  *                  Last Update : October 9, 1996 [JLB]                                        *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   SidebarClass::AI -- Handles player clicking on sidebar area.                              *
- *   SidebarClass::Abandon_Production -- Stops production of the object specified.             *
- *   SidebarClass::Activate -- Controls the sidebar activation.                                *
- *   SidebarClass::Activate_Demolish -- Controls the demolish button on the sidebar.           *
- *   SidebarClass::Activate_Repair -- Controls the repair button on the sidebar.               *
- *   SidebarClass::Activate_Upgrade -- Controls the upgrade button on the sidebar.             *
- *   SidebarClass::Add -- Adds a game object to the sidebar list.                              *
- *   SidebarClass::Draw_It -- Renders the sidebar display.                                     *
- *   SidebarClass::Factory_Link -- Links a factory to a sidebar strip.                         *
- *   SidebarClass::Init_Clear -- Sets sidebar to a known (and deactivated) state               *
- *   SidebarClass::Init_IO -- Adds buttons to the button list                                  *
- *   SidebarClass::Init_Theater -- Performs theater-specific initialization                    *
- *   SidebarClass::One_Time -- Handles the one time game initializations.                      *
- *   SidebarClass::One_Time -- Handles the one time game initializations.                      *
- *   SidebarClass::Recalc -- Examines the sidebar data and updates it as necessary.            *
- *   SidebarClass::Refresh_Cells -- Intercepts the refresh, looking for sidebar controls.      *
- *   SidebarClass::SBGadgetClass::Action -- Special function that controls the mouse over the s*
- *   SidebarClass::Scroll -- Handles scrolling the sidebar object strip.                       *
- *   SidebarClass::Set_Current -- Sets a specified object that controls the sidebar display.   *
- *   SidebarClass::SidebarClass -- Default constructor for the sidebar.                        *
- *   SidebarClass::SidebarClass -- This is the no initialization constructor for the sidebar.  *
- *   SidebarClass::StripClass::AI -- Input and AI processing for the side strip.               *
- *   SidebarClass::StripClass::Abandon_Produ -- Abandons production associated with sidebar.   *
- *   SidebarClass::StripClass::Activate -- Adds the strip buttons to the input system.         *
- *   SidebarClass::StripClass::Add -- Add an object to the side strip.                         *
- *   SidebarClass::StripClass::Deactivate -- Removes the side strip buttons from the input syst*
- *   SidebarClass::StripClass::Draw_It -- Render the sidebar display.                          *
- *   SidebarClass::StripClass::Factory_Link -- Links a factory to a sidebar button.            *
- *   SidebarClass::StripClass::Flag_To_Redra -- Flags the sidebar strip to be redrawn.         *
- *   SidebarClass::StripClass::Get_Special_Cameo -- Fetches the special event cameo shape.     *
- *   SidebarClass::StripClass::Init_Clear -- Sets sidebar to a known (and deactivated) state   *
- *   SidebarClass::StripClass::Init_IO -- Adds buttons to the button list                      *
- *   SidebarClass::StripClass::Init_Theater -- Performs theater-specific initialization        *
- *   SidebarClass::StripClass::One_Time -- Performs one time actions necessary for the side str*
- *   SidebarClass::StripClass::Recalc -- Revalidates the current sidebar list of objects.      *
- *   SidebarClass::StripClass::Scroll -- Causes the side strip to scroll.                      *
- *   SidebarClass::StripClass::SelectClass:: -- Action function when buildable cameo is selecte*
- *   SidebarClass::StripClass::SelectClass:: -- Assigns special values to a buildable select bu*
- *   SidebarClass::StripClass::SelectClass::SelectClass -- Default constructor.                *
- *   SidebarClass::StripClass::StripClass -- Default constructor for the side strip class.     *
- *   SidebarClass::Which_Column -- Determines which column a given type should appear.         *
- *   SidebarClass::Zoom_Mode_Control -- Handles the zoom mode toggle operation.                *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

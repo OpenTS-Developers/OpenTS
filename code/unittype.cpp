@@ -26,23 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 19, 1996 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   UnitTypeClass::As_Reference -- Fetches a reference to the unit type class specified.      *
- *   UnitTypeClass::Create_And_Place -- Creates and places a unit object onto the map.         *
- *   UnitTypeClass::Create_One_Of -- Creates a unit in limbo.                                  *
- *   UnitTypeClass::Dimensions -- Determines the unit's pixel dimensions.                      *
- *   UnitTypeClass::Display -- Displays a generic unit shape.                                  *
- *   UnitTypeClass::From_Name -- Fetch class pointer from specified name.                      *
- *   UnitTypeClass::Init_Heap -- Initialize the unit type class heap.                          *
- *   UnitTypeClass::Max_Pips -- Fetches the maximum pips allowed for this unit.                *
- *   UnitTypeClass::One_Time -- Performs one time processing for unit type class objects.      *
- *   UnitTypeClass::Prep_For_Add -- Prepares scenario editor to add unit.                      *
- *   UnitTypeClass::Read_INI -- Fetch the unit type data from the INI database.                *
- *   UnitTypeClass::Turret_Adjust -- Turret adjustment routine for MLRS and MSAM units.        *
- *   UnitTypeClass::UnitTypeClass -- Constructor for unit types.                               *
- *   UnitTypeClass::operator delete -- Return a unit type class object back to the pool.       *
- *   UnitTypeClass::operator new -- Allocates an object from the unit type class heap.         *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

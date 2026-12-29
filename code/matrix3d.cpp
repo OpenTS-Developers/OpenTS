@@ -26,24 +26,6 @@
  *                                                                                             *
  *                  Last Update : February 28, 1997 [GH]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Matrix3D::Set_Rotation -- Sets the rotation part of the matrix                            *
- *   Matrix3D::Set_Rotation -- Sets the rotation part of the matrix                            *
- *   Matrix3D::Set -- Init a matrix3D from a matrix3 and a position                            *
- *   Matrix3D::Set -- Init a matrix3D from a quaternion and a position                         *
- *   Matrix3D::Get_X_Rotation -- approximates the rotation about the X axis                    *
- *   Matrix3D::Get_Y_Rotation -- approximates the rotation about the Y axis                    *
- *   Matrix3D::Get_Z_Rotation -- approximates the rotation about the Z axis                    *
- *   Matrix3D::Multiply -- matrix multiplication without temporaries.                          *
- *   Matrix3D::Inverse_Rotate_Vector -- rotates a vector by the inverse of the 3x3 sub-matrix  *
- *   Matrix3D::Transform_Min_Max_AABox -- compute transformed axis-aligned box                 *
- *   Matrix3D::Transform_Center_Extent_AABox -- compute transformed axis-aligned box           *
- *   Matrix3D::Get_Inverse -- calculate the inverse of this matrix                             *
- *   Matrix3D::Get_Orthogonal_Inverse -- Returns the inverse of the matrix                     *
- *   Matrix3D::Re_Orthogonalize -- makes this matrix orthogonal.                               *
- *   Matrix3D::Is_Orthogonal -- checks whether this matrix is orthogonal                       *
- *   Lerp - linearly interpolate matrices (orientation is slerped)                             *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

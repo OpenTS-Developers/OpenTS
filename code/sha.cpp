@@ -25,12 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 1                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   SHAEngine::Result -- Fetch the current digest.                                            *
- *   SHAEngine::Hash -- Process an arbitrarily long data block.                                *
- *   SHAEngine::Process_Partial -- Helper routine to process any partially accumulated data blo*
- *   SHAEngine::Process_Block -- Process a full data block into the hash accumulator.          *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

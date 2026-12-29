@@ -26,48 +26,6 @@
  *                                                                                             *
  *                  Last Update : September 30, 1996 [JLB]                                     *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Adjacent_Cell -- Calculate the adjacent cell in the direction specified.                  *
- *   Adjacent_Cell -- Calculate the adjacent cell in the direction specified.                  *
- *   Cell_Coord -- Convert a cell to a coordinate value.                                       *
- *   Cell_To_Lepton -- Convert a cell distance into a lepton distance.                         *
- *   Cell_X -- Fetch the X cell component from the cell value.                                 *
- *   Cell_Y -- Fetch the Y cell component from the cell value specified.                       *
- *   Coord_Add -- Adds coordinates together.                                                   *
- *   Coord_Fraction -- Discards all but the sub-cell components of the coordinate.             *
- *   Coord_Mid -- Finds the midpoint between two coordinates.                                  *
- *   Coord_Snap -- Coerce coordinate to refer to center of a cell.                             *
- *   Coord_Sub -- Subtracts one coordinate from another.                                       *
- *   Coord_Whole -- Discards the sub-cell components of the coordinate.                        *
- *   Coord_X -- Fetches the X lepton component from a coordinate value.                        *
- *   Coord_XCell -- Fetch the X cell component from a coordinate value.                        *
- *   Coord_XLepton -- Fetch the X sub-cell lepton component from the coordinate.               *
- *   Coord_Y -- Fetch the Y lepton component from the coordinate value.                        *
- *   Coord_YCell -- Fetch the Y cell component from a coordinate.                              *
- *   Coord_YLepton -- Fetches the Y lepton sub-cell component from the coordinate.             *
- *   Dir_Facing -- Convert a DirType into a FacingType value.                                  *
- *   Dir_To_16 -- Convert a facing to a 0..15 value.                                           *
- *   Dir_To_32 -- Convert a DirType into a 0..31 value.                                        *
- *   Dir_To_8 -- Convert a DirType into a value from 0 to 7.                                   *
- *   Direction -- Calculates the DirType from one cell to another.                             *
- *   Direction -- Determines the facing value from one coordinate to another.                  *
- *   Direction256 -- Calculate the facing value from one coordinate to another.                *
- *   Direction8 -- Fetches the direction from one coordinate to another.                       *
- *   Distance -- Finds the distance between two arbitrary points.                              *
- *   Facing_Dir -- Convert a FacingType into a DirType.                                        *
- *   Lepton_To_Cell -- Convert lepton distance to cell distance.                               *
- *   Lepton_To_Pixel -- Convert a lepton value into pixel value.                               *
- *   Percent_Chance -- Calculate a percentage chance event.                                    *
- *   Pixel_To_Lepton -- Convert pixel value into lepton equivalent.                            *
- *   Random_Pick -- Pick a random number in a specified range.                                 *
- *   Sim_Percent_Chance -- Calculates a percentage chance event for local events.              *
- *   Sim_Random_Pick -- Picks a random number that will not affect the game.                   *
- *   Text_String -- Convert a text number into a text pointer.                                 *
- *   XYP_COORD -- Convert pixel components into a coordinate value.                            *
- *   XYP_Coord -- Combine pixel values into a coordinate.                                      *
- *   XY_Cell -- Create a cell from X and Y cell components.                                    *
- *   XY_Coord -- Convert X Y lepton components into a COORD.                                   *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once

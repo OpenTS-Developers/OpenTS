@@ -24,30 +24,6 @@
  *                                                                                             *
  *                   Start Date : June 3, 1991                                                 *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   AnimClass::AI -- This is the low level anim processor.                                    *
- *   AnimClass::AnimClass -- The constructor for animation objects.                            *
- *   AnimClass::Attach_To -- Attaches animation to object specified.                           *
- *   AnimClass::Sort_Above -- Sorts the animation above the target specified.                  *
- *   AnimClass::Center_Coord -- Determine center of animation.                                 *
- *   AnimClass::Detach -- Remove animation if attached to target.                              *
- *   AnimClass::Do_Atom_Damage -- Do atom bomb damage centered around the cell specified.      *
- *   AnimClass::Draw_It -- Draws the animation at the location specified.                      *
- *   AnimClass::In_Which_Layer -- Determines what render layer the anim should be in.          *
- *   AnimClass::Init -- Performs pre-scenario initialization.                                  *
- *   AnimClass::Mark -- Signals to map that redrawing is necessary.                            *
- *   AnimClass::Middle -- Processes any middle events.                                         *
- *   AnimClass::Occupy_List -- Determines the occupy list for the animation.                   *
- *   AnimClass::Overlap_List -- Determines the overlap list for the animation.                 *
- *   AnimClass::Render -- Draws an animation object.                                           *
- *   AnimClass::Sort_Y -- Returns with the sorting coordinate for the animation.               *
- *   AnimClass::Start -- Processes initial animation side effects.                             *
- *   AnimClass::delete -- Returns an anim object back to the free pool.                        *
- *   AnimClass::new -- Allocates an anim object from the pool.                                 *
- *   AnimClass::~AnimClass -- Destructor for anim objects.                                     *
- *   Anim_From_Name -- Given a name, this finds the corresponding anim type.                   *
- *   Shorten_Attached_Anims -- Reduces attached animation durations.                           *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

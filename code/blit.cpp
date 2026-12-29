@@ -25,15 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 3                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Bit_Blit -- Blit a block of pixels to the destination surface.                            *
- *   Bit_Blit -- Blits data to a surface w/ clipping.                                          *
- *   Buffer_Size -- Determines size of buffer for given dimensions.                            *
- *   From_Buffer -- Copy graphic data from a buffer to a surface.                              *
- *   RLE_Blit -- Blits RLE compressed data without extra clipping.                             *
- *   RLE_Blit -- Blits a rectangle of RLE compressed data to a surface.                        *
- *   To_Buffer -- Copies a graphic region into a linear RAM buffer.                            *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

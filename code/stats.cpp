@@ -30,9 +30,6 @@
  *  Internet game statistics to collect and upload to the server                               *
  *                                                                                             *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- *                                                                                             *
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 int WestwoodOnline_PortNumber = 1234;

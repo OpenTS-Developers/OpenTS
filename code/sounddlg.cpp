@@ -26,10 +26,6 @@
  *                                                                                             *
  *                  Last Update : September 22, 1995 [JLB]                                     *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   MusicListClass::Draw_Entry -- Draw the score line in a list box.                          *
- *   SoundControlsClass::Process -- Handles all the options graphic interface.                 *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

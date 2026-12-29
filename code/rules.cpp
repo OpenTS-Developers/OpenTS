@@ -26,24 +26,6 @@
  *                                                                                             *
  *                  Last Update : September 10, 1996 [JLB]                                     *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Difficulty_Get -- Fetch the difficulty bias values.                                       *
- *   RulesClass::AI -- Processes the AI control constants from the database.                   *
- *   RulesClass::General -- Process the general main game rules.                               *
- *   RulesClass::Heap_Maximums -- Fetch and process the heap override values.                  *
- *   RulesClass::IQ -- Fetches the IQ control values from the INI database.                    *
- *   RulesClass::Land_Types -- Inits the land type values.                                     *
- *   RulesClass::MPlayer -- Fetch and process the multiplayer default settings.                *
- *   RulesClass::Powerups -- Process the powerup values from the database.                     *
- *   RulesClass::Process -- Fetch the bulk of the rule data from the control file.             *
- *   RulesClass::Recharge -- Process the super weapon recharge statistics.                     *
- *   RulesClass::RulesClass -- Default constructor for rules class object.                     *
- *   RulesClass::Themes -- Fetches the theme control values from the INI database.             *
- *   Techno_Get -- Get rule data common for all techno type objects.                           *
- *   _Scale_To_256 -- Scales a 1..100 number into a 1..255 number.                             *
- *   RulesClass::Difficulty -- Fetch the various difficulty group settings.                    *
- *   RulesClass::Objects -- Fetch all the object characteristic values.                        *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

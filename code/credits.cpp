@@ -26,11 +26,6 @@
  *                                                                                             *
  *                  Last Update : March 13, 1995 [JLB]                                         *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   CreditClass::AI -- Handles updating the credit display.                                   *
- *   CreditClass::CreditClass -- Default constructor for the credit class object.              *
- *   CreditClass::Graphic_Logic -- Handles the credit redraw logic.                            *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

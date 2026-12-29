@@ -29,14 +29,6 @@
  *  The UnitTracker class exists to track the various statistics           *
  *   required for internet games.                                          *
  *                                                                         *
- *                                                                         *
- * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - *
- *                                                                         *
- *  Functions:                                                             *
- *                                                                         *
- *                                                                         *
- *                                                                         *
- *                                                                         *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 

@@ -37,25 +37,6 @@
 * HISTORY:
 *     Modified for Win95 Direct Sound - Steve T 1/2/96 6:35AM
 *
-*----------------------------------------------------------------------------
-*
-* PUBLIC
-*     VQA_StartTimerInt - Initialize system timer interrupt.
-*     VQA_StopTimerInt  - Remove system timer interrupt.
-*     VQA_SetTimer      - Resets current time to given tick value.
-*     VQA_GetTime       - Return current time.
-*     VQA_TimerMethod   - Get timer method being used.
-*     VQA_OpenAudio     - Open sound system.
-*     VQA_CloseAudio    - Close sound system
-*     VQA_StartAudio    - Starts audio playback
-*     VQA_StopAudio     - Stop audio playback.
-*     CopyAudio         - Copy data from Audio Temp buf into Audio play buf.
-*
-* PRIVATE
-*     TimerCallback - VQA timer event. (Called by HMI)
-*     AutoDetect    - Auto detect the sound card.
-*     AudioCallback - Sound system callback.
-*
 ****************************************************************************/
 
 #include	"vqaplayp.h"

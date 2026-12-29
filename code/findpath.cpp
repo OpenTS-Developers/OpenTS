@@ -34,16 +34,6 @@
  * can be reached (so it will handle the doughnut case, where there is                         *
  * a passable in the center of an unreachable area).                                           *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Clear_Path_Overlap -- clears the path overlap list                                        *
- *   Find_Path -- Find a path from point a to point b.                                         *
- *   Find_Path_Cell -- Finds a given cell on a specified path                                  *
- *   Follow_Edge -- Follow an edge to get around an impassable spot.                           *
- *   FootClass::Unravel_Loop -- Unravels a loop in the movement path                           *
- *   Get_New_XY -- Get the new x,y based on current position and direction.                    *
- *   Optimize_Moves -- Optimize the move list.                                                 *
- *   Set_Path_Overlap -- Sets the overlap bit for given cell                                   *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

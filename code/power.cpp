@@ -26,17 +26,6 @@
  *                                                                                             *
  *                  Last Update : October 14, 1996 [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   PowerClass::AI -- Process the power bar logic.                                            *
- *   PowerClass::Draw_It -- Renders the power bar graphic.                                     *
- *   PowerClass::Init_Clear -- Clears all the power bar variables.                             *
- *   PowerClass::One_Time -- One time processing for the power bar.                            *
- *   PowerClass::PowerButtonClass::Action -- Handles the mouse over the power bar area.        *
- *   PowerClass::PowerClass -- Default constructor for the power bar class.                    *
- *   PowerClass::Refresh_Cells -- Intercepts the redraw logic to see if sidebar to redraw too. *
- *   PowerClass::Power_Height -- Given a value figure where it falls on bar                    *
- *   PowerClass::Flash_Power -- Flag the power bar to flash.                                   *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

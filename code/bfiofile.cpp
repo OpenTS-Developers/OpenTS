@@ -26,24 +26,6 @@
  *                                                                                             *
  *                  Last Update : November 10, 1995  [DRD]                                     *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   BufferIOFileClass::BufferIOFileClass -- Filename based constructor for a file object.     *
- *   BufferIOFileClass::BufferIOFileClass -- default constructor for a file object.            *
- *   BufferIOFileClass::Cache -- Load part or all of a file data into RAM.                     *
- *   BufferIOFileClass::Close -- Perform a closure of the file.                                *
- *   BufferIOFileClass::Commit -- Writes the cache to the file if it has changed.              *
- *   BufferIOFileClass::Free -- Frees the allocated buffer.                                    *
- *   BufferIOFileClass::Is_Available -- Checks for existence of file cached or on disk.        *
- *   BufferIOFileClass::Is_Open -- Determines if the file is open.                             *
- *   BufferIOFileClass::Open -- Assigns name and opens file in one operation.                  *
- *   BufferIOFileClass::Open -- Opens the file object with the rights specified.               *
- *   BufferIOFileClass::Read -- Reads data from the file cache.                                *
- *   BufferIOFileClass::Seek -- Moves the current file pointer in the file.                    *
- *   BufferIOFileClass::Set_Name -- Checks for name changed for a cached file.                 *
- *   BufferIOFileClass::Size -- Determines size of file (in bytes).                            *
- *   BufferIOFileClass::Write -- Writes data to the file cache.                                *
- *   BufferIOFileClass::~BufferIOFileClass -- Destructor for the file object.                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 

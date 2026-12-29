@@ -24,42 +24,6 @@
  *                                                                                             *
  *                   Start Date : April 3, 1991                                                *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   CC_Draw_Shape -- Custom draw shape handler.                                               *
- *   Call_Back -- Main game maintenance callback routine.                                      *
- *   Color_Cycle -- Handle the general palette color cycling.                                  *
- *   Crate_From_Name -- Given a crate name convert it to a crate type.                         *
- *   Disk_Space_Available -- returns bytes of free disk space                                  *
- *   Do_Record_Playback -- handles saving/loading map pos & current object                     *
- *   Fading_Table_Name -- Builds a theater specific fading table name.                         *
- *   Fetch_Techno_Type -- Convert type and ID into TechnoTypeClass pointer.                    *
- *   Force_CD_Available -- Ensures that specified CD is available.                             *
- *   Get_Radar_Icon -- Builds and alloc a radar icon from a shape file                         *
- *   Handle_Team -- Processes team selection command.                                          *
- *   Handle_View -- Either records or restores the tactical view.                              *
- *   KN_To_Facing -- Converts a keyboard input number into a facing value.                     *
- *   Keyboard_Process -- Processes the tactical map input codes.                               *
- *   Language_Name -- Build filename for current language.                                     *
- *   List_Copy -- Makes a copy of a cell offset list.                                          *
- *   Main_Game -- Main game startup routine.                                                   *
- *   Main_Loop -- This is the main game loop (as a single loop).                               *
- *   Map_Edit_Loop -- a mini-main loop for map edit mode only                                  *
- *   Message_Input -- allows inter-player message input processing                             *
- *   MixFileHandler -- Handles VQ file access.                                                 *
- *   Name_From_Source -- retrieves the name for the given SourceType                           *
- *   Owner_From_Name -- Convert an owner name into a bitfield.                                 *
- *   Play_Movie -- Plays a VQ movie.                                                           *
- *   Shake_The_Screen -- Dispatcher that shakes the screen.                                    *
- *   Shape_Dimensions -- Determine the minimum rectangle for the shape.                        *
- *   Source_From_Name -- Converts ASCII name into SourceType.                                  *
- *   Sync_Delay -- Forces the game into a 15 FPS rate.                                         *
- *   Theater_From_Name -- Converts ASCII name into a theater number.                           *
- *   Unselect_All -- Causes all selected objects to become unselected.                         *
- *   VQ_Call_Back -- Maintenance callback used for VQ movies.                                  *
- *   Game_Registry_Key -- Returns pointer to string containing the registry subkey for the game.
- *   Is_Counterstrike_Installed -- Function to determine the availability of the CS expansion.
- *   Is_Aftermath_Installed -- Function to determine the availability of the AM expansion.
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

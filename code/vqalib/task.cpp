@@ -33,24 +33,6 @@
 * DATE
 *     July 25, 1995
 *
-*----------------------------------------------------------------------------
-*
-* PUBLIC
-*     VQA_Alloc    - Allocate a VQAHandle to use.
-*     VQA_Free     - Free a VQAHandle.
-*     VQA_Init     - Initialize the VQAHandle IO.
-*     VQA_Play     - Play the VQA movie.
-*     VQA_SetStop  - Set the frame the player should stop on.
-*     VQA_GetInfo  - Get VQA movie information.
-*     VQA_GetStats - Get VQA movie statistics.
-*     VQA_Version  - Get VQA library version number.
-*     VQA_IDString - Get the VQA player library's ID string.
-*
-* PRIVATE
-*     VQA_IO_Task        - Loader task for multitasking.
-*     VQA_Rendering_Task - Drawer task for multitasking.
-*     User_Update        - Page flip routine called by the task interrupt.
-*
 ****************************************************************************/
 
 #include <stdio.h>

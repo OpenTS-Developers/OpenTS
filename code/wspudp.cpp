@@ -30,13 +30,6 @@
  *                                                                                             *
  *  WSProto.CPP WinsockInterfaceClass to provide an interface to Winsock protocols             *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- *                                                                                             *
- * Functions:                                                                                  *
- * UDPInterfaceClass::UDPInterfaceClass -- Class constructor.                                  *
- * UDPInterfaceClass::Set_Broadcast_Address -- Sets the address to send broadcast packets to   *
- * UDPInterfaceClass::Open_Socket -- Opens a socket for communications via the UDP protocol    *
- * TMC::Message_Handler -- Message handler function for Winsock related messages               *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

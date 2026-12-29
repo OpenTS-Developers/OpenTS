@@ -25,27 +25,6 @@
  *                                                                         *
  *                  Last Update : March 4, 1997 [JLB]                      *
  *                                                                         *
- *-------------------------------------------------------------------------*
- * Functions:                                                              *
- *   MessageListClass::MessageListClass -- constructor                     *
- *   MessageListClass::~MessageListClass -- destructor                     *
- *   MessageListClass::Init -- Inits message system, sets options          *
- *   MessageListClass::Add_Message -- displays the given message           *
- *   MessageListClass::Get_Message -- retrieves given message              *
- *   MessageListClass::Get_Label -- retrieves given text label             *
- *   MessageListClass::Concat_Message -- concats the given message         *
- *   MessageListClass::Add_Edit -- Adds editable string to message list    *
- *   MessageListClass::Remove_Edit -- removes the edit field               *
- *   MessageListClass::Get_Edit_Buf -- gets edit buffer                    *
- *   MessageListClass::Set_Edit_Color -- sets color of edit gizmo          *
- *   MessageListClass::Manage -- Manages multiplayer messages              *
- *   MessageListClass::Input -- Handles input for sending messages         *
- *   MessageListClass::Draw -- Draws the messages                          *
- *   MessageListClass::Num_Messages -- returns # messages in the list      *
- *   MessageListClass::Set_Width -- sets allowable width of messages       *
- *   MessageListClass::Trim_Message -- trims chars off start of message    *
- *   MessageListClass::Compute_Y -- recomputes y-coord for all messages    *
- *   MessageListClass::Reset -- Reset so no messages are visible.          *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 #include "always.h"
 

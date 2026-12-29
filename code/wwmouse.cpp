@@ -25,33 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 2                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Callback_Process_Mouse -- Mouse O/S callback function.                                    *
- *   WWMouseClass::WWMouseClass -- Constructor for mouse handler object.                       *
- *   WWMouseClass::~WWMouseClass -- Destructor for mouse handler object.                       *
- *   WWMouseClass::Get_Mouse_State -- Fetch the current mouse visibility state.                *
- *   WWMouseClass::Set_Cursor -- Set the mouse cursor shape.                                   *
- *   WWMouseClass::Is_Data_Valid -- Determines if there is valid shape image data.             *
- *   WWMouseClass::Validate_Copy_Buffer -- Checks for and validates the background copy buffer.*
- *   WWMouseClass::Matching_Rect -- Finds rectangle of current cursor position & size.         *
- *   WWMouseClass::Save_Background -- Saves the background to a copy buffer.                   *
- *   WWMouseClass::Restore_Background -- Restores the image back where it came from.           *
- *   WWMouseClass::Draw_Mouse -- Manually draw the mouse to the surface specified.             *
- *   WWMouseClass::Erase_Mouse -- Restores the surface after a Draw_Mouse call.                *
- *   WWMouseClass::Raw_Draw_Mouse -- Draws the mouse to the surface specified.                 *
- *   WWMouseClass::Low_Show_Mouse -- Shows the mouse and saves the background.                 *
- *   WWMouseClass::Low_Hide_Mouse -- Restores the surface image in order to hide the mouse.    *
- *   WWMouseClass::Show_Mouse -- Shows the mouse on the visible surface.                       *
- *   WWMouseClass::Hide_Mouse -- Hides the mouse from the visible surface.                     *
- *   WWMouseClass::Capture_Mouse -- Capture the mouse into the mouse handler region.           *
- *   WWMouseClass::Release_Mouse -- Release the mouse back to the O/S.                         *
- *   WWMouseClass::Conditional_Hide_Mouse -- Hides the mouse if it would overlap the region spe*
- *   WWMouseClass::Conditional_Show_Mouse -- Releases the mouse hiding region tracking.        *
- *   WWMouseClass::Convert_Coordinate -- Convert an O/S coordinate into a logical coordinate.  *
- *   WWMouseClass::Get_Bounded_Position -- Fetches the mouse position from the O/S.            *
- *   WWMouseClass::Update_Mouse_Position -- Updates the mouse position to match that specified.*
- *   WWMouseClass::Process_Mouse -- Mouse processing callback routine.                         *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

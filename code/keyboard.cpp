@@ -25,29 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 2                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   WWKeyboardClass::Buff_Get -- Lowlevel function to get a key from key buffer               *
- *   WWKeyboardClass::Check -- Checks to see if a key is in the buffer                         *
- *   WWKeyboardClass::Clear -- Clears the keyboard buffer.                                     *
- *   WWKeyboardClass::Down -- Checks to see if the specified key is being held down.           *
- *   WWKeyboardClass::Fetch_Element -- Extract the next element in the keyboard buffer.        *
- *   WWKeyboardClass::Fill_Buffer_From_Syste -- Extract and process any queued windows messages*
- *   WWKeyboardClass::Get -- Logic to get a metakey from the buffer                            *
- *   WWKeyboardClass::Get_Mouse_X -- Returns the mouses current x position in pixels           *
- *   WWKeyboardClass::Get_Mouse_XY -- Returns the mouses x,y position via reference vars       *
- *   WWKeyboardClass::Get_Mouse_Y -- returns the mouses current y position in pixels           *
- *   WWKeyboardClass::Is_Buffer_Empty -- Checks to see if the keyboard buffer is empty.        *
- *   WWKeyboardClass::Is_Buffer_Full -- Determines if the keyboard buffer is full.             *
- *   WWKeyboardClass::Is_Mouse_Key -- Checks to see if specified key refers to the mouse.      *
- *   WWKeyboardClass::Message_Handler -- Process a windows message as it relates to the keyboar*
- *   WWKeyboardClass::Peek_Element -- Fetches the next element in the keyboard buffer.         *
- *   WWKeyboardClass::Put -- Logic to insert a key into the keybuffer]                         *
- *   WWKeyboardClass::Put_Element -- Put a keyboard data element into the buffer.              *
- *   WWKeyboardClass::Put_Key_Message -- Translates and inserts wParam into Keyboard Buffer    *
- *   WWKeyboardClass::To_ASCII -- Convert the key value into an ASCII representation.          *
- *   WWKeyboardClass::Available_Buffer_Room -- Fetch the quantity of free elements in the keybo*
- *   WWKeyboardClass::Put_Mouse_Message -- Stores a mouse type message into the keyboard buffer*
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

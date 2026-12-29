@@ -33,36 +33,6 @@
 * DATE
 *     June 26, 1995
 *
-*----------------------------------------------------------------------------
-*
-* PUBLIC
-*     VQA_Configure_Drawer - Configure the drawer routines.
-*
-* PRIVATE
-*     Select_Frame             - Selects frame to draw and preforms frame
-*                                skip.
-*     Prepare_Frame            - Process/Decompress frame information.
-*     DrawFrame_Xmode          - Draws a frame directly to Xmode screen.
-*     DrawFrame_XmodeBuf       - Draws a frame in Xmode format to a buffer.
-*     DrawFrame_XmodeVRAM      - Draws a frame in Xmode with resident
-*                                Codebook.
-*     PageFlip_Xmode           - Page flip Xmode display.
-*     DrawFrame_MCGA           - Draws a frame directly to MCGA screen.
-*     PageFlip_MCGA            - Page flip MCGA display.
-*     DrawFrame_MCGABuf        - Draws a frame in MCGA format to a buffer.
-*     PageFlip_MCGABuf         - Page flip a buffered MCGA display.
-*     DrawFrame_VESA640        - Draws a frame in VESA640 format.
-*     DrawFrame_VESA320_32K    - Draws a frame to VESA320_32K screen.
-*     DrawFrame_VESA320_32KBuf - Draws a frame in VESA320_32K format to a
-*                                buffer.
-*     PageFlip_VESA            - Page flip VESA display.
-*     DrawFrame_Buffer         - Draw a frame to a buffer.
-*     PageFlip_Nop             - Do nothing page flip.
-*     UnVQ_Nop                 - Do nothing UnVQ.
-*     Mask_Rect                - Sets non-drawable rectangle in image.
-*     Mask_Pointers            - Mask vector pointer that are in the mask
-*                                rectangle.
-*
 ****************************************************************************/
 #include	"vqaplayp.h"
 #include	"unvq.h"

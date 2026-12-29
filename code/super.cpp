@@ -26,18 +26,6 @@
  *                                                                                             *
  *                  Last Update : October 11, 1996 [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   SuperClass::AI -- Process the super weapon AI.                                            *
- *   SuperClass::Anim_Stage -- Fetches the animation stage for this super weapon.              *
- *   SuperClass::Discharged -- Handles discharged action for special super weapon.             *
- *   SuperClass::Enable -- Enable this super special weapon.                                   *
- *   SuperClass::Forced_Charge -- Force the super weapon to full charge state.                 *
- *   SuperClass::Impatient_Click -- Called when player clicks on unfinished super weapon.      *
- *   SuperClass::Recharge -- Starts the special super weapon recharging.                       *
- *   SuperClass::Remove -- Removes super weapon availability.                                  *
- *   SuperClass::SuperClass -- Constructor for special super weapon objects.                   *
- *   SuperClass::Suspend -- Suspend the charging of the super weapon.                          *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

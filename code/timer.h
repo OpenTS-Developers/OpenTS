@@ -27,27 +27,6 @@
  *                  Last Update : July 6, 1996 [JLB]                                           *
  *                                                                                             *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   BasicTimerClass<T>::BasicTimerClass -- Constructor for basic timer class.                 *
- *   BasicTimerClass<T>::operator () -- Function operator for timer object.                    *
- *   BasicTimerClass<T>::operator long -- Conversion to long operator.                         *
- *   BasicTimerClass<T>::~BasicTimerClass -- Destructor for basic timer object.                *
- *   TTimerClass<T>::Is_Active -- Checks to see if the timer is counting.                      *
- *   TTimerClass<T>::Start -- Starts (resumes) a stopped timer.                                *
- *   TTimerClass<T>::Stop -- Stops the current timer from incrementing.                        *
- *   TTimerClass<T>::TTimerClass -- Constructor for timer class object.                        *
- *   TTimerClass<T>::operator () -- Function operator for timer object.                        *
- *   TTimerClass<T>::operator long -- Conversion operator for timer object.                    *
- *   CDTimerClass<T>::CDTimerClass -- Constructor for count down timer.                        *
- *   CDTimerClass<T>::Is_Active -- Checks to see if the timer object is active.                *
- *   CDTimerClass<T>::Start -- Starts (resumes) the count down timer.                          *
- *   CDTimerClass<T>::Stop -- Stops (pauses) the count down timer.                             *
- *   CDTimerClass<T>::operator () -- Function operator for the count down timer.               *
- *   CDTimerClass<T>::operator long -- Conversion to long operator function.                   *
- *   CDTimerClass<T>::~CDTimerClass -- Destructor for the count down timer object.             *
- *   TTimerClass<T>::Value -- Returns with the current value of the timer.                     *
- *   CDTimerClass<T>::Value -- Fetches the current value of the countdown timer.               *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once

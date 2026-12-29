@@ -26,52 +26,6 @@
  *                                                                                             *
  *                  Last Update : October 6, 1996 [JLB]                                        *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   CellClass::Adjacent_Cell -- Determines the adjacent cell according to facing.             *
- *   CellClass::Adjust_Threat -- Allows adjustment of threat at cell level                     *
- *   CellClass::Can_Tiberium_Germinate -- Determines if Tiberium can begin growth in the cell. *
- *   CellClass::Can_Tiberium_Grow -- Determines if Tiberium can grow in this cell.             *
- *   CellClass::Can_Tiberium_Spread -- Determines if Tiberium can spread from this cell.       *
- *   CellClass::CellClass -- Constructor for cell objects.                                     *
- *   CellClass::Cell_Building -- Return with building at specified cell.                       *
- *   CellClass::Cell_Color   -- Determine what radar color to use for this cell.               *
- *   CellClass::Cell_Coord -- Returns the coordinate of this cell.                             *
- *   CellClass::Cell_Find_Object -- Returns ptr to RTTI type occupying cell                    *
- *   CellClass::Cell_Infantry -- Returns with pointer of first infantry unit.                  *
- *   CellClass::Cell_Object -- Returns with clickable object in cell.                          *
- *   CellClass::Cell_Techno -- Return with the unit/building at specified cell.                *
- *   CellClass::Cell_Terrain -- Determines terrain object in cell.                             *
- *   CellClass::Cell_Unit -- Returns with pointer to unit occupying cell.                      *
- *   CellClass::Cell_Vessel -- Returns with pointer to a vessel located in the cell.           *
- *   CellClass::Clear_Icon -- Calculates what the clear icon number should be.                 *
- *   CellClass::Closest_Free_Spot -- returns free spot closest to given coord                  *
- *   CellClass::Concrete_Calc -- Calculates the concrete icon to use for the cell.             *
- *   CellClass::Draw_It -- Draws the cell imagery at the location specified.                   *
- *   CellClass::Flag_Place -- Places a house flag down on the cell.                            *
- *   CellClass::Flag_Remove -- Removes the house flag from the cell.                           *
- *   CellClass::Goodie_Check -- Performs crate discovery logic.                                *
- *   CellClass::Grow_Tiberium -- Grows the tiberium in the cell.                               *
- *   CellClass::Incoming -- Causes objects in cell to "run for cover".                         *
- *   CellClass::Is_Bridge_Here -- Checks to see if this is a bridge occupied cell.             *
- *   CellClass::Is_Clear_To_Build -- Determines if cell can be built upon.                     *
- *   CellClass::Is_Clear_To_Move -- Determines if the cell is generally clear for travel       *
- *   CellClass::Occupy_Down -- Flag occupation of specified cell.                              *
- *   CellClass::Occupy_Up -- Removes occupation flag from the specified cell.                  *
- *   CellClass::Overlap_Down -- This routine is used to mark a cell as being spilled over (over*
- *   CellClass::Overlap_Unit -- Marks cell as being overlapped by unit.                        *
- *   CellClass::Overlap_Up -- Removes overlap flag for the cell.                               *
- *   CellClass::Read -- Reads a particular cell value from a save game file.                   *
- *   CellClass::Recalc_Attributes -- Recalculates the ground type attributes for the cell.     *
- *   CellClass::Redraw_Objects -- Redraws all objects overlapping this cell.                   *
- *   CellClass::Reduce_Tiberium -- Reduces the tiberium in the cell by the amount specified.   *
- *   CellClass::Reduce_Wall -- Damages a wall, if damage is high enough.                       *
- *   CellClass::Reserve_Cell -- Marks a cell as being occupied by the specified unit ID.       *
- *   CellClass::Shimmer -- Causes all objects in the cell to shimmer.                          *
- *   CellClass::Spot_Index -- returns cell sub-coord index for given COORDINATE                *
- *   CellClass::Spread_Tiberium -- Spread Tiberium from this cell to an adjacent cell.         *
- *   CellClass::Tiberium_Adjust -- Adjust the look of the Tiberium for smooth.                 *
- *   CellClass::Wall_Update -- Updates the imagery for wall objects in cell.                   *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

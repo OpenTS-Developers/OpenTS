@@ -26,31 +26,6 @@
  *                                                                                             *
  *                  Last Update : October 31, 1996 [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   DriveClass::AI -- Processes unit movement and rotation.                                   *
- *   DriveClass::Approach_Target -- Handles approaching the target in order to attack it.      *
- *   DriveClass::Assign_Destination -- Set the unit's NavCom.                                  *
- *   DriveClass::Class_Of -- Fetches a reference to the class type for this object.            *
- *   DriveClass::Debug_Dump -- Displays status information to monochrome screen.               *
- *   DriveClass::Do_Turn -- Tries to turn the vehicle to the specified direction.              *
- *   DriveClass::DriveClass -- Constructor for drive class object.                             *
- *   DriveClass::Fixup_Path -- Adds smooth start path to normal movement path.                 *
- *   DriveClass::Force_Track -- Forces the unit to use the indicated track.                    *
- *   DriveClass::Lay_Track -- Handles track laying logic for the unit.                         *
- *   DriveClass::Limbo -- Prepares vehicle and then limbos it.                                 *
- *   DriveClass::Mark_Track -- Marks the midpoint of the track as occupied.                    *
- *   DriveClass::Ok_To_Move -- Checks to see if this object can begin moving.                  *
- *   DriveClass::Per_Cell_Process -- Handles when unit finishes movement into a cell.          *
- *   DriveClass::Response_Attack -- Voice feedback when ordering the unit to attack a target.  *
- *   DriveClass::Response_Move -- Voice feedback when ordering the unit to move.               *
- *   DriveClass::Response_Select -- Voice feedback when selecting the unit.                    *
- *   DriveClass::Scatter -- Causes the unit to travel to a nearby safe cell.                   *
- *   DriveClass::Smooth_Turn -- Handles the low level coord calc for smooth turn logic.        *
- *   DriveClass::Start_Of_Move -- Tries to get a unit to advance toward cell.                  *
- *   DriveClass::Stop_Driver -- Handles removing occupation bits when driving stops.           *
- *   DriveClass::Teleport_To -- Teleport object to specified location.                         *
- *   DriveClass::While_Moving -- Processes unit movement.                                      *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

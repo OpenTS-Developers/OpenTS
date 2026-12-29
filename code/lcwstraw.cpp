@@ -26,11 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 4, 1996 [JLB]                                           *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   LCWStraw::Get -- Fetch data through the LCW processor.                                    *
- *   LCWStraw::LCWStraw -- Constructor for LCW straw object.                                   *
- *   LCWStraw::~LCWStraw -- Destructor for the LCW straw.                                      *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

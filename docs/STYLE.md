@@ -57,4 +57,4 @@ Outside of `code/audio` and `code/ui`, call `sin`, `cos`, `tan`, `asin`, `acos`,
 
 ## Comments and notices
 
-[Comments](../code/AGENTS.md#comments) has the rules for comments. Don't change the old file headers and legal notices, not even an outdated list of `Functions:`.
+[Comments](../code/AGENTS.md#comments) has the rules for comments. Don't change the old file headers and legal notices, and don't add lists of functions to them.

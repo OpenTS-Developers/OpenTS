@@ -26,16 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 9, 1996 [JLB]                                           *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   AnimTypeClass::AnimTypeClass -- Constructor for animation types.                          *
- *   AnimTypeClass::One_Time -- Performs one time action for animation types.                  *
- *   AnimTypeClass::Init -- Load any animation artwork that is theater specific.               *
- *   Anim_Name -- Fetches the ASCII name of the animation type specified.                      *
- *   AnimTypeClass::As_Reference -- Fetch a reference to the animation type specified.         *
- *   AnimTypeClass::Init_Heap -- Initialize the animation type system.                         *
- *   AnimTypeClass::operator new -- Allocate an animation type object from private pool.       *
- *   AnimTypeClass::operator delete -- Returns an anim type class object back to the pool.     *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

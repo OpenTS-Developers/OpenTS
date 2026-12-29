@@ -25,12 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 1                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   LZWPipe::Flush -- Flushes any partially accumulated block.                                *
- *   LZWPipe::LZWPipe -- Constructor for the LZO processor pipe.                               *
- *   LZWPipe::Put -- Send some data through the LZO processor pipe.                            *
- *   LZWPipe::~LZWPipe -- Deconstructor for the LZO pipe object.                               *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

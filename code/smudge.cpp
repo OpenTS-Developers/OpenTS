@@ -26,16 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 3, 1996 [JLB]                                           *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   SmudgeClass::Disown -- Disowns (removes) a building bib piece.                            *
- *   SmudgeClass::Init -- Initialize the smudge tracking system.                               *
- *   SmudgeClass::Mark -- Marks a smudge down on the map.                                      *
- *   SmudgeClass::Read_INI -- Reads smudge data from an INI file.                              *
- *   SmudgeClass::SmudgeClass -- Constructor for smudge objects.                               *
- *   SmudgeClass::Write_INI -- Store all the smudge data to the INI database.                  *
- *   SmudgeClass::operator delete -- Deletes the smudge from the tracking system.              *
- *   SmudgeClass::operator new -- Creator of smudge objects.                                   *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

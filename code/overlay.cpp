@@ -26,14 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 24, 1995 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   OverlayClass::Read_INI -- Reads the overlay data from an INI file.                        *
- *   OverlayClass::Init -- Resets the overlay object system.                                   *
- *   OverlayClass::Mark -- Marks the overlay down on the map.                                  *
- *   OverlayClass::OverlayClass -- Overlay object constructor.                                 *
- *   OverlayClass::delete -- Returns a overlay object to the pool.                             *
- *   OverlayClass::new -- Allocates a overlay object from pool                                 *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

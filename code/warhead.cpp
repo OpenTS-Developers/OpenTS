@@ -26,13 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 19, 1996 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   WarheadTypeClass::As_Pointer -- Convert a warhead type number into a pointer.             *
- *   WarheadTypeClass::Read_INI -- Fetches the warhead data from the INI database.             *
- *   WarheadTypeClass::WarheadTypeClass -- Default constructor for warhead objects.            *
- *   WarheadTypeClass::operator delete -- Returns warhead object back to special memory pool.  *
- *   WarheadTypeClass::operator new -- Allocate a warhead object from the special heap.        *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

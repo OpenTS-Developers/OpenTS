@@ -26,13 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 18, 1996 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Benchmark::Begin -- Start the benchmark operation.                                        *
- *   Benchmark::Benchmark -- Constructor for the benchmark object.                             *
- *   Benchmark::End -- Mark the end of a benchmarked operation                                 *
- *   Benchmark::Reset -- Clear out the benchmark statistics.                                   *
- *   Benchmark::Value -- Fetch the current average benchmark time.                             *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

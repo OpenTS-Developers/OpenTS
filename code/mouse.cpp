@@ -26,16 +26,6 @@
  *                                                                                             *
  *                  Last Update : September 21, 1995 [JLB]                                     *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   MouseClass::AI -- Process player input as it relates to the mouse                         *
- *   MouseClass::Init_Clear -- Sets the mouse system to a known state                          *
- *   MouseClass::MouseClass -- Default constructor for the mouse handler class.                *
- *   MouseClass::Mouse_Small -- Controls the sizing of the mouse.                              *
- *   MouseClass::One_Time -- Performs the one time initialization of the mouse system.         *
- *   MouseClass::Override_Mouse_Shape -- Alters the shape of the mouse.                        *
- *   MouseClass::Revert_Mouse_Shape -- Reverts the mouse shape to the non overridden shape.    *
- *   MouseClass::Set_Default_Mouse -- Sets the mouse to match the shape specified.             *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

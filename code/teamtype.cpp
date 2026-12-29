@@ -26,32 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 30, 1996 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   TeamMissionClass::Description -- Compose a text description of team mi                    *
- *   TeamMissionClass::Draw_It -- Draws a team mission list box entry.                         *
- *   TeamMission_Needs -- Determines what extra data is needed by team miss                    *
- *   TeamTypeClass::As_Pointer -- gets ptr for team type with given name                       *
- *   TeamTypeClass::Build_INI_Entry -- Builds the INI entry for this team type.                *
- *   TeamTypeClass::Create_One_Of -- Creates a team of this type.                              *
- *   TeamTypeClass::Description -- Builds a description of the team.                           *
- *   TeamTypeClass::Destroy_All_Of -- Destroy all teams of this type.                          *
- *   TeamTypeClass::Detach -- Detach the specified target from this team type.                 *
- *   TeamTypeClass::Draw_It -- Display the team type in a list box.                            *
- *   TeamTypeClass::Edit -- Edit the team type.                                                *
- *   TeamTypeClass::Fill_In -- fills in trigger from the given INI entry                       *
- *   TeamTypeClass::From_Name -- Converts a name into a team type pointer.                     *
- *   TeamTypeClass::Init -- pre-scenario initialization                                        *
- *   TeamTypeClass::Member_Description -- Builds a member description string                   *
- *   TeamTypeClass::Mission_From_Name -- returns mission for given name                        *
- *   TeamTypeClass::Name_From_Mission -- returns name for given mission                        *
- *   TeamTypeClass::Read_INI -- reads INI data                                                 *
- *   TeamTypeClass::Suggested_New_Team -- Suggests a new team to create.                       *
- *   TeamTypeClass::TeamTypeClass -- class constructor                                         *
- *   TeamTypeClass::Write_INI -- Write out the team types to the INI database.                 *
- *   TeamTypeClass::operator delete -- 'delete' operator                                       *
- *   TeamTypeClass::operator new -- 'new' operator                                             *
- *   TeamTypeClass::~TeamTypeClass -- class destructor                                         *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

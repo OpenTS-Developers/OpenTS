@@ -26,20 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 8, 1996 [JLB]                                           *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Code_All_Pointers -- Code all pointers.                                                   *
- *   Decode_All_Pointers -- Decodes all pointers.                                              *
- *   Get_Savefile_Info -- gets description, scenario #, house                                  *
- *   Load_Game -- loads a saved game                                                           *
- *   Load_MPlayer_Values -- Loads multiplayer-specific values                                  *
- *   Load_Misc_Values -- loads miscellaneous variables                                         *
- *   MPlayer_Save_Message -- pops up a "saving..." message                                     *
- *   Put_All -- Store all save game data to the pipe.                                          *
- *   Reconcile_Players -- Reconciles loaded data with the 'Players' vector                     *
- *   Save_Game -- saves a game to disk                                                         *
- *   Save_MPlayer_Values -- Saves multiplayer-specific values                                  *
- *   Save_Misc_Values -- saves miscellaneous variables                                         *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

@@ -26,23 +26,6 @@
  *                                                                                             *
  *                  Last Update : August 12, 1996 [JLB]                                        *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   ThemeClass::AI -- Process the theme engine and restart songs.                             *
- *   ThemeClass::Base_Name -- Fetches the base filename for the theme specified.               *
- *   ThemeClass::From_Name -- Determines theme number from specified name.                     *
- *   ThemeClass::Full_Name -- Retrieves the full score name.                                   *
- *   ThemeClass::Is_Allowed -- Checks to see if the specified theme is legal.                  *
- *   ThemeClass::Next_Song -- Calculates the next song number to play.                         *
- *   ThemeClass::Play_Song -- Starts the specified song play NOW.                              *
- *   ThemeClass::Queue_Song -- Queues the song to the play queue.                              *
- *   ThemeClass::Scan -- Scans all scores for availability.                                    *
- *   ThemeClass::Set_Theme_Data -- Set the theme data for scenario and owner.                  *
- *   ThemeClass::Still_Playing -- Determines if music is still playing.                        *
- *   ThemeClass::Stop -- Stops the current theme from playing.                                 *
- *   ThemeClass::ThemeClass -- Default constructor for the theme manager class.                *
- *   ThemeClass::Theme_File_Name -- Constructs a filename for the specified theme.             *
- *   ThemeClass::Track_Length -- Calculates the length of the song (in seconds).               *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

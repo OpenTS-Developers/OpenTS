@@ -26,20 +26,6 @@
  *                                                                                             *
  *                  Last Update : January 19, 1995 [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   GScreenClass::Add_A_Button -- Add a gadget to the game input system.                      *
- *   GScreenClass::Blit_Display -- Redraw the display from the hidpage to the seenpage.        *
- *   GScreenClass::Flag_To_Redraw -- Flags the display to be redrawn.                          *
- *   GScreenClass::GScreenClass -- Default constructor for GScreenClass.                       *
- *   GScreenClass::Init -- Init's the entire display hierarchy by calling all Init routines.   *
- *   GScreenClass::Init_Clear -- Sets the map to a known state.                                *
- *   GScreenClass::Init_IO -- Initializes the Button list ('Buttons').                         *
- *   GScreenClass::Init_Theater -- Performs theater-specific initializations.                  *
- *   GScreenClass::Input -- Fetches input and processes gadgets.                               *
- *   GScreenClass::One_Time -- Handles one time class setups.                                  *
- *   GScreenClass::Remove_A_Button -- Removes a gadget from the game input system.             *
- *   GScreenClass::Render -- General drawing dispatcher an display update function.            *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
