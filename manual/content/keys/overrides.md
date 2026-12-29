@@ -20,4 +20,4 @@ Overrides=yes
 Setting the flag does not let a type override others. It protects the type from being overridden.
 :::
 
-A refused overlay still plays its [`CellAnim`](/keys/cellanim/).
+A refused overlay still plays its [`CellAnim`](/keys/cellanim/#scope-overlaytype).

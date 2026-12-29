@@ -14,5 +14,5 @@ The value names a color scheme declared in the rules' `[Colors]` section, in any
 The scheme recolors three things:
 
 - the type's overlays on the battlefield, though not on the radar minimap;
-- the [`CellAnim`](/keys/cellanim/) animation a Tiberium overlay of this type starts when it is placed;
+- the [`CellAnim`](/keys/cellanim/#scope-overlaytype) animation a Tiberium overlay of this type starts when it is placed;
 - the [`Debris`](/keys/debris/) animation left when a [`TiberiumChainReaction=yes`](/keys/tiberiumchainreaction/) animation clears a cell of this type.

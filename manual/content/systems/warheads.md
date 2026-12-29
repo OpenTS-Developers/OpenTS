@@ -13,10 +13,15 @@ keys:
   - BridgeStrength
   - Bright
   - BuildingModifier
+  - CellAnim
+  - CellAnimChance
+  - CellAnimPercentAtMax
   - CellSpread
   - ChainReaction
   - CollapseChance
   - Conventional
+  - CraterChance
+  - CraterPercentAtMax
   - Damage
   - Deform
   - DeformThreshhold
@@ -40,10 +45,13 @@ keys:
   - MaxDamage
   - MinDamage
   - Modifier
+  - OnFire
   - Particle
   - PercentAtMax
   - ProneDamage
   - Rocker
+  - ScorchChance
+  - ScorchPercentAtMax
   - Sparky
   - SplashList
   - Spread
@@ -290,20 +298,21 @@ A healing blast clears every [limpet](/keys/limpetfactor/) mark from each vehicl
 
 ## What one blast does besides damage
 
-After it damages objects, a blast acts on the ground in the order below. Every threshold below is compared with the blast's raw figure, not with the damage any object took. Armor and distance therefore never decide whether those effects happen.
+After it damages objects, a blast acts on the ground in the order below. Every threshold below is compared with the blast's raw figure, not with the damage any object took. Armor therefore never decides whether those effects happen, and distance affects only the chances in step 4.
 
-With [`CellSpread`](/keys/cellspread/), steps 2 and 3 apply to every cell whose center is within the radius of the center of the blast's cell, each with the full raw figure. Height counts, so an explosion high in the air may reach no cell at all. Every other step keeps the area it names.
+With [`CellSpread`](/keys/cellspread/), steps 2 to 4 apply to every cell whose center is within the radius of the center of the blast's cell, with the full raw figure for steps 2 and 3. Height counts, so an explosion high in the air may reach no cell at all. Every other step keeps the area it names.
 
 
 1. [`Rocker=yes`](/keys/rocker/) rocks every object drawn as a voxel in the seven-by-seven block of cells around the blast, when the raw figure is above 30. No setting changes that threshold.
 2. A Tiberium overlay in the blast's cell that sets [`ChainReaction=yes`](/keys/chainreaction/) may chain-react when the warhead is [`Tiberium=yes`](/keys/tiberium/#scope-warheadtype). The same hit takes a tenth of the raw figure off that cell's Tiberium. A chain-reactive overlay that is not Tiberium does not react on the flag alone, as the `ChainReaction` page explains. Several blasts the engine raises itself, including the blasts of a chain reaction, skip this step.
 3. A wall overlay in the blast's cell may drop one damage level, and one blast never takes it down more than one. The warhead must be [`Wall=yes`](/keys/wall/#scope-warheadtype), or [`Wood=yes`](/keys/wood/) against a wood-armored wall. The wall always drops when the raw figure is at least the overlay's [`Strength`](/keys/strength/#scope-overlaytype). Below that, the chance is about the raw figure divided by that `Strength`.
-4. A bridge span at the blast's cell may be damaged, when [`DestroyableBridges=yes`](/keys/destroyablebridges/) and the warhead is `Wall=yes`. [`BridgeStrength`](/keys/bridgestrength/) sets the chance.
-5. An [`Explodes=yes`](/keys/explodes/#scope-overlaytype) overlay in the blast's cell is removed and explodes for [`AmmoCrateDamage`](/keys/ammocratedamage/), whatever the warhead.
-6. The ground may be cratered when the raw figure is above [`DeformThreshhold`](/keys/deformthreshhold/). [`Deform`](/keys/deform/) sets the chance.
-7. A destroyable cliff at the blast's cell may collapse, with a chance of [`CollapseChance`](/keys/collapsechance/), whatever the warhead.
-8. The warhead's [`Particle`](/keys/particle/) system releases one particle at the blast.
-9. A `Wall=yes` or [`Fire=yes`](/keys/fire/) warhead cracks the ice beneath the blast, unless the blast is up on a bridge.
+4. The cell may get a scorch mark or a crater, and an animation. [Marks and animations on cells](#marks-and-animations-on-cells) gives the chances.
+5. A bridge span at the blast's cell may be damaged, when [`DestroyableBridges=yes`](/keys/destroyablebridges/) and the warhead is `Wall=yes`. [`BridgeStrength`](/keys/bridgestrength/) sets the chance.
+6. An [`Explodes=yes`](/keys/explodes/#scope-overlaytype) overlay in the blast's cell is removed and explodes for [`AmmoCrateDamage`](/keys/ammocratedamage/), whatever the warhead.
+7. The ground may be lowered when the raw figure is above [`DeformThreshhold`](/keys/deformthreshhold/). [`Deform`](/keys/deform/) sets the chance.
+8. A destroyable cliff at the blast's cell may collapse, with a chance of [`CollapseChance`](/keys/collapsechance/), whatever the warhead.
+9. The warhead's [`Particle`](/keys/particle/) system releases one particle at the blast.
+10. A `Wall=yes` or [`Fire=yes`](/keys/fire/) warhead cracks the ice beneath the blast, unless the blast is up on a bridge.
 
 The explosion animation and the lighting flash are not blast effects. [`AnimList`](/keys/animlist/), the [`SplashList`](/keys/splashlist/) animation that [`Conventional=yes`](/keys/conventional/) uses over water, and the [`Bright=yes`](/keys/bright/#scope-warheadtype) flash are chosen by whatever raised the blast. Whether they appear therefore depends on what caused the explosion as well as on the warhead.
 
@@ -312,6 +321,30 @@ Three more warhead settings act on the damaged object. Each is described on the 
 - [`InfDeath`](/keys/infdeath/) picks the death animation a killed infantryman plays.
 - [`Sparky=yes`](/keys/sparky/) chooses the flames a structure shows as it drops a damage level, and sets a struck tree alight.
 - [`Veinhole=yes`](/keys/veinhole/) gives a damaged object something to fire back at when no attacker is credited. [Target selection](/systems/target-selection/#retaliation) covers when a damaged object fires back.
+
+### Marks and animations on cells
+
+A warhead can leave a scorch mark or a crater, and start an animation, on each cell its blast affects. All three chances are `0%` unless set, so a warhead without them leaves nothing this way.
+
+| Effect | Chance at the impact | Share of the chance left at the edge | Picked from |
+| --- | --- | --- | --- |
+| Scorch mark | [`ScorchChance`](/keys/scorchchance/) | [`ScorchPercentAtMax`](/keys/scorchpercentatmax/) | Smudge types with [`Burn=yes`](/keys/burn/) |
+| Crater | [`CraterChance`](/keys/craterchance/) | [`CraterPercentAtMax`](/keys/craterpercentatmax/) | Smudge types with [`Crater=yes`](/keys/crater/#scope-smudgetype) |
+| Animation | [`CellAnimChance`](/keys/cellanimchance/) | [`CellAnimPercentAtMax`](/keys/cellanimpercentatmax/) | The warhead's [`CellAnim`](/keys/cellanim/#scope-warheadtype) list, or [`OnFire`](/keys/onfire/) if it is empty |
+
+The blast must go off less than one terrain level (104 leptons) above or below the ground at that point. An airburst or a blast on a high bridge therefore leaves none of the three, and neither does a cell outside the playfield.
+
+Each affected cell is rolled separately, in this order:
+
+1. The scorch mark.
+2. The crater, only if the scorch roll failed. A cell therefore never gets both from one blast.
+3. The animation, whatever the first two rolls gave.
+
+A successful scorch or crater roll leaves a mark only if a smudge type of that kind [fits the cell](/keys/height/#scope-smudgetype). A cell with a structure, a ramp, an overlay or an earlier mark gets none. A scorch mark that does not fit is not replaced by a crater.
+
+With [`CellSpread`](/keys/cellspread/) above `0`, each chance falls evenly from the center of the blast's cell to its share at the edge, by the same formula as [the damage](#blasts-with-a-radius-in-cells). A chance of `80%` with a share of `25%` is `50%` halfway out and `20%` at the edge. With `CellSpread=0` or no `CellSpread`, only the blast's cell is affected, at the full chance.
+
+Every cell of a [wide-area blast](#the-wide-area-blast) raises its own blast, so each of those blasts rolls for the cells it affects.
 
 ## The wide-area blast
 

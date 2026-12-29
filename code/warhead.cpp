@@ -104,7 +104,11 @@ WarheadTypeClass::WarheadTypeClass(char const * ininame) :
 	IsEMEffect(false),
 	IsVeinhole(false),
 	MinDamage(-1),
-	IsAffectsAllies(true)
+	IsAffectsAllies(true),
+	Scorch(),
+	Crater(),
+	CellAnimation(),
+	CellAnim()
 {
 	Create_ID();
 
@@ -180,6 +184,13 @@ bool WarheadTypeClass::Read_INI(CCINIClass const & ini)
 		IsVeinhole = ini.Get_Bool(Name(), "Veinhole", IsVeinhole);
 		MinDamage = ini.Get_Int(Name(), "MinDamage", MinDamage);
 		IsAffectsAllies = ini.Get_Bool(Name(), "AffectsAllies", IsAffectsAllies);
+		Scorch.Chance = ini.Get_Float(Name(), "ScorchChance", Scorch.Chance);
+		Scorch.PercentAtMax = ini.Get_Float(Name(), "ScorchPercentAtMax", Scorch.PercentAtMax);
+		Crater.Chance = ini.Get_Float(Name(), "CraterChance", Crater.Chance);
+		Crater.PercentAtMax = ini.Get_Float(Name(), "CraterPercentAtMax", Crater.PercentAtMax);
+		CellAnimation.Chance = ini.Get_Float(Name(), "CellAnimChance", CellAnimation.Chance);
+		CellAnimation.PercentAtMax = ini.Get_Float(Name(), "CellAnimPercentAtMax", CellAnimation.PercentAtMax);
+		CellAnim = TGet_TypeList<AnimTypeClass>(ini, Name(), "CellAnim", CellAnim);
 
 		Modifiers.Read_List(ini.Get_String(Name(), "Verses"));
 		Modifiers.Read_Keys(ini, Name(), "Modifier");
@@ -314,6 +325,16 @@ void WarheadTypeClass::Compute_CRC(CRCEngine &crc) const
 	crc(IsVeinhole);
 	crc(MinDamage);
 	crc(IsAffectsAllies);
+	crc(Scorch.Chance);
+	crc(Scorch.PercentAtMax);
+	crc(Crater.Chance);
+	crc(Crater.PercentAtMax);
+	crc(CellAnimation.Chance);
+	crc(CellAnimation.PercentAtMax);
+	crc(CellAnim.Count());
+	for (int i = 0; i < CellAnim.Count(); i++) {
+		if (CellAnim[i] != NULL) crc(CellAnim[i]->Fetch_ID());
+	}
 }
 
 
@@ -367,6 +388,13 @@ void WarheadTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsVeinhole);
 	stream.Serialize(MinDamage);
 	stream.Serialize(IsAffectsAllies);
+	stream.Serialize(Scorch.Chance);
+	stream.Serialize(Scorch.PercentAtMax);
+	stream.Serialize(Crater.Chance);
+	stream.Serialize(Crater.PercentAtMax);
+	stream.Serialize(CellAnimation.Chance);
+	stream.Serialize(CellAnimation.PercentAtMax);
+	stream.Serialize(CellAnim);
 }
 
 
@@ -394,6 +422,7 @@ void WarheadTypeClass::Detach(AbstractClass const * target, bool all)
 		Particle = NULL;
 	}
 	ExplosionSet.Delete((AnimTypeClass *)target);
+	CellAnim.Delete((AnimTypeClass *)target);
 }
 
 

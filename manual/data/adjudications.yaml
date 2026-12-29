@@ -69,6 +69,10 @@ Bright:
   "WeaponTypeClass::IsBright": {verdict: distinct}
   "WarheadTypeClass::IsBright": {verdict: distinct}
 
+CellAnim:
+  "OverlayTypeClass::CellAnim": {verdict: distinct}
+  "WarheadTypeClass::CellAnim": {verdict: distinct}
+
 CloakSound:
   "RulesClass::CloakSound": {verdict: distinct}
   "TechnoTypeClass::CloakSound": {verdict: distinct}

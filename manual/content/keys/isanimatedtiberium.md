@@ -7,7 +7,7 @@ when_omitted:
   value: "no"
 ---
 
-The animation deletes itself once the overlay that placed it is removed, or is replaced by an overlay whose [`CellAnim`](/keys/cellanim/) names a different animation. The check runs on every logic frame after any creation delay has run.
+The animation deletes itself once the overlay that placed it is removed, or is replaced by an overlay whose [`CellAnim`](/keys/cellanim/#scope-overlaytype) names a different animation. The check runs on every logic frame after any creation delay has run.
 
 An overlay that names a `CellAnim` creates that animation one and a half cells along each map axis from its own cell. The flag makes the animation look back by the same offset to find that cell, so it works only on an animation an overlay placed. Created any other way, the animation checks a cell that has nothing to do with it.
 

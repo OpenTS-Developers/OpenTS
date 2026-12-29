@@ -19,9 +19,10 @@ Width=2
 Height=2
 ```
 
-Two things crater the ground:
+Three things crater the ground:
 
 - An animation with [`Crater=yes`](/keys/crater/#scope-animtype). If it also sets [`Scorch=yes`](/keys/scorch/), each occurrence leaves a scorch or a crater with even odds.
 - A destroyed structure. Each mark it lays is a scorch or a crater with even odds. [A structure](/systems/destruction-and-debris/#a-structure) describes when the marks are laid.
+- A blast whose warhead has a [`CraterChance`](/keys/craterchance/).
 
 `Crater` and [`Burn`](/keys/burn/) are independent. A type with both can be picked as a crater or as a scorch. A type with neither is never picked for either, but a map can still place it through its `[Smudge]` section.

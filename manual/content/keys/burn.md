@@ -16,9 +16,10 @@ Each scorch is picked at random from the `Burn=yes` types that fit the spot. [`H
 Burn=yes
 ```
 
-Two things scorch the ground:
+Three things scorch the ground:
 
 - An animation with [`Scorch=yes`](/keys/scorch/). If it also sets [`Crater=yes`](/keys/crater/#scope-animtype), each occurrence leaves a scorch or a crater with even odds.
 - A destroyed structure. Each mark it lays is a scorch or a crater with even odds. [A structure](/systems/destruction-and-debris/#a-structure) describes when the marks are laid.
+- A blast whose warhead has a [`ScorchChance`](/keys/scorchchance/).
 
 `Burn` and [`Crater`](/keys/crater/#scope-smudgetype) are independent. A type with both can be picked as a scorch or as a crater. A type with neither is never picked for either, but a map can still place it through its `[Smudge]` section.

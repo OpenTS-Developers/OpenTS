@@ -34,6 +34,7 @@
 
 #include "abstype.h"
 #include "armortype.h"
+#include "celleffect.h"
 #include "typelist.h"
 
 #include "armor.hh"
@@ -260,4 +261,12 @@ class WarheadTypeClass : public AbstractTypeClass
 		 */
 		int MinDamage;
 		bool IsAffectsAllies;
+
+		// An explosion rolls these for each cell it affects. A scorch mark rules out a crater there.
+		CellEffectChance Scorch;
+		CellEffectChance Crater;
+		CellEffectChance CellAnimation;
+
+		// One of these is picked at random. If the list is empty, the OnFire list is used instead.
+		TypeList<AnimTypeClass const *> CellAnim;
 };

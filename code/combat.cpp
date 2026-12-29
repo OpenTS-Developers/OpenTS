@@ -48,6 +48,7 @@
 #include "builtype.h"
 #include "ccrand.h"
 #include "cell.h"
+#include "celleffect.h"
 #include "cellspread.h"
 #include "detmath.h"
 #include "globals.h"
@@ -63,6 +64,7 @@
 #include "psystype.h"
 #include "rules.h"
 #include "scenario.h"
+#include "smudtype.h"
 #include "stimer.h"
 #include "tactical.h"
 #include "team.h"
@@ -349,6 +351,39 @@ static void Damage_Overlay(Cell const & cell, int strength, WarheadTypeClass con
 }
 
 
+/// <summary>
+/// Leaves the warhead's scorch mark or crater, and its cell animation, on one cell of a blast.
+/// </summary>
+/// <param name="distance">The distance in leptons from the center of the blast to the cell.</param>
+/// <param name="range">The radius of the blast in leptons, or zero for its impact cell alone.</param>
+static void Leave_Cell_Effects(Cell const & cell, WarheadTypeClass const & warhead, int distance, int range)
+{
+	if (!Map.In_Radar(cell)) return;
+
+	CellEffects const effects = Pick_Cell_Effects(
+		warhead.Scorch.At(distance, range),
+		warhead.Crater.At(distance, range),
+		warhead.CellAnimation.At(distance, range),
+		Probability_Of);
+
+	Coord coord = cell.As_Coord();
+	coord.Z = Map.Get_Height_GL(coord);
+
+	if (effects.IsScorch) {
+		SmudgeTypeClass::Scorch_The_Ground(coord, 100, 100);
+	} else if (effects.IsCrater) {
+		SmudgeTypeClass::Crater_The_Ground(coord, 100, 100);
+	}
+
+	if (effects.IsAnim) {
+		TypeList<AnimTypeClass const *> const & anims = warhead.CellAnim.Count() > 0 ? warhead.CellAnim : Rule->OnFire;
+		if (anims.Count() > 0) {
+			new AnimClass(anims[Random_Pick(0, anims.Count() - 1)], coord);
+		}
+	}
+}
+
+
 /***********************************************************************************************
  * Explosion_Damage -- Inflict an explosion damage affect.                                     *
  *                                                                                             *
@@ -549,15 +584,23 @@ void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, W
 		}
 	}
 
+	bool nearground = Is_Near_Ground(coord.Z, Map.Get_Height_GL(coord), LEVEL_LEPTON_H);
 	if (cellspread) {
 		Coord center = cell.As_Coord(coord.Z);
 		For_Each_Cell_Around(cell, Cell_Spread_Reach(range), [&](CellClass & near_cell) {
-			if (Is_In_Cell_Spread(Explosion_Distance(center, near_cell.Cell_Coord()), range)) {
+			int cell_distance = Explosion_Distance(center, near_cell.Cell_Coord());
+			if (Is_In_Cell_Spread(cell_distance, range)) {
 				Damage_Overlay(near_cell.CellID, strength, warhead, dochainreaction);
+				if (nearground) {
+					Leave_Cell_Effects(near_cell.CellID, *warhead, cell_distance, range);
+				}
 			}
 		});
 	} else {
 		Damage_Overlay(cell, strength, warhead, dochainreaction);
+		if (nearground) {
+			Leave_Cell_Effects(cell, *warhead, 0, 0);
+		}
 	}
 
 	/*
