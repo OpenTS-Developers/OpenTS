@@ -2184,18 +2184,6 @@ void ObjectClass::Clear_Occupy_Bit(Coord const & coord)
 
 
 /// <summary>
-/// Releases the voxel and motion libraries this record owns.
-/// </summary>
-VoxelDataStruct::~VoxelDataStruct(void)
-{
-	delete VoxLib;
-	VoxLib = NULL;
-	delete MotLib;
-	MotLib = NULL;
-}
-
-
-/// <summary>
 /// Does this object sort before the specified one?
 /// Objects compare by their display sorting value, so that a list of them can be kept
 /// in the back to front order the renderer wants.

@@ -23,7 +23,7 @@ MinAngularVelocity=10.0
 MaxAngularVelocity=14.0
 ```
 
-The animation has no model when the name matches no type, or when the named type holds no model for the part the flag asks for. An infantry type drawn from shapes has no body model, and a vehicle without a turret has no turret or barrel model. A piece without a model is still created, bounces, damages what it lands on and expires, but it is never drawn.
+The animation has no model when the name matches no type, or when the named type holds no model for the part the flag asks for. An infantry type drawn from shapes has no body model, and a vehicle without a turret has no barrel model and lends its [water model](/keys/wateralt/), if it has one, as its turret. A piece without a model is still created, bounces, damages what it lands on and expires, but it is never drawn.
 
 :::danger[Declare the borrowing again wherever the lender or the flag changes]
 A borrowed model belongs to the type it came from. Two kinds of later declaration leave the animation pointing at freed memory:

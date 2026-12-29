@@ -23,6 +23,7 @@
 #include "swizzle.h"
 #include "techtype.h"
 #include "tracker.h"
+#include "unittype.h"
 #include "vector.h"
 #include "warhead.h"
 
@@ -161,6 +162,11 @@ bool VoxelAnimTypeClass::Read_INI(CCINIClass const & ini)
 					Voxel = source->Voxel;
 				} else if (share_turret_data) {
 					Voxel = source->AuxVoxel;
+
+					// A vehicle without a turret lends its water model instead.
+					if (source->RTTI == RTTI_UNITTYPE && !source->IsTurretEquipped) {
+						Voxel = ((UnitTypeClass const *)source)->WaterVoxel;
+					}
 				} else if (share_barrel_data) {
 					Voxel = source->AuxVoxel2;
 				}

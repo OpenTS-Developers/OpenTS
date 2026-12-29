@@ -9,7 +9,7 @@ when_omitted:
 
 `ShareTurretData=yes` makes the animation draw the turret model of the object type named by [`ShareSource`](/keys/sharesource/). The animation then loads no `.VXL` file for itself.
 
-A turret model is a separate file from the body. A vehicle has one only when it has a turret, and borrowing from a vehicle without one leaves the piece invisible. The exception is a turretless voxel vehicle whose ID is `APC`: it keeps its `<Image ID>W.VXL` model, when that file exists, in the turret part, and this flag borrows that model.
+A turret model is a separate file from the body. A vehicle has one only when it has a turret, and borrowing from a vehicle without one leaves the piece invisible. The exception is a turretless vehicle that has a water model from [`WaterAlt`](/keys/wateralt/), as `APC` does by default: this flag borrows that model instead.
 
 An animation borrows only one part. The engine checks the three sharing flags in the order body, turret, barrel and uses the first one set. [`ShareBodyData=yes`](/keys/sharebodydata/) therefore overrides this flag, and this flag overrides [`ShareBarrelData`](/keys/sharebarreldata/).
 

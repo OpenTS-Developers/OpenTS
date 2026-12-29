@@ -1,7 +1,7 @@
 ---
 key: Voxel
 summary: Draws a vehicle, aircraft, or projectile from a voxel model instead of a shape file.
-see_also: ["Image", "ShadowIndex", "Turret", "Theater"]
+see_also: ["Image", "ShadowIndex", "Turret", "WaterAlt", "NoSpawnAlt", "Theater"]
 when_omitted:
   kind: value
   value: "no"
@@ -17,10 +17,12 @@ Voxel=yes ; draws MYTANK.VXL and MYTANK.HVA
 The engine also looks for companion models, each a `.VXL` and `.HVA` pair:
 
 - A [`Turret=yes`](/keys/turret/) vehicle loads `<Image ID>TUR` for its turret and `<Image ID>BARL` for its barrel.
-- A vehicle with no turret loads neither. The exception is the amphibious transport, whose rules section is named exactly `APC`: it loads an `<Image ID>W` pair instead.
+- A vehicle with no turret loads neither.
+- A vehicle with [`WaterAlt=yes`](/keys/wateralt/) loads `<Image ID>W`, the body it shows on water. The amphibious transport, whose rules section is named exactly `APC`, has the setting on by default.
+- A vehicle with [`NoSpawnAlt=yes`](/keys/nospawnalt/) loads `<Image ID>WO`, the body it shows while none of its aircraft are aboard.
 - An aircraft, projectile, infantry, or structure type looks for both the `TUR` and `BARL` pairs, whether or not it has a turret.
 
-A companion whose `.VXL` is missing is not drawn, and nothing else changes, so a model can ship without companions. A companion `.VXL` shipped without its `.HVA` makes the engine discard the main model too, so a vehicle or aircraft has no voxel body to draw. A main `.VXL` without its `.HVA` has the same result.
+A companion with a missing or broken file is not loaded, and the main model is still drawn, so a model can ship without companions. If either file of the main model is missing or broken, a vehicle or aircraft has no voxel body to draw.
 
 On a ParticleType the flag stops the particle's shape from loading when a scenario starts, so the particle is not drawn. Loading a saved game brings the shape back. Leave the flag off particle types.
 
@@ -29,5 +31,5 @@ Voxel models have no theater variants. [`Theater=yes`](/keys/theater/) and [`New
 :::caution[A voxel type has no shape to fall back on]
 A vehicle or aircraft marked here is drawn from its model or not at all. A missing or misnamed `.VXL` leaves its body undrawn while it goes on fighting.
 
-Ship both the `.VXL` and the `.HVA` for a `Voxel=yes` projectile, and ship any companion `.VXL` with its `.HVA`. If a file is missing or broken, the game can crash when the projectile is drawn.
+Ship both the `.VXL` and the `.HVA` for a `Voxel=yes` projectile. If either is missing or broken, the game can crash when the projectile is drawn.
 :::

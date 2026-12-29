@@ -15,8 +15,10 @@ source_files:
   - code/builtype.cpp
   - code/techtype.cpp
   - code/unit.cpp
+  - code/unittype.cpp
   - code/vanimtype.cpp
   - code/voxel.hh
+  - code/voxeldata.cpp
   - code/voxlib.cpp
   - code/motlib.cpp
 ---
@@ -27,20 +29,21 @@ Both files are looked up like any other game file, so either can sit in a [MIX a
 
 ## Which pairs a type loads
 
-A vehicle, aircraft, infantry, structure or projectile type marked [`Voxel=yes`](/keys/voxel/) loads its pairs when the rules are read. Each base name is built from the type's [Image ID](/keys/image/). The kind of type and its [`Turret`](/keys/turret/) setting decide which pieces are looked for; the files present do not. Every type that is not a vehicle therefore looks for a turret and a barrel, whether or not it could draw them.
+A vehicle, aircraft, infantry, structure or projectile type marked [`Voxel=yes`](/keys/voxel/) loads its pairs when the rules are read. Each base name is built from the type's [Image ID](/keys/image/). The kind of type and its [`Turret`](/keys/turret/), [`WaterAlt`](/keys/wateralt/) and [`NoSpawnAlt`](/keys/nospawnalt/) settings decide which pieces are looked for; the files present do not. Every type that is not a vehicle therefore looks for a turret and a barrel, whether or not it could draw them.
 
 | Base name | Looked for when |
 | --- | --- |
 | `<Image ID>` | Always; this is the body |
 | `<Image ID>TUR` | The type is not a vehicle, or is a vehicle with `Turret=yes` |
 | `<Image ID>BARL` | The same condition as the turret |
-| `<Image ID>W` | The type is a vehicle without a turret whose rules section is named exactly `APC` |
+| `<Image ID>W` | The type is a vehicle with `WaterAlt=yes`, which `APC` has by default; this is the body on water |
+| `<Image ID>WO` | The type is a vehicle with `NoSpawnAlt=yes`; this is the body of an [aircraft spawner](/systems/aircraft-spawners/) with none of its aircraft aboard |
 
-A piece is loaded only when its `.VXL` exists. Once the `.VXL` exists, the `.HVA` is required: a piece whose `.HVA` is missing counts as a failed piece, as [When a set fails](#when-a-set-fails) describes.
+A piece is loaded only when its `.VXL` exists. Once the `.VXL` exists, the `.HVA` is required: a piece whose `.HVA` is missing fails to load, as [When a piece fails](#when-a-piece-fails) describes.
 
 Other objects load voxel models by different rules:
 
-- A vehicle drawn from shapes that has `Turret=yes` and whose shape file was found loads the `<Image ID>TUR` and `<Image ID>BARL` pairs. It draws only the barrel from them; its turret comes from its shapes. A piece that fails here affects nothing else.
+- A vehicle drawn from shapes that has `Turret=yes` and whose shape file was found loads the `<Image ID>TUR` and `<Image ID>BARL` pairs. It draws only the barrel from them; its turret comes from its shapes.
 - A structure with [`TurretAnimIsVoxel=yes`](/keys/turretanimisvoxel/) or [`BarrelAnimIsVoxel=yes`](/keys/barrelanimisvoxel/) loads its voxel turret and barrel from a name derived from its turret animation, or from [`VoxelBarrelFile`](/keys/voxelbarrelfile/). `TurretAnimIsVoxel` and `VoxelBarrelFile` cover how the name is formed.
 - A voxel animation type loads `<Image ID>.VXL` alone, with no motion file. When it borrows a model through [`ShareSource`](/keys/sharesource/), it uses the body, turret or barrel pair of another type instead.
 - `DPOD.VXL` and `DPOD.HVA` are loaded once at startup under those fixed names. Nothing in the game draws them.
@@ -49,33 +52,22 @@ Other objects load voxel models by different rules:
 If a voxel animation type that does not borrow a model through `ShareSource` has a missing or unreadable `.VXL`, the game crashes the first time the animation is drawn.
 :::
 
-:::danger[Ship a complete .HVA with every voxel turret and barrel]
-Each piece below is loaded even when its `.VXL` has no `.HVA` beside it. The game then crashes the first time that piece is drawn.
-
-- The `<Image ID>BARL` barrel of a vehicle drawn from shapes.
-- The voxel turret and barrel of a structure.
-
-A structure's voxel turret or barrel `.HVA` that is present but ends early crashes the game the same way.
-
-On a vehicle drawn from shapes, a `<Image ID>TUR.HVA` or `<Image ID>BARL.HVA` that ends early crashes the game while the rules are read. This happens only when the matching `.VXL` loads.
-
-A vehicle drawn from shapes does not draw its `<Image ID>TUR` model, so a missing `<Image ID>TUR.HVA` has no effect there.
+:::danger[Ship a complete .HVA with every structure's voxel turret and barrel]
+A structure's voxel turret and barrel are loaded even when the `.HVA` beside the `.VXL` is missing or ends early. The game then crashes the first time that piece is drawn.
 :::
 
 Voxel artwork is not stored in a save game. [Save games](/formats/save-games/) covers what a restored type loads in its place, and `ShareSource` covers what happens to a borrowed model.
 
-## When a set fails
+## When a piece fails
 
-A `Voxel=yes` type's set fails when any of these holds:
+Each piece of a type loads on its own. A piece fails when either of its files is missing or cannot be read in full. The type then has no model for that piece and keeps every other piece that loaded.
 
-- `<Image ID>.VXL` is missing.
-- A piece's `.VXL` is present but its `.HVA` is missing.
-- A `.VXL` or `.HVA` that is present cannot be read in full.
+- Without its turret or barrel, a voxel vehicle still draws its body.
+- Without its `W` or `WO` model, a voxel vehicle keeps the body it would otherwise show.
+- Without its body, a voxel vehicle draws no turret or barrel either. [`Voxel`](/keys/voxel/) covers how each kind of object is drawn without its body model.
 
-When the set fails, the type keeps no body model and no turret or `W` model, whatever else loaded. A barrel model that loaded is kept. [`Voxel`](/keys/voxel/) covers how each kind of object is drawn without its body model.
-
-:::danger[Keep every .VXL readable]
-A `.VXL` that is present but cannot be read in full, beside a `.HVA` that loads, crashes the game while the pair is loaded. This applies to the pieces of a `Voxel=yes` type and to a structure's voxel turret and barrel.
+:::danger[Keep a structure's .VXL files readable]
+The voxel turret and barrel of a structure do not follow these rules. A `.VXL` for either that is present but cannot be read in full, beside a `.HVA` that loads, crashes the game while the pair is loaded.
 :::
 
 ## What the model file holds

@@ -61,8 +61,8 @@ class ObjectTypeClass : public AbstractTypeClass
 
 		/*
 		 * These are the voxel models and motion data for this object type -- the body, the
-		 * turret (or the APC's weapon), and the barrel. They are filled in after this object
-		 * is constructed, and the whole set is discarded if any piece of it fails to load.
+		 * turret, and the barrel. They are filled in after this object is constructed, and a
+		 * piece that fails to load is left empty without affecting the others.
 		 */
 		VoxelDataStruct Voxel;
 		VoxelDataStruct AuxVoxel;
@@ -221,6 +221,7 @@ class ObjectTypeClass : public AbstractTypeClass
 		void Fetch_Voxel_Image(void);
 		void Fetch_Aux_Voxel_Image(void);
 		void Fetch_Normal_Image(void);
+		bool Fetch_Voxel_Part(VoxelDataStruct & part, char const * suffix) const;
 
 		void Theater_Naming_Convention(char * name, TheaterType theater) const;
 

@@ -127,6 +127,20 @@ class UnitTypeClass : public TechnoTypeClass
 		 */
 		bool IsUseTurretShadow;
 
+		// WaterAlt=: the vehicle is drawn with its water model while it is on open water. Only
+		// the type named APC starts with this on.
+		bool IsWaterAlt;
+
+		// The water model, empty unless IsWaterAlt is set and both of its files loaded.
+		VoxelDataStruct WaterVoxel;
+
+		// NoSpawnAlt=: an aircraft spawner is drawn with its empty model while none of its aircraft
+		// are aboard.
+		bool IsNoSpawnAlt;
+
+		// That model. It holds nothing unless IsNoSpawnAlt is set and both of its files loaded.
+		VoxelDataStruct NoSpawnVoxel;
+
 		/*
 		 * If this vehicle stands too tall to fit beneath a bridge, then this flag will be
 		 * true. Its depth is fudged while it passes under a span so that the bridge deck
@@ -348,6 +362,7 @@ class UnitTypeClass : public TechnoTypeClass
 		virtual ObjectClass * Create_One_Of(HouseClass * house) const override;
 		virtual int Repair_Step(void) const override;
 		virtual bool Is_Immune_To_EMP(void) const override;
+		void Fetch_Alternate_Voxel_Images(void);
 		bool Sinks_When_Destroyed(void) const;
 		bool Can_Swim(void) const;
 

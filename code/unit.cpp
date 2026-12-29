@@ -114,6 +114,7 @@
 #include "astar.h"
 #include "bench.h"
 #include "blit.h"
+#include "bodymodel.h"
 #include "building.h"
 #include "builtype.h"
 #include "bullet.h"
@@ -2720,10 +2721,20 @@ void UnitClass::Unit_Draw_Voxel(Point2D xdrawpoint, Rect xcliprect, int brightne
 
 	UnitCompositeDirtyRect = RECT_NONE;
 
-	if (strcmp(Class->IniName, "APC") == 0 && Map[Get_Coord()].Land_Type() == LAND_WATER && !IsOnBridge && HeightAGL < LEVEL_LEPTON_H) {
-		Draw_Voxel(Class->AuxVoxel, frame, -1, NULL, rect, drawpoint, Get_Isometric_View_Matrix() * main_matrix, brightness, flags);
-	} else {
-		Draw_Voxel(Class->Voxel, frame, key, &Class->VoxelIndex, rect, drawpoint, Get_Isometric_View_Matrix() * main_matrix, brightness, flags);
+	bool const on_water = Is_On_Water_Surface(Map[Get_Coord()].Land_Type(), IsOnBridge, HeightAGL, LEVEL_LEPTON_H);
+	bool const no_aircraft_aboard = Spawner && Spawner->Docked_Count() == 0;
+	switch (Choose_Body_Model(Class->WaterVoxel.VoxLib != NULL, on_water, Class->NoSpawnVoxel.VoxLib != NULL, no_aircraft_aboard)) {
+		case BODY_MODEL_WATER:
+			Draw_Voxel(Class->WaterVoxel, frame, -1, NULL, rect, drawpoint, Get_Isometric_View_Matrix() * main_matrix, brightness, flags);
+			break;
+
+		case BODY_MODEL_NO_SPAWN:
+			Draw_Voxel(Class->NoSpawnVoxel, frame, -1, NULL, rect, drawpoint, Get_Isometric_View_Matrix() * main_matrix, brightness, flags);
+			break;
+
+		default:
+			Draw_Voxel(Class->Voxel, frame, key, &Class->VoxelIndex, rect, drawpoint, Get_Isometric_View_Matrix() * main_matrix, brightness, flags);
+			break;
 	}
 
 	/*

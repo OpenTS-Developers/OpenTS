@@ -14,6 +14,7 @@
 #include "voxlib.h"
 
 template<class INDEX, class T> class IndexClass;
+class FileClass;
 class Matrix3D;
 class Vector3;
 
@@ -25,7 +26,10 @@ struct VoxelDataStruct
 		MotLib = NULL;
 	}
 
-	~VoxelDataStruct(void); /// lives in object.cpp
+	~VoxelDataStruct(void);
+
+	bool Load(FileClass & vxl, FileClass & hva);
+	void Clear(void);
 
 	/*
 	 * This points to the voxel model loaded from the object's VXL file, or NULL when the

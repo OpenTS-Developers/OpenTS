@@ -355,6 +355,26 @@ TEST_CASE_FIXTURE(SpawnerFixture, "the wave launches one aircraft per launch int
 }
 
 
+TEST_CASE_FIXTURE(SpawnerFixture, "none are aboard from the last launch until the first aircraft docks")
+{
+	CHECK(World.Ship.Docked_Count() == 3);
+
+	World.Ship.Queue_Target(&Target);
+	while (World.Events("launch") < 3 && Frame < 2000) {
+		CHECK(World.Ship.Docked_Count() > 0);
+		World.Run(1);
+	}
+	REQUIRE(World.Events("launch") == 3);
+
+	while (World.Events("dock") == 0 && Frame < 2000) {
+		CHECK(World.Ship.Docked_Count() == 0);
+		World.Run(1);
+	}
+	REQUIRE(World.Events("dock") > 0);
+	CHECK(World.Ship.Docked_Count() == World.Events("dock"));
+}
+
+
 TEST_CASE_FIXTURE(SpawnerFixture, "aircraft out of ammunition return, rearm and are launched again")
 {
 	World.Ship.Queue_Target(&Target);

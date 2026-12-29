@@ -5,6 +5,7 @@ category: weapons-projectiles
 keys:
   - IonSensitive
   - MaxRandomSpawnOffset
+  - NoSpawnAlt
   - Spawner
   - Spawns
   - SpawnLogicRate
@@ -79,6 +80,8 @@ The spawner fires only at a target within range, but its aircraft keep attacking
 A returning aircraft follows its spawner and lands on it. It is taken aboard as it touches down, so a spawner that keeps moving may have to stop before its aircraft can dock.
 
 [`SpawnReloadRate`](/keys/spawnreloadrate/) frames after docking, the aircraft regains all its ammunition and strength and can launch again. An aircraft that is destroyed is replaced [`SpawnRegenRate`](/keys/spawnregenrate/) frames later. The replacement appears aboard the spawner.
+
+A voxel vehicle with [`NoSpawnAlt=yes`](/keys/nospawnalt/) is drawn with a separate model while none of its aircraft are aboard.
 
 ## Losing the target
 
