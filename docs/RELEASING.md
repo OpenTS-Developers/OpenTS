@@ -72,15 +72,15 @@ Then it builds the game, checks the version of the build, and adds a zip file fo
 
 ## Release notes
 
-The workflow writes the notes between two marker comments in the text of the release. Write your own text above them. If the workflow runs again, only the text between the markers is replaced.
+The workflow writes the notes between two marker comments in the text of the release. Write your own text above them: what the version is about, a few highlights for players and for modders, and what people have to know before they install it. If the workflow runs again, only the text between the markers is replaced.
 
 | Tag | Release notes |
 | --- | --- |
 | First candidate, or a release without candidates | All change notes |
-| Later candidate | The notes that are new or changed since the last candidate and the new messages for testers, then all notes in a collapsed block |
+| Later candidate | The notes that are new or changed since the last candidate and the new messages for testers, then all notes |
 | Release after candidates | All notes, then those that are new or changed since the last candidate |
 
-Breaking changes come first, with their migration steps. Then all changes follow by category, so breaking changes are listed twice. A later candidate, or a release after candidates, also gets a link to the commits since the last candidate.
+Breaking changes come first, with a link to their page in the manual and their migration steps. Then a collapsed list has all changes by category, including the breaking ones. The links only work when the change notes are in `main`, because the manual on the website is made from it. A later candidate, or a release after candidates, also gets a link to the commits since the last candidate.
 
 To see the notes before you publish, run `python manual/tools/manage.py release-notes 0.3.0 --tag v0.3.0-rc1`. The first number never has a label, and the tag must exist in your repository. Without `--tag`, the command uses the notes in your folder and doesn't compare them with the last candidate. If there are no notes for this version, the command fails.
 
