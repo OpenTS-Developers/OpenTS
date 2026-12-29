@@ -1,4 +1,4 @@
 ---
 key: SmallVisceroid
-summary: Makes a UnitType behave as a small visceroid, or picks the UnitType that Tiberium deaths spawn.
+summary: Makes a vehicle behave like a small visceroid, or sets the vehicle that appears when Tiberium or gas kills something.
 ---

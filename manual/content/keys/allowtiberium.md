@@ -1,12 +1,10 @@
 ---
 key: AllowTiberium
-summary: Lets Tiberium take root on the tiles of a theater tile set.
-see_also: ["system:tiberium"]
+summary: Lets new Tiberium appear on the tiles of this set.
+section: theaters#ground
 when_omitted:
   kind: value
   value: "no"
 ---
 
-`AllowTiberium=yes` lets new Tiberium start on the set's tiles. With `no`, a cell showing one of the set's tiles refuses every new patch, however clear the cell is otherwise. That covers [spread](/systems/tiberium/#spread) from a neighboring cell and every seed listed under [Other sources of Tiberium](/systems/tiberium/#other-sources-of-tiberium). The value applies to every tile the set produces, including its lettered alternates.
-
-Tiberium that the map already places on such a tile stays, and it keeps growing. A cell with no valid tile, which the game draws as clear ground, accepts new Tiberium whatever the clear tile set says.
+Tiberium that is already on the map doesn't need this, and it also grows without it. New Tiberium only appears if the cell also meets the [other conditions for Tiberium](/systems/tiberium/#terrain).

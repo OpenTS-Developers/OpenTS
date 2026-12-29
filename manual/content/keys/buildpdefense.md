@@ -1,11 +1,11 @@
 ---
 key: BuildPDefense
-summary: Parsed power-hungry defense list for a computer base that the engine never uses.
+summary: Does nothing. The AI has no separate list of base defenses that need power.
 no_effect: true
-see_also: ["system:ai-base-building", BuildDefense, IsBaseDefense]
+see_also: ["system:ai-base-building", IsBaseDefense]
 when_omitted:
   kind: value
   value: ""
 ---
 
-A computer house picks every base defense the same way, whatever the defense's power drain. [The defense planner](/systems/ai-base-building/#base-defenses) chooses by the category values of the types the house's country [may own](/keys/owner/). A planned structure's drain matters only when the house decides whether to [insert a power plant ahead of it](/systems/ai-base-building/#power-and-money-interventions).
+To let the AI build a defense, set [`IsBaseDefense=yes`](/keys/isbasedefense/#scope-buildingtype) on it.

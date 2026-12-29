@@ -1,20 +1,14 @@
 ---
 key: SelfHealCap
-summary: The share of maximum strength at which self-healing stops.
-see_also: ["SelfHealingCap", "SelfHealStep", "SelfHealRate", "SelfHealing", "ConditionYellow", "system:repair"]
+summary: How far units and buildings can heal themselves, as a share of their full health, unless they have their own limit.
+section: repair#global-defaults
+see_also: ["SelfHealingCap", "SelfHealStep", "SelfHealRate", "SelfHealing", "ConditionYellow"]
 when_omitted:
   kind: value
   value: "-1"
-  note: Any value below zero leaves the ceiling on `ConditionYellow`, where it was before this key existed.
+  note: "With a negative number, [`ConditionYellow`](/keys/conditionyellow/) is used."
 ---
 
-```ini title="rules.ini"
-[General]
-SelfHealCap=75% ; example value
-```
+`100%` heals them completely, and `0` turns self-healing off for everything without a [`SelfHealingCap`](/keys/selfhealingcap/). With values in between, the last step can take their health a little above the limit.
 
-`SelfHealCap` sets how far an object can [heal itself](/systems/repair/#self-healing), as a share of its maximum strength. A higher value lets it heal further. A type that sets [`SelfHealingCap`](/keys/selfhealingcap/) uses that value instead.
-
-A tick heals only while the object's strength is at or below this share, so healing stops one step past it. `100%` heals an object to maximum strength, and no value heals past it. A percentage and a plain fraction are read the same way, so `75%` equals `.75`.
-
-[`ConditionYellow`](/keys/conditionyellow/) still decides when an object counts as damaged. A ceiling below it leaves a healed object in its damaged state, and a structure keeps its damage smoke. A ceiling above it heals the object out of that state partway up. [Self-healing](/systems/repair/#self-healing) describes what else stays damaged.
+Without `SelfHealCap`, a change to [`ConditionYellow`](/keys/conditionyellow/) also changes how far they heal.

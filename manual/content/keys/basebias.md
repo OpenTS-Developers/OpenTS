@@ -1,6 +1,6 @@
 ---
 key: BaseBias
-summary: Parsed multiplier that the engine never uses.
+summary: Does nothing. Units choose their targets by their target preferences.
 no_effect: true
 see_also: ["system:target-selection"]
 when_omitted:
@@ -8,4 +8,4 @@ when_omitted:
   value: "1"
 ---
 
-No part of target selection reads this value. No term in the [threat score](/systems/target-selection/#the-threat-score) measures a candidate against a base.
+You can set these [target preferences](/systems/target-selection/#target-preferences) for each unit.

@@ -11,8 +11,8 @@ const populated = INTERNAL_CATEGORIES
 	.filter((category) => category.pages.length > 0);
 ---
 
-<StarlightPage frontmatter={{ title: 'Engine internals', description: 'Source-level descriptions of OpenTS structures, subsystems, and compatibility boundaries.', tableOfContents: false }}>
-	<p class="ots-lede">Source-level descriptions of engine structures, subsystems, and compatibility boundaries.</p>
+<StarlightPage frontmatter={{ title: 'Engine internals', description: 'How the code of OpenTS works.', tableOfContents: false }}>
+	<p class="ots-lede">How the code of OpenTS works, for people who change it.</p>
 	{populated.map((category) => (
 		<section class="ots-hub-section">
 			<h2 id={category.id}>{category.title}</h2>

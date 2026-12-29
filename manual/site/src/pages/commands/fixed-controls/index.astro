@@ -9,12 +9,12 @@ import { allCommands, type FixedControl } from '../../../lib/commands';
 const records = allCommands().filter((record): record is FixedControl => record.kind === 'fixed');
 ---
 
-<StarlightPage frontmatter={{ title: 'Fixed controls', description: 'OpenTS controls with hardcoded keys that KEYBOARD.INI cannot rebind.', tableOfContents: false }}>
+<StarlightPage frontmatter={{ title: 'Fixed controls', description: 'Keys and mouse controls of OpenTS that can’t be changed in KEYBOARD.INI.', tableOfContents: false }}>
 	<Breadcrumb crumbs={[
 		{ label: UI.navigation.commands, href: '/commands/' },
 		{ label: UI.navigation.fixedControls },
 	]} />
-	<p class="ots-lede">Controls with hardcoded keys that <code>KEYBOARD.INI</code> cannot rebind.</p>
+	<p class="ots-lede">Keys and mouse controls that can’t be changed in <code>KEYBOARD.INI</code>.</p>
 	<CommandIndex
 		records={records}
 		noun="controls"

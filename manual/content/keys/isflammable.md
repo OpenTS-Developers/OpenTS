@@ -1,6 +1,6 @@
 ---
 key: IsFlammable
-summary: Parsed terrain flag that the engine never uses.
+summary: Does nothing. Whether a tree can burn depends on its Armor.
 no_effect: true
 see_also: [TreeFlammability, SpawnsTiberium]
 when_omitted:
@@ -8,4 +8,4 @@ when_omitted:
   value: "no"
 ---
 
-The flag neither makes a terrain object burn nor stops it burning. A terrain object can catch fire when its type has `Armor=wood` and does not set [`SpawnsTiberium=yes`](/keys/spawnstiberium/). [`TreeFlammability`](/keys/treeflammability/) covers the full conditions and how fire spreads between terrain objects.
+Trees with `Armor=wood`, which is the default, can normally [catch fire](/systems/destruction-and-debris/#burning-trees).

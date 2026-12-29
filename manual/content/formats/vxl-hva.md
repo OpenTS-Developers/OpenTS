@@ -1,7 +1,7 @@
 ---
 format_id: vxl-hva
 title: VXL and HVA models
-summary: Draws an object from a voxel model whose layers are placed by a companion motion file.
+summary: "The two files of a voxel model: the .VXL with its voxels, and the .HVA that places and animates its layers."
 kind: binary
 extensions:
   - .VXL
@@ -21,102 +21,180 @@ source_files:
   - code/motlib.cpp
 ---
 
-A voxel model is a `.VXL` and a `.HVA` under the same base name, loaded as a pair. The `.VXL` holds the model itself, divided into layers. The `.HVA` holds one transform per layer per frame, and those transforms place each layer. One pair is one piece of an object, so a turreted voxel vehicle draws from three pairs: body, turret and barrel.
+A voxel model consists of two files with the same name. The `.VXL` contains the voxels, divided into one or more layers. The `.HVA` contains the position and rotation of each layer in every frame. Models for units, buildings and projectiles need both.
 
-Both files are looked up like any other game file, so either can sit in a [MIX archive](/formats/mix/) or loose in the game directory.
+A vehicle can have [separate models for its turret and barrel](/systems/unit-artwork/), and so can a [building](/systems/building-turrets/). Each of them is another pair of files.
 
-## Which pairs a type loads
+All numbers are little-endian, and floats have 32 bits. Layers, records, frames and voxels are counted from `0`.
 
-A vehicle, aircraft, infantry, structure or projectile type marked [`Voxel=yes`](/keys/voxel/) loads its pairs when the rules are read. Each base name is built from the type's [Image ID](/keys/image/). The kind of type and its [`Turret`](/keys/turret/) setting decide which pieces are looked for; the files present do not. Every type that is not a vehicle therefore looks for a turret and a barrel, whether or not it could draw them.
+## VXL file
 
-| Base name | Looked for when |
+| Part | Size in bytes |
 | --- | --- |
-| `<Image ID>` | Always; this is the body |
-| `<Image ID>TUR` | The type is not a vehicle, or is a vehicle with `Turret=yes` |
-| `<Image ID>BARL` | The same condition as the turret |
-| `<Image ID>W` | The type is a vehicle without a turret whose rules section is named exactly `APC` |
+| [Header](#header) | 32 |
+| [Palettes](#palettes) | 770 × number of palettes |
+| [Layer headers](#layer-headers) | 28 × number of layers |
+| [Body](#body) | Body size from the header |
+| [Layer records](#layer-records) | 92 × number of records |
 
-A piece is loaded only when its `.VXL` exists. Once the `.VXL` exists, the `.HVA` is required: a piece whose `.HVA` is missing counts as a failed piece, as [When a set fails](#when-a-set-fails) describes.
+The parts follow each other without gaps.
 
-Other objects load voxel models by different rules:
+### Header
 
-- A vehicle drawn from shapes that has `Turret=yes` and whose shape file was found loads the `<Image ID>TUR` and `<Image ID>BARL` pairs. It draws only the barrel from them; its turret comes from its shapes. A piece that fails here affects nothing else.
-- A structure with [`TurretAnimIsVoxel=yes`](/keys/turretanimisvoxel/) or [`BarrelAnimIsVoxel=yes`](/keys/barrelanimisvoxel/) loads its voxel turret and barrel from a name derived from its turret animation, or from [`VoxelBarrelFile`](/keys/voxelbarrelfile/). `TurretAnimIsVoxel` and `VoxelBarrelFile` cover how the name is formed.
-- A voxel animation type loads `<Image ID>.VXL` alone, with no motion file. When it borrows a model through [`ShareSource`](/keys/sharesource/), it uses the body, turret or barrel pair of another type instead.
-- `DPOD.VXL` and `DPOD.HVA` are loaded once at startup under those fixed names. Nothing in the game draws them.
+| Offset | Type | Content |
+| --- | --- | --- |
+| 0 | 16 bytes | Name, not used by the game. Files made by Westwood have `Voxel Animation` here. |
+| 16 | Unsigned 32-bit | Number of palettes, normally `1` |
+| 20 | Signed 32-bit | Number of layers, 1 to 64 |
+| 24 | Signed 32-bit | Number of layer records, normally the same as the number of layers |
+| 28 | Signed 32-bit | Body size in bytes |
 
-:::danger[Ship a .VXL for every voxel animation type]
-If a voxel animation type that does not borrow a model through `ShareSource` has a missing or unreadable `.VXL`, the game crashes the first time the animation is drawn.
-:::
+### Palettes
 
-:::danger[Ship a complete .HVA with every voxel turret and barrel]
-Each piece below is loaded even when its `.VXL` has no `.HVA` beside it. The game then crashes the first time that piece is drawn.
+| Offset | Type | Content |
+| --- | --- | --- |
+| 0 | Unsigned byte | First remap color |
+| 1 | Unsigned byte | Last remap color |
+| 2 | 768 bytes | 256 colors, each with red, green and blue |
 
-- The `<Image ID>BARL` barrel of a vehicle drawn from shapes.
-- The voxel turret and barrel of a structure.
+The game skips the palettes, so they don't change [the colors of the model](#colors-and-lighting). But their number in the header has to be right, or everything after them is read from the wrong place.
 
-A structure's voxel turret or barrel `.HVA` that is present but ends early crashes the game the same way.
+### Layer headers
 
-On a vehicle drawn from shapes, a `<Image ID>TUR.HVA` or `<Image ID>BARL.HVA` that ends early crashes the game while the rules are read. This happens only when the matching `.VXL` loads.
+| Offset | Type | Content |
+| --- | --- | --- |
+| 0 | 16 bytes | Name of the layer, not used by the game |
+| 16 | Signed 32-bit | Number of the layer's first record, normally the number of the layer itself |
+| 20 | Signed 32-bit | Not used |
+| 24 | Unsigned byte | Not used |
+| 25 | 3 bytes | Padding |
 
-A vehicle drawn from shapes does not draw its `<Image ID>TUR` model, so a missing `<Image ID>TUR.HVA` has no effect there.
-:::
+A layer can have several records in the file, but the game only uses the first one.
 
-Voxel artwork is not stored in a save game. [Save games](/formats/save-games/) covers what a restored type loads in its place, and `ShareSource` covers what happens to a borrowed model.
+### Body
 
-## When a set fails
+The body contains three blocks for each layer: the start table, the end table and the voxel data. The [layer record](#layer-records) says where each block starts.
 
-A `Voxel=yes` type's set fails when any of these holds:
+Voxels are stored in columns from bottom to top. Both tables have one unsigned 32-bit number for every column, X size × Y size in total. The number for the column at `x`,`y` is entry number:
 
-- `<Image ID>.VXL` is missing.
-- A piece's `.VXL` is present but its `.HVA` is missing.
-- A `.VXL` or `.HVA` that is present cannot be read in full.
+```text
+entry = x + y × X size
+```
 
-When the set fails, the type keeps no body model and no turret or `W` model, whatever else loaded. A barrel model that loaded is kept. [`Voxel`](/keys/voxel/) covers how each kind of object is drawn without its body model.
+- The **start table** has the offset of the first byte of the column, counted from the start of the layer's voxel data.
+- The **end table** has the offset of the last byte of the column, counted from the same place. The game uses it to read columns backward, and for the shadow.
+- A column without any voxels has `0xFFFFFFFF` in both tables and no voxel data.
 
-:::danger[Keep every .VXL readable]
-A `.VXL` that is present but cannot be read in full, beside a `.HVA` that loads, crashes the game while the pair is loaded. This applies to the pieces of a `Voxel=yes` type and to a structure's voxel turret and barrel.
-:::
+A column consists of one or more runs:
 
-## What the model file holds
-
-The loader reads a `.VXL` in this order:
-
-- a header, holding an internal name, the number of palettes, the number of layers, the number of layer info records and the size of the voxel body;
-- one palette per the header's count, each a pair of remap bounds followed by a red, a green and a blue byte for each of 256 colors;
-- one header per layer, holding a name and the index of the first info record belonging to that layer;
-- the voxel body, run length encoded down each column, with a color index and a normal index for every voxel in a run;
-- one record per layer info, holding the offsets within the body of its two span tables and of its voxel data, the scale the layer was built at, a placement transform, two opposite corners of its bounding box, its X, Y and Z sizes in voxels, and which normal table its voxels index.
-
-A layer names its first info record, and the format lets it own several that follow, so the layer count and the info count need not agree. The game uses only each layer's first info record.
-
-Several parts of the file do not affect how the model is drawn:
-
-- The palettes are skipped. Every model is drawn with the colors from `VOXELS.VPL`, which the game reads at startup. The palette count must still be correct, because it sets how far the loader skips to reach the layer headers.
-- The internal names in the header and in each layer header are not read. Files are found by filename, and each model layer is matched to the motion layer in the same position.
-- The placement transform is not used. A layer's position comes entirely from the motion file.
-
-The normal table selector of a layer takes these values:
-
-| Selector | Effect |
+| Bytes | Content |
 | --- | --- |
-| `0` | The layer has no usable normals and is drawn without lighting. |
-| `1` to `4` | The layer is lit. On the first layer, the value also selects which of the engine's four normal tables shades the whole model. |
+| 1 | Number of empty voxels to skip |
+| 1 | Number of voxels that follow, can be `0` |
+| 2 for each voxel | Color, then normal. With [normal table](#colors-and-lighting) `0`, there is only the color, so 1 byte for each voxel |
+| 1 | Number of voxels again, for reading backward |
 
-Give every lit layer the same selector as the first layer, because all of them are shaded from the first layer's table. If the first layer's selector is `0`, the model's other lit layers are shaded with the lighting left from the voxel model drawn before it.
+The skipped and the stored voxels of all runs have to add up to the Z size of the layer. If there are empty voxels at the top, end the column with a run that skips them and has 0 voxels. If the sum is wrong, the game reads on in other memory.
 
-Keep the first layer's selector at 4 or below. The game does not check it, and a larger value reads past the end of the engine's normal tables whenever the model is drawn.
+This example in hexadecimal is a column in a layer with a Z size of 10. It has 3 empty voxels, 2 voxels with color 17 (`11`) and normal 4, and 5 empty voxels above them:
 
-## What the motion file holds
+```text
+03 02  11 04  11 04  02     skip 3, 2 voxels, 2 again
+05 00  00                   skip 5, 0 voxels, 0 again
+```
 
-The loader reads a `.HVA` as a header holding an internal name, the number of frames and the number of layers. A table of layer names follows, sixteen bytes each and one per layer, and it is skipped. Then, frame by frame, one transform of twelve floating point values is read for each layer.
+If these 10 bytes start at offset 40 of the voxel data, the start table has `40` for this column, and the end table has `49`.
 
-Give the `.HVA` the same number of layers as its `.VXL`, in the same order. Layers are matched by position, and the game does not compare the two counts. A model layer beyond the motion file's count is placed with a transform meant for another layer, or with data from past the end of the file's transforms.
+### Layer records
 
-When a pair is loaded, the translation of every transform is multiplied by the scale recorded in the model's first layer. That brings the animation into the model's scale. Give every model at least one layer. For a model with none, the game reads the scale from memory outside the model, which can crash the game while the pair loads or scale the animation unpredictably.
+| Offset | Type | Content |
+| --- | --- | --- |
+| 0 | Signed 32-bit | Offset of the start table from the start of the body |
+| 4 | Signed 32-bit | Offset of the end table from the start of the body |
+| 8 | Signed 32-bit | Offset of the voxel data from the start of the body |
+| 12 | Float | [Scale for the `.HVA`](#hva-file), normally 1/12 (`0.083333`) |
+| 16 | 12 floats | Matrix, 3 rows of 4 numbers. Not used: the game takes the matrix from the `.HVA`. |
+| 64 | 3 floats | X, Y and Z of the lower corner of the layer's box |
+| 76 | 3 floats | X, Y and Z of the upper corner |
+| 88 | 3 unsigned bytes | X, Y and Z sizes in voxels, each 1 to 255 |
+| 91 | Unsigned byte | [Normal table](#colors-and-lighting), `0` to `4` |
 
-Frames are taken modulo the frame count, so an animation that runs past its last frame starts again at the first. A file that declares no frames still loads, and the game crashes the first time the model is drawn.
+The box sets how large the layer is drawn: its voxels are stretched to fill it. X points to the front of the model, Y to the left and Z up. A unit of the box is about 8 leptons. For a vehicle or aircraft, the point 0,0,0 is the center of the unit at the bottom, and a turret turns around it.
 
-:::danger[Do not ship an empty model or motion file]
-An empty `.VXL` or `.HVA` is loaded with unpredictable layer, layer info and frame counts. If a count is too large to allocate, the game crashes while it loads the file. Otherwise the load usually fails at the first read past the end of the file. An empty file can also load as a model with no layers or a motion file with no frames, with the crashes described above.
-:::
+## Colors and lighting
+
+The color of a voxel is a number in the palette that the game uses for the model. For units, this is the unit palette of the theater, with the remap colors in 16 to 31. Before that, the game looks up a brighter or darker color for each lit voxel in `VOXELS.VPL`.
+
+The normal of a voxel is the direction that its surface faces, as a number in one of four tables. They are in `code/voxlib.cpp`, as `VoxelNormals1` to `VoxelNormals4`:
+
+| Normal table | Normals |
+| --- | --- |
+| `0` | None. The layer isn't lit and shows the plain colors of its voxels. |
+| `1` | 0 to 15 |
+| `2` | 0 to 35 |
+| `3` | 0 to 63 |
+| `4` | 0 to 244 |
+
+With all four tables, the normals 253 to 255 always have medium brightness, regardless of the light. Don't use the numbers between the end of the table and 253: their brightness depends on what the game has drawn before.
+
+**Use the same normal table for all layers.** The game lights the whole model with the table of the first layer. If that is `0`, layers with another table are lit like some other model. If it is above `4`, the game reads other memory and can crash.
+
+## HVA file
+
+| Offset | Type | Content |
+| --- | --- | --- |
+| 0 | 16 bytes | Name, not used by the game |
+| 16 | Signed 32-bit | Number of frames, at least 1 |
+| 20 | Signed 32-bit | Number of layers |
+| 24 | 16 bytes for each layer | Names of the layers, not used by the game |
+| 24 + 16 × layers | 48 bytes for each matrix | One matrix for each layer in each frame |
+
+The matrices of frame 0 come first, one for each layer, then those of frame 1, and so on:
+
+```text
+offset = 24 + 16 × layers + 48 × (frame × layers + layer)
+```
+
+A matrix has 12 floats: 3 rows of 4 numbers, one row after the other. The first three numbers of each row are the rotation. The fourth one is the position on X in the first row, on Y in the second and on Z in the third. This matrix places the box of its layer without rotating it:
+
+```text
+1  0  0  X
+0  1  0  Y
+0  0  1  Z
+```
+
+The game multiplies the position by the scale of the first layer in the `.VXL`. With a scale of 1/12, a position of `12` moves the layer by one unit of the box. The rotation isn't scaled.
+
+The matrices are in the same order as the layers in the `.VXL`. The names of the layers aren't compared. The `.HVA` needs at least as many layers as the `.VXL`, or the remaining layers are drawn in a wrong or random place.
+
+After the last frame, the animation starts again with the first one. Only vehicles play it: all other models always show frame 0.
+
+## Limits
+
+- A model can have up to 64 layers. The game doesn't check this and can crash with more.
+- A model shouldn't be larger than 248 × 248 pixels on the screen, from any direction. Larger ones aren't drawn correctly.
+- If a vehicle has a voxel turret or barrel, everything more than 80 pixels away from its center is cut off, to the left and right as well as above and below.
+- The body of a vehicle can have up to 32 frames. With more, the vehicle can be drawn in the wrong direction.
+
+## Wrong files
+
+The game checks whether a file ends too early, but not whether its content is right. If one file of a pair is missing or too short and the other is fine, the result depends on what the model is used for:
+
+| Wrong file | Vehicle or aircraft with [`Voxel=yes`](/keys/voxel/) | Voxel turret or barrel of a building | Voxel barrel of an SHP vehicle |
+| --- | --- | --- | --- |
+| `.VXL` missing | Invisible, or drawn without its turret or barrel | Turret or barrel isn't drawn, see below | Barrel isn't drawn |
+| `.HVA` missing | Invisible | Crash when it is drawn | Crash when it is drawn |
+| `.HVA` too short | Invisible | Crash when it is drawn | Crash while loading |
+| `.VXL` too short | Crash while loading | Crash while loading | Barrel isn't drawn |
+
+A vehicle is also completely invisible if the wrong `.HVA` belongs to its turret or barrel.
+
+If a building has [`BarrelAnimIsVoxel=yes`](/keys/barrelanimisvoxel/) without [`TurretAnimIsVoxel=yes`](/keys/turretanimisvoxel/), a missing `.VXL` crashes the game when the barrel is drawn.
+
+A projectile with `Voxel=yes` crashes the game as soon as it is drawn if one of its files is missing or its `.HVA` is too short. If its `.VXL` is too short, the game already crashes while loading.
+
+Other mistakes to avoid:
+
+- An `.HVA` with 0 frames crashes the game when the model is drawn.
+- A `.VXL` without layers makes the game read other memory, which can crash it.
+- If a file is empty or ends within its header, the numbers of layers and frames are random. The game can crash while loading it, or the model is invisible.

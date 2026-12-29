@@ -14,8 +14,8 @@ const populatedCategories = GUIDE_CATEGORIES.map((category) => ({
 })).filter((category) => category.entries.length > 0);
 ---
 
-<StarlightPage frontmatter={{ title: 'Guides', description: 'Procedures and failure cases for OpenTS and Tiberian Sun modding tasks.', tableOfContents: false }}>
-	<p class="ots-lede">Procedures and failure cases for common modding tasks.</p>
+<StarlightPage frontmatter={{ title: 'Guides', description: 'Step-by-step instructions for modding OpenTS.', tableOfContents: false }}>
+	<p class="ots-lede">Step-by-step instructions for modding.</p>
 	{populatedCategories.length > 0 ? populatedCategories.map((category) => (
 		<section class="ots-hub-section">
 			<h2 id={category.id}>{category.title}</h2>
@@ -30,5 +30,5 @@ const populatedCategories = GUIDE_CATEGORIES.map((category) => ({
 				))}
 			</CardGrid></div>
 		</section>
-	)) : <p>The manual contains no guides yet.</p>}
+	)) : <p>There are no guides yet.</p>}
 </StarlightPage>

@@ -7,8 +7,8 @@ import { allCommands, type RegisteredCommand } from '../../lib/commands';
 const records = allCommands().filter((record): record is RegisteredCommand => record.kind === 'registered');
 ---
 
-<StarlightPage frontmatter={{ title: 'Commands', description: 'Hotkey commands accepted by OpenTS and bound through KEYBOARD.INI.', tableOfContents: false }}>
-	<p class="ots-lede">Hotkey commands bound through <code>KEYBOARD.INI</code>.</p>
+<StarlightPage frontmatter={{ title: 'Commands', description: 'The hotkeys of OpenTS, which can be changed in KEYBOARD.INI.', tableOfContents: false }}>
+	<p class="ots-lede">The hotkeys that players can change, which are saved in <code>KEYBOARD.INI</code>.</p>
 	<CommandIndex
 		records={records}
 		audiences={['player', 'debug']}

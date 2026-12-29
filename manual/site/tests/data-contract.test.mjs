@@ -256,7 +256,7 @@ test('an unassigned duplicate reference route fails with both file names', () =>
 });
 
 test('Other INI references are file-first, ordered, and use selector labels', () => {
-	assert.deepEqual(OTHER_INI_FILES.map((file) => file.id), ['sun', 'campaigns', 'sounds', 'themes']);
+	assert.deepEqual(OTHER_INI_FILES.map((file) => file.id), ['sun', 'campaigns', 'sounds', 'themes', 'ion']);
 	const groups = referenceGroups(keys, 'other');
 	assert.ok(groups.length > 0);
 	/* File-first is the contract, so the groups are required to follow the order the

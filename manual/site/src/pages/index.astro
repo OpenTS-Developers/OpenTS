@@ -6,11 +6,11 @@ import { withBase } from '../lib/paths';
 
 const frontmatter = {
 	title: 'OpenTS Manual',
-	description: 'OpenTS setup, features, commands, formats, INI files, mapping, internals, and changes.',
+	description: 'The manual of OpenTS: INI settings, triggers, file formats, hotkeys, installation and changes.',
 	template: 'splash' as const,
 	tableOfContents: false,
 	hero: {
-		tagline: 'Setup, runtime behavior, configuration, mapping, and source-level internals.',
+		tagline: 'How to play, mod and map with OpenTS.',
 		actions: [
 			{ text: 'Using OpenTS', link: withBase('/using/'), icon: 'document' as const },
 			{ text: UI.navigation.allKeys, link: withBase('/reference/all/'), icon: 'magnifier' as const, variant: 'secondary' as const },
@@ -23,22 +23,22 @@ const frontmatter = {
 <StarlightPage frontmatter={frontmatter}>
 	<h2>{UI.navigation.bandModding}</h2>
 	<CardGrid>
-		<LinkCard title="Using OpenTS" href={withBase('/using/')} description="Developer-build setup, local data, configuration, and compatibility." />
-		<LinkCard title="Features & systems" href={withBase('/systems/')} description="Gameplay, interface, presentation, multiplayer, and runtime behavior." />
-		<LinkCard title={UI.navigation.reference} href={withBase('/reference/')} description="Settings grouped by file, section, and object type." />
-		<LinkCard title="Guides" href={withBase('/guides/')} description="Procedures and failure cases." />
-		<LinkCard title="Mapping" href={withBase('/mapping/')} description="Scenario sections, triggers, and AI team definitions." />
-		<LinkCard title="Commands" href={withBase('/commands/')} description="Player and debug commands with their hotkeys and fixed controls." />
-		<LinkCard title="Formats" href={withBase('/formats/')} description="File loading, registries, record layouts, and binary data." />
+		<LinkCard title="Using OpenTS" href={withBase('/using/')} description="Installing the game, its files and options, and moving a mod to OpenTS." />
+		<LinkCard title="Features & systems" href={withBase('/systems/')} description="How each part of the game works, with all settings that belong to it." />
+		<LinkCard title={UI.navigation.reference} href={withBase('/reference/')} description="All INI settings, sorted by file and section." />
+		<LinkCard title="Guides" href={withBase('/guides/')} description="Step-by-step instructions." />
+		<LinkCard title="Mapping" href={withBase('/mapping/')} description="The sections of a map, triggers, scripts and AI teams." />
+		<LinkCard title="Commands" href={withBase('/commands/')} description="Hotkeys and other controls." />
+		<LinkCard title="Formats" href={withBase('/formats/')} description="What each file contains, and how to add new units, sounds and other types." />
 	</CardGrid>
 
 	<h2>{UI.navigation.bandDevelopment}</h2>
 	<CardGrid>
-		<LinkCard title="Engine internals" href={withBase('/internals/')} description="Source-level architecture and subsystem behavior." />
+		<LinkCard title="Engine internals" href={withBase('/internals/')} description="How the code works." />
 	</CardGrid>
 
 	<CardGrid>
-		<LinkCard title="Changes" href={withBase('/changes/')} description="Versioned OpenTS behavior and compatibility changes." />
+		<LinkCard title="Changes" href={withBase('/changes/')} description="What is different in each version." />
 	</CardGrid>
 
 	{/* The one site-level statement about how the manual was produced. It is

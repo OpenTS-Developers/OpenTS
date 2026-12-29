@@ -40,10 +40,6 @@ Allies:
   "HouseClass::owners":
     verdict: distinct
     absorbs: ["HouseClass::None"]
-    note: >-
-      read from a house record in a campaign and, outside a campaign, from the
-      spawn house section of the house holding that start position; both feed
-      the same alliance state
 
 Armor:
   "ObjectTypeClass::Armor": {verdict: distinct}
@@ -79,9 +75,6 @@ Color:
   "TiberiumClass::Color": {verdict: distinct}
   "HouseClass::Scheme":
     verdict: distinct
-    note: >-
-      a per-scenario override of the house's color, read from the house's
-      own section in the map file
   "SessionClass::PrefColor": {verdict: distinct}
 
 Cost:
@@ -96,9 +89,6 @@ Crew:
   "RulesClass::Crew": {verdict: distinct}
   "SideClass::Crew":
     verdict: distinct
-    note: >-
-      a side names the survivor type for objects of houses acting as its
-      countries; a side that names none leaves the [General] type in force
 
 Damage:
   "AnimTypeClass::Damage": {verdict: distinct}
@@ -127,9 +117,6 @@ Disguise:
   "RulesClass::Disguise": {verdict: distinct}
   "SideClass::Disguise":
     verdict: distinct
-    note: >-
-      a side names the disguise type for objects of houses acting as its
-      countries; a side that names none leaves the [General] type in force
 
 Elasticity:
   "AnimTypeClass::Elasticity": {verdict: distinct}
@@ -141,9 +128,6 @@ Engineer:
   "RulesClass::Engineer": {verdict: distinct}
   "SideClass::Engineer":
     verdict: distinct
-    note: >-
-      a side names its own survivor engineer type; a side that names none
-      leaves the [General] type in force
 
 EngineerCaptureLevel:
   "RulesClass::EngineerCaptureLevel": {verdict: distinct}
@@ -175,11 +159,6 @@ Foundation:
   "BuildingTypeClass::Size":
     verdict: distinct
     absorbs: ["BuildingTypeClass::size"]
-    note: >-
-      read first from the Image= art entry, then from the building's own art
-      entry; the second read overrides only when it resolves to something
-      other than 1x1, so a 1x1 or an unrecognized value there cannot
-      replace the footprint the image entry gave
   "TerrainTypeClass::Foundation": {verdict: distinct}
 
 Group:
@@ -203,8 +182,6 @@ Image:
   "ObjectTypeClass::GraphicName": {verdict: distinct}
   "TiberiumClass::None":
     verdict: distinct
-    note: >-
-      on Tiberium definitions this integer selects the overlay variant
   "BuildingTypeClass::None": {verdict: distinct}
 
 IsBaseDefense:
@@ -238,7 +215,6 @@ MaxXYVel:
 MinDamage:
   "WarheadTypeClass::MinDamage":
     verdict: distinct
-    note: A negative value, not only the default, falls back to the value in the [CombatDamage] section.
   "RulesClass::MinDamage": {verdict: distinct}
 
 MinPlayers:
@@ -253,9 +229,6 @@ Name:
   "ScenarioClass::None": {verdict: distinct}
   "SessionClass::None":
     verdict: distinct
-    note: >-
-      the same [Basic] display name, read again when the multiplayer map list
-      is built
   "ThemeControl::None": {verdict: distinct}
 
 Normalized:
@@ -263,6 +236,22 @@ Normalized:
   "AnimTypeClass::IsNormalized": {verdict: distinct}
   "ParticleTypeClass::IsNormalized": {verdict: distinct}
   "VoxelAnimTypeClass::IsNormalized": {verdict: distinct}
+
+NumPlayers:
+  "MapSeedClass::NumPlayers":
+    verdict: distinct
+    absorbs: ["RandomMap::count"]
+
+Official:
+  "ScenarioClass::official":
+    verdict: distinct
+    absorbs: ["ScenarioClass::None"]
+  "SessionClass::None": {verdict: distinct}
+
+Player:
+  "ScenarioClass::house":
+    verdict: distinct
+    absorbs: ["ScenarioClass::None"]
 
 Power:
   "BuildingTypeClass::Power": {verdict: distinct}
@@ -285,8 +274,8 @@ ROT:
   "BulletTypeClass::ROT": {verdict: distinct}
 
 Rate:
-  "AnimTypeClass::delay": {verdict: distinct, note: "Read as frames per minute; -1, the read default, is treated as absent, positive values store TICKS_PER_MINUTE / value as the frame delay, and zero or below stores no delay."}
-  "MissionControlClass::Rate": {verdict: distinct, note: "AARate in the same section falls back to this value when absent or zero."}
+  "AnimTypeClass::delay": {verdict: distinct}
+  "MissionControlClass::Rate": {verdict: distinct}
 
 Report:
   "AnimTypeClass::Sound": {verdict: distinct}
@@ -299,6 +288,16 @@ ReloadRate:
 Scenario:
   "CampaignClass::ScenarioName": {verdict: distinct}
   "ThemeControl::Scenario": {verdict: distinct}
+
+ScreenHeight:
+  "OptionsClass::ScreenHeight":
+    verdict: distinct
+    absorbs: ["Startup::Options"]
+
+ScreenWidth:
+  "OptionsClass::ScreenWidth":
+    verdict: distinct
+    absorbs: ["Startup::Options"]
 
 Side:
   "HouseTypeClass::Side": {verdict: distinct}
@@ -313,9 +312,6 @@ Smoke:
   "RulesClass::Smoke1":
     verdict: distinct
     absorbs: ["RulesClass::Smoke2"]
-    note: >-
-      the engine reads this key twice into two internal slots; both receive
-      the same animation
 
 SpawnCount:
   "AnimTypeClass::SpawnCount": {verdict: distinct}
@@ -353,9 +349,6 @@ SurvivorDivisor:
   "RulesClass::SurvivorDivisor": {verdict: distinct}
   "SideClass::SurvivorDivisor":
     verdict: distinct
-    note: >-
-      a side stores its own divisor and falls back to the [General] one when
-      the stored value is negative; zero is stored and yields no survivors
 
 TechLevel:
   "TechnoTypeClass::Level": {verdict: distinct}
@@ -363,17 +356,11 @@ TechLevel:
   "RulesClass::MPBuildLevel": {verdict: distinct}
   "HouseClass::Control":
     verdict: distinct
-    note: >-
-      when the key is absent, the house's tech level defaults to the
-      scenario's own number
 
 Technician:
   "RulesClass::Technician": {verdict: distinct}
   "SideClass::Technician":
     verdict: distinct
-    note: >-
-      a side names the technician type for objects of houses acting as its
-      countries; a side that names none leaves the [General] type in force
 
 Theater:
   "ObjectTypeClass::IsTheater": {verdict: distinct}
@@ -381,9 +368,6 @@ Theater:
   "ScenarioClass::Theater":
     verdict: distinct
     absorbs: ["DisplayClass::Theater"]
-    note: >-
-      read twice from the same [Map] entry into the same scenario member, once
-      as the scenario is set up and once as the map is read
 
 Tiberium:
   "OverlayTypeClass::IsTiberium": {verdict: distinct}
@@ -446,9 +430,6 @@ Warhead:
 WaterBound:
   "BuildingTypeClass::Speed":
     verdict: distinct
-    note: >-
-      when the key is absent the building stays land-bound -- the effective
-      default is no
   "TerrainTypeClass::IsWaterBased": {verdict: distinct}
 
 Weeder:

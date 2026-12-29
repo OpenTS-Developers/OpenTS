@@ -1,4 +1,4 @@
 ---
 key: HunterSeeker
-summary: Marks a type as a hunter-seeker drone, or names the drone a side's hunter-seeker superweapon launches.
+summary: Makes a unit a hunter-seeker, or sets which hunter-seeker the superweapon launches for a side.
 ---

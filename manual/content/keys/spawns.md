@@ -1,4 +1,4 @@
 ---
 key: Spawns
-summary: The type spawned where thrown debris lands, and on a particle system a flag with no effect.
+summary: What debris or a meteor breaks into when it lands.
 ---

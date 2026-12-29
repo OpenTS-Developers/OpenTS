@@ -127,7 +127,3 @@ export function commandLabel(identifier: string): string {
 export function commandKindLabel(kind: CommandRecord['kind']): string {
 	return UI.commandKinds[kind];
 }
-
-export function commandAvailabilityLabel(availability: CommandAvailability): string {
-	return availability.builds.map((build) => build === 'release' ? 'Release' : 'Debug').join(' and ');
-}

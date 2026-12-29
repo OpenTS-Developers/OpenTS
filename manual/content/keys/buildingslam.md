@@ -1,17 +1,12 @@
 ---
 key: BuildingSlam
-summary: The sound played when the local player places a finished structure on the map.
+summary: The sound when the player places a finished building.
 see_also: [BuildingDrop, CrumbleSound, "system:production"]
 when_omitted:
   kind: value
   value: none
 ---
 
-```ini title="rules.ini"
-[AudioVisual]
-BuildingSlam=PLACE2 ; a sound ID registered in SOUND.INI
-```
+It also plays for walls and upgrades. Only the player who places the building hears it, at the same volume everywhere on the map.
 
-The sound plays once when the local player places a finished structure from the sidebar, a wall or firestorm wall section included. Structures placed by other players or by computer houses make no sound on this machine.
-
-The sound has no map position, so it plays at the same volume wherever the view is.
+When a vehicle deploys into a building, [`BuildingDrop`](/keys/buildingdrop/) plays instead.

@@ -6,21 +6,18 @@ import Feedback from '../../components/Feedback.astro';
 import ReferenceTable from '../../components/ReferenceTable.astro';
 import { UI } from '../../i18n/en.mjs';
 import { allKeys, applicabilitySummary, effectForKey, referenceFamily, summarizeWhenOmitted } from '../../lib/data';
+import { keySummaries } from '../../lib/key-summaries.mjs';
 import { sectionSelectorLabel } from '../../lib/section-selector.mjs';
 import { withBase } from '../../lib/paths';
 
 const prose = await getCollection('keyprose');
-const summaries = new Map<string, string>(
-	prose.flatMap((entry) => !entry.data.scope && entry.data.summary
-		? [[entry.data.key, entry.data.summary] as [string, string]]
-		: []),
-);
+const summaries = keySummaries(prose);
 const rows = [...allKeys().values()].map((record) => {
 	const families = [...new Set(record.scopes.map(referenceFamily))];
 	return {
 		key: record.key,
 		href: withBase(`/keys/${record.route_id}/`),
-		summary: summaries.get(record.key),
+		summary: summaries.forKey(record),
 		value: [...new Set(record.scopes.map((item) => item.value_type))].join(' / '),
 		whenOmitted: summarizeWhenOmitted(prose, record),
 		effect: effectForKey(prose, record),
@@ -37,12 +34,12 @@ const rows = [...allKeys().values()].map((record) => {
 });
 ---
 
-<StarlightPage frontmatter={{ title: 'All INI keys', description: 'Search OpenTS INI settings by key, description, value type, section, or file family.', tableOfContents: false }}>
+<StarlightPage frontmatter={{ title: 'All INI keys', description: 'A list of all INI settings of OpenTS, which you can filter by name, description, type, section or file.', tableOfContents: false }}>
 	<Breadcrumb crumbs={[
 		{ label: UI.navigation.reference, href: '/reference/' },
 		{ label: UI.navigation.allKeys },
 	]} />
-	<p class="ots-lede">Every accepted INI key, searchable by name, description, value type, section, and file family.</p>
+	<p class="ots-lede">All INI settings. You can filter them by name, description, type, section or file.</p>
 	<ReferenceTable rows={rows} facetLabel="Family" />
 	<Feedback title="All INI keys" path="/reference/all/" />
 </StarlightPage>

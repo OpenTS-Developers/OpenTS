@@ -1,16 +1,13 @@
 ---
 key: DropPodAngle
-summary: Drop-pod descent angle in radians, clamped to 22.5-67.5 degrees when rules load.
-see_also: [DropPodHeight, DropPodSpeed, "system:drop-pods"]
+summary: Angle at which drop pods fall, in radians.
+section: drop-pods#flight
+see_also: [DropPodHeight, DropPodSpeed]
+when_omitted:
+  kind: value
+  value: "1.178"
 ---
 
-`DropPodAngle` is the angle of a pod's fall above the horizontal, in radians. A larger angle gives a steeper, shorter fall that starts closer to the landing cell. A smaller angle gives a flatter, longer approach.
+45 degrees is `0.79` radians. Values outside the range from `0.393` (22.5 degrees) to `1.178` (67.5 degrees) are set to the nearest limit, so `45` gives the steepest fall.
 
-The angle also sets how far to the side the pod starts, as [Approach selection](/systems/drop-pods/#approach-selection) describes.
-
-The engine clamps the value to `pi/8` through `3*pi/8` radians (22.5 to 67.5 degrees) whenever it reads a `[General]` section. Leaving the key unset therefore gives a 67.5-degree fall.
-
-```ini title="rules.ini"
-[General]
-DropPodAngle=0.785398   ; 45 degrees
-```
+With a lower value, the pod starts further to the side and takes longer to land. It is also more likely to hit a hill or cliff on its way and land there too early.

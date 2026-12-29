@@ -29,13 +29,14 @@ export async function getStaticPaths() {
 const kind = requireRouteParam(Astro.params.kind, 'kind');
 const { format, removed } = Astro.props as { format?: CollectionEntry<'formats'>; removed?: TombstoneRecord };
 const TABLES: Record<string, { title: string; noun: string; blurb: string }> = {
-	actions: { title: 'Trigger actions', noun: 'actions', blurb: 'Actions executed after a trigger\'s events are satisfied.' },
-	events: { title: 'Trigger events', noun: 'events', blurb: 'Conditions observed by triggers.' },
-	missions: { title: 'Team script missions', noun: 'missions', blurb: 'Commands accepted by numbered team-script lines.' },
+	actions: { title: 'Trigger actions', noun: 'actions', blurb: 'What a trigger does when it fires.' },
+	events: { title: 'Trigger events', noun: 'events', blurb: 'What makes a trigger fire.' },
+	missions: { title: 'Team script missions', noun: 'missions', blurb: 'The steps that a script of a team can use.' },
 };
 const table = TABLES[kind];
 if (!table && !format && !removed) throw new Error(`Unknown Mapping route: ${kind}`);
 const triggerRows = table ? triggersByKind(kind) : [];
+const summaries = new Map(table ? (await getCollection('scripting')).map((entry) => [entry.data.id, entry.data.summary]) : []);
 ---
 
 {removed ? <TombstoneDetail record={removed} /> : format ? <FormatPage entry={format} /> : table && (
@@ -45,7 +46,7 @@ const triggerRows = table ? triggersByKind(kind) : [];
 			{ label: table.title },
 		]} />
 		<p class="ots-lede">{table.blurb}</p>
-		<ScriptingIndex rows={triggerRows.map((row) => ({ index: row.index, name: row.editor_name ?? row.id, summary: row.editor_description ?? '', parameters: row.parameters, href: withBase(`/mapping/${kind}/${row.route_id}/`) }))} noun={table.noun} />
+		<ScriptingIndex rows={triggerRows.map((row) => ({ index: row.index, name: row.editor_name ?? row.id, summary: summaries.get(row.id) ?? row.editor_description ?? '', parameters: row.parameters, href: withBase(`/mapping/${kind}/${row.route_id}/`) }))} noun={table.noun} />
 		<Feedback title={table.title} path={`/mapping/${kind}/`} />
 	</StarlightPage>
 )}

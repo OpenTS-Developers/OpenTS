@@ -180,19 +180,19 @@ def scaffold_key(identifier, scope=None):
     suffix = f"--{scope}" if scope else ""
     path = MANUAL / "content" / "keys" / f"{route}{suffix}.md"
     if scope:
-        # Reference tables read only unscoped summaries; a scoped overlay
-        # carries a label, which renders as its section heading.
+        # The label renders as the section heading of the scope.
         frontmatter = {
             "key": identifier,
             "scope": scope,
-            "label": f"TODO: Capitalized scope label for {identifier}",
+            "label": f"TODO: Name what {identifier} is set on, such as Animations",
+            "summary": f"TODO: Explain what {identifier} does there.",
         }
     else:
         frontmatter = {
             "key": identifier,
             "summary": f"TODO: Explain what {identifier} controls.",
         }
-    _write(path, frontmatter, f"TODO: Explain `{identifier}` with a practical example.")
+    _write(path, frontmatter, f"TODO: Write what only concerns `{identifier}`, or delete this line.")
 
 
 def scaffold_scripting(identifier):

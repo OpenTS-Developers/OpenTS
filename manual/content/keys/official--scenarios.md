@@ -1,12 +1,14 @@
 ---
 key: Official
 scope: scenarios
-label: When the value is read
+label: Start positions
+summary: With yes, starting positions after a gap in the numbers normally aren't used.
+section: starting-forces#starting-positions
 when_omitted:
   kind: value
   value: "no"
 ---
 
-The value applies only in a multiplayer or skirmish game. A campaign mission ignores it.
+A position after a gap is only used if its number is lower than the number of players, including the AI. If the map has the positions `0`, `1`, `2` and `5`, four players can't use `5`, and one of them starts on open ground.
 
-The value is read twice while the scenario loads, and both reads apply the [starting-point rule](/keys/official/#scope-scenarios-2). The first read settles which waypoint each house starts at as soon as the map's waypoints are read, before the map's objects. The second read comes when the starting units are placed, which is also when a house left without a waypoint is given open ground. Houses keep the positions they already hold, so the second read changes nothing on a map read from a file.
+This doesn't apply if a client lets somebody choose a position. Then all positions on the map can be used.

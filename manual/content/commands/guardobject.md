@@ -2,11 +2,10 @@
 command_id: GuardObject
 ---
 
-Orders the selected objects the player controls to guard where they stand. Each selected object follows the first of these rules that applies to it:
+The selected units stop and guard the place where they are. They switch to the [`Area Guard`](/systems/target-selection/#area-guard) mission, so they chase enemies that come near and return if they get too far away. Move them and press the hotkey again to guard another place.
 
-1. An object that cannot move is left alone. This covers most structures and any object an [EMP](/systems/emp-pulse/) has disabled.
-2. A [`Harvester`](/keys/harvester/) or [`Weeder`](/keys/weeder/) vehicle goes back to harvesting, unless it is unloading. An unloading one is left alone.
-3. An armed object enters area guard around the spot where it stands, so a vehicle or infantry unit on the move stops there. An aircraft on the ground with no ammunition is left alone.
-4. Any other object is left alone.
+Some units do something else:
 
-The command plays [`GuardSound`](/keys/guardsound/) whenever anything is selected, even when no selected object obeys.
+- **Harvesters**, including vein harvesters, go back to harvesting, for example after [Stop Object](/commands/stopobject/). While they unload, they ignore the hotkey.
+- **Other units without a `Primary` weapon** ignore it and continue what they are doing.
+- **Armed aircraft in the air** abandon their orders and normally fly back to a landing pad.

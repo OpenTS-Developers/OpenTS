@@ -1,10 +1,14 @@
 ---
 key: High
 scope: bullettype
-label: High-flying projectile
+label: Projectiles
+summary: Lets the projectile fly past walls and other overlays that stop low projectiles.
+section: projectile-flight#flying-over-walls
 when_omitted:
   kind: value
   value: "no"
 ---
 
-A [`High=yes`](/keys/high/#scope-overlaytype) overlay does not stop the projectile: it flies on through the overlay's cell instead of exploding there. The setting has no other effect. It does not raise the projectile's flight path or let it clear terrain, and it changes nothing about damage or targeting.
+The projectile doesn't fly any higher.
+
+With [`ROT=0`](/keys/rot/#scope-bullettype), it is still stopped by the third and 27th overlays in `[OverlayTypes]` (`GAWALL` and `NAWALL`). To get past them, it has to be more than about 1.5 height levels above the ground there.

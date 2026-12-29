@@ -1,20 +1,18 @@
 ---
 key: ImageLetter
 scope: theater
-label: Theater image letter
+label: Theaters
+summary: Second letter in the names of buildings and other artwork that differs between theaters.
+section: theaters#new-theaters
 see_also: [NewTheater, Theater]
 when_omitted:
   kind: context-dependent
-  note: "`T` for TEMPERATE and `A` for SNOW, which keep their original settings; none for any other theater, whose artwork is then never renamed."
+  note: "`T` for `TEMPERATE`, `A` for `SNOW`, and none for all others."
 ---
 
-`ImageLetter` is the letter that theater-named artwork carries as the second character of its file name. In a theater lettered `T`, `GACNST.SHP` loads as `GTCNST.SHP`; in a theater lettered `A`, it loads as `GACNST.SHP`. [`NewTheater`](/keys/newtheater/) says which artwork is renamed this way.
+With `D`, the building `GACNST` uses `GDCNST.SHP`. Every building and overlay with [`NewTheater=yes`](/keys/newtheater/) needs a file with the new letter, or it is invisible. To use the artwork of temperate or snow, set `T` or `A` instead. Without a letter, the names in `art.ini` are used unchanged.
 
-```ini title="rules.ini"
-[DESERT]
-ImageLetter=D   ; GACNST.SHP loads as GDCNST.SHP
-```
+The second letter is only replaced if it is the `ImageLetter` of any theater. This has two side effects:
 
-Only the first character of the value is read, and it is converted to upper case. An empty value keeps the letter the theater already has, so TEMPERATE and SNOW always keep one.
-
-The letters of all declared theaters also decide which names are renamed. A name is rewritten only when its second letter is already the image letter of some declared theater, ignoring case. Declaring a letter therefore also renames any theater-named artwork whose second letter matches it. Once a theater lettered `I` is declared, `CITY01` loads as `CTTY01` in a theater lettered `T`. Pick a letter that no unrelated artwork uses as its second character.
+- Choose a letter that isn't the second one in other names. With `I`, the building `CITY01` would also need new files.
+- If no theater has the letter `A`, for example because you removed `SNOW` from `[Theaters]`, `GACNST` is used in every theater.

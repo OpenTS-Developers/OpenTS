@@ -1,22 +1,18 @@
 ---
 key: Ammo
-summary: How many rounds an object carries or how many visitors a hospital or armory can admit.
-see_also: ["system:repair"]
+summary: How many shots a unit or building has, or how many infantry units a hospital can heal or an armory can promote.
+section: weapons#ammo
 when_omitted:
   kind: value
   value: "-1"
 ---
 
-An object starts with the specified number of rounds. A negative value gives it unlimited ammunition. With `Ammo=0`, it cannot fire.
+With `0`, a unit or building never fires.
 
-Most weapons spend one round per shot. Aircraft spend one round per [salvo](/keys/salvo/) and can finish their last salvo after the ammunition count reaches zero.
+**Buildings** with more than one round ignore the [`ROF`](/keys/rof/#scope-weapontype) of their weapon until the last one. They fire a shot nearly every frame and only have to reload after the last one.
 
-How an empty pool refills depends on the object:
+**Infantry** only reloads when it is out of ammo and its fear drops back to zero. With [`Fraidycat=yes`](/keys/fraidycat/), it panics when it fires the last round, and normally reloads 255 frames later. Other infantry usually has to take damage first. With [`Fearless=yes`](/keys/fearless/) or [`Doggie=yes`](/keys/doggie/), it never reloads.
 
-- A structure refills its whole pool as soon as it empties. Hospitals and armories are the exception described below.
-- A docked aircraft regains one round at a time at a [rearming building](/keys/unitreload/). See [reload intervals and target orders](/systems/repair/#unitreload-is-a-different-service).
-- A [`ManualReload=yes`](/keys/manualreload/) vehicle can refill its whole pool for free at a service depot.
-- A [`NoMovingFire=yes`](/keys/nomovingfire/) vehicle regains one shot at a time while it stands still.
-- An infantryman refills its whole pool when its fear wears off. A [`FraidyCat=yes`](/keys/fraidycat/) infantryman panics as it fires its last shot, so it recovers once it calms down. Other infantry stay empty until damage frightens them and they calm down again. A [`Fearless=yes`](/keys/fearless/) or [`Doggie=yes`](/keys/doggie/) infantryman never refills.
+**Aircraft** use one round for each [`Salvo`](/keys/salvo/), regardless of how many shots that has.
 
-For a [hospital](/keys/hospital/) or [armory](/keys/armory/), `Ammo` limits the number of [visits](/systems/repair/#hospitals-and-armories) per building. Each admission uses one visit. The building never regains spent visits. `Ammo=0` prevents entry. An omitted or negative value allows unlimited visits.
+**Hospitals and armories** ([`Hospital`](/keys/hospital/), [`Armory`](/keys/armory/)) use one round for each infantry unit that they heal or promote, and never reload. With `0`, nobody can enter.

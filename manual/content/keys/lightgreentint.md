@@ -1,23 +1,15 @@
 ---
 key: LightGreenTint
-summary: The green the glow of a structure adds to the cells it reaches.
+summary: Amount of green that the light of a building adds to the terrain.
+section: lighting#building-lights
 see_also: [LightRedTint, LightBlueTint, LightIntensity, LightVisibility]
 when_omitted:
   kind: value
   value: "1000"
 ---
 
-```ini title="rules.ini"
-[GRENLAMP] ; the stock green light post
-LightVisibility=4000
-LightIntensity=0.01
-LightRedTint=0.01
-LightGreenTint=1.5
-LightBlueTint=0.01
-```
+Set all three tints on every building with a light. The default of `1000` is so high that a missing `LightGreenTint` normally makes the light bright green and the ground patchy.
 
-The value is how much green the structure's light adds to the ground around it. At the structure's center, `LightGreenTint=1` adds as much green as a map at [`Green=1`](/keys/green/) already has. The addition falls off in a straight line to nothing at [`LightVisibility`](/keys/lightvisibility/), like [`LightIntensity`](/keys/lightintensity/). A negative value takes green out instead.
+`1` adds as much green as a map with [`Green=1`](/keys/green/) has. A negative value removes green.
 
-The balance between the three tints gives a light its color; [`LightRedTint`](/keys/lightredtint/) explains how they combine. Set all three tints on any structure with a light. [`LightIntensity`](/keys/lightintensity/) explains what the built-in `1000` does to the ground.
-
-A later rules file can wipe out a fractional value. If any later rules file, such as the expansion's rules or a map's own rules, contains the structure's section but not this key, the stored value loses its fraction. A `1.5` green drops to `1`, and a `0.01` green drops to `0`, which removes it from the light.
+This is a [resetting key](/formats/ini-syntax/#resetting-keys). Repeat it in every rules file or map that has the section of the building, or it loses its decimals: `.7` becomes `0`, and `1.5` becomes `1`.

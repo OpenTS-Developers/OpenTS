@@ -16,9 +16,11 @@ interface Props {
 	reference: EntityReference;
 	showBadges?: boolean;
 	showHistory?: boolean;
+	/** Headings of the parts of a key page by scope. */
+	scopeLabels?: Record<string, string>;
 }
 
-const { reference, showBadges = true, showHistory = true } = Astro.props;
+const { reference, showBadges = true, showHistory = true, scopeLabels = {} } = Astro.props;
 const events = lifecycleFor(await cachedCollection('changes'), reference);
 const introduction = introductionFor(events);
 const latestState = latestStateFor(events);
@@ -61,7 +63,7 @@ const statusBadge = latestState?.effect === 'removed'
 						</div>
 						<p>
 							<a href={withBase(`/changes/${event.change.id}/`)}>{event.change.data.title}</a>
-							{event.target.scope && <>{' — '}<code>{event.target.scope}</code></>}
+							{event.target.scope && scopeLabels[event.target.scope] && <>{' — '}{scopeLabels[event.target.scope]}</>}
 						</p>
 					</li>
 				);

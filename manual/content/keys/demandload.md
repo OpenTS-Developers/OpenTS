@@ -1,4 +1,4 @@
 ---
 key: DemandLoad
-summary: Loads a type's artwork when each scenario starts, from a loose file or any archive.
+summary: Allows artwork to be a loose file or in any archive, not only in a cached one.
 ---

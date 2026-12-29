@@ -1,6 +1,6 @@
 ---
 key: Pilot
-summary: Parsed InfantryType that the engine never uses.
+summary: Does nothing. You can leave it out.
 no_effect: true
 when_omitted:
   kind: value

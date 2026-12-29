@@ -1,7 +1,7 @@
 ---
 format_id: rules-registries
 title: Rules registration lists
-summary: Lists in the rules files that register each kind of rules type and assign countries to sides.
+summary: How to add units, buildings, weapons and other types to the lists in the rules files, such as [VehicleTypes].
 kind: registry
 files:
   - RULES.INI
@@ -31,6 +31,7 @@ registrations:
   - { section: Particles, id_from: value, entry_section: "<ParticleType ID>" }
   - { section: ParticleSystems, id_from: value, entry_section: "<ParticleSystemType ID>" }
   - { section: Tiberiums, id_from: value, entry_section: "<Tiberium ID>" }
+  - { section: Colors, id_from: key, value: "Hue, saturation, value" }
 source_files:
   - code/rules.cpp
   - code/armortype.cpp
@@ -38,85 +39,139 @@ source_files:
   - code/init.cpp
 ---
 
-Every registration section except `[Sides]` and `[ProductionCategories]` lists one ID per line, written as the value. The key only labels the line, but a repeated key drops the earlier line, as described below. The ID also names the section that defines the type:
+"ID from" says where the ID of the type is: after the `=` ("Value") or in front of it ("Key"). "Definition" is the section with its settings, or what else to enter. The sections of animations are in `art.ini`.
+
+## New types
+
+To add a unit, a weapon or another type, enter its ID in the list for its type, and add a section with this name:
 
 ```ini title="rules.ini"
-[InfantryTypes]
-0=MYINF
+[VehicleTypes]
+; after the original entries
+51=AMMOTRUCK        ; example vehicle
 
-[MYINF]
-Name=Example infantry
-Strength=100
+[AMMOTRUCK]
+Name=Ammo Truck
+; the other settings of the vehicle
 ```
 
-This registers an infantry type `MYINF` and reads its settings from `[MYINF]`.
+- An ID can have up to 24 characters.
+- The name of the section has to match the entry in the list exactly, including upper and lower case. Otherwise the type only has default settings.
+- The label in front of the `=` doesn't have to be a number, but it has to be different for each entry of the list. If two lines of the same list in one file have the same label, only the later one is used, and the other type is missing. The [debug log](/using/debug-logging/) notes this.
+- Projectiles have no list. It's enough to enter their ID in [`Projectile`](/keys/projectile/) of a weapon.
+- [`[Tiberiums]`](/systems/tiberium/#tiberium-types) can have at most four entries.
 
-Types are registered in the order their lines appear, and each rules file adds to the types that earlier files registered. The rules files are read in the order [Multiplayer rules](/formats/multiplayer-rules/#when-they-are-read) lists, and the scenario's own overrides come last.
+**Add new types at the end of a list.** The game numbers the types in the order of the list, starting with `0`. The labels don't change this order. Maps store many types by this number: overlays, and the buildings, vehicles, animations and weapons in trigger events, trigger actions and team missions. If you insert, remove or move an entry, existing maps can get a different type, and the game can crash if a number no longer exists.
 
-A line registers nothing in these cases:
+If you add a `[Weapons]` list to `rules.ini`, its weapons are numbered before all original ones, so check the weapon in [`Do Explosion At`](/mapping/actions/taction-do-explosion/) actions of existing maps.
 
-- Its value names an ID that is already registered, by an earlier line or an earlier file. The existing type keeps its place.
-- Its value is empty, `none` or `<none>`.
-- Another line later in the same section uses the same key. Only the later line's ID is registered, at the later line's place. This also applies when the section heading appears twice in one file.
+## Several files
 
-Keep each ID to 24 characters or fewer. A longer ID is stored cut to its first 24 characters, and its settings are read from the section named by that shortened ID. A later reference that spells out the full ID does not find the stored type and creates another one.
+All rules files and maps can have these lists, except `[Theaters]`. The types of each file are added after those of [the files before it](/formats/multiplayer-rules/#when-they-are-read).
 
-Registering an ID creates the type with the built-in defaults for its kind, and its section is read afterwards. An ID with no section of its own is still registered and keeps those defaults.
+- The labels only have to be different within one file: `1=REAPER` in `firestrm.ini` doesn't replace `1=MCV` from `rules.ini`.
+- A type that is already in the list doesn't move if a later file lists it again.
+- A later file can't take a type out of the list. Set [`TechLevel=-1`](/keys/techlevel/#scope-aircrafttype) for a unit that nobody should be able to build.
+- Countries that are only in `firestrm.ini` or a map [can't be chosen](/formats/multiplayer-rules/#what-they-cannot-do) before a game.
+- In a mission, `[Houses]` has to start with all countries of the rules in their original order, even if you add one. Otherwise the mission gets the wrong countries and can crash.
 
-`[Sides]` uses its keys. The key is the Side ID, and the value lists the countries on that side as HouseType IDs separated by commas. Each country must be registered by the same rules file or an earlier one. Write the list without spaces after the commas: a name that matches no registered country, including one with a leading space, is skipped, and that country does not join the side.
+## Unknown names
 
-A later file that lists an existing side replaces that side's country list, so repeat every country the side should keep. A country left out of the new list keeps the side it had.
+Most settings create a new type if they contain an unknown name. It only has default settings, so it usually has no picture or does no damage, and there is no error message. This happens when a name is misspelled or belongs to the wrong type, such as a vehicle where the setting needs infantry.
 
-`[Tiberiums]` registers at most four types, as [Tiberium types](/systems/tiberium/#tiberium-types) explains.
+Some settings ignore an unknown name instead, such as `Prerequisite`, `Owner`, `FreeUnit`, and everything that needs a sound, a movie or a color. An unknown armor type becomes `none`. See the table of [types](/formats/ini-syntax/#types-of-values).
+
+Projectiles and the weapons of units don't need an entry in a list. Enter every other type, even if another setting already uses it. Without an entry, some types work and others only have default settings, because the game doesn't read their section. This happens, for example, to a building that is only used in [`DeploysInto`](/keys/deploysinto/) of a vehicle, and to a weapon that is only used in [`AirburstWeapon`](/keys/airburstweapon/).
+
+## Sides
+
+In `[Sides]`, the ID of the side is in front of the `=`, and its countries come after it. This adds a country to the Mutant side:
+
+```ini title="rules.ini"
+[Houses]
+; after the original entries
+4=Forgotten         ; example country
+
+[Sides]
+Mutant=Special,Forgotten
+```
+
+- Don't write spaces around the commas, or the country isn't added.
+- Every country has to be in `[Houses]` of the same file or an earlier one. The debug log notes those that aren't.
+- A later file only has to list the new countries of a side. This doesn't change the side of the others.
+- A country that isn't listed here can choose its side with [`Side`](/keys/side/#scope-housetype) in its own section.
+- Add new sides at the end. The position of a side determines which [archives](/formats/mix/#side-archives) it uses, and [AI triggers](/mapping/ai-triggers/) store it as a number.
+
+A side can also have a section with its ID, for settings such as its [`Crew`](/keys/crew/#scope-side) and [`RegularPowerPlant`](/keys/regularpowerplant/).
+
+## Colors
+
+`[Colors]` contains the colors that settings of the type `ColorScheme` use:
+
+```ini title="rules.ini"
+[Colors]
+Gold=34,160,255     ; hue, saturation, value
+```
+
+The three numbers go from 0 to 255. A later file or a map can add colors, but not change one that already exists.
+
+Don't remove any of the original colors, and add new ones at the end. The game uses some of them by their position or name, such as the [colors of the players](/keys/color/#scope-multiplayer-settings), and can crash without them.
 
 ## Armor types
 
-`[ArmorTypes]` adds [armor classes](/reference/enums/armor/) after the built-in `none`, `wood`, `light`, `heavy` and `concrete`:
+`[ArmorTypes]` adds armor types to `none`, `wood`, `light`, `heavy` and `concrete`:
 
 ```ini title="rules.ini"
 [ArmorTypes]
-0=plate
+0=plate             ; example armor type
 
 [plate]
 BaseArmor=heavy
 
-[MYTANK] ; example UnitType
+[MMCH]              ; Titan
 Armor=plate
 ```
 
-The class's section can set [`BaseArmor`](/keys/basearmor/) and [`Modifier`](/keys/modifier/), which decide the damage it takes from warheads that do not mention it. [`ForceFire`](/keys/forcefire/#scope-armortype), [`PassiveAcquire`](/keys/passiveacquire/#scope-armortype) and [`Retaliate`](/keys/retaliate/#scope-armortype) there decide whether weapons with those warheads may target it. The built-in classes need no registration, and their sections accept the same keys.
+The [`Verses`](/keys/verses/) of all warheads have one value for each armor type, in the order of the list. New ones come after the five original ones, so in this example, the sixth value of `Verses` is for `plate`. If a warhead has no value for an armor type, [`BaseArmor`](/keys/basearmor/) or [`Modifier`](/keys/modifier/) determines the damage.
 
-Each class added takes the next place in every warhead's [`Verses`](/keys/verses/) list. [`Armor=`](/keys/armor/#scope-aircrafttype) finds a class only if the same rules file or an earlier one adds it; otherwise the type gets `none`.
+The section can also have [`ForceFire`](/keys/forcefire/#scope-armortype), [`PassiveAcquire`](/keys/passiveacquire/#scope-armortype) and [`Retaliate`](/keys/retaliate/#scope-armortype). The five original armor types can have a section with the same settings, and don't need an entry in the list.
 
-A map can add classes for its own scenario. Each scenario starts again from the classes the rules files add.
+A new armor type has to be listed in the same file as the [`Armor`](/keys/armor/#scope-aircrafttype) that uses it, or in an earlier one. Otherwise the unit or building gets `none`.
 
 ## Production categories
 
-`[ProductionCategories]` adds [production categories](/systems/production/#production-categories) after the built-in `Default`, `Naval` and `Defense`, one name per line, written as the value:
+`[ProductionCategories]` adds [production categories](/systems/production/#production-categories) to `Default`, `Naval` and `Defense`. They are only names and have no section. Units use them in [`ProductionCategory`](/keys/productioncategory/), and factories in [`FactoryCategories`](/keys/factorycategories/):
 
 ```ini title="rules.ini"
 [ProductionCategories]
-0=Hover
+0=Hover             ; example category
+
+[HVR]               ; Hover MLRS
+ProductionCategory=Hover
+
+[GAWEAP]            ; GDI war factory
+FactoryCategories=Default,Hover
 ```
 
-[`ProductionCategory=`](/keys/productioncategory/), [`FactoryCategories=`](/keys/factorycategories/) and [`AISharedQueues`](/keys/aisharedqueues/) can then name `Hover`. They find a category only if the same rules file or an earlier one adds it; a name added by a later file counts as unknown.
-
-A game has at most 16 categories, so the rules files and the map together can add 13. Spaces around a name are ignored, and names compare without regard to case. A line adds nothing when its name is already in the list, including a built-in name, or when the value is empty. A line is ignored and noted in the debug log when its name contains a comma or a colon, or would make a seventeenth category.
-
-A map can add categories for its own scenario. Each scenario starts again from the categories the rules files add.
+You can add up to 13 categories, in all rules files and the map together. Their names can't contain a comma or a colon. The settings that use a category have to be in the same file as its entry in the list, or in a later one.
 
 ## Theaters
 
-`[Theaters]` is read once, as the game starts, and only from `RULES.INI` and from `FIRESTRM.INI`. `FIRESTRM.INI` counts whenever it is installed, even when Firestorm is not enabled; [Game data](/using/game-data/) covers what makes it count as installed. A map, the language rules files and the multiplayer rules files cannot add a theater. Saves record each theater by its position in the list, so the list has to stay the same from one game to the next.
+Without a `[Theaters]` list, the game has the theaters `TEMPERATE` and `SNOW`. A list replaces them, so enter them too if you want to keep them:
 
-When neither file registers a theater, the game uses the two theaters Tiberian Sun shipped, `TEMPERATE` and `SNOW`, in that order. Unmodified rules files get this list. A `[Theaters]` list that registers at least one theater replaces those two completely: it may drop `SNOW`, reorder the pair, or replace both, so a list that means to keep them has to name them.
+```ini title="rules.ini"
+[Theaters]
+0=TEMPERATE
+1=SNOW
+2=DESERT            ; example theater
 
-A listed `TEMPERATE` or `SNOW` starts from that theater's original settings, and its section in the rules overrides them. Naming a theater again, later in the list or in `FIRESTRM.INI`, reuses the one already registered.
+[DESERT]
+Suffix=DES
+; the other settings of the theater
+```
 
-## Types named by other keys
+`TEMPERATE` and `SNOW` use their original settings and don't need a section. [Theaters](/systems/theaters/#new-theaters) explains what a new one needs.
 
-Projectiles have no registration section. A projectile is created the first time a key names it, usually a weapon's [`Projectile=`](/keys/projectile/). A projectile a weapon names reads its settings from the section matching its name, as for a registered type.
+The game only reads this list from `rules.ini` and `firestrm.ini`, and only when it starts. It uses `firestrm.ini` even when Firestorm isn't enabled.
 
-A weapon that `[Weapons]` does not list is created the same way, the first time one of these keys names it: [`Primary=`](/keys/primary/), [`Secondary=`](/keys/secondary/), [`Elite=`](/keys/elite/), [`WeaponType=`](/keys/weapontype/), [`DropPodWeapon=`](/keys/droppodweapon/) or [`AirburstWeapon=`](/keys/airburstweapon/).
-
-Register in `[Weapons]` any weapon that only a projectile's `AirburstWeapon=` names. Each rules file reads its weapon sections in one pass, and `AirburstWeapon=` is read after that pass. A weapon it creates therefore misses its section in that file, and keeps the built-in defaults unless a later rules file contains its section.
+Saved games store the theater by its position in the list. If the position changes, older saved games open with a different theater or none.

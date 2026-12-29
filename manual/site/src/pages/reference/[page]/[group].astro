@@ -47,14 +47,14 @@ const rows = referenceTableRows(group.rows, prose, {
 });
 ---
 
-<StarlightPage frontmatter={{ title, description: `${meta.title} INI settings grouped under ${title}. Section ${sectionLabel}.`, tableOfContents: false }}>
+<StarlightPage frontmatter={{ title, description: `${meta.title}: all settings in ${sectionLabel}.`, tableOfContents: false }}>
 	<Breadcrumb crumbs={[
 		{ label: UI.navigation.reference, href: '/reference/' },
 		{ label: meta.title, href: `/reference/${page}/` },
 		...(group.fileLabel ? [{ label: group.fileLabel, code: true }] : []),
 		{ label: breadcrumbLabel },
 	]} />
-	<p class="ots-lede">Settings read from <code>{sectionLabel}</code>.</p>
+	<p class="ots-lede">The settings in <code>{sectionLabel}</code>.</p>
 	{sameSection.map((other) => (
 		<p>See also <a href={withBase(`/reference/${page}/${other.slug}/`)}>{other.displayTitle}</a>.</p>
 	))}

@@ -1,7 +1,7 @@
 ---
 format_id: mix
 title: MIX archives
-summary: Stores named game files in CRC-indexed archive members.
+summary: Which MIX archives the game loads, which copy of a file it uses, and how an archive is built.
 kind: binary
 extensions:
   - .MIX
@@ -13,93 +13,231 @@ source_files:
   - code/init.cpp
 ---
 
-Once the game mounts a MIX archive, each of its members opens by name like a file on disk. A loose file with the same name takes precedence over the member, so a loose file can override archive content. The exception is a file the game reads only from cached archives, which [Caching](#caching) lists. Archive members are read-only; a file opened for writing is always a file on disk.
+Put new and changed files into one of these places:
 
-## Mounting and search order
+| File | Place |
+| --- | --- |
+| INI files, missions, voxels and sounds | One of the game's folders, or any archive |
+| Multiplayer maps (`.MPR`) | One of the game's folders |
+| Most `.SHP` files, palettes, fonts and the mouse cursor | `PCACHE.MIX` or an `ECACHE` archive |
+| Movies | An archive such as `MOVIES10.MIX`, or an `EXPAND` archive |
 
-The game searches archives in the order it mounted them. The first archive that holds a member of the requested name supplies it, so an archive mounted earlier overrides that name in every archive mounted after it. Names are matched without regard to case.
+For `EXPAND`, `ECACHE` and `MOVIES` archives, choose a name that isn't used yet. `EXPAND` and `ECACHE` need two digits: the game doesn't load `EXPAND1.MIX`.
 
-Startup mounts these archives in this order:
+If the game doesn't use your file, there is usually another copy that is [found first](#search-order), or the file is one of those that only work in [cached archives](#caching).
 
-| Order | Archive | Required | Cached |
+## Search order
+
+The game looks for a file in [its folders](/formats/opents-ini/#the-order-files-are-searched-for-in) first and then in the archives, in the order of this table. The first copy is used. File names aren't case-sensitive.
+
+| # | Archive | Required | Cached |
 | --- | --- | --- | --- |
 | 1 | `PATCH.MIX` | No | No |
 | 2 | `PCACHE.MIX` | No | Yes |
-| 3 | `EXPAND99.MIX` down to `EXPAND00.MIX` | No | No |
-| 4 | `ECACHE99.MIX` down to `ECACHE00.MIX` | No | Yes |
-| 5 | `TIBSUN.MIX` | No | No |
-| 6 | `CACHE.MIX` | Yes | Yes |
-| 7 | `LOCAL.MIX` | No | No |
-| 8 | `CONQUER.MIX` | Yes | Yes |
-| 9 | Every `MAPS*.MIX`, in alphabetical order | No | No |
-| 10 | `MULTI.MIX` | No | No |
-| 11 | `SOUNDS01.MIX` | Where the Firestorm expansion is installed | Yes, when audio is available |
-| 12 | `SOUNDS.MIX` | Yes | Yes, when audio is available |
-| 13 | `SCORES.MIX`, then `SCORES01.MIX` | No | No |
-| 14 | Every `MOVIES*.MIX`, in alphabetical order | No | No |
+| 3 | `EXPAND99.MIX` to `EXPAND00.MIX` | No | No |
+| 4 | `ECACHE99.MIX` to `ECACHE00.MIX` | No | Yes |
+| 5 | [Archives of the side](#side-archives), during a game | | |
+| 6 | `TIBSUN.MIX` | No | No |
+| 7 | `CACHE.MIX` | Yes | Yes |
+| 8 | `LOCAL.MIX` | No | No |
+| 9 | `CONQUER.MIX` | Yes | Yes |
+| 10 | All `MAPS*.MIX`, in alphabetical order | No | No |
+| 11 | `MULTI.MIX` | No | No |
+| 12 | `SOUNDS01.MIX` | If Firestorm is installed | Yes |
+| 13 | `SOUNDS.MIX` | Yes | Yes |
+| 14 | `SCORES.MIX`, then `SCORES01.MIX` | No | No |
+| 15 | All `MOVIES*.MIX`, in alphabetical order | No | No |
+| 16 | Archives of the [theater](#theater-archives), [EVA](#eva-archives) and the menu (`GMENU.MIX`) | | |
 
-`PATCH.MIX` and the `EXPAND` archives are mounted only as loose files, never as members of another archive.
+If a required archive is missing or can't be [cached](#caching), the game doesn't start. The sound archives aren't cached if there is no sound device or the game was started with [`-XQ`](/using/command-line/#quiet), but they still have to exist.
 
-If a required archive is missing or cannot be cached, the game stops during startup. An optional archive that is missing is skipped, and later lookups do not search it. A deployment can therefore keep the maps and the multiplayer content loose or in other archives.
+`PATCH.MIX` and all `EXPAND`, `MAPS` and `MOVIES` archives have to be in a folder. The others can also be inside another archive, as `CACHE.MIX` is in the original `TIBSUN.MIX`.
 
-A music track or movie whose file is not found in any archive or folder is skipped.
+:::danger
 
-### Theater, side and speech archives
+Don't put an archive into a cached one, such as `PCACHE.MIX` or an `ECACHE` archive. The game can crash when it loads the inner archive or reads a file from it.
 
-The theater and speech archives are searched after every startup archive. The side archives are searched after the patch and expansion archives, orders 1 to 4 in the table above, and before `TIBSUN.MIX` and every archive after it. A side's copy of a name therefore overrides the copy in the game's own archives and in the theater archives, while a copy in `PATCH.MIX`, `PCACHE.MIX` or an `EXPAND` or `ECACHE` archive overrides the side's.
+:::
 
-When a scenario or saved game uses a different theater from the one last loaded, the game drops the previous theater's archives and mounts the new theater's. These are `<Root>.MIX` and `<Suffix>.MIX`, both cached, then `<IsoRoot>.MIX`, not cached. [`Root`](/keys/root/), [`Suffix`](/keys/suffix/#scope-theater) and [`IsoRoot`](/keys/isoroot/) are set per theater.
+Some files don't follow this order:
 
-Each time a scenario or saved game loads, the game drops the previous side's archives and mounts those of the player's side. The two-digit side number `<nn>` is the side's position in the side list: `01` for the first side, `02` for the second. The archives are mounted in this order:
+- The files under [Caching](#caching) are only read from cached archives.
+- Movies, except `SIZZLE1.VQA`, are only read from archives, so the game ignores a loose copy. The archive has to be in a folder itself and can't be a cached one.
+- For sounds and music, the [type of the file](/systems/sound-effects/#audio-files) comes first: a `.WAV` in an archive is used before a loose `.AUD`.
+- Some files of the score screen and the map selection, such as `TEXT1.AUD` and `FULLFNT3.SHP`, are used from a cached archive before a loose copy.
+- `opents.ini` has to be a loose file.
 
-1. `E99SC<nn>.MIX` down to `E00SC<nn>.MIX`, cached, only while an expansion is enabled.
-2. `SIDEC<nn>.MIX`, cached. Required.
-3. `E99SNC<nn>.MIX` down to `E00SNC<nn>.MIX`, not cached, only while an expansion is enabled.
-4. `SIDENC<nn>.MIX`, not cached. Optional.
-5. In a campaign only, one CD archive, not cached. Optional.
+`firestrm.ini` has to be in a folder or in archives 1 to 4, or the game doesn't [offer Firestorm](/using/game-data/).
 
-When a match ends and the menus return, or a scenario or saved game started from the menus fails to load, the side's archives stay mounted but move behind every archive mounted so far. They stay there until the next scenario or saved game replaces them. An archive mounted later, such as `GMENU.MIX` when a menu opens, is searched after them.
-
-In a multiplayer game each player mounts the archives of their own side. Keep files that affect play, such as `RULES.INI` and `ART.INI`, out of the side archives of a multiplayer mod. Players whose side archives hold different copies play from different data and can go out of sync.
-
-For the CD archive, a campaign mission first tries `E<xx>SCD<nn>.MIX` while an expansion is enabled, where `<xx>` is the mission's [`RequiredAddOn`](/keys/requiredaddon-scenarios/) number: a Firestorm mission tries `E01SCD01.MIX` or `E01SCD02.MIX`. Without that archive it mounts `SIDECD<nn>.MIX`, so an installation that keeps the expansion's members in the base archive still plays the expansion's campaign.
-
-A campaign that finds neither CD archive still starts. The stock CD archives hold the score screen's picture and movie and the map selection's artwork, palettes and voice lines, so these must then come from another archive or folder:
-
-- A score picture or score movie that is not found is left out.
-- Map selection between missions cannot open without its artwork and palettes. The game reports "Unable to initiate Map Selection!" and replays the mission just won, unless that mission sets [`SkipMapSelect=yes`](/keys/skipmapselect/).
-
-If a required side archive is missing, the game mounts the first side's archives instead. If those are missing too, the scenario or saved game fails to load, and a scenario reports that it cannot be read.
-
-Speech archives follow the same pattern for the player's side, or in a campaign for the mission's [`SpeechSide`](/keys/speechside/): `E<xx>VOX<nn>.MIX` for each enabled expansion, then `SPEECH<nn>.MIX`, which is required. A missing `SPEECH<nn>.MIX` falls back to the first side's in the same way. None of the speech archives is cached.
+The game never writes into an archive.
 
 ## Caching
 
-A cached archive holds all of its member data in memory from the moment it is cached. An uncached archive stays on disk, and a member is read from it when opened. The tables and lists above say which archives the game caches. Every archive's index is read when the archive is mounted, whether or not it is cached.
+The game loads cached archives into memory completely. From all others, it reads a file from the disk when it needs it. Some files are only read from cached archives, among them:
 
-Whether an archive is cached decides how its members can be read:
+- `.SHP` files of infantry, vehicles, buildings, animations, overlays, smudges, trees and rocks
+- cameos, pips, shroud and fog, and the graphics of the sidebar
+- theater palettes and unit palettes, `SIDEBAR.PAL` and `CAMEO.PAL`
+- the mouse cursor, and the fonts of the game's own interface
 
-- Many files are read only from cached archives. They include the shapes of object and animation types that are not [demand-loaded](/keys/demandload/), the game fonts, the theater palettes and the mouse cursor. A loose copy of such a file, or a copy in an archive mounted without caching, is not found.
-- Any file the game opens by name can come from either kind of archive.
+To replace one of them, put it into `PCACHE.MIX` or an `ECACHE` archive. For animations, overlays and the main SHP of a building, [`DemandLoad=yes`](/keys/demandload/) allows a loose `.SHP` or one in any archive. For the buildup of a building, this is [`DemandLoadBuildup=yes`](/keys/demandloadbuildup/).
 
-To replace a file of the first kind, put the replacement in `PCACHE.MIX` or an `ECACHE` archive. Do not also put a copy in an uncached archive that the game searches earlier: `PATCH.MIX` for a file in `PCACHE.MIX`, or `PATCH.MIX` or any `EXPAND` archive for a file in an `ECACHE` archive. The game finds that uncached copy first and treats the file as missing. During a match, the uncached side archives, `E<xx>SNC<nn>.MIX`, `SIDENC<nn>.MIX` and the CD archive, are searched before `TIBSUN.MIX` and every archive after it, so a copy in one of them hides a cached copy in those archives in the same way.
+**An uncached archive can hide such a file.** If it comes first in the search order and also has the file, the game doesn't look any further and treats the file as missing. For example, a copy in an `EXPAND` archive hides the one in an `ECACHE` archive.
 
-An archive may carry a digest of its member data. The game checks it when caching the archive and leaves the archive uncached if the digest does not match.
+## Theater archives
+
+Each theater has three archives, named after its settings [`Root`](/keys/root/), [`Suffix`](/keys/suffix/#scope-theater) and [`IsoRoot`](/keys/isoroot/). They are searched in this order:
+
+| Archive | For `TEMPERATE` | Cached |
+| --- | --- | --- |
+| `<Root>.MIX` | `TEMPERAT.MIX` | Yes |
+| `<Suffix>.MIX` | `TEM.MIX` | Yes |
+| `<IsoRoot>.MIX` | `ISOTEMP.MIX` | No |
+
+They are searched after all archives from startup, and stay loaded until a map with another theater starts. If one is missing, the game continues without its files.
+
+## Side archives
+
+For each game, the archives of the player's side are loaded. `<nn>` is the position of the side in [`[Sides]`](/formats/rules-registries/#sides) with two digits, counted from `01`. They are searched in this order:
+
+| # | Archive | Loaded | Required | Cached |
+| --- | --- | --- | --- | --- |
+| 1 | `E99SC<nn>.MIX` to `E00SC<nn>.MIX` | With Firestorm enabled | No | Yes |
+| 2 | `SIDEC<nn>.MIX` | Always | Yes | Yes |
+| 3 | `E99SNC<nn>.MIX` to `E00SNC<nn>.MIX` | With Firestorm enabled | No | No |
+| 4 | `SIDENC<nn>.MIX` | Always | No | No |
+| 5 | `E<xx>SCD<nn>.MIX` | In missions with Firestorm enabled | No | No |
+| 6 | `SIDECD<nn>.MIX` | In missions, if number 5 isn't loaded | No | No |
+
+`<xx>` is the [`RequiredAddOn`](/keys/requiredaddon-scenarios/) of the mission with two digits, so `01` for Firestorm.
+
+If `SIDEC<nn>.MIX` is missing, the game uses the archives of the first side. If `SIDEC01.MIX` is missing too, the map or the saved game can't be loaded.
+
+After the game, these archives stay loaded until the next one, but are searched after all others that are loaded at that moment.
+
+:::danger
+
+Don't put files that change the game, such as `art.ini`, into side archives. In multiplayer, every player only loads the archives of their own side, so the game can go out of sync.
+
+:::
+
+## EVA archives
+
+EVA messages are in `E01VOX<nn>.MIX`, which is only loaded with Firestorm enabled, and `SPEECH<nn>.MIX`. They are searched in this order, after all archives from startup, and aren't cached.
+
+`<nn>` is the same number as for the [side archives](#side-archives). In missions, it is the number of the side in [`SpeechSide`](/keys/speechside/). If `SPEECH<nn>.MIX` is missing, the game uses the archives of the first side. If `SPEECH01.MIX` is missing too, the map or the saved game can't be loaded.
 
 ## File layout
 
-An archive starts with a header, then its index, then the member data:
+The rest of this page is for programs that read or write archives. All numbers are little-endian unless the text says otherwise.
 
-| Part | Contents |
+| Part | Size in bytes | Contents |
+| --- | --- | --- |
+| Flags | 4 | Optional |
+| Key | 80 | Only in encrypted archives |
+| Header | 6 | Number of files and size of the data |
+| Index | 12 for each file | Checksum of the name, offset and size |
+| Data | As in the header | The contents of the files |
+| Digest | 20 | Optional, SHA-1 of the data |
+
+The index doesn't contain the names of the files, only their checksums. To show names, a program needs a list of known ones.
+
+This archive has flags, a digest and one file, `HELLO.TXT` with the text `Hello`:
+
+```text
+00 00                flags: always 0
+01 00                flags: with digest
+01 00                header: 1 file
+05 00 00 00          header: 5 bytes of data
+E5 06 BA 51          index: checksum of HELLO.TXT
+00 00 00 00          index: offset 0
+05 00 00 00          index: size 5
+48 65 6C 6C 6F       data: Hello
+F7 FF 9E 8B 7B B2 E0 9B 70 93
+5A 5D 78 5E 0C C5 D9 D0 AB F0    digest
+```
+
+### Flags
+
+The flags are a 16-bit `0`, followed by a 16-bit field:
+
+| Bit | Value | Meaning |
+| --- | --- | --- |
+| 0 | `1` | A digest follows the data |
+| 1 | `2` | Header and index are encrypted |
+
+The game ignores the other bits. If the first 16 bits of the file aren't `0`, the archive has no flags and starts with the header. An empty archive must have flags, because its file count of `0` would otherwise be read as the start of the flags.
+
+### Header and index
+
+| Header field | Type | Contents |
+| --- | --- | --- |
+| Number of files | 16-bit signed integer | 0 to 32,767 |
+| Data size | 32-bit signed integer | Size of the data in bytes, without the digest |
+
+| Index field | Type | Contents |
+| --- | --- | --- |
+| Checksum | 32-bit signed integer | [Checksum](#name-checksum) of the file name |
+| Offset | 32-bit signed integer | Start of the file, counted from the start of the data |
+| Size | 32-bit signed integer | Size of the file in bytes |
+
+- Sort the index by checksum, treating the checksums as signed numbers, lowest first. The game uses a binary search and may not find a file that is out of order.
+- Every checksum must be unique. If two names have the same one, only one of the files can be found.
+- Every file must lie completely within the data. The files can be in any order there, with gaps between them.
+
+The data follows directly after the index, or after the last encrypted block. An archive never compresses or encrypts it. With `N` files, it starts at this offset:
+
+| Archive | Start of the data |
 | --- | --- |
-| Flags | Optional. Two zero bytes, then a 16-bit field: bit 0 set means a digest follows the data, bit 1 set means the header and index are encrypted. An archive that does not start with two zero bytes has neither. |
-| Header | The number of members, a 16-bit integer, then the size of the member data in bytes, a 32-bit integer. |
-| Index | One 12-byte entry per member: the checksum of the member's name, the member's offset from the start of the data, and its size in bytes, each a 32-bit integer. |
-| Data | The members' contents. Member data is never encrypted. |
-| Digest | Present only when flag bit 0 is set. A 20-byte SHA-1 digest of the data. |
+| Without flags | `6 + 12 × N` |
+| With flags, not encrypted | `10 + 12 × N` |
+| Encrypted | `84` + (`6 + 12 × N`, rounded up to a multiple of 8) |
 
-The checksum is computed from the member's name in upper case, without a path. Keep the index sorted by checksum in ascending order, compared as signed 32-bit integers. The game finds a member by binary search over the index, so an entry out of order may not be found. The order of the members in the data does not matter.
+The size of the archive is this offset plus the data size, plus 20 if it has a digest. The game ignores anything after that. The whole file must be smaller than 2 GiB.
 
-:::danger[Do not mount an empty or truncated archive]
-Keep every archive the game mounts at least as long as its header and index. If the file is shorter, for example an empty file, the missing member count, data size and index entries are taken from leftover memory. A negative member count crashes the game when it mounts the archive. Otherwise the archive joins the search with meaningless entries, and a request that matches one of them reads data from a wrong position.
-:::
+### Name checksum
+
+1. Take the bytes of the file name, with its extension and without a folder, and change `a` to `z` to upper case. The name can have at most 259 bytes.
+2. If the number of bytes isn't a multiple of 4, append one byte with the remainder of the division by 4. Then append the first byte of the incomplete group of four until the length is a multiple of 4.
+3. Calculate the CRC-32 that ZIP uses: reflected polynomial `0xEDB88320`, start value and final XOR `0xFFFFFFFF`.
+
+`RULES.INI` has 9 bytes, so the incomplete group is `I`, and the bytes `01 49 49` are appended. For testing:
+
+| Name | Checksum | As a signed number |
+| --- | --- | --- |
+| `RULES.INI` | `0xF025A96C` | `-265967252` |
+| `HELLO.TXT` | `0x51BA06E5` | `1371145957` |
+
+### Digest
+
+The digest is the SHA-1 of the data alone. From 512 MiB of data on, the game calculates a different value, so don't add one to such an archive. The game only checks it when it caches the archive. If it is wrong, the archive [isn't cached](#broken-archives).
+
+### Encryption
+
+Programs that write archives should not encrypt them, because the game doesn't need it. To read encrypted ones:
+
+1. Read the 80 bytes after the flags as two numbers of 40 bytes, little-endian.
+2. Raise each to the power 65537 modulo the public key.
+3. Take the lowest 39 bytes of each result, little-endian, and append the second 39 to the first. The first 56 bytes are the Blowfish key.
+4. Decrypt the header and the index together with Blowfish in ECB mode. They are padded to a multiple of 8 bytes, and the game doesn't check the padding.
+
+The number of files `N` is in the first two bytes of the result, so decrypt the first 8 bytes to find out the length: `6 + 12 × N`, rounded up to a multiple of 8.
+
+Encrypting needs the matching private key, which is in the source code of OpenTS.
+
+The public key is the same for all archives. In Base64 it is `AihRvNoIbTn85FZRYNZRcT+i6KpU+maCsEqr3Q5q+LDB5tH7Tz2qQ38V`. Decoded, these are the two bytes `02 28`, followed by the 40 bytes of the number, big-endian.
+
+## Broken archives
+
+The game doesn't check whether an archive is valid, so a program that writes archives has to:
+
+| Problem | Result |
+| --- | --- |
+| Empty file, or the file ends within the header or index | The game can crash or find files that aren't in the archive |
+| Negative number of files | The game crashes or reads wrong data |
+| Negative data size | The game can crash if the archive should be cached |
+| Data is missing at the end | An archive that should be cached isn't. In an uncached one, only the files in the missing part are affected |
+| Wrong or incomplete digest | An archive that should be cached isn't. For all others, it has no effect |
+| Offset or size outside of the data | In a cached archive, the game reads other memory and can crash. In an uncached one, it reads wrong data or less than the file should have |
+
+The game [doesn't start](#search-order) if it can't cache `CACHE.MIX` or `CONQUER.MIX`. The same normally applies to sound archives. Any other archive stays loaded, but works like an uncached one. The files that are [only read from cached archives](#caching) are then treated as missing, even if a later archive has them too.

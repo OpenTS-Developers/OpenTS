@@ -39,7 +39,7 @@ fixed_controls:
       - { file: code/mainloop.cpp, function: Keyboard_Process, expression: KN_M+KN_CTRL_BIT, guard: _DEBUG }
   - id: fixed:debug-force-win
     title: Force victory
-    description: Clears the local player's blockage flag and marks the player as victorious.
+    description: Wins the mission or match for the local player.
     audience: debug
     bindings: [Alt+W]
     context: In-game with Debug_Playtest enabled
@@ -48,7 +48,7 @@ fixed_controls:
       - { file: code/mainloop.cpp, function: Keyboard_Process, expression: KN_W+KN_ALT_BIT, guard: _DEBUG }
   - id: fixed:debug-special-dialog
     title: Debug special dialog
-    description: Opens nothing. Outside a normal session it requests a dialog that is not compiled and hangs the paused scenario; in a normal session it does nothing at all.
+    description: Freezes skirmish and multiplayer matches.
     audience: debug
     bindings: [/]
     context: In-game with Debug_Flag enabled
@@ -57,7 +57,7 @@ fixed_controls:
       - { file: code/mainloop.cpp, function: Keyboard_Process, expression: KN_SLASH, guard: _DEBUG }
   - id: fixed:debug-motion-capture
     title: Enable motion capture
-    description: Enables the debug motion-capture flag.
+    description: Has no effect.
     audience: debug
     bindings: [J]
     context: In-game with Debug_Flag enabled
@@ -66,7 +66,7 @@ fixed_controls:
       - { file: code/debug.cpp, function: Debug_Key, expression: KN_J, guard: _DEBUG }
   - id: fixed:debug-flash-interface
     title: Flash power and credits
-    description: Flashes the power and credit displays.
+    description: Flashes the power bar.
     audience: debug
     bindings: [I]
     context: In-game with Debug_Flag enabled
@@ -85,7 +85,7 @@ fixed_controls:
       - { file: code/debug.cpp, function: Debug_Key, expression: KN_B, guard: _DEBUG }
   - id: fixed:debug-map-bounds
     title: Toggle map bounds
-    description: Switches the playable map rectangle between its scenario value and the full map grid.
+    description: Changes the size of the playable map without showing more of it.
     audience: debug
     bindings: [Alt+Z]
     context: In-game with Debug_Flag enabled
@@ -103,7 +103,7 @@ fixed_controls:
       - { file: code/debug.cpp, function: Debug_Key, expression: KN_M, guard: _DEBUG }
   - id: fixed:debug-delete-object
     title: Delete selected object
-    description: Detaches and removes the first selected object; buildings use the sell-back path.
+    description: Removes the first selected object, and sells a building. Delete Waypoint needs another key first.
     audience: debug
     bindings: [Delete]
     context: In-game with Debug_Flag enabled
@@ -121,7 +121,7 @@ fixed_controls:
       - { file: code/debug.cpp, function: Debug_Key, expression: KN_DELETE+KN_SHIFT_BIT, guard: _DEBUG }
   - id: fixed:debug-clone-object
     title: Clone selected object type
-    description: Starts placement of a new object with the first selected object's type and owner.
+    description: Has no effect, because the copy can't be placed.
     audience: debug
     bindings: [Insert]
     context: In-game with Debug_Flag enabled
@@ -150,7 +150,7 @@ fixed_controls:
       - { file: code/debug.cpp, function: Debug_Key, expression: KN_F12, guard: _DEBUG }
   - id: fixed:debug-icon-overlay
     title: Toggle debug icon overlay
-    description: Toggles the debug icon overlay.
+    description: Has no effect.
     audience: debug
     bindings: [V, F3]
     context: In-game with Debug_Flag enabled
@@ -160,7 +160,7 @@ fixed_controls:
       - { file: code/debug.cpp, function: Debug_Key, expression: KN_F3, guard: _DEBUG }
   - id: fixed:debug-range-circles
     title: Draw sight and weapon ranges
-    description: Draws the selected TechnoType's sight and primary-weapon ranges once.
+    description: Has no effect.
     audience: debug
     bindings: [F7]
     context: In-game with Debug_Flag enabled and a Techno selected
@@ -169,8 +169,8 @@ fixed_controls:
       - { file: code/debug.cpp, function: Debug_Key, expression: KN_F7, guard: _DEBUG }
 
   - id: fixed:debug-map-editor-options
-    title: Map editor options
-    description: Opens the options menu from the debug map editor.
+    title: Options menu
+    description: Has no effect.
     audience: debug
     bindings: [Escape, Space]
     context: Debug map editor
@@ -180,7 +180,7 @@ fixed_controls:
       - { file: code/conquer.cpp, function: Map_Edit_Loop, expression: KN_SPACE, guard: _DEBUG }
   - id: fixed:debug-unshroud
     title: Toggle map shroud
-    description: Toggles full-map visibility in a single-player debug or playtest session.
+    description: Has no effect.
     audience: debug
     bindings: [F4]
     context: In-game with Debug_Flag or Debug_Playtest enabled
@@ -468,7 +468,7 @@ launch_options:
     title: Command-line help
     syntax: "-?"
     aliases: ["/?", "-h", "/h"]
-    description: Shows the original game's parameter summary and exits without starting the game.
+    description: Shows a list of options and exits.
     group: startup
     availability: *all
     sites:
@@ -479,7 +479,7 @@ launch_options:
   - id: launch:playtest
     title: Playtest mode
     syntax: PLAYTEST
-    description: Arms the debug keys, which any command-line argument already does.
+    description: Turns on the debug keys, as any other option does.
     group: debug-build
     availability: *debug
     sites:
@@ -487,7 +487,7 @@ launch_options:
   - id: launch:from-install
     title: Installer launch
     syntax: FROMINSTALL
-    description: Plays the `EVA.VQA` introduction movie before the startup movies, whatever `PlayIntro` says.
+    description: Plays the introduction movie `EVA.VQA` at the start, even with `PlayIntro=no`.
     group: startup
     availability: *all
     sites:
@@ -495,7 +495,7 @@ launch_options:
   - id: launch:check-map
     title: Map checking
     syntax: -CHECKMAP
-    description: Runs a map check every frame, which examines nothing and always passes.
+    description: Has no effect.
     group: debug-build
     availability: *debug
     sites:
@@ -503,7 +503,7 @@ launch_options:
   - id: launch:data-directory
     title: Game data directory
     syntax: -DATADIR=<path>
-    description: Reads the game's data from the directory named, and never writes there.
+    description: Uses the game files in this folder, and never writes there.
     group: files-display
     availability: *all
     sites:
@@ -511,7 +511,7 @@ launch_options:
   - id: launch:user-directory
     title: User data directory
     syntax: -USERDIR=<path>
-    description: Writes settings, saved games and the other files the game creates into the directory named, and creates the directory when it is missing.
+    description: Saves options, saved games and the other files of the player in this folder. The game creates it if it doesn't exist.
     group: files-display
     availability: *all
     sites:
@@ -519,7 +519,7 @@ launch_options:
   - id: launch:spawn
     title: Client launch
     syntax: -SPAWN
-    description: Plays the match `SPAWN.INI` describes in place of the startup movies and the menu, and exits when the match ends.
+    description: Starts the match, mission or save from `spawn.ini` without the menu. The game exits when it ends.
     group: multiplayer
     availability: *all
     sites:
@@ -527,7 +527,7 @@ launch_options:
   - id: launch:launch
     title: Launch request
     syntax: -LAUNCH=<file>
-    description: Plays the game or makes the map capture that the launch request file describes, in place of the startup movies and the menu, and exits when it ends.
+    description: Starts the game or makes the picture from a launch request, without the menu. The game exits when it ends.
     group: startup
     availability: *all
     sites:
@@ -551,7 +551,7 @@ launch_options:
   - id: launch:capture
     title: Map capture description
     syntax: -CAPTURE=<file>
-    description: Makes the map capture the file describes, then exits without having shown a window, a console or a dialog.
+    description: Makes a map capture with the settings in the file, then exits without having shown a window, a console or a dialog.
     group: map-capture
     availability: *all
     sites:
@@ -607,7 +607,7 @@ launch_options:
   - id: launch:exception-test
     title: Exception reporting test
     syntax: -EXCEPTIONTEST=<fault>
-    description: Raises the fault named on purpose, so that crash reporting can be checked without waiting for a real crash.
+    description: Makes the game crash, to test the crash reports.
     group: testing
     availability: *all
     sites:
@@ -615,7 +615,7 @@ launch_options:
   - id: launch:desync-test
     title: Out-of-sync test
     syntax: -DESYNCTEST=<frame>
-    description: Corrupts this machine's game checksum once, from the frame given, so that the out-of-sync report can be checked without waiting for a real divergence.
+    description: Makes a multiplayer match go out of sync, to test the reports.
     group: testing
     availability: *all
     sites:
@@ -623,7 +623,7 @@ launch_options:
   - id: launch:seed
     title: Random seed
     syntax: -SEED<number>
-    description: Seeds the random number generator for a campaign mission or skirmish started from the menu, so that it repeats the same random draws each time.
+    description: Uses the same random numbers each time in missions and skirmish games from the menu.
     group: debug-build
     availability: *debug
     sites:
@@ -631,7 +631,7 @@ launch_options:
   - id: launch:monochrome
     title: Monochrome debug display
     syntax: -XM
-    description: Enables the monochrome debug pages, which the monochrome debug key then switches on and off.
+    description: Turns on the monochrome pages for debugging. A debug key shows and hides them.
     group: debug-build
     availability: *debug
     sites:
@@ -639,7 +639,7 @@ launch_options:
   - id: launch:inert
     title: Inert weapons
     syntax: -XI
-    description: Makes weapons deal no damage, as `Inert=yes` does, in any game but a campaign mission.
+    description: Weapons do no damage, as with `Inert=yes`. Has no effect in missions.
     group: debug-build
     availability: *debug
     sites:
@@ -647,7 +647,7 @@ launch_options:
   - id: launch:speed-build
     title: Instant superweapon charge
     syntax: -XH
-    description: Makes a superweapon finish charging one frame after it starts.
+    description: Superweapons are ready one frame after they start charging, except with `ManualControl=yes`.
     group: debug-build
     availability: *debug
     sites:

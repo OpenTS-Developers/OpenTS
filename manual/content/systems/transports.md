@@ -1,96 +1,171 @@
 ---
 title: Transports
-summary: "How transports admit passengers, take them aboard, and let them out, and what happens to passengers when a transport is destroyed."
+summary: "How units get in and out of transports, what happens to them when the transport is lost, and how to set up carryalls and paratroopers."
 category: units-movement
 keys:
+  - Carryall
+  - ChuteSound
+  - EnterTransportSound
+  - IsVehicleTransport
+  - Landable
+  - LeaveTransportSound
+  - MaxPips
+  - Parachute
   - Passengers
+  - Pip
+  - PipScale
   - Size
   - SizeLimit
-  - IsVehicleTransport
-  - EnterTransportSound
-  - LeaveTransportSound
-  - PipScale
-  - Pip
-  - Loadable
-  - DeployTime
-  - CrewEscape
+  - Totable
 ---
 
-A vehicle or aircraft with a [`Passengers`](/keys/passengers/) budget above zero is a transport. A structure or infantry type that sets `Passengers` admits nobody. A player can order infantry and vehicles aboard a transport, but not aircraft.
+There are three ways to carry units:
+
+| To carry | Use |
+| --- | --- |
+| Infantry, or several vehicles | [A transport](/systems/transports/#setting-up-a-transport) with `Passengers` |
+| One vehicle by air | [A carryall](/systems/transports/#carryalls), an aircraft with `Carryall=yes` |
+| Infantry that lands by parachute | [An armed transport aircraft](/systems/transports/#parachutes) |
+
+## Setting up a transport
+
+Infantry can enter vehicles and aircraft that have room for passengers. Vehicle transports can also carry other vehicles:
 
 ```ini title="rules.ini"
-[MYAPC]                  ; a UnitType registered in [VehicleTypes]
-Passengers=5             ; hold space shared by every passenger aboard
-SizeLimit=2              ; the largest Size admitted to that hold
-IsVehicleTransport=yes   ; lets a vehicle board; infantry never needs it
-PipScale=Passengers      ; draws one pip per unit of space in the hold
+[SOMETRANSPORT]         ; UnitType or AircraftType
+Passengers=0            ; integer, room for passengers, set it above 0
+SizeLimit=1             ; integer, highest Size of a single passenger
+IsVehicleTransport=no   ; boolean, yes for vehicles as passengers, UnitTypes only
+Landable=no             ; boolean, yes: players can control the aircraft
+
+[SOMEPASSENGER]         ; InfantryType or UnitType
+Size=1                  ; integer, 0 or more, room that it takes
 ```
 
-## Being admitted
+The `Size` of all passengers together can't be higher than `Passengers`. By default, a vehicle takes as much room as one infantry unit. Give larger vehicles a higher `Size`, and raise the `SizeLimit` of the transport to match. A higher `Passengers` alone doesn't let larger units in.
 
-When a player points infantry or a vehicle at an allied transport, the result is the first of these that applies:
-
-1. The transport is moving, or it is on a team whose type does not set [`Loadable=yes`](/keys/loadable/). The passenger gets the cannot-enter cursor.
-2. The passenger is a vehicle and the transport does not set [`IsVehicleTransport=yes`](/keys/isvehicletransport/). No enter order is offered, and the cursor shows what it would over any other allied object.
-3. The passenger does not fit. Its [`Size`](/keys/size/) must be no larger than the transport's [`SizeLimit`](/keys/sizelimit/), and no larger than the space left in the hold. The space left is `Passengers` minus the `Size` of everyone already aboard. A passenger that fails either test gets the cannot-enter cursor.
-4. The transport is a vehicle standing on a water or shore cell. The passenger gets the cannot-enter cursor. An aircraft transport skips this test.
-5. Otherwise, the passenger can board.
-
-A soldier with [`Mechanic=yes`](/keys/mechanic/) or [`OmniHealer=yes`](/keys/omnihealer/), pointed at a damaged transport, offers to repair it. Hold force-move to board the transport instead.
-
-A vehicle with a repair weapon offers to repair a damaged vehicle transport even while force-move is held, so it cannot be ordered aboard one.
-
-A computer team loading onto its transport repeats the `IsVehicleTransport` and size tests.
-
-Two ways into a hold skip every test above:
-
-- A carryall lifting a vehicle takes it regardless of the transport keys. [`Totable`](/keys/totable/) decides what it can lift.
-- A reinforcement group that includes a transport is created with its passengers already aboard one transport. When the group has an aircraft transport, every member that is not an aircraft transport rides in it, vehicle transports included. Otherwise every member that is not a vehicle transport rides in one vehicle transport. Any other transport of the carrying kind stays outside, empty. The number and sizes of the passengers are not checked against `Passengers` or `SizeLimit`.
+Without [`Landable=yes`](/keys/landable/), players can't select the aircraft.
 
 ## Boarding
 
-An ordered passenger moves onto the cell the transport stands on and is tested again when it arrives. A vehicle repeats the `IsVehicleTransport` and size tests. An infantry passenger repeats the ally and size tests, and at a vehicle transport also the water-or-shore test.
+Infantry and vehicles can enter transports of their owner and of allies, if the alliance is mutual. They still belong to their owner. An aircraft has to be on the ground.
 
-A vehicle ordered onto a transport that another passenger is boarding moves to a free cell near the transport and waits there. When the transport is free, the vehicle repeats the admission tests above. A vehicle that passes drives onto the transport; one that fails stops where it is.
+```ini title="rules.ini"
+[SOMETRANSPORT]         ; UnitType or AircraftType
+EnterTransportSound=    ; VocType, for every passenger that enters
+```
 
-Several infantry can be sent to a transport that has room for only one of them. Only those that still fit when they arrive get in.
+The no-enter cursor appears if:
 
-A passenger that passes is taken off the map into the hold, and the transport plays its [`EnterTransportSound`](/keys/entertransportsound/). A passenger that is refused on arrival moves off the transport's cell and stands guard.
+- the passenger is too large, or there isn't enough room left
+- the transport is moving
+- the transport is a vehicle on water or on a beach
+- the transport is on a team, and its `TeamType` doesn't have [`Loadable=yes`](/keys/loadable/)
+
+Infantry can enter at the same time, but vehicles enter one after the other. If the transport is full before everyone is aboard, the others move away from it. If the transport moves in the meantime, units that haven't reached it yet can stop and need a new order.
+
+[Infantry that repairs vehicles](/systems/repair/#healing-targets) repairs a damaged transport instead of entering it. To let it enter, the player holds the force-move key (Alt).
 
 ## Unloading
 
-A vehicle transport unloads when it deploys, and an aircraft transport lands before it unloads. The [`Passengers`](/keys/passengers/) page gives when a vehicle can deploy and which bridge positions block it.
+To unload a transport, the player selects it and clicks it again, or presses the [Deploy Object](/commands/deployobject/) hotkey, which also works for several transports.
 
-Each time a passenger gets out onto the map, the transport plays its [`LeaveTransportSound`](/keys/leavetransportsound/).
+```ini title="rules.ini"
+[SOMETRANSPORT]         ; UnitType or AircraftType
+LeaveTransportSound=    ; VocType, for every passenger that gets out
+```
 
-A vehicle transport first turns its rear toward an open neighboring cell, usually one near its current rear. It does not always pick the nearest open cell. The cell directly ahead is never picked, the cell to the south only when it is almost directly behind, and some other cells only from some facings. If no open cell can be picked, the transport does not unload.
+The passengers get out one at a time. The last one that entered gets out first.
 
-An open cell is one that infantry could walk into, with room for another soldier and no structure, vehicle, other fixed obstacle or enemy in it.
+**Vehicles** turn their rear to a free cell next to them and unload there. If a passenger can't enter any of the cells around the transport, it stays aboard, and so do the remaining ones. The game can overlook a free cell, so turn the transport in another direction if it doesn't unload. A vehicle can't unload its passengers on, under or right next to a bridge, or near a tunnel entrance. On water next to land, clicking the transport normally doesn't unload infantry, but the hotkey does.
 
-Passengers then leave one at a time. Each passenger tries the eight neighboring cells in turn, starting behind the transport, and takes the first cell it could drive or walk into whose next cell in the same direction it could also enter. It is placed in the neighboring cell and then moves on into the next one, which leaves the neighboring cell free for the passenger after it. If no neighboring cell has an open cell beyond it, the passenger takes the first neighboring cell it could enter and stays there. Cells under a bridge are never taken. Infantry take one of the spots that let several soldiers share a cell; a vehicle is placed at the center of its cell.
+**Aircraft** land first. They can't unload on a building, such as a helipad, or anywhere the passengers can't stand. If there is no free cell around the aircraft, it waits until there is one.
 
-If the transport is on a team, each passenger that gets out joins that team.
+A transport that is disabled by an EMP can't unload.
 
-If a passenger finds no cell, it goes back aboard and the transport stops unloading. Everyone still aboard stays there.
+## Losing a transport
 
-## Losing the transport
+What happens to the passengers depends on how the transport is lost:
 
-When a vehicle transport is destroyed, each passenger gets out onto the transport's cell if it could enter that cell. A vehicle passenger that already got out and is driving off the cell does not block the passengers after it. Passengers that cannot enter the cell are killed with the transport, so a transport destroyed over water kills every passenger that cannot enter water.
+- **Vehicle destroyed:** the passengers usually get out unharmed. They die if they can't stand in the cell of the transport, such as infantry on water, or if there is no room for them there. They also die if the transport leaves a [wreck](/systems/destruction-and-debris/#vehicle-wrecks), or is destroyed by a [laser fence](/systems/walls-and-gates/#laser-fences), a [firestorm wall](/systems/laser-fences/), a collapsing bridge or the [Self destruct](/mapping/missions/tmission-self-destruct/) mission of a team.
+- **Aircraft destroyed:** all passengers die, in the air and on the ground. A carryall also loses its vehicle, with everyone inside.
+- **Sold on a service depot:** the passengers are lost, and the refund is only for the transport. Unload it first.
+- **Stolen by a [vehicle thief](/systems/capture/):** the passengers stay aboard and still belong to their old owner, even when the new owner unloads them.
 
-A passenger that gets out faces the way the transport faced and scatters. A computer player's passenger then joins the transport's team, or hunts if the transport was on no team.
+## Passenger pips
 
-Every passenger is killed when the killing damage was forced or the vehicle fell from a height. Forced damage ignores armor and [`Immune=yes`](/keys/immune/). [Destruction and debris](/systems/destruction-and-debris/#a-vehicle) gives the full order of what a destroyed vehicle does.
+A selected transport can show its passengers as pips:
 
-An aircraft transport's passengers always die with it.
+```ini title="rules.ini"
+[SOMETRANSPORT]         ; UnitType or AircraftType
+PipScale=none           ; PipScaleType, set it to Passengers
+MaxPips=                ; integer, default: Passengers, but at most 5
 
-Each passenger killed with a vehicle transport, or with an aircraft transport shot down in the air, counts as a kill for the attacker and can earn it [experience](/systems/veterancy/#earning-experience).
+[SOMEINFANTRY]          ; InfantryType
+Pip=green               ; empty, green, yellow, white, red or blue
+```
 
-A vehicle whose artwork sets [`DeathFrames`](/keys/deathframes/) becomes a wreck when it is destroyed, and releases no passengers. Passengers still aboard when the wreck is removed are removed with it.
+Each passenger fills as many pips as its [`Size`](/keys/size/#scope-aircrafttype), but at least one. Infantry has the color of its `Pip`, vehicles are always green, and free room is empty.
 
-Any vehicle with `Passengers` above zero produces no escaping crew when it is destroyed, whether or not it carries anyone. [`CrewEscape`](/keys/crewescape/) covers that exclusion. A transport taken by a vehicle thief still [releases the thief](/systems/capture/#stealing-a-vehicle).
+The last passenger that entered comes first. If `MaxPips` is lower than `Passengers`, the passengers that entered first may not be shown.
 
-## Showing the hold
+## AI and reinforcements
 
-A transport's pip row shows the hold: one pip for each unit of space. An infantry passenger's pips take the color its [`Pip`](/keys/pip/) sets, and every other passenger's pips are green. A passenger fills as many pips as its `Size`, so a `Size=3` passenger shows three.
+The AI only uses transports in teams. The script of the team needs [Load onto Transport](/mapping/missions/tmission-load/) to get the members aboard, and [Unload](/mapping/missions/tmission-unload/) to let them out.
 
-[`PipScale`](/keys/pipscale/) and [`MaxPips`](/keys/maxpips/) set how many pips the row has. When the hold has more space than the row has pips, the passengers beyond the last pip are not drawn.
+When a [Reinforcements](/mapping/actions/taction-reinforcements/) trigger action brings a team with a transport, the other members are normally already aboard. `Passengers`, `Size`, `SizeLimit` and `IsVehicleTransport` don't limit them, so the transport can bring any number of infantry and vehicles. If the team has several transports, all passengers are in one of them.
+
+## Carryalls
+
+A carryall is an aircraft that picks up a vehicle and drops it off somewhere else, one vehicle at a time:
+
+```ini title="rules.ini"
+[SOMEAIRCRAFT]          ; AircraftType
+Carryall=no             ; boolean, yes: can pick up vehicles
+Landable=no             ; boolean, yes: players can control it
+
+[SOMEVEHICLE]           ; UnitType
+Totable=yes             ; boolean, no prevents carryalls from picking it up
+```
+
+Without [`Landable=yes`](/keys/landable/), players can't select the carryall. It doesn't need `Passengers`.
+
+Carryalls can pick up vehicles of their owner and of allies, if the alliance is mutual. A transport is picked up with its passengers.
+
+### Pickup and drop-off
+
+To pick up a vehicle, the player selects an empty carryall and clicks the vehicle. This doesn't work while the vehicle is being repaired, is letting passengers in or out, is in a tunnel, is under a bridge, or is still in the war factory. After the order, the vehicle waits for the carryall. A move order for the vehicle cancels the pickup.
+
+With the vehicle aboard, the carryall hovers just above the ground until it gets a move order. It normally drops the vehicle off at its destination, or in another cell nearby. As long as the vehicle can't be placed there, it stays aboard. To drop it off right below the carryall, but not on a building, the player clicks the carryall again or presses the [Deploy Object](/commands/deployobject/) hotkey.
+
+A carryall can also bring a damaged vehicle directly to a [service depot](/systems/repair/#service-depots). A harvester that is dropped off on the ground starts harvesting immediately.
+
+The AI doesn't use carryalls for its harvesters.
+
+## Parachutes
+
+An aircraft with passengers drops one of them by parachute each time it would fire its weapon:
+
+```ini title="rules.ini"
+[SOMEAIRCRAFT]          ; AircraftType
+Passengers=0            ; integer, above 0
+Landable=no             ; boolean, yes: players can control it
+Primary=                ; WeaponType, required, for targets on the ground
+Ammo=-1                 ; integer, -1 is unlimited, don't set it to 0
+Salvo=-1                ; integer, passengers per round of Ammo
+
+[SOMEWEAPON]            ; WeaponType
+Range=0                 ; float, cells, above 2 unless the aircraft strafes
+
+[AudioVisual]
+Parachute=              ; AnimType, required
+ChuteSound=             ; VocType, for every passenger that is dropped
+```
+
+The player loads the aircraft on the ground, then orders it to attack a target on the ground, or a cell with Ctrl. The weapon itself only fires when nobody is aboard anymore.
+
+The passengers land below the aircraft, not at the target, so a short `Range` brings them closer to it. A passenger that can't land there, such as infantry above water or a building, stays aboard, and the next shot tries again with the same one.
+
+For each round of `Ammo`, the aircraft tries to fire `Salvo` times. Each time, it drops one passenger instead, if it can. With the default `Salvo=-1`, that is up to 5 times if it [strafes](/keys/attackcontroller/), and 2 times otherwise.
+
+Aircraft that arrive as reinforcements with passengers have no ammo, so they can't drop them by parachute. Let them land and [unload](/systems/transports/#unloading) instead.

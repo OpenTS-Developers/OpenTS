@@ -47,8 +47,7 @@ const pageHeadings = [
 <StarlightPage frontmatter={{ title: format.title, description: format.summary }} headings={pageHeadings}>
 	<Breadcrumb crumbs={[parentCrumb]} />
 	<LifecycleHistory reference={{ type: 'format', id: format.format_id }} showHistory={false} />
-	<p class="ots-lede">{format.summary}</p>
-	<FormatSpec format={format} />
+	<FormatSpec format={format}><p class="ots-lede">{format.summary}</p></FormatSpec>
 	<Content />
 	<FormatKeyTable format={format} />
 	<RelatedResources resources={related} />

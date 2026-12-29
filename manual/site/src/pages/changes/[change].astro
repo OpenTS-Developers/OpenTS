@@ -3,6 +3,7 @@ import { getCollection, render } from 'astro:content';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import Breadcrumb from '../../components/Breadcrumb.astro';
 import Feedback from '../../components/Feedback.astro';
+import InlineText from '../../components/InlineText.astro';
 import { UI } from '../../i18n/en.mjs';
 import {
 	entityHref,
@@ -51,7 +52,7 @@ const pageHeadings = [
 			<h2 id="migration">Migration</h2>
 			<div class="ots-aside ots-aside-warn">
 				<div class="ots-aside-title">For affected content or setups</div>
-				<ol>{entry.data.migration.map((step) => <li>{step}</li>)}</ol>
+				<ol>{entry.data.migration.map((step) => <li><InlineText text={step} /></li>)}</ol>
 				<p><a href={withBase(`/changes/${entry.data.release}/`)}>View all upgrade steps for {entry.data.release}</a></p>
 			</div>
 		</section>

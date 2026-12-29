@@ -38,35 +38,38 @@ for (const relative of ['systems/old-system/index.html', 'commands/old-command/i
 }
 
 const cases = [
-	['keys/aa/index.html', ['Specification', '<dt>Section</dt>', '[&lt;ObjectType ID&gt;]']],
+	['keys/aa/index.html', ['<dt>Section</dt>', '[&lt;ObjectType ID&gt;]']],
 	['keys/strength/index.html', ['<h2 id="scope-aircrafttype"', 'scope-overlaytype']],
-	['keys/aaratio/index.html', ['This setting has no runtime effect', 'Parsed fraction that the engine never uses.', '.14']],
+	['keys/aaratio/index.html', ['The game does not use this setting', 'plan its base by ratios.', '.14']],
 	['keys/armor/index.html', ['ArmorType', 'reference/enums/armor/']],
 	['keys/image/index.html', ['scope-aircrafttype', 'scope-animtype', 'scope-tiberium', 'scope-buildingtype']],
-	['reference/rules/buildingtype/index.html', ['data-reference-table', 'Filter keys', 'Settings read from']],
-	['reference/art/buildingtype/index.html', ['Image-selected sections only', 'data-via-image="yes"', 'data-via-image="no"']],
+	['keys/storage/index.html', ['class="ots-shared"', '<h2 id="harvesters">', '<h2 id="silos">', 'ec-line ots-this-key']],
+	['keys/harvester/index.html', ['<h2 id="scope-unittype"', '<h3 id="harvesters">']],
+	['reference/rules/buildingtype/index.html', ['data-reference-table', 'Filter keys', 'The settings in']],
+	['reference/art/buildingtype/index.html', ['Only keys in the section that Image names', 'data-via-image="yes"', 'data-via-image="no"']],
 	['reference/other/options/index.html', ['[Options] in SUN.INI', '<code>SUN.INI</code>']],
 	['reference/other/campaign/index.html', ['Campaign sections in BATTLE*.INI', '[&lt;Campaign ID&gt;]']],
 	['reference/other/sounds/index.html', ['Sound sections in SOUND.INI / SOUND01.INI', '[&lt;Sound ID&gt;]']],
 	['reference/other/themes/index.html', ['Theme sections in THEME.INI + THEME01.INI', '[&lt;Theme ID&gt;]']],
 	['mapping/scenario/basic/index.html', ['Scenario format', 'data-reference-table']],
-	['mapping/actions/taction-change-house/index.html', ['Change House', 'Hands every infantry, vehicle, aircraft and structure']],
-	['mapping/actions/taction-play-anim/index.html', ['Parameters', 'Animation', 'Waypoint', 'INI example', '[Actions]', '&lt;TriggerID&gt;=1,41,0,&lt;Animation&gt;']],
-	['mapping/missions/tmission-play-anim/index.html', ['Animation', 'Loop count']],
-	['mapping/events/tevent-near-waypoint/index.html', ['Comes near waypoint', 'of the named waypoint, five cells by default', 'INI example', '&lt;TriggerID&gt;=1,34,0,&lt;Waypoint&gt;']],
-	['mapping/missions/tmission-loop/index.html', ['Jump to line', 'one-based']],
-	['internals/class-hierarchy/index.html', ['Object and type system', 'Primary runtime hierarchy', 'Type-definition hierarchy', 'AbstractTypeClass', 'code/abstype.h']],
+	['mapping/actions/taction-change-house/index.html', ['Change House', 'Gives the units and buildings with the tag of the trigger to another house']],
+	['mapping/actions/taction-play-anim/index.html', ['<dt>Parameters</dt> <dd>Animation, Waypoint</dd>', '[Actions]', '01000004=1,41,0,7,0,0,0,0,M', 'TACTION_PLAY_ANIM</code>']],
+	['mapping/missions/tmission-play-anim/index.html', ['Animation, Loop count (integer)']],
+	['mapping/events/tevent-near-waypoint/index.html', ['Comes near waypoint', 'The infantry or vehicle with the tag comes near a waypoint', '<dt>Attachment</dt> <dd>object</dd>', '01000004=1,34,0,12']],
+	['mapping/missions/tmission-loop/index.html', ['Jump to line', 'counted from']],
+	['internals/class-hierarchy/index.html', ['Object and type system', 'Runtime objects', 'New classes', 'AbstractTypeClass', 'code/abstype.h']],
 	['internals/radio/index.html', ['Radio contact protocol', 'Contact state', 'Messages and responses', 'Compute_CRC', 'code/radio.cpp']],
 	['internals/locomotion/index.html', ['Locomotion and piggybacking', 'FootClass::Locomotion', 'IPiggyback', 'End_Piggyback']],
-	['reference/enums/mission/index.html', ['data-enum-table', 'MISSION_HUNT', 'Stored value', 'Used by', 'TMISSION_DO']],
-	['systems/drop-pods/index.html', ['ots-page-subtitle', 'Entry paths', 'Approach and descent', 'Touchdown']],
-	['systems/base-adjacency/index.html', ['ots-page-subtitle', 'Base placement and adjacency', 'Placement decision order', 'Adjacent']],
-	['reference/map-seeds/index.html', ['[RandomMap]', '<strong data-visible-count>', 'Map seed definition']],
+	['reference/enums/mission/index.html', ['data-enum-table', 'MISSION_HUNT', 'Engine constant', 'Used by', 'TMISSION_DO']],
+	['reference/enums/armor/index.html', ['data-enum-table', 'Stored value']],
+	['systems/drop-pods/index.html', ['ots-page-subtitle', 'Drop pod superweapon', 'Flight', 'Landing']],
+	['systems/base-adjacency/index.html', ['ots-page-subtitle', 'Building placement', 'Build area', 'Adjacent']],
+	['reference/map-seeds/index.html', ['[RandomMap]', '<strong data-visible-count>', 'The number of players that a random map is made for']],
 	['reference/theater-controls/index.html', ['[General]', '[&lt;TileSet ID&gt;]', '<strong data-visible-count>']],
-	['using/project-status/index.html', ['Project status', 'Toolchain and targets', 'Authoritative files', 'docs/BUILDING.md']],
-	['commands/follow/index.html', ['Command', 'Hotkey command', 'KEYBOARD.INI', 'Release and Debug']],
-	['using/command-line/index.html', ['Command line options', 'Passing options', 'Command-line help', '<var>&lt;path&gt;</var>', 'ots-breadcrumb']],
-	['commands/fixed-options-menu/index.html', ['Options menu', 'Fixed control', 'Fixed controls', 'ots-breadcrumb']],
+	['using/project-status/index.html', ['Project status', 'Requirements', 'Downloads', 'Reporting a problem']],
+	['commands/follow/index.html', ['Name in KEYBOARD.INI', '<code>Follow</code>', '<dt>Category</dt> <dd>Interface</dd>']],
+	['using/command-line/index.html', ['Command line options', 'Adding options', 'Command-line help', '<var>&lt;path&gt;</var>', 'ots-breadcrumb']],
+	['commands/fixed-options-menu/index.html', ['Options menu', '<dt>Where</dt> <dd>In-game</dd>', 'Fixed controls', 'ots-breadcrumb']],
 	['formats/mix/index.html', ['MIX archives', 'Binary format', '<dt>Role</dt>', 'code/ccfile.cpp', 'Source files', 'code/mixfile.h']],
 	['changes/opents-manual/index.html', ['OpenTS manual', 'Released in', '0.1.0', 'reference pages for every']],
 	['changes/fastmath-runtime/index.html', ['Replace the fastmath lookup tables', 'Numerical results may differ', 'network synchronization']],
@@ -126,37 +129,37 @@ for (const [relative, expected] of searchScopeContracts) {
 
 const indexContracts = [
 	['index.html',
-		['Setup, runtime behavior, configuration, mapping, and source-level internals.', 'Using OpenTS', 'Features & systems', 'All INI keys', 'Commands', 'Formats', '>Modding</h2>', '>Engine development</h2>', 'Engine internals', 'sl-link-card'],
+		['How to play, mod and map with OpenTS.', 'Using OpenTS', 'Features & systems', 'All INI keys', 'Commands', 'Formats', '>Modding</h2>', '>Engine development</h2>', 'Engine internals', 'sl-link-card'],
 		['INI files, map data, scripting, engine systems, and versioned changes.', 'Browse the manual', 'Choose your route', 'Why the reference is trustworthy', '>Documentation</h2>', 'INI key reference']],
 	/* Which categories and pages appear is asserted below, against the content
 	   tree, so that filling an empty category is not mistaken for a regression.
 	   This entry is a sample proving the lede and group headings render. */
 	['systems/index.html',
-		['Runtime behavior and the settings, formats, and commands that control it.', '>Combat &amp; weapons</h2>', '>Units, buildings &amp; economy</h2>', '>Scenarios &amp; AI</h2>', '>Interface &amp; runtime</h2>', 'ots-category-grid'],
+		['How each part of the game works, with all settings that belong to it.', '>Combat &amp; weapons</h2>', '>Units, buildings &amp; economy</h2>', '>Scenarios &amp; AI</h2>', '>Interface &amp; runtime</h2>', 'ots-category-grid'],
 		['Engine behavior grouped by subsystem', 'Engine mechanics, traced from behavior', 'No authored overview yet']],
 	['guides/index.html',
-		['Procedures and failure cases for common modding tasks.'],
-		['Practical walkthroughs', 'No guides are available.', 'Base placement and adjacency']],
+		['Step-by-step instructions for modding.'],
+		['Practical walkthroughs', 'No guides are available.', 'Building placement']],
 	['using/index.html',
-		['Developer-build setup, local data, configuration, and save-game behavior.', 'Getting started', 'Configuration', 'Compatibility &amp; migration', 'Troubleshooting', 'Project status', 'Command line options', 'sl-link-card'],
+		['Installing the game, its files and options, and moving a mod to OpenTS.', 'Getting started', 'Configuration', 'Compatibility &amp; migration', 'Troubleshooting', 'Project status', 'Command line options', 'sl-link-card'],
 		['compatibility boundaries']],
 	['commands/index.html',
-		['Hotkey commands bound through', 'KEYBOARD.INI', 'data-command-index', 'Filter commands', 'Player commands', 'Debug only'],
+		['The hotkeys that players can change', 'KEYBOARD.INI', 'data-command-index', 'Filter commands', 'Player commands'],
 		['invented default', 'Rebindable command', 'Launch option', 'Command line option', 'command line options accepted', 'Fixed control']],
 	['commands/fixed-controls/index.html',
-		['Controls with hardcoded keys', 'data-command-index', 'Filter controls', 'ots-breadcrumb', 'Options menu', 'Debug only'],
+		['Keys and mouse controls that', 'data-command-index', 'Filter controls', 'ots-breadcrumb', 'Options menu', 'Debug only'],
 		['All types', 'Filter commands', 'Hotkey command', 'Command line option', 'fixed:']],
 	['using/command-line/index.html',
-		['Passing options', 'data-launch-reference', 'Filter options', 'ots-breadcrumb', 'Command-line help', 'Windowed mode', 'Debug build only', 'Removed options'],
+		['Adding options', 'data-launch-reference', 'Filter options', 'ots-breadcrumb', 'Command-line help', 'Windowed mode', 'Debug build only', 'Removed options'],
 		['data-command-index', 'Developer commands', 'Debug only', 'Hotkey command', 'launch:']],
 	['formats/index.html',
-		['File syntax, registration, record layout, and binary data.', 'Syntax', 'Configuration file', 'Registry', 'Record', 'Binary format', 'MIX archives', 'Map seed files', 'sl-link-card'],
+		['What each file contains, and how to add new units, sounds and other types.', 'Syntax', 'Configuration file', 'Registry', 'Record', 'Binary format', 'MIX archives', 'Map seed files', 'sl-link-card'],
 		['byte layout', 'compatibility boundaries', 'Map seed file format', 'Theater control file format']],
 	['reference/index.html',
-		['INI settings grouped by name, file, section, and object type.', 'All INI keys', 'sl-link-button', '>Files</h2>', 'Other INI files', 'Map seed files', 'Theater controls', 'Enums'],
+		['All INI settings, sorted by file and section.', 'All INI keys', 'sl-link-button', '>Files</h2>', 'Other INI files', 'Map seed files', 'Theater controls', 'Enums'],
 		['Find a setting by name', 'Browse by file', 'distinct settings', 'documented scopes', '100%', 'Maps and AI', 'Search by key name']],
 	['reference/all/index.html',
-		['Every accepted INI key, searchable by name, description, value type, section, and file family.', 'ots-breadcrumb', 'data-reference-table'],
+		['All INI settings. You can filter them by name, description, type, section or file.', 'ots-breadcrumb', 'data-reference-table'],
 		['Search by key, behavior', 'The complete active key surface.']],
 	['reference/rules/index.html',
 		['Object types', 'Behavior settings', 'Difficulty settings', 'Named sections', '[General]', '[AI]', '[CombatDamage]', 'data-compact-index'],
@@ -165,28 +168,28 @@ const indexContracts = [
 		['Object types', 'data-compact-index'],
 		['Object and entry types', 'Search all INI keys', 'By effective type', 'Global sections']],
 	['reference/other/index.html',
-		['SUN.INI', 'Options file', 'Load behavior:', 'data-compact-index'],
-		['Loading:', 'Search all INI keys']],
+		['SUN.INI', 'Options file', 'Loading:', 'data-compact-index'],
+		['Load behavior:', 'Search all INI keys']],
 	['internals/index.html',
-		['Source-level descriptions', 'Architecture', 'Object model, type system, and engine-wide structural invariants.', 'Object and type system', 'Simulation systems', 'Locomotion and piggybacking', 'Radio contact protocol', 'sl-link-card'],
+		['How the code of OpenTS works, for people who change it.', 'Architecture', 'How the code is organized.', 'Object and type system', 'Simulation systems', 'Locomotion and piggybacking', 'Radio contact protocol', 'sl-link-card'],
 		['Source-oriented guides', 'Class hierarchy', 'Radio system']],
 	['reference/enums/index.html',
-		['Fixed engine value sets', 'Mission', 'Armor', 'Runtime object type', 'data-compact-index'],
+		['Lists of the possible values of settings and trigger parameters.', 'Mission', 'Armor', 'Runtime object type', 'data-compact-index'],
 		['houses', 'themes', 'sounds', 'movies', 'Side slot', 'Superweapon slot', 'Voxel animation type']],
 	['mapping/index.html',
-		['Map sections, trigger records, and AI team definitions.', 'Scenario data', 'Triggers', 'AI teams', 'Team script missions', 'sl-link-card'],
+		['The sections of a map, triggers, scripts and AI teams.', 'Map files', 'Trigger lines', 'Triggers', 'AI teams', 'Team script missions', 'sl-link-card'],
 		['Map files, trigger logic', 'generated section views', 'conditions</span>', 'effects</span>', 'orders</span>', 'Team missions</']],
 	['mapping/scenario/index.html',
-		['Named sections and keys read from map files.', '[Basic]', '[&lt;House ID&gt;]', 'data-compact-index'],
+		['The sections of a map file and their settings.', '[Basic]', '[&lt;House ID&gt;]', 'data-compact-index'],
 		['Named sections and settings', 'Named and positional formats differ', 'Cross-referenced structures', 'Extracted named sections', 'sl-link-card', '[]</', 'Base owner House ID']],
 	['mapping/actions/index.html',
-		['Actions executed after a trigger&#39;s events are satisfied.', 'data-scripting-table'],
+		['What a trigger does when it fires.', 'data-scripting-table'],
 		['Effects a trigger executes', 'Select an entry for parameters']],
 	['mapping/team-types/index.html',
-		['Registers team definitions that link an owner, TaskForce, Script, waypoint, and behavior flags.', 'Registration sections', '[TeamTypes]', 'data-reference-table'],
-		['A TeamType links a TaskForce and Script', 'A TeamType connects', 'A TeamType joins one TaskForce']],
+		['How to define teams for AI triggers and trigger actions.', 'Registration sections', '[TeamTypes]', 'data-reference-table'],
+		['A TeamType links a TaskForce and Script', 'A TeamType joins one TaskForce']],
 	['changes/index.html',
-		['>Changes</h1>', 'Versioned behavior and compatibility changes, newest release first.', 'ots-release-badge', 'sl-badge', '0.1.0', 'Upgrade to 0.1.0', 'data-change-list'],
+		['>Changes</h1>', 'What is different in each version, with the newest first.', 'ots-release-badge', 'sl-badge', '0.1.0', 'Upgrade to 0.1.0', 'data-change-list'],
 		["What's new", 'A permanent, versioned record of deliberate OpenTS changes.']],
 	['changes/0.1.0/index.html',
 		['Upgrade to 0.1.0', 'Released', 'Review these steps if you use the affected content or settings.', 'Serialize save games member by member', 'View all changes for 0.1.0'],
@@ -230,7 +233,7 @@ if (!authoredSystemCategories.size) throw new Error('No system categories were r
    it should say follows from the collection rather than from this list. */
 const guides = readCollection('guides');
 const guidesHub = renderedMain('guides/index.html');
-const emptyGuides = 'The manual contains no guides yet.';
+const emptyGuides = 'There are no guides yet.';
 if (guides.length === 0) {
 	if (!guidesHub.includes(emptyGuides)) throw new Error('Guides hub does not explain that it is empty');
 } else {
@@ -268,7 +271,7 @@ for (const relative of ['reference/map-seeds/index.html', 'reference/theater-con
 	if (!frames.length) throw new Error(`${relative} renders no counted table`);
 	for (const frame of frames) {
 		const stated = Number(frame.match(/<strong data-visible-count>(\d+)<\/strong>/)?.[1]);
-		const rendered = frame.split('<tr data-row').length - 1;
+		const rendered = frame.split('<tr role="row" data-row').length - 1;
 		if (!Number.isInteger(stated) || stated !== rendered) {
 			throw new Error(`${relative} states ${stated} rows but renders ${rendered}`);
 		}
@@ -292,49 +295,38 @@ if (strengthMain.includes('meanings') || strengthMain.includes('ots-scope-jump')
 	throw new Error('Strength still renders the retired multi-meaning jump box');
 }
 
-const dropPodsHtml = readFileSync(resolve('dist/systems/drop-pods/index.html'), 'utf8');
-const dropPodsMain = renderedMain('systems/drop-pods/index.html');
-const expectedDropPodHeadings = [
-	['2', 'entry-paths', 'Entry paths'],
-	['3', 'drop-pods-superweapon', 'Drop Pods superweapon'],
-	['3', 'droppod-teamtype', 'Droppod TeamType'],
-	['2', 'approach-and-descent', 'Approach and descent'],
-	['3', 'approach-selection', 'Approach selection'],
-	['3', 'descent-and-airborne-effects', 'Descent and airborne effects'],
-	['2', 'touchdown', 'Touchdown'],
+const superweaponsHtml = readFileSync(resolve('dist/systems/superweapons/index.html'), 'utf8');
+const superweaponsMain = renderedMain('systems/superweapons/index.html');
+const expectedSuperweaponHeadings = [
+	['2', 'hunter-seekers', 'Hunter-seekers'],
+	['3', 'hunter-seeker-vehicles', 'Hunter-seeker vehicles'],
 ];
-const expectedDropPodIds = new Set(expectedDropPodHeadings.map(([, id]) => id));
-const renderedDropPodHeadings = [
-	...dropPodsMain.matchAll(
+const expectedSuperweaponIds = new Set(expectedSuperweaponHeadings.map(([, id]) => id));
+const renderedSuperweaponHeadings = [
+	...superweaponsMain.matchAll(
 		/<div class="sl-heading-wrapper level-h([23])"><h\1 id="([^"]+)">([^<]+)<\/h\1>/g,
 	),
 ]
 	.map((match) => match.slice(1, 4))
-	.filter(([, id]) => expectedDropPodIds.has(id));
-if (JSON.stringify(renderedDropPodHeadings) !== JSON.stringify(expectedDropPodHeadings)) {
+	.filter(([, id]) => expectedSuperweaponIds.has(id));
+if (JSON.stringify(renderedSuperweaponHeadings) !== JSON.stringify(expectedSuperweaponHeadings)) {
 	throw new Error(
-		'Drop pods heading hierarchy is ' + JSON.stringify(renderedDropPodHeadings)
-		+ '; expected ' + JSON.stringify(expectedDropPodHeadings),
+		'Superweapons heading hierarchy is ' + JSON.stringify(renderedSuperweaponHeadings)
+		+ '; expected ' + JSON.stringify(expectedSuperweaponHeadings),
 	);
 }
-for (const [rank, id] of expectedDropPodHeadings) {
+for (const [rank, id] of expectedSuperweaponHeadings) {
 	const expectedDepth = rank === '2' ? '0' : '1';
 	const tocLink = new RegExp(
 		`<a\\b(?=[^>]*\\bhref="#${id}")(?=[^>]*\\bstyle="[^"]*--depth:\\s*([01]);)[^>]*>`,
 		'g',
 	);
 	const depths = [
-		...dropPodsHtml.matchAll(tocLink),
+		...superweaponsHtml.matchAll(tocLink),
 	].map((match) => match[1]);
 	if (depths.length === 0 || depths.some((depth) => depth !== expectedDepth)) {
-		throw new Error(`Drop pods TOC depth for #${id} is ${depths.join(',')}; expected ${expectedDepth}`);
+		throw new Error(`Superweapons TOC depth for #${id} is ${depths.join(',')}; expected ${expectedDepth}`);
 	}
-}
-for (const retired of ['<h2 id="teamtype-delivery">', '<h2 id="trajectory">', '<h2 id="delivery-sequence">']) {
-	if (dropPodsMain.includes(retired)) throw new Error(`Drop pods still renders retired top-level heading ${retired}`);
-}
-if (!dropPodsMain.includes(`href="${base}/internals/locomotion/#piggybacking"`)) {
-	throw new Error('Drop pods does not contextually link its first piggyback use to the locomotion internal');
 }
 
 const locomotionMain = renderedMain('internals/locomotion/index.html');
@@ -347,10 +339,10 @@ if (!locomotionMain.includes('<h2 id="piggybacking">Piggybacking</h2>')
 const imageHtml = readFileSync(resolve('dist/keys/image/index.html'), 'utf8');
 const imageMain = renderedMain('keys/image/index.html');
 const imageScopes = [
-	['aircrafttype', 'Image ID'],
-	['animtype', 'Animation Image ID'],
-	['tiberium', 'Tiberium overlay variant'],
-	['buildingtype', 'Building main shape'],
+	['aircrafttype', 'Units, buildings and other objects'],
+	['animtype', 'Animations'],
+	['tiberium', 'Tiberium types'],
+	['buildingtype', 'Buildings in art.ini'],
 ];
 assertOrdered(
 	imageMain,
@@ -391,8 +383,8 @@ if (!buildingImageRow.includes('data-via-image="yes"')
 /* A row is badged from what it stands for. A row for one scope answers
    definitely; a row for a whole spelling keeps the partly inert case distinct,
    so Armor is never presented as a setting that does nothing. */
-const noEffectBadge = '<span class="ots-badge ots-badge-noeffect">No effect</span>';
-const partlyNoEffectBadge = '<span class="ots-badge ots-badge-noeffect">No effect in some scopes</span>';
+const noEffectBadge = '<span class="ots-badge ots-badge-noeffect">' + UI.noEffect.badge + '</span>';
+const partlyNoEffectBadge = '<span class="ots-badge ots-badge-noeffect">' + UI.noEffect.badgePartial + '</span>';
 for (const [relative, keyRoute, state, badge] of [
 	['reference/all/index.html', 'aaratio', 'none', noEffectBadge],
 	['reference/all/index.html', 'armor', 'partial', partlyNoEffectBadge],
@@ -411,7 +403,7 @@ for (const [relative, keyRoute, state, badge] of [
 }
 
 const allKeysMain = renderedMain('reference/all/index.html');
-for (const control of ['<select data-effect>', '>Runtime effect<', '>Used by the game<', '>No effect</option>']) {
+for (const control of ['<select data-effect>', `>${UI.noEffect.filterLabel}<`, '>Used by the game<', '>No effect</option>']) {
 	if (!allKeysMain.includes(control)) {
 		throw new Error(`All INI keys is missing the runtime-effect filter fragment ${JSON.stringify(control)}`);
 	}
@@ -420,7 +412,7 @@ for (const control of ['<select data-effect>', '>Runtime effect<', '>Used by the
 /* Key pages carry the same marker into search results. */
 for (const [relative, marker] of [
 	['keys/aaratio/index.html', '<meta data-pagefind-meta="setting:No effect">'],
-	['keys/armor/index.html', '<meta data-pagefind-meta="setting:No effect in some scopes">'],
+	['keys/armor/index.html', '<meta data-pagefind-meta="setting:No effect in some sections">'],
 ]) {
 	if (!readFileSync(resolve('dist', relative), 'utf8').includes(marker)) {
 		throw new Error(`${relative} does not publish ${JSON.stringify(marker)} to search`);
@@ -656,9 +648,9 @@ if (otherMain.includes('Global sections') || otherMain.includes('By effective ty
 
 if (fixturesEnabled) {
 	cases.push(
-		['keys/oldexample/index.html', ['Removed entity', 'OldExample', 'Historical identity']],
-		['systems/old-system/index.html', ['Removed entity', 'OldSystem', 'Historical identity', 'drop-pods']],
-		['commands/old-command/index.html', ['Removed entity', 'OldCommand', 'Historical identity', 'Follow']],
+		['keys/oldexample/index.html', ['OldExample', 'Removed setting']],
+		['systems/old-system/index.html', ['OldSystem', 'Removed page', 'drop-pods']],
+		['commands/old-command/index.html', ['OldCommand', 'Removed hotkey', 'Follow']],
 	);
 }
 
@@ -672,8 +664,6 @@ if (baselineAction.includes('Added in') || baselineAction.includes('<h2 id="enti
 
 for (const [relative, href, label] of [
 	['mapping/missions/tmission-attack/index.html', '/mapping/scripts/', 'Scripts'],
-	['keys/droppodheight/index.html', '/systems/drop-pods/', 'Drop pods'],
-	['keys/basenormal/index.html', '/systems/base-adjacency/', 'Base placement and adjacency'],
 ]) {
 	const main = renderedMain(relative);
 	if (!main.includes('<h2 id="related-resources">Related resources</h2>')
@@ -683,7 +673,46 @@ for (const [relative, href, label] of [
 	}
 }
 
-const relatedMain = renderedMain('keys/basenormal/index.html');
+// The description of a key runs on into its text, unless it has to cover several scopes.
+for (const [relative, order] of [
+	['keys/aa/index.html', ['class="ots-keyspec"', 'class="ots-lede"']],
+	// Each scope of a key has its own description, below its strip.
+	['keys/strength/index.html', ['id="scope-aircrafttype"', 'class="ots-keyspec"', 'class="ots-lede"', 'id="scope-animtype"', 'class="ots-lede"']],
+	['keys/weeder/index.html', ['id="scope-buildingtype"', 'class="ots-keyspec"', 'Lets vein harvesters unload at the building.', 'id="scope-unittype"', 'Makes the vehicle collect veins.']],
+]) {
+	const main = renderedMain(relative);
+	assertOrdered(main, order, `${relative} description`);
+}
+for (const [relative, summary] of [
+	['reference/rules/buildingtype/index.html', 'Lets vein harvesters unload at the building.'],
+	['reference/rules/unittype/index.html', 'Makes the vehicle collect veins.'],
+	['reference/rules/aircrafttype/index.html', 'Number of shots that an aircraft can fire with one round of ammo.'],
+	['keys/salvo/index.html', 'Number of shots that an aircraft can fire with one round of ammo.'],
+]) {
+	if (!renderedMain(relative).includes(summary)) {
+		throw new Error(`${relative} must show the description of the scope: ${summary}`);
+	}
+}
+if (renderedMain('keys/weeder/index.html').includes('Makes a vehicle collect veins, or lets')) {
+	throw new Error('Weeder must not repeat the joined description above its scopes');
+}
+
+for (const [relative, href, label] of [
+	['keys/droppodheight/index.html', '/systems/drop-pods/', 'Drop pods'],
+	['keys/basenormal/index.html', '/systems/base-adjacency/', 'Building placement'],
+]) {
+	const main = renderedMain(relative);
+	const breadcrumb = main.match(/<p class="ots-breadcrumb"[^>]*>([\s\S]*?)<\/p>/)?.[1] ?? '';
+	if (!breadcrumb.includes(`<a href="${base}${href}">${label}</a>`)) {
+		throw new Error(`${relative} must link to ${label} at the top`);
+	}
+	const lists = [...main.matchAll(/<(section|div) class="ots-(?:related-resources|seealso)"[\s\S]*?<\/\1>/g)];
+	if (lists.some(([list]) => list.includes(`href="${base}${href}"`))) {
+		throw new Error(`${relative} must not repeat the link to ${label} below the text`);
+	}
+}
+
+const relatedMain = renderedMain('mapping/missions/tmission-attack/index.html');
 if (!/<section class="ots-related-resources"[^>]*><h2 id="related-resources">Related resources<\/h2><ul>/.test(relatedMain)) {
 	throw new Error('Related resources must keep its heading and grid as direct siblings for shared spacing');
 }
@@ -784,6 +813,8 @@ for (const [alias, destination] of [
 	['mapping/actions/41/index.html', '/mapping/actions/taction-play-anim/'],
 	['mapping/events/34/index.html', '/mapping/events/tevent-near-waypoint/'],
 	['mapping/missions/6/index.html', '/mapping/missions/tmission-loop/'],
+	['systems/route-search/index.html', '/systems/movement-and-terrain/'],
+	['systems/ai-team-execution/index.html', '/systems/ai-team-production/'],
 ]) {
 	const html = readFileSync(resolve('dist', alias), 'utf8');
 	if (!html.includes('Redirecting to:') || !html.includes(destination)) {
@@ -813,7 +844,7 @@ for (const [, fragment] of commandLineMain.matchAll(/href="#([^"]+)"/g)) {
 const escapedBase = base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const commandLineLink = new RegExp(`href="${escapedBase}/using/command-line/#([^"]+)"`, 'g');
 
-const aiAssistanceNotice = 'This manual was produced with AI assistance and may contain imprecisions.';
+const aiAssistanceNotice = UI.site.aiNotice;
 const filterTableRoot = /<div class="[^"]*\bots-filter-table\b[^"]*" data-reference-table\b[^>]*>[\s\S]*?<p class="ots-empty"/g;
 const aiNoticePages = [];
 let discordPage;
@@ -894,8 +925,8 @@ if (landingActions.includes('ots-site-note')) {
    alone, while keeping the fragments other pages can link to. */
 const howToReadMain = renderedMain('how-to-read/index.html');
 for (const text of [
-	'>Kinds of page</h2>', '>Finding a page</h2>', '>Reading a reference entry</h2>',
-	'Feature pages', 'Guides', 'Format pages', 'Engine internals', 'Change records',
+	'>Finding a page</h2>', '>Pages of settings</h2>', '>INI blocks</h2>',
+	'>Triggers and teams</h2>', '>Releases and history</h2>',
 ]) {
 	if (!howToReadMain.includes(text)) {
 		throw new Error(`How to read the manual does not contain ${JSON.stringify(text)}`);
@@ -904,7 +935,7 @@ for (const text of [
 if (howToReadMain.includes('Key and scripting pages combine a compact specification')) {
 	throw new Error('How to read the manual still opens as a reference-only page');
 }
-for (const id of ['specifications', 'behavior-notes', 'when-omitted', 'scopes', 'releases-and-history']) {
+for (const id of ['sections', 'defaults', 'settings-with-several-parts', 'releases-and-history']) {
 	if (!howToReadMain.includes(`id="${id}"`)) {
 		throw new Error(`How to read the manual dropped the stable #${id} fragment`);
 	}
@@ -927,6 +958,47 @@ for (const [relative, view, expected] of [
 	const actual = sidebarPlaceMarks(relative, view);
 	if (JSON.stringify(actual) !== JSON.stringify(expected)) {
 		throw new Error(`${relative} sidebar marks ${actual.join(', ') || 'nothing'}; expected ${expected.join(', ')}`);
+	}
+}
+
+// Trigger, command and format pages open with the strip and the description, like key pages.
+for (const relative of [
+	'mapping/actions/taction-all-hunt/index.html', 'mapping/events/tevent-near-waypoint/index.html',
+	'mapping/missions/tmission-loop/index.html', 'mapping/ai-triggers/index.html',
+	'commands/follow/index.html', 'commands/fixed-options-menu/index.html',
+	'formats/mix/index.html', 'formats/map-seed/index.html',
+]) {
+	const main = renderedMain(relative);
+	assertOrdered(main, ['<dl class="ots-keyspec">', 'class="ots-lede"'], `${relative} strip and description`);
+	if (main.includes('class="ots-spec"')) throw new Error(`${relative} must not use the specification box`);
+}
+if (renderedMain('commands/follow/index.html').includes('Availability')) {
+	throw new Error('A command that every build has must not state its availability');
+}
+
+// A page with an example of its own must not show the generated syntax line.
+for (const relative of ['mapping/actions/taction-play-anim/index.html', 'mapping/actions/taction-reveal-some/index.html']) {
+	if (renderedMain(relative).includes('TriggerID')) throw new Error(`${relative} must only show its own example`);
+}
+
+// Frontmatter texts with links and code must not show their Markdown.
+for (const [relative, link] of [
+	['mapping/actions/taction-all-hunt/index.html', />spawn house<\/a>/],
+	['keys/actslike/index.html', /<small>[^]*?<a [^>]*><code[^>]*>MultiplayPassive=yes<\/code><\/a>/],
+]) {
+	const main = renderedMain(relative);
+	if (!link.test(main) || main.includes('](/')) throw new Error(`${relative} must render the links in its frontmatter texts`);
+}
+
+// The contents list the headings of the text, and the history names the parts of a key.
+for (const [relative, expected] of [
+	['keys/allies/index.html', ['<a href="#skirmish-and-multiplayer"']],
+	['keys/weeder/index.html', [' — Vehicles']],
+	['keys/fireangle/index.html', ['This setting is read more than once: the art.ini value']],
+]) {
+	const html = readFileSync(resolve('dist', relative), 'utf8');
+	for (const text of expected) {
+		if (!html.includes(text)) throw new Error(`${relative} must contain ${JSON.stringify(text)}`);
 	}
 }
 

@@ -1,20 +1,15 @@
 ---
 key: ShadowIndex
-summary: Selects the voxel section a vehicle casts its shadow from.
+summary: The layer of the voxel model that casts the shadow of a vehicle.
+section: unit-artwork#voxel-models
 see_also: ["Voxel"]
 when_omitted:
   kind: value
   value: "0"
 ---
 
-A `.vxl` model is a stack of numbered sections, counted from `0`. A vehicle's shadow is drawn from one section, not from the whole model. Point this key at the section that dominates the silhouette to give the vehicle a shadow shaped like that part.
+The layers are counted from `0`, in the order in which they are in the `.VXL`. Only this one casts a shadow, so choose the one that shows most of the outline of the vehicle. The turret and the barrel have no shadow.
 
-```ini title="art.ini"
-[MYTANK] ; the Image ID of a UnitType
-Voxel=yes
-ShadowIndex=1 ; the second section of MYTANK.VXL throws the shadow
-```
+Don't use a number that the model doesn't have, or the shadow is wrong or the game crashes.
 
-Use a section number the model has. A negative number, or one past the model's last section, reads outside the model's data and can draw a garbage shadow or crash the game.
-
-Only a vehicle drawn from a voxel model reads this key. An aircraft always casts its shadow from section `0`, and structures and infantry cast no voxel shadow.
+Aircraft always use the first layer.

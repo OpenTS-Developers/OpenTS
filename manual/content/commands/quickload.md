@@ -2,12 +2,8 @@
 command_id: QuickLoad
 ---
 
-Loads the quick save for the kind of game being played: `QUICKSAVE.SAV` in a campaign or `QUICKSAVE_SKIRMISH.SAV` in a skirmish. If that file is missing or was written by another version, the message list shows `No quick save to load.` and nothing else happens.
+Loads the last [quick save](/commands/quicksave/) immediately, without asking first. In a mission, this is the quick save for missions, even if it is from another mission. In a skirmish, it is the one for skirmishes.
 
-Otherwise the load runs at the end of the frame, and play resumes in the restored game. If the restore fails partway, the game shows `Error loading game!` and leaves the player in the options menu, as a failed load from the load dialog does.
+If there is no quick save, or it is from another version of the game, the message "No quick save to load." appears.
 
-The command does nothing in any of these cases:
-
-- the game is not a campaign or a skirmish;
-- a scripted sequence has locked input;
-- the game is already being won or lost.
+It doesn't work in multiplayer, during scripted sequences in which the player has no control, or when the mission or skirmish is already won or lost.

@@ -1,8 +1,17 @@
 ---
-title: Building animations
-summary: "Steps a structure's artwork through five frame sequences and runs up to thirteen attached animations pinned to it, one per slot."
+title: Building artwork
+summary: "How to set up the images, animations and doors of a building, and which frames their files need."
 category: buildings-economy
 keys:
+  - Image
+  - DemandLoad
+  - ExtraLight
+  - TerrainPalette
+  - NormalZAdjust
+  - ZShapePointMove
+  - Bib
+  - BibShape
+  - Height
   - ActiveAnim
   - ActiveAnimDamaged
   - ActiveAnimX
@@ -71,230 +80,316 @@ keys:
   - PreProductionAnimY
   - PreProductionAnimZAdjust
   - PreProductionAnimYSort
-  - TurretAnim
-  - TurretAnimDamaged
-  - TurretAnimX
-  - TurretAnimY
-  - TurretAnimZAdjust
-  - TurretAnimYSort
-  - TurretAnimIsVoxel
-  - TurretAnimIsExclusive
-  - TurretChargeAnimRate
-  - ChargeAnim
-  - TeslaCharge
-  - TeslaZap
-  - Upgrades
   - AnimIdle
   - AnimActive
   - AnimAux1
   - AnimAux2
-  - ExtraDamageStage
   - DeployingAnim
   - DoorAnim
   - DoorStages
   - DamagedDoor
   - UnderDoorAnim
-  - Bib
-  - BibShape
-  - SensorArray
-  - UnitRepair
-  - SiloDamage
-  - FirestormWall
-  - Surface
-  - YSortAdjust
+  - Buildup
+  - BuildupTime
+  - DemandLoadBuildup
+  - Normalized
 related:
+  - type: system
+    id: building-turrets
+  - type: system
+    id: weapons
+  - type: system
+    id: base-adjacency
+  - type: system
+    id: walls-and-gates
+  - type: system
+    id: unit-artwork
   - type: system
     id: power
   - type: system
     id: repair
   - type: system
     id: production
-  - type: system
-    id: laser-fences
-  - type: system
-    id: emp-pulse
-  - type: system
-    id: cloaking
   - type: format
     id: shp
 ---
 
-A structure animates in two independent ways. Its artwork steps through a few frame sequences, covered in [the last section](#the-structures-own-frames). It can also run up to thirteen attached animations. Each is a separate animation from the [`[Animations]` list](/formats/rules-registries/), pinned to a point on the structure's artwork and playing at its own rate. The structure creates and removes these animations as its state changes. Most of this page covers attached animations.
+A building needs an SHP file with its image. Animations, a buildup, a door or a [turret](/systems/building-turrets/) are optional. Most of the settings are read from the section of the building in `art.ini`. If the building has an [`Image`](/keys/image/) in `rules.ini`, use the section with that name in `art.ini`.
 
-Each attached animation occupies an animation slot. A BuildingType has one set of settings per slot, and a structure runs at most one animation in each slot at a time. Events on the structure fill and empty the slots. A slot that no event fills never runs anything, whatever settings are written for it.
+## Building image
 
-## The thirteen slots
-
-The table lists each slot, the key that names its animation, and when the slot is filled. The key pages give the full timing for each kind of structure.
-
-| Slot | Named by | Filled when |
-| --- | --- | --- |
-| Upgrade one, two, three | `PowerUp1Anim=`, `PowerUp2Anim=`, `PowerUp3Anim=`, each with a `PowerUp<n>DamagedAnim=`, `PowerUp<n>LocXX=`, `PowerUp<n>LocYY=`, `PowerUp<n>LocZZ=` and `PowerUp<n>YSort=` beside it | The first, second or third [`Upgrades=`](/keys/upgrades/) plug is installed. Removing that plug empties the slot |
-| Active one to four | [`ActiveAnim=`](/keys/activeanim/), [`ActiveAnimTwo=`](/keys/activeanimtwo/), [`ActiveAnimThree=`](/keys/activeanimthree/), [`ActiveAnimFour=`](/keys/activeanimfour/) | The structure comes online, either when construction finishes or when the scenario places it. A repair step, or a plug installed on a damaged structure, refills any active slot that is empty. A repair step skips active slot two while a `TurretAnimIsExclusive=yes` turret is charging or charged |
-| Pre-production | [`PreProductionAnim=`](/keys/preproductionanim/) | A construction yard begins a structure, or a harvester begins unloading into the structure |
-| Production | [`ProductionAnim=`](/keys/productionanim/) | A construction yard finishes a structure, a factory releases what it built, a refinery finishes unloading a harvester, or a service depot begins a repair |
-| Turret | [`TurretAnim=`](/keys/turretanim/) | A turret-equipped or [`ChargeAnim=yes`](/keys/chargeanim/) structure comes online, or the structure begins charging its weapon. With [`TurretAnimIsExclusive=yes`](/keys/turretanimisexclusive/), only charging fills it. A [`TurretAnimIsVoxel=yes`](/keys/turretanimisvoxel/) structure skips the fill when it comes online |
-| Special one to three | [`SpecialAnim=`](/keys/specialanim/), [`SpecialAnimTwo=`](/keys/specialanimtwo/), [`SpecialAnimThree=`](/keys/specialanimthree/) | An event on a [`UnitRepair=yes`](/keys/unitrepair/), [`SiloDamage=yes`](/keys/silodamage/) or [`FirestormWall=yes`](/keys/firestormwall/) structure |
-
-Three active-slot rules apply only to particular structures:
-
-- On a [`SensorArray=yes`](/keys/sensorarray/) structure, active slot one starts 30 game frames (two seconds) after construction finishes. No other start of an active slot is delayed.
-- A [`UnitRepair=yes`](/keys/unitrepair/) service depot stops active slot one while it repairs a vehicle. [A service depot](/keys/specialanim/#a-service-depot) covers when it starts again.
-- A `TurretAnimIsExclusive=yes` structure stops active slot two while its turret charges, and starts it again once the charge is spent.
-
-The turret slot's animation does not play at its own rate. The structure sets its frame on every update, from the direction the turret faces. On a `ChargeAnim=yes` structure the frame comes from a charge counter instead, which advances at [`TurretChargeAnimRate`](/keys/turretchargeanimrate/). [`TeslaCharge`](/keys/teslacharge/) plays when charging begins. [`TeslaZap`](/keys/teslazap/) is never played.
-
-This example gives a structure one active animation, written in its Image ID art entry:
+The SHP file has the same name as the section, unless you set another one:
 
 ```ini title="art.ini"
-[MYSTRUCT]                ; the Image ID entry this structure is drawn from
-ActiveAnim=TURBINE_A      ; both names are AnimTypes from [Animations]
-ActiveAnimDamaged=TURBINE_AD
-ActiveAnimX=20
-ActiveAnimY=-30
-ActiveAnimYSort=14
-ActiveAnimZAdjust=-5
+[SOMEIMAGE]             ; the Image of the building
+Image=                  ; filename, without extension, default is SOMEIMAGE
+DemandLoad=no           ; boolean, yes: SHP can be a loose file or in any archive
 ```
 
-`TURBINE_A` runs 20 pixels right of and 30 pixels above the structure's drawing point, and `TURBINE_AD` replaces it once the structure is damaged. The negative `ActiveAnimZAdjust` brings it slightly toward the viewer.
+The first half of the file contains the images, and the second half their shadows in the same order. A simple building has four frames:
 
-## Building and emptying a slot
+| Frame | What it shows |
+| --- | --- |
+| `0` | The building |
+| `1` | The damaged building, at [yellow health](/keys/conditionyellow/) or below |
+| `2` | Shadow of frame `0` |
+| `3` | Shadow of frame `1` |
 
-Every slot is filled the same way. The structure picks the slot's healthy or damaged name, as described under [The damaged form](#the-damaged-form). If that name is empty, nothing happens. Otherwise the structure creates that animation at its drawing point, moved by the slot's `…X` and `…Y` offset and given the slot's two draw-order biases. Only the first 15 characters of an animation name are kept.
+Always include the damaged frame, even if it's only a copy, or the damaged building shows its shadow instead. A main image [with animations](/systems/building-animations/#animated-main-image) has more frames, and [gates](/systems/walls-and-gates/#gate-artwork) have a different order.
 
-A name that no `[Animations]` entry registers creates nothing, and the slot keeps whatever it held. The form still changes: if the name belonged to the form the structure is not showing, every running animation switches to that form.
+The game draws the main image, the bib and the doors centered on the same point. If all of them have the same canvas size, they fit together.
 
-Filling a slot that already holds an animation replaces it. The new animation continues from the frame the old one had reached, so the swap does not show as a jump.
+### Loose files
 
-Two cases do not use the slot's names:
+The game only finds the SHP files of buildings in [cached archives](/formats/mix/#caching), such as `ECACHE` archives. `DemandLoad=yes` changes this for the main image, and [`DemandLoadBuildup=yes`](/keys/demandloadbuildup/) for the buildup. There is no such setting for the bib and the doors. Voxel models can always be loose files or in any archive.
 
-- The structure that [`WallTower`](/keys/walltower/) names cycles through lettered turret variants, named after its Image ID with `_B`, `_C` or `_D` appended. They use the turret slot's offset and biases.
-- A [`FirestormWall=yes`](/keys/firestormwall/) section fills its first two special slots with fixed animations. [A firestorm wall section](/keys/specialanim/#a-firestorm-wall-section) covers them.
+### Theaters
 
-A slot empties when its animation plays to its end or when an event stops it. A looping animation therefore holds its slot until something stops it, while a finite one frees the slot when it ends. All thirteen slots empty when the structure begins to be sold or undeployed, and when it is removed from the game.
+If the second letter of a filename is the letter of a theater, the game replaces it with the letter of the current one. With `GACNST`, it loads `GTCNST.SHP` in temperate and `GACNST.SHP` in snow. Make one file for each theater, or a single file whose second letter doesn't stand for any theater.
 
-Attached animations follow the structure. When the structure is placed on a new cell, each animation moves to its slot's offset from the new position.
+This applies to the main image, the buildup, the bib and the doors, even without [`NewTheater=yes`](/keys/newtheater/). With [`Theater=yes`](/keys/theater/), the main image has the extension of the theater instead, such as `.TEM`.
 
-Cloaking fades the attached animations along with the structure. Animations that keep the default [`ShouldUseCellDrawer=yes`](/keys/shouldusecelldrawer/) are also drawn in the owner's colors at the structure's brightness.
+## Lighting and depth
 
-Under fog of war, the player sees the structure's remembered image, with each attached animation frozen at the frame it had reached when fog covered it. The live animations are marked as fogged, and so is any animation created while the structure stays fogged. Uncovering the structure clears the mark. A marked animation is not drawn unless its AnimType sets [`ShouldFogRemove=no`](/keys/shouldfogremove/).
+A building is normally remapped to its owner's color and as bright as the ground it stands on. These settings change that, and what is drawn in front of the building:
 
-## The damaged form
+```ini title="art.ini"
+[SOMEIMAGE]             ; the Image of the building
+ExtraLight=0            ; integer, 100 is 10% brighter, negative is darker
+TerrainPalette=no       ; boolean, uses the theater palette
+NormalZAdjust=0         ; integer, negative is closer to the viewer
+ZShapePointMove=0,0     ; X,Y, pixels, moves the depth shape
+```
 
-Each slot has a healthy name and a damaged name. Most fills use the damaged name when the structure's health is at or below [`ConditionYellow`](/keys/conditionyellow/) at that moment. Some fills always use the healthy name; they are listed at the end of this section.
+None of them changes the [animations](/systems/building-animations/#building-animations) on the building.
 
-A slot that names only a healthy form uses that name in both states. The upgrade slots are the exception: an upgrade slot without `PowerUp<n>DamagedAnim=` keeps running its healthy animation while the structure is damaged.
+The depth shape is invisible and determines which parts of the building are in front of a unit next to it. All buildings use the same one, but only if the frames of their main image are [compressed](/formats/shp/) in the SHP file. If units are drawn above a part that should hide them, try a lower `NormalZAdjust` first.
 
-A slot that names only a damaged form starts only when it is filled in the damaged form. It does not start while the structure is healthy, and it never starts from the fills listed below that always use the healthy name. If it starts while the structure is damaged, repairing the structure leaves that animation running.
+## Bib
 
-Apart from those cases, a structure shows all its attached animations in one form at a time. Whenever a slot is filled in the other form, every animation the structure is running restarts in that form. Each damage or repair step checks the structure's health again, and if the result differs from the form on show, the whole set switches at once.
+A bib is the ground that belongs to a building, such as the ramp of a war factory. It is drawn flat on the ground, below units:
 
-Some fills always use the healthy form, whatever the structure's health. On a damaged structure, each of them switches every running animation back to healthy. The set stays healthy until a damage or repair step, or until another slot is filled in the damaged form. The fills that do this are:
+```ini title="art.ini"
+[SOMEIMAGE]             ; the Image of the building
+BibShape=               ; filename, without extension, SHP
+```
 
-- the production slot's start on every structure except a construction yard ([`ProductionAnim`](/keys/productionanim/) lists them);
-- the pre-production slot's start when a harvester begins unloading;
-- every animation of [a service depot's repair sequence](/keys/specialanim/#a-service-depot);
-- the fill indicator of a `SiloDamage=yes` structure.
+```ini title="rules.ini"
+[SOMEBUILDING]          ; BuildingType
+Bib=no                  ; boolean, vehicles can drive onto the edge
+```
 
-## Placement and draw order
+The SHP has the same frames as the [main image](/systems/building-animations/#building-image). It isn't drawn while the building plays its [buildup](/systems/building-animations/#construction-animation), so the buildup has to show the ground too.
 
-`…X` and `…Y` move the animation from the structure's drawing point, in screen pixels. A positive `…X` moves it right and a positive `…Y` moves it down. The `…` stands for the slot's key prefix, so active slot one uses `ActiveAnimX=` and active slot two uses `ActiveAnimTwoX=`. The offset pins the animation to a point on the artwork, not to a cell.
+`Bib=yes` works without a `BibShape`. It opens the cells along the lower right edge of the foundation to vehicles. A refinery that is three or more cells wide needs it, so that harvesters can get to the [dock cell](/systems/harvesting/#dock-cell), except with [`Foundation=3x3Refinery`](/keys/foundation/).
 
-`…ZAdjust` and `…YSort` both decide what the animation is drawn over, in different ways:
+## Building animations
 
-- `…ZAdjust` shifts the depth the animation's pixels are tested at. A negative value brings the animation toward the viewer, so it covers the structure and anything else at that depth. A positive value pushes it back, so the structure covers it.
-- `…YSort` is added to the animation's sorting position, in leptons; a [cell](/glossary/#cell) is 256 leptons. Sorting orders the ground layer once a frame. An AnimType left at the default [`Surface=no`](/keys/surface/) is drawn in the air layer, which is never sorted, so `…YSort` has no effect on it.
+Up to four animations can play on a building all the time, such as smoke, lights or moving parts:
 
-:::caution[The slot replaces the animation's sort bias]
-An AnimType can set a sort bias with [`YSortAdjust=`](/keys/ysortadjust/). A building slot replaces that bias with the slot's `…YSort`, which is 0 when omitted. To keep the AnimType's bias in a building slot, repeat the value in the slot's `…YSort`.
-:::
+```ini title="art.ini"
+[SOMEBUILDING]
+ActiveAnim=             ; AnimType from [Animations], up to 15 characters
+ActiveAnimDamaged=      ; AnimType, if damaged, default is ActiveAnim
+ActiveAnimX=0           ; integer, pixels to the right, negative is left
+ActiveAnimY=0           ; integer, pixels down, negative is up
+ActiveAnimZAdjust=0     ; integer, -128 to 127, negative is closer
+ActiveAnimYSort=0       ; integer, leptons, -128 to 127, needs Surface=yes
 
-:::caution[Keep both biases between -128 and 127]
-`…ZAdjust` and `…YSort` are each stored in one signed byte. A value outside -128 to 127 wraps around: `…ZAdjust=200` is stored as -56, which draws the animation in front of the structure it was meant to hide behind. The same limit keeps `…YSort` within about half a cell in either direction.
-:::
+[SOMEANIM]              ; the animation in ActiveAnim
+LoopCount=0             ; integer, set it to -1 to loop forever
+```
+
+`ActiveAnimTwo`, `ActiveAnimThree` and `ActiveAnimFour` have the same settings, such as `ActiveAnimTwoX`. If you need more than four animations, use the [special animations](/systems/building-animations/#power).
+
+The animations start when the building is finished. Without `LoopCount=-1`, an animation ends after a while, and normally only starts again when the building is repaired.
+
+`X` and `Y` move the animation from the point where the main image is drawn. You don't need them if the SHP files of both have the same canvas size.
+
+A negative `ZAdjust` draws the animation in front of the building, a positive one behind it. If the animation has [`Surface=yes`](/keys/surface/), it is also sorted among the units and buildings on the ground: a higher `YSort` draws it above more of them.
+
+Unlike the main image, the animation needs no shadow frames. If its SHP has shadow frames, set [`End`](/keys/end/) to the number of the other frames, or the shadow frames are played too.
+
+The damaged animation replaces the normal one at [yellow health](/keys/conditionyellow/) or below. Without a normal one, the damaged one doesn't appear when the building is damaged. Give it the same number of frames as the normal one, because it continues at the frame where the other one was.
 
 ## Power
 
-Two flags decide what a slot's animation does when its house is short of power. Only the active and special slots have them; on active slot one they are `ActiveAnimPowered=` and `ActiveAnimPoweredLight=`.
+Low power can freeze or remove the animations of a building:
 
-- `…Powered=yes` freezes the animation on its current frame. It stays on screen and resumes at full power.
-- `…PoweredLight=yes` removes the animation, and creates it again at full power.
-
-Only one of the two flags is used. The structure tests `…Powered` first and reads `…PoweredLight` only when `…Powered` is `no`. Because `…Powered` defaults to `yes`, a slot that should use `…PoweredLight=yes` must also set `…Powered=no`.
-
-The upgrade, pre-production, production and turret slots have no power flags and always behave as `…Powered=yes`. A frozen turret animation still follows the turret's facing, because the structure sets its frame directly.
-
-The house applies these flags to every structure it owns each time it rechecks its power. At full power it resumes frozen animations and creates any missing `…PoweredLight=yes` animation on every structure. Below full power, only some structures freeze or remove their animations; [Fields, fences and lights](/systems/power/#fields-fences-and-lights) says which.
-
-The full-power pass is the only way a structure that is not `UnitRepair=yes`, `SiloDamage=yes` or `FirestormWall=yes` runs a special animation.
-
-Switching one structure off with the power cursor or the [Turn off building](/mapping/actions/taction-turn-off-attached/) trigger action freezes its `…Powered=yes` animations. Switching off also makes the house recheck its power. If the house has full power after the switch, that recheck resumes the animations at once. If the house is short of power, they stay frozen until the house next rechecks its power at full power.
-
-An [EMP pulse](/systems/emp-pulse/) freezes the same animations. They resume when the structure recovers from the pulse, or earlier if the house rechecks its power at full power in the meantime.
-
-Neither switching off nor an EMP pulse removes a `…PoweredLight=yes` animation unless the house is also short of power.
-
-## Where each setting is read from
-
-A slot's settings do not all come from the same section. The difference matters only for a structure that borrows another structure's artwork with [`Image=`](/keys/image/), so that its Image ID and ObjectType ID name different sections. The table gives the section each half of a slot is read from.
-
-| Slot | Names | The remaining settings |
-| --- | --- | --- |
-| Upgrade one to three | The Image ID art entry | The Image ID art entry |
-| Active one to four | The Image ID art entry | The Image ID art entry |
-| Special, production and pre-production | The Image ID art entry | The art entry named after the ObjectType ID |
-| Turret | The rules entry named after the ObjectType ID | The rules entry named after the ObjectType ID |
-
-The active, special, production and pre-production slots read their remaining settings only when the slot has a name, healthy or damaged. A slot with neither name ignores them. The upgrade slots read theirs for each declared upgrade. The turret slot reads its four offset and bias settings in every case, from the same rules entry as its names:
-
-```ini title="rules.ini"
-[MYTURRET]                ; the structure's BuildingType entry
-TurretAnim=TURRET_A       ; an AnimType registered in [Animations]
-TurretAnimDamaged=TURRET_AD
-TurretAnimX=0
-TurretAnimY=-20
-TurretAnimZAdjust=-10
-TurretAnimYSort=0
+```ini title="art.ini"
+[SOMEBUILDING]
+ActiveAnimPowered=yes       ; boolean, freezes during low power
+ActiveAnimPoweredLight=no   ; boolean, needs ActiveAnimPowered=no
+SpecialAnimPowered=yes      ; boolean, as above, for SpecialAnim
+SpecialAnimPoweredLight=no  ; boolean, as above, for SpecialAnim
 ```
 
-## The upgrade slots and the active slots share one array
+The numbered animations have the same settings, such as `ActiveAnimTwoPowered`. The two settings of an animation work together:
 
-The three upgrade slots come first among the thirteen, directly before the four active slots. Two operations find an upgrade slot by its number, and both run past upgrade slot three into the active slots.
+| `ActiveAnimPowered` | `ActiveAnimPoweredLight` | During low power, the animation |
+| --- | --- | --- |
+| `yes` | `yes` or `no` | Freezes, and continues when there is enough power |
+| `no` | `yes` | Disappears, and starts again when there is enough power |
+| `no` | `no` | Plays as usual |
 
-The first is reading the art file. It reads one set of `PowerUp<n>` settings per declared upgrade, up to the [`Upgrades=`](/keys/upgrades/) count: `PowerUp1Anim=` and its companions into upgrade slot one, `PowerUp2Anim=` into slot two, and so on. A type that declares four upgrades therefore reads `PowerUp4Anim=` and its five companions into active slot one. Each `PowerUp4` assignment that is present replaces the matching active-slot setting: its two names, its offset or one of its biases. A fifth, sixth and seventh upgrade reach active slots two, three and four in turn.
+This only happens on [buildings that need power](/systems/power/#buildings-that-need-power): they have `Powered=yes`, a negative `Power` and `TogglePower=yes`. On these buildings, the production, turret and upgrade animations freeze too.
 
-The second is installing a plug. The plug's Image ID becomes the host type's animation name for the upgrade slot being filled, replacing what `PowerUp<n>Anim=` gave. The animation that appears is therefore the `[Animations]` entry named after the plug's Image ID. The name is stored on the host's type, not on the one structure, so it applies to every structure of that type from then on.
+An EMP also freezes animations with `ActiveAnimPowered=yes`, even if the building doesn't need power.
 
-:::danger[Keep Upgrades= at 3 or below]
-A fourth plug fills active slot one. Its Image ID replaces the host type's `ActiveAnim=` name, so every structure of the host type runs the plug's animation in active slot one from then on. [`Upgrades`](/keys/upgrades/) covers the crash a fourth plug can also cause.
-:::
+Set `LoopCount=-1` on an animation that disappears during low power. Otherwise, it starts again whenever the game checks the player's power and there is enough, such as when a building is damaged. It can already play during the buildup.
 
-:::caution[Keep a plug's Image ID to 15 characters or fewer]
-A slot's name holds 16 characters. A plug's Image ID of 16 characters or more is copied without an end marker, so the stored name runs on into the damaged name stored after it.
-:::
+You can also use the three special animations as additional animations on any building except service depots and firestorm walls. Set `SpecialAnimPowered=no` and `SpecialAnimPoweredLight=yes` for the first one, `SpecialAnimTwoPowered=no` and `SpecialAnimTwoPoweredLight=yes` for the second, and so on. A [silo](/systems/harvesting/#silos) uses `SpecialAnim` to show how full it is, so only the other two are free there. If the building has another [`Image`](/keys/image/) in `rules.ini`, `SpecialAnim` is read from the section of that image, but these two settings from a section with the building's own name.
 
-## The structure's own frames
+## Production animations
 
-A structure's artwork plays one of five frame sequences at a time. Four are declared in the Image ID art entry, each as a first frame, a frame count and a delay per frame:
+Factories, refineries and service depots can play animations while they work:
 
-- [`AnimIdle`](/keys/animidle/) runs whenever no other sequence has taken over.
-- [`AnimActive`](/keys/animactive/) runs while the structure is working.
-- [`AnimAux1`](/keys/animaux1/) and [`AnimAux2`](/keys/animaux2/) are used only by a missile silo, while its doors are held open and while they close.
+```ini title="art.ini"
+[SOMEBUILDING]
+PreProductionAnim=          ; AnimType from [Animations], up to 15 characters
+PreProductionAnimDamaged=   ; AnimType, default is PreProductionAnim
+PreProductionAnimX=0        ; integer, pixels to the right
+PreProductionAnimY=0        ; integer, pixels down
+PreProductionAnimZAdjust=0  ; integer, -128 to 127, negative is closer
+PreProductionAnimYSort=0    ; integer, leptons, -128 to 127, needs Surface=yes
+ProductionAnim=             ; AnimType from [Animations], up to 15 characters
+ProductionAnimDamaged=      ; AnimType, default is ProductionAnim
+ProductionAnimX=0           ; integer, pixels to the right
+ProductionAnimY=0           ; integer, pixels down
+ProductionAnimZAdjust=0     ; integer, -128 to 127, negative is closer
+ProductionAnimYSort=0       ; integer, leptons, -128 to 127, needs Surface=yes
+```
 
-The fifth is the construction sequence, which is not declared. It plays the [`Buildup=`](/keys/buildup/) file. Its frame count is half the frames in that file, or [`GateStages`](/keys/gatestages/) plus one on a gate, and the delay per frame spreads [`BuildupTime`](/keys/builduptime/) across that count. A [`Theater=yes`](/keys/theater/) structure instead plays every frame of its buildup file over five seconds, so neither the halving nor `BuildupTime` applies to it.
+The position and the drawing order work as for [`ActiveAnim`](/systems/building-animations/#building-animations). When the animations play depends on the building:
 
-Damaged artwork is a second block of frames after the healthy ones, shown at or below `ConditionYellow`. Where the damaged frame lies depends on the sequence:
+| Building | `PreProductionAnim` | `ProductionAnim` |
+| --- | --- | --- |
+| [`ConstructionYard=yes`](/keys/constructionyard/) | While the buildup of a new building plays | When this buildup is finished |
+| Refinery | When a harvester starts to unload | With [`Refinery=yes`](/keys/refinery/), when the harvester is empty |
+| War factory with [`WeaponsFactory=yes`](/keys/weaponsfactory/) | Never | When the door starts to open |
+| Other factories for vehicles or infantry | Never | When the unit comes out |
+| Service depot | Never | [During the repair](/systems/building-animations/#service-depot-animations) |
 
-- In the idle sequence, it is the frame directly after the healthy one.
-- In the active and auxiliary sequences, it is offset by the end of whichever of the four declared sequences ends last (its first frame plus its frame count).
-- The construction sequence has no damaged frames. Gates, laser fence sections and firestorm wall sections choose their frames differently.
+An animation normally plays only once. Two of these have to repeat until the work is done, so set [`LoopCount=-1`](/keys/loopcount/) on them: the `PreProductionAnim` of a Construction Yard and the `ProductionAnim` of a service depot. The game removes them at the end.
 
-[`ExtraDamageStage`](/keys/extradamagestage/) is read but has no effect.
+Don't set `LoopCount=-1` on the others, because the game doesn't remove them, so they would never stop. A harvester would also never leave the refinery, because it waits for the `ProductionAnim` to end.
 
-Four more shapes are drawn with the structure, but none of them is an attached animation. Each is a shape file named in the Image ID art entry, and the structure chooses its frame, so none plays on its own:
+If the building has another [`Image`](/keys/image/) in `rules.ini`, the animations are read from the section of that image, but `X`, `Y`, `ZAdjust` and `YSort` from a section with the building's own name. It is easier to do without this `Image`.
 
-- [`BibShape`](/keys/bibshape/) is drawn under the structure.
-- [`DeployingAnim`](/keys/deployinganim/) replaces the structure's artwork while it releases a unit.
-- [`DoorAnim`](/keys/dooranim/) and [`UnderDoorAnim`](/keys/underdooranim/) are drawn around its factory door while it releases a unit.
+If the building is damaged, the start of a production animation switches all animations on it, including `ActiveAnim`, to the normal version. This normally lasts until the building is hit or repaired again. This doesn't happen on a Construction Yard.
 
-Despite its name, [`Bib=yes`](/keys/bib/) does not draw the apron. It draws nothing, and lets vehicles drive onto the eastern edge of the structure's footprint.
+## Service depot animations
+
+A building with [`UnitRepair=yes`](/keys/unitrepair/) plays three animations one after another when it repairs a unit:
+
+```ini title="art.ini"
+[SOMEBUILDING]
+SpecialAnim=            ; AnimType, when the repair starts
+SpecialAnimTwo=         ; AnimType, during the repair, needs SpecialAnim
+SpecialAnimThree=       ; AnimType, when the repair ends
+SpecialAnimDamaged=     ; AnimType, if damaged, default is SpecialAnim
+SpecialAnimX=0          ; integer, pixels to the right, negative is left
+SpecialAnimY=0          ; integer, pixels down, negative is up
+SpecialAnimZAdjust=0    ; integer, -128 to 127, negative is closer
+SpecialAnimYSort=0      ; integer, leptons, -128 to 127, needs Surface=yes
+```
+
+`SpecialAnimTwo` and `SpecialAnimThree` have the same settings, such as `SpecialAnimTwoX`. The position and the drawing order work as for [`ActiveAnim`](/systems/building-animations/#building-animations).
+
+1. When the repair starts, `SpecialAnim` and [`ProductionAnim`](/keys/productionanim/) start, and [`ActiveAnim`](/keys/activeanim/) disappears.
+2. When `SpecialAnim` is over and the repair still continues, `SpecialAnimTwo` starts.
+3. `SpecialAnimTwo` and `ProductionAnim` disappear when the unit is repaired, when it leaves the service depot or when its owner can't pay for the next step. `SpecialAnimThree` starts, and `ActiveAnim` comes back.
+
+Set `LoopCount=-1` on `SpecialAnimTwo`, so that it plays until the repair ends. The other two must not loop forever: `SpecialAnimTwo` would never start, and `SpecialAnimThree` would never stop.
+
+If the building has another [`Image`](/keys/image/) in `rules.ini`, the animations are read from the section of that image, but `X`, `Y`, `ZAdjust` and `YSort` from a section with the building's own name. It is easier to do without this `Image`.
+
+## Animated main image
+
+The main image of a building can play an animation too. This system comes from the first Red Alert, and Tiberian Sun hardly uses it. Normally use an [`ActiveAnim`](/systems/building-animations/#building-animations) or a [production animation](/systems/building-animations/#production-animations) instead: they have their own SHP, so the main image doesn't need more frames.
+
+These settings choose the frames of the main image:
+
+```ini title="art.ini"
+[SOMEBUILDING]
+AnimIdle=0,1,0          ; list of integers: first frame, count, delay
+AnimActive=0,1,0        ; list of integers, as above
+AnimAux1=0,1,0          ; list of integers, as above
+AnimAux2=0,1,0          ; list of integers, as above
+```
+
+The first frame of the SHP is `0`. The delay is the number of game frames that each frame is shown. For `AnimIdle`, it changes with the game speed. With `0`, only the first one is shown.
+
+| Setting | Building | When it plays |
+| --- | --- | --- |
+| `AnimIdle` | All | When none of the others plays |
+| `AnimActive` | Construction Yard | While the buildup of a new building plays |
+| `AnimActive` | [`UnitReload=yes`](/keys/unitreload/) | While it reloads a unit |
+| `AnimActive` | [`NukeSilo=yes`](/keys/nukesilo/) | While the silo opens |
+| `AnimAux1` | `NukeSilo=yes` | While the silo is open, until the missile starts 14 game frames later |
+| `AnimAux2` | `NukeSilo=yes` | While the silo closes, for 6 game frames |
+
+Don't animate the main image of a building with a turret or [`ChargeAnim=yes`](/keys/chargeanim/).
+
+The SHP also needs the damaged frames. For `AnimIdle`, the damaged frame is the one after the normal frame. For the others, add up the first frame and the count of each of the four settings. The highest sum is the distance from a normal frame to its damaged one.
+
+This is the SHP of a building with `AnimIdle=0,1,0` and `AnimActive=2,5,4`. The highest sum is 2 + 5 = 7, so the damaged frame for frame 2 is frame 9:
+
+| Frames | What they show |
+| --- | --- |
+| 0 | `AnimIdle` |
+| 1 | `AnimIdle`, damaged |
+| 2 to 6 | `AnimActive` |
+| 7 and 8 | Never shown, can be empty |
+| 9 to 13 | `AnimActive`, damaged |
+| 14 to 27 | Shadows of frames 0 to 13, in the same order |
+
+## Construction animation
+
+The buildup plays when a building is placed, and backward when it is sold or undeploys:
+
+```ini title="art.ini"
+[SOMEIMAGE]             ; the Image of the building
+Buildup=                ; filename, without extension, up to 15 characters
+DemandLoadBuildup=no    ; boolean, yes: SHP can be a loose file or in any archive
+```
+
+```ini title="rules.ini"
+[General]
+BuildupTime=.05         ; float, minutes at 15 fps, for all buildings
+```
+
+The SHP has to be in a [cached archive](/formats/mix/#caching), such as an `ECACHE` archive. With `DemandLoadBuildup=yes`, it can also be in any other archive or a loose file.
+
+The first half of the SHP contains the images, at least two, and the second half their shadows. There are no damaged frames. A buildup with more images hardly takes longer, because each one is shown for a shorter time. Use at most `BuildupTime` × 900 images, which is the length in game frames.
+
+Without a buildup, the building is finished immediately, and normally it can't be sold or undeploy.
+
+The animations and the turret of the building normally appear at the end of the buildup. Draw the turret into the last images, or it appears suddenly. [`StartFacing`](/keys/startfacing/) sets the direction in which it points then.
+
+[Gates](/systems/walls-and-gates/#gate-artwork) have a different number of images.
+
+## Factory doors
+
+A war factory ([`WeaponsFactory=yes`](/keys/weaponsfactory/) and [`Factory=UnitType`](/keys/factory/)) can open a door when a vehicle drives out:
+
+```ini title="art.ini"
+[SOMEIMAGE]             ; the Image of the building
+DoorAnim=               ; filename, without extension, door
+DoorStages=0            ; integer, frames to open the door, set it above 0
+DamagedDoor=no          ; boolean, yes if DoorAnim has damaged frames
+UnderDoorAnim=          ; filename, without extension, inside of the factory
+DeployingAnim=          ; filename, without extension, replaces the main image
+```
+
+The vehicle is drawn between the door and the inside of the factory. If the main image has no opening, use a `DeployingAnim` that has one.
+
+These files are only visible while a vehicle drives out. Draw the closed door into the main image too.
+
+| File | Frames in the first half, before their shadows |
+| --- | --- |
+| `DoorAnim` | `DoorStages` frames, from closed to open. With `DamagedDoor=yes`, the same number of damaged ones follows |
+| `UnderDoorAnim` | One undamaged and one damaged |
+| `DeployingAnim` | The same as in the [main image](/systems/building-animations/#building-image) |
+
+When the door closes, its frames play backward. [`DeployTime`](/keys/deploytime/) sets how long it takes to open, and again to close. Set it above `0`, or the door doesn't move.

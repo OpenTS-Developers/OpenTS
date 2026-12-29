@@ -1,11 +1,9 @@
 ---
 key: Shadow
-summary: Parsed flag that the engine never uses.
+summary: Does nothing. SHP projectiles in the air always have a shadow, and voxel projectiles never do.
 no_effect: true
-see_also: [Voxel, High]
+see_also: [Voxel]
 when_omitted:
   kind: value
   value: "yes"
 ---
-
-`Shadow=no` removes no shadow. Every shape-drawn projectile above the ground has a shadow drawn beneath it, and no [`Voxel=yes`](/keys/voxel/) projectile has one, whatever this flag says.

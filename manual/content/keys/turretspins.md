@@ -1,16 +1,13 @@
 ---
 key: TurretSpins
-summary: Makes a vehicle's turret rotate continuously instead of holding an aim.
+summary: "Makes a vehicle's turret turn all the time instead of aiming."
+section: weapons#turrets
 see_also: ["Turret"]
 when_omitted:
   kind: value
   value: "no"
 ---
 
-Only a vehicle reads the flag. Its turret turns clockwise by one thirty-second of a circle every game frame, so it completes a turn every 32 frames. [`ROT`](/keys/rot/#scope-aircrafttype) does not change this speed.
+It needs [`Turret=yes`](/keys/turret/). The turret goes around once every 32 frames, regardless of the vehicle's `ROT`.
 
-Each step sets the turret's facing outright, replacing any aim given to it in the same frame. A spinning turret therefore never settles on a target.
-
-The flag has an effect only with [`Turret=yes`](/keys/turret/). On any other vehicle the spin is neither drawn nor used for aiming.
-
-No stock type sets the flag.
+An armed vehicle can only fire while the turret points at the target.

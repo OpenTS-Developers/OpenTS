@@ -1,91 +1,222 @@
 ---
 title: Sound effects
-summary: How a sound effect is put together from its SOUND.INI section, how it fades and pans with its place on screen, and how it competes for a voice.
+summary: "How to add sounds, change how loud they are and how far they can be heard, and choose the sounds of the menus."
 category: audio-speech
-keys: [Sounds, Priority, Volume, MinVolume, Range, Limit, Loop, Delay, FShift, VShift, Type, Control, Attack, Decay, Channels, SoundVolume]
+keys:
+  - Attack
+  - Channels
+  - Control
+  - CreditTicks
+  - Decay
+  - Delay
+  - FShift
+  - GameClosed
+  - GameForming
+  - GenericBeep
+  - GenericClick
+  - IncomingMessage
+  - Limit
+  - Loop
+  - LoopLimit
+  - MinVolume
+  - OptionsChanged
+  - PlayerJoined
+  - PlayerLeft
+  - Priority
+  - Range
+  - ScoldSound
+  - Sounds
+  - SystemError
+  - Type
+  - Volume
+  - VShift
+related:
+  - type: format
+    id: sound-ini
+  - type: format
+    id: aud
+  - type: system
+    id: eva-speech
+  - type: system
+    id: music
+  - type: system
+    id: animations
 ---
 
-Each sound effect is defined by its section in [SOUND.INI](/formats/sound-ini/). Every time the game plays the sound, that section decides which samples play, at what pitch and loudness, how far away the sound is heard, and whether it loops.
+Shots, explosions, the answers of units and the clicks in menus are sound effects. This page is about their settings in [`sound.ini`](/formats/sound-ini/). EVA and music have separate files and settings.
 
-```ini title="SOUND.INI"
-[MYGUN]
-Sounds=MYGUN2 MYGUN3  ; body samples; RANDOM draws one for each play
-Control=RANDOM INTERRUPT
-Priority=NORMAL
-Range=12              ; cells beyond the edge of the view where the sound falls silent
-Limit=3               ; copies of MYGUN that may play at once
+## New sounds
+
+To add a sound, put its [audio file](/systems/sound-effects/#audio-files) into the game folder or an archive, and enter its name at the end of `[SoundList]`. The section with its settings is optional:
+
+```ini title="sound01.ini"
+[SoundList]
+; after the original entries
+1000=SOMESOUND          ; a number that isn't in sound.ini either
+
+[SOMESOUND]
+Sounds=                 ; filenames, without extension, default is SOMESOUND
+Volume=1.0              ; float, 0 to 1 or percent without the % sign
 ```
 
-The section takes effect only for a sound ID registered under `[SoundList]`, as [SOUND.INI](/formats/sound-ini/) describes.
+If your mod has no `sound01.ini`, use `sound.ini`. Don't add sounds anywhere else in the [list](/formats/sound-ini/#soundlist), or triggers in existing maps play the wrong ones.
 
-## Attack, body and decay
+Then set the sound where you want to hear it, such as in the [`Report`](/keys/report/#scope-weapontype) of a weapon:
 
-Each play has up to three parts: an attack sample, the body, and a decay sample. [`Control=`](/keys/control/) decides which [`Sounds=`](/keys/sounds/) samples form the body and how one is chosen.
+```ini title="rules.ini"
+[SOMEWEAPON]            ; WeaponType
+Report=SOMESOUND        ; list of VocTypes
+```
 
-Attack samples come from the start of the list and decay samples from its end, counted by [`Attack=`](/keys/attack/) and [`Decay=`](/keys/decay/). Without `Attack=`, `ATTACK` in `Control=` counts one sample, and a `Control=` line without `ATTACK` counts none. `Decay=` and `DECAY` work the same way. When several are listed, one of each is drawn at random. They are used only when the list has at least one sample left over for the body. Otherwise the whole list is body, and no attack or decay plays.
+## Several samples
 
-A play draws one pitch shift from [`FShift=`](/keys/fshift/) and one loudness change from [`VShift=`](/keys/vshift/). Both stay the same for every sample in that play, including every cycle of a loop.
+A sound can have several audio files, called samples, so that it doesn't always sound the same:
 
-## Loops and delays
+```ini title="sound.ini"
+[SOMESOUND]
+Sounds=                 ; filenames, with spaces between them
+Control=NORMAL          ; RANDOM, SEQUENTIAL or ALL. NORMAL plays the first
+FShift=0                ; one or two integers, percent, random pitch change
+VShift=0                ; one or two integers, percent, randomly quieter
+```
 
-With `LOOP` in `Control=`, the body repeats [`Loop=`](/keys/loop/) times, or with `Loop=0` until the game stops the sound. The attack plays once before the first cycle. Without [`Delay=`](/keys/delay/), the cycles follow one another with no gap.
+`Control=RANDOM` plays a random sample each time. With `SEQUENTIAL`, the samples take turns, and with `ALL`, they are played one after another each time.
 
-With `Delay=`, each gap between cycles is a silence of random length from the `Delay=` range. `PREDELAY` in `Control=` adds one such silence before the first sample, whether or not the sound loops.
+A weapon can also have several sounds in its [`Report`](/keys/report/#scope-weapontype), but then each unit normally uses the same one for all its shots. For a random sample with every shot, use a single sound with `Control=RANDOM`:
 
-Each cycle after a `Delay=` gap competes for a voice again, as described under [Voices and priority](#voices-and-priority). A cycle that is refused ends the loop.
+```ini title="sound.ini"
+[RAILSHOT]              ; example sound
+Sounds=RAILSHOT1 RAILSHOT2 RAILSHOT3
+Control=RANDOM
+```
 
-The decay plays after the last cycle, so a loop plays it only when `Loop=` is above 0. The game stops an endless loop by fading it out, and its decay sample does not play.
+## Distance
 
-## Placed sounds
+The sound of a weapon, building or animation normally comes from its place on the map. Normally, all players hear it at full volume while this place is in their view. Outside the view, it gets quieter with the distance:
 
-A sound played at a place in the world, such as an animation's sound, fades and pans with where that place is on screen. A sound played without a place, such as a button click, plays centered at the loudness the game asks for.
+```ini title="sound.ini"
+[SOMESOUND]
+Range=28                ; integer, cells outside the view until it is silent
+Type=SCREEN             ; SCREEN, LOCAL, GLOBAL, SHROUD or SHROUDED
+MinVolume=0             ; float, for Type=GLOBAL, set it to .05 or more
+```
 
-A placed sound is at full loudness anywhere inside the view. Outside the view, its loudness falls in a straight line to silence at [`Range=`](/keys/range/) cells beyond the edge. The distance used is the larger of the horizontal distance and twice the vertical distance, so that `Range=` counts cells in both directions. A sound that has faded below one twentieth of full is not started, so it falls silent slightly short of `Range=`.
+For a sound that can be heard on the whole map, set both `Type=GLOBAL` and a `MinVolume`.
 
-The pan follows the place's horizontal position: centered in the middle of the view, and fully to one side at that edge of the view and beyond.
+The sound comes from the place where it started, even if its unit drives on. While it plays, its volume changes when the player scrolls. Once it is too far away to be heard, it stops, and doesn't continue when the player scrolls back. Only an endless loop of the trigger action [Play Sound Effect At...](/mapping/actions/taction-play-sound-at/) starts again.
 
-[`Type=`](/keys/type/) changes how the distance is judged:
+Most interface sounds, the answers of units to orders and the trigger action [Play sound effect...](/mapping/actions/taction-play-sound/) don't have a place. They have the same volume everywhere, and these settings have no effect on them.
 
-- `LOCAL` measures the distance from the center of the view instead of its edge.
-- `GLOBAL` stops the fade at [`MinVolume=`](/keys/minvolume/). A `MinVolume=` below `0.05` (5 percent) does not keep the sound audible, because anything quieter than one twentieth is cut off.
-- `SHROUD` or `UNSHROUDED` silences the sound while its cell is unrevealed. `SHROUDED` silences it once its cell has been revealed.
+## Loops
 
-While a placed sound plays, its loudness and pan follow the view as it scrolls. Once it fades below one twentieth of full, it stops and does not return when the view comes back.
+A sound can repeat itself a few times or without end:
 
-An endless loop left at a waypoint by [Play Sound Effect At](/mapping/actions/taction-play-sound-at/) is the exception. It stays at its waypoint and stops while the waypoint is out of range. Whenever the waypoint is in range and the loop is not playing, it starts again without its attack sample.
+```ini title="sound.ini"
+[SOMESOUND]
+Control=NORMAL          ; LOOP repeats it, PREDELAY starts with a pause
+Loop=0                  ; integer, how many times it plays, 0 is endless
+LoopLimit=0             ; integer, other name for Loop
+Delay=0                 ; one or two integers, milliseconds, or floats, seconds
+```
 
-These loops are kept in a [save game](/formats/save-games/) and resume after a load, also without their attack sample.
+**An endless loop doesn't stop when its unit, building or animation is gone.** It plays until the player scrolls far enough away. Without a place on the map, it normally plays until another map is loaded. So set `Loop` to a number above `0` for weapons, units, buildings and animations.
 
-## Voices and priority
+Use endless loops for the trigger action [Play Sound Effect At...](/mapping/actions/taction-play-sound-at/), such as for a waterfall, and for the sound of an [ion storm](/systems/ion-storms/#sound-and-music). For a building that makes a noise all the time, give one of its animations a [sound that is repeated](/systems/animations/#sound).
 
-[`Limit=`](/keys/limit/) caps how many copies of one sound play at once. Copies still waiting to start, or silent between the cycles of a delayed loop, count toward it. At the limit, a new copy that is louder than the quietest copy replaces it. A new copy about as loud as the quietest replaces it only with `INTERRUPT` in `Control=`. Any other new copy is refused.
+## Attack and decay
 
-Up to [`Channels=`](/keys/channels/) sound effects play at once. Music, speech and movie sound do not count toward that number.
+A sound can have samples that are only played at its beginning, the attack, or at its end, the decay:
 
-When every voice is busy, a new sound can take the voice of the playing sound with the lowest [`Priority=`](/keys/priority/). Among equals it takes the quietest, or the oldest when they are within a tenth of each other in loudness. It takes that voice when its priority is higher, or when the priorities are equal and the playing sound is more than a tenth quieter. Otherwise the new sound is refused.
+```ini title="sound.ini"
+[SOMESOUND]
+Sounds=                 ; filenames: attack first, decay last
+Control=NORMAL          ; ATTACK: has one attack sample, DECAY: one for the end
+Attack=                 ; integer, attack samples, default is 1 with ATTACK
+Decay=                  ; integer, decay samples, default is 1 with DECAY
+```
 
-A copy that replaces a playing copy under `Limit=` takes that copy's place, so it does not need to outrank anything. A copy that `Limit=` refuses never competes for a voice.
+`Attack` and `Decay` together have to be less than the number of samples in `Sounds`, or both have no effect. The samples between them are the main part of the sound, and only this part loops. This sound plays `ALARMIN`, then `ALARM` four times, then `ALARMOUT`:
 
-A refused sound does not play. If its `Control=` includes `QUEUE`, a sound refused when the game plays it keeps trying for up to two seconds before it is dropped. `QUEUE` does not cover a `PREDELAY` sound refused when its predelay ends, or a later cycle of a delayed loop.
+```ini title="sound.ini"
+[ALARM]                 ; example sound
+Sounds=ALARMIN ALARM ALARMOUT
+Control=LOOP ATTACK DECAY
+Loop=4
+```
 
-## Loudness
+If there are several attack or decay samples, one of them is chosen at random each time.
 
-A sound's level is its [`Volume=`](/keys/volume/#scope-sounds) multiplied by its `VShift=` draw and by one more factor. For a placed sound, that factor is the distance fade. For a sound without a place, it is the loudness the game asks for. The result is capped at full loudness.
+A sound that is stopped early normally ends without its decay. That includes endless loops.
 
-The [`SoundVolume`](/keys/soundvolume/) option then scales every sound effect, including those already playing.
+## Too many sounds
 
-While a movie from [Play Ingame Movie...](/mapping/actions/taction-play-ingame-movie/) plays in the radar, sound effects play at half level.
+In a large battle, the game can't play every sound. These settings determine which ones are heard:
 
-Levels follow the loudness curve of the original game's DirectSound playback, so a sound the game plays at half level sounds as it did there. On that curve, half level is about 10 dB quieter than full.
+```ini title="sound.ini"
+[General]
+Channels=16             ; integer, 4 to 32, sounds that can play at once
 
-The mixer compresses peaks above nine tenths of full scale, so a loud mix does not clip harshly.
+[SOMESOUND]
+Limit=3                 ; integer, copies that can play at once, 0 is no limit
+Priority=10             ; integer, 0 to 255, higher ones win
+Control=NORMAL          ; INTERRUPT replaces older copies, QUEUE waits
+```
 
-## Samples
+- **The same sound is already playing as often as its `Limit` allows:** a new copy is only played if it is clearly louder than the quietest one, for example because it is closer to the view. It then replaces that one. With `Control=INTERRUPT`, it can also replace a copy that is equally loud.
+- **All channels are in use:** a new sound replaces the one with the lowest `Priority`, if its own is higher. If both are equal, it has to be clearly louder.
 
-A sound's samples are loaded when the sound first plays. Each name in `Sounds=` is looked up through the normal file search, which covers loose files and every mounted archive. The extensions are tried in order: `.WAV`, `.OGG`, `.FLAC`, `.MP3`, then `.AUD`, and the first file that decodes is used.
+A sound has to pass both checks, so a high `Priority` doesn't help against a low `Limit`.
 
-A sample must be mono or stereo, and no larger than eight megabytes once decoded to 16-bit audio. That is about 47 seconds of 44.1 kHz stereo. A larger sample does not load.
+## Audio files
 
-A sample that cannot be loaded is left out of the play. When the body is one chosen sample, the next body sample in the list plays in its place.
+Samples can be `.WAV`, `.OGG` (Vorbis), `.FLAC`, `.MP3` or [`.AUD`](/formats/aud/) files, in mono or stereo.
 
-A decoded sample stays in memory while any play uses it. After that it stays until decoded samples take more than 64 megabytes, when the least recently used ones are dropped first.
+The game looks for the types in this order, each in its folders and in [all archives](/formats/mix/#search-order). To replace an original sound, a `.WAV` with the same name is enough: `SCOLD8.WAV` is used before `SCOLD8.AUD`, even if only the `.AUD` is a loose file.
+
+Use mono for sounds that come from a place on the map. At the left edge of the view, only the left side of a stereo sample can be heard, and at the right edge only the right one.
+
+A sample can have at most 8 MB after decoding, or it isn't played. For `.AUD` files, the [limit](/formats/aud/#size-limit) is a bit different. `.MP3`, `.OGG` and `.FLAC` files get much larger when they are decoded, so their own size doesn't tell you. Calculate it instead:
+
+```text
+bytes = length in seconds × sample rate × channels × 2, at most 8388608
+```
+
+At 44100 Hz, that is about 95 seconds in mono and 47 seconds in stereo.
+
+If you don't hear a sound, check the names of its files: the [debug log](/using/debug-logging/) doesn't mention missing ones. After adding a file, restart the game.
+
+## Interface sounds
+
+These sounds belong to the interface and the menus. Only the player concerned hears them:
+
+```ini title="rules.ini"
+[AudioVisual]
+GenericClick=           ; VocType, buttons in menus, repairing and selling
+GenericBeep=            ; VocType, test sound of the volume sliders
+ScoldSound=             ; VocType, full build queue, end of a sidebar list
+CreditTicks=            ; list of VocTypes: money going up, money going down
+IncomingMessage=        ; VocType, every message at the top of the screen
+OptionsChanged=         ; VocType, cheat codes in the classic main menu
+```
+
+Their volume is set in `sound.ini`, as for any other sound.
+
+A few sounds have a fixed name instead of a setting:
+
+- The sound `Notify` from `[SoundList]` is played while a mission is loading.
+- `EMBLEM.AUD` is played when a dialog slides open, and `BLEEP1.AUD` while the text of a mission appears. The game plays these files directly, without `sound.ini`. They have to be real AUD files in a [cached archive](/formats/mix/#caching).
+
+### LAN lobby
+
+These sounds are only played in the LAN lobby of the game itself, not in the lobby of a client:
+
+```ini title="rules.ini"
+[AudioVisual]
+GameForming=            ; VocType, a game that can be joined appears
+GameClosed=             ; VocType, a game in the list can't be joined anymore
+PlayerJoined=           ; VocType, a player joins the game being set up
+PlayerLeft=             ; VocType, a player leaves the game being set up
+SystemError=            ; VocType, joining fails, or the host removes a player
+```
+
+Once a player has joined a game, they don't hear `GameForming` or `GameClosed` anymore.

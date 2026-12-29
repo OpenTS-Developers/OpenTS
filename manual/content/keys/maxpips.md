@@ -1,32 +1,23 @@
 ---
 key: MaxPips
-summary: How many pips a selected object's pip row holds.
-see_also: [PipScale, Passengers, Ammo, Storage, MaxCharge, "system:transports"]
+summary: How many pips a selected unit or building has.
+section: band-selection#pips
+see_also: [PipScale, Passengers, Ammo, Storage, MaxCharge]
 when_omitted:
   kind: context-dependent
-  note: "The length the object's pip scale gives. That is five for `Tiberium`, ten for `Power` and eight for `Charge`, and for `Ammo` and `Passengers` it is the type's `Ammo` or `Passengers` value, at most five. A structure using `Tiberium` or `Power` gets six pips per cell of footprint width instead."
+  note: "Depends on [`PipScale`](/keys/pipscale/), see the table below."
 ---
 
-```ini title="rules.ini"
-[MYAPC]           ; a UnitType registered in [VehicleTypes]
-Passengers=12
-PipScale=Passengers
-MaxPips=12
-```
+| `PipScale` | Default | Highest number |
+| --- | --- | --- |
+| `Ammo` | The unit's [`Ammo`](/keys/ammo/), but at most 5 | Its `Ammo` |
+| `Passengers` | The unit's [`Passengers`](/keys/passengers/), but at most 5 | Its `Passengers` |
+| `Tiberium` on vehicles | 5 | No limit |
+| `Tiberium` on buildings | 6 for each cell of the building's width, the first number of its [`Foundation`](/keys/foundation/#scope-buildingtype) | Its [`Storage`](/keys/storage/), or [`WeedCapacity`](/keys/weedcapacity/) with [`Weeder=yes`](/keys/weeder/#scope-buildingtype) |
+| `Charge` | 8 | No limit |
 
-`MaxPips` sets how many pips the row has, replacing the default length of the type's [`PipScale`](/keys/pipscale/). The example transport shows twelve passenger pips instead of five. A type with no `PipScale` has no row, so the key does nothing for it.
+For one pip per round of ammo, set `MaxPips` as high as `Ammo`.
 
-Some rows stay capped by another value:
+`0` or a negative number hides the pips. Don't use it on harvesters, or those of the AI [don't drive back early](/keys/pipscale/) when they are badly damaged.
 
-- Under `PipScale=Ammo` or `PipScale=Passengers`, the row holds at most the type's [`Ammo`](/keys/ammo/) or [`Passengers`](/keys/passengers/) value. `MaxPips=20` on a transport with `Passengers=6` draws six pips.
-- On a structure under `PipScale=Tiberium`, the row holds at most the structure's [`Storage`](/keys/storage/), or [`[General] WeedCapacity`](/keys/weedcapacity/) on a [`Weeder=yes`](/keys/weeder/#scope-buildingtype) structure.
-
-On a structure under `PipScale=Tiberium` or `PipScale=Power`, the key replaces the default of six pips per cell of footprint width.
-
-Under `PipScale=Power`, no pips are drawn unless the type also sets `Passengers` above `0`. Such a type shows passenger pips across the length `PipScale=Power` gives.
-
-A negative value counts as `0`, which leaves the row with no pips.
-
-:::caution[Keep a long row within its object]
-A vehicle, infantry soldier or aircraft draws its row to the right, four pixels per pip, and the row does not stop at the object's edge. A row much longer than the object is wide is drawn over whatever stands beside it. A structure's default length fits its footprint, but a larger `MaxPips` can run the row past the structure's edge too.
-:::
+With a high number, the pips of a unit extend far to its right, over whatever is next to it. On a building, 6 for each cell of its width fit along its edge.

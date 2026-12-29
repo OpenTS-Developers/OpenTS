@@ -1,4 +1,4 @@
 ---
 key: Engineer
-summary: Whether a soldier restores and captures structures, or which InfantryType a destroyed or sold structure can hand back as an engineer.
+summary: Makes infantry an engineer, or sets the engineer that can get out of a destroyed or sold Construction Yard.
 ---

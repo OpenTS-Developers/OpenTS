@@ -1,41 +1,149 @@
 ---
-title: Band selection
-summary: "Dragging the left button across the tactical view selects the player's objects inside the box."
+title: Selection
+summary: "How players select units and buildings, how control groups work, and how to change the pips, health bars and group numbers of selected units."
 category: interface-controls
 keys:
   - Selectable
-  - UndeploysInto
-  - IsMobileWar
+  - PipScale
+  - MaxPips
+  - UnitHealthBarPos
+  - InfantryHealthBarPos
+  - UnitGroupNumberOffset
+  - UnitWithPipGroupNumberOffset
+  - InfantryGroupNumberOffset
+  - InfantryWithPipGroupNumberOffset
+  - AircraftGroupNumberOffset
+  - AircraftWithPipGroupNumberOffset
+  - BuildingGroupNumberOffset
+  - BuildingWithPipGroupNumberOffset
 ---
 
-## Starting a band
+Players select units and buildings with the mouse or with hotkeys. They can select those of other players too, but only give orders to their own. If an ally has granted them [shared control](/systems/chat/#shared-control), the units and buildings of this ally can be selected and given orders like their own.
 
-A left-button press on the tactical view can start a selection box. No box starts while the player is in repair, power or sell mode, is targeting a superweapon, or has a structure waiting to be placed.
+## Selecting
 
-The box appears once the pointer has moved further from the press point than the Windows drag distance, on either axis. That distance follows the display scale and the pointer accessibility settings, so it is not a fixed number of pixels. Coast scrolling on the right button starts at twice the same distance.
+By default, all units and buildings can be selected:
 
-While the button is held, the far corner of the box follows the pointer and stops at the edge of the tactical view. The map does not scroll at the screen edge while the left button is held.
+```ini title="rules.ini"
+[SOMETECHNO]            ; TechnoType
+Selectable=yes          ; boolean
+```
 
-In waypoint mode no box appears and a drag selects nothing. Releasing the button still clears the current selection unless left Shift is held.
+- **Click:** selects one unit or building and deselects everything else. While the player has armed units selected, a click on an enemy is normally an attack order, so they have to deselect these units first to select the enemy.
+- **Shift and click:** adds one of the player's own units or buildings to the selection. If it is already selected together with others, it is removed from the selection.
+- **Selection box:** hold the left mouse button and drag to select all of your own units in the box. With Shift, this adds them to the selection.
+- **Right click:** normally deselects everything.
 
-Releasing the right button while the left is still held abandons the box, so the later left release selects nothing. That right release also clears the current selection, as any right click with no mode active does.
+Units and buildings that the player can't command can only be selected one at a time, and not together with others.
 
-The box is also abandoned, and selects nothing, when the in-game menu opens, when a trigger action or the end of a campaign mission locks the player's input, or when another window takes the mouse.
+A double click works like two single clicks: the first one selects the unit, and the second one makes it deploy or unload, for example. To select all units of the same type in the view, use the hotkey [Select Same Type](/commands/selecttype/). Pressed twice quickly, it selects those on the whole map.
 
-## What the box takes
+Some aircraft that arrive as [reinforcements](/systems/aircraft-operations/#reinforcement-aircraft) can't be selected by their owner, even with `Selectable=yes`.
 
-Releasing the button clears the current selection, unless left Shift is held.
+### Selection box
 
-An object's drawing position is the single point on screen where it is drawn, not the cells it covers. An object whose art overlaps the box is not selected unless that point lies inside it.
+A unit is selected if the middle of its picture is in the box. The box ignores most buildings. It only selects those that can turn back into a vehicle ([`UndeploysInto`](/keys/undeploysinto/)), but not if they have [`ConstructionYard=yes`](/keys/constructionyard/) or [`IsMobileWar=yes`](/keys/ismobilewar/).
 
-The box then selects each object whose drawing position lies inside it and that meets **all of**:
+Players can't draw a box in repair, sell, power or waypoint mode, or while they place a building or choose the target of a superweapon.
 
-- the player owns it;
-- its type has [`Selectable=yes`](/keys/selectable/);
-- it is not a structure, or it is a structure that [undeploys into a vehicle](/keys/undeploysinto/) and is neither a [construction yard](/keys/constructionyard/) nor an [`IsMobileWar=yes`](/keys/ismobilewar/) structure;
-- it is out of [limbo](/glossary/#limbo);
-- it is not a loaner, meaning an object the scenario only lends the player. A loaner the player cannot currently move, such as one stunned by an [EMP pulse](/systems/emp-pulse/), is taken.
+## Control groups
 
-A deployed artillery piece or tick tank is therefore selected by a box drawn over it. A construction yard, a deployed mobile war factory and every structure that does not undeploy are not.
+Players can put their own units and buildings into ten groups, `1` to `9` and `0`. Each unit can only be in one group at a time. Each group has these hotkeys:
 
-Only the first object the box selects plays its selection response. The [Selected by player](/mapping/events/tevent-selected/) trigger event also springs for that first object only.
+| Hotkey | What it does |
+| --- | --- |
+| [Create Team](/commands/teamcreate-1/) | Makes the current selection the group. Units that were in the group before and aren't selected are removed from it |
+| [Select Team](/commands/teamselect-1/) | Selects the group. Pressed twice quickly, it also moves the view there |
+| [Add Select Team](/commands/teamaddselect-1/) | Adds the group to the current selection |
+| [Add To Team](/commands/teamaddto-1/) | Adds the current selection to the group and selects the whole group |
+| [Center Team](/commands/teamcenter-1/) | Selects the group and moves the view there |
+
+These groups have nothing to do with the [`Group`](/keys/group/) of teams and of units in a map.
+
+## Marks
+
+Which marks a player sees depends on the owner of the unit or building:
+
+| Mark | Own and allied | Enemy | Visible without selecting |
+| --- | --- | --- | --- |
+| Selection brackets | Yes | Yes | No |
+| [Health bar](/systems/band-selection/#health-bars) | Yes | Yes | Under the mouse pointer |
+| [Pips](/systems/band-selection/#pips) | Yes | Only buildings that the player's spy has entered | No |
+| [Group number](/systems/band-selection/#group-numbers) | Only in the player's own groups | No | No |
+| [Rank symbol](/systems/veterancy/#rank-symbols) | Yes | Only buildings that the player's spy has entered | Yes |
+| Cross of infantry with a [healing weapon](/systems/repair/#healing-weapons) | Yes | No | Yes |
+
+[Observers](/systems/observers/) see the marks of all players as if they were allies, but not their group numbers.
+
+## Health bars
+
+You can move the health bars of units:
+
+```ini title="ui.ini"
+[Ingame]
+InfantryHealthBarPos=-5,-24     ; X,Y, pixels
+UnitHealthBarPos=-15,-25        ; X,Y, pixels, for vehicles and aircraft
+```
+
+The position is where the left end of the bar is, counted from the middle of the unit. A higher `X` moves the bar to the right, and a higher `Y` moves it down.
+
+These settings don't move the frame around the bar, because it is part of the selection brackets in `SELECT.SHP`. If you move the bar, change this [picture](/systems/band-selection/#pictures) too. A full bar consists of 8 marks for infantry and 17 for vehicles and aircraft, each two pixels to the right of the last.
+
+The health bar of a building is always at the upper left edge of its selection brackets. This is also the case for vehicles with [`IsCoreDefender=yes`](/keys/iscoredefender/#scope-unittype).
+
+All health bars turn from green to yellow at [`ConditionYellow`](/keys/conditionyellow/) and to red at [`ConditionRed`](/keys/conditionred/), which has to be lower.
+
+## Pips
+
+Pips are the small marks below a selected unit or building. They can show its ammo, Tiberium, passengers or charge:
+
+```ini title="rules.ini"
+[SOMETECHNO]            ; TechnoType
+PipScale=none           ; PipScaleType, what the pips show
+MaxPips=                ; integer, number of pips, default depends on PipScale
+```
+
+Each [value of `PipScale`](/reference/enums/pip-scale/) needs another setting that says when the pips are full, such as `Storage` for `Tiberium`. If this is more than the number of pips, one pip stands for more than one shot or unit of Tiberium.
+
+On transports, the pips show the [passengers](/systems/transports/#passenger-pips).
+
+## Group numbers
+
+The player's own units and buildings show the number of their [control group](/systems/band-selection/#control-groups) while they are selected. You can move this number:
+
+```ini title="ui.ini"
+[Pips]
+UnitGroupNumberOffset=-4,-4             ; X,Y, pixels, vehicles
+UnitWithPipGroupNumberOffset=-4,-8      ; X,Y, pixels
+InfantryGroupNumberOffset=-4,-4         ; X,Y, pixels
+InfantryWithPipGroupNumberOffset=-4,-8  ; X,Y, pixels
+AircraftGroupNumberOffset=-4,-4         ; X,Y, pixels
+AircraftWithPipGroupNumberOffset=-4,-8  ; X,Y, pixels
+BuildingGroupNumberOffset=-4,-4         ; X,Y, pixels
+BuildingWithPipGroupNumberOffset=-4,-8  ; X,Y, pixels
+```
+
+The settings with `WithPip` are for types that can have [pips](/systems/band-selection/#pips), even while all of these are empty.
+
+A higher `X` moves the number to the right, and a higher `Y` moves it down. The position is counted from a point at the lower left of a unit, or from the left corner of a building's foundation.
+
+## Pictures
+
+You can change the pictures of the marks in these files. The frames are counted from `0`:
+
+| File | Frame | What it is for |
+| --- | --- | --- |
+| `SELECT.SHP` | `2` | Selection brackets of infantry |
+| `SELECT.SHP` | `3` | Selection brackets of vehicles and aircraft |
+| `SELECT.SHP` | `6` | Selection brackets of infantry with more armor, firepower or speed from a [crate](/systems/crates/) |
+| `SELECT.SHP` | `7` | Selection brackets of vehicles and aircraft with more armor, firepower or speed from a crate |
+| `SELECT.SHP` | `11` | Selection brackets of vehicles and aircraft with a [limpet mine](/systems/deploying/#limpet-drones) |
+| `SELECT.SHP` | `15` | Selection brackets of vehicles and aircraft with both a limpet mine and a crate bonus |
+| `PIPS2.SHP` | `0` to `5` | Pips of units, in the order of the [pip colors](/reference/enums/pip-color/) |
+| `PIPS2.SHP` | `6` | Ammo pip of units and buildings |
+| `PIPS.SHP` | `0` to `5` | Pips and health bars of buildings, in the order of the pip colors |
+| `PIPS.SHP` | `6` | Cross of infantry with a healing weapon |
+| `PIPS.SHP` | `7`, `8`, `12` | [Rank symbols](/systems/veterancy/#rank-symbols) |
+| `PIPS.SHP` | `9`, `10`, `11` | Green, yellow and red health bar of units |
+
+The selection brackets have the same size for all aircraft and for all vehicles without [`IsCoreDefender=yes`](/keys/iscoredefender/#scope-unittype). Buildings don't use a picture for them: the game draws lines that fit their [`Foundation`](/keys/foundation/#scope-buildingtype) and [`Height`](/keys/height/#scope-buildingtype).

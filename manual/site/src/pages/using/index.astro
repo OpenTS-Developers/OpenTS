@@ -14,8 +14,8 @@ const categories = USING_CATEGORIES.map((category) => ({
 })).filter((category) => category.entries.length > 0);
 ---
 
-<StarlightPage frontmatter={{ title: 'Using OpenTS', description: 'Current developer-build setup, local data, configuration, compatibility, and troubleshooting.', tableOfContents: false }}>
-	<p class="ots-lede">Developer-build setup, local data, configuration, and save-game behavior.</p>
+<StarlightPage frontmatter={{ title: 'Using OpenTS', description: 'Installing the game, its files and options, and moving a mod to OpenTS.', tableOfContents: false }}>
+	<p class="ots-lede">Installing the game, its files and options, and moving a mod to OpenTS.</p>
 	{categories.map((category) => (
 		<section class="ots-hub-section">
 			<h2 id={category.id}>{category.title}</h2>

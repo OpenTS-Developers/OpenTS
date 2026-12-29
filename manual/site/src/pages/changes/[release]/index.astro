@@ -4,6 +4,7 @@ import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { Badge } from '@astrojs/starlight/components';
 import Breadcrumb from '../../../components/Breadcrumb.astro';
 import Feedback from '../../../components/Feedback.astro';
+import InlineText from '../../../components/InlineText.astro';
 import { UI } from '../../../i18n/en.mjs';
 import { entityHref, entityLabel, releases } from '../../../lib/data';
 import { withBase } from '../../../lib/paths';
@@ -29,7 +30,7 @@ const allChangesHref = withBase(`/changes/#release-${release.version}`);
 <StarlightPage
 	frontmatter={{
 		title: `Upgrade to ${release.version}`,
-		description: `Migration steps for breaking OpenTS changes in ${release.version}.`,
+		description: `What you have to change in a mod for OpenTS ${release.version}.`,
 		tableOfContents: false,
 	}}
 >
@@ -48,7 +49,7 @@ const allChangesHref = withBase(`/changes/#release-${release.version}`);
 		</p>
 
 		{migrations.length === 0 ? (
-			<p>This version has no recorded migration steps.</p>
+			<p>You don’t have to change anything for this version.</p>
 		) : (
 			<>
 				<p>
@@ -58,7 +59,7 @@ const allChangesHref = withBase(`/changes/#release-${release.version}`);
 					<section>
 						<h2><a href={withBase(`/changes/${entry.id}/`)}>{entry.data.title}</a></h2>
 						<ol>
-							{entry.data.migration.map((step) => <li>{step}</li>)}
+							{entry.data.migration.map((step) => <li><InlineText text={step} /></li>)}
 						</ol>
 						{entry.data.targets.length > 0 && (
 							<p>

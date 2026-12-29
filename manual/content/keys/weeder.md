@@ -1,4 +1,4 @@
 ---
 key: Weeder
-summary: Makes a BuildingType the structure vein harvesters dock at, or a UnitType a vein harvester.
+summary: Makes a vehicle collect veins, or lets vein harvesters unload at a building.
 ---

@@ -1,4 +1,4 @@
 ---
 key: Bright
-summary: Lights the ground around an explosion with a brief flash.
+summary: Makes explosions light up the ground around them with a brief flash.
 ---

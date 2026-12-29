@@ -1,16 +1,11 @@
 ---
 key: SimulateWhileUnfocused
-summary: Keeps a campaign or skirmish running while another program has the focus.
+summary: Whether missions and skirmish games continue while another program is in front.
+section: game-options#game-speed
 see_also: [ToolTips, AltToRally]
 when_omitted:
   kind: value
   value: "no"
 ---
 
-By default, a campaign or skirmish pauses when its window loses the focus and resumes when the window gets the focus back. The pause does not count toward the play time that the score screen and the diplomacy screen show. `SimulateWhileUnfocused=yes` keeps the game and its play time running instead.
-
-A game running without the focus plays no sound, takes no input and does not redraw the view. The simulation continues: production finishes, harvesters keep working and computer players keep playing.
-
-The setting does not affect network games, which always keep running without the focus.
-
-The game reads the setting only at startup.
+The game has no sound and doesn't update its picture during that time. Movies in missions and skirmish games pause even with `yes`. Multiplayer games always continue, even with `no`.

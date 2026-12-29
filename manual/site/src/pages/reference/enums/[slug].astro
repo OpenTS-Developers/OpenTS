@@ -68,7 +68,7 @@ const pageHeadings = [
 			{keyUses.map((record) => <li><a href={withBase(`/keys/${record.route_id}/`)}><code>{record.key}</code></a> INI key</li>)}
 			{scriptingUses.map(({ record, href }) => <li><a href={withBase(href)}>{record.editor_name}</a> <code>{record.id}</code></li>)}
 		</ul>
-	) : <p>No current public key or scripting parameter binds to this enum.</p>}
+	) : <p>No setting or trigger parameter uses this list.</p>}
 	<RelatedResources resources={related} />
 	<h2 id="source-files" data-pagefind-ignore>Source files</h2>
 	<p class="ots-source-revision" data-pagefind-ignore>Linked at revision <code>{revision.slice(0, 12)}</code>.</p>

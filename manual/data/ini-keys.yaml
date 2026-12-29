@@ -1771,8 +1771,6 @@ Allies:
       member: owners
       source: code/house.cpp
       guard: null
-    note: read from a house record in a campaign and, outside a campaign, from the spawn house section
-      of the house holding that start position; both feed the same alliance state
     level: HouseClass
 AllowBurrowing:
   key: AllowBurrowing
@@ -5420,7 +5418,6 @@ Color:
       member: Scheme
       source: code/house.cpp
       guard: null
-    note: a per-scenario override of the house's color, read from the house's own section in the map file
     level: HouseClass
   - applies_to:
     - multiplayer settings
@@ -6095,8 +6092,6 @@ Crew:
       member: Crew
       source: code/side.cpp
       guard: null
-    note: a side names the survivor type for objects of houses acting as its countries; a side that names
-      none leaves the [General] type in force
     level: SideClass
   - applies_to:
     - global rules
@@ -7658,8 +7653,6 @@ Disguise:
       member: Disguise
       source: code/side.cpp
       guard: null
-    note: a side names the disguise type for objects of houses acting as its countries; a side that names
-      none leaves the [General] type in force
     level: SideClass
   - applies_to:
     - global rules
@@ -8530,8 +8523,6 @@ Engineer:
       member: Engineer
       source: code/side.cpp
       guard: null
-    note: a side names its own survivor engineer type; a side that names none leaves the [General] type
-      in force
     level: SideClass
   - applies_to:
     - global rules
@@ -9717,9 +9708,6 @@ Foundation:
       member: Size
       source: code/builtype.cpp
       guard: null
-    note: read first from the Image= art entry, then from the building's own art entry; the second read
-      overrides only when it resolves to something other than 1x1, so a 1x1 or an unrecognized value there
-      cannot replace the footprint the image entry gave
     level: BuildingTypeClass
   - applies_to: *id008
     file: art.ini
@@ -11694,7 +11682,6 @@ Image:
       member: null
       source: code/tiberium.cpp
       guard: null
-    note: on Tiberium definitions this integer selects the overlay variant
     level: TiberiumClass
   - applies_to:
     - BuildingType
@@ -12268,7 +12255,7 @@ IonAmbient:
     level: ScenarioClass
   - applies_to:
     - random map generation
-    file: map file
+    file: ion.ini
     section:
       kind: literal
       name: Lighting
@@ -12337,7 +12324,7 @@ IonBlue:
     level: ScenarioClass
   - applies_to:
     - random map generation
-    file: map file
+    file: ion.ini
     section:
       kind: literal
       name: Lighting
@@ -12406,7 +12393,7 @@ IonGreen:
     level: ScenarioClass
   - applies_to:
     - random map generation
-    file: map file
+    file: ion.ini
     section:
       kind: literal
       name: Lighting
@@ -12439,7 +12426,7 @@ IonGround:
     level: ScenarioClass
   - applies_to:
     - random map generation
-    file: map file
+    file: ion.ini
     section:
       kind: literal
       name: Lighting
@@ -12489,7 +12476,7 @@ IonLevel:
     level: ScenarioClass
   - applies_to:
     - random map generation
-    file: map file
+    file: ion.ini
     section:
       kind: literal
       name: Lighting
@@ -12576,7 +12563,7 @@ IonRed:
     level: ScenarioClass
   - applies_to:
     - random map generation
-    file: map file
+    file: ion.ini
     section:
       kind: literal
       name: Lighting
@@ -14874,7 +14861,6 @@ MinDamage:
       member: MinDamage
       source: code/warhead.cpp
       guard: null
-    note: A negative value, not only the default, falls back to the value in the [CombatDamage] section.
     level: WarheadTypeClass
   - applies_to:
     - global rules
@@ -15628,7 +15614,6 @@ Name:
       member: null
       source: code/session.cpp
       guard: null
-    note: the same [Basic] display name, read again when the multiplayer map list is built
     level: SessionClass
   - applies_to:
     - Themes
@@ -16422,7 +16407,7 @@ NumPlayers:
       kind: literal
       name: RandomMap
     value_type: integer
-    status: needs_review
+    status: reviewed
     _provenance:
       default_candidate: '2'
       declared_in: MapSeedClass
@@ -16430,21 +16415,6 @@ NumPlayers:
       source: code/mapgen.cpp
       guard: null
     level: MapSeedClass
-  - applies_to:
-    - random map generation
-    file: map seed file
-    section:
-      kind: literal
-      name: RandomMap
-    value_type: integer
-    status: needs_review
-    _provenance:
-      default_candidate: '0'
-      declared_in: RandomMap
-      member: count
-      source: code/netshare.cpp
-      guard: null
-    level: RandomMap
 Official:
   key: Official
   scopes:
@@ -16455,26 +16425,11 @@ Official:
       kind: literal
       name: Basic
     value_type: boolean
-    status: needs_review
+    status: reviewed
     _provenance:
       default_candidate: null
       declared_in: ScenarioClass
       member: official
-      source: code/scenario.cpp
-      guard: null
-    level: ScenarioClass
-  - applies_to:
-    - scenarios
-    file: map file
-    section:
-      kind: literal
-      name: Basic
-    value_type: boolean
-    status: needs_review
-    _provenance:
-      default_candidate: 'no'
-      declared_in: ScenarioClass
-      member: null
       source: code/scenario.cpp
       guard: null
     level: ScenarioClass
@@ -16485,7 +16440,7 @@ Official:
       kind: literal
       name: Basic
     value_type: boolean
-    status: needs_review
+    status: reviewed
     _provenance:
       default_candidate: 'no'
       declared_in: SessionClass
@@ -17233,26 +17188,11 @@ Player:
       kind: literal
       name: Basic
     value_type: HouseType
-    status: needs_review
+    status: reviewed
     _provenance:
       default_candidate: null
       declared_in: ScenarioClass
       member: house
-      source: code/scenario.cpp
-      guard: null
-    level: ScenarioClass
-  - applies_to:
-    - scenarios
-    file: map file
-    section:
-      kind: literal
-      name: Basic
-    value_type: string
-    status: needs_review
-    _provenance:
-      default_candidate: GDI
-      declared_in: ScenarioClass
-      member: null
       source: code/scenario.cpp
       guard: null
     level: ScenarioClass
@@ -18851,8 +18791,6 @@ Rate:
       member: delay
       source: code/animtype.cpp
       guard: null
-    note: Read as frames per minute; -1, the read default, is treated as absent, positive values store
-      TICKS_PER_MINUTE / value as the frame delay, and zero or below stores no delay.
     level: AnimTypeClass
   - applies_to:
     - mission behavior
@@ -18868,7 +18806,6 @@ Rate:
       member: Rate
       source: code/mission.cpp
       guard: null
-    note: AARate in the same section falls back to this value when absent or zero.
     level: MissionControlClass
 RatioAITriggerTeam:
   key: RatioAITriggerTeam
@@ -20217,7 +20154,7 @@ ScreenHeight:
       kind: literal
       name: Video
     value_type: integer
-    status: needs_review
+    status: reviewed
     _provenance:
       default_candidate: '-1'
       declared_in: OptionsClass
@@ -20225,21 +20162,6 @@ ScreenHeight:
       source: code/options.cpp
       guard: null
     level: OptionsClass
-  - applies_to:
-    - client settings
-    file: sun.ini
-    section:
-      kind: literal
-      name: Video
-    value_type: integer
-    status: needs_review
-    _provenance:
-      default_candidate: null
-      declared_in: Startup
-      member: Options
-      source: code/startup.cpp
-      guard: null
-    level: Startup
 ScreenTextColor:
   key: ScreenTextColor
   scopes:
@@ -20267,7 +20189,7 @@ ScreenWidth:
       kind: literal
       name: Video
     value_type: integer
-    status: needs_review
+    status: reviewed
     _provenance:
       default_candidate: '-1'
       declared_in: OptionsClass
@@ -20275,21 +20197,6 @@ ScreenWidth:
       source: code/options.cpp
       guard: null
     level: OptionsClass
-  - applies_to:
-    - client settings
-    file: sun.ini
-    section:
-      kind: literal
-      name: Video
-    value_type: integer
-    status: needs_review
-    _provenance:
-      default_candidate: null
-      declared_in: Startup
-      member: Options
-      source: code/startup.cpp
-      guard: null
-    level: Startup
 Script:
   key: Script
   scopes:
@@ -21480,7 +21387,6 @@ Smoke:
       member: Smoke1
       source: code/rules.cpp
       guard: null
-    note: the engine reads this key twice into two internal slots; both receive the same animation
     level: RulesClass
 SnowOccupationBits:
   key: SnowOccupationBits
@@ -23248,8 +23154,6 @@ SurvivorDivisor:
       member: SurvivorDivisor
       source: code/side.cpp
       guard: null
-    note: a side stores its own divisor and falls back to the [General] one when the stored value is negative;
-      zero is stored and yields no survivors
     level: SideClass
   - applies_to:
     - global rules
@@ -23893,7 +23797,6 @@ TechLevel:
       member: Control
       source: code/house.cpp
       guard: null
-    note: when the key is absent, the house's tech level defaults to the scenario's own number
     level: HouseClass
 Technician:
   key: Technician
@@ -23911,8 +23814,6 @@ Technician:
       member: Technician
       source: code/side.cpp
       guard: null
-    note: a side names the technician type for objects of houses acting as its countries; a side that
-      names none leaves the [General] type in force
     level: SideClass
   - applies_to:
     - global rules
@@ -24127,8 +24028,6 @@ Theater:
       member: Theater
       source: code/scenario.cpp
       guard: null
-    note: read twice from the same [Map] entry into the same scenario member, once as the scenario is
-      set up and once as the map is read
     level: ScenarioClass
 Theme:
   key: Theme
@@ -27422,7 +27321,6 @@ WaterBound:
       member: Speed
       source: code/builtype.cpp
       guard: null
-    note: when the key is absent the building stays land-bound -- the effective default is no
     level: BuildingTypeClass
   - applies_to: *id008
     file: rules.ini

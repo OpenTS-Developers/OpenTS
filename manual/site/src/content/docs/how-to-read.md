@@ -1,68 +1,97 @@
 ---
 title: How to read the manual
-description: The kinds of page the manual contains and the conventions each kind follows.
+description: "How to find a setting or a topic, and what the fields, brackets and INI blocks on the pages mean."
 ---
-
-The manual documents the OpenTS engine, the files it reads, and the source that implements it. Its pages fall into a few kinds, and each kind follows its own conventions.
-
-## Kinds of page
-
-- **Reference entries** describe one INI key, enum, trigger record, or command. Each pairs a compact specification with explanatory behavior notes.
-- **Reference tables** list every setting accepted by a file, section, or object type, and link to the entry for each one. [`Rules`](/reference/rules/) is the table for `rules.ini`.
-- **Feature pages** describe one runtime behavior in the order the engine decides it, and link to the settings that control it.
-- **Guides** state the steps of one task and the conditions under which it fails.
-- **Using OpenTS pages** cover setup, configuration, compatibility, migration, and troubleshooting for the current OpenTS version.
-- **Format pages** describe a file's role, how the engine loads it, and the layout of its records.
-- **Engine internals** describe the implementation behind a subsystem and the ownership boundaries it keeps. They assume repository familiarity.
-- **Change records** state one deliberate OpenTS change, flag incompatibilities, and give upgrade steps when there is a useful action to take.
-- **[Glossary](/glossary/) entries** define a word that recurs across the manual without a shorter synonym, and link to the page that explains it in full.
 
 ## Finding a page
 
-The sidebar first lists the manual's parts, and selecting one lists that part's pages. A part groups pages by what they are about, and the kinds above describe what one page does, so a single kind appears in more than one part. The page being read is marked; when the part's list does not name an entry individually, the page that contains it is marked instead.
+If you know the name of a setting, hotkey or trigger action, use the search. It also finds words in the text of the pages. Put an exact phrase in `"quotes"`, and choose a part of the manual, such as **INI reference**, if there are too many results.
 
-Search covers every page, and results can be narrowed with two filters: **Part of the manual** and **Topic**.
+Otherwise, start here:
 
-## Reading a reference entry
+| What you need | Where it is |
+| --- | --- |
+| How to set up something in the game, such as a superweapon or a harvester, with all of its settings | [Features & systems](/systems/) |
+| All settings of a type or section, such as vehicles or `[General]` | [INI reference](/reference/), under [Rules](/reference/rules/), [Art](/reference/art/) or one of the other files |
+| Trigger events and actions, and the missions, scripts and task forces of teams | [Mapping](/mapping/) |
+| What a file contains, or how to add an entry to a list such as `[VehicleTypes]` | [Formats](/formats/) |
+| Hotkeys | [Commands](/commands/) |
+| Installing the game, command line options, and moving a mod to OpenTS | [Using OpenTS](/using/) |
+| What is different in a new version | [Changes](/changes/) |
+| What a word means | [Glossary](/glossary/) |
 
-A reference entry combines a compact specification with explanatory behavior notes. These parts serve different purposes. [`Power`](/keys/power/) is one, with a separate specification for each scope it is read in.
+If you want to add something new, start with its page under Features & systems. Most things need several settings, and the page of a single setting doesn't show all of them.
 
-### Specifications
+## Pages of settings
 
-An INI key specification lists the exact spelling, file, section selector, applicable object types, and value type accepted by the current engine.
+The fields at the top say where a setting goes and what to enter:
 
-Section selectors are shown in INI syntax:
+- **Applies to** is the type of unit, building or other section that can have the setting.
+- **File** and **Section** are the place for it.
+- **Value** is the [type of value](/formats/ini-syntax/#types-of-values). If it is a link, it leads to a list of the possible values, where **Input** is what to enter. `class` means the ID of something else, such as a weapon, an animation or a tag, and `typelist` a list of IDs.
+- **When omitted** is the [default](/how-to-read/#defaults).
+- **Read order** is on settings that can be in several places. If you use more than one, it says which value counts.
 
-- `[General]` is a literal section name.
-- `[<ObjectType ID>]` uses the ID of the object type being defined.
-- `[<Image ID>]` uses the value of [`Image=`](/keys/image/). When `Image=` is omitted, the read uses the object type ID, or no section at all where the engine defines no fallback.
+Settings are case-sensitive, so write them exactly as in the title of the page.
 
-Some keys are read from more than one file or section. Their specifications list the read order and precedence rule.
+### Sections
 
-Scripting specifications list the numeric ID, stable engine ID, editor metadata, parameters, and serialized INI record.
+If the name of the section is in angle brackets, replace it with your own:
 
-### Behavior notes
+| On the page | In your file |
+| --- | --- |
+| `[General]` | Exactly this section |
+| `[<ObjectType ID>]` | The section of the unit, building, weapon or other type, such as `[MMCH]` for the Titan |
+| `[<Image ID>]` | The section in `art.ini` with the name that is set as [`Image`](/keys/image/) in `rules.ini`. Without `Image`, it normally has the same name as in `rules.ini` |
 
-The prose on a page explains behavior, constraints, examples, and failure cases that are not contained in the specification. It does not replace or restate the specification fields.
+### Defaults
 
-### When omitted
+**When omitted** says what happens if the setting is in none of your files. A value such as `0` or `yes` is the default itself, and `(empty)` means no text. Instead of a value, there can be one of these labels, usually with a note that explains it:
 
-Omission behavior can be a literal value, computed, inherited, unchanged, or context-dependent. A literal value is displayed as code, and a literal empty string as `(empty)`.
+| Label | Default |
+| --- | --- |
+| Inherited | The value of another setting |
+| Computed | Is calculated, or comes from something else, such as the name of the section |
+| Context-dependent | Different from case to case, such as for infantry and vehicles |
+| Not documented | The manual doesn't say what happens |
 
-**Not documented** means this page does not yet state the omission behavior. It does not mean that the engine has no default. **Partially documented** means that only some meanings of a multi-scope key have an omission record.
+In the list of [all INI keys](/reference/all/), **Varies by type** means that the setting has several parts whose defaults are different. With **Partially documented**, the default of some parts is missing.
 
-**Varies by type** means a multi-scope key has an omission record for every one of its meanings, and they differ.
+### Settings with several parts
 
-### Scopes
+Some settings do different things in different sections. Their page has one part for each, with its own fields, default and text. For example, [`Power`](/keys/power/) is the power of a [building](/keys/power/#scope-buildingtype), but the damage of a [Tiberium type](/keys/power/#scope-tiberium).
 
-A scope is one engine reading of a key spelling: one kind of INI section, in one file, read for one purpose. Most keys have a single scope, but some spellings are read in several unrelated places: `Power` is a BuildingType's power figure in one scope and a Tiberium type's damage figure in another. Such a key's page carries one specification per scope.
+## INI blocks
 
-Each scope has its own heading on the key page, titled by what that reading means, with a stable anchor other pages link to directly: [`Power`](/keys/power/#scope-tiberium) is the Tiberium reading. The specification fields (file, section, applicable types, value type) and the omission behavior belong to each scope separately, because the same spelling can default differently for each of its readers.
+The pages under Features & systems show the settings that belong together in a block:
 
-The summary at the top of a multi-scope page covers every scope in one sentence, and is what reference tables display; the differences live in the scope sections below it.
+```ini title="rules.ini"
+[SOMEVEHICLE]           ; UnitType
+Harvester=no            ; boolean, yes: collects Tiberium
+Storage=0               ; integer, units of Tiberium it can hold, at least 1
+Dock=                   ; list of BuildingTypes, where it unloads
+```
 
-Spellings that differ only by uppercase or lowercase letters are distinct keys, not scopes of one key.
+- The file is above the block.
+- Replace names such as `[SOMEVEHICLE]` with the ID of your own unit, building or weapon.
+- **Most values are the defaults, not a recommendation.** If the feature needs another value, the comment or the text says so. With the block above, the vehicle isn't a harvester yet. The comments say which value turns something on. If there is nothing after the `=`, the setting has no default, or the comment says what it is.
+- The comment after the `;` starts with the type of value, such as `boolean` for `yes` or `no`. The table of [types](/formats/ini-syntax/#types-of-values) explains them.
+- `UnitType` only means vehicles. `TechnoType` means all units and buildings.
+
+Blocks with a real unit, building or weapon, such as `[MMCH]`, or with a comment such as `; example vehicle` are examples. Their values aren't the defaults.
+
+## Triggers and teams
+
+The pages of trigger [events](/mapping/events/), trigger [actions](/mapping/actions/) and [team missions](/mapping/missions/) have other fields:
+
+- **Number** is what you enter in the map or script for this event, action or mission. Map editors show it too.
+- **Parameters** are the values that it needs, such as a house or a waypoint. If one is a link, it leads to a list of all allowed values.
+- **Attachment** is where the [tag](/systems/trigger-springing/#tags) of the trigger can go. For events, read the text of the page before you place the tag, because some only work in one of the places in this field.
+
+[Triggers in maps](/formats/scenario-triggers/) and [Scripts](/mapping/scripts/) show where the numbers go in a line.
 
 ## Releases and history
 
-Everything the engine accepted before OpenTS versioning began is the vanilla baseline, so baseline entities have no **Added in** label. An entity that OpenTS has added or changed carries an **Added in** or **Changed in** label, and the full timeline behind it sits at the foot of the page. Removed entities remain available at their established routes for exact searches and compatibility work.
+A label such as **Added in** or **Changed in** at the top of a page says in which version of OpenTS a setting was added or last changed. **History** at the end of the page links to the notes about these changes. If only one part of a setting is new, there may be no label at the top, so check **History** at the end of the page.
+
+Under [Changes](/changes/), the changes marked as **Breaking** can affect existing mods. Read them before you switch to a new version.

@@ -1,6 +1,6 @@
 ---
 title: UI files
-summary: Holds the RmlUi documents, style sheets, dialog kit and font that draw the game's screens, in a `ui` directory beside the executable.
+summary: How to change the look, fonts and texts of the game's menus and dialogs with the files in the ui folder.
 category: interface-controls
 keys: []
 related:
@@ -10,137 +10,257 @@ related:
     id: mix
 ---
 
-The `ui` directory sits beside the executable and holds everything the screens are built from. The build places it where `Language.dll` is written, and the release package carries it.
+Most menus and dialogs are made with the files in the `ui` folder, which is in the same folder as the executable:
 
-| File | Role |
+| File | Content |
 | --- | --- |
-| `<screen>.rml` | One document per screen, named after it, such as `sound.rml` |
-| `<screen>.rcss` | That document's own style sheet |
-| `dialog.rml` | The template every document opens inside |
-| `kit.rcss` | The dialog kit, which styles the controls |
-| `side-<name>.rcss` | Rules every screen takes while that side is the player's, such as `side-gdi.rcss` and `side-nod.rcss` |
-| `glow.png` | The glow the template draws around a screen |
-| `cursor.png` | The arrow pointer shown over the screens, with its tip at the top-left pixel. [`SystemCursor`](/keys/systemcursor/) replaces it with the Windows pointer |
-| `icon.png` | Optional replacement for the running game's window icon |
-| `Arimo.ttf` | The face a font family uses when its own face is missing, with its license in `OFL.txt` |
+| `<screen>.rml` | The document of [one screen](#screens): its buttons, lists and texts |
+| `<screen>.rcss` | The style sheet of this screen, mostly positions and sizes |
+| `kit.rcss` | The style sheet for the controls on nearly all screens, such as buttons, lists and sliders |
+| `dialog.rml` | The template around nearly all screens: the background, the bars at the sides and the glow |
+| `side-<name>.rcss` | Style sheet that is added while the player plays for [this side](#sides) |
+| `glow.png` | The glow at the edges of a screen |
+| `cursor.png` | The [mouse pointer](#mouse-pointer) in the menus |
+| `Arimo.ttf` | The font that replaces [some missing fonts](#game-fonts). Without it, no screen opens. `OFL.txt` is its license. |
 
-## The dialog kit
+The formats RML and RCSS are similar to HTML and CSS. They come from the library RmlUi 6.3, and its [documentation](https://mikke89.github.io/RmlUiDoc/) has everything that isn't on this page.
 
-`kit.rcss` styles the controls the way the game's dialogs drew them, and `dialog.rml` is the frame around a screen: the wallpaper, the side bars and the glow. A document names `dialog.rml` as its template, which brings in the kit, and also links its own style sheet. The shipped screen sheets only place their controls; how the controls look comes from the kit.
+## Replacing files
 
-The pictures, and the dialog font used for captions, buttons and message-box text, are the game's interface art, read from its mix files. Where a picture is missing, the control draws a plain fill in its place.
+To replace a file, copy it from `ui` into the game's folder or another folder that is [searched before `ui`](/formats/opents-ini/#the-order-files-are-searched-for-in), such as `INI`, and change the copy. Each file can be replaced on its own. Changes in the `ui` folder itself also work, but can be lost when the game is updated.
 
-`font-effect: shadow(...)` draws on every font, the dialog font and the dialogs' sans font included, so a style sheet can shadow text that sits over the wallpaper, as in `font-effect: shadow(1dp 1dp #000000);`. The other effects, `outline`, `glow` and `blur`, draw only where a TrueType face such as `Arimo.ttf` supplies the font; on the game's own fonts the text is drawn without them.
+For example, copy `kit.rcss` into `INI` and change this line to give the buttons orange text:
 
-The kit gives every layout size in `dp`, RmlUi's scaled pixel, so a screen matches the dialog it replaced at the game's own resolution and grows with the game picture when that is drawn larger.
+```css title="kit.rcss"
+button
+{
+	/* the lines before it */
+	color: #ffa030;         /* was #70ff00 */
+	/* the lines after it */
+}
+```
 
-A screen opens the way the original dialogs did: it slides out from the middle behind a pair of side bars, with the dialog sound once as it starts. Put `reveal="none"` on a document's `<body>` for a screen that should appear at once instead. Of the screens shown beside a running game, only the [diplomacy panel](/systems/diplomacy/) slides in; the reconnect dialog and the save and load notices appear at once.
+- Copy the whole file, because the game doesn't read the original one anymore. After an update of the game, compare your copies with the new files.
+- A copy in a MIX archive doesn't replace a file from `ui`, because files in folders come first. It works for files that aren't in `ui`, such as most [pictures](#pictures) and [fonts](#game-fonts).
+- Files are found by their name only. The game ignores the folder in `images/logo.png` and looks for `logo.png` in all of its folders and archives, so give new files a name that isn't used yet.
+
+The game reads a document and the style sheet of a side again each time the screen opens. The other style sheets, `dialog.rml` and pictures are only read again when a match or mission starts or ends. The [game fonts](#game-fonts) from `.FNT` files and `dlgsys` are read again after a match, or when a match with another side starts. Restart the game after changing the tooltips, `cursor.png`, `icon.png`, a font of your own or a picture that was broken.
+
+## Style sheets
+
+To change only a few rules, add a style sheet of your own instead of copying `kit.rcss`. Copy `dialog.rml` into `INI` and link the new file after `kit.rcss`:
+
+```html title="dialog.rml"
+<head>
+	<link type="text/rcss" href="kit.rcss"/>
+	<link type="text/rcss" href="mymod.rcss"/>
+</head>
+```
+
+```css title="mymod.rcss"
+button { color: #ffa030; }
+```
+
+If two rules have equally specific selectors, the later one is used. The style sheet of the screen comes after those in `dialog.rml`, and that of the side is last. `restate.rml` and `gametip.rml` don't use the template, so link your style sheet in copies of them too if it should apply there.
+
+Set sizes in `dp`. One `dp` is one pixel of the game's resolution, and grows or shrinks with the picture when the game is [scaled](/systems/game-options/#scaling). A size in `px` doesn't.
+
+These parts of RCSS don't work in the game:
+
+- `box-shadow`, `filter`, `backdrop-filter` and `mask-image`
+- the decorators `linear-gradient`, `radial-gradient` and `conic-gradient`, also with `repeating-`, and `shader`. Use `horizontal-gradient` or `vertical-gradient`.
+
+## Documents
+
+To change what is on a screen, copy its document and edit the copy. This is the document of the version screen:
+
+```html title="version.rml"
+<rml>
+<head>
+	<title>Version</title>
+	<link type="text/template" href="dialog.rml"/>
+	<link type="text/rcss" href="version.rcss"/>
+</head>
+<body template="dialog" data-model="version">
+	<div id="lines" class="list"><div class="rows">
+		<p class="item" data-for="line : lines">{{line}}</p>
+	</div></div>
+	<button id="ok" data-event-click="queue('ok')">[[TXT_OK]]</button>
+</body>
+</rml>
+```
+
+You can move, restyle or remove controls, change their text and add text and pictures. You can't add new functions, because each screen only has the values and commands that the game offers for it. The original document shows which ones there are:
+
+- `data-model` is the name of the screen. If it is wrong, the screen doesn't open.
+- `{{line}}` and attributes such as `data-for`, `data-if` and `data-class-disabled` use values from the game.
+- `queue('ok')` sends a command to the game. Copy the whole expression when you move a control, because some commands need more than the name, such as `queue('select', it_index)`.
+
+Keep each `id`, `class` and `data-` attribute of the controls that you use. The game looks for many of them. For example, the map preview needs the `<surface>` with `id="preview"`, `keyboard.rml` needs `id="capture"` to enter a new hotkey, and a list can only be used with the arrow keys if it has the class `list` and its rows are built like those in `campaign.rml`.
+
+:::caution
+
+Don't remove `id="page"` from `restate.rml` or give it a font that doesn't exist, or the player can't close the mission objectives. The game always breaks their lines at about `400dp` and shows at most 14 lines at a time. In `desync.rml`, keep the buttons, because the host needs them to continue or end the match.
+
+:::
+
+Close every tag, and write `&amp;&amp;` for "and" in an attribute, as in `data-visible="done &amp;&amp; video"`.
+
+With `tip="Some text"`, a control shows a tooltip when the mouse pointer rests on it. This works on all screens with the template.
+
+Most screens slide in from the middle with a sound. Add `reveal="none"` to the `<body>` to show the screen immediately.
+
+## Pictures
+
+Style sheets and documents can use PNG, TGA and PCX files:
+
+- PNG and TGA files can be partly transparent.
+- PCX files need 256 colors, a palette at the end of the file, and run-length encoding. Magenta (`255,0,255`) is transparent.
+- The limit is 4096 pixels on each side, or less on old graphics cards. With pixel-art scaling, it applies to the enlarged picture, so if the game is shown at more than twice and up to three times its size, a picture can have at most 1365 pixels on each side.
+
+Most pictures on the screens are PCX files in the game's archives, such as `dbak6440.pcx`, the background. Their names are in the style sheets. To replace one, put a file with the same name into one of the game's folders or into an archive that is [searched first](/formats/mix/#search-order), such as an `ECACHE` archive.
+
+If a picture is missing, it is invisible, and the debug log doesn't mention it. Set a `background-color` too, as the buttons in `kit.rcss` do, so that the control can be seen without it.
 
 ## Game fonts
 
-Six font families draw text in the fonts the game prints with, read from the font files in its mix archives:
+Every style sheet can use these fonts:
 
-| Family | Font file | Height |
-| --- | --- | --- |
-| `wwfont-kia6pt` | `KIA6PT.FNT` | 9 |
-| `wwfont-6point` | `6POINT.FNT` | 10 |
-| `wwfont-8point` | `8POINT.FNT` | 11 |
-| `wwfont-editfnt` | `EDITFNT.FNT` | 8 |
-| `wwfont-grad6fnt` | `GRAD6FNT.FNT` | 16 |
-| `wwfont-12metfnt` | `12METFNT.FNT` | 16 |
+| `font-family` | Original use | Font file | Height |
+| --- | --- | --- | --- |
+| `dlgsys` | Titles and buttons | `dlgsysi.pcx`, `dlgsysa.pcx` | 16 |
+| `dlg-sans` | Lists, text fields and the tooltips in the menus | MS Sans Serif from Windows | Any |
+| `fullfnt` | Mission objectives | Arial from Windows | Any |
+| `wwfont-kia6pt` | Tooltips during a match | `KIA6PT.FNT` | 9 |
+| `wwfont-6point` | | `6POINT.FNT` | 10 |
+| `wwfont-8point` | | `8POINT.FNT` | 11 |
+| `wwfont-editfnt` | | `EDITFNT.FNT` | 8 |
+| `wwfont-grad6fnt` | | `GRAD6FNT.FNT` | 16 |
+| `wwfont-12metfnt` | | `12METFNT.FNT` | 16 |
 
-Set `font-size` to the height in `dp` to draw one font pixel per `dp`, such as `font-family: wwfont-kia6pt; font-size: 9dp;`. Letters are spaced as the game spaces them. A character the font has no glyph for draws as a question mark. If a font file is missing or cannot be read, its family is not available and the debug log names it.
+The heights of the `wwfont-` fonts are those of the original files. For sharp letters, set `font-size` to the height or a multiple of it, such as `font-family: wwfont-kia6pt; font-size: 9dp;`.
 
-Each pixel of a glyph is drawn as text, shadow, outline or shade. The text pixels take the `color` property. The shadow and outline pixels are not drawn unless a style sheet colors them. The shade pixels take the text color in `wwfont-editfnt`, `wwfont-grad6fnt` and `wwfont-12metfnt`, as the game prints those fonts, and are not drawn in the other families.
+`dlgsys` and the `wwfont-` fonts only have Western European letters, and normally show a `?` for others. For Russian or Polish, for example, use [another font](#your-own-fonts). `font-weight: bold` has no effect on them.
 
-These font effects color the pixels of a game font:
+If the files of `dlgsys` or a Windows font are missing, `Arimo.ttf` is used. Without one of the `.FNT` files, the game doesn't start. To replace one, put the new file into an `ECACHE` archive: the game's other texts use the same fonts, but [ignore a copy in a folder](/formats/mix/#caching).
 
-| Effect | Colors |
+### Font effects
+
+`font-effect: shadow(1dp 1dp #000000);` adds a shadow to text in any font. `outline`, `glow` and `blur` only work on TrueType and OpenType fonts. They work on `fullfnt`, but on `dlg-sans` only with [`BitmapSystemFont=no`](/keys/bitmapsystemfont/) or when the picture of the game is [scaled](/systems/game-options/#scaling).
+
+The `wwfont-` fonts have a shadow, an outline and shades in the font file. The shadow and the outline are invisible until you give them a color. The shades have the color of the text in `wwfont-editfnt`, `wwfont-grad6fnt` and `wwfont-12metfnt`, and are invisible in the others. These effects only work on `wwfont-` fonts:
+
+| Effect | Sets the color of |
 | --- | --- |
-| `ww-shadow(<color>)` | The shadow pixels |
-| `ww-outline(<color>)` | The outline pixels |
-| `ww-gradient(<color>)` | Every shade pixel |
-| `ww-role(<index> <color>)` | The pixels of one pixel value from 2 to 15: 2 is the shadow, 3 the outline, and 4 to 15 the shades |
+| `ww-shadow(#000000)` | The shadow |
+| `ww-outline(#000000)` | The outline |
+| `ww-gradient(#ffffff)` | All shades |
+| `ww-role(5 #ffffff)` | One color number of the font: `2` is the shadow, `3` the outline, `4` to `15` are the shades |
 
-Where two effects color the same pixels, the later one in the list is used. For example, `font-effect: ww-shadow(#000000), ww-outline(#000000);` draws the font with a black shadow and outline. The ww- effects change nothing on any other font. A `shadow(...)` effect on a game font draws every visible pixel of the text in the shadow's color.
+Separate several effects with commas: `font-effect: ww-shadow(#000000), ww-outline(#000000);`. If two of them set the same color, the later one is used.
 
 ## Your own fonts
 
-A style sheet loads a TrueType or OpenType font with an `@font-face` block, and any document can then name its family:
+A style sheet can load a TrueType or OpenType font. Put the font file into the same folder as the style sheet:
 
-```css
+```css title="mymod.rcss"
 @font-face {
-	font-family: mod-title;
-	src: modtitle.ttf;
+	font-family: modfont;
+	src: modfont.ttf;
 }
 
-#gametip { font-family: mod-title; font-size: 13dp; }
+button { font-family: modfont; font-size: 14dp; }
 ```
 
-`src` names the font file by bare file name, and the file is [found like any other file here](#how-a-file-is-found). Without `font-weight`, every weight in the file is loaded. `font-weight: bold` or a number such as `600` loads the face as that weight, and `font-style: italic` loads it as italic. A family that has no face loaded draws no text, and a missing font file is named in the debug log.
+- Write only the file name after `src`, without `url()`. If the file is missing or broken, the screen doesn't open, or its text is invisible.
+- `font-family` can't be one of the [game fonts](#game-fonts). To replace one of those everywhere, use your font in all rules that have the old name.
+- For a separate bold or italic file, add another `@font-face` block with the same `font-family` and `font-weight: bold` or `font-style: italic`.
+- Load the font in every style sheet that uses it. If all screens with the template should have it, the [style sheet that you link in `dialog.rml`](#style-sheets) is enough.
+- The first file that is loaded for a font, or for its bold or italic version, is used until the game is closed. For a different font on each side, use different names, such as `modfont-gdi` and `modfont-nod`.
 
-A face is loaded when the first document that uses the style sheet opens, and it stays loaded until the game exits. Declare the face in every style sheet that uses it; a repeated declaration does not read the file again. A later declaration with the same family, weight and style keeps the first file's face, even when the player's side changes. To give each side its own font, give each side's face its own family name in that side's `side-<name>.rcss`.
+## Text
 
-The game's own family names cannot be declared: `wwfont-kia6pt`, `wwfont-6point`, `wwfont-8point`, `wwfont-editfnt`, `wwfont-grad6fnt`, `wwfont-12metfnt`, `dlgsys`, `dlg-sans` and `fullfnt`. A block that names one loads nothing, and the debug log records a warning.
+Many texts, such as "Game Settings", are written directly in the documents. To translate them, copy the documents, change the text and save the files as UTF-8.
 
-## How a file is found
+`[[TXT_CANCEL]]` is replaced by the text with this name from `Language.dll`. The names are in `code/language/language.h` in the source code and are case-sensitive. This works in the text of a document and in `tip`, but not in other attributes. If the name doesn't exist, it appears on the screen with its brackets.
 
-A document names every file it uses by bare file name, and the game adds the `ui` directory to its search folders at startup. Those names then resolve in [the order the game searches](/formats/opents-ini/#the-order-files-are-searched-for-in): a loose copy found earlier in that order wins, and a copy inside a mix archive is used only where no loose file of that name exists. To replace a shipped document, style sheet or picture, put a file of the same name in a folder the game reaches first.
+Texts in double braces, such as `{{title}}`, come from the game and can't be changed in the document.
 
-If a required document, template, style sheet or `Arimo.ttf` fails to load, the screen does not open. Opening a menu or modal dialog shows a native error message with the loading failure and instructions to restore the `ui` folder supplied with the build. The debug log records the failure. The classic main menu exits after the message is dismissed; other menus return without a choice.
+## Sides
 
-When a scenario is read or a saved game loads, the game mounts the archives of the player's side. During the match, a side's copy of a name is used over the copy in the game's own archives, but a loose file and a copy in a patch or expansion archive are used over the side's. A side's archives cannot replace a shipped document or style sheet, because those are loose files in the `ui` directory. When the match ends and the menus return, the side's archives move behind the archives mounted at startup, so the menus use those archives' copies again. [MIX archives](/formats/mix/#theater-side-and-speech-archives) gives the full order.
+During a match or mission, the game adds the style sheet `side-<name>.rcss` to every screen, with the name of the player's side from [`[Sides]`](/formats/rules-registries/#sides) in lowercase. Such a file is optional. The original ones for GDI and Nod set the color of the mission objectives, with the classes `line`, `fade` and `ink`. For a new side `SOMESIDE`:
 
-The game reads the pictures, the dialog font and the game fonts again when it mounts a side's archives and when a match ends. Every screen then draws with the copies the mounted archives supply, including a screen already on show, which keeps its layout and style sheets.
+```css title="side-someside.rcss"
+/* mission objectives: the lines while they appear, then the text */
+.line.fade { color: #ffe0a0; font-effect: outline(3dp #ffe0a0); }
+.line.ink { color: #ffa030; }
 
-To give each side its own version of a picture or font, put a copy in each side's `SIDEC<nn>.MIX` or `SIDENC<nn>.MIX`, and keep the copy for the menus in an archive searched after them, such as `LOCAL.MIX`. Keep the name out of the `ui` directory and the patch and expansion archives; a copy there is used everywhere instead.
+/* buttons on all screens */
+button { color: #ffa030; }
+
+/* only the title of the diplomacy panel */
+body[data-model="diplomacy"] #title { color: #ffffff; }
+```
+
+The side also needs its own [`SIDEC<nn>.MIX`](/formats/mix/#side-archives). Otherwise the game uses the archives and the style sheet of the first side. The style sheet isn't used in the menus outside of a match.
+
+A side can also have its own pictures and fonts, such as `score.pcx`, the background of the mission objectives. Put them into the archives of the side, with the same names for every side. A copy in a folder, in `PATCH.MIX`, or in an `EXPAND`, `PCACHE` or `ECACHE` archive is used for all sides instead. If the menus outside of a match use the same picture, put a copy for them into an archive that is searched later, such as `LOCAL.MIX`.
+
+## Tooltips
+
+`gametip.rcss` sets the font, colors, border and padding of the tooltips on the map and the sidebar. In `max-width`, you can set the width at which long texts are wrapped. An [`@` in the text](/formats/ini-syntax/#line-breaks-in-text) starts a new line.
+
+The game sets the position, so `left` and `top` have no effect. On the map, a tooltip appears below the mouse pointer, or above it if there isn't enough room. On the sidebar, it appears beside the button or cameo, on the side that faces the middle of the screen.
+
+Don't remove `pointer-events: none`, or the tooltip can block clicks. In `gametip.rml`, keep the element with `id="gametip"`, or no tooltips appear.
+
+## Mouse pointer
+
+`cursor.png` is the mouse pointer in the graphical main menu and on all [screens](#screens) listed on this page. Its tip is the pixel at the top left. [`CursorScale`](/keys/cursorscale/) sets how much it is enlarged. With [`SystemCursor=yes`](/keys/systemcursor/), or if the file is missing, the Windows pointer is used. The cursors for moving, attacking and so on aren't in this file. A style sheet can show a Windows cursor over a control with `cursor: pointer`, `text`, `move` or `not-allowed`.
 
 ## Window icon
 
-Put `icon.png` in the `ui` directory beside the executable to replace the running game's window and Alt+Tab icon. Use a square PNG with transparency, such as 256×256 pixels. No image is bundled, and no INI key is needed. The executable's icon in Explorer and pinned shortcut icons stay unchanged. The Debug Console keeps its own icon, and Windows may still show the built-in icon for a grouped taskbar button.
+To replace the icon of the game's window, which the taskbar shows too, put a square PNG file with the name `icon.png` into the `ui` folder, for example with 256 × 256 pixels. It can't be in a MIX archive. The icon of the executable in Explorer doesn't change.
 
-The game uses the first loose `icon.png` found in [its file search order](/formats/opents-ini/#the-order-files-are-searched-for-in), so a copy in a higher-priority folder overrides the one in `ui`. The icon loads before the window is shown and before MIX archives are mounted, so an archive cannot supply it.
+## Errors
 
-A missing, unreadable or corrupt image keeps the embedded icon. A corrupt first match does not cause the game to try a later copy. Restart the game after replacing or removing the image.
+If something important is missing or broken, the screen doesn't open, and a window with `Cannot open` and the name of the document shows the reason. The game then normally continues as if the player had canceled the screen. The game closes if even the classic main menu can't be opened. Typical reasons are:
 
-## Game tooltips
+- The document, `dialog.rml` or a linked style sheet is missing, or a style sheet has no rules.
+- A tag isn't closed, or `data-model` is wrong.
+- A font from `@font-face` is missing or broken.
+- A picture in an `<img>` is broken.
 
-`gametip.rml` draws the tooltips over the sidebar and the tactical view, and `gametip.rcss` styles them. The tooltip is the element with `id="gametip"`, drawn by default in `wwfont-kia6pt` in the colors and frame the game drew it in. A style sheet can change its font, colors, border and padding, and the width at which long text wraps.
+If the tooltips, the diplomacy panel, the reconnect screen or the messages during saving and loading can't be opened, they don't appear, and only the debug log says why.
 
-The game places the box:
+Most other mistakes, such as an unknown property or value, only cause a line in the [debug log](/using/debug-logging/). Search it for `UI error:`, `UI warning:` and `UI:`. For a mistake in a style sheet, it shows the file and the line.
 
-- A tooltip of a sidebar cameo, button or other control sits beside the control, on the side facing the middle of the screen. It is centered on the control's height, but a box taller than the control starts level with the control's top. Beside a control taller than it is wide, such as the power bar, it is level with where the pointer was when the tooltip opened, and stays alongside the control. It moves up when it would cross the bottom of the screen.
-- A tooltip over the battlefield opens below the pointer and stays inside the battlefield. It moves left to fit, and moves above the pointer when there is no room below.
+## Screens
 
-Text wraps at the box's `max-width`, which `gametip.rcss` sets to `360dp`, or at the width of the screen when that is narrower. A line break in the text or an at sign (`@`) starts a new line; [Line breaks in text](/formats/ini-syntax/#line-breaks-in-text) gives the escapes. The pointer passes through the tooltip to whatever is under it.
+| Document | Screen |
+| --- | --- |
+| `menu.rml` | The [classic main menu](/systems/developer-mode/#menu-codes), the multiplayer menu, and the choice between the original game and Firestorm |
+| `version.rml` | Version |
+| `campaign.rml` | Campaign selection |
+| `skirmish.rml` | Skirmish |
+| `scenario.rml` | Map selection |
+| `mapgen.rml` | Random map generator |
+| `netlobby.rml` | List of LAN games |
+| `netgame.rml` | Lobby of a LAN game. Its `data-model` is `netlobby`. |
+| `mainopt.rml` | Options in the main menu |
+| `display.rml`, `confirm.rml` | Display options, and the question whether to keep the new resolution |
+| `sound.rml` | Sound options |
+| `gamectrl.rml` | Game settings, such as speed and scrolling |
+| `keyboard.rml` | Hotkeys |
+| `gameopt.rml` | Options during a match |
+| `abort.rml` | Question whether to abort the mission |
+| `restate.rml` | Mission objectives |
+| `savegame.rml` | Loading, saving and deleting saved games |
+| `message.rml` | Message boxes, except for errors like `Cannot open` |
+| `wait.rml` | Messages while a game is saved or loaded |
+| `diplomacy.rml` | [Diplomacy panel](/systems/chat/#diplomacy-panel) |
+| `reconnect.rml` | [Waiting for players](/systems/reconnect-dialog/) with a bad connection |
+| `desync.rml` | Out of sync |
+| `gametip.rml` | [Tooltips](#tooltips) on the map and the sidebar |
 
-## Side style sheets
-
-While a side is the player's, every screen also takes the rules in `side-<name>.rcss`, where `<name>` is the side's name from `[Sides]` in lower case. The sheet is applied after the screen's own style sheets, so its rule wins over a shipped rule with an equally specific selector. A side with no such file keeps the shipped look. The game ships `side-gdi.rcss` and `side-nod.rcss`, which color the objectives screen's text green and red.
-
-The player's side is set when a scenario is read or a saved game loads. It is cleared when the match ends and the menus return, so no side sheet applies in the menus.
-
-The sheet is found like any other file here, so a side's own archive can carry it. A rule in it reaches every screen with a matching element. To limit a rule to one screen, begin its selector with that screen's body, such as `body[data-model="restate"] .line.ink { color: #fc1c1c; }`.
-
-## Strings
-
-Write `[[TXT_NAME]]` in a document for an engine string, using an identifier name that `code/language/language.h` defines, such as `[[TXT_CANCEL]]`. The game substitutes the string as it lays the text out. An unknown name is left as typed, so the mistake shows on screen, and the debug log names it.
-
-## Which screens are documents
-
-These screens are documents:
-
-- the [classic main menu](/systems/developer-mode/#the-main-menu-code-recognizer), the menus under it, and the version screen
-- the campaign and multiplayer choosers
-- the options menu, with its sound, display, game control and keyboard screens
-- the skirmish setup, the map chooser and the random map generator
-- the network lobbies
-- the load, save and delete lists
-- the in-game options, the abort question and the objectives screen
-- the out-of-sync screen, the [reconnect dialog](/systems/reconnect-dialog/) and the [diplomacy panel](/systems/diplomacy/)
-- the message boxes, and the notices shown while a game saves or loads
-- the tooltips over the sidebar and the tactical view
-
-The score screens, the graphical main menu, the campaign map and the sidebar are drawn by the game's older systems and are not documents. The crash report remains a Windows dialog.
-
-The skirmish setup can open with an empty map list. Choose or generate a map before starting a game.
+The graphical main menu, the sidebar, the campaign map, the loading screens and the score screens don't use these files.

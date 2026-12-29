@@ -1,0 +1,36 @@
+---
+import { requireKey, type KeyRecord } from '../lib/data';
+import { withBase } from '../lib/paths';
+import { UI } from '../i18n/en.mjs';
+
+interface Props {
+	record: KeyRecord;
+	summary?: string;
+	noEffect?: boolean;
+}
+
+const { record, summary, noEffect = false } = Astro.props;
+const keyHref = (name: string) => withBase(`/keys/${requireKey(name, `Case collision for ${record.key}`).route_id}/`);
+---
+
+{summary && <p class="ots-lede">{summary}</p>}
+
+{noEffect && (
+	<div class="ots-aside ots-aside-danger">
+		<div class="ots-aside-title">{UI.key.noEffectTitle}</div>
+		<p>{UI.key.noEffectBody}</p>
+	</div>
+)}
+
+{record.case_collides_with && (
+	<div class="ots-aside ots-aside-warn">
+		<div class="ots-aside-title">{UI.key.caseTitle}</div>
+		<p>
+			{UI.key.caseIntro}{' '}
+			{record.case_collides_with.map((other, index) => (
+				<>{index > 0 && ', '}<a href={keyHref(other)}><code>{other}</code></a></>
+			))}{' '}
+			{record.case_collides_with.length === 1 ? 'is a different setting' : 'are different settings'}.
+		</p>
+	</div>
+)}

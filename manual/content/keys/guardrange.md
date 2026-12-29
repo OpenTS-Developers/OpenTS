@@ -1,35 +1,15 @@
 ---
 key: GuardRange
-summary: The distance in cells an object scans for targets while guarding, overriding its weapon range.
-see_also: ["system:target-selection"]
+summary: How far a unit or building looks for enemies while it guards, in cells.
+section: [target-selection#guarding, target-selection#area-guard]
 when_omitted:
   kind: value
   value: "0"
-  note: The object scans at the reach of its weapons.
+  note: "The `Range` of the weapon is used."
 ---
 
-```ini title="rules.ini"
-[MYTANK] ; example UnitType
-GuardRange=7.5
-```
+On `Guard`, set it one higher than the distance that you want for targets on the ground, and to at least `2`. With `8`, units find targets on the ground up to 7 cells away, and targets in the air up to 8. Enemies farther away are ignored, even if the weapon can reach them.
 
-`GuardRange` sets how far an object of this type looks for targets on its own. The value is in cells, and fractions are accepted. It sets three scan radii, and [target selection](/systems/target-selection/#scan-radius) lists which mission uses which:
+On infantry and buildings, don't set it above the `Range` of the weapon. On `Guard`, they could choose an enemy that is out of range and not fire, even if another one is in range.
 
-- the **guard radius** is the value itself, except that a healer, such as a medic, scans 2 cells while in Guard;
-- the **area radius**, used by Guard Area, is twice the value, at most 16 cells;
-- the **patrol radius**, used by Patrol, is twice the value, kept between 7 and 16 cells.
-
-At `0`, the area and patrol radii become twice the longer of its two weapon ranges, with the same limits. A scan at the guard radius then accepts a target only when the weapon the object would choose against that target can reach it.
-
-An engineer always takes that weapon-range guard radius, whatever its `GuardRange`. An engineer with no weapon then accepts a target within `GuardRange` of it. Its area and patrol radii still use the value.
-
-The area and patrol radii also limit how far an object strays:
-
-- A Guard Area object that is neither firing nor already moving somewhere drops its target and heads home once it is more than three quarters of the area radius from its home position.
-- A patrolling object takes on a target it cannot already shoot only when the walk to it is shorter than the patrol radius, in cells, plus six.
-
-:::caution[The value is also a fence connection distance]
-A [`LaserFencePost=yes`](/keys/laserfencepost/) building uses it as the number of cells it searches in each of the four directions for its neighboring post, and treats anything under one cell as one. A [`FirestormWall=yes`](/keys/firestormwall/) type uses it as the number of cells a newly placed section searches for another section to join, with no such minimum. Both round it down to whole cells, so changing it on those types changes how far a fence run reaches.
-:::
-
-`GuardRange=-1` counts as leaving the key out.
+For [walls and firestorm walls](/systems/walls-and-gates/#filling-gaps), it sets the maximum distance between sections for the game to fill the gap. For [laser fence posts](/systems/walls-and-gates/#laser-fences), it sets the maximum distance to the next post.

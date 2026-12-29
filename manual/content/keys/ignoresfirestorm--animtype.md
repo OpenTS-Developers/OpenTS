@@ -1,11 +1,10 @@
 ---
 key: IgnoresFirestorm
 scope: animtype
-label: Animation types
+label: Animations
+summary: Does nothing. Firestorm walls don't affect animations.
 no_effect: true
 when_omitted:
   kind: value
   value: "no"
 ---
-
-A firestorm wall tests only vehicles, infantry, aircraft and projectiles, never an animation, so this value has no effect.

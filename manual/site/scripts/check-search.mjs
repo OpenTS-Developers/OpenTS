@@ -154,6 +154,7 @@ expectFirst('Action 14', '/mapping/actions/taction-change-house/');
 expectFirst('TACTION_PLAY_ANIM', '/mapping/actions/taction-play-anim/');
 expectFirst('0.2.0', '/changes/0.2.0/');
 expectFirst('event 45', '/mapping/events/tevent-ambient-less-than/');
+expectFirst('Mission 6', '/mapping/missions/tmission-loop/');
 expectFirst('Primary=120mm', '/keys/primary/');
 expectFirst('what does trigger action 41 do', '/mapping/actions/taction-play-anim/');
 expectFirst('vetrancy', '/systems/veterancy/');
@@ -165,7 +166,6 @@ await expectRoute('DropPod', `${base}/keys/droppod-global-rules/`);
 await expectRoute('Change House', `${base}/mapping/actions/taction-change-house/`);
 await expectRoute('Action 14', `${base}/mapping/actions/taction-change-house/`);
 await expectRoute('Event 34', `${base}/mapping/events/tevent-near-waypoint/`);
-await expectRoute('Mission 6', `${base}/mapping/missions/tmission-loop/`);
 await expectRoute('GDI Drop Pods superweapon', `${base}/systems/drop-pods/`);
 await expectRoute('Target property', base + '/mapping/missions/tmission-attack-building-with-property/');
 await expectRoute('OpenTS manual', base + '/changes/opents-manual/');
@@ -180,13 +180,13 @@ await expectRoute('Toggle follow state', `${base}/commands/follow/`);
 await expectRoute('Command-line help', `${base}/using/command-line/`);
 await expectEntry('CAPTUREMAP', `${base}/using/command-line/`, 'capture-map');
 await expectEntry('Quiet mode', `${base}/using/command-line/`, 'quiet');
-await expectRoute('CRC-indexed archive members', `${base}/formats/mix/`);
+await expectRoute('MIX archives', `${base}/formats/mix/`);
 await expectRoute('RandomMap', `${base}/reference/map-seeds/`);
-await expectRoute('Each TileSet section defines', `${base}/reference/theater-controls/`);
+await expectRoute('which tile sets are the cliffs, roads, bridges, tunnels', `${base}/reference/theater-controls/`);
 await expectNoRoute('Browse all INI keys', `${base}/keys/`);
 
 await expectRoute('TACTION_PLAY_ANIM', `${base}/mapping/actions/taction-play-anim/`);
-await expectRoute('0.1.0', `${base}/changes/opents-manual/`);
+await expectRoute('0.1.0', `${base}/changes/0.1.0/`);
 const scoped = (view, area) => ({
 	[SEARCH_FILTERS.view]: [view],
 	...(area ? { [SEARCH_FILTERS.area]: [area] } : {}),
@@ -203,9 +203,9 @@ await expectRoute('developer builds', `${base}/using/project-status/`, scoped(SE
 await expectRoute('Toggle follow state', `${base}/commands/follow/`, scoped(SEARCH_VIEWS.commands, COMMAND_KIND_AREAS.registered));
 await expectRoute('Options menu', `${base}/commands/fixed-options-menu/`, scoped(SEARCH_VIEWS.commands, COMMAND_KIND_AREAS.fixed));
 await expectRoute('Command-line help', `${base}/using/command-line/`, scoped(SEARCH_VIEWS.using, COMMAND_KIND_AREAS.launch));
-await expectRoute('CRC-indexed archive members', `${base}/formats/mix/`, scoped(SEARCH_VIEWS.formats, FORMAT_KIND_AREAS.binary));
+await expectRoute('MIX archives', `${base}/formats/mix/`, scoped(SEARCH_VIEWS.formats, FORMAT_KIND_AREAS.binary));
 await expectRoute('RandomMap', `${base}/reference/map-seeds/`, scoped(SEARCH_VIEWS.reference, SEARCH_AREAS.mapSeeds));
-await expectRoute('Each TileSet section defines', `${base}/reference/theater-controls/`, scoped(SEARCH_VIEWS.reference, SEARCH_AREAS.theaterControls));
+await expectRoute('which tile sets are the cliffs, roads, bridges, tunnels', `${base}/reference/theater-controls/`, scoped(SEARCH_VIEWS.reference, SEARCH_AREAS.theaterControls));
 await expectRoute('TeamTypes', `${base}/mapping/team-types/`, scoped(SEARCH_VIEWS.formats, FORMAT_KIND_AREAS.registry));
 await expectRoute('AbstractTypeClass', `${base}/internals/class-hierarchy/`, scoped(SEARCH_VIEWS.internals));
 await expectRoute('Locomotion and piggybacking', `${base}/internals/locomotion/`, scoped(SEARCH_VIEWS.internals));

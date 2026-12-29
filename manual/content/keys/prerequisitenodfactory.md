@@ -1,18 +1,12 @@
 ---
 key: PrerequisiteNodFactory
-summary: The BuildingTypes that satisfy a NODFACTORY prerequisite.
-see_also: ["system:production"]
+summary: The buildings that count for NODFACTORY in Prerequisite.
+section: production#prerequisite-groups
 when_omitted:
   kind: value
   value: ""
 ---
 
-A player meets a `NODFACTORY` entry in a [`Prerequisite=`](/keys/prerequisite/) list by owning a structure of any type on this list. One is enough, and the order of the list does not matter.
+Only enter buildings here. With a group such as `FACTORY`, the game can crash.
 
-A computer house skips prerequisites when it produces, but its [base planner](/systems/ai-base-building/#building-the-plan) checks this list. There, `NODFACTORY` is met once any listed type is in the plan.
-
-Separate the BuildingType IDs with commas and no spaces. IDs are matched without regard to case, and an ID that matches no BuildingType is dropped. An empty value leaves the list already loaded in place.
-
-List only BuildingType IDs. A group name such as `POWER` or `FACTORY` stays in the list but never satisfies it. When a computer house plans a structure that needs `NODFACTORY`, such an entry can be read as an invalid BuildingType, which stops a Debug build of the game.
-
-If the list holds no valid ID, `NODFACTORY` can never be met. A player cannot build any type that names it, and the base planner leaves such types out of the plan.
+If you use `NODFACTORY` in `rules.ini`, set this list there too, not only in `firestrm.ini`. Otherwise players can't build anything that needs this group in games without Firestorm.

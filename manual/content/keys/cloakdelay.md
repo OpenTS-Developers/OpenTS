@@ -1,21 +1,14 @@
 ---
 key: CloakDelay
-summary: The time in game minutes an object must wait after it is uncloaked before it may hide again.
-see_also: ["system:cloaking"]
+summary: How long a unit or building has to wait before it can cloak again, in minutes at 15 fps.
+section: cloaking#cloaking
 when_omitted:
   kind: value
   value: "0"
 ---
 
-```ini title="rules.ini"
-[General]
-CloakDelay=.02
-```
+The wait starts when a unit is fully visible again. For buildings, it already starts when they begin to uncloak.
 
-`CloakDelay` sets how long an object must wait after being uncloaked before it can start hiding again. A game minute is 900 frames, so the shipped `rules.ini` value of `.02` is 18 frames. At the engine default of `0` there is no wait. An object starts hiding again once its fade back into view has finished and nothing is revealing it.
+With `0` or less, there is no wait.
 
-The wait restarts each time anything uncloaks the object. For a vehicle, infantryman or aircraft it restarts once more when [the fade back into view](/systems/cloaking/#the-four-states) finishes, so after it is revealed the wait runs from the moment it is fully visible. A structure's wait runs from the moment it is uncloaked and overlaps its fade.
-
-:::caution[Every hit restarts the wait]
-Any hit that does not destroy an object restarts the wait, even when the object is not hidden at the time. This includes hits that deal no damage and heals. With a non-zero delay, an object under fire cannot start hiding until the delay has passed since the last hit.
-:::
+Every hit restarts it, even while the unit or building is visible, and so does healing by a weapon.

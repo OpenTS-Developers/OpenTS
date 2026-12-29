@@ -2,8 +2,8 @@
 command_id: RepeatLastBuilding
 ---
 
-Starts another structure of the same type as the player's newest structure, as a click on its cameo would. The newest structure is the one the player placed most recently, unless another of the player's structures has appeared on the map since in some other way, such as a vehicle deploying into it. In a campaign, a structure of the player's that appears out of the player's sight, including one hidden when the mission starts, becomes the newest when the player first sees it. The command acts only while the [sidebar](/systems/sidebar/) still offers that type.
+Orders another building of the type that the player built last, like a click on its [cameo](/systems/sidebar/#clicks) while nothing is ordered. If its cameo is no longer on the sidebar, the hotkey has no effect.
 
-Structures do not queue. While a structure of the same [production category](/systems/production/#production-categories) is under construction, on hold, or finished and waiting to be placed, the command is refused with the voice line for a busy factory.
+Buildings can't be queued. While one of the same [production category](/systems/production/#production-categories) is being built, on hold or waiting to be placed, EVA only says "Unable to comply, building in progress". To place a finished building, use [Place Building](/commands/manualplace/).
 
-Nothing happens until one of the player's structures has become the newest in the current game. Structures the map starts with do not count, except in a campaign, where one hidden at the start counts when the player first sees it.
+A vehicle that deploys into a building counts too. After an MCV has deployed, the hotkey normally has no effect until the player has placed another building.

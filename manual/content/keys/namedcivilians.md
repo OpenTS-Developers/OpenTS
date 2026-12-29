@@ -1,6 +1,6 @@
 ---
 key: NamedCivilians
-summary: Flag intended to name civilian objects outright.
+summary: Does nothing. To show the name of a civilian to all players, set Nominal instead.
 no_effect: true
 see_also: [Nominal]
 when_omitted:
@@ -8,4 +8,4 @@ when_omitted:
   value: "no"
 ---
 
-To show an object's real name in the tooltip to players outside its alliance, set [`Nominal=yes`](/keys/nominal/) on its type. A structure placed by a map can also carry that flag individually.
+Set [`Nominal=yes`](/keys/nominal/) on each type of civilian.

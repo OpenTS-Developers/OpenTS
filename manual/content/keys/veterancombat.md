@@ -1,17 +1,15 @@
 ---
 key: VeteranCombat
-summary: Weapon damage from an object holding the firepower ability is multiplied by this value plus one.
-see_also: ["system:veterancy"]
+summary: "How much more damage units and buildings with the FIREPOWER ability do: 1 doubles it, and 0 changes nothing."
+section: veterancy#ability-bonuses
 when_omitted:
   kind: value
   value: "1"
 ---
 
-Raising the value increases the damage the object's weapons deal: the default doubles it, and `0` leaves it unchanged. Only an object whose rank grants the `FIREPOWER` ability through [`VeteranAbilities`](/keys/veteranabilities/) or [`EliteAbilities`](/keys/eliteabilities/) is affected.
+The beam of a [railgun](/systems/firing-geometry/#railguns) gets the bonus too. These don't:
 
-The multiplier applies last, after the house's firepower multiplier and any firepower crate bonus. It never raises these weapons:
-
-- a sonic weapon or a weapon that fires through the fire particle system, because their damage does not come from the projectile this multiplier scales;
-- a weapon with negative damage, such as a healing weapon.
-
-A railgun's beam damage, its [`AmbientDamage`](/keys/ambientdamage/), is raised the same way.
+- [sonic weapons](/systems/firing-geometry/#sonic-weapons)
+- flames, gas and other particles, such as from weapons with [`UseFireParticles=yes`](/keys/usefireparticles/)
+- the projectiles of an [`AirburstWeapon`](/keys/airburstweapon/)
+- [healing weapons](/systems/repair/#healing-weapons)

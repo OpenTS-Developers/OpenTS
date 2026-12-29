@@ -137,7 +137,7 @@ Some changes make it necessary to edit a mod, a map or an installation that was 
 
 | The files were made for | Page |
 | --- | --- |
-| The original game | Porting a Tiberian Sun mod |
+| The original game | [Porting a Tiberian Sun mod](content/using/porting-tiberian-sun-mods.md) |
 | Vinifera | [Porting a Vinifera mod](content/using/porting-vinifera-mods.md) |
 | Red Alert 2 or Yuri's Revenge | [Porting Red Alert 2 settings](content/using/porting-red-alert-2-settings.md) |
 | Ares or Phobos | None yet. Create it with the first such change |

@@ -1,15 +1,15 @@
 ---
 key: ClearToCrystalLat
-summary: Tile set holding the sixteen blend pieces laid where crystal terrain meets other terrain.
+summary: Tile set with the transitions between crystal ground and other ground.
 see_also: [ClearToRoughLat, CrystalTile]
 when_omitted:
   kind: value
   value: "-1"
-  note: No tile set is selected, so the role stays unresolved.
+  note: No tile set.
 ---
 
-Crystal ground blends by the rule [`ClearToRoughLat`](/keys/cleartoroughlat/) describes, against the plain [`CrystalTile`](/keys/crystaltile/) tile.
+The value is the number of the [tile set](/systems/theaters/#special-tile-sets), such as `21` for `[TileSet0021]`.
 
-Crystal is the only family that also counts some cliff cells as its own. A crystal cell next to a counted cell of a [`CrystalCliff`](/keys/crystalcliff/) piece gets no blend edge on that side. The `CrystalCliff` page lists which pieces and cells count.
+The 16 tiles have a [fixed order](/systems/theaters/#transitions). If the theater has [`CrystalTile`](/keys/crystaltile/) but no transitions, the edges show wrong tiles.
 
-Crystal keeps blending when this set is unresolved. A theater that resolves `CrystalTile` but not this set lays wrong tiles on its crystal ground; the caution on [`ClearToRoughLat`](/keys/cleartoroughlat/) gives which.
+Crystal ground has no edge next to the crystal parts of [`CrystalCliff`](/keys/crystalcliff/).

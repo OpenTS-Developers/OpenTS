@@ -1,26 +1,19 @@
 ---
 key: AllowedToStartInMultiplayer
-summary: Lets a vehicle or infantry type appear in the starting forces each house receives outside a campaign or on a generated map.
-see_also: [BaseUnit, Cost, TechLevel, Owner, "system:starting-forces"]
+summary: Lets this vehicle or infantry be among the random units at the start of a skirmish or multiplayer match.
+section: starting-forces#starting-units
+see_also: [BaseUnit, Cost, TechLevel, Owner]
 when_omitted:
   kind: value
   value: "yes"
 ---
 
-`AllowedToStartInMultiplayer=no` keeps a type out of the [starting forces](/systems/starting-forces/) each house receives as a skirmish or multiplayer match begins, or as a generated map loads. Only UnitTypes and InfantryTypes are affected; a BuildingType or AircraftType ignores the key.
+Set it to `no` for units that nobody should start with, such as civilians or special units of a mission. A [`TechLevel`](/keys/techlevel/#scope-aircrafttype) of `-1` isn't enough to exclude them.
 
-```ini title="rules.ini"
-[MYSUPERTANK] ; a UnitType registered in [VehicleTypes]
-AllowedToStartInMultiplayer=no
-```
+With `no`, the unit's `Cost` doesn't count toward the average price either. With `yes`, it does, even if no player can get the unit because of its `TechLevel` or [`Owner`](/keys/owner/). So an expensive unit with `yes` normally gives everyone more units.
 
-Denying a type has two effects:
-
-- No house draws it. An allowed type is on a house's shortlist when its [`TechLevel`](/keys/techlevel/#scope-aircrafttype) is at or below the house's tech level and its [`Owner`](/keys/owner/) lists the house's country.
-- Its [`Cost`](/keys/cost/#scope-aircrafttype) no longer counts toward the average price that sets every house's budget, so denying a type can raise or lower how much every house receives.
-
-The [`BaseUnit`](/keys/baseunit/) types are never drawn and never count toward the average, whatever this key says.
-
-:::caution[A house can end up short of its budget]
-Denying every type makes every budget zero, so each house starts with its base unit alone, or with nothing when bases are off. Denying every InfantryType while vehicles stay allowed also leaves each house short. [Starting forces](/systems/starting-forces/#when-placement-fails) covers that case and the others where a house gets less than its budget.
+:::danger
+Set it to `no` for units with a [`Cost`](/keys/cost/#scope-aircrafttype) of `0` or less, or the match may never finish loading.
 :::
+
+The vehicles in [`BaseUnit`](/keys/baseunit/) are never among the random units, and their price doesn't count.

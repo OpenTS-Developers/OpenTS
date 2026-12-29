@@ -1,4 +1,4 @@
 ---
 key: LegalTarget
-summary: Whether the type may be picked as a target by an automatic scan or by a player pointing at it.
+summary: "Sets whether players can attack units, buildings, trees and walls without holding Ctrl. Units and buildings with no aren't attacked automatically either."
 ---

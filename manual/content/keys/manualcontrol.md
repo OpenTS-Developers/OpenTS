@@ -1,16 +1,17 @@
 ---
 key: ManualControl
-summary: Whether the superweapon's charge timer is left stopped instead of counting down on its own.
-see_also: ["system:superweapons"]
+summary: Makes a chemical missile charge with harvested veins instead of automatically.
+section: superweapons#charging-with-veins
+see_also: [WeedCapacity, RechargeTime, IsPowered]
 when_omitted:
   kind: value
   value: "no"
 ---
 
-`ManualControl=yes` sets the weapon's countdown to a full [`RechargeTime`](/keys/rechargetime/) and stops it, when the weapon is granted and again after every shot. The weapon therefore never charges on its own.
+Only use it with `Type=ChemMissile`. Superweapons of other types never charge with `ManualControl=yes`.
 
-Only one event starts the countdown: a house's [weed pool](/systems/veins/#the-weed-pool) reaching [`WeedCapacity`](/keys/weedcapacity/) starts its [`Type=ChemMissile`](/keys/type/#scope-superweapontype) weapon. [Manual control](/systems/superweapons/#manual-control) covers that start. A weapon of any other behavior never charges, although a one-time grant from a trigger action or a crate still arrives fully charged.
+Set [`IsPowered=no`](/keys/ispowered/) too. Otherwise, a missile that is ready during low power can't be fired even after power returns, and one that is charging has to wait until the storage is full again.
 
-Resuming from suspension does not restart the countdown either. A weapon suspended partway through its charge stays stopped until its next start, which begins again from a full delay. A full weed pool does not start a suspended weapon, but the pool is still emptied.
+If players can harvest veins, always set `ManualControl=yes` for a chemical missile. With `no`, it charges automatically, but starts again from the beginning whenever the storage is full.
 
-While the countdown is stopped, clicking the cameo plays [`SuspendVoice=`](/keys/suspendvoice/), not [`ImpatientVoice=`](/keys/impatientvoice/).
+Give each player only one chemical missile, because full storage only charges one of them.

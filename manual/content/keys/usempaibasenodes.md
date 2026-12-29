@@ -1,32 +1,19 @@
 ---
 key: UseMPAIBaseNodes
-summary: Whether the computer houses of a skirmish or multiplayer game follow the base plans the map wrote for their start positions.
-see_also: [NodeCount, PercentBuilt, Allies, "system:ai-base-building"]
+summary: Lets the AI use base plans from the map in skirmish and multiplayer.
+section: ai-base-building#base-plans-in-maps
+see_also: [NodeCount, PercentBuilt, Allies]
 when_omitted:
   kind: value
   value: "no"
 ---
 
-With the key set to `yes`, the house at start waypoint N reads its base node list from the map section `[Spawn<N+1>]`: the house at waypoint `0` reads `[Spawn1]`, and the house at waypoint `7` reads `[Spawn8]`. These sections take the same node list as a campaign house's section: [`NodeCount`](/keys/nodecount/) and entries numbered `000` onward. A campaign game ignores the key.
+The cell in the first line with a Construction Yard is ignored: the AI uses the place where its MCV deploys. All other cells are used as they are, so choose them for this starting position.
 
-The list is read for every house at a start waypoint, including a human player's, so a house the computer takes over later follows it too. A section for a waypoint no house starts at is not read. A house that started on open ground because the map's start waypoints ran out is at no start waypoint and reads no list.
+An AI whose section is missing, or has no [`NodeCount`](/keys/nodecount/) above `0`, makes its own plan. But it also follows the [rules for plans from a map](/systems/ai-base-building/#map-plan-rules), so it doesn't add power plants when it needs more power.
 
-With the key set, every computer house builds as a campaign house does. [AI base planning and building](/systems/ai-base-building/) owns the details:
+If a player leaves and the AI takes over, it uses the plan of this player's starting position.
 
-- A node's cell is used as written; it does not have to touch ground the house already holds.
-- No power plant is inserted ahead of a node the house cannot power.
-- The money-raising and fire-sale interventions are off.
-- A destroyed base defense is rebuilt as the same type on the same cell.
+To check that a plan is used, look in the [debug log](/using/debug-logging/) for a line such as `House Nod at waypoint 1 follows the [Spawn2] base plan (6 nodes)`.
 
-A house that reads no node list, or whose section sets no `NodeCount`, starts with an empty list. It generates its own plan when its construction vehicle deploys, and it still builds under the rules above.
-
-```ini title="multiplayer map file"
-[Basic]
-UseMPAIBaseNodes=yes
-
-[Spawn2] ; whoever starts at waypoint 1
-NodeCount=3
-000=GACNST,54,71 ; construction yard BuildingType; this node moves onto the yard when it deploys
-001=GAPOWR,57,70 ; power plant BuildingType
-002=GAPILE,0,0   ; barracks BuildingType; the cell is picked at build time
-```
+Missions ignore this setting. They always use the plans in the sections of their houses.

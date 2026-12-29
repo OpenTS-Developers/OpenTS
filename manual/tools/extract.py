@@ -73,7 +73,7 @@ ADAPTER_UNITS = [
           "MAPSEED_SECTION": section_selectors.literal("MapSeed"),
       }}),
     ("mapgen.cpp", "MapGeneratorClass", ["Init_Map"],
-     {"file": "map file", "group": "random map generation"}),
+     {"file": "ion.ini", "group": "random map generation"}),
     ("netshare.cpp", "RandomMap", [":RandomMapWaypointCount"],
      {"file": "map seed file", "group": "random map generation"}),
     ("rules.cpp", "DifficultyClass", [":Difficulty_Get"],

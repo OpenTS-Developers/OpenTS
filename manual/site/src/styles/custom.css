@@ -15,7 +15,7 @@
 	--ots-surface-2: #e8e6e1;
 	--ots-ink: #302e2b;
 	--ots-ink-strong: #1b1a18;
-	--ots-muted: #6f6b64;
+	--ots-muted: #68645d;
 	--ots-line: #d0ccc5;
 	--ots-line-soft: #e0ddd7;
 	--ots-accent: #9a4f24;
@@ -68,10 +68,7 @@
 	color: var(--ots-ink);
 }
 
-.sl-markdown-content > p,
-.sl-markdown-content > ul,
-.sl-markdown-content > ol,
-.sl-markdown-content > blockquote {
+:is(.sl-markdown-content, .ots-key-scope) > :is(p, ul, ol, blockquote) {
 	max-width: var(--ots-prose-width);
 }
 
@@ -111,10 +108,6 @@ h1.ots-keytitle {
 	line-height: 1.6;
 	margin: 0 0 1.75rem;
 	max-width: var(--ots-prose-width);
-}
-
-.ots-lede.ots-compact {
-	margin-bottom: 1rem;
 }
 
 /* Site-level note. Quiet by design: it qualifies the manual, not any one page. */
@@ -206,13 +199,6 @@ h1.ots-keytitle {
 	font-weight: 600;
 }
 
-.ots-spec-head .ots-scopename {
-	font-family: var(--__sl-font-mono, ui-monospace, Consolas, monospace);
-	text-transform: none;
-	letter-spacing: 0;
-	color: var(--ots-gen);
-}
-
 .ots-spec dl {
 	display: grid;
 	grid-template-columns: 9rem 1fr;
@@ -247,42 +233,141 @@ h1.ots-keytitle {
 	padding: 0.1rem 0.3rem;
 	border-radius: 3px;
 }
-.ots-spec dd > small {
-	display: block;
-	margin-top: 0.3rem;
-	color: var(--ots-muted);
-}
 
-.ots-parameter-list {
-	display: grid;
-	gap: 0.35rem;
-	margin: 0;
-	padding-inline-start: 1.25rem;
-}
-
-.ots-parameter-list li {
-	padding-inline-start: 0.2rem;
-}
-
-.ots-parameter-list strong {
-	display: inline-block;
-	min-width: 8rem;
-	margin-inline-end: 0.5rem;
-}
-
-.ots-typelist {
+/* The facts of a key: a strip instead of a box, so that the description stays next to the text. */
+.ots-keyspec {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0.3rem;
+	gap: 0.6rem 2rem;
+	margin: 0 0 1.25rem;
+	padding-bottom: 0.8rem;
+	border-bottom: 1px solid var(--ots-line);
 }
 
-.ots-typelist span {
-	font-size: 0.75rem;
-	padding: 0.1rem 0.4rem;
-	background: var(--ots-surface-2);
-	border: 1px solid var(--ots-line-soft);
-	border-radius: 3px;
+.ots-keyspec > div {
+	margin: 0;
+}
+
+.ots-keyspec dt {
+	color: var(--sl-color-white);
+	font-size: 0.875rem;
+	font-weight: 700;
+}
+
+.ots-keyspec dd {
+	margin: 0.1rem 0 0;
+	padding: 0;
+	color: var(--ots-ink);
+	font-size: 0.9375rem;
+}
+
+.ots-keyspec dd code {
+	padding: 0;
+	background: none;
+}
+
+.ots-keyspec dd > small {
+	display: block;
+	max-width: 32rem;
+	margin: 0;
 	color: var(--ots-muted);
+	font-size: 0.8125rem;
+	line-height: 1.45;
+}
+
+/* A default with a note fills the rest of the row, or a row of its own. */
+.ots-keyspec > div:has(> dd > small) {
+	flex: 1 1 13rem;
+}
+
+.ots-keyspec details {
+	padding: 0;
+	border: 0;
+}
+
+@media (max-width: 640px) {
+	.ots-keyspec {
+		display: block;
+	}
+
+	.ots-keyspec > div {
+		display: grid;
+		grid-template-columns: 7.5rem minmax(0, 1fr);
+		column-gap: 0.75rem;
+		align-items: baseline;
+	}
+
+	.ots-keyspec > div + div {
+		margin-top: 0.3rem;
+	}
+
+	.ots-keyspec dd {
+		margin: 0;
+	}
+
+	.ots-keyspec dd > small {
+		max-width: none;
+	}
+}
+
+/* A page title in the trail does not break in the middle. */
+.ots-breadcrumb a {
+	display: inline-block;
+}
+
+.ots-breadcrumb + :is(.ots-key-scope, .ots-keyspec) {
+	margin-top: 0.75rem;
+}
+
+.ots-keyspec + .ots-lede {
+	margin-bottom: 0;
+}
+
+.ots-keyspec + .ots-lede + :is(p, ul, ol, table, .ots-tablewrap) {
+	margin-top: 0.5rem;
+}
+
+.ots-keyspec + .ots-lede + .expressive-code {
+	margin-top: 0.75rem;
+}
+
+.ots-keyspec + .ots-lede + :is(.ots-aside, .starlight-aside) {
+	margin-top: 1rem;
+}
+
+/* A section of a system page on the page of a key: a line shows how far it goes. */
+.ots-shared {
+	margin-top: 1.75rem;
+	padding-left: 1rem;
+	border-left: 3px solid var(--ots-accent);
+}
+
+.ots-shared > :is(p, ul, ol, blockquote) {
+	max-width: var(--ots-prose-width);
+}
+
+.ots-shared > .ots-shared-from {
+	margin: 0;
+	color: var(--ots-muted);
+	font-size: 0.8125rem;
+}
+
+.ots-shared > :is(h2, h3) {
+	margin-top: 0.15rem;
+	font-size: 1.375rem;
+	line-height: 1.4;
+}
+
+.ots-key-scope > .ots-shared > h3 {
+	font-size: 1.125rem;
+}
+
+.ots-shared code.ots-this-key {
+	background: var(--ots-accent-soft);
+}
+
+.ots-shared .expressive-code .ec-line.ots-this-key {
+	background: var(--ots-accent-soft);
 }
 
 @media (max-width: 640px) {
@@ -303,7 +388,7 @@ h1.ots-keytitle {
 	border-radius: 5px;
 	border-left: 3px solid var(--ots-line);
 	background: var(--ots-surface);
-	max-width: var(--ots-prose-width);
+	max-width: calc(var(--ots-prose-width) / 0.9375);
 	font-size: 0.9375rem;
 }
 
@@ -400,8 +485,19 @@ h1.ots-keytitle {
 /* ---------- Starlight asides in the manual palette ---------- */
 
 .starlight-aside {
+	max-width: var(--ots-prose-width);
 	border-radius: 5px;
 	border-inline-start-width: 3px;
+}
+
+/* A title with inline code wraps as running text instead of in columns. */
+.starlight-aside__title {
+	display: block;
+}
+.starlight-aside__icon {
+	display: inline-block;
+	margin-inline-end: 0.35em;
+	vertical-align: -0.2em;
 }
 
 .starlight-aside--caution {
@@ -575,6 +671,7 @@ h1.ots-keytitle {
 	border: 1px solid var(--ots-line-soft);
 	border-radius: 5px;
 	background: var(--ots-surface);
+	margin: 0;
 	padding: 0.65rem 0.75rem;
 }
 
@@ -659,6 +756,10 @@ h1.ots-keytitle {
 	margin-top: 0;
 }
 
+.ots-reference-controls > * {
+	margin-top: 0;
+}
+
 .ots-reference-controls label:not(.ots-checkbox) {
 	display: grid;
 	gap: 0.25rem;
@@ -702,10 +803,12 @@ h1.ots-keytitle {
 	overflow: visible;
 	margin: 0;
 }
-.ots-reference tr[hidden] { display: none; }
+.ots-reference tr[hidden] { display: none !important; }
 .ots-reference-key {
-	display: grid;
-	gap: 0.25rem;
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0 0.5rem;
 	min-width: 0;
 }
 .ots-reference-key a,
@@ -713,8 +816,16 @@ h1.ots-keytitle {
 	overflow-wrap: anywhere;
 }
 .ots-reference-key small { margin-top: 0; }
-.ots-reference-key .ots-badge-noeffect { justify-self: start; }
 .ots-unknown { color: var(--ots-muted); font-style: italic; }
+
+/* Lists stay dense: one or two lines for each entry. */
+.ots-filter-table :is(th, td) { margin: 0; padding-block: 0.35rem; }
+.ots-filter-table .ots-tablewrap .ots-reference-key small { display: inline; }
+.ots-filter-table td { font-size: 0.9rem; line-height: 1.45; }
+.ots-filter-table td.num { color: var(--ots-muted); }
+.ots-filter-table thead th { font-size: 0.8rem; line-height: 1.3; vertical-align: bottom; }
+.ots-filter-table .ots-badge { padding-block: 0; font-size: 0.7rem; }
+.ots-row-parameters { display: inline-block; color: var(--ots-muted); font-size: 0.8rem; }
 
 /* ---------- command line reference ---------- */
 
@@ -833,16 +944,55 @@ h1.ots-keytitle {
 /* ------------------------------------------------------------------ */
 
 .ots-key-scope > h2 {
-	margin-bottom: 0.75rem;
+	margin-bottom: 0.6rem;
+	font-size: 1.375rem;
+	line-height: 1.4;
 }
 
-.ots-key-scope + .ots-key-scope {
+/* Headings inside a scope stay below the heading of the scope. */
+.ots-key-scope .sl-heading-wrapper > :is(h2, h3) {
+	font-size: 1.125rem;
+}
+
+.ots-key-scope > .sl-heading-wrapper {
+	margin-top: 1rem;
+}
+
+.sl-markdown-content:has(> .ots-key-scope, > .ots-keyspec) > h2,
+.sl-markdown-content:has(> .ots-key-scope, > .ots-keyspec) > .sl-heading-wrapper.level-h2 > h2,
+:is(.ots-key-scope, .ots-keyspec) ~ :is(.ots-related-resources, .ots-history) > h2 {
+	font-size: 1.375rem;
+}
+
+.sl-markdown-content:has(> .ots-key-scope, > .ots-keyspec) > :is(h2, .sl-heading-wrapper.level-h2) {
 	margin-top: 2.5rem;
+}
+
+.sl-markdown-content:has(> .ots-key-scope, > .ots-keyspec) > .sl-heading-wrapper.level-h3 > h3 {
+	font-size: 1.125rem;
+}
+
+.ots-key-scope:has(> h2) {
+	margin-top: 3rem;
+}
+
+.ots-key-scope:first-child:has(> h2) {
+	margin-top: 0;
+}
+
+.ots-badges + .ots-key-scope:has(> h2) {
+	margin-top: 1rem;
 }
 
 .ots-scripting-caveats {
 	margin-top: 1.5rem;
 	margin-bottom: 2rem;
+}
+
+.ots-engine-id {
+	margin-top: 2.5rem;
+	color: var(--ots-muted);
+	font-size: 0.875rem;
 }
 
 .ots-detail-nav {
@@ -1038,27 +1188,44 @@ h1.ots-keytitle {
 	.ots-filter-table > .ots-reference-controls + .ots-tablewrap { margin-top: 1rem; }
 	.ots-reference .ots-tablewrap { overflow: visible; border: 0; }
 	.ots-reference table { display: block; }
-	.ots-reference tbody { display: grid; gap: 0.75rem; }
+	.ots-reference tbody { display: block; }
 	.ots-reference thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-	.ots-reference tr[data-row] { display: grid; gap: 0.35rem; margin: 0; padding: 0.75rem; border: 1px solid var(--ots-line); border-radius: 6px; background: var(--ots-surface); }
-	.ots-reference tr[data-row][hidden] { display: none; }
-	.ots-reference td { display: grid; grid-template-columns: minmax(6.5rem, 35%) minmax(0, 1fr); padding: 0.15rem 0; border: 0; }
-	.ots-reference td:first-child { padding-inline-start: 0; }
-	.ots-reference td:last-child { padding-inline-end: 0; }
-	.ots-reference td:empty { display: none; }
-	.ots-reference td::before { content: attr(data-label); color: var(--ots-muted); font-size: 0.75rem; font-weight: 650; }
-	.ots-reference td > code,
-	.ots-reference td > .ots-unknown { justify-self: start; }
+	.ots-reference tr[data-row] { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.75rem; margin: 0; padding: 0.4rem 0; border: 0; border-bottom: 1px solid var(--ots-line-soft); background: none; }
+	.ots-reference td { display: block; min-width: 0; padding: 0; border: 0; color: var(--ots-muted); font-size: 0.8rem; }
+	.ots-reference td:is(:first-child, :last-child) { padding-inline: 0; }
+	.ots-reference td:is(:empty, .ots-cell-no) { display: none; }
+	.ots-reference td[data-label]::before { content: attr(data-label) ': '; }
+	.ots-reference td.ots-cell-name { font-size: 0.95rem; }
+	.ots-reference td.ots-cell-text { order: 1; flex-basis: 100%; color: inherit; font-size: 0.9rem; }
+	.ots-scripting-index tr[data-row] { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); }
+	.ots-scripting-index td.ots-cell-text { grid-column: 2; }
 }
-/* ---------- concise INI examples and file-first reference ---------- */
 
-.ots-ini-example pre {
-	margin: 0;
-	padding: 0.9rem 1rem;
-	border: 0;
-	border-radius: 0;
-	overflow-x: auto;
+@container ots-reference (min-width: 34rem) and (max-width: 50rem) {
+	.ots-scripting-index tr[data-row] { grid-template-columns: 1.75rem 12.5rem minmax(0, 1fr); }
+	.ots-scripting-index td.ots-cell-text { grid-column: auto; }
+	.ots-command-index tr[data-row] { display: grid; grid-template-columns: 19rem minmax(0, 1fr); }
+	.ots-command-keys tr[data-row] { grid-template-columns: 12rem 9rem minmax(0, 1fr); }
+	.ots-enum-numeric tr[data-row] { display: grid; grid-template-columns: 4rem minmax(0, 1fr) 15.5rem; }
+	.ots-enum-numeric td.ots-cell-text { order: 0; }
+	.ots-enum-numeric td[data-label]::before { content: none; }
+	.ots-command-keys td:nth-child(2) { font-size: 0.9rem; }
 }
+
+/* The column names stay below the site's bar while a wide list scrolls. */
+@container ots-reference (min-width: 50.01rem) {
+	.ots-filter-table .ots-tablewrap { overflow: visible; }
+	.ots-filter-table thead th { top: var(--sl-nav-height); }
+}
+
+/* Long names in running text must not widen the page on phones. */
+@media (max-width: 640px) {
+	.sl-markdown-content :is(p, li) code {
+		overflow-wrap: anywhere;
+	}
+}
+
+/* ---------- file-first reference ---------- */
 
 .ots-file-reference + .ots-file-reference {
 	margin-top: 2.5rem;
@@ -1167,15 +1334,11 @@ h1.ots-keytitle {
 
 .ots-type-coverage summary {
 	cursor: pointer;
-	font-weight: 600;
+	font-weight: 400;
 }
 
 .ots-type-coverage[open] summary {
-	margin-bottom: 0.65rem;
-}
-
-.ots-type-coverage .ots-typelist {
-	padding-inline-start: 0.15rem;
+	margin-bottom: 0.3rem;
 }
 .ots-source-revision {
 	color: var(--ots-muted);

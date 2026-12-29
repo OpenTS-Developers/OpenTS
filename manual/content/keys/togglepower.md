@@ -1,19 +1,14 @@
 ---
 key: TogglePower
-summary: Whether the player may switch this structure on and off.
-see_also: ["system:power"]
+summary: Whether the player can switch the building off and on.
+section: [power#switching-buildings-off, power#buildings-that-need-power]
 when_omitted:
   kind: value
   value: "yes"
 ---
 
-`TogglePower=no` stops the player switching the structure on or off with the power cursor. [Switching a structure off](/systems/power/#switching-a-structure-off) lists the other tests the cursor applies.
+With `TogglePower=no`, a building with [`Powered=yes`](/keys/powered/) that uses power still can't fire during low power. But its animations still play, so it looks as if it's working.
 
-It does not keep the structure switched on. The [Turn off building](/mapping/actions/taction-turn-off-attached/) trigger action and a scenario's structure record can switch it off regardless, and the player then cannot switch it back on.
+Triggers and the map file can switch off a building with `TogglePower=no`. The player then can't switch it on again.
 
-`TogglePower=no` also changes what a power shortfall does to a [`Powered=yes`](/keys/powered/) structure with drain:
-
-- The structure stays operational, so its powered animations and lights keep running.
-- Its weapons still cannot fire, and a [`SAM=yes`](/keys/sam/) launcher still stops tracking.
-
-[Defenses](/systems/power/#defenses) defines operational and sets these tests side by side.
+A deployed vehicle ([`UndeploysInto`](/keys/undeploysinto/)) can't be switched off even with `TogglePower=yes`, unless it is a Construction Yard. On an [upgrade](/keys/powersupbuilding/), the setting has no effect.

@@ -9,11 +9,11 @@ import { withBase } from '../../../lib/paths';
 const enums = (await getCollection('enums')).sort((a, b) => a.data.title.localeCompare(b.data.title));
 ---
 
-<StarlightPage frontmatter={{ title: 'Enums', description: 'Fixed engine value sets accepted by INI settings and scripting parameters.', tableOfContents: false }}>
+<StarlightPage frontmatter={{ title: 'Enums', description: 'Lists of the possible values of INI settings and trigger parameters in OpenTS.', tableOfContents: false }}>
 	<Breadcrumb crumbs={[
 		{ label: UI.navigation.reference, href: '/reference/' },
 		{ label: UI.navigation.enums },
 	]} />
-	<p class="ots-lede">Fixed engine value sets used by INI settings and scripting parameters.</p>
+	<p class="ots-lede">Lists of the possible values of settings and trigger parameters.</p>
 	<CompactIndexList items={enums.map((entry) => ({ label: entry.data.title, href: withBase(`/reference/enums/${entry.data.slug}/`) }))} />
 </StarlightPage>

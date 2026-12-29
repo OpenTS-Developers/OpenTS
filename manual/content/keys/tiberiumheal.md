@@ -1,4 +1,4 @@
 ---
 key: TiberiumHeal
-summary: Whether an object mends itself while standing on Tiberium, and how often every such object is mended.
+summary: Lets units heal while they are on Tiberium, and sets how often they do.
 ---

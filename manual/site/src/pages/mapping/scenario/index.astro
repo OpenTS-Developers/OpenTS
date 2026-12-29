@@ -6,8 +6,8 @@ import { withBase } from '../../../lib/paths';
 const groups = scenarioSections();
 ---
 
-<StarlightPage frontmatter={{ title: 'Scenario format', description: 'Named map sections and the OpenTS INI keys they accept.', tableOfContents: false }}>
-	<p class="ots-lede">Named sections and keys read from map files.</p>
+<StarlightPage frontmatter={{ title: 'Scenario format', description: 'The sections of a map file in OpenTS and their settings.', tableOfContents: false }}>
+	<p class="ots-lede">The sections of a map file and their settings.</p>
 	<CompactIndexList items={groups.map((group) => ({
 		label: group.title,
 		href: withBase(`/mapping/scenario/${group.slug}/`),

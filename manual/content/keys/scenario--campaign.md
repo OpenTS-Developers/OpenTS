@@ -1,18 +1,18 @@
 ---
 key: Scenario
 scope: campaign
-label: Campaign opening mission
+label: Campaigns
+summary: The map file of the first mission, including the folder and the extension.
+section: campaign-progression#new-campaigns
 see_also: ["CD", "Description", "FinalMovie", "NextScenario"]
 when_omitted:
   kind: value
   value: ""
-  note: An empty name, which starts nothing.
+  note: The campaign can't be started.
 ---
 
-The value is the map file of the campaign's first mission. Choosing the campaign from the mission list starts that file. Write the path with its extension, as the shipped campaigns do with `Maps/Missions/GDI1A.MAP`.
+For example `GDI1A.MAP`, or `Maps/Missions/GDI1A.MAP` for a file in a folder. If the file can't be read, the game says "Unable to read scenario!" and goes back to the menu.
 
-If the file cannot be read, the game shows an error message and returns to the menu. An empty value fails the same way.
+The name can have up to 27 characters, not counting the folder and the extension. With a longer one, the game can crash.
 
-Only the first mission is named here. [Choosing the next mission](/systems/campaign-progression/#choosing-the-next-mission) covers how each won mission leads to the next, through the map selection screen or the mission's [`NextScenario`](/keys/nextscenario/). [Campaign progression](/systems/campaign-progression/) covers the whole sequence and the state carried between missions.
-
-When the campaign's `CD` is above `1`, this value also decides its loading-screen artwork; see [`CD`](/keys/cd/).
+With a [`CD`](/keys/cd/) of `2` or more, this name also determines the pictures on the loading screen.

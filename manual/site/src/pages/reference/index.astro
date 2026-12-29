@@ -5,18 +5,18 @@ import { UI } from '../../i18n/en.mjs';
 import { withBase } from '../../lib/paths';
 ---
 
-<StarlightPage frontmatter={{ title: UI.navigation.reference, description: 'OpenTS INI settings grouped by name, file, section, and object type.', tableOfContents: false }}>
-	<p class="ots-lede">INI settings grouped by name, file, section, and object type.</p>
+<StarlightPage frontmatter={{ title: UI.navigation.reference, description: 'All INI settings of OpenTS, sorted by file and section.', tableOfContents: false }}>
+	<p class="ots-lede">All INI settings, sorted by file and section.</p>
 	<div class="not-content ots-reference-primary-action">
 		<LinkButton href={withBase('/reference/all/')} icon="magnifier">{UI.navigation.allKeys}</LinkButton>
 	</div>
 	<h2>Files</h2>
 	<CardGrid>
-		<LinkCard title="Rules" href={withBase('/reference/rules/')} description="Gameplay object settings and named global sections." />
-		<LinkCard title="Art" href={withBase('/reference/art/')} description="Artwork and presentation settings." />
-		<LinkCard title="Other INI files" href={withBase('/reference/other/')} description="Options, campaign, sound, and music files." />
-		<LinkCard title="Map seed files" href={withBase('/reference/map-seeds/')} description="Random-map generation settings read from .SED files." />
-		<LinkCard title="Theater controls" href={withBase('/reference/theater-controls/')} description="Global terrain indexes and TileSet definitions." />
-		<LinkCard title="Enums" href={withBase('/reference/enums/')} description="Fixed values accepted by INI settings and scripting parameters." />
+		<LinkCard title="Rules" href={withBase('/reference/rules/')} description="Units, buildings, weapons and the rules of the game." />
+		<LinkCard title="Art" href={withBase('/reference/art/')} description="How units, buildings and animations look." />
+		<LinkCard title="Other INI files" href={withBase('/reference/other/')} description="Options, campaigns, sounds and music." />
+		<LinkCard title="Map seed files" href={withBase('/reference/map-seeds/')} description="Settings of random maps in .SED files." />
+		<LinkCard title="Theater controls" href={withBase('/reference/theater-controls/')} description="The tile sets of a theater." />
+		<LinkCard title="Enums" href={withBase('/reference/enums/')} description="The values that you can choose from, such as armor types or missions." />
 	</CardGrid>
 </StarlightPage>

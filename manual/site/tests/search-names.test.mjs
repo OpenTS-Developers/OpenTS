@@ -158,14 +158,14 @@ test('a built page supplies its name, and a redirect supplies nothing', () => {
 		+ '<meta name="description" content="Damage &amp; armor."/>'
 		+ '<meta data-pagefind-filter="Part of the manual:INI reference">'
 		+ '<meta data-pagefind-filter="Topic:Rules">'
-		+ '<meta data-pagefind-meta="setting:No effect in some scopes">';
+		+ '<meta data-pagefind-meta="setting:No effect in some sections">';
 	assert.deepEqual(namedPage(head, '/keys/armor/'), {
 		title: 'Armor',
 		route: '/keys/armor/',
 		description: 'Damage & armor.',
 		views: ['INI reference'],
 		areas: ['Rules'],
-		setting: 'No effect in some scopes',
+		setting: 'No effect in some sections',
 	});
 	assert.equal(namedPage(head.replace('Armor |', '[<Map ID>] |'), '/x/')?.title, '[<Map ID>]');
 	assert.equal(namedPage('<title>Redirecting</title>', '/mapping/actions/14/'), undefined);

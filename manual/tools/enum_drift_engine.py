@@ -88,6 +88,9 @@ ADAPTERS = {
         adapter("TargetPropertyType", "code/target.hh", "integer",
                 exclude=("TPROPERTY_COUNT",)),
         adapter("TalkType", "code/talk.hh", "integer"),
+        adapter("VoxType", "code/vox.hh", "integer",
+                exclude=("VOX_NONE", "VOX_COUNT", "VOX_FIRST"),
+                extra_sources=("code/vox.cpp",)),
     )
 }
 

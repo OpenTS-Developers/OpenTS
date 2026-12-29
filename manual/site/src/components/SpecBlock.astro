@@ -1,4 +1,5 @@
 ---
+import InlineText from './InlineText.astro';
 import SectionSelector from './SectionSelector.astro';
 import {
 	applicabilitySummary,
@@ -13,52 +14,64 @@ import { UI } from '../i18n/en.mjs';
 
 interface Props {
 	scope: KeyScope;
-	label?: string;
 	noEffect?: boolean;
 	whenOmitted?: WhenOmitted;
 }
 
-const { scope, label, noEffect = false, whenOmitted } = Astro.props;
+const { scope, noEffect = false, whenOmitted } = Astro.props;
 const omission = formatWhenOmitted(whenOmitted);
 const coverage = applicabilitySummary(scope.applies_to, scope.level);
 const condensedCoverage = scope.applies_to.length > 4;
 const valueEnum = enumForValueType(scope.value_type);
+const reads = scope.precedence && scope.read_from ? scope.read_from : [scope];
+const sentence = (text: string) => {
+	const plain = text.replaceAll(' -- ', ': ');
+	return `${plain[0].toUpperCase()}${plain.slice(1)}${plain.endsWith('.') ? '' : '.'}`;
+};
+const files = [...new Set(reads.map((read) => referenceFileLabel(read.file)))];
 ---
 
-<div class="ots-spec">
-	<div class="ots-spec-head">
-		{UI.specification.title}{label && <span class="ots-scopename">{' \u2014 '}{label}</span>}
-	</div>
-	{/* The spaces keep labels and values apart in search excerpts. */}
-	<dl>
+{/* The spaces keep labels and values apart in search excerpts. */}
+<dl class="ots-keyspec">
+	<div>
 		<dt>{UI.specification.appliesTo}</dt>{' '}
 		<dd>
 			{condensedCoverage ? (
 				<details class="ots-type-coverage">
-					<summary><a href={withBase('/internals/class-hierarchy/')}>{coverage}</a></summary>
-					<div class="ots-typelist">{scope.applies_to.map((type) => <><span>{type}</span>{' '}</>)}</div>
+					<summary>{coverage}</summary>
+					{scope.applies_to.join(', ')}
 				</details>
-			) : <div class="ots-typelist">{scope.applies_to.map((type) => <><span>{type}</span>{' '}</>)}</div>}
-		</dd>{' '}
-		<dt>{UI.specification.file}</dt>{' '}
-		<dd><code>{referenceFileLabel(scope.file)}</code></dd>{' '}
+			) : scope.applies_to.join(', ')}
+		</dd>
+	</div>{' '}
+	<div><dt>{UI.specification.file}</dt>{' '}<dd>{files.map((file, index) => <>{index > 0 && ', '}<code>{file}</code></>)}</dd></div>{' '}
+	<div>
 		<dt>{UI.specification.section}</dt>{' '}
-		<dd><SectionSelector selector={scope.section} explainImage /></dd>{' '}
+		<dd>{reads.length > 1
+			? reads.map((read, index) => <>{index > 0 && ', '}<SectionSelector selector={read.section} /></>)
+			: <SectionSelector selector={scope.section} explainImage />}</dd>
+	</div>{' '}
+	<div>
 		<dt>{UI.specification.value}</dt>{' '}
-		<dd>{valueEnum ? <a href={withBase(`/reference/enums/${valueEnum.slug}/`)}>{scope.value_type}</a> : scope.value_type}</dd>{' '}
+		<dd>{valueEnum ? <a href={withBase(`/reference/enums/${valueEnum.slug}/`)}>{scope.value_type}</a> : scope.value_type}</dd>
+	</div>{' '}
+	<div>
 		<dt>{UI.specification.whenOmitted}</dt>{' '}
 		<dd>
 			{omission.code ? <code>{omission.text}</code> : <em>{omission.text}</em>}{' '}
-			{omission.note && <small>{omission.note}</small>}
-		</dd>{' '}
-		{noEffect && <><dt>{UI.specification.usedByGame}</dt> <dd>{UI.specification.notUsed}</dd></>}{' '}
-	</dl>
-</div>
+			{omission.note && <small><InlineText text={omission.note} /></small>}
+		</dd>
+	</div>{' '}
+	{noEffect && <div><dt>{UI.specification.usedByGame}</dt>{' '}<dd>{UI.specification.notUsed}</dd></div>}
+</dl>
+
+{/* The description, so that it runs on into the text. */}
+<slot />
 
 {scope.precedence && scope.read_from && (
 	<div class="ots-aside ots-aside-warn">
 		<div class="ots-aside-title">{UI.specification.readOrder}</div>
-		<p>This setting is {scope.precedence}.</p>
+		<p>{sentence(`this setting is ${scope.precedence}`)}</p>
 		<div class="ots-tablewrap">
 			<table>
 				<thead><tr><th>{UI.specification.order}</th><th>{UI.specification.file}</th><th>{UI.specification.section}</th></tr></thead>
@@ -78,7 +91,7 @@ const valueEnum = enumForValueType(scope.value_type);
 
 {scope.note && (
 	<div class="ots-aside ots-aside-note">
-		<div class="ots-aside-title">{UI.specification.parseBehavior}</div>
-		<p>{scope.note}</p>
+		<div class="ots-aside-title">{UI.specification.note}</div>
+		<p>{sentence(scope.note)}</p>
 	</div>
 )}

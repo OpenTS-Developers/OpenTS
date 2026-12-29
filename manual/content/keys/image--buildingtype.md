@@ -1,10 +1,14 @@
 ---
 key: Image
 scope: buildingtype
-label: Building main shape
+label: Buildings in art.ini
+summary: SHP file of the building, if its name differs from the name of the section.
+section: building-animations#building-image
 when_omitted:
   kind: computed
-  note: Uses the building's Image ID as the main SHP basename.
+  note: Uses the name of the section.
 ---
 
-`Image=` in a building's art section changes only the file name of its main shape. The building keeps its Image ID, and its other art keys are still read from the `[<Image ID>]` section. This name is adjusted for the theater in the same way as the Image ID would be. [`Theater=`](/keys/theater/) and [`NewTheater=`](/keys/newtheater/) describe the adjustment. A building with `Theater=yes` ignores this key in a new game: once the map is read, it draws `<Image ID>` with the theater's extension. After a saved game loads, it draws the file this key names again.
+This only changes the main SHP. The game still gets the other settings and files from the section, which you choose with [`Image` in `rules.ini`](/keys/image/#scope-aircrafttype).
+
+Don't use it together with [`Theater=yes`](/keys/theater/). Name the file after the section instead, such as `SOMEIMAGE.TEM` for `[SOMEIMAGE]`, because the game normally looks for this name even if `Image` is set.

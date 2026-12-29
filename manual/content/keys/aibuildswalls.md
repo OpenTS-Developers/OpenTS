@@ -1,4 +1,4 @@
 ---
 key: AIBuildsWalls
-summary: Whether computer houses plan a perimeter wall around their bases.
+summary: Lets the AI build walls around its bases, for one side or for all of them.
 ---

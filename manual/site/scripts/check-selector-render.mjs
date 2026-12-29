@@ -14,14 +14,18 @@ requireText(direct, '<dt>Section</dt> <dd><code>[&lt;ObjectType ID&gt;]</code></
 rejectText(direct, 'Loaded through', 'Direct key specification');
 rejectText(direct, 'Image ID: Image= value; ObjectType ID when omitted', 'Direct key specification');
 
-const image = html('keys/fireangle/index.html');
+const image = html('keys/activeanim/index.html');
 requireText(image, '<dt>Section</dt> <dd><code>[&lt;Image ID&gt;]</code> <small>Image ID: Image= value; ObjectType ID when omitted</small></dd>', 'Image key specification');
-requireText(image, '<th>Order</th><th>File</th><th>Section</th>', 'Secondary read table');
-requireText(image, '<code>[&lt;ObjectType ID&gt;]</code>', 'Secondary direct read');
+
+const twoReads = html('keys/fireangle/index.html');
+requireText(twoReads, '<dt>File</dt> <dd><code>rules.ini</code>, <code>art.ini</code></dd>', 'Files of a key with two reads');
+requireText(twoReads, '<dt>Section</dt> <dd><code>[&lt;ObjectType ID&gt;]</code>, <code>[&lt;Image ID&gt;]</code></dd>', 'Sections of a key with two reads');
+requireText(twoReads, '<th>Order</th><th>File</th><th>Section</th>', 'Secondary read table');
+requireText(twoReads, '<small>Image ID: Image= value; ObjectType ID when omitted</small>', 'Secondary read table');
 
 const art = html('reference/art/buildingtype/index.html');
-requireText(art, 'Image-selected sections only', 'Art reference filter');
-requireText(art, '<th>Image-selected section</th>', 'Art reference table');
+requireText(art, 'Only keys in the section that Image names', 'Art reference filter');
+requireText(art, '>Image section</th>', 'Art reference table');
 requireText(art, 'data-via-image="yes"', 'Art reference table');
 requireText(art, 'data-via-image="no"', 'Art reference table');
 
@@ -42,10 +46,12 @@ requireText(map, '<code>Theater</code>', 'Merged map section');
 
 const pilot = html('systems/base-adjacency/index.html');
 requireText(pilot, '<figure class="frame has-title not-content"><figcaption class="header"><span class="title">rules.ini</span></figcaption>', 'Pilot INI frame');
-requireText(pilot, 'BaseNormal=no', 'Pilot INI frame');
-requireText(pilot, 'Adjacent=5', 'Pilot INI frame');
-requireText(pilot, '<aside aria-label="Adjacent zero still permits contact" class="starlight-aside starlight-aside--note">', 'Pilot aside');
-rejectText(pilot, ':::note', 'Pilot aside');
+requireText(pilot, 'BaseNormal=yes', 'Pilot INI frame');
+requireText(pilot, 'Adjacent=3', 'Pilot INI frame');
+
+const aside = html('keys/powersuptolevel/index.html');
+requireText(aside, '<aside aria-label="Danger" class="starlight-aside starlight-aside--danger">', 'Aside');
+rejectText(aside, ':::danger', 'Aside');
 
 const rejected = [
 	'Loaded through',

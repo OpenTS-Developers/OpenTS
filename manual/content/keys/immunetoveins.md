@@ -1,12 +1,13 @@
 ---
 key: ImmuneToVeins
-summary: Exempts the object type from vein damage.
-see_also: ["system:veins", "VeinDamage", "VeinAttack"]
+summary: Protects a unit or building from the damage of veins.
+section: veins#vein-damage
+see_also: ["VeinDamage", "VeinAttack"]
 when_omitted:
   kind: value
   value: "no"
 ---
 
-[Vein attacks](/systems/veins/#standing-in-veins) leave an object of an exempt type alone. It does not start an attack by standing in flat, mature veins, and it takes no damage from an attack that another object in the same cell started.
+It doesn't protect from the gas of the [veinhole monster](/systems/veins/#attacking-the-monster).
 
-The `VEIN_PROOF` [veteran ability](/systems/veterancy/#abilities) gives the same exemption to a single object whose type does not set this key.
+Units can also become immune when they get promoted, with the [ability](/systems/veterancy/#abilities) `VEIN_PROOF`.
