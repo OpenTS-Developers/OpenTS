@@ -135,7 +135,6 @@ Don't change `[155mm]` and `[ARTYHE]` here. In missions, the original game uses 
 
 | In the mod | In OpenTS |
 | --- | --- |
-| Several rules files, such as `rules.ini` and `rulemod.ini`, to choose from at the start | OpenTS doesn't ask. Give the right one the name `rules.ini`, or enter its name as [`Rules`](/formats/opents-ini/#the-files-it-reads) in `opents.ini`. |
 | `firestrm.ini` in a mod that doesn't use Firestorm | Remove it. For OpenTS, Firestorm is [installed](/using/game-data/#firestorm) if this file exists, even without `EXPAND01.MIX`. |
 | A file with the name `mplayer.ini` or `mplayerfs.ini` | Rename or remove it if it isn't meant for this. OpenTS uses them as [rules for skirmish and multiplayer](/formats/multiplayer-rules/). |
 | The same file in an archive of a side, such as `SIDEC01.MIX`, and in a normal or theater archive | Only include the one that you want. During a game, OpenTS uses the copy in the side's archive unless there is another copy in a `PATCH`, `PCACHE`, `EXPAND` or `ECACHE` archive. See the [search order](/formats/mix/#search-order). |

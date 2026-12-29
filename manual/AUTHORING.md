@@ -72,7 +72,7 @@ Formats have a `kind` instead: `syntax`, `file`, `registry`, `record` or `binary
 Only the code shows what the game does. [Facts](STYLE.md#facts) in the style guide explains how to check a page. Pay attention to these points:
 
 - **Follow the code to the end.** Look at where a value is read, who calls this code, and where the value is first used. A key can be read and saved without doing anything.
-- **Check if it can really happen.** The code still has parts of unfinished or removed features. If a reader can't get there, it doesn't belong in the manual. This includes everything about a map editor in the game.
+- **Check if it can really happen.** The code still has parts of unfinished or removed features. If a reader can't get there, it doesn't belong in the manual. This includes everything about a map editor in the game. The same goes for statements about the original game: its code can ask which of several rules files to use, but the window for this isn't in `Game.exe` or `Language.dll`, so it never appears.
 - **Debug builds:** code inside `#ifdef _DEBUG` only exists there. Say so on the page if this makes a difference. The site shows it automatically for hotkeys, fixed keys and command line options.
 - **Frontmatter is part of the page.** Check the texts in the tables of enum, trigger and format pages as carefully as the rest.
 - **Running the game** only shows what happened in this build and situation. Say how you tested it if you rely on it.
