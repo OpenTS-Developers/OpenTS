@@ -21,3 +21,7 @@ The animation is picked at random from the warhead's [`CellAnim`](/keys/cellanim
 With [`CellSpread`](/keys/cellspread/) at `0` or more, every cell in the radius gets its own roll, and [`CellAnimPercentAtMax`](/keys/cellanimpercentatmax/) can lower the chance toward the edge. Without `CellSpread`, only the cell the blast lands in gets a roll, at the full chance.
 
 The roll does not depend on whether the cell got a scorch mark or a crater. The kind of ground does not matter either, so flames can appear on water. The blast must be close to the ground, as [Marks and animations on cells](/systems/warheads/#marks-and-animations-on-cells) explains.
+
+:::danger[Leave this off a FlameDamage2 warhead with a radius]
+Do not set `CellAnimChance` on the [`FlameDamage2`](/keys/flamedamage2/) warhead, which is `Fire2` in the stock rules, if that warhead has a `CellSpread` above `0`. A damaging animation, such as a fire, deals its damage as blasts from that warhead, so each fire can start several more until the game hangs. `CellSpread=2` with `CellAnimChance=30%` hung the game after a single fire.
+:::
