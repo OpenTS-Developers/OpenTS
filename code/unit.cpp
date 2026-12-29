@@ -906,6 +906,10 @@ void UnitClass::Firing_AI(void)
 				}
 				break;
 
+			case FIRE_CANT:
+				Recall_Spawned_Aircraft();
+				break;
+
 			case FIRE_CLOAKED:
 				IsFiring = false;
 				Do_Uncloak();

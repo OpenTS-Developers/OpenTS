@@ -3526,6 +3526,10 @@ void InfantryClass::Firing_AI(void)
 					}
 					break;
 
+				case FIRE_CANT:
+					Recall_Spawned_Aircraft();
+					break;
+
 				case FIRE_CLOAKED:
 					Do_Uncloak();
 					break;

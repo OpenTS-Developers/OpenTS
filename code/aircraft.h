@@ -201,6 +201,9 @@ class AircraftClass : public FootClass, public IFlyControl
 		 */
 		bool IsLockedStraight;
 
+		// The object that launches and recovers this aircraft, or NULL for an ordinary aircraft.
+		TechnoClass * SpawnOwner;
+
 	private:
 		/*
 		**	This timer controls when the aircraft will reveal the terrain around itself.

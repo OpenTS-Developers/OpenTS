@@ -113,7 +113,8 @@ WeaponTypeClass::WeaponTypeClass(char const * ininame) :
 	IsSuicide(false),
 	IsDeleteOnSuicide(false),
 	IsNeverUse(false),
-	IsDecloakToFire(true)
+	IsDecloakToFire(true),
+	IsSpawner(false)
 {
 	for (int i = 0; i < ARRAY_SIZE(BurstDelay); i++) {
 		BurstDelay[i] = -1;
@@ -214,6 +215,7 @@ bool WeaponTypeClass::Read_INI(CCINIClass const & ini)
 		IsDeleteOnSuicide = ini.Get_Bool(IniName, "DeleteOnSuicide", IsDeleteOnSuicide);
 		IsNeverUse = ini.Get_Bool(IniName, "NeverUse", IsNeverUse);
 		IsDecloakToFire = ini.Get_Bool(IniName, "DecloakToFire", IsDecloakToFire);
+		IsSpawner = ini.Get_Bool(IniName, "Spawner", IsSpawner);
 
 		char buffer[20];
 		buffer[0] = '\0';
@@ -371,6 +373,7 @@ void WeaponTypeClass::Compute_CRC(CRCEngine &crc) const
 	crc(IsDeleteOnSuicide);
 	crc(IsNeverUse);
 	crc(IsDecloakToFire);
+	crc(IsSpawner);
 }
 
 
@@ -423,6 +426,7 @@ void WeaponTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsDeleteOnSuicide);
 	stream.Serialize(IsNeverUse);
 	stream.Serialize(IsDecloakToFire);
+	stream.Serialize(IsSpawner);
 }
 
 

@@ -3737,6 +3737,16 @@ bool RulesClass::Objects(CCINIClass const & ini)
 		Weapons[windex]->Init_Max_Speed();
 	}
 
+	auto const check_spawners = [](auto & types) {
+		for (int index = 0; index < types.Count(); index++) {
+			types[index]->Check_Spawner_Settings();
+		}
+	};
+	check_spawners(BuildingTypes);
+	check_spawners(AircraftTypes);
+	check_spawners(UnitTypes);
+	check_spawners(InfantryTypes);
+
 	for (bindex = 0; bindex < BuildingTypes.Count(); bindex++) {
 		BuildingTypes[bindex]->Calculate_Base_Defense_Values();
 	}

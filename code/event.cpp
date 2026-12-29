@@ -1358,6 +1358,7 @@ void EventClass::Execute_IDLE(void)
 	techno->Transmit_Message(RADIO_OVER_OUT);
 	techno->Assign_Destination(NULL);
 	techno->Assign_Target(NULL);
+	techno->Recall_Spawned_Aircraft();
 	techno->NearbyObject = nullptr;
 	if (techno->RTTI != RTTI_AIRCRAFT) {
 		techno->Assign_Mission(MISSION_GUARD);

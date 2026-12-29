@@ -18,6 +18,7 @@
 #include "_map.h"
 #include "_mixfile.h"
 #include "_rules.h"
+#include "airctype.h"
 #include "animtype.h"
 #include "building.h"
 #include "builtype.h"
@@ -45,6 +46,7 @@
 #include "voc.hh"
 
 #include <algorithm>
+#include <climits>
 #include <new.h>
 
 
@@ -212,7 +214,14 @@ TechnoTypeClass::TechnoTypeClass(char const * ininame, SpeedType speed) :
 	UncloakSound(VOC_NONE),
 	VeteranSightRange(-1),
 	EliteSightRange(-1),
-	ReloadRate(-1)
+	ReloadRate(-1),
+	Spawns(NULL),
+	SpawnsNumber(0),
+	SpawnRegenRate(0),
+	SpawnReloadRate(0),
+	SpawnSpawnRate(20),
+	SpawnLogicRate(10),
+	MaxRandomSpawnOffset(0)
 {
 	IsSentient = true;
 
@@ -724,6 +733,13 @@ bool TechnoTypeClass::Read_INI(CCINIClass const & ini)
 		VeteranSightRange = ini.Get_Int(Name(), "VeteranSight", VeteranSightRange);
 		EliteSightRange = ini.Get_Int(Name(), "EliteSight", EliteSightRange);
 		ReloadRate = ini.Get_Float(Name(), "ReloadRate", ReloadRate);
+		Spawns = TGet_Class(ini, Name(), "Spawns", Spawns);
+		SpawnsNumber = ini.Get_Int(Name(), "SpawnsNumber", SpawnsNumber);
+		SpawnRegenRate = ini.Get_Int(Name(), "SpawnRegenRate", SpawnRegenRate);
+		SpawnReloadRate = ini.Get_Int(Name(), "SpawnReloadRate", SpawnReloadRate);
+		SpawnSpawnRate = ini.Get_Int(Name(), "SpawnSpawnRate", SpawnSpawnRate);
+		SpawnLogicRate = ini.Get_Int(Name(), "SpawnLogicRate", SpawnLogicRate);
+		MaxRandomSpawnOffset = ini.Get_Int(Name(), "MaxRandomSpawnOffset", MaxRandomSpawnOffset);
 
 		IsLeader = false;
 		if (Weapons[0].Weapon != NULL && Weapons[0].Weapon->Attack > 0) {
@@ -1145,6 +1161,13 @@ void TechnoTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(VeteranSightRange);
 	stream.Serialize(EliteSightRange);
 	stream.Serialize(ReloadRate);
+	stream.Serialize(Spawns);
+	stream.Serialize(SpawnsNumber);
+	stream.Serialize(SpawnRegenRate);
+	stream.Serialize(SpawnReloadRate);
+	stream.Serialize(SpawnSpawnRate);
+	stream.Serialize(SpawnLogicRate);
+	stream.Serialize(MaxRandomSpawnOffset);
 }
 
 
@@ -1291,6 +1314,13 @@ void TechnoTypeClass::Compute_CRC(class CRCEngine & crc) const
 	crc(VeteranSightRange);
 	crc(EliteSightRange);
 	crc(ReloadRate);
+	if (Spawns != NULL) crc(Spawns->Fetch_ID());
+	crc(SpawnsNumber);
+	crc(SpawnRegenRate);
+	crc(SpawnReloadRate);
+	crc(SpawnSpawnRate);
+	crc(SpawnLogicRate);
+	crc(MaxRandomSpawnOffset);
 }
 
 
@@ -1342,4 +1372,49 @@ double TechnoTypeClass::Get_Reload_Rate() const
 	}
 
 	return Rule->ReloadRate;
+}
+
+
+/// <summary>
+/// Reports whether objects of this type launch aircraft of their own. A Spawns= name that no section
+/// describes gives an aircraft with no strength, and such a type launches nothing.
+/// </summary>
+bool TechnoTypeClass::Has_Aircraft_Spawner(void) const
+{
+	return(Spawns != NULL && Spawns->MaxStrength > 0 && SpawnsNumber > 0);
+}
+
+
+/// <summary>
+/// Brings the spawn settings into their legal ranges and logs each value it corrects. Only call this
+/// once every aircraft and weapon type has been read.
+/// </summary>
+void TechnoTypeClass::Check_Spawner_Settings(void)
+{
+	static constexpr int MAX_SPAWNS = 100;
+
+	auto const clamp = [this](char const * key, int & value, int low, int high) {
+		int const legal = std::clamp(value, low, high);
+		if (legal != value) {
+			DebugString("[%s] %s=%d is out of range; using %d.\n", Name(), key, value, legal);
+			value = legal;
+		}
+	};
+	clamp("SpawnsNumber", SpawnsNumber, 0, MAX_SPAWNS);
+	clamp("SpawnRegenRate", SpawnRegenRate, 0, INT_MAX);
+	clamp("SpawnReloadRate", SpawnReloadRate, 0, INT_MAX);
+	clamp("SpawnSpawnRate", SpawnSpawnRate, 0, INT_MAX);
+	clamp("SpawnLogicRate", SpawnLogicRate, 1, INT_MAX);
+	clamp("MaxRandomSpawnOffset", MaxRandomSpawnOffset, 0, INT_MAX);
+
+	if (Spawns != NULL && Spawns->MaxStrength <= 0) {
+		DebugString("[%s] Spawns=%s is not a usable aircraft; its section is missing or has no Strength=.\n", Name(), Spawns->Name());
+	}
+	if (!Has_Aircraft_Spawner()) {
+		for (WeaponDataStruct const & slot : Weapons) {
+			if (slot.Weapon != NULL && slot.Weapon->IsSpawner) {
+				DebugString("[%s] Weapon %s has Spawner=yes but the type has no aircraft to launch, so it never fires.\n", Name(), slot.Weapon->Name());
+			}
+		}
+	}
 }

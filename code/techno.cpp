@@ -143,6 +143,7 @@
 #include "_uicontrol.h"
 #include "actionline.h"
 #include "aircraft.h"
+#include "aircraftspawnerhost.h"
 #include "airctype.h"
 #include "anim.h"
 #include "bench.h"
@@ -939,6 +940,11 @@ void TechnoClass::Init(void)
 /// </summary>
 TechnoClass::~TechnoClass(void)
 {
+	if (GameActive && Spawner) {
+		// The derived destructor has cleared TClass, so the spawn settings can no longer be read.
+		AircraftSpawnerHostClass host(*this);
+		Spawner->Release_All(host, AircraftSpawnerClass::SettingsType());
+	}
 	House=0;
 	Technos.Delete(this);
 	HousePtrTracker.Delete(this);
@@ -1897,6 +1903,11 @@ bool TechnoClass::Limbo(void)
 	}
 
 	if (!IsInLimbo) {
+		if (GameActive && Spawner) {
+			AircraftSpawnerHostClass host(*this);
+			Spawner->Release_Airborne(host, host.Settings());
+		}
+
 		// Objects deleted while the game is inactive stay listed in the cells that Disable_Sensors visits.
 		if (GameActive) Disable_Sensors();
 		House->Tracking_Active_Remove(this, false);
@@ -1964,6 +1975,12 @@ bool TechnoClass::Unlimbo(Coord const & coord, Dir256 dir)
 
 		if (ActLike == HOUSE_NONE) {
 			ActLike = House->ActLike;
+		}
+
+		if (!Spawner && TClass->Has_Aircraft_Spawner()) {
+			Spawner.emplace(TClass->SpawnsNumber);
+			AircraftSpawnerHostClass host(*this);
+			Spawner->Fill(host);
 		}
 
 		return(true);
@@ -3237,6 +3254,11 @@ void TechnoClass::AI(void)
 
 	if (!IsActive) return;
 
+	if (Spawner && Strength > 0 && !IsSinking) {
+		AircraftSpawnerHostClass host(*this);
+		Spawner->AI(host, host.Settings());
+	}
+
 	/*
 	**	If this is an object that heals itself (e.g., Mammoth Tank), then it will perform
 	**	the heal logic here.
@@ -3748,6 +3770,10 @@ FireErrorType TechnoClass::Can_Fire(AbstractClass * target, int which) const
 		goto CANT_FIRE;
 	}
 
+	if (weapon->IsSpawner && !Spawner) {
+		goto CANT_FIRE;
+	}
+
 	if (weapon->IsIonSensitive && IonStormClass::Is_Ion_Storm_Active()) {
 		goto CANT_FIRE;
 	}
@@ -3794,6 +3820,7 @@ FireErrorType TechnoClass::Can_Fire(AbstractClass * target, int which) const
 	if (weapon->IsRailgun && ParticleSystems[ATTACHED_PARTICLE_RAILGUN]) return(FIRE_REARM);
 	if (weapon->UseSparkParticles && ParticleSystems[ATTACHED_PARTICLE_SPARK]) return(FIRE_REARM);
 	if (weapon->IsSonic && Wave) return(FIRE_REARM);
+	if (weapon->IsSpawner && Spawner->Active_Count() == 0) return(FIRE_REARM);
 
 	/*
 	**	The target must be within range in order to allow firing.
@@ -3845,11 +3872,35 @@ CANT_FIRE:
  *=============================================================================================*/
 void TechnoClass::Stun(void)
 {
+	Release_Spawned_Aircraft();
 	Assign_Target(NULL);
 	Assign_Destination(NULL);
 	Transmit_Message(RADIO_OVER_OUT);
 	Detach_All();
 	Unselect();
+}
+
+
+/// <summary>
+/// Orders this object's aircraft to break off their attack and return. An object that launches none
+/// is unaffected.
+/// </summary>
+void TechnoClass::Recall_Spawned_Aircraft(void)
+{
+	if (Spawner) {
+		Spawner->Abandon_Target();
+	}
+}
+
+
+// Aircraft in the air crash and the ones aboard are removed. An object that stays in play gets
+// replacements from its spawner.
+void TechnoClass::Release_Spawned_Aircraft(void)
+{
+	if (Spawner) {
+		AircraftSpawnerHostClass host(*this);
+		Spawner->Release_All(host, host.Settings());
+	}
 }
 
 
@@ -3911,6 +3962,10 @@ void TechnoClass::Assign_Target(AbstractClass * target)
 	**	Set the unit's targeting computer.
 	*/
 	TarCom = target;
+
+	if (target == NULL && Spawner) {
+		Spawner->Queue_Target(NULL);
+	}
 
 	if (target != NULL) {
 		IsBurstResetPending = false;
@@ -4144,6 +4199,13 @@ BulletClass * TechnoClass::Fire_At(AbstractClass * target, int which)
 		} else {
 			int damage = TClass->MaxStrength;
 			Take_Damage(damage, 0, Rule->C4Warhead, nullptr, true);
+		}
+		return(NULL);
+	}
+
+	if (weapon->IsSpawner) {
+		if (Spawner) {
+			Spawner->Queue_Target(target);
 		}
 		return(NULL);
 	}
@@ -5020,6 +5082,7 @@ bool TechnoClass::Captured(HouseClass * newowner)
 {
 	if (newowner != House) {
 
+		Release_Spawned_Aircraft();
 		Assign_Target(NULL);
 		Assign_Destination(NULL);
 
@@ -6659,6 +6722,19 @@ void TechnoClass::Detach(AbstractClass const * target, bool all)
 
 	if (SuspendedTarCom == target && clear_target) {
 		SuspendedTarCom = NULL;
+	}
+
+	if (Spawner) {
+		if (clear_target && (all || target->Owner_HouseClass() != House)) {
+			Spawner->Detach_Target(target);
+		}
+		// A crashing aircraft stays on the map until it lands, but its spawner has lost it already.
+		if (target->RTTI == RTTI_AIRCRAFT && ((AircraftClass const *)target)->SpawnOwner == this) {
+			AircraftClass * craft = (AircraftClass *)target;
+			if ((all || craft->Strength <= 0) && Spawner->Detach_Aircraft(craft, AircraftSpawnerHostClass(*this).Settings())) {
+				craft->SpawnOwner = NULL;
+			}
+		}
 	}
 
 	if (House == target) {
@@ -8561,6 +8637,7 @@ void TechnoClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(StunDuration);
 	stream.Serialize(LimpetType);
 	stream.Serialize(LimpetSpeedFactor);
+	stream.Serialize(Spawner);
 	// ActionLineTimer -- static, shared by every object rather than owned by one.
 	// ActionLines
 	// TalkBubbleType
@@ -8657,6 +8734,7 @@ void TechnoClass::Compute_CRC(CRCEngine & crc) const
 	crc(StageClass::Fetch_Rate());
 	crc(StageClass::Fetch_Step());
 	crc(LimpetSpeedFactor);
+	if (Spawner) Spawner->Compute_CRC(crc);
 }
 
 

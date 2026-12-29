@@ -33,6 +33,7 @@
 #pragma once
 
 #include "_voxel.h"
+#include "aircraftspawner.h"
 #include "cargo.h"
 #include "door.h"
 #include "facing.h"
@@ -61,6 +62,7 @@
 #include "zgrad.hh"
 
 #include <cstdint>
+#include <optional>
 
 
 class DepthShapeClass;
@@ -473,6 +475,9 @@ class TechnoClass :	public RadioClass,
 		 */
 		float LimpetSpeedFactor = 0.0f;
 
+		// The aircraft this object launches and recovers. Empty for a type that has none.
+		std::optional<AircraftSpawnerClass> Spawner;
+
 		/*---------------------------------------------------------------------
 		**	Constructors, Destructors, and overloaded operators.
 		*/
@@ -603,6 +608,7 @@ class TechnoClass :	public RadioClass,
 		virtual void Reduce_Ammunition(void);
 		virtual bool Target_Something_Nearby(Coord const & coord, ThreatType threat=THREAT_NORMAL);
 		virtual void Stun(void);
+		void Recall_Spawned_Aircraft(void);
 		virtual bool In_Range(Coord const & coord, int which) const override;
 		bool In_Range(Coord const & coord) const;
 		bool In_Range(AbstractClass * target) const;
@@ -770,6 +776,7 @@ class TechnoClass :	public RadioClass,
 
 	private:
 		void Detach_For_Cloak(void);
+		void Release_Spawned_Aircraft(void);
 };
 
 inline bool TechnoClass::Is_Allowed_To_Leave_Map(void) const { return(false); }

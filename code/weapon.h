@@ -296,4 +296,7 @@ class WeaponTypeClass : public AbstractTypeClass
 
 		// When false, the weapon fires while its owner is cloaked or cloaking and leaves it cloaked.
 		bool IsDecloakToFire;
+
+		// Spawner=: firing gives the target to the firer's aircraft spawner and launches no projectile.
+		bool IsSpawner;
 };

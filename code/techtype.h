@@ -28,6 +28,7 @@
 #include "speed.hh"
 #include "tzonescan.hh"
 
+class AircraftTypeClass;
 class VoxelAnimTypeClass;
 class UnitTypeClass;
 class ParticleSystemTypeClass;
@@ -787,6 +788,20 @@ class TechnoTypeClass : public ObjectTypeClass
 		// A positive value overrides the global reload interval in minutes.
 		double ReloadRate;
 
+		// Spawns= and SpawnsNumber=: the aircraft an object of this type launches and recovers.
+		AircraftTypeClass const * Spawns;
+		int SpawnsNumber;
+
+		// In game frames: replacing a lost aircraft, rearming one that has docked, the gap between
+		// two launches, and the interval at which the spawner decides what its aircraft do.
+		int SpawnRegenRate;
+		int SpawnReloadRate;
+		int SpawnSpawnRate;
+		int SpawnLogicRate;
+
+		// How far, in leptons, a launch point may be moved along each axis.
+		int MaxRandomSpawnOffset;
+
 		//--------------------------------------------------------------------
 		TechnoTypeClass(char const * ininame, SpeedType speed);
 		virtual ~TechnoTypeClass() override;
@@ -816,6 +831,8 @@ class TechnoTypeClass : public ObjectTypeClass
 		bool In_Range(Coord const & coord, AbstractClass * target, WeaponTypeClass * weapon) const;
 		virtual bool Read_INI(CCINIClass const & ini) override;
 		double Get_Reload_Rate() const;
+		bool Has_Aircraft_Spawner(void) const;
+		void Check_Spawner_Settings(void);
 
 		WeaponDataStruct const * Get_Weapon(int which) const;
 		void Set_Weapon(WeaponDataStruct const & weapon, int which);

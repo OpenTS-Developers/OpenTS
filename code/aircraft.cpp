@@ -97,6 +97,7 @@
 #include "_rtti.h"
 #include "_rules.h"
 #include "_tactica.h"
+#include "aircraftspawnerhost.h"
 #include "airctype.h"
 #include "anim.h"
 #include "animtype.h"
@@ -211,6 +212,7 @@ AircraftClass::AircraftClass(AircraftTypeClass const * type, HouseClass * house)
 	Class((AircraftTypeClass *)type),
 	Passenger(false),
 	IsLockedStraight(false),
+	SpawnOwner(NULL),
 	SightTimer(0),
 	AttacksRemaining(1),
 	IsReadyToCommence(true)
@@ -289,7 +291,9 @@ void AircraftClass::Init(void)
 bool AircraftClass::Unlimbo(Coord const & coord, Dir256 dir)
 {
 	Coord ucoord = coord;
-	if (IsALoaner || !Map.In_Local_Radar(coord)) {
+	if (SpawnOwner != NULL) {
+		ucoord.Z = coord.Z;
+	} else if (IsALoaner || !Map.In_Local_Radar(coord)) {
 		ucoord.Z = Class->Flight_Level() + Map.Get_Height_GL(coord);
 	} else {
 		ucoord.Z = Map.Get_Height_GL(coord);
@@ -297,7 +301,8 @@ bool AircraftClass::Unlimbo(Coord const & coord, Dir256 dir)
 
 	if (BASECLASS::Unlimbo(ucoord, dir)) {
 
-		if (!Class->IsSelectable || !Class->IsLandable || (PrimaryWeapon != NULL && PrimaryWeapon->IsCamera)) {
+		// A loaner leaves the map once it is out of ammunition; a spawned aircraft goes home instead.
+		if (SpawnOwner == NULL && (!Class->IsSelectable || !Class->IsLandable || (PrimaryWeapon != NULL && PrimaryWeapon->IsCamera))) {
 			IsALoaner = true;
 		}
 
@@ -1106,7 +1111,7 @@ BulletClass * AircraftClass::Fire_At(AbstractClass * target, int which)
 			bullet->Velocity.Set_Speed(PrimaryWeapon->MaxSpeed);
 		}
 
-		HouseClass const * viewer = House->Player_View();
+		HouseClass const * viewer = SpawnOwner == NULL ? House->Player_View() : NULL;
 		if (viewer != NULL) {
 			if (Map.Is_Shrouded(PositionCoord, viewer) ||
 				Map.Is_Shrouded(PositionCoord + Coord(2 * CELL_LEPTON_W, 2 * CELL_LEPTON_H), viewer) ||
@@ -1705,6 +1710,15 @@ bool AircraftClass::Enter_Idle_Mode(bool initial, bool resume_waypoint)
 		if (CurrentMission == MISSION_PATROL) {
 			Status = 0;
 			IsLockedStraight = false;
+		}
+		return(false);
+	}
+
+	// The spawner gives its next order within a logic step.
+	if (SpawnOwner != NULL) {
+		Assign_Mission(MISSION_GUARD);
+		if (Ready_To_Commence()) {
+			Commence();
 		}
 		return(false);
 	}
@@ -2414,6 +2428,9 @@ int AircraftClass::Do_MISSION_ATTACK(void)
  *=============================================================================================*/
 AbstractClass * AircraftClass::New_LZ(AbstractClass * oldlz) const
 {
+	// The spawner itself stands in the cell its aircraft return to.
+	if (SpawnOwner != NULL) return(oldlz);
+
 	if (oldlz != NULL && (Team == NULL || !Team->Is_Leaving_Map()) && (!Is_LZ_Clear(oldlz) || !Cell_Seems_Ok(oldlz->Destination_Coord().As_Cell()))) {
 		Coord coord = oldlz->Center_Coord();
 
@@ -2675,7 +2692,7 @@ MoveType AircraftClass::Can_Enter_Cell(CellClass const * cell, FacingType, int c
 		if (!cell->Is_Clear_To_Move(SPEED_WINGED, false, false)) return(MOVE_NO);
 	}
 
-	if (Session.Type == GAME_NORMAL && IsOwnedByPlayer && !IsALoaner && Map.Is_Shrouded(cell->Center_Coord(), House)) {
+	if (Session.Type == GAME_NORMAL && IsOwnedByPlayer && !IsALoaner && SpawnOwner == NULL && Map.Is_Shrouded(cell->Center_Coord(), House)) {
 		return(MOVE_NO);
 	}
 
@@ -2794,6 +2811,9 @@ AbstractClass * AircraftClass::Good_Fire_Location(AbstractClass * target) const
 bool AircraftClass::Cell_Seems_Ok(Cell const & cell, bool strict) const
 {
 	if (!Map.In_Local_Radar(cell)) {
+		return(true);
+	}
+	if (SpawnOwner != NULL && AircraftSpawnerHostClass::Is_Over(*SpawnOwner, Map[cell])) {
 		return(true);
 	}
 
@@ -3162,6 +3182,10 @@ void AircraftClass::Scatter(Coord const & , bool, bool )
  *=============================================================================================*/
 int AircraftClass::Do_MISSION_GUARD(void)
 {
+	if (SpawnOwner != NULL) {
+		return(Current_Mission_Control().Normal_Delay());
+	}
+
 	if (HeightAGL == Class->Flight_Level()) {
 
 		/*
@@ -3789,6 +3813,7 @@ void AircraftClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(SightTimer);
 	stream.Serialize(AttacksRemaining);
 	stream.Serialize(IsReadyToCommence);
+	stream.Serialize(SpawnOwner);
 }
 
 
@@ -3837,6 +3862,7 @@ void AircraftClass::Compute_CRC(CRCEngine & crc) const
 	crc((int)SightTimer);
 	crc(AttacksRemaining);
 	crc(IsReadyToCommence);
+	if (SpawnOwner != NULL) crc(SpawnOwner->Fetch_ID());
 }
 
 

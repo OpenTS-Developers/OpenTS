@@ -14543,6 +14543,23 @@ MaxPlayers:
       source: code/session.cpp
       guard: null
     level: MultiMission
+MaxRandomSpawnOffset:
+  key: MaxRandomSpawnOffset
+  scopes:
+  - applies_to: *id004
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: integer
+    status: generated
+    _provenance:
+      default_candidate: '0'
+      declared_in: TechnoTypeClass
+      member: MaxRandomSpawnOffset
+      source: code/techtype.cpp
+      guard: null
+    level: TechnoTypeClass
 MaxVeinholeGrowth:
   key: MaxVeinholeGrowth
   scopes:
@@ -21739,6 +21756,23 @@ SpawnFrames:
       source: code/psystype.cpp
       guard: null
     level: ParticleSystemTypeClass
+SpawnLogicRate:
+  key: SpawnLogicRate
+  scopes:
+  - applies_to: *id004
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: integer
+    status: generated
+    _provenance:
+      default_candidate: '10'
+      declared_in: TechnoTypeClass
+      member: SpawnLogicRate
+      source: code/techtype.cpp
+      guard: null
+    level: TechnoTypeClass
 SpawnRadius:
   key: SpawnRadius
   scopes:
@@ -21756,6 +21790,40 @@ SpawnRadius:
       source: code/psystype.cpp
       guard: null
     level: ParticleSystemTypeClass
+SpawnRegenRate:
+  key: SpawnRegenRate
+  scopes:
+  - applies_to: *id004
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: integer
+    status: generated
+    _provenance:
+      default_candidate: '0'
+      declared_in: TechnoTypeClass
+      member: SpawnRegenRate
+      source: code/techtype.cpp
+      guard: null
+    level: TechnoTypeClass
+SpawnReloadRate:
+  key: SpawnReloadRate
+  scopes:
+  - applies_to: *id004
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: integer
+    status: generated
+    _provenance:
+      default_candidate: '0'
+      declared_in: TechnoTypeClass
+      member: SpawnReloadRate
+      source: code/techtype.cpp
+      guard: null
+    level: TechnoTypeClass
 SpawnSparkPercentage:
   key: SpawnSparkPercentage
   scopes:
@@ -21773,6 +21841,23 @@ SpawnSparkPercentage:
       source: code/psystype.cpp
       guard: null
     level: ParticleSystemTypeClass
+SpawnSpawnRate:
+  key: SpawnSpawnRate
+  scopes:
+  - applies_to: *id004
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: integer
+    status: generated
+    _provenance:
+      default_candidate: '20'
+      declared_in: TechnoTypeClass
+      member: SpawnSpawnRate
+      source: code/techtype.cpp
+      guard: null
+    level: TechnoTypeClass
 SpawnTranslucencyCutoff:
   key: SpawnTranslucencyCutoff
   scopes:
@@ -21790,9 +21875,40 @@ SpawnTranslucencyCutoff:
       source: code/psystype.cpp
       guard: null
     level: ParticleSystemTypeClass
+Spawner:
+  key: Spawner
+  scopes:
+  - applies_to: *id007
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: boolean
+    status: generated
+    _provenance:
+      default_candidate: 'no'
+      declared_in: WeaponTypeClass
+      member: IsSpawner
+      source: code/weapon.cpp
+      guard: null
+    level: WeaponTypeClass
 Spawns:
   key: Spawns
   scopes:
+  - applies_to: *id004
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: class
+    status: needs_review
+    _provenance:
+      default_candidate: none
+      declared_in: TechnoTypeClass
+      member: Spawns
+      source: code/techtype.cpp
+      guard: null
+    level: TechnoTypeClass
   - applies_to: *id006
     file: art.ini
     section:
@@ -21835,6 +21951,23 @@ Spawns:
       source: code/vanimtype.cpp
       guard: null
     level: VoxelAnimTypeClass
+SpawnsNumber:
+  key: SpawnsNumber
+  scopes:
+  - applies_to: *id004
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: integer
+    status: generated
+    _provenance:
+      default_candidate: '0'
+      declared_in: TechnoTypeClass
+      member: SpawnsNumber
+      source: code/techtype.cpp
+      guard: null
+    level: TechnoTypeClass
 SpawnsTiberium:
   key: SpawnsTiberium
   scopes:

@@ -1,4 +1,4 @@
 ---
 key: Spawns
-summary: The type spawned where thrown debris lands, and on a particle system a flag with no effect.
+summary: The aircraft an object launches, the type spawned where thrown debris lands, and on a particle system a flag with no effect.
 ---
