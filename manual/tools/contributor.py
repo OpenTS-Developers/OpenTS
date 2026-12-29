@@ -245,7 +245,7 @@ def validate_scaffold_arguments(parser, arguments):
 
     if entity_type == "using":
         if arguments.category not in contributor_catalogs.USING_CATEGORIES:
-            parser.error("scaffold using requires a Using OpenTS --category")
+            parser.error("scaffold using requires a Setup & porting --category")
     elif arguments.category:
         parser.error("--category is valid only for scaffold using or scaffold change")
 

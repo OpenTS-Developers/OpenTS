@@ -3,6 +3,8 @@ title: Glossary
 description: "What the words in the manual mean, such as cell, house, lepton, tag and warhead, and where to read more about them."
 ---
 
+<div class="ots-terms">
+
 ## Bridge
 
 There are two types of [bridges](/systems/terrain/#bridges). A high bridge is four height levels above the ground, and units can pass below it. A low bridge lies directly on the ground or water and consists of overlays.
@@ -217,3 +219,5 @@ Determines what a weapon does when it hits: how much of its `Damage` each armor 
 
 - A numbered place on the map, from the section [`[Waypoints]`](/systems/mission-settings/#waypoints). Triggers and teams use it.
 - One stop on a route that the player plans during the game, a [waypoint path](/systems/waypoint-paths/).
+
+</div>

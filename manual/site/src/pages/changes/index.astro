@@ -1,10 +1,10 @@
 ---
 import { getCollection } from 'astro:content';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
-import { Badge } from '@astrojs/starlight/components';
 import { UI } from '../../i18n/en.mjs';
-import { entityLabel, releases } from '../../lib/data';
+import { releases } from '../../lib/data';
 import { withBase } from '../../lib/paths';
+import { changeTargetNames } from '../../lib/related';
 
 const fragments = await getCollection('changes');
 const groups = new Map<string, typeof fragments>();
@@ -17,6 +17,8 @@ const ordered = releases().map((release) => ({
 		left.data.title.localeCompare(right.data.title) || left.id.localeCompare(right.id)),
 }));
 const labels = UI.changeCategories;
+const namesOf = await changeTargetNames();
+const SHOWN_TARGETS = 6;
 ---
 
 <StarlightPage frontmatter={{ title: 'Changes', description: 'What is different in each version of OpenTS.', tableOfContents: false }}>
@@ -25,8 +27,8 @@ const labels = UI.changeCategories;
 		<section class="ots-change-release" id={'release-' + release.version}>
 			<h2>
 				{release.version}
-				{release.status === 'development' && <Badge text="In development" variant="caution" size="small" class="ots-release-badge" />}
-				{release.status === 'candidate' && <Badge text="Release candidate" variant="note" size="small" class="ots-release-badge" />}
+				{release.status === 'development' && <small class="ots-release-badge">In development</small>}
+				{release.status === 'candidate' && <small class="ots-release-badge">Release candidate</small>}
 				<small class="ots-release-count">{items.length} {items.length === 1 ? 'change' : 'changes'}</small>
 			</h2>
 			{release.date && <p class="ots-release-date"><time datetime={release.date}>{release.date}</time></p>}
@@ -41,13 +43,14 @@ const labels = UI.changeCategories;
 							<a class="ots-change-title" href={withBase(`/changes/${item.id}/`)}>
 								{item.data.title}
 							</a>
-							{item.data.breaking && <>{' '}<Badge text="Breaking" variant="danger" size="small" /></>}
+							{item.data.breaking && <>{' '}<span class="ots-badge ots-badge-breaking">Breaking</span></>}
 							{item.data.targets.length > 0 && (
 								<span class="ots-change-targets-inline">
-									<span aria-hidden="true">{' \u2014 '}</span>
-									{item.data.targets.map((target, index) => (
-										<>{index > 0 && ', '}<code>{entityLabel(target)}</code></>
-									))}
+									{(() => {
+										const names = namesOf(item.data.targets);
+										const shown = names.length > SHOWN_TARGETS + 1 ? names.slice(0, SHOWN_TARGETS) : names;
+										return shown.join(', ') + (shown.length < names.length ? ` and ${names.length - shown.length} more` : '');
+									})()}
 								</span>
 							)}
 						</div>

@@ -101,7 +101,7 @@ If you remove a key, action, command or something else that has a page, it needs
 
 `site/src/components/Search.astro` is the search of the site. It first shows pages whose names match, then pages with the words in their text.
 
-- The names come from `dist/search-names.json`, which the build creates. Exact names are first, then names that start with the search text. Among equally good results, system pages, guides and Using OpenTS pages come before settings.
+- The names come from `dist/search-names.json`, which the build creates. Exact names are first, then names that start with the search text. Among equally good results, system pages, guides and Setup & porting pages come before settings.
 - A change note is only shown by name if its whole title was entered or the filter "Changes" is on. In the text results, change notes are last.
 - Words such as "how do I" are ignored. If fewer than 20 pages have all other words, up to 20 pages with at least two of them are added, or with one if there are none with two.
 - Pagefind searches the text. Mark lists of other pages with `data-pagefind-ignore`. Otherwise a list can be shown before the page that it links to.

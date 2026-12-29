@@ -11,7 +11,7 @@ import { allKeys, triggersByKind } from '../../../lib/data';
 import { historyHeading } from '../../../lib/lifecycle';
 import { withBase } from '../../../lib/paths';
 import { relatedResourcesFor } from '../../../lib/related';
-import { siteConfig, sourceFileUrl } from '../../../lib/site-config.mjs';
+import { sourceFileUrl } from '../../../lib/site-config.mjs';
 import { cachedCollection } from '../../../lib/collections';
 
 export async function getStaticPaths() {
@@ -31,7 +31,6 @@ const scriptingUses = ['actions', 'events', 'missions'].flatMap((kind) =>
 		.filter((record) => record.parameters.some((parameter) => parameterTypes.has(parameter.type)))
 		.map((record) => ({ record, href: `/mapping/${record.kind}/${record.route_id}/` })),
 );
-const revision = siteConfig.revision;
 const related = await relatedResourcesFor(
 	{ type: 'enum', id: entry.data.enum_id },
 	[],
@@ -51,27 +50,27 @@ const pageHeadings = [
 	<Breadcrumb crumbs={[
 		{ label: UI.navigation.reference, href: '/reference/' },
 		{ label: UI.navigation.enums, href: '/reference/enums/' },
-		{ label: entry.data.enum_id, code: true },
+		{ label: entry.data.title },
 	]} />
 	<LifecycleHistory reference={{ type: 'enum', id: entry.data.enum_id }} showHistory={false} />
-	<p class="ots-lede">{entry.data.summary}</p>
-	<dl class="ots-inline-contract">
-		<dt>Engine enum</dt> <dd><code>{entry.data.enum_id}</code></dd>{' '}
-		<dt>Input form</dt> <dd>{entry.data.representation === 'token' ? 'Named token' : 'Integer'}</dd>{' '}
+	{/* The spaces keep labels and values apart in search excerpts. */}
+	<dl class="ots-keyspec">
+		<div><dt>{UI.enums.entered}</dt>{' '}<dd>{entry.data.representation === 'token' ? UI.enums.byName : UI.enums.byNumber}</dd></div>{' '}
+		<div><dt>{UI.enums.engineName}</dt>{' '}<dd><code>{entry.data.enum_id}</code></dd></div>
 	</dl>
+	<p class="ots-lede">{entry.data.summary}</p>
 	<Content />
 	<h2 id="values">Values</h2>
 	<EnumValueTable values={entry.data.values} />
 	<h2 id="used-by">Used by</h2>
 	{keyUses.length + scriptingUses.length > 0 ? (
 		<ul class="ots-enum-uses">
-			{keyUses.map((record) => <li><a href={withBase(`/keys/${record.route_id}/`)}><code>{record.key}</code></a> INI key</li>)}
+			{keyUses.map((record) => <li><a href={withBase(`/keys/${record.route_id}/`)}><code>{record.key}</code></a></li>)}
 			{scriptingUses.map(({ record, href }) => <li><a href={withBase(href)}>{record.editor_name}</a> <code>{record.id}</code></li>)}
 		</ul>
 	) : <p>No setting or trigger parameter uses this list.</p>}
 	<RelatedResources resources={related} />
 	<h2 id="source-files" data-pagefind-ignore>Source files</h2>
-	<p class="ots-source-revision" data-pagefind-ignore>Linked at revision <code>{revision.slice(0, 12)}</code>.</p>
 	<ul class="ots-source-files" data-pagefind-ignore>{entry.data.source_files.map((path) => <li><a href={sourceFileUrl(path)}><code>{path}</code></a></li>)}</ul>
 	<LifecycleHistory reference={{ type: 'enum', id: entry.data.enum_id }} showBadges={false} />
 	<Feedback title={entry.data.title} path={`/reference/enums/${entry.data.slug}/`} />

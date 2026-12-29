@@ -32,7 +32,7 @@ const statusBadge = latestState?.effect === 'removed'
 ---
 
 {showBadges && (introduction || latestState) && (
-	<div class="ots-badges" aria-label="Version history">
+	<div class="ots-badges" aria-label="Version history" data-pagefind-ignore>
 		{introduction && (
 			<span class="ots-badge ots-badge-change">Added in {introduction.release}</span>
 		)}
@@ -52,19 +52,17 @@ const statusBadge = latestState?.effect === 'removed'
 				const release = releaseByVersion(event.release);
 				return (
 					<li>
-						<div>
-							<span class={`ots-badge ots-badge-${event.effect === 'removed' ? 'removed' : event.effect === 'deprecated' ? 'deprecated' : 'change'}`}>
-								{effectLabels[event.effect]}
-							</span>
-							<strong>{event.release}</strong>
-							{release?.status === 'development' && <small>In development</small>}
-							{release?.status === 'candidate' && <small>Release candidate</small>}
-							{release?.date && <time datetime={release.date}>{release.date}</time>}
-						</div>
+						<strong>{event.release}</strong>
+						<span class={`ots-badge ots-badge-${event.effect === 'removed' ? 'removed' : event.effect === 'deprecated' ? 'deprecated' : 'change'}`}>
+							{effectLabels[event.effect]}
+						</span>
 						<p>
 							<a href={withBase(`/changes/${event.change.id}/`)}>{event.change.data.title}</a>
 							{event.target.scope && scopeLabels[event.target.scope] && <>{' — '}{scopeLabels[event.target.scope]}</>}
 						</p>
+						{release?.status === 'development' && <small>In development</small>}
+						{release?.status === 'candidate' && <small>Release candidate</small>}
+						{release?.date && <time datetime={release.date}>{release.date}</time>}
 					</li>
 				);
 			})}

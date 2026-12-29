@@ -183,7 +183,7 @@ await expectEntry('Quiet mode', `${base}/using/command-line/`, 'quiet');
 await expectRoute('MIX archives', `${base}/formats/mix/`);
 await expectRoute('RandomMap', `${base}/reference/map-seeds/`);
 await expectRoute('which tile sets are the cliffs, roads, bridges, tunnels', `${base}/reference/theater-controls/`);
-await expectNoRoute('Browse all INI keys', `${base}/keys/`);
+await expectNoRoute('All settings', `${base}/keys/`);
 
 await expectRoute('TACTION_PLAY_ANIM', `${base}/mapping/actions/taction-play-anim/`);
 await expectRoute('0.1.0', `${base}/changes/0.1.0/`);
@@ -197,7 +197,7 @@ await expectRoute('Action', `${base}/keys/action/`, scoped(SEARCH_VIEWS.mapping,
 await expectRoute('StretchMovies', `${base}/keys/stretchmovies/`, scoped(SEARCH_VIEWS.reference, SEARCH_AREAS.other));
 await expectRoute('MISSION_HUNT', `${base}/reference/enums/mission/`, scoped(SEARCH_VIEWS.reference, SEARCH_AREAS.enums));
 await expectRoute('Change House', `${base}/mapping/actions/taction-change-house/`, scoped(SEARCH_VIEWS.mapping, SEARCH_AREAS.actions));
-await expectRoute('GDI Drop Pods superweapon', `${base}/systems/drop-pods/`, scoped(SEARCH_VIEWS.systems, 'Superweapons & special systems'));
+await expectRoute('GDI Drop Pods superweapon', `${base}/systems/drop-pods/`, scoped(SEARCH_VIEWS.systems, 'Superweapons & storms'));
 await expectRoute('Base placement', `${base}/systems/base-adjacency/`, scoped(SEARCH_VIEWS.systems, 'Buildings & economy'));
 await expectRoute('developer builds', `${base}/using/project-status/`, scoped(SEARCH_VIEWS.using, 'Getting started'));
 await expectRoute('Toggle follow state', `${base}/commands/follow/`, scoped(SEARCH_VIEWS.commands, COMMAND_KIND_AREAS.registered));

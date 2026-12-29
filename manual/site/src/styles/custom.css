@@ -55,13 +55,44 @@
 :root {
 	--sl-content-width: 67.5rem;
 	--ots-prose-width: 80ch;
-	--sl-text-h3: 1.375rem;
+	--ots-radius: 2px;
 }
 
-@media (min-width: 50em) {
-	:root {
-		--sl-text-h3: 1.625rem;
-	}
+/* A step smaller and closer than Starlight, so that more fits on a screen. */
+:root,
+:root:root {
+	--sl-text-h1: 2rem;
+	--sl-text-h2: 1.375rem;
+	--sl-text-h3: 1.125rem;
+	--sl-text-h4: 1rem;
+	--sl-line-height: 1.6;
+	--sl-content-gap-y: 0.75rem;
+}
+
+/* Headings of sections have a line, as on the main page. */
+.sl-markdown-content :is(.sl-heading-wrapper.level-h2, section:not(.ots-shared, .ots-key-scope) > h2),
+.sl-markdown-content > h2,
+.ots-key-scope > h2 {
+	border-bottom: 1px solid var(--ots-line);
+	padding-bottom: 0.3rem;
+}
+
+.sl-markdown-content :not(h1, h2, h3, h4, h5, h6, .sl-heading-wrapper) + :is(h2, h3, h4, .sl-heading-wrapper):not(:where(.not-content *)) {
+	margin-top: 1.75rem;
+}
+
+.content-panel {
+	padding-block: 1rem;
+}
+
+.content-panel + .content-panel {
+	border-top: 0;
+	padding-top: 0;
+}
+
+.expressive-code {
+	--ec-brdRad: var(--ots-radius);
+	--ec-codePadBlk: 0.6rem;
 }
 
 .sl-markdown-content .sl-heading-wrapper.level-h3 > h3 {
@@ -93,6 +124,20 @@
 	--sl-color-hairline-shade: var(--ots-line-soft);
 }
 
+/* The open page is marked the same way everywhere in the side menu. */
+.sidebar-content a[aria-current='page'],
+.sidebar-content a[aria-current='page']:is(:hover, :focus) {
+	border-radius: 0;
+	background: var(--ots-surface-2);
+	box-shadow: inset 2px 0 var(--ots-accent);
+	color: var(--ots-ink-strong);
+}
+
+.sidebar-content a,
+:is(starlight-toc, mobile-starlight-toc) a {
+	border-radius: var(--ots-radius);
+}
+
 /* ------------------------------------------------------------------ */
 /* Key page anatomy                                                    */
 /* ------------------------------------------------------------------ */
@@ -104,9 +149,9 @@ h1.ots-keytitle {
 }
 
 .ots-lede {
-	font-size: 1.125rem;
-	line-height: 1.6;
-	margin: 0 0 1.75rem;
+	font-size: 1.0625rem;
+	line-height: 1.55;
+	margin: 0 0 1.25rem;
 	max-width: var(--ots-prose-width);
 }
 
@@ -129,57 +174,30 @@ h1.ots-keytitle {
 .ots-badges {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0.5rem;
-	margin: 0.75rem 0 1rem;
+	gap: 0.25rem 1rem;
+	margin: 0.25rem 0 0.75rem;
 }
 
 .ots-badge {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.3rem;
-	font-size: 0.75rem;
+	color: var(--ots-muted);
+	font-size: 0.8125rem;
 	font-weight: 600;
-	letter-spacing: 0.03em;
-	padding: 0.2rem 0.5rem;
-	border-radius: 3px;
-	border: 1px solid transparent;
 	line-height: 1.4;
 }
 
 .ots-badge-deprecated {
-	background: var(--ots-warn-soft);
 	color: var(--ots-warn);
-	border-color: var(--ots-warn);
 }
 .ots-badge-removed,
 .ots-badge-breaking {
-	background: var(--ots-danger-soft);
 	color: var(--ots-danger);
-	border-color: var(--ots-danger);
-}
-.ots-badge-change {
-	background: var(--ots-gen-soft);
-	color: var(--ots-gen);
-	border-color: var(--ots-gen);
-}
-.ots-badge-release {
-	background: var(--ots-accent-soft);
-	color: var(--ots-accent);
-	border-color: var(--ots-line);
-}
-/* A property of the setting, not a warning: neutral ink, never the danger hue. */
-.ots-badge-noeffect {
-	background: var(--ots-gen-soft);
-	color: var(--ots-gen);
-	border-color: var(--ots-line);
-	letter-spacing: 0;
 }
 
 /* ---------- generated spec block ---------- */
 
 .ots-spec {
 	border: 1px solid var(--ots-line);
-	border-radius: 6px;
+	border-radius: var(--ots-radius);
 	background: var(--ots-surface);
 	margin: 0 0 1.5rem;
 	overflow: hidden;
@@ -231,7 +249,7 @@ h1.ots-keytitle {
 .ots-spec dd code {
 	background: var(--ots-surface-2);
 	padding: 0.1rem 0.3rem;
-	border-radius: 3px;
+	border-radius: var(--ots-radius);
 }
 
 /* The facts of a key: a strip instead of a box, so that the description stays next to the text. */
@@ -352,8 +370,11 @@ h1.ots-keytitle {
 	font-size: 0.8125rem;
 }
 
+.sl-markdown-content .ots-shared > .ots-shared-from + :is(h2, h3, .sl-heading-wrapper) {
+	margin-top: 0.1rem;
+}
+
 .ots-shared > :is(h2, h3) {
-	margin-top: 0.15rem;
 	font-size: 1.375rem;
 	line-height: 1.4;
 }
@@ -385,7 +406,7 @@ h1.ots-keytitle {
 .ots-aside {
 	margin: 0 0 1.5rem;
 	padding: 0.75rem 1rem;
-	border-radius: 5px;
+	border-radius: var(--ots-radius);
 	border-left: 3px solid var(--ots-line);
 	background: var(--ots-surface);
 	max-width: calc(var(--ots-prose-width) / 0.9375);
@@ -482,11 +503,24 @@ h1.ots-keytitle {
 	}
 }
 
+.sl-markdown-content table:not(:where(.not-content *, .ots-reference *)) :is(th, td) {
+	padding: 0.35rem 0.75rem;
+	line-height: 1.5;
+}
+
+.sl-markdown-content table:not(:where(.not-content *, .ots-tablewrap *, .ots-reference *)) :is(th, td):first-child {
+	padding-inline-start: 0;
+}
+
+.sl-markdown-content li + li:not(:where(.not-content *, .ots-related-resources *, .ots-source-files *, .ots-change-list *, .ots-history *, .ots-category-card *)) {
+	margin-top: 0.2rem;
+}
+
 /* ---------- Starlight asides in the manual palette ---------- */
 
 .starlight-aside {
 	max-width: var(--ots-prose-width);
-	border-radius: 5px;
+	border-radius: var(--ots-radius);
 	border-inline-start-width: 3px;
 }
 
@@ -495,9 +529,20 @@ h1.ots-keytitle {
 	display: block;
 }
 .starlight-aside__icon {
-	display: inline-block;
-	margin-inline-end: 0.35em;
-	vertical-align: -0.2em;
+	display: none;
+}
+
+.starlight-aside {
+	padding: 0.75rem 1rem;
+	font-size: 0.9375rem;
+}
+
+.starlight-aside__title {
+	font-size: 0.875rem;
+}
+
+.starlight-aside__title + * {
+	margin-top: 0.35rem;
 }
 
 .starlight-aside--caution {
@@ -546,18 +591,6 @@ h1.ots-keytitle {
 /* Navigation and indexes                                              */
 /* ------------------------------------------------------------------ */
 
-.ots-feedback-link {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	padding: 0.55rem 0.8rem;
-	border-radius: 5px;
-	background: var(--ots-accent);
-	color: var(--ots-ground);
-	font-weight: 650;
-	text-decoration: none;
-}
-
 .ots-breadcrumb {
 	font-size: 0.85rem;
 	color: var(--ots-muted);
@@ -573,79 +606,95 @@ h1.ots-keytitle {
 	margin-top: 0.5rem;
 }
 
-.ots-lede + .ots-reference-primary-action {
-	margin-top: -0.25rem;
-}
-
-.sl-markdown-content .ots-reference-primary-action > .sl-link-button {
-	margin-block: 0;
-}
-
 .sl-markdown-content > .ots-authoritative-files {
 	margin-top: 2.5rem;
 }
 
-.ots-compact { font-size: 0.95rem; color: var(--ots-muted); }
-.ots-hub-section + .ots-hub-section { margin-top: 2.25rem; }
+.ots-compact { font-size: 0.875rem; color: var(--ots-muted); }
+.ots-hub-section + .ots-hub-section { margin-top: 2rem; }
+.ots-hub-section > h2 + p { margin-top: 0.5rem; }
 
-.ots-category-grid {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-	gap: 1rem;
-	margin-top: 1rem;
-}
-
-/* Starlight's content styles give every non-first sibling a top margin;
-   grid items don't collapse it, so the first card sat higher than the rest. */
-.ots-category-grid > .ots-category-card {
-	margin-top: 0;
-}
-
+/* Lists of pages: the name, and beside it what the page is about. */
 .ots-category-card {
-	min-width: 0;
-	border: 1px solid var(--ots-line);
-	border-radius: 6px;
-	background: var(--ots-surface);
-	padding: 1rem;
-}
-
-.ots-category-card h3,
-.ots-category-card > p {
-	margin-top: 0;
-}
-
-.ots-category-card > h3 + p {
-	margin-top: 0.5rem;
+	margin-top: 1.25rem;
 }
 
 .ots-category-card > p {
+	margin-top: 0.1rem;
 	color: var(--ots-muted);
 	font-size: 0.875rem;
 }
 
-.ots-category-card ul {
-	display: grid;
-	gap: 0.75rem;
-	margin: 1rem 0 0;
-	padding: 1rem 0 0;
-	border-top: 1px solid var(--ots-line-soft);
+.sl-markdown-content .ots-category-card ul {
+	margin: 0.4rem 0 0;
+	padding: 0;
 	list-style: none;
 }
 
-.ots-category-card li,
-.ots-category-card li span {
+.card-grid {
+	grid-template-columns: 100%;
+	gap: 0;
+}
+
+.sl-link-card {
 	display: block;
+	border: 0;
+	border-radius: 0;
+	padding: 0;
+	box-shadow: none;
 }
 
-.ots-category-card li a {
-	font-weight: 650;
+.sl-link-card .icon {
+	display: none;
 }
 
-.ots-category-card li span {
-	margin-top: 0.15rem;
-	color: var(--ots-muted);
-	font-size: 0.8rem;
-	line-height: 1.4;
+.sl-markdown-content .ots-category-card li,
+.sl-link-card .stack {
+	display: grid;
+	grid-template-columns: 15rem minmax(0, 1fr);
+	gap: 0 1.25rem;
+	align-items: baseline;
+	margin: 0;
+	border-top: 1px solid var(--ots-line-soft);
+	padding: 0.32rem 0;
+}
+
+.card-grid > :first-child .stack {
+	border-top: 0;
+}
+
+.ots-category-card li:hover,
+.sl-link-card:hover {
+	background: var(--ots-surface);
+}
+
+.ots-category-card li a,
+.sl-link-card .title {
+	color: var(--ots-accent);
+	font-size: 1rem;
+	font-weight: 400;
+	line-height: 1.45;
+	text-decoration: none;
+}
+
+:is(.ots-category-card li, .sl-link-card):hover :is(a, .title) {
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+
+.ots-category-card li span,
+.sl-link-card .description {
+	margin: 0;
+	color: var(--ots-ink);
+	font-size: 0.9375rem;
+	line-height: 1.45;
+}
+
+@media (max-width: 50rem) {
+	.sl-markdown-content .ots-category-card li,
+	.sl-link-card .stack {
+		grid-template-columns: minmax(0, 1fr);
+	}
 }
 
 .ots-related-resources {
@@ -653,35 +702,29 @@ h1.ots-keytitle {
 }
 
 .ots-related-resources > h2 + ul {
-	margin-top: 1rem;
+	margin-top: 0.6rem;
 }
 
 .ots-related-resources ul {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-	gap: 0.5rem;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+	gap: 0.1rem 1.5rem;
 	margin: 0;
 	padding: 0;
 	list-style: none;
 }
 
 .ots-related-resources li {
-	display: grid;
-	gap: 0.15rem;
-	border: 1px solid var(--ots-line-soft);
-	border-radius: 5px;
-	background: var(--ots-surface);
 	margin: 0;
-	padding: 0.65rem 0.75rem;
+	line-height: 1.5;
 }
 
 .ots-related-resources small {
-	/* Card rows own their spacing; drop the inherited prose sibling margin. */
-	margin: 0;
+	margin: 0 0 0 0.4rem;
 	color: var(--ots-muted);
 }
 .manual-release-nav > p {
-	margin: 0 0 0.35rem 0.55rem;
+	margin: 0 0 0.25rem 0.5rem;
 	color: var(--sl-color-gray-3);
 	font-size: 0.68rem;
 	font-weight: 700;
@@ -702,9 +745,10 @@ h1.ots-keytitle {
 	grid-template-columns: minmax(0, 1fr) auto;
 	gap: 0.5rem;
 	align-items: baseline;
-	border-radius: 0.35rem;
-	padding: 0.4rem 0.55rem;
+	border-radius: var(--ots-radius);
+	padding: 0.2rem 0.5rem;
 	color: var(--sl-color-gray-2);
+	font-size: var(--sl-text-sm);
 	text-decoration: none;
 }
 
@@ -728,8 +772,7 @@ h1.ots-keytitle {
 }
 
 .manual-release-nav a[aria-current='page'] {
-	color: var(--sl-color-white);
-	background: var(--sl-color-gray-6);
+	font-weight: 600;
 }
 
 /* ------------------------------------------------------------------ */
@@ -743,13 +786,9 @@ h1.ots-keytitle {
 .ots-reference-controls {
 	display: flex;
 	flex-wrap: wrap;
-	align-items: end;
-	gap: 0.75rem 1rem;
-	padding: 0.75rem;
-	border: 1px solid var(--ots-line);
-	border-bottom: 0;
-	border-radius: 6px 6px 0 0;
-	background: var(--ots-surface-2);
+	align-items: center;
+	gap: 0.5rem 1.25rem;
+	padding-block: 0.25rem 0.6rem;
 }
 
 .ots-filter-table > .ots-reference-controls + .ots-tablewrap {
@@ -761,20 +800,20 @@ h1.ots-keytitle {
 }
 
 .ots-reference-controls label:not(.ots-checkbox) {
-	display: grid;
-	gap: 0.25rem;
-	min-width: min(100%, 15rem);
-	font-size: 0.75rem;
-	font-weight: 650;
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	font-size: 0.8125rem;
+	font-weight: 600;
 	color: var(--ots-muted);
 }
 
 .ots-reference-controls input[type='search'],
 .ots-reference-controls select {
-	min-height: 2.35rem;
-	padding: 0.4rem 0.55rem;
+	min-height: 2rem;
+	padding: 0.25rem 0.5rem;
 	border: 1px solid var(--ots-line);
-	border-radius: 4px;
+	border-radius: var(--ots-radius);
 	background: var(--ots-surface);
 	color: var(--ots-ink);
 }
@@ -783,7 +822,7 @@ h1.ots-keytitle {
 	display: flex;
 	align-items: center;
 	gap: 0.4rem;
-	min-height: 2.35rem;
+	min-height: 2rem;
 	font-size: 0.85rem;
 }
 
@@ -793,9 +832,13 @@ h1.ots-keytitle {
 	color: var(--ots-muted);
 }
 
-.ots-reference .ots-tablewrap {
-	border: 1px solid var(--ots-line);
-	border-radius: 0 0 6px 6px;
+.ots-reference .ots-tablewrap :is(th, td):first-child {
+	padding-inline-start: 0;
+}
+
+.ots-reference .ots-tablewrap thead th {
+	border-top: 1px solid var(--ots-line);
+	background: var(--ots-ground);
 }
 
 .ots-reference table {
@@ -818,6 +861,13 @@ h1.ots-keytitle {
 .ots-reference-key small { margin-top: 0; }
 .ots-unknown { color: var(--ots-muted); font-style: italic; }
 
+.sl-markdown-content > .ots-compact-index {
+	max-width: none;
+}
+
+/* Names in a list of settings need no box to stand out. */
+.ots-filter-table td code { padding: 0; background: none; }
+
 /* Lists stay dense: one or two lines for each entry. */
 .ots-filter-table :is(th, td) { margin: 0; padding-block: 0.35rem; }
 .ots-filter-table .ots-tablewrap .ots-reference-key small { display: inline; }
@@ -831,13 +881,15 @@ h1.ots-keytitle {
 
 /* Each entry is a switch column beside its explanation, one row per option. */
 .ots-launch-reference > .ots-reference-controls {
-	margin-bottom: 0.5rem;
-	border-bottom: 1px solid var(--ots-line);
-	border-radius: 6px;
+	margin-bottom: 0;
 }
 
-.ots-launch-reference > .ots-reference-controls label {
-	flex: 1;
+.sl-markdown-content .ots-launch-group {
+	margin-top: 1.75rem;
+}
+
+.ots-launch-reference td:first-child code {
+	white-space: nowrap;
 }
 
 .ots-launch-reference th {
@@ -854,7 +906,7 @@ h1.ots-keytitle {
 	grid-template-columns: 15rem minmax(0, 1fr);
 	gap: 0.15rem 1.5rem;
 	margin: 0;
-	padding: 0.85rem 0.75rem;
+	padding: 0.55rem 0;
 	border-bottom: 1px solid var(--ots-line-soft);
 }
 
@@ -1000,26 +1052,27 @@ h1.ots-keytitle {
 	grid-template-columns: 1fr auto 1fr;
 	gap: 1rem;
 	align-items: center;
-	margin: 2rem 0;
-	padding-top: 1rem;
+	margin: 1.75rem 0 0;
+	padding-top: 0.6rem;
 	border-top: 1px solid var(--ots-line);
 	font-size: 0.85rem;
 }
 .ots-detail-nav > :last-child { text-align: right; }
 
 .ots-feedback {
-	display: grid;
-	grid-template-columns: 1fr auto;
-	gap: 0.4rem 1rem;
-	align-items: center;
-	margin-top: 3rem;
-	padding: 1rem;
-	border: 1px solid var(--ots-line);
-	border-radius: 6px;
-	background: var(--ots-surface-2);
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.1rem 0.75rem;
+	align-items: baseline;
+	margin-top: 1.75rem;
+	padding-top: 0.6rem;
+	border-top: 1px solid var(--ots-line);
+	color: var(--ots-muted);
+	font-size: 0.85rem;
 }
-.ots-feedback p { margin: 0.2rem 0 0; color: var(--ots-muted); font-size: 0.85rem; }
-.ots-feedback small { grid-column: 1 / -1; color: var(--ots-muted); }
+.ots-feedback > * { margin: 0; }
+.ots-feedback small { margin-inline-start: auto; font-size: inherit; }
+.ots-detail-nav + .ots-feedback { margin-top: 0.6rem; border-top: 0; padding-top: 0; }
 
 .ots-credit { color: var(--ots-muted); font-size: 0.875rem; }
 
@@ -1037,7 +1090,7 @@ h1.ots-keytitle {
 	min-width: 0;
 	padding: 0.75rem;
 	border: 1px solid var(--ots-line);
-	border-radius: 6px;
+	border-radius: var(--ots-radius);
 	background: var(--ots-surface);
 	counter-increment: flow-step;
 }
@@ -1067,9 +1120,15 @@ h1.ots-keytitle {
 	margin-top: 1.25rem;
 }
 
-.ots-upgrade h2 {
-	font-size: 1.25rem;
-	line-height: 1.3;
+.sl-markdown-content .ots-upgrade h2 {
+	border-bottom: 0;
+	padding-bottom: 0;
+	font-size: 1.0625rem;
+	line-height: 1.4;
+}
+
+.ots-upgrade h2 a:not(:hover) {
+	text-decoration: none;
 }
 
 .ots-upgrade section > ol {
@@ -1086,11 +1145,6 @@ h1.ots-keytitle {
 
 .ots-upgrade > section + p {
 	margin-top: 1.25rem;
-}
-
-.ots-upgrade > .ots-feedback {
-	margin-top: 1.5rem;
-	padding: 0.75rem;
 }
 
 .ots-change-release {
@@ -1110,10 +1164,10 @@ h1.ots-keytitle {
 
 .ots-change-list li {
 	display: grid;
-	grid-template-columns: 5.5rem minmax(0, 1fr) minmax(7.5rem, 12rem);
+	grid-template-columns: 4.5rem minmax(0, 1fr) minmax(7.5rem, 12rem);
 	gap: 0.75rem;
 	align-items: baseline;
-	padding: 0.42rem 0.15rem;
+	padding: 0.32rem 0;
 	border-bottom: 1px solid var(--ots-line-soft);
 }
 
@@ -1137,19 +1191,22 @@ h1.ots-keytitle {
 }
 
 .ots-change-title {
-	font-weight: 650;
+	font-weight: 600;
+}
+
+.ots-change-title:not(:hover) {
+	text-decoration: none;
+}
+
+.ots-change-targets li a {
+	text-decoration: none;
 }
 
 .ots-change-targets-inline {
 	margin-inline-start: 0.45rem;
 	color: var(--ots-muted);
-	font-size: 0.78rem;
-}
-
-.ots-change-targets-inline code {
-	padding-inline: 0.2rem;
-	font-size: 0.72rem;
-	white-space: normal;
+	font-size: 0.8125rem;
+	overflow-wrap: anywhere;
 }
 
 .ots-change-credit {
@@ -1171,8 +1228,7 @@ h1.ots-keytitle {
 	.ots-result-count { margin-left: 0; width: 100%; }
 	.ots-detail-nav { grid-template-columns: 1fr; }
 	.ots-detail-nav > :last-child { text-align: left; }
-	.ots-feedback { grid-template-columns: 1fr; }
-	.ots-feedback small { grid-column: 1; }
+	.ots-feedback small { margin-inline-start: 0; }
 	.ots-flow { grid-template-columns: 1fr; }
 	.ots-change-list li { grid-template-columns: 4.65rem minmax(0, 1fr); gap: 0.12rem 0.55rem; padding: 0.48rem 0; }
 	.ots-change-targets-inline { display: block; margin: 0.12rem 0 0; }
@@ -1181,11 +1237,7 @@ h1.ots-keytitle {
 }
 
 @container ots-reference (max-width: 50rem) {
-	.ots-filter-table > .ots-reference-controls {
-		border-bottom: 1px solid var(--ots-line);
-		border-radius: 6px;
-	}
-	.ots-filter-table > .ots-reference-controls + .ots-tablewrap { margin-top: 1rem; }
+	.ots-filter-table > .ots-reference-controls { border-bottom: 1px solid var(--ots-line); }
 	.ots-reference .ots-tablewrap { overflow: visible; border: 0; }
 	.ots-reference table { display: block; }
 	.ots-reference tbody { display: block; }
@@ -1244,17 +1296,65 @@ h1.ots-keytitle {
 	color: var(--ots-muted);
 	font-size: 0.9rem;
 }
-/* ---------- structured release and lifecycle history ---------- */
+/* ---------- glossary ---------- */
 
-.ots-release-badge {
-	margin-inline-start: 0.65rem;
+/* The term, and beside it what it means. */
+.ots-terms {
+	display: grid;
+	grid-template-columns: 11rem minmax(0, var(--ots-prose-width));
+	column-gap: 1.5rem;
 }
 
-.ots-release-count {
+.sl-markdown-content .ots-terms > * {
+	grid-column: 2;
+	margin-block: 0 0.5rem;
+}
+
+.sl-markdown-content .ots-terms > .sl-heading-wrapper.level-h2 {
+	grid-column: 1;
+	margin: 0 -1.5rem 0 0;
+	padding: 0.45rem 0 0;
+	border-bottom: 0;
+	border-top: 1px solid var(--ots-line-soft);
+}
+
+.ots-terms > .sl-heading-wrapper.level-h2 > h2 {
+	font-size: 1rem;
+	line-height: 1.6;
+}
+
+.ots-terms > .sl-heading-wrapper.level-h2 + * {
+	border-top: 1px solid var(--ots-line-soft);
+	padding-top: 0.45rem;
+}
+
+/* On phones, every term would show its link icon. */
+.ots-terms .sl-anchor-link {
+	display: none;
+}
+
+@media (max-width: 40rem) {
+	.ots-terms {
+		display: block;
+	}
+
+	.sl-markdown-content .ots-terms > .sl-heading-wrapper.level-h2 {
+		margin-inline-end: 0;
+	}
+
+	.ots-terms > .sl-heading-wrapper.level-h2 + * {
+		border-top: 0;
+		padding-top: 0;
+	}
+}
+
+/* ---------- structured release and lifecycle history ---------- */
+
+:is(.ots-release-count, .ots-release-badge) {
 	margin-inline-start: 0.6rem;
 	color: var(--ots-muted);
-	font-size: 0.72rem;
-	font-weight: 500;
+	font-size: 0.8125rem;
+	font-weight: 400;
 }
 
 .ots-release-date {
@@ -1264,64 +1364,62 @@ h1.ots-keytitle {
 }
 
 .ots-history {
-	max-width: var(--ots-prose-width);
-	margin: 2rem 0;
+	margin-top: 1.75rem;
 }
 
-.ots-history > h2 + ol {
-	margin-top: 1rem;
-}
-
-.ots-history ol {
-	display: grid;
-	gap: 0;
+.sl-markdown-content .ots-history ol {
 	margin: 0;
 	padding: 0;
 	list-style: none;
-	border-left: 2px solid var(--ots-line);
 }
 
 .ots-history li {
-	position: relative;
-	padding: 0.2rem 0 1rem 1rem;
+	display: grid;
+	grid-template-columns: 3.5rem 5.5rem minmax(0, 1fr) auto;
+	gap: 0.1rem 0.75rem;
+	align-items: baseline;
+	margin: 0;
+	border-bottom: 1px solid var(--ots-line-soft);
+	padding: 0.32rem 0;
+	line-height: 1.45;
 }
 
-.ots-history li:last-child {
-	padding-bottom: 0;
+.ots-history li > * {
+	margin: 0;
 }
 
-.ots-history li::before {
-	content: '';
-	position: absolute;
-	top: 0.55rem;
-	left: -0.38rem;
-	width: 0.65rem;
-	height: 0.65rem;
-	border-radius: 50%;
-	background: var(--ots-accent);
-	border: 2px solid var(--ots-ground);
+.ots-history li a:not(:hover) {
+	text-decoration: none;
 }
 
-.ots-history li > div {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.5rem;
-}
-
-.ots-history li p {
-	margin: 0.35rem 0 0;
-}
-
-.ots-history li small,
-.ots-history li time {
+.ots-history :is(small, time) {
 	color: var(--ots-muted);
-	font-size: 0.75rem;
+	font-size: 0.8125rem;
+}
+
+@media (max-width: 40rem) {
+	.ots-history li {
+		grid-template-columns: auto minmax(0, 1fr) auto;
+	}
+
+	.ots-history li > p {
+		grid-row: 2;
+		grid-column: 1 / -1;
+	}
+}
+
+:is(.ots-breaking-migration, .ots-change-targets) {
+	margin-top: 1.75rem;
+}
+
+.ots-breaking-migration > h2 + .ots-aside {
+	margin-top: 0.75rem;
 }
 
 .ots-change-targets ul {
 	display: grid;
-	gap: 0.5rem;
+	gap: 0.1rem;
+	margin-top: 0.6rem;
 	padding: 0;
 	list-style: none;
 }
@@ -1340,29 +1438,19 @@ h1.ots-keytitle {
 .ots-type-coverage[open] summary {
 	margin-bottom: 0.3rem;
 }
-.ots-source-revision {
-	color: var(--ots-muted);
-	font-size: 0.85rem;
+.sl-markdown-content .ots-source-files {
+	columns: 2 18rem;
+	max-width: none;
+	margin-top: 0.6rem;
+	padding: 0;
+	list-style: none;
+	font-size: 0.9375rem;
 }
 
-.ots-source-files {
-	display: grid;
-	gap: 0.35rem;
-}
-.ots-inline-contract {
-	display: grid;
-	grid-template-columns: max-content minmax(0, 1fr);
-	gap: 0.35rem 1rem;
-	margin-block: 1.25rem 2rem;
-}
-
-.ots-inline-contract dt {
-	color: var(--ots-muted);
-	font-weight: 600;
-}
-
-.ots-inline-contract dd {
-	margin: 0;
+.ots-source-files code {
+	padding: 0;
+	background: none;
+	overflow-wrap: anywhere;
 }
 
 .ots-enum-table td small {
@@ -1371,7 +1459,9 @@ h1.ots-keytitle {
 	color: var(--ots-muted);
 }
 
-.ots-enum-uses {
-	display: grid;
-	gap: 0.35rem;
+.sl-markdown-content .ots-enum-uses {
+	columns: 3 14rem;
+	max-width: none;
+	padding: 0;
+	list-style: none;
 }

@@ -12,6 +12,14 @@ import { withBase } from '../../lib/paths';
 
 const prose = await getCollection('keyprose');
 const summaries = keySummaries(prose);
+const FAMILY_NAMES: Record<string, string> = {
+	rules: 'Rules',
+	art: 'Art',
+	other: 'Other INI files',
+	'map-seeds': UI.navigation.mapSeeds,
+	'theater-controls': UI.navigation.theaterControls,
+	mapping: UI.navigation.mapping,
+};
 const rows = [...allKeys().values()].map((record) => {
 	const families = [...new Set(record.scopes.map(referenceFamily))];
 	return {
@@ -21,7 +29,7 @@ const rows = [...allKeys().values()].map((record) => {
 		value: [...new Set(record.scopes.map((item) => item.value_type))].join(' / '),
 		whenOmitted: summarizeWhenOmitted(prose, record),
 		effect: effectForKey(prose, record),
-		facet: families.length === 1 ? families[0] : 'multiple',
+		facet: families.length === 1 ? FAMILY_NAMES[families[0]] : 'Several files',
 		context: applicabilitySummary(
 			record.scopes.flatMap((item) => item.applies_to),
 			record.scopes.length === 1 ? record.scopes[0].level : '',
@@ -34,12 +42,12 @@ const rows = [...allKeys().values()].map((record) => {
 });
 ---
 
-<StarlightPage frontmatter={{ title: 'All INI keys', description: 'A list of all INI settings of OpenTS, which you can filter by name, description, type, section or file.', tableOfContents: false }}>
+<StarlightPage frontmatter={{ title: UI.navigation.allKeys, description: 'A list of all INI settings of OpenTS, which you can filter by name, description, type, section or file.', tableOfContents: false }}>
 	<Breadcrumb crumbs={[
 		{ label: UI.navigation.reference, href: '/reference/' },
 		{ label: UI.navigation.allKeys },
 	]} />
 	<p class="ots-lede">All INI settings. You can filter them by name, description, type, section or file.</p>
-	<ReferenceTable rows={rows} facetLabel="Family" />
-	<Feedback title="All INI keys" path="/reference/all/" />
+	<ReferenceTable rows={rows} facetLabel="File" />
+	<Feedback title={UI.navigation.allKeys} path="/reference/all/" />
 </StarlightPage>

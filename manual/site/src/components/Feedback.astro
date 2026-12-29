@@ -25,10 +25,7 @@ issue.searchParams.set(
 ---
 
 <aside class="ots-feedback" aria-label={UI.feedback.aria} data-pagefind-ignore>
-	<div>
-		<strong>{UI.feedback.title}</strong>
-		<p>{UI.feedback.body}</p>
-	</div>
-	<a class="ots-feedback-link" href={issue.toString()}>{UI.feedback.link}</a>
+	<span>{UI.feedback.title}</span>
+	<a href={issue.toString()}>{UI.feedback.link}</a>
 	<small>{UI.feedback.revision} <code>{revision.slice(0, 12)}</code></small>
 </aside>

@@ -190,9 +190,11 @@ export default defineConfig({
 		searchNames(),
 		starlight({
 			title: 'OpenTS Manual',
+			logo: { src: './src/assets/opents-logo-small.webp', alt: '', replacesTitle: true },
 			description: 'OpenTS setup, features, commands, formats, INI files, mapping, internals, and changes.',
 			customCss: ['./src/styles/custom.css'],
 			components: {
+				Hero: './src/components/HomeHero.astro',
 				Head: './src/components/Head.astro',
 				Sidebar: './src/components/Sidebar.astro',
 				PageTitle: './src/components/PageTitle.astro',

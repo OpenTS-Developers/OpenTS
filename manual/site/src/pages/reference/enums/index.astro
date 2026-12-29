@@ -9,7 +9,7 @@ import { withBase } from '../../../lib/paths';
 const enums = (await getCollection('enums')).sort((a, b) => a.data.title.localeCompare(b.data.title));
 ---
 
-<StarlightPage frontmatter={{ title: 'Enums', description: 'Lists of the possible values of INI settings and trigger parameters in OpenTS.', tableOfContents: false }}>
+<StarlightPage frontmatter={{ title: UI.navigation.enums, description: 'Lists of the possible values of INI settings and trigger parameters in OpenTS.', tableOfContents: false }}>
 	<Breadcrumb crumbs={[
 		{ label: UI.navigation.reference, href: '/reference/' },
 		{ label: UI.navigation.enums },

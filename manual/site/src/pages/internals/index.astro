@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+import { UI } from '../../i18n/en.mjs';
 import { withBase } from '../../lib/paths';
 import { INTERNAL_CATEGORIES } from '../../lib/taxonomy';
 
@@ -11,7 +12,7 @@ const populated = INTERNAL_CATEGORIES
 	.filter((category) => category.pages.length > 0);
 ---
 
-<StarlightPage frontmatter={{ title: 'Engine internals', description: 'How the code of OpenTS works.', tableOfContents: false }}>
+<StarlightPage frontmatter={{ title: UI.navigation.internals, description: 'How the code of OpenTS works.', tableOfContents: false }}>
 	<p class="ots-lede">How the code of OpenTS works, for people who change it.</p>
 	{populated.map((category) => (
 		<section class="ots-hub-section">

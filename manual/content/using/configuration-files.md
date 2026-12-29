@@ -31,7 +31,7 @@ related:
 
 The files for Firestorm normally only contain what is new or different. In most cases, the game reads them [after the normal ones](/formats/opents-ini/#the-files-it-reads). `mapsel01.ini` is used instead of `mapsel.ini`. `sound01.ini`, `theme01.ini` and `battlefs.ini` also apply when Firestorm is turned off.
 
-You can look up settings in the [INI reference](/reference/), and how to write them in [INI syntax](/formats/ini-syntax/). Settings from [mods for the original game](/using/porting-tiberian-sun-mods/), from [Red Alert 2](/using/porting-red-alert-2-settings/) and from mods for [Vinifera](/using/porting-vinifera-mods/) can need changes.
+You can look up settings in the [INI settings](/reference/), and how to write them in [INI syntax](/formats/ini-syntax/). Settings from [mods for the original game](/using/porting-tiberian-sun-mods/), from [Red Alert 2](/using/porting-red-alert-2-settings/) and from mods for [Vinifera](/using/porting-vinifera-mods/) can need changes.
 
 ### Translations
 

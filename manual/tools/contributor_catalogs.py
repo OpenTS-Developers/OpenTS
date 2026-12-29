@@ -55,7 +55,7 @@ def scaffold_system(engine, identifier):
     _write(engine, path, {
         "title": _sentence_title(route),
         "summary": "TODO: state the runtime behavior in one literal sentence",
-        "category": "TODO: choose a Features & systems category",
+        "category": "TODO: choose a Topics category",
         "keys": [],
     }, "TODO: explain the runtime behavior and material interactions.")
 

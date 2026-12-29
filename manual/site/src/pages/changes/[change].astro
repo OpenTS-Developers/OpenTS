@@ -7,11 +7,11 @@ import InlineText from '../../components/InlineText.astro';
 import { UI } from '../../i18n/en.mjs';
 import {
 	entityHref,
-	entityLabel,
 	releaseByVersion,
 } from '../../lib/data';
 import { effectLabels } from '../../lib/lifecycle';
 import { withBase } from '../../lib/paths';
+import { changeTargetNames } from '../../lib/related';
 
 export async function getStaticPaths() {
 	return (await getCollection('changes')).map((entry) => ({
@@ -24,10 +24,11 @@ const { entry } = Astro.props;
 const { Content, headings } = await render(entry);
 const release = releaseByVersion(entry.data.release);
 const categoryLabels = UI.changeCategories;
+const namesOf = await changeTargetNames();
 const pageHeadings = [
 	...headings,
-	...(entry.data.migration.length > 0 ? [{ depth: 2, slug: 'migration', text: 'Migration' }] : []),
-	...(entry.data.targets.length > 0 ? [{ depth: 2, slug: 'affected-entities', text: 'Affected entities' }] : []),
+	...(entry.data.migration.length > 0 ? [{ depth: 2, slug: 'migration', text: 'Upgrade steps' }] : []),
+	...(entry.data.targets.length > 0 ? [{ depth: 2, slug: 'affected-entities', text: 'Settings and pages' }] : []),
 ];
 ---
 
@@ -35,23 +36,22 @@ const pageHeadings = [
 	<Breadcrumb crumbs={[
 		{ label: UI.navigation.changes, href: '/changes/' },
 		{
-			label: `${entry.data.release}${release?.status === 'development' ? ' (in development)' : release?.status === 'candidate' ? ' (release candidate)' : ''}`,
+			label: entry.data.release,
 			href: `/changes/${entry.data.release}/`,
 		},
 	]} />
-	<div class="ots-badges">
+	<div class="ots-badges" data-pagefind-ignore>
 		<span class="ots-badge ots-badge-change">{categoryLabels[entry.data.category]}</span>{' '}
 		<span class="ots-badge ots-badge-release">
-			{release?.status === 'released' ? 'Released in' : 'Planned for'} {entry.data.release}
+			{release?.status === 'released' ? `Released in ${entry.data.release}` : `In development for ${entry.data.release}`}
 		</span>{' '}
 		{entry.data.breaking && <span class="ots-badge ots-badge-breaking">Breaking</span>}
 	</div>
 	<Content />
 	{entry.data.migration.length > 0 && (
 		<section class="ots-breaking-migration" aria-labelledby="migration">
-			<h2 id="migration">Migration</h2>
+			<h2 id="migration">Upgrade steps</h2>
 			<div class="ots-aside ots-aside-warn">
-				<div class="ots-aside-title">For affected content or setups</div>
 				<ol>{entry.data.migration.map((step) => <li><InlineText text={step} /></li>)}</ol>
 				<p><a href={withBase(`/changes/${entry.data.release}/`)}>View all upgrade steps for {entry.data.release}</a></p>
 			</div>
@@ -59,7 +59,7 @@ const pageHeadings = [
 	)}
 	{entry.data.targets.length > 0 && (
 		<section class="ots-change-targets">
-			<h2 id="affected-entities">Affected entities</h2>
+			<h2 id="affected-entities">Settings and pages</h2>
 			<ul>
 				{entry.data.targets.map((target) => {
 					const href = entityHref(target);
@@ -69,8 +69,8 @@ const pageHeadings = [
 								{effectLabels[target.effect]}
 							</span>
 							{href
-								? <a href={withBase(href)}><code>{entityLabel(target)}</code></a>
-								: <code>{entityLabel(target)}</code>}
+								? <a href={withBase(href)}>{namesOf([target])[0]}</a>
+								: namesOf([target])[0]}
 						</li>
 					);
 				})}

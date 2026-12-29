@@ -127,6 +127,7 @@ const ActiveContent = page.kind === 'active' ? page.Content : undefined;
 			{ label: systemCategoryTitle(page.system.data.category) },
 		]} />
 		<LifecycleHistory reference={{ type: 'system', id: page.system.id }} showHistory={false} />
+		<p class="ots-lede">{page.system.data.summary}</p>
 		{ActiveContent && <ActiveContent />}
 		{page.rows.length > 0 && (
 			<>

@@ -31,7 +31,7 @@ const { format, removed } = Astro.props as { format?: CollectionEntry<'formats'>
 const TABLES: Record<string, { title: string; noun: string; blurb: string }> = {
 	actions: { title: 'Trigger actions', noun: 'actions', blurb: 'What a trigger does when it fires.' },
 	events: { title: 'Trigger events', noun: 'events', blurb: 'What makes a trigger fire.' },
-	missions: { title: 'Team script missions', noun: 'missions', blurb: 'The steps that a script of a team can use.' },
+	missions: { title: 'Team missions', noun: 'missions', blurb: 'The steps that a script of a team can use.' },
 };
 const table = TABLES[kind];
 if (!table && !format && !removed) throw new Error(`Unknown Mapping route: ${kind}`);

@@ -6,7 +6,7 @@ import { withBase } from '../lib/paths';
 
 interface Props {
 	records: KeyCommandRecord[];
-	/** Plural noun for the filter label and empty state ("commands", "controls"). */
+	/** Plural noun for the filter label and empty state ("hotkeys", "controls"). */
 	noun?: string;
 	subjectHeader?: string;
 	audiences?: CommandAudience[];
@@ -15,7 +15,7 @@ interface Props {
 }
 const {
 	records,
-	noun = 'commands',
+	noun = 'hotkeys',
 	subjectHeader = UI.commands.subject,
 	audiences = ['player', 'developer', 'debug'],
 	invocationHeader = 'Binding or syntax',

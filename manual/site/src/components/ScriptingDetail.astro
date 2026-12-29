@@ -2,6 +2,7 @@
 import { render } from 'astro:content';
 import { Code } from '@astrojs/starlight/components';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import Breadcrumb from './Breadcrumb.astro';
 import Feedback from './Feedback.astro';
 import InlineText from './InlineText.astro';
 import LifecycleHistory from './LifecycleHistory.astro';
@@ -63,6 +64,10 @@ const pageHeadings = [
 ---
 
 <StarlightPage frontmatter={{ title, description, tableOfContents: pageHeadings.length > 0 ? undefined : false }} headings={pageHeadings}>
+	<Breadcrumb crumbs={[
+		{ label: UI.navigation.mapping, href: '/mapping/' },
+		{ label: UI.navigation[record.kind], href: `/mapping/${record.kind}/` },
+	]} />
 	<LifecycleHistory reference={{ type: entityType, id: record.id }} showHistory={false} />
 	{/* The spaces keep labels and values apart in search excerpts. */}
 	<dl class="ots-keyspec">
@@ -96,7 +101,7 @@ const pageHeadings = [
 
 	<nav class="ots-detail-nav" aria-label="Adjacent entries">
 		{previous ? <a href={withBase(`/mapping/${record.kind}/${previous.route_id}/`)}>&larr; {previous.index}: {previous.editor_name}</a> : <span />}
-		<a href={withBase(`/mapping/${record.kind}/`)}>All {record.kind}</a>
+		<a href={withBase(`/mapping/${record.kind}/`)}>{UI.navigation[record.kind]}</a>
 		{next ? <a href={withBase(`/mapping/${record.kind}/${next.route_id}/`)}>{next.index}: {next.editor_name} &rarr;</a> : <span />}
 	</nav>
 	<Feedback title={title} path={`/mapping/${record.kind}/${record.route_id}/`} />

@@ -5,22 +5,22 @@ description: "How to find a setting or a topic, and what the fields, brackets an
 
 ## Finding a page
 
-If you know the name of a setting, hotkey or trigger action, use the search. It also finds words in the text of the pages. Put an exact phrase in `"quotes"`, and choose a part of the manual, such as **INI reference**, if there are too many results.
+If you know the name of a setting, hotkey or trigger action, use the search. It also finds words in the text of the pages. Put an exact phrase in `"quotes"`, and choose a part of the manual, such as **INI settings**, if there are too many results.
 
 Otherwise, start here:
 
 | What you need | Where it is |
 | --- | --- |
-| How to set up something in the game, such as a superweapon or a harvester, with all of its settings | [Features & systems](/systems/) |
-| All settings of a type or section, such as vehicles or `[General]` | [INI reference](/reference/), under [Rules](/reference/rules/), [Art](/reference/art/) or one of the other files |
-| Trigger events and actions, and the missions, scripts and task forces of teams | [Mapping](/mapping/) |
-| What a file contains, or how to add an entry to a list such as `[VehicleTypes]` | [Formats](/formats/) |
-| Hotkeys | [Commands](/commands/) |
-| Installing the game, command line options, and moving a mod to OpenTS | [Using OpenTS](/using/) |
+| How to set up something in the game, such as a superweapon or a harvester, with all of its settings | [Topics](/systems/) |
+| All settings of a type or section, such as vehicles or `[General]` | [INI settings](/reference/), under [Rules](/reference/rules/), [Art](/reference/art/) or one of the other files |
+| Trigger events and actions, and the missions, scripts and task forces of teams | [Maps & triggers](/mapping/) |
+| What a file contains, or how to add an entry to a list such as `[VehicleTypes]` | [File formats](/formats/) |
+| Hotkeys | [Hotkeys](/commands/) |
+| Installing the game, command line options, and moving a mod to OpenTS | [Setup & porting](/using/) |
 | What is different in a new version | [Changes](/changes/) |
 | What a word means | [Glossary](/glossary/) |
 
-If you want to add something new, start with its page under Features & systems. Most things need several settings, and the page of a single setting doesn't show all of them.
+If you want to add something new, start with its page under Topics. Most things need several settings, and the page of a single setting doesn't show all of them.
 
 ## Pages of settings
 
@@ -55,7 +55,7 @@ If the name of the section is in angle brackets, replace it with your own:
 | Context-dependent | Different from case to case, such as for infantry and vehicles |
 | Not documented | The manual doesn't say what happens |
 
-In the list of [all INI keys](/reference/all/), **Varies by type** means that the setting has several parts whose defaults are different. With **Partially documented**, the default of some parts is missing.
+In the list of [all settings](/reference/all/), **Varies by type** means that the setting has several parts whose defaults are different. With **Partially documented**, the default of some parts is missing.
 
 ### Settings with several parts
 
@@ -63,7 +63,7 @@ Some settings do different things in different sections. Their page has one part
 
 ## INI blocks
 
-The pages under Features & systems show the settings that belong together in a block:
+The pages under Topics show the settings that belong together in a block:
 
 ```ini title="rules.ini"
 [SOMEVEHICLE]           ; UnitType

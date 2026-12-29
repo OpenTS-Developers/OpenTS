@@ -1,19 +1,20 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import CommandIndex from '../../components/CommandIndex.astro';
+import { UI } from '../../i18n/en.mjs';
 import Feedback from '../../components/Feedback.astro';
 import { allCommands, type RegisteredCommand } from '../../lib/commands';
 
 const records = allCommands().filter((record): record is RegisteredCommand => record.kind === 'registered');
 ---
 
-<StarlightPage frontmatter={{ title: 'Commands', description: 'The hotkeys of OpenTS, which can be changed in KEYBOARD.INI.', tableOfContents: false }}>
+<StarlightPage frontmatter={{ title: UI.navigation.commands, description: 'The hotkeys of OpenTS, which can be changed in KEYBOARD.INI.', tableOfContents: false }}>
 	<p class="ots-lede">The hotkeys that players can change, which are saved in <code>KEYBOARD.INI</code>.</p>
 	<CommandIndex
 		records={records}
 		audiences={['player', 'debug']}
-		invocationHeader="Binding"
-		searchPlaceholder="Command, key, description…"
+		invocationHeader="Key"
+		searchPlaceholder={UI.commands.placeholder}
 	/>
-	<Feedback title="Commands" path="/commands/" />
+	<Feedback title={UI.navigation.commands} path="/commands/" />
 </StarlightPage>

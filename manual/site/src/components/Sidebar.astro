@@ -2,7 +2,7 @@
 import MobileMenuFooter from '@astrojs/starlight/components/MobileMenuFooter.astro';
 import SidebarPersister from '@astrojs/starlight/components/SidebarPersister.astro';
 import SidebarSublist from '@astrojs/starlight/components/SidebarSublist.astro';
-import { Icon } from '@astrojs/starlight/components';
+import ManualIcon from './ManualIcon.astro';
 import type { StarlightRouteData } from '@astrojs/starlight/route-data';
 import { UI } from '../i18n/en.mjs';
 import { releases } from '../lib/data';
@@ -20,7 +20,7 @@ interface ManualView {
 	id: string;
 	label: string;
 	href: string;
-	icon: 'rocket' | 'document' | 'setting' | 'open-book' | 'list-format' | 'puzzle' | 'clock';
+	icon: string;
 	paths: string[];
 }
 const viewBands: Array<{ label: string | undefined; views: ManualView[] }> = [
@@ -43,49 +43,49 @@ const viewBands: Array<{ label: string | undefined; views: ManualView[] }> = [
 				id: 'using',
 				label: UI.navigation.using,
 				href: '/using/',
-				icon: 'document',
+				icon: 'laptop',
 				paths: ['/using/'],
 			},
 			{
 				id: 'systems',
 				label: UI.navigation.systems,
 				href: '/systems/',
-				icon: 'setting',
+				icon: 'open-book',
 				paths: ['/systems/'],
 			},
 			{
 				id: 'reference',
 				label: UI.navigation.reference,
 				href: '/reference/',
-				icon: 'document',
+				icon: 'setting',
 				paths: ['/reference/', '/keys/'],
 			},
 			{
 				id: 'guides',
 				label: UI.navigation.guides,
 				href: '/guides/',
-				icon: 'open-book',
+				icon: 'list-format',
 				paths: ['/guides/'],
 			},
 			{
 				id: 'mapping',
 				label: UI.navigation.mapping,
 				href: '/mapping/',
-				icon: 'list-format',
+				icon: 'map',
 				paths: ['/mapping/'],
 			},
 			{
 				id: 'commands',
 				label: UI.navigation.commands,
 				href: '/commands/',
-				icon: 'setting',
+				icon: 'keyboard',
 				paths: ['/commands/'],
 			},
 			{
 				id: 'formats',
 				label: UI.navigation.formats,
 				href: '/formats/',
-				icon: 'list-format',
+				icon: 'document',
 				paths: ['/formats/'],
 			},
 		],
@@ -97,7 +97,7 @@ const viewBands: Array<{ label: string | undefined; views: ManualView[] }> = [
 				id: 'internals',
 				label: UI.navigation.internals,
 				href: '/internals/',
-				icon: 'puzzle',
+				icon: 'code-branch',
 				paths: ['/internals/'],
 			},
 		],
@@ -115,6 +115,8 @@ const viewBands: Array<{ label: string | undefined; views: ManualView[] }> = [
 		],
 	},
 ];
+/* The Guides part stays hidden while it has no pages. */
+const hasGuides = (await cachedCollection('guides')).length > 0;
 const views = viewBands.flatMap((band) => band.views);
 
 const activeView = views.find((view) => view.paths.some((path: string) => pathname.startsWith(path)));
@@ -191,7 +193,7 @@ const classifiedSystemIds = new Set(systemNavigation.flatMap((group) =>
 	group.categories.flatMap((category) => category.entries.map((entry) => entry.id))));
 const unclassifiedSystem = systems.find((system) => !classifiedSystemIds.has(system.id));
 if (unclassifiedSystem) {
-	throw new Error(`System ${unclassifiedSystem.id} is not assigned to a Features & systems sidebar category`);
+	throw new Error(`System ${unclassifiedSystem.id} is not assigned to a Topics sidebar category`);
 }
 const systemsIndexCurrent = pathname === '/systems' || pathname === '/systems/';
 const changesIndexCurrent = pathname === '/changes' || pathname === '/changes/';
@@ -209,13 +211,13 @@ const releaseNav = releases();
 			viewBands.map((band) => (
 				<>
 					{band.label && <p class="manual-view-band">{band.label}</p>}
-					{band.views.map((view) => (
+					{band.views.filter((view) => hasGuides || view.id !== 'guides').map((view) => (
 						<a
 							href={withBase(view.href)}
 							class:list={{ active: activeViewId === view.id }}
 							aria-current={activeViewId === view.id ? 'true' : undefined}
 						>
-							<Icon name={view.icon} size="1.15rem" />
+							<ManualIcon name={view.icon} size="1.15rem" />
 							<span>{view.label}</span>
 						</a>
 					))}
@@ -318,22 +320,18 @@ const releaseNav = releases();
 	@layer starlight.core {
 		.manual-view-selector {
 			display: grid;
-			gap: 0.2rem;
-			margin-block-end: 1.35rem;
-			border: 1px solid var(--sl-color-hairline);
-			border-radius: 0.85rem;
-			background: var(--sl-color-bg-nav);
-			padding: 0.35rem;
+			margin-block-end: 0.9rem;
+			border-bottom: 1px solid var(--sl-color-hairline);
+			padding-block-end: 0.9rem;
 		}
 
 		.manual-view-selector a {
 			display: flex;
 			align-items: center;
 			gap: 0.7rem;
-			min-height: 2.45rem;
-			border: 1px solid transparent;
-			border-radius: 0.55rem;
-			padding: 0.45rem 0.65rem;
+			min-height: 2rem;
+			border-inline-start: 2px solid transparent;
+			padding: 0.25rem 0.6rem;
 			color: var(--sl-color-gray-2);
 			font-weight: 600;
 			line-height: 1.2;
@@ -347,7 +345,7 @@ const releaseNav = releases();
 		}
 
 		.manual-view-selector a.active {
-			border-color: var(--sl-color-hairline-light);
+			border-color: var(--sl-color-text-accent);
 			color: var(--sl-color-white);
 			background: var(--sl-color-gray-6);
 		}
@@ -357,7 +355,7 @@ const releaseNav = releases();
 		}
 
 		.manual-view-band {
-			margin: 0.5rem 0 0.1rem 0.65rem;
+			margin: 0.5rem 0 0.1rem 0.6rem;
 			color: var(--sl-color-gray-3);
 			font-size: 0.68rem;
 			font-weight: 700;
@@ -389,8 +387,8 @@ const releaseNav = releases();
 
 		.manual-systems-tree a {
 			display: block;
-			border-radius: 0.25rem;
-			padding: 0.3em 0.5rem;
+			border-radius: var(--ots-radius);
+			padding: 0.2em 0.5rem;
 			color: var(--sl-color-gray-2);
 			font-size: var(--sl-text-sm);
 			line-height: 1.4;
@@ -409,8 +407,6 @@ const releaseNav = releases();
 		}
 
 		.manual-systems-tree a[aria-current='page'] {
-			color: var(--sl-color-text-invert);
-			background-color: var(--sl-color-text-accent);
 			font-weight: 600;
 		}
 		.manual-view-nav {

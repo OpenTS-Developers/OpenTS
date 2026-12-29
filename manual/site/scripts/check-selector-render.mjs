@@ -24,7 +24,7 @@ requireText(twoReads, '<th>Order</th><th>File</th><th>Section</th>', 'Secondary 
 requireText(twoReads, '<small>Image ID: Image= value; ObjectType ID when omitted</small>', 'Secondary read table');
 
 const art = html('reference/art/buildingtype/index.html');
-requireText(art, 'Only keys in the section that Image names', 'Art reference filter');
+requireText(art, 'Only settings in the section that Image names', 'Art reference filter');
 requireText(art, '>Image section</th>', 'Art reference table');
 requireText(art, 'data-via-image="yes"', 'Art reference table');
 requireText(art, 'data-via-image="no"', 'Art reference table');

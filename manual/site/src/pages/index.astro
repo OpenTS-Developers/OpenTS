@@ -1,47 +1,156 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
-import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 import { UI } from '../i18n/en.mjs';
+import { cachedCollection } from '../lib/collections';
+import { releases } from '../lib/data';
 import { withBase } from '../lib/paths';
+
+type Link = { href: string; label?: string };
+
+const titles = new Map<string, string>();
+for (const name of ['using', 'formats', 'internals'] as const) {
+	for (const entry of await cachedCollection(name)) titles.set(`/${name}/${entry.id}/`, entry.data.title);
+}
+const parts = UI.home.parts.map(({ view, links }) => ({
+	title: UI.navigation[view as keyof typeof UI.navigation],
+	href: `/${view}/`,
+	links: links.map(({ href, label }: Link) => ({ href, label: label ?? titles.get(href) })),
+}));
+const topics = UI.systemGroups.map((group) => ({
+	...group,
+	categories: UI.systemCategories.filter(({ id }) => group.categories.includes(id)),
+}));
 
 const frontmatter = {
 	title: 'OpenTS Manual',
 	description: 'The manual of OpenTS: INI settings, triggers, file formats, hotkeys, installation and changes.',
 	template: 'splash' as const,
 	tableOfContents: false,
-	hero: {
-		tagline: 'How to play, mod and map with OpenTS.',
-		actions: [
-			{ text: 'Using OpenTS', link: withBase('/using/'), icon: 'document' as const },
-			{ text: UI.navigation.allKeys, link: withBase('/reference/all/'), icon: 'magnifier' as const, variant: 'secondary' as const },
-			{ text: UI.navigation.howToRead, link: withBase('/how-to-read/'), icon: 'open-book' as const, variant: 'secondary' as const },
-		],
-	},
+	hero: {},
 };
 ---
 
 <StarlightPage frontmatter={frontmatter}>
-	<h2>{UI.navigation.bandModding}</h2>
-	<CardGrid>
-		<LinkCard title="Using OpenTS" href={withBase('/using/')} description="Installing the game, its files and options, and moving a mod to OpenTS." />
-		<LinkCard title="Features & systems" href={withBase('/systems/')} description="How each part of the game works, with all settings that belong to it." />
-		<LinkCard title={UI.navigation.reference} href={withBase('/reference/')} description="All INI settings, sorted by file and section." />
-		<LinkCard title="Guides" href={withBase('/guides/')} description="Step-by-step instructions." />
-		<LinkCard title="Mapping" href={withBase('/mapping/')} description="The sections of a map, triggers, scripts and AI teams." />
-		<LinkCard title="Commands" href={withBase('/commands/')} description="Hotkeys and other controls." />
-		<LinkCard title="Formats" href={withBase('/formats/')} description="What each file contains, and how to add new units, sounds and other types." />
-	</CardGrid>
+	<div class="home not-content">
+		<p>
+			<a href={withBase('/how-to-read/')}>{UI.navigation.howToRead}</a>
+			<a href={withBase('/glossary/')}>{UI.navigation.glossary}</a>
+		</p>
 
-	<h2>{UI.navigation.bandDevelopment}</h2>
-	<CardGrid>
-		<LinkCard title="Engine internals" href={withBase('/internals/')} description="How the code works." />
-	</CardGrid>
+		<section class="home-topics">
+			<h2><a href={withBase('/systems/')}>{UI.navigation.systems}</a></h2>
+			<div>
+				{topics.map((group) => (
+					<section>
+						<h3>{group.title}</h3>
+						<ul>
+							{group.categories.map(({ id, title }) => <li><a href={withBase(`/systems/#category-${id}`)}>{title}</a></li>)}
+						</ul>
+					</section>
+				))}
+			</div>
+		</section>
 
-	<CardGrid>
-		<LinkCard title="Changes" href={withBase('/changes/')} description="What is different in each version." />
-	</CardGrid>
+		<div class="home-parts">
+			{parts.map((part) => (
+				<section>
+					<h2><a href={withBase(part.href)}>{part.title}</a></h2>
+					<ul>
+						{part.links.map(({ href, label }) => <li><a href={withBase(href)}>{label}</a></li>)}
+					</ul>
+				</section>
+			))}
+			<section>
+				<h2><a href={withBase('/changes/')}>{UI.navigation.changes}</a></h2>
+				<ul>
+					{releases().map(({ version, status, date }) => (
+						<li>
+							<a href={withBase(`/changes/#release-${version}`)}>{version}</a>
+							<span>{status === 'released' ? date : UI.navigation[status].toLowerCase()}</span>
+						</li>
+					))}
+				</ul>
+			</section>
+		</div>
 
-	{/* The one site-level statement about how the manual was produced. It is
-	    never repeated onto individual pages. */}
-	<p class="ots-site-note">{UI.site.aiNotice}</p>
+		{/* The one site-level statement about how the manual was produced. It is
+		    never repeated onto individual pages. */}
+		<p class="ots-site-note">{UI.site.aiNotice}</p>
+	</div>
 </StarlightPage>
+
+<style>
+	.home {
+		padding-top: 2rem;
+	}
+
+	.home > p:first-child {
+		display: flex;
+		gap: 1.5rem;
+		margin: 0 0 1.5rem;
+	}
+
+	.home a {
+		color: var(--ots-accent);
+		text-decoration: none;
+	}
+
+	.home a:hover,
+	.home a:focus-visible {
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+
+	h2 {
+		margin: 0 0 0.6rem;
+		border-bottom: 1px solid var(--ots-line);
+		padding-bottom: 0.35rem;
+		font-size: var(--sl-text-h2);
+		font-weight: 600;
+		line-height: 1.3;
+	}
+
+	.home h2 a {
+		color: var(--ots-ink-strong);
+	}
+
+	h3 {
+		margin: 0 0 0.25rem;
+		color: var(--ots-ink-strong);
+		font-size: 1rem;
+		line-height: 1.4;
+	}
+
+	ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	li {
+		padding-block: 0.14rem;
+		color: var(--ots-muted);
+		line-height: 1.45;
+	}
+
+	li span {
+		margin-inline-start: 0.6rem;
+	}
+
+	.home-topics > div {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+		gap: 1rem 2rem;
+	}
+
+	.home-parts {
+		columns: 3 15rem;
+		column-gap: 2rem;
+		margin-top: 2.25rem;
+	}
+
+	.home-parts section {
+		break-inside: avoid;
+		padding-bottom: 2.25rem;
+	}
+</style>

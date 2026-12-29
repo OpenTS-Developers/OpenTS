@@ -12,7 +12,7 @@ import { allKeys } from '../lib/data';
 import { allFormats, formatKeyMatches } from '../lib/formats';
 import { historyHeading } from '../lib/lifecycle';
 import { relatedResourcesFor } from '../lib/related';
-import { siteConfig, sourceFileUrl } from '../lib/site-config.mjs';
+import { sourceFileUrl } from '../lib/site-config.mjs';
 import { cachedCollection } from '../lib/collections';
 
 interface Props {
@@ -52,7 +52,6 @@ const pageHeadings = [
 	<FormatKeyTable format={format} />
 	<RelatedResources resources={related} />
 	<h2 id="source-files" data-pagefind-ignore>Source files</h2>
-	<p class="ots-source-revision" data-pagefind-ignore>Linked at revision <code>{siteConfig.revision.slice(0, 12)}</code>.</p>
 	<ul class="ots-source-files" data-pagefind-ignore>
 		{format.source_files.map((path) => <li><a href={sourceFileUrl(path)}><code>{path}</code></a></li>)}
 	</ul>

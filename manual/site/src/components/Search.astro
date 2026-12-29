@@ -751,7 +751,7 @@ const settings = {
 
 	.ots-search-dialog kbd,
 	.ots-search-open > kbd {
-		border-radius: 0.25rem;
+		border-radius: var(--ots-radius);
 		padding-inline: 0.375rem;
 		background: var(--ots-surface-2);
 		color: var(--ots-ink);
@@ -770,7 +770,7 @@ const settings = {
 			width: 100%;
 			max-width: 22rem;
 			border: 1px solid var(--ots-line);
-			border-radius: 0.5rem;
+			border-radius: var(--ots-radius);
 			padding-inline: 0.75rem 0.5rem;
 			background: var(--ots-ground);
 			font-size: var(--sl-text-sm);
@@ -856,7 +856,7 @@ const settings = {
 		min-width: 2.25rem;
 		height: 2.25rem;
 		border: 0;
-		border-radius: 0.375rem;
+		border-radius: var(--ots-radius);
 		background: transparent;
 		color: var(--ots-muted);
 		font-size: 0.8125rem;
@@ -885,7 +885,7 @@ const settings = {
 	.ots-search-views button {
 		flex: none;
 		border: 1px solid var(--ots-line);
-		border-radius: 1rem;
+		border-radius: var(--ots-radius);
 		padding: 0.25rem 0.625rem;
 		background: transparent;
 		color: var(--ots-ink);
@@ -986,7 +986,7 @@ const settings = {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
 		column-gap: 1rem;
-		border-radius: 0.375rem;
+		border-radius: var(--ots-radius);
 		padding: 0.4375rem 0.5rem;
 		color: var(--ots-ink);
 		line-height: 1.4;
@@ -1011,11 +1011,9 @@ const settings = {
 	}
 
 	.ots-search-setting {
-		border-radius: 0.25rem;
-		padding: 0.0625rem 0.375rem;
-		background: var(--ots-warn-soft);
-		color: var(--ots-warn);
-		font-size: 0.6875rem;
+		color: var(--ots-muted);
+		font-size: 0.75rem;
+		font-weight: 600;
 		white-space: nowrap;
 	}
 
@@ -1085,7 +1083,7 @@ const settings = {
 			height: min(44rem, calc(var(--ots-search-height, 100dvh) - 8rem));
 			margin: 4rem auto auto;
 			border: 1px solid var(--ots-line);
-			border-radius: 0.625rem;
+			border-radius: var(--ots-radius);
 			box-shadow: var(--sl-shadow-lg);
 		}
 

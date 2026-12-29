@@ -9,7 +9,7 @@ const formats = [...allFormats().values()];
 const groups = UI.formatKinds;
 ---
 
-<StarlightPage frontmatter={{ title: 'Formats', description: 'What the files of OpenTS contain, and how to add new units, sounds and other types.', tableOfContents: false }}>
+<StarlightPage frontmatter={{ title: UI.navigation.formats, description: 'What the files of OpenTS contain, and how to add new units, sounds and other types.', tableOfContents: false }}>
 	<p class="ots-lede">What each file contains, and how to add new units, sounds and other types.</p>
 	{groups.map((group) => {
 		const entries = formats.filter((format) => format.kind === group.id).sort((left, right) => left.title.localeCompare(right.title));

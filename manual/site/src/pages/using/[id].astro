@@ -8,7 +8,7 @@ import RelatedResources from '../../components/RelatedResources.astro';
 import { UI } from '../../i18n/en.mjs';
 import { commandLineHeadings } from '../../lib/command-line';
 import { relatedResourcesFor } from '../../lib/related';
-import { siteConfig, sourceFileUrl } from '../../lib/site-config.mjs';
+import { sourceFileUrl } from '../../lib/site-config.mjs';
 import { usingCategoryTitle } from '../../lib/taxonomy';
 
 export async function getStaticPaths() {
@@ -25,13 +25,13 @@ const commandLine = entry.id === 'command-line';
 const related = await relatedResourcesFor(
 	{ type: 'using', id: entry.id },
 	entry.data.related,
-	`Using OpenTS page ${entry.id}`,
+	`Setup page ${entry.id}`,
 );
 const pageHeadings = [
 	...headings,
 	...(commandLine ? commandLineHeadings() : []),
 	...(related.length > 0 ? [{ depth: 2, slug: 'related-resources', text: 'Related resources' }] : []),
-	{ depth: 2, slug: 'authoritative-files', text: 'Authoritative files' },
+	{ depth: 2, slug: 'authoritative-files', text: 'Source files' },
 ];
 ---
 
@@ -45,8 +45,7 @@ const pageHeadings = [
 	{commandLine && <CommandLineReference />}
 	<RelatedResources resources={related} />
 	<section class="ots-authoritative-files" aria-labelledby="authoritative-files">
-		<h2 id="authoritative-files">Authoritative files</h2>
-		<p class="ots-source-revision" data-pagefind-ignore>Linked at revision <code>{siteConfig.revision.slice(0, 12)}</code>.</p>
+		<h2 id="authoritative-files">Source files</h2>
 		<ul class="ots-source-files" data-pagefind-ignore>
 			{entry.data.source_files.map((path) => <li><a href={sourceFileUrl(path)}><code>{path}</code></a></li>)}
 		</ul>

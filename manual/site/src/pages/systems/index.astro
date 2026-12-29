@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { UI } from '../../i18n/en.mjs';
 import { withBase } from '../../lib/paths';
 import { SYSTEM_CATEGORIES, SYSTEM_GROUPS } from '../../lib/taxonomy';
 
@@ -20,7 +21,7 @@ const groups = SYSTEM_GROUPS.map((group) => ({
 }));
 ---
 
-<StarlightPage frontmatter={{ title: 'Features & systems', description: 'How each part of the game works, with all settings that belong to it.', tableOfContents: false }}>
+<StarlightPage frontmatter={{ title: UI.navigation.systems, description: 'How each part of the game works, with all settings that belong to it.', tableOfContents: false }}>
 	<p class="ots-lede">How each part of the game works, with all settings that belong to it.</p>
 	{groups.map((group) => (
 		<section class="ots-system-group ots-hub-section">

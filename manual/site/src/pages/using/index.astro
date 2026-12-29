@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+import { UI } from '../../i18n/en.mjs';
 import { withBase } from '../../lib/paths';
 import { USING_CATEGORIES } from '../../lib/taxonomy';
 
@@ -14,7 +15,7 @@ const categories = USING_CATEGORIES.map((category) => ({
 })).filter((category) => category.entries.length > 0);
 ---
 
-<StarlightPage frontmatter={{ title: 'Using OpenTS', description: 'Installing the game, its files and options, and moving a mod to OpenTS.', tableOfContents: false }}>
+<StarlightPage frontmatter={{ title: UI.navigation.using, description: 'Installing the game, its files and options, and moving a mod to OpenTS.', tableOfContents: false }}>
 	<p class="ots-lede">Installing the game, its files and options, and moving a mod to OpenTS.</p>
 	{categories.map((category) => (
 		<section class="ots-hub-section">

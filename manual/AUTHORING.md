@@ -39,7 +39,7 @@ Each fact is on one page, and other pages link to it. [Facts from other pages](S
 | Scripting | One trigger action, trigger event or team mission |
 | Command | One hotkey or fixed key |
 | Format | The structure of a file or an INI section, and where the game looks for it |
-| Using OpenTS | Installing, settings, saves, porting mods and solving problems |
+| Setup & porting | Installing, settings, saves, porting mods and solving problems |
 | Guide | Step-by-step instructions for one task |
 | Internal | How the engine works, for people who change it |
 
@@ -61,7 +61,7 @@ The category determines where a system page is in the menu. For the other types,
 | System, forces and economy | `units-movement`, `buildings-economy` |
 | System, scenarios and AI | `ai-teams`, `maps-scenarios` |
 | System, interface and technology | `interface-controls`, `rendering-presentation`, `audio-speech`, `multiplayer-networking`, `tools-diagnostics` |
-| Using OpenTS | `getting-started`, `configuration`, `compatibility-migration`, `troubleshooting` |
+| Setup & porting | `getting-started`, `configuration`, `compatibility-migration`, `troubleshooting` |
 | Guide | `setup`, `configuration`, `files-formats`, `compatibility-migration`, `troubleshooting` |
 | Internal | `architecture`, `simulation-systems`, `data-scripting`, `rendering-media`, `networking-persistence` |
 
@@ -91,11 +91,11 @@ Only the code shows what the game does. [Facts](STYLE.md#facts) in the style gui
 
 ### Source files
 
-Enum, format, internal and Using OpenTS pages have `source_files`, a list of the files that the page is based on. The paths start in the main folder of the repository, such as `code/init.cpp`, and the files must exist. When you mention code in a review or a handoff, give the name of the function or variable, because line numbers change. Don't mention code on pages for modders.
+Enum, format, internal and Setup & porting pages have `source_files`, a list of the files that the page is based on. The paths start in the main folder of the repository, such as `code/init.cpp`, and the files must exist. When you mention code in a review or a handoff, give the name of the function or variable, because line numbers change. Don't mention code on pages for modders.
 
 ## Relationships and structured fields
 
-Use `keys` on a system page and `uses_keys` in a guide for the keys that belong to it. For other links, use `see_also` on key pages and `related` on system, format, scripting, guide, internal and Using OpenTS pages. The site adds the links in the other direction.
+Use `keys` on a system page and `uses_keys` in a guide for the keys that belong to it. For other links, use `see_also` on key pages and `related` on system, format, scripting, guide, internal and Setup & porting pages. The site adds the links in the other direction.
 
 Don't write anything into the text that the site already shows from the frontmatter or the generated files, such as defaults, lists of keys, the fields of a format, or `no_effect`.
 
