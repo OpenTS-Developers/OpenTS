@@ -221,6 +221,7 @@ namespace Launch
 	bool Local_Win(bool campaign, bool player_wins, bool local_defeated);
 	Message::Result Crash_Result(Message::Result const & result);
 
-	// The field number of Result's crash_path, which a crash handler adds to Crash_Result's encoding.
-	constexpr std::uint32_t RESULT_CRASH_PATH_FIELD = 10;
+	// For files that include sun.h. They can't include launchfields.hh, because sun.h has a macro with
+	// the name NETWORK.
+	extern std::uint32_t const RESULT_CRASH_PATH_FIELD;
 }

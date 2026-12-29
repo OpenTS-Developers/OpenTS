@@ -10,6 +10,8 @@
 
 #include "launch/gamelaunch.h"
 
+#include "launch/launchfields.hh"
+
 #include <algorithm>
 #include <cctype>
 #include <climits>
@@ -25,6 +27,9 @@
 using Launch::Fault;
 using Launch::Is_Address;
 using Launch::Is_Tunnel_Number;
+
+
+std::uint32_t const Launch::RESULT_CRASH_PATH_FIELD = Launch::Field::Result::CRASH_PATH;
 
 
 /// <summary>Sets fault to a printf style description.</summary>
