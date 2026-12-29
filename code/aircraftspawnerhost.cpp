@@ -18,6 +18,7 @@
 #include "ccrand.h"
 #include "cell.h"
 #include "crc.h"
+#include "inline.h"
 #include "ion.h"
 #include "loco.h"
 #include "map.h"
@@ -121,13 +122,16 @@ bool AircraftSpawnerHostClass::Has_Ammo(AircraftClass const & craft) const
 
 /// <summary>
 /// Reports whether the aircraft is over its spawner and low enough to be taken aboard: down to the
-/// spawner's height, or as low as the ground or the bridge above the spawner lets it get.
+/// spawner's height, or as low as the ground or the bridge above the spawner lets it get. A spawner
+/// in the air only needs the aircraft within a cell of it, because one that keeps flying stays just
+/// ahead of an aircraft that follows it.
 /// </summary>
 bool AircraftSpawnerHostClass::Is_Home(AircraftClass const & craft) const
 {
 	Coord const coord = craft.PositionCoord;
 	CellClass const & cell = Map[coord];
-	if (!Is_Over(Owner, cell)) return(false);
+	bool const over = Owner.In_Air() ? craft.Planar_Distance(&Owner) <= CELL_LEPTON : Is_Over(Owner, cell);
+	if (!over) return(false);
 
 	int floor = Map.Get_Height_GL(coord);
 	if (cell.IsUnderBridge) floor += BRIDGE_LEPTON_HEIGHT;
@@ -208,10 +212,20 @@ void AircraftSpawnerHostClass::Attack(AircraftClass & craft, AbstractClass * tar
 }
 
 
+/// <summary>
+/// Sends the aircraft home. An aircraft slows down as it nears its destination and so never catches
+/// up with a spawner that is flying itself; heading for a point that far ahead keeps it at full speed.
+/// </summary>
 void AircraftSpawnerHostClass::Recall(AircraftClass & craft)
 {
 	craft.Assign_Target(NULL);
-	Fly_To(craft, Map[Owner.Center_Coord()]);
+
+	Coord home = Owner.Center_Coord();
+	if (Owner.In_Air() && Owner.Is_Foot() && ((FootClass const &)Owner).Locomotion->Is_Moving_Now()) {
+		Coord const ahead = Move_Coord(home, Owner.PrimaryFacing.Current(), craft.Class->SlowdownDistance);
+		if (Map.In_Local_Radar(ahead)) home = ahead;
+	}
+	Fly_To(craft, Map[home]);
 }
 
 

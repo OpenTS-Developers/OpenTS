@@ -4185,7 +4185,8 @@ bool AircraftClass::Has_Active_Salvo(void) const
 
 void AircraftClass::Start_Salvo(void)
 {
-	if (Ammo > 0) {
+	// A spawner weapon only gives an order.
+	if (Ammo > 0 && !PrimaryWeapon->IsSpawner) {
 		Ammo--;
 	}
 	SalvoShotsRemaining = Calculate_Salvo_Shots();

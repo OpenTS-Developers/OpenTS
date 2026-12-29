@@ -1377,11 +1377,26 @@ double TechnoTypeClass::Get_Reload_Rate() const
 
 /// <summary>
 /// Reports whether objects of this type launch aircraft of their own. A Spawns= name that no section
-/// describes gives an aircraft with no strength, and such a type launches nothing.
+/// describes gives an aircraft with no strength, and such a type launches nothing. Neither does a
+/// type in a spawn loop, because every launch would add more aircraft without end.
 /// </summary>
 bool TechnoTypeClass::Has_Aircraft_Spawner(void) const
 {
-	return(Spawns != NULL && Spawns->MaxStrength > 0 && SpawnsNumber > 0);
+	return(Spawns != NULL && Spawns->MaxStrength > 0 && SpawnsNumber > 0 && !Is_In_Spawn_Loop());
+}
+
+
+/// <summary>
+/// Reports whether this type's aircraft, or the aircraft those launch in turn, are of this type.
+/// </summary>
+bool TechnoTypeClass::Is_In_Spawn_Loop(void) const
+{
+	TechnoTypeClass const * type = this;
+	for (int left = AircraftTypes.Count(); left > 0 && type->Spawns != NULL && type->SpawnsNumber > 0; left--) {
+		type = type->Spawns;
+		if (type == this) return(true);
+	}
+	return(false);
 }
 
 
@@ -1409,6 +1424,9 @@ void TechnoTypeClass::Check_Spawner_Settings(void)
 
 	if (Spawns != NULL && Spawns->MaxStrength <= 0) {
 		DebugString("[%s] Spawns=%s is not a usable aircraft; its section is missing or has no Strength=.\n", Name(), Spawns->Name());
+	}
+	if (Is_In_Spawn_Loop()) {
+		DebugString("[%s] Spawns=%s leads back to this type, so it launches no aircraft.\n", Name(), Spawns->Name());
 	}
 	if (!Has_Aircraft_Spawner()) {
 		for (WeaponDataStruct const & slot : Weapons) {

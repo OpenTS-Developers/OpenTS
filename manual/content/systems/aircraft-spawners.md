@@ -60,6 +60,8 @@ The launching weapon decides when the spawner fires. Its [`Range`](/keys/range/)
 
 The aircraft does the damage with its own `Primary` weapon, and that weapon must also be able to hit the target. Aircraft never attack a target that is in the air.
 
+The aircraft can be spawners themselves, but no type can launch its own type, directly or through the aircraft it launches. [`Spawns`](/keys/spawns/#scope-aircrafttype) says what happens to such a loop.
+
 Give the aircraft [`Selectable=no`](/keys/selectable/#scope-aircrafttype). A selectable one takes the player's orders, but its spawner replaces them at its next decision. Also give it a limited [`Ammo`](/keys/ammo/), because one with unlimited ammunition returns only when its target is gone.
 
 ## Launch and attack
@@ -78,6 +80,8 @@ The spawner fires only at a target within range, but its aircraft keep attacking
 ## Return and service
 
 A returning aircraft follows its spawner and lands on it. It is taken aboard as it touches down, so a spawner that keeps moving may have to stop before its aircraft can dock.
+
+A spawner in the air takes an aircraft aboard in flight, once the aircraft is within a cell of it. An aircraft slower than its spawner cannot catch up until the spawner slows down or turns back.
 
 [`SpawnReloadRate`](/keys/spawnreloadrate/) frames after docking, the aircraft regains all its ammunition and strength and can launch again. An aircraft that is destroyed is replaced [`SpawnRegenRate`](/keys/spawnregenrate/) frames later. The replacement appears aboard the spawner.
 

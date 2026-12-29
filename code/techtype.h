@@ -832,6 +832,7 @@ class TechnoTypeClass : public ObjectTypeClass
 		virtual bool Read_INI(CCINIClass const & ini) override;
 		double Get_Reload_Rate() const;
 		bool Has_Aircraft_Spawner(void) const;
+		bool Is_In_Spawn_Loop(void) const;
 		void Check_Spawner_Settings(void);
 
 		WeaponDataStruct const * Get_Weapon(int which) const;
