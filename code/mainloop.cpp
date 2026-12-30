@@ -70,6 +70,7 @@
 #include "timer.h"
 #include "tracker.h"
 #include "ui/screens/diplomacy/uidiplomacy.h"
+#include "ui/screens/replaybar/uireplaybar.h"
 #include "ui/uienginehost.h"
 #include "ui/uishell.h"
 #include "video.h"
@@ -223,6 +224,8 @@ static void Abort_Game(void)
 	PlayerRestarts = false;
 	PlayerAborts = false;
 	Launcher.On_Scenario_Ended(Launch::ScenarioEnd::LEFT);
+	UI_Diplomacy_Close();
+	UI_Replay_Bar_Close();
 	Do_Abort();
 }
 
@@ -249,6 +252,7 @@ static void Process_Input_And_Draw(void)
 		int y;
 
 		UI_Diplomacy_Update();
+		UI_Replay_Bar_Update();
 		UIShell.Tick();
 		Map.Input(input, x, y);
 		if (input) {

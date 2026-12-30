@@ -1818,6 +1818,21 @@ registered_commands:
     source: code/init.cpp
     class: ReplayStepCommandClass
     guard: null
+- id: ReplayBar
+  route_id: replaybar
+  kind: registered
+  title: Toggle Replay Bar
+  description: Show or hide the bar with the replay controls.
+  category: Interface
+  audience: player
+  availability:
+    builds:
+    - release
+    - debug
+  _provenance:
+    source: code/init.cpp
+    class: ReplayBarCommandClass
+    guard: null
 - id: ChatToAll
   route_id: chattoall
   kind: registered

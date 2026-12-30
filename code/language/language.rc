@@ -1096,6 +1096,8 @@ BEGIN
     TXT_REPLAY_STEP         "Next Replay Frame"
     TXT_REPLAY_STEP_DESC    "Play one frame of a paused replay."
     TXT_REPLAY_DIFFERS      "From here on, the replay is different from the match."
+    TXT_REPLAY_BAR          "Toggle Replay Bar"
+    TXT_REPLAY_BAR_DESC     "Show or hide the bar with the replay controls."
 END
 
 #endif    // English (U.S.) resources

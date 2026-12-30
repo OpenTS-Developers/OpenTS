@@ -30,6 +30,7 @@
 #include "ui/screens/msgbox/uimsgbox.h"
 #include "ui/screens/netlobby/uinetlobby.h"
 #include "ui/screens/reconnect/uireconnect.h"
+#include "ui/screens/replaybar/uireplaybar.h"
 #include "ui/screens/restate/uirestate.h"
 #include "ui/screens/savegame/uisavegame.h"
 #include "ui/screens/scenario/uiscenario.h"
@@ -1635,6 +1636,51 @@ TEST_CASE("the diplomacy presenter reports each action once and puts back a disa
 }
 
 
+class RecordingReplayBarServiceClass : public UIReplayBarServiceClass
+{
+	public:
+		std::vector<std::string> Calls;
+
+		virtual void Change_Speed(int steps) override { Calls.push_back(steps > 0 ? "faster" : "slower"); }
+		virtual void Reset_Speed(void) override { Calls.push_back("reset"); }
+		virtual void Toggle_Pause(void) override { Calls.push_back("pause"); }
+		virtual void Hide(void) override { Calls.push_back("hide"); }
+};
+
+
+UIReplayBarState Replay_Bar_State(void)
+{
+	UIReplayBarState state;
+	state.Time = "1:12:04";
+	state.Length = "1:31:50";
+	state.Progress = 785;
+	state.Speed = "0.5\u00D7";
+	state.Center = 236;
+	state.Bottom = 472;
+	return(state);
+}
+
+
+TEST_CASE("the replay bar passes on each button except the disabled ones")
+{
+	RecordingReplayBarServiceClass service;
+	UIReplayBarPresenterClass presenter(service);
+	for (char const * name : { "slower", "faster", "speed", "pause", "hide" }) {
+		Drive(presenter, name);
+	}
+	CHECK(service.Calls == std::vector<std::string>{ "slower", "faster", "reset", "pause", "hide" });
+
+	service.Calls.clear();
+	presenter.State.CanSlow = false;
+	presenter.State.CanSpeed = false;
+	presenter.State.Over = true;
+	for (char const * name : { "slower", "faster", "pause" }) {
+		Drive(presenter, name);
+	}
+	CHECK(service.Calls.empty());
+}
+
+
 class RecordingRestateServiceClass : public UIRestateServiceClass
 {
 	public:
@@ -2057,6 +2103,59 @@ void Test_Diplomacy_Screen(Rml::Context & context, CountingSystemInterfaceClass 
 	Rml::Element * name = Rml(*view).Document()->QuerySelector("#players .row .c-name");
 	REQUIRE_MESSAGE(name != nullptr, "hidden columns give their width to the name");
 	CHECK_MESSAGE(name->GetClientWidth() >= 340.0f, "hidden columns give their width to the name");
+	view->Release();
+	context.Update();
+}
+
+
+void Test_Replay_Bar(Rml::Context & context, CountingSystemInterfaceClass & system)
+{
+	int const problems = system.Problems;
+	RecordingReplayBarServiceClass service;
+	UIReplayBarPresenterClass presenter(service);
+	presenter.State = Replay_Bar_State();
+	std::unique_ptr<UIViewClass> view = UI_Replay_Bar_View(presenter);
+	REQUIRE(Rml(*view).Prepare(context));
+	view->Show(false);
+	view->Sync();
+	context.Update();
+	view->Placed();
+	context.Update();
+	context.Render();
+	CHECK_MESSAGE(system.Problems == problems, "the replay bar raises no RmlUi warning or error");
+
+	Rml::ElementDocument * document = Rml(*view).Document();
+	Rml::Element * bar = document->GetElementById("reveal");
+	REQUIRE(bar != nullptr);
+	Rml::Vector2f const corner = bar->GetAbsoluteOffset(Rml::BoxArea::Border);
+	CHECK_MESSAGE(corner.x == 16.0f, "the bar is centered on the map, which is 472 pixels wide at 640x480");
+	CHECK_MESSAGE(Bottom_Of(bar) == 472.0f, "the bar ends where the game says");
+
+	float right = corner.x + 24.0f;
+	for (char const * id : { "slower", "speed", "faster", "pause", "hide" }) {
+		Rml::Element * button = document->GetElementById(id);
+		REQUIRE(button != nullptr);
+		float const left = button->GetAbsoluteOffset(Rml::BoxArea::Border).x;
+		CHECK_MESSAGE(left >= right, "the buttons don't overlap: ", id);
+		CHECK_MESSAGE(button->GetScrollWidth() <= button->GetClientWidth() + 0.5f, "the button shows its whole text: ", id);
+		CHECK_MESSAGE(Bottom_Of(button) <= Bottom_Of(bar) - 8.0f, "the button is inside the bar: ", id);
+		right = left + button->GetBox().GetSize(Rml::BoxArea::Border).x;
+	}
+	CHECK_MESSAGE(right <= corner.x + 440.0f - 24.0f, "the last button ends before the border");
+
+	Rml::Element * progress = document->GetElementById("progress");
+	Rml::Element * length = document->GetElementById("length");
+	REQUIRE(progress != nullptr);
+	REQUIRE(length != nullptr);
+	CHECK_MESSAGE(progress->GetClientWidth() > 200.0f, "the progress has enough room next to times with hours");
+	CHECK(progress->GetAttribute<int>("value", 0) == 785);
+	CHECK(length->GetAbsoluteOffset(Rml::BoxArea::Border).x + length->GetBox().GetSize(Rml::BoxArea::Border).x <= corner.x + 440.0f - 24.0f);
+
+	presenter.State.Over = true;
+	view->Sync();
+	context.Update();
+	CHECK_MESSAGE(document->GetElementById("pause")->IsClassSet("disabled"), "there is nothing to pause at the end");
+
 	view->Release();
 	context.Update();
 }
@@ -5544,6 +5643,12 @@ TEST_CASE_FIXTURE(DocumentFixture, "the diplomacy screen")
 }
 
 
+TEST_CASE_FIXTURE(DocumentFixture, "the replay bar")
+{
+	Test_Replay_Bar(*context, system);
+}
+
+
 TEST_CASE_FIXTURE(DocumentFixture, "the sound screen")
 {
 	Test_Sound_Screen(*context, system);
@@ -7028,6 +7133,40 @@ TEST_CASE("the shell runs modal screens over its host, routes their input, and s
 			presenter.Drain();
 			CHECK_MESSAGE(presenter.Closed, "and asks to close it");
 		}
+
+		shell.Hide_Modeless(*view);
+		shell.Shutdown();
+	}
+
+	{
+		CHECK_MESSAGE(shell.Init(), "the shell initializes for the replay bar");
+
+		RecordingReplayBarServiceClass service;
+		UIReplayBarPresenterClass presenter(service);
+		presenter.State = Replay_Bar_State();
+		std::unique_ptr<UIViewClass> view = UI_Replay_Bar_View(presenter);
+		REQUIRE(shell.Show_Modeless(*view));
+		shell.Tick();
+
+		Rml::ElementDocument * document = Rml(*view).Document();
+		for (char const * id : { "slower", "speed", "faster", "pause", "hide" }) {
+			Click_Through_Hook(shell, host, document->GetElementById(id));
+			shell.Tick();
+		}
+		presenter.Drain();
+		CHECK_MESSAGE((service.Calls == std::vector<std::string>{ "slower", "reset", "faster", "pause", "hide" }), "each button of the replay bar can be clicked");
+
+		for (int key : { VK_SPACE, VK_RETURN, VK_ESCAPE, VK_TAB, VK_LEFT, int('A') }) {
+			CHECK_MESSAGE(!Key_Down(shell, key), "the game gets every key, even after a click on the bar");
+			Key_Up(shell, key);
+		}
+		shell.Tick();
+		presenter.Drain();
+		CHECK_MESSAGE(service.Calls.size() == 5, "no key presses a button of the bar");
+
+		PointType const beside{ host.Rect.X + 4, host.Rect.Y + 400 };
+		CHECK_MESSAGE(!Press(shell, WINDOW_BUTTON_LEFT, beside), "a click beside the bar goes to the map");
+		Release(shell, WINDOW_BUTTON_LEFT, beside);
 
 		shell.Hide_Modeless(*view);
 		shell.Shutdown();

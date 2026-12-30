@@ -160,6 +160,7 @@
 #include "ui/screens/campaign/uicampaign.h"
 #include "ui/screens/diplomacy/uidiplomacy.h"
 #include "ui/screens/menu/uimenu.h"
+#include "ui/screens/replaybar/uireplaybar.h"
 #include "ui/screens/version/uiversion.h"
 #include "ui/uienginehost.h"
 #include "uicontrol.h"
@@ -4934,6 +4935,23 @@ class ReplayStepCommandClass : public CommandClass
 };
 
 
+class ReplayBarCommandClass : public CommandClass
+{
+	public:
+		virtual char const * Get_Unique_Name(void) const override { return("ReplayBar"); }
+		virtual char const * Get_Display_Name(void) const override { return(Fetch_String(TXT_REPLAY_BAR)); }
+		virtual char const * Get_Category(void) const override { return(Fetch_String(TXT_INTERFACE)); }
+		virtual char const * Get_Description(void) const override { return(Fetch_String(TXT_REPLAY_BAR_DESC)); }
+
+		virtual void Execute(void) const override
+		{
+			if (Session.Is_Replay()) {
+				UI_Replay_Bar_Toggle();
+			}
+		}
+};
+
+
 class ChatToAllCommandClass : public CommandClass
 {
 	public:
@@ -5196,6 +5214,7 @@ static void Init_Commands(void)
 	AllCommands.Add(new DecreaseGameSpeedCommandClass);	
 	AllCommands.Add(new ReplayPauseCommandClass);
 	AllCommands.Add(new ReplayStepCommandClass);
+	AllCommands.Add(new ReplayBarCommandClass);
 
 	const CommandClass * chatallcmd = new ChatToAllCommandClass;
 	AllCommands.Add(chatallcmd);

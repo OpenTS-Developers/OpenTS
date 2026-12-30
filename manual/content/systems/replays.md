@@ -1,6 +1,6 @@
 ---
 title: Replays
-summary: "How to watch a recorded match: the speeds, the hotkeys, and what happens at the end."
+summary: "How to watch a recorded match: the bar with the controls, the speeds, the hotkeys, and what happens at the end."
 category: multiplayer-networking
 keys: []
 related:
@@ -16,6 +16,8 @@ related:
     id: ReplayPause
   - type: command
     id: ReplayStep
+  - type: command
+    id: ReplayBar
   - type: system
     id: observers
   - type: system
@@ -25,6 +27,19 @@ related:
 The game [records](/formats/spawn-ini/#replays) the skirmish and multiplayer matches that a client starts. To watch a replay, start the game with [`-REPLAY=<file>`](/using/command-line/#replay), or let the client do it with a [launch request](/formats/launch-request/#replay) or [`spawn.ini`](/formats/spawn-ini/#replays).
 
 A replay shows what the player who recorded it could see. While you watch, you can scroll, select units and open the [diplomacy panel](/systems/chat/#diplomacy-panel), but not give orders or write messages.
+
+## Replay bar
+
+The bar at the bottom of the map shows the current time and the length of the match, both at normal speed. It has these buttons:
+
+| Button | What it does |
+| --- | --- |
+| `-` and `+` | Choose the next lower or higher [speed](/systems/replays/#speed) |
+| `1x` | Shows the current speed. Click it to go back to `1x` |
+| Pause, Play | Pauses or continues the replay |
+| Hide | Hides the bar. The hotkey [Toggle Replay Bar](/commands/replaybar/) brings it back |
+
+You can't jump to another time.
 
 ## Speed
 
@@ -38,6 +53,7 @@ Above `2x`, there are no sound effects and no EVA. The music can still be heard.
 | --- | --- | --- |
 | [Pause Replay](/commands/replaypause/) | Space | Pauses or continues the replay |
 | [Next Replay Frame](/commands/replaystep/) | None | Pauses the replay. If it is already paused, plays a single frame |
+| [Toggle Replay Bar](/commands/replaybar/) | None | Hides or shows the bar |
 | [Increase Game Speed](/commands/increasegamespeed/), [Decrease Game Speed](/commands/decreasegamespeed/) | From [`keyboard.ini`](/formats/keyboard-ini/) | Choose the next higher or lower speed |
 
 Unless you give Pause Replay another key, Space pauses a replay even if it is the hotkey of something else.
