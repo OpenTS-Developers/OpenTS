@@ -200,6 +200,8 @@ void LauncherClass::Finish_Playback(void)
 		Result.MismatchFrame = differences.HashFrame;
 		Result.Unverified = differences.Any();
 	}
+	// Turns the sound on again.
+	ReplayPlayback.Reset_Speed();
 	ReplayPlayback.Close();
 }
 
@@ -307,7 +309,7 @@ void LauncherClass::Verify_Replay(Launch::Message::Verify const & request)
 	}
 
 	while (GameActive && !differences.HashFrame && !differences.UnplayableFrame && ReplayPlayback.Begin_Frame(Frame)) {
-		ReplayRecorder.Begin_Frame(Frame, ReplayPlayback.Get_Frame_Rate(0));
+		ReplayRecorder.Begin_Frame(Frame, ReplayPlayback.Get_Frame_Rate());
 		Run_Logic_Frame();
 	}
 	Replay::WriteResult const written = ReplayRecorder.Finish(PlayerWins || PlayerLoses);

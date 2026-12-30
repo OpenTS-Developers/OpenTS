@@ -482,7 +482,7 @@ If the map is [drawn as a mission](/formats/picture-ini/#missions), `game` and `
 | `watch_player`, `free_view`, `start_frame` | `optional uint32`, `bool`, `uint32` | | Not possible in this version. The request is rejected if one of them is set |
 | `load_screen` | `LoadScreen` | | Not used by the game |
 
-The replay starts at its first frame and shows what the player who recorded it could see. The person watching can scroll, select units and open the options menu, but not give orders, write messages, change the speed, save or load. The game runs at the speed of the recorded match, records nothing and writes no saves.
+The replay starts at its first frame, at the speed of the recorded match. [Replays](/systems/replays/) describes what the person watching sees and can do. The game records nothing and writes no saves.
 
 Only replays from OpenTS with the same data version can be played, and no replays of missions. A replay from another build with this data version is played too. The result then has `different_build`.
 

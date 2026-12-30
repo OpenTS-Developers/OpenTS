@@ -1788,6 +1788,36 @@ registered_commands:
     source: code/init.cpp
     class: DecreaseGameSpeedCommandClass
     guard: null
+- id: ReplayPause
+  route_id: replaypause
+  kind: registered
+  title: Pause Replay
+  description: Pause or continue a replay.
+  category: Interface
+  audience: player
+  availability:
+    builds:
+    - release
+    - debug
+  _provenance:
+    source: code/init.cpp
+    class: ReplayPauseCommandClass
+    guard: null
+- id: ReplayStep
+  route_id: replaystep
+  kind: registered
+  title: Next Replay Frame
+  description: Play one frame of a paused replay.
+  category: Interface
+  audience: player
+  availability:
+    builds:
+    - release
+    - debug
+  _provenance:
+    source: code/init.cpp
+    class: ReplayStepCommandClass
+    guard: null
 - id: ChatToAll
   route_id: chattoall
   kind: registered

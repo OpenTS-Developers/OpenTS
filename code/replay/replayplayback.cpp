@@ -13,8 +13,13 @@
 #include "wwfile.h"
 
 #include <algorithm>
+#include <iterator>
 #include <map>
 #include <utility>
+
+
+// The frame rate at normal speed if the match had no limit.
+static int const DEFAULT_FRAME_RATE = 60;
 
 
 // Names the part that differs, for error messages. Null if the states are the same.
@@ -90,8 +95,46 @@ Replay::OpenResult ReplayPlaybackClass::Read_Start(void)
 		}
 		LastFrame = summary.LastFrame;
 	}
+	Read_Length();
 
 	return(OpenResult::OK);
+}
+
+
+// Reads all frames. Without END or in a damaged file, the replay ends with the last frame that can
+// be read.
+void ReplayPlaybackClass::Read_Length(void)
+{
+	FrameTimes.assign(1, FrameTimeType{ 0, 1000000u / DEFAULT_FRAME_RATE, 0 });
+
+	std::optional<std::uint32_t> last;
+	std::uint32_t frame = 0;
+	Replay::Message::Frame record;
+	Replay::FrameStep step = Replay::FrameStep::RECORD;
+	while ((step = Input->Get_Frame(frame, record)) == Replay::FrameStep::RECORD) {
+		last = frame;
+		if (record.FrameMicros) {
+			std::uint32_t const micros = *record.FrameMicros != 0 ? *record.FrameMicros : 1000000u / DEFAULT_FRAME_RATE;
+			FrameTimes.push_back(FrameTimeType{ frame, micros, Time_At(frame) });
+		}
+	}
+	Input->Rewind_Frames();
+
+	if (!Input->Complete() || step == Replay::FrameStep::FAILED) {
+		LastFrame = last;
+	}
+}
+
+
+// When the frame begins, in microseconds.
+std::uint64_t ReplayPlaybackClass::Time_At(std::uint32_t frame) const
+{
+	auto const next = std::upper_bound(FrameTimes.begin(), FrameTimes.end(), frame, [](std::uint32_t number, FrameTimeType const & time) { return(number < time.Frame); });
+	if (next == FrameTimes.begin()) {
+		return(0);
+	}
+	FrameTimeType const & time = *std::prev(next);
+	return(time.Time + std::uint64_t(frame - time.Frame) * time.Micros);
 }
 
 
@@ -168,22 +211,62 @@ bool ReplayPlaybackClass::Begin_Frame(int frame)
 		}
 	}
 
-	if (LastRecord == number) {
-		return(true);
-	}
-	if (Is_Damaged()) {
-		return(false);
-	}
-	return(LastFrame ? number <= *LastFrame : NextFrame.has_value());
+	return(LastFrame && number <= *LastFrame);
 }
 
 
 /// <summary>
-/// Returns fallback if no replay is open or the game had no limit.
+/// The frame rate of the recorded match. 0 means no limit.
 /// </summary>
-int ReplayPlaybackClass::Get_Frame_Rate(int fallback) const
+int ReplayPlaybackClass::Get_Frame_Rate(void) const
 {
-	return(FrameMicros != 0 ? int(1000000u / FrameMicros) : fallback);
+	return(FrameMicros != 0 ? int(1000000u / FrameMicros) : 0);
+}
+
+
+/// <summary>
+/// The frame rate at the speed that the viewer has chosen. 0 means no limit.
+/// </summary>
+int ReplayPlaybackClass::Get_Play_Rate(void) const
+{
+	int const rate = FrameMicros != 0 ? Get_Frame_Rate() : DEFAULT_FRAME_RATE;
+	switch (Speed) {
+		case Replay::SpeedType::HALF:		return(std::max(rate / 2, 1));
+		case Replay::SpeedType::NORMAL:		return(rate);
+		case Replay::SpeedType::DOUBLE:		return(rate * 2);
+		case Replay::SpeedType::QUADRUPLE:	return(rate * 4);
+		case Replay::SpeedType::OCTUPLE:	return(rate * 8);
+		case Replay::SpeedType::UNLIMITED:	return(0);
+	}
+	return(rate);
+}
+
+
+void ReplayPlaybackClass::Toggle_Pause(void)
+{
+	Paused = !Paused;
+	Stepping = false;
+}
+
+
+/// <summary>
+/// False while the replay is paused. Call this once per frame, because it uses up a Step_Frame.
+/// </summary>
+bool ReplayPlaybackClass::Is_Frame_Due(void)
+{
+	bool const due = !Paused || Stepping;
+	Stepping = false;
+	return(due);
+}
+
+
+/// <summary>
+/// If the replay isn't paused, this only pauses it.
+/// </summary>
+void ReplayPlaybackClass::Step_Frame(void)
+{
+	Stepping = Paused;
+	Paused = true;
 }
 
 

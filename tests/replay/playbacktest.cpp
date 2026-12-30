@@ -168,7 +168,7 @@ TEST_CASE("a recording played back gives the same events at the same frames")
 	Script played;
 	int frame = 0;
 	for (; playback.Begin_Frame(frame); frame++) {
-		CHECK(playback.Get_Frame_Rate(0) == 30);
+		CHECK(playback.Get_Frame_Rate() == 30);
 		CHECK(playback.Check_Hash(Sample_Hash(frame)));
 		while (Message::Event const * const event = playback.Get_Next_Event()) {
 			played[frame].push_back(Played{ event->Type, event->House, event->Due, event->Payload, event->Rejected });
@@ -187,7 +187,7 @@ TEST_CASE("a recording played back gives the same events at the same frames")
 	CHECK_FALSE(playback.Is_Active());
 	CHECK_FALSE(playback.Last_Record());
 	CHECK(playback.Checked_Hashes() == 0);
-	CHECK(playback.Get_Frame_Rate(45) == 45);
+	CHECK(playback.Get_Frame_Rate() == 0);
 }
 
 
@@ -244,6 +244,7 @@ TEST_CASE("a recording without frames is over at once")
 	CHECK_FALSE(playback.Begin_Frame(0));
 	CHECK_FALSE(playback.Last_Record());
 	CHECK_FALSE(playback.Is_Damaged());
+	CHECK(playback.Get_Length() == 0);
 }
 
 
@@ -259,12 +260,14 @@ TEST_CASE("a damaged recording plays the frames read before the damage")
 	}
 
 	ReplayPlaybackClass playback = Opened(file);
+	CHECK(playback.Has_End());
 	int frame = 0;
 	while (playback.Begin_Frame(frame)) {
 		frame++;
 	}
 	CHECK(playback.Is_Damaged());
 	CHECK(frame < last);
+	CHECK(playback.Get_Length() == std::uint64_t(frame) * 33333);
 	REQUIRE(playback.Last_Record());
 	CHECK(*playback.Last_Record() == std::uint32_t(frame - 1));
 
@@ -467,7 +470,82 @@ TEST_CASE("a playback checks a recording's seals against its own frames, and can
 }
 
 
-TEST_CASE("a playback runs at the recorded frame rate, or at the fallback without one")
+TEST_CASE("the length of a recording is the time of all its frames, even if it was never finished")
+{
+	ReplayPlaybackClass playback = Opened(Record(Sample_Script(), 1600));
+	CHECK(playback.Get_Time() == 0);
+	CHECK(playback.Get_Length() == 1601u * 33333u);
+	REQUIRE(playback.Begin_Frame(0));
+	CHECK(playback.Get_Time() == 0);
+	REQUIRE(playback.Begin_Frame(1));
+	CHECK(playback.Get_Time() == 33333);
+	CHECK_FALSE(playback.Begin_Frame(1601));
+	CHECK(playback.Get_Time() == playback.Get_Length());
+
+	ByteVector const unfinished = Record(Sample_Script(), 200, false);
+	std::uint32_t const last = *Seals_Of(unfinished).LastRecord;
+	CHECK(Opened(unfinished).Get_Length() == std::uint64_t(last + 1) * 33333);
+}
+
+
+TEST_CASE("a paused playback waits, and continues for a single frame at a time")
+{
+	ReplayPlaybackClass playback = Opened(Record(Sample_Script(), 20));
+	REQUIRE(playback.Begin_Frame(0));
+	CHECK(playback.Is_Frame_Due());
+
+	playback.Toggle_Pause();
+	CHECK(playback.Is_Paused());
+	REQUIRE(playback.Begin_Frame(1));
+	CHECK_FALSE(playback.Is_Frame_Due());
+	REQUIRE(playback.Begin_Frame(1));
+	CHECK_FALSE(playback.Is_Frame_Due());
+
+	playback.Step_Frame();
+	REQUIRE(playback.Begin_Frame(1));
+	CHECK(playback.Is_Frame_Due());
+	REQUIRE(playback.Begin_Frame(2));
+	CHECK_FALSE(playback.Is_Frame_Due());
+
+	// The next step can already be requested before the next frame begins.
+	playback.Step_Frame();
+	REQUIRE(playback.Begin_Frame(2));
+	CHECK(playback.Is_Frame_Due());
+	playback.Step_Frame();
+	REQUIRE(playback.Begin_Frame(3));
+	CHECK(playback.Is_Frame_Due());
+
+	playback.Toggle_Pause();
+	CHECK_FALSE(playback.Is_Paused());
+	CHECK(playback.Is_Frame_Due());
+
+	// While the replay is running, the first step only pauses it.
+	playback.Step_Frame();
+	CHECK_FALSE(playback.Is_Frame_Due());
+}
+
+
+TEST_CASE("the speed changes how fast a recording is played, but not its recorded frame rate or time")
+{
+	ReplayPlaybackClass playback = Opened(Record(Sample_Script(), 20));
+	for (int frame = 0; frame <= 5; frame++) {
+		REQUIRE(playback.Begin_Frame(frame));
+	}
+	std::uint64_t const time = playback.Get_Time();
+
+	std::pair<SpeedType, int> const rates[] = { { SpeedType::HALF, 15 }, { SpeedType::NORMAL, 30 }, { SpeedType::DOUBLE, 60 }, { SpeedType::QUADRUPLE, 120 }, { SpeedType::OCTUPLE, 240 }, { SpeedType::UNLIMITED, 0 } };
+	CHECK(playback.Get_Speed() == SpeedType::NORMAL);
+	for (auto const & [speed, rate] : rates) {
+		playback.Set_Speed(speed);
+		CHECK(playback.Get_Play_Rate() == rate);
+		CHECK(playback.Get_Frame_Rate() == 30);
+		CHECK(playback.Get_Time() == time);
+		CHECK(playback.Is_Sound_Off() == (rate == 0 || rate > 60));
+	}
+}
+
+
+TEST_CASE("a playback runs at the recorded frame rate, or at 60 frames per second if there was no limit")
 {
 	auto const file = New_File();
 	ReplayRecorderClass recorder;
@@ -480,9 +558,13 @@ TEST_CASE("a playback runs at the recorded frame rate, or at the fallback withou
 	REQUIRE(recorder.Finish(false, 0, std::nullopt) == WriteResult::OK);
 
 	ReplayPlaybackClass playback = Opened(file->Written());
-	int const expected[] = { 45, 60, 60, 30, 15 };
+	int const expected[] = { 60, 60, 60, 30, 15 };
+	std::uint64_t const times[] = { 0, 16666, 33332, 49998, 83331 };
 	for (int frame = 0; frame < 5; frame++) {
 		REQUIRE(playback.Begin_Frame(frame));
-		CHECK(playback.Get_Frame_Rate(45) == expected[frame]);
+		CHECK(playback.Get_Frame_Rate() == frame_rates[frame]);
+		CHECK(playback.Get_Play_Rate() == expected[frame]);
+		CHECK(playback.Get_Time() == times[frame]);
 	}
+	CHECK(playback.Get_Length() == 83331 + 66666);
 }

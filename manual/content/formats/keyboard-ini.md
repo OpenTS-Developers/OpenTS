@@ -78,7 +78,7 @@ These keys work even without a `keyboard.ini`:
 | --- | --- | --- |
 | Escape | [Options Menu](/commands/options/) | Not possible |
 | Delete | [Delete Waypoint](/commands/deletewaypoint/) | Only until the game is closed |
-| Space | Opens the options too | Use Space for another hotkey |
+| Space | Opens the options too, or [pauses](/commands/replaypause/) a replay | Use Space for another hotkey. For replays, give Pause Replay another key |
 | Enter | [Message to All](/commands/chattoall/) | Give this hotkey another key, or use Enter for another hotkey |
 | Backspace | [Message to Team](/commands/chattoallies/) | In the same way as Enter |
 | `F1` to `F8` | [Messages](/commands/fixed-multiplayer-message/) in multiplayer | Not possible |

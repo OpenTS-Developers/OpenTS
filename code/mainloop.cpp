@@ -38,6 +38,7 @@
 #include "fog.h"
 #include "globals.h"
 #include "goptions.h"
+#include "init.h"
 #include "ipxmgr.h"
 #include "language/language.h"
 #include "launch/gamelaunch.h"
@@ -152,10 +153,10 @@ void Motion_Capture(void)
 }
 
 
-// In multiplayer, the game always continues without the focus.
+// A multiplayer match always continues without the focus, but its replay doesn't.
 static void Check_For_Focus_Loss(void)
 {
-	bool parks = (Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH) && !Options.SimulateWhileUnfocused;
+	bool parks = !Session.Is_Connected() && !Options.SimulateWhileUnfocused;
 
 	bool const stops_clock = parks && !GameInFocus && Scen->ElapsedTimer.Is_Active();
 	if (stops_clock) {
@@ -163,7 +164,7 @@ static void Check_For_Focus_Loss(void)
 	}
 
 	while (!GameInFocus) {
-		if (!parks) {
+		if (!parks || PlayerAborts) {
 			Windows_Message_Handler();
 			break;
 		}
@@ -178,6 +179,9 @@ static void Check_For_Focus_Loss(void)
 
 // Unused.
 bool InMainLoop = false;
+
+// A replay can run faster than this, but then not every frame is drawn.
+static int const MAX_DRAWN_FRAME_RATE = 60;
 
 
 static void Finish_Decided_Game(void)
@@ -226,11 +230,71 @@ static void Abort_Game(void)
 // 0 means no limit. In a replay, call ReplayPlayback.Begin_Frame first.
 static int Target_Frame_Rate(void)
 {
+	if (ReplayPlayback.Is_Active()) {
+		return(ReplayPlayback.Get_Play_Rate());
+	}
 	if (Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH) {
-		return(ReplayPlayback.Get_Frame_Rate((int)NetTiming::Solo_Game_Speed_Frame_Rate(Session.Options.GameSpeed)));
+		return((int)NetTiming::Solo_Game_Speed_Frame_Rate(Session.Options.GameSpeed));
 	}
 
-	return(ReplayPlayback.Get_Frame_Rate(Session.DesiredFrameRate));
+	return(Session.DesiredFrameRate);
+}
+
+
+static void Process_Input_And_Draw(void)
+{
+	if (SpecialDialog == SDLG_NONE && GameInFocus) {
+		KeyNumType input;
+		int x;
+		int y;
+
+		UI_Diplomacy_Update();
+		UIShell.Tick();
+		Map.Input(input, x, y);
+		if (input) {
+			Keyboard_Process(input);
+		}
+		if ((Frame & 7) == 7 && Session.Type == GAME_INTERNET) {
+			Ipx.Store_Stats();
+		}
+		Update_Fogged_Objects();
+		Map.Render();
+	}
+
+	drag_select_aborted = false;
+}
+
+
+static void Open_Requested_Options_Menu(void)
+{
+	// A pending load drops the request.
+	if (OptionsMenuRequested && !SaveManager.Multiplayer_Load_Is_Pending()) {
+		OptionsMenuRequested = false;
+		// A quick load comes first.
+		if (SpecialDialog == SDLG_NONE) {
+			SpecialDialog = SDLG_OPTIONS;
+		}
+	}
+}
+
+
+// Replaces a frame of the game while a replay is paused. The match doesn't continue, but the viewer
+// can look around, open the menu and leave.
+static void Run_Paused_Frame(void)
+{
+	FrameTimer = 1000 / MAX_DRAWN_FRAME_RATE;
+	Process_Input_And_Draw();
+	TacticalMap->AI();	// Scrolls the map.
+	OutList.clear();	// The viewer can't give orders.
+	Call_Back();
+
+	if (PlayerAborts) {
+		Unlock_Scenario_Input();
+		Abort_Game();
+		return;
+	}
+	Open_Requested_Options_Menu();
+	Sync_Delay();
 }
 
 
@@ -300,10 +364,6 @@ void Run_Logic_Frame(void)
  *=============================================================================================*/
 bool Main_Loop(void)
 {
-	KeyNumType	input;					// Player input.
-	int x;
-	int y;
-
 	//Mono_Set_Cursor(0,0);
 
 	if (!GameActive) {return(!GameActive);}
@@ -327,18 +387,29 @@ bool Main_Loop(void)
 		}
 	}
 
-	// At the end of a replay, close the game as if the player had left it.
-	if (ReplayPlayback.Is_Active() && !ReplayPlayback.Begin_Frame(Frame)) {
-		Unlock_Scenario_Input();
-		Abort_Game();
-		InMainLoop = false;
-		return(!GameActive);
-	}
-
 	/*
 	**	Call the focus loss handler
 	*/
 	Check_For_Focus_Loss();
+
+	if (ReplayPlayback.Is_Active()) {
+		// At the end of a replay, close the game as if the player had left it.
+		if (!ReplayPlayback.Begin_Frame(Frame)) {
+			Unlock_Scenario_Input();
+			Abort_Game();
+			InMainLoop = false;
+			return(!GameActive);
+		}
+
+		// The clock shows the time of the match, whatever the speed of the replay is.
+		Scen->ElapsedTimer = int(ReplayPlayback.Get_Time() * TIMER_SECOND / 1000000);
+
+		if (!ReplayPlayback.Is_Frame_Due()) {
+			Run_Paused_Frame();
+			InMainLoop = false;
+			return(!GameActive);
+		}
+	}
 
 	// Writing to the recording must not count as processing time.
 	ReplayRecorder.Begin_Frame(Frame, Target_Frame_Rate());
@@ -375,26 +446,18 @@ bool Main_Loop(void)
 	**	Setup the timer so that the Main_Loop function processes at the correct rate.
 	*/
 	static NetTiming::FramePacer pacer;
-	FrameTimer = pacer.Next_Wait(Target_Frame_Rate());
+	int const frame_rate = Target_Frame_Rate();
+	FrameTimer = pacer.Next_Wait(frame_rate);
 
 	/*
 	**	Update the display, unless we're inside a dialog.
 	*/
-	if (SpecialDialog == SDLG_NONE && GameInFocus) {
-		UI_Diplomacy_Update();
-		UIShell.Tick();
-		Map.Input(input, x, y);
-		if (input) {
-			Keyboard_Process(input);
-		}
-		if ((Frame & 7) == 7 && Session.Type == GAME_INTERNET) {
-			Ipx.Store_Stats();
-		}
-		Update_Fogged_Objects();
-		Map.Render();
+	static CDTimerClass<MillisecondSystemTimerClass> draw_timer;
+	bool const is_fast_replay = ReplayPlayback.Is_Active() && (frame_rate == 0 || frame_rate > MAX_DRAWN_FRAME_RATE);
+	if (!is_fast_replay || !draw_timer) {
+		draw_timer = 1000 / MAX_DRAWN_FRAME_RATE;
+		Process_Input_And_Draw();
 	}
-
-	drag_select_aborted = false;
 
 	// A graphics driver can have changed the floating-point settings, which the simulation depends
 	// on.
@@ -445,14 +508,8 @@ bool Main_Loop(void)
 
 	if (!done) {
 		// Do this after Run_Simulation. Otherwise, a save made in the menu could miss the player's
-		// last orders. A pending load drops the request.
-		if (OptionsMenuRequested && !SaveManager.Multiplayer_Load_Is_Pending()) {
-			OptionsMenuRequested = false;
-			// A quick load comes first.
-			if (SpecialDialog == SDLG_NONE) {
-				SpecialDialog = SDLG_OPTIONS;
-			}
-		}
+		// last orders.
+		Open_Requested_Options_Menu();
 
 		/*
 		**	The frame logic has been completed. Increment the frame
@@ -526,12 +583,19 @@ void Keyboard_Process(KeyNumType & input)
 	KeyNumType plain = KeyNumType(input & ~(WWKEY_SHIFT_BIT|WWKEY_ALT_BIT|WWKEY_CTRL_BIT|WWKEY_VK_BIT));
 	KeyNumType key = KeyNumType(input /*& ~WWKEY_VK_BIT*/);
 
+	// In a replay, Space pauses even if it is the hotkey of another command.
+	if (key == KN_SPACE && Session.Is_Replay() && !Has_Hotkey("ReplayPause")) {
+		ReplayPlayback.Toggle_Pause();
+		return;
+	}
+
 	const CommandClass * cmd = HotkeyCommands[key];
 
 	if (cmd != NULL) {
 
-		// While a trigger has locked the input, only the options menu can be opened.
-		if (!Scen->IsInputLocked || strcmp(cmd->Get_Unique_Name(), "Options") == 0) {
+		// While a trigger has locked the input, only the options menu can be opened. In a replay, the
+		// commands can't change the match.
+		if (!Scen->IsInputLocked || Session.Is_Replay() || strcmp(cmd->Get_Unique_Name(), "Options") == 0) {
 			cmd->Execute();
 		}
 

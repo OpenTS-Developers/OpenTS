@@ -46,6 +46,16 @@ namespace Replay
 		bool Any(void) const { return(Start != nullptr || HashFrame || OutcomeFrame || UnplayableFrame); }
 	};
 
+	// Relative to the speed of the recorded match.
+	enum class SpeedType : std::uint8_t {
+		HALF,
+		NORMAL,
+		DOUBLE,
+		QUADRUPLE,
+		OCTUPLE,
+		UNLIMITED,
+	};
+
 	// If Result isn't OK, LastRecord is the last frame that could be read.
 	struct SealsType {
 		ReadResult Result = ReadResult::OK;
@@ -78,10 +88,25 @@ class ReplayPlaybackClass
 		bool Start(void);
 
 		bool Begin_Frame(int frame);
-		int Get_Frame_Rate(int fallback) const;
+		int Get_Frame_Rate(void) const;
 		bool Check_Hash(unsigned int hash);
 		bool Get_Next_Event(EventClass & event, std::optional<bool> & outcome);
 		bool Check_Event_Result(bool ran);
+
+		// The controls of the viewer.
+		bool Is_Paused(void) const { return(Paused); }
+		bool Is_Frame_Due(void);
+		void Toggle_Pause(void);
+		void Step_Frame(void);
+		Replay::SpeedType Get_Speed(void) const { return(Speed); }
+		void Change_Speed(int steps);
+		void Reset_Speed(void);
+		int Get_Play_Rate(void) const;
+		bool Is_Sound_Off(void) const { return(Speed > Replay::SpeedType::DOUBLE); }
+
+		// In microseconds, at normal speed.
+		std::uint64_t Get_Time(void) const { return(Time_At(CurrentFrame.value_or(0))); }
+		std::uint64_t Get_Length(void) const { return(LastFrame ? Time_At(*LastFrame + 1) : 0); }
 
 		// Call these before Close.
 		Replay::DifferenceType const & Differences(void) const { return(Found); }
@@ -103,9 +128,19 @@ class ReplayPlaybackClass
 		Replay::OpenResult Open(std::unique_ptr<FileClass> file);
 		bool Start(Replay::Message::StartState const & current_state, Replay::Message::BuildIdentity const & current_build);
 		Replay::Message::Event const * Get_Next_Event(void);
+		void Set_Speed(Replay::SpeedType speed) { Speed = speed; }
 
 	private:
+		// From Frame on, each frame takes Micros. Time is when Frame begins.
+		struct FrameTimeType {
+			std::uint32_t Frame = 0;
+			std::uint32_t Micros = 0;
+			std::uint64_t Time = 0;
+		};
+
 		Replay::OpenResult Read_Start(void);
+		void Read_Length(void);
+		std::uint64_t Time_At(std::uint32_t frame) const;
 		bool Choose_Map(std::string const & map_path, SetupType & setup, std::string & tried) const;
 		bool Read_Next(void);
 
@@ -114,7 +149,8 @@ class ReplayPlaybackClass
 		Replay::Message::RecordingInfo Recording;
 		Launch::Message::Game Launched;
 		Replay::Message::StartState RecordedStart;
-		std::optional<std::uint32_t> LastFrame;	// From the END section.
+		std::optional<std::uint32_t> LastFrame;
+		std::vector<FrameTimeType> FrameTimes;
 
 		Replay::FrameStep Step = Replay::FrameStep::RECORD;
 		std::optional<std::uint32_t> NextFrame;	// The frame of Next, if there is a record.
@@ -125,7 +161,11 @@ class ReplayPlaybackClass
 		std::size_t EventsRead = 0;			// The number of events of Current that have been read.
 		std::unique_ptr<char[]> EventData;	// Only set if running the event doesn't free its data.
 		std::optional<std::uint32_t> LastRecord;
-		std::uint32_t FrameMicros = 0;
+		std::uint32_t FrameMicros = 0;		// 0 means no limit.
+
+		bool Paused = false;
+		bool Stepping = false;	// Play one frame although the replay is paused.
+		Replay::SpeedType Speed = Replay::SpeedType::NORMAL;
 
 		bool Started = false;
 		Replay::DifferenceType Found;

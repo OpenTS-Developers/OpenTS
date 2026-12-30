@@ -1594,9 +1594,9 @@ test('A solo game may keep running while the window is away', () => {
 	assertOrdered(
 		functionBody(source('code/mainloop.cpp'), 'static void Check_For_Focus_Loss(void)'),
 		[
-			'bool parks = (Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH) && !Options.SimulateWhileUnfocused;',
+			'bool parks = !Session.Is_Connected() && !Options.SimulateWhileUnfocused;',
 			'while (!GameInFocus) {',
-			'if (!parks) {',
+			'if (!parks || PlayerAborts) {',
 			'break;',
 			'std::this_thread::sleep_for(std::chrono::milliseconds(10));',
 		],
@@ -1625,7 +1625,7 @@ test('A game played alone is paced by its own speed table', () => {
 	);
 	assert.match(
 		functionBody(definitionFrom(mainloop, 'bool Main_Loop(void)'), 'bool Main_Loop(void)'),
-		/FrameTimer = pacer\.Next_Wait\(Target_Frame_Rate\(\)\);/,
+		/int const frame_rate = Target_Frame_Rate\(\);\s+FrameTimer = pacer\.Next_Wait\(frame_rate\);/,
 		'and each frame waits whatever keeps the average on that rate',
 	);
 	assert.doesNotMatch(

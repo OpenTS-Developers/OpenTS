@@ -218,7 +218,7 @@ In a mission or skirmish, players can change the speed in Game Controls or with 
 
 A speed chosen with the hotkeys or in the skirmish menu isn't saved immediately. If the player quits without opening the options, the old one is back at the next start.
 
-Missions and skirmish games pause while another program is in front, unless `SimulateWhileUnfocused` is `yes`.
+Missions, skirmish games and [replays](/systems/replays/) pause while another program is in front, unless `SimulateWhileUnfocused` is `yes`.
 
 ## Autosaves
 

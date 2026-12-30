@@ -36,6 +36,7 @@ bool Allocate_Surfaces(const Rect & hidden_rect, const Rect & composite_rect, co
 
 bool Init_Hotkeys(void);
 void Execute_Command(char const * name);
+bool Has_Hotkey(char const * name);
 void Reset_Selection_Filters(void);
 bool Request_Alliance_Toggle(HouseClass const * house);
 bool Request_Control_Grant_Toggle(HouseClass const * house);

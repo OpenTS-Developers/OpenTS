@@ -14,6 +14,7 @@
 #include "dbgprint.h"
 #include "event.h"
 #include "globals.h"
+#include "goptions.h"
 #include "house.h"
 #include "launch/gamelaunch.h"
 #include "rawfile.h"
@@ -21,6 +22,7 @@
 #include "replay/replayrecorder.h"
 #include "scenario.h"
 #include "sha256.h"
+#include "vox.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -184,6 +186,25 @@ bool ReplayPlaybackClass::Start(void)
 		DebugString("[Replay] The game starts differently than in the replay: %s is different.\n", Found.Start);
 	}
 	return(same);
+}
+
+
+/// <summary>
+/// Each step doubles the speed, or halves it if steps is negative. The last step has no limit.
+/// </summary>
+void ReplayPlaybackClass::Change_Speed(int steps)
+{
+	Set_Speed(Replay::SpeedType(std::clamp(int(Speed) + steps, int(Replay::SpeedType::HALF), int(Replay::SpeedType::UNLIMITED))));
+	Options.Set_Sound_Volume(Options.SoundVolume, false);
+	if (Is_Sound_Off()) {
+		Stop_Speaking();
+	}
+}
+
+
+void ReplayPlaybackClass::Reset_Speed(void)
+{
+	Change_Speed(int(Replay::SpeedType::NORMAL) - int(Speed));
 }
 
 

@@ -131,6 +131,7 @@
 #include "ramfile.h"
 #include "revent.h"
 #include "rndstraw.h"
+#include "replay/replayplayback.h"
 #include "rules.h"
 #include "saveload.h"
 #include "savemgr.h"
@@ -4862,6 +4863,10 @@ class IncreaseGameSpeedCommandClass : public CommandClass
 
 		virtual void Execute(void) const override
 		{
+			if (Session.Is_Replay()) {
+				ReplayPlayback.Change_Speed(1);
+				return;
+			}
 			if (Session.Is_Network_Game()) return;
 
 			int game_speed = Session.Pending_Game_Speed();
@@ -4881,12 +4886,50 @@ class DecreaseGameSpeedCommandClass : public CommandClass
 
 		virtual void Execute(void) const override
 		{
+			if (Session.Is_Replay()) {
+				ReplayPlayback.Change_Speed(-1);
+				return;
+			}
 			if (Session.Is_Network_Game()) return;
 
 			int game_speed = Session.Pending_Game_Speed();
 			game_speed += 1;
 
 			Options.Set_Game_Speed(game_speed);
+		}
+};
+
+
+class ReplayPauseCommandClass : public CommandClass
+{
+	public:
+		virtual char const * Get_Unique_Name(void) const override { return("ReplayPause"); }
+		virtual char const * Get_Display_Name(void) const override { return(Fetch_String(TXT_REPLAY_PAUSE)); }
+		virtual char const * Get_Category(void) const override { return(Fetch_String(TXT_INTERFACE)); }
+		virtual char const * Get_Description(void) const override { return(Fetch_String(TXT_REPLAY_PAUSE_DESC)); }
+
+		virtual void Execute(void) const override
+		{
+			if (Session.Is_Replay()) {
+				ReplayPlayback.Toggle_Pause();
+			}
+		}
+};
+
+
+class ReplayStepCommandClass : public CommandClass
+{
+	public:
+		virtual char const * Get_Unique_Name(void) const override { return("ReplayStep"); }
+		virtual char const * Get_Display_Name(void) const override { return(Fetch_String(TXT_REPLAY_STEP)); }
+		virtual char const * Get_Category(void) const override { return(Fetch_String(TXT_INTERFACE)); }
+		virtual char const * Get_Description(void) const override { return(Fetch_String(TXT_REPLAY_STEP_DESC)); }
+
+		virtual void Execute(void) const override
+		{
+			if (Session.Is_Replay()) {
+				ReplayPlayback.Step_Frame();
+			}
 		}
 };
 
@@ -4993,15 +5036,9 @@ class DeleteWaypointCommandClass : public CommandClass
 // Only assigns the key if both the key and the command are free.
 static void Claim_Free_Key(KeyNumType key, CommandClass const * command)
 {
-	if (HotkeyCommands.Is_Present(key)) {
-		return;
+	if (!HotkeyCommands.Is_Present(key) && !Has_Hotkey(command->Get_Unique_Name())) {
+		HotkeyCommands.Add_Index(key, command);
 	}
-	for (int index = 0; index < HotkeyCommands.Count(); index++) {
-		if (HotkeyCommands.Fetch_By_Position(index) == command) {
-			return;
-		}
-	}
-	HotkeyCommands.Add_Index(key, command);
 }
 
 
@@ -5157,6 +5194,8 @@ static void Init_Commands(void)
 	AllCommands.Add(new QuickLoadCommandClass);
 	AllCommands.Add(new IncreaseGameSpeedCommandClass);
 	AllCommands.Add(new DecreaseGameSpeedCommandClass);	
+	AllCommands.Add(new ReplayPauseCommandClass);
+	AllCommands.Add(new ReplayStepCommandClass);
 
 	const CommandClass * chatallcmd = new ChatToAllCommandClass;
 	AllCommands.Add(chatallcmd);
@@ -5236,6 +5275,17 @@ void Execute_Command(char const * name)
 			break;
 		}
 	}
+}
+
+
+bool Has_Hotkey(char const * name)
+{
+	for (int index = 0; index < HotkeyCommands.Count(); index++) {
+		if (strcmp(HotkeyCommands.Fetch_By_Position(index)->Get_Unique_Name(), name) == 0) {
+			return(true);
+		}
+	}
+	return(false);
 }
 
 

@@ -203,7 +203,8 @@ void CreditClass::AI(bool forced)
 {
 	static int _last = 0;
 
-	if (!forced && Frame == _last) return;
+	// The clock of an observer can change while a replay stays at the same frame.
+	if (!forced && Frame == _last && !PlayerPtr->IsObserver) return;
 	_last = Frame;
 
 	// Observers see the elapsed time instead of credits.
