@@ -3751,11 +3751,11 @@ void TechnoClass::Laser_Zap(AbstractClass * target, int which, WeaponTypeClass c
 		source = source_coord;
 	} else {
 		source = Fire_Coord(which);
-		if (source.Y != Render_Coord().Y) {
-			Point2D p1 = TacticalMap->Coord_To_Pixel_Absolute(source);
-			Point2D p2 = TacticalMap->Coord_To_Pixel_Absolute(Render_Coord());
-			zadjust = p1.Y - p2.Y;
-		}
+	}
+	if (source.Y != Render_Coord().Y) {
+		Point2D p1 = TacticalMap->Coord_To_Pixel_Absolute(source);
+		Point2D p2 = TacticalMap->Coord_To_Pixel_Absolute(Render_Coord());
+		zadjust = p1.Y - p2.Y;
 	}
 
 	ObjectClass *optr = target->As_ObjectClass();
@@ -4040,6 +4040,11 @@ BulletClass * TechnoClass::Fire_At(AbstractClass * target, int which)
 					ParticleSystems[ATTACHED_PARTICLE_RAILGUN] = new ParticleSystemClass(weapon->AttachedParticleSystem, start, NULL, this, end);
 				}
 
+				// Fire_Coord changes sides with BurstIndex, so get it before the next shot is counted.
+				// With a voxel barrel, Fire_Coord returns the barrel of the shot before.
+				bool const is_voxel_barrel = RTTI == RTTI_BUILDING && ((BuildingClass const *)this)->Class->IsBarrelAnimAVoxel;
+				Coord const muzzle_coord = is_voxel_barrel ? turret_coord : Fire_Coord(which);
+
 				BurstIndex++;
 				Arm = Rearm_Delay(which);
 				BurstIndex %= weapon->Burst;
@@ -4064,10 +4069,9 @@ BulletClass * TechnoClass::Fire_At(AbstractClass * target, int which)
 				**	now.
 				*/
 				if (a != NULL) {
-					Coord anim_coord = Fire_Coord(which);
-					AnimClass * anim = new AnimClass(a, anim_coord);
+					AnimClass * anim = new AnimClass(a, muzzle_coord);
 					if (RTTI == RTTI_BUILDING) {
-						int zadjust = (anim_coord.Y - Render_Coord().Y) / -4;
+						int zadjust = (muzzle_coord.Y - Render_Coord().Y) / -4;
 						anim->Draw.ZAdjust = std::min(zadjust, 0);
 					}
 					if (anim != NULL && RTTI != RTTI_BUILDING) {
@@ -4085,7 +4089,7 @@ BulletClass * TechnoClass::Fire_At(AbstractClass * target, int which)
 
 				if (weapon->IsLaser) {
 					BuildingClass * building = dynamic_cast<BuildingClass *>(this);
-					Laser_Zap(target, which, weapon, COORD_NONE);
+					Laser_Zap(target, which, weapon, muzzle_coord);
 					if (building != NULL) {
 						building->BuildingStage.Set_Stage(0);
 						building->BuildingStage.Set_Rate(0);

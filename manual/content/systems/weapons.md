@@ -184,7 +184,7 @@ A cell is 256 leptons wide. The position is measured from the center of a unit. 
 
 The position turns with the turret, or with the unit if it has none. For a building without a turret, "front" is the direction of the target.
 
-If the weapon has a [`Burst`](/keys/burst/) above `1`, the second number changes sides with each shot. For a gun with two barrels, set it to half the distance between them. The muzzle flash ([`Anim`](/keys/anim/)) then usually appears at the barrel that didn't fire.
+If the weapon has a [`Burst`](/keys/burst/) above `1`, the second number changes sides with each shot. For a gun with two barrels, set it to half the distance between them.
 
 ### Barrel end
 
