@@ -4085,7 +4085,7 @@ BulletClass * TechnoClass::Fire_At(AbstractClass * target, int which)
 
 				if (weapon->IsLaser) {
 					BuildingClass * building = dynamic_cast<BuildingClass *>(this);
-					Laser_Zap(target, which, PrimaryWeapon != NULL ? PrimaryWeapon : weapon, COORD_NONE);
+					Laser_Zap(target, which, weapon, COORD_NONE);
 					if (building != NULL) {
 						building->BuildingStage.Set_Stage(0);
 						building->BuildingStage.Set_Rate(0);

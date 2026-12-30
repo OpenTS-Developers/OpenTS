@@ -10,4 +10,4 @@ when_omitted:
 
 The beam always goes to the center of the target, even through hills and buildings.
 
-If the unit has an [`Elite`](/keys/elite/) weapon, the beam uses its colors and duration at elite rank, so set them there too.
+At elite rank, a unit fires its [`Elite`](/keys/elite/) weapon instead of its primary weapon. Set the colors and the duration of the beam there too.

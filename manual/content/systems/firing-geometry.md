@@ -51,15 +51,13 @@ The beam, wave, flames or sparks start at the [end of the barrel](/systems/weapo
 The beam of a laser is only a picture: the projectile does the damage.
 
 ```ini title="rules.ini"
-[SOMEWEAPON]            ; WeaponType, set it as Primary
+[SOMEWEAPON]            ; WeaponType
 IsLaser=no              ; boolean
 LaserInnerColor=0,0,0   ; RGB color, always set it: 0,0,0 is normally invisible
 LaserDuration=10        ; integer, frames, 1 to 127, how long it is visible
 Projectile=             ; BulletType, normally with Inviso=yes
 Warhead=                ; WarheadType, required
 ```
-
-Set a laser as [`Primary`](/keys/primary/). The beam always gets its colors, duration and width from the primary weapon, even if the secondary weapon fires it.
 
 On a building, a laser can also [charge](/systems/weapons/#charging-weapons) before each shot.
 
@@ -68,7 +66,7 @@ On a building, a laser can also [charge](/systems/weapons/#charging-weapons) bef
 You can add another line on each side of the beam. At the highest [detail level](/keys/detaillevel/#scope-client-settings), the game also adds a red glow:
 
 ```ini title="rules.ini"
-[SOMEWEAPON]            ; WeaponType with IsLaser=yes, set it as Primary
+[SOMEWEAPON]            ; WeaponType with IsLaser=yes
 LaserOuterColor=0,0,0   ; RGB color, lines on both sides
 LaserOuterSpread=0,0,0  ; RGB color, how much LaserOuterColor flickers
 IsBigLaser=no           ; boolean, makes the red glow wider
