@@ -443,7 +443,8 @@ class SessionClass
 		//.....................................................................
 		int Create_Connections(void);
 		bool Am_I_Master(void);
-		int Master_Player_ID(void) const;
+		int Host_Player_ID(void) const;
+		int Timing_Master_ID(void) const;
 		void Announce_Master(void);
 		void Adopt_Master(int house, char const * name);
 		bool Is_Network_Timing_Player_Active(int id) const;

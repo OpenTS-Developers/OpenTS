@@ -830,7 +830,7 @@ static void Queue_AI_Multiplayer(void)
 		Generate_Network_Report_Event(net);
 	}
 
-	int const timing_master = Session.Master_Player_ID();
+	int const timing_master = Session.Timing_Master_ID();
 	if (Session.CommProtocol == COMM_PROTOCOL_MULTI_E_COMP && PlayerPtr != NULL && PlayerPtr->HeapID == timing_master
 		&& Frame > 0 && NetTiming::Evaluation_Is_Due(network_timing_frame)) {
 		Generate_Real_Timing_Event();
@@ -1478,7 +1478,7 @@ static void Generate_Real_Timing_Event(void)
 	}
 
 	unsigned int const frame = static_cast<unsigned int>(Frame);
-	int const master_id = Session.Master_Player_ID();
+	int const master_id = Session.Timing_Master_ID();
 	if (PlayerPtr == NULL || PlayerPtr->HeapID != master_id) {
 		return;
 	}

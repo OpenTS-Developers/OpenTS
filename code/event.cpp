@@ -1391,7 +1391,7 @@ void EventClass::Execute_GAMESPEED(void)
 
 void EventClass::Execute_RESPONSE_TIME(void)
 {
-	int const master = Session.Master_Player_ID();
+	int const master = Session.Timing_Master_ID();
 	if (!NetTiming::Timing_Authority_Is_Valid(ID, master)) {
 		Reject(RejectReason::UnauthorizedTiming, master);
 		return;
@@ -1462,7 +1462,7 @@ void EventClass::Execute_LATENCYFUDGE(void)
 void EventClass::Execute_TIMING(void)
 {
 	HouseClass * house = Houses[ID];
-	int const master = Session.Master_Player_ID();
+	int const master = Session.Timing_Master_ID();
 	if (!NetTiming::Timing_Authority_Is_Valid(ID, master)) {
 		Reject(RejectReason::UnauthorizedTiming, master);
 		return;

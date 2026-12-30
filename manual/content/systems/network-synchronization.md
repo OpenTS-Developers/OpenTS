@@ -9,7 +9,7 @@ Every computer in a multiplayer match calculates the whole match itself. The com
 
 This page is for work on the engine and on programs that analyze its network traffic. How a packet is sent and repeated is on [Network transport timing](/systems/network-transport-timing/), and the checks for received packets are on [Network packet validation](/systems/network-packet-validation/). What the players see is on [Connection problems](/systems/reconnect-dialog/).
 
-Most of the code is in `code/queue.cpp` (frames, waiting, checksums), `code/nettiming.cpp` (timing rules), `code/session.cpp` (master, removal of players), and `code/event.h`, `code/_event.cpp` and `code/event.cpp` (commands).
+Most of the code is in `code/queue.cpp` (frames, waiting, checksums), `code/nettiming.cpp` (timing rules), `code/session.cpp` (master, host, removal of players), and `code/event.h`, `code/_event.cpp` and `code/event.cpp` (commands).
 
 ## Commands and frames
 
@@ -235,18 +235,15 @@ The quality in the table of [steps](/systems/network-synchronization/#steps) is 
 
 ## The master
 
-One player is the master. This player's computer chooses the timing, and the player decides for everyone after a desync and about loading a multiplayer save. Observers and defeated players who are still connected can be the master too.
-
-| Moment | Who becomes the master |
-| --- | --- |
-| Start of a match | Normally the human player with the lowest house number |
-| Load of a multiplayer save in a match started by a client | The player who has [announced themselves as host](/formats/spawn-ini/#the-host), if still in the match, otherwise the human player with the lowest house number |
-| Load in a LAN game | The human player with the lowest house number |
-| The master is removed | The human player with the lowest house number of those who are left |
-
-The host of a match started by a client announces itself only after the computers have created their connections, which is when they set the master. So the announcement normally has no effect before a load. But a computer that creates its connections later than the host can receive the announcement first, and then has the host as its master. The computers then don't agree on the master, so they can apply different timings or none. To avoid this, a client should give the host the lowest house number. Then both rules choose the same player. In `spawn.ini`, this is the human player with the lowest `Color`, and in a [launch request](/formats/launch-request/) the first human in the list of players.
+One player is the master. This player's computer chooses the timing. At the start of a match and after a load, this is the human player with the lowest house number. When the master is removed, it is the one with the lowest number of those who are left. Observers and defeated players who are still connected can be the master too.
 
 A lost connection to the master doesn't change who it is. The computers only change it on the frame on which they [remove the player](/systems/network-synchronization/#removing-a-player), so that all of them do it together. The new master keeps the current target and starts all counts again. It doesn't evaluate any reports until the first multiple of 256 that is at least 256 frames later, so it doesn't choose another timing in this time. A change that has already begun is still finished.
+
+## The host
+
+The host decides for everyone after a desync and about loading a multiplayer save. This doesn't have to be the master. In a match started by a client, it is the player who has [announced themselves as host](/formats/spawn-ini/#the-host). If nobody has, or this player has left, and in LAN games, it is the human player with the lowest house number. Observers count too.
+
+A computer only looks at the players to whom it still has a connection, and at its own player. So the next host can decide as soon as the connection to the old one is closed, even while the match is stopped. If the computers notice this at different times, they have different hosts for a moment, and refuse a decision from a player who isn't their own host.
 
 ## Removing a player
 

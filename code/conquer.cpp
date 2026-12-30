@@ -550,7 +550,7 @@ static NetGlobal::ValidationContext Global_Validation_Context(NodeNameType const
 		context.SenderPlayerColor = sender->Player.Color;
 		context.ColorCount = Session.Color_Count();
 	}
-	context.MasterPlayerID = Session.Master_Player_ID();
+	context.MasterPlayerID = Session.Host_Player_ID();
 	return(context);
 }
 

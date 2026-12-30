@@ -406,7 +406,7 @@ int SessionClass::Create_Connections(void)
  *=========================================================================*/
 bool SessionClass::Am_I_Master(void)
 {
-	return(PlayerPtr != NULL && PlayerPtr->HeapID == Master_Player_ID());
+	return(PlayerPtr != NULL && PlayerPtr->HeapID == Host_Player_ID());
 
 }	// end of Am_I_Master
 
@@ -434,29 +434,11 @@ int SessionClass::Pending_Game_Speed(void) const
 
 
 /// <summary>
-/// The ID of the player's house, or -1 if there is none. Another player can become the master
-/// during the game.
+/// The house of the player who decides after an out-of-sync error and can load saved games, or -1 if
+/// there is none. Until every computer has noticed that somebody left, the result can differ.
 /// </summary>
-int SessionClass::Master_Player_ID(void) const
+int SessionClass::Host_Player_ID(void) const
 {
-	if (CommProtocol == COMM_PROTOCOL_MULTI_E_COMP && NetworkTimingPolicyOwner >= 0) {
-		for (int index = 0; index < Houses.Count(); index++) {
-			HouseClass const * house = Houses[index];
-			if (house != NULL && house->HeapID == NetworkTimingPolicyOwner && house->IsHuman
-				&& Is_Network_Timing_Player_Active(house->HeapID)) {
-				return(house->HeapID);
-			}
-		}
-
-		for (int index = 0; index < Houses.Count(); index++) {
-			HouseClass const * house = Houses[index];
-			if (house != NULL && house->IsHuman && Is_Network_Timing_Player_Active(house->HeapID)) {
-				return(house->HeapID);
-			}
-		}
-		return(-1);
-	}
-
 	int lowest = -1;
 	for (int index = 0; index < Players.Count(); index++) {
 		if (Players[index] == NULL) {
@@ -471,6 +453,24 @@ int SessionClass::Master_Player_ID(void) const
 		}
 	}
 	return(lowest);
+}
+
+
+/// <summary>
+/// The house of the player who controls the network timing, or -1 if there is none. This doesn't
+/// have to be the host.
+/// </summary>
+int SessionClass::Timing_Master_ID(void) const
+{
+	// The computers learn at different times who the host is, but they all have to choose the same
+	// player here. Players only become inactive through events.
+	for (int index = 0; index < Houses.Count(); index++) {
+		HouseClass const * house = Houses[index];
+		if (house != NULL && house->IsHuman && Is_Network_Timing_Player_Active(house->HeapID)) {
+			return(house->HeapID);
+		}
+	}
+	return(-1);
 }
 
 
@@ -529,7 +529,7 @@ void SessionClass::Reset_Network_Timing(unsigned int frame)
 			NetworkTimingReports.Set_Player_Active(id, true, frame);
 		}
 	}
-	Prepare_Network_Timing_Master(Master_Player_ID(), frame);
+	Prepare_Network_Timing_Master(Timing_Master_ID(), frame);
 }
 
 
@@ -558,7 +558,7 @@ void SessionClass::Remove_Network_Timing_Player(int id, unsigned int frame)
 {
 	if (Is_Network_Timing_Player_Active(id)) {
 		NetworkTimingReports.Set_Player_Active(id, false, frame);
-		Prepare_Network_Timing_Master(Master_Player_ID(), frame);
+		Prepare_Network_Timing_Master(Timing_Master_ID(), frame);
 	}
 }
 

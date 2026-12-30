@@ -212,7 +212,7 @@ Chat, loading progress, votes and similar messages use the [global channel](/sys
 | --- | --- |
 | Anybody | `NET_QUERY_GAME`, `NET_QUERY_PLAYER` |
 | Only players in the match | `NET_SIGN_OFF`, `NET_MESSAGE`, `NET_PROGRESS_REPORT`, `NET_READY_TO_GO`, `NET_PROPOSE_KICK`, `NET_MOVIE_SKIP`, `NET_HOST_ANNOUNCE`, `NET_DESYNC_HEARTBEAT` |
-| Only the [master](/systems/network-synchronization/#the-master) | `NET_DESYNC_CONTINUE`, `NET_LOAD_GAME` |
+| Only the [host](/systems/network-synchronization/#the-host) | `NET_DESYNC_CONTINUE`, `NET_LOAD_GAME` |
 
 All others are refused as `invalid command`. `NET_READY_TO_GO` is accepted, but does nothing during a match.
 
@@ -232,7 +232,7 @@ The game finds the sender by the address. First it looks for players with the sa
 | `self kick proposal` | `NET_PROPOSE_KICK` | The vote is against the sender |
 | `duplicate kick proposal` | `NET_PROPOSE_KICK` | The sender has already voted against this player |
 | `kick proposal queue full` | `NET_PROPOSE_KICK` | 64 votes are waiting |
-| `sender is not the master` | `NET_DESYNC_CONTINUE`, `NET_LOAD_GAME` | Another player is the master |
+| `sender is not the master` | `NET_DESYNC_CONTINUE`, `NET_LOAD_GAME` | Another player is the host |
 | `invalid saved game slot` | `NET_LOAD_GAME` | The number isn't 0 to 999 |
 
 Some accepted messages are still ignored:

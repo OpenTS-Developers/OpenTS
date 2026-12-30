@@ -398,7 +398,7 @@ Every computer uses its own values. The one with the shortest timeout removes a 
 
 Set `Host=yes` in `[Settings]` of only one file. The default is `no`, and a match also works without a host.
 
-At the start, the first human player in color order, even an observer, normally controls the network timing and decides what happens when the match goes out of sync. In rare cases, some computers use the host instead, and then they don't agree on the timing. To avoid this, give the host the lowest `Color`. If this player leaves, the first remaining one in color order takes over. After a saved game is loaded during the match, the host does this, if they are still playing.
+The host can load saved games during the match and decides what happens when it goes [out of sync](/systems/reconnect-dialog/#out-of-sync-games). Without a host, or if the host leaves, the first remaining human player in color order does this, even an observer.
 
 ## Campaign missions
 
