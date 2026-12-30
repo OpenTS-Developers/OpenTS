@@ -14,6 +14,6 @@ With a positive limit, everything that the player owns counts, including capture
 
 With a negative limit, only what the player has built counts.
 
-With a positive limit on a wall, an upgrade or something with [`Insignificant=yes`](/keys/insignificant/#scope-aircrafttype), players can still build any number of them.
+With a positive limit on a wall, an upgrade or something with [`Insignificant=yes`](/keys/insignificant/#scope-aircrafttype), players can still build any number of them. With [`DontScore=yes`](/keys/dontscore/), neither positive nor negative limits count the unit or building. If a vehicle with `DeploysInto` deploys into a building with `DontScore=yes`, that building isn't counted either.
 
 The AI ignores the limit when it builds. But outside of missions, its AI triggers don't create a team with a unit that has reached its limit.

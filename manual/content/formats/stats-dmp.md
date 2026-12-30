@@ -245,5 +245,6 @@ The first number is for the first type in the list, such as `[InfantryTypes]`, t
 
 - In the first row, a unit or building is counted as soon as its production starts, even if it is canceled later. After it is captured, it is counted for the new owner too.
 - Types with [`Insignificant=yes`](/keys/insignificant/) aren't counted in the first row. Destroyed buildings with this setting aren't counted either, but destroyed units are.
+- Types with [`DontScore=yes`](/keys/dontscore/) aren't counted in the first, third or fourth row (`INB?`, `UNB?`, `PLB?`, `BLB?`, `INK?`, `UNK?`, `PLK?`, `BLK?` and `BLC?`), but are still counted in the second row (`INL?`, `UNL?`, `PLL?` and `BLL?`).
 
 The numbers in `CRA?` are in this order: `Money`, `Unit`, `HealBase`, `Cloak`, `Explosion`, `Napalm`, `Squad`, `Darkness`, `Reveal`, `Armor`, `Speed`, `Firepower`, `ICBM`, `Invulnerability`, `Veteran`, `IonStorm`, `Gas`, `Tiberium`, `Pod`. The number is normally for the type of the crate, even if the player got something else: `Squad` gives money, and `Unit` can too. `Unit` counts as `Money` if the player already has more than 50 vehicles. `Squad` counts as `Money` if the player already has more than 100 infantry.

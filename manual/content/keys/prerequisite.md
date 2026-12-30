@@ -7,7 +7,7 @@ when_omitted:
   value: ""
 ---
 
-A building counts from the moment it is placed, and also while it is switched off. Captured buildings count too.
+A building counts from the moment it is placed, and also while it is switched off. Captured buildings count too. Buildings with [`DontScore=yes`](/keys/dontscore/) don't count.
 
 A misspelled name, or one with a space after the comma, is ignored.
 

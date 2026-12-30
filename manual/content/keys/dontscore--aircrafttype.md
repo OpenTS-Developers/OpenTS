@@ -1,13 +1,22 @@
 ---
 key: DontScore
 scope: aircrafttype
-label: Scoring exemption
-see_also: ["system:capture", "system:multiplayer-score-screen", "system:veterancy"]
+label: Units and buildings
+summary: Keeps this unit or building out of kill counts, points, experience and most house totals.
+section: leaving-a-match#score-screen
+see_also: ["Insignificant"]
 when_omitted:
   kind: value
   value: "no"
 ---
 
-`DontScore=yes` keeps an object out of its house's object totals and both [`BuildLimit`](/keys/buildlimit/) tallies. It applies to buildings, vehicles, aircraft and infantry. When the object is destroyed, it gives no score, kill count, destruction statistic, or veterancy to its attacker. It still counts as a loss for its owner and still runs the usual destruction handling.
+When a unit or building with `DontScore=yes` is destroyed, it still counts as a loss for its owner (unless it is a building that also has [`Insignificant=yes`](/keys/insignificant/#scope-aircrafttype)), and destruction triggers still fire. Capturing it still gives its cost in points to the new owner, but no kill count.
 
-Capturing the object still gives the new owner score equal to the object's cost, but it does not add a kill to that house's count. The object remains outside both houses' object totals after the capture.
+`DontScore=yes` also leaves it out of most house totals:
+
+- It doesn't keep its owner in the match, and isn't counted by trigger events that check what a house has, such as [Destroyed, All...](/mapping/events/tevent-all-destroyed/) and [Building exists...](/mapping/events/tevent-building-exists/).
+- It isn't counted by [AI trigger conditions](/mapping/ai-triggers/#conditions) or by either positive or negative [`BuildLimit`](/keys/buildlimit/) values.
+- A building with `DontScore=yes` doesn't satisfy [`Prerequisite`](/keys/prerequisite/) or [`AuxBuilding`](/keys/auxbuilding/).
+- If a player only has buildings with `DontScore=yes`, they can't use Sell Mode, Repair Mode or Power Mode.
+
+Don't set it on refineries, landing pads, service depots or Construction Yards. Harvesters and aircraft don't find them automatically then, and neither do vehicles on the `Repair` mission.
