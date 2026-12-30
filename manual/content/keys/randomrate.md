@@ -9,4 +9,4 @@ when_omitted:
   note: The animation uses its `Rate`.
 ---
 
-If you enter the lower rate first, all animations play at the higher one. Both have to be from `1` to `900`.
+Both have to be from `1` to `900`, in any order.

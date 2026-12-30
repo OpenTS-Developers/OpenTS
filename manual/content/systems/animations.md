@@ -131,11 +131,11 @@ Frames before `LoopStart` only play once, at the beginning. Frames after the loo
 ```ini title="art.ini"
 [SOMEANIM]              ; AnimType
 Rate=900                ; integer, 1 to 900, frames per 900 game frames
-RandomRate=             ; two integers, 1 to 900, higher one first, not Rate
+RandomRate=             ; two integers, 1 to 900, in any order, not Rate
 Normalized=no           ; boolean, depends less on the game speed
 ```
 
-With `RandomRate=450,180`, each animation gets a random speed between these two rates, so that several pieces of debris don't all look the same.
+With `RandomRate=180,450`, each animation gets a random speed between these two rates, so that several pieces of debris don't all look the same.
 
 At a faster game speed, animations play faster too. With `Normalized=yes`, the difference is usually smaller.
 

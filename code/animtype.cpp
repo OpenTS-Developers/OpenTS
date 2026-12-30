@@ -383,8 +383,9 @@ bool AnimTypeClass::Read_INI(CCINIClass const & ini)
 		if (RandomRateMax < 0) {
 			RandomRateMax = 0;
 		}
+		// The higher rate gives the shorter delay.
 		if (RandomRateMin > RandomRateMax) {
-			RandomRateMin = RandomRateMax;
+			std::swap(RandomRateMin, RandomRateMax);
 		}
 
 		return(true);
