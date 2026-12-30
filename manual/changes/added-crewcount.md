@@ -1,13 +1,16 @@
 ---
-title: Set custom crew counts
+title: Allow vehicles and aircraft to have more than one crew member
 category: feature
 release: 0.3.0
 targets:
 - type: key
   id: CrewCount
   effect: added
+- type: system
+  id: destruction-and-debris
+  effect: changed
 credit:
 - JoyfulShush
 ---
 
-Vehicle and aircraft types can set `CrewCount` to choose how many crew infantry they generate when the `CrewEscape` roll succeeds. The default remains one crew member; zero or negative values produce none.
+[`CrewCount`](/keys/crewcount/) sets how many infantry units get out of a destroyed vehicle or aircraft if its [crew](/systems/destruction-and-debris/#vehicle-and-aircraft-crews) survives. Before, it was always one.

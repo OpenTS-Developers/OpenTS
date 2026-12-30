@@ -171,7 +171,7 @@ Players can't send a thief to a deployed vehicle or a train ([`IsTrain=yes`](/ke
 
 The vehicle keeps its health and rank. Passengers inside don't change sides, even when the new owner unloads them.
 
-When a stolen vehicle is destroyed, the thief normally gets out again and belongs to whoever owned the vehicle last. A stolen aircraft doesn't release its thief.
+When a stolen vehicle is destroyed, the thief normally gets out again, but not if a [passenger](/systems/transports/#losing-a-transport) does. The thief then belongs to whoever owned the vehicle last. The thief only gets out of a stolen aircraft if it is destroyed on the ground, but not on a landing pad.
 
 A thief of the AI looks for vehicles by itself on `Hunt`. On `Area Guard`, it only does so if it has a [`GuardRange`](/keys/guardrange/) and no weapon. With a weapon, it shoots at vehicles in range instead.
 

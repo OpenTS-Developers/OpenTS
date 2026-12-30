@@ -1,13 +1,23 @@
 ---
-title: Let ground aircraft release survivors
+title: Passengers and crews can get out of aircraft that are destroyed on the ground
 category: feature
 release: 0.3.0
 targets:
+- type: key
+  id: Crewed
+  effect: changed
 - type: system
   id: destruction-and-debris
+  effect: changed
+- type: system
+  id: transports
   effect: changed
 credit:
 - JoyfulShush
 ---
 
-A stationary aircraft on the ground can now release passengers when it is destroyed. When no passenger escapes, it can make its crew-escape roll and release the number of crew set by `CrewCount`; an aircraft that crashes in the air still loses its passengers in the crash.
+Everyone aboard used to die. Now [passengers](/systems/transports/#losing-a-transport) get out as they do from a vehicle. If there are none, the [crew](/systems/destruction-and-debris/#vehicle-and-aircraft-crews) of an aircraft with [`Crewed=yes`](/keys/crewed/) can get out, or the [thief](/systems/capture/#vehicle-thieves) who stole it. In the air, everyone still dies.
+
+`Crewed` had no effect on aircraft before. If an aircraft shouldn't have a crew, set it to `no`.
+
+Passengers that die in an aircraft on the ground now give [experience](/systems/veterancy/#kills) to the attacker.
