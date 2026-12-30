@@ -200,12 +200,7 @@ void Ingame_Menu_Dialog(void)
 						AutosaveClass::KindType kind = Session.Type == GAME_NORMAL ? AutosaveClass::KindType::Campaign : AutosaveClass::KindType::Skirmish;
 						if (LoadOptionsClass().Load_File(Quick_Save_File_Name(kind).c_str())) {
 							Keyboard->Clear();
-							IgnoreInput = Scen->IsInputLocked;
-							if (!MouseCursor->Is_Hidden() && Scen->IsInputLocked) {
-								Hide_Mouse();
-							} else if (MouseCursor->Is_Hidden() && !Scen->IsInputLocked) {
-								Show_Mouse();
-							}
+							Restore_Scenario_Input_Lock();
 							Map.Flag_To_Redraw(GS_REDRAW_ALL);
 							SpecialDialog = SDLG_NONE;
 						} else {

@@ -494,6 +494,7 @@ bool Restate_Mission(char const * name, int button1, int button2);
 
 void Lock_Scenario_Input(void);
 void Unlock_Scenario_Input(void);
+void Restore_Scenario_Input_Lock(void);
 
 void Pause_Scenario(void);
 void Resume_Scenario(void);

@@ -72,15 +72,10 @@ void Game_Options_Dialog(void)
 		Restate_Mission(Scen);
 	}
 
-	IgnoreInput = Scen->IsInputLocked;
-
 	if (choice == UI_GAME_OPTIONS_LOAD) {
-		// Match the mouse pointer to the game that was loaded.
-		if (MouseCursor->Is_Hidden() == false && Scen->IsInputLocked == 1) {
-			Hide_Mouse();
-		} else if (MouseCursor->Is_Hidden() == true && Scen->IsInputLocked == 0) {
-			Show_Mouse();
-		}
+		Restore_Scenario_Input_Lock();
+	} else {
+		IgnoreInput = Scen->IsInputLocked;
 	}
 
 	Map.Flag_To_Redraw(GS_REDRAW_ALL);

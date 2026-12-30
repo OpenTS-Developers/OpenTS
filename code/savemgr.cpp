@@ -502,6 +502,7 @@ bool SaveManagerClass::Perform_Multiplayer_Load(char const * file_name)
 	Launcher.Announce_Master();
 
 	Reset_Multiplayer_Save_State();
+	Restore_Scenario_Input_Lock();
 	Map.Flag_To_Redraw(GS_REDRAW_ALL);
 	return(true);
 }

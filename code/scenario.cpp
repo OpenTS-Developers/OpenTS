@@ -521,6 +521,20 @@ void Unlock_Scenario_Input(void)
 
 
 /// <summary>
+/// Call this after loading a saved game.
+/// </summary>
+void Restore_Scenario_Input_Lock(void)
+{
+	IgnoreInput = Scen->IsInputLocked;
+	if (!MouseCursor->Is_Hidden() && Scen->IsInputLocked) {
+		Hide_Mouse();
+	} else if (MouseCursor->Is_Hidden() && !Scen->IsInputLocked) {
+		Show_Mouse();
+	}
+}
+
+
+/// <summary>
 /// Returns false if the other players didn't load in time. They have been dropped then.
 /// </summary>
 bool Wait_For_Players_To_Load(void)
