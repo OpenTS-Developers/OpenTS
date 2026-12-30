@@ -1199,7 +1199,7 @@ void InfantryClass::Assign_Target(AbstractClass * target)
 		if (IsProne) {
 			Do_Action(DO_PRONE);
 		} else {
-			Do_Action(DO_STAND_READY);
+			Do_Action(Stand_Action());
 		}
 	}
 
@@ -1409,7 +1409,7 @@ void InfantryClass::AI(void)
 	*/
 	if (IsFiring && Fetch_Rate() == 0) {
 		IsFiring = false;
-		Do_Action(DO_STAND_READY);
+		Do_Action(Stand_Action());
 	}
 
 	/*
@@ -2293,7 +2293,7 @@ bool InfantryClass::Stop_Driver(void)
 	if (IsProne) {
 		Do_Action(DO_PRONE);
 	} else {
-		Do_Action(DO_STAND_READY);
+		Do_Action(Stand_Action());
 	}
 
 	if (Can_Enter_Cell(&Map[(Coord const &)PositionCoord], PrimaryFacing.Current().As_Dir8(), Get_Cell_Height()) == MOVE_OK) {
@@ -3452,7 +3452,7 @@ void InfantryClass::Firing_AI(void)
 					/*
 					**	Start firing animation.
 					*/
-					if (Is_JumpJet()) {
+					if (Is_JumpJet() && In_Air()) {
 						Do_Action(DO_FIREFLY);
 					} else {
 						if (IsProne) {
@@ -3497,7 +3497,7 @@ void InfantryClass::Firing_AI(void)
 				if (IsProne) {
 					Do_Action(DO_PRONE);
 				} else {
-					Do_Action(DO_STAND_READY);
+					Do_Action(Stand_Action());
 				}
 			}
 
@@ -3551,7 +3551,7 @@ void InfantryClass::Doing_AI(void)
 						if (IsProne) {
 							Do_Action(DO_PRONE, true);
 						} else {
-							Do_Action(DO_STAND_READY, true);
+							Do_Action(Stand_Action(), true);
 						}
 					}
 				}
@@ -3645,7 +3645,7 @@ void InfantryClass::Movement_AI(void)
 		}
 	} else {
 		if (Doing == DO_WALK || Doing == DO_FLY || Doing == DO_HOVER) {
-			Do_Action(DO_STAND_READY);
+			Do_Action(Stand_Action());
 		}
 		if (Doing == DO_CRAWL) {
 			Do_Action(DO_PRONE);
@@ -4041,6 +4041,12 @@ bool InfantryClass::JumpJet_To_Walk(void)
 void InfantryClass::Berzerk(void)
 {
 	IsBerzerk = true;
+}
+
+
+DoType InfantryClass::Stand_Action(void) const
+{
+	return((Is_JumpJet() && In_Air()) ? DO_HOVER : DO_STAND_READY);
 }
 
 

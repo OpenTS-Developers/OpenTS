@@ -243,6 +243,7 @@ class InfantryClass : public FootClass
 
 	private:
 		InfantryTypeClass const * Disguise_Type(void) const;
+		DoType Stand_Action(void) const;
 
 		static DoStruct const MasterDoControls[DO_COUNT];
 
