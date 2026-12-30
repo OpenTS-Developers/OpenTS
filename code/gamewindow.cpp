@@ -25,6 +25,7 @@
 #include "misc.h"
 #include "movies.h"
 #include "queue.h"
+#include "scenario.h"
 #include "sdl/sdlwindow.h"
 #include "session.h"
 #include "ui/rml/rmltexture.h"
@@ -102,7 +103,7 @@ static void On_Right_Mouse_Up(void)
 
 static void On_Mouse_Wheel(int delta)
 {
-	if (_HandlingMouseWheel) {
+	if (_HandlingMouseWheel || (Scen != NULL && Scen->IsInputLocked)) {
 		return;
 	}
 

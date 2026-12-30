@@ -485,7 +485,10 @@ void Keyboard_Process(KeyNumType & input)
 
 	if (cmd != NULL) {
 
-		cmd->Execute();
+		// While a trigger has locked the input, only the options menu can be opened.
+		if (!Scen->IsInputLocked || strcmp(cmd->Get_Unique_Name(), "Options") == 0) {
+			cmd->Execute();
+		}
 
 	} else {
 
@@ -624,7 +627,7 @@ void Message_Input(KeyNumType &input)
 	**	'to' portion.  At the other end, the buffer allocated to display the
 	**	message must be MAX_MESSAGE_LENGTH plus the size of "From: xxx (house)".
 	*/
-	if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH && input >= KN_F1 && input < (KN_F1 + Session.MaxPlayers) && !Session.Messages.Is_Edit()) {
+	if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH && input >= KN_F1 && input < (KN_F1 + Session.MaxPlayers) && !Session.Messages.Is_Edit() && !Scen->IsInputLocked) {
 		if (Session.Is_Network_Game()) {
 			/*
 			**	For a network game:
