@@ -12,6 +12,7 @@
  ******************************************************************************/
 
 #pragma once
+#include <climits>
 
 /**********************************************************************
 **	These are special indices into the Waypoint array; slots 0-25 are
@@ -22,5 +23,5 @@ enum WaypointType {
 	WAYPT_REINF,					// cell where reinforcements arrive
 	WAYPT_SPECIAL,					// Used by special airdrop reinforcements.
 
-	WAYPT_COUNT
+	WAYPT_COUNT = SHRT_MAX
 };

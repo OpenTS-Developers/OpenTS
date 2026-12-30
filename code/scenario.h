@@ -48,9 +48,9 @@
 #include "theater.hh"
 #include "theme.hh"
 #include "vq.hh"
-#include "waypoint.hh"
 
 #include <cstdlib>
+#include <span>
 #include <vector>
 
 #define SCEN_LOCAL_COUNT 50
@@ -129,6 +129,7 @@ class ScenarioClass {
 		void Set_Waypoint(WAYPOINT waypoint, Cell cell);
 		void Clear_Waypoint(WAYPOINT waypoint);
 		void Clear_All_Waypoints(void);
+		Cell Get_Random_Waypoint_Cell(void) const;
 
 	public:
 
@@ -167,15 +168,25 @@ class ScenarioClass {
 		mutable TTimerClass<SystemTimerClass> ElapsedTimer;
 
 	private:
-		/*
-		**	This is an array of waypoints; each waypoint corresponds to a letter of
-		**	the alphabet, and points to a cell number.  -1 means unassigned.
-		**	The CellClass has a bit that tells if that cell has a waypoint attached to
-		**	it; the only way to find which waypoint it is, is to scan this array.  This
-		**	shouldn't be needed often; usually, you know the waypoint & you want the CELL.
-		*/
-		Cell Waypoint[WAYPT_COUNT];
+		// A waypoint that is on the map.
+		struct MapWaypoint
+		{
+			WAYPOINT Number {};
+			Cell Position {};
+
+			template<typename S>
+			void Serialize(S & stream)
+			{
+				stream.Serialize(Number);
+				stream.Serialize(Position);
+			}
+		};
+
+		// Sorted by Number.
+		std::vector<MapWaypoint> Waypoint;
+
 	public:
+		std::span<MapWaypoint const> Get_Waypoints(void) const { return(Waypoint); }
 
 		/*
 		**	This holds the system wide mission countdown timer. Time based missions

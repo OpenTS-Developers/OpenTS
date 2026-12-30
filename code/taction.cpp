@@ -38,7 +38,6 @@
 #include "_tactica.h"
 #include "_weapon.h"
 #include "anim.h"
-#include "savemgr.h"
 #include "blight.h"
 #include "building.h"
 #include "builtype.h"
@@ -61,6 +60,7 @@
 #include "reinf.h"
 #include "revent.h"
 #include "rules.h"
+#include "savemgr.h"
 #include "savestream.h"
 #include "scenario.h"
 #include "scheme.h"
@@ -1274,20 +1274,12 @@ bool TActionClass::TAction_PLAY_SOUND(HouseClass * , ObjectClass * , TriggerClas
 
 bool TActionClass::TAction_PLAY_SOUND_RANDOM(HouseClass * , ObjectClass * , TriggerClass * , Cell const & )
 {
-	// Only the first 100 waypoints of the map can be chosen.
-	Cell list[100];
-	int count = 0;
+	Cell cell = Scen->Get_Random_Waypoint_Cell();
 
-	for (int index = 0; index < WAYPT_COUNT; index++) {
-		if (Scen->Is_Valid_Waypoint(index)) {
-			list[count++] = Scen->Get_Waypoint_Cell(index);
-			if (count == ARRAY_SIZE(list)) break;
-		}
+	if (cell != CELL_NONE) {
+		Sound_Effect(Data.Sound, Coord(cell));
 	}
 
-	if (count > 0) {
-		Sound_Effect(Data.Sound, Coord(list[Random_Pick(0, count-1)]));
-	}
 	return(true);
 }
 

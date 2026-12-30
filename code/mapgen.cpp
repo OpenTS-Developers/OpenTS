@@ -53,6 +53,7 @@
 #include "tagtype.h"
 #include "terrain.h"
 #include "terrtype.h"
+#include "waypoint.hh"
 #include "tiberium.h"
 #include "trigtype.h"
 #include "ui/screens/mapgen/uimapgen.h"

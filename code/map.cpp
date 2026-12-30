@@ -665,10 +665,8 @@ void MapClass::Set_Map_Dimensions(Rect const & rect, bool reset_cells, int cell_
 			cptr = Iterate();
 		}
 
-		for (i = 0; i < WAYPT_COUNT; i++) {
-			if (Scen->Is_Valid_Waypoint(i)) {
-				Scen->Set_Waypoint(i, Scen->Get_Waypoint_Cell(i) + cell);
-			}
+		for (auto const & waypoint : Scen->Get_Waypoints()) {
+			Scen->Set_Waypoint(waypoint.Number, waypoint.Position + cell);
 		}
 
 		for (i = 0; i < Tubes.Count(); i++) {
