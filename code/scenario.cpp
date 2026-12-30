@@ -3880,6 +3880,7 @@ void ScenarioClass::Compute_CRC(CRCEngine & crc, std::vector<StateHash::Checkpoi
 	checkpoint("unique ID and generator");
 	for (int i = 0; i < MapWaypoints.size(); i++) {
 		auto waypoint = MapWaypoints[i];
+		crc(waypoint.Number);
 		crc(waypoint.Position.X);
 		crc(waypoint.Position.Y);
 	}
