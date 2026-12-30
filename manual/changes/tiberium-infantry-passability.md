@@ -1,5 +1,5 @@
 ---
-title: Use terrain data for Tiberium infantry passability
+title: Infantry can walk on the large Tiberium crystals if their land type allows it
 category: fix
 release: 0.1.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero, AlexB]
 ---
 
-Infantry passability over Tiberium now comes from the cell's land type and its `Foot` movement figure for every overlay image family. The former hard-coded refusal of the fourth Tiberium overlay range no longer overrides that terrain data.
+Whether infantry can walk on Tiberium now depends only on the `Foot` percentage of the cell's [land type](/systems/terrain/). Before, the overlays `BTIB01` to `BTIB12` were always impassable for infantry.

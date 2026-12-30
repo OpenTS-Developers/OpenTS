@@ -26,24 +26,6 @@
  *                                                                                             *
  *                  Last Update : February 28, 1997 [GH]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Matrix3D::Set_Rotation -- Sets the rotation part of the matrix                            *
- *   Matrix3D::Set_Rotation -- Sets the rotation part of the matrix                            *
- *   Matrix3D::Set -- Init a matrix3D from a matrix3 and a position                            *
- *   Matrix3D::Set -- Init a matrix3D from a quaternion and a position                         *
- *   Matrix3D::Get_X_Rotation -- approximates the rotation about the X axis                    *
- *   Matrix3D::Get_Y_Rotation -- approximates the rotation about the Y axis                    *
- *   Matrix3D::Get_Z_Rotation -- approximates the rotation about the Z axis                    *
- *   Matrix3D::Multiply -- matrix multiplication without temporaries.                          *
- *   Matrix3D::Inverse_Rotate_Vector -- rotates a vector by the inverse of the 3x3 sub-matrix  *
- *   Matrix3D::Transform_Min_Max_AABox -- compute transformed axis-aligned box                 *
- *   Matrix3D::Transform_Center_Extent_AABox -- compute transformed axis-aligned box           *
- *   Matrix3D::Get_Inverse -- calculate the inverse of this matrix                             *
- *   Matrix3D::Get_Orthogonal_Inverse -- Returns the inverse of the matrix                     *
- *   Matrix3D::Re_Orthogonalize -- makes this matrix orthogonal.                               *
- *   Matrix3D::Is_Orthogonal -- checks whether this matrix is orthogonal                       *
- *   Lerp - linearly interpolate matrices (orientation is slerped)                             *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -76,11 +58,6 @@ Matrix3D::Matrix3D(float m[12])
 
 
 
-/// <summary>
-/// Constructs a matrix from its twelve elements.
-/// The elements are given a row at a time, with the fourth element of each row carrying that
-/// row's translation term.
-/// </summary>
 Matrix3D::Matrix3D
 (
 	float m11,float m12,float m13,float m14,
@@ -94,16 +71,6 @@ Matrix3D::Matrix3D
 }
 
 
-/// <summary>
-/// Constructs a matrix from a set of axes and a position.
-/// The three vectors become the transform's axes and the fourth its origin. They are taken
-/// as given, so a caller handing over axes that are not unit length or not perpendicular
-/// will get a matrix that scales or shears.
-/// </summary>
-/// <param name="x">The X axis of the transform.</param>
-/// <param name="y">The Y axis of the transform.</param>
-/// <param name="z">The Z axis of the transform.</param>
-/// <param name="pos">The position of the transform's origin.</param>
 Matrix3D::Matrix3D
 (
 	const Vector3	&x,		// x-axis unit vector
@@ -130,12 +97,9 @@ Matrix3D::Matrix3D
 
 
 /// <summary>
-/// Constructs a tilt about an axis lying in the XY plane.
-/// The Z angle picks which horizontal axis to tilt about and the X angle says how far, so
-/// this is the constructor to use for pitching something that already has a heading.
+/// Tilts by xrot around a horizontal axis that points in the direction zrot. Both angles are in
+/// radians.
 /// </summary>
-/// <param name="zrot">The heading of the tilt axis, in radians.</param>
-/// <param name="xrot">The angle to tilt by, in radians.</param>
 Matrix3D::Matrix3D(float zrot, float xrot)
 {
 	float(&m)[3][4] = (float(&)[3][4])*this;
@@ -161,11 +125,6 @@ Matrix3D::Matrix3D(float zrot, float xrot)
 }
 
 
-/// <summary>
-/// Constructs a rotation about an arbitrary axis.
-/// </summary>
-/// <param name="axis">The unit vector to rotate about.</param>
-/// <param name="angle">The angle to rotate by, in radians.</param>
 Matrix3D::Matrix3D(const Vector3 & axis, float angle)
 {
 	Set(axis, angle);
@@ -362,12 +321,6 @@ void Matrix3D::Scale(float x, float y, float z)
 }
 
 
-/// <summary>
-/// Scales the matrix along its X axis only.
-/// </summary>
-/// <param name="scale">The factor to scale the X axis by.</param>
-/// <remarks>A scaled matrix is no longer orthogonal, so Orthogonal_Inverse will not invert
-/// it.</remarks>
 void Matrix3D::Scale_X(float scale)
 {
 	Row[0].X *= scale;
@@ -376,12 +329,6 @@ void Matrix3D::Scale_X(float scale)
 }
 
 
-/// <summary>
-/// Scales the matrix along its Y axis only.
-/// </summary>
-/// <param name="scale">The factor to scale the Y axis by.</param>
-/// <remarks>A scaled matrix is no longer orthogonal, so Orthogonal_Inverse will not invert
-/// it.</remarks>
 void Matrix3D::Scale_Y(float scale)
 {
 	Row[0].Y *= scale;
@@ -390,12 +337,6 @@ void Matrix3D::Scale_Y(float scale)
 }
 
 
-/// <summary>
-/// Scales the matrix along its Z axis only.
-/// </summary>
-/// <param name="scale">The factor to scale the Z axis by.</param>
-/// <remarks>A scaled matrix is no longer orthogonal, so Orthogonal_Inverse will not invert
-/// it.</remarks>
 void Matrix3D::Scale_Z(float scale)
 {
 	Row[0].Z *= scale;
@@ -404,15 +345,6 @@ void Matrix3D::Scale_Z(float scale)
 }
 
 
-/// <summary>
-/// Post-multiplies the matrix by a shear of the X axis.
-/// The X axis is leaned toward the Y and Z axes by the amounts given, and the other two axes
-/// are left where they are.
-/// </summary>
-/// <param name="y">How far to lean the X axis toward Y.</param>
-/// <param name="z">How far to lean the X axis toward Z.</param>
-/// <remarks>A sheared matrix is no longer orthogonal, so Orthogonal_Inverse will not invert
-/// it.</remarks>
 void Matrix3D::Shear_YZ(float y, float z)
 {
 	Row[0].X += y * Row[0].Y + z * Row[0].Z;
@@ -421,15 +353,6 @@ void Matrix3D::Shear_YZ(float y, float z)
 }
 
 
-/// <summary>
-/// Post-multiplies the matrix by a shear of the Z axis.
-/// The Z axis is leaned toward the X and Y axes by the amounts given, and the other two axes
-/// are left where they are.
-/// </summary>
-/// <param name="x">How far to lean the Z axis toward X.</param>
-/// <param name="y">How far to lean the Z axis toward Y.</param>
-/// <remarks>A sheared matrix is no longer orthogonal, so Orthogonal_Inverse will not invert
-/// it.</remarks>
 void Matrix3D::Shear_XY(float x, float y)
 {
 	Row[0].Z += x * Row[0].X + y * Row[0].Y;
@@ -438,15 +361,6 @@ void Matrix3D::Shear_XY(float x, float y)
 }
 
 
-/// <summary>
-/// Post-multiplies the matrix by a shear of the Y axis.
-/// The Y axis is leaned toward the X and Z axes by the amounts given, and the other two axes
-/// are left where they are.
-/// </summary>
-/// <param name="x">How far to lean the Y axis toward X.</param>
-/// <param name="z">How far to lean the Y axis toward Z.</param>
-/// <remarks>A sheared matrix is no longer orthogonal, so Orthogonal_Inverse will not invert
-/// it.</remarks>
 void Matrix3D::Shear_XZ(float x, float z)
 {
 	Row[0].Y += x * Row[0].X + z * Row[0].Z;
@@ -578,10 +492,6 @@ void Matrix3D::Pre_Rotate_Z(float theta)
 }
 
 
-/// <summary>
-/// Post-multiplies the matrix by a rotation about X.
-/// </summary>
-/// <param name="theta">The angle to rotate by, in radians.</param>
 void Matrix3D::Rotate_X(float theta)
 {
 	double tmp1,tmp2;
@@ -605,13 +515,6 @@ void Matrix3D::Rotate_X(float theta)
 }
 
 
-/// <summary>
-/// Post-multiplies the matrix by a rotation about X.
-/// Use this routine when the sine and cosine of the angle are already in hand, as they are
-/// when several matrices are turned by the same amount.
-/// </summary>
-/// <param name="s">The sine of the angle to rotate by.</param>
-/// <param name="c">The cosine of the angle to rotate by.</param>
 void Matrix3D::Rotate_X(float s,float c)
 {
 	double tmp1,tmp2;
@@ -630,10 +533,6 @@ void Matrix3D::Rotate_X(float s,float c)
 }
 
 
-/// <summary>
-/// Post-multiplies the matrix by a rotation about Y.
-/// </summary>
-/// <param name="theta">The angle to rotate by, in radians.</param>
 void Matrix3D::Rotate_Y(float theta)
 {
 	double tmp1,tmp2;
@@ -656,13 +555,6 @@ void Matrix3D::Rotate_Y(float theta)
 }
 
 
-/// <summary>
-/// Post-multiplies the matrix by a rotation about Y.
-/// Use this routine when the sine and cosine of the angle are already in hand, as they are
-/// when several matrices are turned by the same amount.
-/// </summary>
-/// <param name="s">The sine of the angle to rotate by.</param>
-/// <param name="c">The cosine of the angle to rotate by.</param>
 void Matrix3D::Rotate_Y(float s,float c)
 {
 	double tmp1,tmp2;
@@ -681,10 +573,6 @@ void Matrix3D::Rotate_Y(float s,float c)
 }
 
 
-/// <summary>
-/// Post-multiplies the matrix by a rotation about Z.
-/// </summary>
-/// <param name="theta">The angle to rotate by, in radians.</param>
 void Matrix3D::Rotate_Z(float theta)
 {
 	double tmp1,tmp2;
@@ -707,13 +595,6 @@ void Matrix3D::Rotate_Z(float theta)
 }
 
 
-/// <summary>
-/// Post-multiplies the matrix by a rotation about Z.
-/// Use this routine when the sine and cosine of the angle are already in hand, as they are
-/// when several matrices are turned by the same amount.
-/// </summary>
-/// <param name="s">The sine of the angle to rotate by.</param>
-/// <param name="c">The cosine of the angle to rotate by.</param>
 void Matrix3D::Rotate_Z(float s,float c)
 {
 	double tmp1,tmp2;
@@ -732,11 +613,6 @@ void Matrix3D::Rotate_Z(float s,float c)
 }
 
 
-/// <summary>
-/// Fetches the X translation of the matrix.
-/// This routine reports where the transform places a point sitting at the origin.
-/// </summary>
-/// <returns>Returns with the X coordinate of the transformed origin.</returns>
 float Matrix3D::Get_X_Val(void)
 {
 	Vector3 v = (*this) * Vector3(0, 0, 0);
@@ -744,11 +620,6 @@ float Matrix3D::Get_X_Val(void)
 }
 
 
-/// <summary>
-/// Fetches the Y translation of the matrix.
-/// This routine reports where the transform places a point sitting at the origin.
-/// </summary>
-/// <returns>Returns with the Y coordinate of the transformed origin.</returns>
 float Matrix3D::Get_Y_Val(void)
 {
 	Vector3 v = (*this) * Vector3(0, 0, 0);
@@ -756,11 +627,6 @@ float Matrix3D::Get_Y_Val(void)
 }
 
 
-/// <summary>
-/// Fetches the Z translation of the matrix.
-/// This routine reports where the transform places a point sitting at the origin.
-/// </summary>
-/// <returns>Returns with the Z coordinate of the transformed origin.</returns>
 float Matrix3D::Get_Z_Val(void)
 {
 	Vector3 v = (*this) * Vector3(0, 0, 0);
@@ -768,12 +634,6 @@ float Matrix3D::Get_Z_Val(void)
 }
 
 
-/// <summary>
-/// Approximates the rotation of the matrix about the X axis.
-/// This routine is an approximation only. It is meaningful when the matrix carries a
-/// rotation about a single axis, and misleading when it carries more than one.
-/// </summary>
-/// <returns>Returns with the X rotation angle, in radians.</returns>
 float Matrix3D::Get_X_Rotation(void)
 {
 	Vector3 v = (*this) * Vector3(0, 1, 0);
@@ -781,12 +641,6 @@ float Matrix3D::Get_X_Rotation(void)
 }
 
 
-/// <summary>
-/// Approximates the rotation of the matrix about the Y axis.
-/// This routine is an approximation only. It is meaningful when the matrix carries a
-/// rotation about a single axis, and misleading when it carries more than one.
-/// </summary>
-/// <returns>Returns with the Y rotation angle, in radians.</returns>
 float Matrix3D::Get_Y_Rotation(void)
 {
 	Vector3 v = (*this) * Vector3(0, 0, 1);
@@ -794,12 +648,6 @@ float Matrix3D::Get_Y_Rotation(void)
 }
 
 
-/// <summary>
-/// Approximates the rotation of the matrix about the Z axis.
-/// This routine is an approximation only. It is meaningful when the matrix carries a
-/// rotation about a single axis, and misleading when it carries more than one.
-/// </summary>
-/// <returns>Returns with the Z rotation angle, in radians.</returns>
 float Matrix3D::Get_Z_Rotation(void)
 {
 	Vector3 v = (*this) * Vector3(1, 0, 0);
@@ -808,11 +656,8 @@ float Matrix3D::Get_Z_Rotation(void)
 
 
 /// <summary>
-/// Rotates a vector by the matrix, leaving the translation out.
-/// Use this routine on directions and offsets, where the transform's position must not be
-/// applied. Points belong in the multiply operator instead.
+/// Ignores the translation.
 /// </summary>
-/// <returns>Returns with the rotated vector.</returns>
 Vector3 Matrix3D::Rotate_Vector(Vector3 const & vect)
 {
 	return(Vector3(
@@ -824,14 +669,9 @@ Vector3 Matrix3D::Rotate_Vector(Vector3 const & vect)
 
 
 /// <summary>
-/// Builds a viewing transform that looks from one point toward another.
-/// This routine places the matrix at the eye point and orients it onto the target, with the
-/// roll applied last. An eye point sitting on the target leaves the orientation unrotated
-/// rather than dividing by zero.
+/// The Z axis of the matrix points to the target. Its Y axis points up, along the Y axis of the
+/// world.
 /// </summary>
-/// <param name="p">The point to look from.</param>
-/// <param name="t">The point to look at.</param>
-/// <param name="roll">The roll angle, in radians, about the line of sight.</param>
 void Matrix3D::Look_At(const Vector3 &p, const Vector3 &t, float roll)
 {
 	float sinp, cosp;
@@ -873,13 +713,9 @@ void Matrix3D::Look_At(const Vector3 &p, const Vector3 &t, float roll)
 
 
 /// <summary>
-/// Builds a transform that places an object and aims it at a target.
-/// This routine is the object counterpart to Look_At. The object's own axes are oriented
-/// along the line of sight to the target, and the roll spins it about that line.
+/// The Z axis of the matrix points to the target. Its Y axis points up, along the Z axis of the
+/// world.
 /// </summary>
-/// <param name="p">The position to place the object at.</param>
-/// <param name="t">The point the object is to face.</param>
-/// <param name="roll">The roll angle, in radians, about the line of sight.</param>
 void Matrix3D::Obj_Look_At(const Vector3 &p, const Vector3 &t, float roll)
 {
 	float sinp,cosp;
@@ -950,7 +786,6 @@ void Matrix3D::Obj_Look_At(const Vector3 &p, const Vector3 &t, float roll)
 *=============================================================================================*/
 inline void Matrix3D::Multiply(const Matrix3D & A, const Matrix3D & B, Matrix3D * set_result)
 {
-	// Widened so the sums below accumulate in double and narrow once, on store.
 	double a00 = A.Row[0].X;
 	double a01 = A.Row[0].Y;
 	double a02 = A.Row[0].Z;
@@ -992,12 +827,6 @@ inline void Matrix3D::Multiply(const Matrix3D & A, const Matrix3D & B, Matrix3D 
 }
 
 
-/// <summary>
-/// Concatenates two transform matrices.
-/// The resulting transform applies the right hand matrix first and the left hand matrix
-/// second, which is the usual convention for building a transform out of parts.
-/// </summary>
-/// <returns>Returns with the product of the two matrices.</returns>
 Matrix3D operator * (const Matrix3D & a, const Matrix3D & b)
 {
 	Matrix3D c;
@@ -1006,16 +835,8 @@ Matrix3D operator * (const Matrix3D & a, const Matrix3D & b)
 }
 
 
-/// <summary>
-/// Transforms a point by the matrix.
-/// This routine applies the whole transform, translation included, so it is the one to use
-/// on positions. Use Rotate_Vector instead when the vector is a direction and the
-/// translation must be left out of it.
-/// </summary>
-/// <returns>Returns with the transformed point.</returns>
 Vector3 operator * (const Matrix3D & m, const Vector3 & vect)
 {
-	// Accumulated in double; the drawer truncates the result into fixed point.
 	double x = (double)vect.X;
 	double y = (double)vect.Y;
 	double z = (double)vect.Z;
@@ -1031,14 +852,8 @@ Vector3 operator * (const Matrix3D & m, const Vector3 & vect)
 
 
 /// <summary>
-/// Fetches the inverse of an orthogonal transform.
-/// This routine takes the cheap route rather than inverting the matrix in general, which is
-/// all the engine ever needs -- every transform it builds out of rotations and translations
-/// qualifies.
+/// The result is only correct if the matrix isn't scaled.
 /// </summary>
-/// <returns>Returns with the inverse of the supplied matrix.</returns>
-/// <remarks>The source matrix must be orthogonal. A matrix that has been through any of the
-/// Scale or Shear routines is not, and the result will be nonsense.</remarks>
 Matrix3D Matrix3D::Orthogonal_Inverse(Matrix3D const & src)
 {
 	Matrix3D inv;

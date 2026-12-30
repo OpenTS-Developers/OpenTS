@@ -1,20 +1,15 @@
 ---
 key: Theater
 scope: scenarios
-label: Scenario theater
+label: Maps
+summary: Theater of the map, such as TEMPERATE or SNOW, which determines its terrain and artwork.
+section: mission-settings#map-area
 see_also: [IceGrowthEnabled]
 when_omitted:
   kind: context-dependent
-  note: "The first theater the rules declare, which is TEMPERATE unless a [Theaters] list puts another first."
+  note: "The first theater in `[Theaters]`, normally `TEMPERATE`."
 ---
 
-```ini title="map file"
-[Map]
-Theater=SNOW
-```
+Enter the ID of a [theater](/systems/theaters/). With an unknown one, the map uses the first theater, and the [debug log](/using/debug-logging/) says `No theater is declared as`.
 
-The theater decides which tile, art and palette archives are mounted for the whole map load, so it is settled before the map's houses, objects, terrain and rules overrides are read. Unlike most scenario-wide settings, it goes under `[Map]`, not `[Basic]`.
-
-The value names one of the theaters the rules file lists in [`[Theaters]`](/formats/rules-registries/), ignoring case. Rules that declare no such section still have `TEMPERATE` and `SNOW`, in that order. A name that matches no theater is ignored, and the map is played in the first declared theater.
-
-The theater also decides whether ice grows. [`IceGrowthEnabled`](/keys/icegrowthenabled/) does nothing in a theater whose [`IsIceGrowthEnabled`](/keys/isicegrowthenabled/) is off.
+You can't simply change the theater of a finished map, because the numbers of the tiles mean something else in another theater, unless both have the same tile sets.

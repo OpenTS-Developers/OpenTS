@@ -1,5 +1,5 @@
 ---
-title: Clear the player's side when a match ends
+title: Fix menus in the style of the player's side after a match
 category: fix
 release: 0.2.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero]
 ---
 
-When a match ends and the menus return, the player's side is now cleared, so the menus no longer take the last side's style sheet.
+After a match, the menus used the [style sheet of the side](/systems/ui-files/#sides) that the player had just played. Now they don't.

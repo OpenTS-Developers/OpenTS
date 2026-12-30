@@ -1,14 +1,12 @@
 ---
 key: CrateMaximum
-summary: Most crates placed at the start of a non-campaign scenario.
-see_also: ["system:crates"]
+summary: Most random crates at the start of a skirmish or multiplayer game.
+section: crates#random-crates
 when_omitted:
   kind: value
   value: "255"
 ---
 
-When crates are switched on, the number of random crates placed as a match starts is the larger of [`CrateMinimum`](/keys/crateminimum/) and the number of human players, cut down to this value.
+If it is lower than [`CrateMinimum`](/keys/crateminimum/), `CrateMaximum` is used.
 
-It does not cap how many crates the map holds later. A crate placed when another is collected or expires is not counted against it.
-
-At most 256 random crates can exist at once, so a value above 256 behaves as 256.
+It doesn't limit how many crates there are later. Even with `0`, picking up a crate from the map or a vehicle normally adds a random one. To play without random crates, turn off the game option [`Crates`](/keys/crates/).

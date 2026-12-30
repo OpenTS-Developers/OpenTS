@@ -1,11 +1,11 @@
 ---
 key: IonGreen
 scope: scenarios
-label: Scenario lighting
-see_also: [Green, IonRed, IonBlue, "system:ion-storms"]
+label: Maps
+summary: How strong green is on the map during an ion storm. 1 is normal, lower values weaken it, and 2 is the maximum.
+section: ion-storms#lighting
+see_also: [Green, IonRed, IonBlue]
 when_omitted:
   kind: context-dependent
-  note: The value this scenario's Green key sets, read before it in the same section. With neither key present that is 1, leaving the green channel unchanged.
+  note: The value of `Green` in the same map, or `1` if that is missing too.
 ---
-
-While an ion storm runs, `IonGreen` replaces [`Green`](/keys/green/) as the multiplier on the green channel of every terrain palette. It also tints the [house color schemes](/glossary/#color-scheme) that are shaded by lighting, which `Green` never reaches. [`IonRed`](/keys/ionred/#scope-scenarios) covers how the ion tints replace the ordinary ones, and [the storm's lighting](/systems/ion-storms/#lighting) covers when they switch on and off.

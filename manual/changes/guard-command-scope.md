@@ -1,5 +1,5 @@
 ---
-title: Guard sends harvesters to work and holds other units where they stand
+title: The Guard hotkey sends harvesters back to work and stops moving units
 category: feature
 release: 0.2.0
 targets:
@@ -9,8 +9,8 @@ targets:
 credit: [ZivDero, AlexB, dkeeton, CCHyper]
 ---
 
-The Guard command now sends a selected harvester or weeder back to harvesting, unless it is unloading. An unarmed harvester used to ignore the key, and an armed one guarded like any other armed unit.
+The [Guard](/commands/guardobject/) hotkey now sends harvesters, including those for veins, back to harvesting, unless they are unloading. Before, unarmed harvesters ignored it, and armed ones guarded like any other armed unit.
 
-Every other selected object that can move and fire now guards the area around the spot where it stands when the key is pressed. It used to guard around the cell it was heading for, so a moving unit finished its trip before guarding.
+All other units that can move and fire now guard the place where they are when the player presses the hotkey. Before, moving units went to their destination first and guarded there.
 
-AlexB and CCHyper are credited for the harvester behavior in ts-patches and Vinifera, and dkeeton for the ts-patches change that holds units in place.
+AlexB and CCHyper are credited for the harvesters in ts-patches and Vinifera, and dkeeton for the ts-patches change that lets units guard where they are.

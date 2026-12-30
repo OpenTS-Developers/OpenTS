@@ -25,11 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 1                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   LZOStraw::Get -- Fetch data through the LZO processor.                                    *
- *   LZOStraw::LZOStraw -- Constructor for LZO straw object.                                   *
- *   LZOStraw::~LZOStraw -- Destructor for the LZO straw.                                      *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -163,7 +158,6 @@ int LZOStraw::Get(void * destbuf, int slen)
 		if (Control == DECOMPRESS) {
 			int incount = BASECLASS::Get(&BlockHeader, sizeof(BlockHeader));
 			if (incount != sizeof(BlockHeader)) {
-				// No header at all is the end of the stream; a partial one is a cut stream.
 				if (incount != 0) IsDamaged = true;
 				break;
 			}
@@ -175,8 +169,6 @@ int LZOStraw::Get(void * destbuf, int slen)
 				IsDamaged = true;
  				break;
 			}
-			// The block header was read from the stream, so its counts are only a claim; a
-			// block that does not expand to exactly what it promises ends the straw.
 			lzo_uint length = BlockSize + SafetyMargin;
 			int const status = lzo1x_decompress_safe((unsigned char*)staging_buffer, BlockHeader.CompCount, (unsigned char*)Buffer, &length, NULL);
 			delete [] staging_buffer;

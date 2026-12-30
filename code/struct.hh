@@ -191,9 +191,6 @@ enum StructType {
 	STRUCT_GAPAVE,
 	STRUCT_GAGREEN,
 
-	/*
-	 * Firestorm additions start here
-	 */
 	STRUCT_GAPLUG4,
 	STRUCT_DJUGG,
 	STRUCT_DLIMPET,
@@ -210,7 +207,7 @@ enum StructType {
 	STRUCT_COUNT,
 	STRUCT_FIRST=0,
 
-	STRUCT_G_POWER=-1,	/// Prerequisite groups
+	STRUCT_G_POWER=-1,	// Prerequisite groups
 	STRUCT_G_FACTORY=-2,
 	STRUCT_G_BARRACKS=-3,
 	STRUCT_G_RADAR=-4,

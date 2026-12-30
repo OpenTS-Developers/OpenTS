@@ -1,5 +1,5 @@
 ---
-title: End an ion blast with the scenario it was fired in
+title: Fix the shock wave of an ion cannon continuing on the next map
 category: fix
 release: 0.3.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - ZivDero
 ---
 
-An ion blast still spreading when a scenario ended went on in the next scenario, or in a saved game loaded during it, at the same map position, and stopped the infantry and vehicles it passed there. An ion blast now ends with its scenario.
+If a map ended while the shock wave of an [ion cannon](/systems/superweapons/#ion-cannon) was still spreading, it continued at the same place on the next map, or in a saved game that was loaded in the meantime. There it stopped the infantry and vehicles that it passed. Now it ends with the map.

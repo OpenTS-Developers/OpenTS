@@ -2,23 +2,21 @@
 enum_id: MeteorShowerType
 slug: meteor-shower
 title: Meteor shower intensity
-summary: Fixed intensity presets used by meteor-shower trigger actions.
+summary: "How many meteors a trigger drops around a waypoint, and in how large an area."
 representation: integer
 bindings:
   key_value_types: []
   scripting_parameter_types: [meteor-shower]
 source_files: [code/meteor.hh, code/taction.cpp]
 values:
-  - { constant: SHOWER_DRIZZLE, value: 0, input: "0", meaning: "Light drizzle preset." }
-  - { constant: SHOWER_SHOWER, value: 1, input: "1", meaning: "Standard shower preset." }
-  - { constant: SHOWER_DOWNPOUR, value: 2, input: "2", meaning: "Heavy downpour preset." }
-  - { constant: SHOWER_ARMAGEDDON, value: 3, input: "3", meaning: "Maximum Armageddon preset." }
+  - { constant: SHOWER_DRIZZLE, value: 0, input: "0", meaning: "1 to 3 meteors, up to about 1 cell from the waypoint." }
+  - { constant: SHOWER_SHOWER, value: 1, input: "1", meaning: "5 to 7 meteors, up to about 2 cells from the waypoint." }
+  - { constant: SHOWER_DOWNPOUR, value: 2, input: "2", meaning: "9 to 11 meteors, up to about 3 cells from the waypoint." }
+  - { constant: SHOWER_ARMAGEDDON, value: 3, input: "3", meaning: "15 to 17 meteors, up to about 5 cells from the waypoint." }
 ---
 
-The presets differ only in how many meteors fall and how widely they scatter around the waypoint. The base counts are one for a drizzle, five for a shower, nine for a downpour and fifteen for an Armageddon, and every preset adds zero to two more at random. Along each map axis, a meteor lands up to about a quarter of a cell per meteor in the shower from the waypoint. A drizzle therefore stays within about a cell of the waypoint on each axis, and an Armageddon spreads over a square about nine cells across.
+They land at random places in a square around the waypoint, and the more meteors there are, the larger the square is.
 
-Each meteor is a `METLARGE` or `METSMALL` animation, picked at random, and that animation decides what the meteor does where it lands. A higher preset therefore covers more ground with more meteors, but no meteor strikes harder.
+The intensity doesn't change how strong the meteors are. Each one is the animation `METLARGE` or `METSMALL`, chosen at random, and their [`Damage`](/keys/damage/#scope-animtype) and [`Warhead`](/keys/warhead/#scope-animtype) in `art.ini` determine the damage.
 
-:::caution[Keep the intensity from 0 to 3]
-Only the four values in the table have a meteor count. Any other value reads its count from outside the table; [Meteor Shower At](/mapping/actions/taction-meteor-shower/) describes the result.
-:::
+Only use `0` to `3` in the action [Meteor Shower At...](/mapping/actions/taction-meteor-shower/). With other numbers, the game can crash.

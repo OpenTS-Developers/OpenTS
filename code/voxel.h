@@ -18,21 +18,11 @@ class Coord;
 
 struct VPLHeaderStruct
 {
-	/*
-	 * These bound the range of palette indices, inclusive, that are set aside for the house
-	 * color remap. A color inside the range is only ever shaded to another remap color, so
-	 * a voxel keeps its owner's color however dark it is drawn.
-	 */
 	int RemapStart;
 	int RemapEnd;
 
-	/*
-	 * This is the number of brightness steps the shading tables hold, each step being a
-	 * full palette worth of entries stored after the colors.
-	 */
 	int LUTCount;
 
-	/// Unused
 	int Unused;
 };
 static_assert(sizeof(VPLHeaderStruct) == 16, "the VPL header is 16 bytes on disk");

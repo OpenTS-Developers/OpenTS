@@ -25,9 +25,7 @@ enum ParticleSystemType {
 	PARTSYS_WELDING_SYS,
 	PARTSYS_LG_SPARK_SYS,
 
-	/*
-	 * Firestorm additions start here
-	 */
+	// Added by Firestorm
 	PARTSYS_SMALL_GREY_SMOKE_SYS,
 	PARTSYS_WEB_SYS,
 	PARTSYS_GAS_PUFF_SYS,

@@ -1,4 +1,4 @@
 ---
 key: Explodes
-summary: Blasts the surroundings when an object of this type is destroyed, or detonates an overlay when any explosion reaches its cell.
+summary: Makes a unit or building damage everything around it when it is destroyed, or an overlay explode when it is hit.
 ---

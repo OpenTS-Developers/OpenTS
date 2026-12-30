@@ -49,7 +49,7 @@ namespace MovieSkip
 		constexpr int SERVICE_INTERVAL = TIMER_SECOND / 20;
 		constexpr int STATUS_INTERVAL = TIMER_SECOND;
 		constexpr int BOX_PADDING = 6;
-		constexpr int BOX_OPACITY = 75;
+		constexpr int BOX_OPACITY = 75;	// In percent.
 
 		struct VoteState
 		{
@@ -68,7 +68,6 @@ namespace MovieSkip
 		unsigned int LastIgnoredInstance = 0;
 
 
-		/// <summary>Whether the machines of this session keep in step while a movie plays.</summary>
 		bool Is_Network_Game(void)
 		{
 			return(Session.Is_Network_Game() && Session.Players.Count() > 1);
@@ -138,7 +137,6 @@ namespace MovieSkip
 		}
 
 
-		/// <summary>Counts the players the vote waits on and how many have voted.</summary>
 		void Tally(int & players, int & votes, int & remote_voter)
 		{
 			int const local = Local_Player();
@@ -171,6 +169,7 @@ namespace MovieSkip
 			return;
 		}
 
+		// Count movies that need no vote too, so that the numbers match on all computers.
 		MoviesStarted++;
 		if (LocalScopeDepth > 0) {
 			DebugString("Movie skip: movie \"%s\" ends on ESC alone.\n", name != NULL ? name : "");
@@ -193,6 +192,9 @@ namespace MovieSkip
 	}
 
 
+	/// <summary>
+	/// As long as one exists, Escape ends a movie without a vote.
+	/// </summary>
 	LocalScope::LocalScope(void)
 	{
 		LocalScopeDepth++;
@@ -206,9 +208,7 @@ namespace MovieSkip
 
 
 	/// <summary>
-	/// Runs once per pass of the fullscreen movie loop and answers whether the movie should stop.
-	/// In a game against other machines it services the network, tells the other machines where
-	/// this one is, and turns ESC into a vote; otherwise ESC stops the movie at once.
+	/// Call this regularly during a movie. End the movie if it returns true.
 	/// </summary>
 	bool Idle(void)
 	{
@@ -238,10 +238,6 @@ namespace MovieSkip
 	}
 
 
-	/// <summary>
-	/// Records what another machine says about the movie it is watching. A report about some
-	/// other movie, or one that arrives while no movie waits, is ignored.
-	/// </summary>
 	void Receive(int player, GlobalPacketType const & packet)
 	{
 		unsigned int const movie = packet.MovieSkip.Movie;
@@ -263,9 +259,6 @@ namespace MovieSkip
 	}
 
 
-	/// <summary>
-	/// Prints the state of the vote over the movie frame once anybody has voted.
-	/// </summary>
 	void Draw_Overlay(Surface & surface, Rect const & area)
 	{
 		if (!State.IsActive) {
@@ -308,7 +301,8 @@ namespace MovieSkip
 		Rect const box(area.X + 4, area.Y + 4, width + 2 * BOX_PADDING, 2 * line + 2 * BOX_PADDING);
 		surface.Fill_Rect_Trans(box, RGBClass(0, 0, 0), BOX_OPACITY);
 
-		// The print takes its point relative to the clipping rectangle; the fill does not.
+		// Fancy_Text_Print counts from the corner of the area, Fill_Rect_Trans from the corner of
+		// the surface.
 		Point2D at(box.X - area.X + BOX_PADDING, box.Y - area.Y + BOX_PADDING);
 		Fancy_Text_Print("%s", surface, area, at, scheme, TBLACK, flags, status);
 		at.Y += line;

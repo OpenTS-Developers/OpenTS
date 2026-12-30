@@ -14,7 +14,6 @@
 #include <cstdint>
 
 
-// How the presented frame is filtered when the window is larger than it.
 enum VideoScaleMode {
 	VIDEO_SCALE_NEAREST,
 	VIDEO_SCALE_LINEAR,
@@ -22,11 +21,10 @@ enum VideoScaleMode {
 };
 
 
-// Where the game's frame lands inside the window. The frame keeps its aspect ratio, so
-// the destination is centered and the window may show bars on two of its sides.
-// Drawable dimensions and the destination rectangle are measured in physical pixels.
 struct VideoScaleInfo
 {
+	// Game is the resolution, Drawable the size of the window in pixels, and Dest the place of the
+	// picture in the window.
 	int GameWidth;
 	int GameHeight;
 	int DrawableWidth;

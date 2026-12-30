@@ -25,11 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 1                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   HSVClass::Adjust -- Adjust an HSV color toward specified color.                           *
- *   HSVClass::Difference -- Finds the difference between two HSV color objects.               *
- *   HSVClass::operator RGBClass -- Conversion operator for RGBClass object.                   *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

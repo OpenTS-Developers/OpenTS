@@ -64,10 +64,6 @@ class TagTypeClass : public AbstractTypeClass
 		bool Is_Allow_Win(void) const;
 
 	public:
-		/*
-		 * This is this tag type's index within the master TagTypes list, taken as the type is
-		 * created. It identifies the tag wherever a pointer will not serve.
-		 */
 		int HeapID;
 
 	private:
@@ -84,18 +80,10 @@ class TagTypeClass : public AbstractTypeClass
 		PersistentType Persistence;
 
 	public:
-		/*
-		 * This is the head of the list of trigger types this tag fires, chained together
-		 * through each trigger's LinkedTo field. If NULL, then the tag has nothing to do
-		 * when it springs.
-		 */
+		// The others follow through LinkedTo.
 		TriggerTypeClass * FirstTrigger;
 
 	private:
-		/*
-		 * This is the name of the scenario INI section that lists every tag the map declares,
-		 * each entry naming the tag's persistence, its display name and its first trigger.
-		 */
 		static char const * const INI_NAME;
 };
 

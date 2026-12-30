@@ -1,5 +1,5 @@
 ---
-title: Read the overridden type values from the rules
+title: The Mammoth Mk. II, walls and three others now use their values from rules.ini
 category: balance
 release: 0.2.0
 targets:
@@ -20,14 +20,14 @@ targets:
   effect: changed
 breaking: true
 migration:
-- 'To keep the previous values in every game type, set `[HMEC] Strength=1200` in `rules.ini`.'
+- 'Set `Strength=1200` in the `[HMEC]` section of `rules.ini` to keep the previous value.'
 - 'Set `Cost=250` in the `[GAFSDF]`, `[GAWALL]` and `[NAWALL]` sections of `rules.ini`.'
-- 'Set `[E2] Explodes=yes` in `rules.ini`.'
-- 'Set `[NAFNCE] BaseNormal=no` in `rules.ini`.'
+- 'Set `Explodes=yes` in the `[E2]` section of `rules.ini`.'
+- 'Set `BaseNormal=no` in the `[NAFNCE]` section of `rules.ini`.'
 credit:
 - ZivDero
 ---
 
-Seven object types now take [`Strength`](/keys/strength/), [`Cost`](/keys/cost/), [`Explodes`](/keys/explodes/), [`BaseNormal`](/keys/basenormal/) and [`GuardRange`](/keys/guardrange/) from their sections of `rules.ini` in every game type. OpenTS 0.1.0 replaced those values with fixed ones for `HMEC`, `GAFSDF`, `GAWALL`, `NAWALL`, `E2`, `NAFNCE` and `NAPOST`, in campaigns as well as multiplayer, so the migration below applies to single-player too.
+In OpenTS 0.1.0, some values of `HMEC`, `GAFSDF`, `GAWALL`, `NAWALL`, `E2`, `NAFNCE` and `NAPOST` were fixed, in missions as well as in multiplayer. Now these types use the [`Strength`](/keys/strength/), [`Cost`](/keys/cost/), [`Explodes`](/keys/explodes/), [`BaseNormal`](/keys/basenormal/) and [`GuardRange`](/keys/guardrange/) from `rules.ini` in every type of game. The migration steps bring the old values back.
 
-Two of the fixed values already matched stock data and need no migration. All three wall sections set `GuardRange=5`, the five cells the fixed value used, and `[NAPOST]` already sets `BaseNormal=no`.
+Two of the fixed values need no change, because the original rules have the same ones: `GuardRange=5` for `GAFSDF`, `GAWALL` and `NAWALL`, and `BaseNormal=no` for `NAPOST`.

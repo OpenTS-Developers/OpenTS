@@ -1,5 +1,5 @@
 ---
-title: Read decimal numbers and percentages without losing a point or a frame
+title: Fix rounding errors in decimal numbers and percentages
 category: fix
 release: 0.3.0
 targets:
@@ -9,6 +9,4 @@ targets:
 credit: [ZivDero]
 ---
 
-Decimal numbers and percentages in INI files are now read at full precision. The game used to read many of them slightly low, and a result that was then rounded down could lose a whole point or frame.
-
-With the retail rules, a `C4Delay=.03` charge now detonates after 27 frames instead of 26, and a `CloakDelay=.02` wait lasts 18 frames instead of 17.
+The game read many decimal numbers and percentages in INI files slightly too low. If the result was then rounded down, it could be a whole point or frame too low. With `C4Delay=.03`, for example, a charge exploded after 26 frames instead of 27, and with `CloakDelay=.02`, the wait was 17 frames instead of 18.

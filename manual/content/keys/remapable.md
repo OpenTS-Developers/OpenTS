@@ -1,10 +1,10 @@
 ---
 key: Remapable
-summary: Parsed remap flag that the engine never uses.
+summary: Does nothing. The remap colors in the image determine what has the color of the owner.
 no_effect: true
 when_omitted:
   kind: value
   value: "no"
 ---
 
-`Remapable` has no effect on house color. `Remapable=yes` adds no house color to artwork that has none, and `Remapable=no` does not remove house color from artwork that has it, even on a civilian type.
+The [remap colors](/systems/unit-artwork/#remap) are colors 16 to 31 in the unit palette.

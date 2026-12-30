@@ -1,24 +1,20 @@
 ---
 key: LightningRod
-summary: Raises the type's chance of being picked as the target of an ion storm lightning bolt.
-see_also: [IonImmune, IonLightningRandomness, "system:ion-storms"]
+summary: Makes lightning strike the unit or building more often during ion storms.
+section: ion-storms#lightning
+see_also: [IonImmune, IonLightningRandomness]
 when_omitted:
   kind: value
   value: "no"
 ---
 
-```ini title="rules.ini"
-[GAPOWR]
-LightningRod=yes
-```
+When lightning doesn't strike a random cell, the game makes a list of possible targets and strikes one of them. Each vehicle, infantry unit and building on the map gets onto this list with a chance of 2%. `LightningRod=yes` raises the chance:
 
-Each aimed bolt draws its target from a [candidate list](/systems/ion-storms/#where-it-strikes). An object without the flag enters that list with a 2% chance. With the flag:
+- to 42% for a building, as long as it is switched on
+- to 12% for vehicles and infantry, unless the storm or an EMP has disabled them
 
-- a structure that is switched on enters with a 42% chance;
-- a vehicle or infantryman whose locomotor has power enters with a 12% chance.
+It has no effect on aircraft.
 
-A switched-off structure, or a vehicle or infantryman whose locomotor has lost power, keeps the 2% chance. Aircraft never enter the list, with or without the flag.
+A lightning rod doesn't protect a base. Other buildings can still be hit, and a strike on the lightning rod can also damage what is next to it.
 
-:::caution[Lightning rods on ion-immune teams]
-A member of a team whose TeamType sets [`IonImmune=yes`](/keys/ionimmune/) is normally left out of the candidate list. With `LightningRod=yes` it is put back in and bolts can be aimed at it, but their blast still does it no damage.
-:::
+Lightning is never aimed at units in a team with [`IonImmune=yes`](/keys/ionimmune/), except those with `LightningRod=yes`. They attract lightning but aren't damaged by it.

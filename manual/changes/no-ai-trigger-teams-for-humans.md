@@ -1,5 +1,5 @@
 ---
-title: Human houses raise no teams from AI triggers
+title: Fix AI triggers using the player's units for teams
 category: fix
 release: 0.2.0
 targets:
@@ -12,6 +12,6 @@ targets:
 credit: [ZivDero, Rampastring]
 ---
 
-A human house whose AI-trigger switch was on, for example after an AI triggers begin... action named it, used to raise teams from its AI triggers and take the player's units into them. Only computer houses raise teams from AI triggers now. Teams that map triggers create directly are unchanged.
+[AI triggers](/systems/ai-team-production/#ai-triggers) could be turned on for the house of a player, for example with the action [AI triggers begin...](/mapping/actions/taction-begin-ai-triggers/). The house then created teams from them and took the player's units for these teams. Now only the AI uses AI triggers. Teams that the triggers of a map create work as before.
 
-Rampastring is credited for the Vinifera fix this follows.
+Rampastring is credited for the Vinifera fix that this follows.

@@ -1,30 +1,22 @@
 ---
 key: ConditionYellow
-summary: The fraction of maximum strength at or below which an object counts as damaged.
-see_also: ["system:power"]
+summary: The health at which the health bar of units and buildings turns yellow, as a share of their full health.
+section: destruction-and-debris#damage-states
 when_omitted:
   kind: value
   value: ".5"
 ---
 
-At or below this fraction of its maximum strength, an object's health bar turns yellow. [`ConditionRed`](/keys/conditionred/) sets the lower fraction at which it turns red.
+You can also write it as a percentage, such as `50%`. `0` turns yellow health off.
 
-Either threshold can be written as a fraction or a percentage. The retail rules use percentages:
+At yellow health:
 
-```ini title="rules.ini"
-[AudioVisual]
-ConditionYellow=50%
-ConditionRed=25%
-```
+- Buildings show their [damaged artwork](/systems/building-animations/).
+- Vehicles with the [drive locomotor](/systems/locomotors/#choosing-a-locomotor) move at 75% of their speed.
+- Smoke and sparks can come out of units and buildings.
+- [Low power](/systems/power/#damage) no longer damages buildings.
+- Aircraft of the AI can fly to a [service depot](/systems/aircraft-operations/#aircraft-of-the-ai).
 
-The same threshold changes several behaviors at or below it:
+[Self-healing](/systems/repair/#self-healing) ends as soon as the health is above this value, unless [`SelfHealCap`](/keys/selfhealcap/) or [`SelfHealingCap`](/keys/selfhealingcap/) sets another limit.
 
-- A structure switches to its damaged artwork, and each animation it starts uses its damaged form.
-- A driven vehicle moves at three quarters of its speed.
-- An aircraft owned by a computer house breaks off to look for a repair bay, provided the house has at least 100 credits.
-- [Self-healing](/systems/repair/#self-healing) stops once an object passes this fraction, unless [`SelfHealCap`](/keys/selfhealcap/) or a type's [`SelfHealingCap`](/keys/selfhealingcap/) sets another ceiling.
-- Between this fraction and `ConditionRed`, [`ConditionYellowSparkingProbability`](/keys/conditionyellowsparkingprobability/) sets the chance of damage sparks.
-
-An object's damage smoke goes out once repair or healing takes it above this fraction.
-
-A power shortfall damages only structures above this fraction, so it [wears a base down](/systems/power/#the-structure-damage-tick) to this fraction and stops there. Raising the value leaves structures stronger after a long shortfall; lowering it lets a shortfall take them closer to destruction.
+With a value other than `50%`, some effects no longer start together with the yellow health bar. [`BlowupSound`](/keys/blowupsound/), the fires on buildings and [smoke](/systems/destruction-and-debris/#smoke-and-sparks) need a hit that takes the health below half, or below [`ConditionRed`](/keys/conditionred/).

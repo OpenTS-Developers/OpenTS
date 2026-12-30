@@ -1,5 +1,5 @@
 ---
-title: Attach the specified tile animation in every scenario in a theater
+title: Fix wrong tile animations when the next map uses the same theater
 category: fix
 release: 0.3.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - ZivDero
 ---
 
-A scenario started in the theater already loaded attached each tile animation by its position among the previous scenario's animations. When a `Tile<NN>Anim` was set to an animation that the rules' `[Animations]` list leaves out, such a scenario could put a different animation on the tile or use an animation that no longer existed. The theater control file is now read for every scenario, so each `Tile<NN>Anim` is looked up among that scenario's animations. The stock files list every tile animation in `[Animations]` and were not affected.
+This happened if a setting such as [`Tile01Anim`](/formats/theater-control/#tile-animations) had an animation that isn't in `[Animations]` of the rules. The next map in the same theater could then show another animation on the tile, or use one that no longer existed. Now each map uses the animation that is set. The original files list all tile animations and weren't affected.

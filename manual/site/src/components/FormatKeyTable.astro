@@ -18,7 +18,9 @@ for (const entry of prose) {
 	const identity = `${entry.data.key}\u0000${entry.data.scope ?? ''}`;
 	summaries.set(identity, entry.data.summary);
 }
-const rows = formatKeyMatches(format, allKeys()).map(({ record, scope }) => ({
+const matches = formatKeyMatches(format, allKeys());
+const severalSections = new Set(matches.map(({ scope }) => sectionSelectorLabel(scope.section))).size > 1;
+const rows = matches.map(({ record, scope }) => ({
 	key: record.key,
 	href: withBase(`/keys/${record.route_id}/${record.scopes.length > 1 ? `#scope-${scope.route_id}` : ''}`),
 	summary: summaries.get(`${record.key}\u0000${scope.route_id}`) ?? summaries.get(`${record.key}\u0000`) ?? '',
@@ -26,7 +28,7 @@ const rows = formatKeyMatches(format, allKeys()).map(({ record, scope }) => ({
 	whenOmitted: displayWhenOmitted(prose, record, scope),
 	effect: effectForScope(prose, record, scope),
 	facet: sectionSelectorLabel(scope.section),
-	context: sectionSelectorLabel(scope.section),
+	context: severalSections ? sectionSelectorLabel(scope.section) : undefined,
 	searchContext: `${scope.file} ${scope.applies_to.join(' ')}`,
 }));
 ---

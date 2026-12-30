@@ -1,349 +1,333 @@
 # ts-patches in OpenTS
 
-[ts-patches](https://github.com/CnCNet/ts-patches) is CnCNet's set of
-executable patches for Tiberian Sun 2.03. The CnCNet client, Dawn of the
-Tiberium Age (DTA), Twisted Insurrection (TI), Tiberian Odyssey (TO) and other
-mods build their game executables from it. This page lists what each patch
-does and what OpenTS does in its place, as of ts-patches commit
-[`ea81a116`](https://github.com/CnCNet/ts-patches/tree/ea81a1163bd270923a1d96735a278a5631e297aa).
+This list shows what OpenTS does in place of each patch from [ts-patches](https://github.com/CnCNet/ts-patches), and which patches it doesn't have. If your mod was built with ts-patches, look here for features that you have to set up differently or that are missing. ts-patches is CnCNet's set of patches for the executable of Tiberian Sun 2.03. The CnCNet client, Dawn of the Tiberium Age (DTA), Twisted Insurrection (TI), Tiberian Odyssey (TO), Fading Dusk (FD), Second Dawn (SD), Tiberian Sun: Aftermath (TSA), Tiberian Sun: Rubicon and other mods build their executables from it. The list is based on commit [`ea81a116`](https://github.com/CnCNet/ts-patches/tree/ea81a1163bd270923a1d96735a278a5631e297aa).
 
-The patches are the work of many people. dkeeton, Rampastring, FunkyFr3sh,
-CCHyper, Bittah Commander, Crimsonum, AlexB, ZivDero, E1Elite and hifi made the
-most commits. The OpenTS change record for each port credits the author of the
-patch it follows.
+Many people wrote these patches. dkeeton, Rampastring, FunkyFr3sh, CCHyper, Bittah Commander, Crimsonum, AlexB, ZivDero, E1Elite and hifi made the most commits. The change note of each port credits the author of its patch.
 
-Each row is one behavior. A file that does several things has a row for each,
-and the rows can sit in different sections. Where a patch applied only in some
-products, or only when a setting in `SUN.INI` or the client's `SPAWN.INI`
-turned it on, the row says so. Patches that ts-patches never built or never
-enabled, or built only for debugging, are listed only when OpenTS has acted on
-them or still plans to. Build scripts, helper code and patch macros are not
-listed.
+Each row is about one change. A file that changes several things has several rows, sometimes in different sections. If a patch only applied to some products, or needed a setting in `SUN.INI` or in `SPAWN.INI`, the launch file of the client, the row says so. Patches that were never built, never turned on or only for debugging are only listed if OpenTS did something about them or still plans to. Build scripts, helper code and macros aren't listed.
 
-The **In OpenTS** column starts with one of these words:
+The column **In OpenTS** starts with one of these words:
 
 | Word | Meaning |
 | --- | --- |
-| Ported | OpenTS does what the patch does. Any key the patch read keeps its name. |
-| Reworked | OpenTS reaches the same result by other means: a different key, a narrower or wider scope, or a fix to the cause the patch worked around. The rest of the cell names the difference. |
-| Replaced | A different OpenTS feature makes the patch unnecessary. |
+| Ported | OpenTS does the same as the patch, and settings have the same names. |
+| Reworked | OpenTS has the same feature or fix, but it works differently: it has another setting, applies in more or fewer cases, or fixes the cause of the problem. The row says what is different. |
+| Replaced | OpenTS doesn't need the patch, because it has another feature for this. |
 
-A row's link goes to the change record, or where there is none, to the manual page or source that shows the behavior.
+The links go to the change notes, or to a page of the manual or the source code if there is no change note.
 
 ## Crashes and bugs
 
 | ts-patches file | What it did | In OpenTS |
 | --- | --- | --- |
-| `buildingtype_initialization.asm` | Cleared building animation and voxel pivot fields before the sync checksum read them. | Ported. [building-animation-initialization] |
-| `buildlimit_fix.asm` | Stopped counting an object in production twice toward a positive `BuildLimit`, so the full limit could be queued. | Ported. [build-limit-queue-count] |
-| `whiteboy_cameo_bugfix.asm` | Refused a 76th sidebar cameo instead of writing past the end of the strip. | Reworked: a strip holds 225 cameos and refuses any past that. [sidebar-strip-capacity] |
-| `high_res_crash.asm` | Limited the sidebar to 19 cameo rows at high resolutions to prevent a crash. | Reworked: each strip has 60 slots and lays out no more rows than that. [sidebar-slot-ceiling] |
-| `isomappack5_limit_extend.asm` | Enlarged the map terrain decoding buffer from 640×400 to 1024×768. | Reworked: the buffer is sized from the map's own terrain data. [isomappack5-decoding-capacity] |
-| `tileset255_bridgerepairfix.asm` | Stopped tile set 255 and later sets from corrupting bridge data, which left some broken bridges unrepairable. | Reworked: the lookup has an entry for every tile set. [tileset-lookup-capacity] |
-| `destroytrigger_crash.asm` | Stopped the Destroy Trigger action from reading past the last trigger. | Reworked: triggers and tags are destroyed at the end of the frame. [destroy-trigger-deferred] |
-| `minimum_burst.asm` | Read `Burst=0` as 1 to prevent a division by zero. | Ported, for every value below 1. [minimum-weapon-burst] |
-| `fix_burst_exploit.asm` | Kept a partly fired burst when the player cleared the target and gave it again. | Reworked: the burst is kept for one reload interval, then starts over. [partial-burst-target-loss] |
-| `crate_patches.asm` | Made the armor crate multiply armor by its value instead of dividing by it. | Ported: a value of `2` now halves damage. A value below 1, chosen for the old direction, now increases damage. [armor-crate-multiplier] |
-| `no_crate_respawn_with_crates_disabled.asm` | Placed no replacement for a collected crate when the match had crates off. The patch replaced the rules test with the match option. | Reworked: both the match option and the rules' `[MultiplayerDefaults] Crates` must be on. [crate-pickup-replacement-option] |
-| `reveal_crate_reshroud.asm` | In TI and TO, stopped a second reveal crate from shrouding the map again for a house that could already see all of it. | Ported. [reveal-crate-idempotent] |
-| `fix_allied_decloaking.asm` | Stopped an ally's sensors from revealing cloaked allied structures. | Ported. [allied-sensor-cloaking] |
-| `fix_unitclass_can_enter_cell_ignoring_terraintype_immunity.asm` | Stopped vehicles firing forever at `Immune=yes` terrain in their path. | Ported. [immune-terrain-pathing] |
-| `carryall_click_under_glitch.asm` | Stopped any other aircraft's destination from holding a landing cell, so an enemy could not block a carryall. | Reworked: another aircraft's destination still blocks the cell for the same house or a mutual ally. [hostile-aircraft-landing-reservations] |
-| `fix_depot_explosion_glitch.asm` | Scattered a vehicle that ended a move on a cell it could not occupy, such as a service depot's pad after a stop order, instead of destroying it. | Reworked: the vehicle moves off only when a structure stands in the cell; one stranded on terrain is still destroyed. [depot-vehicle-no-longer-explodes] |
-| `hp03.asm` | Stopped a passenger aircraft from failing to land after a move to its own cell. | Ported. [aircraft-landing-move-completion] |
-| `airtransport_undeployable_on_helipads.asm` | Stopped aircraft from unloading cargo onto a helipad or other building, where it was lost. | Ported. A passenger that cannot be placed also stays aboard. [aircraft-unload-building-guard] |
-| `aircraft_not_reloading_fix.c` | Refused attack orders to a landed aircraft with no ammunition, so it kept reloading. | Ported. [aircraft-zero-ammo-fire-orders] |
-| `jj_barracks_glitch_fix.asm` | Refused orders to a new jumpjet until it had cleared the barracks. | Reworked: a jumpjet that flies to its rally point releases the barracks at once. [jumpjet-factory-exit] |
-| `harvester_block_ref_exploit.asm` | Required a mutual alliance before a harvester could enter another house's refinery. | Ported. [mutual-refinery-docking] |
-| `c4_repairable_fix.asm` | Required `Repairable=yes` for C4 sabotage. | Ported. [c4-repairability] |
-| `fix_houseclass_checksws_crash.asm` | Stopped a crash in superweapon checks while a scenario was cleared or restarted. | Ported. [superweapon-teardown-player-guard] |
-| `fix_infantryclass_take_damage_null_warhead_crash.asm` | Stopped infantry damage from crashing when there was no warhead. | Ported. [infantry-null-warhead] |
-| `voxelanim_damage_bug.asm` | Stopped voxel debris from lowering its type's `Damage=` each time it hit something. | Ported. [voxel-debris-damage-isolation] |
-| `voxelanim_damage_bug.asm` | Skipped voxel debris damage when the debris had no warhead. | Ported. [voxel-debris-null-warhead] |
-| `ionstorm_jumpjet_crash.asm` | Stopped a crash when an ion storm destroyed a flying jumpjet. | Ported. [ion-storm-jumpjet-destruction] |
-| `fix_building_damage_state_crash.asm` | Skipped an animation update that crashed while a building changed damage state. | Reworked: a structure animation replaced by its own damage is freed at the end of the frame instead of at once, so its update no longer reads freed memory. [damaging-building-animation-crash] |
-| `IonBlastClass_crash.asm` | Forced a detail level at which the ion blast's warp is not drawn, avoiding its crash. | Reworked: the crash is fixed and the effect draws at every detail level. [ion-blast-edge-sampling], [ion-blast-edge-coverage] |
-| `laser_draw_it_crash.asm` | Forced a detail level at which laser waves are not drawn, avoiding their crash. | Reworked: the crash is fixed and the effect draws at every detail level. [laser-wave-edge-writes] |
-| `hp03.asm` | Limited the disruptor wave's drawing index to nine to prevent a crash. | Reworked: the tables cover every index, and the crash at the view edge is fixed. [sonic-wave-edge-sampling], [sonic-wave-edge-coverage] |
-| `hp03.asm` | Drew the cameo of a factory that a spy infiltrated in the right palette. | Ported. [infiltrated-factory-cameo-palette] |
-| `minimap_crash.asm` | Kept an object in limbo off the radar to prevent a crash. | Ported. What leaves the stale radar entry has not been traced. [limbo-radar-tracking] |
-| `tiberium_on_slope_crash.asm` | Stopped drawing Tiberium and veins on a cell with any slope other than the four plain ramps. | Reworked: every Tiberium overlay frame is checked against its artwork before drawing. [tiberium-overlay-frame-validation] |
-| `tiberium_stuff.asm` | Treated a Tiberium chain reaction with `Power=0` as `Power=1`. | Reworked: `Power=0` stays zero and the chain reaction plays no animation. [zero-power-tiberium-chain-reactions] |
-| `tiberium4_blocks_infantry.asm` | Removed hardcoded infantry blocking on overlays 27–38. | Reworked: every Tiberium overlay blocks infantry according to its land type. [tiberium-infantry-passability] |
-| `veterancy_from_allies.asm` | Gave no experience for a kill when the killer's house counted the victim as an ally. | Reworked: the victim's house decides whether the killer is an ally. The result differs only for a one-way alliance. [allied-kill-veterancy] |
-| `veterancy_crate_check_trainable.asm` | Stopped veterancy crates promoting `Trainable=no` objects. | Ported. [trainable-veterancy-crates] |
-| `fix_mission_restart_difficulty_bug.asm` | Kept the chosen difficulty when a mission was restarted. | Ported. [mission-restart-difficulty] |
-| `fix_mouse_not_found_error.asm` | Removed the startup error for a missing mouse. | Ported. [mouse-presence-startup-check] |
-| `flickering_shadow_fix.asm` | Stopped a vehicle's shadow blinking while the vehicle flashed. | Ported. [flashing-voxel-shadow] |
-| `fix_score_logging_typo.asm` | Corrected `Losser` to `Loser` in the score lines of the debug log. | Ported. [mpscore.cpp](../code/mpscore.cpp) |
-| `random_loop_delay.asm` | Drew animation loop delays from the synchronized random number generator. | Ported. [anim-loop-delay-sync] |
-| `singleplayer_objects_on_multiplayer_map_crash.asm` | Skipped a map's objects and triggers owned by `GDI` or `Nod` outside a campaign. | Reworked: an object or trigger loads only when its owner is a house in the match. [scenario-object-owner-resolution] |
-| `multiplayer_units_placing.asm` | Kept a map's vehicle follower links pointing at the right vehicles when starting units were created before the map's were read. | Reworked: follower links are resolved through the map's own `[Units]` rows. [scenario-object-owner-resolution] |
-| `spawner/spawner.asm` | Stopped a crash on a map with an empty `[Units]` section after starting units were created. | Reworked: follower links are resolved through the map's own `[Units]` rows, so an empty section links nothing. [scenario-object-owner-resolution] |
-| `spawner/spawner.asm` | Let a skirmish end when the remaining houses are allied, ignoring passive houses such as Neutral. | Ported. [skirmish-ends-past-passive-houses] |
-| `scriptaction4.asm` | Decoded the Move To Cell team mission with the large-map cell numbering. | Reworked: the numbering follows the map's `NewINIFormat`. [move-to-cell-encoding] |
-| `briefing_restate_map_file.asm` | Made Restate read the map's own briefing before the mission file's. | Reworked: Restate shows the briefing the mission started with. [restate-briefing-fallback] |
-| `nco_bug_fix.asm` (never built) | Tried to stop "New construction options" repeating. | Reworked: the defect is fixed; a cameo appears only when some structure can build it. [cameo-needs-a-factory] |
+| `buildingtype_initialization.asm` | Cleared unset animation and voxel settings of buildings, which are part of the checksum in network games. | Ported. [building-animation-initialization] |
+| `buildlimit_fix.asm` | Stopped counting a unit in production twice toward a positive `BuildLimit`, so that players can queue as many as the limit allows. | Ported. [build-limit-queue-count] |
+| `whiteboy_cameo_bugfix.asm` | Blocked a 76th cameo in a sidebar column, which overwrote other memory. | Reworked: a column has space for 225 cameos. Any others are missing. [sidebar-strip-capacity] |
+| `high_res_crash.asm` | Limited the sidebar to 19 rows of cameos at high resolutions to prevent a crash. | Reworked: the sidebar shows up to 60 rows. [sidebar-slot-ceiling] |
+| `isomappack5_limit_extend.asm` | Increased the space for reading the terrain of a map from 640×400 to 1024×768. | Reworked: the space depends on the terrain data of the map. [isomappack5-decoding-capacity] |
+| `tileset255_bridgerepairfix.asm` | Stopped tile set 255 and later ones from overwriting the bridge data, which made some bridges impossible to repair. | Reworked: the number of tile sets has no limit. [tileset-lookup-capacity] |
+| `destroytrigger_crash.asm` | Stopped the Destroy Trigger action from reading past the end of the trigger list. | Reworked: triggers and tags are removed at the end of the frame. [destroy-trigger-deferred] |
+| `minimum_burst.asm` | Treated `Burst=0` as 1 to prevent a division by zero. | Ported, for all values below 1. [minimum-weapon-burst] |
+| `fix_burst_exploit.asm` | Continued a partly fired burst when the player canceled the attack and ordered it again. | Reworked: the unit continues the burst if it gets a target before its reload time is over. [partial-burst-target-loss] |
+| `crate_patches.asm` | Made armor crates multiply the armor by their value instead of dividing it. | Ported: a value of `2` now halves the damage. Check your mod for values below 1, which now increase it. [armor-crate-multiplier] |
+| `no_crate_respawn_with_crates_disabled.asm` | Stopped replacing crates when the game option Crates was off. The patch checked this option instead of the rules. | Reworked: both the game option and `[MultiplayerDefaults] Crates` in the rules have to be on. [crate-pickup-replacement-option] |
+| `reveal_crate_reshroud.asm` | In TI and TO, stopped a second reveal crate from covering the map with shroud again when the player had already revealed all of it. | Ported. [reveal-crate-idempotent] |
+| `fix_allied_decloaking.asm` | Stopped the sensors of allies from uncloaking buildings. | Ported. [allied-sensor-cloaking] |
+| `fix_unitclass_can_enter_cell_ignoring_terraintype_immunity.asm` | Stopped vehicles from firing forever at terrain objects with `Immune=yes` in their way. | Ported. [immune-terrain-pathing] |
+| `carryall_click_under_glitch.asm` | Allowed aircraft to land on a cell that is the destination of another aircraft, so that enemies can't block a carryall. | Reworked: the destination still blocks the cell for aircraft of the same player and of mutual allies. [hostile-aircraft-landing-reservations] |
+| `fix_depot_explosion_glitch.asm` | Made a vehicle that stopped where it can't stand, such as on a service depot, move away instead of being destroyed. | Reworked: only works if there is a building in the cell. On terrain that it can't enter, the vehicle is still destroyed. [depot-vehicle-no-longer-explodes] |
+| `hp03.asm` | Fixed transport aircraft that didn't land after a move order to their own cell. | Ported. [aircraft-landing-move-completion] |
+| `airtransport_undeployable_on_helipads.asm` | Stopped aircraft from unloading passengers onto a helipad or another building, where they were lost. | Ported. Passengers that find no room also stay in the aircraft. [aircraft-unload-building-guard] |
+| `aircraft_not_reloading_fix.c` | Made landed aircraft without ammo ignore attack orders, so that they continue to reload. | Ported. [aircraft-zero-ammo-fire-orders] |
+| `jj_barracks_glitch_fix.asm` | Made new jumpjet infantry ignore orders until it had left the barracks. | Reworked: jumpjet infantry that flies to its rally point no longer blocks the barracks. [jumpjet-factory-exit] |
+| `harvester_block_ref_exploit.asm` | Only let harvesters enter refineries of mutual allies. | Ported. [mutual-refinery-docking] |
+| `c4_repairable_fix.asm` | Only allowed C4 on buildings with `Repairable=yes`. | Ported. [c4-repairability] |
+| `fix_houseclass_checksws_crash.asm` | Fixed a crash with superweapons when a map was unloaded or restarted. | Ported. [superweapon-teardown-player-guard] |
+| `fix_infantryclass_take_damage_null_warhead_crash.asm` | Fixed a crash when infantry was damaged without a warhead. | Ported. [infantry-null-warhead] |
+| `voxelanim_damage_bug.asm` | Stopped voxel debris from reducing the `Damage` of its type with each hit. | Ported. [voxel-debris-damage-isolation] |
+| `voxelanim_damage_bug.asm` | Made voxel debris without a warhead do no damage. | Ported. [voxel-debris-null-warhead] |
+| `ionstorm_jumpjet_crash.asm` | Fixed a crash when an ion storm destroyed a jumpjet in the air. | Ported. [ion-storm-jumpjet-destruction] |
+| `fix_building_damage_state_crash.asm` | Skipped an animation update that could crash the game when a building became damaged. | Reworked: the crash is fixed. It happened when an animation damaged its own building and was replaced because of that. [damaging-building-animation-crash] |
+| `IonBlastClass_crash.asm` | Turned off the shock wave of the ion cannon, because it could crash the game. | Reworked: the crash is fixed. As before, the shock wave is only visible at the highest detail level. [ion-blast-edge-sampling], [ion-blast-edge-coverage] |
+| `laser_draw_it_crash.asm` | Turned off laser waves, because they could crash the game. | Reworked: the crash is fixed. As before, the waves are only visible at the highest detail level. [laser-wave-edge-writes] |
+| `hp03.asm` | Changed the drawing of the disruptor's wave to prevent a crash. | Reworked: the wave is drawn as in the original game, without the crash at the edge of the screen. [sonic-wave-edge-sampling], [sonic-wave-edge-coverage] |
+| `hp03.asm` | Fixed the colors of the cameo over a factory that a spy had entered. | Ported. [infiltrated-factory-cameo-palette] |
+| `minimap_crash.asm` | Removed units and buildings that aren't on the map from the radar to prevent a crash. | Ported. Why they are sometimes still on it is unknown. [limbo-radar-tracking] |
+| `tiberium_on_slope_crash.asm` | Made Tiberium and veins invisible on all slopes except the four simple ones. | Reworked: Tiberium is only invisible if its SHP has no frame for the cell. [tiberium-overlay-frame-validation] |
+| `tiberium_stuff.asm` | Treated `Power=0` as `Power=1` in Tiberium chain reactions. | Reworked: with `Power=0`, the chain reaction does no damage and has no animation. [zero-power-tiberium-chain-reactions] |
+| `tiberium4_blocks_infantry.asm` | Removed the hardcoded rule that infantry can't walk on overlays 27–38. | Reworked: the land type determines this for all Tiberium overlays. [tiberium-infantry-passability] |
+| `veterancy_from_allies.asm` | Gave no experience for destroying something of a player whom the attacker had as an ally. | Reworked: what counts is whether the owner of the destroyed unit or building has the attacker as an ally. This only matters for one-way alliances. [allied-kill-veterancy] |
+| `veterancy_crate_check_trainable.asm` | Stopped veteran crates from promoting units and buildings with `Trainable=no`. | Ported. [trainable-veterancy-crates] |
+| `fix_mission_restart_difficulty_bug.asm` | Restored the chosen difficulty level when a mission was restarted. | Ported. [mission-restart-difficulty] |
+| `fix_mouse_not_found_error.asm` | Removed the error at the start when Windows didn't report a mouse. | Ported. [mouse-presence-startup-check] |
+| `flickering_shadow_fix.asm` | Stopped the shadow of a vehicle from blinking while the vehicle flashed. | Ported. [flashing-voxel-shadow] |
+| `fix_score_logging_typo.asm` | Corrected `Losser` to `Loser` in the scores in the debug log. | Ported. [mpscore.cpp](../code/mpscore.cpp) |
+| `random_loop_delay.asm` | Made the random delay between animation loops the same for all players. | Ported. [anim-loop-delay-sync] |
+| `singleplayer_objects_on_multiplayer_map_crash.asm` | Outside of missions, skipped the units, buildings and triggers of a map that belong to `GDI` or `Nod`. | Reworked: they are skipped if their owner isn't in the match. [scenario-object-owner-resolution] |
+| `multiplayer_units_placing.asm` | Fixed vehicles on a map following the wrong vehicle when starting units were created before the ones of the map. | Reworked: the follower number of a vehicle always means a line in `[Units]` of the map, whatever was created before. [scenario-object-owner-resolution] |
+| `spawner/spawner.asm` | Fixed a crash on maps with an empty `[Units]` section when there were starting units. | Reworked: follower numbers only mean lines in `[Units]` of the map, so an empty section has no followers. [scenario-object-owner-resolution] |
+| `spawner/spawner.asm` | Ended a skirmish when all remaining players were allied, without counting passive houses such as Neutral. | Ported. [skirmish-ends-past-passive-houses] |
+| `scriptaction4.asm` | Made the team mission Move To Cell work with the cell numbers of newer maps. | Reworked: the map's `NewINIFormat` determines how the number is read. [move-to-cell-encoding] |
+| `briefing_restate_map_file.asm` | Made Restate Briefing prefer the briefing in the map to the one in the mission file. | Reworked: it shows the briefing from the start of the mission. [restate-briefing-fallback] |
+| `nco_bug_fix.asm` (never built) | Tried to stop EVA from repeating "New construction options". | Reworked: this is fixed. A cameo only appears if one of the player's factories can build it. [cameo-needs-a-factory] |
 
 ## Gameplay
 
 | ts-patches file | What it did | In OpenTS |
 | --- | --- | --- |
-| `crate_patches.asm` | Let armor and firepower crates upgrade the same object more than once. | Reworked as the options `ArmorCrateStacks` and `FirepowerCrateStacks`, off by default. [stacking-crate-upgrades] |
-| `dta_hacks.asm`, `fd_hacks.asm` | Made money crates pay their exact rules value, without random extra cash. | Reworked as the option `CrateMoneyBonus`: set it to `0` for the exact value. [crate-money-bonus] |
-| `multiple_factory_hack.asm` | Made the build-time bonus for each extra factory cumulative, as in Red Alert 2. In TI, FD, SD, TSA and the client it also reduced the bonus from a factory cheaper than a built-in cost of 1000 or 2000. | Reworked: Red Alert 2's formula, with Vinifera's `MultipleFactoryCap`. The bonus does not depend on the factory's cost. [multiple-factory-bonus] |
-| `multi_engineer_ignore_neutral.asm` | Let one engineer capture a structure of the Neutral house under Multi Engineer. | Ported. [multi-engineer-neutral-capture] |
-| `guard_mode_patch.asm` | Made a guarding unit pick a new target instead of chasing one out of range. | Ported. [guard-target-reacquisition] |
-| `guard_mode_patch2.asm` | Made Stop put every unit except aircraft on guard where it stands. | Ported. [stop-holds-position] |
-| `guard_mode_patch2.asm` | Made Guard hold a unit where it stands instead of at its destination. | Ported. [guard-command-scope] |
-| `harvesters_autoharvest.asm` | Sent a new harvester to work when it left the factory. | Ported. [harvester-goes-to-work] |
-| `harvesters_guardcommand.asm` | Made Guard send a harvester to work. | Ported. [guard-command-scope] |
-| `smarter_harvesters.asm` | Made a harvester weigh busy and free refineries across the whole `Dock=` list. | Reworked: a harvester weighs the trip and the wait at each refinery. [refinery-by-trip-cost] |
-| `smarter_harvesters.asm` | Sent a harvester back to harvesting when the refinery it was entering let it go. | Reworked: weeders do the same. [harvester-refinery-lost-on-the-way] |
-| `aircraft_repair.asm` | Let any building with aircraft repair repair aircraft. | Ported. [aircraft-repair-capability] |
-| `manual_aim_sams.asm` | With `AimableSams` in the launch file, let the player aim an anti-air defense. | Reworked: the player can always aim an anti-air defense at an aircraft in range. [aimable-anti-air-defenses] |
-| `allow_crate_overlay_in_multiplayer.asm` | In DTA and Rubicon, kept crates a map places in multiplayer games. | Ported. The match's Crates option controls random crates only. [map-crates-in-every-game-type] |
-| `attack_neutral_units.asm` | Stopped every house targeting a building whose weapon has no range. | Reworked: only a player's units outside a team pass it over, as they already did an unarmed building. [attack-neutral-units] |
-| `spy_fix.asm` | Kept spy effects per player instead of per country. | Ported. [spy-marks-its-own-house] |
-| `spy_fix.asm` | Let computer players see through disguises. | Reworked: `AIDetectDisguise` for computer players and `DetectDisguise=` per type, both off by default. [disguise-detection] |
-| `no_charge_power_needed.asm` | Let `Charges=yes` weapons fire on low power. | Ported. A `Powered=yes` structure that draws power still stops, as it did under the patch. [charging-defenses-through-low-power] |
+| `crate_patches.asm` | Let units and buildings get the bonus of armor and firepower crates more than once. | Reworked as the options `ArmorCrateStacks` and `FirepowerCrateStacks`, which are off by default. [stacking-crate-upgrades] |
+| `dta_hacks.asm`, `fd_hacks.asm` | Made money crates give exactly the amount in the rules, without a random extra amount. | Reworked as the option `CrateMoneyBonus`. Set it to `0` for the exact amount. [crate-money-bonus] |
+| `multiple_factory_hack.asm` | Reduced the build time further with each extra factory, as in Red Alert 2. In TI, FD, SD, TSA and the client, factories that cost less than 1000 or 2000 credits gave a smaller bonus. | Reworked: uses the formula of Red Alert 2, with `MultipleFactoryCap` from Vinifera. The cost of the factory has no effect. [multiple-factory-bonus] |
+| `multi_engineer_ignore_neutral.asm` | Let one engineer capture a building of Neutral, even with Multi Engineer. | Ported. [multi-engineer-neutral-capture] |
+| `guard_mode_patch.asm` | Made units on guard choose a new target instead of chasing one out of range. | Ported. [guard-target-reacquisition] |
+| `guard_mode_patch2.asm` | Made all units except aircraft guard where they are after a Stop order. | Ported. [stop-holds-position] |
+| `guard_mode_patch2.asm` | Made units guard where they are after a Guard order, not at their destination. | Ported. [guard-command-scope] |
+| `harvesters_autoharvest.asm` | Made new harvesters start harvesting when they left the factory. | Ported. [harvester-goes-to-work] |
+| `harvesters_guardcommand.asm` | Made the Guard order send harvesters to work. | Ported. [guard-command-scope] |
+| `smarter_harvesters.asm` | Made harvesters compare busy and free refineries of all types in their `Dock` list. | Reworked: harvesters compare how long driving and waiting take for each refinery. [refinery-by-trip-cost] |
+| `smarter_harvesters.asm` | Made harvesters go back to harvesting when they lost the refinery that they were driving to. | Reworked: this also works for vein harvesters. [harvester-refinery-lost-on-the-way] |
+| `aircraft_repair.asm` | Let aircraft use every building that can repair aircraft. | Ported. [aircraft-repair-capability] |
+| `manual_aim_sams.asm` | With `AimableSams` in the launch file, let players choose the targets of air defenses. | Reworked: players can always order air defenses to attack an aircraft in range. [aimable-anti-air-defenses] |
+| `allow_crate_overlay_in_multiplayer.asm` | In DTA and Rubicon, kept the crates of a map in multiplayer. | Ported. The game option Crates only applies to random crates. [map-crates-in-every-game-type] |
+| `attack_neutral_units.asm` | Stopped units from automatically attacking buildings whose weapon has no range. | Reworked: only for neutral units and buildings, which units ignore even with `AttackNeutralUnits` if their weapon has no range. Units still attack such buildings of other players. [attack-neutral-units] |
+| `spy_fix.asm` | Limited the effects of a spy to its owner, instead of everyone with the same country. | Ported. [spy-marks-its-own-house] |
+| `spy_fix.asm` | Let the AI see through disguises. | Reworked: set `AIDetectDisguise` for the AI or `DetectDisguise` for a single type. Both are off by default. [disguise-detection] |
+| `no_charge_power_needed.asm` | Let weapons with `Charges=yes` fire during low power. | Ported. As in the patch, buildings with `Powered=yes` that use power still can't fire. [charging-defenses-through-low-power] |
 
 ## AI
 
 | ts-patches file | What it did | In OpenTS |
 | --- | --- | --- |
-| `fix_100_unit_bug.asm` | Raised the AI's limit of 100 unit and infantry types to 1000. | Reworked: the AI has no limit on the number of types, aircraft included. [ai-production-type-capacity] |
-| `fix_ai_retaliating_against_its_own_stuff.asm` | Stopped an AI team retaliating against an ally and stalling. | Ported. [allied-team-retaliation] |
-| `fix_ai_unit_scatter_for_factories_without_weaponsfactory.asm` | Made AI vehicles leave a factory with `WeaponsFactory=no`. | Ported. [ai-vehicle-factory-exit-navigation] |
-| `spawner/spawner.asm` | Made a computer player skip its allies when picking its first enemy. | Ported. [first-enemy-skips-allies] |
-| `multiplayer_ai_base_nodes.asm`, `spawner/spawner.asm` | With `UseMPAIBaseNodes` in the launch file, let computer players build from the base nodes of their start position, as in a campaign. | Reworked: the map turns this on with `[Basic] UseMPAIBaseNodes`. [spawn-house-base-nodes] |
-| `smarter_firesale.asm` | Made a computer house with 8 or more units, counting each structure as two, keep one building while selling the rest. It was meant for Short Game but applied in every game. | Reworked: Short Game skirmish and multiplayer only, with the thresholds in `[AI]` `FireSaleKeepThreshold=` and `FireSaleStructureWeight=`. The structure kept is one the sale would take down that keeps the house in the match, so never a deployed vehicle, and none is kept when an unsellable structure already stands. [short-game-fire-sale-keeps-a-structure] |
+| `fix_100_unit_bug.asm` | Raised the limit for AI production from 100 types of vehicles and infantry to 1000. | Reworked: the number of types has no limit, even for aircraft. [ai-production-type-capacity] |
+| `fix_ai_retaliating_against_its_own_stuff.asm` | Stopped AI teams from attacking allies that damaged them, and getting stuck. | Ported. [allied-team-retaliation] |
+| `fix_ai_unit_scatter_for_factories_without_weaponsfactory.asm` | Made vehicles of the AI leave a factory with `WeaponsFactory=no`. | Ported. [ai-vehicle-factory-exit-navigation] |
+| `spawner/spawner.asm` | Made the AI ignore its allies when it chooses its first enemy. | Ported. [first-enemy-skips-allies] |
+| `multiplayer_ai_base_nodes.asm`, `spawner/spawner.asm` | With `UseMPAIBaseNodes` in the launch file, let the AI build the base plan for its starting position, as in a mission. | Reworked: the map turns this on with `[Basic] UseMPAIBaseNodes`. [spawn-house-base-nodes] |
+| `smarter_firesale.asm` | Made an AI with 8 or more units keep one building when it sold its base. Each building counted as two units. This was meant for Short Game, but happened in all games. | Reworked: only in skirmish and multiplayer with Short Game. `FireSaleKeepThreshold` and `FireSaleStructureWeight` in `[AI]` set the numbers. The AI never keeps a deployed vehicle, which wouldn't prevent its defeat, and keeps nothing if it has a building that can't be sold. [short-game-fire-sale-keeps-a-structure] |
 
 ## More than two sides
 
 | ts-patches file | What it did | In OpenTS |
 | --- | --- | --- |
-| `buildconst_harvesterunit_baseunit.asm` | Read every entry of `BuildConst`, `BuildRefinery`, `BuildWeapons` and `HarvesterUnit`, not only the first. | Ported. [construction-yard-whole-list], [economy-counts-whole-lists], [factory-ownership-whole-list], [pad-aircraft-whole-list], [crate-rescue-whole-lists], [harvester-truce-consistency] |
-| `buildconst_harvesterunit_baseunit.asm` | Chose each house's harvester, refinery and war factory by its country, and replaced `BaseUnit` with the house's first `Harvester=no` entry of `HarvesterUnit`. | Reworked: `BaseUnit` is its own list, and every such list is read for the country a house acts as. [base-unit-per-country], [role-lists-per-country], [house-acts-for-itself] |
-| `buildconst_harvesterunit_baseunit.asm` | Made Center Base find a yard built from any base unit. | Reworked: Center Base finds any `BuildConst` building, preferring the primary one. [center-base-buildconst] |
-| `sideindex_improvements_v2.asm` | Gave every country its own `ActsLike` index, except `Neutral` and `Special`. | Reworked: a house acts for its own country, and `[Sides]` declares every side. [house-acts-for-itself], [sides-declared-in-side-list], [side-base-building], [side-factory-prerequisite-planning], [lobby-side-entries-by-country], [ai-player-country-from-roster] |
-| `sideindex_improvements_v2.asm` | Required a construction yard of one of a structure's `Owner=` countries, even when the list names several. | Reworked: `MultiMCV` lets any yard build for its owner. [sidebar-gated-by-yard-country], [multi-mcv-option] |
-| `sideindex_improvements_v2.asm` | Made an AI trigger's side field `N` match a house whose `ActsLike` is `N−1`, with 0 matching all. | Reworked: the field is a position in `[Sides]`. [ai-trigger-side-by-position] |
-| Every product's `*_hacks.asm`, `spawner/spawner.asm` | Kept the player's country, not only GDI or Nod, when loading sidebar and speech archives. `SidebarHack` in the launch file did the same for the client's side value. | Reworked: the player's side comes from their country. [player-side-from-country], [side-roster-before-a-game] |
-| `savegame.asm` | Kept the player's GDI or Nod presentation across a save and load. | Reworked: the save records the player's country and its side. [player-side-from-country] |
+| `buildconst_harvesterunit_baseunit.asm` | Used all entries of `BuildConst`, `BuildRefinery`, `BuildWeapons` and `HarvesterUnit`, not only the first. | Ported. [construction-yard-whole-list], [economy-counts-whole-lists], [factory-ownership-whole-list], [pad-aircraft-whole-list], [crate-rescue-whole-lists], [harvester-truce-consistency] |
+| `buildconst_harvesterunit_baseunit.asm` | Chose the harvester, refinery and war factory of each player by country. The first entry of `HarvesterUnit` with `Harvester=no` replaced `BaseUnit`. | Reworked: `BaseUnit` is a list too. Players get the entry of each list for the country that they act as. [base-unit-per-country], [role-lists-per-country], [house-acts-for-itself] |
+| `buildconst_harvesterunit_baseunit.asm` | Made Center Base find Construction Yards from all types of MCVs. | Reworked: Center Base finds all buildings in `BuildConst` and prefers the primary one. [center-base-buildconst] |
+| `sideindex_improvements_v2.asm` | Gave each country except `Neutral` and `Special` its own `ActsLike` number. | Reworked: players act as their own country, and `[Sides]` has to contain all sides. [house-acts-for-itself], [sides-declared-in-side-list], [side-base-building], [side-factory-prerequisite-planning], [lobby-side-entries-by-country], [ai-player-country-from-roster] |
+| `sideindex_improvements_v2.asm` | Required a Construction Yard of one of the countries in `Owner` of a building, even if the list has several. | Reworked: OpenTS checks this too, unless `MultiMCV` is on. [sidebar-gated-by-yard-country], [multi-mcv-option] |
+| `sideindex_improvements_v2.asm` | In an AI trigger, used the side field `N` for houses with an `ActsLike` of `N−1`, and 0 for everyone. | Reworked: the field is the position of the side in `[Sides]`. [ai-trigger-side-by-position] |
+| Every product's `*_hacks.asm`, `spawner/spawner.asm` | Loaded the sidebar and EVA files for the player's country, not only for GDI or Nod. `SidebarHack` in the launch file did the same for the side that the client had set. | Reworked: the player's side depends on their country. [player-side-from-country], [side-roster-before-a-game] |
+| `savegame.asm` | Kept the GDI or Nod interface of the player when a saved game was loaded. | Reworked: saved games contain the player's country and side. [player-side-from-country] |
 
 ## Modding options
 
 | ts-patches file | What it did | In OpenTS |
 | --- | --- | --- |
-| `add_animation_to_factories_without_weaponsfactory.asm` | Played `ProductionAnim` on vehicle factories without `WeaponsFactory=yes`. | Reworked: it plays on every factory, barracks included. [production-anim-any-factory] |
-| `allow_building_placement_over_overlay.asm` | In DTA, let buildings be placed over `Insignificant=yes` overlays, and made overlays default to `Insignificant=no`. | Reworked: the overlay key is `BuildableOver=`. Walls still block. [buildable-overlays] |
-| `prerequisites_refresh.asm` (never built) | Removed a cameo from the sidebar when its prerequisite was lost. | Reworked: behind `RecheckPrerequisites=`, off by default, and production of the removed item is cancelled. [recheck-prerequisites] |
-| `freeunit_enhancements.asm` | Let `FreeUnit=` name infantry or an aircraft, and placed a free aircraft on its pad. | Reworked: `FreeUnit=` finds its type among vehicles, infantry and aircraft. [free-unit-any-kind] |
-| `freeunit_enhancements.asm` | In every build except the unnamed default build, refunded a sold object from its type's `Cost=` without the owner's cost modifiers, and always gave a building its free unit. | Reworked: the free unit is always given, as in Vinifera. A sale keeps the refund with the owner's multipliers, and `Soylent=` sets a fixed one. [free-unit-always-given], [soylent] |
-| `horv_via_undeploysinto.asm` | Took a harvester's unloading artwork from its `UndeploysInto=`. | Reworked: the key is `UnloadingClass=`. [unloading-class] |
-| `mechanics.asm` | Added `Mechanic=` infantry that repair vehicles and aircraft, reading it in place of `Thief=`. | Reworked: `Mechanic=` and `OmniHealer=` on any type, as in Vinifera. `Thief=` is still read. [healer-target-kinds] |
-| `oil_derricks.asm` | Made a building pay `ProduceCashAmount` credits every 180 frames. The value was stored where `ICBMLauncher=` was, so that key stopped working. | Reworked: Vinifera's `ProduceCash` keys, counted per building. `ICBMLauncher=` still works. [produce-cash-buildings] |
-| `vehicle_transports.asm` | In DTA, FD and SD, let transports with `IsVehicleTransport=yes` carry vehicles. | Reworked: with Red Alert 2's `Size=` and `SizeLimit=`. [vehicle-transports] |
-| `cloakstop_to_toobigforcarryalls.asm` | Reused `CloakStop=` as `TooBigForCarryalls=`. | Reworked: the key is `Totable=`, and `CloakStop=` keeps its meaning. [totable] |
-| `cloakstop_to_empimmunity.asm` | In TI, reused `CloakStop=` as `EMPImmune=`. | Reworked: the key is `ImmuneToEMP=`, and `CloakStop=` keeps its meaning. [emp-immunity] |
-| `remove_iscoredefender_emp_immunity.asm` | In DTA and TO, removed the Core Defender's EMP immunity. | Reworked: set `ImmuneToEMP=no` on it. [emp-immunity] |
-| `max_pip_counts.asm` | Raised the longest ammunition and passenger pip rows from 5 pips to 20. | Reworked: `MaxPips=` on each type sets any pip row's length. [pip-row-length] |
-| `move_team_group_number.asm`, `team_number_position.asm` | Moved team numbers higher, and in TI to the object's top right, so they cleared the pips. | Reworked: eight `UI.INI` `[Pips]` offsets with Vinifera's key names, defaulting to the original position. [group-number-offsets] |
-| `scrap_metal_explosion.asm` | With `ScrapMetal` in the launch file, played `ScrapExplosion=` in place of `Explosion=`. A type without `ScrapExplosion=` then had no death animation. | Reworked: a type without `ScrapExplosion=` keeps its `Explosion=`, and a scenario's `[SpecialFlags]` can also turn it on. [scrap-debris] |
-| `unit_self_heal_repair_step.asm` | Made the self-heal step `[General] UnitSelfHealRepairStep`. | Reworked: Vinifera's self-heal step, interval and cap keys. The ts-patches key is not read. [self-healing-settings] |
-| `rules_process.asm` | Created the weapons listed in `[Weapons]` before other types, and read `[Maximums]` from every rules file and map. | Ported for `[Weapons]`. `[Maximums]` is read from `rules.ini` only. [weapons-registration-list] |
-| `tiberium_damage.asm`, `vinifera_unhardcode.asm` | Removed the hardcoded `Power=17` of the Tiberium type named `Vinifera`. TI's `vinifera_unhardcode.asm` never ran, because the change in `tiberium_damage.asm` already stopped the name matching. | Ported. In stock rules that type now deals the `Power=20` its section states. [vinifera-tiberium-power] |
-| `trigger_actions_extended.asm` | Added trigger actions 106–108 and 110–117: give credits, Short Game on and off, destroy a house, make attached objects elite, Ally Reveal on and off, create an autosave, remove attached objects, a mission for all units, and a one-way alliance. | Ported with the same numbers. Give Credits no longer takes a house below zero, and Create Autosave also saves when timed autosaves are off. [cncnet-trigger-actions] |
-| `text_triggers.c` | Let a map started by the client replace or add tutorial text lines. | Reworked: every scenario can, and the lines last for that mission only. [map-local-tutorial-text] |
-| `ts_hacks.asm`, `tsa_hacks.asm`, `ti_hacks.asm`, `to_hacks.asm`, `rubicon_hacks.asm`, `fd_hacks.asm`, `sd_hacks.asm` | Removed the hardcoded guard range and cost of `NAWALL` and `GAWALL`. | Reworked: these types are read from the rules like any other. [type-overrides-from-rules] |
-| `ts_hacks.asm`, `tsa_hacks.asm`, `rubicon_hacks.asm`, `fd_hacks.asm`, `sd_hacks.asm` | Removed the hardcoded values for `GAFSDF`, `HMEC`, `155mm` and `ARTYHE`. | Reworked: these types are read from the rules like any other. [type-overrides-from-rules], [multiplayer-weapon-overrides-from-rules] |
-| Every product's `*_hacks.asm` | Gave Tiberium on `Image=2` twelve growth stages instead of one. | Ported. [tiberium-overlay-variety-bounds] |
-| `dta_hacks.asm`, `to_hacks.asm` | Drew SHP vehicles with `Facings=32` at 32 facings, and every other count, 8 included, at one facing. | Reworked: SHP vehicles may have 8, 16, 32 or 64 facings. [more-shape-facings] |
+| `add_animation_to_factories_without_weaponsfactory.asm` | Played `ProductionAnim` on vehicle factories without `WeaponsFactory=yes`. | Reworked: it also plays on barracks. [production-anim-any-factory] |
+| `allow_building_placement_over_overlay.asm` | In DTA, allowed buildings on overlays with `Insignificant=yes`, and changed the default for overlays to `Insignificant=no`. | Reworked: set `BuildableOver` on the overlay instead. It has no effect on walls. [buildable-overlays] |
+| `prerequisites_refresh.asm` (never built) | Removed a cameo from the sidebar when the player lost a prerequisite. | Reworked as the option `RecheckPrerequisites`, which is off by default. It also cancels production. [recheck-prerequisites] |
+| `freeunit_enhancements.asm` | Allowed infantry and aircraft in `FreeUnit`, and placed a free aircraft on its landing pad. | Reworked: `FreeUnit` can be a vehicle, infantry or an aircraft. [free-unit-any-kind] |
+| `freeunit_enhancements.asm` | In all builds except the default one without a name, calculated refunds from `Cost` without the cost multipliers of the owner, and always gave players the free unit of a building. | Reworked: players always get the free unit, as in Vinifera. Refunds still include the multipliers, but `Soylent` can set a fixed refund. [free-unit-always-given], [soylent] |
+| `horv_via_undeploysinto.asm` | Used the type in `UndeploysInto` as the look of an unloading harvester. | Reworked: the setting is `UnloadingClass`. [unloading-class] |
+| `mechanics.asm` | Added infantry with `Mechanic` that repairs vehicles and aircraft. The setting replaced `Thief`. | Reworked: `Mechanic` and `OmniHealer` work as in Vinifera. `Thief` still works too. [healer-target-kinds] |
+| `oil_derricks.asm` | Made a building pay `ProduceCashAmount` credits every 180 frames. `ICBMLauncher` no longer worked, because the patch used its place in memory. | Reworked: has the `ProduceCash` settings of Vinifera. `ICBMLauncher` still works. [produce-cash-buildings] |
+| `vehicle_transports.asm` | In DTA, FD and SD, let transports with `IsVehicleTransport=yes` carry vehicles. | Reworked: also has `Size` and `SizeLimit` from Red Alert 2. [vehicle-transports] |
+| `cloakstop_to_toobigforcarryalls.asm` | Turned `CloakStop` into `TooBigForCarryalls`. | Reworked: the setting is `Totable`. `CloakStop` still works as before. [totable] |
+| `cloakstop_to_empimmunity.asm` | In TI, turned `CloakStop` into `EMPImmune`. | Reworked: the setting is `ImmuneToEMP`. `CloakStop` still works as before. [emp-immunity] |
+| `remove_iscoredefender_emp_immunity.asm` | In DTA and TO, removed the EMP immunity of the Core Defender. | Reworked: set `ImmuneToEMP=no` on it. [emp-immunity] |
+| `max_pip_counts.asm` | Raised the highest number of pips for ammo and passengers from 5 to 20. | Reworked: `MaxPips` sets the number for each type, for all kinds of pips. [pip-row-length] |
+| `move_team_group_number.asm`, `team_number_position.asm` | Moved the control group number up, and in TI to the top right, so that it didn't cover the pips. | Reworked: eight settings in `[Pips]` of `UI.INI` with the names from Vinifera. By default, the numbers don't move. [group-number-offsets] |
+| `scrap_metal_explosion.asm` | With `ScrapMetal` in the launch file, played `ScrapExplosion` instead of `Explosion`. Types without `ScrapExplosion` had no explosion. | Reworked: types without `ScrapExplosion` still use `Explosion`. Missions can turn this on in `[SpecialFlags]`. [scrap-debris] |
+| `unit_self_heal_repair_step.asm` | Added `[General] UnitSelfHealRepairStep` for the health that self-healing restores in each step. | Reworked: has Vinifera's settings for step, time and limit. The one from ts-patches has no effect. [self-healing-settings] |
+| `rules_process.asm` | Created the weapons in `[Weapons]` before all other types, and read `[Maximums]` from every rules file and map. | Ported for `[Weapons]`. `[Maximums]` is only read from `rules.ini`. [weapons-registration-list] |
+| `tiberium_damage.asm`, `vinifera_unhardcode.asm` | Removed the hardcoded `Power=17` of the Tiberium type `Vinifera`. `vinifera_unhardcode.asm` in TI had no effect, because `tiberium_damage.asm` had already fixed this. | Ported. With the original rules, this type now has the `Power=20` from its section. [vinifera-tiberium-power] |
+| `trigger_actions_extended.asm` | Added trigger actions 106–108 and 110–117: give credits, Short Game on and off, destroy a house, make the units and buildings attached to the trigger elite, Ally Reveal on and off, create an autosave, delete the attached units and buildings, a mission for all units, and a one-way alliance. | Ported with the same numbers. Give Credits can't reduce a house's money below zero, and Create Autosave also works when automatic saves are off. [cncnet-trigger-actions] |
+| `text_triggers.c` | Let maps that the client started add or replace lines of the tutorial texts. | Reworked: all maps can do this. The lines only apply while that map is played. [map-local-tutorial-text] |
+| `ts_hacks.asm`, `tsa_hacks.asm`, `ti_hacks.asm`, `to_hacks.asm`, `rubicon_hacks.asm`, `fd_hacks.asm`, `sd_hacks.asm` | Removed the hardcoded guard range and cost of `NAWALL` and `GAWALL`. | Reworked: these buildings use the values in the rules. [type-overrides-from-rules] |
+| `ts_hacks.asm`, `tsa_hacks.asm`, `rubicon_hacks.asm`, `fd_hacks.asm`, `sd_hacks.asm` | Removed the hardcoded values of `GAFSDF`, `HMEC`, `155mm` and `ARTYHE`. | Reworked: all of them use the values in the rules. [type-overrides-from-rules], [multiplayer-weapon-overrides-from-rules] |
+| Every product's `*_hacks.asm` | Gave Tiberium with `Image=2` twelve growth stages instead of one. | Ported. [tiberium-overlay-variety-bounds] |
+| `dta_hacks.asm`, `to_hacks.asm` | Drew SHP vehicles with `Facings=32` in 32 directions. With any other number, even 8, they always had the same facing. | Reworked: SHP vehicles can have 8, 16, 32 or 64 facings. [more-shape-facings] |
+| `new_armor_types.c`, `new_armor_types_s.asm` (never built) | Tried to add up to 64 armor types with `[ArmorTypes]`. | Reworked: `[ArmorTypes]` adds armor types without a limit, as in Vinifera. [armor-types] |
+| `tiberium_damage.asm` | Changed the damage that infantry takes from Tiberium to `Power` × 5 in DTA and `Power` ÷ 2 elsewhere. With `Power=0`, there was no damage. | Reworked: set `DamageToInfantry` on each Tiberium type, with `0` for no damage. The default is still `Power` ÷ 10, at least 1. [tiberium-infantry-damage] |
 
 ## Controls and interface
 
 | ts-patches file | What it did | In OpenTS |
 | --- | --- | --- |
-| `factory_rallypoints.asm` | Set a rally point with a plain click. `AltToRally` restored the old modifier. | Ported, with the same `AltToRally` setting. [rally-point-on-a-plain-click] |
-| `alt_to_undeploy.asm` | With `MoveToUndeploy=no` in `SUN.INI`, required Alt to move or undeploy a building. | Reworked: a building with a rally point moves or undeploys on the force-move key. There is no setting. [rally-point-on-a-plain-click] |
-| `alt_scout_fix.asm` | Refused a rally point in the shroud for every factory except a barracks. | Reworked: a unit that cannot enter the shroud ignores a rally point that is still shrouded when it leaves the factory. [rally-point-into-shroud] |
-| `no_guard_cursor_for_repair_vehicles.asm` | Showed the deploy cursor instead of the guard cursor on a repair vehicle pointing at itself, which also took the guard cursor from repair vehicles that cannot deploy. | Reworked: only a repair vehicle that can deploy is affected. [deploy-cursor-on-a-repair-vehicle] |
-| `no_insignificant_death_announcement.asm` | Stopped loss announcements for insignificant units. | Ported. [insignificant-unit-loss-announcement] |
-| `add_team_better.asm` | With `AddTeamStyle2=yes` in `SUN.INI`, made Shift and a number put the whole selection into that team. | Reworked as ten Add To Team commands, unbound by default. [add-selection-to-team] |
-| `center_team.asm` | With `DoubleTapInterval` set in `SUN.INI`, centered the view on a team when its key was pressed twice within that many frames. It was off by default. | Reworked: on for every player, with a half-second window and no setting. [team-double-tap-centre] |
-| `draw_all_action_lines.asm` | Drew a line to every queued destination, and kept the lines up while the queue-move key was held. | Reworked: also styled by `UI.INI`, with Vinifera's key names. [action-lines-and-ui-ini] |
-| `waypoint_enhancements.asm` | Closed a waypoint loop without Shift. | Ported. [waypoint-loop-plain-click] |
-| `waypoint_enhancements.asm` | Made Delete Waypoint take a path apart from its end. | Ported. [waypoint-delete-from-end] |
-| `place_building_hotkey.c` | Added a `PlaceBuilding` command that picks up a finished building for placement. | Reworked: the command is named `ManualPlace`, as in Vinifera, so a `PlaceBuilding=` line in `KEYBOARD.INI` does not bind it. [place-building-command] |
-| `repeat_last_building_hotkey.c` | Added a `RepeatBuilding` command that queued the last building started from the sidebar again. | Reworked as four commands, one each for structures, infantry, vehicles and aircraft, that repeat the last item to finish. The `RepeatBuilding` name does not bind. [repeat-last-production] |
-| `radar_event_hacks.asm` | Stopped a new unit leaving its factory from moving the Goto Radar Event location. | Ported. [radar-event-ignores-production] |
-| `hotkeys.c` | Added a command that removes one object from the selection. | Ported. [selection-filter-commands] |
-| `in-game_message_background.asm`, `hotkeys.c` | Drew a `TextBackgroundColor` background behind messages, off by default, with a command to toggle it. | Reworked: the same setting with no toggle command, and it defaults to `12`, a black box. [chat-echo-and-background] |
-| `hover_show_health.asm` | Showed the health of the object under the pointer unless `HoverShowHealth=no`, and showed rank and the healer's cross without a selection. | Reworked: always shown; `HoverShowHealth` is not read. [hover-and-always-on-indicators] |
-| `autosave.c` | Showed "Game Saved." after a multiplayer save, in builds without the client launcher. | Reworked: every save the player asks for reports "Game saved." [save-confirmation-message] |
-| `mouse_behavior.asm` | Made the drag distance that starts a selection band the `DragDistance` setting. | Reworked: the distance is the Windows drag setting. [band-select-drag-threshold] |
-| `mouse_always_in_focus.asm` | With `MouseAlwaysInFocus`, kept the game running, with sound and input, when its window lost focus. | Reworked: `SimulateWhileUnfocused` keeps a solo game running, silently and without input. [simulate-while-unfocused] |
-| `disable_edge_scrolling.asm` | Added `DisableEdgeScrolling` to turn edge scrolling off. | Reworked: `AutoScroll=no`, also in the controls dialog. [edge-scrolling-option] |
-| `no_options_menu_animation.asm` | Removed the wipe-open animation of in-game dialogs. | Reworked: the dialogs are UI documents, and a mod's document with `reveal="none"` on its body opens at once, without the slide or its sound. [UI files](../manual/content/systems/ui-files.md) |
-| `main_menu_cursor_bug.asm` | Stopped the graphical main menu hiding and showing the cursor every frame, which slowed it down under Wine. | Ported. The pointer is drawn by the system, so the calls did nothing but cost time. [grphmenu.cpp](../code/grphmenu.cpp) |
-| `scrollrate_fix.asm` | Limited scrolling speed with `ScrollDelay`. | Replaced: scrolling runs at one speed on every machine. [frame-rate-independent-scrolling] |
-| `sidebar_cameo_sort.asm` | Sorted sidebar cameos by category and rules order. | Reworked, with `SidebarSorting=`, `CameoSortOrder=` and `SortCameoAsBaseDefense=`. [sidebar-cameo-ordering] |
-| `briefing_screen_mission_start.asm` | Showed the difficulty when a campaign mission started. A launch file's `DifficultyName` named it. | Ported. [mission-difficulty-message] |
-| `briefing_screen_mission_start.asm` | Showed the written briefing at every campaign mission start. | Reworked: the written briefing appears when no briefing movie plays. [mission-start-briefing] |
-| `basic_theme_fix.asm` | Returned to the normal music after a map's `Theme` played. | Ported. [scenario-theme-rotation] |
+| `factory_rallypoints.asm` | Made a normal click set the rally point. `AltToRally` restored the old controls. | Ported, including `AltToRally`. [rally-point-on-a-plain-click] |
+| `alt_to_undeploy.asm` | With `MoveToUndeploy=no` in `SUN.INI`, required Alt to move or undeploy a building. | Reworked: factories that can undeploy do so with the force-move key, because a normal click sets their rally point. `AltToRally` swaps the two. [rally-point-on-a-plain-click] |
+| `alt_scout_fix.asm` | Blocked rally points in the shroud for all factories except barracks. | Reworked: units that can't be ordered into the shroud ignore the rally point if it is still in the shroud when they leave the factory. [rally-point-into-shroud] |
+| `no_guard_cursor_for_repair_vehicles.asm` | Showed the deploy cursor instead of the guard cursor when the player pointed at a selected repair vehicle. This also removed the guard cursor for repair vehicles that can't deploy. | Reworked: only applies to repair vehicles that can deploy. [deploy-cursor-on-a-repair-vehicle] |
+| `no_insignificant_death_announcement.asm` | Stopped EVA from announcing the loss of insignificant units. | Ported. [insignificant-unit-loss-announcement] |
+| `add_team_better.asm` | With `AddTeamStyle2=yes` in `SUN.INI`, let players add the whole selection to a control group with Shift and its number. | Reworked as ten Add To Team hotkeys, which have no default keys. [add-selection-to-team] |
+| `center_team.asm` | With `DoubleTapInterval` in `SUN.INI`, moved the view to a control group when its key was pressed twice within this number of frames. It was off by default. | Reworked: always on, with a limit of half a second and no setting. [team-double-tap-centre] |
+| `draw_all_action_lines.asm` | Showed lines to all queued destinations, and kept them visible while the player held the key for queued moves. | Reworked: `UI.INI` can also change their look, with Vinifera's settings. [action-lines-and-ui-ini] |
+| `waypoint_enhancements.asm` | Let players close a loop of waypoints without Shift. | Ported. [waypoint-loop-plain-click] |
+| `waypoint_enhancements.asm` | Made Delete Waypoint remove the last waypoint of a path. | Ported. [waypoint-delete-from-end] |
+| `place_building_hotkey.c` | Added the hotkey `PlaceBuilding`, which picks up a finished building for placement. | Reworked: the hotkey is called `ManualPlace`, as in Vinifera. A line with `PlaceBuilding` in `KEYBOARD.INI` has no effect. [place-building-command] |
+| `repeat_last_building_hotkey.c` | Added the hotkey `RepeatBuilding`, which queued the last building again that the player had started from the sidebar. | Reworked as four hotkeys for buildings, infantry, vehicles and aircraft. They repeat the last one that was finished. The name `RepeatBuilding` has no effect. [repeat-last-production] |
+| `radar_event_hacks.asm` | Stopped finished units from changing where Goto Radar Event moves the view. | Ported. [radar-event-ignores-production] |
+| `hotkeys.c` | Added a hotkey that removes one unit from the selection. | Ported. [selection-filter-commands] |
+| `in-game_message_background.asm`, `hotkeys.c` | Added a background for messages, `TextBackgroundColor`, and a hotkey to turn it on and off. It was off by default. | Reworked: has the same setting, but no hotkey. The default is `12`, a black background. [chat-echo-and-background] |
+| `hover_show_health.asm` | Showed the health bar under the mouse pointer, unless `HoverShowHealth=no` was set. The rank and the cross of healers were visible even without a selection. | Reworked: always on. `HoverShowHealth` has no effect. [hover-and-always-on-indicators] |
+| `autosave.c` | Showed "Game Saved." after a multiplayer save, in builds without the spawner for the client. | Reworked: "Game saved." appears whenever the player saves. [save-confirmation-message] |
+| `mouse_behavior.asm` | Added `DragDistance` for how far the mouse has to move to start a selection box. | Reworked: uses the drag distance of Windows. [band-select-drag-threshold] |
+| `mouse_always_in_focus.asm` | With `MouseAlwaysInFocus`, the game continued in the background, with sound and input. | Reworked: with `SimulateWhileUnfocused`, missions and skirmish games continue in the background, without sound and input. [simulate-while-unfocused] |
+| `disable_edge_scrolling.asm` | Added `DisableEdgeScrolling` to turn off scrolling at the edge of the screen. | Reworked: set `AutoScroll=no` or use the option in the menu. [edge-scrolling-option] |
+| `no_options_menu_animation.asm` | Removed the opening animation of the dialogs during a game. | Reworked: a mod can add `reveal="none"` to the body of a screen's document. The screen then opens immediately and without a sound. [UI files](../manual/content/systems/ui-files.md) |
+| `main_menu_cursor_bug.asm` | Stopped the graphical main menu from hiding and showing the cursor in every frame, which made it slow under Wine. | Ported. [grphmenu.cpp](../code/grphmenu.cpp) |
+| `scrollrate_fix.asm` | Limited the scroll speed with `ScrollDelay`. | Replaced: the scroll speed is the same on every computer. [frame-rate-independent-scrolling] |
+| `sidebar_cameo_sort.asm` | Sorted cameos by category and by their order in the rules. | Reworked: players can turn it off with `SidebarSorting=no`. `CameoSortOrder` and `SortCameoAsBaseDefense` in the rules change the order. [sidebar-cameo-ordering] |
+| `briefing_screen_mission_start.asm` | Showed the difficulty level when a campaign mission started. `DifficultyName` in the launch file could rename it. | Ported. [mission-difficulty-message] |
+| `briefing_screen_mission_start.asm` | Showed the text of the briefing at the start of every campaign mission. | Reworked: the text only appears if there is no briefing movie. [mission-start-briefing] |
+| `basic_theme_fix.asm` | Went back to the normal music after the `Theme` of a map. | Ported. [scenario-theme-rotation] |
 | Every product's `*_hacks.asm` | Turned `IsScoreShuffle` on by default. | Ported. [music-shuffle-default] |
 
 ## Multiplayer and launcher
 
 | ts-patches file | What it did | In OpenTS |
 | --- | --- | --- |
-| `spawner/spawner.asm` | Started a game from the client's `SPAWN.INI` with `-SPAWN`, with the players, sides, colors, handicaps and alliances it names, and skipped the startup movies. | Reworked, reading the same file. OpenTS refuses a file it cannot play instead of falling back to the menu. [client-driven-launch] |
-| `spawner/spawner.asm` | Showed the loading picture the client named in `CustomLoadScreen`. | Ported, with `CustomLoadScreenPos` for the bars, and kept in saves. [client-load-screen], [launch-load-screen-kept-in-save] |
-| `spawner/spawner.asm` | With `DifficultyBasedAINames`, named computer players Hard AI through Ultimate AI by their difficulty. | Reworked: three names, Hard AI, Medium AI and Easy AI. [client-driven-launch] |
-| `spawner/spawner.asm` | In DTA, set the scenario's global flags from the launch file's `[GlobalFlags]` at each mission start. | Reworked: every build reads them for a campaign launch. [client-driven-launch] |
-| `spawner/spawner.asm` | Wrote `mpstats.txt` after every game. | Reworked: written after every game against other machines. |
-| `spawner/statistics.asm` | Wrote each network match's statistics to `stats.dmp` for the client, with spectator, alliance, start position and map hash fields. | Reworked: written only when the launch file sets `WriteStatistics`, with observers and the alliance field left out and the start position each player began at. [match-statistics-file] |
-| `spawner/selectable_spawns.asm` | Let players choose start positions. | Reworked. [client-driven-launch] |
-| `spawner/nethack.c` | Sent game traffic to the client's peers and through CnCNet tunnels. | Reworked. [client-driven-launch] |
-| `spawner/auto_ally_by_spawn_loc.c` | Allied every house in each group of start positions, from a preset in the map that the client chose. | Reworked: a map writes `Allies=` in `[Spawn1]`–`[Spawn8]`; the client does not choose a preset. [spawn-house-alliances] |
-| `spawner/build_off_ally.asm` | Let a player build next to a mutual ally's base. | Ported. [build-off-ally] |
-| `spawner/spectators.asm` | Added spectators who see the whole map. | Reworked as observers. [observer-seats-and-coach-mode] |
-| `coach_mode.c` | Let a defeated player see what their allies see. | Ported. [observer-seats-and-coach-mode] |
-| `shared_control.c` | Was meant to let a player hand control of their units to an ally with a `GrantControl` command, when the launch file set `SharedControl`. It could not be switched on in any build. | Reworked: every machine checks a grant before it runs an order, a saved game keeps grants, and a grant ends when the alliance breaks or either player is defeated or leaves. All of a unit's orders are covered, including the infantry abilities the patch left to the owner. [shared-control] |
-| `spawner/protocol_zero.asm`, `spawner/protocol_zero_c.c` | Adjusted network timing to the connection. | Replaced by OpenTS's own adaptive timing. [adaptive-network-timing] |
-| `gamespeed.asm` | Paced campaigns and skirmishes by the speed setting, as network games are paced. | Ported, with Fastest uncapped. [solo-pacing-matches-network] |
-| `mpdebug.asm` (debug builds only), `hotkeys.c` | Let the `-MPDEBUG` network overlay run at any resolution, with a command to toggle it. | Reworked: the overlay draws along the bottom of the screen at any resolution. There is no toggle command. |
-| `short_connection_timeout.asm` | Cut the wait for a player stuck on the loading screen from 60 to 40 seconds. | Reworked: the launch file sets `ConnTimeout` and `ReconnectTimeout`. [disconnect-and-reconnect-policy] |
-| `recon_kick.asm` | With three or more players, removed an out-of-sync player and played on instead of ending the game. | Replaced by the out-of-sync dialog. [out-of-sync-recovery] |
-| `rage_quit.asm` | Made closing the window or pressing Alt+F4 during a match resign. | Ported. [disconnect-and-reconnect-policy] |
-| `spawner/auto-surrender.asm` | Destroyed the base of a player who left instead of handing it to the computer, and made Abort surrender first. | Reworked: `AutoSurrender` decides what happens to a departed player's base, and Abort leaves without surrendering. [disconnect-and-reconnect-policy] |
-| `dont_replace_player_name_with_computer.asm` | Kept a player's name when the computer took over their house, while `AutoSurrender` was on. | Reworked: the name is kept whenever the computer takes over. [disconnect-and-reconnect-policy] |
-| `dont_save_without_all_players.asm`, `recon_kick.asm` | Refused to save once a player had left. | Reworked: once a player leaves, saving is off for the rest of the match. [Saved games](../manual/content/formats/save-games.md) |
-| `dont_save_without_all_players.asm`, `Hook_Main_Loop.c` | Wrote a multiplayer save at the end of the frame instead of partway through it. | Ported. [multiplayer-save-frame-boundary] |
-| `spawner/random_map.asm` | Generated a random map when the map file asked for one. | Ported. [map-file-random-map] |
-| `internet_cncnet.asm` | Replaced the Westwood Online menu entry with a message pointing to CnCNet. | Replaced: Westwood Online is removed. [retire-westwood-online] |
-| `hack_house_from_house_type.asm`, `trigger_actions_extended.asm` | Let triggers name the houses at start positions 1–8 as houses 50–57. A position nobody held named the Neutral house. | Reworked: a position nobody holds names no house, so its triggers and teams are dropped, and house 58 no longer reads past the list. [spawn-houses] |
-| `multiplayer_units_placing.asm` | Let a map give preplaced objects to the houses at start positions, and loaded structures owned by the local player. | Ported. [spawn-houses], [multiplayer-player-structures] |
-| `reinforcements_player_specific.asm` | Let a map give teams and reinforcements to the houses at start positions. | Ported. [spawn-houses] |
-| `attack_neutral_units.asm` | Added `AttackNeutralUnits` to let units target armed neutral objects. | Reworked: the option lets units target any neutral object. [attack-neutral-units] |
-| `auto_deploy_mcv.asm` | Added `AutoDeployMCV` to deploy starting MCVs. | Ported. [auto-deploy-mcv] |
-| `harvester_truce.asm` | Added `HarvesterTruce` to the launch file, protecting harvesters in any game the client started. | Reworked: `HarvesterTruce` applies only in a game against other machines. [Launch file](../manual/content/formats/spawn-ini.md), [harvester-truce-consistency] |
-| `hotkeys.c`, `chatallies.asm` | Added `ChatToAllies` and `ChatToAll` commands, bound to Backspace and Enter when those keys were free. A spectator's ally line went to the other spectators, and only the sender filtered recipients. | Reworked: the kind of line travels with the message and the receiver checks it again. The Backspace and Enter defaults are kept. [typed-chat-recipients] |
-| `display_messages_typed_by_yourself.asm` | Showed the sender their own chat line. | Ported. [chat-echo-and-background] |
-| `hide_names_qm.asm` | Hid player names on the radar list and loading screen in Quick Match. | Reworked: every place that names a player shows "Player N". [quickmatch-hides-player-names] |
-| `skip_score.c` | Skipped the score screen when the client's launch file or the player's `SUN.INI` set `SkipScoreScreen`. | Reworked: only the launch file's `SkipScoreScreen` is read. [client-score-screen] |
-| `multiplayer_movies.asm`, `multiplayer_units_placing.asm` | Played mission movies in multiplayer. With `PlayMoviesInMultiplayer`, it also played the win and loss movies and kept the connection alive during them. | Reworked: movies play outside a campaign only with `PlayMoviesInMultiplayer`, and a full-screen movie ends once every player has pressed Escape. [multiplayer-movies] |
-| `log_more_oos.c`, `record_rng_func.asm`, `record_facing_changes_func.asm`, `record_tarcom_changes_func.asm`, `record_override_mission_func.asm`, `record_anim_constructor_func.asm` | Added recent events, random draws, facing changes, target changes, mission overrides and animation creations to the out-of-sync file, and named every computer player "Computer" in it. | Reworked as the out-of-sync report. Computer players keep their names. [out-of-sync-report] |
+| `spawner/spawner.asm` | With `-SPAWN`, started the game that is in the client's `SPAWN.INI`, with its players, sides, colors, handicaps and alliances, and skipped the movies at the start. | Reworked, with the same file. If it has an error, OpenTS shows a message and closes instead of going to the menu. [client-driven-launch] |
+| `spawner/spawner.asm` | Showed the loading screen that the client had set as `CustomLoadScreen`. | Ported. `CustomLoadScreenPos` also sets the position of the bars, and saved games contain both. [client-load-screen], [launch-load-screen-kept-in-save] |
+| `spawner/spawner.asm` | With `DifficultyBasedAINames`, named AI players after their difficulty, from Hard AI to Ultimate AI. | Reworked: there are three names, Hard AI, Medium AI and Easy AI. [client-driven-launch] |
+| `spawner/spawner.asm` | In DTA, set the global variables from `[GlobalFlags]` in the launch file at the start of each mission. | Reworked: works for all missions that a client starts, not only in DTA. [client-driven-launch] |
+| `spawner/spawner.asm` | Wrote `mpstats.txt` after every game. | Reworked: only written after multiplayer matches that a client started, not after LAN games from the game's own menu. |
+| `spawner/statistics.asm` | Wrote the statistics of each network match to `stats.dmp` for the client, including spectators, alliances, starting positions and a hash of the map. | Reworked: only written with `WriteStatistics` in the launch file. It doesn't contain observers or alliances, and has the position where each player really started. [match-statistics-file] |
+| `spawner/selectable_spawns.asm` | Let players choose their starting positions. | Ported. [client-driven-launch] |
+| `spawner/nethack.c` | Connected the players directly or through the tunnels of CnCNet. | Ported. [client-driven-launch] |
+| `spawner/auto_ally_by_spawn_loc.c` | Allied the players in each group of starting positions. The map contained several sets of groups, and the client chose one. | Reworked: a map has `Allies` in `[Spawn1]`–`[Spawn8]`. The client can't choose between several sets. [spawn-house-alliances] |
+| `spawner/build_off_ally.asm` | Let players build next to the base of a mutual ally. | Ported. [build-off-ally] |
+| `spawner/spectators.asm` | Added spectators, who see the whole map. | Reworked as observers. [observer-seats-and-coach-mode] |
+| `coach_mode.c` | Let defeated players see what their allies see. | Ported. [observer-seats-and-coach-mode] |
+| `shared_control.c` | Was meant to let players share control of their units with an ally through the hotkey `GrantControl`, if the launch file had `SharedControl`. No build could turn it on. | Reworked: the ally can give all orders to the units, even those for special infantry abilities, which the patch left to the owner. Saved games contain who has shared control. It ends when the alliance ends, or when one of the two is defeated or leaves. [shared-control] |
+| `spawner/protocol_zero.asm`, `spawner/protocol_zero_c.c` | Adjusted the network timing to the connection. | Replaced by the network timing of OpenTS. [adaptive-network-timing] |
+| `gamespeed.asm` | Made the game speeds in missions and skirmish games work as in network games. | Ported. Fastest has no limit. [solo-pacing-matches-network] |
+| `mpdebug.asm` (debug builds only), `hotkeys.c` | Made the network display of `-MPDEBUG` work at all resolutions, with a hotkey to turn it on and off. | Reworked: the display is at the bottom of the screen at all resolutions. There is no hotkey. |
+| `short_connection_timeout.asm` | Reduced the time before a player who is stuck on the loading screen is removed from 60 to 40 seconds. | Reworked: the launch file sets `ConnTimeout` and `ReconnectTimeout`. [disconnect-and-reconnect-policy] |
+| `recon_kick.asm` | With three or more players, removed a player whose game was out of sync and continued the match. | Replaced by the window for out-of-sync games. [out-of-sync-recovery] |
+| `rage_quit.asm` | Made a player resign from a multiplayer match when they closed the window or pressed Alt+F4. | Ported. Both work like Abort. [disconnect-and-reconnect-policy] |
+| `spawner/auto-surrender.asm` | Destroyed the base of a player who left, instead of giving it to the AI. Abort first made the player surrender. | Reworked: `AutoSurrender` sets what happens to this base. With Abort, the player leaves without surrendering. [disconnect-and-reconnect-policy] |
+| `dont_replace_player_name_with_computer.asm` | With `AutoSurrender`, kept the name of a player after the AI had taken over. | Reworked: the name always stays. [disconnect-and-reconnect-policy] |
+| `dont_save_without_all_players.asm`, `recon_kick.asm` | Blocked saving when a player had left. | Reworked: when a player has left, nobody can save for the rest of the match. [Saved games](../manual/content/formats/save-games.md) |
+| `dont_save_without_all_players.asm`, `Hook_Main_Loop.c` | Saved multiplayer games at the end of the frame instead of in the middle. | Ported. [multiplayer-save-frame-boundary] |
+| `spawner/random_map.asm` | Generated a random map if the map file asked for it. | Ported. [map-file-random-map] |
+| `internet_cncnet.asm` | Replaced the Westwood Online button in the menu with a message about CnCNet. | Replaced: Westwood Online has been removed. [retire-westwood-online] |
+| `hack_house_from_house_type.asm`, `trigger_actions_extended.asm` | In triggers, made houses 50–57 the players at starting positions 1–8. If nobody started at a position, it was the Neutral house. | Reworked: if nobody starts at a position, its triggers and teams don't exist. House 58 no longer makes the game read invalid data. [spawn-houses] |
+| `multiplayer_units_placing.asm` | Let maps give units and buildings to the players at the starting positions, and loaded buildings that belong to the player at this computer. | Ported. [spawn-houses], [multiplayer-player-structures] |
+| `reinforcements_player_specific.asm` | Let maps give teams and reinforcements to the players at the starting positions. | Ported. [spawn-houses] |
+| `attack_neutral_units.asm` | Added `AttackNeutralUnits` to the launch file, which lets units automatically attack neutral units and buildings that have a primary weapon with a range. | Ported. [attack-neutral-units] |
+| `auto_deploy_mcv.asm` | Added `AutoDeployMCV`, which deploys the MCVs at the start. | Ported. [auto-deploy-mcv] |
+| `harvester_truce.asm` | Added `HarvesterTruce` to the launch file, which protected harvesters in all games that the client started. | Reworked: `HarvesterTruce` only works in multiplayer, not in skirmishes. [Launch file](../manual/content/formats/spawn-ini.md), [harvester-truce-consistency] |
+| `hotkeys.c`, `chatallies.asm` | Added the hotkeys `ChatToAllies` and `ChatToAll`, on Backspace and Enter if these were free. Spectators wrote to other spectators instead of allies. Only the sender's computer checked who should get a message. | Reworked: the recipient's computer also checks this. The default keys are the same. [typed-chat-recipients] |
+| `display_messages_typed_by_yourself.asm` | Showed players their own chat messages. | Ported. [chat-echo-and-background] |
+| `hide_names_qm.asm` | Hid the names of the players on the radar and the loading screen in Quick Match. | Reworked: "Player N" appears instead of the name everywhere in the game. [quickmatch-hides-player-names] |
+| `skip_score.c` | Skipped the score screen if the launch file or `SUN.INI` had `SkipScoreScreen`. | Reworked: `SkipScoreScreen` only works in the launch file. [client-score-screen] |
+| `multiplayer_movies.asm`, `multiplayer_units_placing.asm` | Played the movies of missions in multiplayer. With `PlayMoviesInMultiplayer`, it also played those for a win or loss and kept the connection alive during movies. | Reworked: outside of campaigns, all movies need `PlayMoviesInMultiplayer`. A full-screen movie only ends early when all players have pressed Escape. [multiplayer-movies] |
+| `log_more_oos.c`, `record_rng_func.asm`, `record_facing_changes_func.asm`, `record_tarcom_changes_func.asm`, `record_override_mission_func.asm`, `record_anim_constructor_func.asm` | Added the last events, random numbers, facings, targets, missions and animations to the file about an out-of-sync game. AI players were all called "Computer" in it. | Reworked as the out-of-sync report. AI players appear with their names. [out-of-sync-report] |
 
 ## Files, graphics and platform
 
 | ts-patches file | What it did | In OpenTS |
 | --- | --- | --- |
-| `saved_games_in_subdir.asm` | Kept saved games in a `Saved Games` folder. | Ported. The game creates the folder, and it follows the user data directory when one is named. [saved-games-folder] |
-| `Hook_Main_Loop.c`, `savegame.asm` | Saved campaigns automatically in five rotating slots, and had the host save network games, at the interval the launch file's `AutoSaveGame` set. | Reworked: skirmish games save automatically too, and a network game saves on every machine at the same frame. [autosave] |
-| `screenshots_in_subdir.asm` | Kept screenshots in a `Screenshots` folder. | Ported. [screenshots-folder] |
-| `write_jpg_png.c`, `spawner/auto_ss.asm` | With `UsePNG`, saved screenshots as PNG. | Reworked: screenshots are always PNG. [screenshots-folder] |
-| `scale_movie_fix.c`, `scale_movie_fix_hack.asm` | Scaled movies to fit the screen without distorting them. | Reworked. [movie-aspect-fitting] |
-| `load_more_movies.asm` | Loaded movie archives up to `MOVIES03.MIX`. | Reworked: every `MOVIES*.MIX` in any searched folder is loaded. [deployment-search-folders] |
-| `disable_file_checks.asm` | Started without the map and multiplayer archives. | Ported. [optional-map-and-multiplayer-archives] |
-| `no_movie_and_score_mix_dependency.asm`, `disable_file_checks.asm`, `dta_hacks.asm`, `ti_hacks.asm`, `to_hacks.asm` | Started without `SCORES.MIX` and the movie archives. | Ported. [optional-score-and-movie-archives] |
-| `no_sidecd_mix.asm` | Mounted the side CD archive in every game type, and started a campaign without it. | Reworked: a campaign starts without it, and it is still mounted only in campaigns. The `SIDEC` and `SIDENC` archives serve every game type. [optional-side-cd-archive] |
-| `new_search_dir.asm` | Added `MIX` and `INI` folders to the file search. | Reworked: a deployment names its folders in `OPENTS.INI`. [deployment-search-folders], [game-data-directory] |
-| `dta_hacks.asm`, `ti_hacks.asm`, `to_hacks.asm` | Renamed the settings file and the expansion rules, art, AI, battle and sound files, and in DTA the startup palettes. | Reworked: a deployment names these files in `OPENTS.INI`. [deployment-file-names] |
-| `dta_hacks.asm`, `ti_hacks.asm`, `to_hacks.asm` | Renamed theaters and their archive roots. | Replaced: a mod declares its theaters in `[Theaters]`. [theaters-declared-in-rules] |
-| `dta_hacks.asm`, `ti_hacks.asm`, `to_hacks.asm` | Renamed the sound, side, movie, menu and multiplayer map archives and lists. | Replaced: a deployment ships these files under the stock names. Every `*.PKT` and `MOVIES*.MIX` is read. |
-| `no-cd_iran.asm`, `dta_hacks.asm`, and `no-cd_nyer.asm` and `no-cd_tfd.asm` (never built) | Removed the CD check, and in DTA the CD choice when a multiplayer map started. | Replaced: OpenTS has no CD check. [cd-search-path] |
-| `no_blowfish_dll.asm` | Hid the error about the missing `BLOWFISH.DLL`. | Replaced: Blowfish is built into OpenTS. [blowfish-in-binary] |
-| `force_firestorm_installed.asm`, `new_search_dir.asm` | Forced Firestorm to count as installed. | Replaced: Firestorm counts as installed wherever `FIRESTRM.INI` is found. [firestorm-detected-by-rules-file] |
-| `video_mode_hacks.asm`, `remove_16bit_windowed_check.asm`, `graphics_patch.asm`, `force_conversion_type.c` | Kept the game's resolution in the menus and after a match, and worked around DirectDraw color-depth and surface limits. | Replaced: OpenTS draws through bgfx. [bgfx-presenter] |
-| `disable_max_windowed_mode.c`, `win8_compat-func.c` | Set DirectDraw compatibility switches. | Replaced: OpenTS draws through bgfx. [bgfx-presenter] |
-| `disable_dpi_scaling.c` | With `DisableHighDpiScaling`, declared the game DPI-aware to Windows. | Reworked: the game always declares itself DPI-aware. [bgfx-presenter] |
-| `online_optimizations.asm` | Made the mouse cursor timer's interval configurable. | Replaced: OpenTS has no mouse timer. |
-| `fix_ear_blast.asm` | With `DisableScoreScreenAudio`, on by default, shut down all sound when DTA's multiplayer score screen opened, to avoid a DirectSound defect. The score graph's sound was dropped either way. | Replaced: OpenTS plays sound through its own audio engine. [audio-engine] |
-| `debugging_help.asm` (debug builds only) | Let several copies of the game run at once. | Reworked: the `-MULTIINSTANCE` launch option allows it in every build. [multiple-instances-option] |
-| `logger.asm` | Wrote a log file for each product. | Replaced by the OpenTS debug log. [debug-log-console] |
+| `saved_games_in_subdir.asm` | Saved games in the folder `Saved Games`. | Ported. The game creates the folder, in the user folder if there is one. [saved-games-folder] |
+| `Hook_Main_Loop.c`, `savegame.asm` | Saved campaigns automatically to five files in turn. In network games, the host saved. `AutoSaveGame` in the launch file set the interval. | Reworked: skirmishes are saved automatically too. In network games, the computers of all players save on the same frame. [autosave] |
+| `screenshots_in_subdir.asm` | Saved screenshots in the folder `Screenshots`. | Ported. [screenshots-folder] |
+| `write_jpg_png.c`, `spawner/auto_ss.asm` | With `UsePNG`, saved screenshots as PNG. | Reworked: screenshots are always PNG files. [screenshots-folder] |
+| `scale_movie_fix.c`, `scale_movie_fix_hack.asm` | Scaled movies to the size of the screen without distorting them. | Reworked: with `StretchMovies`, a movie fills the screen as far as its proportions allow. [movie-aspect-fitting] |
+| `load_more_movies.asm` | Loaded archives with movies up to `MOVIES03.MIX`. | Reworked: loads every `MOVIES*.MIX` in all folders that the game searches. [deployment-search-folders] |
+| `disable_file_checks.asm` | Let the game start without the archives for maps and multiplayer. | Ported. [optional-map-and-multiplayer-archives] |
+| `no_movie_and_score_mix_dependency.asm`, `disable_file_checks.asm`, `dta_hacks.asm`, `ti_hacks.asm`, `to_hacks.asm` | Let the game start without `SCORES.MIX` and the archives with movies. | Ported. [optional-score-and-movie-archives] |
+| `no_sidecd_mix.asm` | Loaded the archive from each side's CD in all types of games, and let campaigns start without it. | Reworked: campaigns start without it, but only they load it. All types of games use the `SIDEC` and `SIDENC` archives. [optional-side-cd-archive] |
+| `new_search_dir.asm` | Added the folders `MIX` and `INI`, where the game looks for files. | Reworked: a mod can set its folders in `OPENTS.INI`. [deployment-search-folders], [game-data-directory] |
+| `dta_hacks.asm`, `ti_hacks.asm`, `to_hacks.asm` | Renamed the file with the player's options and the Firestorm files for rules, artwork, AI, campaigns and sounds, and in DTA the first palettes. | Reworked: a mod sets the names of these files in `OPENTS.INI`. [deployment-file-names] |
+| `dta_hacks.asm`, `ti_hacks.asm`, `to_hacks.asm` | Renamed theaters and their archives. | Replaced: a mod lists its theaters in `[Theaters]`. [theaters-declared-in-rules] |
+| `dta_hacks.asm`, `ti_hacks.asm`, `to_hacks.asm` | Renamed the archives and lists for sounds, sides, movies, the menu and multiplayer maps. | Replaced: a mod uses the original names for these files. The game reads every `*.PKT` and `MOVIES*.MIX`. |
+| `no-cd_iran.asm`, `dta_hacks.asm`, and `no-cd_nyer.asm` and `no-cd_tfd.asm` (never built) | Removed the CD check. In DTA, it also removed the choice of a CD when a multiplayer map started. | Replaced: OpenTS has no CD check. [cd-search-path] |
+| `no_blowfish_dll.asm` | Hid the error about a missing `BLOWFISH.DLL`. | Replaced: Blowfish is a part of OpenTS. [blowfish-in-binary] |
+| `force_firestorm_installed.asm`, `new_search_dir.asm` | Made the game treat Firestorm as installed. | Replaced: Firestorm is installed if the game finds `FIRESTRM.INI`. [firestorm-detected-by-rules-file] |
+| `video_mode_hacks.asm`, `remove_16bit_windowed_check.asm`, `graphics_patch.asm`, `force_conversion_type.c` | Used the resolution of the game in the menus and after a match, and avoided problems with color depths and surfaces in DirectDraw. | Replaced: OpenTS uses bgfx instead of DirectDraw. [bgfx-presenter] |
+| `disable_max_windowed_mode.c`, `win8_compat-func.c` | Turned on compatibility options for DirectDraw. | Replaced: OpenTS uses bgfx instead of DirectDraw. [bgfx-presenter] |
+| `disable_dpi_scaling.c` | With `DisableHighDpiScaling`, told Windows that the game is DPI-aware. | Reworked: the game is always DPI-aware. [bgfx-presenter] |
+| `online_optimizations.asm` | Added a setting for how often the mouse cursor is updated. | Replaced: OpenTS has no timer for the mouse. |
+| `fix_ear_blast.asm` | With `DisableScoreScreenAudio`, on by default, turned off all sound on DTA's multiplayer score screen because of a DirectSound bug. The sound of the score graph was always missing. | Replaced: OpenTS has its own audio engine. [audio-engine] |
+| `debugging_help.asm` (debug builds only) | Allowed several copies of the game to run at the same time. | Reworked: the launch option `-MULTIINSTANCE` allows this in all builds. [multiple-instances-option] |
+| `logger.asm` | Wrote a log file for each product. | Replaced by the debug log of OpenTS. [debug-log-console] |
+| Every product's `*_hacks.asm` | Didn't look for `.MMT` and `.MMS` files when a tile set had a missing file. | Reworked: only theaters with `MM` do this. `TEMPERATE` and `SNOW` have `MMT` and `MMS` by default. To turn it off for them, set `MM` to an extension that none of your files have. [theaters-declared-in-rules] |
 
 ## Not ported
 
 | ts-patches file | What it did | Why not |
 | --- | --- | --- |
-| `exception_catch.c` | Resumed the game after 15 known crashes. | OpenTS writes a crash report instead, and each crash is fixed at its cause. [exception-handler] |
-| `multi_engineer_ignore_neutral.asm` | Applied the Multi Engineer option in campaigns too. | Multi Engineer keeps its multiplayer scope. [multi-engineer-neutral-capture] |
-| `trigger_actions_extended.asm` | Added trigger action 109, which printed the difficulty. | 109 creates a building, as in Vinifera, so a map that uses the old action places a building instead. [cncnet-trigger-actions] |
-| `paradrop.asm` | Gave an aircraft carrying cargo ammunition of its cargo divided by five, rounded up, and stopped marking unselectable, unlandable or camera aircraft as loaners. | Paradrops will get a proper implementation. |
-| `tiberium_damage.asm` | Changed the damage infantry take in Tiberium to `Power` × 5 in DTA and `Power` ÷ 2 elsewhere, with `Power=0` dealing none. | Balance belongs in rules data. OpenTS deals `Power` ÷ 10, at least 1. |
-| `remove_ion_storm_effects.asm` | Removed every ion storm effect in DTA. | Too broad for an engine change. Each effect could become a setting on request. |
-| `change_projectile_degeneration_speed.asm` | Changed how fast DTA projectiles lose strength. | Balance belongs in rules data. |
-| `change_score_screen_music.asm` | Chose DTA score music by side. | Belongs in mod data. |
-| Every product's `*_hacks.asm` | Changed the default `WalkFrames` from 12 to 1. | A mod can set `WalkFrames=` on each type. |
-| Every product's `*_hacks.asm` | Stored the Z value of a vehicle's `HalfDamageSmokeLocation=` over its `Jellyfish`, `LimpetDrone`, `MobileEMP` and `CoreDefender` flags, by mistake. | A defect. OpenTS reads the smoke location and each flag separately. |
-| `vehicle_transports.asm` | Turned `DoubleOwned=` off in DTA, FD and SD, to store `IsVehicleTransport=` in its place. | `IsVehicleTransport=` has its own field, so `DoubleOwned=` keeps working. |
-| `spawner/spawner.asm` | Stopped computer players turning on humans who allied, in every game. | Set `[AI] Paranoid=no` in the rules for the same result. |
-| `record_rng_func.asm` | With `NoRNG`, made every random draw from frame 10 on return zero or the bottom of its range. | It changes the game instead of diagnosing it. The out-of-sync report records random draws. |
-| `new_armor_types.c`, `new_armor_types_s.asm` (never built) | Experimented with 64 armor types. | Custom armor types will follow Vinifera's design. |
-| `binkmovie/*` | Played a `.BIK` in place of a `.VQA` when `BinkW32.dll` and the file were present: full-screen in campaigns, on the radar anywhere, scaled by `StretchMovies`, and paused when the game lost focus. | OpenTS will not load the old Bink library. |
-| `single-proc-affinity.c` | Ran the game on one processor core. | It worked around DirectDraw timing, which OpenTS no longer uses. |
-| `disable_alt_tab.c` | With `DisableAltTab`, blocked Alt+Tab, Alt+Esc, Ctrl+Esc and the Windows keys system-wide. | It changes input for the whole system. |
-| `spawner/auto_ss.asm`, `Hook_Main_Loop.c` | Took screenshots automatically in network games. | Nothing in OpenTS uses them, and it saves pictures of the player's screen unasked. |
-| `no_window_frame.asm` | Ran windowed mode without a frame, and a desktop-sized window always. | Not planned. Fullscreen is already borderless. |
-| `mumblelink.c`, `spawner/auto_ally_by_spawn_loc.c` | Told Mumble the player's team. | Not planned. |
-| `override_colors.c` | Let a player replace the eight multiplayer colors on their own machine. | Not planned. The `[Colors]` list covers most uses. |
-| `debugging_help.asm` (debug builds only) | Made a LAN game wait without limit for a player who stopped responding. | `ReconnectTimeout` in the launch file sets the wait, up to 9.6 minutes. [disconnect-and-reconnect-policy] |
-| `spawner/spawner.asm` | Let the launch file's `MultipleFactory` override the rules. DTA's lobby sets it for its Multiple Factory Bonus option. | A client sets `[General] MultipleFactory=` in the map it writes, which OpenTS reads like the rules. |
-| `binkmovie/bink_asm_patches.asm` | Stopped a window repaint during a mission from drawing the game over a full-screen or radar movie, VQA included. | Not needed: in an OpenTS windowed mission, a movie pauses while the window is moved or loses focus, and no game view appears over it. Clicking back in shows a brief black frame. |
-| `laser_draw_it_crash.asm` | Drew laser beams with their glow at the lowest detail level, as a side effect of forcing the detail level to avoid a crash. | OpenTS fixed the crash, so the lowest detail level keeps its plain line. [laser-wave-edge-writes] |
-| `radar_event_hacks.asm` | Gave spectators every house's base-under-attack alert. | Not planned. |
-| `hotkeys.c` (debug builds only) | Added a `MapSnapshot` command that saved the current game as a map file. | Not planned. |
-| `spawn_arg_check.asm` | Refused to run without `-SPAWN`. | Launch requirements belong to the client. |
-| `dta_hacks.asm`, `ti_hacks.asm`, `to_hacks.asm` | Started the AI's starting units on Unload instead of Area Guard. | Area Guard already puts them to work: starting harvesters switch to harvesting, and combat units defend their start. Unload would leave combat units unable to fight back until a team recruits them, and would fire a starting mobile EMP. |
-| `disable_intro_movie.asm` | Never played `INTRO.VQA`, the animated introduction before a campaign's first mission and from the main menu. | The deployment decides by the files it ships: the game plays `INTR<n>.VQA` for the campaign's `CD=` number, falls back to `INTRO.VQA`, and skips a movie it cannot find. |
-| `only_the_host_may_change_gamespeed.asm` (never built) | Let only the host change the game speed. | Not planned. It was never built into any product. |
-| `allow_selling_undeployable_sensorarray.asm` (never built) | Stopped treating a `SensorArray=yes` building with `UndeploysInto=` as a deployed vehicle, so selling it sold it instead of packing it up. | Not planned. It was never built into any product. |
-| `shared_control.c` | Let observers select and band-select objects of every player and see their order lines. | Not planned beyond what OpenTS already allows: an observer can click any player's object to view it, and gives no orders. [observers](../manual/content/systems/observers.md) |
-| `gamespeed.asm` | Raised network frame rates: a client-launched game ran at 60, 55, 45, 40, 30, 20 and 15 frames a second from Fastest to Slowest, and other network games ran Faster at 55. | Not planned for now. Network games keep the stock 60, 45, 30, 20, 15, 12 and 10, which the solo table nearly matches. |
-| `cache_alot.asm` | Loaded most archives, including `CONQUER.MIX`, the sound, speech and score archives, and the sidebar archives, into memory when they were opened, to avoid disk reads during a battle. | The operating system's file cache already keeps recently read archives in memory. ts-patches dropped it from its Vinifera builds and stopped caching the `SIDECD` archives after it broke the map selection background. |
+| `exception_catch.c` | Continued the game after 15 known crashes. | OpenTS writes a crash report instead, so that the cause of each crash can be fixed. [exception-handler] |
+| `multi_engineer_ignore_neutral.asm` | Used the Multi Engineer option in campaigns too. | In OpenTS, Multi Engineer is only for multiplayer. [multi-engineer-neutral-capture] |
+| `trigger_actions_extended.asm` | Added trigger action 109, which showed the difficulty level. | 109 creates a building, as in Vinifera. Maps with the old action get a building instead. [cncnet-trigger-actions] |
+| `paradrop.asm` | Gave aircraft one round of ammo for every five passengers, rounded up. Aircraft that can't be selected or can't land, and camera aircraft, were no longer treated as loaned. | Paradrops will get a proper implementation. |
+| `remove_ion_storm_effects.asm` | Removed all effects of ion storms in DTA. | Too much for a change in the engine. Single effects could become settings on request. |
+| `change_projectile_degeneration_speed.asm` | Changed how fast projectiles in DTA get weaker. | Balance belongs in the rules. |
+| `change_score_screen_music.asm` | Chose the music of DTA's score screen by side. | Belongs in the files of the mod. |
+| Every product's `*_hacks.asm` | Changed the default of `WalkFrames` from 12 to 1. | A mod can set `WalkFrames` on each type. |
+| Every product's `*_hacks.asm` | By mistake, overwrote `Jellyfish`, `LimpetDrone`, `MobileEMP` and `CoreDefender` of a vehicle with the height in `HalfDamageSmokeLocation`. | This was a bug. In OpenTS, these settings don't affect each other. |
+| `vehicle_transports.asm` | In DTA, FD and SD, `DoubleOwned` no longer worked, because its place in memory was used for `IsVehicleTransport`. | In OpenTS, both `IsVehicleTransport` and `DoubleOwned` work. |
+| `spawner/spawner.asm` | Stopped the AI from turning against humans who allied with each other. | Set `[AI] Paranoid=no` in the rules for the same result. |
+| `record_rng_func.asm` | With `NoRNG`, made all random numbers from frame 10 on zero or the lowest possible value. | Changes the game and doesn't help to find a bug. The out-of-sync report contains the last random numbers. |
+| `binkmovie/*` | Played a `.BIK` file instead of a `.VQA` if it and `BinkW32.dll` existed: full-screen in campaigns, on the radar in all games. `StretchMovies` scaled it, and it paused in the background. | OpenTS will not load the old Bink library. |
+| `single-proc-affinity.c` | Ran the game on a single processor core. | This was for problems with the timing of DirectDraw, which OpenTS no longer uses. |
+| `disable_alt_tab.c` | With `DisableAltTab`, blocked Alt+Tab, Alt+Esc, Ctrl+Esc and the Windows keys. | This changes the keyboard for all programs. |
+| `spawner/auto_ss.asm`, `Hook_Main_Loop.c` | Took screenshots automatically in network games. | OpenTS has no use for them, and they show the player's screen without asking. |
+| `no_window_frame.asm` | Could remove the frame of the window, and always did for a window as large as the desktop. | Not planned. Fullscreen is already a window without a border. |
+| `mumblelink.c`, `spawner/auto_ally_by_spawn_loc.c` | Told Mumble which team the player is in. | Not planned. |
+| `override_colors.c` | Let players replace the eight multiplayer colors on their own computer. | Not planned. For most purposes, the list in `[Colors]` is enough. |
+| `debugging_help.asm` (debug builds only) | In LAN games, waited forever for a player who no longer responded. | `ReconnectTimeout` in the launch file sets how long the game waits, up to 9.6 minutes. [disconnect-and-reconnect-policy] |
+| `spawner/spawner.asm` | Let `MultipleFactory` in the launch file replace the one in the rules. DTA's lobby uses it for the option Multiple Factory Bonus. | A client can write `[General] MultipleFactory` into the map that it creates. This works like in the rules. |
+| `binkmovie/bink_asm_patches.asm` | Stopped Windows from drawing the game over a full-screen or radar movie during a mission, even over a VQA. | Not needed: in a window, the movie pauses while the window is moved or in the background, and the game doesn't appear over it. After a click back, it is black for a moment. |
+| `laser_draw_it_crash.asm` | Drew lasers with their glow even at the lowest detail level, as a side effect of the patch for a crash. | The crash is fixed, so at the lowest detail level a laser is still a simple line. [laser-wave-edge-writes] |
+| `radar_event_hacks.asm` | Told spectators when any player's base was attacked. | Not planned. |
+| `hotkeys.c` (debug builds only) | Added the hotkey `MapSnapshot`, which saved the current game as a map file. | Not planned. |
+| `spawn_arg_check.asm` | Only let the game start with `-SPAWN`. | This is up to the client. |
+| `dta_hacks.asm`, `ti_hacks.asm`, `to_hacks.asm` | Gave the starting units of the AI the `Unload` mission instead of `Area Guard`. | With `Area Guard`, harvesters start harvesting and combat units defend the starting position. With `Unload`, combat units couldn't fire back until a team recruited them, and a mobile EMP would fire at the start. |
+| `disable_intro_movie.asm` | Never played `INTRO.VQA`, the movie before the first mission of a campaign and in the main menu. | A mod can leave out the file. OpenTS plays `INTR<n>.VQA`, with the `CD` number of the campaign, and otherwise `INTRO.VQA`. If a movie is missing, it is skipped. |
+| `only_the_host_may_change_gamespeed.asm` (never built) | Only let the host change the game speed. | Not planned. No product had it. |
+| `allow_selling_undeployable_sensorarray.asm` (never built) | Let players sell a building with `SensorArray=yes` and `UndeploysInto`. Before, it undeployed instead. | Not planned. No product had it. |
+| `shared_control.c` | Let observers select everything of all players, even with a selection box, and see the lines of orders. | Not planned. In OpenTS, observers can click on the units and buildings of all players to look at them, but can't give orders. [observers](../manual/content/systems/observers.md) |
+| `gamespeed.asm` | Raised the frame rates of network games. From Fastest to Slowest, games started by the client had 60, 55, 45, 40, 30, 20 and 15 frames per second. In other network games, Faster had 55. | Not planned for now. Network games still have the original 60, 45, 30, 20, 15, 12 and 10. |
+| `cache_alot.asm` | Loaded most archives into memory, including `CONQUER.MIX` and those for sounds, EVA, music and the sidebar, to avoid reading from the disk during a battle. | Windows already keeps recently read files in memory. ts-patches removed this from its builds for Vinifera, and no longer did it for the `SIDECD` archives after it broke the background of the map selection. |
 
 ## Belongs in mod data
 
-These patches change values for particular products. OpenTS keeps the stock
-value; the last column says what a mod sets instead, or that no setting exists
-yet.
+These patches change values for single products. OpenTS has the original values. The last column says what a mod can set instead, if there is a setting.
 
 | ts-patches file | What it did | In OpenTS |
 | --- | --- | --- |
-| `dta_hacks.asm`, `to_hacks.asm` | Turned sidebar cameo text and action lines off by default. | Set `SidebarCameoText=no` and `UnitActionLines=no` in the settings file. |
-| `dta_hacks.asm`, `ti_hacks.asm`, `to_hacks.asm` | Limited the tech level slider to 7 in the network and modem game dialogs. DTA also set a default of 7, which the rules replaced at startup. | `[MultiplayerDefaults] TechLevel=` in the rules sets the default. For the limit, a mod's own `netgame.rml` and `skirmish.rml` can give the slider a lower `max`. [UI files](../manual/content/systems/ui-files.md) |
-| Every product's `*_hacks.asm`, `res/` | Replaced the window title, the `Language.dll` error message, the icon, the cursor and the internal-error dialog text with the product's own. | A mod replaces `cursor.png` for the pointer over the screens. The window title, icon and error texts have no setting yet. [UI files](../manual/content/systems/ui-files.md) |
-| `ti_hacks.asm`, `to_hacks.asm` | Changed the credits text file, and in TI the credits music. | No setting yet. |
-| `dta_hacks.asm`, `ti_hacks.asm`, `to_hacks.asm` | Removed the dialog opening sound and the glow along dialog and button edges. | A mod replaces `glow.png` or the kit style sheet to change the glow. The sound plays with the opening slide, so a screen drops it only when its document turns the slide off with `reveal="none"`. [UI files](../manual/content/systems/ui-files.md) |
-| `dta_hacks.asm`, `ti_hacks.asm`, `to_hacks.asm` | Changed the frame color of dialog controls, and in TI and TO the list box color. | A mod restyles the controls in its own `kit.rcss`. [UI files](../manual/content/systems/ui-files.md) |
-| `ingame_ui_text_color.asm` | Colored in-game menu text by side in DTA. | A mod colors the screens' text for a side in its `side-<name>.rcss`. [UI files](../manual/content/systems/ui-files.md) |
-| `briefing_screen_mission_start.asm` | Colored the briefing text blue for side 2 and red for side 3. | A mod colors the objectives screen's text for a side in its `side-<name>.rcss`, as the shipped `side-gdi.rcss` and `side-nod.rcss` do. [UI files](../manual/content/systems/ui-files.md) |
-| `dta_hacks.asm`, `tsa_hacks.asm` | Used `BRIEFING.PCX` instead of `SCORE.PCX` behind the Restate screen. | A mod's `restate.rcss` sets `decorator: image(briefing.pcx)` on `#frame`. A side sheet can do the same for one side with a `body[data-model="restate"] #frame` rule. [UI files](../manual/content/systems/ui-files.md) |
-| `dta_hacks.asm`, `to_hacks.asm` | Made the Core Defender's selection box two cells wide and 100 leptons high, instead of one cell and 700. | No setting yet. |
-| `ts_hacks.asm`, `tsa_hacks.asm`, `rubicon_hacks.asm`, `fd_hacks.asm`, `sd_hacks.asm` | Changed the selection box color of an object with a limpet drone attached. | No setting yet. |
-| `ti_hacks.asm` | Drew the selection box of buildings and Core Defenders in palette index 124 instead of white. | No setting yet. |
-| `dta_hacks.asm`, `ti_hacks.asm`, `rubicon_hacks.asm` | Changed cluster scatter, and in DTA the projectile bounce limit. | No setting yet. |
-| `dta_hacks.asm`, `ti_hacks.asm`, `rubicon_hacks.asm` | Changed subterranean movement speeds. | No setting yet. |
-| `dta_hacks.asm` | Drew Tiberium with the theater palette and cell lighting instead of its `Color=` scheme. | No setting yet. |
-| `rubicon_hacks.asm` | Spawned projectile trailers every 2 frames instead of every 3. | No setting yet. |
-| `ti_hacks.asm`, `rubicon_hacks.asm` | Played the ion storm warning every 334 frames instead of every 225. | No setting yet. |
-| `ti_hacks.asm` | Used `CLIFX1`–`CLIFX3` as the cliff collapse animations. | No setting yet. |
-| `ti_hacks.asm` | Dropped `DP1` and `DP2` from drop pods instead of `E1` and `E2`. | No setting yet. |
+| `dta_hacks.asm`, `to_hacks.asm` | Turned off the text on cameos and the action lines by default. | Set `SidebarCameoText=no` and `UnitActionLines=no` in the file with the player's options. |
+| `dta_hacks.asm`, `ti_hacks.asm`, `to_hacks.asm` | Limited the tech level to 7 in the menus for network and modem games. DTA also had 7 as the default, but the rules replaced it at the start. | `[MultiplayerDefaults] TechLevel` in the rules sets the default. For the limit, remove `data-attr-max="techmax"` from the slider in your own `netgame.rml` and `skirmish.rml`, and set its `max` to the limit. `TechLevel` must not be higher than this. [UI files](../manual/content/systems/ui-files.md) |
+| Every product's `*_hacks.asm`, `res/` | Replaced the title of the window, the error message about `Language.dll`, the icon, the cursor and the text for internal errors with the product's own. | Replace `cursor.png` for the mouse pointer in the menus, and add an `icon.png` for the window. The title and error messages have no setting yet. [UI files](../manual/content/systems/ui-files.md) |
+| `ti_hacks.asm`, `to_hacks.asm` | Changed the name of the file with the credits, and in TI their music. | No setting yet. |
+| `dta_hacks.asm`, `ti_hacks.asm`, `to_hacks.asm` | Removed the sound of opening dialogs and the glow at the edges of dialogs and buttons. | To change the glow, replace `glow.png` or `kit.rcss`. The sound belongs to the opening animation. Set `reveal="none"` in the document of a screen to turn both off. [UI files](../manual/content/systems/ui-files.md) |
+| `dta_hacks.asm`, `ti_hacks.asm`, `to_hacks.asm` | Changed the color of the frames around controls in dialogs, and in TI and TO the color of lists. | Change the controls in your own `kit.rcss`. [UI files](../manual/content/systems/ui-files.md) |
+| `ingame_ui_text_color.asm` | In DTA, colored the text of the menus during a game by side. | Set the color for each side in `side-<name>.rcss`. [UI files](../manual/content/systems/ui-files.md) |
+| `briefing_screen_mission_start.asm` | Made the text of the briefing blue for side 2 and red for side 3. | Set the color for each side in `side-<name>.rcss`. The original `side-gdi.rcss` and `side-nod.rcss` are examples. [UI files](../manual/content/systems/ui-files.md) |
+| `dta_hacks.asm`, `tsa_hacks.asm` | Used `BRIEFING.PCX` instead of `SCORE.PCX` as the background of Restate Briefing. | Set `decorator: image(briefing.pcx)` on `#frame` in your own `restate.rcss`. For a single side, add a rule for `body[data-model="restate"] #frame` to its style sheet. [UI files](../manual/content/systems/ui-files.md) |
+| `dta_hacks.asm`, `to_hacks.asm` | Made the selection box of the Core Defender two cells wide and 100 leptons high instead of one cell and 700. | No setting yet. |
+| `ts_hacks.asm`, `tsa_hacks.asm`, `rubicon_hacks.asm`, `fd_hacks.asm`, `sd_hacks.asm` | Changed the color of the selection box for units and buildings with a limpet drone. | No setting yet. |
+| `ti_hacks.asm` | Drew the selection box of buildings and Core Defenders in color 124 of the palette instead of white. | No setting yet. |
+| `dta_hacks.asm`, `ti_hacks.asm`, `rubicon_hacks.asm` | Changed how far cluster weapons scatter, and in DTA how often projectiles can bounce. | No setting yet. |
+| `dta_hacks.asm`, `ti_hacks.asm`, `rubicon_hacks.asm` | Changed the speeds of subterranean units. | No setting yet. |
+| `dta_hacks.asm` | Drew Tiberium with the theater palette and the lighting of the cell instead of its `Color`. | No setting yet. |
+| `rubicon_hacks.asm` | Created the trails of projectiles every 2 frames instead of every 3. | No setting yet. |
+| `ti_hacks.asm`, `rubicon_hacks.asm` | Repeated the warning about an ion storm every 334 frames instead of every 225. | No setting yet. |
+| `ti_hacks.asm` | Used `CLIFX1`–`CLIFX3` as the animations of collapsing cliffs. | No setting yet. |
+| `ti_hacks.asm` | Put `DP1` and `DP2` into drop pods instead of `E1` and `E2`. | No setting yet. |
 
 ## Still open
 
 | ts-patches file | What it did | What is needed |
 | --- | --- | --- |
-| `score_screen_player_always_on_left.asm` | In DTA, put the player's casualty bars on the left of the campaign score screen whatever their side. | A decision. Vanilla already puts a side 0 player on the left, so the change moves the stock Nod campaign's bars and a third side's. |
-| `ai_target_emp_like_multimissile.asm`, `ai_target_droppods_like_multimissile.asm` | Let the AI aim EMP and drop pod superweapons at enemies. | A superweapon rework. |
-| `extra_difficulty.asm` | In DTA and Rubicon, added four easier difficulties and an AI-only `AINormal`. | Waiting for a request. |
-| `chat_ignore.c`, `spawner/spawner.asm` | Ignored chat by player color, except whole messages on a fixed list of coordination phrases. | A proper feature with its own interface, and a stable player identity to ignore by. |
-| `sidebar.c`, `show_stats.c`, `response_time_func.asm`, `new_events_s.asm`, `high_res_crash.asm`, `hotkeys.c` | Showed a panel under the sidebar, set by `InfoPanel` and cycled by a command, with pages for time, frame rate, actions per minute and score rate; the selected object's statistics; and each player's latency and packet loss. | A design for the panel. |
-| `hotkey_help.c` | Showed a list of hotkeys. | A design; the list would come from the command list. |
-| `dump_globals.asm` | Wrote the 50 global variables to the debug log as a `Global variables:` line when the player won. DTA's branch of the XNA client reads it to unlock missions that depend on a global; the upstream client does not. | A client that needs it. |
-| Every product's `*_hacks.asm` | Skipped the `.MMT` and `.MMS` fallback for a tile set with a missing image. | Finding out whether anything uses them. |
+| `score_screen_player_always_on_left.asm` | In DTA, always showed the player's losses on the left of the score screen after a mission. | A decision. In the original game, players of the first side are already on the left. Only the original Nod campaign and new sides would change. |
+| `ai_target_emp_like_multimissile.asm`, `ai_target_droppods_like_multimissile.asm` | Made the AI use EMP and drop pod superweapons against enemies. | A rework of the superweapons. |
+| `extra_difficulty.asm` | In DTA and Rubicon, added four easier difficulty levels, and `AINormal` only for the AI. | Waiting for a request. |
+| `chat_ignore.c`, `spawner/spawner.asm` | Let players ignore chat by player color, except for a fixed list of phrases for coordination. | A proper feature with its own interface, and a reliable way to recognize a player. |
+| `sidebar.c`, `show_stats.c`, `response_time_func.asm`, `new_events_s.asm`, `high_res_crash.asm`, `hotkeys.c` | Showed a panel under the sidebar, set by `InfoPanel` and changed with a hotkey: time, frame rate, actions per minute and score rate, values of the selected unit or building, and latency and packet loss of each player. | A design for the panel. |
+| `hotkey_help.c` | Showed a list of the hotkeys. | A design. The list would come from the game's list of hotkeys. |
+| `dump_globals.asm` | Wrote the 50 global variables to the debug log after a `Global variables:` line when the player won. DTA's version of the XNA client reads them to unlock missions that depend on one. CnCNet's own version doesn't. | A client that needs it. |
 
 [action-lines-and-ui-ini]: ../manual/changes/action-lines-and-ui-ini.md
 [adaptive-network-timing]: ../manual/changes/adaptive-network-timing.md
@@ -362,6 +346,7 @@ yet.
 [allied-team-retaliation]: ../manual/changes/allied-team-retaliation.md
 [anim-loop-delay-sync]: ../manual/changes/anim-loop-delay-sync.md
 [armor-crate-multiplier]: ../manual/changes/armor-crate-multiplier.md
+[armor-types]: ../manual/changes/armor-types.md
 [attack-neutral-units]: ../manual/changes/attack-neutral-units.md
 [audio-engine]: ../manual/changes/audio-engine.md
 [auto-deploy-mcv]: ../manual/changes/auto-deploy-mcv.md
@@ -511,6 +496,7 @@ yet.
 [superweapon-teardown-player-guard]: ../manual/changes/superweapon-teardown-player-guard.md
 [team-double-tap-centre]: ../manual/changes/team-double-tap-centre.md
 [theaters-declared-in-rules]: ../manual/changes/theaters-declared-in-rules.md
+[tiberium-infantry-damage]: ../manual/changes/tiberium-infantry-damage.md
 [tiberium-infantry-passability]: ../manual/changes/tiberium-infantry-passability.md
 [tiberium-overlay-frame-validation]: ../manual/changes/tiberium-overlay-frame-validation.md
 [tiberium-overlay-variety-bounds]: ../manual/changes/tiberium-overlay-variety-bounds.md

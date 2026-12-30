@@ -1,5 +1,5 @@
 ---
-title: Run the Berzerk team mission
+title: Fix scripts getting stuck at the Go Berzerk mission
 category: fix
 release: 0.1.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero, tomsons26]
 ---
 
-A team script that reaches the Berzerk mission now sends the team's cyborgs berserk and moves on to the next line. The mission had no handler, so a team that reached it did nothing and never advanced. The rest of the script was unreachable for the remainder of the scenario.
+The team mission [Go Berzerk](/mapping/missions/tmission-berzerk/) now makes the infantry of the team go berserk, and the team goes on with the next line of its script. Before, it did nothing, and the team never got to the rest of the script.

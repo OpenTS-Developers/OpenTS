@@ -7,10 +7,6 @@
  * See LICENSE.md for applicable additional terms and warranty disclaimers.
  ******************************************************************************/
 
-// The BSD sockets implementation of SocketClass, for the platforms that have no
-// Winsock. It mirrors netsocket_win32.cpp; where the two differ it is because
-// the platform does, not because the transport asked for anything else.
-
 #include "always.h"
 
 #if !defined(_WIN32)
@@ -39,8 +35,6 @@ SocketError Translate_Error(int error)
 		case EAGAIN:
 			return(SocketError::WOULD_BLOCK);
 #endif
-		// A datagram socket reports a refused peer on the receive that follows
-		// the send, which is where Winsock reports a reset.
 		case ECONNREFUSED:
 		case ECONNRESET:
 			return(SocketError::RESET);
@@ -110,7 +104,6 @@ bool PosixSocketClass::Open(unsigned short port)
 		return(false);
 	}
 
-	// The transport polls, so the socket must never wait on a call.
 	int nonblocking = 1;
 	if (ioctl(Socket, FIONBIO, &nonblocking) < 0) {
 		DebugString("Failed to make the socket non-blocking - error code %d\n", errno);
@@ -224,11 +217,6 @@ TransferResult PosixSocketClass::Receive_From(void * buffer, int length, IPXAddr
 }
 
 
-/// <summary>
-/// Reports every address the machine answers on. The interface list carries a
-/// broadcast address of its own, so unlike the Windows side there is no netmask
-/// arithmetic to do here.
-/// </summary>
 bool PosixSocketClass::Local_Interfaces(std::vector<InterfaceType> & interfaces)
 {
 	ifaddrs * addresses = nullptr;

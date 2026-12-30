@@ -1,5 +1,5 @@
 ---
-title: Stop open water breaking and swimming vehicles sinking through ice
+title: Fix heavy vehicles sinking in open water, and amphibious ones when they break ice
 category: fix
 release: 0.3.0
 targets:
@@ -9,6 +9,6 @@ targets:
 credit: [ZivDero]
 ---
 
-A vehicle at or above `IceBreakingWeight=` broke the cells it entered even where they held no ice. It sank in open water and turned the water around it into ice edge pieces. A break now needs full or cracked ice in at least one cell of the block, so a heavy vehicle drives through open water unharmed.
+Vehicles with a `Weight` of [`IceBreakingWeight`](/keys/icebreakingweight/) or more also broke cells without any ice. They sank in open water, and the water around them turned into the edges of ice. Now something only breaks where there is ice, and heavy vehicles that can enter water drive through it unharmed.
 
-The vehicle that broke the ice also sank whatever its movement zone, while every other vehicle on the broken cells stayed afloat when its `MovementZone` let it swim. The breaker now follows the same rule: a vehicle in the `Amphibious`, `AmphibiousCrusher`, `AmphibiousDestroyer`, `Water` or `WaterBeach` zone floats when the ice breaks under it.
+A vehicle that broke the ice also sank if it could swim, although other vehicles that could swim didn't sink there. Now no vehicle sinks when ice breaks if its [`MovementZone`](/reference/enums/movement-zone/) is `Amphibious`, `AmphibiousCrusher`, `AmphibiousDestroyer`, `Water` or `WaterBeach`.

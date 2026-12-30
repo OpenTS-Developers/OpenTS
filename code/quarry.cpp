@@ -38,13 +38,6 @@ char const * const QuarryName[QUARRY_COUNT] = {
 
 
 
-/// <summary>
-/// Converts a quarry name into its matching quarry type.
-/// This routine is used when reading team type data from the scenario file, where the
-/// quarry that the team should seek out is recorded by name.
-/// </summary>
-/// <returns>Returns with the quarry type that matches the name. If the name is not
-/// recognized, then QUARRY_NONE is returned.</returns>
 QuarryType Quarry_From_Name(char const * name)
 {
 	//if (name) {
@@ -58,12 +51,6 @@ QuarryType Quarry_From_Name(char const * name)
 }
 
 
-/// <summary>
-/// Fetches the name of the quarry type specified.
-/// This routine is the counterpart to Quarry_From_Name and is used when writing team
-/// type data back out to the scenario file.
-/// </summary>
-/// <returns>Returns with a pointer to the name text of the quarry specified.</returns>
 char const * Name_From_Quarry(QuarryType quarry)
 {
 	//if ((unsigned)quarry < QUARRY_COUNT) {

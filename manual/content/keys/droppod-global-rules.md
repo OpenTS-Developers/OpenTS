@@ -1,21 +1,17 @@
 ---
 key: DropPod
-summary: The marks a drop pod leaves on the ground where it touches down.
-see_also: [Droppod, AtmosphereEntry, DropPodPuff, "system:drop-pods"]
+summary: Animations on the ground where a drop pod lands.
+section: drop-pods#artwork
+see_also: [Droppod, AtmosphereEntry, DropPodPuff]
 when_omitted:
   kind: value
   value: ""
 ---
 
-```ini title="rules.ini"
-[AudioVisual]
-DropPod=MYPOD_NE,MYPOD_NW,MYPOD_SE,MYPOD_SW ; AnimTypes registered in [Animations]
-```
+:::danger
+Set at least one animation, or the game crashes when the first drop pod lands.
+:::
 
-When a pod lands and its passenger is placed, one animation from this list plays at the landing point. The approach direction picks the entry, wrapping to the start of a list shorter than four, as [Approach selection](/systems/drop-pods/#approach-selection) shows. A passenger that cannot be placed is destroyed instead, and no animation from this list plays; [Touchdown](/systems/drop-pods/#touchdown) covers that case.
+Which one is shown depends on the side that the pod comes from. The first is for pods from the right side of the screen, which is the usual one. The second is for pods from the left, which mostly come near the right and bottom edges of the playable area. The third and fourth are only for rare cases, usually in the corners of the map. Use the same animations there. Any others are never used.
 
-Give the list at least one entry. An empty list, including `DropPod=none`, crashes the game the first time a passenger is placed at touchdown.
-
-A name that the [`[Animations]` list](/formats/rules-registries/) does not register is accepted and becomes a new animation type. The retail `DropPod` value ends with two such names, `DROPPODY` and `DROPPODY2`, so the SE and SW landing animations exist only because this key names them.
-
-This is not the TeamType flag. [`Droppod`](/keys/droppod-teamtype/) with a lowercase second `p` is a separate key.
+One animation is enough: if the list has fewer than four, the game starts again with the first one.

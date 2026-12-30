@@ -26,23 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 19, 1996 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   UnitTypeClass::As_Reference -- Fetches a reference to the unit type class specified.      *
- *   UnitTypeClass::Create_And_Place -- Creates and places a unit object onto the map.         *
- *   UnitTypeClass::Create_One_Of -- Creates a unit in limbo.                                  *
- *   UnitTypeClass::Dimensions -- Determines the unit's pixel dimensions.                      *
- *   UnitTypeClass::Display -- Displays a generic unit shape.                                  *
- *   UnitTypeClass::From_Name -- Fetch class pointer from specified name.                      *
- *   UnitTypeClass::Init_Heap -- Initialize the unit type class heap.                          *
- *   UnitTypeClass::Max_Pips -- Fetches the maximum pips allowed for this unit.                *
- *   UnitTypeClass::One_Time -- Performs one time processing for unit type class objects.      *
- *   UnitTypeClass::Prep_For_Add -- Prepares scenario editor to add unit.                      *
- *   UnitTypeClass::Read_INI -- Fetch the unit type data from the INI database.                *
- *   UnitTypeClass::Turret_Adjust -- Turret adjustment routine for MLRS and MSAM units.        *
- *   UnitTypeClass::UnitTypeClass -- Constructor for unit types.                               *
- *   UnitTypeClass::operator delete -- Return a unit type class object back to the pool.       *
- *   UnitTypeClass::operator new -- Allocates an object from the unit type class heap.         *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -154,11 +137,6 @@ UnitTypeClass::UnitTypeClass(char const * ininame) :
 }
 
 
-/// <summary>
-/// Destructor for the unit type objects.
-/// This routine severs every reference the game holds to this unit type before removing
-/// it from the unit type heap.
-/// </summary>
 UnitTypeClass::~UnitTypeClass(void)
 {
 	Detach_This_From_All(this);
@@ -312,13 +290,6 @@ Point3D UnitTypeClass::Pixel_Dimensions(void) const
 }
 
 
-/// <summary>
-/// Determines the unit's dimensions in leptons.
-/// This routine gives the volume the unit is considered to occupy in the world, which
-/// is used for the intersection tests that decide whether a shot or an effect touches
-/// the unit.
-/// </summary>
-/// <returns>Returns with the width, depth and height of the unit, in leptons.</returns>
 Point3D UnitTypeClass::Lepton_Dimensions(void) const
 {
 	return(Point3D(CELL_LEPTON, CELL_LEPTON, 200 + (IsCoreDefender ? 500 : 0)));
@@ -479,13 +450,6 @@ bool UnitTypeClass::Read_INI(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Adjusts a coordinate so that the unit does not sink below the ground.
-/// This routine is used when a unit is being placed or moved, to ensure that its
-/// altitude is never lower than the terrain beneath it.
-/// </summary>
-/// <param name="coord">The coordinate that needs checking.</param>
-/// <returns>Returns with the coordinate, raised to ground level if it was below.</returns>
 Coord const UnitTypeClass::Coord_Fixup(Coord const & coord) const
 {
 	Coord fix = coord;
@@ -496,37 +460,24 @@ Coord const UnitTypeClass::Coord_Fixup(Coord const & coord) const
 }
 
 
-/// <summary>
-/// Fetches the amount of strength restored by one repair step.
-/// </summary>
-/// <returns>Returns with the number of hit points a single repair tick will restore.</returns>
 int UnitTypeClass::Repair_Step(void) const
 {
 	return(Rule->RepairStep);
 }
 
 
-/// <summary>
-/// Does an EM pulse leave this type alone? Unset, a vehicle follows IsCoreDefender.
-/// </summary>
 bool UnitTypeClass::Is_Immune_To_EMP(void) const
 {
 	return(IsImmuneToEMP.value_or(IsCoreDefender));
 }
 
 
-/// <summary>
-/// Does a vehicle of this type sink in place of exploding when it is destroyed on water?
-/// </summary>
 bool UnitTypeClass::Sinks_When_Destroyed(void) const
 {
 	return(Sinks.value_or(!IsUnderwater && IsNaval && Weight >= Rule->ShipSinkingWeight));
 }
 
 
-/// <summary>
-/// Does a vehicle of this type stay afloat when the ice under it breaks?
-/// </summary>
 bool UnitTypeClass::Can_Swim(void) const
 {
 	return(MZone == MZONE_AMPHIBIOUS_DESTROYER || MZone == MZONE_AMPHIBIOUS_CRUSHER || MZone == MZONE_AMPHIBIOUS || MZone == MZONE_WATER || MZone == MZONE_WATER_BEACH);
@@ -539,11 +490,6 @@ ClassID UnitTypeClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Submits the unit type's state to the game CRC.
-/// This routine is used by the multiplayer synchronization check to prove that every
-/// machine is playing with the same rules for this unit type.
-/// </summary>
 void UnitTypeClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -582,11 +528,6 @@ void UnitTypeClass::Compute_CRC(CRCEngine & crc) const
 }
 
 
-/// <summary>
-/// Re-attaches the artwork this unit type names.
-/// The artwork is fetched again once the members have been read, since image pointers
-/// cannot survive a save game.
-/// </summary>
 void UnitTypeClass::Post_Load(void)
 {
 	BASECLASS::Post_Load();
@@ -602,10 +543,6 @@ void UnitTypeClass::Post_Load(void)
 }
 
 
-/// <summary>
-/// Lists the members this unit type carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void UnitTypeClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -633,7 +570,6 @@ void UnitTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsSmallVisceroid);
 	stream.Serialize(IsLargeVisceroid);
 	stream.Serialize(IsCarriesCrate);
-	// AltImageData -- artwork, fetched from the mix files again as this loads.
 	stream.Serialize(IsNonVehicle);
 	stream.Serialize(IsJellyfish);
 	stream.Serialize(IsLimpetDrone);
@@ -659,32 +595,18 @@ void UnitTypeClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Fetches the unit type of the name specified, creating it if necessary.
-/// This routine is used while the rules are being parsed, so that a unit type may be
-/// referred to before its own section has been reached.
-/// </summary>
-/// <param name="name">The name of the unit type to look for.</param>
-/// <returns>Returns with a pointer to the unit type of that name.</returns>
 UnitTypeClass * UnitTypeClass::Find_Or_Make(char const * name)
 {
 	return(TFind_Or_Make<UnitTypeClass>(name, UnitTypes));
 }
 
 
-/// <summary>
-/// Fetches the RTTI identifier of this class.
-/// </summary>
 RTTIType UnitTypeClass::Fetch_RTTI(void) const
 {
 	return(RTTI_UNITTYPE);
 }
 
 
-/// <summary>
-/// Fetches the heap identifier of this unit type.
-/// </summary>
-/// <returns>Returns with the index of this unit type within the unit type heap.</returns>
 int UnitTypeClass::Fetch_Heap_ID(void) const
 {
 	return(HeapID);

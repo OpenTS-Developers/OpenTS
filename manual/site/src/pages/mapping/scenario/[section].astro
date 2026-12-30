@@ -19,13 +19,13 @@ const rows = referenceTableRows(group.rows, prose, {
 });
 ---
 
-<StarlightPage frontmatter={{ title: group.title, description: `INI keys accepted in the ${group.title} map section.`, tableOfContents: false }}>
+<StarlightPage frontmatter={{ title: group.title, description: `The settings in ${group.title} of a map.`, tableOfContents: false }}>
 	<Breadcrumb crumbs={[
 		{ label: UI.navigation.mapping, href: '/mapping/' },
 		{ label: UI.navigation.scenario, href: '/mapping/scenario/' },
 		{ label: group.file ?? group.title, code: group.file !== undefined },
 	]} />
-	<p class="ots-lede">Keys read from {group.title}.</p>
+	<p class="ots-lede">The settings in {group.title}.</p>
 	<ReferenceTable rows={rows} />
 	<Feedback title={`Scenario ${group.title}`} path={`/mapping/scenario/${group.slug}/`} />
 </StarlightPage>

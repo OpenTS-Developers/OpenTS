@@ -1,43 +1,22 @@
 # Manual agent instructions
 
-These instructions apply to `manual/` and supplement the repository-root
-instructions.
+These rules add to [`../AGENTS.md`](../AGENTS.md).
 
-## Read before editing
+## Read first
 
-- Read [README.md](README.md) for the manual layout and launcher behavior.
-- Read [AUTHORING.md](AUTHORING.md) and [STYLE.md](STYLE.md) before changing
-  public content.
-- Read [MAINTAINING.md](MAINTAINING.md) before changing schemas, generated
-  data, adapters, lifecycle, routes, tooling, or publication.
-- Check factual claims against the relevant record, page, source, loader, and
-  caller.
+- [README.md](README.md) for the folders and commands
+- [AUTHORING.md](AUTHORING.md), [STYLE.md](STYLE.md), [WORDS.md](WORDS.md) and the section for your type of page in [PAGE-TYPES.md](PAGE-TYPES.md) before you change a page or a change note
+- [MAINTAINING.md](MAINTAINING.md) before you change the tools, schemas, generated data, addresses or publishing
 
-## Working rules
+## Rules
 
-- Use `python manual/tools/manage.py` as the contributor interface. Do not
-  duplicate extraction or validation in an ad hoc script.
-- Do not hand-edit `data/ini-keys.yaml`, `data/scripting.yaml`, or
-  `data/commands.yaml`.
-- Schemas, adapters, exclusions, aliases, tombstones, release data, and
-  lifecycle records are compatibility contracts. Change them only when the
-  task explicitly changes the contract.
-- Give each fact one page owner and let structured fields render their own
-  data. Do not copy generated lists into prose.
-- Keep `changes/` records brief. Detail belongs on the page that owns it.
-- Support every public behavioral claim with the current source or a stated
-  runtime observation. Narrow or omit claims that the evidence does not
-  establish.
-- Do not expose catalogs, extraction, or authoring provenance in public prose.
-- Published routes are stable. Preserve an established URL with a redirect,
-  alias, or tombstone when moving or removing a page. Never make a route change
-  incidental to wording or filename cleanup.
+- Check every statement about the game in the source code. Other pages aren't evidence, because the manual only describes the code. If you can't check something, write less or leave it out. If you tested something in the game, say so in your report.
+- Follow the style guide in the text of the frontmatter too.
+- Write each fact on one page. Don't repeat in the text what the site shows from the data.
+- Don't mention the generated data, the tools or how a page was made on the pages themselves.
+- Never edit `data/ini-keys.yaml`, `data/scripting.yaml` or `data/commands.yaml` by hand, and don't write scripts of your own for what `python manual/tools/manage.py` does.
+- Change schemas, the other files in `data/` and the checks only if the task needs it, such as for a new command line option or a removed key. Never do it only to get rid of an error.
+- Addresses of pages must keep working. If you move or remove a page, follow [Public routes](MAINTAINING.md#public-routes). Never change an address just because you changed a title or a file name.
+- Write change notes as [Lifecycle records](AUTHORING.md#lifecycle-records) says, and keep them short. Details belong on the pages.
 
-## Workflow and handoff
-
-Run `manage.py update` before and during engine-facing authoring. Scaffold new
-pages, replace every `TODO:`, and run `manage.py check` before handoff. Use
-`serve` to inspect representative layouts after presentation changes.
-
-Inspect the final diff for generated churn, route changes, temporary files, and
-out-of-scope edits. Report exactly what ran and what did not.
+[Workflow](AUTHORING.md#workflow) has the steps. At the end, look through your changes for generated files that changed without a reason, changed addresses, temporary files and anything that doesn't belong to the task. Report what you ran and what you didn't.

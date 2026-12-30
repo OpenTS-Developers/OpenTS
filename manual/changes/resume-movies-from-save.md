@@ -1,5 +1,5 @@
 ---
-title: Take a resumed game's movie setting from its save
+title: Resumed games now take PlayMoviesInMultiplayer from the save
 category: fix
 release: 0.3.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - ZivDero
 ---
 
-A game resumed from `SPAWN.INI` with `LoadSaveGame=yes` used to take `PlayMoviesInMultiplayer` from that file. The setting is now kept in the save, and a resumed game plays movies or leaves them out as the saved game did.
+A game resumed with `LoadSaveGame=yes` in [`spawn.ini`](/formats/spawn-ini/#resuming-a-saved-game) used the `PlayMoviesInMultiplayer` of this file. Now the setting is stored in the save, and the resumed game plays movies only if movie playback was enabled when the game was saved.

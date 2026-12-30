@@ -367,7 +367,6 @@ char ArrayList<T>::getTail(T& node) const
 	return(get(node, Entries_ - 1));
 }
 
-/// Not in TS
 #if 0
 template <class T>
 void ArrayList<T>::print(FILE * out)

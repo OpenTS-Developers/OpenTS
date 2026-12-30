@@ -1,18 +1,17 @@
 ---
 key: FadeOut
 scope: themes
-label: Music fade-out time
+label: Global setting
+summary: How long a music track takes to fade out, in seconds of real time.
+section: music#track-changes
 see_also: [CrossFade]
 when_omitted:
   kind: value
   value: "1.5"
 ---
 
-`FadeOut=` in THEME.INI's `[General]` section sets how many seconds the current music track takes to fade out when it gives way to a queued track, when the player presses Stop on the sound options screen, when a mission is won, lost, restarted or left, and when the game fades the music out on leaving a menu. A queued track starts once the fade has ended. The music also takes this long to fall to [`IonStormVolume=`](/keys/ionstormvolume/) when an ion storm starts its storm sound, and to rise again when the storm ends.
+With `0`, the old track stops immediately. If [`CrossFade`](/keys/crossfade/) is above `0`, tracks that replace each other use that time instead.
 
-```ini title="theme01.ini"
-[General]
-FadeOut=3
-```
+`FadeOut` also applies when the music stops, such as at the end of a mission or when the player presses Stop in the sound options.
 
-`0` stops the track at once. A value below zero counts as zero, and one above 60 counts as 60. A value that is not a number is ignored. With [`CrossFade=`](/keys/crossfade/) set, a queued track uses the crossfade time instead; `FadeOut=` still applies to the other cases.
+Tracks that the player starts from the list or with a hotkey, and the tracks of the menus, cut off the old one without a fade.

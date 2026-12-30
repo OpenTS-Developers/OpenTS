@@ -1,5 +1,5 @@
 ---
-title: Draw every player's connection bar in its own box
+title: Fix the second player's connection bar appearing in the first player's box
 category: fix
 release: 0.2.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - ZivDero
 ---
 
-In the reconnect dialog, the second player's connection bar was drawn in the first player's box, and the second player's box stayed empty. Each player's bar now appears in that player's own box.
+In the window that opens when a [connection is interrupted](/systems/reconnect-dialog/#connection-bars), the box of the second player was empty. Now each player's bar is in their own box.

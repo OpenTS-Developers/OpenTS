@@ -20,7 +20,6 @@
 
 namespace {
 
-// Trims what strtrim trims: every character up to and including the space.
 std::string Trimmed(std::string_view field)
 {
 	while (!field.empty() && (unsigned char)field.front() <= ' ') {
@@ -33,7 +32,6 @@ std::string Trimmed(std::string_view field)
 }
 
 
-// Splits as strtok does, so an empty field is skipped and the fields after it move one place left.
 std::vector<std::string_view> Split_Fields(std::string_view value)
 {
 	std::vector<std::string_view> fields;
@@ -67,15 +65,8 @@ std::optional<bool> Water_Column(std::string const & field)
 
 
 /// <summary>
-/// Reads one [Powerups] value in either layout: Tiberian Sun's shares,animation,data or Red Alert
-/// 2's shares,animation,water,data. A field the value leaves out keeps its current setting,
-/// except that a value without the water column makes the result unavailable on water.
+/// A missing field keeps its value, except for IsWaterAllowed, which becomes false.
 /// </summary>
-/// <remarks>
-/// A third field that is yes, no, true or false in any case is the water column. Any other third
-/// field is the data, and later fields are ignored. Data written with a percent sign is divided
-/// by 100.
-/// </remarks>
 void PowerupStruct::Read(std::string_view value)
 {
 	std::vector<std::string_view> const fields = Split_Fields(value);
@@ -89,6 +80,7 @@ void PowerupStruct::Read(std::string_view value)
 		Anim = Anim_From_Name(Trimmed(fields[next++]).c_str());
 	}
 
+	// This column can be missing. In that case, the third one is the data.
 	IsWaterAllowed = false;
 	if (next < fields.size()) {
 		std::optional<bool> const water = Water_Column(Trimmed(fields[next]));

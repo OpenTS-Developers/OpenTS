@@ -6,7 +6,7 @@ the installed Python toolchain.
 """
 
 import argparse
-import copy
+import concurrent.futures
 import os
 import sys
 import tempfile
@@ -60,33 +60,25 @@ def drift_errors(generated, data_directory=None):
         generated, core.DATA if data_directory is None else data_directory)
 
 
-def _attach_extraction_history(core, reference, base, current_keys):
+def _report_working(core, reference, base, contracts):
     if not base or base.get("keys") is None:
-        return set()
+        return base
     corrections = historical_corrections(
-        current_keys,
+        contracts.keys,
         base["keys"],
         core.ROOT,
         lambda path: core.text_at_ref(reference, path),
     )
-    base["extraction_corrections"] = corrections
     if corrections:
         print(f"VERIFIED {len(corrections)} historical extractor coverage corrections")
-    return corrections
+        overrides = {key: contracts.keys[key] for key in corrections if key in contracts.keys}
+        base = {**base, "keys": {**base["keys"], **overrides}}
+    core.report_deltas(reference, contracts, base)
+    return base
 
 
-def _base_keys_for_reporting(base, current_keys):
-    if not base or base.get("keys") is None:
-        return None
-    result = copy.deepcopy(base["keys"])
-    for key in base.get("extraction_corrections") or ():
-        if key in current_keys:
-            result[key] = current_keys[key]
-    return result
-
-
-def _validate_working(core, base):
-    errors, summary = core.validate_manual.validate_all(base)
+def _validate_working(core, base, contracts):
+    errors, summary = core.validate_manual.validate_all(base, contracts)
     if errors:
         print("ACTION REQUIRED")
         for error in errors:
@@ -119,8 +111,7 @@ def _validate_working(core, base):
 def command_update(arguments, serve=False):
     core = _engine()
     try:
-        reference, base = core.load_base(arguments.base_ref)
-        core.update_generated()
+        reference, base = core.update_generated(base_ref=arguments.base_ref)
     except (core.ManualCommandError, OSError) as error:
         print(
             "ACTION REQUIRED\n"
@@ -130,19 +121,9 @@ def command_update(arguments, serve=False):
     print("GENERATED manual/data/ini-keys.yaml")
     print("GENERATED manual/data/scripting.yaml")
     print("GENERATED manual/data/commands.yaml")
-    current_keys, current_scripting = core.load_working_data()
-    _attach_extraction_history(core, reference, base, current_keys)
-    base_keys = _base_keys_for_reporting(base, current_keys)
-    base_scripting = base.get("scripting") if base else None
-    core.report_deltas(
-        reference,
-        current_keys,
-        base_keys,
-        current_scripting,
-        base_scripting,
-        base,
-    )
-    errors = _validate_working(core, base)
+    contracts = core.validate_manual.validate_contracts()
+    base = _report_working(core, reference, base, contracts)
+    errors = _validate_working(core, base, contracts)
     if errors:
         print(
             "ACTION REQUIRED\n"
@@ -160,49 +141,43 @@ def command_update(arguments, serve=False):
     return 0
 
 
-def command_check(arguments):
-    core = _engine()
-    try:
-        reference, base = core.load_base(arguments.base_ref)
-    except core.ManualCommandError as error:
-        print(f"ACTION REQUIRED\n  - {error}")
-        return 1
-
-    started = time.perf_counter()
-    # The regeneration is only read back for the drift comparison, so it does
-    # not need to share a volume with the tracked catalogs.
+def _check_drift(core):
     with tempfile.TemporaryDirectory(prefix=".manual-check-") as temporary:
         try:
             generated = core.timed(
                 "extraction", lambda: core.generate_files(temporary))
         except core.ManualCommandError as error:
-            print(f"ACTION REQUIRED\n  - extraction check failed: {error}")
-            return 1
-        errors = core.drift_errors(generated)
+            raise core.ManualCommandError(f"extraction check failed: {error}") from error
+        return core.drift_errors(generated)
 
-    def report():
-        current_keys, current_scripting = core.load_working_data()
-        _attach_extraction_history(core, reference, base, current_keys)
-        core.report_deltas(
-            reference,
-            current_keys,
-            _base_keys_for_reporting(base, current_keys),
-            current_scripting,
-            base.get("scripting") if base else None,
-            base,
-        )
 
-    core.timed("delta report", report)
-    errors.extend(core.timed("validation", lambda: _validate_working(core, base)))
+def command_check(arguments):
+    core = _engine()
+    started = time.perf_counter()
+    incremental = arguments.incremental
+    # Validation reads the tracked catalogs while extraction writes temporary copies.
+    try:
+        with concurrent.futures.ThreadPoolExecutor(2) as pool:
+            drift = pool.submit(_check_drift, core)
+            if incremental:
+                checks = pool.submit(core.run_site_checks, build=False, incremental=True)
+            reference, base = core.load_base(arguments.base_ref)
+            contracts = core.timed("contracts", core.validate_manual.validate_contracts)
+            base = core.timed("delta report", lambda: _report_working(
+                core, reference, base, contracts))
+            errors = core.timed("validation", lambda: _validate_working(core, base, contracts))
+            errors.extend(drift.result())
+            if incremental:
+                checks.result()
+        if not incremental and not errors:
+            core.run_site_checks(build=not arguments.skip_build)
+    except core.ManualCommandError as error:
+        print(f"ACTION REQUIRED\n  - {error}")
+        return 1
     if errors:
         print("ACTION REQUIRED\n  - Run: python manual/tools/manage.py update")
         return 1
 
-    try:
-        core.run_site_checks(build=not arguments.skip_build)
-    except core.ManualCommandError as error:
-        print(f"ACTION REQUIRED\n  - {error}")
-        return 1
     print(f"TIMING   gate total: {time.perf_counter() - started:.1f}s")
     if arguments.skip_build:
         print("VERIFIED manual check without the site build and built-page checks")
@@ -226,6 +201,9 @@ def parser():
             help="Git revision to compare against (defaults to HEAD)")
         if name == "check":
             command.add_argument(
+                "--incremental", action="store_true",
+                help="with --skip-build, reuse successful checks with unchanged inputs")
+            command.add_argument(
                 "--skip-build",
                 action="store_true",
                 help="skip the site build and the render, search and link "
@@ -237,6 +215,8 @@ def parser():
 def main():
     command_parser = parser()
     arguments = command_parser.parse_args()
+    if arguments.command == "check" and arguments.incremental and not arguments.skip_build:
+        command_parser.error("--incremental requires --skip-build")
     contributor.validate_scaffold_arguments(command_parser, arguments)
     if arguments.command == "doctor":
         return contributor.command_doctor(arguments)

@@ -1,19 +1,31 @@
 ---
 key: Immune
 scope: aircrafttype
-label: Damage immunity
+label: Units, buildings and terrain objects
+summary: Makes this unit, building or terrain object immune to weapons and most other damage.
+section: warheads#immunity
 when_omitted:
   kind: context-dependent
-  note: A BulletType, SmudgeType or VoxelAnimType section starts at yes. Every other type starts at no.
+  note: "`no` for units, buildings and terrain objects."
 ---
 
-An object of an immune type ignores damage unless the damage is [forced](/keys/c4warhead/). A shot still lands on it, but the object keeps its current strength. A healing weapon cannot restore its strength either.
+Healing weapons have no effect on it either, and buildings don't lose health because of low power.
 
-Forced damage includes, for example, Tiberium poisoning an infantryman and a demolition charge destroying a structure when its countdown ends.
+Units still attack immune units and buildings automatically. Set [`LegalTarget=no`](/keys/legaltarget/#scope-aircrafttype) if they should ignore them.
 
-Two kinds of object ignore forced damage too when their type is immune:
+Some damage ignores `Immune=yes`, for example:
 
-- A TerrainType can be damaged only by a warhead marked [`Wood=yes`](/keys/wood/), and an immune one takes no damage at all. A vehicle armed with a `Wood=yes` warhead normally plans to shoot a TerrainType out of its path, but treats an immune one as impassable.
-- A [`BridgeRepairHut=yes`](/keys/bridgerepairhut/) structure takes no damage at all.
+- demolition charges
+- Tiberium that poisons infantry
+- laser fences and active firestorm walls
+- hunter seekers
+- trains that run into something
+- being crushed by a vehicle
+- collapsing bridges, for the units on and under them
+- triggers that destroy units or buildings
 
-The [low-power damage tick](/systems/power/#the-structure-damage-tick) is not forced, so `Immune=yes` keeps a structure that draws power from being worn down while its house is short of power.
+Terrain objects with `Immune=yes`, and buildings with both `Immune=yes` and [`BridgeRepairHut=yes`](/keys/bridgerepairhut/), don't take this damage either.
+
+:::danger
+Don't use the trigger action [Destroy attached building](/mapping/actions/taction-destroy-object/) on a building with `Immune=yes` and `BridgeRepairHut=yes`, or the game freezes.
+:::

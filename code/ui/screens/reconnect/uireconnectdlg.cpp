@@ -42,6 +42,9 @@ bool UIReconnectBoxClass::Show(UIReconnectState const & state)
 }
 
 
+/// <summary>
+/// Clicks are only processed here, so call this before Cancelled and Take_Kick_Vote.
+/// </summary>
 void UIReconnectBoxClass::Update(UIReconnectState const & state)
 {
 	if (View == nullptr) {
@@ -77,6 +80,9 @@ bool UIReconnectBoxClass::Cancelled(void) const
 }
 
 
+/// <summary>
+/// Returns the row of the player, or -1 if no player was clicked since the last call.
+/// </summary>
 int UIReconnectBoxClass::Take_Kick_Vote(void)
 {
 	return((Presenter != nullptr) ? Presenter->Take_Kick_Vote() : -1);

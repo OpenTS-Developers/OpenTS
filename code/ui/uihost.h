@@ -15,6 +15,8 @@
 #include <string>
 
 
+// Where the game is drawn in the window, in pixels. The scale is 2 if the picture is twice as large
+// as the resolution of the game.
 struct UIFrameRect
 {
 	int X;
@@ -26,6 +28,7 @@ struct UIFrameRect
 };
 
 
+// What the interface needs from the game. The tests use a version of their own.
 class UIShellHostClass
 {
 	public:

@@ -26,14 +26,6 @@
  *                                                                                             *
  *                  Last Update : April 19, 1995 [BRR]                                         *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   ColorListClass::Add_Item -- Adds an item to the list                                      *
- *   ColorListClass::ColorListClass -- Class constructor                                       *
- *   ColorListClass::Draw_Entry -- Draws one text line                                         *
- *   ColorListClass::Remove_Item -- Removes an item from the list                              *
- *   ColorListClass::Set_Selected_Style -- tells how to draw selected item                     *
- *   ColorListClass::~ColorListClass -- Class destructor                                       *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -172,11 +164,6 @@ void ColorListClass::Remove_Item(char const * text)
 }
 
 
-/// <summary>
-/// Removes the specified entry from the list.
-/// This routine will discard the color assigned to the entry as well, so that the color
-/// list stays in step with the text list.
-/// </summary>
 void ColorListClass::Remove_Item(int index)
 {
 	if (index != -1) {

@@ -18,10 +18,6 @@
 class CCINIClass;
 
 
-/*
- * How one kind of order line is drawn: dashed or solid, single or doubled, and whether a
- * shadow is laid below it.
- */
 struct UILineStyleType
 {
 	bool IsDashed = false;
@@ -32,10 +28,6 @@ struct UILineStyleType
 };
 
 
-/*
- * The presentation settings UI.INI carries. Every value has a default, so the file is
- * optional and may name only what it changes.
- */
 class UIControlsClass
 {
 	public:
@@ -67,7 +59,7 @@ class UIControlsClass
 		bool IsTargetLaserThick = false;
 		RGBClass TargetLaserColor = RGBClass(173, 0, 0);
 		RGBClass TargetLaserDropShadowColor = RGBClass(0, 0, 0);
-		int TargetLaserTime = TICKS_PER_SECOND;
+		int TargetLaserTime = TICKS_PER_SECOND;	// In game frames.
 
 		bool IsShowNavComQueueLines = true;
 		bool IsNavComQueueLineDashed = false;
@@ -76,6 +68,7 @@ class UIControlsClass
 		RGBClass NavComQueueLineColor = RGBClass(74, 77, 255);
 		RGBClass NavComQueueLineDropShadowColor = RGBClass(0, 0, 0);
 
+		// In pixels.
 		Point2D UnitGroupNumberOffset = Point2D(-4, -4);
 		Point2D InfantryGroupNumberOffset = Point2D(-4, -4);
 		Point2D BuildingGroupNumberOffset = Point2D(-4, -4);

@@ -11,7 +11,6 @@
 
 #include "classid.h"
 
-// The identifiers of every class a saved game or a Locomotor= key can name.
 extern ClassID const ClassID_HouseClass;
 extern ClassID const ClassID_SuperWeaponTypeClass;
 extern ClassID const ClassID_SuperWeaponClass;

@@ -1,4 +1,4 @@
 ---
 key: IonAmbient
-summary: The light level the map fades toward while an ion storm runs, where 1 is full daylight.
+summary: How bright the map is during an ion storm. 1 is normal daylight, and lower values are darker.
 ---

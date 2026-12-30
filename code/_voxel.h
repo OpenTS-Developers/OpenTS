@@ -25,26 +25,15 @@ struct VoxelDataStruct
 		MotLib = NULL;
 	}
 
-	~VoxelDataStruct(void); /// lives in object.cpp
+	~VoxelDataStruct(void); // In object.cpp.
 
-	/*
-	 * This points to the voxel model loaded from the object's VXL file, or NULL when the
-	 * object has no voxel imagery at all. It holds the voxels themselves, gathered into
-	 * the layers that make up the model.
-	 */
 	VoxelLibrary * VoxLib;
 
-	/*
-	 * This points to the layer transforms loaded from the object's HVA file, which place
-	 * each of the model's layers for a given frame of animation. An object is only drawn as
-	 * a voxel when both libraries are on hand.
-	 */
 	MotionLibrary * MotLib;
 };
 
 struct VoxelCacheStruct
 {
-	/// Unused
 	short X;
 	short Y;
 	unsigned short Width;

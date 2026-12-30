@@ -1,5 +1,5 @@
 ---
-title: Vehicle thieves are not offered allied vehicles
+title: Fix players being able to order vehicle thieves to steal from allies
 category: fix
 release: 0.2.0
 targets:
@@ -9,6 +9,6 @@ targets:
 credit: [ZivDero, Rampastring]
 ---
 
-A player's `VehicleThief=yes` soldier used to get the enter cursor over an allied player's vehicle, so a click ordered it to steal that vehicle. The cursor now appears only over vehicles whose owner is not allied with the soldier's house.
+A player's infantry with [`VehicleThief=yes`](/keys/vehiclethief/) had the enter cursor over the vehicles of allies, and a click ordered it to steal them. The cursor now only appears over vehicles of players who aren't allies.
 
-Rampastring is credited for the Vinifera fix this follows.
+Rampastring is credited for the Vinifera fix that this follows.

@@ -1,5 +1,5 @@
 ---
-title: Set aircraft salvo size and fix ammunition use with CurleyShuffle=no
+title: Add Salvo for aircraft, and fix hovering aircraft that used no ammo
 category: feature
 release: 0.3.0
 targets:
@@ -13,6 +13,6 @@ credit:
 - JoyfulShush
 ---
 
-Set `Salvo` on an aircraft type to choose how many shots it can fire per round of ammunition. For strafing aircraft, the setting limits firing attempts per pass.
+[`Salvo`](/keys/salvo/) sets how many shots an aircraft can fire with one round of ammo. If it strafes, this is the most shots that it tries to fire in one strafing run.
 
-With `CurleyShuffle=no`, a hovering aircraft could keep firing from one position without spending ammunition. It now spends one round at the start of each salvo.
+With [`CurleyShuffle=no`](/keys/curleyshuffle/), a hovering aircraft could go on firing from one position without using any ammo. Now it uses one round at the start of each salvo.

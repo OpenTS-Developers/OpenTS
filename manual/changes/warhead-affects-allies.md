@@ -1,5 +1,5 @@
 ---
-title: Let a warhead spare allies
+title: Allow warheads to spare the units and buildings of allies
 category: feature
 release: 0.3.0
 targets:
@@ -20,6 +20,6 @@ credit:
 - CCHyper
 ---
 
-Set `AffectsAllies=no` in a warhead's section in `rules.ini` to spare the attacker's own structures, vehicles, infantry and aircraft, and those of houses it considers allies. The setting also blocks healing and forced damage to those objects.
+With [`AffectsAllies=no`](/keys/affectsallies/), a warhead doesn't damage the attacker's own or allied units and buildings, even when a player orders the attack. It doesn't heal them either.
 
-CCHyper is credited for the Vinifera implementation this follows.
+CCHyper wrote the Vinifera feature that this is based on.

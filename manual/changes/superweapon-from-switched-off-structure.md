@@ -1,5 +1,5 @@
 ---
-title: Superweapons from switched-off structures arrive suspended
+title: Fix superweapons charging when their building is switched off from the start
 category: fix
 release: 0.2.0
 targets:
@@ -9,6 +9,6 @@ targets:
 credit: [ZivDero, Rampastring]
 ---
 
-A superweapon granted by a structure that was switched off, such as one a map places powered down, used to start charging anyway. It now arrives suspended unless another switched-on structure grants the same weapon, and it resumes when one is switched on.
+If a player got a superweapon from a building that was switched off, such as one that is placed like this on a map, the superweapon started to charge anyway. Now it is [on hold](/systems/superweapons/#buildings-with-superweapons) as long as no building that gives it is switched on.
 
-Rampastring is credited for the Vinifera fix this follows.
+Rampastring is credited for the fix in Vinifera, which this one is based on.

@@ -1,5 +1,5 @@
 ---
-title: Keep a paused radar movie visible
+title: Fix paused movies disappearing from the radar
 category: fix
 release: 0.3.0
 targets:
@@ -11,4 +11,4 @@ credit:
   - ZivDero
 ---
 
-A full redraw of the radar pane no longer erases the movie playing in it. A paused movie stays visible, such as while the options menu is open in a campaign, where its picture used to disappear until the movie resumed.
+When a [movie in the radar](/mapping/actions/taction-play-ingame-movie/) was paused, such as while the options menu was open in a mission, its picture disappeared until the movie went on. Now it remains visible.

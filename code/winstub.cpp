@@ -30,14 +30,6 @@
  * Overview:                                                                                   *
  *   This file contains stubs for undefined externals when linked under Watcom for Win 95      *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- *                                                                                             *
- * Functions:                                                                                  *
- *   Assert_Failure -- display the line and source file where a failed assert occurred         *
- *   Check_For_Focus_Loss -- check for the end of the focus loss                               *
- *   Create_Main_Window -- opens the MainWindow for C&C                                        *
- *   Focus_Loss -- this function is called when a library function detects focus loss          *
- *   Memory_Error_Handler -- Handle a possibly fatal failure to allocate memory                *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -102,12 +94,6 @@ void Focus_Loss(void)
 }
 
 
-/// <summary>
-/// Restores the game when it regains the input focus.
-/// This routine is the counterpart to Focus_Loss. It resumes the sound where it paused,
-/// recaptures the mouse if it was captured when focus was lost, and flags the whole
-/// screen for redraw.
-/// </summary>
 void Focus_Restore(void)
 {
 	DebugString("Focus_Restore()\n");
@@ -122,12 +108,6 @@ void Focus_Restore(void)
 }
 
 
-/// <summary>
-/// Fetches the build number of this executable.
-/// This routine is used by the network code to check that every machine joining a
-/// game is running the same build.
-/// </summary>
-/// <returns>Returns with the packed project version this executable was built from.</returns>
 unsigned int Build_Number(void)
 {
 	return(OPENTS_VERSION_PACKED);
@@ -135,14 +115,10 @@ unsigned int Build_Number(void)
 
 
 /// <summary>
-/// Loads a title screen picture and centers it on the surface.
-/// This routine is used by the startup and scenario loading sequences to put some
-/// artwork on the screen while the game gets itself ready. A paletted picture is
-/// drawn through a converter built from the palette supplied.
+/// Draws the picture in the middle of the surface, without scaling it.
 /// </summary>
-/// <param name="name">The name of the picture file to load.</param>
-/// <param name="surface">The surface to draw the title screen upon.</param>
-/// <param name="palette">The palette to load the picture's colors into.</param>
+/// <param name="palette">Receives the palette of the picture. Can be NULL if the picture isn't
+/// paletted.</param>
 void Load_Title_Screen(char const * name, Surface * surface, PaletteClass * palette)
 {
 	Surface *load_buffer;

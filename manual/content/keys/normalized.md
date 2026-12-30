@@ -1,4 +1,4 @@
 ---
 key: Normalized
-summary: Rescales an animation's frame delay against the game speed setting, or paces a particle's damage states over its flight.
+summary: Plays an animation about equally fast at every game speed, or fits the animation of a flame to the distance of its target.
 ---

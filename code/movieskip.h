@@ -16,13 +16,6 @@ class Surface;
 struct GlobalPacketType;
 
 
-/*
- * Decides when a fullscreen movie ends. In a game against other machines every player has to
- * vote with ESC before the movie stops, so the machines leave it together, and the network is
- * serviced while it plays. A Playback covers one movie from before its file is looked for until
- * it is over. While a LocalScope exists ESC ends a movie at once, for one shown after the
- * machines have stopped keeping in step.
- */
 namespace MovieSkip
 {
 	class Playback

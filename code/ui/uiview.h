@@ -24,8 +24,10 @@ class UIViewClass
 		virtual void Release(void) = 0;
 		virtual void Sync(void) = 0;
 		virtual bool Is_Shown(void) const = 0;
+		// Called after the layout, when sizes and positions are known.
 		virtual void Placed(void) {}
 
+		// In pixels. With 0, the screen appears at once.
 		virtual float Reveal_Width(void) const { return(0.0f); }
 		virtual void Reveal_To(float width) { (void)width; }
 		virtual void Reveal_Done(void) {}

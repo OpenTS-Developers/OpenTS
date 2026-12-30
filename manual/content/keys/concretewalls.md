@@ -1,14 +1,14 @@
 ---
 key: ConcreteWalls
-summary: The walls a computer house builds its base perimeter from, in order of preference.
-see_also: ["system:ai-base-building"]
+summary: List of the walls that the AI can build around its base.
+section: ai-base-building#walls
 when_omitted:
   kind: value
   value: ""
 ---
 
-A computer house builds the walls of its [planned perimeter](/systems/ai-base-building/#walls-and-gates) from the first entry in this list that the country it [acts as](/keys/actslike/) [may own](/keys/owner/). Later entries serve countries that cannot own the earlier ones.
+:::danger
+If the AI plans a wall and no entry has its country in [`Owner`](/keys/owner/), the game crashes. For a country without walls, set [`AIBuildsWalls=no`](/keys/aibuildswalls/#scope-side) for its side and don't use `-3` in [base plans in maps](/systems/ai-base-building/#base-plans-in-maps).
+:::
 
-A wall of that type is removed from the plan when a base defense later takes its cell. Only a defense that [plugs into](/keys/powersupbuilding/) one of the side's wall towers removes a wall this way.
-
-Give every country whose side builds walls an entry it may own. The game crashes when the computer plans a wall for a country that may own none of the listed types.
+Each entry needs the usual settings of a [wall](/systems/walls-and-gates/#walls), including `Wall=yes` and a [`ToOverlay`](/keys/tooverlay/).

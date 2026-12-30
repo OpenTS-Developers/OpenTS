@@ -1,5 +1,5 @@
 ---
-title: Add custom armor classes
+title: Allow mods to add their own armor types
 category: feature
 release: 0.3.0
 targets:
@@ -27,8 +27,8 @@ targets:
 credit: [ZivDero]
 ---
 
-The new `[ArmorTypes]` section in `RULES.INI` or a map adds armor classes that object types can name with `Armor=`. A class's own section can set `BaseArmor=` to copy the damage values of another class, or `Modifier=` to set the damage it takes from warheads that do not mention it. A warhead's `Verses=` list continues with the added classes, and `Modifier.<armor>=` sets one class by name.
+You can add armor types in the new section [`[ArmorTypes]`](/formats/rules-registries/#armor-types) of `rules.ini` or a map, and use them in the `Armor` of units and buildings. In the section of the armor type, [`BaseArmor`](/keys/basearmor/) uses the damage percentages of another armor type, and [`Modifier`](/keys/modifier/) sets the percentage for all warheads that have none for it, if it has no `BaseArmor`. In a warhead, the new armor types follow the five original ones in [`Verses`](/keys/verses/), and a line such as `Modifier.plate=50%` sets the value for a single one.
 
-`Organic=` on a warhead now decides whether infantry using it is limited to infantry targets when it looks for one. Without the key, a warhead that deals `0%` to `heavy` armor still limits it.
+With [`Organic`](/keys/organic/), the warhead of a primary weapon can now set whether infantry only looks for other infantry to attack. Without this setting, that still depends on whether the warhead does `0%` to `heavy`.
 
-The feature and its keys follow Vinifera.
+These settings come from Vinifera.

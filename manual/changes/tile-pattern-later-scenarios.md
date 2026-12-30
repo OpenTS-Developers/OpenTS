@@ -1,9 +1,9 @@
 ---
-title: Pick each scenario's terrain tile arrangement afresh
+title: Fix all maps using the random terrain pattern of the first one
 category: fix
 release: 0.2.0
 targets: []
 credit: [ZivDero]
 ---
 
-The random arrangement of terrain tile variations, such as those of clear ground, used to be picked once per session. Every scenario after the first reused the first scenario's arrangement and made its other cosmetic random choices differently than in a fresh session. Each scenario now picks its own arrangement and looks the way it would as the first scenario of a session.
+Some terrain tiles, such as clear ground, have variations that the game chooses at random. It only did this for the first map after the start of the program, and all later maps had the same pattern. Other random details of their look were also different from those after a fresh start. Now every map gets its own pattern, and looks as if it were the first one.

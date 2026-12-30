@@ -1,10 +1,11 @@
 ---
 key: RadarOn
-summary: Sound played as the radar pane begins opening.
-see_also: ["system:map-visibility", RadarOff]
+summary: Sound when the radar map turns on.
+section: radar#radar-map
+see_also: [RadarOff]
 when_omitted:
   kind: value
   value: none
 ---
 
-The sound plays once, when the radar pane starts to open. It does not play if the pane is already open or already opening. It is not placed on the map, so it sounds the same wherever the view is. [Power output and drain](/systems/power/#radar) covers what brings the radar up.
+If the player has no radar, the sound also plays when a [movie](/mapping/actions/taction-play-ingame-movie/) starts in the place of the radar map.

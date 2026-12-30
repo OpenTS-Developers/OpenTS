@@ -7,10 +7,6 @@
  * See LICENSE.md for applicable additional terms and warranty disclaimers.
  ******************************************************************************/
 
-// The miniaudio device. This is the only engine file that includes the
-// library's device API; the mixer and everything above it see only
-// AudioDeviceClass.
-
 #include "audio/audiodevice.h"
 #include "audio/audiodefs.hh"
 
@@ -52,8 +48,6 @@ class MiniaudioDeviceClass : public AudioDeviceClass
 		RenderCallback Callback = nullptr;
 		void * CallbackContext = nullptr;
 
-		// Set before Start and cleared before Stop, so a stop the device reports on
-		// its own is the only one that marks it lost.
 		std::atomic<bool> ExpectedRunning{false};
 		std::atomic<bool> Lost{false};
 };
@@ -71,9 +65,7 @@ bool MiniaudioDeviceClass::Open(unsigned rate, unsigned channels, RenderCallback
 		return(false);
 	}
 
-	// Every enabled real backend in the library's own priority order. The null
-	// backend is left out so a machine without sound hardware reports no device
-	// instead of playing into nothing.
+	// Leave out the null backend, the last one. It always opens, but nobody hears anything.
 	ma_backend backends[ma_backend_null];
 	ma_uint32 count = 0;
 	for (int backend = 0; backend < (int)ma_backend_null; backend++) {
@@ -192,6 +184,7 @@ void MiniaudioDeviceClass::Notification_Callback(ma_device_notification const * 
 			break;
 
 		case ma_device_notification_type_stopped:
+			// Our own Stop sends this too.
 			if (self->ExpectedRunning.load(std::memory_order_acquire)) {
 				self->Lost.store(true, std::memory_order_release);
 			}

@@ -1,12 +1,11 @@
 ---
 key: NodAIBuildsWalls
-summary: Seeds the second side's AIBuildsWalls.
-see_also: [AIBuildsWalls, "system:ai-base-building"]
+summary: "Lets the AI build walls around its base, for the second side in [Sides]."
+section: ai-base-building#walls
+see_also: [AIBuildsWalls]
 when_omitted:
-  kind: value
-  value: "yes"
+  kind: computed
+  note: "The second side uses its [`AIBuildsWalls`](/keys/aibuildswalls/#scope-side)."
 ---
 
-When a rules file sets this key, its value becomes the [`AIBuildsWalls`](/keys/aibuildswalls/#scope-side) setting of the second side listed in [`[Sides]`](/formats/rules-registries/). An `AIBuildsWalls=` in that side's section of the same file overrides it. A file that omits this key leaves the side's value as it was. Nothing else reads the key.
-
-No `[General]` key does the same for the first side; set `AIBuildsWalls=` in its section instead. Computer houses build walls only when both their side's setting and [`AIBuildsWalls`](/keys/aibuildswalls/#scope-global-rules) in `[General]` allow it.
+This is the older way to set it. [`AIBuildsWalls`](/keys/aibuildswalls/#scope-side) in the section of the side does the same for every side. If the same file sets both, the setting of the side is used.

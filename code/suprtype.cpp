@@ -28,12 +28,9 @@
 
 
 /// <summary>
-/// Converts a super weapon behavior name into its type number.
-/// The behavior name says which hard coded effect a super weapon delivers -- the ion
-/// cannon, the multi missile, and so on -- rather than which rules section declared it.
+/// Finds the superweapon behavior for the INI key Type. Use SuperWeaponTypeClass::From_Name to find
+/// a superweapon by its section name.
 /// </summary>
-/// <returns>Returns with the super weapon type named. Otherwise, SUPER_NONE is
-/// returned.</returns>
 SuperWeaponType Special_From_Name(char const * name)
 {
 	static const char * _names[SUPER_COUNT] = {
@@ -55,12 +52,6 @@ SuperWeaponType Special_From_Name(char const * name)
 }
 
 
-/// <summary>
-/// Constructs a super weapon type of the rules name specified.
-/// The new type is given a heap identifier and added to the super weapon type heap. Only
-/// harmless defaults are installed here; Read_INI supplies the real characteristics.
-/// </summary>
-/// <param name="ininame">The rules section this super weapon is declared by.</param>
 SuperWeaponTypeClass::SuperWeaponTypeClass(char const * ininame) :
 	BASECLASS(ininame),
 	VoxRecharge(VOX_NONE),
@@ -87,11 +78,6 @@ SuperWeaponTypeClass::SuperWeaponTypeClass(char const * ininame) :
 }
 
 
-/// <summary>
-/// Removes this super weapon type from the game.
-/// The type is unlinked from the super weapon type heap so that nothing can reach it
-/// afterwards.
-/// </summary>
 SuperWeaponTypeClass::~SuperWeaponTypeClass(void)
 {
 	SuperWeaponTypes.Delete(this);
@@ -104,11 +90,6 @@ ClassID SuperWeaponTypeClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Re-attaches the artwork this super weapon type names.
-/// The sidebar cameo is fetched from the mix files again once the members have been
-/// read, since artwork is never written to a save game.
-/// </summary>
 void SuperWeaponTypeClass::Post_Load(void)
 {
 	BASECLASS::Post_Load();
@@ -122,10 +103,6 @@ void SuperWeaponTypeClass::Post_Load(void)
 }
 
 
-/// <summary>
-/// Lists the members this super weapon type carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void SuperWeaponTypeClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -138,7 +115,6 @@ void SuperWeaponTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(VoxSuspend);
 	stream.Serialize(RechargeTime);
 	stream.Serialize(Type);
-	// CameoData -- artwork, fetched from the mix files again as this loads.
 	stream.Serialize(CameoSortOrder);
 	stream.Serialize(Action);
 	stream.Serialize(AuxBuilding);
@@ -150,21 +126,12 @@ void SuperWeaponTypeClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Fetches the run time type of this object.
-/// </summary>
-/// <returns>Returns with RTTI_SUPERWEAPONTYPE.</returns>
 RTTIType SuperWeaponTypeClass::Fetch_RTTI(void) const
 {
 	return(RTTI_SUPERWEAPONTYPE);
 }
 
 
-/// <summary>
-/// Submits this super weapon type to the game state checksum.
-/// This routine is used by the multiplayer sync check to prove that every machine is
-/// playing with the same rules.
-/// </summary>
 void SuperWeaponTypeClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -180,23 +147,12 @@ void SuperWeaponTypeClass::Compute_CRC(CRCEngine & crc) const
 }
 
 
-/// <summary>
-/// Fetches the heap identifier of this super weapon type.
-/// </summary>
-/// <returns>Returns with the index of this object within the super weapon type heap.</returns>
 int SuperWeaponTypeClass::Fetch_Heap_ID(void) const
 {
 	return(HeapID);
 }
 
 
-/// <summary>
-/// Fetches this super weapon's characteristics from the rules.
-/// This routine picks up the weapon, the announcement voices, the recharge delay, and
-/// the sidebar cameo artwork. A missing cameo falls back on the generic icon so that the
-/// sidebar always has something to draw.
-/// </summary>
-/// <returns>bool; Was the database entry found and read?</returns>
 bool SuperWeaponTypeClass::Read_INI(CCINIClass const & ini)
 {
 	if (BASECLASS::Read_INI(ini)) {
@@ -245,11 +201,6 @@ bool SuperWeaponTypeClass::Read_INI(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Converts a rules name into a super weapon type number.
-/// </summary>
-/// <returns>Returns with the super weapon type that bears the name. Otherwise, SUPER_NONE
-/// is returned.</returns>
 SuperWeaponType SuperWeaponTypeClass::From_Name(char const * name)
 {
 	if (name != NULL) {
@@ -263,13 +214,6 @@ SuperWeaponType SuperWeaponTypeClass::From_Name(char const * name)
 }
 
 
-/// <summary>
-/// Fetches the super weapon type that performs the action specified.
-/// This routine is used to work back from a mouse action to the super weapon that
-/// offers it.
-/// </summary>
-/// <returns>Returns with a pointer to the matching super weapon type. Otherwise, NULL is
-/// returned.</returns>
 SuperWeaponTypeClass * SuperWeaponTypeClass::From_Action(ActionType action)
 {
 	for (int classid = SUPER_FIRST; classid < SuperWeaponTypes.Count(); classid++) {
@@ -281,12 +225,6 @@ SuperWeaponTypeClass * SuperWeaponTypeClass::From_Action(ActionType action)
 }
 
 
-/// <summary>
-/// Fetches the super weapon type of the name specified, creating it if need be.
-/// This routine is used while the rules are being parsed so that a super weapon may be
-/// referred to before its own section has been reached.
-/// </summary>
-/// <returns>Returns with a pointer to the super weapon type object.</returns>
 SuperWeaponTypeClass * SuperWeaponTypeClass::Find_Or_Make(const char *name)
 {
 	return(TFind_Or_Make<SuperWeaponTypeClass>(name, SuperWeaponTypes));
@@ -294,15 +232,8 @@ SuperWeaponTypeClass * SuperWeaponTypeClass::Find_Or_Make(const char *name)
 
 
 /// <summary>
-/// Determines the action to perform when this super weapon is aimed at a target.
-/// Most super weapons simply report the action their rules entry names. The EM pulse is
-/// the exception, since it must be delivered by a powered pulse cannon -- this routine
-/// tells the cursor logic whether the player has one that can reach the target.
+/// For the EM pulse, returns ACTION_EMPULSE_RANGE if no cannon can reach the cell.
 /// </summary>
-/// <param name="object">The object being targeted, or NULL if the cell itself is the
-/// target.</param>
-/// <returns>Returns with the action to perform, which the caller turns into a mouse
-/// shape.</returns>
 ActionType SuperWeaponTypeClass::What_Action(Cell const & cell, ObjectClass * object)
 {
 	if (Type != SUPER_EM_PULSE) {

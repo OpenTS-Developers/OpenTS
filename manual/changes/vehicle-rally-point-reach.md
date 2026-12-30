@@ -1,5 +1,5 @@
 ---
-title: Accept any cell as a vehicle factory rally point
+title: Rally points of vehicle factories can be on any terrain, even on water
 category: feature
 release: 0.3.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - ZivDero
 ---
 
-A vehicle factory now takes a rally point on any cell of the playable area, so a war factory that builds hover or amphibious vehicles can rally them onto water. A vehicle that cannot reach the rally point heads for the nearest cell it can reach near it.
+Players can now set the [rally point](/systems/production/#rally-points) of a vehicle factory on any cell of the playable area, such as on water for hover units and amphibious vehicles. A vehicle that can't get there drives to the nearest cell that it can reach, up to about 30 cells away from the rally point.

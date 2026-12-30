@@ -1,4 +1,4 @@
 ---
 key: Side
-summary: The side a country or a music track belongs to, or the country last chosen for multiplayer games.
+summary: The side of a country, the sides that get a music track, or the country of the player in the menus for skirmish and LAN games.
 ---

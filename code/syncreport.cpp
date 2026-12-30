@@ -102,9 +102,6 @@ namespace {
 }
 
 
-/// <summary>
-/// Clears the per-frame and per-session report guards at the start of a game.
-/// </summary>
 void Sync_Report_Reset(void)
 {
 	LastReportFrame = -1;
@@ -113,10 +110,6 @@ void Sync_Report_Reset(void)
 }
 
 
-/// <summary>
-/// Answers whether this house has already been reported as diverged from us. An identifier
-/// outside the player range is never marked, so it answers false.
-/// </summary>
 bool Sync_Is_Out_Of_Sync(int house_id)
 {
 	if (house_id < 0 || house_id >= MAX_PLAYERS) {
@@ -126,10 +119,6 @@ bool Sync_Is_Out_Of_Sync(int house_id)
 }
 
 
-/// <summary>
-/// Records that this house has diverged from us, so that it is reported once rather than on
-/// every frame that follows. Ignores an identifier outside the player range.
-/// </summary>
 void Sync_Mark_Out_Of_Sync(int house_id)
 {
 	if (house_id < 0 || house_id >= MAX_PLAYERS) {
@@ -140,10 +129,8 @@ void Sync_Mark_Out_Of_Sync(int house_id)
 
 
 /// <summary>
-/// Writes the report for a detected divergence, subject to a once-per-frame and per-session cap.
-/// Leaves all session, connection and UI state untouched; the caller decides what to do next.
+/// Returns false if nothing was written. There is at most one report per frame and three per game.
 /// </summary>
-/// <returns>bool; Was a report file written by this call?</returns>
 bool Report_Out_Of_Sync(EventClass const * events, int count, unsigned const * crc_ring, unsigned ring_size)
 {
 	if (Frame == LastReportFrame || ReportsThisSession >= SYNC_REPORT_SESSION_CAP) {
@@ -428,7 +415,6 @@ void Print_CRCs(EventClass const * events, int count, unsigned const * crc_ring,
 
 
 	//
-	// Aircraft
 	//
 	for (house = HOUSE_FIRST; house < Houses.Count(); house++) {
 		housep = Houses[house];
@@ -560,8 +546,7 @@ void Print_CRCs(EventClass const * events, int count, unsigned const * crc_ring,
 	}
 	Mono_Printf("Logic:%x  \n",GameCRC);
 
-	// Report the generator's table cursors rather than drawing a number, which would advance the
-	// shared generator and diverge the machines further while the report is being written.
+	// Don't draw a number here. That would change the random sequence.
 	fprintf(fp,"\nScenario generator: Index1=%d Index2=%d\n",
 		Scen->RandomNumber.Index_1(), Scen->RandomNumber.Index_2());
 	fprintf(fp,"My Frame:%d\n",Frame);

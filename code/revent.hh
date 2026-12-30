@@ -9,7 +9,6 @@
 
 #pragma once
 
-/// Names derived from RadarEventNames
 enum RadarEventType {
 	RADAREVENT_NONE=-1,
 

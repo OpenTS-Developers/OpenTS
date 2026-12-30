@@ -260,6 +260,7 @@ extern char const * const					ActionName[ACTION_COUNT];
 extern Coord const 							StoppingCoordAbs[5];
 
 extern SpecialDialogType	SpecialDialog;
+extern bool OptionsMenuRequested;
 
 extern int LogLevel;
 extern unsigned int LogLevelTime[ MAX_LOG_LEVEL ];
@@ -269,9 +270,6 @@ extern TheaterType LastTheater;
 
 extern bool _special_dialog_flag;
 
-/*
- * These used to be defined in the header, polluting every module. Moved to globals.cpp to not do that.
- */
 extern const double ONE_RAD;
 extern const double RAD_45;
 extern const double RAD_60;

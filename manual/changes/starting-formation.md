@@ -1,5 +1,5 @@
 ---
-title: Place starting units in a ring around the start position
+title: Starting units are placed farther from the MCV and no longer move at the start
 category: feature
 release: 0.2.0
 targets:
@@ -9,10 +9,10 @@ targets:
 credit: [ZivDero, CCHyper]
 ---
 
-A house's random starting vehicles and infantry are now placed outward from a ring about three cells from its start position, and they stay where they are placed. They used to be placed from one cell out, and a human player's units were then each ordered a cell further away, so a match opened with the units still shuffling around the construction vehicle.
+The random [starting units](/systems/starting-forces/#starting-units) are now placed about three cells or more from the starting position, and don't move from there. Before, they were placed as close as one cell from the starting position, and human players' units then moved another cell outward, so they were still moving around the MCV when the match began.
 
-The base unit is placed as before, on the start position or the nearest cell that can take it. When bases are off, or the base unit could not be placed on the start position, the first starting unit takes the start position itself.
+The MCV is placed as before, on the starting position or on the nearest cell with enough room. If Bases is turned off or the MCV couldn't be placed on the starting position, the first random unit is placed there if possible.
 
-The same random seed now places the starting units differently, so a seeded launch no longer reproduces an earlier build's opening layout.
+With the same seed, the units now start in different places than they did in earlier versions.
 
-CCHyper is credited for the Vinifera implementation this one follows.
+CCHyper wrote the Vinifera version that this is based on.

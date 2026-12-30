@@ -28,6 +28,7 @@ public:
 	AlphaLightingRemapClass(int count);
 	~AlphaLightingRemapClass(void);
 
+	// The level is the brightness of the cell, from 0 to 2000.
 	unsigned short *Get_Table(int level)
 	{
 		int shade = level > 0 ? level : 0;
@@ -42,29 +43,13 @@ public:
 		BUFFER_SIZE = 256 * 256,
 	};
 
-	/*
-	 * This is the remap lookup that the alpha blitters draw through. A row is picked by the
-	 * lighting level in force and indexed by the alpha buffer value; the result is the shading
-	 * band, already shifted into place to be combined with the pixel's color index.
-	 */
+	// Brightness and pixel of the alpha image. The result is the level of the converter in the
+	// upper byte.
 	unsigned short Buffer[256][256];
 
-	/*
-	 * This is the number of shading bands the table was built for, and it doubles as the key
-	 * the table is shared by -- a blitter asking for a band count already built is handed this
-	 * table rather than a copy of its own.
-	 */
 	int Count;
 
-	/*
-	 * This is the number of blitters currently drawing through this table. The table is large,
-	 * so it is only thrown away once the last of them has let go.
-	 */
 	int RefCount;
 
-	/*
-	 * This is the list of every remap table built so far. It is searched whenever a blitter
-	 * asks for one, so that tables covering the same band count are shared rather than copied.
-	 */
 	static DynamicVectorClass<AlphaLightingRemapClass *> AlphaLightingRemaps;
 };

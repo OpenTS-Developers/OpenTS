@@ -38,6 +38,7 @@ static int const UI_NET_MIN_MONEY = 2500;
 
 static char const UI_NET_PLAIN[] = "#70ff00";
 
+// The names of the colors in PlayerColorTable, in the same order.
 static int const UI_NET_COLORS[] = {
 	TXT_GOLD, TXT_RED, TXT_BLUE, TXT_GREEN, TXT_ORANGE, TXT_SKY_BLUE, TXT_PURPLE, TXT_PINK
 };
@@ -56,7 +57,6 @@ static UINetLobbyKind Kind_Of(Net2LobbyPhaseType phase)
 
 namespace
 {
-
 class UINetLobbyEngineServiceClass : public UINetLobbyServiceClass
 {
 	public:
@@ -85,6 +85,7 @@ void UINetLobbyEngineServiceClass::Read(UINetLobbyState & state)
 	state.Answered = Net2Response() != UI_NET_NONE;
 	state.Handle = Session.Handle;
 
+	// List the games. The first entry is the lobby.
 	state.Games.clear();
 	for (int index = 0; index < Session.Games.Count(); index++) {
 		char buffer[80];
@@ -106,6 +107,7 @@ void UINetLobbyEngineServiceClass::Read(UINetLobbyState & state)
 		state.Game = Net2CurrentGame() < 0 ? 0 : Net2CurrentGame();
 	}
 
+	// List the players.
 	state.Players.clear();
 	if (state.Kind == UI_NET_LOBBY_GAMES && Net2CurrentGame() == 0) {
 		UINetPlayerRow row;
@@ -113,6 +115,7 @@ void UINetLobbyEngineServiceClass::Read(UINetLobbyState & state)
 		row.Color = UI_NET_PLAIN;
 		state.Players.push_back(row);
 
+		// Session.Chat[0] is this player.
 		for (int index = 1; index < Session.Chat.Count(); index++) {
 			UINetPlayerRow other;
 			other.Name = Session.Chat[index]->Name;
@@ -138,6 +141,7 @@ void UINetLobbyEngineServiceClass::Read(UINetLobbyState & state)
 			}
 
 			if (std::strcmp(who->Name, Session.GameName) == 0) {
+				// The host doesn't have to accept.
 				who->Player.Status = 1;
 				row.Mark = "wolhost.pcx";
 			} else if (who->Player.Status != 0) {
@@ -148,6 +152,7 @@ void UINetLobbyEngineServiceClass::Read(UINetLobbyState & state)
 		}
 	}
 
+	// Copy the chat.
 	state.Chat.clear();
 	for (NetChatLineType const & line : Net2_Chat_Log()) {
 		UINetChatLine copy;
@@ -156,6 +161,7 @@ void UINetLobbyEngineServiceClass::Read(UINetLobbyState & state)
 		state.Chat.push_back(copy);
 	}
 
+	// List the countries and the colors.
 	state.Sides.clear();
 	state.Side = 0;
 	for (int index = 0; index < HouseTypes.Count(); index++) {
@@ -184,9 +190,11 @@ void UINetLobbyEngineServiceClass::Read(UINetLobbyState & state)
 	}
 	state.Color = (Session.ColorIdx >= 0 && Session.ColorIdx < (int)state.Colors.size()) ? Session.ColorIdx : 0;
 
+	// Show the map.
 	state.MapName = Session.Options.ScenarioDescription;
 	UI_Map_Preview_Image(state.Preview);
 
+	// Copy the options.
 	state.Bases = Session.Options.Bases;
 	state.Crates = Session.Options.Goodies;
 	state.ShortGame = Session.Options.ShortGame;
@@ -357,6 +365,10 @@ UINetLobbyServiceClass & UI_Net_Lobby_Service(void)
 }
 
 
+/// <summary>
+/// If this returns UI_NET_NONE, check Net2Response. If that has no answer either, the lobby has
+/// changed to another screen, so call this again.
+/// </summary>
 UINetChoice UI_Net_Lobby_Run(void)
 {
 	UINetLobbyState state;

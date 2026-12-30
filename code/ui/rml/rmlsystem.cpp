@@ -67,6 +67,7 @@ bool UIRmlSystemClass::LogMessage(Rml::Log::Type type, Rml::String const & messa
 }
 
 
+// We only look for files by their name, so leave out the folders.
 void UIRmlSystemClass::JoinPath(Rml::String & translated, Rml::String const &, Rml::String const & path)
 {
 	size_t start = path.find_last_of("/\\");
@@ -85,6 +86,7 @@ static int String_Id(Rml::String const & name)
 }
 
 
+// Replaces names such as [[TXT_OK]] with the text of the game.
 int UIRmlSystemClass::TranslateString(Rml::String & translated, Rml::String const & input)
 {
 	int count = 0;

@@ -40,24 +40,12 @@ class SpotLightClass
 		};
 
 	private:
-		/*
-		 * This is the map coordinate the glow is centered on, fixed when the light is created.
-		 * Nothing is drawn if that coordinate lies off screen or under fog of war.
-		 */
 		Coord Position;
 
-		/*
-		 * This is how far the glow has spread, widened by SPOTLIGHT_RADIUS_STEP with
-		 * every update until the light burns out at SPOTLIGHT_MAX_RADIUS. It doubles as
-		 * the light's age, since it also picks which brightness ramp the glow is drawn from.
-		 */
+		// Below 80, the light grows and disappears. 80 to 89 select a circle of fixed size.
 		int Radius;
 
-		/*
-		 * This is the scale of the light, specified when it is created. It scales the ramp
-		 * picked by the radius, so that a large explosion throws a stronger glow than a
-		 * small one of the same age.
-		 */
+		// From 0 to 64.
 		int Size;
 };
 

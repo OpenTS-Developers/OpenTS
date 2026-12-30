@@ -30,12 +30,6 @@
 #include <cstdio>
 
 
-/// <summary>
-/// Creates a task force with the specified name.
-/// The new force joins the global task force list and starts out empty, waiting for its
-/// member list to arrive from the INI database.
-/// </summary>
-/// <param name="name">The INI name to give the new task force.</param>
 TaskForceClass::TaskForceClass(char const *name) :
 	BASECLASS(name),
 	Group(-1),
@@ -50,11 +44,6 @@ TaskForceClass::TaskForceClass(char const *name) :
 }
 
 
-/// <summary>
-/// Destroys the task force.
-/// Anything still pointing at this force is detached from it before the force drops out
-/// of the global list.
-/// </summary>
 TaskForceClass::~TaskForceClass(void)
 {
 	Detach_This_From_All(this, true);
@@ -62,9 +51,6 @@ TaskForceClass::~TaskForceClass(void)
 }
 
 
-/// <summary>
-/// Creates a copy of the specified task force.
-/// </summary>
 TaskForceClass::TaskForceClass(TaskForceClass const & that) :
 	BASECLASS(that)
 {
@@ -78,10 +64,6 @@ TaskForceClass::TaskForceClass(TaskForceClass const & that) :
 }
 
 
-/// <summary>
-/// Copies the specified task force over this one.
-/// </summary>
-/// <returns>Returns with this task force, now holding the same members as the source.</returns>
 TaskForceClass TaskForceClass::operator=(TaskForceClass const & that)
 {
 	if (this != &that) {
@@ -97,12 +79,6 @@ TaskForceClass TaskForceClass::operator=(TaskForceClass const & that)
 }
 
 
-/// <summary>
-/// Fetches the number of objects needed to fill out this task force.
-/// This routine is used by the team code to know how many recruits must be gathered
-/// before the team can be considered complete.
-/// </summary>
-/// <returns>Returns with the total quantity called for by all members of the force.</returns>
 int TaskForceClass::Required_Object_Count(void) const
 {
 	int desired = 0;
@@ -118,10 +94,6 @@ int TaskForceClass::Required_Object_Count(void) const
 }
 
 
-/// <summary>
-/// Fetches the task force that carries the specified INI name.
-/// </summary>
-/// <returns>Returns with a pointer to the task force, or NULL if there is no match.</returns>
 TaskForceClass * TaskForceClass::From_Name(char const * name)
 {
 	if (name != NULL) {
@@ -135,12 +107,6 @@ TaskForceClass * TaskForceClass::From_Name(char const * name)
 }
 
 
-/// <summary>
-/// Fetches the task force that carries the specified given name.
-/// This is the human readable name the designer typed into the editor, as opposed to the
-/// INI name the scenario file refers to the force by.
-/// </summary>
-/// <returns>Returns with a pointer to the task force, or NULL if there is no match.</returns>
 TaskForceClass * TaskForceClass::From_Given_Name(char const * name)
 {
 	if (name != NULL) {
@@ -154,13 +120,6 @@ TaskForceClass * TaskForceClass::From_Given_Name(char const * name)
 }
 
 
-/// <summary>
-/// Reads all of the task forces out of the INI database.
-/// This routine is used when loading the rules or a scenario. Each force listed is
-/// created if it does not exist yet, registered with the swizzler so that teams can be
-/// pointed at it, and then told to read its own section.
-/// </summary>
-/// <param name="scope">The scope to assign to every task force read in.</param>
 void TaskForceClass::Read_All(CCINIClass const & ini, INIScopeType scope)
 {
 	int len = ini.Entry_Count("TaskForces");
@@ -182,13 +141,6 @@ void TaskForceClass::Read_All(CCINIClass const & ini, INIScopeType scope)
 }
 
 
-/// <summary>
-/// Writes all of the task forces of the specified scope out to the INI database.
-/// The task force list and every section it points to are cleared first, so that the
-/// database ends up describing the forces that exist now rather than the ones that used
-/// to.
-/// </summary>
-/// <param name="scope">Only task forces of this scope are written out.</param>
 void TaskForceClass::Write_All(CCINIClass & ini, INIScopeType scope)
 {
 	char buffer[32];
@@ -215,12 +167,6 @@ void TaskForceClass::Write_All(CCINIClass & ini, INIScopeType scope)
 }
 
 
-/// <summary>
-/// Reads this task force from the INI database.
-/// The member list is rebuilt from the numbered entries in the force's own section. A
-/// member that names an object type the game does not recognize is quietly dropped.
-/// </summary>
-/// <returns>bool; Was the task force read in?</returns>
 bool TaskForceClass::Read_INI(CCINIClass const & ini)
 {
 	if (BASECLASS::Read_INI(ini)) {
@@ -246,12 +192,6 @@ bool TaskForceClass::Read_INI(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Writes this task force out to the INI database.
-/// Every member slot is dealt with, and the slots this force does not use are cleared,
-/// so that no leftover member from an earlier version of the force survives.
-/// </summary>
-/// <returns>bool; Was the task force written out?</returns>
 bool TaskForceClass::Write_INI(CCINIClass & ini) const
 {
 	if (BASECLASS::Write_INI(ini)) {
@@ -274,12 +214,6 @@ bool TaskForceClass::Write_INI(CCINIClass & ini) const
 }
 
 
-/// <summary>
-/// Is this task force made up of nothing but infantry?
-/// This routine is used by the team code when it must decide whether the force can go
-/// where only foot soldiers are able to follow.
-/// </summary>
-/// <returns>bool; Are all of the members infantry?</returns>
 bool TaskForceClass::Has_Only_Infantry(void) const
 {
 	for (int i = 0; i < ClassCount; i++) {
@@ -291,22 +225,12 @@ bool TaskForceClass::Has_Only_Infantry(void) const
 }
 
 
-/// <summary>
-/// Fetches the task force of the specified name, creating it if need be.
-/// This routine is used while reading a scenario, so that a task force can be referred
-/// to before its own section has been reached.
-/// </summary>
-/// <returns>Returns with a pointer to the task force found or created.</returns>
 TaskForceClass * TaskForceClass::Find_Or_Make(char const * name)
 {
 	return(TFind_Or_Make<TaskForceClass>(name, TaskForces));
 }
 
 
-/// <summary>
-/// Lists the members this task force carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void TaskForceClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -324,10 +248,6 @@ ClassID TaskForceClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Adds the state of this task force to the running game checksum.
-/// This routine is used by the multiplayer sync checking code.
-/// </summary>
 void TaskForceClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -341,13 +261,6 @@ void TaskForceClass::Compute_CRC(CRCEngine & crc) const
 }
 
 
-/// <summary>
-/// Fetches the tech level needed before this task force can be fielded.
-/// This routine is used by the team building logic to tell whether a house is advanced
-/// enough to raise the whole force. A member that cannot be built by normal means pushes
-/// the requirement out past anything a house will ever reach.
-/// </summary>
-/// <returns>Returns with the highest tech level demanded by any member of the force.</returns>
 int TaskForceClass::Needed_Tech_Level(void) const
 {
 	int needed = 0;
@@ -357,6 +270,7 @@ int TaskForceClass::Needed_Tech_Level(void) const
 		if (level > needed) {
 			needed = level;
 		} else {
+			// This unit can't be built. 11 is one more than the highest tech level in multiplayer.
 			if (level == -1) {
 				needed = 11;
 			}

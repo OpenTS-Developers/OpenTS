@@ -26,12 +26,6 @@
  *                                                                                             *
  *                  Last Update : October 14, 1996 [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   CrateClass::Create_Crate -- Create a crate in the cell specified.                         *
- *   CrateClass::Get_Crate -- Pick up a crate from the cell specified.                         *
- *   CrateClass::Put_Crate -- Generates crate overlay at cell specified.                       *
- *   CrateClass::Remove_It -- Removes the crate from wherever it is.                           *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

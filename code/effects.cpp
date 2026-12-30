@@ -224,17 +224,6 @@ void * Conquer_Build_Translucent_Table(PaletteClass const & palette, TLucentType
 }
 
 
-/// <summary>
-/// Builds a plain color fading table.
-/// This routine is the unrestricted counterpart to Conquer_Build_Fading_Table. Every
-/// palette entry is faded toward the specified color and matched against the whole
-/// palette, rather than being confined to the reserved shadow range, so a table built
-/// here is not safe to apply more than once.
-/// </summary>
-/// <param name="dest">Pointer to the 256 byte remap table to fill in. May be NULL.</param>
-/// <param name="color">Color index of the color to fade toward.</param>
-/// <param name="frac">The fraction to fade toward the specified color.</param>
-/// <returns>Returns with a pointer to the remap table.</returns>
 void * Make_Fading_Table(PaletteClass const & palette, void * dest, int color, int frac)
 {
 	if (dest) {

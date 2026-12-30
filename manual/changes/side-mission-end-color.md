@@ -1,5 +1,5 @@
 ---
-title: Sides choose the mission-end caption color
+title: Allow each side to have its own color for the text at the end of a mission
 category: feature
 release: 0.2.0
 targets:
@@ -11,6 +11,6 @@ credit:
   - Rampastring
 ---
 
-A side sets `ScreenTextColor=` in the `rules.ini` section named after it to color the large caption that ends a mission or match based on the player's side. The color comes from the side of the player's own house, so in a skirmish or multiplayer game each player sees their own side's color, whichever side won. The black shadow behind the lettering is unchanged.
+[`ScreenTextColor`](/keys/screentextcolor/) in the section of a side in `rules.ini` sets the color of the large text at the end of a mission or match. Each player sees the color of their own side, regardless of who has won.
 
-Credits to Rampastring for their original Vinifera implementation for this feature.
+Rampastring is credited for the original version in Vinifera.

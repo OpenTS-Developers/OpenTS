@@ -1,9 +1,9 @@
 ---
-title: Separate game window responses from native events
+title: Ports to other systems can pass window events to the game
 category: internal
 release: 0.2.0
 targets: []
 credit: [Krisztiaan]
 ---
 
-A port to another windowing system can now call the game's handling of paint, right-button-release and mouse-wheel messages from its own event loop, and pass the game the display's refresh rate when it changes. Controls and rendering are unchanged.
+This only concerns the source code. A port to another window system can now call the functions for redrawing, for releasing the right mouse button and for the mouse wheel from its own event loop. It can also tell the game when the refresh rate of the display changes. The controls and the picture are the same as before.

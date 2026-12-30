@@ -25,9 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 1                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Obfuscate -- Sufficiently transform parameter to thwart casual hackers.                   *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -109,8 +106,7 @@ int Obfuscate(char const * string)
 			maxlen = ((length+3) & 0x00FC);
 		}
 
-		// Rounding a phrase that fills the buffer up to the next multiple of four would
-		// put its terminator one position past the end.
+		// Leave room for the 0 at the end.
 		if (maxlen > (int)sizeof(buffer)-1) {
 			maxlen = (int)sizeof(buffer)-1;
 		}

@@ -1,5 +1,5 @@
 ---
-title: Add targeting permissions by armor class
+title: Allow warheads to exclude armor types from attacks
 category: feature
 release: 0.3.0
 targets:
@@ -23,6 +23,12 @@ targets:
 credit: [ZivDero]
 ---
 
-A warhead can now say which armor classes its weapon may fire at with `ForceFire=`, which ones an object picks by itself with `PassiveAcquire=`, and which attackers it answers with `Retaliate=`. Each key takes a `yes` or `no` list in `Verses=` order, and a name such as `ForceFire.heavy=` sets one class. The same keys in an armor class's section set the default for warheads that do not mention the class.
+Three new settings on a warhead have a `yes` or `no` for each armor type, in the same order as `Verses`:
 
-The keys follow Vinifera.
+- [`ForceFire`](/keys/forcefire/#scope-warheadtype): whether the weapon can be fired at it
+- [`PassiveAcquire`](/keys/passiveacquire/#scope-warheadtype): whether units and buildings attack it by themselves
+- [`Retaliate`](/keys/retaliate/#scope-warheadtype): whether they fire back at it
+
+A line such as `ForceFire.heavy=no` sets a single armor type. In the section of an armor type, the same settings are the default for all warheads that have no value for it or for its `BaseArmor`.
+
+These settings come from Vinifera.

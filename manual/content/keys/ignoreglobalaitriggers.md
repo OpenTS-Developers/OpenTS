@@ -1,12 +1,12 @@
 ---
 key: IgnoreGlobalAITriggers
-summary: Whether the scenario passes over every AI trigger that was not defined by the map itself.
-see_also: ["system:ai-team-production"]
+summary: The AI only uses the AI triggers of this map, not the ones from ai.ini and aifs.ini.
+section: ai-team-production#ai-triggers
 when_omitted:
   kind: value
   value: "no"
 ---
 
-With `yes`, the computer houses in this scenario draw only on the AI triggers the map defines. The AI triggers read from `AI.INI`, and from `AIFS.INI` when the Firestorm expansion is enabled, are [rejected as candidates](/systems/ai-team-production/#which-triggers-are-eligible) for every house. A map entry with the same name as one of those triggers replaces it and counts as the map's own.
+It works in missions, skirmish and multiplayer. If the map has no AI triggers, the AI creates no teams by itself.
 
-A map that sets this and defines no AI triggers leaves its computer houses with no AI trigger to build teams from.
+If you still want some of the AI triggers from `ai.ini`, copy their lines into the map.

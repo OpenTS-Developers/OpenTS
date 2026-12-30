@@ -34,12 +34,6 @@
 #include "vq.hh"
 
 
-/// <summary>
-/// Completes a half filled interpolated palette table.
-/// The interpolation table is symmetric, so only one triangle of it needs to be stored on
-/// disk. Use this routine to mirror the stored half across the diagonal after loading.
-/// </summary>
-/// <param name="interpal">Pointer to the 256 by 256 interpolation table to complete.</param>
 void Rebuild_Interpolated_Palette(unsigned char * interpal)
 {
 	for (int y=0; y<SIZE_OF_PALETTE - 1; y++) {
@@ -77,12 +71,11 @@ unsigned			PaletteCounter;
  *=============================================================================================*/
 void Play_Movie(char const * name, ThemeType theme, bool clrscrn_after, bool stretch, bool clrscrn_before)
 {
-	// Outside a campaign, movies play only when the launch file asked for them.
 	if (Session.Type != GAME_NORMAL && !Session.Options.PlayMovies) {
 		return;
 	}
 
-	// Opened ahead of the file test so the other machines count this movie even if it is missing here.
+	// Create this before the file check. The movie has to be counted even if the file is missing.
 	MovieSkip::Playback playback(name);
 
 	if (!CCFileClass(name).Is_Available()) {
@@ -121,13 +114,12 @@ void Play_Movie(char const * name, ThemeType theme, bool clrscrn_after, bool str
 		**	When the palette has finished fading, wait until the score has finished fading
 		**	before launching the movie.
 		*/
-		// The screen around a movie that does not cover the display has to be cleared too.
 		if (clrscrn_before || vqa->StretchRect != VisibleRect) {
 			HiddenSurface->Fill(0);
 			Update_Visible_Surface(HiddenSurface);
 		}
 
-		// The other machines wait for this one, so the movie runs on without the window's focus.
+		// The other players would have to wait.
 		if (Session.Is_Network_Game()) {
 			vqa->VQA->Set_Pause_On_Focus_Loss(false);
 		}
@@ -153,12 +145,8 @@ void Play_Movie(char const * name, ThemeType theme, bool clrscrn_after, bool str
 
 
 /// <summary>
-/// Plays a VQ movie with none of the usual trimmings.
-/// This is the plain variant of Play_Movie -- the screen is blanked, the movie runs at the
-/// default volume, and no stretching is attempted. A missing movie is quietly ignored.
+/// The player can't skip this movie.
 /// </summary>
-/// <param name="name">The name of the movie file, including the ".VQA" extension.</param>
-/// <param name="theme">The optional theme to play behind the movie.</param>
 void _Play_Movie(char const * name, ThemeType theme)
 {
 	bool notavailable = CCFileClass(name).Is_Available() == false;
@@ -177,11 +165,6 @@ void _Play_Movie(char const * name, ThemeType theme)
 }
 
 
-/// <summary>
-/// Plays a VQ movie.
-/// This routine is the convenient form that takes a movie identifier rather than a filename.
-/// A movie identifier of VQ_NONE is quietly ignored.
-/// </summary>
 void Play_Movie(VQType vq, ThemeType theme, bool clrscrn, bool stretch)
 {
 	static char _buf[20];
@@ -193,13 +176,6 @@ void Play_Movie(VQType vq, ThemeType theme, bool clrscrn, bool stretch)
 }
 
 
-/// <summary>
-/// Plays a movie on the sidebar.
-/// This routine queues the movie up to play in the radar pane while the game
-/// carries on around it. A missing movie is quietly ignored, and so is a game outside a
-/// campaign unless the launch file asked for movies.
-/// </summary>
-/// <param name="name">The name of the movie file, including the ".VQA" extension.</param>
 void Play_Ingame_Movie(const char * name)
 {
 	bool notavailable = CCFileClass(name).Is_Available() == false;
@@ -212,11 +188,6 @@ void Play_Ingame_Movie(const char * name)
 }
 
 
-/// <summary>
-/// Plays a movie on the sidebar.
-/// This routine is the convenient form that takes a movie identifier rather than a filename.
-/// A movie identifier of VQ_NONE is quietly ignored.
-/// </summary>
 void Play_Ingame_Movie(VQType vq)
 {
 	static char _buf[20];
@@ -228,11 +199,6 @@ void Play_Ingame_Movie(VQType vq)
 }
 
 
-/// <summary>
-/// Shuts down any in game movies that are playing.
-/// This routine tears down every queued sidebar movie and releases it. Call it whenever the
-/// sidebar is going away or the scenario is ending.
-/// </summary>
 void Stop_Ingame_Movie(void)
 {
 	for (int i = 0; i < IngameVQ.Count(); i++) {
@@ -247,12 +213,6 @@ void Stop_Ingame_Movie(void)
 }
 
 
-/// <summary>
-/// Suspends or resumes the in game movie.
-/// Use this routine when the game itself is being suspended, so that the sidebar movie does
-/// not run on while everything else is stopped.
-/// </summary>
-/// <param name="pause">Should the movie be suspended rather than resumed?</param>
 void Pause_Ingame_Movie(bool pause)
 {
 	if (Has_Ingame_Movies()) {
@@ -268,10 +228,6 @@ void Pause_Ingame_Movie(bool pause)
 }
 
 
-/// <summary>
-/// Is there an in game movie playing on the sidebar?
-/// </summary>
-/// <returns>bool; Is at least one in game movie queued up?</returns>
 bool Has_Ingame_Movies(void)
 {
 	return(IngameVQ.Count() > 0);

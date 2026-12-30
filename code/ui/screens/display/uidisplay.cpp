@@ -89,7 +89,6 @@ void UIConfirmModePresenterClass::Refresh(void)
 
 namespace
 {
-
 class UIDisplayViewClass : public UIRmlViewClass
 {
 	public:

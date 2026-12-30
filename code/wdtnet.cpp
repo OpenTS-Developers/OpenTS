@@ -21,11 +21,6 @@
 #define PEEK_AT(data, pos) (*((unsigned char*)(data) + pos))
 
 
-/// <summary>
-/// Creates a territory record carrying default settings.
-/// This routine gives the map generator settings and the game option ranges workable values
-/// for the case where the ladder server supplies none of its own.
-/// </summary>
 WDTTerritory::WDTTerritory(void)
 {
 	Index = 0;
@@ -67,23 +62,12 @@ WDTTerritory::WDTTerritory(void)
 }
 
 
-/// <summary>
-/// Destroys the territory record.
-/// </summary>
 WDTTerritory::~WDTTerritory(void)
 {
 	//nothing
 }
 
 
-/// <summary>
-/// Fetches the game options this territory is fought under.
-/// This routine is used to set up the rules for the conflict over this territory. Options
-/// the tour never varies are forced to their tour values rather than taken from the
-/// territory.
-/// </summary>
-/// <returns>Returns with a newly allocated option block. The caller is responsible for
-/// deleting it.</returns>
 GameOptionsType *WDTTerritory::Get_Game_Options(void)
 {
 	GameOptionsType *opts = new GameOptionsType;
@@ -106,11 +90,6 @@ GameOptionsType *WDTTerritory::Get_Game_Options(void)
 }
 
 
-/// <summary>
-/// Creates an empty campaign state.
-/// This routine is used when no tour data has been received, so the state is left holding
-/// no territories and no ownership history.
-/// </summary>
 WDTState::WDTState(void)
 {
 	MapID=0;
@@ -123,14 +102,7 @@ WDTState::WDTState(void)
 }
 
 
-/// <summary>
-/// Creates a campaign state from a World Domination Tour packet.
-/// This routine is used to unpack the tour state that the ladder server sends. The
-/// descriptions, the cycle identifiers, the tick timing, the territory records and the
-/// ownership history all come out of the packet fields. A packet reporting the previous
-/// cycle brings history alone, and one bearing a negative acknowledgement is ignored.
-/// </summary>
-/// <param name="data">The raw packet received from the ladder server.</param>
+// A packet with a NACK field has no data. The state then stays empty.
 WDTState::WDTState(void *data) :
 	Territories()
 {
@@ -155,9 +127,9 @@ WDTState::WDTState(void *data) :
 	OwnerHistory = NULL;
 
 	if (packet->Get_Field("NACK", NULL, size_temp)) {
-		/// NACK is not implemented
 		delete packet;
 	} else {
+		// TOTK is only sent for a finished cycle.
 		if (packet->Get_Field("TOTK", CycleLength)) {
 			IsPreviousCycle = true;
 			CycleLength++;
@@ -218,6 +190,7 @@ WDTState::WDTState(void *data) :
 		if (!IsPreviousCycle) {
 			Create_Territories(mpvc_ptr, size_mpvc);
 		} else {
+			// A finished cycle comes without the territories.
 			NumTerritories = 30;
 		}
 
@@ -234,11 +207,6 @@ WDTState::WDTState(void *data) :
 }
 
 
-/// <summary>
-/// Destroys the campaign state.
-/// This routine releases the territory records, the description strings, and the ownership
-/// history that were built out of the server packet.
-/// </summary>
 WDTState::~WDTState(void)
 {
 	if (!IsPreviousCycle) {
@@ -249,7 +217,6 @@ WDTState::~WDTState(void)
 		}
 	}
 	Territories.Delete_All();
-	/// Redundant -- Delete_All has already cleared the vector.
 	Territories.Clear();
 
 	if (LongDesc != NULL) {
@@ -273,10 +240,6 @@ WDTState::~WDTState(void)
 }
 
 
-/// <summary>
-/// Determines if an ownership history came with this state.
-/// </summary>
-/// <returns>bool; Is there a per tick ownership record to examine?</returns>
 bool WDTState::Has_Owner_History(void)
 {
 	if (OwnerHistory != NULL) {
@@ -286,32 +249,17 @@ bool WDTState::Has_Owner_History(void)
 }
 
 
-/// <summary>
-/// Is this state a report on the tour cycle that has already ended?
-/// Such a state carries the finished ownership history only -- it has no territory records
-/// and no tick timing of its own.
-/// </summary>
-/// <returns>bool; Does this state describe the previous cycle?</returns>
 bool WDTState::Is_Previous_Cycle(void)
 {
 	return(IsPreviousCycle);
 }
 
 
-/// <summary>
-/// Creates the territory ownership history from the packed server data.
-/// This routine is used to unpack the history field of a World Domination Tour state
-/// packet. It yields the side that held each territory at each tick of the cycle, which is
-/// what the campaign presentation replays.
-/// </summary>
-/// <param name="data">The packed ownership records from the server packet.</param>
-/// <param name="count">The length of the packed data in bytes.</param>
-/// <returns>bool; Was there enough data to cover every tick and territory?</returns>
+// Each territory takes 2 bits, and each tick starts at a new byte.
 bool WDTState::Create_History(void *data, int count)
 {
 	int i;
 
-	/// Four ownership entries are packed into each byte.
 	if (4 * count < NumTicks * NumTerritories) {
 		return(false);
 	}
@@ -327,6 +275,8 @@ bool WDTState::Create_History(void *data, int count)
 
 	for (int tick = 0; tick < NumTicks; tick++) {
 		for (unsigned int territory = 0; territory < NumTerritories; territory++) {
+			// index is the position in the byte. The names of the owners are only used as 0 to 3
+			// here.
 			switch (index) {
 				case CONTESTED:
 					OwnerHistory[tick][territory] = (PEEK_AT(data, pos)) & 3;
@@ -340,7 +290,7 @@ bool WDTState::Create_History(void *data, int count)
 					OwnerHistory[tick][territory] = (PEEK_AT(data, pos) >> 4) & 3;
 					break;
 
-				default: /// UNASSIGNED
+				default: // UNASSIGNED
 					OwnerHistory[tick][territory] = (PEEK_AT(data, pos) >> 6) & 3;
 					break;
 			}
@@ -361,15 +311,7 @@ bool WDTState::Create_History(void *data, int count)
 }
 
 
-/// <summary>
-/// Creates the territory list from the packed server data.
-/// This routine is used to unpack the map variation field of a World Domination Tour state
-/// packet. A territory is added for every record the block holds, each carrying the map
-/// generator settings and the game options for the conflict fought over it.
-/// </summary>
-/// <param name="data">The packed territory records from the server packet.</param>
-/// <param name="size">The length of the packed data in bytes.</param>
-/// <returns>bool; Was the whole block unpacked? A truncated block stops the scan.</returns>
+// Single bytes are sent with 128 added.
 bool WDTState::Create_Territories(void * data, int size)
 {
 	NumTerritories = 0;
@@ -389,19 +331,6 @@ bool WDTState::Create_Territories(void * data, int size)
 
 		terr->Index = NumTerritories;
 
-		/*
-		 * When 1 byte-sized variables are read, 128 is subtracted from them (so 228 is the same as 100).
-		 * When this variable is part of a group that has a default value, a value of > 127 signifies
-		 * that this is the default value, and it will be loaded into the according Min and Max fields, too.
-		 * For example, if CliffsMin is read as 228, all of CliffsMin, CliffsMax and CliffsDefault will
-		 * be equal to 100 (because 228 - 128 = 100). This means that Min and Max fields can be omitted,
-		 * provided that they are followed by a default value of at least 128.
-		 * NOTE: 2 and 4 byte-sized values are read in with their bytes reversed.
-		 */
-
-		/*
-		 * Single Values
-		 */
 		terr->Seed = PEEK_AT(data, pos++) << 8;
 		terr->Seed += PEEK_AT(data, pos++);
 		terr->UnitCount = PEEK_AT(data, pos++) - 0x80;
@@ -415,9 +344,8 @@ bool WDTState::Create_Territories(void * data, int size)
 		terr->NumPlayers = PEEK_AT(data, pos++) - 0x80;
 		terr->Veinholes = PEEK_AT(data, pos++) - 0x80;
 
-		/*
-		 * Ranged Values
-		 */
+		// In each group of three, a byte with the high bit set is the last. The remaining values
+		// repeat it.
 		terr->CliffsMin = PEEK_AT(data, pos) > 0x7F ? PEEK_AT(data, pos) - 0x80 : PEEK_AT(data, pos++);
 		terr->CliffsMax = PEEK_AT(data, pos) > 0x7F ? PEEK_AT(data, pos) - 0x80 : PEEK_AT(data, pos++);
 		terr->CliffsDefault = PEEK_AT(data, pos) > 0x7F ? PEEK_AT(data, pos++) - 0x80 : PEEK_AT(data, pos++);
@@ -450,17 +378,12 @@ bool WDTState::Create_Territories(void * data, int size)
 		terr->CitiesMax = PEEK_AT(data, pos) > 0x7F ? PEEK_AT(data, pos) - 0x80 : PEEK_AT(data, pos++);
 		terr->CitiesDefault = PEEK_AT(data, pos) > 0x7F ? PEEK_AT(data, pos++) - 0x80 : PEEK_AT(data, pos++);
 
-		/*
-		 * User Modifiable Values
-		 */
+		// The highest byte comes first.
 		terr->UserModBooleans = PEEK_AT(data, pos++) << 24;
 		terr->UserModBooleans += PEEK_AT(data, pos++) << 16;
 		terr->UserModBooleans += PEEK_AT(data, pos++) << 8;
 		terr->UserModBooleans += PEEK_AT(data, pos++);
 
-		/*
-		 * Boolean Values
-		 */
 		terr->Booleans = PEEK_AT(data, pos++) << 24;
 		terr->Booleans += PEEK_AT(data, pos++) << 16;
 		terr->Booleans += PEEK_AT(data, pos++) << 8;
@@ -473,14 +396,7 @@ bool WDTState::Create_Territories(void * data, int size)
 }
 
 
-/// <summary>
-/// Builds a printable listing of this campaign state.
-/// This routine is used to examine the tour data that arrives from the ladder server. It
-/// covers the campaign descriptions and identifiers, every territory in the cycle, and the
-/// side that held each territory at each tick.
-/// </summary>
-/// <returns>Returns with a newly allocated string holding the listing. The caller is
-/// responsible for deleting it.</returns>
+// For debugging. The caller has to delete the text.
 char *WDTState::To_String(void)
 {
 	int i;
@@ -546,13 +462,6 @@ char *WDTState::To_String(void)
 }
 
 
-/// <summary>
-/// Builds a printable listing of this territory's settings.
-/// This routine is used to examine the tour data that arrives from the ladder server.
-/// Every map generator setting and every game option flag is written out.
-/// </summary>
-/// <returns>Returns with a newly allocated string holding the listing. The caller is
-/// responsible for deleting it.</returns>
 char *WDTTerritory::To_String(void)
 {
 	char *retbuf = new char[2048];

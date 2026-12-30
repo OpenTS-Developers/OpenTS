@@ -1,5 +1,6 @@
-import { defineCollection } from 'astro:content';
+import { defineCollection, type SchemaContext } from 'astro:content';
 import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
 import { docsLoader } from '@astrojs/starlight/loaders';
 import { docsSchema } from '@astrojs/starlight/schema';
 import {
@@ -15,8 +16,17 @@ import {
 	usingSchema,
 } from './lib/content-contracts';
 
+const createDocsSchema = docsSchema();
+let pageSchema: ReturnType<typeof createDocsSchema>;
+
+function docsFrontmatter(context: SchemaContext) {
+	// Only StarlightPage uses a file-independent image validator.
+	if (context.image() instanceof z.ZodCustom) return pageSchema ??= createDocsSchema(context);
+	return createDocsSchema(context);
+}
+
 export const collections = {
-	docs: defineCollection({ loader: docsLoader(), schema: docsSchema() }),
+	docs: defineCollection({ loader: docsLoader(), schema: docsFrontmatter }),
 
 	keyprose: defineCollection({
 		loader: glob({ pattern: '*.md', base: '../content/keys' }),

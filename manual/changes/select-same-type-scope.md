@@ -1,5 +1,5 @@
 ---
-title: Widen Select Same Type to every selected type and the whole map
+title: Select Same Type no longer deselects other units, and works on the whole map when pressed twice
 category: feature
 release: 0.1.0
 targets:
@@ -9,6 +9,6 @@ targets:
 credit: [JoyfulShush, ZivDero]
 ---
 
-Select Same Type now adds to the selection rather than replacing it. It used to drop everything already selected before hunting for matches, so units standing off screen were lost from a selection that was only meant to grow. The types hunted for now come only from the player's own units. A selection that included an enemy or neutral object used to sweep the view for the player's units of that object's type as well.
+[Select Same Type](/commands/selecttype/) now adds units to the selection. Before, it replaced the selection, so selected units outside the screen were lost. It also only looks for the types of the player's own units now. If an enemy or neutral unit was selected too, the hotkey used to select the player's units of this type as well.
 
-Pressing the command a second time within half a second widens the sweep from the visible view to the whole map. A slower second press sweeps the view again, as a single press does.
+Pressing it again within half a second selects the units of these types on the whole map instead of only on the screen.

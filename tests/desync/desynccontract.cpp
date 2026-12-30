@@ -76,6 +76,36 @@ TEST_CASE("an unmarked house has not left, and one outside the table has no name
 }
 
 
+TEST_CASE("an early decision is returned once, and only after its sender has become the host")
+{
+	DesyncClass desync;
+	desync.Begin(0);
+	CHECK_FALSE(desync.Take_Decision(-1).has_value());
+
+	desync.Hold_Decision(1, 7);
+	CHECK_FALSE(desync.Take_Decision(0).has_value());
+	CHECK_FALSE(desync.Take_Decision(-1).has_value());
+	CHECK(desync.Take_Decision(1) == 7);
+	CHECK_FALSE(desync.Take_Decision(1).has_value());
+
+	desync.Hold_Decision(1, DesyncClass::CONTINUE_SLOT);
+	CHECK(desync.Take_Decision(1) == DesyncClass::CONTINUE_SLOT);
+}
+
+
+TEST_CASE("Begin forgets an early decision, and a house outside the table can't send one")
+{
+	DesyncClass desync;
+	desync.Begin(0);
+	desync.Hold_Decision(1, 7);
+	desync.Begin(1);
+	CHECK_FALSE(desync.Take_Decision(1).has_value());
+
+	desync.Hold_Decision(MAX_PLAYERS, 7);
+	CHECK_FALSE(desync.Take_Decision(MAX_PLAYERS).has_value());
+}
+
+
 TEST_CASE("only a slot the numbered saves can hold may be requested")
 {
 	CHECK(MultiplayerLoadClass::Slot_Is_Valid(0));

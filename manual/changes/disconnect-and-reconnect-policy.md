@@ -1,5 +1,5 @@
 ---
-title: Decide what happens when a player leaves a match
+title: The base of a player who leaves a match started by a client is destroyed
 category: feature
 release: 0.2.0
 targets:
@@ -14,16 +14,16 @@ targets:
   effect: changed
 breaking: true
 migration:
-- Set `AutoSurrender=No` under `[Settings]` in `SPAWN.INI` to hand a departed player's base to the computer instead of destroying it.
+- Set `AutoSurrender=no` under `[Settings]` in `spawn.ini` if the AI should take over the base of a player who leaves, instead of destroying it.
 credit:
 - ZivDero
 - Rampastring
 ---
 
-A player who leaves a client-launched match now has their base destroyed, unless the launch file writes `AutoSurrender=No` in `[Settings]` of `SPAWN.INI`, which hands the base to the computer instead. A player who leaves a match started from the game's own menu still has their base handed to the computer. A seat the computer takes over now keeps the player's name, so the radar list, chat and the score screen still show who held it.
+This applies when a player [leaves](/systems/leaving-a-match/#takeover-by-the-ai) a match that a client has started. With `AutoSurrender=no` in `[Settings]` of `spawn.ini`, the AI takes over the base instead, as it still does in matches from the game's own menu. The name of the player now stays in the diplomacy panel, the chat and the score screen after the AI has taken over.
 
-`ConnTimeout` and `ReconnectTimeout` in the same section set how long this machine waits before dropping another machine. `ConnTimeout` applies to one that stops making progress on the loading screen, and `ReconnectTimeout` to one that goes quiet during play. A larger value waits longer, and each machine applies its own values.
+Two other settings in the same section determine how long this computer waits before it removes another player. [`ConnTimeout`](/formats/spawn-ini/#timeouts) is for players who no longer make progress on the loading screen, and `ReconnectTimeout` for players who don't answer during the match. Both can be up to 36000 ticks of 16 milliseconds, which is 9.6 minutes, and every computer uses its own values.
 
-Closing the window or pressing Alt+F4 during a match now resigns, as Abort in the options menu does; it used to be ignored.
+Closing the window or pressing Alt+F4 during a match now works like Abort in the options menu. Before, it was ignored.
 
-The launch file's `ContinueWithoutHumans` is not read. A match ends once no person is left playing it. A match seated only by observers continues until one side remains.
+The game ignores `ContinueWithoutHumans` in `spawn.ini`. A match ends when no human player is left. A match with only observers goes on until one side is left.

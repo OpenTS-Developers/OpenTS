@@ -26,13 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 18, 1996 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Benchmark::Begin -- Start the benchmark operation.                                        *
- *   Benchmark::Benchmark -- Constructor for the benchmark object.                             *
- *   Benchmark::End -- Mark the end of a benchmarked operation                                 *
- *   Benchmark::Reset -- Clear out the benchmark statistics.                                   *
- *   Benchmark::Value -- Fetch the current average benchmark time.                             *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -140,12 +133,8 @@ void Benchmark::End(void)
 
 
 /// <summary>
-/// Records a benchmark sample and fetches the running event count.
-/// Use this routine in place of End() when the caller needs to know how many events have
-/// been tracked so far. The elapsed time is folded into the running average and the event
-/// tallied.
+/// Like End, but without the limit of MAXIMUM_EVENT_COUNT. Returns the number of all measurements.
 /// </summary>
-/// <returns>Returns with the total number of events recorded by this object.</returns>
 unsigned int Benchmark::Step(void)
 {
 	unsigned int value = Clock;

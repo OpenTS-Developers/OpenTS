@@ -1,6 +1,6 @@
 ---
 key: VeinholeMonsterStrength
-summary: Parsed strength figure that the engine never uses.
+summary: Does nothing. The health of a veinhole monster is its Strength.
 no_effect: true
 see_also: ["system:veins", "VeinholeTypeClass"]
 when_omitted:
@@ -8,4 +8,4 @@ when_omitted:
   value: "10000"
 ---
 
-The value is stored and never read. A monster's strength is the [`Strength`](/keys/strength/) of the section [`VeinholeTypeClass`](/keys/veinholetypeclass/) names.
+Set [`Strength`](/keys/strength/#scope-aircrafttype) on the terrain object in [`VeinholeTypeClass`](/keys/veinholetypeclass/).

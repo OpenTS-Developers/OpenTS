@@ -1,16 +1,14 @@
 ---
 key: Inert
-summary: Stops ordinary weapon hits in the scenario from doing damage.
+summary: Turns off all damage from weapons and explosions in a mission.
+section: warheads#immunity
 when_omitted:
   kind: value
   value: "no"
-  note: A campaign mission that omits the key uses this built-in default.
 ---
 
-`Inert=yes` stops weapon fire from doing damage. Ordinary hits deal no damage, and an explosion damages nothing around it, walls and bridge spans included. Healing weapons stop healing as well. Weapons still reload and fire, projectiles still travel, and firing and impact effects still play. A [wide-area blast](/systems/warheads/#the-wide-area-blast) can still leave a crater.
+Healing weapons don't heal either, and explosions don't damage walls or bridges or make craters. Units still fire at each other.
 
-Damage the game forces through is not affected. A hunter-seeker that detonates still damages its target, and infantry standing in Tiberium still take damage from it and can die.
+[Damage that ignores `Immune`](/keys/immune/#scope-aircrafttype) still works.
 
-:::caution[The entry is read in campaigns only]
-Only a single-player mission reads `[SpecialFlags]` from the map. In every other game type, weapons do damage whatever the map says, unless a Debug build was started with the [`-XI`](/using/command-line/#inert) launch option.
-:::
+Skirmish and multiplayer maps ignore this setting. To test it there, start a Debug build with [`-XI`](/using/command-line/#inert).

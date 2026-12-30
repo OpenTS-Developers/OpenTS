@@ -28,6 +28,9 @@ void UI_Sort_Map_Gen_Options(std::vector<UIMapGenOption> & options)
 }
 
 
+/// <summary>
+/// Returns the wanted value if the list has it, otherwise the value of the first option.
+/// </summary>
 int UI_Map_Gen_Option_Value(std::vector<UIMapGenOption> const & options, int wanted)
 {
 	for (UIMapGenOption const & option : options) {
@@ -80,6 +83,7 @@ void UIMapGenPresenterClass::Execute(UIIntent const & intent)
 		}
 
 	} else {
+		// Everything else is the name of a setting in mapgen.rml.
 		Service.Set(intent.Name.c_str(), intent.Value);
 		Service.Read(State);
 	}
@@ -94,7 +98,6 @@ void UIMapGenPresenterClass::Refresh(void)
 
 namespace
 {
-
 class UIMapGenViewClass : public UIRmlViewClass
 {
 	public:

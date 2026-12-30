@@ -16,6 +16,7 @@
 #include <climits>
 
 
+// MIX files have no folders, so we look for every file by its name only.
 static Rml::String Base_Name(Rml::String const & path)
 {
 	size_t start = path.find_last_of("/\\");

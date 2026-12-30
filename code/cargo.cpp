@@ -26,12 +26,6 @@
  *                                                                                             *
  *                  Last Update : 10/31/94 [JLB]                                               *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   CargoClass::Attach -- Add unit to cargo hold.                                             *
- *   CargoClass::Attached_Object -- Determine attached unit pointer.                           *
- *   CargoClass::Debug_Dump -- Displays the cargo value to the monochrome screen.              *
- *   CargoClass::Detach_Object -- Removes a unit from the cargo hold.                          *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -191,16 +185,20 @@ FootClass * CargoClass::Attached_Object(void) const
 }
 
 
-/// <summary>
-/// Takes one object aboard, ignoring whatever its Next points at. Next doubles as the cell
-/// occupier chain, so following it would drag whatever shares the passenger's cell into the
-/// hold, the transport included. Attach_Group takes a deliberately chained group.
-/// </summary>
-/// <param name="object">The passenger to take aboard.</param>
+bool CargoClass::Is_Something_Attached(RTTIType rtti) const
+{
+	for (ObjectClass const * object = CargoHold; object != NULL; object = object->Next) {
+		if (object->RTTI == rtti) return(true);
+	}
+	return(false);
+}
+
+
 void CargoClass::Attach(FootClass * object)
 {
 	if (object == NULL) return;
 
+	// Next also links the objects in a cell, so remove the object from its cell first.
 	object->Limbo();
 	object->Next = CargoHold;
 	CargoHold = object;
@@ -208,10 +206,6 @@ void CargoClass::Attach(FootClass * object)
 }
 
 
-/// <summary>
-/// Returns the combined Size of every passenger aboard. A hold whose passengers all carry
-/// the default Size of one reports the same figure as How_Many.
-/// </summary>
 int CargoClass::Total_Size(void) const
 {
 	int size = 0;
@@ -227,13 +221,6 @@ int CargoClass::Total_Size(void) const
 }
 
 
-/// <summary>
-/// Removes a specific object from the cargo hold.
-/// This routine will unlink the object from the passenger list wherever it happens to sit
-/// in the chain. Use Detach_Object when unloading passengers in the normal order; use this
-/// routine when one particular passenger must leave out of turn.
-/// </summary>
-/// <param name="object">The passenger to remove from the cargo hold.</param>
 void CargoClass::Detach(FootClass * object)
 {
 	if (object != NULL && CargoHold != NULL) {

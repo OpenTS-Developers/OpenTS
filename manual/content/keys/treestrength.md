@@ -1,16 +1,13 @@
 ---
 key: TreeStrength
-summary: Maximum strength a TerrainType takes when its own section sets none.
+summary: Strength of all trees and other terrain objects that have none of their own.
+section: terrain#terrain-objects
 see_also: [Strength, VeinholeTypeClass]
 when_omitted:
   kind: value
   value: "25"
 ---
 
-A TerrainType whose section sets no [`Strength`](/keys/strength/#scope-aircrafttype), or sets `Strength=-1`, takes this value as its maximum strength. The engine applies it right after reading the type's section. `[General]` is read before the type sections of each rules file, so the fallback uses a `TreeStrength` set in the same file or an earlier one.
+Set it above `0`, or these terrain objects look almost destroyed and can't be damaged. To protect one from damage, use [`Immune=yes`](/keys/immune/#scope-aircrafttype).
 
-The fallback applies only once per type. After a type has taken it, a later rules layer that omits `Strength` leaves the value in place, and a later `TreeStrength` reaches the type only if that layer sets `Strength=-1` again.
-
-:::caution[The fallback needs a section to run in]
-A TerrainType named in the rules but given no section of its own is never read, so it keeps a maximum strength of `-1`. [`VeinholeTypeClass`](/keys/veinholetypeclass/) explains what that costs when the missing section is a veinhole monster's.
-:::
+A map can't change this value for terrain objects that already got it from `rules.ini`. In the map, set their [`Strength`](/keys/strength/#scope-aircrafttype) instead.

@@ -1,5 +1,5 @@
 ---
-title: Plant each player's starting tiberium on their own start point
+title: Fix the Tiberium fields of players being at the wrong start positions on random maps
 category: fix
 release: 0.2.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero]
 ---
 
-On a generated random map, the extra Tiberium field each player gets at their start point now grows from that player's own start waypoint. OpenTS 0.1.0 put each field on the next player's waypoint, so the first player got no field. The last player's field went to an unset waypoint, which tripped an assertion in a debug build and grew the field from cell 0,0 in a release build.
+On a random map, each player has an extra Tiberium field at the start position. In OpenTS 0.1.0, these fields were at the start position of the next player, so the first player had none. The field of the last player grew from the cell 0,0. (A Debug build stopped with an assertion instead.) Now each field is at the start position of its player.

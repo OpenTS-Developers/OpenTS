@@ -1,5 +1,5 @@
 ---
-title: Start each menu game without a loaded save's launch options
+title: Fix menu games using options from a save that was loaded before
 category: fix
 release: 0.3.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - ZivDero
 ---
 
-A game started from the menu used to keep the coach mode, building off allies, automatic MCV deployment, neutral targeting, scrap metal, shared control and `AutoSurrender` settings of a save loaded earlier in the same session. Only a launch file or a save sets these options, so a game started from the menu now starts with all of them off and gives the base of a player who leaves to the computer.
+If a player loaded a save and then started a game from the menu, this game still had these [launch options](/formats/spawn-ini/#game-options) of the save: `CoachMode`, `BuildOffAlly`, `AutoDeployMCV`, `AttackNeutralUnits`, `ScrapMetal`, `SharedControl` and `AutoSurrender`. Only a launch file or a save can set them. Now they are all off in a game from the menu, so the AI takes over the base of a player who leaves.

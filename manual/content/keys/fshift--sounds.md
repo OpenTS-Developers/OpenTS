@@ -1,20 +1,17 @@
 ---
 key: FShift
 scope: sounds
-label: Pitch variation
+label: Sounds
+summary: Changes the pitch at random each time the sound is played, in percent.
+section: sound-effects#several-samples
 see_also: [VShift]
 when_omitted:
   kind: value
   value: "0"
 ---
 
-`FShift=` shifts the pitch of each play by a random percentage. The engine draws the shift when the play starts, and every sample of that play, including every cycle of a loop, uses it. A higher pitch also plays the sample faster, and a lower one slower.
+One number works in both directions: with `FShift=5`, the pitch is up to 5% lower or higher. Two numbers set the lowest and the highest change, such as `FShift=0 10`. To always change it by the same amount, write the number twice.
 
-A single value spans both directions, and its sign is ignored, so `FShift=5` is the same as `FShift=-5 5`. Two values give a range, in either order. The pitch stays between half and double the recorded pitch, so values are held between -50 and 100.
+A change of `-50` is half the pitch and `100` is twice the pitch. More isn't possible. A higher pitch also makes the sound faster and shorter.
 
-Write whole percentages. If either value has a decimal point, both are read as a thousand times larger, so `FShift=0.5` can halve or double the pitch.
-
-```ini title="sound01.ini"
-[GUN5]
-FShift=-8 8
-```
+Use whole numbers only. `FShift=0.5` changes the pitch by up to these limits.

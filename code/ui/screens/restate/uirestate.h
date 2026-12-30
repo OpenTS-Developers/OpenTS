@@ -32,8 +32,8 @@ class UIRestatePresenterClass : public UIPresenterClass
 {
 	public:
 		enum {
-			START_DELAY = 144,
-			STEP_DELAY = 64,
+			START_DELAY = 144,	// Before the first step of a page, in milliseconds.
+			STEP_DELAY = 64,	// Between two steps, in milliseconds.
 		};
 
 		UIRestatePresenterClass(UIRestateServiceClass & service, UIClockClass & clock, std::string text, bool video);
@@ -41,11 +41,11 @@ class UIRestatePresenterClass : public UIPresenterClass
 		virtual void Execute(UIIntent const & intent) override;
 		virtual void Refresh(void) override;
 		std::vector<std::string> const & Lines(void) const;
-		int Frame_Of(int line) const;	// -1 before its turn, then 0 to 2
+		int Frame_Of(int line) const;
 
 		std::vector<std::vector<std::string>> Pages;
 		int Page = 0;
-		int Generation = 0;
+		int Generation = 0; // Goes up whenever there are new lines to show.
 		bool LaidOut = false;
 		bool Typing = false;
 		bool More = false;
@@ -61,8 +61,8 @@ class UIRestatePresenterClass : public UIPresenterClass
 		UIRestateServiceClass & Service;
 		UIClockClass & Clock;
 		std::string Text;
-		int Steps = 0;
-		std::optional<int> Due;
+		int Steps = 0;			// Three for each line and one at the end of the page.
+		std::optional<int> Due;	// The time of the next step. Empty at the start of a page.
 };
 
 

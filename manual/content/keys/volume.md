@@ -1,4 +1,4 @@
 ---
 key: Volume
-summary: The share of full loudness a sound effect or a music track is played at.
+summary: How loud a sound or music track is, from 0 to 1. Values above 1 are percentages.
 ---

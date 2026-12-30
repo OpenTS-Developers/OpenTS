@@ -26,53 +26,6 @@
  *                                                                                             *
  *                  Last Update : November 1, 1996 [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   CCINIClass::Calculate_Message_Digest -- Calculate a message digest for the current databas*
- *   CCINIClass::Get_AnimType -- Fetch an animation type number from the INI database.         *
- *   CCINIClass::Get_ArmorType -- Fetches the armor type from the INI database.                *
- *   CCINIClass::Get_Buildings -- Fetch a building bitfield from the INI database.             *
- *   CCINIClass::Get_BulletType -- Fetch the bullet identifier from the INI database.          *
- *   CCINIClass::Get_CrateType -- Fetches a crate type value from the INI database.            *
- *   CCINIClass::Get_HousesType -- Fetch a house identifier from the INI database.             *
- *   CCINIClass::Get_Lepton -- Fetches a lepton value from the INI database.                   *
- *   CCINIClass::Get_MPHType -- Fetches the speed value as a number from 0 to 100.             *
- *   CCINIClass::Get_OverlayType -- Fetch the overlay identifier from the INI database.        *
- *   CCINIClass::Get_Owners -- Fetch the owners (list of house bits).                          *
- *   CCINIClass::Get_SourceType -- Fetch the source (edge) type from the INI database.         *
- *   CCINIClass::Get_TerrainType -- Fetch the terrain type identifier from the INI database.   *
- *   CCINIClass::Get_TheaterType -- Fetch the theater type from the INI database.              *
- *   CCINIClass::Get_ThemeType -- Fetch the theme identifier.                                  *
- *   CCINIClass::Get_TriggerType -- Fetch the trigger type identifier from the INI database.   *
- *   CCINIClass::Get_Unique_ID -- Fetch a unique identifier number for the INI file.           *
- *   CCINIClass::Get_VQType -- Fetch the VQ movie identifier from the INI database.            *
- *   CCINIClass::Get_VocType -- Fetch a voc (sound effect) from the INI database.              *
- *   CCINIClass::Get_WarheadType -- Fetch the warhead type from the INI database.              *
- *   CCINIClass::Get_WeaponType -- Fetches the weapon type from the INI database.              *
- *   CCINIClass::Invalidate_Message_Digest -- Flag message digest as being invalid.            *
- *   CCINIClass::Load -- Load the INI database from the data stream specified.                 *
- *   CCINIClass::Load -- Load the INI database from the file specified.                        *
- *   CCINIClass::Put_AnimType -- Stores the animation identifier to the INI database.          *
- *   CCINIClass::Put_ArmorType -- Store the armor type to the INI database.                    *
- *   CCINIClass::Put_Buildings -- Store a building list to the INI database.                   *
- *   CCINIClass::Put_BulletType -- Store the projectile identifier into the INI database.      *
- *   CCINIClass::Put_CrateType -- Stores the crate value in the section and entry specified.   *
- *   CCINIClass::Put_HousesType -- Store a house identifier to the INI database.               *
- *   CCINIClass::Put_Lepton -- Stores a lepton value to the INI database.                      *
- *   CCINIClass::Put_MPHType -- Stores the speed value to the section & entry specified.       *
- *   CCINIClass::Put_OverlayType -- Store the overlay identifier into the INI database.        *
- *   CCINIClass::Put_Owners -- Store the house bitfield to the INI database.                   *
- *   CCINIClass::Put_SourceType -- Store the source (edge) identifier to the INI database.     *
- *   CCINIClass::Put_TerrainType -- Store the terrain type number to the INI database.         *
- *   CCINIClass::Put_TheaterType -- Store the theater identifier to the INI database.          *
- *   CCINIClass::Put_ThemeType -- Store the theme identifier to the INI database.              *
- *   CCINIClass::Put_TriggerType -- Store the trigger identifier to the INI database.          *
- *   CCINIClass::Put_VQType -- Store the VQ movie identifier into the INI database.            *
- *   CCINIClass::Put_VocType -- Store a sound effect identifier into the INI database.         *
- *   CCINIClass::Put_WarheadType -- Stores the warhead identifier to the INI database.         *
- *   CCINIClass::Put_WeaponType -- Store the weapon identifier to the INI database.            *
- *   CCINIClass::Save -- Pipes the INI database to the pipe specified.                         *
- *   CCINIClass::Save -- Save the INI data to the file specified.                              *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -203,8 +156,7 @@ int CCINIClass::Load(FileClass & file, bool withdigest, bool loadcomments)
 
 namespace {
 
-// The stored digest covers the file's original bytes, so a database transcoded from
-// Windows-1252 is hashed back through that code page.
+// The digest of an older file was calculated from its Windows-1252 text.
 bool Windows_1252_Digest_Matches(INIClass const & ini, unsigned char const * expected)
 {
 	std::string text;
@@ -281,9 +233,6 @@ int CCINIClass::Load(Straw & file, bool withdigest, bool loadcomments, char cons
 }
 
 
-/// <summary>
-/// Loads the database from a straw that has no file name to give in diagnostics.
-/// </summary>
 int CCINIClass::Load(Straw & file, bool withdigest, bool loadcomments)
 {
 	return(Load(file, withdigest, loadcomments, NULL));
@@ -375,13 +324,6 @@ int CCINIClass::Save(Pipe & pipe, bool withdigest) const
 }
 
 
-/// <summary>
-/// Converts a percentage into a value on a 0 to 255 scale.
-/// This routine is used by the speed accessors, where an INI value of 100 means full speed.
-/// Anything outside the percentage range is clamped rather than rejected.
-/// </summary>
-/// <param name="val">The percentage to convert.</param>
-/// <returns>Returns with the scaled value, which will lie between 0 and 255.</returns>
 static inline int _Scale_To_256(int val)
 {
 	val = std::min(val, 100);
@@ -415,6 +357,7 @@ static inline int _Scale_To_256(int val)
  *=============================================================================================*/
 LEPTON CCINIClass::Get_Lepton(char const * section, char const * entry, LEPTON defvalue) const
 {
+	// So -1 can't be used as a value.
 	double result = Get_Float(section, entry, -1.0);
 	if (result == -1.0) return(defvalue);
 	return(result * CELL_LEPTON_W);
@@ -446,14 +389,9 @@ bool CCINIClass::Put_Lepton(char const * section, char const * entry, LEPTON val
 }
 
 
-/// <summary>
-/// Stores an angle to the INI database.
-/// The angle arrives on the 256 step direction scale the game works in, but is recorded in
-/// degrees so that the file stays readable.
-/// </summary>
-/// <returns>bool; Was the angle stored?</returns>
 bool CCINIClass::Put_Angle(char const * section, char const * entry, int value)
 {
+	// Degrees in the file, 0 to 255 in the game.
 	char buffer[32];
 
 	sprintf(buffer, "%d", 360 * value / 256);
@@ -461,13 +399,6 @@ bool CCINIClass::Put_Angle(char const * section, char const * entry, int value)
 }
 
 
-/// <summary>
-/// Fetches an angle from the INI database.
-/// The angle is expressed in degrees for the convenience of whoever edits the file, and is
-/// converted into the 256 step direction scale the game works in.
-/// </summary>
-/// <returns>Returns with the angle found, or the default value if the entry is
-/// absent.</returns>
 int CCINIClass::Get_Angle(char const * section, char const * entry, int defvalue) const
 {
 	char buffer[32];
@@ -479,11 +410,6 @@ int CCINIClass::Get_Angle(char const * section, char const * entry, int defvalue
 }
 
 
-/// <summary>
-/// Fetches a cell location from the INI database.
-/// The cell is expressed as an "x,y" pair.
-/// </summary>
-/// <returns>Returns with the cell found, or the default cell if the entry is absent.</returns>
 Cell CCINIClass::Get_Cell(char const * section, char const * entry, Cell const & defvalue) const
 {
 	char buffer[64];
@@ -497,11 +423,6 @@ Cell CCINIClass::Get_Cell(char const * section, char const * entry, Cell const &
 }
 
 
-/// <summary>
-/// Stores a cell location to the INI database.
-/// The cell is recorded as an "x,y" pair.
-/// </summary>
-/// <returns>bool; Was the cell stored?</returns>
 bool CCINIClass::Put_Cell(char const * section, char const * entry, Cell const & value)
 {
 	char buffer[64];
@@ -569,6 +490,7 @@ static struct
 {
 	char const * Name;
 	PipEnum Type;
+// The order must match PipEnum.
 } _pips[6] = {
 	{ "empty", PIP_EMPTY },
 	{ "green", PIP_GREEN },
@@ -579,12 +501,6 @@ static struct
 };
 
 
-/// <summary>
-/// Fetches a pip color from the INI database.
-/// This is the color of the little markers drawn under a selected object.
-/// </summary>
-/// <returns>Returns with the pip color that matches the name recorded, or PIP_GREEN if the
-/// name is not recognized.</returns>
 PipEnum CCINIClass::Get_PipEnum(char const * section, char const * entry, PipEnum defvalue) const
 {
 	char buffer[32];
@@ -595,14 +511,11 @@ PipEnum CCINIClass::Get_PipEnum(char const * section, char const * entry, PipEnu
 			return(_pips[index].Type);
 		}
 	}
+	// Not the default, if the name is unknown.
 	return(PIP_GREEN);
 }
 
 
-/// <summary>
-/// Stores a pip color to the INI database.
-/// </summary>
-/// <returns>bool; Was the pip color stored? A value of PIP_EMPTY is never stored.</returns>
 bool CCINIClass::Put_PipEnum(char const * section, char const * entry, PipEnum value)
 {
 	if (value != PIP_EMPTY) {
@@ -616,6 +529,7 @@ static struct
 {
 	char const * Name;
 	PipScaleType Index;
+// The order must match PipScaleType.
 } _pipscales[5] = {
 	{ "Ammo", PIPSCALE_AMMO },
 	{ "Tiberium", PIPSCALE_TIBERIUM },
@@ -625,13 +539,6 @@ static struct
 };
 
 
-/// <summary>
-/// Fetches a pip scale from the INI database.
-/// The pip scale decides which quantity the pips drawn under a selected object are
-/// counting -- ammo, tiberium, passengers, power or charge.
-/// </summary>
-/// <returns>Returns with the pip scale that matches the name recorded, or PIPSCALE_NONE if
-/// the name is not recognized. An absent entry yields the default.</returns>
 PipScaleType CCINIClass::Get_PipScaleType(char const * section, char const * entry, PipScaleType defvalue) const
 {
 	char buffer[32];
@@ -648,11 +555,6 @@ PipScaleType CCINIClass::Get_PipScaleType(char const * section, char const * ent
 }
 
 
-/// <summary>
-/// Stores a pip scale to the INI database.
-/// </summary>
-/// <returns>bool; Was the pip scale stored? A value of PIPSCALE_NONE is never
-/// stored.</returns>
 bool CCINIClass::Put_PipScaleType(char const * section, char const * entry, PipScaleType value)
 {
 	if (value != PIPSCALE_NONE) {
@@ -662,13 +564,6 @@ bool CCINIClass::Put_PipScaleType(char const * section, char const * entry, PipS
 }
 
 
-/// <summary>
-/// Fetches an object category from the INI database.
-/// The category is what the AI production logic uses to tell a soldier from a transport or
-/// a power plant.
-/// </summary>
-/// <returns>Returns with the category that matches the name recorded, or CATEGORY_NONE if
-/// the name is not recognized.</returns>
 CategoryType CCINIClass::Get_CategoryType(char const * section, char const * entry, CategoryType defvalue) const
 {
 	char buffer[32];
@@ -678,11 +573,6 @@ CategoryType CCINIClass::Get_CategoryType(char const * section, char const * ent
 }
 
 
-/// <summary>
-/// Stores an object category to the INI database.
-/// </summary>
-/// <returns>bool; Was the category stored? A value of CATEGORY_SOLDIER is never
-/// stored.</returns>
 bool CCINIClass::Put_CategoryType(char const * section, char const * entry, CategoryType value)
 {
 	if (value != CATEGORY_SOLDIER) {
@@ -692,12 +582,6 @@ bool CCINIClass::Put_CategoryType(char const * section, char const * entry, Cate
 }
 
 
-/// <summary>
-/// Fetches a target value from the INI database.
-/// The target is expressed as a hexadecimal number.
-/// </summary>
-/// <returns>Returns with the target found, or the default target if the entry is
-/// absent.</returns>
 TargetStruct CCINIClass::Get_xTarget(char const * section, char const * entry, TargetStruct defvalue) const
 {
 	TargetStruct t;
@@ -706,24 +590,12 @@ TargetStruct CCINIClass::Get_xTarget(char const * section, char const * entry, T
 }
 
 
-/// <summary>
-/// Stores a target value to the INI database.
-/// The target is recorded as a hexadecimal number.
-/// </summary>
-/// <returns>bool; Was the target stored?</returns>
 bool CCINIClass::Put_xTarget(char const * section, char const * entry, TargetStruct value)
 {
 	return(Put_Hex(section, entry, value.Value));
 }
 
 
-/// <summary>
-/// Fetches a color scheme from the INI database.
-/// The scheme is recorded by name and matched against the loaded color schemes. Only a
-/// scheme that carries more than one intensity level can be selected this way.
-/// </summary>
-/// <returns>Returns with the index of the matching color scheme, or the default index if no
-/// scheme answers to the name.</returns>
 int CCINIClass::Get_Scheme_Index(char const * section, char const * entry, int defvalue) const
 {
 	char buffer[32];
@@ -738,24 +610,12 @@ int CCINIClass::Get_Scheme_Index(char const * section, char const * entry, int d
 }
 
 
-/// <summary>
-/// Stores a color scheme to the INI database.
-/// The scheme is recorded by name rather than by index, so the entry survives the scheme
-/// list being reordered.
-/// </summary>
-/// <returns>bool; Was the color scheme stored?</returns>
 bool CCINIClass::Put_Scheme_Index(char const * section, char const * entry, int value)
 {
 	return(Put_String(section, entry, ColorSchemes[value]->Name));
 }
 
 
-/// <summary>
-/// Fetches an RGB color from the INI database.
-/// The color is expressed as a "red,green,blue" triplet.
-/// </summary>
-/// <returns>Returns with the color found. If the entry is absent, or does not hold three
-/// numbers, the default color is returned.</returns>
 RGBClass CCINIClass::Get_RGBClass(char const * section, char const * entry, RGBClass const & defvalue) const
 {
 	int values[3];
@@ -767,11 +627,6 @@ RGBClass CCINIClass::Get_RGBClass(char const * section, char const * entry, RGBC
 }
 
 
-/// <summary>
-/// Stores an RGB color to the INI database.
-/// The color is recorded as a "red,green,blue" triplet.
-/// </summary>
-/// <returns>bool; Was the color stored?</returns>
 bool CCINIClass::Put_RGBClass(char const * section, char const * entry, RGBClass const & value)
 {
 	char buffer[64];
@@ -781,12 +636,6 @@ bool CCINIClass::Put_RGBClass(char const * section, char const * entry, RGBClass
 }
 
 
-/// <summary>
-/// Fetches an HSV color from the INI database.
-/// The color is expressed as a "hue,saturation,value" triplet.
-/// </summary>
-/// <returns>Returns with the color found. If the entry is absent, or does not hold three
-/// numbers, the default color is returned.</returns>
 HSVClass CCINIClass::Get_HSVClass(char const * section, char const * entry, HSVClass const & defvalue) const
 {
 	int values[3];
@@ -798,11 +647,6 @@ HSVClass CCINIClass::Get_HSVClass(char const * section, char const * entry, HSVC
 }
 
 
-/// <summary>
-/// Stores an HSV color to the INI database.
-/// The color is recorded as a "hue,saturation,value" triplet.
-/// </summary>
-/// <returns>bool; Was the color stored?</returns>
 bool CCINIClass::Put_HSVClass(char const * section, char const * entry, HSVClass const & value)
 {
 	char buffer[64];
@@ -816,6 +660,7 @@ static struct
 {
 	char const * Name;
 	BSizeType Type;
+// The order must match BSizeType.
 } _foundations[] = {
 	{ "1x1", BSIZE_11 },
 	{ "2x1", BSIZE_21 },
@@ -842,13 +687,6 @@ static struct
 };
 
 
-/// <summary>
-/// Fetches a building foundation size from the INI database.
-/// The size is recorded by its dimension name, such as "2x3". Building types use this to
-/// know how much of the map they will occupy.
-/// </summary>
-/// <returns>Returns with the foundation size that matches the name recorded, or the smallest
-/// foundation if the name is not recognized.</returns>
 BSizeType CCINIClass::Get_BSizeType(char const * section, char const * entry, BSizeType defvalue) const
 {
 	char buffer[32];
@@ -863,12 +701,6 @@ BSizeType CCINIClass::Get_BSizeType(char const * section, char const * entry, BS
 }
 
 
-/// <summary>
-/// Stores a building foundation size to the INI database.
-/// The size is recorded by its dimension name, such as "2x3".
-/// </summary>
-/// <returns>bool; Was the foundation size stored? A value of BSIZE_NONE is never
-/// stored.</returns>
 bool CCINIClass::Put_BSizeType(char const * section, char const * entry, BSizeType value)
 {
 	if (value != BSIZE_NONE) {
@@ -894,10 +726,6 @@ const char * _mzones[MZONE_COUNT] = {
 };
 
 
-/// <summary>
-/// Returns the category of the list that the entry names, or the default when the entry is
-/// absent or names no category.
-/// </summary>
 ProdCategoryType CCINIClass::Get_ProdCategoryType(char const * section, char const * entry, ProdCategoryType defvalue, ProductionCategoryList const & categories) const
 {
 	ProdCategoryType const category = categories.Find(Get_String(section, entry));
@@ -905,10 +733,6 @@ ProdCategoryType CCINIClass::Get_ProdCategoryType(char const * section, char con
 }
 
 
-/// <summary>
-/// Fetches an AttackController= value: Auto, Hover, Shuffle or Strafe, in any letter case.
-/// Returns defvalue when the entry is missing or has another value, and logs the latter.
-/// </summary>
 AttackControllerType CCINIClass::Get_AttackControllerType(char const * section, char const * entry, AttackControllerType defvalue) const
 {
 	static char const * const _names[ATTACKCTRL_COUNT] = {
@@ -932,10 +756,6 @@ AttackControllerType CCINIClass::Get_AttackControllerType(char const * section, 
 }
 
 
-/// <summary>
-/// Fetches a TargetZoneScan= value: Same, InRange or Any, in any letter case. Returns defvalue
-/// when the entry is missing or has another value.
-/// </summary>
 TargetZoneScanType CCINIClass::Get_TargetZoneScanType(char const * section, char const * entry, TargetZoneScanType defvalue) const
 {
 	static char const * const _names[TZST_COUNT] = {
@@ -955,13 +775,6 @@ TargetZoneScanType CCINIClass::Get_TargetZoneScanType(char const * section, char
 }
 
 
-/// <summary>
-/// Fetches a movement zone identifier from the INI database.
-/// This is the movement class that the pathfinding and zone logic use to decide what
-/// terrain an object may travel over.
-/// </summary>
-/// <returns>Returns with the movement zone that matches the name recorded, or MZONE_NONE if
-/// the name is not recognized.</returns>
 MZoneType CCINIClass::Get_MZoneType(char const * section, char const * entry, MZoneType defvalue) const
 {
 	char buffer[32];
@@ -976,11 +789,6 @@ MZoneType CCINIClass::Get_MZoneType(char const * section, char const * entry, MZ
 }
 
 
-/// <summary>
-/// Stores a movement zone identifier to the INI database.
-/// </summary>
-/// <returns>bool; Was the movement zone stored? A value of MZONE_NONE is never
-/// stored.</returns>
 bool CCINIClass::Put_MZoneType(char const * section, char const * entry, MZoneType value)
 {
 	if (value != MZONE_NONE) {
@@ -990,11 +798,6 @@ bool CCINIClass::Put_MZoneType(char const * section, char const * entry, MZoneTy
 }
 
 
-/// <summary>
-/// Fetches a trigger action identifier from the INI database.
-/// </summary>
-/// <returns>Returns with the action that matches the name recorded, or ACTION_NONE if the
-/// name is not recognized.</returns>
 ActionType CCINIClass::Get_ActionType(char const * section, char const * entry, ActionType defvalue) const
 {
 	char buffer[32];
@@ -1009,11 +812,6 @@ ActionType CCINIClass::Get_ActionType(char const * section, char const * entry, 
 }
 
 
-/// <summary>
-/// Fetches a super weapon identifier from the INI database.
-/// </summary>
-/// <returns>Returns with the super weapon that matches the name recorded, or SUPER_NONE if
-/// the name is not recognized.</returns>
 SuperWeaponType CCINIClass::Get_SuperWeaponType(char const * section, char const * entry, SuperWeaponType defvalue) const
 {
 	char buffer[32];
@@ -1032,11 +830,6 @@ SuperWeaponType CCINIClass::Get_SuperWeaponType(char const * section, char const
 }
 
 
-/// <summary>
-/// Fetches a speech identifier from the INI database.
-/// </summary>
-/// <returns>Returns with the speech identifier that matches the name recorded, or VOX_NONE
-/// if the name is not recognized.</returns>
 VoxType CCINIClass::Get_VoxType(char const * section, char const * entry, VoxType defvalue) const
 {
 	char buffer[32];
@@ -1051,12 +844,6 @@ VoxType CCINIClass::Get_VoxType(char const * section, char const * entry, VoxTyp
 }
 
 
-/// <summary>
-/// Fetches an object category identifier from the INI database.
-/// This routine is used where a rules entry names the kind of object it refers to, rather
-/// than an individual object type.
-/// </summary>
-/// <returns>Returns with the object category that matches the name recorded.</returns>
 RTTIType CCINIClass::Get_RTTIType(char const * section, char const * entry, RTTIType defvalue) const
 {
 	char buffer[32];
@@ -1066,10 +853,6 @@ RTTIType CCINIClass::Get_RTTIType(char const * section, char const * entry, RTTI
 }
 
 
-/// <summary>
-/// Stores an object category identifier to the INI database.
-/// </summary>
-/// <returns>bool; Was the object category stored?</returns>
 bool CCINIClass::Put_RTTIType(char const * section, char const * entry, RTTIType value)
 {
 	return(Put_String(section, entry, Name_From_RTTI(value)));
@@ -1251,11 +1034,6 @@ bool CCINIClass::Put_VocType(char const * section, char const * entry, VocType v
 }
 
 
-/// <summary>
-/// Fetches a land type from the INI database.
-/// </summary>
-/// <returns>Returns with the land type named by the entry. If the entry could not be found,
-/// then the default value is returned.</returns>
 LandType CCINIClass::Get_LandType(char const * section, char const * entry, LandType defvalue) const
 {
 	char buffer[128];
@@ -1267,10 +1045,6 @@ LandType CCINIClass::Get_LandType(char const * section, char const * entry, Land
 }
 
 
-/// <summary>
-/// Stores a land type to the INI database.
-/// </summary>
-/// <returns>bool; Was the land type stored?</returns>
 bool CCINIClass::Put_LandType(char const * section, char const * entry, LandType value)
 {
 	return(Put_String(section, entry, Name_From_Land(value)));
@@ -1306,6 +1080,7 @@ HousesType CCINIClass::Get_HousesType(char const * section, char const * entry, 
 		if (spawn_waypoint != -1) {
 			return(Spawn_House_Type(spawn_waypoint));
 		}
+		// Unknown names add a new country.
 		HousesType house = HouseTypeClass::From_Name(buffer);
 		if (house == HOUSE_NONE) {
 			HouseTypeClass * type = new HouseTypeClass(buffer);
@@ -1349,14 +1124,6 @@ bool CCINIClass::Put_HousesType(char const * section, char const * entry, Houses
 }
 
 
-/// <summary>
-/// Fetches a side identifier from the INI database.
-/// This routine is used while the rules are being read, where a side may well be named
-/// before it has been declared.
-/// </summary>
-/// <returns>Returns with the side identifier that matches the name recorded. If the entry
-/// could not be found, then the default value is returned.</returns>
-/// <remarks>A name that no [Sides] entry declared is logged and leaves the default standing.</remarks>
 SideType CCINIClass::Get_Side(char const * section, char const * entry, SideType defvalue) const
 {
 	char buffer[128];
@@ -1373,11 +1140,6 @@ SideType CCINIClass::Get_Side(char const * section, char const * entry, SideType
 }
 
 
-/// <summary>
-/// Stores a side identifier to the INI database.
-/// The side is recorded by name. A side identifier of SIDE_NONE is recorded as no side at all.
-/// </summary>
-/// <returns>bool; Was the side identifier stored?</returns>
 bool CCINIClass::Put_Side(char const * section, char const * entry, SideType value)
 {
 	char const * name = "<none>";
@@ -1448,13 +1210,6 @@ bool CCINIClass::Put_VQType(char const * section, char const * entry, VQType val
 }
 
 
-/// <summary>
-/// Fetches a theater from the INI database by the name the rules declared it under.
-/// A name no theater answers to is reported and treated as absent, because the result
-/// goes on to name the archives the whole load is read from.
-/// </summary>
-/// <returns>Returns with the theater found, or the default when the entry is missing or
-/// names no declared theater.</returns>
 TheaterType CCINIClass::Get_TheaterType(char const * section, char const * entry, TheaterType defvalue) const
 {
 	char buffer[128];
@@ -1758,11 +1513,6 @@ bool CCINIClass::Put_Buildings(char const * section, char const * entry, int val
 }
 
 
-/// <summary>
-/// Stores a sound effect list to the INI database.
-/// The sounds are recorded as a comma separated list of sound effect names.
-/// </summary>
-/// <returns>bool; Was the sound effect list stored?</returns>
 bool CCINIClass::Put_VocType_List(char const * section, char const * entry, TypeList<int> const value)
 {
 	char buffer[128] = "";
@@ -1776,12 +1526,6 @@ bool CCINIClass::Put_VocType_List(char const * section, char const * entry, Type
 }
 
 
-/// <summary>
-/// Fetches a list of numbers from the INI database.
-/// The numbers are expressed in the database as a comma separated list.
-/// </summary>
-/// <returns>Returns with the list of numbers specified. If the entry could not be found,
-/// then the default value is returned.</returns>
 TypeList<int> CCINIClass::Get_IntList(const char * section, const char * entry, TypeList<int> defvalue) const
 {
 	std::string value = Get_String(section, entry);
@@ -1799,11 +1543,6 @@ TypeList<int> CCINIClass::Get_IntList(const char * section, const char * entry, 
 }
 
 
-/// <summary>
-/// Stores a list of numbers to the INI database.
-/// The numbers are recorded as a comma separated list.
-/// </summary>
-/// <returns>bool; Was the number list stored?</returns>
 bool CCINIClass::Put_IntList(char const * section, char const * entry, TypeList<int> const & value)
 {
 	char buffer[MAX_LINE_LENGTH] = "";
@@ -1820,13 +1559,6 @@ bool CCINIClass::Put_IntList(char const * section, char const * entry, TypeList<
 }
 
 
-/// <summary>
-/// Fetches a target list from the INI database.
-/// This routine will read a comma separated list of infantry and unit names, recording
-/// each one as an encoded target. Any name that matches neither is ignored.
-/// </summary>
-/// <returns>Returns with the list of encoded targets specified. If the entry could not be
-/// found, then the default value is returned.</returns>
 TypeList<int> CCINIClass::Get_Target_List(const char * section, const char * entry, TypeList<int> defvalue) const
 {
 	std::string value = Get_String(section, entry);
@@ -1856,11 +1588,6 @@ TypeList<int> CCINIClass::Get_Target_List(const char * section, const char * ent
 }
 
 
-/// <summary>
-/// Stores a target list to the INI database.
-/// The targets are recorded as a comma separated list of the object types they refer to.
-/// </summary>
-/// <returns>bool; Was the target list stored?</returns>
 bool CCINIClass::Put_Target_List(const char * section, const char * entry, TypeList<int> const & value)
 {
 	char buffer[MAX_LINE_LENGTH] = "";
@@ -1878,37 +1605,18 @@ bool CCINIClass::Put_Target_List(const char * section, const char * entry, TypeL
 }
 
 
-/// <summary>
-/// Fetches a three dimensional vector from the INI database.
-/// The vector is expressed in the database as comma separated X, Y, and Z values.
-/// </summary>
-/// <returns>Returns with the vector specified. If the entry could not be found, or does not
-/// hold three numbers, then the default value is returned.</returns>
 TPoint3D<float> CCINIClass::Get_Vector(char const * section, char const * entry, TPoint3D<float> const & defvalue) const
 {
 	return(Get_Point(section, entry, defvalue));
 }
 
 
-/// <summary>
-/// Fetches a three dimensional offset from the INI database.
-/// The offset is expressed in the database as comma separated X, Y, and Z values.
-/// </summary>
-/// <returns>Returns with the offset specified. If the entry could not be found, or does not
-/// hold three numbers, then the default value is returned.</returns>
 TPoint3D<int> CCINIClass::Get_Offset(char const * section, char const * entry, TPoint3D<int> const & defvalue) const
 {
 	return(Get_Point(section, entry, defvalue));
 }
 
 
-/// <summary>
-/// Fetches a techno type list from the INI database.
-/// This routine will read a comma separated list of object names. Any name that does not
-/// match a known techno type is ignored.
-/// </summary>
-/// <returns>Returns with the list of techno types specified. If the entry could not be
-/// found, then the default value is returned.</returns>
 TypeList<TechnoTypeClass *> CCINIClass::Get_TechnoType_List(const char * section, const char * entry, TypeList<TechnoTypeClass *> defvalue) const
 {
 	std::string value = Get_String(section, entry);
@@ -1931,11 +1639,6 @@ TypeList<TechnoTypeClass *> CCINIClass::Get_TechnoType_List(const char * section
 }
 
 
-/// <summary>
-/// Stores a techno type list to the INI database.
-/// The types are recorded as a comma separated list of object names.
-/// </summary>
-/// <returns>bool; Was the techno type list stored?</returns>
 bool CCINIClass::Put_TechnoType_List(char const * section, char const * entry, TypeList<TechnoTypeClass *> const & value)
 {
 	char buffer[MAX_LINE_LENGTH] = "";
@@ -1950,13 +1653,6 @@ bool CCINIClass::Put_TechnoType_List(char const * section, char const * entry, T
 }
 
 
-/// <summary>
-/// Fetches a house list from the INI database.
-/// This routine will read a comma separated list of house names; a name that is not a
-/// house is logged and skipped.
-/// </summary>
-/// <returns>Returns with the list of house identifiers specified. If the entry could not be
-/// found, then the default value is returned.</returns>
 TypeList<int> CCINIClass::Get_House_List(const char * section, const char * entry, TypeList<int> defvalue) const
 {
 	std::string value = Get_String(section, entry);
@@ -1979,11 +1675,6 @@ TypeList<int> CCINIClass::Get_House_List(const char * section, const char * entr
 }
 
 
-/// <summary>
-/// Stores a house list to the INI database.
-/// The houses are recorded as a comma separated list of house names.
-/// </summary>
-/// <returns>bool; Was the house list stored?</returns>
 bool CCINIClass::Put_House_List(char const * section, char const * entry, TypeList<HousesType> value)
 {
 	char buffer[128] = "";
@@ -1998,13 +1689,6 @@ bool CCINIClass::Put_House_List(char const * section, char const * entry, TypeLi
 }
 
 
-/// <summary>
-/// Fetches a list of colors from the INI database.
-/// This routine will read a series of parenthesized red, green, and blue triplets. Any
-/// triplet that is not complete is discarded.
-/// </summary>
-/// <returns>Returns with the list of colors specified. If the entry could not be found,
-/// then the default value is returned.</returns>
 TypeList<RGBClass> CCINIClass::Get_RGBClass_List(const char * section, const char * entry, TypeList<RGBClass> defvalue) const
 {
 	std::string value = Get_String(section, entry);
@@ -2126,13 +1810,6 @@ void CCINIClass::Invalidate_Message_Digest(void)
 }
 
 
-/// <summary>
-/// Fetches a target from the INI database.
-/// This routine will search the infantry, unit, aircraft, and building type lists for an
-/// object type bearing the name recorded in the database.
-/// </summary>
-/// <returns>Returns with a target for the object type found. If no type matches the name,
-/// then the default value is returned.</returns>
 TargetClass CCINIClass::Get_Target(char const * section, char const * entry, TargetClass const & defvalue) const
 {
 	char buffer[128];
@@ -2178,11 +1855,6 @@ TargetClass CCINIClass::Get_Target(char const * section, char const * entry, Tar
 }
 
 
-/// <summary>
-/// Reads a vehicle, infantry or aircraft type by name, searching the lists in that order.
-/// Nothing is created: a name in no list, "none" included, reads as null.
-/// </summary>
-/// <returns>The type, the default when the entry is absent, or null.</returns>
 TechnoTypeClass const * CCINIClass::Get_Foot_Type(char const * section, char const * entry, TechnoTypeClass const * defvalue) const
 {
 	char buffer[128];
@@ -2213,12 +1885,6 @@ TechnoTypeClass const * CCINIClass::Get_Foot_Type(char const * section, char con
 }
 
 
-/// <summary>
-/// Stores a target to the INI database.
-/// The target is recorded by the name of the object type it refers to. A target that does
-/// not resolve to an object type is recorded as having none.
-/// </summary>
-/// <returns>bool; Was the target stored?</returns>
 bool CCINIClass::Put_Target(char const * section, char const * entry, TargetClass const & value)
 {
 	TechnoTypeClass *ttype = value.As_TechnoType();
@@ -2229,11 +1895,6 @@ bool CCINIClass::Put_Target(char const * section, char const * entry, TargetClas
 }
 
 
-/// <summary>
-/// Fetches a speed type from the INI database.
-/// </summary>
-/// <returns>Returns with the speed type named by the entry. If the entry could not be
-/// found, then the default value is returned.</returns>
 SpeedType CCINIClass::Get_SpeedType(char const * section, char const * entry, SpeedType defvalue) const
 {
 	char buffer[128];
@@ -2245,25 +1906,12 @@ SpeedType CCINIClass::Get_SpeedType(char const * section, char const * entry, Sp
 }
 
 
-/// <summary>
-/// Stores a speed type to the INI database.
-/// </summary>
-/// <returns>bool; Was the speed type stored?</returns>
 bool CCINIClass::Put_SpeedType(char const * section, char const * entry, SpeedType value)
 {
 	return(Put_String(section, entry, Name_From_Speed(value)));
 }
 
 
-/// <summary>
-/// Fetches a building type list from the INI database.
-/// This routine will read a comma separated list of building names. The special group
-/// names, such as "POWER" and "BARRACKS", are recognized and stored as the matching group
-/// identifier rather than as an individual building type.
-/// </summary>
-/// <param name="ini">The INI database to fetch the entry from.</param>
-/// <returns>Returns with the list of building types specified. If the entry could not be
-/// found, then the default value is returned.</returns>
 TypeList<int> CCINIClass::Get_BuildingType_List(CCINIClass const & ini, char const * section, char const * entry, TypeList<int> defvalue)
 {
 	std::string value = ini.Get_String(section, entry);
@@ -2318,13 +1966,6 @@ TypeList<int> CCINIClass::Get_BuildingType_List(CCINIClass const & ini, char con
 }
 
 
-/// <summary>
-/// Fetches a veterancy ability set from the INI database.
-/// This routine will read a comma separated list of ability names, as used by the elite
-/// ability lists of the object types. Any name that is not recognized is ignored.
-/// </summary>
-/// <returns>Returns with the abilities specified. If the entry could not be found, then the
-/// default value is returned.</returns>
 AbilityFlagsType CCINIClass::Get_Abilities(char const * section, char const * entry, AbilityFlagsType const & defvalue) const
 {
 	std::string value = Get_String(section, entry);

@@ -1,19 +1,13 @@
 ---
 key: ComesNearWaypointDistance
-summary: Distance in leptons from a waypoint within which the Comes near waypoint trigger event is satisfied.
+summary: How close a unit has to get to a waypoint for the trigger event Comes near waypoint, in leptons.
+section: trigger-springing#distance-to-waypoints
 when_omitted:
   kind: value
   value: "1280"
   note: Five cells.
 ---
 
-`ComesNearWaypointDistance` sets how near the tagged object must come to the named waypoint for the [Comes near waypoint](/mapping/events/tevent-near-waypoint/) trigger event to be satisfied. An object at this distance or nearer satisfies it; one farther away does not. Raising the value satisfies the event from farther away, and lowering it requires the object to come closer.
+Don't enter cells here: `5` is only 5 leptons, not 5 cells.
 
-```ini title="rules.ini"
-[General]
-ComesNearWaypointDistance=2560  ; the event is satisfied within ten cells of the waypoint
-```
-
-Write the distance in [leptons](/glossary/#lepton), the engine's unit of distance. One cell is 256 leptons, so `512` reaches two cells. A value written as a cell count is read as that many leptons: `5` reaches five leptons, not five cells.
-
-With a value of `0`, only an object whose center coincides with the waypoint's center satisfies the event. Any value below `0` leaves the event unsatisfied for every object.
+The distance is measured to the middle of the cell with the waypoint. With `128`, the unit has to enter this cell. Don't go below `100`, because infantry doesn't stand in the middle of a cell and may never get close enough.

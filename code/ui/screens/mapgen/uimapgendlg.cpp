@@ -28,7 +28,6 @@
 
 namespace
 {
-
 int const UI_MAPGEN_BIOME_NAMES[BIOME_COUNT] = {
 	TXT_BIOME_TUNDRA, TXT_BIOME_TAIGA, TXT_BIOME_TEMPERATE, TXT_BIOME_DESERT, TXT_BIOME_MUTATED
 };
@@ -68,7 +67,7 @@ class UIMapGenEngineServiceClass : public UIMapGenServiceClass
 			UI_Sort_Map_Gen_Options(state.Times);
 			state.Time = UI_Map_Gen_Option_Value(state.Times, seed.Time);
 
-			// The sizes stay in the generator's order, smallest first.
+			// Don't sort these by name. They go from small to very large.
 			state.Sizes.clear();
 			for (int index = 0; index < MAPSIZE_COUNT; index++) {
 				state.Sizes.push_back(UIMapGenOption{Fetch_String(UI_MAPGEN_SIZE_NAMES[index]), index});
@@ -193,6 +192,7 @@ class UIMapGenEngineServiceClass : public UIMapGenServiceClass
 			return(WDT_Get_Territory(Session.WDTTerritory));
 		}
 
+		// If the territory allows only one value, the slider still goes from 0 to 100.
 		static void Bound(UIMapGenSlider & slider, int minimum, int maximum, bool allowed)
 		{
 			if (maximum <= minimum) {
@@ -255,6 +255,9 @@ UIMapGenServiceClass & UI_Map_Generator_Service(void)
 }
 
 
+/// <summary>
+/// The settings in RandomMapGen.SeedData keep the changes of the player, even after Cancel.
+/// </summary>
 UIMapGenChoiceType UI_Map_Generator_Dialog(void)
 {
 	UIMapGenPresenterClass presenter(UI_Map_Generator_Service());

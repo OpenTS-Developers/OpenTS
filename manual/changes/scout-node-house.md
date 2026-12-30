@@ -1,9 +1,9 @@
 ---
-title: Reconnect every scouting record to its house when loading
+title: Fix AI players mixing up what they have scouted after a saved game is loaded
 category: fix
 release: 0.1.0
 targets: []
 credit: [ZivDero, tomsons26]
 ---
 
-Every computer player scouting record is reconnected to the house it belongs to when a save is loaded. Loading previously reconnected the last record repeatedly and left the rest pointing at whatever occupied that memory in the saving session. A computer player resuming from a save could then read another house's scouting information as its own.
+After loading, each AI player now uses its own scouting information again. Before, only the last entry was restored correctly, so an AI could use what another player had found.

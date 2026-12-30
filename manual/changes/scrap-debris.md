@@ -1,5 +1,5 @@
 ---
-title: Honor the scrap debris option
+title: Allow clients and missions to turn on other explosion animations with ScrapMetal
 category: feature
 release: 0.2.0
 targets:
@@ -18,4 +18,6 @@ targets:
 credit: [ZivDero, Rampastring]
 ---
 
-`ScrapMetal=yes` in `[Settings]` of the client launch file, `SPAWN.INI`, makes a destroyed object play the animations its type lists in `ScrapExplosion=` instead of those in `Explosion=`. A type with no `ScrapExplosion=` list keeps its `Explosion=` animations, so a ruleset can convert part of its arsenal at a time. The setting applies to campaign missions as well as matches, and a campaign mission can set or override it with `ScrapMetal=` in its `[SpecialFlags]` section.
+With `ScrapMetal=yes` in `[Settings]` of [`spawn.ini`](/formats/spawn-ini/), destroyed vehicles, aircraft and buildings play the animations from their [`ScrapExplosion`](/keys/scrapexplosion/) instead of those from `Explosion`. Without a `ScrapExplosion`, they still use `Explosion`, so you can add the new lists step by step.
+
+In campaign missions, `spawn.ini` has no effect on this. Set [`ScrapMetal`](/keys/scrapmetal/) in `[SpecialFlags]` of the map instead.

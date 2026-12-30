@@ -39,6 +39,7 @@ void UINetLobbyPresenterClass::Execute(UIIntent const & intent)
 	} else if (intent.Name == "say") {
 		State.Say = intent.Text;
 
+		// Enter was pressed.
 		if (intent.Value != 0) {
 			if (State.Say.size() > 2) {
 				Service.Say(State.Say.c_str());
@@ -131,6 +132,7 @@ void UINetLobbyPresenterClass::Toggle(UINetSwitch which, bool on)
 		case UI_NET_BASES:
 			State.Bases = on;
 
+			// Without bases, the players start without an MCV and would lose a short game at once.
 			if (!on) {
 				State.ShortGame = false;
 			}
@@ -208,6 +210,7 @@ void UINetLobbyPresenterClass::Refresh(void)
 {
 	Service.Read(State);
 
+	// The lobby has changed to another screen, or the network code has ended it.
 	if (!Result.has_value() && (State.Kind != Opened || State.Answered)) {
 		Result = UI_RESULT_ACCEPTED;
 	}
@@ -226,7 +229,6 @@ void UINetLobbyPresenterClass::Mark_Picked(void)
 
 namespace
 {
-
 class UINetLobbyViewClass : public UIRmlViewClass
 {
 	public:

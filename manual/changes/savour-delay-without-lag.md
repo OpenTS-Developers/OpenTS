@@ -1,5 +1,5 @@
 ---
-title: End a network game after the same delay whatever the connection
+title: Fix network games ending later with a slow connection
 category: fix
 release: 0.3.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - ZivDero
 ---
 
-In a multiplayer game other than skirmish, the delay between a house being flagged to win, lose or blow up and that result taking effect was at least the number of frames the machines ran ahead of each other, so a game over a slow connection ended later. The delay is now `SavourDelay`, extended to end on a frame number divisible by ten, whatever the connection.
+With a slow connection, it could take longer than [`SavourDelay`](/keys/savourdelay/) until a multiplayer game ended after somebody had won or lost, or until the units and buildings of a defeated player were destroyed. Now it takes the same time with every connection. This was never a problem in skirmish.

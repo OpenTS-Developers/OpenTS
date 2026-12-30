@@ -1,12 +1,12 @@
 ---
 key: TrainCrate
-summary: Whether a destroyed train vehicle drops a crate in this scenario.
-see_also: ["system:crates"]
+summary: Allows trains with CarriesCrate to drop their crates on this map.
+section: crates#crates-from-vehicles
 when_omitted:
   kind: value
   value: "no"
 ---
 
-With the switch on, a destroyed [`CarriesCrate=yes`](/keys/carriescrate/) vehicle whose type sets [`IsTrain=yes`](/keys/istrain/) drops a crate on a free cell near where it died. Other `CarriesCrate=yes` vehicles follow [`TruckCrate`](/keys/truckcrate/) instead.
+The trigger action [Toggle Train Cargo](/mapping/actions/taction-toggle-train-cargo/) turns it on during the game, or off if it is already on.
 
-Unlike `TruckCrate`, this setting can change during a mission. Each time the [Toggle Train Cargo](/mapping/actions/taction-toggle-train-cargo/) trigger action runs, it turns the setting to the opposite state.
+For all other vehicles, set [`TruckCrate`](/keys/truckcrate/).

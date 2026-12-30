@@ -25,21 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 2                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   RAMFileClass::Close -- This will 'close' the ram file.                                    *
- *   RAMFileClass::Create -- Effectively clears the buffer of data.                            *
- *   RAMFileClass::Delete -- Effectively clears the buffer of data.                            *
- *   RAMFileClass::Is_Available -- Determines if the "file" is available.                      *
- *   RAMFileClass::Is_Open -- Is the file open?                                                *
- *   RAMFileClass::Open -- Opens a RAM based file for read or write.                           *
- *   RAMFileClass::Open -- Opens the RAM based file.                                           *
- *   RAMFileClass::RAMFileClass -- Construct a RAM buffer based "file" object.                 *
- *   RAMFileClass::Read -- Read data from the file.                                            *
- *   RAMFileClass::Seek -- Controls the ram file virtual read position.                        *
- *   RAMFileClass::Size -- Returns with the size of the ram file.                              *
- *   RAMFileClass::Write -- Copies data to the ram file.                                       *
- *   RAMFileClass::~RAMFileClass -- Destructor for the RAM file class.                         *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -54,10 +39,6 @@
 #include <functional>
 
 
-/// <summary>
-/// Constructs an empty growable file, which owns its bytes. A Write past its end extends it,
-/// and a Seek stops at its end.
-/// </summary>
 RAMFileClass::RAMFileClass(void) :
 	Buffer(NULL),
 	MaxLength(0),
@@ -458,8 +439,8 @@ int RAMFileClass::Write(void const * buffer, int size)
 	}
 
 	if (IsGrowable && size > MaxLength - Offset) {
-		// A source inside this file's bytes moves with them when they grow.
 		char const * source = static_cast<char const *>(buffer);
+		// The data can be in our buffer, which Grow can move.
 		std::ptrdiff_t inside = -1;
 		if (Buffer != NULL && std::less_equal<>()(Buffer, source) && std::less<>()(source, Buffer + MaxLength)) {
 			inside = source - Buffer;
@@ -518,7 +499,6 @@ std::span<std::uint8_t const> RAMFileClass::Contents(void) const
 }
 
 
-// Leaves the storage as it was when it cannot be extended, so the Write that asked comes up short.
 void RAMFileClass::Grow(int length)
 {
 	try {
@@ -532,6 +512,7 @@ void RAMFileClass::Grow(int length)
 		}
 		Storage.resize(std::size_t(length));
 	} catch (std::exception const &) {
+		// There isn't enough memory. The buffer is unchanged, so Write writes less.
 		return;
 	}
 	Buffer = Storage.data();

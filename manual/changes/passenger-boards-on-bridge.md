@@ -1,5 +1,5 @@
 ---
-title: Stop passengers that boarded on a bridge dying after they unload
+title: Fix passengers dying after they entered a transport on a bridge
 category: fix
 release: 0.2.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - ZivDero
 ---
 
-A passenger that boarded a transport standing on a bridge used to be destroyed after it was unloaded, the first time it walked or drove into another cell. Passengers that boarded on a bridge now unload like any other.
+If a passenger entered a transport that was standing on a bridge, the passenger was destroyed the first time it moved to another cell after getting out. Now it can move like any other.

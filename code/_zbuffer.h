@@ -16,12 +16,13 @@ class ZBuffer;
 extern ZBuffer *DepthBuffer;
 
 struct ZGradStruct {
-	int BaseIncrement;     /// Z delta per pixel (horizontal step across a scanline)
-	int LineIncrement;     /// Z delta per scanline (vertical step between rows)
-	int StepDenominator;   /// Fractional step denominator for fine-grained vertical interpolation
-	int StepNumerator;     /// Fractional step numerator controlling wrap frequency
-	int WrapIncrement;     /// Z delta applied each time the fractional counter wraps
-	bool IsTopDown;        /// True if Z increases linearly top-to-bottom; false if using fractional stepping (bottom-up)
+	int BaseIncrement;	// Unused.
+	int LineIncrement;	// Only used to round the depth.
+	// The depth changes by WrapIncrement every StepNumerator / StepDenominator rows.
+	int StepDenominator;
+	int StepNumerator;
+	int WrapIncrement;
+	bool IsTopDown;        // False for upright objects, whose depth is taken at the bottom row.
 };
 
 extern ZGradStruct ZGradients[ZGRAD_COUNT];

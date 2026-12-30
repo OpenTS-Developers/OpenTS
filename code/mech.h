@@ -49,11 +49,6 @@ class MechLocomotionClass : public LocomotionClass
 		*/
 
 	private:
-		/*
-		 * This is the coordinate that the mech has been ordered to walk to. It may lie any
-		 * distance away -- the HeadToCoord below is the next step along the way to it. When
-		 * this is COORD_NONE, the mech has nowhere it must be.
-		 */
 		Coord DestinationCoord;
 
 		/*
@@ -65,10 +60,6 @@ class MechLocomotionClass : public LocomotionClass
 		*/
 		Coord HeadToCoord;
 
-		/*
-		 * If the mech has somewhere to walk to, then this flag will be true. It is cleared
-		 * once both the destination and the immediate head to coordinate have been given up.
-		 */
 		bool IsMoving;
 
 		/*---------------------------------------------------------------------

@@ -1,6 +1,6 @@
 ---
 key: IonStorms
-summary: Parsed flag that gates nothing.
+summary: Does nothing. Use a trigger or a team to start an ion storm.
 no_effect: true
 see_also: ["system:ion-storms"]
 when_omitted:
@@ -9,4 +9,4 @@ when_omitted:
   note: A scenario that omits the key uses this built-in default.
 ---
 
-Nothing in the game reads this flag. Setting it does not start storms on their own, and clearing it does not stop [scripted storms](/systems/ion-storms/#starting-a-storm).
+The trigger action is [Ion Storm start...](/mapping/actions/taction-ion-storm-start/), and the team mission is [Ion storm start in...](/mapping/missions/tmission-ion-storm-start/).

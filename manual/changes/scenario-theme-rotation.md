@@ -1,5 +1,5 @@
 ---
-title: Resume music rotation after scenario themes
+title: Fix the music stopping after the track that a map sets with Theme
 category: fix
 release: 0.1.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero, AlexB, Rampastring]
 ---
 
-A scenario with no action movie now queues its configured `Theme` instead of starting it outside the music queue. After that track finishes, the music system selects another allowed track rather than ending the music rotation.
+When the track from [`Theme`](/keys/theme/) is over in a mission or match without an `Action` movie, the [playlist](/systems/music/#playlist) now goes on. Before, there was no more music.

@@ -1,6 +1,6 @@
 ---
 key: DropPodPuff
-summary: Parsed animation reference that drop-pod logic never uses.
+summary: Does nothing. The smoke trail of a drop pod always uses the animation SMOKEY.
 no_effect: true
 see_also: [DropPod, DropPodWeapon, "system:drop-pods"]
 when_omitted:
@@ -8,4 +8,4 @@ when_omitted:
   value: none
 ---
 
-No game effect creates this animation. A falling pod's smoke trail is the fixed `SMOKEY` animation, which appears only while [`DropPodWeapon`](/keys/droppodweapon/) is set. The landing animation comes from [`DropPod`](/keys/droppod-global-rules/).
+You can change the animations in the air and on the ground, with [`AtmosphereEntry`](/keys/atmosphereentry/) and [`DropPod`](/keys/droppod-global-rules/).

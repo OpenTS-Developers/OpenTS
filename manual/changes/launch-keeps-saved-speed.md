@@ -1,5 +1,5 @@
 ---
-title: Leave the speed in SUN.INI alone during a game started from SPAWN.INI
+title: Fix games started with spawn.ini overwriting the player's game speed setting
 category: fix
 release: 0.3.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - ZivDero
 ---
 
-A game started from `SPAWN.INI` used to write its launch speed to `sun.ini` whenever the settings were saved during that game, such as when the player confirmed the game controls dialog. The speed in `sun.ini` now stays as it was during such a game, unless the player picks another speed during a campaign mission or skirmish.
+If the settings were saved during a game that was started with [`spawn.ini`](/formats/spawn-ini/), such as when the player confirmed Game Controls, the speed from this file was written to `sun.ini`. Now the [`GameSpeed`](/keys/gamespeed/) in `sun.ini` only changes if the player chooses another speed during a mission or skirmish.

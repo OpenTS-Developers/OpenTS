@@ -1,5 +1,5 @@
 ---
 key: WaterBound
-summary: Makes a BuildingType or TerrainType stand on ground that floating objects can cross, in place of land.
+summary: Makes a building stand on water instead of land. Has nearly no effect on terrain objects.
 see_also: [Buildable]
 ---

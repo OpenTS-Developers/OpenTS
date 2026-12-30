@@ -303,20 +303,74 @@
     - PrintCRC
   summary: Named the frame at which a recording playback wrote an out-of-sync report and quit. Removed with the playback.
 - type: key
+  id: DemandLoad
+  route: /keys/demandload/
+  search_aliases:
+    - DemandLoad
+  summary: Allowed the SHP of an animation, building or overlay to be a loose file or in any archive. Removed because this now works for all artwork.
+  replacement:
+    type: format
+    id: mix
+- type: key
+  id: DemandLoadBuildup
+  route: /keys/demandloadbuildup/
+  search_aliases:
+    - DemandLoadBuildup
+  summary: Allowed the SHP of a buildup to be a loose file or in any archive. Removed because this now works for all artwork.
+  replacement:
+    type: format
+    id: mix
+- type: key
   id: FreeAfterPlaying
   route: /keys/freeafterplaying/
   search_aliases:
     - FreeAfterPlaying
-  summary: Released a demand-loaded animation's artwork each time an animation of the type was removed. Removed when demand-loaded art began to load when each scenario starts and to stay loaded until the next one.
+  summary: Removed the SHP of an animation with DemandLoad=yes from memory after it was used. Artwork now stays in memory.
 - type: key
   id: FreeBuildup
   route: /keys/freebuildup/
   search_aliases:
     - FreeBuildup
-  summary: Released a structure's demand-loaded construction artwork after each use. Removed when demand-loaded art began to load when each scenario starts and to stay loaded until the next one.
+  summary: Removed the buildup of a building with DemandLoadBuildup=yes from memory after it was used. Artwork now stays in memory.
 - type: key
   id: TiberiumTransmogrify
   route: /keys/tiberiumtransmogrify/
   search_aliases:
     - TiberiumTransmogrify
   summary: Stored a number from the General section of rules.ini that nothing used. Removed.
+- type: key
+  id: MMSuffix
+  route: /keys/mmsuffix/
+  search_aliases:
+    - MMSuffix
+  summary: Set the file extension of the marble madness tiles of a theater. Renamed to MM.
+  replacement:
+    type: key
+    id: MM
+- type: key
+  id: ImageLetter
+  route: /keys/imageletter/
+  search_aliases:
+    - ImageLetter
+  summary: Set the second letter in the names of artwork that differs between theaters. Renamed to Char.
+  replacement:
+    type: key
+    id: Char
+- type: key
+  id: LowRadarBrightness
+  route: /keys/lowradarbrightness/
+  search_aliases:
+    - LowRadarBrightness
+  summary: Set how bright the ground is on the radar. Renamed to BrightnessStart.
+  replacement:
+    type: key
+    id: BrightnessStart
+- type: key
+  id: HighRadarBrightness
+  route: /keys/highradarbrightness/
+  search_aliases:
+    - HighRadarBrightness
+  summary: Set how much brighter or darker high ground is on the radar. Renamed to BrightnessEnd.
+  replacement:
+    type: key
+    id: BrightnessEnd

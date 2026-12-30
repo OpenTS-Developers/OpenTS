@@ -1,5 +1,5 @@
 ---
-title: Keep the player's control groups apart from scenario groups
+title: Fix control groups interfering with triggers and teams
 category: fix
 release: 0.3.0
 targets:
@@ -17,6 +17,6 @@ credit:
 - ZivDero
 ---
 
-A control group the player assigned set the same group number that teams recruit by and that Wakeup group matches, on the player's machine only. A unit in a control group was skipped by a group `-1` team of the player's house, Wakeup group woke the player's control group of its number, and in a multiplayer game a team or trigger that depended on it could put the match out of sync.
+When a player assigned a [control group](/systems/band-selection/#control-groups), its units also got this number as the [group](/systems/ai-team-production/#groups) that teams and triggers use, but only on this player's computer. A team of the player's house with the group `-1` then didn't recruit them, and [Wakeup group](/mapping/actions/taction-wakeup-group/) woke up the control group with its number. In multiplayer, a team or trigger that depended on this could put the match out of sync.
 
-Control groups are now kept apart. Assigning a control group with the hotkeys no longer changes the group, so a team can recruit a unit in a control group, and Wakeup group no longer wakes control groups. A placed object's group, Set Group ID and joining a team set the group only: they no longer put the object in the control group of the same number, and joining a team no longer takes a unit out of its control group.
+Now the two are separate. Teams can recruit units from a control group, and these units stay in the control group. The group from the map file, from [Set Group ID](/mapping/actions/taction-set-group-id/) or from a team no longer puts a unit into the control group with the same number.

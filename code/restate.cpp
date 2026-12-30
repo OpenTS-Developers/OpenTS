@@ -30,7 +30,7 @@
 #include <cstring>
 
 
-// The scenario's briefing, or its entry in the mission INI when it has none.
+// Maps without a briefing have it in MISSION.INI, or MISSION1.INI for Firestorm.
 static void Briefing_Text(ScenarioClass * scen, char * text, int size)
 {
 	text[0] = '\0';

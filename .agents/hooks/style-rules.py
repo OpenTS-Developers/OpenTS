@@ -3,10 +3,11 @@
 
 Claude Code and Codex call this script with a hook payload on stdin.  A
 Markdown edit gets the ``## Writing prose`` section of the root ``AGENTS.md``
-as context.  A C or C++ edit under ``code/`` gets the ``## Comments``
-section of ``code/AGENTS.md`` whenever it touches comments, and a small set
-of mechanical comment checks reports violations alongside it.  Nothing the
-script emits blocks a tool call or a turn.
+as context, except under ``docs/legacy/``; a manual page or change record gets
+a pointer to ``manual/STYLE.md`` instead.  A C or C++ edit under ``code/``
+gets the ``## Comments`` section of ``code/AGENTS.md`` whenever it touches
+comments, and a small set of mechanical comment checks reports violations
+alongside it.  Nothing the script emits blocks a tool call or a turn.
 
 Edits are checked from their own payloads, so only newly added text is
 checked.  Shell commands and scripts are not scanned as they run.  A
@@ -42,6 +43,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PROSE_RULES = (Path("AGENTS.md"), "Writing prose")
 COMMENT_RULES = (Path("code/AGENTS.md"), "Comments")
+
+# Uncommitted notes and drafts, which can follow a writing brief of their own.
+LOCAL_NOTES = Path("docs/legacy")
+
+# Published manual text, which follows manual/STYLE.md instead of PROSE_RULES.
+MANUAL_PAGES = (
+    Path("manual/content"),
+    Path("manual/changes"),
+    Path("manual/site/src/content"),
+)
 
 MARKDOWN_SUFFIXES = {".md", ".mdx"}
 SOURCE_SUFFIXES = {".h", ".hpp", ".hh", ".inl", ".c", ".cpp", ".cc"}
@@ -150,19 +161,24 @@ def _rule_context(root: Path, rule: tuple[Path, str]) -> str:
 
 
 def prose_context(root: Path, paths: list[Path]) -> str:
-    context = (
-        "This edit changes Markdown. Apply the repository's writing rules; the "
-        "examples show direction, not text to copy.\n\n"
-        + _rule_context(root, PROSE_RULES)
-    )
-    manual = (root / "manual").resolve()
-    if any(_inside(path, manual) for path in paths):
-        context += (
-            "\n\nFor files under `manual/`, also follow `manual/AGENTS.md` and the "
-            "relevant manual authoring or style guide. Do not apply a root-guide "
-            "shortcut to a published manual page."
+    pages = [
+        path for path in paths
+        if any(_inside(path, (root / directory).resolve()) for directory in MANUAL_PAGES)
+    ]
+    contexts = []
+    if len(pages) < len(paths):
+        contexts.append(
+            "This edit changes Markdown. Apply the repository's writing rules; the "
+            "examples show direction, not text to copy.\n\n"
+            + _rule_context(root, PROSE_RULES)
         )
-    return context
+    if pages:
+        contexts.append(
+            "This edit changes a manual page or change record. It follows "
+            "`manual/STYLE.md`, which adds to `## Writing prose` in `AGENTS.md`. "
+            "Read both before you go on if you have not yet."
+        )
+    return "\n\n".join(contexts)
 
 
 def comment_context(root: Path) -> str:
@@ -725,7 +741,11 @@ def post_tool_result(payload: dict, root: Path = ROOT) -> dict | None:
                     if old is not None:
                         edit.pairs[index] = EditPair(old, pair.new)
 
-    markdown = [edit.path for edit in edits if edit.path.suffix.lower() in MARKDOWN_SUFFIXES]
+    local_notes = (root / LOCAL_NOTES).resolve()
+    markdown = [
+        edit.path for edit in edits
+        if edit.path.suffix.lower() in MARKDOWN_SUFFIXES and not _inside(edit.path, local_notes)
+    ]
     code_root = (root / "code").resolve()
     comment_paths = []
     findings = []
@@ -788,7 +808,8 @@ def stop_result(payload: dict, root: Path = ROOT) -> dict | None:
         notes.append(
             "This session changed documentation or source comments. Review the "
             f"diff (`git diff {head} -- <file>`) against `## Writing prose` in "
-            "`AGENTS.md` and `## Comments` in `code/AGENTS.md`. This notice "
+            "`AGENTS.md`, `manual/STYLE.md` for manual pages and change records, "
+            "and `## Comments` in `code/AGENTS.md`. This notice "
             f"fires once per session.\n{listing}"
         )
 

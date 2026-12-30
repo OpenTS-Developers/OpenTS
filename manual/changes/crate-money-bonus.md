@@ -1,5 +1,5 @@
 ---
-title: Set the random extra money a crate pays
+title: Add a setting for the random extra money from crates
 category: feature
 release: 0.2.0
 targets:
@@ -12,6 +12,6 @@ targets:
 credit: [ZivDero, Rampastring]
 ---
 
-`CrateMoneyBonus` in `[CrateRules]` of `rules.ini` sets the most credits a money crate adds at random to its configured amount. A lower value narrows the random extra, and `0` makes a money crate pay its configured amount exactly. Left unset, money crates pay what they always did.
+[`CrateMoneyBonus`](/keys/cratemoneybonus/) in `[CrateRules]` sets the highest random amount that is added to the money from a crate. With `0`, a money crate always gives the amount that is set for it in `[Powerups]`. In missions, crates usually give [`SoloCrateMoney`](/keys/solocratemoney/), which this setting doesn't change. Without this setting, crates give the same as before.
 
-Rampastring is credited for the DTA patch that paid money crates their exact amount.
+Rampastring is credited for the DTA patch that removed the random amount.

@@ -14,20 +14,14 @@
 
 #include <string>
 
-/*
- * The save and load policy of a running game: when a save is written and under which name,
- * and how every machine of a network match agrees to load one. Serialization stays in
- * saveload.cpp.
- */
 class SaveManagerClass
 {
 	public:
 
-		// Which line a completed request leaves in the message list.
 		enum class NoticeType {
-			None,       // the caller reports the outcome itself
-			Requested,  // a save the player asked for
-			Automatic,  // a save the game asked for, reported in place of its announcement
+			None,
+			Requested,
+			Automatic,
 		};
 
 		AutosaveClass Autosave;
@@ -51,7 +45,6 @@ class SaveManagerClass
 		bool Multiplayer_Load_Is_In_Progress(void) const;
 		void Multiplayer_Load_Unseat(int index);
 
-		// The frame-boundary save and load work, in the order the main loop ran it.
 		void Service(void);
 
 	private:
@@ -70,13 +63,12 @@ class SaveManagerClass
 		bool MultiplayerSavePending = false;
 		bool MultiplayerSaveQuiet = false;
 		bool MultiplayerLoadInProgress = false;
-		bool SpawnCopyPending = false;
+		bool SpawnCopyPending = false;	// Copy SPAWN.INI to spawnSG.ini after the next save.
 		std::string PendingSaveFileName;
 		std::string PendingSaveDescription;
 		NoticeType PendingSaveNotice = NoticeType::None;
 		bool QuickSaveRequested = false;
 
-		// The outcome the frame boundary still owes the message list.
 		NoticeType OutcomeNotice = NoticeType::None;
 		bool OutcomeSaved = false;
 };

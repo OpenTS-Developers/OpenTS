@@ -1,5 +1,5 @@
 ---
-title: Score the economy column by what each player spent
+title: The economy on the score screen shows how much each player has spent
 category: fix
 release: 0.2.0
 targets:
@@ -11,6 +11,6 @@ credit:
 - ZivDero
 ---
 
-The economy column on the multiplayer score screen now shows what each player spent, as a percentage of what the biggest spender spent. It used to compare what a player still had standing with everything that player ever had. A player who was wiped out therefore read zero however much they had built, and a player who lost nothing read 100 for building little.
+The [Economy column](/systems/leaving-a-match/#score-screen) now shows the credits that a player has spent, as a percentage of the highest amount that a player spent. Before, it compared what a player still had at the end with everything that this player ever had. So a player who had lost everything got 0, and one who had built little but lost nothing got 100.
 
-The figures beside the bars in every column now end at their exact values. The longest bar's figure used to stop one step short, so the biggest spender's economy could read 99.
+The numbers next to the bars are now exact in all columns. The one next to the longest bar was too low, so the economy of the player who had spent the most could be 99.

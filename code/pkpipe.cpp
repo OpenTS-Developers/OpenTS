@@ -25,14 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 1                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   PKPipe::Encrypted_Key_Length -- Fetch the encrypted key length.                           *
- *   PKPipe::Key -- Submit a key to enable processing of data flow.                            *
- *   PKPipe::PKPipe -- Constructor for the public key pipe object.                             *
- *   PKPipe::Plain_Key_Length -- Returns the number of bytes to encrypt key.                   *
- *   PKPipe::Put -- Submit data to the pipe for processing.                                    *
- *   PKPipe::Put_To -- Chains one pipe to another.                                             *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

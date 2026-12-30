@@ -50,11 +50,15 @@ void UI_Campaign_State(UICampaignState & state)
 	state.Difficulty = Options.Difficulty;
 
 	if (HiddenSurface != NULL) {
+		// The menu background is 400 pixels high and centered. Start 147 pixels below its top.
 		state.Top = (HiddenSurface->Get_Height() - 400) / 2 + 147;
 	}
 }
 
 
+/// <summary>
+/// Returns nothing if the player cancels. Otherwise it also changes Options.Difficulty.
+/// </summary>
 std::optional<UICampaignEntry> UI_Campaign_Dialog(void)
 {
 	UICampaignState state;

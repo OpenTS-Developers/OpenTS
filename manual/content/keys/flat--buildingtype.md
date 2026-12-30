@@ -1,11 +1,10 @@
 ---
 key: Flat
 scope: buildingtype
-label: Structure ground plane
+label: Buildings
+summary: Does nothing. It only works on animations.
 no_effect: true
 when_omitted:
   kind: value
   value: "no"
 ---
-
-On an animation, `Flat=yes` [draws the artwork as though it lies on the ground](/keys/flat/#scope-animtype).

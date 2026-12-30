@@ -19,13 +19,7 @@
 #include <cstdint>
 #include <cstring>
 
-/// <summary>
-/// Assembles one block's codebook index from the two pointer planes.
-/// </summary>
-/// <param name="pointers">Base of the pointer data.</param>
-/// <param name="entries">Total block count, which is where the high plane starts.</param>
-/// <param name="block">Which block to read.</param>
-/// <returns>uint32_t; The codebook index.</returns>
+// The low bytes of all blocks come first, then the high bytes.
 inline uint32_t Block_Index(uint8_t const * pointers, size_t entries, size_t block)
 {
 	return((static_cast<uint32_t>(pointers[entries + block]) << 8) | static_cast<uint32_t>(pointers[block]));
@@ -34,15 +28,10 @@ inline uint32_t Block_Index(uint8_t const * pointers, size_t entries, size_t blo
 
 inline void Fill32(uint8_t * dest, uint32_t value)
 {
-	// memcpy folds to one store where MSVC won't optimize a byte-wise copy; assumes a little-endian host.
 	std::memcpy(dest, reinterpret_cast<void*>(&value), 4);
 }
 
 
-/*
- * Spreads a 16 bit pixel across a doubleword so a solid block is filled four bytes at a time,
- * the way the assembly did it.
- */
 inline uint32_t Pair16(uint16_t pixel)
 {
 	return((static_cast<uint32_t>(pixel) << 16) | pixel);
@@ -55,16 +44,6 @@ inline uint32_t Quad8(uint8_t color)
 	return((pair << 16) | pair);
 }
 
-/// <summary>
-/// Draws a 16 bit frame from 4x4 codebook entries, taking a solid block's color from
-/// HicolorTable.
-/// </summary>
-/// <param name="codebook">Codebook the blocks are drawn from.</param>
-/// <param name="pointers">Block pointer data, low plane then high plane.</param>
-/// <param name="buffer">Destination pixel buffer.</param>
-/// <param name="blocksperrow">Blocks across one row of the frame.</param>
-/// <param name="numrows">Rows of blocks in the frame.</param>
-/// <param name="bufwidth">Destination width in pixels.</param>
 void __cdecl UnVQ1_C1_TABLE(uint8_t * codebook, uint8_t * pointers, uint8_t * buffer,
 	size_t blocksperrow, size_t numrows, size_t bufwidth)
 {
@@ -86,6 +65,7 @@ void __cdecl UnVQ1_C1_TABLE(uint8_t * codebook, uint8_t * pointers, uint8_t * bu
 			uint32_t const index = Block_Index(pointers, entries, block);
 			block++;
 
+			// The whole block has one color.
 			if ((index & 0x8000) != 0) {
 				uint32_t const pixels = Pair16(HicolorTable[index & 0x7FFF]);
 
@@ -109,16 +89,6 @@ void __cdecl UnVQ1_C1_TABLE(uint8_t * codebook, uint8_t * pointers, uint8_t * bu
 }
 
 
-/// <summary>
-/// Draws a 16 bit frame from the first and third rows of 4x4 codebook entries, written two
-/// screen rows apart. A solid block's color comes from HicolorTable.
-/// </summary>
-/// <param name="codebook">Codebook the blocks are drawn from.</param>
-/// <param name="pointers">Block pointer data, low plane then high plane.</param>
-/// <param name="buffer">Destination pixel buffer.</param>
-/// <param name="blocksperrow">Blocks across one row of the frame.</param>
-/// <param name="numrows">Rows of blocks in the frame.</param>
-/// <param name="bufwidth">Destination width in pixels.</param>
 void __cdecl UnVQ1_C1_TABLE_ALT(uint8_t * codebook, uint8_t * pointers, uint8_t * buffer,
 	size_t blocksperrow, size_t numrows, size_t bufwidth)
 {
@@ -137,6 +107,7 @@ void __cdecl UnVQ1_C1_TABLE_ALT(uint8_t * codebook, uint8_t * pointers, uint8_t 
 		uint8_t * dest = rowstart;
 
 		for (size_t i = 0; i < blocksperrow; i++) {
+			// Only the first and third row of each block are drawn.
 			uint32_t const index = Block_Index(pointers, entries, block);
 			block++;
 
@@ -162,15 +133,6 @@ void __cdecl UnVQ1_C1_TABLE_ALT(uint8_t * codebook, uint8_t * pointers, uint8_t 
 }
 
 
-/// <summary>
-/// Draws an 8 bit frame from 4x2 codebook entries.
-/// </summary>
-/// <param name="codebook">Codebook the blocks are drawn from.</param>
-/// <param name="pointers">Block pointer data, low plane then high plane.</param>
-/// <param name="buffer">Destination pixel buffer.</param>
-/// <param name="blocksperrow">Blocks across one row of the frame.</param>
-/// <param name="numrows">Rows of blocks in the frame.</param>
-/// <param name="bufwidth">Destination width in pixels.</param>
 void __cdecl UnVQ_4x2(uint8_t * codebook, uint8_t * pointers, uint8_t * buffer,
 	size_t blocksperrow, size_t numrows, size_t bufwidth)
 {
@@ -191,6 +153,7 @@ void __cdecl UnVQ_4x2(uint8_t * codebook, uint8_t * pointers, uint8_t * buffer,
 			uint32_t const index = Block_Index(pointers, entries, block);
 			block++;
 
+			// The whole block has one color.
 			if ((index >> 8) == 0xFF) {
 				uint32_t const pixels = Quad8(index & 0xFF);
 
@@ -211,15 +174,6 @@ void __cdecl UnVQ_4x2(uint8_t * codebook, uint8_t * pointers, uint8_t * buffer,
 }
 
 
-/// <summary>
-/// Draws an 8 bit frame from 4x4 codebook entries.
-/// </summary>
-/// <param name="codebook">Codebook the blocks are drawn from.</param>
-/// <param name="pointers">Block pointer data, low plane then high plane.</param>
-/// <param name="buffer">Destination pixel buffer.</param>
-/// <param name="blocksperrow">Blocks across one row of the frame.</param>
-/// <param name="numrows">Rows of blocks in the frame.</param>
-/// <param name="bufwidth">Destination width in pixels.</param>
 void __cdecl UnVQ_4x4(uint8_t * codebook, uint8_t * pointers, uint8_t * buffer,
 	size_t blocksperrow, size_t numrows, size_t bufwidth)
 {
@@ -262,16 +216,6 @@ void __cdecl UnVQ_4x4(uint8_t * codebook, uint8_t * pointers, uint8_t * buffer,
 }
 
 
-/// <summary>
-/// Draws an 8 bit frame at half size, reading 4x4 codebook entries but keeping every other
-/// pixel of every other row.
-/// </summary>
-/// <param name="codebook">Codebook the blocks are drawn from.</param>
-/// <param name="pointers">Block pointer data, low plane then high plane.</param>
-/// <param name="buffer">Destination pixel buffer.</param>
-/// <param name="blocksperrow">Blocks across one row of the frame.</param>
-/// <param name="numrows">Rows of blocks in the frame.</param>
-/// <param name="bufwidth">Destination width in pixels.</param>
 void __cdecl UnVQ_4x4_HALF(uint8_t * codebook, uint8_t * pointers, uint8_t * buffer,
 	size_t blocksperrow, size_t numrows, size_t bufwidth)
 {
@@ -316,16 +260,6 @@ void __cdecl UnVQ_4x4_HALF(uint8_t * codebook, uint8_t * pointers, uint8_t * buf
 }
 
 
-/// <summary>
-/// Draws a 16 bit frame from 4x4 codebook entries, taking a solid block's color from the
-/// pointer value itself rather than through HicolorTable.
-/// </summary>
-/// <param name="codebook">Codebook the blocks are drawn from.</param>
-/// <param name="pointers">Block pointer data, low plane then high plane.</param>
-/// <param name="buffer">Destination pixel buffer.</param>
-/// <param name="blocksperrow">Blocks across one row of the frame.</param>
-/// <param name="numrows">Rows of blocks in the frame.</param>
-/// <param name="bufwidth">Destination width in pixels.</param>
 void __cdecl UnVQ1_C1_4x4(uint8_t * codebook, uint8_t * pointers, uint8_t * buffer,
 	size_t blocksperrow, size_t numrows, size_t bufwidth)
 {

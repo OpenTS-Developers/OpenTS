@@ -1,5 +1,5 @@
 ---
-title: Choose which projectiles hit targets on water and under it
+title: Add submarines, torpedoes, and projectiles for targets on or under water
 category: feature
 release: 0.3.0
 targets:
@@ -23,8 +23,8 @@ credit:
 - ZivDero
 ---
 
-A projectile section in `rules.ini` can now set `AN=` and `AS=` beside `AA=` and `AG=`. `AN=` decides whether a weapon firing it may hit objects and map cells on water and beaches, and takes the `AG=` value when omitted. `AS=yes` lets it hit submerged objects.
+Projectiles have two new settings next to `AA` and `AG`: [`AN`](/keys/an/) sets whether they can be fired at targets on water and beaches, and [`AS=yes`](/keys/as/) allows them to hit submerged targets. Without `AN`, the value of `AG` is used.
 
-An infantry, vehicle, aircraft or structure type with `Underwater=yes` is submerged whenever it is not in the air and not fully uncloaked, so only `AS=yes` weapons may hit it then. An `AS=yes` projectile already in flight keeps such an object as its target when it starts or finishes cloaking; other projectiles lose it. A vehicle of such a type lays no wake, and it explodes instead of sinking when destroyed unless its type sets `Sinks=yes`.
+A unit or building with [`Underwater=yes`](/keys/underwater/) is [submerged](/systems/cloaking/#submarines) from the moment it starts to cloak until it has fully uncloaked, unless it is in the air. Projectiles that are already in flight lose it when it starts or finishes cloaking, except those with `AS=yes`. Vehicles with `Underwater=yes` leave no wake, and explode instead of sinking unless they have `Sinks=yes`.
 
-`Level=yes` on a projectile makes it travel like a torpedo: a homing projectile keeps the pitch it was launched with, and any projectile explodes as soon as it is over a cell whose land type is neither `Water` nor `Beach`.
+[`Level=yes`](/keys/level/#scope-bullettype) makes a projectile a torpedo. A homing torpedo doesn't turn up or down. Torpedoes explode as soon as they are over a cell that isn't `Water` or `Beach`.

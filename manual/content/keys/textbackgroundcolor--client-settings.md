@@ -1,18 +1,15 @@
 ---
 key: TextBackgroundColor
 scope: client-settings
-label: Chat text background
+label: Player settings
+summary: Color behind the letters of chat and other messages at the top of the screen.
+section: chat#messages
 see_also: [MessageDelay, IncomingMessage]
 when_omitted:
   kind: value
   value: "12"
 ---
 
-`TextBackgroundColor` is the palette index drawn behind every character of the in-game message list and of the line being typed. `12` is black. `0` draws no background. [In-game chat](/systems/chat/) describes the message list.
+Enter the number of a color in the palette, up to `255`. `12` is black. With `0`, there is no background.
 
-No dialog offers the setting, but saving the options writes it back to `sun.ini` unchanged, so a value set by hand is kept.
-
-```ini title="sun.ini"
-[Options]
-TextBackgroundColor=0
-```
+The color fills a box behind each letter, even in a message that the player is typing.

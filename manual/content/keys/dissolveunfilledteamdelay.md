@@ -1,14 +1,12 @@
 ---
 key: DissolveUnfilledTeamDelay
-summary: The frames an empty team outside a campaign waits before dissolving itself.
-see_also: ["system:ai-team-production"]
+summary: How long after its creation an incomplete team without units disbands, in frames.
+section: ai-team-production#building-units-for-teams
 when_omitted:
   kind: value
   value: "5000"
 ---
 
-Outside a campaign, a team is dissolved once it has no members and this many frames have passed since it was created. This clears away a team whose TaskForce the house never managed to fill. A team with at least one member is never dissolved by this delay, and in a campaign the delay does not apply.
+Set it higher than the time that the AI needs to build a first unit. With `0`, most new teams disband immediately, and each of them counts as a [failure](/systems/ai-team-production/#weights) of its AI trigger.
 
-A team that has reached [full strength](/systems/ai-team-production/#teamtypes-and-ai-triggers-in-brief) or is under way is dissolved as soon as it loses its last member, in every session type.
-
-Either way, the team's end [records an outcome](/systems/ai-team-production/#the-track-record) against every AI trigger whose first TeamType is the team's type.
+In missions, it has no effect: the team waits until it gets its units.

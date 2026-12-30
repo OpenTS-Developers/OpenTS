@@ -39,6 +39,7 @@
 
 static int const UI_SKIRMISH_MIN_MONEY = 2500;
 
+// The names of the colors in PlayerColorTable, in the same order.
 static int const UI_SKIRMISH_COLORS[] = {
 	TXT_GOLD, TXT_RED, TXT_BLUE, TXT_GREEN, TXT_ORANGE, TXT_SKY_BLUE, TXT_PURPLE, TXT_PINK
 };
@@ -132,7 +133,6 @@ static void Pick_Map(UISkirmishState & state)
 
 namespace
 {
-
 class UISkirmishEngineServiceClass : public UISkirmishServiceClass
 {
 	public:
@@ -158,10 +158,14 @@ class UISkirmishEngineServiceClass : public UISkirmishServiceClass
 }
 
 
+/// <summary>
+/// Selects the first map and removes all players and AI players from the session.
+/// </summary>
 void UI_Skirmish_State(UISkirmishState & state)
 {
 	state.Handle = Session.Handle;
 
+	// List the countries and the colors.
 	state.Sides.clear();
 	state.Side = 0;
 	for (int index = 0; index < HouseTypes.Count(); index++) {
@@ -190,6 +194,7 @@ void UI_Skirmish_State(UISkirmishState & state)
 	}
 	state.Color = (Session.PrefColor >= 0 && Session.PrefColor < (int)state.Colors.size()) ? Session.PrefColor : 0;
 
+	// Copy the options. CountMin[1] and CountMax[1] are for games with bases.
 	state.UnitCountMin = SessionClass::CountMin[1];
 	state.UnitCountMax = SessionClass::CountMax[1];
 	state.UnitCount = Session.Options.UnitCount;
@@ -217,6 +222,7 @@ void UI_Skirmish_State(UISkirmishState & state)
 	state.ShortGame = Session.Options.ShortGame;
 	state.MultiEngineer = Session.Options.CrapEngineers;
 
+	// Select the first map.
 	Set_Scenario_Info_From_Index(0);
 	Session.Options.ScenarioIndex = 0;
 	state.MapName = Session.Options.ScenarioDescription;

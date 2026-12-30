@@ -1,5 +1,5 @@
 ---
-title: Judge a cloaked structure by its center cell
+title: Fix attacks on cloaked buildings that are only partly in sensor coverage
 category: fix
 release: 0.3.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero]
 ---
 
-Weapons fire at a cloaked enemy structure only when the attacker's house senses the structure's center cell. A structure larger than one cell could also be fired at when only the top-left cell of its footprint was sensed, although threat scans and the player's view already went by the center cell.
+A cloaked enemy building can now only be attacked if its center is in the attacker's [sensor coverage](/systems/cloaking/#sensor-coverage). Before, units could also fire at a building larger than one cell if only its top left cell was covered. What the player sees and what units attack by themselves already depended on the center.

@@ -33,24 +33,6 @@
 * DATE
 *     July 25, 1995
 *
-*----------------------------------------------------------------------------
-*
-* PUBLIC
-*     VQA_Alloc    - Allocate a VQAHandle to use.
-*     VQA_Free     - Free a VQAHandle.
-*     VQA_Init     - Initialize the VQAHandle IO.
-*     VQA_Play     - Play the VQA movie.
-*     VQA_SetStop  - Set the frame the player should stop on.
-*     VQA_GetInfo  - Get VQA movie information.
-*     VQA_GetStats - Get VQA movie statistics.
-*     VQA_Version  - Get VQA library version number.
-*     VQA_IDString - Get the VQA player library's ID string.
-*
-* PRIVATE
-*     VQA_IO_Task        - Loader task for multitasking.
-*     VQA_Rendering_Task - Drawer task for multitasking.
-*     User_Update        - Page flip routine called by the task interrupt.
-*
 ****************************************************************************/
 
 #include <stdio.h>
@@ -427,7 +409,6 @@ long VQA_Open(char const *filename, VQAConfig *_config, VQAHandle **handle)
 					}
 				}
 				break;
-
 
 
 			#endif
@@ -815,7 +796,6 @@ long VQA_Play(VQAHandle *vqa, long mode, int flags)
 	}
 
 
-
 	/* Main Player Loop */
 	switch (mode) {
 		case VQAMODE_PAUSE:
@@ -830,7 +810,7 @@ long VQA_Play(VQAHandle *vqa, long mode, int flags)
 				}
 				#endif
 
-#ifdef _DEBUG // Observed that these were added in TS Patch 1.17, but we will gate them behind _DEBUG to be safe.
+#ifdef _DEBUG
 				DebugString("VQA_Play() - Pausing @ %ld\n", vqabuf->EndTime);
 #endif
 			}
@@ -875,7 +855,7 @@ long VQA_Play(VQAHandle *vqa, long mode, int flags)
 
 				VQA_SetTimer((VQAHandleP *)vqabuf, ((VQAHandleP *)vqa)->EndTime);
 
-#ifdef _DEBUG // Observed that these were added in TS Patch 1.17, but we will gate them behind _DEBUG to be safe.
+#ifdef _DEBUG
 				DebugString("VQA_Play() - Restarting @ %ld\n", VQA_GetTime((VQAHandleP *)vqabuf));
 #endif
 			}
@@ -899,13 +879,13 @@ long VQA_Play(VQAHandle *vqa, long mode, int flags)
 					if (config->OptionFlags & VQAOPTF_WAITFILL) {
 						if (rc == VQAERR_NOBUFFER || (vqabuf->Flags & VQADATF_LDONE)) {
 								if (vqabuf->Flags & VQADATF_AUDIOSYNC) {
-#ifdef _DEBUG // Observed that these were added in TS Patch 1.17, but we will gate them behind _DEBUG to be safe.
+#ifdef _DEBUG
 									DebugString("VQA_Play() - Drawer waitfill\n");
 #endif
 									if (!(vqabuf->Flags & VQADATF_FRAMESTALL)) {
 										vqabuf->Flags |= VQADATF_REFILLED;
 									if (config->OptionFlags & VQAOPTF_AUDIO) {
-#ifdef _DEBUG // Observed that these were added in TS Patch 1.17, but we will gate them behind _DEBUG to be safe.
+#ifdef _DEBUG
 										DebugString("VQA_Play() - Waitfill StartAudio\n");
 #endif
 										VQA_StartAudio(vqabuf);
@@ -914,11 +894,11 @@ long VQA_Play(VQAHandle *vqa, long mode, int flags)
 							}
 						} else if (!(vqabuf->Flags & VQADATF_LDONE)) {
 							if ((vqabuf->Audio.Flags & VQAAUDF_ISSTARVED)) {
-#ifdef _DEBUG // Observed that these were added in TS Patch 1.17, but we will gate them behind _DEBUG to be safe.
+#ifdef _DEBUG
 									DebugString("VQA_Play() - Loader waitfill\n");
 #endif
 								if ((vqabuf->Audio.Flags & VQAAUDF_ISPLAYING)) {
-#ifdef _DEBUG // Observed that these were added in TS Patch 1.17, but we will gate them behind _DEBUG to be safe.
+#ifdef _DEBUG
 										DebugString("VQA_Play() - Waitfill PauseAudio\n");
 #endif
 									VQA_PauseAudio(vqabuf);
@@ -935,8 +915,6 @@ long VQA_Play(VQAHandle *vqa, long mode, int flags)
 
 				/* Draw a frame */
 				if ((config->DrawFlags & VQACFGF_NODRAW) == 0) {
-
-
 
 
 					if ((vqabuf->Config.OptionFlags & VQAOPTF_WAITFILL)) {
@@ -1335,6 +1313,11 @@ long VQA_Set_DrawBuffer(VQAHandle *vqa, unsigned char *buffer, unsigned long wid
 }
 
 
+/// <summary>
+/// VQALOOP_2 jumps to the loop at once. In the other modes, it starts after the end of the current
+/// one.
+/// </summary>
+/// <param name="iterations">INFINITE_LOOP repeats the loop forever.</param>
 long VQA_SetLoop(VQAHandle *vqa, int id, int iterations, int mode)
 {
 	VQAHandleP *vqap = (VQAHandleP *)vqa;
@@ -1361,19 +1344,6 @@ long VQA_SetLoop(VQAHandle *vqa, int id, int iterations, int mode)
 }
 
 
-/// <summary>
-/// Establishes the loop the player is to repeat.
-/// This is the lower layer beneath VQA_SetLoop, and is also what installs the
-/// default loop spanning the whole movie. Where the player is already inside a
-/// loop, the new bounds are staged and do not take effect until the current loop
-/// is crossed, so that the change is not visible mid-cycle. A VQALOOP_2 loop is
-/// entered at once by seeking to its start frame.
-/// </summary>
-/// <param name="start">First frame of the loop.</param>
-/// <param name="end">Last frame of the loop.</param>
-/// <param name="iterations">Number of times to repeat the loop. A negative value loops forever.</param>
-/// <param name="mode">One of the VQALOOP_ modes.</param>
-/// <returns>Returns with VQAERR_NONE, or VQAERR_SETLOOP if the loop could not be set.</returns>
 long VQA_SetLoop_Internal(VQAHandle *vqa, int start, int end, int iterations, int mode)
 {
 	VQAHandleP *vqap = (VQAHandleP *)vqa;
@@ -1516,7 +1486,6 @@ void VQA_ResetCache(VQAHandleP *vqap)
 }
 
 
-
 /****************************************************************************
 *
 * NAME
@@ -1612,7 +1581,7 @@ long VQA_GetBlockInfo(VQAHandle *vqa, long & blockw, long & blockh, long & clrmo
 }
 
 #if MSC_VER
-/// hack to force MSVC to keep this data
+// Nothing uses these two, so tell the linker to keep them.
 #pragma comment(linker, "/include:?VerTag@@3PADA")
 #pragma comment(linker, "/include:?ReqTag@@3PADA")
 #endif
@@ -1740,15 +1709,7 @@ long VQA_GetXYPos(VQAHandleP *vqap, int & x, long & y)
 }
 
 
-/// <summary>
-/// Fetches the size of the largest loop in the movie.
-/// Each loop is measured from the frame offset table, so the result is how much of
-/// the file the loop occupies. This routine is used to size the loop cache, so that
-/// any single loop can be held in memory and replayed without going back to the
-/// stream.
-/// </summary>
-/// <param name="streamsize">Total size of the stream in bytes, or 0 if it is not known.</param>
-/// <returns>Returns with the size in bytes of the largest loop.</returns>
+// Returns a size in bytes. If streamsize is 0, the last frame of the movie is not counted.
 long VQA_LargestLoop(VQAHandleP *vqap, long streamsize)
 {
 	VQALoopInfo::HEADER *infohdr = &vqap->LoopInfo.Header;
@@ -1783,6 +1744,5 @@ long VQA_LargestLoop(VQAHandleP *vqap, long streamsize)
 	}
 	return(largest);
 }
-
 
 

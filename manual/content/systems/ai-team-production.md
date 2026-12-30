@@ -1,42 +1,55 @@
 ---
-title: AI triggers and team production
-summary: "Draws one weighted AI trigger per house on a timer and turns the TeamTypes it names into recruitment and production demand."
+title: AI teams
+summary: "How the AI chooses which teams to create, where it gets their units, and what the teams do on the map."
 category: ai-teams
 keys:
-  - AIHateDelays
+  - Aggressive
   - AITriggerFailureWeightDelta
   - AITriggerSuccessWeightDelta
   - AITriggerTrackRecordCoefficient
+  - Annoyance
   - AreTeamMembersRecruitable
   - Autocreate
-  - AutocreateTime
-  - CompEasyBonus
+  - AvoidThreats
   - DissolveUnfilledTeamDelay
   - FillEarliestTeamProbability
+  - Full
   - Group
+  - GuardSlower
   - House
   - IgnoreGlobalAITriggers
+  - IonImmune
   - IsBaseDefense
-  - LooseRecruit
+  - LeadershipRating
+  - Loadable
   - Max
   - MaximumAIDefensiveTeams
   - MinimumAIDefensiveTeams
-  - Prebuild
+  - OnlyTargetHouseEnemy
+  - OnTransOnly
+  - PatrolScan
   - Priority
   - RatioAITriggerTeam
-  - Recruitable
   - Recruiter
   - Reinforce
   - Script
+  - Stray
+  - Suicide
+  - Tag
   - TaskForce
   - TeamDelays
-  - TechLevel
   - TotalAITeamCap
+  - TransportsReturnOnUnload
   - UseMinDefenseRule
+  - VeteranLevel
   - Waypoint
 related:
   - type: system
     id: ai-base-building
+  - type: system
+    id: base-attacked
+  - type: system
+    id: difficulty
   - type: format
     id: ai_triggers
   - type: format
@@ -55,324 +68,357 @@ related:
     id: TMISSION_SUCCESS
 ---
 
-## TeamTypes and AI triggers in brief
+To make the AI attack with certain units, you need four things in `ai.ini` or in a map:
 
-A **team** is a group of infantry, vehicles and aircraft that one house owns and that acts together. A computer house's raids, attacks and base defense all arrive as teams.
+- A [TaskForce](/mapping/task-forces/) lists the units and how many of each.
+- A [script](/mapping/scripts/) lists what they do, one mission after the other.
+- A [TeamType](/mapping/team-types/) puts the two together and has all other settings of the team.
+- An [AI trigger](/mapping/ai-triggers/) tells the AI when it can create a team of this TeamType.
 
-A scenario does not hold teams. It holds **TeamTypes**, the definitions that teams are created from. A new team fills up with objects its house already owns or builds for the purpose. When the team reaches full strength it is **started**, or set under way. It pauses to gather, as [team execution](/systems/ai-team-execution/#the-reform-delay) describes, and then works through its Script. What the team does after that is outside this page.
+This team attacks a refinery of the enemy and then everything else:
 
-A TeamType is one INI section that points at two others. The table shows what each of the three sections contributes to the mechanics on this page.
-
-| Where it is written | What it contributes |
-| --- | --- |
-| The [TaskForce](/mapping/task-forces/) section named by [`TaskForce=`](/keys/taskforce/) | The roster: up to six `<count>,<ObjectType ID>` lines. The sum of the counts is the team's **full strength**, the number of members it wants. Full strength counts members, not hit points. |
-| The [Script](/mapping/scripts/) section named by [`Script=`](/keys/script/) | The team missions the team carries out in order once it starts. Reaching the [Success](/mapping/missions/tmission-success/) mission is the only thing [the track record](#the-track-record) counts as a win. |
-| The [TeamType](/mapping/team-types/) section itself | Which TaskForce and Script to use, the country [`House=`](/keys/house/) gives the team to, the [`Waypoint=`](/keys/waypoint/) where the team starts and recruits, and the settings in the next table. |
-
-A team raised by an AI trigger belongs to the house whose pass raised it, whatever country `House=` names. `House=` decides the owner only when a trigger action creates the team.
-
-Eight more TeamType settings affect the decisions on this page. The table links each one to the section that covers it.
-
-| Setting | Where it acts |
-| --- | --- |
-| [`Max=`](/keys/max/) | How many teams of the type one house may hold. A TeamType that never sets it is [rejected before the draw](#which-triggers-are-eligible), so no AI trigger can raise it. |
-| [`IsBaseDefense=`](/keys/isbasedefense/#scope-teamtype) | Marks the type as defensive. [The team budget](#the-team-budget) counts, caps and deletes defensive teams. |
-| [`Reinforce=`](/keys/reinforce/) | Keeps [recruitment](#recruitment) open after the team has started. |
-| [`Recruiter=`](/keys/recruiter/) | Lets [recruitment](#recruitment) take objects from outside the team's group. |
-| [`Group=`](/keys/group/#scope-teamtype) | The group [recruitment](#recruitment) draws from, and the group each member is given when it joins. |
-| [`Priority=`](/keys/priority/#scope-teamtype) | Whether [recruitment](#recruitment) may take a member from another team: only from a team of strictly lower priority. |
-| [`Autocreate=`](/keys/autocreate/) | Which recruitment permission the team checks on each candidate object. |
-| [`AreTeamMembersRecruitable=`](/keys/areteammembersrecruitable/) | The value a joining member's autocreate-recruitable permission is set to. |
-
-A TeamType with `Autocreate=yes` is called **autocreated**. This setting selects which recruitment permission its teams check; it does not enable automatic team creation. The [AI-trigger pass](#from-suggestion-to-team) sets it to `yes` on the TeamTypes it proceeds to create teams from, even if their INI setting was `no`. [Recruitment](#recruitment) describes the two permissions.
-
-An **AI trigger** is one line in [`[AITriggerTypes]`](/mapping/ai-triggers/). It is unrelated to the tags, events and actions a map uses: nothing springs it, and it does nothing except name teams. Each line names a first TeamType and optionally a second, one condition, three weights, and a set of gate fields: difficulty flags, a side, a campaign owner and a skirmish flag. A house never picks a team directly. It draws a trigger and creates the TeamTypes that trigger names.
-
-The example below shows one trigger and the three sections behind it.
-
-```ini title="AI.INI, AIFS.INI, or map file"
+```ini title="ai.ini"
 [TaskForces]
-0=MyRaidForce
+500=REFINERYFORCE       ; any number that the list doesn't have yet
 
-[MyRaidForce] ; example TaskForce
-Name=Raid force
-0=3,E1
-1=1,TTNK
+[REFINERYFORCE]
+Name=Refinery attack
+0=3,SMECH               ; 3 Wolverines
+1=2,MMCH                ; 2 Titans
 
 [ScriptTypes]
-0=MyRaidScript
+500=REFINERYSCRIPT
 
-[MyRaidScript] ; example Script
-Name=Raid
-0=0,1  ; attack anything
-1=49,0 ; Success; without it every raid team records a failure
+[REFINERYSCRIPT]
+Name=Refinery attack
+0=46,131073             ; attack the nearest refinery
+1=49,0                  ; Success, the team has done its job
+2=0,1                   ; attack anything
 
 [TeamTypes]
-0=MyRaidTeam
+500=REFINERYTEAM
 
-[MyRaidTeam] ; example TeamType
-Name=Raid team
-House=Nod
-TaskForce=MyRaidForce
-Script=MyRaidScript
-Max=4
-Priority=8
-
-[AITriggerTypes]
-MyRaidTrigger=Raid a blacked-out base,MyRaidTeam,<all>,0,3,GAPOWR,0000000000000000,8,1,20,1,0,0,0,<none>,0,1,1
+[REFINERYTEAM]
+Name=Refinery attack
+TaskForce=REFINERYFORCE
+Script=REFINERYSCRIPT
+Max=1                   ; one team at a time, AI triggers need this setting
 ```
 
-The [AI triggers](/mapping/ai-triggers/) page covers the fields of the trigger record. In this example:
+It also needs a line in `[AITriggerTypes]` with `REFINERYTEAM` as its first TeamType. When the AI chooses this AI trigger, it creates the team. The team takes units that the AI already has, and the AI builds the missing ones. When the team is complete, it starts its script.
 
-- `Max=4` is required. Without `Max`, no AI trigger can raise the TeamType.
-- `Priority=8` lets a raid team take a member from a team left at the default priority of `7`.
-- Condition type `3` holds while the enemy's power output is below its drain. This condition ignores the comparison block and the condition object, so `GAPOWR` is never counted.
-- The last three fields leave the trigger off at Easy and on at Medium and Hard.
+In a map, trigger actions such as [Create Team](/mapping/actions/taction-create-team/) can also create teams, without an AI trigger.
 
-## The pass in outline
+## AI triggers
 
-Each house raises teams on its own countdown. When the countdown reaches zero, the house draws one AI trigger at random from those whose gates and condition currently hold. Each trigger's chance depends on a weight that tracks how its past teams fared. The house then creates one team from the trigger's first TeamType, and one from its second TeamType if it names one.
+Each AI checks its AI triggers at regular intervals. It chooses one that it can use at the moment and creates one team, or two if the AI trigger has two TeamTypes.
 
-The new teams fill themselves from objects the house owns, and the house [orders the members still missing](#production-demand) through its ordinary production.
+```ini title="rules.ini"
+[General]
+TeamDelays=             ; list of integers, frames, between two checks
+```
 
-## When the pass runs
+```ini title="map file"
+[Basic]
+IgnoreGlobalAITriggers=no ; boolean, yes: only uses AI triggers of the map
 
-The countdown first runs for `175 * <the house's position in the house list> + TeamDelays` [frames](/glossary/#frame), so houses do not all run their pass on the same frame. After every pass it restarts at [`TeamDelays`](/keys/teamdelays/) alone.
+[SOMEHOUSE]             ; a house in a mission
+RatioAITriggerTeam=100  ; integer, percent, chance to use them at each check
+```
 
-Only a computer house raises teams in the pass. A human house raises none, even with its AI-trigger switch on. For a computer house, the pass reaches the AI triggers only while both of these hold:
+`TeamDelays` and the other lists on this page need three values, for the hard, the normal and the easy [AI](/systems/difficulty/), in this order.
 
-- a roll from `1` to `100` comes out at or below the house's [`RatioAITriggerTeam`](/keys/ratioaitriggerteam/);
-- the house's AI-trigger switch is on.
+### Activation
 
-If either fails, the pass raises no team and the countdown restarts. A failed roll does not raise some other kind of team instead.
+AI triggers are turned off at the start of a game:
 
-The switch starts off for every house. Four events change it:
+- **In skirmish and multiplayer,** they are turned on for an AI when its MCV deploys. If your map gives the AI a finished base without an MCV, use the action below.
+- **In missions,** turn them on for a house with the action [AI triggers begin...](/mapping/actions/taction-begin-ai-triggers/).
 
-| Event | Effect |
+An AI trigger that is defined in a map also has to be [enabled there](/mapping/ai-triggers/#ai-triggers-in-maps). A house that a player controls never uses AI triggers.
+
+### Conditions
+
+Normally, the AI can use an AI trigger if all of this is true:
+
+- It is enabled, and its [condition, side, owner and difficulty levels](/mapping/ai-triggers/) fit.
+- The AI has a factory for every unit of the TaskForces. In missions, a unit that it can recruit is enough too. In skirmish and multiplayer, it is also below the [`BuildLimit`](/keys/buildlimit/) of these units.
+- The tech level of the AI is at least as high as the `TechLevel` of every unit.
+- The AI is below its [limits](/systems/ai-team-production/#limits-for-teams).
+- The AI has an enemy, or the AI trigger is [defensive](/systems/ai-team-production/#defensive-teams).
+
+In skirmish and multiplayer, the AI chooses an enemy after a while. In missions, a house usually gets one when it is attacked, or from the action [Make enemy...](/mapping/actions/taction-make-enemy/). [AI behavior](/systems/base-attacked/) has the details.
+
+The AI chooses at random from the AI triggers that it can use. One with twice the [weight](/systems/ai-team-production/#weights) is chosen twice as often.
+
+## Limits for teams
+
+Two settings limit how many teams the AI creates from AI triggers:
+
+```ini title="rules.ini"
+[General]
+TotalAITeamCap=         ; list of integers, all teams of an AI together
+```
+
+```ini title="ai.ini"
+[SOMETEAM]              ; TeamType
+Max=0                   ; integer, teams of this type, -1 is no limit
+```
+
+AI triggers can't use a TeamType without `Max`, because the default of `0` allows no teams.
+
+For `TotalAITeamCap`, all teams of the AI count, even incomplete ones and those from trigger actions. An AI trigger with two TeamTypes can exceed it by one. Trigger actions ignore both limits.
+
+If the AI chooses an AI trigger while a team of one of its TeamTypes is still waiting to start, it creates nothing until the next check.
+
+### Defensive teams
+
+The AI can call the units of a defensive team when its [base is attacked](/systems/base-attacked/#defending-the-base). The team still needs a script, such as `11,10`, with which its units guard the area. An AI trigger is defensive if all its TeamTypes are.
+
+```ini title="ai.ini"
+[SOMETEAM]              ; TeamType
+IsBaseDefense=no        ; boolean, yes: a defensive team
+Max=0                   ; integer, 0: AI triggers never create it
+```
+
+```ini title="rules.ini"
+[General]
+MinimumAIDefensiveTeams= ; list of integers, not above the maximum
+MaximumAIDefensiveTeams= ; list of integers
+UseMinDefenseRule=yes   ; boolean, yes: the minimum has to be reached first
+```
+
+With `UseMinDefenseRule=yes`, the AI only uses defensive AI triggers while it has fewer defensive teams than the minimum. So every side normally needs a defensive AI trigger that it can use, or its AI never attacks, unless the minimum is `0`. With more defensive teams than the maximum, the AI only uses the other AI triggers.
+
+When the AI reaches `TotalAITeamCap` and about half of its teams or more are defensive, it disbands the oldest defensive team to make room for another one.
+
+## Weights
+
+The AI learns which attacks work: after a success, the weight of an AI trigger normally goes up, and after a failure it goes down.
+
+```ini title="rules.ini"
+[General]
+AITriggerSuccessWeightDelta=1 ; float, added to the weight after a success
+AITriggerFailureWeightDelta=-1 ; float, negative, added after a failure
+AITriggerTrackRecordCoefficient=1 ; float, how much earlier failures count
+```
+
+A team is a success if its script got to the mission [Success](/mapping/missions/tmission-success/) before the team was gone. Everything else is a failure, even if the team destroyed a whole base. So put `49,0` into the script right after the most important attack. The team then goes on with the next mission.
+
+If most of the earlier results were the same, the weight changes faster. It stays between the minimum and the maximum in the [line of the AI trigger](/mapping/ai-triggers/#weights).
+
+A result changes the weight for all AIs. It counts for every AI trigger that has the TeamType as its first one, even if a trigger action created the team. In a new game or mission, all weights start again. Saved games keep them.
+
+## Recruiting
+
+A new team has no units. It recruits units that the AI already has. If the TeamType has a [`Waypoint`](/keys/waypoint/), the nearest ones to it are chosen, otherwise those nearest to the members of the team.
+
+```ini title="ai.ini"
+[SOMETEAM]              ; TeamType
+Priority=7              ; integer, takes units from teams with a lower number
+Autocreate=no           ; boolean, which field of the units in a map counts
+AreTeamMembersRecruitable=yes ; boolean, no: AI triggers can't use them again
+```
+
+It can't recruit units inside transports, docked units, aircraft without ammo, or units that are on a [mission](/systems/target-selection/#unit-missions) with `Recruitable=no`.
+
+If a unit in your map should stay out of all teams, such as a guard of the base, set the last two fields of its line in the map file to `0`. Each field is for certain teams: the first for those with `Autocreate=no`, the second for those with `Autocreate=yes`. For teams from AI triggers, only the second one counts, because the AI sets `Autocreate=yes` for every TeamType that it uses.
+
+### Groups
+
+A team can be limited to certain units, such as the ones that you placed on the map for it:
+
+```ini title="map file"
+[SOMETEAM]              ; TeamType
+Group=-1                ; integer, -1: the group of the TaskForce, -2: all units
+Recruiter=no            ; boolean, yes: recruits units of all groups
+
+[SOMETASKFORCE]         ; TaskForce
+Group=-1                ; integer, used if the TeamType has -1
+```
+
+A team only recruits units that have the same group. Units get their group from their line in the map file, from the action [Set Group ID](/mapping/actions/taction-set-group-id/), or from the last team that they joined.
+
+All units that the AI builds have the group `-1`. So a team with a group from `0` on can't use them: unless there are enough units of its group on the map, it never becomes complete. Set `Recruiter=yes` if the AI has to build units for it.
+
+## Building units for teams
+
+The AI builds the units that its teams are missing, usually for the oldest team first:
+
+```ini title="rules.ini"
+[General]
+FillEarliestTeamProbability= ; list of integers, percent, for the oldest team
+DissolveUnfilledTeamDelay=5000 ; integer, frames, for teams without any units
+```
+
+For each unit, the AI needs a factory, enough credits for the full cost, and a tech level at least as high as the unit's `TechLevel`. It ignores the [prerequisites](/keys/prerequisite/).
+
+A team waits until it is complete before it starts its script. In skirmish and multiplayer, it disbands after `DissolveUnfilledTeamDelay` if it has no units. With even one unit, it waits for the others without a time limit, and it counts toward the [limits](/systems/ai-team-production/#limits-for-teams) all the time. So only use units that the AI can build and afford.
+
+In missions, a house only builds units if its production is turned on: by an [`IQ`](/keys/iq/) of at least [`Production`](/keys/production/), by the actions [Production Begins...](/mapping/actions/taction-begin-production/) or [Auto Base Building...](/mapping/actions/taction-base-building/), or by the script mission [Begin production](/mapping/missions/tmission-begin-production/). Houses of a country with [`MultiplayPassive=yes`](/keys/multiplaypassive/) never build any.
+
+## Replacing losses
+
+Normally, a team that has started its script goes on with the units that are left, and it is gone when the last one is destroyed. It can also get new units:
+
+```ini title="ai.ini"
+[SOMETEAM]              ; TeamType
+Reinforce=no            ; boolean, yes: replaces its losses
+```
+
+With `Reinforce=yes`, a team of the AI recruits replacements while it goes on, and the AI builds them if necessary.
+
+If only a third of the team or less is left, it normally returns to a safe place in its base and waits until it is complete again. Then it starts its script **from the beginning**. So only use this setting with scripts that can be repeated. A team of only two units already returns after its first loss.
+
+## Why the AI doesn't create a team
+
+For every team that an AI trigger creates, the [debug log](/using/debug-logging/) has a line with the `Name` of the TeamType: `Creating a new team named 'Refinery attack'.`
+
+If this line is missing, check these points:
+
+- AI triggers are [turned on](/systems/ai-team-production/#activation) for the AI.
+- In a map, a new AI trigger is listed in [`[AITriggerTypesEnable]`](/mapping/ai-triggers/#ai-triggers-in-maps).
+- The [fields](/mapping/ai-triggers/#fields) for skirmish, side and difficulty levels fit. In missions, the owner has to fit too.
+- `Max` is [at least `1`](/systems/ai-team-production/#limits-for-teams), or negative.
+- The AI has a [factory](/systems/ai-team-production/#conditions) for every unit of the TaskForce, or in missions, a unit that it can recruit.
+- Every unit has a [`TechLevel`](/keys/techlevel/) that the AI has reached. A new unit without this setting has `255`, and with `-1` the AI can't build it.
+- The AI has an [enemy](/systems/ai-team-production/#conditions), unless the AI trigger is defensive.
+- The AI has enough [defensive teams](/systems/ai-team-production/#defensive-teams), or can create them.
+- `TotalAITeamCap` isn't [reached](/systems/ai-team-production/#limits-for-teams), and no other team of the same TeamType is waiting for units.
+- In missions, there aren't too many teams of this TeamType yet: `Max` counts the teams of all houses together.
+- The [weight](/mapping/ai-triggers/#weights) is at least `1`.
+
+If the team was created but never starts, it is still waiting for units:
+
+- In missions, [production](/systems/ai-team-production/#building-units-for-teams) is turned on for the house.
+- The AI has enough credits.
+- The TeamType and its TaskForce have no [`Group`](/systems/ai-team-production/#groups), or the TeamType has `Recruiter=yes`. Otherwise it needs enough units of this group.
+- The [TaskForce](/mapping/task-forces/) lists each unit only once.
+
+## TeamTypes
+
+A TeamType sets the units of a team, what they do, and who owns them:
+
+```ini title="ai.ini"
+[SOMETEAM]              ; TeamType
+TaskForce=              ; TaskForce, required, the units
+Script=                 ; ScriptType, required, what the team does
+House=                  ; country or spawn house, only for trigger actions
+Waypoint=               ; waypoint letters, mainly for reinforcements
+Tag=                    ; TagType, attached to every unit of the team
+OnTransOnly=no          ; boolean, yes: Tag only for units with Passengers
+```
+
+If an [AI trigger](/systems/ai-team-production/#ai-triggers) should use the TeamType, also set [`Max`](/keys/max/). With the default of `0`, it never does.
+
+Teams of an AI trigger belong to the AI that uses the trigger. Teams that a trigger action creates belong to the `House` of their TeamType, regardless of the owner of the trigger.
+
+With a `Tag`, triggers in a map can react to what happens to the units. Each team gets a tag that all its units share, so a trigger that springs only once does so once per team.
+
+Several TeamTypes can use the same TaskForce or script.
+
+## What a team does
+
+When all units of a team are there, they gather and start the [script](/mapping/scripts/). It is a list of missions, and the team executes one after the other. After the last one, the team disbands. Its units stay on the map, guard or harvest, and other teams can recruit them.
+
+The end of the script determines what becomes of the units:
+
+| Last line | What happens |
 | --- | --- |
-| [AI triggers begin...](/mapping/actions/taction-begin-ai-triggers/) | On, for the house the action names |
-| [AI triggers stop...](/mapping/actions/taction-stop-ai-triggers/) | Off, for the house the action names |
-| An MCV deploying into a construction yard | On, for a non-human house outside a campaign game |
-| A house passing from a human player to the computer | On, if the house still holds a construction yard |
+| [`0,1`](/mapping/missions/tmission-attack/) | The team attacks one enemy after the other. When it finds no more targets, it disbands |
+| [`11,14`](/mapping/missions/tmission-do/) | Each unit hunts for enemies by itself. The team doesn't go on after the mission `11`, so any line below it is ignored |
+| [`3`](/mapping/missions/tmission-move/) with a waypoint outside the playable area | The units leave the map |
 
-:::caution[Outside a campaign the switch waits for an MCV]
-Outside a campaign game, deploying an MCV into a construction yard is the only way a computer house switches itself on. A computer house that starts a skirmish or multiplayer game with its base already built never draws an AI trigger, unless a map trigger action turns the switch on.
+For an AI trigger, the script also needs the mission [Success](/mapping/missions/tmission-success/) at the point where the team has done its job. Otherwise, every team counts as a [failure](/systems/ai-team-production/#weights), even if it wins.
+
+Losses normally don't stop a team. It only gets new units with [`Reinforce=yes`](/systems/ai-team-production/#replacing-losses), and then it can also stop and wait for them.
+
+### Units that leave
+
+A unit can leave its team while the others go on:
+
+- The player gives it an order, except to deploy or unload.
+- It doesn't find a way to its destination. So put only units that can get to the same places into a TaskForce.
+- It enters an aircraft during the script. After unloading, it no longer follows the script.
+- The mission [Unload](/mapping/missions/tmission-unload/) releases it. Its argument sets which units leave.
+- A team with a higher [`Priority`](/keys/priority/#scope-teamtype) recruits it.
+
+When the base of the AI is [attacked](/systems/base-attacked/), teams with a low `Priority` can lose all their units.
+
+## Choosing targets
+
+On the script mission [Attack](/mapping/missions/tmission-attack/), one unit chooses the target for the whole team. This is the leader, normally the unit with the highest `LeadershipRating`:
+
+```ini title="rules.ini"
+[SOMETECHNO]            ; InfantryType, UnitType or AircraftType
+LeadershipRating=5      ; integer, highest in the team is the leader
+
+[AI]
+PatrolScan=.016         ; float, minutes at 15 fps, at least .0012, on patrol
+```
+
+```ini title="ai.ini"
+[SOMETEAM]              ; TeamType
+OnlyTargetHouseEnemy=no ; boolean, yes: script only targets the AI's enemy
+```
+
+The leader looks for enemies on the whole map. The script can limit this to a [category](/reference/enums/quarry/), such as factories. The leader normally only chooses a target that its weapons can hit and that it can get to, and its [target preferences](/systems/target-selection/#target-preferences) apply. Units that can't hit the target go with the team and attack other enemies nearby.
+
+If the leader finds no target, the team skips the mission.
+
+:::caution
+Don't let an engineer, a medic or unarmed infantry lead a team that should attack, because they look for other targets or none. Give the units that should choose the target a higher `LeadershipRating`.
 :::
 
-## The team budget
+On the mission [Patrol to waypoint](/mapping/missions/tmission-patrol/), the leader only looks for enemies within its [`GuardRange`](/keys/guardrange/), or within the range of its weapon if that is `0`. The team attacks what it finds, then goes on to the waypoint.
 
-Before examining any trigger, the house counts the teams it owns and how many of them come from [`IsBaseDefense=yes`](/keys/isbasedefense/#scope-teamtype) TeamTypes. Every team the house owns is counted, however it was created.
+## Teams under attack
 
-The two counts select one of two cases. Only the second case deletes a team.
+When an enemy damages a unit of a team, normally the whole team attacks this enemy and then goes on with its script. You can change this:
 
-| The house's counts | What this pass does |
-| --- | --- |
-| Fewer teams than [`TotalAITeamCap`](/keys/totalaiteamcap/), **or** fewer defensive teams than half the team count, rounded down | Nothing is deleted. Defensive triggers are skipped in this pass if the defensive count is above [`MaximumAIDefensiveTeams`](/keys/maximumaidefensiveteams/). |
-| At least `TotalAITeamCap` teams, **and** at least half of them, rounded down, defensive | The house deletes its oldest defensive team, which lowers its team count by one. Defensive triggers are skipped in this pass whatever the defensive count. A house holding no defensive team deletes nothing and skips nothing. |
+```ini title="ai.ini"
+[SOMETEAM]              ; TeamType
+Suicide=no              ; boolean, yes: ignores attackers, follows its script
+Annoyance=no            ; boolean, yes: stops and gathers when it is attacked
+Aggressive=no           ; boolean, yes: units can fight while others move on
+AvoidThreats=no         ; boolean, yes: avoids dangerous areas on its way
+```
 
-The house then goes on to draw a trigger only if its team count is below `TotalAITeamCap`.
+Even with these defaults, the team doesn't turn on an aircraft, or on an enemy that none of its units can hit. It also ignores new attackers while it is fighting an armed enemy that has the team in range.
 
-:::caution[Deleting the oldest defensive team records an outcome]
-The deleted team records a success or a failure for every trigger that names its TeamType first, as any removed team does. This happens before the house draws, so the draw in the same pass already uses the changed weights.
-:::
+Use `Suicide=yes` for a team that shouldn't be distracted on the way to its target.
 
-## Which triggers are eligible
+When a team moves, units that have a target are normally ordered to move on. With `Aggressive=yes`, they can stay and fight while the others go on without them, so the team can arrive with fewer units.
 
-The house tests each trigger against these gates in order. The first gate that fails rejects the trigger.
+## Staying together
 
-1. It names a first TeamType.
-2. It is defensive, or the house is not [restricted to defensive triggers](#defensive-teams-and-the-enemy).
-3. It is not defensive, or [the team budget](#the-team-budget) is not skipping defensive triggers in this pass.
-4. It is a map-local trigger, or the scenario does not set [`IgnoreGlobalAITriggers=yes`](/keys/ignoreglobalaitriggers/).
-5. It is enabled.
-6. Outside a campaign game, it is marked as available in skirmish.
-7. Its flag for the current [difficulty](#difficulty) is set.
-8. In a campaign game, its owner is not `<none>`, and is either `<all>` or this house's country.
-9. Its side field is `0` or less, or it gives the position in `[Sides]`, counting from `1`, of the side of the country the house [acts as](/keys/actslike/). A value that names no side rejects the trigger.
-10. The house's tech level is at least the trigger's tech level requirement.
-11. Its [condition](#conditions) holds.
-12. The house can build every member of both TeamTypes' TaskForces.
-13. Neither TeamType has reached its [`Max`](/keys/max/) among the teams this house owns.
+The units of a team drive or walk at their own speed and don't wait for each other on the way. But the team normally only starts its next mission when all of them have arrived, so the slowest unit determines how long it takes.
 
-The tech level requirement is not a field of the record. It is the highest `TechLevel` among the members of the trigger's TaskForces, so a trigger requires what its teams require. A member with `TechLevel=-1` raises the requirement to `11`, which rejects the trigger for every house below tech level 11.
+```ini title="rules.ini"
+[General]
+Stray=2                 ; float, cells, above 0, applies to all teams
+```
 
-:::danger[Give every TeamType a TaskForce]
-Set [`TaskForce=`](/keys/taskforce/) on every TeamType that an AI trigger names. If one has no `TaskForce=`, the game crashes while it reads that trigger during scenario loading.
-:::
+Units that are farther than `Stray` from the center of the team are sent back to it when the team gathers. It is also how close they have to get to their destination.
 
-:::caution[Outside a campaign the owner is not read]
-The owner test runs only in a campaign game. In skirmish and multiplayer games, every house with its switch on considers every enabled trigger, whatever owner the record names. The side field, the condition and gate 12 are then the only gates that keep a trigger to one kind of house. Gate 12 does so because a house cannot build a member type its country cannot own.
-:::
+To let fast and slow units arrive together, put several [Move to waypoint](/mapping/missions/tmission-move/) missions with short distances into the script. The team then waits for its slowest unit at each waypoint.
 
-:::caution[Outside a campaign every team member must be buildable]
-In a campaign game, a member type the house cannot build still passes if the house owns an object of that type that the team could recruit. Outside a campaign there is no such substitute. One member type the house cannot currently build rejects the trigger, whether it lacks a working factory, a prerequisite, the tech level, or the right to own the type.
-:::
+## Reinforcements
 
-## Difficulty
+The trigger actions [Reinforcement (team)](/mapping/actions/taction-reinforcements/) and [Reinforcement (team) at waypoint](/mapping/actions/taction-reinforcements-special/) bring a team of new units, which nobody has to build. It starts its script immediately:
 
-The three difficulty flags on a trigger mean Easy, Medium and Hard as the player chose them.
+```ini title="map file"
+[SOMETEAM]              ; TeamType
+House=                  ; country or spawn house, required, gets the units
+Waypoint=               ; waypoint letters, units come from the nearest edge
+VeteranLevel=1          ; integer, 0 to 3, rank of the units, 2 is veteran
+Full=no                 ; boolean, yes: harvesters arrive with a full load
+```
 
-In a campaign game, the house tests the flag that matches the scenario's difficulty. Outside a campaign, the house tests the flag opposite to its [difficulty slot](/systems/difficulty/#from-the-setting-to-a-slot). A computer house's slot is already the inverse of the setting the player chose, so the two inversions cancel. The table traces one computer house.
+The TeamType also needs a [`TaskForce` and a `Script`](/systems/ai-team-production/#teamtypes).
 
-| Setting the player chose | Slot the computer house holds | Flag the trigger must set |
-| --- | --- | --- |
-| Easy | 2, the `[Difficult]` section | Easy |
-| Normal | 1, the `[Normal]` section | Medium |
-| Hard | 0, the `[Easy]` section | Hard |
+With the first action, the units normally come from the edge of the map that is nearest to the `Waypoint`, or from the [`Edge`](/keys/edge/) of their owner if there is none. With the second one, they appear at the waypoint in the action. If the team has a transport, the other units normally [arrive inside](/systems/transports/#ai-and-reinforcements).
 
-A computer seat's `[HouseHandicaps]` value in a [launch file](/formats/spawn-ini/#who-is-playing) sets its slot directly. It replaces both the inversion and the bonus described below. The flag the house tests then follows the slot column of the table, so a value of `0` tests the Hard flag.
+The player's units follow the script too, but the player can give them orders at any time. If the units only have to drive to a place, one [Move to waypoint](/mapping/missions/tmission-move/) mission is enough.
 
-The per-difficulty lists in `[General]` are not inverted a second time. Each list is indexed by the house's slot, so for a computer house entry 0 applies at the hardest setting and entry 2 at the easiest. The lists are [`TeamDelays`](/keys/teamdelays/), [`TotalAITeamCap`](/keys/totalaiteamcap/), [`MinimumAIDefensiveTeams`](/keys/minimumaidefensiveteams/), [`MaximumAIDefensiveTeams`](/keys/maximumaidefensiveteams/), [`FillEarliestTeamProbability`](/keys/fillearliestteamprobability/) and [`AIHateDelays`](/keys/aihatedelays/).
-
-:::danger[Give each list three entries]
-None of those six keys has a built-in value. If no rules file sets one, the list is empty, and looking up a house's entry reads memory outside the list. A list with fewer than three entries does the same for the missing slots. The result is an unpredictable value or a crash.
-:::
-
-:::caution[More than one human player shifts the slot]
-Outside a campaign, [`CompEasyBonus=yes`](/keys/compeasybonus/) drops a computer house one slot when the game has more than one human player, unless the house is already in slot 0. The list entry and the tested difficulty flag both move with the slot. At Normal with two human players, a computer house therefore reads entry 0 of each list and tests each trigger's Hard flag.
-:::
-
-## Defensive teams and the enemy
-
-A trigger is defensive when its first TeamType is [`IsBaseDefense=yes`](/keys/isbasedefense/#scope-teamtype) and its second TeamType is either absent or defensive as well.
-
-A house considers only defensive triggers while either of these holds:
-
-- the house has no enemy;
-- **All of:** [`UseMinDefenseRule=yes`](/keys/usemindefenserule/), and the house has fewer defensive teams than [`MinimumAIDefensiveTeams`](/keys/minimumaidefensiveteams/).
-
-:::caution[The trigger's base defense field decides nothing]
-The base defense field in the trigger record is stored but never read. Only the `IsBaseDefense` settings of the TeamTypes a trigger names make it defensive.
-:::
-
-A house's enemy is the house it is angriest with, and [damage is what raises that anger](/systems/base-attacked/#anger-and-the-declared-enemy). Outside a campaign, a computer house without an enemy also picks one on a timer. Nothing picks one on a timer in a campaign. A campaign house has no enemy until damage raises its anger or a map trigger action makes it an enemy of another house. Until then it considers only defensive triggers.
-
-## Conditions
-
-The [trigger record](/mapping/ai-triggers/) page lists the condition types. At runtime they measure the following:
-
-- **The two owning conditions** count the objects of the condition object's type that the enemy, or this house, currently owns. The count is compared against the record's number with the record's comparator. If the condition object ID is not recognized, the count is `0`.
-- **The yellow power condition** ignores the record's number and comparator. It holds while the enemy's power output minus its drain is below `100`.
-- **The red power condition** holds while the enemy's power output minus its drain is below `0`.
-- **The money condition** compares the enemy's available credits against the record's number with the record's comparator.
-
-Every condition except the one that counts this house's objects reads the enemy. A house without an enemy can therefore pass only a defensive trigger that has no condition or counts the house's objects.
-
-## The weighted draw
-
-The house draws one trigger from those that passed every gate. Each trigger's chance is in proportion to its current weight. Weights count only as whole numbers: the three weights in a record are truncated as it is read, and the current weight is truncated again for the draw. A trigger whose current weight is below `1` passes its gates but can never be drawn.
-
-## The track record
-
-Each trigger has a current weight, a minimum weight and a maximum weight, and two counters: the runs it has had and the runs that succeeded. The counters start at `0`. Each weight is `1` unless the record supplies it.
-
-When a team is removed for any reason, every trigger whose **first** TeamType is that team's type records an outcome. The outcome is a success if the team reached the [Success](/mapping/missions/tmission-success/) team mission at any point in its Script, and a failure otherwise.
-
-Each outcome adds a history term and a fixed delta to the current weight. The history term is the number of successes so far minus half the number of runs so far, counted before this outcome. It is `0` at a success rate of exactly one in two, and it grows with the number of runs, so a long record moves the weight further than a short one. [`AITriggerTrackRecordCoefficient`](/keys/aitriggertrackrecordcoefficient/) scales the history term for failures only.
-
-| Outcome | History term added | Delta added | Counters afterward |
-| --- | --- | --- | --- |
-| Success | Successes minus half the runs, or `0` if that is negative | [`AITriggerSuccessWeightDelta`](/keys/aitriggersuccessweightdelta/) | One more run, one more success |
-| Failure | Successes minus half the runs, multiplied by `AITriggerTrackRecordCoefficient`, or `0` if that product is positive | [`AITriggerFailureWeightDelta`](/keys/aitriggerfailureweightdelta/) | One more run |
-
-After each outcome, the weight is clamped between the trigger's minimum and maximum. A starting weight outside that range stays as written until the trigger's first outcome.
-
-:::caution[A team that never runs Success records a failure]
-Only the Success team mission marks a team as successful. A team that fights well but is destroyed before reaching that mission records a failure. So does a team that dissolves because it never filled, and the defensive team [the team budget](#the-team-budget) deletes.
-:::
-
-Outcomes are keyed on the team's TeamType alone. The engine does not check which trigger raised the team or which house owns it. As a result:
-
-- every trigger that names the TeamType first records the same outcome;
-- one house's outcomes change the weights every other house draws with;
-- a team that a map trigger action created also records outcomes;
-- a team created from a trigger's second TeamType records outcomes only for triggers that name that TeamType first.
-
-## From suggestion to team
-
-Before creating anything, the house checks the teams it already owns. If one of them is reforming or not under way, and its TeamType is either of the drawn trigger's TeamTypes, the house discards the whole draw. Neither TeamType is created.
-
-Each surviving TeamType is set to `Autocreate=yes` before the house attempts to create its team. The value stays `yes` for the rest of the scenario, even if creation fails. Because it belongs to the TeamType, the change also affects existing teams of that type and teams later created by map trigger actions.
-
-[`Autocreate`](/keys/autocreate/) selects the permission used during [recruitment](#recruitment) and the campaign substitute in gate 12. Setting it to `yes` in the INI selects that permission from the start.
-
-The house then creates one team from each surviving TeamType. Each creation checks `Max` again, and this check differs from the eligibility gate:
-
-- In a campaign game, it counts the teams of that type that any house owns.
-- Outside a campaign, it counts the teams of that type this house owns, the same count the eligibility gate used.
-
-A campaign house can therefore pass the eligibility gate and still create nothing, because other houses' teams of the same type count toward `Max`.
-
-## Recruitment
-
-A team fills its TaskForce by taking objects its house already owns. It looks for them on each of its [logic turns](/systems/ai-team-execution/#the-logic-turn) while all of this holds:
-
-- **Any of:**
-  - the team is not under way: it has not started yet, or it was [sent back to regroup](/systems/ai-team-execution/#every-regroup-rewinds-the-script), which happens only to a `Reinforce=yes` team;
-  - **All of:** it is short of full strength, and its TeamType is [`Reinforce=yes`](/keys/reinforce/).
-- **Any of:**
-  - the team belongs to a computer house;
-  - the team has never reached full strength and has never started.
-
-The second group closes recruitment on a human house's team for good once the team reaches full strength or starts. Losing members afterward does not reopen it, and neither does `Reinforce=yes`.
-
-On each turn, the team adds at most one member for each roster line that is still short. Passengers inside a recruited transport do not join the team with it.
-
-The team takes the nearest candidate that passes every check below. Distance is measured from the cell of the TeamType's [`Waypoint`](/keys/waypoint/), or from the team's center when it has no waypoint. An object is considered at all only under one of these:
-
-- the team's group is `-2`;
-- the object is in the team's group;
-- the TeamType is [`Recruiter=yes`](/keys/recruiter/).
-
-A candidate from outside the team's group counts as 50 cells farther away than it is. The team therefore takes it only if it is more than 50 cells nearer than every candidate from the group.
-
-The team's group is the TeamType's [`Group`](/keys/group/#scope-teamtype). While the TeamType leaves `Group` at `-1`, the TaskForce's [`Group`](/keys/group/#scope-taskforce) is used instead. Each member's group is set to the team's group when it joins.
-
-A considered candidate must pass these checks, in this order:
-
-1. It is not already on this team.
-2. It is alive and on the map, it is not in radio contact, and its house is the team's house.
-3. It has no mission, or its current mission is one that [allows recruitment](/keys/recruitable/).
-4. Its recruitment permission for the TeamType's current `Autocreate` value is enabled, as described below.
-5. If it is on another team, that team's [`Priority`](/keys/priority/#scope-teamtype) is strictly lower than this team's.
-6. It is not an armed aircraft that is out of ammunition.
-7. Its type matches one of the TaskForce's roster lines, and that line still has room.
-
-Each infantry, vehicle, and aircraft has two recruitment permissions. A team checks the ordinary permission when its TeamType currently has [`Autocreate=no`](/keys/autocreate/), or the autocreate-recruitable permission when it has `Autocreate=yes`. The other permission is not checked by that team. How the team was created does not decide which permission it uses.
-
-Both permissions start enabled unless a map's [placed-object record](/formats/scenario-objects/) disables one. Joining any team replaces the object's autocreate-recruitable permission with that TeamType's [`AreTeamMembersRecruitable`](/keys/areteammembersrecruitable/) value, regardless of the team's own `Autocreate` value. With `AreTeamMembersRecruitable=no`, teams whose TeamType currently has `Autocreate=yes` cannot recruit the object, even after it leaves its team. Joining a team with `AreTeamMembersRecruitable=yes` enables that permission again.
-
-A team with no members is deleted in either of these cases:
-
-- it has reached full strength or started at some point;
-- outside a campaign, more than [`DissolveUnfilledTeamDelay`](/keys/dissolveunfilledteamdelay/) frames have passed since it was created.
-
-The second case is the usual end of a team whose TaskForce the house could not fill. In a campaign, an empty team that never filled is not deleted this way. It stays and keeps recruiting. Until it fills, it counts toward `Max` and the team budget, and it makes the house [discard every draw](#from-suggestion-to-team) that names its TeamType.
-
-## Production demand
-
-Only computer houses order production for their teams. [The base planner](/systems/ai-base-building/) chooses structures. Vehicles, infantry and aircraft each have a separate chooser, and all three work the same way.
-
-Three cases come before the steps below. A chooser does nothing for a production slot while its house owns no factory for the slot that has finished its [buildup](/systems/production/#buildup) and is not being sold. The vehicle chooser may order a harvester instead when the house is short of harvesters for its refineries. A chooser that already has a type selected and not yet built does nothing.
-
-A computer house normally runs the base planner and all three choosers together. When its credits fall below [`AIAlternateProductionCreditCutoff`](/keys/aialternateproductioncreditcutoff/), it alternates between structures and units instead. While structures have their turn, the three choosers run only if the base planner has chosen no structure, or one the house cannot build. In a campaign game no house alternates.
-
-1. **Demand.** A team of this house adds to demand in either of these cases:
-   - **All of:** its TeamType is `Reinforce=yes`, and it is short of full strength;
-   - **All of:** it is not forced active, and it has never reached full strength or started. Only a reinforcement group is forced active.
-
-   Each unfilled roster place of a type the chooser builds adds one to that type's demand. For each type, the house also notes the creation time of the oldest team that wants it.
-
-2. **Supply.** Each object of the house that is free to recruit takes one off its type's demand. An object is free when it is on the map, on no team, on a mission that allows recruitment, and its ordinary recruitable permission is enabled.
-3. **Candidates.** A type is a candidate while its demand is above zero, the house can build it, and its cost is within the house's available credits.
-4. **Choice.** With a chance of [`FillEarliestTeamProbability`](/keys/fillearliestteamprobability/) percent, the house builds the candidate wanted by the oldest team. Otherwise it picks from the candidate list at random, with equal chances.
-
-Supply does not check the autocreate-recruitable permission. An object with that permission disabled by `AreTeamMembersRecruitable=no` still takes one off demand, although teams whose TeamType currently has `Autocreate=yes` cannot recruit it.
-
-The random pick does not favor the types in greatest demand. The candidate list is emptied only when the house reaches a candidate with more demand than every candidate before it. The list therefore holds that type and every candidate registered after it, including candidates with less demand. Which types those are depends on the order the types are registered in.
-
-Demand is counted for every registered InfantryType, UnitType and AircraftType, however many a mod defines.
-
-## Parsed settings without effect
-
-A TeamType's [`Prebuild`](/keys/prebuild/) and [`LooseRecruit`](/keys/looserecruit/) are read but have no effect, and neither does [the TeamType's `TechLevel`](/keys/techlevel/#scope-teamtype). A trigger's tech level requirement comes from its TaskForce members instead. [`AutocreateTime`](/keys/autocreatetime/) in `[AI]` is read but reaches only disabled code.
+`VeteranLevel` and `Full` have no effect on units that the AI builds or already has.

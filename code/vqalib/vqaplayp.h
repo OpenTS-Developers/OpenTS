@@ -55,11 +55,6 @@
 #define _STATIC
 #endif
 
-/* VQABool - the type used for predicate returns and flag arguments throughout
- * the player. Compilers without a native bool pick up the int typedef in
- * vqaplay.h, so using this name keeps the affected declarations free of
- * per-compiler #ifs.
- */
 typedef bool VQABool;
 
 /*---------------------------------------------------------------------------
@@ -204,10 +199,10 @@ typedef struct _VQAFrameNode {
 #define VQAFRMB_PTRCOMP 4 /* Vector pointer data is compressed */
 #define VQAFRMB_RSDCOMP 5 /* Vector pointer data is RSD compressed */
 #define VQAFRMB_ALTPTR  6 /* Use alternate pointer buffer */
-#define VQAFRMB_HOLD    7 /* Frame is being held (redrawn) */
-#define VQAFRMB_LOOPED  8 /* Frame is the first after a loop repeat */
-#define VQAFRMB_LOOPJMP 9 /* Frame is the first after a jump to another loop */
-#define VQAFRMB_CHUNKS 10 /* Frame has MFCI/MSCI chunks awaiting dispatch */
+#define VQAFRMB_HOLD    7
+#define VQAFRMB_LOOPED  8
+#define VQAFRMB_LOOPJMP 9
+#define VQAFRMB_CHUNKS 10
 #define VQAFRMB_11     11
 #define	VQAFRMF_LOADED  (1<<VQAFRMB_LOADED)
 #define	VQAFRMF_KEY     (1<<VQAFRMB_KEY)
@@ -216,11 +211,11 @@ typedef struct _VQAFrameNode {
 #define	VQAFRMF_PTRCOMP (1<<VQAFRMB_PTRCOMP)
 #define VQAFRMF_RSDCOMP	(1<<VQAFRMB_RSDCOMP)
 #define VQAFRMF_ALTPTR	(1<<VQAFRMB_ALTPTR)
-#define VQAFRMF_HOLD	(1<<VQAFRMB_HOLD)	/// Set with VQADRWF_HOLD whenever the drawer redraws this frame instead of advancing.
-#define VQAFRMF_LOOPED	(1<<VQAFRMB_LOOPED)	/// Loader wrapped to the loop start (endjump == -1); fires VQAEVENT_LOOPED.
-#define VQAFRMF_LOOPJMP	(1<<VQAFRMB_LOOPJMP)	/// Loader jumped to a different loop (endjump != -1); fires VQAEVENT_LOOPJUMP.
-#define VQAFRMF_CHUNKS	(1<<VQAFRMB_CHUNKS)	/// A custom chunk landed on this frame; VQA_DispatchFrameChunks delivers it.
-#define VQAFRMF_11		(1<<VQAFRMB_11)	/// Set by User_Update when a paused forced redraw completes. Nothing reads it.
+#define VQAFRMF_HOLD	(1<<VQAFRMB_HOLD)		// Is drawn again instead of the next frame.
+#define VQAFRMF_LOOPED	(1<<VQAFRMB_LOOPED)		// First frame after a loop has started again.
+#define VQAFRMF_LOOPJMP	(1<<VQAFRMB_LOOPJMP)	// First frame of another loop.
+#define VQAFRMF_CHUNKS	(1<<VQAFRMB_CHUNKS)		// Has MFCI or MSCI chunks for the event handler.
+#define VQAFRMF_11		(1<<VQAFRMB_11)			// Was drawn while paused. The loader may replace it.
 
 
 /* VQALoader: Data needed exclusively by the Loader.
@@ -318,9 +313,9 @@ typedef struct _VQADrawer {
 #define	VQADRWB_SETPAL 0  /* Set palette */
 #define	VQADRWF_SETPAL (1<<VQADRWB_SETPAL)
 #define VQADRWF_STEP      (1 << 1)
-#define VQADRWF_REPAINT   (1 << 2)	/// Hold the current frame instead of returning an error.
-#define VQADRWF_HOLD      (1 << 3)	/// Stay on the current frame.
-#define VQADRWF_FORCEDRAW (1 << 4)	/// One-shot redraw of the current frame while paused.
+#define VQADRWF_REPAINT   (1 << 2)	// If there is no new frame, draw the last one again.
+#define VQADRWF_HOLD      (1 << 3)	// Do not go on to the next frame.
+#define VQADRWF_FORCEDRAW (1 << 4)	// Draw the current frame once, even while paused.
 
 
 /* VQAFlipper: Data needed exclusively by the page-flipper.
@@ -396,7 +391,7 @@ typedef struct _VQAAudio {
 	unsigned long      PlayPosition;
 	unsigned long      BufferPosition;
 
-	/// Unused
+	// Unused.
 	int                field_3C;
 
 	unsigned long      BytesPerSec;
@@ -415,12 +410,12 @@ typedef struct _VQAAudio {
 #define VQAAUDF_ISPLAYING	(1<<VQAAUDB_ISPLAYING)
 #define VQAAUDF_ISREPEATING	(1<<VQAAUDB_ISREPEATING)
 #define VQAAUDF_ISENDOFFILE	(1<<8)
-#define VQAAUDF_ISDONE		(1<<9)	/// Track has drained; CopyAudio returns 0 from here.
-#define VQAAUDF_ISSTARVED	(1<<10)	/// Loader is falling behind under VQAOPTF_WAITFILL.
+#define VQAAUDF_ISDONE		(1<<9)	// All sound has been played.
+#define VQAAUDF_ISSTARVED	(1<<10)	// The next sound block is not loaded yet.
 #define VQAAUDF_MEMLOCKED	(1<<VQAAUDB_MEMLOCKED)
 #define VQAAUDF_MODLOCKED	(1<<VQAAUDB_MODLOCKED)
 
-// flags that used to apply to VQAData Flags member in the old version
+// For VQAHandleP::Flags.
 /* VQAData flags */
 #define VQADATB_LSLEEP      0 /* Loader sleep state. */
 #define VQADATB_DDONE       1 /* Drawer done flag. (0 = done) */
@@ -432,20 +427,20 @@ typedef struct _VQAAudio {
 #define VQADATF_LDONE       (1<<VQADATB_LDONE)
 #define VQADATF_PRIMED      (1<<VQADATB_PRIMED)
 #define VQADATF_BUFCONFIG   (1<<4)
-#define VQADATF_ALTIMG      (1<<5)	// Uses alternative image buffer.
+#define VQADATF_ALTIMG      (1<<5)
 #define VQADATF_PAUSED      (1<<VQADATB_PAUSED)
-#define VQADATF_LOOPED      (1<<7)	/// Loader wrapped at a loop end; drawer has not caught up.
-#define VQADATF_LOOPJMP     (1<<8)	/// The pending wrap is a jump to another loop.
+#define VQADATF_LOOPED      (1<<7)	// The loader has started the loop again, but the drawer has not.
+#define VQADATF_LOOPJMP     (1<<8)	// The same for a jump to another loop.
 #define VQADATF_AUDIOSYNC   (1<<9)
-#define VQADATF_REFILLED    (1<<10)	/// Waitfill refill finished; the drawer may resume.
+#define VQADATF_REFILLED    (1<<10)	// The buffers are full again after VQADATF_AUDIOSYNC.
 #define VQADATF_FRAMESTALL  (1<<11)
 
 // AltBufferFlags
-#define VQAABUFF_ALTCB		(1<<0)	// use alternative codebook buffer
-#define VQAABUFF_ALTPTR		(1<<1)	// use alternative frame pointer buffer
-#define VQAABUFF_ALTLOOP	(1<<2)	// use alternative loop buffer
+#define VQAABUFF_ALTCB		(1<<0)
+#define VQAABUFF_ALTPTR		(1<<1)
+#define VQAABUFF_ALTLOOP	(1<<2)
 
-// Draw_Frame and Page_Flip functions must be this type
+// For Draw_Frame and Page_Flip.
 typedef long (*VQAD_FUNC)(VQAHandle *vqa);
 typedef long (*VQAP_FUNC)(VQAHandle *vqa);
 
@@ -509,17 +504,13 @@ struct VQAMFCInfo {
 		unsigned long StaticCount;
 		unsigned long Count;
 
-		/// Unused
+		// Unused.
 		int     field_8;
 		int     field_C;
 	};
 	HEADER Header;
 
 	struct DATA {
-		/*
-		 * The frame this static entry applies to. It is compared against a loop's
-		 * start and end frames to decide whether the entry falls inside that loop.
-		 */
 		int     KeyFrame;
 
 		unsigned long ChunkID;
@@ -530,19 +521,13 @@ struct VQAMFCInfo {
 	struct TABLE {
 		unsigned long ChunkID;
 
-		/*
-		 * The period of this chunk type, in frames. It divides the frame buffer
-		 * count to size the ring of entries; zero disables the entry entirely.
-		 */
+		// In frames. There is one buffer entry for each interval.
 		int     FrameInterval;
 
-		/*
-		 * The size in bytes of one entry's buffer. The ring's entries are carved
-		 * out of a single allocation holding this many bytes per slot.
-		 */
+		// In bytes.
 		int     EntrySize;
 
-		/// Unused
+		// Unused.
 		int     field_C;
 	};
 	TABLE *Table;
@@ -550,10 +535,7 @@ struct VQAMFCInfo {
 	struct DATA2 {
 		unsigned long Count;
 
-		/*
-		 * The ring buffer write cursor. It picks the slot the next chunk of this
-		 * type is stored into, wrapping back to zero at Count.
-		 */
+		// Index of the entry for the next chunk.
 		int     WriteIndex;
 
 		struct DATA {
@@ -570,7 +552,7 @@ struct VQAMSCInfo {
 	struct HEADER {
 		unsigned long Count;
 
-		/// Unused
+		// Unused.
 		int     field_4;
 	};
 	HEADER Header;
@@ -578,13 +560,10 @@ struct VQAMSCInfo {
 	struct TABLE {
 		unsigned long ChunkID;
 
-		/*
-		 * The size in bytes of one entry's buffer. Note that this sits one slot
-		 * earlier than the equivalent field of the MFCI table.
-		 */
+		// In bytes.
 		int     EntrySize;
 
-		/// Unused
+		// Unused.
 		int     field_8;
 		int     field_C;
 	};
@@ -593,10 +572,7 @@ struct VQAMSCInfo {
 	struct DATA2 {
 		unsigned long Count;
 
-		/*
-		 * The ring buffer write cursor. It picks the slot the next chunk of this
-		 * type is stored into, wrapping back to zero at Count.
-		 */
+		// Index of the entry for the next chunk.
 		int     WriteIndex;
 
 		struct DATA {
@@ -637,10 +613,7 @@ typedef struct _VQAHandleP {
 	unsigned short	ImageWidth;
 	unsigned short	ImageHeight;
 
-	/*
-	 * Reserved space between the image dimensions and the image buffer pointer.
-	 * Nothing reads it.
-	 */
+	// Unused.
 	short			field_6;
 
 	void *			ImageBuf;
@@ -653,17 +626,10 @@ typedef struct _VQAHandleP {
 	int				StartTime;
 	int				EndTime;
 
-	/*
-	 * The value the unused callback returned on the previous tick. It starts at
-	 * -1 and is refreshed on every tick, so that the change since the last tick
-	 * can be measured.
-	 */
+	// What UnusedCallback returned last, or -1.
 	int				LastCallbackCount;
 
-	/*
-	 * The largest change ever seen between two successive unused callback values,
-	 * latched as a worst case statistic.
-	 */
+	// The largest increase between two calls of UnusedCallback.
 	int				MaxCallbackDelta;
 
 	int				MemUsed;
@@ -674,23 +640,21 @@ typedef struct _VQAHandleP {
 	unsigned char	BitsPerSample;
 	VQAConfig     Config;
 
-	/*
-	 * The name of the movie being played, trimmed to its last 31 characters. It
-	 * is kept for display purposes only.
-	 */
+	// Only the last 31 characters. Unused.
 	char			Filename[32];
 
 	VQAHeader     Header;
 	VQAClipper		Clipper;
 
-	/*
-	 * Reserved space between the clipper and the stop frame. Nothing reads it.
-	 */
+	// Unused.
 	short			field_11A;
 
 	int				StopFrame;
 	int				LoopID;
 	int				LoopIterations;
+
+	// LoopStartFrame0 and LoopEndFrameMode2 are the current loop. LoopStartFrame1 and
+	// LoopEndFrameNormal are the next one, or -1.
 	int				LoopStartFrame0;
 	int				LoopEndFrameMode2;
 	int				LoopEndFrameJump;
@@ -701,7 +665,7 @@ typedef struct _VQAHandleP {
 	int				LoopStartFrame2;
 	int				TickOffset;
 
-	/// Unused
+	// Unused.
 	int				field_14C;
 
 	unsigned long	Flags;

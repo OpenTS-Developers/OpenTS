@@ -1,5 +1,5 @@
 ---
-title: Remove every reinforcement member that cannot be delivered
+title: Fix reinforcements that never arrived but still counted as units
 category: fix
 release: 0.3.0
 targets:
@@ -12,4 +12,4 @@ targets:
 credit: [ZivDero]
 ---
 
-When a reinforcement member could not be placed, the members after it were destroyed except the next one, which stayed off the map for the rest of the scenario. It still counted among its house's objects and stayed a member of its team, so, for example, a multiplayer house could not be defeated by losing everything else. That member is now destroyed with the others.
+If a unit in a team of [reinforcements](/mapping/actions/taction-reinforcements/) couldn't be placed, the units after it were destroyed, except the next one. This one never appeared on the map, but still counted as a unit of its house and a member of its team. In multiplayer, for example, a player who had lost everything else wasn't defeated. Now this unit is destroyed too.

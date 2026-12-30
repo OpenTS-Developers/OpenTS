@@ -81,9 +81,10 @@ int Net2_g_Col_House;
 
 
 /// <summary>
-/// Returns the first color from reqcolor onward, wrapping, that no player other than the one
-/// at index holds.
+/// Returns the wanted color, or the next one that no player has.
 /// </summary>
+/// <param name="index">A player in Session.Players whose color doesn't count as taken, or
+/// -1.</param>
 int Net2FirstFreeColor(int reqcolor, int index)
 {
 	int color;
@@ -121,8 +122,7 @@ int Net2CurrentGame(void)
 
 
 /// <summary>
-/// Returns the country at the given row of the lobby's country list, or -1 when there is no
-/// such row.
+/// Returns the country at a position in the list of the lobby, or -1.
 /// </summary>
 int Net2Country_At(int index)
 {
@@ -140,11 +140,6 @@ int Net2Country_At(int index)
 }
 
 
-/// <summary>
-/// Sets the local player's handle and sends it to the lobby.
-/// </summary>
-/// <remarks>A name longer than Session.Handle holds is cut to fit; read Session.Handle for the
-/// name in use.</remarks>
 void Net2Set_Handle(char const * name)
 {
 	if (strcmp(name, Session.Handle) == 0) {
@@ -156,9 +151,6 @@ void Net2Set_Handle(char const * name)
 }
 
 
-/// <summary>
-/// Removes the named player from the game this machine hosts.
-/// </summary>
 void Net2Kick(char const * name)
 {
 	if (strcmp(name, Session.Handle) == 0) {
@@ -177,9 +169,6 @@ void Net2Kick(char const * name)
 }
 
 
-/// <summary>
-/// Selects a game in the browser and requests its player list.
-/// </summary>
 void Net2Select_Game(int index)
 {
 	if (JoinState > JOIN_NOTHING || index < 0 || index >= Session.Games.Count()) {
@@ -220,8 +209,7 @@ void Net2Host_Take_Color(int color)
 
 
 /// <summary>
-/// Asks the host for a country and a color. The host keeps the player's current color when the
-/// requested one is taken, and sends any change to every player.
+/// Asks the host. The house and color change when the host sends the next game options.
 /// </summary>
 void Net2Request_House_And_Color(int house, int color)
 {
@@ -233,10 +221,6 @@ void Net2Request_House_And_Color(int house, int color)
 }
 
 
-/// <summary>
-/// Shows a line of chat locally and sends it to the other players in the game this machine
-/// hosts or has joined, or otherwise to every contact in the game browser.
-/// </summary>
 void Net2Send_Chat(char const * text)
 {
 	GlobalPacketType gpacket;
@@ -332,7 +316,6 @@ void Net2Host_Game(void)
 		Session.NetOpen = true;
 		Session.NetStealth = false;
 		Session.Options.ScenarioIndex = 0;
-		// A match starts from the player's setting, kept to the speeds every machine can index.
 		Session.Options.GameSpeed = std::clamp(Options.GameSpeed, 0, OptionsClass::MAX_SPEED_SETTING - 1);
 		Session.PlayingAgainstVersion = VerNum.Version_Number();
 		Set_Scenario_Info_From_Index(Session.Options.ScenarioIndex);
@@ -537,16 +520,11 @@ bool Net2Init_Network (void)
 }	/* end of Init_Network */
 
 
-/// <summary>
-/// Ages out the games and chatters that have gone quiet.
-/// This routine is called regularly while the lobby is up. A host that has stopped
-/// advertising has its game dropped from the list, and a silent chatter is prodded once
-/// before it too is forgotten.
-/// </summary>
 void Net2ServiceGameList(void)
 {
 	int i;
 
+	// Entry 0 is not a game.
 	for (i = 1; i < Session.Games.Count(); i++) {
 		if (strcmp(Session.Games[i]->Name, Session.GameName) != 0) {
 			if (TickCount - Session.Games[i]->Game.LastTime > 5 * TIMER_SECOND) {
@@ -583,13 +561,8 @@ void Net2ServiceGameList(void)
 
 
 /// <summary>
-/// Encodes the current game options into a text string.
-/// This routine builds the blob the host broadcasts to the guests, so that every machine
-/// agrees on the rules, the scenario, and who is playing what.
+/// Change DecodePubGameopt too if you change the format.
 /// </summary>
-/// <param name="out">Buffer to build the encoded option string within.</param>
-/// <remarks>Be sure the destination buffer is big enough for the options and an entry for
-/// every player in the game.</remarks>
 void Net2EncodeGameopt(char *out, int size)
 {
 	int length = snprintf(out, size, "%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,"
@@ -635,14 +608,6 @@ void Net2EncodeGameopt(char *out, int size)
 }
 
 
-/// <summary>
-/// Sets the accept status of a player.
-/// The player list is redisplayed afterwards, so that the ready markers beside the names
-/// keep up with what the other machines have reported.
-/// </summary>
-/// <param name="who">The name of the player to adjust. NULL means this machine's own
-/// player.</param>
-/// <param name="status">The accept status to record against the player.</param>
 void Net2SetAccept(char * who, int status)
 {
 	if (who == NULL) {
@@ -664,12 +629,9 @@ void Net2SetAccept(char * who, int status)
 
 
 /// <summary>
-/// Fetches the accept status of a player.
+/// Returns 1 if the player has accepted the options, 0 if not, and -1 if there is no such player.
 /// </summary>
-/// <param name="who">The name of the player to examine. NULL means this machine's own
-/// player.</param>
-/// <returns>Returns with the player's accept status, or -1 if no such player is in the
-/// game.</returns>
+/// <param name="who">NULL for the local player.</param>
 int Net2GetAccept(char * who)
 {
 	if (who == NULL) {
@@ -692,13 +654,8 @@ int Net2GetAccept(char * who)
 
 
 /// <summary>
-/// Sets the house and color of a player in the game.
-/// This routine is called as the option packets arrive from the other machines. The
-/// player list is redisplayed, and when it is this machine's own entry that changed, the
-/// color combo box is nudged along to agree with it.
+/// Returns true only if the house has changed. A new color doesn't count.
 /// </summary>
-/// <param name="who">The name of the player to adjust.</param>
-/// <returns>Returns with TRUE if the player's house actually changed.</returns>
 int Net2SetHouseAndColor(char *who, int house, int color)
 {
 	int offset = -1;
@@ -1597,6 +1554,7 @@ static void Get_Join_Responses(void)
 					}
 				}
 
+				// Everybody except the host has to accept the options again.
 				for (i = 0; i < Session.Players.Count(); i++) {
 					NodeNameType * player = Session.Players[i];
 					if (strcmp(player->Name,Session.GameName) && player->Player.Status != 0) {
@@ -1794,7 +1752,6 @@ static void Get_Join_Responses(void)
 		// sending us the new values.
 		//------------------------------------------------------------------------
 		if (Session.GPacket.Command==NET_GAME_OPTIONS) {
-			/// Nothing in TS
 			continue;
 		}
 
@@ -2260,15 +2217,10 @@ static void Get_Join_Responses(void)
 
 
 /// <summary>
-/// Determines if this machine is ready for the game to begin.
-/// The scenario the host has chosen is located, and fetched from the host when this
-/// machine does not already have it. A scenario that cannot be had at all is fatal to the
-/// join -- the player signs off rather than sit in a game it could never play. The
-/// network timing is primed from the measured response times before returning.
+/// Downloads the map from the host if it is missing. If this returns false, you have already left
+/// the game.
 /// </summary>
-/// <param name="load_game">Whether the host sent NET_LOADGAME rather than NET_GO. It is
-/// ignored; both are handled alike.</param>
-/// <returns>bool; Is this machine ready to go?</returns>
+/// <param name="load_game">Unused.</param>
 bool Net2ReadyToGo(int load_game)
 {
 	GlobalPacketType packet = {};

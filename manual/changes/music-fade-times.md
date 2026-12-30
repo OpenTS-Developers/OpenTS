@@ -1,5 +1,5 @@
 ---
-title: Set the music fade-out time and crossfade queued tracks
+title: Add settings for how music tracks fade out and overlap
 category: feature
 release: 0.2.0
 targets:
@@ -15,6 +15,6 @@ targets:
 credit: [ZivDero, CCHyper]
 ---
 
-THEME.INI's `[General]` section now takes `FadeOut=`, the time a track takes to fade out, and `CrossFade=`, which starts a queued track at once and fades it in while the current track fades out.
+There are two new settings in `[General]` of `theme.ini`. [`FadeOut`](/keys/fadeout/) sets how long a track takes to fade out. With [`CrossFade`](/keys/crossfade/), a new track that replaces the current one starts immediately and gets louder while the old one fades out.
 
-CCHyper is credited for Vinifera's `FadeOutSeconds=`, `CrossFading=` and `CrossFadeSeconds=`, which these follow.
+CCHyper is credited for the settings `FadeOutSeconds`, `CrossFading` and `CrossFadeSeconds` in Vinifera, which these are based on.

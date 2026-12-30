@@ -1,5 +1,5 @@
 ---
-title: Improve mission-end text
+title: The text at the end of a mission is larger and easier to read
 category: fix
 release: 0.2.0
 targets: []
@@ -7,4 +7,4 @@ credit:
 - ZivDero
 ---
 
-Mission-end text now uses larger, naturally proportioned white lettering with a black shadow. Previously, the lettering was horizontally stretched and had no shadow.
+The text at the end of a mission is now larger, with white letters in normal proportions and a black shadow. Before, the letters were stretched horizontally and had no shadow.

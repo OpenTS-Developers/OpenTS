@@ -19,6 +19,10 @@
 #include <utility>
 
 
+/// <summary>
+/// Escape returns 1, even if there is no second button. The result is -1 if the game ended or the
+/// box could not be shown.
+/// </summary>
 int UI_Message_Box(char const * text, int defaultresponse, char const * b1, char const * b2, char const * b3)
 {
 	std::vector<std::string> captions;
@@ -43,6 +47,9 @@ int UI_Message_Box(char const * text, int defaultresponse, char const * b1, char
 }
 
 
+/// <summary>
+/// The idle function is called regularly. If it returns true, the box closes and the result is false.
+/// </summary>
 bool UI_Network_Message_Box(char const * text, UINetworkMessageButtons buttons, bool (*idle)(void))
 {
 	if (text == NULL || text[0] == '\0') {

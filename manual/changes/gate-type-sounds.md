@@ -1,5 +1,5 @@
 ---
-title: Give a gate type its own opening and closing sounds
+title: Allow each gate to have its own sounds for opening and closing
 category: feature
 release: 0.2.0
 targets:
@@ -17,6 +17,6 @@ credit:
   - CCHyper
 ---
 
-`GateUpSound=` and `GateDownSound=` in a gate's section in `rules.ini` name the sounds its door plays as it starts closing and as it starts opening from rest. Those sounds play instead of the `[AudioVisual]` `GateUp=` or `GateDown=` sound if they are defined.
+[`GateDownSound`](/keys/gatedownsound/) is played when a closed gate starts to open, and [`GateUpSound`](/keys/gateupsound/) when it starts to close. They replace the global [`GateDown`](/keys/gatedown/) and [`GateUp`](/keys/gateup/) sounds for this gate.
 
 Credits to CCHyper for their original Vinifera implementation for this feature.

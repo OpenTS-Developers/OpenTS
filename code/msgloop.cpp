@@ -25,13 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 2                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Add_Accelerator -- Adds a keyboard accelerator to the message handler.                    *
- *   Add_Modeless_Dialog -- Adds a modeless dialog box to the message handler.                 *
- *   Remove_Accelerator -- Removes an accelerator from the message processor.                  *
- *   Remove_Modeless_Dialog -- Removes the dialog box from the message tracking handler.       *
- *   Windows_Message_Handler -- Handles windows message.                                       *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -79,10 +72,6 @@ void Windows_Message_Handler(void)
 		ToolTips->Service();
 	}
 
-	/*
-	 * The menus, the loading screens and the score screens all draw and then come back
-	 * here rather than through the game's own present, so this is where their frames
-	 * reach the screen.
-	 */
+	// The menus and loading screens only get onto the screen here.
 	Video_Present_If_Dirty();
 }

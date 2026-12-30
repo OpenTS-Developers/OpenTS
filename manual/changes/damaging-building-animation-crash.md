@@ -1,5 +1,5 @@
 ---
-title: Stop a damaging building animation crashing the game
+title: Fix a crash when an animation damages its own building
 category: fix
 release: 0.2.0
 targets:
@@ -13,6 +13,6 @@ targets:
 credit: [ZivDero, Rampastring]
 ---
 
-A structure animation with `Damage=` no longer crashes the game when its own damage makes the structure replace it. That happened when the damage moved the structure across [`ConditionYellow`](/keys/conditionyellow/) and the animation was one the structure swaps for its other form. One example is a damaged-only animation that keeps running after a repair and then damages the structure below `ConditionYellow` again.
+The game crashed when an animation with [`Damage`](/keys/damage/#scope-animtype) moved its own building across [`ConditionYellow`](/keys/conditionyellow/), and the building then had to replace this animation with its other version. This could happen, for example, with an animation for the damaged building that was still playing after a repair and then damaged the building below `ConditionYellow` again.
 
-Rampastring is credited for the ts-patches workaround for this crash.
+Rampastring is credited for the workaround for this crash in ts-patches.

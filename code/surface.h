@@ -25,8 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 3                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -44,7 +42,6 @@
 class Surface
 {
 	public:
-		/// Surface(void) : Width(0), Height(0) {}
 		Surface(int width, int height) : Width(width), Height(height) {}
 		virtual ~Surface(void) {};
 
@@ -98,7 +95,6 @@ class Surface
 		virtual void * Lock(Point2D point = Point2D(0, 0)) const = 0;
 		virtual bool Unlock(void) const = 0;
 		virtual bool Can_Lock(int x = 0, int y = 0) const {return(true);}
-		/// Is the surface ready to draw to? The mouse code consults this before rendering.
 		virtual bool entry_64(Point2D pt = Point2D(0, 0)) const {return(true);}
 		virtual bool Is_Locked(void) const = 0;
 

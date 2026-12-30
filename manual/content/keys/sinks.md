@@ -1,27 +1,15 @@
 ---
 key: Sinks
-summary: Whether a vehicle destroyed on water sinks instead of exploding.
-see_also: ["ShipSinkingWeight", "Naval", "Underwater", "DeathFrames", "system:destruction-and-debris"]
+summary: The vehicle sinks instead of exploding when it is destroyed on water.
+section: destruction-and-debris#sinking-ships
+see_also: ["ShipSinkingWeight", "Naval", "Underwater", "DeathFrames"]
 when_omitted:
   kind: context-dependent
-  note: A `Naval=yes` type whose `Weight` is at least the `[General]` `ShipSinkingWeight` sinks, unless it sets `Underwater=yes`. Any other type explodes.
+  note: "`yes` for vehicles with `Naval=yes` and a `Weight` of at least `ShipSinkingWeight`, unless they have `Underwater=yes`. `no` for all others."
 ---
 
-```ini title="rules.ini"
-[MYBOAT]   ; a UnitType registered in [VehicleTypes]
-Naval=yes
-Weight=2   ; below the stock ShipSinkingWeight of 3
-Sinks=yes  ; sinks all the same
-```
+It also works without `Naval=yes`, such as on amphibious vehicles. They only sink on water: on land, a beach or a bridge, they explode.
 
-With `Sinks=yes`, a destroyed vehicle of this type sinks instead of playing its death explosion when **all of** these hold:
+With [`DeathFrames`](/keys/deathframes/) in its artwork, a vehicle leaves a wreck instead.
 
-- its artwork declares no [`DeathFrames`](/keys/deathframes/), which make it a wreck whatever this key says;
-- the cell it stands in has the `Water` [land type](/reference/enums/land-type/);
-- it is not on a bridge.
-
-With `Sinks=no`, the type explodes as usual even when it is naval and at or above [`ShipSinkingWeight`](/keys/shipsinkingweight/).
-
-A vehicle that sinks is credited to its attacker and announced as lost when it is destroyed, the same as one that explodes. It then goes straight down and is removed a little over five seconds later. [Sinking vehicles](/systems/destruction-and-debris/#sinking-vehicles) describes what it does on the way down.
-
-The key decides only what happens when the vehicle is destroyed. A vehicle that ice breaks under sinks according to its [movement zone](/reference/enums/movement-zone/), as [`IceBreakingWeight`](/keys/icebreakingweight/) describes, whatever this key says.
+`Sinks=no` doesn't stop a vehicle from sinking when it [breaks through ice](/keys/icebreakingweight/).

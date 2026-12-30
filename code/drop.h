@@ -26,8 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 5, 1996 [JLB]                                           *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -93,11 +91,6 @@ class DropListClass : public EditClass {
 };
 
 
-/*
- * The templated equivalent of DropListClass, built on TListClass. T must
- * behave like a pointer and provide Description() for the edit field text
- * in addition to TListClass's Draw_It() requirement.
- */
 template<class T>
 class TDropListClass : public EditClass {
 		typedef EditClass BASECLASS;

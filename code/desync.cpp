@@ -18,6 +18,7 @@ void DesyncClass::Begin(std::int64_t now)
 		LeftName[house].clear();
 	}
 	LastHeartbeat = now - HEARTBEAT_INTERVAL_MS;
+	DecisionHouse = -1;
 }
 
 
@@ -68,6 +69,32 @@ bool DesyncClass::Has_Left(int house) const
 char const * DesyncClass::Left_Name(int house) const
 {
 	return(Is_House(house) ? LeftName[house].c_str() : "");
+}
+
+
+/// <summary>
+/// Keeps the decision of a player who isn't the host yet. Get it with Take_Decision.
+/// </summary>
+/// <param name="slot">The save slot to load, or CONTINUE_SLOT.</param>
+void DesyncClass::Hold_Decision(int house, int slot)
+{
+	if (Is_House(house)) {
+		DecisionHouse = house;
+		DecisionSlot = slot;
+	}
+}
+
+
+/// <summary>
+/// Returns nothing if the host hasn't sent a decision early. A decision is only returned once.
+/// </summary>
+std::optional<int> DesyncClass::Take_Decision(int host)
+{
+	if (DecisionHouse < 0 || DecisionHouse != host) {
+		return(std::nullopt);
+	}
+	DecisionHouse = -1;
+	return(DecisionSlot);
 }
 
 

@@ -13,21 +13,20 @@ interface Props { rows: Row[]; noun: string }
 const { rows, noun } = Astro.props;
 ---
 
-<div class="ots-reference ots-filter-table" data-scripting-table>
+<div class="ots-reference ots-filter-table ots-scripting-index" data-scripting-table data-pagefind-ignore>
 	<div class="ots-reference-controls">
 		<label><span>{UI.scripting.filter(noun)}</span><input type="search" data-filter placeholder={UI.scripting.placeholder} autocomplete="off" /></label>
 		<p class="ots-result-count" aria-live="polite"><strong data-visible-count>{rows.length}</strong> {UI.scripting.of} {rows.length}</p>
 	</div>
 	<div class="ots-tablewrap">
-		<table>
-			<thead><tr>{UI.scripting.headings.map((heading) => <th>{heading}</th>)}</tr></thead>
-			<tbody>
+		<table role="table">
+			<thead role="rowgroup"><tr role="row">{UI.scripting.headings.map((heading) => <th role="columnheader">{heading}</th>)}</tr></thead>
+			<tbody role="rowgroup">
 				{rows.map((row) => (
-					<tr data-row data-search={`${row.index} ${row.name} ${row.summary} ${row.parameters.flatMap((parameter) => [parameter.name, parameter.type]).join(' ')}`.toLowerCase()}>
-						<td class="num" data-label={UI.scripting.headings[0]}>{row.index}</td>
-						<td data-label={UI.scripting.headings[1]}><a href={row.href}>{row.name}</a></td>
-						<td data-label={UI.scripting.headings[2]}>{row.summary}</td>
-						<td data-label={UI.scripting.headings[3]}>{row.parameters.length ? row.parameters.map((parameter) => parameter.name).join(' + ') : UI.scripting.none}</td>
+					<tr role="row" data-row data-search={`${row.index} ${row.name} ${row.summary} ${row.parameters.flatMap((parameter) => [parameter.name, parameter.type]).join(' ')}`.toLowerCase()}>
+						<td role="cell" class="num">{row.index}</td>
+						<td role="cell" class="ots-cell-name"><a href={row.href}>{row.name}</a></td>
+						<td role="cell" class="ots-cell-text">{row.summary}{'\u2002'}{row.parameters.length > 0 && <span class="ots-row-parameters">{row.parameters.length > 1 ? UI.scripting.parameters : UI.scripting.parameter}: {row.parameters.map((parameter) => parameter.name).join(', ')}</span>}</td>
 					</tr>
 				))}
 			</tbody>

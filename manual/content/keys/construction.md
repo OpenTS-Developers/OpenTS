@@ -1,6 +1,6 @@
 ---
 key: Construction
-summary: Parsed sound that the engine never plays.
+summary: Does nothing. BuildingSlam is the sound for a new building.
 no_effect: true
 see_also: [BuildingSlam, BuildingDrop, CrumbleSound]
 when_omitted:
@@ -8,4 +8,4 @@ when_omitted:
   value: none
 ---
 
-The name suggests a sound for a structure going up, but nothing plays it. The sounds a structure makes as it appears come from two other settings: [`BuildingSlam`](/keys/buildingslam/) when the player places one, and [`BuildingDrop`](/keys/buildingdrop/) when the player's vehicle deploys into one.
+[`BuildingSlam`](/keys/buildingslam/) plays when the player places a building, and [`BuildingDrop`](/keys/buildingdrop/) when a vehicle deploys into one.

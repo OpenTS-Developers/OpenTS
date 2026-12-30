@@ -1,5 +1,5 @@
 ---
-title: Read a malformed number as its default instead of keeping garbage
+title: Fix random values when a number in an INI file can't be read
 category: fix
 release: 0.2.0
 targets:
@@ -9,4 +9,6 @@ targets:
 credit: [ZivDero]
 ---
 
-A floating-point number, point, offset, vector, color or rectangle whose value does not start with a number, or holds fewer numbers than the key needs, now reads as the key's default: the value the key takes when it is absent. The debug log records the file, section, key and value. The game used to leave the missing numbers of most such values undefined, which could stop it while it read the rules or give a color random channels.
+This is about decimal numbers, points, offsets, vectors, colors and rectangles. If the value doesn't start with a number, or has fewer numbers than the setting needs, the game now uses the default, as if the setting were missing. The [debug log](/formats/ini-syntax/#debug-log) shows the file, section, setting and value.
+
+Before, the missing numbers of most of these values were random. This could give a color random parts, or stop the game while it read the rules.

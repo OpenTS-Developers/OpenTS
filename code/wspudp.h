@@ -25,8 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 3                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -34,9 +32,7 @@
 #include "wsproto.h"
 
 
-// A tunnelled datagram leads with the sender's and the recipient's tunnel IDs, which is
-// all the tunnel server reads in order to forward it.
-#define TUNNEL_HEADER_SIZE 4
+#define TUNNEL_HEADER_SIZE 4	// The IDs of the sender and the receiver.
 
 
 /*
@@ -56,21 +52,11 @@ class UDPInterfaceClass : public WinsockInterfaceClass {
 		virtual void Clear_Broadcast_Addresses(void) override;
 		virtual void Broadcast (void *buffer, int buffer_len) override;
 
-		/*
-		 * Ports are in host order. Left unset, both follow WestwoodOnline_PortNumber; a
-		 * local port of zero binds whatever port Winsock hands out.
-		 */
 		void Set_Local_Port(unsigned short port);
 		void Set_Destination_Port(unsigned short port);
 
 		void Enable_Broadcast(bool enable);
 
-		/*
-		 * Route everything through a CnCNet tunnel server, which forwards between players
-		 * that cannot reach each other directly. Every datagram gains a routing header
-		 * naming the sender and the recipient by their tunnel ID; a player is addressed by
-		 * that ID in place of a real endpoint. All arguments are in network order.
-		 */
 		void Configure_Tunnel(unsigned short local_id, unsigned long tunnel_ip, unsigned short tunnel_port);
 
 		virtual ProtocolEnum Get_Protocol (void) override {
@@ -94,15 +80,9 @@ class UDPInterfaceClass : public WinsockInterfaceClass {
 
 		void Register_Local_Addresses();
 
-		// Wrappers around the socket that add and strip the tunnel routing header. A
-		// receive that answers NONE with a length of zero delivered nothing this client
-		// should see, which a caller draining the socket passes over.
 		TransferResult Send_To(void const * buffer, int length, IPXAddressClass const & to);
 		TransferResult Receive_From(void * buffer, int length, IPXAddressClass & from);
 
-		/*
-		**	Addresses to send to when broadcasting a packet.
-		*/
 		DynamicVectorClass <IPXAddressClass *> BroadcastAddresses;
 
 		/*
@@ -116,7 +96,6 @@ class UDPInterfaceClass : public WinsockInterfaceClass {
 		bool DestinationPortSet;
 		bool UseBroadcast;
 
-		// A tunnel is in use when TunnelPort is non-zero.
 		unsigned short TunnelID;
 		unsigned long TunnelIP;
 		unsigned short TunnelPort;

@@ -19,14 +19,11 @@
 #include "ui/screens/menu/uimenu.h"
 #include "win.h"
 
+// One bit per AddonType. An add-on is only enabled if it is in both.
 int AvailableAddOns = 1 << ADDON_BASE_GAME;
 int ActiveAddOns = 1 << ADDON_BASE_GAME;
 AddonType RequiredAddon = ADDON_BASE_GAME;
 
-/// <summary>
-/// Steps an addon type on to the value after it.
-/// </summary>
-/// <returns>Returns with the incremented value.</returns>
 AddonType operator++(AddonType & val)
 {
 	val = AddonType(int(val) + 1);
@@ -34,10 +31,6 @@ AddonType operator++(AddonType & val)
 }
 
 
-/// <summary>
-/// Steps an addon type back to the value before it.
-/// </summary>
-/// <returns>Returns with the decremented value.</returns>
 AddonType operator--(AddonType & val)
 {
 	val = AddonType(int(val) - 1);
@@ -46,13 +39,8 @@ AddonType operator--(AddonType & val)
 
 
 /// <summary>
-/// Asks the player which game they wish to play.
-/// This routine puts up the game type dialog whenever an expansion has been detected, and
-/// enables whichever addon the player settles on. With nothing but the base game present
-/// there is no choice to make, so the dialog never appears.
+/// Without an add-on, the player isn't asked. False means that they went back to the main menu.
 /// </summary>
-/// <param name="type">The addon that the player chose to play.</param>
-/// <returns>bool; Should the game carry on? Returns false if the player backed out.</returns>
 bool Select_Game_Type_Dialog(AddonType &type)
 {
 	type = ADDON_BASE_GAME;
@@ -84,9 +72,6 @@ bool Select_Game_Type_Dialog(AddonType &type)
 }
 
 
-/// <summary>
-/// Rebuilds the installed and active addon sets from the expansion rules files present.
-/// </summary>
 void Detect_Addons(void)
 {
 	AvailableAddOns = (1 << ADDON_BASE_GAME);
@@ -98,11 +83,6 @@ void Detect_Addons(void)
 }
 
 
-/// <summary>
-/// Is the specified addon installed on this machine?
-/// Pass ADDON_ANY to ask whether any expansion at all was found.
-/// </summary>
-/// <returns>bool; Is the addon present?</returns>
 bool Addon_Installed(AddonType addon)
 {
 	if (addon == ADDON_ANY) {
@@ -113,12 +93,6 @@ bool Addon_Installed(AddonType addon)
 }
 
 
-/// <summary>
-/// Is the specified addon switched on?
-/// An addon must be both installed and enabled to count. Pass ADDON_ANY to ask whether any
-/// expansion at all is currently in force.
-/// </summary>
-/// <returns>bool; Is the addon active?</returns>
 bool Addon_Enabled(AddonType addon)
 {
 	if (addon == ADDON_ANY) {
@@ -128,11 +102,6 @@ bool Addon_Enabled(AddonType addon)
 }
 
 
-/// <summary>
-/// Switches on an installed addon.
-/// Only an addon that was actually detected can be enabled, so asking for one that is not
-/// present is harmless. Pass ADDON_ANY to switch on everything that is installed.
-/// </summary>
 void Enable_Addon(AddonType addon)
 {
 	if (addon == ADDON_ANY) {
@@ -143,10 +112,6 @@ void Enable_Addon(AddonType addon)
 }
 
 
-/// <summary>
-/// Switches an addon back off.
-/// Pass ADDON_ANY to drop all the way back to the base game.
-/// </summary>
 void Disable_Addon(AddonType addon)
 {
 	if (addon == ADDON_ANY) {
@@ -157,41 +122,24 @@ void Disable_Addon(AddonType addon)
 }
 
 
-/// <summary>
-/// Is the specified addon the one the current game demands?
-/// </summary>
-/// <returns>bool; Is this the required addon?</returns>
 bool Is_Required_Addon(AddonType addon)
 {
 	return(addon == RequiredAddon);
 }
 
 
-/// <summary>
-/// Fetches the addon that the current game demands.
-/// </summary>
-/// <returns>Returns with the required addon.</returns>
 AddonType Get_Required_Addon(void)
 {
 	return(RequiredAddon);
 }
 
 
-/// <summary>
-/// Sets the addon that the current game demands.
-/// This routine is called when the player picks a game type from the menus, and again when
-/// a scenario or a saved game states which addon its rules were built for.
-/// </summary>
 void Set_Required_Addon(AddonType addon)
 {
 	RequiredAddon = addon;
 }
 
 
-/// <summary>
-/// Fetches the display name of an addon.
-/// </summary>
-/// <returns>Returns with the localized title text for the addon specified.</returns>
 const char * Get_Addon_Title(AddonType addon)
 {
 	static int _id[ADDON_COUNT] = {

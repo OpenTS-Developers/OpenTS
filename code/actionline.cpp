@@ -30,8 +30,7 @@
 
 namespace {
 
-// The dash pattern repeats every sixteen pixels, which is what the line drawer walks.
-int const PATTERN_LENGTH = 16;
+int const PATTERN_LENGTH = 16;	// Draw_Dashed_Line needs 16 entries.
 
 
 void Draw_Run(Surface & surface, Point2D start, Point2D end, unsigned color, bool dashed, bool pattern[], int offset)
@@ -76,7 +75,6 @@ void Draw_Action_Line_Segment(Surface & surface, Coord const & start, Coord cons
 	}
 	int offset = (dash_rate > 0) ? ((-(int)timeGetTime() / dash_rate) & (PATTERN_LENGTH - 1)) : (7 * Frame % PATTERN_LENGTH);
 
-	// A thick line is two rows; its shadow sits below both.
 	int rows = style.IsThick ? 2 : 1;
 	if (style.IsDropShadow) {
 		for (int row = 0; row < rows; row++) {
@@ -89,8 +87,6 @@ void Draw_Action_Line_Segment(Surface & surface, Coord const & start, Coord cons
 		Draw_Run(surface, start_point + shift, end_point + shift, color, style.IsDashed, pattern, offset);
 	}
 
-	// The squares come from the unclipped ends, so an end beyond the view draws nothing
-	// rather than sticking to its edge.
 	int size = style.IsThick ? 4 : point_size;
 	Point2D corner = style.IsThick ? Point2D(-2, -2) : Point2D(-1, -1);
 	if (style.IsDropShadow) {

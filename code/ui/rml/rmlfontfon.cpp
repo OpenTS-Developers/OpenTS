@@ -41,18 +41,14 @@ int UIRasterStrike::Advance(char32_t code) const
 }
 
 
-/// <summary>
-/// Returns the ANSI code page for a Windows font charset, such as 1250 for
-/// EASTEUROPE_CHARSET (238). A charset not listed reads as 1252.
-/// </summary>
 unsigned int UI_Raster_Charset_Page(unsigned int charset)
 {
 	switch (charset) {
-		case 238: return(1250);
-		case 204: return(1251);
-		case 161: return(1253);
-		case 162: return(1254);
-		case 186: return(1257);
+		case 238: return(1250);	// EASTEUROPE_CHARSET
+		case 204: return(1251);	// RUSSIAN_CHARSET
+		case 161: return(1253);	// GREEK_CHARSET
+		case 162: return(1254);	// TURKISH_CHARSET
+		case 186: return(1257);	// BALTIC_CHARSET
 		default: break;
 	}
 	return(1252);
@@ -71,14 +67,9 @@ static bool Long_At(std::span<std::uint8_t const> data, std::size_t offset, unsi
 }
 
 
-/// <summary>
-/// Reads one Windows 2.0 or 3.0 .FNT bitmap font, keying each glyph by the Unicode code point
-/// its charset maps it to. Control characters and empty glyphs are left out.
-/// </summary>
-/// <returns>False when the data is not a readable .FNT font; the strike is then
-/// unchanged.</returns>
 bool UI_Read_Raster_Strike(std::span<std::uint8_t const> data, UIRasterStrike & strike)
 {
+	// Read the header. It is the FONTINFO structure of Windows 2.0 and 3.0.
 	unsigned int version = 0;
 	unsigned int points = 0;
 	unsigned int ascent = 0;
@@ -108,6 +99,7 @@ bool UI_Read_Raster_Strike(std::span<std::uint8_t const> data, UIRasterStrike & 
 
 	std::size_t table = (version == 0x200) ? 0x76 : 0x94;
 	std::size_t entry = (version == 0x200) ? 4 : 6;
+	// The table has one more entry after the last character.
 	std::size_t count = (std::size_t)(last - first) + 2;
 	if (table + count * entry > data.size()) {
 		return(false);
@@ -118,6 +110,7 @@ bool UI_Read_Raster_Strike(std::span<std::uint8_t const> data, UIRasterStrike & 
 	reading.Height = (int)height;
 	reading.Ascent = (int)ascent;
 
+	// Read the glyphs.
 	for (std::size_t index = 0; index + 1 < count; index++) {
 		unsigned int width = 0;
 		unsigned int offset = 0;
@@ -148,6 +141,7 @@ bool UI_Read_Raster_Strike(std::span<std::uint8_t const> data, UIRasterStrike & 
 		glyph.Advance = (int)width;
 		glyph.Coverage.assign((std::size_t)width * height, 0);
 		for (unsigned int x = 0; x < width; x++) {
+			// The pixels are stored in strips that are 8 pixels wide, each from top to bottom.
 			std::size_t column = (std::size_t)offset + (std::size_t)(x / 8) * height;
 			for (unsigned int y = 0; y < height; y++) {
 				if ((data[column + y] >> (7 - (x % 8))) & 1) {
@@ -158,12 +152,14 @@ bool UI_Read_Raster_Strike(std::span<std::uint8_t const> data, UIRasterStrike & 
 		reading.Glyphs.push_back(std::move(glyph));
 	}
 
+	// Sort them by character, because Find needs that.
 	std::sort(reading.Glyphs.begin(), reading.Glyphs.end(),
 		[](UIRasterGlyph const & left, UIRasterGlyph const & right) { return(left.Code < right.Code); });
 	reading.Glyphs.erase(std::unique(reading.Glyphs.begin(), reading.Glyphs.end(),
 		[](UIRasterGlyph const & left, UIRasterGlyph const & right) { return(left.Code == right.Code); }),
 		reading.Glyphs.end());
 
+	// Read the name of the font.
 	if (face != 0 && face < data.size()) {
 		std::size_t end = face;
 		while (end < data.size() && data[end] != 0) {
@@ -177,15 +173,12 @@ bool UI_Read_Raster_Strike(std::span<std::uint8_t const> data, UIRasterStrike & 
 }
 
 
-/// <summary>
-/// Reads the fonts of a Windows .FON file, keeping the first strike of each height.
-/// </summary>
-/// <returns>False when the data is not a .FON file or holds no readable strike.</returns>
 bool UI_Read_Raster_Font(std::span<std::uint8_t const> data, std::vector<UIRasterStrike> & strikes)
 {
 	strikes.clear();
 
 	unsigned int header = 0;
+	// A .fon file is a 16-bit Windows program with the fonts as resources.
 	if (data.size() < 0x40 || data[0] != 'M' || data[1] != 'Z' || !Word_At(data, 0x3C, header)) {
 		return(false);
 	}
@@ -203,6 +196,7 @@ bool UI_Read_Raster_Font(std::span<std::uint8_t const> data, std::vector<UIRaste
 		return(false);
 	}
 
+	// Go through the resource table.
 	std::size_t at = (std::size_t)table + 2;
 	while (true) {
 		unsigned int type = 0;
@@ -222,6 +216,7 @@ bool UI_Read_Raster_Font(std::span<std::uint8_t const> data, std::vector<UIRaste
 			}
 			at += 12;
 
+			// 0x8008 is RT_FONT.
 			if (type != 0x8008) {
 				continue;
 			}
@@ -252,10 +247,9 @@ bool UI_Read_Raster_Font(std::span<std::uint8_t const> data, std::vector<UIRaste
 
 
 /// <summary>
-/// Adds each extra strike's glyphs to the strike of the same height and ascent, keeping the
-/// glyphs that strike already has. An extra strike with no such match is ignored.
+/// Adds the characters that are missing in strikes and returns how many. Skips a size if strikes
+/// does not have it or has it with another ascent.
 /// </summary>
-/// <returns>The number of glyphs added.</returns>
 int UI_Merge_Raster_Strikes(std::vector<UIRasterStrike> & strikes, std::vector<UIRasterStrike> const & extra)
 {
 	int added = 0;
@@ -328,6 +322,7 @@ bool UI_Raster_Strike_Layout(UIRasterStrike const & strike, int limit,
 		return(false);
 	}
 
+	// Start with a square, and make it wider until the height is within the limit.
 	int across = (int)std::ceil(std::sqrt(total * (double)strike.Height));
 	across = (across < widest) ? widest : across;
 

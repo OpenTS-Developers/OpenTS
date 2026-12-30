@@ -1,16 +1,12 @@
 ---
 key: Hospital
-summary: Heals one injured infantryman at a time at no cost.
-see_also: ["system:repair"]
+summary: Makes a building a hospital, which heals infantry for free.
+section: repair#hospitals
 when_omitted:
   kind: value
   value: "no"
 ---
 
-Send injured infantry to your hospital or an ally's. If the hospital is busy, they [wait beside it](/systems/repair/#hospitals-and-armories) and enter one at a time.
+Players can't send medics and other infantry with a healing weapon into a hospital. Give them [`SelfHealing=yes`](/keys/selfhealing/) instead. Engineers can only be sent in if the hospital has [`Repairable=no`](/keys/repairable/). Otherwise they repair the building.
 
-Set [`Ammo`](/keys/ammo/) to limit the number of patients each hospital can treat. Each admission uses one visit. Omit `Ammo` or set it to a negative value for unlimited visits.
-
-The patient regains [`IRepairStep`](/keys/irepairstep/) strength every [`IRepairRate`](/keys/irepairrate/) interval and leaves at maximum strength. If the patient has already healed when the first interval ends, the visit still counts.
-
-Set a [rally point](/systems/production/#rally-points) to direct patients after treatment.
+Don't set [`UnitRepair=yes`](/keys/unitrepair/) or [`ConstructionYard=yes`](/keys/constructionyard/) on the same building, or it doesn't heal anyone.

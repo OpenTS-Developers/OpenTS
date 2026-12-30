@@ -43,9 +43,7 @@ ProductionCategoryList const & HouseProductionClass::Categories(void)
 
 
 /// <summary>
-/// Returns true if the house has one queue of this type for all its factories. A human house
-/// always does. A computer house does only for the types AISharedQueues= lists; for other types
-/// each factory structure has its own queue.
+/// If this is false, each factory of the house has a queue of its own.
 /// </summary>
 bool HouseProductionClass::Is_Shared(ProductionQueueType queue) const
 {
@@ -54,10 +52,6 @@ bool HouseProductionClass::Is_Shared(ProductionQueueType queue) const
 }
 
 
-/// <summary>
-/// Returns the factory of the house's shared queue of the type, or NULL if that queue has no
-/// production.
-/// </summary>
 FactoryClass * HouseProductionClass::Shared_Factory(ProductionQueueType queue) const
 {
 	int const position = Find_Queue(NULL, queue);
@@ -65,10 +59,6 @@ FactoryClass * HouseProductionClass::Shared_Factory(ProductionQueueType queue) c
 }
 
 
-/// <summary>
-/// Returns the factory producing for the structure's own queue of the given type, or for any of
-/// its own queues when queue is left out. Returns NULL when there is no such production.
-/// </summary>
 FactoryClass * HouseProductionClass::Own_Factory(BuildingClass const & structure, ProductionQueueType queue) const
 {
 	int const position = Find_Queue(&structure, queue);
@@ -76,21 +66,12 @@ FactoryClass * HouseProductionClass::Own_Factory(BuildingClass const & structure
 }
 
 
-/// <summary>
-/// Returns the factory of the queue the structure uses for the type: the house's shared queue
-/// when the type is shared, otherwise the structure's own queue. Returns NULL when that queue has
-/// no production.
-/// </summary>
 FactoryClass * HouseProductionClass::Factory_For(BuildingClass const & structure, ProductionQueueType queue) const
 {
 	return(Is_Shared(queue) ? Shared_Factory(queue) : Own_Factory(structure, queue));
 }
 
 
-/// <summary>
-/// Returns the objects in production for the queue types the structure serves, in category order.
-/// A shared queue's object is listed for every structure that serves its type.
-/// </summary>
 std::vector<TechnoClass *> HouseProductionClass::Products(BuildingClass const & structure) const
 {
 	std::vector<TechnoClass *> products;
@@ -105,9 +86,7 @@ std::vector<TechnoClass *> HouseProductionClass::Products(BuildingClass const & 
 
 
 /// <summary>
-/// Returns the structure's own queue of the type, or the house's shared queue of the type when
-/// structure is NULL, or NULL if there is none. The pointer is valid until a queue is added or
-/// removed.
+/// Don't keep the pointer. It becomes invalid when a queue is added or removed.
 /// </summary>
 ProductionQueue * HouseProductionClass::Find(BuildingClass const * structure, ProductionQueueType queue)
 {
@@ -117,9 +96,9 @@ ProductionQueue * HouseProductionClass::Find(BuildingClass const * structure, Pr
 
 
 /// <summary>
-/// Records the factory as the production of the structure's own queue of the type, or of the
-/// house's shared queue when structure is NULL. A NULL factory removes that queue.
+/// With NULL as the factory, this removes the queue. It doesn't delete the old factory.
 /// </summary>
+/// <param name="structure">NULL for the shared queue.</param>
 void HouseProductionClass::Set_Factory(ProductionQueueType queue, FactoryClass * factory, BuildingClass * structure)
 {
 	assert(queue.Kind != RTTI_NONE);
@@ -138,32 +117,24 @@ void HouseProductionClass::Set_Factory(ProductionQueueType queue, FactoryClass *
 		assert(structure == NULL);
 		Queues[position].Factory = factory;
 	} else {
-		// Shared queues always store the kind as a type RTTI, such as RTTI_UNITTYPE.
 		Queues.push_back(ProductionQueue{(structure != NULL) ? queue : ProductionQueueType::At_Index(index), structure, factory});
 	}
 }
 
 
-/// <summary>
-/// Removes every queue whose production is the target.
-/// </summary>
 void HouseProductionClass::Detach(AbstractClass const * target)
 {
 	std::erase_if(Queues, [target](ProductionQueue const & entry) {return(entry.Factory == target);});
 }
 
 
-/// <summary>
-/// Returns the index in Queues of the structure's own queue of the type, or of the house's
-/// shared queue of the type when structure is NULL. With a structure, a default-constructed
-/// queue type matches any of its own queues. Returns -1 if there is none.
-/// </summary>
 int HouseProductionClass::Find_Queue(BuildingClass const * structure, ProductionQueueType queue) const
 {
 	int const index = queue.Index();
 	for (int position = 0; position < (int)Queues.size(); position++) {
 		ProductionQueue const & entry = Queues[position];
 		bool const same_type = entry.Type.Index() == index;
+		// For a building, a queue without a kind matches any of its queues.
 		if ((structure != NULL) ? (entry.Structure == structure && (index < 0 || same_type)) : (entry.Structure == NULL && same_type)) {
 			return(position);
 		}
@@ -195,9 +166,6 @@ void HouseProductionClass::Count_Factory(BuildingTypeClass const & type, int cha
 }
 
 
-/// <summary>
-/// Returns the number of the house's active factory buildings that serve the queue type.
-/// </summary>
 int HouseProductionClass::Factory_Count(ProductionQueueType queue) const
 {
 	int const index = queue.Index();
@@ -205,10 +173,6 @@ int HouseProductionClass::Factory_Count(ProductionQueueType queue) const
 }
 
 
-/// <summary>
-/// Returns the number of the house's active factory buildings, counted once per queue type they
-/// serve, for every queue type except aircraft.
-/// </summary>
 int HouseProductionClass::Ground_Factory_Count(void) const
 {
 	int count = 0;
@@ -221,9 +185,6 @@ int HouseProductionClass::Ground_Factory_Count(void) const
 }
 
 
-/// <summary>
-/// Reports whether the house owns more than one factory for any queue the building type serves.
-/// </summary>
 bool HouseProductionClass::Has_Multiple_Factories(BuildingTypeClass const & type) const
 {
 	for (ProductionQueueType queue : type.Served_Queues()) {
@@ -235,9 +196,6 @@ bool HouseProductionClass::Has_Multiple_Factories(BuildingTypeClass const & type
 }
 
 
-/// <summary>
-/// Returns the computer house's next build in the queue, or NULL if it has made no choice there.
-/// </summary>
 TechnoTypeClass const * HouseProductionClass::Choice(ProductionQueueType queue) const
 {
 	int const index = queue.Index();
@@ -246,6 +204,7 @@ TechnoTypeClass const * HouseProductionClass::Choice(ProductionQueueType queue) 
 	}
 
 	TechnoTypeClass const * techno = Fetch_Techno_Type(queue.Kind, Choices[index]);
+	// The heap ID may belong to an object of another queue.
 	if (techno == NULL || techno->Production_Queue().Index() != index) {
 		return(NULL);
 	}
@@ -253,9 +212,6 @@ TechnoTypeClass const * HouseProductionClass::Choice(ProductionQueueType queue) 
 }
 
 
-/// <summary>
-/// Records the type as the computer house's next build in the type's production queue.
-/// </summary>
 void HouseProductionClass::Choose(TechnoTypeClass const & type)
 {
 	int const index = type.Production_Queue().Index();

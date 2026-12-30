@@ -10,6 +10,8 @@
   "scripts": {
     "dev": "astro dev",
     "check": "astro check",
+    "sync": "astro sync",
+    "check:types": "astro-check",
     "build": "astro build",
     "check:docs": "node scripts/check-doc-links.mjs",
     "check:links": "node scripts/check-links.mjs",
@@ -19,7 +21,7 @@
     "preview": "astro preview"
   },
   "dependencies": {
-    "@astrojs/markdown-remark": "^7.2.2",
+    "@astrojs/markdown-satteri": "^0.3.5",
     "@astrojs/starlight": "^0.41.7",
     "ajv": "^8.20.0",
     "astro": "^7.1.6",

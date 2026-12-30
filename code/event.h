@@ -26,8 +26,6 @@
  *                                                                                             *
  *                  Last Update : December 9, 1994 [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -76,6 +74,7 @@ class EventClass
 			DEPLOY,         // MCV is to deploy at current location.
 			PLACE,          // Place building at location specified.
 			OPTIONS,        // Bring up options screen.
+							// Unused, but the numbers are sent over the network.
 			GAMESPEED,      // Set game speed
 			PRODUCE,        // Start or Resume production.
 			SUSPEND,        // Suspend production.
@@ -106,21 +105,21 @@ class EventClass
 			TIMING,				// new timing values for all systems to use
 			PROCESS_TIME,		// a system's average processing time, in ticks per frame
 
-			PAGEUSER,			// retired; slot kept, the event type travels in network packets
-			REMOVEPLAYER,
+			PAGEUSER,		// unused, but the numbers are sent over the network
+			REMOVEPLAYER,	// a player has left the game
 
-			LATENCYFUDGE,
-			NETWORK_REPORT,
-			ABANDON_COUNT,
-			GRANT_CONTROL,		// Grant or withdraw shared control of the sender's units.
-			CHAT_PROOF,			// A chat line's fingerprint. Reserved: nothing sends it, and executing it changes nothing.
-			SELECTED,			// The owner selected the object, which springs its tag's "selected by player" event.
-			UNDEPLOY,			// Undeploy a building.
+			LATENCYFUDGE,	// change Session.LatencyFudge
+			NETWORK_REPORT,	// timing measurements of a player
+			ABANDON_COUNT,	// abandon several objects of a type
+			GRANT_CONTROL,	// let another player control our units
+			CHAT_PROOF,		// unused
+			SELECTED,		// an object was selected (TEVENT_SELECTED)
+			UNDEPLOY,		// pack up a building
 
 			LAST_EVENT,			// one past the last event
 		};
 
-		static constexpr std::uint16_t NETWORK_RTT_UNAVAILABLE = UINT16_MAX;
+		static constexpr std::uint16_t NETWORK_RTT_UNAVAILABLE = UINT16_MAX;	// No round trip was measured.
 
 		unsigned char Type;		// Type of queue command object.
 
@@ -191,18 +190,18 @@ class EventClass
 			struct {
 				RTTIType		Type;
 				int			ID;
-				std::uint8_t	Category;	// A ProdCategoryType.
+				std::uint8_t	Category;	// ProdCategoryType
 			} Specific;
 			struct {
 				RTTIType		Type;
 				int			ID;
-				int			Count;	// How many to abandon, the one in progress last.
-				std::uint8_t	Category;	// A ProdCategoryType.
+				int			Count;
+				std::uint8_t	Category;	// ProdCategoryType
 			} AbandonCount;
 			struct {
 				RTTIType		Type;
 				xCell			Where;
-				std::uint8_t	Category;	// A ProdCategoryType.
+				std::uint8_t	Category;	// ProdCategoryType
 			} Place;
 			struct {
 				int			ID;
@@ -267,7 +266,7 @@ class EventClass
 		} Data;
 
 		//-------------- Constructors ---------------------
-		// Every byte starts at zero, so payload bytes and padding an event type leaves unused match on every machine.
+		// Clear the unused bytes too, because they are sent as well.
 		EventClass(void) {std::memset(static_cast<void *>(this), 0, sizeof(*this)); Type = EMPTY;};
 		EventClass(int index, SpecialClass data);
 		EventClass(int index, unsigned char type, TargetClass target);
@@ -286,7 +285,7 @@ class EventClass
 		EventClass(int index, AnimType anim, HousesType owner, Coord const & coord);
 		EventClass(int index, unsigned char type, void *ptr, unsigned int size);
 
-		// Why a received event was refused; each value has a log name in event.cpp.
+		// Keep RejectReasonNames in event.cpp in the same order.
 		enum class RejectReason : unsigned int {
 			InvalidType,
 			InvalidOrigin,
@@ -342,11 +341,10 @@ class EventClass
 		static char const * EventNames[LAST_EVENT];
 
 	private:
-		// What the sender must hold over the object an event commands.
 		enum class SubjectRule {
 			NONE,
-			OWNER,
-			COMMANDER,	// ownership or a shared control grant
+			OWNER,		// Only the owner can give the order.
+			COMMANDER,	// So can a player who was given control.
 		};
 
 		bool Is_Admitted(void) const;
@@ -375,7 +373,6 @@ class EventClass
 		void Execute_SCATTER(void);
 		void Execute_SPECIAL_PLACE(void);
 		void Execute_EXIT(void);
-		void Execute_OPTIONS(void);
 		void Execute_GAMESPEED(void);
 		void Execute_RESPONSE_TIME(void);
 		void Execute_SAVEGAME(void);

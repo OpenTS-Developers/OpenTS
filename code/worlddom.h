@@ -18,8 +18,8 @@ void WDT_Start_New_Campaign(WDTState *state);
 WDTTerritory *WDT_Get_Territory(int index);
 bool WDT_Is_Allowed(void);
 
-/// Owning smart pointer; deletes the held object on destruction and reassignment.
 template <class T>
+// Deletes the object when it gets another one or is destroyed.
 class WDTPointer
 {
 public:
@@ -46,9 +46,5 @@ public:
 		return(Ptr);
 	}
 
-	/*
-	 * This is the object the pointer owns. Assigning over it or destroying the pointer
-	 * deletes it, which is the whole point of the wrapper.
-	 */
 	T *Ptr;
 };

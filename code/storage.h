@@ -28,7 +28,6 @@ class StorageClass
 		StorageClass operator-(StorageClass &that) const;
 		StorageClass operator-=(StorageClass &that);
 
-		// Carries the stored amounts to or from a save game.
 		template<typename S>
 		void Serialize(S & stream)
 		{
@@ -36,9 +35,5 @@ class StorageClass
 		}
 
 	private:
-		/*
-		 * This is the amount held of each tiberium type, one slot per Tiberiums heap entry.
-		 * Keeping them apart is what lets a refinery pay the right value for a mixed load.
-		 */
-		int Values[4];
+		int Values[4];	// One for each Tiberium type.
 };

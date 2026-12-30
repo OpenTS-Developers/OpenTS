@@ -1,5 +1,5 @@
 ---
-title: Pick only allowed music tracks when the playlist runs short
+title: Fix music tracks playing although they aren't in the playlist
 category: fix
 release: 0.2.0
 targets:
@@ -12,4 +12,6 @@ targets:
 credit: [ZivDero]
 ---
 
-When no other music track was allowed, the playlist fell back to the first track in THEME.INI even if that track had `Normal=no`, was for another side or had no file. It now plays the track that just ended if that one is allowed, and otherwise nothing. Shuffle now makes one random pick among the allowed tracks.
+If no other track was allowed in the [playlist](/systems/music/#playlist), the game chose the first one in `theme.ini`, even if it had [`Normal=no`](/keys/normal/), was for another side or had no file. Now it repeats the last track if that one is allowed, and otherwise plays no music.
+
+With [shuffle](/keys/isscoreshuffle/), the next track is now a random one of those that are allowed.

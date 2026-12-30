@@ -1,14 +1,13 @@
 ---
 key: AreTeamMembersRecruitable
-summary: Sets each joining object's permission to be recruited by teams with Autocreate=yes.
-see_also: ["system:ai-team-production", Autocreate, Priority]
+summary: Teams with Autocreate=yes can recruit the units of this team later.
+section: ai-team-production#recruiting
+see_also: [Autocreate, Priority]
 when_omitted:
   kind: value
   value: "yes"
 ---
 
-`AreTeamMembersRecruitable=no` prevents teams whose TeamType currently has [`Autocreate=yes`](/keys/autocreate/) from recruiting objects that joined this team. It also excludes those objects from a [base defense call-up](/systems/base-attacked/#which-objects-qualify). With `yes`, this setting permits both, subject to their other requirements.
+With `no`, teams from AI triggers can't recruit a unit that has joined this team, even after the team has disbanded. The AI also doesn't call it to [defend its base](/systems/base-attacked/). This only changes when the unit joins another team, such as one with [`Autocreate=no`](/keys/autocreate/).
 
-Each object that joins takes this value as its autocreate-recruitable permission, regardless of this team's own `Autocreate` value. Leaving the team or deleting the team does not reset the permission. Joining another team replaces it with that TeamType's value.
-
-The ordinary recruitable permission is unchanged. Teams whose TeamType currently has `Autocreate=no` can still recruit the object if it meets their other requirements. The [AI-trigger pass](/systems/ai-team-production/#from-suggestion-to-team) changes its selected TeamTypes to `Autocreate=yes`, so those teams use the autocreate-recruitable permission.
+The AI still counts these units when it decides what to build. So it may not build new ones of the same type, and its other teams stay incomplete. The same can happen with units of another [group](/keys/group/#scope-teamtype).

@@ -26,11 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 30, 1996 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   LogicClass::AI -- Handles AI logic processing for game objects.                           *
- *   LogicClass::Debug_Dump -- Displays logic class status to the mono screen.                 *
- *   LogicClass::Detach -- Detatch the specified target from the logic system.                 *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -410,12 +405,7 @@ void LogicClass::AI(void)
 }
 
 
-/// <summary>
-/// Handles the environmental side of the game logic frame.
-/// This routine paces shroud regrowth, fog of war spread and ice growth against their
-/// rule driven timers, lets the map settle its ice and terrain deformation, and then
-/// gives each foot object's locomotor its chance to process.
-/// </summary>
+// Unused.
 void LogicClass::Environment_AI(void)
 {
 	if (Rule->IsShroudGrow && Rule->ShroudRate != 0 && Scen->ShroudTimer == 0) {
@@ -478,13 +468,7 @@ void LogicClass::Detach(AbstractClass const * target, bool all)
 }
 
 
-/// <summary>
-/// Performs the per object thinking for one game logic frame.
-/// This routine gives every object that has been submitted to a layer -- animations,
-/// lights, bullets, buildings, aircraft, infantry, units, particle systems, terrain,
-/// voxel animations and waves -- its chance to act. It is the companion to
-/// LogicClass::AI, which handles the trigger and scenario side of the same frame.
-/// </summary>
+// Unused.
 void LogicClass_AI_Logic_507470(void)
 {
 	int index;
@@ -545,13 +529,6 @@ void LogicClass_AI_Logic_507470(void)
 }
 
 
-/// <summary>
-/// Submits the object to the logic system.
-/// This routine is used to add an object to the list that the game logic ticks each
-/// frame. An object that has already been submitted is accepted without complaint.
-/// </summary>
-/// <param name="sort">Should the object be inserted in sorted order?</param>
-/// <returns>bool; Is the object now submitted to the logic system?</returns>
 bool LogicClass::Submit(ObjectClass const * object, bool sort)
 {
 	if (object->IsSubmittedToLayer) {
@@ -567,11 +544,6 @@ bool LogicClass::Submit(ObjectClass const * object, bool sort)
 }
 
 
-/// <summary>
-/// Removes the object from the logic system.
-/// This routine is called when an object should no longer be given its chance to think.
-/// An object that was never submitted is quietly left alone.
-/// </summary>
 void LogicClass::Remove(ObjectClass * object)
 {
 	if (object->IsSubmittedToLayer) {

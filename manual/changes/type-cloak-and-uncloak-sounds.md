@@ -1,5 +1,5 @@
 ---
-title: Let a type set its own cloak and uncloak sounds
+title: Allow units and buildings to have their own cloak and uncloak sounds
 category: feature
 release: 0.3.0
 targets:
@@ -22,8 +22,6 @@ credit:
 - tomsons26
 ---
 
-`CloakSound=` in a vehicle, infantryman, aircraft or structure type's `rules.ini` section sets the sound that type plays at its position as it starts to hide. It replaces the `[AudioVisual]` `CloakSound` for that type when the key is set.
+[`CloakSound`](/keys/cloaksound/#scope-aircrafttype) on a unit or building replaces the global sound when it starts to cloak, and [`UncloakSound`](/keys/uncloaksound/) when it starts to uncloak. Set both, because without an `UncloakSound` the global `CloakSound` is used.
 
-`UncloakSound=` in the same section sets the sound the type plays as it starts to reappear. A type that sets only `CloakSound=` still plays the `[AudioVisual]` `CloakSound` when it reappears, since no rules-wide uncloak sound exists.
-
-CCHyper and tomsons26 are credited for the original Vinifera implementation.
+CCHyper and tomsons26 wrote the Vinifera feature that this is based on.

@@ -26,35 +26,6 @@
  *                                                                                             *
  *                  Last Update : October 5, 1996 [JLB]                                        *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   MapClass::Base_Region -- Finds the owner and base zone for specified cell.                *
- *   MapClass::Cell_Region -- Determines the region from a specified cell number.              *
- *   MapClass::Cell_Threat -- Gets a houses threat value for a cell                            *
- *   MapClass::Close_Object -- Finds a clickable close object to the specified coordinate.     *
- *   MapClass::Destroy_Bridge_At -- Destroyes the bridge at location specified.                *
- *   MapClass::Detach -- Remove specified object from map references.                          *
- *   MapClass::In_Radar -- Is specified cell in the radar map?                                 *
- *   MapClass::Init -- clears all cells                                                        *
- *   MapClass::Intact_Bridge_Count -- Determine the number of intact bridges.                  *
- *   MapClass::Logic -- Handles map related logic functions.                                   *
- *   MapClass::Nearby_Location -- Finds a generally clear location near a specified cell.      *
- *   MapClass::One_Time -- Performs special one time initializations for the map.              *
- *   MapClass::Overlap_Down -- computes & marks object's overlap cells                         *
- *   MapClass::Overlap_Up -- Computes & clears object's overlap cells                          *
- *   MapClass::Overpass -- Performs any final cleanup to a freshly constructed map.            *
- *   MapClass::Pick_Up -- Removes specified object from the map.                               *
- *   MapClass::Place_Down -- Places the specified object onto the map.                         *
- *   MapClass::Place_Random_Crate -- Places a crate at random location on map.                 *
- *   MapClass::Read_Binary -- Reads the binary data from the straw specified.                  *
- *   MapClass::Remove_Crate -- Remove a crate from the specified cell.                         *
- *   MapClass::Set_Map_Dimensions -- Initialize the map.                                       *
- *   MapClass::Sight_From -- Mark as visible the cells within a specified radius.              *
- *   MapClass::Validate -- validates every cell on the map                                     *
- *   MapClass::Write_Binary -- Pipes the map template data to the destination specified.       *
- *   MapClass::Zone_Reset -- Resets all zone numbers to match the map.                         *
- *   MapClass::Zone_Span -- Flood fills the specified zone from the cell origin.               *
- *   MapClass::Pick_Random_Location -- Picks a random location on the map.                     *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -112,44 +83,33 @@
 #include <utility>
 #include <vector>
 
-// Initialize sight offsets vectors with the values for Radius 0
 std::vector<int> MapClass::RadiusCountTable = {1};
 std::vector<Cell> MapClass::RadiusOffsets = {Cell(0, 0)};
 std::vector<Cell> MapClass::OcclusionOffsets = {Cell(0, 0)};
 
 CellClass BlubCell;
 
-/*
- * This is what each movement class makes of each kind of terrain. A cell is only ever joined
- * to a movement zone when this reads TRAVERSAL_PASSABLE for it, so this one table decides zone
- * grouping, hierarchical path gating, and every reachability flood in the game.
- */
+// The rows are MZoneType, the columns PassabilityType.
 int MZonePassability[MZONE_COUNT][PASSABLE_COUNT] = {
-	// LAND                 CRUSH                 BLOCKED               BEACH                 WATER                 PARTIALLY_BLOCKED     NO                    OUTSIDE
-	{ TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	// NORMAL
-	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	// CRUSHER
-	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	// DESTROYER
-	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	// AMPHIBIOUS_DESTROYER
-	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	// AMPHIBIOUS_CRUSHER
-	{ TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	// AMPHIBIOUS
-	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_ILLEGAL },	// SUBTERANNEAN
-	{ TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	// INFANTRY
-	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	// INFANTRY_DESTROYER
-	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_ILLEGAL },	// FLYER
-	{ TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	// WATER
-	{ TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },	// WATER_BEACH
+	{ TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },
+	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },
+	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },
+	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },
+	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },
+	{ TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },
+	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_ILLEGAL },
+	{ TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },
+	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },
+	{ TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_ILLEGAL },
+	{ TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },
+	{ TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_PASSABLE,   TRAVERSAL_PASSABLE,   TRAVERSAL_IMPASSABLE, TRAVERSAL_IMPASSABLE, TRAVERSAL_ILLEGAL },
 };
 
 
+// The last neighbor that Zone_Span has stored, so that it isn't stored again for each cell.
 int LastAdjacentZone;
 
-/*
- * This is the facing that runs across a bridge deck, sideways to the direction the span
- * itself travels, indexed by a bridge tile's offset within its tile set. Stepping a deck
- * cell this way and the opposite way reaches the pair of cells alongside it. Both the road
- * and the train bridge sets are indexed through it, and the two entries that are
- * FACING_NONE are the tiles that are not span pieces at all.
- */
+// Per tile of a bridge set: the direction from the middle lane to a side lane.
 FacingType BridgeSideFacings[BRIDGE_COUNT] = {
 	FACING_N,
 	FACING_N,
@@ -177,23 +137,12 @@ double Random_Fraction(void);
 #define IS_TILE_IN_SET(setname, setsize) (tile >= IsometricTileTypeClass::setname && tile < IsometricTileTypeClass::setname + setsize)
 
 
-/// <summary>
-/// Constructs the map object.
-/// There is nothing to do here. The map is a global object that exists for the life of
-/// the game; One_Time and Init_Clear are what actually bring it into a usable state.
-/// </summary>
 MapClass::MapClass(void)
 {
 	//nothing
 }
 
 
-/// <summary>
-/// Destroys the map object.
-/// This routine releases the zone and subzone tables and shuts down the systems that
-/// live and die with the map -- the veinhole monsters and the tiberium spread and
-/// growth logic.
-/// </summary>
 MapClass::~MapClass(void)
 {
 	VeinholeMonsterClass::Reset();
@@ -213,38 +162,17 @@ MapClass::~MapClass(void)
 }
 
 
-/// <summary>
-/// Lists the members the map holds.
-/// The zone and subzone tables are raw blocks whose size the archive itself establishes, so
-/// MouseClass::Load and MouseClass::Save carry them separately once the counts have arrived.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void MapClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
 
-	// ZoneAdjacency -- scratch for the zone rebuild, which fills it again from the loaded terrain.
-	// Zones
 	stream.Serialize(ZoneCount);
-	// ZoneConnections -- likewise part of the zone graph, read outside the archive.
-	// CellZones
 	stream.Serialize(CellZoneCount);
-	// CellSubzones -- the subzone graph, grown again from the loaded terrain.
-	// SubzoneTrackingEntryCount
-	// SubzoneConnectionStaging
-	// SubzoneTracking
 	stream.Serialize(PendingBridgeCells);
 	stream.Serialize(DirtyIceCells);
 	stream.Serialize(PlayRect);
 	stream.Serialize(LocalRect);
 
-	// IterX -- the cell iterators, which name a slot of a cell array that the load throws away.
-	// Reset_Iterator establishes them before any walk.
-	// IterY
-	// IterColumn
-	// IterCell
-	// LocalIterX
-	// LocalIterY
 	stream.Serialize(MapRect);
 	stream.Serialize(TotalValue);
 	stream.Serialize(DeformMask);
@@ -252,18 +180,10 @@ void MapClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(DeformFrame);
 	stream.Serialize(CrackedIce);
 
-	// Array -- the cell array is reallocated by the load, and each cell reinstalls itself in
-	// CellClass::Post_Load.
-	// RadiusCount -- constant scan tables.
-	// RadiusOffset
-	// OcclusionOffset
 	stream.Serialize(XSize);
 	stream.Serialize(YSize);
 	stream.Serialize(Size);
 
-	// The cell array is reallocated to Size and every cell then installs itself in it by
-	// coordinate, so a saved extent other than the one this build lays out is refused
-	// before anything is sized from it.
 	if (stream.Is_Loading()
 	 && (XSize != MAP_CELL_W || YSize != MAP_CELL_H || Size != MAP_CELL_TOTAL)) {
 		stream.Fail();
@@ -276,12 +196,8 @@ void MapClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Converts a playfield rectangle point into cell space.
-/// The playfield is held as a rotated square, so this routine turns a point in that square
-/// into the diamond cell space the rest of the map code works in.
-/// </summary>
-/// <returns>Returns with the equivalent point in cell coordinates.</returns>
+// PlayRect points follow the rows of cells on the screen. Y counts half cells, so it goes up to
+// twice the height of PlayRect.
 Point2D MapClass::PlayRect_To_Cell_Point(Point2D const & point) const
 {
 	int x = ((point.Y + 1) >> 1) + point.X;
@@ -290,23 +206,12 @@ Point2D MapClass::PlayRect_To_Cell_Point(Point2D const & point) const
 }
 
 
-/// <summary>
-/// Converts a local view point into cell space.
-/// The point is measured from the corner of the local view rectangle rather than from the
-/// playfield, so it is rebased onto the playfield on the way through.
-/// </summary>
-/// <returns>Returns with the equivalent point in cell coordinates.</returns>
 Point2D MapClass::LocalRect_To_Cell_Point(Point2D const & point) const
 {
 	return(PlayRect_To_Cell_Point(point + LocalRect.Top_Left()));
 }
 
 
-/// <summary>
-/// Converts a cell point into playfield rectangle space.
-/// This routine is the inverse of PlayRect_To_Cell_Point, odd playfield widths included.
-/// </summary>
-/// <returns>Returns with the equivalent point in playfield rectangle space.</returns>
 Point2D MapClass::Cell_To_PlayRect_Point(Point2D const & point) const
 {
 	int px = point.X;
@@ -325,25 +230,12 @@ Point2D MapClass::Cell_To_PlayRect_Point(Point2D const & point) const
 }
 
 
-/// <summary>
-/// Converts a cell point into local view space.
-/// This routine is the inverse of LocalRect_To_Cell_Point. The result is measured from the
-/// corner of the local view rectangle.
-/// </summary>
-/// <returns>Returns with the equivalent point in local view space.</returns>
 Point2D MapClass::Cell_To_LocalRect_Point(Point2D const & point) const
 {
 	return(Cell_To_PlayRect_Point(point) - LocalRect.Top_Left());
 }
 
 
-/// <summary>
-/// Converts a playfield rectangle location into a cell.
-/// This is the Cell flavor of PlayRect_To_Cell_Point, for callers that carry the location
-/// about in a Cell rather than a point.
-/// </summary>
-/// <param name="cell">The playfield rectangle location, carried in a Cell.</param>
-/// <returns>Returns with the cell that location falls on.</returns>
 Cell MapClass::PlayRect_To_Cell(Cell const & cell)
 {
 	Point2D pt = PlayRect_To_Cell_Point(Point2D(cell.X, cell.Y));
@@ -351,13 +243,6 @@ Cell MapClass::PlayRect_To_Cell(Cell const & cell)
 }
 
 
-/// <summary>
-/// Converts a local view location into a cell.
-/// This is the Cell flavor of LocalRect_To_Cell_Point, for callers that carry the location
-/// about in a Cell rather than a point.
-/// </summary>
-/// <param name="cell">The local view location, carried in a Cell.</param>
-/// <returns>Returns with the cell that location falls on.</returns>
 Cell MapClass::LocalRect_To_Cell(Cell const & cell)
 {
 	Point2D pt = LocalRect_To_Cell_Point(Point2D(cell.X, cell.Y));
@@ -365,12 +250,6 @@ Cell MapClass::LocalRect_To_Cell(Cell const & cell)
 }
 
 
-/// <summary>
-/// Converts a cell into a playfield rectangle location.
-/// This is the Cell flavor of Cell_To_PlayRect_Point, for callers that carry the location
-/// about in a Cell rather than a point.
-/// </summary>
-/// <returns>Returns with the playfield rectangle location, carried in a Cell.</returns>
 Cell MapClass::Cell_To_PlayRect(Cell const & cell)
 {
 	Point2D pt = Cell_To_PlayRect_Point(Point2D(cell.X, cell.Y));
@@ -378,12 +257,6 @@ Cell MapClass::Cell_To_PlayRect(Cell const & cell)
 }
 
 
-/// <summary>
-/// Converts a cell into a local view location.
-/// This is the Cell flavor of Cell_To_LocalRect_Point, for callers that carry the location
-/// about in a Cell rather than a point.
-/// </summary>
-/// <returns>Returns with the local view location, carried in a Cell.</returns>
 Cell MapClass::Cell_To_LocalRect(Cell const & cell)
 {
 	Point2D pt = Cell_To_LocalRect_Point(Point2D(cell.X, cell.Y));
@@ -391,13 +264,6 @@ Cell MapClass::Cell_To_LocalRect(Cell const & cell)
 }
 
 
-/// <summary>
-/// Fetches the cell that contains the specified coordinate.
-/// This routine never fails. A coordinate that lies outside the map is handed the scratch
-/// cell instead, so callers may reach past the edge of the map without checking first --
-/// but whatever they write there is thrown away.
-/// </summary>
-/// <returns>Returns with a reference to the cell that holds that coordinate.</returns>
 CellClass & MapClass::operator[](Coord const & coord) const
 {
 	int x = coord.X / CELL_LEPTON_W;
@@ -415,12 +281,9 @@ CellClass & MapClass::operator[](Coord const & coord) const
 
 
 /// <summary>
-/// Fetches the cell at the specified cell location.
-/// This routine never fails. A location that lies outside the map is handed the scratch
-/// cell instead, so callers may reach past the edge of the map without checking first --
-/// but whatever they write there is thrown away.
+/// For a cell outside the playfield, this returns BlubCell, which all such calls share. Use
+/// Is_Valid first if you need a real cell.
 /// </summary>
-/// <returns>Returns with a reference to the cell at that location.</returns>
 CellClass & MapClass::operator[](Cell const & cell) const
 {
 	int cellnum = cell.X + cell.Y * MAP_CELL_H;
@@ -434,14 +297,6 @@ CellClass & MapClass::operator[](Cell const & cell) const
 };
 
 
-/// <summary>
-/// Determines if a real cell exists at the location specified.
-/// The map only keeps cell objects for the ground it actually covers. Use this routine
-/// before treating a cell reference as anything more than scratch space, since the
-/// subscript operator will hand out the throwaway cell rather than fail.
-/// </summary>
-/// <returns>bool; Is there a genuine cell at that location? A location outside the cell
-/// array returns false.</returns>
 bool MapClass::Is_Valid(Cell const & cell)
 {
 	int cellnum = Cell_Slot(cell);
@@ -453,12 +308,7 @@ bool MapClass::Is_Valid(Cell const & cell)
 }
 
 
-/// <summary>
-/// Fetches the slot a cell coordinate names in the cell array.
-/// A cell coordinate arrives from a saved game as two signed shorts, so this is what tells
-/// a coordinate that names a slot from one that does not.
-/// </summary>
-/// <returns>Returns with the index into Array, or -1 when the coordinate names no slot.</returns>
+// The index into Array, or -1. The entry can still be NULL.
 int MapClass::Cell_Slot(Cell const & cell) const
 {
 	if (cell.X < 0 || cell.X >= MAP_CELL_W || cell.Y < 0 || cell.Y >= MAP_CELL_H) {
@@ -538,7 +388,6 @@ void MapClass::Init_Clear(void)
 	Call_Back();
 	BASECLASS::Init_Clear();
 	Call_Back();
-	/// Init_Cells();
 	//Call_Back();
 	DeformCell = CELL_NONE;
 	DeformMask = 0;
@@ -695,6 +544,7 @@ void MapClass::Set_Map_Dimensions(Rect const & rect, bool reset_cells, int cell_
 
 	Cell cell(CELL_NONE);
 
+	// Take everything off the map.
 	for (i = 0; i < Objects.Count(); i++) {
 		Objects[i]->Mark(MARK_UP);
 	}
@@ -710,6 +560,8 @@ void MapClass::Set_Map_Dimensions(Rect const & rect, bool reset_cells, int cell_
 
 	int cellcount = 0;
 
+	// Copy the old cells. The copies are raw memory, so neither constructors nor destructors run
+	// for them.
 	if (!reset_cells) {
 		cells = (CellClass *) new char[sizeof(CellClass) * w * h];//new CellClass[w * h];
 		cells_base = cells;
@@ -726,6 +578,7 @@ void MapClass::Set_Map_Dimensions(Rect const & rect, bool reset_cells, int cell_
 	}
 
 	PlayRect = rect;
+	// The position in rect only says how far to move the old cells.
 	PlayRect.X = 0;
 	PlayRect.Y = 0;
 
@@ -742,6 +595,7 @@ void MapClass::Set_Map_Dimensions(Rect const & rect, bool reset_cells, int cell_
 	MapRect.Width = msize;
 	MapRect.Height = msize;
 
+	// Create the new cells, and reset those that exist.
 	for (int y = 0; y < 2 * MapRect.Height + 2; y++) {
 		for (int x = 0; x < MapRect.Width + 2; x++) {
 			Cell cell(x, y);
@@ -761,6 +615,7 @@ void MapClass::Set_Map_Dimensions(Rect const & rect, bool reset_cells, int cell_
 		}
 	}
 
+	// Copy the old cells back to their new positions.
 	if (!reset_cells) {
 		Reset_Iterator();
 		Cell icell = Iterate()->CellID;
@@ -907,15 +762,12 @@ void MapClass::Set_Map_Dimensions(Rect const & rect, bool reset_cells, int cell_
 	}
 
 	new(&BlubCell) CellClass;
-	delete (void *)cells_base; /// operator delete is called directly here.
+	delete (void *)cells_base; // No destructors, because this is raw memory.
 }
 
 
 /// <summary>
-/// Rebuilds the zone and subzone data for the current playfield.
-/// This routine is called whenever the map changes size. The zone layer and the subzone
-/// graph the pathfinder searches over are both thrown away and grown again from the
-/// terrain, since neither survives a change of dimensions.
+/// Call this after the size of the playfield or many cells have changed. It is slow.
 /// </summary>
 void MapClass::Fresh_Map(void)
 {
@@ -939,9 +791,11 @@ void MapClass::Fresh_Map(void)
 
 	for (i = 0; i < SUBZONE_COUNT; i++) {
 		int v = (1 << (i + 1));
+		// Room for two subzones per block.
 		SubzoneTracking[i].Set_Growth_Step((4 * PlayRect.Width * PlayRect.Height) / (v * v));
 	}
 
+	// This updates the passability of all cells, so it has to come first.
 	Overpass();
 	Compute_Zone_Connections();
 	Zone_Reset();
@@ -949,15 +803,9 @@ void MapClass::Fresh_Map(void)
 }
 
 
-/// <summary>
-/// Sets the local view rectangle of the map.
-/// The requested rectangle is trimmed to fit inside the playfield. Any object that finds
-/// itself within the new local area is locked to it and takes a fresh look around, so that
-/// the ground it can see is revealed the moment the area opens up.
-/// </summary>
-/// <param name="size">The desired local view rectangle; it is clipped to the playfield.</param>
 void MapClass::Set_Local_Dimensions(Rect const & size)
 {
+	// Leave room at the edges, and more at the bottom.
 	LocalRect = Intersect(size, PlayRect);
 	LocalRect.X = std::max(LocalRect.X, 2);
 	LocalRect.Y = std::max(LocalRect.Y, 2);
@@ -1003,11 +851,12 @@ void MapClass::Sight_From(Coord const & xcoord, int sightrange, HouseClass * hou
 	int cell_height = xcoord.Z / LEVEL_LEPTON_H;
 
 	Coord coord = xcoord;
+	// High ground appears further up on the screen. Reveal the cells where the player sees it.
 	coord.X = coord.X + (TacticalMap->Z_Lepton_To_Pixel(coord.Z) / -CELL_PIXEL_W) * CELL_LEPTON;
 	coord.Y = coord.Y + (TacticalMap->Z_Lepton_To_Pixel(coord.Z) / -CELL_PIXEL_W) * CELL_LEPTON;
 
-	Cell cell = coord.As_Cell();                            /// Center cell as is appears on the map
-	Cell hoffset = cell - xcoord.As_Cell() - Cell(2, 2);    /// Height offset between real and apparent cells
+	Cell cell = coord.As_Cell();							// Center cell as is appears on the map
+	Cell hoffset = cell - xcoord.As_Cell() - Cell(2, 2);	// Height offset between real and apparent cells
 
 	/*
 	**	Units that are off-map cannot sight.
@@ -1017,7 +866,6 @@ void MapClass::Sight_From(Coord const & xcoord, int sightrange, HouseClass * hou
 
 	if (house == NULL) return;
 
-	// No two cells on the map are farther apart than this in octagonal distance.
 	sightrange = std::min(sightrange, MAP_CELL_W + MAP_CELL_W / 2);
 	Calculate_Sight_Radius_If_Needed(sightrange);
 
@@ -1036,6 +884,7 @@ void MapClass::Sight_From(Coord const & xcoord, int sightrange, HouseClass * hou
 		if (!In_Radar(newcell)) continue;
 
 		bool ok = false;
+		// Ground that is more than 3 levels higher blocks the sight.
 		CellClass * cellptr = &(*this)[newcell];
 		if (byheight && Rule->IsRevealByHeight) {
 			if (Map[newcell - hoffset + OcclusionOffsets[offset]].Height <= cell_height + 3) {
@@ -1097,12 +946,6 @@ bool MapClass::In_Radar(Cell const & cell) const
 }
 
 
-/// <summary>
-/// Determines if the specified coordinate is within the radar map.
-/// This is the coordinate flavor of the cell test above -- the coordinate is reduced to
-/// the cell that contains it and that cell is checked.
-/// </summary>
-/// <returns>bool; Is this coordinate possible to be displayed on radar?</returns>
 bool MapClass::In_Radar(Coord const & coord) const
 {
 	return(In_Radar(coord.As_Cell()));
@@ -1262,16 +1105,6 @@ int MapClass::Overpass(void)
 }
 
 
-/// <summary>
-/// Repairs one span of a high bridge.
-/// The span is followed from its anchor cell, the broken pieces are restored, the supports
-/// are put back under the raised center pieces, and the bridge deck is laid down again. The
-/// zones and subzone connections are re-linked as the span is mended, so traffic may cross
-/// the bridge once more. The repair gives up if the far end of the span is never reached.
-/// </summary>
-/// <param name="cptr">Pointer to the cell that anchors the span; the repair starts here.</param>
-/// <param name="dir">The direction to follow the span in.</param>
-/// <param name="dirty">Optional rectangle to fill with the area to redraw, or NULL.</param>
 void MapClass::Repair_High_Bridge_Span(CellClass * cptr, FacingType dir, Rect * dirty)
 {
 	Cell cell = CELL_NONE;
@@ -1280,23 +1113,19 @@ void MapClass::Repair_High_Bridge_Span(CellClass * cptr, FacingType dir, Rect * 
 	bool reset_zones = false;
 	DynamicVectorClass<Cell> cells;
 
-	/*
-	 * Walk up to 30 cells in the requested facing, repairing bridge middle
-	 * pieces and stopping at the far end piece.
-	 */
+	// Go to the other end and repair the pieces on the way. Bridges of 30 cells or more aren't
+	// repaired.
 	int length = 1;
 	while (length < 30) {
 		Cell newcell = Adjacent_Cell(cellptr->Fetch_CellID(), dir);
 		cell = newcell;
 		cellptr = &Map[newcell];
 
+		// The Bridge* values start at 1, tiles in a set at 0.
 		int ittype = cellptr->ITType - IsometricTileTypeClass::BridgeSet + 1;
 
 		if (dir == FACING_E) {
 
-			/*
-			 * East-west bridge bottom-right end pieces terminate the walk.
-			 */
 			if (ittype == IsometricTileTypeClass::BridgeBottomRight1 && cellptr->SubTile == 4) {
 				Set_Bridge_End_State(cell, false, false);
 				reset_zones |= Register_Subzone_Connections(Adjacent_Cell(cell, FACING_W));
@@ -1308,14 +1137,12 @@ void MapClass::Repair_High_Bridge_Span(CellClass * cptr, FacingType dir, Rect * 
 				break;
 			}
 
-			/*
-			 * East-west bridge middle pieces.
-			 */
 			if ((ittype == IsometricTileTypeClass::BridgeMiddle1 || ittype == IsometricTileTypeClass::BridgeMiddle1 + 3 || ittype == IsometricTileTypeClass::BridgeMiddle1 + 4 || ittype == IsometricTileTypeClass::BridgeMiddle1 + 1 || ittype == IsometricTileTypeClass::BridgeMiddle1 + 2) && cellptr->SubTile == 4) {
 
 				Set_Bridge_Middle_State(cell, IsometricTileType(IsometricTileTypeClass::BridgeMiddle1 + IsometricTileTypeClass::BridgeSet - 1), ISOTILE_INVALID, -1, false);
 				reset_zones |= Register_Subzone_Connections(cell);
 
+				// The piece had collapsed, so raise the ground to the deck again.
 				if (ittype == IsometricTileTypeClass::BridgeMiddle1 + 4) {
 					Map[cell].Height += BRIDGE_CELL_HEIGHT;
 					Map[Adjacent_Cell(cell, FACING_N)].Height += BRIDGE_CELL_HEIGHT;
@@ -1331,9 +1158,6 @@ void MapClass::Repair_High_Bridge_Span(CellClass * cptr, FacingType dir, Rect * 
 
 		} else if (dir == FACING_S) {
 
-			/*
-			 * South bridge bottom-left end pieces terminate the walk.
-			 */
 			if (ittype == IsometricTileTypeClass::BridgeBottomLeft1 && cellptr->SubTile == 2) {
 				Set_Bridge_End_State(cell, false, false);
 				reset_zones |= Register_Subzone_Connections(Adjacent_Cell(cell, FACING_N));
@@ -1345,9 +1169,6 @@ void MapClass::Repair_High_Bridge_Span(CellClass * cptr, FacingType dir, Rect * 
 				break;
 			}
 
-			/*
-			 * South bridge middle pieces.
-			 */
 			if ((ittype == IsometricTileTypeClass::BridgeMiddle2 || ittype == IsometricTileTypeClass::BridgeMiddle2 + 3 || ittype == IsometricTileTypeClass::BridgeMiddle2 + 4 || ittype == IsometricTileTypeClass::BridgeMiddle2 + 2 || ittype == IsometricTileTypeClass::BridgeMiddle2 + 1) && cellptr->SubTile == 2) {
 
 				Set_Bridge_Middle_State(cell, IsometricTileType(IsometricTileTypeClass::BridgeSet + IsometricTileTypeClass::BridgeMiddle2 - 1), ISOTILE_INVALID, -1, false);
@@ -1370,19 +1191,10 @@ void MapClass::Repair_High_Bridge_Span(CellClass * cptr, FacingType dir, Rect * 
 		length++;
 	}
 
-	/*
-	 * If the entire span was scanned without finding the end piece there is
-	 * nothing more to do.
-	 */
 	if (length == 30) {
 		return;
 	}
 
-	/*
-	 * An end piece was found. Re-walk the span placing the bridge-piece
-	 * overlay on each undamaged middle cell, and accumulate the dirty
-	 * rectangle for the caller.
-	 */
 	cellptr = &Map[cptr->Fetch_CellID()];
 
 	if (dirty != NULL) {
@@ -1393,6 +1205,7 @@ void MapClass::Repair_High_Bridge_Span(CellClass * cptr, FacingType dir, Rect * 
 		dirty->Y = point.Y;
 	}
 
+	// Place the deck, but not on the first half of a middle piece.
 	if (length > 0) {
 		int remaining = length;
 		do {
@@ -1413,9 +1226,7 @@ void MapClass::Repair_High_Bridge_Span(CellClass * cptr, FacingType dir, Rect * 
 		} while (remaining != 0);
 	}
 
-	/*
-	 * Finalize the dirty rectangle from the two span endpoints.
-	 */
+	// Set the area to redraw, in pixels.
 	if (dirty != NULL) {
 		Coord coord = Coord(cell, LEVEL_LEPTON_H * Map[cell].Height);
 		Point2D point;
@@ -1447,16 +1258,6 @@ void MapClass::Repair_High_Bridge_Span(CellClass * cptr, FacingType dir, Rect * 
 }
 
 
-/// <summary>
-/// Repairs one span of a train bridge.
-/// This routine is the train bridge counterpart of Repair_High_Bridge_Span. The span is
-/// followed from its anchor cell, the broken pieces are restored, the supports are put back
-/// under the raised center pieces, and the rail deck is laid down again. The repair gives
-/// up if the far end of the span is never reached.
-/// </summary>
-/// <param name="cptr">Pointer to the cell that anchors the span; the repair starts here.</param>
-/// <param name="dir">The direction to follow the span in.</param>
-/// <param name="dirty">Optional rectangle to fill with the area to redraw, or NULL.</param>
 void MapClass::Repair_Train_Bridge_Span(CellClass * cptr, FacingType dir, Rect * dirty)
 {
 	Cell cell = CELL_NONE;
@@ -1465,10 +1266,6 @@ void MapClass::Repair_Train_Bridge_Span(CellClass * cptr, FacingType dir, Rect *
 	bool reset_zones = false;
 	DynamicVectorClass<Cell> cells;
 
-	/*
-	 * Walk up to 30 cells in the requested facing, repairing bridge middle
-	 * pieces and stopping at the far end piece.
-	 */
 	int length = 1;
 	while (length < 30) {
 		Cell newcell = Adjacent_Cell(cellptr->Fetch_CellID(), dir);
@@ -1479,9 +1276,6 @@ void MapClass::Repair_Train_Bridge_Span(CellClass * cptr, FacingType dir, Rect *
 
 		if (dir == FACING_E) {
 
-			/*
-			 * East-west bridge bottom-right end pieces terminate the walk.
-			 */
 			if (ittype == IsometricTileTypeClass::BridgeBottomRight1 && cellptr->SubTile == 4) {
 				Set_Bridge_End_State(cell, false, false);
 				reset_zones |= Register_Subzone_Connections(Adjacent_Cell(cell, FACING_W));
@@ -1493,9 +1287,6 @@ void MapClass::Repair_Train_Bridge_Span(CellClass * cptr, FacingType dir, Rect *
 				break;
 			}
 
-			/*
-			 * East-west bridge middle pieces.
-			 */
 			if ((ittype == IsometricTileTypeClass::BridgeMiddle1 || ittype == IsometricTileTypeClass::BridgeMiddle1 + 3 || ittype == IsometricTileTypeClass::BridgeMiddle1 + 4 || ittype == IsometricTileTypeClass::BridgeMiddle1 + 1 || ittype == IsometricTileTypeClass::BridgeMiddle1 + 2) && cellptr->SubTile == 4) {
 
 				Set_Bridge_Middle_State(cell, IsometricTileType(IsometricTileTypeClass::BridgeMiddle1 + IsometricTileTypeClass::TrainBridgeSet - 1), ISOTILE_INVALID, -1, false);
@@ -1516,9 +1307,6 @@ void MapClass::Repair_Train_Bridge_Span(CellClass * cptr, FacingType dir, Rect *
 
 		} else if (dir == FACING_S) {
 
-			/*
-			 * South bridge bottom-left end pieces terminate the walk.
-			 */
 			if (ittype == IsometricTileTypeClass::BridgeBottomLeft1 && cellptr->SubTile == 2) {
 				Set_Bridge_End_State(cell, false, false);
 				reset_zones |= Register_Subzone_Connections(Adjacent_Cell(cell, FACING_N));
@@ -1530,9 +1318,6 @@ void MapClass::Repair_Train_Bridge_Span(CellClass * cptr, FacingType dir, Rect *
 				break;
 			}
 
-			/*
-			 * South bridge middle pieces.
-			 */
 			if ((ittype == IsometricTileTypeClass::BridgeMiddle2 || ittype == IsometricTileTypeClass::BridgeMiddle2 + 3 || ittype == IsometricTileTypeClass::BridgeMiddle2 + 4 || ittype == IsometricTileTypeClass::BridgeMiddle2 + 2 || ittype == IsometricTileTypeClass::BridgeMiddle2 + 1) && cellptr->SubTile == 2) {
 
 				Set_Bridge_Middle_State(cell, IsometricTileType(IsometricTileTypeClass::TrainBridgeSet + IsometricTileTypeClass::BridgeMiddle2 - 1), ISOTILE_INVALID, -1, false);
@@ -1555,19 +1340,10 @@ void MapClass::Repair_Train_Bridge_Span(CellClass * cptr, FacingType dir, Rect *
 		length++;
 	}
 
-	/*
-	 * If the entire span was scanned without finding the end piece there is
-	 * nothing more to do.
-	 */
 	if (length == 30) {
 		return;
 	}
 
-	/*
-	 * An end piece was found. Re-walk the span placing the bridge-piece
-	 * overlay on each undamaged middle cell, and accumulate the dirty
-	 * rectangle for the caller.
-	 */
 	cellptr = &Map[cptr->Fetch_CellID()];
 
 	if (dirty != NULL) {
@@ -1598,9 +1374,6 @@ void MapClass::Repair_Train_Bridge_Span(CellClass * cptr, FacingType dir, Rect *
 		} while (remaining != 0);
 	}
 
-	/*
-	 * Finalize the dirty rectangle from the two span endpoints.
-	 */
 	if (dirty != NULL) {
 		Coord coord = Coord(cell, LEVEL_LEPTON_H * Map[cell].Height);
 		Point2D point;
@@ -1632,20 +1405,12 @@ void MapClass::Repair_Train_Bridge_Span(CellClass * cptr, FacingType dir, Rect *
 }
 
 
-/// <summary>
-/// Repairs every high bridge on the map.
-/// The map is combed for bridge anchors and each span found is handed to
-/// Repair_High_Bridge_Span, with any collapsed center pieces raised back up on the way.
-/// </summary>
 void MapClass::Repair_All_High_Bridges(void)
 {
 	for (int y = MapRect.Y; y < MapRect.Y + MapRect.Height; y++) {
 		for (int x = MapRect.X; x < MapRect.X + MapRect.Width; x++) {
 			Cell cell(x, y);
 
-			/*
-			 * Skip cells that have no allocated cell object in this map's array.
-			 */
 			if (Array[(short)x + (short)y * MAP_CELL_W] == NULL) {
 				continue;
 			}
@@ -1653,16 +1418,10 @@ void MapClass::Repair_All_High_Bridges(void)
 
 			int bridgetile = cptr->ITType - IsometricTileTypeClass::BridgeSet + 1;
 
-			/*
-			 * East-west bridge, top-left end piece.
-			 */
 			if ((bridgetile == IsometricTileTypeClass::BridgeTopLeft1 || bridgetile == IsometricTileTypeClass::BridgeTopLeft2) && cptr->SubTile == 8) {
 				Repair_High_Bridge_Span(cptr, FACING_E);
 			}
 
-			/*
-			 * East-west bridge, middle pieces.
-			 */
 			if ((bridgetile == IsometricTileTypeClass::BridgeMiddle1 || bridgetile == IsometricTileTypeClass::BridgeMiddle1 + 3 || bridgetile == IsometricTileTypeClass::BridgeMiddle1 + 4 || bridgetile == IsometricTileTypeClass::BridgeMiddle1 + 1 || bridgetile == IsometricTileTypeClass::BridgeMiddle1 + 2) && cptr->SubTile == 5) {
 
 				if (bridgetile == IsometricTileTypeClass::BridgeMiddle1 + 4) {
@@ -1677,16 +1436,10 @@ void MapClass::Repair_All_High_Bridges(void)
 				Repair_High_Bridge_Span(cptr, FACING_E);
 			}
 
-			/*
-			 * South bridge, top-right end piece.
-			 */
 			if ((bridgetile == IsometricTileTypeClass::BridgeTopRight1 || bridgetile == IsometricTileTypeClass::BridgeTopRight2) && cptr->SubTile == 12) {
 				Repair_High_Bridge_Span(cptr, FACING_S);
 			}
 
-			/*
-			 * South bridge, middle pieces.
-			 */
 			if ((bridgetile == IsometricTileTypeClass::BridgeMiddle2 || bridgetile == IsometricTileTypeClass::BridgeMiddle2 + 3 || bridgetile == IsometricTileTypeClass::BridgeMiddle2 + 4 || bridgetile == IsometricTileTypeClass::BridgeMiddle2 + 2 || bridgetile == IsometricTileTypeClass::BridgeMiddle2 + 1) && cptr->SubTile == 7) {
 
 				if (bridgetile == IsometricTileTypeClass::BridgeMiddle2 + 4) {
@@ -1704,13 +1457,6 @@ void MapClass::Repair_All_High_Bridges(void)
 	}
 }
 
-/// <summary>
-/// Repairs the high bridge nearest to the cell specified.
-/// The search works outward from the cell until it meets a bridge anchor, and that one span
-/// is put back together. Use this routine when the bridge to mend is known only by
-/// something standing near it.
-/// </summary>
-/// <param name="cell">The cell to search outward from.</param>
 void MapClass::Repair_High_Bridge_From_Cell(Cell const & cell)
 {
 	int radius = 1;
@@ -1740,18 +1486,12 @@ void MapClass::Repair_High_Bridge_From_Cell(Cell const & cell)
 
 						int bridgetile = cptr->ITType - IsometricTileTypeClass::BridgeSet + 1;
 
-						/*
-						 * East-west bridge, top-left end piece.
-						 */
 						if ((bridgetile == IsometricTileTypeClass::BridgeTopLeft1 || bridgetile == IsometricTileTypeClass::BridgeTopLeft2) && cptr->SubTile == 8) {
 							Set_Bridge_End_State(candidate, false, false);
 							Repair_High_Bridge_Span(cptr, FACING_E);
 							return;
 						}
 
-						/*
-						 * East-west bridge, middle pieces.
-						 */
 						if ((bridgetile == IsometricTileTypeClass::BridgeMiddle1 || bridgetile == IsometricTileTypeClass::BridgeMiddle1 + 3 || bridgetile == IsometricTileTypeClass::BridgeMiddle1 + 4 || bridgetile == IsometricTileTypeClass::BridgeMiddle1 + 1 || bridgetile == IsometricTileTypeClass::BridgeMiddle1 + 2) && cptr->SubTile == 5) {
 
 							if (bridgetile == IsometricTileTypeClass::BridgeMiddle1 + 4) {
@@ -1767,18 +1507,12 @@ void MapClass::Repair_High_Bridge_From_Cell(Cell const & cell)
 							return;
 						}
 
-						/*
-						 * South bridge, top-right end piece.
-						 */
 						if ((bridgetile == IsometricTileTypeClass::BridgeTopRight1 || bridgetile == IsometricTileTypeClass::BridgeTopRight2) && cptr->SubTile == 12) {
 							Set_Bridge_End_State(candidate, false, false);
 							Repair_High_Bridge_Span(cptr, FACING_S);
 							return;
 						}
 
-						/*
-						 * South bridge, middle pieces.
-						 */
 						if ((bridgetile == IsometricTileTypeClass::BridgeMiddle2 || bridgetile == IsometricTileTypeClass::BridgeMiddle2 + 3 || bridgetile == IsometricTileTypeClass::BridgeMiddle2 + 4 || bridgetile == IsometricTileTypeClass::BridgeMiddle2 + 2 || bridgetile == IsometricTileTypeClass::BridgeMiddle2 + 1) && cptr->SubTile == 7) {
 
 							if (bridgetile == IsometricTileTypeClass::BridgeMiddle2 + 4) {
@@ -1802,13 +1536,6 @@ void MapClass::Repair_High_Bridge_From_Cell(Cell const & cell)
 	}
 }
 
-/// <summary>
-/// Repairs the train bridge nearest to the cell specified.
-/// This routine is the train bridge counterpart of Repair_High_Bridge_From_Cell. The search
-/// works outward from the cell until it meets a bridge anchor, and that one span is put
-/// back together.
-/// </summary>
-/// <param name="cell">The cell to search outward from.</param>
 void MapClass::Repair_Train_Bridge_From_Cell(Cell const & cell)
 {
 	int radius = 1;
@@ -1838,18 +1565,12 @@ void MapClass::Repair_Train_Bridge_From_Cell(Cell const & cell)
 
 						int bridgetile = cptr->ITType - IsometricTileTypeClass::TrainBridgeSet + 1;
 
-						/*
-						 * East-west train bridge, top-left end piece.
-						 */
 						if ((bridgetile == IsometricTileTypeClass::BridgeTopLeft1 || bridgetile == IsometricTileTypeClass::BridgeTopLeft2) && cptr->SubTile == 8) {
 							Set_Bridge_End_State(candidate, false, false);
 							Repair_Train_Bridge_Span(cptr, FACING_E, NULL);
 							return;
 						}
 
-						/*
-						 * East-west train bridge, middle pieces.
-						 */
 						if ((bridgetile == IsometricTileTypeClass::BridgeMiddle1 || bridgetile == IsometricTileTypeClass::BridgeMiddle1 + 3 || bridgetile == IsometricTileTypeClass::BridgeMiddle1 + 4 || bridgetile == IsometricTileTypeClass::BridgeMiddle1 + 1 || bridgetile == IsometricTileTypeClass::BridgeMiddle1 + 2) && cptr->SubTile == 5) {
 
 							if (bridgetile == IsometricTileTypeClass::BridgeMiddle1 + 4) {
@@ -1865,18 +1586,12 @@ void MapClass::Repair_Train_Bridge_From_Cell(Cell const & cell)
 							return;
 						}
 
-						/*
-						 * South train bridge, top-right end piece.
-						 */
 						if ((bridgetile == IsometricTileTypeClass::BridgeTopRight1 || bridgetile == IsometricTileTypeClass::BridgeTopRight2) && cptr->SubTile == 12) {
 							Set_Bridge_End_State(candidate, false, false);
 							Repair_Train_Bridge_Span(cptr, FACING_S, NULL);
 							return;
 						}
 
-						/*
-						 * South train bridge, middle pieces.
-						 */
 						if ((bridgetile == IsometricTileTypeClass::BridgeMiddle2 || bridgetile == IsometricTileTypeClass::BridgeMiddle2 + 3 || bridgetile == IsometricTileTypeClass::BridgeMiddle2 + 4 || bridgetile == IsometricTileTypeClass::BridgeMiddle2 + 2 || bridgetile == IsometricTileTypeClass::BridgeMiddle2 + 1) && cptr->SubTile == 7) {
 
 							if (bridgetile == IsometricTileTypeClass::BridgeMiddle2 + 4) {
@@ -1917,12 +1632,6 @@ void MapClass::Repair_Train_Bridge_From_Cell(Cell const & cell)
  * HISTORY:                                                                                    *
  *   07/03/1996 JLB : Created.                                                                 *
  *=============================================================================================*/
-/// <summary>
-/// Writes the full map template data through an LCW-compressing pipe.
-/// Outputs every cell's ITType, then every SubTile, then every Height in three passes.
-/// </summary>
-/// <param name="pipe">Destination pipe (wrapped in an LCWPipe compressor) receiving the data.</param>
-/// <returns>Total number of bytes written to the pipe.</returns>
 int MapClass::Write_Binary_1(Pipe & pipe)
 {
 	int total = 0;
@@ -1964,13 +1673,9 @@ int MapClass::Write_Binary_1(Pipe & pipe)
 }
 
 
-/// <summary>
-/// Writes the map cells out in the version 2 format.
-/// This is the LCW compressed flavor of the map, and the terminator is padded out with a
-/// run of empty cells. Only cells with something worth keeping are written out.
-/// </summary>
-/// <param name="pipe">The pipe to send the compressed map data to.</param>
-/// <returns>Returns with the number of bytes written to the pipe.</returns>
+// The functions for IsoMapPack2 to IsoMapPack5. All store one record per cell and end with
+// CELL_NONE. 2 uses LCW, 3 isn't compressed, and 4 and 5 use LZO. Only 5 has IsIceGrowthAllowed.
+// Maps are written as 5.
 int MapClass::Write_Binary_2(Pipe & pipe)
 {
 	int total = 0;
@@ -2005,13 +1710,6 @@ int MapClass::Write_Binary_2(Pipe & pipe)
 }
 
 
-/// <summary>
-/// Writes the map cells out in the version 3 format.
-/// This is the plain uncompressed flavor of the map. Only cells with something worth keeping
-/// are written out.
-/// </summary>
-/// <param name="pipe">The pipe to send the map data to.</param>
-/// <returns>Returns with the number of bytes written to the pipe.</returns>
 int MapClass::Write_Binary_3(Pipe & pipe)
 {
 	int total = 0;
@@ -2038,13 +1736,6 @@ int MapClass::Write_Binary_3(Pipe & pipe)
 }
 
 
-/// <summary>
-/// Writes the map cells out in the version 4 format.
-/// This is the LZO compressed flavor of the map -- version 5 without the per cell ice
-/// growth flag. Only cells with something worth keeping are written out.
-/// </summary>
-/// <param name="pipe">The pipe to send the compressed map data to.</param>
-/// <returns>Returns with the number of bytes written to the pipe.</returns>
 int MapClass::Write_Binary_4(Pipe & pipe)
 {
 	LZOPipe comp(LZOPipe::COMPRESS);
@@ -2074,13 +1765,6 @@ int MapClass::Write_Binary_4(Pipe & pipe)
 }
 
 
-/// <summary>
-/// Writes the map cells out in the version 5 format.
-/// This is the newest of the map formats -- LZO compressed, and the only one that carries
-/// each cell's ice growth flag. Only cells with something worth keeping are written out.
-/// </summary>
-/// <param name="pipe">The pipe to send the compressed map data to.</param>
-/// <returns>Returns with the number of bytes written to the pipe.</returns>
 int MapClass::Write_Binary_5(Pipe & pipe)
 {
 	LZOPipe comp(LZOPipe::COMPRESS);
@@ -2132,6 +1816,7 @@ bool MapClass::Read_Binary_1(Straw & straw)
 
 	int i;
 
+	// This format is always 128x128 cells.
 	for (i = 0; i < MAP_CELL_TOTAL/16; i++) {
 		CellClass * cellptr = &(*this)[Cell(i % 128, i / 128)];
 		if (cellptr != NULL) {
@@ -2161,18 +1846,12 @@ bool MapClass::Read_Binary_1(Straw & straw)
 		}
 	}
 
+	// Data of cells outside the playfield went into BlubCell, so reset it.
 	new (&BlubCell) CellClass;
 	return(true);
 }
 
 
-/// <summary>
-/// Reads the map cells from a version 2 saved map.
-/// This format is LCW compressed rather than LZO. Cells the map no longer has room for are
-/// read past and thrown away.
-/// </summary>
-/// <param name="straw">The straw supplying the compressed map data.</param>
-/// <returns>bool; Was the map read? This routine always succeeds.</returns>
 bool MapClass::Read_Binary_2(Straw & straw)
 {
 	LCWStraw decomp(LCWStraw::DECOMPRESS);
@@ -2201,13 +1880,6 @@ bool MapClass::Read_Binary_2(Straw & straw)
 }
 
 
-/// <summary>
-/// Reads the map cells from a version 3 saved map.
-/// This is the plain uncompressed flavor of the map. Cells the map no longer has room for are
-/// read past and thrown away.
-/// </summary>
-/// <param name="straw">The straw supplying the map data.</param>
-/// <returns>bool; Was the map read? This routine always succeeds.</returns>
 bool MapClass::Read_Binary_3(Straw & straw)
 {
 	Cell cell;
@@ -2233,26 +1905,17 @@ bool MapClass::Read_Binary_3(Straw & straw)
 }
 
 
-/// <summary>
-/// Reads the map cells from a version 4 saved map.
-/// This is the LZO compressed format that came before the ice growth flag was recorded.
-/// Cells the map no longer has room for are read past and thrown away.
-/// </summary>
-/// <param name="straw">The straw supplying the compressed map data.</param>
-/// <returns>bool; Was the map read? False if the data was damaged or ended partway through
-/// a cell coordinate, in which case the cells read before that point are still in place.</returns>
 bool MapClass::Read_Binary_4(Straw & straw)
 {
 	LZOStraw decomp(LZOStraw::DECOMPRESS);
 	decomp.Get_From(&straw);
 
-	// Some map editors end the records with the stream rather than a CELL_NONE record, and
-	// the original game accepted both.
 	bool complete = false;
 	Cell cell;
 
 	for (;;) {
 		int const count = decomp.Get(&cell, sizeof(cell));
+		// The end mark is optional.
 		if (count == 0 || (count == sizeof(cell) && cell == CELL_NONE)) {
 			complete = true;
 			break;
@@ -2277,22 +1940,11 @@ bool MapClass::Read_Binary_4(Straw & straw)
 }
 
 
-/// <summary>
-/// Reads the map cells from a version 5 saved map.
-/// This is the newest of the map formats -- LZO compressed, and the only one that carries
-/// each cell's ice growth flag. Cells the map no longer has room for are read past and
-/// thrown away.
-/// </summary>
-/// <param name="straw">The straw supplying the compressed map data.</param>
-/// <returns>bool; Was the map read? False if the data was damaged or ended partway through
-/// a cell coordinate, in which case the cells read before that point are still in place.</returns>
 bool MapClass::Read_Binary_5(Straw & straw)
 {
 	LZOStraw decomp(LZOStraw::DECOMPRESS);
 	decomp.Get_From(&straw);
 
-	// Some map editors end the records with the stream rather than a CELL_NONE record, and
-	// the original game accepted both.
 	bool complete = false;
 	Cell cell;
 
@@ -2707,11 +2359,6 @@ ObjectClass * MapClass::Close_Object(Coord const & coord) const
 }
 
 
-/// <summary>
-/// Stages a link between two subzones for the rebuild in progress to write out.
-/// A rebuild stages the same pair many times and the first staging wins, so the cross block
-/// flag is the one from the fill that reached the boundary first.
-/// </summary>
 static void Stage_Subzone_Link(SubzoneLinkStaging & staging, int subzone1, int subzone2, bool crossblock)
 {
 	staging.try_emplace(ZonePair(subzone1, subzone2), crossblock);
@@ -2766,6 +2413,7 @@ int MapClass::Zone_Reset(void)
 
 	int zone = 1;			// Starting zone number.
 
+	// Fill connected cells of the same passability. Zone 0 is everything outside the playable area.
 	vec.Add(PASSABLE_OUTSIDE);
 
 	int skip = 0;
@@ -2789,6 +2437,7 @@ int MapClass::Zone_Reset(void)
 
 	ZoneCount = zone;
 
+	// Join the zones at both ends of a bridge or tunnel.
 	for (i = ZoneConnections.Count() - 1; i >= 0; i--) {
 		ZoneConnectionClass * connection = &ZoneConnections[i];
 		if (connection->IsPassable) {
@@ -2803,6 +2452,7 @@ int MapClass::Zone_Reset(void)
 		}
 	}
 
+	// Make a list of neighbors for each zone.
 	std::vector<int> zone_degree(ZoneCount, 0);
 
 	for (ZonePair const & pair : ZoneAdjacency) {
@@ -2833,6 +2483,8 @@ int MapClass::Zone_Reset(void)
 
 	std::vector<int> stack(ZoneCount);
 
+	// For each movement zone type, give connected zones the same number. 0 is not visited and 1
+	// impassable, so the numbers start at 2.
 	for (MZoneType mzone = MZONE_FIRST; mzone < MZONE_COUNT; mzone++) {
 		int next_movement_zone = 2;
 		int * table = MZonePassability[mzone];
@@ -2866,10 +2518,7 @@ int MapClass::Zone_Reset(void)
 			}
 		}
 
-		/*
-		 * Ground off the playfield lands here. Callers read a zone of -1 as "any zone will
-		 * do", so this must not be -1.
-		 */
+		// Outside the playable area. Don't use -1, because Is_Clear_To_Move takes that as any zone.
 		nzone[0] = 0xFFFF;
 	}
 
@@ -2928,11 +2577,6 @@ int MapClass::Zone_Span(CellZoneStruct * data, int zone, int & skip)
 		LastAdjacentZone = begin_zone;
 	}
 
-	/*
-	 * Scan rightward until a boundary is reached. This will then define the
-	 * extent of the current span. The end pointer advances, so its ZoneID is
-	 * the active zone boundary; data remains fixed at the seed cell.
-	 */
 	while (end->Passability == passability) {
 		if (abs(end->Height - cell_height) >= 4) {
 			break;
@@ -3027,18 +2671,9 @@ int MapClass::Zone_Span(CellZoneStruct * data, int zone, int & skip)
 
 
 /// <summary>
-/// Determines if two cells can be reached from one another.
-/// This is the reachability test the unit and AI code leans on before committing to a move.
-/// Ground out beyond the local radar is given the benefit of the doubt, since nothing out
-/// there has been zoned yet.
+/// This is true for all targets if from is outside the playable area but still on the playfield.
 /// </summary>
-/// <param name="from">The cell being moved from.</param>
-/// <param name="to">The cell being moved to.</param>
-/// <param name="mzone">The movement zone layer to compare in. MZONE_NONE always agrees.</param>
-/// <param name="from_bridge">Should the source cell answer for the bridge above it?</param>
-/// <param name="to_bridge">Should the destination cell answer for the bridge above it?</param>
-/// <param name="leavemap">Should a move heading off the local radar be allowed?</param>
-/// <returns>bool; Are the two cells in the same zone?</returns>
+/// <param name="leavemap">Set this for units that may leave the playable area.</param>
 bool MapClass::Is_Same_Cell_Zone(Cell const & from, Cell const & to, MZoneType mzone, bool from_bridge, bool to_bridge, bool leavemap)
 {
 	if (mzone == MZONE_NONE) {
@@ -3064,15 +2699,9 @@ bool MapClass::Is_Same_Cell_Zone(Cell const & from, Cell const & to, MZoneType m
 
 
 /// <summary>
-/// Fetches the movement zone that a cell belongs to.
-/// This routine is the workhorse behind every reachability question the unit code asks.
-/// Ground beneath a bridge is a special case -- it can be reached from either bank -- so
-/// when bridge resolution is asked for, the answer comes from the span above instead.
+/// Returns 1 if the cell is impassable, 0xFFFF if it is outside the playable area, and -1 on a
+/// bridge without a known end.
 /// </summary>
-/// <param name="mzone">The movement zone layer to look the cell up in.</param>
-/// <param name="bridge">Should a cell under a bridge answer for the span above it?</param>
-/// <returns>Returns with the zone the cell belongs to. An under-bridge cell with no
-/// crossing recorded returns -1.</returns>
 int MapClass::Get_Cell_Zone(Cell const & cell, MZoneType mzone, bool bridge)
 {
 	Cell const * p;
@@ -3083,6 +2712,7 @@ int MapClass::Get_Cell_Zone(Cell const & cell, MZoneType mzone, bool bridge)
 			if (connection.IsPassable) {
 				p = &connection.From;
 			} else {
+				// The bridge is broken. Find the end that this part is still connected to.
 				CellClass * cptr = &Map[cell];
 				FacingType facing = connection.From.X == connection.To.X ? FACING_S : FACING_E;
 				while (cptr->IsUnderBridge) {
@@ -3104,36 +2734,18 @@ int MapClass::Get_Cell_Zone(Cell const & cell, MZoneType mzone, bool bridge)
 }
 
 
-/// <summary>
-/// Returns the raw ZoneID stored for the given cell.
-/// Looks up CellZones using the cell's flat zone index.
-/// </summary>
-/// <param name="cell">The cell whose zone id is requested.</param>
-/// <returns>The cell's ZoneID.</returns>
 int MapClass::Get_Cell_Zone_ID(Cell const & cell)
 {
 	return(CellZones[Get_Cell_Zone_Index(cell)].ZoneID);
 }
 
 
-/// <summary>
-/// Converts a cell coordinate into a flat index into the CellZones array.
-/// Index = cell.X + cell.Y * (PlayRect.Height + PlayRect.Width + 1).
-/// </summary>
-/// <param name="cell">The cell to convert.</param>
-/// <returns>The flat array index for the cell.</returns>
 int MapClass::Get_Cell_Zone_Index(Cell const & cell)
 {
 	return(cell.X + cell.Y * (PlayRect.Height + PlayRect.Width + 1));
 }
 
 
-/// <summary>
-/// Converts a cell coordinate into a flat index into the CellSubzones array.
-/// Index = cell.X + cell.Y * (PlayRect.Height + PlayRect.Width + 1).
-/// </summary>
-/// <param name="cell">The cell to convert.</param>
-/// <returns>The flat array index for the cell.</returns>
 int MapClass::Get_Cell_Subzone_Index(Cell const & cell)
 {
 	return(cell.X + cell.Y * (PlayRect.Height + PlayRect.Width + 1));
@@ -3141,18 +2753,12 @@ int MapClass::Get_Cell_Subzone_Index(Cell const & cell)
 
 
 /// <summary>
-/// Incrementally re-assigns a single cell's normal zone from a passable neighbor.
-/// If the surrounding topology has too many zone transitions, triggers a full Zone_Reset.
-/// Baseline neighbor must be PASSABLE_LAND and the cell itself land-passable to join.
+/// Call this after the passability of a cell has changed. Call Update_Cell_Subzones next.
 /// </summary>
-/// <param name="cell">The cell whose zone assignment is being updated.</param>
 void MapClass::Update_Cell_Zone(Cell const & cell)
 {
 	CellZoneStruct * cell_data = &CellZones[Get_Cell_Zone_Index(cell)];
 
-	/*
-	 * Calculate the offsets for accessing neighbors per facing in the flattened map array.
-	 */
 	int stride = Map.PlayRect.Width + Map.PlayRect.Height + 1;
 	int offsets[FACING_COUNT] = {
 		-(stride + 0),
@@ -3165,14 +2771,8 @@ void MapClass::Update_Cell_Zone(Cell const & cell)
 		-(stride + 1),
 	};
 
-	/*
-	 * Don't assign a zone to cells outside the map.
-	 */
 	if (cell_data->Passability != PASSABLE_OUTSIDE) {
 
-		/*
-		 * Try to find a neighboring cell that's land passable (as a baseline).
-		 */
 		CellZoneStruct * land_neighbor = NULL;
 		bool has_land_neighbor = false;
 		for (FacingType i = FACING_FIRST; i < FACING_COUNT; i++) {
@@ -3183,10 +2783,6 @@ void MapClass::Update_Cell_Zone(Cell const & cell)
 			}
 		}
 
-		/*
-		 * If the cell neighbors another passable cell, we need to check the
-		 * topology is not too complicated.
-		 */
 		if (has_land_neighbor && land_neighbor != NULL) {
 			int transitions = 0;
 			int prev_zone = 0;
@@ -3199,39 +2795,27 @@ void MapClass::Update_Cell_Zone(Cell const & cell)
 				}
 			}
 
-			/*
-			 * If there are only a few transitions, join this cell to its passable neighbor's zone.
-			 */
+			// With so few changes around it, the cell doesn't connect separate zones.
 			if (transitions <= 3 && cell_data->Passability == PASSABLE_LAND) {
 				cell_data->ZoneID = land_neighbor->ZoneID;
 				return;
 			}
 		}
 
-		/*
-		 * If we've failed, recalculate the map's zones completely.
-		 */
 		Map.Zone_Reset();
 	}
 }
 
 
 /// <summary>
-/// Re-zones a single cell that has just been built upon.
-/// This is the companion of Update_Cell_Zone, used when something was placed on the cell
-/// rather than cleared from it -- the cell joins whichever neighbor now matches it instead
-/// of having to find open ground. Surroundings too tangled to judge fall back on a full
-/// Zone_Reset.
+/// Like Update_Cell_Zone, but cells that are not land, such as a new wall, can avoid the slow
+/// Zone_Reset too.
 /// </summary>
-/// <param name="cell">The cell whose zone needs revisiting.</param>
 void MapClass::Update_Cell_Zone_Constructively(Cell const & cell)
 {
 	CellZoneStruct * cell_data = &CellZones[Get_Cell_Zone_Index(cell)];
 	int passability = cell_data->Passability;
 
-	/*
-	 * Calculate the offsets for accessing neighbors per facing in the flattened map array.
-	 */
 	int stride = Map.PlayRect.Width + Map.PlayRect.Height + 1;
 	int offsets[FACING_COUNT] = {
 		-(stride + 0),
@@ -3244,14 +2828,8 @@ void MapClass::Update_Cell_Zone_Constructively(Cell const & cell)
 		-(stride + 1),
 	};
 
-	/*
-	 * Don't assign a zone to cells outside the map.
-	 */
 	if (passability != PASSABLE_OUTSIDE) {
 
-		/*
-		 * Try to find a neighboring cell that has the same passability.
-		 */
 		CellZoneStruct * land_neighbor = NULL;
 		bool has_land_neighbor = false;
 		for (FacingType i = FACING_FIRST; i < FACING_COUNT; i++) {
@@ -3262,10 +2840,6 @@ void MapClass::Update_Cell_Zone_Constructively(Cell const & cell)
 			}
 		}
 
-		/*
-		 * If the cell neighbors another passable cell, we need to check the
-		 * topology is not too complicated.
-		 */
 		if (has_land_neighbor && land_neighbor != NULL) {
 			int transitions = 0;
 			int prev_zone = 0;
@@ -3277,31 +2851,21 @@ void MapClass::Update_Cell_Zone_Constructively(Cell const & cell)
 				}
 			}
 
-			/*
-			 * If there are only a few transitions, join this cell to its passable neighbor's zone.
-			 */
 			if (transitions <= 3) {
 				cell_data->ZoneID = land_neighbor->ZoneID;
 				return;
 			}
 		}
 
-		/*
-		 * If we've failed, recalculate the map's zones completely.
-		 */
 		Map.Zone_Reset();
 	}
 }
 
 
-/// <summary>
-/// Builds the list of places where the map joins itself.
-/// Tunnels and bridges link ground that the terrain alone would keep apart, so this routine
-/// hunts them all down and records them. The zone and subzone rebuilds work from that list
-/// when stitching the two ends of each crossing together.
-/// </summary>
 void MapClass::Compute_Zone_Connections(void)
 {
+	// Per tile of a bridge set: the subtile where a span starts, the direction to the other end,
+	// and the subtile where it ends. -1 is none.
 	static int _bridge_subtiles1[] = {
 		7, 7, -1, 7, 7, -1, 4, 4,
 		4, 4,  4, 2, 2,  2, 2, 2
@@ -3323,15 +2887,13 @@ void MapClass::Compute_Zone_Connections(void)
 
 		if (!cptr->Is_Tile_Bridge() && !cptr->Is_Tile_Train_Bridge()) {
 
-			/*
-			 * A tunnel entrance pairs with its exit cell; record the connection once,
-			 * from the lower numbered cell of the pair.
-			 */
 			if (cptr->Has_Tunnel()) {
+				// Tunnels are three cells wide. Use the middle one.
 				if ((cptr->Adjacent_Cell(FACING_E).Has_Tunnel() && cptr->Adjacent_Cell(FACING_W).Has_Tunnel()) ||
 					(cptr->Adjacent_Cell(FACING_S).Has_Tunnel() && cptr->Adjacent_Cell(FACING_N).Has_Tunnel())) {
 
 					Cell cell = cptr->Get_Tunnel()->Exit;
+					// Add each tunnel only from one end.
 					if (Map_Cell_Index(cptr->CellID) < Map_Cell_Index(cell)) {
 						Cell exit = cptr->Get_Tunnel()->Exit;
 						ZoneConnectionClass con;
@@ -3353,19 +2915,12 @@ void MapClass::Compute_Zone_Connections(void)
 				faceindex = cptr->ITType - IsometricTileTypeClass::TrainBridgeSet;
 			}
 
-			/*
-			 * Only walk the span from its starting subtile.
-			 */
 			if (_bridge_subtiles1[faceindex] == cptr->SubTile) {
 
 				bool crossed = false;
 				bool passable = true;
 				FacingType facing = _facings[faceindex];
 
-				/*
-				 * Walk across the span until the far end subtile has been passed or
-				 * the walk leaves the radar map.
-				 */
 				CellClass * bptr = cptr;
 				for (;;) {
 					bptr = &bptr->Adjacent_Cell(facing);
@@ -3395,9 +2950,6 @@ void MapClass::Compute_Zone_Connections(void)
 						break;
 					}
 
-					/*
-					 * Record the bridge span as a zone connection.
-					 */
 					ZoneConnectionClass con;
 					con.From = cptr->CellID;
 					con.To = bptr->Adjacent_Cell(Facing_Sub((unsigned char)facing, FACING_180)).CellID;
@@ -3414,14 +2966,7 @@ void MapClass::Compute_Zone_Connections(void)
 }
 
 
-/// <summary>
-/// Searches ZoneConnections (starting at index) for a bridge-span connection covering the cell.
-/// Matches when the cell lies within the span's axis range and within maxdist of the span line.
-/// </summary>
-/// <param name="cell">The cell to find a covering connection for.</param>
-/// <param name="maxdist">Maximum perpendicular distance from the span line to accept.</param>
-/// <param name="index">The connection index to begin searching from.</param>
-/// <returns>The matching connection index, or -1 if none found.</returns>
+// Finds only bridges. To look for more of them, pass the last result + 1 as index.
 int MapClass::Zone_Connection_Index(Cell const & cell, int maxdist, int index)
 {
 	for (int i = index; i < ZoneConnections.Count(); i++) {
@@ -3445,12 +2990,8 @@ int MapClass::Zone_Connection_Index(Cell const & cell, int maxdist, int index)
 
 
 /// <summary>
-/// Takes the bridge connections over a cell out of service.
-/// This routine is called once a span has come down. With the connections gone the
-/// pathfinder stops routing traffic across the bridge.
+/// Call this after a part of a bridge has collapsed. If this returns true, call Zone_Reset.
 /// </summary>
-/// <param name="cell">A cell the bridge crosses over.</param>
-/// <returns>bool; Was there still a live connection to take down?</returns>
 bool MapClass::Unregister_Subzone_Connections(Cell const & cell)
 {
 	int index = Zone_Connection_Index(cell, 3);
@@ -3478,12 +3019,8 @@ bool MapClass::Unregister_Subzone_Connections(Cell const & cell)
 
 
 /// <summary>
-/// Brings the bridge connections over a cell back into service.
-/// This routine is called once a span has been repaired. The connections it turns back on
-/// are what let the pathfinder route traffic across the bridge again.
+/// Call this for each repaired piece of a bridge. If this returns true, call Zone_Reset.
 /// </summary>
-/// <param name="cell">A cell the bridge crosses over.</param>
-/// <returns>bool; Did a restored connection join ground that was apart?</returns>
 bool MapClass::Register_Subzone_Connections(Cell const & cell)
 {
 	int index = Zone_Connection_Index(cell, 3);
@@ -3546,15 +3083,11 @@ Cell MapClass::Nearby_Location(Cell const & cell, SpeedType speed, int zone, MZo
 
 	bool found = false;
 
+	// Get_Cell_Zone returns this outside the playable area.
 	if (zone == 0xFFFF) {
 		zone = -1;
 	}
 
-	/*
-	 * Determine the starting cell's ground height. If bridge scanning is enabled
-	 * and the start cell is under a bridge, raise the reference height to the
-	 * bridge deck.
-	 */
 	int height = Map[cell].Height;
 	if (checkbridge) {
 		if (Map[cell].IsUnderBridge) {
@@ -3562,10 +3095,6 @@ Cell MapClass::Nearby_Location(Cell const & cell, SpeedType speed, int zone, MZo
 		}
 	}
 
-	/*
-	 * Limit the radius of the scan to the size of the visible play area, but never
-	 * larger than 32 cells.
-	 */
 	int maxradius = PlayRect.Height + PlayRect.Width;
 	if (maxradius > 32) {
 		maxradius = 32;
@@ -3589,6 +3118,8 @@ Cell MapClass::Nearby_Location(Cell const & cell, SpeedType speed, int zone, MZo
 				if (!checkheight || abs(int(height - BRIDGE_CELL_HEIGHT * cellptr->IsUnderBridge - cellptr->Height)) < 2) {
 					if ((!checkburrow || cellptr->Can_Burrow_Here()) && (allowunderbridge || !cellptr->IsUnderBridge)) {
 						topten[count++] = newcell;
+						// Go on to the next ring if all cells so far are hidden behind higher
+						// ground.
 						if (checkbridge || newcell == TacticalMap->Coord_To_Cell(Coord(newcell, 0))) {
 							found = true;
 						}
@@ -3657,15 +3188,12 @@ Cell MapClass::Nearby_Location(Cell const & cell, SpeedType speed, int zone, MZo
 
 	if (count > 0) {
 
-		/*
-		 * Partition the gathered cells into those that are currently visible on the
-		 * tactical display and those that are not.
-		 */
 		Cell visible[ARRAY_SIZE(topten)];
 		Cell hidden[ARRAY_SIZE(topten)];
 		int visiblecount = 0;
 		int hiddencount = 0;
 
+		// Prefer cells that aren't hidden behind higher ground.
 		int index;
 		for (index = 0; index < count; index++) {
 			if (TacticalMap->Coord_To_Cell(Coord(topten[index], 0)) == topten[index]) {
@@ -3675,10 +3203,6 @@ Cell MapClass::Nearby_Location(Cell const & cell, SpeedType speed, int zone, MZo
 			}
 		}
 
-		/*
-		 * If no preferred destination was supplied, pick a pseudo-random cell from the
-		 * visible list (or the hidden list if nothing was visible).
-		 */
 		if (nearto == CELL_NONE) {
 			if (visiblecount != 0) {
 				return(visible[Frame % visiblecount]);
@@ -3686,10 +3210,6 @@ Cell MapClass::Nearby_Location(Cell const & cell, SpeedType speed, int zone, MZo
 			return(hidden[Frame % hiddencount]);
 		}
 
-		/*
-		 * A preferred destination was supplied, so return the gathered cell that lies
-		 * closest to it.
-		 */
 		int total = visiblecount;
 		if (visiblecount == 0) {
 			total = hiddencount;
@@ -3715,22 +3235,6 @@ Cell MapClass::Nearby_Location(Cell const & cell, SpeedType speed, int zone, MZo
 }
 
 
-/// <summary>
-/// Determines if a block of cells is clear to move into.
-/// Use this routine when something needs room rather than a single cell -- a building
-/// footprint or a landing site. Every cell of the block must pass the ordinary move test
-/// for the block as a whole to be considered clear.
-/// </summary>
-/// <param name="cell">The upper left corner of the area to test.</param>
-/// <param name="width">The width of the area in cells.</param>
-/// <param name="height">The height of the area in cells.</param>
-/// <param name="speed">The locomotion type that has to get through.</param>
-/// <param name="zone">The zone the move test should check against.</param>
-/// <param name="check">The movement zone layer to validate against.</param>
-/// <param name="cell_height">The height the mover sits at.</param>
-/// <param name="checkbridge">Should bridges be taken into account?</param>
-/// <param name="block_overlays">Should a cell carrying any overlay count as blocked?</param>
-/// <returns>bool; Is every cell of the area clear?</returns>
 bool MapClass::Is_Clear_To_Move(Cell const & cell, int width, int height, SpeedType speed, int zone, MZoneType check, int cell_height, bool checkbridge, bool block_overlays)
 {
 	for (int x = 0; x < width; x++) {
@@ -3789,28 +3293,19 @@ bool MapClass::Base_Region(Cell const & cell, HousesType & house, ZoneType & zon
 }
 
 
-/*
- * Enum for bridge middle tile offsets.
- */
+// Tiles of a middle piece of a bridge, counted from 0. BridgeMiddle1 and BridgeMiddle2 are counted
+// from 1. BridgeSet + BridgeMiddle1 + BRIDGE_MIDDLE_OK is therefore already the tile for
+// BRIDGE_MIDDLE_DAMAGED_1.
 enum {
 	BRIDGE_MIDDLE_OK,
-	BRIDGE_MIDDLE_DAMAGED_1, /// damaged, connected one way
-	BRIDGE_MIDDLE_DAMAGED_2, /// damaged, connected the other way
-	BRIDGE_MIDDLE_DAMAGED_3, /// damaged, connected both ways
+	BRIDGE_MIDDLE_DAMAGED_1,	// One side is damaged.
+	BRIDGE_MIDDLE_DAMAGED_2,	// The other side is damaged.
+	BRIDGE_MIDDLE_DAMAGED_3,	// Both sides are damaged.
 	BRIDGE_MIDDLE_DESTROYED
 };
 
 
-/// <summary>
-/// Marks a bridge end as damaged or whole.
-/// A bridge end is drawn from several cells sharing one tile piece, so this routine spreads
-/// the new state out from the cell given to every neighbor drawn from that same piece. The
-/// damage and repair code calls it whenever an end changes condition.
-/// </summary>
-/// <param name="cell">Any cell of the bridge end to change.</param>
-/// <param name="damaged">Should the end be shown as damaged?</param>
-/// <param name="recursive">Is this one of the spreading calls rather than the original
-/// request?</param>
+// Changes all cells of the piece. Pass false for recursive.
 void MapClass::Set_Bridge_End_State(Cell const & cell, bool damaged, bool recursive)
 {
 	CellClass * cellptr = &Map[cell];
@@ -3845,19 +3340,7 @@ void MapClass::Set_Bridge_End_State(Cell const & cell, bool damaged, bool recurs
 }
 
 
-/// <summary>
-/// Sets the tile piece shown by a stretch of bridge middle.
-/// A middle section is drawn from several cells that must all agree, so this routine
-/// spreads the new piece out from the cell given to every neighbor still showing the old
-/// one. The damage and repair code calls it whenever a section changes condition.
-/// </summary>
-/// <param name="cell">Any cell of the middle section to change.</param>
-/// <param name="new_tile">The tile piece the section should show from now on.</param>
-/// <param name="match_tile">The piece a neighbor must show to be carried along. Only
-/// consulted on the spreading calls.</param>
-/// <param name="cell_height">The height to re-evaluate the cell at.</param>
-/// <param name="recursive">Is this one of the spreading calls rather than the original
-/// request?</param>
+// Changes all cells of the piece. Pass false for recursive. If cell_height is -1, the height stays.
 void MapClass::Set_Bridge_Middle_State(Cell const & cell, IsometricTileType new_tile, IsometricTileType match_tile, int cell_height, bool recursive)
 {
 	CellClass * cellptr = &Map[cell];
@@ -3892,14 +3375,8 @@ void MapClass::Set_Bridge_Middle_State(Cell const & cell, IsometricTileType new_
 }
 
 
-/// <summary>
-/// Damages the bottom-right half of an east-west train bridge.
-/// This routine ages one side of a span by a single stage, taking the deck and the tile
-/// piece under it one step further toward ruin.
-/// </summary>
-/// <param name="cell">The cell being worked from; the piece dealt with is its neighbor in
-/// the given direction.</param>
-/// <param name="dir">The facing that leads to that piece.</param>
+// These functions pass the damage on to the next piece. dir points away from the damaged cell.
+// Destroy_* also removes neighbors that have now lost both sides.
 void MapClass::Internal_Damage_Train_Bridge_EW_BottomRight(Cell const & cell, FacingType dir)
 {
 	Cell adjacent = Adjacent_Cell(cell, dir);
@@ -3924,14 +3401,6 @@ void MapClass::Internal_Damage_Train_Bridge_EW_BottomRight(Cell const & cell, Fa
 }
 
 
-/// <summary>
-/// Damages the top-left half of an east-west train bridge.
-/// This routine ages one side of a span by a single stage, taking the deck and the tile
-/// piece under it one step further toward ruin.
-/// </summary>
-/// <param name="cell">The cell being worked from; the piece dealt with is its neighbor in
-/// the given direction.</param>
-/// <param name="dir">The facing that leads to that piece.</param>
 void MapClass::Internal_Damage_Train_Bridge_EW_TopLeft(Cell const & cell, FacingType dir)
 {
 	Cell adjacent = Adjacent_Cell(cell, dir);
@@ -3956,15 +3425,6 @@ void MapClass::Internal_Damage_Train_Bridge_EW_TopLeft(Cell const & cell, Facing
 }
 
 
-/// <summary>
-/// Destroys the bottom-right half of an east-west train bridge.
-/// This routine takes over once a span has been damaged past saving. It works its way
-/// along the deck dropping each piece in turn, and lets the bridge cells back down onto
-/// the ground they used to carry traffic over.
-/// </summary>
-/// <param name="cell">The cell being worked from; the piece dealt with is its neighbor in
-/// the given direction.</param>
-/// <param name="dir">The facing that leads to that piece, and on along the span.</param>
 void MapClass::Internal_Destroy_Train_Bridge_EW_BottomRight(Cell const & cell, FacingType dir)
 {
 	Cell adjacent = Adjacent_Cell(cell, dir);
@@ -4006,15 +3466,6 @@ void MapClass::Internal_Destroy_Train_Bridge_EW_BottomRight(Cell const & cell, F
 }
 
 
-/// <summary>
-/// Destroys the top-left half of an east-west train bridge.
-/// This routine takes over once a span has been damaged past saving. It works its way
-/// along the deck dropping each piece in turn, and lets the bridge cells back down onto
-/// the ground they used to carry traffic over.
-/// </summary>
-/// <param name="cell">The cell being worked from; the piece dealt with is its neighbor in
-/// the given direction.</param>
-/// <param name="dir">The facing that leads to that piece, and on along the span.</param>
 void MapClass::Internal_Destroy_Train_Bridge_EW_TopLeft(Cell const & cell, FacingType dir)
 {
 	Cell adjacent = Adjacent_Cell(cell, dir);
@@ -4056,14 +3507,6 @@ void MapClass::Internal_Destroy_Train_Bridge_EW_TopLeft(Cell const & cell, Facin
 }
 
 
-/// <summary>
-/// Damages the bottom-left half of a north-south train bridge.
-/// This routine ages one side of a span by a single stage, taking the deck and the tile
-/// piece under it one step further toward ruin.
-/// </summary>
-/// <param name="cell">The cell being worked from; the piece dealt with is its neighbor in
-/// the given direction.</param>
-/// <param name="dir">The facing that leads to that piece.</param>
 void MapClass::Internal_Damage_Train_Bridge_NS_BottomLeft(Cell const & cell, FacingType dir)
 {
 	Cell adjacent = Adjacent_Cell(cell, dir);
@@ -4090,14 +3533,6 @@ void MapClass::Internal_Damage_Train_Bridge_NS_BottomLeft(Cell const & cell, Fac
 }
 
 
-/// <summary>
-/// Damages the top-right half of a north-south train bridge.
-/// This routine ages one side of a span by a single stage, taking the deck and the tile
-/// piece under it one step further toward ruin.
-/// </summary>
-/// <param name="cell">The cell being worked from; the piece dealt with is its neighbor in
-/// the given direction.</param>
-/// <param name="dir">The facing that leads to that piece.</param>
 void MapClass::Internal_Damage_Train_Bridge_NS_TopRight(Cell const & cell, FacingType dir)
 {
 	Cell adjacent = Adjacent_Cell(cell, dir);
@@ -4124,15 +3559,6 @@ void MapClass::Internal_Damage_Train_Bridge_NS_TopRight(Cell const & cell, Facin
 }
 
 
-/// <summary>
-/// Destroys the bottom-left half of a north-south train bridge.
-/// This routine takes over once a span has been damaged past saving. It works its way
-/// along the deck dropping each piece in turn, and lets the bridge cells back down onto
-/// the ground they used to carry traffic over.
-/// </summary>
-/// <param name="cell">The cell being worked from; the piece dealt with is its neighbor in
-/// the given direction.</param>
-/// <param name="dir">The facing that leads to that piece, and on along the span.</param>
 void MapClass::Internal_Destroy_Train_Bridge_NS_BottomLeft(Cell const & cell, FacingType dir)
 {
 	Cell adjacent = Adjacent_Cell(cell, dir);
@@ -4176,15 +3602,6 @@ void MapClass::Internal_Destroy_Train_Bridge_NS_BottomLeft(Cell const & cell, Fa
 }
 
 
-/// <summary>
-/// Destroys the top-right half of a north-south train bridge.
-/// This routine takes over once a span has been damaged past saving. It works its way
-/// along the deck dropping each piece in turn, and lets the bridge cells back down onto
-/// the ground they used to carry traffic over.
-/// </summary>
-/// <param name="cell">The cell being worked from; the piece dealt with is its neighbor in
-/// the given direction.</param>
-/// <param name="dir">The facing that leads to that piece, and on along the span.</param>
 void MapClass::Internal_Destroy_Train_Bridge_NS_TopRight(Cell const & cell, FacingType dir)
 {
 	Cell adjacent = Adjacent_Cell(cell, dir);
@@ -4228,22 +3645,9 @@ void MapClass::Internal_Destroy_Train_Bridge_NS_TopRight(Cell const & cell, Faci
 }
 
 
-/// <summary>
-/// Repairs a broken train bridge near the given cell.
-/// This routine is used by an engineer sent out to a damaged rail bridge. A low bridge
-/// lying close by is handed straight to the low bridge repair; otherwise it works out
-/// which span the order meant and puts the deck back a section at a time until the
-/// crossing is whole again. It is the counterpart of Repair_Bridge.
-/// </summary>
-/// <param name="cell">Where the repair was ordered; the bridge itself may be a few cells
-/// away.</param>
 void MapClass::Repair_Train_Bridge(Cell const & cell)
 {
-	/*
-	 * Scan the 5x5 block of cells around the supplied cell looking for a low
-	 * bridge overlay. If one is found, hand off to the low bridge repair routine
-	 * and exit.
-	 */
+	// A low bridge nearby is repaired instead.
 	for (int x = -2; x < 3; x++) {
 		for (int y = -2; y < 3; y++) {
 			if (Is_Low_Bridge(cell + Cell(x, y))) {
@@ -4253,13 +3657,9 @@ void MapClass::Repair_Train_Bridge(Cell const & cell)
 		}
 	}
 
-	/*
-	 * Locate a cell that is part of a bridge. Start at the supplied cell and, if it
-	 * is not itself bridge related, walk up to three cells out along each of the
-	 * eight facings until a bridge cell is found.
-	 */
 	CellClass * cellptr = &Map[cell];
 
+	// Look for a bridge up to three cells away.
 	int facing = FACING_FIRST;
 	if (!cellptr->IsUnderBridge && !cellptr->WasUnderBridge) {
 		for (int index = 0; index < FACING_COUNT; index++) {
@@ -4286,32 +3686,18 @@ void MapClass::Repair_Train_Bridge(Cell const & cell)
 		}
 	}
 
-	/*
-	 * Nothing bridge related found nearby - there is nothing to repair.
-	 */
 	if (!cellptr->IsUnderBridge && !cellptr->WasUnderBridge) {
 		return;
 	}
 
-	/*
-	 * Resolve the span anchor cell.
-	 */
+	// Find the middle lane.
 	Cell origin;
 	if (cellptr->IsUnderBridge) {
 
-		/*
-		 * A live bridge cell points at the bridge owner (or is the owner).
-		 */
 		origin = cellptr->Get_Bridge_Deck_Cell();
 
 	} else {
 
-		/*
-		 * An already damaged ("was under") bridge cell. Walk along the bridge body
-		 * until a cell that is no longer marked as a former bridge cell is found,
-		 * giving up after four steps, then step back two cells to recover the span
-		 * end.
-		 */
 		int count = 0;
 		int step = cellptr->IsBridgeEastWest ? FACING_S : FACING_E;
 		Cell walk = cellptr->CellID;
@@ -4322,6 +3708,7 @@ void MapClass::Repair_Train_Bridge(Cell const & cell)
 			if (!walkptr->WasUnderBridge) {
 				break;
 			}
+			// WasUnderBridge is set on four cells across the bridge.
 			if (++count >= 4) {
 				return;
 			}
@@ -4331,9 +3718,6 @@ void MapClass::Repair_Train_Bridge(Cell const & cell)
 		origin = Adjacent_Cell(Adjacent_Cell(walk, back), back);
 	}
 
-	/*
-	 * Walk the span looking for the end or middle tiles, repairing as we go.
-	 */
 	Cell spancell = origin;
 	int advance = cellptr->IsBridgeEastWest ? FACING_W : FACING_N;
 
@@ -4344,11 +3728,9 @@ void MapClass::Repair_Train_Bridge(Cell const & cell)
 
 	Rect dirty;
 
+	// Go to the start of the span and repair from there.
 	while (true) {
 
-		/*
-		 * Bail the moment the span steps outside the playable rectangle.
-		 */
 		if (!Map.In_Radar(spancell)) {
 			break;
 		}
@@ -4358,9 +3740,6 @@ void MapClass::Repair_Train_Bridge(Cell const & cell)
 			CellClass * spanptr = &Map[spancell];
 			ittype = IsometricTileType(spanptr->ITType - IsometricTileTypeClass::TrainBridgeSet + 1);
 
-			/*
-			 * East/west bridge head - restore it and register the dirty area.
-			 */
 			if ((ittype == IsometricTileTypeClass::BridgeTopLeft1
 					|| ittype == IsometricTileTypeClass::BridgeTopLeft2) && spanptr->SubTile == 8) {
 				Set_Bridge_End_State(spancell, false, false);
@@ -4369,9 +3748,6 @@ void MapClass::Repair_Train_Bridge(Cell const & cell)
 				break;
 			}
 
-			/*
-			 * East/west bridge middle piece.
-			 */
 			if ((ittype == IsometricTileTypeClass::BridgeMiddle1
 					|| ittype == IsometricTileTypeClass::BridgeMiddle1 + 3
 					|| ittype == IsometricTileTypeClass::BridgeMiddle1 + 4
@@ -4380,10 +3756,6 @@ void MapClass::Repair_Train_Bridge(Cell const & cell)
 
 				if (ittype == IsometricTileTypeClass::BridgeMiddle1 + 4) {
 
-					/*
-					 * A fully destroyed middle - raise the three affected cells back
-					 * to bridge height and queue them for recalculation.
-					 */
 					Set_Bridge_Middle_State(spancell, IsometricTileType(IsometricTileTypeClass::BridgeMiddle1 + IsometricTileTypeClass::TrainBridgeSet - 1), ISOTILE_INVALID, -1, false);
 
 					Cell middle = Adjacent_Cell(spancell, FACING_W);
@@ -4400,15 +3772,13 @@ void MapClass::Repair_Train_Bridge(Cell const & cell)
 					}
 				}
 
+				// This is a middle piece, so repair the span on its other side too.
 				Repair_Train_Bridge(spancell + Cell(-2, 0));
 				Repair_Train_Bridge_Span(&Map[spancell], FACING_E, &dirty);
 				TacticalMap->Register_Dirty_Area(dirty, false);
 				break;
 			}
 
-			/*
-			 * North/south bridge head - restore it and register the dirty area.
-			 */
 			if ((ittype == IsometricTileTypeClass::BridgeTopRight1
 					|| ittype == IsometricTileTypeClass::BridgeTopRight2) && spanptr->SubTile == 12) {
 				Set_Bridge_End_State(spancell, false, false);
@@ -4417,9 +3787,6 @@ void MapClass::Repair_Train_Bridge(Cell const & cell)
 				break;
 			}
 
-			/*
-			 * North/south bridge middle piece.
-			 */
 			if ((ittype == IsometricTileTypeClass::BridgeMiddle2
 					|| ittype == IsometricTileTypeClass::BridgeMiddle2 + 3
 					|| ittype == IsometricTileTypeClass::BridgeMiddle2 + 4
@@ -4464,17 +3831,7 @@ void MapClass::Repair_Train_Bridge(Cell const & cell)
 }
 
 
-/// <summary>
-/// Destroys one section of a train bridge.
-/// This routine follows the deck along until it reaches the end of a section, then clears
-/// the bridge away behind that end, springs the destruction triggers over the length of
-/// it, and carries on into the next section. A span whose end is nowhere nearby is left
-/// alone. It is the rail counterpart of Destroy_High_Bridge_Span.
-/// </summary>
-/// <param name="dir">The direction to follow the deck -- FACING_E for an east/west bridge,
-/// FACING_S for a north/south one.</param>
-/// <param name="dirty">Gathers up the area that will need redrawing. May be NULL.</param>
-/// <returns>bool; Was a span end found and dealt with?</returns>
+// Removes pieces of the deck that have a gap on both sides. Returns true if there were any.
 bool MapClass::Destroy_Train_Bridge_Span(Cell const & cell, FacingType dir, Rect * dirty)
 {
 	CellClass * cellptr = &Map[cell];
@@ -4487,18 +3844,12 @@ bool MapClass::Destroy_Train_Bridge_Span(Cell const & cell, FacingType dir, Rect
 	bool sprung;
 	int index;
 
-	/*
-	 * Remember the first adjacent cell of the span. It is used as one endpoint
-	 * when springing the bridge destruction triggers.
-	 */
 	Cell spanstart = Adjacent_Cell(cellptr->Fetch_CellID(), dir);
 	Cell lastcell = spanstart;
 
 	IsometricTileType ittype;
 
-	/*
-	 * Walk along the span looking for the end tile, giving up after 30 cells.
-	 */
+	// Find the end of the span. Spans of 30 cells or more are skipped.
 	while (true) {
 		lastcell = Adjacent_Cell(cellptr->Fetch_CellID(), dir);
 		cellptr = &Map[lastcell];
@@ -4533,22 +3884,12 @@ bool MapClass::Destroy_Train_Bridge_Span(Cell const & cell, FacingType dir, Rect
 		}
 	}
 
-	/*
-	 * If no span end was found within range, there is nothing to destroy.
-	 */
 	if (count != 30) {
 
-		/*
-		 * Re-fetch the span start cell. Its height anchors the dirty rectangle.
-		 */
 		startptr = &Map[cell];
 
 		if (dirty != NULL) {
 
-			/*
-			 * Compute the screen rectangle spanning from the original cell to the
-			 * located span end and union it into the supplied dirty rectangle.
-			 */
 			Point2D startpix;
 			Coord coord;
 			coord = Coord(cell, LEVEL_LEPTON_H * startptr->Height);
@@ -4570,14 +3911,11 @@ bool MapClass::Destroy_Train_Bridge_Span(Cell const & cell, FacingType dir, Rect
 			*dirty = Union(*dirty, Rect(minx - 64, miny - 64, abs(startpix.X - endpix.X) + 128, abs(startpix.Y - endpix.Y) + 128));
 		}
 
-		/*
-		 * Walk the span again, springing the bridge destruction triggers and locating
-		 * the transition from a bridge owner cell to a non-owner cell.
-		 */
 		was_owner = false;
 		ownercell = Cell(-1, -1);
 		sprung = false;
 
+		// Remove one piece, then start again.
 		for (index = 0; index < count; index++) {
 
 			if (startptr->IsBridgeDeck && was_owner) {
@@ -4586,11 +3924,6 @@ bool MapClass::Destroy_Train_Bridge_Span(Cell const & cell, FacingType dir, Rect
 
 			if (!startptr->IsBridgeDeck && !was_owner && ownercell != Cell(-1, -1)) {
 
-				/*
-				 * Found the span end owner. Clear the rail bridge state on the cell
-				 * behind it, remove its overlay, refresh the radar background, then
-				 * recurse to continue.
-				 */
 				Cell behind = Adjacent_Cell(startptr->Fetch_CellID(), Facing_Sub(dir, FACING_180));
 				CellClass * behindptr = &Map[behind];
 
@@ -4619,19 +3952,8 @@ bool MapClass::Destroy_Train_Bridge_Span(Cell const & cell, FacingType dir, Rect
 }
 
 
-/// <summary>
-/// Tears down what is left of a train bridge.
-/// Given a cell beside a span that has just come down, this routine finds the bridge it
-/// belonged to and follows it out to its ends, taking the rest of the deck with it. It is
-/// the rail counterpart of Destroy_High_Bridge_Connections.
-/// </summary>
-/// <param name="cell">A cell next to the span that was destroyed.</param>
 void MapClass::Destroy_Train_Bridge_Connections(Cell const & cell)
 {
-	/*
-	 * Scan the eight adjacent cells looking for the first one that is part of
-	 * a bridge (either currently under a bridge or formerly under one).
-	 */
 	CellClass * cellptr = &BlubCell;
 	FacingType facing = FACING_N;
 	for (int index = 0; index < FACING_COUNT; index++) {
@@ -4642,9 +3964,6 @@ void MapClass::Destroy_Train_Bridge_Connections(Cell const & cell)
 		facing = Facing_Add(facing, FACING_45);
 	}
 
-	/*
-	 * If neither bridge flag is set on the located cell, there is nothing to do.
-	 */
 	if (!cellptr->IsUnderBridge && !cellptr->WasUnderBridge) {
 		return;
 	}
@@ -4652,19 +3971,10 @@ void MapClass::Destroy_Train_Bridge_Connections(Cell const & cell)
 	Cell origin;
 	if (cellptr->IsUnderBridge) {
 
-		/*
-		 * A live bridge cell points us at the bridge owner (or itself if it is
-		 * the owner) which is the anchor used to walk the span.
-		 */
 		origin = cellptr->Get_Bridge_Deck_Cell();
 
 	} else {
 
-		/*
-		 * An already-damaged ("was under") bridge cell. Walk along the bridge
-		 * body until a cell that is no longer marked as a former bridge cell is
-		 * found, giving up after four steps.
-		 */
 		Cell walk = cellptr->CellID;
 		int count = 0;
 		int step = (cellptr->IsBridgeEastWest ? FACING_S : FACING_E);
@@ -4681,9 +3991,6 @@ void MapClass::Destroy_Train_Bridge_Connections(Cell const & cell)
 			}
 		}
 
-		/*
-		 * Step two cells back in the opposite orientation to recover the span end.
-		 */
 		FacingType back = Facing_Sub(step, FACING_180);
 		origin = Adjacent_Cell(Adjacent_Cell(walk, back), back);
 	}
@@ -4692,9 +3999,6 @@ void MapClass::Destroy_Train_Bridge_Connections(Cell const & cell)
 	Rect dirty = RECT_NONE;
 	Cell current = origin;
 
-	/*
-	 * Bail out the moment we step outside the visible map rectangle.
-	 */
 	if (current.X < MapRect.X) {
 		return;
 	}
@@ -4768,15 +4072,7 @@ void MapClass::Destroy_Train_Bridge_Connections(Cell const & cell)
 }
 
 
-/// <summary>
-/// Damages the train bridge at a cell.
-/// This routine is used by Damage_Bridge once the target turns out to be a rail bridge.
-/// Each call ages the span one stage further -- whole, cracked, then gone -- and when the
-/// last stage is reached the deck drops away and the movement zones are rebuilt around the
-/// gap. It is the rail counterpart of Damage_High_Bridge.
-/// </summary>
-/// <param name="cell">The cell of the bridge, or of the ground beneath it.</param>
-/// <returns>bool; Did the span come down this time?</returns>
+// Returns true only if a part of the deck has collapsed.
 bool MapClass::Damage_Train_Bridge(Cell const & cell)
 {
 	CellClass * bridge_deck_cell = &Map[cell];
@@ -4804,6 +4100,8 @@ bool MapClass::Damage_Train_Bridge(Cell const & cell)
 				ittype != IsometricTileTypeClass::BridgeMiddle1 + BRIDGE_MIDDLE_DAMAGED_1 &&
 				ittype != IsometricTileTypeClass::BridgeMiddle1 + BRIDGE_MIDDLE_DAMAGED_2) {
 
+			// The cell is on a middle piece. Go to its middle lane. Only half of the piece can be
+			// damaged.
 			if (subtile > 4) {
 				return(false);
 			}
@@ -4820,6 +4118,7 @@ bool MapClass::Damage_Train_Bridge(Cell const & cell)
 
 			CellClass * middle_cellptr = &Map[middle_cell];
 
+			// Destroy the piece and lower the ground below it.
 			if (ittype == IsometricTileTypeClass::BridgeMiddle2 + BRIDGE_MIDDLE_DAMAGED_3) {
 				Cell zone_cell = middle_cellptr->CellID;
 
@@ -4890,6 +4189,7 @@ bool MapClass::Damage_Train_Bridge(Cell const & cell)
 			return(false);
 		}
 
+		// The same for the other direction.
 		Cell middle_cell = bridge_deck_cell->CellID;
 		while (subtile != 4) {
 			if (subtile < 4) {
@@ -4967,6 +4267,7 @@ bool MapClass::Damage_Train_Bridge(Cell const & cell)
 
 		return(false);
 	} else {
+		// The cell is below the deck. Damage the deck first, then destroy it.
 		if (!bridge_deck_cell->IsBridgeDeck) {
 			bridge_deck_cell = bridge_deck_cell->BridgeDeckCell;
 		}
@@ -5045,14 +4346,6 @@ bool MapClass::Damage_Train_Bridge(Cell const & cell)
 }
 
 
-/// <summary>
-/// Damages the bottom-right half of an east-west high bridge.
-/// This routine ages one side of a span by a single stage, taking the deck and the tile
-/// piece under it one step further toward ruin.
-/// </summary>
-/// <param name="cell">The cell being worked from; the piece dealt with is its neighbor in
-/// the given direction.</param>
-/// <param name="dir">The facing that leads to that piece.</param>
 void MapClass::Internal_Damage_High_Bridge_EW_BottomRight(Cell const & cell, FacingType dir)
 {
 	Cell adjacent = Adjacent_Cell(cell, dir);
@@ -5077,14 +4370,6 @@ void MapClass::Internal_Damage_High_Bridge_EW_BottomRight(Cell const & cell, Fac
 }
 
 
-/// <summary>
-/// Damages the top-left half of an east-west high bridge.
-/// This routine ages one side of a span by a single stage, taking the deck and the tile
-/// piece under it one step further toward ruin.
-/// </summary>
-/// <param name="cell">The cell being worked from; the piece dealt with is its neighbor in
-/// the given direction.</param>
-/// <param name="dir">The facing that leads to that piece.</param>
 void MapClass::Internal_Damage_High_Bridge_EW_TopLeft(Cell const & cell, FacingType dir)
 {
 	Cell adjacent = Adjacent_Cell(cell, dir);
@@ -5109,15 +4394,6 @@ void MapClass::Internal_Damage_High_Bridge_EW_TopLeft(Cell const & cell, FacingT
 }
 
 
-/// <summary>
-/// Destroys the bottom-right half of an east-west high bridge.
-/// This routine takes over once a span has been damaged past saving. It works its way
-/// along the deck dropping each piece in turn, and lets the bridge cells back down onto
-/// the ground they used to carry traffic over.
-/// </summary>
-/// <param name="cell">The cell being worked from; the piece dealt with is its neighbor in
-/// the given direction.</param>
-/// <param name="dir">The facing that leads to that piece, and on along the span.</param>
 void MapClass::Internal_Destroy_High_Bridge_EW_BottomRight(Cell const & cell, FacingType dir)
 {
 	Cell adjacent = Adjacent_Cell(cell, dir);
@@ -5159,15 +4435,6 @@ void MapClass::Internal_Destroy_High_Bridge_EW_BottomRight(Cell const & cell, Fa
 }
 
 
-/// <summary>
-/// Destroys the top-left half of an east-west high bridge.
-/// This routine takes over once a span has been damaged past saving. It works its way
-/// along the deck dropping each piece in turn, and lets the bridge cells back down onto
-/// the ground they used to carry traffic over.
-/// </summary>
-/// <param name="cell">The cell being worked from; the piece dealt with is its neighbor in
-/// the given direction.</param>
-/// <param name="dir">The facing that leads to that piece, and on along the span.</param>
 void MapClass::Internal_Destroy_High_Bridge_EW_TopLeft(Cell const & cell, FacingType dir)
 {
 	Cell adjacent = Adjacent_Cell(cell, dir);
@@ -5209,14 +4476,6 @@ void MapClass::Internal_Destroy_High_Bridge_EW_TopLeft(Cell const & cell, Facing
 }
 
 
-/// <summary>
-/// Damages the bottom-left half of a north-south high bridge.
-/// This routine ages one side of a span by a single stage, taking the deck and the tile
-/// piece under it one step further toward ruin.
-/// </summary>
-/// <param name="cell">The cell being worked from; the piece dealt with is its neighbor in
-/// the given direction.</param>
-/// <param name="dir">The facing that leads to that piece.</param>
 void MapClass::Internal_Damage_High_Bridge_NS_BottomLeft(Cell const & cell, FacingType dir)
 {
 	Cell adjacent = Adjacent_Cell(cell, dir);
@@ -5243,14 +4502,6 @@ void MapClass::Internal_Damage_High_Bridge_NS_BottomLeft(Cell const & cell, Faci
 }
 
 
-/// <summary>
-/// Damages the top-right half of a north-south high bridge.
-/// This routine ages one side of a span by a single stage, taking the deck and the tile
-/// piece under it one step further toward ruin.
-/// </summary>
-/// <param name="cell">The cell being worked from; the piece dealt with is its neighbor in
-/// the given direction.</param>
-/// <param name="dir">The facing that leads to that piece.</param>
 void MapClass::Internal_Damage_High_Bridge_NS_TopRight(Cell const & cell, FacingType dir)
 {
 	Cell adjacent = Adjacent_Cell(cell, dir);
@@ -5277,15 +4528,6 @@ void MapClass::Internal_Damage_High_Bridge_NS_TopRight(Cell const & cell, Facing
 }
 
 
-/// <summary>
-/// Destroys the bottom-left half of a north-south high bridge.
-/// This routine takes over once a span has been damaged past saving. It works its way
-/// along the deck dropping each piece in turn, and lets the bridge cells back down onto
-/// the ground they used to carry traffic over.
-/// </summary>
-/// <param name="cell">The cell being worked from; the piece dealt with is its neighbor in
-/// the given direction.</param>
-/// <param name="dir">The facing that leads to that piece, and on along the span.</param>
 void MapClass::Internal_Destroy_High_Bridge_NS_BottomLeft(Cell const & cell, FacingType dir)
 {
 	Cell adjacent = Adjacent_Cell(cell, dir);
@@ -5329,15 +4571,6 @@ void MapClass::Internal_Destroy_High_Bridge_NS_BottomLeft(Cell const & cell, Fac
 }
 
 
-/// <summary>
-/// Destroys the top-right half of a north-south high bridge.
-/// This routine takes over once a span has been damaged past saving. It works its way
-/// along the deck dropping each piece in turn, and lets the bridge cells back down onto
-/// the ground they used to carry traffic over.
-/// </summary>
-/// <param name="cell">The cell being worked from; the piece dealt with is its neighbor in
-/// the given direction.</param>
-/// <param name="dir">The facing that leads to that piece, and on along the span.</param>
 void MapClass::Internal_Destroy_High_Bridge_NS_TopRight(Cell const & cell, FacingType dir)
 {
 	Cell adjacent = Adjacent_Cell(cell, dir);
@@ -5381,22 +4614,9 @@ void MapClass::Internal_Destroy_High_Bridge_NS_TopRight(Cell const & cell, Facin
 }
 
 
-/// <summary>
-/// Repairs a broken bridge near the given cell.
-/// This routine is used by an engineer sent out to a damaged bridge. It works out which
-/// bridge the order meant -- low or high -- finds the span it belongs to, and puts the
-/// deck back a section at a time until the crossing is whole again. It is the counterpart
-/// of Repair_Train_Bridge.
-/// </summary>
-/// <param name="cell">Where the repair was ordered; the bridge itself may be a few cells
-/// away.</param>
 void MapClass::Repair_Bridge(Cell const & cell)
 {
-	/*
-	 * Scan the 5x5 block of cells around the supplied cell looking for a low
-	 * bridge overlay. If one is found, hand off to the low bridge repair routine
-	 * and exit.
-	 */
+	// A low bridge nearby is repaired instead.
 	for (int x = -2; x < 3; x++) {
 		for (int y = -2; y < 3; y++) {
 			if (Is_Low_Bridge(cell + Cell(x, y))) {
@@ -5406,13 +4626,9 @@ void MapClass::Repair_Bridge(Cell const & cell)
 		}
 	}
 
-	/*
-	 * Locate a cell that is part of a bridge. Start at the supplied cell and, if it
-	 * is not itself bridge related, walk up to three cells out along each of the
-	 * eight facings until a bridge cell is found.
-	 */
 	CellClass * cellptr = &Map[cell];
 
+	// Look for a bridge up to three cells away.
 	char facing = FACING_FIRST;
 	if (!cellptr->IsUnderBridge && !cellptr->WasUnderBridge) {
 		for (int index = 0; index < FACING_COUNT; index++) {
@@ -5439,32 +4655,18 @@ void MapClass::Repair_Bridge(Cell const & cell)
 		}
 	}
 
-	/*
-	 * Nothing bridge related found nearby - there is nothing to repair.
-	 */
 	if (!cellptr->IsUnderBridge && !cellptr->WasUnderBridge) {
 		return;
 	}
 
-	/*
-	 * Resolve the span anchor cell.
-	 */
+	// Find the middle lane.
 	Cell origin;
 	if (cellptr->IsUnderBridge) {
 
-		/*
-		 * A live bridge cell points at the bridge owner (or is the owner).
-		 */
 		origin = cellptr->Get_Bridge_Deck_Cell();
 
 	} else {
 
-		/*
-		 * An already damaged ("was under") bridge cell. Walk along the bridge body
-		 * until a cell that is no longer marked as a former bridge cell is found,
-		 * giving up after four steps, then step back two cells to recover the span
-		 * end.
-		 */
 		int count = 0;
 		int step = cellptr->IsBridgeEastWest ? FACING_S : FACING_E;
 		Cell walk = cellptr->CellID;
@@ -5484,9 +4686,6 @@ void MapClass::Repair_Bridge(Cell const & cell)
 		origin = Adjacent_Cell(Adjacent_Cell(walk, back), back);
 	}
 
-	/*
-	 * Walk the span looking for the end or middle tiles, repairing as we go.
-	 */
 	Cell spancell = origin;
 	int advance = cellptr->IsBridgeEastWest ? FACING_W : FACING_N;
 
@@ -5497,9 +4696,7 @@ void MapClass::Repair_Bridge(Cell const & cell)
 
 	Rect dirty;
 
-	/*
-	 * Bail the moment the span steps outside the map rectangle.
-	 */
+	// Go to the start of the span and repair from there.
 	if (spancell.X >= MapRect.X) {
 
 		while (true) {
@@ -5516,9 +4713,6 @@ void MapClass::Repair_Bridge(Cell const & cell)
 				CellClass * spanptr = &Map[spancell];
 				ittype = IsometricTileType(spanptr->ITType - IsometricTileTypeClass::BridgeSet + 1);
 
-				/*
-				 * East/west bridge head - restore it and register the dirty area.
-				 */
 				if ((ittype == IsometricTileTypeClass::BridgeTopLeft1
 						|| ittype == IsometricTileTypeClass::BridgeTopLeft2) && spanptr->SubTile == 8) {
 					Set_Bridge_End_State(spancell, false, false);
@@ -5527,9 +4721,6 @@ void MapClass::Repair_Bridge(Cell const & cell)
 					break;
 				}
 
-				/*
-				 * East/west bridge middle piece.
-				 */
 				if ((ittype == IsometricTileTypeClass::BridgeMiddle1
 						|| ittype == IsometricTileTypeClass::BridgeMiddle1 + 3
 						|| ittype == IsometricTileTypeClass::BridgeMiddle1 + 4
@@ -5538,10 +4729,6 @@ void MapClass::Repair_Bridge(Cell const & cell)
 
 					if (ittype == IsometricTileTypeClass::BridgeMiddle1 + 4) {
 
-						/*
-						 * A fully destroyed middle - raise the three affected cells back
-						 * to bridge height and queue them for recalculation.
-						 */
 						Set_Bridge_Middle_State(spancell, IsometricTileType(IsometricTileTypeClass::BridgeMiddle1 + IsometricTileTypeClass::BridgeSet - 1), ISOTILE_INVALID, -1, false);
 
 						Cell middle = Adjacent_Cell(spancell, FACING_W);
@@ -5558,15 +4745,13 @@ void MapClass::Repair_Bridge(Cell const & cell)
 						}
 					}
 
+					// This is a middle piece, so repair the span on its other side too.
 					Repair_Bridge(spancell + Cell(-2, 0));
 					Repair_High_Bridge_Span(&Map[spancell], FACING_E, &dirty);
 					TacticalMap->Register_Dirty_Area(dirty, false);
 					break;
 				}
 
-				/*
-				 * North/south bridge head - restore it and register the dirty area.
-				 */
 				if ((ittype == IsometricTileTypeClass::BridgeTopRight1
 						|| ittype == IsometricTileTypeClass::BridgeTopRight2) && spanptr->SubTile == 12) {
 					Set_Bridge_End_State(spancell, false, false);
@@ -5575,9 +4760,6 @@ void MapClass::Repair_Bridge(Cell const & cell)
 					break;
 				}
 
-				/*
-				 * North/south bridge middle piece.
-				 */
 				if ((ittype == IsometricTileTypeClass::BridgeMiddle2
 						|| ittype == IsometricTileTypeClass::BridgeMiddle2 + 3
 						|| ittype == IsometricTileTypeClass::BridgeMiddle2 + 4
@@ -5626,14 +4808,7 @@ void MapClass::Repair_Bridge(Cell const & cell)
 }
 
 
-/// <summary>
-/// Springs the bridge destruction triggers along a span.
-/// Every tag lying on or beside the span is fired with TEVENT_BRIDGE_DESTROYED, so that a
-/// scenario can react to a bridge coming down wherever along its length it was hit. Low
-/// and high bridges are treated alike.
-/// </summary>
-/// <param name="cell1">One end of the span.</param>
-/// <param name="cell2">The other end of the span.</param>
+// Springs the tags on all lanes of the bridge, from one end to the cell before the other.
 void MapClass::Spring_Bridge_Destruction_Triggers(Cell cell1, Cell cell2)
 {
 	bool is_east_west = false;
@@ -5697,17 +4872,7 @@ void MapClass::Spring_Bridge_Destruction_Triggers(Cell cell1, Cell cell2)
 }
 
 
-/// <summary>
-/// Destroys one section of a high bridge.
-/// This routine follows the deck along until it reaches the end of a section, then clears
-/// the bridge away behind that end, springs the destruction triggers over the length of
-/// it, and carries on into the next section. A span whose end is nowhere nearby is left
-/// alone. It is the high bridge counterpart of Destroy_Train_Bridge_Span.
-/// </summary>
-/// <param name="dir">The direction to follow the deck -- FACING_E for an east/west bridge,
-/// FACING_S for a north/south one.</param>
-/// <param name="dirty">Gathers up the area that will need redrawing. May be NULL.</param>
-/// <returns>bool; Was a span end found and dealt with?</returns>
+// Removes pieces of the deck that have a gap on both sides. Returns true if there were any.
 bool MapClass::Destroy_High_Bridge_Span(Cell const & cell, FacingType dir, Rect * dirty)
 {
 	CellClass * cellptr = &Map[cell];
@@ -5720,18 +4885,12 @@ bool MapClass::Destroy_High_Bridge_Span(Cell const & cell, FacingType dir, Rect 
 	bool sprung;
 	int index;
 
-	/*
-	 * Remember the first adjacent cell of the span. It is used as one endpoint
-	 * when springing the bridge destruction triggers.
-	 */
 	Cell spanstart = Adjacent_Cell(cellptr->Fetch_CellID(), dir);
 	Cell lastcell = spanstart;
 
 	IsometricTileType ittype;
 
-	/*
-	 * Walk along the span looking for the end tile, giving up after 30 cells.
-	 */
+	// Find the end of the span. Spans of 30 cells or more are skipped.
 	while (true) {
 		lastcell = Adjacent_Cell(cellptr->Fetch_CellID(), dir);
 		cellptr = &Map[lastcell];
@@ -5766,22 +4925,12 @@ bool MapClass::Destroy_High_Bridge_Span(Cell const & cell, FacingType dir, Rect 
 		}
 	}
 
-	/*
-	 * If no span end was found within range, there is nothing to destroy.
-	 */
 	if (count != 30) {
 
-		/*
-		 * Re-fetch the span start cell. Its height anchors the dirty rectangle.
-		 */
 		startptr = &Map[cell];
 
 		if (dirty != NULL) {
 
-			/*
-			 * Compute the screen rectangle spanning from the original cell to the
-			 * located span end and union it into the supplied dirty rectangle.
-			 */
 			Point2D startpix;
 			Coord coord;
 			coord = Coord(cell, LEVEL_LEPTON_H * startptr->Height);
@@ -5803,13 +4952,10 @@ bool MapClass::Destroy_High_Bridge_Span(Cell const & cell, FacingType dir, Rect 
 			*dirty = Union(*dirty, Rect(minx - 64, miny - 64, abs(startpix.X - endpix.X) + 128, abs(startpix.Y - endpix.Y) + 128));
 		}
 
-		/*
-		 * Walk the span again, springing the bridge destruction triggers and locating
-		 * the transition from a bridge owner cell to a non-owner cell.
-		 */
 		was_owner = false;
 		ownercell = Cell(-1, -1);
 		sprung = false;
+		// Remove one piece, then start again.
 		for (index = 0; index < count; index++) {
 
 			if (startptr->IsBridgeDeck && was_owner) {
@@ -5818,11 +4964,6 @@ bool MapClass::Destroy_High_Bridge_Span(Cell const & cell, FacingType dir, Rect 
 
 			if (!startptr->IsBridgeDeck && !was_owner && ownercell != Cell(-1, -1)) {
 
-				/*
-				 * Found the span end owner. Clear the bridge state on the cell
-				 * behind it, remove its overlay, refresh the radar background, then
-				 * recurse to continue.
-				 */
 				Cell behind = Adjacent_Cell(startptr->Fetch_CellID(), Facing_Sub(dir, FACING_180));
 				CellClass * behindptr = &Map[behind];
 
@@ -5851,19 +4992,8 @@ bool MapClass::Destroy_High_Bridge_Span(Cell const & cell, FacingType dir, Rect 
 }
 
 
-/// <summary>
-/// Tears down what is left of a high bridge.
-/// Given a cell beside a span that has just come down, this routine finds the bridge it
-/// belonged to and follows it out to its ends, taking the rest of the deck with it. It is
-/// the high bridge counterpart of Destroy_Train_Bridge_Connections.
-/// </summary>
-/// <param name="cell">A cell next to the span that was destroyed.</param>
 void MapClass::Destroy_High_Bridge_Connections(Cell const & cell)
 {
-	/*
-	 * Scan the eight adjacent cells looking for the first one that is part of
-	 * a bridge (either currently under a bridge or formerly under one).
-	 */
 	CellClass * cellptr = &BlubCell;
 	FacingType facing = FACING_N;
 	for (int index = 0; index < FACING_COUNT; index++) {
@@ -5874,9 +5004,6 @@ void MapClass::Destroy_High_Bridge_Connections(Cell const & cell)
 		facing = Facing_Add(facing, FACING_45);
 	}
 
-	/*
-	 * If neither bridge flag is set on the located cell, there is nothing to do.
-	 */
 	if (!cellptr->IsUnderBridge && !cellptr->WasUnderBridge) {
 		return;
 	}
@@ -5884,19 +5011,10 @@ void MapClass::Destroy_High_Bridge_Connections(Cell const & cell)
 	Cell origin;
 	if (cellptr->IsUnderBridge) {
 
-		/*
-		 * A live bridge cell points us at the bridge owner (or itself if it is
-		 * the owner) which is the anchor used to walk the span.
-		 */
 		origin = cellptr->Get_Bridge_Deck_Cell();
 
 	} else {
 
-		/*
-		 * An already-damaged ("was under") bridge cell. Walk along the bridge
-		 * body until a cell that is no longer marked as a former bridge cell is
-		 * found, giving up after four steps.
-		 */
 		Cell walk = cellptr->CellID;
 		int count = 0;
 		FacingType step = cellptr->IsBridgeEastWest ? FACING_S : FACING_E;
@@ -5912,9 +5030,6 @@ void MapClass::Destroy_High_Bridge_Connections(Cell const & cell)
 			}
 		}
 
-		/*
-		 * Step two cells back in the opposite direction to recover the span end.
-		 */
 		FacingType back = Facing_Sub(step, FACING_180);
 		origin = Adjacent_Cell(Adjacent_Cell(walk, back), back);
 	}
@@ -5925,9 +5040,6 @@ void MapClass::Destroy_High_Bridge_Connections(Cell const & cell)
 
 	while (true) {
 
-		/*
-		 * Bail out the moment we step outside the visible diamond playfield.
-		 */
 		if (!Map.In_Radar(current)) {
 			return;
 		}
@@ -5990,15 +5102,7 @@ void MapClass::Destroy_High_Bridge_Connections(Cell const & cell)
 }
 
 
-/// <summary>
-/// Damages the high bridge at a cell.
-/// This routine is used by Damage_Bridge once the target turns out to be a concrete road
-/// bridge. Each call ages the span one stage further -- whole, cracked, then gone -- and
-/// when the last stage is reached the deck drops away, the destruction triggers spring,
-/// and the movement zones are rebuilt around the gap.
-/// </summary>
-/// <param name="cell">The cell of the bridge, or of the ground beneath it.</param>
-/// <returns>bool; Did the span come down this time?</returns>
+// Returns true only if a part of the bridge has collapsed.
 bool MapClass::Damage_High_Bridge(Cell const & cell)
 {
 	CellClass * bridge_deck_cell = &Map[cell];
@@ -6029,6 +5133,8 @@ bool MapClass::Damage_High_Bridge(Cell const & cell)
 				ittype != IsometricTileTypeClass::BridgeMiddle1 + BRIDGE_MIDDLE_DAMAGED_1 &&
 				ittype != IsometricTileTypeClass::BridgeMiddle1 + BRIDGE_MIDDLE_DAMAGED_2) {
 
+			// The cell is on a middle piece. Go to its middle lane. Only half of the piece can be
+			// damaged.
 			if (subtile <= 4) {
 
 				Cell middle_cell = bridge_deck_cell->CellID;
@@ -6043,6 +5149,7 @@ bool MapClass::Damage_High_Bridge(Cell const & cell)
 
 				CellClass * middle_cellptr = &Map[middle_cell];
 
+				// Destroy the piece and lower the ground below it.
 				if (ittype == IsometricTileTypeClass::BridgeMiddle2 + BRIDGE_MIDDLE_DAMAGED_3) {
 					Cell zone_cell = middle_cellptr->CellID;
 
@@ -6115,6 +5222,7 @@ bool MapClass::Damage_High_Bridge(Cell const & cell)
 			return(false);
 		}
 
+		// The same for the other direction.
 		Cell middle_cell = bridge_deck_cell->CellID;
 		while (subtile != 4) {
 			if (subtile < 4) {
@@ -6194,6 +5302,7 @@ bool MapClass::Damage_High_Bridge(Cell const & cell)
 
 		return(false);
 	} else {
+		// The cell is below the deck. Damage the deck first, then destroy it.
 		if (!bridge_deck_cell->IsBridgeDeck) {
 			bridge_deck_cell = bridge_deck_cell->BridgeDeckCell;
 		}
@@ -6381,10 +5490,8 @@ void MapClass::Shroud_The_Map(HouseClass * house)
 
 
 /// <summary>
-/// Reveals the whole map to a house and marks it as seeing everything. A house already marked
-/// is left alone unless the fog is to go as well.
+/// Does nothing for a player who sees the whole map already, unless you set unfog.
 /// </summary>
-/// <param name="unfog">Lift the fog of war too.</param>
 void MapClass::Reveal_The_Map(HouseClass * house, bool unfog)
 {
 	if (!house->IsVisionary || unfog) {
@@ -6408,11 +5515,6 @@ void MapClass::Reveal_The_Map(HouseClass * house, bool unfog)
 }
 
 
-/// <summary>
-/// Fetches the height of the ground at a world coordinate.
-/// </summary>
-/// <param name="coord">World coordinate to query.</param>
-/// <returns>Returns with the height of the ground at that coordinate.</returns>
 int MapClass::Get_Height_GL(Coord const & coord)
 {
 	return(Map[coord].Get_Height(coord));
@@ -6420,23 +5522,13 @@ int MapClass::Get_Height_GL(Coord const & coord)
 
 
 /// <summary>
-/// Fetches the next cell of the playable map.
-/// This routine walks every cell inside the play area, one call at a time. Call
-/// Reset_Iterator first, then keep calling this until it comes back empty handed.
+/// Call Reset_Iterator first. Returns NULL after the last cell of the playfield. There is only one
+/// iterator, so don't call anything else that uses it in the loop.
 /// </summary>
-/// <returns>Returns with a pointer to the current cell. Otherwise, NULL is
-/// returned.</returns>
 CellClass * MapClass::Iterate(void)
 {
-	/*
-	 * Save the current iterator cell to return later.
-	 */
 	CellClass ** iter = IterCell;
 
-	/*
-	 * If we're currently iterating a row, move to the next cell (diagonally)
-	 * and mark that we've got one cell fewer left in the row.
-	 */
 	if (IterColumn != 0) {
 		IterX++;
 		IterY--;
@@ -6445,20 +5537,11 @@ CellClass * MapClass::Iterate(void)
 		return(*iter);
 	}
 
-	/*
-	 * We've reached the end of the row,
-	 * swap X and Y to reset to the beginning of the row.
-	 */
 	unsigned x = IterX;
 	unsigned y = IterY;
 	IterX = y;
 	IterY = x;
 
-	/*
-	 * Since we're iterating a diamond, its rows vary in size by 1.
-	 * It also impacts which way we need to shift the iterator
-	 * to change to the next row.
-	 */
 	if (((IterX + IterY) - (PlayRect.Width + 1)) % 2) {
 		IterY++;
 		IterColumn = PlayRect.Width - 1;
@@ -6467,19 +5550,12 @@ CellClass * MapClass::Iterate(void)
 		IterColumn = PlayRect.Width - 2;
 	}
 
-	/*
-	 * Advance the iterated cell pointer.
-	 */
 	IterCell = &Array[IterX + (IterY * MAP_CELL_H)];
 
 	return(*iter);
 }
 
 
-/// <summary>
-/// Resets the full-map diamond iterator to the start of the PlayRect.
-/// Initializes IterX/IterY, the per-row column counter, and the iterator cell pointer.
-/// </summary>
 void MapClass::Reset_Iterator(void)
 {
 	IterX = 1;
@@ -6489,13 +5565,6 @@ void MapClass::Reset_Iterator(void)
 }
 
 
-/// <summary>
-/// Tests whether an entire rectangle lies within the local radar (visible tactical) area.
-/// Returns true only if all four corner cells are within the local radar.
-/// </summary>
-/// <param name="rect">Cell-space rectangle to test.</param>
-/// <param name="useheight">If true, account for cell height/ramps when testing each corner.</param>
-/// <returns>True if all four corners of the rectangle are within the local radar area.</returns>
 bool MapClass::In_Local_Radar(Rect const & rect, bool useheight) const
 {
 	return(In_Local_Radar(Cell(rect.X, rect.Y), useheight) &&
@@ -6505,14 +5574,6 @@ bool MapClass::In_Local_Radar(Rect const & rect, bool useheight) const
 }
 
 
-/// <summary>
-/// Determines if a cell lies within the visible area.
-/// The visible area is a diamond, so this is not the simple rectangle test it might look
-/// like. Elevated ground is drawn higher up the screen, so a tall cell can come into view
-/// while the flat ground beside it is still off the bottom edge.
-/// </summary>
-/// <param name="useheight">Should the cell's elevation be taken into account?</param>
-/// <returns>bool; Is the cell within the visible area?</returns>
 bool MapClass::In_Local_Radar(Cell const & cell, bool useheight) const
 {
 	int x = cell.X;
@@ -6523,7 +5584,7 @@ bool MapClass::In_Local_Radar(Cell const & cell, bool useheight) const
 		CellClass *cellptr = &Map[cell];
 
 		cell_height = cellptr->Height;
-		/// fudge ramps at the top of the map so that they end up considered not in the local rect
+		// At the upper edge, a slope counts as one level higher.
 		if (cellptr->Ramp && x + y < PlayRect.Width + 2*LocalRect.Y + 4 + cell_height) {
 			cell_height++;
 		}
@@ -6539,13 +5600,6 @@ bool MapClass::In_Local_Radar(Cell const & cell, bool useheight) const
 }
 
 
-/// <summary>
-/// Determines if a cell lies within the visible area.
-/// This overload takes the cell object itself, which spares the caller a lookup when it
-/// already has one in hand.
-/// </summary>
-/// <param name="useheight">Should the cell's elevation be taken into account?</param>
-/// <returns>bool; Is the cell within the visible area?</returns>
 bool MapClass::In_Local_Radar(CellClass const * cell, bool useheight) const
 {
 	int x = cell->CellID.X;
@@ -6554,7 +5608,6 @@ bool MapClass::In_Local_Radar(CellClass const * cell, bool useheight) const
 	if (useheight) {
 
 		cell_height = cell->Height;
-		/// fudge ramps at the top of the map so that they end up considered not in the local rect
 		if (cell->Ramp && x + y < PlayRect.Width + 2*LocalRect.Y + 4 + cell_height) {
 			cell_height++;
 		}
@@ -6570,25 +5623,12 @@ bool MapClass::In_Local_Radar(CellClass const * cell, bool useheight) const
 }
 
 
-/// <summary>
-/// Determines if a coordinate lies within the visible area.
-/// This overload spares the caller the conversion when all it has is a world coordinate.
-/// The elevation of the ground under the coordinate is not considered.
-/// </summary>
-/// <returns>bool; Is the coordinate within the visible area?</returns>
 bool MapClass::In_Local_Radar(Coord const & coord) const
 {
 	return(In_Local_Radar(coord.As_Cell()));
 }
 
 
-/// <summary>
-/// Determines if a cell lies within the given view area.
-/// This is In_Local_Radar measured against a view rectangle of the caller's choosing
-/// rather than the one the player is looking at.
-/// </summary>
-/// <param name="useheight">Should the cell's elevation be taken into account?</param>
-/// <returns>bool; Is the cell within the area?</returns>
 bool MapClass::In_Area_Radar(Rect const & rect, Cell const & cell, bool useheight) const
 {
 	int x = cell.X;
@@ -6599,7 +5639,6 @@ bool MapClass::In_Area_Radar(Rect const & rect, Cell const & cell, bool useheigh
 
 		cell_height = cellptr->Height;
 
-		/// fudge ramps at the top of the map so that they end up considered not in the local rect
 		if (cellptr->Ramp && x + y < PlayRect.Width + 2*rect.Y + 4 + cell_height) {
 			cell_height++;
 		}
@@ -6616,12 +5655,8 @@ bool MapClass::In_Area_Radar(Rect const & rect, Cell const & cell, bool useheigh
 
 
 /// <summary>
-/// Fetches the next cell of the visible area.
-/// This routine walks the cells the player can actually see, one call at a time. Call
-/// Reset_Local_Iterator first, then keep calling this until it comes back empty handed.
+/// Like Iterate, but only for the playable area. Call Reset_Local_Iterator first.
 /// </summary>
-/// <returns>Returns with a pointer to the next visible cell. Otherwise, NULL is
-/// returned.</returns>
 CellClass * MapClass::Local_Iterate(void)
 {
 	while (LocalIterX + LocalIterY <= PlayRect.Width + 2 * (LocalRect.Height + LocalRect.Y) + 12) {
@@ -6662,10 +5697,6 @@ CellClass * MapClass::Local_Iterate(void)
 }
 
 
-/// <summary>
-/// Resets the local-view iterator to the start of the local radar rectangle.
-/// Initializes LocalIterX/LocalIterY from the LocalRect and PlayRect dimensions.
-/// </summary>
 void MapClass::Reset_Local_Iterator(void)
 {
 	LocalIterX = LocalRect.X + LocalRect.Y + 1;
@@ -6673,16 +5704,6 @@ void MapClass::Reset_Local_Iterator(void)
 }
 
 
-/// <summary>
-/// Snaps a cell onto a coarse grid aligned to the local view.
-/// The grid is anchored to the top corner of the visible area, so neighboring cells all
-/// collapse onto a common sample point. How far down the view the cell sits can pull that
-/// sample back toward the near edge.
-/// </summary>
-/// <param name="spacing">The grid spacing in cells. A spacing of one leaves the cell be.</param>
-/// <param name="unbiased">Should the grid point be taken as it stands, without the pull toward
-/// the near edge?</param>
-/// <returns>Returns with a pointer to the cell the sample landed on.</returns>
 CellClass * MapClass::Get_Local_Grid_Cell(Cell const & cell, int spacing, bool unbiased)
 {
 	if (spacing == 1) {
@@ -6692,6 +5713,7 @@ CellClass * MapClass::Get_Local_Grid_Cell(Cell const & cell, int spacing, bool u
 	int x = cell.X;
 	int y = cell.Y;
 	Cell local(LocalRect.X + LocalRect.Y + 1, PlayRect.Width - LocalRect.X + LocalRect.Y);
+	// The large number only keeps the result positive.
 	int xx = (6000 * spacing + local.X - x) % spacing;
 	int yy = (6000 * spacing + local.Y - y) % spacing;
 
@@ -6713,16 +5735,7 @@ CellClass * MapClass::Get_Local_Grid_Cell(Cell const & cell, int spacing, bool u
 }
 
 
-/// <summary>
-/// Deforms the terrain at a cell into a crater.
-/// This routine is used when a sizeable explosion goes off. One randomly chosen corner of
-/// the cell slumps at once and the rest is left to follow a few frames later, so the ground
-/// appears to cave in rather than snap into its new shape. Cells at the edge of the
-/// playable area are left well alone.
-/// </summary>
-/// <param name="forced">Should the ground be reshaped even where that is normally
-/// refused?</param>
-/// <returns>bool; Was the terrain deformed?</returns>
+// Lowers one corner of the crater now and the other three 5 frames later.
 bool MapClass::Deform_Terrain(Cell const & cell, bool forced)
 {
 	FacingType face = FACING_FIRST;
@@ -6746,12 +5759,6 @@ bool MapClass::Deform_Terrain(Cell const & cell, bool forced)
 }
 
 
-/// <summary>
-/// Handles the second half of a terrain deformation.
-/// This routine is called once per game frame. Deform_Terrain leaves the remainder of a
-/// crater to settle a few frames after the blast that started it, and this is where that
-/// deferred work is carried out.
-/// </summary>
 void MapClass::Terrain_Deformation_AI(void)
 {
 	if (DeformMask != 0 && DeformFrame == Frame) {
@@ -6760,9 +5767,6 @@ void MapClass::Terrain_Deformation_AI(void)
 	}
 }
 
-/// <summary>
-/// Increments the map's redraw counter (Redraws).
-/// </summary>
 void MapClass::Increment_Redraw_Counter(void)
 {
 	Redraws++;
@@ -6770,13 +5774,8 @@ void MapClass::Increment_Redraw_Counter(void)
 
 
 /// <summary>
-/// Asks any gate in the cell to let a unit through.
-/// This routine is used by the locomotors as they come up on a cell. A friendly gate is
-/// told to open; an enemy gate is only worth trying if it happens to be standing open
-/// already, and the unit will have to wait it out otherwise.
+/// This is true if the unit can pass, even if the cell has no gate.
 /// </summary>
-/// <param name="foot">The unit asking to pass.</param>
-/// <returns>bool; May the unit enter the cell?</returns>
 bool MapClass::Try_Open_Gate(FootClass * foot, Cell const & cell)
 {
 	FootClass * optr = (FootClass *)Map[cell].Cell_Occupier();
@@ -6802,22 +5801,10 @@ bool MapClass::Try_Open_Gate(FootClass * foot, Cell const & cell)
 	return(true);
 }
 
-/*
- * Ice logic.
- * Ice consists of 3 tile sets.
- * Tiles 0-15 are normal full ice tiles.
- * Tile 16 is cracked ice.
- * Tiles 17-63 are ice shores.
- */
-
 
 /// <summary>
-/// Re-dresses a cell of ice and the ice around it.
-/// This is the routine the rest of the ice code calls once it has changed a cell. The cell
-/// and its neighbors are each given whichever full ice, edge or shore tile now suits them,
-/// which keeps the sheet looking whole however it was cut about.
+/// Call Recalc_Ice_Cells after you have changed all cells.
 /// </summary>
-/// <param name="smooth_shore">Should the shoreline around the cell be redressed too?</param>
 void MapClass::Smoothen_Ice(Cell const & cell, bool smooth_shore)
 {
 	if (TheaterClass::As_Reference(Scen->Theater).IsIceGrowth) {
@@ -6868,7 +5855,7 @@ void MapClass::Smoothen_Ice(Cell const & cell, bool smooth_shore)
 			Smoothen_Full_Ice(cell + Cell(-1, 0), false);
 		}
 
-		{ /// scope to hide variable declaration
+		{ // scope to hide variable declaration
 			for (FacingType dir = FACING_FIRST; dir < FACING_COUNT; dir++) {
 				Smoothen_Ice_Edge(Map[cell].Adjacent_Cell(dir).Fetch_CellID());
 			}
@@ -6883,12 +5870,7 @@ void MapClass::Smoothen_Ice(Cell const & cell, bool smooth_shore)
 }
 
 
-/// <summary>
-/// Picks the solid ice tile that suits a cell's surroundings.
-/// Full ice comes in variants according to which of the four neighboring cells are ice as
-/// well, so that a sheet reads as one surface rather than a patchwork of squares.
-/// </summary>
-/// <param name="not_cracked">Should a cell of cracked ice be left as it is?</param>
+// Set not_cracked to change cracked ice too.
 void MapClass::Smoothen_Full_Ice(Cell const & cell, bool not_cracked)
 {
 	if (TheaterClass::As_Reference(Scen->Theater).IsIceGrowth) {
@@ -6910,41 +5892,38 @@ void MapClass::Smoothen_Full_Ice(Cell const & cell, bool not_cracked)
 			return;
 		}
 
+		// The names tile_w and tile_e are swapped here and in the next two functions. +X is east.
 		IsometricTileType tile_n = Map[cell + Cell(0, -1)].ITType;
 		IsometricTileType tile_s = Map[cell + Cell(0, 1)].ITType;
 		IsometricTileType tile_w = Map[cell + Cell(1, 0)].ITType;
 		IsometricTileType tile_e = Map[cell + Cell(-1, 0)].ITType;
 
-		/// North neighbor
 		if (tile_n < IsometricTileTypeClass::Ice1Set ||
 			(tile_n >= IsometricTileTypeClass::Ice1Set + ICE_CRACKED && tile_n < IsometricTileTypeClass::Ice2Set) ||
 			(tile_n >= IsometricTileTypeClass::Ice2Set + ICE_CRACKED && tile_n < IsometricTileTypeClass::Ice3Set) ||
 			tile_n >= IsometricTileTypeClass::Ice3Set + ICE_CRACKED) {
-			index |= 1; /// bit 0 for North
+			index |= 1; // North
 		}
 
-		/// South neighbor
 		if (tile_s < IsometricTileTypeClass::Ice1Set ||
 			(tile_s >= IsometricTileTypeClass::Ice1Set + ICE_CRACKED && tile_s < IsometricTileTypeClass::Ice2Set) ||
 			(tile_s >= IsometricTileTypeClass::Ice2Set + ICE_CRACKED && tile_s < IsometricTileTypeClass::Ice3Set) ||
 			tile_s >= IsometricTileTypeClass::Ice3Set + ICE_CRACKED) {
-			index |= 4; /// bit 2 for South
+			index |= 4; // South
 		}
 
-		/// West neighbor
 		if (tile_w < IsometricTileTypeClass::Ice1Set ||
 			(tile_w >= IsometricTileTypeClass::Ice1Set + ICE_CRACKED && tile_w < IsometricTileTypeClass::Ice2Set) ||
 			(tile_w >= IsometricTileTypeClass::Ice2Set + ICE_CRACKED && tile_w < IsometricTileTypeClass::Ice3Set) ||
 			tile_w >= IsometricTileTypeClass::Ice3Set + ICE_CRACKED) {
-			index |= 2; /// bit 1 for West
+			index |= 2; // East
 		}
 
-		/// East neighbor
 		if (tile_e < IsometricTileTypeClass::Ice1Set ||
 			(tile_e >= IsometricTileTypeClass::Ice1Set + ICE_CRACKED && tile_e < IsometricTileTypeClass::Ice2Set) ||
 			(tile_e >= IsometricTileTypeClass::Ice2Set + ICE_CRACKED && tile_e < IsometricTileTypeClass::Ice3Set) ||
 			tile_e >= IsometricTileTypeClass::Ice3Set + ICE_CRACKED) {
-			index |= 8; /// bit 3 for East
+			index |= 8; // West
 		}
 
 		if (index > 0 && IsometricTileTypeClass::Ice1Set + index + 1 != oldtile && IsometricTileTypeClass::Ice2Set + index + 1 != oldtile && IsometricTileTypeClass::Ice3Set + index + 1 != oldtile ||
@@ -6968,13 +5947,7 @@ void MapClass::Smoothen_Full_Ice(Cell const & cell, bool not_cracked)
 }
 
 
-/*
- * Used to smoothen ice tiles.
- * Positive numbers are shores.
- * -1 means no shore piece suits the cell. The shore smoother leaves such a cell alone;
- * the full ice smoother turns it into plain ice.
- * -2 is a random non-shore ice tile.
- */
+// The tile for each combination of MASK_FACINGF_* bits. -1 is no edge, -2 is ice on all sides.
 char const IceSetLut[] = {
 	-1, 33, 2,  2,  34, 37, 2,  2,
 	4,  26, 6,  6,  4,  26, 6,  6,
@@ -7011,11 +5984,6 @@ char const IceSetLut[] = {
 };
 
 
-/// <summary>
-/// Picks the shore tile that suits a cell's surroundings.
-/// This routine dresses the land where it runs up against an ice sheet. A cell that ends
-/// up hemmed in by ice on every side stops being a shore at all and becomes plain ice.
-/// </summary>
 void MapClass::Smoothen_Ice_Shore(Cell const & cell)
 {
 	if (TheaterClass::As_Reference(Scen->Theater).IsIceGrowth) {
@@ -7066,6 +6034,7 @@ void MapClass::Smoothen_Ice_Shore(Cell const & cell)
 		}
 
 		IsometricTileType newtile = (IsometricTileType)IceSetLut[index];
+		// With ice on all sides, the shore cell turns into ice.
 		if (newtile < ISOTILE_FIRST) {
 			if (newtile != ISOTILE_INVALID_CLIFF) {
 				return;
@@ -7107,11 +6076,6 @@ void MapClass::Smoothen_Ice_Shore(Cell const & cell)
 }
 
 
-/// <summary>
-/// Picks the ice edge tile that suits a cell's surroundings.
-/// This routine dresses the boundary where an ice sheet meets the water it floats in, so
-/// that the two read as one continuous surface after the ice has grown or been broken.
-/// </summary>
 void MapClass::Smoothen_Ice_Edge(Cell const & cell)
 {
 	if (TheaterClass::As_Reference(Scen->Theater).IsIceGrowth) {
@@ -7224,6 +6188,7 @@ void MapClass::Smoothen_Ice_Edge(Cell const & cell)
 		if (newtile < ISOTILE_FIRST) {
 			Rect dirty = Map[cell].Cell_Render_Rect();
 
+			// There is no ice around it, so use the tile for open water.
 			Map[cell].ITType = IsometricTileType(Pick_Ice_Tile_Set() + ICE_COUNT - 1);
 			Map[cell].SubTile = 0;
 			Map[cell].Recalc_Attributes();
@@ -7262,15 +6227,9 @@ void MapClass::Smoothen_Ice_Edge(Cell const & cell)
 
 
 /// <summary>
-/// Cracks the ice at a cell.
-/// This is what the ice does the first time something heavy crosses it -- it splits, makes
-/// a suitably alarming noise, and is left to refreeze in its own time. Cross the same cell
-/// again before it has healed and the ice gives way altogether.
+/// The first call only cracks the ice, and the next one breaks it. Returns true only if the ice
+/// broke. Call Recalc_Ice_Cells then.
 /// </summary>
-/// <param name="cellptr">The cell being crossed.</param>
-/// <param name="object">The object crossing the ice. Nothing happens if it is riding a
-/// bridge over the top. May be NULL.</param>
-/// <returns>bool; Did the ice give way?</returns>
 bool MapClass::Crack_Ice(CellClass * cellptr, FootClass * object)
 {
 	if (TheaterClass::As_Reference(Scen->Theater).IsIceGrowth) {
@@ -7313,11 +6272,6 @@ bool MapClass::Crack_Ice(CellClass * cellptr, FootClass * object)
 }
 
 
-/// <summary>
-/// Tests whether the given isometric tile type is water or any ice tile.
-/// </summary>
-/// <param name="tile">Isometric tile type to test.</param>
-/// <returns>True if the tile is in the water set or any ice set; otherwise false.</returns>
 bool MapClass::Is_Tile_Water_Ice(IsometricTileType tile)
 {
 	int ice_start = IsometricTileTypeClass::Ice1Set;
@@ -7327,10 +6281,6 @@ bool MapClass::Is_Tile_Water_Ice(IsometricTileType tile)
 }
 
 
-/// <summary>
-/// Tests whether the given isometric tile type is full or cracked ice. The edge pieces of an ice
-/// set are water.
-/// </summary>
 bool MapClass::Is_Tile_Ice(IsometricTileType tile)
 {
 	int const sets[] = {IsometricTileTypeClass::Ice1Set, IsometricTileTypeClass::Ice2Set, IsometricTileTypeClass::Ice3Set};
@@ -7343,16 +6293,7 @@ bool MapClass::Is_Tile_Ice(IsometricTileType tile)
 }
 
 
-/// <summary>
-/// Breaks a patch of ice open into water.
-/// A two by two block of ice, laid out ahead of whatever broke it, gives way and becomes
-/// open water. Anything caught standing on it goes with it -- vehicles that cannot swim
-/// start sinking, and infantry and aircraft are lost outright.
-/// </summary>
-/// <param name="cellptr">The corner cell of the block that gives way.</param>
-/// <param name="object">The object breaking the ice; its facing decides which way the
-/// block lies. May be NULL.</param>
-/// <returns>bool; Was the ice broken?</returns>
+// Breaks 2x2 cells in the direction of the unit, or only this cell if object is NULL.
 bool MapClass::Break_Ice(CellClass * cellptr, FootClass * object)
 {
 	static const Point2D _directions[] = {
@@ -7455,12 +6396,8 @@ bool MapClass::Break_Ice(CellClass * cellptr, FootClass * object)
 
 
 /// <summary>
-/// Handles the spread of ice across the water.
-/// This routine is called once per game frame. Where the scenario allows ice to grow, the
-/// thin tiles at the fringe of a sheet thicken into full ice and the surrounding tiles are
-/// re-dressed to suit, so the sheet creeps outward as the mission wears on.
+/// If this returns true, call Recalc_Ice_Cells.
 /// </summary>
-/// <returns>bool; Did any ice grow this frame?</returns>
 bool MapClass::Ice_Growth_AI(void)
 {
 	if (TheaterClass::As_Reference(Scen->Theater).IsIceGrowth && Scen->IsIceGrowth) {
@@ -7488,6 +6425,7 @@ bool MapClass::Ice_Growth_AI(void)
 			iter = Iterate();
 		}
 
+		// Change the marked cells only now, so that the ice grows by one cell per call.
 		Reset_Iterator();
 		iter = Iterate();
 		while (iter != NULL) {
@@ -7508,12 +6446,6 @@ bool MapClass::Ice_Growth_AI(void)
 }
 
 
-/// <summary>
-/// Handles the refreezing of cracked ice.
-/// This routine is called once per game frame. Ice that was cracked by something crossing
-/// it heals back to solid after IceSolidifyDelay has passed, taking any cracked neighbors
-/// along with it. Away from the snow theater there is no ice to look after.
-/// </summary>
 void MapClass::Ice_Solidification_AI(void)
 {
 	if (!TheaterClass::As_Reference(Scen->Theater).IsIceGrowth) {
@@ -7571,12 +6503,7 @@ void MapClass::Ice_Solidification_AI(void)
 }
 
 
-/// <summary>
-/// Maps a cell to its 3x3 sector index within the local view rectangle.
-/// Divides the local rect into a 3x3 grid and returns the 1-based sector number for the cell.
-/// </summary>
-/// <param name="cell">Cell to classify.</param>
-/// <returns>1-based sector index (1-9) within the local 3x3 grid.</returns>
+// The playable area is divided into 3x3 sectors, numbered from 1 to 9.
 int MapClass::Cell_To_Local_Sector_Index(Cell const & cell)
 {
 	int w1 = (2 * LocalRect.Width - 1) % 3;
@@ -7604,13 +6531,6 @@ int MapClass::Cell_To_Local_Sector_Index(Cell const & cell)
 }
 
 
-/// <summary>
-/// Fetches the cell that stands for one sector of the local view.
-/// The visible area is carved into a three by three grid of sectors. This routine is the
-/// counterpart of Cell_To_Local_Sector_Index and turns a sector back into a cell.
-/// </summary>
-/// <param name="index">The sector number, 1 through 9.</param>
-/// <returns>Returns with the cell that represents the sector.</returns>
 Cell MapClass::Local_Sector_Index_To_Cell(int index)
 {
 	int w1 = (2 * LocalRect.Width - 1) % 3;
@@ -7640,11 +6560,6 @@ Cell MapClass::Local_Sector_Index_To_Cell(int index)
 }
 
 
-/// <summary>
-/// Tests whether an iso-tile type belongs to the shore-pieces tile set.
-/// </summary>
-/// <param name="tile">Iso-tile type to test.</param>
-/// <returns>True if the tile is a shore piece; false otherwise.</returns>
 bool MapClass::Is_Tile_Shore(IsometricTileType tile)
 {
 	if (IS_TILE_IN_SET(ShorePieces, SHORE_PIECES_COUNT)) return(true);
@@ -7653,19 +6568,11 @@ bool MapClass::Is_Tile_Shore(IsometricTileType tile)
 }
 
 
-/// <summary>
-/// Determines if an isometric tile is a cliff face.
-/// Cliffs, cliff ramps and waterfalls all count, since none of them is ground a unit can
-/// cross. A waterfall is the awkward case -- at either end of one the tile spills out onto
-/// ordinary terrain, and those subtiles are not cliff at all.
-/// </summary>
-/// <param name="subtile">The subtile being examined; it spares the flat ends of a
-/// waterfall.</param>
-/// <returns>bool; Is the tile a cliff?</returns>
 bool MapClass::Is_Tile_Cliff(IsometricTileType tile, int subtile)
 {
 	if (IS_TILE_IN_SET(CliffSet, CLIFF_COUNT)) return(true);
 
+	// The first and last tile of each waterfall have two cells that aren't part of the cliff.
 	if (IS_TILE_IN_SET(WaterfallEast, WATERFALL_EAST_COUNT)) {
 		if (tile == IsometricTileTypeClass::WaterfallEast || tile == IsometricTileTypeClass::WaterfallEast + WATERFALL_EAST_COUNT-1) {
 			if (subtile == 0 || subtile == 4) {
@@ -7709,14 +6616,10 @@ bool MapClass::Is_Tile_Cliff(IsometricTileType tile, int subtile)
 
 
 /// <summary>
-/// Squares off the map's high ground and fences it with cliffs.
-/// This routine is used by the random map generator once the terrain heights have settled.
-/// Every cell is offered to the high ground fill, and the bare ground left along the borders
-/// is then dressed with cliff tiles.
+/// Places cliffs wherever the ground rises by 4 levels. Returns false if a tile collides with
+/// another region or a shore.
 /// </summary>
-/// <param name="region_id">The region seed to stamp onto the cells, or -1 to leave the
-/// regions unconstrained.</param>
-/// <returns>bool; Did every pass finish without a region seed conflict?</returns>
+/// <param name="region_id">Pass -1 to change all regions.</param>
 bool MapClass::Build_All_Cliffs(int, int region_id)
 {
 	bool expanded = true;
@@ -7767,17 +6670,7 @@ bool MapClass::Build_All_Cliffs(int, int region_id)
 }
 
 
-/// <summary>
-/// Raises a cell and its neighbors to join the high ground.
-/// The generator grows its plateaus with this routine. A cell is taken when the high ground
-/// around it says it ought to be high too, which squares off ragged edges and fills the notches
-/// no cliff piece could tile, and the fill then spreads to all eight neighbors.
-/// </summary>
-/// <param name="cellptr">The cell to consider.</param>
-/// <param name="region_id">The region the raised cells are marked as belonging to. Pass -1 to
-/// fill without regard for what other regions have claimed.</param>
-/// <returns>bool; Was the cell free to join this region? A cell already claimed by another
-/// region halts the fill.</returns>
+// Raises the cell if no cliff tile fits there, and then checks its neighbors.
 bool MapClass::Expand_High_Ground(CellClass * cellptr, int region_id)
 {
 	bool expand = false;
@@ -7859,10 +6752,7 @@ bool MapClass::Expand_High_Ground(CellClass * cellptr, int region_id)
 }
 
 
-/*
- * This is the offset from the cell being walled at which each cliff piece is placed, indexed
- * by the variant the cliff pass picked.
- */
+// Per tile of CliffSet: the top-left cell of the tile, relative to the cell at the cliff.
 const Cell CliffVariantOffsets[] = {
 	Cell(0, 0), Cell(0, 0), Cell(0, 0), Cell(0, 0), Cell(0, 0), Cell(0, 0), Cell(0, 0), Cell(0, 0), Cell(0, 0), Cell(0, 0),
 	Cell(0, 0), Cell(0, 0), Cell(0, 0), Cell(0, 0), Cell(0, 0), Cell(0, 0), Cell(0, 0), Cell(0, 0), Cell(0, 0), Cell(0, 0),
@@ -7871,16 +6761,6 @@ const Cell CliffVariantOffsets[] = {
 };
 
 
-/// <summary>
-/// Places the cliff tile that suits one cell below high ground.
-/// This is the cliff pass of the generator's height regions. The high ground around the cell
-/// picks the cliff piece, with several interchangeable pieces for each shape so that a long
-/// escarpment does not come out visibly tiled. The mutated Firestorm biome will occasionally
-/// get a crystal cliff instead.
-/// </summary>
-/// <param name="cellptr">The cell to consider.</param>
-/// <param name="region_id">The height region being walled.</param>
-/// <returns>bool; Did the cliff piece go down without a clash?</returns>
 bool MapClass::Place_Cliff(CellClass * cellptr, int region_id)
 {
 	int random6 = Pick_Random_UInt(0, 5);
@@ -7888,14 +6768,13 @@ bool MapClass::Place_Cliff(CellClass * cellptr, int region_id)
 
 	bool crystal = Addon_Enabled(ADDON_FIRESTORM) && RandomMapGen.SeedData.Biome == BIOME_MUTATED && !Debug_Map;
 
+	// This is counted from 1. -1 is no cliff. Look for corners first, then for straight cliffs,
+	// then for diagonal neighbors.
 	int variant = -1;
 	int south;
 	int east;
 	int southeast;
 
-	/*
-	 * Two adjacent neighbors above the cell call for an inside corner piece.
-	 */
 	if ((mask & (MG_FACINGF_N | MG_FACINGF_W)) == (MG_FACINGF_N | MG_FACINGF_W)) {
 
 		south = Get_High_Ground_Mask(&Map[cellptr->Fetch_CellID() + Cell(0, 1)]);
@@ -7905,6 +6784,7 @@ bool MapClass::Place_Cliff(CellClass * cellptr, int region_id)
 			variant = 34;
 		} else {
 			variant = random6 % 3 + 9;
+			// In the mutated biome, 5 percent of these cliffs have crystals.
 			if (crystal) {
 				if (Random_Fraction() < 0.05) {
 					variant = IsometricTileTypeClass::CrystalCliff - IsometricTileTypeClass::CliffSet + 4;
@@ -7922,9 +6802,6 @@ bool MapClass::Place_Cliff(CellClass * cellptr, int region_id)
 		variant = 40;
 	}
 
-	/*
-	 * A single neighbor above calls for a straight escarpment piece.
-	 */
 	if (variant == -1) {
 
 		if ((mask & MG_FACINGF_E) != 0) {
@@ -7977,9 +6854,6 @@ bool MapClass::Place_Cliff(CellClass * cellptr, int region_id)
 		}
 	}
 
-	/*
-	 * Nothing but a lone diagonal neighbor above, so an outside corner piece it is.
-	 */
 	if (variant == -1) {
 
 		if ((mask & MG_FACINGF_NE) != 0) {
@@ -8013,6 +6887,7 @@ bool MapClass::Place_Cliff(CellClass * cellptr, int region_id)
 
 	Map.Set_Cursor_Pos(varcell + cellptr->Fetch_CellID());
 
+	// From here on, this is the success flag.
 	crystal = true;
 
 	bool picked = Pick_Random_Tile_Variant(ISOTILE_CLEAR, 0, cellptr->Height, region_id, crystal);
@@ -8023,15 +6898,7 @@ bool MapClass::Place_Cliff(CellClass * cellptr, int region_id)
 }
 
 
-/// <summary>
-/// Fetches the pattern of high ground around a cell.
-/// The generator's height pass runs off this pattern -- which of the eight neighbors stand one
-/// step higher decides whether the cell is raised to join them and which cliff piece is set
-/// against it.
-/// </summary>
-/// <param name="cellptr">The cell to examine.</param>
-/// <returns>Returns with a MG_FACINGF_* bitmask of the neighbors one step above, or zero if the
-/// cell lies outside the area being filled.</returns>
+// MG_FACINGF_* bits for the neighbors that are exactly 4 levels higher.
 int MapClass::Get_High_Ground_Mask(CellClass * cellptr)
 {
 	int height = cellptr->Height;
@@ -8080,13 +6947,8 @@ int MapClass::Get_High_Ground_Mask(CellClass * cellptr)
 
 
 /// <summary>
-/// Builds the map's bodies of water and dresses their coastlines.
-/// This is the top level of the generator's water pass. Every cell is offered to the flood, the
-/// badly joined water is pruned back out again, and the coastline is then dressed with shore
-/// pieces from the land side and the water side in turn.
+/// Returns false if a tile collides with another region or a cliff.
 /// </summary>
-/// <param name="region_id">The region the flooded cells are marked as belonging to.</param>
-/// <returns>bool; Did every pass complete without running into another region?</returns>
 bool MapClass::Build_All_Shores(int region_id)
 {
 	Map.Set_Cursor_Shape(NULL);
@@ -8148,12 +7010,7 @@ bool MapClass::Build_All_Shores(int region_id)
 }
 
 
-/// <summary>
-/// Clears a water cell that joins its neighbors badly.
-/// Water that meets other water only at a corner leaves a pinch no ship could sail through and
-/// no shore piece could tile, so the generator simply takes such cells back out again.
-/// </summary>
-/// <param name="cellptr">The water cell to test.</param>
+// Turns water into land where no shore tile fits.
 void MapClass::Prune_Water(CellClass * cellptr)
 {
 	IsometricTileType itype = cellptr->ITType;
@@ -8183,16 +7040,7 @@ void MapClass::Prune_Water(CellClass * cellptr)
 }
 
 
-/// <summary>
-/// Floods a cell and its neighbors into a water region.
-/// The generator grows its lakes and rivers with this routine. A cell is taken when the water
-/// around it says it ought to be water too, which drowns the pinches and narrow necks of land
-/// that no shore piece could tile, and the fill then spreads to all eight neighbors.
-/// </summary>
-/// <param name="cellptr">The cell to consider.</param>
-/// <param name="region_id">The region the flooded cells are marked as belonging to.</param>
-/// <returns>bool; Was the cell free to join this region? A cell already claimed by another
-/// region halts the fill.</returns>
+// Turns land into water where no shore tile fits, and then checks its neighbors.
 bool MapClass::Expand_Water(CellClass * cellptr, int region_id)
 {
 	bool expand = false;
@@ -8271,14 +7119,6 @@ bool MapClass::Expand_Water(CellClass * cellptr, int region_id)
 }
 
 
-/// <summary>
-/// Counts how far a straight stretch of shore runs.
-/// The shore placer uses the length to alternate between the interchangeable shore pieces, so
-/// that a long coastline is not laid down as one tile repeated end to end.
-/// </summary>
-/// <param name="cellptr">The cell to start counting from.</param>
-/// <param name="direction">Facing of the shore edge at that cell.</param>
-/// <returns>Returns with the number of cells in the run, never less than one.</returns>
 int MapClass::Straight_Shore_Length(CellClass * cellptr, FacingType direction)
 {
 	FacingType snap[4] = {
@@ -8307,11 +7147,7 @@ int MapClass::Straight_Shore_Length(CellClass * cellptr, FacingType direction)
 }
 
 
-/*
- * These are the shore pieces gathered into groups, one entry per variant of the ShorePieces
- * tile set. Several variants are only randomized forms of the one piece, so they share a
- * group; two shore tiles may be laid against each other only when their groups agree.
- */
+// Per tile of ShorePieces. Tiles of the same group have the same shape.
 int ShorePieceGroups[] = {
 	0, 0, 0, 1, 2, 3, 4, 4, 5, 5,
 	5, 6, 7, 8, 9, 9, 10, 10, 10, 11,
@@ -8321,12 +7157,7 @@ int ShorePieceGroups[] = {
 };
 
 
-/*
- * This is the way each variant of the ShorePieces tile set faces, expressed as a FacingType
- * but held as an int so that the difference between two of them can be taken directly. Two
- * pieces whose facings are three to five steps apart point roughly away from one another, and
- * that is what marks a pairing as no good.
- */
+// Per tile of ShorePieces: the direction of the water.
 int ShorePieceFacings[] = {
 	4, 4, 4, 4, 4, 4, 3, 3, 2, 2,
 	2, 2, 2, 2, 1, 1, 0, 0, 0, 0,
@@ -8336,12 +7167,7 @@ int ShorePieceFacings[] = {
 };
 
 
-/*
- * This is where each variant of the ShorePieces tile set anchors, given as the offset from the
- * cell the shore is being grown from to the cell the placement cursor belongs at. A piece
- * covers more than the one cell, so it has to be hung off its own corner rather than the cell
- * that asked for it.
- */
+// Per tile of ShorePieces: the top-left cell of the tile, relative to the cell at the shore.
 Cell ShorePieceOffsets[] = {
 	Cell(0, -1),
 	Cell(0, -1),
@@ -8388,17 +7214,8 @@ Cell ShorePieceOffsets[] = {
 };
 
 
-/// <summary>
-/// Places the shore tile that suits one cell at the water's edge.
-/// This is the per-cell worker of the generator's shore pass. The water lying around the cell
-/// picks the shore piece, and along a straight coast the length of the run decides which of the
-/// interchangeable pieces is used, so the shoreline does not come out visibly tiled.
-/// </summary>
-/// <param name="cellptr">The cell to consider.</param>
-/// <param name="pass">Which pass this is: 1 for the land side of the shore, 2 for the water
-/// side.</param>
-/// <param name="region_id">The water region being shored.</param>
-/// <returns>bool; Did the shore piece go down without a clash?</returns>
+// Pass 1 places shores with water on one side or at one corner. Pass 2 places those with water on
+// two sides and may replace tiles of pass 1.
 bool MapClass::Place_Shore(CellClass * cellptr, int pass, int region_id)
 {
 	int random = Pick_Random_UInt(0, 5);
@@ -8413,6 +7230,7 @@ bool MapClass::Place_Shore(CellClass * cellptr, int pass, int region_id)
 		return(true);
 	}
 
+	// Tile of ShorePieces, counted from 1.
 	int index;
 	int count;
 	CellClass * adj1;
@@ -8464,6 +7282,7 @@ bool MapClass::Place_Shore(CellClass * cellptr, int pass, int region_id)
 			side_1_is_land = adj1->Is_Tile_Water() == false;
 			side_2_is_water = adj2->Is_Tile_Water();
 		}
+		// The other straight tiles are two cells long, so an odd rest needs a short one.
 		if ((count & 1) != 0 && (mask & MG_FACINGF_N) == 0 || (mask & MG_FACINGF_SE) == 0 || (mask & (MG_FACINGF_S | MG_FACINGF_SW)) != 0) {
 			index = 12;
 		} else {
@@ -8562,19 +7381,8 @@ bool MapClass::Place_Shore(CellClass * cellptr, int pass, int region_id)
 }
 
 
-/// <summary>
-/// Fetches the pattern of water lying around a cell.
-/// The generator's water pass runs almost entirely off this pattern -- which of the eight
-/// neighbors are already water decides whether a cell is flooded, pruned back out, or given a
-/// shore piece.
-/// </summary>
-/// <param name="cellptr">The cell to examine.</param>
-/// <param name="control">Which cells qualify for an answer: 0 for clear cells only, 1 for
-/// anything that is not already water, higher for any cell at all.</param>
-/// <returns>Returns with a MG_FACINGF_* bitmask of the water neighbors, or zero if the cell
-/// does not qualify.</returns>
-/// <remarks>The answer is cached per cell, so a caller that changes the terrain must clear the
-/// cached mask of every cell affected.</remarks>
+// MG_FACINGF_* bits for the neighbors with water. With control 0, only clear cells have a mask,
+// with 1 all but water, with 2 all cells. If CellData::WaterMask is set, it is returned instead.
 int MapClass::Get_Water_Mask(CellClass * cellptr, int control)
 {
 	Cell cell = cellptr->Fetch_CellID();
@@ -8655,19 +7463,12 @@ int MapClass::Get_Water_Mask(CellClass * cellptr, int control)
 
 
 /// <summary>
-/// Stamps the pending iso-tile onto the map for the map generator.
-/// The tile is laid over the cells it covers, but only where it will not spoil what the
-/// generator has already built. Terrain belonging to another region is left standing, and a
-/// shore piece that would face against the shore it meets, or that would land on a cliff, is
-/// refused outright so the caller can try something else.
+/// Despite the name, this places the tile in PendingObject at ZoneCell. Existing tiles between tile
+/// and max_tile are replaced.
 /// </summary>
-/// <param name="tile">Lowest iso-tile type that may be overwritten.</param>
-/// <param name="max_tile">Highest iso-tile type that may be overwritten.</param>
-/// <param name="base_height">Height the placed tile is raised by.</param>
-/// <param name="seed">The region the tile belongs to, or -1 for none.</param>
-/// <param name="success">Cleared when the tile clashes with a shore or cliff already on the
-/// ground. Left alone otherwise.</param>
-/// <returns>bool; Did the placement go through without a clash?</returns>
+/// <param name="seed">The region that the tile belongs to, or -1.</param>
+/// <param name="success">Set to false if the tile collides with another region, shore or cliff. Set
+/// it to true first.</param>
 bool MapClass::Pick_Random_Tile_Variant(IsometricTileType tile, int max_tile, int base_height, int seed, bool & success)
 {
 	if (Map.PendingObject->RTTI == RTTI_ISOTILETYPE) {
@@ -8684,9 +7485,6 @@ bool MapClass::Pick_Random_Tile_Variant(IsometricTileType tile, int max_tile, in
 
 						Cell cell = Map.ZoneCell + Cell(col, row);
 
-						/*
-						 * Skip subtiles that fall outside the visible diamond playfield.
-						 */
 						if (cell.X + cell.Y <= Map.PlayRect.Width
 							|| cell.X - cell.Y >= Map.PlayRect.Width
 							|| cell.Y - cell.X >= Map.PlayRect.Width
@@ -8726,6 +7524,7 @@ bool MapClass::Pick_Random_Tile_Variant(IsometricTileType tile, int max_tile, in
 
 							if (existing >= 0 && pending >= 0 && existing <= 41 && pending <= 41) {
 								int diff = abs(ShorePieceFacings[existing] - ShorePieceFacings[pending]);
+								// The two shores face in opposite directions.
 								if (diff >= 3 && diff <= 5) {
 									success = false;
 									return(false);
@@ -8752,10 +7551,6 @@ bool MapClass::Pick_Random_Tile_Variant(IsometricTileType tile, int max_tile, in
 							continue;
 						}
 
-						/*
-						 * The existing tile is outside the replaceable range. Only a shore-vs-cliff
-						 * conflict blocks placement; anything else is silently skipped.
-						 */
 						if (cellptr->Is_Tile_Shore() && MapClass::Is_Tile_Cliff(ttype->HeapID, subtile)
 							|| (ttype->HeapID >= IsometricTileTypeClass::ShorePieces
 								&& ttype->HeapID < IsometricTileTypeClass::ShorePieces + SHORE_PIECES_COUNT
@@ -8779,11 +7574,6 @@ bool MapClass::Pick_Random_Tile_Variant(IsometricTileType tile, int max_tile, in
 }
 
 
-/// <summary>
-/// Reduces tiberium within a radius-5 disc around the given cell.
-/// For each offset within distance 5, reduces the tiberium amount by 1.
-/// </summary>
-/// <param name="cell">Center cell of the tiberium-reduction area.</param>
 void MapClass::Area_Reduce_Tiberium(Cell const & cell)
 {
 	for (int x = -5; x <= 5; x++) {
@@ -8801,14 +7591,8 @@ void MapClass::Area_Reduce_Tiberium(Cell const & cell)
 }
 
 
-/// <summary>
-/// Fetches the neighbor pattern of an east-west low bridge cell.
-/// The damage code uses the pattern to decide which damaged overlay the cell should wear, so
-/// that a broken span still looks like it joins up with whatever is left of it.
-/// </summary>
-/// <param name="cell">The low bridge cell whose neighbors are examined.</param>
-/// <returns>Returns with a four bit code describing the bridge pieces to the east and
-/// west.</returns>
+// 1 or 2: the near side of the eastern neighbor is damaged or destroyed. 4 or 8: the same for the
+// western one.
 int MapClass::Get_Low_Bridge_EW_Neighbor_Mask(Cell const & cell)
 {
 	OverlayType o1 = Map[cell + Cell(-1, 0)].Overlay;
@@ -8849,14 +7633,7 @@ int MapClass::Get_Low_Bridge_EW_Neighbor_Mask(Cell const & cell)
 }
 
 
-/// <summary>
-/// Fetches the neighbor pattern of a north-south low bridge cell.
-/// North-south counterpart of Get_Low_Bridge_EW_Neighbor_Mask. The damage code turns the
-/// pattern into the overlay a damaged piece should wear.
-/// </summary>
-/// <param name="cell">The low bridge cell whose neighbors are examined.</param>
-/// <returns>Returns with a four bit code describing the bridge pieces to the north and
-/// south.</returns>
+// The same with the northern neighbor (1 or 2) and the southern one (4 or 8).
 int MapClass::Get_Low_Bridge_NS_Neighbor_Mask(Cell const & cell)
 {
 	OverlayType o1 = Map[cell + Cell(0, -1)].Overlay;
@@ -8897,14 +7674,7 @@ int MapClass::Get_Low_Bridge_NS_Neighbor_Mask(Cell const & cell)
 }
 
 
-/// <summary>
-/// Damages the low bridge that this cell belongs to.
-/// This is the entry point the combat code calls when a weapon lands on a low bridge. The
-/// cell's overlay says which way the bridge runs and where its center line lies; the east-west
-/// or north-south worker does the damage.
-/// </summary>
-/// <param name="cell">The cell that was hit.</param>
-/// <returns>bool; Was the bridge destroyed by this hit?</returns>
+// Low bridges are three cells wide. Continue with the cell in the middle.
 bool MapClass::Damage_Low_Bridge(Cell const & cell)
 {
 	OverlayType otype = Map[cell].Overlay;
@@ -8933,14 +7703,8 @@ bool MapClass::Damage_Low_Bridge(Cell const & cell)
 }
 
 
-/// <summary>
-/// Damages the center span of an east-west low bridge.
-/// The span degrades a stage at a time and drags its flanking pieces down with it. Past the
-/// last stage the bridge is destroyed, which means rebuilding the zones, repainting the radar
-/// and springing the destruction triggers.
-/// </summary>
-/// <param name="cell">The center cell of the span that was hit.</param>
-/// <returns>bool; Was the bridge destroyed outright?</returns>
+// 19 to 22 are the ends, 01 to 04 intact, 05 to 09 damaged and 27 destroyed. For north to south,
+// they are 23 to 26, 10 to 13, 14 to 18 and 28. Returns true if the piece was destroyed.
 bool MapClass::Damage_Low_Bridge_EW(Cell const & cell)
 {
 	CellClass * cellptr1 = &Map[cell];
@@ -9009,14 +7773,6 @@ bool MapClass::Damage_Low_Bridge_EW(Cell const & cell)
 }
 
 
-/// <summary>
-/// Damages the center span of a north-south low bridge.
-/// North-south counterpart of Damage_Low_Bridge_EW. The span degrades a stage at a time and
-/// drags its flanking pieces down with it; past the last stage the bridge is destroyed and the
-/// zones, the radar and the destruction triggers all have to be dealt with.
-/// </summary>
-/// <param name="cell">The center cell of the span that was hit.</param>
-/// <returns>bool; Was the bridge destroyed outright?</returns>
 bool MapClass::Damage_Low_Bridge_NS(Cell const & cell)
 {
 	CellClass * cellptr1 = &Map[cell];
@@ -9085,12 +7841,6 @@ bool MapClass::Damage_Low_Bridge_NS(Cell const & cell)
 }
 
 
-/// <summary>
-/// Springs the destruction triggers for a north-south low bridge.
-/// The full extent of the run is measured first, since a trigger may be watching any cell of
-/// the bridge rather than the one that happened to be hit.
-/// </summary>
-/// <param name="cell">A cell of the destroyed run.</param>
 void MapClass::Spring_Low_Bridge_Destroyed_NS(Cell cell)
 {
 	Cell tmp = cell;
@@ -9111,12 +7861,6 @@ void MapClass::Spring_Low_Bridge_Destroyed_NS(Cell cell)
 }
 
 
-/// <summary>
-/// Springs the destruction triggers for an east-west low bridge.
-/// The full extent of the run is measured first, since a trigger may be watching any cell of
-/// the bridge rather than the one that happened to be hit.
-/// </summary>
-/// <param name="cell">A cell of the destroyed run.</param>
 void MapClass::Spring_Low_Bridge_Destroyed_EW(Cell cell)
 {
 	Cell tmp = cell;
@@ -9137,13 +7881,7 @@ void MapClass::Spring_Low_Bridge_Destroyed_EW(Cell cell)
 }
 
 
-/// <summary>
-/// Damages one piece of an east-west low bridge.
-/// The piece takes whichever overlay suits the neighbors it has left, which is what gives a
-/// blown span its ragged ends. The span damage routine calls this for the pieces flanking the
-/// cell that was hit.
-/// </summary>
-/// <param name="cell">The center cell of the piece to damage.</param>
+// Updates a piece after its neighbor was damaged or destroyed.
 void MapClass::Damage_Low_Bridge_Piece_EW(Cell const & cell)
 {
 	if (!Is_Low_Bridge(cell)) {
@@ -9156,6 +7894,7 @@ void MapClass::Damage_Low_Bridge_Piece_EW(Cell const & cell)
 
 	Rect draw_rect = Union(cellptr1->Overlay_Render_Rect(), cellptr1->Overlay_Shadow_Render_Rect());
 
+	// Per mask from Get_Low_Bridge_EW_Neighbor_Mask.
 	OverlayType lookup[16] = {
 		OVERLAY_NONE,
 		OVERLAY_LOWBRIDGE_06,
@@ -9217,12 +7956,6 @@ void MapClass::Damage_Low_Bridge_Piece_EW(Cell const & cell)
 }
 
 
-/// <summary>
-/// Damages one piece of a north-south low bridge.
-/// North-south counterpart of Damage_Low_Bridge_Piece_EW. The piece takes whichever overlay
-/// suits the neighbors it has left, which is what gives a blown span its ragged ends.
-/// </summary>
-/// <param name="cell">The center cell of the piece to damage.</param>
 void MapClass::Damage_Low_Bridge_Piece_NS(Cell const & cell)
 {
 	if (!Is_Low_Bridge(cell)) {
@@ -9296,12 +8029,6 @@ void MapClass::Damage_Low_Bridge_Piece_NS(Cell const & cell)
 }
 
 
-/// <summary>
-/// Repairs the low bridge that this cell belongs to.
-/// This is the entry point the repair code calls. The cell's overlay says which way the bridge
-/// runs and where its center line lies; the east-west or north-south worker does the rest.
-/// </summary>
-/// <param name="cell">Any cell of the low bridge to repair.</param>
 void MapClass::Repair_Low_Bridge_Span(Cell const & cell)
 {
 	OverlayType overlay = Map[cell].Overlay;
@@ -9330,12 +8057,6 @@ void MapClass::Repair_Low_Bridge_Span(Cell const & cell)
 }
 
 
-/// <summary>
-/// Repairs an east-west low bridge run.
-/// The run is walked from its western end and every piece along it is put back to its intact
-/// overlay, so a repaired bridge comes back whole rather than a cell at a time.
-/// </summary>
-/// <param name="cell">A cell on the center line of the run to repair.</param>
 void MapClass::Repair_Low_Bridge_EW(Cell const & cell)
 {
 	Cell cellnum = cell;
@@ -9416,12 +8137,6 @@ void MapClass::Repair_Low_Bridge_EW(Cell const & cell)
 }
 
 
-/// <summary>
-/// Repairs a north-south low bridge run.
-/// North-south counterpart of Repair_Low_Bridge_EW. The run is walked from its northern end
-/// and every piece along it is put back to its intact overlay.
-/// </summary>
-/// <param name="cell">A cell on the center line of the run to repair.</param>
 void MapClass::Repair_Low_Bridge_NS(Cell const & cell)
 {
 	Cell cellnum = cell;
@@ -9501,11 +8216,6 @@ void MapClass::Repair_Low_Bridge_NS(Cell const & cell)
 }
 
 
-/// <summary>
-/// Tests whether the cell's overlay is any low bridge variant (OVERLAY_LOWBRIDGE_01..28).
-/// </summary>
-/// <param name="cell">The cell to test.</param>
-/// <returns>True if the cell holds a low bridge overlay; false otherwise.</returns>
 bool MapClass::Is_Low_Bridge(Cell const & cell)
 {
 	OverlayType overlay = Map[cell].Overlay;
@@ -9514,14 +8224,8 @@ bool MapClass::Is_Low_Bridge(Cell const & cell)
 
 
 /// <summary>
-/// Fetches a shrouded cell near the unit.
-/// Team scripts use this routine to send a scout somewhere the house has not looked yet. The
-/// search radiates outward from the unit and one of the nearest unexplored cells is taken at
-/// random, so a pack of scouts does not all set off for the same corner of the map.
+/// If there is no shroud within 32 cells, this returns the cell of the unit.
 /// </summary>
-/// <param name="foot">The unit to search around.</param>
-/// <returns>Returns with a pointer to the shrouded cell picked. If nothing nearby is shrouded,
-/// the unit's own cell is returned.</returns>
 CellClass * MapClass::Find_Nearby_Shroud(FootClass * foot)
 {
 	Cell cells[24];
@@ -9532,19 +8236,11 @@ CellClass * MapClass::Find_Nearby_Shroud(FootClass * foot)
 
 	int found = 0;
 
-	/*
-	 * Limit the radius of the scan to the size of the visible play area, but never
-	 * larger than 32 cells.
-	 */
 	int radius = 32;
 	if (PlayRect.Width + PlayRect.Height <= 32) {
 		radius = PlayRect.Width + PlayRect.Height;
 	}
 
-	/*
-	 * Radiate outward from the unit's location in concentric square rings, gathering
-	 * any shrouded cells that lie within the local radar area.
-	 */
 	for (int ring = 0; ring < radius; ring++) {
 
 		/*
@@ -9622,11 +8318,6 @@ CellClass * MapClass::Find_Nearby_Shroud(FootClass * foot)
 }
 
 
-/// <summary>
-/// Tears down map subsystems: deletes all movement zones and subzone connection structures,
-/// clears subzone tracking and connection hash tables, and resets the veinhole monster and
-/// Tiberium spread/growth systems.
-/// </summary>
 void MapClass::Shutdown(void)
 {
 	int index;
@@ -9653,21 +8344,15 @@ void MapClass::Shutdown(void)
 
 
 /// <summary>
-/// Collapses a destroyable cliff into a slope.
-/// The cliff tile is swapped for its ruined counterpart and a pair of slope pieces, which
-/// leaves a way up where there was none -- so the zones and subzones are rebuilt, everything
-/// standing on the tile is retargeted, and a shower of rubble is thrown over the wreckage.
+/// Does nothing if the cell isn't part of a destroyable cliff.
 /// </summary>
-/// <param name="cptr">Cell holding the destroyable cliff tile that came down.</param>
 void MapClass::Collapse_Cliff(CellClass * cptr)
 {
 	if (cptr->ITType == IsometricTileTypeClass::DestroyableCliffs + DESTROYABLE_CLIFFS_COUNT-2) {
 
+		// Replace the cliff with two slopes.
 		Cell point = Cell(-(cptr->SubTile % 6), cptr->SubTile / -6) + cptr->CellID;
 
-		/*
-		 * Stamp the destroyed cliff replacement tile onto the map, then throw it away.
-		 */
 		ObjectClass * tile = IsometricTileTypes[IsometricTileTypeClass::DestroyableCliffs]->Create_One_Of(NULL);
 		tile->Set_Coord(Coord(point));
 		tile->IsInLimbo = false;
@@ -9675,9 +8360,6 @@ void MapClass::Collapse_Cliff(CellClass * cptr)
 		tile->Mark(MARK_UP);
 		delete tile;
 
-		/*
-		 * Place the two slope set pieces that form the new sloped ground.
-		 */
 		ObjectClass * slope1 = IsometricTileTypes[IsometricTileTypeClass::SlopeSetPieces]->Create_One_Of(NULL);
 		slope1->Unlimbo(Coord(point), DIR_N);
 
@@ -9689,9 +8371,7 @@ void MapClass::Collapse_Cliff(CellClass * cptr)
 		IsometricTileTypeClass * ittype = IsometricTileTypes[IsometricTileTypeClass::DestroyableCliffs];
 		IsoTileSet const * image = (IsoTileSet const *)ittype->Get_Image_Data();
 
-		/*
-		 * Recalculate the attributes of every cell the cliff tile touches.
-		 */
+		// Update the cells of the cliff.
 		int x;
 		int y;
 		for (y = 0; y < ittype->Height; y++) {
@@ -9706,9 +8386,6 @@ void MapClass::Collapse_Cliff(CellClass * cptr)
 			}
 		}
 
-		/*
-		 * Rebuild the subzone graph for those cells.
-		 */
 		for (y = 0; y < ittype->Height; y++) {
 			for (x = 0; x < ittype->Width; x++) {
 				Cell cell = point + Cell(x, y);
@@ -9720,9 +8397,6 @@ void MapClass::Collapse_Cliff(CellClass * cptr)
 			}
 		}
 
-		/*
-		 * Refresh mission targets and the radar background for those cells.
-		 */
 		for (y = 0; y < ittype->Height; y++) {
 			for (x = 0; x < ittype->Width; x++) {
 				Cell cell = point + Cell(x, y);
@@ -9735,9 +8409,7 @@ void MapClass::Collapse_Cliff(CellClass * cptr)
 			}
 		}
 
-		/*
-		 * Mark the affected screen region as dirty so it gets redrawn.
-		 */
+		// Redraw the area and add smoke.
 		Point2D pixel1;
 		TacticalMap->Coord_To_Pixel(Coord(point, LEVEL_LEPTON_H * Map[point].Height), pixel1);
 
@@ -9751,9 +8423,6 @@ void MapClass::Collapse_Cliff(CellClass * cptr)
 		dirty.Height = pixel2.Y + 4 * ISO_TILE_PIXEL_H - pixel1.Y;
 		TacticalMap->Register_Dirty_Area(dirty, false);
 
-		/*
-		 * Scatter the debris animations across the collapsed area.
-		 */
 		AnimTypeClass * med1 = AnimTypes[AnimTypeClass::From_Name("XGRYMED1")];
 		AnimTypeClass * med2 = AnimTypes[AnimTypeClass::From_Name("XGRYMED2")];
 		AnimTypeClass * sml1 = AnimTypes[AnimTypeClass::From_Name("XGRYSML1")];
@@ -9781,13 +8450,11 @@ void MapClass::Collapse_Cliff(CellClass * cptr)
 			}
 		}
 
+	// The same for the cliff in the other direction.
 	} else if (cptr->ITType == IsometricTileTypeClass::DestroyableCliffs + DESTROYABLE_CLIFFS_COUNT-1) {
 
 		Cell point = Cell(-(cptr->SubTile % 4), -(cptr->SubTile >> 2)) + cptr->CellID;
 
-		/*
-		 * Stamp the destroyed cliff replacement tile onto the map, then throw it away.
-		 */
 		ObjectClass * tile = IsometricTileTypes[IsometricTileTypeClass::DestroyableCliffs + DESTROYABLE_CLIFFS_COUNT - 1]->Create_One_Of(NULL);
 		tile->Set_Coord(Coord(point));
 		tile->IsInLimbo = false;
@@ -9795,9 +8462,6 @@ void MapClass::Collapse_Cliff(CellClass * cptr)
 		tile->Mark(MARK_UP);
 		delete tile;
 
-		/*
-		 * Place the two slope set pieces that form the new sloped ground.
-		 */
 		ObjectClass * slope1 = IsometricTileTypes[IsometricTileTypeClass::SlopeSetPieces + 3]->Create_One_Of(NULL);
 		slope1->Unlimbo(Coord(point), DIR_N);
 
@@ -9809,9 +8473,6 @@ void MapClass::Collapse_Cliff(CellClass * cptr)
 		IsometricTileTypeClass * ittype = IsometricTileTypes[IsometricTileTypeClass::DestroyableCliffs + DESTROYABLE_CLIFFS_COUNT - 1];
 		IsoTileSet const * image = (IsoTileSet const *)ittype->Get_Image_Data();
 
-		/*
-		 * Recalculate the attributes of every cell the cliff tile touches.
-		 */
 		int x;
 		int y;
 		for (y = 0; y < ittype->Height; y++) {
@@ -9826,9 +8487,6 @@ void MapClass::Collapse_Cliff(CellClass * cptr)
 			}
 		}
 
-		/*
-		 * Rebuild the subzone graph for those cells.
-		 */
 		for (y = 0; y < ittype->Height; y++) {
 			for (x = 0; x < ittype->Width; x++) {
 				Cell cell = point + Cell(x, y);
@@ -9840,9 +8498,6 @@ void MapClass::Collapse_Cliff(CellClass * cptr)
 			}
 		}
 
-		/*
-		 * Refresh mission targets and the radar background for those cells.
-		 */
 		for (y = 0; y < ittype->Height; y++) {
 			for (x = 0; x < ittype->Width; x++) {
 				Cell cell = point + Cell(x, y);
@@ -9855,9 +8510,6 @@ void MapClass::Collapse_Cliff(CellClass * cptr)
 			}
 		}
 
-		/*
-		 * Mark the affected screen region as dirty so it gets redrawn.
-		 */
 		Point2D pixel1;
 		TacticalMap->Coord_To_Pixel(Coord(point, LEVEL_LEPTON_H * Map[point].Height), pixel1);
 
@@ -9871,9 +8523,6 @@ void MapClass::Collapse_Cliff(CellClass * cptr)
 		dirty.Height = pixel2.Y + 4 * ISO_TILE_PIXEL_H - pixel1.Y;
 		TacticalMap->Register_Dirty_Area(dirty, false);
 
-		/*
-		 * Scatter the debris animations across the collapsed area.
-		 */
 		AnimTypeClass * med1 = AnimTypes[AnimTypeClass::From_Name("XGRYMED1")];
 		AnimTypeClass * med2 = AnimTypes[AnimTypeClass::From_Name("XGRYMED2")];
 		AnimTypeClass * sml1 = AnimTypes[AnimTypeClass::From_Name("XGRYSML1")];
@@ -9904,12 +8553,9 @@ void MapClass::Collapse_Cliff(CellClass * cptr)
 }
 
 
-/// <summary>
-/// Rebuilds every subzone coarseness level from scratch.
-/// Clears each level's tracking list, calls Reset_Subzone for it, then resets the search state.
-/// </summary>
 void MapClass::Reset_All_Subzones(void)
 {
+	// Begin with the coarse level, because each subzone stores its parent.
 	for (int index = SUBZONE_COUNT-1; index >= 0; index--) {
 		SubzoneTracking[index].Clear();
 		Reset_Subzone(index);
@@ -9918,13 +8564,6 @@ void MapClass::Reset_All_Subzones(void)
 }
 
 
-/// <summary>
-/// Rebuilds one level of the subzone graph from scratch.
-/// Every cell of the play area is sorted into a fresh subzone and the bridge and tunnel links
-/// are stitched back in, leaving the hierarchical path search a graph it can trust. Use this
-/// routine when the map has changed too much to be patched cell by cell.
-/// </summary>
-/// <param name="subzone">The subzone level to rebuild.</param>
 void MapClass::Reset_Subzone(int subzone)
 {
 	SubzoneConnectionStaging[subzone].clear();
@@ -9932,10 +8571,6 @@ void MapClass::Reset_Subzone(int subzone)
 	DynamicVectorClass<SubzoneTrackingStruct> * track = &SubzoneTracking[subzone];
 	CellSubzoneStruct * subend = &CellSubzones[CellZoneCount];
 
-	/*
-	 * Reset the per-cell subzone identifiers for this level and refresh the
-	 * cached zone id and height from the master zone array.
-	 */
 	CellSubzoneStruct * subptr = CellSubzones;
 	if (subptr < subend) {
 		CellZoneStruct * zoneptr = CellZones;
@@ -9948,20 +8583,11 @@ void MapClass::Reset_Subzone(int subzone)
 		} while (subptr < subend);
 	}
 
-	/*
-	 * Seed the tracking list with the sentinel entry (index 0). This entry
-	 * represents the "impassable" placeholder and is never a real subzone.
-	 */
 	int entry_count = 1;
 	track->Add(SubzoneTrackingStruct());
 	(*track)[0].ParentSubzoneID = 0;
 	(*track)[0].Passability = PASSABLE_OUTSIDE;
 
-	/*
-	 * Walk every cell in the diamond shaped play area. Whenever an unassigned
-	 * passable cell is found, flood fill a new subzone from it and record the
-	 * resulting subzone in the tracking list.
-	 */
 	Rect bounds;
 	bounds.Width = 1 << (subzone + 1);
 	subptr = CellSubzones;
@@ -10023,28 +8649,13 @@ void MapClass::Reset_Subzone(int subzone)
 
 	SubzoneTrackingEntryCount[subzone] = entry_count;
 
-	/*
-	 * Re-register the zone-to-zone connections for this subzone level.
-	 */
 	Register_Subzone_Zone_Connections(subzone);
 
 	Register_Staged_Subzone_Connections(subzone);
 }
 
 
-/// <summary>
-/// Grows one subzone outward from a seed cell.
-/// This is the low level fill routine behind the subzone rebuild. Cells join the subzone while
-/// they share the seed's zone and stay within a height step of their neighbor, and the fill is
-/// penned inside the seed's block so that no subzone ever straddles two of them. Where the fill
-/// comes up against a subzone that is already numbered, the pair is staged as a link.
-/// </summary>
-/// <param name="seed">The cell entry to seed the fill from.</param>
-/// <param name="subzone_level">The subzone level being rebuilt.</param>
-/// <param name="subzone_id">The identifier to stamp onto every cell taken.</param>
-/// <param name="bounds">The block the fill may not leave.</param>
-/// <param name="cell">Map position of the seed cell.</param>
-/// <returns>Returns with the distance the caller should advance its scan along the row.</returns>
+// Like Zone_Span, but stays inside the block. Returns the number of cells to skip to the right.
 int MapClass::Subzone_Span(CellSubzoneStruct * seed, int subzone_level, int subzone_id, Rect const & bounds, Cell const & cell)
 {
 	int zone = seed->ZoneID;
@@ -10144,10 +8755,6 @@ int MapClass::Subzone_Span(CellSubzoneStruct * seed, int subzone_level, int subz
 	span_cell.X = 0;
 	span_cell.Y = 0;
 
-	/*
-	 * Fill the row above the current span, recursing into any same-zone neighbor
-	 * spans and recording connections to adjacent foreign subzones.
-	 */
 	while (x <= end_x) {
 		int shadow_subzone = above->SubzoneID[subzone_level];
 		CellSubzoneStruct * span_ptr;
@@ -10203,9 +8810,6 @@ int MapClass::Subzone_Span(CellSubzoneStruct * seed, int subzone_level, int subz
 		}
 	}
 
-	/*
-	 * Fill the row below the current span using the same rules.
-	 */
 	x = begin_x;
 	while (x <= end_x) {
 		int shadow_subzone = below->SubzoneID[subzone_level];
@@ -10258,11 +8862,6 @@ int MapClass::Subzone_Span(CellSubzoneStruct * seed, int subzone_level, int subz
 }
 
 
-/// <summary>
-/// Re-registers all active ZoneConnections into the given subzone level's hash table.
-/// Calls Register_Zone_Connection_Entries for each connection with IsPassable set.
-/// </summary>
-/// <param name="subzone">The subzone (coarseness) level to register connections for.</param>
 void MapClass::Register_Subzone_Zone_Connections(int subzone)
 {
 	for (int i = 0; i < ZoneConnections.Count(); i++) {
@@ -10274,14 +8873,6 @@ void MapClass::Register_Subzone_Zone_Connections(int subzone)
 }
 
 
-/// <summary>
-/// Records the subzone links a bridge or tunnel makes at one subzone level.
-/// A subzone rebuild only links cells that touch, so a span has to be stitched in by hand.
-/// This routine stages the link between the two ends of the span and between the lanes either
-/// side of them; the rebuild later unpacks the staged pairs into the subzone adjacency lists.
-/// </summary>
-/// <param name="connection">The bridge or tunnel connection to stitch in.</param>
-/// <param name="index">The subzone level whose staging set receives the links.</param>
 void MapClass::Register_Zone_Connection_Entries(ZoneConnectionClass & connection, int index)
 {
 	SubzoneLinkStaging & staging = SubzoneConnectionStaging[index];
@@ -10296,6 +8887,7 @@ void MapClass::Register_Zone_Connection_Entries(ZoneConnectionClass & connection
 
 	CellClass * cell1ptr = &Map[from];
 
+	// The three lanes can belong to different subzones, so link each of them.
 	if (!cell1ptr->Is_Tile_Bridge() && !cell1ptr->Is_Tile_Train_Bridge()) {
 
 		FacingType enter_dir = cell1ptr->Get_Tunnel()->EnterDir;
@@ -10346,14 +8938,6 @@ void MapClass::Register_Zone_Connection_Entries(ZoneConnectionClass & connection
 }
 
 
-/// <summary>
-/// Writes the links staged for one subzone level into the two subzones each one joins.
-/// Every link is recorded in both subzones, so the graph the route search walks is undirected.
-/// The route search reads a subzone's neighbors in list order and settles a tie among equally
-/// cheap blocks by which of them it reached first, so the order the links are written in is
-/// the order it breaks those ties in.
-/// </summary>
-/// <param name="subzone">The subzone level whose staged links are to be written out.</param>
 void MapClass::Register_Staged_Subzone_Connections(int subzone)
 {
 	DynamicVectorClass<SubzoneTrackingStruct> & track = SubzoneTracking[subzone];
@@ -10373,15 +8957,9 @@ void MapClass::Register_Staged_Subzone_Connections(int subzone)
 
 
 /// <summary>
-/// Fetches the deck cell that stands in for a cell beneath a bridge.
-/// The path search calls this routine to lift its start or end point up onto the bridge, since
-/// the ground below belongs to another zone entirely. The cell's offset across the span is
-/// carried over, so the answer lands in the same lane of the deck.
+/// For a unit on a bridge, returns the nearer end that it can reach, in the same lane. Otherwise
+/// returns the cell itself.
 /// </summary>
-/// <param name="cptr">The cell to resolve.</param>
-/// <param name="isbridge">Should a cell beneath a bridge be lifted onto the deck?</param>
-/// <returns>Returns with the deck cell to use, or the cell's own position when it is not
-/// beneath a bridge.</returns>
 Cell MapClass::Get_Bridge_Zone_Connection_Cell(CellClass * cptr, bool isbridge)
 {
 	Cell ncell;
@@ -10426,14 +9004,9 @@ Cell MapClass::Get_Bridge_Zone_Connection_Cell(CellClass * cptr, bool isbridge)
 
 
 /// <summary>
-/// Fetches the cell a unit should head for to cross this connection.
-/// Unit movement code calls this routine when its destination lies on a bridge or a tunnel.
-/// The endpoint nearest the reference is preferred, but a span that has been blown offers only
-/// whichever of its ends is still standing.
+/// Returns the end of the bridge that is nearer to reference and can be reached from cell. Without
+/// a bridge, returns cell.
 /// </summary>
-/// <param name="cell">The cell to resolve a connection for.</param>
-/// <param name="reference">Cell to measure against when picking between the two endpoints.</param>
-/// <returns>Returns with the endpoint chosen. A cell on no connection is its own answer.</returns>
 Cell MapClass::Get_Zone_Connection_Destination(Cell const & cell, Cell const & reference)
 {
 	Cell ncell;
@@ -10472,16 +9045,7 @@ Cell MapClass::Get_Zone_Connection_Destination(Cell const & cell, Cell const & r
 }
 
 
-/// <summary>
-/// Finds the nearer end of the bridge that passes over this cell.
-/// The ground beneath a bridge is walkable but the deck above it is not reachable from there,
-/// so movement code uses this routine to fetch the deck cell a unit would have to make for.
-/// Ends that lie outside the local radar are no use and are passed over.
-/// </summary>
-/// <param name="cell">The cell to resolve. A cell not under a bridge is its own answer.</param>
-/// <param name="reference">Cell to measure against when both ends would serve.</param>
-/// <returns>Returns with the bridge end cell chosen. If neither end will serve, CELL_NONE is
-/// returned.</returns>
+// Returns CELL_NONE if no end can be reached.
 Cell MapClass::Find_Bridge_Span_End_Cell(Cell const & cell, Cell const & reference)
 {
 	CellClass * cptr = &Map[cell];
@@ -10549,16 +9113,9 @@ Cell MapClass::Find_Bridge_Span_End_Cell(Cell const & cell, Cell const & referen
 
 
 /// <summary>
-/// Fetches the end of a bridge that belongs to a given subzone.
-/// Ground beneath a bridge is not part of the bridge's own subzone, so the path search uses
-/// this routine to find the deck cell -- or one of the cells alongside it -- that is, and
-/// prices the detour over the bridge from there.
+/// Returns a cell of the subzone at one of the ends of the bridge, or CELL_NONE. If there is no
+/// bridge, returns cell.
 /// </summary>
-/// <param name="cell">The cell to resolve. A cell not under a bridge is its own answer.</param>
-/// <param name="subzone_level">The subzone level to match at.</param>
-/// <param name="subzone_id">The subzone a candidate cell has to belong to.</param>
-/// <returns>Returns with the matching bridge end cell. If neither end will serve, CELL_NONE is
-/// returned.</returns>
 Cell MapClass::Find_Bridge_End_Cell_For_Subzone(Cell const & cell, int subzone_level, int subzone_id)
 {
 	CellClass * cellptr = &Map[cell];
@@ -10615,27 +9172,11 @@ Cell MapClass::Find_Bridge_End_Cell_For_Subzone(Cell const & cell, int subzone_l
 
 
 /// <summary>
-/// Works out what a unit can still reach from inside one subzone.
-/// The path search turns to this routine when a route it had already planned turns out to be
-/// blocked. Unlike the subzone graph itself, the search here honors whatever is actually
-/// standing in the way, so it can tell a subzone the unit cannot cross at all from one whose
-/// exits have merely been closed off.
+/// Despite the name, connections gets the neighbor subzones that the unit can't reach. If this
+/// returns true, the unit can't even reach all of its own subzone, and connections stays empty.
 /// </summary>
-/// <param name="cptr">The cell the unit came to a halt at.</param>
-/// <param name="subzone_level">The subzone level being examined.</param>
-/// <param name="connections">Filled in with the neighboring subzones that proved
-/// unreachable.</param>
-/// <param name="foot">The unit whose ability to enter a cell decides what counts as
-/// blocked.</param>
-/// <returns>bool; Is part of the subzone itself cut off from the starting cell?</returns>
 bool MapClass::Build_Reachable_Subzones(CellClass * cptr, int subzone_level, DynamicVectorClass<int> & connections, FootClass const * foot)
 {
-	/*
-	 * The flood is bounded by one coarse block, so the scratch it needs is a fixed size and
-	 * is kept here rather than built up per call. _subzone_flood_stack is the depth first
-	 * stack of cells still to be flooded, and _subzone_flood_visited is the visited grid,
-	 * of stride 8 and indexed by the low bits of the cell coordinates.
-	 */
 	static CellClass * _subzone_flood_stack[64];
 	static char _subzone_flood_visited[8][8];
 
@@ -10757,14 +9298,8 @@ bool MapClass::Build_Reachable_Subzones(CellClass * cptr, int subzone_level, Dyn
 
 
 /// <summary>
-/// Rebuilds the subzone graph around a changed cell.
-/// A wall going up, a crater or a collapsed cliff only disturbs the subzones in its own
-/// neighborhood, so this routine tears down and refills just that patch at each level instead
-/// of rebuilding the map. Any bridge or tunnel connection reaching into the patch is hooked
-/// back up, and the path search is reset afterwards, since the subzone numbering it had been
-/// working from has moved underneath it.
+/// Call this after the passability of a cell has changed. Call Update_Cell_Zone first.
 /// </summary>
-/// <param name="cell">The cell whose terrain has changed.</param>
 void MapClass::Update_Cell_Subzones(Cell const & cell)
 {
 	if (In_Local_Radar(cell)) {
@@ -10774,10 +9309,6 @@ void MapClass::Update_Cell_Subzones(Cell const & cell)
 		Cell trycell;
 		for (int subzone = 2; subzone >= 0; subzone--) {
 
-			/*
-			 * Compute the square window of cells (aligned to the level's grid size)
-			 * that surrounds the changed cell for this coarseness level.
-			 */
 			int var = subzone + 1;
 			Rect bounds;
 			bounds.Width = 1 << var;
@@ -10785,23 +9316,16 @@ void MapClass::Update_Cell_Subzones(Cell const & cell)
 			bounds.X = cell.X - cell.X % bounds.Width;
 			bounds.Y = cell.Y - cell.Y % bounds.Height;
 
-			/*
-			 * The window is aligned down to the block size, so its far edge can reach past
-			 * the last row and column the zone tables hold.
-			 */
 			int xend = std::min(bounds.X + bounds.Width, PlayRect.Width + PlayRect.Height + 1);
 			int yend = std::min(bounds.Y + bounds.Height, PlayRect.Width + PlayRect.Height + 1);
 
 			SubzoneConnectionStaging[subzone].clear();
 
+			// Remove the subzones of the block and all links to them.
 			DynamicVectorClass<int> collected;
 
 			DynamicVectorClass<SubzoneTrackingStruct> * track = &SubzoneTracking[subzone];
 
-			/*
-			 * Collect the distinct subzone ids that currently occupy the window and
-			 * clear each cell's subzone id for this level (refreshing its zone id).
-			 */
 			for (y = bounds.Y; y < yend; y++) {
 				for (x = bounds.X; x < xend; x++) {
 					CellSubzoneStruct * subptr = &CellSubzones[Get_Cell_Zone_Index(Cell(x, y))];
@@ -10822,11 +9346,6 @@ void MapClass::Update_Cell_Subzones(Cell const & cell)
 				}
 			}
 
-			/*
-			 * Remove the collected subzones from the tracking graph. For each one,
-			 * delete the mirror connection entry from every neighbor it connected to,
-			 * then clear its own connection list.
-			 */
 			for (int idx = collected.Count() - 1; idx >= 0; idx--) {
 				int subid = collected[idx];
 				SubzoneTrackingStruct * entry = &SubzoneTracking[subzone][subid];
@@ -10843,10 +9362,7 @@ void MapClass::Update_Cell_Subzones(Cell const & cell)
 				entry->Connections.Clear();
 			}
 
-			/*
-			 * Flood fill fresh subzones for the now unassigned passable cells in the
-			 * window, recording a tracking entry for each new subzone.
-			 */
+			// Create new subzones for the block.
 			int entry_count = SubzoneTrackingEntryCount[subzone];
 			for (y = bounds.Y; y < yend; y++) {
 				for (x = bounds.X; x < xend; x++) {
@@ -10883,9 +9399,7 @@ void MapClass::Update_Cell_Subzones(Cell const & cell)
 			}
 			SubzoneTrackingEntryCount[subzone] = entry_count;
 
-			/*
-			 * Re-register any zone connections whose endpoints fall inside the window.
-			 */
+			// Link the bridges and tunnels that end in this block.
 			for (int connection_index = ZoneConnections.Count() - 1; connection_index >= 0; connection_index--) {
 				ZoneConnectionClass & connection = ZoneConnections[connection_index];
 				if ((connection.From.X >= bounds.X && connection.From.X < bounds.Width + bounds.X
@@ -10901,10 +9415,7 @@ void MapClass::Update_Cell_Subzones(Cell const & cell)
 			Register_Staged_Subzone_Connections(subzone);
 		}
 
-		/*
-		 * Propagate the parent subzone identifiers down through the coarser levels
-		 * for the finest (8 cell) window around the changed cell.
-		 */
+		// The coarse subzones are new, so set the parents in the whole block of 8x8 cells.
 		int basex = cell.X - cell.X % 8;
 		int basey = cell.Y - cell.Y % 8;
 		int parent_xend = std::min(basex + 8, PlayRect.Width + PlayRect.Height + 1);
@@ -10926,11 +9437,6 @@ void MapClass::Update_Cell_Subzones(Cell const & cell)
 }
 
 
-/// <summary>
-/// Removes a connection's subzone links from every subzone level's tracking graph.
-/// Deletes both directions of the main endpoint pair and the two flanking bridge-adjacent pairs.
-/// </summary>
-/// <param name="connection">The zone connection to unregister.</param>
 void MapClass::Unregister_Subzone_Connection(ZoneConnectionClass * connection)
 {
 	Cell from = connection->From;
@@ -11003,11 +9509,6 @@ void MapClass::Unregister_Subzone_Connection(ZoneConnectionClass * connection)
 }
 
 
-/// <summary>
-/// Adds a connection's subzone links into every subzone level's tracking graph.
-/// Adds both directions of the main endpoint pair and the two flanking bridge-adjacent pairs.
-/// </summary>
-/// <param name="connection">The zone connection to register.</param>
 void MapClass::Register_Subzone_Connection(ZoneConnectionClass * connection)
 {
 	Cell from = connection->From;
@@ -11080,14 +9581,8 @@ void MapClass::Register_Subzone_Connection(ZoneConnectionClass * connection)
 
 
 /// <summary>
-/// Rebuilds the body of water around a cell and re-dresses its shores.
-/// This routine grows the water out from the seed, throws away any body that came out
-/// unusable, and then lays the shore tiles on the land side and the water side so the new
-/// coastline draws properly. The scratch data the region builder works on is created and
-/// thrown away here when the map generator is not already running.
+/// Places shores only around the lake at origin, but water can change on the whole map.
 /// </summary>
-/// <param name="origin">The cell the water is grown out from.</param>
-/// <returns>bool; Did the whole region come out without running into a conflict?</returns>
 bool MapClass::Rebuild_Shores_At(Cell const & origin)
 {
 	Map.Set_Cursor_Shape(NULL);
@@ -11156,15 +9651,7 @@ bool MapClass::Rebuild_Shores_At(Cell const & origin)
 }
 
 
-/// <summary>
-/// Marks out the stretch of ground that belongs with a cell, and how far it reaches.
-/// This routine flags every cell of a piece -- water joining water, or clear ground at the
-/// seed's own height -- and then flags the ring of cells around it as well. The cliff and
-/// shore passes work from those two marks to decide what they may reshape and what they must
-/// merely blend into.
-/// </summary>
-/// <param name="origin">The cell the fill is grown out from.</param>
-/// <param name="on_water">Should the fill follow water rather than clear ground?</param>
+// Sets InFillReach for the connected area and one cell around it.
 void MapClass::Mark_Fill_Area(Cell const & origin, bool on_water)
 {
 	DynamicVectorClass<Cell> region_cells;
@@ -11225,14 +9712,8 @@ void MapClass::Mark_Fill_Area(Cell const & origin, bool on_water)
 
 
 /// <summary>
-/// Rebuilds the cliffs around a cell whose ground height has changed.
-/// This routine grows the height change out from the seed and then lays cliff tiles along the
-/// border of the new region, so that it meets the surrounding land cleanly instead of ending
-/// in a step. The scratch data the region builder works on is created and thrown away here
-/// when the map generator is not already running.
+/// Places cliffs only around the plateau at cell, but the height can change on the whole map.
 /// </summary>
-/// <param name="cell">The cell the height change is grown out from.</param>
-/// <returns>bool; Did the whole region come out without running into a conflict?</returns>
 bool MapClass::Rebuild_Cliffs_At(Cell const & cell)
 {
 	int s = MapCellStride * MapCellStride;
@@ -11288,45 +9769,24 @@ bool MapClass::Rebuild_Cliffs_At(Cell const & cell)
 }
 
 
-/*
- * These are the four regions of an aligned 2x2 block of threat regions, expressed as cell
- * offsets from the upper left cell of the block. They run left to right and top to bottom, so
- * the low bit of the index is the eastern half of the block and the high bit is the southern.
- */
+// Each coarse block has four threat regions: top left, top right, bottom left, bottom right.
 Cell RegionQuadrantOffsets[4] = {
 	Cell(0, 0), Cell(REGION_WIDTH, 0), Cell(0, REGION_HEIGHT), Cell(REGION_WIDTH, REGION_HEIGHT),
 };
 
 
-/*
- * These are the quadrants of a region block that lie along the side of it facing a given
- * direction, indexed by that facing. A step from one block to another is priced from the
- * quadrants of each that face the other, so the first table is read with the facing that points
- * at the destination and the second with the facing that points back. A diagonal facing names
- * its single corner quadrant twice.
- */
+// Per direction: the two regions on the side where the path leaves the block.
 int FromRegionQuadrants[FACING_COUNT][2] = {
 	{ 0, 1 }, { 1, 1 }, { 1, 3 }, { 3, 3 }, { 2, 3 }, { 2, 2 }, { 0, 2 }, { 0, 0 },
 };
+// The same for the side where the path enters the next block.
 int ToRegionQuadrants[FACING_COUNT][2] = {
 	{ 2, 3 }, { 2, 2 }, { 0, 2 }, { 0, 0 }, { 0, 1 }, { 1, 1 }, { 1, 3 }, { 3, 3 },
 };
 
 
-/// <summary>
-/// Fetches the threat a house faces moving through a subzone.
-/// The hierarchical path search calls this routine to price a step of the route it is
-/// building, so that a path can be steered clear of ground the house has reason to fear. Where
-/// the two subzones sit in different threat regions, the value is taken from the corner of
-/// each region that faces the other.
-/// </summary>
-/// <param name="house">The house whose view of the danger is wanted.</param>
-/// <param name="level">The subzone level being priced; this also chooses between the single
-/// subzone and subzone to subzone forms.</param>
-/// <param name="from_subzone">The subzone being moved out of.</param>
-/// <param name="to_subzone">The subzone being moved into.</param>
-/// <returns>Returns with the threat value. Levels that carry no threat rating return
-/// zero.</returns>
+// The threat of a step between two subzones. Fine blocks are smaller than a region, so they have
+// none.
 int MapClass::Region_Threat(HouseClass * house, int level, int from_subzone, int to_subzone)
 {
 	switch (level) {
@@ -11347,6 +9807,8 @@ int MapClass::Region_Threat(HouseClass * house, int level, int from_subzone, int
 			int from_x = REGION_WIDTH * col;
 			int from_y = REGION_HEIGHT * (row - 1);
 
+			// In the right or lower half, one cell less is enough to get into the first region of
+			// the block.
 			short from_block_x = from_x - (from_x / REGION_WIDTH % 2 != 0);
 			short from_block_y = from_y - (from_y / REGION_HEIGHT % 2 != 0);
 
@@ -11407,13 +9869,6 @@ int MapClass::Region_Threat(HouseClass * house, int level, int from_subzone, int
 }
 
 
-/// <summary>
-/// Scans the square block of cells within the given radius around a cell for any occupier.
-/// Returns as soon as an occupied cell is found.
-/// </summary>
-/// <param name="cell">Center cell of the search block.</param>
-/// <param name="radius">Half-width of the square search block in cells.</param>
-/// <returns>True if any cell in the block has an occupier, false otherwise.</returns>
 bool MapClass::Is_Something_Nearby(Cell const & cell, int radius)
 {
 	for (int y = cell.Y - radius; y <= cell.Y + radius; y++) {
@@ -11428,12 +9883,8 @@ bool MapClass::Is_Something_Nearby(Cell const & cell, int radius)
 }
 
 
-/// <summary>
-/// Determines if a coordinate is still under a house's shroud.
-/// Which cell a coordinate appears over depends on how high it is, so the height is folded
-/// into the lookup before the shroud is consulted.
-/// </summary>
-/// <returns>bool; Is the coordinate still shrouded?</returns>
+// Two levels move a cell up by one on the screen. At an odd level it is between two cells, and one
+// visible cell is enough.
 bool MapClass::Is_Shrouded(Coord const & coord, HouseClass const * house)
 {
 	int level_height = coord.Z / LEVEL_LEPTON_H;
@@ -11460,24 +9911,12 @@ bool MapClass::Is_Shrouded(Coord const & coord, HouseClass const * house)
 }
 
 
-/// <summary>
-/// Determines if a coordinate is still under the local player's shroud.
-/// </summary>
-/// <returns>bool; Is the coordinate still shrouded?</returns>
 bool MapClass::Is_Shrouded(Coord const & coord)
 {
 	return(Is_Shrouded(coord, PlayerPtr));
 }
 
 
-/// <summary>
-/// Determines if a coordinate is hidden under the local player's fog of war.
-/// Which cell a coordinate appears over depends on how high it is, so the height is folded
-/// into the lookup before the fog is consulted. A player given the whole map, an observer or
-/// a defeated player outside coach mode, sees through the fog, and nothing is reported as
-/// hidden from them.
-/// </summary>
-/// <returns>bool; Is the coordinate under the fog?</returns>
 bool MapClass::Is_Fogged(Coord const & coord)
 {
 	CellClass * cptr;
@@ -11505,10 +9944,6 @@ bool MapClass::Is_Fogged(Coord const & coord)
 }
 
 
-/// <summary>
-/// Determines if a coordinate is hidden under a house's fog of war.
-/// </summary>
-/// <returns>bool; Is the coordinate under that house's fog?</returns>
 bool MapClass::Is_Fogged(Coord const & coord, HouseClass const * house)
 {
 	if (house->Sees_Whole_Map()) {
@@ -11534,18 +9969,11 @@ bool MapClass::Is_Fogged(Coord const & coord, HouseClass const * house)
 }
 
 
-/// <summary>
-/// Reveals the objects that stand where this cell is drawn.
-/// Raising the ground lifts a cell up the screen, so cells at several different heights can
-/// end up sharing one spot in the view. This routine follows that line and reveals whatever it
-/// finds standing on ground high enough to be seen there.
-/// </summary>
-/// <param name="house">The house the discovered objects are revealed to.</param>
-/// <param name="onradar">Should the cells be refreshed on the radar as well?</param>
 void MapClass::Reveal_Nearby_Technos(CellClass * cptr, HouseClass * house, bool onradar)
 {
 	Cell cell = cptr->CellID;
 
+	// Check the cells further down whose height moves them to this place on the screen.
 	for (int i = 1; i < 15; i += 2) {
 		CellClass * cellptr = &Map[cell];
 		int cell_height = cellptr->Height;
@@ -11563,11 +9991,6 @@ void MapClass::Reveal_Nearby_Technos(CellClass * cptr, HouseClass * house, bool 
 }
 
 
-/// <summary>
-/// Brings the fog of war up.
-/// This routine draws the fog over every cell that is not already under it, so that the map
-/// starts out hidden. Cells the player has since uncovered are left as they are.
-/// </summary>
 void MapClass::Init_Fog_System(void)
 {
 	Reset_Iterator();
@@ -11581,11 +10004,6 @@ void MapClass::Init_Fog_System(void)
 }
 
 
-/// <summary>
-/// Shuts the fog of war down.
-/// This routine lifts the fog from every cell of the map, which is what leaves the terrain
-/// plainly visible once the fog is no longer wanted.
-/// </summary>
 void MapClass::Deinit_Fog_System(void)
 {
 	Reset_Iterator();
@@ -11597,13 +10015,6 @@ void MapClass::Deinit_Fog_System(void)
 }
 
 
-/// <summary>
-/// Determines if a block of cells is free for a house to use.
-/// This routine checks that the house is not already occupying any part of the area and that
-/// the whole of it lies on the playable map.
-/// </summary>
-/// <param name="house">The house whose occupancy is being tested for.</param>
-/// <returns>bool; Is the area clear of this house and on the map?</returns>
 bool MapClass::Is_Area_Available(Rect const & rect, HouseClass const * house)
 {
 	for (int x = rect.X; x < rect.X + rect.Width; x++) {
@@ -11618,11 +10029,6 @@ bool MapClass::Is_Area_Available(Rect const & rect, HouseClass const * house)
 }
 
 
-/// <summary>
-/// Collects every cell within the given rectangle into a list and
-/// forwards it to Recalc_Cells_In_List for attribute/subzone recalculation.
-/// </summary>
-/// <param name="rect">Rectangular cell region (in cell coordinates) to recalculate.</param>
 void MapClass::Recalc_Cells_In_Rect(Rect const & rect)
 {
 	DynamicVectorClass<Cell> cells;
@@ -11635,11 +10041,6 @@ void MapClass::Recalc_Cells_In_Rect(Rect const & rect)
 }
 
 
-/// <summary>
-/// Recalculates cell attributes for each on-radar cell in the list and clears its subzone ID,
-/// then in a second pass updates the subzones for any cell whose subzone ID was cleared.
-/// </summary>
-/// <param name="vec">List of cells to recalculate (processed back to front).</param>
 void MapClass::Recalc_Cells_In_List(DynamicVectorClass<Cell> const & vec)
 {
 	int i;
@@ -11662,17 +10063,9 @@ void MapClass::Recalc_Cells_In_List(DynamicVectorClass<Cell> const & vec)
 }
 
 
-/// <summary>
-/// Projects a cell onto the nearest edge of the map.
-/// This routine is used to work out where something enters or leaves the playable area --
-/// aircraft flying off, reinforcements arriving -- by carrying the cell out to whichever
-/// border of the view it already lies closest to.
-/// </summary>
-/// <param name="inset">Should the result sit one cell inside the border rather than on it?</param>
-/// <returns>Returns with the cell on the nearest edge of the local view.</returns>
+/// <param name="inset">Set this to stay one cell inside.</param>
 Cell MapClass::Closest_Edge_Cell(Cell const & cell, bool inset)
 {
-	/// Cell_To_LocalRect_Point??
 	Point2D point = Cell_To_PlayRect_Point(Point2D(cell.X, cell.Y));
 	point = point - LocalRect.Top_Left();
 
@@ -11700,12 +10093,6 @@ Cell MapClass::Closest_Edge_Cell(Cell const & cell, bool inset)
 }
 
 
-/// <summary>
-/// Marks the cells left behind by collapsed bridge spans.
-/// This routine walks every bridge connection that is no longer passable and flags the ground
-/// its span used to cover, recording which way the bridge ran across it. The repair code needs
-/// those flags later to know where a destroyed bridge is allowed to be rebuilt.
-/// </summary>
 void MapClass::Set_WasUnderBridge_Flags(void)
 {
 	for (int index = ZoneConnections.Count() - 1; index >= 0; index--) {
@@ -11713,10 +10100,6 @@ void MapClass::Set_WasUnderBridge_Flags(void)
 
 		if (con->Type == 0 && !con->IsPassable) {
 
-			/*
-			 * A vertical connection (the bridge runs north/south) steps along the
-			 * Y axis. The cells that are flagged run perpendicular along the X axis.
-			 */
 			if (con->From.X == con->To.X) {
 				FacingType facing = con->From.Y < con->To.Y ? FACING_S : FACING_N;
 				Cell cell = Adjacent_Cell(con->From, facing);
@@ -11730,10 +10113,6 @@ void MapClass::Set_WasUnderBridge_Flags(void)
 					}
 				}
 
-			/*
-			 * A horizontal connection (the bridge runs east/west) steps along the
-			 * X axis. The cells that are flagged run perpendicular along the Y axis.
-			 */
 			} else {
 				FacingType facing = con->From.X < con->To.X ? FACING_E : FACING_W;
 				Cell cell = Adjacent_Cell(con->From, facing);
@@ -11752,13 +10131,6 @@ void MapClass::Set_WasUnderBridge_Flags(void)
 }
 
 
-/// <summary>
-/// Clips a cell to lie within the visible part of the map.
-/// The playable area is a diamond on screen, so a cell outside it is slid back along the
-/// diagonals until it falls inside. Terrain height is taken into account, since raised ground
-/// near the top edge is drawn further up than flat ground is.
-/// </summary>
-/// <returns>Returns with the nearest cell that lies inside the local radar.</returns>
 Cell MapClass::Clip_To_Map(Cell const & cell)
 {
 	int x = cell.X;
@@ -11801,15 +10173,9 @@ Cell MapClass::Clip_To_Map(Cell const & cell)
 
 
 /// <summary>
-/// Fetches the part of a multi-cell tile nearest an object.
-/// A large isometric tile covers several cells and not every one of them is actually filled
-/// in. This routine picks the filled, on-map cell of the tile lying closest to the object, so
-/// that an order aimed anywhere on the tile lands somewhere it can be met.
+/// Despite the name, this returns the cell of the tile at tarcell that is nearest to objcell,
+/// whether it is passable or not.
 /// </summary>
-/// <param name="tarcell">The cell that was ordered; its tile is the one examined.</param>
-/// <param name="objcell">The cell that closeness is measured from.</param>
-/// <returns>Returns with the closest usable cell of the tile. A cell carrying no tile is
-/// returned unchanged, and if the tile offers nothing usable, CELL_NONE is returned.</returns>
 Cell MapClass::Closest_Passable_Cell(Cell const & tarcell, Cell const & objcell)
 {
 	Cell best_cell = CELL_NONE;
@@ -11849,10 +10215,7 @@ Cell MapClass::Closest_Passable_Cell(Cell const & tarcell, Cell const & objcell)
 
 
 /// <summary>
-/// Brings the cells that have lost their ice up to date.
-/// Ice is broken a cell at a time, but the terrain and zone bookkeeping it disturbs is far
-/// cheaper to redo in one go. This routine is called once the damage for the frame has been
-/// tallied, and it clears the pending list as it goes.
+/// Clear DirtyIceCells before you start to change ice, and call this at the end.
 /// </summary>
 void MapClass::Recalc_Ice_Cells(void)
 {
@@ -11866,13 +10229,9 @@ void MapClass::Recalc_Ice_Cells(void)
 
 
 /// <summary>
-/// Damages whatever kind of bridge sits at this cell.
-/// This routine works out which of the low, high and train bridge handlers applies, lets it do
-/// the work, and then collapses the cells that handler queued up. Use this rather than the
-/// individual handlers -- it is the door the weapon and trigger code comes in through.
+/// One call is one step of damage. It takes several to destroy a bridge. Returns true if a part has
+/// collapsed.
 /// </summary>
-/// <param name="cell">The cell of the bridge, or of a cell beneath it, that was hit.</param>
-/// <returns>bool; Was a bridge span destroyed?</returns>
 bool MapClass::Damage_Bridge(Cell const & cell)
 {
 	bool result = false;
@@ -11928,16 +10287,10 @@ bool MapClass::Damage_Bridge(Cell const & cell)
 }
 
 
-/// <summary>
-/// Determines if there is a broken bridge here worth repairing.
-/// This routine is used when something tries to repair a bridge. The search is loose enough
-/// that only the neighborhood of the damaged span has to be indicated rather than the exact
-/// cell, and high, train and low bridges are each recognized.
-/// </summary>
-/// <param name="cell">The cell the repair attempt was aimed at.</param>
-/// <returns>bool; Is there a repairable bridge within reach of this cell?</returns>
 bool MapClass::Can_Repair_Bridge(Cell const & cell)
 {
+	// Per tile of a bridge set: a cell of the middle lane in the tile, and the direction to the
+	// bridge.
 	static short _x[] = {
 		1, 1, 0, 2, 2, 2, 0, 0,
 		0, 0, 0, 2, 2, 2, 2, 2
@@ -12064,13 +10417,9 @@ bool MapClass::Can_Repair_Bridge(Cell const & cell)
 
 
 /// <summary>
-/// Checks that the zone tables agree with the pathfinder.
-/// This is a development aid. Every pair of cells the zone tables claim to be mutually
-/// reachable is handed to the path search, and any pair the search cannot actually walk is
-/// written out to MapCheck.txt. Ground and bridge approaches are tested separately, since a
-/// cell beneath a bridge belongs to two zones at once.
+/// For debugging. Compares the zones with real paths between all cells and writes the differences
+/// to MapCheck.txt. This is very slow.
 /// </summary>
-/// <returns>bool; Did every same-zone cell pair prove walkable?</returns>
 bool MapClass::Check_Map_Integrity(void)
 {
 	bool from_ground;
@@ -12159,14 +10508,9 @@ bool MapClass::Check_Map_Integrity(void)
 
 
 /// <summary>
-/// Finds the first hostile firestorm wall blocking a path.
-/// This routine walks the cells the path crosses looking for a firestorm wall belonging to a
-/// house that has its firestorm defense switched on. Walls belonging to the house given are
-/// passed over, so nobody is ever stopped by their own barrier.
+/// Returns the first active firestorm wall between the two points, or COORD_NONE. Walls of house
+/// are ignored.
 /// </summary>
-/// <param name="house">The house traveling the path; its own walls are ignored.</param>
-/// <returns>Returns with the coordinate of the first wall that blocks the path. If nothing
-/// blocks it, COORD_NONE is returned.</returns>
 Coord MapClass::Firestorm_On_Path(Coord const & from, Coord const & to, HouseClass * house)
 {
 	if (from != to) {
@@ -12241,16 +10585,7 @@ Coord MapClass::Firestorm_On_Path(Coord const & from, Coord const & to, HouseCla
 }
 
 
-/// <summary>
-/// Fills the gap between a new firestorm wall and a nearby friendly one.
-/// This routine is used when a firestorm wall section is built, so that it joins up with any
-/// existing stretch of the same house's wall instead of leaving a hole in the barrier. Each
-/// cardinal direction is considered in turn, and a gap is closed only when every cell between
-/// the two ends is clear to build on.
-/// </summary>
-/// <param name="cell">The cell the firestorm wall was placed at.</param>
-/// <param name="owner">The house whose wall this is; only its own sections are joined to.</param>
-/// <param name="type">The firestorm wall type to build the connecting sections from.</param>
+// Fills the gap to the next wall in each direction. GuardRange of the wall is the largest gap.
 void MapClass::Place_Firestorm_Wall(Cell const & cell, HouseClass * owner, BuildingTypeClass * type)
 {
 	for (FacingType dir = FACING_FIRST; dir < FACING_COUNT; dir = FacingType(dir + FACING_90)) {
@@ -12282,14 +10617,6 @@ void MapClass::Place_Firestorm_Wall(Cell const & cell, HouseClass * owner, Build
 }
 
 
-/// <summary>
-/// Like Place_Firestorm_Wall but for overlay-based walls: scans the four cardinal directions for
-/// an existing matching wall overlay owned by the same house and fills the gap with new segments.
-/// Returns immediately if the building type has no associated overlay.
-/// </summary>
-/// <param name="cell">Origin cell to scan and fill outward from.</param>
-/// <param name="owner">House that must own the matching overlay and owns the new segments.</param>
-/// <param name="type">Wall building type whose ToOverlay defines the matching overlay.</param>
 void MapClass::Place_Wall(Cell const & cell, HouseClass * owner, BuildingTypeClass * type)
 {
 	OverlayTypeClass const * overtype = type->ToOverlay;
@@ -12326,12 +10653,7 @@ void MapClass::Place_Wall(Cell const & cell, HouseClass * owner, BuildingTypeCla
 }
 
 
-/// <summary>
-/// Populates the radius and occlusion tables through the requested sight range.
-/// The generated results are retained so later requests for the same or a smaller
-/// range can reuse the cached tables.
-/// </summary>
-/// <param name="sight_range">The highest sight range that must be calculated.</param>
+// Adds the rings that are still missing in the three sight tables.
 void MapClass::Calculate_Sight_Radius_If_Needed(int sight_range)
 {
 	auto row_half_width = [](int radius, int absolute_y) {
@@ -12339,7 +10661,6 @@ void MapClass::Calculate_Sight_Radius_If_Needed(int sight_range)
 			return -1;
 		}
 
-		// Both x + y/2 and y + x/2 must fit within the radius for absolute offsets x and y.
 		return std::min(radius - absolute_y / 2, 2 * (radius - absolute_y) + 1);
 	};
 

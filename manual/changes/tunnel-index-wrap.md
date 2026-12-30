@@ -1,5 +1,5 @@
 ---
-title: Move objects through every tunnel on maps with many tunnels
+title: Fix tunnels on maps with more than 128 tunnel entries
 category: fix
 release: 0.3.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - ZivDero
 ---
 
-On a map whose `[Tubes]` section has more than 128 entries, an object entering a tunnel from a later entry went wrong. From the 129th to the 256th entry, it did not follow the tunnel's path and was not treated as underground. From the 257th entry on, it followed the path of the entry 256 places earlier. Objects now go through the tunnel they entered, whatever its position in the list.
+In [`[Tubes]`](/formats/scenario-terrain/#tunnels), all lines after the 128th caused problems. In tunnels defined on lines 129 through 256, units didn't follow the tunnel path and weren't treated as underground. From the 257th line on, they followed the path that was 256 lines earlier. Now all tunnels work.

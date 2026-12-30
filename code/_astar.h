@@ -17,10 +17,6 @@
 
 class AStarClass;
 
-/*
- * The most cells a path may run to. A buffer handed to Find_Path holds one more, because a
- * finished path of length L is padded out to entry L.
- */
 inline constexpr int PATH_LENGTH_MAX = 2000;
 
 
@@ -33,7 +29,7 @@ struct PathStruct {
 	int				Length;				// Command string length.
 	FacingType		*Command;			// Pointer to command string.
 	unsigned int	*Overlap;			// Pointer to overlap list
-	unsigned int	*Height;			/// Cell height per command; tells a bridge deck from the ground.
+	unsigned int	*Height;			// Cell height for each command. Tells a bridge from the ground below it.
 	Cell			LastOverlap;		// stores position of last overlap
 	Cell			LastFixup;			// stores position of last overlap
 };

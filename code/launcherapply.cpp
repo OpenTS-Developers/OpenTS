@@ -101,7 +101,6 @@ void Apply_Campaign(Launch::Game const & game, Launch::Machine const & machine)
 	CustomSeed = game.Seed;
 	Scen->Campaign = (CampaignType)options.Campaign;
 
-	// A launched campaign starts with only the global flags the launch lists.
 	new (&Environment) EnvironmentClass;
 	for (int flag : game.GlobalFlags) {
 		Environment.Globals[flag] = true;
@@ -136,10 +135,10 @@ void Apply_Match_Options(Launch::Game const & game, Launch::Machine const & mach
 	Session.Options.SharedControl = options.SharedControl;
 	Session.Options.PlayMovies = options.PlayMovies;
 
-	// Without SurrenderOnDisconnect, a departing player's base goes to the computer.
+	// If a player leaves, the AI plays on.
 	Session.Options.AITakeover = !options.SurrenderOnDisconnect;
 
-	// Only a network match applies the truce; a skirmish records it and ignores it.
+	// Has no effect in a skirmish.
 	Session.Options.HarvTruce = options.HarvesterTruce;
 
 	BuildLevel = options.TechLevel;
@@ -163,10 +162,6 @@ NodeNameType * Player_Node(Launch::Game::PlayerType const & player)
 }
 
 
-/// <summary>
-/// Adds the human players, this machine's first, because the game takes the first entry to be
-/// the local player.
-/// </summary>
 void Add_Human_Players(Launch::Game const & game, Launch::Machine const & machine)
 {
 	Launch::Game::PlayerType const & local = game.Players[machine.LocalPlayer];
@@ -181,10 +176,10 @@ void Add_Human_Players(Launch::Game const & game, Launch::Machine const & machin
 		node->Player.ProcessTime = -1;
 		node->Player.IsObserver = player.Observer;
 
-		// Through a tunnel a machine is addressed by its tunnel number, written where the port goes.
 		if (machine.Network) {
 			Launch::Machine::NetworkType const & network = *machine.Network;
 			if (index == machine.LocalPlayer) {
+				// With a tunnel, the port is the number of the player in the tunnel.
 				node->Address.Set_Address(0, htons((unsigned short)network.Port));
 			}
 			for (Launch::Machine::PeerType const & peer : network.Peers) {
@@ -199,6 +194,7 @@ void Add_Human_Players(Launch::Game const & game, Launch::Machine const & machin
 		Session.Players.Add(node);
 	};
 
+	// The first entry has to be the local player.
 	add_human(machine.LocalPlayer);
 	for (int index = 0; index < int(game.Players.size()); index++) {
 		if (game.Players[index].Human && index != machine.LocalPlayer) {
@@ -206,7 +202,7 @@ void Add_Human_Players(Launch::Game const & game, Launch::Machine const & machin
 		}
 	}
 
-	// Observers are counted. The starting crate count and the network queue read this.
+	// Includes observers.
 	Session.NumPlayers = game.Human_Count();
 }
 
@@ -248,8 +244,8 @@ void Apply_Match(Launch::Game const & game, Launch::Machine const & machine)
 
 	Apply_Match_Options(game, machine);
 
-	// A network game starts from the shared seed, which Init_Random does not replace.
 	if (game.Kind == GameKind::GAME_KIND_MULTIPLAYER) {
+		// In multiplayer, Init_Random doesn't set the seed.
 		Seed = int(*game.Seed);
 	} else {
 		CustomSeed = game.Seed;
@@ -266,10 +262,7 @@ void Apply_Match(Launch::Game const & game, Launch::Machine const & machine)
 }
 
 
-/// <summary>
-/// Converts a load request and reads the game type of its save, or returns false with fault set
-/// when the save cannot be resumed. Changes no game state.
-/// </summary>
+// Checks the request and the saved game, but doesn't change anything.
 bool Take_Load(Launch::Message::Load const & request, Launch::Machine & machine, GameType & type, std::string & fault, Launch::FaultSite * site)
 {
 	Launch::Machine taken;
@@ -321,10 +314,7 @@ bool Take_Load(Launch::Message::Load const & request, Launch::Machine & machine,
 }
 
 
-/// <summary>
-/// Returns the lowest house of a player who is not an observer, the same house on every
-/// machine, or -1 when every player is an observer.
-/// </summary>
+// Returns -1 if all players are observers.
 int Lowest_Player_House(void)
 {
 	int lowest = -1;
@@ -341,9 +331,7 @@ int Lowest_Player_House(void)
 
 
 /// <summary>
-/// Returns the country, color, campaign, and global flag counts a launch is checked against.
-/// Call it after Prepare_Side_Roster and once Launch::Is_Active is true, because the country
-/// and color counts depend on them.
+/// Call Prepare_Side_Roster first.
 /// </summary>
 Launch::Game::LimitsType Launch::Limits(void)
 {
@@ -352,13 +340,8 @@ Launch::Game::LimitsType Launch::Limits(void)
 
 
 /// <summary>
-/// Sets up the session, the scenario, and the options for a launched game, in place of the
-/// menus, and keeps both parts in Launch::Setup. Both parts must come from the same request.
-/// Does not open the network; call Launch::Wire_Network for a multiplayer game once this
-/// succeeds.
+/// Sets up a new game. For multiplayer, call Wire_Network next.
 /// </summary>
-/// <param name="fault">Where to leave the sentence describing why the parts cannot be applied.</param>
-/// <returns>bool; Was the game set up? On false nothing has changed.</returns>
 bool Launch::Apply(Launch::Game const & game, Launch::Machine const & machine, std::string & fault)
 {
 	bool const campaign = game.Kind == GameKind::GAME_KIND_CAMPAIGN;
@@ -398,10 +381,8 @@ bool Launch::Apply(Launch::Game const & game, Launch::Machine const & machine, s
 
 
 /// <summary>
-/// Checks that a load request keeps its rules and names a save of this version from a kind of
-/// game a launcher can resume. Changes no game state.
+/// Only checks if the saved game can be loaded. Call Prepare_Side_Roster first.
 /// </summary>
-/// <param name="fault">Where to leave the sentence describing why the save cannot be resumed.</param>
 bool Launch::Judge_Load(Launch::Message::Load const & request, std::string & fault, Launch::FaultSite * site)
 {
 	Launch::Machine machine;
@@ -411,13 +392,8 @@ bool Launch::Judge_Load(Launch::Message::Load const & request, std::string & fau
 
 
 /// <summary>
-/// Resumes the saved game a load request names, in place of the menus. For a save from a game
-/// against other machines, it opens the network before the load and gives each player of the
-/// request the saved house with the same name.
+/// Loads the saved game. In multiplayer, this opens the network too.
 /// </summary>
-/// <param name="gameloaded">Set when the save loads, so the caller starts no scenario.</param>
-/// <param name="fault">Where to leave the sentence describing why the game was not resumed.</param>
-/// <returns>bool; Is the saved game running?</returns>
 bool Launch::Apply_Load(Launch::Message::Load const & request, bool & gameloaded, std::string & fault)
 {
 	Launch::Machine machine;
@@ -437,7 +413,7 @@ bool Launch::Apply_Load(Launch::Message::Load const & request, bool & gameloaded
 			human.Name = player.Name;
 			human.Human = true;
 			human.Observer = player.Observer;
-			// The save gives each player's house, so a random choice needs no draw here.
+			// The country and color are replaced by those in the saved game.
 			human.Country = std::max(player.Country, 0);
 			human.Color = std::max(player.Color, 0);
 			human.Start = player.Start;
@@ -462,16 +438,14 @@ bool Launch::Apply_Load(Launch::Message::Load const & request, bool & gameloaded
 		return(Fault(fault, "The players do not match the human players of the saved game %s.", name));
 	}
 
-	// The save's options apply, except this machine's waits and the game speed.
 	if (machine.Network) {
 		Session.ConnTimeout = machine.Network->ConnectTimeout;
 		Session.ReconnectTimeout = machine.Network->ReconnectTimeout;
 	}
 
-	// Every machine starts at the saved speed, and the player with the lowest house changes it
-	// for everyone through the speed order.
 	if (type == GAME_INTERNET) {
 		Session.Options.GameSpeed = std::clamp(Session.Options.GameSpeed, 0, OptionsClass::MAX_SPEED_SETTING - 1);
+		// Only one player sends the new speed, or it would be changed several times.
 		if (request.GameSpeed && *request.GameSpeed != Session.Options.GameSpeed && PlayerPtr->HeapID == Lowest_Player_House()) {
 			OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::GAMESPEED, *request.GameSpeed));
 		}
@@ -485,12 +459,8 @@ bool Launch::Apply_Load(Launch::Message::Load const & request, bool & gameloaded
 
 
 /// <summary>
-/// Opens the network a match against other machines is played over, through the tunnel the
-/// launch gives or straight to each machine's address. Call it after Launch::Apply has filled
-/// the player list.
+/// Call this when the list of players is complete.
 /// </summary>
-/// <param name="fault">Where to leave the sentence describing why the network did not open.</param>
-/// <returns>bool; Is the network open?</returns>
 bool Launch::Wire_Network(Launch::Machine const & machine, std::string & fault)
 {
 	if (!machine.Network) {
@@ -506,7 +476,7 @@ bool Launch::Wire_Network(Launch::Machine const & machine, std::string & fault)
 		Ipx.Configure_Direct_Peers((unsigned short)network.Port);
 	}
 
-	// The local player is first, so every player after it is another machine.
+	// The first player is the local one.
 	for (int index = 1; index < Session.Players.Count(); index++) {
 		Ipx.Add_Peer(Session.Players[index]->Address);
 	}
@@ -516,8 +486,8 @@ bool Launch::Wire_Network(Launch::Machine const & machine, std::string & fault)
 		return(false);
 	}
 
-	// Loading-screen progress goes out before the in-game timing is set, and the manager's
-	// default 33 ms retry floods a slow link.
+	// For the loading screen. With the default, slow connections would be flooded with repeated
+	// packets.
 	Ipx.Set_Timing(TIMER_SECOND, (unsigned int)-1, 10 * TIMER_SECOND);
 
 	return(true);

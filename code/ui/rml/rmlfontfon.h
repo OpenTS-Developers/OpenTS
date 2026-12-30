@@ -15,7 +15,7 @@
 #include <vector>
 
 
-constexpr int UI_RASTER_ATLAS_LIMIT = 4096;
+constexpr int UI_RASTER_ATLAS_LIMIT = 4096;	// Largest width and height of a texture, in pixels.
 
 
 struct UIRasterGlyph
@@ -26,6 +26,7 @@ struct UIRasterGlyph
 };
 
 
+// One size of a Windows bitmap font.
 struct UIRasterStrike
 {
 	std::string Face;

@@ -1,24 +1,15 @@
 ---
 key: BuildableOver
-summary: Lets structures be placed on cells that hold this overlay.
-see_also: [Buildable, Land, Wall, "system:base-adjacency"]
+summary: Allows buildings on cells with this overlay.
+section: base-adjacency#ground
+see_also: [Buildable, Land, Wall]
 when_omitted:
   kind: value
   value: "no"
 ---
 
-```ini title="rules.ini"
-[MYRUBBLE] ; an OverlayType registered in [OverlayTypes]
-Land=Clear
-BuildableOver=yes
-```
+The land type of the cell still needs [`Buildable=yes`](/keys/buildable/). That is normally the [`Land`](/keys/land/) of the overlay, not the ground below it. Overlays without `Land` count as `Clear`, so buildings can be placed on them even on rock or water. To use the land type of the ground instead, set [`NoUseTileLandType=no`](/keys/nousetilelandtype/). This doesn't work with `Land=Wall` and `Land=Railroad`. Tiberium overlays normally have the land type `Tiberium` either way.
 
-By default, an overlay blocks structure placement on its cell. With `BuildableOver=yes` it does not, and the cell's land type decides instead.
+The overlay stays below the building and is normally there again when the building is gone. Normally, only [pavement](/systems/base-adjacency/#pavement) and walls remove it.
 
-That land type is the overlay's own [`Land`](/keys/land/), or the tile's land type if the overlay sets [`NoUseTileLandType=no`](/keys/nousetilelandtype/). Set `Land` to a land type whose [`Buildable`](/keys/buildable/) is `yes`. Bridge cells and sloped cells are refused whatever the land type.
-
-The flag has no effect on a [`Wall=yes`](/keys/wall/#scope-overlaytype) overlay, which blocks placement as it would without the flag.
-
-The flag belongs to the overlay, so it applies to every structure type, whether a player places it or a computer house builds its base or its walls.
-
-Placing a structure leaves the overlay on its cells, so the overlay is still there after the structure is gone. A structure that lays pavement tiles through `ToTile=` is the exception: it removes the overlay from each cell it paves.
+`BuildableOver` has no effect on overlays with [`Wall=yes`](/keys/wall/#scope-overlaytype).

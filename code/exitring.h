@@ -12,16 +12,14 @@
 #include "point.h"
 
 
-// The ring is the cells that touch a width by height footprint, counted clockwise from the
-// cell diagonally before the footprint's origin. Offsets are relative to that origin.
-
+// The ring is made of the cells around a foundation. Its cells are numbered clockwise from the
+// northwest corner and are relative to the top left cell of the building.
 constexpr int Footprint_Ring_Count(int width, int height)
 {
 	return(2 * width + 2 * height + 4);
 }
 
 
-// Returns the offset of a ring cell; the index wraps around the ring.
 constexpr Point2D Footprint_Ring_Cell(int width, int height, int index)
 {
 	int const count = Footprint_Ring_Count(width, height);
@@ -49,7 +47,6 @@ constexpr Point2D Footprint_Ring_Cell(int width, int height, int index)
 }
 
 
-// Returns the index of the ring cell nearest the target offset, preferring the lower index on a tie.
 constexpr int Footprint_Ring_Nearest(int width, int height, Point2D const & target)
 {
 	int const count = Footprint_Ring_Count(width, height);
@@ -69,7 +66,8 @@ constexpr int Footprint_Ring_Nearest(int width, int height, Point2D const & targ
 }
 
 
-// Steps 0 to the ring count minus one visit start, start + 1, start - 1, start + 2 and so on, each ring cell once.
+// For steps 0, 1, 2 and so on, returns the start and then cells further and further away on both
+// sides.
 constexpr int Footprint_Ring_Search_Index(int width, int height, int start, int step)
 {
 	int const count = Footprint_Ring_Count(width, height);

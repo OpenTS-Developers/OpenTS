@@ -27,13 +27,6 @@
 #include "warhead.h"
 
 
-/// <summary>
-/// Creates a voxel animation type of the name specified.
-/// The new type is added to the global voxel animation type list and starts out with
-/// the manners of a harmless piece of flying debris -- it cannot be selected, targeted
-/// or harmed, and it takes no part in the game logic.
-/// </summary>
-/// <param name="ininame">The INI section name that identifies this voxel animation.</param>
 VoxelAnimTypeClass::VoxelAnimTypeClass(char const * ininame) :
 	BASECLASS(ininame),
 	IsNormalized(false),
@@ -43,7 +36,6 @@ VoxelAnimTypeClass::VoxelAnimTypeClass(char const * ininame) :
 	Duration(2 * TICKS_PER_SECOND),
 	Elasticity(0.8f),
 	MinAngularVelocity(0),
-	/// Ten degrees per frame, converted with the truncated pi constant.
 	MaxAngularVelocity(10.0 * (3.1415 / 180.0)),
 	MinZVel(3.5),
 	MaxZVel(5),
@@ -76,17 +68,12 @@ VoxelAnimTypeClass::VoxelAnimTypeClass(char const * ininame) :
 }
 
 
-/// <summary>
-/// Removes this voxel animation type from the game.
-/// Anything still referring to this type is detached from it first. A voxel image that
-/// was borrowed from another object type is merely let go of, since it belongs to that
-/// other type and must not be destroyed here.
-/// </summary>
 VoxelAnimTypeClass::~VoxelAnimTypeClass(void)
 {
 	Detach_This_From_All(this);
 	AbstractTypePtrTracker.Delete(this);
 	VoxelAnimTypes.Delete(this);
+	// The model belongs to ShareSource, so don't delete it.
 	if (IsSharesSourceData) {
 		Voxel.VoxLib = NULL;
 		Voxel.MotLib = NULL;
@@ -94,13 +81,6 @@ VoxelAnimTypeClass::~VoxelAnimTypeClass(void)
 }
 
 
-/// <summary>
-/// Fetches this voxel animation type's data from the INI database.
-/// This routine reads the bouncing, spawning, sound and damage settings that give the
-/// voxel animation its character. The voxel image itself either comes from a .VXL file
-/// of its own, or is borrowed from the body, turret or barrel of some other object type.
-/// </summary>
-/// <returns>bool; Was the data read from the database?</returns>
 bool VoxelAnimTypeClass::Read_INI(CCINIClass const & ini)
 {
 	if (BASECLASS::Read_INI(ini)) {
@@ -183,11 +163,6 @@ bool VoxelAnimTypeClass::Read_INI(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Fetches the INI name of the voxel animation type specified.
-/// </summary>
-/// <returns>Returns with a pointer to the name, or an empty string if the type is not
-/// a legal one.</returns>
 char const * VoxelAnimTypeClass::Name_From(VoxelAnimType anim)
 {
 	if ((unsigned)anim > (unsigned)VoxelAnimTypes.Count()) return("");
@@ -196,13 +171,6 @@ char const * VoxelAnimTypeClass::Name_From(VoxelAnimType anim)
 }
 
 
-/// <summary>
-/// Converts an ASCII name into a voxel animation type number.
-/// This routine is used when the rules or a map refer to a voxel animation by name.
-/// The comparison ignores case.
-/// </summary>
-/// <param name="name">The INI name of the voxel animation to search for.</param>
-/// <returns>Returns with the type matched, or VANIM_NONE if the name is not known.</returns>
 VoxelAnimType VoxelAnimTypeClass::From_Name(char const * name)
 {
 	if (name != NULL) {
@@ -216,11 +184,6 @@ VoxelAnimType VoxelAnimTypeClass::From_Name(char const * name)
 }
 
 
-/// <summary>
-/// Submits this voxel animation type's data to the CRC accumulator.
-/// This routine is used by the multiplayer sync checking, which verifies that every
-/// machine in the game agrees on the rules data it was handed.
-/// </summary>
 void VoxelAnimTypeClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -255,10 +218,6 @@ ClassID VoxelAnimTypeClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Re-attaches the artwork this voxel animation type names.
-/// The voxel image is fetched again once the members have been read.
-/// </summary>
 void VoxelAnimTypeClass::Post_Load(void)
 {
 	BASECLASS::Post_Load();
@@ -267,10 +226,6 @@ void VoxelAnimTypeClass::Post_Load(void)
 }
 
 
-/// <summary>
-/// Lists the members this voxel animation type carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void VoxelAnimTypeClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -303,11 +258,6 @@ void VoxelAnimTypeClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Removes the specified object from this voxel animation type.
-/// This routine is called when an object is about to leave the game. Every reference
-/// this type holds to it must be severed so that nothing is left pointing at it.
-/// </summary>
 void VoxelAnimTypeClass::Detach(AbstractClass const * target, bool all)
 {
 	if (Warhead == target) {
@@ -331,12 +281,6 @@ void VoxelAnimTypeClass::Detach(AbstractClass const * target, bool all)
 }
 
 
-/// <summary>
-/// Fetches the voxel animation type of the name specified, creating it if need be.
-/// This routine is used when parsing the rules and the maps, where a reference may name
-/// a voxel animation that has not been declared yet.
-/// </summary>
-/// <returns>Returns with a pointer to the voxel animation type of that name.</returns>
 VoxelAnimTypeClass * VoxelAnimTypeClass::Find_Or_Make(char const * name)
 {
 	return(TFind_Or_Make<VoxelAnimTypeClass>(name, VoxelAnimTypes));

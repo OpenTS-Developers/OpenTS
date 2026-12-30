@@ -1,5 +1,5 @@
 ---
-title: Accept Verses lists shorter than five entries
+title: Fix a crash with fewer than five values in Verses
 category: fix
 release: 0.2.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero]
 ---
 
-A `Verses=` list of one to four entries used to crash the game while it read the rules. Such a list now sets only the armor classes it reaches, and the remaining classes keep their earlier values.
+A [`Verses`](/keys/verses/) list with one to four values crashed the game while it loaded the rules. Now it only changes the percentages of the first armor types in the order, and the others keep their earlier ones.

@@ -34,13 +34,6 @@ static struct {
 };
 
 
-/// <summary>
-/// Fetches the descriptive text for a unit category.
-/// This routine yields the long form of the category, suitable for showing to the
-/// player rather than for storing in the rules.
-/// </summary>
-/// <returns>Returns with the description text. An out of range category yields a
-/// placeholder string.</returns>
 char const * Description_From_Category(CategoryType category)
 {
 	if ((unsigned)category < (unsigned)CATEGORY_COUNT) {
@@ -50,13 +43,6 @@ char const * Description_From_Category(CategoryType category)
 }
 
 
-/// <summary>
-/// Fetches the abbreviated name of a unit category.
-/// This routine yields the short form of the category, which is the spelling written
-/// out to and read back from the rules.
-/// </summary>
-/// <returns>Returns with the abbreviated name. An out of range category yields a
-/// placeholder string.</returns>
 char const * Name_From_Category(CategoryType category)
 {
 	if ((unsigned)category < (unsigned)CATEGORY_COUNT) {
@@ -66,14 +52,6 @@ char const * Name_From_Category(CategoryType category)
 }
 
 
-/// <summary>
-/// Converts a category name back into its category identifier.
-/// This routine is the counterpart of the two lookups above and is used when reading
-/// the category assigned to an object type from the rules. Either the abbreviated name
-/// or the full description is accepted, and the comparison ignores case.
-/// </summary>
-/// <returns>Returns with the category identified, or CATEGORY_NONE if the name is
-/// unknown.</returns>
 CategoryType Category_From_Name(char const * name)
 {
 	if (name != NULL) {

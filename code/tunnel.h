@@ -59,23 +59,18 @@ class TunnelLocomotionClass : public LocomotionClass
 		void Process_Aborting(void);
 
 	private:
-		/*
-		 * This is the stage of the burrow cycle the unit is in. A move order starts it at
-		 * STATE_TURNING and each stage advances to the next until it returns to STATE_IDLE,
-		 * and it is what the locomotor answers its movement, layer and fire queries from.
-		 */
 		enum {
-			STATE_IDLE,				/// Surfaced and at rest on the ground (Is_Moving() is false).
-			STATE_TURNING,			/// Rotating to face the destination before digging in.
-			STATE_DIGGING_IN,		/// Pitching nose-down into the ground (the dig-in rotation).
-			STATE_DESCENDING,		/// Sinking straight down to full burrow depth.
-			STATE_TUNNELING,		/// Travelling underground toward the destination.
-			STATE_ASCENDING,		/// Rising straight back up beneath the destination cell.
-			STATE_EMERGING,			/// Levelling out at the surface, then returns to idle.
-			STATE_ABORTING,			/// Levelling out after an interrupted dig-in, then returns to idle.
+			STATE_IDLE,			// On the ground.
+			STATE_TURNING,		// Turns toward the destination.
+			STATE_DIGGING_IN,	// Tilts down.
+			STATE_DESCENDING,
+			STATE_TUNNELING,	// Moves underground.
+			STATE_ASCENDING,
+			STATE_EMERGING,		// Levels out on the ground.
+			STATE_ABORTING,		// Levels out after a stop while digging in.
 		} State;
 
-		Coord DestinationCoord;                         /// World coordinate the unit is burrowing toward (COORD_NONE when idle).
-		ProgressTimerClass<FrameTimerClass> DigTimer;   /// Times (and gates) the dig-in / surfacing / levelling rotations.
-		bool IsUnderground;                             /// Latched true partway through the dig-in rotation (see Z_Adjust); no other reader.
+		Coord DestinationCoord;
+		ProgressTimerClass<FrameTimerClass> DigTimer;	// For the tilting when it digs in or comes up.
+		bool IsUnderground;								// Unused.
 };

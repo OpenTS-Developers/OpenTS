@@ -26,9 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 27, 1995 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   OptionsClass::Process -- Handles all the options graphic interface.                       *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -39,6 +36,8 @@
 #include "_map.h"
 #include "_xmouse.h"
 #include "data.h"
+#include "globals.h"
+#include "house.h"
 #include "language/language.h"
 #include "restate.h"
 #include "scenario.h"
@@ -46,13 +45,6 @@
 #include "ui/screens/gameopt/uigameopt.h"
 
 
-/// <summary>
-/// Displays the in game options dialog.
-/// This routine is used by the special dialog handler when the player calls up the options
-/// screen. Which dialog appears depends on the kind of game in progress. Game input stays
-/// locked out for as long as the dialog is up, and if the player asked for the mission
-/// briefing it is restated on the way out.
-/// </summary>
 void Game_Options_Dialog(void)
 {
 	IgnoreInput = true;
@@ -82,6 +74,7 @@ void Game_Options_Dialog(void)
 	IgnoreInput = Scen->IsInputLocked;
 
 	if (choice == UI_GAME_OPTIONS_LOAD) {
+		// Match the mouse pointer to the game that was loaded.
 		if (MouseCursor->Is_Hidden() == false && Scen->IsInputLocked == 1) {
 			Hide_Mouse();
 		} else if (MouseCursor->Is_Hidden() == true && Scen->IsInputLocked == 0) {
@@ -90,6 +83,18 @@ void Game_Options_Dialog(void)
 	}
 
 	Map.Flag_To_Redraw(GS_REDRAW_ALL);
+}
+
+
+/// <summary>
+/// The menu only opens after the frame. Nothing happens if the game is already won or lost.
+/// </summary>
+void Request_Options_Menu(void)
+{
+	if (PlayerPtr->IsToWin || PlayerPtr->IsToLose || PlayerPtr->IsToDie) {
+		return;
+	}
+	OptionsMenuRequested = true;
 }
 
 
@@ -105,13 +110,6 @@ int Network_Quality_Text_ID(NetTiming::ConnectionQuality quality)
 }
 
 
-/// <summary>
-/// Displays the abort mission dialog and waits for an answer.
-/// This routine is used by the special dialog handler when the player asks to abandon or
-/// surrender the mission. It does not return until the player has settled on one of the
-/// choices offered.
-/// </summary>
-/// <returns>What the player chose.</returns>
 UIAbortChoice Abort_Dialog(void)
 {
 	return(UI_Abort_Dialog());

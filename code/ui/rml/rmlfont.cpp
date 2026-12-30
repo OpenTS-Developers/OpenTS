@@ -83,8 +83,10 @@ class UISheetFaceClass
 			Rml::Vector2f sheet((float)Index.Width, (float)Index.Height);
 			Rml::Vector2f cell(Sheet.Cell_Width() * Scale, Sheet.Cell_Height() * Scale);
 
+			// The color is already in the texture, so only the opacity is left.
 			Rml::ColourbPremultiplied opacity(color.alpha, color.alpha, color.alpha, color.alpha);
 
+			// The first column of a cell is usually empty, so leave it out.
 			float pen = position.x - Scale;
 			float top = position.y - (Sheet.GlyphHeight + Sheet.TopMargin) * Scale;
 			float width = 0.0f;
@@ -163,6 +165,7 @@ class UISheetFaceClass
 		float Scale;
 		int Magnification;
 		Rml::FontMetrics Measurements;
+		// One texture for each text color.
 		std::unordered_map<std::uint32_t, Rml::CallbackTexture> Atlases;
 };
 
@@ -264,6 +267,7 @@ class UIRasterFaceClass
 				return(at);
 			}
 
+			// Try the most similar character of Windows-1252, such as a letter without its accent.
 			int byte = UTF8::Windows_1252_Glyph(code);
 			if (byte >= 0) {
 				char32_t fitted = UTF8::Windows_Code(1252, (unsigned char)byte);
@@ -465,6 +469,7 @@ class UIFntFaceClass
 			return(Atlases.emplace(palette, std::move(texture)).first->second);
 		}
 
+		// This is an FntFamily. The font and the cells belong to it.
 		void const * Family;
 		UIFntFont const & Font;
 		std::vector<UIFntCell> const & Cells;
@@ -478,7 +483,7 @@ class UIFntFaceClass
 };
 
 
-// Colors one range of a Westwood font's pixel values; only a .FNT face draws it.
+// Sets colors in the palette of an .FNT font. Other fonts ignore it.
 class UIFntRoleEffectClass : public Rml::FontEffect
 {
 	public:
@@ -498,6 +503,7 @@ class UIFntRoleInstancerClass : public Rml::FontEffectInstancer
 			IndexId(Rml::PropertyId::Invalid),
 			ColorId(Rml::PropertyId::Invalid)
 		{
+			// ww-role takes the number of the color from the style sheet.
 			if (first == 0) {
 				IndexId = RegisterProperty("index", "2").AddParser("number").GetId();
 			}
@@ -530,12 +536,6 @@ class UIFntRoleInstancerClass : public Rml::FontEffectInstancer
 };
 
 
-/// <summary>
-/// Registers the font effects that color a .FNT face's pixel values: ww-shadow(color) for value
-/// 2, ww-outline(color) for value 3, ww-gradient(color) for values 4 to 15, and
-/// ww-role(index color) for any one value from 2 to 15. A later effect overrides an earlier one
-/// for the values both name, and every other face draws its text without them.
-/// </summary>
 void UI_Register_Fnt_Effects(void)
 {
 	static UIFntRoleInstancerClass role(0, 0);
@@ -559,6 +559,9 @@ UIFontEngineClass::UIFontEngineClass(void) :
 UIFontEngineClass::~UIFontEngineClass(void) = default;
 
 
+/// <summary>
+/// If this replaces a family, call Rml::ReleaseFontResources. Until then, text keeps the old font.
+/// </summary>
 bool UIFontEngineClass::Load_Sheets(Rml::String const & family, UIImageIndexed const & index, UIImageIndexed const & alpha)
 {
 	UISheetFontMetrics metrics;
@@ -590,6 +593,7 @@ bool UIFontEngineClass::Load_Strikes(Rml::String const & family, std::vector<UIR
 	raster->Name = Rml::StringUtilities::ToLower(family);
 
 	for (UIRasterStrike const & strike : strikes) {
+		// Leave out sizes without Latin letters.
 		if (strike.Height > 0 && strike.Advance(U'M') > 0) {
 			raster->Strikes.push_back(strike);
 		}
@@ -612,13 +616,9 @@ bool UIFontEngineClass::Load_Strikes(Rml::String const & family, std::vector<UIR
 
 
 /// <summary>
-/// Adds or replaces a family drawn from a Westwood .FNT font. A font-size equal to the font's
-/// height in dp draws one font pixel per dp.
+/// If this replaces a family, call Rml::ReleaseFontResources before the next update. RmlUi still has
+/// handles of the old font, which are invalid now.
 /// </summary>
-/// <param name="spacing">The horizontal spacing override the game gives this font.</param>
-/// <param name="outlined">Was the font loaded as outlined, which narrows its spacing?</param>
-/// <param name="gradient">Does the game print shade values 4 to 15 in the text color?</param>
-/// <returns>bool; Was the family added? A font whose glyphs do not fit one atlas is refused.</returns>
 bool UIFontEngineClass::Load_Fnt(Rml::String const & family, UIFntFont const & font, int spacing, bool outlined, bool gradient)
 {
 	std::unique_ptr<FntFamily> fnt = std::make_unique<FntFamily>();
@@ -626,6 +626,7 @@ bool UIFontEngineClass::Load_Fnt(Rml::String const & family, UIFntFont const & f
 	fnt->Font = font;
 	fnt->Gradient = gradient;
 	fnt->Advance = UI_Fnt_Spacing(font.MaxWidth, spacing, outlined);
+	// WWFontClass::Print uses the width here too, not the height.
 	fnt->LineHeight = font.Height + std::max(UI_Fnt_Spacing(font.Height, 0, outlined) + font.MaxWidth / 16, 0);
 	if (!UI_Fnt_Layout(fnt->Font, UI_RASTER_ATLAS_LIMIT, fnt->Cells, fnt->AtlasWidth, fnt->AtlasHeight)) {
 		return(false);
@@ -651,8 +652,7 @@ bool UIFontEngineClass::Has_Family(Rml::String const & family) const
 
 
 /// <summary>
-/// Refuses every later font file load into a family, so a style sheet cannot replace or add
-/// to one of the game's own families. Loads from memory are not affected.
+/// After this, no font file can be loaded for the family, neither by us nor with @font-face.
 /// </summary>
 void UIFontEngineClass::Reserve_Family(Rml::String const & family)
 {
@@ -775,11 +775,6 @@ void UIFontEngineClass::Shutdown(void)
 }
 
 
-/// <summary>
-/// Loads a TrueType or OpenType file through RmlUi's file interface, as RmlUi's own loader
-/// does, but keeps the file's bytes until shutdown. A request already made with the same
-/// file, family, style, weight and options returns its first result without reading again.
-/// </summary>
 bool UIFontEngineClass::Load_File_Face(Rml::String const & filename, int faceindex, Rml::String const & family, Rml::Style::FontStyle style, Rml::Style::FontWeight weight, bool fallbackface)
 {
 	if (Fallback == nullptr) {
@@ -809,7 +804,8 @@ bool UIFontEngineClass::Load_File_Face(Rml::String const & filename, int faceind
 	bytes.resize(files->Read(bytes.data(), bytes.size(), handle));
 	files->Close(handle);
 
-	// A file several families name is kept once.
+	// If RmlUi loads a file itself and already has that font, it frees the file although FreeType
+	// still uses it. So we load the file and keep it.
 	std::vector<Rml::byte> const * kept = nullptr;
 	for (std::unique_ptr<std::vector<Rml::byte>> const & file : FontFiles) {
 		if (*file == bytes) {
@@ -906,12 +902,6 @@ Rml::FontFaceHandle UIFontEngineClass::GetFontFaceHandle(Rml::String const & fam
 }
 
 
-/// <summary>
-/// Prepares the effects a game face can draw. A shadow, which moves the glyphs and recolors
-/// them, is drawn on every face; an effect that builds glyphs of its own, such as an outline,
-/// glow or blur, is drawn only by a TrueType face and leaves a game face's text plain. The
-/// ww- effects recolor a .FNT face's pixel values and leave every other face unchanged.
-/// </summary>
 Rml::FontEffectsHandle UIFontEngineClass::PrepareFontEffects(Rml::FontFaceHandle handle, Rml::FontEffectList const & effects)
 {
 	if (Find_Face(handle) == nullptr && Find_Raster_Face(handle) == nullptr && Find_Fnt_Face(handle) == nullptr) {
@@ -932,6 +922,8 @@ Rml::FontEffectsHandle UIFontEngineClass::PrepareFontEffects(Rml::FontFaceHandle
 			continue;
 		}
 
+		// We can draw a shadow, because it only needs an offset. A dummy glyph is enough to get it.
+		// Effects with glyphs of their own, such as an outline, are left out.
 		Rml::FontGlyph glyph;
 		Rml::Vector2i origin(0, 0);
 		Rml::Vector2i dimensions(1, 1);
@@ -1013,7 +1005,7 @@ int UIFontEngineClass::GenerateString(Rml::RenderManager & manager, Rml::FontFac
 		return((face != nullptr) ? face->Generate(manager, string, at, tint, meshes, layer) : strike->Generate(manager, string, at, tint, meshes, layer));
 	};
 
-	// Each layer keeps its own mesh, so every line of a text adds to the same layers in the same order.
+	// RmlUi passes the same meshes for every line of a text, so each layer adds to its mesh.
 	std::size_t layer = 0;
 	if (set != nullptr) {
 		for (Shadow const & shadow : set->Back) {
@@ -1030,11 +1022,6 @@ int UIFontEngineClass::GenerateString(Rml::RenderManager & manager, Rml::FontFac
 }
 
 
-/// <summary>
-/// Draws a string in a .FNT face. Each pixel value takes its color from the text color, the
-/// family's defaults and the ww- effects, and each moved shadow draws every visible pixel in
-/// the shadow's color.
-/// </summary>
 int UIFontEngineClass::Generate_Fnt(UIFntFaceClass & face, Rml::RenderManager & manager, EffectSet const * set, Rml::StringView string, Rml::Vector2f position, Rml::ColourbPremultiplied color, float opacity, Rml::TexturedMeshList & meshes)
 {
 	FntFamily const * family = static_cast<FntFamily const *>(face.Owner());
@@ -1042,6 +1029,8 @@ int UIFontEngineClass::Generate_Fnt(UIFntFaceClass & face, Rml::RenderManager & 
 	std::uint8_t const fade = (std::uint8_t)(visible * 255.0f + 0.5f);
 	Rml::ColourbPremultiplied const tint(fade, fade, fade, fade);
 
+	// The color already contains the opacity. Take it out again, or every step of a fade would need a
+	// texture of its own.
 	int const alpha = color.alpha;
 	std::uint8_t const red = (std::uint8_t)(alpha > 0 ? std::min(255, color.red * 255 / alpha) : 0);
 	std::uint8_t const green = (std::uint8_t)(alpha > 0 ? std::min(255, color.green * 255 / alpha) : 0);
@@ -1059,6 +1048,7 @@ int UIFontEngineClass::Generate_Fnt(UIFntFaceClass & face, Rml::RenderManager & 
 		}
 	}
 
+	// A shadow has the same color everywhere.
 	auto silhouette = [&](Rml::Colourb shade) {
 		UIFntPalette moved;
 		moved.fill(0);

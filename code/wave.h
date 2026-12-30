@@ -63,122 +63,65 @@ class WaveClass : public ObjectClass
 		void Init_Offset_Tables(void);
 
 	private:
-		/*
-		 * This is the object that the wave was fired at. A sonic wave stays tethered to it,
-		 * and stops growing and fades once the firer stops aiming at it or it strays too far.
-		 */
 		TechnoClass * Target;
 
-		/*
-		 * This specifies what kind of wave this is. It selects the drawing and logic
-		 * handlers as well as the size template that the wave's geometry is built from.
-		 */
 		WaveType Type;
 
-		/*
-		 * This is the coordinate of the near end of the wave, at the muzzle of the object
-		 * that fired it. The wave is placed upon the map here and takes its drawing depth
-		 * from this height.
-		 */
 		Coord StartCoord;
 
-		/*
-		 * This is the coordinate of the far end of the wave. A laser overshoots its target
-		 * a little so that the beam appears to pass through it.
-		 */
 		Coord EndCoord;
 
-		Point2D WaveStartMiddle; 	/// initial wave pixel start
-		Point2D WaveEndMiddle; 		/// initial wave pixel end
-		Point2D WaveEndLeft; 		/// initial wave pixel end left
-		Point2D WaveEndRight; 		/// initial wave pixel end right
-		Point2D WaveStartLeft; 		/// initial wave pixel start left
-		Point2D WaveStartRight; 	/// initial wave pixel start right
+		// Pixels on the screen, for the whole wave.
+		Point2D WaveStartMiddle;
+		Point2D WaveEndMiddle;
+		Point2D WaveEndLeft;
+		Point2D WaveEndRight;
+		Point2D WaveStartLeft;
+		Point2D WaveStartRight;
 
-		/*
-		 * These are the four corners of the wave, spread out from the line of fire by the
-		 * width of its wave type and rotated to lie along it. They are converted into the
-		 * screen points that the wave is rasterized from.
-		 */
 		Coord WaveEndLeftCoord;
 		Coord WaveEndRightCoord;
 		Coord WaveStartLeftCoord;
 		Coord WaveStartRightCoord;
 
-		/*
-		 * If this wave is still tethered to the object that fired it, then this flag will
-		 * be true. Once the link is broken the wave stops growing, its trailing edge is
-		 * drawn in after the leading one, and the wave expires.
-		 */
+		// False when the wave has started to disappear.
 		bool IsWaveActive;
 
-		/*
-		 * This is the number of game frames the sonic wave has left to live, counting down
-		 * from 100. It doubles as the phase of the ripple, so the distortion appears to
-		 * travel along the wave as the wave ages.
-		 */
+		// Frames left for a sonic wave.
 		int WaveEC;
 
-		double WaveProgress; /// sonic starting percent
-		double FadeProgress; /// sonic ending percent
+		double WaveProgress;	// 0 to 1. How far the wave has come.
+		double FadeProgress;	// 0 to 1. How much of it has disappeared again, from the start.
 
-		PolygonShapeStruct WaveShape; /// the shape (geometry) of the wave
+		PolygonShapeStruct WaveShape;
 
-		Point2D ActiveWaveStartMiddle; 	/// active wave pixel start
-		Point2D ActiveWaveEndMiddle; 	/// active wave pixel end
-		Point2D ActiveWaveEndLeft; 		/// active wave pixel end left
-		Point2D ActiveWaveEndRight; 	/// active wave pixel end right
-		Point2D ActiveWaveStartLeft; 	/// active wave pixel start left
-		Point2D ActiveWaveStartRight; 	/// active wave pixel start right
+		// The part that is drawn now. These are the Vertices of WaveShape, so the names don't
+		// match: the order is that of the enum in PolygonShapeStruct.
+		Point2D ActiveWaveStartMiddle;
+		Point2D ActiveWaveEndMiddle;
+		Point2D ActiveWaveEndLeft;
+		Point2D ActiveWaveEndRight;
+		Point2D ActiveWaveStartLeft;
+		Point2D ActiveWaveStartRight;
 
-		/*
-		 * This is the wave's polygon rasterized into one span per scanline, rebuilt from
-		 * WaveShape every time the wave is drawn and thrown away again afterwards. The
-		 * distortion is applied by sweeping along each of those spans in turn.
-		 */
 		mutable PolygonRasterStruct DrawData;
 
-		/*
-		 * These are the offsets, in pixels, that step one pixel along in each of the eight
-		 * facings upon the surface being drawn to. They depend upon the stride of that
-		 * surface, so they are rebuilt before the wave is drawn.
-		 */
 		int DirectionStrides[FACING_COUNT];
 
-		/*
-		 * This is the direction the wave appears to travel in upon the screen. It decides
-		 * which way the rows are swept as the wave is drawn and which way the distortion
-		 * lifts the pixels it samples.
-		 */
+		// On the screen.
 		FacingType Direction;
 
-		/*
-		 * This is the brightness of the laser wave, which fades a little every frame until
-		 * the beam is too faint to be worth drawing. It is the amount by which the red of
-		 * each pixel lying under the beam is raised.
-		 */
+		// Brightness of a laser. It starts at 160 and drops by 6 per frame.
 		int LaserEC;
 
-		/*
-		 * This is the object that fired the wave. Its weapon supplies the damage and the
-		 * warhead the wave inflicts, and it is never harmed by its own wave.
-		 */
 		TechnoClass * Source;
 
-		/// Unused
+		// Unused.
 		FacingClass Facing;
 
-		/*
-		 * This is the list of cells that the wave currently lies over. It is rebuilt every
-		 * frame as the wave grows and fades, and each cell in it takes the wave's damage.
-		 */
 		DynamicVectorClass<CellClass *> AffectedCells;
 
-		/*
-		 * This is the pixel offset that the sonic distortion lifts its replacement pixel
-		 * from, indexed by the amplitude of the ripple at that point (0 - 12). It runs
-		 * from zero to three pixels along the wave's direction of travel.
-		 */
+		// Offset in pixels of the buffer, by amplitude.
 		int WaveIntensityTable[13];
 };
 

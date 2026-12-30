@@ -97,7 +97,11 @@ def release_notes(version, tag=None):
 
 def command_release_notes(arguments):
     try:
-        sys.stdout.write(release_notes(arguments.version, arguments.tag))
+        notes = release_notes(arguments.version, arguments.tag)
+        # Windows uses its own code page for redirected output, which lacks some characters.
+        if hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(encoding="utf-8")
+        sys.stdout.write(notes)
     except (OSError, ValueError) as error:
         print(f"ACTION REQUIRED\n  - {error}", file=sys.stderr)
         return 1
@@ -245,7 +249,7 @@ def validate_scaffold_arguments(parser, arguments):
 
     if entity_type == "using":
         if arguments.category not in contributor_catalogs.USING_CATEGORIES:
-            parser.error("scaffold using requires a Using OpenTS --category")
+            parser.error("scaffold using requires a Setup & porting --category")
     elif arguments.category:
         parser.error("--category is valid only for scaffold using or scaffold change")
 

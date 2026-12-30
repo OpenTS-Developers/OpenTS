@@ -60,11 +60,6 @@ AbstractTypeClass::AbstractTypeClass(char const * ininame) :
 }
 
 
-/// <summary>
-/// Removes this object type from the master type list.
-/// Every abstract type adds itself to the AbstractTypes list when it is created, so it
-/// must take itself back off again here or the list would be left holding a dead pointer.
-/// </summary>
 AbstractTypeClass::~AbstractTypeClass(void)
 {
 	AbstractTypes.Delete(this);
@@ -99,11 +94,6 @@ bool AbstractTypeClass::Read_INI(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Writes this object type's data out to the INI database.
-/// This routine is the counterpart to Read_INI. The type's own section is cleared before
-/// anything is written, so no stale entries survive from an earlier save.
-/// </summary>
 bool AbstractTypeClass::Write_INI(CCINIClass &ini) const
 {
 	ini.Clear(IniName);
@@ -112,11 +102,6 @@ bool AbstractTypeClass::Write_INI(CCINIClass &ini) const
 }
 
 
-/// <summary>
-/// Adds this object type's identity to a CRC calculation.
-/// This routine is called while the game checksum is being built so that both the INI
-/// name and the displayed name of the type contribute to the result.
-/// </summary>
 void AbstractTypeClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -124,10 +109,6 @@ void AbstractTypeClass::Compute_CRC(CRCEngine & crc) const
 }
 
 
-/// <summary>
-/// Lists the members every object type carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void AbstractTypeClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);

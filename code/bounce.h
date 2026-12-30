@@ -45,7 +45,6 @@ class BounceClass
 		double Get_Remaining_Motion(void) const;
 		BounceResultType AI(void);
 
-		// Carries the physics state to or from a save game.
 		template<typename S>
 		void Serialize(S & stream)
 		{
@@ -59,43 +58,20 @@ class BounceClass
 		}
 
 	public:
-		/*
-		 * This is the fraction of its speed that the object keeps when it strikes a surface.
-		 */
+		// The share of the speed that is left after an impact.
 		double Elasticity;
 
-		/*
-		 * This is the amount subtracted from the vertical velocity every game frame.
-		 */
+		// In leptons per frame, each frame.
 		double Gravity;
 
-		/*
-		 * This is the fastest the object is allowed to travel. If zero, then the speed of
-		 * the object is not limited.
-		 */
 		double MaxVelocity;
 
-		/*
-		 * This is the current position of the object, expressed in leptons.
-		 */
 		Vector3 MyCoord;
 
-		/*
-		 * This is the distance the object travels each game frame. An impact reflects it off
-		 * the slope of the cell landed on and scales it by the Elasticity.
-		 */
 		Vector3 Velocity;
 
-		/*
-		 * This is the orientation the object has tumbled to. The draw code turns it into a
-		 * transformation matrix so that debris is rendered at whatever angle it has reached.
-		 */
 		Quaternion Rotation;
 
-		/*
-		 * This is the tumble applied to the Rotation every game frame. The spin axis is picked
-		 * at random when the object is launched, so two pieces thrown alike still spin
-		 * differently.
-		 */
+		// The rotation per frame.
 		Quaternion AngularVelocity;
 };
