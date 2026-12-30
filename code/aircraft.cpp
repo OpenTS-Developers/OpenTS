@@ -75,6 +75,8 @@
 #include "waypoint.h"
 #include "weapon.h"
 
+#include "waypoint.hh"
+
 #include <algorithm>
 
 

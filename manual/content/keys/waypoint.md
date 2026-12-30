@@ -8,7 +8,7 @@ when_omitted:
   value: none
 ---
 
-The letters are `A` to `Z` for the waypoints 0 to 25, then `AA`, `AB` and so on. A number has no effect. Don't use anything after `CW`, because there are no more waypoints, and the units could appear anywhere.
+The letters are `A` to `Z` for the waypoints 0 to 25, then `AA`, `AB` and so on, up to [`AVLG`](/formats/scenario-triggers/#waypoints). A number has no effect.
 
 Reinforcements normally come from the edge of the map that is nearest to the waypoint. They don't go to the waypoint itself. For that, their script needs [Move to waypoint](/mapping/missions/tmission-move/). If the team isn't a reinforcement, the main effect is that it prefers to [recruit](/systems/ai-team-production/#recruiting) units that are near the waypoint.
 

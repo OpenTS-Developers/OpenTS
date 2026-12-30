@@ -10,6 +10,7 @@
 #include "always.h"
 
 #include "waypoint.h"
+#include "waypoint.hh"
 
 #include "crc.h"
 #include "savestream.h"
@@ -24,47 +25,57 @@ DynamicVectorClass<WaypointPathClass *> WaypointPaths;
 /// <summary>
 /// The result is overwritten by the next call.
 /// </summary>
-const char *Waypoint_To_Name(WAYPOINT wp)
+const char * Waypoint_To_Name(WAYPOINT wp)
 {
-	static char _string[4];
+	enum {
+		CHAR_COUNT = 26
+	};
 
-	if (wp == -1) {
-		_string[0] = '\0';
-		return(_string);
+	static char buffer[8] {'\0'};
+
+	if (wp < 0) {
+		buffer[0] = '\0';
+		return(buffer);
 	}
 
-	const int num_chars = ('Z' - 'A') + 1;
+	// No letter stands for zero, so the digits go from 1 (A) to 26 (Z), and AA comes after Z.
+	++wp;
+	int pos = 7;
 
-	if (wp < num_chars) {
-
-		snprintf(_string, sizeof(_string), "%c", wp + 'A');
-		return(_string);
+	while (wp > 0) {
+		--pos;
+		char m = wp % CHAR_COUNT;
+		if (m == 0) m = CHAR_COUNT;
+		buffer[pos] = m + '@'; // '@' = 'A' - 1
+		wp = (wp - m) / CHAR_COUNT;
 	}
 
-	snprintf(_string, sizeof(_string), "%c%c", (wp / num_chars) + ('A' - 1), (wp % num_chars) + 'A');
-	return(_string);
+	return(buffer + pos);
 }
 
 
 /// <summary>
-/// Returns -1 if the text doesn't start with a letter.
+/// Returns -1 if the text is empty, contains anything but letters, or is above the last waypoint.
 /// </summary>
-WAYPOINT Waypoint_From_Name(const char *string)
+WAYPOINT Waypoint_From_Name(const char * string)
 {
-	WAYPOINT wp = -1;
+	enum {
+		CHAR_COUNT = 26
+	};
 
-	const int num_chars = ('Z' - 'A') + 1;
+	int n = 0;
+	int len = strlen(string);
 
-	if (isalpha((unsigned char)string[0])) {
+	for (int i = len - 1, j = 1; i >= 0; i--, j *= CHAR_COUNT) {
+		int c = toupper((unsigned char)string[i]);
+		if (c < 'A' || c > 'Z') return(-1);
 
-		wp = toupper((unsigned char)string[0]) - 'A';
-
-		if (isalpha((unsigned char)string[1])) {
-			wp = toupper((unsigned char)string[1]) + (wp * num_chars) - ('A' - num_chars);
-		}
+		n += (c - '@') * j; // '@' = 'A' - 1
+		// n is one more than the number of the waypoint.
+		if (n > WAYPT_COUNT) return(-1);
 	}
 
-	return(wp);
+	return(n - 1);
 }
 
 
