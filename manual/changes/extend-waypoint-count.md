@@ -34,8 +34,6 @@ The highest [waypoint](/systems/mission-settings/#waypoints) was `100`, or `CW` 
 
 Only the first two letters of a waypoint had a meaning, so `AAA` was the same as `AA`. Now it is waypoint `702`. Anything with a character that isn't a letter, such as `A1`, is no longer a waypoint. Before, it was the same as `A`.
 
-If the map doesn't have the waypoint from [`AltHomeCell`](/keys/althomecell/), the view now starts in the middle of the map. Before, it normally started near the edge.
-
 [Play Sound Effect (Random)...](/mapping/actions/taction-play-sound-random/) now chooses from all waypoints on the map. Before, it only chose from the first 100.
 
 ZivDero and CCHyper wrote the original version for Vinifera.
