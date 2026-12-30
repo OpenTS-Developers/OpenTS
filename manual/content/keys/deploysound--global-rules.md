@@ -9,4 +9,4 @@ when_omitted:
   value: none
 ---
 
-It plays once, regardless of how many units are selected. Clicking a vehicle to deploy it doesn't play this sound.
+It plays once, regardless of how many units are selected. Clicking a vehicle to deploy it doesn't play this sound, and neither do transports that unload with the hotkey.

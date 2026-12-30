@@ -3011,7 +3011,11 @@ class DeployCommandClass : public CommandClass
 						TechnoClass * tech = dynamic_cast<TechnoClass *>(obj);
 						if (tech == NULL || (tech->Can_Attack_Now() && tech->Can_Deploy_Now())) {
 							OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::DEPLOY, TargetClass(obj)));
-							done = true;
+
+							// Transports with something on board unload instead of deploying.
+							if (tech == NULL || !tech->Cargo.Is_Something_Attached()) {
+								done = true;
+							}
 							AllowVoice = false;
 						}
 					}
