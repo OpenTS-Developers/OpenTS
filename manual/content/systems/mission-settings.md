@@ -192,10 +192,8 @@ Each country in a mission is a house with its own money, units and buildings. It
 
 ```ini title="map file"
 [Houses]
-0=GDI                   ; all countries of the rules first, in their order
+0=GDI                   ; a country with a house in this mission
 1=Nod
-2=Neutral
-3=Special
 
 [SOMEHOUSE]             ; house, such as GDI
 PlayerControl=no        ; boolean, yes: the player commands it
@@ -206,9 +204,7 @@ Color=                  ; ColorScheme, default is the color of the country
 Edge=North              ; North, East, South or West, for reinforcements
 ```
 
-:::danger
-Start `[Houses]` with all countries of the rules in their original order, even those that you don't need. The game only counts the lines: with three lines, the first three countries of the rules get a house, whatever the lines say. If the `Player` has no house, the game crashes.
-:::
+Only list the countries that the mission needs. Their order doesn't matter. `Neutral`, `Special` and the country from `Player` always get a house, even if they aren't in the list. Without a `[Houses]` list, every country of the rules gets one. Units, buildings and triggers of a country without a house are left out.
 
 Set `PlayerControl=yes` for the house from `Player` too, or it has the [difficulty level](/systems/difficulty/) of the AI.
 
@@ -220,15 +216,13 @@ The AI only builds in a mission if its house has a [base plan](/systems/ai-base-
 
 ### Additional houses
 
-A mission can have more houses than the rules have countries, such as a second Nod base with its own money and allies. Add a new country at the end of the list:
+A mission can have more houses than the rules have countries, such as a second Nod base with its own money and allies. Add a new country to the list:
 
 ```ini title="map file"
 [Houses]
 0=GDI
 1=Nod
-2=Neutral
-3=Special
-4=NOD2                  ; new house
+2=NOD2                  ; new house
 
 [NOD2]
 Side=Nod

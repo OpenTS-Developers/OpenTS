@@ -101,6 +101,8 @@
 
 #include <algorithm>
 #include <cassert>
+#include <set>
+#include <string>
 #include <unordered_set>
 #include <vector>
 
@@ -5404,18 +5406,44 @@ void HouseClass::Read_All(CCINIClass const & ini)
 	HouseClass 	* p;				// Pointer to current player data.
 	HousesType index;
 
-	int count = ini.Entry_Count("Houses");
-
-	for (index = HOUSE_FIRST; index < count; index++) {
+	std::set<HousesType> listed;
+	for (int entry = 0; entry < ini.Entry_Count("Houses"); entry++) {
 		// This creates the country if it doesn't exist yet.
-		ini.Get_HousesType("Houses", ini.Get_Entry("Houses", index), HOUSE_NONE);
-		if (index < HouseTypes.Count()) {
-			if (Houses.Count() >= HOUSE_MAX) {
-				DebugString("[Houses] %s skipped: only %d houses fit.\n", HouseTypes[index]->Name(), HOUSE_MAX);
-				continue;
-			}
-			new HouseClass(HouseTypes[index]);
+		HousesType const country = ini.Get_HousesType("Houses", ini.Get_Entry("Houses", entry), HOUSE_NONE);
+		// Names such as Spawn1 have a number, but aren't countries.
+		if (country >= HOUSE_FIRST && country < HouseTypes.Count()) {
+			listed.insert(country);
 		}
+	}
+
+	if (listed.empty()) {
+		DebugString("No [Houses]: creating a house for every country.\n");
+		for (index = HOUSE_FIRST; index < HouseTypes.Count(); index++) {
+			listed.insert(index);
+		}
+	}
+
+	std::string const name = ini.Get_String("Basic", "Player");
+	HousesType const player = name.empty() ? HOUSE_NONE : HouseTypeClass::From_Name(name.c_str());
+	if (player != HOUSE_NONE && listed.insert(player).second) {
+		DebugString("Player house %s isn't in [Houses]; creating it anyway.\n", HouseTypes[player]->Name());
+	}
+
+	// Neutral and Special need to exist.
+	for (char const * needed : {"Neutral", "Special"}) {
+		HousesType const country = HouseTypeClass::From_Name(needed);
+		if (country != HOUSE_NONE) {
+			listed.insert(country);
+		}
+	}
+
+	// Create the houses in the order of the house types.
+	for (HousesType const country : listed) {
+		if (Houses.Count() >= HOUSE_MAX) {
+			DebugString("Failed to create house %s: a map can have at most %d houses.\n", HouseTypes[country]->Name(), HOUSE_MAX);
+			continue;
+		}
+		new HouseClass(HouseTypes[country]);
 	}
 
 	for (index = HOUSE_FIRST; index < Houses.Count(); index++) {

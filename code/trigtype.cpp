@@ -41,6 +41,7 @@
 #include "houstype.h"
 #include "incdec.h"
 #include "savestream.h"
+#include "session.h"
 #include "sun.h"
 #include "swizzle.h"
 #include "taction.h"
@@ -430,7 +431,12 @@ bool TriggerTypeClass::Read_INI(CCINIClass const & ini)
 	if (!line.empty()) {
 		char * token = strtok(line.data(), ",");
 		// If the house doesn't exist, Read_All deletes the trigger.
-		House = stricmp(token, "<none>") == 0 ? House_From_HousesType(HOUSE_FIRST) : House_From_Name(token);
+		if (stricmp(token, "<none>") == 0) {
+			// In a mission, the first house type may not have a house, so use the first house instead.
+			House = Session.Type == GAME_NORMAL ? Houses[0] : House_From_HousesType(HOUSE_FIRST);
+		} else {
+			House = House_From_Name(token);
+		}
 		if (House == NULL) return(false);
 		token = strtok(NULL, ",");
 		LinkedTo = NULL;

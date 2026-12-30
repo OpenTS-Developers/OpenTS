@@ -73,7 +73,7 @@ All rules files and maps can have these lists, except `[Theaters]`. The types of
 - A type that is already in the list doesn't move if a later file lists it again.
 - A later file can't take a type out of the list. Set [`TechLevel=-1`](/keys/techlevel/#scope-aircrafttype) for a unit that nobody should be able to build.
 - Countries that are only in `firestrm.ini` or a map [can't be chosen](/formats/multiplayer-rules/#what-they-cannot-do) before a game.
-- In a mission, `[Houses]` has to start with all countries of the rules in their original order, even if you add one. Otherwise the mission gets the wrong countries and can crash.
+- In a mission, `[Houses]` is also the list of the [houses that exist there](/systems/mission-settings/#mission-houses).
 
 ## Unknown names
 

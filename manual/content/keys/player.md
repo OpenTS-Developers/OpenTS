@@ -5,11 +5,9 @@ section: mission-settings#basic-settings
 see_also: [SpeechSide, NextScenario, Theater]
 when_omitted:
   kind: computed
-  note: "The first country in the rules."
+  note: "The first country of the rules that has a house in the mission."
 ---
 
 Enter the ID of the country, such as `GDI`, or its [`Name`](/keys/name/).
 
-:::danger
-The country has to be one of those in [`[Houses]`](/systems/mission-settings/#mission-houses) of the map, or the game crashes when the mission starts.
-:::
+The country gets a house even if it isn't in [`[Houses]`](/systems/mission-settings/#mission-houses) of the map. If neither the rules nor the map list the country, the game uses the default.

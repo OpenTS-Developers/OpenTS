@@ -54,7 +54,7 @@ bool TActionClass::TAction_HEAL_ALL(HouseClass * house, ObjectClass *,
 
 Maps and saved games contain the number of an action. Never change, remove or reuse one. The numbers up to 105 (`TACTION_TALK_BUBBLE`) are from the original game with Firestorm, and the ones from 106 on are from OpenTS. `tests/actionids` doesn't compile if one of the numbers from 105 on has changed.
 
-A map with an unknown number still loads, but the action does nothing. This also happens in an older version of OpenTS that doesn't know the action yet.
+A map with an unknown number still loads, but the action does nothing.
 
 ## Fields
 

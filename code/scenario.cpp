@@ -3662,11 +3662,12 @@ bool ScenarioClass::Read_INI(CCINIClass const & ini)
 	*/
 	if (Session.Type == GAME_NORMAL) {
 		HousesType house = ini.Get_HousesType(BASIC, "Player", HOUSE_NONE);
-		if (house == HOUSE_NONE) {
-			house = HOUSE_FIRST;
+		PlayerPtr = house != HOUSE_NONE ? House_From_HousesType(house) : NULL;
+		if (PlayerPtr == NULL) {
+			PlayerPtr = Houses[0];
+			DebugString("Player house not set or doesn't exist; using %s.\n", PlayerPtr->Class->Name());
 		}
-		PlayerHouse = house;
-		PlayerPtr = House_From_HousesType(house);
+		PlayerHouse = PlayerPtr->Class->House;
 
 	} else {
 		Assign_Houses();

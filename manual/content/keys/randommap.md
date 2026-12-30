@@ -18,4 +18,4 @@ The sections `[Spawn1]` to `[Spawn8]` are ignored. The rest of the file works as
 
 If the map should be the same in every match, use a [map seed file](/formats/map-seed/) instead. There you don't need `RandomMap=yes`.
 
-This setting is for skirmish and multiplayer. In a mission, the player always gets the first country in `[Houses]` of `rules.ini`, with tech level `0`, and the map file needs its own `[Houses]`.
+This setting is for skirmish and multiplayer. In a mission, the player always gets the first country in `[Houses]` of `rules.ini`, with tech level `0`.

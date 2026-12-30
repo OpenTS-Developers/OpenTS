@@ -77,8 +77,6 @@ Multiplayer maps are drawn with Firestorm. To turn it off, use `Seats=Listed` an
 
 The game draws a map as a mission if [`Player`](/keys/player/) in its `[Basic]` section is a house from its `[Houses]` list, but not `Neutral` or `Special`. The picture then shows the units and buildings of all houses, `Seats` has no effect, and the difficulty is normal. `Shroud=Player` shows what the house from `Player` has explored.
 
-For a mission, keep the order of the countries in `[Houses]`. If the countries are in a different order or the list is shorter than in the rules, the game can crash.
-
 If a multiplayer map also has a `Player` like this, set `MultiplayerOnly=yes` in its `[Basic]` section. Then it isn't drawn as a mission.
 
 ## Players
