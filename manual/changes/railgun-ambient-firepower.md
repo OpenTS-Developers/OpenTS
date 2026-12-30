@@ -1,5 +1,5 @@
 ---
-title: Firepower bonuses raise railgun beam damage
+title: Firepower bonuses now also apply to railgun beams
 category: fix
 release: 0.2.0
 targets:
@@ -9,6 +9,6 @@ targets:
 credit: [ZivDero, Rampastring]
 ---
 
-A railgun beam used to deal a positive `AmbientDamage=` to every victim without any firepower bonus. A firepower crate, the firing house's country `Firepower`, its difficulty `FirePower` and the veteran firepower bonus now raise that damage, as they raise the shot's own damage.
+If a railgun beam does positive damage ([`AmbientDamage`](/keys/ambientdamage/)), it now gets the same firepower bonuses as the shot itself: from crates, rank, the [`Firepower`](/keys/firepower-housetype/) of the country and the [`FirePower`](/keys/firepower-difficulty-settings/) of the difficulty level. Before, none of them changed it.
 
-Rampastring is credited for the Vinifera fix this follows.
+Rampastring is credited for the Vinifera fix that this follows.

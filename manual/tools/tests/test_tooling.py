@@ -16,7 +16,7 @@ sys.path.insert(0, str(TOOLS))
 import contributor
 import extract
 import ini_inventory
-from io_utils import atomic_write_text
+from io_utils import atomic_write_text, load_yaml
 import schema_validation
 import scripting
 
@@ -99,12 +99,12 @@ class SchemaContractTests(unittest.TestCase):
         self.assertTrue(any("source" in error for error in failures))
 
         data = Path(TOOLS).parent / "data"
-        keys = yaml.safe_load((data / "ini-keys.yaml").read_text(encoding="utf-8"))
+        keys = load_yaml((data / "ini-keys.yaml").read_text(encoding="utf-8"))
         for name, entry in keys.items():
             for index, tracked in enumerate(entry["scopes"]):
                 with self.subTest(key=name, scope=index):
                     self.assertNotIn(":", tracked["_provenance"]["source"])
-        commands = yaml.safe_load(
+        commands = load_yaml(
             (data / "commands.yaml").read_text(encoding="utf-8"))
         for group in commands.values():
             for record in group:

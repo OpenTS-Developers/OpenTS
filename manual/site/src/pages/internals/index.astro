@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+import { UI } from '../../i18n/en.mjs';
 import { withBase } from '../../lib/paths';
 import { INTERNAL_CATEGORIES } from '../../lib/taxonomy';
 
@@ -11,17 +12,17 @@ const populated = INTERNAL_CATEGORIES
 	.filter((category) => category.pages.length > 0);
 ---
 
-<StarlightPage frontmatter={{ title: 'Engine internals', description: 'Source-level descriptions of OpenTS structures, subsystems, and compatibility boundaries.', tableOfContents: false }}>
-	<p class="ots-lede">Source-level descriptions of engine structures, subsystems, and compatibility boundaries.</p>
+<StarlightPage frontmatter={{ title: UI.navigation.internals, description: 'How the code of OpenTS works.', tableOfContents: false }}>
+	<p class="ots-lede">How the code of OpenTS works, for people who change it.</p>
 	{populated.map((category) => (
 		<section class="ots-hub-section">
 			<h2 id={category.id}>{category.title}</h2>
 			<p class="ots-compact">{category.description}</p>
-			<CardGrid>
+			<div data-pagefind-ignore><CardGrid>
 				{category.pages.map((page) => (
 					<LinkCard title={page.data.title} description={page.data.summary} href={withBase(`/internals/${page.id}/`)} />
 				))}
-			</CardGrid>
+			</CardGrid></div>
 		</section>
 	))}
 </StarlightPage>

@@ -68,98 +68,54 @@ namespace VoxelDrawSystem
 };
 
 
-/*
- * This structure contains pre-processed data for a drawing a voxel object.
- */
 struct VoxelRenderStruct {
-	VoxelLibrary * VoxLib;					/// The voxel library to use.
-	int Layer;								/// The layer to use.
-	int Info;								/// The layer info to use.
-	int AnchorCornerIndex;					/// Which corner is the anchor corner, determines the orientation.
-	Vector3 MinBounds;						/// The minimum bounds of the voxel model.
-	Vector3 MaxBounds;						/// The maximum bounds of the voxel model.
-	Vector3 BoxCorner[VOXEL_BOUNDS_COUNT];	/// The 8 corners of the voxel model.
+	VoxelLibrary * VoxLib;
+	int Layer;
+	int Info;
+	int AnchorCornerIndex;					// The corner with the lowest Z.
+	Vector3 MinBounds;
+	Vector3 MaxBounds;
+	Vector3 BoxCorner[VOXEL_BOUNDS_COUNT];
 };
 
 
-/*
- * This structure contains pre-processed data for a drawing a voxel object's shadow.
- */
 struct VoxelShadowRenderStruct {
-	/*
-	 * These identify the voxel library, and the layer and layer info within it, whose
-	 * silhouette is to be cast.
-	 */
 	VoxelLibrary * VoxLib;
 	int Layer;
 	int Info;
 
-	/*
-	 * These are the corners of the layer's bounding box after it has been flattened onto
-	 * the ground and slid along the light vector. They span the parallelogram that the
-	 * layer's silhouette is smeared across to make the shadow.
-	 */
 	Vector3 ShadowCorner[4];
 };
 
 
-/*
- * You can see at most 3 faces of a cube at a time.
- * This structure defines the parameters of an orientation of the cube.
- */
 struct VoxelRenderOrientation {
-	int Reversed;		/// Whether to reverse the voxel data traversal (0 = normal, 1 = reversed).
-	int Corner0;		/// Anchor corner (starting point of the bounding box)
-	int CornerX;		/// Corner defining the X axis direction
-	int CornerY;		/// Corner defining the Y axis direction
-	int CornerZ;		/// Corner defining the Z/depth axis
-	int ZIndexFactor;	/// Multiplier used in computing RLE start index for Z offset
-	int YIndexFactor;	/// Multiplier used in computing RLE start index for Y offset
-	int XIndexStride;	/// How much to add to the RLE index per step in X
-	int YIndexStride;	/// How much to add to the RLE index per step in Y (pre-scaled by XSize)
+	int Reversed;		// 1 if the columns are read from the end.
+	int Corner0;		// Drawing starts at this corner.
+	int CornerX;		// The next corner in X.
+	int CornerY;		// The next corner in Y.
+	int CornerZ;		// The next corner in Z.
+	int ZIndexFactor;	// Despite the name, 1 if drawing starts at the last voxel in X.
+	int YIndexFactor;	// 1 if drawing starts at the last voxel in Y.
+	int XIndexStride;	// 1 or -1.
+	int YIndexStride;	// 1 or -1. It still has to be multiplied by the X size.
 };
 
 extern VoxelRenderOrientation VoxelRenderOrientations[VOXEL_BOUNDS_COUNT];
 
 
-/*
- * Struct used to pass data to the low-level voxel drawing functions.
- * WARNING: If you modify this struct you must update the struct in WINASM.ASM!
- */
 struct VoxelFuncArgumentStruct {
-	/*
-	 * These are copies of the layer's two span tables and of its run length encoded voxel
-	 * data, taken so that the low level drawers need no access to the library itself. A
-	 * drawer reads whichever span table matches the direction it walks the layer in.
-	 */
 	unsigned char * StartOffset;
 	unsigned char * EndOffset;
 	unsigned char * DataOffset;
 
-	/*
-	 * This is the index into the span table of the column the walk begins at, chosen from
-	 * the anchor corner so that the layer is drawn back to front. The drawers advance it as
-	 * they go, so it names the current column once drawing is under way.
-	 */
 	int StartIndex;
 
-	/*
-	 * These are the amounts added to StartIndex to reach the next column and the next row,
-	 * signed to suit the direction the anchor corner sends the walk in.
-	 */
 	int StrideX;
 	int StrideY;
 
-	/*
-	 * This is the projection the drawers work in. The first entry is the screen position of
-	 * the anchor corner and the other three are the steps taken per voxel along X, Y and Z,
-	 * all expressed as 8.8 fixed point so that the walk can be stepped in integers.
-	 */
+	// The start position, then the step per voxel in X, Y and Z. All in 1/256 pixel.
 	Vector3i16 TransformMatrix[4];
 
-	/*
-	 * These are the dimensions of the layer being drawn, measured in voxels.
-	 */
 	unsigned char XSize;
 	unsigned char YSize;
 	unsigned char ZSize;

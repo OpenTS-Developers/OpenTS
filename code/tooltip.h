@@ -29,28 +29,13 @@ public:
 	~ToolTip(void){}
 	ToolTip(ToolTip const &that) : ID(that.ID), Region(that.Region), Text(that.Text), TracksPointer(that.TracksPointer) {}
 
-	/*
-	 * This is the identifier the tooltip is registered under. No two tooltips held by one
-	 * manager may share an identifier, and it is what the manager quotes when it asks for
-	 * text that does not come from the string table.
-	 */
 	unsigned ID;
 
-	/*
-	 * This is the rectangle, expressed in the coordinates of the frame the game draws in,
-	 * that the mouse must come to rest within for this tooltip to appear.
-	 */
 	Rect Region;
 
-	/*
-	 * This is the string table index of the text to display. If zero, then the tooltip has
-	 * no text of its own and the manager is asked to supply some for this identifier.
-	 */
-	int Text;
+	int Text;	// String ID, or 0 to get the text from ToolTip_Text.
 
-	// Set when the text depends on the spot under the pointer: the tooltip then always waits
-	// the full hover delay and goes away on any mouse movement.
-	bool TracksPointer;
+	bool TracksPointer;	// Show it at the mouse instead of beside Region.
 };
 
 
@@ -100,9 +85,9 @@ class ToolTipManager
 		void Reset_Current(void);
 
 		enum {
-			TOOLTIP_DELAY = 1000, /// 1 second
-			TOOLTIP_LIFETIME = 10000, /// 10 seconds
-			TOOLTIP_RESHOW = 1000, // how long after a tooltip goes away the next one shows at once
+			TOOLTIP_DELAY = 1000,		// 1 second
+			TOOLTIP_LIFETIME = 10000,	// 10 seconds
+			TOOLTIP_RESHOW = 1000,		// The next tooltip appears at once within this time (ms).
 		};
 
 	protected:
@@ -112,64 +97,28 @@ class ToolTipManager
 		void Start_Timer(int delay);
 		void Follow_Pointer(int x, int y);
 
-		// When the last tooltip went away, while WasShown is set.
 		bool WasShown;
 		unsigned long HiddenAt;
 
-		// The tooltip a click or its lifetime took down; it stays hidden until the mouse leaves its region.
 		bool IsDismissed;
 		unsigned DismissedID;
 
-		// The time Service next acts, while TimerRunning is set.
 		bool TimerRunning;
 		unsigned long TimerDue;
 
-		/*
-		 * If this manager is allowed to display tooltips, then this flag will be true. A
-		 * deactivated manager ignores the message traffic entirely, so nothing will appear
-		 * however long the mouse rests.
-		 */
 		bool IsActive;
 
-		/*
-		 * This is where the cursor was, in frame coordinates, when the hover delay expired.
-		 * It decides which tooltip is chosen and where the tooltip box is placed.
-		 */
 		Point2D LastMousePos;
 
-		/*
-		 * This points to the tooltip the mouse is currently resting over, or NULL when
-		 * nothing is on display. It is cleared whenever the tooltip must go away.
-		 */
 		ToolTip const * CurrentToolTip;
 
-		/*
-		 * This is the assembled text and placement of the tooltip on display. It is built
-		 * afresh each time a tooltip comes up and handed to the drawing routine as it is.
-		 */
 		ToolTipText CurrentToolTipInfo;
 
-		/*
-		 * This is how long the mouse must rest before a tooltip appears, expressed in
-		 * milliseconds. The countdown starts over on every mouse movement.
-		 */
 		int ToolTipDelay;
 
-		/*
-		 * This is how long a tooltip stays on screen before it is taken down again,
-		 * expressed in milliseconds.
-		 */
 		int ToolTipLifetime;
 
-		/*
-		 * These are the tooltips registered with this manager. The manager owns its copies
-		 * and destroys them all when it goes away.
-		 */
 		DynamicVectorClass<ToolTip const *> ToolTips;
 
-		/*
-		 * This indexes the registered tooltips by their identifier, so that a tooltip can be
-		 * found or removed without walking the whole list.
-		 */
 		IndexClass<unsigned, ToolTip const *> ToolTipIndex;
 };

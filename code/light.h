@@ -56,80 +56,38 @@ class LightSourceClass : public AbstractClass
 				}
 
 			public:
-				/*
-				 * This is the drawer picked for the cell, or NULL while the pick is still
-				 * outstanding. It doubles as the mark that the entry is finished with, so
-				 * an entry that already has one costs nothing on a later pass.
-				 */
 				LightConvertClass * Converter;
 
-				/*
-				 * These are the lighting values picked along with the drawer, held here
-				 * until the whole queue is committed to the map in one pass. They are the
-				 * cell members of the same names.
-				 */
+				// 16.16 fixed point.
 				unsigned int Intensity;
 				unsigned short Ambient;
 				unsigned short Brightness;
 				unsigned short TileBrightness;
 				unsigned short AltBrightness;
 
-				/*
-				 * This is the cell that is waiting to be relit.
-				 */
 				Cell CellID;
 		};
 
 	public:
-		/*
-		 * This is the brightness of this light at its center, as a fixed point value scaled
-		 * by 1000. What a cell actually receives falls off linearly with distance out to the
-		 * Visibility radius.
-		 */
+		// Added to the light of the cells. 1000 is the normal light.
 		int Intensity;
 
-		/*
-		 * These are the color tints this light adds to the cells it reaches, each a fixed
-		 * point value scaled by 1000 and each falling off with distance as the Intensity
-		 * does, so that a light may glow in a color of its own.
-		 */
 		int RedTint;
 		int GreenTint;
 		int BlueTint;
 
-		/*
-		 * This is the point the light shines from, fixed when the source is created.
-		 */
 		Coord Position;
 
-		/*
-		 * This is the radius, expressed in leptons, that this light reaches. Cells further
-		 * out than this are left alone.
-		 */
+		// Radius in leptons.
 		int Visibility;
 
 	private:
-		/*
-		 * If this light is switched on and contributing to the cells around it, then this
-		 * flag will be true. A light is created switched off so that its owner can settle it
-		 * into place before the map is relit around it.
-		 */
 		bool IsEnabled;
 
-		/*
-		 * This is the queue of cells whose relighting has been put off until later. Entries
-		 * pile up as lights are switched on and off and are drained by Process_Lighting,
-		 * which spreads the work over several frames so that a sweeping lighting change
-		 * cannot stall the game.
-		 */
 		static DynamicVectorClass<PendingCellClass *> PendingCells;
 
 	public:
-		/*
-		 * If a light source changing state should relight the cells around it, then this
-		 * flag will be true. It is cleared while lights are being created or destroyed in
-		 * bulk, so that the map is not rebuilt once for every light involved.
-		 */
+		// While this is false, lights don't update the cells.
 		static bool Recalc;
 };
 

@@ -26,13 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 19, 1996 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   WarheadTypeClass::As_Pointer -- Convert a warhead type number into a pointer.             *
- *   WarheadTypeClass::Read_INI -- Fetches the warhead data from the INI database.             *
- *   WarheadTypeClass::WarheadTypeClass -- Default constructor for warhead objects.            *
- *   WarheadTypeClass::operator delete -- Returns warhead object back to special memory pool.  *
- *   WarheadTypeClass::operator new -- Allocate a warhead object from the special heap.        *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -111,11 +104,6 @@ WarheadTypeClass::WarheadTypeClass(char const * ininame) :
 }
 
 
-/// <summary>
-/// Destructor for warhead objects.
-/// This routine will break every link to this warhead before dropping it from the list of
-/// warheads the game knows about.
-/// </summary>
 WarheadTypeClass::~WarheadTypeClass(void)
 {
 	Detach_This_From_All(this, true);
@@ -255,17 +243,15 @@ bool WarheadTypeClass::May_Retaliate_Against(ArmorType armor) const
 }
 
 
+/// <summary>
+/// Without the Organic key, a warhead that does no damage to heavy armor is organic.
+/// </summary>
 bool WarheadTypeClass::Is_Organic(void) const
 {
 	return(Organic.value_or(Modifier_Against(ARMOR_STEEL) == 0));
 }
 
 
-/// <summary>
-/// Adds this warhead's data to the game state checksum.
-/// This routine is used by the multiplayer sync check to prove that every machine in the
-/// game is playing with the same warhead rules.
-/// </summary>
 void WarheadTypeClass::Compute_CRC(CRCEngine &crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -317,10 +303,6 @@ ClassID WarheadTypeClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Lists the members this warhead carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void WarheadTypeClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -362,24 +344,12 @@ void WarheadTypeClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Fetches the warhead of the name specified, creating it if it does not exist yet.
-/// Use this routine while processing the rules so that a warhead mentioned before its own
-/// section has been read will still resolve to a real object.
-/// </summary>
-/// <param name="name">The INI name of the warhead desired.</param>
-/// <returns>Returns with a pointer to the warhead type of that name.</returns>
 WarheadTypeClass * WarheadTypeClass::Find_Or_Make(const char * name)
 {
 	return(TFind_Or_Make<WarheadTypeClass>(name, Warheads));
 }
 
 
-/// <summary>
-/// Removes any reference this warhead holds to the specified object.
-/// This routine is called when an object is about to be destroyed so that the warhead
-/// will not be left pointing at it.
-/// </summary>
 void WarheadTypeClass::Detach(AbstractClass const * target, bool all)
 {
 	if (target == (AbstractClass *)Particle) {
@@ -389,12 +359,6 @@ void WarheadTypeClass::Detach(AbstractClass const * target, bool all)
 }
 
 
-/// <summary>
-/// Finds the warhead type that goes by the name specified.
-/// This routine is used when resolving a warhead reference in the rules database.
-/// </summary>
-/// <param name="name">The INI name of the warhead to search for.</param>
-/// <returns>Returns with a pointer to the warhead type. Otherwise, NULL is returned.</returns>
 WarheadTypeClass *WarheadTypeClass::From_Name(char const * name)
 {
 	for (int index = 0; index < Warheads.Count(); index++) {
@@ -406,10 +370,6 @@ WarheadTypeClass *WarheadTypeClass::From_Name(char const * name)
 }
 
 
-/// <summary>
-/// Fetches the RTTI type of this object.
-/// </summary>
-/// <returns>Returns with the RTTI identifier that marks this object as a warhead type.</returns>
 RTTIType WarheadTypeClass::Fetch_RTTI(void) const
 {
 	return(RTTI_WARHEADTYPE);

@@ -1,5 +1,5 @@
 ---
-title: Stop requiring the map and multiplayer archives
+title: Fix the game not starting without MULTI.MIX and the MAPS archives
 category: fix
 release: 0.2.0
 targets:
@@ -10,4 +10,6 @@ credit:
 - ZivDero
 ---
 
-The game now starts without any `MAPS*.MIX` archive and without `MULTI.MIX`, and mounts them when they are present. A deployment that kept its maps loose, or its multiplayer content in archives of its own, used to close during startup without an error message. `CACHE.MIX`, `CONQUER.MIX` and `SOUNDS.MIX` are still required, and so is `SOUNDS01.MIX` when Firestorm is installed.
+`MULTI.MIX` and all `MAPS*.MIX` archives are now optional. If a mod had its maps as loose files, or its multiplayer files in other archives, the game closed when it started, without an error message.
+
+The game [still requires](/formats/mix/#search-order) `CACHE.MIX`, `CONQUER.MIX` and `SOUNDS.MIX`. With Firestorm installed, it also requires `SOUNDS01.MIX`.

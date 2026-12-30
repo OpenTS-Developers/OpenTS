@@ -22,12 +22,6 @@
 #include "warhead.h"
 
 
-/// <summary>
-/// Constructs a particle type of the specified name.
-/// The new type is added to the particle type heap so that the rules parser and the
-/// particle system can find it by name later on.
-/// </summary>
-/// <param name="ininame">The INI name that identifies this particle type.</param>
 ParticleTypeClass::ParticleTypeClass(char const * ininame) :
 	BASECLASS(ininame),
 	NextParticleOffset(0, 0, 0),
@@ -67,11 +61,6 @@ ParticleTypeClass::ParticleTypeClass(char const * ininame) :
 }
 
 
-/// <summary>
-/// Destroys the particle type object.
-/// Every reference to this type is severed and the type is removed from the particle
-/// type heap before it goes away.
-/// </summary>
 ParticleTypeClass::~ParticleTypeClass(void)
 {
 	Detach_This_From_All(this);
@@ -80,14 +69,6 @@ ParticleTypeClass::~ParticleTypeClass(void)
 }
 
 
-/// <summary>
-/// Fetches this particle type's settings from the rules database.
-/// This routine reads the appearance, motion, damage and state machine values that
-/// decide how particles of this type look and behave once the particle system starts
-/// spawning them.
-/// </summary>
-/// <param name="ini">The INI database to read the particle's section from.</param>
-/// <returns>bool; Was the particle type data read?</returns>
 bool ParticleTypeClass::Read_INI(CCINIClass const & ini)
 {
 	if (BASECLASS::Read_INI(ini)) {
@@ -148,14 +129,6 @@ bool ParticleTypeClass::Read_INI(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Converts a particle name into a particle type number.
-/// This routine is used while the rules are being parsed. A name that has not been
-/// declared yet gets a particle type created for it, so that the reference can be
-/// satisfied whichever order the declarations happen to appear in.
-/// </summary>
-/// <returns>Returns with the particle type of that name, or PARTICLE_NONE if no particle
-/// was named.</returns>
 ParticleType ParticleTypeClass::From_Name(char const * name)
 {
 	if (name != NULL && stricmp(name, "<none>")) {
@@ -172,11 +145,6 @@ ParticleType ParticleTypeClass::From_Name(char const * name)
 }
 
 
-/// <summary>
-/// Fetches the name of the specified particle type.
-/// </summary>
-/// <returns>Returns with a pointer to the particle's name, or NULL if the particle type is
-/// not a legal one.</returns>
 const char * ParticleTypeClass::Name_From(ParticleType particle)
 {
 	if ((unsigned)particle < (unsigned)ParticleTypes.Count()) {
@@ -186,12 +154,6 @@ const char * ParticleTypeClass::Name_From(ParticleType particle)
 }
 
 
-/// <summary>
-/// Adds this particle type's data to a running checksum.
-/// This routine is used by the multiplayer synchronization check so that a rules
-/// mismatch between the machines in a game can be spotted.
-/// </summary>
-/// <param name="crc">The checksum engine to submit the data to.</param>
 void ParticleTypeClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -241,10 +203,6 @@ ClassID ParticleTypeClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Re-attaches the artwork this particle type names.
-/// The normal image is fetched again once the members have been read.
-/// </summary>
 void ParticleTypeClass::Post_Load(void)
 {
 	BASECLASS::Post_Load();
@@ -253,10 +211,6 @@ void ParticleTypeClass::Post_Load(void)
 }
 
 
-/// <summary>
-/// Lists the members this particle type carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void ParticleTypeClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -294,26 +248,12 @@ void ParticleTypeClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Fetches the particle type of the specified name, creating it if necessary.
-/// This routine is used by the rules parser so that a particle type can be referred to
-/// before its own declaration has been read.
-/// </summary>
-/// <returns>Returns with a pointer to the particle type that goes by that name.</returns>
 ParticleTypeClass * ParticleTypeClass::Find_Or_Make(char const * name)
 {
 	return(TFind_Or_Make<ParticleTypeClass>(name, ParticleTypes));
 }
 
 
-/// <summary>
-/// Removes any reference this particle type has to the specified object.
-/// This routine is called when an object is about to disappear so that nothing is left
-/// pointing at it. For a particle type, the only such reference is the warhead it
-/// inflicts its damage with.
-/// </summary>
-/// <param name="target">Pointer to the object that is about to be destroyed.</param>
-/// <param name="all">Should the detachment be forced?</param>
 void ParticleTypeClass::Detach(AbstractClass const * target, bool all)
 {
 	BASECLASS::Detach(target, all);
@@ -324,14 +264,6 @@ void ParticleTypeClass::Detach(AbstractClass const * target, bool all)
 }
 
 
-/// <summary>
-/// Converts a particle behavior name into a behavior type.
-/// This routine is used when reading the "BehavesLike" entry of a particle declaration.
-/// The behavior chosen decides which of the specialized particle logic routines will
-/// drive particles of that type.
-/// </summary>
-/// <returns>Returns with the behavior that matches the name, or BEHAVIOR_NONE if the name
-/// is not recognized.</returns>
 ParticleBehaviorType Particle_Behavior_From_Name(char const * name)
 {
 	static char const * _BehaviorNames[BEHAVIOR_COUNT] = {
@@ -353,35 +285,18 @@ ParticleBehaviorType Particle_Behavior_From_Name(char const * name)
 }
 
 
-/// <summary>
-/// Fetches the run time type identifier of this object.
-/// </summary>
-/// <returns>Returns with RTTI_PARTICLETYPE.</returns>
 RTTIType ParticleTypeClass::Fetch_RTTI(void) const
 {
 	return(RTTI_PARTICLETYPE);
 }
 
 
-/// <summary>
-/// Places an object of this particle type onto the map.
-/// This routine is the scenario placement hook. A particle is not a map object, so it
-/// cannot be placed this way and the request is always refused.
-/// </summary>
-/// <returns>bool; Was the particle placed?</returns>
 bool ParticleTypeClass::Create_And_Place(Cell const & , HouseClass * house) const
 {
 	return(false);
 }
 
 
-/// <summary>
-/// Creates an object of this particle type.
-/// This routine is the generic object type creation hook. Particles are never
-/// manufactured through it -- the particle system spawns them directly -- so the
-/// request is always refused.
-/// </summary>
-/// <returns>Returns with a pointer to the object created. This is always NULL.</returns>
 ObjectClass * ParticleTypeClass::Create_One_Of(HouseClass *) const
 {
 	return(NULL);

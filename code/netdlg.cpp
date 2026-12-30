@@ -82,22 +82,6 @@
  * NET_GO                                                                                      *
  *                   Delay:            value of one-way response time, in frames               *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Init_Network -- initializes network stuff                                                 *
- *   Shutdown_Network -- shuts down network stuff                                              *
- *   Process_Global_Packet -- responds to remote queries                                       *
- *   Destroy_Connection -- destroys the given connection                                       *
- *   Remote_Connect -- handles connecting this user to others                                  *
- *   Net_Join_Dialog -- lets user join an existing game, or start a new one                    *
- *   Request_To_Join -- Sends a JOIN request packet to game owner                              *
- *   Unjoin_Game -- Cancels joining a game                                                     *
- *   Send_Join_Queries -- sends queries for the Join Dialog                                    *
- *   Get_Join_Responses -- sends queries for the Join Dialog                                   *
- *   Net_New_Dialog -- lets user start a new game                                              *
- *   Get_NewGame_Responses -- processes packets for New Game dialog                            *
- *   Compute_Name_CRC -- computes CRC from char string                                         *
- *   Net_Reconnect_Dialog -- Draws/updates the network reconnect dialog                        *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 //   Warning - Most disgusting cpp file of all time. ajw
 
@@ -234,14 +218,15 @@ void Destroy_Connection(int id, int error)
 {
 	int i;
 	HouseClass *housep;
-	char txt[80];
+	char txt[256];
 
 	housep = Houses[(HousesType)id];
 
 	//------------------------------------------------------------------------
 	// Do nothing if the house isn't human.
 	//------------------------------------------------------------------------
-	if (!housep || !housep->IsHuman)
+	// The AI can take over the house of a player we are still connected to.
+	if (!housep || (!housep->IsHuman && Ipx.Connection_Index(id) == -1))
 		return;
 
 	SaveManager.Disable_Multiplayer_Saving();
@@ -256,9 +241,9 @@ void Destroy_Connection(int id, int error)
 	//------------------------------------------------------------------------
 	txt[0] = '\0';
 	if (error==1) {
-		sprintf(txt,Fetch_String(TXT_CONNECTION_LOST), Session.Shown_Name(housep).c_str());
+		snprintf(txt, sizeof(txt), Fetch_String(TXT_CONNECTION_LOST), Session.Shown_Name(housep).c_str());
 	} else if (error==0) {
-		sprintf(txt,Fetch_String(TXT_LEFT_GAME), Session.Shown_Name(housep).c_str());
+		snprintf(txt, sizeof(txt), Fetch_String(TXT_LEFT_GAME), Session.Shown_Name(housep).c_str());
 	}
 
 	if (strlen(txt)) {
@@ -285,9 +270,10 @@ void Destroy_Connection(int id, int error)
 	//------------------------------------------------------------------------
 	// Delete the IPX connection
 	//------------------------------------------------------------------------
+	Remove_Frame_Sync(Ipx.Connection_Index(id));
 	Ipx.Delete_Connection(id);
 
-	// Every survivor reports the departure; the player is removed once more than half of the others have.
+	// Every remaining player reports this, and the house is removed after most of them have.
 	if (PlayerPtr != NULL) {
 		OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::REMOVEPLAYER, id));
 	}
@@ -298,7 +284,7 @@ void Destroy_Connection(int id, int error)
 	// If we're the last player left, tell the user.
 	//------------------------------------------------------------------------
 	if (Session.NumPlayers == 1) {
-		sprintf(txt,"%s",Fetch_String(TXT_JUST_YOU_AND_ME));
+		snprintf(txt, sizeof(txt), "%s", Fetch_String(TXT_JUST_YOU_AND_ME));
 		Session.Messages.Add_Message (NULL, 0, txt, housep->Class->Scheme,
 			TextPrintType(TPF_6PT_GRAD|TPF_FULLSHADOW|TPF_USE_GRAD_PAL), int(Rule->MessageDelay * TICKS_PER_MINUTE));
 		Map.Flag_To_Redraw();
@@ -374,9 +360,7 @@ void Clear_Listbox(ListClass * list)
 
 
 /// <summary>
-/// Tells every seat this machine is leaving the match and waits, briefly, for the word to go
-/// out. Used where the game ends on this machine alone: quitting the out-of-sync dialog, and
-/// a multiplayer load that failed here.
+/// Tells the other players that you leave. Waits up to 2 seconds until this is sent.
 /// </summary>
 void Sign_Off_Match(void)
 {

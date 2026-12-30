@@ -1,5 +1,5 @@
 ---
-title: Queue AI vehicle factory exit destinations
+title: Fix new vehicles of the AI staying next to factories with WeaponsFactory=no
 category: fix
 release: 0.1.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero, Rampastring]
 ---
 
-A vehicle produced for a computer house by a factory with `WeaponsFactory=no` now keeps the adjacent exit cell as its immediate destination. The base position the house selects for it is queued behind the exit cell. The vehicle clears the factory before continuing to the position it guards.
+A new vehicle of the AI from a factory with [`WeaponsFactory=no`](/keys/weaponsfactory/) now leaves the factory and then drives on to the position in the base that it guards. Before, it could stop in the factory or beside it, for example when it found a target immediately.

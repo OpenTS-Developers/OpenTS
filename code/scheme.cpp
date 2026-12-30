@@ -53,24 +53,6 @@ bool _indexes[256] =
 DynamicVectorClass<ColorScheme *> ColorSchemes;
 
 
-/// <summary>
-/// Builds a lighting aware converter for a color scheme's ramp.
-/// This routine shades the sixteen entry remap ramp from the color specified and hands back a
-/// converter that can draw it at any of the lighting levels requested. Color schemes use this
-/// routine for everything the player sees tinted by the map's lighting.
-/// </summary>
-/// <param name="hsv">The hue, saturation and value that the ramp is shaded from.</param>
-/// <param name="base">The palette that the remapped ramp is derived from.</param>
-/// <param name="screenpalette">The palette that the converter must remap into.</param>
-/// <param name="remapped">Palette to receive the shaded ramp.</param>
-/// <param name="typicalsurface">A surface of the pixel format the converter must feed.</param>
-/// <param name="intensity_levels">The number of lighting levels the converter must
-/// support.</param>
-/// <param name="r">The red tint level to shade the converter with.</param>
-/// <param name="g">The green tint level to shade the converter with.</param>
-/// <param name="b">The blue tint level to shade the converter with.</param>
-/// <param name="indexes">Flags marking which palette entries take part in the remap.</param>
-/// <returns>Returns with a pointer to the newly created converter.</returns>
 ConvertClass *Build_Light_Converter(HSVClass & hsv, const PaletteClass & base, const PaletteClass & screenpalette, PaletteClass * remapped, Surface const & typicalsurface, int intensity_levels, int r, int g, int b, bool *indexes)
 {
 	int hue = hsv.Get_Hue();
@@ -86,12 +68,13 @@ ConvertClass *Build_Light_Converter(HSVClass & hsv, const PaletteClass & base, c
 		double cosval = DEG_TO_RAD(20) + (i * cos_step);
 		double sinval = DEG_TO_RAD(50) + (i * sin_step);
 		if (i == 0) {
-			cosval = DEG_TO_RAD(360.0/32.0); /// 11.25 degrees, expressed in radians.
+			cosval = DEG_TO_RAD(360.0/32.0); // 11.25 degrees, expressed in radians.
 		}
 
 		int sat = int(DetMath::sin(sinval) * saturation);
 		int val = int(DetMath::cos(cosval) * value);
 
+		// Colors 16 to 31 are the house color, from bright to dark.
 		(*remapped)[i + 16] = HSVClass(hue, sat, val);
 	}
 
@@ -99,18 +82,6 @@ ConvertClass *Build_Light_Converter(HSVClass & hsv, const PaletteClass & base, c
 }
 
 
-/// <summary>
-/// Builds a plain converter for a color scheme's ramp.
-/// This routine shades the sixteen entry remap ramp from the color specified and hands back a
-/// converter that maps it onto the screen palette. It is the unlit counterpart of
-/// Build_Light_Converter.
-/// </summary>
-/// <param name="hsv">The hue, saturation and value that the ramp is shaded from.</param>
-/// <param name="base">The palette that the remapped ramp is derived from.</param>
-/// <param name="screenpalette">The palette that the converter must remap into.</param>
-/// <param name="typicalsurface">A surface of the pixel format the converter must feed.</param>
-/// <param name="remapped">Optional palette to receive the shaded ramp. May be NULL.</param>
-/// <returns>Returns with a pointer to the newly created converter.</returns>
 ConvertClass *Build_Converter(HSVClass & hsv, const PaletteClass & base, const PaletteClass & screenpalette, Surface const & typicalsurface, PaletteClass *remapped)
 {
 	int hue = hsv.Get_Hue();
@@ -126,7 +97,7 @@ ConvertClass *Build_Converter(HSVClass & hsv, const PaletteClass & base, const P
 		double cosval = DEG_TO_RAD(20) + (i * cos_step);
 		double sinval = DEG_TO_RAD(50) + (i * sin_step);
 		if (i == 0) {
-			cosval = DEG_TO_RAD(360.0/32.0); /// 11.25 degrees, expressed in radians.
+			cosval = DEG_TO_RAD(360.0/32.0); // 11.25 degrees, expressed in radians.
 		}
 
 		int sat = int(DetMath::sin(sinval) * saturation);
@@ -143,11 +114,6 @@ ConvertClass *Build_Converter(HSVClass & hsv, const PaletteClass & base, const P
 }
 
 
-/// <summary>
-/// Constructs a blank color scheme.
-/// The scheme has no name and no converter yet; it merely takes its place in the global color
-/// scheme list. Use Build_Light_Converters to give it a converter.
-/// </summary>
 ColorScheme::ColorScheme(void) :
 	Name(NULL),
 	HSV(0,0,0),
@@ -159,19 +125,6 @@ ColorScheme::ColorScheme(void) :
 }
 
 
-/// <summary>
-/// Builds a named color scheme.
-/// This routine creates the scheme's remapped palette and light converter from the color
-/// supplied, fills in the default user interface colors, and adds the scheme to the global
-/// color scheme list.
-/// </summary>
-/// <param name="name">The name that this scheme will be looked up by.</param>
-/// <param name="hsv">The hue, saturation and value that the scheme's color ramp is shaded
-/// from.</param>
-/// <param name="base">The palette that the scheme's remapped ramp is derived from.</param>
-/// <param name="screenpalette">The palette that the converter must remap into.</param>
-/// <param name="intensity_levels">The number of lighting levels to build the converter
-/// with.</param>
 ColorScheme::ColorScheme(const char *name, HSVClass &hsv, const PaletteClass & base, const PaletteClass & screenpalette, int intensity_levels) :
 	Name(strdup(name)),
 	HSV(hsv),
@@ -196,16 +149,6 @@ ColorScheme::ColorScheme(const char *name, HSVClass &hsv, const PaletteClass & b
 }
 
 
-/// <summary>
-/// Rebuilds the scheme's light converter with a new tint.
-/// Use this routine when the ambient lighting changes; any converter built earlier is thrown
-/// away first.
-/// </summary>
-/// <param name="base">The palette that the scheme's remapped ramp is derived from.</param>
-/// <param name="screenpalette">The palette that the converter must remap into.</param>
-/// <param name="r">The red tint level to shade the converter with.</param>
-/// <param name="g">The green tint level to shade the converter with.</param>
-/// <param name="b">The blue tint level to shade the converter with.</param>
 void ColorScheme::Build_Light_Converters(const PaletteClass & base, const PaletteClass & screenpalette, int r, int g, int b)
 {
 	if (Converter != NULL) {
@@ -217,11 +160,6 @@ void ColorScheme::Build_Light_Converters(const PaletteClass & base, const Palett
 }
 
 
-/// <summary>
-/// Destroys the color scheme.
-/// The scheme's name and light converter are released and the scheme drops itself from the
-/// global color scheme list.
-/// </summary>
 ColorScheme::~ColorScheme(void)
 {
 	if (Name != NULL) {
@@ -238,40 +176,18 @@ ColorScheme::~ColorScheme(void)
 }
 
 
-/// <summary>
-/// Determines if two color schemes are the same.
-/// Schemes are told apart by name alone, and the comparison ignores case.
-/// </summary>
-/// <returns>bool; Do the two schemes share a name?</returns>
 bool ColorScheme::operator==(ColorScheme const & that)
 {
 	return(stricmp(Name, that.Name) == 0);
 }
 
 
-/// <summary>
-/// Determines if two color schemes are different.
-/// Schemes are told apart by name alone, and the comparison ignores case.
-/// </summary>
-/// <returns>bool; Are the two schemes named differently?</returns>
 bool ColorScheme::operator!=(ColorScheme const & that)
 {
 	return(stricmp(Name, that.Name) != 0);
 }
 
 
-/// <summary>
-/// Finds a color scheme by name, creating it if it does not exist yet.
-/// This routine is used to fetch the house and player color schemes on demand. A scheme that
-/// has not been built yet is constructed from the palettes supplied and then looked up again.
-/// </summary>
-/// <param name="hsv">The hue, saturation and value that the scheme's color ramp is shaded
-/// from.</param>
-/// <param name="base">The palette that the scheme's remapped ramp is derived from.</param>
-/// <param name="screenpalette">The palette that the converter must remap into.</param>
-/// <param name="intensity_levels">The number of lighting levels to build the converter
-/// with.</param>
-/// <returns>Returns with the index into the color scheme list.</returns>
 int ColorScheme::Find_Or_Make(char const * name, HSVClass & hsv, const PaletteClass & base, const PaletteClass & screenpalette, int intensity_levels)
 {
 	while (true) {
@@ -285,14 +201,6 @@ int ColorScheme::Find_Or_Make(char const * name, HSVClass & hsv, const PaletteCl
 }
 
 
-/// <summary>
-/// Fetches a named color scheme.
-/// This routine is the convenience form of Fetch_Scheme_Index_By_Name for callers that want
-/// the scheme itself rather than its index.
-/// </summary>
-/// <param name="intensity_levels">The number of lighting levels the scheme must have been
-/// built with.</param>
-/// <returns>Returns with a pointer to the scheme. Otherwise, NULL is returned.</returns>
 ColorScheme * Fetch_Scheme_By_Name(char const * name, int intensity_levels)
 {
 	int id = Fetch_Scheme_Index_By_Name(name, intensity_levels);
@@ -305,16 +213,6 @@ ColorScheme * Fetch_Scheme_By_Name(char const * name, int intensity_levels)
 }
 
 
-/// <summary>
-/// Finds the index of a named color scheme.
-/// This routine is used by the dialog and text drawing code to look up a scheme it only
-/// knows the name of. The intensity level count is part of the identity, so the same name
-/// built for a different number of levels will not match.
-/// </summary>
-/// <param name="intensity_levels">The number of lighting levels the scheme must have been
-/// built with.</param>
-/// <returns>Returns with the index into the color scheme list, or -1 if there is no
-/// match.</returns>
 int Fetch_Scheme_Index_By_Name(char const * name, int intensity_levels)
 {
 	for (int i = 0; i < ColorSchemes.Count(); i++) {

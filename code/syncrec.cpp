@@ -27,8 +27,6 @@ static unsigned Min_Count(unsigned a, unsigned b)
 
 void Sync_Format_Caller(char * buffer, size_t size, uint32_t rva)
 {
-	// An address outside the image keeps only its low bits, and belongs to a module the other
-	// machine may have loaded elsewhere, so it identifies a call site no further than this.
 	if ((rva & SYNC_CALLER_EXTERN) != 0) {
 		std::snprintf(buffer, size, "extern:%08x", rva & ~SYNC_CALLER_EXTERN);
 		return;
@@ -43,8 +41,6 @@ void Sync_Format_Caller(char * buffer, size_t size, uint32_t rva)
 	char const * const gap = (description != nullptr) ? " " : "";
 	char const * const named = (description != nullptr) ? description : "";
 
-	// Without the base the map file was written against, the offset is printed on its own rather
-	// than turned into an address that would not be in any map file.
 	if (CallerContext.MapImageBase != 0) {
 		std::snprintf(buffer, size, "+%08x (map %08x)%s%s",
 			rva, rva + CallerContext.MapImageBase, gap, named);
@@ -108,8 +104,6 @@ void SyncRecorderClass::Print_Facings(FILE * fp, unsigned max) const
 	for (unsigned n = 0; n < count; n++) {
 		SyncFacingEntryType const & e = Facings.Nth_Newest(n);
 		Sync_Format_Caller(caller, sizeof(caller), e.Caller);
-		// The facing value itself is advisory: it has been seen to differ between machines that
-		// are still in sync, so the caller and frame are the comparable keys.
 		std::fprintf(fp, "F%-8d  facing=%-4d  %s\n", e.Frame, e.Facing, caller);
 	}
 }
@@ -197,8 +191,6 @@ void SyncRecorderClass::Print_Events(FILE * fp, SyncNamesType const & names, uns
 
 void SyncRecorderClass::Print_All(FILE * fp, SyncNamesType const & names) const
 {
-	// The report reads the generator cursors without drawing, so no random-draw entry beyond the
-	// mismatch frame appears here.
 	Print_Randoms(fp, names, 4096);
 	Print_Events(fp, names, 2048);
 	Print_Targets(fp, names, 1024);

@@ -30,10 +30,6 @@
  *                                                                                   *
  *  Functions for scenario file transfer between machines                            *
  *                                                                                   *
- *-----------------------------------------------------------------------------------*
- * Functions:                                                                        *
- *                                                                                   *
- *                                                                                   *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -187,8 +183,8 @@ bool Receive_Remote_File ( char *file_name, unsigned int file_length, bool show_
 	unsigned short		product_id;
 	IPXAddressClass	sender_address;
 	bool			return_code = 0;
-	int 				received_count; /// number of blocks received so far
-	int 				progress;      /// running progress accumulator (100 per block)
+	int 				received_count;	// number of blocks received so far
+	int 				progress;		// running progress accumulator (100 per block)
 
 	RemoteFileTransferType * receive_packet = new RemoteFileTransferType;
 
@@ -206,10 +202,6 @@ bool Receive_Remote_File ( char *file_name, unsigned int file_length, bool show_
 	*/
 	save_file.Open ( FileClass::WRITE );
 
-	/*
-	 * Work out how many blocks make up the whole file and allocate a flag array so we can
-	 * keep track of which blocks have already arrived (blocks may arrive out of order).
-	 */
 	int total_blocks = file_length / (MAX_SEND_FILE_PACKET_SIZE);
 	if (file_length % (MAX_SEND_FILE_PACKET_SIZE)) {
 		total_blocks++;
@@ -219,10 +211,6 @@ bool Receive_Remote_File ( char *file_name, unsigned int file_length, bool show_
 	memset (block_received, 0, total_blocks);
 	received_count = 0;
 
-	/*
-	 * Allocate a buffer big enough to hold the whole file. Blocks are reassembled into this
-	 * buffer and the entire buffer is written to disk once the transfer is complete.
-	 */
 	char *file_buffer = new char [file_length];
 
 	if (show_progress) {
@@ -276,10 +264,6 @@ bool Receive_Remote_File ( char *file_name, unsigned int file_length, bool show_
 		}
 	}
 
-	/*
-	 * The transfer is finished (or timed out). Write the whole reassembled buffer out to the
-	 * file in one go and free up the working buffers.
-	 */
 	save_file.Write ( file_buffer, file_length );
 	delete [] file_buffer;
 	delete [] block_received;
@@ -333,9 +317,7 @@ bool Send_Remote_File ( char const *file_name, bool send_to_all, bool show_progr
 
 	void *read_ptr;
 
-	/// Sized to one header plus one MAX_SEND_FILE_PACKET_SIZE chunk. The full
-	/// RemoteFileTransferType would overrun a packet, so the buffer stays raw
-	/// and is written through a reference.
+	// This is enough for the header and one block. RemoteFileTransferType has room for more data.
 	char						send_packet[200];
 	GlobalPacketType			net_file_info = {};
 
@@ -363,6 +345,7 @@ bool Send_Remote_File ( char const *file_name, bool send_to_all, bool show_progr
 //		DebugString( "ShortFileName is '%s'\n", net_file_info.ScenarioInfo.ShortFileName );
 	net_file_info.ScenarioInfo.FileLength = file_length;
 
+	// Entry 0 of Session.Players is the local player.
 	if (send_to_all) {
 		for (int i = 1; i < Session.Players.Count(); i++) {
 			do {
@@ -391,6 +374,7 @@ bool Send_Remote_File ( char const *file_name, bool send_to_all, bool show_progr
 
 	IPXAddressClass	sender_address;
 
+	// Wait until every receiver has answered.
 	int count;
 	int acks = 0;
 	if (send_to_all) {
@@ -427,6 +411,7 @@ bool Send_Remote_File ( char const *file_name, bool send_to_all, bool show_progr
 		Progress.Set_Progress_Percent(0, 0);			// Current is 0%
 	}
 
+	// Send the file block by block.
 	response_timer = RESPONSE_TIMEOUT;
 	while ( response_timer ){
 

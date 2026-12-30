@@ -31,22 +31,15 @@ class TVelocity2D
 			return(std::sqrt(X * X + Y * Y));
 		}
 
-		/*
-		 * Repoints the velocity to the given heading while preserving its speed.
-		 * A zero vector is nudged eastward first so the result is well defined.
-		 */
 		void Set_Yaw(DirType const & yaw)
 		{
 			Nonzero_Check();
 			T horizontal_speed = Speed();
 			X = horizontal_speed * DetMath::cos(yaw.As_Radian());
+			// Y goes down on the map, but angles go up.
 			Y = -horizontal_speed * DetMath::sin(yaw.As_Radian());
 		}
 
-		/*
-		 * Turns the heading toward that of another velocity, but by no more than
-		 * the given rate.
-		 */
 		void Yaw(TVelocity2D const & towards, DirType const & rate)
 		{
 			DirType current_yaw = Get_Yaw();
@@ -60,6 +53,7 @@ class TVelocity2D
 			return(DetMath::atan2((double)-Y, (double)X));
 		}
 
+		// Without a speed there is no direction to change.
 		void Nonzero_Check(void)
 		{
 			if (X == 0 && Y == 0) {
@@ -67,7 +61,6 @@ class TVelocity2D
 			}
 		}
 
-		// Carries the velocity to or from a save game.
 		template<typename S>
 		void Serialize(S & stream)
 		{
@@ -81,13 +74,6 @@ class TVelocity2D
 };
 
 
-/*
- * A velocity vector in world space. X and Y lie in the map plane and Z points
- * up. Yaw follows the Get_Yaw/Set_Yaw convention -- yaw zero points toward +X
- * and a positive yaw swings toward -Y. Pitch reuses the compass dial as an
- * elevation: DIR_E is level flight, DIR_N is straight up and DIR_S is straight
- * down (a consequence of DirType::As_Radian mapping E to 0 and N to +pi/2).
- */
 template <typename T>
 class TVelocity3D : public TVelocity2D<T>
 {
@@ -99,6 +85,8 @@ class TVelocity3D : public TVelocity2D<T>
 
 		TVelocity3D(void) = default;
 		TVelocity3D(const TVelocity3D & velocity) : BASECLASS(velocity), Z(velocity.Z) {}
+		// Careful: the pitch comes first here, but second in the next one. Both turn the yaw the
+		// other way around than Set_Yaw.
 		TVelocity3D(Dir256 pitch, Dir256 yaw, T magnitude);
 		TVelocity3D(DirType const & yaw, DirType const & pitch, T magnitude);
 		TVelocity3D(double angle, T magnitude);
@@ -115,11 +103,7 @@ class TVelocity3D : public TVelocity2D<T>
 
 		T Speed(void) const { return(std::sqrt(X * X + Y * Y + Z * Z)); }
 
-		/*
-		 * Repoints the velocity to the given pitch, preserving the total speed
-		 * and the heading: the horizontal components are rescaled from the old
-		 * pitch cosine to the new one and Z is rebuilt from the new pitch sine.
-		 */
+		// DIR_E is level, DIR_N straight up and DIR_S straight down.
 		void Set_Pitch(DirType const & pitch)
 		{
 			double current_pitch = Get_Pitch().As_Radian();
@@ -133,11 +117,6 @@ class TVelocity3D : public TVelocity2D<T>
 			Z = speed * DetMath::sin(pitch.As_Radian());
 		}
 
-		/*
-		 * Turns the pitch toward the desired angle, but by no more than the
-		 * given rate. The missile autopilot uses this to limit how sharply a
-		 * projectile may climb or dive in one frame (see Projectile_Motion).
-		 */
 		void Pitch(DirType const & towards, DirType const & rate)
 		{
 			DirType current_pitch = Get_Pitch();
@@ -145,11 +124,6 @@ class TVelocity3D : public TVelocity2D<T>
 			Set_Pitch(current_pitch);
 		}
 
-		/*
-		 * Rescales the velocity to the given speed, keeping its direction. A
-		 * zero vector is nudged eastward first so that the result is well
-		 * defined.
-		 */
 		void Set_Speed(T speed)
 		{
 			Nonzero_Check();
@@ -187,7 +161,6 @@ class TVelocity3D : public TVelocity2D<T>
 			return(*this);
 		}
 
-		// Carries the velocity to or from a save game.
 		template<typename S>
 		void Serialize(S & stream)
 		{
@@ -211,10 +184,6 @@ TVelocity3D<T>::TVelocity3D(Dir256 pitch, Dir256 yaw, T magnitude)
 }
 
 
-/*
- * Builds a velocity from a heading and a pitch (yaw FIRST in this form -- see
- * the note on the Dir256 constructor above).
- */
 template <typename T>
 TVelocity3D<T>::TVelocity3D(DirType const & yaw, DirType const & pitch, T magnitude)
 	: BASECLASS(
@@ -226,11 +195,6 @@ TVelocity3D<T>::TVelocity3D(DirType const & yaw, DirType const & pitch, T magnit
 }
 
 
-/*
- * Builds a level velocity from a math angle in radians. Note that this form
- * negates the sine, matching the Get_Yaw/Set_Yaw convention (unlike the
- * direction constructors above).
- */
 template <typename T>
 TVelocity3D<T>::TVelocity3D(double angle, T magnitude)
 {

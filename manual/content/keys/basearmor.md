@@ -1,34 +1,17 @@
 ---
 key: BaseArmor
-summary: The armor class whose values this class takes from a warhead that gives it none.
+summary: The armor type whose damage percentages this one uses if a warhead has none for it.
+section: warheads#new-armor-types
 see_also: ["Modifier", "Verses", "ForceFire", "PassiveAcquire", "Retaliate"]
 when_omitted:
   kind: context-dependent
-  note: The class has no base and uses its own Modifier.
+  note: The armor type uses its Modifier.
 ---
 
-`BaseArmor` names the [armor class](/reference/enums/armor/) this class copies damage values and targeting permissions from. When a warhead gives this class no value, the class takes that warhead's value for the base:
+An armor type with `BaseArmor` ignores its own [`Modifier`](/keys/modifier/), [`ForceFire`](/keys/forcefire/#scope-armortype), [`PassiveAcquire`](/keys/passiveacquire/#scope-armortype) and [`Retaliate`](/keys/retaliate/#scope-armortype). It uses what the warhead has set for the base, or else the settings of the base.
 
-```ini title="rules.ini"
-[ArmorTypes]
-0=plate
+The base can have a `BaseArmor` itself. The game then goes from one to the next until the warhead has a value for it.
 
-[plate]
-BaseArmor=heavy
+Walls that [`Wood=yes`](/keys/wood/) should damage, and trees that should catch fire, need `wood` itself, not an armor type with `BaseArmor=wood`.
 
-[MyShellWH] ; example WarheadType
-Verses=100%,80%,60%,40%,20% ; plate takes 40%, the heavy entry
-```
-
-A base can have a base of its own. The class takes the value of the nearest class in the chain that the warhead gives one, or the [`Modifier`](/keys/modifier/) of the last class in the chain when the warhead gives none of them a value.
-
-[`ForceFire`](/keys/forcefire/), [`PassiveAcquire`](/keys/passiveacquire/) and [`Retaliate`](/keys/retaliate/#scope-warheadtype) follow the same chain, each on its own.
-
-Nothing else is copied. A class based on `wood` does not burn as a `wood` terrain object does, and a [`Wood=yes`](/keys/wood/) warhead does not treat a wall of that class as wooden.
-
-`BaseArmor=none` copies the values of the class `none`. No value removes a base that an earlier file set.
-
-Two values are ignored and noted in the debug log, and the class keeps the base it had:
-
-- a name that is not an armor class;
-- this class itself, or a class whose own chain of bases already includes this class.
+A later file can change `BaseArmor`, but not remove it: `BaseArmor=none` means the armor type `none`.

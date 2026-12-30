@@ -7,10 +7,6 @@
  * See LICENSE.md for applicable additional terms and warranty disclaimers.
  ******************************************************************************/
 
-// Single-producer, single-consumer rings. One carries commands from the game
-// thread to the mixer; the other carries PCM frames from a stream producer to
-// the mixer. Neither locks, and neither allocates after it is set up.
-
 #pragma once
 
 #include <atomic>
@@ -20,8 +16,7 @@
 #include <type_traits>
 
 
-// Fixed-capacity ring of trivially copyable items. Push is for the producer thread
-// only and Pop for the consumer thread only.
+// A queue without a lock. Only one thread may push and only one may pop.
 template<typename T, unsigned N>
 class SpscRingClass
 {
@@ -68,9 +63,8 @@ class SpscRingClass
 };
 
 
-// Ring of interleaved 16-bit PCM frames. Write is for the producer thread only and
-// Read and Discard for the consumer thread only. The frame counters keep counting
-// past the capacity, so the consumer's count doubles as a playback position.
+// A ring for 16-bit samples. Only one thread may write and only one may read. All counts are in
+// frames.
 class PcmRingClass
 {
 	public:
@@ -78,8 +72,7 @@ class PcmRingClass
 		PcmRingClass(PcmRingClass const &) = delete;
 		PcmRingClass & operator=(PcmRingClass const &) = delete;
 
-		// Rounds the capacity up to a power of two. Allocates; call it before either
-		// thread touches the ring.
+		// The capacity is rounded up to a power of two.
 		bool Init(unsigned frames, unsigned channels)
 		{
 			if (frames == 0 || channels == 0) {
@@ -101,7 +94,7 @@ class PcmRingClass
 			return(true);
 		}
 
-		// Only while neither thread is using the ring.
+		// Don't call this while another thread uses the ring.
 		void Reset(void)
 		{
 			ReadPos.store(0, std::memory_order_relaxed);
@@ -121,7 +114,7 @@ class PcmRingClass
 			return(CapacityFrames - Available_Read());
 		}
 
-		// Returns the number of frames actually written.
+		// Returns how many frames fit.
 		unsigned Write(int16_t const * frames, unsigned count)
 		{
 			uint32_t write = WritePos.load(std::memory_order_relaxed);
@@ -135,7 +128,6 @@ class PcmRingClass
 			return(count);
 		}
 
-		// Returns the number of frames actually read.
 		unsigned Read(int16_t * frames, unsigned count)
 		{
 			uint32_t read = ReadPos.load(std::memory_order_relaxed);
@@ -149,7 +141,6 @@ class PcmRingClass
 			return(count);
 		}
 
-		// Drops frames without copying them; returns how many were dropped.
 		unsigned Discard(unsigned count)
 		{
 			uint32_t read = ReadPos.load(std::memory_order_relaxed);
@@ -162,6 +153,7 @@ class PcmRingClass
 			return(count);
 		}
 
+		// Since the last Reset.
 		uint32_t Frames_Pushed(void) const { return(WritePos.load(std::memory_order_acquire)); }
 		uint32_t Frames_Consumed(void) const { return(ReadPos.load(std::memory_order_acquire)); }
 

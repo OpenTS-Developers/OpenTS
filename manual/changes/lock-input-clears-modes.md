@@ -1,5 +1,5 @@
 ---
-title: Cancel placement and input modes when input locks
+title: Fix the placement grid and the sell or repair cursor staying active after Lock input
 category: fix
 release: 0.1.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero, tomsons26]
 ---
 
-Taking control away from the player now cancels a structure waiting to be placed. The completed structure stays in the factory and can be placed again. It also drops the repair, sell, power and waypoint modes before the lock takes hold, and unlocking does not restore them. Locking input used to leave all of them standing. A scripted sequence that began while the player held a building on the cursor therefore gave the mission back with the placement grid or a special cursor still active.
+[Lock input](/mapping/actions/taction-lock-input/) now stops the placement of a building. The building is still finished, and the player can place it later. Lock input also ends the repair, sell, power and waypoint modes, and they don't come back after [Unlock input](/mapping/actions/taction-unlock-input/). Before, all of them were still active after the scene.

@@ -1,5 +1,5 @@
 ---
-title: Count overlapping cloak and sensor fields
+title: Fix gaps in overlapping cloak and sensor fields, and captured sensor arrays
 category: fix
 release: 0.2.0
 targets:
@@ -15,6 +15,6 @@ targets:
 credit: [ZivDero]
 ---
 
-A cell covered by two cloak generators or two sensor arrays of one house now stays covered as long as one of them still covers it. Before, when one generator's field collapsed, the shared cells lost their cloak until the other generator's field grew back over them. When one array was taken off the map, the shared cells stayed sensed only if the other array was operational at that moment.
+Where two [cloak generators](/systems/cloaking/#cloak-generators) or two [sensor arrays](/systems/cloaking/#sensor-coverage) of the same player overlap, losing one of them no longer affects the cells that the other one also covers. Before, these cells were no longer cloaked until the field of the other generator had grown over them again. With sensor arrays, they only stayed covered if the other one was working at that moment.
 
-Capturing a sensor array now removes its coverage from the old owner and, if the array is operational at that moment, gives it to the new owner. Before, the old owner kept sensing the array's cells for the rest of the game, and the new owner sensed nothing until a cloak field finished growing or another array was removed.
+A captured sensor array now stops working for its old owner. The new owner gets its coverage immediately if it is working at that moment. Before, the old owner had the coverage for the rest of the game. The new owner had none until a cloak field had finished growing or another sensor array was removed.

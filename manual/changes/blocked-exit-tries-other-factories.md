@@ -1,5 +1,5 @@
 ---
-title: Let a finished object leave through another factory when its own is blocked
+title: Finished units come out of another factory if theirs is blocked
 category: fix
 release: 0.3.0
 targets:
@@ -12,10 +12,10 @@ targets:
 credit: [ZivDero, Rampastring]
 ---
 
-A finished vehicle or infantryman whose factory cannot let it out yet now leaves through another of the house's factories that can build it, starting with the one nearest the first factory, and uses that factory's rally point. This covers a war factory still unloading, a barracks still letting out the previous infantryman, and a factory with every cell beside it taken. Before, only a war factory still unloading passed the object on, and only to an idle war factory of exactly the same type, so a ship waited at a busy naval yard while a naval yard of another type stood free.
+If a finished vehicle or infantry unit can't leave its factory yet, it now comes out of the nearest other factory of the player that can build it and has a free exit. It then goes to the [rally point](/systems/production/#rally-points) of that factory. This happens when a war factory or barracks is still letting out the previous unit, and when all cells next to a factory are occupied. Before, only units from a busy war factory did this, and only if there was a free war factory of exactly the same type. A ship waited at a busy naval yard even if a naval yard of another type was free.
 
-A computer house's factory does the same, using only factories that are not building or holding an object of their own, before it waits [`PlacementDelay`](/keys/placementdelay/) minutes.
+The AI does the same with its factories that aren't building anything and have no finished unit waiting. If none of them is free, it waits for the time in [`PlacementDelay`](/keys/placementdelay/).
 
-Infantry reinforcements that a map sends out of a war factory still unloading are no longer let out through another war factory of the same type. They do not appear, as before when the house had no idle war factory of that type.
+Infantry that a map brings as reinforcements out of a war factory doesn't use another war factory anymore. If the war factory is still letting out a vehicle, this infantry doesn't appear. Before, that only happened if the house had no other free war factory of the same type.
 
-Rampastring is credited for the Vinifera change this follows.
+Rampastring wrote the Vinifera change that this is based on.

@@ -1,5 +1,5 @@
 ---
-title: Center Base finds any construction yard type
+title: Fix Center Base ignoring some Construction Yards
 category: fix
 release: 0.2.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero]
 ---
 
-Center Base used to find only the construction yard the base unit deploys into, so a base built around another construction yard type could center on some other structure. It now centers on any structure whose type is in `BuildConst`, the construction yard list under `[AI]` in `rules.ini`, and prefers the primary one.
+The [Center Base](/commands/centerbase/) hotkey only found the Construction Yard that the MCV in [`BaseUnit`](/keys/baseunit/) deploys into. In a base with another one, it could move the view to some other building. Now it finds all buildings in [`BuildConst`](/keys/buildconst/) and prefers the primary one.

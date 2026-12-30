@@ -128,9 +128,6 @@ struct CommHeaderType {
 */
 class ConnectionClass
 {
-	/*
-	---------------------------- Public Interface ----------------------------
-	*/
 	public:
 		/*.....................................................................
 		These are the possible values for the Code field of the CommHeaderType:
@@ -167,7 +164,7 @@ class ConnectionClass
 		.....................................................................*/
 		virtual int Service (void);
 
-		virtual int Discard_Undeliverable_Packets(void);
+		virtual int Discard_Undeliverable_Packets(void);	// Only does something for the global channel.
 
 		/*.....................................................................
 		This routine is used by the retry logic; returns the current time in
@@ -215,9 +212,6 @@ class ConnectionClass
 		.....................................................................*/
 		CommBufferClass *Queue;
 
-	/*
-	-------------------------- Protected Interface ---------------------------
-	*/
 	protected:
 		/*.....................................................................
 		Routines to service the Send & Receive queues.
@@ -236,31 +230,16 @@ class ConnectionClass
 		void Record_Packet_Drop(PacketDropReasonType reason);
 		void Record_Admission_Drop(NetAdmission::Error error, unsigned char code);
 
-		/*
-		 * This is the number of times a packet had to be transmitted again because no ACK
-		 * came back for it within the retry delay.
-		 */
 		int NumResends;
 
-		/*
-		 * These record how many of the packets sent without an ACK request never reached
-		 * us, judged by comparing the newest packet ID against the number actually
-		 * received -- as a raw count and as a percentage of everything sent so far.
-		 */
+		// Only counts packets that need no acknowledgment. This can be negative if they arrive out
+		// of order.
 		int NumLost;
 		int PercentLost;
 
-		/*
-		 * This is the number of incoming packets thrown away because the receive queue was
-		 * full. Only packets that require no ACK are counted; the sender never resends those.
-		 */
-		int MissedOverall;
+		int MissedOverall;	// The same, but lost because the receive queue was full.
 
-		/*
-		 * This is the number of incoming packets rejected because their magic number did not
-		 * match this connection's, meaning they came from some other product.
-		 */
-		int MissedMagic;
+		int MissedMagic;	// Packets with the wrong magic number.
 		unsigned int DroppedPackets[CONNECTION_DROP_COUNT];
 
 		/*.....................................................................
@@ -297,10 +276,9 @@ class ConnectionClass
 		.....................................................................*/
 		unsigned int Timeout;
 
-		// An injected clock must outlive the connection.
-		NetTiming::MillisecondClock const *MillisecondTime;
+		NetTiming::MillisecondClock const *MillisecondTime;	// The caller owns it.
 		NetTiming::RttEstimator RoundTripEstimator;
-		bool IsBad = false;
+		bool IsBad = false;	// A packet wasn't acknowledged in time.
 
 		/*.....................................................................
 		Running totals of # of packets we send & receive which require an ACK,

@@ -1,6 +1,6 @@
 ---
 key: NukeProjectile
-summary: Parsed BulletType that the engine never uses.
+summary: Does nothing. The projectile of a missile is set on its weapon.
 see_also: ["system:superweapons"]
 no_effect: true
 when_omitted:
@@ -8,4 +8,4 @@ when_omitted:
   value: none
 ---
 
-A missile launch takes its projectile from a WeaponType instead, as [Multi missile and chem missile](/systems/superweapons/#multi-missile-and-chem-missile) describes.
+For a silo, the weapon is the [`WeaponType`](/keys/weapontype/) of the [superweapon](/systems/superweapons/#missiles).

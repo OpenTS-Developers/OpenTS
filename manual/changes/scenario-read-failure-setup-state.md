@@ -1,9 +1,9 @@
 ---
-title: Leave scenario setup after a scenario fails to load
+title: Fix a map that failed to load affecting all games after it
 category: fix
 release: 0.2.0
 targets: []
 credit: [ZivDero]
 ---
 
-A scenario that failed to load, for example because it needs an expansion that is not installed, used to leave the game marked as still setting up a scenario. Every scenario started later in the same session then ran with the setup-only rules in force. The game now leaves that state whenever a scenario fails to load.
+If a map couldn't be loaded, for example because it needed Firestorm and Firestorm wasn't installed, all later missions and matches until the game was closed ran with rules that are only meant for loading a map. Now a failed map no longer affects the next ones.

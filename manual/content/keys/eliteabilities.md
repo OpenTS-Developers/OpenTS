@@ -1,20 +1,14 @@
 ---
 key: EliteAbilities
-summary: The abilities an object of this type gains at elite rank, on top of its veteran abilities.
-see_also: ["system:veterancy"]
+summary: Abilities that a unit or building gets when it becomes elite, in addition to those it has as a veteran.
+section: veterancy#abilities
 when_omitted:
   kind: value
   value: ""
 ---
 
-An elite object has every ability in this list as well as every ability in its type's [`VeteranAbilities`](/keys/veteranabilities/). A veteran of the same type gets nothing from this list.
+Units and buildings only become elite if [`VeteranCap`](/keys/veterancap/) is `2` or more. The default is `1`.
 
-The value is a comma-separated list of ability tokens, matched without regard to letter case and parsed exactly like `VeteranAbilities`, including the whitespace rule described there. [The ability table](/systems/veterancy/#abilities) lists the accepted tokens and what each one does.
+In a map or another file that is loaded later, the list replaces the earlier one. An empty value doesn't: write `EliteAbilities=none` to remove them. Elites still have those in `VeteranAbilities`.
 
-```ini title="rules.ini"
-[MYTANK] ; example UnitType
-VeteranAbilities=FIREPOWER
-EliteAbilities=ROF,SELF_HEAL
-```
-
-An elite `MYTANK` deals more damage, reloads faster and repairs itself; a veteran one only deals more damage.
+Give the ability `C4` only to infantry. With it, a player's vehicles and aircraft no longer fire back at buildings.

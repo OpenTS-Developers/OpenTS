@@ -1,5 +1,5 @@
 ---
-title: Replace the radar player list with a diplomacy panel
+title: A diplomacy panel replaces the list of players in the radar
 category: feature
 release: 0.2.0
 targets:
@@ -23,6 +23,6 @@ credit:
 - ZivDero
 ---
 
-Tab used to switch the radar pane to a list of player names and kills. The `Diplomacy` command now opens a panel over the running game that lists every player with their kills, both sides of each alliance and of shared control, chat recipients and mute, latency, and the players the game keeps waiting on. Players change alliances and grants by ticking a box on the panel.
+The new hotkey [Diplomacy](/commands/diplomacy/) opens a [panel](/systems/chat/#diplomacy-panel) with all players while the game goes on. It shows their kills and alliances, and in a network game also shared control, latency, and for whom the game has to wait. Players can check boxes to change alliances and shared control, to choose who gets their messages, and to mute others.
 
-The radar pane no longer shows the list. A `ToggleRadar` binding in `KEYBOARD.INI` binds `Diplomacy`, and Tab does nothing unless the keyboard file gives it a command.
+The radar no longer shows the list of players with their kills. A key for `ToggleRadar` in `keyboard.ini` now opens the panel. Tab, which switched to the list before, now only closes the panel, unless `keyboard.ini` uses it for a hotkey.

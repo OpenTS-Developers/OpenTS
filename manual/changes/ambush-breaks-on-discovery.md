@@ -1,9 +1,9 @@
 ---
-title: Break ambush when the ambusher is discovered
+title: Fix units on the Ambush mission not attacking when a player discovers them
 category: fix
 release: 0.1.0
 targets: []
 credit: [ZivDero, tomsons26]
 ---
 
-An object sitting in ambush now hunts once it is discovered. The old test asked whether the house doing the discovering was computer-controlled, not whether the ambusher's own house was. An ambusher found by a human player therefore stayed put and never attacked.
+Units and buildings of the AI on the `Ambush` mission now switch to `Hunt` as soon as they are discovered. Before, this didn't happen when a human player discovered them, so they stayed where they were and never attacked.

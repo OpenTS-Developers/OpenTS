@@ -1,25 +1,26 @@
 ---
 key: Image
 scope: tiberium
-label: Tiberium overlay variant
+label: Tiberium types
+summary: Which of the four sets of overlays this Tiberium uses.
+section: tiberium#tiberium-types
 when_omitted:
   kind: value
   value: "none"
-  note: The type has no overlay set, which can crash the game.
+  note: This setting is required.
 ---
 
-`Image` selects the overlay set that draws this Tiberium type:
-
-| Value | Overlay set |
+| Value | Overlays |
 | --- | --- |
-| `1`, or any value not listed here | The standard Tiberium set |
-| `2` | The large-Tiberium set |
-| `3` | The second Tiberium set |
-| `4` | The third Tiberium set |
-| `-1` | None, the same as leaving the key out |
+| `1` | `TIB01` to `TIB20` |
+| `2` | `BTIB01` to `BTIB12` |
+| `3` | `TIB2_01` to `TIB2_20` |
+| `4` | `TIB3_01` to `TIB3_20` |
 
-Every set has twelve growth stages. Only the large-Tiberium set has no slope overlays, so a type that uses it never spreads onto a slope and is not drawn on one.
-
-:::caution[Give every Tiberium type an Image from 1 to 4]
-A Tiberium type with `Image=-1`, or with no `Image`, has no overlay set. The game can crash as soon as any Tiberium is on the map.
+:::danger
+Set `Image` on every type in `[Tiberiums]`, or the game can crash as soon as there is Tiberium on the map. The same happens if a type in the list has no section.
 :::
+
+Give each type a different number. If two types have the same one, all Tiberium with these overlays belongs to the one that comes first in `[Tiberiums]`.
+
+You can't use other overlays, but you can change the artwork of these. Except for `2`, it needs 12 frames for the growth stages, followed by 12 shadow frames.

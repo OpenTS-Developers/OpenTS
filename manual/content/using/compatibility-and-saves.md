@@ -1,6 +1,6 @@
 ---
-title: Compatibility and save games
-summary: How OpenTS lists and loads save games, and which save games a build accepts.
+title: Compatibility and saved games
+summary: Which saved games still work after an update of OpenTS or a mod, and what has to be the same for all players in a match.
 category: compatibility-migration
 source_files:
   - README.md
@@ -12,17 +12,46 @@ related:
     id: project-status
 ---
 
-OpenTS uses the English Tiberian Sun 2.03 release as its inherited data and behavior baseline.
+| To do this | What has to be the same |
+| --- | --- |
+| Load a saved game | The version of OpenTS that wrote it. Use the same mod too, but the game doesn't check this |
+| Play a LAN game | The version of OpenTS, the mod and the map, for all players. The lobby checks the version and most INI files |
+| Play a match started by a client | The same as in a LAN game, but only the client can check it before the start |
 
-A build lists and loads only saves written by the same OpenTS version. Every save records a version stamp: the major, minor, and patch numbers of the version shown in the corner of the title screen, and a serial. The serial goes up by one with each development change to the save layout or the simulation, and returns to 0 when the version number changes. A prerelease label such as `-beta1` and the build details in parentheses after the number are not part of the stamp.
+The version is in the corner of the title screen.
 
-The load dialog skips any save whose stamp differs from the running build's. A save opened without the dialog is checked the same way and refused. For example, [`QuickLoad`](/commands/quickload/) shows that there is no quick save to load when the quick save has another stamp. [Save games](/formats/save-games/#what-is-checked) lists the other paths that check the stamp.
+## Updating OpenTS
 
-The campaign and skirmish load dialog lists only `.SAV` files. Saves from a game against other machines are listed separately, during a match; see [Loading during a match](/formats/save-games/#loading-during-a-match).
+**After an update to a new version, the old saved games normally can't be loaded anymore.** They also don't work in a version that is older than the one that saved them, and there is no way to convert them. Saved games of the original Tiberian Sun can't be loaded either.
 
-OpenTS cannot load saves from the original game. There is no converter for those saves or for saves from another OpenTS version, so finish or abandon a game in progress before you move to another version.
+Before you update, finish the mission or skirmish that you want to continue. You can also make a copy of the whole game folder and use the old version there until you have finished.
 
-Two builds with the same stamp can still store a save differently, and such a save is listed but can fail to load:
+An update doesn't delete the old files, but they aren't in the list anymore. Quick Load says `No quick save to load.` if the quick save is from another version. If you go back to the old version, they work again, as long as the new one hasn't replaced them: autosaves and quick saves always have the [same file names](/formats/save-games/#files), and a new multiplayer match deletes the multiplayer saves.
 
-- Development snapshots of one version share its stamp until the serial is raised, and a layout change made without raising it leaves two snapshots with one stamp. Finish or abandon a game in progress before replacing a snapshot.
-- The Win32 and x64 builds share the stamp. Load a save with the platform that wrote it, and play a network game with every player on the same platform; a mixed network game can go out of sync.
+With developer builds, saved games can stop working even if both builds show the same version. These builds have a hidden number that changes when the format of saved games or the simulation changes. A client can read it from the [version stamp](/formats/save-games/#version-stamp) in the file.
+
+## Changing a mod
+
+A saved game contains the units, weapons and other settings from the rules, but no graphics or sounds. So if you change your mod and then load an older save:
+
+- Changes in `rules.ini` normally have no effect, and neither do many of those in `art.ini`. To test them, start the mission again. [`ToTile`](/systems/base-adjacency/#pavement) is an exception: buildings that are placed later use the new value.
+- New versions of existing graphics and sounds are used immediately. If you have removed a file that the save needs, the graphic or sound is missing in the game, or the save can't be loaded.
+- If the player restarts the mission or goes on to the next one, the game uses the new rules and maps. If the game was saved with [`CarryScenarioFile=yes`](/formats/opents-ini/#saved-games), a restart uses the map from the save instead.
+
+The game doesn't notice if a save is from another mod. It shows it in the list and tries to load it. To avoid this, give each mod its own game folder, or start it with its own folder for the player's files, with [`-USERDIR`](/using/command-line/).
+
+## Multiplayer
+
+All players need the same version of OpenTS, the same mod and the same map. If the mod is different, the match can end with [`Scenarios don't match.`](/systems/reconnect-dialog/#scenarios-dont-match) at the start or [go out of sync](/systems/reconnect-dialog/#out-of-sync-games) later.
+
+It isn't enough to have the same INI files. Tiles and the SHP files of animations also affect the match: tiles determine where units can move and where players can build, and the number of frames in an SHP file can determine how long an animation does damage. So give all players the complete mod. Sounds, music, movies and the player's own options can be different.
+
+In a LAN game, players can't join if they have another version or if one of the [compared INI files](/formats/multiplayer-rules/#same-files-for-everyone) is different. If only the files are different, they also see `Game versions incompatible.` The lobby doesn't compare graphics, tiles or the hidden number of developer builds, so with these, everyone should use the same build.
+
+In a match started by a client, the game itself doesn't compare versions or files before loading. After loading, it finds many differences, but not all. If a match has gone out of sync, the [reports](/using/out-of-sync-reports/#different-files) can show which files are different.
+
+To continue a multiplayer match from a save, each player needs [their own save file](/formats/save-games/#numbered-multiplayer-saves).
+
+## Win32 and x64
+
+All players in a match should use the same program, Win32 or x64, because matches between the two haven't been tested. This also applies to saved games: load them with the program that wrote them. The game doesn't warn about this, because both programs have the same version.

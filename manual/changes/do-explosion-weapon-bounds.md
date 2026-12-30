@@ -1,5 +1,5 @@
 ---
-title: Bound the weapon a Do Explosion At action names
+title: Fix Do Explosion At with a weapon number that doesn't exist
 category: fix
 release: 0.2.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero]
 ---
 
-Do Explosion At used to read past the end of the rules weapon list when its weapon number was negative or past the last weapon. It now detonates nothing in that case.
+With a negative number, or one after the last weapon, the action [Do Explosion At...](/mapping/actions/taction-do-explosion/) read data outside of the list of weapons. Now it has no effect with such a number.

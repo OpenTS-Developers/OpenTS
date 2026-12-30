@@ -42,20 +42,12 @@ class UnitTypeClass : public TechnoTypeClass
 		*/
 		UnitType HeapID;
 
-		/*
-		 * This restricts the vehicle to cells of one land type -- the railroad, for a
-		 * train. If LAND_NONE, then the vehicle travels anywhere its speed type allows.
-		 */
 		LandType MovementRestrictedTo;
 
-		/// Unused
+		// Unused.
 		TPoint3D<int> HalfDamageSmokeLocation;
 
-		/*
-		 * If this vehicle travels at a fixed pace along a fixed route, then this flag will be
-		 * true. It is never brought up to speed or slowed for its destination, its path must
-		 * reach the destination cell outright, and it may jump turn tracks in mid move.
-		 */
+		// The unit doesn't accelerate or brake, even if IsAccelerates is set.
 		bool IsPassive;
 
 		/*
@@ -69,22 +61,15 @@ class UnitTypeClass : public TechnoTypeClass
 		*/
 		bool IsToHarvest;
 
-		/*
-		 * Does this unit harvest veins when it stops on a weed field? Only the weed eater
-		 * does this, and it unloads at a weeder building rather than a tiberium refinery.
-		 */
 		bool IsToVeinHarvest;
 
-		// Naval=: a naval vehicle is built at a naval factory unless ProductionCategory= says otherwise.
 		bool IsNaval;
 
-		// Sinks=, empty when the INI omits it so that Sinks_When_Destroyed falls back to the naval rule.
+		// Empty if the INI file doesn't set it. Use Sinks_When_Destroyed.
 		std::optional<bool> Sinks;
 
-		// Icebreaker=: the vehicle breaks the ice ahead of it at every cell it reaches, whatever its weight.
 		bool IsIcebreaker;
 
-		// SinkingSound= and VoiceSinking= play once as the vehicle starts to sink.
 		VocType SinkingSound;
 		VocType VoiceSinking;
 
@@ -99,6 +84,7 @@ class UnitTypeClass : public TechnoTypeClass
 		**	turret into a locked down position while travelling. Rocket launchers and artillery
 		**	are good examples of this kind of unit.
 		*/
+		// Set for every unit without a turret.
 		bool IsLockTurret;
 
 		/*
@@ -108,216 +94,79 @@ class UnitTypeClass : public TechnoTypeClass
 		*/
 		bool IsNoFireWhileMoving;
 
-		/*
-		 * If this vehicle must deploy before it can fire, then this flag will be true. It
-		 * will not shoot from ground it cannot set down upon, and under a human player it
-		 * never picks a target of its own, since deploying is the player's decision.
-		 */
 		bool IsDeployToFire;
 
-		/*
-		 * If this vehicle leans to match the slope of the ground it drives over, then this
-		 * flag will be true.
-		 */
 		bool IsTilter;
 
-		/*
-		 * If the turret of this vehicle casts a shadow of its own rather than relying on the
-		 * shadow of the body, then this flag will be true.
-		 */
 		bool IsUseTurretShadow;
 
-		/*
-		 * If this vehicle stands too tall to fit beneath a bridge, then this flag will be
-		 * true. Its depth is fudged while it passes under a span so that the bridge deck
-		 * does not appear to slice through the top of the artwork.
-		 */
 		bool IsTooBigToFitUnderBridge;
 
-		/*
-		 * If a carryall may pick this vehicle up, then this flag will be true. It governs the
-		 * lift alone, so a vehicle refused here is left to drive itself and is otherwise
-		 * unrestricted.
-		 */
 		bool IsTotable;
 
-		/*
-		 * If this type is the small visceroid, then this flag will be true. A small
-		 * visceroid crawls where it pleases, walks through others of its own kind, and
-		 * merges with the first one it reaches to become the large visceroid.
-		 */
 		bool IsSmallVisceroid;
 
-		/*
-		 * If this type is the large visceroid, then this flag will be true. Like the small
-		 * one it is a wandering creature rather than a crewed vehicle, so it is drawn from
-		 * shape artwork, aims without turning, and shrugs off an EM pulse.
-		 */
 		bool IsLargeVisceroid;
 
-		/*
-		 * If this vehicle may leave a wooden crate behind when it is destroyed, then this
-		 * flag will be true. Whether the crate actually drops is up to the scenario, which
-		 * allows truck crates and train cargo separately.
-		 */
 		bool IsCarriesCrate;
 
-		/*
-		 * This points to the shape set fetched from the AltImageFile, or NULL if this type
-		 * has no alternate artwork. A visceroid keeps the tail of its idle animation here,
-		 * past the frames its regular image data provides.
-		 */
+		// NULL if there is no AltImageFile. Visceroids use it for some of their frames.
 		const void * AltImageData;
 
-		/*
-		 * If this type is a creature built upon the unit class rather than a real vehicle,
-		 * then this flag will be true. It is the answer the Considered_Vehicle function
-		 * gives, so such a type is passed over wherever the game counts or targets
-		 * vehicles as such.
-		 */
 		bool IsNonVehicle;
 
-		/*
-		 * If this type is the jellyfish, then this flag will be true. It swims on logic of
-		 * its own instead of the usual combat and approach missions, is drawn lifted by
-		 * its depth in the water, and never counts another unit as a passing blockage.
-		 */
 		bool IsJellyfish;
 
-		/*
-		 * If this type is the limpet drone, then this flag will be true. Like the
-		 * jellyfish it is drawn from shape artwork by its animation stage, and that stage
-		 * is wrapped back to the start after ten frames so the drone pulses forever.
-		 */
 		bool IsLimpetDrone;
 
-		/*
-		 * If this vehicle carries a mobile EM pulse cannon, then this flag will be true.
-		 * Such a vehicle may be told to deploy even though it has nothing to deploy into
-		 * and no cargo to unload, and deploying spends its accumulated charge as a pulse.
-		 */
 		bool IsMobileEMP;
 
-		/*
-		 * If this vehicle is the core defender, then this flag will be true. It is treated
-		 * as a building where its selection box and health bar are concerned, it stands
-		 * taller than an ordinary vehicle, and it is the default answer to IsImmuneToEMP.
-		 */
 		bool IsCoreDefender;
 
-		/*
-		 * This is the number of frames in the standing animation of a shape based
-		 * vehicle, counted per facing. If it is zero, then the vehicle has no idle
-		 * artwork of its own and its first walk frame is shown instead.
-		 */
+		// Per facing. If this is 0, the first walk frame is used.
 		char StandingFrames;
 
-		/*
-		 * This is the number of frames in the death animation of a shape based vehicle,
-		 * counted per facing. If it is zero, then the vehicle simply explodes when it is
-		 * destroyed rather than lingering as a wreck while an animation plays out.
-		 */
+		// If this is 0, the unit explodes at once.
 		char DeathFrames;
 
-		/*
-		 * This is the number of game frames that each frame of the death animation is
-		 * held for. It is never allowed to be less than one, since the frame to show is
-		 * derived by dividing the vehicle's death counter by it.
-		 */
+		// Game frames per image, at least 1.
 		char DeathFrameRate;
 
-		/*
-		 * This is the charge that a mobile EM pulse cannon must build up before it may
-		 * fire. The vehicle's Charge climbs toward this value whenever it is able, and a
-		 * charging vehicle draws its pip bar as a fraction of it.
-		 */
+		// For the mobile EMP, in frames of charging.
 		unsigned MaxCharge;
 
-		/*
-		 * This is the charge that a mobile EM pulse cannon is built with, so that a
-		 * vehicle can be given to a house ready to fire rather than having to sit out
-		 * its first charge.
-		 */
 		int StartCharge;
 
-		/*
-		 * These are the frames of the firing animation on which the first and second
-		 * rounds of a burst are actually released, so that the shots stay in step with
-		 * the recoil artwork. If -1, then that round is not tied to the animation.
-		 */
+		// The FiringSyncDelay at which the first two shots of a burst are fired, or -1 for no
+		// delay. It counts down.
 		int FiringSyncFrame[FIRING_SYNC_FRAME_MAX];
 
-		/*
-		 * This is the frame that the standing animation begins at within the shape file.
-		 * It defaults to just past the walk frames, but the artwork may name it outright
-		 * when the blocks are not laid down in the usual order.
-		 */
 		int StartStandFrame;
 
-		/*
-		 * This is the frame that the walking animation begins at within the shape file.
-		 * The walk frames come first in the usual layout, so this defaults to zero.
-		 */
 		int StartWalkFrame;
 
-		/*
-		 * This is the frame that the firing animation begins at within the shape file. It
-		 * defaults to just past the walk and standing frames, and falls back to the
-		 * standing frames for a vehicle that has no firing animation.
-		 */
 		int StartFiringFrame;
 
-		/*
-		 * This is the frame that the death animation begins at within the shape file, or
-		 * -1 if this vehicle has no death animation at all.
-		 */
+		// -1 if there is no death animation.
 		int StartDeathFrame;
 
-		/*
-		 * This is the count that a destroyed vehicle's DeathCounter must reach before the
-		 * wreck finally explodes and is removed. It is derived from the extent of the
-		 * death frames, though the artwork may name it outright.
-		 */
+		// Game frames until the dead unit explodes.
 		int MaxDeathCounter;
 
-		/*
-		 * This specifies how many facings the shape artwork of this vehicle provides.
-		 * Artwork cut into 8, 16, 32 or 64 facings is indexed by the vehicle's own heading;
-		 * anything else is drawn from a single facing regardless of which way it points.
-		 */
 		int Facings;
 
-		/*
-		 * This specifies how many facings the turret artwork of this vehicle provides, which
-		 * need not match the hull. Every stock turret is cut into 32.
-		 */
 		int TurretFacings;
 
-		/*
-		 * This is the frame the turret artwork begins at, or -1 to take the frame the
-		 * layout puts it at, eight walk blocks in however many facings the hull has.
-		 */
+		// -1 if the turret frames come right after the walk frames.
 		int StartTurretFrame;
 
-		/*
-		 * This is the number of frames in the walking animation of a shape based vehicle,
-		 * counted per facing. It doubles as the stride from one facing to the next within
-		 * the walk frames, so it must match the artwork exactly.
-		 */
+		// Per facing.
 		char WalkFrames;
 
-		/*
-		 * This is the number of frames in the firing animation of a shape based vehicle,
-		 * counted per facing. If it is zero, then the vehicle has no firing animation and
-		 * its shots are never held back to line up with one.
-		 */
+		// Per facing. 0 if there is no firing animation.
 		char FiringFrames;
 
-		/*
-		 * This is the name of an alternate shape file for this unit, without its
-		 * extension. The shape set itself is fetched into the AltImageData whenever the
-		 * type is read or loaded, so only the name has to be kept.
-		 */
+		// Without the extension.
 		TStringID<24> AltImageFile;
 
 		/*
@@ -353,12 +202,6 @@ class UnitTypeClass : public TechnoTypeClass
 
 		TPoint2D<int> Turret_Adjust(Dir256 dir, TPoint2D<int> const & xy) const;
 
-		/*
-		 * These point to the shape sets that the small and large visceroids are drawn
-		 * from while the game is running in "SnoBee" mode, in place of the artwork named
-		 * by their own types. They are fetched once at startup, since every visceroid on
-		 * the map looks alike.
-		 */
 		static void const * SmallVisceroidShapes;
 		static void const * LargeVisceroidShapes;
 };

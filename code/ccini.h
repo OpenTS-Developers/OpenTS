@@ -26,8 +26,6 @@
  *                                                                                             *
  *                  Last Update : May 24, 1996 [JLB]                                           *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -86,11 +84,6 @@ enum INIScopeType {
 };
 
 struct TargetStruct {
-	/*
-	 * This is the target value, stored in the database as a hexadecimal number. The
-	 * structure wraps it only so that the target accessors overload apart from the plain
-	 * integer ones.
-	 */
 	int Value;
 };
 
@@ -114,10 +107,6 @@ class CCINIClass : public INIClass
 
 		using BASECLASS::Get_String;
 
-		/*
-		 * Reading into a fixed string bounds the read by the destination itself, so the
-		 * caller cannot name a size that the string does not have.
-		 */
 		template<int SIZE>
 		int Get_String(char const * section, char const * entry, char const * defvalue, TStringID<SIZE> & value) const
 		{
@@ -168,7 +157,7 @@ class CCINIClass : public INIClass
 		RTTIType Get_RTTIType(char const * section, char const * entry, RTTIType defvalue) const;
 		LandType Get_LandType(char const * section, char const * entry, LandType defvalue) const;
 		TypeList<int> Get_IntList(const char * section, const char * entry, TypeList<int> defvalue) const;
-		TypeList<int> Get_Target_List(const char * section, const char * entry, TypeList<int> defvalue) const; /// The values are TargetClass encoded.
+		TypeList<int> Get_Target_List(const char * section, const char * entry, TypeList<int> defvalue) const; // The values are TargetClass encoded.
 		TPoint3D<float> Get_Vector(char const * section, char const * entry, TPoint3D<float> const & defvalue) const;
 		TPoint3D<int> Get_Offset(char const * section, char const * entry, TPoint3D<int> const & defvalue) const;
 		TypeList<TechnoTypeClass *> Get_TechnoType_List(const char * section, const char * entry, TypeList<TechnoTypeClass *> defvalue) const;

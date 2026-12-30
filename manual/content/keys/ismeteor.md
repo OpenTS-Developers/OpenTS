@@ -1,4 +1,4 @@
 ---
 key: IsMeteor
-summary: Flies the debris in along a straight approach to the point it was created for.
+summary: Makes an animation or debris fly in from a distance as a meteor.
 ---

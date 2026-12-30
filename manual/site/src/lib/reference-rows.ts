@@ -17,6 +17,7 @@ import {
 	type ReferenceRow,
 	type WhenOmittedDisplay,
 } from './data';
+import { keySummaries } from './key-summaries.mjs';
 import { withBase } from './paths';
 
 interface KeyProseEntry {
@@ -48,13 +49,11 @@ export function referenceTableRows(
 	prose: KeyProseEntry[],
 	options: Options,
 ): ReferenceTableRow[] {
-	const summaries = new Map<string, string>();
+	const summaries = keySummaries(prose);
 	const labels = new Map<string, string>();
 	for (const entry of prose) {
-		if (entry.data.scope) {
-			if (entry.data.label) labels.set(`${entry.data.key}\u0000${entry.data.scope}`, entry.data.label);
-		} else if (entry.data.summary) {
-			summaries.set(entry.data.key, entry.data.summary);
+		if (entry.data.scope && entry.data.label) {
+			labels.set(`${entry.data.key}\u0000${entry.data.scope}`, entry.data.label);
 		}
 	}
 
@@ -85,7 +84,7 @@ export function referenceTableRows(
 		return {
 			key: row.key,
 			href: withBase(`/keys/${row.keyRoute}/${multiple ? `#scope-${scope.route_id}` : ''}`),
-			summary: summaries.get(row.key),
+			summary: summaries.forScope(record, scope),
 			value: scope.value_type,
 			whenOmitted: displayWhenOmitted(prose, record, scope),
 			effect,

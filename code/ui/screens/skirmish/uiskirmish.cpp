@@ -99,7 +99,6 @@ void UISkirmishPresenterClass::Refresh(void)
 
 namespace
 {
-
 class UISkirmishViewClass : public UIRmlViewClass
 {
 	public:

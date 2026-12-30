@@ -1,5 +1,5 @@
 ---
-title: Keep Play Sound Effect (Random) within its waypoint list
+title: Fix Play Sound Effect (Random) on maps with all waypoints or none
 category: fix
 release: 0.2.0
 targets:
@@ -9,6 +9,8 @@ targets:
 credit: [ZivDero, CCHyper]
 ---
 
-In a scenario that places every waypoint, the Play Sound Effect (Random) action could write past the end of its waypoint list and corrupt memory. It now chooses among the first 100 placed waypoints. In a scenario with no placed waypoint, it plays nothing, where it used to play the sound at cell `0,0` or at an arbitrary position.
+On a map that uses all waypoints, the action [Play Sound Effect (Random)...](/mapping/actions/taction-play-sound-random/) could overwrite memory. Now it chooses from the first 100 waypoints that are on the map.
 
-CCHyper is credited for the Vinifera fix this follows.
+On a map without waypoints, it no longer plays a sound. Before, the sound came from cell `0,0` or from any other place.
+
+CCHyper is credited for the Vinifera fix that this follows.

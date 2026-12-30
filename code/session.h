@@ -35,12 +35,12 @@
 #include "ccfile.h"
 #include "connect.h"
 #include "event.h"
-#include "house.h" /// needed for HOUSE_NAME_MAX
+#include "house.h" // needed for HOUSE_NAME_MAX
 #include "ipxaddr.h"
 #include "msglist.h"
 #include "nettiming.h"
 #include "special.h"
-#include "sun.h" /// needed for MAX_PLAYERS
+#include "sun.h" // needed for MAX_PLAYERS
 #include "typelist.h"
 #include "version.h"
 #include "win.h"
@@ -85,7 +85,7 @@ class SaveStreamClass;
 //...........................................................................
 #define	MAX_IPX_PACKET_SIZE			(((546 - sizeof(CommHeaderType)) / \
 												sizeof(EventClass) ) * sizeof(EventClass))
-// Sizes the scenario transfer chunk below, so it is part of the network protocol.
+// Sets the size of the blocks in file transfers, so all players need the same value.
 #define	MAX_SERIAL_PACKET_SIZE		256
 
 //...........................................................................
@@ -122,12 +122,12 @@ class SaveStreamClass;
 //...........................................................................
 enum GameType {
 	GAME_NORMAL,									// not multiplayer
-	GAME_MODEM,										// retired; slot kept, save headers store these values
-	GAME_NULL_MODEM,								// retired
+	GAME_MODEM,										// Unused, but saved games contain these numbers.
+	GAME_NULL_MODEM,								// Unused.
 	GAME_IPX,										// IPX Network game
 	GAME_INTERNET,									// Internet H2H
 	GAME_SKIRMISH,									// 1 plr vs. AI's
-	GAME_WDT,										/// World Domination Tour game
+	GAME_WDT,										// World Domination Tour game
 };
 
 //...........................................................................
@@ -162,11 +162,11 @@ enum NetCommandType {
 	NET_PREVIEW_ACK,			//
 	NET_REQ_PREVIEW,			//
 	NET_PROPOSE_KICK,			//
-	NET_MOVIE_SKIP,				// Which fullscreen movie the sender is watching and whether he wants it skipped
-	NET_HOST_ANNOUNCE,			// The launch file's host names itself once the connections exist.
-	NET_DESYNC_HEARTBEAT,		// Sent every second while the out-of-sync dialog halts the game.
-	NET_DESYNC_CONTINUE,		// The master's decision to play on without the players out of sync.
-	NET_LOAD_GAME,				// The master names the multiplayer save every machine loads.
+	NET_MOVIE_SKIP,				// The fullscreen movie that the sender is watching, and if they want to skip it
+	NET_HOST_ANNOUNCE,			// Tells the others who the host is, for games from a launch file.
+	NET_DESYNC_HEARTBEAT,		// Sent every second while the out-of-sync dialog is open.
+	NET_DESYNC_CONTINUE,		// The master continues without the players who are out of sync.
+	NET_LOAD_GAME,				// The saved game that everybody has to load.
 };
 
 //---------------------------------------------------------------------------
@@ -178,31 +178,15 @@ enum NetCommandType {
 struct MPlayerScoreType {
 	char Name[MPLAYER_NAME_MAX];
 
-	/*
-	 * This is the color scheme this player last fought under, so that his row on the score
-	 * screen is drawn in the color he wore on the battlefield.
-	 */
 	int Scheme;
 
 	int Wins;
 
-	/*
-	 * These are the numbers of units and buildings this player lost in each round. If -1, then
-	 * he took no part in that round.
-	 */
 	int Lost[MAX_MULTI_GAMES];
-	int Kills[MAX_MULTI_GAMES];
+	int Kills[MAX_MULTI_GAMES];	// -1 if the player didn't take part.
 
-	/*
-	 * These record how much of what this player built was still standing at the end of each
-	 * round, expressed as a percentage. If -1, then he took no part in that round.
-	 */
 	int Built[MAX_MULTI_GAMES];
 
-	/*
-	 * These are the point totals this player earned in each round, with a bonus folded in for
-	 * surviving one. If -1, then he took no part in that round.
-	 */
 	int Score[MAX_MULTI_GAMES];
 };
 
@@ -227,10 +211,10 @@ struct NodeNameType {
 			int ProcessTime;			// Length of time to process players main loop
 			int Status;					//
 			int SquadID;				//
-			int SpawnChoice;			// starting waypoint asked for; -1 = the engine picks
-			int Handicap;				// difficulty asked for; -1 = the session default
-			unsigned AlliesMask;		// seats allied with, one bit per seat index
-			bool IsObserver;			// watches rather than plays; the house it becomes starts defeated
+			int SpawnChoice;			// Waypoint, or -1 for a random one.
+			int Handicap;				// DiffType of an AI player, or -1 for the difficulty of the match.
+			unsigned AlliesMask;		// One bit per player ID.
+			bool IsObserver;
 		} Player;
 		struct {
 			unsigned int LastTime;		// last time we heard from this guy
@@ -239,21 +223,19 @@ struct NodeNameType {
 		} Chat;
 	};
 
-	// A new node asks for nothing, leaving the start position and difficulty to the game.
 	NodeNameType(void)
 	{
 		memset(this, 0, sizeof(*this));
 		Player.SpawnChoice = -1;
 		Player.Handicap = -1;
 
-		// The memset above wipes the broadcast address the default constructor supplies.
+		// The default is a broadcast address, not zeros.
 		Address = IPXAddressClass();
 	}
 };
 
 
 //...........................................................................
-// Packet sent over the global channel to carry a scenario file
 //...........................................................................
 #define MAX_SEND_FILE_PACKET_SIZE MAX_SERIAL_PACKET_SIZE - 64
 struct RemoteFileTransferType {
@@ -261,17 +243,11 @@ struct RemoteFileTransferType {
 	unsigned short 	BlockNumber;                    // Index position of this file chunk in the file
 	unsigned short		BlockLength;                // Length of data in the RawData buffer
 
-	/*
-	 * This is the piece of the scenario file this packet carries. Only the first BlockLength
-	 * bytes of it are meaningful.
-	 */
 	unsigned char 		RawData	[546 - 64 - 3];
 };
 
 
-// The encoded game options carry the settings, the scenario description, name and digest,
-// and a name, house and color for every player. The length fills the global packet to the
-// largest a CnCNet tunnel relays whole; globals.cpp checks both limits.
+// With this length, GlobalPacketType is as large as a packet can be in a CnCNet tunnel.
 #define MAX_GAMEOPT_LENGTH	923
 
 
@@ -293,9 +269,9 @@ struct GlobalPacketType {
 			unsigned int MinVersion;			// game's min supported version
 			unsigned int MaxVersion;			// game's max supported version
 			int CheatCheck;						// Unique ID of "rules.ini" file.
-			int AICheatCheck;					/// Unique ID of "ai.ini" file.
-			int ArtCheatCheck;					/// Unique ID of "art.ini" file.
-			unsigned int BuildNumber;			///
+			int AICheatCheck;					// Unique ID of "ai.ini" file.
+			int ArtCheatCheck;					// Unique ID of "art.ini" file.
+			unsigned int BuildNumber;
 		} PlayerInfo;
 		struct {
 			unsigned int FileLength;			// Length of scenario file to expect from host.
@@ -307,8 +283,8 @@ struct GlobalPacketType {
 			char Buf[MAX_MESSAGE_LENGTH];		// inter-user message
 			int Color;							// color of sender of message
 			unsigned int NameCRC;				// CRC of sender's Game Name
-			ChatScopeType Scope;				// who the message is for
-			unsigned char Salt[16];				// reserved for the chat fingerprint; sent as zeros
+			ChatScopeType Scope;
+			unsigned char Salt[16];	// Unused. Always 0.
 		} Message;
 		struct {
 			int OneWay;							// one-way response time
@@ -321,49 +297,27 @@ struct GlobalPacketType {
 			int Color;          // my color
 		} Chat;
 
-		/*
-		 * This reports how far along the sender is in loading the scenario, expressed as a
-		 * percentage. It accompanies the NET_PROGRESS_REPORT command.
-		 */
 		struct {
 			int Percent;
 		} Progress;
 
-		/*
-		 * This names the player proposing that somebody be thrown out of the game and the
-		 * player he wants gone. It accompanies the NET_PROPOSE_KICK command.
-		 */
 		struct {
 			unsigned int KickeeID;
 			unsigned int KickerID;
 		} Kick;
 
-		/*
-		 * This names the fullscreen movie the sender is watching, by a digest of its name and by
-		 * its count among the movies the session has started, and says whether the sender wants
-		 * it skipped. It accompanies the NET_MOVIE_SKIP command.
-		 */
 		struct {
-			unsigned int Movie;
+			unsigned int Movie;	// Checksum of the file name.
 			unsigned int Instance;
 			unsigned int Vote;
 		} MovieSkip;
 
-		/*
-		 * This carries the game options as an encoded string, tagged with the sender's color
-		 * and a CRC of his game's name. It accompanies the NET_PUB_GAMEOPT and
-		 * NET_PRIV_GAMEOPT commands.
-		 */
 		struct {
 			char Buf[MAX_GAMEOPT_LENGTH];
 			int Color;
 			unsigned int NameCRC;
 		} Options;
 
-		/*
-		 * This names the numbered multiplayer save every machine is to load, by its slot.
-		 * It accompanies the NET_LOAD_GAME command.
-		 */
 		struct {
 			unsigned short Slot;
 		} LoadGame;
@@ -397,10 +351,7 @@ class MultiMission
 		char Digest[32];
 		bool IsOfficial;
 
-		/*
-		 * These are the player limits the mission declares in its own "Multiplay" section.
-		 * Nothing consults them, so a mission's limits are not actually enforced.
-		 */
+		// Read from the map, but nothing uses them.
 		int MinPlayers;
 		int MaxPlayers;
 };
@@ -410,28 +361,28 @@ struct GameOptionsType {
 	int 		ScenarioIndex;		//Used on host machine only as index into scenario list
 	bool 		Bases;
 	int 		Credits;
-	bool		BridgeDestruction;	/// Weapons fire can bring bridges down.
+	bool		BridgeDestruction;
 	bool 		Goodies;
-	bool		ShortGame;			/// A player is beaten once he has no buildings and no MCV.
-	int			GameSpeed;			// The speed the running game plays at, the same on every machine.
-	bool		CrapEngineers;		/// Engineers can only capture buildings at condition red.
+	bool		ShortGame;			// Players lose when they have no buildings and no MCV.
+	int			GameSpeed;
+	bool		CrapEngineers;		// Engineers only capture buildings at red health.
 	bool 		Ghosts;
 	int 		UnitCount;
 	int 		AIPlayers;			// # of AI players allowed to be built
-	DiffType	AIDifficulty;		/// Difficulty applied to every AI house.
-	bool		AlliesAllowed;		/// Alliances can be formed and broken during the game.
-	bool		HarvTruce;			/// Harvesters are immune from attack.
-	bool		CTF;				/// Play as capture the flag.
-	bool		FogOfWar;			/// Ground the player can no longer see fogs back over.
-	bool		MCVRedeploy;		/// A construction yard can be sold back into an MCV.
-	bool		CoachMode;			// A defeated player keeps allied vision and private chat, and gets no map reveal.
-	bool		AITakeover;			/// A departed player's house is handed to the computer rather than destroyed.
-	bool		BuildOffAlly;		// A mutually allied house's buildings anchor this player's placements.
-	bool		AutoDeployMCV;		// Every house's starting base unit deploys as the match begins.
-	bool		AttackNeutralUnits;	// A target scan considers a neutral house's objects.
-	bool		ScrapMetal;			// A wreck leaves the animations its type names in ScrapExplosion.
-	bool		SharedControl;		// A player may let an ally order their units.
-	bool		PlayMovies;			// A launch file asked for movies outside a campaign.
+	DiffType	AIDifficulty;
+	bool		AlliesAllowed;		// Players can form and break alliances.
+	bool		HarvTruce;			// Harvesters can't be damaged.
+	bool		CTF;				// Capture the flag.
+	bool		FogOfWar;
+	bool		MCVRedeploy;		// Construction Yards can undeploy.
+	bool		CoachMode;			// Defeated players don't see the whole map.
+	bool		AITakeover;			// If a player leaves, the AI continues.
+	bool		BuildOffAlly;		// Players can build next to the buildings of allies.
+	bool		AutoDeployMCV;
+	bool		AttackNeutralUnits;
+	bool		ScrapMetal;
+	bool		SharedControl;
+	bool		PlayMovies;
 	char		ScenarioDescription [DESCRIP_MAX];	//Used on client machines only
 
 	bool Save(SaveStreamClass & stream);
@@ -441,15 +392,15 @@ struct GameOptionsType {
 };
 
 struct MPStatsType {
-	char Name[64];				/// Player these stats are for; empty marks an unused entry.
-	int MaxRoundTrip;			/// Worst round trip time, in milliseconds.
-	int Resends;				/// Packets that had to be sent more than once.
-	int Lost;					/// Packets from this player that never arrived.
-	int PercentLost;			/// Percentage of this player's packets that never arrived.
-	int MaxAvgRoundTrip;		/// Worst the average round trip time ever got, in milliseconds.
-	int FrameSyncStalls;		/// Times the game had to wait on this player's frame count.
-	int CommandCountStalls;		/// Times the game had to wait on this player's command count.
-	IPXAddressClass Address;	/// Address these stats were gathered from.
+	char Name[64];		// Empty if the entry isn't used.
+	int MaxRoundTrip;	// In milliseconds.
+	int Resends;
+	int Lost;
+	int PercentLost;
+	int MaxAvgRoundTrip;	// The highest average so far, in milliseconds.
+	int FrameSyncStalls;	// How often the game waited for the frame number of this player.
+	int CommandCountStalls;	// How often it waited for the commands of this player.
+	IPXAddressClass Address;
 };
 
 //---------------------------------------------------------------------------
@@ -492,7 +443,8 @@ class SessionClass
 		//.....................................................................
 		int Create_Connections(void);
 		bool Am_I_Master(void);
-		int Master_Player_ID(void) const;
+		int Host_Player_ID(void) const;
+		int Timing_Master_ID(void) const;
 		void Announce_Master(void);
 		void Adopt_Master(int house, char const * name);
 		bool Is_Network_Timing_Player_Active(int id) const;
@@ -565,21 +517,13 @@ class SessionClass
 		int ColorIdx;                       // actual color index
 		int House;                          // GDI / NOD
 		int ObiWan;                         // 1 = player can see all
-		bool AIOnly;                        // no human seat plays; only the last enemy falling ends the match
+		bool AIOnly;                        // All human players are observers.
 		int Solo;                           // 1 = player can play alone
 
-		/*
-		 * The pair a campaign mission is played at. It lives here because the scenario's own
-		 * copy is wiped before each mission, while a restart or the next one must keep it.
-		 */
 		DiffType CampaignDifficulty;
 		DiffType CampaignCDifficulty;
 
-		/*
-		 * The country the local player chose in the lobby. A starting multiplayer scenario takes
-		 * its presented side and its speech set from it.
-		 */
-		HousesType PlayerHouse;
+		HousesType PlayerHouse;	// The country of the local player.
 
 		//.....................................................................
 		// Max allowable # of players & actual # of (human) players
@@ -597,53 +541,36 @@ class SessionClass
 		unsigned int FrameSendRate;
 		NetTiming::TimingReportCensus NetworkTimingReports;
 
-		// Which players have reported each player's departure, and which players were removed.
-		std::array<HouseSet, HOUSE_MAX> DepartureReports;
+		std::array<HouseSet, HOUSE_MAX> DepartureReports;	// For each player, who has reported that they left.
 		HouseSet RemovedPlayers;
 		NetTiming::BalancedTimingPolicy NetworkTimingPolicy;
 		std::optional<NetworkTimingTransition> PendingNetworkTiming;
 		int NetworkTimingPolicyOwner;
 
-		// How long this machine waits on another, in game ticks. Each machine keeps its own: the
-		// waits decide when this machine gives up, never what the match computes.
-		int ConnTimeout;			/// no loading progress from a machine before it is dropped
-		int ReconnectTimeout;		/// silence from a machine, once playing, before it is dropped
+		int ConnTimeout;		// In ticks. How long a player can load without any progress.
+		int ReconnectTimeout;	// In ticks. How long the game waits for a player.
 
 		int			DesiredFrameRate;
 
+		// The time for a frame. ProcessTimer and ProcessTicks are in milliseconds, despite the
+		// names.
 		int			ProcessTimer;
 		int			ProcessTicks;
 		int			ProcessFrames;
-		// Longest single wait for other players, in ticks. A report covers this interval and the previous one.
+		// The longest single wait for other players, in ticks, in this report interval and the one
+		// before.
 		int			WorstStallTicks;
 		int			PreviousWorstStallTicks;
-		// Local only, for display: never saved, sent or used by the match.
 		NetTiming::WaitLedger WaitedOn;
 
-		/*
-		 * This is the largest MaxAhead the game has run at, since the value only ever grows.
-		 * The sync bug report carries it as a measure of how bad the connection ever got.
-		 */
-		int			MaxMaxAhead;
+		int			MaxMaxAhead;	// The highest MaxAhead of this match. Only for reports.
 
-		/*
-		 * These are the network statistics gathered for each player over the course of the
-		 * game. They feed the network diagnostics display and the sync bug report.
-		 */
 		MPStatsType ConnectionStats[MAX_PLAYERS];
 
-		/*
-		 * These identify the host of an internet game, the machine that hands the network
-		 * timings down to everyone else. The name is learned from the chat channel and the
-		 * ID is filled in once that name is matched to a player, so it is -1 until then.
-		 */
+		// The host. The ID is -1 until it is known.
 		char MasterPlayerName[MPLAYER_NAME_MAX + 1];
 		int MasterPlayerID;
 
-		/*
-		 * If the network diagnostics display is to be drawn over the game, then this flag
-		 * will be true. It is a developer aid, turned on by a command line switch.
-		 */
 		bool ShowInternetDebug;
 
 		//.....................................................................
@@ -657,22 +584,10 @@ class SessionClass
 		//.....................................................................
 		int EmergencySave;
 
-		/*
-		 * If Westwood Online allied the players into squads, then this flag will be true.
-		 * Such alliances are fixed for the match, so nobody can change sides part way in.
-		 */
-		bool SquadAlliances;
+		bool SquadAlliances;	// The alliances come from the clans and can't be changed.
 
-		/*
-		 * If this machine watched the game through to its end, then this flag will be true.
-		 * A game the player walked out of is reported differently from one he saw finished.
-		 */
 		bool SawGameCompletion;
 
-		/*
-		 * If the game has fallen out of sync, then this flag will be true. It is reported
-		 * along with the results, so that a desync can be told from a clean finish.
-		 */
 		bool OutOfSync;
 
 		unsigned int PlayingAgainstVersion;		// Negotiated version number
@@ -692,31 +607,19 @@ class SessionClass
 		int  RequestCount;
 		IPXAddressClass	HostAddress;
 
-		/*
-		 * These are the kick proposals that have arrived but not yet been counted. A proposal
-		 * can turn up at any time, while the votes are only tallied from the wait loop.
-		 */
 		DynamicVectorClass<GlobalPacketType *> KickProposals;
 
-		/*
-		 * These are the numbers of votes cast to kick each player out of the game. A player
-		 * is dropped once every other player has voted against him.
-		 */
-		int KickVoteCount[MAX_PLAYERS];
+		int KickVoteCount[MAX_PLAYERS];	// Votes against each player.
 
-		/*
-		 * These record who has voted to kick each player, so that nobody gets to vote against
-		 * the same victim twice.
-		 */
-		int KickVoteWho[MAX_PLAYERS][MAX_PLAYERS];
+		int KickVoteWho[MAX_PLAYERS][MAX_PLAYERS];	// The IDs of the players who voted against each player.
 
 		//.....................................................................
 		// This is the multiplayer messaging system
 		//.....................................................................
 		MessageListClass Messages;
 		IPXAddressClass MessageAddress;
-		ChatScopeType MessageScope;         // who the open edit goes to
-		int MessageTarget;                  // the house a private message goes to, else -1
+		ChatScopeType MessageScope;
+		int MessageTarget;	// The player for a private message, or -1.
 		char LastMessage[MAX_MESSAGE_LENGTH];
 
 		//.....................................................................
@@ -737,18 +640,16 @@ class SessionClass
 		static char const * GlobalPacketNames[];
 
 		//.....................................................................
-		// Network-specific variables
 		//.....................................................................
 		bool NetStealth;                                // makes us invisible
 		bool NetOpen;                                   // 1 = game is open for joining
-		bool SkipScoreScreen;                           // a launch file asked that the score screen be passed over
-		bool QuickMatch;                                // a launch file asked that players be shown by number
-		int LocalPlayer;                                // the local player's position among the human players, in house order,
-		                                                // for a launch or a capture with listed seats; -1 for a menu match
-		char LoadScreen[_MAX_PATH];                     // the picture to show while the scenario loads, or empty
-		int LoadScreenX;                                // where in that picture the loading bars go, or zero for
-		int LoadScreenY;                                // the position the game picks for its own
-		char DifficultyName[32];                        // what a launch file calls the campaign difficulty
+		bool SkipScoreScreen;
+		bool QuickMatch;	// Player names are hidden.
+		int LocalPlayer;	// Index among all players of the launch request, or -1 without one.
+		char LoadScreen[_MAX_PATH];
+		int LoadScreenX;
+		int LoadScreenY;
+		char DifficultyName[32];
 		char GameName[MPLAYER_NAME_MAX];                // game's name
 		GlobalPacketType GPacket;                       // global packet
 		int GPacketlen;                                 // global packet length
@@ -760,24 +661,19 @@ class SessionClass
 		DynamicVectorClass <NodeNameType *> Players;    // list of players
 		DynamicVectorClass <NodeNameType *> Chat;       // list of chat nodes
 
-		// The computer players, in house order after the human players. For a match from the menu,
-		// Draw_Player_Choices makes an entry for each.
-		DynamicVectorClass <NodeNameType *> Computers;
-		int Suspended;
+		DynamicVectorClass <NodeNameType *> Computers;	// AI players.
+		int Suspended;									// Unused.
 
-		/*
-		 * These are the numbers of frames each remote player is running behind this machine.
-		 * The main loop slows its network send rate when the worst of them grows too large.
-		 */
+		// Frames, and 0 except in internet games. Only for the debug display.
 		int PlayerLatency[MAX_PLAYERS];
 
-		int LatencyFudge; // Legacy synchronized option retained for event and replay compatibility.
+		int LatencyFudge;	// Only appears in reports.
 
 		//.....................................................................
 		// For finding Sync Bugs
 		//.....................................................................
-		int TrapCheckHeap;          // true = check the heap
-		int ForceDesyncFrame;       // Frame # to corrupt our own checksum at, -1 = never
+		int TrapCheckHeap;
+		int ForceDesyncFrame;	// For testing. The checksum is changed in this frame, or never if this is -1.
 };
 
 extern SessionClass Session;

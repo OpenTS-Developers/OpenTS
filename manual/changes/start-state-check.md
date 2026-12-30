@@ -1,5 +1,5 @@
 ---
-title: Stop a network game whose machines loaded different games
+title: Multiplayer matches with different maps or rules now end at the start
 category: fix
 release: 0.3.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - ZivDero
 ---
 
-A new network game compared nothing at its start, so machines that loaded different scenarios, rules or object types started the game together and went out of sync later. Each machine now computes a checksum of the game it loaded just before the first frame, and a game whose machines disagree stops at its start with `Scenarios don't match.` Each machine's debug log lists its checksum for each part of the game, so the part that differs can be found. A resumed saved game is checked as before.
+If the players had different maps, rules or types of units and buildings, a new match started anyway and went out of sync later. Now the computers compare what they have loaded, and if it is different, the match ends before the first frame with [`Scenarios don't match.`](/systems/reconnect-dialog/#scenarios-dont-match) Each player's debug log has a checksum for every part of the game, which shows [what is different](/using/out-of-sync-reports/#different-files). For resumed saved games, nothing changes.

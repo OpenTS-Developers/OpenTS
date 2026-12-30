@@ -22,6 +22,12 @@
 	margin-top: -114dp;
 }
 
+.skirmish #reveal
+{
+	height: 201dp;
+	margin-top: -100.5dp;
+}
+
 #content
 {
 	padding: 19dp 83dp 0 82dp;

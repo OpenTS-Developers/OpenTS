@@ -1,5 +1,5 @@
 ---
-title: Let weapons fire without uncloaking
+title: Allow units and buildings to fire without uncloaking
 category: feature
 release: 0.3.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - ZivDero
 ---
 
-A weapon section in `rules.ini` can now set `DecloakToFire=no`. Its owner then fires it while hidden or fading, and firing it neither ends the cloak nor restarts the cloak delay.
+With [`DecloakToFire=no`](/keys/decloaktofire/) on a weapon, units and buildings can fire it while they are cloaked or fading. They stay cloaked, and firing doesn't restart the `CloakDelay`.

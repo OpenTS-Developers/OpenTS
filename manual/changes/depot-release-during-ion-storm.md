@@ -1,5 +1,5 @@
 ---
-title: Service depots release repaired objects correctly during ion storms
+title: Fix units getting stuck on a service depot during an ion storm
 category: fix
 release: 0.3.0
 targets:
@@ -9,6 +9,6 @@ targets:
 credit: [JoyfulShush, ZivDero]
 ---
 
-A vehicle that finished repairing at a service depot during an ion storm used to stay on the pad without power, even after the storm ended, until it got another order. It now leaves the depot at once.
+A vehicle whose repair ended during an ion storm stayed on the service depot, even after the storm, until it got another order. Now it leaves immediately, except for hover units, which can only move again [after the storm](/systems/ion-storms/#units).
 
-An aircraft released during a storm could get its power back and take off. It now stays grounded on the pad until the storm ends.
+An aircraft could take off from the service depot during the storm. Now it stays there until the storm ends.

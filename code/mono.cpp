@@ -25,33 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 3                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   MonoClass::Clear -- Clears the monochrome screen object.                                  *
- *   MonoClass::Draw_Box -- Draws a box using the IBM linedraw characters.                     *
- *   MonoClass::Fill_Attrib -- Fill a block with specified attribute.                          *
- *   MonoClass::MonoClass -- The default constructor for monochrome screen object.             *
- *   MonoClass::Pan -- Scroll the window right or left.                                        *
- *   MonoClass::Print -- Prints the text string at the current cursor coordinates.             *
- *   MonoClass::Print -- Simple print of text number.                                          *
- *   MonoClass::Printf -- Prints a formatted string to the monochrome screen.                  *
- *   MonoClass::Printf -- Prints formatted text using text string number.                      *
- *   MonoClass::Scroll -- Scroll the monochrome screen up by the specified lines.              *
- *   MonoClass::Set_Cursor -- Sets the monochrome cursor to the coordinates specified.         *
- *   MonoClass::Sub_Window -- Partitions the mono screen into a sub-window.                    *
- *   MonoClass::Text_Print -- Prints text to the monochrome object at coordinates indicated.   *
- *   MonoClass::Text_Print -- Simple text printing from text number.                           *
- *   MonoClass::View -- Brings the mono object to the main display.                            *
- *   MonoClass::operator = -- Handles making one mono object have the same imagery as another. *
- *   MonoClass::~MonoClass -- The default destructor for a monochrome screen object.           *
- *   Mono_Clear_Screen -- Clear the currently visible monochrome page.                         *
- *   Mono_Draw_Rect -- Draws rectangle to monochrome screen.                                   *
- *   Mono_Print -- Prints simple text to monochrome screen.                                    *
- *   Mono_Printf -- Prints formatted text to visible page.                                     *
- *   Mono_Text_Print -- Prints text to location specified.                                     *
- *   Mono_X -- Fetches the X cursor position for current visible mono page.                    *
- *   Mono_Y -- Fetches the Y cursor position for current mono page.                            *
- *   MonoClass::Set_Default_Attribute -- Set the default attribute for this window.            *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

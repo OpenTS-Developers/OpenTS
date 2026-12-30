@@ -1,5 +1,5 @@
 ---
-title: Keep AI teams from retaliating against allies
+title: Fix AI teams attacking allies that damage them
 category: fix
 release: 0.1.0
 targets:
@@ -9,4 +9,6 @@ targets:
 credit: [ZivDero, Rampastring]
 ---
 
-An AI team that is under way now keeps its target and its members' orders when an allied object damages a member. Damage from a non-allied object can still turn the team onto the attacker. A team that has not started still enters its reforming state after any nonzero damage, whoever dealt it.
+When an allied unit damages an AI team that has already started its script, the team now keeps its target and continues to follow its orders. It can still [attack enemies](/systems/ai-team-production/#teams-under-attack) that damage it.
+
+A team that hasn't started yet still gathers again after any damage, even from an ally.

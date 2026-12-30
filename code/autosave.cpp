@@ -54,6 +54,9 @@ bool AutosaveClass::Take_Armed(void)
 }
 
 
+/// <summary>
+/// Returns the slot to write now.
+/// </summary>
 int AutosaveClass::Advance(KindType kind)
 {
 	int & slot = kind == KindType::Campaign ? CampaignSlot : SkirmishSlot;
@@ -65,9 +68,6 @@ int AutosaveClass::Advance(KindType kind)
 }
 
 
-/// <summary>
-/// The file a slot is written under, counted from one as the client counts it.
-/// </summary>
 std::string AutosaveClass::File_Name(KindType kind, int slot)
 {
 	char const * prefix = kind == KindType::Campaign ? "AUTOSAVE" : "AUTOSAVE_SKIRMISH";
@@ -96,6 +96,9 @@ std::string Multiplayer_Save_File_Name(int slot)
 }
 
 
+/// <summary>
+/// Returns -1 if this isn't the name of a multiplayer save.
+/// </summary>
 int Multiplayer_Save_Slot(char const * file_name)
 {
 	if (file_name == NULL || std::strlen(file_name) != 12 || _strnicmp(file_name, "SVGM_", 5) != 0

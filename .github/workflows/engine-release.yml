@@ -2,7 +2,7 @@ name: Engine release
 
 # Attaches the packaged build and generated notes to a published GitHub
 # release. The release procedure around this workflow is documented in
-# manual/MAINTAINING.md.
+# docs/RELEASING.md.
 on:
   release:
     types: [published]

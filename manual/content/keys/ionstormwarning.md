@@ -1,21 +1,12 @@
 ---
 key: IonStormWarning
-summary: Seconds of warning between a scripted ion storm being ordered and the storm breaking.
-see_also: ["system:ion-storms"]
+summary: Length of the warning before an ion storm, in seconds at 15 fps.
+section: ion-storms#starting-and-stopping
 when_omitted:
   kind: value
   value: "31"
 ---
 
-```ini title="rules.ini"
-[General]
-IonStormWarning=31
-```
+With `0`, there is no warning.
 
-A storm ordered by the [Ion Storm start...](/mapping/actions/taction-ion-storm-start/) trigger action or the [Ion storm start in...](/mapping/missions/tmission-ion-storm-start/) team mission breaks this many seconds later.
-
-During the countdown, EVA announces the approaching storm and an on-screen message shows for ten seconds each time the remaining time reaches a multiple of 15 seconds. At `31` the announcements come 30 and 15 seconds before the storm. At `15` or less there are none.
-
-At `0` the storm breaks on the frame the action or mission runs, with no EVA warning beforehand.
-
-[The warning](/systems/ion-storms/#the-warning) covers a second storm ordered while a countdown is already running.
+EVA announces the storm 15 seconds before it starts, 30 seconds before, and so on, but not at the very beginning of the warning. So `31` gives two announcements, `30` only one, and `15` or less none.

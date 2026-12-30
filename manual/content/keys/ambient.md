@@ -1,19 +1,11 @@
 ---
 key: Ambient
-summary: The scenario's overall light level, where 1 is full daylight.
-see_also: [IonAmbient, AmbientChangeRate, AmbientChangeStep, "system:ion-storms"]
+summary: Brightness of the map, where 1 is normal.
+section: lighting#map-lighting
+see_also: [IonAmbient, AmbientChangeRate, AmbientChangeStep]
 when_omitted:
   kind: value
   value: "1"
 ---
 
-```ini title="map file"
-[Lighting]
-Ambient=1
-```
-
-`1` is full daylight, `.5` is half as bright, and a value above `1`, such as `1.35`, is brighter than daylight. The level is kept in hundredths. The map starts at this level as it loads, with no fade.
-
-[`IonAmbient`](/keys/ionambient/) defaults to this value, so a map that sets only `Ambient` does not darken during an ion storm. When [a storm ends](/systems/ion-storms/#the-storm-ends), the map fades back to this level through [the ambient fade](/systems/ion-storms/#the-ambient-ramp).
-
-The [Set ambient light...](/mapping/actions/taction-set-ambient-light/) trigger action replaces this level during play, and the map fades to the new level. During an ion storm the new level is kept, and the fade to it starts when the storm ends.
+With `0`, the terrain is black, unless [building lights](/systems/lighting/#building-lights), [`Level`](/keys/level/#scope-scenarios-2) or a negative [`Ground`](/keys/ground/) make it brighter. The value is rounded down to hundredths.

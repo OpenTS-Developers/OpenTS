@@ -18,8 +18,9 @@
 
 uint64_t const FNV_BASIS = 14695981039346656037ULL;
 uint64_t const FNV_PRIME = 1099511628211ULL;
-uint64_t const BLOB_KEY_BIT = 1ULL << 63;
+uint64_t const BLOB_KEY_BIT = 1ULL << 63; // Set for samples from memory, not for files.
 
+// In the order in which we look for them.
 char const * const AudioSampleCacheClass::FORMAT_EXTENSIONS[AudioSampleCacheClass::FORMAT_COUNT] = {
 	".WAV", ".OGG", ".FLAC", ".MP3", ".AUD"
 };
@@ -167,6 +168,9 @@ std::unique_ptr<AudioSampleClass> AudioSampleCacheClass::Decode(void const * dat
 }
 
 
+/// <summary>
+/// Call Release when you no longer need the sample. Pass 0 if you don't know the size of the file.
+/// </summary>
 AudioSampleClass * AudioSampleCacheClass::Acquire_Blob(void const * blob, size_t size)
 {
 	AUDHeaderType header;
@@ -178,6 +182,7 @@ AudioSampleClass * AudioSampleCacheClass::Acquire_Blob(void const * blob, size_t
 		bytes = size;
 	}
 
+	// The same memory can be used for another file later, so the address alone isn't enough.
 	uintptr_t address = (uintptr_t)blob;
 	uint64_t key = Hash_Bytes(&address, sizeof(address), FNV_BASIS);
 	key = Hash_Bytes(blob, bytes, key) | BLOB_KEY_BIT;
@@ -195,6 +200,10 @@ AudioSampleClass * AudioSampleCacheClass::Acquire_Blob(void const * blob, size_t
 }
 
 
+/// <summary>
+/// Call Release when you no longer need the sample. If there is no usable file, this is remembered
+/// until Flush.
+/// </summary>
 AudioSampleClass * AudioSampleCacheClass::Acquire_Named(char const * basename, AudioAssetReaderClass & reader)
 {
 	if (basename == nullptr || basename[0] == '\0') {
@@ -251,9 +260,7 @@ void AudioSampleCacheClass::Release(AudioSampleClass * sample)
 
 void AudioSampleCacheClass::Invalidate_Blob(void const * blob)
 {
-	// Blob keys mix the address into the content hash, so the entries decoded from
-	// this blob cannot be picked out; every unpinned blob entry goes. Blobs are
-	// few and re-decode cheaply.
+	// The key is a hash, so we don't know which samples come from this blob. Remove all of them.
 	(void)blob;
 	std::vector<uint64_t> doomed;
 	for (auto & entry : Table) {
@@ -267,6 +274,9 @@ void AudioSampleCacheClass::Invalidate_Blob(void const * blob)
 }
 
 
+/// <summary>
+/// Returns how many samples are still in use and had to stay.
+/// </summary>
 unsigned AudioSampleCacheClass::Flush(void)
 {
 	std::vector<uint64_t> doomed;

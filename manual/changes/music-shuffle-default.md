@@ -1,5 +1,5 @@
 ---
-title: Enable music shuffle by default
+title: Music plays in random order by default
 category: feature
 release: 0.3.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - JoyfulShush
 ---
 
-Shuffle starts on when `sun.ini` omits `[Audio] IsScoreShuffle`.
+Shuffle is now on if `sun.ini` has no [`IsScoreShuffle`](/keys/isscoreshuffle/) in `[Audio]`.

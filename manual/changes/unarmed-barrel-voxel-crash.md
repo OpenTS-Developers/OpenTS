@@ -1,9 +1,9 @@
 ---
-title: Draw a barrel voxel on an unarmed vehicle without crashing
+title: Fix a crash with barrel voxels on unarmed vehicles
 category: fix
 release: 0.3.0
 targets: []
 credit: [ZivDero]
 ---
 
-A vehicle with a barrel voxel and no `Primary=` weapon no longer crashes the game when it is drawn.
+The game crashed when it drew a vehicle that had a barrel voxel but no [`Primary`](/keys/primary/) weapon.

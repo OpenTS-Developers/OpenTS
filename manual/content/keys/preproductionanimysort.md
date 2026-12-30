@@ -1,10 +1,13 @@
 ---
 key: PreProductionAnimYSort
-summary: The sorting bias applied to the pre-production animation, in leptons.
+summary: Changes the drawing order of the pre-production animation of a building among units and buildings, in leptons.
+section: building-animations#production-animations
 see_also: ["PreProductionAnim", "PreProductionAnimZAdjust"]
 when_omitted:
   kind: value
   value: "0"
 ---
 
-The bias that moves the pre-production animation within the drawing order of the objects sharing its layer. [Placement and draw order](/systems/building-animations/#placement-and-draw-order) covers how that differs from the depth bias, what the slot does to the AnimType's own sort bias, and the byte the figure has to fit in.
+Even if you don't set it, its default replaces the [`YSortAdjust`](/keys/ysortadjust/) of the animation.
+
+Values outside of `-128` to `127` wrap around: `200` works like `-56`.

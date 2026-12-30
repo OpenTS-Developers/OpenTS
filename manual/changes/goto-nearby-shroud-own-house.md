@@ -1,5 +1,5 @@
 ---
-title: Search the team's own shroud in Goto nearby shroud
+title: Fix Goto nearby shroud using the player's shroud instead of the team's
 category: fix
 release: 0.2.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero]
 ---
 
-A team running Goto nearby shroud now heads for cells that the team's house has not uncovered. Before, each machine searched the shroud of the player it was running. A campaign team scouted toward whatever the player had not seen, and in a network game each machine could send the team somewhere different and fall out of sync.
+With the team mission [Goto nearby shroud](/mapping/missions/tmission-goto-shroud/), a team now goes to cells that its own house hasn't explored. Before, it went to what the player at the computer hadn't explored. In multiplayer, the team could go to a different place on each computer, and the game went out of sync.

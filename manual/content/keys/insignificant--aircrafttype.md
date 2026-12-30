@@ -1,31 +1,26 @@
 ---
 key: Insignificant
 scope: aircrafttype
-label: Bookkeeping exemption
+label: Units and buildings
+summary: Lets the owner of this unit or building be defeated while it still exists, and turns off some EVA messages about it.
+section: leaving-a-match#defeat
 see_also: ["system:capture", "system:destruction-and-debris"]
 when_omitted:
   kind: context-dependent
-  note: An AircraftType, BuildingType, InfantryType, ParticleType, ParticleSystemType or UnitType section starts at no. A BulletType, OverlayType, SmudgeType, TerrainType or VoxelAnimType section starts at yes.
+  note: "`no` for units and buildings."
 ---
 
-`Insignificant=yes` keeps an object out of its house's object counts, loss records and responses to attack. It affects only objects a house owns: aircraft, structures, infantry and vehicles. On any other type the value has no effect.
+`yes` has more effects on units and buildings:
 
-```ini title="rules.ini"
-[MYBARREL]     ; an example BuildingType
-Insignificant=yes
-```
+- The AI doesn't send units to defend them.
+- A positive [`BuildLimit`](/keys/buildlimit/) only limits how many of them are in production at the same time, not how many a player can own.
+- Most trigger events that check what a house still has, such as [Destroyed, All...](/mapping/events/tevent-all-destroyed/), ignore them.
 
-An `Insignificant=yes` object is treated as follows:
+Some effects are different for units and buildings:
 
-- **It is left out of its house's object counts.** These counts decide:
-  - A positive [`BuildLimit`](/keys/buildlimit/), which then limits only how many vehicles, infantry or aircraft of the type are queued at once, and does not limit a structure type at all. A negative `BuildLimit` counts every object produced and still applies.
-  - Defeat in a skirmish or multiplayer game, so a house left with only `Insignificant=yes` objects is defeated.
-  - Trigger events that check what a house still owns, such as [Destroyed, All...](/mapping/events/tevent-all-destroyed/) and [Building exists...](/mapping/events/tevent-building-exists/).
+- **Units:** EVA doesn't say "Unit lost" when one is destroyed. Attacks on harvesters are still announced.
+- **Buildings:** EVA doesn't announce attacks on them, and there is no radar event. If one is destroyed, it doesn't count as a loss or a kill on the [score screen](/systems/leaving-a-match/#score-screen), but the attacker still gets the points.
 
-  A captured one [changes hands](/systems/capture/#what-changes-hands) without moving between the two houses' counts. A structure still satisfies prerequisites, which use a separate count.
-- **A structure is left out of the loss and kill records.** Its destruction does not count as a structure lost for its owner or a structure destroyed for the attacker, and it is left out of the [multiplayer statistics](/systems/multiplayer-score-screen/). A vehicle, aircraft or infantry soldier still counts as a unit lost and a unit killed.
-- **It dies without a loss announcement.** When a vehicle, aircraft or infantry soldier owned by the local player dies, EVA does not [announce the loss](/systems/destruction-and-debris/#the-loss-announcement) and the [Goto Radar Event](/commands/centeronradarevent/) cell does not move. Structures never make this announcement.
-- **Damage to a structure raises no warning.** Its owner gets no base-under-attack line or radar event, a local player allied to the owner hears no ally-attacked line, and trigger tags attached to the owner get no [Attacked](/mapping/events/tevent-attacked/) event. [What the house announces](/systems/base-attacked/#what-the-house-announces) describes these responses. A trigger tag attached to the structure itself still springs Attacked.
-- **A computer house sends no defenders.** Attacking the object does not make its computer owner [call defenders back](/systems/base-attacked/#calling-defenders-back).
+If a player only has buildings with `Insignificant=yes`, they can't use Sell Mode, Repair Mode or Power Mode.
 
-The setting has no other effect. The object can still be targeted, ordered and captured as usual.
+Don't set it on refineries, landing pads or service depots. Harvesters and aircraft don't find them automatically then, and neither do vehicles on the `Repair` mission.

@@ -26,9 +26,6 @@
  *                                                                                             *
  *                  Last Update : June 14, 1996 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Detach_This_From_All -- Detaches this object from all others.                             *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -114,9 +111,6 @@ void Detach_This_From_All(AbstractClass const * target, bool all)
 			HousePtrTracker[index]->Detach(target, all);
 		}
 		Logic.Detach(target, all);
-		/*
-		 * nothing else needs to be done
-		 */
 		return;
 	}
 
@@ -124,9 +118,6 @@ void Detach_This_From_All(AbstractClass const * target, bool all)
 		for (index = 0; index < AnimPtrTracker.Count(); index++) {
 			AnimPtrTracker[index]->Detach(target, all);
 		}
-		/*
-		 * nothing else needs to be done
-		 */
 		return;
 	}
 
@@ -138,9 +129,6 @@ void Detach_This_From_All(AbstractClass const * target, bool all)
 			TacticalMap->Detach(target, true);
 		}
 		Logic.Detach(target, all);
-		/*
-		 * nothing else needs to be done
-		 */
 		return;
 	}
 
@@ -149,9 +137,6 @@ void Detach_This_From_All(AbstractClass const * target, bool all)
 			AbstractTypePtrTracker[index]->Detach(target, all);
 		}
 		Rule->Detach(target, all);
-		/*
-		 * nothing else needs to be done
-		 */
 		return;
 	}
 
@@ -200,12 +185,6 @@ void Detach_This_From_All(AbstractClass const * target, bool all)
 }
 
 
-/// <summary>
-/// Disposes of the objects that are waiting on deferred deletion list.
-/// This routine is called by the main game loop once the logic has finished with the
-/// objects it destroyed. Any object that has gone inactive is taken off the list and
-/// released; one that is still active is left behind for a later pass.
-/// </summary>
 void Process_Deferred_Deletion(void)
 {
 	int index = 0;

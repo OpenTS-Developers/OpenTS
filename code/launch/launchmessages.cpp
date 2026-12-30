@@ -20,7 +20,6 @@
 
 namespace Launch::Message
 {
-
 using ProtoMessage::DecodeContext;
 using ProtoMessage::Emitter;
 using ProtoMessage::Fields;
@@ -56,8 +55,7 @@ bool Read_Message(ByteSpan data, Result & message, DecodeContext * context);
 
 namespace
 {
-
-// Writes a present child as an ordinary message field, which is left out when it encodes empty.
+// If all values of the child are 0 or empty, nothing is written.
 template<typename T>
 void Optional_Plain_Message(Emitter & emit, std::uint32_t field, std::optional<T> const & child)
 {
@@ -85,7 +83,6 @@ void Verb_Message(Fields & fields, Verb & verb)
 }
 
 
-// Reads a string field into text when it is valid UTF-8, and leaves text alone otherwise.
 void Salvage_Text(WireField const & field, std::string & text)
 {
 	if (field.Type != WireType::LENGTH) {
@@ -611,17 +608,15 @@ bool Read_Message(ByteSpan data, Result & message, DecodeContext * context)
 
 
 /// <summary>
-/// Decodes a launch request and returns why it cannot be run, or NONE. The version, the result
-/// path, and the request id are filled whenever they can be read, even from a refused request,
-/// so that the refusal can be reported; one of those strings that is not valid UTF-8 stays
-/// empty. When two verbs are set, the last one in the bytes counts.
+/// If this fails, request still has the version, the result path and the request ID, if they could
+/// be read.
 /// </summary>
 RequestFault Decode_Request(ByteSpan data, Request & request)
 {
 	namespace Q = L::Request;
 	request = Request();
 
-	// Read first and alone, because these three fields keep their meaning in every version.
+	// Read these three first, so that we can write a result for a request that we can't run.
 	WireReader reader(data);
 	WireField field;
 	while (reader.Next(field)) {
@@ -640,8 +635,6 @@ RequestFault Decode_Request(ByteSpan data, Request & request)
 		return(RequestFault::VERSION);
 	}
 
-	// The request's own size cap bounds every allocation, so only the format's player count
-	// limit applies.
 	LimitsType limits;
 	limits.String = REQUEST_MAX_SIZE;
 	DecodeContext context{ limits };
@@ -882,6 +875,9 @@ RuleBreak Check_Limits(Game const & message, LimitsType const & limits)
 }
 
 
+/// <summary>
+/// Only for recordings. A launch request can have its options in any order.
+/// </summary>
 RuleBreak Check_Order(Game const & message)
 {
 	for (std::size_t i = 0; i < message.Players.size(); i++) {

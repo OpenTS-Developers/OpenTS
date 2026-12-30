@@ -26,13 +26,6 @@
  *                                                                                             *
  *                  Last Update : August 20, 1996 [JLB]                                        *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Fetch_Difficulty -- Fetches the difficulty setting desired.                               *
- *   Fetch_Password -- Prompts for a password entry from client.                               *
- *   PWEditClass::Draw_Text -- Draws password style obscured text.                             *
- *   Special_Dialog -- Handles the special options dialog.                                     *
- *   SpecialClass::Init -- Initialize the special class of options.                            *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -91,12 +84,6 @@ void SpecialClass::Init(void)
 }
 
 
-/// <summary>
-/// Compares two sets of special option flags.
-/// This routine is used by the multiplayer guest logic to notice that the host has changed
-/// the game rules since the options were last examined.
-/// </summary>
-/// <returns>bool; Do both sets specify exactly the same game rules?</returns>
 bool SpecialClass::operator==(const SpecialClass &that) const
 {
 	return(
@@ -124,34 +111,18 @@ bool SpecialClass::operator==(const SpecialClass &that) const
 }
 
 
-/// <summary>
-/// Applies the special option flags to the game.
-/// This routine is called once the flags have been settled -- at scenario start, and by the
-/// multiplayer setup screens after the players have agreed on the game options.
-/// </summary>
 void SpecialClass::Apply_To_Game(void)
 {
 
 }
 
 
-/// <summary>
-/// Prepares the special option flags for a fresh game.
-/// This routine is called by the modem host setup before it starts gathering the game
-/// options from the player.
-/// </summary>
 void SpecialClass::Initialize(void)
 {
 
 }
 
 
-/// <summary>
-/// Records the special option flags into the scenario file.
-/// This routine is used by the map editor when it saves a scenario back out, so that the
-/// rules in force can be recovered later by Read_INI.
-/// </summary>
-/// <param name="ini">The scenario database to record the flags into.</param>
 void SpecialClass::Write_INI(CCINIClass &ini) const
 {
 	static char const * SPECIAL = "SpecialFlags";
@@ -173,13 +144,6 @@ void SpecialClass::Write_INI(CCINIClass &ini) const
 }
 
 
-/// <summary>
-/// Fetches the special option flags from the scenario file.
-/// This routine is called while the scenario is being read in. The flags that the players
-/// negotiate between themselves are only honored here for a solo mission or when the map
-/// debugger is active -- a network scenario is not allowed to overrule the game options.
-/// </summary>
-/// <param name="ini">The scenario database to fetch the flags from.</param>
 void SpecialClass::Read_INI(CCINIClass const & ini)
 {
 	static char const * SPECIAL = "SpecialFlags";
@@ -191,6 +155,7 @@ void SpecialClass::Read_INI(CCINIClass const & ini)
 	IsTiberiumMeteorites = ini.Get_Bool(SPECIAL, "Meteorites", IsTiberiumMeteorites);
 	IsVisceroid = ini.Get_Bool(SPECIAL, "Visceroids", IsVisceroid);
 
+	// In multiplayer, the game options decide these.
 	if (Session.Type == GAME_NORMAL || Debug_Map) {
 		IsTGrowth = ini.Get_Bool(SPECIAL, "TiberiumGrows", IsTGrowth);
 		IsTSpread = ini.Get_Bool(SPECIAL, "TiberiumSpreads", IsTSpread);

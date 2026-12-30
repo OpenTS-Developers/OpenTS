@@ -1,17 +1,11 @@
 ---
 key: AINavalYardMinimumWater
-summary: How many connected water cells a computer house's site for a water-bound structure must open onto.
-see_also: ["AINavalYardAdjacency", "AIBaseSpacing", "WaterBound", "system:ai-base-building"]
+summary: How much connected water the AI needs next to a naval yard, in cells.
+section: ai-base-building#naval-yards
+see_also: ["AINavalYardAdjacency", "AIBaseSpacing", "WaterBound"]
 when_omitted:
   kind: value
   value: "128"
 ---
 
-```ini title="rules.ini"
-[AI]
-AINavalYardMinimumWater=64 ; accept a site on a smaller lake
-```
-
-A computer house places a [`WaterBound=yes`](/keys/waterbound/#scope-buildingtype) structure, such as a shipyard, only where at least this many water cells connect to one open side of its site. A lower value lets the house build on a small lake or a narrow channel, and a higher value keeps it to open water. [Water-bound structures](/systems/ai-base-building/#water-bound-structures) describes the rest of the search.
-
-A water cell here is one whose land type has a `Float=` movement cost above zero. Cells connect through all eight neighbors. The count never passes through the structure's own cells or a cell holding another structure, and water reached only from another open side does not add to it. The key does not affect a player's house.
+The AI doesn't check whether ships can get anywhere from there, so set a higher value if it builds naval yards in small lakes. With `0`, any amount is enough, but one side of the naval yard still has to be open to the water.

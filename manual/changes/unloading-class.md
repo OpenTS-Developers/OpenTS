@@ -1,5 +1,5 @@
 ---
-title: Name a harvester's unloading artwork per type
+title: Allow each harvester type to look like a different vehicle while it unloads
 category: feature
 release: 0.2.0
 targets:
@@ -15,4 +15,4 @@ targets:
 credit: [ZivDero, CCHyper]
 ---
 
-`UnloadingClass=` in a harvester type's section of `rules.ini` names the vehicle drawn in its place while it unloads at a refinery, and overrides `UnloadingHarvester=` for that type. Every Tiberium harvester used to be drawn as the one vehicle `UnloadingHarvester=` in `[AudioVisual]` names. A `Weeder=yes` vein harvester, which `UnloadingHarvester=` never applied to, can use `UnloadingClass=` too.
+All Tiberium harvesters used to look like the vehicle in [`UnloadingHarvester`](/keys/unloadingharvester/) while they unloaded. [`UnloadingClass`](/keys/unloadingclass/) now sets another one for a single type. It also works for vein harvesters, which ignore `UnloadingHarvester`.

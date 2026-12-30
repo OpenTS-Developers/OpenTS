@@ -12,7 +12,6 @@
 
 namespace
 {
-
 bool Is_UI(UIInputOwner owner)
 {
 	return(owner == UI_INPUT_RML || owner == UI_INPUT_IMGUI);
@@ -27,6 +26,9 @@ bool UI_Consumes_Input(UIInputOwner owner)
 }
 
 
+/// <summary>
+/// If the key already has an owner, it stays. Returns the owner that the key has now.
+/// </summary>
 UIInputOwner UIInputStateClass::Press_Key(unsigned key, UIInputOwner owner)
 {
 	if (key >= Keys.size()) {
@@ -56,6 +58,9 @@ UIInputOwner UIInputStateClass::Key_Owner(unsigned key) const
 }
 
 
+/// <summary>
+/// If the button already has an owner, it stays. Returns the owner that the button has now.
+/// </summary>
 UIInputOwner UIInputStateClass::Press_Mouse(unsigned button, UIInputOwner owner)
 {
 	if (button >= Buttons.size()) {

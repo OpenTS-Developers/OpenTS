@@ -1,0 +1,12 @@
+---
+import { inlineParts } from '../lib/inline-text.mjs';
+import { withBase } from '../lib/paths';
+
+interface Props { text: string }
+const { text } = Astro.props;
+---
+{inlineParts(text).map((part) => part.kind === 'code'
+	? <code>{part.text}</code>
+	: part.kind === 'link'
+		? <a href={withBase(part.href)}><Astro.self text={part.text} /></a>
+		: part.text)}

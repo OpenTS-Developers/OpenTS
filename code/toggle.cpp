@@ -26,11 +26,6 @@
  *                                                                                             *
  *                  Last Update : February 2, 1995 [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   ToggleClass::ToggleClass -- Normal constructor for toggle button gadgets.                 *
- *   ToggleClass::Turn_Off -- Turns the toggle button to the "OFF" state.                      *
- *   ToggleClass::Turn_On -- Turns the toggle button to the "ON" state.                        *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

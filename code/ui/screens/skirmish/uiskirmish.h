@@ -41,7 +41,7 @@ class UISkirmishServiceClass
 struct UISkirmishOption
 {
 	std::string Label;
-	int Value = 0;
+	int Value = 0; // Index into HouseTypes or PlayerColorTable.
 	std::string Color;
 };
 
@@ -78,7 +78,7 @@ struct UISkirmishState
 	int AILevel = 0;
 	int AIPlayers = 1;
 	int AIPlayersMax = 7;
-	int GameSpeed = 0;
+	int GameSpeed = 0; // 6 is the fastest. In Session.Options, 0 is the fastest.
 };
 
 

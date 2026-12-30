@@ -1,5 +1,5 @@
 ---
-title: Declare extra theaters in the rules
+title: Allow mods to add, replace and remove theaters
 category: feature
 release: 0.2.0
 targets:
@@ -47,10 +47,15 @@ targets:
 credit: [ZivDero]
 ---
 
-`[Theaters]` lists in `rules.ini` and, when Firestorm is installed, in `firestrm.ini` now declare the theaters a game has. The theaters `rules.ini` lists come first, followed by any new names `firestrm.ini` lists. A list in either file replaces the built-in `TEMPERATE` and `SNOW`, so a mod may drop, reorder or replace them and must list any it keeps. Rules with no list in either file keep those two.
+You can now list the [theaters](/systems/theaters/#new-theaters) of your mod in [`[Theaters]`](/formats/rules-registries/#theaters) of `rules.ini`. If Firestorm is installed, those from `firestrm.ini` are added after them. A list in either file replaces the original theaters `TEMPERATE` and `SNOW`, so enter them too if you want to keep them. Without a list, nothing changes.
 
-Each theater's archive names, artwork extensions, image letter, arctic terrain, ice growth and radar brightness come from a section named after the theater. That section is read from `rules.ini` and then, when Firestorm is installed, from `firestrm.ini`, so a value set in `firestrm.ini` wins.
+Each theater has a section with its name in `rules.ini`. If Firestorm is installed, values in `firestrm.ini` replace those in `rules.ini`:
 
-A `NewTheater=yes` type's image in `art.ini`, and a structure's artwork, is now renamed when the second letter of its name is any declared theater's image letter. That letter is replaced by the current theater's image letter. Only names starting `GA`, `NA`, `GT`, `NT`, `CA` or `CT` were renamed before. In a new game the shipped artwork gets the same names as before, and a mod's artwork names now follow the theater.
+- [`Root`](/keys/root/), [`IsoRoot`](/keys/isoroot/), [`Suffix`](/keys/suffix/#scope-theater) and [`MMSuffix`](/keys/mmsuffix/) for the names of its files
+- [`ImageLetter`](/keys/imageletter/) for artwork with [`NewTheater=yes`](/keys/newtheater/)
+- [`IsArctic`](/keys/isarctic/) and [`IsIceGrowthEnabled`](/keys/isicegrowthenabled/) for snow and ice
+- [`LowRadarBrightness`](/keys/lowradarbrightness/) and [`HighRadarBrightness`](/keys/highradarbrightness/) for the radar
 
-A map whose `Theater=` names no declared theater is now played in the first declared theater. It used to load archives under whatever names lay in memory before the theater table.
+For buildings and artwork with `NewTheater=yes`, the second letter of the file name is now replaced whenever it is the `ImageLetter` of any theater. Before, this only happened with names that start with `GA`, `NA`, `GT`, `NT`, `CA` or `CT`. The original artwork has the same names as before in a new game, but check other artwork of your mod with `T` or `A` as the second letter.
+
+If the [`Theater`](/keys/theater/#scope-scenarios) of a map doesn't exist, the map now uses the first theater. Before, the game tried to load archives with random names.

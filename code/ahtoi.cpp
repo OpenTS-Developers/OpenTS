@@ -13,12 +13,9 @@
 
 
 /// <summary>
-/// Converts an ASCII hexadecimal string into an integer.
-/// This routine is used by the type classes as they read their INI sections, where the
-/// entry name is a hexadecimal object ID that must be handed to the swizzler. Conversion
-/// stops at the first character that is not a hexadecimal digit.
+/// Converts hexadecimal text without a prefix. Stops at the first character that isn't a
+/// hexadecimal digit.
 /// </summary>
-/// <returns>Returns with the integer value of the string.</returns>
 int ahtoi(const char * str)
 {
 	int integer = 0;
@@ -28,10 +25,9 @@ int ahtoi(const char * str)
 		}
 		char ch = *str;
 
-		integer *= 16; /// desired base is 16
+		integer *= 16; // desired base is 16
 		str++;
 
-		/// is digit?
 		if (ch >= '0' && ch <= '9') {
 			integer += ch - '0';
 		} else {

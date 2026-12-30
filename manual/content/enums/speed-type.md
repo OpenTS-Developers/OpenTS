@@ -2,24 +2,32 @@
 enum_id: SpeedType
 slug: speed-type
 title: Locomotion speed type
-summary: Movement-table classes used to select terrain speed behavior.
+summary: The names of the percentages that each land type has for the speed of units.
 representation: token
 bindings:
   key_value_types: [SpeedType]
   scripting_parameter_types: []
 source_files: [code/speed.hh, code/const.cpp]
 values:
-  - { constant: SPEED_FOOT, value: 0, input: "Foot", meaning: "Bipedal foot movement." }
-  - { constant: SPEED_TRACK, value: 1, input: "Track", meaning: "Tracked vehicle movement." }
-  - { constant: SPEED_WHEEL, value: 2, input: "Wheel", meaning: "Wheeled vehicle movement." }
-  - { constant: SPEED_HOVER, value: 3, input: "Hover", meaning: "Hover movement." }
-  - { constant: SPEED_WINGED, value: 4, input: "Winged", meaning: "Aircraft movement." }
-  - { constant: SPEED_FLOAT, value: 5, input: "Float", meaning: "Watercraft movement." }
-  - { constant: SPEED_AMPHIBIOUS, value: 6, input: "Amphibious", meaning: "Amphibious movement." }
-  - { constant: SPEED_CREEP, value: 7, input: "Creep", meaning: "Creeping movement." }
-  - { constant: SPEED_FLOAT_BEACH, value: 8, input: "FloatBeach", meaning: "Watercraft movement for a type that may also land on beaches." }
+  - { constant: SPEED_FOOT, value: 0, input: "Foot", meaning: "All infantry uses it." }
+  - { constant: SPEED_TRACK, value: 1, input: "Track", meaning: "Default for vehicles with `Crusher=yes`. On slopes, `TrackedUphill` and `TrackedDownhill` apply instead of the `Wheeled` settings." }
+  - { constant: SPEED_WHEEL, value: 2, input: "Wheel", meaning: "Default for all other vehicles. Its percentages also determine which land is open to a [`MovementZone`](/keys/movementzone/)." }
+  - { constant: SPEED_HOVER, value: 3, input: "Hover", meaning: "For hover units." }
+  - { constant: SPEED_WINGED, value: 4, input: "Winged", meaning: "All aircraft use it, but terrain has no effect on them. Not useful for vehicles." }
+  - { constant: SPEED_FLOAT, value: 5, input: "Float", meaning: "For ships. Buildings with [`WaterBound=yes`](/keys/waterbound/#scope-buildingtype) also use it." }
+  - { constant: SPEED_AMPHIBIOUS, value: 6, input: "Amphibious", meaning: "For vehicles that drive on land and in water." }
+  - { constant: SPEED_CREEP, value: 7, input: "Creep", meaning: "Has no special use." }
+  - { constant: SPEED_FLOAT_BEACH, value: 8, input: "FloatBeach", meaning: "For ships that can also go onto beaches, with `MovementZone=WaterBeach`." }
 ---
 
-A speed type picks the column of the [terrain table](/systems/movement-and-terrain/#the-terrain-table) that an object reads. The table is one `rules.ini` section per [land type](/reference/enums/land-type/), such as `[Clear]`, `[Road]` or `[Water]`. Each section holds one entry per speed type, named by the tokens below, beside its [`Buildable`](/keys/buildable/) setting. The terrain table section explains what each entry does.
+Every [land type](/reference/enums/land-type/) has a section with one percentage for each speed type. [`SpeedType`](/keys/speedtype/) sets which of them a vehicle uses:
 
-Only a vehicle's section accepts [`SpeedType=`](/keys/speedtype/). Every infantry type uses `Foot` and every aircraft type uses `Winged`. A structure uses `Float` when it sets [`WaterBound=yes`](/keys/waterbound/#scope-buildingtype) and has no speed type otherwise. The speed type does not choose how the object moves; [`Locomotor`](/keys/locomotor/) sets that separately.
+```ini title="rules.ini"
+[Beach]
+Hover=100%              ; full speed
+Track=0%                ; can't enter it
+```
+
+A percentage that isn't set is `0%`. Before you use a speed type that the land types don't have yet, such as `FloatBeach`, add it to the sections of all land types that the vehicle should cross.
+
+The speed type doesn't change how a vehicle moves. To make it hover, for example, set its [`Locomotor`](/keys/locomotor/).

@@ -18,32 +18,17 @@ class WeaponTypeClass;
 extern DynamicVectorClass<WeaponTypeClass *> Weapons;
 
 struct WeaponDataStruct {
-	/*
-	 * This points to the weapon mounted in this slot, or is NULL if the slot carries none.
-	 */
 	WeaponTypeClass * Weapon;
 
-	/*
-	 * This is the offset from the object's center to the point a shot is launched from,
-	 * expressed in leptons. It is measured in the turret's frame, so it swings around as
-	 * the turret turns.
-	 */
+	// Forward, sideways and up, in leptons.
 	TPoint3D<int> FireFLH;
 
-	/*
-	 * This is how far out along the barrel the muzzle sits, expressed in leptons. It is
-	 * measured after the barrel has been pitched, so the muzzle rides up with an elevated
-	 * barrel.
-	 */
+	// Leptons from the FireFLH point to the muzzle.
 	int BarrelLength;
 
-	/*
-	 * This raises the point the barrel pivots about, expressed in leptons, so that the shot
-	 * lines up with the middle of the barrel artwork rather than with its base.
-	 */
+	// Added to the height of the muzzle, in leptons.
 	int BarrelThickness;
 
-	// Carries the weapon slot to or from a save game.
 	template<typename S>
 	void Serialize(S & stream)
 	{

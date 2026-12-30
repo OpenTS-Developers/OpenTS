@@ -1,5 +1,5 @@
 ---
-title: Add veteran and elite sight ranges
+title: Allow veteran and elite units and buildings to have their own sight
 category: feature
 release: 0.3.0
 targets:
@@ -23,8 +23,8 @@ credit:
 - JoyfulShush
 ---
 
-Type sections in `rules.ini` now accept `VeteranSight` and `EliteSight`. A positive `VeteranSight` replaces the type's `Sight=` for its veterans, and a positive `EliteSight` replaces both values for its elites; an elite whose type sets only `VeteranSight` uses it. A promotion makes the object look again, so the new range applies at once.
+[`VeteranSight`](/keys/veteransight/#scope-aircrafttype) and [`EliteSight`](/keys/elitesight/) on a unit or building replace its `Sight` at these ranks. Without an `EliteSight`, elites use `VeteranSight` too. The new sight applies immediately after the promotion.
 
-Aircraft previously revealed terrain from the type's `Sight=` alone. They now use the range for their rank and the `SIGHT` multiplier, without the height multiplier.
+Aircraft now see as far as their rank and the ability `SIGHT` allow. Before, only their `Sight` was used. They still get no bonus for their height.
 
-A human-owned object that fights back now measures the attacker against the range for its rank.
+The player's units also use their rank's sight range to determine whether they can [return fire](/systems/target-selection/#returning-fire) against an attacker.

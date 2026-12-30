@@ -71,7 +71,6 @@ void UIGameOptionsPresenterClass::Refresh(void)
 
 namespace
 {
-
 class UIGameOptionsViewClass : public UIRmlViewClass
 {
 	public:

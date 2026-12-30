@@ -30,7 +30,6 @@
 
 namespace
 {
-
 void Fetch_Bindings(std::vector<UIHotkeyBinding> & bindings)
 {
 	bindings.clear();

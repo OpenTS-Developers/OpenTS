@@ -1,5 +1,5 @@
 ---
-title: Fix team scripts targeting structures before placement
+title: Fix teams being sent to buildings that aren't placed yet
 category: fix
 release: 0.3.0
 targets:
@@ -13,4 +13,4 @@ credit:
 - Rampastring
 ---
 
-Teams ordered to attack or move to an enemy building of a specified type could pick one still awaiting placement. Both script missions now choose only active structures on the map and advance to the next script line if none qualify.
+The script missions [Attack enemy building](/mapping/missions/tmission-attack-building-with-property/) and [Moveto enemy building](/mapping/missions/tmission-moveto-building-with-property/) could choose a building that its owner hadn't placed yet. Now they only choose buildings on the map. If there is none of this type, the team goes on with the next line of its script.

@@ -47,11 +47,6 @@
  */
 #define	EMPTY		(FacingType)-2
 
-/*
- * A TUNNEL step is not a direction at all -- it marks the point in the path where
- * the unit passes through a tunnel, so it takes the value just past the last
- * real facing.
- */
 #define	TUNNEL		FACING_COUNT
 
 
@@ -62,19 +57,12 @@
 /*=========================================================================*/
 static unsigned int CellHeights[PATH_LENGTH_MAX + 1];
 
+// Width of the arrays with one entry per cell in AStarClass. Map.Array uses MAP_CELL_W.
 unsigned int MapCellStride;
 
 int AStarFacingToOffset[FACING_COUNT];
 
 
-/// <summary>
-/// Fetches the cell that lies one step away in the given direction.
-/// This routine understands the tunnel pseudo facing, which steps straight through to the
-/// far mouth of the tunnel rather than to a neighboring cell.
-/// </summary>
-/// <param name="facing">The direction to step in, or TUNNEL to pass through a tunnel.</param>
-/// <returns>Returns with the cell stepped into. If a tunnel step is asked for at a cell that
-/// has no tunnel, Cell(0,0) is returned.</returns>
 inline Cell Next_Cell(Cell const & cell, FacingType facing)
 {
 	if (facing == TUNNEL) {
@@ -84,19 +72,10 @@ inline Cell Next_Cell(Cell const & cell, FacingType facing)
 		}
 		return(Cell(0,0));
 	}
-	/// Raw index on purpose. The tunnel case is handled above, so the facing is known good
-	/// here; routing this through an Adjacent_Cell helper would add a redundant mask.
 	return(cell + (AdjacentCell[facing]));
 }
 
 
-/// <summary>
-/// Fetches the cell arrived at after following a run of moves.
-/// This routine is used by the corner straightening code to work out where a stretch of the
-/// move list actually leads. Tunnel moves are followed through to their far mouth.
-/// </summary>
-/// <param name="count">The number of moves to follow.</param>
-/// <returns>Returns with the cell reached at the end of the walk.</returns>
 Cell Follow_Path(Cell const & cell, int count, FacingType const * path)
 {
 	Cell result = cell;
@@ -106,11 +85,6 @@ Cell Follow_Path(Cell const & cell, int count, FacingType const * path)
 	return(result);
 }
 
-/// <summary>
-/// Fetches the cell arrived at after following a run of moves.
-/// </summary>
-/// <param name="count">The number of moves to follow.</param>
-/// <returns>Returns with the cell reached at the end of the walk.</returns>
 static Cell Follow_Path2(Cell const & cell, int count, FacingType const * path)
 {
 	Cell result = cell;
@@ -121,26 +95,14 @@ static Cell Follow_Path2(Cell const & cell, int count, FacingType const * path)
 }
 
 
-/// <summary>
-/// Determines the cost of stepping from one cell into the next.
-/// The base cost comes from why the destination cell is passable or not. Cells that another
-/// object is already about to walk through are priced up, traffic that is itself moving out
-/// of the way costs less than a hard blockage, and bridges are made expensive when the
-/// search has been asked to keep off them.
-/// </summary>
-/// <param name="from">The map array slot of the cell being left.</param>
-/// <param name="to">The map array slot of the cell being entered.</param>
-/// <param name="bridge">Is the step taking place on a bridge deck?</param>
-/// <param name="move">The verdict of the object's cell entry test.</param>
-/// <returns>Returns with the cost of the step, in nominal cell units.</returns>
 double AStarClass::Get_Movement_Cost(CellClass **from, CellClass **to, bool bridge, MoveType move, FootClass * foot)
 {
 	static float _costs[MOVE_COUNT] = {
 		1.0,		// MOVE_OK
 		1000.0,		// MOVE_CLOAK
 		1.0,		// MOVE_MOVING_BLOCK
-		1.0,		/// MOVE_CLOSED_GATE
-		60.0,		/// MOVE_FRIENDLY_DESTROYABLE
+		1.0,		// MOVE_CLOSED_GATE
+		60.0,		// MOVE_FRIENDLY_DESTROYABLE
 		20.0,		// MOVE_DESTROYABLE
 		8.0,		// MOVE_TEMP
 		10000.0		// MOVE_NO
@@ -161,6 +123,8 @@ double AStarClass::Get_Movement_Cost(CellClass **from, CellClass **to, bool brid
 		occupier = (FootClass *)cellptr->Cell_Occupier(on_bridge);
 		bool clear = false;
 		int depth = 0;
+		// Follow the units in front. If the first of them can move on, the cell costs nothing
+		// extra.
 		if (Avoidance == AVOIDANCE_NONE) {
 			while (depth < 10) {
 				if (occupier == NULL) {
@@ -253,31 +217,19 @@ double AStarClass::Get_Movement_Cost(CellClass **from, CellClass **to, bool brid
 }
 
 
-/// <summary>
-/// Finds a path between two cells at the individual cell level.
-/// This is the real A* search. Cells are expanded outward from the start until the
-/// destination is reached or the effort allowance runs out, and the resulting move list is
-/// then straightened and optimized. When the hierarchical search has already run, the
-/// expansion is confined to the corridor it marked out.
-/// </summary>
-/// <param name="moves">Buffer that receives the facing commands making up the path.</param>
-/// <param name="max_loops">The most cells the search may expand, or a negative value to let
-/// it run until the queue is exhausted.</param>
-/// <param name="with_hs">Should the search be confined to the hierarchical corridor?</param>
-/// <returns>Returns with a pointer to the path found, or NULL if there is no route.</returns>
 PathStruct * AStarClass::Find_Path_Regular(Cell const & from, Cell const & to, FootClass *foot, FacingType *moves, int max_loops, bool with_hs)
 {
 	FacingType face;
 
 	static float _facing_costs[FACING_COUNT] = {
-		0.001f, /// FACING_N
-		0.005f, /// FACING_NE
-		0.002f, /// FACING_E
-		0.006f, /// FACING_SE
-		0.003f, /// FACING_S
-		0.007f, /// FACING_SW
-		0.004f, /// FACING_W
-		0.008f, /// FACING_NW
+		0.001f,	// FACING_N
+		0.005f,	// FACING_NE
+		0.002f,	// FACING_E
+		0.006f,	// FACING_SE
+		0.003f,	// FACING_S
+		0.007f,	// FACING_SW
+		0.004f,	// FACING_W
+		0.008f,	// FACING_NW
 	};
 
 	int tries = 0;
@@ -341,6 +293,7 @@ PathStruct * AStarClass::Find_Path_Regular(Cell const & from, Cell const & to, F
 		-MAP_CELL_W - 1
 	};
 
+	// A train can't turn around, so mark the cells behind it as visited.
 	bool is_train = false;
 	if (foot->TClass->IsTrain) {
 		is_train = true;
@@ -407,12 +360,15 @@ PathStruct * AStarClass::Find_Path_Regular(Cell const & from, Cell const & to, F
 				node_index = neighbor_cell->CellID.X + MapCellStride * neighbor_cell->CellID.Y;
 			}
 
+			// False if the unit would be on the bridge in this cell.
 			bool base_level = !neighbor_cell->IsUnderBridge || abs(CurrentCellHeight - neighbor_cell->Height) <= 1;
 
 			int zone_index = Map.Get_Cell_Zone_Index(neighbor_id);
 			CellSubzoneStruct * subzones = Map.CellSubzones;
 
 			int subzone_id = subzones[zone_index].SubzoneID[SUBZONE_FINE];
+			// Stay in the subzones of the hierarchical search, except next to walls and terrain
+			// objects.
 			if (fine_final_ids[subzone_id] != UniqueID && base_level && !neighbor_cell->AdjacentObjectCount && with_hs) {
 				continue;
 			}
@@ -445,20 +401,10 @@ PathStruct * AStarClass::Find_Path_Regular(Cell const & from, Cell const & to, F
 					continue;
 				}
 
-				/*
-				 * The pool is handed out and never released within a pass, and nothing else
-				 * bounds how many cells a pass may reach. Passing the cell over costs the
-				 * search a route. Writing past the pool would land on the count of what it
-				 * holds.
-				 */
 				if (RegularNodes->ActiveCount >= ARRAY_SIZE(RegularNodes->Nodes)) {
 					continue;
 				}
 
-				/*
-				 * The destination is tested before a node is expanded, so a node at the
-				 * limit can still finish a path; it just cannot extend one.
-				 */
 				if (working_node->PathLength >= PATH_LENGTH_MAX) {
 					continue;
 				}
@@ -487,6 +433,7 @@ PathStruct * AStarClass::Find_Path_Regular(Cell const & from, Cell const & to, F
 					HierLastNodeCell = neighbor_cell->CellID;
 				}
 			} else if (working_to == to_pptr && !is_passive) {
+				// The destination is blocked, but we are next to it. That is enough.
 				if (abs(CurrentCellHeight - DestCellHeight) <= 1) {
 					goto breakout;
 				}
@@ -530,17 +477,6 @@ breakout:
 }
 
 
-/// <summary>
-/// Creates a search node for a cell reached from a parent node.
-/// The node carries the running movement cost plus an estimate of what remains, and those
-/// together decide its priority in the open queue. Cell height is carried over from the
-/// parent so that stepping onto and off of bridge decks is tracked.
-/// </summary>
-/// <param name="parent">The node this cell was reached from, or NULL for the start cell.</param>
-/// <param name="cell">The map array slot of the cell the node stands for.</param>
-/// <param name="to">The destination cell, used to estimate the remaining cost.</param>
-/// <param name="movement_cost">The cost of the step from the parent into this cell.</param>
-/// <returns>Returns with the new open set entry, naming a cell record taken from the pool.</returns>
 AStarClass::RegularOpenNode AStarClass::Create_Node(std::optional<RegularOpenNode> const & parent, CellClass ** cell, Cell const & to, float movement_cost)
 {
 	RegularOpenNode open_node;
@@ -583,12 +519,6 @@ AStarClass::RegularOpenNode AStarClass::Create_Node(std::optional<RegularOpenNod
 }
 
 
-/// <summary>
-/// Prepares the pathfinder for a fresh search.
-/// The node pools and queues are emptied and the search identifier is bumped, which
-/// invalidates every visit stamp at a stroke. Only when that identifier wraps around does
-/// the routine have to clear the tables for real.
-/// </summary>
 void AStarClass::Clear(void)
 {
 	int i;
@@ -599,6 +529,7 @@ void AStarClass::Clear(void)
 
 	UniqueID++;
 
+	// The counter wrapped around, so old marks could be valid again. Clear them.
 	if (UniqueID == 0) {
 		for (i = MapCellStride * MapCellStride - 1; i >= 0; i--) {
 			RegularVisited[i] = NULL;
@@ -622,15 +553,6 @@ void AStarClass::Clear(void)
 }
 
 
-/// <summary>
-/// Has this cell already been examined by the current search?
-/// Each search stamps the cells it visits with its own identifier rather than clearing the
-/// whole table, so a stamp left over from an earlier search reads as unvisited.
-/// </summary>
-/// <param name="base_level">Should the ground level record be tested rather than the bridge
-/// deck one?</param>
-/// <param name="index">The playfield index of the cell to test.</param>
-/// <returns>bool; Has the cell been visited?</returns>
 bool AStarClass::Is_Visited(int, bool base_level, int index)
 {
 	if (base_level) {
@@ -646,11 +568,6 @@ bool AStarClass::Is_Visited(int, bool base_level, int index)
 }
 
 
-/// <summary>
-/// Creates the pathfinder and allocates its node pools.
-/// The per cell and per subzone tables are not built here -- they depend on the size of the
-/// map, so Update_Map_Dimensions and Reset supply them once a map exists.
-/// </summary>
 AStarClass::AStarClass(void) :
 	IsAvoidBridges(false),
 	IsAvoidPathCollision(true),
@@ -687,9 +604,6 @@ AStarClass::AStarClass(void) :
 }
 
 
-/// <summary>
-/// Destroys the pathfinder, releasing its node pools and search tables.
-/// </summary>
 AStarClass::~AStarClass(void)
 {
 	delete RegularQueue;
@@ -743,11 +657,6 @@ AStarClass::~AStarClass(void)
 }
 
 
-/// <summary>
-/// Determines the facing that leads from one cell to a neighboring one.
-/// </summary>
-/// <returns>Returns with the facing to step from the first cell to the second. If the cells
-/// are not neighbors, FACING_COUNT is returned.</returns>
 FacingType Facing_Between(Cell const & cell1, Cell const & cell2)
 {
 	static FacingType _table[3][3] = {
@@ -763,16 +672,6 @@ FacingType Facing_Between(Cell const & cell1, Cell const & cell2)
 }
 
 
-/// <summary>
-/// Builds the final move list from a completed search.
-/// This routine walks the chain of search nodes back to the start, filling in the facing
-/// commands and the cell heights that the locomotors will follow.
-/// </summary>
-/// <param name="final_node">The search node the destination was reached on.</param>
-/// <param name="moves">Buffer that receives the facing commands.</param>
-/// <returns>Returns with a pointer to the completed path control structure.</returns>
-/// <remarks>There is only one path control structure, so building a new path invalidates
-/// the last one this routine handed out.</remarks>
 PathStruct * AStarClass::Build_Final_Path(RegularOpenNode const & final_node, FacingType * moves)
 {
 	static PathStruct path; // Main path control.
@@ -808,14 +707,6 @@ PathStruct * AStarClass::Build_Final_Path(RegularOpenNode const & final_node, Fa
 }
 
 
-/// <summary>
-/// Resizes the search tables to suit a new map size.
-/// The regular search keeps a visit stamp and a running cost for every cell, and the facing
-/// to index offsets depend on the width of the playfield, so all of them are rebuilt here.
-/// </summary>
-/// <param name="dimensions">The new playable area of the map.</param>
-/// <remarks>Call this routine whenever the map dimensions change, before any path is
-/// requested.</remarks>
 void AStarClass::Update_Map_Dimensions(Rect const & dimensions)
 {
 	if (RegularVisited != NULL) {
@@ -838,10 +729,6 @@ void AStarClass::Update_Map_Dimensions(Rect const & dimensions)
 	MapCellStride = dimensions.Height + dimensions.Width + 1;
 	int count = MapCellStride * MapCellStride;
 
-	/*
-	 * A search reads a cell's stamp before writing one, and only a wrap of UniqueID clears
-	 * these tables, so they have to start at a value no search can own.
-	 */
 	RegularBridgeVisited = new int[count]();
 	RegularVisited = new int[count]();
 	RegularMovementCosts = new float[count]();
@@ -858,16 +745,7 @@ void AStarClass::Update_Map_Dimensions(Rect const & dimensions)
 }
 
 
-/// <summary>
-/// Toggles the predicted path marks used for collision avoidance.
-/// This routine flags the cells that objects in the way are themselves about to walk
-/// through, so the search prices those cells up and steers around them. Find_Path_Regular
-/// calls it once before searching and once afterwards, the second call taking down the
-/// marks the first put up.
-/// </summary>
-/// <param name="foot">The object about to be pathed.</param>
-/// <remarks>Every call flips the marks, so calls must come in pairs or the map is left
-/// with stale predicted path flags on it.</remarks>
+// Marks the cells that units in the way will use. Call it again to remove the marks.
 void AStarClass::Apply_Path_Collision_Avoidance(FootClass * foot)
 {
 	if (IsAvoidPathCollision) {
@@ -944,16 +822,6 @@ void AStarClass::Apply_Path_Collision_Avoidance(FootClass * foot)
 }
 
 
-/// <summary>
-/// Finds an object that is heading for the given cell.
-/// This routine is used by the collision avoidance code when a cell looks empty but
-/// something nearby has already laid claim to it. The neighborhood is swept and each foot
-/// object asked whether it is moving to the spot.
-/// </summary>
-/// <param name="cell">The cell being contested.</param>
-/// <param name="cell_height">The height of that cell, so bridge decks are told apart from
-/// the ground beneath them.</param>
-/// <returns>Returns with a pointer to the object heading there, or NULL if none is.</returns>
 FootClass * AStarClass::Find_Moving_Blocker(Cell const & cell, int cell_height)
 {
 	Coord coord = Coord(cell, 0);
@@ -977,35 +845,21 @@ FootClass * AStarClass::Find_Moving_Blocker(Cell const & cell, int cell_height)
 
 
 /// <summary>
-/// Converts a map cell into a rotated playfield index.
-/// This routine flattens the diamond shaped playable area onto a plain array, so that code
-/// keeping one entry per playable cell can index it directly.
+/// Index for arrays with one entry per cell and Map_Cell_Count entries. Can be out of range for
+/// cells outside the map.
 /// </summary>
-/// <returns>Returns with the index of the cell within the playfield array.</returns>
 int Map_Cell_Index(Cell const & cell)
 {
 	return(((cell.X - cell.Y + Map.PlayRect.Width - 1) >> 1) + Map.PlayRect.Width * (cell.X - Map.PlayRect.Width + cell.Y - 1));
 }
 
 
-/// <summary>
-/// Fetches the number of entries a rotated playfield array needs.
-/// </summary>
-/// <returns>Returns with the number of cell slots the playfield index covers.</returns>
 int Map_Cell_Count(void)
 {
 	return((2 * Map.PlayRect.Width) * (Map.PlayRect.Height + 4));
 }
 
 
-/// <summary>
-/// Straightens the right angle corners out of a finished path.
-/// This routine scans the completed move list for a pair of perpendicular runs and hands
-/// each one it finds to Try_Diagonal_Shortcut, which cuts the corner with a diagonal where
-/// the terrain allows. Find_Path_Regular calls this before the move list is optimized.
-/// </summary>
-/// <param name="path">The finished path to straighten.</param>
-/// <param name="foot">The object the path was built for.</param>
 void AStarClass::Cut_Corners(PathStruct * path, FootClass * foot)
 {
 	int max_len = path->Length;
@@ -1016,7 +870,7 @@ void AStarClass::Cut_Corners(PathStruct * path, FootClass * foot)
 	*/
 	max_len--;
 
-	FacingType leg2_dir = FACING_NONE; /// The direction of the second part of the corner
+	FacingType leg2_dir = FACING_NONE; // Direction of the second part of the corner.
 
 	unsigned int * heights = path->Height;
 	FacingType * moves = path->Command;
@@ -1030,105 +884,56 @@ void AStarClass::Cut_Corners(PathStruct * path, FootClass * foot)
 	int leg1_len = 0;
 	int leg2_len = 0;
 
-	Cell start_cell = source;  /// Where does the corner we're straightening start
-	Cell cursor_cell = source; /// Where we are currently
+	Cell start_cell = source;	// Where the corner starts.
+	Cell cursor_cell = source;	// Where we are now.
 
-	FacingType leg1_dir = FACING_NONE; /// The direction of the first part of the corner
+	FacingType leg1_dir = FACING_NONE; // Direction of the first part of the corner.
 
-	/*
-	 * Scan through the finalized move list looking for a turn pattern
-	 * that can be replaced by a diagonal shortcut.
-	 */
 	while (leg1_start + leg1_len < max_len && leg2_start + leg2_len < max_len) {
 
-		/*
-		 * Normal scanning state - accumulate a straight segment until
-		 * a turn suitable for diagonal fixup is detected.
-		 */
 		if (!found_corner) {
 			FacingType move_dir = moves[leg1_start + leg1_len];
 			FacingType turn = Facing_Sub(move_dir, leg1_dir);
 
-			/*
-			 * If direction continues unchanged, extend the straight segment.
-			 */
 			if (move_dir == leg1_dir) {
 				leg1_len++;
 
-			/*
-			 * If this is a perpendicular turn, begin evaluating a diagonal shortcut.
-			 */
 			} else if ((turn == FACING_90 || turn == FACING_270) && leg1_dir != FACING_NONE && leg1_dir != TUNNEL && move_dir != TUNNEL) {
 				found_corner = true;
 				leg2_dir = move_dir;
 				leg2_len = 1;
 				leg2_start = leg1_start + leg1_len;
 
-			/*
-			 * Otherwise this turn cannot be optimized; advance the segment
-			 * start and begin tracking a new straight run.
-			 */
 			} else {
 				leg1_start += leg1_len;
 				leg1_len = 1;
 
-				/*
-				 * Consider starting a new corner to track.
-				 * We only try straightening diagonal corners.
-				 */
+				// Only corners between diagonal moves are cut.
 				leg1_dir = (move_dir & 1) ? move_dir : FACING_NONE;
 				start_cell = cursor_cell;
 			}
 
 			cursor_cell = Next_Cell(cursor_cell, move_dir);
 
-		/*
-		 * Fixup evaluation state - continue measuring the candidate
-		 * segment while direction remains constant.
-		 */
 		} else if (moves[leg2_len + leg2_start] == leg2_dir) {
 			leg2_len++;
 
-		/*
-		 * Candidate segment ended; attempt diagonal shortcut splice.
-		 * If successful, restart scanning from the modified position.
-		 */
 		} else {
 			leg1_start += Try_Diagonal_Shortcut(foot, &moves[leg1_start], &heights[leg1_start], leg1_len, leg2_len, start_cell);
 			leg1_len = 1;
 			found_corner = false;
 
-			/*
-			 * Reinitialize traversal state after modification.
-			 */
 			cursor_cell = ::Adjacent_Cell(start_cell, moves[leg1_start]);
 			leg1_dir = moves[leg1_start];
 		}
 	}
 
-	/*
-	 * If loop exited while still evaluating a fixup candidate,
-	 * perform one final shortcut attempt on the trailing segment.
-	 */
 	if (found_corner) {
 		Try_Diagonal_Shortcut(foot, &moves[leg1_start], &heights[leg1_start], leg1_len, leg2_len, start_cell);
 	}
 }
 
 
-/// <summary>
-/// Replaces a corner in the move list with a diagonal run.
-/// The diagonal that would cut the corner is tested cell by cell for blockage and threat,
-/// and is shortened until it fits or is given up on. Tunnel moves are never cut.
-/// </summary>
-/// <param name="foot">The object the path belongs to.</param>
-/// <param name="moves">The move list, positioned at the start of the first leg.</param>
-/// <param name="heights">The cell heights that go with those moves.</param>
-/// <param name="initial_first_leg_length">Length of the leg leading into the corner.</param>
-/// <param name="initial_second_leg_length">Length of the leg leading out of the corner.</param>
-/// <param name="cell">The cell the first leg starts at; advanced past the moves used up.</param>
-/// <returns>Returns with the number of moves used up, which the caller adds to its scanning
-/// position.</returns>
 int AStarClass::Try_Diagonal_Shortcut(FootClass * foot, FacingType * moves, unsigned int * heights, int initial_first_leg_length, int initial_second_leg_length, Cell & cell)
 {
 	int first_leg_length = initial_first_leg_length;
@@ -1242,19 +1047,13 @@ void AStarClass::Optimize_Moves(PathStruct * path, FootClass * foot)
 	int max_dev_y = 0;
 	Cell candidate_offset(0, 0);
 
-	/*
-	 * Scan the early portion of the move list, looking for a turn pattern
-	 * that can be replaced by a straighter segment without increasing risk.
-	 */
+	// Only optimize the first 20 moves.
 	while (scan_index < max_len && scan_index < 20) {
 		FacingType move = moves[scan_index];
 		FacingType step = moves[scan_index];
 
 		if (step == TUNNEL) {
 
-			/*
-			 * Tunnels break continuity; reset the straightening state.
-			 */
 			cursor_cell = Adjacent_Cell(cursor_cell, FACING_N);
 			candidate_offset = Cell(0, 0);
 			scan_index++;
@@ -1276,10 +1075,6 @@ void AStarClass::Optimize_Moves(PathStruct * path, FootClass * foot)
 		Cell new_offset = Adjacent_Cell(path_offset, move);
 		Cell new_candidate_offset = Adjacent_Cell(candidate_offset, move);
 
-		/*
-		 * Track the envelope of displacement; if it stops expanding, try to
-		 * straighten the segment by splicing a new line.
-		 */
 		if (abs(new_candidate_offset.X) >= max_dev_x && abs(new_candidate_offset.Y) >= max_dev_y) {
 
 			candidate_offset = new_candidate_offset;
@@ -1322,10 +1117,6 @@ void AStarClass::Optimize_Moves(PathStruct * path, FootClass * foot)
 		}
 	}
 
-	/*
-	 * Final tail cleanup: if the last segment is longer than its straight-line
-	 * extent, attempt one more splice and replot.
-	 */
 	if (last_turn_cell != Cell(0, 0)) {
 		Cell diff = cursor_cell - last_turn_cell;
 		max_axis = std::max(abs(diff.X), abs(diff.Y));
@@ -1360,17 +1151,6 @@ void AStarClass::Optimize_Moves(PathStruct * path, FootClass * foot)
 }
 
 
-/// <summary>
-/// Finds the point in a move list where a wandering leg can be straightened.
-/// This routine is used by Optimize_Moves to decide how much of a leg's tail is worth
-/// throwing away. The index and cell handed back are passed straight to Plot_Straight_Line,
-/// which replots that stretch as a direct run.
-/// </summary>
-/// <param name="moves">The move list to scan.</param>
-/// <param name="start_index">Index to begin scanning backwards from.</param>
-/// <param name="end_index">Index to stop scanning at.</param>
-/// <param name="splice_index">Receives the index the tail should be replaced from.</param>
-/// <param name="cell">The cell the scan starts at; receives the cell at the splice point.</param>
 void AStarClass::Splice_Path(FacingType * moves, int start_index, int end_index, int & splice_index, Cell & cell)
 {
 	int max_radius = 0;
@@ -1396,7 +1176,7 @@ void AStarClass::Splice_Path(FacingType * moves, int start_index, int end_index,
 			if (radius > max_radius) {
 				if (found) {
 					splice_index = cur_index + 1;
-					cell = ::Adjacent_Cell(base, Facing_Sub(back, 4)); /// reverse, then reverse again: recovers the base from before this backward step
+					cell = ::Adjacent_Cell(base, Facing_Sub(back, 4)); // Undo the last step back.
 					return;
 				}
 				max_radius = radius;
@@ -1413,21 +1193,7 @@ void AStarClass::Splice_Path(FacingType * moves, int start_index, int end_index,
 }
 
 
-/// <summary>
-/// Plots a simple two legged route toward a destination.
-/// This routine tries to get there with one diagonal run and one straight run, checking
-/// every cell along the way for blockage, predicted traffic and threat. Both leg orders are
-/// tried. Use this routine as a cheap stand in for the full search where the route is
-/// likely to be trivial.
-/// </summary>
-/// <param name="moves">Buffer that receives the facing commands, padded out with EMPTY.</param>
-/// <param name="move_count">The size of the move buffer.</param>
-/// <param name="from">The cell the walk starts at.</param>
-/// <param name="to">The destination, expressed as an offset from the starting cell.</param>
-/// <param name="foot">The object the route is being plotted for.</param>
-/// <param name="cell_height">The height the object starts at, so bridges are tracked.</param>
-/// <param name="fearless">Should the object walk through threatened cells?</param>
-/// <returns>bool; Was a clear route plotted?</returns>
+// Moves that are left over become EMPTY. With fearless, up to 3 cells under threat are allowed.
 bool AStarClass::Plot_Straight_Line(FacingType * moves, int move_count, Cell const & from, Cell const & to, FootClass * foot, int cell_height, bool fearless)
 {
 	int tries = 0;
@@ -1552,12 +1318,8 @@ bool AStarClass::Plot_Straight_Line(FacingType * moves, int move_count, Cell con
 
 
 /// <summary>
-/// Reallocates the per subzone search tables.
-/// The hierarchical search keeps a visit stamp and a running cost for every subzone, so
-/// these tables have to be rebuilt whenever the map's subzone graph changes size.
+/// Call this after the subzones were built again.
 /// </summary>
-/// <remarks>Call this routine after any zone or subzone rebuild, or the search will index
-/// off the end of its tables.</remarks>
 void AStarClass::Reset(void)
 {
 	int j;
@@ -1593,17 +1355,6 @@ void AStarClass::Reset(void)
 }
 
 
-/// <summary>
-/// Finds a coarse route through the map's subzone graph.
-/// This routine searches the subzone connection graph at each level of coarseness in turn,
-/// every level confined to the corridor the coarser one came up with. The corridor that
-/// falls out of it is what Find_Path_Regular is then restricted to, and that is what keeps
-/// long paths affordable.
-/// </summary>
-/// <param name="mzone">The movement zone that decides which subzones count as passable.</param>
-/// <param name="foot">The object being pathed for, consulted for threat avoidance. May be
-/// NULL.</param>
-/// <returns>bool; Was a corridor found at every level?</returns>
 bool AStarClass::Find_Path_Hierarchical(Cell const & from, Cell const & to, MZoneType mzone, FootClass const * foot)
 {
 	int *pass_table = (int *)MZonePassability[mzone];
@@ -1681,6 +1432,7 @@ bool AStarClass::Find_Path_Hierarchical(Cell const & from, Cell const & to, MZon
 					static const float _passability_scores[PASSABLE_COUNT] = {1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0};
 					float score = _passability_scores[passability] + best_node->Score + (double)threat + extra_score;
 
+					// Below the coarsest level, stay in the subzones that the level above found.
 					if ((working_ids[to_subzone] != UniqueID || costs[to_subzone] > score) && (is_coarse || coarser_final_ids[to_coarser_subzone] == UniqueID || passability == PASSABLE_CRUSH) && pass_table[passability] == TRAVERSAL_PASSABLE) {
 						if (no_banned_edges || !Subzone_Edge_Banned(from_subzone, to_subzone, subzone_level)) {
 							AStarHierarchicalNode new_node;
@@ -1703,16 +1455,11 @@ bool AStarClass::Find_Path_Hierarchical(Cell const & from, Cell const & to, MZon
 				return(false);
 			}
 
-			/*
-			 * The chain is written into a list of a fixed length at whatever length the
-			 * block search settled on. Giving up on a corridor too long to record leaves
-			 * the caller to search the map unrestricted. Writing it out would run over the
-			 * lists for the coarser block sizes behind this one.
-			 */
 			if (best_node->Depth + 1 > ARRAY_SIZE(HierSubzonePath[subzone_level])) {
 				return(false);
 			}
 
+			// Mark and store the path.
 			int trace = best_node->PoolIndex;
 			while (HierNodePool[trace].ParentIndex != -1) {
 				final_ids[HierNodePool[trace].SubzoneID] = UniqueID;
@@ -1737,19 +1484,12 @@ bool AStarClass::Find_Path_Hierarchical(Cell const & from, Cell const & to, MZon
 
 
 /// <summary>
-/// Finds a path between two cells for the specified object.
-/// This is the way into the pathfinder. A hierarchical subzone search runs first to narrow
-/// the search down to a corridor, then the regular cell level search walks it. Should the
-/// regular search fail, the corridor links it choked on are banned and the pair is retried
-/// before the request is given up on.
+/// Returns null if there is no path. The result is only valid until the next call.
 /// </summary>
-/// <param name="moves">Buffer that receives the facing commands making up the path.</param>
-/// <param name="max_loops">The most cells the search may expand, or -1 to leave it to the
-/// pathfinder and allow retries.</param>
-/// <param name="mzone">The movement zone to path within, or MZONE_NONE to use the object's
-/// own.</param>
-/// <param name="avoidance">How hard the path should try to dodge other moving objects.</param>
-/// <returns>Returns with a pointer to the path found, or NULL if there is no route.</returns>
+/// <param name="moves">Needs room for PATH_LENGTH_MAX + 1 entries.</param>
+/// <param name="max_loops">-1 for no limit. Only then a failed search is repeated with other
+/// subzones.</param>
+/// <param name="mzone">MZONE_NONE uses the setting of the unit.</param>
 PathStruct * AStarClass::Find_Path(Cell const & from, Cell const & to, FootClass * foot, FacingType * moves, int max_loops, MZoneType mzone, ObstacleAvoidanceType avoidance)
 {
 	int i;
@@ -1783,13 +1523,10 @@ PathStruct * AStarClass::Find_Path(Cell const & from, Cell const & to, FootClass
 
 	bool with_hs;
 	if (foot->TClass->IsTrain) {
-		/// Hierarchical search doesn't work on trains
 		with_hs = false;
 	} else if (!foot->IsLocked || foot->Is_Allowed_To_Leave_Map()) {
-		/// Hierarchical search requires foot to be in the map and not allowed to leave it
 		with_hs = false;
 	} else if (!Map.In_Local_Radar(hs_from) || !Map.In_Local_Radar(hs_to)) {
-		/// Hierarchical search isn't possible if cells are not inside the playable map
 		with_hs = false;
 	} else {
 		with_hs = true;
@@ -1797,7 +1534,6 @@ PathStruct * AStarClass::Find_Path(Cell const & from, Cell const & to, FootClass
 
 	if (from_zone != to_zone) {
 		if (with_hs) {
-			/// Hierarchical search requires the from and to zones to match
 			return(NULL);
 		}
 	}
@@ -1827,7 +1563,6 @@ PathStruct * AStarClass::Find_Path(Cell const & from, Cell const & to, FootClass
 			break;
 		}
 
-		/// Regular failed, if HS isn't enabled bail
 		if (!with_hs) {
 			break;
 		}
@@ -1844,6 +1579,7 @@ PathStruct * AStarClass::Find_Path(Cell const & from, Cell const & to, FootClass
 
 		i++;
 
+		// Try again without the connections where the search got stuck.
 		Ban_Blocked_Subzone_Edges(foot);
 		Clear();
 
@@ -1865,13 +1601,6 @@ PathStruct * AStarClass::Find_Path(Cell const & from, Cell const & to, FootClass
 }
 
 
-/// <summary>
-/// Bans the subzone links that the regular search could not walk.
-/// This routine is called after a regular search failure. The cell the search got furthest
-/// to along the corridor is examined at every subzone level, and whichever links out of it
-/// turned out to be unwalkable are banned so that the next attempt routes elsewhere.
-/// </summary>
-/// <param name="foot">The object the reachability test should be made for.</param>
 void AStarClass::Ban_Blocked_Subzone_Edges(FootClass const * foot)
 {
 	CellSubzoneStruct & subzone = Map.CellSubzones[Map.Get_Cell_Zone_Index(HierLastNodeCell)];
@@ -1895,13 +1624,6 @@ void AStarClass::Ban_Blocked_Subzone_Edges(FootClass const * foot)
 }
 
 
-/// <summary>
-/// Has this subzone link been banned?
-/// The hierarchical search consults this routine before expanding a link, so that a corridor
-/// the regular search has already failed on is not offered up a second time.
-/// </summary>
-/// <param name="subzone_level">The coarseness level the link belongs to.</param>
-/// <returns>bool; Is the link banned?</returns>
 bool AStarClass::Subzone_Edge_Banned(int subzone1, int subzone2, int subzone_level)
 {
 	if (subzone2 < subzone1) {
@@ -1911,12 +1633,6 @@ bool AStarClass::Subzone_Edge_Banned(int subzone1, int subzone2, int subzone_lev
 }
 
 
-/// <summary>
-/// Adds a subzone link to the banned list.
-/// This routine is used by the retry logic to keep the hierarchical search from proposing a
-/// corridor that the regular search has already proven it cannot walk.
-/// </summary>
-/// <param name="subzone_level">The coarseness level the link belongs to.</param>
 void AStarClass::Ban_Subzone_Edge(int subzone1, int subzone2, int subzone_level)
 {
 	if (subzone1 != subzone2) {
@@ -1928,15 +1644,6 @@ void AStarClass::Ban_Subzone_Edge(int subzone1, int subzone2, int subzone_level)
 }
 
 
-/// <summary>
-/// Bans the corridor links around a subzone that proved impassable.
-/// This routine is used when the regular search stalls inside a subzone rather than at a
-/// link between two of them. The neighboring links are banned as well, so that the retry is
-/// pushed onto a genuinely different route. Where no alternative is left, the hierarchical
-/// search is switched off for the rest of the request.
-/// </summary>
-/// <param name="subzone">The subzone the search became stuck in.</param>
-/// <param name="subzone_level">The coarseness level to work at.</param>
 void AStarClass::Ban_Neighborhood_Subzone_Edges(int subzone, int subzone_level)
 {
 	int i;
@@ -1989,19 +1696,11 @@ void AStarClass::Ban_Neighborhood_Subzone_Edges(int subzone, int subzone_level)
 
 
 /// <summary>
-/// Determines how far an object would have to walk between two cells.
-/// This routine runs the hierarchical subzone search alone and measures the corridor it
-/// comes up with, which is a good deal cheaper than building a real path. Use it where the
-/// caller only needs to compare distances, or to learn whether the destination can be
-/// reached at all.
+/// Estimates the length of the way in cells without finding a path. Returns INT_MAX if there is
+/// none.
 /// </summary>
-/// <param name="foot">The object that would do the walking. May be NULL.</param>
-/// <param name="from_bridge">Is the starting cell on a bridge deck?</param>
-/// <param name="to_bridge">Is the destination cell on a bridge deck?</param>
-/// <param name="mzone">The movement zone to test with, or MZONE_NONE to use the object's
-/// own.</param>
-/// <returns>Returns with the estimated walking distance in cells. If there is no route,
-/// INT_MAX is returned.</returns>
+/// <param name="foot">Can be null.</param>
+/// <param name="mzone">MZONE_NONE uses the setting of the unit.</param>
 int AStarClass::Test_Cell_Walk(Cell const & from, Cell const & to, FootClass const * foot, bool from_bridge, bool to_bridge, MZoneType mzone)
 {
 	IsHSEnabled = true;
@@ -2026,9 +1725,9 @@ int AStarClass::Test_Cell_Walk(Cell const & from, Cell const & to, FootClass con
 	}
 
 	if (Find_Path_Hierarchical(hs_from, hs_to, mzone, foot)) {
-		int radius = std::max(abs(from.X - to.X), abs(from.Y - to.Y));	// The Chebyshev distance between the cells
-		int node_count = HierSubzonePathCount[SUBZONE_FINE];		/// Number of nodes in the finest level path graph
-		int distance = 2 * node_count - 2;							/// Number of edges between these nodes
+		int radius = std::max(abs(from.X - to.X), abs(from.Y - to.Y));
+		int node_count = HierSubzonePathCount[SUBZONE_FINE];
+		int distance = 2 * node_count - 2;							// Two cells for each subzone.
 
 		bool add_bridge_dist = true;
 		if (to_bridge && from_bridge) {

@@ -1,5 +1,5 @@
 ---
-title: Send a harvester to work when it leaves a factory
+title: Harvesters now start harvesting when they leave a war factory or service depot
 category: feature
 release: 0.2.0
 targets:
@@ -20,6 +20,6 @@ targets:
 credit: [ZivDero, AlexB]
 ---
 
-A harvester or weeder leaving a war factory or a repair bay now starts harvesting instead of stopping on the exit cell. When the factory has a rally point, the harvester drives there first and looks for Tiberium from there.
+Harvesters and vein harvesters used to stop on the cell in front of the building. If the war factory has a rally point, they now drive there first and look for Tiberium or veins from there.
 
-An armed harvester or weeder with nothing to do now behaves as an unarmed one does. It used to guard like any armed vehicle. A computer player's harvester or weeder goes back to harvesting. A player's goes back to harvesting only when it stops on Tiberium, or on veins for a weeder, and guards anywhere else.
+Armed harvesters now behave like unarmed ones when they have nothing to do. They used to guard like any other armed vehicle. Those of the AI now go back to harvesting. A player's harvester only does so if it stops on Tiberium, or on veins if it is a vein harvester. Anywhere else, it guards.

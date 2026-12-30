@@ -1,15 +1,11 @@
 ---
 key: BuildRadar
-summary: The buildings a computer house resolves a generic radar prerequisite to, in order of preference.
-see_also: ["system:ai-base-building"]
+summary: List of radar buildings. For the AI, the first one of its country is the RADAR prerequisite.
+section: ai-base-building#building-lists
 when_omitted:
   kind: value
   value: ""
-  note: The generic radar prerequisite goes unsatisfied for a computer house, so a generated base plan leaves out every type that has it, and the house never picks such a type as a base defense or advanced power plant; player production is unaffected.
+  note: The AI then plans no buildings with `RADAR` in their `Prerequisite`. Players aren't affected.
 ---
 
-A computer house tests a [`Prerequisite=RADAR`](/keys/prerequisite/) against this list in three decisions: generating [its base plan](/systems/ai-base-building/#building-the-plan), picking a base defense, and picking an advanced power plant. In each, only the first entry that the country the house [acts as](/keys/actslike/) [may own](/keys/owner/) meets it. While the plan is generated, that entry must already be queued. When the house picks a base defense or an advanced power plant, it must own a structure of that entry's type. Another listed type does not count, even when it is queued or owned.
-
-Outside these three decisions a computer house [ignores prerequisites](/systems/production/#computer-houses), including when it follows [a map plan](/systems/ai-base-building/#where-the-plan-comes-from). The sidebar resolves `RADAR` through [`PrerequisiteRadar`](/keys/prerequisiteradar/) instead.
-
-Nothing else reads the list. Whether the player's house gets a radar map is decided by [the radar test](/systems/power/#radar).
+To give a player the radar, a building needs [`Radar=yes`](/keys/radar/), not an entry in this list.

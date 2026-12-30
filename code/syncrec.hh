@@ -14,7 +14,6 @@ enum SyncRandomKind {
 	SYNC_RANDOM_NONCRITICAL,
 };
 
-// A ranged draw is one call to the generator; each plain draw it makes internally is inner.
 enum SyncRandomShape {
 	SYNC_DRAW_PLAIN,
 	SYNC_DRAW_RANGED,

@@ -1,11 +1,11 @@
 ---
 key: BarracksLimit
-summary: Parsed ceiling on barracks that the engine never uses.
+summary: Does nothing. The AI normally plans one of each barracks.
 no_effect: true
-see_also: ["system:ai-base-building", BarracksRatio, BuildBarracks]
+see_also: ["system:ai-base-building", BuildBarracks]
 when_omitted:
   kind: value
   value: "2"
 ---
 
-No step of computer base planning counts barracks against a limit. A barracks type enters [the base plan](/systems/ai-base-building/#building-the-plan) once its prerequisites are met, like any other candidate structure, and the house builds that plan.
+There is no setting for their number in the [base plan](/systems/ai-base-building/#base-plan).

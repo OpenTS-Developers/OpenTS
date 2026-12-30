@@ -11,8 +11,6 @@
  * disclaimers apply; see LICENSE.md.
  ******************************************************************************/
 
-// Reads THEME.INI into the theme player's track list.
-
 #include "always.h"
 
 #include "theme.h"
@@ -27,11 +25,6 @@
 #include <string>
 
 
-/// <summary>
-/// Constructs a nameless and unavailable theme control.
-/// The control is a blank slate until Fill_In supplies the real settings from the rules
-/// database, so it belongs to every side and will not be considered for play.
-/// </summary>
 ThemeControl::ThemeControl(void) :
 	Scenario(0),
 	Duration(0),
@@ -49,13 +42,6 @@ ThemeControl::ThemeControl(void) :
 }
 
 
-/// <summary>
-/// Fetches this score's settings from the INI database.
-/// This routine is used by Init_Themes to flesh out a theme control from the section
-/// that bears its name. Any setting the section leaves out keeps the value it had.
-/// </summary>
-/// <param name="ini">The INI database to fetch the settings from.</param>
-/// <returns>bool; Was a section for this score found?</returns>
 bool ThemeControl::Fill_In(INIClass const & ini)
 {
 	if (ini.Is_Present(Name)) {
@@ -80,12 +66,6 @@ bool ThemeControl::Fill_In(INIClass const & ini)
 }
 
 
-/// <summary>
-/// Sets the sides allowed to hear this score from a list of side names.
-/// </summary>
-/// <param name="text">Side names separated by commas. "&lt;none&gt;" allows every side.</param>
-/// <remarks>An undeclared name is logged and skipped; if none is declared, the previous
-/// sides stay.</remarks>
 void ThemeControl::Read_Sides(char const * text)
 {
 	std::vector<SideType> sides;
@@ -102,6 +82,7 @@ void ThemeControl::Read_Sides(char const * text)
 		name = (first == std::string::npos) ? std::string() : name.substr(first, last - first + 1);
 
 		if (!name.empty()) {
+			// This allows all sides again.
 			if (stricmp(name.c_str(), "<none>") == 0) {
 				Owners.clear();
 				return;
@@ -122,9 +103,6 @@ void ThemeControl::Read_Sides(char const * text)
 }
 
 
-/// <summary>
-/// Is this score allowed for a player of the specified side?
-/// </summary>
 bool ThemeControl::Allows_Side(SideType side) const
 {
 	if (Owners.empty()) {
@@ -138,11 +116,6 @@ bool ThemeControl::Allows_Side(SideType side) const
 	return(false);
 }
 
-/// <summary>
-/// Reads the settings THEME.INI's [General] section gives every score.
-/// </summary>
-/// <remarks>Times are held to 0-60 seconds; zero fades at once or turns the crossfade
-/// off.</remarks>
 void ThemeClass::Read_General(INIClass const & ini)
 {
 	float fadeout = ini.Get_Float("General", "FadeOut", (float)DEFAULT_FADE_OUT_MS / 1000.0f);

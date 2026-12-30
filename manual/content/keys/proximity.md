@@ -1,6 +1,6 @@
 ---
 key: Proximity
-summary: Parsed flag that the engine never uses.
+summary: Does nothing. Homing projectiles always have a proximity fuse.
 no_effect: true
 see_also: [Arm, ROT]
 when_omitted:
@@ -8,4 +8,4 @@ when_omitted:
   value: "no"
 ---
 
-Every homing projectile, one with [`ROT`](/keys/rot/#scope-bullettype) above `0`, already has a proximity fuse that detonates it near the point where its target stood at launch, and `Proximity=no` does not remove it. [`Arm`](/keys/arm/) delays that fuse.
+To delay the fuse, set [`Arm`](/keys/arm/). This doesn't work against aircraft.

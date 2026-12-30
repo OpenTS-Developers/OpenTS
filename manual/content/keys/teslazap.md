@@ -1,6 +1,6 @@
 ---
 key: TeslaZap
-summary: Parsed sound that no structure plays when a charged weapon fires.
+summary: Does nothing. The sound of a shot is set on its weapon.
 no_effect: true
 see_also: [TeslaCharge, Charges, IsLaser]
 when_omitted:
@@ -8,6 +8,4 @@ when_omitted:
   value: none
 ---
 
-No structure plays this sound when it fires. The shot that follows a charge makes only the sounds its own weapon names.
-
-The companion sound [`TeslaCharge`](/keys/teslacharge/) does play, as a structure with a [`Charges=yes`](/keys/charges/) primary weapon starts charging.
+Set [`Report`](/keys/report/#scope-weapontype) on the weapon. The sound when it starts to charge is [`TeslaCharge`](/keys/teslacharge/).

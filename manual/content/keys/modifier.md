@@ -1,31 +1,17 @@
 ---
 key: Modifier
-summary: The share of a weapon's damage an armor class takes from a warhead that gives the class no value.
+summary: Damage percentage for an armor type, either for all warheads that have no value for it or for a single warhead.
+section: warheads#new-armor-types
 see_also: ["BaseArmor", "Verses"]
 when_omitted:
-  kind: value
-  value: "100%"
+  kind: context-dependent
+  note: "`100%` for an armor type. A warhead uses its [`Verses`](/keys/verses/) or the settings of the armor type."
 ---
 
-`Modifier` in an armor class's section sets the damage the class takes from every warhead that does not give the class a value itself. It accepts a whole percentage or a plain fraction such as `0.5`.
+An armor type with a [`BaseArmor`](/keys/basearmor/) ignores its own `Modifier`.
 
-```ini title="rules.ini"
-[ArmorTypes]
-0=plate
+In a warhead, add the name of the armor type, such as `Modifier.plate=25%`. The warhead then does 25% of its damage to this armor type, regardless of the percentage for its [`BaseArmor`](/keys/basearmor/). Write the name with the same upper and lower case as in `[ArmorTypes]`, and the five original ones in lower case, or the line is ignored.
 
-[plate]
-Modifier=50% ; half damage from a warhead that does not mention plate
+This line is used instead of the value in [`Verses`](/keys/verses/) of the same file. A `Verses` in a later file replaces it if its list is long enough.
 
-[MyShellWH] ; example WarheadType
-Modifier.plate=25%
-```
-
-A class with a [`BaseArmor`](/keys/basearmor/) does not use its `Modifier`. It takes the missing value from the base instead.
-
-The built-in classes accept the key too. `[heavy]` with `Modifier=70%` applies to every warhead that gives `heavy` no value.
-
-## Modifier.\<armor\> on a warhead
-
-In a warhead's section, `Modifier.` followed by a class name sets this warhead's value for that one class, as an entry of the `Verses` list does. Write the class name exactly as `[ArmorTypes]` registers it, including letter case, and the built-in names in lower case. A key with another spelling is not read.
-
-When one file gives a class both a `Verses` entry and a `Modifier.` key, the key is used. A `Verses` entry in a later file, such as a map, replaces the value either of them set.
+Percentages are cut to whole numbers. If you need more precision, write `0.335` instead of `33.5%`.

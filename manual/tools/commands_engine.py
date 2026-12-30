@@ -312,6 +312,14 @@ def _key_expression(value):
 def _fixed_sites_in(relative, raw):
     sites = []
     stripped = extract_engine.strip_comments(raw)
+    # Unbalanced conditions must still fail in files without key tokens.
+    conditions = []
+    for match in re.finditer(r"\b(?:if|while|for|switch)\s*\(", stripped):
+        opening = match.end() - 1
+        conditions.append((opening + 1, matching_parenthesis(stripped, opening)))
+    if "KN_" not in stripped and "VK_" not in stripped:
+        return ()
+
     guards = _guard_map(raw)
     source_lines = raw.splitlines()
     spans = ini_inventory.function_spans(stripped)
@@ -339,17 +347,11 @@ def _fixed_sites_in(relative, raw):
             add(branch_position, branch)
             cursor = len(value) if delimiter is None else delimiter.end()
 
-    # Switch dispatch is the common input-handler shape. Scan it throughout
-    # the source tree rather than assuming which functions own controls.
     for match in re.finditer(r"\bcase\s+(.+?)\s*:", stripped):
         add(match.start(), match.group(1))
 
-    # Walk balanced conditions so truthy bit tests and keys split across
-    # several lines cannot evade the inventory.
-    for match in re.finditer(r"\b(?:if|while|for|switch)\s*\(", stripped):
-        opening = stripped.find("(", match.start(), match.end())
-        closing = matching_parenthesis(stripped, opening)
-        add_branches(stripped[opening + 1:closing], opening + 1)
+    for start, end in conditions:
+        add_branches(stripped[start:end], start)
 
     # Comparisons in return statements and assignments are direct tests too.
     for match in re.finditer(r"^.*\b(?:KN|VK)_[A-Z0-9_]+.*$", stripped, re.M):

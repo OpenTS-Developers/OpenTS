@@ -1,4 +1,4 @@
 ---
 key: Selectable
-summary: Whether a player can select the object at all.
+summary: Whether players can select the unit or building.
 ---

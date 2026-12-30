@@ -1,6 +1,6 @@
 ---
 key: Visceroids
-summary: Parsed flag that spawns nothing.
+summary: Does nothing. Set TiberiumDeathToVisceroid in Basic instead.
 no_effect: true
 see_also: [TiberiumDeathToVisceroid, SmallVisceroid]
 when_omitted:
@@ -9,4 +9,4 @@ when_omitted:
   note: A scenario that omits the key uses this built-in default.
 ---
 
-Nothing in the game reads this flag, so it does not decide whether infantry killed by Tiberium leave a small visceroid. [`TiberiumDeathToVisceroid`](/keys/tiberiumdeathtovisceroid/) in the map's `[Basic]` section decides that.
+With [`TiberiumDeathToVisceroid=no`](/keys/tiberiumdeathtovisceroid/), nothing turns into a visceroid.

@@ -1,5 +1,5 @@
 ---
-title: Build a random map when a map file asks for one
+title: Allow map files to have random terrain that is different in each match
 category: feature
 release: 0.2.0
 targets:
@@ -17,6 +17,8 @@ credit:
 - dkeeton
 ---
 
-A scenario file with `RandomMap=yes` in `[Basic]` is now generated as a random map from its `[RandomMap]` section, as a `.SED` seed file is. The match's seed drives the generator, so every machine builds the same map and each new seed builds a different one. The file's other settings still apply, such as its rules sections and `FreeRadar`, but the generator sets the map's size, theater and lighting, `Player` in `[Basic]`, and `TechLevel` in the first country's section.
+A map file with [`RandomMap=yes`](/keys/randommap/) in `[Basic]` now gets its terrain from the map generator, with the settings from its `[RandomMap]` section, as in a [map seed file](/formats/map-seed/). The generator uses the seed of the match, so the map is the same for all players and different with each new seed.
 
-dkeeton is credited for the ts-patches patch that first let a map file ask for a random map.
+The other settings of the file still work, such as rules and `FreeRadar`. The generator sets the size, ground level, theater and lighting of the map, `Player` in `[Basic]`, and `TechLevel` of the first country.
+
+dkeeton wrote the ts-patches change that first made this possible.

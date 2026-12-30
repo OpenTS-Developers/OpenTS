@@ -1,20 +1,14 @@
 ---
 key: RequiredAddon
 scope: themes
-label: Track expansion
+label: Music tracks
+summary: With 1, the track is only in the playlist while Firestorm is running. 0 sets no limit.
+section: music#playlist
 see_also: [Normal, Side, Scenario]
 when_omitted:
   kind: value
   value: "0"
-  note: No expansion is needed, so the track can play in the base game and in every expansion.
+  note: The track is in the playlist with and without Firestorm.
 ---
 
-`RequiredAddon=1` makes the music track a Firestorm track: the game chooses it for the playlist, and lists it on the sound options screen, only while Firestorm is running. `-1` allows the track while any expansion is running. `0` places no restriction.
-
-```ini title="theme01.ini"
-[MYTHEME]
-Name=Example theme
-RequiredAddon=1
-```
-
-Any other number names no expansion, so the track is never chosen. The restriction applies to the playlist, the sound options list, and the [next track](/commands/nexttheme/) and [previous track](/commands/prevtheme/) commands. A track that the game or a map starts by name, such as a scenario's [`Theme=`](/keys/theme/) track or a Play music theme trigger action, plays whatever expansion is running.
+It isn't enough that Firestorm is installed. In a campaign, [`RequiredAddOn`](/keys/requiredaddon-scenarios/) in the map determines whether a mission is played with Firestorm.

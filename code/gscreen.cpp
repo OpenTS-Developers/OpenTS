@@ -26,20 +26,6 @@
  *                                                                                             *
  *                  Last Update : January 19, 1995 [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   GScreenClass::Add_A_Button -- Add a gadget to the game input system.                      *
- *   GScreenClass::Blit_Display -- Redraw the display from the hidpage to the seenpage.        *
- *   GScreenClass::Flag_To_Redraw -- Flags the display to be redrawn.                          *
- *   GScreenClass::GScreenClass -- Default constructor for GScreenClass.                       *
- *   GScreenClass::Init -- Init's the entire display hierarchy by calling all Init routines.   *
- *   GScreenClass::Init_Clear -- Sets the map to a known state.                                *
- *   GScreenClass::Init_IO -- Initializes the Button list ('Buttons').                         *
- *   GScreenClass::Init_Theater -- Performs theater-specific initializations.                  *
- *   GScreenClass::Input -- Fetches input and processes gadgets.                               *
- *   GScreenClass::One_Time -- Handles one time class setups.                                  *
- *   GScreenClass::Remove_A_Button -- Removes a gadget from the game input system.             *
- *   GScreenClass::Render -- General drawing dispatcher an display update function.            *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -59,6 +45,7 @@
 #include "goptions.h"
 #include "keyboard.h"
 #include "savestream.h"
+#include "scenario.h"
 #include "session.h"
 #include "surface.h"
 #include "tactical.h"
@@ -97,16 +84,10 @@ GScreenClass::GScreenClass(void) :
 }
 
 
-/// <summary>
-/// Lists the members the game screen holds.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void GScreenClass::Serialize(SaveStreamClass & stream)
 {
-	// Buttons -- the input button list, rebuilt from scratch by Init_IO.
 	stream.Serialize(ScreenX);
 	stream.Serialize(ScreenY);
-	// DrawFlags -- a redraw request covers a single frame, and the load asks for a full one.
 }
 
 
@@ -287,7 +268,17 @@ void GScreenClass::Input(KeyNumType & key, int & x, int & y)
 		Surface * oldpage = LogicalSurface;
 		LogicalSurface = HiddenSurface;
 
-		key = Buttons->Input();
+		// While a trigger has locked the input, clicks on the sidebar and the radar do nothing. A
+		// button that the player already holds still has to get the release.
+		if (Scen->IsInputLocked && !GadgetClass::Is_Button_Held()) {
+			Buttons->Draw_All(false);
+			key = Keyboard->Check();
+			if (key != 0) {
+				key = Keyboard->Get();
+			}
+		} else {
+			key = Buttons->Input();
+		}
 
 		LogicalSurface = oldpage;
 
@@ -455,15 +446,6 @@ void GScreenClass::Blit_Display(void)
 }
 
 
-/// <summary>
-/// Presents a rendered surface onto the visible surface.
-/// This is the low level routine that gets a finished frame in front of the player. The
-/// destination is the visible surface, adjusted for the screen shake and for a sidebar
-/// sitting on the left, and the source is narrowed when the tactical map is zoomed. Any
-/// strip that the shake has left uncovered is filled with black.
-/// </summary>
-/// <param name="surface">The surface holding the frame to present.</param>
-/// <param name="rect">The portion of the surface to present, or NULL for all of it.</param>
 void Update_Visible_Surface(Surface *surface, Rect *rect)
 {
 	Rect fill_rect;
@@ -475,7 +457,6 @@ void Update_Visible_Surface(Surface *surface, Rect *rect)
 
 	Rect dest_rect(0, 0, surface->Get_Width(), surface->Get_Height());
 
-	/// Screen shake handling
 	if (Map.ScreenX == 0 && Map.ScreenY == 0) {
 		// Do nothing
 	} else {
@@ -493,22 +474,14 @@ void Update_Visible_Surface(Surface *surface, Rect *rect)
 		}
 	}
 
-	/// Adjust for sidebar position
 	if (!Options.IsSidebarOnRight && !Debug_Map) {
 		dest_rect.X += std::max(std::min(SidebarSurface->Get_Width(), VisibleRect.Width - dest_rect.Width), 0);
 	}
 
-	/*
-	 * Copy input rect to source rect
-	 */
 	Rect src_rect = *rect;
 
-	/// Apply zoom factor if tactical map is zoomed
 	if (TacticalMap && (TacticalMap->ZoomFactor != 1.0)) {
 
-		/*
-		 * Compute zoomed source rect centered
-		 */
 		int zoom_surface_width = surface->Get_Width();
 		int zoom_surface_height = surface->Get_Height();
 
@@ -541,7 +514,7 @@ void Update_Visible_Surface(Surface *surface, Rect *rect)
 		src_rect.X -= Map.ScreenX;
 	}
 
-	/// Draw filler for X offset
+	// Fill the area next to the shifted picture with black.
 	if (Map.ScreenX != 0) {
 		fill_rect.Set(fill_rect.X, 0, abs(Map.ScreenX), surface->Get_Height());
 		fill_rect.X = Map.ScreenX < 0 ? dest_rect.X + dest_rect.Width : dest_rect.X - Map.ScreenX;
@@ -549,7 +522,6 @@ void Update_Visible_Surface(Surface *surface, Rect *rect)
 		VisibleSurface->Fill_Rect(VisibleSurface->Get_Rect(), fill_rect, 0);
 	}
 
-	/// Draw filler for Y offset
 	if (Map.ScreenY != 0) {
 		fill_rect.Set(0, fill_rect.Y, surface->Get_Width(), abs(Map.ScreenY));
 		fill_rect.Y = Map.ScreenY < 0 ? dest_rect.Y + dest_rect.Height : dest_rect.Y - Map.ScreenY;
@@ -557,22 +529,12 @@ void Update_Visible_Surface(Surface *surface, Rect *rect)
 		VisibleSurface->Fill_Rect(VisibleSurface->Get_Rect(), fill_rect, 0);
 	}
 
-	/*
-	 * Now blit the source surface to the visible surface
-	 */
 	VisibleSurface->Blit_From(dest_rect, *surface, src_rect, false, true);
 
 	Video_Present_If_Dirty();
 }
 
 
-/// <summary>
-/// Performs the per frame logic for the game screen.
-/// This routine eases the screen shake offset back toward its resting position, so that a
-/// jolt requested by an explosion or a superweapon settles down of its own accord. Derived
-/// screens call this routine from their own logic pass.
-/// </summary>
-/// <param name="xy">The current mouse position.</param>
 void GScreenClass::AI(KeyNumType &, Point2D const & xy)
 {
 	ScreenX < 0 ? ScreenX += 1 : ScreenX > 0 ? ScreenX -= 1 : 0;

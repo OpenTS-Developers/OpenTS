@@ -48,36 +48,16 @@ class AlphaShapeClass : public AbstractClass
 		static void Calculate_Brightness_Table(void);
 
 	public:
-		/*
-		 * Pointer to the object that this alpha shape belongs to. Should that object leave the
-		 * game, the shape marks itself for deletion rather than linger with a dangling owner.
-		 */
 		ObjectClass * Owner;
 
-		/*
-		 * This is the screen rectangle that the shape's light is blended into. Its position is
-		 * where the owner was last drawn and its dimensions come from the shape itself.
-		 */
+		// In pixels, relative to the top left of the map.
 		Rect DrawRect;
 
-		/*
-		 * Pointer to the shape that describes the light this object casts, taken from the
-		 * owner's type. Its pixels index the BrightnessTable rather than a palette.
-		 */
 		ShapeSet const * ImageData;
 
-		/*
-		 * If this shape has outlived the object it belonged to, then this flag will be true.
-		 * The shape is purged on a later logic pass rather than deleted on the spot.
-		 */
 		bool IsToDelete;
 
 	private:
-		/*
-		 * This table pairs a shape pixel with the light level already recorded in the alpha
-		 * buffer and yields the brightness that results, so that blending costs a single
-		 * lookup. It is built once, the first time an alpha shape is needed.
-		 */
 		static unsigned char BrightnessTable[256][256];
 };
 

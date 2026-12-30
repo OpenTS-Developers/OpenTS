@@ -32,10 +32,6 @@
 #include "layer.hh"
 
 
-/// <summary>
-/// Constructs a drop pod locomotor.
-/// The pod has no landing site until Move_To assigns one.
-/// </summary>
 DropPodLocomotionClass::DropPodLocomotionClass(void) :
 	BASECLASS(),
 	Direction(DPOD_DIR_NE),
@@ -44,52 +40,33 @@ DropPodLocomotionClass::DropPodLocomotionClass(void) :
 }
 
 
-/// <summary>
-/// Destroys the drop pod locomotor.
-/// </summary>
 DropPodLocomotionClass::~DropPodLocomotionClass(void)
 {
 }
 
 
-/// <summary>
-/// Is the drop pod in motion?
-/// A pod exists only for the duration of its fall, so it always reports movement.
-/// </summary>
 bool DropPodLocomotionClass::Is_Moving(void)
 {
-	return(true);
+	return(true);	// The unit gets its previous locomotor back when it lands.
 }
 
 
-/// <summary>
-/// Fetches the coordinate the pod is falling toward.
-/// </summary>
-/// <returns>Returns with the landing coordinate, or COORD_NONE if no destination has
-/// been assigned yet.</returns>
 Coord DropPodLocomotionClass::Destination(void)
 {
 	return(DestinationCoord);
 }
 
 
-/// <summary>
-/// Handles the drop pod's descent for one game logic frame.
-/// The pod slides in along its fixed approach angle, trailing smoke and shelling the
-/// landing zone as it comes. On touchdown the carried locomotor is handed back and the
-/// passenger is unlimboed, or destroyed along with its surroundings if there is nowhere
-/// for it to stand.
-/// </summary>
 bool DropPodLocomotionClass::Process(void)
 {
-	// Handing the carried locomotor back leaves this pod unowned, so it holds itself for
-	// the rest of the routine. The slot is declared here rather than beside the hand-back
-	// so that the pod outlives every member this routine still reads.
+	// Keeps this locomotor alive until the function returns, because the unit gets its previous one
+	// back.
 	std::unique_ptr<ILocomotion> self;
 
 	Coord coord = LinkedTo->PositionCoord;
 	Coord smoke_coord = coord;
 
+	// Fall faster the higher it is.
 	int speed = LinkedTo->HeightAGL / 10 + 2;
 	if (Rule->DropPodSpeed > speed) {
 		speed = Rule->DropPodSpeed;
@@ -123,13 +100,13 @@ bool DropPodLocomotionClass::Process(void)
 		coord = linked->PositionCoord;
 		linked->Limbo();
 
-		// A pod that carries nothing stays the object's locomotor.
 		std::unique_ptr<ILocomotion> carried = End_Piggyback();
 		if (carried != nullptr) {
 			self = std::move(LinkedTo->Locomotion);
 			LinkedTo->Locomotion = std::move(carried);
 		}
 
+		// If the cell is blocked, the drop pod explodes with its passenger.
 		if (!linked->Unlimbo(coord, DIR_N)) {
 			Explosion_Damage(coord, 100, LinkedTo, Rule->C4Warhead);
 			new AnimClass(Combat_Anim(100, Rule->C4Warhead, LAND_CLEAR, coord), coord, 0, 1, ShapeFlags_Type(SHAPE_CENTER | SHAPE_WIN_REL | SHAPE_ZGRAD), Get_Explosion_Z(coord));
@@ -150,6 +127,7 @@ bool DropPodLocomotionClass::Process(void)
 			if (Frame % 6 == 0) {
 				new AnimClass(AnimTypes[AnimTypeClass::From_Name("SMOKEY")], smoke_coord);
 			}
+			// Fire at the landing place, unless a friendly object is there.
 			if (Frame % 3 == 0) {
 				if (!LinkedTo->House->Is_Ally(Map[DestinationCoord].Cell_Techno())) {
 					Coord scattered_coord = Coord_Scatter(DestinationCoord, CELL_LEPTON / 3, false);
@@ -165,13 +143,9 @@ bool DropPodLocomotionClass::Process(void)
 
 
 /// <summary>
-/// Sets the ground position that the pod is to land on.
-/// This routine picks the compass direction the pod will fall in, preferring one whose
-/// approach begins on screen, then lifts the object to the drop height above that
-/// approach and unlimbos it there with the atmosphere entry effect. A pod that already
-/// has a destination ignores any later request.
+/// Puts the unit on the map, high above the destination. The destination can't be changed
+/// afterward.
 /// </summary>
-/// <param name="to">The coordinate the pod should land on.</param>
 void DropPodLocomotionClass::Move_To(Coord to)
 {
 	if (DestinationCoord == COORD_NONE) {
@@ -186,6 +160,7 @@ void DropPodLocomotionClass::Move_To(Coord to)
 
 		CellClass * cptr = &Map[dropcoord];
 
+		// Come from a side where the start is still on the map.
 		if (Map.In_Local_Radar(dropcoord)) {
 			Direction = DPOD_DIR_NE;
 		} else {
@@ -228,13 +203,6 @@ ClassID DropPodLocomotionClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Lists the members this drop pod locomotor carries.
-/// The locomotor set aside while the pod descends is a separate persistent object rather
-/// than a member, so it travels as a record of its own and is recreated as the class it was
-/// saved as.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void DropPodLocomotionClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -255,23 +223,12 @@ void DropPodLocomotionClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Stops the pod's descent.
-/// A pod cannot be halted in mid air, so this request is quietly ignored.
-/// </summary>
 void DropPodLocomotionClass::Stop_Moving(void)
 {
 	// empty
 }
 
 
-/// <summary>
-/// Takes charge of the object's existing locomotor.
-/// The drop pod holds on to the locomotor it displaces so that the object can be given
-/// it back when the pod touches down.
-/// </summary>
-/// <param name="carried">The locomotor that is to take over the unit.</param>
-/// <returns>bool; Was the locomotor taken on? One already carrying a locomotor refuses.</returns>
 bool DropPodLocomotionClass::Begin_Piggyback(std::unique_ptr<ILocomotion> & carried)
 {
 	if (carried == nullptr || Piggybacker != nullptr) {
@@ -282,23 +239,12 @@ bool DropPodLocomotionClass::Begin_Piggyback(std::unique_ptr<ILocomotion> & carr
 }
 
 
-/// <summary>
-/// Hands the carried locomotor back to the caller.
-/// The pod gives up its hold without destroying the locomotor, so the object can resume
-/// using it once the pod has landed.
-/// </summary>
-/// <returns>Returns with the locomotor that was riding, or nothing when none was.</returns>
 std::unique_ptr<ILocomotion> DropPodLocomotionClass::End_Piggyback(void)
 {
 	return(std::move(Piggybacker));
 }
 
 
-/// <summary>
-/// Can the piggyback be ended now?
-/// The carried locomotor may only be given control back once the pod has come to rest.
-/// </summary>
-/// <returns>bool; May the carried locomotor take over again?</returns>
 bool DropPodLocomotionClass::Is_Ok_To_End(void)
 {
 	if (!Is_Moving() && Piggybacker != NULL) {
@@ -308,21 +254,12 @@ bool DropPodLocomotionClass::Is_Ok_To_End(void)
 }
 
 
-/// <summary>
-/// Determines which display layer the pod belongs in.
-/// A pod is always falling, so it draws along with the other airborne objects right up
-/// until it lands and gives its object back.
-/// </summary>
 LayerType DropPodLocomotionClass::In_Which_Layer(void)
 {
 	return(LAYER_AIR);
 }
 
 
-/// <summary>
-/// Fetches the drawing code for the drop pod.
-/// The renderer uses this to choose the artwork that suits the pod's approach.
-/// </summary>
 int DropPodLocomotionClass::Drawing_Code(void)
 {
 	return((unsigned)Direction % 2);

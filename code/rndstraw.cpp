@@ -25,18 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 1                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   RandomStraw::Get -- Fetch random data.                                                    *
- *   RandomStraw::RandomStraw -- Constructor for the random straw class.                       *
- *   RandomStraw::Reset -- Reset the data to known initial state.                              *
- *   RandomStraw::Scramble_Seed -- Masks any coorelation between the seed bits.                *
- *   RandomStraw::Seed_Bit -- Add a random bit to the accumulated seed value.                  *
- *   RandomStraw::Seed_Bits_Needed -- Fetches the number of seed bits needed.                  *
- *   RandomStraw::Seed_Byte -- Submit 8 bits to the random number seed.                        *
- *   RandomStraw::Seed_Long -- Submit 32 bits to the random number seed.                       *
- *   RandomStraw::Seed_Short -- Submit 16 bits to the random number seed.                      *
- *   RandomStraw::~RandomStraw -- Destructor for random straw class.                           *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

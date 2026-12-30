@@ -21,8 +21,8 @@ class UIViewClass;
 struct UIReconnectPlayer
 {
 	std::string Name;
-	float Filled = 1.0f;
-	std::string Color;
+	float Filled = 1.0f;	// 0 to 1.
+	std::string Color;		// If empty, the bar has the color from the style sheet.
 };
 
 

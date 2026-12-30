@@ -32,14 +32,6 @@
 * DATE
 *     April 10, 1995
 *
-*----------------------------------------------------------------------------
-*
-* PUBLIC
-*     VQA_InitAsDOS - Initialize IO with the standard DOS handler.
-*
-* PRIVATE
-*     VQADOSHandler - Standard DOS IO handler.
-*
 ****************************************************************************/
 
 #include	"vqaplayp.h"

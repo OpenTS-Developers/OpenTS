@@ -1,7 +1,7 @@
 ---
 format_id: teamtypes
 title: Team types
-summary: Registers team definitions that link an owner, TaskForce, Script, waypoint, and behavior flags.
+summary: How to define teams for AI triggers and trigger actions.
 kind: registry
 route: /mapping/team-types/
 files:
@@ -18,19 +18,27 @@ source_files:
   - code/scenario.cpp
 ---
 
-`[TeamTypes]` values name the TeamType sections to load, and the number to the left of each line is only that line's name. The keys in each section set the team's owner, TaskForce, Script, origin waypoint, recruitment rules, and behavior flags.
+A TeamType connects a [TaskForce](/mapping/task-forces/), the units of the team, with a [script](/mapping/scripts/), what the team does. An [AI trigger](/mapping/ai-triggers/) or a trigger action then creates the [team](/systems/ai-team-production/#teamtypes):
 
-Keep a team type ID to 24 characters or fewer. A longer ID is cut to its first 24 characters, and the game looks for the team type's section under that shortened name, so the team type keeps the default for every key.
-
-OpenTS loads `AI.INI`, then `AIFS.INI` when Firestorm is enabled, then the map's team types. When a later file defines a team type ID that an earlier file already defined, each key in its section replaces the earlier value, and each key it leaves out keeps the earlier value.
-
-```ini title="AI.INI, AIFS.INI, or map file"
+```ini title="ai.ini"
 [TeamTypes]
-0=MyAttackTeam ; example TeamType
+; after the original entries
+500=TITANTEAM           ; example TeamType
 
-[MyAttackTeam]
-House=GDI
-TaskForce=MyAttackForce ; defined under [TaskForces]
-Script=MyAttackScript   ; defined under [ScriptTypes]
-Waypoint=A
+[TITANTEAM]
+Name=Titan attack
+TaskForce=TITANFORCE    ; required, defined under [TaskForces]
+Script=FACTORYSCRIPT    ; required, defined under [ScriptTypes]
+Max=1                   ; required for AI triggers
 ```
+
+- An ID can have up to 24 characters. It can't be `none` or `<none>`.
+- The label in front of the `=` has to be different for each entry of the list in one file.
+- Add new entries at the end of the list. The mission [Change team](/mapping/missions/tmission-teamchange/) uses the position of a TeamType in the list, counted from `0`, so inserting or removing an entry changes which team it creates.
+- Map editors also write `TechLevel`, `Prebuild`, `Whiner` and `LooseRecruit`. They have no effect on a TeamType, so you can leave them out.
+
+## Several files
+
+The game first loads `ai.ini`, then `aifs.ini` with Firestorm, then the map. A later file can add TeamTypes or change existing ones.
+
+To change one, list its ID in `[TeamTypes]` of the later file again and add a section with the settings that should be different. The others don't change. But always repeat [`House`](/keys/house/) if the TeamType has one, or its teams can go to another player.

@@ -7,7 +7,35 @@ import unittest
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
 
+import extract
 import ini_inventory
+
+
+class InventoryRangeTests(unittest.TestCase):
+    def test_scoped_search_keeps_receivers_nested_calls_and_offsets(self):
+        source = extract.strip_comments(
+            'ini.Get_Int(section, "First", 0); skip();\n'
+            'value = ini /* ; */ .\n TGet_Value<int>(section, "Outer",\n'
+            '    Get_Int(ini, section, "Inner", 0));\n'
+            'print(";"); // Get_Int(ignored)\n'
+            'return rules.Get_Bool(section, "Last", true)')
+
+        def matches(iterator):
+            return [(match.span(), match.groupdict()) for match in iterator]
+
+        self.assertEqual(matches(ini_inventory._accessor_calls(source)),
+                         matches(extract.GET_CALL_RE.finditer(source)))
+
+    def test_function_spans_preserve_multiline_headers_and_nested_blocks(self):
+        source = (
+            'namespace Detail { void Decl();\n'
+            'bool Reader::Read_INI(\n INI & ini) const noexcept\n'
+            '{ if (ok) { print("}"); } return true; }\n'
+            'void Next() { read(); } }')
+        self.assertEqual(ini_inventory.function_spans(source), [
+            (source.index("{ if"), source.index("}\n"), "Reader::Read_INI"),
+            (source.index("{ read"), source.index("} }"), "Next"),
+        ])
 
 
 class RecursiveReaderDiscoveryTests(unittest.TestCase):

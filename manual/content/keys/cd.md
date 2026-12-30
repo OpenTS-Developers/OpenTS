@@ -1,5 +1,5 @@
 ---
 key: CD
-summary: The disc number a campaign sets, which picks its introduction movie and loading-screen artwork.
+summary: Picks the movie before the first mission of a campaign and the pictures on the loading screen.
 see_also: ["Scenario", "FinalMovie", "RequiredAddon"]
 ---

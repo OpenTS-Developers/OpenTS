@@ -7,14 +7,12 @@
  * See LICENSE.md for applicable additional terms and warranty disclaimers.
  ******************************************************************************/
 
-// The render methods the bgfx backend does not implement. Each refuses and counts itself,
-// so a style sheet reaching for one fails a test rather than drawing wrongly.
-
 #include "ui/rml/rmlrender.h"
 
 #include <cstdio>
 
 
+// Always returns false.
 bool UIRmlRenderClass::Fail(char const * message)
 {
 	if (ErrorText[0] == '\0') {
@@ -30,6 +28,7 @@ void UIRmlRenderClass::Report(char const *)
 }
 
 
+// RmlUi calls the functions below for styles that we don't support, such as box-shadow and filter.
 Rml::LayerHandle UIRmlRenderClass::PushLayer(void)
 {
 	Fail("layers are outside the supported styling profile");

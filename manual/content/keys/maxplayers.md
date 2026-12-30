@@ -1,4 +1,4 @@
 ---
 key: MaxPlayers
-summary: Declares the largest number of players a multiplayer map is meant for, without restricting anything.
+summary: Does nothing. It doesn't limit the number of players on a map.
 ---

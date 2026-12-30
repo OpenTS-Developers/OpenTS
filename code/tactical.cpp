@@ -84,7 +84,7 @@ bool PassabilityPrint = false;
 #endif
 
 
-Rect TacticalDimensions(0,0,0,0);	/// the rectangle the tactical view occupies, set by Set_View_Dimensions
+Rect TacticalDimensions(0,0,0,0);	// the rectangle the tactical view occupies, set by Set_View_Dimensions
 std::vector<Tactical::Selectable> Tactical::SelectableObjects;
 
 
@@ -93,12 +93,6 @@ DynamicVectorClass<DirtyAreaStruct> Tactical::DirtyAreas;
 DynamicVectorClass<ShadowControlClass *> Tactical::ShadowControls;
 
 
-/// <summary>
-/// Constructs the tactical map and prepares its coordinate transforms.
-/// This routine builds the forward and inverse isometric projections that the view uses to
-/// move between world coordinates and screen pixels, and publishes the new object as the
-/// global tactical map that the rest of the game talks to.
-/// </summary>
 Tactical::Tactical(void) :
 	LastAIFrame(-1),
 	TacPixelX(0),
@@ -128,12 +122,6 @@ Tactical::Tactical(void) :
 	CoordToPixelMatrix.Rotate_Z(RAD_45);
 	CoordToPixelMatrix.Scale(ISO_TILE_PIXEL_W / CELL_LEPTON_DIAG);
 
-	/*
-	 * PixelToCoordMatrix is the inverse isometric projection: it maps a screen-pixel offset
-	 * (relative to the tactical view origin) back to world-lepton XY. Pixel X is scaled by the
-	 * cell-height ratio and pixel Y by the cell-width ratio; the first row sums the two terms
-	 * (world X) and the second row takes their difference (world Y).
-	 */
 	float x_scale = (float)(CELL_LEPTON_W / CELL_PIXEL_W) + 0.6667f;
 	float y_scale = (float)(CELL_LEPTON_H / CELL_PIXEL_H) + 0.3333302f;
 	PixelToCoordMatrix.Set(
@@ -145,47 +133,13 @@ Tactical::Tactical(void) :
 }
 
 
-/// <summary>
-/// Destroys the tactical map and drops the global pointer to it.
-/// </summary>
 Tactical::~Tactical(void)
 {
 	TacticalMap = NULL;
 }
 
 
-/*
- * Coordinate conversion pipeline.
- * The tactical view maps between four spaces:
- * Cell             - integer map grid cell.
- * Coord            - world position in leptons (CELL_LEPTON per cell); Z is height.
- * Pixel            - screen pixel relative to the visible view (TacPixel subtracted).
- * Pixel (absolute) - pixel in the full virtual-map space (no TacPixel offset).
- * Forward (world -> screen):
- * Coord --Rectangular_To_Isometric--> iso-leptons --/CELL_LEPTON-->
- * absolute pixel --(Z lift)--> --(- TacPixel)--> screen pixel
- * Rectangular_To_Isometric  - pure 45-degree grid->diamond rotation (no scale/offset).
- * Coord_To_Pixel_Absolute   - Coord -> absolute pixel (rotation + lepton->pixel + Z lift).
- * Coord_To_Pixel            - Coord -> screen pixel (+ visibility test); subtracts TacPixel.
- * Z_Lepton_To_Pixel         - height lepton -> vertical pixel lift.
- * Inverse (screen -> world):
- * Pixel_To_Lepton           - absolute pixel -> world-lepton XY (applies PixelToCoordMatrix).
- * Pixel_To_Coord(_Absolute) - pixel -> Coord; the non-absolute form adds TacPixel first.
- * Pixel_To_Cell             - screen pixel -> Cell.
- * Pixel_To_Z_Lepton         - vertical pixel -> height lepton.
- * Coord_To_Cell - height-aware coord -> cell (picking).
- * Only the inverse uses a matrix (PixelToCoordMatrix); the forward path uses the integer
- * Rectangular_To_Isometric. CoordToPixelMatrix is the forward matrix but is currently unused.
- */
 
-
-/// <summary>
-/// Rotates a rectangular grid point onto the isometric axes.
-/// This is the low level projection routine that the Coord to pixel conversions are built
-/// from. The result keeps whatever scale went in, so leptons come back as leptons.
-/// </summary>
-/// <param name="point">The rectangular grid point, in lepton or cell units.</param>
-/// <returns>Returns with the point rotated onto the isometric screen axes.</returns>
 Point2D Tactical::Rectangular_To_Isometric(Point2D point)
 {
 	Point2D iso;
@@ -197,13 +151,6 @@ Point2D Tactical::Rectangular_To_Isometric(Point2D point)
 }
 
 
-/// <summary>
-/// Projects a world Coord to an absolute (virtual-space) screen pixel: isometric rotation,
-/// lepton-to-pixel divide, then a Z-height lift. Unlike Coord_To_Pixel it does not subtract the
-/// tactical-view origin, so the result is in absolute pixel space.
-/// </summary>
-/// <param name="coord">World coordinate in leptons (X, Y, Z).</param>
-/// <returns>Absolute screen-pixel position.</returns>
 Point2D Tactical::Coord_To_Pixel_Absolute(Coord const & coord)
 {
 	Point2D pixel = Rectangular_To_Isometric(Point2D(coord.X, coord.Y));
@@ -214,13 +161,6 @@ Point2D Tactical::Coord_To_Pixel_Absolute(Coord const & coord)
 }
 
 
-/// <summary>
-/// Projects a height-less world point to an absolute screen pixel.
-/// This is the flat companion to the Coord form, for callers that have no height to lift by.
-/// The tactical view origin is not subtracted, so the result is in absolute pixel space.
-/// </summary>
-/// <param name="point">The world point, in leptons.</param>
-/// <returns>Returns with the absolute screen-pixel position.</returns>
 Point2D Tactical::Coord_To_Pixel_Absolute(Point2D const & point)
 {
 	Point2D pixel = Rectangular_To_Isometric(point);
@@ -230,12 +170,6 @@ Point2D Tactical::Coord_To_Pixel_Absolute(Point2D const & point)
 }
 
 
-/// <summary>
-/// Inverse projection primitive: maps an absolute screen pixel back to world-lepton XY by applying
-/// PixelToCoordMatrix. Drops Z. Backs Pixel_To_Coord and Pixel_To_Coord_Absolute.
-/// </summary>
-/// <param name="pixel">Absolute screen-pixel position.</param>
-/// <returns>World-lepton XY (no height).</returns>
 Point2D Tactical::Pixel_To_Lepton(Point2D const & pixel)
 {
 	Vector3 vector(pixel.X, pixel.Y, 0.0);
@@ -244,12 +178,6 @@ Point2D Tactical::Pixel_To_Lepton(Point2D const & pixel)
 }
 
 
-/// <summary>
-/// Converts a height in leptons into a vertical pixel lift.
-/// This routine is used by the coordinate conversions to raise an object off the ground plane
-/// of the isometric view by its height.
-/// </summary>
-/// <returns>Returns with the number of pixels the object should be lifted by.</returns>
 int Tactical::Z_Lepton_To_Pixel(LEPTON lepton)
 {
 	int fudge = 0;
@@ -257,6 +185,7 @@ int Tactical::Z_Lepton_To_Pixel(LEPTON lepton)
 	static double pixels_per_lepton = ISO_TILE_PIXEL_W / CELL_LEPTON_DIAG;
 	static double z_pixels_per_lepton = DetMath::sin(RAD_60) * pixels_per_lepton;
 
+	// From height level 9 on, the result would be one pixel too low without this.
 	if (lepton >= (CELL_LEPTON * 3) + (CELL_LEPTON / 2) + 40) {
 		fudge = 1;
 	}
@@ -265,11 +194,6 @@ int Tactical::Z_Lepton_To_Pixel(LEPTON lepton)
 }
 
 
-/// <summary>
-/// Converts a vertical pixel lift back into a height in leptons.
-/// This is the reverse of Z_Lepton_To_Pixel.
-/// </summary>
-/// <returns>Returns with the height that the pixel lift stands for.</returns>
 LEPTON Tactical::Pixel_To_Z_Lepton(int pixel)
 {
 	static double z_leptons_per_pixel = CELL_LEPTON_DIAG / (DetMath::sin(RAD_60) * ISO_TILE_PIXEL_W);
@@ -305,6 +229,7 @@ LEPTON Tactical::Pixel_To_Z_Lepton(int pixel)
  *=============================================================================================*/
 #define	EDGE_ZONE_W (ISO_TILE_PIXEL_W*6)
 #define	EDGE_ZONE_H	(ISO_TILE_PIXEL_H*6)
+// The pixel is relative to the tactical view and is set even if this returns false.
 bool Tactical::Coord_To_Pixel(Coord const & coord, Point2D & pixel)
 {
 	pixel = Coord_To_Pixel_Absolute(coord);
@@ -368,13 +293,8 @@ Coord Tactical::Pixel_To_Coord(Point2D const & pixel)
 
 
 /// <summary>
-/// Converts an absolute screen pixel into a world coordinate.
-/// Unlike Pixel_To_Coord, the pixel is taken to already be in absolute (virtual map) space,
-/// so the tactical view origin is not added to it first.
+/// Converts a distance in pixels, such as the position of an animation on its building, to leptons.
 /// </summary>
-/// <param name="pixel">The absolute pixel position to convert.</param>
-/// <returns>Returns with the world coordinate. Otherwise, COORD_NONE is returned if the pixel
-/// lies outside the tactical view.</returns>
 Coord Tactical::Pixel_To_Coord_Absolute(Point2D const & pixel)
 {
 	/*
@@ -392,13 +312,8 @@ Coord Tactical::Pixel_To_Coord_Absolute(Point2D const & pixel)
 
 
 /// <summary>
-/// Starts a smooth scroll of the tactical view toward a coordinate.
-/// This routine is used by the trigger system to pan the view to a point of interest. Only
-/// the destination and rate are recorded here; the AI routine walks the view there a step at
-/// a time over the following frames.
+/// With a negative speed, the view is there at once. A speed that doesn't exist does nothing.
 /// </summary>
-/// <param name="coord">The coordinate to scroll the view to.</param>
-/// <param name="speed">The scroll speed setting to travel at.</param>
 void Tactical::Setup_Trigger_Scroll(Coord const & coord, int speed)
 {
 	static float _speeds[SCROLL_SPEED_COUNT] = {
@@ -409,26 +324,28 @@ void Tactical::Setup_Trigger_Scroll(Coord const & coord, int speed)
 		0.0600f
 	};
 
-	MoveFactor = 0;
-	MoveSpeed = _speeds[speed];
+	if (speed >= SCROLL_SPEED_COUNT) return;
+
+	Map.Break_Follow_Mode();
 
 	Point2D to;
 	Coord_To_Pixel(coord, to);
 	to.X += TacPixelX;
 	to.Y += TacPixelY;
+
+	MoveFactor = 0;
+	if (speed < 0) {
+		MoveSpeed = 0;
+		Set_Tactical_Position(to);
+		return;
+	}
+
+	MoveSpeed = _speeds[speed];
 	MoveTo = to;
 	MoveFrom = TacticalCoord;
 }
 
 
-/// <summary>
-/// Handles the per-frame housekeeping of the tactical view.
-/// This routine carries a trigger-driven scroll one step closer to its destination, ticks the
-/// waypoint path animation along, and applies any view position that was asked for since the
-/// last frame.
-/// </summary>
-/// <remarks>It is harmless to call this routine more than once in a game frame; only the
-/// first call moves anything.</remarks>
 void Tactical::AI(void)
 {
 	bool coordchanged = false;
@@ -470,13 +387,9 @@ void Tactical::AI(void)
 
 
 /// <summary>
-/// Registers a region of the tactical view as needing a redraw.
-/// This routine is called by anything that changes the look of the map. Where an area already
-/// on the list can absorb the new one more cheaply than tracking both, the two are merged, so
-/// that the render passes have as few regions to walk over as possible.
+/// Draws the ground and the buildings in this area again in the next Render. The area is relative
+/// to the tactical view.
 /// </summary>
-/// <param name="area">The region of the view that has to be redrawn.</param>
-/// <param name="refresh_shroud">Does the shroud and alpha lighting over the area need refreshing too?</param>
 void Tactical::Register_Dirty_Area(Rect area, bool refresh_shroud)
 {
 	int best_index = -1;
@@ -523,20 +436,11 @@ void Tactical_noop(int,int,int,int)
 }
 
 
-/// <summary>
-/// Clears the depth buffer over the parts of the view that are about to be redrawn.
-/// This routine is called by Render before the background pass. The registered dirty areas
-/// are shifted by the scroll offset and brought back inside the view first, so this routine
-/// also discards the areas that have scrolled away entirely.
-/// </summary>
-/// <param name="fullredraw">Is the whole view being redrawn anyway?</param>
-/// <param name="xoff">Horizontal scroll offset to shift the dirty areas by.</param>
-/// <param name="yoff">Vertical scroll offset to shift the dirty areas by.</param>
-/// <param name="cliprect">The clipping rectangle for the per-cell depth wipes.</param>
 void Tactical::Wipe_Depth(bool fullredraw, int xoff, int yoff, Rect const & cliprect)
 {
 	if (!fullredraw && DirtyAreas.Count()) {
 		for (int i = DirtyAreas.Count() - 1; i >= 0; i--) {
+			// The areas were registered before the view was scrolled.
 			Rect redraw = DirtyAreas[i].Area;
 			redraw += Point2D(xoff, yoff);
 			redraw = Intersect(TacticalRect - TacticalRect.TopLeft, redraw);
@@ -567,20 +471,8 @@ void Tactical::Wipe_Depth(bool fullredraw, int xoff, int yoff, Rect const & clip
 }
 
 
-/// <summary>
-/// Renders the iso tiles that need refreshing this frame.
-/// This routine is called by Render as part of the background pass. The cells flagged for
-/// redraw and the registered dirty areas are refreshed, along with either the whole view or
-/// only the strips that have just scrolled into it.
-/// </summary>
-/// <param name="xpanrect">The strip that scrolled in horizontally, if there is one.</param>
-/// <param name="ypanrect">The strip that scrolled in vertically, if there is one.</param>
-/// <param name="fullredraw">Redraw the whole view rather than just the scrolled strips?</param>
 void Tactical::Render_Tiles(Rect const & xpanrect, Rect const & ypanrect, bool fullredraw)
 {
-	/*
-	 * Either the whole view, or just the strips the pan exposed.
-	 */
 	if (fullredraw) {
 		Draw_Tiles(TacticalRect, TacticalRect);
 	} else {
@@ -592,9 +484,6 @@ void Tactical::Render_Tiles(Rect const & xpanrect, Rect const & ypanrect, bool f
 		}
 	}
 
-	/*
-	 * The cells that were flagged for redraw.
-	 */
 	if (!CellRedraw.empty() && !fullredraw) {
 		for (int i = 0; i < (int)CellRedraw.size(); i++) {
 			Coord coord = Coord_Whole(Coord(CellRedraw[i]->Fetch_CellID()));
@@ -616,9 +505,6 @@ void Tactical::Render_Tiles(Rect const & xpanrect, Rect const & ypanrect, bool f
 		}
 	}
 
-	/*
-	 * The areas that were registered as dirty.
-	 */
 	if (DirtyAreas.Count() && !fullredraw) {
 		for (int j = DirtyAreas.Count() - 1; j >= 0; j--) {
 			Rect redraw = DirtyAreas[j].Area;
@@ -633,20 +519,8 @@ void Tactical::Render_Tiles(Rect const & xpanrect, Rect const & ypanrect, bool f
 }
 
 
-/// <summary>
-/// Renders the iso tile shadows that need refreshing this frame.
-/// This routine is called by Render as part of the background pass. The cells flagged for
-/// redraw and the registered dirty areas are refreshed, along with either the whole view or
-/// only the strips that have just scrolled into it.
-/// </summary>
-/// <param name="xpanrect">The strip that scrolled in horizontally, if there is one.</param>
-/// <param name="ypanrect">The strip that scrolled in vertically, if there is one.</param>
-/// <param name="fullredraw">Redraw the whole view rather than just the scrolled strips?</param>
 void Tactical::Render_Tile_Shadows(Rect const & xpanrect, Rect const & ypanrect, bool fullredraw)
 {
-	/*
-	 * Either the whole view, or just the strips the pan exposed.
-	 */
 	if (fullredraw) {
 		Draw_Tile_Shadows(TacticalRect, TacticalRect);
 	} else {
@@ -658,9 +532,6 @@ void Tactical::Render_Tile_Shadows(Rect const & xpanrect, Rect const & ypanrect,
 		}
 	}
 
-	/*
-	 * The cells that were flagged for redraw.
-	 */
 	if (!CellRedraw.empty() && !fullredraw) {
 		for (int i = 0; i < (int)CellRedraw.size(); i++) {
 			Coord coord = Coord_Whole(Coord(CellRedraw[i]->Fetch_CellID()));
@@ -682,9 +553,6 @@ void Tactical::Render_Tile_Shadows(Rect const & xpanrect, Rect const & ypanrect,
 		}
 	}
 
-	/*
-	 * The areas that were registered as dirty.
-	 */
 	if (DirtyAreas.Count()) {
 		for (int j = DirtyAreas.Count() - 1; j >= 0; j--) {
 			Rect redraw = DirtyAreas[j].Area;
@@ -699,20 +567,8 @@ void Tactical::Render_Tile_Shadows(Rect const & xpanrect, Rect const & ypanrect,
 }
 
 
-/// <summary>
-/// Renders the cell overlays that need refreshing this frame.
-/// This routine is called by Render as part of the background pass. The cells flagged for
-/// redraw and the registered dirty areas are refreshed, along with either the whole view or
-/// only the strips that have just scrolled into it.
-/// </summary>
-/// <param name="xpanrect">The strip that scrolled in horizontally, if there is one.</param>
-/// <param name="ypanrect">The strip that scrolled in vertically, if there is one.</param>
-/// <param name="fullredraw">Redraw the whole view rather than just the scrolled strips?</param>
 void Tactical::Render_Overlays(Rect const & xpanrect, Rect const & ypanrect, bool fullredraw)
 {
-	/*
-	 * Either the whole view, or just the strips the pan exposed.
-	 */
 	if (fullredraw) {
 		Draw_Overlays(TacticalRect);
 	} else {
@@ -724,9 +580,6 @@ void Tactical::Render_Overlays(Rect const & xpanrect, Rect const & ypanrect, boo
 		}
 	}
 
-	/*
-	 * The cells that were flagged for redraw.
-	 */
 	if (!CellRedraw.empty() && !fullredraw) {
 		for (int i = 0; i < (int)CellRedraw.size(); i++) {
 			Coord coord = Coord_Whole(Coord(CellRedraw[i]->Fetch_CellID()));
@@ -744,9 +597,6 @@ void Tactical::Render_Overlays(Rect const & xpanrect, Rect const & ypanrect, boo
 		}
 	}
 
-	/*
-	 * The areas that were registered as dirty.
-	 */
 	if (DirtyAreas.Count()) {
 		for (int i = DirtyAreas.Count() - 1; i >= 0; i--) {
 			Rect redraw = DirtyAreas[i].Area;
@@ -761,20 +611,8 @@ void Tactical::Render_Overlays(Rect const & xpanrect, Rect const & ypanrect, boo
 }
 
 
-/// <summary>
-/// Renders the fogged object images that need refreshing this frame.
-/// This routine is called by Render as part of the background pass. The cells flagged for
-/// redraw and the registered dirty areas are refreshed, along with either the whole view or
-/// only the strips that have just scrolled into it.
-/// </summary>
-/// <param name="xpanrect">The strip that scrolled in horizontally, if there is one.</param>
-/// <param name="ypanrect">The strip that scrolled in vertically, if there is one.</param>
-/// <param name="fullredraw">Redraw the whole view rather than just the scrolled strips?</param>
 void Tactical::Render_Fogged_Objects(Rect const & xpanrect, Rect const & ypanrect, bool fullredraw)
 {
-	/*
-	 * Either the whole view, or just the strips the pan exposed.
-	 */
 	if (fullredraw) {
 		Draw_Fogged_Objects(TacticalRect);
 	} else {
@@ -786,9 +624,6 @@ void Tactical::Render_Fogged_Objects(Rect const & xpanrect, Rect const & ypanrec
 		}
 	}
 
-	/*
-	 * The cells that were flagged for redraw.
-	 */
 	if (!CellRedraw.empty() && !fullredraw) {
 		for (int i = 0; i < (int)CellRedraw.size(); i++) {
 			Coord coord = Coord_Whole(Coord(CellRedraw[i]->Fetch_CellID()));
@@ -805,9 +640,6 @@ void Tactical::Render_Fogged_Objects(Rect const & xpanrect, Rect const & ypanrec
 		}
 	}
 
-	/*
-	 * The areas that were registered as dirty.
-	 */
 	if (DirtyAreas.Count()) {
 		for (int i = DirtyAreas.Count() - 1; i >= 0; i--) {
 			Rect redraw = DirtyAreas[i].Area;
@@ -822,21 +654,8 @@ void Tactical::Render_Fogged_Objects(Rect const & xpanrect, Rect const & ypanrec
 }
 
 
-/// <summary>
-/// Renders the shroud and fog over the view.
-/// This routine is called by Render alongside the other layer renderers. The cells flagged
-/// for redraw and the registered dirty areas are covered again, along with either the whole
-/// view or only the strips that have just scrolled into it.
-/// </summary>
-/// <param name="xpanrect">The strip that scrolled in horizontally, if there is one.</param>
-/// <param name="ypanrect">The strip that scrolled in vertically, if there is one.</param>
-/// <param name="cliprect">The clipping rectangle for the per-cell shroud and fog draws.</param>
-/// <param name="fullredraw">Redraw the whole view rather than just the scrolled strips?</param>
 void Tactical::Render_Shroud(Rect const & xpanrect, Rect const & ypanrect, Rect const & cliprect, bool fullredraw)
 {
-	/*
-	 * The cells that were flagged for redraw.
-	 */
 	if (!CellRedraw.empty() && !fullredraw) {
 		for (int i = 0; i < (int)CellRedraw.size(); i++) {
 			Coord coord = CellRedraw[i]->Cell_Coord();
@@ -855,9 +674,6 @@ void Tactical::Render_Shroud(Rect const & xpanrect, Rect const & ypanrect, Rect 
 		Draw_Shroud(TacticalRect);
 	}
 
-	/*
-	 * The strips the pan exposed. A full redraw has already covered them.
-	 */
 	if (xpanrect.Is_Valid() && !fullredraw) {
 		Draw_Shroud(xpanrect);
 	}
@@ -865,9 +681,6 @@ void Tactical::Render_Shroud(Rect const & xpanrect, Rect const & ypanrect, Rect 
 		Draw_Shroud(ypanrect);
 	}
 
-	/*
-	 * The areas that were registered as dirty.
-	 */
 	for (int i = 0; i < DirtyAreas.Count(); i++) {
 		Rect redraw = DirtyAreas[i].Area + TacticalRect.TopLeft;
 		Rect inter = Intersect(redraw, cliprect);
@@ -880,22 +693,10 @@ void Tactical::Render_Shroud(Rect const & xpanrect, Rect const & ypanrect, Rect 
 }
 
 
-/// <summary>
-/// Renders the buildings that need refreshing this frame.
-/// This routine is called by Render as part of the background pass. The cells flagged for
-/// redraw and the registered dirty areas are refreshed, along with either the whole view or
-/// only the strips that have just scrolled into it.
-/// </summary>
-/// <param name="xpanrect">The strip that scrolled in horizontally, if there is one.</param>
-/// <param name="ypanrect">The strip that scrolled in vertically, if there is one.</param>
-/// <param name="fullredraw">Redraw the whole view rather than just the scrolled strips?</param>
 void Tactical::Render_Buildings(Rect const & xpanrect, Rect const & ypanrect, bool fullredraw)
 {
 	int i;
 
-	/*
-	 * The cells that were flagged for redraw.
-	 */
 	if (!CellRedraw.empty()) {
 		for (i = 0; i < (int)CellRedraw.size(); i++) {
 			Coord coord = Coord_Whole(Coord(CellRedraw[i]->Fetch_CellID()));
@@ -917,9 +718,6 @@ void Tactical::Render_Buildings(Rect const & xpanrect, Rect const & ypanrect, bo
 		}
 	}
 
-	/*
-	 * The areas that were registered as dirty.
-	 */
 	if (DirtyAreas.Count()) {
 		for (i = DirtyAreas.Count() - 1; i >= 0; i--) {
 			Rect redraw = DirtyAreas[i].Area;
@@ -932,9 +730,6 @@ void Tactical::Render_Buildings(Rect const & xpanrect, Rect const & ypanrect, bo
 		}
 	}
 
-	/*
-	 * Either the whole view, or just the strips the pan exposed.
-	 */
 	if (fullredraw) {
 		Draw_Buildings(true, TacticalRect, TacticalRect);
 	} else {
@@ -948,22 +743,10 @@ void Tactical::Render_Buildings(Rect const & xpanrect, Rect const & ypanrect, bo
 }
 
 
-/// <summary>
-/// Renders the terrain objects that need refreshing this frame.
-/// This routine is called by Render as part of the background pass. The cells flagged for
-/// redraw and the registered dirty areas are refreshed, along with either the whole view or
-/// only the strips that have just scrolled into it.
-/// </summary>
-/// <param name="xpanrect">The strip that scrolled in horizontally, if there is one.</param>
-/// <param name="ypanrect">The strip that scrolled in vertically, if there is one.</param>
-/// <param name="fullredraw">Redraw the whole view rather than just the scrolled strips?</param>
 void Tactical::Render_Terrain(Rect const & xpanrect, Rect const & ypanrect, bool fullredraw)
 {
 	int i;
 
-	/*
-	 * The cells that were flagged for redraw.
-	 */
 	if (!CellRedraw.empty()) {
 		for (i = 0; i < (int)CellRedraw.size(); i++) {
 			Coord coord = Coord_Whole(Coord(CellRedraw[i]->Fetch_CellID()));
@@ -985,9 +768,6 @@ void Tactical::Render_Terrain(Rect const & xpanrect, Rect const & ypanrect, bool
 		}
 	}
 
-	/*
-	 * The areas that were registered as dirty.
-	 */
 	if (DirtyAreas.Count()) {
 		for (i = DirtyAreas.Count() - 1; i >= 0; i--) {
 			Rect redraw = DirtyAreas[i].Area;
@@ -1001,9 +781,6 @@ void Tactical::Render_Terrain(Rect const & xpanrect, Rect const & ypanrect, bool
 		}
 	}
 
-	/*
-	 * Either the whole view, or just the strips the pan exposed.
-	 */
 	if (fullredraw) {
 		Draw_Terrain(true, TacticalRect, TacticalRect);
 	} else {
@@ -1017,17 +794,12 @@ void Tactical::Render_Terrain(Rect const & xpanrect, Rect const & ypanrect, bool
 }
 
 
-/// <summary>
-/// Blacks out the parts of the tactical view that the map does not reach.
-/// </summary>
-/// <param name="surface">The composite surface to paint on. It must already be locked.</param>
 void Tactical::Render_Outside_Map(Surface & surface)
 {
 	Point2D minimum;
 	Point2D maximum;
 	Tactical_Position_Limits(minimum, maximum);
 
-	// The box spans everything the view can show across the whole legal scroll range.
 	int left = minimum.X - TacticalRect.Width / 2 - TacPixelX;
 	int right = maximum.X + TacticalRect.Width / 2 - TacPixelX;
 	int top = TacticalRect.Y + minimum.Y - TacticalRect.Height / 2 - TacPixelY;
@@ -1052,40 +824,23 @@ void Tactical::Render_Outside_Map(Surface & surface)
 
 
 /// <summary>
-/// Renders the tactical map for one display pass.
-/// A frame is assembled from several passes. The pan pass scrolls the cached surfaces, the
-/// background pass rebuilds the terrain layers into them, and the foreground pass draws the
-/// objects and overlays on top. A caller with no reason to split the work asks for
-/// DRAW_PASS_FULL and gets all of it in one call.
+/// Call this with DRAW_PASS_PAN, DRAW_PASS_BACKGROUND and DRAW_PASS_FOREGROUND in this order, or
+/// once with DRAW_PASS_FULL. If the view was scrolled, CompositeSurface and TileSurface are
+/// swapped.
 /// </summary>
-/// <param name="surface">The composite surface the foreground objects are drawn onto.</param>
-/// <param name="fullredraw">Redraw the whole view rather than just the scrolled strips?</param>
-/// <param name="drawpass">Which rendering pass to perform. See DrawPassType.</param>
 void Tactical::Render(Surface & surface, bool fullredraw, int drawpass)
 {
-	/*
-	 * Set true when the view scrolled further than one screen, so the still-valid region can no
-	 * longer be blitted and a full redraw is forced. It persists across the passes of a frame.
-	 */
 	static bool scrolled_off_screen = false;
 
-	/*
-	 * The composite surface to draw the foreground objects onto. This tracks the front buffer
-	 * across the surface swap performed during the pan pass.
-	 */
 	Surface * composite = &surface;
 
 	SelectableObjects.clear();
 	bool has_selectable_buildings = Contains_Selectable_Buildings(TacticalRect);
 
-	/*
-	 * Work out how far the view has panned since the last frame. A pan smaller than the view can be
-	 * satisfied by blitting the still-valid region and only redrawing the strips that scrolled in;
-	 * a larger pan forces a full redraw.
-	 */
 	int xoffset = LastTacPixelX - TacPixelX;
 	int yoffset = LastTacPixelY - TacPixelY;
 
+	// If the view moved by more than its size, nothing of the old picture can be used.
 	if (drawpass == DRAW_PASS_PAN) {
 		if (abs(xoffset) < TacticalRect.Width && abs(yoffset) < TacticalRect.Height) {
 			scrolled_off_screen = false;
@@ -1099,24 +854,13 @@ void Tactical::Render(Surface & surface, bool fullredraw, int drawpass)
 		}
 	}
 
-	/*
-	 * Either the whole view, or just the strips the pan exposed.
-	 */
 	if (fullredraw) {
 		xoffset = 0;
 		yoffset = 0;
 	}
 
-	/*
-	 * Decide whether the cached layers actually need to be rebuilt this pass. A pending redraw,
-	 * selectable buildings, dirty areas or a pixel pan all force a rebuild; but once the first
-	 * frame has been rendered, a pan is only honoured if the world coordinate also changed. The
-	 * foreground pass never rebuilds the cached layers.
-	 */
+	// Check if the ground has to be drawn.
 	bool render;
-	/*
-	 * Either the whole view, or just the strips the pan exposed.
-	 */
 	if (fullredraw) {
 		render = true;
 	} else if (IsFirstRender) {
@@ -1137,10 +881,7 @@ void Tactical::Render(Surface & surface, bool fullredraw, int drawpass)
 
 	if (drawpass != DRAW_PASS_FOREGROUND && render) {
 
-		/*
-		 * The magnitude of the pan, and the source/destination rectangles for shifting the
-		 * still-valid portion of the cached surface across by that amount.
-		 */
+		// Move the old picture, and the depth and alpha buffers with it.
 		unsigned panwidth = abs(xoffset);
 		unsigned panheight = abs(yoffset);
 		int ystart = (yoffset >= 0) ? 0 : -yoffset;
@@ -1164,10 +905,6 @@ void Tactical::Render(Surface & surface, bool fullredraw, int drawpass)
 			}
 			if (drawpass == DRAW_PASS_PAN || drawpass == DRAW_PASS_FULL) {
 
-				/*
-				 * Swap the composite and tile surfaces so the freshly-panned image becomes the
-				 * render target.
-				 */
 				Surface * oldcomp = CompositeSurface;
 				CompositeSurface = TileSurface;
 				TileSurface = oldcomp;
@@ -1195,12 +932,7 @@ void Tactical::Render(Surface & surface, bool fullredraw, int drawpass)
 
 		if (drawpass == DRAW_PASS_BACKGROUND || drawpass == DRAW_PASS_FULL) {
 
-			/*
-			 * Build the two redraw strips that the pan exposed. 'xpanrect' is the full-height strip
-			 * revealed by horizontal scrolling (left edge if scrolled right, right edge if scrolled
-			 * left), 'ypanrect' the strip revealed by vertical scrolling. 'bounds' is the region
-			 * that the blit above preserved, used to clip the depth wipe and shroud.
-			 */
+			// Find the strips that came into view.
 			bool scrolled_left = LastTacPixelX > TacPixelX;
 			bool scrolled_right = LastTacPixelX < TacPixelX;
 			bool scrolled_up = LastTacPixelY > TacPixelY;
@@ -1241,6 +973,7 @@ void Tactical::Render(Surface & surface, bool fullredraw, int drawpass)
 				ypanrect = bottomclip;
 			}
 
+			// Draw the ground with the buildings, and all terrain objects that aren't animated.
 			Wipe_Depth(fullredraw, xoffset, yoffset, bounds);
 			Render_Shroud(xpanrect, ypanrect, bounds, fullredraw);
 			Render_Tiles(xpanrect, ypanrect, fullredraw);
@@ -1260,9 +993,6 @@ void Tactical::Render(Surface & surface, bool fullredraw, int drawpass)
 		}
 	}
 
-	/*
-	 * Remember this frame's position for the next pan calculation.
-	 */
 	LastTacticalCoord.X = TacticalCoord.X;
 	LastTacticalCoord.Y = TacticalCoord.Y;
 	LastTacPixelX = TacPixelX;
@@ -1275,6 +1005,8 @@ void Tactical::Render(Surface & surface, bool fullredraw, int drawpass)
 	if (drawpass == DRAW_PASS_FOREGROUND || drawpass == DRAW_PASS_FULL) {
 		int i;
 
+		// Draw everything that can change in every frame. With true, waypoints, rally points and
+		// the placement cursor are only drawn where there is shroud.
 		Add_Buildings_To_Selectable(TacticalRect);
 		composite->Lock();
 		Surface * savedlogical = LogicalSurface;
@@ -1327,12 +1059,6 @@ void Tactical::Render(Surface & surface, bool fullredraw, int drawpass)
 }
 
 
-/// <summary>
-/// Sets the caption text shown over the tactical view.
-/// The text is pulled from the string table, so the caller only has to know which message it
-/// wants displayed.
-/// </summary>
-/// <param name="text_id">The string table identifier of the caption, or -1 to clear it.</param>
 void Tactical::Set_Caption_Text(int text_id)
 {
 	if (text_id == -1) {
@@ -1343,20 +1069,12 @@ void Tactical::Set_Caption_Text(int text_id)
 }
 
 
-/// <summary>
-/// Clears the caption text shown over the tactical view.
-/// </summary>
 void Tactical::Clear_Caption_Text(void)
 {
 	ScreenText[0] = '\0';
 }
 
 
-/// <summary>
-/// Draws caption text with a black shadow across the middle of the tactical view.
-/// Its color is drawn from the side-specific ScreenTextColor, or white if none is defined for the player's side.
-/// </summary>
-/// <param name="text">The text to display. A NULL or empty string draws nothing.</param>
 void Tactical::Draw_Screen_Text(char const * text)
 {
 	if (Debug_Map) {
@@ -1394,13 +1112,6 @@ void Tactical::Draw_Screen_Text(char const * text)
 }
 
 
-/// <summary>
-/// Draws the placement cursor for the object waiting to be built.
-/// This routine is used while a pending object is being positioned under the mouse. Every
-/// cell of its footprint is marked to show whether it will accept the object, and a wall,
-/// fence or firestorm post also previews the run it would connect into.
-/// </summary>
-/// <param name="drawtrans">Should the placement cursor be drawn translucent?</param>
 void Tactical::Draw_Placement(bool drawtrans)
 {
 	Cell start = Cell(0, 0);
@@ -1414,10 +1125,6 @@ void Tactical::Draw_Placement(bool drawtrans)
 		return;
 	}
 
-	/*
-	 * Work out the footprint to mark. A gate reaches a cell further out on every side
-	 * than the cells it actually occupies, so that the player can see what it will join.
-	 */
 	Cell dims;
 	if (Map.PendingObject->Fetch_RTTI() == RTTI_BUILDINGTYPE && ((BuildingTypeClass *)Map.PendingObject)->IsGate) {
 		dims = Cell(3, 3);
@@ -1426,9 +1133,6 @@ void Tactical::Draw_Placement(bool drawtrans)
 		dims = Map.Get_Occupy_Dimensions(Map.CursorSize);
 	}
 
-	/*
-	 * Mark every cell of the footprint, remembering whether they all accepted the object.
-	 */
 	bool all_valid = true;
 	for (int cx = start.X; cx < dims.X; cx++) {
 		for (int cy = start.Y; cy < dims.Y; cy++) {
@@ -1446,10 +1150,6 @@ void Tactical::Draw_Placement(bool drawtrans)
 
 	RTTIType rtti = Map.PendingObject->Fetch_RTTI();
 
-	/*
-	 * The map editor moves the real object under the cursor and draws it there, so that
-	 * the designer sees the artwork rather than just the cursor.
-	 */
 	if (Debug_Map && Map.PendingObjectPtr != NULL) {
 		Coord coord = Coord(start + Map.ZoneCell + Map.ZoneOffset, 0);
 		if (rtti == RTTI_BUILDINGTYPE) {
@@ -1464,11 +1164,6 @@ void Tactical::Draw_Placement(bool drawtrans)
 		}
 	}
 
-	/*
-	 * A wall, a fence or a firestorm post joins up with its neighbours, so the run it
-	 * would connect into is previewed as well. Only do so where the object could
-	 * actually be placed.
-	 */
 	if (all_valid && Map.PendingObjectPtr != NULL && Map.PendingObjectPtr->Fetch_RTTI() == RTTI_BUILDING) {
 		BuildingClass * bptr = (BuildingClass *)Map.PendingObjectPtr;
 		if (bptr->Class->IsLaserFencePost) {
@@ -1482,12 +1177,6 @@ void Tactical::Draw_Placement(bool drawtrans)
 }
 
 
-/// <summary>
-/// Draws the placement preview for a laser-fence connecting from the pending fence to any
-/// player-owned laser fence posts in the four cardinal directions, up to the fence's range.
-/// </summary>
-/// <param name="drawtrans">Draw the preview translucent (valid) or opaque (invalid)?</param>
-/// <param name="cell">The cell the fence is being placed on.</param>
 void Tactical::Draw_Fence_Placement(bool drawtrans, Cell cell)
 {
 	for (int index = 0; index < FACING_COUNT; index += FACING_COUNT / 4) {
@@ -1498,10 +1187,6 @@ void Tactical::Draw_Fence_Placement(bool drawtrans, Cell cell)
 			continue;
 		}
 
-		/*
-		 * Walk outward until a building is met, or the run is broken by terrain, a
-		 * ramp, impassable ground, or the limit of the fence's reach.
-		 */
 		FacingType facing = (FacingType)index;
 		BuildingClass * building = NULL;
 		bool found = false;
@@ -1527,9 +1212,6 @@ void Tactical::Draw_Fence_Placement(bool drawtrans, Cell cell)
 			}
 		}
 
-		/*
-		 * Lay the preview shape over every cell of the run that was walked.
-		 */
 		if (found && building->Class->IsLaserFencePost && building->House->Is_Player_Control() && count > 0) {
 			int flags = drawtrans ? (SHAPE_ZERO_ALPHA | SHAPE_WIN_REL | SHAPE_CENTER | SHAPE_TRANSLUCENT75)
 								  : (SHAPE_NONZERO_ALPHA | SHAPE_WIN_REL | SHAPE_CENTER | SHAPE_TRANSLUCENT75);
@@ -1551,12 +1233,6 @@ void Tactical::Draw_Fence_Placement(bool drawtrans, Cell cell)
 }
 
 
-/// <summary>
-/// Draws the placement preview for a firestorm wall connecting from the pending wall to any
-/// player-owned firestorm wall in the four cardinal directions, up to the wall's range.
-/// </summary>
-/// <param name="drawtrans">Draw the preview translucent (valid) or opaque (invalid)?</param>
-/// <param name="cell">The cell the wall is being placed on.</param>
 void Tactical::Draw_Firestorm_Wall_Placement(bool drawtrans, Cell cell)
 {
 	for (int index = 0; index < FACING_COUNT; index += FACING_COUNT / 4) {
@@ -1568,10 +1244,6 @@ void Tactical::Draw_Firestorm_Wall_Placement(bool drawtrans, Cell cell)
 			continue;
 		}
 
-		/*
-		 * Walk outward until a matching wall is met, or the run is broken by a cell
-		 * that could not be built on, or the limit of the wall's reach.
-		 */
 		FacingType facing = (FacingType)index;
 		bool found = false;
 		while (true) {
@@ -1589,9 +1261,6 @@ void Tactical::Draw_Firestorm_Wall_Placement(bool drawtrans, Cell cell)
 			break;
 		}
 
-		/*
-		 * Lay the preview shape over every cell of the run that was walked.
-		 */
 		if (found && count > 0) {
 			int flags = drawtrans ? (SHAPE_ZERO_ALPHA | SHAPE_WIN_REL | SHAPE_CENTER | SHAPE_TRANSLUCENT75)
 								  : (SHAPE_NONZERO_ALPHA | SHAPE_WIN_REL | SHAPE_CENTER | SHAPE_TRANSLUCENT75);
@@ -1612,12 +1281,6 @@ void Tactical::Draw_Firestorm_Wall_Placement(bool drawtrans, Cell cell)
 	}
 }
 
-/// <summary>
-/// Draws the placement preview for a wall connecting from the pending wall to any player-owned
-/// matching wall overlay in the four cardinal directions, up to the wall's range.
-/// </summary>
-/// <param name="drawtrans">Draw the preview translucent (valid) or opaque (invalid)?</param>
-/// <param name="cell">The cell the wall is being placed on.</param>
 void Tactical::Draw_Wall_Placement(bool drawtrans, Cell cell)
 {
 	OverlayTypeClass const * to_overlay = ((BuildingClass *)Map.PendingObjectPtr)->Class->ToOverlay;
@@ -1634,10 +1297,6 @@ void Tactical::Draw_Wall_Placement(bool drawtrans, Cell cell)
 			continue;
 		}
 
-		/*
-		 * Walk outward until a matching wall overlay is met, or the run is broken by a
-		 * cell that could not be built on, or the limit of the wall's reach.
-		 */
 		FacingType facing = (FacingType)index;
 		bool found = false;
 		while (true) {
@@ -1655,9 +1314,6 @@ void Tactical::Draw_Wall_Placement(bool drawtrans, Cell cell)
 			break;
 		}
 
-		/*
-		 * Lay the preview shape over every cell of the run that was walked.
-		 */
 		if (found && count > 0) {
 			int flags = drawtrans ? (SHAPE_ZERO_ALPHA | SHAPE_WIN_REL | SHAPE_CENTER | SHAPE_TRANSLUCENT75)
 								  : (SHAPE_NONZERO_ALPHA | SHAPE_WIN_REL | SHAPE_CENTER | SHAPE_TRANSLUCENT75);
@@ -1679,25 +1335,12 @@ void Tactical::Draw_Wall_Placement(bool drawtrans, Cell cell)
 }
 
 
-/// <summary>
-/// Copies the cached terrain surface onto the logical surface.
-/// This routine is used by the render passes to lay down the terrain that was drawn into the
-/// tile cache, before the dynamic objects are composited over the top of it.
-/// </summary>
-/// <returns>bool; Was the terrain copied across?</returns>
 bool Tactical::Blit_Tiles(void)
 {
 	return(LogicalSurface->Blit_From(TacticalRect, *TileSurface, TacticalRect));
 }
 
 
-/// <summary>
-/// Sets the dimensions of the tactical view.
-/// This routine is called whenever the screen layout changes -- the sidebar sliding out, for
-/// example. The tactical position is reapplied so that the new dimensions cannot leave the
-/// view sitting off the edge of the map.
-/// </summary>
-/// <param name="dimensions">The new rectangle the tactical view occupies.</param>
 void Tactical::Set_View_Dimensions(Rect const & dimensions)
 {
 	TacticalDimensions = dimensions;
@@ -1710,12 +1353,6 @@ void Tactical::Set_View_Dimensions(Rect const & dimensions)
 }
 
 
-/// <summary>
-/// Sets the position of the tactical view.
-/// The position is first kept on the map, then the list of visible cells is brought up to
-/// date and the view is flagged for a redraw.
-/// </summary>
-/// <param name="point">The desired view position, in absolute pixels.</param>
 void Tactical::Set_Tactical_Position(Point2D const & point)
 {
 	Point2D clamped = Clamp_Pixel_To_Tactical(point);
@@ -1726,12 +1363,6 @@ void Tactical::Set_Tactical_Position(Point2D const & point)
 }
 
 
-/// <summary>
-/// Sets the tactical view position from a world coordinate.
-/// This routine converts the coordinate into an absolute pixel position and hands it to the
-/// pixel form, so the view is clamped and refreshed in the usual way.
-/// </summary>
-/// <param name="coord">The world coordinate to move the view to.</param>
 void Tactical::Set_Tactical_Position(Coord const & coord)
 {
 	Point2D pixel = Coord_To_Pixel_Absolute(coord);
@@ -1743,20 +1374,12 @@ void Tactical::Set_Tactical_Position(Coord const & coord)
 }
 
 
-/// <summary>
-/// Fetches the current position of the tactical view.
-/// </summary>
-/// <returns>Returns with the absolute pixel position the view is showing.</returns>
 Point2D Tactical::Get_Tactical_Position(void)
 {
 	return(TacticalCoord);
 }
 
 
-/// <summary>
-/// Fetches the tactical view position relative to the visible view.
-/// </summary>
-/// <returns>Returns with the view position with the tactical pixel origin removed.</returns>
 Point2D Tactical::Get_Relative_Tactical_Position(void)
 {
 	Point2D tac_offset = Point2D(TacPixelX, TacPixelY);
@@ -1764,11 +1387,6 @@ Point2D Tactical::Get_Relative_Tactical_Position(void)
 }
 
 
-/// <summary>
-/// Rotates a rectangular world position onto the isometric screen axes.
-/// This is the forward half of the tactical map's coordinate pipeline. No scaling and no view
-/// offset are applied, so the result comes back in whatever units it was given.
-/// </summary>
 void Tactical::Rectangular_To_Isometric(int xin, int yin, int & xout, int & yout)
 {
 	xout = xin * ISO_TILE_PIXEL_W / 2;
@@ -1778,16 +1396,6 @@ void Tactical::Rectangular_To_Isometric(int xin, int yin, int & xout, int & yout
 }
 
 
-/*
- * Inverse of Rectangular_To_Isometric: given (xin,yin) in screen-pixel units, outputs
- * world-space rectangular coordinates, biased by -/+65536.
- */
-
-/// <summary>
-/// Converts an isometric screen position back onto the rectangular world axes.
-/// This is the reverse of Rectangular_To_Isometric and is the integer counterpart of the
-/// matrix-based Pixel_To_Lepton.
-/// </summary>
 void Tactical::Isometric_To_Rectangular(int xin, int yin, int & xout, int & yout)
 {
 	xout = ((ISO_TILE_PIXEL_W / 2) * yin + (ISO_TILE_PIXEL_H / 2) * xin) / 576 - 65536;
@@ -1795,11 +1403,6 @@ void Tactical::Isometric_To_Rectangular(int xin, int yin, int & xout, int & yout
 }
 
 
-/// <summary>
-/// Converts an isometric position into rectangular world coordinates.
-/// This routine works the same way as Isometric_To_Rectangular, except that the incoming
-/// position is scaled up from cells to leptons before the conversion is applied.
-/// </summary>
 void Tactical::Cell_To_Rectangular(int xin, int yin, int & xout, int & yout)
 {
 	int xsh = xin << 8;
@@ -1811,11 +1414,6 @@ void Tactical::Cell_To_Rectangular(int xin, int yin, int & xout, int & yout)
 }
 
 
-/// <summary>
-/// Converts a rectangular world position into isometric coordinates measured in cells.
-/// This routine rotates onto the isometric axes the way Rectangular_To_Isometric does, then
-/// reduces the result from leptons to cells and shifts it clear of the map origin.
-/// </summary>
 void Tactical::Lepton_To_Map_Pixel(int xin, int yin, int & xout, int & yout)
 {
 	Rectangular_To_Isometric(xin, yin, xout, yout);
@@ -1827,11 +1425,6 @@ void Tactical::Lepton_To_Map_Pixel(int xin, int yin, int & xout, int & yout)
 }
 
 
-/// <summary>
-/// Converts a screen position into rectangular world coordinates about the map center.
-/// This routine performs the plain inverse conversion and then removes the map-center bias
-/// that conversion carries, leaving coordinates measured from the middle of the map.
-/// </summary>
 void Tactical::Cell_To_Rectangular_Centered(int xin, int yin, int & xout, int & yout)
 {
 	static int xoff = -1;
@@ -1854,13 +1447,9 @@ void Tactical::Cell_To_Rectangular_Centered(int xin, int yin, int & xout, int & 
 
 
 /// <summary>
-/// Resolves a world Coord to the map cell whose rendered footprint contains it, accounting for
-/// terrain height (and bridges). Walks back along the isometric axis from a point below the cell,
-/// comparing height-adjusted projections, until one lands on or before the source cell. This is
-/// the height-aware coord->cell used for picking; it is not the trivial Coord::As_Cell.
+/// Returns the cell that hides the cell of this coordinate on the screen, such as a cliff in front
+/// of it. If nothing hides it, the result is the cell itself.
 /// </summary>
-/// <param name="coord">World coordinate in leptons.</param>
-/// <returns>The cell visually under the coord; the source cell if none is found.</returns>
 Cell Tactical::Coord_To_Cell(Coord const & coord)
 {
 	Cell cell = coord;
@@ -1897,13 +1486,9 @@ Cell Tactical::Coord_To_Cell(Coord const & coord)
 
 
 /// <summary>
-/// Converts a screen pixel to the map cell the player perceives under it, accounting for terrain
-/// height and bridges. Projects the pixel back to a base cell, then walks down the iso axis until
-/// a cell's height-adjusted footprint reaches the pixel; bridge cells nudge the result to the
-/// adjacent cell that the bridge surface visually belongs to.
+/// The pixel is relative to the screen. The height of the ground and bridges are taken into
+/// account.
 /// </summary>
-/// <param name="pixel">Screen pixel (relative to the tactical view).</param>
-/// <returns>The apparent cell under the pixel.</returns>
 Cell Tactical::Pixel_To_Cell(Point2D const & pixel)
 {
 	Point2D lepton = Pixel_To_Lepton(Point2D(TacPixelX + pixel.X - TacticalRect.X, pixel.Y + TacPixelY - TacticalRect.Y));
@@ -1913,9 +1498,6 @@ Cell Tactical::Pixel_To_Cell(Point2D const & pixel)
 
 	int count = 0;
 
-	/*
-	 * This result is never used.
-	 */
 	Point2D abspixel = Coord_To_Pixel_Absolute(frac);
 
 	int y = pixel.Y - TacticalRect.Y;
@@ -1924,6 +1506,7 @@ Cell Tactical::Pixel_To_Cell(Point2D const & pixel)
 	int span = 12 * (ISO_TILE_PIXEL_H / 2);
 	int scany = span + y;
 
+	// Go up from 12 height levels below the pixel. The first cell that is high enough is in front.
 	while (count < span) {
 		abspixel.X = x + TacPixelX;
 		abspixel.Y = scany + TacPixelY;
@@ -1934,6 +1517,7 @@ Cell Tactical::Pixel_To_Cell(Point2D const & pixel)
 		CellClass * cellptr = &Map[cell];
 		int celly = scany - cellptr->Height * (ISO_TILE_PIXEL_H / 2);
 
+		// Use the height of the bridge where it covers the pixel.
 		if (cellptr->IsUnderBridge) {
 			CellClass & east = cellptr->Adjacent_Cell(FACING_E);
 			CellClass & south = cellptr->Adjacent_Cell(FACING_S);
@@ -1983,12 +1567,6 @@ Cell Tactical::Pixel_To_Cell(Point2D const & pixel)
 }
 
 
-/// <summary>
-/// Fetches the ground height at the given world coordinate.
-/// The height is asked of the cell the coordinate falls in, so any ramp or bridge at that
-/// spot is taken into account.
-/// </summary>
-/// <returns>Returns with the height of the ground beneath the coordinate.</returns>
 int Tactical::Get_Cell_Height(Coord const & coord)
 {
 	CellClass *cellptr = &Map[coord];
@@ -1996,22 +1574,12 @@ int Tactical::Get_Cell_Height(Coord const & coord)
 }
 
 
-/// <summary>
-/// Fetches the ramp type of the cell the coordinate falls in.
-/// </summary>
-/// <returns>Returns with the ramp index of the cell.</returns>
 int Tactical::Get_Cell_Ramp(Coord const & coord)
 {
 	return(Map[coord].Ramp);
 }
 
 
-/// <summary>
-/// Adds a shadow control to the tactical map.
-/// The control supplied is copied onto the heap, so the caller's object does not have to
-/// outlive the call.
-/// </summary>
-/// <param name="control">The shadow control to copy and add.</param>
 void Tactical::Add_Shadow_Control(ShadowControlClass control)
 {
 	ShadowControlClass *ctrl = new ShadowControlClass(control);
@@ -2019,23 +1587,12 @@ void Tactical::Add_Shadow_Control(ShadowControlClass control)
 }
 
 
-/// <summary>
-/// Finds the bridge deck cell that covers the given cell.
-/// This routine is used when something sits underneath a bridge and the caller needs the deck
-/// cell that owns the span above it. Both east-west and north-south bridges are considered.
-/// </summary>
-/// <param name="cell">The cell to find the covering bridge deck for.</param>
-/// <returns>Returns with a pointer to the owning bridge deck cell. Otherwise, NULL is
-/// returned.</returns>
 CellClass * Tactical::Find_Bridge_Owner_Cell(Cell const & cell)
 {
 	CellClass * cellptr;
 	Cell scan;
 	int i;
 
-	/*
-	 * Scan south along the two columns an east-west span could reach this cell from.
-	 */
 	scan = cell + Cell(2, 0);
 	for (i = 0; i < 5; ++i) {
 		cellptr = &Map[scan];
@@ -2054,9 +1611,6 @@ CellClass * Tactical::Find_Bridge_Owner_Cell(Cell const & cell)
 		scan.Y++;
 	}
 
-	/*
-	 * Then scan east along the two rows a north-south span could reach it from.
-	 */
 	scan = cell + Cell(0, 2);
 	for (i = 0; i < 5; ++i) {
 		cellptr = &Map[scan];
@@ -2079,12 +1633,6 @@ CellClass * Tactical::Find_Bridge_Owner_Cell(Cell const & cell)
 }
 
 
-/// <summary>
-/// Draws the cell overlays that fall within the given region of the view.
-/// This routine is called by Render_Overlays for each part of the tactical view that needs
-/// refreshing. The overlay graphics are laid down first and their cast shadows afterwards.
-/// </summary>
-/// <param name="area">The region of the tactical view to draw the overlays within.</param>
 void Tactical::Draw_Overlays(Rect const & area)
 {
 	Coord lepton = Coord(Pixel_To_Lepton(Point2D(TacPixelX, TacPixelY) + area.Top_Left() - TacticalRect.Top_Left()), 0);
@@ -2099,9 +1647,6 @@ void Tactical::Draw_Overlays(Rect const & area)
 	Rect cliprect = Intersect(TacticalRect, area);
 	Cell base(origin.X - 2, origin.Y);
 
-	/*
-	 * The overlay graphics first...
-	 */
 	int ix, iy;
 	for (iy = ycount - 1; iy >= 0; iy--) {
 		Cell step(iy / 2, (iy + 1) / 2);
@@ -2124,9 +1669,6 @@ void Tactical::Draw_Overlays(Rect const & area)
 		}
 	}
 
-	/*
-	 * ...and the shadows they cast over the same band afterwards.
-	 */
 	for (iy = ycount - 1; iy >= 0; iy--) {
 		Cell step(iy / 2, (iy + 1) / 2);
 		Cell cell = base + step;
@@ -2150,14 +1692,6 @@ void Tactical::Draw_Overlays(Rect const & area)
 }
 
 
-/// <summary>
-/// Draws the shroud and fog for the iso tiles whose visual footprint falls within the given
-/// clip rectangle. The rectangle origin is projected back into cell space to find the start
-/// cell, then the resulting diagonal band of cells is scanned and each cell that is in the
-/// radar window and clips against the tactical rectangle has its shroud and fog drawn. Finishes
-/// by drawing all alpha shapes within the clip rectangle.
-/// </summary>
-/// <param name="area">The region of the tactical view to draw the shroud and fog within.</param>
 void Tactical::Draw_Shroud(Rect const & area)
 {
 	Coord lepton = Coord(Pixel_To_Lepton(Point2D(TacPixelX, TacPixelY) + area.Top_Left() - TacticalRect.Top_Left()), 0);
@@ -2203,14 +1737,6 @@ void Tactical::Draw_Shroud(Rect const & area)
 }
 
 
-/// <summary>
-/// Draws the iso tiles whose visual footprint falls within the given pixel rectangle. The
-/// rectangle origin is projected back into cell space to find the start cell, then the resulting
-/// diagonal band of cells is scanned and each cell whose render rect clips against the area has
-/// its tile drawn.
-/// </summary>
-/// <param name="area">The pixel rectangle to draw tiles within.</param>
-/// <param name="cliprect">The clip rectangle passed to each cell's Draw_It.</param>
 void Tactical::Draw_Tiles(Rect const & area, Rect const & cliprect)
 {
 	Coord lepton = Coord(Pixel_To_Lepton(Point2D(TacPixelX, TacPixelY) + area.Top_Left() - TacticalRect.Top_Left()), 0);
@@ -2244,14 +1770,6 @@ void Tactical::Draw_Tiles(Rect const & area, Rect const & cliprect)
 }
 
 
-/// <summary>
-/// Draws the cast shadows for the iso tiles whose visual footprint falls within the given
-/// pixel rectangle. The rectangle is projected back into cell space (the start cell is
-/// computed twice; the first result is unused), and the resulting diagonal band of cells is
-/// scanned ascending so each cell's tile shadow caster is drawn into the clip rectangle.
-/// </summary>
-/// <param name="area">The pixel rectangle to draw shadows within.</param>
-/// <param name="cliprect">The clip rectangle passed to each cell's shadow caster.</param>
 void Tactical::Draw_Tile_Shadows(Rect const & area, Rect const & cliprect)
 {
 	Coord lepton = Coord(Pixel_To_Lepton(Point2D(TacPixelX, TacPixelY) + area.Top_Left() - TacticalRect.Top_Left()), 0);
@@ -2284,14 +1802,6 @@ void Tactical::Draw_Tile_Shadows(Rect const & area, Rect const & cliprect)
 }
 
 
-/// <summary>
-/// Draws the iso tile of a cell along with any taller tiles that overhang it.
-/// This routine is used to refresh a single dirty cell of the terrain. Artwork standing on
-/// higher ground hangs down over the cells in front of it, so those tiles have to be redrawn
-/// as well or the repaired cell punches a hole through the cliff face above it.
-/// </summary>
-/// <param name="cell">The cell whose tile needs refreshing.</param>
-/// <param name="cliprect">Not referenced; the tiles clip to the tactical rectangle.</param>
 void Tactical::Draw_Tiles(Cell const & cell, Rect const & cliprect)
 {
 	CellClass * basecell = &Map[cell];
@@ -2306,6 +1816,7 @@ void Tactical::Draw_Tiles(Cell const & cell, Rect const & cliprect)
 
 	int x = cell.X;
 	int y = cell.Y;
+	// Draw the cells in front again if they are high enough to cover this one.
 	for (int level = 0; level < 24; level += 2) {
 		for (int col = 0; col < 3; col++) {
 			int cx = x + ((col + 1) >> 1);
@@ -2347,10 +1858,6 @@ void Tactical::Draw_Tiles(Cell const & cell, Rect const & cliprect)
 				if (height == level) {
 					if (!draw) {
 
-						/*
-						 * Same height and not already flagged for redraw: the tile only needs
-						 * redrawing if its iso tile carries extra (overhanging) image data.
-						 */
 						int subtile = cellptr->SubTile;
 						int ittype = cellptr->ITType;
 						if (ittype == ISOTILE_NONE || ittype == ISOTILE_NONE_LEGACY) {
@@ -2390,12 +1897,6 @@ void Tactical::Draw_Tiles(Cell const & cell, Rect const & cliprect)
 }
 
 
-/// <summary>
-/// Draws the shadows cast by the iso tiles over a region of the view.
-/// This routine differs from its sibling only in clipping the casters against the same
-/// region it scans instead of against a clip rectangle of its own.
-/// </summary>
-/// <param name="area">The area of the view to draw the tile shadows within.</param>
 void Tactical::Draw_Tile_Shadows(int, Rect const & area)
 {
 	Coord lepton = Coord(Pixel_To_Lepton(Point2D(TacPixelX, TacPixelY) + area.Top_Left() - TacticalRect.Top_Left()), 0);
@@ -2432,15 +1933,6 @@ void Tactical::Draw_Tile_Shadows(int, Rect const & area)
 }
 
 
-/// <summary>
-/// Keeps a tactical view position from wandering off the map.
-/// This routine is used by Set_Tactical_Position before the new view position is committed.
-/// While the map editor is running the position is passed through untouched, so the view is
-/// free to roam past the edge of the map.
-/// </summary>
-/// <param name="pixel">The desired view position, in absolute pixels.</param>
-/// <returns>Returns with the clamped position, or the position as supplied if it was not
-/// clamped.</returns>
 Point2D Tactical::Clamp_Pixel_To_Tactical(Point2D const & pixel)
 {
 	Point2D clamped = pixel;
@@ -2452,11 +1944,6 @@ Point2D Tactical::Clamp_Pixel_To_Tactical(Point2D const & pixel)
 }
 
 
-/// <summary>Scrolls the tactical map in the direction specified.
-/// This routine moves the desired view position rather than the view itself; the tactical AI
-/// commits the view to it on its next pass.</summary>
-/// <param name="facing">The direction to scroll the view in.</param>
-/// <param name="distance">The number of pixels to scroll by.</param>
 void Tactical::Scroll_Map(FacingType facing, int distance)
 {
 	static Point2D _scroll[FACING_COUNT] = 	{
@@ -2485,11 +1972,6 @@ void Tactical::Scroll_Map(FacingType facing, int distance)
 }
 
 
-/// <summary>
-/// Works out the limits a tactical view position may take.
-/// An axis whose playable area is smaller than the view comes back with its maximum below its
-/// minimum.
-/// </summary>
 void Tactical::Tactical_Position_Limits(Point2D & minimum, Point2D & maximum)
 {
 	minimum.X = TacticalRect.Width / 2 - (ISO_TILE_PIXEL_W >> 1) * (Map.PlayRect.Width - 2 * Map.LocalRect.X);
@@ -2500,19 +1982,13 @@ void Tactical::Tactical_Position_Limits(Point2D & minimum, Point2D & maximum)
 }
 
 
-/// <summary>
-/// Clamps a tactical view position to the limits of the map.
-/// This routine is used by the scroll logic to keep the view from wandering off the edge of
-/// the playable area. The position is adjusted in place.
-/// </summary>
-/// <param name="pixel">The tactical view position to clamp; adjusted in place.</param>
-/// <returns>bool; Did the position have to be pulled back?</returns>
 bool Tactical::Clamp_To_Tactical_Rect(Point2D & pixel)
 {
 	Point2D minimum;
 	Point2D maximum;
 	Tactical_Position_Limits(minimum, maximum);
 
+	// Center the map if it is smaller than the view.
 	if (maximum.X < minimum.X) {
 		minimum.X = maximum.X = (minimum.X + maximum.X) / 2;
 	}
@@ -2679,10 +2155,6 @@ int Tactical::Cell_Shadow(Cell const & cell, bool fog, HouseClass const * house)
 }
 
 
-/// <summary>
-/// Is the cell within the visible portion of the tactical map?
-/// </summary>
-/// <returns>bool; Does the cell lie within the visible cell rectangle?</returns>
 bool Tactical::Is_Cell_Visible(Cell const & cell)
 {
 	Point2D point = Point2D(cell.X, cell.Y);
@@ -2693,12 +2165,6 @@ bool Tactical::Is_Cell_Visible(Cell const & cell)
 }
 
 
-/// <summary>
-/// Recalculates the range of cells the tactical view covers.
-/// The render passes and Is_Cell_Visible both work from the cell rectangle this routine
-/// produces, rather than testing every cell on the map.
-/// </summary>
-/// <remarks>Call this routine whenever the view scrolls or its dimensions change.</remarks>
 void Tactical::Update_Visible_Cells(void)
 {
 	TacPixelX = TacticalCoord.X;
@@ -2715,11 +2181,6 @@ void Tactical::Update_Visible_Cells(void)
 }
 
 
-/// <summary>
-/// Draws the move flashes that belong in the display layer, in the order they started. A
-/// flash is not drawn while a delay between its loops pauses it, or while its type sets
-/// ShouldFogRemove and its cell is fogged.
-/// </summary>
 static void Render_Move_Flashes(LayerType layer)
 {
 	for (MoveFlashClass const & anim : MoveFlashClass::All()) {
@@ -2739,12 +2200,6 @@ static void Render_Move_Flashes(LayerType layer)
 }
 
 
-/// <summary>
-/// Renders tactical objects in display-layer order. Fog can hide animating terrain and animations,
-/// and static terrain is left to the cached tile surface. Selection boxes, health bars, pips and
-/// other post-render decorations appear in front of objects, with building overlays drawn on top.
-/// </summary>
-/// <param name="forced">Forwarded to each object's Render to force a full redraw.</param>
 void Tactical::Draw_Objects(bool forced)
 {
 	struct Decorated {
@@ -2756,8 +2211,8 @@ void Tactical::Draw_Objects(bool forced)
 
 	for (int layer = LAYER_FIRST; layer < LAYER_COUNT; layer++) {
 
-		// Move flashes are in no display layer; in the ground layer they go behind the objects.
 		if (layer == LAYER_GROUND) {
+			// On the ground, they are drawn below the units.
 			Render_Move_Flashes((LayerType)layer);
 		}
 
@@ -2771,20 +2226,16 @@ void Tactical::Draw_Objects(bool forced)
 					obj->Draw_Pre_Render(pixel, TacticalRect);
 					decorated.push_back({obj, pixel});
 				}
+				// Only draw the extras. Render_Buildings has already drawn the building.
 				obj->Render(TacticalRect, forced, true);
 			}
 			else if (rtti == RTTI_TERRAIN && !((TerrainClass *)obj)->Is_Animating()) {
 
-				// Terrain that is standing still is already in the cached tile surface.
+				// Render_Terrain has already drawn it.
 				continue;
 			}
 			else if (rtti == RTTI_TERRAIN) {
 
-				/*
-				 * Terrain that is animating changes from frame to frame, so it cannot be
-				 * cached and must render here. Under the fog it stays hidden -- the fog
-				 * layer shows it as the player last saw it.
-				 */
 				if (MainWindow && !Debug_Map && Map.Is_Fogged(obj->PositionCoord)) {
 					continue;
 				}
@@ -2792,13 +2243,6 @@ void Tactical::Draw_Objects(bool forced)
 			}
 			else if (rtti == RTTI_ANIM) {
 
-				/*
-				 * Animations render like anything else, with one exception. An animation
-				 * that lifts the fog when it plays is held back while its cell is still
-				 * fogged, so that it cannot betray what is standing underneath it. The
-				 * animations that belong to a building are exempt, since the building has
-				 * already given itself away.
-				 */
 				AnimClass * anim = (AnimClass *)obj;
 				if (MainWindow && !Debug_Map && Map.Is_Fogged(anim->Center_Coord())
 					&& !anim->IsBuildingAnim && anim->Class->IsShouldFogRemove) {
@@ -2810,14 +2254,9 @@ void Tactical::Draw_Objects(bool forced)
 
 				if (rtti == RTTI_UNIT || rtti == RTTI_AIRCRAFT || rtti == RTTI_INFANTRY) {
 
-					/// The results of both calls are discarded.
 					obj->Destination_Coord();
 					obj->PositionCoord;
 
-					/*
-					 * A unit that has slipped back under the fog of war is not drawn at
-					 * all. What the player remembers of it is drawn by the fog layer.
-					 */
 					if (MainWindow && !Debug_Map && Scen->Special.IsFogOfWar && Map.Is_Fogged(obj->PositionCoord)) {
 						continue;
 					}
@@ -2837,12 +2276,11 @@ void Tactical::Draw_Objects(bool forced)
 		}
 	}
 
+	// Draw selection brackets, health bars and so on above all objects.
 	for (Decorated const & entry : decorated) {
 		entry.Object->Draw_Post_Render(entry.Pixel, TacticalRect);
 	}
 
-	// Draw repair wrenches, power-off icons, selection text and factory cameos last
-	// so selection boxes and health bars cannot cover them.
 	for (int bindex = 0; bindex < Buildings.Count(); bindex++) {
 		BuildingClass * bptr = Buildings[bindex];
 		if (bptr->IsDown) {
@@ -2856,14 +2294,6 @@ void Tactical::Draw_Objects(bool forced)
 }
 
 
-/// <summary>
-/// Draws the terrain objects that fall within the region specified.
-/// This routine is one of the tactical map's render passes. Terrain that is currently
-/// animating is left to the animation layer to draw.
-/// </summary>
-/// <param name="forced">Is this redraw forced by outside circumstances?</param>
-/// <param name="area">The screen region that has been disturbed.</param>
-/// <param name="cliprect">The clipping rectangle to render within.</param>
 void Tactical::Draw_Terrain(bool forced, Rect const & area, Rect const & cliprect)
 {
 	Rect inter = Intersect(area, cliprect);
@@ -2881,25 +2311,12 @@ void Tactical::Draw_Terrain(bool forced, Rect const & area, Rect const & cliprec
 }
 
 
-/// <summary>
-/// Draws the fogged (last-seen) objects within the given screen rectangle by
-/// forwarding to the global fog-rendering routine.
-/// </summary>
-/// <param name="area">Screen rectangle to draw the fogged objects within.</param>
 void Tactical::Draw_Fogged_Objects(Rect const & area)
 {
 	::Draw_Fogged_Objects(area);
 }
 
 
-/// <summary>
-/// Draws the buildings that fall within the region specified.
-/// This routine is one of the tactical map's render passes. Fogged buildings are left
-/// alone, since the fog layer draws them in their remembered state instead.
-/// </summary>
-/// <param name="forced">Is this redraw forced by outside circumstances?</param>
-/// <param name="area">The screen region that has been disturbed.</param>
-/// <param name="cliprect">The clipping rectangle to render within.</param>
 void Tactical::Draw_Buildings(bool forced, Rect const & area, Rect const & cliprect)
 {
 	Rect inter = Intersect(area, cliprect);
@@ -2917,12 +2334,6 @@ void Tactical::Draw_Buildings(bool forced, Rect const & area, Rect const & clipr
 }
 
 
-/// <summary>
-/// Registers the buildings overlapping the region for redraw.
-/// This routine folds any building that still wants to be drawn into the dirty rectangle
-/// list, so that the next render pass repaints it.
-/// </summary>
-/// <param name="area">The screen region that has been disturbed.</param>
 void Tactical::Register_Dirty_Buildings(Rect area)
 {
 	for (int i = 0; i < DisplayClass::Layer[LAYER_GROUND].Count(); i++) {
@@ -2938,11 +2349,6 @@ void Tactical::Register_Dirty_Buildings(Rect area)
 }
 
 
-/// <summary>
-/// Is there a building the player could click on in this region?
-/// </summary>
-/// <param name="rect">The tactical view region to examine.</param>
-/// <returns>bool; Was a selectable building found within the region?</returns>
 bool Tactical::Contains_Selectable_Buildings(Rect rect)
 {
 	Point2D top_left;
@@ -2965,12 +2371,6 @@ bool Tactical::Contains_Selectable_Buildings(Rect rect)
 }
 
 
-/// <summary>
-/// Adds the buildings within the region to the clickable list.
-/// Buildings do not register themselves as they render, so this routine sweeps the building
-/// list on their behalf. Buildings that are invisible in game are passed over.
-/// </summary>
-/// <param name="rect">The tactical view region to gather buildings from.</param>
 void Tactical::Add_Buildings_To_Selectable(Rect rect)
 {
 	Point2D top_left;
@@ -2993,14 +2393,9 @@ void Tactical::Add_Buildings_To_Selectable(Rect rect)
 
 
 /// <summary>
-/// Adds an object to the list of clickable objects.
-/// Objects register themselves here as they render, which gives the click handler a cheap
-/// list of what is on screen and where. An object drawn well outside the tactical view is
-/// turned away.
+/// Call this in every frame while drawing, because Render clears the list. Only objects in it can
+/// be selected with the mouse.
 /// </summary>
-/// <param name="object">The object that has just been drawn.</param>
-/// <param name="point">The pixel, relative to the tactical view, it was drawn at.</param>
-/// <returns>bool; Was the object added to the list?</returns>
 bool Tactical::Add_To_Selectables(ObjectClass * object, Point2D point)
 {
 	if (point.X >= -32 && point.X <= TacticalRect.Width + 32 && point.Y >= -32 && point.Y <= TacticalRect.Height + 32) {
@@ -3011,12 +2406,6 @@ bool Tactical::Add_To_Selectables(ObjectClass * object, Point2D point)
 }
 
 
-/// <summary>
-/// Begins a rubber band selection at the point specified.
-/// This routine is called when the player presses the mouse button down over the tactical
-/// map. A band that is already in progress is left undisturbed.
-/// </summary>
-/// <param name="point">The pixel the drag started at.</param>
 void Tactical::Start_Rubber_Band(Point2D const & point)
 {
 	if (RubberBandStart == Point2D(0, 0)) {
@@ -3026,11 +2415,6 @@ void Tactical::Start_Rubber_Band(Point2D const & point)
 }
 
 
-/// <summary>
-/// Drags the loose corner of the rubber band to a new point.
-/// This routine is called as the mouse moves. It is ignored unless a band is in progress.
-/// </summary>
-/// <param name="point">The pixel the mouse has been dragged to.</param>
 void Tactical::Modify_Rubber_Band(Point2D const & point)
 {
 	if (RubberBandStart != Point2D(0, 0)) {
@@ -3039,12 +2423,6 @@ void Tactical::Modify_Rubber_Band(Point2D const & point)
 }
 
 
-/// <summary>
-/// Selects every object caught within the rubber band.
-/// This routine is called when the player finishes the drag. The band is normalized into a
-/// proper screen rectangle, handed to the region selector, and then cleared.
-/// </summary>
-/// <param name="select_callback">Routine to call for each object the band caught.</param>
 void Tactical::Select_Rubber_Band(void (*select_callback)(ObjectClass * object))
 {
 	if (RubberBandStart != Point2D(0, 0)) {
@@ -3069,11 +2447,6 @@ void Tactical::Select_Rubber_Band(void (*select_callback)(ObjectClass * object))
 }
 
 
-/// <summary>
-/// Abandons the rubber band selection.
-/// This routine throws the band away without selecting anything. Use Select_Rubber_Band
-/// instead when the player has completed the drag in earnest.
-/// </summary>
 void Tactical::End_Rubber_Band(void)
 {
 	RubberBandStart = Point2D(0, 0);
@@ -3081,11 +2454,6 @@ void Tactical::End_Rubber_Band(void)
 }
 
 
-/// <summary>
-/// Draws the rubber band selection rectangle.
-/// This routine is called during the render pass while the player is dragging out a
-/// multi-select box. Nothing is drawn if no band is being dragged.
-/// </summary>
 void Tactical::Draw_Rubber_Band(void)
 {
 	if (RubberBandStart != Point2D(0, 0)) {
@@ -3113,26 +2481,10 @@ void Tactical::Draw_Rubber_Band(void)
 }
 
 
-/*
- * FACING_N		-> FACING_N
- * FACING_NE	-> FACING_N
- * FACING_E		-> FACING_E
- * FACING_SE	-> FACING_SE
- * FACING_S		-> FACING_S
- * FACING_SW	-> FACING_SW
- * FACING_W		-> FACING_N
- * FACING_NW	-> FACING_N
- * no move		-> FACING_NONE
- */
-
 /// <summary>
-/// Determines the direction the map is actually able to scroll in.
-/// This routine is used by the scroll handler so that the view slides along the edge of the
-/// map rather than stopping dead when only part of the requested movement is possible.
+/// Returns FACING_NONE if the view can't scroll in this direction. Any other result is the opposite
+/// of the direction in which it can.
 /// </summary>
-/// <param name="dir">The direction the view has been asked to scroll in.</param>
-/// <returns>Returns with the direction the view can scroll in, or FACING_NONE if it cannot
-/// move at all.</returns>
 FacingType Tactical::Scroll_Dir(FacingType dir)
 {
 	static Point2D _scroll[FACING_COUNT] = 	{
@@ -3163,14 +2515,6 @@ FacingType Tactical::Scroll_Dir(FacingType dir)
 }
 
 
-/// This is a stub that hands back the cell it was given.
-
-/// <summary>
-/// Fetches the cell that the mouse cursor should settle on.
-/// This routine is called by the cursor placement code with the cell under the mouse and a
-/// list of candidates to consider alongside it.
-/// </summary>
-/// <returns>Returns with the cell chosen.</returns>
 Cell Tactical::Clamp_Cursor_To_Tactical(Cell const & cell, Cell const * list)
 {
 	return(cell);
@@ -3184,14 +2528,9 @@ void Tactical::Noop(int)
 
 
 /// <summary>
-/// Fetches the object that the player has clicked on.
-/// This routine picks the closest eligible object to the pixel specified. Objects in limbo
-/// are ignored, as is any cloaked object the player has no business seeing. When nothing
-/// suitable is near enough, the occupier of the cell under the pixel is returned instead.
+/// The point is relative to the tactical view. If no object is close to it, the result is the
+/// object in the cell.
 /// </summary>
-/// <param name="point">The pixel, relative to the tactical view, that was clicked on.</param>
-/// <returns>Returns with a pointer to the object found, or NULL if there is nothing
-/// there.</returns>
 ObjectClass * Tactical::Get_Selectable_Object(Point2D const & point)
 {
 	ObjectClass * best = NULL;
@@ -3229,6 +2568,7 @@ ObjectClass * Tactical::Get_Selectable_Object(Point2D const & point)
 
 			if (pass) {
 				Point2D pos = sel.Position - pixel;
+				// The squared distance in pixels. Vertical distances count less.
 				unsigned int dist = int(double(pos.X * pos.X) + double(pos.Y * pos.Y) * 0.5);
 				if (dist < bestdist && dist < 200) {
 					bestdist = dist;
@@ -3241,17 +2581,11 @@ ObjectClass * Tactical::Get_Selectable_Object(Point2D const & point)
 		return(best);
 	}
 
-	/// nothing is in selectables so get whatever is on the cell
 	Cell cell = Pixel_To_Cell(TacticalRect.Top_Left() + point);
 	return(Map[cell].Cell_Occupier());
 }
 
 
-/// <summary>
-/// Removes the target from the list of clickable objects.
-/// This routine is called when an object leaves the game, so that the click handler cannot
-/// hand back a pointer to something that no longer exists.
-/// </summary>
 void Tactical::Detach(AbstractClass const * target, bool all)
 {
 	for (int index = 0; index < (int)SelectableObjects.size(); index++) {
@@ -3288,10 +2622,6 @@ void Tactical::Select_These(Rect const & rect, void (*select_callback)(ObjectCla
 
 	if (rect.Is_Valid()) {
 
-		/*
-		 * Sweep through all selectable objects and select the ones within the
-		 * bounding box.
-		 */
 		for (int index = 0; index < (int)SelectableObjects.size(); index++) {
 			Selectable & sel = SelectableObjects[index];
 			ObjectClass * obj = sel.Object;
@@ -3314,6 +2644,7 @@ void Tactical::Select_These(Rect const & rect, void (*select_callback)(ObjectCla
 
 				bool force = false;
 
+				// Buildings are only selected if they can undeploy and aren't Construction Yards.
 				if (obj->RTTI == RTTI_BUILDING) {
 					BuildingTypeClass * type = ((BuildingClass *)obj)->Class;
 					if (type->UndeploysInto && !type->IsConstructionYard) {
@@ -3381,11 +2712,6 @@ void Tactical::Flag_Cell(CellClass & cell)
 }
 
 
-/// <summary>
-/// Discards every registered dirty rectangle.
-/// This routine is called when a new map is being brought up, so that nothing left over
-/// from the previous one is repainted over it.
-/// </summary>
 void Tactical::Reset_Dirty_Rectangles(void)
 {
 	while (DirtyAreas.Count() > 0) {
@@ -3394,13 +2720,6 @@ void Tactical::Reset_Dirty_Rectangles(void)
 }
 
 
-/// <summary>
-/// Draws rally point lines for the player's selected production buildings. For every selected,
-/// player-owned factory that has a rally point assigned, a green dashed line is drawn from the
-/// building to its rally point cell. Rally points that fall under a high bridge are raised by
-/// the bridge height so the line terminates at the correct screen position.
-/// </summary>
-/// <param name="inshroud">Should the line be drawn through shrouded/unmapped cells?</param>
 void Tactical::Draw_Rally_Points(bool inshroud)
 {
 	static bool _pattern[16] = {
@@ -3428,10 +2747,6 @@ void Tactical::Draw_Rally_Points(bool inshroud)
 
 		ObjectClass * object = CurrentObject[index];
 
-		/*
-		 * Only player-owned, selected, factory buildings with an assigned rally
-		 * point (and not currently deconstructing) should display a rally line.
-		 */
 		if (object->What_Am_I() != RTTI_BUILDING) {
 			continue;
 		}
@@ -3462,17 +2777,10 @@ void Tactical::Draw_Rally_Points(bool inshroud)
 			continue;
 		}
 
-		/*
-		 * Compute the screen-space start point at the building's center.
-		 */
 		Point2D start;
 		Coord_To_Pixel(building->Center_Coord(), start);
 		start += Point2D(TacticalRect.X, TacticalRect.Y);
 
-		/*
-		 * Compute the screen-space end point at the rally point. Snap the rally
-		 * coordinate to the ground height and lift it onto the bridge if needed.
-		 */
 		Coord rally = building->ArchiveTarget->Center_Coord();
 		rally.Z = Map.Get_Height_GL(rally);
 		if (Map[rally].IsUnderBridge) {
@@ -3483,9 +2791,6 @@ void Tactical::Draw_Rally_Points(bool inshroud)
 		Coord_To_Pixel(rally, end);
 		end += Point2D(TacticalRect.X, TacticalRect.Y);
 
-		/*
-		 * Clip the line to the tactical view and draw it as a marching green dash.
-		 */
 		if (Clip_Line_To_Rect(start, end, TacticalRect)) {
 			LogicalSurface->Draw_Masked_Dashed_Line(start, end, DSurface::Build_Hicolor_Pixel(0, 255, 0), _pattern, phase, inshroud);
 		}
@@ -3493,9 +2798,6 @@ void Tactical::Draw_Rally_Points(bool inshroud)
 }
 
 
-/*
- * Dash pattern for the animated "marching" line that joins the selected waypoint path.
- */
 static bool Draw_WaypointPoint_Line_Style[16] = {
 	true,
 	true,
@@ -3516,13 +2818,6 @@ static bool Draw_WaypointPoint_Line_Style[16] = {
 };
 
 
-/// <summary>
-/// Draws the local player's waypoint paths over the tactical view.
-/// Each waypoint on screen is marked with the waypoint cursor and its number within the
-/// path, and consecutive waypoints are joined by a line. The path the player currently has
-/// selected is drawn with an animated dashed line so it stands out from the rest.
-/// </summary>
-/// <param name="inshroud">Draw the waypoints under shroud rather than the visible ones?</param>
 void Tactical::Draw_Waypoints(bool inshroud)
 {
 	int phase = (0x7FFFFFFF - Frame) % TICKS_PER_SECOND;
@@ -3533,11 +2828,7 @@ void Tactical::Draw_Waypoints(bool inshroud)
 		return;
 	}
 
-	/*
-	 * The animated dashed-line drawer cycles a few entries near the start of the mouse
-	 * drawer's translation table to make the line "march". Preserve those entries up front
-	 * and restore them once every path has been drawn.
-	 */
+	// Update_Waypoint_Color changes these eight colors of MouseDrawer. We restore them at the end.
 	int * dashtable = (int *)((unsigned short *)MouseDrawer->Get_Translate_Table() + 1);
 	int dashsave0 = dashtable[0];
 	int dashsave1 = dashtable[1];
@@ -3560,10 +2851,6 @@ void Tactical::Draw_Waypoints(bool inshroud)
 
 			Point2D pixel;
 
-			/*
-			 * The waypoint cursor itself is drawn only when the waypoint lies within the
-			 * (generously padded) view and on the requested side of the shroud.
-			 */
 			bool onscreen = false;
 			if (Coord_To_Pixel(waypoint->Location, pixel)) {
 				if (inshroud) {
@@ -3585,9 +2872,6 @@ void Tactical::Draw_Waypoints(bool inshroud)
 				Simple_Text_Print(buffer, *LogicalSurface, TacticalRect, label, ColorSchemes[coloridx], 0, (TextPrintType)(TPF_CENTER | TPF_EFNT), 1);
 			}
 
-			/*
-			 * Join this waypoint to the next one in the path with a clipped line.
-			 */
 			WaypointClass * next = PlayerPtr->Paths[path]->Get_Next_Waypoint(waypoint);
 			if (next != NULL) {
 				Point2D nextpixel;
@@ -3606,9 +2890,6 @@ void Tactical::Draw_Waypoints(bool inshroud)
 		}
 	}
 
-	/*
-	 * Restore the translation table entries the dashed-line drawer animated.
-	 */
 	dashtable[0] = dashsave0;
 	dashtable[1] = dashsave1;
 	dashtable[2] = dashsave2;
@@ -3616,11 +2897,6 @@ void Tactical::Draw_Waypoints(bool inshroud)
 }
 
 
-/// <summary>
-/// Draws the cell occupier and object list links.
-/// This routine is a debugging aid that joins each cell to the object occupying it, on the
-/// ground and on any bridge above it, and chains together the objects that share a cell.
-/// </summary>
 void Tactical::Debug_Draw_Occupier_Links(void)
 {
 	Map.Reset_Iterator();
@@ -3631,9 +2907,6 @@ void Tactical::Debug_Draw_Occupier_Links(void)
 	while (cellptr != NULL) {
 		ObjectClass *object;
 
-		/*
-		 * Join the cell to whatever stands on the ground within it...
-		 */
 		object = cellptr->Cell_Occupier(false);
 		if (object != NULL) {
 			Coord coord1 = cellptr->Cell_Coord();
@@ -3647,9 +2920,6 @@ void Tactical::Debug_Draw_Occupier_Links(void)
 			LogicalSurface->Draw_Line(TacticalRect, start, end, ocolor1);
 		}
 
-		/*
-		 * ...and to whatever stands on the bridge deck above it.
-		 */
 		object = cellptr->Cell_Occupier(true);
 		if (object != NULL) {
 			Coord coord1 = cellptr->Cell_Coord();
@@ -3666,9 +2936,6 @@ void Tactical::Debug_Draw_Occupier_Links(void)
 		cellptr = Map.Iterate();
 	}
 
-	/*
-	 * Chain together the objects that share a cell.
-	 */
 	for (int i = Objects.Count() - 1; i >= 0; i--) {
 		ObjectClass *object = Objects[i];
 		if (object->Next != NULL) {
@@ -3684,11 +2951,6 @@ void Tactical::Debug_Draw_Occupier_Links(void)
 }
 
 
-/// <summary>
-/// Draws the occupation flags of the visible cells.
-/// This routine is a debugging aid that plots a small block for each occupation bit a cell
-/// carries, both for the ground and for any bridge deck above it.
-/// </summary>
 void Tactical::Debug_Draw_Occupation_Flags(void)
 {
 	Map.Reset_Iterator();
@@ -3703,9 +2965,6 @@ void Tactical::Debug_Draw_Occupation_Flags(void)
 
 			Rect rect(Point2D(0, TacticalRect.Y) + (abspixel - Point2D(TacPixelX + 2, TacPixelY + 2)), 4, 4);
 
-			/*
-			 * The occupation bits of the ground...
-			 */
 			if (cellptr->Flag.Occupy.NE) {
 				LogicalSurface->Fill_Rect(rect + Point2D(10, 0), color);
 			}
@@ -3719,9 +2978,6 @@ void Tactical::Debug_Draw_Occupation_Flags(void)
 				LogicalSurface->Fill_Rect(rect, color);
 			}
 
-			/*
-			 * ...and those of the bridge deck above it, plotted a level higher.
-			 */
 			if (cellptr->BridgeFlag.Occupy.NE) {
 				LogicalSurface->Fill_Rect(rect + Point2D(10, -(CELL_PIXEL_H / 4) * BRIDGE_CELL_HEIGHT), color);
 			}
@@ -3740,12 +2996,6 @@ void Tactical::Debug_Draw_Occupation_Flags(void)
 }
 
 
-/// <summary>
-/// Draws a depth shaded line between two world coordinates.
-/// This routine converts both endpoints into screen pixels and hands them to the surface's
-/// depth shaded line drawer, so the line is hidden where terrain stands in front of it.
-/// </summary>
-/// <param name="color">The raw color value to draw the line with.</param>
 bool Tactical::Draw_3D_Line(Coord const & coord1, Coord const & coord2, int color, bool write_depth)
 {
 	Point2D start;
@@ -3765,11 +3015,6 @@ ClassID Tactical::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Writes the tactical map's members to the save stream. The record has no swizzle identity,
-/// since no saved pointer can name the map.
-/// </summary>
-/// <returns>bool; Was the record written whole?</returns>
 bool Tactical::Save(SaveStreamClass & stream, bool)
 {
 	Serialize(stream);
@@ -3777,10 +3022,6 @@ bool Tactical::Save(SaveStreamClass & stream, bool)
 }
 
 
-/// <summary>
-/// Reads the tactical map's members back from the save stream.
-/// </summary>
-/// <returns>bool; Was the record read whole?</returns>
 bool Tactical::Load(SaveStreamClass & stream)
 {
 	char const * const outertype = stream.Context_Type();
@@ -3793,10 +3034,6 @@ bool Tactical::Load(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Lists the members the tactical map carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void Tactical::Serialize(SaveStreamClass & stream)
 {
 	stream.Serialize(ScreenText);
@@ -3806,7 +3043,6 @@ void Tactical::Serialize(SaveStreamClass & stream)
 	stream.Serialize(LastTacPixelX);
 	stream.Serialize(LastTacPixelY);
 	stream.Serialize(ZoomFactor);
-	// SelectableObjects -- the click list is built afresh by the next render pass.
 	stream.Serialize(MoveFrom);
 	stream.Serialize(MoveTo);
 	stream.Serialize(MoveSpeed);
@@ -3822,20 +3058,9 @@ void Tactical::Serialize(SaveStreamClass & stream)
 	stream.Serialize(RubberBandEnd);
 	stream.Serialize(WaypointAnimCounter);
 	stream.Serialize(WaypointAnimTimer);
-	// CoordToPixelMatrix -- the isometric projections, built from constants as the map is
-	// constructed.
-	// PixelToCoordMatrix
-	// DirtyAreas -- redraw work outstanding for the running session rather than state the map
-	// owns.
-	// ShadowControls
 }
 
 
-/// <summary>
-/// Draws the radial range indicators for the selected objects.
-/// This routine is used by the tactical map render pass to show the effect radius of any
-/// currently selected object whose type asks for one.
-/// </summary>
 void Tactical::Draw_Radial_Indicators(void)
 {
 	for (int i = 0; i < CurrentObject.Count(); i++) {

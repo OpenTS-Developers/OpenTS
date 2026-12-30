@@ -1,5 +1,5 @@
 ---
-title: An armed demolition charge blocks the player's sell order
+title: Fix players selling buildings to escape a demolition charge
 category: fix
 release: 0.3.0
 targets:
@@ -22,4 +22,4 @@ credit:
 - JoyfulShush
 ---
 
-An armed demolition charge blocked every sale except the player's own sell order. A player's sell order now leaves the charged structure in place, and a move order cannot pack it up either; the countdown keeps running.
+A [demolition charge](/systems/capture/#demolition-charges) prevented every sale of the building except one ordered by the player. Now the player can't sell it either, and a move order can't undeploy it. The countdown to the explosion continues.

@@ -1,5 +1,5 @@
 ---
-title: A structure destroyed during a sale leaves no extra survivors
+title: Fix extra survivors when a building is destroyed while it is being sold
 category: fix
 release: 0.3.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - JoyfulShush
 ---
 
-A structure being sold could release more survivors from its destruction, on top of any survivors the sale had already released. It now releases none from the destruction, so a sale releases its survivors at most once.
+The destroyed building could release more [survivors](/systems/destruction-and-debris/#building-survivors), in addition to those from the sale. Destroying the building now releases no additional survivors.

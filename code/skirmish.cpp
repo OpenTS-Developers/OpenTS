@@ -20,14 +20,6 @@
 #include "ui/screens/skirmish/uiskirmish.h"
 
 
-/// <summary>
-/// Handles the skirmish game setup dialog.
-/// This routine is used by the main menu when the player picks a skirmish game. The house
-/// and side rules are re-read first so that the dialog offers the current playable sides,
-/// and the chosen settings are recorded as the player's multiplayer preferences on the way
-/// out.
-/// </summary>
-/// <returns>bool; Did the player accept the settings and ask for the game to start?</returns>
 bool Skirmish_Mode_Dialog(void)
 {
 	Prepare_Side_Roster();

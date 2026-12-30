@@ -1,5 +1,5 @@
 ---
-title: Lose a sensor array's coverage while it is out of service
+title: Sensor arrays no longer work while they are disabled
 category: balance
 release: 0.3.0
 targets:
@@ -17,11 +17,11 @@ targets:
   effect: changed
 breaking: true
 migration:
-- To keep a `SensorArray=yes` structure sensing through an EM pulse, set `ImmuneToEMP=yes` in its `rules.ini` section.
+- Set `ImmuneToEMP=yes` in `rules.ini` on each building with `SensorArray=yes` that should still work during an EMP.
 credit:
 - ZivDero
 ---
 
-A `SensorArray=yes` structure now senses only while it is operational. Switching it off, an EM pulse or a power shortfall that takes it out of service ends its coverage, and coverage returns when it is operational again. Before, an array that had started sensing kept its coverage through all three, and one that opened while out of service sensed nothing until it was captured or a cloak generator finished growing its field.
+A building with [`SensorArray=yes`](/keys/sensorarray/) now has no [sensor coverage](/systems/cloaking/#sensor-coverage) while it is switched off, disabled by an EMP, or stopped by low power. Afterward, the coverage comes back. Before, a sensor array that had started to work was never stopped by any of these. One that was deployed while it was disabled didn't work until it was captured or the field of a cloak generator had finished growing.
 
-The stock deployed sensor array draws no power and cannot be switched off, so only an EM pulse affects it.
+The original sensor array uses no power and can't be switched off, so only an EMP affects it.

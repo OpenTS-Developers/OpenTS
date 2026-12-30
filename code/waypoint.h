@@ -25,17 +25,12 @@ public:
 	bool operator==(const WaypointClass &that) const { return(Location == that.Location); }
 	bool operator!=(const WaypointClass &that) const { return(Location != that.Location); }
 
-	// Carries the waypoint to or from a save game.
 	template<typename S>
 	void Serialize(S & stream)
 	{
 		stream.Serialize(Location);
 	}
 
-	/*
-	 * This is the map coordinate this waypoint marks. It is snapped to the center of its
-	 * cell as the waypoint is laid down, but it keeps the height it was placed at.
-	 */
 	Coord Location;
 };
 
@@ -67,16 +62,9 @@ class WaypointPathClass : public AbstractClass
 		void Clear(void);
 
 	private:
-		/*
-		 * This is the waypoint the path returns to after its last one, or -1 for a path that
-		 * ends there. A looped path is walked as a circuit and takes no further waypoints,
-		 * and its return point follows its waypoint when earlier ones are removed.
-		 */
+		// Where a loop continues after the last waypoint, or -1 if the path isn't a loop.
 		int CurrentWaypoint;
 
-		/*
-		 * These are the waypoints that make up this path, in the order they are traveled.
-		 */
 		DynamicVectorClass<WaypointClass> Waypoints;
 };
 

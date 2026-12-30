@@ -1,14 +1,11 @@
 ---
 key: MaxIQLevels
-summary: The top of the house intelligence scale, which computer opponents hold outside campaign games.
+summary: The highest IQ of a house, which all AI players have in skirmish and multiplayer.
+section: base-attacked#iq
 see_also: [IQ]
 when_omitted:
   kind: value
   value: "5"
 ---
 
-Outside a campaign game, every computer opponent plays at exactly this [`IQ`](/keys/iq/) level. That covers the computer players set up for the match and a player's house that the computer takes over after the player leaves. Every `[IQ]` threshold at or below this value is therefore open to those houses, and every threshold above it stays closed.
-
-A scenario's `IQ=` for a house is limited to this value. A larger figure is replaced by `1`, not by this value.
-
-The level also triggers computer paranoia. When a computer house at exactly this IQ is defeated and [`Paranoid=yes`](/keys/paranoid/), every surviving computer house allies with the other computer houses and turns hostile to every human player. In a campaign, this happens only when the [Destroy all of...](/mapping/actions/taction-house-destroy-all/) trigger action defeats a house whose `IQ=` equals this value.
+If you lower it, check the [`IQ`](/keys/iq/) of the houses in your missions. A higher `IQ` than this is replaced with `1`.

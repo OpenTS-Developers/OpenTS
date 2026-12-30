@@ -19,29 +19,20 @@
 
 #include <sal.h>
 
-// Initialization function with support for UTF-16 command-line arguments,
-// for use with wmain().
 void Debug_Init(int argc, wchar_t const * argv[]);
 
-// WinMain() doesn't provide command-line arguments in the typical format,
-// but they can be retrieved with a function call. This is a convenience wrapper
-// for Debug_Init() used in WinMain().
 void Debug_Init(void);
 
-// Dedicated reporting function for GetLastError() on Windows.
 char const * Last_Error_Text(unsigned long error);
 
 #else
 
-// The annotation and the calling convention are the compiler's own. Off Windows
-// they carry no meaning, so they cost nothing to spell.
 #define _Printf_format_string_
 #define __cdecl
 
 #endif
 
 #if defined(__GNUC__)
-// printf() formatting attribute supported by clang and gcc
 #define DEBUG_PRINTF_ATTR __attribute__((format(printf, 1, 2)))
 #else
 #define DEBUG_PRINTF_ATTR

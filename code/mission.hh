@@ -54,8 +54,6 @@ enum MissionType {
 };
 
 
-// Reports whether a player's orders can give the mission. MISSION_NONE counts, because an
-// order may carry no mission.
 constexpr bool Mission_Is_Player_Order(int mission)
 {
 	switch (mission) {

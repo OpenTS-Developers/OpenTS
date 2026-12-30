@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://opents.example/manual/authored-using.schema.json",
-  "title": "Authored Using OpenTS frontmatter",
+  "title": "Authored Setup & porting frontmatter",
   "type": "object",
   "additionalProperties": false,
   "required": ["title", "summary", "category", "source_files"],

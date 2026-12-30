@@ -1,5 +1,5 @@
 ---
-title: Let the rules aim a healing weapon at vehicles
+title: Allow infantry to repair vehicles, and healers to heal both infantry and vehicles
 category: feature
 release: 0.2.0
 targets:
@@ -15,6 +15,6 @@ targets:
 credit: [ZivDero, CCHyper, Rampastring]
 ---
 
-`Mechanic=yes` in an infantry type's section of `rules.ini` makes its healing weapon mend vehicles in place of infantry. `OmniHealer=yes` on an infantry or vehicle type makes its healing weapon mend both, for the heal cursor and for the targets it picks by itself.
+Infantry with [`Mechanic=yes`](/keys/mechanic/) and a [healing weapon](/systems/repair/#healing-weapons) heals vehicles instead of infantry. With [`OmniHealer=yes`](/keys/omnihealer/), infantry and vehicles with a healing weapon heal both. This applies to the targets that they choose automatically and to the ones that a player can click.
 
-A healing vehicle now keeps a landed aircraft or a deployed vehicle as its target until the job is done. It used to drop such a target as soon as it could not fire at it, although it was allowed to mend it.
+Vehicles with a healing weapon now also finish repairing a deployed vehicle, or an aircraft that has landed next to buildings, not on a landing pad. They used to abandon it as soon as they couldn't fire at it.

@@ -1,17 +1,17 @@
 ---
 key: Cameo
-summary: The SHP file drawn as an object's sidebar cameo.
-see_also: ["system:sidebar"]
+summary: The picture of a unit or building in the sidebar, as the name of an SHP file without the extension.
+section: sidebar#cameos
 when_omitted:
   kind: value
   value: ""
-  note: No cameo file is selected and XXICON.SHP is drawn in the slot instead.
+  note: The sidebar shows `XXICON.SHP`.
 ---
 
-The value is a filename without its `.SHP` extension. A file that cannot be loaded also leaves `XXICON.SHP` in the cameo slot.
+All units and buildings with the same [`Image`](/keys/image/) have the same cameo, because it is read from the section of the image.
 
-The key is read from the section of the object's [Image ID](/keys/image/), so types that share an image share a cameo.
+The name of the file can have up to 24 characters.
 
-Loading a saved game fetches every cameo again. A type whose image section names no cameo, or names `XXICON`, then also looks for the key in the section of its own ObjectType ID.
+If the file is only in the [archive of one side](/formats/mix/#side-archives), the players of all other sides see `XXICON.SHP`, for example when they have captured a factory. But you can put a different picture with the same name into the archive of each side.
 
-[What a cameo shows](/systems/sidebar/#what-a-cameo-shows) covers the darkening, clock and captions drawn over it.
+Superweapons use [`SidebarImage`](/keys/sidebarimage/) instead.

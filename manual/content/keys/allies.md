@@ -1,51 +1,27 @@
 ---
 key: Allies
-summary: The houses a scenario's house counts as friendly.
+summary: Houses that this house treats as allies.
+section: mission-settings#mission-houses
 see_also: [Owner, AllyReveal, Edge]
 when_omitted:
   kind: value
   value: ""
-  note: An empty list, which leaves the house allied to nobody but itself.
+  note: "The house is only allied with itself."
 ---
 
-The value is a comma-separated list of houses that this house treats as friends. An allied object is [rejected by an automatic target scan](/systems/target-selection/#why-a-candidate-is-rejected), is passed over instead of crushed, and does not provoke [retaliation](/systems/target-selection/#retaliation). A house is always its own ally, whether or not it names itself.
+In a mission, enter the names of countries. Don't write spaces after the commas, or the name after the space is ignored. Triggers can change alliances later, for example with [Make enemy...](/mapping/actions/taction-make-enemy/).
 
-## Where the list is read
+## Skirmish and multiplayer
 
-A campaign mission reads `Allies` from each house record. Each name matches a country by its section name or its `Name=`, ignoring letter case, and allies the house with that country's house. Write the names with no space after the commas: in a house record, a name with a leading space matches nothing.
+On these maps, the starting positions can be allied from the beginning, for example for a cooperative map:
 
-```ini title="scenario map file"
-[Special] ; a house record in the scenario's own house list
-Allies=GDI,Nod
-```
-
-A skirmish or multiplayer game reads `Allies` from the [spawn house](/formats/scenario-objects/#spawn-houses) sections `[Spawn1]` through `[Spawn8]` instead. Each section applies to the house that starts at that position, and a section for a position nobody holds is ignored. Each name can be one of these:
-
-- A spawn house, such as `Spawn2`, allies with the one house that starts at that position.
-- A country allies with every house playing that country.
-
-An observer is never allied.
-
-```ini title="multiplayer map file"
-[Spawn1] ; whoever starts at waypoint 0
+```ini title="map file"
+[Spawn1]                ; whoever starts at waypoint 0
 Allies=Spawn2,Nod
+[Spawn2]                ; whoever starts at waypoint 1
+Allies=Spawn1,Nod
 ```
 
-Alliances from the [launch file](/formats/spawn-ini/#who-is-playing) are made first and kept, and the map's alliances are added to them.
+`Spawn2` is a single player, and `Nod` means all players with this country. These alliances only work in one direction, so enter both. They are added to those from the [launch file](/formats/spawn-ini/#alliances).
 
-:::caution[The alliance runs one way]
-Naming a house here makes this house treat that house as a friend, not the reverse. For a mutual truce, name each house in the other's list.
-:::
-
-When a house is defeated in a skirmish or multiplayer game, or by the [Destroy all of...](/mapping/actions/taction-house-destroy-all/) action, the [match ends](/systems/observers/#when-the-match-ends) if every house left is allied with every other in both directions.
-
-## What a map alliance does not do
-
-Alliances from the map take effect without the alliance announcement. They also skip two things that happen when an alliance forms during play: the house's units drop targets that are now friendly, and, with [`AllyReveal`](/keys/allyreveal/) on, a house that allies with the local player reveals the terrain around all its objects at once.
-
-With [`Paranoid`](/keys/paranoid/) on, every computer house breaks its alliances with every human house, including those the map or the launch file declared, when either of these happens:
-
-- A human house forms an alliance during play.
-- A computer house whose IQ equals [`MaxIQLevels`](/keys/maxiqlevels/) is defeated. Every computer player in a skirmish or multiplayer game has that IQ.
-
-`Paranoid=no` in `[AI]` is the only setting that keeps a cooperative map's alliances between human and computer houses intact. Leaving `AlliesAllowed` at `no` in the launch file's [`[Settings]`](/formats/spawn-ini/#the-options-every-house-plays-under) stops only the alliances players form during play.
+Set [`Paranoid=no`](/keys/paranoid/) if human players should stay allied with the AI. Otherwise [the AI can end these alliances](/systems/base-attacked/#ai-alliances).

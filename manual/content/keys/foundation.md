@@ -1,4 +1,4 @@
 ---
 key: Foundation
-summary: The block of cells the object stands on, chosen from a fixed set of named sizes.
+summary: The size of a building or terrain object on the map, in cells.
 ---

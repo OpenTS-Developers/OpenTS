@@ -17,9 +17,9 @@ enum UIInputOwner
 {
 	UI_INPUT_NONE,
 	UI_INPUT_GAME,
-	UI_INPUT_RML,
-	UI_INPUT_IMGUI,
-	UI_INPUT_SUPPRESSED
+	UI_INPUT_RML,		// A screen or another document.
+	UI_INPUT_IMGUI,		// The developer window.
+	UI_INPUT_SUPPRESSED	// Nobody, until the player releases the key or button.
 };
 
 
@@ -38,6 +38,7 @@ enum UICursor
 };
 
 
+// In pixels, relative to the picture of the game in the window.
 struct UIPointerPosition
 {
 	int X;
@@ -59,10 +60,11 @@ inline UIPointerPosition UI_Client_To_Overlay(int destx, int desty, int destwidt
 bool UI_Consumes_Input(UIInputOwner owner);
 
 
+// Remembers who got the press of a key or mouse button, because the same one gets the release.
 class UIInputStateClass
 {
 	public:
-		static constexpr unsigned KEY_COUNT = 256;
+		static constexpr unsigned KEY_COUNT = 256; // Virtual-key codes of Windows.
 		static constexpr unsigned BUTTON_COUNT = 5;
 
 		UIInputOwner Press_Key(unsigned key, UIInputOwner owner);

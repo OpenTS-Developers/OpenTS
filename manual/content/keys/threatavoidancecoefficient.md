@@ -1,17 +1,17 @@
 ---
 key: ThreatAvoidanceCoefficient
-summary: How heavily the type weighs the region threat figures when the pathfinder prices a route.
-see_also: ["system:base-attacked", AvoidThreats, ThreatPosed]
+summary: How much infantry or a vehicle avoids areas with dangerous enemies.
+section: movement-and-terrain#finding-a-way
+see_also: [AvoidThreats, ThreatPosed]
 when_omitted:
   kind: value
   value: "0"
 ---
 
-Higher values make an object of this type route further around danger, and a value of `0` or below makes the pathfinder ignore threat. When a route is planned for the object, the pathfinder multiplies [the threat figure](/systems/base-attacked/#the-threat-map) of each region on the way by this value:
+Units with `0` or a negative number ignore the danger. With a higher value, they make larger detours, even when a player gives the order.
 
-- The [block stage of route search](/systems/route-search/#planning-in-blocks) adds the product, rounded down to a whole number, to the price of each step at the 8-by-8 and 4-by-4 sizes. A product below 1 adds nothing.
-- The shortcuts that straighten a planned route refuse cells where the product is high. [What reads the map](/systems/base-attacked/#what-reads-the-map) gives the thresholds.
+How dangerous an area is depends on the [`ThreatPosed`](/keys/threatposed/) of all enemies in and around it. With a low `ThreatAvoidanceCoefficient`, units only avoid large groups or very dangerous enemies.
 
-The value is read only when a route is planned; a route the object is already following is not priced again. The threat figures themselves come from [`ThreatPosed`](/keys/threatposed/).
+In a team with [`AvoidThreats=yes`](/keys/avoidthreats/), all members use `1` instead of their own value, even if theirs is higher.
 
-Only infantry and vehicles whose locomotor plans routes on the ground use the value: the drive, hover, levitate, mech and walk locomotors. Each object copies the value from its type when it is placed on the map. While it belongs to a team with [`AvoidThreats=yes`](/keys/avoidthreats/), it uses `1` in place of its own value. Structures and ordinary aircraft do not plan routes, so the key has no effect on them.
+It has no effect on aircraft or on jumpjets in the air.

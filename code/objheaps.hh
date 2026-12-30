@@ -9,11 +9,6 @@
 
 #pragma once
 
-// Each object and type heap that contributes to the game-state checksum; X is invoked once
-// per heap with its global name. The instance list is the subset of identified objects, and
-// the type list the subset of named types; Actions and Events are in neither.
-// WaypointPaths is not listed, since a path exists only on the machine whose player drew it.
-
 #define OBJECT_HEAP_LIST(X) \
 	X(HouseTypes) X(Houses) X(UnitTypes) X(Units) X(InfantryTypes) X(Infantry) \
 	X(BuildingTypes) X(Buildings) X(AircraftTypes) X(Aircraft) X(AITriggerTypes) \

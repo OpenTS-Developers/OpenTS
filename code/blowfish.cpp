@@ -25,14 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 1                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   BlowfishEngine::Decrypt -- Decrypts data using blowfish algorithm.                        *
- *   BlowfishEngine::Encrypt -- Encrypt an arbitrary block of data.                            *
- *   BlowfishEngine::Process_Block -- Process a block of data using Blowfish algorithm.        *
- *   BlowfishEngine::Sub_Key_Encrypt -- Encrypts a block for use in S-Box processing.          *
- *   BlowfishEngine::Submit_Key -- Submit a key that will allow data processing.               *
- *   BlowfishEngine::~BlowfishEngine -- Destructor for the Blowfish engine.                    *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -61,12 +53,6 @@ typedef union {
 } Int;
 
 
-/// <summary>
-/// Constructor for the Blowfish engine.
-/// This will construct the engine in an unkeyed state. No data can be processed until a
-/// key has been submitted to it.
-/// </summary>
-/// <remarks>You must submit the key before calling the encrypt or decrypt routines.</remarks>
 BlowfishEngine::BlowfishEngine(void) :
 	IsKeyed(false)
 {

@@ -1,5 +1,5 @@
 ---
-title: Keep the vehicles a refinery that is also a vehicle factory builds
+title: Fix the loss of vehicles built in a refinery that is also a vehicle factory
 category: fix
 release: 0.3.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - ZivDero
 ---
 
-A structure that is both a refinery or weeder and a vehicle factory (`Factory=UnitType`) now keeps the vehicles it builds. Before, each vehicle appeared beside the structure and was then removed and refunded. No structure in the game's rules combines the two.
+If a refinery or a building for veins also had `Factory=UnitType`, each vehicle that it built appeared next to it and was then removed and refunded. Now the player gets the vehicle.

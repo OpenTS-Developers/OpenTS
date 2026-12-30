@@ -30,9 +30,7 @@ enum ParticleType {
 	PARTICLE_WELDING_SPARK,
 	PARTICLE_LARGE_SPARK,
 
-	/*
-	 * Firestorm additions start here
-	 */
+	// Added by Firestorm
 	PARTICLE_WEB,
 	PARTICLE_WEAK_GAS_CLOUD,
 	PARTICLE_WEAK_GAS_CLOUD_D,

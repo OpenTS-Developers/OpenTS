@@ -29,18 +29,18 @@
 
 
 LevitateLocomotionClass::GlobalControlsStruct LevitateLocomotionClass::GlobalControls = {
-	0.05,	/// Drag
-	4.0,	/// MaxVelocityWhenHappy
-	5.0,	/// MaxVelocityWhenFollowing
-	6.5,	/// MaxVelocityWhenPissedOff
-	0.01,	/// AccelerationProbability
-	20,		/// AccelerationDuration
-	0.5,	/// Acceleration
-	1.5,	/// InitialBoost
-	4,		/// MaxBlockCount
-	0.15,	/// IntentionalDeacceleration
-	0.3,	/// IntentionalDriftVelocity
-	1.5,	/// ProximityDistance
+	0.05,	// Drag
+	4.0,	// MaxVelocityWhenHappy
+	5.0,	// MaxVelocityWhenFollowing
+	6.5,	// MaxVelocityWhenPissedOff
+	0.01,	// AccelerationProbability
+	20,		// AccelerationDuration
+	0.5,	// Acceleration
+	1.5,	// InitialBoost
+	4,		// MaxBlockCount
+	0.15,	// IntentionalDeacceleration
+	0.3,	// IntentionalDriftVelocity
+	1.5,	// ProximityDistance
 };
 
 TypeList<int> LevitateLocomotionClass::PropulsionSoundEffects;
@@ -49,11 +49,6 @@ int PropulsionSoundEffectIndex;
 char const * LevitateLocomotionClass::INI_NAME = "LEVITATION";
 
 
-/// <summary>
-/// Creates a levitation locomotor.
-/// The locomotor comes into being idle and motionless. It is of no use until it has been
-/// linked to the object that it is to carry about.
-/// </summary>
 LevitateLocomotionClass::LevitateLocomotionClass(void) :
 	BASECLASS(),
 	State(STATE_IDLE),
@@ -71,39 +66,24 @@ LevitateLocomotionClass::LevitateLocomotionClass(void) :
 }
 
 
-/// <summary>
-/// Attaches this locomotor to the object that it will drift about.
-/// The levitation drive has nothing of its own to prime, so the base class does all of
-/// the work.
-/// </summary>
-/// <param name="pointer">Pointer to the object this locomotor will drive.</param>
-/// <returns>Returns with the result of the attach operation.</returns>
 void LevitateLocomotionClass::Link_To_Object(void *pointer)
 {
 	BASECLASS::Link_To_Object(pointer);
 }
 
 
-/// <summary>
-/// Destroys the levitation locomotor.
-/// </summary>
 LevitateLocomotionClass::~LevitateLocomotionClass(void)
 {
 
 }
 
 
-/// <summary>
-/// Per-frame vertical/hover update for the levitation locomotor. Computes a sine-based
-/// "bob" offset from Rule->HoverBob, applies gravity and hover damping via the Dampen
-/// field, clamps negative heights, and writes the result to the LinkedTo unit's height.
-/// Also lowers the target hover height when the next path cell's terrain is higher.
-/// </summary>
 void LevitateLocomotionClass::Hover_AI(void)
 {
 	int height = LinkedTo->HeightAGL;
 	int target_height = height;
 
+	// Rise early if the next cell is higher.
 	if (LinkedTo->Path[0] != FACING_NONE) {
 		int here_terrain = Map.Get_Height_GL(LinkedTo->PositionCoord);
 		if (Map.Get_Height_GL(Adjacent_Cell(LinkedTo->PositionCoord, (FacingType)LinkedTo->Path[0])) > here_terrain) {
@@ -147,10 +127,6 @@ void LevitateLocomotionClass::Hover_AI(void)
 }
 
 
-/// <summary>
-/// Dispatches one frame of the horizontal state machine: calls the Process_* handler
-/// matching the current State (STATE_IDLE -> Process_Idle, and so on).
-/// </summary>
 void LevitateLocomotionClass::State_AI(void)
 {
 	switch (State) {
@@ -182,11 +158,6 @@ void LevitateLocomotionClass::State_AI(void)
 }
 
 
-/// <summary>
-/// STATE_IDLE handler. At rest on its own cell: steers toward a valid TarCom/NavCom if
-/// one exists, otherwise fires an occasional random idle thrust (unless on a sticky or
-/// sleep mission). Releases its cell occupation if it has left the idle state.
-/// </summary>
 void LevitateLocomotionClass::Process_Idle(void)
 {
 	if (Validate_TarCom()) {
@@ -196,6 +167,7 @@ void LevitateLocomotionClass::Process_Idle(void)
 	} else {
 		if (LinkedTo->Mission != MISSION_STICKY) {
 			if (LinkedTo->Mission != MISSION_SLEEP) {
+				// Start in a random direction now and then.
 				if (Random_Double(0.0, 1.0) < GlobalControls.AccelerationProbability) {
 					double angle = DEG_TO_RAD(360) * (Random_Double(0.0, 1.0));
 					Accelerate(angle);
@@ -213,10 +185,6 @@ void LevitateLocomotionClass::Process_Idle(void)
 }
 
 
-/// <summary>
-/// STATE_ACCELERATING handler. Rides out a powered acceleration burst: decelerates if the
-/// target is now within proximity, drops to STATE_CRUISING once the burst is spent.
-/// </summary>
 void LevitateLocomotionClass::Process_Accelerating(void)
 {
 	if (Validate_TarCom() && Is_In_Proximity(LinkedTo->TarCom->Center_Coord())) {
@@ -232,14 +200,10 @@ void LevitateLocomotionClass::Process_Accelerating(void)
 }
 
 
-/// <summary>
-/// STATE_CRUISING handler. Main coasting/travel state: decelerates on reaching the target or
-/// exceeding the mood-velocity cap; comes to rest (STATE_IDLE) when nearly stopped with no
-/// target; re-thrusts at random while wandering below MaxVelocityWhenHappy.
-/// </summary>
 void LevitateLocomotionClass::Process_Cruising(void)
 {
 	if (Validate_TarCom()) {
+		// Too slow again. Brake to a stop, then thrust toward the target once more.
 		if (Speed < GlobalControls.MaxVelocityWhenPissedOff || Is_In_Proximity(LinkedTo->TarCom->Center_Coord())) {
 			Decelerate();
 		}
@@ -272,10 +236,6 @@ void LevitateLocomotionClass::Process_Cruising(void)
 }
 
 
-/// <summary>
-/// STATE_DECELERATING handler. Brakes toward a stop; once nearly halted, re-steers toward the
-/// TarCom/NavCom, or comes to rest (STATE_IDLE) and re-occupies its cell if there is none.
-/// </summary>
 void LevitateLocomotionClass::Process_Decelerating(void)
 {
 	if (Speed < 0.01) {
@@ -297,10 +257,6 @@ void LevitateLocomotionClass::Process_Decelerating(void)
 }
 
 
-/// <summary>
-/// STATE_DRIFTING handler. While drifting toward a nearby target, keeps re-steering at it;
-/// returns to STATE_CRUISING if the target is lost.
-/// </summary>
 void LevitateLocomotionClass::Process_Drifting(void)
 {
 	if (Validate_TarCom()) {
@@ -314,10 +270,6 @@ void LevitateLocomotionClass::Process_Drifting(void)
 }
 
 
-/// <summary>
-/// STATE_ARRIVED handler. Reached the target (within half a cell, motion zeroed): re-steers if
-/// the target has moved, otherwise comes to rest (STATE_IDLE) and re-occupies its cell.
-/// </summary>
 void LevitateLocomotionClass::Process_Arrived(void)
 {
 	if (Validate_TarCom()) {
@@ -343,12 +295,6 @@ void LevitateLocomotionClass::Process_Arrived(void)
 }
 
 
-/// <summary>
-/// Levitator state step that re-pins the unit onto its cell center and seeds an
-/// intentional drift toward its TarCom/NavCom. If the unit is essentially on its cell
-/// center, it requests a path toward the target and starts an intentional drift
-/// (STATE_DEPARTING); otherwise it drifts back toward the cell center (STATE_RECENTERING).
-/// </summary>
 void LevitateLocomotionClass::Process_Recentering(void)
 {
 	Coord home = Coord_Snap(LinkedTo->PositionCoord);
@@ -367,6 +313,7 @@ void LevitateLocomotionClass::Process_Recentering(void)
 			return;
 		}
 
+		// Only the first step of the path is used.
 		LinkedTo->Basic_Path(center.As_Cell(), 0, 0);
 		Set_Coord(home);
 
@@ -398,20 +345,12 @@ void LevitateLocomotionClass::Process_Recentering(void)
 }
 
 
-/// <summary>
-/// STATE_DEPARTING handler. No-op: the unit has been re-centered and seeded with a fresh drift;
-/// Move_AI carries it out of the cell and flips it to STATE_CRUISING on the first good move.
-/// </summary>
 void LevitateLocomotionClass::Process_Departing(void)
 {
 	//nothing
 }
 
 
-/// <summary>
-/// Tests whether the unit's TarCom is a live, active, deployed Techno worth steering at,
-/// clearing a stale/invalid target on the way.
-/// </summary>
 bool LevitateLocomotionClass::Validate_TarCom(void)
 {
 	if (LinkedTo->TarCom != NULL) {
@@ -426,15 +365,12 @@ bool LevitateLocomotionClass::Validate_TarCom(void)
 }
 
 
-/// <summary>
-/// Tests whether the unit's NavCom is a valid move destination (a non-Techno cell target, or a
-/// live active Techno), clearing a stale NavCom on the way.
-/// </summary>
 bool LevitateLocomotionClass::Validate_NavCom(void)
 {
 	if (LinkedTo->NavCom != NULL) {
 		if (!LinkedTo->NavCom->Is_Techno()) return(true);
 		TechnoClass * techno = dynamic_cast<TechnoClass *>(LinkedTo->NavCom);
+		// Objects that aren't on the map, such as passengers, can't be followed.
 		if (techno != NULL && techno->IsActive && techno->IsDown) {
 			return(true);
 		}
@@ -444,14 +380,9 @@ bool LevitateLocomotionClass::Validate_NavCom(void)
 }
 
 
-/// <summary>
-/// Applies a powered thrust at the given angle: spawns a gas-puff particle (and occasional engine
-/// sound), sets the acceleration vector plus an initial velocity boost, recomputes Speed, and
-/// enters STATE_ACCELERATING.
-/// </summary>
-/// <param name="angle">Thrust direction, in radians.</param>
 void LevitateLocomotionClass::Accelerate(double & angle)
 {
+	// Play the sound only for every fourth thrust.
 	if (PropulsionSoundEffects.Count() > 0 && (PropulsionSoundEffectIndex++ & 3) == 0) {
 		Sound_Effect((VocType)PropulsionSoundEffects.Pick(NonCriticalRandomNumber));
 	}
@@ -478,31 +409,22 @@ void LevitateLocomotionClass::Accelerate(double & angle)
 }
 
 
-/// <summary>
-/// Thrusts toward the given coord by computing the direction to it and calling Accelerate().
-/// </summary>
-/// <param name="coord">World coordinate to accelerate toward.</param>
 void LevitateLocomotionClass::Accelerate_Towards(Coord const & coord)
 {
 	DirType dir;
 	dir.Direction(LinkedTo->PositionCoord, coord);
 	double angle = dir.As_Radian();
-	//double angle = Direction(LinkedTo->PositionCoord, coord).As_Radian(); // this gives wrong stack
 	Accelerate(angle);
 }
 
 
-/// <summary>
-/// Starts an intentional low-speed drift toward the given coord, clamping each velocity axis so
-/// it never overshoots the remaining distance.
-/// </summary>
-/// <param name="coord">World coordinate to drift toward.</param>
 void LevitateLocomotionClass::Drift_Towards(Coord const & coord)
 {
 	Coord position = LinkedTo->PositionCoord;
 	Drift(DirType().Direction(position, coord));
 	int dx = coord.X - position.X;
 	int dy = coord.Y - position.Y;
+	// Don't move past the target.
 	if (abs(MoveX) > abs(dx)) {
 		MoveX = dx;
 	}
@@ -512,11 +434,6 @@ void LevitateLocomotionClass::Drift_Towards(Coord const & coord)
 }
 
 
-/// <summary>
-/// Seeds an intentional drift in the given direction at IntentionalDriftVelocity (clearing any
-/// queued acceleration) and enters STATE_DRIFTING.
-/// </summary>
-/// <param name="dir">Direction to drift in.</param>
 void LevitateLocomotionClass::Drift(DirType const & dir)
 {
 	double angle = dir.As_Radian();
@@ -536,9 +453,6 @@ void LevitateLocomotionClass::Drift(DirType const & dir)
 }
 
 
-/// <summary>
-/// Begins braking toward a stop (IntentionalDeacceleration) and enters STATE_DECELERATING.
-/// </summary>
 void LevitateLocomotionClass::Decelerate(void)
 {
 	AccelerationsRemaining = 0;
@@ -547,11 +461,6 @@ void LevitateLocomotionClass::Decelerate(void)
 }
 
 
-/// <summary>
-/// Tests whether the coord is within ProximityDistance cells of the unit's center.
-/// </summary>
-/// <param name="coord">World coordinate to test against.</param>
-/// <returns>True if within proximity range.</returns>
 bool LevitateLocomotionClass::Is_In_Proximity(Coord const & coord)
 {
 	Point2D pt(coord.X, coord.Y);
@@ -560,12 +469,6 @@ bool LevitateLocomotionClass::Is_In_Proximity(Coord const & coord)
 }
 
 
-/// <summary>
-/// Tests whether the unit has effectively arrived at coord -- close enough to its cell center
-/// to stop. Crossing this is what flips Steer_Towards to STATE_ARRIVED and zeroes all velocity.
-/// </summary>
-/// <param name="coord">World coordinate to test against.</param>
-/// <returns>True once the unit has effectively arrived.</returns>
 bool LevitateLocomotionClass::Has_Arrived(Coord const & coord)
 {
 	Point2D pt(coord.X, coord.Y);
@@ -574,11 +477,6 @@ bool LevitateLocomotionClass::Has_Arrived(Coord const & coord)
 }
 
 
-/// <summary>
-/// Steers toward the target coord: once it has arrived it snaps to STATE_ARRIVED and zeroes all
-/// motion; within drift range it drifts toward the coord; otherwise it accelerates toward it.
-/// </summary>
-/// <param name="coord">World coordinate to steer toward.</param>
 void LevitateLocomotionClass::Steer_Towards(Coord const & coord)
 {
 	if (Has_Arrived(coord)) {
@@ -599,15 +497,6 @@ void LevitateLocomotionClass::Steer_Towards(Coord const & coord)
 }
 
 
-/// <summary>
-/// Per-frame horizontal movement driver of the levitation locomotor (called from Process
-/// right after State_AI). Applies drag to Speed/MoveX/MoveY, consumes one queued
-/// acceleration, recomputes Speed, and computes the new coord. Commits it to the LinkedTo
-/// unit if the destination cell is passable (falls back to an axis-split move if blocked).
-/// Handles bridge-entry/exit flagging, blocked-target recovery via BlockTriesRemaining
-/// (dropping a dead TarCom/NavCom and re-centering with a new drift direction), and the
-/// STATE_DEPARTING -> STATE_CRUISING transition on a successful move.
-/// </summary>
 void LevitateLocomotionClass::Move_AI(void)
 {
 	double drag = Speed - MoveRate;
@@ -639,6 +528,7 @@ void LevitateLocomotionClass::Move_AI(void)
 		if (Can_Move_Here(coord)) {
 			move = true;
 		} else {
+			// Try again one lepton further.
 			Coord newcoord = coord;
 			if (move_x > 0) {
 				coord.X++;
@@ -694,10 +584,6 @@ void LevitateLocomotionClass::Move_AI(void)
 }
 
 
-/// <summary>
-/// Recomputes Speed as the magnitude of the (MoveX, MoveY) velocity.
-/// </summary>
-/// <returns>The recomputed speed.</returns>
 double LevitateLocomotionClass::Update_Speed(void)
 {
 	Speed = std::sqrt(MoveX * MoveX + MoveY * MoveY);
@@ -705,22 +591,12 @@ double LevitateLocomotionClass::Update_Speed(void)
 }
 
 
-/// <summary>
-/// Tests whether the coord lies in a different cell than the unit currently occupies.
-/// </summary>
-/// <param name="coord">World coordinate to test.</param>
-/// <returns>True if the coord is on a different cell.</returns>
 bool LevitateLocomotionClass::Is_Not_On_Cell(Coord const & coord)
 {
 	return(coord.As_Cell() != LinkedTo->PositionCoord.As_Cell());
 }
 
 
-/// <summary>
-/// Moves the unit to the given coordinate without toggling its display/occupation state
-/// (preserves the IsDown flag across the move).
-/// </summary>
-/// <param name="coord">New world coordinate.</param>
 void LevitateLocomotionClass::Set_Coord(Coord const & coord)
 {
 	bool was_down = LinkedTo->IsDown;
@@ -730,20 +606,11 @@ void LevitateLocomotionClass::Set_Coord(Coord const & coord)
 }
 
 
-/// <summary>
-/// Tests whether the unit may move into the cell containing the coord: resolves the facing from
-/// its current cell and consults Can_Enter_Cell, treating destroyable occupants as passable only
-/// when every one of them is a foot unit.
-/// </summary>
-/// <param name="coord">Destination world coordinate.</param>
-/// <returns>True if the move is allowed.</returns>
 bool LevitateLocomotionClass::Can_Move_Here(Coord const & coord)
 {
 	CellClass * here_cellptr = &Map[(Coord const &)LinkedTo->PositionCoord];
 	CellClass * there_cellptr = &Map[coord];
 	FacingType facing = FACING_NW;
-	/// The loop test can never fire -- the step below only ever yields a facing of 0 to 7 --
-	/// so a destination cell that is not adjacent spins here forever.
 	while (facing != FACING_NONE) {
 		if (&here_cellptr->Adjacent_Cell(facing) == there_cellptr) break;
 		facing = Facing_Sub(facing, FACING_45);
@@ -756,6 +623,7 @@ bool LevitateLocomotionClass::Can_Move_Here(Coord const & coord)
 
 		case MOVE_DESTROYABLE:
 			{
+				// Infantry and vehicles don't block the way, but buildings do.
 				bool all_foot = true;
 				ObjectClass * occupier;
 				CellClass * cellptr = &Map[coord];
@@ -782,11 +650,6 @@ bool LevitateLocomotionClass::Can_Move_Here(Coord const & coord)
 }
 
 
-/// <summary>
-/// Updates the unit's IsOnBridge flag for the coord's cell: sets it when entering an under-bridge
-/// cell at bridge height, clears it when leaving the bridge.
-/// </summary>
-/// <param name="coord">World coordinate whose cell is examined.</param>
 void LevitateLocomotionClass::Update_Bridge_State(Coord const & coord)
 {
 	CellClass * cellptr = &Map[coord];
@@ -799,15 +662,6 @@ void LevitateLocomotionClass::Update_Bridge_State(Coord const & coord)
 }
 
 
-/// <summary>
-/// Has the unit run out of anything to head for?
-/// This routine is used by the movement handler once the unit has spent its retries against
-/// an obstruction. With neither a target nor a destination left worth keeping, the move is
-/// abandoned rather than ground out against the blockage.
-/// </summary>
-/// <returns>bool; Does the unit need a fresh objective?</returns>
-/// <remarks>This is not a pure query -- a stale target or destination is cleared
-/// in passing.</remarks>
 bool LevitateLocomotionClass::Needs_New_Target(void)
 {
 	if (Validate_TarCom()) {
@@ -820,12 +674,6 @@ bool LevitateLocomotionClass::Needs_New_Target(void)
 }
 
 
-/// <summary>
-/// ILocomotion per-frame tick. Runs the horizontal state machine (State_AI), integrates horizontal
-/// movement (Move_AI), spawns a water wake every tenth frame while moving over water, then updates
-/// the vertical hover (Hover_AI).
-/// </summary>
-/// <returns>True while the unit is still moving.</returns>
 bool LevitateLocomotionClass::Process(void)
 {
 	State_AI();
@@ -843,49 +691,30 @@ bool LevitateLocomotionClass::Process(void)
 }
 
 
-/// <summary>
-/// Reports whether the locomotor is in any state other than STATE_IDLE.
-/// </summary>
-/// <returns>True while moving.</returns>
 bool LevitateLocomotionClass::Is_Moving(void)
 {
 	return(State != STATE_IDLE);
 }
 
 
-/// <summary>
-/// Reports whether the locomotor is in any state other than STATE_IDLE (identical to Is_Moving).
-/// </summary>
-/// <returns>True while moving.</returns>
 bool LevitateLocomotionClass::Is_Moving_Now(void)
 {
 	return(State != STATE_IDLE);
 }
 
 
-/// <summary>
-/// ILocomotion destination query; the levitator reports none.
-/// </summary>
-/// <returns>COORD_NONE.</returns>
 Coord LevitateLocomotionClass::Destination(void)
 {
 	return(COORD_NONE);
 }
 
 
-/// <summary>
-/// Returns the unit's current position as its immediate heading target.
-/// </summary>
-/// <returns>The current position.</returns>
 Coord LevitateLocomotionClass::Head_To_Coord(void)
 {
 	return(LinkedTo->PositionCoord);
 }
 
 
-/// <summary>
-/// Cancels the unit's destination and zeroes its commanded speed.
-/// </summary>
 void LevitateLocomotionClass::Stop(void)
 {
 	LinkedTo->Assign_Destination(NULL);
@@ -899,10 +728,6 @@ ClassID LevitateLocomotionClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Lists the members this levitation locomotor carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void LevitateLocomotionClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -917,28 +742,15 @@ void LevitateLocomotionClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(BlockTriesRemaining);
 	stream.Serialize(MoveRate);
 	stream.Serialize(Dampen);
-	// GlobalControls -- shared by the whole class and read from the rules rather than held per
-	// unit.
-	// PropulsionSoundEffects
-	// INI_NAME
 }
 
 
-/// <summary>
-/// Reports the render layer; levitating units draw in the ground layer.
-/// </summary>
-/// <returns>LAYER_GROUND.</returns>
 LayerType LevitateLocomotionClass::In_Which_Layer(void)
 {
 	return(LAYER_GROUND);
 }
 
 
-/// <summary>
-/// Loads the [LEVITATION] global tuning values (drag, velocity caps, acceleration, block count,
-/// drift, proximity, and propulsion sounds) from the rules INI into GlobalControls.
-/// </summary>
-/// <param name="ini">Rules INI database to read from.</param>
 void LevitateLocomotionClass::Read_INI(CCINIClass const & ini)
 {
 	GlobalControls.Drag = ini.Get_Float(INI_NAME, "Drag", GlobalControls.Drag);
@@ -957,10 +769,6 @@ void LevitateLocomotionClass::Read_INI(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Sets or clears the unit's cell occupation bit for its current position, per the mark request.
-/// </summary>
-/// <param name="mark">MARK_UP to clear the occupation bit, otherwise set it.</param>
 void LevitateLocomotionClass::Mark_All_Occupation_Bits(int mark)
 {
 	if (mark == MARK_UP) {

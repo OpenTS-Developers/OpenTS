@@ -1,9 +1,9 @@
 ---
-title: Draw animation loop delays from the synchronized generator
+title: Fix network games going out of sync because of animations with RandomLoopDelay
 category: fix
 release: 0.1.0
 targets: []
 credit: [ZivDero, tomsons26]
 ---
 
-An animation that waits a random delay between loops now draws that delay from the generator every machine in a networked game shares. It used the local generator, whose result differs from machine to machine. That delay is stored in saved games and folded into the checksum players compare. The first time such an animation looped, the machines disagreed and the game reported a desynchronization.
+The random time from [`RandomLoopDelay`](/keys/randomloopdelay/) is now the same for all players. Before, each computer used a different one, and the match went out of sync the first time that an animation with this setting looped. Saved games contain this time too.

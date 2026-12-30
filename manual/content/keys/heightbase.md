@@ -1,6 +1,6 @@
 ---
 key: HeightBase
-summary: Tile set number that is resolved and never read.
+summary: Does nothing. You can leave it out.
 no_effect: true
 see_also: [RampBase, SlopeSetPieces]
 when_omitted:
@@ -8,5 +8,3 @@ when_omitted:
   value: "-1"
   note: The role stays unresolved, because no tile set number can match it.
 ---
-
-The engine resolves this number to a tile set like every other `[General]` role of the [theater control file](/formats/theater-control/), then never uses the result.

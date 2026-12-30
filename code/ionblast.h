@@ -29,25 +29,10 @@ class IonBlastClass
 		static void Draw_All(void);
 
 	private:
-		/*
-		 * This is the location the blast landed at. It is the center that the ripple
-		 * expands from as well as the point the damage and the explosion animations are
-		 * applied at.
-		 */
 		Coord Position;
 
-		/*
-		 * This is the age of the blast in game frames. It doubles as the index of the
-		 * precalculated ripple surface for this frame, and when it reaches the last
-		 * of them the wave has run its course and the blast deletes itself.
-		 */
 		int Lifetime;
 
 	public:
-		/*
-		 * This is the list of every ion blast currently in progress. A blast adds itself
-		 * as it is created and removes itself as it dies, so the game logic and the
-		 * renderer have only to walk this list to look after them all.
-		 */
 		static DynamicVectorClass<IonBlastClass *> IonBlasts;
 };

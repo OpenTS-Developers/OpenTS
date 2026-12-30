@@ -6,7 +6,7 @@ import { withBase } from '../lib/paths';
 
 interface Props {
 	records: KeyCommandRecord[];
-	/** Plural noun for the filter label and empty state ("commands", "controls"). */
+	/** Plural noun for the filter label and empty state ("hotkeys", "controls"). */
 	noun?: string;
 	subjectHeader?: string;
 	audiences?: CommandAudience[];
@@ -15,7 +15,7 @@ interface Props {
 }
 const {
 	records,
-	noun = 'commands',
+	noun = 'hotkeys',
 	subjectHeader = UI.commands.subject,
 	audiences = ['player', 'developer', 'debug'],
 	invocationHeader = 'Binding or syntax',
@@ -25,12 +25,13 @@ const rows = [...records].sort((left, right) =>
 	left.title.localeCompare(right.title) || left.id.localeCompare(right.id));
 
 const invocation = (record: KeyCommandRecord) => {
-	if (record.kind === 'registered') return record.forced_binding ?? 'KEYBOARD.INI';
+	if (record.kind === 'registered') return record.forced_binding ?? '';
 	return record.bindings.join(', ');
 };
+const showInvocation = rows.some((record) => record.kind !== 'registered');
 ---
 
-<div class="ots-reference ots-filter-table" data-command-index>
+<div class:list={['ots-reference', 'ots-filter-table', 'ots-command-index', { 'ots-command-keys': showInvocation }]} data-command-index data-pagefind-ignore>
 	<div class="ots-reference-controls">
 		<label>
 			<span>{UI.commands.filter(noun)}</span>
@@ -46,19 +47,18 @@ const invocation = (record: KeyCommandRecord) => {
 		<p class="ots-result-count" aria-live="polite"><strong data-command-count>{rows.length}</strong> {UI.commands.of} {rows.length}</p>
 	</div>
 	<div class="ots-tablewrap">
-		<table>
-			<thead><tr><th>{subjectHeader}</th><th>{invocationHeader}</th><th>{UI.commands.description}</th><th>{UI.commands.debugOnly}</th></tr></thead>
-			<tbody>
+		<table role="table">
+			<thead role="rowgroup"><tr role="row"><th role="columnheader">{subjectHeader}</th>{showInvocation && <th role="columnheader">{invocationHeader}</th>}<th role="columnheader">{UI.commands.description}</th></tr></thead>
+			<tbody role="rowgroup">
 				{rows.map((record) => (
-					<tr
+					<tr role="row"
 						data-row
 						data-audience={record.audience}
 						data-search={`${record.kind === 'registered' ? `${record.id} ` : ''}${record.title} ${record.description} ${invocation(record)}`.toLowerCase()}
 					>
-						<td data-label={subjectHeader}><div class="ots-reference-key"><a href={withBase(commandRoute(record))}>{record.title}</a>{record.kind === 'registered' && <small><code>{record.id}</code></small>}</div></td>
-						<td data-label={invocationHeader}><code>{invocation(record)}</code></td>
-						<td data-label={UI.commands.description}>{record.description || UI.commands.noDescription}</td>
-						<td data-label={UI.commands.debugOnly}>{record.availability.builds.includes('release') ? '' : 'Yes'}</td>
+						<td role="cell" class="ots-cell-name"><div class="ots-reference-key"><a href={withBase(commandRoute(record))}>{record.title}</a>{record.kind === 'registered' && <small><code>{record.id}</code></small>}</div></td>
+						{showInvocation && <td role="cell">{invocation(record) && <code>{invocation(record)}</code>}</td>}
+						<td role="cell" class="ots-cell-text">{record.description || UI.commands.noDescription}{'\u2002'}{!showInvocation && invocation(record) && <span class="ots-row-parameters">{UI.commands.fixedKey}: <code>{invocation(record)}</code></span>}{!record.availability.builds.includes('release') && <span class="ots-row-parameters">{UI.commands.debugOnly}</span>}</td>
 					</tr>
 				))}
 			</tbody>

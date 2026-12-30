@@ -106,16 +106,9 @@ inline int Cell_To_INI_Value(Cell cell)
 }
 
 
-/*
- * These are types used by EventClass/TargetClass.
- */
+// Cell and Coord without constructors, for unions.
 struct xCell
 {
-	/*
-	 * These are the column and row of the cell on the map. They mirror the like named
-	 * members of Cell, which cannot serve here itself because a member of a union may not
-	 * have a constructor.
-	 */
 	short X;
 	short Y;
 
@@ -130,11 +123,6 @@ struct xCell
 
 struct xCoord
 {
-	/*
-	 * These are the horizontal and vertical position on the map, expressed in leptons. They
-	 * mirror the like named members of Coord, but there is no Z here -- a position sent
-	 * through an event keeps no height, and comes back out of one at ground level.
-	 */
 	LEPTON X;
 	LEPTON Y;
 

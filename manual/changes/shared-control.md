@@ -1,5 +1,5 @@
 ---
-title: Let an ally command your units
+title: Allow players to let an ally command their units
 category: feature
 release: 0.2.0
 targets:
@@ -20,6 +20,8 @@ credit:
 - dkeeton
 ---
 
-With `SharedControl=yes` in the `[Settings]` section of `spawn.ini`, a player in a network game can select an ally's object and press `GrantControl` to let that ally select and order their units. Pressing it again takes the grant back, and it ends when the alliance breaks or either player is defeated or leaves. Production, selling, repairing and power stay with the owner.
+With `SharedControl=yes` in `[Settings]` of [`spawn.ini`](/formats/spawn-ini/#game-options), players in a multiplayer match can give an ally control of their units. They select a unit or building of the ally and press the hotkey [Grant Control](/commands/grantcontrol/). The ally can then select the player's units and buildings and give them orders. Production, selling, repairs and power are still controlled only by the owner.
+
+Pressing the hotkey again takes [control](/systems/chat/#shared-control) back. It also ends when the alliance ends, or when one of the two is defeated or leaves.
 
 dkeeton wrote shared control for ts-patches.

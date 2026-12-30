@@ -1,4 +1,4 @@
 ---
 key: ROF
-summary: A weapon's frames between shots, or the multiplier a country or a difficulty setting applies to that delay.
+summary: Frames between two shots of a weapon, or a multiplier for this time for a country or a difficulty level.
 ---

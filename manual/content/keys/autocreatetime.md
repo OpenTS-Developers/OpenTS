@@ -1,6 +1,6 @@
 ---
 key: AutocreateTime
-summary: Parsed number that the engine never uses.
+summary: Does nothing. How often the AI creates teams depends on TeamDelays.
 see_also: ["system:ai-team-production", TeamDelays]
 no_effect: true
 when_omitted:
@@ -8,4 +8,4 @@ when_omitted:
   value: "5"
 ---
 
-[`TeamDelays`](/keys/teamdelays/) sets how often a house raises teams, as a frame count chosen by difficulty.
+[`TeamDelays`](/keys/teamdelays/) sets the time between two checks of the AI triggers.

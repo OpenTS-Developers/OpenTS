@@ -1,5 +1,5 @@
 ---
-title: Load structures owned by the local player in multiplayer
+title: Fix missing buildings on maps that give them to a player's country
 category: fix
 release: 0.2.0
 targets:
@@ -11,6 +11,8 @@ credit:
 - Iran
 ---
 
-In skirmish and network games, a structure that a map's `[Structures]` section gives to the local player's house is now placed. Such a structure used to be skipped on its owner's machine and placed on every other machine, so the machines held different structures whenever a map gave one to a country a person was playing. Structures given to a spawn house now also reach the player who takes that house.
+In skirmish and multiplayer, the game now places the buildings that `[Structures]` of the map gives to the country of the player at this computer. Before, they were missing on that player's computer, but not on the others, so the computers had different buildings.
 
-Iran is credited for the CnCNet spawner patch that lifts the same check.
+Buildings of a [starting position](/formats/scenario-objects/#spawn-houses), such as `Spawn1`, now also appear for the player who starts there.
+
+Iran wrote the CnCNet spawner patch that does the same.

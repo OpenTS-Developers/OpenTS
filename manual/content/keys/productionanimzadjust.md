@@ -1,10 +1,11 @@
 ---
 key: ProductionAnimZAdjust
-summary: The depth bias applied to the production animation.
+summary: Draws the production animation of a building in front of it with a negative value, or behind it with a positive one.
+section: building-animations#production-animations
 see_also: ["ProductionAnim", "ProductionAnimYSort"]
 when_omitted:
   kind: value
   value: "0"
 ---
 
-`ProductionAnimZAdjust=` decides whether the production animation is drawn over the structure or behind it. [Placement and draw order](/systems/building-animations/#placement-and-draw-order) covers which direction each sign moves it and why the value must stay between -128 and 127.
+Values outside of `-128` to `127` wrap around: `-200` works like `56` and draws the animation behind the building.

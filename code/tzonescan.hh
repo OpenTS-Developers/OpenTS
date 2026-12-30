@@ -10,12 +10,10 @@
 #pragma once
 
 
-// Which targets outside its own movement zone a unit considers when it looks for one without a
-// range limit, as in hunt and team attack missions.
 enum TargetZoneScanType {
-	TZST_SAME,		// Only targets in its own zone.
-	TZST_INRANGE,	// Also targets its weapon reaches from a cell of its own zone.
-	TZST_ANY,		// Targets in any zone.
+	TZST_SAME,		// Only targets in the zone of the unit.
+	TZST_INRANGE,	// Others too, if the unit can get within weapon range.
+	TZST_ANY,		// Targets in all zones.
 
 	TZST_COUNT
 };

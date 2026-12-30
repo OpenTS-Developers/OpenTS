@@ -39,7 +39,7 @@ class UIDisplayServiceClass
 struct UIDisplayState
 {
 	std::vector<UIDisplayMode> Modes;
-	int Selected = -1;
+	int Selected = -1; // Index in Modes. -1 if the current size is not in the list.
 	bool StretchMovies = false;
 	bool SystemCursor = false;
 };
@@ -53,7 +53,7 @@ class UIDisplayPresenterClass : public UIPresenterClass
 		virtual void Refresh(void) override;
 
 		UIDisplayState State;
-		std::optional<UIDisplayMode> Picked;
+		std::optional<UIDisplayMode> Picked; // Empty if the player keeps the current mode.
 
 	private:
 		UIDisplayServiceClass & Service;
@@ -65,7 +65,7 @@ class UIConfirmModePresenterClass : public UIPresenterClass
 {
 	public:
 		enum {
-			DEFAULT_TIMEOUT = 10000
+			DEFAULT_TIMEOUT = 10000 // In milliseconds.
 		};
 
 		UIConfirmModePresenterClass(UIClockClass & clock, int timeout = DEFAULT_TIMEOUT);

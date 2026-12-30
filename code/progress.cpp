@@ -49,11 +49,6 @@ static struct {
 };
 
 
-/// <summary>
-/// Constructs the progress screen object.
-/// The screen starts out idle and with no artwork attached. Initialize and
-/// Set_Graphic_Data supply both before anything can be displayed.
-/// </summary>
 ProgressScreenClass::ProgressScreenClass(void)
 {
 	MainProgress = 0;
@@ -70,23 +65,16 @@ ProgressScreenClass::ProgressScreenClass(void)
 }
 
 
-/// <summary>
-/// Destroys the progress screen object.
-/// </summary>
 ProgressScreenClass::~ProgressScreenClass(void)
 {
 }
 
 
 /// <summary>
-/// Prepares the progress screen for a new job.
-/// This routine records how much work the job amounts to, clears the progress of every
-/// player being tracked, and then either brings up the progress dialog or clears the
-/// hidden surface for the full screen presentation.
+/// Shows the loading screen, or a small window with usedialog. Close the window with End_Dialog.
 /// </summary>
-/// <param name="progress">The total amount of work this job represents.</param>
-/// <param name="count">The number of players whose progress must be tracked.</param>
-/// <param name="usedialog">Should the dialog be used instead of the full screen?</param>
+/// <param name="progress">The value that means 100%.</param>
+/// <param name="count">The number of players. Each has a bar.</param>
 void ProgressScreenClass::Initialize(double progress, int count, bool usedialog)
 {
 	MainProgress = progress;
@@ -110,11 +98,6 @@ void ProgressScreenClass::Initialize(double progress, int count, bool usedialog)
 }
 
 
-/// <summary>
-/// Marks the progress screen as finished.
-/// This routine is used when the job is over. Further progress requests are ignored
-/// until Initialize starts another one.
-/// </summary>
 void ProgressScreenClass::End(void)
 {
 	IsActive = false;
@@ -123,16 +106,9 @@ void ProgressScreenClass::End(void)
 
 
 /// <summary>
-/// Sets up the artwork for the progress screen.
-/// This routine loads the title page to sit behind the bars, fetches the progress bar
-/// shape from the mix files, and prints the caption and the player names onto the hidden
-/// surface so that the screen is ready before the first progress update arrives.
+/// Call Initialize first.
 /// </summary>
-/// <param name="progbar">Name of the progress bar shape, or NULL to keep the current one.</param>
-/// <param name="background">Name of the title page to load, or NULL to keep the current
-/// one.</param>
-/// <param name="string">The caption to print above the bars, or NULL for none.</param>
-/// <param name="pt">The center of the bars, or Point2D(-1,-1) to center them on the screen.</param>
+/// <param name="pt">The center of the first bar. (-1,-1) is the center of the screen.</param>
 void ProgressScreenClass::Set_Graphic_Data(const char * progbar, const char * background, const char * string, Point2D pt)
 {
 	Rect rect;
@@ -184,6 +160,7 @@ void ProgressScreenClass::Set_Graphic_Data(const char * progbar, const char * ba
 			pt = Point2D(HiddenSurface->Get_Width() / 2, (HiddenSurface->Get_Height() / 2) - ycenter - 20);
 		} else {
 			rect = Shape->Get_Rect(0);
+			// Below the bars of 8 players.
 			pt = Point2D((Pos.X - rect.Width / 2) - 1, Pos.Y - (rect.Height / 2)) + Point2D(-80, 89);
 		}
 		Fancy_Text_Print(String, *HiddenSurface, HiddenSurface->Get_Rect(), pt, scheme, TBLACK, TextPrintType(TPF_FULLSHADOW|TPF_6PT_GRAD));
@@ -192,12 +169,6 @@ void ProgressScreenClass::Set_Graphic_Data(const char * progbar, const char * ba
 }
 
 
-/// <summary>
-/// Fetches the overall progress of the job.
-/// This routine averages the progress of every player being tracked, which is what the
-/// network loading code watches to decide when everyone is ready.
-/// </summary>
-/// <returns>Returns with the progress as a fraction, where 1.0 means the job is done.</returns>
 double ProgressScreenClass::Get_Current_Progress(void) const
 {
 	double total = 0;
@@ -236,14 +207,6 @@ void ProgressScreenClass::Advance_Milestone(int index, Point2D pt)
 }
 
 
-/// <summary>
-/// Draws a progress bar for every player being tracked, and in a single-player game shows
-/// the next loading message as the work passes each milestone.
-/// </summary>
-/// <param name="xpt">The screen position to draw at, or Point2D(-1,-1) to use the
-/// position established by Set_Graphic_Data.</param>
-/// <remarks>Nothing is drawn before Initialize, or while the progress notice is
-/// shown.</remarks>
 void ProgressScreenClass::Display_Progress(Point2D xpt)
 {
 	if (Box.Is_Shown()) {
@@ -262,6 +225,7 @@ void ProgressScreenClass::Display_Progress(Point2D xpt)
 			}
 			if (Shape != NULL) {
 				if (pt == Point2D(-1,-1)) {
+					// With one player, only the messages are shown, not the bar.
 					if (PlayerCount == 1) {
 						while (Printed < Reached) {
 							Printed++;
@@ -301,25 +265,12 @@ void ProgressScreenClass::Display_Progress(Point2D xpt)
 }
 
 
-/// <summary>
-/// Fetches the width of the progress bar artwork.
-/// </summary>
-/// <returns>Returns with the width of the progress bar shape, in pixels.</returns>
-/// <remarks>The progress bar shape must have been attached by Set_Graphic_Data first.</remarks>
 int ProgressScreenClass::Get_Bar_Width(void) const
 {
 	return(Shape->Get_Rect(0).Width);
 }
 
 
-/// <summary>
-/// Sets a player's progress to a percentage of the job.
-/// This routine is used when the loader knows how far along it is rather than how much
-/// it has just accomplished. The display is only refreshed when the progress changed.
-/// </summary>
-/// <param name="index">The player slot whose progress should be set.</param>
-/// <param name="value">The percentage of the whole job that has been completed.</param>
-/// <param name="pt">The screen position to draw at, or Point2D(-1,-1) for the default.</param>
 void ProgressScreenClass::Set_Progress_Percent(int index, double value, Point2D pt)
 {
 	double prog1 = PlayerProgress[index];
@@ -336,14 +287,6 @@ void ProgressScreenClass::Set_Progress_Percent(int index, double value, Point2D 
 }
 
 
-/// <summary>
-/// Advances a player's progress by a percentage of the job.
-/// This routine is used by the loading code as each stage of its work completes. The
-/// display is only refreshed when the progress actually moved.
-/// </summary>
-/// <param name="index">The player slot whose progress should be advanced.</param>
-/// <param name="value">The percentage of the whole job that has just been completed.</param>
-/// <param name="pt">The screen position to draw at, or Point2D(-1,-1) for the default.</param>
 void ProgressScreenClass::Add_Progress_Percent(int index, double value, Point2D pt)
 {
 	double prog1 = PlayerProgress[index];
@@ -360,10 +303,6 @@ void ProgressScreenClass::Add_Progress_Percent(int index, double value, Point2D 
 }
 
 
-/// <summary>
-/// Shows the progress notice in place of the full-screen progress display. Initialize()
-/// calls it when the caller asks for the notice.
-/// </summary>
 void ProgressScreenClass::Begin_Dialog(void)
 {
 	if (Box.Show("Working - Please Wait", true)) {
@@ -372,9 +311,6 @@ void ProgressScreenClass::Begin_Dialog(void)
 }
 
 
-/// <summary>
-/// Takes the progress notice down. It is harmless to call when none was shown.
-/// </summary>
 void ProgressScreenClass::End_Dialog(void)
 {
 	Box.Hide();

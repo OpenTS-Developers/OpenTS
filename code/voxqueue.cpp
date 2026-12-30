@@ -29,7 +29,6 @@ int VoxQueueClass::Rank(VoxControlType control)
 }
 
 
-// True when a plays before b: by class, then priority, then age.
 bool VoxQueueClass::Before(EntryClass const & a, EntryClass const & b) const
 {
 	int ra = Rank(a.Control);
@@ -63,6 +62,9 @@ void VoxQueueClass::Clear(void)
 }
 
 
+/// <summary>
+/// If it returns true, stop the message that is playing.
+/// </summary>
 bool VoxQueueClass::Submit(VoxType voice, int priority, VoxControlType control, VoxType playing)
 {
 	if (voice == VOX_NONE) {
@@ -88,8 +90,8 @@ bool VoxQueueClass::Submit(VoxType voice, int priority, VoxControlType control, 
 		}
 	}
 
+	// The queue is full, so remove the least important message.
 	if (Pending >= MAX_PENDING) {
-		// The oldest of the lowest-priority lines makes room, critical ones last.
 		EntryClass const * victim = std::min_element(Entries, Entries + Pending, [](EntryClass const & a, EntryClass const & b) {
 			return(std::make_tuple(-Rank(a.Control), a.Priority, a.Order) < std::make_tuple(-Rank(b.Control), b.Priority, b.Order));
 		});

@@ -39,43 +39,17 @@ class ColorScheme
 		static int Find_Or_Make(char const * name, HSVClass &hsv, const PaletteClass & base, const PaletteClass & screenpalette, int intensity_levels);
 
 	public:
-		/*
-		 * This is the number given to the scheme as it joins the global scheme list. The
-		 * user interface code passes it about in place of a pointer to the scheme itself.
-		 */
-		int ID;
+		int ID;	// Index in ColorSchemes plus 1.
 
-		/*
-		 * This is the palette holding the scheme's sixteen entry remap ramp, shaded from
-		 * the base palette at the time the converter was built.
-		 */
 		PaletteClass Palette;
 
-		/*
-		 * This is the name that the scheme is looked up by, usually the house color it
-		 * stands for. Two schemes are told apart by this alone, ignoring case.
-		 */
 		char * Name;
 
-		/*
-		 * This is the color that the scheme's remap ramp is shaded from. It is kept so
-		 * that the converter can be rebuilt whenever the ambient lighting changes.
-		 */
 		HSVClass HSV;
 
-		/*
-		 * This points to the converter that draws the scheme's ramp at whichever lighting
-		 * level is asked for. It is thrown away and built afresh whenever the map's
-		 * lighting or tinting changes.
-		 */
 		LightConvertClass * Converter;
 
-		/*
-		 * This is the number of lighting levels that the converter was built with. It is
-		 * part of the scheme's identity, so the same name built for a different number of
-		 * levels is a different scheme.
-		 */
-		int IntensityLevels;
+		int IntensityLevels;	// Two schemes can have the same name but different levels.
 
 		/****************************************************************************
 		**	This entry defines a complete color scheme, with the player's remap table,

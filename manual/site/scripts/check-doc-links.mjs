@@ -18,6 +18,7 @@ const roots = rootOption >= 0 ? ['.'] : [
 	'manual/AUTHORING.md',
 	'manual/AGENTS.md',
 	'manual/STYLE.md',
+	'manual/PAGE-TYPES.md',
 	'manual/MAINTAINING.md',
 	'manual/content',
 	'manual/changes',

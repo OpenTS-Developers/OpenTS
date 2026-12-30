@@ -24,8 +24,7 @@
 
 namespace
 {
-
-// The old screen's text box in game pixels, less one font cell of width.
+// In dp. The heights and the size of the frame are the same as in restate.rcss.
 const int PAGE_WIDTH = 400;
 const int PAGE_LINES = 14;
 const int LINE_HEIGHT = 20;
@@ -35,7 +34,7 @@ const float FRAME_WIDTH = 640.0f;
 const float FRAME_HEIGHT = 400.0f;
 
 
-// The old font's space was an en space wide, and RmlUi has no word spacing.
+// Replaces spaces with en spaces (U+2002), which are wider. RmlUi has no setting for this.
 std::string Widen_Spaces(std::string const & text)
 {
 	std::string wide;
@@ -51,13 +50,13 @@ std::string Widen_Spaces(std::string const & text)
 }
 
 
+// False for the second and later bytes of a UTF-8 character.
 bool Is_Lead_Byte(char c)
 {
 	return(((unsigned char)c & 0xC0) != 0x80);
 }
 
 
-// The old wrap kept a word on its line when only its last letter crossed the limit.
 std::string Without_Last_Character(std::string const & text)
 {
 	std::size_t end = text.size();
@@ -68,6 +67,7 @@ std::string Without_Last_Character(std::string const & text)
 }
 
 
+// The number of bytes that fit. This is at least one character, or Wrap_Paragraph would never end.
 std::size_t Fitting_Prefix(std::string const & word, std::function<int(std::string const &)> const & width, int line_width)
 {
 	std::size_t cut = 0;
@@ -109,6 +109,7 @@ void Wrap_Paragraph(std::string const & paragraph, std::function<int(std::string
 		}
 
 		std::string const candidate = line.empty() ? word : line + spaces + word;
+		// The last character may go past line_width, because the box is a bit wider.
 		if (width(Without_Last_Character(candidate)) < line_width) {
 			line = candidate;
 			continue;
@@ -144,7 +145,6 @@ UIRestatePresenterClass::UIRestatePresenterClass(UIRestateServiceClass & service
 }
 
 
-// A line break drops the spaces after it; only an overlong word splits.
 void UIRestatePresenterClass::Lay_Out(std::function<int(std::string const &)> const & width, int line_width, int page_lines)
 {
 	std::string const text = Game_Text_Lines(Text);
@@ -216,7 +216,6 @@ void UIRestatePresenterClass::Execute(UIIntent const & intent)
 }
 
 
-// A late pass takes one step, so a stalled screen slows the fade instead of skipping it.
 void UIRestatePresenterClass::Refresh(void)
 {
 	if (!Typing) {
@@ -233,6 +232,8 @@ void UIRestatePresenterClass::Refresh(void)
 		return;
 	}
 
+	// Start from the current time. If the game was busy, the animation continues without skipping
+	// steps.
 	Due = now + STEP_DELAY;
 	Step();
 }
@@ -245,6 +246,10 @@ std::vector<std::string> const & UIRestatePresenterClass::Lines(void) const
 }
 
 
+/// <summary>
+/// 0, 1 and 2 are the styles blob, fade and ink in restate.rcss. -1 means that the line is still
+/// hidden.
+/// </summary>
 int UIRestatePresenterClass::Frame_Of(int line) const
 {
 	if (line < 0 || line >= (int)Lines().size()) {
@@ -280,7 +285,6 @@ void UIRestatePresenterClass::Start_Page(int page)
 }
 
 
-// Each line takes three steps and bleeps as it settles; the last bleeps a step later.
 void UIRestatePresenterClass::Step(void)
 {
 	int const step = Steps++;
@@ -291,6 +295,7 @@ void UIRestatePresenterClass::Step(void)
 		return;
 	}
 
+	// Finish_Page plays the sound for the last line.
 	if (step % 3 == 2 && step / 3 < count - 1) {
 		Service.Bleep();
 	}
@@ -312,7 +317,6 @@ void UIRestatePresenterClass::Finish_Page(void)
 
 namespace
 {
-
 class UIRestateViewClass : public UIRmlViewClass
 {
 	public:
@@ -347,11 +351,11 @@ class UIRestateViewClass : public UIRmlViewClass
 				&& model.Bind("video", &Data.Video));
 		}
 
-		// Space, Enter and Escape advance, but Space and Enter press a visible focused button.
 		virtual void ProcessEvent(Rml::Event & event) override
 		{
 			if (event.GetId() == Rml::EventId::Keydown) {
 				int const key = event.GetParameter<int>("key_identifier", 0);
+				// These keys turn the page, but Space and Enter press a visible button with the focus.
 				bool const moves = (key == Rml::Input::KI_SPACE || key == Rml::Input::KI_RETURN || key == Rml::Input::KI_NUMPADENTER || key == Rml::Input::KI_ESCAPE);
 				Rml::Element * target = event.GetTargetElement();
 				bool const presses = (key != Rml::Input::KI_ESCAPE && target != nullptr && target->GetTagName() == "button" && target->IsVisible());
@@ -384,7 +388,6 @@ class UIRestateViewClass : public UIRmlViewClass
 			}, (int)((float)PAGE_WIDTH * Ratio()), PAGE_LINES);
 		}
 
-		// The old screen centered its picture on whole game pixels.
 		void Place_Frame(void)
 		{
 			Rml::Element * frame = (Document() != nullptr) ? Document()->GetElementById("frame") : nullptr;
@@ -427,6 +430,7 @@ class UIRestateViewClass : public UIRmlViewClass
 				}
 				page->AppendChild(std::move(line));
 			}
+			// Frame_Of never returns -2, so Show_Frames sets the style of every line.
 			Shown.assign(lines.size(), -2);
 
 			int const top = (Data.Pages.size() == 1) ? (BOX_HEIGHT - LINE_HEIGHT * (int)lines.size()) / 2 : 0;

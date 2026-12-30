@@ -1,5 +1,5 @@
 ---
-title: Keep the music going after a track started outside the playlist ends
+title: Fix the music ending after a track from outside the playlist
 category: fix
 release: 0.2.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero]
 ---
 
-During a game, a track that the game started outside the playlist is now followed by the next allowed track when it ends. The music used to stop for the rest of the mission. A track whose file cannot be played is now followed by the next allowed track instead of being retried every frame.
+When a track from outside the [playlist](/systems/music/#playlist) ended during a game, there was no more music for the rest of the mission. Now the next track from the playlist follows. This also happens if the file of a track can't be played.

@@ -1,5 +1,5 @@
 ---
-title: Save and load a quick save from the keyboard
+title: Add hotkeys to save and load without a menu
 category: feature
 release: 0.2.0
 targets:
@@ -15,6 +15,6 @@ targets:
 credit: [ZivDero]
 ---
 
-Two commands save and load a campaign or skirmish game without the options menu. Quick Save writes `QUICKSAVE.SAV` in a campaign or `QUICKSAVE_SKIRMISH.SAV` in a skirmish and reports the result in the message list. Quick Load restores that file for the current kind of game, or reports that there is none when it is missing or was written by another version.
+[Quick Save](/commands/quicksave/) saves a mission or skirmish immediately, and [Quick Load](/commands/quickload/) loads this save. There is one file for missions, `QUICKSAVE.SAV`, and one for skirmishes, `QUICKSAVE_SKIRMISH.SAV`. A message says whether saving has worked, or that there is no quick save that can be loaded, for example because it is from another version.
 
-Neither command has a default key. Neither works in a network game, while a recording plays back, while input is locked, or once the game is being won or lost.
+Neither hotkey has a default key. They don't work in multiplayer, while a recording is playing, while the player has no control, or when the game is already won or lost.

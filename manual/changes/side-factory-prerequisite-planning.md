@@ -1,5 +1,5 @@
 ---
-title: Let a base plan satisfy a side factory prerequisite
+title: Fix the AI never planning buildings that need GDIFACTORY or NODFACTORY
 category: fix
 release: 0.2.0
 targets:
@@ -15,4 +15,4 @@ targets:
 credit: [ZivDero]
 ---
 
-A computer house's generated base plan used to leave out every structure with a `GDIFACTORY` or `NODFACTORY` prerequisite, because the plan treated both as never met. The plan now counts either prerequisite as met once it includes any structure from the matching `PrerequisiteGDIFactory` or `PrerequisiteNodFactory` list under `[General]` in `rules.ini`. Production already accepted a structure from those lists that the house owns.
+When the AI made its own [base plan](/systems/ai-base-building/#base-plan), it left out every building with `GDIFACTORY` or `NODFACTORY` in its [`Prerequisite`](/keys/prerequisite/). Now it can plan them after any building from the matching list, [`PrerequisiteGDIFactory`](/keys/prerequisitegdifactory/) or [`PrerequisiteNodFactory`](/keys/prerequisitenodfactory/).

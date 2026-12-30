@@ -1,4 +1,4 @@
 ---
 key: AlphaImage
-summary: A shape file that brightens or darkens the map around the object.
+summary: SHP file that brightens or darkens everything around a building, a unit or an animation.
 ---

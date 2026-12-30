@@ -2,18 +2,20 @@
 command_id: launch:exception-test
 ---
 
-| Fault | What the game does |
-| --- | --- |
-| `av-read` | Reads from an invalid address during startup. |
-| `av-write` | Writes to an invalid address during startup. |
-| `stack` | Calls itself until the stack overflows. |
-| `purecall` | Calls a pure virtual function. |
-| `terminate` | Calls `std::terminate`. |
-| `invalidparam` | Passes an invalid parameter to a C runtime function. |
-| `fatal` | Stops with the engine's own fatal error, `Requested test failure 1.` |
-| `worker` | Writes to an invalid address on a second thread. |
-| `sectionfault` | Writes to an invalid address, then faults again while the report's frame chain is written, so that the rest of the report can be checked. |
-| `wndproc` | Writes to an invalid address inside the window procedure, once the window is open. |
-| `timer` | Writes to an invalid address on a timer thread, 200 milliseconds after the window opens. |
+To see what a [crash report](/using/crash-reports/) looks like, use `-EXCEPTIONTEST=av-write`. The other values are for programmers who want to test certain types of crashes:
 
-Any other value raises nothing. [Crash reports](/using/crash-reports/) describes what a crash leaves.
+| Value | Crash |
+| --- | --- |
+| `av-read` | Reads from an invalid address |
+| `av-write` | Writes to an invalid address |
+| `stack` | Stack overflow |
+| `purecall` | Call of a pure virtual function |
+| `terminate` | Call of `std::terminate` |
+| `invalidparam` | Invalid parameter for a function of the C library |
+| `fatal` | Error that the game reports itself, with the text `Requested test failure 1.` |
+| `worker` | Writes to an invalid address in a second thread |
+| `sectionfault` | Like `av-write`, with a second crash while the report is written |
+| `wndproc` | Writes to an invalid address while the window handles a message |
+| `timer` | Writes to an invalid address in the thread of a timer |
+
+Most of them crash the game right at the start, before its window opens. `wndproc` crashes as soon as there is a window, and `timer` 200 milliseconds later. With any other value, the game starts normally.

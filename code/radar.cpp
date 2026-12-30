@@ -26,42 +26,6 @@
  *                                                                                             *
  *                  Last Update : September 16, 1996 [JLB]                                     *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Get_Multi_Color -- Get the multi color offset number                                      *
- *   RadarClass::AI -- Processes radar input (non-tactical).                                   *
- *   RadarClass::Cell_On_Radar -- Determines if a cell is currently visible on radar.          *
- *   RadarClass::Click_Cell_Calc -- Determines what cell the pixel coordinate is over.         *
- *   RadarClass::Click_In_Radar -- Check to see if a click is in radar map                     *
- *   RadarClass::Click_In_Radar -- Converts a radar click into cell X and Y coordinate.        *
- *   RadarClass::Draw_It -- Displays the radar map of the terrain.                             *
- *   RadarClass::Draw_Names -- draws players' names on the radar map                           *
- *   RadarClass::Get_Jammed -- Fetch the current radar jammed state for the player.            *
- *   RadarClass::Init_Clear -- Sets the radar map to a known state                             *
- *   RadarClass::Is_Radar_Active -- Determines if the radar map is currently being displayed.  *
- *   RadarClass::Is_Radar_Existing -- Queries to see if radar map is available.                *
- *   RadarClass::Is_Zoomable -- Determines if the map can be zoomed.                           *
- *   RadarClass::Map_Cell -- Updates radar map when a cell becomes mapped.                     *
- *   RadarClass::One_Time -- Handles one time processing for the radar map.                    *
- *   RadarClass::Player_Names -- toggles the Player-Names mode of the radar map                *
- *   RadarClass::Plot_Radar_Pixel -- Updates the radar map with a terrain pixel.               *
- *   RadarClass::RTacticalClass::Action -- I/O function for the radar map.                     *
- *   RadarClass::RadarClass -- Default constructor for RadarClass object.                      *
- *   RadarClass::Radar_Activate -- Controls radar activation.                                  *
- *   RadarClass::Radar_Anim -- Renders current frame of radar animation                        *
- *   RadarClass::Radar_Cursor -- Adjust the position of the radar map cursor.                  *
- *   RadarClass::Radar_Pixel -- Mark a cell to be rerendered on the radar map.                 *
- *   RadarClass::Radar_Position -- Returns with the current position of the radar map.         *
- *   RadarClass::Refresh_Cells -- Intercepts refresh request and updates radar if needed       *
- *   RadarClass::Render_Infantry -- Displays objects on the radar map.                         *
- *   RadarClass::Render_Overlay -- Renders an icon for given overlay                           *
- *   RadarClass::Render_Terrain -- Render the terrain over the given cell                      *
- *   RadarClass::Set_Map_Dimensions -- Sets the tactical map dimensions.                       *
- *   RadarClass::Set_Radar_Position -- Sets the radar position to center around specified cell.*
- *   RadarClass::Set_Tactical_Position -- Called when setting the tactical display position.   *
- *   RadarClass::Set_Tactical_Position -- Called when setting the tactical display position.   *
- *   RadarClass::Set_Tactical_Position -- Sets the map's tactical position and adjusts radar to*
- *   RadarClass::Zoom_Mode(void) -- Handles toggling zoom on the map                           *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -167,9 +131,6 @@ RadarClass::RadarClass(void) :
 }
 
 
-/// <summary>
-/// Destroys the radar map, releasing its surfaces and dropping its object tracking.
-/// </summary>
 RadarClass::~RadarClass(void)
 {
 	Clear_Radar();
@@ -255,11 +216,6 @@ void RadarClass::Init_Clear(void)
 }
 
 
-/// <summary>
-/// Handles the radar initialization required for the player's house.
-/// This routine fetches the radar frame artwork, which is drawn from whichever mix files the
-/// player's side has mounted.
-/// </summary>
 void RadarClass::Init_For_House(void)
 {
 	DebugString("RadarClass::Init_For_House()\n");
@@ -592,14 +548,7 @@ int RadarClass::RTacticalClass::Action(unsigned flags, KeyNumType & key)
 
 				if (cell.X != 0 || cell.Y != 0) {
 
-					/*
-					 * The tactical map is isometric, so the click is kept on the playable
-					 * area by clamping the diagonal coordinates rather than X and Y directly:
-					 * (cell.X - cell.Y) is the horizontal screen axis (side_edge) and
-					 * (cell.X + cell.Y) is the vertical axis (top_edge/bottom_edge). Each
-					 * limit is the play area pulled in by half the tactical view, so the view
-					 * stays on the map.
-					 */
+					// Don't center the view too close to the edge of the map.
 					int side_edge = Map.PlayRect.Width - (TacticalRect.Width / ISO_TILE_PIXEL_W + 2) / 2 - 1;
 					int half_view_height = TacticalRect.Height / (2 * ISO_TILE_PIXEL_H);
 					int top_edge = half_view_height + Map.PlayRect.Width + 1;
@@ -709,11 +658,6 @@ bool RadarClass::Cell_On_Radar(Cell const & cell)
 }
 
 
-/// <summary>
-/// Handles the sidebar moving to the other side of the screen.
-/// This routine drags the radar's click region along with the sidebar and forces the radar to
-/// redraw itself in its new home.
-/// </summary>
 void RadarClass::Reposition_Sidebar(void)
 {
 	BASECLASS::Reposition_Sidebar();
@@ -724,11 +668,8 @@ void RadarClass::Reposition_Sidebar(void)
 
 
 /// <summary>
-/// Sets the local map dimensions and refits the radar to them.
-/// The radar shows the local map rather than the whole playfield, so this routine works out
-/// where the visible portion lands in radar cell space and how large a rectangle it needs.
+/// Call Compute_Radar_Image after this. Until then, RadarRect isn't in pixels.
 /// </summary>
-/// <param name="size">The new local map rectangle.</param>
 void RadarClass::Set_Local_Dimensions(Rect const & size)
 {
 	BASECLASS::Set_Local_Dimensions(size);
@@ -776,12 +717,6 @@ void RadarClass::Set_Local_Dimensions(Rect const & size)
 }
 
 
-/// <summary>
-/// Builds the radar image for the current map.
-/// This routine discards any radar surfaces already in hand and creates fresh ones sized to
-/// fit the map into the radar pane, centering the picture when the map is too small to fill
-/// it. The building footprints are recomputed to suit the new zoom.
-/// </summary>
 void RadarClass::Compute_Radar_Image(void)
 {
 	if (!RadarRect.Is_Valid()) {
@@ -832,43 +767,26 @@ void RadarClass::Compute_Radar_Image(void)
 
 
 /// <summary>
-/// Builds the scaled down radar picture from the map's cell colors.
-/// On its first pass this routine allocates the radar background surface and settles on a
-/// zoom factor that fits the whole map into the radar pane. It then resamples the requested
-/// region of the background color array onto that surface, averaging together the cells that
-/// have to share a radar pixel.
+/// Draws the ground and returns the changed part of BackgroundSurface in pixels. The parameters use
+/// the coordinates of Cell_Radar_Rect.
 /// </summary>
-/// <param name="cell_rect">The extent of the radar background color array.</param>
-/// <param name="update_rect">The region to resample. When filling in, an invalid rectangle is
-/// widened to cover the entire map.</param>
-/// <param name="fill_in">Should the background colors be gathered from the map first?</param>
-/// <returns>Returns with the region of the radar surface that was rewritten.</returns>
 Rect RadarClass::Compute_Background(Rect const & cell_rect, Rect & update_rect, bool fill_in)
 {
 	if (fill_in && !update_rect.Is_Valid()) {
 
-		/*
-		 * If we need to fill in the colors and the update rect is invalid, fill in the entire map.
-		 */
 		update_rect = cell_rect;
 	}
 
 	if (BackgroundColors == NULL) {
 
-		/*
-		 * Allocate and initialize the background color array.
-		 */
 		BackgroundColors = new RGBClass[cell_rect.Height * cell_rect.Width];
-		memset(BackgroundColors, 0, cell_rect.Height * cell_rect.Width * sizeof(RGBClass));	/// Redundant; the array elements are already cleared by their constructor.
+		memset(BackgroundColors, 0, cell_rect.Height * cell_rect.Width * sizeof(RGBClass));
 		RadarCellWidth = cell_rect.Width;
 		RadarCellHeight = cell_rect.Height;
 	}
 
 	if (fill_in) {
 
-		/*
-		 * Fill in the background colors for the specified update rectangle.
-		 */
 		Fill_In_Background(cell_rect, update_rect);
 	}
 
@@ -879,23 +797,15 @@ Rect RadarClass::Compute_Background(Rect const & cell_rect, Rect & update_rect, 
 
 	if (BackgroundSurface == NULL) {
 
-		/*
-		 * If the drawing surface does not exist, calculate zoom and surface size.
-		 */
+		// The map has to fit into 140x108 pixels.
 		zoom_scale = 140 / (float)rect1_width;
 		float scaled_height = cell_rect.Height * zoom_scale;
 		if (scaled_height < 108) {
 
-			/*
-			 * Height fits within limit.
-			 */
 			surface_width = 140;
 			surface_height = scaled_height;
 		} else {
 
-			/*
-			 * Otherwise scale to fit height and adjust width.
-			 */
 			zoom_scale = 108 / (float)cell_rect.Height;
 			float scaled_width = rect1_width * zoom_scale;
 			surface_width = scaled_width;
@@ -903,32 +813,21 @@ Rect RadarClass::Compute_Background(Rect const & cell_rect, Rect & update_rect, 
 		}
 		ZoomFactor = zoom_scale;
 
-		/*
-		 * Create the radar drawing surface with calculated dimensions.
-		 */
 		BackgroundSurface = new BSurface(surface_width, surface_height, 2);
 		BackgroundSurface->Fill(TBLACK);
 	} else {
 
-		/*
-		 * If surface already exists, use its current dimensions.
-		 */
 		surface_width = BackgroundSurface->Get_Width();
 		surface_height = BackgroundSurface->Get_Height();
 	}
 
-	/*
-	 * Compute scaling ratios from cell space to surface space.
-	 */
+	// Each pixel is the average of the colors that it covers.
 	float pixels_per_cell_x = (float)cell_rect.Width / (float)surface_width;
 	float pixels_per_cell_y = (float)cell_rect.Height / (float)surface_height;
 	float inv_area = 1.0 / (pixels_per_cell_x * pixels_per_cell_y);
 
 	unsigned short *data = (unsigned short *)BackgroundSurface->Lock();
 
-	/*
-	 * Calculate the pixel rectangle on the surface corresponding to the update rectangle.
-	 */
 	int surf_left = (int)(update_rect.X * zoom_scale);
 	int surf_right = (int)((update_rect.X + update_rect.Width) * zoom_scale);
 	surf_right = std::min(surf_right + 1, surface_width);
@@ -945,9 +844,6 @@ Rect RadarClass::Compute_Background(Rect const & cell_rect, Rect & update_rect, 
 		unsigned short *row_data = data + surf_left + surface_width * surf_top;
 		for (int surfy = surf_top; surfy < surf_bottom; ++surfy) {
 
-			/*
-			 * Compute vertical source range for this surface row.
-			 */
 			int src_y_min = std::min(RadarCellHeight, (int)src_y);
 			float src_y_end = src_y + pixels_per_cell_y;
 			int src_y_max = std::min(RadarCellHeight, (int)src_y_end + 1);
@@ -958,9 +854,6 @@ Rect RadarClass::Compute_Background(Rect const & cell_rect, Rect & update_rect, 
 
 				for (int surfx = surf_left; surfx < surf_right; ++surfx) {
 
-					/*
-					 * Accumulate RGB values for the surface pixel.
-					 */
 					float accum_r = 0.0f;
 					float accum_g = 0.0f;
 					float accum_b = 0.0f;
@@ -971,9 +864,6 @@ Rect RadarClass::Compute_Background(Rect const & cell_rect, Rect & update_rect, 
 
 					for (int srcy = src_y_min; srcy < src_y_max; ++srcy) {
 
-						/*
-						 * Compute vertical weighting for partial pixels.
-						 */
 						float y_weight;
 						if (src_y_max - src_y_min <= 1) {
 							y_weight = pixels_per_cell_y;
@@ -989,9 +879,6 @@ Rect RadarClass::Compute_Background(Rect const & cell_rect, Rect & update_rect, 
 
 						for (int srcx = src_x_min; srcx < src_x_max; ++srcx, ++idx) {
 
-							/*
-							 * Compute horizontal weighting for partial pixels.
-							 */
 							float x_weight;
 							if (src_x_max - src_x_min <= 1) {
 								x_weight = pixels_per_cell_x;
@@ -1005,9 +892,6 @@ Rect RadarClass::Compute_Background(Rect const & cell_rect, Rect & update_rect, 
 
 							float weight = x_weight * y_weight * inv_area;
 
-							/*
-							 * Add weighted contribution of the source cell color.
-							 */
 							if (idx < RadarCellHeight * RadarCellWidth) {
 								RGBClass &color = BackgroundColors[idx];
 								accum_r += (float)color.Get_Red() * weight;
@@ -1017,9 +901,6 @@ Rect RadarClass::Compute_Background(Rect const & cell_rect, Rect & update_rect, 
 						}
 					}
 
-					/*
-					 * Clamp final color values to 0-255 and write to surface.
-					 */
 					*pixel_data++ = DSurface::Build_Hicolor_Pixel(std::min(255, (int)(accum_r + 0.5)), std::min(255, (int)(accum_g + 0.5)), std::min(255, (int)(accum_b + 0.5)));
 					src_x = src_x_end;
 				}
@@ -1033,30 +914,17 @@ Rect RadarClass::Compute_Background(Rect const & cell_rect, Rect & update_rect, 
 
 	BackgroundSurface->Unlock();
 
-	/*
-	 * Initialize pixel redraw flags if not already done.
-	 */
+	// One bit per pixel.
 	int pixel_count = (surface_width * surface_height) / 8 + 1;
 	if (PixelFlags == NULL) {
 		PixelFlags = new unsigned char[pixel_count];
 		memset(PixelFlags, 0, pixel_count);
 	}
 
-	/*
-	 * Return the rectangle of the surface that was updated.
-	 */
 	return(Rect(surf_left, surf_top, surf_right - surf_left, surf_bottom - surf_top));
 }
 
 
-/// <summary>
-/// Fills in the radar background colors for a region of the map.
-/// This routine asks every visible cell for its low and high terrain colors and stores them
-/// into the radar background color array. That array is the source data the radar image is
-/// scaled down from.
-/// </summary>
-/// <param name="cell_rect">The extent of the radar background color array.</param>
-/// <param name="update_rect">The region of that array to fill in.</param>
 void RadarClass::Fill_In_Background(Rect const & cell_rect, Rect const & update_rect)
 {
 	RGBClass low(0, 0, 0);
@@ -1096,13 +964,9 @@ void RadarClass::Fill_In_Background(Rect const & cell_rect, Rect const & update_
 
 
 /// <summary>
-/// Converts a map cell into its place in radar cell space.
-/// The radar flattens the isometric map into a rectangular grid of background colors, two
-/// entries wide for every cell. This routine is what maps a cell onto that grid, narrowing
-/// the half cells that hang off the left and right edges.
+/// The position of the cell in BackgroundColors, not in pixels. Cells at the left and right edges
+/// are only half visible.
 /// </summary>
-/// <returns>Returns with the rectangle the cell occupies in the background color
-/// array.</returns>
 Rect RadarClass::Cell_Radar_Rect(Cell const & cell)
 {
 	int cellx = cell.X;
@@ -1120,11 +984,6 @@ Rect RadarClass::Cell_Radar_Rect(Cell const & cell)
 }
 
 
-/// <summary>
-/// Converts a map cell into its position on the radar.
-/// </summary>
-/// <returns>Returns with the single pixel rectangle that the cell occupies on the
-/// radar.</returns>
 Rect RadarClass::Cell_To_Radar_Pixel(Cell const & cell)
 {
 	int cellx = cell.X;
@@ -1136,10 +995,6 @@ Rect RadarClass::Cell_To_Radar_Pixel(Cell const & cell)
 }
 
 
-/// <summary>
-/// Converts a radar pixel position back into a map cell.
-/// </summary>
-/// <returns>Returns with the map cell that the radar pixel stands for.</returns>
 Cell RadarClass::Radar_Pixel_To_Cell(Point2D const& point)
 {
 	float x = (point.X / ZoomFactor) - RadarX;
@@ -1153,11 +1008,6 @@ Cell RadarClass::Radar_Pixel_To_Cell(Point2D const& point)
 }
 
 
-/// <summary>
-/// Flags a cell's radar background color to be recomputed.
-/// The cell is only queued here -- Plot_Radar_Background does the recoloring when the radar
-/// next redraws. Use this routine whenever the terrain of a cell changes appearance.
-/// </summary>
 void RadarClass::Radar_Background(Cell const & cell)
 {
 	for (int i = BackgroundStack.Count() - 1; i >= 0; i--) {
@@ -1170,11 +1020,6 @@ void RadarClass::Radar_Background(Cell const & cell)
 }
 
 
-/// <summary>
-/// Flushes the pending radar background updates.
-/// This routine recolors the radar background for every cell that Radar_Background queued up
-/// and remembers the region of the radar image that will need blitting as a result.
-/// </summary>
 void RadarClass::Plot_Radar_Background(void)
 {
 	Rect r(0, 0, 0, 0);
@@ -1216,13 +1061,6 @@ void RadarClass::Plot_Radar_Background(void)
 }
 
 
-/// <summary>
-/// Adds an object to the radar tracking.
-/// This routine registers the object at a radar pixel so that it will be drawn as a blip on
-/// the next radar render. A unit that lands outside the radar surface is pulled back to the
-/// nearest edge pixel; a building in that position is simply not tracked.
-/// </summary>
-/// <param name="point">The radar pixel to track the object at.</param>
 void RadarClass::Radar_Track(TechnoClass * techno, Point2D point)
 {
 	Rect surfacerect = RadarSurface->Get_Rect();
@@ -1245,8 +1083,6 @@ void RadarClass::Radar_Track(TechnoClass * techno, Point2D point)
 		techno->RadarPos = point;
 	}
 
-	// The radar draws only the head of a pixel's list, so the local player's own objects go
-	// there and win the blip.
 	if (RadarTracking.Track(point, techno, techno->House == PlayerPtr)) {
 		Radar_Pixel(point);
 		IsToRedraw = true;
@@ -1254,13 +1090,6 @@ void RadarClass::Radar_Track(TechnoClass * techno, Point2D point)
 }
 
 
-/// <summary>
-/// Removes an object from the radar tracking.
-/// This routine is called when a tracked object moves off a radar pixel or leaves the game.
-/// The vacated pixel is flagged for redraw so that whatever lies beneath it shows through
-/// again.
-/// </summary>
-/// <param name="point">The radar pixel the object was being tracked at.</param>
 void RadarClass::Radar_Untrack(TechnoClass * techno, Point2D point)
 {
 	if (RadarTracking.Untrack(point, techno)) {
@@ -1270,11 +1099,6 @@ void RadarClass::Radar_Untrack(TechnoClass * techno, Point2D point)
 }
 
 
-/// <summary>
-/// Converts a map coordinate into a position on the radar.
-/// </summary>
-/// <param name="clip">Should the result be pulled back inside the radar rectangle?</param>
-/// <returns>Returns with the radar pixel that the coordinate falls on.</returns>
 Point2D RadarClass::Coord_To_Radar_Pixel(Coord const & coord, bool clip)
 {
 	Point2D pt = coord;
@@ -1350,21 +1174,12 @@ TechnoClass * RadarTrackingClass::Last(Point2D const & pixel) const
 }
 
 
-/// <summary>
-/// Empties the radar's object tracking.
-/// </summary>
 void RadarClass::Init_Radar(void)
 {
 	RadarTracking.Clear();
 }
 
 
-/// <summary>
-/// Resets the radar map back to a blank slate.
-/// This routine throws the object tracking away and rebuilds the radar image from the
-/// current local map bounds. Every object is marked as untracked so that it registers itself
-/// again on its next logic pass.
-/// </summary>
 void RadarClass::Reset_Radar(void)
 {
 	Init_Radar();
@@ -1377,9 +1192,6 @@ void RadarClass::Reset_Radar(void)
 }
 
 
-/// <summary>
-/// Frees everything the radar map has allocated.
-/// </summary>
 void RadarClass::Clear_Radar(void)
 {
 	if (RadarSurface != NULL) {
@@ -1402,12 +1214,6 @@ void RadarClass::Clear_Radar(void)
 }
 
 
-/// <summary>
-/// Handles the radar repairs needed after a save game is loaded.
-/// The radar's surfaces and object tracking are never saved, so this routine releases
-/// the ones the previous scenario left behind and builds fresh ones from the loaded map.
-/// Every object is marked as untracked so that it registers itself again as the game resumes.
-/// </summary>
 void RadarClass::Post_Load_Radar_Fixup(void)
 {
 	Clear_Radar();
@@ -1421,8 +1227,7 @@ void RadarClass::Post_Load_Radar_Fixup(void)
 		Technos[i]->IsRadarTracked = false;
 	}
 
-	// An older save can hold the retired player-names mode; it reopens as the radar map, or
-	// closed when the house has no radar.
+	// This mode was removed, but old saves can still contain it.
 	if (SuspendedRadarMode == RMODE_PLAYER_NAMES) {
 		SuspendedRadarMode = Is_Radar_Existing() ? RMODE_TACTICAL : RMODE_UNAVAILABLE;
 	}
@@ -1510,13 +1315,6 @@ void RadarClass::Plot_Radar_Pixel(Point2D const & point)
 }
 
 
-/// <summary>
-/// Draws every tracked object onto the radar surface.
-/// This routine plots one blip per tracked object in the bright color of the owning house.
-/// Disguised infantry are drawn in the local player's colors so that the disguise holds up on
-/// the radar as well. Where several objects claim the same radar pixel, only the first one
-/// found is drawn.
-/// </summary>
 void RadarClass::Render_Tracked_Objects(void)
 {
 	memset(PixelFlags, 0, RadarSurface->Get_Width() * RadarSurface->Get_Height() / 8 + 1);
@@ -1586,13 +1384,6 @@ void RadarClass::Radar_Pixel(Point2D const & point)
 }
 
 
-/// <summary>
-/// Computes the radar footprint of every building size.
-/// This routine works out the diamond of radar pixels that a building of each size covers, so
-/// that the radar can stamp a building down without recomputing the shape every time.
-/// </summary>
-/// <remarks>The footprints are measured in radar pixels, so this routine must be run again
-/// whenever the radar zoom changes.</remarks>
 void RadarClass::Compute_Foundations(void)
 {
 	int i;
@@ -1653,11 +1444,6 @@ void RadarClass::Compute_Foundations(void)
 }
 
 
-/// <summary>
-/// Fetches the radar footprint for a building type.
-/// </summary>
-/// <returns>Returns with the list of radar pixels a building of that type's size
-/// covers.</returns>
 FOUNDATION_LIST const& RadarClass::Get_Foundation(BuildingTypeClass * btype)
 {
 	return(Foundation[btype->Size]);
@@ -1709,22 +1495,11 @@ void RadarClass::Radar_Cell(Cell const & cell)
 }
 
 
-/// <summary>
-/// Determines what lies underneath a point on the radar map.
-/// This routine is used to turn a click on the radar into something actionable -- the tracked
-/// object sitting on that radar pixel if there is one, otherwise the map cell that the pixel
-/// stands for.
-/// </summary>
-/// <param name="point">The point on the radar, in screen coordinates.</param>
-/// <param name="cell">Set to the map cell that the point refers to.</param>
-/// <param name="object">Set to the tracked object under the point, or NULL if the point is
-/// bare terrain.</param>
 void RadarClass::Resolve_Radar_Point(Point2D const & point, Cell & cell, ObjectClass *& object)
 {
 	Point2D pt = point - RadarRect.TopLeft;
 
-	// A click takes the object at the tail of the pixel's list, which is the last one to have
-	// been tracked there that did not go to the head.
+	// The player's units come first in the list, so this prefers the ones of others.
 	object = RadarTracking.Last(pt);
 
 	if (object != NULL) {
@@ -1735,76 +1510,25 @@ void RadarClass::Resolve_Radar_Point(Point2D const & point, Cell & cell, ObjectC
 }
 
 
-/// <summary>
-/// Lists the members the radar map holds.
-/// Only the pending update lists and the state of the radar display itself travel. The radar
-/// surfaces, the object tracking and the picture geometry are all rebuilt from the
-/// loaded map by Post_Load_Radar_Fixup.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void RadarClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
 
-	// RadX -- the radar pane's place on the screen, which One_Time measures from the sidebar of
-	// the display the game is running on now.
-	// RadY
-	// RadWidth
-	// RadHeight
-	// RadOffX
-	// RadOffY
-	// RadIWidth
-	// RadIHeight
-	// RadPWidth
-	// RadPHeight
-	// LastDrawRect -- the region still owed to the visible page by the last render.
-	// RadarSurface -- the radar pictures, thrown away and built again by Post_Load_Radar_Fixup.
-	// BackgroundSurface
 	stream.Serialize(BackgroundStack);
 
-	// BackgroundColors -- part of the same radar picture, rebuilt by Post_Load_Radar_Fixup.
-	// RadarButton -- the radar input gadget is reattached by Init_IO.
-	// RadarCellWidth -- measured again while the radar background is resampled.
-	// RadarCellHeight
-	// CellRedrawRect
-	// RadarTracking -- rebuilt by Post_Load_Radar_Fixup, which also marks every object
-	// untracked so that it registers itself again.
 	stream.Serialize(PixelStack);
 
-	// PixelFlags -- all derived from the radar picture that Compute_Radar_Image builds after the
-	// load.
-	// Foundation
-	// ZoomFactor
 	stream.Serialize(RadarScale);
 
-	// RadarX -- the radar picture's origin and extent, recomputed by Set_Local_Dimensions and
-	// Compute_Radar_Image.
-	// RadarY
-	// RadarRect
 	stream.Serialize(RadarState);
 	stream.Serialize(RadarMode);
 	stream.Serialize(SuspendedRadarMode);
 	stream.Serialize(DoesRadarExist);
 
-	// IsToRedraw -- redraw flags; Complete_Radar_Refresh asks for a complete one after the load.
-	// FullRedraw
-	// RadarViewRect -- the tactical view outline, recomputed from the tactical position every
-	// render.
-	// OldRadarViewRect
 	stream.Serialize(RadarAnimFrame);
-	// RadarAnimTimer -- it paces the activation animation off the system clock, so a saved value
-	// would carry the time of the save into the loaded game.
-	// RadarAnim -- artwork fetched by Init_For_House.
 }
 
 
-/// <summary>
-/// Sets the radar display into its activating or deactivating state.
-/// This routine starts the radar opening or closing and plays the matching sound effect. The
-/// display does not change over instantly -- the radar state machine carries it the rest of
-/// the way.
-/// </summary>
-/// <param name="on">Should the radar display be brought up?</param>
 void RadarClass::Set_Radar_State(bool on)
 {
 	if (on == true) {
@@ -1861,6 +1585,7 @@ bool RadarClass::Is_Radar_Active(void)
  * HISTORY:                                                                                    *
  *   12/11/1994 JLB : Created.                                                                 *
  *=============================================================================================*/
+// The values above are wrong: control is a RadarModeType.
 void RadarClass::Radar_Activate(int control)
 {
 	if (RadarMode == control) {
@@ -1903,10 +1628,6 @@ void RadarClass::Radar_Activate(int control)
 }
 
 
-/// <summary>
-/// Determines if the radar pane is showing the tactical map.
-/// </summary>
-/// <returns>bool; Is the radar map itself currently displayed?</returns>
 bool RadarClass::Is_Radar_Tactical(void)
 {
 	return(RadarMode == RMODE_TACTICAL && RadarState == RSTATE_ACTIVE);
@@ -1934,12 +1655,6 @@ bool RadarClass::Is_Radar_Existing(void)
 }
 
 
-/// <summary>
-/// Sets whether the player has radar coverage at all.
-/// This routine is used when a radar facility is gained or lost. Losing coverage shuts the
-/// radar display down; regaining it brings the display back up.
-/// </summary>
-/// <param name="on">Does the player have a working radar facility?</param>
 void RadarClass::Toggle_Radar(bool on)
 {
 	if (DoesRadarExist != on) {
@@ -1958,21 +1673,12 @@ void RadarClass::Toggle_Radar(bool on)
 
 
 
-/// <summary>
-/// Determines if the radar pane is showing a movie.
-/// </summary>
-/// <returns>bool; Is a movie currently playing in the radar pane?</returns>
 bool RadarClass::Is_Playing_Movie(void)
 {
 	return(RadarMode == RMODE_MOVIE && RadarState == RSTATE_ACTIVE);
 }
 
 
-/// <summary>
-/// Flags the radar map to be redrawn.
-/// </summary>
-/// <param name="complete">Should the entire radar face be redrawn rather than just the
-/// pending updates?</param>
 void RadarClass::Redraw_Radar(bool complete)
 {
 	IsToRedraw = true;
@@ -1980,18 +1686,13 @@ void RadarClass::Redraw_Radar(bool complete)
 }
 
 
-/// <summary>
-/// Draws the radar map into the sidebar.
-/// This routine tracks the tactical view rectangle across the radar face, flushes any pending
-/// background and pixel updates, lets the radar events draw themselves, and then blits the
-/// dirty portion of the radar surface onto the sidebar.
-/// </summary>
 void RadarClass::Render_Radar(void)
 {
 	int i;
 	Rect prev_rect = LastDrawRect;
 	bool is_tactical = Is_Radar_Tactical();
 
+	// Find the visible part of the map.
 	Cell center = Map[TacticalMap->Pixel_To_Cell(Point2D(TacticalRect.X + TacticalRect.Width / 2, TacticalRect.Y + TacticalRect.Height / 2))].Fetch_CellID();
 
 	RadarViewRect = Cell_To_Radar_Pixel(center);
@@ -2040,6 +1741,7 @@ void RadarClass::Render_Radar(void)
 
 		Plot_Radar_Background();
 
+		// If the view has moved, restore the pixels below the old rectangle.
 		bool moved = false;
 		if (OldRadarViewRect != RadarViewRect) {
 			Point2D pt;
@@ -2068,6 +1770,7 @@ void RadarClass::Render_Radar(void)
 			moved = true;
 		}
 
+		// Draw the ground that changed.
 		if (CellRedrawRect.Is_Valid()) {
 			RadarSurface->Blit_From(CellRedrawRect, *BackgroundSurface, CellRedrawRect);
 			LastDrawRect = Union(CellRedrawRect, LastDrawRect + RadarRect.TopLeft);
@@ -2090,6 +1793,7 @@ void RadarClass::Render_Radar(void)
 
 		RadarEventClass::Draw_Events();
 
+		// Copy the changes to the sidebar.
 		if (is_tactical) {
 			if (FullRedraw) {
 				LastDrawRect = RadarRect;
@@ -2124,16 +1828,10 @@ void RadarClass::Render_Radar(void)
 }
 
 
-/// <summary>
-/// Handles the movie playing in the radar pane.
-/// This routine ducks the game volume for the duration, advances the current in-game VQA by
-/// one frame, and moves on to the next queued movie. Once the queue drains, the volume is
-/// restored and the radar is handed back to whatever mode the movie interrupted.
-/// </summary>
-/// <remarks>Call this routine once per frame for as long as the radar is in movie
-/// mode.</remarks>
 void RadarClass::Play_Movie(void)
 {
+	// True if the other sounds have to be turned down for the next movie. Movie_Advance_Frame also
+	// sets this at the end of a movie.
 	static bool needs_volume_adjustment = true;
 
 	VQHandle * handle = NULL;
@@ -2193,10 +1891,6 @@ void RadarClass::Play_Movie(void)
 }
 
 
-/// <summary>
-/// Copies the movie's latest frame into the radar pane.
-/// Nothing is drawn until the movie has decoded its first frame.
-/// </summary>
 void RadarClass::Show_Movie_Frame(VQHandle const * handle)
 {
 	if (handle == NULL || !handle->IsInitialized || !handle->HasFrame || handle->DrawSurface == NULL) {
@@ -2211,11 +1905,6 @@ void RadarClass::Show_Movie_Frame(VQHandle const * handle)
 }
 
 
-/// <summary>
-/// Redraws the whole radar map from the background image.
-/// Use this routine when the radar contents can no longer be patched up piecemeal and
-/// must be rebuilt in their entirety.
-/// </summary>
 void RadarClass::Complete_Radar_Refresh(void)
 {
 	if (MainWindow == NULL) {

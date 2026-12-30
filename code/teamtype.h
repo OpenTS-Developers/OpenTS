@@ -26,8 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 2, 1996 [JLB]                                           *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -112,58 +110,22 @@ class TeamTypeClass : public AbstractTypeClass
 		bool Can_Recruit(FootClass * foot, HouseClass * house) const;
 		void Flash(int);
 
-		/*
-		 * This is this team type's index within the master TeamTypes list, assigned when the
-		 * type is created. It is how a team type is named in a save game or a network packet.
-		 */
 		int HeapID;
 
-		/*
-		 * This is the player group number that members of this team are stamped with, and the
-		 * group this team recruits from. If -1, the group of the team's task force is used
-		 * instead; if -2, any group will do.
-		 */
-		int Group;
+		int Group;	// -1 = group of the TaskForce, -2 = recruit from any group.
 
-		/*
-		 * This specifies the experience the crews of this team are created with -- zero for a
-		 * dumb crew, one for ordinary, two for veteran and three for elite.
-		 */
-		int VeteranLevel;
+		int VeteranLevel;	// 0 = green, 1 = regular, 2 = veteran, 3 = elite.
 
-		/*
-		 * If the player may order infantry aboard the transports of this team, then this flag
-		 * will be true. Otherwise the enter cursor is refused over any member of the team.
-		 */
-		bool IsLoadable;
+		bool IsLoadable;	// The player can load passengers into the transports.
 
-		/*
-		 * If the members of this team should arrive with their cargo holds full, then this
-		 * flag will be true. Only a member with a storage capacity is affected.
-		 */
-		bool IsFull;
+		bool IsFull;	// Reinforcements arrive with full Tiberium storage.
 
-		/*
-		 * If this team should regroup when one of its members is fired upon, then this flag
-		 * will be true. The team gathers up and re-forms before pressing on with its mission.
-		 */
-		bool IsAnnoyance;
+		bool IsAnnoyance;	// The team regroups if it's attacked on the way.
 
-		/*
-		 * If this team should arrange itself around the members that Is_Considered_Slow
-		 * answers true for, then this flag will be true. Such a team weights its center
-		 * toward those members and keeps a tighter formation around them.
-		 */
-		bool IsGuardSlower;
+		bool IsGuardSlower;	// The others stay close to the slow members.
 
-		/*
-		 * If this team may recruit any suitable object regardless of the group it belongs to,
-		 * then this flag will be true. Otherwise only its own group is considered.
-		 */
-		bool IsRecruiter;
+		bool IsRecruiter;	// Recruit from any group.
 
-		// Teams check IsAutocreateRecruitable when true, or IsTeamRecruitable when false;
-		// AI-trigger selection sets this shared flag to true before creating teams.
 		bool IsAutocreate;
 
 		/*
@@ -171,7 +133,7 @@ class TeamTypeClass : public AbstractTypeClass
 		**	a team of this type regardless of whether there actually is a team
 		**	of this type active.
 		*/
-		bool IsPrebuilt;
+		bool IsPrebuilt;	// Unused.
 
 		/*
 		**	If this team should allow recruitment of new members, then this flag
@@ -180,20 +142,11 @@ class TeamTypeClass : public AbstractTypeClass
 		*/
 		bool IsReinforcable;
 
-		/*
-		 * If this team should raise the alarm when one of its members is hurt, then this flag
-		 * will be true. The owning house reacts as though its base were under attack.
-		 */
-		bool IsWhiner;
+		bool IsWhiner;	// An attack on a member counts as an attack on the base.
 
-		/*
-		 * If a member of this team should keep firing at a target of opportunity rather than
-		 * break off and follow the team to its mission target, then this flag will be true.
-		 */
-		bool IsAggressive;
+		bool IsAggressive;	// Members with a target finish the fight before they move on.
 
-		/// Unused
-		bool IsLooseRecruit;
+		bool IsLooseRecruit;	// Unused.
 
 		/*
 		**	If Suicide, the team won't stop until it achieves its mission or it's
@@ -201,23 +154,11 @@ class TeamTypeClass : public AbstractTypeClass
 		*/
 		bool IsSuicide;
 
-		/*
-		 * If a team of this type should arrive by drop pod, then this flag will be true. Only
-		 * a team whose task force is entirely infantry can actually make the trip.
-		 */
-		bool IsDroppod;
+		bool IsDroppod;	// Only works if all members are infantry.
 
-		/*
-		 * If this team type was manufactured to deliver the player's dropship loadout rather
-		 * than read from the scenario, then this flag will be true.
-		 */
-		bool IsDropship;
+		bool IsDropship;	// Created by Do_Reinforcements for a dropship loadout.
 
-		/*
-		 * If the team's Tag should be attached only to those members that can carry
-		 * passengers, then this flag will be true. Otherwise every member gets the tag.
-		 */
-		bool OnTransOnly;
+		bool OnTransOnly;	// Only transports get the tag.
 
 		/*
 		**	Priority given the team for recruiting purposes; higher priority means
@@ -228,20 +169,19 @@ class TeamTypeClass : public AbstractTypeClass
 		/*
 		**	Max # of this type of team allowed at one time
 		*/
-		int MaxAllowed;
+		int MaxAllowed;	// Below 0 = no limit.
 
 		/*
 		**	Fear level of this team
 		*/
-		int Fear;
+		int Fear;	// Unused.
 
 		/*
 		**	House the team belongs to
 		*/
 		HouseClass * House;
 
-		/// Unused
-		int TechLevel;
+		int TechLevel;	// Unused.
 
 		/*
 		**	Trigger to assign to each object as it joins this team.
@@ -260,55 +200,21 @@ class TeamTypeClass : public AbstractTypeClass
 		*/
 		int Number;
 
-		/*
-		 * Pointer to the script that drives teams of this type -- the list of missions they
-		 * work their way through once created.
-		 */
 		ScriptTypeClass * Script;
 
-		/*
-		 * Pointer to the task force that specifies which object types a team of this type is
-		 * built from and how many of each it wants.
-		 */
 		TaskForceClass * TaskForce;
 
-		/*
-		 * This records whether this team type came from the scenario's INI or from the global
-		 * rules, so that each one is written back out to the file it was read from.
-		 */
 		INIScopeType Scope;
 
-		/*
-		 * If the members of this team should steer around danger rather than through it, then
-		 * this flag will be true. It overrides each member's own ThreatAvoidanceCoefficient.
-		 */
 		bool AvoidThreats;
 
-		/*
-		 * If the members of this team should shrug off the ion storm, then this flag will be
-		 * true. It spares them both the storm's lightning strikes and its warhead damage.
-		 */
 		bool IsIonImmune;
 
-		/*
-		 * If the transports of this team should return to the cell they arrived at once their
-		 * cargo is unloaded, then this flag will be true. The cell is kept in ArchiveTarget.
-		 */
 		bool TransportsReturnOnUnload;
 
-		// Joining objects copy this value into IsAutocreateRecruitable; leaving does not reset it.
-		bool AreTeamMembersRecruitable;
+		bool AreTeamMembersRecruitable;	// Members keep this setting after they leave the team.
 
-		/*
-		 * If this team exists to defend its owner's base, then this flag will be true. Such
-		 * teams count against the house's defensive team cap, and their members stay
-		 * available to answer a call for help from elsewhere in the base.
-		 */
 		bool IsBaseDefense;
 
-		/*
-		 * If this team should only ever target the objects of its owner's designated
-		 * enemy house, then this flag will be true. Otherwise anything hostile is fair game.
-		 */
 		bool OnlyTargetHouseEnemy;
 };

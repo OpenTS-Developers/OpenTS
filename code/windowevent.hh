@@ -30,7 +30,7 @@ enum WindowEventType
 };
 
 
-// The order matches the interface's button slots.
+// The interface uses these as indexes, so keep the order.
 enum WindowMouseButton
 {
 	WINDOW_BUTTON_LEFT,
@@ -51,30 +51,27 @@ enum WindowKeyModifier
 };
 
 
-// Mouse positions are in window client pixels, before the frame is scaled to the window.
 struct WindowEvent
 {
 	WindowEventType Type = WINDOW_EVENT_NONE;
 
+	// In pixels of the window, not of the game.
 	int X = 0;
 	int Y = 0;
 	WindowMouseButton Button = WINDOW_BUTTON_LEFT;
 
-	// Two or more on the press that completes a double click.
-	int Clicks = 1;
+	int Clicks = 1;	// 2 for the second click of a double-click.
 
-	// Wheel notches; positive is away from the player, or to the right when Horizontal.
+	// In notches. Greater than 0 is up, or to the right if Horizontal is true.
 	float Wheel = 0.0f;
 	bool Horizontal = false;
 
-	// The Windows virtual-key code, which is the engine's identity for a key.
-	int VirtualKey = 0;
+	int VirtualKey = 0;	// A VK_ code of Windows.
 
-	// The modifiers held and the locks on as of this event, on key and mouse events alike.
-	int Modifiers = 0;
+	int Modifiers = 0;	// WindowKeyModifier flags.
 	bool Repeat = false;
 
-	// Set for keys Windows reports as system keys: those pressed with Alt but not AltGr, and F10.
+	// True for keys that are pressed together with Alt (but not AltGr), and for F10.
 	bool System = false;
 
 	char32_t Text = 0;

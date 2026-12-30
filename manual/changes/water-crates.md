@@ -1,10 +1,10 @@
 ---
-title: Place crates on water
+title: Allow crates to appear on water
 category: feature
 release: 0.3.0
 breaking: true
 migration:
-- Add `yes` as the third field of each `[Powerups]` entry whose result a crate collected on water should still give outside a campaign, as in `Armor=33,ARMOR,yes,0.5`.
+- Add `yes` as the third field of each type in `[Powerups]` of `rules.ini` that crates on water should still give in skirmish and multiplayer, as in `Armor=33,ARMOR,yes,2`.
 targets:
 - type: key
   id: WaterCrateImg
@@ -22,6 +22,6 @@ credit:
 - ZivDero
 ---
 
-`[CrateRules]` can now set `WaterCrateImg` to an OverlayType for random crates that land on water, and `WaterCrate` to the result such a crate gives in a campaign. A `[Powerups]` entry can take a Red Alert 2 water field of `yes` or `no` before its number.
+With [`WaterCrateImg`](/keys/watercrateimg/) in `[CrateRules]`, random crates can appear on water. In missions, [`WaterCrate`](/keys/watercrate/) sets what a crate with this overlay gives. Each type in [`[Powerups]`](/formats/powerups/) can now have a third field, `yes` or `no`, for whether it can appear on water, as in Red Alert 2.
 
-Outside a campaign, a crate collected on water now gives money in place of any result whose `[Powerups]` entry does not set the water field to `yes`. The shipped rules set no water field, so a crate a map places on water pays money in skirmish and network games.
+In skirmish and multiplayer, a crate that is picked up on water now gives money unless its type has `yes` in this field. The original rules don't have the field, so a crate that a map places on water only gives money there.

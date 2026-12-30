@@ -16,11 +16,6 @@
 #include "counter.h"
 
 
-/// <summary>
-/// Adds one to the counter specified.
-/// </summary>
-/// <returns>Returns with the counter's new value, or zero if there was no room for
-/// the counter.</returns>
 int CounterClass::Increment(int index)
 {
 	if (Reserve(index)) {
@@ -30,11 +25,6 @@ int CounterClass::Increment(int index)
 }
 
 
-/// <summary>
-/// Subtracts one from the counter specified.
-/// </summary>
-/// <returns>Returns with the counter's new value, or zero if there was no room for
-/// the counter.</returns>
 int CounterClass::Decrement(int index)
 {
 	if (Reserve(index)) {
@@ -44,11 +34,6 @@ int CounterClass::Decrement(int index)
 }
 
 
-/// <summary>
-/// Fetches the current value of the counter specified.
-/// </summary>
-/// <returns>Returns with the counter's value. A counter never tallied before reads as
-/// zero.</returns>
 int CounterClass::Value(int index) const
 {
 	if (index >= 0 && index < VectorMax) {
@@ -58,11 +43,6 @@ int CounterClass::Value(int index) const
 }
 
 
-/// <summary>
-/// Resets every counter back to zero.
-/// This routine is used to start a fresh tally without giving up the room already
-/// reserved for the counters.
-/// </summary>
 void CounterClass::Clear(void)
 {
 	for (int i = 0; i < VectorMax; ++i) {
@@ -71,10 +51,6 @@ void CounterClass::Clear(void)
 }
 
 
-/// <summary>
-/// Fetches the sum of every counter tracked.
-/// </summary>
-/// <returns>Returns with the total of all the counter values.</returns>
 int CounterClass::Total(void) const
 {
 	int total = 0;
@@ -87,14 +63,6 @@ int CounterClass::Total(void) const
 }
 
 
-/// <summary>
-/// Ensures that the counter specified actually exists.
-/// This routine will grow the counter list on demand so that a caller may tally
-/// anything it pleases without having to size the object first. Counters brought
-/// into existence this way start out at zero.
-/// </summary>
-/// <param name="index">The counter that must be made available.</param>
-/// <returns>bool; Is the counter safe to use now?</returns>
 bool CounterClass::Reserve(int index)
 {
 	if (index < 0) {

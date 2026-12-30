@@ -7,8 +7,9 @@
  * See LICENSE.md for applicable additional terms and warranty disclaimers.
  ******************************************************************************/
 
-
 #include "launch/gamelaunch.h"
+
+#include "launch/launchfields.hh"
 
 #include <algorithm>
 #include <cctype>
@@ -27,8 +28,12 @@ using Launch::Is_Address;
 using Launch::Is_Tunnel_Number;
 
 
-/// <summary>Sets fault to a printf style description.</summary>
-/// <returns>false, so a caller can set a fault and refuse in one statement.</returns>
+std::uint32_t const Launch::RESULT_CRASH_PATH_FIELD = Launch::Field::Result::CRASH_PATH;
+
+
+/// <summary>
+/// Always returns false, so that you can write "return(Fault(...))".
+/// </summary>
 bool Launch::Fault(std::string & fault, char const * format, ...)
 {
 	char buffer[256];
@@ -43,7 +48,6 @@ bool Launch::Fault(std::string & fault, char const * format, ...)
 }
 
 
-/// <summary>Is this a dotted IPv4 address other than 0.0.0.0?</summary>
 bool Launch::Is_Address(std::string const & text)
 {
 	unsigned quad[4] = {};
@@ -63,7 +67,9 @@ bool Launch::Is_Address(std::string const & text)
 }
 
 
-/// <summary>Accepts a tunnel number as the client writes it: nonzero, within sixteen bits either side of zero.</summary>
+/// <summary>
+/// For the number of a player on a tunnel, which is used instead of a port.
+/// </summary>
 bool Launch::Is_Tunnel_Number(int value)
 {
 	return(value != 0 && value >= -65535 && value <= 65535);
@@ -81,7 +87,7 @@ constexpr unsigned EVERY = G::KIND_CAMPAIGN | MATCH;
 constexpr std::int64_t FLAG_LOW = 0;
 constexpr std::int64_t FLAG_HIGH = 1;
 
-// Sorted by key in ascending byte order, the order To_Message writes them in.
+// Keep this in the order of the names. Recordings need them sorted.
 G::OptionEntry const OPTIONS[] = {
 	{ "AIDifficulty", G::OptionType::NUMBER, MATCH, &O::AIDifficulty, 0, G::DIFFICULTY_COUNT - 1 },
 	{ "AlliesAllowed", G::OptionType::FLAG, MATCH, &O::AlliesAllowed, FLAG_LOW, FLAG_HIGH },
@@ -132,7 +138,6 @@ bool Fault(FaultOut & fault, char const * format, ...)
 }
 
 
-/// <summary>Sets the fault text, and its site when the caller asked for one; player is -1 for none.</summary>
 bool Fault_At(FaultOut & fault, int player, std::string const & field, char const * format, ...)
 {
 	char buffer[256];
@@ -197,7 +202,6 @@ G::OptionEntry const * Find_Option(std::string const & key)
 }
 
 
-/// <summary>Checks one option of a request against the table and stores its value in options.</summary>
 bool Take_Option(Launch::Message::Option const & option, unsigned kind, G::LimitsType const & limits, O & options, FaultOut & fault)
 {
 	G::OptionEntry const * entry = Find_Option(option.Key);
@@ -240,12 +244,12 @@ bool Take_Option(Launch::Message::Option const & option, unsigned kind, G::Limit
 }
 
 
-/// <summary>Checks the player at index against the rules of a request and converts it.</summary>
 bool Take_Player(Launch::Message::Game const & request, std::size_t index, unsigned kind, G::LimitsType const & limits, G::PlayerType & taken, FaultOut & fault)
 {
 	Launch::Message::Player const & player = request.Players[index];
 	int const number = int(index);
 
+	// Check the name and the kind of player.
 	if (player.Name.size() > G::NAME_LENGTH_MAX) {
 		return(Fault_At(fault, number, "name", "Player %d has a name longer than %d bytes.", number, G::NAME_LENGTH_MAX));
 	}
@@ -264,7 +268,7 @@ bool Take_Player(Launch::Message::Game const & request, std::size_t index, unsig
 		}
 	}
 
-	// A campaign's player takes the house the mission gives it, so these are not read.
+	// Check the country, the color and the start position. In the campaign, the mission sets them.
 	if (kind != G::KIND_CAMPAIGN) {
 		if (player.Country < -1 || player.Country >= limits.Countries) {
 			return(Fault_At(fault, number, "country", "Player %d asks for country %d; the rules have %d, numbered from 0.", number, player.Country, limits.Countries));
@@ -277,6 +281,7 @@ bool Take_Player(Launch::Message::Game const & request, std::size_t index, unsig
 		}
 	}
 
+	// Check the allies.
 	int previous = -1;
 	for (std::uint32_t ally : player.Allies) {
 		if (ally >= request.Players.size()) {
@@ -308,9 +313,6 @@ bool Take_Player(Launch::Message::Game const & request, std::size_t index, unsig
 }
 
 
-/// <summary>
-/// Returns every option the engine reads from a launch, in ascending byte order of the key.
-/// </summary>
 std::span<Launch::Game::OptionEntry const> Launch::Game::Option_Table(void)
 {
 	return(OPTIONS);
@@ -318,11 +320,8 @@ std::span<Launch::Game::OptionEntry const> Launch::Game::Option_Table(void)
 
 
 /// <summary>
-/// Stores the game a play request gives when it keeps every rule of launch.proto and every limit
-/// of this version; otherwise sets fault to the first fault and leaves this unchanged.
+/// If something is wrong, fault gets a message for the player, and the object doesn't change.
 /// </summary>
-/// <param name="limits">The country, color, campaign, and global flag counts the request is checked against.</param>
-/// <param name="fault">Where to leave the sentence describing the first fault found.</param>
 bool Launch::Game::From_Message(Launch::Message::Game const & request, LimitsType const & limits, std::string & fault, Launch::FaultSite * site)
 {
 	FaultOut out{ fault, site };
@@ -330,6 +329,7 @@ bool Launch::Game::From_Message(Launch::Message::Game const & request, LimitsTyp
 		*site = Launch::FaultSite();
 	}
 
+	// Check the kind of game and the number of players.
 	unsigned const kind = Kind_Bit(request.Kind);
 	if (kind == 0) {
 		return(Fault_At(out, -1, "kind", "The launch kind %d is not a campaign, a skirmish, or a multiplayer game.", int(request.Kind)));
@@ -353,6 +353,7 @@ bool Launch::Game::From_Message(Launch::Message::Game const & request, LimitsTyp
 		return(Fault_At(out, -1, "seed", "A multiplayer launch needs a seed."));
 	}
 
+	// Get the players.
 	Launch::Game game;
 	game.Kind = request.Kind;
 	game.Seed = request.Seed;
@@ -393,6 +394,7 @@ bool Launch::Game::From_Message(Launch::Message::Game const & request, LimitsTyp
 		}
 	}
 
+	// Get the options.
 	std::set<std::string> seen;
 	for (Launch::Message::Option const & option : request.Options) {
 		if (!seen.insert(option.Key).second) {
@@ -403,6 +405,7 @@ bool Launch::Game::From_Message(Launch::Message::Game const & request, LimitsTyp
 		}
 	}
 
+	// Get the global flags.
 	if (kind != KIND_CAMPAIGN && !request.GlobalFlags.empty()) {
 		return(Fault_At(out, -1, "global_flags", "The launch sets global flags; only a campaign game takes them."));
 	}
@@ -422,10 +425,6 @@ bool Launch::Game::From_Message(Launch::Message::Game const & request, LimitsTyp
 }
 
 
-/// <summary>
-/// Returns the game in its request form, with every option that applies to its kind, defaults
-/// included, in ascending key order. Two games with the same values encode to the same bytes.
-/// </summary>
 Launch::Message::Game Launch::Game::To_Message(void) const
 {
 	Launch::Message::Game launch;
@@ -470,16 +469,9 @@ Launch::Message::Game Launch::Game::To_Message(void) const
 
 
 /// <summary>
-/// Returns whether this version runs a request, before anything is applied. Refuses a request
-/// that did not decode, one given with a conflicting switch, a verb or a part of one this
-/// version cannot run, and a capture request with the wrong combination of paths. The rules of
-/// a play request's game are checked later, by Game::From_Message, and those of a load request
-/// by Machine::From_Load.
+/// fault is the result of Decode_Request. conflict is a switch that can't be used together with
+/// -LAUNCH=, or null.
 /// </summary>
-/// <param name="fault">What Decode_Request reported.</param>
-/// <param name="conflict">The command-line switch given with -LAUNCH=, or null for none.</param>
-/// <param name="refusal">Where to leave the sentence describing why the request is refused.</param>
-/// <returns>bool; Does this version run the request?</returns>
 bool Launch::Judge_Request(Launch::RequestFault fault, Launch::Message::Request const & request, char const * conflict, std::string & refusal)
 {
 	switch (fault) {
@@ -528,28 +520,19 @@ bool Launch::Judge_Request(Launch::RequestFault fault, Launch::Message::Request 
 }
 
 
-/// <summary>
-/// Returns the result entry for a scenario that has just started. This version writes no
-/// replay, so the entry says recording was off.
-/// </summary>
 Launch::Message::ScenarioResult Launch::Scenario_Result(std::string const & map_path)
 {
 	Launch::Message::ScenarioResult result;
 	result.MapPath = map_path;
+	// This version doesn't record replays.
 	result.NotRecorded = Launch::NotRecorded::NOT_RECORDED_DISABLED;
 	return(result);
 }
 
 
 /// <summary>
-/// Gives a scenario's result entry its outcome, whether it was completed, and its last frame.
-/// CONNECTION_LOST, WAIT_CANCELLED, and START_MISMATCH before every machine joined give
-/// GAME_OUTCOME_NOT_STARTED and no last frame. An observer gets GAME_OUTCOME_UNKNOWN in place
-/// of a win, a loss, or GAME_OUTCOME_ABORTED, and every other outcome as a player does.
+/// joined is false if the game ended before all players were connected.
 /// </summary>
-/// <param name="joined">Did every machine pass the scenario's start wait? Read only for
-/// CONNECTION_LOST, WAIT_CANCELLED, and START_MISMATCH.</param>
-/// <param name="frame">The frame counter when the scenario ended.</param>
 void Launch::Close_Scenario(Launch::Message::ScenarioResult & entry, Launch::ScenarioEnd end, bool joined, bool observer, std::uint32_t frame)
 {
 	using Launch::GameOutcome;
@@ -580,6 +563,7 @@ void Launch::Close_Scenario(Launch::Message::ScenarioResult & entry, Launch::Sce
 			break;
 	}
 
+	// An observer can't win, lose or give up.
 	bool const personal = outcome == GameOutcome::GAME_OUTCOME_WON || outcome == GameOutcome::GAME_OUTCOME_LOST
 		|| outcome == GameOutcome::GAME_OUTCOME_ABORTED;
 	entry.Outcome = observer && personal ? GameOutcome::GAME_OUTCOME_UNKNOWN : outcome;
@@ -593,9 +577,7 @@ void Launch::Close_Scenario(Launch::Message::ScenarioResult & entry, Launch::Sce
 
 
 /// <summary>
-/// Returns the result code a scenario's end gives the whole launch: RESULT_CODE_START_MISMATCH
-/// when the machines' start states differed before every machine joined, and otherwise
-/// RESULT_CODE_UNKNOWN, which leaves the code to the rest of the launch.
+/// Returns RESULT_CODE_UNKNOWN if the way it ended doesn't need a result code of its own.
 /// </summary>
 Launch::ResultCode Launch::Scenario_End_Code(Launch::ScenarioEnd end, bool joined)
 {
@@ -606,20 +588,15 @@ Launch::ResultCode Launch::Scenario_End_Code(Launch::ScenarioEnd end, bool joine
 }
 
 
-/// <summary>
-/// Returns whether the local player won a scenario the game decided: PlayerWins in a campaign
-/// mission, and otherwise whether the local house is undefeated, because there PlayerWins follows
-/// the house the game flagged to win, which can be the defeated opponent.
-/// </summary>
 bool Launch::Local_Win(bool campaign, bool player_wins, bool local_defeated)
 {
+	// In multiplayer, everybody who isn't defeated has won.
 	return(campaign ? player_wins : !local_defeated);
 }
 
 
 /// <summary>
-/// Returns result as a crash: the scenarios so far, the open one without an outcome, and no
-/// output_path or crash_path. The crash handler adds crash_path.
+/// Prepare this before anything goes wrong. It is written if the game crashes.
 /// </summary>
 Launch::Message::Result Launch::Crash_Result(Launch::Message::Result const & result)
 {
@@ -638,10 +615,6 @@ int Launch::Game::Human_Count(void) const
 }
 
 
-/// <summary>
-/// Converts a wait a request gives in milliseconds into 16 ms ticks within the bounds the game
-/// accepts, or returns fallback for 0.
-/// </summary>
 int Launch::Machine::Timeout_Ticks(std::uint32_t milliseconds, int fallback)
 {
 	if (milliseconds == 0) {
@@ -656,7 +629,6 @@ namespace {
 using M = Launch::Machine;
 
 
-/// <summary>Converts the session values that play and load requests share.</summary>
 bool Take_Session(Launch::Message::Session const & session, M & machine, FaultOut & fault)
 {
 	for (std::uint32_t value : { session.AutosaveInterval, session.NextCampaignAutosave, session.NextSkirmishAutosave }) {
@@ -683,10 +655,6 @@ bool Take_Session(Launch::Message::Session const & session, M & machine, FaultOu
 }
 
 
-/// <summary>
-/// Checks a request's network against the players it reaches and converts it. humans[i] is true
-/// when player i is human, and local is this machine's player.
-/// </summary>
 bool Take_Network(Launch::Message::Network const & network, std::vector<bool> const & humans, std::uint32_t local, M::NetworkType & taken, FaultOut & fault)
 {
 	taken = M::NetworkType();
@@ -746,11 +714,8 @@ bool Take_Network(Launch::Message::Network const & network, std::vector<bool> co
 
 
 /// <summary>
-/// Stores this machine's part of a play request when it keeps the rules of launch.proto;
-/// otherwise sets fault to the first fault and leaves this unchanged.
+/// If something is wrong, fault gets a message for the player, and the object doesn't change.
 /// </summary>
-/// <param name="game">The game Game::From_Message stored from the same request.</param>
-/// <param name="fault">Where to leave the sentence describing the first fault found.</param>
 bool Launch::Machine::From_Request(Launch::Message::Play const & request, Launch::Game const & game, std::string & fault, Launch::FaultSite * site)
 {
 	FaultOut out{ fault, site };
@@ -809,12 +774,9 @@ bool Launch::Machine::From_Request(Launch::Message::Play const & request, Launch
 
 
 /// <summary>
-/// Stores this machine's part of a load request when it keeps the rules of launch.proto;
-/// otherwise sets fault to the first fault and leaves this unchanged. Set network for a save
-/// from a game against other machines; only then are the players, the network, and the local
-/// player read.
+/// network is true for a saved multiplayer game. If something is wrong, fault gets a message for
+/// the player, and the object doesn't change.
 /// </summary>
-/// <param name="fault">Where to leave the sentence describing the first fault found.</param>
 bool Launch::Machine::From_Load(Launch::Message::Load const & request, bool network, std::string & fault, Launch::FaultSite * site)
 {
 	FaultOut out{ fault, site };
@@ -838,6 +800,7 @@ bool Launch::Machine::From_Load(Launch::Message::Load const & request, bool netw
 	}
 	machine.MapPath = request.Save;
 
+	// A multiplayer game needs the names of the players and the network settings.
 	if (network) {
 		if (!request.Network || request.Players.empty()) {
 			return(Fault(out, "Resuming a saved game against other machines needs network and players."));
@@ -845,13 +808,13 @@ bool Launch::Machine::From_Load(Launch::Message::Load const & request, bool netw
 		if (request.Players.size() > Launch::Game::PLAYER_MAX) {
 			return(Fault(out, "The load request lists %d players; the most a game takes is %d.", int(request.Players.size()), Launch::Game::PLAYER_MAX));
 		}
-		// A player is matched to a saved house by name, ignoring case.
 		for (std::size_t index = 0; index < request.Players.size(); index++) {
 			Launch::Message::Player const & player = request.Players[index];
 			if (player.Name.empty() || player.Name.size() > G::NAME_LENGTH_MAX) {
 				return(Fault_At(out, int(index), "name", "Player %d needs a name of 1 to %d bytes.", int(index), G::NAME_LENGTH_MAX));
 			}
 			for (std::size_t other = 0; other < index; other++) {
+				// The name decides which house of the saved game a player gets.
 				if (Same_Name(request.Players[other].Name, player.Name)) {
 					return(Fault_At(out, int(index), "name", "Players %d and %d have the same name.", int(other), int(index)));
 				}

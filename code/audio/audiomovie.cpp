@@ -20,19 +20,16 @@
 
 namespace {
 
-// Blocks pushed but not yet fully heard; the ring holds fewer than this.
 unsigned const MAX_PENDING_BLOCKS = AUDIO_MOVIE_RING_BLOCKS + 2;
 
-// How long STOP waits for the mixer to let go of the ring.
 int const STOP_WAIT_MS = 250;
 
 
-// The one movie the player can have open, as a producer the feeder services.
-// Fill runs on the feeder thread and does what the DirectSound timer used to:
-// tell the player which block has been heard, then ask it for the next one.
+// The sound of the current movie. There can only be one.
 class MovieSinkClass : public AudioStreamProducerClass
 {
 	public:
+		// Runs on the feeder thread, and so do the two callbacks.
 		bool Fill(AudioStreamClass & stream) override
 		{
 			(void)stream;
@@ -40,12 +37,14 @@ class MovieSinkClass : public AudioStreamProducerClass
 				return(true);
 			}
 			uint32_t consumed = Stream->Frames_Consumed();
+			// Report the blocks that have been played.
 			while (PendingCount > 0 && (int32_t)(consumed - Pending[PendingHead].End) >= 0) {
 				void * buffer = Pending[PendingHead].Buffer;
 				PendingHead = (PendingHead + 1) % MAX_PENDING_BLOCKS;
 				PendingCount--;
 				DoneCallback(Owner, buffer);
 			}
+			// Get new blocks. The callback calls Load.
 			for (unsigned guard = 0; guard < AUDIO_MOVIE_RING_BLOCKS; guard++) {
 				if (Stream->Ring.Available_Write() < BlockFrames || PendingCount >= MAX_PENDING_BLOCKS) {
 					break;
@@ -53,7 +52,6 @@ class MovieSinkClass : public AudioStreamProducerClass
 				unsigned before = PendingCount;
 				FillCallback(Owner);
 				if (PendingCount == before) {
-					// Nothing was loaded: the track is over or the loader is behind.
 					break;
 				}
 			}
@@ -66,7 +64,6 @@ class MovieSinkClass : public AudioStreamProducerClass
 
 		unsigned Min_Ring_Frames(void) const override { return(1); }
 
-		// Called by the player's fill callback, on whichever thread ran it.
 		long Load(void * buffer, long nbytes)
 		{
 			if (!Used || buffer == nullptr || nbytes <= 0 || PendingCount >= MAX_PENDING_BLOCKS) {
@@ -107,9 +104,10 @@ class MovieSinkClass : public AudioStreamProducerClass
 		AudioMovieClockClass Clock;
 
 	private:
+		// A block that hasn't been played to its end.
 		struct PendingBlock {
 			void * Buffer;
-			uint32_t End;
+			uint32_t End; // Its last frame in the stream.
 		};
 
 		PendingBlock Pending[MAX_PENDING_BLOCKS];
@@ -127,6 +125,7 @@ long Open_Audio_Handler(VQAHandleP * vqap, AhandleInitParams * params, long nbyt
 	}
 	VQAConfig * config = &vqap->Config;
 
+	// If the movie plays faster or slower than usual, its sound has to do the same.
 	unsigned rate;
 	if (config->AudioRate != -1) {
 		rate = (unsigned)config->AudioRate;
@@ -212,7 +211,7 @@ long Start_Audio_Handler(VQAHandleP * vqap)
 	unsigned latency = (unsigned)((uint64_t)AudioEngine.Device_Latency_Frames() * _sink.Rate / AUDIO_MIX_RATE);
 	_sink.Clock.Reset(_sink.Rate, _sink.BlockFrames, latency, VQA_TIMETICKS);
 
-	// Two blocks before the voice starts, as the DirectSound path primed.
+	// Get the first blocks now, so that the sound starts without a gap.
 	_sink.FillCallback(_sink.Owner);
 	_sink.FillCallback(_sink.Owner);
 
@@ -245,6 +244,7 @@ long Stop_Audio_Handler(VQAHandleP * vqap)
 {
 	(void)vqap;
 	if (_sink.Used && _sink.Started) {
+		// The callbacks aren't called any more after this.
 		AudioEngine.Feeder_Ref().Detach((unsigned)_sink.Slot);
 		AudioEngine.Events().Stop(_sink.Handle);
 		if (!AudioEngine.Wait_Finished(_sink.Handle, STOP_WAIT_MS)) {
@@ -296,6 +296,7 @@ unsigned long __cdecl Timer_Callback_Audio_Handler(VQAHandle * vqa)
 }
 
 
+// The movie library still calls these two, but there is nothing to lock.
 long __cdecl Lock_Audio_Handler(void)
 {
 	return(1);

@@ -33,12 +33,6 @@
 * DATE
 *     April 10, 1995
 *
-*----------------------------------------------------------------------------
-*
-* PUBLIC
-*     VQA_INIConfig     - Initialize VQAConfig structure with INI settings.
-*     VQA_DefaultConfig - Initialize VQAConfig structure with defaults.
-*
 ****************************************************************************/
 
 #include <stdio.h>

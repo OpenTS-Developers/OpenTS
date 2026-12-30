@@ -1,26 +1,23 @@
 ---
 key: Renderer
-summary: Which graphics interface the game draws through, as a number.
+summary: Graphics interface that the game uses, such as Direct3D 11.
+section: game-options#renderer
 when_omitted:
   kind: value
   value: "0"
-  note: Zero lets the game choose the interface.
+  note: Automatic.
 ---
 
-The number selects the graphics interface the game asks for when it starts. It exists to work around a driver problem, so leave it at `0` unless a driver needs a specific interface.
+Use `0`, unless there are problems with the graphics driver:
 
-| Value | Interface |
+| Value | Graphics interface |
 | --- | --- |
-| `0` | Chosen automatically |
+| `0` | Automatic |
 | `1` | Direct3D 11 |
 | `2` | Direct3D 12 |
 | `3` | Vulkan |
-| `4` | OpenGL |
+| `4` | OpenGL, version 4.3 or higher |
 
-A value outside this range is treated as `0`. Direct3D 11 needs a graphics card with feature level 11.0 or higher; on an older card it draws through Microsoft's software renderer instead, which runs on the processor and is slower. OpenGL requires version 4.3 or higher.
+If the chosen one doesn't work on the computer, the game normally uses another one without a message. To see which one is used, look for `Video: renderer is` in the [debug log](/using/debug-logging/).
 
-The [debug log](/using/debug-logging/) names the interface that started. Check it to confirm that a requested interface is in use.
-
-If no graphics interface starts, the game reports that it could not start Direct3D, Vulkan or OpenGL and closes. If the game cannot start drawing for another reason, it reports that it is unable to set the video mode and closes. Set `Renderer` back to `0` in the settings file to undo a value that causes this.
-
-A change takes effect at the next launch.
+On an old graphics card without feature level 11.0, Direct3D 11 is slow, because the processor does the work.

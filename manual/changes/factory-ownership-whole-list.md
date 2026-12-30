@@ -1,5 +1,5 @@
 ---
-title: Ask the whole war factory list who owns one
+title: Fix the AI only recognizing the first two war factories in BuildWeapons
 category: fix
 release: 0.2.0
 targets:
@@ -9,6 +9,6 @@ targets:
 credit: [ZivDero, AlexB]
 ---
 
-A computer house that owns a refinery and sells its base to raise money now counts a structure of any type in the `BuildWeapons` list, under `[AI]` in `rules.ini`, as the war factory that lets it replace a harvester. Only the first two entries used to count, so such a house whose war factory came later in the list raised enough to replace a refinery instead. A one-entry list was read past its end, which could crash the game.
+When an AI with a refinery [sells its base to raise money](/systems/ai-base-building/#selling-and-rebuilding), it needs a war factory to replace its harvester. Now every building in [`BuildWeapons`](/keys/buildweapons/) counts as one. Before, only the first two did, so an AI with another war factory sold buildings until it could pay for a new refinery instead. With only one building in the list, the game could crash.
 
-AlexB is credited for the ts-patches bundle that first read these lists whole.
+AlexB is credited for the ts-patches bundle that was the first to use the whole lists.

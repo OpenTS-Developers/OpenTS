@@ -1,5 +1,5 @@
 ---
-title: Always give a structure's free unit
+title: Fix missing free units when players pay less for a building
 category: fix
 release: 0.2.0
 targets:
@@ -9,6 +9,6 @@ targets:
 credit: [ZivDero, dkeeton]
 ---
 
-A structure with a `FreeUnit=` now gives its unit to every owner when its buildup finishes. A human owner used to receive it only when the price paid exceeded the structure's `Cost=` minus the unit's, so a low enough price multiplier withheld it.
+Players didn't get the [`FreeUnit`](/keys/freeunit/) of a building if they had paid too little for it, for example because of a low cost multiplier. What they paid had to be more than the `Cost` of the building minus the cost of the unit. Now everyone gets the unit when the buildup ends, or its price if there is no room for it.
 
 dkeeton is credited for the ts-patches change this follows.

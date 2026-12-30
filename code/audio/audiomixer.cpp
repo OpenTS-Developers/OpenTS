@@ -23,11 +23,10 @@ namespace {
 
 unsigned const BLOCK = AUDIO_RENDER_BLOCK_FRAMES;
 
-// Enough source frames for one output block at the highest rate ratio, plus the
-// resampler's own lead.
+// The input for one block at the highest pitch, and a few frames more for the resampler.
 unsigned const SCRATCH_FRAMES = (unsigned)(BLOCK * AUDIO_MAX_RATE_RATIO) + 32;
 
-// After a source ends, this many blocks flush the resampler's tail.
+// The resampler still has some samples when the input ends. These blocks get them out.
 unsigned const DRAIN_BLOCKS = 2;
 
 
@@ -40,8 +39,8 @@ struct VoiceClass {
 	AudioSequenceClass const * Sequence = nullptr;
 	unsigned Segment = 0;
 	int CyclesLeft = 0;
-	bool EndAfterCycle = false;
-	bool EndNow = false;
+	bool EndAfterCycle = false;	// Finish the current repeat, then play the decay.
+	bool EndNow = false;		// Fade out the body, then play the decay.
 	bool Draining = false;
 	unsigned DrainBlocks = 0;
 	unsigned Cursor = 0;
@@ -49,13 +48,14 @@ struct VoiceClass {
 	unsigned SourceChannels = 0;
 	float Pitch = 1.0f;
 	AudioLevelClass Level;
-	AudioLevelClass Hold;          // Pause level, ramped apart from the volume and stop fade.
+	AudioLevelClass Hold; // Fades for pausing, separate from the volume.
 	bool Pausing = false;
 	float Pan = 0.0f;
 	float PanTarget = 0.0f;
 	float PanRemaining = 0.0f;
 	bool ResamplerReady = false;
 	ma_linear_resampler Resampler = {};
+	// Memory for the resampler, because the audio thread shouldn't allocate any.
 	alignas(16) unsigned char Heap[AUDIO_RESAMPLER_HEAP_BYTES];
 };
 
@@ -86,12 +86,12 @@ struct AudioMixerClass::StateClass {
 	AudioLevelClass Master;
 	AudioLevelClass Pause;
 	bool PauseObserved = false;
-	bool Frozen = false;
+	bool Frozen = false; // The fade for the pause is over. Nothing plays until the pause ends.
 	SpscRingClass<AudioCommand, AUDIO_COMMAND_QUEUE_SIZE> Commands;
 
-	std::unique_ptr<float[]> Scratch;      // source frames as f32, SCRATCH_FRAMES x channels
-	std::unique_ptr<int16_t[]> Staging;    // stream frames before conversion
-	std::unique_ptr<float[]> Resampled;    // one block at the output rate, source channels
+	std::unique_ptr<float[]> Scratch;	// Input of the current voice.
+	std::unique_ptr<int16_t[]> Staging;	// Input from a stream, before it is converted.
+	std::unique_ptr<float[]> Resampled;	// The same block at the output rate.
 	unsigned Rate = 0;
 
 	void Apply(AudioCommand const & command, std::atomic<unsigned> & dropped);
@@ -105,7 +105,6 @@ struct AudioMixerClass::StateClass {
 };
 
 
-// Out of line so the state's type is complete where the mixer is built.
 AudioMixerClass::AudioMixerClass(void)
 {
 }
@@ -123,7 +122,8 @@ bool AudioMixerClass::Init(unsigned rate, unsigned channels)
 		return(false);
 	}
 
-	// The voice heaps are fixed; refuse to run if this build's resampler needs more.
+	// Check that the resampler fits into the memory of a voice. Another version of miniaudio could
+	// need more.
 	ma_linear_resampler_config probe = ma_linear_resampler_config_init(ma_format_f32, 2, 48000, rate);
 	probe.lpfOrder = AUDIO_LPF_ORDER;
 	size_t heap = 0;
@@ -169,6 +169,9 @@ void AudioMixerClass::Shutdown(void)
 }
 
 
+/// <summary>
+/// A voice has to be allocated before you push a PLAY command for it.
+/// </summary>
 bool AudioMixerClass::Allocate_Voice(unsigned slot)
 {
 	if (!Ready || slot >= AUDIO_MAX_VOICES) {
@@ -184,6 +187,9 @@ bool AudioMixerClass::Allocate_Voice(unsigned slot)
 }
 
 
+/// <summary>
+/// Does nothing while the voice is playing. Stop it first and wait until it is DONE.
+/// </summary>
 void AudioMixerClass::Free_Voice(unsigned slot)
 {
 	if (!Ready || slot >= AUDIO_MAX_VOICES) {
@@ -206,6 +212,9 @@ AudioVoiceState AudioMixerClass::Voice_State(unsigned slot) const
 }
 
 
+/// <summary>
+/// Only call this from the game thread. If the queue is full, the command is lost.
+/// </summary>
 bool AudioMixerClass::Push(AudioCommand const & command)
 {
 	if (!Ready) {
@@ -244,6 +253,9 @@ void AudioMixerClass::Render_Callback(void * context, float * output, unsigned f
 }
 
 
+/// <summary>
+/// Outputs silence if another thread is rendering at the same time.
+/// </summary>
 void AudioMixerClass::Render(float * output, unsigned frames)
 {
 	if (!Ready || !Acquire_Render_Token()) {
@@ -254,10 +266,12 @@ void AudioMixerClass::Render(float * output, unsigned frames)
 	StateClass & s = *State;
 
 	AudioCommand command;
+	// Carry out the commands from the game thread.
 	while (s.Commands.Pop(command)) {
 		s.Apply(command, Dropped);
 	}
 
+	// Fade out for a pause, or back in after it.
 	bool pause = PauseAll.load(std::memory_order_acquire);
 	if (pause != s.PauseObserved) {
 		s.PauseObserved = pause;
@@ -269,6 +283,7 @@ void AudioMixerClass::Render(float * output, unsigned frames)
 		}
 	}
 
+	// Mix all voices, one block at a time.
 	unsigned done = 0;
 	while (done < frames) {
 		unsigned count = frames - done;
@@ -307,6 +322,7 @@ void AudioMixerClass::Render(float * output, unsigned frames)
 
 void AudioMixerClass::StateClass::Apply(AudioCommand const & command, std::atomic<unsigned> & dropped)
 {
+	// Commands for a group or for all voices.
 	switch (command.Type) {
 		case AudioCommandType::GROUP_SET_GAIN:
 			if (command.Group < AUDIO_GROUP_COUNT) {
@@ -348,6 +364,7 @@ void AudioMixerClass::StateClass::Apply(AudioCommand const & command, std::atomi
 	VoiceClass & voice = Voices[command.Slot];
 	AudioVoiceState state = voice.State.load(std::memory_order_acquire);
 
+	// Start a voice.
 	if (command.Type == AudioCommandType::PLAY_SEQUENCE || command.Type == AudioCommandType::PLAY_STREAM) {
 		if (state != AudioVoiceState::ALLOCATED || command.Ptr == nullptr || command.Group >= AUDIO_GROUP_COUNT) {
 			dropped.fetch_add(1, std::memory_order_relaxed);
@@ -394,9 +411,10 @@ void AudioMixerClass::StateClass::Apply(AudioCommand const & command, std::atomi
 		return;
 	}
 
+	// All other commands need a voice that is playing.
 	bool live = (state == AudioVoiceState::PLAYING || state == AudioVoiceState::PAUSED || state == AudioVoiceState::STOPPING);
 	if (!live || voice.Generation != command.Generation) {
-		// A command reaching a voice that already finished is harmless, not lost.
+		// A sound can end just before its command arrives. That isn't an error.
 		if (state != AudioVoiceState::DONE || voice.Generation != command.Generation) {
 			dropped.fetch_add(1, std::memory_order_relaxed);
 		}
@@ -410,7 +428,7 @@ void AudioMixerClass::StateClass::Apply(AudioCommand const & command, std::atomi
 				Finish(voice);
 				break;
 			}
-			// A second stop can only bring the end of a fade closer.
+			// Only allow a new fade that ends sooner than the current one.
 			if (state == AudioVoiceState::STOPPING && voice.Level.Adjust_Remaining() <= seconds) {
 				break;
 			}
@@ -462,14 +480,13 @@ void AudioMixerClass::StateClass::Apply(AudioCommand const & command, std::atomi
 				voice.EndAfterCycle = true;
 				break;
 			}
-			// An immediate end finishes a paused voice at once and cancels a pause under way.
 			if (state == AudioVoiceState::PAUSED) {
 				Finish(voice);
 				break;
 			}
 			voice.Pausing = false;
+			// Streams have no decay, and here it could already be playing. Only fade out.
 			if (voice.IsStream || voice.Sequence == nullptr || voice.Segment >= voice.Sequence->LoopEnd) {
-				// Already in the decay, or there is none: just fade out.
 				voice.Level.Adjust_Level(0.0f, AUDIO_END_RAMP_SECONDS);
 				voice.State.store(AudioVoiceState::STOPPING, std::memory_order_relaxed);
 			} else if (!voice.EndNow) {
@@ -519,6 +536,7 @@ void AudioMixerClass::StateClass::Set_Pitch(VoiceClass & voice, float pitch)
 		pitch = 1.0f;
 	}
 	float ratio = ((float)voice.SourceRate / (float)Rate) * pitch;
+	// There is only room for the input up to this ratio.
 	if (ratio > AUDIO_MAX_RATE_RATIO) {
 		pitch *= AUDIO_MAX_RATE_RATIO / ratio;
 		ratio = AUDIO_MAX_RATE_RATIO;
@@ -530,6 +548,7 @@ void AudioMixerClass::StateClass::Set_Pitch(VoiceClass & voice, float pitch)
 }
 
 
+// Skips clips without samples. Returns false if none is left.
 bool AudioMixerClass::StateClass::Start_Segment(VoiceClass & voice)
 {
 	AudioSequenceClass const & sequence = *voice.Sequence;
@@ -545,8 +564,6 @@ bool AudioMixerClass::StateClass::Start_Segment(VoiceClass & voice)
 }
 
 
-// Moves to the segment after the current one, repeating the body when cycles
-// remain. Returns false when the sequence is over.
 bool AudioMixerClass::StateClass::Advance_Segment(VoiceClass & voice)
 {
 	AudioSequenceClass const & sequence = *voice.Sequence;
@@ -580,8 +597,6 @@ bool AudioMixerClass::StateClass::Advance_Segment(VoiceClass & voice)
 }
 
 
-// Fills Scratch with the next source frames as f32. Returns how many were real;
-// the rest are zero.
 unsigned AudioMixerClass::StateClass::Fetch(VoiceClass & voice, unsigned need)
 {
 	float * scratch = Scratch.get();
@@ -601,6 +616,7 @@ unsigned AudioMixerClass::StateClass::Fetch(VoiceClass & voice, unsigned need)
 					voice.DrainBlocks = DRAIN_BLOCKS;
 				}
 			} else {
+				// The feeder thread is too slow. Play silence until it has caught up.
 				voice.Stream->Underruns.fetch_add(1, std::memory_order_relaxed);
 			}
 		}
@@ -625,8 +641,6 @@ unsigned AudioMixerClass::StateClass::Fetch(VoiceClass & voice, unsigned need)
 					voice.Draining = true;
 					voice.DrainBlocks = DRAIN_BLOCKS;
 				} else if (voice.SourceChannels != channels || voice.SourceRate != rate) {
-					// The next clip has another format; the resampler was just
-					// reconfigured for it, so this block ends here.
 					break;
 				}
 			}
@@ -653,12 +667,13 @@ void AudioMixerClass::StateClass::Render_Voice(VoiceClass & voice, float * outpu
 {
 	float level = voice.Level.Advance(frames, Rate) * voice.Hold.Advance(frames, Rate);
 
-	// Only the fade to silence ends a stop; a volume ramp under it does not hold the voice.
+	// End the voice after its last fade.
 	if (voice.State.load(std::memory_order_relaxed) == AudioVoiceState::STOPPING && voice.Level.Adjust_Settled()) {
 		Finish(voice);
 		return;
 	}
 
+	// Continue with the decay when the body has faded out.
 	if (voice.EndNow && voice.Level.Adjust_Settled()) {
 		voice.EndNow = false;
 		voice.Level.Restore_Level(0.0f);
@@ -670,6 +685,7 @@ void AudioMixerClass::StateClass::Render_Voice(VoiceClass & voice, float * outpu
 		}
 	}
 
+	// Calculate the volume of both speakers.
 	float gain = Audio_Perceptual_Gain(level * grouplevel * master);
 
 	if (voice.PanRemaining > 0.0f) {
@@ -685,6 +701,7 @@ void AudioMixerClass::StateClass::Render_Voice(VoiceClass & voice, float * outpu
 	float left = gain * ((1.0f - voice.Pan) < 1.0f ? (1.0f - voice.Pan) : 1.0f);
 	float right = gain * ((1.0f + voice.Pan) < 1.0f ? (1.0f + voice.Pan) : 1.0f);
 
+	// Get the input and resample it.
 	ma_uint64 need = 0;
 	ma_linear_resampler_get_required_input_frame_count(&voice.Resampler, frames, &need);
 	if (need > SCRATCH_FRAMES) {
@@ -701,6 +718,7 @@ void AudioMixerClass::StateClass::Render_Voice(VoiceClass & voice, float * outpu
 		std::memset(Resampled.get() + (size_t)out * channels, 0, (size_t)(frames - out) * channels * sizeof(float));
 	}
 
+	// Add it to the output.
 	float const * resampled = Resampled.get();
 	if (channels == 1) {
 		for (unsigned i = 0; i < frames; i++) {
@@ -714,6 +732,7 @@ void AudioMixerClass::StateClass::Render_Voice(VoiceClass & voice, float * outpu
 		}
 	}
 
+	// End or pause the voice.
 	if (voice.Draining) {
 		if (voice.DrainBlocks == 0) {
 			Finish(voice);

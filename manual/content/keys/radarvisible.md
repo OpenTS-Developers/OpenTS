@@ -1,12 +1,13 @@
 ---
 key: RadarVisible
-summary: Whether the object is plotted on the radar map under every condition.
-see_also: [Invisible, "system:cloaking"]
+summary: Always shows the unit or building on the radar of all players.
+section: radar#visibility
+see_also: [Invisible]
 when_omitted:
   kind: value
   value: "no"
 ---
 
-`RadarVisible=yes` plots the object on the radar whatever the ordinary [radar test](/systems/cloaking/#on-the-radar) would decide. Shroud, fog of war, cloaking, tunneling, the radar-invisible ability, and whether the player has discovered the object no longer hide it. An enemy object is plotted from the moment it appears on the map, before the player has seen it, and stays plotted as it moves.
+Players see it even under the shroud and while it is cloaked or underground. When it is cloaked or underground and an enemy senses it, there is no [radar event](/systems/radar/#radar-events) and no announcement by EVA.
 
-[`Invisible=yes`](/keys/invisible/) overrides it and keeps the object off the radar for every house. A BuildingType with [`InvisibleInGame=yes`](/keys/invisibleingame/) has `RadarVisible` forced back to `no`.
+It has no effect together with [`Invisible=yes`](/keys/invisible/) or [`InvisibleInGame=yes`](/keys/invisibleingame/).

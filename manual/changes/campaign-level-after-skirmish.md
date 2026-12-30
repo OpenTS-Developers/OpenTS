@@ -1,5 +1,5 @@
 ---
-title: Start a campaign after a skirmish or multiplayer game at level 1
+title: Fix a wrong mission number in campaigns after a skirmish or LAN game
 category: fix
 release: 0.3.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - ZivDero
 ---
 
-A campaign started after a LAN game began at a campaign level number taken from the LAN map's position in the map list, and one started after a skirmish kept the number an earlier campaign had raised. The number decides whether the animated introduction plays and which tech level the campaign's houses get by default. A skirmish or multiplayer game now sets the number back to 1.
+The [mission number](/systems/campaign-progression/#mission-number) determines the default `TechLevel` of the houses in a mission, and whether the animated introduction plays. After a LAN game, a new campaign started with a number that depended on the position of the LAN map in the list of maps, and after a skirmish with the number from an earlier campaign. Now a skirmish or multiplayer match sets it back to `1`.

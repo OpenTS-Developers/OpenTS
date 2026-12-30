@@ -50,7 +50,7 @@ namespace MapCapture
 {
 	namespace {
 
-		// Random animation delays come from the seed, so a fixed one draws the same frame every run.
+		// Always the same seed, so that the same map gives the same picture.
 		constexpr int CAPTURE_SEED = 1;
 
 		char const * const SETTINGS_SECTION = "Capture";
@@ -72,13 +72,11 @@ namespace MapCapture
 		CaptureType Capture;
 		std::string DescriptionPath;
 		bool IsShorthand = false;
+		// The file can contain the same sections as SPAWN.INI.
 		Spawner::Config ListedSeats;
 
 
-		/// <summary>
-		/// Reads one of a [Capture] setting's named values. A missing key keeps the current value.
-		/// </summary>
-		/// <returns>bool; Is the key missing or one of the names given?</returns>
+		// True if the key is missing.
 		bool Read_Choice(INIClass const & ini, char const * key, char const * const * names, int count, int & choice)
 		{
 			char value[64];
@@ -98,10 +96,7 @@ namespace MapCapture
 		}
 
 
-		/// <summary>
-		/// Reads the [Capture] settings over their defaults.
-		/// </summary>
-		/// <returns>bool; Were the settings valid?</returns>
+		// On an error, these functions call Headless::Fail and return false.
 		bool Read_Settings(INIClass const & ini)
 		{
 			static char const * const _shrouds[] = { "None", "Player" };
@@ -130,11 +125,6 @@ namespace MapCapture
 		}
 
 
-		/// <summary>
-		/// Reads the capture's map, output and settings from the description file, and its seats
-		/// for Seats=Listed. A relative output path is taken from the file's folder.
-		/// </summary>
-		/// <returns>bool; Was the file read and the capture in it complete and valid?</returns>
 		bool Read_Description(void)
 		{
 			RawFileClass file(DescriptionPath.c_str());
@@ -172,10 +162,7 @@ namespace MapCapture
 		}
 
 
-		/// <summary>
-		/// Does the map play as a campaign mission? A multiplayer map may name a player house
-		/// too, so only a house the map itself lists, other than Neutral or Special, counts.
-		/// </summary>
+		// Multiplayer maps can have a Player too, so check that it is one of the houses of the map.
 		bool Is_Campaign_Map(CCINIClass & ini)
 		{
 			if (ini.Get_Bool("Basic", "MultiplayerOnly", false)) {
@@ -244,10 +231,8 @@ namespace MapCapture
 		}
 
 
-		// Seats the houses the description lists, as a client launch seats them for a skirmish.
 		bool Seat_Listed(void)
 		{
-			// The seats are judged as the launch request the same file would give.
 			std::string fault;
 			bool playable = ListedSeats.Is_Launchable(fault);
 			if (playable) {
@@ -289,7 +274,7 @@ namespace MapCapture
 			Session.ColorIdx = local.Color;
 			Session.PrefColor = local.Color;
 
-			// The game takes the first human seat to be the one it draws for.
+			// The first entry has to be the local player.
 			std::vector<int> humans = { ListedSeats.LocalSlot };
 			for (int index = 0; index < ListedSeats.HumanCount; index++) {
 				if (index != ListedSeats.LocalSlot) {
@@ -340,8 +325,7 @@ namespace MapCapture
 		}
 
 
-		// The logic part of a game frame, without input, drawing, the frame rate limit or a start state.
-		// Main_Loop runs the same simulation steps, so a step added to either must be added to the other.
+		// The simulation steps of Main_Loop. If you change one, change the other too.
 		void Run_Logic_Frame(void)
 		{
 			DisplayClass::Layer[LAYER_GROUND].Sort();
@@ -356,8 +340,8 @@ namespace MapCapture
 		{
 			Rect const & local = Map.LocalRect;
 
-			// The scroll limits of a view exactly this size leave it a single position, which
-			// frames the whole LocalSize area.
+			// The size that Tactical uses for its scroll limits, so the whole playable area is
+			// visible.
 			Rect const view(0, 0, ISO_TILE_PIXEL_W * local.Width, ISO_TILE_PIXEL_H * (2 * local.Height + 9) / 2);
 			if (!view.Is_Valid()) {
 				Headless::Fail("The map's LocalSize %d,%d,%d,%d leaves nothing to draw.", local.X, local.Y, local.Width, local.Height);
@@ -375,8 +359,7 @@ namespace MapCapture
 
 			Map.Set_View_Dimensions(view);
 
-			// A full render draws overlays and shadows again inside each dirty area, and the logic
-			// frames registered theirs against whatever view was current while they ran.
+			// These areas are from the logic frames, which used a different view.
 			TacticalMap->Reset_Dirty_Rectangles();
 
 			LogicalSurface = CompositeSurface;
@@ -416,12 +399,6 @@ namespace MapCapture
 		}
 
 
-		/// <summary>
-		/// Loads the map with the seats the capture asks for, runs the logic frames it asks for,
-		/// and writes the PNG of the area it asks for. A campaign mission keeps every house it
-		/// lists, whatever the seats setting.
-		/// </summary>
-		/// <returns>bool; Was the PNG written?</returns>
 		bool Run(void)
 		{
 			CCFileClass file(Capture.Map.c_str());
@@ -441,7 +418,6 @@ namespace MapCapture
 				return(false);
 			}
 
-			// Firestorm adds to the base game's art and rules, so with it every map draws.
 			Disable_Addon(ADDON_ANY);
 			if (Addon_Installed(ADDON_FIRESTORM) && (!listed || ListedSeats.Firestorm)) {
 				Enable_Addon(ADDON_FIRESTORM);
@@ -461,7 +437,7 @@ namespace MapCapture
 			CustomSeed = (listed && ListedSeats.Seed != 0) ? ListedSeats.Seed : CAPTURE_SEED;
 			Init_Random();
 
-			// The random countries and colors come from the seed just set, as in a launched match.
+			// Choose random countries and colors. The seed has to be set before this.
 			if (!campaign) {
 				Draw_Player_Choices();
 			}
@@ -486,8 +462,7 @@ namespace MapCapture
 				Run_Logic_Frame();
 			}
 
-			// The frames commit lighting changes within a wall-clock budget, so any still queued are
-			// finished here; otherwise a faster run would draw a different frame.
+			// The time for lighting is limited in each frame, so finish the rest now.
 			LightSourceClass::Process_Lighting(0, true);
 
 			if (Capture.Shroud == ShroudType::None && !PlayerPtr->IsObserver) {
@@ -504,7 +479,7 @@ namespace MapCapture
 
 
 	/// <summary>
-	/// Names the map a capture run draws, which makes the run headless.
+	/// Call this and Request_Output, or only Request_Description.
 	/// </summary>
 	void Request_Map(char const * name)
 	{
@@ -514,10 +489,6 @@ namespace MapCapture
 	}
 
 
-	/// <summary>
-	/// Names the PNG a capture run writes, replacing any file already there, which makes the
-	/// run headless. A relative path is taken from the game's folder.
-	/// </summary>
 	void Request_Output(char const * path)
 	{
 		Capture.Output = path;
@@ -526,10 +497,6 @@ namespace MapCapture
 	}
 
 
-	/// <summary>
-	/// Names the file that describes a capture, which makes the run headless. A relative path is
-	/// taken from the game's folder.
-	/// </summary>
 	void Request_Description(char const * path)
 	{
 		DescriptionPath = path;
@@ -538,8 +505,7 @@ namespace MapCapture
 
 
 	/// <summary>
-	/// Returns the path of the PNG the capture writes. For a capture description, the path is set
-	/// only once the run has checked its options.
+	/// With a description file, this is empty until Headless::Check_Request has been called.
 	/// </summary>
 	std::string Output_Path(void)
 	{

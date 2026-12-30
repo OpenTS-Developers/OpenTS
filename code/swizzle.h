@@ -15,8 +15,6 @@
 #include <vector>
 
 
-// A saved identity is four bytes, and is numbered rather than taken from the address the
-// object sat at, so a save does not depend on the pointer width of the build that wrote it.
 using SwizzleIDType = uint32_t;
 
 
@@ -28,9 +26,6 @@ class SwizzlePointerClass
 	public:
 		SwizzleIDType ID;
 
-		/*
-		 * This is where the object was loaded to.
-		 */
 		void * Pointer;
 };
 
@@ -42,20 +37,10 @@ class SwizzleRequestClass
 			ID(id), Pointer(pointer), OwnerType(ownertype), OwnerID(ownerid), SlotType(slottype), File(file), Line(line) {}
 
 	public:
-		/*
-		 * This is the swizzle ID this request asks after, and the pointer that needs
-		 * filling in once the object that ID names has announced where it landed.
-		 */
 		SwizzleIDType ID;
 		void * Pointer;
 
-		/*
-		 * These describe where the request came from, for the report when nothing ever
-		 * answers it: the record being read at the time, that record's own swizzle ID,
-		 * the type of the pointer slot, and the line that serialized it. The strings are
-		 * the static ones type identification and the source location hand out, so
-		 * carrying them costs nothing.
-		 */
+		// Only for the message in the debug log if the object isn't found.
 		char const * OwnerType;
 		SwizzleIDType OwnerID;
 		char const * SlotType;
@@ -79,10 +64,6 @@ class SwizzleManagerClass
 		bool Resolve(void);
 		void Discard(void);
 
-		/*
-		 * The tables' extent at some point of a load, so that a record which fails after
-		 * it can take back what it registered before its object is destroyed.
-		 */
 		struct MarkType {
 			std::size_t Requests;
 			std::size_t Pointers;
@@ -91,17 +72,8 @@ class SwizzleManagerClass
 		void Abandon(MarkType const & mark);
 
 	private:
-		/*
-		 * These are the pointers read back from the save file that still hold a swizzle ID
-		 * instead of a real address. They stay in the order the file presented them, so a
-		 * report of unanswered requests follows the shape of the save game.
-		 */
 		std::vector<SwizzleRequestClass> RequestTable;
 
-		/*
-		 * These are the addresses the loaded objects have announced themselves at. The
-		 * table is sorted when the requests are resolved against it.
-		 */
 		std::vector<SwizzlePointerClass> PointerTable;
 };
 

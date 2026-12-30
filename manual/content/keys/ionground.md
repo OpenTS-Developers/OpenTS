@@ -1,4 +1,4 @@
 ---
 key: IonGround
-summary: The flat darkening subtracted from every cell while an ion storm is running, as a fraction of full light.
+summary: How much darker the whole map is during an ion storm. 0.1 takes away a tenth of normal daylight.
 ---

@@ -1,5 +1,5 @@
 ---
-title: Save multiplayer games after the frame is retired
+title: Fix multiplayer games being saved in the middle of a frame
 category: fix
 release: 0.1.0
 targets:
@@ -9,4 +9,6 @@ targets:
 credit: [ZivDero]
 ---
 
-A synchronized multiplayer save command now records one pending request instead of writing the file while game commands are still executing. Repeated commands before the end of the frame are coalesced, and the save is written after objects marked for deletion have been retired. A player leaving permanently disables saving for that match and cancels any pending request. The Save button stays disabled through a mission restart, and only a newly selected game restores it.
+A multiplayer game is now saved at the end of the frame, after destroyed units and buildings have been removed. If several players save during the same frame, there is only one save.
+
+When a player has left the match for good, it can't be saved anymore, and a save that was already requested is canceled. The Save button is disabled, even after a restart of the mission, until a new game is chosen.

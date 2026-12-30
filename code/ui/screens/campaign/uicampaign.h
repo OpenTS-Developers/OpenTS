@@ -22,7 +22,7 @@ class UIViewClass;
 struct UICampaignEntry
 {
 	std::string Description;
-	int Campaign = 0;
+	int Campaign = 0; // Index in Campaigns.
 };
 
 
@@ -33,7 +33,7 @@ struct UICampaignState
 	int Selected = 0;
 	int Difficulty = 0;
 	std::string DifficultyName;
-	int Top = -1;
+	int Top = -1; // In dp. If this is -1, the dialog is centered.
 };
 
 

@@ -35,44 +35,20 @@ class TerrainTypeClass : public ObjectTypeClass
 		*/
 		TerrainType HeapID;
 
-		/*
-		 * This is the size of the cell footprint this terrain object covers, taken from the
-		 * artwork rather than the rules. It selects the occupy list held in Occupy.
-		 */
 		BSizeType Foundation;
 
-		/*
-		 * This is the color that this terrain object is drawn with on the radar map. It is
-		 * not specified in the rules, but lifted from the first color of the artwork.
-		 */
 		RGBClass RadarColor;
 
-		/*
-		 * These control the idle animation of an animated terrain object. The rate is the
-		 * delay in game frames between animation stages, and the probability (0 - 1) is the
-		 * chance per frame that an idle object will begin the animation again.
-		 */
 		int AnimationRate;
+		// Chance per game frame, from 0 to 1.
 		float AnimationProbability;
 
-		/*
-		 * This is a vertical offset, expressed in pixels, added to the terrain object's draw
-		 * position (and to its depth) so that oversized artwork lines up with the cell it
-		 * occupies.
-		 */
+		// In pixels.
 		int YDrawFudge;
 
-		/*
-		 * This is the type of Tiberium that a Tiberium spawning terrain object (a blossom
-		 * tree) grows. It is only consulted when IsTiberiumSpawn is true.
-		 */
 		int TiberiumToSpawn;
 
-		/*
-		 * These specify which of the cell's infantry sub-positions this terrain object
-		 * physically fills, as a three bit mask (0 - 7), one for each theater the artwork
-		 * differs in. A value other than 7 leaves the cell only partially blocked.
-		 */
+		// Bits 0 to 2 are the infantry spots 2 to 4 of the cell.
 		int TemperateOccupationBits;
 		int SnowOccupationBits;
 
@@ -94,17 +70,8 @@ class TerrainTypeClass : public ObjectTypeClass
 		*/
 		bool IsFlammable;
 
-		/*
-		 * If this terrain object plays an idle animation rather than sitting on a single
-		 * still frame, then this flag will be true.
-		 */
 		bool IsAnimated;
 
-		/*
-		 * If this terrain object is the veinhole monster, then this flag will be true. A
-		 * veinhole is not sentient, but it is always a legal target and it may be selected
-		 * on the tactical map even though no house owns it.
-		 */
 		bool IsVeinhole;
 
 		//----------------------------------------------------------------

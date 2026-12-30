@@ -25,6 +25,7 @@ class ZBuffer
 
 		unsigned short Get_Scroll(void) const { return(ScrollOffset); }
 		void Set_Scroll(int position) { ScrollOffset = position; }
+		// Depth of the ground at a row of the view.
 		int Get_Scroll_Delta(int position) const { return(ScrollOffset - position); }
 
 		void Copy_To(Surface * surface, Rect rect);
@@ -53,48 +54,21 @@ class ZBuffer
 		void Release_Surface(void);
 
 	public:
-		/*
-		 * This is the area of the screen that the depth buffer covers, normally the tactical
-		 * view. Buffer coordinates are relative to its upper left corner.
-		 */
 		Rect Bounds;
 
 	private:
-		/*
-		 * This is how far, expressed in depth entries, the upper left of the covered area now
-		 * sits from the start of the surface. Panning advances this rather than moving the depth
-		 * entries themselves, which is what makes the buffer a ring.
-		 */
+		// Position of the top left pixel. It changes when the view scrolls.
 		int SurfaceOffset;
 
-		/*
-		 * This points to the 16 bit surface that the depth entries are kept in. The depth
-		 * aware blitters work through raw addresses into it rather than through the surface.
-		 */
 		Surface *SurfacePtr;
 
-		/*
-		 * These are the address the depth entries begin at, the address one past their end,
-		 * and the number of entries between the two. The buffer is treated as a ring, so an
-		 * address that walks off either end is folded back around by that size.
-		 */
 		unsigned short * BufferStart;
 		unsigned short * BufferEnd;
 		int BufferSize;
 
-		/*
-		 * This is the bias carried along by every vertical pan, starting at the middle of
-		 * its range and returning there whenever the buffer is cleared outright. It is what
-		 * turns a screen row into a depth value, which is why a scroll need not rewrite the
-		 * depths already stored.
-		 */
+		// Changes when the view scrolls vertically, so that the stored depths stay valid.
 		unsigned int ScrollOffset;
 
-		/*
-		 * These are the width and height of the buffer, expressed in depth entries, and they
-		 * match the size of the area covered. A row is BufferWidth entries long, which is
-		 * what walking down a column steps an address by.
-		 */
 		int BufferWidth;
 		int BufferHeight;
 };

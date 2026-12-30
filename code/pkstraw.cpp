@@ -25,14 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 1                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   PKStraw::Encrypted_Key_Length -- Fetch the encrypted key length.                          *
- *   PKStraw::Get -- Fetch data and process it accordingly.                                    *
- *   PKStraw::Get_From -- Chains one straw to another.                                         *
- *   PKStraw::Key -- Assign a key to the cipher process straw.                                 *
- *   PKStraw::PKStraw -- Initialize the public key straw object.                               *
- *   PKStraw::Plain_Key_Length -- Returns the number of bytes to encrypt key.                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

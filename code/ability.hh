@@ -12,8 +12,6 @@
 #include <cstring>
 
 
-/// Names derived from AbilityName
-
 enum AbilityType {
 	ABILITY_NONE = -1,
 
@@ -45,7 +43,6 @@ struct AbilityFlagsType {
 	public:
 		AbilityFlagsType()
 		{
-			/// Init all flags to false.
 			for (int type = ABILITY_FIRST; type < ABILITY_COUNT; type++) {
 				AbilitiesFlag[type] = false;
 			}
@@ -62,7 +59,6 @@ struct AbilityFlagsType {
 		bool const & operator[](AbilityType type) const { return(AbilitiesFlag[type]); }
 		bool & operator[](AbilityType type) { return(AbilitiesFlag[type]); }
 
-		// Carries the ability set to or from a save game.
 		template<typename S>
 		void Serialize(S & stream)
 		{
@@ -70,9 +66,5 @@ struct AbilityFlagsType {
 		}
 
 	private:
-		/*
-		 * These are the abilities present in this set, one flag per AbilityType. A unit type
-		 * keeps one such set for the abilities its veterans earn and another for its elites.
-		 */
 		bool AbilitiesFlag[ABILITY_COUNT];
 };

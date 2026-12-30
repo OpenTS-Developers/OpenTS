@@ -1,12 +1,10 @@
 ---
 key: IsMobileEMP
-summary: Makes a vehicle build up an EM pulse charge and discharge it where it stands when it is deployed.
-see_also: ["system:emp-pulse"]
+summary: Makes the vehicle cause an EMP around itself when it deploys.
+section: emp-pulse#mobile-emp
 when_omitted:
   kind: value
   value: "no"
 ---
 
-Deploying the vehicle with a full charge [fires the hard-coded pulse weapon](/systems/emp-pulse/#mobile-emp-vehicle) at its position and returns it to guard. The deploy cursor is refused until the charge reaches [`MaxCharge`](/keys/maxcharge/). A deploy order given with the deploy key before then fires nothing and also returns the vehicle to guard.
-
-The flag is what lets a vehicle with no [`DeploysInto`](/keys/deploysinto/) type and no passenger capacity take a deploy order at all. A vehicle that has a `DeploysInto` type, carries passengers, or harvests performs that deploy action instead and never fires the pulse.
+If the vehicle loses its charge without causing an EMP, check the weapon `MobileEMPulseWeapon`: it has to be listed in `[Weapons]`, and it needs a [`Projectile`](/keys/projectile/), a [`Warhead`](/keys/warhead/#scope-weapontype) and a [`Damage`](/keys/damage/#scope-weapontype) above `0`.

@@ -17,16 +17,9 @@
 
 #include <cassert>
 
-/// Size of a large page header: the page descriptor, a reserved word, and one size entry
-/// per record.
-
 #define LP_HEADER_SIZE(nRecords) ( (sizeof(LPDescriptor) + sizeof(unsigned short)) + (nRecords) * sizeof(unsigned short) )
 
 
-/// <summary>
-/// Constructs an empty animation.
-/// No file is attached until Load is called.
-/// </summary>
 AnimFile::AnimFile(void) :
 Animate(),
 File(NULL),
@@ -42,35 +35,18 @@ LastLargePage(-1)
 }
 
 
-/// <summary>
-/// Destroys the animation and releases the file it was playing.
-/// </summary>
 AnimFile::~AnimFile(void)
 {
 	Reset();
 }
 
 
-/// <summary>
-/// Determines how much of the file the header occupies.
-/// This covers the header proper, the color cycling table, the palette and the large
-/// page table -- everything, in other words, that precedes the first large page.
-/// </summary>
-/// <returns>Returns with the size of the file header in bytes.</returns>
 int AnimFile::Get_Header_Size(void) const
 {
 	return(sizeof(Header) + sizeof(Cycles) + sizeof(FilePalette) + sizeof(LPFTable));
 }
 
 
-/// <summary>
-/// Attaches an animation file and prepares it for playback.
-/// The file is opened if the caller has not opened it already, and its header is
-/// processed. A file that turns out not to be a playable animation is released again.
-/// </summary>
-/// <returns>bool; Was the animation loaded and found to be valid?</returns>
-/// <remarks>The file object is borrowed rather than copied. It must survive for as long
-/// as frames are being fetched from it.</remarks>
 bool AnimFile::Load(FileClass *file)
 {
 	assert(file != NULL);
@@ -88,11 +64,6 @@ bool AnimFile::Load(FileClass *file)
 }
 
 
-/// <summary>
-/// Releases the animation and everything it allocated.
-/// The file is closed if this object was the one that opened it, and the frame surface
-/// and page buffer are freed. The object is left ready to load another animation.
-/// </summary>
 void AnimFile::Reset(void)
 {
 	if (FileOpen) {
@@ -114,13 +85,6 @@ void AnimFile::Reset(void)
 }
 
 
-/// <summary>
-/// Reads the animation header and prepares for playback.
-/// This routine will pull in the header, the color cycling table, the palette and the
-/// large page table, then allocate the frame surface and the working page buffer. A
-/// file that fails validation is released again rather than played.
-/// </summary>
-/// <returns>bool; Is the animation ready to have frames fetched from it?</returns>
 bool AnimFile::Process(void)
 {
 	if (!Processed && File != NULL) {
@@ -159,13 +123,6 @@ bool AnimFile::Process(void)
 }
 
 
-/// <summary>
-/// Is this a well formed animation file?
-/// The header is checked against the format's limits and against the one bitmap layout
-/// this player understands. Process uses this to reject a file before it commits to
-/// allocating buffers for it.
-/// </summary>
-/// <returns>bool; Does the header describe an animation this class can play?</returns>
 bool AnimFile::Is_Valid(void) const
 {
 	if (Header.id != LARGE_PAGE_FILE_ID || Header.contentType != ANIM_CONTENTS_ID) {
@@ -200,9 +157,7 @@ bool AnimFile::Is_Valid(void) const
 
 
 /// <summary>
-/// Fetches the number of frames in the animation.
-/// A file may carry an extra last-to-first delta record so that it can loop seamlessly.
-/// That record is not a frame and is not counted here.
+/// Doesn't count the last frame if it only leads back to the first one.
 /// </summary>
 int AnimFile::Get_Frame_Count(void) const
 {
@@ -216,18 +171,12 @@ int AnimFile::Get_Frame_Count(void) const
 }
 
 
-/// <summary>
-/// Fetches the width of the animation in pixels.
-/// </summary>
 int AnimFile::Get_Width(void) const
 {
 	return(Header.width);
 }
 
 
-/// <summary>
-/// Fetches the height of the animation in pixels.
-/// </summary>
 int AnimFile::Get_Height(void) const
 {
 	return(Header.height);
@@ -235,13 +184,9 @@ int AnimFile::Get_Height(void) const
 
 
 /// <summary>
-/// Fetches the surface holding a particular animation frame.
-/// The frames are stored as deltas against the frame before them, so this routine
-/// composes every record lying between the frame last drawn and the one asked for,
-/// starting over from a cleared surface when it cannot get there by going forward.
+/// The surface belongs to this object, and the next call draws over it. Load the frames in order,
+/// because going back starts again from the first one.
 /// </summary>
-/// <returns>Returns with a pointer to the frame surface, which the animation owns and
-/// reuses. Otherwise, NULL is returned.</returns>
 Surface *AnimFile::Load_Frame(int frame)
 {
 	assert(frame <= int(Header.FrameCount));
@@ -296,24 +241,12 @@ Surface *AnimFile::Load_Frame(int frame)
 }
 
 
-/// <summary>
-/// Determines how many bytes a large page occupies in the file.
-/// The page's own header and record size table are counted along with its contents, so
-/// the answer is how much must be read to bring the whole page in.
-/// </summary>
-/// <returns>Returns with the size of the large page in bytes.</returns>
 int AnimFile::Large_Page_Size_In_File(int nLp) const
 {
 	return(LP_HEADER_SIZE(LPFTable[nLp].nRecords) + LPFTable[nLp].nBytes);
 }
 
 
-/// <summary>
-/// Loads a large page into the working buffer.
-/// A page that is already resident is left alone, so asking for record after record out
-/// of the same page costs nothing beyond the first read.
-/// </summary>
-/// <returns>bool; Is the requested page resident in the buffer?</returns>
 bool AnimFile::Load_Large_Page(int nLp)
 {
 	if (Processed) {
@@ -334,12 +267,6 @@ bool AnimFile::Load_Large_Page(int nLp)
 }
 
 
-/// <summary>
-/// Finds which large page holds an animation record.
-/// Records are grouped into large pages, and this routine consults the page table so
-/// that a record can be located without seeking through the file to find it.
-/// </summary>
-/// <returns>Returns with the large page number, or -1 if no page claims the record.</returns>
 int AnimFile::Find_Large_Page_For_Record(int nRecord) const
 {
 	if (nRecord < (int)Header.FrameCount) {
@@ -358,15 +285,6 @@ int AnimFile::Find_Large_Page_For_Record(int nRecord) const
 	return(-1);
 }
 
-/// <summary>
-/// Fetches a pointer to an animation record's data.
-/// The large page holding the record is brought into the working buffer if it is not
-/// already resident, and the record is then located within it.
-/// </summary>
-/// <returns>Returns with a pointer to the record's data. Otherwise, NULL is
-/// returned.</returns>
-/// <remarks>The pointer aims into the shared page buffer, so it stays valid only until a
-/// record from another large page is requested.</remarks>
 void *AnimFile::Get_Large_Page_Pointer_For_Record(int nRecord)
 {
 
@@ -392,8 +310,8 @@ void *AnimFile::Get_Large_Page_Pointer_For_Record(int nRecord)
 
 		unsigned char *ptr = (unsigned char *)BufferPtr + offset;
 
-		assert(length == 0 || ptr[0] == 'B'); /// IDNum is always 66
-		assert(length == 0 || ptr[1] == 0); /// Flags needs to be 0
+		assert(length == 0 || ptr[0] == 'B'); // Always 'B'.
+		assert(length == 0 || ptr[1] == 0);
 
 		return((void *)(ptr + sizeof(ptr[0]) + sizeof(ptr[1])));
 	}
@@ -401,14 +319,6 @@ void *AnimFile::Get_Large_Page_Pointer_For_Record(int nRecord)
 }
 
 
-/// <summary>
-/// Fetches the data size of an animation record.
-/// The large page holding the record is brought in if it is not already resident. The
-/// size excludes the record's own header, so it pairs with the pointer that
-/// Get_Large_Page_Pointer_For_Record hands back.
-/// </summary>
-/// <returns>Returns with the size of the record in bytes, or zero if there is no such
-/// record.</returns>
 int AnimFile::Get_Large_Page_Size_For_Record(int nRecord)
 {
 	int size = 0;
@@ -436,17 +346,6 @@ int AnimFile::Get_Large_Page_Size_For_Record(int nRecord)
 }
 
 
-/// <summary>
-/// Decodes one animation record into the destination bitmap.
-/// This is the low level decompressor that Load_Frame uses to lay each record over the
-/// working surface. Only uncompressed and Run-Skip-Dump bodies are understood; any
-/// other compression is refused rather than guessed at.
-/// </summary>
-/// <param name="source">Pointer to the record data, which begins with its body type.</param>
-/// <param name="nBytes">Length of the record data in bytes.</param>
-/// <param name="dest">Pointer to the bitmap to decode into.</param>
-/// <param name="dlength">Size of the destination bitmap in bytes.</param>
-/// <returns>bool; Was the record decoded?</returns>
 bool AnimFile::Decode_Frame(void *source, int nBytes, void *dest, int dlength)
 {
 	assert(source != NULL);
@@ -472,7 +371,7 @@ bool AnimFile::Decode_Frame(void *source, int nBytes, void *dest, int dlength)
 	dst = (unsigned char *)dest;
 
 	if (nBytes == 0) {
-		return(true); /// empty delta == no change
+		return(true); // Same picture as the frame before.
 	}
 
 	decoded = true;
@@ -491,7 +390,6 @@ bool AnimFile::Decode_Frame(void *source, int nBytes, void *dest, int dlength)
 
 		case BMBODY_UNCOMPRESSED: {
 			if (nBytes != dlength) {
-				/// dest buffer is too small
 				decoded = false;
 			} else {
 				memcpy(dst, source, nBytes);
@@ -503,13 +401,13 @@ bool AnimFile::Decode_Frame(void *source, int nBytes, void *dest, int dlength)
 
 			src = (unsigned char *)source + nBytes - BMBODY_STOP_CODE_LEN;
 
-			/// stop code should consist of a long operation with count 0
 			if (nBytes < BMBODY_STOP_CODE_LEN || src[0] != BBSTOP0 || src[1] != BBSTOP1 || src[2] != BBSTOP2) {
 				decoded = false;
-				/// stop code is missing
 				break;
 			}
 
+			// Each code is a signed byte. Above 0: copy that many pixels. 0: repeat a pixel. Below
+			// 0: skip pixels, or a long code with a 16-bit count follows if the byte is 0x80.
 			src = (unsigned char *)source;
 
 			{
@@ -530,7 +428,6 @@ bool AnimFile::Decode_Frame(void *source, int nBytes, void *dest, int dlength)
 					goto long_op;
 				}
 
-			/// short_skip:
 				dst += cnt;
 				goto next_op;
 
@@ -558,7 +455,6 @@ bool AnimFile::Decode_Frame(void *source, int nBytes, void *dest, int dlength)
 					goto not_long_skip;
 				}
 
-			/// long_skip:
 				dst += wordCnt;
 				goto next_op;
 
@@ -574,7 +470,6 @@ bool AnimFile::Decode_Frame(void *source, int nBytes, void *dest, int dlength)
 					goto long_run;
 				}
 
-			/// long_dump:
 				memcpy(dst, src, wordCnt);
 				dst += wordCnt;
 				src += wordCnt;
@@ -595,7 +490,6 @@ bool AnimFile::Decode_Frame(void *source, int nBytes, void *dest, int dlength)
 			break;
 		}
 
-		/// unsupported compression
 		default:
 			decoded = false;
 			break;

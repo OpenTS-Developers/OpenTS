@@ -10,44 +10,38 @@
 #pragma once
 
 
-/// Enumeration for the slope type.
-/// Each ramp is named for the map direction its ground descends toward, so RAMP_WEST is the
-/// ramp you drive down heading west. The map compass sits 45 degrees off the screen, so map
-/// north is the upper right of the display. See slope##.tem for image reference.
 enum RampType
 {
-	RAMP_NONE = 0, /// A flat tile (i.e. no ramp).
+	RAMP_NONE = 0,
 
-	/// Standard (two corners high).
-	RAMP_WEST = 1, /// Descends west; the two eastern corners are raised.
-	RAMP_NORTH = 2, /// Descends north; the two southern corners are raised.
-	RAMP_EAST = 3, /// Descends east; the two western corners are raised.
-	RAMP_SOUTH = 4, /// Descends south; the two northern corners are raised.
+	RAMP_WEST = 1,	// The eastern side is higher.
+	RAMP_NORTH = 2,	// The southern side is higher.
+	RAMP_EAST = 3,	// The western side is higher.
+	RAMP_SOUTH = 4,	// The northern side is higher.
 
-	/// Tile outside corners (one corner high).
+	// Only the opposite corner is raised.
 	RAMP_CORNER_NW = 5,
 	RAMP_CORNER_NE = 6,
 	RAMP_CORNER_SE = 7,
 	RAMP_CORNER_SW = 8,
 
-	/// Tile inside corners (three corners high).
+	// Only this corner is low.
 	RAMP_MID_NW = 9,
 	RAMP_MID_NE = 10,
 	RAMP_MID_SE = 11,
 	RAMP_MID_SW = 12,
 
-	/// Steep (two corners high, one corner double high).
+	// The opposite corner is two levels higher than this one.
 	RAMP_STEEP_NW = 13,
 	RAMP_STEEP_NE = 14,
 	RAMP_STEEP_SE = 15,
 	RAMP_STEEP_SW = 16,
 
-	/// Double ramps (two corners high, alternating). The height and tilt tables treat all four
-	/// as flat ground half a level up, so only the artwork slopes.
-	RAMP_DOUBLE_UP_SW_NE = 17, /// Double ramp tile that slopes up, faces SW-NE (in the game world).
-	RAMP_DOUBLE_DOWN_SW_NE = 18, /// Double ramp tile that slopes down, faces SW-NE (in the game world).
-	RAMP_DOUBLE_UP_NW_SE = 19, /// Double ramp tile that slopes up, faces NW-SE (in the game world).
-	RAMP_DOUBLE_DOWN_NW_SE = 20, /// Double ramp tile that slopes down, faces NW-SE (in the game world).
+	// Two slopes that meet in the middle. The height is half a level everywhere on these cells.
+	RAMP_DOUBLE_UP_SW_NE = 17,
+	RAMP_DOUBLE_DOWN_SW_NE = 18,
+	RAMP_DOUBLE_UP_NW_SE = 19,
+	RAMP_DOUBLE_DOWN_NW_SE = 20,
 
 	RAMP_COUNT
 };

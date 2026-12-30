@@ -35,23 +35,12 @@ class DropshipLoadoutClass
 		static int Get_Allowable_Index(TechnoTypeClass * ttype);
 
 	public:
-		/*
-		 * This is the number of units currently loaded aboard the dropship.
-		 */
 		int EntryCount;
 
-		/*
-		 * These are the units the player has loaded aboard the dropship, in the order they
-		 * were added. The list is kept gapless -- removing a unit closes up the slots behind
-		 * it -- so the loadout screen can walk it straight through, and every slot from the
-		 * count onwards is null, which is what lets the whole array travel to a save game.
-		 */
 		TechnoTypeClass * Entries[MAX_ENTRIES];
 
-		/// Unused
-		int TotalCost;
+		int TotalCost;	// Updated, but never used.
 
-		// Carries this loadout to or from a save game.
 		template<typename S>
 		void Serialize(S & stream)
 		{

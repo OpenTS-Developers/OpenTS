@@ -73,111 +73,50 @@ class VeinholeMonsterClass : public ObjectClass
 		virtual ObjectTypeClass const * Class_Of(void) const override;
 
 	public:
-		/*
-		 * This is the number of cells enqueued since the queue was last rebuilt. It never
-		 * falls until then, so it is also the check that stops a monster spreading past the
-		 * vein limit in the rules.
-		 */
+		// Counts what was added since the queue was built. Taking a cell out doesn't change it.
 		int GrowthCount;
 
-		/*
-		 * This is the frontier of the monster's patch -- the cells next in line to be
-		 * covered, lowest score first. Once the monster is dying the same queue is refilled
-		 * with the veins it already owns, farthest out first, so the patch withers back from
-		 * its edges.
-		 */
 		PriorityQueueClass<CellNode> GrowthQueue;
 
-		/*
-		 * This is the countdown to the next growth step, restarted with a jittered copy of
-		 * the growth rate from the rules -- or of the shrink rate, once the monster is dead.
-		 */
 		CDTimerClass<FrameTimerClass> GrowthTimer;
 
-		/*
-		 * This is a flag for every cell of the map saying whether the cell belongs to this
-		 * monster's patch of veins. It is what lets the game work out which monster to
-		 * charge when veins are destroyed somewhere.
-		 */
+		// One entry per cell, see Map_Cell_Index. True if the cell belongs to this monster.
 		bool * GrowthState;
 
-		/*
-		 * This is the state the monster is currently playing -- IDLE, ALERT, ATTACKING or
-		 * DYING.
-		 */
 		int CurrentState;
 
-		/*
-		 * This is the state the monster wants to be in. The change is held off until the
-		 * animation reaches the stage it is allowed to transition at, so that the monster is
-		 * never seen to jump from one pose to another.
-		 */
 		int DesiredState;
 
-		/*
-		 * This is the animation tracker that steps the monster through the frames of
-		 * whichever state it is playing.
-		 */
 		StageClass Control;
 
-		/*
-		 * This is how long the monster stays roused after something has hurt it. While it is
-		 * running the monster keeps belching gas instead of settling back down.
-		 */
+		// The monster attacks while this runs.
 		CDTimerClass<FrameTimerClass> LogicTimer;
 
-		/*
-		 * This is the cell the monster sits in, and the point its veins spread out from.
-		 */
 		Cell CellID;
 
-		/*
-		 * This is the frame of the monster artwork to draw, taken from the animation stage
-		 * each time the logic runs.
-		 */
 		int ShapeFrame;
 
-		/*
-		 * If the monster has been killed, then this flag will be true. A dead monster stops
-		 * drawing and its veins wither away, and it is disposed of once the last of them is
-		 * gone.
-		 */
+		// The object stays until all its veins are gone.
 		bool IsDead;
 
-		/*
-		 * If the monster has already coughed a gas cloud out at this point of its attack
-		 * animation, then this flag will be true. It keeps an open mouth from spawning a
-		 * fresh cloud on every frame it is held for.
-		 */
+		// True after the gas of this attack was released.
 		bool IsToPuffGas;
 
-		/*
-		 * This is the number of mature vein cells this monster owns, weighed against the
-		 * vein limit in the rules before it is allowed to spread any further.
-		 */
+		// Cells with fully grown veins.
 		int VeinCount;
 
-		/*
-		 * This is the list of every veinhole monster in the game. The monsters are given
-		 * their logic and drawn as a group off this list rather than through the usual
-		 * object layers.
-		 */
 		static DynamicVectorClass<VeinholeMonsterClass *> VeinholeMonsters;
 
 		enum {
-			IDLE,       /// Closed, nothing is happening
-			ALERT,      /// Something is close by, prepare
-			ATTACKING,  /// Something is really close, or got attacked, attacking
-			DYING,      /// Closing because it got killed
+			IDLE,		// Closed.
+			ALERT,		// Something is near.
+			ATTACKING,	// Was damaged.
+			DYING,		// Was killed and closes.
 			STATE_COUNT,
 
 			FRAME_COUNT = 12,
 		};
 
 	private:
-		/*
-		 * This is the artwork every veinhole monster is drawn with, refetched whenever the
-		 * theater changes so that the monster suits the terrain around it.
-		 */
 		static void const * MonsterShape;
 };

@@ -1,5 +1,5 @@
 ---
-title: Honor a map's MaxPlayers setting
+title: Fix the list of multiplayer maps using MinPlayers as the highest number of players
 category: fix
 release: 0.1.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero, tomsons26]
 ---
 
-A multiplayer map listing now reads `MaxPlayers` instead of using `MinPlayers` for both counts. The listing can declare different minimum and maximum player counts; neither count is enforced when joining.
+The game now reads [`MaxPlayers`](/keys/maxplayers/) from map packs and multiplayer maps, so it can be different from [`MinPlayers`](/keys/minplayers/). Before, `MinPlayers` was used for both. Neither of them limits how many players can join.

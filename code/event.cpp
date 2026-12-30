@@ -26,20 +26,6 @@
  *                                                                                             *
  *                  Last Update : November 10, 1995 [BRR]                                      *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   EventClass::EventClass -- Construct an id and cell based event.                           *
- *   EventClass::EventClass -- Construct simple target type event.                             *
- *   EventClass::EventClass -- Constructor for mission change events.                          *
- *   EventClass::EventClass -- Constructor for navigation computer events.                     *
- *   EventClass::EventClass -- Constructor for object types affecting cells event.             *
- *   EventClass::EventClass -- Constructor for sidebar build events.                           *
- *   EventClass::EventClass -- Constructs event to transfer special flags.                     *
- *   EventClass::EventClass -- Default constructor for event objects.                          *
- *   EventClass::EventClass -- Event for sequencing animations.                                *
- *   EventClass::EventClass -- Megamission assigned to unit.                                   *
- *   EventClass::Execute -- Execute a queued command.                                          *
- *   EventClass::EventClass -- construct a variable-sized event                                *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -80,7 +66,6 @@
 #include "color.hh"
 #include "house.hh"
 #include "ramp.hh"
-#include "special.hh"
 
 #include <array>
 #include <bitset>
@@ -135,12 +120,10 @@ namespace {
 	static_assert(ARRAY_SIZE(RejectReasonNames) == (int)Reason::Count);
 	unsigned int RejectCounts[(unsigned int)Reason::Count] = {};
 
-	// The reasons each player has already been named for during this match.
 	std::array<std::bitset<(std::size_t)Reason::Count>, HOUSE_MAX> AnnouncedRejections;
 
 
-	// An unmodified game cannot send these. Reasons left out can also follow a change to the
-	// match between a player's click and the command running.
+	// The other reasons can come up without cheating, so players aren't told about them.
 	bool Is_Announced(Reason reason)
 	{
 		switch (reason) {
@@ -171,10 +154,6 @@ namespace {
 	}
 
 
-	/// <summary>
-	/// Tells every player in a network game who sent a command that an unmodified game cannot
-	/// send. Each player is named at most once per reason in a match.
-	/// </summary>
 	void Announce_Rejection(Reason reason, int origin)
 	{
 		if (!Session.Is_Network_Game() || !Is_Announced(reason) || origin < 0 || origin >= HOUSE_MAX
@@ -182,6 +161,7 @@ namespace {
 			return;
 		}
 
+		// Only one message for each player and reason.
 		std::bitset<(std::size_t)Reason::Count> & announced = AnnouncedRejections[origin];
 		if (announced.test((std::size_t)reason)) {
 			return;
@@ -201,8 +181,7 @@ namespace {
 	}
 
 
-	// Abandon_Production takes this in place of a heap index to mean whatever its factory
-	// currently holds.
+	// Abandon whatever is being produced.
 	constexpr int PRODUCTION_ID_NONE = -1;
 
 
@@ -225,7 +204,6 @@ namespace {
 	}
 
 
-	/// <summary>Accepts a type and heap index that resolve to an object type, or the abandon sentinel with a buildable type.</summary>
 	bool Production_Selector_Is_Valid(RTTIType type, int id, bool allow_sentinel)
 	{
 		if (allow_sentinel && id == PRODUCTION_ID_NONE) {
@@ -235,10 +213,6 @@ namespace {
 	}
 
 
-	/// <summary>
-	/// Accepts a production category that exists and, when the type and heap index name an
-	/// object type, is the category that type is built in.
-	/// </summary>
 	bool Production_Category_Is_Valid(RTTIType type, int id, std::uint8_t category)
 	{
 		if (category >= Rule->ProductionCategories.Count()) {
@@ -250,16 +224,13 @@ namespace {
 }
 
 
-/// <summary>
-/// Records that this event was refused, and in a network game names its sender to every
-/// player when an unmodified game cannot send such an event.
-/// </summary>
 void EventClass::Reject(RejectReason reason, int detail) const
 {
 	Announce_Rejection(reason, ID);
 
 	unsigned int const reason_index = (unsigned int)reason;
 	unsigned int const count = ++RejectCounts[reason_index];
+	// Only log when the number has doubled.
 	if (count == 0 || (count & (count - 1)) != 0) {
 		return;
 	}
@@ -269,9 +240,6 @@ void EventClass::Reject(RejectReason reason, int detail) const
 }
 
 
-/// <summary>
-/// Forgets which players have been named for refused events. Call once before each match starts.
-/// </summary>
 void EventClass::Reset_Announcements(void)
 {
 	for (std::bitset<(std::size_t)EventClass::RejectReason::Count> & announced : AnnouncedRejections) {
@@ -345,14 +313,6 @@ EventClass::EventClass(int index, unsigned char type, TargetClass target) : Even
 }
 
 
-/// <summary>
-/// Constructs a simple cell type event.
-/// This will construct a generic event that needs only a cell parameter. The actual
-/// event and cell values are specified as parameters.
-/// </summary>
-/// <param name="index">The house index of the player originating this event.</param>
-/// <param name="type">The event type to construct.</param>
-/// <param name="cell">The cell that this event is to apply to.</param>
 EventClass::EventClass(int index, unsigned char type, Cell const & cell) : EventClass()
 {
 	DebugString("Adding event %s\n", EventNames[type]);
@@ -627,9 +587,6 @@ EventClass::EventClass(int index, unsigned char type, ProductionQueueType queue,
 }
 
 
-/// <summary>
-/// Builds an event that abandons count items of one type, the queued copies first.
-/// </summary>
 EventClass::EventClass(int index, unsigned char type, ProductionQueueType queue, int id, int count) : EventClass()
 {
 	DebugString("Adding event %s\n", EventNames[type]);
@@ -803,7 +760,6 @@ void EventClass::Execute(void)
 		case SCATTER:       Execute_SCATTER(); break;
 		case SPECIAL_PLACE: Execute_SPECIAL_PLACE(); break;
 		case EXIT:          Execute_EXIT(); break;
-		case OPTIONS:       Execute_OPTIONS(); break;
 		case GAMESPEED:     Execute_GAMESPEED(); break;
 		case RESPONSE_TIME: Execute_RESPONSE_TIME(); break;
 		case SAVEGAME:      Execute_SAVEGAME(); break;
@@ -821,11 +777,6 @@ void EventClass::Execute(void)
 }
 
 
-/// <summary>
-/// Applies the checks every event must pass before it runs: a known type, an existing sender
-/// and, in a network game, the sender's ownership of the object it commands, or for an order
-/// a shared control grant from its owner.
-/// </summary>
 bool EventClass::Is_Admitted(void) const
 {
 	if (Type == EMPTY || Type >= LAST_EVENT) {
@@ -848,6 +799,7 @@ bool EventClass::Is_Admitted(void) const
 	SubjectRule rule = SubjectRule::NONE;
 	TechnoClass * subject = Subject(rule);
 	if (rule != SubjectRule::NONE) {
+		// The object may have been destroyed since the order was given, so this isn't a rejection.
 		if (subject == NULL || !subject->IsActive || subject->Strength <= 0) {
 			return(false);
 		}
@@ -860,7 +812,7 @@ bool EventClass::Is_Admitted(void) const
 		}
 	}
 
-	// No client creates these, so in a network game any copy is forged.
+	// The game never sends these.
 	if (Type == SPECIAL || Type == ANIMATION || Type == PROCESS_TIME) {
 		Reject(RejectReason::UnsentEvent, Type);
 		return(false);
@@ -869,11 +821,6 @@ bool EventClass::Is_Admitted(void) const
 }
 
 
-/// <summary>
-/// Returns the object a gated event commands, or NULL for any other event, and sets the rule
-/// its sender must meet. Orders accept a shared control grant; choosing a primary factory,
-/// repair, power and sale stay with the owner.
-/// </summary>
 TechnoClass * EventClass::Subject(SubjectRule & rule) const
 {
 	switch (Type) {
@@ -962,17 +909,14 @@ void EventClass::Execute_DESTRUCT(void)
 }
 
 
-/// <summary>
-/// Replaces the special game rules on every machine and tells the players they changed.
-/// </summary>
 void EventClass::Execute_SPECIAL(void)
 {
 	HouseClass * house = Houses[ID];
 	Special = Data.Options.Data;
 	Scen->Special = Data.Options.Data;
 
-	char txt[80];
-	sprintf(txt, Fetch_String(TXT_SPECIAL_WARNING), Session.Shown_Name(house).c_str());
+	char txt[256];
+	snprintf(txt, sizeof(txt), Fetch_String(TXT_SPECIAL_WARNING), Session.Shown_Name(house).c_str());
 	Session.Messages.Add_Message(NULL, 0, txt,
 		house->Scheme,
 		TextPrintType(TPF_6PT_GRAD|TPF_USE_GRAD_PAL|TPF_FULLSHADOW), 1200);
@@ -986,7 +930,6 @@ void EventClass::Execute_REPAIR(void)
 	if (techno == NULL || !techno->IsActive) {
 		return;
 	}
-	// Stopping a repair that is under way is always allowed.
 	if (Session.Is_Network_Game() && (techno->RTTI != RTTI_BUILDING || (!((BuildingClass *)techno)->IsRepairing && !techno->Can_Repair()))) {
 		Reject(RejectReason::RepairNotAllowed, techno->RTTI);
 		return;
@@ -1041,7 +984,6 @@ void EventClass::Execute_SELLCELL(void)
 {
 	HouseClass * house = Houses[ID];
 	Cell const cell(Data.SellCell.Where.X, Data.SellCell.Where.Y);
-	// A cell without a wall passes, because selling it does nothing.
 	bool const wall = Map.In_Radar(cell) && Map[cell].Overlay != OVERLAY_NONE && OverlayTypes[Map[cell].Overlay]->IsWall;
 	if (Session.Is_Network_Game() && (!Map.In_Radar(cell) || (wall && !house->Can_Sell_Wall(cell)))) {
 		Reject(RejectReason::WallNotOwned, (cell.X << 16) | (cell.Y & 0xFFFF));
@@ -1088,10 +1030,7 @@ void EventClass::Execute_ANIMATION(void)
 }
 
 
-/// <summary>
-/// Places the object waiting in the sender's factory for the given production queue: a
-/// building on the given cell, or anything at its factory's exit when the cell is CELL_NONE.
-/// </summary>
+// With CELL_NONE, the object leaves its factory by the exit.
 void EventClass::Execute_PLACE(void)
 {
 	if (Data.Place.Category >= Rule->ProductionCategories.Count()) {
@@ -1105,7 +1044,6 @@ void EventClass::Execute_PLACE(void)
 	FactoryClass * factory = house->Production.Shared_Factory(queue);
 	TechnoClass const * object = factory != NULL && factory->Has_Completed() ? factory->Get_Object() : NULL;
 
-	// A placement the house cannot make at all passes, because placing it does nothing.
 	if (Session.Is_Network_Game() && object != NULL && cell != CELL_NONE && cell != Cell(-1, -1)) {
 		RejectReason reason = RejectReason::Count;
 		if (object->RTTI != RTTI_BUILDING) {
@@ -1169,7 +1107,6 @@ void EventClass::Execute_ABANDON(void)
 }
 
 
-// A count no factory could hold is refused rather than run.
 void EventClass::Execute_ABANDON_COUNT(void)
 {
 	if (!Production_Selector_Is_Valid(Data.AbandonCount.Type, Data.AbandonCount.ID, true)) {
@@ -1199,10 +1136,6 @@ void EventClass::Execute_PRIMARY(void)
 }
 
 
-/// <summary>
-/// Gives an object a mission with its target and destination. Most player orders arrive
-/// this way. A queued move appends the destination instead of replacing the route.
-/// </summary>
 void EventClass::Execute_MEGAMISSION(void)
 {
 	HouseClass * house = Houses[ID];
@@ -1251,6 +1184,7 @@ void EventClass::Execute_MEGAMISSION(void)
 		}
 	}
 
+	// Keep the radio contact if the unit is already entering this building.
 	if (Data.MegaMission.Mission == MISSION_ENTER && techno->CurrentMission == MISSION_ENTER && techno->Is_Foot()) {
 		AbstractClass * target = Data.MegaMission.Destination.As_Abstract();
 		if (target != NULL && target->RTTI == RTTI_BUILDING && techno->Contact_With_Whom() == target) {
@@ -1266,7 +1200,7 @@ void EventClass::Execute_MEGAMISSION(void)
 	} else {
 		TechnoClass * radio = techno->Contact_With_Whom();
 		if (radio != NULL && radio->IsActive) {
-			BuildingClass * building = dynamic_cast<BuildingClass *>(radio); /// Note, not As_BuildingClass(), that uses Abstract to Building, this is Techno to Building
+			BuildingClass * building = dynamic_cast<BuildingClass *>(radio); // Note, not As_BuildingClass(), that uses Abstract to Building, this is Techno to Building
 			if (building != NULL && building->Class->IsRefinery) {
 				techno->Transmit_Message(RADIO_OVER_OUT);
 				techno->IsTethered = false;
@@ -1298,7 +1232,7 @@ void EventClass::Execute_MEGAMISSION(void)
 
 	techno->Assign_Mission((MissionType)Data.MegaMission.Mission);
 
-	FootClass * foot = dynamic_cast<FootClass *>(techno); /// Note, not As_FootClass(), that uses Abstract to Foot, this is Techno to Foot
+	FootClass * foot = dynamic_cast<FootClass *>(techno); // Note, not As_FootClass(), that uses Abstract to Foot, this is Techno to Foot
 	if (foot != NULL) {
 		foot->SuspendedNavCom = NULL;
 	}
@@ -1421,7 +1355,6 @@ void EventClass::Execute_SPECIAL_PLACE(void)
 		Reject(RejectReason::InvalidSuperWeapon, Data.Special.ID);
 		return;
 	}
-	// Only a click on the in-range cursor sends a strike for a weapon with Action=EMPulse.
 	SuperClass const * super = house->SuperWeapon[Data.Special.ID];
 	if (Session.Is_Network_Game() && super->Class->Action == ACTION_EMPULSE && !super->Is_In_Range(cell)) {
 		Reject(RejectReason::SuperWeaponOutOfRange, Data.Special.ID);
@@ -1434,12 +1367,6 @@ void EventClass::Execute_SPECIAL_PLACE(void)
 void EventClass::Execute_EXIT(void)
 {
 	PlayerAborts = true;
-}
-
-
-void EventClass::Execute_OPTIONS(void)
-{
-	SpecialDialog = SDLG_OPTIONS;
 }
 
 
@@ -1456,7 +1383,7 @@ void EventClass::Execute_GAMESPEED(void)
 
 void EventClass::Execute_RESPONSE_TIME(void)
 {
-	int const master = Session.Master_Player_ID();
+	int const master = Session.Timing_Master_ID();
 	if (!NetTiming::Timing_Authority_Is_Valid(ID, master)) {
 		Reject(RejectReason::UnauthorizedTiming, master);
 		return;
@@ -1477,19 +1404,16 @@ void EventClass::Execute_SAVEGAME(void)
 }
 
 
-// Every machine but the sender's owns a copy of the joining player's data.
 void EventClass::Execute_ADDPLAYER(void)
 {
+	// Only received data was allocated for the event.
 	if (ID != PlayerPtr->HeapID) {
 		delete [] Data.Variable.Pointer;
 	}
 }
 
 
-/// <summary>
-/// Records one player's report that another has left. The reported player is removed once
-/// more than half of the other remaining players have reported it.
-/// </summary>
+// A player is only removed once more than half of the others have reported it.
 void EventClass::Execute_REMOVEPLAYER(void)
 {
 	HouseClass * house = Houses[ID];
@@ -1503,8 +1427,7 @@ void EventClass::Execute_REMOVEPLAYER(void)
 		return;
 	}
 
-	// The reported player ignores a sender it is still connected to, so a forged report puts
-	// this machine out of sync instead of removing it.
+	// A player we are still connected to can't remove us.
 	if (target == PlayerPtr && Ipx.Connection_Index(ID) != -1) {
 		Reject(RejectReason::LiveRemoval, index);
 		return;
@@ -1528,14 +1451,10 @@ void EventClass::Execute_LATENCYFUDGE(void)
 }
 
 
-/// <summary>
-/// Schedules new frame rate, send period and look-ahead values from the master. Only the
-/// compressed protocol sends this event.
-/// </summary>
 void EventClass::Execute_TIMING(void)
 {
 	HouseClass * house = Houses[ID];
-	int const master = Session.Master_Player_ID();
+	int const master = Session.Timing_Master_ID();
 	if (!NetTiming::Timing_Authority_Is_Valid(ID, master)) {
 		Reject(RejectReason::UnauthorizedTiming, master);
 		return;
@@ -1631,7 +1550,6 @@ void EventClass::Execute_NETWORK_REPORT(void)
 }
 
 
-// Tells the other players that the sender changed a setting that affects everyone.
 void EventClass::Announce_Setting_Change(int text) const
 {
 	HouseClass * house = Houses[ID];
@@ -1648,11 +1566,6 @@ void EventClass::Announce_Setting_Change(int text) const
 }
 
 
-/// <summary>
-/// Grants the house the event names control of the sender's units, or withdraws the grant,
-/// and tells both players. Outside a network game the event is refused, since no honest game
-/// sends it there.
-/// </summary>
 void EventClass::Execute_GRANT_CONTROL(void)
 {
 	HouseClass * house = Houses[ID];
@@ -1677,10 +1590,6 @@ void EventClass::Execute_GRANT_CONTROL(void)
 }
 
 
-/// <summary>
-/// Springs the "selected by player" event on the tag of the object the sender selected. Nothing
-/// happens when the object is gone, has no tag, or no longer belongs to the sender.
-/// </summary>
 void EventClass::Execute_SELECTED(void)
 {
 	TechnoClass * techno = Data.Target.Whom.As_Techno();

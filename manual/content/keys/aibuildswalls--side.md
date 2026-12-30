@@ -1,18 +1,17 @@
 ---
 key: AIBuildsWalls
 scope: side
-label: Side wall planning
-see_also: [AIBaseDefensesWithWalls, "system:ai-base-building"]
+label: Sides
+summary: Lets the AI build walls around its base when it plays this side.
+section: ai-base-building#walls
+see_also: [AIBaseDefensesWithWalls]
 when_omitted:
   kind: computed
-  note: The second side takes NodAIBuildsWalls as each rules file sets it; every other side builds walls.
+  note: "The second side uses [`NodAIBuildsWalls`](/keys/nodaibuildswalls/). If that is missing, and for all other sides, it is `yes`."
 ---
 
-```ini title="rules.ini"
-[Nod]
-AIBuildsWalls=no
-```
+The default is also `yes` for a new side. Set `no` if its countries have no walls or no gates, or the game can crash.
 
-Whether a computer house playing for this side ends its generated base plan with a [perimeter wall](/systems/ai-base-building/#walls-and-gates). The house plans a wall only when both this key and the global [`AIBuildsWalls`](/keys/aibuildswalls/#scope-global-rules) are `yes`.
+Without walls, the AI always builds the defenses of [`AIBaseDefensePlaceholders`](/keys/aibasedefenseplaceholders/). With walls, it only does so with [`AIBaseDefensesWithWalls=yes`](/keys/aibasedefenseswithwalls/).
 
-A house that plans no wall adds the side's [`AIBaseDefensePlaceholders`](/keys/aibasedefenseplaceholders/) block of extra base defenses instead, when its plan holds at least three structures. A side that sets [`AIBaseDefensesWithWalls=yes`](/keys/aibasedefenseswithwalls/) gets that block together with the wall.
+If a later file, such as a map, sets [`NodAIBuildsWalls`](/keys/nodaibuildswalls/), it replaces the value of the second side.

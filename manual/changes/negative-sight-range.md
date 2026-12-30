@@ -1,5 +1,5 @@
 ---
-title: Treat a negative sight range as no sight
+title: Fix crashes and randomly revealed areas because of a negative sight range
 category: fix
 release: 0.2.0
 targets:
@@ -12,6 +12,6 @@ targets:
 credit: [ZivDero, Rampastring]
 ---
 
-A negative sight range, such as a negative `AttackingAircraftSightRange=`, used to read past the game's sight tables and could reveal an arbitrary area or crash the game. A sight range of zero or less now reveals nothing.
+A negative sight range, such as in [`AttackingAircraftSightRange`](/keys/attackingaircraftsightrange/), could reveal any area of the map or crash the game. Now a sight range of `0` or less doesn't reveal anything.
 
-Rampastring is credited for the Vinifera fix this follows.
+Rampastring wrote the Vinifera fix that this is based on.

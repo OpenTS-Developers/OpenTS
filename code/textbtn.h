@@ -26,8 +26,6 @@
  *                                                                                             *
  *                  Last Update : January 15, 1995 [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -57,10 +55,6 @@ class TextButtonClass : public ToggleClass
 
 		bool IsBlackBorder;
 
-		/*
-		 * If this button is to be drawn as bare text, with no box or border behind it, then
-		 * this flag will be true.
-		 */
 		bool IsNoBackground;
 
 		/*

@@ -1,132 +1,35 @@
 # Building OpenTS
 
-> [!IMPORTANT]
-> OpenTS supports Visual Studio 2022 `Win32` and `x64` builds, each in Debug
-> and Release. All four were verified from a fresh CMake configuration. A
-> successful build does not verify runtime behavior.
+OpenTS is built with Visual Studio 2022 on Windows, as a 32-bit program (`Win32`) or a 64-bit program (`x64`).
+
+If you only want to build the game and start it, follow the [short instructions](https://opents-developers.github.io/OpenTS/using/build-and-run/) in the manual. It also has a list of [common errors](https://opents-developers.github.io/OpenTS/using/developer-build-troubleshooting/).
 
 ## Supported target
 
-| Component | Requirement |
-| --- | --- |
-| Host | Windows |
-| Target platforms | 32-bit (`Win32`) and 64-bit (`x64`) |
-| Processor | SSE4.1, so an Intel Core 2 from the 45 nm (Penryn) generation or an AMD FX (Bulldozer) onward; the `x64` build needs a 64-bit processor and Windows |
-| Generator and compiler | Visual Studio 2022 MSVC 19.30 or newer |
-| Windows SDK | A Visual Studio-installed Windows SDK |
-| CMake | 3.23 or newer |
-| C++ language level | C++20 |
-| Configurations | Debug and Release, on both platforms |
+To build OpenTS, you need:
 
-Other generators, compilers, architectures, and configurations are currently
-unsupported.
+- Windows
+- Visual Studio 2022 with the workload **Desktop development with C++** and a Windows SDK. The compiler has to be MSVC 19.30 or newer
+- CMake 3.23 or newer
+- Git
 
-The processor requirement comes from bgfx's `bx` library, which uses SSE4.1
-instructions without checking for them at run time. The `/arch:SSE2` compiler
-option does not lower the requirement. Upstream `bx` also uses POPCNT, which
-the patch described under [Dependencies](#dependencies) removes.
+Other compilers and systems aren't supported.
 
-Install Visual Studio 2022 with the **Desktop development with C++** workload,
-a Windows SDK, and CMake 3.23 or newer. Git for Windows is needed to clone the
-repository, initialize its submodules, and download the renderer dependencies
-during CMake configuration.
+The finished program needs a processor with SSE4.1, because the graphics library bgfx uses it without checking. The compiler option `/arch:SSE2` doesn't change this. AMD's desktop processors have had SSE4.1 since the FX series, and Intel's since the later models of the Core 2. Some low-power processors of that time don't have it.
 
-### Save and network compatibility between the platforms
-
-A save records pointer identities at a fixed width, but the members and raw
-structures around them travel at the build's own widths, so a `Win32` build and
-an `x64` build do not read each other's saves. Their network packets differ for
-the same reason.
-
-Nothing detects this. The packed version stamp that saves and network packets
-carry records the version, not the pointer width, so a build of either platform
-accepts the other's save and admits it to a network game, and the result is a
-failed load or a desync rather than a refusal. Until the stamp distinguishes
-them, keep a saved game with the platform that wrote it, and play a network
-game with peers running the same platform.
-
-## Dependencies
-
-The renderer uses [bgfx](https://github.com/bkaradzic/bgfx) through a pinned
-`thirdparty/bgfx.cmake` release. Initialize the project's submodules before
-configuring:
-
-```powershell
-git submodule update --init --recursive
-```
-
-By default, the first configure in a build directory downloads the pinned bgfx,
-bx, and bimg revisions from GitHub. To configure offline, provide their source
-directories with
-`-DBGFX_DIR=`, `-DBX_DIR=`, and `-DBIMG_DIR=`.
-
-The configure step applies `thirdparty/patches/<dependency>-*.patch` to each
-downloaded dependency. `bx-no-popcnt.patch` replaces `bx`'s POPCNT instruction
-with portable code. `bgfx-warp-adapter.patch` lets Direct3D 11 fall back to
-Microsoft's software renderer, WARP, when the graphics card cannot create a
-feature level 11.0 device. Sources given with `-DBGFX_DIR=`, `-DBX_DIR=`, or
-`-DBIMG_DIR=` are used as they are, so apply the patches to them yourself.
-
-The engine builds [miniz](https://github.com/richgel999/miniz) from the copy
-bundled in bimg under `3rdparty/tinyexr/deps/miniz`. The engine and its PNG and
-replay tests use the same library.
-
-The audio layer uses [miniaudio](https://github.com/mackron/miniaudio),
-vendored through `thirdparty/miniaudio` at a tested tag and compiled as one
-translation unit from `thirdparty/miniaudio-impl.c`.
-
-The user interface toolkits are [RmlUi](https://github.com/mikke89/RmlUi),
-with [FreeType](https://freetype.org) rasterizing its fonts, and
-[Dear ImGui](https://github.com/ocornut/imgui) for developer overlays. They are
-vendored through `thirdparty/RmlUi`, `thirdparty/freetype`, and
-`thirdparty/imgui` at tested tags. FreeType builds with its bundled zlib copy
-and without bzip2, PNG, HarfBuzz, or Brotli; Dear ImGui is compiled from its
-core sources without any of its bundled backends.
-
-[SDL](https://github.com/libsdl-org/SDL) 3 is vendored through `thirdparty/SDL`
-at a tested tag and linked statically. Only its video subsystem, which covers
-the window, its events, and keyboard and mouse input, is built. Its audio,
-rendering, GPU, camera, joystick, haptic, HIDAPI, sensor, power, dialog, and
-tray subsystems are left out, along with its OpenGL, OpenGL ES, and Vulkan
-support.
-
-Test harnesses can use [doctest](https://github.com/doctest/doctest), vendored
-through `thirdparty/doctest` at a tested tag and linked only into the
-harnesses, never into the game. A harness registered with `DOCTEST` in
-`opents_add_test` appears in CTest as one test per case, named
-`<harness>.<case>`, such as `audiohandle.the index is masked`. Its executable
-runs a single case with `-tc="<case>"`, and `*` matches any text.
-
-For a fresh clone, use `git clone --recurse-submodules`. Configuration stops
-with instructions if a submodule is missing. Update a pinned tag in a
-separate change.
-
-Compression uses [LZO](https://www.oberhumer.com/opensource/lzo/) 2.10,
-vendored under `thirdparty/lzo` and built by `thirdparty/CMakeLists.txt`.
-Upstream publishes releases as a tarball rather than through a repository, so
-this copy is checked in instead of pinned as a submodule. It holds only the
-LZO1X-1 sources the engine calls; take a later release by extracting it over
-the files already there, in a separate change.
-
-The engine's trigonometry, `pow`, and `log` come from the math sources of
-[musl](https://musl.libc.org) 1.2.5, built as the `muslmath` library. The
-Win32 and x64 C runtimes return different results for some inputs, which takes
-a match between the two builds out of sync, so engine code outside `code/audio`
-and `code/ui` calls these through `code/detmath.h` instead of `<cmath>`. The
-`detmath` test holds their results to fixed values.
-
-The engine needs 28 of musl's files, so they are vendored under
-`thirdparty/musl` instead of pinning the whole C library as a submodule.
-`thirdparty/musl/src/math` holds unmodified copies of the double-precision
-files, and `thirdparty/musl/shim` replaces musl's internal headers for MSVC.
-Twelve of those files carry Sun's fdlibm notices, which
-`thirdparty/licenses/musl-fdlibm.txt` reproduces for the release package. Take a
-later release by copying the same files over these, in a separate change, and
-update that notice file if their notices change.
+GitHub builds and tests Debug and Release for both platforms after every change to the engine. They were last checked by hand on September 11, 2026, with CMake 4.3.3, Visual Studio 17.14, MSVC 19.44 and Windows SDK 10.0.26100. The Win32 version has been played much more than the x64 version.
 
 ## Configure and build
 
-Run these commands from the repository root in PowerShell:
+Get the source code together with its submodules:
+
+```powershell
+git clone --recurse-submodules https://github.com/OpenTS-Developers/OpenTS.git
+```
+
+If you already have it without them, enter `git submodule update --init --recursive`.
+
+Then run these commands in the folder of the source code:
 
 ```powershell
 cmake -S . -B build -G "Visual Studio 17 2022" -A Win32
@@ -134,8 +37,7 @@ cmake --build build --config Debug
 cmake --build build --config Release
 ```
 
-`-A` selects the platform, and a build directory holds one of them. Configure
-`x64` beside the 32-bit build rather than over it:
+A build folder can only have one platform, so use another one for x64:
 
 ```powershell
 cmake -S . -B build/x64 -G "Visual Studio 17 2022" -A x64
@@ -143,58 +45,111 @@ cmake --build build/x64 --config Debug
 cmake --build build/x64 --config Release
 ```
 
-CMake normally finds Visual Studio through the Visual Studio Installer. For an
-unregistered installation, set `CMAKE_GENERATOR_INSTANCE` to its directory and
-product version.
+If you have a copy of Visual Studio that the Visual Studio Installer doesn't list, tell CMake its folder and full version number, for example with `-DCMAKE_GENERATOR_INSTANCE="C:/VS2022,version=17.14.37614.0"`.
 
-The solution contains only Debug and Release. Each writes its runtime files to
-`<build directory>/bin/<configuration>/` and copies nothing anywhere else. The
-test harnesses build into `<build directory>/test-bin/<configuration>/`, so
-`bin/` holds only what the game runs. Compiler and linker intermediates stay in
-the selected build directory.
+### Output
 
-The `sdlwindow` test is registered only when the build is configured with
-`-DOPENTS_DESKTOP_TESTS=ON`, which continuous integration sets. The test raises
-its own window, sets the keyboard state, and moves the pointer into the window,
-so run it on a desktop nobody is using. It fails while another window, such as
-a running game, keeps the keyboard focus. Checks that need the pointer over the
-window are reported as not run when the pointer cannot be moved there.
+The finished files are in `bin/<configuration>/` in the build folder:
 
-| Configuration | Runtime files |
+| Configuration | Files |
 | --- | --- |
 | Debug | `GameD.exe`, `GameD.pdb`, `GameD.map`, `Language.dll`, `ui/` |
 | Release | `Game.exe`, `Game.pdb`, `Game.map`, `Language.dll`, `ui/` |
 
-`ui/` is the repository's directory of UI documents, styles, and font. The
-`OpenTSUIFiles` target places it beside the executable, so an edited document
-reaches the output without a relink.
+`ui/` is a copy of the folder in the source code. Each build updates it, even if only a file in `ui/` has changed. Files that you delete or rename in the source code stay in the copy.
 
-Run a build from its output directory, naming the game data with `-DATADIR=`:
+### Starting the game
+
+Start the program with the folder of your game, for example:
 
 ```powershell
-build\bin\Debug\GameD.exe -DATADIR=Run
+.\build\bin\Debug\GameD.exe -DATADIR="C:\Games\Tiberian Sun"
 ```
 
-`OPENTS_GAME_DIR` names that data directory for the generated Visual Studio
-debugger settings and defaults to `Run/`. The data directory is only read from.
-Saved games, logs, and crash reports go to the user directory, which defaults to
-the executable's own directory, so a build writes beside itself unless
-`-USERDIR=` says otherwise.
+The game doesn't write anything to this folder. Settings, saves and logs go into the folder of the program, or into the one that you choose with `-USERDIR`.
 
-## Experimental clang-cl cross-build
+Visual Studio and VS Code start the game with the files in `Run/`. For Visual Studio, you can choose another folder with `-DOPENTS_GAME_DIR=<folder>` when you configure. This only works if the path has no spaces.
 
-An unsupported Linux cross-build is available for compiler-portability work. It
-uses native `clang-cl`, LLD, and LLVM library and resource tools with the
-MSVC headers and libraries. It does not expand the supported build matrix or
-establish runtime behavior.
+### Visual Studio Code
 
-The reconstructed codebase may still contain undefined behavior that the
-supported MSVC build happens not to expose. A successful clang-cl build may
-therefore run incorrectly or fail at runtime; validate any result separately.
+The repository has settings, tasks and launch configurations for VS Code. Install the recommended extensions, then build with Ctrl+Shift+B or start the game with F5. All of this uses the Win32 build in `build/`.
 
-Provide a directory containing a Visual Studio layout and Windows SDK. The
-cross-build uses the layout's default MSVC toolset and newest complete SDK.
-Configure a single-configuration Ninja build:
+## Tests
+
+The tests don't need the files of the game:
+
+```powershell
+ctest --test-dir build -C Debug --output-on-failure
+```
+
+The test programs are in `test-bin/<configuration>/` in the build folder. Most of them use [doctest](https://github.com/doctest/doctest), and CTest shows each of their test cases separately, such as `audiohandle.the index is masked`. To run a single case, start the program with `-tc="the index is masked"`. `*` stands for any text.
+
+The test `sdlwindow` only exists if you configure with `-DOPENTS_DESKTOP_TESTS=ON`. It opens a window and moves the mouse, so don't use the computer while it runs. It fails if another window has the keyboard focus.
+
+## Dependencies
+
+| Library | Used for | Where it comes from |
+| --- | --- | --- |
+| [bgfx](https://github.com/bkaradzic/bgfx) with bx and bimg | Graphics | Downloaded when you configure a build folder for the first time. The submodule `thirdparty/bgfx.cmake` determines the versions |
+| [miniz](https://github.com/richgel999/miniz) | Compression in PNG files and replays | Included in bimg |
+| [SDL 3](https://github.com/libsdl-org/SDL) | Window, keyboard and mouse | Submodule |
+| [miniaudio](https://github.com/mackron/miniaudio) | Sound | Submodule |
+| [RmlUi](https://github.com/mikke89/RmlUi) and [FreeType](https://freetype.org) | User interface and its fonts | Submodules |
+| [Dear ImGui](https://github.com/ocornut/imgui) | Developer overlays | Submodule |
+| [doctest](https://github.com/doctest/doctest) | Tests | Submodule |
+| [LZO](https://www.oberhumer.com/opensource/lzo/) 2.10 | Compression in saves, maps and network packets | Copy in `thirdparty/lzo` |
+| [musl](https://musl.libc.org) 1.2.5 | Sine, power and other math functions | Copy in `thirdparty/musl` |
+
+`thirdparty/CMakeLists.txt` turns off the parts of these libraries that OpenTS doesn't use.
+
+If you update a library, do only that in the pull request.
+
+### Building without internet
+
+Download bgfx, bx and bimg yourself, in the versions that `thirdparty/bgfx.cmake/CMakeLists.txt` names. Then set `-DBGFX_DIR=`, `-DBX_DIR=` and `-DBIMG_DIR=` to their folders when you configure. The build doesn't patch these folders, so apply the [patches](#patches) yourself.
+
+### Patches
+
+The build applies the patches in `thirdparty/patches` to the downloaded libraries:
+
+- `bx-no-popcnt.patch` removes the processor instruction POPCNT, which some processors with SSE4.1 don't have.
+- `bgfx-warp-adapter.patch` lets the game use WARP, the software renderer of Windows, if the graphics card doesn't support Direct3D 11.
+
+### LZO and musl
+
+LZO is only released as an archive, and OpenTS needs only a few files of musl. This is why the repository has copies of the needed files instead of submodules. To update LZO or musl, replace the files here with the same files from the new release. If the copyright notices in the musl files have changed, update `thirdparty/licenses/musl-fdlibm.txt` too.
+
+Outside of `code/audio` and `code/ui`, use `sin`, `cos`, `pow`, `log` and the other functions in `code/detmath.h` instead of those from `<cmath>`. In `<cmath>`, some of their results are different in Win32 and x64 builds, so a match between the two would go out of sync. The files in `thirdparty/musl/src/math` are unchanged. `thirdparty/musl/shim` has the headers that they need to compile with MSVC.
+
+## Build identity
+
+The version number is in `project(OpenTS VERSION ...)` in `CMakeLists.txt`. A label such as `beta1` goes into `OPENTS_VERSION_PRERELEASE` below it. Both have to match the development version in `manual/data/releases.yaml`, and `python manual/tools/manage.py check` tests this.
+
+The game shows the version with the commit and the platform, such as `0.3.0 (ab12cd3, x64)`, or `0.3.0 (ab12cd3, modified, x64)` if you have changed files that are in Git. With `-DOPENTS_OFFICIAL_BUILD=ON`, it leaves out the commit. The title screen and crash reports have this text. The debug log always has the commit, on a separate line.
+
+Release candidates get their label from the Git tag. If `OPENTS_VERSION_PRERELEASE` is empty, a build of a commit with the tag `v0.3.0-rc1` is called `0.3.0-rc1`, unless the commit also has the tag `v0.3.0`. If it is empty, you can also set a label yourself with `-DOPENTS_VERSION_LABEL=rc1`. CMake remembers it for this build folder until you configure with `-DOPENTS_VERSION_LABEL=`.
+
+Saves and the LAN lobby compare the three numbers, not the label, the commit or the platform. Saves also have a [serial number](SAVE-FORMAT.md#versions), and network packets have a product ID, `OPENTS` in `code/ipxgconn.h`. The game doesn't notice when a Win32 and an x64 build are mixed. Don't do this, because [it hasn't been tested](https://opents-developers.github.io/OpenTS/using/compatibility-and-saves/#win32-and-x64).
+
+In the code, the version is in the generated headers `opents_version.h` and `opents_build.h`. Only include `opents_build.h` if you need the commit, because every file that includes it is compiled again after each commit.
+
+## Continuous integration
+
+These workflows on GitHub build OpenTS. All of them build Win32 and x64 and run the tests.
+
+| Workflow | Runs | Result |
+| --- | --- | --- |
+| `Engine` | For pull requests that aren't drafts, and for pushes to `main` and `release/*`, if they change the engine or its build. Also when started by hand | Debug and Release builds to download. For a pull request, a comment with the links |
+| `Engine nightly` | Once a day, if there was a new commit in the last 25 hours, or when started by hand | Debug and Release builds to download |
+| `Engine release` | When a release is published on GitHub | Release builds, attached to the release as `OpenTS-v0.3.0-Win32.zip` and `OpenTS-v0.3.0-x64.zip`, and the generated release notes |
+
+The downloads include the program, `Language.dll`, the `.pdb` file, `ui/` and the licenses. [Releasing OpenTS](RELEASING.md) explains how to make a release.
+
+## Experimental build with clang-cl on Linux
+
+You can also build OpenTS on Linux with clang-cl, to find code that only compiles with MSVC. This isn't supported. The program may crash or work incorrectly, even if it compiles without errors.
+
+You need Ninja, `clang-cl`, `lld-link`, `llvm-lib`, `llvm-mt` and `llvm-rc`, and a folder with the files of Visual Studio and the Windows SDK:
 
 ```bash
 cmake -S . -B build/clang-cl -G Ninja \
@@ -204,128 +159,6 @@ cmake -S . -B build/clang-cl -G Ninja \
 cmake --build build/clang-cl
 ```
 
-`OPENTS_TARGET_ARCH` defaults to `x86`. For x64, add
-`-DOPENTS_TARGET_ARCH=x64` and use a separate build directory.
+This makes a 32-bit program. For x64, add `-DOPENTS_TARGET_ARCH=x64` and use another build folder.
 
-The toolchain requires `clang-cl`, `lld-link`, `llvm-lib`, `llvm-mt`, and
-`llvm-rc` on `PATH`. It exports `compile_commands.json`; one configuration in
-`.vscode/c_cpp_properties.clang.example.json` reads that file for IntelliSense.
-
-## Build from Visual Studio Code
-
-With the recommended extensions installed, the repository provides:
-
-- CMake Tools settings;
-- a configure task, a configuration picker, and hidden per-configuration tasks
-  used by the launch configurations;
-- launch and attach configurations;
-- Test Explorer integration.
-
-Standard VS Code shortcuts such as `Ctrl+Shift+B`, `F5`, and `Ctrl+F5` work as
-usual.
-
-## Build identity
-
-The top-level `CMakeLists.txt` declares the project version in
-`project(OpenTS VERSION ...)`. Since `project()` accepts only numbers, any
-SemVer prerelease label goes in `OPENTS_VERSION_PRERELEASE`. Both values must
-match the development entry in the manual's release registry;
-`python manual/tools/manage.py check` verifies this.
-
-A release candidate's label comes from its tag instead. When
-`OPENTS_VERSION_PRERELEASE` is empty, a build whose commit carries a tag such
-as `v0.2.0-rc1` reports `0.2.0-rc1`, unless the same commit also carries the
-plain `v0.2.0` tag. `-DOPENTS_VERSION_LABEL=rc1` sets the label explicitly; the
-release workflow uses it. The setting stays in that build directory's cache for
-later builds, so clear it with `-DOPENTS_VERSION_LABEL=` when it no longer
-applies. The label is shown with the version but is not part of the packed
-version.
-
-Each build writes two generated headers from that version and the repository
-state:
-
-| Header | Contents |
-| --- | --- |
-| `opents_version.h` | The version components, the version string, a prerelease flag, and the packed version number |
-| `opents_build.h` | The commit, branch, commit date, whether tracked files were modified, and the version as it is displayed |
-
-The packed version stores the major, minor, and patch components in one byte
-each. Saves and network peers reject a different number. Builds within one
-release cycle, including prereleases, share it, but their saves, replays, and
-network sessions may still be incompatible. The stamp does not record the
-target platform; see
-[Save and network compatibility between the platforms](#save-and-network-compatibility-between-the-platforms).
-
-The version resources in `Game.exe` and `Language.dll`, the title screen,
-version dialog, crash report, and debug log banner all read these headers. A
-normal build shows the version and commit, such as `0.1.0 (ab12cd3)`, plus a
-marker when tracked files are modified. The commit identifies the build for
-diagnostics; it is not a save or network compatibility stamp. An official
-build configured with `-DOPENTS_OFFICIAL_BUILD=ON` shows only its declared
-version.
-
-`opents_version.h` changes only with the version, so an ordinary commit does not
-rebuild code that reads only that header. `opents_build.h` is checked on every
-build, so a new commit appears without reconfiguring; an unchanged header is
-not rewritten.
-
-A tag or pull-request build uses a detached checkout with no branch. Its stamp
-uses a ref that points to the commit, preferring a tag, so a pull-request CI
-build names the pull request instead of `HEAD`.
-
-Git is optional at build time once the complete source tree is present. Without
-Git or repository metadata, the build records the commit as `unknown` and shows
-the version without one.
-
-## Continuous integration
-
-The `Engine` workflow runs for ready pull requests and for pushes to `main`
-and `release/*` branches when their changed paths match its engine and build
-filters. Draft pull requests do
-not build until marked ready; the workflow then builds their current commit.
-
-`Engine nightly` runs daily. A scheduled run cancels itself when the newest
-commit is at least 25 hours old; manually started runs always build. This keeps
-the latest successful scheduled run attached to downloadable artifacts.
-
-Both use the reusable `Engine build` workflow. It runs one job per platform and
-configuration, four by default, each on its own Windows runner with Visual
-Studio 2022. A job configures and builds its platform with the commands above,
-runs CTest, and uploads the executable, language library, symbol file, `ui/`
-directory, and license notices. Artifact names contain the platform,
-configuration, and short commit, as in `opents-x64-Release-ab12cd3`. Linker maps
-are omitted because the symbol files are sufficient. A failure on either platform
-fails the workflow.
-After a successful pull-request build, `Engine build comment` maintains one
-pull-request comment with direct nightly.link downloads.
-
-Publishing a GitHub release runs `Engine release`. After its preflight checks
-pass, it builds the release commit for both platforms with
-`-DOPENTS_OFFICIAL_BUILD=ON` and the tag's prerelease label, and packages each one's
-`Game.exe`, `Language.dll`, `Game.pdb`, `ui/`, and the project and third-party
-license notices in a zip named after the release tag and the platform, such as
-`OpenTS-v0.2.0-x64.zip`. It attaches both to the release, and appends notes
-generated from the manual's change records by
-`python manual/tools/manage.py release-notes`. See
-[Releases and lifecycle](../manual/MAINTAINING.md#releases-and-lifecycle) for
-the checks and the full release procedure.
-
-CI collects the uploaded artifacts from `build/bin/<configuration>/`.
-
-## Verification boundary
-
-The supported matrix was verified on September 11, 2026 with CMake 4.3.3,
-Visual Studio 2022 Community 17.14.37614.0, MSVC 19.44.35228, and Windows SDK
-10.0.26100. Fresh Win32 and x64 builds completed successfully in both
-configurations, and CTest passed all 40 tests in each of the four. The builds
-retain inherited MSVC warnings; warnings are not treated as errors, but
-contributions should not add new warnings.
-
-This verifies only that the supported toolchain compiles, links, passes the
-tests, and produces the listed files. Runtime behavior requires separate play
-testing, and the x64 build has none of that history: only the Win32 build has
-been played.
-
-The repository contains no maps, movies, audio, or other original game assets.
-Keep legally obtained runtime data local and outside version control. The
-repository safety rules are in [CONTRIBUTING.md](../CONTRIBUTING.md).
+The build also writes `compile_commands.json`. `.vscode/c_cpp_properties.clang.example.json` shows how to use it in VS Code.

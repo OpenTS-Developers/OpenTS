@@ -14,9 +14,6 @@
 #include <cstdint>
 #include <cstdio>
 
-// Bounded in-memory histories of the state changes leading up to a desync; the core holds no
-// engine types, so recording is a cheap masked store and the module tests on its own.
-
 struct SyncRandomEntryType {
 	int32_t Frame;
 	uint32_t Caller;
@@ -67,33 +64,25 @@ struct SyncAnimEntryType {
 
 struct SyncEventEntryType {
 	int32_t Frame;
-	int32_t SeenAt;
+	int32_t SeenAt;	// Frame when it was recorded. Frame is when it is executed.
 	int32_t House;
 	uint8_t Type;
 	uint8_t Source;
 	uint8_t Length;
-	uint8_t Bytes[40];
+	uint8_t Bytes[40];	// Longer events are cut off.
 };
 
-// Set on a caller offset the recorder could not resolve to the running image. A resolved offset
-// is bounded by the image size, which a 32 bit image keeps far below this bit.
+// Set if the address is outside the program.
 constexpr uint32_t SYNC_CALLER_EXTERN = 0x80000000u;
 
-// What the printer needs to name a call site, supplied by the engine because neither the image
-// layout nor the symbol handler belongs in the core.
 struct SyncCallerContextType {
-	// The base the build's map file is written against, taken from the image's own header rather
-	// than assumed, and added to a recorded offset to give the address the map file lists.
-	uint32_t MapImageBase;
+	uint32_t MapImageBase;	// Where the addresses in the map file start.
 
-	// Names the call site at an offset, or answers null when no symbols are loaded.
-	char const * (*Describe)(uint32_t rva);
+	char const * (*Describe)(uint32_t rva);	// Can return nullptr.
 };
 
 void Sync_Set_Caller_Context(SyncCallerContextType const & context);
 
-// Names the printer needs for engine enumerations, supplied by the engine so the core stays free
-// of engine headers. A null pointer prints the raw number instead.
 struct SyncNamesType {
 	char const * (*Rtti)(int rtti);
 	char const * (*Mission)(int mission);
@@ -111,7 +100,7 @@ class SyncHistoryClass {
 
 		unsigned Count(void) const { return(Total < SIZE ? Total : SIZE); }
 
-		// The entry n steps back from the most recent one; n must be below Count().
+		// n has to be less than Count().
 		T const & Nth_Newest(unsigned n) const { return(Entries[(Total - 1 - n) & (SIZE - 1)]); }
 
 	private:
@@ -125,6 +114,8 @@ class SyncRecorderClass {
 		bool Is_Recording(void) const { return(IsRecording); }
 		void Reset(void);
 
+		// A draw with a range draws plain numbers until one fits. Those are recorded as
+		// SYNC_DRAW_INNER.
 		void Begin_Ranged_Draw(void) { InRangedDraw = true; }
 		void End_Ranged_Draw(void) { InRangedDraw = false; }
 		bool In_Ranged_Draw(void) const { return(InRangedDraw); }
@@ -159,8 +150,6 @@ class SyncRecorderClass {
 		SyncHistoryClass<SyncEventEntryType, 256> Queued;
 };
 
-// Formats a module-relative caller offset into the buffer, so a report line can be matched
-// against the map file of the same build regardless of where the image was loaded.
 void Sync_Format_Caller(char * buffer, size_t size, uint32_t rva);
 
 extern SyncRecorderClass SyncRecorder;

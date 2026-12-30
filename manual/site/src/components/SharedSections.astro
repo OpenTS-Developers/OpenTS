@@ -1,0 +1,23 @@
+---
+import type { SharedSection } from '../lib/shared-sections';
+import { UI } from '../i18n/en.mjs';
+
+interface Props {
+	sections: SharedSection[];
+	/** Level of the headings, below the one that they belong to. */
+	depth: 2 | 3;
+}
+
+const { sections, depth } = Astro.props;
+const Heading = `h${depth}` as 'h2' | 'h3';
+---
+
+{sections.map((section) => section.repeated ? (
+	<p>{UI.key.sharedAbove}{' '}<a href={`#${section.anchor}`}>{section.title}</a></p>
+) : (
+	<section class="ots-shared" data-pagefind-ignore>
+		<p class="ots-shared-from">{UI.key.sharedFrom}{' '}<a href={section.href}>{section.page}</a></p>
+		<Heading id={section.anchor}>{section.title}</Heading>
+		<Fragment set:html={section.html} />
+	</section>
+))}

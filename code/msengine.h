@@ -18,6 +18,8 @@ typedef TRect<int> Rect;
 class Surface;
 
 
+// Plays the animations of full-screen menus. AlternateSurface is the background, and the picture is
+// put together on HiddenSurface.
 class MSEngine
 {
 	public:
@@ -47,28 +49,12 @@ class MSEngine
 		void Play_Sound_Effect(char const * name, int volume);
 
 	protected:
-		/*
-		 * This is the number of update regions currently pending. The list they sit in is
-		 * a fixed size, so this count is what separates a live region from stale storage.
-		 */
+		// The areas of HiddenSurface that aren't on the screen yet.
 		int RectCount;
 
-		/*
-		 * These are the regions of the screen that have been drawn over and are still due
-		 * to be sent to the visible surface. Overlapping regions are combined as they are
-		 * added, and once the list is full a new one is folded into the cheapest to grow.
-		 */
 		VectorClass<Rect> Rects;
 
-		/*
-		 * These are the animations the engine is running, in the order they are drawn. The
-		 * engine owns them, and disposes of each one as it reports itself finished.
-		 */
 		DynamicVectorClass<MSAnim *> Anims;
 
-		/*
-		 * These are the sound effects the screen has registered, searched by name whenever
-		 * one is asked to be played. The engine owns them and destroys them with itself.
-		 */
 		DynamicVectorClass<MSSfx *> Sounds;
 };

@@ -1,5 +1,5 @@
 ---
-title: Give each country its own base unit
+title: Allow each country to start with its own MCV
 category: feature
 release: 0.2.0
 targets:
@@ -12,8 +12,8 @@ targets:
 credit: [ZivDero, CCHyper]
 ---
 
-`BaseUnit=` under `[General]` in `rules.ini` now takes a list of vehicle types, so each country can start with its own MCV. A house starts with the first listed type whose `Owner=` includes its country, or with the first entry when none does. Every house used to start with the same base unit, whatever country it played.
+[`BaseUnit`](/keys/baseunit/) in `[General]` of `rules.ini` can now be a list of vehicles. Everyone starts with the first one that has their country in its `Owner`, or with the first one in the list if there is none. Before, all countries started with the same MCV. A single vehicle still works as before.
 
-A single value, as before, gives every house that unit. An empty list, which used to crash the game before the match started, now starts every house without a base unit.
+If the list is empty, everyone now starts without an MCV. Before, the game crashed before the match started.
 
-CCHyper is credited for Vinifera's list under the same key, which this follows.
+CCHyper wrote the list for this setting in Vinifera that this is based on.

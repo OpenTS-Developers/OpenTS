@@ -26,13 +26,6 @@
  *                                                                                             *
  *                  Last Update : January 19, 1995 [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   StaticButtonClass::Draw_Background -- Draws the background to the text button.            *
- *   StaticButtonClass::Draw_Me -- Draws the text buttons as indicated.                        *
- *   StaticButtonClass::Draw_Text -- This draws the text for the text button.                  *
- *   StaticButtonClass::Set_Text -- Assigns a new text string to this button.                  *
- *   StaticButtonClass::StaticButtonClass -- Normal constructor for a text button.             *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -113,10 +106,6 @@ StaticButtonClass::StaticButtonClass(void) :
 }
 
 
-/// <summary>
-/// Destroys the static button.
-/// The button holds its own copy of the text it displays, so that copy is freed here.
-/// </summary>
 StaticButtonClass::~StaticButtonClass(void)
 {
 	if (String != NULL) {

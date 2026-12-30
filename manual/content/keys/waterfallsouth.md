@@ -1,15 +1,15 @@
 ---
 key: WaterfallSouth
-summary: The tile set that supplies the four pieces of a waterfall running south.
+summary: Tile set with the waterfalls to the south.
 see_also: [WaterfallEast, WaterfallWest, WaterfallNorth]
 when_omitted:
   kind: value
   value: "-1"
-  note: No tile set is bound to the role.
+  note: No tile set.
 ---
 
-The role names the tile set whose four tiles make a south-running waterfall. The [random map generator](/systems/map-generation/#water) lays the first and last tile at the two ends of the fall and fills the stretch between them with the second and third.
+The value is the number of the [tile set](/systems/theaters/#special-tile-sets), such as `21` for `[TileSet0021]`.
 
-Every tile in the set counts as holding water, so a transport vehicle standing on one refuses to take on a passenger. Random map generation also treats the set as rock face, except where the fall spills out onto ordinary ground. For this set those are subtiles `0` and `1` of the first and last tile.
+The set has 4 tiles: one end, two for the middle, and the other end. Vehicle transports can't load units on them.
 
-[`WaterfallEast`](/keys/waterfalleast/) covers what the four roles share: the order the cliff test checks them in, what an unresolved role does, and where the falling water's animation comes from.
+If the theater has no waterfalls and isn't used for random maps, enter the number of [`WaterSet`](/keys/waterset/). Without the set, the game treats clear ground as water, so vehicle transports don't load units there. Random maps can also crash the game.

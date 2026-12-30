@@ -36,20 +36,12 @@
 #include <algorithm>
 
 
-/// <summary>
-/// Creates an empty map preview.
-/// The object starts out with no picture at all. One must be rendered or read in
-/// before the preview can be drawn.
-/// </summary>
 MapPreviewClass::MapPreviewClass(void) :
 	SurfacePtr(NULL)
 {
 }
 
 
-/// <summary>
-/// Discards any preview image this object is holding.
-/// </summary>
 MapPreviewClass::~MapPreviewClass(void)
 {
 	if (SurfacePtr != NULL) {
@@ -59,10 +51,6 @@ MapPreviewClass::~MapPreviewClass(void)
 }
 
 
-/// <summary>
-/// Converts a map cell into its location on the preview.
-/// </summary>
-/// <returns>Returns with the preview pixel that the cell falls on.</returns>
 Point2D MapPreviewClass::Cell_To_Preview_Pixel(Cell cell) const
 {
 	int x;
@@ -73,10 +61,7 @@ Point2D MapPreviewClass::Cell_To_Preview_Pixel(Cell cell) const
 
 
 /// <summary>
-/// Creates the preview image of the current map.
-/// This routine renders the playable area of the map into a miniature picture, coloring
-/// each cell according to its terrain, tiberium, and overlay, and marking the player
-/// starting positions. The picture becomes this object's current preview.
+/// Draws the map that is currently loaded.
 /// </summary>
 void MapPreviewClass::Create_Preview(void)
 {
@@ -84,6 +69,7 @@ void MapPreviewClass::Create_Preview(void)
 
 	Map.Reset_Iterator();
 
+	// Find the size of the playable area. Each cell is 2 pixels wide.
 	int minx = 10000;
 	int maxx = 0;
 	int miny = 10000;
@@ -132,6 +118,7 @@ void MapPreviewClass::Create_Preview(void)
 	while (cptr != NULL) {
 		Cell cell = cptr->Fetch_CellID();
 		if (Map.In_Radar(cell)) {
+			// The color has both pixels of the cell. The left one is in the upper 16 bits.
 			unsigned char unknown = 0;
 			unsigned int lowcolor = Map[cell].Preview_Cell_Color(unknown, false);
 			Point2D pixel = Cell_To_Preview_Pixel(cell);
@@ -150,6 +137,7 @@ void MapPreviewClass::Create_Preview(void)
 					level = 75;
 					hasradarcolor = true;
 					radarcolor = DSurface::Build_Hicolor_Pixel(rgb.Get_Red(), rgb.Get_Green(), rgb.Get_Blue());
+					// Less Tiberium has a weaker color.
 					if (cptr->OverlayData < 2) {
 						level = 25;
 					} else if (cptr->OverlayData < 5) {
@@ -157,10 +145,6 @@ void MapPreviewClass::Create_Preview(void)
 					}
 					lowcolor = DSurface::Blend_Pixel(radarcolor, lowcolor, level);
 				} else {
-					/*
-					 * Non-Tiberium overlays flag the cell as colored but never set
-					 * radarcolor, so the cell draws black on the preview.
-					 */
 					if (DSurface::Build_Hicolor_Pixel(rgb.Get_Red(), rgb.Get_Green(), rgb.Get_Blue()) != 0) {
 						hasradarcolor = true;
 					}
@@ -173,7 +157,6 @@ void MapPreviewClass::Create_Preview(void)
 					radarcolor = DSurface::Build_Hicolor_Pixel(optr->Class->RadarColor.Get_Red(), optr->Class->RadarColor.Get_Green(), optr->Class->RadarColor.Get_Blue());
 				}
 			}
-			/// The cell's low and high preview colors arrive packed into one value.
 			int highcolor = lowcolor & 0x0000FFFF;
 			lowcolor >>= 16;
 			if (hasradarcolor) {
@@ -195,6 +178,7 @@ void MapPreviewClass::Create_Preview(void)
 		cptr = Map.Iterate();
 	}
 
+	// Mark the start positions in red.
 	for (int i = 0; i < MAX_PLAYERS; i++) {
 		if (Scen->Is_Valid_Waypoint(i)) {
 			Cell cell = Scen->Get_Waypoint_Cell(i);
@@ -213,12 +197,6 @@ void MapPreviewClass::Create_Preview(void)
 }
 
 
-/// <summary>
-/// Stores the preview image into the INI database.
-/// This routine is used when a scenario is saved. If there is no preview picture on
-/// hand, one is rendered from the current map and then discarded again afterwards.
-/// </summary>
-/// <returns>bool; Was a preview image stored?</returns>
 bool MapPreviewClass::Write_INI(CCINIClass & ini)
 {
 	static char const * const PREVIEW = "Preview";
@@ -234,6 +212,7 @@ bool MapPreviewClass::Write_INI(CCINIClass & ini)
 
 	ini.Put_Rect(PREVIEW, "Size", SurfacePtr->Get_Rect());
 
+	// AlternateSurface is only used as a buffer.
 	BufferPipe bpipe(AlternateSurface->Lock(), AlternateSurface->Get_Width() * AlternateSurface->Get_Height() * AlternateSurface->Bytes_Per_Pixel());
 	LZOPipe comp(LZOPipe::COMPRESS);
 	comp.Put_To(&bpipe);
@@ -270,11 +249,9 @@ bool MapPreviewClass::Write_INI(CCINIClass & ini)
 
 
 /// <summary>
-/// Reads the preview image from the INI database.
-/// The picture is rebuilt from the compressed block that Write_INI stored and becomes
-/// this object's current preview.
+/// Overwrites AlternateSurface. If there is no picture in the file, the preview is black and this
+/// returns true.
 /// </summary>
-/// <returns>bool; Was a complete preview image recovered?</returns>
 bool MapPreviewClass::Read_INI(CCINIClass const & ini)
 {
 	static char const * const PREVIEW = "Preview";
@@ -320,13 +297,6 @@ bool MapPreviewClass::Read_INI(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Loads the preview image from a picture file.
-/// This routine is used for scenarios that ship a hand drawn preview picture instead
-/// of one rendered from the map itself.
-/// </summary>
-/// <param name="filename">The name of the PCX file to load.</param>
-/// <returns>bool; Was the preview picture loaded?</returns>
 bool MapPreviewClass::Read_PCX_Preview(char const * filename)
 {
 	CCFileClass file(filename);
@@ -351,14 +321,6 @@ bool MapPreviewClass::Read_PCX_Preview(char const * filename)
 }
 
 
-/// <summary>
-/// Reads the preview image out of a scenario file.
-/// This routine is used to peek at a scenario without loading it. Only as much of the
-/// file as is needed to reach the map section is parsed, so that browsing a directory
-/// full of scenarios stays cheap.
-/// </summary>
-/// <param name="filename">The name of the scenario file to peek into.</param>
-/// <returns>bool; Was a preview image recovered from the file?</returns>
 bool MapPreviewClass::Read_INI_Preview(char const * filename)
 {
 	CCFileClass file(filename);
@@ -366,6 +328,8 @@ bool MapPreviewClass::Read_INI_Preview(char const * filename)
 		int percent_load = 0;
 		char * buffer = NULL;
 
+		// The preview is in front of the [Map] section, so don't read more of the file than
+		// necessary.
 		while (percent_load < 100) {
 			percent_load += 25;
 
@@ -400,15 +364,10 @@ bool MapPreviewClass::Read_INI_Preview(char const * filename)
 
 
 /// <summary>
-/// Creates a compact paletted copy of the preview image.
-/// The picture is scaled down and its colors are matched against a palette built from
-/// the shades that appear most often in it. Use this routine when the preview must be
-/// handed on in as few bytes as possible.
+/// Creates a preview of half the size for sending. Create_Preview_Surface reads it.
 /// </summary>
-/// <param name="colorcount">The number of palette entries to allow.</param>
-/// <param name="size">Filled in with the number of bytes in the block returned.</param>
-/// <returns>Returns with a pointer to the newly allocated paletted block, which the caller
-/// takes ownership of. If there is no preview to convert, then NULL is returned.</returns>
+/// <param name="colorcount">At most 256.</param>
+/// <param name="size">Is set to the number of bytes.</param>
 unsigned * MapPreviewClass::Create_Paletted_Preview(int colorcount, int & size)
 {
 	int i;
@@ -423,6 +382,7 @@ unsigned * MapPreviewClass::Create_Paletted_Preview(int colorcount, int & size)
 	DSurface surf(SurfacePtr->Get_Width() / 2, SurfacePtr->Get_Height() / 2);
 	surf.Blit_From(surf.Get_Rect(), *SurfacePtr, SurfacePtr->Get_Rect(), false, false);
 
+	// Count the colors, with 4 bits for red, green and blue.
 	int *counts = new int[4096];
 	memset(counts, 0, 4096 * sizeof(int));
 	int colorsused = 0;
@@ -446,6 +406,7 @@ unsigned * MapPreviewClass::Create_Paletted_Preview(int colorcount, int & size)
 	}
 	surf.Unlock();
 
+	// Use the most frequent colors for the palette.
 	unsigned short *palette = new unsigned short[colorcount];
 	for (i = 0; i < colorcount; i++) {
 		int bestcolor = -1;
@@ -463,6 +424,7 @@ unsigned * MapPreviewClass::Create_Paletted_Preview(int colorcount, int & size)
 		palette[i] = bestcolor;
 	}
 
+	// Find the closest color for each pixel.
 	unsigned char *indexbuf = new unsigned char[surf.Get_Width() * surf.Get_Height()];
 	unsigned char *indexptr = indexbuf;
 
@@ -491,6 +453,7 @@ unsigned * MapPreviewClass::Create_Paletted_Preview(int colorcount, int & size)
 	}
 	surf.Unlock();
 
+	// The size, the number of colors, the palette, then the pixels.
 	int offset = (colorcount * sizeof(unsigned short)) + sizeof(Header) + sizeof(int);
 	int bytes = offset + surf.Get_Width() * surf.Get_Height();
 	Header *block = (Header *)new unsigned char[bytes];
@@ -509,12 +472,6 @@ unsigned * MapPreviewClass::Create_Paletted_Preview(int colorcount, int & size)
 }
 
 
-/// <summary>
-/// Creates the preview surface from a paletted preview block.
-/// This routine is the counterpart of Create_Paletted_Preview. Use it when the preview
-/// arrives already packed, rather than being rendered from the map that is loaded.
-/// </summary>
-/// <param name="buffer">Pointer to the paletted preview block to expand.</param>
 void MapPreviewClass::Create_Preview_Surface(char * buffer)
 {
 	int * header = (int *)buffer;
@@ -534,6 +491,7 @@ void MapPreviewClass::Create_Preview_Surface(char * buffer)
 	unsigned char * indexptr = (unsigned char *)buffer + offset;
 	for (int y = 0; y < height; ++y) {
 		for (int x = 0; x < width; ++x) {
+			// palette starts at the number of colors, which is as large as two entries.
 			unsigned short entry = palette[*indexptr++ + 2];
 			int color = DSurface::Build_Hicolor_Pixel((entry >> 4) & 0x00F0, entry & 0x00F0, 16 * (entry & 0x000F));
 

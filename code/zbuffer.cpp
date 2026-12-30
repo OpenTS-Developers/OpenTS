@@ -16,18 +16,10 @@
 #include <cstdint>
 #include <cstdlib>
 
-#define ZBUFFER_COLOR  0xFFFF
-#define ZBUFFER_BPP    2		/// Bytes per depth entry (16 bit surface).
+#define ZBUFFER_COLOR  0xFFFF	// The farthest depth.
+#define ZBUFFER_BPP    2		// Bytes per depth entry (16 bit surface).
 
 
-/// <summary>
-/// Creates a depth buffer covering the area specified.
-/// The buffer is a 16 bit surface that the depth aware blitters test and write against. It
-/// is treated as a ring rather than a plain bitmap, so that the tactical map can scroll it
-/// by sliding its origin. It starts out cleared to maximum depth, so that the first objects
-/// drawn always pass the depth test.
-/// </summary>
-/// <param name="rect">The area the buffer is to cover.</param>
 ZBuffer::ZBuffer(Rect rect) :
 	BufferWidth(rect.Width),
 	BufferHeight(rect.Height)
@@ -47,13 +39,6 @@ ZBuffer::ZBuffer(Rect rect) :
 }
 
 
-/// <summary>
-/// Copies the depth buffer out to a surface.
-/// The buffer is unwrapped as it is copied, so the destination receives the region laid out
-/// the way it is displayed rather than the way it happens to be stored.
-/// </summary>
-/// <param name="surface">The surface to copy into.</param>
-/// <param name="rect">The region of the destination surface to copy into.</param>
 void ZBuffer::Copy_To(Surface *surface, Rect rect)
 {
 	//if (!surface) return;
@@ -79,9 +64,6 @@ void ZBuffer::Copy_To(Surface *surface, Rect rect)
 }
 
 
-/// <summary>
-/// Frees the surface that backs the depth buffer.
-/// </summary>
 void ZBuffer::Release_Surface(void)
 {
 	delete SurfacePtr;
@@ -89,20 +71,8 @@ void ZBuffer::Release_Surface(void)
 }
 
 
-/// <summary>
-/// Fills a run of depth entries with the value specified.
-/// This is the low level fill routine that the pan and update code use once they have
-/// worked out where in the buffer to write. It works in raw buffer addresses rather than
-/// in coordinates.
-/// </summary>
-/// <param name="dst">The buffer address to begin filling at.</param>
-/// <param name="size">The number of depth entries to fill.</param>
-/// <param name="value">The depth value to fill with.</param>
-/// <remarks>The run is not wrapped. The caller must split any fill that would otherwise
-/// run off the end of the buffer.</remarks>
 void ZBuffer::Set(unsigned short * dst, int size, unsigned short value)
 {
-	/// Write a single entry to bring the address up to an int boundary.
 	if ((uintptr_t)dst & 2) {
 		if (size != 0) {
 			*dst = value;
@@ -114,8 +84,6 @@ void ZBuffer::Set(unsigned short * dst, int size, unsigned short value)
 	int size_half = size >> 1;
 	unsigned int *dst_ptr = NULL;
 
-	/// Duplicate the value into both halves of an int and write the bulk of the run two
-	/// entries at a time. This loop becomes a memset32.
 	if (size_half) {
 		int val = (value * (2 * ZBUFFER_MAX)) + value;
 		dst_ptr = (unsigned int *)dst;
@@ -126,8 +94,6 @@ void ZBuffer::Set(unsigned short * dst, int size, unsigned short value)
 		}
 	}
 
-	/// Write the odd entry left over at the end. A run of a single entry that began
-	/// aligned never sets dst_ptr, so it writes nothing.
 	if (size & 1) {
 		if (dst_ptr != NULL) {
 			*(unsigned short *)dst_ptr = value;
@@ -137,15 +103,9 @@ void ZBuffer::Set(unsigned short * dst, int size, unsigned short value)
 
 
 /// <summary>
-/// Scrolls the depth buffer by the amount specified.
-/// This routine is what makes the buffer cheap for the tactical map to scroll. The depth
-/// entries are never moved; the buffer's origin slides instead, and only the rows and
-/// columns that have just come into view are reset. A scroll far enough to leave nothing
-/// worth keeping resets the whole buffer instead.
+/// Call this when the view scrolls by x and y pixels. The areas that come into view are filled with
+/// value.
 /// </summary>
-/// <param name="x">The distance to scroll horizontally, in pixels.</param>
-/// <param name="y">The distance to scroll vertically, in pixels.</param>
-/// <param name="value">The depth value to reset the newly exposed area to.</param>
 void ZBuffer::Pan(int x, int y, unsigned short value)
 {
 	int target_col;
@@ -153,7 +113,7 @@ void ZBuffer::Pan(int x, int y, unsigned short value)
 	int x_delta = x;
 	int y_delta = y;
 
-	/// The column the buffer origin currently sits on.
+	// Move the start of the buffer instead of the pixels, and only fill the new columns.
 	int current_col = SurfaceOffset % BufferWidth;
 
 	if (abs(x_delta) > BufferWidth || abs(y_delta) > BufferHeight) {
@@ -165,15 +125,12 @@ void ZBuffer::Pan(int x, int y, unsigned short value)
 
 		if (x_delta != 0) {
 
-			/// Slide the origin along the row and fold it back into the buffer.
 			SurfaceOffset += x_delta;
 
 			unsigned short * new_offset = Wrap_Underflow(BufferStart + SurfaceOffset);
 			new_offset = Wrap_Overflow(new_offset);
 			SurfaceOffset = (int)(new_offset - BufferStart);
 
-			/// Reset the columns that have just come into view, in two pieces when the
-			/// exposed strip straddles the wrap point.
 			if (x_delta < 0) {
 				if (target_col < 0) {
 					Fill(value, Rect(0, 0, current_col, BufferHeight));
@@ -194,27 +151,22 @@ void ZBuffer::Pan(int x, int y, unsigned short value)
 			}
 		}
 
-		/// The row the buffer origin currently sits on.
+		// Do the same with the rows.
 		int current_row = SurfaceOffset / BufferWidth;
 
 		if (y_delta != 0) {
 			target_row = current_row + y_delta;
 
-			/// The scroll bias is what turns a screen row into a depth value, so carrying
-			/// the pan in it is what spares the entries already stored from a rewrite.
 			ScrollOffset -= y_delta;
 
 			int prev_offset = SurfaceOffset;
 
-			/// Slide the origin by whole rows and fold it back into the buffer.
 			SurfaceOffset += y_delta * BufferWidth;
 
 			unsigned short * new_offset = Wrap_Underflow(BufferStart + SurfaceOffset);
 			new_offset = Wrap_Overflow(new_offset);
 			SurfaceOffset = (int)(new_offset - BufferStart);
 
-			/// Reset the rows that have just come into view, in two pieces when the
-			/// exposed strip straddles the wrap point.
 			if (y_delta < 0) {
 				if (target_row < 0) {
 					Set(BufferStart, prev_offset, value);
@@ -236,11 +188,6 @@ void ZBuffer::Pan(int x, int y, unsigned short value)
 }
 
 
-/// <summary>
-/// Fills the whole depth buffer with the value specified.
-/// </summary>
-/// <param name="value">The depth value to fill the buffer with.</param>
-/// <returns>bool; Was the buffer filled?</returns>
 bool ZBuffer::Fill(unsigned short value)
 {
 	return(SurfacePtr->Fill_Rect(Rect(0, 0, BufferWidth, BufferHeight), value));
@@ -248,11 +195,8 @@ bool ZBuffer::Fill(unsigned short value)
 
 
 /// <summary>
-/// Fills a region of the depth buffer with the value specified.
+/// rect ignores scrolling. To reset an area of the view, use Update.
 /// </summary>
-/// <param name="value">The depth value to fill the region with.</param>
-/// <param name="rect">The region of the buffer to fill.</param>
-/// <returns>bool; Was the region filled?</returns>
 bool ZBuffer::Fill(unsigned short value, Rect rect)
 {
 	return(SurfacePtr->Fill_Rect(rect, value));
@@ -260,12 +204,8 @@ bool ZBuffer::Fill(unsigned short value, Rect rect)
 
 
 /// <summary>
-/// Resets a region of the depth buffer back to maximum depth.
-/// The tactical map calls this routine for every region it is about to redraw, so that the
-/// depth compares there start from a clean slate. Unlike Fill, the region is located
-/// through the current pan offset and is allowed to straddle the wrap point.
+/// Resets the area to the farthest depth.
 /// </summary>
-/// <param name="rect">The region of the buffer to reset.</param>
 void ZBuffer::Update(Rect rect)
 {
 	unsigned short * buffptr = Get_Buffer_Offset(Point2D(rect.X, rect.Y));
@@ -287,12 +227,9 @@ void ZBuffer::Update(Rect rect)
 
 
 /// <summary>
-/// Fetches the address of a point within the depth buffer.
-/// The point is given in buffer coordinates. The current pan offset is applied to it and
-/// the result is wrapped, so the address returned is where that entry actually lives.
+/// The position is relative to the top left of Bounds. The rows continue at the start of the
+/// buffer, so call Wrap_Overflow after every step.
 /// </summary>
-/// <param name="pos">The point within the buffer to locate.</param>
-/// <returns>Returns with the address of the entry within the depth buffer.</returns>
 unsigned short * ZBuffer::Get_Buffer_Offset(Point2D pos)
 {
 	unsigned short * buffptr = (unsigned short *)SurfacePtr->Lock(pos);

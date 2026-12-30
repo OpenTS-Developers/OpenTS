@@ -1,5 +1,5 @@
 ---
-title: Remove the theater tile-set lookup ceiling
+title: Theaters can have more than 255 tile sets
 category: fix
 release: 0.1.0
 targets:
@@ -9,4 +9,6 @@ targets:
 credit: [ZivDero]
 ---
 
-The theater loader now owns one checked lookup entry for every contiguous numbered tile set instead of writing past a 255-entry array. Marble-madness alternates are resolved only when both their target set and their tile offset exist. A malformed reference becomes no alternate and is reported, instead of corrupting the bridge-role values that follow the old array.
+The number of [tile sets](/formats/theater-control/) in a theater control file no longer has a limit. Before, any further ones overwrote other memory.
+
+If [`MarbleMadness`](/keys/marblemadness/) or [`NonMarbleMadness`](/keys/nonmarblemadness/) contains the number of a tile set that doesn't exist or has fewer tiles, the game now ignores it for the missing tiles and reports it in the debug log. Before, this could overwrite the numbers of the bridge tiles.

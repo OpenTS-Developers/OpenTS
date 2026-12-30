@@ -18,7 +18,7 @@ struct UIMapPreviewImage
 	int Width = 0;
 	int Height = 0;
 	std::vector<std::uint8_t> Pixels;
-	int Generation = 0;
+	int Generation = 0;	// Goes up with every read, even if there is no image.
 };
 
 

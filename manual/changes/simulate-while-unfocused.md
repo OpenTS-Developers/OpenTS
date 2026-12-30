@@ -1,5 +1,5 @@
 ---
-title: Keep a solo game running while the window is away
+title: Allow missions and skirmish games to continue while another window is in front
 category: feature
 release: 0.2.0
 targets:
@@ -9,6 +9,6 @@ targets:
 credit: [ZivDero, dkeeton]
 ---
 
-`SimulateWhileUnfocused=yes` under `[Options]` in `sun.ini` keeps a campaign or skirmish running while another program has the focus, without sound or input.
+With [`SimulateWhileUnfocused=yes`](/keys/simulatewhileunfocused/) in `[Options]` of `sun.ini`, missions and skirmish games don't pause while another program is in front. They have no sound during that time and don't react to the mouse and keyboard.
 
-Without the setting, a campaign or skirmish still stops while out of focus, but it resumes sooner when the player returns: the game now checks for the focus every 10 milliseconds instead of every 500.
+Without this setting, they still pause, but continue sooner when the player returns: the game checks for this every 10 milliseconds instead of every 500.

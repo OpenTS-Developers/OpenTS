@@ -13,7 +13,6 @@
 #include <string>
 
 
-// Renders a map to a PNG, such as a lobby preview, as a headless task.
 namespace MapCapture
 {
 	void Request_Map(char const * name);

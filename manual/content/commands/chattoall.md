@@ -2,6 +2,6 @@
 command_id: ChatToAll
 ---
 
-Opens the message editor with a line addressed to everyone. The editor opens only in a game against other machines, and only while no line is being edited. [In-game chat](/systems/chat/) says who receives the line.
+Starts a [message](/systems/chat/) to all players and observers. This only works in multiplayer, not in skirmishes.
 
-The command is on Enter unless [`KEYBOARD.INI`](/formats/keyboard-ini/) binds it to another key or binds Enter to another command.
+The hotkey is on Enter, unless [`keyboard.ini`](/formats/keyboard-ini/#built-in-keys) has another key for it or uses Enter for another hotkey.

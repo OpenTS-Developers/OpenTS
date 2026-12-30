@@ -1,5 +1,5 @@
 ---
-title: Movies in multiplayer with a vote to skip
+title: Allow clients to turn on the movies of a map in skirmish and multiplayer
 category: feature
 release: 0.2.0
 targets:
@@ -27,8 +27,8 @@ targets:
 credit: [ZivDero, Rampastring]
 ---
 
-A launch file with `PlayMoviesInMultiplayer=yes` under `[Settings]` now plays the scenario's movies in the skirmish or network game it starts: the opening movies, the movies that triggers and scripts play, radar movies, and the `Win` or `Lose` movie after the score screen. The key used to be read but had no effect.
+With `PlayMoviesInMultiplayer=yes` in `[Settings]` of [`spawn.ini`](/formats/spawn-ini/), skirmish and multiplayer matches now play the [movies of the map](/systems/starting-forces/#movies). These are the movies at the start, those from triggers and scripts, movies on the radar, and `Win` or `Lose` after the score screen. Before, the game read this setting, but it had no effect.
 
-In a network game, pressing Escape during a full-screen movie casts a vote to skip it, and the movie ends early only once every player has voted. The `Win` and `Lose` movies after the score screen are the exception: Escape ends them on that machine alone.
+In a network game, a full-screen movie only ends early when all players have pressed Escape. `Win` and `Lose` after the score screen are different: each player can skip them alone.
 
-Rampastring is credited for the Vinifera feature this one follows.
+Rampastring wrote the Vinifera feature that this is based on.

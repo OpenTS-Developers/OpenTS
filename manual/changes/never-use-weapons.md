@@ -1,5 +1,5 @@
 ---
-title: Mark weapons that are never fired
+title: Allow weapons to never fire and only provide a guard range
 category: feature
 release: 0.3.0
 targets:
@@ -10,4 +10,6 @@ credit:
 - ZivDero
 ---
 
-A weapon section in `rules.ini` can now set `NeverUse=yes`. No object chooses or fires such a weapon from either weapon slot, and it never makes a target legal, but its range still counts toward the radius of the area and patrol scans. A weapon launched without a slot, such as a splitting projectile's `AirburstWeapon` or the weapon a missile superweapon or trigger action names, still fires.
+A weapon with [`NeverUse=yes`](/keys/neveruse/) is never fired by the unit or building that has it, and doesn't make it attack anything. If the unit has no `GuardRange`, the `Range` of the weapon still counts for how far away a unit on `Area Guard` or patrol looks for targets.
+
+The weapon still works where it isn't fired as `Primary` or `Secondary`: as an [`AirburstWeapon`](/keys/airburstweapon/), in a missile superweapon or in a trigger action.

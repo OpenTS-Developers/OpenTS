@@ -19,9 +19,7 @@ class Coord;
 class DirType;
 class EventClass;
 
-// Each wrapper is a guard around an out-of-line body, so a non-recording game pays only a branch.
-// The caller is the raw return address captured at the hooked call site.
-
+// These don't check whether the recorder is on. Call the functions below instead.
 void Sync_Record_Random_Impl(Random2Class const & gen, int value, int minval, int maxval, bool ranged, unsigned caller);
 void Sync_Record_Facing_Impl(DirType const & facing, unsigned caller);
 void Sync_Record_Target_Impl(AbstractClass const & subject, AbstractClass const * target, unsigned caller);
@@ -65,10 +63,7 @@ inline void Sync_Record_Event(EventClass const & event, int source)
 	Sync_Record_Event_Impl(event, source);
 }
 
-// Turns recording on for a network game or an armed recording/playback and caches the image base
-// for caller offsets; the disarm clears the histories back to empty.
 void Sync_Recorder_Arm(void);
 void Sync_Recorder_Disarm(void);
 
-// Supplies the printer with the engine's enumeration names for the report.
 SyncNamesType const & Sync_Engine_Names(void);

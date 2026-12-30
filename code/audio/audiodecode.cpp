@@ -18,6 +18,9 @@
 #include <cstring>
 
 
+/// <summary>
+/// Returns false if we can't play the file. Pass 0 if you don't know its size.
+/// </summary>
 bool Aud_Read_Header(void const * data, size_t size, AUDHeaderType & header)
 {
 	if (data == nullptr || (size != 0 && size < sizeof(AUDHeaderType))) {
@@ -34,7 +37,6 @@ bool Aud_Read_Header(void const * data, size_t size, AUDHeaderType & header)
 	if (header.Compression != AUD_CODEC_PCM && header.Compression != AUD_CODEC_WESTWOOD && header.Compression != AUD_CODEC_SOS) {
 		return(false);
 	}
-	// The delta codec only ever produced 8-bit output.
 	if (header.Compression == AUD_CODEC_WESTWOOD && (header.Flags & AUD_FLAG_16BIT) != 0) {
 		return(false);
 	}
@@ -47,6 +49,7 @@ bool Aud_Read_Header(void const * data, size_t size, AUDHeaderType & header)
 
 unsigned Aud_Playback_Rate(AUDHeaderType const & header)
 {
+	// The original treats all rates around 22050 as 22050.
 	if (header.Rate < 24000 && header.Rate > 20000) {
 		return(22050);
 	}
@@ -72,13 +75,14 @@ size_t Aud_Blob_Bytes(AUDHeaderType const & header)
 }
 
 
+/// <summary>
+/// The file can have fewer frames, but not more.
+/// </summary>
 unsigned Aud_Frame_Capacity(AUDHeaderType const & header)
 {
 	size_t bytes;
 	switch (header.Compression) {
 		case AUD_CODEC_SOS:
-			// Four bits per sample for 16-bit data, two for 8-bit; the header's own
-			// figure is used when it is at least that large.
 			bytes = (size_t)header.Size * (Aud_Bits(header) / 4);
 			if (header.UncompSize > 0 && (size_t)header.UncompSize > bytes) {
 				bytes = (size_t)header.UncompSize;
@@ -143,6 +147,7 @@ unsigned AudChunkDecoderClass::Decode_Chunk(void const * payload, unsigned comps
 
 	switch (Header.Compression) {
 		case AUD_CODEC_SOS:
+			// A chunk of the same size isn't compressed.
 			if (compsize == uncompsize) {
 				return(Convert(payload, uncompsize, output, capacity));
 			}
@@ -207,6 +212,9 @@ unsigned AudChunkDecoderClass::Convert(void const * native, unsigned bytes, int1
 }
 
 
+/// <summary>
+/// Stops at a damaged chunk and returns the number of frames before it.
+/// </summary>
 unsigned Aud_Decode(void const * data, size_t size, int16_t * output, unsigned capacity, AudioPcmFormat & format)
 {
 	AUDHeaderType header;
@@ -252,17 +260,16 @@ unsigned Aud_Decode(void const * data, size_t size, int16_t * output, unsigned c
 
 
 enum SCodeType {
-	CODE_2BIT,				// Bit packed 2 bit delta.
-	CODE_4BIT,				// Nibble packed 4 bit delta.
-	CODE_RAW,				// Raw sample.
-	CODE_SILENCE			// Run of silence.
+	CODE_2BIT,		// Bit packed 2 bit delta.
+	CODE_4BIT,		// Nibble packed 4 bit delta.
+	CODE_RAW,		// Raw sample.
+	CODE_SILENCE	// Run of silence.
 };
 static signed int const _2bitdecode[4] = {-2, -1, 0, 1};
 static signed int const _4bitdecode[16] = {-9, -8, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 8};
 
 
-// Derived from the VQA library's AudioUnzap. Every read and write is checked
-// against the chunk bounds, which the original left to its caller.
+// Based on AudioUnzap from the movie library, but it checks the size of both buffers.
 bool Aud_Decode_Westwood(void const * source, unsigned compsize, unsigned char * dest, unsigned uncompsize)
 {
 	unsigned int	previous = 0x0080;
@@ -307,7 +314,7 @@ bool Aud_Decode_Westwood(void const * source, unsigned compsize, unsigned char *
 					if (incount + counter > compsize || (unsigned)counter > size) {
 						return(false);
 					}
-					// The VQA loader decodes a frame in place from the end of its buffer.
+					// The movie library uses the same buffer for source and dest.
 					std::memmove(d, s, counter);
 					incount += counter;
 					size -= counter;
@@ -396,7 +403,9 @@ bool Aud_Decode_Westwood(void const * source, unsigned compsize, unsigned char *
 }
 
 
-
+/// <summary>
+/// For WAV, OGG, FLAC and MP3 files.
+/// </summary>
 bool Audio_Decode_Other(void const * data, size_t size, std::vector<int16_t> & output, AudioPcmFormat & format)
 {
 	output.clear();
@@ -418,7 +427,6 @@ bool Audio_Decode_Other(void const * data, size_t size, std::vector<int16_t> & o
 		return(false);
 	}
 
-	// Vorbis reports no length, so everything is read in pieces.
 	unsigned const PIECE = 4096;
 	std::vector<int16_t> piece((size_t)PIECE * channels);
 	for (;;) {
@@ -439,11 +447,14 @@ bool Audio_Decode_Other(void const * data, size_t size, std::vector<int16_t> & o
 }
 
 
+/// <summary>
+/// Returns 0 if the length can't be found. This changes the position in the source.
+/// </summary>
 uint64_t Audio_Ogg_Length_Frames(AudioByteSourceClass & source)
 {
 	size_t const TAIL = 65536;
 	size_t const PAGE_HEADER = 27;
-	size_t const SERIAL = 14;
+	size_t const SERIAL = 14; // Offset of the ID of the stream.
 
 	unsigned char first[PAGE_HEADER];
 	if (!source.Seek(0) || source.Read(first, sizeof(first)) != sizeof(first) || std::memcmp(first, "OggS", 4) != 0) {
@@ -457,8 +468,7 @@ uint64_t Audio_Ogg_Length_Frames(AudioByteSourceClass & source)
 		return(0);
 	}
 
-	// A page whose granule position is all ones ends no packet, so an earlier one counts.
-	// Pages of the file's other streams are skipped.
+	// Find the last page. Its position is the number of frames in the file.
 	for (size_t i = tail.size() >= PAGE_HEADER ? tail.size() - PAGE_HEADER + 1 : 0; i-- > 0;) {
 		if (std::memcmp(&tail[i], "OggS", 4) != 0 || tail[i + 4] != 0 || std::memcmp(&tail[i + SERIAL], &first[SERIAL], 4) != 0) {
 			continue;
@@ -467,6 +477,7 @@ uint64_t Audio_Ogg_Length_Frames(AudioByteSourceClass & source)
 		for (int b = 7; b >= 0; b--) {
 			granule = (granule << 8) | tail[i + 6 + b];
 		}
+		// -1 means that the page has no position.
 		if (granule != ~(uint64_t)0) {
 			return(granule);
 		}
@@ -522,6 +533,9 @@ AudioOtherStreamDecoderClass::~AudioOtherStreamDecoderClass(void)
 }
 
 
+/// <summary>
+/// Don't delete the source before Close.
+/// </summary>
 bool AudioOtherStreamDecoderClass::Open(AudioByteSourceClass & source)
 {
 	Close();

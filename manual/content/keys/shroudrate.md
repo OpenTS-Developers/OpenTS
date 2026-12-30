@@ -1,17 +1,11 @@
 ---
 key: ShroudRate
-summary: Game minutes between shroud regrowth passes.
-see_also: ["system:map-visibility", ShroudGrow]
+summary: Time until the shroud grows back by another cell, in minutes at 15 fps.
+section: map-visibility#shroud
+see_also: [FogRate]
 when_omitted:
   kind: value
   value: "4"
 ---
 
-While [`ShroudGrow=yes`](/keys/shroudgrow/), a [shroud pass](/systems/map-visibility/#shroud-regrowth) runs every `ShroudRate` game minutes, 900 frames each. Each pass covers one more unwatched cell at the edge of the revealed area, so a smaller value closes the shroud in faster. `ShroudRate=0` stops the regrowth, the same as `ShroudGrow=no`.
-
-```ini title="rules.ini"
-[AudioVisual]
-ShroudRate=2 ; the shroud creeps back one cell every two game minutes
-```
-
-On a map revealed only by the starting units, the first pass changes nothing visible, because those units still see every cell they revealed.
+It only has an effect with [`ShroudGrow=yes`](/keys/shroudgrow/). With `0`, the shroud doesn't grow either. With a negative value, the shroud grows in every frame.

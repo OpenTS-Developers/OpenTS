@@ -1,20 +1,17 @@
 ---
 key: ThreatPosed
-summary: How much danger the type represents, used by the region threat map and base-defense call-ups.
+summary: How dangerous this unit or building is for the AI.
+section: base-attacked#defending-the-base
 see_also: ["system:target-selection"]
 when_omitted:
   kind: value
   value: "0"
 ---
 
-The figure rates how dangerous an object of this type is to other houses. It is not the object's worth as a target: no part of [target scoring](/systems/target-selection/) reads it. Two systems use it:
+Use `0` or a positive number. The value doesn't change which targets single units choose. For that, set the [target preferences](/systems/target-selection/#target-preferences).
 
-- **The threat map.** An object adds its figure to [the threat map](/systems/base-attacked/#the-threat-map) for the region it stands in. The computer's missile strikes, its regrouping teams, and the pathfinder through [`ThreatAvoidanceCoefficient`](/keys/threatavoidancecoefficient/) read that map.
-- **Base defense.** When a computer house's base is attacked, the attacker's figure multiplied by [`ComputerBaseDefenseResponse`](/keys/computerbasedefenseresponse/) is the [defensive strength](/systems/base-attacked/#the-strength-budget) the house calls back. Each defender's own figure counts toward that total.
+It is also used for the danger in an area of the map:
 
-```ini title="rules.ini"
-[MYTANK] ; example UnitType
-ThreatPosed=25
-```
-
-A type left at `0` adds nothing to the threat map, and an object of that type is never called back as a defender. An attacker of that type gives the [call-up](/systems/base-attacked/#the-strength-budget) a budget of zero, so no one is called back. The call-up still [empties and suspends the house's low-priority teams](/systems/base-attacked/#teams-are-emptied-first), and it does so again on every hit.
+- The AI's multi-missile and chemical missile are [aimed](/systems/superweapons/#ai-superweapons) at the enemy's building in the most dangerous area.
+- Units with [`ThreatAvoidanceCoefficient`](/keys/threatavoidancecoefficient/) and teams with [`AvoidThreats=yes`](/keys/avoidthreats/) make detours around dangerous areas.
+- [Teams](/systems/ai-team-production/) prefer a safe place to gather after losses, and their scripts can choose the building with the [least or greatest threat](/reference/enums/target-property/).

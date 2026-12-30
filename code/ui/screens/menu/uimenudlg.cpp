@@ -21,10 +21,15 @@
 
 void UI_Menu_Place(UIMenuState & state)
 {
+	// Start 147 pixels below the top of the title picture, which is 400 pixels high and centered.
 	state.Top = (HiddenSurface != NULL) ? (HiddenSurface->Get_Height() - 400) / 2 + 147 : -1;
 }
 
 
+/// <summary>
+/// Returns "nothing" if the player presses Escape or the menu can't be shown. The hook is called
+/// regularly and closes the menu by returning true.
+/// </summary>
 int UI_Menu_Dialog(UIMenuState const & state, int nothing, std::function<bool(void)> const & hook)
 {
 	UIMenuPresenterClass presenter(state);

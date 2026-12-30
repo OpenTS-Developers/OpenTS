@@ -1,13 +1,11 @@
 ---
 key: ScrapVoxelDebris
-summary: Parsed VoxelAnimType that the engine never uses.
+summary: Does nothing. Set DebrisTypes on each unit or building instead.
 no_effect: true
-see_also: [ExplosiveVoxelDebris, TireVoxelDebris, DebrisTypes]
+see_also: [DebrisTypes]
 when_omitted:
   kind: value
   value: none
 ---
 
-The name suggests the scrap a destroyed vehicle throws, but nothing in the game uses this setting. A destroyed object's debris is set by its type through [`DebrisTypes`](/keys/debristypes/) and related keys, as [`ExplosiveVoxelDebris`](/keys/explosivevoxeldebris/) describes.
-
-Naming a voxel animation the game does not know yet still registers a voxel animation type of that name.
+[`DebrisTypes`](/keys/debristypes/) also needs a [`MaxDebris`](/keys/maxdebris/) above `0`, and [`DebrisMaximums`](/keys/debrismaximums/) with a number for each entry.

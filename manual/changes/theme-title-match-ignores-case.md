@@ -1,5 +1,5 @@
 ---
-title: Track titles match without regard to letter case
+title: Titles of music tracks are no longer case-sensitive in map files
 category: fix
 release: 0.2.0
 targets:
@@ -9,6 +9,6 @@ targets:
 credit: [ZivDero, CCHyper]
 ---
 
-A value that names a track, such as a scenario's `Theme=`, falls back to matching text within each track's displayed title when no track ID matches. That fallback used to require the same letter case as the title. It now ignores case, as the ID match already did.
+If [`Theme`](/keys/theme/) in a map isn't the ID of a track, the game looks for a track with this text in its title. This was case-sensitive, and now it isn't, as was already true for the ID.
 
-CCHyper is credited for the Vinifera fix this follows.
+CCHyper is credited for the fix in Vinifera, which this one is based on.

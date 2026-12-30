@@ -25,8 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 2                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -45,9 +43,6 @@ enum DSurfaceColorMode {
 };
 
 
-// A concrete surface whose pixels are a GDI device independent bitmap in system memory.
-// The bitmap is permanently selected into a memory device context, so the surface can be
-// drawn to either as raw 16 bit pixels through Lock or with GDI through GetDC.
 class DSurface : public XSurface
 {
 		typedef XSurface BASECLASS;
@@ -100,10 +95,6 @@ class DSurface : public XSurface
 		virtual bool Unlock(void) const override;
 		virtual bool Can_Lock(int x = 0, int y = 0) const override;
 
-		/*
-		 * The pixels, reachable without the lock bookkeeping. The presenter reads the
-		 * frame this way, since a locked surface refuses to be blitted from.
-		 */
 		void * Get_Buffer(void) const {return(GDIBuffer);}
 
 		/*
@@ -112,24 +103,13 @@ class DSurface : public XSurface
 		virtual int Bytes_Per_Pixel(void) const override;
 		virtual int Stride(void) const override;
 
-		/*
-		 * This surface owns a device context, so GetDC yields one that draws on these
-		 * same pixels.
-		 */
 		virtual bool Is_GDI_Backed(void) const override {return(true);}
 
 		virtual bool Can_Blit(void) const;
 
-		/*
-		 * The movie player scales to the full screen only when this is true. Surfaces
-		 * stretch in software now, so it always is.
-		 */
+		// Always true now. Only the movie player checks it.
 		static bool AllowStretchBlits;
 
-		/*
-		 * The bit layout that the primary surface packs its color guns into. The
-		 * surfaces are always 565, so it never changes.
-		 */
 		static int PrimaryColorMode;
 
 		static int Build_Hicolor_Pixel(int red, int green, int blue);
@@ -163,20 +143,10 @@ class DSurface : public XSurface
 		*/
 		bool IsPrimary;
 
-		/*
-		 * The bitmap holding the pixels, the context it is selected into, and the object
-		 * that context held beforehand. GDI will not free a bitmap that is still
-		 * selected, so the original has to go back before this one can be destroyed.
-		 */
 		HBITMAP GDIBitmap;
 		mutable HDC GDIDC;
 		HGDIOBJ GDIOldBitmap;
 
-		/*
-		 * The pixels themselves, owned by the bitmap, and the bytes from one row of them
-		 * to the next. GDI rounds that up to a multiple of four, so it is not always the
-		 * width times the pixel size.
-		 */
 		void * GDIBuffer;
 		int Pitch;
 
@@ -193,6 +163,8 @@ class DSurface : public XSurface
 		static int GreenLeft;
 
 	protected:
+		// Apply these after shifting a pixel right by 1, 2 or 3 bits. They remove the bits that
+		// moved into the next channel.
 		static unsigned short HalfbrightMask;
 		static unsigned short QuarterbrightMask;
 		static unsigned short EighthbrightMask;

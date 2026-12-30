@@ -48,15 +48,6 @@ bool _default_mask[256] = {
 DSurfaceColorMode PrimaryColorMode = COLORMODE_INVALID;
 
 
-/// <summary>
-/// Creates a color conversion object that applies a lighting tint.
-/// This routine builds the intensity tables that art is drawn through, tinted as the
-/// caller asked. If an ion storm is raging at the time, the storm's tint is used
-/// instead and the requested tint is remembered for when the storm passes.
-/// </summary>
-/// <param name="blitters_created">Have the blitters already been created?</param>
-/// <param name="tint_mask">Table flagging which palette entries the tint applies to. NULL
-/// requests the default mask, which tints every color.</param>
 LightConvertClass::LightConvertClass(PaletteClass const & artpalette, PaletteClass const & screenpalette, Surface const & typicalsurface, int red_tint, int green_tint, int blue_tint, bool blitters_created, bool * tint_mask, int intensity_levels) :
 	BASECLASS(artpalette, screenpalette, typicalsurface, intensity_levels, true),
 	ArtPalette(artpalette),
@@ -103,15 +94,10 @@ LightConvertClass::LightConvertClass(PaletteClass const & artpalette, PaletteCla
 
 
 /// <summary>
-/// Applies a color tint to the lighting tables.
-/// This routine rebuilds every intensity level of the translation table so that art
-/// drawn through this converter picks up the new tint. Use this routine when the
-/// lighting changes -- when an ion storm rolls in or clears, most notably -- rather
-/// than building a fresh converter.
+/// A tint of 1000 leaves the color unchanged.
 /// </summary>
-/// <param name="ion_light">Is this the ion storm tint rather than the normal one?</param>
-/// <remarks>A red tint of -1 keeps the tint already remembered for the lighting mode
-/// selected, rather than replacing it.</remarks>
+/// <param name="red_tint">-1 uses the last tints again.</param>
+/// <param name="ion_light">Ion storms have tints of their own.</param>
 void LightConvertClass::Apply_Tint(int red_tint, int green_tint, int blue_tint, bool ion_light)
 {
 	if (IntensityLevels >= 1) {
@@ -160,6 +146,7 @@ void LightConvertClass::Apply_Tint(int red_tint, int green_tint, int blue_tint, 
 
 		int level_count = IntensityLevels - 1;
 
+		// Colors without a tint reach full brightness at 15 percent of the levels.
 		int max_level = std::max(30 * IntensityLevels / 200 - 1, 0);
 		max_level = std::min(max_level, level_count >> 1);
 
@@ -237,6 +224,7 @@ void LightConvertClass::Apply_Tint(int red_tint, int green_tint, int blue_tint, 
 						}
 						break;
 				}
+				// The middle level is the normal brightness, so the last one is twice as bright.
 				red_accum += 2 * red_step;
 				green_accum += 2 * green_step;
 				blue_accum += 2 * blue_step;
@@ -247,9 +235,6 @@ void LightConvertClass::Apply_Tint(int red_tint, int green_tint, int blue_tint, 
 }
 
 
-/// <summary>
-/// Destroys the lighting conversion object.
-/// </summary>
 LightConvertClass::~LightConvertClass(void)
 {
 

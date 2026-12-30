@@ -27,12 +27,6 @@
  *                                                                                             *
  *                    $Revision:: 10                                                          $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   RawFileClass::File_Name -- Returns with the filename associate with the file object.      *
- *   RawFileClass::RawFileClass -- Default constructor for a file object.                      *
- *   RawFileClass::~RawFileClass -- Default deconstructor for a file object.                   *
- *   RawFileClass::Is_Open -- Checks to see if the file is open or not.                        *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -118,9 +112,6 @@ class RawFileClass : public FileClass
 
 	private:
 
-		/*
-		**	This is the file handle.  A nullptr indicates an empty condition.
-		*/
 		FILE *Handle;
 
 		/*
@@ -128,9 +119,7 @@ class RawFileClass : public FileClass
 		*/
 		char *Filename;
 
-		/*
-		**	The type of the last file access operation.  Reset by fseek().
-		*/
+		// READ, WRITE, or 0 after a seek.
 		int LastAccessType;
 
 		//

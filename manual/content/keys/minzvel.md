@@ -1,4 +1,4 @@
 ---
 key: MinZVel
-summary: The low end of the vertical speed debris is thrown at, in leptons per frame, and the exact speed of a meteor.
+summary: Lowest upward speed of thrown debris, or the falling speed of a meteor, in leptons per frame.
 ---

@@ -1,6 +1,6 @@
 ---
 key: Prebuild
-summary: Parsed TeamType flag that the engine never uses.
+summary: Does nothing. You can leave it out.
 see_also: ["system:ai-team-production"]
 no_effect: true
 when_omitted:

@@ -1,5 +1,5 @@
 ---
-title: Choose which member leads an AI team
+title: Add LeadershipRating to choose which unit leads an AI team
 category: feature
 release: 0.3.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - ZivDero
 ---
 
-An infantry, vehicle or aircraft type can now set `LeadershipRating=`, default `5`. A team is led by its member with the highest rating, and the leader picks the team's targets on Attack and patrol missions.
+The unit with the highest [`LeadershipRating`](/keys/leadershiprating/) leads its team once it is with the others, and [chooses the targets](/systems/ai-team-production/#choosing-targets) on attack and patrol missions. The default is `5`.

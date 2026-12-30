@@ -1,12 +1,13 @@
 ---
 key: SuspendVoice
-summary: The EVA line spoken when the cameo of a superweapon whose timer is stopped is clicked.
-see_also: ["system:superweapons"]
+summary: What EVA says when the player clicks the cameo while the superweapon is on hold.
+section: superweapons#cameo-and-eva
+see_also: [ImpatientVoice, ChargingVoice, RechargeVoice]
 when_omitted:
   kind: value
   value: none
 ---
 
-The line plays when the local player clicks the cameo of a weapon that cannot be fired and whose countdown is stopped. That covers a [suspended](/systems/power/#superweapons) weapon, and a [`ManualControl=yes`](/keys/manualcontrol/) weapon waiting for its next start. A weapon whose countdown is still running plays [`ImpatientVoice=`](/keys/impatientvoice/) instead.
+With [`ManualControl=yes`](/keys/manualcontrol/), it is also used while the superweapon waits for veins.
 
-The line only answers a click. Nothing plays it at the moment a weapon is suspended. An unrecognized speech name gives the weapon no line.
+Enter a name from the [list of EVA messages](/reference/enums/eva-messages/), such as `00-I000`. With any other name, EVA says nothing. For a message of your own, [replace the file](/systems/eva-speech/#replacing-messages) of one from the list.

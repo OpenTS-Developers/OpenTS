@@ -23,5 +23,5 @@ enum MarkType {
 	MARK_UP,				// Removed from the map.
 	MARK_DOWN,				// Placed on the map.
 	MARK_CHANGE,			// Altered in place on the map.
-	MARK_DOWN_FORCED,		/// Added in TS.
+	MARK_DOWN_FORCED,		// Placed on the map. Buildings don't check the cell first.
 };

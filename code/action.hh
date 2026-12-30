@@ -14,8 +14,6 @@
 #pragma once
 
 
-/// TS names derived from FA2/FS
-
 /**********************************************************************
 **	Whenever a unit is selected and a click occurs over another object
 **	or terrain element, there is some action to initiate. This specifies
@@ -40,7 +38,7 @@ enum ActionType {
 	ACTION_NO_SELL,  		// No sell or no repair.
 	ACTION_NO_REPAIR,		// No sell or no repair.
 	ACTION_SABOTAGE,		// The unit will try to sabotage/destroy the object.
-	ACTION_TOTE,
+	ACTION_TOTE,			// Pick it up with a carryall.
 	ACTION_PARA_INFANTRY,	// Parachute infantry strike.
 	ACTION_PARA_SABOTEUR,	// Parachute saboteur strike.
 	ACTION_NUKE_BOMB,		// That target object should be blasted.
@@ -62,7 +60,7 @@ enum ActionType {
 	ACTION_NO_ENTER_TUNNEL,
 	ACTION_EMPULSE,
 	ACTION_ION_CANNON,
-	ACTION_EMPULSE_RANGE,
+	ACTION_EMPULSE_RANGE,	// No EMP cannon can reach the cell.
 	ACTION_CHEM_BOMB,
 	ACTION_PLACE_WAYPOINT,
 	ACTION_NO_PLACE_WAYPOINT,
@@ -76,7 +74,7 @@ enum ActionType {
 	ACTION_PATROL_WAYPOINT,
 	ACTION_DROP_POD,
 	ACTION_RALLY_TO_POINT,
-	ACTION_ATTACK_SUPPORT,
+	ACTION_ATTACK_SUPPORT,	// The unit can't attack this. It guards instead.
 
 	ACTION_COUNT
 };

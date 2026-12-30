@@ -3986,6 +3986,10 @@ void Test_Game_Options_Screen(Rml::Context & context, CountingSystemInterfaceCla
 	CHECK_MESSAGE(load->IsClassSet("disabled"), "a delete that leaves no saves takes the presses away on the same pass");
 	CHECK_MESSAGE(erase->IsClassSet("disabled"), "a delete that leaves no saves takes the presses away on the same pass");
 
+	Rml::Element * campaignframe = document->GetElementById("reveal");
+	REQUIRE_MESSAGE(campaignframe != nullptr, "the campaign menu has a frame");
+	float const campaignheight = campaignframe->GetBox().GetSize(Rml::BoxArea::Border).y;
+
 	view->Release();
 	context.Update();
 
@@ -4008,6 +4012,32 @@ void Test_Game_Options_Screen(Rml::Context & context, CountingSystemInterfaceCla
 	CHECK_MESSAGE(!shown("briefing"), "a network game's menu offers Load and Save without Delete or Restate Briefing");
 
 	networkview->Release();
+	context.Update();
+
+	UIGameOptionsState skirmish;
+	skirmish.BriefingEnabled = false;
+	UIGameOptionsPresenterClass skirmishpresenter(service, skirmish);
+	std::unique_ptr<UIViewClass> skirmishview = UI_Game_Options_View(skirmishpresenter);
+	CHECK_MESSAGE(Rml(*skirmishview).Prepare(context), "the skirmish options menu view prepares");
+	skirmishview->Show(true);
+	skirmishview->Sync();
+	context.Update();
+
+	Rml::Element * skirmishbriefing = Rml(*skirmishview).Document()->GetElementById("briefing");
+	Rml::Element * skirmisherase = Rml(*skirmishview).Document()->GetElementById("delete");
+	Rml::Element * skirmishresume = Rml(*skirmishview).Document()->GetElementById("resume");
+	Rml::Element * skirmishframe = Rml(*skirmishview).Document()->GetElementById("reveal");
+	CHECK_MESSAGE((skirmishbriefing == nullptr || !skirmishbriefing->IsVisible(true)), "a skirmish menu has no Restate Briefing");
+	REQUIRE_MESSAGE(skirmisherase != nullptr, "a skirmish menu offers Delete");
+	CHECK_MESSAGE(skirmisherase->IsVisible(true), "a skirmish menu offers Delete");
+	REQUIRE_MESSAGE(skirmishresume != nullptr, "the skirmish menu has a Resume button and a frame");
+	REQUIRE_MESSAGE(skirmishframe != nullptr, "the skirmish menu has a Resume button and a frame");
+	CHECK_MESSAGE(skirmishframe->GetBox().GetSize(Rml::BoxArea::Border).y < campaignheight, "the skirmish menu is shorter than the campaign menu");
+	float const resumebottom = skirmishresume->GetAbsoluteOffset(Rml::BoxArea::Border).y + skirmishresume->GetBox().GetSize(Rml::BoxArea::Border).y;
+	float const framebottom = skirmishframe->GetAbsoluteOffset(Rml::BoxArea::Border).y + skirmishframe->GetBox().GetSize(Rml::BoxArea::Border).y;
+	CHECK_MESSAGE(resumebottom < framebottom, "the last button of the skirmish menu is inside the frame");
+
+	skirmishview->Release();
 	context.Update();
 }
 

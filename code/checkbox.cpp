@@ -26,10 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 6, 1996 [JLB]                                           *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   CheckBoxClass::Action -- Handles a button action on a checkbox object.                    *
- *   CheckBoxClass::Draw_Me -- Draws the checkbox imagery.                                     *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

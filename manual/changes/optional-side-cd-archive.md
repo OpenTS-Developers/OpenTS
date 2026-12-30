@@ -1,5 +1,5 @@
 ---
-title: Start a campaign without its side CD archive
+title: Fix campaigns not starting without a SIDECD archive for the player's side
 category: fix
 release: 0.2.0
 targets:
@@ -9,6 +9,8 @@ targets:
 credit: [ZivDero, dkeeton]
 ---
 
-A campaign mission now starts when neither `E<xx>SCD<nn>.MIX` nor `SIDECD<nn>.MIX` is found for the player's side. It used to fall back to the first side's archives, and failed to load when those had no CD archive either. The score screen then leaves out a picture or movie it cannot find. Map selection between missions still needs its files, so a campaign that ships none should set `SkipMapSelect=yes` on its missions.
+A campaign mission now starts even if there is neither `E<xx>SCD<nn>.MIX` nor `SIDECD<nn>.MIX` for the [side of the player](/formats/mix/#side-archives). Before, the game used the archives of the first side, and the mission didn't load if the first side had no such archive either.
 
-dkeeton is credited for the ts-patches change this follows.
+The score screen then leaves out pictures and movies that are missing. But the map selection between two missions still needs its files. If your campaign doesn't include them, set [`SkipMapSelect=yes`](/keys/skipmapselect/) in its missions.
+
+dkeeton wrote the ts-patches change that this is based on.

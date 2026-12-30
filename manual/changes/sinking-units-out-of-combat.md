@@ -1,5 +1,5 @@
 ---
-title: Take sinking vehicles out of combat
+title: Fix units firing at vehicles that are already sinking
 category: fix
 release: 0.3.0
 targets:
@@ -12,4 +12,4 @@ targets:
 credit: [ZivDero]
 ---
 
-A vehicle sinking through ice could still be chosen as a target, and objects fired at it until it went under. A sinking vehicle now cannot fire, cannot be taken as a target and is not plotted on the radar, for any house.
+Vehicles that sank through ice could still be attacked until they were under water. Now a sinking vehicle can't be chosen as a target, can't fire, and isn't on the radar of any player.

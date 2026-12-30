@@ -1,5 +1,5 @@
 ---
 key: TurboBoost
-summary: Red Alert leftover that the engine parses and never uses.
+summary: Does nothing. It is left over from Red Alert.
 no_effect: true
 ---

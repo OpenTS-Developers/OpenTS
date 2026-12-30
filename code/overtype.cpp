@@ -26,24 +26,6 @@
  *                                                                                             *
  *                  Last Update : August 14, 1996 [JLB]                                        *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   OverlayTypeClass::As_Reference -- Fetch a reference to the overlay type specified.        *
- *   OverlayTypeClass::Coord_Fixup -- Adjust the coord to be legal for assignment.             *
- *   OverlayTypeClass::Create_And_Place -- Creates and places a overlay object on the map.     *
- *   OverlayTypeClass::Create_One_Of -- Creates an object of this overlay type.                *
- *   OverlayTypeClass::Display -- Displays a generic representation of overlay.                *
- *   OverlayTypeClass::Draw_It -- Draws the overlay image at location specified.               *
- *   OverlayTypeClass::From_Name -- Determine overlay from ASCII name.                         *
- *   OverlayTypeClass::Init -- Initialize the overlay graphic data per theater.                *
- *   OverlayTypeClass::Init_Heap -- Initialize the overlay type class heap.                    *
- *   OverlayTypeClass::Occupy_List -- Determines occupation list.                              *
- *   OverlayTypeClass::One_Time -- Loads all the necessary general overlay shape data.         *
- *   OverlayTypeClass::OverlayTypeClass -- Constructor for overlay type objects.               *
- *   OverlayTypeClass::Prep_For_Add -- Prepares to add overlay to scenario.                    *
- *   OverlayTypeClass::Radar_Icon -- Gets a pointer to the radar icons                         *
- *   OverlayTypeClass::operator delete -- Returns an overlay type object back to the pool.     *
- *   OverlayTypeClass::operator new -- Allocate an overlay type class object from pool.        *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -60,7 +42,6 @@
 #include "animtype.h"
 #include "ccfile.h"
 #include "ccini.h"
-#include "data.h"
 #include "dbgprint.h"
 #include "draw.h"
 #include "findmake.h"
@@ -74,16 +55,6 @@
 #include "sun.h"
 #include "swizzle.h"
 #include "tracker.h"
-
-
-/// <summary>
-/// Releases shape data that this type loaded through the file layer.
-/// </summary>
-static void Free_Uncached_Shape(void const *& data)
-{
-	delete [] (char *)data;
-	data = NULL;
-}
 
 
 /***********************************************************************************************
@@ -115,7 +86,6 @@ OverlayTypeClass::OverlayTypeClass(char const * ininame) :
 	IsVeinholeMonster(false),
 	IsVeins(false),
 	IsExplosive(false),
-	DemandLoad(false),
 	IsChainReaction(false),
 	IsOverrides(false),
 	CellAnim(NULL),
@@ -135,16 +105,8 @@ OverlayTypeClass::OverlayTypeClass(char const * ininame) :
 }
 
 
-/// <summary>
-/// Destroys this overlay type object.
-/// Any artwork that was demand loaded is released, anything still pointing at this type is
-/// detached from it, and the type is dropped from the overlay type heap.
-/// </summary>
 OverlayTypeClass::~OverlayTypeClass(void)
 {
-	if (DemandLoad && ImageData != NULL) {
-		Free_Uncached_Shape(ImageData);
-	}
 	Detach_This_From_All(this, true);
 	OverlayTypes.Delete(this);
 }
@@ -294,87 +256,16 @@ void OverlayTypeClass::Draw_It(Point2D const & point, Rect const & cliprect, int
 void OverlayTypeClass::Init(TheaterType theater)
 {
 	for (int index = 0; index < OverlayTypes.Count(); index++) {
-		OverlayTypeClass & overlay = *OverlayTypes[index];
-
-		char fullname[_MAX_FNAME+_MAX_EXT];
-		if (!overlay.DemandLoad) {
-			if (overlay.IsTheater) {
-				_makepath(fullname, NULL, NULL, overlay.GraphicName, TheaterClass::As_Reference(theater).Suffix);
-				overlay.ImageData = MFCD::Retrieve(fullname);
-
-			} else if (overlay.IsNewTheater) {
-				_makepath(fullname, NULL, NULL, overlay.GraphicName, ".SHP");
-				overlay.Theater_Naming_Convention(fullname, theater);
-				overlay.ImageData = MFCD::Retrieve(fullname);
-			}
-		} else {
-			if (overlay.IsTheater || overlay.IsNewTheater) {
-				if (overlay.ImageData != NULL) {
-					Free_Uncached_Shape(overlay.ImageData);
-				}
-			}
-		}
-	}
-
-	Load_Uncached_Art(theater);
-}
-
-
-/// <summary>
-/// Loads the shape of every overlay type that sets DemandLoad and has none loaded, through
-/// the file layer. A missing file leaves the shape NULL.
-/// </summary>
-/// <param name="theater">The theater the shapes are named for.</param>
-void OverlayTypeClass::Load_Uncached_Art(TheaterType theater)
-{
-	for (int index = 0; index < OverlayTypes.Count(); index++) {
-		OverlayTypes[index]->Load_Uncached_Image(theater);
+		OverlayTypes[index]->ImageData = NULL;
+		OverlayTypes[index]->Fetch_Normal_Image();
 	}
 }
 
 
-void OverlayTypeClass::Load_Uncached_Image(TheaterType theater)
-{
-	if (DemandLoad && ImageData == NULL) {
-		char fullname[_MAX_FNAME+_MAX_EXT];
-		Uncached_Image_Name(fullname, theater);
-
-		CCFileClass file(fullname);
-		ImageData = Load_Alloc_Data(file);
-	}
-}
-
-
-void OverlayTypeClass::Uncached_Image_Name(char * fullname, TheaterType theater) const
-{
-	if (IsTheater) {
-		_makepath(fullname, NULL, NULL, GraphicName, TheaterClass::As_Reference(theater).Suffix);
-	} else {
-		_makepath(fullname, NULL, NULL, GraphicName, ".SHP");
-		if (IsNewTheater) {
-			Theater_Naming_Convention(fullname, theater);
-		}
-	}
-}
-
-
-/// <summary>
-/// Fetches this overlay type's settings from the rules.
-/// This routine picks up what the overlay is made of and how it behaves -- whether it is a
-/// wall, tiberium, a crate, or something that explodes when shot -- and it loads the artwork
-/// for the type unless the art has been left for demand loading.
-/// </summary>
-/// <returns>bool; Was an entry for this overlay type found and read?</returns>
 bool OverlayTypeClass::Read_INI(CCINIClass const & ini)
 {
-	char fullname[_MAX_FNAME+_MAX_EXT];
-
 	if (!ini.Section_Present(IniName)) {
 		return(false);
-	}
-
-	if (DemandLoad && ImageData != NULL) {
-		Free_Uncached_Shape(ImageData);
 	}
 
 	if (BASECLASS::Read_INI(ini)) {
@@ -391,21 +282,12 @@ bool OverlayTypeClass::Read_INI(CCINIClass const & ini)
 		CellAnim = TGet_Class(ini, IniName, "CellAnim", CellAnim);
 
 		DamageLevels = ArtINI.Get_Int(GraphicName, "DamageLevels", DamageLevels);
-		DemandLoad = ArtINI.Get_Bool(GraphicName, "DemandLoad", DemandLoad);
-		if (DemandLoad) {
-			ImageData = NULL;
-		}
 
 		if (IsTiberium) {
 			Armor = ARMOR_WOOD;
 			if (Land == LAND_CLEAR) {
 				Land = LAND_TIBERIUM;
 			}
-		}
-
-		if (!IsTheater && !DemandLoad) {
-			_makepath(fullname, NULL, NULL, GraphicName, ".SHP");
-			ImageData = MFCD::Retrieve(fullname);
 		}
 
 		IsNoUseTileLandType = ini.Get_Bool(IniName, "NoUseTileLandType", IsNoUseTileLandType);
@@ -444,11 +326,6 @@ Coord const OverlayTypeClass::Coord_Fixup(Coord const & coord) const
 }
 
 
-/// <summary>
-/// Adds this overlay type to the game state checksum.
-/// The network sync check uses this to prove that every machine in the game is working
-/// from the same rules.
-/// </summary>
 void OverlayTypeClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -472,39 +349,16 @@ void OverlayTypeClass::Compute_CRC(CRCEngine & crc) const
 }
 
 
-/// <summary>
-/// Re-attaches the artwork this overlay type names.
-/// The artwork is fetched again once the members have been read, since pointers into the
-/// mix files do not survive a save. An overlay that sets DemandLoad loads its shape through
-/// the file layer.
-/// </summary>
 void OverlayTypeClass::Post_Load(void)
 {
 	BASECLASS::Post_Load();
 
 	Fetch_Voxel_Image();
 
-	if (DemandLoad) {
-		Load_Uncached_Image(Scen->Theater);
-	} else {
-		Fetch_Normal_Image();
-		char fullname[_MAX_FNAME+_MAX_EXT];
-		if (IsTheater) {
-			_makepath(fullname, NULL, NULL, GraphicName, TheaterClass::As_Reference(Scen->Theater).Suffix);
-		} else {
-			_makepath(fullname, NULL, NULL, GraphicName, ".SHP");
-			Theater_Naming_Convention(fullname, Scen->Theater);
-		}
-
-		ImageData = MFCD::Retrieve(fullname);
-	}
+	Fetch_Normal_Image();
 }
 
 
-/// <summary>
-/// Lists the members this overlay type carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void OverlayTypeClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -522,7 +376,6 @@ void OverlayTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsNoUseTileLandType);
 	stream.Serialize(IsVeinholeMonster);
 	stream.Serialize(IsVeins);
-	stream.Serialize(DemandLoad);
 	stream.Serialize(IsExplosive);
 	stream.Serialize(IsChainReaction);
 	stream.Serialize(IsOverrides);
@@ -538,13 +391,6 @@ ClassID OverlayTypeClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Fetches the overlay type of the specified name.
-/// This routine is used while the rules are being read, where a type may be referred to
-/// before its own section has been reached.
-/// </summary>
-/// <returns>Returns with a pointer to the overlay type, which is created and added to the
-/// heap if no type of that name exists yet.</returns>
 OverlayTypeClass * OverlayTypeClass::Find_Or_Make(char const * name)
 {
 	return(TFind_Or_Make<OverlayTypeClass>(name, OverlayTypes));
@@ -573,11 +419,11 @@ RGBClass OverlayTypeClass::Get_Radar_Color(int shape) const
 	}
 
 	if (image != NULL) {
+		// Swap green and blue for the other types of Tiberium.
 		if ((HeapID >= OVERLAY_TIBERIUM2_01 && HeapID <= OVERLAY_TIBERIUM2_12) ||
 			(HeapID >= OVERLAY_TIBERIUM3_01 && HeapID <= OVERLAY_TIBERIUM3_12)) {
 
 			RGBClass color = image->Get_Color(shape);
-			/// Tiberium's art is red
 			return(RGBClass (color.Get_Red(), color.Get_Blue(), color.Get_Green()));
 		}
 		return(image->Get_Color(shape));

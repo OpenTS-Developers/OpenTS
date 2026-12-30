@@ -1,5 +1,5 @@
 ---
-title: Stop a self-healing aircraft from reviving in mid-air
+title: Fix self-healing aircraft recovering after they are shot down
 category: fix
 release: 0.2.0
 targets:
@@ -9,6 +9,6 @@ targets:
 credit: [ZivDero, JoyfulShush]
 ---
 
-A self-healing aircraft shot down in flight used to heal on the way down and climb back to its flight level, however often it was shot down. It now falls and is destroyed like any other aircraft.
+An aircraft that heals itself healed while it was falling and climbed back up, regardless of how often it was shot down. Now it crashes like any other aircraft.
 
-No shipped aircraft heals itself. The fix matters only for rules that give an aircraft `SelfHealing=yes` or the `SELF_HEAL` veteran or elite ability.
+This only matters for mods, because no original aircraft has [`SelfHealing=yes`](/keys/selfhealing/) or the [ability](/systems/veterancy/#abilities) `SELF_HEAL`.

@@ -11,7 +11,6 @@
 
 #include "ui/uishell.h"
 
-// windowsx.h defines macros with the names of these RmlUi Element methods.
 #undef GetFirstChild
 #undef GetNextSibling
 
@@ -62,6 +61,7 @@ bool UIRmlViewClass::Prepare(Rml::Context & context)
 	ModelCreated = true;
 
 	bool bound = Bind(constructor);
+	// Documents call queue('name', value, 'text'). Without a third argument, the second is both.
 	bound = constructor.BindEventCallback("queue", [this](Rml::DataModelHandle, Rml::Event &, Rml::VariantList const & arguments) {
 		if (!arguments.empty()) {
 			Rml::String const name = arguments[0].Get<Rml::String>();
@@ -120,12 +120,11 @@ bool UIRmlViewClass::Prepare(UIShellClass & shell)
 
 
 /// <summary>
-/// Adds a style sheet after the document's own, so its rules win at equal specificity. A
-/// missing file leaves the document unchanged.
+/// The rules of this sheet replace the same ones of the document. Returns false if there is no such file.
 /// </summary>
-/// <returns>bool; Was the sheet found and added?</returns>
 bool UI_Apply_Style_Sheet(Rml::ElementDocument & document, Rml::String const & name)
 {
+	// RmlUi would log a warning for a missing file, but these sheets are optional.
 	Rml::FileInterface * files = Rml::GetFileInterface();
 	Rml::FileHandle file = (files != nullptr) ? files->Open(name) : 0;
 	if (file == 0) {
@@ -225,6 +224,7 @@ void UIRmlViewClass::Reveal_To(float width)
 		return;
 	}
 
+	// Keep the content at its full width and centered. Only the frame around it grows.
 	Rml::Element * chrome = Doc->GetElementById("chrome");
 	if (chrome != nullptr && !Anchored) {
 		float full = reveal->GetBox().GetSize().x;
@@ -288,6 +288,7 @@ void UIRmlViewClass::Follow_Lists(void)
 		Rml::ElementList rows = Rows_Of(list);
 		int selected = Selected_Row(rows);
 		int & shown = Followed[list];
+		// Only scroll for a new selection. Otherwise the player couldn't scroll away from it.
 		if (selected >= 0 && selected != shown) {
 			Show_Row(list, rows[selected]);
 		}
@@ -296,6 +297,7 @@ void UIRmlViewClass::Follow_Lists(void)
 }
 
 
+// Gives the scrollbar grips another size than RmlUi. They shrink more slowly in long lists.
 void UIRmlViewClass::Size_Grips(void)
 {
 	Rml::Context * context = Doc != nullptr ? Doc->GetContext() : nullptr;
@@ -322,6 +324,7 @@ void UIRmlViewClass::Size_Grips(void)
 			continue;
 		}
 
+		// The height of a row in kit.rcss.
 		float row = 14.0f * ratio;
 		int visible = (int)(list->GetClientHeight() / row);
 		int count = (int)(list->GetScrollHeight() / row + 0.5f);
@@ -330,6 +333,7 @@ void UIRmlViewClass::Size_Grips(void)
 			continue;
 		}
 
+		// 44 is the height of the two arrows.
 		float travel = list->GetClientHeight() / ratio - 44.0f;
 		int height = (int)(travel - std::log((double)(range + 1)) * travel * 0.2);
 		if (height < 14) {
@@ -344,6 +348,7 @@ void UIRmlViewClass::Size_Grips(void)
 }
 
 
+// Centers the wallpaper on the screen, because the dialog can be higher or lower.
 void UIRmlViewClass::Place_Wallpaper(void)
 {
 	Rml::Element * wallpaper = Doc != nullptr ? Doc->GetElementById("wallpaper-art") : nullptr;
@@ -359,6 +364,7 @@ void UIRmlViewClass::Place_Wallpaper(void)
 	}
 
 	float middle = (dialog->GetAbsoluteOffset(Rml::BoxArea::Border).y + dialog->GetBox().GetSize().y * 0.5f) / ratio;
+	// 400 is the height of the wallpaper.
 	float top = std::floor(((float)context->GetDimensions().y / ratio - 400.0f) * 0.5f);
 	float offset = top - middle;
 	if (offset == Wallpaper) {
@@ -456,6 +462,7 @@ Rml::Element * UIRmlViewClass::List_Of(Rml::Element * element) const
 }
 
 
+// Some lists have their rows inside another element.
 Rml::Element * UIRmlViewClass::Holder_Of(Rml::Element * list)
 {
 	if (list != nullptr && list->GetNumChildren() > 0 && list->GetChild(0)->IsClassSet("rows")) {
@@ -562,6 +569,7 @@ bool UIRmlViewClass::Navigate_List(Rml::Element * list, int key)
 }
 
 
+// As in Windows, Down makes the value larger, and a page is a fifth of the range.
 bool UIRmlViewClass::Step_Range(Rml::Element * element, int key)
 {
 	if (element == nullptr || element->GetTagName() != "input"
@@ -626,6 +634,7 @@ bool UIRmlViewClass::Type_Ahead(Rml::Element * list, Rml::String const & text)
 }
 
 
+// With this class, kit.rcss highlights the element with the focus.
 void UIRmlViewClass::Mark_Keyboard(void)
 {
 	if (Doc != nullptr) {
@@ -637,12 +646,11 @@ void UIRmlViewClass::Mark_Keyboard(void)
 static char const * const UI_TIP_ATTRIBUTE = "tip";
 static char const * const UI_TIP_ELEMENT = "tip";
 
-// The owner-draw dialogs waited a second for the pointer to settle, and only a third of a
-// second when another tip had just been taken down.
+// In milliseconds. A tip comes up sooner if another one was shown just before.
 static const int UI_TIP_DELAY = 1000;
 static const int UI_TIP_AGAIN = 300;
 static const int UI_TIP_RECENT = 1000;
-static const float UI_TIP_BELOW_POINTER = 16.0f;
+static const float UI_TIP_BELOW_POINTER = 16.0f;	// In dp.
 
 
 Rml::Element * UIRmlViewClass::Tip_Of(Rml::Element * element) const
@@ -675,7 +683,6 @@ void UIRmlViewClass::Serve_Tip(void)
 		return;
 	}
 
-	// Hover can end with no mouse move in the document, as when the pointer leaves the window.
 	Rml::Element * tipped = Tipped.get();
 	if (tipped != nullptr && !tipped->IsPseudoClassSet("hover")) {
 		Drop_Tip();
@@ -693,7 +700,6 @@ void UIRmlViewClass::Serve_Tip(void)
 		tip->SetInnerRML(text);
 	}
 
-	// Placed while it is still hidden, so the layout has settled before it is shown.
 	Rml::Context * context = Doc->GetContext();
 	float ratio = (context != nullptr) ? context->GetDensityIndependentPixelRatio() : 1.0f;
 	if (ratio <= 0.0f) {
@@ -725,6 +731,7 @@ void UIRmlViewClass::Serve_Tip(void)
 
 void UIRmlViewClass::ProcessEvent(Rml::Event & event)
 {
+	// Each move of the pointer restarts the delay of the tip.
 	if (event.GetId() == Rml::EventId::Mousemove) {
 		Rml::Element * tipped = Tip_Of(event.GetTargetElement());
 		TipAt = Rml::Vector2f(event.GetParameter<float>("mouse_x", 0.0f),
@@ -739,6 +746,7 @@ void UIRmlViewClass::ProcessEvent(Rml::Event & event)
 		return;
 	}
 
+	// Play the click sound.
 	if (event.GetId() == Rml::EventId::Mousedown) {
 		Drop_Tip();
 		if (Doc != nullptr) {
@@ -761,6 +769,7 @@ void UIRmlViewClass::ProcessEvent(Rml::Event & event)
 
 	Rml::Element * target = event.GetTargetElement();
 
+	// Select a row by its first letter.
 	if (event.GetId() == Rml::EventId::Textinput) {
 		Rml::Element * list = List_Of(target);
 		if (list != nullptr && !list->IsClassSet("log")
@@ -782,7 +791,7 @@ void UIRmlViewClass::ProcessEvent(Rml::Event & event)
 		return;
 	}
 
-	// RmlUi clicks a focused control on Enter or Space unless the event is stopped here.
+	// Enter presses the focused button, or OK if there is none. RmlUi does the click on the button.
 	if (key == Rml::Input::KI_RETURN || key == Rml::Input::KI_NUMPADENTER) {
 		if (Takes_Enter(target)) {
 			return;
@@ -805,6 +814,7 @@ void UIRmlViewClass::ProcessEvent(Rml::Event & event)
 		return;
 	}
 
+	// Space presses buttons and checkboxes. RmlUi does the click.
 	if (key == Rml::Input::KI_SPACE) {
 		if (Is_Pressable(target)) {
 			if (Is_Disabled(target)) {
@@ -817,12 +827,14 @@ void UIRmlViewClass::ProcessEvent(Rml::Event & event)
 			Mark_Keyboard();
 			return;
 		}
+		// Otherwise RmlUi would click the list itself.
 		if (List_Of(target) != nullptr) {
 			event.StopPropagation();
 		}
 		return;
 	}
 
+	// The other keys move sliders and selections.
 	if (Step_Range(target, key)) {
 		Mark_Keyboard();
 		event.StopPropagation();

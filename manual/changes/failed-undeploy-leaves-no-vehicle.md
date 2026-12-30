@@ -1,5 +1,5 @@
 ---
-title: A failed undeploy leaves no hidden vehicle behind
+title: Fix an invisible vehicle being left behind when a building can't undeploy
 category: fix
 release: 0.2.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero]
 ---
 
-When a structure undeployed and its vehicle could not be placed, the house received the refund but also kept an unseen vehicle that never appeared on the map. The vehicle is now removed, and the refund is unchanged.
+If the game couldn't place the vehicle in [`UndeploysInto`](/keys/undeploysinto/), the player got a refund, but also had a vehicle that never appeared on the map. Now the player only gets the refund.
