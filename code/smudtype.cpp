@@ -406,10 +406,10 @@ bool SmudgeTypeClass::Can_Place_Here(Cell const & origin, bool underbuildings) c
 {
 	for (int h = 0; h < Height; h++) {
 		for (int w = 0; w < Width; w++) {
-			CellClass * cell = &Map[origin + Cell(w, h)];
-			if (!Map.In_Radar(origin)) {
+			if (!Map.In_Radar(origin + Cell(w, h))) {
 				return(false);
 			}
+			CellClass * cell = &Map[origin + Cell(w, h)];
 			if (cell->Ramp != 0) {
 				return(false);
 			}
