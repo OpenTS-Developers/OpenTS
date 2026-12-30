@@ -1,5 +1,5 @@
 ---
-title: The crew of a destroyed transport can get out if no passenger does
+title: The crew of a destroyed transport can now get out if no passenger does
 category: feature
 release: 0.3.0
 targets:

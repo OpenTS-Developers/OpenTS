@@ -13,4 +13,4 @@ credit:
 - JoyfulShush
 ---
 
-[`CrewCount`](/keys/crewcount/) sets how many infantry units get out of a destroyed vehicle or aircraft if its [crew](/systems/destruction-and-debris/#vehicle-and-aircraft-crews) survives. Before, it was always one.
+[`CrewCount`](/keys/crewcount/) sets how many infantry units get out of a destroyed vehicle or aircraft if its [crew](/systems/destruction-and-debris/#vehicle-and-aircraft-crews) survives. Before, vehicles always had one, and aircraft had none.
