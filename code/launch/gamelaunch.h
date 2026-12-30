@@ -227,7 +227,6 @@ namespace Launch
 	Message::ScenarioResult Scenario_Result(std::string const & map_path);
 	void Close_Scenario(Message::ScenarioResult & entry, ScenarioEnd end, bool all_loaded, bool observer, std::uint32_t frame);
 	ResultCode Scenario_End_Code(ScenarioEnd end, bool all_loaded);
-	bool Local_Win(bool campaign, bool player_wins, bool local_defeated);
 	Message::Result Crash_Result(Message::Result const & result);
 
 	// For files that include sun.h. They can't include launchfields.hh, because sun.h has a macro with

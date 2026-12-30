@@ -1081,10 +1081,21 @@ void HouseClass::AI(void)
 		IsAlerted = true;
 	}
 
+	// All houses are flagged when a match is decided. The first one that gets here ends it, so that
+	// it ends on the same frame for all players.
+	if (Session.Type != GAME_NORMAL && (IsToWin || IsToLose) && BorrowedTime == 0 && !PlayerWins && !PlayerLoses) {
+		CDTimerClass<SystemTimerClass> _timer = TIMER_SECOND * 2;
+		while (Is_Speaking() && _timer) {
+			Call_Back();
+		}
+		PlayerWins = PlayerPtr->IsToWin;
+		PlayerLoses = !PlayerWins;
+	}
+
 	/*
 	**	Check to see if the house wins.
 	*/
-	if (IsToWin && BorrowedTime == 0 && (Session.Type != GAME_NORMAL || Blockage <= 0)) {
+	if (Session.Type == GAME_NORMAL && IsToWin && BorrowedTime == 0 && Blockage <= 0) {
 		CDTimerClass<SystemTimerClass> _timer = TIMER_SECOND * 2;
 		while (Is_Speaking() && _timer) {
 			Call_Back();
@@ -1100,7 +1111,7 @@ void HouseClass::AI(void)
 	/*
 	**	Check to see if the house loses.
 	*/
-	if (/*Session.Type == GAME_NORMAL &&*/ IsToLose && BorrowedTime == 0) {
+	if (Session.Type == GAME_NORMAL && IsToLose && BorrowedTime == 0) {
 		CDTimerClass<SystemTimerClass> _timer = TIMER_SECOND * 2;
 		while (Is_Speaking() && _timer) {
 			Call_Back();
@@ -3328,16 +3339,61 @@ void HouseClass::MPlayer_Defeated(void)
 	*/
 	bool game_over = Session.AIOnly ? (num_alive == 1 && foe_fell) : (num_alive == 1 || num_humans == 0);
 	if (game_over) {
-		IsToDie = false;
+		if (Session.Type == GAME_NORMAL) {
+			IsToDie = false;
 
-		if (PlayerPtr->IsDefeated) {
-			DebugString("MPlayer_Defeated() - Flag_To_Lose\n");
-			Flag_To_Lose(false);
-		} else {
-			DebugString("MPlayer_Defeated() - Flag_To_Win\n");
-			Flag_To_Win(false);
+			if (PlayerPtr->IsDefeated) {
+				DebugString("MPlayer_Defeated() - Flag_To_Lose\n");
+				Flag_To_Lose(false);
+			} else {
+				DebugString("MPlayer_Defeated() - Flag_To_Win\n");
+				Flag_To_Win(false);
+			}
+		} else if (!Is_Match_Ending()) {
+			for (int index = 0; index < Houses.Count(); index++) {
+				Houses[index]->Flag_Match_Result(Houses[index]->Should_Win());
+			}
 		}
 	}
+}
+
+
+/// <summary>
+/// Call this for all houses, or the match goes out of sync if somebody surrenders before it ends.
+/// </summary>
+void HouseClass::Flag_Match_Result(bool won)
+{
+	// A pending surrender would keep the house from being flagged.
+	IsToDie = false;
+	if (won) {
+		Flag_To_Win();
+	} else {
+		Flag_To_Lose();
+	}
+}
+
+
+/// <summary>
+/// Call this when a match is over. In network games, a defeated player wins with an ally who is
+/// still alive. The AI doesn't count as such an ally.
+/// </summary>
+bool HouseClass::Should_Win(void) const
+{
+	if (!IsDefeated) {
+		return(true);
+	}
+	if (IsObserver || !Session.Is_Network_Game()) {
+		return(false);
+	}
+	for (int index = 0; index < Houses.Count(); index++) {
+		HouseClass const * house = Houses[index];
+		if (house->IsHuman && !house->IsObserver && !house->IsDefeated && !house->Class->IsMultiplayPassive
+			&& Is_Ally(house) && house->Is_Ally(this)) {
+
+			return(true);
+		}
+	}
+	return(false);
 }
 
 
@@ -6258,6 +6314,17 @@ bool House_Matches(HouseClass const * house, HousesType selector)
 		return(House_At(spawn_waypoint) == house);
 	}
 	return(house->Class->House == selector);
+}
+
+
+bool Is_Match_Ending(void)
+{
+	for (int index = 0; index < Houses.Count(); index++) {
+		if (Houses[index]->IsToWin || Houses[index]->IsToLose) {
+			return(true);
+		}
+	}
+	return(false);
 }
 
 

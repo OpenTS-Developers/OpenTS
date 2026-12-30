@@ -882,6 +882,8 @@ class HouseClass : public AbstractClass
 		**	and infantry for a house is destroyed.
 		*/
 		void MPlayer_Defeated(void);
+		bool Should_Win(void) const;
+		void Flag_Match_Result(bool won);
 
 		/*
 		**	When the game's over, this routine assigns everyone their score.
@@ -1050,3 +1052,4 @@ HouseClass * House_From_HousesType(HousesType house);
 HouseClass * House_At(int spawn_waypoint);
 HouseClass * House_From_Name(char const * name);
 bool House_Matches(HouseClass const * house, HousesType selector);
+bool Is_Match_Ending(void);

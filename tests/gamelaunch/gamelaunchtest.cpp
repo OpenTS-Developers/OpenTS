@@ -1065,21 +1065,6 @@ TEST_CASE("only a start mismatch before every machine joined gives the launch a 
 }
 
 
-// Defeating the last opponent flags the defeated house to win, which sets PlayerLoses on the
-// winner's machine, so a match is decided by whether the local house was defeated.
-TEST_CASE("a match is won by the player whose house was not defeated")
-{
-	CHECK(Launch::Local_Win(false, false, false));
-	CHECK(Launch::Local_Win(false, true, false));
-	CHECK_FALSE(Launch::Local_Win(false, true, true));
-	CHECK_FALSE(Launch::Local_Win(false, false, true));
-
-	CHECK(Launch::Local_Win(true, true, false));
-	CHECK_FALSE(Launch::Local_Win(true, false, false));
-	CHECK(Launch::Local_Win(true, true, true));
-}
-
-
 // The result repeats the request id and lists each scenario as not recorded, because recording
 // is off, with no replay path.
 TEST_CASE("a launch result encodes the scenarios a launch started")

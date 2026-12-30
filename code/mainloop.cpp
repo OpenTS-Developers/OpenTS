@@ -198,8 +198,7 @@ static void Finish_Decided_Game(void)
 	PlayerLoses = false;
 	PlayerRestarts = false;
 	PlayerAborts = false;
-	bool const local_win = Launch::Local_Win(Session.Type == GAME_NORMAL, won, PlayerPtr != NULL && PlayerPtr->IsDefeated);
-	Launcher.On_Scenario_Ended(local_win ? Launch::ScenarioEnd::WON : Launch::ScenarioEnd::LOST);
+	Launcher.On_Scenario_Ended(won ? Launch::ScenarioEnd::WON : Launch::ScenarioEnd::LOST);
 	if (won) {
 		Do_Win();
 	} else {

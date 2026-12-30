@@ -796,13 +796,6 @@ Launch::ResultCode Launch::Scenario_End_Code(Launch::ScenarioEnd end, bool all_l
 }
 
 
-bool Launch::Local_Win(bool campaign, bool player_wins, bool local_defeated)
-{
-	// In multiplayer, everybody who isn't defeated has won.
-	return(campaign ? player_wins : !local_defeated);
-}
-
-
 /// <summary>
 /// Prepare this before anything goes wrong. It is written if the game crashes.
 /// </summary>
