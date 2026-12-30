@@ -7941,6 +7941,10 @@ bool BuildingClass::Open_Gate(void)
 		return(Is_Gate_Open());
 	}
 
+	if (Mission == MISSION_DECONSTRUCTION) {
+		return(false);
+	}
+
 	Set_Mission(MISSION_NONE);
 	Assign_Mission(MISSION_OPEN);
 	Commence();
