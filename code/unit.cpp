@@ -4273,7 +4273,7 @@ ActionType UnitClass::What_Action(ObjectClass const * object, bool disallow_forc
 						action = object->RTTI == RTTI_INFANTRY ? ACTION_HEAL : ACTION_GREPAIR;
 					}
 				}
-			} else if ( object->RTTI != RTTI_BUILDING && !deploying ) {
+			} else if ( object->RTTI != RTTI_BUILDING && !deploying && action != ACTION_TOGGLE_SELECT ) {
 				action = ACTION_SELECT;
 			}
 		} else {

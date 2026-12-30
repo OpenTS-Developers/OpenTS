@@ -2627,7 +2627,7 @@ ActionType InfantryClass::What_Action(ObjectClass const * object, bool disallow_
 	if (Combat_Damage() < 0 && House->Is_Player_Commanded()) {
 		if (House->Is_Ally(object)) {
 			if (object == this) {
-				return(ACTION_GUARD_AREA);
+				return(action == ACTION_TOGGLE_SELECT ? action : ACTION_GUARD_AREA);
 			}
 			const TechnoClass *tech = ::Dynamic_Cast<TechnoClass const *>(object);
 			// With the force move key, healers get into a damaged vehicle instead of repairing it.
@@ -2637,7 +2637,7 @@ ActionType InfantryClass::What_Action(ObjectClass const * object, bool disallow_
 				return(object->RTTI == RTTI_INFANTRY ? ACTION_HEAL : ACTION_GREPAIR);
 			}
 			if (tech == NULL || !tech->TClass->Max_Passengers()) {
-				if (action == ACTION_GUARD_AREA || action == ACTION_MOVE) {
+				if (action == ACTION_GUARD_AREA || action == ACTION_MOVE || action == ACTION_TOGGLE_SELECT) {
 					return(action);
 				}
 				return(ACTION_SELECT);

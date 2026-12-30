@@ -1558,7 +1558,7 @@ test('A repairing vehicle keeps its own deploy cursor', () => {
 		[
 			'bool deploying = object == this && (action == ACTION_SELF || action == ACTION_NO_DEPLOY);',
 			'if (Combat_Damage() < 0 && House->Is_Player_Commanded()) {',
-			'} else if ( object->RTTI != RTTI_BUILDING && !deploying ) {',
+			'} else if ( object->RTTI != RTTI_BUILDING && !deploying && action != ACTION_TOGGLE_SELECT ) {',
 		],
 		'the repair rules run after the deploy rules and must not overwrite them',
 	);
