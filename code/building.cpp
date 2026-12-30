@@ -2352,6 +2352,40 @@ void BuildingClass::Init(void)
 }
 
 
+// Lets the hijacker out of a destroyed building that was a stolen vehicle.
+void BuildingClass::Release_Hijacker(void)
+{
+	if (Class->UndeploysInto == NULL || !Is_Hijacked() || IsSurvivorless || House->IsToDie) {
+		return;
+	}
+
+	InfantryTypeClass const * type = InfantryTypes[EnteredByInfType];
+	EnteredByInfType = INFANTRY_NONE;
+
+	// The hijacker has replaced the crew of a deployed vehicle.
+	if (Considered_Vehicle()) {
+		IsSurvivorless = true;
+	}
+
+	InfantryClass * hijacker = new InfantryClass(type, House);
+
+	// The building is still on the map, so place the hijacker as in the scenario setup.
+	ScenarioInit++;
+	Coord coord = Map[Center_Coord()].Closest_Free_Spot(Center_Coord());
+	bool const placed = coord != COORD_NONE && hijacker->Unlimbo(coord, DIR_N);
+	ScenarioInit--;
+
+	if (!placed) {
+		delete hijacker;
+		return;
+	}
+
+	hijacker->Strength = Random_Pick(5, (int)hijacker->Class->MaxStrength / 2);
+	hijacker->Scatter(COORD_NONE, true);
+	hijacker->Assign_Mission(House->Is_Human_Player() ? MISSION_GUARD : MISSION_HUNT);
+}
+
+
 /***********************************************************************************************
  * BuildingClass::Drop_Debris -- Drops rubble when building is destroyed.                      *
  *                                                                                             *
@@ -2375,6 +2409,8 @@ void BuildingClass::Drop_Debris(AbstractClass * source)
 	Cell cell;
 
 	if (Mission == MISSION_DECONSTRUCTION && !IsUndeploying) return;
+
+	Release_Hijacker();
 
 	/*
 	**	Generate random survivors from the destroyed building.
@@ -5092,6 +5128,9 @@ int BuildingClass::Do_MISSION_DECONSTRUCTION(void)
 							unit->Veterancy.Set_Experience(Veterancy.Get_Experience(), false);
 							unit->LimpetType = LimpetType;
 							unit->LimpetSpeedFactor = LimpetSpeedFactor;
+							if (Is_Hijacked()) {
+								unit->EnteredByInfType = EnteredByInfType;
+							}
 
 							if (Class->IsArtillary || Class->IsJuggernaut) {
 								unit->BarrelPitch.Set(Class->StartPitch);

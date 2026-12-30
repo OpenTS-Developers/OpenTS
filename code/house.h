@@ -823,6 +823,7 @@ class HouseClass : public AbstractClass
 
 		void Invalidate_Base_Node_Position(BuildingClass * building);
 		bool Is_Build_Limited(TechnoTypeClass const * type) const;
+		int Count_Hijackers(InfantryTypeClass const & type) const;
 
 		bool Is_Player_Control(void) const;
 		bool Is_Human_Player(void) const;

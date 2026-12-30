@@ -958,12 +958,7 @@ int HouseClass::Can_Build(ObjectTypeClass const * type, bool forced, bool includ
 			}
 			int count = IQuantity.Value(type->Fetch_Heap_ID());
 			if (itype->IsVehicleThief) {
-				for (int i = 0; i < Units.Count(); i++) {
-					UnitClass * unit = Units[i];
-					if (unit->House == this && unit->EnteredByInfType == type->Fetch_Heap_ID()) {
-						count++;
-					}
-				}
+				count += Count_Hijackers(*itype);
 			}
 			if (itype->BuildLimit <= 0 || count < itype->BuildLimit) {
 				return(1);
@@ -8721,6 +8716,26 @@ void HouseClass::Enable_Available_Super_Weapons(void)
 }
 
 
+// Counts the hijackers that are inside stolen vehicles, deployed or not.
+int HouseClass::Count_Hijackers(InfantryTypeClass const & type) const
+{
+	int count = 0;
+	for (int index = 0; index < Units.Count(); index++) {
+		UnitClass const * unit = Units[index];
+		if (unit->House == this && unit->EnteredByInfType == type.HeapID) {
+			count++;
+		}
+	}
+	for (int index = 0; index < Buildings.Count(); index++) {
+		BuildingClass const * building = Buildings[index];
+		if (building->House == this && building->EnteredByInfType == type.HeapID && building->Class->UndeploysInto != NULL) {
+			count++;
+		}
+	}
+	return(count);
+}
+
+
 bool HouseClass::Is_Build_Limited(TechnoTypeClass const * type) const
 {
 	if (type == NULL) {
@@ -8761,13 +8776,7 @@ bool HouseClass::Is_Build_Limited(TechnoTypeClass const * type) const
 			InfantryTypeClass const * inft = (InfantryTypeClass const *)type;
 			int owned = IQuantity.Value(type->Fetch_Heap_ID());
 			if (inft->IsVehicleThief) {
-				// A thief inside a stolen vehicle still counts.
-				for (int i = 0; i < Units.Count(); i++) {
-					UnitClass * unit = Units[i];
-					if (unit->House == this && unit->EnteredByInfType == type->Fetch_Heap_ID()) {
-						owned++;
-					}
-				}
+				owned += Count_Hijackers(*inft);
 			}
 			if (type->BuildLimit > 0) {
 				if (queued + owned >= type->BuildLimit) {

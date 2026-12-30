@@ -4477,6 +4477,13 @@ bool TechnoClass::Can_Attack_Now(void) const
 }
 
 
+// EnteredByInfType is also set by infantry that captures a building.
+bool TechnoClass::Is_Hijacked(void) const
+{
+	return(EnteredByInfType != INFANTRY_NONE && InfantryTypes[EnteredByInfType]->IsVehicleThief);
+}
+
+
 bool TechnoClass::Can_Deploy_Now(void) const
 {
 	Cell cell = PositionCell;

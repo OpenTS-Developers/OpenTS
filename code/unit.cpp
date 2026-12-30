@@ -1893,6 +1893,9 @@ bool UnitClass::Try_To_Deploy(void)
 					building->Veterancy.Set_Experience(Veterancy.Get_Experience(), false);
 					building->LimpetType = LimpetType;
 					building->LimpetSpeedFactor = LimpetSpeedFactor;
+					if (Is_Hijacked()) {
+						building->EnteredByInfType = EnteredByInfType;
+					}
 
 					/*
 					**	Play the buildup sound for the player if this is the players
@@ -5026,6 +5029,7 @@ void UnitClass::Overrun_Square(Cell const & cell, bool threaten)
 						IsOwnedByPlayer = ((InfantryClass *)object)->IsOwnedByPlayer;
 						Detach_All(false);
 						Captured(((InfantryClass *)object)->House);
+						EnteredByInfType = ((InfantryClass *)object)->Class->HeapID;
 						object->Delete_Me();
 						object = next;
 					} else {
