@@ -37,7 +37,7 @@ The bar at the bottom of the map shows the current time and the length of the ma
 | `-` and `+` | Choose the next lower or higher [speed](/systems/replays/#speed) |
 | `1x` | Shows the current speed. Click it to go back to `1x` |
 | Pause, Play | Pauses or continues the replay |
-| Hide | Hides the bar. The hotkey [Toggle Replay Bar](/commands/replaybar/) brings it back |
+| Hide | Hides the bar. Show Replay Bar in the [options menu](/systems/replays/#options-menu) brings it back |
 
 You can't jump to another time.
 
@@ -57,6 +57,12 @@ Above `2x`, there are no sound effects and no EVA. The music can still be heard.
 | [Increase Game Speed](/commands/increasegamespeed/), [Decrease Game Speed](/commands/decreasegamespeed/) | From [`keyboard.ini`](/formats/keyboard-ini/) | Choose the next higher or lower speed |
 
 Unless you give Pause Replay another key, Space pauses a replay even if it is the hotkey of something else.
+
+## Options menu
+
+Escape or "Options" at the top pauses the replay and opens a menu with Game Controls, Hide Replay Bar, Leave Replay and Resume Replay. Game Controls shows the game speed of the match, but it can't be changed there.
+
+A replay also pauses while another program is in front, unless [`SimulateWhileUnfocused`](/keys/simulatewhileunfocused/) is `yes`.
 
 ## End
 

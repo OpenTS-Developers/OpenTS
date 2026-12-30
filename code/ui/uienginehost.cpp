@@ -256,7 +256,7 @@ bool UI_Service_Game(void)
 
 	Windows_Message_Handler();
 
-	if (GameLoopActive && Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH && !Session.NetOpen && !Session.Suspended) {
+	if (GameLoopActive && Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH && !Session.Is_Replay() && !Session.NetOpen && !Session.Suspended) {
 		// Main_Loop can open a screen itself. Don't call it again then.
 		if (!inmainloop) {
 			inmainloop = true;
@@ -268,7 +268,8 @@ bool UI_Service_Game(void)
 		Call_Back();
 	}
 
-	return(false);
+	// In a replay, closing the window closes the screens too.
+	return(Session.Is_Replay() && PlayerAborts);
 }
 
 

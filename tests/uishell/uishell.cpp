@@ -2701,6 +2701,31 @@ void Test_Game_Controls_Screen(Rml::Context & context, CountingSystemInterfaceCl
 		UIGameControlsState state = Game_Controls_Fixture();
 		state.InGame = true;
 		state.HasDifficulty = false;
+		state.SpeedEnabled = false;
+		UIGameControlsPresenterClass presenter(service, state);
+		std::unique_ptr<UIViewClass> view = UI_Game_Controls_View(presenter);
+		REQUIRE(Rml(*view).Prepare(context));
+		view->Show(true);
+		context.Update();
+		context.Render();
+
+		Rml::Element * speed = Rml(*view).Document()->GetElementById("speed");
+		REQUIRE(speed != nullptr);
+		CHECK_MESSAGE(speed->HasAttribute("disabled"), "the speed slider is locked in a replay");
+		CHECK_MESSAGE(speed->GetAttribute<int>("value", -1) == 2, "but shows the speed of the match");
+		Drive(presenter, "speed", 1);
+		CHECK_MESSAGE(presenter.State.Speed == 4, "a locked slider doesn't change the speed");
+		CHECK_MESSAGE(system.Problems == problems, "the locked slider raises no RmlUi warning or error");
+
+		view->Release();
+		context.Update();
+	}
+
+	{
+		RecordingGameControlsServiceClass service;
+		UIGameControlsState state = Game_Controls_Fixture();
+		state.InGame = true;
+		state.HasDifficulty = false;
 		state.SoundEnabled = true;
 
 		UIGameControlsPresenterClass presenter(service, state);
@@ -4050,10 +4075,13 @@ void Test_Game_Options_Screen(Rml::Context & context, CountingSystemInterfaceCla
 		public:
 			bool Files = true;
 
-			virtual void Read(UIGameOptionsState & state) override { state.LoadEnabled = Files; state.DeleteEnabled = Files; }
+			virtual void Read(UIGameOptionsState & state) override { state.LoadEnabled = Files; state.DeleteEnabled = Files; state.BarShown = Bar; }
 			virtual void Save(void) override {}
 			virtual void Delete(void) override { Files = false; }
 			virtual bool Load(void) override { return(false); }
+			virtual void Toggle_Replay_Bar(void) override { Bar = !Bar; }
+
+			bool Bar = true;
 	};
 	RecordingGameOptionsServiceClass service;
 
@@ -4137,6 +4165,40 @@ void Test_Game_Options_Screen(Rml::Context & context, CountingSystemInterfaceCla
 	CHECK_MESSAGE(resumebottom < framebottom, "the last button of the skirmish menu is inside the frame");
 
 	skirmishview->Release();
+	context.Update();
+
+	UIGameOptionsState replay;
+	replay.Replay = true;
+	replay.BarShown = true;
+	UIGameOptionsPresenterClass replaypresenter(service, replay);
+	std::unique_ptr<UIViewClass> replayview = UI_Game_Options_View(replaypresenter);
+	REQUIRE(Rml(*replayview).Prepare(context));
+	replayview->Show(true);
+	replayview->Sync();
+	context.Update();
+	context.Render();
+
+	Rml::ElementList buttons;
+	Rml(*replayview).Document()->QuerySelectorAll(buttons, "button");
+	std::vector<std::string> names;
+	Rml::Element * frame = Rml(*replayview).Document()->GetElementById("reveal");
+	for (Rml::Element * button : buttons) {
+		if (button->IsVisible(true)) {
+			names.push_back(button->GetId());
+			CHECK_MESSAGE(Bottom_Of(button) < Bottom_Of(frame), "the button is inside the menu of a replay: ", button->GetId());
+		}
+	}
+	CHECK_MESSAGE((names == std::vector<std::string>{ "controls", "bar", "leave", "resume" }), "the menu of a replay has its own buttons");
+
+	Drive(replaypresenter, "bar");
+	CHECK_MESSAGE(!replaypresenter.State.BarShown, "the button for the bar shows the new state");
+	CHECK_MESSAGE(!replaypresenter.Result.has_value(), "the button for the bar leaves the menu open");
+	Drive(replaypresenter, "leave");
+	CHECK(replaypresenter.Choice == UI_GAME_OPTIONS_LEAVE);
+	CHECK(replaypresenter.Result == UI_RESULT_ACCEPTED);
+	CHECK_MESSAGE(system.Problems == problems, "the menu of a replay raises no RmlUi warning or error");
+
+	replayview->Release();
 	context.Update();
 }
 

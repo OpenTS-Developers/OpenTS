@@ -39,6 +39,7 @@
 #include "globals.h"
 #include "house.h"
 #include "language/language.h"
+#include "queue.h"
 #include "restate.h"
 #include "scenario.h"
 #include "session.h"
@@ -60,6 +61,10 @@ void Game_Options_Dialog(void)
 
 		case UI_GAME_OPTIONS_ABORT:
 			SpecialDialog = SDLG_ABORT;
+			break;
+
+		case UI_GAME_OPTIONS_LEAVE:
+			Queue_Exit();
 			break;
 
 		default:

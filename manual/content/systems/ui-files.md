@@ -252,7 +252,7 @@ Most other mistakes, such as an unknown property or value, only cause a line in 
 | `sound.rml` | Sound options |
 | `gamectrl.rml` | Game settings, such as speed and scrolling |
 | `keyboard.rml` | Hotkeys |
-| `gameopt.rml` | Options during a match |
+| `gameopt.rml` | Options during a match or replay |
 | `abort.rml` | Question whether to abort the mission |
 | `restate.rml` | Mission objectives |
 | `savegame.rml` | Loading, saving and deleting saved games |

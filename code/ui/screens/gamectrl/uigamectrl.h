@@ -49,6 +49,7 @@ struct UIGameControlsState
 	bool InGame = false;
 	bool HasDifficulty = true;
 	bool SoundEnabled = false;
+	bool SpeedEnabled = true;
 	std::vector<std::string> SpeedNames;
 	std::vector<std::string> ScrollNames;
 	std::vector<std::string> DetailNames;

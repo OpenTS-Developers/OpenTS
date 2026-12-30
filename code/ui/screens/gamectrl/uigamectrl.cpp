@@ -46,7 +46,9 @@ UIGameControlsPresenterClass::UIGameControlsPresenterClass(UIGameControlsService
 void UIGameControlsPresenterClass::Execute(UIIntent const & intent)
 {
 	if (intent.Name == "speed") {
-		State.Speed = Clamp_Level(intent.Value, SPEED_LEVELS);
+		if (State.SpeedEnabled) {
+			State.Speed = Clamp_Level(intent.Value, SPEED_LEVELS);
+		}
 	} else if (intent.Name == "scroll") {
 		State.Scroll = Clamp_Level(intent.Value, SCROLL_LEVELS);
 	} else if (intent.Name == "detail") {
@@ -160,6 +162,7 @@ class UIGameControlsViewClass : public UIRmlViewClass
 				&& model.Bind("ingame", &state.InGame)
 				&& model.Bind("hasdifficulty", &state.HasDifficulty)
 				&& model.Bind("soundenabled", &state.SoundEnabled)
+				&& model.Bind("speedenabled", &state.SpeedEnabled)
 				&& model.Bind("speedname", &state.SpeedName)
 				&& model.Bind("scrollname", &state.ScrollName)
 				&& model.Bind("detailname", &state.DetailName)
