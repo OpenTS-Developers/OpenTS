@@ -103,7 +103,7 @@ static void On_Right_Mouse_Up(void)
 
 static void On_Mouse_Wheel(int delta)
 {
-	if (_HandlingMouseWheel || (Scen != NULL && Scen->IsInputLocked)) {
+	if (_HandlingMouseWheel || !TacticalActive || !ScenarioActive || Movie_Is_Playing() || (Scen != NULL && Scen->IsInputLocked)) {
 		return;
 	}
 
