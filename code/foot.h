@@ -390,6 +390,8 @@ class FootClass : public TechnoClass
 		virtual int Do_MISSION_RESCUE(void) override;
 		virtual int Do_MISSION_PATROL(void) override;
 		virtual bool Is_Allowed_To_Recloak(void) const override;
+		virtual bool Is_Ready_To_Cloak(void) const override;
+		bool Is_Beside_Enemy_Sensors(void) const;
 		virtual bool Is_In_Team(void) const override {return(Team!=NULL);};
 		virtual void Advance_Waypoint_Path(void) override;
 		void Remove_From_Team(void) {if (Team != NULL) Team->Remove(this);}

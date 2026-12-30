@@ -1854,19 +1854,8 @@ void FootClass::Per_Cell_Process(PCPType why)
 		**	If adjacent to an enemy techno that has the ability to reveal a sub,
 		**	then shimmer the cloaked object.
 		*/
-		if (Cloak == CLOAKED) {
-			for (FacingType face = FACING_N; face < FACING_COUNT; face++) {
-				cell = Adjacent_Cell(PositionCell, (FacingType)face);
-
-				if (Map.In_Local_Radar(cell)) {
-					TechnoClass const * techno = Map[cell].Cell_Techno();
-
-					if (techno && !techno->House->Is_Ally(this) && (techno->TClass->IsScanner || techno->Has_Ability(ABILITY_SENSORS))) {
-						Do_Shimmer();
-						break;
-					}
-				}
-			}
+		if (Cloak == CLOAKED && Is_Beside_Enemy_Sensors()) {
+			Do_Shimmer();
 		}
 
 		/*
@@ -3446,6 +3435,32 @@ bool FootClass::Is_Allowed_To_Recloak(void) const
 	if (BASECLASS::Is_Allowed_To_Recloak()) {
 		if (!TClass->IsCloakStop || !Locomotion->Is_Moving_Now()) {
 			return(true);
+		}
+	}
+	return(false);
+}
+
+
+bool FootClass::Is_Ready_To_Cloak(void) const
+{
+	if (!BASECLASS::Is_Ready_To_Cloak()) return(false);
+
+	// Sensors in the next cell don't find units in the air, so those can cloak anywhere.
+	return(In_Which_Layer() != LAYER_GROUND || !Is_Beside_Enemy_Sensors());
+}
+
+
+bool FootClass::Is_Beside_Enemy_Sensors(void) const
+{
+	for (FacingType face = FACING_N; face < FACING_COUNT; face++) {
+		Cell cell = Adjacent_Cell(PositionCell, face);
+
+		if (Map.In_Local_Radar(cell)) {
+			TechnoClass const * techno = Map[cell].Cell_Techno();
+
+			if (techno && !techno->House->Is_Ally(this) && (techno->TClass->IsScanner || techno->Has_Ability(ABILITY_SENSORS))) {
+				return(true);
+			}
 		}
 	}
 	return(false);

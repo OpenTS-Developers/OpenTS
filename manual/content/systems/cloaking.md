@@ -56,7 +56,7 @@ CloakingStages=9        ; integer, at least 1, length of the fade, only units
 CloakDelay=0            ; float, minutes at 15 fps, wait before it cloaks again
 ```
 
-It can start to cloak when its weapon has reloaded, no target is in range, and `CloakDelay` is over. A building also can't cloak while an enemy [detector](/systems/cloaking/#detectors) is next to it. Moving doesn't uncloak a unit.
+It can start to cloak when its weapon has reloaded, no target is in range, and `CloakDelay` is over. It also can't cloak while an enemy [detector](/systems/cloaking/#detectors) is next to it, unless it is in the air. Moving doesn't uncloak a unit.
 
 Units at red health ([`ConditionRed`](/keys/conditionred/)) usually take longer to start, and often become visible again before they are fully cloaked.
 
