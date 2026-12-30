@@ -9,3 +9,5 @@ when_omitted:
   kind: value
   value: "0"
 ---
+
+Values above `2` work like `2`, and negative ones like `0`.
