@@ -38,6 +38,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <optional>
 
 
 namespace {
@@ -177,8 +178,8 @@ DesyncDialogClass::OutcomeType DesyncDialogClass::Run_Screen(void)
 		UIDesyncChoiceType const choice = UI_Desync_Dialog();
 
 		if (choice == UI_DESYNC_NONE) {
-			// The screen closes when this player becomes the host. Open it again with the
-			// buttons of the host.
+			// The screen closes when this player becomes the host or no longer is. Open it again
+			// with the right buttons.
 			if (IsHostDialog != was_host) {
 				continue;
 			}
@@ -189,6 +190,11 @@ DesyncDialogClass::OutcomeType DesyncDialogClass::Run_Screen(void)
 			ScreenSettled = true;
 
 		} else if (choice == UI_DESYNC_CONTINUE) {
+			// The others ignore this if another player has become the host in the meantime.
+			if (!Session.Am_I_Master()) {
+				Update_Host();
+				continue;
+			}
 			Send_Continue();
 			ScreenOutcome = OutcomeType::Continue;
 			ScreenSettled = true;
@@ -215,6 +221,7 @@ void DesyncDialogClass::Service(void)
 		State.Heartbeat_Sent(now);
 	}
 	Check_Timeouts();
+	Apply_Early_Decision();
 }
 
 
@@ -244,7 +251,7 @@ void DesyncDialogClass::Notify_Player_Left(int house, char const * name)
 		Append_Chat_Line(buffer);
 	}
 
-	Become_Host_If_Promoted();
+	Update_Host();
 }
 
 
@@ -259,6 +266,37 @@ void DesyncDialogClass::Notify_Continue(void)
 }
 
 
+/// <summary>
+/// For a decision of a player who isn't the host here. The new host can decide before this
+/// computer has noticed that the old one left.
+/// </summary>
+/// <param name="slot">The save slot to load, or DesyncClass::CONTINUE_SLOT.</param>
+void DesyncDialogClass::Notify_Early_Decision(int house, int slot)
+{
+	if (!Is_Active()) {
+		return;
+	}
+
+	DebugString("House %d decided, but isn't the master here yet\n", house);
+	State.Hold_Decision(house, slot);
+}
+
+
+void DesyncDialogClass::Apply_Early_Decision(void)
+{
+	std::optional<int> const slot = State.Take_Decision(Session.Host_Player_ID());
+	if (!slot.has_value()) {
+		return;
+	}
+
+	if (*slot == DesyncClass::CONTINUE_SLOT) {
+		Notify_Continue();
+	} else {
+		SaveManager.Multiplayer_Load_Receive(*slot);
+	}
+}
+
+
 void DesyncDialogClass::Notify_Heartbeat(int house)
 {
 	if (Is_Active()) {
@@ -269,22 +307,19 @@ void DesyncDialogClass::Notify_Heartbeat(int house)
 
 void DesyncDialogClass::Notify_Master_Changed(void)
 {
-	if (!Is_Active()) {
-		return;
-	}
-
-	Become_Host_If_Promoted();
+	Update_Host();
 }
 
 
-void DesyncDialogClass::Become_Host_If_Promoted(void)
+void DesyncDialogClass::Update_Host(void)
 {
-	if (!Is_Active() || IsHostDialog || CountdownActive || !Session.Am_I_Master()) {
+	bool const host = Session.Am_I_Master();
+	if (!Is_Active() || CountdownActive || IsHostDialog == host) {
 		return;
 	}
 
-	DebugString("This machine is the new master; switching to the decision screen\n");
-	IsHostDialog = true;
+	DebugString("This machine is %s; switching the screen\n", host ? "the new master" : "no longer the master");
+	IsHostDialog = host;
 }
 
 

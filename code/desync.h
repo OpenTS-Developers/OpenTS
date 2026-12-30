@@ -12,6 +12,7 @@
 #include "sun.h"
 
 #include <cstdint>
+#include <optional>
 #include <string>
 
 class DesyncClass
@@ -21,6 +22,9 @@ class DesyncClass
 		static constexpr std::int64_t HEARTBEAT_INTERVAL_MS = 1000;
 		static constexpr std::int64_t HEARTBEAT_TIMEOUT_MS = 25000;
 		static constexpr std::int64_t QUIT_DELAY_MS = 10000;
+
+		// Used in place of a save slot if the match goes on without loading.
+		static constexpr int CONTINUE_SLOT = -1;
 
 		void Begin(std::int64_t now);
 
@@ -34,6 +38,9 @@ class DesyncClass
 		bool Has_Left(int house) const;
 		char const * Left_Name(int house) const;
 
+		void Hold_Decision(int house, int slot);
+		std::optional<int> Take_Decision(int host);
+
 	private:
 
 		static bool Is_House(int house);
@@ -42,4 +49,6 @@ class DesyncClass
 		std::int64_t LastHeartbeat = 0;
 		bool HasLeft[MAX_PLAYERS] = {};
 		std::string LeftName[MAX_PLAYERS];
+		int DecisionHouse = -1;
+		int DecisionSlot = CONTINUE_SLOT;
 };

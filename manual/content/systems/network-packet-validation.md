@@ -232,7 +232,7 @@ The game finds the sender by the address. First it looks for players with the sa
 | `self kick proposal` | `NET_PROPOSE_KICK` | The vote is against the sender |
 | `duplicate kick proposal` | `NET_PROPOSE_KICK` | The sender has already voted against this player |
 | `kick proposal queue full` | `NET_PROPOSE_KICK` | 64 votes are waiting |
-| `sender is not the master` | `NET_DESYNC_CONTINUE`, `NET_LOAD_GAME` | Another player is the host |
+| `sender is not the master` | `NET_DESYNC_CONTINUE`, `NET_LOAD_GAME` | Another player is the host, and the out-of-sync window isn't open |
 | `invalid saved game slot` | `NET_LOAD_GAME` | The number isn't 0 to 999 |
 
 Some accepted messages are still ignored:

@@ -583,7 +583,10 @@ void IPX_Call_Back(void)
 					error = resolution_error;
 				}
 
-				if (error != NetGlobal::DecodeError::NONE) {
+				if (error == NetGlobal::DecodeError::SENDER_NOT_MASTER && DesyncDialog.Is_Active()) {
+					DesyncDialog.Notify_Early_Decision(sender->Player.ID,
+						Session.GPacket.Command == NET_LOAD_GAME ? Session.GPacket.LoadGame.Slot : DesyncClass::CONTINUE_SLOT);
+				} else if (error != NetGlobal::DecodeError::NONE) {
 					Record_Global_Packet_Rejection(error);
 				} else {
 					switch (Session.GPacket.Command) {

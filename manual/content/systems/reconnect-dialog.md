@@ -92,7 +92,7 @@ Each computer loads its own file with the [number of the save](/formats/save-gam
 
 Quit leaves the match. The host can do this immediately, the others after 10 seconds.
 
-If the host leaves while the window is open, the first remaining player in color order becomes the host and can decide.
+If the host leaves while the window is open, the [next player](/formats/spawn-ini/#the-host) becomes the host and can decide.
 
 ## Avoiding out-of-sync games
 

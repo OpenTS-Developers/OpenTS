@@ -243,7 +243,7 @@ A lost connection to the master doesn't change who it is. The computers only cha
 
 The host decides for everyone after a desync and about loading a multiplayer save. This doesn't have to be the master. In a match started by a client, it is the player who has [announced themselves as host](/formats/spawn-ini/#the-host). If nobody has, or this player has left, and in LAN games, it is the human player with the lowest house number. Observers count too.
 
-A computer only looks at the players to whom it still has a connection, and at its own player. So the next host can decide as soon as the connection to the old one is closed, even while the match is stopped. If the computers notice this at different times, they have different hosts for a moment, and refuse a decision from a player who isn't their own host.
+A computer only looks at the players to whom it still has a connection, and at its own player. So the next host can decide as soon as the connection to the old one is closed, even while the match is stopped. If the computers notice this at different times, they have different hosts for a moment. While the out-of-sync window is open, a decision from the new host then waits on such a computer until it has closed the connection to the old one. Otherwise, a computer refuses decisions from a player who isn't its own host.
 
 ## Removing a player
 

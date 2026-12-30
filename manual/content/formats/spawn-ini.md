@@ -398,7 +398,7 @@ Every computer uses its own values. The one with the shortest timeout removes a 
 
 Set `Host=yes` in `[Settings]` of only one file. The default is `no`, and a match also works without a host.
 
-The host can load saved games during the match and decides what happens when it goes [out of sync](/systems/reconnect-dialog/#out-of-sync-games). Without a host, or if the host leaves, the first remaining human player in color order does this, even an observer.
+The host can load saved games during the match and decides what happens when it goes [out of sync](/systems/reconnect-dialog/#out-of-sync-games). Without a host, or if the host leaves, the first remaining human player in color order does this, even an observer. In a match started with a [launch request](/formats/launch-request/), the order of `players` counts instead.
 
 ## Campaign missions
 
