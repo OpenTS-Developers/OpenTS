@@ -2352,6 +2352,20 @@ void BuildingClass::Init(void)
 }
 
 
+// Can the vehicle that the building undeploys into drive to this cell?
+bool BuildingClass::Can_Vehicle_Go_To(Cell const & cell) const
+{
+	UnitTypeClass const * vehicle = Class->UndeploysInto;
+	if (vehicle == NULL || !Can_Player_Move() || !Map.In_Local_Radar(cell, true)) return(false);
+
+	CellClass const & cellref = Map[cell];
+	if (vehicle->Speed == SPEED_FLOAT && cellref.Is_Bridge_Here()) return(false);
+
+	// Ignore units and buildings, or the cursor would show where the hidden ones are.
+	return(cellref.Is_Clear_To_Move(vehicle->Speed, true, true, -1, vehicle->MZone));
+}
+
+
 // Lets the hijacker out of a destroyed building that was a stolen vehicle.
 void BuildingClass::Release_Hijacker(void)
 {
@@ -2607,6 +2621,12 @@ void BuildingClass::Assign_Rally_Point(Cell const & cell)
 	MZoneType mzone = MZONE_NORMAL;
 
 	bool underbridge = Map[cell].IsUnderBridge;
+
+	// Only the vehicle that the building undeploys into will go there.
+	if (Class->UndeploysInto != NULL && Class->ToBuild == RTTI_NONE) {
+		speed = Class->UndeploysInto->Speed;
+		mzone = Class->UndeploysInto->MZone;
+	}
 
 	if (Class->ToBuild == RTTI_AIRCRAFTTYPE || Class->IsCanUnitRepair) {
 		speed = SPEED_WINGED;
@@ -4090,6 +4110,11 @@ ActionType BuildingClass::What_Action(Cell const & cell, bool check_fog, bool di
 		action = BASECLASS::What_Action(cell, false, disallow_force);
 	} else {
 		action = BASECLASS::What_Action(cell, check_fog, disallow_force);
+	}
+
+	// The base class only allows cells where the building could stand.
+	if (action == ACTION_NOMOVE && Can_Vehicle_Go_To(cell)) {
+		action = ACTION_MOVE;
 	}
 
 	if (action == ACTION_RALLY_TO_POINT) {

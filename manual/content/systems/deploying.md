@@ -144,7 +144,7 @@ UndeploySound=          ; VocType, when it undeploys or is sold, default AuxSoun
 Buildup=                ; filename, without extension, SHP, required
 ```
 
-Players select the building and click on a cell on which the building could stand. The vehicle then drives there. If the building can have a [rally point](/systems/production/#rally-points), they have to hold the force-move key while they click, unless [`AltToRally=yes`](/keys/alttorally/) is set.
+Players select the building and click a cell that the vehicle can enter. The vehicle then drives there, or to the nearest free cell that it can reach. If the building can have a [rally point](/systems/production/#rally-points), they have to hold the force-move key while they click, unless [`AltToRally=yes`](/keys/alttorally/) is set.
 
 [Special types](/systems/deploying/#special-types) and mobile war factories without [`ConstructionYard=yes`](/keys/constructionyard/) can undeploy in every type of game. No building can while a [demolition charge](/systems/capture/#demolition-charges) is on it. Construction Yards and all other buildings only do this for players, not for the AI, and only in skirmish and multiplayer games in which the option to redeploy MCVs is on.
 
