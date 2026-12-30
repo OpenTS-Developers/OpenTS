@@ -37,7 +37,6 @@
 #include "_theater.h"
 #include "animstage.h"
 #include "ccfile.h"
-#include "data.h"
 #include "dbgprint.h"
 #include "findmake.h"
 #include "globals.h"
@@ -52,13 +51,6 @@
 #include "swizzle.h"
 #include "tracker.h"
 #include "warhead.h"
-
-
-static void Free_Uncached_Shape(void const *& data)
-{
-	delete [] (char *)data;
-	data = NULL;
-}
 
 
 /***********************************************************************************************
@@ -125,7 +117,6 @@ AnimTypeClass::AnimTypeClass(char const *ininame) :
 	IsTiled(false),
 	IsShouldUseCellDrawer(true),
 	IsUseNormalLight(false),
-	IsDemandLoad(false),
 	IsAnimatedTiberium(false),
 	IsAltPalette(false),
 	IsNormalized(false),
@@ -162,10 +153,6 @@ AnimTypeClass::AnimTypeClass(char const *ininame) :
 
 AnimTypeClass::~AnimTypeClass(void)
 {
-	if (IsDemandLoad && ImageData) {
-		Free_Uncached_Shape(ImageData);
-	}
-
 	AbstractTypePtrTracker.Delete(this);
 	AnimTypes.Delete(this);
 }
@@ -188,48 +175,8 @@ AnimTypeClass::~AnimTypeClass(void)
  *=============================================================================================*/
 void AnimTypeClass::Init(TheaterType theater)
 {
-	AnimType index;
-	bool const theater_changed = Debug_Map || theater != LastTheater;
-
-	for (index = ANIM_FIRST; index < AnimTypes.Count(); index++) {
-		AnimTypeClass * anim = AnimTypes[index];
-
-		if (!anim->IsDemandLoad) {
-			anim->Load_Image(theater);
-		} else {
-			if (theater_changed && (anim->IsTheater || anim->IsNewTheater)) {
-				if (anim->ImageData != NULL) {
-					Free_Uncached_Shape(anim->ImageData);
-				}
-			}
-			anim->Load_Uncached_Image(theater);
-		}
-	}
-}
-
-
-void AnimTypeClass::Load_Uncached_Image(TheaterType theater)
-{
-	if (ImageData == NULL) {
-		char fullname[_MAX_FNAME + _MAX_EXT];
-		Uncached_Image_Name(fullname, theater);
-
-		CCFileClass file(fullname);
-		ImageData = Load_Alloc_Data(file);
-	}
-
-	Measure_Image((ShapeSet const *)ImageData);
-}
-
-
-void AnimTypeClass::Uncached_Image_Name(char * fullname, TheaterType theater) const
-{
-	_makepath(fullname, NULL, NULL, !GraphicName.empty() ? Graphic_Name() : Name(), ".SHP");
-
-	if (IsTheater) {
-		_makepath(fullname, NULL, NULL, Name(), TheaterClass::As_Reference(theater).Suffix);
-	} else if (IsNewTheater) {
-		Theater_Naming_Convention(fullname, theater);
+	for (AnimType index = ANIM_FIRST; index < AnimTypes.Count(); index++) {
+		AnimTypes[index]->Load_Image(theater);
 	}
 }
 
@@ -237,7 +184,7 @@ void AnimTypeClass::Uncached_Image_Name(char * fullname, TheaterType theater) co
 void AnimTypeClass::Init_Theater(TheaterType theater)
 {
 	if (Debug_Map || theater != LastTheater) {
-		if (!IsTheater || IsDemandLoad) {
+		if (!IsTheater) {
 			if (IsNewTheater) {
 				Load_Image(theater);
 			}
@@ -254,7 +201,12 @@ void const * AnimTypeClass::Find_Image(TheaterType theater) const
 {
 	char fullname[_MAX_FNAME+_MAX_EXT];
 
-	Uncached_Image_Name(fullname, theater);
+	_makepath(fullname, NULL, NULL, !GraphicName.empty() ? Graphic_Name() : Name(), ".SHP");
+	if (IsTheater) {
+		_makepath(fullname, NULL, NULL, Name(), TheaterClass::As_Reference(theater).Suffix);
+	} else if (IsNewTheater) {
+		Theater_Naming_Convention(fullname, theater);
+	}
 	void const * image = MFCD::Retrieve(fullname);
 
 	if (image == NULL) {
@@ -273,10 +225,8 @@ void const * AnimTypeClass::Find_Image(TheaterType theater) const
 
 void AnimTypeClass::Load_Image(TheaterType theater)
 {
-	if (!IsDemandLoad) {
-		ImageData = Find_Image(theater);
-		Measure_Image((ShapeSet const *)ImageData);
-	}
+	ImageData = Find_Image(theater);
+	Measure_Image((ShapeSet const *)ImageData);
 }
 
 
@@ -339,10 +289,6 @@ bool AnimTypeClass::Read_INI(CCINIClass const & ini)
 		return(false);
 	}
 
-	if (IsDemandLoad && ImageData != NULL) {
-		Free_Uncached_Shape(ImageData);
-	}
-
 	if (BASECLASS::Read_INI(ini)) {
 		if (!GraphicName.empty()) {
 			if (ImageData == NULL) {
@@ -390,12 +336,7 @@ bool AnimTypeClass::Read_INI(CCINIClass const & ini)
 		IsTiberium = ini.Get_Bool(Name(), "IsTiberium", IsTiberium);
 		YSortAdjust = ini.Get_Int(Name(), "YSortAdjust", YSortAdjust);
 
-		IsDemandLoad = ini.Get_Bool(Name(), "DemandLoad", IsDemandLoad);
-		if (IsDemandLoad) {
-			ImageData = NULL;
-		} else {
-			Load_Image(Scen->Theater);
-		}
+		Load_Image(Scen->Theater);
 
 		Elasticity = ini.Get_Float(Name(), "Elasticity", Elasticity);
 		MaxXYVel = ini.Get_Float(Name(), "MaxXYVel", MaxXYVel);
@@ -512,7 +453,6 @@ void AnimTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsTiled);
 	stream.Serialize(IsShouldUseCellDrawer);
 	stream.Serialize(IsUseNormalLight);
-	stream.Serialize(IsDemandLoad);
 	stream.Serialize(IsAnimatedTiberium);
 	stream.Serialize(IsAltPalette);
 	stream.Serialize(IsNormalized);

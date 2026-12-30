@@ -7102,68 +7102,6 @@ DeleteOnSuicide:
       source: code/weapon.cpp
       guard: null
     level: WeaponTypeClass
-DemandLoad:
-  key: DemandLoad
-  scopes:
-  - applies_to: *id003
-    file: art.ini
-    section:
-      kind: image
-      fallback: object-type
-    value_type: boolean
-    status: reviewed
-    _provenance:
-      default_candidate: 'no'
-      declared_in: BuildingTypeClass
-      member: IsDemandLoad
-      source: code/builtype.cpp
-      guard: null
-    level: BuildingTypeClass
-  - applies_to: *id006
-    file: art.ini
-    section:
-      kind: identifier
-      source: object-type
-    value_type: boolean
-    status: reviewed
-    _provenance:
-      default_candidate: 'no'
-      declared_in: AnimTypeClass
-      member: IsDemandLoad
-      source: code/animtype.cpp
-      guard: null
-    level: AnimTypeClass
-  - applies_to: *id017
-    file: art.ini
-    section:
-      kind: image
-      fallback: object-type
-    value_type: boolean
-    status: reviewed
-    _provenance:
-      default_candidate: 'no'
-      declared_in: OverlayTypeClass
-      member: DemandLoad
-      source: code/overtype.cpp
-      guard: null
-    level: OverlayTypeClass
-DemandLoadBuildup:
-  key: DemandLoadBuildup
-  scopes:
-  - applies_to: *id003
-    file: art.ini
-    section:
-      kind: image
-      fallback: object-type
-    value_type: boolean
-    status: generated
-    _provenance:
-      default_candidate: 'no'
-      declared_in: BuildingTypeClass
-      member: IsDemandLoadBuildup
-      source: code/builtype.cpp
-      guard: null
-    level: BuildingTypeClass
 DeploySound:
   key: DeploySound
   scopes:

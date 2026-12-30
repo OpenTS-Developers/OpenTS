@@ -17,7 +17,6 @@ keys:
   - CliffBackImpassability
   - CollapseChance
   - Crater
-  - DemandLoad
   - DestroyableBridges
   - DrawFlat
   - Explodes

@@ -426,10 +426,6 @@ class BuildingTypeClass : public TechnoTypeClass
 		// Sensor arrays use this radius, too.
 		char CloakRadiusInCells;
 
-		bool IsDemandLoad;
-
-		bool IsDemandLoadBuildup;
-
 		bool IsThreatRatingNode;
 
 		// Money for capturing the building from a neutral house.
@@ -443,8 +439,6 @@ class BuildingTypeClass : public TechnoTypeClass
 		// 0 or less for no limit.
 		int ProduceCashBudget;
 		bool IsProduceCashResetOnCapture;
-
-		char TheaterImageFile[19 + 1];
 
 		bool IsWallOwner;
 
@@ -462,7 +456,6 @@ class BuildingTypeClass : public TechnoTypeClass
 		static StructType From_Name(char const * name);
 		static StructType From_Given_Name(char const * name);
 		static void Init(TheaterType theater);
-		static void Load_Uncached_Art(TheaterType theater);
 		static void Post_Load_Game(void);
 		static void One_Time(void);
 		static BuildingTypeClass * Find_Or_Make(char const * name);
@@ -530,8 +523,6 @@ class BuildingTypeClass : public TechnoTypeClass
 		static Cell const ExitLists[BSIZE_COUNT][30];
 
 		void Init_Anim(BStateType state, int start, int count, int rate) const;
-		void Load_Uncached_Shapes(TheaterType theater);
-		void Buildup_Name(char * fullname, TheaterType theater) const;
 		void Init_Buildup_Anim(void);
 };
 

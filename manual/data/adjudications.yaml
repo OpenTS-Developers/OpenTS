@@ -100,11 +100,6 @@ DamageRadius:
   "AnimTypeClass::DamageRadius": {verdict: distinct}
   "VoxelAnimTypeClass::DamageRadius": {verdict: distinct}
 
-DemandLoad:
-  "BuildingTypeClass::IsDemandLoad": {verdict: distinct}
-  "AnimTypeClass::IsDemandLoad": {verdict: distinct}
-  "OverlayTypeClass::DemandLoad": {verdict: distinct}
-
 DeploySound:
   "BuildingTypeClass::AuxSound1": {verdict: distinct}
   "RulesClass::DeploySound": {verdict: distinct}

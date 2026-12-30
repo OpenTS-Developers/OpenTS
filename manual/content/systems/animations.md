@@ -5,7 +5,6 @@ category: rendering-presentation
 keys:
   - AltPalette
   - Damage
-  - DemandLoad
   - DetailLevel
   - End
   - FlameDamage2

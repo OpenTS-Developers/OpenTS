@@ -598,9 +598,8 @@ def validate_changes(
             elif (not active_entity(
                     {**target, "id": merged_id(target), "scope": merged_scope(target)},
                     keys, scripts, formats, enums, entities)
-                    and (target["scope"] is not None
-                         or (target["type"], target["id"]) not in tombstone_map)):
-                # A target may name a removed entity that has a tombstone;
+                    and (target["type"], target["id"]) not in tombstone_map):
+                # A target may name a removed entity that has a tombstone, or one of its scopes;
                 # validate_history rejects events at or after its removal.
                 errors.append(
                     f"{target_context}: unknown active entity "

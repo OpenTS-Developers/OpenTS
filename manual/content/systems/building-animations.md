@@ -4,7 +4,6 @@ summary: "How to set up the images, animations and doors of a building, and whic
 category: buildings-economy
 keys:
   - Image
-  - DemandLoad
   - ExtraLight
   - TerrainPalette
   - NormalZAdjust
@@ -91,7 +90,6 @@ keys:
   - UnderDoorAnim
   - Buildup
   - BuildupTime
-  - DemandLoadBuildup
   - Normalized
 related:
   - type: system

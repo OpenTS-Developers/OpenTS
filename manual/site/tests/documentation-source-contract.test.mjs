@@ -217,7 +217,7 @@ test('Building main-shape Image is additive to the inherited ObjectType Image re
 		'if (strlen(buffer)) {',
 		'_makepath(fullname, NULL, NULL, buffer, ext);',
 		'_makepath(fullname, NULL, NULL, Graphic_Name(), ext);',
-		'strncpy(TheaterImageFile, fullname, sizeof(TheaterImageFile) - 1);',
+		'ImageData = MFCD::Retrieve(fullname);',
 	], 'Building main-shape selection');
 	assert.doesNotMatch(fetchImage, /\bGraphicName\s*=/);
 });

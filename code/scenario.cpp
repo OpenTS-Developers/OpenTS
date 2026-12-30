@@ -2081,8 +2081,8 @@ ScenarioState Read_Scenario_INI(CCINIClass const & ini, bool is_mapgen)
 
 	// The rules may have added new types.
 	if (rules_reread) {
-		OverlayTypeClass::Load_Uncached_Art(Scen->Theater);
-		BuildingTypeClass::Load_Uncached_Art(Scen->Theater);
+		OverlayTypeClass::Init(Scen->Theater);
+		BuildingTypeClass::Init(Scen->Theater);
 		AnimTypeClass::Init(Scen->Theater);
 	}
 

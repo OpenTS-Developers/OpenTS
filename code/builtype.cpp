@@ -42,7 +42,6 @@
 #include "bullettype.h"
 #include "ccfile.h"
 #include "cell.h"
-#include "data.h"
 #include "dbgprint.h"
 #include "findmake.h"
 #include "foot.h"
@@ -69,12 +68,6 @@ void const * BuildingTypeClass::PowerOffShapes;
 void const * BuildingTypeClass::WrenchShapes;
 
 BSurface * CloakingSurface;
-
-static void Free_Uncached_Shape(void const *& data)
-{
-	delete [] (char *)data;
-	data = NULL;
-}
 
 Cell const BuildingTypeClass::OccupyLists[BSIZE_COUNT][24] = {
 	/* BSIZE_11,	*/ { Cell(0,0),REFRESH_EOL },
@@ -308,8 +301,6 @@ BuildingTypeClass::BuildingTypeClass(char const * ininame) :
 	IsBaseDefense(false),
 	IsSortCameoAsBaseDefense(false),
 	CloakRadiusInCells(20),
-	IsDemandLoad(false),
-	IsDemandLoadBuildup(false),
 	IsThreatRatingNode(false),
 	ProduceCashStartup(0),
 	IsProduceCashStartupOneTime(false),
@@ -343,7 +334,6 @@ BuildingTypeClass::BuildingTypeClass(char const * ininame) :
 
 	BuildupFilename.clear();
 	PowersUpBuilding.clear();
-	TheaterImageFile[0] = '\0';
 	VoxelBarrelFile[0] = '\0';
 	IsTrainable = false;
 }
@@ -351,12 +341,6 @@ BuildingTypeClass::BuildingTypeClass(char const * ininame) :
 
 BuildingTypeClass::~BuildingTypeClass(void)
 {
-	if (IsDemandLoad && ImageData != NULL) {
-		Free_Uncached_Shape(ImageData);
-	}
-	if (IsDemandLoadBuildup && BuildupData != NULL) {
-		Free_Uncached_Shape(BuildupData);
-	}
 	Detach_This_From_All(this, true);
 	BuildingTypes.Delete(this);
 }
@@ -531,8 +515,6 @@ void BuildingTypeClass::Init(TheaterType theater)
 	PowerOffShapes = MFCD::Retrieve("POWEROFF.SHP");
 	WrenchShapes = MFCD::Retrieve("WRENCH.SHP");
 
-	char fullname[_MAX_FNAME+_MAX_EXT];
-
 	int maxcloak = 0;
 
 	for (StructType sindex = STRUCT_FIRST; sindex < BuildingTypes.Count(); sindex++) {
@@ -540,54 +522,8 @@ void BuildingTypeClass::Init(TheaterType theater)
 
 		maxcloak = std::max<int>(maxcloak, classptr->CloakRadiusInCells);
 
-		if (classptr->IsTheater) {
-
-			if (!classptr->IsDemandLoad) {
-				_makepath(fullname, NULL, NULL, classptr->Graphic_Name(), TheaterClass::As_Reference(theater).Suffix);
-				classptr->ImageData = MFCD::Retrieve(fullname);
-			} else {
-				if (classptr->ImageData != NULL) {
-					Free_Uncached_Shape(classptr->ImageData);
-				}
-			}
-
-			/*
-			**	Buildup data is probably theater specific as well. Fetch a pointer to the
-			**	data at this time as well.
-			*/
-			if (!classptr->IsDemandLoadBuildup) {
-				_makepath(fullname, NULL, NULL, classptr->BuildupFilename, TheaterClass::As_Reference(theater).Suffix);
-				classptr->BuildupData = MFCD::Retrieve(fullname);
-			} else {
-				if (classptr->BuildupData != NULL) {
-					Free_Uncached_Shape(classptr->BuildupData);
-				}
-			}
-
-			if (classptr->BuildupData) {
-				int timedelay = 1;
-				int count = ((ShapeSet const *)classptr->BuildupData)->Get_Count();
-				if (count != 0) {
-					timedelay = (5 * TICKS_PER_SECOND) / count;
-				}
-				classptr->Init_Anim(BSTATE_CONSTRUCTION, 0, count, timedelay);
-			}
-		} else if (classptr->IsNewTheater) {
-			if (classptr->IsDemandLoad) {
-				if (classptr->ImageData != NULL) {
-					Free_Uncached_Shape(classptr->ImageData);
-				}
-			}
-			if (classptr->IsDemandLoadBuildup) {
-				if (classptr->BuildupData != NULL) {
-					Free_Uncached_Shape(classptr->BuildupData);
-				}
-			}
-			classptr->Fetch_Building_Normal_Image(theater);
-		}
+		classptr->Fetch_Building_Normal_Image(theater);
 	}
-
-	Load_Uncached_Art(theater);
 
 	if (maxcloak != 0) {
 		delete CloakingSurface;
@@ -887,43 +823,6 @@ int BuildingTypeClass::Flush_For_Placement(Cell const & cell, HouseClass * house
 }
 
 
-void BuildingTypeClass::Load_Uncached_Art(TheaterType theater)
-{
-	for (int index = 0; index < BuildingTypes.Count(); index++) {
-		BuildingTypes[index]->Load_Uncached_Shapes(theater);
-	}
-}
-
-
-void BuildingTypeClass::Load_Uncached_Shapes(TheaterType theater)
-{
-	if (IsDemandLoad && ImageData == NULL && TheaterImageFile[0] != '\0') {
-		CCFileClass file(TheaterImageFile);
-		ImageData = Load_Alloc_Data(file);
-	}
-
-	if (IsDemandLoadBuildup) {
-		if (BuildupData == NULL && !BuildupFilename.empty()) {
-			char fullname[MAX_PATH];
-			Buildup_Name(fullname, theater);
-			CCFileClass file(fullname);
-			BuildupData = Load_Alloc_Data(file);
-		}
-
-		if (BuildupData != NULL) {
-			Init_Buildup_Anim();
-		}
-	}
-}
-
-
-void BuildingTypeClass::Buildup_Name(char * fullname, TheaterType theater) const
-{
-	_makepath(fullname, NULL, NULL, BuildupFilename, ".SHP");
-	Theater_Naming_Convention(fullname, theater);
-}
-
-
 void BuildingTypeClass::Init_Buildup_Anim(void)
 {
 	int timedelay = 1;
@@ -945,17 +844,23 @@ void BuildingTypeClass::Fetch_Building_Normal_Image(TheaterType theater)
 	char fullname[MAX_PATH];
 	char buffer[64];
 
-	if (!IsDemandLoadBuildup) {
-		if (!BuildupFilename.empty()) {
+	if (!BuildupFilename.empty()) {
 
-			/*
-			**	Fetch the construction animation for this building.
-			*/
-			Buildup_Name(fullname, theater);
+		/*
+		**	Fetch the construction animation for this building.
+		*/
+		BuildupData = NULL;
+		if (IsTheater) {
+			_makepath(fullname, NULL, NULL, BuildupFilename, TheaterClass::As_Reference(theater).Suffix);
 			BuildupData = MFCD::Retrieve(fullname);
-			if (BuildupData != NULL) {
-				Init_Buildup_Anim();
-			}
+		}
+		if (BuildupData == NULL) {
+			_makepath(fullname, NULL, NULL, BuildupFilename, ".SHP");
+			Theater_Naming_Convention(fullname, theater);
+			BuildupData = MFCD::Retrieve(fullname);
+		}
+		if (BuildupData != NULL) {
+			Init_Buildup_Anim();
 		}
 	}
 
@@ -1008,15 +913,14 @@ void BuildingTypeClass::Fetch_Building_Normal_Image(TheaterType theater)
 		_makepath(fullname, NULL, NULL, Graphic_Name(), ext);
 	}
 
-	ObjectTypeClass::Theater_Naming_Convention(fullname, theater);
-	strncpy(TheaterImageFile, fullname, sizeof(TheaterImageFile) - 1);
+	if (!IsTheater) {
+		ObjectTypeClass::Theater_Naming_Convention(fullname, theater);
+	}
 
 	/*
 	**	Fetch the normal game shape for this building.
 	*/
-	if (!IsDemandLoad) {
-		ImageData = MFCD::Retrieve(fullname);
-	}
+	ImageData = MFCD::Retrieve(fullname);
 
 	Fetch_Building_Voxel_Image();
 }
@@ -1105,13 +1009,6 @@ bool BuildingTypeClass::Read_INI(CCINIClass const & ini)
 
 	if (!ini.Section_Present(IniName)) {
 		return(false);
-	}
-
-	if (IsDemandLoad && ImageData != NULL) {
-		Free_Uncached_Shape(ImageData);
-	}
-	if (IsDemandLoadBuildup && BuildupData != NULL) {
-		Free_Uncached_Shape(BuildupData);
 	}
 
 	if (BASECLASS::Read_INI(ini)) {
@@ -1266,14 +1163,6 @@ bool BuildingTypeClass::Read_INI(CCINIClass const & ini)
 		NormalZAdjust = ArtINI.Get_Int(Graphic_Name(), "NormalZAdjust", NormalZAdjust);
 		ZShapePointMove = ArtINI.Get_Point(Graphic_Name(), "ZShapePointMove", ZShapePointMove);
 		ExtraLight = ArtINI.Get_Int(Graphic_Name(), "ExtraLight", ExtraLight);
-		IsDemandLoad = ArtINI.Get_Bool(Graphic_Name(), "DemandLoad", IsDemandLoad);
-		IsDemandLoadBuildup = ArtINI.Get_Bool(Graphic_Name(), "DemandLoadBuildup", IsDemandLoadBuildup);
-		if (IsDemandLoad) {
-			ImageData = NULL;
-		}
-		if (IsDemandLoadBuildup) {
-			BuildupData = NULL;
-		}
 
 		OccupyList = OccupyLists[Size];
 		ExitList = ExitLists[Size];
@@ -1736,7 +1625,6 @@ void BuildingTypeClass::Compute_CRC(CRCEngine & crc) const
 	crc(CanAIBuildThis);
 	crc(IsBaseDefense);
 	crc(CloakRadiusInCells);
-	crc(IsDemandLoadBuildup);
 	crc(IsThreatRatingNode);
 	crc(ProduceCashStartup);
 	crc(IsProduceCashStartupOneTime);
@@ -1753,11 +1641,7 @@ void BuildingTypeClass::Post_Load(void)
 	BASECLASS::Post_Load();
 
 	Fetch_Building_Voxel_Image();
-	if (IsDemandLoad) {
-		ImageData = NULL;
-	} else {
-		Fetch_Normal_Image();
-	}
+	Fetch_Normal_Image();
 
 	// Post_Load_Game sets this after everything is loaded.
 	ToTile = NULL;
@@ -1766,7 +1650,6 @@ void BuildingTypeClass::Post_Load(void)
 
 	Fetch_Building_Voxel_Image();
 	Fetch_Building_Normal_Image(Scen->Theater);
-	Load_Uncached_Shapes(Scen->Theater);
 }
 
 
@@ -1885,8 +1768,6 @@ void BuildingTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsBaseDefense);
 	stream.Serialize(IsSortCameoAsBaseDefense);
 	stream.Serialize(CloakRadiusInCells);
-	stream.Serialize(IsDemandLoad);
-	stream.Serialize(IsDemandLoadBuildup);
 	stream.Serialize(IsThreatRatingNode);
 	stream.Serialize(ProduceCashStartup);
 	stream.Serialize(IsProduceCashStartupOneTime);
@@ -1894,7 +1775,6 @@ void BuildingTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(ProduceCashDelay);
 	stream.Serialize(ProduceCashBudget);
 	stream.Serialize(IsProduceCashResetOnCapture);
-	stream.Serialize(TheaterImageFile);
 	stream.Serialize(GateUpSound);
 	stream.Serialize(GateDownSound);
 	stream.Serialize(IsWallOwner);

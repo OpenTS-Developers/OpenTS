@@ -90,9 +90,6 @@ class OverlayTypeClass: public ObjectTypeClass
 
 		bool IsVeins;
 
-		// The artwork is loaded from its own file and belongs to this type.
-		bool DemandLoad;
-
 		bool IsExplosive;
 
 		bool IsChainReaction;
@@ -118,7 +115,6 @@ class OverlayTypeClass: public ObjectTypeClass
 		static OverlayTypeClass * Find_Or_Make(char const * name);
 		static OverlayType From_Name(char const * name);
 		static void Init(TheaterType);
-		static void Load_Uncached_Art(TheaterType theater);
 		static void Prep_For_Add(void);
 
 		virtual RTTIType Fetch_RTTI(void) const override {return(RTTI_OVERLAYTYPE);}
@@ -134,8 +130,4 @@ class OverlayTypeClass: public ObjectTypeClass
 		RGBClass Get_Radar_Color(int shape) const;
 
 		bool Can_Build_Over(void) const {return(IsBuildableOver && !IsWall);}
-
-	private:
-		void Load_Uncached_Image(TheaterType theater);
-		void Uncached_Image_Name(char * fullname, TheaterType theater) const;
 };

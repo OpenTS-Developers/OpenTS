@@ -42,7 +42,6 @@
 #include "animtype.h"
 #include "ccfile.h"
 #include "ccini.h"
-#include "data.h"
 #include "dbgprint.h"
 #include "draw.h"
 #include "findmake.h"
@@ -56,13 +55,6 @@
 #include "sun.h"
 #include "swizzle.h"
 #include "tracker.h"
-
-
-static void Free_Uncached_Shape(void const *& data)
-{
-	delete [] (char *)data;
-	data = NULL;
-}
 
 
 /***********************************************************************************************
@@ -94,7 +86,6 @@ OverlayTypeClass::OverlayTypeClass(char const * ininame) :
 	IsVeinholeMonster(false),
 	IsVeins(false),
 	IsExplosive(false),
-	DemandLoad(false),
 	IsChainReaction(false),
 	IsOverrides(false),
 	CellAnim(NULL),
@@ -116,9 +107,6 @@ OverlayTypeClass::OverlayTypeClass(char const * ininame) :
 
 OverlayTypeClass::~OverlayTypeClass(void)
 {
-	if (DemandLoad && ImageData != NULL) {
-		Free_Uncached_Shape(ImageData);
-	}
 	Detach_This_From_All(this, true);
 	OverlayTypes.Delete(this);
 }
@@ -268,75 +256,16 @@ void OverlayTypeClass::Draw_It(Point2D const & point, Rect const & cliprect, int
 void OverlayTypeClass::Init(TheaterType theater)
 {
 	for (int index = 0; index < OverlayTypes.Count(); index++) {
-		OverlayTypeClass & overlay = *OverlayTypes[index];
-
-		char fullname[_MAX_FNAME+_MAX_EXT];
-		if (!overlay.DemandLoad) {
-			if (overlay.IsTheater) {
-				_makepath(fullname, NULL, NULL, overlay.GraphicName, TheaterClass::As_Reference(theater).Suffix);
-				overlay.ImageData = MFCD::Retrieve(fullname);
-
-			} else if (overlay.IsNewTheater) {
-				_makepath(fullname, NULL, NULL, overlay.GraphicName, ".SHP");
-				overlay.Theater_Naming_Convention(fullname, theater);
-				overlay.ImageData = MFCD::Retrieve(fullname);
-			}
-		} else {
-			if (overlay.IsTheater || overlay.IsNewTheater) {
-				if (overlay.ImageData != NULL) {
-					Free_Uncached_Shape(overlay.ImageData);
-				}
-			}
-		}
-	}
-
-	Load_Uncached_Art(theater);
-}
-
-
-void OverlayTypeClass::Load_Uncached_Art(TheaterType theater)
-{
-	for (int index = 0; index < OverlayTypes.Count(); index++) {
-		OverlayTypes[index]->Load_Uncached_Image(theater);
-	}
-}
-
-
-void OverlayTypeClass::Load_Uncached_Image(TheaterType theater)
-{
-	if (DemandLoad && ImageData == NULL) {
-		char fullname[_MAX_FNAME+_MAX_EXT];
-		Uncached_Image_Name(fullname, theater);
-
-		CCFileClass file(fullname);
-		ImageData = Load_Alloc_Data(file);
-	}
-}
-
-
-void OverlayTypeClass::Uncached_Image_Name(char * fullname, TheaterType theater) const
-{
-	if (IsTheater) {
-		_makepath(fullname, NULL, NULL, GraphicName, TheaterClass::As_Reference(theater).Suffix);
-	} else {
-		_makepath(fullname, NULL, NULL, GraphicName, ".SHP");
-		if (IsNewTheater) {
-			Theater_Naming_Convention(fullname, theater);
-		}
+		OverlayTypes[index]->ImageData = NULL;
+		OverlayTypes[index]->Fetch_Normal_Image();
 	}
 }
 
 
 bool OverlayTypeClass::Read_INI(CCINIClass const & ini)
 {
-	char fullname[_MAX_FNAME+_MAX_EXT];
-
 	if (!ini.Section_Present(IniName)) {
 		return(false);
-	}
-
-	if (DemandLoad && ImageData != NULL) {
-		Free_Uncached_Shape(ImageData);
 	}
 
 	if (BASECLASS::Read_INI(ini)) {
@@ -353,21 +282,12 @@ bool OverlayTypeClass::Read_INI(CCINIClass const & ini)
 		CellAnim = TGet_Class(ini, IniName, "CellAnim", CellAnim);
 
 		DamageLevels = ArtINI.Get_Int(GraphicName, "DamageLevels", DamageLevels);
-		DemandLoad = ArtINI.Get_Bool(GraphicName, "DemandLoad", DemandLoad);
-		if (DemandLoad) {
-			ImageData = NULL;
-		}
 
 		if (IsTiberium) {
 			Armor = ARMOR_WOOD;
 			if (Land == LAND_CLEAR) {
 				Land = LAND_TIBERIUM;
 			}
-		}
-
-		if (!IsTheater && !DemandLoad) {
-			_makepath(fullname, NULL, NULL, GraphicName, ".SHP");
-			ImageData = MFCD::Retrieve(fullname);
 		}
 
 		IsNoUseTileLandType = ini.Get_Bool(IniName, "NoUseTileLandType", IsNoUseTileLandType);
@@ -435,20 +355,7 @@ void OverlayTypeClass::Post_Load(void)
 
 	Fetch_Voxel_Image();
 
-	if (DemandLoad) {
-		Load_Uncached_Image(Scen->Theater);
-	} else {
-		Fetch_Normal_Image();
-		char fullname[_MAX_FNAME+_MAX_EXT];
-		if (IsTheater) {
-			_makepath(fullname, NULL, NULL, GraphicName, TheaterClass::As_Reference(Scen->Theater).Suffix);
-		} else {
-			_makepath(fullname, NULL, NULL, GraphicName, ".SHP");
-			Theater_Naming_Convention(fullname, Scen->Theater);
-		}
-
-		ImageData = MFCD::Retrieve(fullname);
-	}
+	Fetch_Normal_Image();
 }
 
 
@@ -469,7 +376,6 @@ void OverlayTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsNoUseTileLandType);
 	stream.Serialize(IsVeinholeMonster);
 	stream.Serialize(IsVeins);
-	stream.Serialize(DemandLoad);
 	stream.Serialize(IsExplosive);
 	stream.Serialize(IsChainReaction);
 	stream.Serialize(IsOverrides);

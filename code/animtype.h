@@ -187,9 +187,6 @@ class AnimTypeClass : public ObjectTypeClass
 
 		bool IsUseNormalLight;
 
-		// Loaded with CCFileClass instead of MFCD. Free ImageData with Free_Uncached_Shape.
-		bool IsDemandLoad;
-
 		bool IsAnimatedTiberium;
 
 		bool IsAltPalette;
@@ -281,8 +278,6 @@ class AnimTypeClass : public ObjectTypeClass
 		AnimSequence Sequence(void) const;
 
 	private:
-		void Uncached_Image_Name(char * fullname, TheaterType theater) const;
 		void const * Find_Image(TheaterType theater) const;
-		void Load_Uncached_Image(TheaterType theater);
 		void Measure_Image(ShapeSet const * shape);
 };
