@@ -1,5 +1,5 @@
 ---
-title: Set custom crew counts
+title: Add CrewCount for vehicles and grounded aircraft
 category: feature
 release: 0.3.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - JoyfulShush
 ---
 
-Vehicle and aircraft types can set `CrewCount` to choose how many crew infantry they generate when the `CrewEscape` roll succeeds. The default remains one crew member; zero or negative values produce none.
+Vehicles and aircraft can now set [`CrewCount`](/keys/crewcount/) to choose how many crew infantry can get out when they are destroyed and the [`CrewEscape`](/keys/crewescape/) roll succeeds. The default is `1`, and `0` or less releases no crew.
