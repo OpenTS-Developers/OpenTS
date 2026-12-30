@@ -8,7 +8,7 @@ when_omitted:
   value: "32"
 ---
 
-If a harvester finds no Tiberium in this range, it stops and switches to the `Guard` mission. When this happens to even one harvester of an AI player, that AI never replaces lost harvesters again, and its harvesters that stop don't start again. So choose a range that reaches from the refineries to the Tiberium fields.
+If a harvester finds no Tiberium in this range, it stops and [searches again](/systems/harvesting/#finding-tiberium) every few seconds. Until one of its harvesters finds Tiberium again, the AI only replaces its last harvester. So choose a range that reaches from the refineries to the Tiberium fields.
 
 In skirmish and multiplayer, the AI chooses at random among all fields in range, but it is more likely to choose nearby fields and those with more valuable Tiberium. With a higher `TiberiumFarScan`, its harvesters can drive farther away even when there is Tiberium nearby.
 

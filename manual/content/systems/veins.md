@@ -193,7 +193,7 @@ Vein harvesters only collect from cells with the [land type](/systems/terrain/#l
 
 A cell with fully grown veins gives 2 units, and the harvester collects them in one go. If it has room for only 1 more, the other is lost. [`HarvesterLoadRate`](/keys/harvesterloadrate/) and [`HarvesterDumpRate`](/keys/harvesterdumprate/) determine how fast it harvests and unloads, as for Tiberium harvesters.
 
-The harvester [looks for veins](/systems/harvesting/#finding-tiberium) and [starts automatically](/systems/harvesting/#automatic-harvesting) like a Tiberium harvester. If you place one on a map, give it the mission `Harvest`: unlike a Tiberium harvester, it doesn't start with `Area Guard`.
+The harvester [looks for veins](/systems/harvesting/#finding-tiberium) and [starts automatically](/systems/harvesting/#automatic-harvesting) like a Tiberium harvester. If you place one on a map, give it the mission `Harvest` or `Area Guard`.
 
 ### Unloading
 

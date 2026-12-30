@@ -1254,7 +1254,7 @@ int FootClass::Do_MISSION_GUARD_AREA(void)
 		}
 	}
 
-	if (RTTI == RTTI_UNIT && static_cast<UnitClass *>(this)->Class->IsToHarvest) {
+	if (RTTI == RTTI_UNIT && (static_cast<UnitClass *>(this)->Class->IsToHarvest || static_cast<UnitClass *>(this)->Class->IsToVeinHarvest)) {
 		Assign_Mission(MISSION_HARVEST);
 		Commence();
 		return(1+Random_Pick(1, 10));

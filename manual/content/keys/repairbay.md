@@ -8,7 +8,7 @@ when_omitted:
 ---
 
 :::danger
-Always set it. If your mod has no service depots, use a building that nobody can build. Without it, the game crashes when a damaged aircraft of the AI looks for a service depot or a vehicle gets the `Repair` mission. It can also crash when a harvester finds no more Tiberium.
+Always set it. If your mod has no service depots, use a building that nobody can build. Without it, the game crashes when a damaged aircraft of the AI looks for a service depot or a vehicle gets the `Repair` mission.
 :::
 
 Players can send units to any building with [`UnitRepair=yes`](/keys/unitrepair/), and damaged AI vehicles on guard look for any of them too.

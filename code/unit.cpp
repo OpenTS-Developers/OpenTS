@@ -2961,6 +2961,7 @@ bool UnitClass::Harvesting(void)
 				return(false);
 			}
 			Storage.Increase_Amount(reducer, tib);
+			House->IsTiberiumShort = false;
 			Set_Stage(0);
 			Set_Rate(Rule->HarvesterLoadRate);
 		}
@@ -3412,6 +3413,10 @@ int UnitClass::Do_MISSION_HARVEST(void)
 					ok = Goto_Tiberium(Rule->TiberiumLongScan / CELL_LEPTON_W, hastarget);
 				}
 				if (ok) {
+					if (Class->IsToHarvest) {
+						House->IsTiberiumShort = false;
+					}
+					IsUseless = false;
 					IsHarvesting = true;
 					Set_Rate(2);
 					Set_Stage(0);
@@ -3558,20 +3563,14 @@ int UnitClass::Do_MISSION_HARVEST(void)
 		**	no where to go.
 		*/
 		case GOINGTOIDLE:
-			if (IsUseless) {
-				if (House->BQuantity.Value(Rule->RepairBay->HeapID) > 0) {
-					Assign_Mission(MISSION_REPAIR);
-				} else {
-					Assign_Mission(MISSION_HUNT);
-				}
-			}
 			BuildingClass *bptr = Map[(Coord const &)PositionCoord].Cell_Building();
 			if (bptr != NULL) {
 				if (bptr->Class->IsRefinery || bptr->Class->IsWeeder) {
 					Assign_Destination(&Map[Nearby_Location(bptr)]);
 				}
 			}
-			Assign_Mission(MISSION_GUARD);
+			// Unlike MISSION_GUARD, this starts to harvest again if there is something to harvest.
+			Assign_Mission(MISSION_GUARD_AREA);
 			break;
 
 	}
@@ -4334,7 +4333,7 @@ int UnitClass::Do_MISSION_GUARD(void)
 		}
 	}
 
-	if (needs_dock || (Class->IsToHarvest && House->IsTiberiumShort)) {
+	if (needs_dock) {
 		if (Rule->BuildConst.Is_In_List(Class->DeploysInto) && House->IsBaseBuilding && !House->Is_Human_Player()) {
 			Assign_Mission(MISSION_UNLOAD);
 			return(Current_Mission_Control().Normal_Delay() + Random_Pick(0, 2));

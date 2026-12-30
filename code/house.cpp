@@ -4723,7 +4723,8 @@ int HouseClass::AI_Unit(void)
 	**	A computer controlled house will try to build a replacement
 	**	harvester if possible.
 	*/
-	if (IQ >= Rule->IQHarvester && !IsTiberiumShort && !Is_Human_Player() && ref * mult > harv) {
+	// Without a harvester, nothing would notice that there is Tiberium again.
+	if (IQ >= Rule->IQHarvester && (!IsTiberiumShort || harv == 0) && !Is_Human_Player() && ref * mult > harv) {
 		UnitTypeClass const * harvester = Get_Preferred(Rule->HarvesterUnit);
 		if (harvester != NULL && (unsigned int)harvester->Level <= (unsigned int)Control.TechLevel && Production.Choice(harvester->Production_Queue()) == NULL
 			&& Has_Factory_For(harvester->Production_Queue())) {
