@@ -1282,7 +1282,7 @@ void AircraftClass::Drop_Off_Cargo(void)
 	unit->Locomotion->Link_To_Object(unit);
 
 	// If the cell is blocked, the vehicle stays in the carryall.
-	if (!unit->Unlimbo(coord)) {
+	if (!unit->Unlimbo(coord, unit->PrimaryFacing.Current().As_Dir256())) {
 		Cargo.Attach(unit);
 	} else {
 		unit->IsInTransport = false;
