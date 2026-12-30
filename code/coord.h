@@ -97,13 +97,13 @@ inline Cell Coord::As_Cell(void) const
 // Not for the cells that old maps store as Y * 128 + X. See NewINIFormat.
 inline Cell Cell_From_INI_Value(int value)
 {
-	return Cell(value % 1000, value / 1000);
+	return(Cell(value % 1000, value / 1000));
 }
 
 
 inline int Cell_To_INI_Value(Cell cell)
 {
-	return cell.Y * 1000 + cell.X;
+	return(cell.Y * 1000 + cell.X);
 }
 
 

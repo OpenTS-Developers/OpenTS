@@ -35,7 +35,7 @@ const char * Waypoint_To_Name(WAYPOINT wp)
 
 	if (wp < 0) {
 		buffer[0] = '\0';
-		return buffer;
+		return(buffer);
 	}
 
 	// No letter stands for zero, so the digits go from 1 (A) to 26 (Z), and AA comes after Z.
@@ -50,7 +50,7 @@ const char * Waypoint_To_Name(WAYPOINT wp)
 		wp = (wp - m) / CHAR_COUNT;
 	}
 
-	return (buffer + pos);
+	return(buffer + pos);
 }
 
 
@@ -68,14 +68,14 @@ WAYPOINT Waypoint_From_Name(const char * string)
 
 	for (int i = len - 1, j = 1; i >= 0; i--, j *= CHAR_COUNT) {
 		int c = toupper((unsigned char)string[i]);
-		if (c < 'A' || c > 'Z') return -1;
+		if (c < 'A' || c > 'Z') return(-1);
 
 		n += (c - '@') * j; // '@' = 'A' - 1
 		// n is one more than the number of the waypoint.
-		if (n > WAYPT_COUNT) return -1;
+		if (n > WAYPT_COUNT) return(-1);
 	}
 
-	return (n - 1);
+	return(n - 1);
 }
 
 

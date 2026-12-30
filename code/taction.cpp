@@ -1274,10 +1274,10 @@ bool TActionClass::TAction_PLAY_SOUND(HouseClass * , ObjectClass * , TriggerClas
 
 bool TActionClass::TAction_PLAY_SOUND_RANDOM(HouseClass * , ObjectClass * , TriggerClass * , Cell const & )
 {
-	Cell waypoint_position = Scen->Get_Random_Waypoint_Position();
+	Cell cell = Scen->Get_Random_Waypoint_Cell();
 
-	if (waypoint_position != CELL_NONE) {
-		Sound_Effect(Data.Sound, Coord(waypoint_position));
+	if (cell != CELL_NONE) {
+		Sound_Effect(Data.Sound, Coord(cell));
 	}
 
 	return(true);

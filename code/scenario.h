@@ -127,8 +127,9 @@ class ScenarioClass {
 
 		bool Is_Valid_Waypoint(WAYPOINT waypoint) const;
 		void Set_Waypoint(WAYPOINT waypoint, Cell cell);
+		void Clear_Waypoint(WAYPOINT waypoint);
 		void Clear_All_Waypoints(void);
-		Cell Get_Random_Waypoint_Position(void) const;
+		Cell Get_Random_Waypoint_Cell(void) const;
 
 	public:
 

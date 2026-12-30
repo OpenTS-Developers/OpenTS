@@ -3996,6 +3996,12 @@ void ScenarioClass::Write_Waypoints(CCINIClass & ini) const
 }
 
 
+void ScenarioClass::Clear_Waypoint(WAYPOINT waypoint)
+{
+	std::erase_if(Waypoint, [waypoint](MapWaypoint const & entry) { return(entry.Number == waypoint); });
+}
+
+
 void ScenarioClass::Set_Waypoint(WAYPOINT waypoint, Cell cell)
 {
 	// HomeCell in the map can be any number.
@@ -4032,7 +4038,7 @@ char const * ScenarioClass::First_Unused_Waypoint_Name(void) const
 /// <summary>
 /// Returns CELL_NONE if the map has no waypoints.
 /// </summary>
-Cell ScenarioClass::Get_Random_Waypoint_Position(void) const
+Cell ScenarioClass::Get_Random_Waypoint_Cell(void) const
 {
 	if (Waypoint.empty()) {
 		return(CELL_NONE);
