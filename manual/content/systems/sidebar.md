@@ -99,7 +99,7 @@ Players can't order anything from a dark cameo. This is when cameos turn dark or
 | A positive [`BuildLimit`](/systems/production/#build-limits) is reached | Dark, unless this unit or building is being built, on hold or ready |
 | A negative `BuildLimit` is used up | Disappears |
 | The last factory for the unit or building is lost | Disappears |
-| A [prerequisite](/systems/production/#prerequisites) is lost | Normally doesn't change, but in multiplayer a new order has no effect. Disappears with [`RecheckPrerequisites=yes`](/keys/recheckprerequisites/) |
+| A [prerequisite](/systems/production/#prerequisites) is lost | Normally doesn't change. Disappears with [`RecheckPrerequisites=yes`](/keys/recheckprerequisites/) |
 | The last building with the superweapon is lost | Normally disappears |
 
 A cameo doesn't turn dark when the player has too little money. The order is accepted, and production waits for more credits.

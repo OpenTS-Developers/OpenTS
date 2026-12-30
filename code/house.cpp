@@ -8810,6 +8810,11 @@ bool HouseClass::Can_Order_Production(TechnoTypeClass const * type) const
 	if (factory != NULL && factory->Is_Suspended() && factory->Get_Object()->TClass == type) {
 		return(true);
 	}
+
+	// With RecheckPrerequisites=no, a type stays on the sidebar without its prerequisites.
+	if (!Rule->IsRecheckPrerequisites) {
+		return(!type->IsUnbuildable && type->Level != -1 && type->Level <= Control.TechLevel && Can_Build(type, true, false) != 0);
+	}
 	return(Can_Build(type, false, false) != 0);
 }
 
