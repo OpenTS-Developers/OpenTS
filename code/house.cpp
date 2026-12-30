@@ -783,7 +783,7 @@ int HouseClass::Can_Build(ObjectTypeClass const * type, bool forced, bool includ
 				case STRUCT_G_POWER: {
 					bool found = false;
 					for (int j = 0; j < Rule->PrerequisitePower.Count(); j++) {
-						if (ABQuantity.Value(Rule->PrerequisitePower[j]) > 0) {
+						if (Owns_Building(BuildingTypes[Rule->PrerequisitePower[j]])) {
 							found = true;
 							break;
 						}
@@ -795,7 +795,7 @@ int HouseClass::Can_Build(ObjectTypeClass const * type, bool forced, bool includ
 				case STRUCT_G_FACTORY: {
 					bool found = false;
 					for (int j = 0; j < Rule->PrerequisiteFactory.Count(); j++) {
-						if (ABQuantity.Value(Rule->PrerequisiteFactory[j]) > 0) {
+						if (Owns_Building(BuildingTypes[Rule->PrerequisiteFactory[j]])) {
 							found = true;
 							break;
 						}
@@ -807,7 +807,7 @@ int HouseClass::Can_Build(ObjectTypeClass const * type, bool forced, bool includ
 				case STRUCT_G_BARRACKS: {
 					bool found = false;
 					for (int j = 0; j < Rule->PrerequisiteBarracks.Count(); j++) {
-						if (ABQuantity.Value(Rule->PrerequisiteBarracks[j]) > 0) {
+						if (Owns_Building(BuildingTypes[Rule->PrerequisiteBarracks[j]])) {
 							found = true;
 							break;
 						}
@@ -819,7 +819,7 @@ int HouseClass::Can_Build(ObjectTypeClass const * type, bool forced, bool includ
 				case STRUCT_G_RADAR: {
 					bool found = false;
 					for (int j = 0; j < Rule->PrerequisiteRadar.Count(); j++) {
-						if (ABQuantity.Value(Rule->PrerequisiteRadar[j]) > 0) {
+						if (Owns_Building(BuildingTypes[Rule->PrerequisiteRadar[j]])) {
 							found = true;
 							break;
 						}
@@ -831,7 +831,7 @@ int HouseClass::Can_Build(ObjectTypeClass const * type, bool forced, bool includ
 				case STRUCT_G_TECH: {
 					bool found = false;
 					for (int j = 0; j < Rule->PrerequisiteTech.Count(); j++) {
-						if (ABQuantity.Value(Rule->PrerequisiteTech[j]) > 0) {
+						if (Owns_Building(BuildingTypes[Rule->PrerequisiteTech[j]])) {
 							found = true;
 							break;
 						}
@@ -843,7 +843,7 @@ int HouseClass::Can_Build(ObjectTypeClass const * type, bool forced, bool includ
 				case STRUCT_G_GDIFACTORY: {
 					bool found = false;
 					for (int j = 0; j < Rule->PrerequisiteGDIFactory.Count(); j++) {
-						if (ABQuantity.Value(Rule->PrerequisiteGDIFactory[j]) > 0) {
+						if (Owns_Building(BuildingTypes[Rule->PrerequisiteGDIFactory[j]])) {
 							found = true;
 							break;
 						}
@@ -855,7 +855,7 @@ int HouseClass::Can_Build(ObjectTypeClass const * type, bool forced, bool includ
 				case STRUCT_G_NODFACTORY: {
 					bool found = false;
 					for (int j = 0; j < Rule->PrerequisiteNodFactory.Count(); j++) {
-						if (ABQuantity.Value(Rule->PrerequisiteNodFactory[j]) > 0) {
+						if (Owns_Building(BuildingTypes[Rule->PrerequisiteNodFactory[j]])) {
 							found = true;
 							break;
 						}
@@ -864,33 +864,9 @@ int HouseClass::Can_Build(ObjectTypeClass const * type, bool forced, bool includ
 				}
 				break;
 
-				default: {
-					BuildingTypeClass * btype = BuildingTypes[pre[i]];
-					if (!btype->PowersUpBuilding.empty()) {
-						BuildingClass * bptr;
-						bool found = false;
-						for (int j = Buildings.Count() - 1; j >= 0; j--) {
-							bptr = Buildings[j];
-							if (!bptr->IsInLimbo && bptr->House == this && bptr->IsOn) {
-								if (bptr->Mission != MISSION_DECONSTRUCTION && bptr->MissionQueue != MISSION_DECONSTRUCTION) {
-									found = true;
-									break;
-								}
-							}
-						}
-						if (found) {
-							for (int k = 0; k < ARRAY_SIZE(bptr->Upgrades); k++) {
-								if (bptr->Upgrades[k] == btype) {
-									goto breakout;
-								}
-							}
-						}
-						return(0);
-					}
-					if (ABQuantity.Value(pre[i]) == 0) return(0);
-					breakout:;
-				}
-				break;
+				default:
+					if (!Owns_Building(BuildingTypes[pre[i]])) return(0);
+					break;
 			}
 		}
 
@@ -8717,6 +8693,31 @@ void HouseClass::Enable_Available_Super_Weapons(void)
 			}
 		}
 	}
+}
+
+
+/// <summary>
+/// An upgrade only counts if its building is switched on.
+/// </summary>
+bool HouseClass::Owns_Building(BuildingTypeClass const * type) const
+{
+	if (type->PowersUpBuilding.empty()) {
+		return(ABQuantity.Value(type->HeapID) > 0);
+	}
+
+	// Upgrades aren't in ABQuantity.
+	for (int index = 0; index < Buildings.Count(); index++) {
+		BuildingClass * building = Buildings[index];
+		if (building->House != this || building->IsInLimbo || !building->IsOn) {
+			continue;
+		}
+		for (int slot = 0; slot < ARRAY_SIZE(building->Upgrades); slot++) {
+			if (building->Upgrades[slot] == type) {
+				return(true);
+			}
+		}
+	}
+	return(false);
 }
 
 

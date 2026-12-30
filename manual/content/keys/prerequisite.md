@@ -13,6 +13,6 @@ A misspelled name, or one with a space after the comma, is ignored.
 
 To remove the prerequisites in a map or a later file, set `Prerequisite=none`. An empty value changes nothing.
 
-An upgrade only counts while it is on the newest of all the player's buildings that are switched on. So players lose the prerequisite when they place another building.
+An [upgrade](/systems/base-adjacency/#upgrades) only counts while the building that it is on is switched on.
 
 The AI doesn't need the prerequisites to build units, but it normally follows them when it [plans its base](/systems/ai-base-building/).

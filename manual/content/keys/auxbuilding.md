@@ -7,6 +7,6 @@ when_omitted:
   value: none
 ---
 
-When the player loses the last building of this type, the superweapon is lost too. A switched-off `AuxBuilding` still counts.
+When the player loses the last building of this type, the superweapon is lost too. A switched-off `AuxBuilding` still counts. If it is an [upgrade](/systems/base-adjacency/#upgrades), at least one building with this upgrade has to be switched on.
 
-This setting has no effect on superweapons that come from an [upgrade](/systems/base-adjacency/#upgrades). Don't set an upgrade as the `AuxBuilding` either, or buildings never give the superweapon.
+This setting has no effect on superweapons that come from an upgrade.

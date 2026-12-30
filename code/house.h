@@ -770,6 +770,7 @@ class HouseClass : public AbstractClass
 		void Production_Status_Changed(void) {IsRecalcNeeded = true;}
 
 		int Can_Build(ObjectTypeClass const * type, bool illegal, bool nofactory) const;
+		bool Owns_Building(BuildingTypeClass const * type) const;
 		FactoryClass * Factory_Producing_This(ObjectTypeClass const * object) const;
 
 		void Recalc_Center(void);

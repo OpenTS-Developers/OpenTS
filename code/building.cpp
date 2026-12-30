@@ -7714,23 +7714,20 @@ bool BuildingClass::Remove_Upgrade(void)
 		return(false);
 	}
 
-	bool super = false;
-	if (Upgrades[UpgradeLevel-1] != NULL && Upgrades[UpgradeLevel-1]->SuperWeapon != SUPER_NONE) {
-		super = true;
-	}
+	House->IsRecalcNeeded = true;
 
 	if (Upgrades[UpgradeLevel-1] != NULL && Upgrades[UpgradeLevel-1]->IsTurretEquipped) {
 		End_Anim(BANIM_TURRET);
 		Upgrades[UpgradeLevel-1] = NULL;
 		UpgradeLevel = 0;
 		TurretIndex = -1;
-		if (super) House->Update_Present_Super_Weapons();
+		House->Update_Present_Super_Weapons();
 		return(true);
 	}
 
 	End_Anim((BAnimType)(UpgradeLevel-1));
 	Upgrades[--UpgradeLevel] = NULL;
-	if (super) House->Update_Present_Super_Weapons();
+	House->Update_Present_Super_Weapons();
 	return(true);
 
 }
@@ -9602,7 +9599,7 @@ SuperWeaponType BuildingClass::Fetch_Super_Weapon(void) const
 {
 	if (Class->SuperWeapon != SUPER_NONE) {
 		BuildingTypeClass const * aux = SuperWeapons[Class->SuperWeapon]->Class->AuxBuilding;
-		if (aux != NULL && House->ABQuantity.Value(aux->HeapID) == 0) {
+		if (aux != NULL && !House->Owns_Building(aux)) {
 			return(SUPER_NONE);
 		}
 	}
@@ -9614,7 +9611,7 @@ SuperWeaponType BuildingClass::Fetch_Super_Weapon2(void) const
 {
 	if (Class->SuperWeapon2 != SUPER_NONE) {
 		BuildingTypeClass const * aux = SuperWeapons[Class->SuperWeapon2]->Class->AuxBuilding;
-		if (aux != NULL && House->ABQuantity.Value(aux->HeapID) == 0) {
+		if (aux != NULL && !House->Owns_Building(aux)) {
 			return(SUPER_NONE);
 		}
 	}
