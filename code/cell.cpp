@@ -1964,14 +1964,14 @@ void CellClass::Draw_Overlay_Shadow(Point2D const & xpoint, Rect const & cliprec
 	int yoffset = LEVEL_PIXEL_H_1 * Height;
 
 	OverlayTypeClass const * overlay = OverlayTypes[Overlay];
+	ShapeSet const * shape = (ShapeSet const *)overlay->Get_Image_Data();
 	if (overlay->IsTiberium) {
 		TiberiumType tibtype = Tiberium_Type_Here();
 		if (tibtype == TIBERIUM_NONE) return;
-		ShapeSet const * tiberium_image = Tiberium_Overlay_Image(*this, *Tiberiums[tibtype]);
-		if (tiberium_image == NULL || OverlayData >= tiberium_image->Get_Count() / 2) return;
+		shape = Tiberium_Overlay_Image(*this, *Tiberiums[tibtype]);
+		if (shape == NULL || OverlayData >= shape->Get_Count() / 2) return;
 	}
 
-	ShapeSet *shape = (ShapeSet *)overlay->Get_Image_Data();
 	if (shape == NULL) return;
 
 	Point2D point = Overlay_Draw_Offset();
@@ -2127,13 +2127,13 @@ Rect CellClass::Overlay_Shadow_Render_Rect(void) const
 
 	if (Overlay != OVERLAY_NONE) {
 		OverlayTypeClass const * overlay = OverlayTypes[Overlay];
+		image = (ShapeSet const *)overlay->Get_Image_Data();
 		if (overlay->IsTiberium) {
 			TiberiumType tibtype = Tiberium_Type_Here();
 			if (tibtype == TIBERIUM_NONE) return(Rect(0, 0, 0, 0));
-			ShapeSet const * tiberium_image = Tiberium_Overlay_Image(*this, *Tiberiums[tibtype]);
-			if (tiberium_image == NULL || OverlayData >= tiberium_image->Get_Count() / 2) return(Rect(0, 0, 0, 0));
+			image = Tiberium_Overlay_Image(*this, *Tiberiums[tibtype]);
+			if (image == NULL || OverlayData >= image->Get_Count() / 2) return(Rect(0, 0, 0, 0));
 		}
-		image = (ShapeSet const *)overlay->Get_Image_Data();
 	}
 
 	if (!image) {
