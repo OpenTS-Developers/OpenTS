@@ -494,9 +494,9 @@ The game uses the first of these maps that is the recorded one, with exactly the
 
 If none of them is the recorded one, it uses the first that exists, and the replay may play out differently.
 
-If the game goes differently than the recorded match, the replay continues, and the result has `unverified`. At the first frame that is different, the game writes an [out-of-sync report](/using/out-of-sync-reports/).
+If the game goes differently than the recorded match, the replay continues, a message tells the person watching, and the result has `unverified`. At the first frame with a different checksum, the game writes an [out-of-sync report](/using/out-of-sync-reports/).
 
-The replay ends after its last frame, or when the recorded player wins, loses or leaves. A replay whose end is missing after a crash plays up to its last complete frame. If the file is damaged further inside, it ends there, and the result has the code `5`.
+At the end of the replay, the game stays open until the person watching leaves, and only then writes the result. A replay whose end is missing after a crash plays up to its last complete frame. If the file is damaged further inside, it ends there, and the result has the code `5`.
 
 ### Verify
 

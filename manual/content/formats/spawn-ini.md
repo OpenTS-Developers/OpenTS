@@ -18,7 +18,7 @@ related:
   id: launch:spawn
 ---
 
-A client writes `spawn.ini` and starts the game with [`-SPAWN`](/using/command-line/#spawn). The game then skips the menu. Depending on the file, it starts a skirmish, a multiplayer match, a campaign mission, a saved game or a replay. When it is over, the program ends.
+A client writes `spawn.ini` and starts the game with [`-SPAWN`](/using/command-line/#spawn). The game then skips the menu. Depending on the file, it starts a skirmish, a multiplayer match, a campaign mission, a saved game or a replay. When it is over, the program ends. A [replay](/systems/replays/#end) stays open until the player leaves it.
 
 New clients can use a [launch request](/formats/launch-request/) instead, which can also return a result file. Use `spawn.ini` if the client already writes it, or if a file that can be read and edited as text is more important.
 

@@ -211,7 +211,8 @@ bool ReplayPlaybackClass::Begin_Frame(int frame)
 		}
 	}
 
-	return(LastFrame && number <= *LastFrame);
+	Over = !LastFrame || number > *LastFrame;
+	return(!Over);
 }
 
 

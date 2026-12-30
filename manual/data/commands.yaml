@@ -2393,7 +2393,7 @@ launch_options:
   route_id: replay
   kind: launch
   title: Replay playback
-  description: Plays a replay without the menu. The game exits when it ends.
+  description: Plays a replay without the main menu.
   group: startup
   availability: *id001
   syntax: -REPLAY=<file>

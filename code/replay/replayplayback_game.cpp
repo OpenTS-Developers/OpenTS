@@ -11,16 +11,21 @@
 
 #include "replay/replayplayback.h"
 
+#include "_rules.h"
+#include "data.h"
 #include "dbgprint.h"
 #include "event.h"
 #include "globals.h"
 #include "goptions.h"
 #include "house.h"
+#include "language/language.h"
 #include "launch/gamelaunch.h"
 #include "rawfile.h"
 #include "replay/replayevent.h"
 #include "replay/replayrecorder.h"
+#include "rules.h"
 #include "scenario.h"
+#include "session.h"
 #include "sha256.h"
 #include "vox.h"
 
@@ -186,6 +191,18 @@ bool ReplayPlaybackClass::Start(void)
 		DebugString("[Replay] The game starts differently than in the replay: %s is different.\n", Found.Start);
 	}
 	return(same);
+}
+
+
+/// <summary>
+/// Shows a message the first time that the game differs from the recording. Call it after each frame.
+/// </summary>
+void ReplayPlaybackClass::Report_Difference(void)
+{
+	if (Found.Any() && !Reported) {
+		Reported = true;
+		Session.Messages.Add_Message(NULL, 0, Fetch_String(TXT_REPLAY_DIFFERS), PlayerPtr->Scheme, TextPrintType(TPF_6PT_GRAD|TPF_USE_GRAD_PAL|TPF_FULLSHADOW), int(Rule->MessageDelay * TICKS_PER_MINUTE));
+	}
 }
 
 

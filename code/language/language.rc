@@ -1095,6 +1095,7 @@ BEGIN
     TXT_REPLAY_PAUSE_DESC   "Pause or continue a replay."
     TXT_REPLAY_STEP         "Next Replay Frame"
     TXT_REPLAY_STEP_DESC    "Play one frame of a paused replay."
+    TXT_REPLAY_DIFFERS      "From here on, the replay is different from the match."
 END
 
 #endif    // English (U.S.) resources

@@ -43,7 +43,7 @@ The files of the layer use no engine types. Besides the standard library, they u
 `Main_Loop` does this for each frame. When a replay is verified, only steps 2 to 4 run, without input, drawing or a frame rate limit.
 
 1. Before the first frame, `Launcher.Start_Recording` starts the recording. In a replay, `Launcher.Start_Playback` compares the start state.
-2. In a replay, `ReplayPlayback.Begin_Frame` reads the record of the frame. If it returns false, the replay is over and the game ends.
+2. In a replay, `ReplayPlayback.Begin_Frame` reads the record of the frame. If it returns false, the replay is over: the verification ends, or the game stays at this frame until the viewer leaves. While the replay is paused, the other steps are skipped.
 3. `ReplayRecorder.Begin_Frame` writes the record of the previous frame and starts a new one.
 4. `Queue_AI` calls `Record_Hash` and `Record_Defeats`, and `Record_Event` for each event before it is executed. After the event, it calls `Record_Event_Result`. In a replay, it calls `Check_Hash`, gets the events from `Get_Next_Event`, and calls `Check_Event_Result` after each one.
 

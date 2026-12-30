@@ -1,6 +1,6 @@
 ---
 title: Replays
-summary: "How to watch a recorded match: the speeds and the hotkeys."
+summary: "How to watch a recorded match: the speeds, the hotkeys, and what happens at the end."
 category: multiplayer-networking
 keys: []
 related:
@@ -41,3 +41,9 @@ Above `2x`, there are no sound effects and no EVA. The music can still be heard.
 | [Increase Game Speed](/commands/increasegamespeed/), [Decrease Game Speed](/commands/decreasegamespeed/) | From [`keyboard.ini`](/formats/keyboard-ini/) | Choose the next higher or lower speed |
 
 Unless you give Pause Replay another key, Space pauses a replay even if it is the hotkey of something else.
+
+## End
+
+The replay stops at its last frame, even if somebody has won. You can still look around on the map. To close the game, choose Leave Replay in the options menu.
+
+A replay can turn out differently than the match, for example if the map or the rules have changed since then. The game then shows "From here on, the replay is different from the match." and continues.

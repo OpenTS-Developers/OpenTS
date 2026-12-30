@@ -278,8 +278,8 @@ static void Open_Requested_Options_Menu(void)
 }
 
 
-// Replaces a frame of the game while a replay is paused. The match doesn't continue, but the viewer
-// can look around, open the menu and leave.
+// Replaces a frame of the game while a replay is paused or at its end. The match doesn't continue, but
+// the viewer can look around, open the menu and leave.
 static void Run_Paused_Frame(void)
 {
 	FrameTimer = 1000 / MAX_DRAWN_FRAME_RATE;
@@ -393,18 +393,15 @@ bool Main_Loop(void)
 	Check_For_Focus_Loss();
 
 	if (ReplayPlayback.Is_Active()) {
-		// At the end of a replay, close the game as if the player had left it.
-		if (!ReplayPlayback.Begin_Frame(Frame)) {
+		bool const is_over = !ReplayPlayback.Begin_Frame(Frame);
+		if (is_over && Scen->IsInputLocked) {
 			Unlock_Scenario_Input();
-			Abort_Game();
-			InMainLoop = false;
-			return(!GameActive);
 		}
 
 		// The clock shows the time of the match, whatever the speed of the replay is.
 		Scen->ElapsedTimer = int(ReplayPlayback.Get_Time() * TIMER_SECOND / 1000000);
 
-		if (!ReplayPlayback.Is_Frame_Due()) {
+		if (is_over || !ReplayPlayback.Is_Frame_Due()) {
 			Run_Paused_Frame();
 			InMainLoop = false;
 			return(!GameActive);
@@ -464,6 +461,13 @@ bool Main_Loop(void)
 	Reset_Float_State();
 
 	Run_Simulation();
+
+	if (ReplayPlayback.Is_Active()) {
+		ReplayPlayback.Report_Difference();
+		// The replay goes on up to its last frame, even if somebody has won.
+		PlayerWins = false;
+		PlayerLoses = false;
+	}
 
 	Call_Back();
 

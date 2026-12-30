@@ -1176,6 +1176,7 @@
 #define TXT_REPLAY_PAUSE_DESC           1728
 #define TXT_REPLAY_STEP                 1729
 #define TXT_REPLAY_STEP_DESC            1730
+#define TXT_REPLAY_DIFFERS              1731
 
 // Next default values for new objects
 //

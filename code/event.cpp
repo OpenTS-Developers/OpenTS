@@ -1412,7 +1412,10 @@ bool EventClass::Execute_SPECIAL_PLACE(void)
 
 bool EventClass::Execute_EXIT(void)
 {
-	PlayerAborts = true;
+	// If the recorded player left, the replay stays open until the viewer leaves too.
+	if (!Session.Is_Replay()) {
+		PlayerAborts = true;
+	}
 	return(true);
 }
 

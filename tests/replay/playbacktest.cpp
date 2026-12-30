@@ -479,6 +479,10 @@ TEST_CASE("the length of a recording is the time of all its frames, even if it w
 	CHECK(playback.Get_Time() == 0);
 	REQUIRE(playback.Begin_Frame(1));
 	CHECK(playback.Get_Time() == 33333);
+	REQUIRE(playback.Begin_Frame(1600));
+	CHECK_FALSE(playback.Is_Over());
+	CHECK_FALSE(playback.Begin_Frame(1601));
+	CHECK(playback.Is_Over());
 	CHECK_FALSE(playback.Begin_Frame(1601));
 	CHECK(playback.Get_Time() == playback.Get_Length());
 

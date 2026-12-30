@@ -559,7 +559,7 @@ launch_options:
   - id: launch:replay
     title: Replay playback
     syntax: -REPLAY=<file>
-    description: Plays a replay without the menu. The game exits when it ends.
+    description: Plays a replay without the main menu.
     group: startup
     availability: *all
     sites:

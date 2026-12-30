@@ -93,7 +93,10 @@ class ReplayPlaybackClass
 		bool Get_Next_Event(EventClass & event, std::optional<bool> & outcome);
 		bool Check_Event_Result(bool ran);
 
+		void Report_Difference(void);
+
 		// The controls of the viewer.
+		bool Is_Over(void) const { return(Over); }
 		bool Is_Paused(void) const { return(Paused); }
 		bool Is_Frame_Due(void);
 		void Toggle_Pause(void);
@@ -163,11 +166,13 @@ class ReplayPlaybackClass
 		std::optional<std::uint32_t> LastRecord;
 		std::uint32_t FrameMicros = 0;		// 0 means no limit.
 
+		bool Over = false;	// All frames have been played.
 		bool Paused = false;
 		bool Stepping = false;	// Play one frame although the replay is paused.
 		Replay::SpeedType Speed = Replay::SpeedType::NORMAL;
 
 		bool Started = false;
+		bool Reported = false;	// The viewer knows that the replay differs from the match.
 		Replay::DifferenceType Found;
 		std::size_t Checked = 0;
 };
