@@ -285,6 +285,8 @@ void ParticleClass::Gas_Behavior_AI(void)
 				Coord delta = Get_Coord() - occupier->Get_Coord();
 				ObjectClass * next = occupier->Next;
 				Coord ocoord = occupier->Get_Coord();
+				// The damage can delete the object, so check this first.
+				bool const has_crew = occupier->RTTI == RTTI_INFANTRY || (occupier->Is_Techno() && occupier->TClass->IsCrew);
 				ResultType result = RESULT_NONE;
 				if (occupier->IsActive) {
 					if (occupier->Strength > 0) {
@@ -294,16 +296,15 @@ void ParticleClass::Gas_Behavior_AI(void)
 				}
 				occupier = next;
 
-				if (result == RESULT_DESTROYED) {
-					if (Scen->IsTiberiumDeathToVisceroid) {
+				if (result == RESULT_DESTROYED && has_crew && Scen->IsTiberiumDeathToVisceroid) {
+					Coord coord = Map[ocoord].Cell_Coord();
+					if (!Map[coord].Flag.Occupy.Vehicle) {
 						UnitClass * visc = new UnitClass(Rule->SmallVisceroid, House_From_HousesType(HouseTypeClass::From_Name("Neutral")));
-						if (visc) {
-							Coord coord = Map[ocoord].Cell_Coord();
-							if (!Map[coord].Flag.Occupy.Vehicle) {
-								ScenarioInit++;
-								visc->Unlimbo(coord, DIR_N);
-								ScenarioInit--;
-							}
+						ScenarioInit++;
+						bool const placed = visc->Unlimbo(coord, DIR_N);
+						ScenarioInit--;
+						if (!placed) {
+							delete visc;
 						}
 					}
 				}

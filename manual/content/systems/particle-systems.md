@@ -213,7 +213,7 @@ The weapon needs a [`Damage`](/keys/damage/#scope-weapontype) above `0`, or its 
 
 The explosion releases the particle from `[GasCloudSys]`, even if the `Particle` of the warhead is another system with `BehavesLike=Gas`.
 
-Each particle does its damage separately, so several in the same cell do more. Nobody gets experience for what gas destroys, and everything that it kills normally turns into a [visceroid](/systems/tiberium/#visceroids).
+Each particle does its damage separately, so several in the same cell do more. Nobody gets experience for what gas destroys, and infantry and anything with [`Crewed=yes`](/keys/crewed/) that it kills normally turns into a [visceroid](/systems/tiberium/#visceroids).
 
 ### Second gas
 

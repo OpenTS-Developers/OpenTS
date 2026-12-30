@@ -245,7 +245,7 @@ This works on all Tiberium, even if its overlay doesn't have [`ChainReaction=yes
 
 ## Visceroids
 
-Infantry that is killed by Tiberium normally turns into a small visceroid, and so does everything that is killed by [gas](/systems/particle-systems/#gas). The visceroid belongs to `Neutral`. If two small visceroids are next to each other, they normally merge into a large one.
+Infantry that is killed by Tiberium normally turns into a small visceroid, and so do infantry and anything with [`Crewed=yes`](/keys/crewed/) that is killed by [gas](/systems/particle-systems/#gas). The visceroid belongs to `Neutral`. If two small visceroids are next to each other, they normally merge into a large one.
 
 ```ini title="rules.ini"
 [General]
