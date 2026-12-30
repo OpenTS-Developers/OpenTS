@@ -58,7 +58,7 @@ A match ends with `Scenarios don't match.` before the first frame if the game fi
 
 A match that continues from a saved game normally ends with the same message if the players have loaded different saves.
 
-In a LAN, the lobby already refuses players with another version or with different rules, art or AI files. They see `Game versions incompatible.` or a message that a version is outdated. In a match started by a client, only the client can check this before the start.
+In a LAN, the lobby already rejects players with another version or with different rules, art or AI files. They see `Game versions incompatible.` or a message that a version is outdated. In a match started by a client, only the client can check this before the start.
 
 In a LAN, `Unable to play; scenario not found.` means that a player doesn't have the [host's map](/systems/starting-forces/#lan-games) and couldn't download it.
 

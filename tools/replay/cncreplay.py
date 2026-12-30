@@ -85,7 +85,7 @@ ENUM_TABLE = {
         ('PICTURE_AREA_LOCAL', 0), ('PICTURE_AREA_FULL', 1)),
     'cnclaunch.ResultCode': (
         ('RESULT_CODE_UNKNOWN', 0), ('RESULT_CODE_OK', 1),
-        ('RESULT_CODE_REFUSED', 2), ('RESULT_CODE_FAILED', 3),
+        ('RESULT_CODE_REJECTED', 2), ('RESULT_CODE_FAILED', 3),
         ('RESULT_CODE_CRASHED', 4), ('RESULT_CODE_UNREADABLE', 5),
         ('RESULT_CODE_MAP_MISSING', 6), ('RESULT_CODE_START_MISMATCH', 7),
         ('RESULT_CODE_HASH_MISMATCH', 8), ('RESULT_CODE_SEAL_MISMATCH', 9),
@@ -785,7 +785,7 @@ def _decode_len_value(field, buf, start, end, limits, message=None):
 
 
 def decode_message(name, buf, start=0, end=None, limits=None):
-    """Decode a message. Raises MalformedError on input the format refuses.
+    """Decode a message. Raises MalformedError on input the format rejects.
 
     Fields absent on the wire are absent from the dict. Unknown fields are kept
     under `_unknown`. When a non-repeated field appears more than once the last
@@ -1940,7 +1940,7 @@ def _check_contents(replay):
         path = info.get('map_path', '')
         if path and (path.startswith(('/', '\\')) or re.match(r'^[A-Za-z]:', path)
                      or '..' in re.split(r'[\\/]', path)):
-            replay.warn('map_path_refused', 'map_path %r is absolute or has a ".." segment; '
+            replay.warn('map_path_rejected', 'map_path %r is absolute or has a ".." segment; '
                         'a reader does not use it' % path, section='INFO')
         sha = info.get('map_sha256', b'')
         if sha and len(sha) != 32:
@@ -2529,7 +2529,7 @@ def _json_int(value, path):
 
 def from_proto_json(name, obj, path=None):
     """Convert a proto3 JSON object to a message dict. Accepts the JSON name
-    and the original field name; refuses unknown fields."""
+    and the original field name; rejects unknown fields."""
     path = path or name.split('.')[-1]
     if not isinstance(obj, dict):
         raise ValueError('%s: object expected' % path)

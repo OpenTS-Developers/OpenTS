@@ -117,7 +117,7 @@ bool LauncherClass::Read_Spawn_INI(void)
 {
 	CCFileClass file("SPAWN.INI");
 	if (!file.Is_Available()) {
-		return(End_Launch(Launch::ResultCode::REFUSED, "SPAWN.INI is missing. The game was started with -SPAWN, which needs it."));
+		return(End_Launch(Launch::ResultCode::REJECTED, "The game was started with -SPAWN, but there is no SPAWN.INI."));
 	}
 
 	CCINIClass ini;
@@ -139,7 +139,7 @@ void LauncherClass::Register_Crash_Result(void)
 	Launch::Bytes bytes;
 	Launch::Encode(Launch::Crash_Result(Result), bytes);
 	if (!Exception_Register_Result(ResultPath.c_str(), bytes.data(), unsigned(bytes.size()), Launch::RESULT_CRASH_PATH_FIELD)) {
-		DebugString("[Launch] A crash now writes no result file; the result or its path is too long.\n");
+		DebugString("[Launch] If the game crashes, there will be no result file, because the result or its path is too long.\n");
 	}
 }
 
@@ -147,13 +147,13 @@ void LauncherClass::Register_Crash_Result(void)
 // Always returns false.
 bool LauncherClass::End_Launch(Launch::ResultCode code, std::string const & text)
 {
-	char const * const what = code == Launch::ResultCode::REFUSED ? "Refusing the launch request" : "The launch failed";
+	char const * const what = code == Launch::ResultCode::REJECTED ? "The launch request was rejected" : "The launch failed";
 	if (Headless::Is_Active()) {
 		Headless::Report("[Launch] %s: %s", what, text.c_str());
 	} else {
 		DebugString("[Launch] %s: %s\n", what, text.c_str());
 		if (ResultPath.empty()) {
-			RefusalText = text;
+			ErrorText = text;
 		}
 	}
 
@@ -165,7 +165,7 @@ bool LauncherClass::End_Launch(Launch::ResultCode code, std::string const & text
 
 
 // Only call this when there is a window. Always returns false.
-bool LauncherClass::Refuse_In_Game(Launch::ResultCode code, std::string const & text)
+bool LauncherClass::End_Launch_In_Game(Launch::ResultCode code, std::string const & text)
 {
 	End_Launch(code, text);
 	if (ResultPath.empty()) {
@@ -178,7 +178,7 @@ bool LauncherClass::Refuse_In_Game(Launch::ResultCode code, std::string const & 
 // Adds the section and the key if the setting is from SPAWN.INI. Always returns false.
 bool LauncherClass::Reject_Setting(Launch::FaultSite const & site, std::string const & fault)
 {
-	return(Refuse_In_Game(Launch::ResultCode::REFUSED, FileConfig ? FileConfig->Describe_Fault(site, fault) : fault));
+	return(End_Launch_In_Game(Launch::ResultCode::REJECTED, FileConfig ? FileConfig->Describe_Fault(site, fault) : fault));
 }
 
 
@@ -245,7 +245,7 @@ void LauncherClass::Run_Picture(void)
 
 	// A mission doesn't use the listed players.
 	if (!campaign && FileConfig && !Launch::Check_Listed_Players(*FileConfig, fault)) {
-		End_Launch(Launch::ResultCode::REFUSED, "The listed seats cannot be played: " + fault);
+		End_Launch(Launch::ResultCode::REJECTED, "The listed players can't be used: " + fault);
 		return;
 	}
 
@@ -253,11 +253,11 @@ void LauncherClass::Run_Picture(void)
 	Launch::Machine machine;
 	Launch::FaultSite site;
 	if (!Launch::Set_Up_Picture(picture, campaign, Limits(), game, machine, fault, &site)) {
-		End_Launch(Launch::ResultCode::REFUSED, FileConfig ? "The listed seats cannot be played: " + FileConfig->Describe_Fault(site, fault) : fault);
+		End_Launch(Launch::ResultCode::REJECTED, FileConfig ? "The listed players can't be used: " + FileConfig->Describe_Fault(site, fault) : fault);
 		return;
 	}
 	if (!Apply(game, machine, fault)) {
-		End_Launch(Launch::ResultCode::REFUSED, fault);
+		End_Launch(Launch::ResultCode::REJECTED, fault);
 		return;
 	}
 	Seed_And_Draw_Players();
@@ -281,15 +281,15 @@ void LauncherClass::Set_Missing_Result_Code(void)
 
 	if (!IsStarted) {
 		Result.Code = Launch::ResultCode::FAILED;
-		Result.Message = "The game stopped before it set up the launch.";
+		Result.Message = "The game closed before anything was started.";
 	} else if (ReplayPlayback.Is_Active()) {
 		Finish_Playback();
 	} else if (Result.Scenarios.empty()) {
 		Result.Code = Launch::ResultCode::FAILED;
-		Result.Message = "The game ended before its scenario started.";
+		Result.Message = "The game closed before the map was loaded.";
 	} else if (EndCode == Launch::ResultCode::START_MISMATCH) {
 		Result.Code = EndCode;
-		Result.Message = "The machines' start states differed, and the game ended before it started.";
+		Result.Message = "The match didn't start, because the players had loaded different games.";
 	} else {
 		Result.Code = Launch::ResultCode::OK;
 	}
@@ -449,10 +449,10 @@ bool LauncherClass::Read_Request(void)
 
 	// Read the launch file before anything is rejected, because it says where to write the result.
 	if (*launch_switch == LaunchSwitch::LAUNCH && !Read_Launch_File(fault)) {
-		return(End_Launch(Launch::ResultCode::REFUSED, fault));
+		return(End_Launch(Launch::ResultCode::REJECTED, fault));
 	}
 	if (!Launch::Can_Combine_Switches(name, other_name, fault)) {
-		return(End_Launch(Launch::ResultCode::REFUSED, fault));
+		return(End_Launch(Launch::ResultCode::REJECTED, fault));
 	}
 
 	// SPAWN.INI can be in one of the search folders, which are set up later. See Read_Spawn_INI.
@@ -461,7 +461,7 @@ bool LauncherClass::Read_Request(void)
 	}
 
 	if (*launch_switch != LaunchSwitch::LAUNCH && !Make_Request(*launch_switch, fault)) {
-		return(End_Launch(Launch::ResultCode::REFUSED, fault));
+		return(End_Launch(Launch::ResultCode::REJECTED, fault));
 	}
 
 	if (Launch::Message::Picture * picture = std::get_if<Launch::Message::Picture>(&Request.Verb)) {
@@ -485,11 +485,11 @@ bool LauncherClass::Start_Saved_Game(void)
 		return(Reject_Setting(site, fault));
 	}
 	if (!Apply_Load(load, machine, fault)) {
-		return(Refuse_In_Game(Launch::ResultCode::FAILED, fault));
+		return(End_Launch_In_Game(Launch::ResultCode::FAILED, fault));
 	}
 	IsHost = load.Session.Host;
 
-	DebugString("[Launch] Resuming %s.\n", load.Save.c_str());
+	DebugString("[Launch] Loaded the saved game %s.\n", load.Save.c_str());
 	On_Scenario_Started();
 	Set_Recording_Result(std::string(), Launch::NotRecorded::RESUMED);
 	return(true);
@@ -507,17 +507,17 @@ bool LauncherClass::Start_New_Game(void)
 		return(Reject_Setting(site, fault));
 	}
 	if (!Apply(game, machine, fault)) {
-		return(Refuse_In_Game(Launch::ResultCode::REFUSED, fault));
+		return(End_Launch_In_Game(Launch::ResultCode::REJECTED, fault));
 	}
 	IsHost = machine.Host;
 
 	// Out-of-sync reports have this, to show whether they are from the same match.
 	SessionIdentity = int(CRC::Memory(Launch::Encoded(game.To_Message())));
-	DebugString("[Launch] Launching %s with session identity %08x.\n", Scen->ScenarioName, SessionIdentity);
+	DebugString("[Launch] Starting %s with session identity %08x.\n", Scen->ScenarioName, SessionIdentity);
 
 	// Everything else has to be set up before this.
 	if (Session.Type == GAME_INTERNET && !Wire_Network(machine, fault)) {
-		return(Refuse_In_Game(Launch::ResultCode::FAILED, fault));
+		return(End_Launch_In_Game(Launch::ResultCode::FAILED, fault));
 	}
 
 	return(true);
@@ -551,7 +551,7 @@ bool LauncherClass::Start(bool & gameloaded)
 	// SPAWN.INI has been read, but not checked yet.
 	std::string fault;
 	if (FileConfig && !FileConfig->Is_Launchable(fault)) {
-		return(Refuse_In_Game(Launch::ResultCode::REFUSED, fault));
+		return(End_Launch_In_Game(Launch::ResultCode::REJECTED, fault));
 	}
 
 	if (std::holds_alternative<Launch::Message::Replay>(Request.Verb)) {
@@ -647,9 +647,9 @@ void LauncherClass::Set_Recording_Result(std::string const & path, Launch::NotRe
 /// The error to show to the player. NULL if there is none or it was written to the result file or
 /// the console.
 /// </summary>
-char const * LauncherClass::Refusal(void) const
+char const * LauncherClass::Error_Text(void) const
 {
-	return(RefusalText.empty() ? NULL : RefusalText.c_str());
+	return(ErrorText.empty() ? NULL : ErrorText.c_str());
 }
 
 
@@ -691,7 +691,7 @@ void LauncherClass::Write_Result(void)
 	// Another program never sees an incomplete result file.
 	std::string const temporary = ResultPath + ".tmp";
 	if (!Replace_File(ResultPath.c_str(), temporary.c_str(), bytes.data(), unsigned(bytes.size()))) {
-		DebugString("[Launch] The result file %s could not be written.\n", ResultPath.c_str());
+		DebugString("[Launch] Couldn't write the result file %s.\n", ResultPath.c_str());
 	}
 	ResultPath.clear();
 	Register_Crash_Result();

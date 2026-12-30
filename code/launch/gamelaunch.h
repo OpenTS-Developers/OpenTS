@@ -195,8 +195,8 @@ namespace Launch
 	bool Is_Address(std::string const & text);
 	bool Is_Tunnel_Number(int value);
 
-	bool Can_Combine_Switches(char const * launch_switch, char const * other, std::string & refusal);
-	bool Can_Run_Request(RequestFault fault, Message::Request const & request, std::string & refusal);
+	bool Can_Combine_Switches(char const * launch_switch, char const * other, std::string & reason);
+	bool Can_Run_Request(RequestFault fault, Message::Request const & request, std::string & reason);
 	bool Can_Play_Setup(Game const & game, Machine const & machine, std::string & fault);
 	bool Set_Up_Picture(Message::Picture const & picture, bool campaign_map, Game::LimitsType const & limits, Game & game, Machine & machine, std::string & fault, FaultSite * site = nullptr);
 	bool Is_Headless(Message::Request const & request);

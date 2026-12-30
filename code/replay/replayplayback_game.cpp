@@ -126,10 +126,10 @@ bool ReplayPlaybackClass::Open(std::string const & file, std::string const & map
 			break;
 
 		case Replay::OpenResult::OTHER_ENGINE:
-			return(fail(ResultCode::REFUSED, "The replay " + file + " was recorded with " + Recording.Engine + ", not with OpenTS."));
+			return(fail(ResultCode::REJECTED, "The replay " + file + " was recorded with " + Recording.Engine + ", not with OpenTS."));
 
 		case Replay::OpenResult::OTHER_VERSION:
-			return(fail(ResultCode::REFUSED, std::format("The replay {} has data version {}, but this version of the game needs data version {}.", file, Recording.DataVersion, Replay::REPLAY_DATA_VERSION)));
+			return(fail(ResultCode::REJECTED, std::format("The replay {} has data version {}, but this version of the game needs data version {}.", file, Recording.DataVersion, Replay::REPLAY_DATA_VERSION)));
 
 		case Replay::OpenResult::UNREADABLE:
 			return(fail(ResultCode::UNREADABLE, file + " isn't a replay that this version can read."));
@@ -139,10 +139,10 @@ bool ReplayPlaybackClass::Open(std::string const & file, std::string const & map
 	Launch::Message::Game request;
 	int local = 0;
 	if (!Launch::From_Recording(Launched, Recording.Recorder, request, local, fault) || !setup.Game.From_Message(request, limits, fault)) {
-		return(fail(ResultCode::REFUSED, "The replay " + file + " can't be played: " + fault));
+		return(fail(ResultCode::REJECTED, "The replay " + file + " can't be played: " + fault));
 	}
 	if (setup.Game.Kind == Launch::GameKind::CAMPAIGN) {
-		return(fail(ResultCode::REFUSED, "The replay " + file + " is from a campaign mission. This version can only play replays of skirmish and multiplayer matches."));
+		return(fail(ResultCode::REJECTED, "The replay " + file + " is from a campaign mission. This version can only play replays of skirmish and multiplayer matches."));
 	}
 
 	std::string tried;

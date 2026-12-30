@@ -184,10 +184,10 @@ SaveGameName=SAVE0029.SAV
 GameSpeed=3             ; 0 to 6, 0 is the fastest and the default
 ```
 
-- The file name includes the extension, but no folder. `spawn.ini` ignores a folder in front of it, and a launch request with `/`, `\` or `:` in the name is refused.
+- The file name includes the extension, but no folder. `spawn.ini` ignores a folder in front of it, and a launch request with `/`, `\` or `:` in the name is rejected.
 - For a multiplayer save, the client also has to give the players and the network settings again. Each player must have the same name as before, with 1 to 63 bytes, and every name can only be there once.
 - The country and color of each player come from the save, but the ones that the client gives must be valid or `-1`.
-- A client can't load a save of a LAN game from the menu (type `3`). The game refuses it.
+- A client can't load a save of a LAN game from the menu (type `3`). The game rejects it.
 - The client should always set the game speed. In multiplayer, the match starts with the speed of the save and then changes to the one that was set for the player with the lowest house number who isn't an observer. So set the same one for all players.
 - In multiplayer, the bases are given to the players as when [loading during a match](/formats/save-games/#loading-during-a-match), and the computers compare what they have loaded in the same way.
 
@@ -260,7 +260,7 @@ The game writes these fields in this order:
 | `101` | `2` | Number of the campaign, counted from `0`, or `-1` if the mission or match isn't part of one |
 | `102` | `2` | Type of game: `0` mission, `3` LAN game from the menu, `4` multiplayer match started by a client, `5` skirmish. `1`, `2` and `6` aren't used |
 
-Look for fields by their ID and type, not by their position, and ignore unknown ones. The IDs `4` and `8` are reserved. If a field is there twice, the first one is used. A number that doesn't have 4 bytes, or a time that doesn't have 8, is treated as missing. Missing text is empty, and a missing number is `0`, or `-1` for the campaign. Without field `16`, the game refuses the file.
+Look for fields by their ID and type, not by their position, and ignore unknown ones. The IDs `4` and `8` are reserved. If a field is there twice, the first one is used. A number that doesn't have 4 bytes, or a time that doesn't have 8, is treated as missing. Missing text is empty, and a missing number is `0`, or `-1` for the campaign. Without field `16`, the game rejects the file.
 
 ### Content
 
@@ -291,7 +291,7 @@ After saving, the game shows one of these messages:
 | Autosave | `Game auto-saved.` | `The game could not be auto-saved.` |
 | Create Autosave | Normally no message | `The game could not be auto-saved.` |
 
-The save dialog also refuses an empty description with `You must enter a description!`. With less than 2 MB of free disk space, it doesn't open. The other saves don't check the disk space first.
+The save dialog also rejects an empty description with `You must enter a description!`. With less than 2 MB of free disk space, it doesn't open. The other saves don't check the disk space first.
 
 When loading fails in the game, the player sees `Error loading game!`, or `No quick save to load.` after Quick Load if there is no quick save for this version. The [debug log](/using/debug-logging/) has the line `LOADING GAME [<file>]`, then `LOADING GAME [<file>] - Complete`, or `***** FAILED!` with one of these reasons:
 

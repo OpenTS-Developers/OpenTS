@@ -46,7 +46,7 @@ namespace Launch
 	enum class ResultCode : std::int32_t {
 		UNKNOWN = 0,
 		OK = 1,
-		REFUSED = 2,
+		REJECTED = 2,
 		FAILED = 3,
 		CRASHED = 4,
 		UNREADABLE = 5,

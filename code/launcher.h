@@ -66,7 +66,7 @@ class LauncherClass
 		void On_Scenario_Ended(Launch::ScenarioEnd end);
 		void On_Frame_Begun(int frame);
 
-		char const * Refusal(void) const;
+		char const * Error_Text(void) const;
 		bool Has_Result_File(void) const;
 		int Exit_Code(void);
 		void Write_Result(void);
@@ -74,7 +74,7 @@ class LauncherClass
 	private:
 		void Register_Crash_Result(void);
 		bool End_Launch(Launch::ResultCode code, std::string const & text);
-		bool Refuse_In_Game(Launch::ResultCode code, std::string const & text);
+		bool End_Launch_In_Game(Launch::ResultCode code, std::string const & text);
 		bool Reject_Setting(Launch::FaultSite const & site, std::string const & fault);
 
 		static bool Check_Saved_Game(Launch::Message::Load const & request, Launch::Machine & machine, std::string & fault, Launch::FaultSite & site);
@@ -107,7 +107,7 @@ class LauncherClass
 		bool IsStarted = false;
 		int SessionIdentity = 0;
 		bool IsHost = false;
-		std::string RefusalText;
+		std::string ErrorText;
 
 		// Empty if no result is needed or it has already been written.
 		std::string ResultPath;

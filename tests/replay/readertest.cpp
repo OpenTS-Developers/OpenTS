@@ -420,7 +420,7 @@ TEST_CASE("every file a failed write, seek, or flush leaves reads without an err
 }
 
 
-TEST_CASE("each limit holds at its value and refuses one more")
+TEST_CASE("each limit holds at its value and rejects one more")
 {
 	ByteVector const file = Recording(30);
 	auto const sections = Walk_Sections(file);
@@ -474,7 +474,7 @@ TEST_CASE("each limit holds at its value and refuses one more")
 }
 
 
-TEST_CASE("a forged raw size past a limit is refused before anything is read")
+TEST_CASE("a forged raw size past a limit is rejected before anything is read")
 {
 	auto sections = Minimal_Sections();
 	sections[2].Codec = 1;
@@ -488,7 +488,7 @@ TEST_CASE("a forged raw size past a limit is refused before anything is read")
 }
 
 
-TEST_CASE("malformed containers are refused with the reason")
+TEST_CASE("malformed containers are rejected with the reason")
 {
 	CHECK(Open_Result(Build_File(Minimal_Sections())) == ReadResult::OK);
 	CHECK(Read_All(Build_File(Minimal_Sections())).Records.size() == 2);

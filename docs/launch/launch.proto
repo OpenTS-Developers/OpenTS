@@ -5,11 +5,11 @@
 //
 // Versions. `version` is 1. A launcher raises it only when an older engine
 // must not run the request. A field that an older engine may skip is added
-// without raising it. The engine refuses a request whose version it does not
+// without raising it. The engine rejects a request whose version it does not
 // know, 0 included, a request with no verb or with a verb it does not know,
-// and a request with a string that is not valid UTF-8. A refused request
+// and a request with a string that is not valid UTF-8. A rejected request
 // applies nothing. Fields 1, 7, and 9 of Request and fields 1 to 3 of Result
-// keep their meaning in every version, so that a refusal can be reported.
+// keep their meaning in every version, so that a rejection can be reported.
 //
 // Paths. Paths are UTF-8 and use '/' or '\'. A relative path is relative to
 // the game's folder. The files the engine writes for the launcher
@@ -113,7 +113,7 @@ message FileHash {
 // from what it applied, adding what it assigns. Machines in a network game
 // compare a hash of `game` at the start, and the game ends when it differs.
 //
-// Rules for the request form. The engine refuses a request that breaks one.
+// Rules for the request form. The engine rejects a request that breaks one.
 //
 // - kind is GAME_KIND_MULTIPLAYER exactly when more than one player is
 //   human, observers included.
@@ -326,7 +326,7 @@ message Replay {
                                  // player, or a free view when the file names none
   bool   free_view    = 3;       // show the whole map and every player. The view
                                  // starts where watch_player's would
-  uint32 start_frame  = 4;       // refused until the engine can seek
+  uint32 start_frame  = 4;       // rejected until the engine can seek
   string map_path     = 5;       // the map the game was played on, for a
                                  // replay that does not embed it
   LoadScreen load_screen = 6;
@@ -392,7 +392,7 @@ enum PictureArea {
 // killed, that it stopped without reaching its crash handler, or that it
 // could not read the request or write the path.
 //
-// When result_path is set, the engine reports a refusal here and exits
+// When result_path is set, the engine reports a rejection here and exits
 // without showing a message. A game started through SPAWN.INI or a shorthand
 // switch gives no result path, and none is written.
 message Result {
@@ -440,7 +440,7 @@ message ScenarioResult {
 enum ResultCode {
   RESULT_CODE_UNKNOWN        = 0;
   RESULT_CODE_OK             = 1;
-  RESULT_CODE_REFUSED        = 2; // the request was not accepted and nothing ran. This
+  RESULT_CODE_REJECTED       = 2; // the request was not accepted and nothing ran. This
                                   // includes a replay from another engine or data
                                   // version
   RESULT_CODE_FAILED         = 3; // the request was accepted and could not be completed

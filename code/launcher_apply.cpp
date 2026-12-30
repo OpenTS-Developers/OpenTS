@@ -40,17 +40,13 @@
 #include <winsock.h>
 
 
-static_assert(HOUSE_NAME_MAX == MPLAYER_NAME_MAX,
-	"the longest name is the same for houses and for players in Session");
+static_assert(HOUSE_NAME_MAX == MPLAYER_NAME_MAX, "the longest name is the same for houses and for players in Session");
 
-static_assert(Launch::Game::GAME_SPEED_COUNT == OptionsClass::MAX_SPEED_SETTING,
-	"a launch accepts the game speeds the options offer");
+static_assert(Launch::Game::GAME_SPEED_COUNT == OptionsClass::MAX_SPEED_SETTING, "GAME_SPEED_COUNT has to be the number of game speeds in the options");
 
-static_assert(Launch::Game::DIFFICULTY_COUNT == DIFF_COUNT,
-	"a launch accepts the difficulties the game has");
+static_assert(Launch::Game::DIFFICULTY_COUNT == DIFF_COUNT, "DIFFICULTY_COUNT has to be the number of difficulties");
 
-static_assert(Launch::Game::NAME_LENGTH_MAX == HOUSE_NAME_MAX - 1,
-	"a launch accepts a name a house can store");
+static_assert(Launch::Game::NAME_LENGTH_MAX == HOUSE_NAME_MAX - 1, "a house has to have space for the longest name");
 
 
 namespace {
@@ -320,15 +316,15 @@ bool LauncherClass::Check_Saved_Game(Launch::Message::Load const & request, Laun
 	char const * const name = request.Save.c_str();
 	SaveVersionInfo info;
 	if (!Get_Savefile_Info(name, &info)) {
-		return(Fault(fault, "The saved game %s is missing or cannot be read.", name));
+		return(Fault(fault, "The saved game %s is missing or can't be read.", name));
 	}
 	if (info.Get_Internal_Version() != ExpectedGameVersion) {
-		return(Fault(fault, "The saved game %s was made by a different version of the game.", name));
+		return(Fault(fault, "The saved game %s is from a different version of the game.", name));
 	}
 
 	GameType const type = (GameType)info.Get_Game_Type();
 	if (type == GAME_IPX) {
-		return(Fault(fault, "The saved game %s is from a LAN game set up in the menu, which a launcher cannot resume.", name));
+		return(Fault(fault, "The saved game %s is from a LAN game that was started in the menu. A launcher can't load it.", name));
 	}
 
 	if (type == GAME_INTERNET) {
@@ -343,11 +339,11 @@ bool LauncherClass::Check_Saved_Game(Launch::Message::Load const & request, Laun
 			site.Player = int(index);
 			if (player.Country < -1 || player.Country >= countries) {
 				site.Field = "country";
-				return(Fault(fault, "Player %d has country %d; the rules have %d, numbered from 0.", int(index), player.Country, countries));
+				return(Fault(fault, "The country of player %d is %d, but it must be from -1 to %d.", int(index), player.Country, countries - 1));
 			}
 			if (player.Color < -1 || player.Color >= colors) {
 				site.Field = "color";
-				return(Fault(fault, "Player %d has color %d; the rules have %d, numbered from 0.", int(index), player.Color, colors));
+				return(Fault(fault, "The color of player %d is %d, but it must be from -1 to %d.", int(index), player.Color, colors - 1));
 			}
 		}
 	}
@@ -390,11 +386,11 @@ bool LauncherClass::Apply_Load(Launch::Message::Load const & request, Launch::Ma
 	}
 
 	if (!LoadOptionsClass().Load_File(name)) {
-		return(Fault(fault, "The saved game %s could not be loaded.", name));
+		return(Fault(fault, "The saved game %s couldn't be loaded.", name));
 	}
 
 	if (machine.Network && !Reconcile_Players()) {
-		return(Fault(fault, "The players do not match the human players of the saved game %s.", name));
+		return(Fault(fault, "The human players aren't the same as in the saved game %s.", name));
 	}
 
 	if (machine.Network) {
@@ -422,7 +418,7 @@ bool LauncherClass::Apply_Load(Launch::Message::Load const & request, Launch::Ma
 bool LauncherClass::Wire_Network(Launch::Machine const & machine, std::string & fault)
 {
 	if (!machine.Network) {
-		fault = "Only a multiplayer launch opens a network.";
+		fault = "There are no network settings.";
 		return(false);
 	}
 
@@ -439,7 +435,7 @@ bool LauncherClass::Wire_Network(Launch::Machine const & machine, std::string & 
 	}
 
 	if (!Ipx.Init()) {
-		fault = "The game could not open its network connection.";
+		fault = "The game couldn't open the network connection.";
 		return(false);
 	}
 

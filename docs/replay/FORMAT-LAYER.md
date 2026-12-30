@@ -124,7 +124,7 @@ Each call returns one of:
 | Result | When |
 | --- | --- |
 | `OK` | The call was carried out |
-| `REFUSED` | The input breaks a limit, an ordering rule, or an income kind rule, a checkpoint frame does not ascend, or records were written and the summary has no `last_frame` or one before the last record. Nothing was written and recording continues |
+| `REJECTED` | The input breaks a limit, an ordering rule, or an income kind rule, a checkpoint frame does not ascend, or records were written and the summary has no `last_frame` or one before the last record. Nothing was written and recording continues |
 | `STATE` | The call does not fit the recording's state, such as a second `Begin`, a frame after `Close`, or a frame number at or before the last record's |
 | `FAILED` | A write, seek, or flush of the file failed, the file is not open, a write would end past 2 GiB, or memory ran out. The writer has stopped, and every later call returns `FAILED` and writes nothing |
 
@@ -232,7 +232,7 @@ A malformed file is reported as `MALFORMED` even when its `seal_version`, or the
 - canonical bytes against hand-assembled hex for each kind of field, and 2,000 random frames through an encode and decode;
 - deflate round trips, sync flushes, and a stream cut at every byte;
 - seal vectors computed with Python's `hashlib` from the byte layouts of section 7, including an empty interval, a final seal on an interval boundary, and a verifier that finds an edited record;
-- the writer's section order, flush interval, `REFUSED` results, and a file whose write, seek, or flush fails at every call, with each file it leaves read back;
+- the writer's section order, flush interval, `REJECTED` results, and a file whose write, seek, or flush fails at every call, with each file it leaves read back;
 - the reader on a file cut at every byte, the limits, forged sizes and counts, the income kind rules, malformed containers, bytes after a closed stream's terminator, invalid deflate data at the end of an unfinished stream, checkpoints out of order, an allocation failure inside each reader call, and 3,000 mutated files;
 - `INIT` and the private fields of OpenTS against hand-assembled hex, and the frames, events and summary of a recorder read back, including a recorder whose write fails;
 - playback of a complete, an unfinished and a damaged recording, the differences that it finds, the check of its seals, and replays that it does not open, such as those of another engine or data version;

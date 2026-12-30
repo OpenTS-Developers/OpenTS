@@ -75,12 +75,12 @@ namespace MapPicture
 			// visible.
 			Rect const view(0, 0, ISO_TILE_PIXEL_W * local.Width, ISO_TILE_PIXEL_H * (2 * local.Height + 9) / 2);
 			if (!view.Is_Valid()) {
-				return(Launch::Fault(fault, "The map's LocalSize %d,%d,%d,%d leaves nothing to draw.", local.X, local.Y, local.Width, local.Height));
+				return(Launch::Fault(fault, "The LocalSize of the map is %d,%d,%d,%d, which is too small for a picture.", local.X, local.Y, local.Width, local.Height));
 			}
 
 			Rect const sidebar(0, 0, SidebarClass::SIDE_WIDTH, VisibleRect.Height);
 			if (!Allocate_Surfaces(VisibleRect, view, view, sidebar) || CompositeSurface == NULL || TileSurface == NULL || ((DSurface *)CompositeSurface)->Get_Buffer() == NULL || ((DSurface *)TileSurface)->Get_Buffer() == NULL) {
-				return(Launch::Fault(fault, "No %dx%d drawing surface could be allocated.", view.Width, view.Height));
+				return(Launch::Fault(fault, "Couldn't create a drawing surface of %dx%d pixels.", view.Width, view.Height));
 			}
 
 			Map.Set_View_Dimensions(view);
@@ -128,7 +128,7 @@ namespace MapPicture
 		DebugString("MapPicture: loading %s.\n", Scen->ScenarioName);
 
 		if (!Read_Scenario(Scen->ScenarioName)) {
-			return(Launch::Fault(fault, "The map %s could not be loaded.", picture.MapPath.c_str()));
+			return(Launch::Fault(fault, "The map %s couldn't be loaded.", picture.MapPath.c_str()));
 		}
 
 		if (picture.Area == Launch::PictureArea::FULL) {

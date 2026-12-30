@@ -203,7 +203,7 @@ bool Request_Is_Taken(Launch::INIConfig const & config, int countries, int color
 /// <summary>
 /// Does the game accept what a file describes? The file's checks come first, then the rules of
 /// the request it gives; a resume with more than one human player is checked as a save from a
-/// game against other machines. fault describes the first refusal in the file's terms.
+/// game against other machines. fault describes the first rejection in the file's terms.
 /// </summary>
 bool File_Is_Taken(Launch::INIConfig const & config, int countries, int colors, int campaigns, std::string & fault)
 {
@@ -297,7 +297,7 @@ TEST_CASE("a client writes the interval only when it wants automatic saves, in f
 
 
 // The waits are written in ticks, and a value the game cannot wait for is brought within the
-// bounds rather than refusing a match that is otherwise playable.
+// bounds rather than rejecting a match that is otherwise playable.
 TEST_CASE("the waits are written in ticks")
 {
 	char const written[] =
@@ -822,7 +822,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"Side=2\n"
 		"Color=0\n";
 	CHECK_MESSAGE(!Is_Playable(past_countries, sizeof(past_countries) - 1, 2, 8, fault), "a country the rules did not declare is rejected under the key that set it");
-	CHECK_MESSAGE(fault.find("SPAWN.INI [Settings] Side: ") != std::string::npos, "a country the rules did not declare is refused under the key that set it");
+	CHECK_MESSAGE(fault.find("SPAWN.INI [Settings] Side: ") != std::string::npos, "a country the rules did not declare is rejected under the key that set it");
 
 	char const sorted_past_countries[] =
 		"[Settings]\n"
@@ -836,8 +836,8 @@ TEST_CASE("reading a launch file cannot fail")
 		"Color=0\n"
 		"Ip=10.0.0.9\n"
 		"Port=50002\n";
-	CHECK_MESSAGE(!Is_Playable(sorted_past_countries, sizeof(sorted_past_countries) - 1, 2, 8, fault), "a refusal names the person's own section after house order has moved them");
-	CHECK_MESSAGE(fault.find("SPAWN.INI [Settings] Side: ") != std::string::npos, "a refusal names the person's own section after house order has moved them");
+	CHECK_MESSAGE(!Is_Playable(sorted_past_countries, sizeof(sorted_past_countries) - 1, 2, 8, fault), "a rejection names the person's own section after house order has moved them");
+	CHECK_MESSAGE(fault.find("SPAWN.INI [Settings] Side: ") != std::string::npos, "a rejection names the person's own section after house order has moved them");
 
 	char const past_colors[] =
 		"[Settings]\n"
@@ -881,7 +881,7 @@ TEST_CASE("reading a launch file cannot fail")
 		"[HouseHandicaps]\n"
 		"Multi2=7\n";
 	CHECK_MESSAGE(!Is_Playable(past_difficulty, sizeof(past_difficulty) - 1, 2, 8, fault), "a difficulty naming none is rejected under the entry that set it");
-	CHECK_MESSAGE(fault.find("SPAWN.INI [HouseHandicaps] Multi2: 7") != std::string::npos, "a difficulty naming none is refused under the entry that set it");
+	CHECK_MESSAGE(fault.find("SPAWN.INI [HouseHandicaps] Multi2 is 7") != std::string::npos, "a difficulty naming none is rejected under the entry that set it");
 
 	char const easy_difficulty[] =
 		"[Settings]\n"
@@ -1642,12 +1642,12 @@ TEST_CASE("a network resume gives the players and the network")
 	// The game matches a player to a saved house by name, so two players cannot share one.
 	Launch::Message::Load twins = load;
 	twins.Players[1 - *load.Session.LocalPlayer].Name = "SECOND";
-	CHECK_MESSAGE(!machine.From_Load(twins, true, fault), "two players with one name are refused");
+	CHECK_MESSAGE(!machine.From_Load(twins, true, fault), "two players with one name are rejected");
 	CHECK_MESSAGE(fault == "Players 0 and 1 have the same name.", fault);
 
 	Launch::Message::Load folder = load;
 	folder.Save = "..\\SVGM_000.NET";
-	CHECK_MESSAGE(!machine.From_Load(folder, false, fault), "a save with a folder part is refused");
+	CHECK_MESSAGE(!machine.From_Load(folder, false, fault), "a save with a folder part is rejected");
 }
 
 
@@ -1711,8 +1711,8 @@ TEST_CASE("a launch's session keeps what the game does with this machine's value
 
 
 // The request gets the speed as the file wrote it, and a speed the options do not offer is
-// refused with the file's section and key in front.
-TEST_CASE("a speed outside the options is refused as the file wrote it")
+// rejected with the file's section and key in front.
+TEST_CASE("a speed outside the options is rejected as the file wrote it")
 {
 	char const fast[] =
 		"[Settings]\n"
@@ -1723,7 +1723,7 @@ TEST_CASE("a speed outside the options is refused as the file wrote it")
 	Launch::INIConfig config = Read(fast, sizeof(fast) - 1);
 
 	std::string fault;
-	CHECK_MESSAGE(!File_Is_Taken(config, 2, 8, 1, fault), "a speed of 9 is refused");
+	CHECK_MESSAGE(!File_Is_Taken(config, 2, 8, 1, fault), "a speed of 9 is rejected");
 	CHECK_MESSAGE(fault.find("SPAWN.INI [Settings] GameSpeed: ") == 0, fault);
 
 	Launch::Message::Play play = Play_Of(config);
@@ -1741,23 +1741,23 @@ TEST_CASE("a speed outside the options is refused as the file wrote it")
 }
 
 
-// A campaign is refused for its difficulty pair and its campaign number, with the file's section
+// A campaign is rejected for its difficulty pair and its campaign number, with the file's section
 // and key in front.
-TEST_CASE("a campaign's numbers are refused as the file wrote them")
+TEST_CASE("a campaign's numbers are rejected as the file wrote them")
 {
 	char const hard[] =
 		"[Settings]\n"
 		"IsSinglePlayer=Yes\n"
 		"DifficultyModeHuman=3\n";
 	std::string fault;
-	CHECK_MESSAGE(!File_Is_Taken(Read(hard, sizeof(hard) - 1), 2, 8, 4, fault), "a difficulty past the hardest is refused");
+	CHECK_MESSAGE(!File_Is_Taken(Read(hard, sizeof(hard) - 1), 2, 8, 4, fault), "a difficulty past the hardest is rejected");
 	CHECK_MESSAGE(fault.find("SPAWN.INI [Settings] DifficultyModeHuman: ") == 0, fault);
 
 	char const unknown[] =
 		"[Settings]\n"
 		"IsSinglePlayer=Yes\n"
 		"CampaignID=4\n";
-	CHECK_MESSAGE(!File_Is_Taken(Read(unknown, sizeof(unknown) - 1), 2, 8, 4, fault), "a campaign the list lacks is refused");
+	CHECK_MESSAGE(!File_Is_Taken(Read(unknown, sizeof(unknown) - 1), 2, 8, 4, fault), "a campaign the list lacks is rejected");
 	CHECK_MESSAGE(fault.find("SPAWN.INI [Settings] CampaignID: ") == 0, fault);
 
 	CHECK_MESSAGE(File_Is_Taken(Read(_Campaign, sizeof(_Campaign) - 1), 2, 8, 0, fault), fault);
@@ -1825,7 +1825,7 @@ TEST_CASE("reading SPAWN.INI makes a request even if the settings are wrong")
 	read("[Settings]\nAIPlayers=9\n", request, config);
 	CHECK(std::holds_alternative<Launch::Message::Play>(request.Verb));
 	CHECK_FALSE(config.Is_Launchable(fault));
-	CHECK(fault == "SPAWN.INI [Settings] AIPlayers: 9 is outside 0 to 7, the free seats.");
+	CHECK(fault == "SPAWN.INI [Settings] AIPlayers is 9, but it must be from 0 to 7.");
 	CHECK(config.AIPlayers == 9);
 }
 

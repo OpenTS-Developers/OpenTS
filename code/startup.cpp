@@ -502,7 +502,7 @@ int CALLBACK WinMain ( HINSTANCE instance , HINSTANCE , char * , int )
 
 		// There is no window yet, so show the error in a message box.
 		if (Launcher.Is_From_Spawn_INI() && !Launcher.Read_Spawn_INI()) {
-			Main_Window_Error_Box(Fetch_String(TXT_SHORT_TITLE), Launcher.Refusal());
+			Main_Window_Error_Box(Fetch_String(TXT_SHORT_TITLE), Launcher.Error_Text());
 			return(EXIT_FAILURE);
 		}
 
@@ -663,8 +663,8 @@ int CALLBACK WinMain ( HINSTANCE instance , HINSTANCE , char * , int )
 		// There is no window yet, so show the error in a message box.
 		if (*Game_Directory_Error() != '\0') {
 			Main_Window_Error_Box(Fetch_String(TXT_SHORT_TITLE), Game_Directory_Error());
-		} else if (Launcher.Refusal() != NULL) {
-			Main_Window_Error_Box(Fetch_String(TXT_SHORT_TITLE), Launcher.Refusal());
+		} else if (Launcher.Error_Text() != NULL) {
+			Main_Window_Error_Box(Fetch_String(TXT_SHORT_TITLE), Launcher.Error_Text());
 		}
 
 		// Keep the console open, so that the player can read the message.

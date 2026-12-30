@@ -292,7 +292,7 @@ TEST_CASE("a setup the format rejects starts no recording and opens no file")
 	Message::RecordingInfo info = Sample_Info();
 	info.MapName.assign(LimitsType().String + 1, 'x');
 	ByteVector const init = Sample_Init();
-	CHECK(recorder.Start(file, info, Sample_Launch(), init, std::nullopt, {}) == WriteResult::REFUSED);
+	CHECK(recorder.Start(file, info, Sample_Launch(), init, std::nullopt, {}) == WriteResult::REJECTED);
 	CHECK_FALSE(recorder.Is_Recording());
 	CHECK_FALSE(file->Is_Open());
 	CHECK(recorder.Finish(true, 0, std::nullopt) == WriteResult::STATE);
@@ -332,7 +332,7 @@ TEST_CASE("a frame record the writer rejects ends the recording")
 	recorder.Begin_Frame(2, 10000);
 	CHECK_FALSE(recorder.Is_Recording());
 
-	CHECK(recorder.Finish(true, 0, std::nullopt) == WriteResult::REFUSED);
+	CHECK(recorder.Finish(true, 0, std::nullopt) == WriteResult::REJECTED);
 	Recording const recording = Read_Recording(file->Written());
 	CHECK(recording.Status == FileStatus::INCOMPLETE);
 	CHECK_FALSE(recording.Summary);

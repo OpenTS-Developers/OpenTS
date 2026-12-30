@@ -208,7 +208,7 @@
       "sha256": "b47d3fd261a8e8770789c5c5ea78c54ea7a640e0d67eab5d6baf75150c3631fc",
       "verify_exit": 1,
       "description": "Player.name in LNCH holds the raw bytes of computation utf8_replacement.",
-      "reason": "a string field that is not valid UTF-8; proto3 parsers refuse it",
+      "reason": "a string field that is not valid UTF-8; proto3 parsers reject it",
       "error_code": "invalid_utf8"
     },
     {
@@ -417,7 +417,7 @@
       "sha256": "7cbc580679f116e0c8981ffeb730583760767a32d0311668af08272206d02702",
       "verify_exit": 1,
       "description": "INFO with a raw size of 1048577 bytes, codec 1.",
-      "reason": "INFO raw size above 1 MiB; a reader refuses it before inflating",
+      "reason": "INFO raw size above 1 MiB; a reader rejects it before inflating",
       "error_code": "limit_section"
     },
     {
@@ -756,7 +756,7 @@
       "sha256": "fcd1623d2976dd85d816fb52e4f2c5055cb98272c98251c79e4b86e4ec0984c2",
       "verify_exit": 1,
       "description": "The record on frame 1 lists defeated houses 2 then 1. The seals are computed over the canonical bytes, which list the houses in ascending order, and they match.",
-      "reason": "Frame.defeated is not in ascending order; the sealed list then has two readings, record order and ascending order, so the record is refused",
+      "reason": "Frame.defeated is not in ascending order; the sealed list then has two readings, record order and ascending order, so the record is rejected",
       "error_code": "defeated_order",
       "canonical": [
         {
@@ -839,7 +839,7 @@
       "size": 581,
       "sha256": "e5c38f9e5bdf92b5f9340f37184e7c831f86bc5de05e7fcea8aa67e1fed0ac5a",
       "verify_exit": 1,
-      "description": "last_frame is 3 and a record on frame 5 holds only a sample: no hash, no shared event, no defeat. The seals through 3 match, so only the last_frame rule refuses the file.",
+      "description": "last_frame is 3 and a record on frame 5 holds only a sample: no hash, no shared event, no defeat. The seals through 3 match, so only the last_frame rule rejects the file.",
       "reason": "a frame record after last_frame",
       "error_code": "record_after_last_frame"
     },

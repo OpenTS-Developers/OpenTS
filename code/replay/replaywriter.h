@@ -24,7 +24,7 @@ namespace Replay
 	enum class WriteResult : std::uint8_t {
 		OK,
 		FAILED,		// Nothing more is written after this.
-		REFUSED,	// The data breaks a rule of the format and wasn't written.
+		REJECTED,	// The data breaks a rule of the format and wasn't written.
 		STATE,		// The call isn't possible now, such as Put_Frame after Close.
 	};
 

@@ -165,10 +165,10 @@ WriteResult FileWriter::Begin_Body(Message::RecordingInfo const & info, Launch::
 	sealed_info.SealVersion = SEAL_VERSION;
 
 	if (Check_Limits(sealed_info, Limits) != RuleError::NONE || Check_Order(sealed_info) != RuleError::NONE || Check_Income_Kinds(sealed_info) != RuleError::NONE || Check_Limits(launch, Limits) != RuleError::NONE || Check_Order(launch) != RuleError::NONE) {
-		return(WriteResult::REFUSED);
+		return(WriteResult::REJECTED);
 	}
 	if (init.size() > Limits.LargeSection || (map && map->size() > Limits.LargeSection)) {
-		return(WriteResult::REFUSED);
+		return(WriteResult::REJECTED);
 	}
 
 	Bytes info_body;
@@ -176,7 +176,7 @@ WriteResult FileWriter::Begin_Body(Message::RecordingInfo const & info, Launch::
 	Encode(sealed_info, info_body);
 	Encode(launch, launch_body);
 	if (info_body.size() > Limits.SmallSection || launch_body.size() > Limits.SmallSection) {
-		return(WriteResult::REFUSED);
+		return(WriteResult::REJECTED);
 	}
 
 	InfoBody = std::move(info_body);
@@ -221,7 +221,7 @@ WriteResult FileWriter::Put_Frame_Body(std::uint32_t frame, Message::Frame & rec
 	record.Skipped = 0;
 	record.Seals.clear();
 	if (Check_Limits(record, Limits) != RuleError::NONE || Check_Order(record) != RuleError::NONE || Kinds.Check(record) != RuleError::NONE) {
-		return(WriteResult::REFUSED);
+		return(WriteResult::REJECTED);
 	}
 
 	SealChain chain = *Chain;
@@ -239,7 +239,7 @@ WriteResult FileWriter::Put_Frame_Body(std::uint32_t frame, Message::Frame & rec
 	WireWriter(body).Uint(Field::Frame::SKIPPED, skipped);
 	body.insert(body.end(), rest.begin(), rest.end());
 	if (body.size() > Limits.FrameRecord) {
-		return(WriteResult::REFUSED);
+		return(WriteResult::REJECTED);
 	}
 
 	if (State == StateType::HOLDING && !Start_File()) {
@@ -286,13 +286,13 @@ WriteResult FileWriter::Put_Checkpoint(Message::Checkpoint const & checkpoint)
 WriteResult FileWriter::Put_Checkpoint_Body(Message::Checkpoint const & checkpoint)
 {
 	if (!Checkpoints.empty() && checkpoint.Frame <= Checkpoints.back().Frame) {
-		return(WriteResult::REFUSED);
+		return(WriteResult::REJECTED);
 	}
 
 	Bytes raw;
 	Encode(checkpoint, raw);
 	if (raw.size() > Limits.Checkpoint) {
-		return(WriteResult::REFUSED);
+		return(WriteResult::REJECTED);
 	}
 
 	HeldCheckpoint held;
@@ -347,17 +347,17 @@ WriteResult FileWriter::Close(Message::RecordingSummary summary, Message::Statis
 WriteResult FileWriter::Close_Body(Message::RecordingSummary & summary, Message::Statistics const * statistics)
 {
 	if (LastRecord && (!summary.LastFrame || *summary.LastFrame < *LastRecord)) {
-		return(WriteResult::REFUSED);
+		return(WriteResult::REJECTED);
 	}
 
 	Bytes statistics_body;
 	if (statistics != nullptr) {
 		if (Check_Limits(*statistics, Limits) != RuleError::NONE || Check_Order(*statistics) != RuleError::NONE) {
-			return(WriteResult::REFUSED);
+			return(WriteResult::REJECTED);
 		}
 		Encode(*statistics, statistics_body);
 		if (statistics_body.size() > Limits.LargeSection) {
-			return(WriteResult::REFUSED);
+			return(WriteResult::REJECTED);
 		}
 	}
 
@@ -369,7 +369,7 @@ WriteResult FileWriter::Close_Body(Message::RecordingSummary & summary, Message:
 	Bytes summary_body;
 	Encode(summary, summary_body);
 	if (summary_body.size() > Limits.SmallSection) {
-		return(WriteResult::REFUSED);
+		return(WriteResult::REJECTED);
 	}
 
 	if (State == StateType::HOLDING && !Start_File()) {

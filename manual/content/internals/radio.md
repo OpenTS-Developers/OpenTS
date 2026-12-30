@@ -34,7 +34,7 @@ Each unit and building can be in contact with one other. `In_Radio_Contact()` te
 
 It doesn't check whether the receiver has room, or is the right kind of building. Send `RADIO_CAN_LOAD` first to find out.
 
-`Transmit_Message` always ends the sender's previous contact before it sends `RADIO_HELLO`, even one with the same receiver. If the new one is refused, the sender has no contact anymore.
+`Transmit_Message` always ends the sender's previous contact before it sends `RADIO_HELLO`, even one with the same receiver. If the new one is rejected, the sender has no contact anymore.
 
 ### Ending a contact
 

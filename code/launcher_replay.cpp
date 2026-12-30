@@ -155,7 +155,7 @@ bool LauncherClass::Open_Replay(std::string const & file, std::string const & ma
 	std::string fault;
 	if (!Apply(setup.Game, setup.Machine, fault)) {
 		ReplayPlayback.Close();
-		code = Launch::ResultCode::REFUSED;
+		code = Launch::ResultCode::REJECTED;
 		message = "The replay " + file + " can't be played: " + fault;
 		return(false);
 	}
@@ -210,7 +210,7 @@ bool LauncherClass::Load_Replay(void)
 	Launch::ResultCode code = Launch::ResultCode::UNKNOWN;
 	std::string fault;
 	if (!Open_Replay(replay.File, replay.MapPath, code, fault)) {
-		return(Refuse_In_Game(code, fault));
+		return(End_Launch_In_Game(code, fault));
 	}
 	return(true);
 }
@@ -244,7 +244,7 @@ void LauncherClass::Verify_Replay(Launch::Message::Verify const & request)
 
 	std::string const out_path = request.OutPath.empty() ? std::string() : Launcher_File_Name(request.OutPath.c_str());
 	if (Is_Same_File(request.File, out_path)) {
-		Set_Result(ResultCode::REFUSED, "out_path is the same file as the replay.");
+		Set_Result(ResultCode::REJECTED, "out_path is the same file as the replay.");
 		return;
 	}
 
@@ -254,7 +254,7 @@ void LauncherClass::Verify_Replay(Launch::Message::Verify const & request)
 	}
 	// The game doesn't use map_path if the replay contains the map.
 	if (Is_Map_File(request.MapPath, out_path) || Is_Map_File(Scen->SourceFile.Name(), out_path)) {
-		Set_Result(ResultCode::REFUSED, "out_path is the same file as the map.");
+		Set_Result(ResultCode::REJECTED, "out_path is the same file as the map.");
 		return;
 	}
 	Replay::DifferenceType const & differences = ReplayPlayback.Differences();

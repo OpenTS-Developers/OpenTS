@@ -24,7 +24,7 @@
 /// <param name="file">Not open yet.</param>
 /// <param name="defeated">The houses that are already defeated, which aren't recorded. Indexed by
 /// house.</param>
-/// <returns>REFUSED if the data breaks a rule of the format, FAILED if the file can't be created.</returns>
+/// <returns>REJECTED if the data breaks a rule of the format, FAILED if the file can't be created.</returns>
 Replay::WriteResult ReplayRecorderClass::Start(std::shared_ptr<FileClass> file, Replay::Message::RecordingInfo const & info, Launch::Message::Game const & launch, Replay::ByteSpan init, std::optional<Replay::ByteSpan> map, std::vector<bool> defeated)
 {
 	Finish(false, 0, std::nullopt);

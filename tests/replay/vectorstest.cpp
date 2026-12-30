@@ -592,7 +592,7 @@ TEST_CASE("every Python vector file gets the manifest's verdict")
 namespace {
 
 // The records of a file's frame stream as they are stored, with their frame numbers. Only
-// the record encoding is checked, so a record the reader refuses for its contents is listed.
+// the record encoding is checked, so a record the reader rejects for its contents is listed.
 std::vector<std::pair<std::uint32_t, Bytes>> Stored_Records(ByteVector const & file)
 {
 	std::vector<std::pair<std::uint32_t, Bytes>> records;

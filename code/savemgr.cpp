@@ -345,7 +345,7 @@ void SaveManagerClass::Write_Spawn_Copy(void)
 {
 	CCFileClass source("SPAWN.INI");
 	if (!source.Is_Available() || !source.Open(FileClass::READ)) {
-		DebugString("SPAWN.INI could not be read for spawnSG.ini\n");
+		DebugString("Couldn't read SPAWN.INI for spawnSG.ini\n");
 		return;
 	}
 	int size = source.Size();
@@ -353,7 +353,7 @@ void SaveManagerClass::Write_Spawn_Copy(void)
 	bool read = size > 0 && source.Read(bytes.data(), size) == size;
 	source.Close();
 	if (!read) {
-		DebugString("SPAWN.INI could not be read for spawnSG.ini\n");
+		DebugString("Couldn't read SPAWN.INI for spawnSG.ini\n");
 		return;
 	}
 
@@ -362,7 +362,7 @@ void SaveManagerClass::Write_Spawn_Copy(void)
 	RawFileClass copy(copy_path.c_str());
 	bool written = copy.Open(FileClass::WRITE) && copy.Write(bytes.data(), size) == size;
 	copy.Close();
-	DebugString(written ? "Wrote spawnSG.ini beside the multiplayer saves\n" : "spawnSG.ini could not be written\n");
+	DebugString(written ? "Wrote spawnSG.ini next to the multiplayer saves\n" : "Couldn't write spawnSG.ini\n");
 	if (written) {
 		SpawnCopyPending = false;
 	}

@@ -328,7 +328,7 @@ EnumEntry const LAUNCH_ENUMS[] = {
 	{ "GameKind", "GAME_KIND_MULTIPLAYER", int(Launch::GameKind::MULTIPLAYER) },
 	{ "ResultCode", "RESULT_CODE_UNKNOWN", int(Launch::ResultCode::UNKNOWN) },
 	{ "ResultCode", "RESULT_CODE_OK", int(Launch::ResultCode::OK) },
-	{ "ResultCode", "RESULT_CODE_REFUSED", int(Launch::ResultCode::REFUSED) },
+	{ "ResultCode", "RESULT_CODE_REJECTED", int(Launch::ResultCode::REJECTED) },
 	{ "ResultCode", "RESULT_CODE_FAILED", int(Launch::ResultCode::FAILED) },
 	{ "ResultCode", "RESULT_CODE_CRASHED", int(Launch::ResultCode::CRASHED) },
 	{ "ResultCode", "RESULT_CODE_UNREADABLE", int(Launch::ResultCode::UNREADABLE) },

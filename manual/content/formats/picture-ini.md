@@ -143,20 +143,20 @@ start "" /wait Game.exe -PICTURE=mymap-picture.ini
 if not exist mymap.png echo There is no picture.
 ```
 
-The reason for an error is in the [debug log](/using/debug-logging/), after `[Launch] Refusing the launch request:` or `[Launch] The launch failed:`. It is also shown in the Command Prompt from which the game was started, but can't be redirected to a file. After a [launch request](/formats/launch-request/#result-file), it is in the result file too.
+The reason for an error is in the [debug log](/using/debug-logging/), after `[Launch] The launch request was rejected:` or `[Launch] The launch failed:`. It is also shown in the Command Prompt from which the game was started, but can't be redirected to a file. After a [launch request](/formats/launch-request/#result-file), it is in the result file too.
 
 | Error | What to do |
 | --- | --- |
 | `The map picture settings file <file> was not found.` | Check the path in `-PICTURE=`. A relative one starts at the game's folder |
-| `[Picture] needs both Map= and Output=.` | Set both |
-| `[Picture] <setting>=<value> is not one of the values it accepts.` | Use a value from the [table](/formats/picture-ini/#settings) |
+| `[Picture] needs both Map and Output.` | Set both |
+| `[Picture] <setting>=<value> is not a valid value.` | Use a value from the [table](/formats/picture-ini/#settings) |
 | `[Picture] Frames=<number> is negative.` | Use `0` or more |
 | `The map <file> was not found.` | Check the path, and add the extension |
-| `The map <file> could not be loaded.` | The file isn't a map that the game can play. The preceding line in the debug log may explain why |
+| `The map <file> couldn't be loaded.` | The file isn't a map that the game can play. The preceding line in the debug log may explain why |
 | `The picture can't show the shroud of an observer.` | Add `Seats=Listed` and a player in `[Settings]` who isn't an observer |
-| `The listed seats cannot be played: ...` | Correct the setting that the message names. [Errors](/formats/spawn-ini/#wrong-settings) of `spawn.ini` explains most of these messages |
-| `The map's LocalSize <numbers> leaves nothing to draw.` | The area is too small. Correct [`LocalSize`](/keys/localsize/) in the map, or use `Area=Full` |
-| `No <width>x<height> drawing surface could be allocated.` | There isn't enough memory. For very large maps, use the 64-bit version |
+| `The listed players can't be used: ...` | Correct the setting that the message names. [Errors](/formats/spawn-ini/#wrong-settings) of `spawn.ini` explains most of these messages |
+| `The LocalSize of the map is <numbers>, which is too small for a picture.` | The area is too small. Correct [`LocalSize`](/keys/localsize/) in the map, or use `Area=Full` |
+| `Couldn't create a drawing surface of <width>x<height> pixels.` | There isn't enough memory. For very large maps, use the 64-bit version |
 | `Couldn't write <file>.` | Create the folder, or check whether it is write-protected |
 | `-PICTURE= can't be used together with <option>.` | Remove one of the two from the command line. Every option that starts something else than the menu can only be used alone |
 | `A map picture needs a map and an output file.` | Use both `-PICTUREMAP=` and `-PICTUREOUT=` |

@@ -75,7 +75,7 @@ void Log_Handicaps(Launch::INIConfig const & config)
 
 		int played = Launch::INIConfig::Playable_Handicap(seat.Handicap);
 		if (played != seat.Handicap) {
-			DebugString("[Launch] Seat %d asked for difficulty %d and is played at %d.\n", index + 1, seat.Handicap, played);
+			DebugString("[Launch] Seat %d has difficulty %d. The game uses %d instead.\n", index + 1, seat.Handicap, played);
 		}
 	}
 }
@@ -96,7 +96,7 @@ bool Read_Choice(INIClass const & ini, char const * section, char const * key, c
 		}
 	}
 
-	return(Launch::Fault(fault, "[%s] %s=%s is not one of the values it accepts.", section, key, value));
+	return(Launch::Fault(fault, "[%s] %s=%s is not a valid value.", section, key, value));
 }
 
 
@@ -484,7 +484,7 @@ bool Launch::INIConfig::Is_Launchable(std::string & fault) const
 
 	int const free_seats = SLOT_COUNT - HumanCount;
 	if (AIPlayers < 0 || AIPlayers > free_seats) {
-		return(Fault(fault, "%s [Settings] AIPlayers: %d is outside 0 to %d, the free seats.", File.c_str(), AIPlayers, free_seats));
+		return(Fault(fault, "%s [Settings] AIPlayers is %d, but it must be from 0 to %d.", File.c_str(), AIPlayers, free_seats));
 	}
 
 	for (int index = 0; index < SLOT_COUNT; index++) {
@@ -494,12 +494,12 @@ bool Launch::INIConfig::Is_Launchable(std::string & fault) const
 		}
 
 		if (slot.Handicap < -1 || slot.Handicap > 6) {
-			return(Fault(fault, "%s [HouseHandicaps] Multi%d: %d is outside -1 to 6.", File.c_str(), slot.FilePosition + 1, slot.Handicap));
+			return(Fault(fault, "%s [HouseHandicaps] Multi%d is %d, but it must be from -1 to 6.", File.c_str(), slot.FilePosition + 1, slot.Handicap));
 		}
 
 		for (int ally : slot.Alliances) {
 			if (ally < -1) {
-				return(Fault(fault, "%s [Multi%d_Alliances]: %d is not a seat; use 0 to %d, or -1 for none.", File.c_str(), index + 1, ally, SLOT_COUNT - 1));
+				return(Fault(fault, "%s [Multi%d_Alliances]: %d isn't a player. Use 0 to %d, or -1 for none.", File.c_str(), index + 1, ally, SLOT_COUNT - 1));
 			}
 		}
 	}
@@ -724,7 +724,7 @@ bool Launch::Read_Picture_INI(INIClass const & ini, std::string const & path, Me
 	ini.Get_String(section, "Output", "", value, sizeof(value));
 	std::filesystem::path output(value);
 	if (map.empty() || output.empty()) {
-		return(Fault(fault, "[%s] needs both Map= and Output=.", section));
+		return(Fault(fault, "[%s] needs both Map and Output.", section));
 	}
 
 	std::filesystem::path const file(path);

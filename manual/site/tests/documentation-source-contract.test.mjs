@@ -528,7 +528,7 @@ test('A resume is checked before it is loaded, and the save answers for the rest
 	assertOrdered(functionBody(source('code/launch/gamelaunch.cpp'), 'bool Launch::Machine::From_Load(Launch::Message::Load const & request, bool network, std::string & fault, Launch::FaultSite * site)'), [
 		'request.Save.empty()',
 		'request.GameSpeed &&',
-	], 'a resume without a save is refused before the save is looked for');
+	], 'a resume without a save is rejected before the save is looked for');
 
 	assertOrdered(functionBody(source('code/launcher.cpp'), 'bool LauncherClass::Start(bool & gameloaded)'), [
 		'FileConfig->Is_Launchable(fault)',
@@ -540,7 +540,7 @@ test('A resume is checked before it is loaded, and the save answers for the rest
 		'Check_Saved_Game(load, machine, fault, site)',
 		'Reject_Setting(site, fault)',
 		'Apply_Load(load, machine, fault)',
-	], 'a resume is checked, and refused in the terms of the file that asked, before the load');
+	], 'a resume is checked, and rejected in the terms of the file that asked, before the load');
 
 	assertOrdered(functionBody(apply, 'bool LauncherClass::Check_Saved_Game(Launch::Message::Load const & request, Launch::Machine & machine, std::string & fault, Launch::FaultSite & site)'), [
 		'machine.From_Load(request, false, fault, &site)',

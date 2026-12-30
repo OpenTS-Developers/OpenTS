@@ -345,7 +345,7 @@ TEST_CASE("unknown fields and known fields of another wire type are kept byte fo
 }
 
 
-TEST_CASE("malformed messages are refused")
+TEST_CASE("malformed messages are rejected")
 {
 	Message::Frame frame;
 	CHECK_MESSAGE(!Decode(From_Hex("0b"), frame), "a group start");
@@ -516,7 +516,7 @@ TEST_CASE("random frames survive an encode and decode unchanged")
 }
 
 
-TEST_CASE("the limits of section 10 hold at their values and refuse one more")
+TEST_CASE("the limits of section 10 hold at their values and reject one more")
 {
 	LimitsType limits;
 	limits.String = 4;
@@ -595,7 +595,7 @@ ByteVector Repeat(char const * hex, std::size_t times)
 }
 
 
-TEST_CASE("a limited decode refuses each occurrence past a limit, a replaced one included")
+TEST_CASE("a limited decode rejects each occurrence past a limit, a replaced one included")
 {
 	LimitsType const limits;
 	RuleBreak broken;

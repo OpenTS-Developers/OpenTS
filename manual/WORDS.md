@@ -44,6 +44,7 @@ The words and phrases that modders use, for writers of the manual. They come fro
 | automatically | Not "on its own". |
 | removes | "`none` removes the weapon". Not "takes away". |
 | a random sound, at random | Not "chooses one and keeps it": things don't choose. |
+| rejects, rejected | "The game rejects the request." For requests, commands, packets and values. Not "refuses". |
 | case-sensitive | Not "upper and lower case matter". |
 | friendly units, enemy units | Not "friends". |
 | stops attacking, abandons the target | Not "gives up the target". |

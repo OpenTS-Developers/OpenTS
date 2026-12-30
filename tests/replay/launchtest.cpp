@@ -106,7 +106,7 @@ void Check_Round_Trip(Message::Request const & request)
 }
 
 
-TEST_CASE("a launch request of version 0 or 2 is refused and still names its result path and id")
+TEST_CASE("a launch request of version 0 or 2 is rejected and still names its result path and id")
 {
 	for (std::uint32_t version : { 0u, 2u }) {
 		CAPTURE(version);
@@ -120,7 +120,7 @@ TEST_CASE("a launch request of version 0 or 2 is refused and still names its res
 }
 
 
-TEST_CASE("a launch request with no verb, or only a verb the engine does not know, is refused")
+TEST_CASE("a launch request with no verb, or only a verb the engine does not know, is rejected")
 {
 	Message::Request request;
 	CHECK(Decode_Request(Encoded(Request_With(1, std::monostate())), request) == RequestFault::NO_VERB);
@@ -133,7 +133,7 @@ TEST_CASE("a launch request with no verb, or only a verb the engine does not kno
 }
 
 
-TEST_CASE("a launch request with a string that is not valid UTF-8 is refused")
+TEST_CASE("a launch request with a string that is not valid UTF-8 is rejected")
 {
 	Message::Request request;
 
@@ -153,7 +153,7 @@ TEST_CASE("a launch request with a string that is not valid UTF-8 is refused")
 }
 
 
-TEST_CASE("a launch request that is not a valid encoding, or is too large, is refused")
+TEST_CASE("a launch request that is not a valid encoding, or is too large, is rejected")
 {
 	Message::Request request;
 

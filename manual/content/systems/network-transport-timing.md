@@ -107,7 +107,7 @@ On a private connection, packets with and without acknowledgment are numbered se
 | Global, with acknowledgment | Until acknowledged or timed out | As it arrives | Detected by address and number among the last 320 packets of this kind, acknowledged again and thrown away |
 | Global, without | Never, so it can get lost | As it arrives | Not detected |
 
-A packet is acknowledged when it is put into the receive queue, before its content is checked. So a packet that is [refused](/systems/network-packet-validation/#command-packets) because of its commands isn't sent again.
+A packet is acknowledged when it is put into the receive queue, before its content is checked. So a packet that is [rejected](/systems/network-packet-validation/#command-packets) because of its commands isn't sent again.
 
 Command packets have to be acknowledged if they contain commands. A `FRAMESYNC` never has to. A frame report without commands only has to for [measuring](/systems/network-transport-timing/#packets-for-measuring).
 

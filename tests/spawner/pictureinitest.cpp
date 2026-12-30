@@ -84,11 +84,11 @@ TEST_CASE("settings are read by name, whatever their case")
 
 TEST_CASE("a settings file without a map or a PNG file, or with a value it does not take, is rejected")
 {
-	CHECK(Read("[Picture]\nMap=TERRACE.MAP\n").Fault == "[Picture] needs both Map= and Output=.");
-	CHECK(Read("[Picture]\nOutput=a.png\n").Fault == "[Picture] needs both Map= and Output=.");
-	CHECK(Read("[Picture]\nMap=A.MAP\nOutput=a.png\nShroud=Some\n").Fault == "[Picture] Shroud=Some is not one of the values it accepts.");
-	CHECK(Read("[Picture]\nMap=A.MAP\nOutput=a.png\nSeats=All\n").Fault == "[Picture] Seats=All is not one of the values it accepts.");
-	CHECK(Read("[Picture]\nMap=A.MAP\nOutput=a.png\nArea=Half\n").Fault == "[Picture] Area=Half is not one of the values it accepts.");
+	CHECK(Read("[Picture]\nMap=TERRACE.MAP\n").Fault == "[Picture] needs both Map and Output.");
+	CHECK(Read("[Picture]\nOutput=a.png\n").Fault == "[Picture] needs both Map and Output.");
+	CHECK(Read("[Picture]\nMap=A.MAP\nOutput=a.png\nShroud=Some\n").Fault == "[Picture] Shroud=Some is not a valid value.");
+	CHECK(Read("[Picture]\nMap=A.MAP\nOutput=a.png\nSeats=All\n").Fault == "[Picture] Seats=All is not a valid value.");
+	CHECK(Read("[Picture]\nMap=A.MAP\nOutput=a.png\nArea=Half\n").Fault == "[Picture] Area=Half is not a valid value.");
 	CHECK(Read("[Picture]\nMap=A.MAP\nOutput=a.png\nFrames=-1\n").Fault == "[Picture] Frames=-1 is negative.");
 }
 
@@ -168,7 +168,7 @@ std::string Players_Fault(char const * text)
 TEST_CASE("invalid listed players are rejected with the section and key at fault")
 {
 	CHECK(Players_Fault("[Picture]\nMap=A.MAP\nOutput=a.png\nSeats=Listed\n"
-		"[Settings]\nName=Alpha\nAIPlayers=9\n") == "listed.ini [Settings] AIPlayers: 9 is outside 0 to 7, the free seats.");
+		"[Settings]\nName=Alpha\nAIPlayers=9\n") == "listed.ini [Settings] AIPlayers is 9, but it must be from 0 to 7.");
 
 	CHECK(Players_Fault("[Picture]\nMap=A.MAP\nOutput=a.png\nSeats=Listed\n"
 		"[Settings]\nLoadSaveGame=Yes\nSaveGameName=SAVEGAME.001\n") == "listed.ini loads a saved game.");

@@ -339,7 +339,7 @@ The game doesn't compare the files. Before the first frame, it only compares the
 To find a difference, compare this line in the [logs](/using/debug-logging/) of all players:
 
 ```text
-[Launch] Launching spawnmap.ini with session identity 1a2b3c4d.
+[Launch] Starting spawnmap.ini with session identity 1a2b3c4d.
 ```
 
 The number at the end is the same if the files agree on the players, alliances, `Seed`, game options, `QuickMatch` and the names of the AI players. It doesn't include `Scenario`, `AutoSaveGame`, `[Tunnel]` and the settings that can be different, except `QuickMatch`. Saved games don't have this number.
@@ -595,7 +595,7 @@ This does the same as a [`replay` request](/formats/launch-request/#replay) with
 
 ## Errors
 
-If the game refuses a setting in `spawn.ini`, it shows a message with the first error and ends when the player confirms it. It never goes to the menu. The text is always in English, and the [log](/using/debug-logging/) contains it after `[Launch] Refusing the launch request: `.
+If the game rejects a setting in `spawn.ini`, it shows a message with the first error and ends when the player confirms it. It never goes to the menu. The text is always in English, and the [log](/using/debug-logging/) contains it after `[Launch] The launch request was rejected: `.
 
 The [exit code](/formats/launch-request/#exit-codes) is then `1`. It is also `1` if the map or the save couldn't be loaded, or if the match ended before the first frame because the players had loaded different games. After a match, it is `0`. A client that needs to know the reason can read the log, or use a [launch request](/formats/launch-request/) with a result file.
 
@@ -609,35 +609,35 @@ These messages appear for a skirmish or a multiplayer match. The ones about name
 
 | Message | Section and key |
 | --- | --- |
-| `SPAWN.INI is missing. The game was started with -SPAWN, which needs it.` | None |
-| `The launch lists no human player.` | None. `[Settings]` and `[Other1]` to `[Other7]` are all missing |
-| `N is outside 0 to N, the free seats.` | `[Settings] AIPlayers` |
-| `N is outside -1 to 6.` | `[HouseHandicaps]` |
-| `N is not a seat; use 0 to 7, or -1 for none.` | The section for alliances. The number is below `-1` |
-| `Player N lists ally N, past the last player.` | The section for alliances. There is no player with this number |
-| `Player N asks for country N; the rules have N, numbered from 0.` | `Side` or `[HouseCountries]` |
-| `Player N asks for color N; the rules have N, numbered from 0.` | `Color` or `[HouseColors]` |
-| `Players N and N are human and ask for the same color, N.` | `Color` |
-| `Player N is human and has no name.` | `Name` |
+| `The game was started with -SPAWN, but there is no SPAWN.INI.` | None |
+| `There is no human player.` | None. `[Settings]` and `[Other1]` to `[Other7]` are all missing |
+| `AIPlayers is N, but it must be from 0 to N.` | `[Settings]`. The maximum depends on the number of human players |
+| `MultiN is N, but it must be from -1 to 6.` | `[HouseHandicaps]` |
+| `N isn't a player. Use 0 to 7, or -1 for none.` | The section for alliances. The number is below `-1` |
+| `Player N is allied with player N, but there is no such player.` | The section for alliances. There is no player with this number |
+| `The country of player N is N, but it must be from -1 to N.` | `Side` or `[HouseCountries]` |
+| `The color of player N is N, but it must be from -1 to N.` | `Color` or `[HouseColors]` |
+| `Players N and N are both human and have the same color, N.` | `Color` |
+| `Player N has no name.` | `Name` |
 | `Players N and N have the same name.` | `Name` |
-| `The option GameSpeed is N, outside 0 to 6.` | `[Settings] GameSpeed`, also in missions |
-| `The option AIDifficulty is N, outside 0 to 2.` | `[Settings] AIDifficulty` |
-| `The tunnel address X is not a usable IPv4 address.` | `[Tunnel] Ip` |
-| `The tunnel port N is outside 1 to 65535.` | `[Tunnel] Port`. A negative number appears as a large positive one |
-| `With a tunnel, the network port N must be nonzero and within -65535 to 65535.` | `[Settings] Port` |
-| `With a tunnel, the port of player N must be nonzero and within -65535 to 65535.` | `Port` in `[Other1]` to `[Other7]` |
-| `The network port N is outside 1 to 65535.` | `[Settings] Port` |
-| `The port N of player N is outside 1 to 65535.` | `Port` in `[Other1]` to `[Other7]` |
-| `The address X of player N is not a usable IPv4 address.` | `Ip` in `[Other1]` to `[Other7]` |
-| `The game could not open its network connection.` | None. Another program may be using the port |
+| `The option GameSpeed is N, but it must be from 0 to 6.` | `[Settings] GameSpeed`, also in missions |
+| `The option AIDifficulty is N, but it must be from 0 to 2.` | `[Settings] AIDifficulty` |
+| `The tunnel address X isn't a valid IPv4 address.` | `[Tunnel] Ip` |
+| `The tunnel port is N, but it must be from 1 to 65535.` | `[Tunnel] Port`. A negative number appears as a large positive one |
+| `The network port is N. With a tunnel, it must be from -65535 to 65535 and not 0.` | `[Settings] Port` |
+| `With a tunnel, the port of player N must be from -65535 to 65535 and not 0.` | `Port` in `[Other1]` to `[Other7]` |
+| `The network port is N, but it must be from 1 to 65535.` | `[Settings] Port` |
+| `The port of player N is N, but it must be from 1 to 65535.` | `Port` in `[Other1]` to `[Other7]` |
+| `The address of player N is X, which isn't a valid IPv4 address.` | `Ip` in `[Other1]` to `[Other7]` |
+| `The game couldn't open the network connection.` | None. Another program may be using the port |
 
 In a mission, these three settings can be wrong too:
 
 | Message | Section and key |
 | --- | --- |
-| `The option Campaign is N, outside -1 to N.` | `[Settings] CampaignID` |
-| `The option CampaignPlayerDifficulty is N, outside 0 to 2.` | `[Settings] DifficultyModeHuman` |
-| `The option CampaignComputerDifficulty is N, outside 0 to 2.` | `[Settings] DifficultyModeComputer` |
+| `The option Campaign is N, but it must be from -1 to N.` | `[Settings] CampaignID` |
+| `The option CampaignPlayerDifficulty is N, but it must be from 0 to 2.` | `[Settings] DifficultyModeHuman` |
+| `The option CampaignComputerDifficulty is N, but it must be from 0 to 2.` | `[Settings] DifficultyModeComputer` |
 
 ### Saved games
 
@@ -645,18 +645,18 @@ For a saved mission or skirmish, only `SaveGameName` and `GameSpeed` are checked
 
 | Message | Cause |
 | --- | --- |
-| `No saved game is given.` | `SaveGameName` is empty |
-| `The load request sets game_speed N, outside 0 to 6.` | `GameSpeed` |
-| `The saved game X is missing or cannot be read.` | The file isn't in the `Saved Games` folder, or it is damaged |
-| `The saved game X was made by a different version of the game.` | Another version of OpenTS wrote it |
-| `The saved game X is from a LAN game set up in the menu, which a launcher cannot resume.` | The match wasn't started by a client |
-| `Resuming a saved game against other machines needs network and players.` | `[Settings]` and `[Other1]` to `[Other7]` contain no player |
-| `Player N needs a name of 1 to 63 bytes.` | `Name` is missing |
+| `No saved game was given.` | `SaveGameName` is empty |
+| `The game speed is N, but it must be from 0 to 6.` | `GameSpeed` |
+| `The saved game X is missing or can't be read.` | The file isn't in the `Saved Games` folder, or it is damaged |
+| `The saved game X is from a different version of the game.` | Another version of OpenTS wrote it |
+| `The saved game X is from a LAN game that was started in the menu. A launcher can't load it.` | The match wasn't started by a client |
+| `A saved multiplayer game needs players and network settings.` | `[Settings]` and `[Other1]` to `[Other7]` contain no player |
+| `The name of player N must have 1 to 63 bytes.` | `Name` is missing |
 | `Players N and N have the same name.` | Two players have the same `Name` |
-| `Player N has country N; the rules have N, numbered from 0.` | `Side` |
-| `Player N has color N; the rules have N, numbered from 0.` | `Color` |
-| `The saved game X could not be loaded.` | The game couldn't load the content, for example because it needs Firestorm |
-| `The players do not match the human players of the saved game X.` | A player isn't in the save, an observer was a player or the other way round, or another player wrote the save |
+| `The country of player N is N, but it must be from -1 to N.` | `Side` |
+| `The color of player N is N, but it must be from -1 to N.` | `Color` |
+| `The saved game X couldn't be loaded.` | The game couldn't load the content, for example because it needs Firestorm |
+| `The human players aren't the same as in the saved game X.` | A player isn't in the save, an observer was a player or the other way round, or another player wrote the save |
 
 The messages about ports, addresses and the network connection are the same as for a new match.
 
@@ -679,15 +679,15 @@ Some lines in the log show how the game has understood the file:
 | Line | Meaning |
 | --- | --- |
 | `[Launch] Read SPAWN.INI.` | The file was found and read |
-| `[Launch] Launching X with session identity N.` | A new game starts |
-| `[Launch] Resuming X.` | The saved game was loaded |
+| `[Launch] Starting X with session identity N.` | A new game starts |
+| `[Launch] Loaded the saved game X.` | The saved game was loaded |
 | `[Players] Player 0, human Alice: country 0 GDI (given), color 1 (drawn)` | One line for each player in color order. `drawn` means that the game chose the value |
 | `Seed is 0000002a` | The seed that is used, as a hexadecimal number |
-| `[Launch] Seat 3 asked for difficulty 5 and is played at 2.` | A number from `3` to `6` in `[HouseHandicaps]`. The players are counted from `1` in color order |
+| `[Launch] Seat 3 has difficulty 5. The game uses 2 instead.` | A number from `3` to `6` in `[HouseHandicaps]`. The players are counted from `1` in color order |
 | `Loading screen X (from the launch file)` | `CustomLoadScreen` is used |
 | `The load screen X is missing.` | The file for `CustomLoadScreen` wasn't found |
-| `Wrote spawnSG.ini beside the multiplayer saves` | The copy for resuming the match was written |
-| `SPAWN.INI could not be read for spawnSG.ini` | The file was deleted during the match. The game tries again at the next save |
+| `Wrote spawnSG.ini next to the multiplayer saves` | The copy for resuming the match was written |
+| `Couldn't read SPAWN.INI for spawnSG.ini` | The file was deleted during the match. The game tries again at the next save |
 
 ## Unused settings
 

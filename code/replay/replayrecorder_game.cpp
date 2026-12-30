@@ -217,7 +217,7 @@ bool ReplayRecorderClass::Start(Launch::Game const & game, Launch::Machine const
 	Replay::Bytes const init = Replay::Encoded(Get_Start_State());
 	Replay::WriteResult const result = Start(file, Build_Info(machine, launch, local), launch, init, map, Defeated_Houses());
 	if (result != Replay::WriteResult::OK) {
-		DebugString("[Replay] Not recording: %s %s (error %d).\n", file->File_Name(), result == Replay::WriteResult::REFUSED ? "can't store the settings of this match" : "can't be created", int(result));
+		DebugString("[Replay] Not recording: %s %s (error %d).\n", file->File_Name(), result == Replay::WriteResult::REJECTED ? "can't store the settings of this match" : "can't be created", int(result));
 		return(false);
 	}
 
