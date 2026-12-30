@@ -89,7 +89,6 @@
 #include "weapon.h"
 
 #include "draw.hh"
-#include "waypoint.hh"
 #include "need.hh"
 
 #include <chrono>

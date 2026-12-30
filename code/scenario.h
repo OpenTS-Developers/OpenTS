@@ -50,8 +50,8 @@
 #include "vq.hh"
 
 #include <cstdlib>
+#include <span>
 #include <vector>
-#include <optional>
 
 #define SCEN_LOCAL_COUNT 50
 #define SCEN_GLOBAL_COUNT 50
@@ -76,28 +76,10 @@ namespace StateHash
 **	in the controlling scenario INI file.
 */
 class ScenarioClass {
-	private:
-		struct MapWaypoint {
-				WAYPOINT Number {};
-				Cell Position {};
-
-				template<typename S>
-				void Serialize(S & stream)
-				{
-					stream.Serialize(Number);
-					stream.Serialize(Position);
-				}
-		};
-		std::vector<MapWaypoint> MapWaypoints;
-
-		std::optional<std::size_t> Try_Find_Waypoint(WAYPOINT waypoint) const;
-		std::size_t Find_Waypoint(WAYPOINT waypoint) const;
-
 	public:
 
 		// Constructor.
 		ScenarioClass(void);
-
 		void Set_Scenario_Name(char const * name);
 		void Reset(void);
 
@@ -132,7 +114,6 @@ class ScenarioClass {
 
 		bool Is_Campaign_Base_AI(void) const;
 
-		void Clear_All_Waypoints();
 		Cell Get_Waypoint_Cell(WAYPOINT waypoint) const;
 		Coord Get_Waypoint_Coord(WAYPOINT waypoint) const;
 		CellClass * Get_Waypoint_CellClass(WAYPOINT waypoint) const;
@@ -143,9 +124,11 @@ class ScenarioClass {
 		void Read_Waypoints(CCINIClass const & ini);
 		void Flag_Waypoint_Cells(void);
 		void Write_Waypoints(CCINIClass & ini) const;
+
 		bool Is_Valid_Waypoint(WAYPOINT waypoint) const;
 		void Set_Waypoint(WAYPOINT waypoint, Cell cell);
-		Cell Get_Random_Waypoint_Position() const;
+		void Clear_All_Waypoints(void);
+		Cell Get_Random_Waypoint_Position(void) const;
 
 	public:
 
@@ -183,7 +166,26 @@ class ScenarioClass {
 		*/
 		mutable TTimerClass<SystemTimerClass> ElapsedTimer;
 
+	private:
+		// A waypoint that is on the map.
+		struct MapWaypoint
+		{
+			WAYPOINT Number {};
+			Cell Position {};
+
+			template<typename S>
+			void Serialize(S & stream)
+			{
+				stream.Serialize(Number);
+				stream.Serialize(Position);
+			}
+		};
+
+		// Sorted by Number.
+		std::vector<MapWaypoint> Waypoint;
+
 	public:
+		std::span<MapWaypoint const> Get_Waypoints(void) const { return(Waypoint); }
 
 		/*
 		**	This holds the system wide mission countdown timer. Time based missions

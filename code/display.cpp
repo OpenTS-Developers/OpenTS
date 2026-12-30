@@ -96,7 +96,6 @@
 #include "zbuffer.h"
 
 #include "color.hh"
-#include "waypoint.hh"
 #include "super.hh"
 
 #include <algorithm>
@@ -2967,15 +2966,10 @@ bool DisplayClass::Read_INI(CCINIClass const & ini)
 		Scen->Set_Waypoint(Scen->Home, Cell((PlayRect.Width + PlayRect.Height) / 2, (PlayRect.Width + PlayRect.Height) / 2));
 	}
 
-	Cell homecell = Cell((PlayRect.Width + PlayRect.Height) / 2, (PlayRect.Width + PlayRect.Height) / 2);
-	bool flag = Scen->GlobalFlags[0].Value;
-	WAYPOINT waypoint = flag ? Scen->AltHome : Scen->Home;
-	if (waypoint >= 0) {
-       if (Scen->Is_Valid_Waypoint(waypoint)) {
-			homecell = Scen->Get_Waypoint_Cell(waypoint);
-		}
+	Cell homecell = Scen->Get_Waypoint_Cell(Scen->GlobalFlags[0].Value ? Scen->AltHome : Scen->Home);
+	if (homecell == CELL_NONE) {
+		homecell = Cell((PlayRect.Width + PlayRect.Height) / 2, (PlayRect.Width + PlayRect.Height) / 2);
 	}
-
 	Scen->Views[0] = Scen->Views[1] = Scen->Views[2] = Scen->Views[3] = homecell;
 	Coord homecoord = homecell;
 	TacticalMap->Set_Tactical_Position(homecoord);
@@ -3206,18 +3200,16 @@ int DisplayClass::Stash_Map_State(void * stash, int)
 
 	int count = 0;
 
-	for (int i = 0; i < WAYPT_COUNT; i++) {
-		if (Scen->Is_Valid_Waypoint((WAYPOINT)i)) {
+	for (auto const & waypoint : Scen->Get_Waypoints()) {
 
-			(*(int *)data) = i;
-			data += sizeof(i);
+		(*(int *)data) = waypoint.Number;
+		data += sizeof(int);
 
-			int val = Scen->Get_Waypoint_Cell((WAYPOINT)i).X + Scen->Get_Waypoint_Cell((WAYPOINT)i).Y * 1000;
-			(*(int *)data) = val;
-			data += sizeof(val);
+		int val = Cell_To_INI_Value(waypoint.Position);
+		(*(int *)data) = val;
+		data += sizeof(val);
 
-			count++;
-		}
+		count++;
 	}
 
 	int *nptr = (int *)data;
@@ -3297,8 +3289,7 @@ void DisplayClass::Restore_Map_State(void * stash)
 		int val = (*(int *)data);
 		data += sizeof(val);
 
-		Cell cell(val % 1000, val / 1000);
-		Scen->Set_Waypoint(wp, cell);
+		Scen->Set_Waypoint(wp, Cell_From_INI_Value(val));
 		wcount--;
 	}
 

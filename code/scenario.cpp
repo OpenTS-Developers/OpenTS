@@ -205,13 +205,10 @@ ScenarioClass::ScenarioClass(void)
 	NextScenarioName[0] = '\0';
 	AltNextScenarioName[0] = '\0';
 
-	Clear_All_Waypoints();
-
+	int i;
 	strcpy(Description, "");
 	strcpy(ScenarioName, "");
 	strcpy(BriefingText, "");
-
-	int i;
 	for (i = 0; i < ARRAY_SIZE(GlobalFlags); i++) {
 		GlobalFlags[i].VariableName[0] = '\0';
 		Set_Global_To(i, false);
@@ -848,11 +845,10 @@ void Fill_In_Data(void)
 		Map.SidebarClass::Activate(1);
 
 		if (Session.Type == GAME_NORMAL) {
-			Cell view = Cell((Map.PlayRect.Width + Map.PlayRect.Height) / 2, (Map.PlayRect.Width + Map.PlayRect.Height) / 2);
 			bool flag = Environment.Globals[0];
-			WAYPOINT waypoint = flag ? Scen->AltHome : Scen->Home;
-            if (waypoint >= 0 && Scen->Is_Valid_Waypoint(waypoint)) {
-				view = Scen->Get_Waypoint_Cell(waypoint);
+			Cell view = Scen->Get_Waypoint_Cell(flag ? Scen->AltHome : Scen->Home);
+			if (view == CELL_NONE) {
+				view = Cell((Map.PlayRect.Width + Map.PlayRect.Height) / 2, (Map.PlayRect.Width + Map.PlayRect.Height) / 2);
 			}
 
 			Scen->Views[0] = Scen->Views[1] = Scen->Views[2] = Scen->Views[3] = view;
@@ -3257,6 +3253,7 @@ void ScenarioClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(Difficulty);
 	stream.Serialize(CDifficulty);
 	stream.Serialize(ElapsedTimer);
+	stream.Serialize(Waypoint);
 	stream.Serialize(MissionTimer);
 	stream.Serialize(ShroudTimer);
 	stream.Serialize(FogTimer);
@@ -3341,8 +3338,6 @@ void ScenarioClass::Serialize(SaveStreamClass & stream)
 		ScenarioFileClass none;
 		stream.Serialize(none);
 	}
-
-	stream.Serialize(MapWaypoints);
 }
 
 
@@ -3878,8 +3873,7 @@ void ScenarioClass::Compute_CRC(CRCEngine & crc, std::vector<StateHash::Checkpoi
 	crc(RandomNumber.Index_2());
 	crc(RandomNumber.Peek());
 	checkpoint("unique ID and generator");
-	for (int i = 0; i < MapWaypoints.size(); i++) {
-		auto waypoint = MapWaypoints[i];
+	for (auto const & waypoint : Waypoint) {
 		crc(waypoint.Number);
 		crc(waypoint.Position.X);
 		crc(waypoint.Position.Y);
@@ -3919,18 +3913,22 @@ int ScenarioClass::Get_Unique_ID(void)
 }
 
 
+/// <summary>
+/// Returns CELL_NONE if the waypoint isn't on the map.
+/// </summary>
 Cell ScenarioClass::Get_Waypoint_Cell(WAYPOINT waypoint) const
 {
-	auto waypoint_index = Find_Waypoint(waypoint);
-	return MapWaypoints[waypoint_index].Position;
+	auto it = std::ranges::lower_bound(Waypoint, waypoint, {}, &MapWaypoint::Number);
+	if (it != Waypoint.end() && it->Number == waypoint) {
+		return(it->Position);
+	}
+	return(CELL_NONE);
 }
 
 
 AbstractClass * ScenarioClass::Get_Waypoint_Target(WAYPOINT waypoint) const
 {
-	auto waypoint_index = Find_Waypoint(waypoint);
-
-	return(&Map[MapWaypoints[waypoint_index].Position]);
+	return(&Map[Get_Waypoint_Cell(waypoint)]);
 }
 
 
@@ -3939,8 +3937,7 @@ AbstractClass * ScenarioClass::Get_Waypoint_Target(WAYPOINT waypoint) const
 /// </summary>
 Coord ScenarioClass::Get_Waypoint_Coord(WAYPOINT waypoint) const
 {
-	auto waypoint_index = Find_Waypoint(waypoint);
-	CellClass const * cell = &Map[MapWaypoints[waypoint_index].Position];
+	CellClass const * cell = &Map[Get_Waypoint_Cell(waypoint)];
 	Coord coord = cell->Center_Coord();
 
 	if (cell->IsUnderBridge || cell->WasUnderBridge) {
@@ -3950,27 +3947,27 @@ Coord ScenarioClass::Get_Waypoint_Coord(WAYPOINT waypoint) const
 }
 
 
+void ScenarioClass::Clear_All_Waypoints(void)
+{
+	Waypoint.clear();
+}
+
 
 bool ScenarioClass::Is_Valid_Waypoint(WAYPOINT waypoint) const
 {
-	if (waypoint < 0 || waypoint >= WAYPT_COUNT) {
-		return false;
-	}
-
-	return Try_Find_Waypoint(waypoint).has_value();
+	return(Get_Waypoint_Cell(waypoint) != CELL_NONE);
 }
 
 
 void ScenarioClass::Read_Waypoints(CCINIClass const & ini)
 {
 	char buf[20];
-	static char const * const WAYNAME = "Waypoints";
 
 	Clear_All_Waypoints();
 
 	for (int i = 0; i < WAYPT_COUNT; i++) {
 		snprintf(buf, sizeof(buf), "%d", i);
-        int val = ini.Get_Int(WAYNAME, buf, 0);
+		int val = ini.Get_Int("Waypoints", buf, 0);
 		if (val != 0) {
 			Set_Waypoint(i, Cell_From_INI_Value(val));
 		}
@@ -3980,10 +3977,8 @@ void ScenarioClass::Read_Waypoints(CCINIClass const & ini)
 
 void ScenarioClass::Flag_Waypoint_Cells(void)
 {
-	for (int i = 0; i < WAYPT_COUNT; i++) {
-		if (Is_Valid_Waypoint(i)) {
-			Get_Waypoint_CellClass(i)->IsWaypoint = 1;
-		}
+	for (auto const & waypoint : Waypoint) {
+		Map[waypoint.Position].IsWaypoint = 1;
 	}
 }
 
@@ -3994,10 +3989,7 @@ void ScenarioClass::Write_Waypoints(CCINIClass & ini) const
 	char entry[32];
 
 	ini.Clear(WAYNAME);
-
-	for (size_t i = 0; i < MapWaypoints.size(); i++) {
-		auto waypoint = MapWaypoints[i];
-
+	for (auto const & waypoint : Waypoint) {
 		snprintf(entry, sizeof(entry), "%d", waypoint.Number);
 		ini.Put_Int(WAYNAME, entry, Cell_To_INI_Value(waypoint.Position));
 	}
@@ -4006,59 +3998,23 @@ void ScenarioClass::Write_Waypoints(CCINIClass & ini) const
 
 void ScenarioClass::Set_Waypoint(WAYPOINT waypoint, Cell cell)
 {
-	assert(waypoint >= 0);
-	assert(waypoint < WAYPT_COUNT);
+	// HomeCell in the map can be any number.
+	if (waypoint < 0 || waypoint >= WAYPT_COUNT) {
+		return;
+	}
 
-	auto it = std::ranges::lower_bound(MapWaypoints, waypoint, {}, &MapWaypoint::Number);
-
-	if (it != MapWaypoints.end() && it->Number == waypoint) {
+	auto it = std::ranges::lower_bound(Waypoint, waypoint, {}, &MapWaypoint::Number);
+	if (it != Waypoint.end() && it->Number == waypoint) {
 		it->Position = cell;
 	} else {
-		MapWaypoints.emplace(it, waypoint, cell);
+		Waypoint.emplace(it, waypoint, cell);
 	}
-}
-
-
-/// <summary>
-/// Attempts to finds the position of a waypoint in the sorted collection.
-/// </summary>
-/// <param name="waypoint">The waypoint to look up.</param>
-/// <returns>Returns with the position, or nothing when the waypoint does not exist.</returns>
-std::optional<std::size_t> ScenarioClass::Try_Find_Waypoint(WAYPOINT waypoint) const
-{
-	assert(waypoint >= 0);
-	assert(waypoint < WAYPT_COUNT);
-
-	auto it = std::ranges::lower_bound(MapWaypoints, waypoint, {}, &MapWaypoint::Number);
-
-	if ((it != MapWaypoints.end() && it->Number == waypoint)) {
-		return static_cast<std::size_t>(std::distance(MapWaypoints.begin(), it));
-	}
-
-	return std::nullopt;
-}
-
-
-/// <summary>
-/// Finds the position of a placed waypoint in the sorted collection.
-/// </summary>
-/// <param name="waypoint">The waypoint to look up.</param>
-/// <returns>Returns with the position.</returns>
-/// <remarks>Only call this routine for a waypoint that has been placed on the map.</remarks>
-std::size_t ScenarioClass::Find_Waypoint(WAYPOINT waypoint) const
-{
-	auto slot = Try_Find_Waypoint(waypoint);
-	assert(slot.has_value());
-	return *slot;
 }
 
 
 CellClass * ScenarioClass::Get_Waypoint_CellClass(WAYPOINT waypoint) const
 {
-	auto waypoint_index = Find_Waypoint(waypoint);
-	Cell cell = MapWaypoints[waypoint_index].Position;
-
-	return (&Map[cell]);
+	return(&Map[Get_Waypoint_Cell(waypoint)]);
 }
 
 
@@ -4074,24 +4030,12 @@ char const * ScenarioClass::First_Unused_Waypoint_Name(void) const
 
 
 /// <summary>
-/// Removes every waypoint from the scenario.
-/// This routine is used when the scenario is being torn down to make room for another.
+/// Returns CELL_NONE if the map has no waypoints.
 /// </summary>
-void ScenarioClass::Clear_All_Waypoints()
+Cell ScenarioClass::Get_Random_Waypoint_Position(void) const
 {
-	MapWaypoints.clear();
-}
-
-
-/// <summary>
-/// Returns the Cell position of a random waypoint registered in the map.
-/// </summary>
-Cell ScenarioClass::Get_Random_Waypoint_Position() const
-{
-	if (MapWaypoints.empty()) {
-		return CELL_NONE;
+	if (Waypoint.empty()) {
+		return(CELL_NONE);
 	}
-
-	int size = MapWaypoints.size();
-	return MapWaypoints[Random_Pick(0, size - 1)].Position;
+	return(Waypoint[Random_Pick(0, (int)Waypoint.size() - 1)].Position);
 }
