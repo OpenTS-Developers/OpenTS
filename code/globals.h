@@ -260,6 +260,7 @@ extern char const * const					ActionName[ACTION_COUNT];
 extern Coord const 							StoppingCoordAbs[5];
 
 extern SpecialDialogType	SpecialDialog;
+extern bool OptionsMenuRequested;
 
 extern int LogLevel;
 extern unsigned int LogLevelTime[ MAX_LOG_LEVEL ];

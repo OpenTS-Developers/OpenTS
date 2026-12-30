@@ -90,6 +90,7 @@
 #include "gamedlg.h"
 #include "getcpu.h"
 #include "globals.h"
+#include "goptions.h"
 #include "headless.h"
 #include "houstype.h"
 #include "incdec.h"
@@ -128,7 +129,6 @@
 #include "ownrdraw.h"
 #include "partsys.h"
 #include "png.h"
-#include "queue.h"
 #include "ramfile.h"
 #include "revent.h"
 #include "rndstraw.h"
@@ -147,6 +147,7 @@
 #include "stimer.h"
 #include "tactical.h"
 #include "tag.h"
+#include "target.h"
 #include "team.h"
 #include "techno.h"
 #include "terrain.h"
@@ -3706,7 +3707,7 @@ class OptionsCommandClass : public CommandClass
 		}
 
 		virtual void Execute(void) const override {
-			Queue_Options();
+			Request_Options_Menu();
 		}
 };
 

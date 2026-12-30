@@ -1018,6 +1018,7 @@ void Clear_Scenario(void)
 	Sync_Recorder_Disarm();
 	StateHash::Clear_Start();
 	UI_Diplomacy_Close();
+	OptionsMenuRequested = false;
 
 	int index;
 

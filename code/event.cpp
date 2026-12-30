@@ -66,7 +66,6 @@
 #include "color.hh"
 #include "house.hh"
 #include "ramp.hh"
-#include "special.hh"
 
 #include <array>
 #include <bitset>
@@ -761,7 +760,6 @@ void EventClass::Execute(void)
 		case SCATTER:       Execute_SCATTER(); break;
 		case SPECIAL_PLACE: Execute_SPECIAL_PLACE(); break;
 		case EXIT:          Execute_EXIT(); break;
-		case OPTIONS:       Execute_OPTIONS(); break;
 		case GAMESPEED:     Execute_GAMESPEED(); break;
 		case RESPONSE_TIME: Execute_RESPONSE_TIME(); break;
 		case SAVEGAME:      Execute_SAVEGAME(); break;
@@ -1369,12 +1367,6 @@ void EventClass::Execute_SPECIAL_PLACE(void)
 void EventClass::Execute_EXIT(void)
 {
 	PlayerAborts = true;
-}
-
-
-void EventClass::Execute_OPTIONS(void)
-{
-	SpecialDialog = SDLG_OPTIONS;
 }
 
 

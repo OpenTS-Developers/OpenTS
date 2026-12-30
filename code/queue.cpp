@@ -402,33 +402,6 @@ bool Queue_Mission(TargetClass whom, MissionType mission, TargetClass & target, 
 
 
 /***************************************************************************
- * Queue_Options -- Queue the options event.                               *
- *                                                                         *
- * INPUT:                                                                  *
- *      none.                                                              *
- *                                                                         *
- * OUTPUT:                                                                 *
- *      Was the options screen event queued successfully?                  *
- *                                                                         *
- * WARNINGS:                                                               *
- *      none.                                                              *
- *                                                                         *
- * HISTORY:                                                                *
- *   09/21/1995 JLB : Created.                                             *
- *=========================================================================*/
-bool Queue_Options(void)
-{
-	if (PlayerPtr->IsToWin || PlayerPtr->IsToLose || PlayerPtr->IsToDie) {
-		return(false);
-	}
-
-	OutList.push_back(EventClass(PlayerPtr->HeapID, EventClass::OPTIONS));
-	return(true);
-
-}		/* end of Queue_Options */
-
-
-/***************************************************************************
  * Queue_Exit -- Add the exit game event to the queue.                     *
  *                                                                         *
  * INPUT:                                                                  *

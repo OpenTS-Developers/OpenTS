@@ -74,6 +74,7 @@ class EventClass
 			DEPLOY,         // MCV is to deploy at current location.
 			PLACE,          // Place building at location specified.
 			OPTIONS,        // Bring up options screen.
+							// Unused, but the numbers are sent over the network.
 			GAMESPEED,      // Set game speed
 			PRODUCE,        // Start or Resume production.
 			SUSPEND,        // Suspend production.
@@ -372,7 +373,6 @@ class EventClass
 		void Execute_SCATTER(void);
 		void Execute_SPECIAL_PLACE(void);
 		void Execute_EXIT(void);
-		void Execute_OPTIONS(void);
 		void Execute_GAMESPEED(void);
 		void Execute_RESPONSE_TIME(void);
 		void Execute_SAVEGAME(void);

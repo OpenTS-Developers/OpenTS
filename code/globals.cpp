@@ -458,6 +458,10 @@ TheaterType LastTheater = THEATER_NONE;	//Lets us know when theater type changes
 */
 SpecialDialogType SpecialDialog = SDLG_NONE;
 
+// Main_Loop sets SpecialDialog for this at the end of the frame. It can't be set right away, because
+// the reconnect dialog doesn't open while it is set.
+bool OptionsMenuRequested = false;
+
 bool _special_dialog_flag = true;
 
 //

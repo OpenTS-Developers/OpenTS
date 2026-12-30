@@ -36,6 +36,8 @@
 #include "_map.h"
 #include "_xmouse.h"
 #include "data.h"
+#include "globals.h"
+#include "house.h"
 #include "language/language.h"
 #include "restate.h"
 #include "scenario.h"
@@ -81,6 +83,18 @@ void Game_Options_Dialog(void)
 	}
 
 	Map.Flag_To_Redraw(GS_REDRAW_ALL);
+}
+
+
+/// <summary>
+/// The menu only opens after the frame. Nothing happens if the game is already won or lost.
+/// </summary>
+void Request_Options_Menu(void)
+{
+	if (PlayerPtr->IsToWin || PlayerPtr->IsToLose || PlayerPtr->IsToDie) {
+		return;
+	}
+	OptionsMenuRequested = true;
 }
 
 

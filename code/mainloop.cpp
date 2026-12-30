@@ -399,6 +399,16 @@ bool Main_Loop(void)
 	}
 
 	if (!done) {
+		// Do this after Queue_AI. Otherwise, a save made in the menu could miss the player's last
+		// orders. A pending load drops the request.
+		if (OptionsMenuRequested && !SaveManager.Multiplayer_Load_Is_Pending()) {
+			OptionsMenuRequested = false;
+			// A quick load comes first.
+			if (SpecialDialog == SDLG_NONE) {
+				SpecialDialog = SDLG_OPTIONS;
+			}
+		}
+
 		/*
 		**	The frame logic has been completed. Increment the frame
 		**	counter.
@@ -483,7 +493,7 @@ void Keyboard_Process(KeyNumType & input)
 		**	Brings up the options dialog box.
 		*/
 		if (plain == KN_SPACE || plain == KN_ESC) {
-			Queue_Options();
+			Request_Options_Menu();
 		}
 
 #ifdef _DEBUG

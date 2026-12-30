@@ -42,7 +42,6 @@
 #include "goptions.h"
 #include "language/language.h"
 #include "mixfile.h"
-#include "queue.h"
 #include "rules.h"
 #include "savestream.h"
 #include "scenario.h"
@@ -285,7 +284,7 @@ void TabClass::Set_Active(int select)
 {
 	switch (select) {
 		case 0:
-			Queue_Options();
+			Request_Options_Menu();
 			break;
 
 		case 1:

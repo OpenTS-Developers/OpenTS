@@ -41,7 +41,7 @@ A command is due when its frame is the current one or an earlier one. This can h
 
 There are three exceptions:
 
-- `EXIT`, `OPTIONS` and `PAGEUSER` only run on the computer of the player who gave them. The others close their connection to the player when they get an `EXIT`.
+- `EXIT` only runs on the computer of the player who gave it. The others close their connection to the player when they get an `EXIT`.
 - Commands of a house that is no longer controlled by a human are thrown away.
 - A command, but not a frame report, that arrives after its frame has been processed [ends the match](/systems/network-synchronization/#end-of-a-match) for the computer that receives it.
 
@@ -341,7 +341,7 @@ An "object" is a unit, building or other target with 8 bytes, a type (i32) and a
 | 40 | `SELECTED` | 8 | object |
 | 41 | `UNDEPLOY` | 8 | object |
 
-The game never creates `EMPTY`, `ANIMATION`, `SPECIAL`, `MESSAGE`, `RESPONSE_TIME`, `ADDPLAYER`, `PROCESS_TIME`, `PAGEUSER`, `LATENCYFUDGE` and `CHAT_PROOF` in a network game. What it does when it receives one:
+The game never creates `EMPTY`, `OPTIONS`, `ANIMATION`, `SPECIAL`, `MESSAGE`, `RESPONSE_TIME`, `ADDPLAYER`, `PROCESS_TIME`, `PAGEUSER`, `LATENCYFUDGE` and `CHAT_PROOF` in a network game. What it does when it receives one:
 
 - `EMPTY`, `ANIMATION`, `SPECIAL` and `PROCESS_TIME` are [refused](/systems/network-packet-validation/#checks-for-all-commands).
 - `RESPONSE_TIME` still changes the look-ahead, if the master has sent it and the value is [allowed](/systems/network-packet-validation/#timing).

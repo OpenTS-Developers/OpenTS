@@ -44,3 +44,4 @@ class GameOptionsClass : public OptionsClass {
 UIAbortChoice Abort_Dialog(void);
 int Network_Quality_Text_ID(NetTiming::ConnectionQuality quality);
 void Game_Options_Dialog(void);
+void Request_Options_Menu(void);
