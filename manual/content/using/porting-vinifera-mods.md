@@ -48,7 +48,7 @@ Most settings from [Vinifera](https://github.com/Vinifera-Developers/Vinifera) w
 
 | In the Vinifera mod | In OpenTS |
 | --- | --- |
-| [`Cameo`](/keys/cameo/) or [`SidebarImage`](/keys/sidebarimage/) with a PCX, PNG or BMP file | Convert the picture to an [SHP file](/systems/sidebar/#cameos) with a name of up to 24 characters, and put it into `PCACHE.MIX` or an `ECACHE` archive. Superweapons can only use `SidebarImage`, in their section of `rules.ini`. |
+| [`Cameo`](/keys/cameo/) or [`SidebarImage`](/keys/sidebarimage/) with a PCX, PNG or BMP file | Convert the picture to an [SHP file](/systems/sidebar/#cameos) with a name of up to 24 characters. Superweapons can only use `SidebarImage`, in their section of `rules.ini`. |
 | `SortDefensesAsLast=no` in `sun.ini` | OpenTS has no such option and sorts base defenses after the other buildings, unless they have a lower [`CameoSortOrder`](/keys/cameosortorder/). To sort one with the normal buildings, set [`SortCameoAsBaseDefense=no`](/keys/sortcameoasbasedefense/) on it in `rules.ini`. |
 | `SortCameoAsBaseDefense=no`, or a building with `IsBaseDefense=yes` and without this setting | Set `SortCameoAsBaseDefense=no` in every rules file and map that has the section of the building. Otherwise, OpenTS uses the value of `IsBaseDefense`. In Vinifera, the default is always `no`. |
 | Cameos sorted by side, ships after all other vehicles, superweapons by recharge time | OpenTS doesn't sort by any of these. Give the units, buildings and superweapons a [`CameoSortOrder`](/systems/sidebar/#cameo-order). |

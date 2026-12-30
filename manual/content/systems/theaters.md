@@ -119,20 +119,18 @@ A theater needs at least the control file, three palettes and the tiles. If you 
 
 ### Files
 
-| File | Contents | Place |
-| --- | --- | --- |
-| `<Root>.ini` | [Control file](/formats/theater-control/) with the tile sets | anywhere |
-| `<Root>.PAL` | General palette | cached archive |
-| `ISO<Suffix>.PAL` | Theater palette, for the ground | anywhere |
-| `UNIT<Suffix>.PAL` | Unit palette | cached archive |
-| `CLEAR01.<Suffix>` and so on | Tiles | anywhere |
-| `TREE01.<Suffix>` and so on | Trees and everything else with [`Theater=yes`](/systems/unit-artwork/#theaters) | cached archive |
-| `VEINHOLE.<Suffix>` | [Veinhole monster](/systems/veins/) | cached archive |
-| `SLOP01Z.<Suffix>` to `SLOP04Z.<Suffix>` | Depth of Tiberium and other overlays on slopes | anywhere |
+| File | Contents |
+| --- | --- |
+| `<Root>.ini` | [Control file](/formats/theater-control/) with the tile sets |
+| `<Root>.PAL` | General palette |
+| `ISO<Suffix>.PAL` | Theater palette, for the ground |
+| `UNIT<Suffix>.PAL` | Unit palette |
+| `CLEAR01.<Suffix>` and so on | Tiles |
+| `TREE01.<Suffix>` and so on | Trees and everything else with [`Theater=yes`](/systems/unit-artwork/#theaters) |
+| `VEINHOLE.<Suffix>` | [Veinhole monster](/systems/veins/) |
+| `SLOP01Z.<Suffix>` to `SLOP04Z.<Suffix>` | Depth of Tiberium and other overlays on slopes |
 
-"Anywhere" means any archive or a loose file, which is the easiest way to try something out. The other files normally only work in an archive that the game [caches](/formats/mix/#caching).
-
-A theater can have [three archives](/formats/mix/#theater-archives): `<Root>.MIX`, `<Suffix>.MIX` and `<IsoRoot>.MIX`. The first two are cached. `<IsoRoot>.MIX` isn't, so it is only good for tiles and the other files that can be anywhere.
+All of them can be loose files, which is the easiest way to try something out, or in any archive. A theater can have [three archives](/formats/mix/#theater-archives) of its own: `<Root>.MIX`, `<Suffix>.MIX` and `<IsoRoot>.MIX`.
 
 ### Theater variants
 

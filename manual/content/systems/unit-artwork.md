@@ -56,8 +56,6 @@ Image=          ; filename, without extension, up to 24 characters, default is I
 | [Voxel vehicle](/systems/unit-artwork/#voxel-models), aircraft | `<Image>.VXL` and `<Image>.HVA` |
 | [SHP vehicle](/systems/unit-artwork/#shp-vehicles), [infantry](/systems/unit-artwork/#infantry) | `<Image>.SHP` |
 
-The `.SHP` has to be in a [cached archive](/formats/mix/#caching), such as `PCACHE.MIX`. The game ignores a loose copy. The `.VXL` and `.HVA` can be loose or in any archive.
-
 If a file is missing, the unit is invisible, but it still moves and fights.
 
 ### Remap
@@ -79,7 +77,7 @@ NewTheater=no           ; boolean, another second letter in each theater
 | `Theater=yes` | `TREE01.TEM` | `TREE01.SNO` |
 | `NewTheater=yes` | `GTFENC.SHP` | `GAFENC.SHP` |
 
-The extension is the [`Suffix`](/keys/suffix/#scope-theater) of the theater, and the letter is its [`ImageLetter`](/keys/imageletter/). Make a file for every theater that you want to use, or the building or overlay is invisible there. Without [`DemandLoad=yes`](/keys/demandload/), the files have to be in a [cached archive](/formats/mix/#caching). [Animations](/systems/animations/) use another file instead.
+The extension is the [`Suffix`](/keys/suffix/#scope-theater) of the theater, and the letter is its [`ImageLetter`](/keys/imageletter/). Make a file for every theater that you want to use, or the building or overlay is invisible there. [Animations](/systems/animations/) use another file instead.
 
 ## Voxel models
 

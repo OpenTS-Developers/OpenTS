@@ -35,6 +35,18 @@ void Call_Back(void)
 {
 }
 
+// The real one is in data.cpp, which also needs the window and the language file.
+void * Load_Alloc_Data(FileClass & file)
+{
+	if (!file.Is_Available()) {
+		return(NULL);
+	}
+	int size = file.Size();
+	char * data = new char[size];
+	file.Read(data, size);
+	return(data);
+}
+
 namespace {
 
 struct Member
@@ -77,6 +89,14 @@ void Write_Mixfile(char const * filename, std::vector<Member> const & members)
 }
 
 
+// The files have no terminating zero, so only the start is compared.
+bool Retrieves(char const * filename, char const * contents)
+{
+	void const * data = MixFileClass::Retrieve(filename);
+	return(data != NULL && std::memcmp(data, contents, std::strlen(contents)) == 0);
+}
+
+
 std::string Found_In(char const * filename)
 {
 	MixFileClass * mixfile = NULL;
@@ -105,7 +125,7 @@ struct MixDirectoryFixture
 
 	~MixDirectoryFixture(void)
 	{
-		for (char const * name : { "FIRST.MIX", "SECOND.MIX", "THIRD.MIX" }) {
+		for (char const * name : { "FIRST.MIX", "SECOND.MIX", "THIRD.MIX", "LOOSE.TXT" }) {
 			DeleteFile(name);
 		}
 		SetCurrentDirectory(OriginalDirectory);
@@ -156,4 +176,35 @@ TEST_CASE_FIXTURE(MixDirectoryFixture, "a mixfile moved in the search order supp
 	delete second;
 	delete third;
 	CHECK_MESSAGE(Found_In("SHARED.TXT").empty(), "a deleted archive leaves the search");
+}
+
+
+TEST_CASE_FIXTURE(MixDirectoryFixture, "Retrieve also finds loose files and files in an uncached mixfile")
+{
+	Write_Mixfile("FIRST.MIX", { { "BOTH.TXT", "first" } });
+	Write_Mixfile("SECOND.MIX", { { "BOTH.TXT", "second" }, { "CACHED.TXT", "cached" }, { "LOOSE.TXT", "second" } });
+
+	RawFileClass loose("LOOSE.TXT");
+	loose.Open(FileClass::WRITE);
+	loose.Write("loose", 5);
+	loose.Close();
+
+	MixFileClass * first = new MixFileClass("FIRST.MIX", NULL);
+	MixFileClass * second = new MixFileClass("SECOND.MIX", NULL);
+	REQUIRE(second->Cache());
+
+	CHECK(Retrieves("BOTH.TXT", "first"));
+	CHECK_MESSAGE((MixFileClass::Retrieve("BOTH.TXT") == MixFileClass::Retrieve("both.txt")), "the file is only loaded once");
+	CHECK(Retrieves("LOOSE.TXT", "loose"));
+	CHECK(Retrieves("CACHED.TXT", "cached"));
+	CHECK_FALSE(Retrieves("NOWHERE.TXT", ""));
+
+	void * cached = NULL;
+	MixFileClass::Offset("CACHED.TXT", &cached);
+	CHECK_MESSAGE((MixFileClass::Retrieve("CACHED.TXT") == cached), "a cached mixfile supplies its own memory");
+
+	delete first;
+	CHECK_MESSAGE(Retrieves("BOTH.TXT", "second"), "a deleted mixfile takes its files with it");
+	delete second;
+	CHECK_FALSE(Retrieves("BOTH.TXT", ""));
 }

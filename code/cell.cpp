@@ -1785,12 +1785,12 @@ bool CellClass::Draw_Placement_Cursor(Point2D const & xpoint, Rect const & clipr
 
 void CellClass::Draw_Shroud_Or_Fog_Shape(Point2D const & drawpoint, Rect const & cliprect, int shapenum)
 {
-	static bool shapes_loaded = false;
+	static int removed_count = -1;
 	static ShapeSet const * shadow_shapes = NULL;
 	static ShapeSet const * fog_shapes = NULL;
 
-	if (!shapes_loaded) {
-		shapes_loaded = true;
+	if (removed_count != MFCD::RemovedCount) {
+		removed_count = MFCD::RemovedCount;
 		shadow_shapes = (ShapeSet const *)MFCD::Retrieve("SHROUD.SHP");
 		fog_shapes = (ShapeSet const *)MFCD::Retrieve("FOG.SHP");
 	}
@@ -1858,11 +1858,11 @@ void CellClass::Draw_Shroud_Or_Fog_Shape(Point2D const & drawpoint, Rect const &
 
 void CellClass::Draw_Fog_Shape(Point2D const & drawpoint, Rect const & cliprect, int shapenum)
 {
-	static bool shapes_loaded = false;
+	static int removed_count = -1;
 	static ShapeSet const * shapes = NULL;
 
-	if (!shapes_loaded) {
-		shapes_loaded = true;
+	if (removed_count != MFCD::RemovedCount) {
+		removed_count = MFCD::RemovedCount;
 		shapes = (ShapeSet const *)MFCD::Retrieve("FOG.SHP");
 	}
 	if (shapes == NULL) return;

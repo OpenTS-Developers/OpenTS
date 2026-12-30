@@ -29,7 +29,7 @@ The game plays AUD files as:
 - **Sound effects:** the files in [`Sounds`](/keys/sounds/). The game tries `.WAV`, `.OGG`, `.FLAC` and `.MP3` [before `.AUD`](/systems/sound-effects/#audio-files) and uses the first file that it can decode.
 - **Music:** the files in [`Sound`](/keys/sound/) in [`theme.ini`](/formats/theme-ini/), with the same order of types. For an AUD file, a valid header is enough to be chosen. If its data is damaged, no other type is tried.
 - **EVA messages:** always the `.AUD` file with the name of the message.
-- **Fixed interface sounds,** such as `EMBLEM.AUD`, directly from a [cached archive](/formats/mix/#caching).
+- **Fixed interface sounds,** such as `EMBLEM.AUD`, directly.
 
 If a file with the extension `.AUD` has no valid AUD header but contains WAV, OGG Vorbis, FLAC or MP3 data, it plays as a sound effect, music or EVA message. This doesn't work for the fixed interface sounds.
 

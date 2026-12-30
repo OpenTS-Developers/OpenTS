@@ -229,7 +229,7 @@ The colors in the palette don't matter, only their numbers:
 
 Fill everything around the light with `127`, or it gets a black border.
 
-Only the first frame is used. Save it without [compression](/formats/shp/#frame-records), or the light looks wrong and the game can crash. The file has to be in a [cached archive](/formats/mix/#caching), such as an `ECACHE` archive.
+Only the first frame is used. Save it without [compression](/formats/shp/#frame-records), or the light looks wrong and the game can crash.
 
 An alpha image doesn't move: it stays where the building or unit was placed on the map, or where the animation started. It is best for buildings and terrain objects.
 

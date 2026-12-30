@@ -67,10 +67,9 @@ To add an animation, enter it in the list in `rules.ini`, and give it a section 
 ```ini title="art.ini"
 [SOMEANIM]              ; AnimType
 Image=                  ; filename, without extension, default is SOMEANIM
-DemandLoad=no           ; boolean, yes: SHP can be a loose file or in any archive
 ```
 
-The SHP file has to be in a [cached archive](/formats/mix/#caching), such as an `ECACHE` archive. With `DemandLoad=yes`, it can also be in any other archive or a loose file. All frames of the file belong to the animation: there is normally no second half with shadows as for units and buildings.
+All frames of the SHP file belong to the animation: there is normally no second half with shadows as for units and buildings.
 
 `Image` only sets the file. Nearly all other settings come from the section of the animation itself, so several animations can use the same file with different settings. The settings only work in `art.ini`, not in `rules.ini` or a map.
 
@@ -187,7 +186,7 @@ NewTheater=no           ; boolean, different second letters
 
 If the animation has an `Image` with another name, set `Theater` or `NewTheater` in the section with that name.
 
-If the file for a theater is missing, the game uses the `.SHP` with the name of the animation. With [`DemandLoad=yes`](/keys/demandload/#scope-animtype), the animation is invisible instead.
+If the file for a theater is missing, the game uses the `.SHP` with the name of the animation.
 
 ## Palette
 

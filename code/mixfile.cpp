@@ -40,11 +40,16 @@
 #include "ccfile.h"
 #include "conquer.h"
 #include "crc.h"
+#include "data.h"
 #include "globals.h"
 #include "pk.h"
 #include "pkstraw.h"
 #include "shastraw.h"
 #include "xstraw.h"
+
+#include <map>
+#include <memory>
+#include <string>
 
 
 //template<class T> int Compare(T const *obj1, T const *obj2) {
@@ -60,6 +65,7 @@
 */
 //template<class T>
 List<MixFileClass *> MixFileClass::List;
+int MixFileClass::RemovedCount = 0;
 
 int __cdecl compfunc(void const * ptr1, void const * ptr2)
 {
@@ -264,6 +270,7 @@ MixFileClass::~MixFileClass(void)
 	**	Unlink this mixfile object from the chain.
 	*/
 	Unlink();
+	RemovedCount++;
 }
 
 
@@ -285,11 +292,39 @@ MixFileClass::~MixFileClass(void)
  * HISTORY:                                                                                    *
  *   08/23/1994 JLB : Created.                                                                 *
  *=============================================================================================*/
+// This also finds loose files and files that aren't in RAM. Don't free the data.
 void const * MixFileClass::Retrieve(char const * filename)
 {
+	if (filename == NULL) {
+		return(NULL);
+	}
+
+	std::string upper = filename;
+	strupr(upper.data());
+
+	// Loose files come first, as in CCFileClass. NULL if there is none, so that we only search once.
+	static std::map<std::string, std::unique_ptr<char[]>> _loose_files;
+	auto loose = _loose_files.try_emplace(upper);
+	if (loose.second) {
+		CDFileClass file(filename);
+		loose.first->second.reset((char *)Load_Alloc_Data(file));
+	}
+	if (loose.first->second != NULL) {
+		return(loose.first->second.get());
+	}
+
 	void * ptr = NULL;
-	Offset(filename, &ptr);
-	return(ptr);
+	MixFileClass * mixfile = NULL;
+	if (!Offset(filename, &ptr, &mixfile) || ptr != NULL) {
+		return(ptr);
+	}
+
+	auto loaded = mixfile->LoadedFiles.try_emplace(CRCEngine()(upper.c_str(), (int)upper.size()));
+	if (loaded.second) {
+		CCFileClass file(filename);
+		loaded.first->second.reset((char *)Load_Alloc_Data(file));
+	}
+	return(loaded.first->second.get());
 };
 
 

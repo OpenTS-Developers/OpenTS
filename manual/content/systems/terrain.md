@@ -243,7 +243,7 @@ YDrawFudge=0            ; integer, pixels, moves the picture down
 TreeStrength=25         ; integer, for terrain objects without Strength
 ```
 
-It also needs an SHP file in a [cached archive](/formats/mix/#caching), such as `SOMETREE.SHP`, with four frames in the theater palette: normal, almost destroyed, and the shadows of both. For different artwork in each theater, set [`Theater=yes`](/systems/unit-artwork/#theaters) in `art.ini`.
+It also needs an SHP file, such as `SOMETREE.SHP`, with four frames in the theater palette: normal, almost destroyed, and the shadows of both. For different artwork in each theater, set [`Theater=yes`](/systems/unit-artwork/#theaters) in `art.ini`.
 
 In a map, terrain objects are in the section `[Terrain]`. `30045=SOMETREE` is a tree in the cell with X `45` and Y `30`: the number is Y × 1000 + X with [`NewINIFormat=4`](/keys/newiniformat/).
 
@@ -289,11 +289,6 @@ Overlays are things that lie in a cell, such as walls, Tiberium, crates, tracks,
 Land=Clear              ; LandType, for its cell
 NoUseTileLandType=yes   ; boolean, no: the cell has the land type of its tile
 Overrides=no            ; boolean, yes: no crate or the like can replace it
-```
-
-```ini title="art.ini"
-[SOMEOVERLAY]
-DemandLoad=no           ; boolean, yes: loose file or any archive works
 ```
 
 Always add it at the end: maps store overlays by their position in the list, and the game recognizes many original ones by it. Maps can only contain the first 255.
@@ -371,7 +366,7 @@ Width=1                 ; integer, cells, down to the right, 0: invisible
 Height=1                ; integer, cells, down to the left, at least 1
 ```
 
-It needs an SHP file in a [cached archive](/formats/mix/#caching), with a single frame in the theater palette and no shadow. If the smudge covers several cells, the frame shows all of them. [`Theater=yes`](/systems/unit-artwork/#theaters) works here too.
+It needs an SHP file with a single frame in the theater palette and no shadow. If the smudge covers several cells, the frame shows all of them. [`Theater=yes`](/systems/unit-artwork/#theaters) works here too.
 
 The game picks one at random from all smudges with `Crater=yes` or `Burn=yes` that fit. All cells have to be flat and free of overlays, buildings and other smudges, and their tiles need [`Morphable=yes`](/keys/morphable/).
 

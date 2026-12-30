@@ -107,7 +107,7 @@ Game=TEMPERAT.PAL       ; for everything else
 
 Each map then normally uses the palettes of its theater instead, which depend on [`Root`](/keys/root/) and [`Suffix`](/keys/suffix/#scope-theater). Only terrain objects with [`SpawnsTiberium=yes`](/keys/spawnstiberium/) and voxel animations without an owner have the `Scheme` palette on every map.
 
-Both files have to be in a [cached archive](/formats/mix/#caching), such as `CACHE.MIX`. If the game doesn't find one, it starts without it and writes the name to the [debug log](/using/debug-logging/).
+Both files can be loose or in any [archive](/formats/mix/). If the game doesn't find one, it starts without it and writes the name to the [debug log](/using/debug-logging/).
 
 ## Saved games
 

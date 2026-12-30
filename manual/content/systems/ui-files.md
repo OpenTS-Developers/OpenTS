@@ -142,7 +142,7 @@ The heights of the `wwfont-` fonts are those of the original files. For sharp le
 
 `dlgsys` and the `wwfont-` fonts only have Western European letters, and normally show a `?` for others. For Russian or Polish, for example, use [another font](#your-own-fonts). `font-weight: bold` has no effect on them.
 
-If the files of `dlgsys` or a Windows font are missing, `Arimo.ttf` is used. Without one of the `.FNT` files, the game doesn't start. To replace one, put the new file into an `ECACHE` archive: the game's other texts use the same fonts, but [ignore a copy in a folder](/formats/mix/#caching).
+If the files of `dlgsys` or a Windows font are missing, `Arimo.ttf` is used. Without one of the `.FNT` files, the game doesn't start. The game's other texts use the same `.FNT` files.
 
 ### Font effects
 

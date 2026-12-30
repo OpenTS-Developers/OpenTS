@@ -10,4 +10,4 @@ when_omitted:
   note: The name of the animation.
 ---
 
-If the file doesn't exist, the game uses the one with the name of the animation. With [`DemandLoad=yes`](/keys/demandload/#scope-animtype), the animation is invisible instead.
+If the file doesn't exist, the game uses the one with the name of the animation.

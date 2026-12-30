@@ -123,7 +123,6 @@ The SHP file has the same name as the section, unless you set another one:
 ```ini title="art.ini"
 [SOMEIMAGE]             ; the Image of the building
 Image=                  ; filename, without extension, default is SOMEIMAGE
-DemandLoad=no           ; boolean, yes: SHP can be a loose file or in any archive
 ```
 
 The first half of the file contains the images, and the second half their shadows in the same order. A simple building has four frames:
@@ -138,10 +137,6 @@ The first half of the file contains the images, and the second half their shadow
 Always include the damaged frame, even if it's only a copy, or the damaged building shows its shadow instead. A main image [with animations](/systems/building-animations/#animated-main-image) has more frames, and [gates](/systems/walls-and-gates/#gate-artwork) have a different order.
 
 The game draws the main image, the bib and the doors centered on the same point. If all of them have the same canvas size, they fit together.
-
-### Loose files
-
-The game only finds the SHP files of buildings in [cached archives](/formats/mix/#caching), such as `ECACHE` archives. `DemandLoad=yes` changes this for the main image, and [`DemandLoadBuildup=yes`](/keys/demandloadbuildup/) for the buildup. There is no such setting for the bib and the doors. Voxel models can always be loose files or in any archive.
 
 ### Theaters
 
@@ -351,15 +346,12 @@ The buildup plays when a building is placed, and backward when it is sold or und
 ```ini title="art.ini"
 [SOMEIMAGE]             ; the Image of the building
 Buildup=                ; filename, without extension, up to 15 characters
-DemandLoadBuildup=no    ; boolean, yes: SHP can be a loose file or in any archive
 ```
 
 ```ini title="rules.ini"
 [General]
 BuildupTime=.05         ; float, minutes at 15 fps, for all buildings
 ```
-
-The SHP has to be in a [cached archive](/formats/mix/#caching), such as an `ECACHE` archive. With `DemandLoadBuildup=yes`, it can also be in any other archive or a loose file.
 
 The first half of the SHP contains the images, at least two, and the second half their shadows. There are no damaged frames. A buildup with more images hardly takes longer, because each one is shown for a shorter time. Use at most `BuildupTime` × 900 images, which is the length in game frames.
 

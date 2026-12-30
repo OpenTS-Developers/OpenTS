@@ -43,7 +43,7 @@ Cameo=                  ; filename, without .SHP, up to 24 characters
 
 The cameo is an SHP file of 64 × 48 pixels with the palette `CAMEO.PAL`. Only the first frame is used, and color `0` is transparent. Don't draw the name into the picture, because the game [writes it on the cameo](/systems/sidebar/#cameo-text).
 
-Put the file into `PCACHE.MIX` or an `ECACHE` archive. If the sidebar shows `XXICON.SHP` instead, the game hasn't found your cameo: a loose file or one in an `EXPAND` archive [doesn't work](/formats/mix/#caching).
+If the game doesn't find the file, the sidebar shows `XXICON.SHP` instead.
 
 For the cameo to appear, players also have to be [able to build](/systems/production/#new-units-and-buildings) the unit or building.
 
@@ -174,7 +174,7 @@ The [mission timer](/mapping/actions/taction-set-timer/) appears to the left of 
 
 ## Sidebar artwork
 
-You can replace the graphics of the sidebar. All files have to be in a [cached archive](/formats/mix/#caching). "Yes" in the last column means that each side can have its own version in its [side archive](/formats/mix/#side-archives), such as `SIDEC01.MIX` for the first side:
+You can replace the graphics of the sidebar. "Yes" in the last column means that each side can have its own version in its [side archive](/formats/mix/#side-archives), such as `SIDEC01.MIX` for the first side:
 
 | File | What it is | Different for each side |
 | --- | --- | --- |

@@ -12,7 +12,7 @@ source_files:
   - code/builtype.cpp
 ---
 
-An SHP file contains one or more frames of the same size. Units and buildings without a voxel model, animations, overlays, trees, cameos, cursors and most interface graphics are SHP files. An SHP vehicle or infantry unit also needs [settings in `art.ini`](/systems/unit-artwork/) that say what each frame is for. Most SHP files only work in a [cached archive](/formats/mix/#caching).
+An SHP file contains one or more frames of the same size. Units and buildings without a voxel model, animations, overlays, trees, cameos, cursors and most interface graphics are SHP files. An SHP vehicle or infantry unit also needs [settings in `art.ini`](/systems/unit-artwork/) that say what each frame is for.
 
 A file has three parts:
 

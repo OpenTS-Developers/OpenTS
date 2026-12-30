@@ -204,7 +204,7 @@ Their volume is set in `sound.ini`, as for any other sound.
 A few sounds have a fixed name instead of a setting:
 
 - The sound `Notify` from `[SoundList]` is played while a mission is loading.
-- `EMBLEM.AUD` is played when a dialog slides open, and `BLEEP1.AUD` while the text of a mission appears. The game plays these files directly, without `sound.ini`. They have to be real AUD files in a [cached archive](/formats/mix/#caching).
+- `EMBLEM.AUD` is played when a dialog slides open, and `BLEEP1.AUD` while the text of a mission appears. The game plays these files directly, without `sound.ini`. They have to be real AUD files.
 
 ### LAN lobby
 

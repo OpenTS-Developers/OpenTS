@@ -2893,7 +2893,12 @@ void UnitClass::Unit_Draw_Shape(Point2D xdrawpoint, Rect xcliprect, int brightne
  *=============================================================================================*/
 void UnitClass::Draw_It(Point2D const & point, Rect const & cliprect) const
 {
-	static ShapeSet const * harvesting_shape = (ShapeSet const *)MFCD::Retrieve("HARVESTR.SHP");
+	static int removed_count = -1;
+	static ShapeSet const * harvesting_shape = NULL;
+	if (removed_count != MFCD::RemovedCount) {
+		removed_count = MFCD::RemovedCount;
+		harvesting_shape = (ShapeSet const *)MFCD::Retrieve("HARVESTR.SHP");
+	}
 
 	Point2D adjusted_point = point;
 	adjusted_point.Y -= IonBlastYDrawOffset;

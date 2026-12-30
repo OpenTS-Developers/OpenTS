@@ -17,14 +17,13 @@ Put new and changed files into one of these places:
 
 | File | Place |
 | --- | --- |
-| INI files, missions, voxels and sounds | One of the game's folders, or any archive |
+| INI files, missions, artwork, palettes and sounds | One of the game's folders, or any archive |
 | Multiplayer maps (`.MPR`) | One of the game's folders |
-| Most `.SHP` files, palettes, fonts and the mouse cursor | `PCACHE.MIX` or an `ECACHE` archive |
 | Movies | An archive such as `MOVIES10.MIX`, or an `EXPAND` archive |
 
 For `EXPAND`, `ECACHE` and `MOVIES` archives, choose a name that isn't used yet. `EXPAND` and `ECACHE` need two digits: the game doesn't load `EXPAND1.MIX`.
 
-If the game doesn't use your file, there is usually another copy that is [found first](#search-order), or the file is one of those that only work in [cached archives](#caching).
+If the game doesn't use your file, there is usually another copy that is [found first](#search-order).
 
 ## Search order
 
@@ -61,11 +60,10 @@ Don't put an archive into a cached one, such as `PCACHE.MIX` or an `ECACHE` arch
 
 Some files don't follow this order:
 
-- The files under [Caching](#caching) are only read from cached archives.
 - Movies, except `SIZZLE1.VQA`, are only read from archives, so the game ignores a loose copy. The archive has to be in a folder itself and can't be a cached one.
 - For sounds and music, the [type of the file](/systems/sound-effects/#audio-files) comes first: a `.WAV` in an archive is used before a loose `.AUD`.
-- Some files of the score screen and the map selection, such as `TEXT1.AUD` and `FULLFNT3.SHP`, are used from a cached archive before a loose copy.
 - `opents.ini` has to be a loose file.
+- Put `.FNT` fonts and `WAYPOINT.PAL` into a folder or into archives 1 to 4. The game loads some of them before it opens `CONQUER.MIX`.
 
 `firestrm.ini` has to be in a folder or in archives 1 to 4, or the game doesn't [offer Firestorm](/using/game-data/).
 
@@ -73,16 +71,7 @@ The game never writes into an archive.
 
 ## Caching
 
-The game loads cached archives into memory completely. From all others, it reads a file from the disk when it needs it. Some files are only read from cached archives, among them:
-
-- `.SHP` files of infantry, vehicles, buildings, animations, overlays, smudges, trees and rocks
-- cameos, pips, shroud and fog, and the graphics of the sidebar
-- theater palettes and unit palettes, `SIDEBAR.PAL` and `CAMEO.PAL`
-- the mouse cursor, and the fonts of the game's own interface
-
-To replace one of them, put it into `PCACHE.MIX` or an `ECACHE` archive. For animations, overlays and the main SHP of a building, [`DemandLoad=yes`](/keys/demandload/) allows a loose `.SHP` or one in any archive. For the buildup of a building, this is [`DemandLoadBuildup=yes`](/keys/demandloadbuildup/).
-
-**An uncached archive can hide such a file.** If it comes first in the search order and also has the file, the game doesn't look any further and treats the file as missing. For example, a copy in an `EXPAND` archive hides the one in an `ECACHE` archive.
+The game loads cached archives into memory completely. From all others, it reads a file from the disk when it needs it.
 
 ## Theater archives
 
@@ -240,4 +229,4 @@ The game doesn't check whether an archive is valid, so a program that writes arc
 | Wrong or incomplete digest | An archive that should be cached isn't. For all others, it has no effect |
 | Offset or size outside of the data | In a cached archive, the game reads other memory and can crash. In an uncached one, it reads wrong data or less than the file should have |
 
-The game [doesn't start](#search-order) if it can't cache `CACHE.MIX` or `CONQUER.MIX`. The same normally applies to sound archives. Any other archive stays loaded, but works like an uncached one. The files that are [only read from cached archives](#caching) are then treated as missing, even if a later archive has them too.
+The game [doesn't start](#search-order) if it can't cache `CACHE.MIX` or `CONQUER.MIX`. The same normally applies to sound archives. Any other archive stays loaded, but works like an uncached one.

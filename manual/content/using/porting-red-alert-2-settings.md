@@ -56,7 +56,7 @@ These are for sounds from `soundmd.ini` of Yuri's Revenge.
 | In Red Alert 2 | In OpenTS |
 | --- | --- |
 | `UIName` with a label from the string table | Use [`Name`](/keys/name/) with the text itself, up to 48 bytes. |
-| `CameoPCX` of the Ares extension | Convert the picture to an [SHP file](/systems/sidebar/#cameos) with a name of up to 24 characters, and put it into `PCACHE.MIX` or an `ECACHE` archive. Then set it as [`Cameo`](/keys/cameo/) in `art.ini`, or as [`SidebarImage`](/keys/sidebarimage/) of the superweapon in `rules.ini`. |
+| `CameoPCX` of the Ares extension | Convert the picture to an [SHP file](/systems/sidebar/#cameos) with a name of up to 24 characters. Then set it as [`Cameo`](/keys/cameo/) in `art.ini`, or as [`SidebarImage`](/keys/sidebarimage/) of the superweapon in `rules.ini`. |
 
 ### Weapons and armor
 

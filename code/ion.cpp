@@ -123,7 +123,9 @@ void IonStormClass::Serialize(SaveStreamClass & stream)
 void IonStormClass::Do_Screen_Static(int shapenum)
 {
 	if (!ScenarioInit) {
-		if (StaticShape == NULL) {
+		static int removed_count = -1;
+		if (removed_count != MFCD::RemovedCount) {
+			removed_count = MFCD::RemovedCount;
 			StaticShape = (ShapeSet const *)MFCD::Retrieve(STATIC_SHAPE_NAME);
 		}
 		for (int x = 0; x < TacticalRect.Width; x += STATIC_SHAPE_WIDTH) {
