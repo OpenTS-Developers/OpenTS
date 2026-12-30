@@ -48,9 +48,6 @@
 
 namespace {
 
-// Increase this if the same settings now lead to a different game.
-constexpr int SESSION_IDENTITY_VERSION = 3;
-
 struct SwitchInfo {
 	// Names that end with '=' take a value.
 	char const * Name;
@@ -107,18 +104,6 @@ bool Uses_File(Launch::Message::Request const & request, std::string const & pat
 		return(same(verify->File) || same(verify->OutPath) || same(verify->MapPath));
 	}
 	return(false);
-}
-
-
-int Identity_Of(Launch::Game const & game)
-{
-	Launch::Bytes bytes;
-	Launch::Encode(game.To_Message(), bytes);
-
-	CRCEngine crc;
-	crc(SESSION_IDENTITY_VERSION);
-	crc(bytes.data(), int(bytes.size()));
-	return(crc());
 }
 
 }
@@ -525,8 +510,9 @@ bool LauncherClass::Start_New_Game(void)
 		return(Refuse_In_Game(Launch::ResultCode::REFUSED, fault));
 	}
 	IsHost = machine.Host;
-	SessionIdentity = Identity_Of(game);
 
+	// Out-of-sync reports have this, to show whether they are from the same match.
+	SessionIdentity = int(CRC::Memory(Launch::Encoded(game.To_Message())));
 	DebugString("[Launch] Launching %s with session identity %08x.\n", Scen->ScenarioName, SessionIdentity);
 
 	// Everything else has to be set up before this.
