@@ -50,7 +50,7 @@ Everyone who hasn't been defeated wins. Defeated players win with them if one of
 
 With [`Paranoid=yes`](/systems/base-attacked/#ai-alliances), the defeat of an AI player also ends all alliances between the AI and human players. Players then have to defeat their former AI allies too.
 
-Triggers on the map can also end a match, with actions such as [Winner is...](/mapping/actions/taction-win/).
+Triggers on the map can also end a match, with actions such as [Winner is...](/mapping/actions/taction-win/). The losers then count as defeated on the score screen, but keep their units and buildings.
 
 When the match has been decided, it normally goes on for the time in [`SavourDelay`](/keys/savourdelay/) before it ends.
 

@@ -1346,9 +1346,29 @@ bool TActionClass::TAction_DZ(HouseClass * , ObjectClass * , TriggerClass * , Ce
 }
 
 
+// The houses that match the selector win if matching_wins is true, or else all others.
+static void End_Match(HousesType selector, bool matching_wins)
+{
+	if (Is_Match_Ending()) {
+		return;
+	}
+	for (int index = 0; index < Houses.Count(); index++) {
+		HouseClass * house = Houses[index];
+		bool const won = House_Matches(house, selector) == matching_wins;
+		// The score screen counts a win for every house that isn't defeated.
+		if (!won && !house->IsObserver && !house->Class->IsMultiplayPassive) {
+			house->IsDefeated = true;
+		}
+		house->Flag_Match_Result(won);
+	}
+}
+
+
 bool TActionClass::TAction_WIN(HouseClass * , ObjectClass * , TriggerClass * , Cell const & )
 {
-	if (House_Matches(PlayerPtr, Data.House)) {
+	if (Session.Type != GAME_NORMAL) {
+		End_Match(Data.House, true);
+	} else if (House_Matches(PlayerPtr, Data.House)) {
 		PlayerPtr->Flag_To_Win();
 	} else {
 		PlayerPtr->Flag_To_Lose();
@@ -1359,7 +1379,9 @@ bool TActionClass::TAction_WIN(HouseClass * , ObjectClass * , TriggerClass * , C
 
 bool TActionClass::TAction_LOSE(HouseClass * , ObjectClass * , TriggerClass * , Cell const & )
 {
-	if (!House_Matches(PlayerPtr, Data.House)) {
+	if (Session.Type != GAME_NORMAL) {
+		End_Match(Data.House, false);
+	} else if (!House_Matches(PlayerPtr, Data.House)) {
 		PlayerPtr->Flag_To_Win();
 	} else {
 		PlayerPtr->Flag_To_Lose();
