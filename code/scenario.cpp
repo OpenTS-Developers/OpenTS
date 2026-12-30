@@ -2625,24 +2625,71 @@ void Assign_Houses(void)
 }
 
 
-static void Append_Open_Start_Positions(DynamicVectorClass<Cell> & waypts, int & usable, int wanted)
+static Cell Random_Playable_Cell(void)
 {
-	if (usable >= wanted) {
-		return;
-	}
+	// These X and Y follow the screen. Two rows of cells are as high as one cell is wide.
+	int x = Map.LocalRect.X + Random_Pick(0, Map.LocalRect.Width - 1);
+	int y = 2 * Map.LocalRect.Y + Random_Pick(0, 2 * Map.LocalRect.Height - 1);
+	return(Cell(x + y / 2 + 1, Map.PlayRect.Width - x + (y + 1) / 2));
+}
 
-	DebugString("Multiplayer start waypoint deficiency - looking for more start positions\n");
 
-	while (usable < wanted) {
-		Cell trycell = Cell(Map.MapRect.X + Random_Pick(10, Map.MapRect.Width - 10), Map.MapRect.Y + 10 + Random_Pick(0, Map.MapRect.Height - 10));
+// Finds a start position for each house that has none, as far as possible from the other houses.
+static DynamicVectorClass<Cell> Open_Start_Positions(void)
+{
+	constexpr int CANDIDATES = 20;
 
-		trycell = Map.Nearby_Location(trycell, SPEED_TRACK, -1, MZONE_NORMAL, false, Point2D(8, 8));
-		if (trycell != CELL_NONE) {
-			waypts.Add(trycell);
-			usable++;
-			DebugString("Random multiplayer start waypoint added at cell %d,%d\n", trycell.X, trycell.Y);
+	DynamicVectorClass<Cell> taken;
+	int wanted = 0;
+	for (int index = 0; index < Houses.Count(); index++) {
+		HouseClass * housep = Houses[index];
+		if (housep->IsObserver || housep->Class->IsMultiplayPassive) {
+			continue;
+		}
+		if (housep->SpawnWaypoint >= 0) {
+			taken.Add(Scen->Get_Waypoint_Cell(housep->SpawnWaypoint));
+		} else {
+			wanted++;
 		}
 	}
+
+	DynamicVectorClass<Cell> positions;
+	while (positions.Count() < wanted) {
+		Cell best = CELL_NONE;
+		int bestdistance = -1;
+
+		for (int attempt = 0; attempt < CANDIDATES; attempt++) {
+			// No overlays, such as Tiberium, and not under a bridge.
+			Cell trycell = Map.Nearby_Location(Random_Playable_Cell(), SPEED_TRACK, -1, MZONE_NORMAL, false, Point2D(8, 8), true, false, false, false);
+			if (trycell == CELL_NONE || Map[trycell].Cell_Terrain() != NULL) {
+				continue;
+			}
+
+			int distance = INT_MAX;
+			for (int index = 0; index < taken.Count(); index++) {
+				distance = std::min(distance, Distance(trycell, taken[index]));
+			}
+			if (distance > bestdistance) {
+				bestdistance = distance;
+				best = trycell;
+			}
+		}
+
+		// The map has no room for a base. The units look for free cells around this one.
+		if (best == CELL_NONE) {
+			for (int attempt = 0; attempt < CANDIDATES; attempt++) {
+				best = Random_Playable_Cell();
+				if (Map.In_Local_Radar(best)) {
+					break;
+				}
+			}
+		}
+
+		positions.Add(best);
+		taken.Add(best);
+		DebugString("Random multiplayer start position at cell %d,%d\n", best.X, best.Y);
+	}
+	return(positions);
 }
 
 
@@ -2879,17 +2926,7 @@ static void Create_Units(bool official)
 
 	Assign_Start_Positions(official);
 
-	// Houses without a start position get a random place on the map.
-	DynamicVectorClass<Cell> open_ground;
-	int usable = 0;
-	int wanted = 0;
-	for (int index = 0; index < Houses.Count(); index++) {
-		HouseClass * housep = Houses[index];
-		if (!housep->IsObserver && !housep->Class->IsMultiplayPassive && housep->SpawnWaypoint < 0) {
-			wanted++;
-		}
-	}
-	Append_Open_Start_Positions(open_ground, usable, wanted);
+	DynamicVectorClass<Cell> open_ground = Open_Start_Positions();
 	int next_open = 0;
 
 	DynamicVectorClass<Cell> homes;
@@ -2995,12 +3032,14 @@ static void Create_Units(bool official)
 		}
 
 		int deployed_value = 0;
+		int failures = 0;
 
 		/*
 		**	Place objects; loop through all unit in this category
 		*/
 		// Two thirds of the value are units, the rest is infantry.
-		while (deployed_value < max_value) {
+		// If nothing more fits near the start position, start with fewer units.
+		while (deployed_value < max_value && failures < 100) {
 
 			TechnoTypeClass const * tech = NULL;
 
@@ -3025,9 +3064,11 @@ static void Create_Units(bool official)
 
 			if (!Scan_Place_Object(obj, centroid, MIN_PLACEMENT_DISTANCE, MAX_PLACEMENT_DISTANCE)) {
 				delete obj;
+				failures++;
 			} else {
 				DebugString("House %s deployed object %s\n", (char const *)hptr->Class->IniName, (char const *)tech->IniName);
 
+				failures = 0;
 				deployed_value += tech->Raw_Cost();
 
 				if (Scen->Special.IsInitialVeteran) {
