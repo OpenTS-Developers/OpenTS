@@ -68,7 +68,7 @@ Side=                   ; side from [Sides], only needed if no side lists the co
 Color=                  ; ColorScheme, for missions, default is the first one
 ```
 
-1. Add it at the end of `[Houses]` and keep the four original countries first, because missions and random maps depend on [the order](/formats/rules-registries/#new-types). Don't use more than 32 countries.
+1. Add it at the end of `[Houses]` and keep the four original countries first, because missions depend on [the order](/formats/rules-registries/#new-types). Don't use more than 32 countries.
 2. Choose its side with `Side`, or add it to a side [in `[Sides]`](/formats/rules-registries/#sides).
 3. Add it to the [`Owner`](/keys/owner/) of everything that it can build, without spaces: `Owner=GDI,SOMECOUNTRY`. Start with an MCV from [`BaseUnit`](/keys/baseunit/) and its Construction Yard. Otherwise, players may start with the MCV of another country. For other units at the start of a match, see [`AllowedToStartInMultiplayer`](/keys/allowedtostartinmultiplayer/).
 4. The [AI](/systems/ai-base-building/) chooses its buildings from lists such as [`BuildPower`](/keys/buildpower/), [`BuildRefinery`](/keys/buildrefinery/), [`ConcreteWalls`](/keys/concretewalls/), [`EWGates`](/keys/ewgates/) and [`NSGates`](/keys/nsgates/). Add the country to the `Owner` of at least one building in each of them. If there are no walls or gates for the country, set [`AIBuildsWalls=no`](/keys/aibuildswalls/#scope-side) for its side.

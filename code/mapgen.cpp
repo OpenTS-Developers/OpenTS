@@ -4094,16 +4094,11 @@ ScenarioState MapGeneratorClass::Init_Map(bool full_init, CCINIClass * scenario)
 
 		if (MapSeeder == NULL || theater != last || changed) {
 
-			HouseClass *hptr;
 			if (Houses.Count() == 0) {
-				hptr = new HouseClass(HouseTypes[HOUSE_GOOD]);
-				hptr->Read_INI(ini);
-				hptr = new HouseClass(HouseTypes[HOUSE_BAD]);
-				hptr->Read_INI(ini);
-				hptr = new HouseClass(HouseTypes[HOUSE_NEUTRAL]);
-				hptr->Read_INI(ini);
-				hptr = new HouseClass(HouseTypes[HOUSE_MUTANT]);
-				hptr->Read_INI(ini);
+				for (int index = 0; index < HouseTypes.Count(); index++) {
+					HouseClass * hptr = new HouseClass(HouseTypes[index]);
+					hptr->Read_INI(ini);
+				}
 			}
 
 			if (RMGCallback != NULL) RMGCallback();
