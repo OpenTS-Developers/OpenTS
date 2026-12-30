@@ -5836,10 +5836,8 @@ void TechnoClass::Techno_Draw_Object(ShapeSet const * shapefile, int shapenum, P
 		**	make it look like an infantryman from our house
 		*/
 		if (RTTI == RTTI_INFANTRY) {
-			if (!IsOwnedByPlayer) {
-				if (((InfantryClass *)this)->Class->IsDisguised) {
-					converter = ColorSchemes[PlayerPtr->Scheme]->Converter;
-				}
+			if (((InfantryClass *)this)->Is_Disguised_To_Player()) {
+				converter = ColorSchemes[PlayerPtr->Scheme]->Converter;
 			}
 		}
 

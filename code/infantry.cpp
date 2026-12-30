@@ -2843,13 +2843,19 @@ const char * InfantryClass::Full_Name(void) const
 		return(Fetch_String(TXT_TECHNICIAN));
 	}
 
-	if (Class->IsDisguised && !House->Is_Player_Control()) {
+	if (Is_Disguised_To_Player()) {
 		if (auto disguise = Disguise_Type()) {
 			return(disguise->GivenName);
 		}
 	}
 
 	return(Class->GivenName);
+}
+
+
+bool InfantryClass::Is_Disguised_To_Player(void) const
+{
+	return(Class->IsDisguised && !House->Is_Player_Control() && !House->Is_Ally(PlayerPtr));
 }
 
 
@@ -3669,7 +3675,7 @@ void const * InfantryClass::Get_Image_Data(void) const
 		return(Rule->WebbedInfantry->Get_Image_Data());
 	}
 
-	if (!IsOwnedByPlayer && Class->IsDisguised) {
+	if (Is_Disguised_To_Player()) {
 		if (auto disguise = Disguise_Type()) {
 			return(disguise->ImageData);
 		}

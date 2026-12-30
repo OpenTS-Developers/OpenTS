@@ -91,7 +91,7 @@ These are for sounds from `soundmd.ini` of Yuri's Revenge.
 | --- | --- |
 | [`Agent=yes`](/keys/agent/) on a spy | Also set [`Infiltrate=yes`](/keys/infiltrate/), and don't set `Engineer=yes`. The enemy buildings need [`Capturable=yes`](/keys/capturable/). [Spies](/systems/capture/#spies) only show what a building does. They don't steal credits, turn off the power or reset superweapons. |
 | `Thief=yes` | Use [`VehicleThief=yes`](/keys/vehiclethief/) for infantry that steals vehicles. |
-| `CanDisguise`, `PermaDisguise` | Use [`Disguised=yes`](/keys/disguised/). It is only for infantry, which then always looks like the infantry type in [`Disguise`](/systems/capture/#disguise) to other players. |
+| `CanDisguise`, `PermaDisguise` | Use [`Disguised=yes`](/keys/disguised/). It is only for infantry, which then always looks like the infantry type in [`Disguise`](/systems/capture/#disguise) to enemy players. |
 
 ### Buildings and power
 

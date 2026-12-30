@@ -230,6 +230,7 @@ class InfantryClass : public FootClass
 		virtual void Approach_Target(void) override;
 		virtual void Stop_Movement_Animation(void) override;
 		bool Is_JumpJet(void) const;
+		bool Is_Disguised_To_Player(void) const;
 		bool Should_JumpJet_Fly(Cell const & from, Cell const & to);
 		virtual bool Can_Deploy_Now(void) const override;
 

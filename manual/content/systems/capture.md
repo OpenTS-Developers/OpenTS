@@ -177,7 +177,7 @@ A thief of the AI looks for vehicles by itself on `Hunt`. On `Area Guard`, it on
 
 ## Disguise
 
-Disguised infantry looks like another infantry type to all other players, including allies:
+Disguised infantry looks like another infantry type to enemies:
 
 ```ini title="rules.ini"
 [SOMEINFANTRY]          ; InfantryType
@@ -190,7 +190,7 @@ Disguise=               ; InfantryType, what it looks like
 Disguise=               ; InfantryType, default is the one in [General]
 ```
 
-They see it in their own color, even on the radar, as if it belonged to them. Only its owner sees what it really is. It doesn't lose the disguise when it moves, fires or is hit.
+They see it in their own color, even on the radar, as if it belonged to them. Its owner and allies see what it really is. It doesn't lose the disguise when it moves, fires or is hit.
 
 Units and buildings don't attack disguised infantry automatically. But players can order an attack on it, units that it attacks can retaliate, and explosions damage it.
 
@@ -208,7 +208,7 @@ DetectDisguise=no       ; boolean
 AIDetectDisguise=no     ; boolean, all units and buildings of the AI
 ```
 
-Players still see the disguise. Neither setting changes the artwork, the color or the radar.
+Enemy players still see the disguise. Neither setting changes the artwork, the color or the radar.
 
 ## Fear
 

@@ -1287,7 +1287,7 @@ void RadarClass::Plot_Radar_Pixel(Point2D const & point)
 
 			if (tech->RTTI == RTTI_INFANTRY) {
 				InfantryClass *inf = ((InfantryClass *)tech);
-				if (inf->Class->IsDisguised) {
+				if (inf->Is_Disguised_To_Player()) {
 					house = (HouseClass *)PlayerPtr;
 				}
 			}
@@ -1331,7 +1331,7 @@ void RadarClass::Render_Tracked_Objects(void)
 
 			if (tech->RTTI == RTTI_INFANTRY) {
 				InfantryClass *inf = (InfantryClass *)tech;
-				if (inf->Class->IsDisguised) {
+				if (inf->Is_Disguised_To_Player()) {
 					scheme = ColorSchemes[PlayerPtr->Scheme];
 				}
 			}

@@ -2,7 +2,7 @@
 key: Disguise
 scope: side
 label: Sides
-summary: The infantry that disguised infantry of this side looks like to other players.
+summary: The infantry that disguised infantry of this side looks like to enemy players.
 section: capture#disguise
 see_also: [Disguised, Nominal]
 when_omitted:
