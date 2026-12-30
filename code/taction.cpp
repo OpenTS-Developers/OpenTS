@@ -405,7 +405,7 @@ void TActionClass::Build_INI_Entry(char * ptr) const
 			TriggerRect.Y,
 			TriggerRect.Width,
 			TriggerRect.Height,
-			Scen->Waypoint_To_Name(EffectLocation)
+			Waypoint_To_Name(EffectLocation)
 			);
 	}
 	else {
@@ -417,7 +417,7 @@ void TActionClass::Build_INI_Entry(char * ptr) const
 			TriggerRect.Y,
 			TriggerRect.Width,
 			TriggerRect.Height,
-			Scen->Waypoint_To_Name(EffectLocation)
+			Waypoint_To_Name(EffectLocation)
 			);
 	}
 }
@@ -499,7 +499,7 @@ void TActionClass::Read_INI(void)
 			Data.Value = atoi(temp);
 		}
 		else {
-			EffectLocation = Scen->Waypoint_From_Name(temp);
+			EffectLocation = Waypoint_From_Name(temp);
 		}
 	}
 }
@@ -1513,14 +1513,10 @@ bool TActionClass::TAction_PLAY_SOUND(HouseClass * , ObjectClass * , TriggerClas
 /// </summary>
 bool TActionClass::TAction_PLAY_SOUND_RANDOM(HouseClass * , ObjectClass * , TriggerClass * , Cell const & )
 {
-	int count = Scen->MapWaypoints.size();
+	Cell waypoint_position = Scen->Get_Random_Waypoint_Position();
 
-	if (count > 0) {
-		int random = Random_Pick(0, count - 1);		
-
-		auto waypoint = Scen->MapWaypoints[random];
-
-		Sound_Effect(Data.Sound, Coord(waypoint.position.As_Coord()));
+	if (waypoint_position != CELL_NONE) {
+		Sound_Effect(Data.Sound, Coord(waypoint_position));
 	}
 
 	return(true);

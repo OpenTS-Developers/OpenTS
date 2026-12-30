@@ -94,6 +94,18 @@ inline Cell Coord::As_Cell(void) const
 }
 
 
+inline Cell Cell_From_INI_Value(int value)
+{
+	return Cell(value % 1000, value / 1000);
+}
+
+
+inline int Cell_To_INI_Value(Cell cell)
+{
+	return cell.Y * 1000 + cell.X;
+}
+
+
 /*
  * These are types used by EventClass/TargetClass.
  */

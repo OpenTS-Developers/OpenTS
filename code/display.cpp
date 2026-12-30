@@ -3098,9 +3098,8 @@ bool DisplayClass::Read_INI(CCINIClass const & ini)
 	bool flag = Scen->GlobalFlags[0].Value;
 	WAYPOINT waypoint = flag ? Scen->AltHome : Scen->Home;
 	if (waypoint >= 0) {
-		auto waypoint_index = Scen->Try_Get_Waypoint_Slot_Position(waypoint);
-		if (waypoint_index.has_value()) {
-			homecell = Scen->MapWaypoints[waypoint_index.value()].position;
+       if (Scen->Is_Valid_Waypoint(waypoint)) {
+			homecell = Scen->Get_Waypoint_Cell(waypoint);
 		}
 	}
 

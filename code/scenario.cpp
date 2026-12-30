@@ -60,6 +60,7 @@
 #include "always.h"
 
 #include "scenario.h"
+#include "cell.h"
 
 #include "_bench.h"
 #include "_deploymentconfig.h"
@@ -921,11 +922,8 @@ void Fill_In_Data(void)
 			Cell view = Cell((Map.PlayRect.Width + Map.PlayRect.Height) / 2, (Map.PlayRect.Width + Map.PlayRect.Height) / 2);
 			bool flag = Environment.Globals[0];
 			WAYPOINT waypoint = flag ? Scen->AltHome : Scen->Home;
-			if (waypoint >= 0) {
-				auto waypoint_index = Scen->Try_Get_Waypoint_Slot_Position(waypoint);
-				if (waypoint_index.has_value()) {
-					view = Scen->MapWaypoints[waypoint_index.value()].position;
-				}
+            if (waypoint >= 0 && Scen->Is_Valid_Waypoint(waypoint)) {
+				view = Scen->Get_Waypoint_Cell(waypoint);
 			}
 
 			Scen->Views[0] = Scen->Views[1] = Scen->Views[2] = Scen->Views[3] = view;
@@ -1180,7 +1178,7 @@ void Clear_Scenario(void)
 	CurrentObject.Clear();
 	ControlGroups.Clear();
 
-	DebugString("Clear_All_Waypoints()\n");
+	DebugString("Scen->Clear_All_Waypoints()\n");
 	Scen->Clear_All_Waypoints();
 
 	DebugString("Init_Campaigns()\n");
@@ -3526,7 +3524,7 @@ void ScenarioClass::Serialize(SaveStreamClass & stream)
 		stream.Serialize(none);
 	}
 
-	Serialize_All_Waypoints(stream);
+	stream.Serialize(MapWaypoints);
 }
 
 
@@ -4166,8 +4164,8 @@ void ScenarioClass::Compute_CRC(CRCEngine & crc, std::vector<StateHash::Checkpoi
 	checkpoint("unique ID and generator");
 	for (int i = 0; i < MapWaypoints.size(); i++) {
 		auto waypoint = MapWaypoints[i];
-		crc(waypoint.position.X);
-		crc(waypoint.position.Y);
+		crc(waypoint.Position.X);
+		crc(waypoint.Position.Y);
 	}
 	checkpoint("waypoints");
 	crc((int)AmbientChangeTimer);
@@ -4217,8 +4215,8 @@ int ScenarioClass::Get_Unique_ID(void)
 /// <remarks>Only call this routine for a waypoint that has been placed on the map.</remarks>
 Cell ScenarioClass::Get_Waypoint_Cell(WAYPOINT waypoint) const
 {
-	auto waypoint_index = Get_Waypoint_Slot_Position(waypoint);
-	return MapWaypoints[waypoint_index].position;
+	auto waypoint_index = Find_Waypoint(waypoint);
+	return MapWaypoints[waypoint_index].Position;
 }
 
 
@@ -4231,9 +4229,9 @@ Cell ScenarioClass::Get_Waypoint_Cell(WAYPOINT waypoint) const
 /// <remarks>Only call this routine for a waypoint that has been placed on the map.</remarks>
 AbstractClass * ScenarioClass::Get_Waypoint_Target(WAYPOINT waypoint) const
 {
-	auto waypoint_index = Get_Waypoint_Slot_Position(waypoint);	
+	auto waypoint_index = Find_Waypoint(waypoint);
 
-	return(&Map[MapWaypoints[waypoint_index].position]);
+	return(&Map[MapWaypoints[waypoint_index].Position]);
 }
 
 
@@ -4246,8 +4244,8 @@ AbstractClass * ScenarioClass::Get_Waypoint_Target(WAYPOINT waypoint) const
 /// <remarks>Only call this routine for a waypoint that has been placed on the map.</remarks>
 Coord ScenarioClass::Get_Waypoint_Coord(WAYPOINT waypoint) const
 {
-	auto waypoint_index = Get_Waypoint_Slot_Position(waypoint);
-	CellClass const * cell = &Map[MapWaypoints[waypoint_index].position];
+	auto waypoint_index = Find_Waypoint(waypoint);
+	CellClass const * cell = &Map[MapWaypoints[waypoint_index].Position];
 	Coord coord = cell->Center_Coord();
 
 	if (cell->IsUnderBridge || cell->WasUnderBridge) {
@@ -4264,14 +4262,11 @@ Coord ScenarioClass::Get_Waypoint_Coord(WAYPOINT waypoint) const
 /// <returns>True when the waypoint is placed, false when it is not.</returns>
 bool ScenarioClass::Is_Valid_Waypoint(WAYPOINT waypoint) const
 {
-	assert(waypoint >= 0);
-	assert(waypoint < WAYPT_COUNT);
-
 	if (waypoint < 0 || waypoint >= WAYPT_COUNT) {
 		return false;
 	}
 
-	return Try_Get_Waypoint_Slot_Position(waypoint).has_value();
+	return Try_Find_Waypoint(waypoint).has_value();
 }
 
 
@@ -4324,8 +4319,8 @@ void ScenarioClass::Write_Waypoints(CCINIClass & ini) const
 	for (size_t i = 0; i < MapWaypoints.size(); i++) {
 		auto waypoint = MapWaypoints[i];
 
-		snprintf(entry, sizeof(entry), "%d", waypoint.id);
-		ini.Put_Int(WAYNAME, entry, Cell_To_INI_Value(waypoint.position));
+		snprintf(entry, sizeof(entry), "%d", waypoint.Number);
+		ini.Put_Int(WAYNAME, entry, Cell_To_INI_Value(waypoint.Position));
 	}
 }
 
@@ -4338,49 +4333,29 @@ void ScenarioClass::Set_Waypoint(WAYPOINT waypoint, Cell cell)
 	assert(waypoint >= 0);
 	assert(waypoint < WAYPT_COUNT);
 
-	if (MapWaypoints.empty() || MapWaypoints.back().id < waypoint) {
-		MapWaypoints.emplace_back(waypoint, cell);
-		return;
-	}
-
-	auto index = Get_Waypoint_Insertion_Index(waypoint);
+	auto it = std::ranges::lower_bound(MapWaypoints, waypoint, {}, &MapWaypoint::Number);
 	
-	if (index < MapWaypoints.size() && MapWaypoints[index].id == waypoint) {
-		MapWaypoints[index].position = cell;
+	if (it != MapWaypoints.end() && it->Number == waypoint) {
+		it->Position = cell;
 	} else {
-		MapWaypoints.emplace(MapWaypoints.begin() + index, waypoint, cell);
+		MapWaypoints.emplace(it, waypoint, cell);
 	}
 }
 
 
 /// <summary>
-/// Finds the position where a waypoint belongs in the sorted collection.
-/// </summary>
-/// <param name="waypoint">The waypoint to place.</param>
-/// <returns>Returns with the index where the waypoint belongs.</returns>
-std::size_t ScenarioClass::Get_Waypoint_Insertion_Index(WAYPOINT waypoint) const
-{
-	assert(waypoint >= 0);
-	assert(waypoint < WAYPT_COUNT);
-
-	auto it = std::ranges::lower_bound(MapWaypoints, waypoint, {}, &MapWaypoint::id);
-	return static_cast<std::size_t>(std::distance(MapWaypoints.begin(), it));
-}
-
-
-/// <summary>
-/// Finds the position of a waypoint in the sorted collection.
+/// Attempts to finds the position of a waypoint in the sorted collection.
 /// </summary>
 /// <param name="waypoint">The waypoint to look up.</param>
-/// <returns>Returns with the position, or nothing when the waypoint is not placed.</returns>
-std::optional<std::size_t> ScenarioClass::Try_Get_Waypoint_Slot_Position(WAYPOINT waypoint) const
+/// <returns>Returns with the position, or nothing when the waypoint does not exist.</returns>
+std::optional<std::size_t> ScenarioClass::Try_Find_Waypoint(WAYPOINT waypoint) const
 {
 	assert(waypoint >= 0);
 	assert(waypoint < WAYPT_COUNT);
 
-	auto it = std::ranges::lower_bound(MapWaypoints, waypoint, {}, &MapWaypoint::id);
+	auto it = std::ranges::lower_bound(MapWaypoints, waypoint, {}, &MapWaypoint::Number);
 
-	if ((it != MapWaypoints.end() && it->id == waypoint)) {
+	if ((it != MapWaypoints.end() && it->Number == waypoint)) {
 		return static_cast<std::size_t>(std::distance(MapWaypoints.begin(), it));
 	}
 
@@ -4394,99 +4369,11 @@ std::optional<std::size_t> ScenarioClass::Try_Get_Waypoint_Slot_Position(WAYPOIN
 /// <param name="waypoint">The waypoint to look up.</param>
 /// <returns>Returns with the position.</returns>
 /// <remarks>Only call this routine for a waypoint that has been placed on the map.</remarks>
-std::size_t ScenarioClass::Get_Waypoint_Slot_Position(WAYPOINT waypoint) const
+std::size_t ScenarioClass::Find_Waypoint(WAYPOINT waypoint) const
 {
-	auto slot = Try_Get_Waypoint_Slot_Position(waypoint);
+	auto slot = Try_Find_Waypoint(waypoint);
 	assert(slot.has_value());
 	return *slot;
-}
-
-
-/// <summary>
-/// Converts a waypoint number into its display name.
-/// This routine builds the letter label that the scenario data and the map editor use to
-/// identify a waypoint -- "A" through "Z", followed by multi-letter labels beyond that.
-/// </summary>
-/// <param name="wp">The waypoint number to convert, or -1 for no waypoint.</param>
-/// <returns>Returns with a pointer to the name, or an empty string if there is no
-/// waypoint.</returns>
-/// <remarks>The name is built in a shared buffer, so copy it before calling this routine
-/// again.</remarks>
-const char * ScenarioClass::Waypoint_To_Name(WAYPOINT wp) const
-{
-	enum {
-		CHAR_COUNT = 26
-	};
-
-	static char buffer[8] {'\0'};
-
-	if (wp < 0) {
-		buffer[0] = '\0';
-		return buffer;
-	}
-
-	++wp;
-	int pos = 7;
-
-	while (wp > 0) {
-		--pos;
-		char m = wp % CHAR_COUNT;
-		if (m == 0) m = CHAR_COUNT;
-		buffer[pos] = m + '@'; // '@' = 'A' - 1
-		wp = (wp - m) / CHAR_COUNT;
-	}
-
-	return (buffer + pos);
-}
-
-
-/// <summary>
-/// Converts a waypoint name back into a waypoint number.
-/// This is the counterpart of Waypoint_To_Name and is used when reading waypoint labels
-/// out of the scenario data.
-/// </summary>
-/// <param name="string">The waypoint name to convert.</param>
-/// <returns>Returns with the waypoint number. Otherwise, -1 is returned if the text is not
-/// a waypoint label at all.</returns>
-WAYPOINT ScenarioClass::Waypoint_From_Name(const char * string) const
-{
-	enum {
-		CHAR_COUNT = 26
-	};
-
-	int n = 0;
-	int len = strlen(string);
-
-	for (int i = len - 1, j = 1; i >= 0; i--, j *= CHAR_COUNT) {
-		int c = toupper((unsigned char)string[i]);
-		if (c < 'A' || c > 'Z') return -1;
-
-		n += (c - '@') * j; // '@' = 'A' - 1
-		if (n > WAYPT_COUNT) return -1;
-	}
-
-	return (n - 1);
-}
-
-
-/// <summary>
-/// Converts the integer cell representation used by scenario INI files into a cell.
-/// </summary>
-/// <param name="value">The encoded cell position.</param>
-/// <returns>Returns the decoded cell position.</returns>
-Cell ScenarioClass::Cell_From_INI_Value(int value)
-{
-	return Cell(value % 1000, value / 1000);
-}
-
-
-/// <summary>
-/// Converts the waypoint position into the integer format used by scenario INI files.
-/// </summary>
-/// <returns>Returns the encoded cell position.</returns>
-int ScenarioClass::Cell_To_INI_Value(Cell cell) const
-{
-	return cell.Y * 1000 + cell.X;
 }
 
 
@@ -4498,8 +4385,8 @@ int ScenarioClass::Cell_To_INI_Value(Cell cell) const
 /// <remarks>Only call this routine for a waypoint that has been placed on the map.</remarks>
 CellClass * ScenarioClass::Get_Waypoint_CellClass(WAYPOINT waypoint) const
 {
-	auto waypoint_index = Get_Waypoint_Slot_Position(waypoint);
-	Cell cell = MapWaypoints[waypoint_index].position;
+	auto waypoint_index = Find_Waypoint(waypoint);
+	Cell cell = MapWaypoints[waypoint_index].Position;
 
 	return (&Map[cell]);
 }
@@ -4532,48 +4419,15 @@ void ScenarioClass::Clear_All_Waypoints()
 }
 
 
-
 /// <summary>
-/// Carries all placed waypoints to or from a save game stream.
-/// During loading, the serialized collection replaces the current collection.
+/// Returns the Cell position of a random waypoint registered in the map.
 /// </summary>
-/// <param name="stream">The save stream carrying the waypoint collection.</param>
-void ScenarioClass::Serialize_All_Waypoints(SaveStreamClass & stream)
+Cell ScenarioClass::Get_Random_Waypoint_Position() const
 {
-    int count = static_cast<int>(MapWaypoints.size());
-	stream.Serialize(count);
-
-	if (stream.Is_Loading()) {
-		if (count < 0 || count > WAYPT_COUNT) {
-			stream.Fail();
-			return;
-		}
-
-		Clear_All_Waypoints();
-
-		for (int i = 0; i < count; ++i) {
-			MapWaypoint waypoint;
-			stream.Serialize(waypoint.id);
-			stream.Serialize(waypoint.position);
-
-			if (stream.Was_Error()) {
-				stream.Fail();
-				return;
-			}
-
-			if (waypoint.id < 0 || waypoint.id >= WAYPT_COUNT) {
-				stream.Fail();
-				return;
-			}
-
-			Set_Waypoint(waypoint.id, waypoint.position);
-		}
-	} else {
-		for (int i = 0; i < MapWaypoints.size(); ++i) {
-			auto waypoint = MapWaypoints[i];
-
-			stream.Serialize(waypoint.id);
-			stream.Serialize(waypoint.position);
-		}
+	if (MapWaypoints.empty()) {
+		return CELL_NONE;
 	}
+
+	int size = MapWaypoints.size();
+	return MapWaypoints[Random_Pick(0, size - 1)].Position;
 }
