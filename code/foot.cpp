@@ -3787,6 +3787,8 @@ bool FootClass::Tiberium_Check(Cell & center)
 	if ((Session.Type != GAME_NORMAL || (!IsOwnedByPlayer || !Map.Is_Shrouded(center.As_Coord(Map.Get_Height_GL(center)), House)))) {
 		if (!Map.Is_Same_Cell_Zone(Destination_Coord().As_Cell(), center, TClass->MZone, Is_Moving_Onto_Bridge(), false, false)) return(false);
 		CellClass * cptr = &Map[center];
+		// A unit that is sent to a cell below a bridge ends up on the bridge.
+		if (cptr->IsUnderBridge) return(false);
 		if (!Can_Enter_Cell(cptr) && cptr->Land_Type() == LAND_TIBERIUM) {
 			return(true);
 		}
@@ -3836,7 +3838,7 @@ Cell FootClass::Search_For_Tiberium(int rad, bool allow_weighted)
 	}
 
 	Cell center = Center_Coord().As_Cell();
-	if (Map[center].Land_Type() == LAND_TIBERIUM) {
+	if (Map[center].Land_Type() == LAND_TIBERIUM && !IsOnBridge) {
 		return(center);
 	} else {
 
@@ -3899,7 +3901,7 @@ Cell FootClass::Search_For_Tiberium_Weighted(int rad)
 	DiscreteDistributionClass<CellClass> celldist;
 
 	Cell center = Center_Coord().As_Cell();
-	if (Map[center].Land_Type() == LAND_TIBERIUM) {
+	if (Map[center].Land_Type() == LAND_TIBERIUM && !IsOnBridge) {
 		return(center);
 	}
 
@@ -4075,6 +4077,7 @@ bool FootClass::Weed_Check(Cell & center, int x, int y)
 	if ((Session.Type != GAME_NORMAL || (!IsOwnedByPlayer || !Map.Is_Shrouded(center.As_Coord(Map.Get_Height_GL(center)), House)))) {
 		if (!Map.Is_Same_Cell_Zone(Destination_Coord().As_Cell(), center, TClass->MZone, Is_Moving_Onto_Bridge(), false, false)) return(false);
 		CellClass * cptr = &Map[center];
+		if (cptr->IsUnderBridge && (IsOnBridge || cell != Center_Coord().As_Cell())) return(false);
 		if (!Can_Enter_Cell(cptr) && cptr->Land_Type() == LAND_WEEDS && cptr->OverlayData >= OVERLAYDATA_FIRST_SOLID_VEIN) {
 			return(true);
 		}

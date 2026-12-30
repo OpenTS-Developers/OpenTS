@@ -1743,7 +1743,7 @@ bool UnitClass::Enter_Idle_Mode(bool initial, bool resume_waypoint)
 		if (!Class->IsMobileEMP || Mission != MISSION_UNLOAD) {
 			if (Class->IsToHarvest || Class->IsToVeinHarvest) {
 				if (!In_Radio_Contact() && Mission != MISSION_HARVEST && MissionQueue != MISSION_HARVEST) {
-					if (initial || !House->Is_Human_Player() || Map[Get_Coord()].Land_Type() == (Class->IsToHarvest ? LAND_TIBERIUM : LAND_WEEDS)) {
+					if (initial || !House->Is_Human_Player() || (!IsOnBridge && Map[Get_Coord()].Land_Type() == (Class->IsToHarvest ? LAND_TIBERIUM : LAND_WEEDS))) {
 						order = MISSION_HARVEST;
 					} else {
 						order = Idle_Guard_Mission();
@@ -3012,6 +3012,9 @@ bool UnitClass::Harvesting(void)
 	} else {
 		harvest = (Weed_Load() < 1 && ptr->Land_Type() == LAND_WEEDS && ptr->OverlayData >= OVERLAYDATA_FIRST_SOLID_VEIN);
 	}
+
+	// The resources are below the bridge.
+	if (IsOnBridge) harvest = false;
 
 	if (harvest) {
 		if (Class->IsToVeinHarvest) {
@@ -4358,7 +4361,8 @@ ActionType UnitClass::What_Action(Cell const & cell, bool check_fog, bool disall
 	}
 
 	if (!Map.Is_Shrouded(coord)) {
-		if (action == ACTION_MOVE) {
+		// The player points at the bridge, not at the resources below it.
+		if (action == ACTION_MOVE && !cellptr->IsUnderBridge) {
 			if ((cellptr->Land_Type() == LAND_TIBERIUM || overlay != OVERLAY_NONE && OverlayTypes[overlay]->IsTiberium && check_fog) && Class->IsToHarvest) {
 				return(ACTION_HARVEST);
 			}

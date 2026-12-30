@@ -48,6 +48,8 @@ A harvester starts automatically when it leaves a war factory or comes with a re
 
 After a move order, a player's harvester normally doesn't continue harvesting unless it stands on Tiberium. The [Guard hotkey](/commands/guardobject/) makes it harvest again.
 
+Harvesters don't drive to Tiberium under a high bridge. A click there moves them onto the bridge.
+
 ### Finding Tiberium
 
 A player's harvester drives to the nearest Tiberium that it can reach.
