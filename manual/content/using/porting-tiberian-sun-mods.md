@@ -85,13 +85,6 @@ Verses=40%,85%,68%,35%,35% ; instead of 100% for the first
 ProneDamage=30%         ; instead of 150%
 ```
 
-For games with Firestorm, also create an `mplayerfs.ini`. Otherwise the Disc Thrower does twice as much damage there when it explodes:
-
-```ini title="mplayerfs.ini"
-[E2]
-CollateralDamageCoefficient=.33
-```
-
 Then restart the game. In multiplayer, all players need [the same files](/formats/multiplayer-rules/#same-files-for-everyone).
 
 ### Missions
@@ -183,6 +176,7 @@ Change `Airspeed` of a difficulty level in the file that has the complete sectio
 | --- | --- |
 | [`MultipleFactory`](/keys/multiplefactory/) above `0`, or no such setting | Divide 1 by the old number: `2` becomes `0.5`. The build time with two factories is then the same. OpenTS multiplies it by this number again for each further factory, so it is different with more factories. With `1`, or without the setting, more factories have no effect. |
 | [`Ammo`](/keys/ammo/) of `-1`, or none, on a hospital or armory | Set `Ammo=1` if it should only work once, as in the original game. Without this, it has no limit in OpenTS. |
+| A unit or building with [`Explodes=yes`](/keys/explodes/#scope-aircrafttype) whose section is in more than one rules file or map | Check its [`CollateralDamageCoefficient`](/keys/collateraldamagecoefficient/). OpenTS keeps the value of the earlier file. The original game resets it to `1`, or `.66` for infantry and `.33` for cyborgs, if the later file doesn't have the setting. |
 | [`VeteranCap`](/keys/veterancap/) below `2`, or no such setting | Set it to `2` if crates, armories, triggers or maps should make units elite. In the original game, the limit only applies to experience from kills. |
 | [`Trainable=no`](/keys/trainable/) on a unit, or a building without `Trainable=yes` | Set `Trainable=yes` if veteran crates should promote it. It then also gets experience for its kills. |
 | A building with [`SensorArray=yes`](/keys/sensorarray/) that should still work during an EMP | Set [`ImmuneToEMP=yes`](/keys/immunetoemp/). In OpenTS, an EMP disables the sensors, and so do low power and switching the building off. |

@@ -29,7 +29,6 @@
 #include "dbgprint.h"
 #include "findmake.h"
 #include "globals.h"
-#include "infatype.h"
 #include "mixfile.h"
 #include "psystype.h"
 #include "rules.h"
@@ -121,7 +120,7 @@ TechnoTypeClass::TechnoTypeClass(char const * ininame, SpeedType speed) :
 	Rotation(0),
 	ROT(0),
 	Points(0),
-	CollateralDamageCoefficient(.33f),
+	CollateralDamageCoefficient(),
 	WalkRate(1),
 	SpecialThreatValue(0),
 	MyEffectivenessCoefficient(0),
@@ -539,16 +538,8 @@ bool TechnoTypeClass::Read_INI(CCINIClass const & ini)
 		ThreatRange = ini.Get_Lepton(Name(), "GuardRange", ThreatRange);
 		LeadershipRating = ini.Get_Int(Name(), "LeadershipRating", LeadershipRating);
 
-		if (RTTI == RTTI_INFANTRYTYPE) {
-			if (((InfantryTypeClass *)this)->IsCyborg) {
-				CollateralDamageCoefficient = 0.33f;
-			} else {
-				CollateralDamageCoefficient = 0.66f;
-			}
-		} else {
-			CollateralDamageCoefficient = 1.0;
-		}
-		CollateralDamageCoefficient = ini.Get_Float(Name(), "CollateralDamageCoefficient", CollateralDamageCoefficient);
+		float collateral = CollateralDamageCoefficient.value_or(RTTI == RTTI_INFANTRYTYPE ? 0.66f : 1.0f);
+		CollateralDamageCoefficient = (float)ini.Get_Float(Name(), "CollateralDamageCoefficient", collateral);
 
 		IsExploding = ini.Get_Bool(Name(), "Explodes", IsExploding);
 
@@ -1090,7 +1081,8 @@ void TechnoTypeClass::Serialize(SaveStreamClass & stream)
 void TechnoTypeClass::Compute_CRC(class CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
-	crc(CollateralDamageCoefficient);
+	crc(CollateralDamageCoefficient.has_value());
+	crc(CollateralDamageCoefficient.value_or(0.0f));
 	for (int i = ABILITY_FIRST; i < ABILITY_COUNT; i++) {
 		crc(VeteranAbilities[(AbilityType)i]);
 		crc(EliteAbilities[(AbilityType)i]);

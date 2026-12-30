@@ -8627,7 +8627,7 @@ void TechnoClass::Reduce_Ammunition(void)
 
 int TechnoClass::Get_Collateral_Damage(void) const
 {
-	return(int((float)TClass->MaxStrength * TClass->CollateralDamageCoefficient));
+	return(int((float)TClass->MaxStrength * TClass->CollateralDamageCoefficient.value_or(1.0f)));
 }
 
 

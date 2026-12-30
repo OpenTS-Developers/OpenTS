@@ -52,7 +52,8 @@ class TechnoTypeClass : public ObjectTypeClass
 			FIRING_SLOT_COUNT = 2
 		};
 
-		float CollateralDamageCoefficient;
+		// Empty until the section of the type has been read, because the default depends on the RTTI.
+		std::optional<float> CollateralDamageCoefficient;
 
 		// Frames per step of the animation.
 		int WalkRate;

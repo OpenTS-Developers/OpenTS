@@ -5404,7 +5404,7 @@ CollateralDamageCoefficient:
     value_type: floating point
     status: generated
     _provenance:
-      default_candidate: '.33'
+      default_candidate: ''
       declared_in: TechnoTypeClass
       member: CollateralDamageCoefficient
       source: code/techtype.cpp
