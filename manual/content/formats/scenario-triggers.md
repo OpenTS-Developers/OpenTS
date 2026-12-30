@@ -112,9 +112,10 @@ Waypoints in the last field are written in letters:
 | `A` to `Z` | `0` to `25` |
 | `AA` to `AZ` | `26` to `51` |
 | `BA` to `BZ` | `52` to `77` |
-| `CA` to `CW` | `78` to `100` |
+| `CA` to `ZZ` | `78` to `701` |
+| `AAA` to `AVLG` | `702` to `32766` |
 
-There are no higher ones. If the action needs a waypoint there, don't write a number, or the game can crash. A few actions, such as [Reveal around waypoint...](/mapping/actions/taction-reveal-some/), need the number of the waypoint as their value instead.
+A label after `AVLG` or a label with a character other than a letter names no waypoint. A few actions, such as [Reveal around waypoint...](/mapping/actions/taction-reveal-some/), need the waypoint number in their value instead of a label in the last field.
 
 ## Tags
 

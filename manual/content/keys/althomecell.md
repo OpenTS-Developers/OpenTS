@@ -8,10 +8,6 @@ when_omitted:
   value: "98"
 ---
 
-The map needs this waypoint. If it is missing, the view normally starts near the edge of the map, or in the middle if [`HomeCell`](/keys/homecell/) has the same number.
+If the map doesn't place this waypoint, or the number is outside the range `0` to `32766`, the view starts in the middle of the map.
 
 Setting the variable during this mission only has an effect on the next one.
-
-:::danger
-Don't use a number below `0` or above `100`, or the game can crash.
-:::

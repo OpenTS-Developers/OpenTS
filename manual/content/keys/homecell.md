@@ -8,10 +8,6 @@ when_omitted:
   value: "98"
 ---
 
-If the map doesn't have this waypoint, the view starts in the middle of the map.
+If the map doesn't place this waypoint, the view starts in the middle of the map. Only use a number from `0` to `32766`.
 
 The four [saved views](/commands/view1/) begin where the view starts.
-
-:::danger
-Don't use a number below `0` or above `100`, not even in multiplayer maps, or the game can crash.
-:::

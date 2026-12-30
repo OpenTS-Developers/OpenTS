@@ -18,20 +18,23 @@ targets:
 - type: action
   id: TACTION_PLAY_SOUND_RANDOM
   effect: changed
+- type: format
+  id: save-games
+  effect: changed
 credit:
 - JoyfulShush
 - ZivDero
 - CCHyper
 ---
 
-A scenario can now place waypoints numbered `0` through `32766`; the waypoint table used to end at `100`. The `[Waypoints]` section reads entries with those numbers. The `HomeCell=` and `AltHomeCell=` settings in the map file's `[Basic]` section, the waypoint labels in trigger actions and TeamTypes, and the waypoint numbers a trigger action line can give all accept the wider range. The last label is `AVLG`.
+A map can now place waypoints numbered `0` to `32766`; the limit used to be `100`. `[Waypoints]`, [`HomeCell`](/keys/homecell/) and [`AltHomeCell`](/keys/althomecell/) in `[Basic]`, the waypoint labels in trigger actions and TeamTypes, and the waypoint numbers in trigger actions all accept the wider range. The last label is `AVLG`.
 
-An `AltHomeCell` the map does not place now opens the view on the center of the playfield; it used to open at cell `0,0`.
+An `AltHomeCell` that the map doesn't place, or that is outside `0` to `32766`, now opens the view in the middle of the map. It used to open at cell `0,0`.
 
-A label is now read in full: `AAA` names waypoint `702` where it used to name `AA` at `26`, and a label containing a character other than a letter names no waypoint where it used to keep up to its first two letters.
+A waypoint label is now read in full: `AAA` names waypoint `702` instead of `AA` (`26`), and a label with a character other than a letter names no waypoint instead of keeping up to its first two letters.
 
-A `Waypoint=` value that names a waypoint the map does not place now stops the game when the engine looks the waypoint up. A team whose origin was unplaced used to have no origin.
+A [`Waypoint`](/keys/waypoint/) that names a waypoint the map doesn't place can now crash the game when it uses that team. Before, a team with an unplaced waypoint had no origin in Release builds.
 
-Play Sound Effect (Random) now chooses among every waypoint the scenario places; it used to stop at the first 100.
+[Play Sound Effect (Random)...](/mapping/actions/taction-play-sound-random/) now chooses from all waypoints on the map. It used to stop at the first 100.
 
 Credits to ZivDero and CCHyper for their original Vinifera implementation for this feature.

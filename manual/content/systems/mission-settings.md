@@ -115,7 +115,7 @@ Waypoints are numbered places on the map, which triggers and teams use. The sect
 98=80080                ; Y × 1000 + X, here X 80, Y 80
 ```
 
-The numbers go from `0` to `100`. Some of them have a fixed purpose:
+The numbers go from `0` to `32766`. See [Scenario waypoints](/formats/scenario-waypoints/) for the section's syntax. Some numbers have a fixed purpose:
 
 | Waypoint | Purpose |
 | --- | --- |
@@ -123,7 +123,7 @@ The numbers go from `0` to `100`. Some of them have a fixed purpose:
 | `98` | Where the view starts in a mission, unless you set another [`HomeCell`](/systems/mission-settings/#starting-view) |
 | `99` | Where some aircraft unload their passengers if their TeamType has no `Waypoint` |
 
-TeamTypes and most trigger actions use [letters](/formats/scenario-triggers/#waypoints) instead: `A` is `0`, `Z` is `25`, `AA` is `26`, and `CU` is `98`.
+TeamTypes and most trigger actions use [letters](/formats/scenario-triggers/#waypoints) instead: `A` is `0`, `Z` is `25`, `AA` is `26`, `CU` is `98`, and `AVLG` is `32766`.
 
 ## Rules in maps
 
@@ -162,11 +162,13 @@ A mission starts with the view on a [waypoint](/systems/mission-settings/#waypoi
 
 ```ini title="map file"
 [Basic]
-HomeCell=98             ; integer, 0 to 100, waypoint
-AltHomeCell=98          ; integer, 0 to 100, if global variable 0 is set
+HomeCell=98             ; integer, 0 to 32766, waypoint
+AltHomeCell=98          ; integer, 0 to 32766, if global variable 0 is set
 ```
 
 `AltHomeCell` is for a mission that can begin at another place, depending on what the player did before. The global variable has to be set before the mission begins, normally by a trigger in the previous mission with the action [Global Set](/mapping/actions/taction-set-global/).
+
+If the selected waypoint isn't placed on the map, the view starts in the middle of the map.
 
 In skirmish and multiplayer, the view starts at the player's units instead.
 

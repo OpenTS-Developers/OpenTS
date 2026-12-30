@@ -8,8 +8,8 @@ when_omitted:
   value: none
 ---
 
-The letters are `A` to `Z` for the waypoints 0 to 25, then `AA`, `AB` and so on. A number has no effect. Don't use anything after `CW`, because there are no more waypoints, and the units could appear anywhere.
+The letters are `A` to `Z` for waypoints `0` to `25`, then `AA`, `AB` and so on. `AVLG` is waypoint `32766`, the last one the game accepts. A number, a label with a character other than a letter, or a label after `AVLG` names no waypoint.
 
 Reinforcements normally come from the edge of the map that is nearest to the waypoint. They don't go to the waypoint itself. For that, their script needs [Move to waypoint](/mapping/missions/tmission-move/). If the team isn't a reinforcement, the main effect is that it prefers to [recruit](/systems/ai-team-production/#recruiting) units that are near the waypoint.
 
-A TeamType in `ai.ini` can use a waypoint that only some maps have. On all other maps, the waypoint is ignored.
+Don't set a `Waypoint` that isn't placed on the map, including in `ai.ini`, or the game can crash when it uses that team.
