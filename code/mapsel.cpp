@@ -60,6 +60,7 @@
 class MapSelect : public MSEngine {
 	public:
 		bool Presentation(ScenarioClass * scenario);
+		bool Is_Mission_Selected(void) const {return(MissionSelected);}
 		bool Advance_Progression(ScenarioClass * scenario, char const * map_name);
 
 	private:
@@ -77,6 +78,8 @@ class MapSelect : public MSEngine {
 	private:
 		int XOffset;
 		int YOffset;
+
+		bool MissionSelected = false;
 
 		MapChoice Choices;
 
@@ -108,14 +111,16 @@ class MapSelect : public MSEngine {
  *=============================================================================================*/
 const char * Map_Selection(ScenarioClass * scen)
 {
-	if (MapSelect().Presentation(scen) == false) {
+	MapSelect select;
+	if (select.Presentation(scen) == false) {
 		WWMessageBox().Process("Unable to initiate Map Selection!\n", TXT_OK);
 		return(NULL);
 	}
 
 	DebugString("MapSelect: Scenario - %s, Stage - %ld\n", scen->ScenarioName, scen->Stage);
 
-	return((strlen(scen->ScenarioName) == 0) ? NULL : scen->ScenarioName);
+	// Without a MapVQ, the player can't select anything, and ScenarioName is still the old mission.
+	return((!select.Is_Mission_Selected() || strlen(scen->ScenarioName) == 0) ? NULL : scen->ScenarioName);
 }
 
 
@@ -317,6 +322,7 @@ bool MapSelect::Presentation(ScenarioClass * scenario)
 			if (selected != NULL) {
 				scenario->Set_Scenario_Name(selected);
 				scenario->Stage = Choices.Get_Stage_ID(map_stage);
+				MissionSelected = true;
 			}
 		}
 	}

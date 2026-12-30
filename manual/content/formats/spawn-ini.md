@@ -440,9 +440,9 @@ A mission also uses `GameSpeed`, `Seed`, `AutoSaveGame`, `NextSPAutoSaveId`, `Cu
 
 **Campaigns:** `CampaignID` is counted from `0` in the order in which the game reads the [campaigns](/systems/campaign-progression/#new-campaigns): first all loose files with a name of the form `battle*.ini`, sorted by name, and then the files set as `Battle` and `BattleExpansion` in [`opents.ini`](/formats/opents-ini/#the-files-it-reads), which can also be in a MIX file. In each file, the order is that of the list in `[Battles]`. If a campaign is in several lists, the first one determines its number.
 
-The campaign only determines the introduction, the final movie and which side's loading screen is shown. It has no effect on which mission starts or follows. If the [`CD`](/keys/cd/) of the campaign is below `2` or missing, the introduction plays before every mission that is started this way. To avoid that in a later mission, use `CampaignID=-1`.
+The campaign only determines the introduction, the final movie and which side's loading screen is shown. It has no effect on which mission starts. If the [`CD`](/keys/cd/) of the campaign is below `2` or missing, the introduction plays before every mission that is started this way. To avoid that in a later mission, use `CampaignID=-1`.
 
-**Later missions:** After a win, the campaign goes on with the missions that follow this one in [`mapsel.ini`](/formats/mapsel-ini/). If the map isn't in the list of the player's country there, those after the first mission follow. If only one mission should be played, its map needs `OneTimeOnly=yes` or `EndOfGame=yes`. Credits, timers and units from earlier missions can't be set.
+**Later missions:** After a win, the campaign goes on with the missions that follow this one in [`mapsel.ini`](/formats/mapsel-ini/). If the map isn't in the list of the player's country there, those after the first mission follow. If there is no next mission, the game ends with `CampaignID=-1`. If only one mission should be played, its map needs `OneTimeOnly=yes` or `EndOfGame=yes`. Credits, timers and units from earlier missions can't be set.
 
 The startup movies of the game are always skipped, but the movies and the briefing of the mission are shown.
 

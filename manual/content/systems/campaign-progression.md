@@ -118,7 +118,7 @@ AltNextScenario=        ; filename with .MAP, if global variable 1 is set
 
 With `AltNextScenario`, the campaign can branch depending on what the player did. A trigger sets global variable `1` with the action [Global Set](/mapping/actions/taction-set-global/). Global variables are counted from `0`, so this is the second one. It stays set in later missions until a trigger [clears it](/mapping/actions/taction-clear-global/). Later missions that don't branch then need the same map in `NextScenario` and `AltNextScenario`.
 
-The next mission also has to be in [`mapsel.ini`](/systems/campaign-progression/#mission-order), among those that can follow the current one. If it isn't, the game says "Unable to initiate Map Selection!" and loads the first mission of the campaign again. But the stages only need `Scenario` and the numbered entries there, not the settings for pictures and sounds.
+The next mission also has to be in [`mapsel.ini`](/systems/campaign-progression/#mission-order), among those that can follow the current one. If it isn't, the game says "Unable to initiate Map Selection!" and loads the first mission of the campaign again. If a [launch file](/formats/spawn-ini/#campaign-missions) started the mission without a campaign, the game ends instead. But the stages only need `Scenario` and the numbered entries there, not the settings for pictures and sounds.
 
 ### Last mission
 

@@ -106,7 +106,7 @@ These settings are for the map selection that appears after the player has won t
 
 | Setting | What to enter |
 | --- | --- |
-| `MapVQ` | [VQA movie](/formats/vqa/) at the beginning, with the extension. The last frame stays on the screen, or a picture with the same name such as `GDIMAP01.PCX`, if there is one. Without this setting, there is no map selection, and the same mission starts again |
+| `MapVQ` | [VQA movie](/formats/vqa/) at the beginning, with the extension. The last frame stays on the screen, or a picture with the same name such as `GDIMAP01.PCX`, if there is one. Without this setting, there is no map selection, and the same mission starts again. If a [launch file](/formats/spawn-ini/#campaign-missions) started it without a campaign, the game ends instead |
 | `ClickMap` | `.PCX` file with 256 colors, with a different color for each region that the player can click. Required |
 | `0` to `255` | Section of the stage that this color of the click map leads to. A color without a setting can't be clicked |
 | `Targets` | `<number of markers>,<x>,<y>,<x>,<y>` and so on, with the center of each marker |
