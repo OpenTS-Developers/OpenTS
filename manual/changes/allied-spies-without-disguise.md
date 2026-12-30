@@ -11,6 +11,9 @@ targets:
   effect: changed
 credit:
 - ZivDero
+- Rampastring
 ---
 
 Allies of the owner now see what [disguised infantry](/systems/capture/#disguise) really is, with its real name and the color of its owner, even on the radar. Before, only the owner did.
+
+Rampastring is credited for the Vinifera fix that this follows.
