@@ -9,6 +9,9 @@ targets:
 - type: system
   id: destruction-and-debris
   effect: changed
+- type: system
+  id: transports
+  effect: changed
 credit:
 - JoyfulShush
 ---

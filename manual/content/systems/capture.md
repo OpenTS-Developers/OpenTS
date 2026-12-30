@@ -46,7 +46,7 @@ With these settings, infantry can do something with a building or vehicle when i
 | `Engineer=yes` | [Captures](/systems/capture/#engineers) enemy buildings, repairs its owner's and allied buildings, and repairs [bridges](/systems/capture/#bridge-repair) | Yes |
 | `C4=yes` | Blows up buildings with a [charge](/systems/capture/#demolition-charges) | No |
 | `Agent=yes` and `Infiltrate=yes` | [Spies](/systems/capture/#spies) on buildings | Yes |
-| `VehicleThief=yes` | [Steals](/systems/capture/#vehicle-thieves) vehicles and landed aircraft | Yes, but usually comes out again when the vehicle is destroyed |
+| `VehicleThief=yes` | [Steals](/systems/capture/#vehicle-thieves) vehicles and landed aircraft | Yes, but usually comes out again when the vehicle or grounded aircraft is destroyed |
 
 The trigger event [Entered by...](/mapping/events/tevent-player-entered/) works for all of them, including spies. Attach it to the building or vehicle.
 

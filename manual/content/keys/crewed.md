@@ -8,6 +8,6 @@ when_omitted:
   value: "no"
 ---
 
-It has no effect on infantry.
+It has no effect on infantry, or on aircraft that are destroyed in the air.
 
 A building that undeploys releases nobody. For example, no infantry gets out when a Construction Yard undeploys into an MCV.

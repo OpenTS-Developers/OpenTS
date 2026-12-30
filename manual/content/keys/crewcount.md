@@ -9,3 +9,5 @@ when_omitted:
 ---
 
 It has no effect on buildings, whose [number of survivors](/systems/destruction-and-debris/#building-survivors) depends on their cost.
+
+Each member of the crew has a separate chance to be a [`Technician`](/keys/technician/).

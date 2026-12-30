@@ -12,6 +12,12 @@ targets:
 - type: system
   id: transports
   effect: changed
+- type: system
+  id: capture
+  effect: changed
+- type: system
+  id: veterancy
+  effect: changed
 credit:
 - JoyfulShush
 ---
