@@ -89,8 +89,8 @@ A transport that is disabled by an EMP can't unload.
 
 What happens to the passengers depends on how the transport is lost:
 
-- **Vehicle destroyed:** the passengers usually get out unharmed. They die if they can't stand in the cell of the transport, such as infantry on water, or if there is no room for them there. They also die if the transport leaves a [wreck](/systems/destruction-and-debris/#vehicle-wrecks), or is destroyed by a [laser fence](/systems/walls-and-gates/#laser-fences), a [firestorm wall](/systems/laser-fences/), a collapsing bridge or the [Self destruct](/mapping/missions/tmission-self-destruct/) mission of a team.
-- **Aircraft destroyed:** all passengers die, in the air and on the ground. A carryall also loses its vehicle, with everyone inside.
+- **Vehicle destroyed, or aircraft destroyed on the ground:** the passengers usually get out unharmed. They die if they can't stand in the cell of the transport, such as infantry on water or on a landing pad, or if there is no room for them there. They also die if a vehicle leaves a [wreck](/systems/destruction-and-debris/#vehicle-wrecks), or if the transport is destroyed by a [laser fence](/systems/walls-and-gates/#laser-fences), a [firestorm wall](/systems/laser-fences/), a collapsing bridge or the [Self destruct](/mapping/missions/tmission-self-destruct/) mission of a team. If no passenger gets out, the [crew](/systems/destruction-and-debris/#vehicle-and-aircraft-crews) sometimes does.
+- **Aircraft destroyed in the air:** all passengers die. A carryall also loses its vehicle, with everyone inside.
 - **Sold on a service depot:** the passengers are lost, and the refund is only for the transport. Unload it first.
 - **Stolen by a [vehicle thief](/systems/capture/):** the passengers stay aboard and still belong to their old owner, even when the new owner unloads them.
 

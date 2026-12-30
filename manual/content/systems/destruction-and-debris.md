@@ -10,6 +10,7 @@ keys:
   - ConditionYellow
   - ConditionYellowSparkingProbability
   - Crew
+  - CrewCount
   - Crewed
   - CrewEscape
   - CrumbleSound
@@ -66,8 +67,8 @@ related:
 
 What the player sees when a unit or building runs out of health depends on its type:
 
-- **Vehicles** explode. They can also leave a [wreck](/systems/destruction-and-debris/#vehicle-wrecks) first, or [sink](/systems/destruction-and-debris/#sinking-ships) on water. Their [passengers](/systems/transports/#losing-a-transport) usually get out, and sometimes a [survivor](/systems/destruction-and-debris/#survivors) does too.
-- **Aircraft** explode where they are hit. In the air, they then [crash](/systems/aircraft-operations/#losing-an-aircraft).
+- **Vehicles** explode. They can also leave a [wreck](/systems/destruction-and-debris/#vehicle-wrecks) first, or [sink](/systems/destruction-and-debris/#sinking-ships) on water. Their [passengers](/systems/transports/#losing-a-transport) usually get out, or else sometimes the [crew](/systems/destruction-and-debris/#vehicle-and-aircraft-crews).
+- **Aircraft** explode where they are hit. In the air, they then [crash](/systems/aircraft-operations/#losing-an-aircraft). On the ground, passengers or the crew can get out, as with vehicles.
 - **Buildings** explode in all of their cells, and [fires](/systems/destruction-and-debris/#fires) appear. [Survivors](/systems/destruction-and-debris/#survivors) can come out.
 - **Infantry** [dies in different ways](/systems/destruction-and-debris/#infantry-deaths), depending on the warhead.
 
@@ -224,29 +225,32 @@ It runs up to 8 cells, toward water if there is some nearby, and then dies. Play
 
 ## Survivors
 
-Infantry can get out of a vehicle or building when it is destroyed, and out of a building when it is sold:
+Infantry can get out of a vehicle, aircraft or building when it is destroyed, and out of a building when it is sold:
 
 ```ini title="rules.ini"
-[SOMETECHNO]            ; vehicle or building
+[SOMETECHNO]            ; vehicle, aircraft or building
 Crewed=no               ; boolean, yes: survivors can come out
 ```
 
-The survivors of a destroyed vehicle or building of the AI attack its enemies. Those of a player stay near the place.
+The survivors of a destroyed vehicle, aircraft or building of the AI attack its enemies. Those of a player stay near the place.
 
-### Vehicle crews
+### Vehicle and aircraft crews
 
-One infantry unit can get out of a destroyed vehicle with [`Crewed=yes`](/keys/crewed/):
+With [`Crewed=yes`](/keys/crewed/), the crew can get out of a destroyed vehicle, or of an aircraft that is destroyed on the ground:
 
 ```ini title="rules.ini"
+[SOMETECHNO]            ; vehicle or aircraft
+CrewCount=1             ; integer, infantry in the crew, 0 is none
+
 [General]
-CrewEscape=.5           ; float, 0 to 1, the chance for all vehicles
+CrewEscape=.5           ; float, 0 to 1, the chance for the whole crew
 ```
 
-It has at most half of its health left. If there is no place where it can stand, for example on water, it is lost.
+The survivors have at most half of their health left. If they can't stand where the vehicle or aircraft was destroyed, for example on water, they are lost. This also happens to the crew of an aircraft on a landing pad.
 
-Vehicles with [`Passengers`](/keys/passengers/) above `0` never release a crew, even if they are empty, and neither do vehicles with [`DeathFrames`](/systems/destruction-and-debris/#vehicle-wrecks).
+The crew of a [transport](/systems/transports/#losing-a-transport) only gets out if no passenger does, for example because the transport is empty. The crew of a vehicle with [`DeathFrames`](/systems/destruction-and-debris/#vehicle-wrecks) never gets out.
 
-When a stolen vehicle is destroyed, the [thief](/systems/capture/#vehicle-thieves) normally gets out instead, regardless of `CrewEscape`.
+If the vehicle or aircraft was stolen, the [thief](/systems/capture/#vehicle-thieves) normally gets out instead of the crew, regardless of `CrewEscape`. Like the crew, the thief dies if a passenger gets out.
 
 ### Building survivors
 
@@ -275,7 +279,7 @@ Nobody gets out if a [demolition charge](/systems/capture/#demolition-charges) d
 
 ### Survivor types
 
-Three settings determine which infantry gets out of vehicles and buildings with [`Crewed=yes`](/keys/crewed/), and each side can have its own:
+Three settings determine which infantry gets out of vehicles, aircraft and buildings with [`Crewed=yes`](/keys/crewed/), and each side can have its own:
 
 ```ini title="rules.ini"
 [General]
@@ -294,7 +298,7 @@ For each survivor, the game goes through these types in order:
 | Survivor | Chance |
 | --- | --- |
 | `Engineer` | 25% from buildings with [`Factory=BuildingType`](/keys/factory/) that have never been captured |
-| `Technician` | 15% if the vehicle or building has a primary weapon, and always if the country of its owner has no [`Side`](/keys/side/#scope-housetype) |
+| `Technician` | 15% if the vehicle, aircraft or building has a primary weapon, and always if the country of its owner has no [`Side`](/keys/side/#scope-housetype) |
 | `Crew` | In all other cases |
 
 If the chosen type is set neither for the side nor in `[General]`, this survivor doesn't get out.

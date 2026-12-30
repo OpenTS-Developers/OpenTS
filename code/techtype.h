@@ -493,6 +493,9 @@ class TechnoTypeClass : public ObjectTypeClass
 		// In minutes. If this isn't above 0, the value from the general rules is used.
 		double ReloadRate;
 
+		// Only for vehicles and aircraft. Buildings use SurvivorRate and SurvivorDivisor.
+		int CrewCount;
+
 		//--------------------------------------------------------------------
 		TechnoTypeClass(char const * ininame, SpeedType speed);
 		virtual ~TechnoTypeClass() override;

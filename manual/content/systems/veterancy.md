@@ -79,7 +79,7 @@ Only the unit that does the last damage gets the experience, even if others help
 - everything else that its shot destroys, such as units next to the target
 - infantry that it crushes
 - a building that it blows up with C4, if the unit still lives when the charge goes off
-- the passengers that die with a [transport](/systems/transports/), but not those in an aircraft that is destroyed on the ground
+- the passengers that die with a [transport](/systems/transports/)
 - everything that is destroyed by the explosion of a target with [`Explodes=yes`](/keys/explodes/#scope-aircrafttype)
 
 Neutral and civilian units and buildings count like enemies. The player's own and allied ones don't, and neither do walls, trees and bridges.

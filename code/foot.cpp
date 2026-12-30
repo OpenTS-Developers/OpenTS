@@ -69,6 +69,7 @@
 #include "rules.h"
 #include "saveload.h"
 #include "savestream.h"
+#include "scenarioinit.h"
 #include "session.h"
 #include "swizzle.h"
 #include "syncrechook.h"
@@ -4468,4 +4469,136 @@ void FootClass::Spring_Cell_Tags(void)
 			}
 		}
 	}
+}
+
+
+/// <summary>
+/// Call Mark(MARK_UP) first, or this object blocks the cell for the survivors. If a passenger gets
+/// out, neither the crew nor a vehicle thief does.
+/// </summary>
+/// <param name="source">Gets the kills for the passengers that don't get out.</param>
+/// <param name="forced">If true, all passengers die.</param>
+/// <param name="no_crew">If true, the crew dies. This doesn't affect passengers or a vehicle thief.</param>
+void FootClass::Generate_Survivors(TechnoClass * source, bool forced, bool no_crew, bool select)
+{
+	bool cargo_ejected = false;
+	FacingType facing = FACING_N;
+
+	while (Cargo.Is_Something_Attached()) {
+		FootClass * object = Cargo.Detach_Object();
+
+		if (object == NULL) break;		// How can this happen?
+
+		if (!forced && !IsToExplode && Place_Survivor(object, facing, select, object->Strength, false, true)) {
+			cargo_ejected = true;
+		} else {
+			object->Record_The_Kill(source);
+			delete object;
+		}
+	}
+
+	if (cargo_ejected) return;
+
+	/*
+	**	Possibly have the crew member run away.
+	*/
+	if (EnteredByInfType != INFANTRY_NONE) {
+		InfantryClass * hijacker = new InfantryClass(InfantryTypes[EnteredByInfType], House);
+		int strength = Random_Pick(5, (int)hijacker->TClass->MaxStrength / 2);
+		if (!Place_Survivor(hijacker, facing, select, strength, true, false)) {
+			delete hijacker;
+		}
+	} else if (!no_crew && TClass->IsCrew && Rule->CrewEscape > Random_Double(0.0, 1.0)) {
+		int amount = How_Many_Survivors();
+
+		for (int i = 0; i < amount; i++) {
+			InfantryTypeClass const * crew_type = Crew_Type();
+			if (crew_type) {
+				InfantryClass * infantry = new InfantryClass(crew_type, House);
+				int strength = Random_Pick(5, (int)infantry->TClass->MaxStrength / 2);
+				if (!Place_Survivor(infantry, facing, select, strength, true, false)) {
+					delete infantry;
+					break;
+				}
+			}
+		}
+	}
+}
+
+
+/// <summary>
+/// If this returns false, the survivor isn't on the map, and the caller has to delete it.
+/// </summary>
+/// <param name="facing">The first direction to try. Set to the one that the next survivor should try.</param>
+bool FootClass::Place_Survivor(FootClass * survivor, FacingType & facing, bool select, int strength, bool attach_tag, bool add_to_team)
+{
+	survivor->IsOnBridge = IsOnBridge;
+
+	MoveType move = survivor->Can_Enter_Cell(&Map[Get_Coord()]);
+	bool can_enter = (move == MOVE_OK || move == MOVE_MOVING_BLOCK);
+
+	if (!can_enter) {
+		return(false);
+	}
+
+	/*
+	**	A passenger can run from a destroyed vehicle, if the ground it stood on
+	**	will take it. Even then, it is not a sure thing.
+	*/
+	Coord coord = PositionCoord;
+	if (!IsOnBridge) {
+		coord.Z = Get_Cell_Ptr()->Center_Coord().Z;
+	}
+
+	bool placed = survivor->Unlimbo(coord, PrimaryFacing.Current().As_Dir256());
+	if (!placed) {
+		// Let several survivors share the cell.
+		ScenarioInitScope scope;
+		placed = survivor->Unlimbo(coord, PrimaryFacing.Current().As_Dir256());
+	}
+
+	if (!placed) {
+		return(false);
+	}
+
+	bool has_exit = false;
+	for (int i = 0; i < FACING_COUNT && !has_exit; i++) {
+		FacingType const exit_facing = facing;
+		facing = Facing_Add(facing, FACING_45);
+
+		Cell const exit_cell = Adjacent_Cell(PositionCoord.As_Cell(), exit_facing);
+		if (Map.In_Local_Radar(exit_cell) && survivor->Can_Enter_Cell(&Map[exit_cell], exit_facing, survivor->Get_Cell_Height()) == MOVE_OK) {
+			survivor->Assign_Destination(&Map[exit_cell]);
+			has_exit = true;
+		}
+	}
+
+	if (!has_exit) {
+		survivor->Scatter(COORD_NONE, true);
+	}
+
+	survivor->Assign_Mission(MISSION_MOVE);
+
+	if (Ready_To_Commence()) {
+		Commence();
+	}
+
+	survivor->Strength = strength;
+	if (select) survivor->Select();
+
+	if (attach_tag) {
+		if (Tag != NULL && Tag->Is_To_Inherit()) survivor->Attach_Tag(Tag);
+	}
+
+	if (!House->Is_Human_Player()) {
+		if (add_to_team && Team != NULL) {
+			Team->Add(survivor);
+		} else {
+			survivor->Assign_Mission(MISSION_HUNT);
+		}
+	} else {
+		survivor->Assign_Mission(MISSION_GUARD);
+	}
+
+	return(true);
 }

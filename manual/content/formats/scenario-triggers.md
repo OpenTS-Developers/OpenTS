@@ -67,7 +67,7 @@ This trigger from an original mission waits until local variable `23` is set, an
 
 If the owner doesn't take part in the game, the trigger doesn't exist.
 
-With Transferable, engineers, thieves and vehicle thieves pass on their tag to the building or vehicle that they take over. It replaces the tag there. The crew that gets out of a destroyed vehicle also receives the tag of the vehicle. If one of several linked triggers is transferable, this applies to the whole tag.
+With Transferable, engineers, thieves and vehicle thieves pass on their tag to the building or vehicle that they take over. It replaces the tag there. The crew that gets out of a destroyed vehicle or aircraft also receives its tag. If one of several linked triggers is transferable, this applies to the whole tag.
 
 ## Events
 

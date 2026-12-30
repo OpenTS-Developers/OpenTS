@@ -211,7 +211,8 @@ TechnoTypeClass::TechnoTypeClass(char const * ininame, SpeedType speed) :
 	UncloakSound(VOC_NONE),
 	VeteranSightRange(-1),
 	EliteSightRange(-1),
-	ReloadRate(-1)
+	ReloadRate(-1),
+	CrewCount(1)
 {
 	IsSentient = true;
 
@@ -681,6 +682,7 @@ bool TechnoTypeClass::Read_INI(CCINIClass const & ini)
 		VeteranSightRange = ini.Get_Int(Name(), "VeteranSight", VeteranSightRange);
 		EliteSightRange = ini.Get_Int(Name(), "EliteSight", EliteSightRange);
 		ReloadRate = ini.Get_Float(Name(), "ReloadRate", ReloadRate);
+		CrewCount = ini.Get_Int(Name(), "CrewCount", CrewCount);
 
 		IsLeader = false;
 		if (Weapons[0].Weapon != NULL && Weapons[0].Weapon->Attack > 0) {
@@ -1075,6 +1077,7 @@ void TechnoTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(VeteranSightRange);
 	stream.Serialize(EliteSightRange);
 	stream.Serialize(ReloadRate);
+	stream.Serialize(CrewCount);
 }
 
 
@@ -1217,6 +1220,7 @@ void TechnoTypeClass::Compute_CRC(class CRCEngine & crc) const
 	crc(VeteranSightRange);
 	crc(EliteSightRange);
 	crc(ReloadRate);
+	crc(CrewCount);
 }
 
 

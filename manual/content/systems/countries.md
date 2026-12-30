@@ -42,7 +42,7 @@ Its side determines:
 
 - the artwork of the sidebar and the messages of EVA, which come from the [archives of the side](/formats/mix/#side-archives)
 - which [music](/systems/music/) is played, if a track is limited to certain sides
-- the [survivors](/systems/destruction-and-debris/#survivor-types) of its vehicles and buildings, and the [disguise](/systems/capture/#disguise) of its spies
+- the [survivors](/systems/destruction-and-debris/#survivor-types) of its vehicles, aircraft and buildings, and the [disguise](/systems/capture/#disguise) of its spies
 - its [hunter-seeker](/systems/superweapons/#hunter-seekers)
 - the power plants, walls and wall towers in the [base of the AI](/systems/ai-base-building/)
 

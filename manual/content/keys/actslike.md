@@ -14,7 +14,7 @@ Enter the name of a country, its number in `[Houses]` counted from `0`, or `<non
 
 - the [base defenses](/systems/ai-base-building/#base-defenses) and walls that the AI chooses
 - which [AI triggers](/systems/ai-team-production/#conditions) the house can use, if they are only for one side
-- the [survivors](/systems/destruction-and-debris/#survivor-types) of its vehicles and buildings, and the [disguise](/systems/capture/#disguise) of its spies
+- the [survivors](/systems/destruction-and-debris/#survivor-types) of its vehicles, aircraft and buildings, and the [disguise](/systems/capture/#disguise) of its spies
 - its [hunter-seeker](/systems/superweapons/#hunter-seekers)
 - the vehicles that it can get from a [crate](/systems/crates/)
 
