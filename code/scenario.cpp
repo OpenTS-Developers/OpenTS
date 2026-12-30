@@ -2614,13 +2614,14 @@ void Assign_Houses(void)
 		}
 	}
 
-	HouseClass * neutral_house = new HouseClass(HouseTypes[HouseTypeClass::From_Name("Neutral")]);
-	neutral_house->Scheme = Fetch_Scheme_Index_By_Name("LightGrey", NUM_INTENSITY_LEVELS);
-	neutral_house->Initialize_Radar_Color();
-
-	HouseClass * special_house = new HouseClass(HouseTypes[HouseTypeClass::From_Name("Special")]);
-	special_house->Scheme = Fetch_Scheme_Index_By_Name("LightGrey", NUM_INTENSITY_LEVELS);
-	special_house->Initialize_Radar_Color();
+	for (char const * name : {"Neutral", "Special"}) {
+		// The official maps use Grey and LightGrey for the same thing.
+		HouseClass * housep = new HouseClass(HouseTypes[HouseTypeClass::From_Name(name)]);
+		if (stricmp(ColorSchemes[housep->Scheme]->Name, "Grey") == 0) {
+			housep->Scheme = Fetch_Scheme_Index_By_Name("LightGrey", NUM_INTENSITY_LEVELS);
+		}
+		housep->Initialize_Radar_Color();
+	}
 }
 
 

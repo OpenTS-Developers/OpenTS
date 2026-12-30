@@ -365,7 +365,7 @@ test('House assignment takes each seat as written before the neutral houses exis
 	assertOrdered(assign, [
 		'Seated_Node(seatnum)',
 		'Make_Ally',
-		'HouseTypeClass::From_Name("Neutral")',
+		'{"Neutral", "Special"}',
 	], 'the alliance table names seats, so it is applied before any house that is not one');
 });
 

@@ -9,6 +9,6 @@ when_omitted:
   note: The first color in `[Colors]`.
 ---
 
-In skirmish and multiplayer games, players have the color from the menu instead, and `Neutral` and `Special` are light gray.
+In skirmish and multiplayer games, players have the color from the menu instead, and only `Neutral` and `Special` use this setting. For these two, `Grey` is shown as `LightGrey`.
 
 A mission can give a house another color with [`Color`](/keys/color/#scope-house-per-scenario) in its section of the map.
