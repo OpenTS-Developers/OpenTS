@@ -57,6 +57,7 @@
 #include "suprtype.h"
 #include "surface.h"
 #include "tactical.h"
+#include "vox.h"
 #include "vidscale.h"
 #include "waypoint.h"
 #include "windowevent.hh"
@@ -593,8 +594,13 @@ void ScrollClass::Handle_Window_Event(WindowEvent const & event)
 			point.X = event.X - TacticalRect.X;
 			point.Y = event.Y - TacticalRect.Y;
 
-			Resolve_Point(point, cell, coord, object, fog, shadow);
-			Map.Mouse_Left_Release(coord, cell, object, What_Action(cell, object, false));
+			// The mouse may have left the tactical view since the button was pressed.
+			if (Map.PendingObjectPtr != NULL && !TacticalRect.Is_Point_Within(Point2D(event.X, event.Y))) {
+				Speak(VOX_DEPLOY);
+			} else {
+				Resolve_Point(point, cell, coord, object, fog, shadow);
+				Map.Mouse_Left_Release(coord, cell, object, What_Action(cell, object, false));
+			}
 			IsMouseDown = false;
 			Main_Window_Capture_Mouse(false);
 		}
