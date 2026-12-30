@@ -293,6 +293,12 @@ void ThemeClass::Queue_Song(ThemeType theme)
 	*/
 	if (!ScoresPresent) return;
 
+	// The values from THEME_QUIET to THEME_NONE are commands.
+	if (theme < THEME_QUIET || theme >= Themes.Count()) {
+		DebugString("Theme::QueueSong(%d) - No such song\n", theme);
+		return;
+	}
+
 	/*
 	**	If there is no sound driver or sounds have been specifically
 	**	turned off, then abort.
