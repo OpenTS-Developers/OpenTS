@@ -213,7 +213,7 @@ static FootClass * _Create_Group(TeamTypeClass const * teamtype)
 
 				switch (teamtype->VeteranLevel) {
 					case 0:
-						temp->Veterancy.Set_Dumbass();
+						temp->Veterancy.Set_Green();
 						break;
 					case 1:
 						break;

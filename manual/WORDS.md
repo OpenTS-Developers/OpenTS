@@ -252,7 +252,7 @@ Earlier pages use these words up to 60 times as often as the docs of other mods.
 | retaliates | Attacks whoever attacked it. Not "answers fire" or "defends itself". |
 | target, chooses a target | Not "victim". "Looks for targets" is the search before it. |
 | attacks, fires at, hits, destroys | Four different things. "Kills" is for infantry. |
-| veteran, elite, rank | "Gets promoted", "at elite rank". Not "levels up". |
+| green, regular, veteran, elite, rank | "Gets promoted", "at elite rank". Not "levels up", and not "rookie". |
 | experience | What a unit collects for a promotion. |
 | allied, enemy | Not "friendly houses" or "hostile". |
 | damage radius | How far from the explosion there is still damage. |

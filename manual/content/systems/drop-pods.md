@@ -71,7 +71,7 @@ House=GDI               ; owner of the infantry
 TaskForce=DROPFORCE
 Script=DROPSCRIPT       ; required, defined under [ScriptTypes]
 Waypoint=A              ; A is waypoint 0, where the first one lands
-VeteranLevel=2          ; 1 is rookie, 2 is veteran, 3 is elite
+VeteranLevel=2          ; 1 is regular, 2 is veteran, 3 is elite
 ```
 
 The trigger needs the action [Reinforcement (team)](/mapping/actions/taction-reinforcements/), or [Reinforcement (team) at waypoint](/mapping/actions/taction-reinforcements-special/) to land the team at another waypoint.

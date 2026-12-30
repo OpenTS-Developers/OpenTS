@@ -114,7 +114,7 @@ class TeamTypeClass : public AbstractTypeClass
 
 		int Group;	// -1 = group of the TaskForce, -2 = recruit from any group.
 
-		int VeteranLevel;	// 0 = worse than a rookie, 1 = rookie, 2 = veteran, 3 = elite.
+		int VeteranLevel;	// 0 = green, 1 = regular, 2 = veteran, 3 = elite.
 
 		bool IsLoadable;	// The player can load passengers into the transports.
 

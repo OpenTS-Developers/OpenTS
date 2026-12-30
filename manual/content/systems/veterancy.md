@@ -39,7 +39,8 @@ Units and buildings get experience when they destroy enemies, and are promoted w
 
 | Rank | Experience | What the rank can give |
 | --- | --- | --- |
-| Rookie | `0` | Nothing |
+| Green | Below `0` | Nothing. Units can only [start](/systems/veterancy/#promotion-without-kills) with this rank |
+| Regular | `0` | Nothing |
 | Veteran | `1` | [Abilities](/systems/veterancy/#abilities) and a different [sight](/systems/veterancy/#sight) |
 | Elite | `2` | More abilities, another sight and an [elite weapon](/systems/veterancy/#elite-weapon) |
 
@@ -108,7 +109,7 @@ These also promote units and buildings:
 
 [`VeteranCap`](/keys/veterancap/) limits all of them. With the default of `1`, they give the rank of a veteran instead of elite. Only the crate needs [`Trainable=yes`](/keys/trainable/).
 
-Units with `VeteranLevel=0`, or with a negative number in the map file, start below rookie. They fight like rookies, but need more experience to become veterans, and an armory only promotes them to veteran.
+Units with `VeteranLevel=0`, or with a negative number in the map file, start as green units. They fight like regular ones, but need more experience to become veterans, and an armory only promotes them to veteran.
 
 There is no setting that lets players build units that are already veterans.
 
@@ -220,11 +221,11 @@ EliteFlashTimer=0       ; integer, frames, 0 for no flashing
 
 This only happens for promotions by kills, [crates](/systems/crates/) and [armories](/systems/repair/#armories). Other players don't see or hear it.
 
-If a rookie becomes elite directly, only the sound and flashing for elites are used. Those for elites need a [`VeteranCap`](/keys/veterancap/) of `2` or more.
+If a regular unit becomes elite directly, only the sound and flashing for elites are used. Those for elites need a [`VeteranCap`](/keys/veterancap/) of `2` or more.
 
 ## Rank symbols
 
-All units and buildings except rookies have a symbol for their rank next to them, even when they aren't selected. Their owner and allies see it, and so do [observers](/systems/observers/) when the whole map is revealed. Enemies only see it on buildings that one of their spies has entered.
+All units and buildings except regular ones have a symbol for their rank next to them, even when they aren't selected. Their owner and allies see it, and so do [observers](/systems/observers/) when the whole map is revealed. Enemies only see it on buildings that one of their spies has entered.
 
 There is no setting for the symbols, but you can change the pictures in `PIPS.SHP`:
 
@@ -232,4 +233,4 @@ There is no setting for the symbols, but you can change the pictures in `PIPS.SH
 | --- | --- |
 | `7` | Veteran |
 | `8` | Elite |
-| `12` | Below rookie |
+| `12` | Green |

@@ -35,8 +35,8 @@
 #include <functional>
 
 typedef enum VeterancyRankType {
-	RANK_DUMBASS,
-	RANK_ROOKIE,
+	RANK_GREEN,
+	RANK_REGULAR,
 	RANK_VETERAN,
 	RANK_ELITE,
 
@@ -64,15 +64,15 @@ class VeterancyClass
 		/*
 		**	Query functions.
 		*/
-		bool Is_Dumbass(void) const;
-		bool Is_Rookie(void) const;
+		bool Is_Green(void) const;
+		bool Is_Regular(void) const;
 		bool Is_Veteran(void) const;
 		bool Is_Elite(void) const;
 		double Get_Experience(void) const;
 		VeterancyRankType Get_Rank() const;
 
-		void Set_Dumbass();
-		void Set_Rookie();
+		void Set_Green();
+		void Set_Regular();
 		void Set_Veteran(bool silent = true);
 		void Set_Elite(bool silent = true);
 		void Set_Experience(double value, bool silent = true);
@@ -87,7 +87,7 @@ class VeterancyClass
 		}
 
 	private:
-		// 0 is a rookie, 1 a veteran and 2 elite. Below 0 is a dumbass.
+		// 0 is regular, 1 veteran and 2 elite. Below 0 is green.
 		double Experience;
 
 		PromotedCallback On_Unit_Promoted_Callback;		

@@ -5546,7 +5546,7 @@ int BuildingClass::Do_MISSION_REPAIR(void)
 				BuildingStage.Graphic_Logic();
 				if (BuildingStage.Fetch_Stage() >= (Rule->IRepairRate * TICKS_PER_MINUTE)) {
 					FootClass *contact = (FootClass *)Contact_With_Whom();
-					if (contact->Veterancy.Is_Dumbass()) {
+					if (contact->Veterancy.Is_Green()) {
 						contact->Veterancy.Set_Veteran();
 					} else {
 						contact->Veterancy.Set_Elite();

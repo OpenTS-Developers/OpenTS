@@ -3556,8 +3556,8 @@ crate_money:
 						for (int count = 0; count < data; count++) {
 							VeterancyClass * vet = &((TechnoClass *)obj)->Veterancy;
 							if (vet->Is_Veteran()) vet->Set_Elite();
-							if (vet->Is_Rookie()) vet->Set_Veteran();
-							if (vet->Is_Dumbass()) vet->Set_Rookie();
+							if (vet->Is_Regular()) vet->Set_Veteran();
+							if (vet->Is_Green()) vet->Set_Regular();
 						}
 					}
 				}

@@ -70,7 +70,7 @@ These are only for units:
 | Field | Example | What to enter |
 | --- | --- | --- |
 | Mission | `Area Guard` | What the unit does at first, from the [list of missions](/reference/enums/mission/). Normally `Guard`, `Area Guard` or `Hunt` |
-| Veterancy | `0` | `0` for a rookie, `100` for a veteran, `200` for elite. The limit is 100 × [`VeteranCap`](/keys/veterancap/) |
+| Veterancy | `0` | `0` for regular, `100` for veteran, `200` for elite. The limit is 100 × [`VeteranCap`](/keys/veterancap/) |
 | Group | `-1` | Number of a [group](/systems/ai-team-production/#groups), or `-1` for none |
 | On bridge | `0` | `1` if the unit stands on a bridge, `0` if it stands on the ground or under the bridge |
 | Recruitable | `0` | `1` if teams with `Autocreate=no` can [recruit](/systems/ai-team-production/#recruiting) the unit, `0` if not |

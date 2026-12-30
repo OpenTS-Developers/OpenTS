@@ -28,11 +28,12 @@ enum PipEnum {
 	PIP_RED,			// Full pip with red coloring.
 	PIP_BLUE,			// Full pip with blue coloring.
 	PIP_MEDIC,			// Little medic red cross.
-	PIP_VETERAN,		// Veteran unit pip.
-	PIP_ELITE,			// Elite unit pip.
+	PIP_RANK_VETERAN,	// Veteran unit pip.
+	PIP_RANK_ELITE,		// Elite unit pip.
 	PIP_HEALTH_GREEN,	// Green health pip.
 	PIP_HEALTH_YELLOW,	// Yellow health pip.
 	PIP_HEALTH_RED,		// Red health pip.
+	PIP_RANK_GREEN,		// Green unit pip.
 
 	PIP_COUNT,
 };

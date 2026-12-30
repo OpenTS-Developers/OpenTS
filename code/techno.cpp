@@ -7234,13 +7234,13 @@ void TechnoClass::Draw_Insignia(Point2D const & bottomleft, Point2D const & cent
 
 	PipEnum veterancy_shape = PIP_NONE;
 	if (Veterancy.Is_Veteran()) {
-		veterancy_shape = PIP_VETERAN;
+		veterancy_shape = PIP_RANK_VETERAN;
 	}
 	if (Veterancy.Is_Elite()) {
-		veterancy_shape = PIP_ELITE;
+		veterancy_shape = PIP_RANK_ELITE;
 	}
-	if (Veterancy.Is_Dumbass()) {
-		veterancy_shape = PIP_COUNT;
+	if (Veterancy.Is_Green()) {
+		veterancy_shape = PIP_RANK_GREEN;
 	}
 	if (veterancy_shape != PIP_NONE) {
 		Point2D drawpoint = center + Point2D(5, 2);
@@ -8808,7 +8808,7 @@ void TechnoClass::On_Promoted(bool silent)
 
 	Look();
 	
-	if (new_rank == RANK_ROOKIE) return;
+	if (new_rank == RANK_REGULAR) return;
 	if (!silent) return;
 	if (!House->Is_Player_Control()) return;
 

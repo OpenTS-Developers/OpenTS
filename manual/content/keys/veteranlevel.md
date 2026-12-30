@@ -9,7 +9,7 @@ when_omitted:
 
 | Value | Rank |
 | --- | --- |
-| `0` | [Below rookie](/systems/veterancy/#promotion-without-kills) |
-| `1` | Rookie |
+| `0` | [Green](/systems/veterancy/#promotion-without-kills) |
+| `1` | Regular |
 | `2` | Veteran |
 | `3` | Elite, if [`VeteranCap`](/keys/veterancap/) is at least `2`, otherwise normally veteran |

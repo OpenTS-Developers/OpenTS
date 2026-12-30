@@ -118,13 +118,13 @@ bool VeterancyClass::Is_Veteran(void) const
 }
 
 
-bool VeterancyClass::Is_Rookie(void) const
+bool VeterancyClass::Is_Regular(void) const
 {
 	return(Experience >= 0 && Experience < 1);
 }
 
 
-bool VeterancyClass::Is_Dumbass(void) const
+bool VeterancyClass::Is_Green(void) const
 {
 	return(Experience < 0);
 }
@@ -136,13 +136,13 @@ bool VeterancyClass::Is_Elite(void) const
 }
 
 
-void VeterancyClass::Set_Dumbass()
+void VeterancyClass::Set_Green()
 {
 	Set_Experience(-.25);
 }
 
 
-void VeterancyClass::Set_Rookie()
+void VeterancyClass::Set_Regular()
 {
 	Set_Experience(0);
 }
@@ -186,11 +186,11 @@ VeterancyRankType VeterancyClass::Get_Rank() const
 	if (Is_Veteran()) {
 		return RANK_VETERAN;
 	}
-	if (Is_Rookie()) {
-		return RANK_ROOKIE;
+	if (Is_Regular()) {
+		return RANK_REGULAR;
 	}
 
-	return RANK_DUMBASS;
+	return RANK_GREEN;
 }
 
 

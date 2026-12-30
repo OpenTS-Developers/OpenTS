@@ -134,7 +134,7 @@ IRepairRate=.016        ; float, minutes at 15 fps, higher is slower
 Rate=.016               ; float, minutes at 15 fps, higher is slower
 ```
 
-Rookies and veterans are promoted directly to elite if [`VeteranCap`](/keys/veterancap/) is `2` or more. With the default, rookies become veterans, and veterans don't get promoted.
+Regular and veteran infantry is promoted directly to elite if [`VeteranCap`](/keys/veterancap/) is `2` or more. With the default, regular infantry becomes veteran, and veterans don't get promoted.
 
 A promotion takes much longer than a healing step in a hospital, although both use `IRepairRate`:
 
