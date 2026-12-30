@@ -5714,7 +5714,8 @@ int BuildingClass::Do_MISSION_REPAIR(void)
 						**	that the reason is because of low cash.
 						*/
 						case RADIO_CANT:
-							if (IsOwnedByPlayer) Speak(VOX_NO_CASH);
+							// The owner of the unit pays, not the owner of the building.
+							if (Contact_With_Whom() != NULL && Contact_With_Whom()->IsOwnedByPlayer) Speak(VOX_NO_CASH);
 							End_Anim(BANIM_PRODUCTION);
 							End_Anim(BANIM_SPECIAL_TWO);
 							Begin_Anim(BANIM_SPECIAL_THREE, false);

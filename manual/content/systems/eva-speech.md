@@ -121,7 +121,7 @@ This applies to:
 - "Low power"
 - "Insufficient funds" and "Silos needed", which share the same time, so one of them also delays the other
 
-Other messages ignore it. For attacks on harvesters and for detected enemies, the settings of [radar events](/systems/radar/#radar-events) limit how often EVA speaks. When a service depot runs out of money during a repair, she says "Insufficient funds" regardless of this time.
+Other messages ignore it. For attacks on harvesters and for detected enemies, the settings of [radar events](/systems/radar/#radar-events) limit how often EVA speaks. When the player runs out of money while a service depot repairs one of their units, she says "Insufficient funds" regardless of this time.
 
 ### Replacing messages
 
@@ -177,7 +177,7 @@ The game plays these messages by itself. The ones for superweapons that are read
 | `4` | `00-I076` | Unit ready | A unit is finished |
 | `5` | `00-I032` | New construction options | A new unit or building appears on the sidebar during the game |
 | `6` | `00-I016` | Cannot deploy here | There is no room to deploy a vehicle or place a building |
-| `8` | `00-I022` | Insufficient funds | The player has a factory for infantry, vehicles or buildings and less than 100 credits, or a service depot runs out of money |
+| `8` | `00-I022` | Insufficient funds | The player has a factory for infantry, vehicles or buildings and less than 100 credits, or runs out of money while a service depot repairs one of their units |
 | `9` | `00-I012` | Battle control terminated | The player aborts the game |
 | `10` | `00-I038` | Reinforcements have arrived | Reinforcements of the player or an ally arrive, but not if they come out of a building |
 | `11` | `00-I220` | Canceled | The player cancels a unit or building on the sidebar |
