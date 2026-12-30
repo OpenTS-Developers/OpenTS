@@ -69,7 +69,7 @@ You can add another line on each side of the beam. At the highest [detail level]
 
 ```ini title="rules.ini"
 [SOMEWEAPON]            ; WeaponType with IsLaser=yes, set it as Primary
-LaserOuterColor=0,0,0   ; RGB color, lines on both sides, normally only the red is used
+LaserOuterColor=0,0,0   ; RGB color, lines on both sides
 LaserOuterSpread=0,0,0  ; RGB color, how much LaserOuterColor flickers
 IsBigLaser=no           ; boolean, makes the red glow wider
 ```

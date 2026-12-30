@@ -10,4 +10,4 @@ when_omitted:
 
 With `0,0,0`, there are no lines beside the beam.
 
-Only the first number, the red, has an effect, except at the lowest [detail level](/keys/detaillevel/#scope-client-settings).
+If only some of the numbers are `0`, the lines show the red, green or blue of the ground below them instead. At the lowest [detail level](/keys/detaillevel/#scope-client-settings), they always have this color.

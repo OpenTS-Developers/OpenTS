@@ -171,6 +171,10 @@ void LaserDrawClass::Draw_It(void)
 			bool has_g = InnerColor.Get_Green() > 0;
 			bool has_b = InnerColor.Get_Blue() > 0;
 
+			bool has_outer_r = OuterColor.Get_Red() > 0;
+			bool has_outer_g = OuterColor.Get_Green() > 0;
+			bool has_outer_b = OuterColor.Get_Blue() > 0;
+
 			if (Fades) {
 				current_intensity = (StartIntensity - EndIntensity) * (Duration - Fetch_Stage()) / Duration + EndIntensity;
 			}
@@ -203,7 +207,7 @@ void LaserDrawClass::Draw_It(void)
 							start_pixel + _glow_offsets[2 * facing],
 							end_pixel + _glow_offsets[2 * facing],
 							outer_color,
-							start_z, end_z, false, true, false, false, 1.0
+							start_z, end_z, false, has_outer_r, has_outer_g, has_outer_b, 1.0
 						);
 
 						LogicalSurface->Draw_Depth_Antialiased_Line(
@@ -211,7 +215,7 @@ void LaserDrawClass::Draw_It(void)
 							start_pixel + _glow_offsets[2 * facing + 1],
 							end_pixel + _glow_offsets[2 * facing + 1],
 							outer_color,
-							start_z, end_z, false, true, false, false, 1.0
+							start_z, end_z, false, has_outer_r, has_outer_g, has_outer_b, 1.0
 						);
 					}
 				}
