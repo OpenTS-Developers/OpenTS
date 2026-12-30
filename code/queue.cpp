@@ -303,7 +303,7 @@ static void Stop_Game(bool=false);
 static void Close_Reconnect_Dialog(void);
 static void Propose_Kick_Player(int id);
 static void Reconnect_Say(char const * text);
-void Kick_Player_Now(ConnManClass *net, int kickee, FrameSyncStruct * their, bool error);
+void Kick_Player_Now(ConnManClass *net, int kickee, bool error);
 bool Cast_Kick_Vote(int kicker, int kickee);
 void Multiplayer_Debug_Print(void);
 
@@ -324,8 +324,7 @@ static int Execute_DoList(int max_houses, HousesType base_house,
 	ConnManClass *net, CDTimerClass<FrameTimerClass> *skip_crc,
 //	ConnManClass *net, TCountDownTimerClass *skip_crc,
 	FrameSyncStruct *their);
-static void Execute_Queued_Event(EventClass & event, HousesType house, ConnManClass * net,
-	FrameSyncStruct * their);
+static void Execute_Queued_Event(EventClass & event, HousesType house, ConnManClass * net);
 static void Clean_DoList(ConnManClass *net);
 
 //...........................................................................
@@ -1253,7 +1252,7 @@ static RetcodeType Wait_For_Players(int first_time, ConnManClass *net,
 						}
 						return(RC_CANCEL);
 					}
-					Kick_Player_Now(net, net->Connection_Index(player_id), their, true);
+					Kick_Player_Now(net, net->Connection_Index(player_id), true);
 				}
 			}
 
@@ -2209,6 +2208,20 @@ static bool Kick_Proposal_Already_Pending(int kicker, int kickee)
 
 
 /// <summary>
+/// Call this before the connection is deleted, because the index of all later ones changes then.
+/// </summary>
+void Remove_Frame_Sync(int connection)
+{
+	if (connection < 0) {
+		return;
+	}
+	for (int i = connection; i < Ipx.Num_Connections() - 1; i++) {
+		TheirFrameSync[i] = TheirFrameSync[i + 1];
+	}
+}
+
+
+/// <summary>
 /// Removes all votes by and against the player.
 /// </summary>
 void Forget_Kick_Player(int player)
@@ -2370,7 +2383,7 @@ static void Close_Reconnect_Dialog(void)
 
 
 /// <param name="kickee">Index of the connection, not the ID of the player.</param>
-void Kick_Player_Now(ConnManClass *net, int kickee, FrameSyncStruct * their, bool error)
+void Kick_Player_Now(ConnManClass *net, int kickee, bool error)
 {
 	static int last_kick_time;
 	bool spamkick = false;
@@ -2409,10 +2422,6 @@ void Kick_Player_Now(ConnManClass *net, int kickee, FrameSyncStruct * their, boo
 
 	if (CountAliveTeams(Houses[id]) > 1 && !spamkick) {
 		Houses[id]->IsResigner = true;
-	}
-
-	for (int i = kickee; i < net->Num_Connections() - 1; i++) {
-		their[i] = their[i+1];
 	}
 
 	Forget_Kick_Player(id);
@@ -2462,7 +2471,7 @@ static int Handle_Timeout(ConnManClass *net, FrameSyncStruct *their)
 				oldest_index = i;
 			}
 		}
-		Kick_Player_Now(net, oldest_index, their, true);
+		Kick_Player_Now(net, oldest_index, true);
 
 #if 0
 		id = net->Connection_ID(oldest_index);
@@ -3043,8 +3052,7 @@ static int Add_Compressed_Events(void *buf, int bufsize, int frame_delay,
 }	// end of Add_Compressed_Events
 
 
-static void Execute_Queued_Event(EventClass & event, HousesType house, ConnManClass * net,
-	FrameSyncStruct * their)
+static void Execute_Queued_Event(EventClass & event, HousesType house, ConnManClass * net)
 {
 	//...............................................................
 	// Only execute EXIT & OPTIONS commands if they're from myself.
@@ -3110,11 +3118,7 @@ static void Execute_Queued_Event(EventClass & event, HousesType house, ConnManCl
 		// connection ID.
 		//............................................................
 			if (Session.Is_Network_Game() && net) {
-				int index = net->Connection_Index (house);
-				if (index != -1) {
-					for (int k = index; k < net->Num_Connections() - 1; k++) {
-						their[k] = their[k+1];
-					}
+				if (net->Connection_Index(house) != -1) {
 					Destroy_Connection(house,0);
 				}
 			}
@@ -3349,7 +3353,7 @@ static int Execute_DoList(int max_houses, HousesType base_house,
 					return(0);
 				}
 
-				Execute_Queued_Event(DoList[j], house, net, their);
+				Execute_Queued_Event(DoList[j], house, net);
 			}
 		}
 	}

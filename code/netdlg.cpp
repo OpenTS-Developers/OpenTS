@@ -225,7 +225,8 @@ void Destroy_Connection(int id, int error)
 	//------------------------------------------------------------------------
 	// Do nothing if the house isn't human.
 	//------------------------------------------------------------------------
-	if (!housep || !housep->IsHuman)
+	// The AI can take over the house of a player we are still connected to.
+	if (!housep || (!housep->IsHuman && Ipx.Connection_Index(id) == -1))
 		return;
 
 	SaveManager.Disable_Multiplayer_Saving();
@@ -269,6 +270,7 @@ void Destroy_Connection(int id, int error)
 	//------------------------------------------------------------------------
 	// Delete the IPX connection
 	//------------------------------------------------------------------------
+	Remove_Frame_Sync(Ipx.Connection_Index(id));
 	Ipx.Delete_Connection(id);
 
 	// Every remaining player reports this, and the house is removed after most of them have.

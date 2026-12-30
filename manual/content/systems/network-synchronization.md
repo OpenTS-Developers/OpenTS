@@ -254,8 +254,6 @@ A computer that loses its connection to a player stops waiting for them immediat
 
 Every computer counts these commands. The player is removed on the frame on which the commands of more than half of the other human players in the match have run. Observers and defeated players count, and players who have already been removed don't. If two players are left, one report is enough. A removal can immediately cause another one, because fewer players are left.
 
-If the AI takes over the base while a computer is still connected to the removed player, this computer can wait for the player without end. This can happen if not everyone has lost the connection.
-
 On this frame, every computer does the same:
 
 1. It turns off multiplayer saves until a save of the match is loaded.
