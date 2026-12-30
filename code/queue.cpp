@@ -732,7 +732,7 @@ static void Queue_AI_Multiplayer(void)
 			TheirFrameSync[i].sent = 0;
 			TheirFrameSync[i].recv = 0;
 		}
-		skip_crc = Frame + ARRAY_SIZE(CRC);
+		skip_crc = ARRAY_SIZE(CRC);
 		SentCommandCount = 0;
 		LastExecutedFrame = Frame - 1;
 		LastRoundTripProbeFrame = Frame - ROUND_TRIP_PROBE_FRAMES;

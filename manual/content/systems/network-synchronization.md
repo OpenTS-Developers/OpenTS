@@ -96,7 +96,7 @@ The comparison happens before any command of the frame runs, and it finds all pl
 
 Nothing is compared:
 
-- in the first 256 frames of a match. After a load, the pause is as long as the frame number of the save plus 256 frames, so a save from frame 20,000 is followed by 20,256 frames without a comparison. A difference from this time is found afterward if it still exists
+- in the first 256 frames of a match, and in the first 256 frames after a load. A difference from this time is found afterward if it still exists
 - if the frame of the report was skipped because the send period changed
 - for players who have already been reported, and for houses that are no longer controlled by a human
 
