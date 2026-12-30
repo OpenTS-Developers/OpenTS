@@ -160,7 +160,7 @@ Salvo=-1                ; integer, passengers per round of Ammo
 Range=0                 ; float, cells, above 2 unless the aircraft strafes
 
 [AudioVisual]
-Parachute=              ; AnimType, required
+Parachute=              ; AnimType
 ChuteSound=             ; VocType, for every passenger that is dropped
 ```
 

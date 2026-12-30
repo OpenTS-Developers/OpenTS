@@ -7,9 +7,7 @@ when_omitted:
   value: none
 ---
 
-:::danger
-Set a warhead with an [`AnimList`](/keys/animlist/), or the game crashes when, for example, an aircraft is shot down or a Tiberium tree is destroyed. If the warhead has [`Conventional=yes`](/keys/conventional/), it also needs a [`SplashList`](/keys/splashlist/) for crashes into water.
-:::
+Set a warhead with an [`AnimList`](/keys/animlist/), or there is no explosion to see when, for example, an aircraft is shot down or a Tiberium tree is destroyed.
 
 The [`Verses`](/keys/verses/) of the warhead matter for:
 

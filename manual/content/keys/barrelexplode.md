@@ -7,7 +7,3 @@ when_omitted:
   kind: value
   value: none
 ---
-
-:::danger
-Always set an animation if there are overlays with [`Explodes=yes`](/keys/explodes/#scope-overlaytype), or the game crashes when one of them explodes.
-:::

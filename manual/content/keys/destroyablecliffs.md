@@ -15,5 +15,5 @@ Explosions, railguns and sonic waves make them collapse with a chance of [`Colla
 Players can attack these cliffs without the force-fire key, unless the warhead of the unit's `Primary` weapon has [`Fire=yes`](/keys/fire/).
 
 :::danger
-Also set `SlopeSetPieces`, and don't remove `XGRYMED1`, `XGRYMED2` and `XGRYSML1` from `[Animations]`, or the game can crash when a cliff collapses.
+Also set `SlopeSetPieces`, or the game can crash when a cliff collapses.
 :::

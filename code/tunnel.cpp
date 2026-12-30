@@ -234,7 +234,9 @@ void TunnelLocomotionClass::Process_Turning(void)
 			DigTimer = ((64.0 / LinkedTo->TClass->ROT) / Rule->TunnelSpeed);
 			State = STATE_DIGGING_IN;
 			Sound_Effect(Rule->DigSound, LinkedTo->PositionCoord);
-			new AnimClass(Rule->Dig, LinkedTo->PositionCoord);
+			if (Rule->Dig != NULL) {
+				new AnimClass(Rule->Dig, LinkedTo->PositionCoord);
+			}
 			IsUnderground = false;
 		}
 	}
@@ -247,7 +249,9 @@ void TunnelLocomotionClass::Process_Digging_In(void)
 		LinkedTo->Set_Speed(1.0);
 		State = STATE_DESCENDING;
 		Sound_Effect(Rule->DigSound, LinkedTo->PositionCoord);
-		new AnimClass(Rule->Dig, LinkedTo->PositionCoord);
+		if (Rule->Dig != NULL) {
+			new AnimClass(Rule->Dig, LinkedTo->PositionCoord);
+		}
 		// Enemies lose the unit as a target, unless they can sense it.
 		LinkedTo->Detach_All(false);
 	}
@@ -357,7 +361,9 @@ void TunnelLocomotionClass::Process_Ascending(void)
 		// Start the effects 50 leptons below the ground.
 		if (height <= -50 && LinkedTo->HeightAGL > -50) {
 			Sound_Effect(Rule->DigSound, LinkedTo->PositionCoord);
-			new AnimClass(Rule->Dig, LinkedTo->PositionCoord);
+			if (Rule->Dig != NULL) {
+				new AnimClass(Rule->Dig, LinkedTo->PositionCoord);
+			}
 		}
 	} else {
 		LinkedTo->Look();

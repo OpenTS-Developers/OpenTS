@@ -234,7 +234,7 @@ Bright=no               ; boolean, flash of light, not for projectiles
 Particle=               ; ParticleSystemType, releases one particle
 
 [CombatDamage]
-SplashList=             ; list of AnimTypes, required, for all warheads
+SplashList=             ; list of AnimTypes, for all warheads
 ```
 
 The first animation in `AnimList` is for 1 to 24 damage, the second for 25 to 49, and so on in steps of 25. The last one is also used for all higher damage. `SplashList` works the same way, but in steps of 35.

@@ -203,7 +203,10 @@ void Chain_Reaction_Damage(Cell const & cell)
 				if (adjacent_ptr->Tiberium_Type_Here() != TIBERIUM_NONE && adjacent_ptr->OverlayData > 2 && Percent_Chance(80)) {
 					// INVISO is invisible. It does its damage after the delay and sets off the next
 					// cell.
-					new AnimClass(AnimTypes[AnimTypeClass::From_Name("INVISO")], adjacent, Random_Pick(TICKS_PER_SECOND, 8 * TICKS_PER_SECOND));
+					AnimType type = AnimTypeClass::From_Name("INVISO");
+					if (type != ANIM_NONE) {
+						new AnimClass(AnimTypes[type], adjacent, Random_Pick(TICKS_PER_SECOND, 8 * TICKS_PER_SECOND));
+					}
 				}
 			}
 
@@ -541,7 +544,9 @@ void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, W
 		Map.Update_Cell_Subzones(cellptr->CellID);
 		TechnoClass::Remove_Target(cellptr);
 
-		new AnimClass(Rule->BarrelExplode, coord);
+		if (Rule->BarrelExplode != NULL) {
+			new AnimClass(Rule->BarrelExplode, coord);
+		}
 		Explosion_Damage(coord, Rule->AmmoCrateDamage, NULL, Rule->C4Warhead, true);
 		for (int i = 0; i < Rule->BarrelDebris.Count(); i++) {
 			if (Percent_Chance(15)) {
@@ -559,7 +564,10 @@ void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, W
 		for (int f = 0; f < ARRAY_SIZE(_part_facings); f++) {
 			Coord adjacent = Adjacent_Coord_With_Height(coord, _part_facings[f]);
 			if (Map[adjacent].Overlay != OVERLAY_NONE && OverlayTypes[Map[adjacent].Overlay]->IsExplosive) {
-				new AnimClass(AnimTypes[AnimTypeClass::From_Name("FIRE3")], adjacent, Random_Pick(1, 3) + 3);
+				AnimType type = AnimTypeClass::From_Name("FIRE3");
+				if (type != ANIM_NONE) {
+					new AnimClass(AnimTypes[type], adjacent, Random_Pick(1, 3) + 3);
+				}
 			}
 		}
 	}

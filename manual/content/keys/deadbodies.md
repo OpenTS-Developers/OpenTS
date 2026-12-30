@@ -8,8 +8,4 @@ when_omitted:
   value: ""
 ---
 
-:::danger
-Set at least one animation, or the game crashes when infantry is killed by a warhead with [`InfDeath=1`](/keys/infdeath/) or `2`.
-:::
-
 The corpse disappears when its animation ends.

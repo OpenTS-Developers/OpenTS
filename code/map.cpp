@@ -6366,7 +6366,9 @@ bool MapClass::Break_Ice(CellClass * cellptr, FootClass * object)
 						if (foot->RTTI == RTTI_UNIT) {
 							if (!static_cast<UnitClass *>(foot)->Class->Can_Swim()) {
 								static_cast<UnitClass *>(foot)->Start_Sinking(false);
-								new AnimClass(Rule->Wake, foot->PositionCoord);
+								if (Rule->Wake != NULL) {
+									new AnimClass(Rule->Wake, foot->PositionCoord);
+								}
 							}
 						} else {
 							if (foot->IsActive && foot->Tag != NULL) {
@@ -6376,7 +6378,9 @@ bool MapClass::Break_Ice(CellClass * cellptr, FootClass * object)
 								foot->Tag->Spring(TEVENT_DESTROYED_ANY_X, foot);
 							}
 							foot->Delete_Me();
-							new AnimClass(Rule->Wake, foot->PositionCoord);
+							if (Rule->Wake != NULL) {
+								new AnimClass(Rule->Wake, foot->PositionCoord);
+							}
 						}
 					}
 				}
@@ -8421,14 +8425,14 @@ void MapClass::Collapse_Cliff(CellClass * cptr)
 		dirty.Height = pixel2.Y + 4 * ISO_TILE_PIXEL_H - pixel1.Y;
 		TacticalMap->Register_Dirty_Area(dirty, false);
 
-		AnimTypeClass * med1 = AnimTypes[AnimTypeClass::From_Name("XGRYMED1")];
-		AnimTypeClass * med2 = AnimTypes[AnimTypeClass::From_Name("XGRYMED2")];
-		AnimTypeClass * sml1 = AnimTypes[AnimTypeClass::From_Name("XGRYSML1")];
+		AnimType med1 = AnimTypeClass::From_Name("XGRYMED1");
+		AnimType med2 = AnimTypeClass::From_Name("XGRYMED2");
+		AnimType sml1 = AnimTypeClass::From_Name("XGRYSML1");
 
 		for (y = point.Y; y < point.Y + 3; y++) {
 			for (x = point.X; x < point.X + 5; x++) {
 				Cell cell(x, y);
-				AnimTypeClass * type = NULL;
+				AnimType type = ANIM_NONE;
 				for (int i = 0; i < 2; i++) {
 					switch (Scen->RandomNumber(0, 2)) {
 						case 0:
@@ -8443,7 +8447,9 @@ void MapClass::Collapse_Cliff(CellClass * cptr)
 							type = sml1;
 							break;
 					}
-					AnimClass * anim = new AnimClass(type, Coord(cell, LEVEL_LEPTON_H * Map[cell].Height) + Coord(Scen->RandomNumber(-12, 12), Scen->RandomNumber(-8, 8), 0), Random_Pick(0, 2), 1, ShapeFlags_Type(SHAPE_CENTER|SHAPE_WIN_REL), 0);
+					if (type != ANIM_NONE) {
+						AnimClass * anim = new AnimClass(AnimTypes[type], Coord(cell, LEVEL_LEPTON_H * Map[cell].Height) + Coord(Scen->RandomNumber(-12, 12), Scen->RandomNumber(-8, 8), 0), Random_Pick(0, 2), 1, ShapeFlags_Type(SHAPE_CENTER|SHAPE_WIN_REL), 0);
+					}
 				}
 			}
 		}
@@ -8521,14 +8527,14 @@ void MapClass::Collapse_Cliff(CellClass * cptr)
 		dirty.Height = pixel2.Y + 4 * ISO_TILE_PIXEL_H - pixel1.Y;
 		TacticalMap->Register_Dirty_Area(dirty, false);
 
-		AnimTypeClass * med1 = AnimTypes[AnimTypeClass::From_Name("XGRYMED1")];
-		AnimTypeClass * med2 = AnimTypes[AnimTypeClass::From_Name("XGRYMED2")];
-		AnimTypeClass * sml1 = AnimTypes[AnimTypeClass::From_Name("XGRYSML1")];
+		AnimType med1 = AnimTypeClass::From_Name("XGRYMED1");
+		AnimType med2 = AnimTypeClass::From_Name("XGRYMED2");
+		AnimType sml1 = AnimTypeClass::From_Name("XGRYSML1");
 
 		for (y = point.Y; y < point.Y + 5; y++) {
 			for (x = point.X; x < point.X + 3; x++) {
 				Cell cell(x, y);
-				AnimTypeClass * type = NULL;
+				AnimType type = ANIM_NONE;
 				for (int i = 0; i < 2; i++) {
 					switch (Scen->RandomNumber(0, 2)) {
 						case 0:
@@ -8543,7 +8549,9 @@ void MapClass::Collapse_Cliff(CellClass * cptr)
 							type = sml1;
 							break;
 					}
-					AnimClass * anim = new AnimClass(type, Coord(cell, LEVEL_LEPTON_H * Map[cell].Height) + Coord(Scen->RandomNumber(-12, 12), Scen->RandomNumber(-8, 8), 0), Random_Pick(0, 2), 1, ShapeFlags_Type(SHAPE_CENTER|SHAPE_WIN_REL), 0);
+					if (type != ANIM_NONE) {
+						AnimClass * anim = new AnimClass(AnimTypes[type], Coord(cell, LEVEL_LEPTON_H * Map[cell].Height) + Coord(Scen->RandomNumber(-12, 12), Scen->RandomNumber(-8, 8), 0), Random_Pick(0, 2), 1, ShapeFlags_Type(SHAPE_CENTER|SHAPE_WIN_REL), 0);
+					}
 				}
 			}
 		}

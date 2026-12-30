@@ -8,8 +8,4 @@ when_omitted:
   value: none
 ---
 
-:::danger
-Always set an animation, or the game crashes when infantry dies this way.
-:::
-
 The animation is remapped to the color of the player who is watching, not of the infantry's owner. So in multiplayer, each player sees it in a different color.

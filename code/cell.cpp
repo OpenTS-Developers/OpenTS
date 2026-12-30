@@ -1343,7 +1343,9 @@ void CellClass::Destroy_Bridge(void)
 			coord.Y += Random_Double(-0.5, 0.5) * 50;
 
 			if (Random_Double(0.0, 1.0) < 0.5) {
-				new AnimClass(Rule->MetallicDebris[Random_Pick(0, Rule->MetallicDebris.Count() - 1)], coord);
+				if (Rule->MetallicDebris.Count() > 0) {
+					new AnimClass(Rule->MetallicDebris[Random_Pick(0, Rule->MetallicDebris.Count() - 1)], coord);
+				}
 			}
 
 			new AnimClass(Rule->BridgeExplosions[Random_Pick(0, Rule->BridgeExplosions.Count() - 1)], coord, Random_Pick(1, 5));
@@ -3512,7 +3514,9 @@ crate_money:
 					Coord frag_coord = Coord_Scatter(Cell_Coord(), Random_Pick(0, 2 * CELL_LEPTON));
 					Explosion_Damage(frag_coord, damage, NULL, Rule->C4Warhead);
 					AnimTypeClass const * anim = Combat_Anim(damage, Rule->C4Warhead, LAND_CLEAR, frag_coord);
-					new AnimClass(anim, frag_coord, 0, 1, ShapeFlags_Type(SHAPE_CENTER|SHAPE_WIN_REL|SHAPE_ZGRAD), Get_Explosion_Z(frag_coord));
+					if (anim != NULL) {
+						new AnimClass(anim, frag_coord, 0, 1, ShapeFlags_Type(SHAPE_CENTER|SHAPE_WIN_REL|SHAPE_ZGRAD), Get_Explosion_Z(frag_coord));
+					}
 					Combat_Lighting(frag_coord, damage, Rule->C4Warhead, false);
 				}
 				break;
@@ -5280,7 +5284,7 @@ bool CellClass::Is_Tile_Destroyable_Cliff(void) const
 /// </summary>
 void CellClass::Trigger_Veins(void)
 {
-	if (Overlay == OVERLAY_VEINS && OverlayData >= OVERLAYDATA_FIRST_SOLID_VEIN && Ramp == RAMP_NONE && !IsAnimAttached) {
+	if (Overlay == OVERLAY_VEINS && OverlayData >= OVERLAYDATA_FIRST_SOLID_VEIN && Ramp == RAMP_NONE && !IsAnimAttached && Rule->VeinAttack != NULL) {
 		ObjectClass * occupier = Cell_Occupier();
 		while (occupier != NULL) {
 			// In leptons.

@@ -123,7 +123,7 @@ Repairable=yes          ; boolean, no prevents charges
 
 [CombatDamage]
 C4Delay=.03             ; float, minutes at 15 fps, until it explodes
-C4Warhead=              ; WarheadType, always set one with an AnimList
+C4Warhead=              ; WarheadType, always set one
 ```
 
 The charge destroys the building regardless of its health and armor, and even with `Immune=yes`, unless it is a [bridge repair hut](/keys/bridgerepairhut/) with `Immune=yes`. It can't be removed: the building also explodes if it is repaired or captured in the meantime. Until then, the building can't be sold or undeployed.
@@ -258,7 +258,7 @@ Cyborg=no               ; boolean
 Fearless=no             ; boolean, set it to yes for cyborgs
 
 [AudioVisual]
-InfantryExplode=        ; AnimType, required, when it loses its legs or dies
+InfantryExplode=        ; AnimType, when it loses its legs or dies
 
 [CombatDamage]
 BerzerkAllowed=no       ; boolean, goes berserk below half of its health

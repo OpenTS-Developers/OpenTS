@@ -10,4 +10,4 @@ when_omitted:
 
 With [`Passengers`](/keys/passengers/), it can also carry infantry, but it can't pick up a vehicle while infantry is aboard.
 
-The game plays the animation `CARYLAND` whenever a carryall lands, or `DROPLAND` if it has [`IsDropship=yes`](/keys/isdropship/). If your mod replaces the list `[Animations]` in `rules.ini`, keep both in it, or the game crashes.
+The game plays the animation `CARYLAND` whenever a carryall lands, or `DROPLAND` if it has [`IsDropship=yes`](/keys/isdropship/).

@@ -7,10 +7,6 @@ when_omitted:
   value: none
 ---
 
-:::danger
-Set this animation, or the game crashes when a firestorm wall is switched on.
-:::
-
 Set [`LoopCount=-1`](/keys/loopcount/) on the animation, so that it plays as long as the wall is active. It is removed when the wall goes off.
 
 Its center is 12 pixels above the middle of the section.

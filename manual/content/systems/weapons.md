@@ -283,7 +283,7 @@ Charges=no              ; boolean
 IsLaser=no              ; boolean, yes: charges again for each shot, or after the last round of ammo
 
 [SOMEBUILDING]          ; BuildingType
-TurretAnim=             ; AnimType, listed in [Animations], required
+TurretAnim=             ; AnimType, listed in [Animations]
 TurretChargeAnimRate=3  ; integer, game frames per animation frame, at least 1
 
 [AudioVisual]
@@ -296,7 +296,7 @@ The building starts to charge when it has a target in range, has reloaded and is
 game frames = (LoopEnd − Start) × TurretChargeAnimRate
 ```
 
-[`Start`](/keys/start/) and [`LoopEnd`](/keys/loopend/) are settings of the `TurretAnim`. If `LoopEnd` isn't set, use [`End`](/keys/end/). If neither is set, use the number of frames.
+[`Start`](/keys/start/) and [`LoopEnd`](/keys/loopend/) are settings of the `TurretAnim`. If `LoopEnd` isn't set, use [`End`](/keys/end/). If neither is set, use the number of frames. A building without a `TurretAnim` charges as if there were 12 frames.
 
 A weapon with [`IsLaser=yes`](/keys/islaser/) normally uses up the charge when it fires. Any other weapon charges once and then fires at its `ROF` for as long as the building has a target.
 

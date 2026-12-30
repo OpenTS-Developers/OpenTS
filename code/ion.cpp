@@ -293,7 +293,10 @@ void IonStormClass::Lightning_Bolt(Cell cell)
 	if (coord != COORD_NONE) {
 		Sound_Effect(Rule->LightningSound);
 		int damage = Rule->LightningDamage;
-		new AnimClass(Combat_Anim(damage, Rule->IonStormWarhead, cellptr->Land_Type(), coord), coord, 0, 1, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER|SHAPE_ZGRAD), Get_Explosion_Z(coord));
+		AnimTypeClass const * anim = Combat_Anim(damage, Rule->IonStormWarhead, cellptr->Land_Type(), coord);
+		if (anim != NULL) {
+			new AnimClass(anim, coord, 0, 1, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER|SHAPE_ZGRAD), Get_Explosion_Z(coord));
+		}
 
 		bool debris = false;
 		BuildingClass * building = cellptr->Cell_Building();
@@ -317,7 +320,9 @@ void IonStormClass::Lightning_Bolt(Cell cell)
 			int count = Random_Pick(2, 6);
 			for (i = 0; i < count; i++) {
 				//new AnimClass(Rule->MetallicDebris.Random_Pick(Scen->RandomNumber), coord);
-				new AnimClass(Rule->MetallicDebris[Random_Pick(0, Rule->MetallicDebris.Count()-1)], coord);
+				if (Rule->MetallicDebris.Count() > 0) {
+					new AnimClass(Rule->MetallicDebris[Random_Pick(0, Rule->MetallicDebris.Count()-1)], coord);
+				}
 			}
 		}
 

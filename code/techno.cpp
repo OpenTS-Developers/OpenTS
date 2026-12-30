@@ -4942,7 +4942,9 @@ ResultType TechnoClass::Take_Damage(int & damage, int distance, WarheadTypeClass
 				} else {
 					int count = Scen->RandomNumber(0, TClass->MaxDebris);
 					for (int index = 0; index < count; index++) {
-						new AnimClass(Rule->MetallicDebris[Scen->RandomNumber(0, Rule->MetallicDebris.Count() - 1)], Center_Coord() + Coord(0, 0, 20), 0, 1, ShapeFlags_Type(SHAPE_CENTER|SHAPE_WIN_REL), 0);
+						if (Rule->MetallicDebris.Count() > 0) {
+							new AnimClass(Rule->MetallicDebris[Scen->RandomNumber(0, Rule->MetallicDebris.Count() - 1)], Center_Coord() + Coord(0, 0, 20), 0, 1, ShapeFlags_Type(SHAPE_CENTER|SHAPE_WIN_REL), 0);
+						}
 					}
 				}
 			}

@@ -145,7 +145,7 @@ VeinDamage=2            ; integer, damage on every second frame
 VeinholeWarhead=        ; WarheadType, required
 
 [AudioVisual]
-VeinAttack=             ; AnimType, the animation below, required
+VeinAttack=             ; AnimType, the animation below
 
 [SOMETECHNO]            ; TechnoType
 ImmuneToVeins=no        ; boolean, yes: takes no damage from veins

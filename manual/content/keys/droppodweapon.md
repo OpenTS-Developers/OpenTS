@@ -7,10 +7,6 @@ when_omitted:
   value: none
 ---
 
-:::danger
-Choose a weapon with a `Damage` above `0` and a warhead with an [`AnimList`](/keys/animlist/), or the game crashes when a drop pod fires.
-:::
-
 The smoke trail is always the animation `SMOKEY`. Without a weapon, there is no trail either.
 
 To remove a weapon that an earlier rules file sets, use `DropPodWeapon=none`. An empty value has no effect.

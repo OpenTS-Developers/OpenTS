@@ -365,19 +365,29 @@ ResultType InfantryClass::Take_Damage(int & damage, int distance, WarheadTypeCla
 		if (forced && Class->IsCyborg) {
 			delthis = true;
 			if (IsToExplode) {
-				new AnimClass(Rule->InfantryExplode, PositionCoord);
+				if (Rule->InfantryExplode != NULL) {
+					new AnimClass(Rule->InfantryExplode, PositionCoord);
+				}
 			}
 		}
 
 		if (HeightAGL <= 10 && Map[(Coord const &)PositionCoord].Land_Type() == LAND_WATER && IsToExplode) {
-			new AnimClass(Rule->Wake, PositionCoord);
-			new AnimClass(Rule->SplashList[0], PositionCoord + Coord(0,0,3));
+			if (Rule->Wake != NULL) {
+				new AnimClass(Rule->Wake, PositionCoord);
+			}
+			if (Rule->SplashList.Count() > 0) {
+				new AnimClass(Rule->SplashList[0], PositionCoord + Coord(0,0,3));
+			}
 			delthis = true;
 		} else if (Class->IsCyborg && IsProne) {
-			new AnimClass(Rule->InfantryExplode, PositionCoord);
+			if (Rule->InfantryExplode != NULL) {
+				new AnimClass(Rule->InfantryExplode, PositionCoord);
+			}
 			delthis = true;
 		} else if (Class->IsJumpJet) {
-			new AnimClass(Rule->InfantryExplode, PositionCoord);
+			if (Rule->InfantryExplode != NULL) {
+				new AnimClass(Rule->InfantryExplode, PositionCoord);
+			}
 			delthis = true;
 		} else {
 
@@ -405,7 +415,9 @@ ResultType InfantryClass::Take_Damage(int & damage, int distance, WarheadTypeCla
 					break;
 
 				case 3:
-					new AnimClass(Rule->InfantryExplode, PositionCoord);
+					if (Rule->InfantryExplode != NULL) {
+						new AnimClass(Rule->InfantryExplode, PositionCoord);
+					}
 					delthis = true;
 					break;
 
@@ -413,8 +425,10 @@ ResultType InfantryClass::Take_Damage(int & damage, int distance, WarheadTypeCla
 					if (Class->IsDoggie) {
 						Do_Action(DO_FIRE_DEATH, true);
 					} else {
-						AnimClass * anim = new AnimClass(Rule->FlamingInfantry, PositionCoord);
-						anim->Draw.AlternativeDrawer = ColorSchemes[PlayerPtr->Scheme]->Converter;
+						if (Rule->FlamingInfantry != NULL) {
+							AnimClass * anim = new AnimClass(Rule->FlamingInfantry, PositionCoord);
+							anim->Draw.AlternativeDrawer = ColorSchemes[PlayerPtr->Scheme]->Converter;
+						}
 						delthis = true;
 					}
 					break;
@@ -3569,7 +3583,7 @@ void InfantryClass::Doing_AI(void)
 			case DO_GRENADE_DEATH:
 			case DO_FIRE_DEATH:
 				if (Fetch_Stage() >= Class->DoControls[Doing].Count) {
-					if (!Class->IsDoggie) {
+					if (!Class->IsDoggie && Rule->DeadBodies.Count() > 0) {
 						new AnimClass(Rule->DeadBodies.Pick(Scen->RandomNumber), Center_Coord());
 					}
 					Delete_Me();

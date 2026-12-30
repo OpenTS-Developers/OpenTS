@@ -213,7 +213,7 @@ TunnelSpeed=1           ; float, above 0, for digging in and surfacing
 AllowShroudedSubteranneanMoves=no ; boolean, orders to targets in the shroud
 
 [AudioVisual]
-Dig=                    ; AnimType, when it digs in and surfaces, required
+Dig=                    ; AnimType, when it digs in and surfaces
 DigSound=               ; VocType, when it digs in and surfaces
 ```
 

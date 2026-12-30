@@ -1649,7 +1649,9 @@ void BuildingClass::AI(void)
 		int frame = FirestormWallFrame & MAX_FIRESTORM_WALL_FRAMES;
 		if (House->FirestormDefenseActivated) {
 			if (frame != 10 && frame != 5 && Anims[BANIM_SPECIAL_TWO] == NULL && (Scen->RandomNumber() & MAX_FIRESTORM_WALL_FRAMES) == 0) {
-				Anims[BANIM_SPECIAL_TWO] = new AnimClass(Rule->FirestormIdleAnim, PositionCoord - Coord(740,740,0), 0, 1, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER|SHAPE_TRANSLUCENT50), -10);
+				if (Rule->FirestormIdleAnim != NULL) {
+					Anims[BANIM_SPECIAL_TWO] = new AnimClass(Rule->FirestormIdleAnim, PositionCoord - Coord(740,740,0), 0, 1, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER|SHAPE_TRANSLUCENT50), -10);
+				}
 			}
 		}
 	}
@@ -2018,12 +2020,16 @@ void BuildingClass::Do_Destruction(TechnoClass *last_contact, TechnoClass *sourc
 			coord.Z = PositionCoord.Z;
 			Coord ccoord = cell;
 			pos = coord + Coord_Scatter(ccoord, CELL_LEPTON / 2);
-			new AnimClass(Rule->SmallFire, pos, Random_Pick(0, 7), Random_Pick(1, 3));
+			if (Rule->SmallFire != NULL) {
+				new AnimClass(Rule->SmallFire, pos, Random_Pick(0, 7), Random_Pick(1, 3));
+			}
 			if (Percent_Chance(50)) {
 				coord.Z = PositionCoord.Z;
 				Coord ccoord = cell;
 				pos = coord + Coord_Scatter(ccoord, CELL_LEPTON / 4);
-				new AnimClass(Rule->LargeFire, pos, Random_Pick(0, 7), Random_Pick(1, 3));
+				if (Rule->LargeFire != NULL) {
+					new AnimClass(Rule->LargeFire, pos, Random_Pick(0, 7), Random_Pick(1, 3));
+				}
 			}
 		}
 		if (Class->Explosion_Set().Count() > 0) {
@@ -2040,7 +2046,10 @@ void BuildingClass::Do_Destruction(TechnoClass *last_contact, TechnoClass *sourc
 			Coord coord = Adjacent_Coord_With_Height(PositionCoord, _facings[i]);
 			if (Map[coord].Overlay != OVERLAY_NONE) {
 				if (OverlayTypes[Map[coord].Overlay]->IsExplosive) {
-					new AnimClass(AnimTypes[AnimTypeClass::From_Name("FIRE3")], coord, Random_Pick(1, 3) + 3);
+					AnimType type = AnimTypeClass::From_Name("FIRE3");
+					if (type != ANIM_NONE) {
+						new AnimClass(AnimTypes[type], coord, Random_Pick(1, 3) + 3);
+					}
 				}
 			}
 		}
@@ -2225,17 +2234,23 @@ ResultType BuildingClass::Take_Damage(int & damage, int distance, WarheadTypeCla
 								case 3:
 								case 4:
 								case 5:
-									anim = new AnimClass(Rule->OnFire[0], Coord_Scatter(coord, 3 * CELL_LEPTON / 8), 0, Random_Pick(1, 3));
+									if (Rule->OnFire.Count() > 0) {
+										anim = new AnimClass(Rule->OnFire.Pick(0), Coord_Scatter(coord, 3 * CELL_LEPTON / 8), 0, Random_Pick(1, 3));
+									}
 									break;
 
 								case 6:
 								case 7:
 								case 8:
-									anim = new AnimClass(Rule->OnFire[1], Coord_Scatter(coord, 3 * CELL_LEPTON / 8), 0, Random_Pick(1, 3));
+									if (Rule->OnFire.Count() > 0) {
+										anim = new AnimClass(Rule->OnFire.Pick(1), Coord_Scatter(coord, 3 * CELL_LEPTON / 8), 0, Random_Pick(1, 3));
+									}
 									break;
 
 								case 9:
-									anim = new AnimClass(Rule->OnFire[2], Coord_Scatter(coord, 3 * CELL_LEPTON / 8), 0, 1);
+									if (Rule->OnFire.Count() > 0) {
+										anim = new AnimClass(Rule->OnFire.Pick(2), Coord_Scatter(coord, 3 * CELL_LEPTON / 8), 0, 1);
+									}
 									break;
 
 								default:
@@ -2247,7 +2262,7 @@ ResultType BuildingClass::Take_Damage(int & damage, int distance, WarheadTypeCla
 								**	Building may catch on fire, but only if it wasn't a
 								**	renovator that caused the damage.
 								*/
-								if (source == NULL || source->RTTI != RTTI_INFANTRY || !((InfantryClass *)source)->Class->IsEngineer) {
+								if (Rule->SmallFire != NULL && (source == NULL || source->RTTI != RTTI_INFANTRY || !((InfantryClass *)source)->Class->IsEngineer)) {
 									anim = new AnimClass(Rule->SmallFire, Coord_Scatter(coord, 3 * CELL_LEPTON / 8), Random_Pick(0, 7), Random_Pick(1, 3));
 								}
 							}
@@ -6021,10 +6036,14 @@ int BuildingClass::Do_MISSION_MISSILE(void)
 				}
 				return(1);
 
-			case EM_PULSE:
-				new AnimClass(AnimTypes[Anim_From_Name("PULSBALL")], Fire_Coord(0));
-				Status = FIRE;
-				return(32);
+			case EM_PULSE: {
+					AnimType type = AnimTypeClass::From_Name("PULSBALL");
+					if (type != ANIM_NONE) {
+						new AnimClass(AnimTypes[type], Fire_Coord(0));
+					}
+					Status = FIRE;
+					return(32);
+				}
 
 			case FIRE: {
 					WeaponTypeClass const * weap = PrimaryWeapon;
@@ -7549,7 +7568,9 @@ void BuildingClass::Animation_AI(void)
 			if (anim == NULL) {
 				Begin_Anim(BANIM_SPECIAL_ONE, false);
 			}
-			Anims[BANIM_SPECIAL_ONE]->Set_Stage(stage);
+			if (Anims[BANIM_SPECIAL_ONE] != NULL) {
+				Anims[BANIM_SPECIAL_ONE]->Set_Stage(stage);
+			}
 		} else {
 			if (anim != NULL) {
 				End_Anim(BANIM_SPECIAL_ONE);
@@ -9083,7 +9104,7 @@ void BuildingClass::Update_FS_Wall_State(void)
 			delete Anims[BANIM_SPECIAL_ONE];
 			Anims[BANIM_SPECIAL_ONE] = NULL;
 		}
-	} else {
+	} else if (Rule->FirestormActiveAnim != NULL) {
 		Anims[BANIM_SPECIAL_ONE] = new AnimClass(Rule->FirestormActiveAnim, PositionCoord - Coord(CELL_LEPTON_W / 2, CELL_LEPTON_H / 2, 0), 1, 0, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER), -10);
 		Anims[BANIM_SPECIAL_ONE]->Draw.IsFogged = IsFogged;
 	}
@@ -9138,9 +9159,13 @@ bool BuildingClass::Crossing_Firestorm(ObjectClass * object, bool do_damage)
 			object->Take_Damage(object->Strength, 0, Rule->FirestormWarhead, NULL, true, true);
 		}
 		if (object->HeightAGL > 100) {
-			new AnimClass(Rule->FirestormAirAnim, object->PositionCoord, 0, 1, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER), -10);
+			if (Rule->FirestormAirAnim != NULL) {
+				new AnimClass(Rule->FirestormAirAnim, object->PositionCoord, 0, 1, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER), -10);
+			}
 		} else {
-			new AnimClass(Rule->FirestormGroundAnim, PositionCoord, 0, 1, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER), -10);
+			if (Rule->FirestormGroundAnim != NULL) {
+				new AnimClass(Rule->FirestormGroundAnim, PositionCoord, 0, 1, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER), -10);
+			}
 		}
 		return(true);
 	}
@@ -9776,7 +9801,9 @@ void BuildingClass::Charge_Turret(void)
 {
 	if (!IsCharged) {
 		Begin_Anim(BANIM_TURRET, HealthRatio <= Rule->ConditionYellow);
-		BuildingStage.Set_Stage(Anims[BANIM_TURRET]->Class->Start);
+		if (Anims[BANIM_TURRET] != NULL) {
+			BuildingStage.Set_Stage(Anims[BANIM_TURRET]->Class->Start);
+		}
 		Set_Turret_Frame();
 		IsCharging = true;
 		if (Class->IsTurretAnimExclusive) {

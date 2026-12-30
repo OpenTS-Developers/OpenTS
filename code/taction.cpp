@@ -1340,8 +1340,10 @@ bool TActionClass::TAction_DZ(HouseClass * , ObjectClass * , TriggerClass * , Ce
 		coord.Z += BRIDGE_LEPTON_HEIGHT;
 	}
 
-	AnimClass * anim = new AnimClass(Rule->FlareAnim, coord);
-	anim->IsInert = true;
+	if (Rule->FlareAnim != NULL) {
+		AnimClass * anim = new AnimClass(Rule->FlareAnim, coord);
+		anim->IsInert = true;
+	}
 	return(true);
 }
 
@@ -1582,8 +1584,10 @@ bool TActionClass::TAction_PLAY_ANIM(HouseClass * , ObjectClass * , TriggerClass
 	if ( Map[waypoint].IsUnderBridge || Map[waypoint].WasUnderBridge ) {
 		coord.Z += BRIDGE_LEPTON_HEIGHT;
 	}
-	AnimClass * anim = new AnimClass(AnimTypes[Data.Anim], coord);
-	anim->IsInert = true;
+	if ((unsigned)Data.Anim < (unsigned)AnimTypes.Count()) {
+		AnimClass * anim = new AnimClass(AnimTypes[Data.Anim], coord);
+		anim->IsInert = true;
+	}
 	return(true);
 }
 
@@ -1859,8 +1863,8 @@ bool TActionClass::TAction_METEOR_SHOWER(HouseClass * , ObjectClass * , TriggerC
 		coord.Z += BRIDGE_LEPTON_HEIGHT;
 	}
 	int count = _counts[Data.MeteorShower] + abs(Scen->RandomNumber) % 3;
-	AnimType met_large = Anim_From_Name("METLARGE");
-	AnimType met_small = Anim_From_Name("METSMALL");
+	AnimType met_large = AnimTypeClass::From_Name("METLARGE");
+	AnimType met_small = AnimTypeClass::From_Name("METSMALL");
 
 	// In leptons.
 	int distance = count * _scale;
@@ -1868,7 +1872,10 @@ bool TActionClass::TAction_METEOR_SHOWER(HouseClass * , ObjectClass * , TriggerC
 		Coord meteor_coord = coord + Coord(Scen->RandomNumber % distance, Scen->RandomNumber % distance);
 		meteor_coord.Z = Map.Get_Height_GL(meteor_coord);
 
-		new AnimClass(AnimTypes[abs(Scen->RandomNumber) % 2 ? met_large : met_small], meteor_coord);
+		AnimType type = abs(Scen->RandomNumber) % 2 ? met_large : met_small;
+		if (type != ANIM_NONE) {
+			new AnimClass(AnimTypes[type], meteor_coord);
+		}
 	}
 
 	Speak(VOX_METEOR_STORM);

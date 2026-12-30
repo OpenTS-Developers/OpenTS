@@ -165,7 +165,7 @@ An animation shows which units are disabled:
 
 ```ini title="rules.ini"
 [AudioVisual]
-EMPulseSparkles=        ; AnimType, required
+EMPulseSparkles=        ; AnimType
 ```
 
 ```ini title="art.ini"

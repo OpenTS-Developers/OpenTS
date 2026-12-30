@@ -1420,8 +1420,12 @@ ResultType UnitClass::Take_Damage(int & damage, int distance, WarheadTypeClass c
 					count--;
 				} ;
 			} else if (HeightAGL <= 10 && IsToExplode && Map[Get_Coord()].Land_Type() == LAND_WATER) {
-				new AnimClass(Rule->Wake, PositionCoord);
-				new AnimClass(Rule->SplashList[Rule->SplashList.Count() - 1], PositionCoord + Coord(0, 0, 5));
+				if (Rule->Wake != NULL) {
+					new AnimClass(Rule->Wake, PositionCoord);
+				}
+				if (Rule->SplashList.Count() > 0) {
+					new AnimClass(Rule->SplashList[Rule->SplashList.Count() - 1], PositionCoord + Coord(0, 0, 5));
+				}
 			} else {
 				Explode();
 			}
@@ -2277,7 +2281,10 @@ void UnitClass::Per_Cell_Process(PCPType why)
 			if (cellptr->Cell_Building() != NULL) {
 				Scatter(COORD_NONE, true, true);
 			} else {
-				new AnimClass(Combat_Anim(Strength, Rule->C4Warhead, land, PositionCoord), PositionCoord, 0, 1, ShapeFlags_Type(SHAPE_CENTER|SHAPE_WIN_REL|SHAPE_ZGRAD), Get_Explosion_Z(PositionCoord));
+				AnimTypeClass const * anim = Combat_Anim(Strength, Rule->C4Warhead, land, PositionCoord);
+				if (anim != NULL) {
+					new AnimClass(anim, PositionCoord, 0, 1, ShapeFlags_Type(SHAPE_CENTER|SHAPE_WIN_REL|SHAPE_ZGRAD), Get_Explosion_Z(PositionCoord));
+				}
 				int damage = Strength;
 				Combat_Lighting(Center_Coord(), damage, Rule->C4Warhead, false);
 				Take_Damage(damage, 0, Rule->C4Warhead, NULL, true);

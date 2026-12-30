@@ -147,10 +147,10 @@ These animations appear on the active wall, and where it stops something:
 
 ```ini title="rules.ini"
 [AudioVisual]
-FirestormActiveAnim=    ; AnimType, required, while the wall is active
-FirestormIdleAnim=      ; AnimType, required, from time to time
-FirestormGroundAnim=    ; AnimType, required, stops something near the ground
-FirestormAirAnim=       ; AnimType, required, stops something in the air
+FirestormActiveAnim=    ; AnimType, while the wall is active
+FirestormIdleAnim=      ; AnimType, from time to time
+FirestormGroundAnim=    ; AnimType, stops something near the ground
+FirestormAirAnim=       ; AnimType, stops something in the air
 ```
 
 The first two only appear on ends, corners, junctions and single sections. Don't set [`SpecialAnim`](/keys/specialanim/) or [`SpecialAnimTwo`](/keys/specialanimtwo/) on the wall, or `FirestormActiveAnim` and `FirestormIdleAnim` may be missing.

@@ -8,6 +8,4 @@ when_omitted:
   value: none
 ---
 
-Always set it, or the game can crash when a building is damaged or destroyed.
-
 Animations with [`Scorch=yes`](/keys/scorch/) also leave a `SmallFire` on the ground.

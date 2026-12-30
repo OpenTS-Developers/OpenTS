@@ -7,7 +7,3 @@ when_omitted:
   kind: value
   value: none
 ---
-
-:::danger
-Set an animation, or the game crashes when the first drop pod appears.
-:::

@@ -19,6 +19,4 @@ The frame depends on the Tiberium in this building, not on everything that the p
 
 The frames are counted from the [`Start`](/keys/start/) of the animation, which is frame 0 and never appears. Give the animation `Rate=0`, or it plays by itself and shows the wrong frame.
 
-:::danger
-Set a [`SpecialAnim`](/keys/specialanim/) that is listed in `[Animations]`. Without one, the game crashes as soon as the building is 1/8 full. `SpecialAnimDamaged` alone isn't enough.
-:::
+Set a [`SpecialAnim`](/keys/specialanim/) that is listed in `[Animations]`. `SpecialAnimDamaged` alone isn't enough.

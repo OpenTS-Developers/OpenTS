@@ -8,7 +8,7 @@ when_omitted:
 ---
 
 :::danger
-The building needs a [`Primary`](/keys/primary/) weapon with a [`Projectile`](/keys/projectile/) and a [`Warhead`](/keys/warhead/#scope-weapontype), or the game crashes when it fires. The same happens if the animation `PULSBALL` is missing in `[Animations]`.
+The building needs a [`Primary`](/keys/primary/) weapon with a [`Projectile`](/keys/projectile/) and a [`Warhead`](/keys/warhead/#scope-weapontype), or the game crashes when it fires.
 :::
 
 The building only fires for the superweapon. It never attacks by itself, and the player can't order it to.

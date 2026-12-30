@@ -563,7 +563,10 @@ void AircraftClass::AI(void)
 
 	if (HealthRatio < Rule->ConditionRed && HeightAGL > 0) {
 		if (Percent_Chance(Strength != 0 ? 10 : 80)) {
-			new AnimClass(AnimTypes[AnimTypeClass::From_Name("SGRYSMK1")], PositionCoord);
+			AnimType type = AnimTypeClass::From_Name("SGRYSMK1");
+			if (type != ANIM_NONE) {
+				new AnimClass(AnimTypes[type], PositionCoord);
+			}
 		}
 	}
 

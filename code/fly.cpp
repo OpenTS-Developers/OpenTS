@@ -476,7 +476,10 @@ void FlyLocomotionClass::Movement_AI(void)
 			int damage = LinkedTo->Strength;
 			if (damage == 0) {
 				Cell cell = newcoord.As_Cell();
-				new AnimClass(Combat_Anim(FORCED_DESTRUCTION_DAMAGE, Rule->C4Warhead, Map[cell].Land_Type(), newcoord), newcoord, 0, 1, ShapeFlags_Type(SHAPE_CENTER | SHAPE_WIN_REL | SHAPE_ZGRAD), Get_Explosion_Z(newcoord));
+				AnimTypeClass const * anim = Combat_Anim(FORCED_DESTRUCTION_DAMAGE, Rule->C4Warhead, Map[cell].Land_Type(), newcoord);
+				if (anim != NULL) {
+					new AnimClass(anim, newcoord, 0, 1, ShapeFlags_Type(SHAPE_CENTER | SHAPE_WIN_REL | SHAPE_ZGRAD), Get_Explosion_Z(newcoord));
+				}
 				Combat_Lighting(newcoord, FORCED_DESTRUCTION_DAMAGE, Rule->C4Warhead, false);
 				Explosion_Damage(newcoord, FORCED_DESTRUCTION_DAMAGE, NULL, Rule->C4Warhead, true);
 				LinkedTo->Delete_Me();
@@ -484,7 +487,10 @@ void FlyLocomotionClass::Movement_AI(void)
 				LinkedTo->Take_Damage(LinkedTo->Strength, 0, Rule->C4Warhead, NULL, true, true);
 				Cell cell = newcoord.As_Cell();
 
-				new AnimClass(Combat_Anim(damage, Rule->C4Warhead, Map[cell].Land_Type(), newcoord), newcoord, 0, 1, ShapeFlags_Type(SHAPE_CENTER | SHAPE_WIN_REL | SHAPE_ZGRAD), Get_Explosion_Z(newcoord));
+				AnimTypeClass const * anim = Combat_Anim(damage, Rule->C4Warhead, Map[cell].Land_Type(), newcoord);
+				if (anim != NULL) {
+					new AnimClass(anim, newcoord, 0, 1, ShapeFlags_Type(SHAPE_CENTER | SHAPE_WIN_REL | SHAPE_ZGRAD), Get_Explosion_Z(newcoord));
+				}
 				Combat_Lighting(newcoord, damage, Rule->C4Warhead, false);
 				Explosion_Damage(newcoord, damage, NULL, Rule->C4Warhead, true);
 			}
@@ -963,9 +969,15 @@ bool FlyLocomotionClass::Process_Landing(void)
 		CommencedLanding = true;
 
 		if (LinkedTo->TClass->IsDropship) {
-			new AnimClass(AnimTypes[AnimTypeClass::From_Name("DROPLAND")], coord);
+			AnimType type = AnimTypeClass::From_Name("DROPLAND");
+			if (type != ANIM_NONE) {
+				new AnimClass(AnimTypes[type], coord);
+			}
 		} else if (LinkedTo->RTTI == RTTI_AIRCRAFT && ((AircraftClass*)LinkedTo)->Class->IsCarryall) {
-			new AnimClass(AnimTypes[AnimTypeClass::From_Name("CARYLAND")], coord);
+			AnimType type = AnimTypeClass::From_Name("CARYLAND");
+			if (type != ANIM_NONE) {
+				new AnimClass(AnimTypes[type], coord);
+			}
 		}
 
 		if (LinkedTo->Strength > 0) {

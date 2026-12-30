@@ -84,8 +84,8 @@ During an ion storm, lightning strikes at random and causes an [explosion](/syst
 [General]
 IonLightningFrequency=25 ; float, percent per frame, without %, 0 is off
 IonLightningRandomness=75 ; integer, percent that strikes random cells
-IonLightningDamage=500  ; integer, 1 or more
-IonStormWarhead=        ; WarheadType with an AnimList, required
+IonLightningDamage=500  ; integer, 0 or more
+IonStormWarhead=        ; WarheadType
 
 [AudioVisual]
 LightningSound=         ; VocType

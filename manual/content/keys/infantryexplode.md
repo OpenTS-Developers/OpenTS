@@ -8,8 +8,4 @@ when_omitted:
   value: none
 ---
 
-:::danger
-Always set an animation, or the game crashes when infantry dies this way. Cyborgs and jumpjet infantry need it even if no warhead has [`InfDeath=3`](/keys/infdeath/).
-:::
-
-It also plays when a [cyborg](/systems/capture/#cyborgs) loses its legs.
+It also plays when a [cyborg](/systems/capture/#cyborgs) loses its legs and when it dies without them. Jumpjet infantry normally dies this way too.

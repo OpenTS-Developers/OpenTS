@@ -147,7 +147,10 @@ ResultType TerrainClass::Take_Damage(int & damage, int distance, WarheadTypeClas
 
 				static int const _damage = 100;
 
-				new AnimClass(Combat_Anim(_damage, Rule->C4Warhead, Map[Get_Coord()].Land_Type(), Get_Coord()), Get_Coord(), 0, 1, ShapeFlags_Type(SHAPE_CENTER|SHAPE_WIN_REL|SHAPE_ZGRAD), Get_Explosion_Z(Get_Coord()));
+				AnimTypeClass const * anim = Combat_Anim(_damage, Rule->C4Warhead, Map[Get_Coord()].Land_Type(), Get_Coord());
+				if (anim != NULL) {
+					new AnimClass(anim, Get_Coord(), 0, 1, ShapeFlags_Type(SHAPE_CENTER|SHAPE_WIN_REL|SHAPE_ZGRAD), Get_Explosion_Z(Get_Coord()));
+				}
 				Explosion_Damage(Get_Coord(), _damage, NULL, Rule->C4Warhead, true);
 				Chain_Reaction_Damage(Get_Cell());
 			} else if (IsOnFire) {
@@ -505,7 +508,10 @@ bool TerrainClass::Catch_Fire(void)
 {
 	if (!IsCrumbling && !IsOnFire && Class->Armor == ARMOR_WOOD && !Class->IsTiberiumSpawn) {
 		int randomnum = Scen->RandomNumber();
-		AnimClass * anim = new AnimClass(Rule->TreeFire[randomnum & 1], Center_Coord() + Coord(0, 0, 80), 0, 255);
+		if (Rule->TreeFire.Count() == 0) {
+			return(false);
+		}
+		AnimClass * anim = new AnimClass(Rule->TreeFire.Pick(randomnum & 1), Center_Coord() + Coord(0, 0, 80), 0, 255);
 		if (anim) {
 			anim->Attach_To(this);
 		}
