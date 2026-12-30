@@ -26,18 +26,6 @@
  *                                                                                             *
  *                  Last Update : September 20, 1995 [JLB]                                     *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   SliderClass::Action -- Handles input processing for the slider.                           *
- *   SliderClass::Bump -- Bumps the slider one "thumb size" up or down.                        *
- *   SliderClass::Recalc_Thumb -- Recalculates the thumb pixel size and starting offset.       *
- *   SliderClass::Set_Maximum -- Sets the maximum value for this slider.                       *
- *   SliderClass::Set_Thumb_Size -- Sets the size of the thumb in "slider units".              *
- *   SliderClass::Set_Value -- Sets the current thumb position for the slider.                 *
- *   SliderClass::SliderClass -- Normal constructor for a slider (with thumb) gadget.          *
- *   SliderClass::Step -- Steps the slider one value up or down.                               *
- *   SliderClass::Draw_Thumb -- Draws the "thumb" for this slider.                             *
- *   SliderClass::~SliderClass -- Destructor for slider object.                                *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

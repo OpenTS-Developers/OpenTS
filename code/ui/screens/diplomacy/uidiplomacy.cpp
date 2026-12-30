@@ -36,7 +36,6 @@ void UIDiplomacyPresenterClass::Execute(UIIntent const & intent)
 		return;
 	}
 
-	// A refused click still counts, so the screen puts back the box the click changed.
 	if (intent.Name == "ally") {
 		Acted = true;
 		if (row->HasAlly && row->AllyEnabled) {
@@ -69,10 +68,6 @@ void UIDiplomacyPresenterClass::Refresh(void)
 }
 
 
-/// <summary>
-/// Whether keys pressed while the screen is up must reach the game untouched, as they must
-/// while a chat line is being typed.
-/// </summary>
 bool UIDiplomacyPresenterClass::Keys_Belong_To_Game(void) const
 {
 	return(Service.Chat_Edit_Open());
@@ -80,7 +75,7 @@ bool UIDiplomacyPresenterClass::Keys_Belong_To_Game(void) const
 
 
 /// <summary>
-/// Returns whether an action was asked for since the last call, and clears the record.
+/// True if the player clicked a checkbox since the last call.
 /// </summary>
 bool UIDiplomacyPresenterClass::Take_Acted(void)
 {
@@ -108,9 +103,7 @@ UIDiplomacyRow const * UIDiplomacyPresenterClass::Row_Of(int house) const
 
 namespace
 {
-
-// The key press that opened the screen can repeat into it; repeats this soon after opening
-// are ignored, so holding Tab does not close and reopen the screen.
+// Tab closes the panel, but may also have opened it. Ignore it for this long after opening.
 constexpr std::chrono::milliseconds UI_DIPLOMACY_TAB_GUARD(300);
 
 
@@ -190,8 +183,8 @@ class UIDiplomacyViewClass : public UIRmlViewClass
 				return;
 			}
 
-			// Focus left on a clicked box would let Enter or Space click it again.
 			if (Document() != nullptr) {
+				// While a checkbox has the focus, the game gets no keys.
 				Document()->Focus();
 			}
 
@@ -215,7 +208,6 @@ class UIDiplomacyViewClass : public UIRmlViewClass
 		}
 
 	private:
-		// Sizes the frame to the rows it holds; the numbers follow diplomacy.rcss.
 		void Fit_Frame(void)
 		{
 			Rml::Element * reveal = (Document() != nullptr) ? Document()->GetElementById("reveal") : nullptr;
@@ -225,6 +217,7 @@ class UIDiplomacyViewClass : public UIRmlViewClass
 
 			int const players = (int)Data.State.Players.size();
 			int const observers = (int)Data.State.Observers.size();
+			// In dp. If you change a height in diplomacy.rcss, change it here too.
 			int height = 44 + 53 + 22 * players + 47;
 			if (observers > 0) {
 				height += 41 + 22 * observers;

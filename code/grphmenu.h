@@ -19,11 +19,13 @@ class INIClass;
 class MSSfxEntry;
 template<class T> class DynamicVectorClass;
 
+// The destructor doesn't free the text. Call Release.
 class GraphicMenuString
 {
 	public:
 		GraphicMenuString(void)
 		{
+			// Set and the functions that add an extension don't check the size.
 			Buffer = new char[10];
 		}
 		~GraphicMenuString(void) {}
@@ -79,11 +81,6 @@ class GraphicMenuString
 		}
 
 	private:
-		/*
-		 * Pointer to the heap block that holds the string. It is not freed when the object
-		 * is destroyed, so the owner must call the Release function before letting the
-		 * string go.
-		 */
 		char * Buffer;
 };
 
@@ -108,38 +105,15 @@ class GraphicMenu
 		GraphicMenuItem * Get_Item_For_Key(KeyNumType key);
 
 	public:
-		/*
-		 * This is the animation engine that drives the menu. It owns the backdrop and the
-		 * items' animations, paces the display, and is handed to the chosen item so that
-		 * the item can act upon the screen.
-		 */
 		MSEngine Engine;
 
-		/*
-		 * This is the name of the still picture that backs the menu, which is "Title.PCX"
-		 * until the menu description supplies another. The shell menu takes a copy of it so
-		 * that the same backdrop can stay up after this menu has gone.
-		 */
 		GraphicMenuString BackgroundName;
 
-		/*
-		 * This is the name of the music theme played while the menu is up. It starts when
-		 * the menu takes control and is faded out again once the player picks something.
-		 */
 		GraphicMenuString ThemeName;
 
 	private:
-		/*
-		 * Pointer to the animation playing behind the menu. The engine owns it -- this is
-		 * kept only so that a fresh backdrop can take its place and so that the menu can
-		 * let it play out before drawing over it.
-		 */
 		MSAnim * CurrentAnim;
 
-		/*
-		 * These are the items the player may pick from. The menu owns them and destroys
-		 * them along with itself.
-		 */
 		ITEM_LIST Items;
 };
 

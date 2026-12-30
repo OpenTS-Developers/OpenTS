@@ -1,14 +1,10 @@
 ---
 key: CrateMinimum
-summary: Fewest crates placed at the start of a non-campaign scenario.
-see_also: ["system:crates"]
+summary: Fewest random crates at the start of a skirmish or multiplayer game.
+section: crates#random-crates
 when_omitted:
   kind: value
   value: "1"
 ---
 
-The number of crates placed at the start is the larger of this setting and the number of human players, capped by [`CrateMaximum`](/keys/cratemaximum/). [At scenario start](/systems/crates/#at-scenario-start) covers which matches record a human player count.
-
-The setting applies only to that one placement, made as a non-campaign scenario finishes loading with crates switched on for the match. Replacements for expired and collected crates are placed one at a time, and neither limit applies to them.
-
-A starting crate can still fail to appear. [Where a random crate can land](/systems/crates/#where-a-random-crate-can-land) covers the cells that are refused.
+In a skirmish started from the game's own menu, this is normally the number of crates, because the player isn't counted there. With `0`, such a game starts without random crates.

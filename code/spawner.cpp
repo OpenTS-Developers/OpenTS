@@ -18,9 +18,6 @@
 #include "launch/gamelaunch.h"
 
 
-/// <summary>
-/// Logs each computer slot played at a difficulty other than the one the file asks for.
-/// </summary>
 static void Log_Handicaps(Spawner::Config const & config)
 {
 	for (int index = config.HumanCount; index < Spawner::Config::SLOT_COUNT; index++) {
@@ -39,12 +36,9 @@ static void Log_Handicaps(Spawner::Config const & config)
 
 
 /// <summary>
-/// Reads SPAWN.INI and writes the launch request it describes: a load request for a resume, and
-/// a play request otherwise.
+/// Loads SPAWN.INI. Check the request before you use it.
 /// </summary>
-/// <param name="file">Set to the file as read when SPAWN.INI exists, even when it gives no request; empty when it is missing.</param>
-/// <param name="fault">Where to leave the sentence describing why the file gives no request.</param>
-/// <returns>bool; Was a request written? The launcher still checks it against the request rules.</returns>
+/// <param name="file">Set if the file exists, even if the result is false.</param>
 bool Spawner::Read_Request(Launch::Message::Request & request, std::optional<Config> & file, std::string & fault)
 {
 	file.reset();

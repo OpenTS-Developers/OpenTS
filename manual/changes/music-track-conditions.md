@@ -1,5 +1,5 @@
 ---
-title: Limit a music track to several sides or to an expansion
+title: Allow music tracks to be limited to several sides or to Firestorm
 category: feature
 release: 0.2.0
 targets:
@@ -14,6 +14,6 @@ targets:
 credit: [ZivDero, CCHyper]
 ---
 
-A music track's `Side=` now takes a list of sides, and the new `RequiredAddon=` keeps a track out of the playlist unless that expansion is running.
+[`Side`](/keys/side/#scope-themes) of a music track can now be a list of sides. With the new [`RequiredAddon=1`](/keys/requiredaddon-campaign/#scope-themes), a track is only in the playlist while Firestorm is running.
 
-CCHyper is credited for the Vinifera `RequiredAddon=`, which checks whether the expansion is installed rather than running.
+CCHyper wrote the `RequiredAddon` of Vinifera, which checks whether the expansion is installed, not whether it is running.

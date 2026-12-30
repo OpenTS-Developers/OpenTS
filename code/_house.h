@@ -21,18 +21,10 @@ struct AngerStruct
 	bool operator==(const AngerStruct &that) const { return(House == that.House && Level == that.Level); }
 	bool operator!=(const AngerStruct &that) const { return(House != that.House || Level != that.Level); }
 
-	/*
-	 * Pointer to the house that this record of anger is aimed at.
-	 */
 	HouseClass * House;
 
-	/*
-	 * This is how much anger has built up against that house. The angriest surviving non-ally
-	 * becomes this house's Enemy, and every level decays slowly as time passes.
-	 */
 	int Level;
 
-	// Carries this anger record to or from a save game.
 	template<typename S>
 	void Serialize(S & stream)
 	{
@@ -50,18 +42,10 @@ struct ScoutStruct
 	bool operator==(const ScoutStruct &that) const { return(House == that.House && IsScouted == that.IsScouted); }
 	bool operator!=(const ScoutStruct &that) const { return(House != that.House || IsScouted != that.IsScouted); }
 
-	/*
-	 * Pointer to the house that this scouting record refers to.
-	 */
 	HouseClass * House;
 
-	/*
-	 * If that house has been found, then this flag will be true. A scout team only heads for
-	 * houses that have not been laid eyes on yet.
-	 */
 	bool IsScouted;
 
-	// Carries this scouting record to or from a save game.
 	template<typename S>
 	void Serialize(S & stream)
 	{

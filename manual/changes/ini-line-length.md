@@ -1,5 +1,5 @@
 ---
-title: Read an INI line of any length
+title: Fix the end of long lines in INI files being cut off
 category: fix
 release: 0.2.0
 targets:
@@ -9,12 +9,13 @@ targets:
 credit: [ZivDero, CCHyper, tomsons26]
 ---
 
-The game now reads an INI line of any length. A line longer than 511 characters used to lose its end. List values in `rules.ini`, such as `Prerequisite`, `Explosion`, `DebrisTypes`, `Owner` and the voice lists, were also cut at 128 characters, losing the entries past that point. Every such list is now read whole.
+Lines in INI files can now have any length. Before, everything after 511 characters was lost. Lists in `rules.ini`, such as `Prerequisite`, `Explosion`, `DebrisTypes`, `Owner` and the voices, were even cut after 128 characters. Now they are read completely.
 
-A key whose value is still copied into fixed-size storage keeps as much as fits, and the debug log names the key the first time it is cut. An INI file the game writes back keeps a long line whole.
+Some other settings still have a maximum length. If a value is too long, the game uses as much of it as fits, and the debug log says so the first time, with the name of the setting. When the game itself writes an INI file, long lines stay complete.
 
-`ColorList` in a particle type's section used to lose the first digit of each red value and the last digit of each blue value when a color had no parentheses. It now reads such a list correctly.
+Two other mistakes are fixed too:
 
-A `[Tubes]` line in a map that is cut short used to crash the game. A missing position or facing now reads as `0`, and the tunnel's path ends at the last direction the line gives.
+- If the colors in [`ColorList`](/keys/colorlist/) of a particle had no parentheses, each red value lost its first digit and each blue value its last one.
+- An incomplete line in [`[Tubes]`](/formats/scenario-terrain/#tunnels) of a map crashed the game. Now a missing position or direction is `0`, and the path of the tunnel ends at the last direction in the line.
 
-CCHyper and tomsons26 are credited for the Vinifera fix that widened the `Owner` buffer.
+CCHyper and tomsons26 wrote the Vinifera fix that allowed longer lists in `Owner`.

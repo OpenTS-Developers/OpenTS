@@ -32,21 +32,12 @@
  *                                                                                             *
  *                                                                                             *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *                                                                                             *
- * Exception_Proc -- Windows dialog callback for the exception dialog                          *
- * Exception_Dialog -- Brings up the exception options dialog.                                 *
- * Add_Txt -- Add the given text to the machine state dump buffer.                             *
- * Dump_Exception_Info -- Dump machine state information into a buffer                         *
- * Exception_Handler -- Exception handler filter function                                      *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
 
 #include "except.h"
 
-// The subsystem is Windows only; other platforms get the inert stubs at the end of the file.
 #if defined(_WIN32)
 
 #include "misc.h"
@@ -76,16 +67,16 @@
 #define MS_CPP_EXCEPTION					0xE06D7363
 
 #define EXCEPTION_REPORT_SIZE				0x20000
-#define EXCEPTION_SCRATCH_SIZE				2048
+#define EXCEPTION_SCRATCH_SIZE				2048	// The longest text of one Exception_Printf call.
 #define NUM_CODE_BYTES 32
 #define MAX_STACK_DUMP						512
 #define MAX_FRAME_DEPTH						128
 #define MAX_MODULE_COUNT					256
-#define EXCEPTION_STACK_GUARANTEE			(64 * 1024)
+#define EXCEPTION_STACK_GUARANTEE			(64 * 1024)	// What is left for the handler after a stack overflow.
 #define DUMPER_TIMEOUT_MS					60000
 #define LOG_TAIL_BYTES						(256 * 1024)
 #define EXCEPTION_FOLDER_DAYS				30
-#define RESULT_PREFIX_SIZE					(64 * 1024)
+#define RESULT_PREFIX_SIZE					(64 * 1024)	// The largest result file.
 
 #if defined(_M_X64)
 
@@ -133,18 +124,11 @@ static DWORD_PTR Frame_Pointer(CONTEXT const * context)
 #error "The crash handler supports x86 and x64 only."
 #endif
 
-// DbgHelp is not reentrant, and it is also the part of the report most likely to fault on a
-// corrupt stack. Everything that enters it, MiniDumpWriteDump included, holds this.
+// DbgHelp can only be used by one thread at a time.
 //
-// Lock order for the whole subsystem is the lock free entry gates, then this. Nothing on the
-// exception path may take a lock owned by a game subsystem or by the logger, because the
-// thread holding it may be the one that just crashed.
 static CRITICAL_SECTION DbgHelpLock;
 static bool DbgHelpLockReady = false;
 
-// The symbol handler is prepared during installation rather than on demand, so that a crash
-// never has to take the loader lock. Until that finishes the filter has to report without it,
-// including when the fault happened inside the preparation itself.
 enum class SymbolStateType
 {
 	Uninitialized,
@@ -153,11 +137,12 @@ enum class SymbolStateType
 };
 
 static std::atomic<SymbolStateType> SymbolState { SymbolStateType::Uninitialized };
+// True if the PDB file of the game was found.
 static bool SymbolsVerified = false;
 
-// Entry gates. The first thread to fault owns the report and the exit; a second one parks
-// rather than racing it, and an owner that faults again degrades instead of looping.
+// Other threads that crash after this one don't get a report.
 static std::atomic<DWORD> FirstCrashThreadId { 0 };
+// Only set if the crashed thread writes the report itself.
 static std::atomic<DWORD> DumpingThreadId { 0 };
 static std::atomic<DWORD> DumperThreadId { 0 };
 static std::atomic<int> RecursionCount { 0 };
@@ -166,8 +151,7 @@ static HANDLE DumperThread = NULL;
 static HANDLE DumperWakeEvent = NULL;
 static HANDLE ArtifactsWrittenEvent = NULL;
 
-// The crashing thread's machine state is copied here before it hands off, because a pointer
-// into the faulting thread's own stack would not outlive the handoff.
+// Copies for the thread that writes the report.
 static EXCEPTION_RECORD SavedRecord;
 static CONTEXT SavedContext;
 static EXCEPTION_POINTERS SavedPointers;
@@ -181,8 +165,7 @@ static char ArtifactFolder[MAX_PATH];
 static char RegisteredLogFile[MAX_PATH];
 static char FullDumpPath[MAX_PATH];
 
-// Report storage. Allocating any of this at crash time would depend on the heap that the
-// crash may have been caused by.
+// The heap can be damaged, so the report uses fixed buffers.
 static char ExceptionReport[EXCEPTION_REPORT_SIZE];
 static unsigned ExceptionReportLength = 0;
 static bool ExceptionReportFinished = false;
@@ -269,21 +252,17 @@ static ExceptionCodeType const ExceptionCodes[] = {
 		"A C runtime function was called with an argument it rejects." }
 };
 
-// Test faults are requested by name so that every path through this file can be reached
-// without the game data the engine would otherwise need to reach them. The two paths that
-// only exist while this subsystem is starting up are requested through the environment
-// instead, because the launch options have not been read yet when they run.
 static char TestMode[32];
 static bool TestSectionFault = false;
 static bool TestDumperFault = false;
 
 static bool Unattended = false;
 
-// The launch result a crash writes, stored before the crash because the handler cannot
-// allocate. ResultBuffer has room for the registered prefix and the folder field.
 static std::atomic<bool> ResultRegistered { false };
 static char ResultPath[MAX_PATH];
 static char ResultTemporaryPath[MAX_PATH];
+// The start of ResultBuffer, prepared before the crash. Only the path of the report folder is
+// added.
 static unsigned ResultPrefixLength = 0;
 static unsigned ResultFolderField = 0;
 static std::uint8_t ResultBuffer[RESULT_PREFIX_SIZE + 3 * MAX_PATH + 16];
@@ -297,13 +276,7 @@ static void Show_Recursion_Notice(void);
 [[noreturn]] static void Show_Exception_Dialog(void);
 
 
-/// <summary>
-/// Ends the process immediately, without unwinding.
-/// </summary>
-/// <remarks>
-/// Returning through the normal exit path would run atexit handlers and static destructors
-/// against the subsystems whose state the crash calls into question.
-/// </remarks>
+// Doesn't run any destructors or exit handlers.
 [[noreturn]] static void Terminate_Now(void)
 {
 	TerminateProcess(GetCurrentProcess(), EXIT_FAILURE);
@@ -311,10 +284,7 @@ static void Show_Recursion_Notice(void);
 }
 
 
-/// <summary>
-/// Appends printf style text to the machine state report.
-/// </summary>
-/// <param name="format">The printf style format string to append.</param>
+// Text that doesn't fit into the report is cut off.
 static void Exception_Printf(_Printf_format_string_ char const * format, ...)
 {
 	char scratch[EXCEPTION_SCRATCH_SIZE];
@@ -345,37 +315,19 @@ static void Exception_Printf(_Printf_format_string_ char const * format, ...)
 }
 
 
-/// <summary>
-/// Reports whether the symbol handler finished preparing and may be called.
-/// </summary>
+// After a crash in Initialize_Symbols, DbgHelp can't be used.
 static bool Symbols_Usable(void)
 {
 	return(SymbolState.load() == SymbolStateType::Ready && DbgHelpLockReady);
 }
 
 
-/// <summary>
-/// Reports whether the dump writer may be called.
-/// </summary>
-/// <remarks>
-/// Writing a dump needs the library loaded and the lock built, but not working symbols: a
-/// machine with no symbol file still deserves the one artifact that carries the whole crash.
-/// The exception is a fault raised while the symbol handler was still starting, where the
-/// library's own state is what cannot be trusted.
-/// </remarks>
 static bool Dump_Allowed(void)
 {
 	return(DbgHelpLockReady && SymbolState.load() != SymbolStateType::Initializing);
 }
 
 
-/// <summary>
-/// Fills the module table from a snapshot of the modules currently loaded.
-/// </summary>
-/// <remarks>
-/// Module bases make every raw address in the report meaningful even with no symbols at all,
-/// and the full paths expose any injected library the loaded set would not otherwise show.
-/// </remarks>
 static void Capture_Module_Table(void)
 {
 	ModuleCount = 0;
@@ -408,10 +360,6 @@ static void Capture_Module_Table(void)
 }
 
 
-/// <summary>
-/// Finds the loaded module that contains an address.
-/// </summary>
-/// <returns>The module table entry, or null when no loaded module covers the address.</returns>
 static ModuleEntryType const * Module_For_Address(DWORD_PTR address)
 {
 	for (unsigned index = 0; index < ModuleCount; index++) {
@@ -424,10 +372,6 @@ static ModuleEntryType const * Module_For_Address(DWORD_PTR address)
 }
 
 
-/// <summary>
-/// Appends everything but the address itself: the module, symbol, and source line it belongs to.
-/// </summary>
-/// <param name="address">The address to identify.</param>
 static void Append_Address_Details(DWORD_PTR address)
 {
 	char symbol[256];
@@ -450,11 +394,6 @@ static void Append_Address_Details(DWORD_PTR address)
 }
 
 
-/// <summary>
-/// Appends one code address with every identification the process can still supply for it.
-/// </summary>
-/// <param name="address">The address to describe.</param>
-/// <param name="prefix">Text placed before the address, normally indentation.</param>
 static void Append_Address(DWORD_PTR address, char const * prefix)
 {
 	Exception_Printf("%s0x" ADDRESS_FORMAT, prefix, address);
@@ -463,10 +402,7 @@ static void Append_Address(DWORD_PTR address, char const * prefix)
 }
 
 
-// Every symbol handler entry point below is wrapped so that a fault inside it costs the report
-// one line rather than the report. The guard has to sit inside the callee: the caller releases
-// DbgHelpLock on the way out, and an exception crossing that boundary would strand it held.
-
+// DbgHelp can crash if the process is damaged. These functions then fail instead.
 static BOOL Guarded_Sym_From_Addr(DWORD_PTR address, DWORD64 * displacement, SYMBOL_INFO * symbol)
 {
 	__try {
@@ -508,10 +444,6 @@ static BOOL Guarded_Mini_Dump_Write(HANDLE file, MINIDUMP_TYPE flags, MINIDUMP_E
 }
 
 
-/// <summary>
-/// Resolves an address to a symbol name and the offset into it.
-/// </summary>
-/// <returns>True when a symbol was found.</returns>
 static bool Resolve_Symbol(DWORD_PTR address, char * name, unsigned name_size, DWORD_PTR * displacement)
 {
 	if (!Symbols_Usable()) {
@@ -543,10 +475,6 @@ static bool Resolve_Symbol(DWORD_PTR address, char * name, unsigned name_size, D
 }
 
 
-/// <summary>
-/// Resolves an address to the source file and line that generated it.
-/// </summary>
-/// <returns>True when line information was found.</returns>
 static bool Resolve_Line(DWORD_PTR address, char * file, unsigned file_size, unsigned * line)
 {
 	if (!Symbols_Usable()) {
@@ -576,13 +504,10 @@ static bool Resolve_Line(DWORD_PTR address, char * file, unsigned file_size, uns
 
 
 /// <summary>
-/// Describes a code address as "Name()+0x1a [file.cpp:34]", or as the name alone when the build
-/// carries no line information. The file is named without its directory, so that the result fits
-/// a report carrying one line per entry rather than a stack trace.
+/// Returns false if there are no symbols. The buffer is then empty.
 /// </summary>
-/// <param name="address">The address to describe. For a return address, pass the byte before it,
-/// or the description names the line after the call.</param>
-/// <returns>True when the address was named; false empties the buffer.</returns>
+/// <param name="address">For a return address, pass the address minus 1. Otherwise, you may get the
+/// line after the call.</param>
 bool Describe_Code_Address(void const * address, char * buffer, unsigned size)
 {
 	if (buffer == NULL || size == 0) {
@@ -619,13 +544,7 @@ bool Describe_Code_Address(void const * address, char * buffer, unsigned size)
 }
 
 
-/// <summary>
-/// Decodes one of the eight 80 bit x87 registers into an ordinary double.
-/// </summary>
-/// <remarks>
-/// The 80 bit format stores the leading significand bit explicitly, unlike float and double,
-/// so the whole mantissa is scaled by the unbiased exponent less the mantissa width.
-/// </remarks>
+// Converts an 80-bit value.
 static double Read_X87_Register(BYTE const * bytes)
 {
 	unsigned __int64 mantissa = 0;
@@ -641,9 +560,7 @@ static double Read_X87_Register(BYTE const * bytes)
 }
 
 
-/// <summary>
-/// Appends the name and meaning of the exception, and what it was doing to what address.
-/// </summary>
+// These functions add one section to the report each. Call them through their Guarded_ version.
 static void Append_Exception_Description(EXCEPTION_RECORD const * record)
 {
 	char const * name = "UNKNOWN_EXCEPTION";
@@ -684,8 +601,6 @@ static void Append_Exception_Description(EXCEPTION_RECORD const * record)
 		Exception_Printf("Access      : 0x" ADDRESS_FORMAT " was %s.\r\n", (DWORD_PTR)record->ExceptionInformation[1], operation);
 	}
 
-	// The engine's own codes carry their message as the first parameter, pointing into static
-	// storage owned by whatever raised it.
 	if (record->NumberParameters >= 1
 				&& (record->ExceptionCode == EXCEPTION_OPENTS_FATAL
 					|| record->ExceptionCode == EXCEPTION_OPENTS_PURECALL
@@ -698,9 +613,8 @@ static void Append_Exception_Description(EXCEPTION_RECORD const * record)
 		}
 	}
 
-	// Bounded because a damaged record can point at itself, and the chain is only ever a few
-	// records deep when it is intact.
 	EXCEPTION_RECORD const * nested = record->ExceptionRecord;
+	// Stop at some point, because the list can be damaged.
 	for (unsigned depth = 0; depth < 4 && nested != NULL; depth++) {
 		if (IsBadReadPtr(nested, sizeof(EXCEPTION_RECORD))) {
 			break;
@@ -714,9 +628,6 @@ static void Append_Exception_Description(EXCEPTION_RECORD const * record)
 
 #if defined(_M_X64)
 
-/// <summary>
-/// Appends the integer, segment and debug registers.
-/// </summary>
 static void Append_Registers(CONTEXT const * context)
 {
 	Exception_Printf("\r\nRegisters\r\n---------\r\n");
@@ -739,9 +650,6 @@ static void Append_Registers(CONTEXT const * context)
 
 #elif defined(_M_IX86)
 
-/// <summary>
-/// Appends the integer, segment and debug registers.
-/// </summary>
 static void Append_Registers(CONTEXT const * context)
 {
 	Exception_Printf("\r\nRegisters\r\n---------\r\n");
@@ -782,9 +690,6 @@ static void Append_Xmm_Register(unsigned index, BYTE const * bytes)
 
 #if defined(_M_X64)
 
-/// <summary>
-/// Appends the x87 control state, the eight x87 registers, and the SSE state.
-/// </summary>
 static void Append_Floating_Point(CONTEXT const * context)
 {
 	if ((context->ContextFlags & CONTEXT_FLOATING_POINT) != CONTEXT_FLOATING_POINT) {
@@ -794,7 +699,6 @@ static void Append_Floating_Point(CONTEXT const * context)
 	XMM_SAVE_AREA32 const & save = context->FltSave;
 
 	Exception_Printf("\r\nFloating point\r\n--------------\r\n");
-	// The tag is the abridged FXSAVE form, one valid bit per register rather than two.
 	Exception_Printf("Control:%04X  Status:%04X  Tag:%02X\r\n", save.ControlWord, save.StatusWord, save.TagWord);
 	Exception_Printf("ErrorOffset:%08X  ErrorSelector:%04X\r\n", save.ErrorOffset, save.ErrorSelector);
 	Exception_Printf("DataOffset:%08X  DataSelector:%04X\r\n", save.DataOffset, save.DataSelector);
@@ -812,9 +716,6 @@ static void Append_Floating_Point(CONTEXT const * context)
 
 #elif defined(_M_IX86)
 
-/// <summary>
-/// Appends the x87 control state, the eight x87 registers, and the SSE state.
-/// </summary>
 static void Append_Floating_Point(CONTEXT const * context)
 {
 	if ((context->ContextFlags & CONTEXT_FLOATING_POINT) != CONTEXT_FLOATING_POINT) {
@@ -832,10 +733,8 @@ static void Append_Floating_Point(CONTEXT const * context)
 		Append_X87_Register(index, &save.RegisterArea[index * 10]);
 	}
 
-	// The engine is built for SSE2, so the XMM registers are as much a part of the machine
-	// state as the integer ones. On this architecture they are only reachable through the
-	// saved FXSAVE image rather than through named context fields.
 	if ((context->ContextFlags & CONTEXT_EXTENDED_REGISTERS) == CONTEXT_EXTENDED_REGISTERS) {
+		// The layout of the FXSAVE instruction: MXCSR at 24, the XMM registers from 160.
 		BYTE const * const fxsave = context->ExtendedRegisters;
 		unsigned mxcsr = 0;
 		memcpy(&mxcsr, fxsave + 24, sizeof(mxcsr));
@@ -851,9 +750,6 @@ static void Append_Floating_Point(CONTEXT const * context)
 #endif
 
 
-/// <summary>
-/// Appends the instruction bytes at the faulting address.
-/// </summary>
 static void Append_Code_Bytes(CONTEXT const * context)
 {
 	BYTE const * const code = (BYTE const *)Instruction_Pointer(context);
@@ -872,19 +768,10 @@ static void Append_Code_Bytes(CONTEXT const * context)
 
 #if defined(_M_X64)
 
-/// <summary>
-/// Appends the return addresses reachable by unwinding through the loaded images' unwind tables.
-/// </summary>
-/// <remarks>
-/// This needs no symbol handler, so it still produces a usable list of return addresses when
-/// the symbol driven walk below fails outright.
-/// </remarks>
 static void Append_Frame_Chain(CONTEXT const * context)
 {
 	Exception_Printf("\r\nCall stack (unwind tables)\r\n--------------------------\r\n");
 
-	// The walk yields return addresses, so the faulting instruction is not in it and is
-	// listed here for the two walks to start from the same place.
 	Append_Address(Instruction_Pointer(context), "  ");
 
 	CONTEXT working = *context;
@@ -894,9 +781,9 @@ static void Append_Frame_Chain(CONTEXT const * context)
 		DWORD64 image_base = 0;
 		RUNTIME_FUNCTION * const entry = RtlLookupFunctionEntry(working.Rip, &image_base, NULL);
 
+		// A function without unwind data calls no others, so the return address is on top of the
+		// stack.
 		if (entry == NULL) {
-			// Only the faulting frame can be a leaf with no table entry; every caller reached
-			// by unwinding contains a call, so a miss there ends the stack.
 			if (depth != 0 || IsBadReadPtr((void const *)working.Rsp, sizeof(DWORD64))) {
 				break;
 			}
@@ -909,8 +796,6 @@ static void Append_Frame_Chain(CONTEXT const * context)
 						&handler_data, &establisher, NULL);
 		}
 
-		// The stack grows down, so a frame that does not move to a higher address is a
-		// corrupt or looping chain rather than a caller.
 		if (working.Rip == 0 || working.Rsp <= previous) {
 			break;
 		}
@@ -922,33 +807,20 @@ static void Append_Frame_Chain(CONTEXT const * context)
 
 #elif defined(_M_IX86)
 
-/// <summary>
-/// Appends the return addresses reachable by following the saved frame pointer chain.
-/// </summary>
-/// <remarks>
-/// This needs no symbol handler, so it still produces a usable list of return addresses when
-/// the symbol driven walk below fails outright. Optimized builds omit the frame pointer, so a
-/// short result here is expected rather than a sign of damage.
-/// </remarks>
 static void Append_Frame_Chain(CONTEXT const * context)
 {
 	Exception_Printf("\r\nCall stack (frame chain)\r\n------------------------\r\n");
 
-	// The chain records return addresses, so the faulting instruction is not in it and is
-	// listed here for the two walks to start from the same place.
 	Append_Address((DWORD_PTR)context->Eip, "  ");
 
 	DWORD_PTR const * frame = (DWORD_PTR const *)context->Ebp;
 	DWORD_PTR previous = 0;
 
 	for (unsigned depth = 0; depth < MAX_FRAME_DEPTH; depth++) {
-		// The stack grows down, so a frame that does not move to a higher address is a
-		// corrupt or looping chain rather than a caller.
 		if (frame == NULL || (DWORD_PTR)frame <= previous || IsBadReadPtr(frame, 2 * sizeof(DWORD_PTR))) {
 			break;
 		}
 
-		// The outermost frame returns nowhere, which ends the chain rather than naming a caller.
 		if (frame[1] == 0) {
 			break;
 		}
@@ -963,9 +835,6 @@ static void Append_Frame_Chain(CONTEXT const * context)
 #endif
 
 
-/// <summary>
-/// Appends the call stack as reconstructed by the symbol handler.
-/// </summary>
 static void Append_Call_Stack(CONTEXT const * context)
 {
 	Exception_Printf("\r\nCall stack (symbol handler)\r\n---------------------------\r\n");
@@ -975,8 +844,7 @@ static void Append_Call_Stack(CONTEXT const * context)
 		return;
 	}
 
-	// The walk updates the context it is given, so it gets a copy. The original is the
-	// evidence, and the rest of the report still needs it intact.
+	// StackWalk64 changes the context.
 	CONTEXT working = *context;
 
 	STACKFRAME64 frame;
@@ -1002,9 +870,6 @@ static void Append_Call_Stack(CONTEXT const * context)
 }
 
 
-/// <summary>
-/// Appends the loaded modules with the address range each one occupies.
-/// </summary>
 static void Append_Module_List(void)
 {
 	Exception_Printf("\r\nLoaded modules\r\n--------------\r\n");
@@ -1016,9 +881,6 @@ static void Append_Module_List(void)
 }
 
 
-/// <summary>
-/// Appends the system memory position at the time of the crash.
-/// </summary>
 static void Append_Memory_Status(void)
 {
 	MEMORYSTATUSEX status;
@@ -1040,9 +902,6 @@ static void Append_Memory_Status(void)
 }
 
 
-/// <summary>
-/// Appends a raw scan of the stack, identifying the values that could be code addresses.
-/// </summary>
 static void Append_Stack_Dump(CONTEXT const * context)
 {
 	Exception_Printf("\r\nStack dump (* marks a possible code address)\r\n");
@@ -1070,11 +929,6 @@ static void Append_Stack_Dump(CONTEXT const * context)
 	}
 }
 
-
-// Each risky section of the report runs behind its own guard, so that one section faulting
-// costs a marker rather than everything the report had still to say. The guards only bite
-// when the report runs on the dumper thread; inside a filter a nested fault is not catchable,
-// which is what the latch in the filter exists to end.
 
 static void Guarded_Exception_Description(EXCEPTION_RECORD const * record)
 {
@@ -1172,10 +1026,7 @@ static void Guarded_Capture_Module_Table(void)
 }
 
 
-/// <summary>
-/// Reads the linker timestamp out of the running image's headers.
-/// </summary>
-/// <returns>True when the headers were readable.</returns>
+// Reads the time from the header of the EXE file.
 static bool Get_Link_Time(SYSTEMTIME * when)
 {
 	BYTE const * const base = (BYTE const *)GetModuleHandle(NULL);
@@ -1193,8 +1044,7 @@ static bool Get_Link_Time(SYSTEMTIME * when)
 		return(false);
 	}
 
-	// The header counts seconds from the start of 1970, which is 11644473600 seconds after
-	// the epoch file times are measured from.
+	// Convert seconds since 1970 to units of 100 nanoseconds since 1601.
 	unsigned __int64 const stamp = (11644473600ULL + headers->FileHeader.TimeDateStamp) * 10000000ULL;
 
 	FILETIME file_time;
@@ -1205,11 +1055,6 @@ static bool Get_Link_Time(SYSTEMTIME * when)
 }
 
 
-/// <summary>
-/// Builds the whole machine state report into the static report buffer.
-/// </summary>
-/// <param name="e_info">The saved machine state of the crashing thread.</param>
-/// <param name="crashed_thread">The thread that faulted.</param>
 static void Build_Exception_Report(EXCEPTION_POINTERS * e_info, DWORD crashed_thread)
 {
 	ExceptionReportLength = 0;
@@ -1268,10 +1113,6 @@ static void Build_Exception_Report(EXCEPTION_POINTERS * e_info, DWORD crashed_th
 }
 
 
-/// <summary>
-/// Writes a buffer to a new file, replacing any file already at that path.
-/// </summary>
-/// <returns>True when the whole buffer reached the file.</returns>
 static bool Write_Whole_File(char const * path, void const * data, DWORD length, DWORD flags)
 {
 	HANDLE const file = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS, flags, NULL);
@@ -1288,12 +1129,8 @@ static bool Write_Whole_File(char const * path, void const * data, DWORD length,
 
 
 /// <summary>
-/// Writes data to the file temporary and renames it over path, so a reader of path never sees a
-/// partly written file. The folder must exist. Does not allocate, so the crash handler can call
-/// it.
+/// Writes the temporary file first and then renames it. If this fails, the old file doesn't change.
 /// </summary>
-/// <returns>True when path holds data. On false the temporary file is deleted, and path holds
-/// what it held before.</returns>
 bool Replace_File(char const * path, char const * temporary, void const * data, unsigned length)
 {
 	if (Write_Whole_File(temporary, data, DWORD(length), FILE_ATTRIBUTE_NORMAL | FILE_FLAG_WRITE_THROUGH)
@@ -1306,21 +1143,13 @@ bool Replace_File(char const * path, char const * temporary, void const * data, 
 }
 
 
-/// <summary>
-/// Writes a minidump of the crashed process.
-/// </summary>
-/// <param name="path">The file to write.</param>
-/// <param name="full_memory">True to include the whole address space rather than a summary.</param>
-/// <returns>True when the dump was written.</returns>
 static bool Write_Mini_Dump(char const * path, bool full_memory)
 {
 	if (!Dump_Allowed()) {
 		return(false);
 	}
 
-	// Deliberately cached rather than written through: the dump is written as a long series
-	// of small writes, and forcing each one to the disk turns a full memory dump from seconds
-	// into minutes of apparent hang.
+	// Don't use FILE_FLAG_WRITE_THROUGH here. A full dump would then take minutes.
 	HANDLE const file = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS,
 				FILE_ATTRIBUTE_NORMAL | FILE_FLAG_RANDOM_ACCESS, NULL);
 	if (file == INVALID_HANDLE_VALUE) {
@@ -1330,8 +1159,7 @@ static bool Write_Mini_Dump(char const * path, bool full_memory)
 	MINIDUMP_EXCEPTION_INFORMATION info;
 	memset(&info, 0, sizeof(info));
 
-	// The dump normally runs on the dumper thread, so the thread to open the dump on has to
-	// be named explicitly. Left to itself the dump would present the reporting thread.
+	// Without this, the dump would show the thread that writes it.
 	info.ThreadId = CrashedThreadId;
 	info.ExceptionPointers = &SavedPointers;
 	info.ClientPointers = FALSE;
@@ -1339,8 +1167,6 @@ static bool Write_Mini_Dump(char const * path, bool full_memory)
 	MINIDUMP_TYPE flags = (MINIDUMP_TYPE)(MiniDumpNormal | MiniDumpWithDataSegs
 				| MiniDumpWithIndirectlyReferencedMemory);
 	if (full_memory) {
-		// A full memory dump already contains everything the indirect scan would collect, so
-		// asking for both only buys a pointer chase across every thread stack.
 		flags = (MINIDUMP_TYPE)(MiniDumpNormal | MiniDumpWithDataSegs | MiniDumpWithFullMemory);
 	}
 
@@ -1354,14 +1180,7 @@ static bool Write_Mini_Dump(char const * path, bool full_memory)
 }
 
 
-/// <summary>
-/// Copies the tail of the current debug log into the artifact folder.
-/// </summary>
-/// <returns>True when a copy was made.</returns>
-/// <remarks>
-/// The path was registered during startup and is read here as plain text. Asking the logger
-/// for it now would enter a lock that the crashing thread may already hold.
-/// </remarks>
+// Copies the end of the debug log.
 static bool Copy_Log_Tail(void)
 {
 	if (RegisteredLogFile[0] == '\0') {
@@ -1425,10 +1244,6 @@ static bool Copy_Log_Tail(void)
 }
 
 
-/// <summary>
-/// Creates the folder that holds every artifact for this crash.
-/// </summary>
-/// <returns>True when a folder of its own was created.</returns>
 static bool Create_Artifact_Folder(void)
 {
 	char root[MAX_PATH];
@@ -1440,8 +1255,7 @@ static bool Create_Artifact_Folder(void)
 				CrashTime.wHour, CrashTime.wMinute, CrashTime.wSecond, GetCurrentProcessId());
 
 	if (!CreateDirectoryA(ArtifactFolder, NULL) && GetLastError() != ERROR_ALREADY_EXISTS) {
-		// Somewhere to write beats nowhere. Beside the executable is where the player will
-		// look anyway.
+		// Write the files next to the EXE instead.
 		strncpy(ArtifactFolder, ExecutableDirectory, sizeof(ArtifactFolder) - 1);
 		ArtifactFolder[sizeof(ArtifactFolder) - 1] = '\0';
 		return(false);
@@ -1451,18 +1265,14 @@ static bool Create_Artifact_Folder(void)
 }
 
 
-/// <summary>
-/// Writes the registered launch result with the crash report folder added. Does nothing when no
-/// result is registered.
-/// </summary>
 static void Write_Launch_Result(void)
 {
 	if (!ResultRegistered.load()) {
 		return;
 	}
 
-	// A protobuf string is UTF-8, and the folder is in the ANSI code page.
 	ResultFolderText[0] = '\0';
+	// The result file uses UTF-8.
 	if (MultiByteToWideChar(CP_ACP, 0, ArtifactFolder, -1, ResultWideFolder, MAX_PATH) == 0
 				|| WideCharToMultiByte(CP_UTF8, 0, ResultWideFolder, -1, ResultFolderText, sizeof(ResultFolderText), NULL, NULL) == 0) {
 		ResultFolderText[0] = '\0';
@@ -1477,20 +1287,15 @@ static void Write_Launch_Result(void)
 }
 
 
-/// <summary>
-/// Writes every artifact for this crash into a folder of its own.
-/// </summary>
-/// <param name="e_info">The saved machine state of the crashing thread.</param>
-/// <param name="crashed_thread">The thread that faulted, which is not this one on the dumper.</param>
 static void Write_Crash_Artifacts(EXCEPTION_POINTERS * e_info, DWORD crashed_thread)
 {
 	Create_Artifact_Folder();
+	// The report needs this table for all addresses.
 	Guarded_Capture_Module_Table();
 
-	// The minidump goes first. Everything after it can fault on damaged state, and this is
-	// the artifact that keeps its value when the rest of the report does not survive.
 	char dump_path[MAX_PATH];
 	snprintf(dump_path, sizeof(dump_path), "%s\\minidump.dmp", ArtifactFolder);
+	// The most useful file first, in case something else fails.
 	bool const dumped = Write_Mini_Dump(dump_path, false);
 
 	Build_Exception_Report(e_info, crashed_thread);
@@ -1506,8 +1311,6 @@ static void Write_Crash_Artifacts(EXCEPTION_POINTERS * e_info, DWORD crashed_thr
 	char report_path[MAX_PATH];
 	snprintf(report_path, sizeof(report_path), "%s\\except.txt", ArtifactFolder);
 
-	// Written through, unlike the dump: the report is small, and it is what survives if the
-	// machine is lost before the file system catches up.
 	Write_Whole_File(report_path, ExceptionReport, ExceptionReportLength,
 				FILE_ATTRIBUTE_NORMAL | FILE_FLAG_WRITE_THROUGH);
 
@@ -1515,17 +1318,13 @@ static void Write_Crash_Artifacts(EXCEPTION_POINTERS * e_info, DWORD crashed_thr
 }
 
 
-/// <summary>
-/// Handles the messages for the exception report dialog.
-/// </summary>
 static INT_PTR CALLBACK Exception_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM)
 {
 	switch (message) {
 		case WM_INITDIALOG:
 		{
-			// A fixed pitch face is what lets the register columns and the stack dump line up.
-			// The font is deliberately never freed; the process ends with this dialog.
 			HDC const dc = GetDC(window);
+			// 9 points. Use a fixed-width font, so that the columns of the report line up.
 			int const height = -MulDiv(9, GetDeviceCaps(dc, LOGPIXELSY), 72);
 			ReleaseDC(window, dc);
 
@@ -1552,8 +1351,7 @@ static INT_PTR CALLBACK Exception_Dialog_Proc(HWND window, UINT message, WPARAM 
 			SetForegroundWindow(window);
 			SetFocus(GetDlgItem(window, IDC_EXCEPTION_QUIT));
 
-			// False because the focus above is deliberate and the dialog manager would
-			// otherwise put it back on the first control.
+			// We have set the focus already.
 			return(FALSE);
 		}
 
@@ -1595,9 +1393,6 @@ static INT_PTR CALLBACK Exception_Dialog_Proc(HWND window, UINT message, WPARAM 
 }
 
 
-/// <summary>
-/// Breaks into an attached debugger, and does nothing when there is none.
-/// </summary>
 static void Guarded_Debug_Break(void)
 {
 	__try {
@@ -1607,29 +1402,17 @@ static void Guarded_Debug_Break(void)
 }
 
 
-/// <summary>
-/// Puts the game window out of the way so that the report can be seen and read.
-/// </summary>
-/// <remarks>
-/// The presenter never changes the display mode, so there is no mode to restore and no
-/// renderer call worth making from a crashed process. What does have to be undone is the
-/// captured cursor and a full screen window covering the report.
-/// </remarks>
+// Otherwise, the fullscreen window could be in front of the message.
 static void Release_Display(void)
 {
 	ClipCursor(NULL);
 
 	if (!WindowedMode && MainWindow != NULL) {
-		// Asynchronous because the thread that owns the window is parked in the filter and
-		// will never answer a message. The dialog is topmost, so this only tidies up behind.
 		ShowWindowAsync(MainWindow, SW_MINIMIZE);
 	}
 }
 
 
-/// <summary>
-/// Tells the player that the handler crashed while reporting a crash.
-/// </summary>
 static void Show_Recursion_Notice(void)
 {
 	if (Unattended) {
@@ -1651,9 +1434,6 @@ static void Show_Recursion_Notice(void)
 }
 
 
-/// <summary>
-/// Shows the report to the player and ends the process the way they choose.
-/// </summary>
 [[noreturn]] static void Show_Exception_Dialog(void)
 {
 	if (Unattended) {
@@ -1688,9 +1468,6 @@ static void Show_Recursion_Notice(void)
 }
 
 
-/// <summary>
-/// Copies the crashing thread's machine state somewhere it will outlive that thread.
-/// </summary>
 static void Save_Machine_State(EXCEPTION_POINTERS * e_info, DWORD self)
 {
 	CrashedThreadId = self;
@@ -1702,14 +1479,7 @@ static void Save_Machine_State(EXCEPTION_POINTERS * e_info, DWORD self)
 }
 
 
-/// <summary>
-/// Writes the artifacts on the crashing thread, for the crashes the dumper cannot take.
-/// </summary>
-/// <remarks>
-/// This runs inside an exception filter, where a nested fault cannot be caught by anything the
-/// filter goes on to call, so the guards in the report are inert here. The latch the filter
-/// checks on entry is what ends a fault taken in this state.
-/// </remarks>
+// For a crash of the dumper thread itself, or if it doesn't exist.
 [[noreturn]] static void Handle_Crash_Inline(EXCEPTION_POINTERS * e_info, DWORD self)
 {
 	DumpingThreadId.store(self);
@@ -1723,22 +1493,19 @@ static void Save_Machine_State(EXCEPTION_POINTERS * e_info, DWORD self)
 }
 
 
-/// <summary>
-/// Hands the crash to the dumper thread and waits for it to finish.
-/// </summary>
+// The dumper thread writes the report and closes the game.
 [[noreturn]] static void Handle_Crash_Handoff(EXCEPTION_POINTERS * e_info, DWORD self)
 {
 	Save_Machine_State(e_info, self);
 
 	SetEvent(DumperWakeEvent);
 
-	// The wait is bounded so that a dumper wedged inside the symbol handler ends the process
-	// instead of hanging it. Retrying the work here would only block on the lock it holds.
+	// Close the game if the report hangs.
 	if (WaitForSingleObject(ArtifactsWrittenEvent, DUMPER_TIMEOUT_MS) != WAIT_OBJECT_0) {
 		Terminate_Now();
 	}
 
-	// The artifacts are safe, and the dumper owns the dialog and the exit from here.
+	// The dumper thread now shows the message.
 	for (;;) {
 		SuspendThread(GetCurrentThread());
 		std::this_thread::sleep_for(std::chrono::milliseconds(1000));
@@ -1746,24 +1513,17 @@ static void Save_Machine_State(EXCEPTION_POINTERS * e_info, DWORD self)
 }
 
 
-/// <summary>
-/// Reports every unhandled exception in the process.
-/// </summary>
-/// <param name="e_info">The machine state at the point of the fault.</param>
-/// <returns>Only returns to let a debugger or the operating system take the exception.</returns>
 static LONG CALLBACK Exception_Filter(EXCEPTION_POINTERS * e_info)
 {
 	DWORD const code = e_info->ExceptionRecord->ExceptionCode;
 	DWORD const self = GetCurrentThreadId();
 
-	// None of these is a crash. Letting one take the gate below would leave the handler spent
-	// for the fault that matters.
+	// These are for debuggers.
 	if (code == EXCEPTION_BREAKPOINT || code == EXCEPTION_SINGLE_STEP || code == MS_VC_THREAD_NAME_EXCEPTION) {
 		return(EXCEPTION_CONTINUE_SEARCH);
 	}
 
-	// Reached when the report itself faults while running inline, where its guards cannot
-	// catch anything. The minidump is already written by this point.
+	// The report itself has crashed.
 	if (DumpingThreadId.load() == self) {
 		Terminate_Now();
 	}
@@ -1772,8 +1532,6 @@ static LONG CALLBACK Exception_Filter(EXCEPTION_POINTERS * e_info)
 	if (FirstCrashThreadId.compare_exchange_strong(expected, self)) {
 		GetLocalTime(&CrashTime);
 
-		// The dumper cannot wait for itself, so a first crash on it is reported in place, as
-		// is any crash from before it was running.
 		if (self == DumperThreadId.load() || DumperThread == NULL
 					|| WaitForSingleObject(DumperThread, 0) == WAIT_OBJECT_0) {
 			Handle_Crash_Inline(e_info, self);
@@ -1782,17 +1540,15 @@ static LONG CALLBACK Exception_Filter(EXCEPTION_POINTERS * e_info)
 		Handle_Crash_Handoff(e_info, self);
 	}
 
+	// compare_exchange_strong has set expected to the thread that crashed first.
 	if (expected == self || self == DumperThreadId.load()) {
-		// The owner of the report faulted again, in code no guard covers. Degrade rather than
-		// start the whole report over.
 		if (RecursionCount.fetch_add(1) == 0) {
 			Show_Recursion_Notice();
 		}
 		Terminate_Now();
 	}
 
-	// Another thread faulted while the first crash is being reported. Park it: the winner owns
-	// the exit, and letting this one run would race the report it is part of.
+	// Another thread has crashed first. Wait until the game closes.
 	SuspendThread(GetCurrentThread());
 	ExitProcess(EXIT_FAILURE);
 
@@ -1800,11 +1556,7 @@ static LONG CALLBACK Exception_Filter(EXCEPTION_POINTERS * e_info)
 }
 
 
-/// <summary>
-/// Raises an OpenTS exception so that a runtime callback is reported like any other crash.
-/// </summary>
-/// <param name="code">The OpenTS exception code to raise.</param>
-/// <param name="message">Text describing what went wrong, copied into static storage.</param>
+// Leads to Exception_Filter like any other crash. The message has to be in memory that stays valid.
 [[noreturn]] static void Raise_Engine_Exception(DWORD code, char const * message)
 {
 	if (message != NULL) {
@@ -1854,11 +1606,7 @@ static void __cdecl Invalid_Parameter_Handler(wchar_t const * expression, wchar_
 }
 
 
-/// <summary>
-/// Removes everything below a directory, then the directory itself.
-/// </summary>
-/// <param name="path">The directory to remove.</param>
-/// <param name="depth">Recursion budget, so that a link loop cannot walk forever.</param>
+// depth is the maximum number of nested folders.
 static void Remove_Directory_Tree(char const * path, unsigned depth)
 {
 	if (depth == 0) {
@@ -1895,13 +1643,6 @@ static void Remove_Directory_Tree(char const * path, unsigned depth)
 }
 
 
-/// <summary>
-/// Deletes artifact folders older than the retention period.
-/// </summary>
-/// <remarks>
-/// The logger's own pruning only considers files, so the folders this subsystem writes need a
-/// sweep of their own.
-/// </remarks>
 static void Prune_Old_Artifact_Folders(void)
 {
 	SYSTEMTIME now;
@@ -1912,6 +1653,7 @@ static void Prune_Old_Artifact_Folders(void)
 		return;
 	}
 
+	// In units of 100 nanoseconds.
 	unsigned __int64 const stamp = ((unsigned __int64)now_stamp.dwHighDateTime << 32) | now_stamp.dwLowDateTime;
 	unsigned __int64 const span = 10000000ULL * 60 * 60 * 24 * EXCEPTION_FOLDER_DAYS;
 	if (stamp <= span) {
@@ -1955,18 +1697,8 @@ static void Prune_Old_Artifact_Folders(void)
 }
 
 
-/// <summary>
-/// Waits for a crash, then writes the artifacts and presents the report.
-/// </summary>
-/// <remarks>
-/// The report runs here rather than on the thread that crashed because a fault taken inside an
-/// exception filter cannot be caught by anything the filter goes on to call. On its own thread
-/// every guard in the report works, and its untouched stack survives a stack overflow.
-/// </remarks>
 static DWORD WINAPI Dumper_Thread_Proc(LPVOID)
 {
-	// Published before anything that can fault, so that a crash in this thread's own setup is
-	// still recognized as the dumper crashing rather than handed to it.
 	DumperThreadId.store(GetCurrentThreadId());
 
 	ULONG guarantee = EXCEPTION_STACK_GUARANTEE;
@@ -1983,6 +1715,7 @@ static DWORD WINAPI Dumper_Thread_Proc(LPVOID)
 			continue;
 		}
 
+		// Show the message even if the report couldn't be written.
 		__try {
 			Write_Crash_Artifacts(&SavedPointers, CrashedThreadId);
 		} __except (EXCEPTION_EXECUTE_HANDLER) {
@@ -1994,14 +1727,7 @@ static DWORD WINAPI Dumper_Thread_Proc(LPVOID)
 }
 
 
-/// <summary>
-/// Prepares the symbol handler while the process is still healthy.
-/// </summary>
-/// <remarks>
-/// Doing this at crash time would need the loader lock, which the crash may have interrupted
-/// another thread holding. The search path is the executable's own directory because the
-/// working directory changes during startup and the player chooses where to launch from.
-/// </remarks>
+// Loading the symbols during a crash could hang, so do it at the start.
 static void Initialize_Symbols(void)
 {
 	SymbolState.store(SymbolStateType::Initializing);
@@ -2014,9 +1740,7 @@ static void Initialize_Symbols(void)
 		return;
 	}
 
-	// Deferred loading means the executable's own symbols are not read until something asks
-	// for them, and only a lookup asks. Resolving one address now both loads them off the
-	// crash path and settles whether they are there at all.
+	// Check if the symbols of the game can be loaded. Any address in the game will do.
 	DWORD_PTR const probe = (DWORD_PTR)&Initialize_Symbols;
 
 	char storage[sizeof(SYMBOL_INFO) + 256];
@@ -2041,9 +1765,6 @@ static void Initialize_Symbols(void)
 }
 
 
-/// <summary>
-/// Records the paths the exception path is not allowed to look up for itself.
-/// </summary>
 static void Cache_Executable_Paths(void)
 {
 	if (GetModuleFileNameA(NULL, ExecutablePath, sizeof(ExecutablePath)) == 0) {
@@ -2063,21 +1784,15 @@ static void Cache_Executable_Paths(void)
 
 
 /// <summary>
-/// Installs the crash reporting subsystem. Call this first, before anything else in WinMain.
+/// Call this first at the start of the game.
 /// </summary>
 void Install_Exception_Handler(void)
 {
-	// The handler chain goes on before anything that can fail, so that the rest of this
-	// function is covered by it. Until the symbol handler and the dumper below are up, a crash
-	// is reported without them rather than not reported at all.
 	SetUnhandledExceptionFilter(Exception_Filter);
 	_set_purecall_handler(Purecall_Handler);
 	_set_invalid_parameter_handler(Invalid_Parameter_Handler);
 	std::set_terminate(Terminate_Handler);
 
-	// Left alone, abort ends the process through a fast fail that is designed to bypass every
-	// user mode handler, so an aborted run would report nothing at all. Turning that off makes
-	// it raise the signal instead, which this subsystem can report on.
 	_set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
 	signal(SIGABRT, Abort_Handler);
 
@@ -2088,20 +1803,17 @@ void Install_Exception_Handler(void)
 
 	Cache_Executable_Paths();
 
-	// A stack overflow is reported from the little that is left of the stack that overflowed,
-	// so the handler needs guaranteed room to run in. Only threads that ask for it get it,
-	// which is why an overflow on a worker or an operating system callback thread is reported
-	// on a best effort basis.
+	// This is only for the main thread. A stack overflow in another thread may not get a full
+	// report.
 	ULONG guarantee = EXCEPTION_STACK_GUARANTEE;
 	SetThreadStackGuarantee(&guarantee);
 
+	// For crashes that happen before the command line is read.
 	char test[32];
 	if (GetEnvironmentVariableA("OPENTS_EXCEPTION_TEST", test, sizeof(test)) != 0) {
 		TestDumperFault = (strcmp(test, "dumperinit") == 0);
 
 		if (strcmp(test, "syminit") == 0) {
-			// Faulting here proves the filter reports without the symbol handler, which is
-			// the state every crash during this function is reported in.
 			SymbolState.store(SymbolStateType::Initializing);
 			*(volatile int *)16 = 1;
 		}
@@ -2109,11 +1821,8 @@ void Install_Exception_Handler(void)
 
 	Initialize_Symbols();
 
-	// Primed because the first call allocates, and the report cannot afford to.
 	Version_Name();
 
-	// Both events exist before the thread does, so that a published thread id also means its
-	// handoff is ready to use.
 	DumperWakeEvent = CreateEvent(NULL, FALSE, FALSE, NULL);
 	ArtifactsWrittenEvent = CreateEvent(NULL, TRUE, FALSE, NULL);
 
@@ -2124,9 +1833,8 @@ void Install_Exception_Handler(void)
 
 
 /// <summary>
-/// Records where the debug log is, so that a crash can copy it without asking the logger.
+/// The end of this file is added to the report after a crash.
 /// </summary>
-/// <param name="path">The log file's full path.</param>
 void Exception_Register_Log_File(char const * path)
 {
 	if (path == NULL) {
@@ -2140,12 +1848,12 @@ void Exception_Register_Log_File(char const * path)
 
 
 /// <summary>
-/// Makes a crash write prefix, an encoded result, to path, followed by the crash report folder
-/// as text field folder_field. Replaces any earlier registration; a null path leaves none. The
-/// handler cannot allocate, so prefix is copied here; call this again whenever the result changes.
+/// Sets the launch result that is written after a crash. Pass NULL as the path if there is none.
+/// Returns false if it is too large.
 /// </summary>
-/// <returns>bool; False when the prefix or the path is too long, and then nothing is
-/// registered.</returns>
+/// <param name="prefix">The complete result except for the path of the report folder. It is
+/// copied.</param>
+/// <param name="folder_field">The protobuf field number of that path.</param>
 bool Exception_Register_Result(char const * path, void const * prefix, unsigned length, unsigned folder_field)
 {
 	ResultRegistered.store(false);
@@ -2170,13 +1878,14 @@ bool Exception_Register_Result(char const * path, void const * prefix, unsigned 
 }
 
 
+/// <summary>
+/// With true, a crash writes its message to stderr instead of showing it.
+/// </summary>
 void Exception_Set_Unattended(bool unattended)
 {
 	Unattended = unattended;
 
 	if (unattended) {
-		// An unattended failed assertion writes to stderr and aborts, and the abort is reported
-		// as a crash; nobody is there to answer the runtime library's dialog.
 		_set_error_mode(_OUT_TO_STDERR);
 		_CrtSetReportMode(_CRT_ASSERT, _CRTDBG_MODE_FILE | _CRTDBG_MODE_DEBUG);
 		_CrtSetReportFile(_CRT_ASSERT, _CRTDBG_FILE_STDERR);
@@ -2187,9 +1896,8 @@ void Exception_Set_Unattended(bool unattended)
 
 
 /// <summary>
-/// Records which test fault the launch options asked for.
+/// Selects a crash for testing. The two functions below cause it.
 /// </summary>
-/// <param name="mode">The name of the fault to raise.</param>
 void Exception_Set_Test_Mode(char const * mode)
 {
 	if (mode == NULL) {
@@ -2204,6 +1912,7 @@ void Exception_Set_Test_Mode(char const * mode)
 
 static DWORD WINAPI Test_Worker_Thread(LPVOID)
 {
+	// Writing to this address always crashes.
 	*(volatile int *)16 = 1;
 	return(0);
 }
@@ -2215,13 +1924,10 @@ static void CALLBACK Test_Timer_Callback(UINT, UINT, DWORD_PTR, DWORD_PTR, DWORD
 }
 
 
-// Exhausting the stack is the whole point of this one, so the compiler's warning about it is
-// not news here.
 #pragma warning(push)
 #pragma warning(disable : 4717)
 static unsigned Test_Recurse(unsigned depth)
 {
-	// Volatile so that the recursion survives optimization and actually consumes the stack.
 	volatile char block[4096];
 	block[0] = (char)depth;
 
@@ -2239,8 +1945,7 @@ class TestPureBaseClass
 };
 
 
-// Out of line and never inlined, so that the call has to go through the virtual table. While
-// the base constructor runs, that slot still holds the runtime's pure call handler.
+// Calling this from the constructor hides the pure virtual call from the compiler.
 static __declspec(noinline) void Invoke_Pure_Call(TestPureBaseClass * object)
 {
 	object->Call_It();
@@ -2260,9 +1965,6 @@ class TestPureDerivedClass : public TestPureBaseClass
 };
 
 
-/// <summary>
-/// Raises the requested test fault, for the faults that need nothing but a running process.
-/// </summary>
 void Exception_Run_Immediate_Test(void)
 {
 	if (TestMode[0] == '\0') {
@@ -2305,7 +2007,6 @@ void Exception_Run_Immediate_Test(void)
 }
 
 
-// SDL owns the window procedure, so the test hooks it to fault inside its dispatch.
 static LRESULT CALLBACK Test_Window_Procedure(HWND window, UINT message, WPARAM wparam, LPARAM lparam, UINT_PTR, DWORD_PTR)
 {
 	if (message == WM_EXCEPTION_TEST) {
@@ -2316,9 +2017,6 @@ static LRESULT CALLBACK Test_Window_Procedure(HWND window, UINT message, WPARAM 
 }
 
 
-/// <summary>
-/// Raises the requested test fault, for the faults that need a window to happen inside.
-/// </summary>
 void Exception_Run_Post_Window_Test(void)
 {
 	if (stricmp(TestMode, "wndproc") == 0) {
@@ -2331,9 +2029,6 @@ void Exception_Run_Post_Window_Test(void)
 }
 
 
-/// <summary>
-/// Faults inside window procedure dispatch, which the operating system unwinds differently.
-/// </summary>
 void Exception_Wndproc_Test_Fault(void)
 {
 	*(volatile int *)16 = 1;

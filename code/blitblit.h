@@ -25,8 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 1                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -144,11 +142,8 @@ class BlitPlainXlat : public Blitter {
 };
 
 
-/*
- * Like BlitPlainXlat (source 8 bit, dest T, no transparency), but the translate
- * index is combined with the alpha-lighting remap table sampled from the alpha
- * buffer. This applies scene lighting to every pixel drawn.
- */
+// The alpha buffer picks one of the intensity tables of the translator, and the pixel is the index
+// in it.
 template<class T>
 class BlitPlainXlatAlpha : public Blitter {
 	public:
@@ -184,11 +179,8 @@ class BlitPlainXlatAlpha : public Blitter {
 };
 
 
-/*
- * Like BlitPlainXlat, but reads the depth buffer first. Each pixel is drawn only
- * if it passes the z-test (z_min nearer than the stored depth). The depth buffer
- * is not modified.
- */
+// ZRead draws a pixel only if it is nearer than the depth buffer. ZReadWrite stores its depth there
+// too. A lower value is nearer.
 template<class T>
 class BlitPlainXlatZRead : public Blitter {
 	public:
@@ -223,10 +215,6 @@ class BlitPlainXlatZRead : public Blitter {
 };
 
 
-/*
- * Like BlitPlainXlatZRead, but also writes z_min back into the depth buffer for
- * each pixel that passes the z-test, so later blits are occluded by this one.
- */
 template<class T>
 class BlitPlainXlatZReadWrite : public Blitter {
 	public:
@@ -240,7 +228,6 @@ class BlitPlainXlatZReadWrite : public Blitter {
 
 				if (z_min < *zb) {
 					*(T *)dest = TranslateTable[value];
-					/// The only ZReadWrite that byte-truncates the z-write; caps stored depth at 0..255.
 					*zb = (unsigned char)z_min;
 				}
 
@@ -297,11 +284,6 @@ class BlitTransXlat : public Blitter {
 };
 
 
-/*
- * Like BlitTransXlat (source 8 bit, transparency, dest T), but the translate index
- * is combined with the alpha-lighting remap table sampled from the alpha buffer,
- * applying scene lighting to each non-transparent pixel.
- */
 template<class T>
 class BlitTransXlatAlpha : public Blitter {
 	public:
@@ -339,11 +321,6 @@ class BlitTransXlatAlpha : public Blitter {
 };
 
 
-/*
- * BlitTransXlatAlpha with a depth-buffer read. Non-transparent pixels are drawn
- * (with alpha lighting) only where they pass the z-test. The depth buffer is not
- * modified.
- */
 template<class T>
 class BlitTransXlatAlphaZRead : public Blitter {
 	public:
@@ -385,11 +362,6 @@ class BlitTransXlatAlphaZRead : public Blitter {
 };
 
 
-/*
- * BlitTransXlatAlpha with a depth-buffer read and write. Non-transparent pixels
- * that pass the z-test are drawn (with alpha lighting) and z_min is written back
- * into the depth buffer.
- */
 template<class T>
 class BlitTransXlatAlphaZReadWrite : public Blitter {
 	public:
@@ -433,12 +405,7 @@ class BlitTransXlatAlphaZReadWrite : public Blitter {
 };
 
 
-/*
- * Does not write color. For each non-transparent source pixel it writes an
- * accumulated alpha value (z_min + alpha_level * source, clamped to 255) into the
- * alpha buffer. Used to build up the alpha/lighting buffer, scaling each
- * contribution by the source pixel value.
- */
+// Writes to the alpha buffer. The destination is not changed.
 template<class T>
 class BlitTransXlatMultWriteAlpha : public Blitter {
 	public:
@@ -470,11 +437,7 @@ class BlitTransXlatMultWriteAlpha : public Blitter {
 };
 
 
-/*
- * Does not write color. For each non-transparent source pixel it writes an alpha
- * value (z_min + source, clamped to 255) into the alpha buffer. Like
- * BlitTransXlatMultWriteAlpha but without the alpha_level multiply.
- */
+// Writes to the alpha buffer. The destination is not changed.
 template<class T>
 class BlitTransXlatWriteAlpha : public Blitter {
 	public:
@@ -506,10 +469,6 @@ class BlitTransXlatWriteAlpha : public Blitter {
 };
 
 
-/*
- * BlitTransXlat with a depth-buffer read. Non-transparent pixels are translated
- * and drawn only where they pass the z-test. The depth buffer is not modified.
- */
 template<class T>
 class BlitTransXlatZRead : public Blitter {
 	public:
@@ -545,10 +504,6 @@ class BlitTransXlatZRead : public Blitter {
 };
 
 
-/*
- * BlitTransXlat with a depth-buffer read and write. Non-transparent pixels that
- * pass the z-test are drawn and z_min is written back into the depth buffer.
- */
 template<class T>
 class BlitTransXlatZReadWrite : public Blitter {
 	public:
@@ -658,11 +613,6 @@ class BlitTransZRemapXlat : public Blitter {
 };
 
 
-/*
- * BlitTransZRemapXlat (remap then translate, dynamic doubly-indirected remap
- * table) with the alpha-lighting remap table combined into the translate index,
- * applying scene lighting to each non-transparent remapped pixel.
- */
 template<class T>
 class BlitTransZRemapXlatAlpha : public Blitter {
 	public:
@@ -702,11 +652,6 @@ class BlitTransZRemapXlatAlpha : public Blitter {
 };
 
 
-/*
- * BlitTransZRemapXlatAlpha with a depth-buffer read. Non-transparent pixels are
- * drawn (remapped, translated, alpha-lit) only where they pass the z-test. The
- * depth buffer is not modified.
- */
 template<class T>
 class BlitTransZRemapXlatAlphaZRead : public Blitter {
 	public:
@@ -750,11 +695,6 @@ class BlitTransZRemapXlatAlphaZRead : public Blitter {
 };
 
 
-/*
- * BlitTransZRemapXlatAlpha with a depth-buffer read and write. Non-transparent
- * pixels that pass the z-test are drawn and z_min is written back into the depth
- * buffer.
- */
 template<class T>
 class BlitTransZRemapXlatAlphaZReadWrite : public Blitter {
 	public:
@@ -800,11 +740,6 @@ class BlitTransZRemapXlatAlphaZReadWrite : public Blitter {
 };
 
 
-/*
- * BlitTransZRemapXlat with a depth-buffer read. Non-transparent pixels are
- * remapped, translated and drawn only where they pass the z-test. The depth
- * buffer is not modified.
- */
 template<class T>
 class BlitTransZRemapXlatZRead : public Blitter {
 	public:
@@ -842,10 +777,6 @@ class BlitTransZRemapXlatZRead : public Blitter {
 };
 
 
-/*
- * BlitTransZRemapXlat with a depth-buffer read and write. Non-transparent pixels
- * that pass the z-test are drawn and z_min is written back into the depth buffer.
- */
 template<class T>
 class BlitTransZRemapXlatZReadWrite : public Blitter {
 	public:
@@ -919,11 +850,6 @@ class BlitTransDarken : public Blitter {
 };
 
 
-/*
- * BlitTransDarken with a depth-buffer read. A destination pixel is darkened
- * (controlled by non-transparent source pixels) only where it passes the z-test.
- * The depth buffer is not modified.
- */
 template<class T>
 class BlitTransDarkenZRead : public Blitter {
 	public:
@@ -959,10 +885,6 @@ class BlitTransDarkenZRead : public Blitter {
 };
 
 
-/*
- * BlitTransDarken with a depth-buffer read and write. Destination pixels that
- * pass the z-test are darkened and z_min is written back into the depth buffer.
- */
 template<class T>
 class BlitTransDarkenZReadWrite : public Blitter {
 	public:
@@ -1096,10 +1018,6 @@ class BlitTransLucent50 : public Blitter {
 };
 
 
-/*
- * BlitTransLucent50 (50% translucency) with the alpha-lighting remap table
- * combined into the translate index, applying scene lighting to each blended pixel.
- */
 template<class T>
 class BlitTransLucent50Alpha : public Blitter {
 	public:
@@ -1138,10 +1056,6 @@ class BlitTransLucent50Alpha : public Blitter {
 };
 
 
-/*
- * BlitTransLucent50Alpha with a depth-buffer read. Pixels are 50% blended (with
- * alpha lighting) only where they pass the z-test. The depth buffer is not modified.
- */
 template<class T>
 class BlitTransLucent50AlphaZRead : public Blitter {
 	public:
@@ -1186,11 +1100,7 @@ class BlitTransLucent50AlphaZRead : public Blitter {
 };
 
 
-/*
- * BlitTransLucent50AlphaZRead, but the destination pixel is sampled through
- * warp_offset before blending, producing a distortion / heat-haze effect. The
- * depth buffer is not modified.
- */
+// Blends with the background pixel that is warp_offset pixels away.
 template<class T>
 class BlitTransLucent50AlphaZReadWarp : public Blitter {
 	public:
@@ -1233,11 +1143,6 @@ class BlitTransLucent50AlphaZReadWarp : public Blitter {
 };
 
 
-/*
- * BlitTransLucent50Alpha with a depth-buffer read and write. Pixels that pass the
- * z-test are 50% blended (with alpha lighting) and z_min is written back into the
- * depth buffer.
- */
 template<class T>
 class BlitTransLucent50AlphaZReadWrite : public Blitter {
 	public:
@@ -1282,10 +1187,6 @@ class BlitTransLucent50AlphaZReadWrite : public Blitter {
 };
 
 
-/*
- * BlitTransLucent50 with a depth-buffer read. Pixels are 50% blended only where
- * they pass the z-test. The depth buffer is not modified.
- */
 template<class T>
 class BlitTransLucent50ZRead : public Blitter {
 	public:
@@ -1320,10 +1221,7 @@ class BlitTransLucent50ZRead : public Blitter {
 };
 
 
-/*
- * BlitTransLucent50ZRead, but the destination pixel is sampled through warp_offset
- * before blending, producing a distortion / heat-haze effect.
- */
+// Blends with the background pixel that is warp_offset pixels away.
 template<class T>
 class BlitTransLucent50ZReadWarp : public Blitter {
 	public:
@@ -1358,10 +1256,6 @@ class BlitTransLucent50ZReadWarp : public Blitter {
 };
 
 
-/*
- * BlitTransLucent50 with a depth-buffer read and write. Pixels that pass the
- * z-test are 50% blended and z_min is written back into the depth buffer.
- */
 template<class T>
 class BlitTransLucent50ZReadWrite : public Blitter {
 	public:
@@ -1398,10 +1292,7 @@ class BlitTransLucent50ZReadWrite : public Blitter {
 };
 
 
-/*
- * 50% translucency gated by the alpha buffer. A non-transparent source pixel is
- * blended only where the alpha-buffer value is nonzero.
- */
+// Draws only where the alpha buffer is not 0.
 template<class T>
 class BlitTranslucent50NonzeroAlpha : public Blitter {
 	public:
@@ -1438,11 +1329,7 @@ class BlitTranslucent50NonzeroAlpha : public Blitter {
 };
 
 
-/*
- * 50% translucency gated by the alpha buffer. A non-transparent source pixel is
- * blended only where the alpha-buffer value is zero. Complement of
- * BlitTranslucent50NonzeroAlpha.
- */
+// Draws only where the alpha buffer is 0.
 template<class T>
 class BlitTranslucent50ZeroAlpha : public Blitter {
 	public:
@@ -1514,10 +1401,6 @@ class BlitTransLucent25 : public Blitter {
 };
 
 
-/*
- * BlitTransLucent25 (25% translucency) with the alpha-lighting remap table
- * combined into the translate index, applying scene lighting to each blended pixel.
- */
 template<class T>
 class BlitTransLucent25Alpha : public Blitter {
 	public:
@@ -1558,10 +1441,6 @@ class BlitTransLucent25Alpha : public Blitter {
 };
 
 
-/*
- * BlitTransLucent25Alpha with a depth-buffer read. Pixels are 25% blended (with
- * alpha lighting) only where they pass the z-test. The depth buffer is not modified.
- */
 template<class T>
 class BlitTransLucent25AlphaZRead : public Blitter {
 	public:
@@ -1606,10 +1485,6 @@ class BlitTransLucent25AlphaZRead : public Blitter {
 };
 
 
-/*
- * BlitTransLucent25AlphaZRead, but the destination pixel is sampled through
- * warp_offset before blending, producing a distortion / heat-haze effect.
- */
 template<class T>
 class BlitTransLucent25AlphaZReadWarp : public Blitter {
 	public:
@@ -1654,11 +1529,6 @@ class BlitTransLucent25AlphaZReadWarp : public Blitter {
 };
 
 
-/*
- * BlitTransLucent25Alpha with a depth-buffer read and write. Pixels that pass the
- * z-test are 25% blended (with alpha lighting) and z_min is written back into the
- * depth buffer.
- */
 template<class T>
 class BlitTransLucent25AlphaZReadWrite : public Blitter {
 	public:
@@ -1705,10 +1575,6 @@ class BlitTransLucent25AlphaZReadWrite : public Blitter {
 };
 
 
-/*
- * BlitTransLucent25 with a depth-buffer read. Pixels are 25% blended only where
- * they pass the z-test. The depth buffer is not modified.
- */
 template<class T>
 class BlitTransLucent25ZRead : public Blitter {
 	public:
@@ -1745,10 +1611,6 @@ class BlitTransLucent25ZRead : public Blitter {
 };
 
 
-/*
- * BlitTransLucent25ZRead, but the destination pixel is sampled through warp_offset
- * before blending, producing a distortion / heat-haze effect.
- */
 template<class T>
 class BlitTransLucent25ZReadWarp : public Blitter {
 	public:
@@ -1785,10 +1647,6 @@ class BlitTransLucent25ZReadWarp : public Blitter {
 };
 
 
-/*
- * BlitTransLucent25 with a depth-buffer read and write. Pixels that pass the
- * z-test are 25% blended and z_min is written back into the depth buffer.
- */
 template<class T>
 class BlitTransLucent25ZReadWrite : public Blitter {
 	public:
@@ -1863,10 +1721,6 @@ class BlitTransLucent75 : public Blitter {
 };
 
 
-/*
- * BlitTransLucent75 (75% translucency) with the alpha-lighting remap table
- * combined into the translate index, applying scene lighting to each blended pixel.
- */
 template<class T>
 class BlitTransLucent75Alpha : public Blitter {
 	public:
@@ -1907,10 +1761,6 @@ class BlitTransLucent75Alpha : public Blitter {
 };
 
 
-/*
- * BlitTransLucent75Alpha with a depth-buffer read. Pixels are 75% blended (with
- * alpha lighting) only where they pass the z-test. The depth buffer is not modified.
- */
 template<class T>
 class BlitTransLucent75AlphaZRead : public Blitter {
 	public:
@@ -1953,10 +1803,6 @@ class BlitTransLucent75AlphaZRead : public Blitter {
 };
 
 
-/*
- * BlitTransLucent75AlphaZRead, but the destination pixel is sampled through
- * warp_offset before blending, producing a distortion / heat-haze effect.
- */
 template<class T>
 class BlitTransLucent75AlphaZReadWarp : public Blitter {
 	public:
@@ -2001,11 +1847,6 @@ class BlitTransLucent75AlphaZReadWarp : public Blitter {
 };
 
 
-/*
- * BlitTransLucent75Alpha with a depth-buffer read and write. Pixels that pass the
- * z-test are 75% blended (with alpha lighting) and z_min is written back into the
- * depth buffer.
- */
 template<class T>
 class BlitTransLucent75AlphaZReadWrite : public Blitter {
 	public:
@@ -2050,10 +1891,6 @@ class BlitTransLucent75AlphaZReadWrite : public Blitter {
 };
 
 
-/*
- * BlitTransLucent75 with a depth-buffer read. Pixels are 75% blended only where
- * they pass the z-test. The depth buffer is not modified.
- */
 template<class T>
 class BlitTransLucent75ZRead : public Blitter {
 	public:
@@ -2090,10 +1927,6 @@ class BlitTransLucent75ZRead : public Blitter {
 };
 
 
-/*
- * BlitTransLucent75ZRead, but the destination pixel is sampled through warp_offset
- * before blending, producing a distortion / heat-haze effect.
- */
 template<class T>
 class BlitTransLucent75ZReadWarp : public Blitter {
 	public:
@@ -2130,10 +1963,6 @@ class BlitTransLucent75ZReadWarp : public Blitter {
 };
 
 
-/*
- * BlitTransLucent75 with a depth-buffer read and write. Pixels that pass the
- * z-test are 75% blended and z_min is written back into the depth buffer.
- */
 template<class T>
 class BlitTransLucent75ZReadWrite : public Blitter {
 	public:
@@ -2172,10 +2001,6 @@ class BlitTransLucent75ZReadWrite : public Blitter {
 };
 
 
-/*
- * 75% translucency gated by the alpha buffer. A non-transparent source pixel is
- * blended only where the alpha-buffer value is nonzero.
- */
 template<class T>
 class BlitTranslucent75NonzeroAlpha : public Blitter {
 	public:
@@ -2212,11 +2037,6 @@ class BlitTranslucent75NonzeroAlpha : public Blitter {
 };
 
 
-/*
- * 75% translucency gated by the alpha buffer. A non-transparent source pixel is
- * blended only where the alpha-buffer value is zero. Complement of
- * BlitTranslucent75NonzeroAlpha.
- */
 template<class T>
 class BlitTranslucent75ZeroAlpha : public Blitter {
 	public:
@@ -2253,13 +2073,7 @@ class BlitTranslucent75ZeroAlpha : public Blitter {
 };
 
 
-/*
- * Alpha-blends source into dest using per-pixel alpha from the alpha buffer. For
- * each non-transparent source pixel, the source and destination colors are
- * deconstructed to RGB and combined by the alpha-buffer weight (alpha1 for source,
- * 255 - alpha1 for dest), then rebuilt as a hicolor pixel. Full per-channel alpha
- * compositing rather than the fixed 25/50/75 blends.
- */
+// Uses the alpha buffer as the opacity, from 0 to 255. It does not write to it, despite the name.
 template<class T>
 class BlitTranslucentWriteAlpha : public Blitter {
 	public:

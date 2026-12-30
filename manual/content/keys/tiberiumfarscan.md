@@ -1,12 +1,15 @@
 ---
 key: TiberiumFarScan
-summary: Distance a harvester searches for Tiberium when it sets out with no recorded patch to return to.
-see_also: ["system:tiberium", "TiberiumNearScan"]
+summary: How far a harvester looks for Tiberium when it sets out, in cells.
+section: harvesting#finding-tiberium
+see_also: ["TiberiumNearScan"]
 when_omitted:
   kind: value
   value: "32"
 ---
 
-A harvester that is not full and has no recorded patch to drive back to searches for Tiberium up to one cell less than this distance. The value is in cells and is truncated to a whole number, so the default `32` reaches 31 cells from the harvester and `32.9` reaches no further. A [weeder](/systems/veins/) uses the same limit when it sets out to look for veins.
+If a harvester finds no Tiberium in this range, it stops and switches to the `Guard` mission. When this happens to even one harvester of an AI player, that AI never replaces lost harvesters again, and its harvesters that stop don't start again. So choose a range that reaches from the refineries to the Tiberium fields.
 
-If the search finds nothing and the harvester has nowhere to drive, it gives up and goes to guard. A Tiberium harvester that gives up also marks its house short of Tiberium. [Finding a patch](/systems/tiberium/#finding-a-patch) describes the search, the cells it skips, and what being short of Tiberium does to a computer-controlled house.
+In skirmish and multiplayer, the AI chooses at random among all fields in range, but it is more likely to choose nearby fields and those with more valuable Tiberium. With a higher `TiberiumFarScan`, its harvesters can drive farther away even when there is Tiberium nearby.
+
+The value is rounded down to a whole number, and the range is one cell less. Below `2`, a harvester only finds Tiberium in the cell where it stands.

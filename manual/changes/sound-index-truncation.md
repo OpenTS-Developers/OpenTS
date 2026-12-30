@@ -1,13 +1,9 @@
 ---
-title: Compare sound entries without truncating the index
+title: Fix silent StartSound and ExpireSound when there are more than 255 sounds
 category: fix
 release: 0.1.0
 targets: []
 credit: [ZivDero, tomsons26]
 ---
 
-An animation may name any sound in the sound list, however far down it sits. The checks for
-"no sound" narrowed the entry to a single byte first, so entry 255 matched the no-sound
-marker and was silently skipped, and writing such an entry back out recorded it as none. The
-shipped sound list already runs past that point, and a mod that adds sounds meets the same
-collision again every 256 entries.
+`ExpireSound` of animations and `StartSound` of voxel debris can now use every sound in the list. Before, entry 255 of the list, counted from `0`, and every 256th after it were silent. For `BounceSound`, they still are. The list of the original game is already longer than that.

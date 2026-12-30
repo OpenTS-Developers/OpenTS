@@ -26,13 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 5, 1996 [JLB]                                           *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Dial8Class::Action -- action routine for Dial8Class                                       *
- *   Dial8Class::Dial8Class -- constructor for the facing dial                                 *
- *   Dial8Class::Draw_Me -- render routine for Dial8Class                                      *
- *   Dial8Class::Get_Direction -- retrieves direction (0-255) of dial                          *
- *   Dial8Class::Set_Direction -- sets current direction (0-255) of dial                       *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

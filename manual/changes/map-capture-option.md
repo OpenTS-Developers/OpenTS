@@ -1,5 +1,5 @@
 ---
-title: Draw maps to PNG pictures with -CAPTURE
+title: Add an option that draws maps as PNG pictures, for example for a lobby
 category: feature
 release: 0.2.0
 targets:
@@ -18,4 +18,6 @@ targets:
 credit: [ZivDero]
 ---
 
-The `-CAPTURE=` launch option draws the map a description file names to a PNG picture, with the map's own lighting and no interface. The file chooses the shroud, the seated houses, the area drawn and how many game frames run first. `-CAPTUREMAP=` and `-CAPTUREOUT=` make the same capture with the default settings. The run shows no window, console or dialog and reports success or failure through its exit code, so a script can regenerate lobby previews for a whole map pack.
+The new command line option [`-CAPTURE=<file>`](/using/command-line/#capture) draws a map with its own lighting and without the interface. The [INI file](/formats/capture-ini/) that you enter there sets the map, the area, the shroud, the players, and how many frames the game runs before it draws the picture. For a picture with the default settings, [`-CAPTUREMAP`](/using/command-line/#capture-map) and [`-CAPTUREOUT`](/using/command-line/#capture-output) are enough.
+
+The game doesn't open a window or display a message, and its [exit code](/formats/capture-ini/#result) says whether it worked. So a script can make new pictures for all maps of a map pack.

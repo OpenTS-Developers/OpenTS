@@ -26,20 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 8, 1996 [JLB]                                           *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Code_All_Pointers -- Code all pointers.                                                   *
- *   Decode_All_Pointers -- Decodes all pointers.                                              *
- *   Get_Savefile_Info -- gets description, scenario #, house                                  *
- *   Load_Game -- loads a saved game                                                           *
- *   Load_MPlayer_Values -- Loads multiplayer-specific values                                  *
- *   Load_Misc_Values -- loads miscellaneous variables                                         *
- *   MPlayer_Save_Message -- pops up a "saving..." message                                     *
- *   Put_All -- Store all save game data to the pipe.                                          *
- *   Reconcile_Players -- Reconciles loaded data with the 'Players' vector                     *
- *   Save_Game -- saves a game to disk                                                         *
- *   Save_MPlayer_Values -- Saves multiplayer-specific values                                  *
- *   Save_Misc_Values -- saves miscellaneous variables                                         *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -62,6 +48,7 @@
 #include "alphashp.h"
 #include "anim.h"
 #include "animtype.h"
+#include "armortype.h"
 #include "blight.h"
 #include "building.h"
 #include "builtype.h"
@@ -161,25 +148,17 @@
 /*
 ********************************** Defines **********************************
 */
-// Separates development builds of one version whose saves or simulation differ. Raise it by one
-// for a change to the save layout or to what the simulation computes, and reset it to 0 in the
-// commit that changes the project version number, so that stamps of different versions differ.
-static constexpr unsigned int GameVersionSerial = 68;
+// Raise this by one in each commit that changes the saved data or what the simulation computes. Set
+// it to 0 when the version of OpenTS changes. Saves with another number can't be loaded.
+static constexpr unsigned int GameVersionSerial = 92;
 static_assert(GameVersionSerial <= 0xFF, "the serial takes the byte the packed version leaves free");
 
 unsigned int ExpectedGameVersion = (GameVersionSerial << 24) | LoadOptionsClass::GAMEVER_OPENTS;
 
-// Pointers to the scratch cell outside the map are saved and loaded under this identity.
+// BlubCell isn't saved. Pointers to it are saved with this ID.
 static constexpr SwizzleIDType BlubCellID = 0xFFFFFFFF;
 
 
-/// <summary>
-/// Writes one object to the save stream as a record of its own. A reader that does not
-/// consume exactly the record's length has read a record of another shape than was
-/// written, and a missing object fails the stream rather than leaving a gap where the
-/// reader expects one.
-/// </summary>
-/// <returns>bool; Was the record written whole?</returns>
 bool Save_Object(SaveStreamClass & stream, IPersistent * persist)
 {
 	if (persist == nullptr) {
@@ -217,16 +196,9 @@ bool Save_Object(SaveStreamClass & stream, ILocomotion * locomotion)
 
 
 /// <summary>
-/// Recreates one object from the save stream. It reattaches itself to its own heap as it
-/// is constructed, so the caller is handed it only to keep or to refuse.
+/// Returns nullptr and marks the stream as failed if the object is damaged or if accepts returns
+/// false for it.
 /// </summary>
-/// <param name="accepts">Asked whether the object is of the class the caller expects, once
-/// the record has been read and before the object takes its place. May be null when any
-/// class will do.</param>
-/// <returns>The object, owned by the caller, or nothing with the stream failed when the
-/// identifier names no registered class, the object could not read its record, the record's
-/// length does not match what the object consumed, or the class is not the one asked
-/// for.</returns>
 std::unique_ptr<IPersistent> Load_Object(SaveStreamClass & stream, bool (*accepts)(IPersistent const * object))
 {
 	ClassID classid;
@@ -268,6 +240,7 @@ std::unique_ptr<IPersistent> Load_Object(SaveStreamClass & stream, bool (*accept
 		ok = false;
 	}
 	if (!ok) {
+		// The object is about to be destroyed, so forget the pointers inside it.
 		Swizzler.Abandon(mark);
 		stream.Fail();
 		return(nullptr);
@@ -278,13 +251,6 @@ std::unique_ptr<IPersistent> Load_Object(SaveStreamClass & stream, bool (*accept
 }
 
 
-/// <summary>
-/// Loads a vector of persistent objects from the save game stream.
-/// The objects are not handed back -- each one reattaches itself to its own heap as it is
-/// constructed, which is what refills the game's vectors. A record naming any class other
-/// than the heap's fails the load, since nothing else belongs in that heap.
-/// </summary>
-/// <returns>bool; Was the record read whole?</returns>
 template<class T>
 static bool Load_Vector(SaveStreamClass & stream)
 {
@@ -303,18 +269,13 @@ static bool Load_Vector(SaveStreamClass & stream)
 		if (object == nullptr) {
 			return(false);
 		}
-		// The object attached itself to its own heap as it was constructed, and the heap
-		// is what deletes it from here on.
+		// The constructor has added the object to its heap.
 		object.release();
 	}
 	return(true);
 }
 
 
-/// <summary>
-/// Saves a vector of persistent objects to the save game stream.
-/// </summary>
-/// <returns>bool; Was the record read whole?</returns>
 template<class T>
 static bool Save_Vector(SaveStreamClass & stream, const DynamicVectorClass<T> &list)
 {
@@ -331,13 +292,6 @@ static bool Save_Vector(SaveStreamClass & stream, const DynamicVectorClass<T> &l
 }
 
 
-/// <summary>
-/// Builds a checksum over the whole of the game object state.
-/// This routine walks the scenario and every object and type heap, folding each one's own
-/// contribution into a single engine. It is used to compare the state held by two
-/// machines in a networked game, so that a desynchronization can be spotted.
-/// </summary>
-/// <returns>Returns with the checksum engine holding the accumulated state.</returns>
 CRCEngine Object_CRCs(void)
 {
 	int i;
@@ -358,14 +312,6 @@ CRCEngine Object_CRCs(void)
 }
 
 
-/// <summary>
-/// Writes the game state checksum table to the out-of-sync report: the table recorded at the
-/// start of the game, one line per part of the current state, then the rows of
-/// StateHash::Compute_Rows, the same rows a failed start check writes to the debug log.
-/// Comparing two peers' tables finds the first row whose checksum differs. It is not yet
-/// verified that every hashed member is the same on every machine, so a difference can also
-/// come from state that only one machine keeps.
-/// </summary>
 void Print_Heap_CRCs(FILE * fp)
 {
 	fprintf(fp, "\n----- Start state checksums -----\n");
@@ -401,6 +347,7 @@ void Print_Heap_CRCs(FILE * fp)
  * HISTORY:                                                                                    *
  *   07/08/1996 JLB : Created.                                                                 *
  *=============================================================================================*/
+// Keep the order the same as in Get_All.
 static bool Put_All(SaveStreamClass & stream, int save_net)
 {
 	/*
@@ -590,6 +537,11 @@ static bool Put_All(SaveStreamClass & stream, int save_net)
 		DebugString("\t***** FAILED!\n");
 		return(false);
 	}
+	DebugString("Saving ArmorTypes\n");
+	if (!Save_Vector(stream, ArmorTypes)) {
+		DebugString("\t***** FAILED!\n");
+		return(false);
+	}
 	DebugString("Saving Warheads\n");
 	if (!Save_Vector(stream, Warheads)) {
 		DebugString("\t***** FAILED!\n");
@@ -716,10 +668,6 @@ static bool Put_All(SaveStreamClass & stream, int save_net)
 		return(false);
 	}
 
-	/*
-	 * A campaign takes its options from the mission. Every other kind is given them at setup, so
-	 * the save is the only place a resume can find them.
-	 */
 	if (Session.Type != GAME_NORMAL) {
 		DebugString("Writing Session.Options\n");
 		if (!Session.Options.Save(stream)) {
@@ -732,14 +680,7 @@ static bool Put_All(SaveStreamClass & stream, int save_net)
 }
 
 
-/// <summary>
-/// Restores all of the save game data from the stream.
-/// This routine is the counterpart of Put_All. It tears down the current scenario, puts
-/// back the addon, theater and rules that the game was saved under, rebuilds the display
-/// surfaces to suit the saved options, and then recreates every object heap in the same
-/// order they were written out.
-/// </summary>
-/// <returns>bool; Was the game state restored?</returns>
+// Keep the order the same as in Put_All.
 static bool Get_All(SaveStreamClass & stream, bool save_net)
 {
 	Clear_Scenario();
@@ -755,6 +696,7 @@ static bool Get_All(SaveStreamClass & stream, bool save_net)
 		return(false);
 	}
 
+	// Set up the view.
 	Rect temp = VisibleRect;
 	temp.X = ((Options.IsSidebarOnRight || Debug_Map) ? 0 : SidebarClass::SIDE_WIDTH);
 	temp.Y = 16;
@@ -785,7 +727,7 @@ static bool Get_All(SaveStreamClass & stream, bool save_net)
 		return(false);
 	}
 
-	if (!Load_Vector<AnimTypeClass>(stream)) {	/// AnimTypes
+	if (!Load_Vector<AnimTypeClass>(stream)) {	// AnimTypes
 		return(false);
 	}
 
@@ -793,7 +735,7 @@ static bool Get_All(SaveStreamClass & stream, bool save_net)
 		return(false);
 	}
 
-	if (!Load_Vector<TubeClass>(stream)) {	/// Tubes
+	if (!Load_Vector<TubeClass>(stream)) {	// Tubes
 		return(false);
 	}
 
@@ -814,155 +756,157 @@ static bool Get_All(SaveStreamClass & stream, bool save_net)
 	if (tactical == nullptr) {
 		return(false);
 	}
-	// The map installed itself in TacticalMap as it was constructed, and that global is
-	// what deletes it from here on.
+	// The constructor has set TacticalMap.
 	tactical.release();
 
-	if (!Load_Vector<HouseTypeClass>(stream)) {	/// HouseTypes
+	if (!Load_Vector<HouseTypeClass>(stream)) {	// HouseTypes
 		return(false);
 	}
-	if (!Load_Vector<HouseClass>(stream)) {	/// Houses
+	if (!Load_Vector<HouseClass>(stream)) {	// Houses
 		return(false);
 	}
-	if (!Load_Vector<UnitClass>(stream)) {	/// Units
+	if (!Load_Vector<UnitClass>(stream)) {	// Units
 		return(false);
 	}
-	if (!Load_Vector<UnitTypeClass>(stream)) {	/// UnitTypes
+	if (!Load_Vector<UnitTypeClass>(stream)) {	// UnitTypes
 		return(false);
 	}
-	if (!Load_Vector<InfantryTypeClass>(stream)) {	/// InfantryTypes
+	if (!Load_Vector<InfantryTypeClass>(stream)) {	// InfantryTypes
 		return(false);
 	}
-	if (!Load_Vector<InfantryClass>(stream)) {	/// Infantry
+	if (!Load_Vector<InfantryClass>(stream)) {	// Infantry
 		return(false);
 	}
-	if (!Load_Vector<BuildingTypeClass>(stream)) {	/// BuildingTypes
+	if (!Load_Vector<BuildingTypeClass>(stream)) {	// BuildingTypes
 		return(false);
 	}
-	if (!Load_Vector<BuildingClass>(stream)) {	/// Buildings
+	if (!Load_Vector<BuildingClass>(stream)) {	// Buildings
 		return(false);
 	}
-	if (!Load_Vector<AircraftTypeClass>(stream)) {	/// AircraftTypes
+	if (!Load_Vector<AircraftTypeClass>(stream)) {	// AircraftTypes
 		return(false);
 	}
-	if (!Load_Vector<AircraftClass>(stream)) {	/// Aircraft
+	if (!Load_Vector<AircraftClass>(stream)) {	// Aircraft
 		return(false);
 	}
-	if (!Load_Vector<AnimClass>(stream)) {	/// Anims
+	if (!Load_Vector<AnimClass>(stream)) {	// Anims
 		return(false);
 	}
-	if (!Load_Vector<TaskForceClass>(stream)) {	/// TaskForces
+	if (!Load_Vector<TaskForceClass>(stream)) {	// TaskForces
 		return(false);
 	}
-	if (!Load_Vector<TeamTypeClass>(stream)) {	/// TeamTypes
+	if (!Load_Vector<TeamTypeClass>(stream)) {	// TeamTypes
 		return(false);
 	}
-	if (!Load_Vector<TeamClass>(stream)) {	/// Teams
+	if (!Load_Vector<TeamClass>(stream)) {	// Teams
 		return(false);
 	}
-	if (!Load_Vector<ScriptTypeClass>(stream)) {	/// ScriptTypes
+	if (!Load_Vector<ScriptTypeClass>(stream)) {	// ScriptTypes
 		return(false);
 	}
-	if (!Load_Vector<ScriptClass>(stream)) {	/// Scripts
+	if (!Load_Vector<ScriptClass>(stream)) {	// Scripts
 		return(false);
 	}
-	if (!Load_Vector<TagTypeClass>(stream)) {	/// TagTypes
+	if (!Load_Vector<TagTypeClass>(stream)) {	// TagTypes
 		return(false);
 	}
-	if (!Load_Vector<TagClass>(stream)) {	/// Tags
+	if (!Load_Vector<TagClass>(stream)) {	// Tags
 		return(false);
 	}
-	if (!Load_Vector<TriggerTypeClass>(stream)) {	/// TriggerTypes
+	if (!Load_Vector<TriggerTypeClass>(stream)) {	// TriggerTypes
 		return(false);
 	}
-	if (!Load_Vector<TriggerClass>(stream)) {	/// Triggers
+	if (!Load_Vector<TriggerClass>(stream)) {	// Triggers
 		return(false);
 	}
-	if (!Load_Vector<AITriggerTypeClass>(stream)) {	/// AITriggerTypes
+	if (!Load_Vector<AITriggerTypeClass>(stream)) {	// AITriggerTypes
 		return(false);
 	}
-	if (!Load_Vector<TActionClass>(stream)) {	/// Actions
+	if (!Load_Vector<TActionClass>(stream)) {	// Actions
 		return(false);
 	}
-	if (!Load_Vector<TEventClass>(stream)) {	/// Events
+	if (!Load_Vector<TEventClass>(stream)) {	// Events
 		return(false);
 	}
-	if (!Load_Vector<FactoryClass>(stream)) {	/// Factories
+	if (!Load_Vector<FactoryClass>(stream)) {	// Factories
 		return(false);
 	}
-	if (!Load_Vector<VoxelAnimTypeClass>(stream)) {	/// VoxelAnimTypes
+	if (!Load_Vector<VoxelAnimTypeClass>(stream)) {	// VoxelAnimTypes
 		return(false);
 	}
-	if (!Load_Vector<VoxelAnimClass>(stream)) {	/// VoxelAnims
+	if (!Load_Vector<VoxelAnimClass>(stream)) {	// VoxelAnims
 		return(false);
 	}
-	if (!Load_Vector<WarheadTypeClass>(stream)) {	/// Warheads
+	if (!Load_Vector<ArmorTypeClass>(stream)) {	// ArmorTypes
 		return(false);
 	}
-	if (!Load_Vector<WeaponTypeClass>(stream)) {	/// Weapons
+	if (!Load_Vector<WarheadTypeClass>(stream)) {	// Warheads
 		return(false);
 	}
-	if (!Load_Vector<ParticleTypeClass>(stream)) {	/// ParticleTypes
+	if (!Load_Vector<WeaponTypeClass>(stream)) {	// Weapons
 		return(false);
 	}
-	if (!Load_Vector<ParticleClass>(stream)) {	/// Particles
+	if (!Load_Vector<ParticleTypeClass>(stream)) {	// ParticleTypes
 		return(false);
 	}
-	if (!Load_Vector<ParticleSystemTypeClass>(stream)) {	/// ParticleSystemTypes
+	if (!Load_Vector<ParticleClass>(stream)) {	// Particles
 		return(false);
 	}
-	if (!Load_Vector<ParticleSystemClass>(stream)) {	/// ParticleSystems
+	if (!Load_Vector<ParticleSystemTypeClass>(stream)) {	// ParticleSystemTypes
 		return(false);
 	}
-	if (!Load_Vector<BulletTypeClass>(stream)) {	/// BulletTypes
+	if (!Load_Vector<ParticleSystemClass>(stream)) {	// ParticleSystems
 		return(false);
 	}
-	if (!Load_Vector<BulletClass>(stream)) {	/// Bullets
+	if (!Load_Vector<BulletTypeClass>(stream)) {	// BulletTypes
 		return(false);
 	}
-	if (!Load_Vector<WaypointPathClass>(stream)) {	/// WaypointPaths
+	if (!Load_Vector<BulletClass>(stream)) {	// Bullets
 		return(false);
 	}
-	if (!Load_Vector<SmudgeTypeClass>(stream)) {	/// SmudgeTypes
+	if (!Load_Vector<WaypointPathClass>(stream)) {	// WaypointPaths
 		return(false);
 	}
-	if (!Load_Vector<OverlayTypeClass>(stream)) {	/// OverlayTypes
+	if (!Load_Vector<SmudgeTypeClass>(stream)) {	// SmudgeTypes
 		return(false);
 	}
-	if (!Load_Vector<LightSourceClass>(stream)) {	/// LightSources
+	if (!Load_Vector<OverlayTypeClass>(stream)) {	// OverlayTypes
 		return(false);
 	}
-	if (!Load_Vector<BuildingLightClass>(stream)) {	/// BuildingLights
+	if (!Load_Vector<LightSourceClass>(stream)) {	// LightSources
 		return(false);
 	}
-	if (!Load_Vector<SideClass>(stream)) {	/// Sides
+	if (!Load_Vector<BuildingLightClass>(stream)) {	// BuildingLights
 		return(false);
 	}
-	if (!Load_Vector<TiberiumClass>(stream)) {	/// Tiberiums
+	if (!Load_Vector<SideClass>(stream)) {	// Sides
 		return(false);
 	}
-	if (!Load_Vector<EMPulseClass>(stream)) {	/// EMPulseClass::EMPulses
+	if (!Load_Vector<TiberiumClass>(stream)) {	// Tiberiums
 		return(false);
 	}
-	if (!Load_Vector<SuperWeaponTypeClass>(stream)) {	/// SuperWeaponTypes
+	if (!Load_Vector<EMPulseClass>(stream)) {	// EMPulseClass::EMPulses
 		return(false);
 	}
-	if (!Load_Vector<SuperClass>(stream)) {	/// SuperWeapons
+	if (!Load_Vector<SuperWeaponTypeClass>(stream)) {	// SuperWeaponTypes
 		return(false);
 	}
-	if (!Load_Vector<TerrainTypeClass>(stream)) {	/// TerrainTypes
+	if (!Load_Vector<SuperClass>(stream)) {	// SuperWeapons
 		return(false);
 	}
-	if (!Load_Vector<TerrainClass>(stream)) {	/// Terrains
+	if (!Load_Vector<TerrainTypeClass>(stream)) {	// TerrainTypes
 		return(false);
 	}
-	if (!Load_Vector<FoggedObjectClass>(stream)) {	/// FoggedObjectClass::FoggyObjects
+	if (!Load_Vector<TerrainClass>(stream)) {	// Terrains
 		return(false);
 	}
-	if (!Load_Vector<AlphaShapeClass>(stream)) {	/// AlphaShapes
+	if (!Load_Vector<FoggedObjectClass>(stream)) {	// FoggedObjectClass::FoggyObjects
 		return(false);
 	}
-	if (!Load_Vector<WaveClass>(stream)) {	/// Waves
+	if (!Load_Vector<AlphaShapeClass>(stream)) {	// AlphaShapes
+		return(false);
+	}
+	if (!Load_Vector<WaveClass>(stream)) {	// Waves
 		return(false);
 	}
 	if (!VeinholeMonsterClass::Load_All(stream)) {
@@ -1119,9 +1063,7 @@ bool Load_Game(const char *file_name)
 {
 	DebugString("\nLOADING GAME [%s]\n", file_name);
 
-	// The whole file is checked before the running game is torn down, so a damaged
-	// save costs nothing. The listing fields come back with it, so the version this
-	// build will not read is judged on the same read rather than on a second one.
+	// Read the file and check its version.
 	SaveFileClass file;
 	SaveFileClass::ResultType const result = file.Read(Saved_Game_Name(file_name).c_str());
 	if (result != SaveFileClass::RESULT_OK) {
@@ -1142,14 +1084,11 @@ bool Load_Game(const char *file_name)
 
 	Swizzler.Discard();
 
-	// Read before the save replaces the session options.
+	// Without other players, keep the current game speed. The one in the save is ignored.
 	int const solo_speed = Launch::Is_Active() ? Session.Pending_Game_Speed() : Options.GameSpeed;
 
 	SaveStreamClass stream(file.Content, SaveStreamClass::MODE_LOAD);
 	bool res = false;
-	// The catch sits here rather than around the whole routine because what was already
-	// loaded still has to be abandoned below. Both of the ways a count read from the file
-	// can end an allocation are refused here; anything else still raises.
 	try {
 		res = Get_All(stream, false);
 	} catch (std::bad_alloc const &) {
@@ -1160,8 +1099,6 @@ bool Load_Game(const char *file_name)
 	}
 	if (!res) {
 		DebugString("\t***** FAILED! (at %u of %u bytes)\n", stream.Offset(), stream.Size());
-		// What was loaded stays in the heaps until the next teardown, so the requests it
-		// registered must not be answered into it once the game that follows has moved on.
 		Swizzler.Discard();
 		return(false);
 	}
@@ -1181,7 +1118,6 @@ bool Load_Game(const char *file_name)
 	*/
 	Post_Load_Game();
 
-	// The next mission of a resumed campaign is played at the pair the save carries.
 	Session.CampaignDifficulty = Scen->Difficulty;
 	Session.CampaignCDifficulty = Scen->CDifficulty;
 
@@ -1192,10 +1128,7 @@ bool Load_Game(const char *file_name)
 	TiberiumClass::Init_Tiberium_Spread_System();
 	Map.Complete_Radar_Refresh();
 
-	// A network game runs at the speed its save recorded. A game played alone runs at the
-	// player's setting, or, when a client launched it, at the speed it ran at or last ordered
-	// before the load. The queued orders belong to the game the load replaced; the multiplayer
-	// loads clear their queues themselves.
+	// Drop the orders that were given before the load.
 	if (!Session.Is_Network_Game()) {
 		Session.Options.GameSpeed = solo_speed;
 		DoList.clear();
@@ -1243,17 +1176,12 @@ static void Serialize_Misc_Values(SaveStreamClass & stream)
 	stream.Serialize(Session.ObiWan);
 	stream.Serialize(Session.AIOnly);
 
-	/*
-	 * Speech is reached through a pair of accessors rather than a variable of its own,
-	 * so it travels through a local either way.
-	 */
 	int state = Get_Speech_State();
 	stream.Serialize(state);
 	if (stream.Is_Loading()) {
 		Set_Speech_State(state != 0);
 	}
 
-	// The ring positions travel with every save, so a load continues where the save left off.
 	int campaign_slot = SaveManager.Autosave.Campaign_Slot();
 	int skirmish_slot = SaveManager.Autosave.Skirmish_Slot();
 	stream.Serialize(campaign_slot);
@@ -1262,11 +1190,8 @@ static void Serialize_Misc_Values(SaveStreamClass & stream)
 		SaveManager.Autosave.Seed_Slots(campaign_slot, skirmish_slot);
 	}
 
-	// The scenario's own tutorial lines travel here, since a load never re-reads the map.
 	stream.Serialize(TutorialText);
 
-	// Placed sounds and the sounds attached to objects come back on the next
-	// sound tick; the playing sounds themselves are not saved.
 	Static_Sounds_Serialize(stream);
 	AmbientSounds.Serialize(stream);
 
@@ -1340,10 +1265,9 @@ bool Get_Savefile_Info(char const * name, SaveVersionInfo * info)
 
 
 /// <summary>
-/// Gives each seated player the restored house carrying its name, so the connections formed
-/// afterwards reach the right houses.
+/// Call this after loading a multiplayer game. Returns false if the players don't match the save.
+/// The AI takes over the houses of missing players.
 /// </summary>
-/// <returns>bool; Do the seats and the saved houses agree?</returns>
 bool Reconcile_Players(void)
 {
 	if (Session.Players.Count() == 0) {
@@ -1367,7 +1291,6 @@ bool Reconcile_Players(void)
 		Session.Players[i]->Player.ID = found->HeapID;
 	}
 
-	// The first seat is this machine, and PlayerPtr the house that wrote the save.
 	if (Houses[Session.Players[0]->Player.ID] != PlayerPtr) {
 		return(false);
 	}
@@ -1386,8 +1309,6 @@ bool Reconcile_Players(void)
 			}
 		}
 
-		// A player who did not return leaves their house fighting on under the computer. An
-		// observer's house has nothing to hand over.
 		if (!seated && !housep->IsObserver) {
 			housep->IsHuman = false;
 			housep->IsStarted = true;

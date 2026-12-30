@@ -1,5 +1,5 @@
 ---
-title: Hold the harvester truce to one list
+title: Fix defeat and vehicle theft under the harvester truce
 category: fix
 release: 0.2.0
 targets:
@@ -12,8 +12,12 @@ targets:
 credit: [ZivDero, AlexB]
 ---
 
-Under the harvester truce, outside a short game, a multiplayer house that has lost its structures, infantry and aircraft is now defeated when its only remaining vehicles are harvesters. Every type in the `HarvesterUnit` list, under `[General]` in `rules.ini`, counts as a harvester here. Only the first entry used to count, so a house left with harvesters of a later type stayed in the game. In such a game the truce is the harvester truce option: `HarvesterTruce` in the `[Settings]` section of the client launch file, `SPAWN.INI`, or the truce check box in the network lobby. It protects harvesters of those types from attack.
+These fixes are for games with a [harvester truce](/systems/harvesting/#harvester-truce), which protects the vehicles in [`HarvesterUnit`](/keys/harvesterunit/).
 
-Under the truce, a vehicle thief ordered onto a protected harvester now selects it. It used to capture it. This also holds in a mission that sets `HarvesterImmune=yes` under `[SpecialFlags]` in the map file.
+In multiplayer without the short game option, players are defeated when they have only harvesters left. This only worked with the first type in `HarvesterUnit`, so a player with harvesters of another type stayed in the game. Now all types in the list count as harvesters.
 
-AlexB is credited for the ts-patches bundle that first read this list whole.
+Vehicle thieves could steal protected harvesters. Now they can't, and a click on the harvester selects it instead. This also applies to missions with [`HarvesterImmune=yes`](/keys/harvesterimmune/).
+
+In multiplayer, the truce is a checkbox in the network lobby, or `HarvesterTruce` in the `[Settings]` section of [`spawn.ini`](/formats/spawn-ini/).
+
+AlexB is credited for the ts-patches bundle that first read the whole list.

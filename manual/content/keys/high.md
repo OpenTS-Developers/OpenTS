@@ -1,4 +1,4 @@
 ---
 key: High
-summary: Marks an overlay tall enough to stop low-flying fire, or a projectile that flies over such an overlay.
+summary: Makes an overlay stop low-flying projectiles, or lets a projectile fly past such overlays.
 ---

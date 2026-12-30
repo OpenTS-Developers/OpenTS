@@ -26,23 +26,6 @@
  *                                                                         *
  *                  Last Update : October 23, 1995 [BRR]                   *
  *                                                                         *
- *-------------------------------------------------------------------------*
- * Functions:                                                              *
- *   CommBufferClass::CommBufferClass -- class constructor                 *
- *   CommBufferClass::~CommBufferClass -- class destructor                 *
- *   CommBufferClass::Init -- initializes this queue                       *
- *   CommBufferClass::Init_Send_Queue -- Clears the send queue             *
- *   CommBufferClass::Queue_Send -- queues a message for sending           *
- *   CommBufferClass::UnQueue_Send -- removes next entry from send queue   *
- *   CommBufferClass::Get_Send -- gets ptr to queue entry                  *
- *   CommBufferClass::Queue_Receive -- queues a received message           *
- *   CommBufferClass::UnQueue_Receive -- removes next entry from send queue*
- *   CommBufferClass::Get_Receive -- gets ptr to queue entry               *
- *   CommBufferClass::Add_Delay -- adds a new delay value for response time*
- *   CommBufferClass::Avg_Response_Time -- returns average response time   *
- *   CommBufferClass::Max_Response_Time -- returns max response time       *
- *   CommBufferClass::Reset_Response_Time -- resets computations           *
- *   Mono_Debug_Print -- Debug output routine                              *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

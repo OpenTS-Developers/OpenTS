@@ -30,5 +30,5 @@ enum FireErrorType {
 	FIRE_RANGE,			// Is the target out of range?
 	FIRE_CLOAKED,		// Is the shooter currently cloaked?
 	FIRE_BUSY,			// Is shooter currently doing something else?
-	FIRE_MUST_DEPLOY,	/// Must deploy before firing?
+	FIRE_MUST_DEPLOY,	// Must deploy before firing?
 };

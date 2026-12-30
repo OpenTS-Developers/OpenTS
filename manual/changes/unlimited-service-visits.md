@@ -1,10 +1,10 @@
 ---
-title: Let hospitals and armories serve unlimited visits when Ammo is unset
+title: Hospitals and armories without Ammo work without a limit
 category: feature
 release: 0.3.0
 breaking: true
 migration:
-- Set `Ammo` to `1` in the `rules.ini` section of each hospital or armory type that should keep a single visit.
+- Set `Ammo=1` in `rules.ini` on each hospital and armory that should still work only once.
 targets:
 - type: key
   id: Ammo
@@ -25,4 +25,4 @@ credit:
 - JoyfulShush
 ---
 
-Hospitals and armories now allow unlimited visits when `Ammo` is omitted or negative. Previously, either setting allowed just one visit.
+Without [`Ammo`](/keys/ammo/), or with a negative number, a hospital or armory can now heal or promote any number of infantry units. Before, it could only do it once.

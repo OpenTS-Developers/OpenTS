@@ -1,5 +1,5 @@
 ---
-title: Exclude allied kills from veterancy
+title: Fix units getting experience for destroying units and buildings of allies
 category: fix
 release: 0.1.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero, AlexB]
 ---
 
-A trainable object no longer earns experience for destroying an object whose house considers the killer allied. Kill scores, loss records, trigger processing, and the last-attacker record remain unchanged.
+A unit or building no longer gets [experience](/systems/veterancy/#kills) for destroying something whose owner is allied with it. The kill still counts for the score and for triggers.

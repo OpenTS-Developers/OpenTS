@@ -15,28 +15,15 @@
 
 struct IFlyControl
 {
-	/*
-	 * Landing altitude
-	 */
+	// In leptons above the ground.
 	virtual LONG Landing_Altitude(void) = 0;
 
-	/*
-	 * Lading direction
-	 */
 	virtual LONG Landing_Direction(void) = 0;
 
-	/*
-	 * Loaded with cargo?
-	 */
 	virtual BOOL Is_Loaded(void) = 0;
 
-	/*
-	 * Does it strafe over the target rather than hover?
-	 */
 	virtual LONG Is_Strafe(void) = 0;
 
-	/*
-	 * Is the aircraft locked into straight flight?
-	 */
+	// While this returns true, the aircraft must not turn.
 	virtual LONG Is_Locked(void) = 0;
 };

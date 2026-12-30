@@ -1,4 +1,4 @@
 ---
 key: Crushable
-summary: Lets a crusher vehicle drive over the object or overlay, destroying an object or a wall overlay outright.
+summary: Lets vehicles with Crusher crush a unit, building, overlay or terrain object by driving over it.
 ---

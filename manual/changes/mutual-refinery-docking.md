@@ -1,5 +1,5 @@
 ---
-title: Require mutual alliances for refinery docking
+title: Fix harvesters blocking the refineries of players who aren't allied with them
 category: fix
 release: 0.1.0
 targets:
@@ -12,6 +12,6 @@ targets:
 credit: [ZivDero, dkeeton]
 ---
 
-A Tiberium harvester or vein harvester can enter and dock at another house's matching refinery only when both houses declare each other allies. The permission is checked both while entering the refinery bib and when the building answers the docking request, so a unilateral alliance can no longer reserve or block another house's refinery.
+Harvesters and vein harvesters can now only enter another player's refinery, or building for veins, if both players are allied with each other. Before, a harvester could reserve or block it even if the alliance was only one-sided.
 
-Harvesters still choose their automatic return targets from the `Dock` list, among their own house's buildings only. The list does not grant compatibility with another kind of building.
+By themselves, harvesters still only choose their owner's buildings from their [`Dock`](/keys/dock/) list. Even if it is in this list, a building only accepts harvesters if it is a refinery, and vein harvesters if it is a building for veins.

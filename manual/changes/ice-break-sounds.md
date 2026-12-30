@@ -1,5 +1,5 @@
 ---
-title: Play a sound when ice breaks
+title: Add settings for the sounds of breaking ice
 category: feature
 release: 0.3.0
 targets:
@@ -12,4 +12,4 @@ targets:
 credit: [ZivDero]
 ---
 
-Ice broke in silence; only cracking played a sound. Each break now plays one sound from the new `IceBreakSounds=` list under `[AudioVisual]`, placed at the broken cell. While that list is empty the game picks from `IceCrackSounds=`, so breaks in the stock game play a cracking sound.
+Before, only cracking ice had a sound. When ice breaks, the game now also plays a random sound from the new list [`IceBreakSounds`](/keys/icebreaksounds/) in `[AudioVisual]`. If this list is empty, as in the original rules, a sound from [`IceCrackSounds`](/keys/icecracksounds/) is used.

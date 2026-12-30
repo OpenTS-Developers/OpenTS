@@ -86,18 +86,12 @@ struct {
 	{ "FoggedObject",		RTTI_FOGGEDOBJECT },
 	{ "AlphaShape",			RTTI_ALPHASHAPE },
 	{ "VeinholeMonster",	RTTI_VEINHOLEMONSTER },
+	{ "ArmorType",			RTTI_ARMORTYPE },
 };
 
 static char UNKNOWN_RTTI_NAME[] = { "Unknown" };
 
 
-/// <summary>
-/// Fetches the readable name for an RTTI type.
-/// Use this routine whenever an object type must be recorded in human readable form --
-/// when storing it in an INI database, or when logging object state for the sync debugger.
-/// </summary>
-/// <returns>Returns with the name of the RTTI type specified. If the type has no name
-/// assigned, then "Unknown" is returned.</returns>
 char const *Name_From_RTTI(RTTIType rtti)
 {
 	for (int i = 0; i < RTTI_COUNT; i++) {
@@ -109,13 +103,6 @@ char const *Name_From_RTTI(RTTIType rtti)
 }
 
 
-/// <summary>
-/// Converts an RTTI name back into its RTTI type.
-/// This routine is the counterpart to Name_From_RTTI and is used when an object type is
-/// read back out of an INI database. The name comparison ignores case.
-/// </summary>
-/// <returns>Returns with the RTTI type that the name refers to, or RTTI_NONE if the name
-/// is not recognized.</returns>
 RTTIType RTTI_From_Name(char const *name)
 {
 	for (int i = 0; i < RTTI_COUNT; i++) {
@@ -163,14 +150,6 @@ TechnoClass const * Dynamic_Cast<TechnoClass const *>(AbstractClass const * targ
 }
 
 
-/// <summary>
-/// Converts an abstract object pointer into a TechnoClass pointer.
-/// This routine will take the object specified and convert it into a TechnoClass pointer
-/// if that object is one of the techno derived types. It is the non-const counterpart to
-/// the specialization above.
-/// </summary>
-/// <returns>Returns with a pointer to the associated object's TechnoClass. If the object
-/// cannot be converted into a TechnoClass pointer, then NULL is returned.</returns>
 template <>
 TechnoClass * Dynamic_Cast<TechnoClass *>(AbstractClass * target)
 {

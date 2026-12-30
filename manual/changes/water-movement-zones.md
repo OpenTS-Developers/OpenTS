@@ -1,5 +1,5 @@
 ---
-title: Add the Water and WaterBeach movement zones
+title: Add the movement zones Water and WaterBeach for ships
 category: feature
 release: 0.3.0
 targets:
@@ -13,4 +13,4 @@ credit:
 - ZivDero
 ---
 
-[`MovementZone=`](/keys/movementzone/) accepts two new values for watercraft. `Water` limits a type to water cells, and `WaterBeach` limits it to water and beach cells.
+With [`MovementZone=Water`](/keys/movementzone/), a vehicle only finds a way on water, and with `WaterBeach` on water and beaches.

@@ -1,15 +1,13 @@
 ---
 key: DirtRoadJunction
-summary: The tile set that supplies the eleven dirt road junctions.
+summary: Tile set with the junctions of dirt roads for random maps.
 see_also: [DirtRoadCurve, DirtRoadStraight, DirtRoadSlopes]
 when_omitted:
   kind: value
   value: "-1"
-  note: No tile set is bound to the role.
+  note: No tile set.
 ---
 
-Every dirt road network the [random map generator](/systems/map-generation/) lays starts on one of the eleven junctions counted from this role. The generator tries each of the eleven once at the network's starting cell, beginning with a randomly chosen one so that networks do not all open the same way. If none of them fits, the generator lays no road there.
+The value is the number of the [tile set](/systems/theaters/#special-tile-sets), such as `21` for `[TileSet0021]`.
 
-Only the starting junction comes from this role. Junctions laid later in a network come from the run counted from [`DirtRoadCurve`](/keys/dirtroadcurve/), which holds the same eleven pieces at offsets 24 to 34.
-
-The generator reads the starting junction's connection points by its distance from the first `DirtRoadCurve` tile. Keep this role's first tile exactly 24 tiles after that one, which is where it sits when the junction set directly follows a 24-tile curve set. Otherwise the road grows from the connection points of whatever piece sits at that distance. A junction outside both the 101-tile run and the [`DirtRoadSlopes`](/keys/dirtroadslopes/) set is read as the run's first piece, a curve.
+It has 11 tiles, and every dirt road starts with one of them. The set has to come directly after the 24 curves of [`DirtRoadCurve`](/keys/dirtroadcurve/), or the roads don't fit together.

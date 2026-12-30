@@ -11,136 +11,51 @@
 
 # OpenTS
 
-OpenTS is a community-led, open-source reconstruction of *Command & Conquer:
-Tiberian Sun*. Instead of patching or extending the retail executable, it
-rebuilds the engine as a standalone program.
+OpenTS is an open-source engine for *Command & Conquer: Tiberian Sun Firestorm*. It is a reconstruction of the original engine in C++, with fixes and new features for players and modders.
 
-OpenTS gives equal weight to two goals: maintaining a playable engine and
-providing a capable platform for modding and engine development. Work on one
-goal should not come at the expense of the other.
+This is a community project. It isn't affiliated with or endorsed by Electronic Arts.
 
-OpenTS is:
+## Playing
 
-- an independent, community-led source reconstruction targeting Tiberian Sun
-  2.03 Firestorm;
-- a playable engine based on Electronic Arts' GPL-released source for related
-  Command & Conquer games and Tiberian Sun-specific reverse engineering; and
-- the active base for maintenance, documentation, modernization, bug fixes,
-  and new modding capabilities.
+Install the [Tiberian Sun Client](https://www.moddb.com/mods/tiberian-sun-client). It is the complete game with OpenTS, and you can also play online with it.
 
-OpenTS is not:
+OpenTS needs Windows 10 version 1903 or newer and a processor with [SSE4.1](docs/BUILDING.md#supported-target).
 
-- a remaster or remake;
-- an official Electronic Arts source release; or
-- a distribution of the original game assets.
+If something doesn't work, ask on [Discord](https://opents.net/discord) or report it on [GitHub](https://github.com/OpenTS-Developers/OpenTS/issues).
 
-OpenTS is an independent community project and is not affiliated with or
-endorsed by Electronic Arts.
+## Modding
 
-## Community
+The [manual](https://opents-developers.github.io/OpenTS/) has all INI settings, map triggers and file formats, and explains how to port an existing mod.
 
-- Discord: <https://opents.net/discord>
-- Bug reports and proposals:
-  [GitHub issues](https://github.com/OpenTS-Developers/OpenTS/issues)
+You can download the engine without the client. It doesn't include the maps, graphics, sounds and movies of the game.
 
-## Downloads
+- [Releases](https://github.com/OpenTS-Developers/OpenTS/releases) are the tested versions.
+- [Nightly builds](https://nightly.link/OpenTS-Developers/OpenTS/workflows/engine-nightly/main) are made once a day if something has changed.
+- [Push builds](https://nightly.link/OpenTS-Developers/OpenTS/workflows/engine/main) are made after every change to the engine, so the latest one is the newest build there is.
 
-- **Releases** are the recommended builds. Every release on the
-  [releases page](https://github.com/OpenTS-Developers/OpenTS/releases) carries
-  a zip per platform, `OpenTS-<version>-Win32.zip` and
-  `OpenTS-<version>-x64.zip`, each containing `Game.exe`, `Language.dll`, and
-  `Game.pdb`. The 32-bit build runs on both 32-bit and 64-bit Windows and has
-  the longer runtime history; the 64-bit build runs on 64-bit Windows only.
-- **Nightly builds** are development snapshots from the
-  [Engine nightly](https://github.com/OpenTS-Developers/OpenTS/actions/workflows/engine-nightly.yml)
-  workflow. Download the latest one without a GitHub account through
-  [nightly.link](https://nightly.link/OpenTS-Developers/OpenTS/workflows/engine-nightly/main).
-  Nightlies contain the latest merged changes without release validation and
-  expire after 90 days.
+Nightly and push builds aren't tested like a release. Take one with `Release` in its name.
 
-## Installing
-
-1. Install Tiberian Sun from Command & Conquer The Ultimate Collection on
-   Steam or the EA App.
-2. Extract the release zip into the Tiberian Sun game directory.
-3. Run `Game.exe`.
-
-OpenTS supports Windows 10 version 1903 (build 18362) and newer. Earlier
-Windows versions are untested and unsupported. Wine may work, but there is no
-supported native Linux build. The processor must support SSE4.1; see
-[Supported target](docs/BUILDING.md#supported-target).
-
-Keep a saved game with the platform that wrote it, and play a network game with
-peers on the same platform. The 32-bit and 64-bit builds write saves and
-network packets at their own pointer widths, and neither checks which platform
-produced what it is reading, so a mismatch surfaces as a failed load or a
-desync.
-
-OpenTS supplies the engine, not the game data: the installation above
-provides the original assets. There is no installer, and no extra runtime
-library or launch argument is required.
-
-## Documentation
-
-The [OpenTS manual](https://opents-developers.github.io/OpenTS/) documents
-setup, runtime behavior, INI configuration, mapping, and source-level
-internals.
+If you aren't sure, take `Win32`, which also runs on 64-bit Windows. Use the same build as the other players in a match, and keep using it for your saved games.
 
 ## State and plans
 
-Release 0.1.0 runs the full Tiberian Sun 2.03 Firestorm game. The GDI, Nod,
-and Firestorm campaigns, skirmish, and save/load have received full
-play-through testing. LAN multiplayer has had more limited testing. No
-user-visible regression from the original game is currently known. The
-renderer uses
-[bgfx](https://github.com/bkaradzic/bgfx) and supports modern resolutions
-through 4K, including ultrawide.
+The campaigns, skirmish and multiplayer are all playable, and OpenTS supports [CnCNet](https://cncnet.org) and its client for online games. The [release notes](https://opents-developers.github.io/OpenTS/changes/) list what is new in each version.
 
-The first of the project's three development milestones is the current focus:
+These are the next goals, in this order:
 
-1. CnCNet and CnCNet client support, including porting the parts of
-   [ts-patches](https://github.com/CnCNet/ts-patches) this requires.
-2. Feature parity with
-   [Vinifera](https://github.com/Vinifera-Developers/Vinifera) and the rest
-   of ts-patches.
-3. Extending Tiberian Sun with new features, striving toward feature parity
-   with Red Alert 2 and Yuri's Revenge, and growing engine capabilities that
-   match or exceed the popular Yuri's Revenge engine extensions.
+1. The features of [Vinifera](https://github.com/Vinifera-Developers/Vinifera), an extension of the original engine.
+2. New features, with those of Red Alert 2, Yuri's Revenge and the engine extensions for Yuri's Revenge as the goal.
 
-Alongside these goals, the engine is modernized incrementally toward an
-entity-component architecture, and new development is shaped so that
-migration stays possible. [Project direction](docs/DIRECTION.md) explains the
-reasoning.
+In the original code, all game objects belong to one deep class hierarchy, and much of the game is hard-coded in these classes. The code is moving step by step toward an entity-component architecture, so that less is hard-coded and the engine is easier to extend. There won't be a complete rewrite, and the game stays playable the whole time. Support for other compilers and systems is being prepared in the same way, but OpenTS doesn't run on them yet.
 
-## Building
+## Development
 
-OpenTS builds for 32-bit and 64-bit Windows with Visual Studio 2022 and CMake.
-[Building OpenTS](docs/BUILDING.md) documents the exact requirements,
-commands, and outputs.
+You need Visual Studio 2022 and CMake. [Building OpenTS](docs/BUILDING.md) has the commands. The [developer documentation](docs/README.md) is about the code style, some of the file formats and the history of the project.
 
-## Contributing
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before you open a pull request. For anything bigger than a simple fix, talk to a maintainer before you start.
 
-Bug reports, proposals, documentation improvements, and focused pull requests
-are welcome. Review capacity is limited, so discuss non-trivial work with the
-maintainers before implementing it. [CONTRIBUTING.md](CONTRIBUTING.md)
-explains the current priorities and review policy; source conventions are in
-[Style](docs/STYLE.md).
+OpenTS is based on a matching decompilation of Tiberian Sun 2.03: the original functions were reconstructed in C++ until they compiled to the same machine code as in the original game. Much of the code comes from other Command & Conquer games, whose source code Electronic Arts has released. [History](docs/HISTORY.md) has the details, and [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md) lists the people and projects behind this work.
 
-## Origins
+## License
 
-OpenTS continues the community reconstruction preserved in the
-[TibSun archive](https://github.com/OpenTS-Developers/TibSun), built from
-Electronic Arts' published source for related Command & Conquer games and
-completed through reverse engineering against the original executable.
-[History](docs/HISTORY.md) records the reconstruction's lineage and methods.
-
-## License and acknowledgements
-
-OpenTS is licensed under the GNU General Public License, version 3 or later.
-Material derived from Electronic Arts source remains subject to the additional
-GPL Section 7 terms in [LICENSE.md](LICENSE.md).
-[Third-party notices](THIRD_PARTY_NOTICES.md) identify bundled dependencies
-and their licenses.
-
-[ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md) thanks the people, projects, and
-communities whose work made OpenTS possible.
+OpenTS is licensed under the GNU General Public License, version 3 or later. For the parts that come from Electronic Arts, there are additional terms at the end of [LICENSE.md](LICENSE.md). The licenses of the libraries are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

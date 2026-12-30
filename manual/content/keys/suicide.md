@@ -1,4 +1,4 @@
 ---
 key: Suicide
-summary: Stops a team and its members from answering anything but their script, or makes a weapon destroy the object that fires it.
+summary: Makes a unit or building self-destruct instead of firing, or makes a team ignore its attackers.
 ---

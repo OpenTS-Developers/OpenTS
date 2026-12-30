@@ -20,15 +20,6 @@
 
 unsigned int GM_Build_Key(const char *list);
 
-/// <summary>
-/// Creates a shortcut menu item from the INI database.
-/// This routine is used while a graphic menu is being built up from its INI
-/// description. The section must name the menu item it stands for; the key list is
-/// optional and an item with no keys simply never answers to the keyboard.
-/// </summary>
-/// <param name="name">The INI section to read the item from.</param>
-/// <returns>Returns with a pointer to the item created. If the section does not identify a
-/// menu item, NULL is returned.</returns>
 GraphicMenuItem * GM_Read_Shortcut_Item(const char * name, INIClass const & ini)
 {
 	int id = ini.Get_Int(name, "ID", -1);
@@ -42,13 +33,6 @@ GraphicMenuItem * GM_Read_Shortcut_Item(const char * name, INIClass const & ini)
 }
 
 
-/// <summary>
-/// Creates a shortcut item for a graphic menu.
-/// The key list is split apart and each description is converted into a key code
-/// that the item will answer to. Descriptions that cannot be recognized are quietly
-/// discarded.
-/// </summary>
-/// <param name="keys">The shortcut key descriptions, separated by commas.</param>
 GraphicMenuShortcutItem::GraphicMenuShortcutItem(int id, const char * keys) :
 	GraphicMenuItem(id)
 {
@@ -65,16 +49,6 @@ GraphicMenuShortcutItem::GraphicMenuShortcutItem(int id, const char * keys) :
 }
 
 
-/// <summary>
-/// Converts a shortcut key description into a key code.
-/// This routine is used to translate the human readable key names stored in the INI
-/// database into the key codes the keyboard system deals in. A leading "ctrl-",
-/// "alt-", or "shift-" prefix contributes the matching modifier bit, and the
-/// remainder may be either a single character or one of the recognized key names.
-/// </summary>
-/// <param name="list">The shortcut description to convert, modifier prefixes included.</param>
-/// <returns>Returns with the key code and modifier bits. If the description could not be
-/// recognized, VK_NONE is returned.</returns>
 unsigned int GM_Build_Key(const char *list)
 {
 	static struct {
@@ -88,6 +62,7 @@ unsigned int GM_Build_Key(const char *list)
 	int modifiers = 0;
 	const char *lst = list;
 
+	// The prefixes only work in this order.
 	if (strnicmp(lst, "ctrl-", 5) == 0) {
 		modifiers |= KN_CTRL_BIT;
 		lst += 5;
@@ -142,23 +117,12 @@ unsigned int GM_Build_Key(const char *list)
 }
 
 
-/// <summary>
-/// Destroys the graphic menu shortcut item.
-/// The shortcut list cleans up after itself, so there is nothing left for this
-/// routine to do.
-/// </summary>
 GraphicMenuShortcutItem::~GraphicMenuShortcutItem(void)
 {
 	//nothing
 }
 
 
-/// <summary>
-/// Determines if a key press triggers this menu item.
-/// This routine is called by the graphic menu when it is looking for the item that
-/// should respond to a key press. A disabled item never claims a key.
-/// </summary>
-/// <returns>bool; Is this key one of the item's shortcuts?</returns>
 bool GraphicMenuShortcutItem::Is_Input_Key(KeyNumType key)
 {
 	if (!Enabled) {

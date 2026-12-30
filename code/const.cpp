@@ -26,8 +26,6 @@
  *                                                                                             *
  *                  Last Update : September 20, 1993   [JLB]                                   *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -62,18 +60,6 @@ char const * SpeedName[SPEED_COUNT] = {
 	"Amphibious",
 	"Creep",
 	"FloatBeach"
-};
-
-
-/***************************************************************************
-**	These are the text names for the various armor types a unit may possess.
-*/
-char const * const ArmorName[ARMOR_COUNT] = {
-	"none",
-	"wood",
-	"light",
-	"heavy",
-	"concrete"
 };
 
 

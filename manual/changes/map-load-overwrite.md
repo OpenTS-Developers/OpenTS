@@ -1,9 +1,9 @@
 ---
-title: Stop a load from discarding restored radar and display state
+title: Fix errors in the radar and the drawing order after a saved game is loaded
 category: fix
 release: 0.1.0
 targets: []
 credit: [ZivDero, tomsons26]
 ---
 
-The radar and the display layers come back from a save as they were left. Loading used to restore them correctly, then overwrite them with a copy of the map taken at save time. The lists that track what the radar draws and which objects sit in each display layer ended up describing the saving session rather than the game just loaded.
+The game now restores what the radar shows, and which units, buildings and animations are drawn in front of others, as they were in the save. Before, it replaced these lists with old data after it had loaded them.

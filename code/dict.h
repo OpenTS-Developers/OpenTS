@@ -135,7 +135,6 @@ unsigned int Dictionary<K,V>::keyHash(K &key)
 	return(retval);
 }
 
-/// Not present in the game. If compiled in, its format strings would appear in the binary.
 #if 0
 template <class K,class V>
 void Dictionary<K,V>::print(FILE *out) const

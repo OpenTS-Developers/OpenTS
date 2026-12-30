@@ -25,6 +25,7 @@ class UIRasterFaceClass;
 class UIFntFaceClass;
 
 
+// At this font size, the images of a sheet font are drawn in their original size.
 static const int UI_SHEET_FONT_NOMINAL_SIZE = 16;
 
 
@@ -58,6 +59,7 @@ class UIFontEngineClass : public Rml::FontEngineInterface
 		virtual void ReleaseFontResources(void) override;
 
 	private:
+		// A font from two PCX images, such as dlgsys.
 		struct SheetFamily
 		{
 			Rml::String Name;
@@ -66,17 +68,19 @@ class UIFontEngineClass : public Rml::FontEngineInterface
 			UISheetFontMetrics Metrics;
 		};
 
+		// A Windows bitmap font.
 		struct RasterFamily
 		{
 			Rml::String Name;
 			std::vector<UIRasterStrike> Strikes;
 		};
 
+		// A font from an .FNT file.
 		struct FntFamily
 		{
 			Rml::String Name;
 			UIFntFont Font;
-			int Advance = 0;
+			int Advance = 0;	// Space between two characters.
 			int LineHeight = 0;
 			bool Gradient = false;
 			std::vector<UIFntCell> Cells;
@@ -108,9 +112,9 @@ class UIFontEngineClass : public Rml::FontEngineInterface
 		bool Load_File_Face(Rml::String const & filename, int faceindex, Rml::String const & family, Rml::Style::FontStyle style, Rml::Style::FontWeight weight, bool fallbackface);
 		int Generate_Fnt(UIFntFaceClass & face, Rml::RenderManager & manager, EffectSet const * set, Rml::StringView string, Rml::Vector2f position, Rml::ColourbPremultiplied color, float opacity, Rml::TexturedMeshList & meshes);
 
-		Rml::FontEngineInterface * Fallback;
-		int Magnification = 1;
-		float Reference = 1.0f;
+		Rml::FontEngineInterface * Fallback;	// The engine of RmlUi, for all other fonts.
+		int Magnification = 1;					// The textures are enlarged by this factor.
+		float Reference = 1.0f;					// Pixels per dp.
 		bool UseStrikes = true;
 		std::vector<std::unique_ptr<SheetFamily>> Families;
 		std::vector<std::unique_ptr<UISheetFaceClass>> Faces;
@@ -119,8 +123,7 @@ class UIFontEngineClass : public Rml::FontEngineInterface
 		std::vector<std::unique_ptr<FntFamily>> FntFamilies;
 		std::vector<std::unique_ptr<UIFntFaceClass>> FntFaces;
 		std::vector<EffectSet> EffectSets;
-		// RmlUi frees a font file it was handed when the face is a duplicate, while other faces
-		// from that file still read it, so the engine keeps the bytes itself until shutdown.
+		// The fallback engine reads from these until its Shutdown.
 		std::vector<std::unique_ptr<std::vector<Rml::byte>>> FontFiles;
 		std::map<Rml::String, bool> FileRequests;
 		std::vector<Rml::String> Reserved;

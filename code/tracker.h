@@ -19,15 +19,6 @@ template<class T> class DynamicVectorClass;
 void Detach_This_From_All(AbstractClass const * target, bool all = true);
 void Process_Deferred_Deletion(void);
 
-/*
- * These trackers exist for speed optimization reasons.
- * For example:
- * BuildingClass and HouseClass have a pointer to FactoryClass.
- * Their constructors add them to FactoryPtrTracker.
- * If you pass a FactoryClass pointer to Detach_This_From_All,
- * it will Detach that pointer from BuildingClass and HouseClass instances
- * tracked by FactoryPtrTracker.
- */
 extern DynamicVectorClass<AbstractClass *> ObjectPtrTracker;
 extern DynamicVectorClass<AbstractClass *> AbstractTypePtrTracker;
 extern DynamicVectorClass<AbstractClass *> TagPtrTracker;
@@ -39,7 +30,4 @@ extern DynamicVectorClass<AbstractClass *> WaypointPathPtrTracker;
 extern DynamicVectorClass<AbstractClass *> TeamPtrTracker;
 extern DynamicVectorClass<AbstractClass *> HousePtrTracker;
 
-/*
- * This vector holds all objects marked by ObjectClass::Delete_Me.
- */
 extern DynamicVectorClass<AbstractClass *> ObjectsToDelete;

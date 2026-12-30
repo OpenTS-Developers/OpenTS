@@ -56,13 +56,12 @@ This is one output queue entry
 struct SendQueueType {
 	unsigned int IsActive	: 1;    // 1 = this entry is ready to be processed
 	unsigned int IsACK		: 1;    // 1 = ACK received for this packet
-	unsigned int IsUndeliverable : 1;  /// 1 = gave up on it (retries or timeout)
+	unsigned int IsUndeliverable : 1;  // 1 = gave up on it (retries or timeout)
 	unsigned int FirstTime;        // time this packet was first sent
 	unsigned int LastTime;         // time this packet was last sent
-	// The adaptive retry works in milliseconds; FirstTime and LastTime above stay in ticks.
 	unsigned int FirstTimeMilliseconds = 0;
 	unsigned int LastTimeMilliseconds = 0;
-	unsigned int RetransmitTimeoutMilliseconds = 0; // the RTO in force at the first transmission
+	unsigned int RetransmitTimeoutMilliseconds = 0;	// The timeout when the packet was first sent.
 	unsigned int SendCount;        // # of times this packet has been sent
 	int BufLen;                     // size of the packet stored in this entry
 	char *Buffer;                   // the data packet
@@ -88,22 +87,13 @@ struct ReceiveQueueType {
 */
 class CommBufferClass
 {
-	/*
-	---------------------------- Public Interface ----------------------------
-	*/
 	public:
-		/*
-		....................... Constructor/Destructor ........................
-		*/
 		CommBufferClass(int numsend, int numrecieve, int maxlen,
 			int extralen = 0);
 		virtual ~CommBufferClass(void);
 		void Init(void);
 		void Init_Send_Queue(void);
 
-		/*
-		......................... Send Queue routines .........................
-		*/
 		int Queue_Send(void *buf, int buflen, void *extrabuf = NULL,
 			int extralen = 0);
 		int UnQueue_Send(void *buf, int *buflen, int index,
@@ -113,9 +103,6 @@ class CommBufferClass
 		SendQueueType * Get_Send(int index);        // random access to queue
 		unsigned int Send_Total(void) {return(SendTotal);}
 
-		/*
-		....................... Receive Queue routines ........................
-		*/
 		int Queue_Receive(void *buf, int buflen, void *extrabuf = NULL,
 			int extralen = 0);
 		int UnQueue_Receive(void *buf, int *buflen, int index,
@@ -125,61 +112,37 @@ class CommBufferClass
 		ReceiveQueueType * Get_Receive(int index);      // random access to queue
 		unsigned int Receive_Total(void) {return(ReceiveTotal);}
 
-		/*
-		....................... Response time routines ........................
-		*/
 		void Add_Delay(unsigned int delay);	// accumulates response time
 		unsigned int Avg_Response_Time(void);	// gets mean response time
 		unsigned int Max_Response_Time(void);	// gets max response time
 		void Reset_Response_Time(bool zero);	// resets computations
 
-		/*
-		........................ Debug output routines ........................
-		*/
 		void Configure_Debug(int type_offset, int type_size, char **names,
 			int namestart, int namecount);
 		void Mono_Debug_Print(int refresh = 0);
 		void Mono_Debug_Print2(int refresh = 0);
 
-	/*
-	--------------------------- Private Interface ----------------------------
-	*/
 	private:
-		/*
-		.......................... Limiting variables .........................
-		*/
 		int MaxSend;        // max # send queue entries
 		int MaxReceive;     // max # receive queue entries
 		int MaxPacketSize;  // max size of a packet, in bytes
 		int MaxExtraSize;   // max size of extra bytes
 
-		/*
-		....................... Response time variables .......................
-		*/
 		unsigned int DelaySum;				// sum of last 4 delay times
 		unsigned int NumDelay;				// current # delay times summed
 		unsigned int MeanDelay;			// current average delay time
 		unsigned int MaxDelay;				// max delay ever for this queue
 
-		/*
-		........................ Send Queue variables .........................
-		*/
 		SendQueueType * SendQueue;			// incoming packets
 		int SendCount; 						// # packets in the queue
 		unsigned int SendTotal;			// total # added to send queue
 		int *SendIndex;						// array of Send entry indices
 
-		/*
-		....................... Receive Queue variables .......................
-		*/
 		ReceiveQueueType * ReceiveQueue;    // outgoing packets
 		int ReceiveCount;                   // # packets in the queue
 		unsigned int ReceiveTotal;         // total # added to receive queue
 		int *ReceiveIndex;                  // array of Receive entry indices
 
-		/*
-		......................... Debugging Variables .........................
-		*/
 		int DebugOffset;    // offset into app's packet for ID
 		int DebugSize;      // size of app's ID
 		char **DebugNames;  // ptr to array of app-specific names

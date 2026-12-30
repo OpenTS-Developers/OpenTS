@@ -22,10 +22,5 @@ class GraphicMenuShortcutItem : public GraphicMenuItem
 		virtual bool Is_Input_Key(KeyNumType key) override;
 
 	private:
-		/*
-		 * These are the key codes, modifier bits included, that this menu item answers to.
-		 * They are built from the item's key list when the menu is read in, and an item
-		 * that gathered none simply never claims a key press.
-		 */
 		SHORTCUT_LIST Shortcuts;
 };

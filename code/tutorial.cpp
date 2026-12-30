@@ -51,7 +51,6 @@ void TutorialTextClass::Read_Section(INIClass const & ini, LineList & into)
 			continue;
 		}
 
-		// A line with nothing after the "=" never became an entry, so no line can be blanked.
 		std::string text = ini.Get_String(TUTORIAL_SECTION, entry);
 
 		bool replaced = false;
@@ -82,20 +81,12 @@ char const * TutorialTextClass::Find(LineList const & lines, int id)
 }
 
 
-/// <summary>
-/// Takes the lines a [Tutorial] section carries into the set the game starts with, replacing
-/// any it already holds. An entry named by anything but a whole number is refused.
-/// </summary>
 void TutorialTextClass::Read_Base(INIClass const & ini)
 {
 	Read_Section(ini, Base);
 }
 
 
-/// <summary>
-/// Takes the lines a scenario's [Tutorial] section carries. These stand in front of the base
-/// set until the scenario is cleared.
-/// </summary>
 void TutorialTextClass::Read_Overrides(INIClass const & ini)
 {
 	Read_Section(ini, Overrides);
@@ -110,11 +101,8 @@ void TutorialTextClass::Clear_Overrides(void)
 
 
 /// <summary>
-/// The line this number names, from the scenario's own lines when it has one and the base set
-/// otherwise.
+/// Returns NULL if there is no such line. The text is only valid until the next lines are read.
 /// </summary>
-/// <returns>The line, or NULL when neither carries the number. It is valid until the next
-/// read.</returns>
 char const * TutorialTextClass::Fetch(int id) const
 {
 	char const * text = Find(Overrides, id);

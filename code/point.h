@@ -25,8 +25,6 @@
  *                                                                                             *
  *                     Revision: 24                                                            *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -64,7 +62,6 @@ class TPoint2D {
 		[[nodiscard]] constexpr TPoint2D<T> const operator / (T rvalue) const {if (rvalue == T(0)) return(TPoint2D<T>(0,0));return(TPoint2D<T>(T(X / rvalue), T(Y / rvalue)));}
 		constexpr TPoint2D<T> & operator /= (T rvalue) {if (rvalue != T(0)) {X /= rvalue;Y /= rvalue;}return(*this);}
 
-		// Component-wise product and dot product.
 		[[nodiscard]] constexpr TPoint2D<T> const operator * (TPoint2D<T> const & rvalue) const {return(TPoint2D<T>(T(X * rvalue.X), T(Y * rvalue.Y)));}
 		[[nodiscard]] constexpr T Dot_Product(TPoint2D<T> const & rvalue) const {return((T(X * rvalue.X + Y * rvalue.Y)));}
 
@@ -86,7 +83,6 @@ class TPoint2D {
 		// Find distance between points.
 		T Distance_To(TPoint2D<T> const & point) const {return((*this - point).Length());}
 
-		// Carries the point to or from a save game.
 		template<typename S>
 		void Serialize(S & stream)
 		{
@@ -190,7 +186,6 @@ class TPoint3D : public TPoint2D<T> {
 
 	public:
 
-		// Carries the point to or from a save game.
 		template<typename S>
 		void Serialize(S & stream)
 		{

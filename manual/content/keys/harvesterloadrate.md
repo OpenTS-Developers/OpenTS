@@ -1,17 +1,13 @@
 ---
 key: HarvesterLoadRate
-summary: Game frames per step of a harvester's loading cycle, which lifts one unit every nine steps.
-see_also: ["system:tiberium", "HarvesterDumpRate"]
+summary: How long a harvester takes to collect one unit of Tiberium.
+section: harvesting#harvesting-and-unloading-speed
+see_also: ["HarvesterDumpRate"]
 when_omitted:
   kind: value
   value: "2"
 ---
 
-A harvester on Tiberium lifts one growth stage from the cell, and stores it as one unit, every 9 times this many frames. The default `2` lifts one unit every 18 frames; higher values slow harvesting.
+A harvester collects one unit every `9 × HarvesterLoadRate + 1` frames. Set at least `1`: with `0`, it collects one unit and then stands on the Tiberium forever.
 
-```ini title="rules.ini"
-[General]
-HarvesterLoadRate=1   ; one unit every 9 frames
-```
-
-A weeder harvests a whole vein cell at once and then waits 27 times this many frames, three times as long, before it moves on. [Finding and loading](/systems/veins/#finding-and-loading) gives its full timing.
+Vein harvesters collect a whole cell at once, and then wait about three times as long.

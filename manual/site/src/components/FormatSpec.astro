@@ -1,5 +1,7 @@
 ---
+import InlineText from './InlineText.astro';
 import { withBase } from '../lib/paths';
+import { UI } from '../i18n/en.mjs';
 import { allFormats, formatKindLabel, type FormatRecord, type FormatRegistration } from '../lib/formats';
 
 interface Props {
@@ -16,37 +18,38 @@ const section = (name: string) => `[${name}]`;
 const roleLabel = format.kind === 'binary'
 	? ({ archive: 'Archive', image: 'Image', model: 'Model', audio: 'Audio', video: 'Video', persistence: 'Persistence' } as const)[format.role]
 	: '';
+const files = format.kind === 'file' ? format.filenames
+	: format.kind === 'registry' || format.kind === 'record' ? format.files : [];
 ---
 
-<div class="ots-spec">
-	<div class="ots-spec-head">Format</div>
-	<dl>
-		<dt>Kind</dt><dd>{formatKindLabel(format.kind)}</dd>
-		{format.kind === 'syntax' && <><dt>Applies to</dt><dd>{format.applies_to.join(', ')}</dd></>}
-		{format.kind === 'file' && <><dt>Filename</dt><dd>{format.filenames.map((name, index) => <>{index > 0 && ', '}<code>{name}</code></>)}</dd></>}
-		{format.kind === 'registry' && <><dt>File</dt><dd>{format.files.map((name, index) => <>{index > 0 && ', '}<code>{name}</code></>)}</dd></>}
-		{format.kind === 'record' && (
-			<>
-				<dt>File</dt><dd>{format.files.map((name, index) => <>{index > 0 && ', '}<code>{name}</code></>)}</dd>
-				{format.registration && <><dt>Registered in</dt><dd><code>{section(format.registration.section)}</code></dd></>}
-				<dt>Section</dt><dd><code>{section(format.registration?.entry_section ?? format.section)}</code></dd>
-				<dt>Record form</dt><dd><code>{format.syntax}</code></dd>
-				{format.enable_section && <><dt>Enable section</dt><dd><code>{section(format.enable_section)}</code></dd></>}
-			</>
-		)}
-		{format.kind === 'binary' && (
-			<>
-				<dt>Extension</dt><dd>{format.extensions.map((extension, index) => <>{index > 0 && ', '}<code>{extension}</code></>)}</dd>
-				<dt>Role</dt><dd>{roleLabel}</dd>
-				{format.companion_formats.length > 0 && <><dt>Companion</dt><dd>{format.companion_formats.map((id, index) => {
-					const companion = allFormats().get(id);
-					if (!companion) throw new Error(`Format ${format.format_id}: unknown companion format ${id}`);
-					return <>{index > 0 && ', '}<a href={withBase(companion.route)}>{companion.title}</a></>;
-				})}</dd></>}
-			</>
-		)}
-	</dl>
-</div>
+{/* The spaces keep labels and values apart in search excerpts. */}
+<dl class="ots-keyspec">
+	<div><dt>{UI.format.kind}</dt>{' '}<dd>{formatKindLabel(format.kind)}</dd></div>{' '}
+	{format.kind === 'syntax' && <div><dt>{UI.format.appliesTo}</dt>{' '}<dd>{format.applies_to.join(', ')}</dd></div>}{' '}
+	{files.length > 0 && <div><dt>{UI.format.file}</dt>{' '}<dd>{files.map((name, index) => <>{index > 0 && ', '}<code>{name}</code></>)}</dd></div>}{' '}
+	{format.kind === 'record' && (
+		<>
+			{format.registration && <div><dt>{UI.format.registeredIn}</dt>{' '}<dd><code>{section(format.registration.section)}</code></dd></div>}{' '}
+			<div><dt>{UI.format.section}</dt>{' '}<dd><code>{section(format.registration?.entry_section ?? format.section)}</code></dd></div>{' '}
+			<div><dt>{UI.format.line}</dt>{' '}<dd><code>{format.syntax}</code></dd></div>{' '}
+			{format.enable_section && <div><dt>{UI.format.enabledIn}</dt>{' '}<dd><code>{section(format.enable_section)}</code></dd></div>}{' '}
+		</>
+	)}
+	{format.kind === 'binary' && (
+		<>
+			<div><dt>{UI.format.extension}</dt>{' '}<dd>{format.extensions.map((name, index) => <>{index > 0 && ', '}<code>{name}</code></>)}</dd></div>{' '}
+			<div><dt>{UI.format.role}</dt>{' '}<dd>{roleLabel}</dd></div>{' '}
+			{format.companion_formats.length > 0 && <div><dt>{UI.format.companion}</dt>{' '}<dd>{format.companion_formats.map((id, index) => {
+				const companion = allFormats().get(id);
+				if (!companion) throw new Error(`Format ${format.format_id}: unknown companion format ${id}`);
+				return <>{index > 0 && ', '}<a href={withBase(companion.route)}>{companion.title}</a></>;
+			})}</dd></div>}
+		</>
+	)}
+</dl>
+
+{/* The description, so that it runs on into the text. */}
+<slot />
 
 {format.kind === 'registry' && (
 	<>
@@ -76,7 +79,7 @@ const roleLabel = format.kind === 'binary'
 					<tr>
 						<td class="num">{field.position}</td>
 						<td>{field.label}</td>
-						<td>{field.value}{field.note && <small>{field.note}</small>}</td>
+						<td><InlineText text={field.value} />{field.note && <small><InlineText text={field.note} /></small>}</td>
 						<td>{field.required ? 'Yes' : 'No'}</td>
 					</tr>
 				))}</tbody>

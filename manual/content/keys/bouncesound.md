@@ -1,4 +1,4 @@
 ---
 key: BounceSound
-summary: The sound effect played where thrown debris strikes.
+summary: The sound that plays when debris or a meteor hits the ground or a building.
 ---

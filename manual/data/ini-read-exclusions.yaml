@@ -34,6 +34,12 @@ site_exclusions:
     classification: duplicate
     canonical_key: MultiplayerOnly
     reason: A map capture reads the scenario's own MultiplayerOnly setting early to choose how to load the map.
+  - path: code/house.cpp
+    function: HouseClass::Read_All
+    keys: [Player]
+    classification: duplicate
+    canonical_key: Player
+    reason: Creating the houses of a mission reads the scenario's own Player setting early, so that this house always exists.
   - path: code/mapcapture.cpp
     function: Is_Campaign_Map
     keys: [Player]

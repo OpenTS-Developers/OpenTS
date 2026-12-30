@@ -44,6 +44,7 @@ static const uint64_t UI_MAX_GEOMETRY_BYTES = 128ull * 1024ull * 1024ull;
 static const uint64_t UI_MAX_TEXTURE_BYTES = 128ull * 1024ull * 1024ull;
 static const int UI_MAX_TEXTURE_DIMENSION = 4096;
 
+// For the clip mask: write a value, add 1, or only draw where the value matches.
 static const uint32_t UI_STENCIL_WRITE = BGFX_STENCIL_TEST_ALWAYS | BGFX_STENCIL_FUNC_RMASK(0xFF)
 	| BGFX_STENCIL_OP_FAIL_S_KEEP | BGFX_STENCIL_OP_FAIL_Z_KEEP | BGFX_STENCIL_OP_PASS_Z_REPLACE;
 static const uint32_t UI_STENCIL_NARROW = BGFX_STENCIL_TEST_ALWAYS | BGFX_STENCIL_FUNC_RMASK(0xFF)
@@ -76,7 +77,7 @@ struct UIGeometry
 };
 
 
-// RmlUi and ImGui use 0 for no texture, so a bgfx texture index is stored plus one.
+// A handle is the bgfx index plus 1, because 0 means that there is no texture.
 static bgfx::TextureHandle Texture_Handle(Rml::TextureHandle handle)
 {
 	bgfx::TextureHandle texture = { (uint16_t)(handle - 1) };
@@ -118,18 +119,21 @@ bool UIRmlBgfxRenderClass::Init(void)
 		return(true);
 	}
 
+	// The same order as in Rml::Vertex.
 	_VertexLayout.begin()
 		.add(bgfx::Attrib::Position, 2, bgfx::AttribType::Float)
 		.add(bgfx::Attrib::Color0, 4, bgfx::AttribType::Uint8, true)
 		.add(bgfx::Attrib::TexCoord0, 2, bgfx::AttribType::Float)
 		.end();
 
+	// The same order as in ImDrawVert.
 	_DevVertexLayout.begin()
 		.add(bgfx::Attrib::Position, 2, bgfx::AttribType::Float)
 		.add(bgfx::Attrib::TexCoord0, 2, bgfx::AttribType::Float)
 		.add(bgfx::Attrib::Color0, 4, bgfx::AttribType::Uint8, true)
 		.end();
 
+	// Load the shaders.
 	bgfx::RendererType::Enum type = bgfx::getRendererType();
 	bgfx::ShaderHandle vertexshader = bgfx::createEmbeddedShader(_EmbeddedShaders, type, "vs_debugdraw_fill_texture");
 	bgfx::ShaderHandle fragmentshader = bgfx::createEmbeddedShader(_EmbeddedShaders, type, "fs_debugdraw_fill_texture");
@@ -145,6 +149,7 @@ bool UIRmlBgfxRenderClass::Init(void)
 		return(false);
 	}
 
+	// Create the other resources.
 	bgfx::ProgramHandle program = bgfx::createProgram(vertexshader, fragmentshader, true);
 	bgfx::UniformHandle sampler = bgfx::createUniform("s_texColor", bgfx::UniformType::Sampler);
 
@@ -162,6 +167,7 @@ bool UIRmlBgfxRenderClass::Init(void)
 	bgfx::VertexBufferHandle clearvertices = bgfx::createVertexBuffer(bgfx::copy(corners, sizeof(corners)), _VertexLayout);
 	bgfx::IndexBufferHandle clearindices = bgfx::createIndexBuffer(bgfx::copy(cornerindices, sizeof(cornerindices)));
 
+	// If one of them failed, destroy the rest.
 	if (!bgfx::isValid(program) || !bgfx::isValid(sampler) || !bgfx::isValid(whitetexture)
 		|| !bgfx::isValid(clearvertices) || !bgfx::isValid(clearindices)) {
 		if (bgfx::isValid(program)) {
@@ -240,6 +246,7 @@ void UIRmlBgfxRenderClass::Set_View(unsigned short view, int x, int y, int width
 	Backend_Build_Ortho_Projection(projection, width, height);
 
 	bgfx::setViewFrameBuffer(view, BGFX_INVALID_HANDLE);
+	// Draw in the order of the calls. By default, bgfx sorts them.
 	bgfx::setViewMode(view, bgfx::ViewMode::Sequential);
 	bgfx::setViewRect(view, (uint16_t)x, (uint16_t)y, (uint16_t)width, (uint16_t)height);
 	bgfx::setViewTransform(view, NULL, projection);
@@ -262,6 +269,9 @@ void UIRmlBgfxRenderClass::Begin_Dev_Frame(int x, int y, int width, int height)
 }
 
 
+/// <summary>
+/// The largest width or height of a texture, in pixels. 0 before Init.
+/// </summary>
 int UIRmlBgfxRenderClass::Texture_Limit(void) const
 {
 	if (!IsReady) {
@@ -316,6 +326,7 @@ Rml::CompiledGeometryHandle UIRmlBgfxRenderClass::CompileGeometry(Rml::Span<cons
 	if (!IsReady) {
 		return(0);
 	}
+	// Check the geometry and its size.
 	if (!UI_Render_Index_Range(std::span<int const>(indices.data(), indices.size()), vertices.size())) {
 		Fail("a fragment's indices do not name whole triangles over its vertices");
 		return(0);
@@ -348,6 +359,7 @@ Rml::CompiledGeometryHandle UIRmlBgfxRenderClass::CompileGeometry(Rml::Span<cons
 		return(0);
 	}
 
+	// Create the buffers.
 	bgfx::VertexBufferHandle vertexbuffer = bgfx::createVertexBuffer(bgfx::copy(vertices.data(), vertexbytes), _VertexLayout);
 
 	bgfx::IndexBufferHandle indexbuffer;
@@ -431,7 +443,6 @@ void UIRmlBgfxRenderClass::RenderGeometry(Rml::CompiledGeometryHandle handle, Rm
 		stencil = UI_STENCIL_TEST | BGFX_STENCIL_FUNC_REF(StencilReference);
 	}
 
-	// RmlUi's colors and textures are premultiplied by alpha.
 	Submit_Geometry(handle, translation, sampled,
 					BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A | BGFX_STATE_BLEND_FUNC(BGFX_STATE_BLEND_ONE, BGFX_STATE_BLEND_INV_SRC_ALPHA),
 					stencil);
@@ -461,6 +472,7 @@ Rml::TextureHandle UIRmlBgfxRenderClass::LoadTexture(Rml::Vector2i & dimensions,
 
 	UIImageResult result = UI_Load_Image(source.c_str(), rgba, width, height, true);
 
+	// A missing file isn't an error. We use a transparent pixel instead.
 	if (result == UI_IMAGE_MISSING) {
 		const unsigned int clear = 0;
 		rgba.assign((unsigned char const *)&clear, (unsigned char const *)&clear + sizeof(clear));
@@ -473,6 +485,7 @@ Rml::TextureHandle UIRmlBgfxRenderClass::LoadTexture(Rml::Vector2i & dimensions,
 		return(0);
 	}
 
+	// RmlUi gets the original size, because a magnified picture takes up the same space.
 	dimensions.x = width;
 	dimensions.y = height;
 	if (ArtMagnification > 1) {
@@ -686,6 +699,7 @@ void UIRmlBgfxRenderClass::Update_ImGui_Texture(ImTextureData * texture)
 		int pitch = texture->GetPitch();
 
 		for (ImTextureRect const & rect : texture->Updates) {
+			// Leave out the rest of the last row. It can be after the end of the pixels.
 			uint32_t size = (uint32_t)((rect.h - 1) * pitch + rect.w * texture->BytesPerPixel);
 			bgfx::updateTexture2D(handle, 0, 0, rect.x, rect.y, rect.w, rect.h, bgfx::copy(texture->GetPixelsAt(rect.x, rect.y), size), (uint16_t)pitch);
 		}
@@ -719,12 +733,16 @@ void UIRmlBgfxRenderClass::Destroy_ImGui_Textures(void)
 }
 
 
+/// <summary>
+/// Call Begin_Dev_Frame first.
+/// </summary>
 void UIRmlBgfxRenderClass::Render_ImGui(ImDrawData * data)
 {
 	if (!IsReady || data == NULL || !data->Valid || data->DisplaySize.x <= 0.0f || data->DisplaySize.y <= 0.0f) {
 		return;
 	}
 
+	// Create or update the textures.
 	if (data->Textures != NULL) {
 		for (ImTextureData * texture : *data->Textures) {
 			if (texture->Status != ImTextureStatus_OK) {
@@ -759,6 +777,7 @@ void UIRmlBgfxRenderClass::Render_ImGui(ImDrawData * data)
 			continue;
 		}
 
+		// Copy the vertices and indices.
 		bgfx::TransientVertexBuffer vertices;
 		bgfx::TransientIndexBuffer indices;
 		bgfx::allocTransientVertexBuffer(&vertices, vertexcount, _DevVertexLayout);
@@ -766,8 +785,10 @@ void UIRmlBgfxRenderClass::Render_ImGui(ImDrawData * data)
 		memcpy(vertices.data, list->VtxBuffer.Data, vertexcount * sizeof(ImDrawVert));
 		memcpy(indices.data, list->IdxBuffer.Data, indexcount * sizeof(ImDrawIdx));
 
+		// Draw the commands.
 		for (ImDrawCmd const & command : list->CmdBuffer) {
 			if (command.UserCallback != NULL) {
+				// We set the whole state for every command, so there is nothing to reset.
 				if (command.UserCallback != resetstate) {
 					command.UserCallback(list, &command);
 				}
@@ -787,6 +808,7 @@ void UIRmlBgfxRenderClass::Render_ImGui(ImDrawData * data)
 				return;
 			}
 
+			// The texture could not be created. GetTexID would assert.
 			if (command.TexRef._TexData != nullptr && command.TexRef._TexData->TexID == ImTextureID_Invalid) {
 				continue;
 			}

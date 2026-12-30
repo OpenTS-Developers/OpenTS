@@ -1,4 +1,4 @@
 ---
 key: IgnoresFirestorm
-summary: Whether a raised firestorm wall passes the type over instead of destroying or consuming it.
+summary: Prevents active firestorm walls from destroying a unit or projectile.
 ---

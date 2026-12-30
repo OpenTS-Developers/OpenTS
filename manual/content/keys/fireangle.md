@@ -1,18 +1,14 @@
 ---
 key: FireAngle
-summary: The resting elevation of the object's barrel.
+summary: The angle of a unit's barrel above level while it has no target, in degrees.
+section: unit-artwork#voxel-models
 when_omitted:
   kind: context-dependent
-  note: The barrel rests 11.25 degrees above level, unless the type's rules.ini section sets FireAngle. That value is counted in steps of about 1.4 degrees, not in degrees.
+  note: "11.25 degrees above level."
 ---
 
-An aircraft, vehicle or infantry soldier returns its barrel to this elevation whenever it has no target, or no weapon in its first slot, and is not unloading. A structure without a target does not return its barrel to this elevation.
+`0` is level, `90` points straight up, and negative values point down. The barrel is drawn in steps of 11.25 degrees, so small changes often make no visible difference.
 
-While an object has a target, its barrel takes the elevation that its first-slot weapon's projectile needs to reach the target. When no arc at that projectile's speed reaches the target, the barrel falls back to this elevation instead of aiming flat. A structure whose first-slot weapon is a laser does not use this fallback.
+It is only visible on units with a voxel barrel. When the unit has a target, the barrel is raised for its primary weapon instead.
 
-In art.ini the value is in degrees. Zero is level, a positive value raises the barrel, 90 points it straight up, and a negative value aims it below level. The engine keeps only whole degrees and converts them to its 256-step direction scale, rounding toward zero, so each step is about 1.4 degrees. `FireAngle=35`, for example, rests the barrel at 33.75 degrees.
-
-```ini title="art.ini"
-[MYARTY] ; the Image ID of a UnitType
-FireAngle=35 ; the barrel rests about 34 degrees above level
-```
+Always set `FireAngle` in `art.ini`. The game also reads it from the section of the unit in `rules.ini`, but there it is measured in units of 1/256 of a full turn.

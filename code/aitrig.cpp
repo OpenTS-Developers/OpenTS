@@ -47,11 +47,6 @@ char const * const AITriggerTypeClass::INI_NAME = "AITriggerTypes";
 char const * const AITriggerTypeClass::INI_NAME_ENABLE = "AITriggerTypesEnable";
 
 
-/// <summary>
-/// Creates a blank AI trigger type of the name specified.
-/// The trigger starts out disabled and with no teams or condition object attached, and
-/// adds itself to the master list of trigger types.
-/// </summary>
 AITriggerTypeClass::AITriggerTypeClass(const char *name) :
 	BASECLASS(name),
 	Type(AIT_NONE),
@@ -82,9 +77,6 @@ AITriggerTypeClass::AITriggerTypeClass(const char *name) :
 }
 
 
-/// <summary>
-/// Removes this trigger type from the master trigger list.
-/// </summary>
 AITriggerTypeClass::~AITriggerTypeClass(void)
 {
 	AITriggerTypes.Delete(this);
@@ -97,10 +89,6 @@ ClassID AITriggerTypeClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Lists the members this trigger carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void AITriggerTypeClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -124,10 +112,6 @@ void AITriggerTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(TeamTypeOne);
 	stream.Serialize(TeamTypeTwo);
 
-	/*
-	 * Which alternative of the parameters is live depends on the condition, but both are
-	 * plain scalars and neither holds a pointer, so the union travels as its raw image.
-	 */
 	stream.Serialize_Bytes(&Params, sizeof(Params));
 
 	stream.Serialize(TimesSucceded);
@@ -135,11 +119,6 @@ void AITriggerTypeClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Adds this trigger's settings to the CRC calculation.
-/// This routine is used by the network sync check to prove that every machine in the
-/// game agrees about the trigger.
-/// </summary>
 void AITriggerTypeClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -174,20 +153,6 @@ void AITriggerTypeClass::Compute_CRC(CRCEngine & crc) const
 	crc(TimesExecuted);
 }
 
-/// Spring?
-
-/// <summary>
-/// Determines if this trigger may be sprung right now.
-/// This routine is called by the house AI as it looks for a trigger to run. Every gate
-/// the trigger carries is examined -- its scope, the difficulty setting, the side and
-/// house it is restricted to, the tech level it demands and the skirmish rules -- before
-/// its own condition is tested. Finally the teams it would produce must still be
-/// buildable and must not already be at their allowed count.
-/// </summary>
-/// <param name="house">The house that would spring this trigger.</param>
-/// <param name="enemy">The house being weighed up as the target, or NULL if there is none.</param>
-/// <param name="skip_base_defense">Should base defense triggers be passed over?</param>
-/// <returns>bool; May this trigger be sprung?</returns>
 bool AITriggerTypeClass::Process(HouseClass *house, HouseClass *enemy, bool skip_base_defense)
 {
 	bool basedefense;
@@ -201,6 +166,7 @@ bool AITriggerTypeClass::Process(HouseClass *house, HouseClass *enemy, bool skip
 		return(false);
 	}
 
+	// Only base defense teams are possible without an enemy, or while there are too few of them.
 	if (enemy == NULL || (Rule->UseMinDefenseRule && house->BaseDefenseTeamCount < Rule->MinimumAIDefensiveTeams[house->Difficulty])) {
 		if (!basedefense) {
 			return(false);
@@ -211,6 +177,7 @@ bool AITriggerTypeClass::Process(HouseClass *house, HouseClass *enemy, bool skip
 		return(false);
 	}
 
+	// Is the trigger enabled in this game and for this difficulty?
 	if (Scope == SCOPE_GLOBAL && Scen->IsIgnoreGlobalAITriggers == true) {
 		return(false);
 	}
@@ -243,6 +210,7 @@ bool AITriggerTypeClass::Process(HouseClass *house, HouseClass *enemy, bool skip
 
 	} else {
 
+		// The difficulty of a house is its handicap. The hardest AI has DIFF_EASY.
 		diff = house->Difficulty;
 		if (diff == DIFF_EASY) {
 			if (!IsEnabledInHard) {
@@ -259,6 +227,7 @@ bool AITriggerTypeClass::Process(HouseClass *house, HouseClass *enemy, bool skip
 		}
 	}
 
+	// Does it belong to this house?
 	if (Session.Type == GAME_NORMAL) {
 		if (TrigHouse == AITRIG_HOUSE_NONE) {
 			return(false);
@@ -282,6 +251,7 @@ bool AITriggerTypeClass::Process(HouseClass *house, HouseClass *enemy, bool skip
 		return(false);
 	}
 
+	// Is the condition true? Without an enemy, the conditions about the enemy are false.
 	bool res = false;
 	if (enemy != NULL) {
 		switch (Type) {
@@ -316,6 +286,7 @@ bool AITriggerTypeClass::Process(HouseClass *house, HouseClass *enemy, bool skip
 		return(false);
 	}
 
+	// Can the house create the teams?
 	if (!house->Can_Create_Team(TeamTypeOne)) {
 		return(false);
 	}
@@ -334,13 +305,6 @@ bool AITriggerTypeClass::Process(HouseClass *house, HouseClass *enemy, bool skip
 }
 
 
-/// <summary>
-/// Checks how many of the condition object the enemy has.
-/// This routine serves the enemy owns trigger condition. The enemy's tally of the
-/// trigger's condition object is measured against the trigger's number using whichever
-/// comparison the trigger was given.
-/// </summary>
-/// <returns>bool; Does the enemy's count satisfy the condition?</returns>
 bool AITriggerTypeClass::Check_Enemy_Owns(HouseClass *house, HouseClass *enemy)
 {
 	bool res = false;
@@ -406,13 +370,6 @@ bool AITriggerTypeClass::Check_Enemy_Owns(HouseClass *house, HouseClass *enemy)
 }
 
 
-/// <summary>
-/// Checks how many of the condition object the owning house has.
-/// This routine serves the house owns trigger condition. The house's tally of the
-/// trigger's condition object is measured against the trigger's number using whichever
-/// comparison the trigger was given.
-/// </summary>
-/// <returns>bool; Does the house's count satisfy the condition?</returns>
 bool AITriggerTypeClass::Check_House_Owns(HouseClass *house, HouseClass *enemy)
 {
 	bool res = false;
@@ -478,13 +435,6 @@ bool AITriggerTypeClass::Check_House_Owns(HouseClass *house, HouseClass *enemy)
 }
 
 
-/// <summary>
-/// Is the enemy base running short of surplus power?
-/// This routine serves the yellow power trigger condition, which lets the AI move
-/// against an enemy that is close to browning out rather than waiting for the lights to
-/// go out entirely.
-/// </summary>
-/// <returns>bool; Is the enemy's spare power below the yellow threshold?</returns>
 bool AITriggerTypeClass::Check_Enemy_Yellow_Power(HouseClass *house, HouseClass *enemy)
 {
 	bool res = false;
@@ -496,12 +446,6 @@ bool AITriggerTypeClass::Check_Enemy_Yellow_Power(HouseClass *house, HouseClass 
 }
 
 
-/// <summary>
-/// Is the enemy base in a power deficit?
-/// This routine serves the red power trigger condition, which is how the AI notices that
-/// an enemy's defenses are going offline and that now would be a fine time to visit.
-/// </summary>
-/// <returns>bool; Is the enemy drawing more power than it produces?</returns>
 bool AITriggerTypeClass::Check_Enemy_Red_Power(HouseClass *house, HouseClass *enemy)
 {
 	bool res = false;
@@ -513,12 +457,6 @@ bool AITriggerTypeClass::Check_Enemy_Red_Power(HouseClass *house, HouseClass *en
 }
 
 
-/// <summary>
-/// Checks the enemy's cash reserves against this trigger's condition.
-/// This routine serves the money style trigger condition, comparing what the enemy can
-/// actually spend against the number the trigger was given.
-/// </summary>
-/// <returns>bool; Does the enemy's available money satisfy the condition?</returns>
 bool AITriggerTypeClass::Check_Enemy_Money(HouseClass *house, HouseClass *enemy)
 {
 	bool res = false;
@@ -558,13 +496,6 @@ bool AITriggerTypeClass::Check_Enemy_Money(HouseClass *house, HouseClass *enemy)
 }
 
 
-/// <summary>
-/// Fetches every AI trigger of the scope specified from the INI database.
-/// This routine is used to bring in the global trigger list from the rules and the
-/// scenario's own local list. Global triggers are always enabled; local ones take their
-/// enabled state from the companion enable section.
-/// </summary>
-/// <param name="scope">The trigger scope being read -- global rules or scenario local.</param>
 void AITriggerTypeClass::Read_All(CCINIClass const & ini, INIScopeType scope)
 {
 	int i;
@@ -586,6 +517,8 @@ void AITriggerTypeClass::Read_All(CCINIClass const & ini, INIScopeType scope)
 		}
 	}
 
+	// Triggers from the map only work if they are in this section. Outside the campaign, "no"
+	// enables them, too.
 	if (scope == SCOPE_LOCAL) {
 		count = ini.Entry_Count(INI_NAME_ENABLE);
 		for (i = 0; i < count; i++) {
@@ -609,13 +542,6 @@ void AITriggerTypeClass::Read_All(CCINIClass const & ini, INIScopeType scope)
 }
 
 
-/// <summary>
-/// Writes every AI trigger of the scope specified to the INI database.
-/// This routine clears the old trigger section before recording the current triggers.
-/// For local scope it also records each trigger's enabled state, since that is a
-/// scenario level decision rather than a rules one.
-/// </summary>
-/// <param name="scope">The trigger scope to write -- global rules or scenario local.</param>
 void AITriggerTypeClass::Write_All(CCINIClass & ini, INIScopeType scope)
 {
 	int i;
@@ -647,13 +573,6 @@ void AITriggerTypeClass::Write_All(CCINIClass & ini, INIScopeType scope)
 }
 
 
-/// <summary>
-/// Fetches this trigger's settings from the INI database.
-/// This routine parses the comma separated line that the AI trigger section uses,
-/// resolving the team, house, and condition object names into pointers. The tech level
-/// the trigger demands is raised to cover whatever its teams need to be built.
-/// </summary>
-/// <returns>bool; Was an entry for this trigger found and parsed?</returns>
 bool AITriggerTypeClass::Read_INI(CCINIClass const & ini)
 {
 	unsigned int i;
@@ -708,6 +627,7 @@ bool AITriggerTypeClass::Read_INI(CCINIClass const & ini)
 			return(false);
 		}
 
+		// The tech level in the line is ignored. The units of the teams decide it, see below.
 		TechLevelNeeded = 0;
 		tok = strtok(NULL, ",");
 		if (tok == NULL) {
@@ -727,6 +647,7 @@ bool AITriggerTypeClass::Read_INI(CCINIClass const & ini)
 		int type = -1;
 		TechnoTypeClass * conobj = NULL;
 
+		// The object can be infantry, a vehicle, an aircraft or a building.
 		if (type == -1) {
 			type = (int)InfantryTypeClass::From_Name(objname);
 			if (type != -1) {
@@ -763,6 +684,7 @@ bool AITriggerTypeClass::Read_INI(CCINIClass const & ini)
 		}
 		paramstr = tok;
 		{
+			// Every two hexadecimal digits are one byte.
 			char tmp;
 			char *endptr;
 			char nptr[] = "00";
@@ -810,6 +732,7 @@ bool AITriggerTypeClass::Read_INI(CCINIClass const & ini)
 			IsAvailableInSkirmish = atoi(tok) != 0;
 		}
 
+		// This value is ignored.
 		tok = strtok(NULL, ",");
 
 		tok = strtok(NULL, ",");
@@ -862,13 +785,6 @@ bool AITriggerTypeClass::Read_INI(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Writes this trigger out to the INI database.
-/// This routine flattens the trigger into the single comma separated line that the AI
-/// trigger section uses. Any team, house, or condition object that is not specified is
-/// recorded as the none placeholder so that the line can be read back unambiguously.
-/// </summary>
-/// <returns>bool; Was the trigger recorded in the INI database?</returns>
 bool AITriggerTypeClass::Write_INI(CCINIClass & ini) const
 {
 	char paramstr[INIClass::MAX_LINE_LENGTH];
@@ -939,62 +855,35 @@ bool AITriggerTypeClass::Write_INI(CCINIClass & ini) const
 }
 
 
-/// <summary>
-/// Fetches the trigger type of the name specified, creating it if need be.
-/// This routine is used by the INI reader so that a trigger may be mentioned before it
-/// has been declared.
-/// </summary>
-/// <returns>Returns with a pointer to the trigger type found or created.</returns>
 AITriggerTypeClass * AITriggerTypeClass::Find_Or_Make(char const * name)
 {
 	return(TFind_Or_Make<AITriggerTypeClass>(name, AITriggerTypes));
 }
 
 
-/// <summary>
-/// Sets the object type this trigger's condition counts.
-/// The owns and money style trigger conditions test the tally of this object type
-/// against the trigger's own number.
-/// </summary>
 void AITriggerTypeClass::Set_Condition_Object(TechnoTypeClass *obj)
 {
 	ConditionObject = obj;
 }
 
 
-/// <summary>
-/// Sets the first team this trigger will create.
-/// A trigger with no first team can never spring, so this is the one team a usable
-/// trigger must be given.
-/// </summary>
 void AITriggerTypeClass::Set_First_TeamType(TeamTypeClass *team)
 {
 	TeamTypeOne = team;
 }
 
 
-/// <summary>
-/// Sets the second team this trigger will create.
-/// The second team is optional; a trigger with none set will only ever build its first
-/// team.
-/// </summary>
 void AITriggerTypeClass::Set_Second_TeamType(TeamTypeClass *team)
 {
 	TeamTypeTwo = team;
 }
 
 
-/// <summary>
-/// Records a successful run of this trigger.
-/// This routine is called by the house AI once a trigger it sprang has paid off. The
-/// trigger's weight is moved by the rules' success delta and by its track record so far,
-/// then held within the trigger's own minimum and maximum, so that triggers that keep
-/// working become more likely to be picked again.
-/// </summary>
 void AITriggerTypeClass::Record_Success(void)
 {
 	double weight = 0;
 	if (TimesExecuted > 0) {
+		// Above 0 if more than half of the earlier teams succeeded.
 		weight = (double)TimesExecuted * ((double)TimesSucceded / (double)TimesExecuted - 0.5);
 		if (weight < 0.0) {
 			weight = 0.0;
@@ -1015,17 +904,11 @@ void AITriggerTypeClass::Record_Success(void)
 }
 
 
-/// <summary>
-/// Records a failed run of this trigger.
-/// This routine is called by the house AI once a trigger it sprang has come to nothing.
-/// The trigger's weight is moved by the rules' failure delta and by its track record so
-/// far, then held within the trigger's own minimum and maximum, so that unproductive
-/// triggers become less likely to be picked again.
-/// </summary>
 void AITriggerTypeClass::Record_Failure(void)
 {
 	double weight = 0;
 	if (TimesExecuted > 0) {
+		// Below 0 if fewer than half of the earlier teams succeeded.
 		weight = (double)TimesExecuted * ((double)TimesSucceded / (double)TimesExecuted - 0.5) * Rule->AITriggerTrackRecordCoefficient;
 		if (weight > 0.0) {
 			weight = 0.0;

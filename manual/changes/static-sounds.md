@@ -1,5 +1,5 @@
 ---
-title: Keep Play Sound Effect At sounds at their waypoint
+title: Endless sounds from Play Sound Effect At stay at their waypoint
 category: feature
 release: 0.2.0
 targets:
@@ -12,6 +12,6 @@ targets:
 credit: [ZivDero]
 ---
 
-A looping sound started by Play Sound Effect At now follows the view. It fades as the view scrolls away from the waypoint, falls silent out of range, and starts again when the waypoint comes back into range, skipping the sound's opening attack samples. Its volume used to be set once, when the trigger fired.
+The action [Play Sound Effect At...](/mapping/actions/taction-play-sound-at/) can play a sound that [loops without end](/systems/sound-effects/#loops). It now gets quieter when the player scrolls away from the waypoint, and stops when it is out of range. When the player comes back, it starts again without its [attack](/systems/sound-effects/#attack-and-decay) samples. Before, its volume was set once, when the trigger fired.
 
-A looping sound started this way is now kept in a saved game and resumes when the game is loaded. A one-shot sound plays once, as before.
+Such a sound is now also stored in saved games and continues after loading. Sounds that don't loop are played once, as before.

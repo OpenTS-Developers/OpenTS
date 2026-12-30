@@ -26,73 +26,6 @@
  *                                                                                             *
  *                  Last Update : October 6, 1996 [JLB]                                        *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   ObjectClass::AI -- Handles generic object AI processing.                                  *
- *   ObjectClass::Active_Click_With -- Dispatches action on the object specified.              *
- *   ObjectClass::Active_Click_With -- Dispatches action on the specified cell.                *
- *   ObjectClass::Attach_Trigger -- Attach specified trigger to object.                        *
- *   ObjectClass::Can_Demolish -- Queries whether this object can be sold back.                *
- *   ObjectClass::Can_Player_Fire -- Can the player give this object an attack mission?        *
- *   ObjectClass::Can_Player_Move -- Can the player give this object a movement mission?       *
- *   ObjectClass::Can_Repair -- Queries whether this object can be repaired.                   *
- *   ObjectClass::Catch_Fire -- Called when animation is attached to this object.              *
- *   ObjectClass::Center_Coord -- Fetches the center coordinate for the object.                *
- *   ObjectClass::Clicked_As_Target -- Triggers target selection animation.                    *
- *   ObjectClass::Debug_Dump -- Displays status of the object class to the mono monitor.       *
- *   ObjectClass::Detach -- Detach the specified target from this object.                      *
- *   ObjectClass::Detach_All -- Removes the object from all tracking systems.                  *
- *   ObjectClass::Do_Shimmer -- Shimmers this object if it is cloaked.                         *
- *   ObjectClass::Docking_Coord -- Fetches the coordinate to dock at this object.              *
- *   ObjectClass::Exit_Coord -- Return with the exit coordinate for this object.               *
- *   ObjectClass::Exit_Object -- Causes the specified object to leave this object.             *
- *   ObjectClass::Fire_Coord -- Fetches the coordinate a projectile will launch from.          *
- *   ObjectClass::Fire_Out -- Informs object that attached animation has finished.             *
- *   ObjectClass::Get_Mission -- Fetches the current mission of this object.                   *
- *   ObjectClass::Get_Ownable -- Fetches the house owner legality options for this object.     *
- *   ObjectClass::Hidden -- Called when this object becomes hidden from the player.            *
- *   ObjectClass::In_Range -- Determines if the coordinate is within weapon range.             *
- *   ObjectClass::In_Which_Layer -- Fetches what layer this object is located in.              *
- *   ObjectClass::Init -- Initializes the basic object system.                                 *
- *   ObjectClass::Limbo -- Brings the object into a state of limbo.                            *
- *   ObjectClass::Look -- Called when this object needs to reveal terrain.                     *
- *   ObjectClass::Mark -- Handles basic marking logic.                                         *
- *   ObjectClass::Mark_For_Redraw -- Marks object and system for redraw.                       *
- *   ObjectClass::Move -- Moves (by force) the object in the desired direction.                *
- *   ObjectClass::Name -- Fetches the identification name of this object.                      *
- *   ObjectClass::ObjectClass -- Default constructor for objects.                              *
- *   ObjectClass::Paradrop -- Unlimbos object in paradrop mode.                                *
- *   ObjectClass::Passive_Click_With -- Right mouse button click process.                      *
- *   ObjectClass::Receive_Message -- Processes an incoming radio message.                      *
- *   ObjectClass::Record_The_Kill -- Records this object as killed by the specified object.    *
- *   ObjectClass::Render -- Displays the object onto the map.                                  *
- *   ObjectClass::Render_Coord -- Fetches the coordinate to draw this object at.               *
- *   ObjectClass::Repair -- Handles object repair control.                                     *
- *   ObjectClass::Revealed -- Reveals this object to the house specified.                      *
- *   ObjectClass::Scatter -- Tries to scatter this object.                                     *
- *   ObjectClass::Select -- Try to make this object the "selected" object.                     *
- *   ObjectClass::Sell_Back -- Sells the object -- if possible.                                *
- *   ObjectClass::Sort_Y -- Returns the coordinate used for display order sorting.             *
- *   ObjectClass::Take_Damage -- Applies damage to the object.                                 *
- *   ObjectClass::Target_Coord -- Fetches the coordinate if this object is a target.           *
- *   ObjectClass::Unlimbo -- Brings the object into the game system.                           *
- *   ObjectClass::Unselect -- This will un-select the object if it was selected.               *
- *   ObjectClass::Value -- Fetches the target value of this object.                            *
- *   ObjectClass::Weapon_Range -- Returns the weapon range for the weapon specified.           *
- *   ObjectClass::What_Action -- Determines what action to perform on specified object.        *
- *   ObjectClass::What_Action -- Returns with the action to perform for this object.           *
- *   ObjectTypeClass::Cost_Of -- Returns the cost to buy this unit.                            *
- *   ObjectTypeClass::Dimensions -- Gets the dimensions of the object in pixels.               *
- *   ObjectTypeClass::Get_Cameo_Data -- Fetches pointer to cameo data for this object type.    *
- *   ObjectTypeClass::Max_Pips -- Fetches the maximum pips allowed for this object.            *
- *   ObjectTypeClass::ObjectTypeClass -- Normal constructor for object type class objects.     *
- *   ObjectTypeClass::Occupy_List -- Returns with simple occupation list for object.           *
- *   ObjectTypeClass::One_Time -- Handles one time processing for object types.                *
- *   ObjectTypeClass::Overlap_List -- Returns a pointer to a simple overlap list.              *
- *   ObjectTypeClass::Time_To_Build -- Fetches the time to construct this object.              *
- *   ObjectTypeClass::Who_Can_Build_Me -- Determine what building can build this object type.  *
- *   ObjectTypeClass::Who_Can_Build_Me -- Finds the factory building that can build this object*
- *   ObjectClass::Get_Image_Data -- Fetches the image data to use for this object.             *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -182,11 +115,6 @@ ObjectClass::ObjectClass(void) :
 }
 
 
-/// <summary>
-/// Destroys the object and unlinks it from the game.
-/// This routine will remove the object from the deferred deletion list and from every global tracker it
-/// was registered with, then mark it inactive so that no stale pointer can revive it.
-/// </summary>
 ObjectClass::~ObjectClass(void)
 {
 	AmbientSounds.Detach(this);
@@ -201,13 +129,6 @@ ObjectClass::~ObjectClass(void)
 }
 
 
-/// <summary>
-/// Fetches the direction from this object to another.
-/// The two objects are compared by their center points, so the answer is the facing this
-/// object would have to adopt in order to look straight at the other one.
-/// </summary>
-/// <param name="object">The object to determine the direction to.</param>
-/// <returns>Returns with the direction toward the specified object.</returns>
 DirType ObjectClass::Direction(AbstractClass const * object) const
 {
 	return(::Direction(Center_Coord(), object->Center_Coord()));
@@ -237,12 +158,6 @@ void const * ObjectClass::Get_Image_Data(void) const
 }
 
 
-/// <summary>
-/// Determines if this object is a mobile one.
-/// Use this routine before casting an object down to a FootClass, since only the mobile
-/// object types carry a locomotor.
-/// </summary>
-/// <returns>bool; Is this object derived from FootClass?</returns>
 bool ObjectClass::Is_Foot(void) const
 {
 	assert(this != NULL);
@@ -325,10 +240,7 @@ void ObjectClass::AI(void)
 
 
 /// <summary>
-/// Starts this object falling out of the sky.
-/// This routine is used when an object loses whatever was holding it up. The object is
-/// resubmitted to the map as an airborne one, releasing the cells it was standing on, and is
-/// marked to explode when it finally hits the ground.
+/// The object is destroyed when it lands.
 /// </summary>
 void ObjectClass::Fall_From_Height(void)
 {
@@ -452,7 +364,7 @@ int ObjectClass::Get_Ownable(void) const
 {
 	assert(this != NULL);
 
-	return(INT_MAX); /// All bits (owners), except for the highest bit, because 0xFFFFFFFF == -1 == no one
+	return(INT_MAX); // All bits except the highest one.
 }
 
 
@@ -935,9 +847,6 @@ void ObjectClass::Repair(int )
 }
 
 
-/// <summary>
-/// Objects that support selling override this method.
-/// </summary>
 void ObjectClass::Sell_Back()
 {
 	assert(this != NULL);
@@ -1067,13 +976,6 @@ bool ObjectClass::Select(void)
 }
 
 
-/// <summary>
-/// Fetches the screen area that this object currently covers.
-/// Unlike the render rectangle, this describes only the artwork as it stands right now, and
-/// an object that has scrolled out of the tactical view is reported as covering nothing.
-/// </summary>
-/// <returns>Returns with the visible rectangle, relative to the tactical map. If the object
-/// is off screen or has no artwork, RECT_NONE is returned.</returns>
 Rect ObjectClass::Get_Visual_Rect(void) const
 {
 	assert(this != NULL);
@@ -1101,14 +1003,6 @@ Rect ObjectClass::Get_Visual_Rect(void) const
 }
 
 
-/// <summary>
-/// Fetches the screen area that this object could draw into.
-/// The area covers every frame the object might present, including its shadow and any
-/// building bib, so it is large enough to be registered as a dirty area whenever the object
-/// needs redrawing.
-/// </summary>
-/// <returns>Returns with the redraw rectangle, relative to the tactical map. If the object
-/// has no artwork, RECT_NONE is returned.</returns>
 Rect ObjectClass::Get_Render_Rect(void)
 {
 	assert(this != NULL);
@@ -1127,6 +1021,7 @@ Rect ObjectClass::Get_Render_Rect(void)
 	}
 
 	Rect rect1 = sdata->Get_Rect(frame);
+	// The second half of the frames are the shadows.
 	Rect rect2 = sdata->Get_Rect(frame + (sdata->Get_Count() / 2));
 
 	int width = sdata->Get_Width();
@@ -1611,7 +1506,7 @@ ResultType ObjectClass::Take_Damage(int & damage, int distance, WarheadTypeClass
 		**	it's forced damage, in which case we want full damage.
 		*/
 		if (!forced) {
-			damage = Modify_Damage(damage, warhead, Class_Of()->Armor, distance);
+			damage = Modify_Damage(damage, warhead, *this, distance);
 		}
 		if (damage == 0) return(RESULT_NONE);
 
@@ -1814,8 +1709,6 @@ bool ObjectClass::Mark(MarkType mark)
 			return(false);
 		}
 
-		/// These values are gathered and then never used.
-
 		/*
 		**	It is important to know whether the object is a techno class
 		**	or not to see if we have to adjust the regional threat ratings
@@ -1956,14 +1849,6 @@ bool ObjectClass::Attach_Tag(TagClass * tag)
 }
 
 
-/// <summary>
-/// Fetches the list of cells that this object occupies.
-/// The list comes from the object's type class, so that the map knows which cells to mark as
-/// occupied. An object with no type class to speak of occupies nothing at all.
-/// </summary>
-/// <param name="placement">Is this for placement legality checking only? The normal condition
-/// is for marking occupation flags.</param>
-/// <returns>Returns with a pointer to a cell offset list, terminated by REFRESH_EOL.</returns>
 Cell const * ObjectClass::Occupy_List(bool placement) const
 {
 	static Cell const _list[] = {REFRESH_EOL};
@@ -1978,15 +1863,6 @@ Cell const * ObjectClass::Occupy_List(bool placement) const
 }
 
 
-/// <summary>
-/// Finds the factory that could produce this object.
-/// This routine asks the object's type class to scan the owning house for a suitable factory
-/// building. Use it to discover where a replacement for this object would come from.
-/// </summary>
-/// <param name="intheory">Should a factory that is currently occupied still be considered?</param>
-/// <param name="legal">Should the prerequisite and technology level rules be enforced?</param>
-/// <returns>Returns with a pointer to the factory building found. Otherwise, NULL is
-/// returned.</returns>
 BuildingClass * ObjectClass::Who_Can_Build_Me(bool intheory, bool legal) const
 {
 	assert(this != NULL);
@@ -1995,10 +1871,6 @@ BuildingClass * ObjectClass::Who_Can_Build_Me(bool intheory, bool legal) const
 }
 
 
-/// <summary>
-/// Fetches the strength of this object as a fraction of its maximum.
-/// </summary>
-/// <returns>Returns with the health ratio, where 1 is undamaged and 0 is destroyed.</returns>
 double ObjectClass::Get_Health_Ratio(void) const
 {
 	assert(this != NULL);
@@ -2007,12 +1879,6 @@ double ObjectClass::Get_Health_Ratio(void) const
 }
 
 
-/// <summary>
-/// Sets the strength of this object as a fraction of its maximum.
-/// An object given any health at all is left with at least one strength point, so that
-/// rounding cannot quietly kill something that was meant to survive.
-/// </summary>
-/// <param name="health">The fraction of maximum strength to set, where 1 is undamaged.</param>
 void ObjectClass::Set_Health_Ratio(double health)
 {
 	assert(this != NULL);
@@ -2026,10 +1892,6 @@ void ObjectClass::Set_Health_Ratio(double health)
 }
 
 
-/// <summary>
-/// Lists the members every game object carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void ObjectClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -2054,12 +1916,6 @@ void ObjectClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Fetches the ground elevation that this object is standing at.
-/// This is the height of the cell underneath, raised by a bridge span when the object is
-/// traveling over the bridge rather than beneath it.
-/// </summary>
-/// <returns>Returns with the elevation of the ground beneath the object.</returns>
 int ObjectClass::Get_Cell_Height(void) const
 {
 	assert(this != NULL);
@@ -2069,10 +1925,6 @@ int ObjectClass::Get_Cell_Height(void) const
 }
 
 
-/// <summary>
-/// Fetches the absolute height of the object.
-/// </summary>
-/// <returns>Returns with the object's height in world coordinates, in leptons.</returns>
 int ObjectClass::Get_Height(void) const
 {
 	assert(this != NULL);
@@ -2081,12 +1933,6 @@ int ObjectClass::Get_Height(void) const
 }
 
 
-/// <summary>
-/// Fetches the height of the object above the ground.
-/// This is the counterpart of Set_Height_AGL. The clearance is measured from the
-/// terrain beneath the object, or from the bridge deck when it is riding one.
-/// </summary>
-/// <returns>Returns with the object's clearance above ground level, in leptons.</returns>
 int ObjectClass::Get_Height_AGL(void) const
 {
 	assert(this != NULL);
@@ -2099,14 +1945,6 @@ int ObjectClass::Get_Height_AGL(void) const
 }
 
 
-/// <summary>
-/// Sets the height of the object above the ground.
-/// Flying and falling objects reason in terms of their clearance rather than an
-/// absolute height, so this routine adds back the ground level of the cell below --
-/// or that of the bridge deck, when the object is riding one.
-/// </summary>
-/// <param name="height">The clearance above ground to place the object at, in
-/// leptons.</param>
 void ObjectClass::Set_Height_AGL(int height)
 {
 	assert(this != NULL);
@@ -2124,13 +1962,6 @@ void ObjectClass::Set_Height_AGL(int height)
 }
 
 
-/// <summary>
-/// Sets the absolute height of the object.
-/// This routine moves the object vertically in world coordinates. An object that is
-/// down on the map is lifted off and put back down again, so that the cells it
-/// occupies stay correct across the move.
-/// </summary>
-/// <param name="z">The absolute height to place the object at, in leptons.</param>
 void ObjectClass::Set_Height(int z)
 {
 	assert(this != NULL);
@@ -2145,13 +1976,6 @@ void ObjectClass::Set_Height(int z)
 }
 
 
-/// <summary>
-/// Marks the object as occupying a cell.
-/// This routine will set the monolith occupy flag on the cell the coordinate falls in.
-/// Where the coordinate rides at bridge level over an underpass, the bridge surface is
-/// occupied rather than the ground below it.
-/// </summary>
-/// <param name="coord">The coordinate of the cell to occupy.</param>
 void ObjectClass::Set_Occupy_Bit(Coord const & coord)
 {
 	assert(this != NULL);
@@ -2164,13 +1988,6 @@ void ObjectClass::Set_Occupy_Bit(Coord const & coord)
 }
 
 
-/// <summary>
-/// Releases the object's occupation of a cell.
-/// This routine will clear the monolith occupy flag from the cell the coordinate falls
-/// in. Where the coordinate rides at bridge level over an underpass, the bridge
-/// surface is released rather than the ground below it.
-/// </summary>
-/// <param name="coord">The coordinate of the cell to release.</param>
 void ObjectClass::Clear_Occupy_Bit(Coord const & coord)
 {
 	assert(this != NULL);
@@ -2183,9 +2000,6 @@ void ObjectClass::Clear_Occupy_Bit(Coord const & coord)
 }
 
 
-/// <summary>
-/// Releases the voxel and motion libraries this record owns.
-/// </summary>
 VoxelDataStruct::~VoxelDataStruct(void)
 {
 	delete VoxLib;
@@ -2195,37 +2009,18 @@ VoxelDataStruct::~VoxelDataStruct(void)
 }
 
 
-/// <summary>
-/// Does this object sort before the specified one?
-/// Objects compare by their display sorting value, so that a list of them can be kept
-/// in the back to front order the renderer wants.
-/// </summary>
-/// <returns>bool; Does this object sort earlier than the other one?</returns>
 bool ObjectClass::operator < (ObjectClass const & object) const
 {
 	return(Sort_Y() < object.Sort_Y());
 }
 
 
-/// <summary>
-/// Does this object sort after the specified one?
-/// Objects compare by their display sorting value, so that a list of them can be kept
-/// in the back to front order the renderer wants.
-/// </summary>
-/// <returns>bool; Does this object sort later than the other one?</returns>
 bool ObjectClass::operator > (ObjectClass const & object) const
 {
 	return((Sort_Y() > object.Sort_Y()) ? true : false);
 }
 
 
-/// <summary>
-/// Adds this object's state to the multiplayer sync check.
-/// This routine will submit every part of the object that must stay identical on all
-/// machines. State that legitimately differs from player to player, such as the
-/// selection, is only submitted for single player and skirmish games.
-/// </summary>
-/// <param name="crc">The engine to submit this object's state to.</param>
 void ObjectClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -2236,7 +2031,6 @@ void ObjectClass::Compute_CRC(CRCEngine & crc) const
 	if (Next != NULL) {
 		crc(Next->Fetch_ID());
 	}
-	// A tag is never given an ID, so its type's heap position is hashed, or -1 for none.
 	crc(Tag != NULL ? Tag->Class->Fetch_Heap_ID() : -1);
 	crc(Strength);
 	crc(IsDown);
@@ -2297,14 +2091,6 @@ int ObjectClass::Distance(AbstractClass const * target) const
 }
 
 
-/// <summary>
-/// Determines the flat distance to a target.
-/// This is the ground plan counterpart of Distance -- any height difference between
-/// the two objects is ignored. A building target is credited with its average radius
-/// so that the range is measured to the edge of the structure and not to its middle.
-/// </summary>
-/// <param name="target">The target to determine range to.</param>
-/// <returns>Returns with the range to the specified target, in leptons.</returns>
 int ObjectClass::Planar_Distance(AbstractClass const * target) const
 {
 	assert(this != NULL);
@@ -2333,13 +2119,8 @@ int ObjectClass::Planar_Distance(AbstractClass const * target) const
 
 
 /// <summary>
-/// Determines the squared flat distance to a target.
-/// This routine is used where only the ordering of distances matters, since squared
-/// values sort the same way and the square root can be spared. Height is ignored.
+/// Returns the square of the distance, without the height.
 /// </summary>
-/// <param name="target">The target to measure to.</param>
-/// <returns>Returns with the square of the horizontal distance, in leptons. A NULL
-/// target yields zero.</returns>
 int ObjectClass::Relative_Distance(AbstractClass const * target) const
 {
 	assert(this != NULL);
@@ -2356,12 +2137,8 @@ int ObjectClass::Relative_Distance(AbstractClass const * target) const
 
 
 /// <summary>
-/// Determines the squared flat distance to a coordinate.
-/// This routine is used where only the ordering of distances matters, since squared
-/// values sort the same way and the square root can be spared. Height is ignored.
+/// Returns the square of the distance, without the height.
 /// </summary>
-/// <param name="coord">The coordinate to measure to.</param>
-/// <returns>Returns with the square of the horizontal distance, in leptons.</returns>
 int ObjectClass::Relative_Distance(Coord const & coord) const
 {
 	assert(this != NULL);
@@ -2372,13 +2149,6 @@ int ObjectClass::Relative_Distance(Coord const & coord) const
 }
 
 
-/// <summary>
-/// Fetches the center coordinate of the object.
-/// Derived objects whose middle lies away from their position -- buildings, most
-/// notably -- override this routine so that ranging and targeting work from the
-/// center of the object rather than from a corner of it.
-/// </summary>
-/// <returns>Returns with the coordinate at the center of the object.</returns>
 Coord ObjectClass::Center_Coord(void) const
 {
 	assert(this != NULL);
@@ -2387,14 +2157,6 @@ Coord ObjectClass::Center_Coord(void) const
 }
 
 
-/// <summary>
-/// Draws the object without writing to the depth buffer.
-/// This routine is used when the object must appear over the scene rather than take
-/// part in depth sorting. The base object has nothing special to arrange, so it just
-/// draws itself in the usual fashion.
-/// </summary>
-/// <param name="point">The pixel position to draw the object at.</param>
-/// <param name="cliprect">The clipping rectangle to draw within.</param>
 void ObjectClass::Editor_Draw_It(Point2D const & point, Rect const & cliprect) const
 {
 	assert(this != NULL);
@@ -2404,12 +2166,9 @@ void ObjectClass::Editor_Draw_It(Point2D const & point, Rect const & cliprect) c
 
 
 /// <summary>
-/// Marks the object for destruction.
-/// This routine will detach the object from everything that refers to it, remove it
-/// from the map, and queue it on the deferred deletion list so that the actual delete happens at a
-/// safe point in the game logic.
+/// Removes the object from the map at once. Its memory is only freed later, by
+/// Process_Deferred_Deletion.
 /// </summary>
-/// <remarks>The object must not be referred to after this routine returns.</remarks>
 void ObjectClass::Delete_Me(void)
 {
 	assert(this != NULL);
@@ -2422,33 +2181,18 @@ void ObjectClass::Delete_Me(void)
 }
 
 
-/// <summary>
-/// Has this object been deactivated?
-/// An object is deactivated the moment it is queued for deletion, so anything that
-/// walks the object lists must skip it from then on.
-/// </summary>
-/// <returns>bool; Is the object no longer active?</returns>
 bool ObjectClass::Is_Inactive(void) const
 {
 	return(IsActive==false);
 }
 
 
-/// <summary>
-/// Determines the bounding rectangle of a list of objects.
-/// This routine will build the smallest lepton rectangle that encloses the coordinates
-/// of every object in the list. It is used to size the region a group covers.
-/// </summary>
-/// <param name="list">The list of objects to enclose.</param>
-/// <returns>Returns with the bounding rectangle. An empty list yields an empty
-/// rectangle.</returns>
 Rect Vector_Rect(DynamicVectorClass<ObjectClass *> const & list)
 {
 	Rect bounds(0, 0, 0, 0);
 
 	if (list.Count() > 0) {
 
-		/// Start with the position of the first object
 		bounds.X = list[0]->PositionCoord.X;
 		bounds.Y = list[0]->PositionCoord.Y;
 
@@ -2478,13 +2222,8 @@ Rect Vector_Rect(DynamicVectorClass<ObjectClass *> const & list)
 
 
 /// <summary>
-/// Determines the average coordinate of a list of objects.
-/// This routine is used to find the center of a group so that formation moves and
-/// group orders have a point of reference to work from.
+/// Don't pass an empty list. This would divide by zero.
 /// </summary>
-/// <param name="list">The list of objects to average together.</param>
-/// <returns>Returns with the coordinate at the center of the group.</returns>
-/// <remarks>The list must not be empty.</remarks>
 Coord Vector_Center(DynamicVectorClass<ObjectClass *> const & list)
 {
 	Coord center = Coord(0, 0, 0);
@@ -2499,15 +2238,6 @@ Coord Vector_Center(DynamicVectorClass<ObjectClass *> const & list)
 }
 
 
-/// <summary>
-/// Finds the object in the list that lies nearest a coordinate.
-/// This routine is used where a group of objects must nominate one of its members --
-/// the unit that will lead a formation move, for example.
-/// </summary>
-/// <param name="list">The list of objects to search.</param>
-/// <param name="coord">The coordinate to measure each object against.</param>
-/// <returns>Returns with a pointer to the closest object. Otherwise, NULL is
-/// returned.</returns>
 ObjectClass * Vector_Closest_Object(DynamicVectorClass<ObjectClass *> const & list, Coord const & coord)
 {
 	ObjectClass * closest = NULL;
@@ -2529,13 +2259,6 @@ ObjectClass * Vector_Closest_Object(DynamicVectorClass<ObjectClass *> const & li
 }
 
 
-/// <summary>
-/// Sets the location of the object.
-/// This is the raw coordinate assignment that backs the PositionCoord property.
-/// </summary>
-/// <param name="coord">The coordinate to place the object at.</param>
-/// <remarks>No map bookkeeping is performed here. The caller must mark the object off
-/// the map and back down again around the move.</remarks>
 void ObjectClass::Set_Coord(Coord const & coord)
 {
 	assert(this != NULL);
@@ -2544,10 +2267,6 @@ void ObjectClass::Set_Coord(Coord const & coord)
 }
 
 
-/// <summary>
-/// Fetches the cell the object currently sits in.
-/// </summary>
-/// <returns>Returns with a pointer to the cell the object's coordinate falls in.</returns>
 CellClass * ObjectClass::Get_Cell_Ptr(void) const
 {
 	assert(this != NULL);
@@ -2556,10 +2275,6 @@ CellClass * ObjectClass::Get_Cell_Ptr(void) const
 }
 
 
-/// <summary>
-/// Fetches the cell the object is headed for.
-/// </summary>
-/// <returns>Returns with the cell that holds the object's destination.</returns>
 Cell ObjectClass::Get_Target_Cell(void) const
 {
 	assert(this != NULL);
@@ -2568,10 +2283,6 @@ Cell ObjectClass::Get_Target_Cell(void) const
 }
 
 
-/// <summary>
-/// Fetches the cell the object is headed for.
-/// </summary>
-/// <returns>Returns with a pointer to the cell that holds the object's destination.</returns>
 CellClass * ObjectClass::Get_Target_Cell_Ptr(void) const
 {
 	assert(this != NULL);
@@ -2581,12 +2292,8 @@ CellClass * ObjectClass::Get_Target_Cell_Ptr(void) const
 
 
 /// <summary>
-/// Will the object be standing on a bridge when it arrives?
-/// This routine is used by the movement code, which must know whether the object is
-/// bound for a bridge deck or for the ground beneath it so that height and cell
-/// occupation are tracked against the right surface.
+/// True if the object will be on a bridge at its destination, even if it is on one already.
 /// </summary>
-/// <returns>bool; Will the object be on a bridge once it reaches its destination?</returns>
 bool ObjectClass::Is_Moving_Onto_Bridge(void) const
 {
 	assert(this != NULL);
@@ -2597,10 +2304,6 @@ bool ObjectClass::Is_Moving_Onto_Bridge(void) const
 	int dest_height = Map.Get_Height_GL(destination);
 	int current_height = Map.Get_Height_GL(PositionCoord);
 
-	/*
-	 * We're not on a bridge, but the destination contains a bridge and is
-	 * lower than our GL - so we're going onto a bridge.
-	 */
 	if (!IsOnBridge) {
 		if (current_height - dest_height > 3 * LEVEL_LEPTON_H) {
 			if (Map[destination].IsUnderBridge) {
@@ -2609,28 +2312,16 @@ bool ObjectClass::Is_Moving_Onto_Bridge(void) const
 		}
 	}
 
-	/*
-	 * We are currently on a bridge, but the destination is higher than our GL
-	 * so we're going off a bridge.
-	 */
 	if (IsOnBridge) {
 		if (dest_height - current_height > 3 * LEVEL_LEPTON_H) {
 			return(false);
 		}
 	}
 
-	/*
-	 * We're not moving on or off a bridge, so return if we're currently on one.
-	 */
 	return(bridge);
 }
 
 
-/// <summary>
-/// Assigns a waypoint path for the object to follow.
-/// The base object has no notion of a waypoint path, so this routine does nothing.
-/// Mobile derived objects override it to record the path and begin traveling it.
-/// </summary>
 void ObjectClass::Set_Waypoint_Path(PathType path, char index)
 {
 	assert(this != NULL);
@@ -2639,12 +2330,7 @@ void ObjectClass::Set_Waypoint_Path(PathType path, char index)
 }
 
 
-/// <summary>
-/// Is the object resting on the terrain?
-/// This routine is used wherever ground contact matters -- crushing, cell occupation
-/// and the like. An object still in limbo is never considered to be on the ground.
-/// </summary>
-/// <returns>bool; Is the object placed down and at ground level?</returns>
+// On_Ground and In_Air are both false for objects that aren't placed on the map.
 bool ObjectClass::On_Ground(void) const
 {
 	assert(this != NULL);
@@ -2656,13 +2342,6 @@ bool ObjectClass::On_Ground(void) const
 }
 
 
-/// <summary>
-/// Is the object flying above the terrain?
-/// This routine is the counterpart of On_Ground and is used wherever airborne objects
-/// must be told apart from those resting on the map. An object still in limbo is never
-/// considered to be in the air.
-/// </summary>
-/// <returns>bool; Is the object placed down and clear of the ground?</returns>
 bool ObjectClass::In_Air(void) const
 {
 	assert(this != NULL);
@@ -2674,11 +2353,6 @@ bool ObjectClass::In_Air(void) const
 }
 
 
-/// <summary>
-/// Classifies this object for the projectiles that may hit it: air while it is in the air,
-/// land on a bridge, and otherwise surface or land by the cell holding its center, so a
-/// structure is classified by its middle cell.
-/// </summary>
 TargetKindType ObjectClass::Target_Kind(void) const
 {
 	if (In_Air()) {
@@ -2691,13 +2365,6 @@ TargetKindType ObjectClass::Target_Kind(void) const
 }
 
 
-/// <summary>
-/// Fetches the techno type class for this object.
-/// The base object carries no shared type data of its own. Derived techno objects
-/// override this routine so that the TClass property resolves to their type.
-/// </summary>
-/// <returns>Returns with a pointer to the object's techno type class, or NULL if it
-/// has none.</returns>
 TechnoTypeClass const * ObjectClass::Techno_Type_Class(void) const
 {
 	assert(this != NULL);
@@ -2731,12 +2398,6 @@ int ObjectClass::Sort_Y(void) const
 }
 
 
-/// <summary>
-/// Is the object above the ground rather than buried beneath it?
-/// This routine is used to weed out objects that are currently underground. A
-/// subterranean unit that has burrowed is no target and cannot be interacted with.
-/// </summary>
-/// <returns>bool; Is the object at or above ground level?</returns>
 bool ObjectClass::Not_Underground(void) const
 {
 	assert(this != NULL);

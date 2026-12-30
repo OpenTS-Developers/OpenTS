@@ -31,6 +31,7 @@ void UIAbortPresenterClass::Execute(UIIntent const & intent)
 			Result = UI_RESULT_ACCEPTED;
 		}
 	} else if (intent.Name == "ok" || intent.Name == "cancel") {
+		// Enter sends "ok" if no button has the focus.
 		Choice = UI_ABORT_CONTINUE;
 		Result = UI_RESULT_CANCELLED;
 	}
@@ -44,7 +45,6 @@ void UIAbortPresenterClass::Refresh(void)
 
 namespace
 {
-
 class UIAbortViewClass : public UIRmlViewClass
 {
 	public:

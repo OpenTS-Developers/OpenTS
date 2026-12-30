@@ -1,6 +1,6 @@
 ---
 key: RadarInvisible
-summary: Parsed flag that the engine never uses.
+summary: Does nothing. To hide a unit from the radar of other players, use the ability RADAR_INVISIBLE.
 no_effect: true
 see_also: ["system:cloaking"]
 ---

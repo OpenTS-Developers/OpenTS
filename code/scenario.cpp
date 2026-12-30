@@ -30,31 +30,6 @@
  * This module handles the scenario reading and writing. Scenario related                      *
  * code that is executed between scenario play can also be here.                               *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Assign_Houses -- Assigns multiplayer houses to various players                            *
- *   Clear_Flag_Spots -- Clears flag overlays off the map                                      *
- *   Clear_Scenario -- Clears all data in preparation for scenario load.                       *
- *   Clip_Move -- moves in given direction from given cell; clips to map                       *
- *   Clip_Scatter -- randomly scatters from given cell; won't fall off map                     *
- *   Create_Units -- Creates infantry & units, for non-base multiplayer                        *
- *   Do_Lose -- Display losing comments.                                                       *
- *   Do_Restart -- Handle the restart mission process.                                         *
- *   Do_Win -- Display winning congratulations.                                                *
- *   Fill_In_Data -- Recreate all data that is not loaded with scenario.                       *
- *   Post_Load_Game -- Fill in an inferred data from the game state.                           *
- *   Read_Scenario -- Reads a scenario from disk.                                              *
- *   Read_Scenario_INI -- Read specified scenario INI file.                                    *
- *   Remove_AI_Players -- Removes the computer AI houses & their units                         *
- *   Restate_Mission -- Handles restating the mission objective.                               *
- *   Scan_Place_Object -- places an object >near< the given cell                               *
- *   ScenarioClass::ScenarioClass -- Constructor for the scenario control object.              *
- *   ScenarioClass::Set_Global_To -- Set scenario global to value specified.                   *
- *   Set_Scenario_Name -- Creates the INI scenario name string.                                *
- *   Start_Scenario -- Starts the scenario.                                                    *
- *   Write_Scenario_INI -- Write the scenario INI file.                                        *
- *   ScenarioClass::Do_BW_Fade -- Cause the palette to temporarily shift to B/W.               *
- *   ScenarioClass::Do_Fade_AI -- Process the palette fading effect.                           *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -247,11 +222,6 @@ ScenarioClass::ScenarioClass(void)
 }
 
 
-/// <summary>
-/// Resets the scenario data back to its defaults.
-/// This routine runs before a scenario is read, so that any setting the mission neglects
-/// to mention falls back on a sensible value rather than a leftover from the last game.
-/// </summary>
 void ScenarioClass::Reset(void)
 {
 	Home = WAYPT_HOME;
@@ -366,14 +336,10 @@ bool Start_Scenario(char const * name, bool briefing, CampaignType campaign)
 
 	Scen->Campaign = campaign;
 
-	// Only a campaign numbers its missions; elsewhere the number is hashed, so every machine uses 1.
 	if (Session.Type != GAME_NORMAL) {
 		Scen->Scenario = 1;
 	}
 
-	// A game played alone starts at the speed it was set up with or last ran at, or at the speed
-	// of an order the last scenario left waiting. Orders the last scenario left queued are
-	// dropped, since their frame numbers belong to it.
 	if (!Session.Is_Network_Game()) {
 		Session.Options.GameSpeed = Session.Pending_Game_Speed();
 		OutList.clear();
@@ -429,15 +395,10 @@ bool Start_Scenario(char const * name, bool briefing, CampaignType campaign)
 		Restate_Mission(Scen);
 	}
 
-	/*
-	 * An action movie carries its own sound, so the music the page opened with makes way for
-	 * it rather than playing underneath.
-	 */
 	if (transit_playing && briefing && Scen->ActionMovie != VQ_NONE) {
 		Theme.Stop(true);
 	}
 
-	// The loadout is picked on this machine alone, so only a campaign offers the screen.
 	if (Scen->StartingDropships > 0 && Session.Type == GAME_NORMAL) {
 		Dropship_Screen();
 	}
@@ -447,8 +408,6 @@ bool Start_Scenario(char const * name, bool briefing, CampaignType campaign)
 	}
 
 	if (Scen->ActionMovie == VQ_NONE && Scen->TransitTheme != THEME_NONE) {
-		// A transit theme already playing behind the briefing hands over to the playlist
-		// unless it repeats; one not yet playing is queued.
 		Theme.Queue_Song(transit_playing ? THEME_PICK_ANOTHER : Scen->TransitTheme);
 	} else {
 		Theme.Queue_Song(THEME_PICK_ANOTHER);
@@ -466,10 +425,7 @@ bool Start_Scenario(char const * name, bool briefing, CampaignType campaign)
 	SaveManager.Autosave.Schedule(Frame);
 
 	if (Session.Type == GAME_NORMAL) {
-		/*
-		 * A mission is named by how hard it is rather than by the slot the computer plays at,
-		 * and the two run opposite ways: the computer on its easiest table is the hardest game.
-		 */
+		// Indexed by the difficulty of the AI, so the names are reversed.
 		static int const _difficulty_names[DIFF_COUNT] = { TXT_HARD, TXT_MEDIUM, TXT_EASY };
 
 		char message[64];
@@ -485,8 +441,8 @@ bool Start_Scenario(char const * name, bool briefing, CampaignType campaign)
 			int(Rule->MessageDelay * TICKS_PER_MINUTE));
 	}
 
-	// A campaign mission's carried-over money and globals are restored after this returns,
-	// so the start state is recorded at the first frame rather than here.
+	// The caller restores the carried-over money and globals after this, so the start is recorded
+	// at the first frame.
 	StateHash::Arm_Start();
 
 	ScenarioActive = true;
@@ -496,12 +452,6 @@ bool Start_Scenario(char const * name, bool briefing, CampaignType campaign)
 }
 
 
-/// <summary>
-/// Pauses the scenario in progress.
-/// The mission clock is stopped for solo play, any in-game movie is suspended, and the
-/// tactical map is redrawn with the plain cursor so that the game is left looking tidy
-/// while the player is away from it.
-/// </summary>
 void Pause_Scenario(void)
 {
 	if ((Session.Type == GAME_NORMAL) || (Session.Type == GAME_SKIRMISH)) {
@@ -526,11 +476,6 @@ void Pause_Scenario(void)
 }
 
 
-/// <summary>
-/// Resumes a scenario that was paused.
-/// The mission clock starts again, the mouse shape is put back the way the player left it,
-/// and any in-game movie picks up where it stopped.
-/// </summary>
 void Resume_Scenario(void)
 {
 	Map.Revert_Mouse_Shape();
@@ -547,10 +492,7 @@ void Resume_Scenario(void)
 
 
 /// <summary>
-/// Takes control of the game away from the player.
-/// This routine is used while a scripted sequence plays out, so that the player cannot
-/// interfere with it. The mouse is hidden and all input is discarded until
-/// Unlock_Scenario_Input is called.
+/// Hides the mouse pointer. Call Unlock_Scenario_Input to undo this.
 /// </summary>
 void Lock_Scenario_Input(void)
 {
@@ -565,11 +507,6 @@ void Lock_Scenario_Input(void)
 }
 
 
-/// <summary>
-/// Returns control of the game to the player.
-/// This routine undoes Lock_Scenario_Input. The mouse comes back and anything the player
-/// typed while input was being ignored is thrown away.
-/// </summary>
 void Unlock_Scenario_Input(void)
 {
 	if (Scen->IsInputLocked == true) {
@@ -583,12 +520,8 @@ void Unlock_Scenario_Input(void)
 
 
 /// <summary>
-/// Waits for the other players to finish loading the scenario.
-/// The network is kept alive and the progress display updated until every machine reports
-/// that it is ready. A player who stops making progress is dropped rather than being
-/// allowed to hold the game up forever. Solo and skirmish games have nobody to wait for.
+/// Returns false if the other players didn't load in time. They have been dropped then.
 /// </summary>
-/// <returns>bool; Did everyone make it into the game?</returns>
 bool Wait_For_Players_To_Load(void)
 {
 	if (Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH) {
@@ -618,6 +551,7 @@ bool Wait_For_Players_To_Load(void)
 
 		double current_progress = Progress.Get_Current_Progress();
 		if (current_progress >= 0.9995) {
+			// A random map counts from 0 to 200, because it is generated first.
 			Session.Update_Progress(100 + (Scen->IsRandom ? 100 : 0));
 			break;
 		}
@@ -636,13 +570,7 @@ bool Wait_For_Players_To_Load(void)
 }
 
 
-/// <summary>
-/// Puts the picture a launch file asked for, or without one the picture the scenario kept from
-/// the launch that started it, in place of the game's own loading backdrop, and its bar position
-/// in place of the game's. A picture that is missing leaves both alone. The position is taken
-/// to be within the picture, so it is centered along with it.
-/// </summary>
-/// <returns>Returns with where the picture came from, or NULL when the game's own stands.</returns>
+// Returns a text for the log, or NULL if there is no load screen.
 static char const * Apply_Custom_Load_Screen(char const * & background, Point2D & bar)
 {
 	bool launched = Session.LoadScreen[0] != '\0';
@@ -663,6 +591,7 @@ static char const * Apply_Custom_Load_Screen(char const * & background, Point2D 
 
 	int width = 0;
 	int height = 0;
+	// The position in the file is relative to the picture, which is centered on the screen.
 	if (x > 0 && y > 0 && Read_PCX_Size(file, width, height)) {
 		bar = Point2D(x, y) + Point2D((VisibleRect.Width - width) / 2, (VisibleRect.Height - height) / 2);
 	}
@@ -704,12 +633,12 @@ bool Read_Scenario(char const * fname)
 
 	BStart(BENCH_SCENARIO);
 
+	// Load the scenario file. Random maps are either .SED files or have RandomMap=yes.
 	Scen->IsReadingScenario = true;
 	ScenarioInit++;
 
 	char * ext = name + strlen(name) - 4;
 
-	// Any file but a seed file is read once, both to see whether it asks to be generated and to play.
 	CCINIClass requested;
 	bool const is_seed_file = (stricmp(ext, ".SED") == 0);
 	bool file_read = false;
@@ -724,6 +653,7 @@ bool Read_Scenario(char const * fname)
 	Scen->IsRandom = is_seed_file || random_map;
 	DebugString("Scen->IsRandom = %s\n", Scen->IsRandom ? "true" : "false");
 
+	// Show the loading screen.
 	if (!Debug_Map) {
 
 		int players = 1;
@@ -762,6 +692,7 @@ bool Read_Scenario(char const * fname)
 
 	ScenarioState state = ScenarioState::Ok;
 
+	// Generate the random map or read the scenario.
 	if (Scen->IsRandom) {
 		bool loaded = true;
 		if (random_map) {
@@ -773,7 +704,6 @@ bool Read_Scenario(char const * fname)
 		if (loaded) {
 			RandomMapGen.SeedData.Fixup_Settings();
 
-			// Such a file makes a new map each match, from the seed every machine was given.
 			if (random_map) {
 				RandomMapGen.SeedData.Seed = Seed;
 			}
@@ -794,13 +724,12 @@ bool Read_Scenario(char const * fname)
 		state = ScenarioState::NotRead;
 	}
 
+	// Show the error.
 	if (state != ScenarioState::Ok) {
 		char message[_MAX_PATH + 256];
 		char const * text = NULL;
 
 		if (state == ScenarioState::TerrainDamaged) {
-			// An older language library answers with an empty string, which would show a
-			// message box with nothing in it.
 			char const * damaged = Fetch_String(TXT_SCENARIO_DATA_DAMAGED);
 			if (damaged[0] != '\0') {
 				snprintf(message, sizeof(message), damaged, name);
@@ -1089,6 +1018,7 @@ void Clear_Scenario(void)
 	Sync_Recorder_Disarm();
 	StateHash::Clear_Start();
 	UI_Diplomacy_Close();
+	OptionsMenuRequested = false;
 
 	int index;
 
@@ -1101,6 +1031,8 @@ void Clear_Scenario(void)
 
 	IonStormClass::Ion_Storm_End();
 
+	// Delete_All_Objects deletes everything in AbstractTypes. The tile types stay loaded, so take
+	// them out first.
 	for (index = AbstractTypes.Count() - 1; index >= 0; index--) {
 		AbstractTypeClass * abstype = AbstractTypes[index];
 		if (abstype->What_Am_I() == RTTI_ISOTILETYPE) {
@@ -1124,7 +1056,6 @@ void Clear_Scenario(void)
 		Scen->Set_Global_To(index, false);
 	}
 
-	// Clearing a global left set by the previous game marks a change the next game must not see.
 	Scen->IsGlobalChanged = false;
 
 	delete TacticalMap;
@@ -1237,7 +1168,7 @@ void Do_Win(void)
 	if (Session.Type != GAME_NORMAL) {
 		Session.GamesPlayed++;
 
-		if (Session.SkipScoreScreen) {
+		if (Session.SkipScoreScreen || Scen->IsSkipScore) {
 			DebugString("Passing over the score screen.\n");
 		} else {
 			Multi_Score_Presentation();
@@ -1248,7 +1179,7 @@ void Do_Win(void)
 			Session.CurGame = MAX_MULTI_GAMES - 1;
 		}
 
-		// Nothing keeps the machines in step past the score screen, so ESC ends this movie alone.
+		// Skipping this movie only skips it for this player.
 		MovieSkip::LocalScope local;
 		Play_Movie(Scen->WinMovie);
 
@@ -1305,6 +1236,7 @@ void Do_Win(void)
 	** score and map selection, don't increment scenario, and set it to
 	** variation B.
 	*/
+	char const * next = Scen->ScenarioName;
 	if (Scen->IsNoMapSel) {
 #ifdef _DEMO
 		if (Scen->GlobalFlags[1].Value) {
@@ -1314,20 +1246,26 @@ void Do_Win(void)
 		}
 #else
 		if (Scen->GlobalFlags[1].Value) {
-			Map_Select_Advance(Scen, Scen->AltNextScenarioName);
+			next = Map_Select_Advance(Scen, Scen->AltNextScenarioName);
 		} else {
-			Map_Select_Advance(Scen, Scen->NextScenarioName);
+			next = Map_Select_Advance(Scen, Scen->NextScenarioName);
 		}
 #endif
 	} else {
 		Show_Mouse();
-		Map_Selection(Scen);
+		next = Map_Selection(Scen);
 		Hide_Mouse();
 	}
 
 	Keyboard->Clear();
 
 	Show_Mouse();
+
+	// Without a campaign, there is no first mission to go back to.
+	if (next == NULL && Scen->Campaign == CAMPAIGN_NONE) {
+		GameActive = false;
+		return;
+	}
 
 	Environment.Store();
 
@@ -1402,7 +1340,7 @@ void Do_Lose(void)
 	if (Session.Type != GAME_NORMAL) {
 		Session.GamesPlayed++;
 
-		if (Session.SkipScoreScreen) {
+		if (Session.SkipScoreScreen || Scen->IsSkipScore) {
 			DebugString("Passing over the score screen.\n");
 		} else {
 			Multi_Score_Presentation();
@@ -1491,11 +1429,6 @@ void Do_Restart(void)
 }
 
 
-/// <summary>
-/// Handles the player abandoning the mission in progress.
-/// The scenario is shut down and the exit acknowledgement is spoken. This routine waits
-/// for that speech to finish before letting the game fall back out to the menus.
-/// </summary>
 void Do_Abort(void)
 {
 	ScenarioActive = false;
@@ -1514,6 +1447,7 @@ void Do_Abort(void)
 	Stop_Speaking();
 	Speak(VOX_CONTROL_EXIT);
 
+	// Wait up to 20 seconds for the speech to end.
 	int timeout = TickCount + (TICKS_PER_SECOND * 20);
 
 	while (Is_Speaking() && timeout > TickCount) {
@@ -1525,12 +1459,6 @@ void Do_Abort(void)
 }
 
 
-/// <summary>
-/// Sets the name of the scenario being played.
-/// The name is what the save game system records and what the mission description and
-/// briefing text are looked up by.
-/// </summary>
-/// <remarks>A NULL name is quietly ignored, leaving the previous name in place.</remarks>
 void ScenarioClass::Set_Scenario_Name(char const * name)
 {
 	if (name != NULL) {
@@ -1540,10 +1468,6 @@ void ScenarioClass::Set_Scenario_Name(char const * name)
 }
 
 
-/// <summary>
-/// Fills the database from the copy of the scenario file the scenario holds.
-/// </summary>
-/// <returns>What the INI load returned: 0 when nothing loaded.</returns>
 static int Load_Held_Scenario_File(CCINIClass & ini, char const * name, bool withdigest)
 {
 	DebugString("Load_Held_Scenario_File - %s read from the held copy (%d bytes)\n", name, Scen->SourceFile.Size());
@@ -1553,11 +1477,7 @@ static int Load_Held_Scenario_File(CCINIClass & ini, char const * name, bool wit
 }
 
 
-/// <summary>
-/// Fills the database from the scenario file with the given name: from the copy the scenario
-/// keeps when that is the file, and otherwise from disk, whose bytes then replace the kept copy.
-/// </summary>
-/// <returns>What the INI load returned: 0 when nothing loaded.</returns>
+// Keeps the file in Scen->SourceFile. Later loads of the same scenario use that copy.
 static int Load_Scenario_File(CCINIClass & ini, char const * name, bool withdigest)
 {
 	if (Scen->SourceFile.Matches(name)) {
@@ -1593,10 +1513,6 @@ static int Load_Scenario_File(CCINIClass & ini, char const * name, bool withdige
 }
 
 
-/// <summary>
-/// Fetches the side the local player is presented with: that of the country being played.
-/// </summary>
-/// <returns>Returns with the player's country's side, or the first side when it has none.</returns>
 SideType Side_For_Player(void)
 {
 	HousesType house = Scen->PlayerHouse;
@@ -1607,16 +1523,9 @@ SideType Side_For_Player(void)
 }
 
 
-/// <summary>
-/// Fetches the artwork to display while a scenario loads.
-/// The picture is chosen to suit the player's side and the current screen resolution, and
-/// one of the pair available is taken at random so that the loading screen is not always
-/// the same one.
-/// </summary>
-/// <param name="pos">Filled in with the position the loading text belongs at.</param>
-/// <returns>Returns with the filename of the backdrop picture to display.</returns>
 char const * Pick_Load_Background_Name(Point2D & pos)
 {
+	// Two for GDI and two for Nod in each resolution: 400, 480 and 600.
 	static char _backgrounds[12][13] = {
 		"LOAD400C.PCX",
 		"LOAD400D.PCX",
@@ -1650,7 +1559,6 @@ char const * Pick_Load_Background_Name(Point2D & pos)
 		player = HouseTypes[Session.PlayerHouse]->Side;
 	}
 
-	// Only two sides have loading art, so any other side is shown the first side's.
 	if (player < 0 || player > 1) {
 		player = 0;
 	}
@@ -1711,13 +1619,6 @@ char const * Pick_Load_Background_Name(Point2D & pos)
 }
 
 
-/// <summary>
-/// Performs the multiplayer adjustments that must wait for the map.
-/// Each side's starting units and any random crates are placed, and everyone is allied
-/// with the special house. None of this can be done until every object in the scenario
-/// has been read, so it is left until the very end.
-/// </summary>
-/// <param name="official">Is this one of the maps that shipped with the game?</param>
 void Multiplayer_Last_Minute_Fixups(bool official)
 {
 	Call_Back();
@@ -1782,15 +1683,6 @@ void Multiplayer_Last_Minute_Fixups(bool official)
 }
 
 
-/// <summary>
-/// Reads a scenario from the database supplied.
-/// This is the workhorse of scenario startup. Whatever scenario was in place is cleared,
-/// the theater, side, and rules are prepared, and then every object type in the game is
-/// given the chance to read itself in. The loading screen is kept moving throughout, since
-/// this can take a while.
-/// </summary>
-/// <param name="is_mapgen">Is the scenario built by the random map generator?</param>
-/// <returns>bool; Was the scenario read successfully?</returns>
 ScenarioState Read_Scenario_INI(CCINIClass const & ini, bool is_mapgen)
 {
 	char buffer[32];
@@ -1800,7 +1692,6 @@ ScenarioState Read_Scenario_INI(CCINIClass const & ini, bool is_mapgen)
 	DebugString("Clearing old scenario\n");
 	Clear_Scenario();
 
-	// A generated map has no file to hold.
 	if (is_mapgen) {
 		Scen->SourceFile.Clear();
 	}
@@ -1817,8 +1708,6 @@ ScenarioState Read_Scenario_INI(CCINIClass const & ini, bool is_mapgen)
 		Special.IsFogOfWar = Session.Options.FogOfWar;
 	}
 
-	// Outside the branch above because a campaign obeys the launch file too. A scenario
-	// can still overrule it through [SpecialFlags].
 	Scen->Special.IsScrapMetal = Session.Options.ScrapMetal;
 	Special.IsScrapMetal = Session.Options.ScrapMetal;
 
@@ -1865,8 +1754,8 @@ ScenarioState Read_Scenario_INI(CCINIClass const & ini, bool is_mapgen)
 
 	Session.Update_Progress(30);
 
-	// Clearing the scenario emptied the countries, and the rules are read only after the
-	// side's archives are mounted, so the roster is rebuilt before the side is chosen.
+	// Clear_Scenario deleted the countries and sides, but the player's side is needed before the
+	// rules are read.
 	Prepare_Side_Roster();
 
 	if (Session.Type == GAME_NORMAL) {
@@ -1885,7 +1774,6 @@ ScenarioState Read_Scenario_INI(CCINIClass const & ini, bool is_mapgen)
 	}
 	Scen->PlayerSide = playerside;
 
-	// A launch file's loading picture is kept with the scenario for a restart or a resume.
 	if (Session.LoadScreen[0] != '\0') {
 		strncpy(Scen->LoadScreen, Session.LoadScreen, sizeof(Scen->LoadScreen));
 		Scen->LoadScreen[ARRAY_SIZE(Scen->LoadScreen) - 1] = '\0';
@@ -1982,7 +1870,6 @@ ScenarioState Read_Scenario_INI(CCINIClass const & ini, bool is_mapgen)
 	*/
 	Scen->Read_Waypoints(ini);
 
-	// Owners are resolved as objects are read, so start positions are settled ahead of them.
 	if (Session.Type != GAME_NORMAL && !is_mapgen && !Debug_Map) {
 		Assign_Start_Positions(official);
 		Read_Spawn_Houses(ini);
@@ -2134,6 +2021,7 @@ ScenarioState Read_Scenario_INI(CCINIClass const & ini, bool is_mapgen)
 	/*
 	**
 	*/
+	// Apply the rules of the map again and read its name and briefing from MISSION.INI.
 	CCINIClass mini;
 	CCFileClass cfile;
 	bool rules_reread = false;
@@ -2143,7 +2031,6 @@ ScenarioState Read_Scenario_INI(CCINIClass const & ini, bool is_mapgen)
 		strcat(buffer, ".INI");
 		cfile.Set_Name(buffer);
 
-		// When this is the scenario file itself, a restart must apply what the launch applied.
 		if (Scen->SourceFile.Matches(buffer)) {
 			Load_Held_Scenario_File(mini, buffer, false);
 			Rule->Addition(mini);
@@ -2193,11 +2080,10 @@ ScenarioState Read_Scenario_INI(CCINIClass const & ini, bool is_mapgen)
 		}
 	}
 
-	// These rereads come after the map loaded the types' art, so a type they created or whose
-	// art they released loads it again.
+	// The rules may have added new types.
 	if (rules_reread) {
-		OverlayTypeClass::Load_Uncached_Art(Scen->Theater);
-		BuildingTypeClass::Load_Uncached_Art(Scen->Theater);
+		OverlayTypeClass::Init(Scen->Theater);
+		BuildingTypeClass::Init(Scen->Theater);
 		AnimTypeClass::Init(Scen->Theater);
 	}
 
@@ -2347,11 +2233,6 @@ void Write_Scenario_INI(char const * fname, bool mplayer)
 }
 
 
-/// <summary>
-/// Fetches the node describing one seat of the match. The player list is in each machine's
-/// own order, so a seat is found by the house it was assigned, not by position.
-/// </summary>
-/// <returns>The node describing that seat, or NULL if the match does not hold it.</returns>
 static NodeNameType * Seated_Node(int seat)
 {
 	for (int i = 0; i < Session.Players.Count(); i++) {
@@ -2370,10 +2251,7 @@ static NodeNameType * Seated_Node(int seat)
 }
 
 
-/// <summary>
-/// Returns the colors a drawn color is picked from: the eight menu colors not taken; when all
-/// eight are taken, every other color not taken; and when every color is taken, all of them.
-/// </summary>
+// Colors that nobody has. If all are taken, every color is returned.
 static std::vector<int> Open_Colors(std::vector<bool> const & taken)
 {
 	int const colors = int(taken.size());
@@ -2403,17 +2281,11 @@ static std::vector<int> Open_Colors(std::vector<bool> const & taken)
 
 
 /// <summary>
-/// Draws the country and color of each player of a new skirmish or multiplayer match who left
-/// them to the game, and gives Session.Computers one entry per computer player. A drawn country
-/// has Multiplay=yes, and a drawn color is one Open_Colors returns; a color a player gives is
-/// kept, even when another player gives it too. The draws use the scenario's random numbers in
-/// house order, so machines that share the seed draw the same values. For a launch or a capture
-/// with listed seats, the session also takes the local player's country and color. Call it after
-/// Init_Random and before anything reads a player's country or color.
+/// Replaces random countries and colors (-1) with real ones. The result depends on the order of the
+/// players, which must be the same on every PC.
 /// </summary>
 void Draw_Player_Choices(void)
 {
-	// A menu match gives only the number of computer players, so earlier entries are replaced.
 	if (Session.LocalPlayer == -1) {
 		Clear_Vector(&Session.Computers);
 	}
@@ -2505,7 +2377,6 @@ void Assign_Houses(void)
 	int i;
 
 //	DebugString( "Assign_Houses()\n" );
-	// Each human player gets the next house, in the order every machine shares.
 	for (NodeNameType * player : Session.Humans_In_House_Order()) {
 
 		HouseClass * housep = new HouseClass(HouseTypes[player->Player.House]);
@@ -2545,7 +2416,6 @@ void Assign_Houses(void)
 //		DebugString( "Assigned ID of %i to %s\n", house, player->Name );
 	}
 
-	// With nobody playing, only the computer's last enemy falling can end the match.
 	Session.AIOnly = true;
 	for (i = 0; i < Session.Players.Count(); i++) {
 		if (!Session.Players[i]->Player.IsObserver) {
@@ -2578,6 +2448,7 @@ void Assign_Houses(void)
 			housep->IQ = Rule->MaxIQ;
 		}
 
+		// A lower difficulty makes the AI stronger.
 		DiffType difficulty = Scen->CDifficulty;
 		if (Session.Players.Count() > 1 && Rule->IsCompEasyBonus && difficulty > DIFF_EASY) {
 			difficulty = (DiffType)(difficulty - 1);
@@ -2591,7 +2462,7 @@ void Assign_Houses(void)
 		seat->Player.ID = housep->HeapID;
 	}
 
-	// A seat's mask names other seats, not the houses they became. An observer takes no side.
+	// Form the alliances from the launch file. AlliesMask has one bit per seat.
 	int seated = Session.Players.Count() + Session.Computers.Count();
 	for (int seatnum = 0; seatnum < seated; seatnum++) {
 		NodeNameType * node = Seated_Node(seatnum);
@@ -2621,14 +2492,6 @@ void Assign_Houses(void)
 }
 
 
-/// <summary>
-/// Makes up a shortfall of starting locations with open ground, since a map need not declare
-/// a start position for everybody playing.
-/// </summary>
-/// <param name="waypts">The list of starting locations to append to.</param>
-/// <param name="usable">How many of the locations may actually be started from; raised as
-/// spots are appended.</param>
-/// <param name="wanted">How many are needed.</param>
 static void Append_Open_Start_Positions(DynamicVectorClass<Cell> & waypts, int & usable, int wanted)
 {
 	if (usable >= wanted) {
@@ -2650,10 +2513,7 @@ static void Append_Open_Start_Positions(DynamicVectorClass<Cell> & waypts, int &
 }
 
 
-/// <summary>
-/// Allies the house with whoever the section names: a spawn house, or every playing house
-/// of a country. One way, as a campaign house record is.
-/// </summary>
+// Allies lists countries and the names of spawn houses.
 static void Read_Spawn_House_Allies(CCINIClass const & ini, char const * hname, HouseClass * housep)
 {
 	char buffer[128];
@@ -2688,10 +2548,6 @@ static void Read_Spawn_House_Allies(CCINIClass const & ini, char const * hname, 
 }
 
 
-/// <summary>
-/// Reads what a scenario wrote for each held start position: the base plan the computer
-/// follows when the scenario asks for it, and the alliances the house starts with.
-/// </summary>
 static void Read_Spawn_Houses(CCINIClass const & ini)
 {
 	for (int spawn_waypoint = 0; spawn_waypoint < SPAWN_HOUSE_COUNT; spawn_waypoint++) {
@@ -2712,21 +2568,12 @@ static void Read_Spawn_Houses(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Settles which numbered start position each playing house holds, from the waypoints the map
-/// declares. A house that named a position keeps it while it is free; the rest draw, the first
-/// at random and each after it the position furthest from those already held. A house left
-/// over when the positions run out holds none until the loaded map can offer open ground.
-/// </summary>
-/// <param name="official">Is this one of the maps that shipped with the game?</param>
-/// <remarks>Calling this again leaves every house that already holds a position alone.</remarks>
+// Houses that find no start position keep SpawnWaypoint -1.
 static void Assign_Start_Positions(bool official)
 {
 	static_assert(SPAWN_HOUSE_COUNT == MAX_PLAYERS, "a spawn house names a multiplayer start position");
 
-	/*
-	 * Only a playing house holds a position, whatever a launch file wrote for a spectator's seat.
-	 */
+	// Count the houses that need a start position.
 	int playing = 0;
 	for (int index = 0; index < Houses.Count(); index++) {
 		HouseClass * housep = Houses[index];
@@ -2737,11 +2584,7 @@ static void Assign_Start_Positions(bool official)
 		}
 	}
 
-	/*
-	 * A seat that named a position by number makes every declared waypoint eligible. Otherwise
-	 * an official map is trusted to have placed waypoint 0 onward for as many as play, and
-	 * nothing past that run is drawn from; any other map offers every waypoint it placed.
-	 */
+	// Check if anybody chose a start position.
 	bool choices = false;
 	for (int i = 0; i < Session.Players.Count(); i++) {
 		if (!Session.Players[i]->Player.IsObserver && Session.Players[i]->Player.SpawnChoice >= 0) {
@@ -2754,6 +2597,7 @@ static void Assign_Start_Positions(bool official)
 		}
 	}
 
+	// Official maps only use their consecutive waypoints, unless somebody chose a position.
 	int look_for = MAX_PLAYERS;
 	if (official && !choices) {
 		int placed = 0;
@@ -2770,10 +2614,7 @@ static void Assign_Start_Positions(bool official)
 		held[spot] = false;
 	}
 
-	/*
-	 * A house that named a position holds it before anybody draws. When two name the same one,
-	 * the first keeps it and the other draws as though it had named none.
-	 */
+	// Give the players the positions that they chose. If two chose the same one, the first gets it.
 	for (int index = 0; index < Houses.Count(); index++) {
 		HouseClass * housep = Houses[index];
 		int spot = housep->SpawnWaypoint;
@@ -2788,6 +2629,7 @@ static void Assign_Start_Positions(bool official)
 		}
 	}
 
+	// The first house gets a random position, the others the one farthest from all houses.
 	for (int index = 0; index < Houses.Count(); index++) {
 		HouseClass * housep = Houses[index];
 		if (housep->IsObserver || housep->Class->IsMultiplayPassive || housep->SpawnWaypoint >= 0) {
@@ -2865,7 +2707,7 @@ static void Assign_Start_Positions(bool official)
  *=============================================================================================*/
 static void Create_Units(bool official)
 {
-	// Keep the cells within two of the start clear so the base unit can deploy in place.
+	// Leaves room for the construction yard.
 	constexpr int MIN_PLACEMENT_DISTANCE = 3;
 	constexpr int MAX_PLACEMENT_DISTANCE = 32;
 
@@ -2904,10 +2746,7 @@ static void Create_Units(bool official)
 
 	Assign_Start_Positions(official);
 
-	/*
-	 * A house the numbered positions could not hold starts on open ground, which needs the loaded
-	 * map and so could not be found any earlier. Such a house holds no numbered position.
-	 */
+	// Houses without a start position get a random place on the map.
 	DynamicVectorClass<Cell> open_ground;
 	int usable = 0;
 	int wanted = 0;
@@ -3027,6 +2866,7 @@ static void Create_Units(bool official)
 		/*
 		**	Place objects; loop through all unit in this category
 		*/
+		// Two thirds of the value are units, the rest is infantry.
 		while (deployed_value < max_value) {
 
 			TechnoTypeClass const * tech = NULL;
@@ -3070,10 +2910,7 @@ static void Create_Units(bool official)
 		}
 	}
 
-	/*
-	 * An observer starts looking at somebody's start position, or at the middle of the map when
-	 * nobody plays, and never holds a position of its own.
-	 */
+	// Observers start with a view of a random house.
 	for (HousesType house = HOUSE_FIRST; house < Houses.Count(); house++) {
 		HouseClass * hptr = Houses[house];
 		if (hptr == NULL || !hptr->IsObserver) continue;
@@ -3378,32 +3215,18 @@ static Cell const Clip_Move(Cell const & cell, FacingType facing, int dist)
 }
 
 
-/// <summary>
-/// Writes the scenario object to the save game stream.
-/// The elapsed mission clock is halted across the write so that the time recorded is the
-/// one the player will be given back when the game is resumed.
-/// </summary>
 void ScenarioClass::Save(SaveStreamClass & stream) const
 {
 	DebugString("Scenario Save: ElapsedTimer = %d\n", (int)ElapsedTimer);
 	ElapsedTimer.Stop();
 
 
-	/*
-	 * One member list serves both directions, so it cannot be declared const even though
-	 * writing changes nothing.
-	 */
 	const_cast<ScenarioClass *>(this)->Serialize(stream);
 
 	ElapsedTimer.Start();
 }
 
 
-/// <summary>
-/// Reads the scenario object back from the save game stream.
-/// The elapsed mission clock is halted across the read for the same reason it is halted
-/// across the write, so that it does not advance over the value coming back in.
-/// </summary>
 void ScenarioClass::Load(SaveStreamClass & stream)
 {
 	ElapsedTimer.Stop();
@@ -3416,10 +3239,6 @@ void ScenarioClass::Load(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Lists the members the scenario holds.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void ScenarioClass::Serialize(SaveStreamClass & stream)
 {
 	stream.Serialize(Special);
@@ -3511,7 +3330,6 @@ void ScenarioClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(Stage);
 	stream.Serialize(IsInputLocked);
 	stream.Serialize(IsMPAIBaseNodes);
-	// The scenario file is always kept, but a save includes it only where the deployment asks.
 	if (stream.Is_Loading() || DeploymentConfig.CarryScenarioFile) {
 		stream.Serialize(SourceFile);
 	} else {
@@ -3521,10 +3339,6 @@ void ScenarioClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Does the computer build as it does in a campaign: from the scenario's base plan, at the
-/// plan's cells, with no skirmish power or money interventions?
-/// </summary>
 bool ScenarioClass::Is_Campaign_Base_AI(void) const
 {
 	return(Session.Type == GAME_NORMAL || IsMPAIBaseNodes);
@@ -3570,13 +3384,6 @@ bool ScenarioClass::Set_Global_To(int global, bool value)
 }
 
 
-/// <summary>
-/// Sets a global scenario variable by name.
-/// This routine is used by trigger and script code that refers to a global by the
-/// designer's name rather than by its number.
-/// </summary>
-/// <returns>bool; What was the previous state of the global? Returns true if there is
-/// no global by that name.</returns>
 bool ScenarioClass::Set_Global_To(char const * variable_name, bool value)
 {
 	int index = Global_From_Name(variable_name);
@@ -3587,11 +3394,6 @@ bool ScenarioClass::Set_Global_To(char const * variable_name, bool value)
 }
 
 
-/// <summary>
-/// Fetches the current state of a global scenario variable.
-/// </summary>
-/// <param name="value">Reference to be filled in with the state of the global.</param>
-/// <returns>bool; Was the global index a legal one?</returns>
 bool ScenarioClass::Fetch_Global_Value(int global, bool & value)
 {
 	if (global >= 0 && global < ARRAY_SIZE(GlobalFlags)) {
@@ -3602,11 +3404,6 @@ bool ScenarioClass::Fetch_Global_Value(int global, bool & value)
 }
 
 
-/// <summary>
-/// Fetches the current state of a global scenario variable by name.
-/// </summary>
-/// <param name="value">Reference to be filled in with the state of the global.</param>
-/// <returns>bool; Was a global of that name found?</returns>
 bool ScenarioClass::Fetch_Global_Value(char const * variable_name, bool & value)
 {
 	int index = Global_From_Name(variable_name);
@@ -3617,13 +3414,6 @@ bool ScenarioClass::Fetch_Global_Value(char const * variable_name, bool & value)
 }
 
 
-/// <summary>
-/// Finds the index of the global variable that carries the specified name.
-/// The names are supplied by the rules database, so this is how designer-authored logic
-/// reaches a global without knowing its number.
-/// </summary>
-/// <returns>Returns with the index of the global, or -1 if no global carries that
-/// name.</returns>
 int ScenarioClass::Global_From_Name(char const * variable_name)
 {
 	for (int i = 0; i < ARRAY_SIZE(GlobalFlags); i++) {
@@ -3635,11 +3425,6 @@ int ScenarioClass::Global_From_Name(char const * variable_name)
 }
 
 
-/// <summary>
-/// Reads the global variable names from an INI database.
-/// This routine picks up the name assigned to each global flag so that triggers and
-/// scripts can refer to the globals by name.
-/// </summary>
 bool ScenarioClass::Read_Global_INI(CCINIClass const & ini)
 {
 	char const * const SECTION = "VariableNames";
@@ -3654,13 +3439,6 @@ bool ScenarioClass::Read_Global_INI(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Sets one of the scenario's local variables.
-/// This routine notifies the trigger system whenever the flag actually changes, so that
-/// any elapsed time event keyed to this local is restarted.
-/// </summary>
-/// <returns>bool; What was the previous state of the local? Returns false if the index
-/// is out of range.</returns>
 bool ScenarioClass::Set_Local_To(int index, bool value)
 {
 	if ((unsigned)index < ARRAY_SIZE(Scen->LocalFlags)) {
@@ -3683,11 +3461,6 @@ bool ScenarioClass::Set_Local_To(int index, bool value)
 }
 
 
-/// <summary>
-/// Sets one of the scenario's local variables by name.
-/// </summary>
-/// <returns>bool; What was the previous state of the local? Returns true if there is no
-/// local by that name.</returns>
 bool ScenarioClass::Set_Local_To(char const * variable_name, bool value)
 {
 	int index = Local_From_Name(variable_name);
@@ -3698,11 +3471,6 @@ bool ScenarioClass::Set_Local_To(char const * variable_name, bool value)
 }
 
 
-/// <summary>
-/// Fetches the current state of a scenario local variable.
-/// </summary>
-/// <param name="value">Reference to be filled in with the state of the local.</param>
-/// <returns>bool; Was the local index a legal one?</returns>
 bool ScenarioClass::Fetch_Local_Value(int index, bool & value)
 {
 	if (index >= 0 && index < ARRAY_SIZE(LocalFlags)) {
@@ -3713,11 +3481,6 @@ bool ScenarioClass::Fetch_Local_Value(int index, bool & value)
 }
 
 
-/// <summary>
-/// Fetches the current state of a scenario local variable by name.
-/// </summary>
-/// <param name="value">Reference to be filled in with the state of the local.</param>
-/// <returns>bool; Was a local of that name found?</returns>
 bool ScenarioClass::Fetch_Local_Value(char const * variable_name, bool & value)
 {
 	int index = Local_From_Name(variable_name);
@@ -3728,11 +3491,6 @@ bool ScenarioClass::Fetch_Local_Value(char const * variable_name, bool & value)
 }
 
 
-/// <summary>
-/// Finds the index of the local variable that carries the specified name.
-/// </summary>
-/// <returns>Returns with the index of the local, or -1 if no local carries that
-/// name.</returns>
 int ScenarioClass::Local_From_Name(char const * variable_name)
 {
 	for (int i = 0; i < ARRAY_SIZE(LocalFlags); i++) {
@@ -3744,11 +3502,6 @@ int ScenarioClass::Local_From_Name(char const * variable_name)
 }
 
 
-/// <summary>
-/// Reads the scenario's local variables from an INI database.
-/// Every local is cleared first, then those the designer named are given their name and
-/// their starting state.
-/// </summary>
 bool ScenarioClass::Read_Local_INI(CCINIClass const & ini)
 {
 	char buffer[128];
@@ -3779,10 +3532,6 @@ bool ScenarioClass::Read_Local_INI(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Writes the scenario's named local variables to an INI database.
-/// Locals that the designer never named are not recorded.
-/// </summary>
 bool ScenarioClass::Write_Local_INI(CCINIClass & ini) const
 {
 	static char const * const SECTION = "VariableNames";
@@ -3802,10 +3551,6 @@ bool ScenarioClass::Write_Local_INI(CCINIClass & ini) const
 }
 
 
-/// <summary>
-/// Counts the local variables that the designer has named.
-/// </summary>
-/// <returns>Returns with the number of locals this scenario puts to use.</returns>
 int ScenarioClass::Used_Local_Count(void)
 {
 	int count = 0;
@@ -3818,12 +3563,6 @@ int ScenarioClass::Used_Local_Count(void)
 }
 
 
-/// <summary>
-/// Finds a local variable slot that has not been claimed.
-/// This routine is used by the editor when the designer asks for another local.
-/// </summary>
-/// <returns>Returns with the index of the first free local, or -1 if all of them are
-/// in use.</returns>
 int ScenarioClass::First_Unused_Local(void) const
 {
 	for (int index = 0; index < ARRAY_SIZE(LocalFlags); index++) {
@@ -3835,13 +3574,6 @@ int ScenarioClass::First_Unused_Local(void) const
 }
 
 
-/// <summary>
-/// Reads the scenario's parameters from an INI database.
-/// This routine picks up everything that describes the scenario itself -- the movies, the
-/// theme, the carry over money rules, the growth switches and the ambient lighting. The
-/// player's house is established here as well, since the objects created afterward attach
-/// themselves to it.
-/// </summary>
 bool ScenarioClass::Read_INI(CCINIClass const & ini)
 {
 	char const * const BASIC = "Basic";
@@ -3891,6 +3623,7 @@ bool ScenarioClass::Read_INI(CCINIClass const & ini)
 	AltHome = ini.Get_Int(BASIC, "AltHomeCell", AltHome);
 	RequiredAddOn = (AddonType)ini.Get_Int(BASIC, "RequiredAddOn", RequiredAddOn);
 
+	// Unused, but still read.
 	ini.Get_Bool(BASIC, "CivEvac", false);
 
 	for (i = 0; i < AllowableUnits.Count() - AllowableUnitMaximums.Count(); i++) {
@@ -3930,11 +3663,12 @@ bool ScenarioClass::Read_INI(CCINIClass const & ini)
 	*/
 	if (Session.Type == GAME_NORMAL) {
 		HousesType house = ini.Get_HousesType(BASIC, "Player", HOUSE_NONE);
-		if (house == HOUSE_NONE) {
-			house = HOUSE_FIRST;
+		PlayerPtr = house != HOUSE_NONE ? House_From_HousesType(house) : NULL;
+		if (PlayerPtr == NULL) {
+			PlayerPtr = Houses[0];
+			DebugString("Player house not set or doesn't exist; using %s.\n", PlayerPtr->Class->Name());
 		}
-		PlayerHouse = house;
-		PlayerPtr = House_From_HousesType(house);
+		PlayerHouse = PlayerPtr->Class->House;
 
 	} else {
 		Assign_Houses();
@@ -3958,11 +3692,6 @@ bool ScenarioClass::Read_INI(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Writes the scenario's parameters to an INI database.
-/// This routine is used by the map editor when it saves a scenario back out.
-/// </summary>
-/// <param name="mplayer">Is the scenario being saved as a multiplayer map?</param>
 bool ScenarioClass::Write_INI(CCINIClass & ini, bool mplayer) const
 {
 	static char const * const BASIC = "Basic";
@@ -4044,12 +3773,6 @@ bool ScenarioClass::Write_INI(CCINIClass & ini, bool mplayer) const
 }
 
 
-/// <summary>
-/// Adjusts a time value to suit the speed of this machine.
-/// Use this routine where a delay should feel the same regardless of the processor it
-/// runs on. The value is scaled against a normalized machine speed.
-/// </summary>
-/// <returns>Returns with the time value scaled for this machine.</returns>
 int Adjust_To_CPU_Timing(int time)
 {
 	static const double P_SIX_TWEAK = .8;
@@ -4080,13 +3803,6 @@ int Adjust_To_CPU_Timing(int time)
 }
 
 
-/// <summary>
-/// Submits the scenario state to a CRC calculation.
-/// This routine is used by the multiplayer sync check, which compares the CRC taken on
-/// each machine in order to spot a game that has drifted out of step.
-/// </summary>
-/// <param name="checkpoints">When not null, receives the running checksum after each group
-/// of values.</param>
 void ScenarioClass::Compute_CRC(CRCEngine & crc, std::vector<StateHash::Checkpoint> * checkpoints) const
 {
 	auto checkpoint = [&](char const * label) {
@@ -4095,8 +3811,8 @@ void ScenarioClass::Compute_CRC(CRCEngine & crc, std::vector<StateHash::Checkpoi
 		}
 	};
 
-	// The movies and the transit theme are left out: each is a position in a list that every
-	// installation builds from its own ART.INI or THEME.INI, and none affects the simulation.
+	// The movies and the theme are left out. Their numbers depend on the ART.INI and THEME.INI of
+	// each PC.
 	crc(Percent);
 	crc(CarryOverPercent);
 	crc(IsMultiplayerOnly);
@@ -4186,11 +3902,6 @@ void ScenarioClass::Compute_CRC(CRCEngine & crc, std::vector<StateHash::Checkpoi
 }
 
 
-/// <summary>
-/// Fetches a unique identification number.
-/// This routine hands out a number that nothing else in the scenario shares.
-/// </summary>
-/// <returns>Returns with the newly allocated identifier.</returns>
 int ScenarioClass::Get_Unique_ID(void)
 {
 	UniqueID++;
@@ -4199,11 +3910,6 @@ int ScenarioClass::Get_Unique_ID(void)
 }
 
 
-/// <summary>
-/// Fetches the cell that a waypoint is anchored to.
-/// </summary>
-/// <returns>Returns with the cell the waypoint occupies.</returns>
-/// <remarks>Only call this routine for a waypoint that has been placed on the map.</remarks>
 Cell ScenarioClass::Get_Waypoint_Cell(WAYPOINT waypoint) const
 {
 	assert(waypoint < ARRAY_SIZE(Waypoint));
@@ -4214,13 +3920,6 @@ Cell ScenarioClass::Get_Waypoint_Cell(WAYPOINT waypoint) const
 }
 
 
-/// <summary>
-/// Fetches the waypoint's cell as a target.
-/// This routine is used where mission and trigger logic needs something it can be sent to
-/// rather than a bare cell number.
-/// </summary>
-/// <returns>Returns with a pointer to the cell object the waypoint occupies.</returns>
-/// <remarks>Only call this routine for a waypoint that has been placed on the map.</remarks>
 AbstractClass * ScenarioClass::Get_Waypoint_Target(WAYPOINT waypoint) const
 {
 	assert(waypoint < ARRAY_SIZE(Waypoint));
@@ -4232,12 +3931,8 @@ AbstractClass * ScenarioClass::Get_Waypoint_Target(WAYPOINT waypoint) const
 
 
 /// <summary>
-/// Fetches the coordinate at the center of a waypoint's cell.
-/// A waypoint that sits under a bridge is lifted to the bridge deck, so that whatever is
-/// sent there travels over the span rather than beneath it.
+/// If there is a bridge over the cell, the coordinate is on the bridge.
 /// </summary>
-/// <returns>Returns with the coordinate of the waypoint.</returns>
-/// <remarks>Only call this routine for a waypoint that has been placed on the map.</remarks>
 Coord ScenarioClass::Get_Waypoint_Coord(WAYPOINT waypoint) const
 {
 	assert(waypoint < ARRAY_SIZE(Waypoint));
@@ -4254,10 +3949,6 @@ Coord ScenarioClass::Get_Waypoint_Coord(WAYPOINT waypoint) const
 }
 
 
-/// <summary>
-/// Removes every waypoint from the scenario.
-/// This routine is used when the scenario is being torn down to make room for another.
-/// </summary>
 void ScenarioClass::Clear_All_Waypoints(void)
 {
 	for (int index = 0; index < ARRAY_SIZE(Waypoint); index++) {
@@ -4266,10 +3957,6 @@ void ScenarioClass::Clear_All_Waypoints(void)
 }
 
 
-/// <summary>
-/// Has this waypoint been placed on the map?
-/// </summary>
-/// <returns>bool; Does the waypoint refer to a real cell?</returns>
 bool ScenarioClass::Is_Valid_Waypoint(WAYPOINT waypoint) const
 {
 	if (waypoint < ARRAY_SIZE(Waypoint) &&
@@ -4282,10 +3969,6 @@ bool ScenarioClass::Is_Valid_Waypoint(WAYPOINT waypoint) const
 }
 
 
-/// <summary>
-/// Reads the waypoint list from an INI database.
-/// No cell is touched, so this may run before the map itself has been read.
-/// </summary>
 void ScenarioClass::Read_Waypoints(CCINIClass const & ini)
 {
 	char buf[20];
@@ -4296,16 +3979,13 @@ void ScenarioClass::Read_Waypoints(CCINIClass const & ini)
 		if (val == 0) {
 			Waypoint[i] = CELL_NONE;
 		} else {
+			// Cells are saved as Y * 1000 + X.
 			Waypoint[i] = Cell(val % 1000, val / 1000);
 		}
 	}
 }
 
 
-/// <summary>
-/// Flags the cell under every placed waypoint so that the editor can display them.
-/// </summary>
-/// <remarks>Call this once the map's cells exist, since initializing them clears the flags.</remarks>
 void ScenarioClass::Flag_Waypoint_Cells(void)
 {
 	for (int i = 0; i < WAYPT_COUNT; i++) {
@@ -4316,10 +3996,6 @@ void ScenarioClass::Flag_Waypoint_Cells(void)
 }
 
 
-/// <summary>
-/// Writes the placed waypoints to an INI database.
-/// Waypoints the designer never placed are not recorded.
-/// </summary>
 void ScenarioClass::Write_Waypoints(CCINIClass & ini) const
 {
 	static char const * const WAYNAME = "Waypoints";
@@ -4335,9 +4011,6 @@ void ScenarioClass::Write_Waypoints(CCINIClass & ini) const
 }
 
 
-/// <summary>
-/// Removes a single waypoint from the scenario.
-/// </summary>
 void ScenarioClass::Clear_Waypoint(WAYPOINT waypoint)
 {
 	assert(waypoint < ARRAY_SIZE(Waypoint));
@@ -4348,9 +4021,6 @@ void ScenarioClass::Clear_Waypoint(WAYPOINT waypoint)
 }
 
 
-/// <summary>
-/// Anchors a waypoint to the specified cell.
-/// </summary>
 void ScenarioClass::Set_Waypoint(WAYPOINT waypoint, Cell cell)
 {
 	assert(waypoint < ARRAY_SIZE(Waypoint));
@@ -4360,11 +4030,6 @@ void ScenarioClass::Set_Waypoint(WAYPOINT waypoint, Cell cell)
 }
 
 
-/// <summary>
-/// Fetches the cell object that a waypoint is anchored to.
-/// </summary>
-/// <returns>Returns with a pointer to the cell the waypoint occupies.</returns>
-/// <remarks>Only call this routine for a waypoint that has been placed on the map.</remarks>
 CellClass * ScenarioClass::Get_Waypoint_CellClass(WAYPOINT waypoint) const
 {
 	assert(waypoint < ARRAY_SIZE(Waypoint));
@@ -4375,12 +4040,6 @@ CellClass * ScenarioClass::Get_Waypoint_CellClass(WAYPOINT waypoint) const
 }
 
 
-/// <summary>
-/// Finds the name of the first waypoint that has not been placed.
-/// This routine is used by the editor when it must offer the designer a fresh waypoint.
-/// </summary>
-/// <returns>Returns with the name of the first unused waypoint, or an empty string if
-/// every waypoint has been placed.</returns>
 char const * ScenarioClass::First_Unused_Waypoint_Name(void) const
 {
 	for (int index = 0; index < ARRAY_SIZE(Waypoint); index++) {

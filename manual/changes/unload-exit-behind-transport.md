@@ -1,5 +1,5 @@
 ---
-title: Start the unload exit search directly behind the transport
+title: Fix passengers leaving a transport toward a different cell than in Tiberian Sun
 category: fix
 release: 0.3.0
 targets:
@@ -10,4 +10,6 @@ credit:
 - ZivDero
 ---
 
-When a vehicle transport's rear points within about 1.4 degrees of halfway between two neighboring cells, its passengers now start their search for an exit cell from the same one of those two cells as Tiberian Sun. Since 0.1.0, a mistake in the reconstructed source made them start from the other one, so they could leave toward a different cell, and this fix corrects it. Builds on either side of this change can place passengers differently and desynchronize in a network game or replay.
+When the rear of a vehicle pointed almost exactly between two cells (within about 1.4 degrees), its passengers first tried to exit into the wrong cell. This mistake had been in OpenTS since 0.1.0. Now they start with the same cell as in Tiberian Sun.
+
+Network games and recordings can go out of sync between builds with and without this fix.

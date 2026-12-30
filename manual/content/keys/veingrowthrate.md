@@ -1,6 +1,6 @@
 ---
 key: VeinGrowthRate
-summary: Parsed rate that the engine never uses.
+summary: Does nothing. Set VeinholeGrowthRate instead.
 no_effect: true
 see_also: ["system:veins", "VeinholeGrowthRate"]
 when_omitted:
@@ -8,4 +8,4 @@ when_omitted:
   value: "1"
 ---
 
-The value is stored and never read. Vein growth is timed per monster from [`VeinholeGrowthRate`](/keys/veinholegrowthrate/) in `[General]`.
+[`VeinholeGrowthRate`](/keys/veinholegrowthrate/) sets how fast [veins grow](/systems/veins/#growth).

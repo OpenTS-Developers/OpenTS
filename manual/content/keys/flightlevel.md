@@ -1,4 +1,4 @@
 ---
 key: FlightLevel
-summary: The cruising altitude a type flies at, or the rules-wide altitude used by anything that names none of its own.
+summary: How high aircraft and other flying units fly above the ground, in leptons.
 ---

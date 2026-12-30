@@ -1,5 +1,5 @@
 ---
-title: Ignore targets no weapon can hit
+title: Fix units attacking targets that none of their weapons can hit
 category: fix
 release: 0.3.0
 targets:
@@ -19,8 +19,16 @@ credit:
 - ZivDero
 ---
 
-An armed object showed the attack cursor over targets none of its weapons could hit and kept them as targets, so a Titan could be ordered to attack an aircraft in flight that it could never shoot. Such a target now gets no attack cursor, even with the force-fire key, is never picked by a scan, does not make the object return fire, and is dropped when it is assigned or when its kind changes, such as an aircraft taking off. Pointing a structure at an aircraft in flight no longer shows the attack cursor unless one of its weapons is `AA=yes`. A medic or repair vehicle gets no healing or repair cursor over an object its weapon cannot hit, and an aircraft on guard no longer picks a target it cannot hit. Infantry that captures or sabotages buildings, and hunter seekers, keep the targets they use without firing.
+Armed units and buildings got the attack cursor over targets that none of their weapons can hit, and kept them as targets. For example, players could order a Titan to attack a flying aircraft. Now there is no attack cursor over such targets, even with the force-fire key. Units and buildings don't choose them, don't fire back at them, and abandon a target that they can no longer hit, such as an aircraft that takes off.
 
-A team member that cannot hit the team's target is no longer sent after it. It follows the team and fights what it can hit. When an armed member cannot hit the target and no member can hit or otherwise use it, the team returns to the target its Script gave, or moves on to the next line of its Script if it was already on that target.
+This also changes other situations:
 
-A landed aircraft now counts for every check as a land target, or as a surface target when it stands on water or a beach, so an object whose weapon may hit that kind returns its fire.
+- Buildings only get the attack cursor over a flying aircraft if one of their weapons has a projectile with [`AA=yes`](/keys/aa/).
+- Medics and repair vehicles get no cursor for healing or repairing over a unit that their weapon can't hit.
+- Aircraft on guard don't choose targets that they can't hit.
+- If such a target blocks the way of infantry or vehicles, they go around it instead of stopping to attack it.
+- An aircraft on the ground is always a target on land, or on water if it stands on water or a beach. Units with a weapon for that fire back at it.
+
+Infantry that captures or blows up buildings, and hunter-seekers, can still choose targets that they don't fire at.
+
+In a team, units that can't hit the target of the team now stay with the team and attack what they can hit. If an armed member can't hit the target and nobody else in the team can do anything against it, the team goes back to the target of its script. If it was already attacking that one, it goes on with the next line of the script.

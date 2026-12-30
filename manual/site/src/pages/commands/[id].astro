@@ -5,6 +5,7 @@ import TombstoneDetail from '../../components/TombstoneDetail.astro';
 import { allCommands, requireCommand, type KeyCommandRecord } from '../../lib/commands';
 import { tombstones, type TombstoneRecord } from '../../lib/data';
 import { requireRouteTail } from '../../lib/paths';
+import { UI } from '../../i18n/en.mjs';
 
 export async function getStaticPaths() {
 	const overlays = await getCollection('commands');
@@ -46,9 +47,9 @@ const props = Astro.props as Props;
 		overlay={props.overlay}
 		crumbs={props.record.kind === 'fixed'
 			? [
-				{ href: '/commands/', label: 'Commands' },
+				{ href: '/commands/', label: UI.navigation.commands },
 				{ href: '/commands/fixed-controls/', label: 'Fixed controls' },
 			]
-			: [{ href: '/commands/', label: 'Commands' }]}
+			: [{ href: '/commands/', label: UI.navigation.commands }]}
 	/>
 )}

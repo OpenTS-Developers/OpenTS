@@ -1,12 +1,16 @@
 ---
+import InlineText from './InlineText.astro';
 import type { EnumValueRecord } from '../lib/data';
 import { UI } from '../i18n/en.mjs';
 
 interface Props { values: EnumValueRecord[] }
 const { values } = Astro.props;
+/* Where the input is the number itself, a column for the stored value would repeat it. */
+const showStored = values.some((value) => String(value.value) !== String(value.input));
+const headings = showStored ? UI.enums.headings : UI.enums.headings.slice(0, 3);
 ---
 
-<div class="ots-reference ots-filter-table ots-enum-table" data-enum-table>
+<div class:list={['ots-reference', 'ots-filter-table', 'ots-enum-table', { 'ots-enum-numeric': !showStored }]} data-enum-table>
 	<div class="ots-reference-controls">
 		<label>
 			<span>{UI.enums.filter}</span>
@@ -15,15 +19,15 @@ const { values } = Astro.props;
 		<p class="ots-result-count" aria-live="polite"><strong data-visible-count>{values.length}</strong> {UI.enums.of} {values.length}</p>
 	</div>
 	<div class="ots-tablewrap">
-		<table>
-			<thead><tr>{UI.enums.headings.map((heading) => <th>{heading}</th>)}</tr></thead>
-			<tbody>
+		<table role="table">
+			<thead role="rowgroup"><tr role="row">{headings.map((heading) => <th role="columnheader">{heading}</th>)}</tr></thead>
+			<tbody role="rowgroup">
 				{values.map((value) => (
-					<tr data-row data-search={`${value.input} ${value.meaning} ${value.constant} ${value.value} ${value.note ?? ''}`.toLowerCase()}>
-						<td data-label={UI.enums.headings[0]}><code>{value.input}</code></td>
-						<td data-label={UI.enums.headings[1]}>{value.meaning}{value.note && <small>{value.note}</small>}</td>
-						<td data-label={UI.enums.headings[2]}><code>{value.constant}</code></td>
-						<td data-label={UI.enums.headings[3]} class="num"><code>{value.value}</code></td>
+					<tr role="row" data-row data-search={`${value.input} ${value.meaning} ${value.constant} ${value.value} ${value.note ?? ''}`.toLowerCase()}>
+						<td role="cell" class="ots-cell-name"><code>{value.input}</code></td>
+						<td role="cell" class="ots-cell-text"><InlineText text={value.meaning} />{value.note && <small><InlineText text={value.note} /></small>}</td>
+						<td role="cell" data-label={UI.enums.headings[2]}><code>{value.constant}</code></td>
+						{showStored && <td role="cell" data-label={UI.enums.headings[3]} class="num"><code>{value.value}</code></td>}
 					</tr>
 				))}
 			</tbody>

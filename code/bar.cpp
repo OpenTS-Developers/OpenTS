@@ -26,14 +26,6 @@
  *                                                                                             *
  *                  Last Update : August 16, 1996 [JLB]                                        *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   ProgressBarClass::Is_Horizontal -- Determines if the bargraph is horizontal or not.       *
- *   ProgressBarClass::Outline -- Draw an outline around the bargraph if supposed to.          *
- *   ProgressBarClass::ProgressBarClass -- Constructor for the bargraph object.                *
- *   ProgressBarClass::Redraw -- Redraw the bargraph.                                          *
- *   ProgressBarClass::Set_Limit -- Set the logic tracking value.                              *
- *   ProgressBarClass::Update -- Update the value and redraw as necessary.                     *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

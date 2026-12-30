@@ -1,11 +1,11 @@
 ---
 key: TeslaLimit
-summary: Parsed ceiling on Tesla coils that the engine never uses.
+summary: Does nothing. There is no limit for a single type of base defense.
 no_effect: true
-see_also: ["system:ai-base-building", TeslaRatio]
+see_also: ["system:ai-base-building"]
 when_omitted:
   kind: value
   value: "10"
 ---
 
-The engine has no Tesla coil category of structure, so nothing is counted against this ceiling. [The defense planner](/systems/ai-base-building/#base-defenses) decides which defenses a computer house builds.
+How many [base defenses](/systems/ai-base-building/#base-defenses) the AI builds depends on [`AIBaseDefenseCoefficient`](/keys/aibasedefensecoefficient/).

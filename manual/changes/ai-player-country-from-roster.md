@@ -1,5 +1,5 @@
 ---
-title: Draw a computer player's country from the lobby's own list
+title: AI players can get any country that is in the menu, not only the first two
 category: fix
 release: 0.2.0
 targets:
@@ -9,6 +9,6 @@ targets:
 credit: [ZivDero]
 ---
 
-A computer player whose country the launch file does not name now gets a random country from those whose `rules.ini` sections set `Multiplay=yes`, which are the countries the lobby offers. If no country sets it, the computer player gets the first country in `[Houses]`. It used to get one of the first two countries in `[Houses]`, whether or not the lobby offered them.
+If the launch file doesn't set the country of an AI player, the game now chooses a random one with [`Multiplay=yes`](/keys/multiplay/) in `rules.ini`. If there is none, it uses the first country in `[Houses]`. Before, the AI got one of the first two countries in `[Houses]`, even if players couldn't choose them.
 
-The shipped rules set `Multiplay=yes` on exactly those first two countries, so games on the shipped rules draw the same countries as before.
+With the original rules, this changes nothing, because only the first two countries have `Multiplay=yes` there.

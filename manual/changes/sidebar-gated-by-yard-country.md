@@ -1,5 +1,5 @@
 ---
-title: Offer a building only when a yard can produce it
+title: Fix buildings on the sidebar that none of the player's Construction Yards can build
 category: fix
 release: 0.2.0
 targets:
@@ -9,6 +9,6 @@ targets:
 credit: [ZivDero, AlexB]
 ---
 
-A structure with several countries in its `Owner=` list used to appear on the sidebar even when none of the house's construction yards acted for one of them, and then could not be built. The yard test now applies to every structure: the sidebar offers one only when the house has a construction yard acting for a country in its `Owner=` list. `MultiMCV=yes` under `[General]` in `rules.ini` removes the test.
+A building with several countries in `Owner` appeared on the sidebar even if no Construction Yard of the player could build it. Now it only appears if one of them [belongs to the right country](/systems/production/#owners). With [`MultiMCV=yes`](/keys/multimcv/), this isn't checked.
 
-AlexB is credited for the ts-patches patch that first ran the yard test for every structure.
+AlexB is credited for the ts-patches patch that first checked the Construction Yard for every building.

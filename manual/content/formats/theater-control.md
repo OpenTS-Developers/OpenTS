@@ -1,7 +1,7 @@
 ---
 format_id: theater-control
 title: Theater control files
-summary: Defines theater-wide tile-set indices and the properties of each tile set.
+summary: The file with the tile sets of a theater, the names of its tile files, and the animations on tiles.
 kind: file
 filenames:
   - "<Theater root>.INI"
@@ -13,44 +13,81 @@ source_files:
   - code/theater.h
 ---
 
-A theater's control file is its [`Root`](/keys/root/) plus `.INI`: `TEMPERAT.INI` for the temperate theater and `SNOW.INI` for snow. The game reads it each time a scenario starts or a saved game loads, after mounting that theater's archives, so the file can ship inside them. Each read replaces the tile sets read before. A loose copy is used ahead of an archived one; [OPENTS.INI](/formats/opents-ini/#the-order-files-are-searched-for-in) lists the folders searched and their order.
+Each [theater](/systems/theaters/) has a control file that lists its tile sets. Its name is the [`Root`](/keys/root/) of the theater with the extension `.ini`, such as `temperat.ini` for temperate. It can be a loose file or in any archive, and the game reads it again for every map.
 
-`[General]` assigns tile sets to the roles the engine uses them for: clear ground, water, cliffs, the height ramp base, and the rest. A role's value is a tile-set number, the `NNNN` of a `[TileSetNNNN]` section, not a tile index. The bridge piece keys, such as [`BridgeTopLeft1`](/keys/bridgetopleft1/), are the exception: their values are positions within a bridge set. A role that names a set the game does not read stays unset.
-
-Tile sets are read in order from `[TileSet0000]` upward, with the number zero-padded to four digits. A theater may declare any number of sets.
-
-:::caution[Number tile sets without gaps]
-Reading stops at the first set number whose section has no [`TilesInSet`](/keys/tilesinset/) value, whether the section or only the key is missing. Sets numbered above that point are not read: their tiles are not part of the theater, and a `[General]` role naming one of them stays unset. `TilesInSet=-1` or any other negative value also ends reading at that set, and a negative value other than `-1` is written to the [debug log](/using/debug-logging/).
-:::
-
-A set's tile files are named from its [`FileName`](/keys/filename/), a two-digit tile number starting at `01`, and the theater's [`Suffix`](/keys/suffix/#scope-theater) as the extension. `FileName=RVCLIF` with `TilesInSet=8` loads `RVCLIF01.TEM` through `RVCLIF08.TEM` in the temperate theater, and `RVCLIF01.SNO` through `RVCLIF08.SNO` in snow.
-
-A tile can have alternate artwork in files with a lowercase letter after the tile number, such as `RVCLIF01a.TEM` and `RVCLIF01b.TEM`. The game looks for the letters in order from `a` and stops at the first missing file, so `RVCLIF01c.TEM` is not used when `RVCLIF01b.TEM` is missing.
-
-When a tile file with the theater's `Suffix` is missing, the game tries the same name with the theater's [`MMSuffix`](/keys/mmsuffix/): `.MMT` in the temperate theater and `.MMS` in snow. A set with [`NonMarbleMadness=0`](/keys/nonmarblemadness/) skips this second try.
-
-A set can also have a section of per-tile animations, the section whose heading is the set's [`SetName`](/keys/setname/) value. `Tile<NN>Anim` names the animation for tile `NN` of the set, with `NN` matching the tile's file number. `Tile<NN>XOffset`, `Tile<NN>YOffset`, `Tile<NN>AttachesTo`, and `Tile<NN>ZAdjust` are read only for a tile whose `Tile<NN>Anim` names an animation. Alternate artwork never has an animation.
-
-The animation that `Tile<NN>Anim` specifies is looked up among the animations the scenario's rules define. A name that the rules' `[Animations]` list leaves out gets a new animation type of that name.
-
-```ini title="TEMPERAT.INI"
+```ini title="desert.ini"
 [General]
-ClearTile=0     ; example tile-set numbers, not tile indices
-WaterSet=21
-CliffSet=10
-ClearToRoughLat=14
+ClearTile=0             ; [TileSet0000]
+WaterSet=1              ; [TileSet0001]
+; the other special tile sets
 
-[TileSet0631]      ; example set; 0631 is the number a [General] role would name
-SetName=Riverbank cliffs
-FileName=RVCLIF    ; loads RVCLIF01.TEM through RVCLIF08.TEM
-TilesInSet=8
-Morphable=no
-AllowToPlace=yes
-AllowTiberium=no
+[TileSet0000]
+SetName=Clear
+FileName=CLEAR          ; CLEAR01.DES
+TilesInSet=1
+Morphable=yes
+AllowTiberium=yes
 
-[Riverbank cliffs] ; named by this set's SetName
-Tile03Anim=MYFALLS ; AnimType registered in rules.ini
-Tile03ZAdjust=-12
+[TileSet0001]
+SetName=Water
+FileName=WATER          ; WATER01.DES to WATER14.DES
+TilesInSet=14
 ```
 
-The example leaves out sets `0000` through `0630`, which must all be present for `[TileSet0631]` to be read.
+`[General]` contains the numbers of the [special tile sets](/systems/theaters/#special-tile-sets) and the [positions of bridge tiles](/systems/theaters/#bridges), and each [tile set](/systems/theaters/#tile-sets) has a section of its own.
+
+:::caution
+Number the tile sets from `0000` without gaps. The game stops at the first number that has no section or no [`TilesInSet`](/keys/tilesinset/), and ignores all tile sets after it.
+:::
+
+## Tile files
+
+The name of a tile file consists of the [`FileName`](/keys/filename/) of the set, the number of the tile with two digits, and the [`Suffix`](/keys/suffix/#scope-theater) of the theater as the extension: `CLEAR01.DES`. The numbers start at `01`. From the 100th tile on, they have three digits.
+
+If this file is missing, the game looks for one with the extension from [`MM`](/keys/mm/), unless the set has [`NonMarbleMadness=0`](/keys/nonmarblemadness/). If there is none either, the tile still has its number, but don't use it on a map, or the game can crash.
+
+### Variants
+
+So that large areas don't look the same everywhere, a tile can have variants. Their files have a letter after the number, such as `CLEAR01A.DES` and `CLEAR01B.DES`. The letters start at `A` and can't have gaps. Only those up to `G` are used. The game spreads the variants over the ground automatically. They don't count in `TilesInSet`.
+
+For the ends of high bridges, `A` is the damaged version. It is used in the cells that are marked in the tile file as having one.
+
+### Land types
+
+A tile file has a number for the terrain of each cell, which determines the [land type](/reference/enums/land-type/):
+
+| Number | Land type |
+| --- | --- |
+| `0`, `13` | `Clear` |
+| `1` to `4` | `Ice` |
+| `5` | `Tunnel` |
+| `6` | `Railroad` |
+| `7`, `8`, `15` | `Rock` |
+| `9` | `Water` |
+| `10` | `Beach` |
+| `11`, `12` | `Road` |
+| `14` | `Rough` |
+
+## Tile animations
+
+Tiles can have an animation, such as the falling water of a waterfall. It is set in a section with the [`SetName`](/keys/setname/) of the tile set:
+
+```ini title="desert.ini"
+[TileSet0002]
+SetName=Falls
+FileName=FALLS
+TilesInSet=4
+
+[Falls]                 ; the SetName, with the same upper and lower case
+Tile01Anim=DESFALL      ; example animation for FALLS01.DES
+Tile01AttachesTo=2      ; the third cell of the tile
+```
+
+| Setting | Type | What to enter |
+| --- | --- | --- |
+| `Tile01Anim` | `AnimType` | The animation for the first tile of the set. The second tile has `Tile02Anim`, and so on. |
+| `Tile01AttachesTo` | integer | The cell of the tile where the animation plays, required. The cells are counted from `0`, row by row. Choose one that isn't empty in the tile file. |
+| `Tile01XOffset`, `Tile01YOffset` | integer | Moves the animation by this many pixels, default `0`. |
+| `Tile01ZAdjust` | integer | Moves the animation to the front with a negative number, and to the back with a positive one. The default is `0`. |
+
+Variants use the animation of their tile.

@@ -18,16 +18,6 @@
 #include "mschoice.h"
 
 
-/// <summary>
-/// Creates an image based menu item from its INI description.
-/// This routine is used while a graphic menu is being loaded. The position and active
-/// area given in the INI are specified relative to the menu backdrop, so the backdrop
-/// offset is added to both before the item is created.
-/// </summary>
-/// <param name="name">The INI section that describes the item.</param>
-/// <param name="image_size">The backdrop offset that the item coordinates are relative to.</param>
-/// <returns>Returns with a pointer to the item created. If the section names no item
-/// identifier, then NULL is returned.</returns>
 GraphicMenuItem * GM_Read_Image_Item(const char * name, INIClass const & ini, MSEngine & engine, Point2D & image_size)
 {
 	int id = ini.Get_Int(name, "ID", -1);
@@ -62,22 +52,6 @@ GraphicMenuItem * GM_Read_Image_Item(const char * name, INIClass const & ini, MS
 }
 
 
-/// <summary>
-/// Constructs an image based menu item.
-/// This routine loads the normal, highlighted and disabled artwork as animations and
-/// hands them to the menu engine to display. Only the normal image starts out visible;
-/// the others are activated as the item gains the selection or is disabled. The
-/// highlighted and disabled artwork may be omitted: an item with no highlight simply does
-/// not light up, and one with no disabled artwork keeps its normal image while it is
-/// unavailable rather than vanishing from the menu.
-/// </summary>
-/// <param name="origin">The screen position to display the artwork at.</param>
-/// <param name="rect">The screen area the mouse must be within to select this item.</param>
-/// <param name="image">Filename of the artwork shown normally.</param>
-/// <param name="highlight_image">Filename of the artwork shown while selected.</param>
-/// <param name="disabled_image">Filename of the artwork shown while disabled.</param>
-/// <param name="highlight_sound">Filename of the sound to play as this item is selected.</param>
-/// <param name="select_vq">Filename of the movie to play when this item is chosen.</param>
 GraphicMenuImageItem::GraphicMenuImageItem(int id, MSEngine & engine, Point2D const & origin, Rect const & rect, const char * image, const char * highlight_image, const char * disabled_image, char * highlight_sound, const char * select_vq) :
 	GraphicMenuItem(id),
 	Engine(&engine),
@@ -123,33 +97,18 @@ GraphicMenuImageItem::GraphicMenuImageItem(int id, MSEngine & engine, Point2D co
 }
 
 
-/// <summary>
-/// Destroys this menu item.
-/// The images belong to the menu engine and are disposed of along with it, so only the
-/// highlight sound is freed here.
-/// </summary>
 GraphicMenuImageItem::~GraphicMenuImageItem(void)
 {
 	delete(HighlightSound);
 }
 
 
-/// <summary>
-/// Is the mouse over this menu item?
-/// </summary>
-/// <returns>bool; Is the mouse within the active area of an item that can be selected?</returns>
 bool GraphicMenuImageItem::Is_Mouse_Over(Point2D const & mouse)
 {
 	return(Enabled && ActiveRect.Is_Point_Within(mouse));
 }
 
 
-/// <summary>
-/// Handles this menu item gaining or losing the selection.
-/// This routine swaps between the normal and highlighted images, refreshes the part of
-/// the screen this item occupies, and plays the highlight sound as the item is selected.
-/// </summary>
-/// <param name="selected">Is this item now the selected one?</param>
 void GraphicMenuImageItem::On_Selected_Change(bool selected)
 {
 	if (Image != NULL) {
@@ -171,12 +130,6 @@ void GraphicMenuImageItem::On_Selected_Change(bool selected)
 }
 
 
-/// <summary>
-/// Handles this menu item becoming available or unavailable.
-/// This routine swaps the disabled image in or out and then refreshes the part of the
-/// screen this item occupies so that the change is visible right away.
-/// </summary>
-/// <param name="active">Should this item be available for selection?</param>
 void GraphicMenuImageItem::On_Enabled_Change(bool active)
 {
 	if (Image != NULL) {
@@ -193,12 +146,6 @@ void GraphicMenuImageItem::On_Enabled_Change(bool active)
 }
 
 
-/// <summary>
-/// Performs this menu item's action.
-/// The normal item action is performed first. If this item has a selection movie
-/// available, the movie is then played and the menu waits for it to finish before
-/// carrying on.
-/// </summary>
 void GraphicMenuImageItem::Action(MSEngine * engine)
 {
 	GraphicMenuItem::Action(engine);

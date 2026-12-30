@@ -1,5 +1,5 @@
 ---
-title: Show the written briefing when a mission has no briefing movie
+title: Missions without a briefing movie start with the text of the briefing
 category: feature
 release: 0.2.0
 targets:
@@ -16,4 +16,6 @@ credit:
 - dkeeton
 ---
 
-A campaign mission whose `Brief` in `[Basic]` names no movie, or a movie whose file is missing, now opens with its written briefing, the page the options menu's Restate Briefing button shows during play. The track named by the mission's `Theme` plays behind the page. Only a fresh start shows the page; a restart, and the replay offered after a loss, go straight to the map.
+If [`Brief`](/keys/brief/) in `[Basic]` doesn't set a movie, or the file of the movie is missing, a campaign mission now starts with the [text of the briefing](/systems/campaign-progression/#briefing-text). It is the same screen that Restate Briefing in the options menu opens during the mission. The track from `Theme` in the map plays with it.
+
+The screen doesn't appear when the player restarts the mission or plays it again after a loss.

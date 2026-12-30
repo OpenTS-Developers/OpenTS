@@ -1,5 +1,5 @@
 ---
-title: Draw the whole queued route and both order lines, styled by UI.INI
+title: Add action lines for queued moves, with settings for their look in ui.ini
 category: feature
 release: 0.2.0
 targets:
@@ -84,10 +84,15 @@ targets:
 credit: [ZivDero, CCHyper, tomsons26]
 ---
 
-A selected object drew either its target line or its movement line, never both, and showed none of its queued destinations. Both lines now draw together, and destinations queued with the queue-move key continue from the end of the movement line as further lines. A looping queue closes into a ring.
+Selected units now show the line to their destination and the one to their target at the same time. Before, only one of them was visible. More lines show the [queued moves](/systems/action-lines/#queued-moves), and form a ring if the queue is a loop. All lines are also visible while the player holds the key for queued moves.
 
-The lines now also show while the queue-move key is held. The new optional file `UI.INI` controls them from its `[Ingame]` section. `AlwaysShowActionLines=yes` keeps them shown for as long as the object is selected, provided `UnitActionLines` under `[Options]` in `sun.ini` is on. `ShowNavComQueueLines=no` hides the queue lines.
+The new optional file [`ui.ini`](/formats/ui-ini/) has these settings in `[Ingame]`:
 
-The same section sets the color, dashes, thickness and drop shadow of each line. Its `TargetLaser` keys style the sighting laser drawn by a vehicle with `TargetLaser=yes` in its `rules.ini` section, and `TargetLaserTime` sets how long that laser stays after each shot. Without `UI.INI`, the target and movement lines look as they did before.
+- [`AlwaysShowActionLines=yes`](/keys/alwaysshowactionlines/) shows the lines for as long as the unit is selected, if [`UnitActionLines`](/keys/unitactionlines/) in `sun.ini` is on.
+- [`ShowNavComQueueLines=no`](/keys/shownavcomqueuelines/) hides the lines of queued moves.
+- The color, dashes, thickness and shadow of each type of [line](/systems/action-lines/) can be changed.
+- The settings that start with `TargetLaser` change the [sighting laser](/systems/action-lines/#sighting-laser) of vehicles with [`TargetLaser=yes`](/keys/targetlaser/), and [`TargetLaserTime`](/keys/targetlasertime/) sets how long it is visible after each shot.
 
-The keys are named as in Vinifera's `UI.INI`, so the action line settings of a file written for Vinifera carry over. CCHyper and tomsons26 are credited for that implementation.
+Without `ui.ini`, the lines to destinations and targets look the same as before.
+
+The settings have the same names as in the `ui.ini` of Vinifera, so you can use the ones for action lines from there. CCHyper and tomsons26 are credited for them.

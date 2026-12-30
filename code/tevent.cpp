@@ -26,17 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 29, 1996 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Attaches_To -- Determines what event can be attached to.                                  *
- *   EventChoiceClass::Draw_It -- Displays the event choice class as a text string.            *
- *   Event_From_Name -- retrieves EventType for given name                                     *
- *   Event_Needs -- Returns with what this event type needs for data.                          *
- *   Name_From_Event -- retrieves name for EventType                                           *
- *   TEventClass::Build_INI_Entry -- Builds the ini text for this event.                       *
- *   TEventClass::Read_INI -- Parses the INI text for this event's data.                       *
- *   TEventClass::Reset -- Reset the trigger for a subsequent "spring".                        *
- *   TEventClass::operator () -- Action operator to see if event is satisfied.                 *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -65,7 +54,6 @@ DynamicVectorClass<TEventClass *> Events;
 /*
 **	This is the text name for all of the trigger events. These are used by the scenario editor
 */
-/// Sourced from FA2 sources, adjusted for Tiberian Sun
 static const struct {
 	char const * Name;
 	char const * Description;
@@ -157,12 +145,6 @@ static const struct {
 #endif
 
 
-/// <summary>
-/// Constructor for the trigger event object.
-/// The new event is registered with the event heap and the trackers, but watches for
-/// nothing at all until the scenario reader fills in which event it is and what it
-/// examines.
-/// </summary>
 TEventClass::TEventClass(void) :
 	HeapID(-1),
 	Next(NULL),
@@ -179,11 +161,6 @@ TEventClass::TEventClass(void) :
 }
 
 
-/// <summary>
-/// Destructor for the trigger event object.
-/// This routine will sever every reference the game still holds to this event before it
-/// drops out of the event heap and the various trackers.
-/// </summary>
 TEventClass::~TEventClass(void)
 {
 	Detach_This_From_All(this, true);
@@ -538,7 +515,6 @@ void TEventClass::Build_INI_Entry(char * ptr, std::size_t size) const
 	int val = Data.Value;
 	NeedType need = Event_Needs(Event);
 
-	// The caller has already put the event count and a comma in the buffer, so this appends.
 	std::size_t const used = strlen(ptr);
 	if (used >= size) {
 		return;
@@ -853,14 +829,6 @@ AttachType Attaches_To(TEventType event)
 }
 
 
-/// <summary>
-/// Severs any references this event holds to the target.
-/// This routine is called when an object or type is about to be destroyed. Every reference
-/// the event keeps to it must be dropped, and the event list is closed up around a link
-/// that is going away.
-/// </summary>
-/// <param name="target">The object or type that is about to disappear.</param>
-/// <param name="all">Should every reference be severed?</param>
 void TEventClass::Detach(AbstractClass const * target, bool all)
 {
 	BASECLASS::Detach(target, all);
@@ -874,12 +842,6 @@ void TEventClass::Detach(AbstractClass const * target, bool all)
 }
 
 
-/// <summary>
-/// Submits this event's state to the game CRC.
-/// This routine is used by the network synchronization check, so the objects this event
-/// hangs off are submitted by identifier rather than by pointer.
-/// </summary>
-/// <param name="crc">The CRC accumulator to submit this event's data to.</param>
 void TEventClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -897,10 +859,6 @@ ClassID TEventClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Lists the members this event carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void TEventClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -910,21 +868,14 @@ void TEventClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(Event);
 	stream.Serialize(Team);
 
-	/*
-	 * Which alternative of the data is live depends on the event, but every one of them is
-	 * a plain scalar and none holds a pointer, so the union travels as its raw image.
-	 */
 	stream.Serialize_Bytes(&Data, sizeof(Data));
 }
 
 
 /// <summary>
-/// Determines if this event fires at a moment in time.
-/// A temporal event is announced to the trigger as it happens rather than being a lasting
-/// condition that can be examined at leisure. The trigger springing logic uses this to tell
-/// the two kinds apart, since only a momentary event may be recorded as having occurred.
+/// True for events that only happen at one moment, such as a crate that is picked up. For
+/// TEVENT_TIME, this is false.
 /// </summary>
-/// <returns>bool; Is this event a momentary occurrence?</returns>
 bool TEventClass::Is_Time_Based(void) const
 {
 	switch (Event) {
@@ -969,12 +920,8 @@ bool TEventClass::Is_Time_Based(void) const
 
 
 /// <summary>
-/// Determines if a satisfied event can be remembered.
-/// The trigger logic will only mark a temporal event off as sprung when this routine says
-/// it may. The events that answer no are re-examined every time the trigger is polled,
-/// since the circumstance that satisfied them can just as easily lapse.
+/// Returns false if a persistent tag shouldn't remember that the event has happened.
 /// </summary>
-/// <returns>bool; Can this event be marked as sprung once it has fired?</returns>
 bool TEventClass::Is_To_Flag_As_Tripped(void) const
 {
 	switch (Event) {

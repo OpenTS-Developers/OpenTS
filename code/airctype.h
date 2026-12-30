@@ -16,6 +16,7 @@
 #include "techtype.h"
 
 #include "aircraft.hh"
+#include "attackctrl.hh"
 
 
 /****************************************************************************
@@ -33,10 +34,6 @@ class AircraftTypeClass : public TechnoTypeClass
 		*/
 		AircraftType HeapID;
 
-		/*
-		 * Can this aircraft lift a vehicle and ferry it elsewhere? A carryall offers the
-		 * "tote" action over a friendly vehicle and carries its cargo slung underneath.
-		 */
 		bool IsCarryall;
 
 		/*
@@ -53,6 +50,11 @@ class AircraftTypeClass : public TechnoTypeClass
 		**	Can this aircraft land?  If it can land it is presumed to be controllable by the player.
 		*/
 		bool IsLandable;
+
+		// Shots per salvo. If this is 0 or less, strafing aircraft fire 5 shots and others 2.
+		int Salvo;
+
+		AttackControllerType AttackController;
 
 		AircraftTypeClass(char const * ininame = NULL);
 		virtual ~AircraftTypeClass(void) override;

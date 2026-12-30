@@ -1,5 +1,5 @@
 ---
-title: Keep limbo objects out of radar tracking
+title: Fix the radar tracking units that aren't on the map
 category: fix
 release: 0.1.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero, AlexB]
 ---
 
-An object in limbo can no longer be added back to the radar tracking table. Radar-position updates reject it before discovery or detection work, and repeated limbo cleanup removes an existing stale entry before the object is destroyed.
+Units and buildings that aren't on the map, such as passengers in a transport, can no longer be added to the radar. If one is still tracked by mistake, it is now removed before it is deleted.

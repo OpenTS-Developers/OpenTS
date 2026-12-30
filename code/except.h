@@ -25,8 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 6                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -37,13 +35,10 @@
 
 #include <sal.h>
 
-// Posted to the main window so that a requested test fault happens inside window procedure
-// dispatch, which the operating system unwinds differently from an ordinary call.
+// Only for testing. It crashes the game inside the window procedure.
 #define WM_EXCEPTION_TEST (WM_APP + 0x54)
 
-// Exception codes OpenTS raises itself. Routing an engine error through RaiseException rather
-// than reporting it in place is what gives the handler a genuine machine context to dump: a
-// terminate or pure call handler is entered with none.
+// Exceptions that we raise ourselves. The first argument is the text for the report.
 #define EXCEPTION_OPENTS_FATAL				0xE0545301
 #define EXCEPTION_OPENTS_TERMINATE			0xE0545302
 #define EXCEPTION_OPENTS_PURECALL			0xE0545303
@@ -59,7 +54,6 @@ void Install_Exception_Handler(void);
 void Exception_Register_Log_File(char const * path);
 bool Describe_Code_Address(void const * address, char * buffer, unsigned size);
 
-// An unattended run writes the crash report and exits without showing the crash dialog.
 void Exception_Set_Unattended(bool unattended);
 
 bool Exception_Register_Result(char const * path, void const * prefix, unsigned length, unsigned folder_field);

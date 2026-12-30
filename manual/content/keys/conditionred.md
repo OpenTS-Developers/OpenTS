@@ -1,21 +1,22 @@
 ---
 key: ConditionRed
-summary: The fraction of maximum strength at or below which an object counts as critically damaged.
+summary: The health at which the health bar of units and buildings turns red, as a share of their full health.
+section: destruction-and-debris#damage-states
 see_also: ["system:repair"]
 when_omitted:
   kind: value
   value: ".5"
 ---
 
-At or below this fraction of its maximum strength, an object's health bar and selection pips turn red. The same threshold changes several behaviors:
+You can also write it as a percentage, such as `25%`. `0` turns red health off. If it isn't lower than [`ConditionYellow`](/keys/conditionyellow/), the health bar never turns yellow.
 
-- A hit that takes an object from above the threshold to below it springs the [Quarter health](/mapping/events/tevent-enter-red/) trigger events.
-- An airborne aircraft below the threshold trails `SGRYSMK1` smoke. The animation is fixed in the engine.
-- A computer house sells a damaged structure only while the structure is below the threshold. [When the computer repairs](/systems/repair/#when-the-computer-repairs) lists the other conditions.
-- An engineer targets an allied structure only while the structure is at or below the threshold.
-- Outside a campaign, with the multiplayer engineer option on, an engineer that enters an enemy structure above the threshold [damages it instead of capturing it](/systems/capture/#damaging-it-instead). A structure the Neutral house owns is captured as usual.
-- An object at or below the threshold [starts to cloak](/systems/cloaking/#starting-a-cloak) only by chance, frame by frame.
-- A [`Doggie=yes`](/keys/doggie/) soldier that an attacker hits at or below the threshold panics, unless it is already scared or is fearless.
-- Below the threshold, [`ConditionRedSparkingProbability`](/keys/conditionredsparkingprobability/) sets the chance of damage sparks.
+At red health:
 
-The engine default equals the default of [`ConditionYellow`](/keys/conditionyellow/). With neither key set, an object turns red at the moment it would turn yellow, and the yellow stage never shows.
+- With the game option [Multi Engineer](/systems/capture/#multi-engineer), engineers can capture an enemy building. If it has more health, they only damage it.
+- [Engineers of the AI](/systems/capture/#ai-engineers) repair their own and allied buildings.
+- The AI can [sell the building](/systems/ai-base-building/#ai-building-repair) if it is short of credits.
+- Units and buildings take longer to [cloak](/systems/cloaking/#cloaking).
+- [Tiberian Fiends](/systems/capture/#tiberian-fiends) that are hit can run to Tiberium.
+- Aircraft in the air leave a trail of smoke.
+
+A hit that takes the health below this value sets off triggers with the event [Quarter health](/mapping/events/tevent-enter-red/).

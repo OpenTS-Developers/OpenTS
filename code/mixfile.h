@@ -20,6 +20,8 @@
 #include "listnode.h"
 
 #include <cstdlib>
+#include <map>
+#include <memory>
 
 class PKey;
 
@@ -38,6 +40,9 @@ class MixFileClass : public Node<MixFileClass *>
 		static bool Cache(char const *filename, Buffer const * buffer=NULL);
 		static bool Offset(char const *filename, void ** realptr = 0, MixFileClass ** mixfile = 0, int * offset = 0, int * size = 0);
 		static void const * Retrieve(char const *filename);
+
+		// If this has changed, call Retrieve again, because its result may have been deleted.
+		static int RemovedCount;
 		void Search_After(MixFileClass * anchor);
 		void Search_Last(void);
 
@@ -114,6 +119,9 @@ class MixFileClass : public Node<MixFileClass *>
 		**	If the mixfile has been cached, then this points to the cached data.
 		*/
 		void * Data;						// Pointer to raw data.
+
+		// Files that Retrieve loaded because the mixfile isn't cached, by CRC. NULL if that failed.
+		std::map<int, std::unique_ptr<char[]>> LoadedFiles;
 
 		static ::List<MixFileClass *> List;
 };

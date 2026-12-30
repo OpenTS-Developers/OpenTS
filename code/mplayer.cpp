@@ -26,15 +26,6 @@
  *                                                                                             *
  *                  Last Update : November 30, 1995 [BRR]                                      *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Select_MPlayer_Game -- prompts user for NULL-Modem, Modem, or Network game                *
- *   Clear_Listbox -- clears the given list box                                                *
- *   Clear_Vector -- clears the given NodeNameType vector                                      *
- *   Computer_Message -- "sends" a message from the computer                                   *
- *   Garble_Message -- "garbles" a message                                                     *
- *   Surrender_Dialog -- Prompts user for surrendering                                         *
- *   Abort_Dialog -- Prompts user for confirmation on aborting the mission                     *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -48,10 +39,6 @@
 
 class ListClass;
 
-/// <summary>
-/// Prompts the player for which kind of multiplayer game to start.
-/// </summary>
-/// <returns>Returns with the chosen game type, or GAME_NORMAL if the player backed out.</returns>
 GameType Select_MPlayer_Game (void)
 {
 	GameType retval = GAME_NORMAL;

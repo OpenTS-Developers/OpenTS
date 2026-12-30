@@ -1,7 +1,7 @@
 ---
 format_id: vqa
 title: VQA video
-summary: Stores the full-motion video the engine plays full screen and in the radar pane.
+summary: Movies for the full screen, the radar, the menus and the map selection.
 kind: binary
 extensions:
   - .VQA
@@ -21,142 +21,210 @@ source_files:
   - code/vqalib/vqafile.h
 ---
 
-A `.VQA` file holds vector-quantized video and, optionally, a sound track, stored as a series of IFF chunks. The game plays a movie in one of three places:
+A `.VQA` file contains a movie, with or without sound. The game plays it in one of these places:
 
-- Full screen. The mission waits until the movie ends.
-- In the radar pane. The mission goes on while the movie plays.
-- In a graphical menu or the campaign map-selection screen.
+- On the full screen. During a mission, the game is paused until the movie ends.
+- In the radar, while the mission goes on.
+- In a graphical menu or on the [map selection](/formats/mapsel-ini/#map-selection) of a campaign.
 
 ## Registering a movie
 
-Settings that name a movie, such as a scenario's [`Intro`](/keys/intro/) or a campaign's [`FinalMovie`](/keys/finalmovie/), accept only names registered in the `[Movies]` section of `ART.INI` or `ARTFS.INI`. Each value is one movie name without its extension. The game adds `.VQA` when it plays the movie.
+Settings such as [`Intro`](/keys/intro/) and [`FinalMovie`](/keys/finalmovie/) only accept movies from the `[Movies]` list. To add a movie, enter its name there without the extension, and put the file into a [MIX archive](/formats/vqa/#finding-the-file).
 
 ```ini title="art.ini"
 [Movies]
-00=INTRO
-01=GDI_M02
+; the original entries stay above
+200=MYMOVIE             ; plays MYMOVIE.VQA
 ```
 
-The game registers the entries of `ART.INI` first, then those of `ARTFS.INI` if that file exists, each in the order the file lists them. Only the values count, so any keys will do as long as they differ within a file. When two entries in one file share a key, only the later one is registered, at the later entry's place in the order. [`OPENTS.INI`](/formats/opents-ini/#the-files-it-reads) can name other files in place of these two.
+:::danger
+A movie name can have at most 15 characters. A longer one overwrites memory when the movie plays, and the game can crash.
 
-- An empty value registers nothing.
-- A name that is already registered, compared ignoring case, is skipped.
-- A value longer than 31 characters is cut to its first 31.
-- `<none>` is registered every time it appears, but no setting can select it.
-
-Trigger actions and team missions store a movie as its position in this list, counting from 0. A skipped duplicate takes no position, and each `<none>` takes one.
-
-A setting whose value is `<none>`, or a name that was never registered, is left unchanged.
-
-These movies are named by file name, so `[Movies]` has no effect on them:
-
-- The startup movies.
-- The score screen movie.
-- The main menu's intro movies.
-- A campaign's [introduction movie](/systems/campaign-progression/#the-campaign-level-number), which plays before its first mission's briefing.
-- The movies of the graphical menus and the map-selection screen.
-
-:::danger[Keep movie names to 15 characters]
-The game builds a registered movie's file name in a 20-byte buffer that holds the name, `.VQA` and a terminating byte. A name of 16 or more characters writes past the end of that buffer, by up to 16 bytes for a 31-character name, and overwrites the memory that follows it. The names the game ships with are eight characters or fewer.
 :::
+
+**Add new movies at the end of the list.** Trigger actions and team missions contain the position of the movie in the list, counted from `0`. If you insert one, existing maps show the wrong movies.
+
+- The game reads `[Movies]` from `art.ini` and then from `artfs.ini`, so the entries of `artfs.ini` come last. A new entry in `art.ini` moves those that are only in `artfs.ini`. [`opents.ini`](/formats/opents-ini/#the-files-it-reads) can set other files.
+- The keys don't matter, but have to differ within a file. If two entries have the same key, only the later one is used, at its own position.
+- A name that is already in the list is skipped, regardless of upper and lower case, and doesn't count for the position. An entry `<none>` does count, each time.
+- An empty entry is ignored.
+
+If a setting contains `<none>` or a name that isn't in the list, the setting doesn't change.
+
+These movies don't need an entry, because the game uses their file names directly:
+
+- the movies when the game starts and the intro movies in the menu
+- the movie before the first mission of a campaign, from [`CD`](/keys/cd/)
+- the movie of the score screen
+- the movies of the graphical menus and the map selection
 
 ## Finding the file
 
-Put movies in a [MIX archive](/formats/mix/). A loose `.VQA` file in a game folder passes the check that the movie exists, but the game reads movies only from archives, so a loose movie does not play. When a movie exists both loose and in an archive, the archived copy plays.
+The game only plays movies from a [MIX archive](/formats/mix/), such as `MOVIES10.MIX` or an `EXPAND` archive. The archive has to be a loose file and must not be [cached](/formats/mix/#caching), so don't use `PCACHE.MIX` or an `ECACHE` archive. If a movie exists as a loose file and in an archive, the one in the archive plays.
 
-`SIZZLE1.VQA`, which the main menu's intro choice plays after the side's intro, is the one exception. The game reads it like any other file, so a loose copy plays and is used in place of an archived one.
+The only exception is `SIZZLE1.VQA`, one of the intro movies in the menu. It can be a loose file, which then comes before the one in an archive.
 
-:::caution[Keep movies out of cached archives]
-A movie inside an archive the game caches at startup does not play. Among the patch and expansion archives, put movies in `PATCH.MIX` or an `EXPAND` archive, which are not cached, and not in `PCACHE.MIX` or an `ECACHE` archive, which are. [MIX archives](/formats/mix/#caching) lists which archives the game caches.
-:::
+## Requirements
 
-## When a movie plays
+A movie on the full screen plays if all of this is true:
 
-A full-screen movie plays only when all of these hold, tested in this order:
+1. The game is in a menu or a campaign. In skirmish and multiplayer, a client has to [turn movies on](/systems/starting-forces/#movies).
+2. The file is in a suitable archive.
+3. The [chunks](/formats/vqa/#chunks), the [header](/formats/vqa/#header) and the [sound](/formats/vqa/#sound) are valid.
+4. The movie has at least 14 frames.
+5. The picture is at least 320 pixels wide or at least 200 pixels high.
 
-1. The game is a campaign, or the launch file asked for movies. The menus count as a campaign, so the startup and main-menu movies pass. [Multiplayer movies](/systems/multiplayer-movies/) covers the launch file's key and how a movie ends in a game against other machines.
-2. The file is found, loose or in an archive.
-3. The movie opens. It must be an archive member, except `SIZZLE1.VQA`. Its chunks and header must be accepted as described below, and when the game has an audio device, its sound track must meet the limits in [Sound and picture](#sound-and-picture).
-4. Its frame is at least 320 pixels wide or at least 200 pixels tall. A movie smaller than 320 by 200 in both directions is opened and then discarded.
+For the radar, the size doesn't matter. For the menus and the map selection, only 2, 3 and 4 matter.
 
-A movie in the radar pane must pass the first three tests but not the size test. A movie shown by a graphical menu or the campaign map-selection screen needs to pass only the second and third.
-
-A full-screen movie plays at its own size, centered on the screen, unless [`StretchMovies`](/keys/stretchmovies/) scales it to fit. The score screen movie always plays at its own size. A radar-pane movie is drawn from the pane's top-left corner.
-
-## Container structure
-
-Each chunk begins with a four-character ID and a four-byte length stored most significant byte first. A chunk of odd length is followed by one padding byte, so every chunk begins at an even offset.
-
-The game accepts a file as a movie only when all of these hold, tested in this order:
-
-1. The first chunk is a `FORM`.
-2. That chunk's length is not zero.
-3. The four characters that follow are `WVQA`.
-
-Any other file does not open. After `WVQA`, the game reads the header chunks, in any order, until it reaches `FINF`:
-
-| Chunk | What the game does with it |
+| Place | Size and position |
 | --- | --- |
-| `VQHD` | Reads the header [described below](#what-the-header-supplies). The chunk must be exactly 42 bytes long, or the movie does not open. |
-| `LINF`, `CINF`, `PINF` | Reads the loop, codebook and palette tables. Each must begin with its header chunk, `LINH`, `CINH` or `PINH`, or the movie does not open. The game plays every movie straight through once and never uses its loops. |
-| `MFCI`, `MSCI` | Reads tables of extra chunk types for the player to buffer. Each must begin with its header chunk, `MFCH` or `MSCH`, or the movie does not open. The game loads the chunks these tables list, but they have no effect. |
-| `CLIP` | Reads a clipping rectangle, which has no effect. |
-| `FINF` | Reads the frame table and sets up playback from the header. The frames follow this chunk. |
-| Any other chunk | Skips it. |
+| Full screen | Original size in the center, or scaled to the screen with [`StretchMovies`](/keys/stretchmovies/) |
+| Score screen | Always original size in the center |
+| Radar | Original size. Everything beyond 153×128 pixels is cut off on the right and at the bottom |
+| Map selection | Original size in an area of 640×400 pixels, so use this size |
 
-Put every header chunk before `FINF`. A header chunk after `FINF` is skipped with the frame data. A file without `FINF` does not open, because the game keeps reading chunks until a read fails.
+Every movie plays once. Loops in the file aren't used.
 
-A `VQFR` or `VQFK` chunk holds the codebook, palette and vector-pointer chunks of one frame. Any other chunk inside a `VQFR` or `VQFK` stops loading at that frame, so the movie ends early. The same codebook, palette and vector-pointer chunks can also sit directly between frames, and the frame then ends at its vector-pointer chunk. A `VQFL` chunk holds these chunks as loop data and does not end a frame.
+## Chunks
 
-The sound chunks `SND0`, `SND1`, `SND2` and `SN2J` sit between the frames. The game also reads the chunks that an `MFCI` or `MSCI` table lists. Any other chunk between frames is skipped.
+A file consists of chunks. Each has an ID of four characters, a length of four bytes and then its data. The length is big-endian and doesn't include the ID and the length itself. If it is odd, one byte of padding follows the data.
 
-## What the header supplies
+A movie with sound begins like this, for example:
 
-The `VQHD` chunk holds a 42-byte header. Its values are stored least significant byte first, unlike chunk lengths.
+```text
+FORM            the whole file
+  WVQA          four characters without a length
+  VQHD          header, 42 bytes
+  FINF          frame table
+  SND2          sound
+  VQFR          first frame
+    CBFZ        codebook
+    VPTZ        pointers
+  SND2          sound
+  VQFR          second frame
+    VPTZ        pointers
+  ...           further frames
+```
 
-| Offset | Size | Value | Meaning and effect |
+The file has to begin with `FORM`, a length other than `0`, and `WVQA`. Otherwise it doesn't open.
+
+### Before the frames
+
+Put `VQHD` first and `FINF` last. The others can be in any order:
+
+| Chunk | Contents |
+| --- | --- |
+| `VQHD` | The [header](/formats/vqa/#header), required. It has to be exactly 42 bytes long |
+| `LINF` | Table of loops. Starts with `LINH`. If its count isn't `0`, `LIND` follows |
+| `CINF` | Table of codebooks. Starts with `CINH`. `CIND` follows if its count isn't `0` and "frames per codebook" in the header is `0` |
+| `PINF` | Table of palettes. Starts with `PINH`. If its count isn't `0`, `PIND` follows |
+| `MFCI` | Table of additional chunk types. Starts with `MFCH`, followed by `MFCD` for static entries and `MFCT` for the others, if there are any. The game loads the listed chunks, but doesn't use them |
+| `MSCI` | Table of additional chunk types. Starts with `MSCH`. If its count isn't `0`, `MSCT` follows. The game loads the listed chunks, but doesn't use them |
+| `CLIP` | Clipping rectangle, has no effect |
+| `FINF` | Frame table, required. The frames follow after it |
+| Any other | Is skipped |
+
+- If a chunk of a table is missing or in the wrong place, such as `CINH` in `CINF`, the movie doesn't open.
+- The game doesn't use any of these chunks after `FINF`.
+- A movie with `0` for "frames per codebook" needs a `CINF`.
+- `FINF` has four bytes for each frame, little-endian. The lower 28 bits are the offset of the frame in the file, divided by 2. The upper four bits are flags: bit 31 for a key frame, bit 30 for a palette, bit 29 for synchronization. Bit 28 has no name.
+
+### Frames
+
+A `VQFR` or `VQFK` chunk contains the chunks of one frame. `VQFK` is a key frame.
+
+| Chunk | Contents |
+| --- | --- |
+| `CBF0`, `CBFZ` | Complete codebook, uncompressed or compressed |
+| `CBP0`, `CBPZ` | Part of a codebook, uncompressed or compressed |
+| `CPL0`, `CPLZ` | Palette, uncompressed or compressed |
+| `VPT0`, `VPTD` | Pointers, uncompressed |
+| `VPTZ`, `VPDZ` | Pointers, compressed |
+| `VPTK`, `VPKZ` | Pointers of a key frame, uncompressed or compressed |
+| `VPTR`, `VPRZ` | Run-length pointers, without or with additional compression |
+
+The compressed codebooks, palettes and pointers use LCW. The pointers specify where each codebook block belongs in the picture. Any other chunk inside a `VQFR` or `VQFK` ends the movie at this frame.
+
+The same chunks can also be outside of `VQFR` and `VQFK`. The frame then ends with its pointers. A `VQFL` chunk contains such chunks for a loop and doesn't end a frame.
+
+### Sound chunks
+
+Sound chunks are between the frames:
+
+| Chunk | Contents |
+| --- | --- |
+| `SND0` | Uncompressed sound |
+| `SND1` | Westwood compression, as in [AUD](/formats/aud/) files |
+| `SND2` | ADPCM compression, only for 16 bits |
+| `SN2J` | State of the ADPCM decoder, 12 bytes |
+| `SNA0`, `SNA1`, `SNA2` | Second sound track, is skipped |
+
+The data of `SND1` begins with the uncompressed and compressed sizes, two bytes each, little-endian. If they are equal, the sound is uncompressed. If a chunk can't be decoded to its uncompressed size, this part of the movie has no proper sound.
+
+Chunks whose type is listed in `MFCI` or `MSCI` can also be here. Any other chunk between the frames is skipped.
+
+## Header
+
+`VQHD` contains these 42 bytes. Unlike the lengths of the chunks, all values are little-endian.
+
+| Offset | Size | Value | Meaning |
 | --- | --- | --- | --- |
-| 0 | 2 | Version | Changes how some chunks are read; see the list below |
-| 2 | 2 | Flags | Bit 0 declares a sound track. Without it the movie plays silent. |
-| 4 | 2 | Frames | The number of frames played. The movie ends after this many. |
-| 6 | 2 | Image width | The frame size in pixels, which decides placement, stretching and the size test |
-| 8 | 2 | Image height | |
-| 10 | 1 | Block width | The size of one vector-quantized block in pixels |
-| 11 | 1 | Block height | |
-| 12 | 1 | Frame rate | The playback speed in frames per second |
-| 13 | 1 | Frames per codebook | How many frames share one codebook |
-| 14 | 2 | Single-color count | Ignored. |
-| 16 | 2 | Codebook entries | The number of entries in one codebook |
-| 18 | 2 | Drawing position X | Ignored. The game places the movie itself. |
-| 20 | 2 | Drawing position Y | |
-| 22 | 2 | Largest frame size | The size of the largest frame, used to size the vector-pointer buffer. Its unit depends on the version. 0 uses a size worked out from the frame and block sizes. |
-| 24 | 2 | Sample rate | The sound track's format |
-| 26 | 1 | Channels | |
-| 27 | 1 | Sample width | |
-| 28 | 2 | Second track sample rate | Ignored. A movie with two sound tracks plays its first. |
-| 30 | 1 | Second track channels | |
-| 31 | 1 | Second track sample width | |
-| 32 | 1 | Color mode | 1 or 4 marks a high-color movie, which is converted to the display's high-color format |
-| 33 | 1 | Padding | |
-| 34 | 4 | Largest codebook size | The stored size of the largest codebook. The movie does not open if this is larger than the codebook limit below. 0 uses the codebook limit. |
-| 38 | 4 | Audio preload | The bytes of sound to load ahead of a seek point. The game never seeks within a movie, so this has no effect. |
+| 0 | 2 | Version | Changes how some values and chunks are read, see [below](/formats/vqa/#versions) |
+| 2 | 2 | Flags | Bit 0: has sound. Without it, the movie is silent. Bit 1: has a second sound track. Bit 2: transparent blocks. Bit 3: the player can jump to another place in the sound. Bit 4: loop frames. The game doesn't need bits 1, 3 and 4 |
+| 4 | 2 | Frames | Number of frames that are played |
+| 6 | 2 | Width | Width of the picture in pixels, a multiple of the block width |
+| 8 | 2 | Height | Height of the picture in pixels, a multiple of the block height |
+| 10 | 1 | Block width | Pixels, not `0` |
+| 11 | 1 | Block height | Pixels, not `0` |
+| 12 | 1 | Frame rate | Frames per second, above `0` |
+| 13 | 1 | Frames per codebook | How many frames use the same codebook. `0`: the `CINF` chunk sets it |
+| 14 | 2 | One-color blocks | Not used |
+| 16 | 2 | Codebook entries | Number of blocks in a codebook |
+| 18 | 2 | X position | Not used |
+| 20 | 2 | Y position | Not used |
+| 22 | 2 | Largest frame | Size of the largest pointer chunk, in bytes, or from version 3 on in units of 256 bytes. `0`: calculated from the size of the picture |
+| 24 | 2 | Sample rate | Samples of the sound per second |
+| 26 | 1 | Channels | `1` or `2` |
+| 27 | 1 | Bits per sample | `8` or `16` |
+| 28 | 2 | Second sample rate | Not used, for the second sound track |
+| 30 | 1 | Second channels | Not used, for the second sound track |
+| 31 | 1 | Second bits per sample | Not used, for the second sound track |
+| 32 | 1 | Color mode | `1` or `4`, see [below](/formats/vqa/#picture) |
+| 33 | 1 | Padding | Not used |
+| 34 | 4 | Largest codebook | Size of the largest codebook in the file, in bytes. `0`: the limit below |
+| 38 | 4 | Sound preload | Not used, because the game never jumps to another place in a movie |
 
-The codebook limit is the number of codebook entries × the block width × the block height, plus 1. That sum is rounded up to a multiple of 4, then doubled for a high-color movie.
+The movie doesn't open if "largest codebook" is higher than this limit:
 
-The version changes how the rest of the file is read:
+```text
+size  = codebook entries × block width × block height + 1,
+        rounded up to a multiple of 4
+limit = size × 2 for color modes 1 and 4, otherwise size
+```
 
-- Below 2, the sound buffers are sized for 22050 hertz, 8-bit mono sound. The sound track still plays at the rate the audio values give.
-- Below 3, compressed codebook, palette and vector-pointer chunks lack a terminating byte, and the game supplies it.
-- From 3 up, the largest frame size is counted in 256-byte units, not bytes.
+If "largest frame" is `0`, the game uses two bytes for each block of the picture and one more byte, rounded up to a multiple of 4.
 
-## Sound and picture
+### Picture
 
-When the game has an audio device, a movie whose header declares a sound track opens only if the track has a sample rate above 0, one or two channels, and 8-bit or 16-bit samples. A movie that fails these limits does not play.
+Use one of these combinations:
 
-Only one movie with sound can be open at a time. While one is open, including a radar-pane movie that is still waiting its turn, another movie with sound does not open and so does not play.
+| Color mode | Block size |
+| --- | --- |
+| `1` | 4×4 |
+| `4` | 4×4 or 4×2 |
 
-The picture follows the sound. The game draws the frame that matches the sound heard so far. Sound still waiting in the output device does not count. The picture and sound therefore stay in step through an audio device change or a stall in the game. If the game falls behind and feeds a block of sound twice, the repeated block does not count, so the picture waits for the sound.
+These are movies with 16-bit colors. Color mode `0`, with a palette of 256 colors, doesn't produce a correct picture. With other block sizes, the picture is wrong or missing.
 
-While the sound is not advancing, such as after the sound track ends before the picture or while the audio device is being recovered, the picture is timed by real time. Time spent paused does not count. A movie without sound, or one played with no audio device, is timed by real time throughout.
+### Versions
 
-A `SND1` chunk uses Westwood delta compression and is decoded with the same checks as an [AUD](/formats/aud/) file. A chunk that does not decode to its stated size plays as silence.
+- Below version 3, the compressed codebook, palette and pointer chunks have no terminating byte. The game adds it.
+- Below version 3, "largest frame" is in bytes, from version 3 on in units of 256 bytes.
+- Below version 2, the size of the sound buffer is calculated for 22050 Hz, 8 bits and one channel. The sound still plays with the values in the header.
+
+## Sound
+
+The sound needs one or two channels, 8 or 16 bits, and a sample rate of at least 5,462. With other values, the movie doesn't play. If the computer has no sound device, these values don't matter, and the movie plays without sound.
+
+Only one movie with sound can be open at a time. While a movie with sound plays in the radar or waits for its turn there, another movie with sound doesn't play.
+
+The picture follows the sound. If there is no sound, or it ends before the picture, the movie continues with the frame rate from the header. The time during which the movie is paused doesn't count.

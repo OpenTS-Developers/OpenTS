@@ -1,13 +1,14 @@
 ---
 key: TechLevel
 scope: house-per-scenario
-label: House tech level
-see_also: ["system:production"]
+label: Houses
+summary: Tech level of the house in the mission, which limits what it can build.
+section: mission-settings#mission-houses
 when_omitted:
   kind: computed
-  note: The scenario number stands in, so a house in the third mission of a campaign starts at level 3.
+  note: "The [number of the mission](/systems/campaign-progression/) in the campaign."
 ---
 
-The house may build an object type only when this level is at least the type's own [`TechLevel`](/keys/techlevel/#scope-aircrafttype). A computer house's base plan, harvester replacement and AI triggers are limited by the same level.
+The house can build units and buildings with a [`TechLevel`](/keys/techlevel/#scope-aircrafttype) from `0` up to this number. It also limits which [AI triggers](/systems/ai-team-production/#conditions) the AI can use. With `0`, the house can't build anything that has a `TechLevel` of `1` or more.
 
-The key takes effect in campaign games only. Other games do not read the map's house sections. In those games every player's house holds [the level chosen for the game](/keys/techlevel/#scope-global-rules), and the Neutral and Special houses hold level 1.
+In skirmish and multiplayer, the tech level of the players comes from the game options.

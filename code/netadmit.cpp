@@ -20,7 +20,6 @@ namespace NetAdmission
 		constexpr std::size_t COMMON_HEADER_SIZE = PRIVATE_HEADER_SIZE;
 
 
-		/// <summary>Folds one native-endian word into the legacy network CRC.</summary>
 		void Add_CRC_Value(std::uint32_t & crc, std::uint32_t value) noexcept
 		{
 			std::uint32_t const high_bit = crc >> 31;
@@ -30,7 +29,6 @@ namespace NetAdmission
 	} // namespace
 
 
-	/// <summary>Calculates the legacy CRC over a datagram payload.</summary>
 	std::uint32_t Calculate_Datagram_CRC(std::span<std::byte const> payload) noexcept
 	{
 		std::uint32_t crc = 0;
@@ -51,7 +49,6 @@ namespace NetAdmission
 	}
 
 
-	/// <summary>Validates a datagram's capacity and CRC.</summary>
 	DatagramResult Admit_Datagram(std::span<std::byte const> datagram, std::size_t payload_capacity) noexcept
 	{
 		DatagramResult result;
@@ -76,7 +73,6 @@ namespace NetAdmission
 	}
 
 
-	/// <summary>Validates a reliable-channel packet envelope.</summary>
 	ConnectionResult Admit_Connection_Packet(std::span<std::byte const> packet, std::size_t header_size, std::size_t packet_capacity) noexcept
 	{
 		ConnectionResult result;
@@ -98,7 +94,7 @@ namespace NetAdmission
 		}
 
 		result.Payload = packet.subspan(header_size);
-		// Acknowledgements are header-only; data packet codes always carry application bytes.
+		// Acknowledgments have no data, and data packets are never empty.
 		bool const ack_has_payload = result.Code == static_cast<std::uint8_t>(PacketCode::ACK) && !result.Payload.empty();
 		bool const data_has_no_payload =
 			(result.Code == static_cast<std::uint8_t>(PacketCode::DATA_ACK)
@@ -112,14 +108,12 @@ namespace NetAdmission
 	}
 
 
-	/// <summary>Checks that a caller can hold an admitted payload.</summary>
 	Error Validate_Destination(std::span<std::byte const> payload, std::size_t destination_capacity) noexcept
 	{
 		return(payload.size() <= destination_capacity ? Error::NONE : Error::DESTINATION_TOO_SMALL);
 	}
 
 
-	/// <summary>Returns a stable admission-error name.</summary>
 	char const * Error_Name(Error error) noexcept
 	{
 		switch (error) {

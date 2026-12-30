@@ -2,6 +2,6 @@
 command_id: RepeatLastUnit
 ---
 
-Queues another vehicle of the type the player built most recently, as a click on its cameo would. A vehicle counts once it has left the factory. Nothing happens until the player has built a vehicle in the current game, or while the [sidebar](/systems/sidebar/) no longer offers that type.
+Orders another vehicle of the type that the player built last, like a click on its [cameo](/systems/sidebar/#clicks). If something is already being built, the new one is added to the [build queue](/systems/production/#build-queue), if there is space and its [`BuildLimit`](/keys/buildlimit/) allows it. If this type is on hold, its production continues instead.
 
-The new vehicle queues behind whatever the war factory is already building. If a vehicle of that type is on hold, the press resumes it and queues no second one. If the queue already holds [`MaximumQueuedObjects`](/keys/maximumqueuedobjects/) entries or the type has reached its [`BuildLimit`](/keys/buildlimit/), the order is dropped.
+A vehicle only counts as built when it has left the factory, not while it is in the queue. If its cameo is no longer on the sidebar, the hotkey has no effect.

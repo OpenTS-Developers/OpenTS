@@ -1,5 +1,5 @@
 ---
-title: Pause the music on focus loss instead of restarting it
+title: Music no longer starts over when the player returns from another window
 category: feature
 release: 0.2.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero]
 ---
 
-When the game loses the input focus, the music, sound effects and speech now pause and resume where they stopped when the focus returns. The music track used to stop and start again from its beginning.
+While another window is in front, the music, sound effects and EVA now pause, and then continue where they stopped. Before, the music track started again from the beginning.

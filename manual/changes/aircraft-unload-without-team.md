@@ -1,5 +1,5 @@
 ---
-title: Stop aircraft unloading crashing outside a team
+title: Fix a crash when a team member gets out of an aircraft that isn't in a team
 category: fix
 release: 0.2.0
 targets:
@@ -9,6 +9,6 @@ targets:
 credit: [ZivDero, CCHyper]
 ---
 
-An aircraft transport that belongs to no team no longer crashes the game when a passenger that belongs to a team leaves it. The passenger keeps its own team. When the aircraft has a team, the passenger still joins it.
+The passenger now stays in its own team. If the aircraft is in a team, the passenger still joins that one if it has a place for it.
 
 CCHyper is credited for the Vinifera fix this follows.

@@ -26,8 +26,6 @@
  *                                                                                             *
  *                  Last Update : November 28, 1994 [JLB]                                      *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -65,9 +63,6 @@ class AircraftClass : public FootClass, public IFlyControl
 		virtual void Post_Load(void) override;
 
 
-		/*
-		 * IFlyControl methods.
-		 */
 		virtual LONG Landing_Altitude(void) override;
 		virtual LONG Landing_Direction(void) override;
 		virtual BOOL Is_Loaded(void) override;
@@ -91,6 +86,7 @@ class AircraftClass : public FootClass, public IFlyControl
 		virtual int Do_MISSION_PATROL(void) override;
 
 		virtual void Assign_Destination(AbstractClass * target, bool = true) override;
+		virtual void Assign_Target(AbstractClass * target) override;
 
 		/*
 		**	Query functions.
@@ -115,6 +111,8 @@ class AircraftClass : public FootClass, public IFlyControl
 		virtual FireErrorType Can_Fire(AbstractClass * target, int which) const override;
 		virtual int Weapon_Slot_Count(void) const override;
 		virtual bool Should_Delete_Off_Map(void) override;
+		virtual bool Can_Deploy_Now(void) const override;
+		bool Is_Docked_Or_Docking(void) const;
 
 		/*
 		**	Landing zone support functionality.
@@ -149,6 +147,13 @@ class AircraftClass : public FootClass, public IFlyControl
 		virtual BulletClass * Fire_At(AbstractClass * target, int which) override;
 		virtual void Reduce_Ammunition(void) override;
 		bool Crash(TechnoClass * source);
+		virtual bool Has_Ammo_Remaining(void) const override;
+		bool Has_Active_Salvo(void) const;
+		void Start_Salvo(void);
+		void Consume_Salvo_Shot(void);
+		void Clear_Active_Salvo(void);
+		int Calculate_Salvo_Shots(void);
+		bool Is_Shuffle(void) const;
 
 		/*
 		**	AI.
@@ -175,12 +180,7 @@ class AircraftClass : public FootClass, public IFlyControl
 
 	public:
 
-		/*
-		 * If this aircraft has fired during its current attack run, then this flag will be
-		 * true. The ammunition is deducted when the run ends rather than at each shot, so a
-		 * strafing pass costs one round however many shots it fires.
-		 */
-		bool IsToSpendAmmo;
+		int SalvoShotsRemaining;
 
 		/*
 		**	If this is a passenger carrying aircraft then this flag will be set. This is
@@ -189,11 +189,7 @@ class AircraftClass : public FootClass, public IFlyControl
 		*/
 		bool Passenger;
 
-		/*
-		 * If this aircraft is committed to a strafing run, then this flag will be true. It
-		 * is reported to the locomotor through Is_Locked so the aircraft will hold its
-		 * heading, and it keeps the aircraft from commencing a new order until the run ends.
-		 */
+		// The aircraft has fired during a strafing pass, so it flies straight on.
 		bool IsLockedStraight;
 
 	private:
@@ -209,6 +205,7 @@ class AircraftClass : public FootClass, public IFlyControl
 		**	number of attack runs the aircraft has left. When this value reaches
 		**	zero then the aircraft is technically out of ammo.
 		*/
+		// Unused. Ammo has the remaining rounds.
 		int AttacksRemaining;
 
 		/*
@@ -220,10 +217,6 @@ class AircraftClass : public FootClass, public IFlyControl
 		int Do_MISSION_MOVE_Carryall(void);
 		int Do_MISSION_MOVE_Normal(void);
 
-		/*
-		 * This is the name of the scenario INI section that lists the aircraft to be
-		 * placed upon the map when the scenario begins.
-		 */
 		static char const * const INI_NAME;
 };
 

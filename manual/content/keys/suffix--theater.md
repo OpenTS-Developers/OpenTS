@@ -1,28 +1,15 @@
 ---
 key: Suffix
 scope: theater
-label: Theater artwork extension
-see_also: [MMSuffix, Root, IsoRoot]
+label: Theaters
+summary: File extension of the tiles, trees and other artwork of this theater, without the dot.
+section: theaters#new-theaters
+see_also: [MM, Root, IsoRoot]
 when_omitted:
   kind: context-dependent
-  note: "`TEM` for TEMPERATE and `SNO` for SNOW, which keep their original settings; empty for any other theater, which then looks for artwork under no extension at all and has no unit remap palette."
+  note: "`TEM` for `TEMPERATE`, `SNO` for `SNOW`, and empty for all others."
 ---
 
-`Suffix` is the file extension of the theater's own artwork. A type marked [`Theater=yes`](/keys/theater/#scope-aircrafttype) loads `<name>.<Suffix>`, and so does each tile of a [tile set](/formats/theater-control/).
+Always set it for a new theater. Without a `Suffix`, the game looks for files without an extension, and units have wrong colors because the unit palette is missing.
 
-The same value names five more files:
-
-| File | What it holds |
-| --- | --- |
-| `<Suffix>.MIX` | The theater's second archive |
-| `ISO<Suffix>.PAL` | The palette the tiles are drawn through |
-| `UNIT<Suffix>.PAL` | The palette unit and structure color schemes are built from |
-| `SLOP01Z.<Suffix>` through `SLOP04Z.<Suffix>` | The depth shapes for sloped ground |
-| `VEINHOLE.<Suffix>` | The veinhole monster's artwork |
-
-```ini title="rules.ini"
-[DESERT]
-Suffix=DES      ; TREE01.DES, DES.MIX, ISODES.PAL, UNITDES.PAL
-```
-
-A suffix may be longer than the three characters the original theaters use. The game reads up to 8 characters and cuts a longer value short.
+It can have up to 8 characters.

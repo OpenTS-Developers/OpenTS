@@ -45,10 +45,6 @@ void NullSocketClass::Deliver(IPXAddressClass const & from, void const * bytes, 
 }
 
 
-/// <summary>
-/// Records the datagram instead of sending it, unless the socket has been told
-/// to refuse, in which case it answers WOULD_BLOCK and keeps nothing.
-/// </summary>
 TransferResult NullSocketClass::Send_To(void const * buffer, int length, IPXAddressClass const & to)
 {
 	if (!Opened) return(TransferResult{SocketError::OTHER, 0});
@@ -63,11 +59,6 @@ TransferResult NullSocketClass::Send_To(void const * buffer, int length, IPXAddr
 }
 
 
-/// <summary>
-/// Hands back the next queued datagram, or WOULD_BLOCK once they run out. A
-/// datagram longer than the buffer is dropped and reported as MESSAGE_SIZE,
-/// which is what a real socket does with an oversized one.
-/// </summary>
 TransferResult NullSocketClass::Receive_From(void * buffer, int length, IPXAddressClass & from)
 {
 	if (!Opened) return(TransferResult{SocketError::OTHER, 0});

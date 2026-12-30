@@ -1,26 +1,13 @@
 ---
 key: TiberiumSpreadRadius
-summary: Selects which of the eight cells around a landing animation can take Tiberium.
+summary: How many cells around the landing point of a debris or meteor animation can get Tiberium.
+section: debris#tiberium
 see_also: ["IsTiberium", "TiberiumSpawnType", "system:tiberium"]
 when_omitted:
   kind: value
   value: "0"
 ---
 
-The setting applies only to an animation that sets [`IsTiberium=yes`](/keys/istiberium/#scope-animtype), names a [`TiberiumSpawnType`](/keys/tiberiumspawntype/), and is thrown by [`Bouncer=yes`](/keys/bouncer/) or [`IsMeteor=yes`](/keys/ismeteor/#scope-animtype).
+Despite its name, a higher value only selects more of the eight cells next to the one where the animation lands. That cell never gets Tiberium.
 
-Despite the name, the setting never reaches beyond the eight cells touching the landing cell, and never plants the landing cell itself. Each step up adds the next neighbor on each side of north:
-
-| Setting | Cells that can take Tiberium |
-| --- | --- |
-| `0` | north |
-| `1` | northwest, north, northeast |
-| `2` | west through east across the north |
-| `3` | southwest through southeast across the north |
-| `4` and above | all eight neighbors |
-
-A negative setting plants nothing. [`IsTiberium`](/keys/istiberium/#scope-animtype) lists which of these cells can actually take Tiberium.
-
-:::caution[The default still plants]
-`0` does not turn planting off. An animation that sets `IsTiberium=yes`, names a `TiberiumSpawnType` and leaves this setting out plants the cell north of where it lands. Every shipped animation that plants Tiberium either sets `0` or leaves the setting out.
-:::
+With the default of `0`, only one cell can get Tiberium: the one to the north, which is up and to the right on the screen. To turn Tiberium off, set [`IsTiberium=no`](/keys/istiberium/#scope-animtype) instead.

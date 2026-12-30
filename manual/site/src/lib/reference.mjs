@@ -16,17 +16,17 @@ export const REFERENCE_PAGES = {
 	rules: {
 		title: 'Rules',
 		files: ['rules.ini'],
-		blurb: 'Object-type settings and named sections from rules.ini and firestrm.ini.',
+		blurb: 'The settings in rules.ini and firestrm.ini, sorted by type and section.',
 	},
 	art: {
 		title: 'Art',
 		files: ['art.ini'],
-		blurb: 'Artwork and presentation settings grouped by effective object type.',
+		blurb: 'The settings in art.ini, sorted by type.',
 	},
 	other: {
 		title: 'Other INI files',
-		files: ['sun.ini', 'theme01.ini', 'battle.ini', 'sound01.ini'],
-		blurb: 'Player options, campaign catalogs, sound definitions, and music metadata grouped by source file.',
+		files: ['sun.ini', 'theme01.ini', 'battle.ini', 'sound01.ini', 'ion.ini'],
+		blurb: 'The settings in the files for options, campaigns, sounds, music, and ion storms on random maps.',
 	},
 };
 
@@ -36,8 +36,8 @@ export const OTHER_INI_FILES = [
 		label: 'SUN.INI',
 		title: 'Options file',
 		sourceFiles: ['sun.ini'],
-		purpose: 'Local player options, display and audio preferences, and multiplayer connection settings.',
-		loadBehavior: 'The game reads and writes this per-install options file. Its settings use named sections.',
+		purpose: 'Options of the player, such as graphics, sound and multiplayer.',
+		loadBehavior: 'The game reads this file when it starts, and saves the options of the player in it.',
 		groupOrder: ['options', 'video', 'audio', 'network', 'multiplayer', 'serialdefaults'],
 	},
 	{
@@ -45,8 +45,8 @@ export const OTHER_INI_FILES = [
 		label: 'BATTLE*.INI',
 		title: 'Campaign definitions',
 		sourceFiles: ['battle.ini'],
-		purpose: 'Campaign sections and their starting scenario, disc, final movie, and expansion requirements.',
-		loadBehavior: 'The game loads the available BATTLE*.INI catalogs, including the Firestorm campaign catalog.',
+		purpose: 'The campaigns, with their first mission and last movie.',
+		loadBehavior: 'The game reads all files whose names start with BATTLE, and BATTLEFS.INI last.',
 		sectionGroup: { slug: 'campaign', title: 'Campaign sections' },
 	},
 	{
@@ -54,8 +54,9 @@ export const OTHER_INI_FILES = [
 		label: 'SOUND.INI / SOUND01.INI',
 		title: 'Sound effects',
 		sourceFiles: ['sound01.ini'],
-		purpose: 'Priority and volume settings in each sound section.',
-		loadBehavior: 'The base game selects SOUND.INI. Firestorm selects SOUND01.INI instead.',
+		literalSlugs: { general: 'sound-general' },
+		purpose: 'How loud each sound is and when it is played.',
+		loadBehavior: 'The game reads SOUND.INI and then SOUND01.INI, even without Firestorm. If both have the same setting, the one in SOUND01.INI is used.',
 		sectionGroup: { slug: 'sounds', title: 'Sound sections' },
 	},
 	{
@@ -63,9 +64,17 @@ export const OTHER_INI_FILES = [
 		label: 'THEME.INI + THEME01.INI',
 		title: 'Music tracks',
 		sourceFiles: ['theme01.ini'],
-		purpose: 'Titles, duration, side restrictions, and playback behavior in each theme section.',
-		loadBehavior: 'THEME.INI loads first. Firestorm then layers THEME01.INI onto the same theme database.',
+		purpose: 'The music tracks, with their titles and the sides that can hear them.',
+		loadBehavior: 'The game reads THEME.INI and then THEME01.INI, even without Firestorm. If both have the same setting, the one in THEME01.INI is used.',
 		sectionGroup: { slug: 'themes', title: 'Theme sections' },
+	},
+	{
+		id: 'ion',
+		label: 'ION.INI',
+		title: 'Ion storms on random maps',
+		sourceFiles: ['ion.ini'],
+		purpose: 'Light and colors during an ion storm on a random map.',
+		loadBehavior: 'The random map generator loads this file for maps with UseIonStorms=yes.',
 	},
 ];
 
@@ -238,6 +247,9 @@ function contextualizeOtherGroups(groups) {
 			group.navTitle = file.sectionGroup.title;
 			group.displayTitle = `${file.sectionGroup.title} in ${file.label}`;
 		} else {
+			if (group.literal && file.literalSlugs && Object.hasOwn(file.literalSlugs, group.slug)) {
+				group.slug = file.literalSlugs[group.slug];
+			}
 			group.navTitle = group.title;
 			group.displayTitle = `${group.title} in ${file.label}`;
 		}
@@ -257,9 +269,17 @@ function contextualizeOtherGroups(groups) {
 
 export function referenceGroups(raw, page) {
 	if (!(page in REFERENCE_PAGES)) throw new Error(`Unknown reference family: ${page}`);
-	if (page === 'art') return effectiveArtGroups(raw);
-	const groups = hierarchyGroups(raw, page);
-	return page === 'other' ? contextualizeOtherGroups(groups) : groups;
+	const groups = page === 'art' ? effectiveArtGroups(raw) : hierarchyGroups(raw, page);
+	if (page === 'other') contextualizeOtherGroups(groups);
+	const routes = new Map();
+	for (const group of groups) {
+		const title = group.displayTitle ?? group.title;
+		if (routes.has(group.slug)) {
+			throw new Error(`Duplicate /reference/${page}/${group.slug}/ for ${routes.get(group.slug)} and ${title}`);
+		}
+		routes.set(group.slug, title);
+	}
+	return groups;
 }
 
 export function scenarioGroups(raw) {

@@ -28,8 +28,8 @@ struct UIHotkeyCommand
 
 struct UIHotkeyBinding
 {
-	int Key = 0;
-	int Command = -1;
+	int Key = 0;		// KeyNumType with the bits for Shift, Ctrl and Alt. 0 is no key.
+	int Command = -1;	// Index in UIKeyboardState::Commands.
 };
 
 
@@ -53,17 +53,17 @@ class UIKeyboardServiceClass
 
 struct UIKeyboardState
 {
-	std::vector<UIHotkeyCommand> Commands;
+	std::vector<UIHotkeyCommand> Commands; // In the order of AllCommands.
 	std::vector<UIHotkeyBinding> Bindings;
 	std::vector<std::string> Categories;
 	int Category = -1;
-	std::vector<UIHotkeyRow> Visible;
-	int Selected = -1;
+	std::vector<UIHotkeyRow> Visible;	// The commands of the selected category.
+	int Selected = -1;					// Index in Commands, not in Visible.
 	std::string Description;
 	std::string Shortcut;
-	int Captured = 0;
+	int Captured = 0; // The key that was pressed, but not assigned yet.
 	std::string CapturedName;
-	std::string AssignedTo;
+	std::string AssignedTo; // The command that has the captured key now.
 };
 
 

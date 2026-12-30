@@ -13,8 +13,6 @@
 
 #pragma once
 
-/// TS Names and comments from FA2/FS
-
 /****************************************************************************
 **	Various trigger events and actions require additional data. This enumeration is
 **	used to indicate what kind of additional data is required. This is also used
@@ -41,28 +39,28 @@ enum NeedType {
 	NEED_SPECIAL,				// Special weapon ability.
 	NEED_MISSION,				// General unit mission type.
 	NEED_HEX_NUMBER,			// General number.
-	NEED_SCRIPT,				/// Script type.
-	NEED_RECT,					/// Rectangle.
-	NEED_GLOBAL,				/// Global variable.
-	NEED_ANIM_AND_LOCATION, 	/// Anim type class and waypoint pair.
-	NEED_WEAPON_AND_LOCATION,	/// weapon type class and waypoint pair.
-	NEED_LIGHT_BEHAVIOR,		/// Spotlight behavior type.
-	NEED_TAG,					/// Tag type.
-	NEED_METEOR_AND_LOCATION,	/// Meteor size type and waypoint pair.
-	NEED_EVENT_AND_LOCATION,	/// Radar event type and waypoint pair.
-	NEED_LOCAL,					/// Local variable.
-	NEED_SPEED_AND_LOCATION,	/// Move camera velocity type and waypoint.
-	NEED_SHOWER_AND_LOCATION,	/// Meteor shower type and waypoint pair.
-	NEED_VELOCITY,				/// Move camera velocity type.
-	NEED_FLOAT,					/// Floating point number.
-	NEED_TEAM_AND_LOCATION,		/// Team type class and waypoint pair.
-	NEED_PARTICLE_AND_LOCATION,	/// Particle type class and waypoint pair.
-	NEED_BUILDING_ATTACK,		/// Building type and find target type pair.
-	NEED_SPLIT,					/// Split group type.
-	NEED_SOUND_AND_LOCATION,	/// Sound effect and waypoint pair.
-	NEED_TEAM_AND_TIME,			/// Team type and flash count pair.
-	NEED_ANIM,					/// Anim type.
-	NEED_TALK_BUBBLE,			/// Unit talk bubble type.
+	NEED_SCRIPT,				// Script type.
+	NEED_RECT,					// Rectangle.
+	NEED_GLOBAL,				// Global variable.
+	NEED_ANIM_AND_LOCATION,		// Anim type class and waypoint pair.
+	NEED_WEAPON_AND_LOCATION,	// Weapon type class and waypoint pair.
+	NEED_LIGHT_BEHAVIOR,		// Spotlight behavior type.
+	NEED_TAG,					// Tag type.
+	NEED_METEOR_AND_LOCATION,	// Meteor size type and waypoint pair.
+	NEED_EVENT_AND_LOCATION,	// Radar event type and waypoint pair.
+	NEED_LOCAL,					// Local variable.
+	NEED_SPEED_AND_LOCATION,	// Speed of the camera and waypoint.
+	NEED_SHOWER_AND_LOCATION,	// Meteor shower type and waypoint pair.
+	NEED_VELOCITY,				// Speed of the camera.
+	NEED_FLOAT,					// Floating point number.
+	NEED_TEAM_AND_LOCATION,		// Team type class and waypoint pair.
+	NEED_PARTICLE_AND_LOCATION,	// Particle type class and waypoint pair.
+	NEED_BUILDING_ATTACK,		// Building type and find target type pair.
+	NEED_SPLIT,					// Split group type.
+	NEED_SOUND_AND_LOCATION,	// Sound effect and waypoint pair.
+	NEED_TEAM_AND_TIME,			// Time is the number of flashes.
+	NEED_ANIM,					// Anim type.
+	NEED_TALK_BUBBLE,			// Unit talk bubble type.
 	NEED_HOUSE_AND_CREDITS,		// House and signed credit amount pair.
 	NEED_STRUCTURE_PLACEMENT,	// House, building type, force flag and waypoint.
 };

@@ -1,5 +1,5 @@
 ---
-title: Double-tap a team key to center the view on the team
+title: Pressing a control group hotkey twice moves the view to the group
 category: feature
 release: 0.2.0
 targets:
@@ -36,6 +36,6 @@ targets:
 credit: [ZivDero, dkeeton]
 ---
 
-Pressing a Select Team key twice within half a second now centers the view on the team when its first member is off screen. A single press, or a second press after a longer pause, only selects the team, as before. The Center Team commands still center the view in one press.
+If the player presses a [Select Team](/commands/teamselect-1/) hotkey twice within half a second, the view now moves to the group, unless its first unit is already on the screen. This doesn't work if the first one is a building. Pressing it once only selects the group, as before. The [Center Team](/commands/teamcenter-1/) hotkeys still do both with one press.
 
-dkeeton is credited for the ts-patches double tap this follows.
+dkeeton is credited for the ts-patches version that this follows.

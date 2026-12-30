@@ -11,6 +11,7 @@ sys.path.insert(0, str(TOOLS))
 import extract
 import extract_engine
 import validate_manual
+import versioning
 
 
 def read_record(key, declared_in, member, line, source, **overrides):
@@ -125,6 +126,13 @@ class TrackedCatalogRouteTests(unittest.TestCase):
             })
         ]
 
+    def test_merged_scopes_are_gone_and_lead_to_a_published_one(self):
+        for (name, retired), scope in versioning.MERGED_KEY_SCOPES.items():
+            with self.subTest(key=name):
+                routes = validate_manual.scope_route_ids(self.keys[name])
+                self.assertNotIn(retired, routes)
+                self.assertIn(scope, routes)
+
     def test_every_published_scope_is_in_its_recorded_order(self):
         for name, entry in self.keys.items():
             with self.subTest(key=name):
@@ -136,17 +144,12 @@ class TrackedCatalogRouteTests(unittest.TestCase):
     def test_a_swapped_pair_is_reported_rather_than_silently_republished(self):
         shared = self.shared_route_keys()
         self.assertTrue(shared, "no key exercises a suffixed scope route")
-        indistinguishable = set()
         for name in shared:
-            scopes = list(reversed(self.keys[name]["scopes"]))
-            errors = validate_manual.scope_route_order_errors(name, scopes)
-            if errors:
+            with self.subTest(key=name):
+                scopes = list(reversed(self.keys[name]["scopes"]))
+                errors = validate_manual.scope_route_order_errors(name, scopes)
+                self.assertTrue(errors, "two scopes agree on every published field")
                 self.assertIn("route id", errors[0])
-            else:
-                indistinguishable.add(name)
-        self.assertEqual(
-            indistinguishable, {"Official"},
-            "only Official's two [Basic] reads agree on every published field")
 
 
 if __name__ == "__main__":

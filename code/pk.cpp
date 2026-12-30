@@ -25,16 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 1                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   PKey::Decode_Exponent -- Decodes the exponent back into the key.                          *
- *   PKey::Decode_Modulus -- Decodes the modulus value back into the key.                      *
- *   PKey::Decrypt -- Decrypt supplied cyphertext into its original plaintext.                 *
- *   PKey::Encode_Exponent -- Encode the exponent portion of the key into a buffer.            *
- *   PKey::Encode_Modulus -- Encode the modulus portion of the key.                            *
- *   PKey::Encrypt -- Encrypt blocks of plaintext.                                             *
- *   PKey::Generate -- Generate a public and private key.                                      *
- *   PKey::PKey -- Construct a key using encoded strings.                                      *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

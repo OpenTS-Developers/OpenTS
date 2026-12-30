@@ -70,9 +70,6 @@
 */
 class ConnManClass
 {
-	/*
-	---------------------------- Public Interface ----------------------------
-	*/
 	public:
 		/*.....................................................................
 		Various useful enums:
@@ -140,9 +137,6 @@ class ConnManClass
 		virtual void Mono_Debug_Print(int index, int refresh) = 0;
 #endif
 
-	/*
-	--------------------------- Private Interface ----------------------------
-	*/
 	private:
 		/*.....................................................................
 		This abstract class contains no data members; but a derived class

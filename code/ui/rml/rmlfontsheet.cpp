@@ -15,10 +15,12 @@
 #include <cstring>
 
 
+// Hues are 0 to 255. This hue in the palette of the font becomes the hue of the text.
 static const float UI_SHEET_FONT_SOURCE_HUE = 68.0f;
 static const int UI_SHEET_FONT_HUE_WINDOW = 15;
 
 
+// How much the hues of the shades may differ, 0.4 to 1. It is less near yellow, cyan and magenta.
 static float Remap_Factor(int hue)
 {
 	static const int centers[3] = { 43, 128, 213 };
@@ -63,6 +65,7 @@ bool UI_Sheet_Font_Metrics(UIImageIndexed const & alpha, UISheetFontMetrics & me
 		return(false);
 	}
 
+	// The first cell is a filled block. Its size and margins are the same for all cells.
 	while (metrics.TopMargin < alpha.Height && UI_Sheet_Font_Coverage(alpha, 4, metrics.TopMargin) == 0) {
 		metrics.TopMargin++;
 	}
@@ -86,6 +89,7 @@ bool UI_Sheet_Font_Metrics(UIImageIndexed const & alpha, UISheetFontMetrics & me
 		return(false);
 	}
 
+	// Measure the width of each character.
 	for (int character = 0; character < 256; character++) {
 		int cellx = 0;
 		int celly = 0;
@@ -115,6 +119,9 @@ bool UI_Sheet_Font_Metrics(UIImageIndexed const & alpha, UISheetFontMetrics & me
 }
 
 
+/// <summary>
+/// Returns false for a space and for characters that are not on the sheet.
+/// </summary>
 bool UI_Sheet_Font_Cell(UISheetFontMetrics const & metrics, UIImageIndexed const & alpha, int character, int & x, int & y)
 {
 	x = 0;
@@ -124,6 +131,7 @@ bool UI_Sheet_Font_Cell(UISheetFontMetrics const & metrics, UIImageIndexed const
 		return(false);
 	}
 
+	// The first cell is only there to measure the size.
 	int cell = character + 1;
 	x = (cell % metrics.CellsPerRow) * metrics.Cell_Width();
 	y = (cell / metrics.CellsPerRow) * metrics.Cell_Height();

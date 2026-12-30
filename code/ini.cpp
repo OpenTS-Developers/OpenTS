@@ -26,44 +26,6 @@
  *                                                                                             *
  *                  Last Update : November 2, 1996 [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   INIClass::Clear -- Clears out a section (or all sections) of the INI data.                *
- *   INIClass::Entry_Count -- Fetches the number of entries in a specified section.            *
- *   INIClass::Find_Entry -- Find specified entry within section.                              *
- *   INIClass::Find_Section -- Find the specified section within the INI data.                 *
- *   INIClass::Get_Bool -- Fetch a boolean value for the section and entry specified.          *
- *   INIClass::Get_Entry -- Get the entry identifier name given ordinal number and section name*
- *   INIClass::Get_Float -- Fetch a floating point number from the database.                   *
- *   INIClass::Get_Hex -- Fetches integer [hex format] from the section and entry specified.   *
- *   INIClass::Get_Int -- Fetch an integer entry from the specified section.                   *
- *   INIClass::Get_PKey -- Fetch a key from the ini database.                                  *
- *   INIClass::Get_String -- Fetch the value of a particular entry in a specified section.     *
- *   INIClass::Get_TextBlock -- Fetch a block of normal text.                                  *
- *   INIClass::Get_UUBlock -- Fetch an encoded block from the section specified.               *
- *   INIClass::INISection::Find_Entry -- Finds a specified entry and returns pointer to it.    *
- *   INIClass::Load -- Load INI data from the file specified.                                  *
- *   INIClass::Load -- Load the INI data from the data stream (straw).                         *
- *   INIClass::Put_Bool -- Store a boolean value into the INI database.                        *
- *   INIClass::Put_Float -- Store a floating point number to the database.                     *
- *   INIClass::Put_Hex -- Store an integer into the INI database, but use a hex format.        *
- *   INIClass::Put_Int -- Stores a signed integer into the INI data base.                      *
- *   INIClass::Put_PKey -- Stores the key to the INI database.                                 *
- *   INIClass::Put_String -- Output a string to the section and entry specified.               *
- *   INIClass::Put_TextBlock -- Stores a block of text into an INI section.                    *
- *   INIClass::Put_UUBlock -- Store a binary encoded data block into the INI database.         *
- *   INIClass::Save -- Save the ini data to the file specified.                                *
- *   INIClass::Save -- Saves the INI data to a pipe stream.                                    *
- *   INIClass::Section_Count -- Counts the number of sections in the INI data.                 *
- *   INIClass::Strip_Comments -- Strips comments of the specified text line.                   *
- *   INIClass::~INIClass -- Destructor for INI handler.                                        *
- *   INIClass::Put_Rect -- Store a rectangle  into the INI database.                           *
- *   INIClass::Get_Rect -- Retrieve a rectangle data from the database.                        *
- *   INIClass::Put_Point -- Store a point value to the database.                               *
- *   INIClass::Get_Point -- Fetch a point value from the INI database.                         *
- *   INIClass::Put_Point -- Stores a 3D point to the database.                                 *
- *   INIClass::Get_Point -- Fetch a 3D point from the database.                                *
- *   INIClass::Get_Point -- Fetch a 2D point from the INI database.                            *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -159,11 +121,6 @@ int INIClass::Load(FileClass & file, bool keepcomments)
 }
 
 
-/// <summary>
-/// Reads one line of the file, dropping carriage returns and the newline that ends it.
-/// </summary>
-/// <returns>bool; Was a line read? The last line of a file is read whether or not a newline
-/// ends it, so only the end of the file returns false.</returns>
 static bool Read_Line(Straw & file, std::string & line)
 {
 	line.clear();
@@ -204,24 +161,9 @@ int INIClass::Load(Straw & file, bool keepcomments)
 }
 
 
-/// <summary>
-/// Builds the database from the INI text of a straw, or merges the text into what the
-/// database already holds.
-/// </summary>
-/// <remarks>
-/// Every assignment is stored as Put_String stores one: a repeated section header continues
-/// the section already read, and a repeated key takes the later value and moves to the end
-/// of its section. A repeat within the file being read is logged; a later file overriding an
-/// earlier one is not, since that is how the rules layers stack. Comments and layout are kept
-/// only when the database was empty and keepcomments asks for them.
-/// </remarks>
-/// <param name="ffile">The straw supplying the INI text.</param>
-/// <param name="keepcomments">Should comment lines and column layout be kept for Save?</param>
-/// <param name="source">The file name to give in diagnostics, or NULL when there is none.</param>
-/// <returns>bool; Was a section header found? A file of comments alone counts as loaded only
-/// when its comments were kept.</returns>
 int INIClass::Load(Straw & ffile, bool keepcomments, char const * source)
 {
+	// If something is already loaded, the file is added to it and comments are dropped.
 	bool const merge = !SectionList.empty();
 	if (merge) {
 		keepcomments = false;
@@ -255,7 +197,7 @@ int INIClass::Load(Straw & ffile, bool keepcomments, char const * source)
 			line.erase(0, UTF8::BOM_Length(line));
 		}
 
-		// A file written in the Windows code page keeps its accented characters.
+		// Older files are Windows-1252.
 		if (!UTF8::Is_Valid(line)) {
 			line = UTF8::From_Windows_1252(line);
 			Transcoded++;
@@ -272,8 +214,6 @@ int INIClass::Load(Straw & ffile, bool keepcomments, char const * source)
 			sawsection = true;
 			currentname = name;
 
-			// Without comments a section is only created once it has an entry, so that an
-			// empty section never exists.
 			current = Find_Section(name);
 			if (current != NULL) {
 				if (current->Generation == LoadGeneration) {
@@ -315,8 +255,6 @@ int INIClass::Load(Straw & ffile, bool keepcomments, char const * source)
 		/*
 		**	Determine if this line is a comment or blank line. Throw it out if it is.
 		*/
-		// A thrown out line stays in the pending block, so that it is written back out when
-		// comments are kept.
 		Strip_Comments(buffer);
 		if (buffer[0] == '\0' || buffer[0] == ';' || buffer[0] == '=') continue;
 
@@ -362,6 +300,7 @@ int INIClass::Load(Straw & ffile, bool keepcomments, char const * source)
 		pending.clear();
 	}
 
+	// Without a section, there can only be comments.
 	if (!sawsection) {
 		if (keepcomments) {
 			TailComment = std::move(pending);
@@ -454,7 +393,6 @@ int INIClass::Save(Pipe & pipe) const
 			int valuelen = (int)entryptr->Value.size();
 			int spacepad = entryptr->AssignColumn - (entrylen);
 			int totalspacepad = 0;
-			/// why half..
 			spacepad = std::min(MAX_LINE_LENGTH / 2, spacepad);
 
 			total += pipe.Put(entryptr->Entry.c_str(), entrylen);
@@ -466,7 +404,6 @@ int INIClass::Save(Pipe & pipe) const
 			total += pipe.Put("=", 1);
 
 			spacepad = entryptr->ValueColumn - (entrylen + totalspacepad + 1);
-			/// why half..
 			spacepad = std::min(MAX_LINE_LENGTH / 2, spacepad);
 
 			if (spacepad > 0) {
@@ -478,7 +415,6 @@ int INIClass::Save(Pipe & pipe) const
 
 			if (entryptr->LineComment.has_value()) {
 				spacepad = entryptr->CommentColumn - (entrylen + valuelen + totalspacepad + 1);
-				/// why half..
 				spacepad = std::min(MAX_LINE_LENGTH / 2, spacepad);
 
 				if (spacepad > 0) {
@@ -957,7 +893,6 @@ int INIClass::Get_Int(char const * section, char const * entry, int defvalue) co
 }
 
 
-// One field of a class identifier, exactly the many hexadecimal digits it is written with.
 static bool Parse_Hex_Field(char const * & ptr, int digits, unsigned int & value)
 {
 	value = 0;
@@ -983,8 +918,6 @@ static bool Parse_Hex_Field(char const * & ptr, int digits, unsigned int & value
 }
 
 
-// A class identifier as the registry writes it, the surrounding braces optional: eight,
-// four, four, four and twelve hexadecimal digits separated by hyphens, and nothing else.
 static bool Parse_ClassID(char const * text, ClassID & clsid)
 {
 	char const * ptr = text;
@@ -1027,7 +960,6 @@ static bool Parse_ClassID(char const * text, ClassID & clsid)
 }
 
 
-// The buffer holds the 38 characters of the braced form and its terminator.
 static void Format_ClassID(ClassID const & clsid, char * text)
 {
 	sprintf(text, "{%08lX-%04X-%04X-%02X%02X-%02X%02X%02X%02X%02X%02X}",
@@ -1037,17 +969,6 @@ static void Format_ClassID(ClassID const & clsid, char * text)
 }
 
 
-/// <summary>
-/// Fetches a class identifier from the specified section.
-/// This routine will fetch the printable form of a class identifier from the entry and
-/// section specified and convert it back into binary form. If the entry is missing or the
-/// text is not a legal identifier, then the default value is returned instead.
-/// </summary>
-/// <param name="section">The section name to search under.</param>
-/// <param name="entry">The entry name to search for.</param>
-/// <param name="defvalue">The default identifier to use if the entry could not be found.</param>
-/// <returns>Returns with the class identifier specified in the INI database or else returns
-/// the default value.</returns>
 ClassID const INIClass::Get_ClassID(char const * section, char const * entry, ClassID defvalue) const
 {
 	char buffer[128];
@@ -1062,15 +983,6 @@ ClassID const INIClass::Get_ClassID(char const * section, char const * entry, Cl
 }
 
 
-/// <summary>
-/// Stores a class identifier into the INI database.
-/// This routine will convert the identifier into its printable brace and hyphen form before
-/// storing it, so that the resulting entry stays readable and can be edited by hand.
-/// </summary>
-/// <param name="section">The identifier for the section that the entry will be placed in.</param>
-/// <param name="entry">The entry identifier to tag to the class identifier specified.</param>
-/// <param name="value">The class identifier to store.</param>
-/// <returns>bool; Was the class identifier placed into the INI database?</returns>
 bool INIClass::Put_ClassID(char const * section, char const * entry, ClassID const & value)
 {
 	char buffer[40];
@@ -1237,18 +1149,51 @@ double INIClass::Get_Float(char const * section, char const * entry, double defv
 
 	char const * text = entryptr->Value.c_str();
 	char * end = NULL;
-	float const val = strtof(text, &end);
+	double result = strtod(text, &end);
 	if (end == text) {
 		char const * source = Source_Of(*entryptr);
 		DebugString("INI: %s%s[%s] %s=%s is not a number; using the default.\n", source, *source ? " " : "", section, entry, text);
 		return(defvalue);
 	}
 
-	double result = val;
 	if (strchr(text, '%') != NULL) {
-		result /= 100.0;
+		// Don't divide by 100. The result can differ slightly, and damage is truncated.
+		result *= 0.01;
 	}
 	return(result);
+}
+
+
+std::optional<bool> Parse_Boolean(char const * text)
+{
+	while (isspace((unsigned char)*text)) {
+		text++;
+	}
+
+	switch (toupper((unsigned char)*text)) {
+		case 'Y':
+		case 'T':
+		case '1':
+			return(true);
+
+		case 'N':
+		case 'F':
+		case '0':
+			return(false);
+	}
+	return(std::nullopt);
+}
+
+
+/// <summary>
+/// Unlike Get_Float, this drops the fraction of a percentage: 12.5% is 0.12.
+/// </summary>
+double Parse_Percentage(char const * text)
+{
+	if (strchr(text, '%') != NULL) {
+		return(atoi(text) * 0.01);
+	}
+	return(atof(text));
 }
 
 
@@ -1382,11 +1327,6 @@ int INIClass::Get_String(char const * section, char const * entry, char const * 
 }
 
 
-/// <summary>
-/// Fetches the value of an entry as a string.
-/// </summary>
-/// <returns>The value, trimmed of surrounding whitespace, or the default trimmed the same way
-/// when the entry is absent. A NULL default, section or entry reads as an empty string.</returns>
 std::string INIClass::Get_String(char const * section, char const * entry, char const * defvalue) const
 {
 	if (section == NULL || entry == NULL) {
@@ -1467,17 +1407,7 @@ bool INIClass::Get_Bool(char const * section, char const * entry, bool defvalue)
 
 	INIEntry * entryptr = Find_Entry(section, entry);
 	if (entryptr != NULL) {
-		switch (toupper((unsigned char)entryptr->Value[0])) {
-			case 'Y':
-			case 'T':
-			case '1':
-				return(true);
-
-			case 'N':
-			case 'F':
-			case '0':
-				return(false);
-		}
+		return(Parse_Boolean(entryptr->Value.c_str()).value_or(defvalue));
 	}
 	return(defvalue);
 }
@@ -1760,19 +1690,6 @@ PKey INIClass::Get_PKey(bool fast) const
 }
 
 
-/// <summary>
-/// Finds the column layout of a raw text line.
-/// This routine is used by the loader when comments are being kept, so that the original
-/// spacing of a line can be reproduced when the database is written back out. Tab stops are
-/// taken into account, so the columns reported are the ones a viewer would see rather than
-/// raw character offsets.
-/// </summary>
-/// <param name="buffer">Pointer to the null terminated text line to examine.</param>
-/// <param name="assign_col">Reference to store the column of the "=" divider into.</param>
-/// <param name="value_col">Reference to store the column the value text starts at into.</param>
-/// <param name="comment_col">Reference to store the column the comment starts at into.</param>
-/// <returns>Returns with a pointer to the comment text within the line. Otherwise, NULL is
-/// returned.</returns>
 char * INIClass::Scan_Line_For_Columns(char * buffer, int & assign_col, int & value_col, int & comment_col)
 {
 	char * line_comment = NULL;
@@ -1851,13 +1768,6 @@ void INIClass::Strip_Comments(char * buffer)
 }
 
 
-/// <summary>
-/// Is this text line a section heading?
-/// This routine is used by the loader to recognize where one section of the database ends
-/// and the next one begins. Any leading whitespace is tolerated.
-/// </summary>
-/// <param name="buffer">Pointer to the null terminated text line to examine.</param>
-/// <returns>bool; Does the line hold a bracketed section name?</returns>
 bool INIClass::Is_A_Section(char * buffer)
 {
 	if (buffer == NULL) {
@@ -1895,13 +1805,6 @@ INIClass::INISection & INIClass::Find_Or_Add_Section(std::string_view name, INIC
 }
 
 
-/// <summary>
-/// Stores a value on the entry named, creating the entry if the section lacks it.
-/// An entry that already exists keeps its object, and with it its comments and layout, but
-/// moves to the end of the section so that a later assignment always stands after an
-/// earlier one.
-/// </summary>
-/// <returns>The entry the value was stored on.</returns>
 INIClass::INIEntry & INIClass::Store_Entry(INISection & section, std::string_view entry, std::string_view value)
 {
 	auto found = section.EntryIndex.find(entry);
@@ -1909,6 +1812,8 @@ INIClass::INIEntry & INIClass::Store_Entry(INISection & section, std::string_vie
 		INIEntry & existing = *found->second;
 		existing.Value = value;
 
+		// Get_Entry returns the entries in the order of the list, and a repeated key counts as the
+		// last one.
 		auto held = std::find_if(section.EntryList.begin(), section.EntryList.end(), [&existing](std::unique_ptr<INIEntry> const & candidate) {return(candidate.get() == &existing);});
 		std::rotate(held, held + 1, section.EntryList.end());
 		return(existing);
@@ -1938,11 +1843,6 @@ char const * INIClass::Source_Of(INIEntry const & entry) const
 }
 
 
-/// <summary>
-/// Reads count numbers separated by commas out of the text. Spaces around the commas are
-/// allowed, and whatever follows the last number is ignored.
-/// </summary>
-/// <returns>How many numbers were read before the text stopped conforming.</returns>
 template<class T, class Convert>
 static int Parse_Numbers(char const * text, T * values, int count, Convert convert)
 {
@@ -1969,13 +1869,6 @@ static int Parse_Numbers(char const * text, T * values, int count, Convert conve
 }
 
 
-/// <summary>
-/// Reads a comma separated list of whole numbers from the entry named.
-/// </summary>
-/// <param name="values">Receives the numbers. Only a Parsed result fills every slot.</param>
-/// <param name="count">How many numbers the value has to hold.</param>
-/// <returns>Absent if there is no such entry, Malformed if the value does not hold that many
-/// numbers (which is logged), and Parsed otherwise.</returns>
 INIClass::INIReadResult INIClass::Read_Numbers(char const * section, char const * entry, int * values, int count) const
 {
 	INIEntry * entryptr = Find_Entry(section, entry);
@@ -1994,13 +1887,6 @@ INIClass::INIReadResult INIClass::Read_Numbers(char const * section, char const 
 }
 
 
-/// <summary>
-/// Reads a comma separated list of floating point numbers from the entry named.
-/// </summary>
-/// <param name="values">Receives the numbers. Only a Parsed result fills every slot.</param>
-/// <param name="count">How many numbers the value has to hold.</param>
-/// <returns>Absent if there is no such entry, Malformed if the value does not hold that many
-/// numbers (which is logged), and Parsed otherwise.</returns>
 INIClass::INIReadResult INIClass::Read_Numbers(char const * section, char const * entry, float * values, int count) const
 {
 	INIEntry * entryptr = Find_Entry(section, entry);

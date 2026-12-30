@@ -38,11 +38,6 @@ class TeamMissionClass
 		void Fill_In(char const * entry);
 		int Build_INI_Entry(char * ptr) const;
 
-		/*
-		 * Carries the mission entry to or from a save game. Which alternative of the data
-		 * is live depends on the mission, but every one of them is a plain scalar and none
-		 * holds a pointer, so the whole union travels as its raw image.
-		 */
 		template<typename S>
 		void Serialize(S & stream)
 		{
@@ -62,10 +57,12 @@ class TeamMissionClass
 			HousesType		House;
 			FacingType		Facing;
 			int Value;						// Usually a waypoint number.
+			// For the two missions with a building and a property.
 			struct {
 				unsigned int Type : 16;
 				TargetPropertyType Prop : 16;
 			};
+			// For TMISSION_PLAY_ANIM: the index in AnimTypes and the number of loops.
 			struct {
 				unsigned int AType : 16;
 				signed int ALoops : 16;

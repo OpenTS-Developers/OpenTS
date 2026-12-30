@@ -25,8 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 4                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -103,34 +101,18 @@ int XMP_DER_Encode(digit const * from, unsigned char * output, int precision);
 void XMP_DER_Decode(digit * result, unsigned char const * input, int precision);
 
 
-/// <summary>
-/// Converts a digit count into a bit count.
-/// </summary>
-/// <returns>Returns with the number of bits the digits specified occupy.</returns>
 inline int XMP_Digits_To_Bits(int digits)
 {
 	return(digits << LOG_UNITSIZE);
 }
 
 
-/// <summary>
-/// Converts a bit count into a digit count.
-/// The count is rounded up, so the digits reported will always be enough to hold the bits
-/// specified.
-/// </summary>
-/// <returns>Returns with the number of MP digits required.</returns>
 inline int XMP_Bits_To_Digits(int bits)
 {
 	return((bits + (UNITSIZE-1)) / UNITSIZE);
 }
 
 
-/// <summary>
-/// Builds a mask for the last bit of the bit count specified.
-/// This routine is used when an MP number must be walked one bit at a time. The mask it
-/// returns selects that bit's position within the digit it lands in.
-/// </summary>
-/// <returns>Returns with the bit mask, or zero if no bits were specified.</returns>
 inline digit XMP_Bits_To_Mask(int bits)
 {
 	if (!bits) return(0);
@@ -138,33 +120,18 @@ inline digit XMP_Bits_To_Mask(int bits)
 }
 
 
-/// <summary>
-/// Is the MP number negative?
-/// Signed MP numbers are held in two's complement form, so the sign is carried by the top
-/// bit of the most significant digit.
-/// </summary>
-/// <returns>bool; Is the number negative?</returns>
 inline bool XMP_Is_Negative(const digit * r, int precision)
 {
 	return((signeddigit) *(r + (precision-1)) < 0);
 }
 
 
-/// <summary>
-/// Sets the bit specified in the MP number.
-/// </summary>
-/// <param name="bit">The zero-based index of the bit to set.</param>
 inline void XMP_Set_Bit(digit * r, unsigned bit)
 {
 	r[bit >> LOG_UNITSIZE] |= ((digit)1 << (bit & (UNITSIZE-1)));
 }
 
 
-/// <summary>
-/// Determines if the bit specified is set in the MP number.
-/// </summary>
-/// <param name="bit">The zero-based index of the bit to examine.</param>
-/// <returns>bool; Is the bit set?</returns>
 inline bool XMP_Test_Bit(const digit * r, unsigned bit)
 {
 	return((r[bit >> LOG_UNITSIZE] & ((digit)1 << (bit & (UNITSIZE-1)))) != 0);

@@ -1,30 +1,27 @@
 ---
 key: Type
 scope: sounds
-label: Where a sound is heard from
+label: Sounds
+summary: Sets how the sound gets quieter with distance, and if it is silent under the shroud.
+section: sound-effects#distance
 see_also: [Range, MinVolume, Control]
 when_omitted:
   kind: value
   value: SCREEN
 ---
 
-Flags that decide how a sound played at a place in the world fades, pans and is silenced. Separate the flags with spaces or commas; they combine. The flags follow Yuri's Revenge.
+You can combine these words, with spaces between them:
 
-- `NORMAL` or `SCREEN`: the sound fades with the distance of its place outside the view, reaching silence at [`Range=`](/keys/range/#scope-sounds), and pans by where the place is across the view.
-- `LOCAL`: as `SCREEN`, but the distance is measured from the center of the view, so the sound is already quieter at the edge of the view.
-- `GLOBAL`: the fade stops at [`MinVolume=`](/keys/minvolume/) instead of silence.
-- `SHROUD` or `UNSHROUDED`: the sound is silent while the cell of its place is unrevealed.
-- `SHROUDED`: the sound is silent once the cell of its place has been revealed.
-- `UNSHROUD`, `VIOLENT`, `MOVEMENT`, `QUIET`, `LOUD`, `PLAYER`, `NOISE_SHY` (or `NOISESHY`), `GUN_SHY` (or `GUNSHY`) and `AMBIENT` are accepted and have no effect.
+| Word | What it does |
+| --- | --- |
+| `SCREEN` | The distance is counted from the edge of the player's view. |
+| `LOCAL` | The distance is counted from the center of the view, so only sounds there have their full volume. |
+| `GLOBAL` | The sound can be heard on the whole map, at [`MinVolume`](/keys/minvolume/) when it is far away. |
+| `SHROUD` or `UNSHROUDED` | The sound is silent while its place is under the shroud. |
+| `SHROUDED` | The sound can only be heard while its place is under the shroud. |
 
-A flag the engine does not recognize is ignored.
+With `LOCAL`, [`Range`](/keys/range/#scope-sounds) has to be larger than half the width and half the height of the view, in cells, or the sound is already silent at the edges. A cell is 48 pixels wide and 24 pixels high, so a view of 1920 × 1080 pixels takes at least `24`.
 
-```ini title="sound01.ini"
-[BIGBLAST]
-Type=GLOBAL SHROUD
-MinVolume=0.3
-```
+`Type=GLOBAL SHROUD` with a `MinVolume` is for a loud explosion that shouldn't give away what happens under the shroud. Fog of war doesn't silence a sound.
 
-`BIGBLAST` keeps at least 30 percent of its in-view loudness however far from the view it plays, but it is silent in cells the player has not revealed.
-
-A sound played without a place, such as a button click, does not fade, pan or fall silent under any of these flags.
+Other words from Yuri's Revenge, such as `VIOLENT` or `PLAYER`, do nothing.

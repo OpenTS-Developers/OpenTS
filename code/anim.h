@@ -26,8 +26,6 @@
  *                                                                                             *
  *                  Last Update : May 30, 1994   [JLB]                                         *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -49,7 +47,6 @@ class ConvertClass;
 class CRCEngine;
 
 
-// What AnimDrawClass::Draw uses from the animation it draws.
 struct AnimDrawContext
 {
 	AnimTypeClass const * Class = nullptr;
@@ -64,39 +61,17 @@ struct AnimDrawContext
 };
 
 
-// How a playing animation is drawn.
 struct AnimDrawClass
 {
-	/*
-	 * These are the shape drawing flags this animation was created with: how its artwork
-	 * is positioned and blended. The type's translucency is added to a copy each frame.
-	 */
 	ShapeFlags_Type ShapeFlags = ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER);
 
-	/*
-	 * This value biases the depth the animation's shape is written at, expressed in pixels
-	 * of height. It lets the animation sort in front of or behind whatever it overlaps.
-	 */
 	int ZAdjust = 0;
 
-	/*
-	 * This is how transparently the animation is drawn (0 - 15), where zero is opaque and
-	 * 15 means it is not drawn at all. A building fading in or out of a cloaking field
-	 * passes its own level down to each of its animations so that they fade along with it.
-	 */
+	// 0 to 15. Above that, nothing is drawn.
 	char TranslucencyLevel = 0;
 
-	/*
-	 * If this animation is to be drawn through a palette other than the standard animation
-	 * drawer, then this points to that converter. Tiberium debris and burning victims are
-	 * tinted this way. It cannot survive a save, so it is looked up again on loading.
-	 */
 	ConvertClass * AlternativeDrawer = nullptr;
 
-	/*
-	 * This is the lighting level used when the animation has an AlternativeDrawer, where
-	 * 1000 is normal brightness. A type flagged IsUseNormalLight ignores it entirely.
-	 */
 	unsigned AlternativeBrightness = NORMAL_LIGHT;
 
 	/*
@@ -106,11 +81,6 @@ struct AnimDrawClass
 	*/
 	bool IsInvisible = false;
 
-	/*
-	 * Is this animation hidden under the fog of war? It is copied from the building the
-	 * animation belongs to as that building passes into and out of fog, and an animation
-	 * whose type is flagged IsShouldFogRemove stops being drawn while it is set.
-	 */
 	bool IsFogged = false;
 
 	void Draw(AnimDrawContext const & context, Point2D const & point, Rect const & cliprect) const;
@@ -123,7 +93,6 @@ struct AnimDrawClass
 		stream.Serialize(ShapeFlags);
 		stream.Serialize(ZAdjust);
 		stream.Serialize(TranslucencyLevel);
-		// AlternativeDrawer -- a palette converter of the running session.
 		stream.Serialize(AlternativeBrightness);
 		stream.Serialize(IsInvisible);
 		stream.Serialize(IsFogged);
@@ -213,6 +182,8 @@ class AnimClass : public ObjectClass
 		**	animation that is attached will follow that object as it moves. This is important
 		**	for animations such as flames and smoke.
 		*/
+		// While this is set, the coordinate of the animation is an offset from the center of the
+		// object.
 		ObjectClass * xObject;
 
 		/*
@@ -222,35 +193,16 @@ class AnimClass : public ObjectClass
 		*/
 		HousesType OwnerHouse;
 
-		/*
-		 * This value is added to the animation's Y sorting position, biasing where it falls in
-		 * its layer's draw order. It comes from the type, unless a building supplies its own.
-		 */
+		// In leptons, added to Sort_Y.
 		int YSortAdjust;
 
-		/*
-		 * If this is a burning victim animation, then this is the coordinate he is currently
-		 * running toward -- the nearest water in sight, or failing that any neighboring cell
-		 * he can still get into. If COORD_NONE, then he has nowhere left to run.
-		 */
+		// The next cell to which a burning infantryman runs.
 		Coord FlamingGuyCoords;
 
-		/*
-		 * This is the number of cells a burning victim has run through so far. He is allowed
-		 * only so many before he gives up and collapses, so he cannot run about forever.
-		 */
 		int FlamingGuyRetries;
 
-		/*
-		 * If this animation is one of the animations a building owns, then this flag will be
-		 * true. The building hides it when fogged, so the tactical map leaves it alone.
-		 */
 		bool IsBuildingAnim;
 
-		/*
-		 * This is the physics state of an animation that travels under its own momentum -- a
-		 * meteor or a bouncing piece of debris. It moves the animation until it has settled.
-		 */
 		BounceClass Bounce;
 
 		/*
@@ -260,11 +212,6 @@ class AnimClass : public ObjectClass
 		*/
 		double Accum;
 
-		/*
-		 * If this animation travels under its own momentum -- a meteor or a piece of bouncing
-		 * debris -- then this flag will be true. It is never placed on the map: its Bounce
-		 * member carries it along, and it deletes itself once the bouncing has settled.
-		 */
 		bool IsBouncing;
 
 	protected:
@@ -272,31 +219,13 @@ class AnimClass : public ObjectClass
 		void Start(void);
 
 	public:
-		/*
-		 * If this animation belongs to the terrain tile it stands on rather than to an object,
-		 * then this flag will be true. It draws through the cell's own drawer and lighting.
-		 */
 		bool IsAttachedToCell;
 
-		/*
-		 * If this animation is to be thrown away the next time the map cleans itself up after
-		 * being built, then this flag will be true. The animations a terrain tile spawns are
-		 * marked so, to keep a rebuilt map from accumulating copies of them.
-		 */
 		bool IsToDeleteOnOverpass;
 
-		/*
-		 * If this animation is to cause no harm as it plays, then this flag will be true. An
-		 * inert animation makes no sound, applies no damage to whatever it is attached to, and
-		 * will not set off a tiberium chain reaction -- it is purely decoration.
-		 */
+		// No sound and no damage.
 		bool IsInert;
 
-		/*
-		 * Has the burning victim stopped running? It is set once he reaches the water he was
-		 * making for, exhausts his allowance of cells, or runs out of anywhere to go. From
-		 * that point he plays out his death sequence and is deleted when it finishes.
-		 */
 		bool IsFlamingGuyEnd;
 
 	private:
@@ -306,17 +235,10 @@ class AnimClass : public ObjectClass
 		*/
 		bool IsToDelete;
 
-		/*
-		 * If this animation has been temporarily frozen, then this flag will be true. A
-		 * disabled animation is still drawn, but it no longer advances through its stages --
-		 * this is how a building holds its powered animations still while it has no power.
-		 */
 		bool IsDisabled;
 };
 
 
-// The flash at a move order's destination, which plays on this machine only. It is not a game
-// object, so saves, the game checksum and the other players never see it.
 class MoveFlashClass
 {
 	public:
@@ -324,7 +246,6 @@ class MoveFlashClass
 		static bool AI_All(void);
 		static void Clear_All(void);
 
-		// The live move flashes, in the order they started.
 		static std::vector<MoveFlashClass> const & All(void) {return(MoveFlashes);}
 
 		LayerType In_Which_Layer(void) const;

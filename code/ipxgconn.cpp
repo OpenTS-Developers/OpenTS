@@ -25,16 +25,6 @@
  *                   Start Date : December 20, 1994                        *
  *                                                                         *
  *                  Last Update : July 6, 1995 [BRR]                       *
- *-------------------------------------------------------------------------*
- * Functions:                                                              *
- *   IPXGlobalConnClass::IPXGlobalConnClass -- class constructor           *
- *   IPXGlobalConnClass::~IPXGlobalConnClass -- class destructor           *
- *   IPXGlobalConnClass::Send_Packet -- adds a packet to the send queue    *
- *   IPXGlobalConnClass::Receive_Packet -- adds packet to the receive queue*
- *   IPXGlobalConnClass::Get_Packet -- gets a packet from the receive queue*
- *   IPXGlobalConnClass::Send -- sends a packet                            *
- *   IPXGlobalConnClass::Service_Receive_Queue -- services receive queue   *
- *   IPXGlobalConnClass::Set_Bridge -- Sets up connection to cross a bridge*
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -96,11 +86,6 @@ IPXGlobalConnClass::IPXGlobalConnClass (int numsend, int numreceive,
 }	/* end of IPXGlobalConnClass */
 
 
-/// <summary>
-/// Destroys the global connection.
-/// The record of recently received packets, which the connection keeps in order to
-/// recognize resends, is thrown away along with it.
-/// </summary>
 IPXGlobalConnClass::~IPXGlobalConnClass(void)
 {
 	if (LastPacketID) {
@@ -552,12 +537,8 @@ int IPXGlobalConnClass::Service_Receive_Queue (void)
 
 
 /// <summary>
-/// Throws away the outgoing packets that will never be acknowledged.
-/// The IPX manager calls this routine when the global channel reports that it has gone
-/// bad, so that a single packet nobody ever answers cannot clog the channel forever.
-/// Only packets that have already given up on their acknowledgement are discarded.
+/// Removes the packets that nobody acknowledged in time. Returns how many there were.
 /// </summary>
-/// <returns>Returns with the number of packets thrown away.</returns>
 int IPXGlobalConnClass::Discard_Undeliverable_Packets(void)
 {
 	int num = 0;
@@ -576,39 +557,18 @@ int IPXGlobalConnClass::Discard_Undeliverable_Packets(void)
 }
 
 
-/// <summary>
-/// Adds a packet to the send queue.
-/// This is the plain form inherited from the base connection; the global channel's own
-/// version also takes the address to send the packet to.
-/// </summary>
-/// <param name="ack_req">Should the receiver be required to acknowledge this packet?</param>
-/// <returns>Returns with non-zero if the packet was queued for sending.</returns>
 int IPXGlobalConnClass::Send_Packet(void * buf, int buflen, int ack_req)
 {
 	return(ConnectionClass::Send_Packet(buf, buflen, ack_req));
 }
 
 
-/// <summary>
-/// Hands a freshly arrived packet over to the connection.
-/// This is the plain form inherited from the base connection; the global channel's own
-/// version also takes the address the packet came from, which it needs in order to
-/// recognize resends.
-/// </summary>
-/// <returns>Returns with non-zero if the packet was accepted.</returns>
 int IPXGlobalConnClass::Receive_Packet(void * buf, int buflen)
 {
 	return(ConnectionClass::Receive_Packet(buf, buflen));
 }
 
 
-/// <summary>
-/// Fetches the next packet from the receive queue.
-/// This is the plain form inherited from the base connection; the global channel's own
-/// version also reports the address the packet came from and the product that sent it.
-/// </summary>
-/// <param name="buflen">Pointer to the value to fill in with the length of the packet.</param>
-/// <returns>Returns with non-zero if a packet was pulled off the queue.</returns>
 int IPXGlobalConnClass::Get_Packet(void * buf, int capacity, int * buflen)
 {
 	return(ConnectionClass::Get_Packet(buf, capacity, buflen));

@@ -217,7 +217,7 @@ test('Building main-shape Image is additive to the inherited ObjectType Image re
 		'if (strlen(buffer)) {',
 		'_makepath(fullname, NULL, NULL, buffer, ext);',
 		'_makepath(fullname, NULL, NULL, Graphic_Name(), ext);',
-		'strncpy(TheaterImageFile, fullname, sizeof(TheaterImageFile) - 1);',
+		'ImageData = MFCD::Retrieve(fullname);',
 	], 'Building main-shape selection');
 	assert.doesNotMatch(fetchImage, /\bGraphicName\s*=/);
 });
@@ -1190,8 +1190,8 @@ test('New theater artwork is renamed by image letter, not by a prefix list', () 
 		'void ObjectTypeClass::Theater_Naming_Convention(char * name, TheaterType theater) const',
 	);
 
-	assert.match(rename, /TheaterClass::As_Reference\(theater\)\.ImageLetter/, 'the letter comes from the theater');
-	assert.match(rename, /Theaters\[index\]->ImageLetter/, 'a name qualifies by carrying some theater letter');
+	assert.match(rename, /TheaterClass::As_Reference\(theater\)\.Char/, 'the letter comes from the theater');
+	assert.match(rename, /Theaters\[index\]->Char/, 'a name qualifies by carrying some theater letter');
 	assert.doesNotMatch(objtype, /"ga"|"na"|"gt"|"nt"|"ca"|"ct"/, 'no fixed prefix list remains');
 	assert.match(
 		functionBody(objtype, 'void ObjectTypeClass::Fetch_Normal_Image(void)'),
@@ -1558,7 +1558,7 @@ test('A repairing vehicle keeps its own deploy cursor', () => {
 		[
 			'bool deploying = object == this && (action == ACTION_SELF || action == ACTION_NO_DEPLOY);',
 			'if (Combat_Damage() < 0 && House->Is_Player_Commanded()) {',
-			'} else if ( object->RTTI != RTTI_BUILDING && !deploying ) {',
+			'} else if ( object->RTTI != RTTI_BUILDING && !deploying && action != ACTION_TOGGLE_SELECT ) {',
 		],
 		'the repair rules run after the deploy rules and must not overwrite them',
 	);

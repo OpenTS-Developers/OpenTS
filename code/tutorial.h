@@ -15,10 +15,6 @@
 
 class INIClass;
 
-/*
- * The numbered lines a text trigger prints: those TUTORIAL.INI supplies, and those the
- * scenario being played puts in front of them.
- */
 class TutorialTextClass
 {
 	public:
@@ -27,8 +23,8 @@ class TutorialTextClass
 		void Clear_Overrides(void);
 		char const * Fetch(int id) const;
 
-		// Only the scenario's lines travel; the base set is read again as the game starts.
 		template<typename StreamType>
+		// Base isn't saved, because TUTORIAL.INI is read at every start.
 		void Serialize(StreamType & stream) {stream.Serialize(Overrides);}
 
 	private:
@@ -37,8 +33,8 @@ class TutorialTextClass
 		static void Read_Section(INIClass const & ini, LineList & into);
 		static char const * Find(LineList const & lines, int id);
 
-		LineList Base;
-		LineList Overrides;
+		LineList Base;		// From TUTORIAL.INI.
+		LineList Overrides;	// From the map.
 };
 
 extern TutorialTextClass TutorialText;

@@ -25,12 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 2                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Pipe::Put_To -- Connect a pipe to flow data into from this pipe.                          *
- *   Pipe::Flush -- Flush all pending data out the pipe.                                       *
- *   Pipe::Put -- Feed some data through the pipe.                                             *
- *   Pipe::~Pipe -- Destructor for pipe class object.                                          *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

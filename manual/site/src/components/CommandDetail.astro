@@ -1,30 +1,25 @@
 ---
 import type { KeyCommandRecord } from '../lib/commands';
-import { commandAvailabilityLabel, commandKindLabel } from '../lib/commands';
+import { UI } from '../i18n/en.mjs';
 
 interface Props { record: KeyCommandRecord }
 const { record } = Astro.props;
+const debugOnly = !record.availability.builds.includes('release');
 ---
 
-<div class="ots-spec">
-	<div class="ots-spec-head">Command</div>
-	<dl>
-		<dt>Type</dt><dd>{commandKindLabel(record.kind)}</dd>
-		{record.kind === 'registered' && <>
-			<dt>Identifier</dt><dd data-pagefind-weight="10"><code>{record.id}</code></dd>
-			<dt>Category</dt><dd>{record.category}</dd>
-			<dt>Binding</dt><dd>{record.forced_binding ? <><kbd>{record.forced_binding}</kbd> <small>Reclaimed after <code>KEYBOARD.INI</code> is loaded.</small></> : <>Configured in <code>KEYBOARD.INI</code></>}</dd>
-		</>}
-		{record.kind === 'fixed' && <>
-			<dt>Binding</dt><dd>{record.bindings.map((binding) => <kbd>{binding}</kbd>)}</dd>
-			<dt>Context</dt><dd>{record.context}</dd>
-		</>}
-		<dt>Audience</dt><dd>{record.audience[0].toUpperCase() + record.audience.slice(1)}</dd>
-		<dt>Availability</dt><dd>{commandAvailabilityLabel(record.availability)}</dd>
-	</dl>
-</div>
-
-<style>
-	.ots-spec dd :global(kbd),
-	.ots-spec dd :global(code) { margin-inline-end: 0.35rem; }
-</style>
+{/* The spaces keep labels and values apart in search excerpts. */}
+<dl class="ots-keyspec">
+	{record.kind === 'registered' && <>
+		<div><dt>{UI.commands.nameInFile}</dt>{' '}<dd data-pagefind-weight="10"><code>{record.id}</code></dd></div>{' '}
+		<div><dt>{UI.commands.category}</dt>{' '}<dd>{record.category}</dd></div>{' '}
+		{record.forced_binding && <div>
+			<dt>{UI.commands.key}</dt>{' '}
+			<dd><kbd>{record.forced_binding}</kbd>{' '}<small>The game ignores another command that <code>KEYBOARD.INI</code> gives this key.</small></dd>
+		</div>}{' '}
+	</>}
+	{record.kind === 'fixed' && <>
+		<div><dt>{UI.commands.key}</dt>{' '}<dd>{record.bindings.map((binding, index) => <>{index > 0 && ', '}<kbd>{binding}</kbd></>)}</dd></div>{' '}
+		<div><dt>{UI.commands.where}</dt>{' '}<dd>{record.context}</dd></div>{' '}
+	</>}
+	{debugOnly && <div><dt>{UI.commands.availability}</dt>{' '}<dd>{UI.commands.debugBuilds}</dd></div>}
+</dl>

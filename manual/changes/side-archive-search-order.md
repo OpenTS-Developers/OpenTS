@@ -1,10 +1,10 @@
 ---
-title: Search a side's archives before the game's own archives
+title: Files in a side's archives replace the game's files during a match
 category: feature
 release: 0.2.0
 breaking: true
 migration:
-- If a mod replaces a file that a side archive also holds by putting its copy in one of the game's own archives, such as `CONQUER.MIX` or `LOCAL.MIX`, move that copy into an `ECACHE` archive. Otherwise the side archive's copy is used during a match.
+- 'Move your copy of a file from one of the game''s own archives, such as `CONQUER.MIX` or `LOCAL.MIX`, into an `ECACHE` archive if a side archive has the same file. Otherwise, the copy in the side archive is used during a match.'
 targets:
 - type: format
   id: mix
@@ -15,4 +15,4 @@ targets:
 credit: [ZivDero]
 ---
 
-During a match, the player's side archives are now searched right after the patch and expansion archives, so a side's copy of a file overrides the copy in the game's own archives and the theater archives. Previously they were searched after every archive mounted at startup. When the match ends, they move behind the other archives again.
+During a match, the [archives of the player's side](/formats/mix/#side-archives) are now searched right after the `PATCH`, `PCACHE`, `EXPAND` and `ECACHE` archives. If a side has its own copy of a file, it replaces the one in the game's own archives and in the theater's archives. Before, the side archives were searched after all archives that are loaded at startup. After the match, they are searched last again.

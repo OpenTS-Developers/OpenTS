@@ -12,6 +12,7 @@
 #include <RmlUi/Core/Input.h>
 
 
+// The same bits as WWKEY_SHIFT_BIT, WWKEY_CTRL_BIT and WWKEY_ALT_BIT.
 enum {
 	UI_KEY_SHIFT = 0x100,
 	UI_KEY_CTRL = 0x200,

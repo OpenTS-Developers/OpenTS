@@ -73,6 +73,10 @@ class CommandAdapterTests(unittest.TestCase):
         cls.manifest = commands_engine.load_manifest()
         cls.catalog = commands_engine.build_catalog(cls.manifest)
 
+    def test_unbalanced_condition_fails_even_without_key_tokens(self):
+        with self.assertRaisesRegex(ValueError, "unbalanced condition"):
+            commands_engine._fixed_sites_in("code/test.cpp", "void Test() { if (x {} }")
+
     def test_current_direct_controls_and_launch_branches_are_fully_classified(self):
         # Adjudication is fail-closed: a discovered site with no classification, a
         # claim with no site, and a doubly claimed site each raise. Returning at all

@@ -1,5 +1,5 @@
 ---
-title: Save the game automatically at a fixed interval
+title: Add automatic saves at regular intervals
 category: feature
 release: 0.2.0
 targets:
@@ -17,8 +17,6 @@ credit:
 - Rampastring
 ---
 
-The game now saves automatically each time a set number of game frames has passed. A campaign mission rotates through `AUTOSAVE1.SAV` to `AUTOSAVE5.SAV`, and a skirmish through `AUTOSAVE_SKIRMISH1.SAV` to `AUTOSAVE_SKIRMISH5.SAV`. For a campaign or skirmish started from the menu, the new `AutoSaveInterval` under `[Options]` in `sun.ini` sets that number of frames; a larger value saves less often. A network game started from the menu does not save automatically.
+Missions and skirmish games are now [saved automatically](/systems/game-options/#autosaves). [`AutoSaveInterval`](/keys/autosaveinterval/) in `[Options]` of `sun.ini` sets the number of frames between two saves. The game uses five files in turn, `AUTOSAVE1.SAV` to `AUTOSAVE5.SAV` for missions and `AUTOSAVE_SKIRMISH1.SAV` to `AUTOSAVE_SKIRMISH5.SAV` for skirmishes, and continues with the next one after a saved game is loaded. Multiplayer games that are started from the menu have no automatic saves.
 
-A game started by a client takes its interval from `AutoSaveGame` in the `[Settings]` section of the client launch file, `SPAWN.INI`. In such a game against other players, every machine writes a numbered multiplayer save at the same frame. `NextSPAutoSaveId` and `NextSkirmishAutoSaveId` in the same section choose the first campaign and skirmish autosave file to write.
-
-Every save records which autosave file comes next, so a loaded game continues the rotation.
+Clients set the interval with `AutoSaveGame` in `[Settings]` of the [launch file](/formats/spawn-ini/#automatic-saves), `spawn.ini`. In multiplayer, the computers of all players then write a [numbered multiplayer save](/formats/save-games/#numbered-multiplayer-saves) on the same frame. `NextSPAutoSaveId` and `NextSkirmishAutoSaveId` in the same section set the number of the first automatic save for missions and skirmishes.

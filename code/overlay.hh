@@ -13,8 +13,6 @@
 
 #pragma once
 
-/// Names and defines derived from FA2/FS
-
 /**********************************************************************
 **	The overlays are enumerated here. An overlay functions similarly to
 **	a transparent icon. It is placed over the terrain but usually falls
@@ -43,17 +41,12 @@ enum OverlayType {
 	OVERLAY_V16,				// Corn field
 	OVERLAY_V17,				// Celery field
 	OVERLAY_V18,				// Potato field
-	/// OVERLAY_FLAG_SPOT,		// Flag start location.
 	OVERLAY_WOOD_CRATE,			// Wooden goodie crate.
 	OVERLAY_STEEL_CRATE,		// Steel goodie crate.
 	OVERLAY_FENCE,				// New fangled fence.
 	OVERLAY_WATER_CRATE,		// Water goodie crate.
 
-	/*
-	 * TS additions here.
-	 */
-
-	OVERLAY_BRIDGE1,			/// These two are the same art.
+	OVERLAY_BRIDGE1,			// The same artwork as the next one.
 	OVERLAY_BRIDGE2,
 
 	OVERLAY_NOD_WALL,
@@ -246,50 +239,18 @@ enum OverlayType {
 };
 
 
-/*
- *   OverlayData encodings.
- *
- *   CellClass::OverlayData is a single byte whose meaning depends on which
- *   overlay currently occupies the cell:
- *
- *      Walls    -- The damage stage is stored in the high nibble and the
- *                  connection frame (which neighboring walls this one links
- *                  to) is stored in the low nibble.
- *      Tiberium -- The growth stage. Zero is freshly seeded; the value grows
- *                  up to OVERLAYDATA_TIBERIUM_MAX, at which point the tiberium
- *                  is able to spread to adjacent cells.
- *      Veins    -- Values below OVERLAYDATA_FIRST_SOLID_VEIN are growing (thin)
- *                  veins; values at or above it are fully grown "solid" veins.
- *      Bridges  -- A frame index into the bridge shape set (see the bridge
- *                  data values below).
- */
-
-/*
- * Wall OverlayData: high nibble is the damage stage, low nibble is the
- * connection frame. One full damage stage is OVERLAYDATA_WALL_DAMAGE_STAGE.
- */
+// The OverlayData of a wall has the frame in the lower 4 bits and the damage above.
 #define OVERLAYDATA_WALL_FRAME_MASK		0x0F
 #define OVERLAYDATA_WALL_DAMAGE_SHIFT	4
 #define OVERLAYDATA_WALL_DAMAGE_STAGE	(1 << OVERLAYDATA_WALL_DAMAGE_SHIFT)
 
-/*
- * Tiberium OverlayData: growth stage (0 = freshly seeded). At the maximum
- * stage the tiberium is fully grown and eligible to spread.
- */
 #define OVERLAYDATA_TIBERIUM_MAX		11
 
-/*
- * Vein OverlayData. Below OVERLAYDATA_FIRST_SOLID_VEIN the vein is still
- * growing (thin); at or above it the vein is fully grown ("solid"). The first
- * solid values are flat veins; ramp veins begin at OVERLAYDATA_FIRST_RAMP_VEIN.
- */
+// Thin veins come first, with 3 frames for each of 16 shapes. Fully grown veins follow, first for
+// flat cells, then for slopes.
 #define OVERLAYDATA_FIRST_SOLID_VEIN	48
 #define OVERLAYDATA_FIRST_RAMP_VEIN		(OVERLAYDATA_FIRST_SOLID_VEIN + 3)
 
-/*
- * Bridge OverlayData: a frame index into the bridge shape set. The east-west
- * bridge frames occupy 0..8 and the north-south frames occupy 9..17.
- */
 #define OVERLAYDATA_BRIDGE_EW_FULL1			0
 #define OVERLAYDATA_BRIDGE_EW_FULL2			1
 #define OVERLAYDATA_BRIDGE_EW_FULL3			2

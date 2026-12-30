@@ -1,7 +1,7 @@
 ---
 format_id: taskforces
 title: Task forces
-summary: Registers reusable team compositions containing up to six infantry, vehicle, or aircraft entries.
+summary: How to define which units a team consists of.
 kind: record
 route: /mapping/task-forces/
 files:
@@ -12,8 +12,8 @@ section: TaskForces
 syntax: "<slot>=<count>,<ObjectType ID>"
 registration: { section: TaskForces, id_from: value, entry_section: "<TaskForce ID>" }
 fields:
-  - { position: 1, label: Count, value: Integer unit count, required: true }
-  - { position: 2, label: Type, value: "InfantryType, UnitType, or AircraftType ID", required: true }
+  - { position: 1, label: Count, value: "How many, `1` or more", required: true }
+  - { position: 2, label: Type, value: "ID of infantry, a vehicle or an aircraft", required: true }
 key_scopes:
   - applies_to: TaskForce
 source_files:
@@ -23,20 +23,34 @@ source_files:
   - code/scenario.cpp
 ---
 
-`[TaskForces]` values name the TaskForce sections to load. The number to the left of a `[TaskForces]` line is only that line's name. Inside a TaskForce section the number is the member's slot, and each section accepts slots `0` through `5`.
+A TaskForce lists the units of a [team](/systems/ai-team-production/#teamtypes). Each line has one type of unit:
 
-Keep a task force ID to 23 characters or fewer. The game reads only the first 23 characters of a `[TaskForces]` value and loads the section with that shortened name, so a longer ID gets no members. A team type whose `TaskForce=` names the full ID gets a separate task force, which is also empty.
-
-OpenTS loads `AI.INI`, then `AIFS.INI` when Firestorm is enabled, then the map's task forces. When a later file defines a task force ID that an earlier file already defined, its section replaces that task force's whole member list for the scenario. `Name=` and `Group=` keep their earlier values unless the later section sets them. A later file that lists the ID under `[TaskForces]` but has no section of that name leaves the task force unchanged.
-
-```ini title="AI.INI, AIFS.INI, or map file"
+```ini title="ai.ini"
 [TaskForces]
-0=MyAttackForce
+; after the original entries
+500=TITANFORCE          ; example TaskForce
 
-[MyAttackForce]
-Name=Attack force
-0=4,E1
-1=1,MMCH
+[TITANFORCE]
+Name=Titans and Wolverines
+0=3,MMCH                ; three Titans
+1=2,SMECH               ; two Wolverines
 ```
 
-Each member's type is looked up among infantry, then vehicles, then aircraft. Structures are not accepted. A member whose type matches none of these is dropped. The remaining members close up in slot order, so neither a dropped member nor a skipped slot number leaves a gap.
+| Part | In `0=3,MMCH` | What to enter |
+| --- | --- | --- |
+| Number of the line | `0` | `0` to `5`, so a TaskForce can have up to six types of units. Other lines are ignored |
+| Count | `3` | How many of this unit |
+| Type | `MMCH` | ID of infantry, a vehicle or an aircraft. The game skips lines with a building or an unknown ID |
+
+:::danger
+List each unit only once, and set a higher count instead. With two lines for the same unit, the team is never complete, and the game can crash when a trigger brings it as reinforcements.
+:::
+
+- An ID can have up to 23 characters. It can't be `none` or `<none>`.
+- The label in front of the `=` in `[TaskForces]` has to be different for each entry in one file.
+
+## Several files
+
+The game first loads `ai.ini`, then `aifs.ini` with Firestorm, then the map. A later file can add TaskForces or change existing ones.
+
+To change one, list its ID in `[TaskForces]` of the later file again and add its section. **Repeat all units**, even if you only want to change one, because the section replaces all units that an earlier file set for this TaskForce. Only `Name` and [`Group`](/keys/group/#scope-taskforce) can be left out.

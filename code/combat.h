@@ -21,11 +21,12 @@
 
 class WarheadTypeClass;
 class AnimTypeClass;
+class ObjectClass;
 class TechnoClass;
 class Coord;
 class DirType;
 
-int Modify_Damage(int damage, WarheadTypeClass const * warhead, ArmorType armor, int distance);
+int Modify_Damage(int damage, WarheadTypeClass const * warhead, ObjectClass const & target, int distance);
 void Chain_Reaction_Damage(Cell const & cell);
 void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, WarheadTypeClass const * warhead, bool dochainreaction=true);
 AnimTypeClass const * Combat_Anim(int damage, WarheadTypeClass const * warhead, LandType land, Coord const & coord);

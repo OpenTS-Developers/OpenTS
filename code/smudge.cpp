@@ -26,16 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 3, 1996 [JLB]                                           *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   SmudgeClass::Disown -- Disowns (removes) a building bib piece.                            *
- *   SmudgeClass::Init -- Initialize the smudge tracking system.                               *
- *   SmudgeClass::Mark -- Marks a smudge down on the map.                                      *
- *   SmudgeClass::Read_INI -- Reads smudge data from an INI file.                              *
- *   SmudgeClass::SmudgeClass -- Constructor for smudge objects.                               *
- *   SmudgeClass::Write_INI -- Store all the smudge data to the INI database.                  *
- *   SmudgeClass::operator delete -- Deletes the smudge from the tracking system.              *
- *   SmudgeClass::operator new -- Creator of smudge objects.                                   *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -96,11 +86,6 @@ SmudgeClass::SmudgeClass(SmudgeTypeClass const * type, Coord const & pos, Houses
 }
 
 
-/// <summary>
-/// Destroys the smudge and removes it from the game.
-/// This routine detaches anything that referred to this smudge, lifts it off the map, and
-/// drops it from the global smudge list.
-/// </summary>
 SmudgeClass::~SmudgeClass(void)
 {
 	Detach_This_From_All(this);
@@ -268,10 +253,6 @@ void SmudgeClass::Write_INI(CCINIClass & ini)
 }
 
 
-/// <summary>
-/// Lists the members this smudge carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void SmudgeClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -280,20 +261,12 @@ void SmudgeClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Fetches the type class this smudge was created from.
-/// </summary>
-/// <returns>Returns with a pointer to the smudge type object.</returns>
 ObjectTypeClass const * SmudgeClass::Class_Of(void) const
 {
 	return(Class);
 }
 
 
-/// <summary>
-/// Fetches the run time type of this object.
-/// </summary>
-/// <returns>Returns with RTTI_SMUDGE.</returns>
 RTTIType SmudgeClass::Fetch_RTTI(void) const
 {
 	return(RTTI_SMUDGE);

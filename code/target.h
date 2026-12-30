@@ -26,8 +26,6 @@
  *                                                                                             *
  *                  Last Update : April 25, 1994   [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -88,18 +86,10 @@ class xTargetClass
 	friend class CCINIClass;
 	protected:
 
-		/*
-		 * This specifies what kind of thing the target names, and so how the ID is to be
-		 * read -- RTTI_ABSTRACT for a game object, RTTI_CELL for a map cell, or RTTI_NONE
-		 * for an empty target.
-		 */
+		// RTTI_CELL for a cell and RTTI_ABSTRACT for all other objects.
 		int RTTI;
 
-		/*
-		 * This is the value that identifies the target within its kind -- the tracker ID for
-		 * an object, or the location packed as X + 1000 * Y for a cell. An object is recorded
-		 * by ID rather than by pointer so the target survives the object being reallocated.
-		 */
+		// X + 1000 * Y for a cell. For other objects, the ID in TargetTracker.
 		int ID;
 
 	public:
@@ -115,6 +105,7 @@ class xTargetClass
 		void Invalidate(void) {RTTI = RTTI_NONE; ID = 0;}
 		bool Is_Valid(void) const {return(RTTI != RTTI_NONE);}
 
+		// Keeps only the lower 24 bits of ID.
 		int Encode(void)
 		{
 			int value;

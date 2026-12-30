@@ -108,6 +108,7 @@ void UIGameControlsPresenterClass::Apply(void)
 
 void UIGameControlsPresenterClass::Update_Names(void)
 {
+	// These two lists start with the slowest, but the value 0 is the fastest.
 	State.SpeedName = Name_Of(State.SpeedNames, (int)State.SpeedNames.size() - 1 - State.Speed);
 	State.ScrollName = Name_Of(State.ScrollNames, (int)State.ScrollNames.size() - 1 - State.Scroll);
 	State.DetailName = Name_Of(State.DetailNames, State.Detail);
@@ -117,7 +118,6 @@ void UIGameControlsPresenterClass::Update_Names(void)
 
 namespace
 {
-
 class UIGameControlsViewClass : public UIRmlViewClass
 {
 	public:

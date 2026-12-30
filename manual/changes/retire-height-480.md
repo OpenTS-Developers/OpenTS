@@ -1,5 +1,5 @@
 ---
-title: Retire the -480 launch option
+title: The command line option -480 is now a part of the resolution option
 category: feature
 release: 0.2.0
 breaking: false
@@ -10,4 +10,4 @@ targets:
 credit: [ZivDero]
 ---
 
-`-480` is no longer a separate launch option. The resolution option still reads it, so it sets the initial screen width to 480 pixels as before.
+You can still use `-480`: the option for the [resolution](/using/command-line/#resolution) reads it and sets the width of the screen to 480 pixels, as before.

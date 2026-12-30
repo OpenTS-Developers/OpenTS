@@ -1,241 +1,393 @@
 ---
-title: Destruction and debris
-summary: "What happens when a vehicle, structure, infantry soldier or aircraft is destroyed, and what it leaves on the ground."
+title: Destruction
+summary: "What happens when units and buildings are damaged or destroyed: explosions, wrecks, sinking ships, burning infantry, survivors, smoke and fires."
 category: weapons-projectiles
 keys:
-  - C4Warhead
+  - BlowupSound
   - CollateralDamageCoefficient
-  - Crater
-  - CrewEscape
+  - ConditionRed
+  - ConditionRedSparkingProbability
+  - ConditionYellow
+  - ConditionYellowSparkingProbability
+  - Crew
   - Crewed
-  - Cyborg
+  - CrewEscape
+  - CrumbleSound
+  - DamageParticleSystems
+  - DamageSmokeOffset
   - DeadBodies
+  - DeathFrameRate
   - DeathFrames
-  - DebrisMaximums
-  - DebrisTypes
-  - Doggie
+  - Engineer
   - Explodes
   - Explosion
-  - FirestormWarhead
-  - Immune
-  - InfDeath
+  - ExpSpread
+  - Flamer
+  - FlamingInfantry
   - InfantryExplode
-  - Insignificant
+  - InfDeath
+  - IsFlamingGuy
   - LargeFire
-  - MaxDebris
   - MaxDeathCounter
-  - MetallicDebris
+  - OnFire
+  - RunningFrames
   - ScrapExplosion
   - ScrapMetal
-  - Scorch
-  - SpawnsTiberium
-  - SmallFire
-  - SplashList
-  - Storage
   - ShipSinkingWeight
   - SinkingSound
   - Sinks
+  - SmallFire
+  - Sparky
+  - StartDeathFrame
   - SurvivorDivisor
-  - TiberiumExplosive
-  - TiberiumHeal
+  - SurvivorRate
+  - Technician
+  - TreeFire
+  - TreeFlammability
   - VoiceSinking
-  - Wake
 related:
   - type: system
-    id: projectile-flight
+    id: debris
+  - type: system
+    id: animations
+  - type: system
+    id: particle-systems
+  - type: system
+    id: warheads
+  - type: system
+    id: transports
   - type: system
     id: capture
   - type: system
     id: tiberium
   - type: system
     id: veterancy
-  - type: command
-    id: CenterOnRadarEvent
 ---
 
-A destroyed vehicle, structure, infantry soldier or aircraft goes through two steps. The shared step runs first for every kind of object: it throws wreckage and sets off the collateral blast. The step for the object's kind follows. It plays the death animation, lets any survivors walk away, and takes the object off the map. Four cases change that sequence: a fall into water, a vehicle's wreck animation, a vehicle that sinks, and a structure whose removal is delayed.
+What the player sees when a unit or building runs out of health depends on its type:
 
-This page starts once the object is destroyed. [Projectile flight and impact](/systems/projectile-flight/) covers where a blast lands and how many blasts a shot delivers. [Engineers, capture and sabotage](/systems/capture/#survivors) owns the number of soldiers a destroyed structure releases, because selling a structure uses the same count. That count also decides whether the structure's [footprint walk](#survivors-and-the-scarring-are-one-walk) runs.
+- **Vehicles** explode. They can also leave a [wreck](/systems/destruction-and-debris/#vehicle-wrecks) first, or [sink](/systems/destruction-and-debris/#sinking-ships) on water. Their [passengers](/systems/transports/#losing-a-transport) usually get out, and sometimes a [survivor](/systems/destruction-and-debris/#survivors) does too.
+- **Aircraft** explode where they are hit. In the air, they then [crash](/systems/aircraft-operations/#losing-an-aircraft).
+- **Buildings** explode in all of their cells, and [fires](/systems/destruction-and-debris/#fires) appear. [Survivors](/systems/destruction-and-debris/#survivors) can come out.
+- **Infantry** [dies in different ways](/systems/destruction-and-debris/#infantry-deaths), depending on the warhead.
 
-## Writing the settings
+All of them can also [damage everything around them](/systems/destruction-and-debris/#exploding-units-and-buildings) and throw [debris](/systems/debris/).
 
-Write the per-type settings in the object type's rules section. The wreck animation's frame counts go in the art section that the type's `Image=` names. The shared animations and warheads, such as `SmallFire` and `C4Warhead`, are global rules settings; each key page names its section. The values below are examples.
+When a vehicle or infantry falls into water, such as from a collapsing bridge, there is normally only a splash.
+
+## Explosions
+
+Vehicles, aircraft and buildings play explosion animations when they are destroyed:
 
 ```ini title="rules.ini"
-[MYTANK] ; a UnitType registered in [VehicleTypes]
-Explodes=yes           ; sets off the collateral blast
-Crewed=yes             ; lets one crew member escape
-MaxDebris=5            ; at most five pieces of wreckage
-DebrisTypes=TIRE,WTRAK ; VoxelAnimTypes registered in [VoxelAnims], thrown in order
-DebrisMaximums=4,2     ; at most four TIRE, then at most two WTRAK
+[SOMETECHNO]            ; TechnoType, not for infantry
+Explosion=              ; list of AnimTypes
+ScrapExplosion=         ; list of AnimTypes, used with ScrapMetal=yes
+
+[AudioVisual]
+CrumbleSound=           ; VocType, for all destroyed buildings
+```
+
+```ini title="map file"
+[SpecialFlags]
+ScrapMetal=no           ; boolean, only in campaign missions
+```
+
+A vehicle or aircraft normally plays one random animation from the list. A building plays one in each of its cells, together with some [fires](/systems/destruction-and-debris/#fires).
+
+With `ScrapMetal=yes`, everything that has a `ScrapExplosion` uses this list instead of `Explosion`.
+
+The animations are only for show, unless they have a [`Damage`](/keys/damage/#scope-animtype). To damage everything around the unit or building, set [`Explodes=yes`](/keys/explodes/#scope-aircrafttype).
+
+Vehicles and aircraft that are destroyed by a firestorm normally show the particles from [`DefaultFirestormExplosionSystem`](/keys/defaultfirestormexplosionsystem/) instead.
+
+## Exploding units and buildings
+
+A unit or building can damage everything around it when it is destroyed:
+
+```ini title="rules.ini"
+[SOMETECHNO]            ; TechnoType
+Explodes=no             ; boolean
+Primary=                ; WeaponType, required, its warhead is used
+CollateralDamageCoefficient=1 ; float, at least 0, .66 for infantry
+
+[CombatDamage]
+ExpSpread=.5            ; float, above 0, higher is a smaller radius
+```
+
+The damage depends on the full `Strength` of the unit or building, not on the health that it had left:
+
+```text
+base damage = Strength × CollateralDamageCoefficient
+radius      = (base damage / 100, rounded down) / ExpSpread, at most 3 cells
+whole cells = radius, rounded down, at least 1
+damage      = base damage × whole cells
+```
+
+So a larger radius normally means more damage too. For buildings, [stored Tiberium](/keys/collateraldamagecoefficient/) is added to the base damage. Units and buildings close to it are hit several times, because each cell in the radius explodes separately.
+
+The explosion also plays an animation from the [`AnimList`](/systems/warheads/#explosion-animations) of the warhead, in addition to those from [`Explosion`](/keys/explosion/).
+
+The [ability](/systems/veterancy/#abilities) `EXPLODES` works like `Explodes=yes`. If the unit also has a [suicide weapon](/systems/weapons/#suicide-weapons), it explodes when it attacks, unless the weapon has [`DeleteOnSuicide=yes`](/keys/deleteonsuicide/).
+
+### Unarmed units
+
+A unit needs a primary weapon to explode. If it shouldn't be able to attack, set [`NeverUse=yes`](/keys/neveruse/) on this weapon:
+
+```ini title="rules.ini"
+[TRUCKA]                ; Truck
+Explodes=yes
+Primary=TruckExplosion
+
+[TruckExplosion]        ; new WeaponType
+NeverUse=yes
+Projectile=Invisible
+Warhead=HE
+```
+
+## Vehicle wrecks
+
+An SHP vehicle can play a death animation before it explodes:
+
+```ini title="art.ini"
+[SOMEIMAGE]             ; the Image of the vehicle
+DeathFrames=0           ; integer, up to 127, frames in the animation
+StartDeathFrame=        ; integer, first frame, default depends on Facings
+DeathFrameRate=1        ; integer, 1 to 127, game frames per frame
+MaxDeathCounter=        ; integer, game frames to the explosion, set it
+```
+
+The wreck blocks the cell where the vehicle was destroyed, but it can't be damaged. After `MaxDeathCounter` game frames, it plays its [`Explosion`](/keys/explosion/) and disappears. The debris and the damage of [`Explodes=yes`](/keys/explodes/#scope-aircrafttype) don't wait for this: they come immediately when the vehicle is destroyed.
+
+Set `MaxDeathCounter` to at least `DeathFrames` × `DeathFrameRate`, or the animation is cut off. With a higher value, the last frame is shown until the wreck explodes.
+
+There is one animation for all directions.
+
+Don't use this for transports, because nobody gets out of a wreck: the passengers die.
+
+## Sinking ships
+
+A vehicle can sink instead of exploding when it is destroyed on water:
+
+```ini title="rules.ini"
+[SOMEVEHICLE]           ; UnitType
+Sinks=                  ; boolean, default depends on the settings below
+Naval=no                ; boolean
+Weight=1                ; float
+SinkingSound=           ; VocType, default is the one in [AudioVisual]
+VoiceSinking=           ; VocType, plays in addition to SinkingSound
+
+[General]
+ShipSinkingWeight=3     ; float
+
+[AudioVisual]
+SinkingSound=           ; VocType, for vehicles without their own
+```
+
+Without `Sinks`, vehicles with `Naval=yes` sink if their `Weight` is at least `ShipSinkingWeight`, but not those with [`Underwater=yes`](/keys/underwater/). As the default `Weight` is lower, a new ship explodes until you set its `Weight` or `Sinks=yes`.
+
+A ship takes about 80 frames to sink. During this time, it can't be attacked, and other ships can already enter its cell. [Debris](/systems/debris/), the damage of [`Explodes=yes`](/keys/explodes/#scope-aircrafttype) and [passengers](/systems/transports/#losing-a-transport) work as on other vehicles.
+
+## Infantry deaths
+
+The warhead that kills infantry determines how it dies:
+
+```ini title="rules.ini"
+[SOMEWARHEAD]           ; WarheadType
+InfDeath=0              ; integer, 0 to 5
+
+[AudioVisual]
+DeadBodies=             ; list of AnimTypes, set at least one
+InfantryExplode=        ; AnimType, always set it
+```
+
+With `InfDeath=1` or `2`, infantry normally plays a death animation from its [`Sequence`](/keys/sequence/) and leaves a corpse, which is a random animation from `DeadBodies`. With `3`, `InfantryExplode` appears in its place, and with `4`, it [burns](/systems/destruction-and-debris/#burning-infantry). `5` is for electrocution, and with `0`, the infantry disappears immediately.
+
+Jumpjet infantry and [cyborgs](/systems/capture/#cyborgs) normally die with `InfantryExplode`, regardless of the warhead.
+
+### Burning infantry
+
+Infantry that is killed by a warhead with [`InfDeath=4`](/keys/infdeath/) is replaced by an animation, which can run around in flames:
+
+```ini title="rules.ini"
+[AudioVisual]
+FlamingInfantry=        ; AnimType, always set it
 ```
 
 ```ini title="art.ini"
-[MYTANK] ; the art section the type's Image= names
-DeathFrames=2      ; frames in the wreck animation
-MaxDeathCounter=16 ; game frames the wreck stands before it explodes
+[SOMEANIM]              ; AnimType, the one in FlamingInfantry
+IsFlamingGuy=no         ; boolean, yes to let it run
+RunningFrames=0         ; integer, frames per direction, set it to 1 or more
 ```
 
-## The step every kind shares
+It runs up to 8 cells, toward water if there is some nearby, and then dies. Players can't control or attack it. Without `IsFlamingGuy=yes`, the animation plays where the infantry was killed.
 
-The shared step runs first, in this order, for a vehicle, a structure, an infantry soldier and an aircraft alike.
+## Survivors
 
-1. One of the type's [`VoiceDie`](/keys/voicedie/) sounds plays at the object's position.
-2. The object breaks radio contact, stops, and drops its target and destination.
-3. A [`TiberiumHeal=yes`](/keys/tiberiumheal/#scope-aircrafttype) type seeds [Tiberium](/systems/tiberium/) in the five cells to its north-west, north, east, south and west. Each cell that accepts growth gets a random stage from 0 to 2 of the first registered Tiberium type. The object's cell gets none.
-4. Any flame particle system attached to the object is removed.
-5. **The water exit.** The rest of this step is skipped when **all of** these hold:
-   - the object is no more than 10 [leptons](/glossary/#lepton) above the ground;
-   - it fell from a height, for example when a bridge collapsed under it;
-   - the ground beneath it is water.
+Infantry can get out of a vehicle or building when it is destroyed, and out of a building when it is sold:
 
-   The infantry step, and the step for a vehicle without [`DeathFrames`](/keys/deathframes/), then leave a wake and a splash in place of the usual death animation.
-6. **The wreckage.** An object whose type sets [`MaxDebris`](/keys/maxdebris/) above zero throws wreckage. A type with a [`DebrisTypes`](/keys/debristypes/) list throws those animations from its center. A type without one throws [`MetallicDebris`](/keys/metallicdebris/) animations from twenty leptons above its center. `MaxDebris` caps the number of pieces either way.
-7. **The collateral blast.** An [`Explodes=yes`](/keys/explodes/#scope-aircrafttype) type, or an object whose rank grants [the explodes ability](/systems/veterancy/#abilities), deals area damage sized by [`CollateralDamageCoefficient`](/keys/collateraldamagecoefficient/). The blast plays a combat explosion animation and uses the warhead of the object's current primary weapon: its elite weapon at elite rank, or an upgrade's weapon on a structure. A [`Bright=yes`](/keys/bright/#scope-warheadtype) warhead adds a lighting flash. An object with no weapon in that slot gets no animation, flash or damage from this step. `Explodes` owns the radius and damage figures.
+```ini title="rules.ini"
+[SOMETECHNO]            ; vehicle or building
+Crewed=no               ; boolean, yes: survivors can come out
+```
 
-Because the water exit comes before the wreckage and the blast, a vehicle without `DeathFrames` that falls off a bridge into a river leaves only the splash, whatever its wreckage and explosion settings. A vehicle with `DeathFrames` also skips the wreckage and the blast, but it still becomes [a wreck](#a-vehicle). The wreck gets no splash, and it plays its death explosion when its counter runs out.
+The survivors of a destroyed vehicle or building of the AI attack its enemies. Those of a player stay near the place.
 
-### Spilled harvester loads
+### Vehicle crews
 
-An object carrying Tiberium, such as a harvester, spills its load only when it is `Explodes=yes` or holds the explodes ability. It spills even when it has no weapon and so sets off no collateral blast. A harvester that is neither keeps its load and is taken off the map with it. A scenario with [`HarvesterImmune=yes`](/keys/harvesterimmune/) spills nothing. A structure's stored Tiberium is spilled in [the structure's step](#a-structure) instead.
+One infantry unit can get out of a destroyed vehicle with [`Crewed=yes`](/keys/crewed/):
 
-The spill is always the first registered Tiberium type, whatever the harvester carried. The number of placements is nine times the fraction of its [`Storage`](/keys/storage/) that it held, rounded down, but at least one. Each placement adds a random stage from 0 to 2 to one neighboring cell. The cells come in a fixed order that starts at the north-west cell and returns to it on the third placement. A full load therefore reaches all eight neighbors, and a smaller load reaches fewer.
+```ini title="rules.ini"
+[General]
+CrewEscape=.5           ; float, 0 to 1, the chance for all vehicles
+```
 
-The load can also explode. That blast is a separate setting, [`TiberiumExplosive`](/keys/tiberiumexplosive/#scope-global-rules). It goes off when the vehicle plays its death explosion: at [an outright death](#a-vehicle) that is neither a firestorm kill nor a fall into water, and when its wreck finally explodes. A vehicle with no death explosion, from [`Explosion`](/keys/explosion/) or from `ScrapExplosion` under `ScrapMetal`, never sets it off.
+It has at most half of its health left. If there is no place where it can stand, for example on water, it is lost.
 
-## The loss announcement
+Vehicles with [`Passengers`](/keys/passengers/) above `0` never release a crew, even if they are empty, and neither do vehicles with [`DeathFrames`](/systems/destruction-and-debris/#vehicle-wrecks).
 
-When a vehicle, soldier or aircraft owned by the player at this machine is destroyed, EVA announces the loss. The cell that [Goto Radar Event](/commands/centeronradarevent/) jumps to moves to where the object was heading, which is the first of these that applies:
+When a stolen vehicle is destroyed, the [thief](/systems/capture/#vehicle-thieves) normally gets out instead, regardless of `CrewEscape`.
 
-1. the exit of the tunnel it is traveling through;
-2. the coordinate its [locomotor](/glossary/#locomotor) was driving toward;
-3. its center, when it was going nowhere.
+### Building survivors
 
-Three deaths are not announced, and they leave the Goto Radar Event cell where it was:
+The number of infantry that can get out of a building with [`Crewed=yes`](/keys/crewed/) depends on its cost:
 
-- a type marked [`Insignificant=yes`](/keys/insignificant/);
-- a structure, whatever its settings;
-- a vehicle whose artwork declares [`DeathFrames`](/keys/deathframes/), including when its wreck finally explodes.
+```ini title="rules.ini"
+[General]
+SurvivorRate=.5         ; float, higher is more survivors
+SurvivorDivisor=100     ; integer, higher is fewer survivors, 0 is none
 
-## A vehicle
+[SOMESIDE]              ; a side, such as [GDI]
+SurvivorDivisor=-1      ; integer, below 0 uses the one in [General]
+```
 
-A vehicle whose artwork declares [`DeathFrames`](/keys/deathframes/) survives the destroying hit as a wreck. It is put back to one point of strength and stays where it is, unable to move, while it plays its wreck animation. When its counter passes [`MaxDeathCounter`](/keys/maxdeathcounter/), it plays its death explosion, picked the same way as for an outright death below, and it is taken off the map. The wreck path releases no passengers, no crew and no truck crate. [`CrewEscape`](/keys/crewescape/) covers the crew roll that it skips.
+```text
+survivors = Cost × SurvivorRate / SurvivorDivisor,
+            rounded down, at least 1 and at most 5
+```
 
-:::caution[Hits on a wreck count as new kills]
-Nothing records that a wreck has already died. It stays on the map and holds its cell, and any hit that takes its last point of strength destroys it again and puts it back to one point. Each such hit:
+If the building has ever been captured, the game uses twice the `SurvivorDivisor`.
 
-- books the kill again: score and any experience for the attacker, and another entry in both houses' loss and kill counts;
-- runs the whole shared step again, so the wreck throws a fresh batch of wreckage, and an `Explodes=yes` vehicle sets off a fresh collateral blast;
-- springs the wreck's tag again with the destruction events. [Destroyed by any house](/mapping/events/tevent-destroyed/) needs an attacker, and [Destroyed by anything](/mapping/events/tevent-destroyed-any/) does not. [Trigger persistence](/systems/trigger-springing/) decides whether a tag is still attached.
-:::
+- **Sold:** up to this many get out, with full health.
+- **Destroyed:** each cell of the foundation has a chance of 1 in 3 to release one, until the number is reached. If the building has ever been captured, the chance is 1 in 9. So small buildings often release nobody. The survivors have a random part of their health left.
 
-A vehicle without `DeathFrames` is finished outright. Its death animation is the first of these that applies:
+Nobody gets out if a [demolition charge](/systems/capture/#demolition-charges) destroys the building, or if it is destroyed while it is being sold.
 
-1. Destroyed on water, off a bridge, when its type [sinks](/keys/sinks/): no death animation. It keeps one point of strength and starts to sink, as [Sinking vehicles](#sinking-vehicles) describes.
-2. Killed by the [`[CombatDamage] FirestormWarhead`](/keys/firestormwarhead/): seven to nine firestorm particle systems.
-3. Fallen into water, as the water exit describes: a [`Wake`](/keys/wake/) and the last entry of [`SplashList`](/keys/splashlist/).
-4. Otherwise: one random entry of its [`Explosion`](/keys/explosion/) list, where it stood. With [`ScrapMetal`](/keys/scrapmetal/) on, a type that names a [`ScrapExplosion`](/keys/scrapexplosion/) list uses that list instead. An `Explodes=yes` vehicle, or one with the explodes ability, plays the last entry of the list while it still has [ammunition](/keys/ammo/), which includes unlimited ammunition.
+### Survivor types
 
-The rest follows in this order:
+Three settings determine which infantry gets out of vehicles and buildings with [`Crewed=yes`](/keys/crewed/), and each side can have its own:
 
-1. A train car is uncoupled, and the cars behind it stop.
-2. The vehicle is lifted off its cells.
-3. Each passenger gets out if it can enter the vehicle's cell, and the rest are killed. Every passenger is killed when the damage was forced or the vehicle fell from a height.
-4. One crew member may escape; [`CrewEscape`](/keys/crewescape/) owns that roll. A vehicle taken by a hijacker skips the roll, and [the hijacker steps back out](/systems/capture/#stealing-a-vehicle) instead.
-5. A crate-carrying truck may drop a wooden crate on a nearby cell, when the scenario enables [truck crates](/keys/truckcrate/) or, for a train, [train crates](/keys/traincrate/).
-6. The vehicle is taken off the map, unless it is sinking. A sinking vehicle is taken off the map once it has gone under.
+```ini title="rules.ini"
+[General]
+Crew=                   ; InfantryType, the usual survivor
+Technician=             ; InfantryType, sometimes if there is a weapon
+Engineer=               ; InfantryType, sometimes from Construction Yards
 
-## Sinking vehicles
+[SOMESIDE]              ; a side, such as [GDI]
+Crew=                   ; InfantryType, default is the one in [General]
+Technician=             ; InfantryType, default is the one in [General]
+Engineer=               ; InfantryType, default is the one in [General]
+```
 
-A vehicle sinks in two cases:
+For each survivor, the game goes through these types in order:
 
-- It is destroyed on water and its type sinks, as [`Sinks`](/keys/sinks/) and [`ShipSinkingWeight`](/keys/shipsinkingweight/) describe.
-- Ice breaks under it and its movement zone cannot swim, as [`IceBreakingWeight`](/keys/icebreakingweight/) describes.
+| Survivor | Chance |
+| --- | --- |
+| `Engineer` | 25% from buildings with [`Factory=BuildingType`](/keys/factory/) that have never been captured |
+| `Technician` | 15% if the vehicle or building has a primary weapon, and always if the country of its owner has no [`Side`](/keys/side/#scope-housetype) |
+| `Crew` | In all other cases |
 
-As it starts to sink, the vehicle plays its [`VoiceSinking`](/keys/voicesinking/) and its [`SinkingSound`](/keys/sinkingsound/), or the rules-wide `SinkingSound` when its type sets none. It is deselected and drops its target and its destination. While it sinks it cannot fire, no object can take it as a target, and it is not plotted on the radar. It is taken off the map once it is more than 400 leptons below the surface.
+If the chosen type is set neither for the side nor in `[General]`, this survivor doesn't get out.
 
-The two cases differ in the rest:
+The current owner's side counts. In a campaign, a map can change it with [`ActsLike`](/keys/actslike/).
 
-| | Destroyed on water | Ice broke under it |
-| --- | --- | --- |
-| Its cell | It leaves its cell at once, so other objects can enter the cell | It stays in its cell until it is taken off the map |
-| Motion | Straight down, 5 leptons a frame, for about 80 game frames | 9 leptons down a frame, drifting a little along its facing, for about 45 game frames |
-| Tilt | Pitches by 0.01 radians a frame, up to 45 degrees, nose up or down depending on its facing | Pitches forward by 0.03 radians a frame, up to 45 degrees |
-| Wake | A [`Wake`](/keys/wake/) every fourth game frame, scattered up to 170 leptons around it | One `Wake` when the ice breaks |
-| Damage | None; it keeps one point of strength | It can still be damaged, and if it is destroyed it is handled like any other destroyed vehicle |
-| Loss and kill | Recorded once, when it is destroyed, and credited to the attacker | Recorded when it is taken off the map, and credited to no one, unless it was destroyed first |
+## Damage states
 
-## A structure
+Damage has two states for units and buildings: yellow health and red health. These settings determine when they start:
 
-A structure's step runs in the order below. Its *origin cell* is the cell at the top corner of its footprint.
+```ini title="rules.ini"
+[AudioVisual]
+ConditionYellow=.5      ; float, share of full health
+ConditionRed=.5         ; float, share, set it lower than ConditionYellow
+BlowupSound=            ; VocType, when a hit damages a building heavily
+```
 
-1. A unit in radio contact with it, such as a harvester docked at a refinery or an aircraft on its pad, is destroyed when its center is less than one cell from the structure's center. No attacker is credited for that kill. A unit farther away is told to move off.
-2. The structure's light source is switched off.
-3. Everything inside it is killed. The effects it supplied end: vision from a spied radar structure, a cloak generator's field, and a laser fence post's connections.
-4. **The central ground mark.** A structure at least two cells wide *and* two cells deep lays one mark on its origin cell. A smaller structure lays none. The mark is a **smudge**, a flat stain on the ground that stays once laid. It is a scorch or a crater, with even odds, and it lands only where a smudge type of that kind fits; [`Scorch`](/keys/scorch/) lists what makes a spot fit. The structure standing on the cell does not block this mark, but Tiberium or another overlay there does. A multiple-cell smudge type is preferred, and a single-cell type is used when no larger one fits.
-5. **Fire and explosions over the footprint.** Each footprint cell has an even chance of a [`SmallFire`](/keys/smallfire/), and a cell that gets one has an even chance of a [`LargeFire`](/keys/largefire/) beside it. Each cell also plays one entry of the type's [`Explosion`](/keys/explosion/) list, or its `ScrapExplosion` list with `ScrapMetal` on, drawn separately for each cell.
-6. An [`Explodes=yes`](/keys/explodes/#scope-aircrafttype) structure places a `FIRE3` fire animation on any [explosive overlay](/keys/explodes/#scope-overlaytype) in the four cells that share an edge with its origin cell. On a structure at least two cells wide and deep, two of those cells lie inside its footprint. The explodes ability does not count here.
-7. Whatever the structure was storing is spilled one unit at a time. Each unit keeps its Tiberium type and lands one to three cells from the origin cell, wherever the ground accepts growth; [credits and storage](/systems/tiberium/#credits-and-storage) covers the rest.
-8. Strength is set to zero. Forced damage, which skips the armor table and [`Immune=yes`](/keys/immune/), marks the structure as leaving no survivors. The footprint walk below then runs unless the structure is being sold.
+The health bar shows them, and they have other effects too. At [yellow health](/keys/conditionyellow/), for example, buildings show their damaged artwork and many vehicles are slower. At [red health](/keys/conditionred/), the AI can sell the building.
 
-### Survivors and the scarring are one walk
+When a hit takes a building below half of its health or below `ConditionRed`, `BlowupSound` plays and the building [catches fire](/systems/destruction-and-debris/#burning-buildings). Half is fixed here: it doesn't change with `ConditionYellow`.
 
-The footprint walk releases survivors and marks the ground in one pass over the footprint. It takes the survivor count first, and a count of zero ends the walk before it starts, so the footprint gets neither survivors nor marks from it. The count is zero when **any of** these holds:
+## Smoke and sparks
 
-- the structure is not [`Crewed=yes`](/keys/crewed/);
-- it was destroyed by forced damage;
-- the [`SurvivorDivisor`](/keys/survivordivisor/) in force for the structure is `0`.
+Damaged units and buildings can give off smoke and sparks:
 
-When the count is above zero, each footprint cell in turn may release one survivor, at the odds [capture](/systems/capture/#survivors) sets out, until the count runs out. A multiplayer house whose player has resigned gets no survivors, and neither does one whose player left a game without AI takeover.
+```ini title="rules.ini"
+[SOMETECHNO]            ; TechnoType
+DamageParticleSystems=  ; list of ParticleSystemTypes
+DamageSmokeOffset=0,0,0 ; X,Y,Z, leptons, moves the smoke and the sparks
 
-The same cell then takes a mark: a scorch or a crater, with even odds. Only a cell a tracked vehicle could enter takes a mark, and infantry, vehicles and structures on the cell do not count against it. A cell whose land type has a [`Track=`](/systems/movement-and-terrain/#the-terrain-table) cost of zero takes no mark, so a structure standing partly on water or rock is marked in patches.
+[General]
+ConditionYellowSparkingProbability=.01 ; float, chance per frame
+ConditionRedSparkingProbability=.02    ; float, chance per frame
+```
 
-A mark cannot land on a cell a structure still stands on, and the walk runs while the destroyed structure is still in place. An ordinary destruction therefore leaves no marks from the walk. Only the second walk of a [delayed removal](#when-the-structure-leaves-the-map) marks the footprint.
+In `DamageParticleSystems`, set [particle systems](/systems/particle-systems/) with [`BehavesLike=Smoke`](/keys/behaveslike/#scope-particlesystemtype) for smoke and with `BehavesLike=Spark` for sparks. All others have no effect. If there are several for smoke or for sparks, the game chooses one at random each time.
 
-### When the structure leaves the map
+- **Smoke** starts when a hit takes the health below half, or below [`ConditionRed`](/keys/conditionred/), but only at yellow health or below. It ends when the unit or building is repaired above [`ConditionYellow`](/keys/conditionyellow/), or earlier if the particle system ends by itself.
+- **Sparks** come and go at random while the health is below `ConditionYellow`. Below `ConditionRed`, `ConditionRedSparkingProbability` is used instead of `ConditionYellowSparkingProbability`.
 
-An ordinary structure is taken off the map on the frame it dies, right after the walk. Two kinds stay at zero strength and are removed on their next update:
+## Fires
 
-- a structure that was being sold or undeployed when it died;
-- an `Explodes=yes` structure. The explodes ability does not delay removal.
+Destroyed buildings burn, and animations can start fires around themselves. Both use the same two animations:
 
-Delayed removal lifts the structure off its cells before the second footprint walk. A structure destroyed during a sale skips both walks. Its destruction leaves no ground marks and releases no survivors, even if the sale has yet to release the crew.
+```ini title="rules.ini"
+[AudioVisual]
+SmallFire=              ; AnimType, has to be set
+LargeFire=              ; AnimType, has to be set
+```
 
-:::caution[A delayed removal can release survivors twice]
-When both walks run, each can release the full survivor count. This can happen during undeployment or when an `Explodes=yes` structure is destroyed outside a sale.
-:::
+```ini title="art.ini"
+[SOMEANIM]              ; AnimType
+Flamer=no               ; boolean, starts fires around the animation
+```
 
-## Infantry and aircraft
+Each cell of a destroyed building has a 50% chance of a `SmallFire`. If it gets one, it also has a 50% chance of a `LargeFire`. You can't turn this off for a single building.
 
-A forced kill of a [`Cyborg=yes`](/keys/cyborg/) soldier always removes it, whatever death is chosen below, and leaves an [`InfantryExplode`](/keys/infantryexplode/) animation when the soldier fell from a height. A soldier's death is the first of these that applies:
+An animation with `Flamer=yes`, such as the explosion of a fire bomb, starts one or two `SmallFire` animations and sometimes a `LargeFire`.
 
-1. the water exit from the shared step, which here leaves a [`Wake`](/keys/wake/) and the first entry of [`SplashList`](/keys/splashlist/);
-2. a prone `Cyborg=yes` soldier, which leaves `InfantryExplode` (a standing cyborg [survives its first unforced killing hit](/keys/cyborg/) and goes prone);
-3. a jumpjet soldier, which leaves `InfantryExplode`;
-4. otherwise the death that the killing warhead's [`InfDeath`](/keys/infdeath/) names. A kill by a [laser fence](/systems/laser-fences/) uses the electrocution death, or the burning death on a [`Doggie=yes`](/keys/doggie/) type.
+Fires only do damage if their [animations](/systems/animations/) have a [`Damage`](/keys/damage/#scope-animtype). They all use the warhead in [`FlameDamage2`](/keys/flamedamage2/).
 
-The soldier stays on the map to play three of those deaths: the gun death, the explosion death, and the burning death of a `Doggie=yes` type. When a gun or explosion death finishes, a soldier that is not `Doggie=yes` leaves a corpse from [`DeadBodies`](/keys/deadbodies/). Every other death removes the soldier at once and leaves an animation in its place, or nothing.
+### Burning buildings
 
-An aircraft plays one entry of its [`Explosion`](/keys/explosion/) list where it was hit, or of its `ScrapExplosion` list with `ScrapMetal` on. A kill by the firestorm warhead plays seven to nine firestorm particle systems instead. An aircraft on the ground is then removed at once.
+When a hit takes a building below half of its health or below [`ConditionRed`](/keys/conditionred/), fires appear on it. The warhead determines which ones:
 
-An aircraft in the air falls instead. Its passengers are killed, and it falls faster and faster until it reaches the ground. There it explodes with a fixed 1000 points of area damage through [`C4Warhead`](/keys/c4warhead/), credited to no one. The crash plays a combat explosion animation sized to that figure, with a lighting flash when `C4Warhead` is `Bright=yes`, and the aircraft is removed. Its wreckage and its `Explosion` entry appear where it was hit, not where it crashes.
+```ini title="rules.ini"
+[SOMEWARHEAD]           ; WarheadType
+Sparky=no               ; boolean, yes to use the animations in OnFire
 
-## What the ground keeps
+[AudioVisual]
+OnFire=                 ; list of AnimTypes, three, the most common one first
+```
 
-A vehicle, soldier or aircraft lays no ground mark itself. A structure lays [its central mark](#a-structure), and its footprint walk lays more on a delayed removal. Every other mark comes from an animation the death created that declares [`Scorch=yes`](/keys/scorch/) or [`Crater=yes`](/keys/crater/#scope-animtype).
+With `Sparky=yes`, most cells of the building burn. With any other warhead, each cell has a 50% chance of a [`SmallFire`](/keys/smallfire/).
 
-Such an animation stamps the ground on its largest frame if it is under 30 leptons above the ground. The mark is picked at random each time from the smudge types with the matching flag that fit the spot; [`Scorch`](/keys/scorch/) lists what makes a spot fit. No mark lands on a cell a structure still stands on, except a structure's central mark. A [`Flamer=yes`](/keys/flamer/) or `Scorch=yes` animation also starts fires, within the height and ground limits that [`Scorch`](/keys/scorch/#the-fire) gives.
+### Burning trees
 
-The table lists what can remain after each kind of object dies, besides the Tiberium a [`TiberiumHeal=yes`](/keys/tiberiumheal/#scope-aircrafttype) type seeds. Check it when a death leaves less than you expect.
+A tree catches fire when it is damaged by a warhead with both `Sparky=yes` and `Wood=yes`. The fire can spread to the trees in the eight cells around it:
 
-| Left behind | Vehicle | Structure | Infantry | Aircraft |
-| --- | --- | --- | --- | --- |
-| Wreckage from [`DebrisTypes`](/keys/debristypes/) or [`MetallicDebris`](/keys/metallicdebris/) | Where `MaxDebris` is above 0 | Where `MaxDebris` is above 0 | Where `MaxDebris` is above 0 | Where `MaxDebris` is above 0, at the point of the kill |
-| A mark from a death animation | Where the animation sets `Scorch` or `Crater` | Where the animation sets `Scorch` or `Crater` | Where the animation sets `Scorch` or `Crater` | Where the animation sets `Scorch` or `Crater` |
-| Marks laid by the object itself | No | The central mark on a structure at least 2×2, and footprint marks on a delayed removal | No | No |
-| Fire animations | Only from a `Flamer=yes` or `Scorch=yes` animation | Up to two per footprint cell | Only from a `Flamer=yes` or `Scorch=yes` animation | Only from a `Flamer=yes` or `Scorch=yes` animation |
-| A corpse | No | No | After a gun or explosion death, except on a `Doggie=yes` type | No |
-| Soldiers who walk away | Passengers who can get out, and one crew member on the crew roll or the hijacker who stole it; none from a wreck | Up to five, twice that on a delayed removal | No | No |
-| Tiberium | A harvester's load, when it is `Explodes=yes` or has the explodes ability | Whatever it was storing | No | No |
+```ini title="rules.ini"
+[SOMEWARHEAD]           ; WarheadType
+Sparky=no               ; boolean, yes: sets trees on fire
+Wood=no                 ; boolean, yes: damages trees
 
-A terrain object, such as a tree, leaves nothing standing. When one is destroyed, it starts to crumble and is removed from the map in the same step, so the crumble is never seen. A [`SpawnsTiberium=yes`](/keys/spawnstiberium/) tree skips the crumble. It explodes with 100 points of damage through `C4Warhead` and can set off [the Tiberium in its cell](/systems/tiberium/#damage).
+[AudioVisual]
+TreeFire=               ; list of AnimTypes, two, one is chosen at random
+
+[General]
+TreeFlammability=.1     ; float, 0 to 1, chance to spread to each tree
+```
+
+About every 100 frames, each of these trees has the chance in `TreeFlammability` to catch fire too.
+
+This works for all terrain objects with [`Armor=wood`](/keys/armor/#scope-aircrafttype), which is their default.
+
+To let the fire destroy trees, set a [`Damage`](/keys/damage/#scope-animtype) on the animations in `TreeFire`, and `Wood=yes` on the warhead in [`FlameDamage2`](/keys/flamedamage2/).

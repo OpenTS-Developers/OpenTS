@@ -1,5 +1,5 @@
 ---
-title: Let units choose targets outside their movement zone
+title: Allow ships to attack targets on the coast without an order
 category: feature
 release: 0.3.0
 targets:
@@ -9,4 +9,6 @@ targets:
 credit: [ZivDero, Rampastring]
 ---
 
-A vehicle or infantryman scanning the whole map for a target skipped every target in a movement zone it could not reach, so a boat ignored structures on the shore. The new `TargetZoneScan=` key on a unit type accepts such a target always with `Any`, or with `InRange` when the unit's weapon reaches it from a cell the unit can reach. The default, `Same`, keeps the old behavior for these scans. Team script actions that send a team to a building of a given type also apply each member's value.
+Vehicles and infantry that look for targets on the whole map ignored everything that they couldn't drive or walk to. So ships didn't attack buildings on the shore. With [`TargetZoneScan=InRange`](/keys/targetzonescan/), they also choose targets that their weapon has in range from a place that they can get to, and with `Any`, all targets. The default is `Same`, which works as before.
+
+The script missions that send a team to a certain type of building use the setting of each member too.

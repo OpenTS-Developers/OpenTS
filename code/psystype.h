@@ -43,138 +43,65 @@ class ParticleSystemTypeClass : public ObjectTypeClass
 		ParticleSystemBehaviorType Behaves_Like(void) const { return(BehavesLike); }
 
 	public:
-		/*
-		 * This is the type of particle the system fills itself with. If PARTICLE_NONE, then
-		 * the system spawns nothing at all.
-		 */
 		ParticleType HoldsWhat;
 
-		/// Unused
+		// Unused.
 		bool Spawns;
 
-		/*
-		 * This is the number of game frames between particle spawns. A smoke system takes
-		 * this as its starting interval and then lets Slowdown stretch it as the plume ages.
-		 */
+		// Game frames between two particles.
 		int SpawnFrames;
 
-		/*
-		 * This is the amount added to a smoke system's spawn interval every frame, so that
-		 * the plume thins out as it dies down rather than pouring at a constant rate.
-		 */
+		// Added to SpawnFrames each frame. Only used by smoke.
 		float Slowdown;
 
-		/*
-		 * This is the number of particles the system is built to hold at once. A spark burst
-		 * spawns between half of it and all of it, and a one frame light brightens as it fills.
-		 */
+		// Each burst of sparks has between half of this and this many particles.
 		int ParticleCap;
 
-		/*
-		 * This is the radius, expressed in leptons, that a smoke system scatters its new
-		 * particles within, so that the plume does not rise from a single point.
-		 */
+		// In leptons. Only used by smoke.
 		int SpawnRadius;
 
-		/*
-		 * Once a smoke system's spawn interval has been stretched past this, the system stops
-		 * emitting and is retired as soon as the last of its particles has died.
-		 */
+		// Smoke ends when SpawnFrames is above this.
 		float SpawnCutoff;
 
-		/*
-		 * Once a smoke system's spawn interval has been stretched past this, new particles
-		 * are created a step more translucent, so that the plume fades as it thins.
-		 */
+		// New smoke particles are more translucent when SpawnFrames is above this.
 		float SpawnTranslucencyCutoff;
 
-		/*
-		 * This specifies which of the system logic routines drives this type -- smoke, gas,
-		 * fire, spark, railgun or web. It decides how the system emits and aims its particles.
-		 */
 		ParticleSystemBehaviorType BehavesLike;
 
-		/*
-		 * This is how long the system lives, expressed in game frames. If -1, then the system
-		 * runs until its own behavior retires it.
-		 */
+		// In frames. -1 never ends.
 		int Lifetime;
 
-		/*
-		 * This is the direction a spark burst is thrown in, added to each spark's own random
-		 * velocity before rescaling. It is ignored when the sparks fly in random directions.
-		 */
 		TPoint3D<float> SpawnDirection;
 
-		/*
-		 * This is how densely a railgun trace lays its particles along the beam, expressed as
-		 * particles per lepton of the distance from the firer to the target.
-		 */
+		// Particles per lepton of the beam.
 		double ParticlesPerCoord;
 
-		/*
-		 * This is how far the railgun trace's spiral turns per lepton of beam length,
-		 * expressed in radians. The larger the value, the tighter the corkscrew is wound.
-		 */
+		// In radians per lepton.
 		double SpiralDeltaPerCoord;
 
-		/*
-		 * This is the radius of the corkscrew a railgun trace winds around its beam,
-		 * expressed in leptons.
-		 */
+		// In leptons.
 		double SpiralRadius;
 
-		/*
-		 * This is how far each railgun particle is randomly displaced from its place on the
-		 * spiral, so that the trace looks ragged rather than machined.
-		 */
 		double PositionPerturbationCoefficient;
 
-		/*
-		 * This is how far each railgun particle's travel direction is randomly deflected
-		 * from the spiral it was laid on, so that the trace frays as it fades.
-		 */
 		double MovementPerturbationCoefficient;
 
-		/*
-		 * This is how far a railgun particle's speed may wander from its own type's velocity.
-		 * The wander carries over from one particle to the next, so that the trace ripples.
-		 */
 		double VelocityPerturbationCoefficient;
 
-		/*
-		 * This is the chance (0 - 1) that a spark system emits a burst on any given frame.
-		 * Its final frame always bursts, so that a shy system is never wasted entirely.
-		 */
+		// 0 to 1. Chance to create sparks, for each frame.
 		double SpawnSparkPercentage;
 
-		/*
-		 * This is how many game frames a spark system goes on bursting for. The system is
-		 * retired once they have run out.
-		 */
+		// Frames in which sparks are created.
 		int SparkSpawnFrames;
 
-		/*
-		 * This specifies how strong a light the system casts, which scales the brightness
-		 * the spotlight is drawn at. If zero, then the system lights nothing around it.
-		 */
+		// 0 for no light.
 		int LightSize;
 
-		/*
-		 * This is the color of the laser beam drawn along a railgun trace.
-		 */
 		RGBClass LaserColor;
 
-		/*
-		 * If a railgun trace should draw a laser beam from the firer to the target alongside
-		 * its spiral of particles, then this flag will be true.
-		 */
 		bool IsLaser;
 
-		/*
-		 * If this flag is true, then the system's light is drawn afresh every frame, waxing
-		 * and waning with how full of particles the system is, rather than being cast once.
-		 */
+		// Draw the light while there are particles, brighter with more of them.
 		bool OneFrameLight;
 };
 

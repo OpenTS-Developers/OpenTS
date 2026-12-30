@@ -1,7 +1,8 @@
 ---
 key: Spawns
 scope: particlesystemtype
-label: Particle system spawn flag
+label: Particle systems
+summary: Does nothing. HoldsWhat sets the particle that the system creates.
 no_effect: true
 see_also: [BehavesLike, SpawnFrames]
 when_omitted:
@@ -9,4 +10,4 @@ when_omitted:
   value: "no"
 ---
 
-[`BehavesLike`](/keys/behaveslike/#scope-particlesystemtype) decides what a system emits and when, whatever this flag says.
+Set [`HoldsWhat`](/keys/holdswhat/) on every particle system.

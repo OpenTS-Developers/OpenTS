@@ -19,12 +19,6 @@
 #include <cassert>
 
 
-/// <summary>
-/// Creates a campaign and adds it to the campaign list.
-/// The campaign starts out with its name as the display description; the rules will
-/// normally supply a proper one later.
-/// </summary>
-/// <param name="name">The name of the campaign as it appears in the rules.</param>
 CampaignClass::CampaignClass(char const * name) :
 	IniName(name),
 	CDNumber(-1),
@@ -38,21 +32,12 @@ CampaignClass::CampaignClass(char const * name) :
 }
 
 
-/// <summary>
-/// Destroys this campaign and removes it from the campaign list.
-/// </summary>
 CampaignClass::~CampaignClass(void)
 {
 	Campaigns.Delete(this);
 }
 
 
-/// <summary>
-/// Converts a campaign name into a campaign identifier.
-/// </summary>
-/// <param name="name">The campaign name to search for. Case is ignored.</param>
-/// <returns>Returns with the campaign found, or CAMPAIGN_NONE if there is no
-/// such campaign.</returns>
 CampaignType CampaignClass::From_Name(char const * name)
 {
 	assert(name != NULL);
@@ -66,13 +51,6 @@ CampaignType CampaignClass::From_Name(char const * name)
 }
 
 
-/// <summary>
-/// Fetches this campaign's settings from the rules.
-/// This routine picks up the disc the campaign lives on, the scenario it starts
-/// with, the movie that closes it out, and the expansion it requires.
-/// </summary>
-/// <param name="ini">The rules database to read the campaign settings from.</param>
-/// <returns>bool; Was the campaign found and read?</returns>
 bool CampaignClass::Read_INI(CCINIClass const & ini)
 {
 	if (ini.Section_Present(IniName)) {
@@ -88,13 +66,6 @@ bool CampaignClass::Read_INI(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Creates the campaign list from the rules.
-/// This routine walks the Battles section and gives every campaign named there a
-/// CampaignClass object, creating one where none exists yet and then letting each
-/// campaign fetch its own settings.
-/// </summary>
-/// <param name="ini">The rules database to read the campaign list from.</param>
 void Read_Battle_INI(CCINIClass const & ini)
 {
 	char name[32];

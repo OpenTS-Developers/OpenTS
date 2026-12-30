@@ -13,21 +13,14 @@
 
 class INIClass;
 
-/*
- * What a deployment asks of the game in its own OPENTS.INI, as against SUN.INI, which holds
- * a player's settings. Reading cannot fail: an unwritten key keeps its default.
- */
 class DeploymentConfigClass
 {
 	public:
-		// The folders its files are searched in, in the order written; a written list replaces this.
 		std::string SearchPaths = "INI,MIX,Maps";
 
-		// Whether a save carries the scenario file it was played from, which enlarges a save by half again.
+		// Saved games then include the scenario file.
 		bool CarryScenarioFile = false;
 
-		// The files the game reads its rules, artwork and text from. Whether the expansion is
-		// installed at all is decided by looking for the rules expansion.
 		std::string RulesFile = "RULES.INI";
 		std::string RulesExpansionFile = "FIRESTRM.INI";
 		std::string ArtFile = "ART.INI";
@@ -47,19 +40,14 @@ class DeploymentConfigClass
 		std::string TutorialFile = "TUTORIAL.INI";
 		std::string UIFile = "UI.INI";
 
-		// The file a player's own settings are read from and written back to.
+		// The settings of the player.
 		std::string SettingsFile = "SUN.INI";
 
-		// The palettes in force until a theater is loaded, which the theater roster cannot name
-		// because they are read before the rules that declare it.
+		// These are used until a theater is loaded.
 		std::string SchemePaletteFile = "UNITSNO.PAL";
 		std::string GamePaletteFile = "TEMPERAT.PAL";
 
 		void Read_INI(INIClass const & ini);
 
-		/*
-		 * Returns every setting to its default and reads the file from the directory named,
-		 * empty or separator-terminated, or from its INI or MIX folder; false when there is none.
-		 */
 		bool Read_File(char const * directory);
 };

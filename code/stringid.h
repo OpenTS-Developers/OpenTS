@@ -17,11 +17,7 @@
 #include <string_view>
 
 
-/*
- * A string held in a fixed buffer embedded in the owning object, used for the
- * INI names and art filenames of the type classes. The interface follows
- * std::string wherever the operation makes sense for a bounded buffer.
- */
+// Longer strings are cut off. Comparisons ignore case.
 template<int SIZE>
 struct TStringID
 {
@@ -75,10 +71,6 @@ struct TStringID
 
 		void clear(void) noexcept {StringBuffer[0] = '\0';}
 
-		/*
-		 * A string too long for the buffer is silently truncated to fit, as is
-		 * anything appended past the end of it.
-		 */
 		void assign(std::string_view string) noexcept
 		{
 			size_type const length = std::min(string.size(), capacity());
@@ -131,10 +123,6 @@ struct TStringID
 
 		TStringID & operator+=(char character) noexcept {push_back(character); return(*this);}
 
-		/*
-		 * These match the way the game looks names up in its INI files, which
-		 * ignores case.
-		 */
 		bool operator==(char const * string) const {return(stricmp(StringBuffer, string) == 0);}
 		bool operator!=(char const * string) const {return(stricmp(StringBuffer, string) != 0);}
 		bool operator==(TStringID const & that) const {return(stricmp(StringBuffer, that.StringBuffer) == 0);}
@@ -147,7 +135,6 @@ struct TStringID
 		[[nodiscard]] size_type rfind(std::string_view string, size_type pos = std::string_view::npos) const noexcept {return(View().rfind(string, pos));}
 		[[nodiscard]] std::string_view substr(size_type pos, size_type count = std::string_view::npos) const {return(View().substr(pos, count));}
 
-		// Carries the string to or from a save game.
 		template<typename S>
 		void Serialize(S & stream)
 		{
@@ -155,16 +142,8 @@ struct TStringID
 		}
 
 	private:
-		/*
-		 * Built from the buffer directly, since constructing a view from this
-		 * object could go through either conversion and would be ambiguous.
-		 */
 		[[nodiscard]] std::string_view View(void) const noexcept {return(std::string_view(StringBuffer, size()));}
 
-		/*
-		 * This is the string storage, embedded in the object rather than allocated -- SIZE
-		 * characters plus the slot for the null terminator.
-		 */
 		char StringBuffer[SIZE + 1];
 };
 

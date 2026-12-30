@@ -1,4 +1,4 @@
 ---
 key: Insignificant
-summary: Whether the object is left out of its house's object counts, loss announcements and responses to attack.
+summary: Lets the owner of this unit or building be defeated while it still exists, and turns off some EVA messages about it.
 ---

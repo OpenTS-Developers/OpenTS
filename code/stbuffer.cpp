@@ -18,13 +18,6 @@
 #include <cstring>
 
 
-/// <summary>
-/// Creates a static buffer of the capacity requested.
-/// This routine will allocate the whole block up front. Space is only ever handed out from
-/// the front of it, since individual entries are never released -- Reset is what reclaims
-/// the buffer for reuse.
-/// </summary>
-/// <param name="size">The capacity of the buffer, in bytes.</param>
 StaticBufferClass::StaticBufferClass(int size)
 {
 	Size = size;
@@ -33,11 +26,6 @@ StaticBufferClass::StaticBufferClass(int size)
 }
 
 
-/// <summary>
-/// Frees the memory held by the static buffer.
-/// Every entry handed out by Add points into this one block, so none of them outlive the
-/// buffer they were cached in.
-/// </summary>
 StaticBufferClass::~StaticBufferClass(void)
 {
 	if (Buffer != NULL) {
@@ -45,24 +33,13 @@ StaticBufferClass::~StaticBufferClass(void)
 	}
 }
 
-/*
- * A 256-pixel voxel row can expand when RLE encodes isolated transparent pixels:
- * each such pixel takes two bytes, plus the row's length prefix. Reserve twice
- * the voxel-buffer width so every cached voxel row fits.
- */
+// RLE can double the size of a row.
 static char CompressionBuffer[2 * VOXEL_BITMAP_WIDTH];
 
 /// <summary>
-/// Adds a compressed copy of a surface region to the buffer.
-/// This routine is used by the voxel drawing cache to stash a freshly rendered voxel so
-/// that later frames can blit the image back instead of rendering it again. The image is
-/// run length compressed as it is copied out of the surface.
+/// Returns NULL if the buffer is full. Call Reset and try again, but this makes all older entries
+/// invalid.
 /// </summary>
-/// <param name="surface">The surface to capture the image from.</param>
-/// <param name="region">The area of the surface to capture, along with the draw offset to
-/// remember with it.</param>
-/// <returns>Returns with a pointer to the entry describing the cached image. Otherwise,
-/// NULL is returned if the buffer has no room left.</returns>
 StaticBufferClass::Entry * StaticBufferClass::Add(Surface & surface, SurfaceRegion const & region)
 {
 	Entry * header = (Entry *)Reserve(sizeof(Entry));
@@ -98,18 +75,6 @@ StaticBufferClass::Entry * StaticBufferClass::Add(Surface & surface, SurfaceRegi
 }
 
 
-/// <summary>
-/// Adds a compressed copy of a clipped surface rectangle to the buffer.
-/// This routine serves the same purpose as the region flavor above, except that the caller
-/// states the draw offset to remember with the image rather than taking it from a surface
-/// region.
-/// </summary>
-/// <param name="surface">The surface to capture the image from.</param>
-/// <param name="cliprect">The area of the surface to capture.</param>
-/// <param name="x">The horizontal draw offset to remember with the cached image.</param>
-/// <param name="y">The vertical draw offset to remember with the cached image.</param>
-/// <returns>Returns with a pointer to the entry describing the cached image. Otherwise,
-/// NULL is returned if the buffer has no room left.</returns>
 StaticBufferClass::Entry * StaticBufferClass::Add(Surface & surface, Rect const & cliprect, short x, short y)
 {
 	Entry * header = (Entry *)Reserve(sizeof(Entry));

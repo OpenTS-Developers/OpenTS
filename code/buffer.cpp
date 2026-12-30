@@ -25,11 +25,6 @@
  *                                                                         *
  *                  Last Update : June 1, 1994   [PWG]                     *
  *                                                                         *
- *-------------------------------------------------------------------------*
- * Functions:                                                              *
- *   BC::BufferClass -- The default (void) constructor for a buffer class  *
- *   BC::~BufferClass -- The destructor for the buffer class               *
- *   BC::BufferClass -- The standard constructor for a buffer class        *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

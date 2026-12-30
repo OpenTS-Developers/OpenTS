@@ -26,8 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 10, 1995 [BWG]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -35,11 +33,6 @@
 #include "ending.h"
 
 
-/// <summary>
-/// Plays the ending movies for GDI players.
-/// This routine is called when the GDI campaign has been won. It runs the victory
-/// movies, presents the score screen, and closes with the teaser for what comes next.
-/// </summary>
 void GDI_Ending(void)
 {
 #ifdef NEVER

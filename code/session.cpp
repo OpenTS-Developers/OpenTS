@@ -26,22 +26,6 @@
  *                                                                                             *
  *                  Last Update : September 10, 1996 [JLB]                                     *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   SessionClass::SessionClass -- Constructor                                                 *
- *   SessionClass::~SessionClass -- Destructor                                                 *
- *   SessionClass::One_Time -- one-time initializations                                        *
- *   SessionClass::Init -- Initializes all values                                              *
- *   SessionClass::Create_Connections -- forms connections to other players                    *
- *   SessionClass::Am_I_Master -- tells if the local system is the "master"                    *
- *   SessionClass::Save -- Saves this class to a file                                          *
- *   SessionClass::Load -- Loads this class from a file                                        *
- *   SessionClass::Read_MultiPlayer_Settings -- reads settings from INI                        *
- *   SessionClass::Write_MultiPlayer_Settings -- writes settings to INI                        *
- *   SessionClass::Read_Scenario_Descriptions -- reads scen. descriptions                      *
- *   SessionClass::Free_Scenario_Descriptions -- frees scen. descriptions                      *
- *   SessionClass::Trap_Object -- searches for an object, for debugging                        *
- *   SessionClass::Compute_Unique_ID -- computes unique local ID number                        *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -58,7 +42,7 @@
 #include "data.h"
 #include "dbgprint.h"
 #include "deploymentconfig.h"
-#include "gamedirs.h"		// for Search_Files.
+#include "gamedirs.h"
 #include "globals.h"
 #include "ipxmgr.h"
 #include "language/language.h"
@@ -82,7 +66,7 @@
 #include <ctime> // for station ID computation
 #include <dos.h> // for station ID computation
 #include <thread>
-#include <winsock.h> // for ntohl
+#include <winsock.h>
 
 
 /***************************** Globals *************************************/
@@ -253,7 +237,7 @@ SessionClass::SessionClass(void)
 	memset(KickVoteWho, -1, sizeof(KickVoteWho));
 
 	TrapCheckHeap = 0;          // start checking the Heap
-	ForceDesyncFrame = -1;      // deliberate checksum mismatch, disarmed
+	ForceDesyncFrame = -1;
 }	// end of SessionClass
 
 
@@ -296,7 +280,6 @@ void SessionClass::One_Time(void)
 {
 	//Read_MultiPlayer_Settings();
 
-	// A client-launched game names its scenario outright and never shows the map list.
 	if (!Launch::Is_Game_Requested()) {
 		Read_Scenario_Descriptions();
 	}
@@ -423,14 +406,13 @@ int SessionClass::Create_Connections(void)
  *=========================================================================*/
 bool SessionClass::Am_I_Master(void)
 {
-	return(PlayerPtr != NULL && PlayerPtr->HeapID == Master_Player_ID());
+	return(PlayerPtr != NULL && PlayerPtr->HeapID == Host_Player_ID());
 
 }	// end of Am_I_Master
 
 
 /// <summary>
-/// Returns the speed this machine last ordered while that speed order still waits to execute,
-/// or the speed the game runs at when no such order waits.
+/// The game speed after the commands that are still waiting to be executed.
 /// </summary>
 int SessionClass::Pending_Game_Speed(void) const
 {
@@ -452,31 +434,11 @@ int SessionClass::Pending_Game_Speed(void) const
 
 
 /// <summary>
-/// Returns the house that decides for the match: the timing authority while it still holds a
-/// seat under the adaptive protocol, otherwise the announced host, otherwise the lowest
-/// seated house. The timing events, the out-of-sync dialog and an in-game load all answer to
-/// this one master, and every machine names the same one.
+/// The house of the player who decides after an out-of-sync error and can load saved games, or -1 if
+/// there is none. Until every computer has noticed that somebody left, the result can differ.
 /// </summary>
-int SessionClass::Master_Player_ID(void) const
+int SessionClass::Host_Player_ID(void) const
 {
-	if (CommProtocol == COMM_PROTOCOL_MULTI_E_COMP && NetworkTimingPolicyOwner >= 0) {
-		for (int index = 0; index < Houses.Count(); index++) {
-			HouseClass const * house = Houses[index];
-			if (house != NULL && house->HeapID == NetworkTimingPolicyOwner && house->IsHuman
-				&& Is_Network_Timing_Player_Active(house->HeapID)) {
-				return(house->HeapID);
-			}
-		}
-
-		for (int index = 0; index < Houses.Count(); index++) {
-			HouseClass const * house = Houses[index];
-			if (house != NULL && house->IsHuman && Is_Network_Timing_Player_Active(house->HeapID)) {
-				return(house->HeapID);
-			}
-		}
-		return(-1);
-	}
-
 	int lowest = -1;
 	for (int index = 0; index < Players.Count(); index++) {
 		if (Players[index] == NULL) {
@@ -495,8 +457,25 @@ int SessionClass::Master_Player_ID(void) const
 
 
 /// <summary>
-/// Tells every seat that this machine is the host. Sent once the connections exist and again
-/// after an in-place load, since a seat learns the host from nothing else.
+/// The house of the player who controls the network timing, or -1 if there is none. This doesn't
+/// have to be the host.
+/// </summary>
+int SessionClass::Timing_Master_ID(void) const
+{
+	// The computers learn at different times who the host is, but they all have to choose the same
+	// player here. Players only become inactive through events.
+	for (int index = 0; index < Houses.Count(); index++) {
+		HouseClass const * house = Houses[index];
+		if (house != NULL && house->IsHuman && Is_Network_Timing_Player_Active(house->HeapID)) {
+			return(house->HeapID);
+		}
+	}
+	return(-1);
+}
+
+
+/// <summary>
+/// Makes the local player the master and tells the other players.
 /// </summary>
 void SessionClass::Announce_Master(void)
 {
@@ -530,7 +509,6 @@ bool SessionClass::Is_Network_Timing_Player_Active(int id) const
 }
 
 
-/// <summary>Starts a fresh adaptive-timing census from the synchronized initial roster.</summary>
 void SessionClass::Reset_Network_Timing(unsigned int frame)
 {
 	if (CommProtocol == COMM_PROTOCOL_MULTI_E_COMP) {
@@ -551,11 +529,10 @@ void SessionClass::Reset_Network_Timing(unsigned int frame)
 			NetworkTimingReports.Set_Player_Active(id, true, frame);
 		}
 	}
-	Prepare_Network_Timing_Master(Master_Player_ID(), frame);
+	Prepare_Network_Timing_Master(Timing_Master_ID(), frame);
 }
 
 
-/// <summary>Validates and records a seated player's synchronized timing report.</summary>
 bool SessionClass::Record_Network_Report(int id, unsigned int process_milliseconds, unsigned int round_trip_milliseconds, unsigned int stall_milliseconds,
 	unsigned int frame)
 {
@@ -577,25 +554,24 @@ bool SessionClass::Record_Network_Report(int id, unsigned int process_millisecon
 }
 
 
-/// <summary>Removes a departed player and re-picks the timing authority.</summary>
 void SessionClass::Remove_Network_Timing_Player(int id, unsigned int frame)
 {
 	if (Is_Network_Timing_Player_Active(id)) {
 		NetworkTimingReports.Set_Player_Active(id, false, frame);
-		Prepare_Network_Timing_Master(Master_Player_ID(), frame);
+		Prepare_Network_Timing_Master(Timing_Master_ID(), frame);
 	}
 }
 
 
 /// <summary>
-/// Records that the reporter has lost its connection to the departed player, then removes every
-/// player whose departure more than half of the other remaining players have reported. A removed
-/// player is defeated, or handed to the computer when the match allows it.
+/// Records that a player lost the connection to another one. The player is only removed from the
+/// match if more than half of the others have reported it.
 /// </summary>
 void SessionClass::Report_Departure(HouseClass const * reporter, HouseClass * departed, int frame)
 {
 	DepartureReports[House_Slot(departed)].Set(reporter);
 
+	// Without the removed player, fewer reports can be enough for the others, so check them again.
 	bool removed = true;
 	while (removed) {
 		removed = false;
@@ -636,7 +612,6 @@ void SessionClass::Report_Departure(HouseClass const * reporter, HouseClass * de
 }
 
 
-// Call once before each match starts.
 void SessionClass::Reset_Departures(void)
 {
 	DepartureReports.fill(HouseSet());
@@ -656,14 +631,13 @@ NetTiming::TimingEvaluation SessionClass::Evaluate_Network_Timing(NetTiming::Tim
 }
 
 
-/// <summary>Returns the synchronized target behind any active transition.</summary>
 NetTiming::TimingSettings SessionClass::Network_Timing_Target(void) const
 {
 	return(PendingNetworkTiming ? PendingNetworkTiming->Timing.Plan.Settings : NetTiming::TimingSettings{FrameSendRate, MaxAhead});
 }
 
 
-/// <summary>Rebases adaptive policy state when deterministic timing authority changes.</summary>
+// A new master continues with the current timing settings.
 void SessionClass::Prepare_Network_Timing_Master(int master_id, unsigned int frame)
 {
 	if (master_id == NetworkTimingPolicyOwner) {
@@ -676,7 +650,6 @@ void SessionClass::Prepare_Network_Timing_Master(int master_id, unsigned int fra
 }
 
 
-/// <summary>Reconciles a legacy response-time update with adaptive state.</summary>
 void SessionClass::Apply_Network_Response_Time(unsigned int max_ahead, unsigned int event_frame)
 {
 	PendingNetworkTiming.reset();
@@ -688,7 +661,6 @@ void SessionClass::Apply_Network_Response_Time(unsigned int max_ahead, unsigned 
 }
 
 
-/// <summary>Applies a timing increase and stages a decrease until the old horizon drains.</summary>
 NetTiming::ScheduleResult SessionClass::Schedule_Network_Timing(NetTiming::TimingSettings settings, unsigned int desired_frame_rate, unsigned int event_frame)
 {
 	if (desired_frame_rate == 0 || desired_frame_rate > 60 || !NetTiming::Timing_Settings_Are_Valid(settings)) {
@@ -716,6 +688,7 @@ NetTiming::ScheduleResult SessionClass::Schedule_Network_Timing(NetTiming::Timin
 		NetworkTimingTransition transition;
 		transition.Timing.Plan = *staged;
 		transition.DesiredFrameRate = desired_frame_rate;
+		// The send rate changes now. Advance_Network_Timing reduces MaxAhead step by step.
 		if (staged->ActivationFrame == event_frame) {
 			std::optional<std::uint32_t> const first_send_boundary = NetTiming::Next_Send_Boundary(event_frame, settings.FrameSendRate);
 			if (!first_send_boundary) {
@@ -743,7 +716,9 @@ NetTiming::ScheduleResult SessionClass::Schedule_Network_Timing(NetTiming::Timin
 }
 
 
-/// <summary>Advances a deterministic drain/catch-up timing transition.</summary>
+/// <summary>
+/// Call this every frame. Returns true if the settings have changed.
+/// </summary>
 bool SessionClass::Advance_Network_Timing(unsigned int frame)
 {
 	if (!PendingNetworkTiming) {
@@ -808,13 +783,6 @@ void SessionClass::Read_MultiPlayer_Settings(void)
 }
 
 
-/// <summary>
-/// Writes the session settings out to a log file.
-/// This routine is used when a sync bug or some other multiplayer failure is being
-/// recorded, so that the game options and the players' network addresses are captured
-/// alongside it.
-/// </summary>
-/// <param name="out">The file to write the report to.</param>
 bool SessionClass::Log_To_File(FILE *out)
 {
 	int i;
@@ -1040,14 +1008,11 @@ void SessionClass::Free_Scenario_Descriptions(void)
 }	/* end of Free_Scenario_Descriptions */
 
 
-// The eight menu colors' positions in the rules' [Colors] list.
+// The colors of the lobby, as numbers for ColorSchemes. Each color has two schemes there, so the
+// index of a scheme is 2 * color + 1.
 static int const ColorChoiceEntries[MAX_MPLAYER_COLORS] = { 1, 10, 23, 36, 13, 27, 19, 16 };
 
 
-/// <summary>
-/// Returns the number of values a player color can take: the entries in the rules' [Colors]
-/// list for a game a launch file described, and the eight menu colors otherwise.
-/// </summary>
 int SessionClass::Color_Count(void) const
 {
 	if (Launch::Is_Active()) {
@@ -1057,11 +1022,6 @@ int SessionClass::Color_Count(void) const
 }
 
 
-/// <summary>
-/// Returns the menu color choice as a player color of this game, for a player nobody
-/// chose a color for.
-/// </summary>
-/// <param name="choice">One of the eight menu colors, 0 through 7.</param>
 int SessionClass::Color_Choice(int choice) const
 {
 	if (Launch::Is_Active()) {
@@ -1071,15 +1031,8 @@ int SessionClass::Color_Choice(int choice) const
 }
 
 
-/// <summary>
-/// Returns the color scheme a player color draws with. A launch file names a color by its
-/// position in the rules' [Colors] list. The menus number their eight colors 0 through 7, and
-/// any other value is returned unchanged.
-/// </summary>
-/// <param name="id">The player color.</param>
 int SessionClass::Color_Index_To_Scheme(int id) const
 {
-	// The rules build each [Colors] entry twice, and the second copy is the lighting-aware one.
 	if (Launch::Is_Active()) {
 		return((2 * id) + 1);
 	}
@@ -1092,9 +1045,8 @@ int SessionClass::Color_Index_To_Scheme(int id) const
 
 
 /// <summary>
-/// The name shown for a player: its own, or "Player N" in a quick match, the same on every machine.
+/// In a quick match, the name is hidden. The result is then text such as "Player 1".
 /// </summary>
-/// <param name="house">The player's house, by its position in the heap.</param>
 std::string SessionClass::Shown_Name(int house, char const * name) const
 {
 	if (!QuickMatch) {
@@ -1114,9 +1066,8 @@ std::string SessionClass::Shown_Name(HouseClass const * house) const
 
 
 /// <summary>
-/// Returns the human players in the order their houses are created, which is the same on every
-/// machine. A launch or a capture with listed seats numbers its players, and that number is the
-/// order; a game set up from the menu orders them by color, lowest first.
+/// Returns the players in an order that is the same on all computers. Players always starts with
+/// the local player.
 /// </summary>
 std::vector<NodeNameType *> SessionClass::Humans_In_House_Order(void) const
 {
@@ -1136,12 +1087,8 @@ std::vector<NodeNameType *> SessionClass::Humans_In_House_Order(void) const
 }
 
 
-/// <summary>
-/// The name shown for a seat before the houses exist, matching its house's later name.
-/// </summary>
 std::string SessionClass::Shown_Seat_Name(NodeNameType const * node) const
 {
-	// Assign_Houses creates the human houses first, in this order.
 	std::vector<NodeNameType *> const humans = Humans_In_House_Order();
 	int const house = int(std::find(humans.begin(), humans.end(), node) - humans.begin());
 	return(Shown_Name(house, node->Name));
@@ -1198,15 +1145,6 @@ unsigned int SessionClass::Compute_Unique_ID(void)
 }	// end of Compute_Unique_ID
 
 
-/// <summary>
-/// Constructs a mission from an entry in the mission list.
-/// The description, player limits and disc list come out of the section named, while the
-/// digest is fetched from the tail of the map file so that the other players' copies can be
-/// checked against it. A map that cannot be located is still listed, merely without a
-/// digest to its name.
-/// </summary>
-/// <param name="ini">The INI database that holds the mission list.</param>
-/// <param name="name">Name of the section that describes this mission.</param>
 MultiMission::MultiMission(INIClass const & ini, char const * name)
 {
 	char buffer[128];
@@ -1240,6 +1178,7 @@ MultiMission::MultiMission(INIClass const & ini, char const * name)
 			}
 			char digestbuf[128];
 
+			// The digest is in the last 100 bytes of the file.
 			file.Seek(-((int)sizeof(digestbuf) - 28), SEEK_END);
 			memset(digestbuf, 0, sizeof(digestbuf));
 			file.Read(digestbuf, sizeof(digestbuf) - 28);
@@ -1259,14 +1198,6 @@ MultiMission::MultiMission(INIClass const & ini, char const * name)
 }
 
 
-/// <summary>
-/// Constructs a mission from a map file found on disk.
-/// The map itself is consulted for a better description and for the player limits.
-/// </summary>
-/// <param name="filename">The map file this mission is played from.</param>
-/// <param name="description">The description to show in the scenario list.</param>
-/// <param name="digest">The digest the other players' copies are checked against.</param>
-/// <param name="official">Is this one of the missions that shipped with the game?</param>
 MultiMission::MultiMission(char const * filename, char const * description, char const * digest, bool official)
 {
 	Set_Filename(filename);
@@ -1295,12 +1226,6 @@ MultiMission::MultiMission(char const * filename, char const * description, char
 }
 
 
-/// <summary>
-/// Sets the description of this mission.
-/// This is the text the player is shown in the scenario list, so a mission that arrives
-/// without one is given a placeholder rather than an empty line.
-/// </summary>
-/// <param name="description">The description to record, or NULL if the mission has none.</param>
 void MultiMission::Set_Description(char const * description)
 {
 	if (description != NULL) {
@@ -1312,10 +1237,6 @@ void MultiMission::Set_Description(char const * description)
 }
 
 
-/// <summary>
-/// Sets the map filename for this mission.
-/// </summary>
-/// <param name="filename">The filename to record, or NULL if the mission has none.</param>
 void MultiMission::Set_Filename(char const * filename)
 {
 	if (filename != NULL) {
@@ -1327,12 +1248,6 @@ void MultiMission::Set_Filename(char const * filename)
 }
 
 
-/// <summary>
-/// Sets the digest for this mission.
-/// The digest is what the other players' copies of the map are checked against, so a
-/// mission that arrives without one is given a placeholder rather than a blank.
-/// </summary>
-/// <param name="digest">The digest to record, or NULL if the mission has none.</param>
 void MultiMission::Set_Digest(char const * digest)
 {
 	if (digest != NULL) {
@@ -1344,29 +1259,19 @@ void MultiMission::Set_Digest(char const * digest)
 }
 
 
-/// <summary>
-/// Sets whether this is an official mission.
-/// </summary>
-/// <param name="official">Is this one of the missions that shipped with the game?</param>
 void MultiMission::Set_Official(bool official)
 {
 	IsOfficial = official;
 }
 
 
-/// <summary>
-/// Updates the scenario loading progress and reports it to the other players.
-/// The local gauge only ever moves forward, and a random map is allowed half of it since
-/// generating the map is only half of the job. In a multiplayer game the new figure is sent
-/// out so the other machines can see how far behind we are.
-/// </summary>
-/// <param name="percent">How much of the load has been completed, as a percentage.</param>
 void SessionClass::Update_Progress(int percent)
 {
 	if (Debug_Map) return;
 
 	int new_percent = percent;
 	if (Scen->IsRandom) {
+		// The map generator continues with 100 to 199.
 		new_percent = new_percent / 2;
 	}
 
@@ -1385,9 +1290,9 @@ void SessionClass::Update_Progress(int percent)
 				memset((void *)&prog_packet, 0, sizeof(prog_packet));
 
 				prog_packet.Command = NET_PROGRESS_REPORT;
-				// A receiver refuses a report outside the range, which a bar past full would send.
 				prog_packet.Progress.Percent = std::clamp(int(100.0 * Progress.Get_Current_Progress(0)), 0, 100);
 
+				// The last report must arrive, so request an acknowledgment.
 				if (prog_packet.Progress.Percent < 99.95) {
 					Ipx.Send_Global_Message(&prog_packet, sizeof(prog_packet), 0, NULL);
 				}else{
@@ -1398,6 +1303,7 @@ void SessionClass::Update_Progress(int percent)
 
 				Call_Back();
 
+				// Wait up to 4 seconds until most packets are sent.
 				while (Ipx.Global_Num_Send() > 5 && timer > 0) {
 					std::this_thread::sleep_for(std::chrono::milliseconds(20));
 					Windows_Message_Handler();
@@ -1414,12 +1320,6 @@ void SessionClass::Update_Progress(int percent)
 }
 
 
-/// <summary>
-/// Sets up the fixed alliances for a clan game.
-/// Westwood Online hands down the two squad rosters, and this routine allies the players
-/// within each squad and then fixes the alliances so that nobody can change sides for the
-/// rest of the match. An ordinary game is left to sort out its own alliances.
-/// </summary>
 void SessionClass::Init_Fixed_Alliances(void)
 {
 	HouseClass *hptr;
@@ -1449,6 +1349,7 @@ void SessionClass::Init_Fixed_Alliances(void)
 
 	char * buffer = new char [std::max(strlen(names1), strlen(names2)) + 32];
 
+	// Find the players of both clans.
 	strcpy(buffer, names1);
 	char * token = strtok(buffer, ",");
 
@@ -1475,6 +1376,7 @@ void SessionClass::Init_Fixed_Alliances(void)
 		token = strtok(NULL, ",");
 	}
 
+	// Make the players of each clan allies.
 	if (squad1.Count() > 1) {
 		for (i = 0; i<squad1.Count(); i++) {
 			for (j = 0; j < squad1.Count(); j++) {
@@ -1502,10 +1404,6 @@ void SessionClass::Init_Fixed_Alliances(void)
 }
 
 
-/// <summary>
-/// Saves the game options to a save game.
-/// </summary>
-/// <returns>bool; Were the options written successfully?</returns>
 bool GameOptionsType::Save(SaveStreamClass & stream)
 {
 
@@ -1514,12 +1412,6 @@ bool GameOptionsType::Save(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Loads the game options from a save game.
-/// The scenario index is invalidated on the way in, since the saved game brings its own
-/// scenario with it.
-/// </summary>
-/// <returns>bool; Were the options read back successfully?</returns>
 bool GameOptionsType::Load(SaveStreamClass & stream)
 {
 
@@ -1530,10 +1422,6 @@ bool GameOptionsType::Load(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Lists the members the game options carry.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void GameOptionsType::Serialize(SaveStreamClass & stream)
 {
 	stream.Serialize(ScenarioIndex);

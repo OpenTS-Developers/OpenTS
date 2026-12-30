@@ -1,5 +1,5 @@
 ---
-title: Hand out an infantryman or an aircraft as a free unit
+title: Allow buildings to come with free infantry or aircraft
 category: feature
 release: 0.2.0
 breaking: true
@@ -10,10 +10,12 @@ targets:
 credit: [ZivDero, dkeeton]
 ---
 
-`FreeUnit=` in a structure's section of `rules.ini` names the unit the owner receives when that structure is built. It now also accepts an InfantryType or an AircraftType. The name is looked up among vehicles first, then infantry, then aircraft.
+[`FreeUnit`](/keys/freeunit/) used to accept only vehicles. If several types share an ID, the game uses the first match in this order: vehicles, infantry, aircraft.
 
-A free infantryman is placed beside the structure, as a vehicle is. A free aircraft is placed on the structure itself, and a helipad or hover pad keeps it docked there. A hover pad whose `FreeUnit=` names an aircraft never gets the free `PadAircraft`, even when its own aircraft is refunded or not given at all, as for a pad that starts on the map. Only a free vehicle that harvests is sent to harvest; every free unit used to be.
+Infantry appears next to the building, as vehicles do. An aircraft appears on top of the building, and is docked there if the building has [`Helipad=yes`](/keys/helipad/) or [`HoverPad=yes`](/keys/hoverpad/). A building with `HoverPad=yes` and an aircraft as its `FreeUnit` never gets the one from [`PadAircraft`](/keys/padaircraft/), even if the player gets no aircraft or a refund instead. For example, a building that is on the map from the start then has none.
 
-A name that matches no type now gives nothing and is reported in the debug log. It used to create an empty vehicle type and give that.
+Only harvesters start harvesting now. Before, every free unit was ordered to do so.
+
+With an unknown ID in `FreeUnit`, the building now comes without a unit, and the [debug log](/using/debug-logging/) notes it. The game used to give the player an empty vehicle with this ID. So make sure that the unit is in [the list for its type](/formats/rules-registries/#new-types).
 
 dkeeton is credited for the ts-patches version this follows.

@@ -1,5 +1,5 @@
 ---
-title: Spring the object's tag with Selected by player on every computer
+title: Fix Selected by player putting multiplayer matches out of sync
 category: fix
 release: 0.3.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - ZivDero
 ---
 
-In a multiplayer game, selecting a tagged object sprang its tag with the "selected by player" trigger event on the selecting player's computer only, so a trigger that changed the game put the match out of sync. The selection now reaches every computer as a command, and the tag is sprung with that event on all of them when it runs, one look-ahead after the selection. In a campaign mission or skirmish, the tag is now sprung with that event after the logic of the frame in which the player selected the object instead of before it.
+When a player selected a unit or building with a tag, the event [Selected by player](/mapping/events/tevent-selected/) only happened on this player's computer. If the trigger changed something in the game, the match went out of sync. Now the event happens on all computers, a moment after the selection.

@@ -1,5 +1,5 @@
 ---
-title: Read multiplayer rules from MPLAYER.INI
+title: Add MPLAYER.INI for rules that only apply in skirmish and multiplayer
 category: feature
 release: 0.2.0
 targets:
@@ -16,8 +16,8 @@ credit:
 - ZivDero
 ---
 
-Every game that is not a campaign, skirmish included, now reads [`MPLAYER.INI`](/formats/multiplayer-rules/) on top of the rest of the rules, and `MPLAYERFS.INI` as well while Firestorm is enabled. Both files are optional and accept everything `RULES.INI` accepts. They apply after the Firestorm and translated rules and before the scenario, so a map still overrides them.
+Skirmish and multiplayer now also read [`mplayer.ini`](/formats/multiplayer-rules/), and with Firestorm `mplayerfs.ini` too. Both files are optional and are written like `rules.ini`, but [a few settings](/formats/multiplayer-rules/#what-they-cannot-do) don't work there. They are read after all other rules files and before the map, so a map can still replace their settings.
 
-[`OPENTS.INI`](/formats/opents-ini/) can rename the two files with `MultiplayerRules=` and `MultiplayerRulesExpansion=` under `[Files]`.
+You can give the files other names in [`opents.ini`](/formats/opents-ini/#the-files-it-reads), with `MultiplayerRules` and `MultiplayerRulesExpansion` under `[Files]`.
 
-Both files count toward the rules checksum that a host compares with each joining player's, so every machine in a game needs the same copies. A deployment that ships neither file keeps the checksum it had before.
+All players need the same copies, because both files are part of the checksum of the rules that the host compares when somebody joins. Without these files, the checksum is the same as before.

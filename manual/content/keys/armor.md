@@ -1,4 +1,4 @@
 ---
 key: Armor
-summary: An object type's armor class, or on a country or difficulty setting the divisor of the damage its objects take.
+summary: The armor type of a unit or building, or how well a country or a difficulty level protects against damage.
 ---

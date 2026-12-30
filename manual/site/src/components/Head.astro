@@ -1,7 +1,7 @@
 ---
 import DefaultHead from '@astrojs/starlight/components/Head.astro';
 import { commandByRoute } from '../lib/commands';
-import { effectForKey, keyByRoute, referenceFamily } from '../lib/data';
+import { effectForKey, keyByRoute, referenceFamily, tombstones } from '../lib/data';
 import { allFormats } from '../lib/formats';
 import {
 	logicalSearchPath,
@@ -23,10 +23,11 @@ const key = keyId ? keyByRoute(keyId) : undefined;
 const keyFamilies = key
 	? [...new Set(key.scopes.map((scope) => referenceFamily(scope)))]
 	: [];
-/* A key page's search result carries the same inert marker its reference rows
-   do, so a reader can tell a dead setting from a live one without opening it. */
+/* A search result marks a dead or removed entry, so a reader can tell it from a
+   live one without opening it. */
 const keyEffect = key ? effectForKey(await cachedCollection('keyprose'), key) : 'used';
-const keyEffectMarker = keyEffect === 'partial'
+const removed = tombstones().some((record) => record.route === pathname);
+const marker = removed ? UI.tombstone.badge : keyEffect === 'partial'
 	? UI.noEffect.badgePartial
 	: keyEffect === 'none' ? UI.noEffect.badge : undefined;
 
@@ -63,4 +64,4 @@ const scopes = searchScopesForPath(pathname, {
 <DefaultHead />
 {scopes.views.map((view) => <meta data-pagefind-filter={`${SEARCH_FILTERS.view}:${view}`} />)}
 {scopes.areas.map((area) => <meta data-pagefind-filter={`${SEARCH_FILTERS.area}:${area}`} />)}
-{keyEffectMarker && <meta data-pagefind-meta={`${UI.noEffect.searchMeta}:${keyEffectMarker}`} />}
+{marker && <meta data-pagefind-meta={`${UI.noEffect.searchMeta}:${marker}`} />}

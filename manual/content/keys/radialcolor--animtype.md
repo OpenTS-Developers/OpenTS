@@ -1,11 +1,10 @@
 ---
 key: RadialColor
 scope: animtype
-label: Animation art
+label: Animations
+summary: Does nothing. Only cloak generators and sensor arrays have a ring.
 no_effect: true
 when_omitted:
   kind: value
   value: 0,0,0
 ---
-
-Only a structure draws a radius ring, so an animation never uses this color.

@@ -58,6 +58,9 @@ static bool Read_Whole_File(char const * name, std::vector<unsigned char> & byte
 }
 
 
+/// <summary>
+/// Only looks on the disk. Use UI_Read_Game_File for files that can be in a MIX file.
+/// </summary>
 bool UI_Read_File(char const * path, std::vector<unsigned char> & bytes)
 {
 	bytes.clear();
@@ -87,7 +90,6 @@ bool UI_Read_File(char const * path, std::vector<unsigned char> & bytes)
 }
 
 
-// Reads a file the game can open, from a loose file or a loaded mix.
 bool UI_Read_Game_File(char const * name, std::vector<unsigned char> & bytes)
 {
 	return(name != NULL && Read_Whole_File(name, bytes));
@@ -111,6 +113,9 @@ bool UI_Load_Indexed_Image(char const * name, UIImageIndexed & image)
 }
 
 
+/// <summary>
+/// Reads PCX, PNG and TGA files. In a PCX file, magenta is transparent.
+/// </summary>
 UIImageResult UI_Load_Image(char const * name, std::vector<unsigned char> & rgba, int & width, int & height, bool premultiply)
 {
 	rgba.clear();

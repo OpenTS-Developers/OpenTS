@@ -43,7 +43,6 @@ namespace NetTiming
 		}
 
 
-		/// <summary>Checks whether settings increase the scheduling horizon.</summary>
 		bool Timing_Is_Worse(TimingSettings candidate, TimingSettings current)
 		{
 			return(candidate.FrameSendRate > current.FrameSendRate
@@ -51,7 +50,6 @@ namespace NetTiming
 		}
 
 
-		/// <summary>Checks whether settings reduce the scheduling horizon.</summary>
 		bool Timing_Is_Better(TimingSettings candidate, TimingSettings current)
 		{
 			return(candidate.FrameSendRate < current.FrameSendRate
@@ -70,10 +68,9 @@ namespace NetTiming
 	}
 
 
-	/// <summary>Updates SRTT, RTTVAR, and RTO from an eligible sample.</summary>
 	bool RttEstimator::Add_Sample(Milliseconds round_trip, bool retransmitted)
 	{
-		// Karn's rule excludes ambiguous acknowledgements after retransmission.
+		// We can't tell which of the transmissions was acknowledged.
 		if (retransmitted) {
 			return(false);
 		}
@@ -94,7 +91,6 @@ namespace NetTiming
 	}
 
 
-	/// <summary>Samples an acknowledgement; an unmeasured link takes an ambiguous one as a provisional upper bound.</summary>
 	bool RttEstimator::Acknowledge(Milliseconds sent_at, unsigned int transmission_count, MillisecondClock const & clock)
 	{
 		if (transmission_count == 0) {
@@ -102,6 +98,7 @@ namespace NetTiming
 		}
 
 		Milliseconds const elapsed = Elapsed_Milliseconds(sent_at, clock.Now());
+		// Only use a packet that was sent more than once until there is a clean sample.
 		if (transmission_count != 1) {
 			if (Initialized) {
 				return(false);
@@ -110,7 +107,6 @@ namespace NetTiming
 			return(Provisional);
 		}
 
-		// The first clean sample replaces a provisional seed instead of blending with it.
 		if (Provisional) {
 			Initialized = false;
 			Provisional = false;
@@ -119,21 +115,19 @@ namespace NetTiming
 	}
 
 
-	/// <summary>Doubles the timeout once for each round of retransmissions, so a slower link stays measurable.</summary>
 	void RttEstimator::Note_Retransmit(Milliseconds captured_rto)
 	{
 		if (!Initialized) {
 			return;
 		}
 
-		// Only a packet sent under the current timeout proves that timeout too short.
+		// Only double once per timeout, not for every packet that was sent with the old one.
 		if (captured_rto >= RetransmitTimeout) {
 			RetransmitTimeout = Clamp_Rto(2ull * RetransmitTimeout);
 		}
 	}
 
 
-	/// <summary>Derives a timeout that covers measured latency and three transmissions at the current RTO.</summary>
 	Milliseconds Connection_Timeout(Milliseconds smoothed_rtt, Milliseconds retransmit_timeout)
 	{
 		std::uint64_t const timeout = std::max(8ull * smoothed_rtt + 250, 4ull * retransmit_timeout);
@@ -141,14 +135,13 @@ namespace NetTiming
 	}
 
 
-	/// <summary>Bounds a packet's first retry so the connection timeout allows at least three transmissions.</summary>
 	Milliseconds Initial_Retry_Timeout(Milliseconds retransmit_timeout, Milliseconds connection_timeout)
 	{
+		// Leave time for several tries before the connection times out.
 		return(std::max(MINIMUM_RTO, std::min(retransmit_timeout, connection_timeout / 4)));
 	}
 
 
-	/// <summary>Applies bounded exponential backoff to a packet's RTO.</summary>
 	Milliseconds Retransmit_Delay(Milliseconds base_rto, unsigned int prior_retransmissions, Milliseconds maximum_delay)
 	{
 		maximum_delay = std::max(maximum_delay, MINIMUM_RTO);
@@ -160,14 +153,12 @@ namespace NetTiming
 	}
 
 
-	/// <summary>Checks whether a packet's current backoff interval has elapsed.</summary>
 	bool Retransmit_Is_Due(Milliseconds last_send, Milliseconds now, Milliseconds base_rto, unsigned int prior_retransmissions, Milliseconds maximum_delay)
 	{
 		return(Milliseconds_Have_Elapsed(last_send, now, Retransmit_Delay(base_rto, prior_retransmissions, maximum_delay)));
 	}
 
 
-	/// <summary>Chooses the next action for one queued packet; a timed-out packet still retries at its capped backoff.</summary>
 	RetryDecision Evaluate_Retry(RetransmitState const & state, Milliseconds now, Milliseconds current_rto, Milliseconds connection_timeout,
 		bool timeout_enabled, bool adaptive)
 	{
@@ -209,7 +200,6 @@ namespace NetTiming
 	}
 
 
-	/// <summary>Checks timing bounds and send-period alignment.</summary>
 	bool Timing_Settings_Are_Valid(TimingSettings settings)
 	{
 		TimingSettings const minimum = Settings_For_Rung(settings.FrameSendRate);
@@ -218,7 +208,7 @@ namespace NetTiming
 	}
 
 
-	/// <summary>Accepts a legacy aligned horizon as the source of a safe transition.</summary>
+	// While the settings change, MaxAhead may be lower than for settings that we select.
 	bool Timing_Transition_Source_Is_Valid(TimingSettings settings)
 	{
 		return(settings.FrameSendRate >= MINIMUM_TIMING_RUNG && settings.FrameSendRate <= MAXIMUM_TIMING_RUNG
@@ -227,7 +217,6 @@ namespace NetTiming
 	}
 
 
-	/// <summary>Rounds a scheduling horizon up to a complete send period.</summary>
 	std::optional<unsigned int> Align_Max_Ahead(unsigned int required, unsigned int frame_send_rate)
 	{
 		if (frame_send_rate == 0) {
@@ -242,7 +231,10 @@ namespace NetTiming
 	}
 
 
-	/// <summary>Chooses the lowest rung that covers the adjusted RTT.</summary>
+	/// <summary>
+	/// Returns the fastest settings that work with this round trip.
+	/// </summary>
+	/// <param name="require_headroom">Adds 25% to the round trip.</param>
 	TimingSettings Select_Timing_Settings(Milliseconds worst_round_trip, unsigned int target_fps, bool require_headroom)
 	{
 		target_fps = std::clamp(target_fps, 1u, 60u);
@@ -252,8 +244,8 @@ namespace NetTiming
 			adjusted = Divide_Round_Up(adjusted * 5, 4);
 		}
 
+		// Half of the round trip, from milliseconds to frames.
 		std::uint64_t const one_way_frames = Divide_Round_Up(adjusted * target_fps, 2000);
-		// A rung must cover one-way flight time plus a complete send period.
 		for (unsigned int rung = MINIMUM_TIMING_RUNG; rung < MAXIMUM_TIMING_RUNG; rung++) {
 			TimingSettings const settings = Settings_For_Rung(rung);
 			std::uint64_t const floor = 3ull * settings.FrameSendRate;
@@ -279,7 +271,6 @@ namespace NetTiming
 	}
 
 
-	/// <summary>Uses two early reports before settling on the normal cadence.</summary>
 	bool Report_Is_Due(std::uint32_t elapsed_frames)
 	{
 		return(elapsed_frames > 0 && ((elapsed_frames <= BOOTSTRAP_FIRST_EVALUATION && elapsed_frames % BOOTSTRAP_REPORT_INTERVAL == 0)
@@ -287,7 +278,6 @@ namespace NetTiming
 	}
 
 
-	/// <summary>Schedules two bootstrap evaluations and the steady-state cadence.</summary>
 	bool Evaluation_Is_Due(std::uint32_t elapsed_frames)
 	{
 		return(elapsed_frames == BOOTSTRAP_FIRST_EVALUATION || elapsed_frames == BOOTSTRAP_FINAL_EVALUATION
@@ -301,7 +291,6 @@ namespace NetTiming
 	}
 
 
-	/// <summary>Adds or removes a player, discarding any report the slot held.</summary>
 	bool TimingReportCensus::Set_Player_Active(unsigned int player, bool active, std::uint32_t frame)
 	{
 		if (player >= Reports.size()) {
@@ -324,7 +313,10 @@ namespace NetTiming
 	}
 
 
-	/// <summary>Records process time, optional RTT, and longest wait as one report.</summary>
+	/// <summary>
+	/// Pass no round trip if the player couldn't measure one. Returns false if the report is
+	/// ignored.
+	/// </summary>
 	bool TimingReportCensus::Record_Report(unsigned int player, Milliseconds process_milliseconds, std::optional<Milliseconds> round_trip, std::uint32_t frame,
 		Milliseconds stall_milliseconds)
 	{
@@ -345,7 +337,6 @@ namespace NetTiming
 	}
 
 
-	/// <summary>Summarizes fresh reports for a simulation frame.</summary>
 	TimingCensus TimingReportCensus::Inspect(std::uint32_t frame) const
 	{
 		TimingCensus result;
@@ -369,8 +360,7 @@ namespace NetTiming
 				result.WorstRoundTrip = std::max(result.WorstRoundTrip, report.RoundTrip);
 			} else {
 				result.RoundTripComplete = false;
-				// Only a link that has never been measured forces conservative timing; a measured
-				// link holds the current timing until its next report.
+				// This player never measured a round trip, so assume a bad connection.
 				if (!report.EverHadRoundTrip && frame - report.ActiveSinceFrame >= REPORT_EXPIRY) {
 					result.RequiresConservativeTiming = true;
 				}
@@ -386,7 +376,6 @@ namespace NetTiming
 	}
 
 
-	/// <summary>Records a wait on the player at the given time; an out-of-range player is ignored.</summary>
 	void WaitLedger::Add(unsigned int player, Milliseconds waited, Milliseconds now)
 	{
 		if (player >= Buckets.size() || waited == 0) {
@@ -404,7 +393,9 @@ namespace NetTiming
 	}
 
 
-	/// <summary>Returns the time waited on the player in the whole seconds of the window ending at the given time.</summary>
+	/// <summary>
+	/// Returns how long the game waited for this player in about the last 30 seconds.
+	/// </summary>
 	Milliseconds WaitLedger::Recent(unsigned int player, Milliseconds now) const
 	{
 		if (player >= Buckets.size()) {
@@ -422,7 +413,9 @@ namespace NetTiming
 	}
 
 
-	/// <summary>The network frame rate for a game speed, 0 fastest to 6 slowest; others get 60.</summary>
+	/// <summary>
+	/// For multiplayer. 0 is the fastest game speed.
+	/// </summary>
 	unsigned int Game_Speed_Frame_Rate(int game_speed)
 	{
 		switch (game_speed) {
@@ -438,7 +431,9 @@ namespace NetTiming
 	}
 
 
-	/// <summary>The solo frame rate for a game speed, 0 fastest to 6 slowest, or zero for no limit.</summary>
+	/// <summary>
+	/// For the campaign and skirmish games. Returns 0 if there is no limit.
+	/// </summary>
 	unsigned int Solo_Game_Speed_Frame_Rate(int game_speed)
 	{
 		switch (game_speed) {
@@ -453,7 +448,10 @@ namespace NetTiming
 	}
 
 
-	/// <summary>The whole milliseconds the next frame lasts so frames average the rate exactly.</summary>
+	/// <summary>
+	/// Returns 0 if there is no limit. The waits differ by 1 ms so that their average matches the
+	/// rate.
+	/// </summary>
 	Milliseconds FramePacer::Next_Wait(unsigned int rate)
 	{
 		if (rate != Rate) {
@@ -474,7 +472,6 @@ namespace NetTiming
 	}
 
 
-	/// <summary>Uses fresh process reports without discarding the synchronized frame rate.</summary>
 	unsigned int Select_Desired_Frame_Rate(TimingCensus const & census, unsigned int synchronized_fps, unsigned int game_speed_fps)
 	{
 		synchronized_fps = std::clamp(synchronized_fps, 1u, 60u);
@@ -489,7 +486,6 @@ namespace NetTiming
 	}
 
 
-	/// <summary>Restores the initial rung and anchors the evaluation cadence to a frame.</summary>
 	void BalancedTimingPolicy::Reset(std::uint32_t frame)
 	{
 		CurrentRung = INITIAL_TIMING_RUNG;
@@ -505,7 +501,6 @@ namespace NetTiming
 	}
 
 
-	/// <summary>Restores synchronized policy state after a master handoff.</summary>
 	void BalancedTimingPolicy::Reset_From(TimingSettings settings, std::uint32_t frame)
 	{
 		CurrentRung = std::clamp(settings.FrameSendRate, MINIMUM_TIMING_RUNG, MAXIMUM_TIMING_RUNG);
@@ -520,7 +515,6 @@ namespace NetTiming
 	}
 
 
-	/// <summary>Commits a policy change and resets hysteresis.</summary>
 	void BalancedTimingPolicy::Change_To(TimingSettings settings, std::uint32_t frame)
 	{
 		ImprovementStreak = Timing_Is_Better(settings, CurrentSettings);
@@ -532,7 +526,6 @@ namespace NetTiming
 	}
 
 
-	/// <summary>Anchors steady-state evaluations to 256 frames after reset.</summary>
 	void BalancedTimingPolicy::Finish_Bootstrap(void)
 	{
 		Bootstrapping = false;
@@ -543,10 +536,10 @@ namespace NetTiming
 	}
 
 
-	/// <summary>Applies cadence, hysteresis, and improvement headroom.</summary>
 	TimingEvaluation BalancedTimingPolicy::Evaluate(TimingCensus const & census, unsigned int target_fps, std::uint32_t frame)
 	{
 		TimingEvaluation result{Current_Settings(), CurrentRung, false, false};
+		// At the start of a match, choose settings as soon as all players have reported.
 		if (Bootstrapping) {
 			std::uint32_t const elapsed_frames = frame - BootstrapStartFrame;
 			if (elapsed_frames < BOOTSTRAP_FIRST_EVALUATION || (HasEvaluated && elapsed_frames < BOOTSTRAP_FINAL_EVALUATION)) {
@@ -578,8 +571,8 @@ namespace NetTiming
 		HasEvaluated = true;
 		LastEvaluationFrame = frame;
 		result.Evaluated = true;
+		// Without a report from every player, only change to slower settings.
 		if (!census.RequiresConservativeTiming && census.ActivePlayers > 0 && !census.RoundTripComplete) {
-			// A lapsed report holds the current timing, but the reports that did arrive can still worsen it.
 			GoodEvaluations = 0;
 			ImprovementStreak = false;
 			if (census.FreshRoundTripReports > 0) {
@@ -594,8 +587,8 @@ namespace NetTiming
 			return(result);
 		}
 
-		// Worsening is immediate; the first improvement must clear the headroom, waiting, cadence, and
-		// cooldown gates, and a descent then continues one rung per evaluation while the headroom holds.
+		// Change to slower settings at once, but to faster ones step by step after several good
+		// results.
 		TimingSettings const desired_settings = Desired_Settings(census, target_fps, false);
 		if (Timing_Is_Worse(desired_settings, CurrentSettings)) {
 			Change_To(desired_settings, frame);
@@ -626,13 +619,13 @@ namespace NetTiming
 	}
 
 
-	/// <summary>Delays decreases until the old scheduling horizon drains.</summary>
 	std::optional<StagedTimingUpdate> Stage_Timing_Update(TimingSettings current, TimingSettings requested, std::uint32_t event_frame)
 	{
 		if (!Timing_Transition_Source_Is_Valid(current) || !Timing_Settings_Are_Valid(requested)) {
 			return(std::nullopt);
 		}
 
+		// Send less often at once, and lower MaxAhead later.
 		if (requested.FrameSendRate > current.FrameSendRate && requested.MaxAhead < current.MaxAhead) {
 			std::optional<unsigned int> const immediate_horizon = Align_Max_Ahead(current.MaxAhead, requested.FrameSendRate);
 			if (immediate_horizon) {
@@ -645,6 +638,7 @@ namespace NetTiming
 			return(StagedTimingUpdate{requested, requested.MaxAhead, event_frame, false});
 		}
 
+		// Wait until the commands that were scheduled with the old MaxAhead have been executed.
 		std::uint64_t const period = std::lcm(current.FrameSendRate, requested.FrameSendRate);
 		std::uint64_t const old_horizon = static_cast<std::uint64_t>(event_frame) + current.MaxAhead;
 		std::uint64_t const activation = Divide_Round_Up(old_horizon, period) * period;
@@ -662,7 +656,6 @@ namespace NetTiming
 	}
 
 
-	/// <summary>Returns the first send boundary strictly after an event frame.</summary>
 	std::optional<std::uint32_t> Next_Send_Boundary(std::uint32_t frame, unsigned int frame_send_rate)
 	{
 		if (frame_send_rate == 0) {
@@ -677,7 +670,9 @@ namespace NetTiming
 	}
 
 
-	/// <summary>Advances one catch-up step without dropping below the target horizon.</summary>
+	/// <summary>
+	/// Returns MaxAhead for the next step. It only goes down by one FrameSendRate at a time.
+	/// </summary>
 	std::optional<unsigned int> Next_Transition_Max_Ahead(TimingSettings current, TimingSettings requested)
 	{
 		if (!Timing_Settings_Are_Valid(current) || !Timing_Settings_Are_Valid(requested) || current.FrameSendRate != requested.FrameSendRate) {
@@ -691,7 +686,6 @@ namespace NetTiming
 	}
 
 
-	/// <summary>Advances one deterministic drain or catch-up boundary.</summary>
 	std::optional<TimingTransitionAdvance> Advance_Timing_Transition(TimingTransitionState & transition, TimingSettings current, std::uint32_t frame)
 	{
 		bool const current_is_valid = transition.Activated ? Timing_Settings_Are_Valid(current) : Timing_Transition_Source_Is_Valid(current);
@@ -725,28 +719,25 @@ namespace NetTiming
 	}
 
 
-	/// <summary>Checks a staged activation frame with wraparound semantics.</summary>
+	// This works even if the frame number wraps around.
 	bool Timing_Update_Is_Due(std::uint32_t frame, std::uint32_t activation_frame)
 	{
 		return(static_cast<std::int32_t>(frame - activation_frame) >= 0);
 	}
 
 
-	/// <summary>Includes unexecuted events whose scheduled frame was skipped by a send-period change.</summary>
 	bool Event_Is_Due(int event_frame, bool is_executed, int frame)
 	{
 		return(!is_executed && event_frame <= frame);
 	}
 
 
-	/// <summary>Checks that a timing event came from the resolved master.</summary>
 	bool Timing_Authority_Is_Valid(int sender, int master)
 	{
 		return(master >= 0 && sender == master);
 	}
 
 
-	/// <summary>Validates legacy propagation delay for its negotiated protocol.</summary>
 	bool Response_Time_Is_Valid(unsigned int delay, unsigned int minimum_delay, unsigned int frame_send_rate, bool compressed)
 	{
 		if (delay < minimum_delay) {
@@ -760,7 +751,6 @@ namespace NetTiming
 	}
 
 
-	/// <summary>Checks synchronized frame-rate and scheduling bounds.</summary>
 	bool Timing_Values_Are_Valid(unsigned int desired_frame_rate, unsigned int max_ahead, unsigned int frame_send_rate)
 	{
 		if (desired_frame_rate == 0 || desired_frame_rate > 60 || frame_send_rate == 0 || frame_send_rate > 10) {

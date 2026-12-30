@@ -47,13 +47,6 @@ bool Test_Display_Mode_Dialog(int width, int height);
 static void Display_Options_Dialog(void);
 
 
-/// <summary>
-/// Brings up the main options dialog.
-/// Opens the sound, display, keyboard and game settings screens on request until the player
-/// backs out. A resolution change is offered as a trial first, and the settings are written
-/// out when the player leaves.
-/// </summary>
-/// <remarks>Game logic is suspended for the duration of this routine.</remarks>
 void Main_Options_Dialog(void)
 {
 	bool old_game_active = GameActive;
@@ -87,13 +80,8 @@ void Main_Options_Dialog(void)
 
 
 /// <summary>
-/// Switches the game over to a new render resolution.
-/// Every drawing surface is destroyed and recreated at the new size, so any pointer held
-/// across this call is stale.
+/// Deletes and creates all surfaces again, so don't use old pointers to them afterwards.
 /// </summary>
-/// <param name="width">The width to render at.</param>
-/// <param name="height">The height to render at.</param>
-/// <returns>bool; Was the mode changed? If not, nothing has been disturbed.</returns>
 bool Change_Display_Mode(int width, int height)
 {
 	DebugString("About to set video mode\n");
@@ -145,13 +133,7 @@ bool Change_Display_Mode(int width, int height)
 		return(false);
 	}
 
-	/*
-	 * A window that is tracking the frame follows it to the new size. One the player
-	 * sized themselves, and a window covering the screen, both stay as they are and the
-	 * frame is scaled into them instead.
-	 */
 	if (WindowedMode && Options.WindowWidth <= 0 && Options.WindowHeight <= 0) {
-		// The window grows about its middle, so the picture stays where the player was looking.
 		Main_Window_Resize(width, height);
 	}
 
@@ -185,14 +167,9 @@ bool Change_Display_Mode(int width, int height)
 
 
 /// <summary>
-/// Tries a display mode out and asks the player to confirm it.
-/// This routine switches to the requested mode and puts up a confirmation dialog. If the
-/// player does not accept the mode -- or says nothing at all, because a bad mode may well
-/// leave the screen unreadable -- the previous resolution is restored.
+/// Returns true if the player keeps the new mode. Otherwise, the mode from the options is set
+/// again.
 /// </summary>
-/// <param name="width">The width of the display mode to try.</param>
-/// <param name="height">The height of the display mode to try.</param>
-/// <returns>bool; Was the new display mode accepted and left in place?</returns>
 bool Test_Display_Mode_Dialog(int width, int height)
 {
 	DebugString("Testing display mode @ %dx%d\n", width, height);
@@ -225,11 +202,6 @@ bool Test_Display_Mode_Dialog(int width, int height)
 }
 
 
-/// <summary>
-/// Shows the display options until the player leaves them or keeps a new display mode.
-/// A picked mode is applied as a trial; if the player does not confirm it, the screen opens
-/// again.
-/// </summary>
 static void Display_Options_Dialog(void)
 {
 	while (true) {

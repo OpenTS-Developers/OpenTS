@@ -1,12 +1,12 @@
 ---
 key: MaximumQueuedObjects
-summary: The most entries a production queue may hold.
-see_also: ["system:production"]
+summary: How many units can be queued behind the one being built.
+section: production#build-queue
 when_omitted:
   kind: value
   value: "5"
 ---
 
-A production slot holds one object in progress and up to this many orders waiting behind it. At the default `5`, a player can have six objects of one production slot, such as infantry, on order at once. An order past the limit is refused, and the player who gave it hears [`ScoldSound`](/keys/scoldsound/).
+The limit is for all units in the same queue together, regardless of their type and the number of factories. When the queue is full, further orders are ignored, and the player hears the [`ScoldSound`](/keys/scoldsound/).
 
-Structures never queue, so the limit does not apply to them. [The queue](/systems/production/#the-queue) describes what a second structure order does instead.
+Don't set a negative number, or units stay in production when [`RecheckPrerequisites=yes`](/keys/recheckprerequisites/) should cancel them.

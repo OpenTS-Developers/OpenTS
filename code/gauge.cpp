@@ -26,14 +26,6 @@
  *                                                                                             *
  *                  Last Update : January 16, 1995 [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   GaugeClass::Action -- Handles input events for the gauge.                                 *
- *   GaugeClass::Draw_Me -- Draws the body of the gauge.                                       *
- *   GaugeClass::Pixel_To_Value -- Convert a pixel offset into a gauge value.                  *
- *   GaugeClass::Set_Maximum -- Sets the maximum value for the gauge.                          *
- *   GaugeClass::Set_Value -- Set the value of the gauge.                                      *
- *   GaugeClass::Value_To_Pixel -- Convert gauge value to pixel offset.                        *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

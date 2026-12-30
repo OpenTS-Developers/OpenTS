@@ -137,6 +137,7 @@ CONCRETE_TYPES = {
     "VoxelAnimTypeClass": "VoxelAnimType",
     "OverlayTypeClass": "OverlayType",
     "IsometricTileTypeClass": "IsometricTileType",
+    "ArmorTypeClass": "ArmorType",
     "WarheadTypeClass": "WarheadType",
     "WeaponTypeClass": "WeaponType",
     "SuperWeaponTypeClass": "SuperWeaponType",
@@ -174,6 +175,7 @@ DEFAULT_TYPE_FILE = "rules.ini"
 RULES_OBJECTS_LOADERS = {
     'HouseTypes': 'HouseTypeClass',
     'Sides': 'SideClass',
+    'ArmorTypes': 'ArmorTypeClass',
     'SuperWeaponTypes': 'SuperWeaponTypeClass',
     'AnimTypes': 'AnimTypeClass',
     'BuildingTypes': 'BuildingTypeClass',
@@ -266,12 +268,13 @@ def computed_key_records(path, cls, raw, body, offset):
 # ---------------------------------------------------------------------------
 
 _COMMENT_OR_STRING = re.compile(r'"(?:[^"\\]|\\.)*"?|//[^\n]*|/\*.*?(?:\*/|\Z)', re.S)
-_NOT_NEWLINE = re.compile(r"[^\n]")
 
 
 def _blank_comment(match):
     token = match.group()
-    return token if token[0] == '"' else _NOT_NEWLINE.sub(" ", token)
+    if token[0] == '"':
+        return token
+    return "\n".join(" " * len(line) for line in token.split("\n"))
 
 
 # Every scanner strips the same source files, so one process strips each once.
@@ -902,6 +905,7 @@ UNITS = [
     ("isotype.cpp", "IsometricTileTypeClass"),
     ("vanimtype.cpp", "VoxelAnimTypeClass"),
     ("weapon.cpp", "WeaponTypeClass"),
+    ("armortype.cpp", "ArmorTypeClass"),
     ("warhead.cpp", "WarheadTypeClass"),
     ("tiberium.cpp", "TiberiumClass"),
     ("teamtype.cpp", "TeamTypeClass"),

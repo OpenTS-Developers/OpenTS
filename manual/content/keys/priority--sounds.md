@@ -1,28 +1,17 @@
 ---
 key: Priority
 scope: sounds
-label: Sound playback priority
+label: Sounds
+summary: Determines which sounds play when there are too many at the same time. Sounds with a higher priority win.
+section: sound-effects#too-many-sounds
 see_also: [Limit, Volume, Channels]
 when_omitted:
   kind: value
   value: "10"
 ---
 
-`Priority=` decides which sound effect gives up its voice when more sound effects want to play than [`Channels=`](/keys/channels/) allows. A higher priority wins. Write a number from 0 to 255, or one of `LOWEST`, `LOW`, `NORMAL`, `HIGH` and `CRITICAL` for 0, 10, 50, 100 and 255. A number outside that range is held to it, and any other word is ignored.
+Set a `Priority` for new sounds that players should hear. The default of `10` is low, so in a large battle, these sounds are the first to go missing if others have a higher one.
 
-A new sound takes a free voice whatever its priority. When every voice is in use, the playing sound with the lowest priority is the one that can give up its voice. Among equal priorities, that is the quietest, or the oldest when their loudness is within a tenth. The new sound takes that voice when either is true:
+You can also write a word: `LOWEST` is `0`, `LOW` is `10`, `NORMAL` is `50`, `HIGH` is `100` and `CRITICAL` is `255`.
 
-- its priority is higher;
-- the priorities are equal, and the playing sound is more than a tenth quieter than the new one.
-
-Otherwise the new sound is refused and does not play. With `QUEUE` in its [`Control=`](/keys/control/), a sound refused when the game plays it keeps trying for up to two seconds first.
-
-```ini title="sound01.ini"
-[EXPLOLG1]
-Priority=50
-
-[MYALERT]
-Priority=CRITICAL
-```
-
-Loudness only breaks ties between equal priorities; a quiet or distant sound keeps the priority it was given. [`Limit=`](/keys/limit/) applies first and separately, among copies of the same sound.
+It has no effect while a channel is free. A sound from far away can replace a loud one with a lower priority. If the numbers are equal, the volume counts: a new sound replaces one that is more than 10% quieter.

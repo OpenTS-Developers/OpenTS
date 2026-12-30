@@ -27,6 +27,17 @@ FORMAT_ROUTES = {
 }
 COMMAND_TABLES = ("registered_commands", "fixed_controls", "launch_options")
 REFERENCE_FIELDS = {"type", "id", "scope"}
+# Key scopes that were merged into another one. Released change records, which
+# cannot be edited, still name them.
+MERGED_KEY_SCOPES = {
+    ("Official", "scenarios-2"): "scenarios",
+    ("Player", "scenarios-2"): "scenarios",
+}
+
+
+# Systems whose page was merged into another one. The site redirects the old
+# address; keep MERGED_SYSTEMS in site/src/lib/data.ts the same.
+MERGED_SYSTEMS = {"route-search": "movement-and-terrain", "ai-team-execution": "ai-team-production", "multiplayer-movies": "starting-forces", "diplomacy": "chat", "shared-control": "chat", "multiplayer-score-screen": "leaving-a-match", "out-of-sync-recovery": "reconnect-dialog"}
 
 
 def read_yaml(path):
@@ -260,6 +271,21 @@ def lifecycle_differences(current, other):
         if current.get(field, default) != theirs:
             result.append(field)
     return result
+
+
+def merged_scope(target):
+    """Return the scope a target names now, following a merged one."""
+    scope = target.get("scope")
+    if target.get("type") != "key":
+        return scope
+    return MERGED_KEY_SCOPES.get((target.get("id"), scope), scope)
+
+
+def merged_id(target):
+    """Return the entity a target names now, following a merged system."""
+    if target.get("type") != "system":
+        return target.get("id")
+    return MERGED_SYSTEMS.get(target.get("id"), target.get("id"))
 
 
 def target_key(target):
@@ -569,10 +595,11 @@ def validate_changes(
                 elif target["scope"] in scope_ids(keys[target["id"]]):
                     errors.append(
                         f"{target_context}: removed key scope is still active")
-            elif (not active_entity(target, keys, scripts, formats, enums, entities)
-                    and (target["scope"] is not None
-                         or (target["type"], target["id"]) not in tombstone_map)):
-                # A target may name a removed entity that has a tombstone;
+            elif (not active_entity(
+                    {**target, "id": merged_id(target), "scope": merged_scope(target)},
+                    keys, scripts, formats, enums, entities)
+                    and (target["type"], target["id"]) not in tombstone_map):
+                # A target may name a removed entity that has a tombstone, or one of its scopes;
                 # validate_history rejects events at or after its removal.
                 errors.append(
                     f"{target_context}: unknown active entity "
@@ -910,6 +937,6 @@ def omission_targets(changes):
         for target in change["data"].get("targets", []):
             if (target.get("type") == "key"
                     and target.get("effect") in {"added", "changed"}):
-                result.add((target.get("id"), target.get("scope")))
+                result.add((target.get("id"), merged_scope(target)))
     return result
 

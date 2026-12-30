@@ -26,15 +26,6 @@
  *                                                                                             *
  *                  Last Update : January 19, 1995 [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   TextButtonClass::Draw_Background -- Draws the background to the text button.              *
- *   TextButtonClass::Draw_Me -- Draws the text buttons as indicated.                          *
- *   TextButtonClass::Draw_Text -- This draws the text for the text button.                    *
- *   TextButtonClass::Set_Text -- Assigns a new text string to this button.                    *
- *   TextButtonClass::Set_Text -- Sets the text for this text button.                          *
- *   TextButtonClass::TextButtonClass -- Normal constructor for a text button.                 *
- *   TextButtonClass::TextButtonClass -- Normal constructor for a text button.                 *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

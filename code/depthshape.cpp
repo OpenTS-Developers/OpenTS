@@ -21,15 +21,15 @@ BuildingDepthShapeClass BuildingDepthShape;
 
 namespace {
 
-// The cache grows in steps of this many pixels, and a lookup that would make it hold more
-// than BUILDING_CACHE_LIMIT offsets is computed directly instead.
 int const BUILDING_CACHE_STEP = 64;
 long long const BUILDING_CACHE_LIMIT = 8 * 1024 * 1024;
 
-// Rows higher than this above the tip read as this row, which keeps every offset within a short.
+// Higher rows would not fit into a short.
 int const BUILDING_HIGHEST_ROW = 3 * SHRT_MAX;
 
 
+// From the center outward, the depth falls by one every 3 columns. It grows by one every 3 rows
+// upward.
 void Fill_Building_Side(short * row, int index, int step, int columns, int count, int above)
 {
 	int side = columns >> 1;
@@ -93,10 +93,6 @@ void Fill_Building_Row(int x, int y, int count, short * row)
 } // namespace
 
 
-/// <summary>
-/// Reads frame `frame` of `shapes`, which must be uncompressed. A missing shape set or frame
-/// reads as zero everywhere.
-/// </summary>
 ShapeDepthShapeClass::ShapeDepthShapeClass(ShapeSet const * shapes, int frame) :
 	Data(NULL),
 	Width(0),
@@ -115,14 +111,8 @@ ShapeDepthShapeClass::ShapeDepthShapeClass(ShapeSet const * shapes, int frame) :
 }
 
 
-/// <summary>
-/// Returns the depth offsets of columns `x` through `x + count - 1` of row `y`, written to
-/// `scratch`, which must hold `count` values. Pixels outside the frame read zero.
-/// </summary>
 short const * ShapeDepthShapeClass::Row(int x, int y, int count, short * scratch)
 {
-	// The frame offset is added where a canvas-to-frame conversion would subtract it, as in
-	// the original lookup.
 	x += OffsetX;
 	y += OffsetY;
 
@@ -143,19 +133,6 @@ short const * ShapeDepthShapeClass::Row(int x, int y, int count, short * scratch
 }
 
 
-/// <summary>
-/// Returns the building depth offsets of columns `x` through `x + count - 1` of row `y`,
-/// where (0, 0) is the tip under the foundation's south corner and the centre line runs
-/// between columns -1 and 0. The result is `scratch`, which must hold `count` values, or
-/// cache storage that stays valid until the next call.
-/// </summary>
-/// <remarks>
-/// With BUILDNGZ.SHP's column 144 and row 196 at (0, 0), the offsets equal that file's values
-/// minus 39 wherever it has a pixel, except 176 pixels near its top that the file has one
-/// lower. The depth keeps rising toward the top and falling toward the sides up to 98,301
-/// pixels above the tip; higher rows read as that row. It is zero below the two front edges.
-/// A lookup outside the cached area allocates while the cache grows.
-/// </remarks>
 short const * BuildingDepthShapeClass::Row(int x, int y, int count, short * scratch)
 {
 	if (count <= 0) {
@@ -186,7 +163,6 @@ bool BuildingDepthShapeClass::Covers(int x, int y, int count) const
 
 bool BuildingDepthShapeClass::Grow(int x, int y, int count)
 {
-	// The cache stays symmetric about the centre line, so mirrored art needs no second step.
 	long long const step = BUILDING_CACHE_STEP;
 	long long const needed_half = std::max({(long long)HalfWidth, -(long long)x, (long long)x + count});
 	long long const needed_rows = 1 - std::min(Cells.empty() ? 0LL : (long long)Top, (long long)y);

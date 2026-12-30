@@ -1,12 +1,11 @@
 ---
 key: RevealByHeight
-summary: Whether high ground between an object and a cell blocks that cell from being revealed.
-see_also: ["system:map-visibility", Sight]
+summary: Prevents units and buildings from seeing ground that is much higher than they are.
+section: map-visibility#height
+see_also: [Sight]
 when_omitted:
   kind: value
   value: "yes"
 ---
 
-With `yes`, high ground can hide cells from a look. Each cell in the sight radius is revealed only if the ground at one nearby probe cell is no more than three height levels above the object looking. With `no`, every cell in the sight radius is revealed, whatever the terrain.
-
-[The scan](/systems/map-visibility/#the-scan) shows which cell is probed.
+With `no`, units and buildings see everything within their [`Sight`](/keys/sight/). They still see farther when they are higher up, because that is set with [`LeptonsPerSightIncrease`](/keys/leptonspersightincrease/).

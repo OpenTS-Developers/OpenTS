@@ -34,10 +34,7 @@ namespace Headless
 		char FailureText[_MAX_PATH + 256] = "";
 
 
-		/// <summary>
-		/// Stops every dialog the run could show, and connects stderr to the console the game
-		/// was started from, when there is one.
-		/// </summary>
+		// No message box may appear, because nobody would close it.
 		void Enter_Unattended(void)
 		{
 			Exception_Set_Unattended(true);
@@ -52,9 +49,8 @@ namespace Headless
 
 
 	/// <summary>
-	/// Makes this run headless and names the task it performs. Call it while the command line
-	/// is parsed, so that a failure later in startup shows no dialog either. Requesting a
-	/// second, different task is refused by Check_Request.
+	/// Call this while the command line is read. If two different tasks are requested,
+	/// Check_Request fails.
 	/// </summary>
 	void Request(Task const & task)
 	{
@@ -75,10 +71,8 @@ namespace Headless
 
 
 	/// <summary>
-	/// Refuses a headless request that names two tasks, or one whose options are incomplete,
-	/// reporting why.
+	/// False if the options of the task are wrong. True without a task.
 	/// </summary>
-	/// <returns>bool; Can startup go on?</returns>
 	bool Check_Request(void)
 	{
 		if (!IsRequested) {
@@ -94,9 +88,6 @@ namespace Headless
 	}
 
 
-	/// <summary>
-	/// Performs the requested task in place of the menu and sets the exit code from its result.
-	/// </summary>
 	void Run(void)
 	{
 		ExitCode = Requested.Run() ? EXIT_SUCCESS : EXIT_FAILURE;
@@ -104,8 +95,7 @@ namespace Headless
 
 
 	/// <summary>
-	/// Records why the run failed, in the debug log and on the console the game was started
-	/// from. The run exits with a failure code unless the task goes on to succeed.
+	/// Reports an error of the task. The task has to return false too.
 	/// </summary>
 	void Fail(char const * format, ...)
 	{
@@ -127,18 +117,12 @@ namespace Headless
 	}
 
 
-	/// <summary>
-	/// The process exit code: success only once the task has succeeded.
-	/// </summary>
 	int Exit_Code(void)
 	{
 		return(ExitCode);
 	}
 
 
-	/// <summary>
-	/// The reason the last Fail gave, or an empty string when nothing failed.
-	/// </summary>
 	char const * Failure(void)
 	{
 		return(FailureText);

@@ -1,5 +1,5 @@
 ---
-title: A sell order that changes nothing plays no click sound
+title: Fix the click sound when selling a building that is already being sold
 category: fix
 release: 0.3.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - JoyfulShush
 ---
 
-A sell order for a structure that was already being sold still played the sell click sound, although the order changed nothing. It now plays no sound.
+A sell order for a building that was already being sold still played the [`GenericClick`](/keys/genericclick/) sound. Now it plays no sound.

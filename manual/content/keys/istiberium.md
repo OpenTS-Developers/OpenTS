@@ -1,4 +1,4 @@
 ---
 key: IsTiberium
-summary: Can seed Tiberium where the debris comes down.
+summary: Plants Tiberium where debris or a meteor comes down.
 ---

@@ -13,8 +13,6 @@
 
 #pragma once
 
-/// TS names and comments derived from FS/FA2.
-
 enum TActionType {
 	TACTION_NONE,
 
@@ -22,8 +20,9 @@ enum TActionType {
 	TACTION_LOSE,							// player loses.
 	TACTION_BEGIN_PRODUCTION,				// computer begins factory production.
 	TACTION_CREATE_TEAM,					// computer creates a certain type of team
-	TACTION_DESTROY_TEAM,					/// Destroy all teams of the type specified.
+	TACTION_DESTROY_TEAM,					// Disband all teams of the given type. The units stay alive.
 	TACTION_ALL_HUNT,						// all enemy units go into hunt mode (teams destroyed).
+	// TACTION_ALL_HUNT is for the units of the given house.
 	TACTION_REINFORCEMENTS,					// player gets reinforcements (house that gets them is determined by the Reinforcement instance)
 	TACTION_DZ,								// Deploy drop zone smoke.
 	TACTION_FIRE_SALE,						// Sell all buildings and go on rampage.
@@ -31,12 +30,13 @@ enum TActionType {
 	TACTION_TEXT_TRIGGER,					// Triggers a text message display.
 	TACTION_DESTROY_TRIGGER,				// Destroy specified trigger.
 	TACTION_AUTOCREATE,						// Computer to autocreate teams.
-	TACTION_CHANGE_HOUSE,					/// Changes owning house to the one specified.
+	TACTION_CHANGE_HOUSE,					// All objects with this trigger go to the given house.
 	TACTION_ALLOWWIN,						// Allows winning if triggered.
 
 	TACTION_REVEAL_ALL,						// Reveal the entire map.
 	TACTION_REVEAL_SOME,					// Reveal map around cell #.
 	TACTION_REVEAL_ZONE,					// Reveal all of specified zone.
+	// TACTION_REVEAL_ZONE reveals the zone of a waypoint.
 	TACTION_PLAY_SOUND,						// Play sound effect.
 	TACTION_PLAY_MUSIC,						// Play musical score.
 	TACTION_PLAY_SPEECH,					// Play EVA speech.
@@ -57,89 +57,89 @@ enum TActionType {
 
 	TACTION_PREFERRED_TARGET,				// Designates preferred target for house.
 
-	TACTION_ALL_CHANGE_HOUSE,				/// All objects of one house change ownership.
-	TACTION_MAKE_ALLY,						/// Cause this house to ally with another.
-	TACTION_MAKE_ENEMY,						/// Cause this house to declare war on another.
-	TACTION_CHANGE_ZOOM,					/// Change the radar map zoom level.
-	TACTION_RESIZE_PLAYER_VIEW,				/// Resize the player's viewing rectangle.
-	TACTION_PLAY_ANIM,						/// Play animation at specified cell.
-	TACTION_DO_EXPLOSION,					/// Create explosion at specified cell.
-	TACTION_METEOR_IMPACT,					/// Send a meteor at the specified cell.
-	TACTION_ION_STORM_START,				/// Start an ion storm.
-	TACTION_ION_STORM_STOP,					/// Stop the ion storm in progress.
-	TACTION_LOCK_INPUT,						/// Disable user input.
-	TACTION_UNLOCK_INPUT,					/// Enable user input.
-	TACTION_CENTER_VIEWPOINT,				/// Move tactical view to waypoint.
-	TACTION_ZOOM_IN,						/// Zoom the tactical map in.
-	TACTION_ZOOM_OUT,						/// Zoom the tactical map out.
-	TACTION_RESHROUD,						/// Reshroud the entire map.
-	TACTION_CHANGE_SPOTLIGHT_BEHAVIOR,		/// Change attached building's spotlight behavior.
-	TACTION_ENABLE_TRIGGER,					/// Enable the specified trigger.
-	TACTION_DISABLE_TRIGGER,				/// Disable the specified trigger.
-	TACTION_RADAR_EVENT,					/// Create radar event at waypoint.
-	TACTION_SET_LOCAL,						/// Set local variable.
-	TACTION_CLEAR_LOCAL,					/// Clear local variable.
-	TACTION_METEOR_SHOWER,					/// Create meteor shower around waypoint.
-	TACTION_REDUCE_TIBERIUM,				/// Reduce Tiberium around waypoint.
-	TACTION_SELL_ATTACHED,					/// Sell building attached to this trigger.
-	TACTION_TURN_OFF_ATTACHED,				/// Turn off attached building.
-	TACTION_TURN_ON_ATTACHED,				/// Turn on attached building.
-	TACTION_DAMAGE,							/// Apply 100 points of HE damage at location.
-	TACTION_LIGHT_SMALL,					/// Small light flash at location.
-	TACTION_LIGHT_MEDIUM,					/// Medium light flash at location.
-	TACTION_LIGHT_LARGE,					/// Large light flash at location.
-	TACTION_ANNOUNCE_WIN,					/// Announce that player has won.
-	TACTION_ANNOUNCE_LOSE,					/// Announce that player has lost.
-	TACTION_FORCE_END,						/// Force end of scenario.
-	TACTION_DESTROY_TAG,					/// Destroy tag and all attached triggers.
-	TACTION_SET_AMBIENT_STEP,				/// Set ambient light fade step value.
-	TACTION_SET_AMBIENT_RATE,				/// Set ambient light fade rate.
-	TACTION_SET_AMBIENT_LIGHT,				/// Fade ambient light to new level.
-	TACTION_BEGIN_AI_TRIGGERS,				/// Start AI triggers for specified house.
-	TACTION_STOP_AI_TRIGGERS,				/// Stop AI triggers for specified house.
-	TACTION_SET_AI_TRIGGER_TEAM_RATIO,		/// Percentage of teams created for AI triggers.
-	TACTION_SET_TEAM_AIRCRAFT_RATIO,		/// Percentage of aircraft created for teams.
-	TACTION_SET_TEAM_INFANTRY_RATIO,		/// Percentage of infantry created for teams.
-	TACTION_SET_TEAM_UNIT_RATIO,			/// Percentage of units created for teams.
-	TACTION_REINFORCEMENTS_SPECIAL,			/// Create reinforcement team at special waypoint.
-	TACTION_WAKEUP_SELF,					/// Break out of sleep or harmless mode.
-	TACTION_WAKEUP_ALL_SLEEP,				/// Break all units out of sleep mode.
-	TACTION_WAKEUP_ALL_HARMLESS,			/// Break all units out of harmless mode.
-	TACTION_WAKEUP_GROUP,					/// Wake up all units of specified group.
-	TACTION_VEIN_GROWTH,					/// Control if veins grow or not.
-	TACTION_TIB_GROWTH,						/// Control if Tiberium grows or not.
-	TACTION_ICE_GROWTH,						/// Control if ice grows or not.
-	TACTION_PARTICLE_ANIM,					/// Show particle animation at location.
-	TACTION_REMOVE_PARTICLE_ANIM,			/// Delete particle anims at location.
-	TACTION_ION_LIGHTNING_STRIKE,			/// Single ion storm lightning strike.
-	TACTION_GO_BERZERK,						/// Attached cyborg goes berzerk.
-	TACTION_ACTIVATE_FIRESTORM,				/// Turn on house's firestorm defense.
-	TACTION_DEACTIVATE_FIRESTORM,			/// Turn off house's firestorm defense.
-	TACTION_ION_CANNON,						/// Fire Ion Cannon at waypoint.
-	TACTION_MULTI_MISSILE,					/// Fire nuke at waypoint from nearest edge.
-	TACTION_CHEM_MISSILE,					/// Fire chemical missile at waypoint.
-	TACTION_TOGGLE_TRAIN_CARGO,				/// Toggle cargo train dropping crate.
-	TACTION_PLAY_SOUND_RANDOM,				/// Play sound effect at random waypoint.
-	TACTION_PLAY_SOUND_AT,					/// Play sound effect at waypoint.
-	TACTION_PLAY_INGAME_MOVIE,				/// Play movie ingame without pausing.
-	TACTION_FLASH_TEAM,						/// Flash team for specified number of frames.
-	TACTION_DISABLE_SPEECH,					/// Disable EVA speech.
-	TACTION_ENABLE_SPEECH,					/// Enable EVA speech.
-	TACTION_SET_GROUP_ID,					/// Set group ID of attached object.
-	TACTION_TALK_BUBBLE,					/// Display talk bubble over unit.
-	TACTION_GIVE_CREDITS,					// Give or take credits from a house.
-	TACTION_ENABLE_SHORT_GAME,				// Turn the short game rule on.
-	TACTION_DISABLE_SHORT_GAME,				// Turn the short game rule off.
-	TACTION_CREATE_BUILDING_AT,				// Place a building at a waypoint.
-	TACTION_HOUSE_DESTROY_ALL,				// Destroy everything a house owns and defeat it.
-	TACTION_MAKE_ELITE,						// Promote attached objects to elite.
-	TACTION_ENABLE_ALLY_REVEAL,				// Let allies see what each other reveals.
-	TACTION_DISABLE_ALLY_REVEAL,			// Stop allies seeing what each other reveals.
-	TACTION_CREATE_AUTOSAVE,				// Save the game once the frame has finished.
-	TACTION_DELETE_OBJECT,					// Remove attached objects without destroying them.
-	TACTION_ALL_ASSIGN_MISSION,				// Give every foot unit of the house a mission.
-	TACTION_MAKE_ALLY_ONE_WAY,				// Ally with a house without the reverse alliance.
-	TACTION_MAKE_ENEMY_ONE_WAY,				// Declare war on a house.
+	TACTION_ALL_CHANGE_HOUSE,			// Everything of this house goes to the given house.
+	TACTION_MAKE_ALLY,					// Both houses ally with each other.
+	TACTION_MAKE_ENEMY,					// Both houses declare war on each other.
+	TACTION_CHANGE_ZOOM,				// Does nothing.
+	TACTION_RESIZE_PLAYER_VIEW,			// Change the playable area of the map.
+	TACTION_PLAY_ANIM,					// Play an animation at a waypoint.
+	TACTION_DO_EXPLOSION,				// Explosion of the given weapon at a waypoint.
+	TACTION_METEOR_IMPACT,				// Create the given voxel animation at a waypoint.
+	TACTION_ION_STORM_START,			// Duration in seconds.
+	TACTION_ION_STORM_STOP,				// Stop the ion storm in progress.
+	TACTION_LOCK_INPUT,					// Disable user input.
+	TACTION_UNLOCK_INPUT,				// Enable user input.
+	TACTION_CENTER_VIEWPOINT,			// Scroll to a waypoint at the given speed.
+	TACTION_ZOOM_IN,					// Zoom in by ZoomInFactor and ignore input until zoomed out.
+	TACTION_ZOOM_OUT,					// Zoom the tactical map out.
+	TACTION_RESHROUD,					// Reshroud the entire map.
+	TACTION_CHANGE_SPOTLIGHT_BEHAVIOR,	// For all buildings with this trigger.
+	TACTION_ENABLE_TRIGGER,				// Only if the trigger is enabled at the current difficulty.
+	TACTION_DISABLE_TRIGGER,			// Disable the specified trigger.
+	TACTION_RADAR_EVENT,				// At a waypoint.
+	TACTION_SET_LOCAL,					// Set a local variable to true.
+	TACTION_CLEAR_LOCAL,				// Set a local variable to false.
+	TACTION_METEOR_SHOWER,				// Meteors around a waypoint.
+	TACTION_REDUCE_TIBERIUM,			// At a waypoint.
+	TACTION_SELL_ATTACHED,				// Sell all buildings with this trigger.
+	TACTION_TURN_OFF_ATTACHED,			// Turn off the power of all buildings with this trigger.
+	TACTION_TURN_ON_ATTACHED,			// Turn it on again.
+	TACTION_DAMAGE,						// 100 damage at a waypoint and four times around it.
+	TACTION_LIGHT_SMALL,				// Flash of light at a waypoint, without damage.
+	TACTION_LIGHT_MEDIUM,				// Medium light flash at location.
+	TACTION_LIGHT_LARGE,				// Large light flash at location.
+	TACTION_ANNOUNCE_WIN,				// The player wins without the usual delay.
+	TACTION_ANNOUNCE_LOSE,				// The player loses without the usual delay.
+	TACTION_FORCE_END,					// The player wins, unless the mission is already won or lost.
+	TACTION_DESTROY_TAG,				// Delete a tag and all of its triggers.
+	TACTION_SET_AMBIENT_STEP,			// Same as AmbientChangeStep. 1 is 100 percent of light.
+	TACTION_SET_AMBIENT_RATE,			// Same as AmbientChangeRate. In minutes between two steps.
+	TACTION_SET_AMBIENT_LIGHT,			// Fade to this level, in percent.
+	TACTION_BEGIN_AI_TRIGGERS,			// For the given house.
+	TACTION_STOP_AI_TRIGGERS,			// For the given house.
+	TACTION_SET_AI_TRIGGER_TEAM_RATIO,	// Chance in percent that an AI trigger chooses the next team.
+	TACTION_SET_TEAM_AIRCRAFT_RATIO,	// Unused. The game only stores the value.
+	TACTION_SET_TEAM_INFANTRY_RATIO,	// Unused.
+	TACTION_SET_TEAM_UNIT_RATIO,		// Unused.
+	TACTION_REINFORCEMENTS_SPECIAL,		// Reinforcements that arrive at the given waypoint.
+	TACTION_WAKEUP_SELF,				// Units with this trigger in Sleep or Harmless go to Guard.
+	TACTION_WAKEUP_ALL_SLEEP,			// Only for units of other houses.
+	TACTION_WAKEUP_ALL_HARMLESS,		// Only for units of this house.
+	TACTION_WAKEUP_GROUP,				// Units of all houses in the given group.
+	TACTION_VEIN_GROWTH,				// Turn growth on or off.
+	TACTION_TIB_GROWTH,					// Control if Tiberium grows or not.
+	TACTION_ICE_GROWTH,					// Control if ice grows or not.
+	TACTION_PARTICLE_ANIM,				// Create a particle system at a waypoint.
+	TACTION_REMOVE_PARTICLE_ANIM,		// Delete all particle systems in the cell of a waypoint.
+	TACTION_ION_LIGHTNING_STRIKE,		// One lightning strike at a waypoint.
+	TACTION_GO_BERZERK,					// For all infantry with this trigger.
+	TACTION_ACTIVATE_FIRESTORM,			// Turn on house's firestorm defense.
+	TACTION_DEACTIVATE_FIRESTORM,		// Turn off house's firestorm defense.
+	TACTION_ION_CANNON,					// At a waypoint.
+	TACTION_MULTI_MISSILE,				// MultiLauncher at a waypoint, from the nearest map edge.
+	TACTION_CHEM_MISSILE,				// The same with ChemLauncher.
+	TACTION_TOGGLE_TRAIN_CARGO,			// Change whether destroyed train cars leave a crate.
+	TACTION_PLAY_SOUND_RANDOM,			// At a random waypoint.
+	TACTION_PLAY_SOUND_AT,				// At a waypoint.
+	TACTION_PLAY_INGAME_MOVIE,			// The game continues during the movie.
+	TACTION_FLASH_TEAM,					// For the given number of frames.
+	TACTION_DISABLE_SPEECH,				// Turn off EVA.
+	TACTION_ENABLE_SPEECH,				// Turn on EVA.
+	TACTION_SET_GROUP_ID,				// Only for the object that caused the event.
+	TACTION_TALK_BUBBLE,				// Over a unit of the team. Without a team, remove the bubble.
+	TACTION_GIVE_CREDITS,				// A negative amount takes credits away.
+	TACTION_ENABLE_SHORT_GAME,			// Turn the short game rule on.
+	TACTION_DISABLE_SHORT_GAME,			// Turn the short game rule off.
+	TACTION_CREATE_BUILDING_AT,			// At a waypoint.
+	TACTION_HOUSE_DESTROY_ALL,			// Destroy everything of the house. It is then defeated.
+	TACTION_MAKE_ELITE,					// For all objects with this trigger.
+	TACTION_ENABLE_ALLY_REVEAL,			// Same as AllyReveal.
+	TACTION_DISABLE_ALLY_REVEAL,		// Stop allies seeing what each other reveals.
+	TACTION_CREATE_AUTOSAVE,			// Save the game once the frame has finished.
+	TACTION_DELETE_OBJECT,				// Remove all objects with this trigger, without explosions.
+	TACTION_ALL_ASSIGN_MISSION,			// For all units of this house.
+	TACTION_MAKE_ALLY_ONE_WAY,			// Ally with a house without the reverse alliance.
+	TACTION_MAKE_ENEMY_ONE_WAY,			// If they are allies, the other house ends the alliance too.
 
 	TACTION_COUNT,
 	TACTION_FIRST=0

@@ -1,11 +1,13 @@
 ---
 key: TrackTunnels
-summary: The tile set that supplies the four railway tunnel mouths, one per facing.
+summary: Tile set with the entrances of railway tunnels.
 see_also: [Tunnels, DirtTunnels, DirtTrackTunnels]
 when_omitted:
   kind: value
   value: "-1"
-  note: No tile set is bound to the role.
+  note: No tile set.
 ---
 
-The four pieces create tunnel entrances exactly as the road tunnel pieces do. [`Tunnels`](/keys/tunnels/) covers the land-type requirement and which facing each piece gives. This role is tested second of the four tunnel roles, so a tile that also falls inside the `Tunnels` set takes its facing from its position in that set.
+The value is the number of the [tile set](/systems/theaters/#special-tile-sets), such as `21` for `[TileSet0021]`.
+
+The four tiles are the entrances to the east, south, west and north, in this order. They need the [land type](/formats/theater-control/#land-types) `Tunnel` in their tile files. Units can only drive through a tunnel if the map has its route in the section `[Tubes]`. With a route, the tunnel works even without this setting.

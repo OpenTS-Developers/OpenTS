@@ -1,10 +1,10 @@
 ---
-title: Play network games over UDP instead of IPX
+title: LAN games use UDP instead of IPX
 category: feature
 release: 0.1.0
 breaking: true
 migration:
-- Allow UDP port 1234 between players on the same broadcast network. IPX network settings no longer apply.
+- Allow UDP port 1234 between the players, who have to be in the same local network. The settings for IPX no longer have any effect.
 targets:
 - type: key
   id: Socket
@@ -24,4 +24,4 @@ targets:
 credit: [ZivDero, tomsons26]
 ---
 
-LAN games now use UDP instead of IPX and discover games by broadcasting on each attached network. The IPX network options and the `-SOCKET` and `-DESTNET` launch options have been removed. One machine can host only one LAN game at a time.
+LAN games are now found with a broadcast in each network that the computer is connected to. The settings `Socket`, `NetCard` and `DestNet` and the launch options `-SOCKET` and `-DESTNET` are removed. A computer can only host one LAN game at a time.

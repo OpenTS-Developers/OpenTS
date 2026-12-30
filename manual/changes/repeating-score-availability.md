@@ -1,5 +1,5 @@
 ---
-title: Do not repeat a music track the game does not have
+title: Fix the music staying silent when the file of a repeating track is missing
 category: fix
 release: 0.2.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero]
 ---
 
-A repeating music track whose audio file was missing was tried again on every frame, and the game played no music until the player chose a track by hand. This affected a track set to restart when it ends with `Repeat=yes` in its `theme.ini` section, and any track while the sound options' repeat setting was on. During a game, another track from the playlist now plays instead.
+If the file of a repeating track was missing, there was no music until the player chose another track. This happened with tracks that have [`Repeat=yes`](/keys/repeat/) in `theme.ini`, and with every track while ["Repeat"](/keys/isscorerepeat/) was on in the sound options. Now another track from the playlist is played during a game.

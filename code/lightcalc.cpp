@@ -19,19 +19,10 @@
 
 
 /// <summary>
-/// Normalizes a tile lighting tint to its strongest channel.
-/// This routine is used by the cell lighting recalculation so that the tint handed to a
-/// tile drawer always peaks at full strength, with the brightness taken out of the tint
-/// folded into the light level instead. The caller uses the reported intensity to bring
-/// any other brightness values it is tracking for the cell into line.
+/// Scales the tints until the strongest one is NORMAL_LIGHT and changes the brightness by the same
+/// factor.
 /// </summary>
-/// <param name="intensity">Filled in with the scale divided out of the tint, expressed in
-/// 16.16 fixed point.</param>
-/// <param name="light">The light level for the tile. It is scaled to suit the normalized
-/// tint and limited to full brightness.</param>
-/// <param name="red">The red tint level, where 1000 is full strength.</param>
-/// <param name="green">The green tint level, where 1000 is full strength.</param>
-/// <param name="blue">The blue tint level, where 1000 is full strength.</param>
+/// <param name="intensity">Receives this factor as 16.16 fixed point.</param>
 void Adjust_Tile_RGB(int & intensity, int & light, int & red, int & green, int & blue)
 {
 	double temp;
@@ -108,14 +99,9 @@ void Adjust_Tile_RGB(int & intensity, int & light, int & red, int & green, int &
 
 
 /// <summary>
-/// Clamps and quantizes a tile lighting tint.
-/// This routine is used before a tint is looked up in a tile's drawer cache. The lower the
-/// detail level, the more coarsely the tint is rounded off, so that neighboring shades
-/// share one drawer rather than each building a conversion table of its own.
+/// Rounds the tints down depending on the detail level. Fewer different tints need fewer
+/// converters.
 /// </summary>
-/// <param name="red">The red tint level, where 1000 is full strength.</param>
-/// <param name="green">The green tint level, where 1000 is full strength.</param>
-/// <param name="blue">The blue tint level, where 1000 is full strength.</param>
 void Clamp_Tile_RGB(int & red, int & green, int & blue)
 {
 	red = std::min(red, NORMAL_LIGHT);
@@ -126,7 +112,6 @@ void Clamp_Tile_RGB(int & red, int & green, int & blue)
 	green = std::max(green, 0);
 	blue = std::max(blue, 0);
 
-	/// Apply quantization based on DetailLevel
 	switch (Options.DetailLevel) {
 
 		case 0:
@@ -163,9 +148,6 @@ void Clamp_Tile_RGB(int & red, int & green, int & blue)
 			break;
 
 		default:
-			/*
-			 * High detail (3 or more): no quantization applied
-			 */
 			break;
 	}
 }

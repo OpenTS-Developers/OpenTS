@@ -26,10 +26,6 @@
  *                                                                                             *
  *                  Last Update : October 17, 1994   [JLB]                                     *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   FlasherClass::Debug_Dump -- Displays current status to the monochrome screen.             *
- *   FlasherClass::Process -- Performs the logic processing for the flashing ability.          *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

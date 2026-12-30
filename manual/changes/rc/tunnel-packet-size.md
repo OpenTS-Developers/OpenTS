@@ -1,5 +1,5 @@
 ---
-title: Fix multiplayer games breaking on CnCNet tunnels that limit packets to 1024 bytes
+title: Fix multiplayer games breaking on CnCNet tunnels that only allow 1024 bytes per packet
 category: fix
 release: 0.2.0
 credit:

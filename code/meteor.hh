@@ -9,7 +9,6 @@
 
 #pragma once
 
-/// Names derived from names used in maps
 enum MeteorShowerType {
 	SHOWER_NONE=-1,
 

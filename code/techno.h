@@ -26,8 +26,6 @@
  *                                                                                             *
  *                  Last Update : April 14, 1994   [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -46,7 +44,7 @@
 #include "stage.h"
 #include "stbuffer.h"
 #include "storage.h"
-#include "techtype.h" /// This class uses TechnoTypeClass members inline, so the full definition is needed.
+#include "techtype.h" // This class uses TechnoTypeClass members inline, so the full definition is needed.
 #include "timer.h"
 #include "veteran.h"
 
@@ -95,11 +93,7 @@ class TechnoClass :	public RadioClass,
 
 		VeterancyClass Veterancy;
 
-		/*
-		 * These are this object's own armor and firepower multipliers. They are 1.0 unless a
-		 * crate powerup has changed them, and they scale on top of the house's biases of the
-		 * same name, so a crated unit is tougher or hits harder than others of its type.
-		 */
+		// From crates. The damage is divided by ArmorBias and multiplied by FirepowerBias.
 		double ArmorBias;
 		double FirepowerBias;
 
@@ -110,16 +104,9 @@ class TechnoClass :	public RadioClass,
 		*/
 		CDTimerClass<FrameTimerClass> IdleTimer;
 
-		/*
-		 * This is the countdown that blinks this object on the radar after it takes damage, so
-		 * the player can see at a glance where he is being attacked.
-		 */
 		CDTimerClass<FrameTimerClass> RadarFlashTimer;
 
-		/*
-		 * This is where this object last plotted on the radar, in radar pixels. The radar's
-		 * tracking table is keyed by it, so a moved object untracks here before plotting anew.
-		 */
+		// In pixels.
 		Point2D RadarPos;
 
 		/*
@@ -128,11 +115,8 @@ class TechnoClass :	public RadioClass,
 		*/
 		HouseSet SpiedBy;
 
-		/*
-		 * This is the group number the scenario gave the object: from the map, a trigger
-		 * action, or the team that recruited it. Teams recruit by it and triggers wake objects
-		 * by it. It is -1 when the object belongs to no group.
-		 */
+		// For teams, set in maps and by triggers. The groups that the player assigns are in
+		// ControlGroups.
 		int Group;
 
 		/*
@@ -156,10 +140,6 @@ class TechnoClass :	public RadioClass,
 		StageClass CloakingDevice;
 		CDTimerClass<FrameTimerClass> CloakDelay;
 
-		/*
-		 * This shifts where this object samples the "predator" distortion pattern it is drawn
-		 * with while cloaked, so that two cloaked objects do not shimmer in step.
-		 */
 		float PredatorOffset;
 
 		/* (Targeting Computer)
@@ -169,10 +149,7 @@ class TechnoClass :	public RadioClass,
 		AbstractClass * TarCom;
 		AbstractClass * SuspendedTarCom;
 
-		/*
-		 * This is the nose-up pitch of this aircraft, expressed in radians. A dropship pitches
-		 * up as it flares to a stop, and counts as still moving until it eases level again.
-		 */
+		// In radians. Dropships raise their nose by this angle when they slow down to land.
 		float PitchAngle;
 
 		/*
@@ -195,40 +172,18 @@ class TechnoClass :	public RadioClass,
 		*/
 		int PurchasePrice;
 
-		/*
-		 * These are the particle systems attached to this object -- one slot per kind, such as
-		 * its damage smoke or the trail of its railgun. An occupied slot blocks another system
-		 * of that kind, and for a weapon effect it also holds off the weapon that spawned it.
-		 */
 		ParticleSystemClass * ParticleSystems[ATTACHED_PARTICLE_COUNT];
 
-		/*
-		 * This is the sonic wave this object has in flight. A sonic weapon cannot fire again
-		 * while its wave lives, so an object only ever has one of them in the air at a time.
-		 */
 		WaveClass * Wave;
 
-		/*
-		 * These are the angles this object is presently tipped at, expressed in radians --
-		 * sideways rolls it about its length, forwards pitches it nose down. The rocking rates
-		 * advance them each frame, and the object is drawn tipped to match.
-		 */
+		// In radians.
 		float AngleRotatedSideways;
 		float AngleRotatedForwards;
 
-		/*
-		 * These are the rates at which the object is presently tipping, expressed in radians of
-		 * rotation per game frame. Something jolting the object sets them, and each frame they
-		 * are eased back toward zero so that the rocking dies away of its own accord.
-		 */
 		float RockingSidewaysPerFrame;
 		float RockingForwardsPerFrame;
 
-		/*
-		 * If infantry has taken this object over, then this records the type of infantry that
-		 * entered it. The same soldier steps back out if the object is later destroyed, and a
-		 * hijacked vehicle counts against that infantry type's build limit while it lives.
-		 */
+		// The infantry that stole this vehicle. It gets out again when the vehicle is destroyed.
 		InfantryType EnteredByInfType;
 
 		/*
@@ -237,18 +192,8 @@ class TechnoClass :	public RadioClass,
 		*/
 		StorageClass Storage;
 
-		/*
-		 * This is the door, hatch, or bay of this object. It swings open and shut at the rate
-		 * the object's type specifies, and whatever is trying to get out or in waits until this
-		 * reports that the door has finished moving.
-		 */
 		DoorClass Door;
 
-		/*
-		 * This is the elevation of this object's gun barrel, which swings toward a desired
-		 * pitch at its own rate just as a turret turns. Level is DIR_E, and artillery lowers
-		 * the barrel back to its type's StartPitch once it has stopped firing.
-		 */
 		FacingClass BarrelPitch;
 
 		/*
@@ -262,58 +207,25 @@ class TechnoClass :	public RadioClass,
 		*/
 		FacingClass SecondaryFacing;
 
-		/*
-		 * This is the index of the next shot within a burst, for those units or buildings that
-		 * fire several shots in quick succession. It counts up as each shot leaves and wraps
-		 * back to zero at the weapon's burst count. While it is part way through a burst the
-		 * short burst rearm timing is used rather than the regular rate of fire, and alternate
-		 * shots are fired from the opposite side of the barrel.
-		 */
+		// The number of the next shot in a burst, from 0.
 		int BurstIndex;
 
-		/*
-		 * Losing a target partway through a burst starts this countdown. The burst keeps its
-		 * next-shot index until a new target is acquired or the full rearm interval expires.
-		 */
 		bool IsBurstResetPending;
 		CDTimerClass<FrameTimerClass> BurstResetTimer;
 
-		/*
-		 * This is the countdown that keeps the targeting laser drawn from this object to
-		 * whatever it is shooting at. It is restarted with every shot, but only for the object
-		 * types that sport such a laser and only while the player is in control of them.
-		 */
 		CDTimerClass<FrameTimerClass> TargetingLaserTimer;
 
-		/*
-		 * This is the index used to pick which of a weapon's several firing sounds this object
-		 * plays. It is rolled once when the object is created and never rerolled, so each
-		 * object keeps one voice out of the selection instead of every one sounding alike.
-		 */
 		unsigned short SoundRandomSeed;
 
-		/*
-		 * This is the screen row below which a sinking object is clipped away, recalculated as
-		 * it is drawn. Cutting the image off rather than shrinking it is what makes the object
-		 * appear to slide beneath the surface.
-		 */
+		// The parts of a sinking ship below this pixel aren't drawn. 0 if it hasn't been
+		// calculated.
 		short SinkingYOffset;
 
-		/*
-		 * If this object is sinking out of sight, as a vehicle does when it breaks through the
-		 * ice or is destroyed on water, then this flag will be true. A sinking object keels
-		 * forward, is clipped off at the waterline, and is stunned so that it takes no further
-		 * orders on the way down.
-		 */
 		bool IsSinking;
 
-		// True when a destroyed vehicle sinks as a ship does; its loss was recorded when it was destroyed.
 		bool IsSinkingFromDeath;
 
-		/*
-		 * If this object should call the rest of its base to its aid when attacked, then this flag
-		 * will be true. It is the per-object counterpart of the type's IsToProtect.
-		 */
+		// Always false.
 		bool IsNeedingRescue;
 
 		/*
@@ -337,7 +249,6 @@ class TechnoClass :	public RadioClass,
 		*/
 		bool IsCloakable;
 
-		// True while this object's coverage is counted on the map.
 		bool IsSensing;
 
 		/*
@@ -399,78 +310,35 @@ class TechnoClass :	public RadioClass,
 		*/
 		bool IsALemon;
 
-		/*
-		 * This is the bonus added to this object's sight range, expressed as a percentage of
-		 * the range its type normally has. An object standing high up can see further, so the
-		 * bonus is derived from its height each time it looks.
-		 */
+		// In percent, from the height of the ground.
 		int SightIncrease;
 
-		// Both recruitment permissions default to true and can be set per object in the map.
-		bool IsTeamRecruitable;			// Required by teams whose TeamType currently has Autocreate=no.
-		bool IsAutocreateRecruitable;	// Required by teams whose TeamType currently has Autocreate=yes.
+		// The first one is for teams without Autocreate, the second one for teams with it.
+		bool IsTeamRecruitable;
+		bool IsAutocreateRecruitable;
 
-		/*
-		 * If this object is currently listed in the radar's tracking table, then this flag will
-		 * be true. That table is what lets the radar tell what is standing at a given radar
-		 * pixel, and this flag keeps an object from being entered or removed from it twice.
-		 */
 		bool IsRadarTracked;
 
-		/*
-		 * If this unit is being carried by a transport, then this flag will be true. The unit
-		 * is in "limbo" while it rides, so the flag serves to lift its shadow clear of the
-		 * transport carrying it.
-		 */
+		// Only set for vehicles in a carryall.
 		bool IsInTransport;
 
-		/*
-		 * If this object is tumbling freely, as a shot down aircraft does on its way to the
-		 * ground, then this flag will be true. While it is set the rocking angles are advanced
-		 * without the clamping and damping that would otherwise settle the object level again.
-		 */
+		// Set for crashing aircraft. Their rocking doesn't slow down.
 		bool IsRocking;
 
-		/*
-		 * If this object is carrying out the patrol mission, then this flag will be true. It
-		 * is cleared when the player hands the object an ordinary waypoint path, which is how
-		 * a patrol is broken off in favor of a one way trip.
-		 */
 		bool IsOnPatrol;
 
-		/*
-		 * If the waypoint path this object is following is a patrol loop rather than a one
-		 * shot route, then this flag will be true. It keeps the patrol cursor offered over the
-		 * map so that further legs can be added without holding the modifier keys down.
-		 */
 		bool IsOnWaypointPatrol;
 
-		/*
-		 * This is the building this object still means to enter, remembered while it moves to
-		 * a spot nearby because the bay was busy when it asked. The object tries again once it
-		 * has stopped moving, and the reference is dropped once it gets in.
-		 */
+		// The building or transport that this object waits to enter.
 		ObjectClass * NearbyObject;
 
-		/*
-		 * This is the number of game frames this object remains stunned, counted down one per
-		 * frame. A stunned object cannot move, fire, or produce, which is how an EM pulse and
-		 * a plunge through the ice take their victims out of the fight.
-		 */
+		// Frames until the effect of an EMP ends.
 		int StunDuration;
 
-		/*
-		 * This is a list of bits of which houses have attached a "limpet" drone to this
-		 * object. A house that has limpeted an object sees whatever that object sees, so the
-		 * drone serves as a spy that travels along with its victim.
-		 */
+		// The players who have a limpet on this object, despite the name.
 		HouseSet LimpetType;
 
-		/*
-		 * This is the speed penalty imposed by an attached limpet drone, expressed as a
-		 * fraction of the object's normal speed. It slows the rate at which the body and
-		 * turret turn as well, so a limpeted vehicle is sluggish as well as watched.
-		 */
+		// Only valid if LimpetType isn't empty. 1 is full speed.
 		float LimpetSpeedFactor = 0.0f;
 
 		/*---------------------------------------------------------------------
@@ -516,6 +384,8 @@ class TechnoClass :	public RadioClass,
 		bool Has_Weapon_That_May_Hit(AbstractClass const * target) const;
 		virtual bool Engages_Without_Firing(AbstractClass const * target) const;
 		bool May_Never_Hit(AbstractClass const * target) const;
+		bool May_Acquire(TechnoClass const * target) const;
+		bool May_Retaliate_Against(TechnoClass const * target) const;
 		virtual TargetKindType Target_Kind(void) const override;
 		virtual int Get_Collateral_Damage(void) const;
 		virtual int Get_Z_Adjust(void) const;
@@ -720,6 +590,7 @@ class TechnoClass :	public RadioClass,
 		void Remove_Damage_Particle(void);
 		bool Enter_Object_Nearby(void);
 		bool Move_To_Object_Nearby(void);
+		virtual bool Has_Ammo_Remaining(void) const;
 
 		/*
 		**	Map entry and exit logic.
@@ -729,27 +600,12 @@ class TechnoClass :	public RadioClass,
 		virtual void Init(void) override;
 		virtual void Detach(AbstractClass const * target, bool all) override;
 
-		/*
-		 * This is the countdown that keeps the action line of a selected object on screen. It
-		 * is restarted whenever the player issues an order, so the line showing where that
-		 * order is headed fades away shortly after it has been read.
-		 */
 		static CDTimerClass<FrameTimerClass> ActionLineTimer;
 
-		/*
-		 * If the player has asked for action lines to be drawn, then this flag will be true.
-		 * It follows the matching game option, so turning that option off suppresses the
-		 * lines for every object at once.
-		 */
 		static bool ActionLines;
 
 		static void Reset_Action_Line_Timer(void);
 
-		/*
-		 * These record the one talk bubble the game can display -- which bubble to draw, the
-		 * object it hovers over, and how long it lingers. They are set together when a script
-		 * puts words in an object's mouth and cleared together when it falls silent.
-		 */
 		static TalkType TalkBubbleType;
 		static TechnoClass * TalkBubbleOwner;
 		static CDTimerClass<SystemTimerClass> TalkBubbleTimer;
@@ -760,9 +616,6 @@ class TechnoClass :	public RadioClass,
 		*/
 		static int const BodyShape[FACING_COUNT * 4];
 
-		/*
-		 * Event functions triggered by callbacks.
-		 */ 
 		void On_Promoted(bool silent);
 
 	private:

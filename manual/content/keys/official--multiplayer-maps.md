@@ -1,15 +1,17 @@
 ---
 key: Official
 scope: multiplayer-maps
-label: Multiplayer map provenance
+label: Map download
+summary: Keeps players who don't have the map from downloading it from the host of a LAN game.
+section: starting-forces#lan-games
 see_also: ["Name"]
 when_omitted:
   kind: value
   value: "no"
 ---
 
-`Official=yes` in the `[Basic]` section of a loose `.mpr` map in the game directory marks the map as one that shipped with the game. In a LAN game, the host's copy of the map decides the mark.
+With `yes`, a player whose map is missing or a different version gets a message that the map wasn't found, and leaves the game. Only the setting in the host's map matters.
 
-A guest cannot download a map marked official from the host. If the guest has no copy of the map with the same file name, size and `[Digest]` as the host's, it shows a message that it cannot play the map and leaves the game. A map without the mark is downloaded from the host instead.
+Enter `Official=no` if you want the download. Without the line, the map can use the setting of another `.MPR` file.
 
-Maps listed in a `.pkt` file always count as official, whatever they set. The random map is always downloaded from the host, whatever its mark.
+Maps in a [map pack](/systems/starting-forces/#map-packs) are never downloaded, even with `no`.

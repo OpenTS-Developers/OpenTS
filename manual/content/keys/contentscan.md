@@ -1,6 +1,6 @@
 ---
 key: ContentScan
-summary: Parsed IQ threshold and difficulty flag that the engine never uses.
+summary: Does nothing. You can leave it out.
 no_effect: true
 see_also: ["system:difficulty"]
 ---

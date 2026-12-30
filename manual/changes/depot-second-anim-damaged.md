@@ -1,5 +1,5 @@
 ---
-title: Damaged service depots use damaged art for the second repair stage
+title: Fix damaged service depots playing an undamaged animation during repairs
 category: fix
 release: 0.2.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero]
 ---
 
-A service depot at or below `ConditionYellow` used to start the second stage of its repair animation with the healthy `SpecialAnimTwo=` art. It now starts with `SpecialAnimTwoDamaged=`, which falls back to `SpecialAnimTwo=` when it is not set.
+At yellow health or below, a service depot still started the second animation of a repair with `SpecialAnimTwo`. Now it uses [`SpecialAnimTwoDamaged`](/keys/specialanimtwodamaged/), or `SpecialAnimTwo` if this isn't set.

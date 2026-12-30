@@ -1,5 +1,5 @@
 ---
-title: Draw start positions from placed waypoints before open ground
+title: Fix players starting on open ground while starting positions are still free
 category: fix
 release: 0.2.0
 targets:
@@ -14,4 +14,6 @@ credit:
 - ZivDero
 ---
 
-A house now starts on random open ground only after every eligible start waypoint, `0` through `7`, has been taken. An unofficial map used to be padded to eight positions with random open ground before the first house drew, so a house could start away from every placed waypoint while one was still free. Which waypoints `[Basic] Official=` makes eligible is unchanged.
+Players now only start at a random place on open ground when all [starting positions](/systems/starting-forces/#starting-positions) that can be used, from the waypoints `0` to `7`, are taken. Before, on a map without `Official=yes`, somebody could get a random place while a position was still free.
+
+[`Official`](/keys/official/#scope-scenarios) in `[Basic]` determines which waypoints can be used, as before.

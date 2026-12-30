@@ -1,10 +1,10 @@
 ---
-title: Serialize save games member by member
+title: Saved games of Tiberian Sun and of other OpenTS versions can't be loaded
 category: internal
 release: 0.1.0
 breaking: true
 migration:
-- Finish existing games in Tiberian Sun before switching to OpenTS. Tiberian Sun saves cannot be loaded or converted in OpenTS.
+- Finish the games that you want to continue in Tiberian Sun before you switch to OpenTS. OpenTS can't load or convert them.
 targets:
 - type: format
   id: save-games
@@ -12,6 +12,6 @@ targets:
 credit: [ZivDero]
 ---
 
-Saved games now store individual members instead of object memory. Vanilla Tiberian Sun saves and saves from another OpenTS release version cannot be loaded.
+Saved games have a new format and only work in the [version](/using/compatibility-and-saves/#updating-opents) of OpenTS that wrote them.
 
-Loading resets the power bar, radar animation and cursor to their resting states, and no longer restores internet-game tallies.
+After loading, the power bar, the animation of the radar and the mouse pointer start in their normal state. The statistics of internet games are no longer restored.

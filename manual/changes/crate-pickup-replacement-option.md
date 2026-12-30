@@ -1,5 +1,5 @@
 ---
-title: Honor the crates option after pickup
+title: Fix crates being replaced when the game option Crates is off
 category: fix
 release: 0.1.0
 targets:
@@ -12,4 +12,4 @@ targets:
 credit: [ZivDero, Rampastring]
 ---
 
-Collecting a crate outside a campaign now places a replacement only when `Crates` in `[MultiplayerDefaults]` of rules.ini and the match's Crates option are both enabled. A crate dropped by a destroyed vehicle therefore cannot seed random replacement crates while the match option is disabled.
+In skirmish and multiplayer, a crate that is picked up is now only replaced if the game option Crates is on and [`Crates`](/keys/crates/) in `[MultiplayerDefaults]` is `yes`. Before, a crate from a destroyed vehicle could bring random crates into a match without them.

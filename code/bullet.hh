@@ -43,9 +43,7 @@ enum BulletType {
 	BULLET_NUKE_UP,
 	BULLET_NUKE_DOWN,
 
-	/*
-	 * Firestorm additions start here
-	 */
+	// Added by Firestorm
 	BULLET_BALLISTIC2,
 	BULLET_LIMPET,
 	BULLET_AA_LLINE,

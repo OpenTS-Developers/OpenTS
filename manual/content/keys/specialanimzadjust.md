@@ -1,14 +1,11 @@
 ---
 key: SpecialAnimZAdjust
-summary: The depth bias applied to the first special slot's animation.
+summary: Draws the first special animation of a building in front of it with a negative value, or behind it with a positive one.
+section: building-animations#service-depot-animations
 see_also: ["SpecialAnim", "SpecialAnimYSort"]
 when_omitted:
   kind: value
   value: "0"
 ---
 
-A negative value brings the [`SpecialAnim`](/keys/specialanim/) animation toward the viewer, so it is drawn over the structure and anything else at that depth. A positive value pushes it back, so the structure covers it.
-
-Keep the value between -128 and 127. It is stored in one signed byte, so a value outside that range wraps around; [Placement and draw order](/systems/building-animations/#placement-and-draw-order) gives an example.
-
-The slot's animation names come from a different art entry when the structure sets [`Image=`](/keys/image/); [Where each setting is read from](/systems/building-animations/#where-each-setting-is-read-from) covers the split.
+Values outside of `-128` to `127` wrap around: `-200` works like `56` and draws the animation behind the building.

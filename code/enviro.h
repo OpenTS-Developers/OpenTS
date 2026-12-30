@@ -16,6 +16,7 @@
 
 class SaveStreamClass;
 
+// What is taken from one mission of a campaign into the next.
 class EnvironmentClass
 {
 	public:
@@ -32,36 +33,15 @@ class EnvironmentClass
 
 	//private:
 	public:
-		/*
-		 * These are the scenario global flags as they stood when the previous mission ended.
-		 * They are handed back to the new scenario as it starts, which is how a campaign
-		 * remembers what the player did in an earlier mission.
-		 */
 		bool Globals[50];
 
-		/*
-		 * This is the money the player still had when the previous mission was won. The new
-		 * mission grants whatever share of it the scenario allows, up to its carry over cap.
-		 */
 		int CarryOverMoney;
 
-		/*
-		 * This is the mission timer as it stood when the previous mission ended. It is resumed
-		 * in the new mission only if that scenario asks to inherit the timer.
-		 */
 		int MissionTimer;
 
-		/*
-		 * This is the difficulty handicap the player was under when the previous mission ended.
-		 * It remains part of the serialized carry over record, while each scenario assigns the
-		 * house handicap from its own difficulty as its houses are read.
-		 */
+		// Restore doesn't use this.
 		DiffType Difficulty;
 
-		/*
-		 * This is the campaign stage the player had reached, so that a branching campaign
-		 * picks up at the same node of the map selection screen it left off at.
-		 */
 		unsigned short Stage;
 };
 

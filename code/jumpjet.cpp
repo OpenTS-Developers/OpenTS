@@ -30,11 +30,6 @@
 #include <algorithm>
 
 
-/// <summary>
-/// Creates a jumpjet locomotor.
-/// The unit starts out sitting on the ground with no destination, turning at the rate the
-/// rules call for.
-/// </summary>
 JumpjetLocomotionClass::JumpjetLocomotionClass(void) :
 	BASECLASS(),
 	HeadToCoord(COORD_NONE),
@@ -51,31 +46,18 @@ JumpjetLocomotionClass::JumpjetLocomotionClass(void) :
 }
 
 
-/// <summary>
-/// Destroys the jumpjet locomotor.
-/// </summary>
 JumpjetLocomotionClass::~JumpjetLocomotionClass(void)
 {
 
 }
 
 
-/// <summary>
-/// Is the jumpjet under orders to move?
-/// This asks whether the unit has a destination, not whether it happens to be in the air.
-/// </summary>
-/// <returns>bool; Does the jumpjet have somewhere to be?</returns>
 bool JumpjetLocomotionClass::Is_Moving(void)
 {
 	return(IsMoving);
 }
 
 
-/// <summary>
-/// Fetches the destination the jumpjet has been ordered to.
-/// </summary>
-/// <returns>Returns with the destination coordinate. Otherwise, COORD_NONE is
-/// returned.</returns>
 Coord JumpjetLocomotionClass::Destination(void)
 {
 	if (Is_Moving()) {
@@ -86,13 +68,6 @@ Coord JumpjetLocomotionClass::Destination(void)
 }
 
 
-/// <summary>
-/// Handles the per frame processing of the jumpjet.
-/// This is the driver for the flight state machine, called by the owning object's AI. It
-/// also looks after the bookkeeping that comes of a unit moving in and out of the shroud,
-/// and resubmits the object to the map when its display layer changes. An ion storm will
-/// bring down anything caught off the ground.
-/// </summary>
 bool JumpjetLocomotionClass::Process(void)
 {
 	LayerType layer = In_Which_Layer();
@@ -103,6 +78,7 @@ bool JumpjetLocomotionClass::Process(void)
 			return(false);
 		}
 
+		// An ion storm destroys every jumpjet in the air.
 		if (IonStormClass::Is_Ion_Storm_Active()) {
 			if (CurrentState != GROUNDED) {
 				int damage = LinkedTo->Strength;
@@ -162,13 +138,8 @@ bool JumpjetLocomotionClass::Process(void)
 
 
 /// <summary>
-/// Assigns a new destination for the jumpjet to fly to.
-/// The destination is nudged to a nearby spot the unit can actually settle into, and any
-/// landing reservation it was holding is given up. A unit already on its way down will climb
-/// back to cruise height to make the trip.
+/// Flies to a free spot near the destination and changes NavCom to its cell.
 /// </summary>
-/// <param name="to">The coordinate to fly to, or COORD_NONE to give the unit no
-/// destination at all.</param>
 void JumpjetLocomotionClass::Move_To(Coord to)
 {
 	if (HeadToCoord != COORD_NONE && CurrentState != GROUNDED && IsLanding) {
@@ -197,10 +168,7 @@ void JumpjetLocomotionClass::Move_To(Coord to)
 
 
 /// <summary>
-/// Halts the jumpjet at the nearest place it can land.
-/// An airborne unit cannot simply stop where it is, so it is redirected to the closest spot
-/// it could put down in. A unit with nowhere at all to land is destroyed rather than left
-/// hanging in the air.
+/// Lands at the nearest free place. If there is none, the jumpjet is destroyed.
 /// </summary>
 void JumpjetLocomotionClass::Stop_Moving(void)
 {
@@ -226,12 +194,6 @@ void JumpjetLocomotionClass::Stop_Moving(void)
 }
 
 
-/// <summary>
-/// Sets the facing of the jumpjet.
-/// The turn is immediate rather than gradual -- the flight states do their own steering
-/// through the locomotor's own facing tracker.
-/// </summary>
-/// <param name="coord">The direction the unit should be facing.</param>
 void JumpjetLocomotionClass::Do_Turn(DirType coord)
 {
 	LinkedTo->PrimaryFacing.Set(coord);
@@ -244,10 +206,6 @@ ClassID JumpjetLocomotionClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Lists the members this jumpjet locomotor carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void JumpjetLocomotionClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -264,13 +222,6 @@ void JumpjetLocomotionClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Determines which display layer the jumpjet belongs to.
-/// The layer follows the unit's altitude, so it is checked every game frame and the object
-/// is resubmitted to the map whenever the answer changes. A unit passing beneath a bridge is
-/// measured from the bridge deck rather than from the ground.
-/// </summary>
-/// <returns>Returns with the layer this object should be drawn in.</returns>
 LayerType JumpjetLocomotionClass::In_Which_Layer(void)
 {
 	int height = LinkedTo->HeightAGL;
@@ -290,11 +241,6 @@ LayerType JumpjetLocomotionClass::In_Which_Layer(void)
 }
 
 
-/// <summary>
-/// Handles the grounded flight state.
-/// A landed unit that has been given somewhere to go spins up and takes off. An ion storm
-/// overhead keeps it pinned to the ground instead.
-/// </summary>
 void JumpjetLocomotionClass::Process_Grounded(void)
 {
 	if (Is_Moving()) {
@@ -310,12 +256,6 @@ void JumpjetLocomotionClass::Process_Grounded(void)
 }
 
 
-/// <summary>
-/// Handles the ascent flight state.
-/// The unit climbs toward its flight level, picking up speed and turning toward its
-/// destination once it is safely clear of the ground. Reaching the flight level puts it into
-/// a hover.
-/// </summary>
 void JumpjetLocomotionClass::Process_Ascent(void)
 {
 	int height = LinkedTo->HeightAGL;
@@ -334,11 +274,6 @@ void JumpjetLocomotionClass::Process_Ascent(void)
 }
 
 
-/// <summary>
-/// Handles the hover flight state.
-/// A hovering unit that has somewhere else to be turns toward it and cruises. One that has
-/// arrived and has nothing left to shoot at begins its descent.
-/// </summary>
 void JumpjetLocomotionClass::Process_Hover(void)
 {
 	if (Is_Moving()) {
@@ -356,12 +291,6 @@ void JumpjetLocomotionClass::Process_Hover(void)
 }
 
 
-/// <summary>
-/// Handles the cruise flight state.
-/// The unit steers toward its destination and throttles back as it closes on it. Once there
-/// it drops into a descent, or holds a hover instead while it still has something to shoot
-/// at.
-/// </summary>
 void JumpjetLocomotionClass::Process_Cruise(void)
 {
 	Coord position = LinkedTo->PositionCoord;
@@ -397,12 +326,6 @@ void JumpjetLocomotionClass::Process_Cruise(void)
 }
 
 
-/// <summary>
-/// Handles the descent flight state.
-/// The unit reserves the cell it is coming down into and settles onto it, becoming an
-/// ordinary grounded object once it touches down. A landing spot that has been taken in the
-/// meantime makes the unit give up and go looking for somewhere else to put down.
-/// </summary>
 void JumpjetLocomotionClass::Process_Descent(void)
 {
 	CellClass * cellptr = &Map[HeadToCoord];
@@ -457,22 +380,12 @@ void JumpjetLocomotionClass::Process_Descent(void)
 }
 
 
-/// <summary>
-/// Handles the unknown flight state.
-/// The state has a slot in the machine but asks for no processing of its own.
-/// </summary>
 void JumpjetLocomotionClass::Process_Unknown(void)
 {
 
 }
 
 
-/// <summary>
-/// Is the jumpjet under way at this instant?
-/// A grounded or hovering unit is holding station. Anything else is in transit, whether or
-/// not it has been given a destination.
-/// </summary>
-/// <returns>bool; Is the jumpjet in flight toward somewhere?</returns>
 bool JumpjetLocomotionClass::Is_Moving_Now(void)
 {
 	if (CurrentState != GROUNDED && CurrentState != HOVERING) {
@@ -482,15 +395,9 @@ bool JumpjetLocomotionClass::Is_Moving_Now(void)
 }
 
 
-/// <summary>
-/// Handles the actual flying of the jumpjet.
-/// This routine brings the unit up to its target speed, trims its altitude to suit the
-/// terrain it is crossing, and then slides it along its current facing. Anything cloaked
-/// underneath is made to shimmer as the unit passes over, and a firestorm wall is told when
-/// it has been crossed.
-/// </summary>
 void JumpjetLocomotionClass::Movement_AI(void)
 {
+	// At flight height, no cells have to be marked.
 	bool need_to_mark = CurrentState != HOVERING && CurrentState != CRUISING;
 	bool was_down = LinkedTo->IsDown;
 
@@ -514,6 +421,7 @@ void JumpjetLocomotionClass::Movement_AI(void)
 	bool at_destination = LinkedTo->Get_Cell() == HeadToCoord.As_Cell();
 
 	if (CurrentState == HOVERING || CurrentState == CRUISING) {
+		// 15 frames count as one second.
 		CurrentWobble += DEG_TO_RAD(360) / (15.0 / Rule->JumpjetWobblesPerSecond);
 	} else {
 		CurrentWobble = 0;
@@ -535,6 +443,7 @@ void JumpjetLocomotionClass::Movement_AI(void)
 	}
 
 	bool moved = false;
+	// Climb or descend.
 	if (height_diff < desired_height) {
 		int height_agl = LinkedTo->HeightAGL;
 		if ((Map[LinkedTo->Get_Coord()].IsUnderBridge) && !LinkedTo->IsOnBridge) {
@@ -559,6 +468,7 @@ void JumpjetLocomotionClass::Movement_AI(void)
 	}
 
 	if (LinkedTo->Get_Cell() != HeadToCoord.As_Cell()) {
+		// Slow down until it is high enough.
 		if (height_diff < desired_height / 2) {
 			CurrentSpeed *= 0.9;
 		}
@@ -577,6 +487,7 @@ void JumpjetLocomotionClass::Movement_AI(void)
 	Coord new_coord = Move_Coord(LinkedTo->PositionCoord, Facing.Current(), CurrentSpeed);
 	LinkedTo->Set_Coord(new_coord);
 
+	// Briefly show cloaked objects near the jumpjet.
 	if (LinkedTo != NULL) {
 		const int & rad = Rule->JumpjetCloakDetectionRadius;
 		for (int x = -rad; x <= rad; x++) {
@@ -620,14 +531,6 @@ void JumpjetLocomotionClass::Movement_AI(void)
 }
 
 
-/// <summary>
-/// Finds the closest free spot to the coordinate specified.
-/// This is the jumpjet's flavor of the map query -- the spot it returns is raised to ground
-/// level, or to bridge level when the cell lies under a bridge, so that it can be landed on.
-/// </summary>
-/// <param name="to">The coordinate to search near.</param>
-/// <returns>Returns with the free coordinate found. Otherwise, COORD_NONE is
-/// returned.</returns>
 Coord JumpjetLocomotionClass::Closest_Free_Spot(Coord const & to) const
 {
 	Coord closest = Map.Closest_Free_Spot(to);
@@ -641,13 +544,7 @@ Coord JumpjetLocomotionClass::Closest_Free_Spot(Coord const & to) const
 }
 
 
-/// <summary>
-/// Determines the height the jumpjet should be flying at.
-/// This routine keeps the unit clear of whatever it is passing over. It looks ahead to the
-/// cell being moved into as well, so that the unit climbs before it arrives rather than
-/// after.
-/// </summary>
-/// <returns>Returns with the height, in leptons, that the terrain below demands.</returns>
+// The height of the ground, bridges and buildings here and in the next cell, in leptons.
 int JumpjetLocomotionClass::Desired_Flight_Level(void) const
 {
 	Coord coord = LinkedTo->PositionCoord;
@@ -672,12 +569,6 @@ int JumpjetLocomotionClass::Desired_Flight_Level(void) const
 }
 
 
-/// <summary>
-/// Handles the occupation bits held by the jumpjet.
-/// A descending unit reserves the cell it intends to touch down on, and this routine is how
-/// that reservation is given up when the object is lifted off the map.
-/// </summary>
-/// <param name="mark">The marking operation being performed, such as MARK_UP.</param>
 void JumpjetLocomotionClass::Mark_All_Occupation_Bits(int mark)
 {
 	if (mark == MARK_UP) {
@@ -690,12 +581,6 @@ void JumpjetLocomotionClass::Mark_All_Occupation_Bits(int mark)
 }
 
 
-/// <summary>
-/// Fetches the coordinate this jumpjet is heading toward.
-/// A unit sitting on the ground has nowhere to be, so its own position stands in for the
-/// destination.
-/// </summary>
-/// <returns>Returns with the coordinate being flown to.</returns>
 Coord JumpjetLocomotionClass::Head_To_Coord(void)
 {
 	if (CurrentState == GROUNDED) {

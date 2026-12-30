@@ -53,8 +53,5 @@ extern MFCD * SideCMix;
 extern MFCD * SideNCMix;
 extern MFCD * SideCDMix;
 
-/*
- * Every MAPS*.MIX and MOVIES*.MIX beyond the first one found.
- */
 extern DynamicVectorClass<MFCD *> MapsMixLocal;
 extern DynamicVectorClass<MFCD *> MoviesMixLocal;

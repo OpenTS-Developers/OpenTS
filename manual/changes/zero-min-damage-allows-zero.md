@@ -1,5 +1,5 @@
 ---
-title: MinDamage=0 lets armor reduce a hit to nothing
+title: Fix attacks always doing at least 1 point of damage, even with MinDamage=0
 category: fix
 release: 0.2.0
 targets:
@@ -12,4 +12,4 @@ targets:
 credit: [ZivDero]
 ---
 
-A hit that a warhead's `Verses=` entry reduced to zero used to become one point, so a `0%` entry still damaged nearby targets even with `MinDamage=0`. With `MinDamage=0` or less, that hit now stays at zero. With a positive `MinDamage`, damage is unchanged.
+With `0%`, or another percentage that leaves less than 1 point of damage, in [`Verses`](/keys/verses/), targets near the explosion still took 1 point of damage, even with [`MinDamage=0`](/keys/mindamage/). Now they take none if `MinDamage` is `0` or less. With a positive `MinDamage`, the damage is the same as before.

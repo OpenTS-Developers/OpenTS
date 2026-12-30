@@ -26,38 +26,13 @@
  *                                                                                             *
  *                  Last Update : July 30, 1996 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   TeamMissionClass::Description -- Compose a text description of team mi                    *
- *   TeamMissionClass::Draw_It -- Draws a team mission list box entry.                         *
- *   TeamMission_Needs -- Determines what extra data is needed by team miss                    *
- *   TeamTypeClass::As_Pointer -- gets ptr for team type with given name                       *
- *   TeamTypeClass::Build_INI_Entry -- Builds the INI entry for this team type.                *
- *   TeamTypeClass::Create_One_Of -- Creates a team of this type.                              *
- *   TeamTypeClass::Description -- Builds a description of the team.                           *
- *   TeamTypeClass::Destroy_All_Of -- Destroy all teams of this type.                          *
- *   TeamTypeClass::Detach -- Detach the specified target from this team type.                 *
- *   TeamTypeClass::Draw_It -- Display the team type in a list box.                            *
- *   TeamTypeClass::Edit -- Edit the team type.                                                *
- *   TeamTypeClass::Fill_In -- fills in trigger from the given INI entry                       *
- *   TeamTypeClass::From_Name -- Converts a name into a team type pointer.                     *
- *   TeamTypeClass::Init -- pre-scenario initialization                                        *
- *   TeamTypeClass::Member_Description -- Builds a member description string                   *
- *   TeamTypeClass::Mission_From_Name -- returns mission for given name                        *
- *   TeamTypeClass::Name_From_Mission -- returns name for given mission                        *
- *   TeamTypeClass::Read_INI -- reads INI data                                                 *
- *   TeamTypeClass::Suggested_New_Team -- Suggests a new team to create.                       *
- *   TeamTypeClass::TeamTypeClass -- class constructor                                         *
- *   TeamTypeClass::Write_INI -- Write out the team types to the INI database.                 *
- *   TeamTypeClass::operator delete -- 'delete' operator                                       *
- *   TeamTypeClass::operator new -- 'new' operator                                             *
- *   TeamTypeClass::~TeamTypeClass -- class destructor                                         *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
 
 #include "teamtype.h"
 
+#include "aircraft.h"
 #include "_rules.h"
 #include "aitrig.h"
 #include "ccini.h"
@@ -86,20 +61,13 @@
 
 
 
-/// <summary>
-/// Converts an ASCII hexadecimal string into an integer.
-/// Conversion stops at the first character that is not a hexadecimal digit, so trailing
-/// text is harmless.
-/// </summary>
-/// <param name="string">The hexadecimal string to convert.</param>
-/// <returns>Returns with the integer value of the leading hexadecimal digits.</returns>
 int _ahtoi(const char *string)
 {
 	char *s = (char *)string;
 	int integer = 0;
 	while (isxdigit((unsigned char)s[0]))
 	{
-		integer *= 16; /// desired base is 16
+		integer *= 16; // desired base is 16
 
 		if (isdigit((unsigned char)s[0])) {
 			integer += s[0] - '0';
@@ -170,11 +138,6 @@ TeamTypeClass::TeamTypeClass(char const * name) :
 }
 
 
-/// <summary>
-/// Destroys this team type.
-/// Anything still pointing at this team type is detached from it first, and the team type
-/// then removes itself from the master team type list.
-/// </summary>
 TeamTypeClass::~TeamTypeClass(void)
 {
 	Detach_This_From_All(this, true);
@@ -257,10 +220,10 @@ TeamClass * TeamTypeClass::Create_One_Of(HouseClass * house) const
 	if (house == NULL) {
 		house = House;
 	}
-	// A type owned by nobody, such as a start position nobody holds, raises no team.
 	if (house == NULL) {
 		return(NULL);
 	}
+	// The campaign counts all teams of this type, other games only those of the house.
 	if (ScenarioInit || MaxAllowed < 0 ||
 		((Session.Type == GAME_NORMAL && Number < MaxAllowed) ||
 		 (Session.Type != GAME_NORMAL && house->Owned_Team_Count(this) < MaxAllowed))) {
@@ -340,6 +303,7 @@ SUGGESTED_TEAM_LIST TeamTypeClass::Suggested_New_Team(HouseClass * house, bool)
 		enemy = Houses[house->Enemy];
 	}
 	if (Random_Pick(1, 100) <= house->RatioAITriggerTeam && house->IsAITriggersOn) {
+		// Count the teams of this house.
 		int team_count = 0;
 		int defense_team_count = 0;
 		for (i = 0; i < Teams.Count(); i++) {
@@ -357,6 +321,7 @@ SUGGESTED_TEAM_LIST TeamTypeClass::Suggested_New_Team(HouseClass * house, bool)
 				skip_base_defense = true;
 			}
 		} else {
+			// The house has too many teams, so delete its oldest base defense team.
 			TeamClass *team = NULL;
 			int frame = 0x7FFFFFFF;
 			for (i = 0; i < Teams.Count(); i++) {
@@ -378,6 +343,7 @@ SUGGESTED_TEAM_LIST TeamTypeClass::Suggested_New_Team(HouseClass * house, bool)
 		}
 
 		if (team_count < Rule->TotalAITeamCap[house->Difficulty]) {
+			// Choose one of the possible AI triggers by weight.
 			DiscreteDistributionClass<AITriggerTypeClass> trigdist;
 			for (i = 0; i < AITriggerTypes.Count(); i++) {
 				if (AITriggerTypes[i] != NULL) {
@@ -401,6 +367,7 @@ SUGGESTED_TEAM_LIST TeamTypeClass::Suggested_New_Team(HouseClass * house, bool)
 		}
 	}
 
+	// Suggest nothing while one of these teams is still being filled.
 	for (i = 0; i < Teams.Count(); i++) {
 		if (Teams[i]->House == house && (Teams[i]->IsReforming || !Teams[i]->IsMoving)) {
 			int j = 0;
@@ -422,6 +389,7 @@ SUGGESTED_TEAM_LIST TeamTypeClass::Suggested_New_Team(HouseClass * house, bool)
 
 	for (i = 0; i < best.Count(); i++) {
 		TeamTypeClass *ttype = (TeamTypeClass *)best[i];
+		// This stays set for all teams of the type, even those of other houses.
 		ttype->IsAutocreate = true;
 	}
 
@@ -743,12 +711,6 @@ bool TeamTypeClass::Write_INI(CCINIClass & ini) const
 }
 
 
-/// <summary>
-/// Fetches the group number this team type belongs to.
-/// A team type that has no group of its own falls back on the group its task force belongs
-/// to, so scripts may set the group in either place.
-/// </summary>
-/// <returns>Returns with the group number this team type belongs to.</returns>
 int TeamTypeClass::Get_Group(void) const
 {
 	if (Group != -2 && Group == -1) {
@@ -760,13 +722,6 @@ int TeamTypeClass::Get_Group(void) const
 }
 
 
-/// <summary>
-/// Fetches the cell that teams of this type start life at.
-/// The origin is stored as a waypoint, so this routine resolves it against the scenario's
-/// waypoint list before handing it back.
-/// </summary>
-/// <returns>Returns with the origin cell, or CELL_NONE if this team type has no origin
-/// assigned.</returns>
 Cell TeamTypeClass::Get_Origin(void) const
 {
 	if (Origin == -1) {
@@ -776,25 +731,12 @@ Cell TeamTypeClass::Get_Origin(void) const
 }
 
 
-/// <summary>
-/// Fetches the team type of the name given, creating it if need be.
-/// </summary>
-/// <param name="name">The name of the team type wanted.</param>
-/// <returns>Returns with a pointer to the team type, freshly created if it did not exist
-/// already.</returns>
 TeamTypeClass * TeamTypeClass::Find_Or_Make(char const * name)
 {
 	return(TFind_Or_Make<TeamTypeClass>(name, TeamTypes));
 }
 
 
-/// <summary>
-/// Reads every team type listed in the INI database.
-/// Each team type named is created if it does not exist already and is then told to read its
-/// own data. Use this routine when loading a scenario.
-/// </summary>
-/// <param name="ini">The INI database to read the team types from.</param>
-/// <param name="scope">The scope to tag each team type read with.</param>
 void TeamTypeClass::Read_All(CCINIClass const & ini, INIScopeType scope)
 {
 	char buffer[32];
@@ -812,13 +754,6 @@ void TeamTypeClass::Read_All(CCINIClass const & ini, INIScopeType scope)
 }
 
 
-/// <summary>
-/// Writes every team type of the scope specified out to the INI database.
-/// Any team types the database already holds are cleared out first, so that stale entries
-/// left over from an earlier save do not survive. Use this routine when saving a scenario.
-/// </summary>
-/// <param name="ini">The INI database to write the team types to.</param>
-/// <param name="scope">Only team types of this scope are written.</param>
 void TeamTypeClass::Write_All(CCINIClass & ini, INIScopeType scope)
 {
 	char buffer[32];
@@ -843,10 +778,6 @@ void TeamTypeClass::Write_All(CCINIClass & ini, INIScopeType scope)
 }
 
 
-/// <summary>
-/// Lists the members this team type carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void TeamTypeClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -895,12 +826,6 @@ ClassID TeamTypeClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Submits this team type's data to the CRC accumulator.
-/// This routine is used by the network code when comparing game state between machines in
-/// search of a desynchronization.
-/// </summary>
-/// <param name="crc">The accumulator to submit this team type's data to.</param>
 void TeamTypeClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -950,13 +875,8 @@ void TeamTypeClass::Compute_CRC(CRCEngine & crc) const
 
 
 /// <summary>
-/// Can the object specified be recruited into a team of this type?
-/// This routine is used by the team building logic to weed out objects that are dead, busy,
-/// owned by somebody else, or already serving a team of equal or better priority.
+/// Only checks the unit. The team may not need this type of unit.
 /// </summary>
-/// <param name="foot">The object being considered for recruitment.</param>
-/// <param name="house">The house the team is being assembled for.</param>
-/// <returns>bool; Can the object be recruited?</returns>
 bool TeamTypeClass::Can_Recruit(FootClass * foot, HouseClass * house) const
 {
 	if (foot->Team != NULL && this == foot->Team->Class) {
@@ -987,7 +907,7 @@ bool TeamTypeClass::Can_Recruit(FootClass * foot, HouseClass * house) const
 		return(false);
 	}
 
-	if (foot->RTTI == RTTI_AIRCRAFT && foot->PrimaryWeapon != NULL && foot->Ammo == NULL) {
+	if (foot->RTTI == RTTI_AIRCRAFT && foot->PrimaryWeapon != NULL && !foot->Has_Ammo_Remaining()) {
 		return(false);
 	}
 
@@ -995,12 +915,6 @@ bool TeamTypeClass::Can_Recruit(FootClass * foot, HouseClass * house) const
 }
 
 
-/// <summary>
-/// Flashes every team that was built from this team type.
-/// This routine is used by the scenario editor so that the designer can see at a glance
-/// which teams on the map came from the team type under examination.
-/// </summary>
-/// <param name="frames">The number of game frames the teams should flash for.</param>
 void TeamTypeClass::Flash(int frames)
 {
 	for (int index = 0; index < Teams.Count(); index++) {
@@ -1012,13 +926,6 @@ void TeamTypeClass::Flash(int frames)
 }
 
 
-/// <summary>
-/// Fetches the first live team that was built from this team type.
-/// Use this routine when all that is to hand is the team type but the caller needs to reach
-/// an actual team on the map.
-/// </summary>
-/// <returns>Returns with a pointer to the first team of this type. Otherwise, NULL is
-/// returned.</returns>
 TeamClass * TeamTypeClass::Find_First_Of_Type(void)
 {
 	for (int index = 0; index < Teams.Count(); index++) {

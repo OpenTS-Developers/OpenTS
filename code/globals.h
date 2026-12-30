@@ -18,7 +18,6 @@
 
 #include "action.hh"
 #include "anim.hh"
-#include "armor.hh"
 #include "crate.hh"
 #include "ground.hh"
 #include "house.hh"
@@ -46,6 +45,7 @@ class AircraftClass;
 class AircraftTypeClass;
 class AnimClass;
 class AnimTypeClass;
+class ArmorTypeClass;
 class BuildingClass;
 class BuildingLightClass;
 class BuildingTypeClass;
@@ -175,6 +175,7 @@ extern DynamicVectorClass<TeamClass *>					Teams;
 extern DynamicVectorClass<FactoryClass *>				Factories;
 extern DynamicVectorClass<CampaignClass *>				Campaigns;
 extern DynamicVectorClass<SideClass *>					Sides;
+extern DynamicVectorClass<ArmorTypeClass *>				ArmorTypes;
 extern DynamicVectorClass<HouseTypeClass *>				HouseTypes;
 extern DynamicVectorClass<TaskForceClass *>				TaskForces;
 extern DynamicVectorClass<TeamTypeClass *>				TeamTypes;
@@ -255,11 +256,11 @@ extern intptr_t LParam;
 extern char const *							LandName[LAND_COUNT];
 extern char const *							SpeedName[SPEED_COUNT];
 extern char const * const					CrateNames[CRATE_COUNT];
-extern char const * const					ArmorName[ARMOR_COUNT];
 extern char const * const					ActionName[ACTION_COUNT];
 extern Coord const 							StoppingCoordAbs[5];
 
 extern SpecialDialogType	SpecialDialog;
+extern bool OptionsMenuRequested;
 
 extern int LogLevel;
 extern unsigned int LogLevelTime[ MAX_LOG_LEVEL ];
@@ -269,9 +270,6 @@ extern TheaterType LastTheater;
 
 extern bool _special_dialog_flag;
 
-/*
- * These used to be defined in the header, polluting every module. Moved to globals.cpp to not do that.
- */
 extern const double ONE_RAD;
 extern const double RAD_45;
 extern const double RAD_60;

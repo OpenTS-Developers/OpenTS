@@ -1,6 +1,6 @@
 ---
-title: Walls, gates and wall towers
-summary: "A wall BuildingType becomes an overlay in its cell when placed, while gates and wall towers stay structures and join the wall runs around them."
+title: Walls and gates
+summary: "How to make walls, gates and laser fences, how they connect to each other, and what damages or destroys them."
 category: buildings-economy
 keys:
   - Wall
@@ -28,6 +28,8 @@ keys:
   - NodGateOne
   - NodGateTwo
   - WallTower
+  - LaserFencePost
+  - LaserFence
 related:
   - type: system
     id: production
@@ -39,256 +41,262 @@ related:
     id: base-adjacency
 ---
 
-A wall is bought and placed as a structure, but placement turns it into an overlay in the target cell. From then on the cell holds everything about that segment: its connections to neighboring segments, its damage and its owner. Gates and wall towers are the exception. They stay structures and join the wall runs around them.
+A wall is an overlay, so it has no health bar and Repair Mode doesn't work on it. Gates, laser fences, and towers such as the Component Tower are buildings.
 
-## A wall type and the art entry that completes it
+## Walls
 
-A wall needs two type definitions. The BuildingType is what a house pays for, queues and places. The OverlayType is what the wall cell holds afterwards. List the BuildingType under `[BuildingTypes]` and the OverlayType under `[OverlayTypes]`. [`ToOverlay=`](/keys/tooverlay/) links them by naming the overlay the building turns into. The game reads it from the building's art entry in `art.ini`, not from its rules section.
-
-The stock walls give both types the same ID, so one rules section and one art section serve both, and each type reads the keys it uses. This example is `GAWALL`, the GDI concrete wall, abridged to the keys this page covers. Its cost, prerequisites and artwork are omitted.
+The player builds a wall as a building, which turns into an overlay when it is placed:
 
 ```ini title="rules.ini"
-[GAWALL] ; read as both a BuildingType and an OverlayType
-Wall=yes     ; building: convert to the overlay on placement. Overlay: this cell is a wall
-Strength=150 ; overlay: the per-hit damage threshold. The building never stays on the map to use it
-High=yes     ; overlay: stop low-flying projectiles at this cell
-Sight=1      ; building: how far placement reveals the map
-GuardRange=5 ; building: how many cells the automatic gap fill searches
+[SOMEWALL]              ; BuildingType
+Wall=no                 ; boolean, yes turns it into its ToOverlay
+
+[SOMEWALLOVERLAY]       ; OverlayType
+Wall=no                 ; boolean, yes for connections, damage and selling
+```
+
+```ini title="art.ini"
+[SOMEIMAGE]             ; the Image of the building
+ToOverlay=              ; OverlayType, required
+```
+
+Once the wall is placed, the only building setting that still matters is [`Unsellable`](/keys/unsellable/). Everything else depends on the overlay. A new wall needs [`High=yes`](/keys/high/#scope-overlaytype) to stop low projectiles. With [`Crushable=yes`](/keys/crushable/#scope-aircrafttype), vehicles with [`Crusher=yes`](/keys/crusher/) can crush it.
+
+The building and the overlay can have the same ID, such as `GAWALL`.
+
+### New walls
+
+A new wall needs the same settings as the original concrete wall:
+
+```ini title="rules.ini"
+[BuildingTypes]
+17=GAWALL
+
+[OverlayTypes]
+3=GAWALL
+
+[GAWALL]                ; the rest as for any building
+Wall=yes
+High=yes                ; stops low projectiles
+Strength=150            ; a hit with this damage always counts
+GuardRange=5            ; fills gaps to sections up to 5 cells away
 ```
 
 ```ini title="art.ini"
 [GAWALL]
-ToOverlay=GAWALL ; the OverlayType above
-DamageLevels=3   ; overlay: the number of damage stages a segment passes through
+ToOverlay=GAWALL
+DamageLevels=3          ; hits until it is destroyed
+Cameo=WALLICON
+NewTheater=yes          ; GAWALL.SHP for snow, GTWALL.SHP for temperate
 ```
 
-A wall cell's damage stage counts the hits that have landed on it, starting at zero. The stage selects the segment's artwork, and the segment is removed when its stage reaches [`DamageLevels`](/keys/damagelevels/).
+New overlays belong at the end of `[OverlayTypes]`, because maps [store overlays by their position](/formats/rules-registries/) in this list. The game also recognizes the original walls by their position. Maps can only contain the first 255 overlays.
 
-The connection, replacement and gate rules on this page apply only to three fixed positions in `[OverlayTypes]`: the sandbag wall at position 0, the brick wall at 2 and the Nod wall at 26. Stock rules put `GASAND`, `GAWALL` and `NAWALL` there. [Damage stages with no artwork](#damage-stages-with-no-artwork) adds three more fixed positions. An overlay registered at another position does not get these rules, whatever its section says.
+### Filling gaps
 
-Gates and wall towers are BuildingTypes without `Wall=yes` or `ToOverlay=`, so they stay on the map as structures.
+When a player places a wall in line with another section of the same wall, the game fills the gap between them for free:
 
-## From structure to overlay
+```ini title="rules.ini"
+[SOMEWALL]              ; BuildingType with Wall=yes
+GuardRange=0            ; float, cells, how far away it can be, 0 is off
+```
 
-A [`Wall=yes`](/keys/wall/#scope-buildingtype) BuildingType never stays on the map as a structure. When it is placed, it checks the target cell again, puts its overlay in the cell and records the placing house as the cell's owner. It then reveals the map within its [sight range](/systems/map-visibility/#sight-range) and deletes itself. It never appears among the house's buildings, has no hit points, and cannot be selected, repaired or captured.
+The distance is rounded down to whole cells. With `5`, the other section can be up to 5 cells away, so up to 4 sections are filled in. This works to the north, east, south and west at the same time, and the cursor shows the new sections before the wall is placed.
 
-The overlay then applies a second cell test. It requires land that tracked vehicles can cross, and it does not read the land type's [`Buildable`](/keys/buildable/). It also refuses a cell that still holds a wall, or an overlay without [`BuildableOver=yes`](/keys/buildableover/). If this test fails, the placement fails and the wall stays in its production slot.
+Both sections have to belong to the player. If something is in the way, that gap normally isn't filled. The AI doesn't fill gaps.
 
-A new wall can replace a damaged segment. The structure's cell test is the ordinary building test with one exception: a cell holding a brick, sandbag or Nod wall accepts a wall BuildingType when **all of**:
+### Replacing and selling
 
-- its `ToOverlay` names the overlay already in the cell;
-- the cell is owned by the placing house;
-- the segment has taken at least one damage stage.
+To repair a damaged section, a player can place the same wall on it again, at the full cost. This only works for the 1st, 3rd and 27th overlays in `[OverlayTypes]` (`GASAND`, `GAWALL` and `NAWALL`). Damaged sections of other walls have to be sold first.
 
-Before laying the new segment, the game removes the damaged one the same way selling does. That removal needs a house a human is playing and a wall that [can be sold](#crushing-clearing-and-selling). When it fails, the old segment stays and the overlay test refuses the occupied cell. Computer houses therefore never replace segments, and nobody can replace a segment of an unsellable wall. A replacement costs the full price of the wall, and the removed segment refunds nothing.
+Players can sell their wall sections, but there is no refund. Walls that no building has as its [`ToOverlay`](/keys/tooverlay/) can't be sold. With [`Unsellable=yes`](/keys/unsellable/) on the building of a wall, its sections can't be sold or replaced either.
 
-[Base placement and adjacency](/systems/base-adjacency/#placement-decision-order) covers the proximity rule that lets a wall run start away from a structure. For a wall, any nearby cell owned by the same house satisfies that rule, even with no building on it. [Production](/systems/production/#how-long-it-takes) covers [`WallBuildSpeedCoefficient`](/keys/wallbuildspeedcoefficient/) and the sidebar side of placement.
+### Wall damage
 
-:::danger[Give every wall type a `ToOverlay`]
-Set `ToOverlay=` in the art entry of every `Wall=yes` BuildingType. If it is missing, the game crashes as soon as one of those walls is placed on a legal cell.
-:::
+A wall section loses one damage level at a time, until it is destroyed:
 
-## Filling the gap to the next wall
+```ini title="rules.ini"
+[SOMEWALLOVERLAY]       ; OverlayType
+Wall=no                 ; boolean, yes: can be damaged like a wall
+Strength=1              ; integer, damage that always takes a level
+```
 
-When a player places a wall from the sidebar, the game also fills the gap between it and the nearest matching segment in each direction. The computer's wall placement does not fill gaps.
+```ini title="art.ini"
+[SOMEIMAGE]             ; the Image of the overlay
+DamageLevels=1          ; integer, 1 to 15, hits until it is destroyed
+```
 
-The fill applies to any BuildingType whose `ToOverlay` names a wall overlay, with or without `Wall=yes`. Without `Wall=yes`, the gap cells receive ordinary structures of that type instead of wall segments.
+If a hit does less damage than `Strength`, the wall section may lose no damage levels. A section without any connection has one level less, but at least one.
 
-### Reach and direction
+The [warhead](/systems/warheads/) needs `Wall=yes`, or `Wood=yes` if the overlay has `Armor=wood`. `Verses` and other armor types have no effect. Only the section at the center of the explosion is hit.
 
-The search runs north, east, south and west, never diagonally. In each direction it checks at most [`GuardRange`](/keys/guardrange/) cells, truncated to a whole number: `GuardRange=5` and `GuardRange=5.9` both check five cells. A value below `1` fills nothing.
+[Sonic weapons](/keys/issonic/) hit every wall in their path with the [`AmbientDamage`](/keys/ambientdamage/) of the `Primary` weapon, regardless of the warhead.
 
-### What stops the run
+### Wall artwork
 
-The search in one direction stops at the first of these:
+The SHP file of the overlay has 16 frames for each of the [`DamageLevels`](/keys/damagelevels/), starting with the undamaged wall. After them come the same number of shadow frames in the same order.
 
-1. **A matching anchor:** a cell holding the same overlay type and owned by the same house. The cells between the new wall and the anchor are filled.
-2. **A cell where the wall building could not be placed.** Nothing is filled in that direction.
-3. **The end of the reach.** Nothing is filled in that direction.
+The 16 frames show the wall with different connections. Add up the numbers of the sides on which it connects to get the frame:
 
-A segment of another wall type, or of the same type owned by another house, is not an anchor. It stops the search as a cell where the wall cannot be placed.
-
-### The filled segments
-
-Each gap cell receives a new building of the placed type, placed the same way as the first. A `Wall=yes` type converts to an overlay, gives the cell the same owner and reveals the map around itself. The extra segments are free, so one paid wall can fill up to four gaps.
-
-A gap can still be partly filled. The search accepts any cell where the building could stand, but each segment must then pass the overlay's cell test. A gap cell on buildable land that tracked vehicles cannot cross is left empty while the rest of the gap is filled.
-
-Before the click, the placement cursor previews the same fill, with the same reach, directions and anchor test. The preview appears only while every cell under the cursor is a legal placement.
-
-## Who owns a wall
-
-A wall's owner is stored in the cell, not in the overlay, so two adjacent segments of one type can belong to different houses. The owner decides:
-
-- who can sell the segment;
-- whether the automatic gap fill treats it as an anchor;
-- whether a vehicle or infantryman blocked by it treats it as an allied or a hostile wall.
-
-Placing a wall records the placing house as the owner. Walls in a map's overlay data start unowned. After the map loads, each one goes to the owner of the nearest active, placed building that may claim walls. The building's country must have [`WallOwner=yes`](/keys/wallowner/#scope-housetype), and its own structure type must not set [`WallOwner=no`](/keys/wallowner/#scope-buildingtype). A map wall keeps the owner it received at load when buildings are later placed, captured or lost.
-
-The search covers the whole map and has no radius limit. At equal distance, the building created first wins. If no building qualifies, the walls stay unowned. An unowned wall cannot be sold and is not an anchor for the [automatic gap fill](#filling-the-gap-to-the-next-wall).
-
-To override `WallOwner` for one scenario, set it in the corresponding country or structure type section of the map file.
-
-After assigning map walls, skirmish, multiplayer and random-map setup set the country-level [`WallOwner`](/keys/wallowner/#scope-housetype) to `no` for [`MultiplayPassive=yes`](/keys/multiplaypassive/) countries and to `yes` for the other countries in the game. Players' starting units and bases are created after the walls are assigned, so on a skirmish or multiplayer map with no pre-placed buildings, the map's walls stay unowned.
-
-## Connection frames
-
-Each wall segment is drawn with a connection frame of four bits, one for each direction. A bit is set when the neighbor in that direction continues the wall. Whenever a wall appears or disappears, the game rebuilds the frames of that cell and its four neighbors. The cell stores the frame together with the damage stage, as 16 times the stage plus the frame.
-
-A neighbor continues the wall when it holds the same overlay type. Any wall overlay other than brick, sandbag and Nod walls connects only this way. Those three also connect to a neighbor holding one of these structures, still standing:
-
-| The neighbor holds | Continues | Direction from the wall cell to the neighbor |
-| --- | --- | --- |
-| The [`WallTower`](/keys/walltower/) type | Brick or sandbag wall | Any of the four directions |
-| The [`GDIGateOne`](/keys/gdigateone/) type | Brick or sandbag wall | East or west only |
-| The [`GDIGateTwo`](/keys/gdigatetwo/) type | Brick or sandbag wall | North or south only |
-| The [`NodGateOne`](/keys/nodgateone/) type | Nod wall | East or west only |
-| The [`NodGateTwo`](/keys/nodgatetwo/) type | Nod wall | North or south only |
-
-For example, a `GDIGateOne` gate directly east of a brick wall cell connects to it, so an east-west run passes through the gate. A brick wall cell directly north of the same gate does not connect to it.
-
-No flag on the type controls this. A structure joins a wall run only when one of these `[General]` keys names it, and the key decides the axis. A [`Gate=yes`](/keys/gate/) type that no key names still opens and closes, but the wall runs on either side end at it.
-
-### Damage stages with no artwork
-
-A frame rebuild deletes a segment of the overlays below when it has no connections and has reached one of the listed damage stages. These are stages the stock artwork does not cover. A segment with at least one connection is never deleted this way.
-
-| `[OverlayTypes]` position | Stock ID | Segment with no connections is deleted at damage stage |
-| ---: | --- | --- |
-| 0 | `GASAND` | 1 or 2 |
-| 1 | `CYCL` | 2 |
-| 2 | `GAWALL` | 2 or 3 |
-| 3 | `BARB` | 1 |
-| 22 | `FENC` | 1 or 2 |
-| 26 | `NAWALL` | 2 or 3 |
-
-The rule belongs to these positions, not to anything in the overlay's section. Reordering `[OverlayTypes]` moves it to whichever overlays land in them. An overlay at any other position is never deleted this way, whatever its `DamageLevels` allows.
-
-The segment needs no hit of its own. A segment at one of these stages vanishes the moment its last connected neighbor is removed, and the deletion clears the cell's overlay and owner.
-
-## Taking damage
-
-### Whether a hit lands
-
-[`Strength`](/keys/strength/#scope-overlaytype) on a wall overlay is a per-hit threshold, not a pool of hit points. A hit of at least that much damage always lands and advances the segment one stage. A smaller hit lands with a chance of its damage in `Strength` plus one: 50 damage against `Strength=150` lands 50 times in 151. Missed hits do not add up, so each hit is tested on its own.
-
-Five sources damage walls. The table gives the damage each one passes to this test. Only the first two can be changed in the rules.
-
-| Source | Damage applied |
+| Side | Number |
 | --- | --- |
-| An explosion in the cell whose warhead is [`Wall=yes`](/keys/wall/#scope-warheadtype), or [`Wood=yes`](/keys/wood/) against an overlay with wood armor | The explosion's damage |
-| A sonic wave from an [`IsSonic=yes`](/keys/issonic/) weapon passing over the cell, whatever its warhead | The [`AmbientDamage`](/keys/ambientdamage/) of the firing object's primary weapon |
-| A crusher vehicle driving onto a [`Crushable=yes`](/keys/crushable/#scope-aircrafttype) wall | `-1`, which removes the segment outright |
-| The cascade described below, against each neighbor at stage zero | `200` |
-| A wall tower taken off the map, against each undamaged wall in the four adjacent cells | `200` |
+| North, up and to the right on the screen | 1 |
+| East, down and to the right | 2 |
+| South, down and to the left | 4 |
+| West, up and to the left | 8 |
 
-### Stepping through the stages
+Frame `0` is a section without connections, and frame `5` is part of a wall from north to south. After the wall sections lose one damage level, their frames are `16` and `21`.
 
-Each landed hit advances the segment one stage. Two checks follow.
+Remap colors in the artwork always show the local player's color, regardless of who owns the wall.
 
-The first is the cascade. When the new stage is one below [`DamageLevels`](/keys/damagelevels/) and `DamageLevels` is above 2, each adjacent segment of the same overlay type that is still at stage zero takes a 200-damage hit. A wall whose `Strength` is 200 or less always loses a stage to it. The cascade never spreads further, because those neighbors reach stage 1 at most, and a cascade needs a stage of 2 or more. Walls with `DamageLevels=1` or `DamageLevels=2` never cascade.
+### Walls on the map
 
-The second check removes the segment under **any of**:
+Walls that are already on the map belong to the owner of the closest building when the game starts:
 
-- the damage was `-1`;
-- the new stage has reached `DamageLevels`;
-- the new stage is one below `DamageLevels` and the segment has no connections.
+```ini title="rules.ini"
+[SOMEBUILDING]          ; BuildingType
+WallOwner=yes           ; boolean, no ignores this building
 
-A segment with no connections therefore dies one stage earlier than a connected one. At the default `DamageLevels=1`, the first landed hit removes any segment.
+[SOMECOUNTRY]           ; HouseType
+WallOwner=yes           ; boolean, no ignores all of its buildings
+```
 
-Removing a segment clears the cell's overlay and owner, updates the [movement zones](/glossary/#movement-zone) and the radar, and rebuilds the connection frames of the four neighbors. That rebuild can delete a neighbor left without connections, as described under [Damage stages with no artwork](#damage-stages-with-no-artwork). When an explosion removes the wall, objects that were attacking the cell return to their previous mission.
+Only buildings that are placed on the map count, regardless of their distance. If there are none, the walls belong to nobody. This is common in skirmish and multiplayer, because the bases and units that players start with are added later.
 
-## Crushing, clearing and selling
+The owner doesn't change afterward, even if the building is captured or destroyed. Only the owner can sell the wall, fill gaps to it, or place gates and towers on it.
 
-A [crusher vehicle](/keys/crusher/) that drives onto a [`Crushable=yes`](/keys/crushable/#scope-aircrafttype) wall removes the segment, whatever its owner and damage stage. The overlay's [`CrushSound`](/keys/crushsound/#scope-aircrafttype) plays, and the vehicle rocks forward.
+## Wall connections
 
-In sell mode, the cursor offers to sell a cell that meets **all of**:
+A wall section connects to sections of the same wall next to it, regardless of who owns them. Different walls never connect to each other. The original walls also connect to a tower and to [gates](/systems/walls-and-gates/#gates):
 
-- it is neither shrouded nor fogged;
-- it holds a wall overlay;
-- its owner is a house under the player's control.
+```ini title="rules.ini"
+[General]
+WallTower=              ; BuildingType, foundation 1x1
+GDIGateOne=             ; BuildingType, foundation 3x1
+GDIGateTwo=             ; BuildingType, foundation 1x3
+NodGateOne=             ; BuildingType, foundation 3x1
+NodGateTwo=             ; BuildingType, foundation 1x3
+```
 
-The sale itself requires **all of**:
+| Setting | Connects to | On which sides |
+| --- | --- | --- |
+| `WallTower` | 1st and 3rd overlays (`GASAND`, `GAWALL`) | All four |
+| `GDIGateOne` | 1st and 3rd overlays | East and west |
+| `GDIGateTwo` | 1st and 3rd overlays | North and south |
+| `NodGateOne` | 27th overlay (`NAWALL`) | East and west |
+| `NodGateTwo` | 27th overlay | North and south |
 
-- the cell's owner is a house a human is playing;
-- the cell holds a wall overlay;
-- at least one BuildingType names that overlay in its `ToOverlay`;
-- the first such type declared is not [`Unsellable=yes`](/keys/unsellable/).
+The game recognizes these walls by their position in `[OverlayTypes]`, not by their name. A new wall only connects to itself, unless it replaces one of them in the list. Each setting takes a single building, so a new gate that should connect to walls has to replace the original one.
 
-The two ownership tests agree in a campaign. In skirmish and multiplayer, the cursor requires the local player's house, while the sale accepts any house a human is playing.
-
-If several BuildingTypes name the same overlay in `ToOverlay`, only the one declared first decides whether that overlay can be sold. A sale clears the cell and rebuilds the connection frames around it.
-
-:::caution[Selling a wall refunds nothing]
-A sold wall segment returns no credits. When the computer sells off its base to raise money, it never sells its walls, because a sale requires a house a human is playing.
-:::
+Players can place these buildings on their own sections of the same walls. The sections are removed without a refund. If the wall [can't be sold](/systems/walls-and-gates/#replacing-and-selling), its sections aren't removed and can block the open gate.
 
 ## Gates
 
-A gate is a structure that stands in a wall line and opens for allied units. [`Gate=yes`](/keys/gate/) gives it the opening door. Naming it in one of the four `[General]` gate keys connects it to the walls around it, as described under [Connection frames](#connection-frames). The two settings are independent.
+A gate is a building that opens for ground units of its owner and allies, and closes behind them:
 
-### Placing a gate
+```ini title="rules.ini"
+[SOMEGATE]              ; BuildingType
+Gate=no                 ; boolean
+DeployTime=0            ; float, minutes at 15 fps, to open, and again to close
+GateCloseDelay=0        ; float, minutes at 15 fps, until it closes again
+```
 
-A gate named by `GDIGateOne` or `GDIGateTwo` can be placed over brick and sandbag wall cells that the placing house owns, whatever their damage. A gate named by `NodGateOne` or `NodGateTwo` can be placed over the placing house's Nod wall cells.
+To let players place the gate on their own walls and make walls connect to it, also set it as one of the [gates in `[General]`](/systems/walls-and-gates/#wall-connections).
 
-When a `Gate=yes` structure is placed, the brick, sandbag and Nod walls that its house owns in its footprint are removed first. The removal works like selling, so it needs a house a human is playing and a sellable wall. Otherwise the gate stands over the surviving segments, as a computer's gate always does. A laser fence of the same house that crosses the footprint is taken down.
+Units normally wait until the gate is fully open. It closes `GateCloseDelay` minutes after it starts to open. While a unit is in the gate, the timer restarts. Once the gate is closing, a unit in the gate doesn't stop it, but it opens again if another unit of its owner or an ally wants to pass.
 
-A `Gate=yes` type uses the laser fence post's cell test, which differs from the ordinary building test in one respect. A cell holding a [`LaserFence=yes`](/keys/laserfence/) section of the placing house is accepted. Any other object still refuses the cell, including a vehicle, infantry, a terrain object or another structure. As in the ordinary test, no infantry may stand in the cell or be heading for it, and no vehicle may be passing through it or have it reserved.
+If there is no way around a closed gate, enemy units attack it with any weapon that can hit it. While the gate is open, they can pass too.
 
-When a gate named by one of the four gate keys is placed or taken off the map, the cells at the two ends of its run rebuild their connection frames. These are the cell just before the gate's origin cell and the cell three cells after it, along the gate's axis. The offsets assume a gate three cells long. A gate of any other length rebuilds the wrong cells, and the wall ends beside it do not update until another change nearby rebuilds them.
+Gates also work during [low power](/systems/power/) and while they are disabled by an [EMP](/systems/emp-pulse/).
 
-### Opening
+### Gate artwork
 
-Infantry, walkers, hovercraft and driven vehicles ask a closed allied gate to open as they reach it. The gate starts opening, and the unit waits until the door is fully open.
+A gate needs an SHP with frames for its movement, once undamaged and once damaged:
 
-A closed enemy gate is never asked to open. An armed unit treats it as something to destroy, and an unarmed unit treats it as impassable. An enemy gate that already stands open can be passed.
+```ini title="art.ini"
+[SOMEIMAGE]             ; the Image of the building
+GateStages=9            ; integer, 2 or more, number of frames to open
+Buildup=                ; filename, without extension, can be the same SHP
+```
 
-Idle infantry standing in a gate's cell scatter unless the gate is open.
-
-### Holding and closing
-
-The door takes [`DeployTime`](/keys/deploytime/) game minutes to open and the same time to close. Once the gate starts opening or closing, it plays its type's [`GateDownSound`](/keys/gatedownsound/) and [`GateUpSound`](/keys/gateupsound/) sounds if they are set. If they are not set, the gate will play the global [`GateDown`](/keys/gatedown/) and [`GateUp`](/keys/gateup/) sounds instead.
-
-A timer of [`GateCloseDelay`](/keys/gateclosedelay/) game minutes starts when the door starts to open. Reaching the fully open position does not restart it. An unblocked gate therefore stays fully open for `GateCloseDelay` minus `DeployTime`, and a gate whose `DeployTime` is at least its `GateCloseDelay` starts closing as soon as it is fully open.
-
-While the door is fully open and any other object stands anywhere in the gate's footprint, the timer restarts on every check. The gate stays open as long as traffic is crossing. When the footprint is clear and the timer has run out, the door closes and the gate goes idle.
-
-If the gate is asked to open while it is closing, the door reverses from where it is.
-
-While the door moves, the frame drawn follows how far the movement has progressed, out of [`GateStages`](/keys/gatestages/) frames. That key and [production](/systems/production/#buildup) cover the frame details, the damaged frames and the reversed buildup animation.
-
-## Wall towers
-
-The wall tower is the one BuildingType named by `[General] WallTower=`. It stays a structure, and everything below follows from that name; the type has no flag for it.
-
-A tower can be placed on a brick or sandbag wall cell that its house owns, even an undamaged one. An ordinary wall BuildingType can only replace a damaged segment. For a house a human is playing, a sellable segment is removed first, with no sound and no refund. Otherwise the tower stands on top of the segment, as a computer's tower always does.
-
-Once placed, the tower rebuilds the connection frames of the four adjacent cells, and from then on it counts as a connection from every direction.
-
-When the tower is taken off the map, the four adjacent cells rebuild their frames. Each of them that still holds an undamaged wall then takes a 200-damage hit. Removing a tower from a wall line therefore damages the run it joined, and can set off the [cascade](#stepping-through-the-stages).
-
-[AI base planning](/systems/ai-base-building/#walls-and-gates) covers where the computer places towers, including the tower it pairs with each planned base defense.
-
-## Walls in combat and movement
-
-A wall overlay gives its cell the land type its [`Land`](/keys/land/) names. It also marks the cell as blocked for pathfinding, or as crushable if the overlay is [`Crushable=yes`](/keys/crushable/#scope-aircrafttype). The stock wall overlays leave `Land` at `Clear`, so `Wall=yes` alone makes them block.
-
-What a vehicle or infantryman reads at a wall or a closed gate depends on what it is and what it carries. In the table, *destroyable* means it can clear the cell by attacking it, and *friendly and destroyable* is the same result for an allied wall. The first five rows cover walls and the last three cover closed gates.
-
-| What is entering, and what it carries | What it reads at the cell |
+| Frames | What they show |
 | --- | --- |
-| A crusher vehicle, at a `Crushable=yes` wall | Passable. An allied wall is also friendly and destroyable |
-| A vehicle whose primary warhead is `Wall=yes`, or `Wood=yes` against wood armor | Destroyable, or friendly and destroyable when the wall's house is allied |
-| Infantry whose primary weapon has a `Wall=yes` warhead | The same two results, with no wood alternative |
-| Any infantry, at a wall whose stored damage stage equals [`DamageLevels`](/keys/damagelevels/). Damage removes a wall at that stage, so only a map's overlay data can leave one there | Passable: the wall is a hole, whatever the infantry carries |
-| Anything else at a wall, including anything unarmed | Impassable |
-| A vehicle or infantryman, at a closed allied gate | A closed gate, which makes it ask the gate to open |
-| An armed vehicle or infantryman, at a closed enemy gate | Destroyable |
-| An unarmed vehicle or infantryman, at a closed enemy gate | Impassable |
+| `0` to `GateStages` - 1 | The gate from closed to fully open |
+| `GateStages` | The start of the buildup, if `Buildup` is the same SHP |
+| `GateStages` + 1 to 2 × `GateStages` | The same as the first row, but damaged, at [yellow health](/keys/conditionyellow/) or below |
 
-A vehicle or infantryman that reads a wall as destroyable, or friendly and destroyable, first looks for a new route. If that route still runs into the wall, it attacks the cell, even when the wall is allied. That is how a unit ordered through a wall ends up shooting it. One that reads the cell as impassable attacks nothing and routes around it. [Target selection](/systems/target-selection/#what-each-kind-of-object-considers) covers the computer's automatic search for walls to shoot and the difficulty setting that turns it off.
+The shadows of all these frames follow in the same order, in the second half of the file. If you add unused frames, add the same number to both halves.
 
-A [`High=yes`](/keys/high/#scope-overlaytype) overlay also stops projectiles. A projectile that is not itself `High=yes` detonates on reaching the cell if it is less than 100 leptons above the ground.
+When the gate closes, its frames play backward. The buildup also plays backward, from frame `GateStages` to `0`. A gate without a [`Buildup`](/keys/buildup/) can't be sold.
 
-A burning infantryman does not run into a cell whose land type is `Wall` or that holds any wall overlay.
+### Gate sounds
+
+The names of the sounds are about gates that sink into the ground, so "down" is for opening and "up" for closing:
+
+```ini title="rules.ini"
+[SOMEGATE]              ; BuildingType with Gate=yes
+GateDownSound=          ; VocType, starts to open, default is GateDown
+GateUpSound=            ; VocType, starts to close, default is GateUp
+
+[AudioVisual]
+GateDown=               ; VocType, for gates without a GateDownSound
+GateUp=                 ; VocType, for gates without a GateUpSound
+```
+
+## Laser fences
+
+A laser fence blocks ground units, and kills those in its cells when it is switched on. The player only builds the posts, and the game adds the fence between them for free:
+
+```ini title="rules.ini"
+[SOMEPOST]              ; BuildingType, foundation 1x1
+LaserFencePost=no       ; boolean
+GuardRange=0            ; float, cells, 2 or more, the same for all posts
+Strength=0              ; integer, health, set it above 0
+
+[SOMEFENCE]             ; BuildingType, one section, foundation 1x1
+LaserFence=no           ; boolean, only the first BuildingType with yes counts
+Strength=0              ; integer, set it above 0
+```
+
+A new post connects to the next post of the same player to the north, east, south and west, if it is at most [`GuardRange`](/keys/guardrange/) cells away.
+
+There is no fence in a direction if another building or fence is in between, or if a section can't be placed in one of the cells. This is the case on walls and most other overlays, trees, slopes, bridges, even destroyed ones, and land without [`Buildable=yes`](/keys/buildable/). Units, Tiberium and veins don't prevent a fence, and it removes the Tiberium in its cells.
+
+On a map, only place the posts. The game adds the fences when the map starts.
+
+### Fence power
+
+A fence is on while the posts at both ends are finished and working. It goes off if one of them is being sold, is [switched off](/systems/power/#switching-buildings-off) or is disabled by an [EMP](/systems/emp-pulse/). [Low power](/systems/power/) has the same effect if the post has [`Powered=yes`](/keys/powered/) and a negative [`Power`](/keys/power/#scope-buildingtype), unless it also has [`TogglePower=no`](/keys/togglepower/).
+
+A fence that is off remains on the map, and all units can pass.
+
+### Units in a fence
+
+When a fence is switched on, it kills all units in its cells, even if they are immune to damage or belong to its owner or an ally. The same happens to units that get into a cell while it is on. Aircraft can fly over it.
+
+It also stops low projectiles that aren't homing, except projectiles of its owner and allies.
+
+To spare units of the owner and allies, you would have to set [`AffectsAllies=no`](/keys/affectsallies/) on the [`C4Warhead`](/keys/c4warhead/), which changes C4 as well.
+
+### Removing fences
+
+Weapons can't damage a fence, only its posts. When a post is destroyed, sold or captured, its fences disappear. A captured post then connects to the posts of its new owner.
+
+Players can place two types of buildings on their own fences:
+
+- Another post replaces the section in its cell and connects to both sides.
+- A [gate](/systems/walls-and-gates/#gates) removes the whole fence between the two posts.
+
+### Fence artwork
+
+The building with `LaserFence=yes` needs an SHP with these frames:
+
+| Section | East-west fence | North-south fence |
+| --- | --- | --- |
+| Middle | `0` | `4` |
+| West or south end | `1` | `5` |
+| East or north end | `2` | `6` |
+| Only one section between the posts | `3` | `7` |
+| Fence is off | `8` | `12` |
+
+North on the map is up and to the right on the screen. Frames `16` to `31` are the shadows in the same order. The other frames up to `15` aren't used, but leave them in the file so that the shadows are in the right place.

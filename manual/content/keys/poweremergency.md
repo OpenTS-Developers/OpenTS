@@ -1,11 +1,11 @@
 ---
 key: PowerEmergency
-summary: Parsed power fraction that the engine never uses.
+summary: Does nothing. The AI doesn't sell buildings to get more power.
 no_effect: true
-see_also: ["system:ai-base-building", "system:power", PowerSurplus]
+see_also: ["system:ai-base-building", "system:power"]
 when_omitted:
   kind: value
   value: ".75"
 ---
 
-A computer house never sells structures to recover power. Instead, a house that is not following a map plan [builds a power plant first](/systems/ai-base-building/#power-and-money-interventions) whenever its next structure would push its drain above its power output.
+In its own base plan, it [builds a power plant or turbine](/systems/ai-base-building/#power-plants) when the next building needs more power than it has left.

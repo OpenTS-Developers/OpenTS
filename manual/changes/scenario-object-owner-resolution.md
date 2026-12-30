@@ -1,5 +1,5 @@
 ---
-title: Skip scenario records without a live owner
+title: Units, buildings and triggers of a map are skipped when their owner isn't in the game
 category: fix
 release: 0.1.0
 targets:
@@ -9,4 +9,6 @@ targets:
 credit: [ZivDero]
 ---
 
-Scenario object rows and trigger definitions now require their registered HouseType to have a live house in the current session. A row without one is skipped before construction, and a link to a missing or rejected trigger stays empty, so a tag naming one remains inert. Vehicle follower IDs are resolved through the original `[Units]` row positions. Skipping or failing to place a row no longer redirects another vehicle's follower link through a compacted runtime list.
+This happens if no human or AI player, `Neutral` or `Special` has the country that the map names as the [owner](/formats/scenario-objects/#owners). A tag whose trigger was skipped or doesn't exist has no effect.
+
+The [follower](/formats/scenario-objects/#followers) of a vehicle is now always the vehicle on this line of `[Units]`. Before, a vehicle that was skipped or couldn't be placed made other vehicles follow the wrong one.

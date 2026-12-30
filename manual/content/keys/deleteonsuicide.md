@@ -1,12 +1,11 @@
 ---
 key: DeleteOnSuicide
-summary: Removes the firer of a Suicide weapon outright, instead of damaging it.
+summary: Makes a unit or building with a suicide weapon disappear without exploding.
+section: weapons#suicide-weapons
 see_also: [Suicide]
 when_omitted:
   kind: value
   value: "no"
 ---
 
-`DeleteOnSuicide=yes` removes the firer from the game outright instead of the damage that [`Suicide=yes`](/keys/suicide/#scope-weapontype) deals. It has no effect on a weapon without `Suicide=yes`.
-
-The removal has none of the usual death effects: no explosion, survivors, debris, or death animation.
+It only works together with [`Suicide=yes`](/keys/suicide/#scope-weapontype) on the same weapon. There is no explosion, not even with [`Explodes=yes`](/keys/explodes/#scope-aircrafttype), and no debris, death animation or survivors.

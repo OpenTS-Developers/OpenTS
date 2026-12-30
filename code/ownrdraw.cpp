@@ -35,11 +35,6 @@ unsigned short ODGComponentMask;
 unsigned short ODBComponentMask;
 
 
-/// <summary>
-/// Builds the color component masks used for blending.
-/// The masks depend on how the display surface packs its pixels, so this cannot run
-/// before the video mode is set.
-/// </summary>
 void ODInitMasks(void)
 {
 	ODRComponentMask = 255;
@@ -56,9 +51,6 @@ void ODInitMasks(void)
 }
 
 
-/// <summary>
-/// Builds the blend masks once; call it after the video mode is set.
-/// </summary>
 void OwnerDraw::Prepare_Resources(void)
 {
 	static bool _inited = false;
@@ -69,10 +61,6 @@ void OwnerDraw::Prepare_Resources(void)
 }
 
 
-/// <summary>
-/// Names a hotkey for the player, as its modifiers and then its key, for example
-/// "Ctrl+Shift+A".
-/// </summary>
 std::string Build_Hotkey_String(KeyNumType key)
 {
 	unsigned const code = (unsigned)key;
@@ -112,18 +100,8 @@ HFONT Ez_Create_Font (HDC hdc, const char * face_name, int decipt_width, int dec
 
 
 /// <summary>
-/// Fetches a font of the typeface and point size requested.
-/// Every font built here is kept, so a repeated request for the same description returns
-/// the same handle rather than creating another GDI object.
+/// Width and height are in pixels, despite the names. The font is shared, so don't delete it.
 /// </summary>
-/// <param name="hdc">The device context to build the font for. If this is NULL, the
-/// font is only looked up and never created.</param>
-/// <param name="decipt_width">The character width in tenths of a point.</param>
-/// <param name="decipt_height">The character height in tenths of a point.</param>
-/// <param name="attributes">Bit flags of the EZ_ATTR_ style attributes to apply.</param>
-/// <returns>Returns with a handle to the font, or NULL if it was neither cached nor
-/// able to be created.</returns>
-/// <remarks>The returned handle stays owned by the font cache. Do not delete it.</remarks>
 HFONT WS_Get_Font(HDC hdc, const char * face_name, int decipt_width, int decipt_height, int attributes)
 {
 	EzFont font;
@@ -158,20 +136,6 @@ HFONT WS_Get_Font(HDC hdc, const char * face_name, int decipt_width, int decipt_
 	return(NULL);
 }
 
-/// <summary>
-/// Creates a font of the typeface and point size requested.
-/// This routine maps the requested decipoint dimensions through the device context's
-/// current transform, so the font it builds matches the coordinate space the caller
-/// draws in. Use WS_Get_Font in preference to this routine -- that one caches its fonts.
-/// </summary>
-/// <param name="hdc">The device context the font is to be built for.</param>
-/// <param name="decipt_width">The character width in tenths of a point. Zero lets the
-/// typeface choose its aspect.</param>
-/// <param name="decipt_height">The character height in tenths of a point.</param>
-/// <param name="attributes">Bit flags of the EZ_ATTR_ style attributes to apply.</param>
-/// <returns>Returns with a handle to the font created, or NULL if it could not be
-/// created.</returns>
-/// <remarks>The caller takes ownership of the font handle.</remarks>
 HFONT Ez_Create_Font (HDC hdc, const char * face_name, int decipt_width,
 					int decipt_height, int attributes)
 {
@@ -226,13 +190,9 @@ HFONT Ez_Create_Font (HDC hdc, const char * face_name, int decipt_width,
 
 
 /// <summary>
-/// Draws a line of text into the rectangle on a surface, aligned as asked.
-/// A full-screen game that does not hold the focus draws nothing and returns zero.
+/// OD_TEXT_ALIGN_MIN centers the text in the rectangle, OD_TEXT_ALIGN_CENTER on its top left
+/// corner. Returns the width of the text in pixels, or 0 if nothing was drawn.
 /// </summary>
-/// <param name="len">The number of characters of the text to draw.</param>
-/// <param name="surface">The surface to draw upon, or NULL to draw on the alternate
-/// surface.</param>
-/// <returns>Returns with the pixel width of the text.</returns>
 int OD_Draw_Text(COLORREF color, HFONT font, Rect const & rect, const char * text, int len, int x_alignment, int y_alignment, Surface * surface)
 {
 	if (!GameInFocus && !WindowedMode) {
@@ -245,6 +205,7 @@ int OD_Draw_Text(COLORREF color, HFONT font, Rect const & rect, const char * tex
 	}
 
 	int lock_count = 0;
+	// GetDC only works on an unlocked surface. Lock it again as often afterwards.
 	while (destsurf->Is_Locked()) {
 		lock_count++;
 		destsurf->Unlock();
@@ -299,12 +260,8 @@ int OD_Draw_Text(COLORREF color, HFONT font, Rect const & rect, const char * tex
 
 
 /// <summary>
-/// Takes the mouse away from the game so that a dialog may use it.
-/// The game cursor gives up its capture, leaving Windows free to drive the dialog and its
-/// controls.
+/// Releases the mouse from the game, despite the name. Call Release_Mouse as often to give it back.
 /// </summary>
-/// <returns>Returns with the number of captures now outstanding.</returns>
-/// <remarks>Each call must be matched by a call to Release_Mouse.</remarks>
 int OwnerDraw::Capture_Mouse(void)
 {
 	if (MouseCursor != NULL) {
@@ -317,12 +274,6 @@ int OwnerDraw::Capture_Mouse(void)
 }
 
 
-/// <summary>
-/// Gives the mouse back to the game.
-/// This routine undoes one Capture_Mouse. Only when the last dialog has finished with the
-/// mouse does the game cursor take it back.
-/// </summary>
-/// <returns>Returns with the number of captures still outstanding.</returns>
 int OwnerDraw::Release_Mouse(void)
 {
 	if (_mouse_counter > 0) {

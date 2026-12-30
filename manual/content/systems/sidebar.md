@@ -1,15 +1,13 @@
 ---
-title: Sidebar and build queue
-summary: "Lists what the player can build as two strips of cameos, shows each order's progress on its cameo, and turns clicks into production orders."
+title: Sidebar
+summary: "How units and buildings get their cameo, name and description, how cameos are sorted, and what clicks, buttons and the power bar do."
 category: interface-controls
 keys:
   - Cameo
   - CameoSortOrder
-  - CreditTicks
   - Description
-  - MaximumQueuedObjects
-  - RecheckPrerequisites
-  - ScoldSound
+  - Name
+  - Nominal
   - SidebarCameoText
   - SidebarSorting
   - SortCameoAsBaseDefense
@@ -23,214 +21,189 @@ related:
   - type: system
     id: map-visibility
   - type: system
-    id: diplomacy
+    id: chat
 ---
 
-The sidebar is the fixed-width panel along the right edge of the screen. From the top down it holds the credit readout, the radar pane, four mode buttons, and two strips of cameos with the power bar running down their left side. The panel stays up for the whole match. An observer gets the panel with both strips empty.
+The sidebar shows a cameo for everything that the player can build. Buildings are in the left column. Units and [superweapons](/systems/superweapons/#cameo-and-eva) are in the right one.
 
-## What the strips list
+## Cameos
 
-A cameo appears on a strip when one of the player's structures offers its type. A structure makes offers only while it is on the map, discovered by the player, switched on, and not being sold or queued to be sold.
-
-Each such structure offers a whole category at once: every type in the list its [`Factory=`](/keys/factory/) names (`[BuildingTypes]`, `[VehicleTypes]`, `[InfantryTypes]` or `[AircraftTypes]`). A type reaches the strip only if [the house may build it](/systems/production/#what-a-house-may-build) and some structure the house owns could produce it. The build limit is the one exception: a type the house already owns as many of as a positive [`BuildLimit=`](/keys/buildlimit/) allows still reaches the strip, darkened. A type already on the strip is not added again.
-
-The left strip holds structures. The right strip holds everything else: vehicles, infantry, aircraft and [superweapon cameos](/systems/superweapons/#the-sidebar-cameo).
-
-### The order of the strips
-
-By default each strip is kept in a fixed order that depends only on the rules, so the same rules give the same strip whatever order the cameos were added in. Entries are compared on each of the following in turn, and the first difference decides. No two entries can tie on all four.
-
-1. **Kind.** Superweapons, then infantry, then aircraft, then vehicles, then structures. Only the right strip holds more than one kind.
-2. **[`CameoSortOrder=`](/keys/cameosortorder/)**, lowest first.
-3. **Group**, for structures only: ordinary buildings, then walls, then gates, then base defenses. A type that fits more than one group takes the first of them in this order.
-   - A wall is a type with [`Wall=`](/keys/wall/#scope-buildingtype), [`FirestormWall=`](/keys/firestormwall/), [`LaserFence=`](/keys/laserfence/) or [`LaserFencePost=`](/keys/laserfencepost/).
-   - A gate is a type with [`Gate=`](/keys/gate/).
-   - A base defense is a type with [`SortCameoAsBaseDefense=`](/keys/sortcameoasbasedefense/). When that key is absent, it takes the type's [`IsBaseDefense=`](/keys/isbasedefense/#scope-buildingtype) value.
-4. **Declaration order**, the type's place in `[BuildingTypes]`, `[VehicleTypes]`, `[InfantryTypes]`, `[AircraftTypes]` or `[SuperWeaponTypes]`.
-
-Both keys that place a structure's cameo are written in its type section:
+These settings give a unit or building its picture and text in the sidebar:
 
 ```ini title="rules.ini"
-[SOMEBUILDING]              ; a BuildingType
-CameoSortOrder=10           ; where this type's cameo sits among the structures
-SortCameoAsBaseDefense=yes  ; group it with the base defenses
+[SOMETECHNO]            ; TechnoType
+Name=                   ; string, up to 48 bytes, default is the ID
+Description=            ; string, in the tooltip below the name and cost
 ```
 
-[`SidebarSorting=no`](/keys/sidebarsorting/) turns this order off. Each new cameo then goes to the end of its strip, and types offered together by one structure keep their declaration order.
+```ini title="art.ini"
+[SOMETECHNO]            ; the Image of the unit or building, default is its ID
+Cameo=                  ; filename, without .SHP, up to 24 characters
+```
 
-A strip is sorted again whenever a cameo is added to it, and after a saved game is loaded, because the rules or the sorting setting may have changed since the save. If the strip has been scrolled, the cameo on its top row stays on the top row. Sorting does not affect production in progress.
+The cameo is an SHP file of 64 × 48 pixels with the palette `CAMEO.PAL`. Only the first frame is used, and color `0` is transparent. Don't draw the name into the picture, because the game [writes it on the cameo](/systems/sidebar/#cameo-text).
 
-Adding a cameo plays the new-construction-options announcement. Superweapon cameos are added without it, and so is every cameo added while a scenario is still being set up.
+If the game doesn't find the file, the sidebar shows `XXICON.SHP` instead.
 
-Each strip holds up to 225 cameos and shows at most 60 at a time. The arrows below the strip scroll through the rest. A type offered to a full strip is left off it, whatever its place in the order. The right strip is the one likely to fill, because vehicles, infantry, aircraft and superweapons all share it.
+For the cameo to appear, players also have to be [able to build](/systems/production/#new-units-and-buildings) the unit or building.
 
-### What removes a cameo
+### Cameo text
 
-The strips are checked again after events that can change what the player may build, and a cameo is removed if its type fails the check. This check is looser than the one that added the cameo. Of the four gates in [what a house may build](/systems/production/#what-a-house-may-build), it applies only the build limit, unless [`RecheckPrerequisites=yes`](/keys/recheckprerequisites/) makes it apply all four.
+The game writes the name of each unit, building and superweapon over the lower part of its cameo. Players can turn this off:
 
-A cameo is removed when **Any of** these is true:
+```ini title="sun.ini"
+[Options]
+SidebarCameoText=yes    ; boolean, writes the names on the cameos
+```
 
-- No structure the player owns could produce the type. A structure counts when it meets **All of**:
-  - it is on the map;
-  - it is not being sold or queued to be sold;
-  - its [`Factory=`](/keys/factory/) names the type's kind;
-  - it builds the type's [production category](/systems/production/#production-categories);
-  - its [`Owner=`](/keys/owner/) overlaps the type's.
-- The type's [`BuildLimit=`](/keys/buildlimit/) is zero or below and has been used up.
-- With `RecheckPrerequisites=yes`, the house may no longer build the type.
+A long name is split into several lines at spaces and hyphens. A single word that is too long runs over the right edge of the cameo, so use short words in [`Name`](/keys/name/).
 
-The factory test is [the factory search](/systems/production/#what-counts-as-a-factory) without its switched-on requirement; the construction-yard clause still applies. Switching off every factory of a category therefore darkens those cameos but does not remove them. The test fails once the house has no such structure left, for example after the last one is destroyed or captured.
+## Cameo order
 
-A superweapon cameo is removed when no structure the house owns supplies that superweapon any more.
+You can change where a cameo appears in its column:
 
-:::caution[Losing a prerequisite leaves the cameo in place]
-With `RecheckPrerequisites` off, selling or losing a structure named in a type's [`Prerequisite=`](/keys/prerequisite/) does not remove, darken or disable that type's cameo. A click on it still starts production, because the check made when production starts also skips prerequisites. A house can keep building a type whose prerequisite is gone.
+```ini title="rules.ini"
+[SOMETECHNO]            ; TechnoType
+CameoSortOrder=0        ; integer, lower comes first, can be negative
 
-With [`RecheckPrerequisites=yes`](/keys/recheckprerequisites/), the cameo is removed at the next check. Every copy of that type the factory holds, queued or in production, is canceled with it.
-:::
+[SOMEBUILDING]          ; BuildingType
+SortCameoAsBaseDefense= ; boolean, among base defenses, default IsBaseDefense
+```
 
-When a cameo is removed, the rest of the strip closes up. The topmost cameo that was visible before the removal and is still on the strip stays on the row it occupied, as far as the strip's length allows. If none of the visible cameos is left, the strip returns to its top.
+```ini title="sun.ini"
+[Options]
+SidebarSorting=yes      ; boolean, no: new cameos are added at the end
+```
 
-## What a cameo shows
+The game compares two cameos in these steps, and the first difference determines the order:
 
-A cameo is drawn from the art [`Cameo=`](/keys/cameo/) selects. It is darkened when **Any of** these applies:
+1. In the right column: superweapons, infantry, aircraft, vehicles
+2. `CameoSortOrder`, lowest first
+3. In the left column: normal buildings, walls, gates, base defenses. Laser fences and firestorm walls are sorted with the walls.
+4. The position in the list of the type, such as `[BuildingTypes]`
 
-- it is a structure cameo and the house has a structure order outstanding in the cameo's production line, which [the queue](/systems/production/#the-queue) covers;
-- no switched-on structure could produce the type;
-- the house owns as many of the type as a positive `BuildLimit=` allows, which [build limits](/systems/production/#build-limits) covers.
+So a wall with `CameoSortOrder=-1` comes before all buildings with `0`, but no number moves a vehicle in among the infantry.
 
-The cameo of the type in production is never darkened, whether its order is building, on hold or finished.
+Don't sort cameos by changing the lists, because [maps use these positions](/formats/rules-registries/#new-types).
 
-A darkened cameo still answers clicks. What happens depends on why it is dark:
+`SidebarSorting` is a setting of the player. With `no`, `CameoSortOrder` and `SortCameoAsBaseDefense` have no effect.
 
-- A structure cameo darkened by an outstanding structure order refuses a left click; see [Clicking a build cameo](#clicking-a-build-cameo).
-- For the other two causes, a left click behaves as [the table below](#clicking-a-build-cameo) describes, but the order it sends is dropped because no structure can take it. A right click still removes a queued copy.
+## Dark and missing cameos
 
-Those dropped orders do not play [`ScoldSound`](/keys/scoldsound/). That sound plays only when [the queue](/systems/production/#the-queue) refuses an order.
+Players can't order anything from a dark cameo. This is when cameos turn dark or disappear:
 
-An empty cameo slot draws nothing, so the backdrop shows through it.
-
-A superweapon cameo follows the superweapon's charge instead of production. It is never darkened, never shows a count, and a click on it never places a production order. [The superweapon cameo](/systems/superweapons/#the-sidebar-cameo) covers what it shows and what clicking it does.
-
-### While an order runs
-
-While a type is in production, its cameo shows a build clock from `GCLOCK2.SHP`. The clock frame is the order's [production step](/systems/production/#production-steps) plus one, so the 54 steps use frames 1 through 54 and frame 0 is never drawn. When the order finishes, the ready caption replaces the clock. An order on hold keeps its clock and adds the hold caption.
-
-The top-right corner of a cameo shows how many of that type are outstanding: the one in production plus every queued copy. The count appears when it is 2 or more, and when it is 1 and that one is still waiting in the queue. It can reach at most one more than [`MaximumQueuedObjects`](/keys/maximumqueuedobjects/). When a count and the hold caption share the top row, the hold caption moves to the left edge.
-
-### Captions and tooltips
-
-With [`SidebarCameoText=yes`](/keys/sidebarcameotext/), each cameo is captioned with its name. A name wider than the cameo is wrapped at spaces and hyphens, with earlier lines stacked above later ones. The caption never shows the price.
-
-The tooltip always shows a buildable type's name and price, whether captions are on or off. [`Description=`](/keys/description/#scope-unittype) adds its text below them for any `TechnoTypeClass` type. A superweapon's tooltip shows its name, and [`Description=`](/keys/description/#scope-superweapontype) adds its text below it.
-
-## Clicking a build cameo
-
-Both mouse buttons act when pressed, not when released.
-
-Structures, vehicles, infantry and aircraft each have their own production line. Naval vehicles and defenses have lines of their own when the rules [put types there](/systems/production/#production-categories). Each row below describes what the clicked cameo's line has on order at the time of the click.
-
-| What the cameo's production line holds | Left click | Right click |
-| --- | --- | --- |
-| Nothing on order | Starts it, announced | Nothing |
-| Another type on order (building, on hold, finished or queued) | Queues it, silently | Removes one queued copy of this type, if it has one |
-| This type building | Queues another, silently | Puts the build on hold, announced |
-| This type on hold | Resumes it, announced | Removes a queued copy first if one exists, otherwise cancels and refunds it; announced either way |
-| This type finished (vehicle, infantry or aircraft) | Nothing | Removes a queued copy first if one exists, otherwise cancels and refunds it; announced either way |
-| This type finished (structure) | Enters placement mode, taking it over from a structure of another line | Cancels and refunds it, announced, and leaves placement mode if this structure is being placed |
-| This type finished, no factory left to build it | Removes a queued copy first if one exists, otherwise cancels and refunds it; announces that there is no factory either way | Removes a queued copy first if one exists, otherwise cancels and refunds it; announced either way |
-
-Queuing plays no announcement, so a second click on a cameo that is already building seems to do nothing until the count appears.
-
-A right click never starts anything. Where it cancels, it removes a queued copy before touching the object in production, so one right click undoes one extra left click.
-
-A right click on a vehicle, infantry or aircraft cameo whose type is in production also leaves placement mode, even though the structure being placed belongs to another cameo. A right click on a structure cameo leaves placement mode only when the structure being placed is that cameo's.
-
-Structures are never queued, so the queuing rows do not apply to them. While the house has a structure order outstanding (building, on hold, or finished and waiting to be placed), a left click on any *other* structure cameo of the same production line is refused. The engine announces that there is no factory and sends no order.
-
-The cameo of the outstanding structure order still answers: a left click resumes the order when it is on hold and enters placement mode when it is finished. While that structure is building, a left click on its own cameo is refused like the others.
-
-## Scrolling the strips
-
-The two arrows below each strip scroll that strip alone. A left click moves it one row and a right click moves it a screenful. Clicking an arrow that has nowhere left to go plays [`ScoldSound`](/keys/scoldsound/).
-
-Twelve commands do the same from the keyboard. Each motion has three commands: one moves both strips, and the other two move one strip each.
-
-| Motion | Both strips | Structures only | Everything else only |
-| --- | --- | --- | --- |
-| One row up | [Sidebar Up](/commands/sidebarup/) | [Structure List up](/commands/leftsidebarup/) | [Unit List Up](/commands/rightsidebarup/) |
-| One row down | [Sidebar Down](/commands/sidebardown/) | [Structure List Down](/commands/leftsidebardown/) | [Unit List Down](/commands/rightsidebardown/) |
-| A screenful up | [Sidebar PageUp](/commands/sidebarpageup/) | [Structure List PageUp](/commands/leftsidebarpageup/) | [Unit List PageUp](/commands/rightsidebarpageup/) |
-| A screenful down | [Sidebar PageDown](/commands/sidebarpagedown/) | [Structure List PageDown](/commands/leftsidebarpagedown/) | [Unit List PageDown](/commands/rightsidebarpagedown/) |
-
-Turning the mouse wheel forward runs Sidebar Up, and turning it back runs Sidebar Down, wherever the pointer is.
-
-:::caution[When the scroll commands play ScoldSound]
-The four both-strips commands, including the mouse wheel, play `ScoldSound` only when neither strip can move. A strip already at its end stays silent as long as the other one still moves. The eight one-strip commands never play it, although the arrow buttons for the same motion do.
-:::
-
-A strip moves one whole row per update, so a screenful takes one update per row. A partly scrolled row is never drawn.
-
-## The rest of the panel
-
-### The power bar
-
-The bar's height follows the total rated output and drain of the player's structures. The larger that total, the closer the bar comes to the full height of the strips, and it always shows at least one pip. [The power page](/systems/power/#player-feedback) covers why those ratings and the house's actual power tally can disagree.
-
-The colors come from the actual tally. Red is the power being consumed, yellow is the first 100 units of surplus, and green is any surplus beyond that. A house whose output is below its drain has no surplus, so its bar is entirely red. Rounding leftovers from the three bands are also added to red.
-
-When the figures change, the bar adjusts one pip at a time: the red band first, then green, then yellow. A growing bar slows down as it nears its target height. Any change to output or drain also blinks a white pip five times at the top of the colored pips, starting once the bar has stopped moving.
-
-Hovering over the bar shows the house's output and drain.
-
-### The credit readout
-
-The readout counts toward the house's money instead of jumping to it. Each step closes one eighth of the remaining gap, moving at least 1 and at most 143 credits. The readout takes a step every update while rising, but only every third update while falling, so money leaves the display three times more slowly than it arrives. It never shows less than zero.
-
-Each step plays a [`CreditTicks`](/keys/creditticks/) sound at half volume: the first entry while the figure rises, and the second while it falls.
-
-While a scenario's mission timer runs, the timer is shown beside the readout. A reminder is spoken at exactly 20, 10, 5, 4, 3, 2 and 1 minutes remaining.
-
-For an observer, the readout shows the elapsed match time instead and plays no ticks. [Observers and coach mode](/systems/observers/) covers that display.
-
-### The radar pane
-
-The pane sits below the credit readout. [The radar map](/systems/map-visibility/#the-radar-map) covers what raises and lowers it and what it draws while showing the map. Besides the map, the pane can show an in-game movie or its blank frame. The players and their kills are listed on the [diplomacy panel](/systems/diplomacy/) instead.
-
-With something selected, a left click in the radar picture can act as a click on that cell in the tactical view. It does so when the selection's action there is a move, blocked move, attack, enter, capture, sabotage or harvest. Any other left click, including every click with nothing selected, recenters the tactical view on that cell. The new view is kept within the playable area.
-
-### The mode buttons
-
-The four buttons above the strips toggle the same modes as [Repair Mode](/commands/togglerepair/), [Sell Mode](/commands/togglesell/), [Power Mode](/commands/togglepower/) and [Waypoint Mode](/commands/waypointmode/), in that order from the left.
-
-## What is fixed in the engine
-
-No setting changes the panel's layout. Its width, the number of strips, their positions, the size of a cameo slot and the 225-entry capacity are fixed in the engine. So are the one-row scroll step, the timing of the power bar's blink, and the timing of the radar animation.
-
-The panel always sits on the right edge of the screen. Neither `sun.ini` nor the rules can move it.
-
-The number of cameo slots a strip shows depends on the screen height. It is the panel height left after the backdrop's top piece and bottom cap, divided by the height of the repeating middle piece, up to a maximum of 60. A taller screen therefore shows more cameos and a shorter one fewer. On a screen with room for more than 60 rows, the backdrop ends below the sixtieth slot and does not reach the bottom of the screen.
-
-The art filenames are fixed as well. The table lists each file the panel loads and what it draws.
-
-| File | What it draws |
+| Situation | Cameo |
 | --- | --- |
-| `SIDE1.SHP`, `SIDE2.SHP`, `SIDE3.SHP` | The backdrop's top piece, its repeating middle piece and its bottom cap |
-| `ADDON.SHP` | The trim panel below the bottom cap |
-| `R-UP.SHP`, `R-DN.SHP` | The scroll arrows, shared by both strips |
-| `REPAIR.SHP`, `SELL.SHP`, `POWER.SHP`, `WAYP.SHP` | The four mode buttons |
-| `GCLOCK2.SHP`, `RCLOCK2.SHP` | The build clock and the recharge clock |
-| `DARKEN.SHP` | The overlay drawn over a darkened cameo |
-| `XXICON.SHP` | The cameo used when `Cameo=` is absent or names a file that cannot be found |
-| `POWERP.SHP` | The power bar's pips |
-| `RADAR.SHP` | The radar frame and its open and close animation |
-| `TABS.SHP` | The tab bar and the credit readout's backdrop |
-| `SIDEBAR.PAL`, `CAMEO.PAL` | The palettes for the panel's art and for the cameos |
+| Another building of the same [production category](/systems/production/#production-categories) is being built, on hold or waiting to be placed | Dark |
+| All factories for the unit or building are [switched off](/systems/power/#switching-buildings-off) | Dark, unless this unit or building is being built, on hold or ready |
+| A positive [`BuildLimit`](/systems/production/#build-limits) is reached | Dark, unless this unit or building is being built, on hold or ready |
+| A negative `BuildLimit` is used up | Disappears |
+| The last factory for the unit or building is lost | Disappears |
+| A [prerequisite](/systems/production/#prerequisites) is lost | Normally doesn't change. Disappears with [`RecheckPrerequisites=yes`](/keys/recheckprerequisites/) |
+| The last building with the superweapon is lost | Normally disappears |
 
-Each side has its own numbered set of archives, and they give the panel its per-side look; no key is involved. When the player's side is set up, the engine unmounts the previous side's archives, mounts the new side's, and loads the backdrop, mode buttons, scroll arrows, `SIDEBAR.PAL`, power pips, radar frame and tab art again. Every cameo, including the `XXICON.SHP` fallback, is also fetched again after the new side's archives are mounted. A copy of any of these files in a side's archives therefore changes the panel for that side.
+A cameo doesn't turn dark when the player has too little money. The order is accepted, and production waits for more credits.
 
-The clock, darken and `CAMEO.PAL` art is loaded once at startup and does not change with the side.
+Each column has space for 225 cameos. If there are more, the ones that became available last are missing.
 
-## Parsed settings without effect
+## Clicks
 
-[`TimerWarning`](/keys/timerwarning/) is read but changes nothing. The mission timer's tab looks the same whether or not the time left is inside that many minutes.
+During production, the cameo shows how far along the order is:
+
+| On the cameo | Meaning |
+| --- | --- |
+| Clock | It is being built. If the clock stops without "On Hold", the player has run out of money, and production goes on when there is more |
+| "On Hold" | The player has stopped production, or all factories for it are switched off |
+| "Ready" | The building can be placed, or the unit is waiting because it can't leave the factory |
+| Number | How many are ordered, including the one being built. A single unit that is being built has no number |
+
+What a click does depends on what is already ordered in the same [build queue](/systems/production/#build-queue):
+
+| Situation | Left click | Right click |
+| --- | --- | --- |
+| Nothing is ordered | Starts production | No effect |
+| This unit is being built | Queues another one | Puts production on hold |
+| Another unit is being built | Queues this one | Removes one of this type from the queue |
+| This building is being built | No effect | Puts production on hold |
+| This unit or building is on hold | Continues production, if a factory is switched on | Removes one of this type from the queue. If there is none, cancels production |
+| This unit is ready | No effect | Removes one of this type from the queue. If there is none, cancels production |
+| This building is ready | Lets the player [place it](/systems/base-adjacency/#build-area) | Cancels the building |
+
+When production is canceled, the player gets back what was paid.
+
+While a unit is on hold, those behind it in the queue wait too. EVA says nothing when a unit is queued, so only the number on the cameo changes. If the queue is full, or the unit's [`BuildLimit`](/keys/buildlimit/) doesn't allow another one, the game plays [`ScoldSound`](/keys/scoldsound/).
+
+To stop placing a building without losing it, the player right-clicks on the map. A right click on its cameo cancels it.
+
+## Scrolling
+
+The arrows below a column move only this column: a left click by one row, a right click by a whole page. The mouse wheel moves both columns by one row.
+
+There are also hotkeys for both columns, such as [Sidebar PageDown](/commands/sidebarpagedown/), for the left column, such as [Structure List PageDown](/commands/leftsidebarpagedown/), and for the right one, such as [Unit List PageDown](/commands/rightsidebarpagedown/).
+
+## Buttons
+
+Each of the four buttons above the cameos turns on a mode. From left to right:
+
+| Button | In this mode, clicks | Hotkey |
+| --- | --- | --- |
+| Repair | [Repair buildings](/systems/repair/#building-repair) | [Repair Mode](/commands/togglerepair/) |
+| Sell | [Sell buildings and units](/systems/production/#selling) | [Sell Mode](/commands/togglesell/) |
+| Power | [Switch buildings off and on](/systems/power/#switching-buildings-off) | [Power Mode](/commands/togglepower/) |
+| Waypoint | Create [waypoint paths](/systems/waypoint-paths/) | [Waypoint Mode](/commands/waypointmode/) |
+
+A second click on the button or a right click on the map ends the mode. The first three buttons and their hotkeys only work if the player has a building. None of the four work while the player is placing a building, and Waypoint also needs a [free path](/systems/waypoint-paths/#creating-a-path).
+
+## Power bar
+
+The colors of the bar show whether the base has enough power:
+
+- **Red:** power that the buildings use
+- **Yellow:** the first 100 units of power that are left
+- **Green:** all power left over beyond that
+
+During [low power](/systems/power/#low-power), the whole bar is red. It can also be red if almost no power is left over.
+
+The more power the buildings produce and use together, the higher the bar is, up to a limit. Damaged and switched-off buildings count in full. To see the exact numbers, the player can hold the mouse over the bar.
+
+## Credits and timer
+
+The credits at the top count up or down to a new amount in small steps, with the sounds in [`CreditTicks`](/keys/creditticks/). The player can already spend new credits while the display is still counting.
+
+The [mission timer](/mapping/actions/taction-set-timer/) appears to the left of the credits.
+
+## Sidebar artwork
+
+You can replace the graphics of the sidebar. "Yes" in the last column means that each side can have its own version in its [side archive](/formats/mix/#side-archives), such as `SIDEC01.MIX` for the first side:
+
+| File | What it is | Different for each side |
+| --- | --- | --- |
+| `SIDE1.SHP` | Top of the background, behind the buttons | Yes |
+| `SIDE2.SHP` | Background of one row of cameos, repeated for each row | Yes |
+| `SIDE3.SHP` | Bottom of the background | Yes |
+| `ADDON.SHP` | Background below `SIDE3.SHP`, down to the end of the screen | Yes |
+| `TABS.SHP` | Bar at the top of the screen, with the "Options" button, the credits and the timer | Yes |
+| `RADAR.SHP` | Frame of the radar and the animation that opens it | Yes |
+| `REPAIR.SHP`, `SELL.SHP`, `POWER.SHP`, `WAYP.SHP` | Buttons. Frame `0` is normal, frame `1` active | Yes |
+| `R-UP.SHP`, `R-DN.SHP` | Arrows. Frame `0` is normal, frame `1` pressed | Yes |
+| `POWERP.SHP` | One step of the power bar, 4 pixels high. Frames `0` to `4` are empty, green, yellow, red and white. The bar flashes white when it changes | Yes |
+| `XXICON.SHP` | Cameo for everything without a file | Yes |
+| `SIDEBAR.PAL` | Palette of all SHP files in this table except `XXICON.SHP` | Yes |
+| `CAMEO.PAL` | Palette of the cameos and `XXICON.SHP` | No |
+| `GCLOCK2.SHP` | Clock on a cameo. Frames `1` to `54` are the steps of production | No |
+| `RCLOCK2.SHP` | Clock of a [charge-drain superweapon](/systems/superweapons/#charge-drain-superweapons) that is ready or active | No |
+| `DARKEN.SHP` | Makes a cameo dark | No |
+
+A file in an `ECACHE` archive or `PCACHE.MIX` is used for all sides, even if a side archive has it too.
+
+The sidebar is always on the right and 168 pixels wide. `SIDE2.SHP` has to be 51 pixels high to fit the cameos. How many rows there are depends on the height of the screen.
+
+## Names on the map
+
+When the mouse is over a unit or building on the map, a tooltip shows its name to the owner, allies and observers. All other players only see "Enemy Soldier", "Enemy Unit" or "Enemy Structure", even for civilians and their buildings. To show them the name too, set `Nominal=yes`:
+
+```ini title="rules.ini"
+[SOMETECHNO]            ; TechnoType
+Name=                   ; string, default is the ID
+Nominal=no              ; boolean, yes: all players see the name
+```

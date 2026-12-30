@@ -26,54 +26,6 @@
  *                                                                                             *
  *                  Last Update : October 5, 1996 [JLB]                                        *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   FootClass::AI -- Handle general movement AI.                                              *
- *   FootClass::Active_Click_With -- Initiates attack or move according to target clicked on.  *
- *   FootClass::Active_Click_With -- Performs action as a result of left mouse click.          *
- *   FootClass::Adjust_Dest -- Adjust candidate movement cell to account for formation.        *
- *   FootClass::Approach_Target -- Sets the navigation computer to approach target object.     *
- *   FootClass::Assign_Destination -- Assigns specified destination to NavCom.                 *
- *   FootClass::Basic_Path -- Finds the basic path for a ground object.                        *
- *   FootClass::Body_Facing -- Set the body rotation/facing.                                   *
- *   FootClass::Can_Demolish -- Checks to see if this object can be sold back.                 *
- *   FootClass::Can_Enter_Cell -- Checks to see if the object can enter cell specified.        *
- *   FootClass::Clear_Navigation_List -- Clears out the navigation queue.                      *
- *   FootClass::Death_Announcement -- Announces the death of a unit.                           *
- *   FootClass::Debug_Dump -- Displays the status of the FootClass to the mono monitor.        *
- *   FootClass::Detach -- Detaches a target from tracking systems.                             *
- *   FootClass::Detach_All -- Removes this object from the game system.                        *
- *   FootClass::Enters_Building -- When unit enters a building for some reason.                *
- *   FootClass::FootClass -- Normal constructor for the foot class object.                     *
- *   FootClass::Greatest_Threat -- Fetches the greatest threat to this object.                 *
- *   FootClass::Handle_Navigation_List -- Processes the navigation queue.                      *
- *   FootClass::Is_Allowed_To_Leave_Map -- Checks to see if it can leave the map and the game. *
- *   FootClass::Is_On_Priority_Mission -- Checks to see if this object should be given priority*
- *   FootClass::Is_Recruitable -- Determine if this object is recruitable as a team members.   *
- *   FootClass::Likely_Coord -- Fetches the coordinate the object will be at shortly.          *
- *   FootClass::Mark -- Unit interface to map rendering system.                                *
- *   FootClass::Mission_Attack -- AI for heading towards and firing upon target.               *
- *   FootClass::Mission_Capture -- Handles the capture mission.                                *
- *   FootClass::Mission_Enter -- Enter (cooperatively) mission handler.                        *
- *   FootClass::Mission_Guard_Area -- Causes unit to guard an area about twice weapon range.   *
- *   FootClass::Mission_Hunt -- Handles the default hunt order.                                *
- *   FootClass::Mission_Move -- AI process for moving a vehicle to its destination.            *
- *   FootClass::Mission_Retreat -- Handle reatreat from map mission for mobile objects.        *
- *   FootClass::Offload_Tiberium_Bail -- Fetches the Tiberium to offload per step.             *
- *   FootClass::Override_Mission -- temporarily overrides a units mission                      *
- *   FootClass::Per_Cell_Process -- Perform action based on once-per-cell condition.           *
- *   FootClass::Queue_Navigation_List -- Add a target to the objects navigation list.          *
- *   FootClass::Receive_Message -- Movement related radio messages are handled here.           *
- *   FootClass::Rescue_Mission -- Calls this unit to the rescue.                               *
- *   FootClass::Restore_Mission -- Restores an overridden mission                              *
- *   FootClass::Sell_Back -- Causes this object to be sold back.                               *
- *   FootClass::Set_Speed -- Initiate unit movement physics.                                   *
- *   FootClass::Sort_Y -- Determine the sort coordinate for foot class objects.                *
- *   FootClass::Start_Driver -- This starts the driver heading to the destination desired.     *
- *   FootClass::Stop_Driver -- This routine clears the driving state of the object.            *
- *   FootClass::Stun -- Prepares a ground travelling object for removal.                       *
- *   FootClass::Take_Damage -- Handles taking damage to this object.                           *
- *   FootClass::Unlimbo -- Unlimbos object and performs special fixups.                        *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -208,11 +160,6 @@ FootClass::FootClass(HouseClass * house) :
 }
 
 
-/// <summary>
-/// Destroys the object and unlinks it from the game.
-/// This routine will resign the object from whatever team it belongs to and then remove it
-/// from the global foot and team trackers.
-/// </summary>
 FootClass::~FootClass(void)
 {
 	if (Team != NULL && GameActive) {
@@ -370,14 +317,6 @@ bool FootClass::Mark(MarkType mark)
 }
 
 
-/// <summary>
-/// Determines if the specified location shares this object's destination zone.
-/// This routine is consulted before an object commits to a journey, so that it does not set
-/// off toward somewhere its locomotor could never actually walk or drive to. An object with
-/// no movement zone restriction always answers yes.
-/// </summary>
-/// <param name="coord">The location to compare against this object's destination.</param>
-/// <returns>bool; Are the two locations in the same movement zone?</returns>
 bool FootClass::Is_In_Same_Zone(Coord const & coord) const
 {
 	MZoneType zone = TClass->MZone;
@@ -416,7 +355,7 @@ bool FootClass::Is_In_Same_Zone(Coord const & coord) const
  *=============================================================================================*/
 bool FootClass::Basic_Path(Cell cell, int path_offset, int avoidance)
 {
-	/// simplifies movement zone types
+	// Each zone without the ability to destroy or crush walls.
 	static const MZoneType _simple_mzone[MZONE_COUNT] = {
 		MZONE_NORMAL,
 		MZONE_NORMAL,
@@ -440,7 +379,6 @@ bool FootClass::Basic_Path(Cell cell, int path_offset, int avoidance)
 		return(false);
 	}
 
-	// Keep an existing path prefix, but always terminate the new suffix.
 	std::fill(std::begin(Path) + path_offset, std::end(Path), FACING_NONE);
 
 	if (!Is_In_Same_Zone(cell)) {
@@ -531,9 +469,11 @@ bool FootClass::Basic_Path(Cell cell, int path_offset, int avoidance)
 			UnitClass * follower = unit->FollowingMe;
 			int length = 0;
 			if (path != NULL) {
-				length = path->Length - 2;
+				length = path->Length - 2;	// The last entry of the path is FACING_NONE.
 			}
 			Cell ncell = cell;
+			// This is the front of a train. Send each car to the cell behind the one in front of
+			// it.
 			if (follower != NULL && !unit->IsFollowing) {
 				while (follower != NULL) {
 					CellClass *cptr = &Map[ncell];
@@ -591,7 +531,7 @@ bool FootClass::Basic_Path(Cell cell, int path_offset, int avoidance)
 }
 
 /// <summary>
-/// Removes completed steps from the front of the active movement path.
+/// Removes the first moves from Path after the unit has made them.
 /// </summary>
 void FootClass::Advance_Path(int count)
 {
@@ -637,23 +577,17 @@ int FootClass::Do_MISSION_MOVE(void)
 }
 
 
-/// <summary>
-/// Handles the patrol mission state machine. The unit scans for threats while
-/// traveling, breaks off to engage any threat it can reach, then returns to
-/// its patrol point or resumes its archived travel destination.
-/// </summary>
-/// <returns>The delay in game frames before this mission should be processed again.</returns>
 int FootClass::Do_MISSION_PATROL(void)
 {
 	int trange = Threat_Range(2);
 	IsOnPatrol = true;
-	int dist = (trange / CELL_LEPTON_W) + 6;
+	int dist = (trange / CELL_LEPTON_W) + 6;	// In cells.
 
 	enum {
-		PATROL_FIND_TARGET,		/// scan for a target and take up the patrol
-		PATROL_ENGAGE_TARGET,	/// fighting the target; approach until it is gone
-		PATROL_RETURN,			/// heading back; re-scan from the patrol cell
-		PATROL_RESET			/// wait until moving again before scanning anew
+		PATROL_FIND_TARGET,
+		PATROL_ENGAGE_TARGET,
+		PATROL_RETURN,	// Moving back, but still looking for targets around PatrolCell.
+		PATROL_RESET	// Waiting for a new destination.
 	};
 
 	switch (Status) {
@@ -672,11 +606,6 @@ int FootClass::Do_MISSION_PATROL(void)
 
 			if (optr != NULL && (In_Range(optr, primary) || Search.Test_Cell_Walk(Cell(Destination_Coord()), Cell(optr->Destination_Coord()), this, Is_Moving_Onto_Bridge(), optr->Is_Moving_Onto_Bridge(), MZONE_NONE) < dist)) {
 
-				/*
-				 * Take up patrol at the cell the target occupies. If that cell is
-				 * tucked under a bridge and this unit isn't crossing onto the
-				 * bridge, find a nearby clear cell instead.
-				 */
 				PatrolCell = Get_Target_Cell_Ptr();
 				if (PatrolCell->IsUnderBridge && !Is_Moving_Onto_Bridge()) {
 					Cell cell = Map.Nearby_Location(PatrolCell->CellID, TClass->Speed, Map.Get_Cell_Zone(PatrolCell->CellID, TClass->MZone, false), TClass->MZone, false, Point2D(1,1), false, true, false, false);
@@ -688,9 +617,7 @@ int FootClass::Do_MISSION_PATROL(void)
 					}
 				}
 
-				/*
-				 * Remember where to resume travel once the threat is dealt with.
-				 */
+				// Remember where the patrol was going.
 				if (ArchiveTarget == NULL) {
 					if (RouteQueue.Count() > 0) {
 						ArchiveTarget = RouteQueue[RouteQueue.Count()-1];
@@ -717,10 +644,7 @@ int FootClass::Do_MISSION_PATROL(void)
 			ObjectClass * optr = TarCom->As_ObjectClass();
 			int primary = What_Weapon_Should_I_Use(optr);
 
-			/*
-			 * Engineers shouldn't try to recapture an allied building that is
-			 * still healthy enough.
-			 */
+			// Allied buildings above red health don't need an engineer.
 			if (Is_Renovator() && optr != NULL && optr->RTTI == RTTI_BUILDING && House->Is_Ally(((TechnoClass *)optr)->House) && optr->HealthRatio > Rule->ConditionRed) {
 				Assign_Target(NULL);
 			} else if (optr != NULL && (In_Range(optr, primary) || Search.Test_Cell_Walk(PatrolCell->CellID, Cell(optr->Destination_Coord()), this, PatrolCell->IsUnderBridge, optr->Is_Moving_Onto_Bridge(), MZONE_NONE) < dist)) {
@@ -735,10 +659,6 @@ int FootClass::Do_MISSION_PATROL(void)
 				return(45);
 			}
 
-			/*
-			 * The target is gone or out of reach. Scan for another threat from
-			 * the patrol cell before giving up the engagement.
-			 */
 			if (TarCom == NULL) {
 				AbstractClass * target = Greatest_Threat(THREAT_AREA, PatrolCell->Center_Coord(), false);
 				ObjectClass * scanptr = target->As_ObjectClass();
@@ -750,10 +670,7 @@ int FootClass::Do_MISSION_PATROL(void)
 				}
 			}
 
-			/*
-			 * Head for whichever is closer; the patrol cell or the archived
-			 * travel destination.
-			 */
+			// Go to PatrolCell or continue the patrol, whichever is closer.
 			Status = PATROL_RETURN;
 			Assign_Target(NULL);
 			if (ArchiveTarget != NULL) {
@@ -1100,21 +1017,12 @@ void FootClass::Approach_Target(void)
 		int maxrange = Weapon_Range(primary);
 		bool inrange = In_Range(TarCom, primary);
 
-		/*
-		 * A unit on a sticky mission that finds its target out of range will
-		 * just forget about the target rather than give chase.
-		 */
 		if (!inrange && CurrentMission == MISSION_STICKY) {
 			Assign_Target(NULL);
 			Assign_Destination(NULL);
 			return;
 		}
 
-		/*
-		 * A unit that must deploy to fire, and is sitting on ground that it
-		 * cannot deploy upon, must restrict the search to deployable ground
-		 * within a reasonable distance of the target.
-		 */
 		bool checkbuild = false;
 		if (RTTI == RTTI_UNIT && ((UnitClass *)this)->Class->IsDeployToFire) {
 			if (!Map[(Coord const &)PositionCoord].Can_Build_Here()) {
@@ -1126,10 +1034,6 @@ void FootClass::Approach_Target(void)
 			}
 		}
 
-		/*
-		 * Flying objects need no path validation when looking for a location
-		 * to attack from.
-		 */
 		bool flyer = (RTTI == RTTI_AIRCRAFT);
 
 		ClassID const clsid = Locomotion_Class_ID(Locomotion.get());
@@ -1137,25 +1041,14 @@ void FootClass::Approach_Target(void)
 			flyer = true;
 		}
 
-		/*
-		 * If the unit is not heading somewhere on the ground, and the weapon
-		 * cannot already bear on the target, then scan for a better location.
-		 */
 		if ((NavCom == NULL || In_Air()) && (!inrange || !IsLocked || checkbuild)) {
 
-			/*
-			 * If a queued route exists, then advance to the next location on it.
-			 */
 			if (RouteQueue.Count() > 0) {
 				Assign_Destination(RouteQueue[0], false);
 				RouteQueue.Delete_Index(0);
 				return;
 			}
 
-			/*
-			 * When attacking a destroyable cliff, retarget to the closest passable
-			 * cell so that the cliff can actually be approached.
-			 */
 			if (TarCom->RTTI == RTTI_CELL) {
 				CellClass * cellptr = (CellClass *)TarCom;
 				if (cellptr->Is_Tile_Destroyable_Cliff()) {
@@ -1183,9 +1076,9 @@ void FootClass::Approach_Target(void)
 			*/
 			double adjust;
 			if (RTTI == RTTI_INFANTRY) {
-				adjust = (double)maxrange - 281.6;
+				adjust = (double)maxrange - 281.6;	// 1.1 cells.
 			} else {
-				adjust = (double)maxrange - 179.2;
+				adjust = (double)maxrange - 179.2;	// 0.7 cells.
 			}
 			maxrange = (int)adjust;
 			maxrange = (maxrange <= 0) ? 0 : maxrange;
@@ -1200,9 +1093,6 @@ void FootClass::Approach_Target(void)
 
 			Dir256 dir = DirType().Direction(tcoord, Center_Coord()).As_Dir256();
 
-			/*
-			 * Determine if the target is sitting upon a bridge.
-			 */
 			bool tarbridge = false;
 			if (TarCom->RTTI == RTTI_CELL) {
 				tarbridge = ((CellClass *)TarCom)->IsUnderBridge;
@@ -1669,7 +1559,7 @@ bool FootClass::Active_Click_With(ActionType action, ObjectClass * object, bool 
 			if (Map.Is_Shrouded(object->Center_Coord()) && !TClass->IsMoveToShroud) {
 				return(false);
 			}
-			/// intentional fallthrough
+		// Fall through.
 		case ACTION_MOVE:
 			if (Can_Player_Move()) {
 
@@ -1690,6 +1580,7 @@ bool FootClass::Active_Click_With(ActionType action, ObjectClass * object, bool 
 				if (mzone == MZONE_SUBTERANNEAN) mzone = MZONE_NORMAL;
 				else if (mzone == MZONE_FLYER) mzone = MZONE_INFANTRY;
 
+				// These can reach every cell, so the zones don't matter.
 				bool moveanywhere = TClass->IsSubterranean || (RTTI == RTTI_INFANTRY && ((InfantryClass*)this)->Class->IsJumpJet) || RTTI == RTTI_AIRCRAFT;
 
 				bool ontobridge = Is_Moving_Onto_Bridge();
@@ -1850,13 +1741,9 @@ bool FootClass::Active_Click_With(ActionType action, Cell const & cell, bool is_
 
 
 /// <summary>
-/// Puts the object into its idle state now that it has run out of orders.
-/// This routine will end any piggyback locomotion and then look around for further work --
-/// a queued route destination, a waypoint path to resume, or an archived target to head back
-/// to -- before finally bringing the object to a halt.
+/// Returns true if the unit continues to the next stop of its route or changes back to its normal
+/// locomotor.
 /// </summary>
-/// <param name="resume_waypoint">Should an interrupted waypoint path be resumed?</param>
-/// <returns>bool; Was other work taken up instead of going idle?</returns>
 bool FootClass::Enter_Idle_Mode(bool, bool resume_waypoint)
 {
 	if (!IsIdle) {
@@ -1967,19 +1854,8 @@ void FootClass::Per_Cell_Process(PCPType why)
 		**	If adjacent to an enemy techno that has the ability to reveal a sub,
 		**	then shimmer the cloaked object.
 		*/
-		if (Cloak == CLOAKED) {
-			for (FacingType face = FACING_N; face < FACING_COUNT; face++) {
-				cell = Adjacent_Cell(PositionCell, (FacingType)face);
-
-				if (Map.In_Local_Radar(cell)) {
-					TechnoClass const * techno = Map[cell].Cell_Techno();
-
-					if (techno && !techno->House->Is_Ally(this) && (techno->TClass->IsScanner || techno->Has_Ability(ABILITY_SENSORS))) {
-						Do_Shimmer();
-						break;
-					}
-				}
-			}
+		if (Cloak == CLOAKED && Is_Beside_Enemy_Sensors()) {
+			Do_Shimmer();
 		}
 
 		/*
@@ -2293,7 +2169,6 @@ int FootClass::Do_MISSION_ENTER(void)
 		if (!Move_To_Object_Nearby()) {
 			if (NavCom == NULL || NavCom->RTTI != RTTI_UNIT && NavCom->RTTI != RTTI_AIRCRAFT) {
 
-				// A harvester that lost its refinery goes back to harvesting, where a player's would stand guard.
 				if (RTTI == RTTI_UNIT && (static_cast<UnitClass *>(this)->Class->IsToHarvest || static_cast<UnitClass *>(this)->Class->IsToVeinHarvest)) {
 					Assign_Target(NULL);
 					Assign_Destination(NULL);
@@ -2690,21 +2565,15 @@ MoveType FootClass::Can_Enter_Cell(CellClass const * cell, FacingType, int cell_
 
 
 /// <summary>
-/// Determines if this object can step between two adjacent cells.
-/// This routine is used by the Can_Enter_Cell logic to police elevation changes. The step is
-/// refused unless the two cells are level, joined by a ramp, or joined by a bridge that this
-/// object is permitted to travel over or under.
+/// Checks if a unit can move from adjacent_cell to current_cell, but only looks at heights, ramps
+/// and bridges.
 /// </summary>
-/// <param name="current_cell">The cell being stepped out of.</param>
-/// <param name="facing">The direction of travel, or FACING_NONE to merely resolve the
-/// height.</param>
-/// <param name="cell_height">The elevation to travel at. This is filled in with the bridge deck
-/// height when the cell turns out to be spanned by one.</param>
-/// <param name="onto_bridge">Set to true when the step climbs onto a bridge deck.</param>
-/// <param name="adjacent_cell">The cell being stepped into, or NULL to derive it from the
-/// facing.</param>
-/// <returns>Returns with MOVE_OK if the step is legal, or MOVE_NO if the elevation change
-/// forbids it.</returns>
+/// <param name="facing">The direction of the move.</param>
+/// <param name="cell_height">Height of the unit in levels. If this is -1 and there is a bridge, it
+/// is set to the height of the bridge.</param>
+/// <param name="onto_bridge">Set to true if the unit gets onto a bridge, but never to
+/// false.</param>
+/// <param name="adjacent_cell">If this is null, it is found from the facing.</param>
 MoveType FootClass::Can_Reach(CellClass const * current_cell, FacingType facing, int & cell_height, bool & onto_bridge, CellClass const * adjacent_cell) const
 {
 	if (adjacent_cell == NULL) {
@@ -2802,9 +2671,6 @@ bool FootClass::Can_Demolish(void) const
 }
 
 
-/// <summary>
-/// Refunds the owner and removes this object from play.
-/// </summary>
 void FootClass::Sell_Back()
 {
 	if (House->Is_Player_Control()) {
@@ -3173,13 +3039,6 @@ int FootClass::Do_MISSION_RETREAT(void)
 }
 
 
-/// <summary>
-/// Determines the visual character of this object.
-/// The locomotor gets first say, so that a submerging or burrowing locomotion can hide the
-/// object. Failing that, the normal cloaking rules decide the matter.
-/// </summary>
-/// <param name="raw">Should the check be based on the unmodified cloak condition?</param>
-/// <returns>Returns with the visual character to use when displaying this object.</returns>
 VisualType FootClass::Visual_Character(bool raw, HouseClass const * house) const
 {
 	VisualType visual = VISUAL_NORMAL;
@@ -3271,11 +3130,6 @@ void FootClass::AI(void)
 }
 
 
-/// <summary>
-/// Draws the voxel body of this object.
-/// This override shifts the draw position by whatever offset the locomotor asks for, so that
-/// a bobbing or lurching locomotion carries the artwork along with it.
-/// </summary>
 void FootClass::Draw_Voxel(VoxelDataStruct const & voxeldata, int frame, int key, VoxelIndexClass * cache, Rect const & cliprect, Point2D const & point, Matrix3D const & matrix, int brightness, ShapeFlags_Type flags) const
 {
 	Matrix3D mtx = matrix;
@@ -3289,13 +3143,6 @@ void FootClass::Draw_Voxel(VoxelDataStruct const & voxeldata, int frame, int key
 }
 
 
-/// <summary>
-/// Fetches the depth buffer bias to render this object with.
-/// The locomotor's own adjustment is combined with the fudge factor for whatever the object
-/// happens to be passing -- a column, a tunnel, a cliff or a bridge -- so that it sorts in
-/// front of or behind the terrain as the type data asks.
-/// </summary>
-/// <returns>Returns with the amount to bias this object's depth by when it is drawn.</returns>
 int FootClass::Get_Z_Adjust(void) const
 {
 	int adjust = 0;
@@ -3311,6 +3158,7 @@ int FootClass::Get_Z_Adjust(void) const
 		bridge = TClass->ZFudgeBridge;
 	}
 
+	// Only the largest adjustment is used, not the sum.
 	int max_fudge = std::max(column, tunnel);
 	max_fudge = std::max(max_fudge, cliff);
 	max_fudge = std::max(max_fudge, bridge);
@@ -3321,12 +3169,6 @@ int FootClass::Get_Z_Adjust(void) const
 }
 
 
-/// <summary>
-/// Fetches the depth gradient to render this object with.
-/// The locomotor decides, so that a climbing or diving locomotion can lay its object into the
-/// depth buffer at the appropriate slope. Objects without a locomotor stand upright.
-/// </summary>
-/// <returns>Returns with the Z gradient to use, which is ZGRAD_90DEG by default.</returns>
 ZGradientType FootClass::Get_Z_Gradient(void) const
 {
 	if (Locomotion != NULL) {
@@ -3336,11 +3178,6 @@ ZGradientType FootClass::Get_Z_Gradient(void) const
 }
 
 
-/// <summary>
-/// Draws the ground shadow for this object's voxel body.
-/// The locomotor has the final say over whether a shadow is appropriate at all -- a burrowed
-/// or submerged object casts none -- and over where the shadow should be offset to.
-/// </summary>
 void FootClass::Draw_Voxel_Shadow(VoxelDataStruct const & voxeldata, int layer_index, int key, VoxelIndexClass * cache, Rect const & cliprect, Point2D const & point, Matrix3D const & matrix, bool force_cache) const
 {
 	if (Locomotion != nullptr && Locomotion->Is_To_Have_Shadow() == (bool)true) {
@@ -3353,13 +3190,6 @@ void FootClass::Draw_Voxel_Shadow(VoxelDataStruct const & voxeldata, int layer_i
 }
 
 
-/// <summary>
-/// Fetches the speed this object should be traveling at.
-/// This is the type's maximum speed after the owner house's ground speed bias, any veteran
-/// speed ability, and the object's current throttle have all been taken into account. A unit
-/// that is carrying the flag is deliberately hobbled.
-/// </summary>
-/// <returns>Returns with the current speed of the object.</returns>
 int FootClass::Current_Speed(void)
 {
 	int speed = Get_Max_Speed() * House->GroundspeedBias * SpeedBias;
@@ -3374,11 +3204,6 @@ int FootClass::Current_Speed(void)
 }
 
 
-/// <summary>
-/// Draws this object.
-/// Foot objects are rendered by their derived classes, each of which knows whether it is a
-/// shape or a voxel, so this override deliberately does nothing.
-/// </summary>
 void FootClass::Draw_It(Point2D const &, Rect const &) const
 {
 	// Do nothing.
@@ -3418,10 +3243,6 @@ bool FootClass::Limbo(void)
 }
 
 
-/// <summary>
-/// Lists the members every moving object carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void FootClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -3449,10 +3270,6 @@ void FootClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(BaseAttackTimer);
 	stream.Serialize(BlockagePathDelay);
 
-	/*
-	 * The locomotor is a sub-object rather than a member, so it travels as a record of
-	 * its own.
-	 */
 	if (stream.Is_Saving()) {
 		Save_Object(stream, Locomotion.get());
 	} else {
@@ -3482,12 +3299,6 @@ void FootClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Fetches the display layer this object belongs in.
-/// The locomotor makes this decision, since it is the part that knows whether the object is
-/// currently on the ground, in the air, or under it.
-/// </summary>
-/// <returns>Returns with the layer this object should be rendered in.</returns>
 LayerType FootClass::In_Which_Layer(void) const
 {
 	return(Locomotion->In_Which_Layer());
@@ -3511,11 +3322,6 @@ void FootClass::Set_Tube(int tube)
 }
 
 
-/// <summary>
-/// Sets this object's location on the map.
-/// This routine will lift the object off the map before moving it and set it back down
-/// afterward, so that the cells it is recorded as occupying stay correct.
-/// </summary>
 void FootClass::Set_Coord(Coord const & coord)
 {
 	Cell const previous = IsSensing ? PositionCell : CELL_NONE;
@@ -3530,12 +3336,6 @@ void FootClass::Set_Coord(Coord const & coord)
 }
 
 
-/// <summary>
-/// Attaches a drop pod locomotor to this object.
-/// This routine piggybacks a ballistic locomotor onto whatever the object was using, so
-/// that it can be dropped from orbit. The original locomotor takes over again once the
-/// descent is finished.
-/// </summary>
 void FootClass::Link_DropPod(void)
 {
 	std::unique_ptr<ILocomotion> locomotion = std::move(Locomotion);
@@ -3549,12 +3349,8 @@ void FootClass::Link_DropPod(void)
 
 
 /// <summary>
-/// Handles an idle object that may be sitting on a repair dock.
-/// This routine is called when the object has run out of orders. It drops the object into
-/// its idle mode, but withholds the automatic advance to the next waypoint when the object
-/// is deliberately entering a building that can repair it.
+/// Despite the name, this calls Enter_Idle_Mode if the unit has no destination and no target.
 /// </summary>
-/// <returns>bool; Did the object pick up further orders instead of falling idle?</returns>
 bool FootClass::Is_Docked_For_Repair(void)
 {
 	if (NavCom == NULL && TarCom == NULL) {
@@ -3570,34 +3366,18 @@ bool FootClass::Is_Docked_For_Repair(void)
 }
 
 
-/// <summary>
-/// Stops whatever animation goes with this object's movement.
-/// Derived classes override this routine to halt their walking or turning artwork when the
-/// object comes to rest. At this level there is nothing to stop.
-/// </summary>
 void FootClass::Stop_Movement_Animation(void)
 {
 	//nothing
 }
 
 
-/// <summary>
-/// Can this object reach where the other object is headed?
-/// This routine is a convenience for the zone test. It compares against the other object's
-/// destination rather than where it happens to be standing at this instant.
-/// </summary>
-/// <returns>bool; Are the two in the same movement zone?</returns>
 bool FootClass::Is_In_Same_Zone_As(ObjectClass const * object) const
 {
 	return(Is_In_Same_Zone(object->Destination_Coord().As_Cell()));
 }
 
 
-/// <summary>
-/// Adds this object's movement state to the consistency check.
-/// This routine is used by the network code to prove that every machine agrees about where
-/// this object is going and what it is doing on the way.
-/// </summary>
 void FootClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -3650,12 +3430,6 @@ void FootClass::Compute_CRC(CRCEngine & crc) const
 }
 
 
-/// <summary>
-/// Can this object cloak itself again?
-/// Some objects are forbidden from cloaking while they are still under way, so they must
-/// come to a halt before they can disappear.
-/// </summary>
-/// <returns>bool; Is the object allowed to recloak?</returns>
 bool FootClass::Is_Allowed_To_Recloak(void) const
 {
 	if (BASECLASS::Is_Allowed_To_Recloak()) {
@@ -3667,12 +3441,32 @@ bool FootClass::Is_Allowed_To_Recloak(void) const
 }
 
 
-/// <summary>
-/// Fetches the location this object is traveling toward.
-/// An object making its way through a tunnel reports the tunnel exit, since that is where
-/// it will surface. An object with nowhere to be reports its own center.
-/// </summary>
-/// <returns>Returns with the coordinate being headed for.</returns>
+bool FootClass::Is_Ready_To_Cloak(void) const
+{
+	if (!BASECLASS::Is_Ready_To_Cloak()) return(false);
+
+	// Sensors in the next cell don't find units in the air, so those can cloak anywhere.
+	return(In_Which_Layer() != LAYER_GROUND || !Is_Beside_Enemy_Sensors());
+}
+
+
+bool FootClass::Is_Beside_Enemy_Sensors(void) const
+{
+	for (FacingType face = FACING_N; face < FACING_COUNT; face++) {
+		Cell cell = Adjacent_Cell(PositionCell, face);
+
+		if (Map.In_Local_Radar(cell)) {
+			TechnoClass const * techno = Map[cell].Cell_Techno();
+
+			if (techno && !techno->House->Is_Ally(this) && (techno->TClass->IsScanner || techno->Has_Ability(ABILITY_SENSORS))) {
+				return(true);
+			}
+		}
+	}
+	return(false);
+}
+
+
 Coord FootClass::Destination_Coord(void) const
 {
 	if (CurrentTube >= TUBE_FIRST) {
@@ -3689,12 +3483,6 @@ Coord FootClass::Destination_Coord(void) const
 }
 
 
-/// <summary>
-/// Handles this object changing hands.
-/// This routine remembers where the object was standing at the moment it was captured, so
-/// that its adjacency tracking remains valid under the new owner.
-/// </summary>
-/// <returns>bool; Was the object captured?</returns>
 bool FootClass::Captured(HouseClass * newowner)
 {
 	if (BASECLASS::Captured(newowner)) {
@@ -3708,19 +3496,10 @@ bool FootClass::Captured(HouseClass * newowner)
 
 
 /// <summary>
-/// Is this object considered slow?
-/// Slow is meant in the slow-witted sense. A team that has IsGuardSlower set will tweak
-/// itself to better guard the members that answer true -- typically the unarmed, the
-/// unpromotable, and anything that would rather deploy than fight.
+/// Whether a team has to protect this unit. The speed has nothing to do with it.
 /// </summary>
-/// <returns>bool; Is the object considered slow?</returns>
 bool FootClass::Is_Considered_Slow(void)
 {
-	/*
-	 * Slow is used in slow-witted sense here.
-	 * When a unit that is considered "slow" is part of a team which has IsGuardSlower set,
-	 * the team gets tweaked to better guard this unit.
-	 */
 
 	if (Get_Class_Weapon_Data(0) == NULL) {
 		return(true);
@@ -3735,11 +3514,6 @@ bool FootClass::Is_Considered_Slow(void)
 }
 
 
-/// <summary>
-/// Handles this object being unable to make any progress.
-/// This routine gives a hunting object the chance to forget its orders and look for
-/// something else to do, rather than grinding away against whatever is in its path.
-/// </summary>
 void FootClass::On_Movement_Blocked(void)
 {
 	if (Mission == MISSION_HUNT) {
@@ -3749,12 +3523,6 @@ void FootClass::On_Movement_Blocked(void)
 }
 
 
-/// <summary>
-/// Draws the lines that show this object's current orders: the firing point to the target,
-/// the object to the far end of its route, and on through every queued destination. They
-/// appear for a short while after an order, while the queue-move key is held, or always
-/// when UI.INI asks for that.
-/// </summary>
 void FootClass::Draw_Action_Line(void) const
 {
 	if (!TarCom && !NavCom) {
@@ -3782,9 +3550,6 @@ void FootClass::Draw_Action_Line(void) const
 }
 
 
-/// <summary>
-/// Draws the queued destinations as a chain of lines that starts at the coordinate given.
-/// </summary>
 void FootClass::Draw_Navigation_Queue_Lines(Coord const & from) const
 {
 	Coord start_coord = from;
@@ -3799,13 +3564,6 @@ void FootClass::Draw_Navigation_Queue_Lines(Coord const & from) const
 }
 
 
-/// <summary>
-/// Fetches how strongly this object should steer around danger.
-/// This routine is used by the path finder when weighting the threat of the regions it
-/// passes through. A team that has been told to avoid threats forces its members to the
-/// maximum avoidance.
-/// </summary>
-/// <returns>Returns with the avoidance coefficient, where zero ignores threats entirely.</returns>
 double FootClass::Threat_Avoidance_Value(void) const
 {
 	if (Team != NULL && Team->Class->AvoidThreats) {
@@ -3815,13 +3573,6 @@ double FootClass::Threat_Avoidance_Value(void) const
 }
 
 
-/// <summary>
-/// Should this object be quietly removed once it wanders off the map?
-/// This routine is consulted as objects reach the edge of the world. A team member only
-/// qualifies once its team is actually leaving, and a train is spared while its destination
-/// is still within the local view.
-/// </summary>
-/// <returns>bool; Should the object be deleted?</returns>
 bool FootClass::Should_Delete_Off_Map(void)
 {
 	if (!IsLocked) {
@@ -3838,12 +3589,8 @@ bool FootClass::Should_Delete_Off_Map(void)
 
 
 /// <summary>
-/// Assigns this object to one of the player's waypoint paths.
-/// This routine is used when a recorded path is handed to the object, and also to clear
-/// that assignment again.
+/// Doesn't order the unit to move. Pass PATH_NONE to leave the path.
 /// </summary>
-/// <param name="path">The path to follow, or PATH_NONE to clear the assignment.</param>
-/// <param name="index">The waypoint within the path to head for first.</param>
 void FootClass::Set_Waypoint_Path(PathType path, char index)
 {
 	if (path != PATH_NONE) {
@@ -3860,14 +3607,6 @@ void FootClass::Set_Waypoint_Path(PathType path, char index)
 }
 
 
-/// <summary>
-/// Carries out the order recorded at a waypoint.
-/// This routine performs the same click the player would have performed on the waypoint's
-/// cell, shifting the order to a nearby reachable cell when the waypoint itself is occupied
-/// or cannot be walked to directly. A waypoint that cannot be acted upon at all abandons
-/// the path.
-/// </summary>
-/// <param name="waypoint">The waypoint to act upon. A NULL waypoint abandons the path.</param>
 void FootClass::Execute_Waypoint_Path(WaypointClass * waypoint)
 {
 	bool action_succeeded = false;
@@ -3885,6 +3624,7 @@ void FootClass::Execute_Waypoint_Path(WaypointClass * waypoint)
 
 		WaypointTargetCell = waypoint_coord;
 
+		// Active_Click_With gives the order. The unit shouldn't answer to each waypoint.
 		bool was_voice_allowed = AllowVoice;
 		AllowVoice = false;
 
@@ -3904,6 +3644,8 @@ void FootClass::Execute_Waypoint_Path(WaypointClass * waypoint)
 		bool is_direct_waypoint = true;
 		bool should_click_occupier = false;
 
+		// If the waypoint is occupied, use the building or attack the enemy there. Otherwise find a
+		// free cell nearby.
 		if (occupying_techno != NULL) {
 			BuildingClass * building;
 			bool needs_repair;
@@ -3941,11 +3683,6 @@ void FootClass::Execute_Waypoint_Path(WaypointClass * waypoint)
 			}
 
 			if (!should_click_occupier) {
-				/*
-				 * The waypoint cell is occupied but the occupier wasn't clicked on.
-				 * Try to shift the waypoint to a reachable nearby cell, then carry
-				 * on with the normal waypoint processing.
-				 */
 				Cell nearby_cell = Map.Nearby_Location(
 					waypoint_cell,
 					TClass->Speed,
@@ -3972,6 +3709,8 @@ void FootClass::Execute_Waypoint_Path(WaypointClass * waypoint)
 			WaypointOffsetCell = Cell(0, 0);
 		} else {
 
+			// Move to the nearby cell only if it is as good as the waypoint. Otherwise move to the
+			// waypoint.
 			waypoint_action = What_Action(waypoint_cell, false, true);
 			waypoint_offset = WaypointOffsetCell;
 			adjusted_waypoint = waypoint_cell + waypoint_offset;
@@ -4048,6 +3787,8 @@ bool FootClass::Tiberium_Check(Cell & center)
 	if ((Session.Type != GAME_NORMAL || (!IsOwnedByPlayer || !Map.Is_Shrouded(center.As_Coord(Map.Get_Height_GL(center)), House)))) {
 		if (!Map.Is_Same_Cell_Zone(Destination_Coord().As_Cell(), center, TClass->MZone, Is_Moving_Onto_Bridge(), false, false)) return(false);
 		CellClass * cptr = &Map[center];
+		// A unit that is sent to a cell below a bridge ends up on the bridge.
+		if (cptr->IsUnderBridge) return(false);
 		if (!Can_Enter_Cell(cptr) && cptr->Land_Type() == LAND_TIBERIUM) {
 			return(true);
 		}
@@ -4088,16 +3829,6 @@ bool FootClass::Goto_Tiberium(int rad, bool allow_weighted)
 }
 
 
-/// <summary>
-/// Finds the most valuable Tiberium patch within reach.
-/// This routine is used by the harvest mission to pick somewhere to go. A computer
-/// controlled harvester in a skirmish or multiplayer game defers to the weighted search
-/// instead, so that the house's harvesters do not all pile onto one patch.
-/// </summary>
-/// <param name="rad">The limit of the search, expressed in cells from this object.</param>
-/// <param name="allow_weighted">Is the weighted search allowed to be used?</param>
-/// <returns>Returns with the cell of the Tiberium found. Otherwise, CELL_NONE is
-/// returned.</returns>
 Cell FootClass::Search_For_Tiberium(int rad, bool allow_weighted)
 {
 	Cell bestcell = CELL_NONE;
@@ -4107,7 +3838,7 @@ Cell FootClass::Search_For_Tiberium(int rad, bool allow_weighted)
 	}
 
 	Cell center = Center_Coord().As_Cell();
-	if (Map[center].Land_Type() == LAND_TIBERIUM) {
+	if (Map[center].Land_Type() == LAND_TIBERIUM && !IsOnBridge) {
 		return(center);
 	} else {
 
@@ -4162,20 +3893,15 @@ Cell FootClass::Search_For_Tiberium(int rad, bool allow_weighted)
 
 
 /// <summary>
-/// Finds a Tiberium patch, weighted by richness and by distance.
-/// This routine picks at random from the reachable patches, favoring the rich ones close to
-/// home. It is used in place of the plain search so that a house's harvesters spread out
-/// across the field instead of all converging on the same patch.
+/// Picks a random field, preferably with much Tiberium and nearby. Returns CELL_NONE if there is
+/// none.
 /// </summary>
-/// <param name="rad">The limit of the search, expressed in cells from this object.</param>
-/// <returns>Returns with the cell of the Tiberium chosen. Otherwise, CELL_NONE is
-/// returned.</returns>
 Cell FootClass::Search_For_Tiberium_Weighted(int rad)
 {
 	DiscreteDistributionClass<CellClass> celldist;
 
 	Cell center = Center_Coord().As_Cell();
-	if (Map[center].Land_Type() == LAND_TIBERIUM) {
+	if (Map[center].Land_Type() == LAND_TIBERIUM && !IsOnBridge) {
 		return(center);
 	}
 
@@ -4188,6 +3914,8 @@ Cell FootClass::Search_For_Tiberium_Weighted(int rad)
 	/*
 	**	Perform a ring search outward from the center.
 	*/
+	// Add the first cell of each row of Tiberium. The more harvesters the player has, the less the
+	// distance counts.
 	for (int radius = 1; radius < rad; radius++) {
 		int ringspan = radius * 2;
 		int share = ringspan / numharv;
@@ -4274,13 +4002,6 @@ Cell FootClass::Search_For_Tiberium_Weighted(int rad)
 }
 
 
-/// <summary>
-/// Finds the nearest harvestable weed patch.
-/// This routine is used by the weed harvesting logic to pick somewhere to go. Only patches
-/// the harvester can actually reach are considered.
-/// </summary>
-/// <param name="rad">The limit of the search, expressed in cells from this object.</param>
-/// <returns>Returns with the cell of the weed found. Otherwise, CELL_NONE is returned.</returns>
 Cell FootClass::Search_For_Weed(int rad)
 {
 	Cell bestcell = CELL_NONE;
@@ -4351,15 +4072,12 @@ bool FootClass::Weed_Check(Cell & center, int x, int y)
 	*/
 	if (!Map.In_Local_Radar(cell)) return(false);
 
-	/*
-	 * Pass the probed cell back through the center reference. The
-	 * caller reads it back to learn which cell satisfied the check.
-	 */
 	center = cell;
 
 	if ((Session.Type != GAME_NORMAL || (!IsOwnedByPlayer || !Map.Is_Shrouded(center.As_Coord(Map.Get_Height_GL(center)), House)))) {
 		if (!Map.Is_Same_Cell_Zone(Destination_Coord().As_Cell(), center, TClass->MZone, Is_Moving_Onto_Bridge(), false, false)) return(false);
 		CellClass * cptr = &Map[center];
+		if (cptr->IsUnderBridge && (IsOnBridge || cell != Center_Coord().As_Cell())) return(false);
 		if (!Can_Enter_Cell(cptr) && cptr->Land_Type() == LAND_WEEDS && cptr->OverlayData >= OVERLAYDATA_FIRST_SOLID_VEIN) {
 			return(true);
 		}
@@ -4400,12 +4118,6 @@ bool FootClass::Goto_Weed(int rad)
 }
 
 
-/// <summary>
-/// Is this object about to step onto a bridge?
-/// An object traveling through a tunnel is never considered to be heading onto a bridge,
-/// since its destination is underground rather than on the deck.
-/// </summary>
-/// <returns>bool; Is the object moving onto a bridge?</returns>
 bool FootClass::Is_Moving_Onto_Bridge(void) const
 {
 	if (CurrentTube >= 0) {
@@ -4465,13 +4177,6 @@ bool FootClass::Is_LZ_Clear(AbstractClass * target) const
 }
 
 
-/// <summary>
-/// Determines what action to perform if this object is ordered onto the cell.
-/// This routine adds the shroud restriction to the base class decision. A shrouded cell can
-/// only be moved toward, and only if this object is allowed to travel into the shroud at
-/// all. Patrol waypoint orders survive the restriction unchanged.
-/// </summary>
-/// <returns>Returns with the action to perform.</returns>
 ActionType FootClass::What_Action(Cell const & cell, bool check_fog, bool disallow_force) const
 {
 	ActionType action = BASECLASS::What_Action(cell, check_fog, disallow_force);
@@ -4496,13 +4201,6 @@ ActionType FootClass::What_Action(Cell const & cell, bool check_fog, bool disall
 }
 
 
-/// <summary>
-/// Determines what action to perform if this object is ordered onto the target.
-/// This routine adds the shroud restriction to the base class decision. A target hidden
-/// under the shroud can only be moved toward, and only if this object is allowed to travel
-/// into the shroud at all.
-/// </summary>
-/// <returns>Returns with the action to perform.</returns>
 ActionType FootClass::What_Action(ObjectClass const * target, bool disallow_force) const
 {
 	ActionType action = BASECLASS::What_Action(target, disallow_force);
@@ -4526,12 +4224,8 @@ ActionType FootClass::What_Action(ObjectClass const * target, bool disallow_forc
 
 
 /// <summary>
-/// Resolves the action for pointing this object at a possible transport: ACTION_ENTER if it
-/// would be taken aboard, ACTION_NO_ENTER if it would be refused, and the incoming action
-/// unchanged if the object is not a transport this one could board.
+/// Returns the action you pass if the object isn't a transport of an ally.
 /// </summary>
-/// <param name="object">The object under the cursor.</param>
-/// <param name="action">The action decided so far.</param>
 ActionType FootClass::Transport_Enter_Action(ObjectClass const * object, ActionType action) const
 {
 	if (object == NULL || object == this) return(action);
@@ -4541,7 +4235,6 @@ ActionType FootClass::Transport_Enter_Action(ObjectClass const * object, ActionT
 	TechnoTypeClass const * tclass = object->TClass;
 	if (tclass == NULL || tclass->Max_Passengers() <= 0) return(action);
 
-	// A moving transport, or one on a team whose script forbids loading, takes nobody.
 	if (object->Is_Foot()) {
 		FootClass const * foot = (FootClass const *)object;
 		if ((foot->Team != NULL && !foot->Team->Class->IsLoadable) || foot->Locomotion->Is_Moving()) {
@@ -4562,18 +4255,11 @@ ActionType FootClass::Transport_Enter_Action(ObjectClass const * object, ActionT
 }
 
 
-/// <summary>
-/// Handles the rescue mission state machine.
-/// This routine will have the object engage any threat close to the spot the mission began
-/// at, then head for whatever destination its house nominates. Once it arrives, it settles
-/// into a guard area mission.
-/// </summary>
-/// <returns>The delay in game frames before this mission should be processed again.</returns>
 int FootClass::Do_MISSION_RESCUE(void)
 {
 	enum {
-		ENGAGE_THREATS,		/// clear any threat near the spot the mission began at
-		TRAVELLING			/// heading for the destination the house nominated
+		ENGAGE_THREATS,	// Attacking threats near the cell where the mission started.
+		TRAVELLING		// Moving to the cell from Where_To_Go.
 	};
 
 	switch (Status) {
@@ -4624,15 +4310,8 @@ int FootClass::Do_MISSION_RESCUE(void)
 
 
 /// <summary>
-/// Fetches the cell this object should actually be sent to.
-/// This routine will find the closest reachable cell to the one ordered, so that clicking
-/// on an impassable or shrouded location still sends the object as near as it can
-/// reasonably get. An object that is not allowed to move into shroud refuses the order
-/// outright.
+/// Returns the reachable cell that is closest to where, or CELL_NONE.
 /// </summary>
-/// <param name="where">The cell that was ordered as the destination.</param>
-/// <param name="consider_fog">Should the fog of war be considered when deciding the action?</param>
-/// <returns>Returns with the cell to head toward, or CELL_NONE if the order is refused.</returns>
 Cell FootClass::Move_Order(Cell const & where, bool consider_fog)
 {
 	/*
@@ -4691,11 +4370,6 @@ Cell FootClass::Move_Order(Cell const & where, bool consider_fog)
 }
 
 
-/// <summary>
-/// Sends this object on to the next leg of its waypoint path.
-/// This routine is used once the current waypoint has been satisfied. If the object is not
-/// following a path at all, then it does nothing.
-/// </summary>
 void FootClass::Advance_Waypoint_Path(void)
 {
 	if (CurrentPath != PATH_NONE) {
@@ -4706,11 +4380,6 @@ void FootClass::Advance_Waypoint_Path(void)
 }
 
 
-/// <summary>
-/// Removes this object from the game.
-/// This routine will detach the object from whatever team it belongs to before letting the
-/// base class perform the actual deletion, so that no team is left holding a dead member.
-/// </summary>
 void FootClass::Delete_Me(void)
 {
 	if (Team != NULL) {
@@ -4720,12 +4389,6 @@ void FootClass::Delete_Me(void)
 }
 
 
-/// <summary>
-/// Determines if this object is airborne.
-/// A hover driven object is never considered to be in the air, even though it rides above
-/// the terrain rather than on it.
-/// </summary>
-/// <returns>bool; Is the object in the air?</returns>
 bool FootClass::In_Air(void) const
 {
 	ClassID const clsid = Locomotion_Class_ID(Locomotion.get());
@@ -4738,12 +4401,6 @@ bool FootClass::In_Air(void) const
 }
 
 
-/// <summary>
-/// Determines if this object is resting on the ground.
-/// A hover driven object floats a short distance above the terrain, but as long as it is
-/// placed down on the map it still counts as being on the ground.
-/// </summary>
-/// <returns>bool; Is the object on the ground?</returns>
 bool FootClass::On_Ground(void) const
 {
 	if (BASECLASS::On_Ground()) {

@@ -1,17 +1,16 @@
 ---
 key: Damage
 scope: weapontype
-label: Weapon damage
-see_also: ["system:emp-pulse"]
+label: Weapons
+summary: Damage of each shot. Negative values heal.
+section: weapons#weapons
 when_omitted:
   kind: value
   value: "0"
 ---
 
-`Damage` sets the damage each projectile from this weapon carries. The weapon's warhead decides what that damage does on impact.
+Positive values are multiplied by the `FirePower` of the [difficulty level](/keys/firepower-difficulty-settings/) and, outside of campaigns, of the [country](/keys/firepower-housetype/). Firepower crates and the `FIREPOWER` [ability](/keys/veteranabilities/) increase them further. None of this affects the negative values of [healing weapons](/systems/repair/#healing-weapons).
 
-When an object fires the weapon, a positive value is scaled by the firer's firepower modifiers before the projectile is fired: the house's firepower bias, the object's own bias, and the veteran firepower ability. A zero or negative value is used unchanged. [The shot, step by step](/systems/firing-geometry/#the-shot-step-by-step) gives the order.
+If the warhead has [`EMEffect=yes`](/keys/emeffect/), the value is the duration of the EMP in frames, and the shot does no damage.
 
-An [`IsSonic=yes`](/keys/issonic/) or [`UseFireParticles=yes`](/keys/usefireparticles/) weapon fires its projectile with no damage, whatever this value is.
-
-An [`EMEffect=yes`](/keys/emeffect/) warhead deals no damage. It uses this value as [the pulse duration in frames](/systems/emp-pulse/#firing-a-pulse) instead.
+With [`IsSonic=yes`](/keys/issonic/) or [`UseFireParticles=yes`](/keys/usefireparticles/), the shot itself does no damage either. A sonic wave does the [`AmbientDamage`](/keys/ambientdamage/) of the primary weapon. A flame does the damage of its [particles](/keys/damage/#scope-particletype).

@@ -1,23 +1,20 @@
 ---
 key: MovementZone
-summary: Selects which terrain the type can cross when the game decides whether it can reach a cell.
-see_also: ["system:base-attacked"]
+summary: Determines where the pathfinding looks for a way for the unit, such as only on land or also across water.
+section: movement-and-terrain#where-a-unit-can-go
 when_omitted:
   kind: value
   value: "Normal"
 ---
 
-For each [movement zone](/reference/enums/movement-zone/) class, the engine divides the map into connected zones. Whether an object can get from one cell to another is answered on the zone map of the class its type names. The pathfinder uses the same class to decide which terrain a route may cross.
-
-`Subterannean` also marks the type as a burrowing mover. A move order to a visible cell outside its connected zone then stands as given, where another ground type's order is moved to a nearby cell it can reach. An order to a shrouded cell, to a cell outside the playable area, or to a cell it cannot enter is still moved to a nearby cell. [`MoveToShroud`](/keys/movetoshroud/) decides whether it accepts an order into the shroud at all, and [`AllowShroudedSubteranneanMoves`](/keys/allowshroudedsubteranneanmoves/) decides whether such a type may be sent to an object under the shroud.
-
-Two automatic decisions compare zones directly without plotting a route:
-
-- The [base defense call-up](/systems/base-attacked/#which-objects-qualify) drops a candidate whose destination is not in the same zone as the damaged object.
-- [Target selection](/systems/target-selection/#why-a-candidate-is-rejected) rejects a candidate in a different zone. It skips this test in a range scan and when the scanning object is a structure or an aircraft, and [`TargetZoneScan`](/keys/targetzonescan/) can relax it.
-
-Both use the class named by the type that moves or scans, never the other object's class.
-
-:::caution[Use a listed class name]
-Class names are matched in any letter case. Any other value is not replaced by `Normal`. The type is left with no valid class, and its route and reachability checks then give unpredictable results, which can include a crash.
+:::danger
+Only use the [values from the list](/reference/enums/movement-zone/). An unknown name isn't replaced by `Normal` and can crash the game.
 :::
+
+The value doesn't give the unit any abilities. With `Crusher`, a vehicle also needs [`Crusher=yes`](/keys/crusher/), and with `Destroyer`, a weapon that can destroy [walls](/systems/walls-and-gates/#wall-damage). `Subterannean` is for [subterranean units](/systems/locomotors/#subterranean-units), which also need the tunnel locomotor.
+
+The default is `Normal` for infantry too, and it then goes around trees and rocks. With `Infantry` or `InfantryDestroyer`, it can walk past them if there is room in the cell.
+
+Land with a `Wheel` percentage of `1%` or less is impassable with every value except `Subterannean` and `Fly`, even if the unit's own [`SpeedType`](/keys/speedtype/) has a higher percentage there. So give every type of land that any unit should cross a `Wheel` percentage of at least `2%`. Wheeled vehicles can then enter it too, but at `2%` only very slowly, and slow vehicles can get stuck.
+
+Units also use their movement zone to [ignore targets](/systems/target-selection/) that they can't get to.

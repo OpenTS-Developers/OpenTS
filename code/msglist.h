@@ -95,7 +95,6 @@
 //---------------------------------------------------------------------------
 #define	MAX_MESSAGE_LENGTH		222 + 2
 
-// Room beside the text for a "To <name>:" prefix or a sender tagged with a recipient.
 #define	MAX_MESSAGE_PREFIX		(2 * HOUSE_NAME_MAX + 32)
 
 //---------------------------------------------------------------------------
@@ -135,7 +134,6 @@ class MessageListClass {
 		char * Get_Message (int id);
 		TextLabelClass * Get_Label (int id);
 
-		// Rewrites a message already on the list rather than adding a second one.
 		bool Replace_Message (int id, int new_id, char const * txt, int timeout);
 
 		//.....................................................................

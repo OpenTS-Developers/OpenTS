@@ -56,9 +56,6 @@ enum UnitType {
 	UNIT_GHUNTER,
 	UNIT_NHUNTER,
 
-	/*
-	 * Firestorm additions start here
-	 */
 	UNIT_REAPER,
 	UNIT_JFISH,
 	UNIT_JUGG,

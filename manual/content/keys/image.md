@@ -1,4 +1,4 @@
 ---
 key: Image
-summary: Selects an Image ID, animation Image ID, Tiberium overlay variant, or building main-shape basename according to scope.
+summary: Selects the artwork of a unit, building, animation, Tiberium type or other object.
 ---

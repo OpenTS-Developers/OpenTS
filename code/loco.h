@@ -19,16 +19,10 @@
 class FootClass;
 class SaveStreamClass;
 
-// The class identifier of a locomotor reached through its locomotion interface, or
-// all zero when it is not one of ours.
 ClassID Locomotion_Class_ID(ILocomotion * locomotion);
 
-// A new, unlinked locomotor of the registered class, or nothing when the identifier
-// names no locomotor.
 std::unique_ptr<ILocomotion> Create_Locomotor(ClassID const & classid);
 
-// The locomotor whose record is next in the stream, or nothing when the record names
-// something that is not one, which fails the stream.
 std::unique_ptr<ILocomotion> Load_Locomotor(SaveStreamClass & stream);
 
 
@@ -88,48 +82,19 @@ class LocomotionClass : public IPersistent, public ILocomotion
 		virtual int Get_Speed_Accum(void) override {return(-1);}
 
 
-		/*
-		 * Lists this locomotor's members for the save game. An implementation serializes
-		 * its base class first and then names every member it owns in the order the header
-		 * declares them, so that the same description serves saving and loading.
-		 */
 		virtual void Serialize(SaveStreamClass & stream);
 
-		/*
-		 * Restores whatever the record could not carry. Load_Object calls this once the
-		 * record has been checked, so a locomotor never takes its place while its record
-		 * is still in doubt.
-		 */
 		virtual void Post_Load(void) override;
 
 	protected:
 
-		/*
-		 * These carry the record a class describes through Serialize. A class calls these
-		 * from its Load and Save; the record is the swizzle identity followed by whatever
-		 * members the class names.
-		 */
 		bool Save_Members(SaveStreamClass & stream, bool cleardirty);
 		bool Load_Members(SaveStreamClass & stream);
 
 	protected:
-		/*
-		 * Pointer to the object this locomotor carries about. It is attached as the object
-		 * is created, and every service the locomotor offers is performed through it.
-		 */
 		FootClass *LinkedTo;
 
-		/*
-		 * If this locomotor is able to move its object under its own means, then this flag
-		 * will be true. It is cleared when an EM pulse or a loss of base power is to strand
-		 * the object where it stands.
-		 */
 		bool IsPowered;
 
-		/*
-		 * If this locomotor has changed since it was last written out, then this flag will
-		 * be true. It starts out set and is only cleared by a save that asks for it, so the
-		 * persistence machinery never assumes a locomotor is already safely on disk.
-		 */
 		bool Dirty;
 };

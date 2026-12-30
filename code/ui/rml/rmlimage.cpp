@@ -37,6 +37,7 @@ bool UI_Decode_PCX(std::span<std::uint8_t const> encoded, UIImageIndexed & image
 		return(false);
 	}
 
+	// Only read PCX files with run-length encoding, 8 bits per pixel and one plane.
 	if (encoded[0] != 10 || encoded[2] != 1 || encoded[3] != 8 || encoded[65] != 1) {
 		return(false);
 	}
@@ -60,6 +61,7 @@ bool UI_Decode_PCX(std::span<std::uint8_t const> encoded, UIImageIndexed & image
 	for (int row = 0; row < height; row++) {
 		std::uint8_t * line = pixels.data() + (std::size_t)row * width;
 
+		// A row in the file can be longer than the image is wide.
 		for (int produced = 0; produced < bytesperline; ) {
 			if (source >= palette) {
 				return(false);
@@ -106,6 +108,7 @@ bool UI_Indexed_To_RGBA(UIImageIndexed const & image, std::vector<std::uint8_t> 
 		std::uint8_t const * color = image.Palette + (std::size_t)image.Pixels[pixel] * 3;
 		std::uint8_t * out = rgba.data() + pixel * 4;
 
+		// Magenta is transparent.
 		if (color[0] == 255 && color[1] == 0 && color[2] == 255) {
 			out[0] = 0;
 			out[1] = 0;
@@ -124,6 +127,9 @@ bool UI_Indexed_To_RGBA(UIImageIndexed const & image, std::vector<std::uint8_t> 
 }
 
 
+/// <summary>
+/// The pixels have 5 bits of red, 6 of green and 5 of blue. The pitch is in pixels, not in bytes.
+/// </summary>
 bool UI_Hicolor_To_RGBA(std::span<std::uint16_t const> pixels, int width, int height, int pitch, std::vector<std::uint8_t> & rgba)
 {
 	rgba.clear();
@@ -157,6 +163,9 @@ bool UI_Hicolor_To_RGBA(std::span<std::uint16_t const> pixels, int width, int he
 }
 
 
+/// <summary>
+/// Fits an image into the middle of a box and keeps its aspect ratio.
+/// </summary>
 bool UI_Surface_Fit(int width, int height, int boxwidth, int boxheight, int & x, int & y, int & fitwidth, int & fitheight)
 {
 	x = 0;

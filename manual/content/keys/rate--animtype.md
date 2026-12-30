@@ -1,19 +1,21 @@
 ---
 key: Rate
 scope: animtype
-label: Playback rate
+label: Animations
+summary: How fast the animation plays, in frames per 900 game frames.
+section: animations#speed
 when_omitted:
   kind: value
   value: "900"
-  note: The wait is one game frame, so the animation advances every game frame.
+  note: One frame of the animation per game frame.
 ---
 
-`Rate=` sets the animation's playback speed in animation frames per minute of game time. The game converts it to a wait between frames of `900` divided by the rate, rounded down to whole game frames. `Rate=900` advances one frame every game frame, and `Rate=450` one frame every second game frame.
+The game calculates from it how long each frame of the animation is shown:
 
-Because the wait is rounded down, a rate that does not divide `900` evenly plays faster than written. `Rate=200` waits four game frames, which plays at 225 frames per minute.
+```text
+game frames = 900 / Rate, rounded down
+```
 
-:::caution[Keep Rate between 1 and 900]
-A rate of `0` or below, or one above `900`, gives a wait of `0`. An animation with a wait of `0` stays on the frame it starts on and never finishes on its own. `Rate=-1` is the exception: it counts as no setting at all.
-:::
+So all values from `451` to `900` are equally fast, and so are those from `301` to `450`.
 
-[`RandomRate`](/keys/randomrate/), when set, replaces this rate with a random one. [`Normalized=yes`](/keys/normalized/#scope-animtype) rescales the wait for the game speed.
+With `0` or a value above `900`, the animation stays on its first frame and never ends. For a still picture on a building, `0` can be useful.

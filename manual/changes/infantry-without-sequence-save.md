@@ -1,5 +1,5 @@
 ---
-title: Save games with infantry types that have no sequence
+title: Fix games that can't be saved if an infantry type has no Sequence
 category: fix
 release: 0.2.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero]
 ---
 
-Saving a game failed with an error message when `[InfantryTypes]` listed a type whose `art.ini` image section has no `Sequence=`, as happens when the type's sections are commented out. Such a type now has empty animation sequences, and the game saves normally.
+Saving failed with an error message if a type in `[InfantryTypes]` had no [`Sequence`](/keys/sequence/) in `art.ini`, for example because its sections were commented out. Now the game can be saved, and the type has no animations.

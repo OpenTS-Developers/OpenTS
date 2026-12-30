@@ -12,8 +12,6 @@
 #include "land.hh"
 
 
-// Every target, object or map cell, is exactly one of these kinds. A projectile's AA=, AG=, AN=
-// and AS= say which kinds a weapon may hit.
 enum TargetKindType {
 	TARGET_KIND_LAND,
 	TARGET_KIND_SURFACE,
@@ -22,7 +20,6 @@ enum TargetKindType {
 };
 
 
-// Beach counts as water here, as it does in Red Alert 2.
 constexpr bool Is_Surface_Land(LandType land)
 {
 	return(land == LAND_WATER || land == LAND_BEACH);

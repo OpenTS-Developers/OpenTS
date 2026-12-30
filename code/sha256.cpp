@@ -143,10 +143,6 @@ void SHA256Class::Hash(std::span<std::uint8_t const> data)
 }
 
 
-/// <summary>
-/// Returns the digest of the data hashed since construction or the last Reset. The object is
-/// unchanged, so more data can follow.
-/// </summary>
 SHA256Class::DigestType SHA256Class::Result(void) const
 {
 	SHA256Class copy = *this;
