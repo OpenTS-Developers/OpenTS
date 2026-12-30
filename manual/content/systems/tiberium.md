@@ -224,6 +224,8 @@ Explosion=              ; list of AnimTypes, required
 
 The explosion affects an area of about 5x5 cells. In a match or mission with a [harvester truce](/systems/harvesting/#harvester-truce), these explosions are turned off.
 
+Vehicles with [`Explodes=yes`](/keys/explodes/) or the [ability](/systems/veterancy/#abilities) `EXPLODES` also leave the types of Tiberium that they carried in up to 9 cells, even without `TiberiumExplosive=yes`. A strong explosion can deform the ground, and no Tiberium appears on slopes that are too steep for it.
+
 ### Explosion animations
 
 An animation, such as one in the [`AnimList`](/keys/animlist/) of a warhead, can make all the Tiberium in its cell explode:

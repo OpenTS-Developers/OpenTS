@@ -4976,25 +4976,6 @@ ResultType TechnoClass::Take_Damage(int & damage, int distance, WarheadTypeClass
 					cells = 1;
 				}
 				Wide_Area_Damage(Center_Coord(), radius, colat_damage * cells, source, wh);
-
-				if (Storage.Get_Total_Amount() <= 0 || Fetch_RTTI() == RTTI_BUILDING || Scen->Special.IsHarvesterImmune) {
-					break;
-				}
-
-				// Spill the load of a harvester. A full one covers 9 cells.
-				static FacingType _scatter_facing[] = {FACING_NONE, FACING_E, FACING_NW, FACING_NE, FACING_S, FACING_SE, FACING_N, FACING_SW, FACING_W};
-
-				int amount = (int)((double)Storage.Get_Total_Amount() / (double)TClass->Capacity * 9.0);
-				Cell center = Center_Coord().As_Cell();
-				for (int index = 0; index < ARRAY_SIZE(_scatter_facing); index++) {
-					Cell cell = Adjacent_Cell(center, _scatter_facing[index]);
-					CellClass * cellptr = &Map[cell];
-					cellptr->Place_Tiberium(TIBERIUM_RIPARIUS, Scen->RandomNumber(0, 2));
-					amount--;
-					if (amount <= 0) {
-						break;
-					}
-				}
 				break;
 			}
 

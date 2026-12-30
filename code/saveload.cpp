@@ -150,7 +150,7 @@
 */
 // Raise this by one in each commit that changes the saved data or what the simulation computes. Set
 // it to 0 when the version of OpenTS changes. Saves with another number can't be loaded.
-static constexpr unsigned int GameVersionSerial = 102;
+static constexpr unsigned int GameVersionSerial = 103;
 static_assert(GameVersionSerial <= 0xFF, "the serial takes the byte the packed version leaves free");
 
 unsigned int ExpectedGameVersion = (GameVersionSerial << 24) | LoadOptionsClass::GAMEVER_OPENTS;

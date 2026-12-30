@@ -398,6 +398,7 @@ void UnitClass::AI(void)
 	if (DeathCounter != -1) {
 		if (DeathCounter++ >= Class->MaxDeathCounter) {
 			Explode();
+			Spill_Tiberium();
 			Mark(MARK_UP);
 			Delete_Me();
 			return;
@@ -1420,6 +1421,8 @@ ResultType UnitClass::Take_Damage(int & damage, int distance, WarheadTypeClass c
 			} else {
 				Explode();
 			}
+			// The explosion of the unit would destroy some types of Tiberium.
+			Spill_Tiberium();
 
 			if (Class->IsTrain) {
 				if (IsFollowing) {
@@ -3352,6 +3355,9 @@ int UnitClass::Do_MISSION_HARVEST(void)
 	**	allows combat units to act "brain dead".
 	*/
 	if (!Class->IsToHarvest && !Class->IsToVeinHarvest) return(TICKS_PER_SECOND*30);
+
+	// The unit is still playing its death animation.
+	if (DeathCounter >= 0) return(1);
 
 	if (Status != FINDHOME) {
 		QueuedDock = NULL;
@@ -6467,6 +6473,35 @@ void UnitClass::Explode(void)
 			shakes = std::min(shakes, 6);
 			Shake_The_Screen(shakes);
 		}
+	}
+}
+
+
+// Leaves the load of an exploding harvester on the ground. A full one covers 9 cells.
+void UnitClass::Spill_Tiberium(void)
+{
+	static FacingType const _scatter_facing[] = {FACING_NONE, FACING_E, FACING_NW, FACING_NE, FACING_S, FACING_SE, FACING_N, FACING_SW, FACING_W};
+
+	int const total = Storage.Get_Total_Amount();
+	if (total <= 0 || Scen->Special.IsHarvesterImmune || (!Class->IsExploding && !Has_Ability(ABILITY_EXPLODES))) {
+		return;
+	}
+
+	// A vehicle that falls into water only makes a splash.
+	if (HeightAGL <= 10 && IsToExplode && Map[Get_Coord()].Land_Type() == LAND_WATER) {
+		return;
+	}
+
+	int const count = std::clamp((int)((double)total / (double)Class->Capacity * 9.0), 1, (int)ARRAY_SIZE(_scatter_facing));
+	Cell center = Center_Coord().As_Cell();
+	for (int index = 0; index < count; index++) {
+		// Adjacent_Cell takes FACING_NONE for northwest.
+		FacingType const facing = _scatter_facing[index];
+		Cell cell = facing == FACING_NONE ? center : Adjacent_Cell(center, facing);
+
+		// Each cell stands for an equal part of the load and gets the type in the middle of it.
+		int const slot = Storage.Slot_Of_Unit((2 * index + 1) * total / (2 * count));
+		Map[cell].Place_Tiberium((TiberiumType)slot, Scen->RandomNumber(0, 2));
 	}
 }
 

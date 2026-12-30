@@ -76,6 +76,20 @@ int StorageClass::Decrease_Amount(int by, int slot)
 }
 
 
+/// <summary>
+/// Returns the slot of a single unit, from 0 to Get_Total_Amount() - 1.
+/// </summary>
+int StorageClass::Slot_Of_Unit(int unit) const
+{
+	int slot = 0;
+	while (slot < ARRAY_SIZE(Values) - 1 && unit >= Values[slot]) {
+		unit -= Values[slot];
+		slot++;
+	}
+	return(slot);
+}
+
+
 StorageClass StorageClass::operator+(StorageClass &that) const
 {
 	StorageClass tmp;
