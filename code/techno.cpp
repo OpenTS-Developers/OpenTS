@@ -317,22 +317,25 @@ int TechnoClass::What_Weapon_Should_I_Use(AbstractClass * target) const
 {
 	if (target == NULL) return(0);
 
-	struct Candidate {
+	struct WeaponRating {
 		int Slot;
 		int Value;
 		bool IsWebby;
+		FireErrorType Fire;
+
+		bool Is_Blocked(void) const {return(Fire == FIRE_CANT || Fire == FIRE_ILLEGAL);}
 	};
 
-	Candidate candidates[TechnoTypeClass::FIRING_SLOT_COUNT];
-	int candidate_count = 0;
+	WeaponRating weapons[TechnoTypeClass::FIRING_SLOT_COUNT];
+	int weapon_count = 0;
 	for (int which = 0; which < Weapon_Slot_Count(); which++) {
 		if (Weapon_May_Hit(target, which)) {
-			candidates[candidate_count++] = Candidate{which, 0, false};
+			weapons[weapon_count++] = WeaponRating{which, 0, false, FIRE_OK};
 		}
 	}
 
-	if (candidate_count == 0) return(0);
-	if (candidate_count == 1) return(candidates[0].Slot);
+	if (weapon_count == 0) return(0);
+	if (weapon_count == 1) return(weapons[0].Slot);
 
 	/*
 	**	Fetch the armor of the candidate target object. Presume that if the target
@@ -344,48 +347,49 @@ int TechnoClass::What_Weapon_Should_I_Use(AbstractClass * target) const
 		armor = object->Class_Of()->Armor;
 	}
 
-	auto rate = [&](int which, bool check_firing) {
-		Candidate candidate{which, 0, false};
-		if (check_firing) {
-			FireErrorType ok = Can_Fire(target, which);
-			if (ok == FIRE_CANT || ok == FIRE_ILLEGAL || ok == FIRE_REARM) {
-				return(candidate);
-			}
-		}
-
-		WeaponTypeClass const * wptr = Get_Class_Weapon_Data(which)->Weapon;
+	auto rate = [&](WeaponRating & weapon) {
+		WeaponTypeClass const * wptr = Get_Class_Weapon_Data(weapon.Slot)->Weapon;
 		if (wptr->WarheadPtr != NULL) {
-			candidate.IsWebby = wptr->WarheadPtr->IsWebby;
-			candidate.Value = wptr->WarheadPtr->Modifier_Against(armor) * wptr->WarheadPtr->Kind_Modifier(target->RTTI) * 1000;
+			weapon.IsWebby = wptr->WarheadPtr->IsWebby;
+			weapon.Value = wptr->WarheadPtr->Modifier_Against(armor) * wptr->WarheadPtr->Kind_Modifier(target->RTTI) * 1000;
 		}
-		if (In_Range(target, which)) candidate.Value *= 2;
-		return(candidate);
+		if (In_Range(target, weapon.Slot)) weapon.Value *= 2;
 	};
 
 	// Prefer the weapons that can fire now.
 	bool any_value = false;
-	for (int index = 0; index < candidate_count; index++) {
-		candidates[index] = rate(candidates[index].Slot, true);
-		any_value = any_value || candidates[index].Value != 0;
+	for (int index = 0; index < weapon_count; index++) {
+		WeaponRating & weapon = weapons[index];
+		weapon.Fire = Can_Fire(target, weapon.Slot);
+		if (!weapon.Is_Blocked() && weapon.Fire != FIRE_REARM) rate(weapon);
+		any_value = any_value || weapon.Value != 0;
 	}
 
 	if (!any_value) {
-		for (int index = 0; index < candidate_count; index++) {
-			candidates[index] = rate(candidates[index].Slot, false);
+		bool any_rearming = false;
+		for (int index = 0; index < weapon_count; index++) {
+			rate(weapons[index]);
+			any_rearming = any_rearming || (weapons[index].Fire == FIRE_REARM && weapons[index].Value != 0);
+		}
+
+		// Wait for a weapon that is rearming instead of choosing one that can't fire at all.
+		if (any_rearming) {
+			WeaponRating * last = std::remove_if(weapons, weapons + weapon_count, [](WeaponRating const & weapon) {return(weapon.Is_Blocked());});
+			weapon_count = int(last - weapons);
 		}
 	}
 
 	bool any_webby = false;
-	for (int index = 0; index < candidate_count; index++) {
-		any_webby = any_webby || candidates[index].IsWebby;
+	for (int index = 0; index < weapon_count; index++) {
+		any_webby = any_webby || weapons[index].IsWebby;
 	}
 
 	if (!any_webby) {
 		int best = 0;
-		for (int index = 1; index < candidate_count; index++) {
-			if (candidates[index].Value > candidates[best].Value) best = index;
+		for (int index = 1; index < weapon_count; index++) {
+			if (weapons[index].Value > weapons[best].Value) best = index;
 		}
-		return(candidates[best].Slot);
+		return(weapons[best].Slot);
 	}
 
 	// Use webs only against infantry that can be caught, or against the ground.
@@ -413,10 +417,10 @@ int TechnoClass::What_Weapon_Should_I_Use(AbstractClass * target) const
 		}
 	}
 
-	for (int index = candidate_count - 1; index >= 0; index--) {
-		if (candidates[index].IsWebby == is_web_target) return(candidates[index].Slot);
+	for (int index = weapon_count - 1; index >= 0; index--) {
+		if (weapons[index].IsWebby == is_web_target) return(weapons[index].Slot);
 	}
-	return(candidates[0].Slot);
+	return(weapons[0].Slot);
 }
 
 
