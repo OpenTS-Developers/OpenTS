@@ -112,10 +112,11 @@ Waypoints in the last field are written in letters:
 | `A` to `Z` | `0` to `25` |
 | `AA` to `AZ` | `26` to `51` |
 | `BA` to `BZ` | `52` to `77` |
-| `CA` to `ZZ` | `78` to `701` |
-| `AAA` to `AVLG` | `702` to `32766` |
+| `CA` to `CZ` | `78` to `103` |
+| `ZA` to `ZZ` | `676` to `701` |
+| `AAA` to `AAZ` | `702` to `727` |
 
-A label after `AVLG` or a label with a character other than a letter names no waypoint. A few actions, such as [Reveal around waypoint...](/mapping/actions/taction-reveal-some/), need the waypoint number in their value instead of a label in the last field.
+The letters go on like this up to `AVLG`, waypoint `32766`. A few actions, such as [Reveal around waypoint...](/mapping/actions/taction-reveal-some/), need the number of the waypoint as their value instead.
 
 ## Tags
 

@@ -8,6 +8,6 @@ when_omitted:
   value: "98"
 ---
 
-If the map doesn't place this waypoint, the view starts in the middle of the map. Only use a number from `0` to `32766`.
+If the map doesn't have this waypoint, the view starts in the middle of the map.
 
 The four [saved views](/commands/view1/) begin where the view starts.

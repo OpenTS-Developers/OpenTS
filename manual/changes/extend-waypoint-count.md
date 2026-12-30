@@ -1,8 +1,11 @@
 ---
-title: Extend scenario waypoint numbering to 32766
+title: Allow maps to have waypoints with numbers up to 32766
 category: feature
 release: 0.3.0
 targets:
+- type: system
+  id: mission-settings
+  effect: changed
 - type: key
   id: Waypoint
   effect: changed
@@ -13,13 +16,13 @@ targets:
   id: AltHomeCell
   effect: changed
 - type: format
-  id: scenario-waypoints
-  effect: changed
-- type: action
-  id: TACTION_PLAY_SOUND_RANDOM
+  id: scenario-triggers
   effect: changed
 - type: format
   id: save-games
+  effect: changed
+- type: action
+  id: TACTION_PLAY_SOUND_RANDOM
   effect: changed
 credit:
 - JoyfulShush
@@ -27,14 +30,12 @@ credit:
 - CCHyper
 ---
 
-A map can now place waypoints numbered `0` to `32766`; the limit used to be `100`. `[Waypoints]`, [`HomeCell`](/keys/homecell/) and [`AltHomeCell`](/keys/althomecell/) in `[Basic]`, the waypoint labels in trigger actions and TeamTypes, and the waypoint numbers in trigger actions all accept the wider range. The last label is `AVLG`.
+The highest [waypoint](/systems/mission-settings/#waypoints) was `100`, or `CW` in letters. Now it is `32766`, or [`AVLG`](/formats/scenario-triggers/#waypoints).
 
-An `AltHomeCell` that the map doesn't place, or that is outside `0` to `32766`, now opens the view in the middle of the map. It used to open at cell `0,0`.
+Only the first two letters of a waypoint had a meaning, so `AAA` was the same as `AA`. Now it is waypoint `702`. Anything with a character that isn't a letter, such as `A1`, is no longer a waypoint. Before, it was the same as `A`.
 
-A waypoint label is now read in full: `AAA` names waypoint `702` instead of `AA` (`26`), and a label with a character other than a letter names no waypoint instead of keeping up to its first two letters.
+If the map doesn't have the waypoint from [`AltHomeCell`](/keys/althomecell/), the view now starts in the middle of the map. Before, it normally started near the edge.
 
-A [`Waypoint`](/keys/waypoint/) that names a waypoint the map doesn't place can now crash the game when it uses that team. Before, a team with an unplaced waypoint had no origin in Release builds.
+[Play Sound Effect (Random)...](/mapping/actions/taction-play-sound-random/) now chooses from all waypoints on the map. Before, it only chose from the first 100.
 
-[Play Sound Effect (Random)...](/mapping/actions/taction-play-sound-random/) now chooses from all waypoints on the map. It used to stop at the first 100.
-
-Credits to ZivDero and CCHyper for their original Vinifera implementation for this feature.
+ZivDero and CCHyper wrote the original version for Vinifera.
