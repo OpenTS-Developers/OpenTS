@@ -1235,6 +1235,7 @@ void Do_Win(void)
 	** score and map selection, don't increment scenario, and set it to
 	** variation B.
 	*/
+	char const * next = Scen->ScenarioName;
 	if (Scen->IsNoMapSel) {
 #ifdef _DEMO
 		if (Scen->GlobalFlags[1].Value) {
@@ -1244,20 +1245,26 @@ void Do_Win(void)
 		}
 #else
 		if (Scen->GlobalFlags[1].Value) {
-			Map_Select_Advance(Scen, Scen->AltNextScenarioName);
+			next = Map_Select_Advance(Scen, Scen->AltNextScenarioName);
 		} else {
-			Map_Select_Advance(Scen, Scen->NextScenarioName);
+			next = Map_Select_Advance(Scen, Scen->NextScenarioName);
 		}
 #endif
 	} else {
 		Show_Mouse();
-		Map_Selection(Scen);
+		next = Map_Selection(Scen);
 		Hide_Mouse();
 	}
 
 	Keyboard->Clear();
 
 	Show_Mouse();
+
+	// Without a campaign, there is no first mission to go back to.
+	if (next == NULL && Scen->Campaign == CAMPAIGN_NONE) {
+		GameActive = false;
+		return;
+	}
 
 	Environment.Store();
 

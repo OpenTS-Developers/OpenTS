@@ -109,6 +109,7 @@
 #include "logic.h"
 #include "mainopt.h"
 #include "mapcapture.h"
+#include "mapsel.h"
 #include "misc.h"
 #include "mixfile.h"
 #include "mono.h"
@@ -1186,6 +1187,11 @@ restart:
 			for (int index = 0; index < ARRAY_SIZE(Environment.Globals); index++) {
 				Scen->Set_Global_To(index, Environment.Globals[index]);
 			}
+
+			// A launch file can start any mission of a campaign. Restarting it uses Environment.
+			Scen->Stage = Map_Select_Stage(Scen);
+			Environment.Stage = Scen->Stage;
+			DebugString("[Launch] The campaign continues from stage %d.\n", Scen->Stage);
 		}
 
 		Launch::Scenario_Started();

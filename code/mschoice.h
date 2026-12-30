@@ -32,6 +32,7 @@ class MapChoice
 
 		MapStage * Find_Stage_By_Name(char const * name);
 		MapStage * Find_Stage_By_ID(unsigned short id);
+		MapStage * Find_Stage_By_Scenario(char const * scenario_name);
 		short Get_Stage_ID(MapStage * stage);
 
 		MSSfxEntry * Find_Sound(char const * name);

@@ -211,6 +211,33 @@ MapStage * MapChoice::Find_Stage_By_ID(unsigned short index)
 }
 
 
+static char const * Without_Folder(char const * path)
+{
+	for (char const * folder = strpbrk(path, "\\/"); folder != NULL; folder = strpbrk(path, "\\/")) {
+		path = folder + 1;
+	}
+	return(path);
+}
+
+
+/// <summary>
+/// Ignores the folder. If several stages have the same scenario, this returns the first one.
+/// </summary>
+MapStage * MapChoice::Find_Stage_By_Scenario(char const * scenario_name)
+{
+	if (scenario_name == NULL) {
+		return(NULL);
+	}
+	for (int index = 0; index < Stages.Count(); index++) {
+		char const * name = Stages[index]->Get_Scenario_Name();
+		if (name != NULL && stricmp(Without_Folder(name), Without_Folder(scenario_name)) == 0) {
+			return(Stages[index]);
+		}
+	}
+	return(NULL);
+}
+
+
 short MapChoice::Get_Stage_ID(MapStage * stage)
 {
 	return(Stages.ID(stage));

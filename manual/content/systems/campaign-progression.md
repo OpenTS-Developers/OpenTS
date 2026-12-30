@@ -145,7 +145,7 @@ The game counts the missions of a campaign. The first one is normally `1`, and t
 
 ### Testing
 
-With a [launch file](/formats/spawn-ini/#campaign-missions), you can start any mission directly and choose which global variables are set. The mission number is then `1`, and the campaign is at the first stage in `mapsel.ini`, so a win leads to the missions that follow the first one. The introduction of the campaign isn't played if `CampaignID` is `-1`. To test the order, play from the beginning or load a saved game.
+With a [launch file](/formats/spawn-ini/#campaign-missions), you can start any mission directly and choose which global variables are set. The mission number is then `1`. A win leads to the missions that follow this one in `mapsel.ini`. If several stages have the same map, the game uses the first of them. The introduction of the campaign isn't played if `CampaignID` is `-1`.
 
 After you have changed a map, leave the mission and start it again from the main menu or the launch file. "Restart" in the menu of the mission normally still uses the old version.
 

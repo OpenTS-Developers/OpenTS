@@ -70,7 +70,8 @@ Each country has a section with the list of its stages. The game uses the sectio
 | `Sounds` | Section with the [sounds](/formats/mapsel-ini/#sounds). Without it, there are none |
 
 - Write the name of the section as in the list of countries in `rules.ini`, with the same upper and lower case.
-- The first entry has to be the first mission. A new campaign always begins at this stage, and so does a mission that a [launch file](/formats/spawn-ini/#campaign-missions) starts directly.
+- The first entry has to be the first mission. A new campaign always begins at this stage.
+- If a [launch file](/formats/spawn-ini/#campaign-missions) starts a mission, the game uses the first stage in the list with this map in `Scenario`. The folder doesn't matter here. If there is none, it uses the first entry.
 - Every stage that can follow another one has to be in the list, or the game crashes when the player clicks it.
 - Add new stages at the end. The game saves the position of the current stage in the list, so inserting or moving a stage makes older saved games resume at the wrong stage.
 - If the player gets another country in the next mission, or a base game mission leads to a Firestorm mission, the game looks for the same position in the list of the other country or in `mapsel01.ini`. Both lists then need the same order.
@@ -159,7 +160,7 @@ The music is the [track](/formats/theme-ini/) `MAPS`, or `FSMAP` after a mission
 
 ## Errors
 
-If the map selection can't be shown, the game says "Unable to initiate Map Selection!" and starts the same mission again. The [debug log](/using/debug-logging/) contains one of these lines:
+If the map selection can't be shown, the game says "Unable to initiate Map Selection!" and starts the same mission again. A mission that a launch file started with a `CampaignID` of `-1` ends the game instead. The [debug log](/using/debug-logging/) contains one of these lines:
 
 | Line in the debug log | What is wrong |
 | --- | --- |

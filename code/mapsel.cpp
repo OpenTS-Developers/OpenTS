@@ -134,6 +134,27 @@ const char * Map_Select_Advance(ScenarioClass * scenario, const char * map_name)
 }
 
 
+/// <summary>
+/// The stage of the loaded mission. Returns 0, the first stage, if the player's country has none for
+/// it.
+/// </summary>
+int Map_Select_Stage(ScenarioClass const * scenario)
+{
+	int const house = scenario->PlayerHouse;
+	if (house < 0 || house >= HouseTypes.Count()) {
+		return(0);
+	}
+
+	MapChoice choices;
+	if (!choices.Initialize(HouseTypes[house]->IniName)) {
+		return(0);
+	}
+
+	MapStage * stage = choices.Find_Stage_By_Scenario(scenario->ScenarioName);
+	return(stage != NULL ? choices.Get_Stage_ID(stage) : 0);
+}
+
+
 bool MapSelect::Advance_Progression(ScenarioClass * scen, char const * map_name)
 {
 	if ((scen == NULL) || (map_name == NULL)) {
