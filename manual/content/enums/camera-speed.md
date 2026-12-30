@@ -18,4 +18,4 @@ values:
 
 The time is the same for every distance, so the view moves faster if it has further to go. For long distances, choose a lower number, which takes longer, if the player should see what is on the way.
 
-These speeds are for the trigger action [Center Camera at Waypoint...](/mapping/actions/taction-center-viewpoint/) and the team mission [Center view on team](/mapping/missions/tmission-center-viewpoint/). Only use `0` to `4`. With other numbers, the view may never get there.
+These speeds are for the trigger action [Center Camera at Waypoint...](/mapping/actions/taction-center-viewpoint/) and the team mission [Center view on team](/mapping/missions/tmission-center-viewpoint/). With a negative number, such as `-1`, the view jumps there immediately. With a number above `4`, it doesn't move.

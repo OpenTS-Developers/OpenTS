@@ -9,3 +9,4 @@ While the view follows a unit, the player can't scroll or look at another place.
 - The hotkey is pressed again. If another unit is selected by then, press it once more to follow this one.
 - The unit is deselected or destroyed, or enters a transport.
 - The player uses [Center Base](/commands/centerbase/).
+- A trigger or a team [moves the view](/reference/enums/camera-speed/).
