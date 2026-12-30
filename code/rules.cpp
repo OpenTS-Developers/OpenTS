@@ -1465,6 +1465,20 @@ bool RulesClass::Do_HouseTypes(CCINIClass const & ini)
 			HouseTypeClass::Find_Or_Make(buffer);
 		}
 	}
+
+	// The game needs these countries, even if the rules don't list them.
+	for (char const * name : {"Neutral", "Special"}) {
+		if (HouseTypeClass::From_Name(name) == HOUSE_NONE) {
+			DebugString("Force creating %s.\n", name);
+			HouseTypeClass * type = new HouseTypeClass(name);
+			type->IsMultiplayPassive = true;
+			// At startup, there are no colors yet.
+			int const scheme = Fetch_Scheme_Index_By_Name("LightGrey", NUM_INTENSITY_LEVELS);
+			if (scheme != -1) {
+				type->Scheme = scheme;
+			}
+		}
+	}
 	return(count > 0);
 }
 

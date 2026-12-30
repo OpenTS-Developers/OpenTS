@@ -109,9 +109,11 @@ In skirmish and multiplayer, nobody has to defeat a neutral country to win, and 
 
 :::danger
 
-Don't remove or rename the countries `Neutral` and `Special` or the color `LightGrey`. Skirmish and multiplayer games need them and can crash without them. Both countries also need `MultiplayPassive=yes`.
+Don't remove or rename the color `LightGrey`, or the game can crash. The countries `Neutral` and `Special` need `MultiplayPassive=yes`.
 
 :::
+
+The game always needs `Neutral` and `Special`. If a mod leaves one of them out of `[Houses]`, the game adds it as a neutral country.
 
 On skirmish and multiplayer maps, use `Neutral`. Everyone is allied with `Special` there, so engineers can't capture its buildings. Other neutral countries are only useful in missions, because the game doesn't add them to a match.
 
