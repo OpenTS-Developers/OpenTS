@@ -917,8 +917,8 @@ void EventClass::Execute_SPECIAL(void)
 	Special = Data.Options.Data;
 	Scen->Special = Data.Options.Data;
 
-	char txt[80];
-	sprintf(txt, Fetch_String(TXT_SPECIAL_WARNING), Session.Shown_Name(house).c_str());
+	char txt[256];
+	snprintf(txt, sizeof(txt), Fetch_String(TXT_SPECIAL_WARNING), Session.Shown_Name(house).c_str());
 	Session.Messages.Add_Message(NULL, 0, txt,
 		house->Scheme,
 		TextPrintType(TPF_6PT_GRAD|TPF_USE_GRAD_PAL|TPF_FULLSHADOW), 1200);
