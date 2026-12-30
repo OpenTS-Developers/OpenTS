@@ -41,6 +41,7 @@ keys:
   - RetargetAccuracy
   - ROT
   - Rotates
+  - Shadow
   - Speed
   - Splits
   - Trailer
@@ -304,6 +305,7 @@ A visible projectile needs an SHP or a voxel. Set its name as `Image`. The other
 ```ini title="rules.ini"
 [SOMEPROJECTILE]        ; BulletType
 Image=                  ; filename, without extension, always set it
+Shadow=yes              ; boolean, SHP has a shadow on the ground
 ```
 
 ```ini title="art.ini"

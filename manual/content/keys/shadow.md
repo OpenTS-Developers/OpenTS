@@ -1,9 +1,11 @@
 ---
 key: Shadow
-summary: Does nothing. SHP projectiles in the air always have a shadow, and voxel projectiles never do.
-no_effect: true
-see_also: [Voxel]
+summary: Draws a shadow on the ground below an SHP projectile.
+section: projectile-flight#projectile-artwork
+see_also: [Image, Voxel]
 when_omitted:
   kind: value
   value: "yes"
 ---
+
+Voxel projectiles never have a shadow.

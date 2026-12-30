@@ -785,7 +785,7 @@ void BulletClass::Draw_It(Point2D const & point, Rect const & cliprect) const
 		**	For flying projectiles, draw the shadow and adjust the actual projectile body
 		**	render position.
 		*/
-		if (height_agl > 0) {
+		if (height_agl > 0 && Class->IsShadow) {
 			Point2D shadowpoint = point + Point2D(0, TacticalMap->Z_Lepton_To_Pixel(height_agl));
 			Draw_Shape(*LogicalSurface, *NormalDrawer, shapeptr, shapenum, shadowpoint, cliprect, ShapeFlags_Type(SHAPE_DARKEN|SHAPE_CENTER|SHAPE_WIN_REL|SHAPE_ZGRAD), 0, -10 - TacticalMap->Z_Lepton_To_Pixel(height_gl));
 		}
