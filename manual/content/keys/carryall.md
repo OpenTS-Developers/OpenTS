@@ -8,6 +8,6 @@ when_omitted:
   value: "no"
 ---
 
-Don't set [`Passengers`](/keys/passengers/) on a carryall. It can't pick up a vehicle while infantry is aboard, and the infantry can get out after a move order. Use a separate aircraft for infantry.
+With [`Passengers`](/keys/passengers/), it can also carry infantry, but it can't pick up a vehicle while infantry is aboard.
 
 The game plays the animation `CARYLAND` whenever a carryall lands, or `DROPLAND` if it has [`IsDropship=yes`](/keys/isdropship/). If your mod replaces the list `[Animations]` in `rules.ini`, keep both in it, or the game crashes.

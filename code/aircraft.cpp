@@ -307,8 +307,8 @@ void AircraftClass::Draw_It(Point2D const & xpoint, Rect const & cliprect) const
 	Point2D point = xpoint;
 	point += Locomotion->Draw_Point();
 
-	if (Cargo.Is_Something_Attached() && Class->IsCarryall) {
-		Cargo.Attached_Object()->Draw_It(point, cliprect);
+	if (Class->IsCarryall && Cargo.Is_Something_Attached(RTTI_UNIT)) {
+		Cargo.Attached_Object(RTTI_UNIT)->Draw_It(point, cliprect);
 	}
 
 	if (Class->IsVoxel && Class->Voxel.VoxLib != NULL) {
@@ -567,10 +567,11 @@ void AircraftClass::AI(void)
 		}
 	}
 
-	if (Cargo.Is_Something_Attached() && Class->IsCarryall) {
-		Cargo.Attached_Object()->PrimaryFacing.Set(SecondaryFacing.Current());
-		Cargo.Attached_Object()->SecondaryFacing.Set(SecondaryFacing.Current());
-		Cargo.Attached_Object()->PositionCoord = PositionCoord;
+	if (Class->IsCarryall && Cargo.Is_Something_Attached(RTTI_UNIT)) {
+		FootClass * vehicle = Cargo.Attached_Object(RTTI_UNIT);
+		vehicle->PrimaryFacing.Set(SecondaryFacing.Current());
+		vehicle->SecondaryFacing.Set(SecondaryFacing.Current());
+		vehicle->PositionCoord = PositionCoord;
 	}
 }
 
@@ -730,11 +731,15 @@ int AircraftClass::Do_MISSION_UNLOAD(void)
 
 			if (!IsTethered) {
 				if (Cargo.Is_Something_Attached()) {
-					if (Class->IsCarryall) {
+					if (Class->IsCarryall && Cargo.Is_Something_Attached(RTTI_UNIT)) {
 						Mark(MARK_UP);
 						Drop_Off_Cargo();
 						Mark(MARK_DOWN);
 
+						// The vehicle is below the carryall now, so the infantry can't get out here.
+						if (!Cargo.Is_Something_Attached(RTTI_UNIT) && Cargo.Is_Something_Attached()) {
+							Enter_Idle_Mode();
+						}
 					} else {
 						FootClass * unit = (FootClass *)Cargo.Detach_Object();
 
@@ -1271,7 +1276,9 @@ void AircraftClass::Drop_Off_Cargo(void)
 {
 	DebugString("Do_MISSION_MOVE_Carryall - LAND - Dropping off cargo\n");
 
-	FootClass * unit = Cargo.Detach_Object();
+	FootClass * unit = Cargo.Attached_Object(RTTI_UNIT);
+	if (unit == NULL) return;
+	Cargo.Detach(unit);
 
 	Coord coord = PositionCoord;
 	coord.Z = Map.Get_Height_GL(coord);
@@ -1426,7 +1433,7 @@ int AircraftClass::Do_MISSION_MOVE_Carryall(void)
 			DebugString("Do_MISSION_MOVE_Carryall - LAND\n");
 			if (Cargo.Is_Something_Attached() && NearbyObject != NULL) {
 				IsReadyToCommence = true;
-			} else if (Cargo.Is_Something_Attached()) {
+			} else if (Cargo.Is_Something_Attached(RTTI_UNIT)) {
 				Mark(MARK_UP);
 				Drop_Off_Cargo();
 				Mark(MARK_DOWN);
@@ -1933,6 +1940,13 @@ ActionType AircraftClass::What_Action(ObjectClass const * target, bool disallow_
 			if (((AircraftClass *)this)->Transmit_Message(RADIO_CAN_LOAD, building) == RADIO_ROGER) {
 				action = ACTION_ENTER;
 			}
+		}
+	}
+
+	// Only a service depot can take a vehicle from a carryall.
+	if (action == ACTION_ENTER && Class->IsCarryall && Cargo.Is_Something_Attached(RTTI_UNIT) && target->RTTI == RTTI_BUILDING) {
+		if (!((BuildingClass const *)target)->Class->IsCanUnitRepair) {
+			action = ACTION_NO_ENTER;
 		}
 	}
 
@@ -2830,12 +2844,11 @@ int AircraftClass::Do_MISSION_ENTER(void)
 				IsReadyToCommence = true;
 				switch (Transmit_Message(RADIO_IM_IN)) {
 					case RADIO_ROGER:
-						if (Class->IsCarryall && Cargo.Is_Something_Attached()) {
+						if (Class->IsCarryall && Cargo.Is_Something_Attached(RTTI_UNIT)) {
 							TechnoClass * contact = Contact_With_Whom();
-							TechnoClass * cargo = Cargo.Detach_Object();
+							TechnoClass * cargo = Cargo.Attached_Object(RTTI_UNIT);
 							Transmit_Message(RADIO_OVER_OUT);
 							if (cargo->Transmit_Message(RADIO_HELLO, contact) == RADIO_ROGER) {
-								Cargo.Attach((FootClass *)cargo);
 								Mark(MARK_UP);
 								Drop_Off_Cargo();
 								Mark(MARK_DOWN);
@@ -3694,20 +3707,12 @@ void AircraftClass::Detach(AbstractClass const * target, bool all)
 
 LONG AircraftClass::Landing_Altitude(void)
 {
-	if (Class->IsCarryall && !Cargo.Is_Something_Attached() && In_Radio_Contact()) {
-		BuildingClass * bptr = (BuildingClass *)Contact_With_Whom();
-		if (Mission == MISSION_ENTER) {
-			if (bptr != NULL) {
-				if (bptr->Class->IsCanUnitRepair || bptr->Class->IsHelipad) {
-					return(0);
-				}
-			}
-		}
-	}
-
 	// A carryall hovers above the vehicle that it picks up or sets down.
-	if ((In_Radio_Contact() && Class->IsCarryall) || (Cargo.Is_Something_Attached() && Class->IsCarryall)) {
-		return(100);
+	if (Class->IsCarryall) {
+		TechnoClass const * contact = Contact_With_Whom();
+		if ((contact != NULL && contact->RTTI == RTTI_UNIT) || Cargo.Is_Something_Attached(RTTI_UNIT)) {
+			return(100);
+		}
 	}
 
 	return(0);
