@@ -4277,7 +4277,7 @@ bool HouseClass::AI_Raise_Money(UrgencyType urgency)
 				ProductionMode = UNITS;
 			} else {
 				int next = Base.Next_Buildable_Index();
-				if (next != 0) {
+				if (next > 0) {
 					Base.Nodes.Insert_After(next - 1, BaseNodeClass(refinery->HeapID, Cell(0, 0)));
 					for (j = Base.Nodes.Count() - 1; j > next; j--) {
 						if (Base.Nodes[j].Type >= STRUCT_FIRST && Rule->BuildRefinery.Is_In_List(BuildingTypes[Base.Nodes[j].Type])) {
