@@ -49,14 +49,14 @@ A unit or building with `Cloakable=yes` cloaks automatically when it isn't fight
 [SOMETECHNO]            ; TechnoType
 Cloakable=no            ; boolean
 CloakingSpeed=7         ; integer, frames per stage, at least 1, only units
-CloakStop=no            ; boolean, yes to start cloaking only while standing still, only units
+CloakStop=no            ; boolean, yes: only cloaked while standing still, only units
 
 [General]
 CloakingStages=9        ; integer, at least 1, length of the fade, only units
 CloakDelay=0            ; float, minutes at 15 fps, wait before it cloaks again
 ```
 
-It can start to cloak when its weapon has reloaded, no target is in range, and `CloakDelay` is over. It also can't cloak while an enemy [detector](/systems/cloaking/#detectors) is next to it, unless it is in the air. Moving doesn't uncloak a unit.
+It can start to cloak when its weapon has reloaded, no target is in range, and `CloakDelay` is over. It also can't cloak while an enemy [detector](/systems/cloaking/#detectors) is next to it, unless it is in the air. Moving only uncloaks units with `CloakStop=yes`.
 
 Units at red health ([`ConditionRed`](/keys/conditionred/)) usually take longer to start, and often become visible again before they are fully cloaked.
 

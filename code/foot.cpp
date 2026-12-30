@@ -3434,7 +3434,7 @@ void FootClass::Compute_CRC(CRCEngine & crc) const
 bool FootClass::Is_Allowed_To_Recloak(void) const
 {
 	if (BASECLASS::Is_Allowed_To_Recloak()) {
-		if (!TClass->IsCloakStop || !Locomotion->Is_Moving_Now()) {
+		if (!TClass->IsCloakStop || !Locomotion->Is_Moving()) {
 			return(true);
 		}
 	}

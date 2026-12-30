@@ -3243,7 +3243,7 @@ void TechnoClass::Cloaking_AI(bool)
 						**	A computer controlled unit will try to scatter if possible so
 						**	that it will be much harder to locate.
 						*/
-						if (RTTI == RTTI_UNIT && !House->Is_Human_Player()) {
+						if (RTTI == RTTI_UNIT && !House->Is_Human_Player() && !TClass->IsCloakStop) {
 							Scatter(COORD_NONE, true);
 						}
 						break;
@@ -3266,7 +3266,7 @@ void TechnoClass::Cloaking_AI(bool)
 bool TechnoClass::Should_Uncloak(void) const
 {
 	bool cloaked = Map[Center_Coord().As_Cell()].Is_Cloaked(House);
-	if (!(Is_Allowed_To_Recloak() || IsCloakable) || Is_Immobilized()) {
+	if (!Is_Allowed_To_Recloak() || Is_Immobilized()) {
 		if (Has_Ability(ABILITY_CLOAK)) return(false);
 		if (!cloaked) return(true);
 	}
