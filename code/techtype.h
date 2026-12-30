@@ -493,10 +493,7 @@ class TechnoTypeClass : public ObjectTypeClass
 		// In minutes. If this isn't above 0, the value from the general rules is used.
 		double ReloadRate;
 
-		/*
-		 * How many crew members should exit this vehicle or aircraft when it is destroyed?
-		 * Not in use for buildings, which use Survivor keys instead.
-		 */
+		// Only for vehicles and aircraft. Buildings use SurvivorRate and SurvivorDivisor.
 		int CrewCount;
 
 		//--------------------------------------------------------------------

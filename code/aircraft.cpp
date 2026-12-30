@@ -1081,10 +1081,7 @@ ResultType AircraftClass::Take_Damage(int & damage, int distance, WarheadTypeCla
 {
 	ResultType res = RESULT_NONE;
 
-	/*
-	 *	Remember if this object was selected. If it was and it gets destroyed and it has
-	 *	passengers that pop out, then the passengers will inherit the select state.
-	 */
+	// If the aircraft was selected, its survivors are selected too.
 	bool select = (IsSelected && House->Is_Player_Control());
 
 	/*
@@ -1094,8 +1091,9 @@ ResultType AircraftClass::Take_Damage(int & damage, int distance, WarheadTypeCla
 
 	/*
 	**	Special action is performed if the aircraft is killed -- the cargo is destroyed
-	**	as well if it was flying.
+	**	as well.
 	*/
+	// On the ground, the passengers and the crew can get out.
 	switch (res) {
 		case RESULT_DESTROYED:
 			Death_Announcement();
