@@ -128,7 +128,7 @@ When a particle disappears, others can take its place. That way, smoke spreads a
 ```ini title="rules.ini"
 [SOMEPARTICLE]            ; ParticleType, only for Smoke, Gas, WeakGas and Web
 NextParticle=             ; ParticleType
-Radius=0                  ; integer, leptons, only for Smoke, at least 8
+Radius=0                  ; integer, leptons, only for Smoke, set it to 8 or more
 NextParticleOffset=0,0,0  ; X,Y,Z, leptons, not for Smoke
 ```
 

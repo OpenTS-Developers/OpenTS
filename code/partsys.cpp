@@ -372,7 +372,8 @@ void ParticleSystemClass::Smoke_AI(void)
 				int z = coord.Z;
 
 				int xspread = spart->Class->Radius >> 3;
-				int xrand = Scen->RandomNumber() % xspread;
+				int xrand = Scen->RandomNumber();
+				xrand = xspread != 0 ? xrand % xspread : 0;
 				if (xrand <= 0) {
 					xrand = xrand - xspread;
 				} else {
@@ -381,7 +382,8 @@ void ParticleSystemClass::Smoke_AI(void)
 
 				ParticleTypeClass const *type = spart->Class;
 				int yspread = type->Radius >> 3;
-				int yrand = Scen->RandomNumber() % yspread;
+				int yrand = Scen->RandomNumber();
+				yrand = yspread != 0 ? yrand % yspread : 0;
 				if (yrand <= 0) {
 					yrand = yrand - yspread;
 				} else {
