@@ -1216,6 +1216,10 @@ RadioMessageType UnitClass::Receive_Message(RadioClass * from, RadioMessageType 
 			if (Mission == MISSION_RETURN) {
 				Assign_Mission(MISSION_GUARD);
 			}
+			// The pickup by a carryall was canceled, so don't wait for it anymore.
+			if (!IsInLimbo && from->RTTI == RTTI_AIRCRAFT && (CurrentMission == MISSION_SLEEP || MissionQueue == MISSION_SLEEP)) {
+				Assign_Mission(Idle_Guard_Mission());
+			}
 			BASECLASS::Receive_Message(from, message, param);
 			return(RADIO_ROGER);
 

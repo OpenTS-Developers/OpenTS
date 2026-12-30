@@ -34,6 +34,8 @@
 
 #include "_map.h"
 #include "_rules.h"
+#include "aircraft.h"
+#include "airctype.h"
 #include "anim.h"
 #include "building.h"
 #include "cell.h"
@@ -1156,6 +1158,19 @@ bool EventClass::Execute_PRIMARY(void)
 }
 
 
+// A carryall is tethered to the vehicle that it is going to pick up.
+static void Cancel_Carryall_Pickup(TechnoClass * techno)
+{
+	if (techno->RTTI != RTTI_AIRCRAFT || !((AircraftClass *)techno)->Class->IsCarryall || techno->Cargo.Is_Something_Attached()) {
+		return;
+	}
+	TechnoClass const * vehicle = techno->Contact_With_Whom();
+	if (vehicle != NULL && vehicle->RTTI == RTTI_UNIT) {
+		techno->Transmit_Message(RADIO_OVER_OUT);
+	}
+}
+
+
 bool EventClass::Execute_MEGAMISSION(void)
 {
 	HouseClass * house = Houses[ID];
@@ -1218,6 +1233,7 @@ bool EventClass::Execute_MEGAMISSION(void)
 	if (!techno->IsTethered) {
 		techno->Transmit_Message(RADIO_OVER_OUT);
 	} else {
+		Cancel_Carryall_Pickup(techno);
 		TechnoClass * radio = techno->Contact_With_Whom();
 		if (radio != NULL && radio->IsActive) {
 			BuildingClass * building = dynamic_cast<BuildingClass *>(radio); // Note, not As_BuildingClass(), that uses Abstract to Building, this is Techno to Building
@@ -1288,7 +1304,11 @@ bool EventClass::Execute_MEGAMISSION(void)
 bool EventClass::Execute_IDLE(void)
 {
 	TechnoClass * techno = Data.Target.Whom.As_Techno();
-	if (techno == NULL || !techno->IsActive || techno->IsInLimbo || techno->IsTethered) {
+	if (techno == NULL || !techno->IsActive || techno->IsInLimbo) {
+		return(false);
+	}
+	Cancel_Carryall_Pickup(techno);
+	if (techno->IsTethered) {
 		return(false);
 	}
 

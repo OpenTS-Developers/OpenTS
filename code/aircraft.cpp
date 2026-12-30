@@ -1419,6 +1419,9 @@ int AircraftClass::Do_MISSION_MOVE_Carryall(void)
 					IsReadyToCommence = false;
 				}
 
+			} else if (Locomotion->Is_Moving()) {
+				// A new order has stopped the landing.
+				IsReadyToCommence = true;
 			}
 			if (!Locomotion->Is_Moving()) {
 				DebugString("Do_MISSION_MOVE_Carryall - FLY_TO_LZ - Stopped moving\n");
@@ -1438,10 +1441,24 @@ int AircraftClass::Do_MISSION_MOVE_Carryall(void)
 				Drop_Off_Cargo();
 				Mark(MARK_DOWN);
 				Status = VALIDATE_LZ;
+			} else if (Contact_With_Whom() == NULL
+				&& (MissionQueue != MISSION_NONE || (NavCom != NULL && NavCom->Center_Coord().As_Cell() != PositionCoord.As_Cell()))) {
+
+				// A new order has canceled the pickup during the landing.
+				IsReadyToCommence = true;
+				Status = VALIDATE_LZ;
 			} else {
 				DebugString("Do_MISSION_MOVE_Carryall - LAND - Picking up cargo\n");
 				Mark(MARK_UP);
 				UnitClass * unit = Map[(Coord const &)PositionCoord].Cell_Unit(Map[(Coord const &)PositionCoord].IsUnderBridge);
+				if (unit != NULL && Contact_With_Whom() == NULL) {
+					// The pickup was canceled just before the landing, so don't stay on top of the vehicle.
+					Mark(MARK_DOWN);
+					IsReadyToCommence = true;
+					Assign_Destination(New_LZ(&Map[(Coord const &)PositionCoord]));
+					Status = VALIDATE_LZ;
+					return(1);
+				}
 				if (unit != NULL && unit == Contact_With_Whom()) {
 					DebugString("Do_MISSION_MOVE_Carryall - LAND - Got Cell_Unit\n");
 					if (Transmit_Message(RADIO_NEED_TO_MOVE) == RADIO_ROGER) {
