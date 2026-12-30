@@ -76,7 +76,7 @@ ByteVector Frames_Body(ByteVector const & file, SectionEntry const & frames)
 // OK, or OK.
 WriteResult Record_Game(FileClass & sink, std::uint32_t frames)
 {
-	Writer writer(sink);
+	FileWriter writer(sink);
 	ByteVector const init = Sample_Init();
 	ByteVector const map = Bytes_Of("[Basic]\nName=Synthetic Map\n");
 	WriteResult result = writer.Begin(Sample_Info(), Sample_Launch(), init, ByteSpan(map));
@@ -89,13 +89,13 @@ WriteResult Record_Game(FileClass & sink, std::uint32_t frames)
 			event.Payload = { std::uint8_t(frame), 1, 2, 3 };
 			record.Events.push_back(event);
 		}
-		result = writer.Add_Frame(frame, record);
+		result = writer.Put_Frame(frame, record);
 	}
 	if (result == WriteResult::OK) {
 		Message::Checkpoint checkpoint;
 		checkpoint.Frame = 0;
 		checkpoint.State = Bytes_Of("state");
-		result = writer.Add_Checkpoint(checkpoint);
+		result = writer.Put_Checkpoint(checkpoint);
 	}
 	if (result == WriteResult::OK) {
 		Message::RecordingSummary summary;
@@ -107,7 +107,7 @@ WriteResult Record_Game(FileClass & sink, std::uint32_t frames)
 		result = writer.Close(summary, &statistics);
 	}
 	if (result != WriteResult::OK) {
-		CHECK(writer.Add_Frame(frames + 1, Hash_Frame(1)) == WriteResult::FAILED);
+		CHECK(writer.Put_Frame(frames + 1, Hash_Frame(1)) == WriteResult::FAILED);
 		CHECK(writer.Failed());
 	}
 	return(result);
@@ -119,14 +119,14 @@ WriteResult Record_Game(FileClass & sink, std::uint32_t frames)
 TEST_CASE("the writer holds the first sections until the first record")
 {
 	MemoryFile sink;
-	Writer writer(sink);
+	FileWriter writer(sink);
 	ByteVector const init = Sample_Init();
 	REQUIRE(writer.Begin(Sample_Info(), Sample_Launch(), init, std::nullopt) == WriteResult::OK);
 	CHECK(sink.Written().empty());
-	CHECK_MESSAGE(writer.Add_Frame(3, Message::Frame()) == WriteResult::OK, "an empty record is accepted");
+	CHECK_MESSAGE(writer.Put_Frame(3, Message::Frame()) == WriteResult::OK, "an empty record is accepted");
 	CHECK_MESSAGE(sink.Written().empty(), "and not written");
 
-	REQUIRE(writer.Add_Frame(5, Hash_Frame(1)) == WriteResult::OK);
+	REQUIRE(writer.Put_Frame(5, Hash_Frame(1)) == WriteResult::OK);
 	auto const sections = Walk_Sections(sink.Written());
 	CHECK(Section_Tags(sections) == "INFO,LNCH,INIT,FRMS");
 	CHECK(Hex(ByteSpan(sink.Written().data(), 8)) == "434e435201000000");
@@ -184,11 +184,11 @@ TEST_CASE("a closed file holds every section in order with real sizes")
 TEST_CASE("the writer flushes the frame stream every 60 records")
 {
 	MemoryFile sink;
-	Writer writer(sink);
+	FileWriter writer(sink);
 	ByteVector const init = Sample_Init();
 	REQUIRE(writer.Begin(Sample_Info(), Sample_Launch(), init, std::nullopt) == WriteResult::OK);
 	for (std::uint32_t frame = 0; frame < 130; frame++) {
-		REQUIRE(writer.Add_Frame(frame, Hash_Frame(frame)) == WriteResult::OK);
+		REQUIRE(writer.Put_Frame(frame, Hash_Frame(frame)) == WriteResult::OK);
 		auto const sections = Walk_Sections(sink.Flushed());
 		std::size_t const flushed = (sections.size() == 4) ? Parse_Records(Frames_Body(sink.Flushed(), sections[3])).size() : 0;
 		CHECK_MESSAGE(flushed == (frame + 1) / 60 * 60, "after frame ", frame);
@@ -199,7 +199,7 @@ TEST_CASE("the writer flushes the frame stream every 60 records")
 TEST_CASE("a recording in which no frame ran has an empty frame stream and no seals")
 {
 	MemoryFile sink;
-	Writer writer(sink);
+	FileWriter writer(sink);
 	ByteVector const init = Sample_Init();
 	REQUIRE(writer.Begin(Sample_Info(), Sample_Launch(), init, std::nullopt) == WriteResult::OK);
 	REQUIRE(writer.Close(Message::RecordingSummary(), nullptr) == WriteResult::OK);
@@ -209,51 +209,51 @@ TEST_CASE("a recording in which no frame ran has an empty frame stream and no se
 	CHECK(Hex(Frames_Body(sink.Written(), sections[3])) == "00");
 	CHECK(sections[3].Raw == 1);
 	CHECK_MESSAGE(sections[4].Stored == 0, "an empty summary");
-	CHECK(writer.Add_Frame(0, Hash_Frame(1)) == WriteResult::STATE);
+	CHECK(writer.Put_Frame(0, Hash_Frame(1)) == WriteResult::STATE);
 	CHECK(writer.Close(Message::RecordingSummary(), nullptr) == WriteResult::STATE);
 }
 
 
-TEST_CASE("the writer refuses input that breaks the format and keeps recording")
+TEST_CASE("the writer rejects input that breaks the format and keeps recording")
 {
 	MemoryFile sink;
-	Writer writer(sink);
+	FileWriter writer(sink);
 	ByteVector const init = Sample_Init();
 
 	Launch::Message::Game unordered = Sample_Launch();
 	std::swap(unordered.Options[0], unordered.Options[1]);
-	CHECK(writer.Begin(Sample_Info(), unordered, init, std::nullopt) == WriteResult::REFUSED);
-	CHECK(writer.Add_Frame(0, Hash_Frame(1)) == WriteResult::STATE);
+	CHECK(writer.Begin(Sample_Info(), unordered, init, std::nullopt) == WriteResult::REJECTED);
+	CHECK(writer.Put_Frame(0, Hash_Frame(1)) == WriteResult::STATE);
 	REQUIRE(writer.Begin(Sample_Info(), Sample_Launch(), init, std::nullopt) == WriteResult::OK);
 	CHECK(writer.Begin(Sample_Info(), Sample_Launch(), init, std::nullopt) == WriteResult::STATE);
 
-	REQUIRE(writer.Add_Frame(10, Hash_Frame(1)) == WriteResult::OK);
-	CHECK(writer.Add_Frame(10, Hash_Frame(2)) == WriteResult::STATE);
-	CHECK(writer.Add_Frame(9, Hash_Frame(2)) == WriteResult::STATE);
+	REQUIRE(writer.Put_Frame(10, Hash_Frame(1)) == WriteResult::OK);
+	CHECK(writer.Put_Frame(10, Hash_Frame(2)) == WriteResult::STATE);
+	CHECK(writer.Put_Frame(9, Hash_Frame(2)) == WriteResult::STATE);
 
 	Message::Frame big = Hash_Frame(3);
 	big.Events.resize(1);
 	big.Events[0].Payload.resize(4097);
-	CHECK(writer.Add_Frame(11, big) == WriteResult::REFUSED);
+	CHECK(writer.Put_Frame(11, big) == WriteResult::REJECTED);
 	big.Events[0].Payload.resize(4096);
-	CHECK(writer.Add_Frame(11, big) == WriteResult::OK);
+	CHECK(writer.Put_Frame(11, big) == WriteResult::OK);
 
 	Message::Checkpoint checkpoint;
 	checkpoint.Frame = 5;
-	CHECK(writer.Add_Checkpoint(checkpoint) == WriteResult::OK);
-	CHECK(writer.Add_Checkpoint(checkpoint) == WriteResult::REFUSED);
+	CHECK(writer.Put_Checkpoint(checkpoint) == WriteResult::OK);
+	CHECK(writer.Put_Checkpoint(checkpoint) == WriteResult::REJECTED);
 
 	Message::RecordingSummary summary;
-	CHECK_MESSAGE(writer.Close(summary, nullptr) == WriteResult::REFUSED, "frames ran, so last_frame is needed");
+	CHECK_MESSAGE(writer.Close(summary, nullptr) == WriteResult::REJECTED, "frames ran, so last_frame is needed");
 	summary.LastFrame = 10;
-	CHECK(writer.Close(summary, nullptr) == WriteResult::REFUSED);
+	CHECK(writer.Close(summary, nullptr) == WriteResult::REJECTED);
 	summary.LastFrame = 11;
 	CHECK(writer.Close(summary, nullptr) == WriteResult::OK);
 	CHECK(!writer.Failed());
 }
 
 
-TEST_CASE("the writer refuses an income kind table that breaks the rules, and income of an unlisted kind")
+TEST_CASE("the writer rejects an income kind table that breaks the rules, and income of an unlisted kind")
 {
 	auto with_kinds = [](std::vector<std::pair<std::uint32_t, std::string>> const & listed) {
 		Message::RecordingInfo info = Sample_Info();
@@ -277,16 +277,16 @@ TEST_CASE("the writer refuses an income kind table that breaks the rules, and in
 	};
 
 	MemoryFile sink;
-	Writer writer(sink);
+	FileWriter writer(sink);
 	ByteVector const init = Sample_Init();
-	CHECK_MESSAGE(writer.Begin(with_kinds({ { 1, "" } }), Sample_Launch(), init, std::nullopt) == WriteResult::REFUSED, "an empty id");
-	CHECK_MESSAGE(writer.Begin(with_kinds({ { 1, "Crate" }, { 1, "Trigger" } }), Sample_Launch(), init, std::nullopt) == WriteResult::REFUSED, "a number listed twice");
-	CHECK_MESSAGE(writer.Begin(with_kinds({ { 1, "Crate" }, { 2, "Crate" } }), Sample_Launch(), init, std::nullopt) == WriteResult::REFUSED, "an id listed twice");
+	CHECK_MESSAGE(writer.Begin(with_kinds({ { 1, "" } }), Sample_Launch(), init, std::nullopt) == WriteResult::REJECTED, "an empty id");
+	CHECK_MESSAGE(writer.Begin(with_kinds({ { 1, "Crate" }, { 1, "Trigger" } }), Sample_Launch(), init, std::nullopt) == WriteResult::REJECTED, "a number listed twice");
+	CHECK_MESSAGE(writer.Begin(with_kinds({ { 1, "Crate" }, { 2, "Crate" } }), Sample_Launch(), init, std::nullopt) == WriteResult::REJECTED, "an id listed twice");
 	REQUIRE(writer.Begin(with_kinds({ { 1, "Crate" }, { 3, "Sold" } }), Sample_Launch(), init, std::nullopt) == WriteResult::OK);
 
-	CHECK_MESSAGE(writer.Add_Frame(0, paying({ 1, 2 })) == WriteResult::REFUSED, "a kind INFO does not list");
-	CHECK(writer.Add_Frame(0, paying({ 3, 1 })) == WriteResult::OK);
-	CHECK(writer.Add_Frame(1, paying({ 1 })) == WriteResult::OK);
+	CHECK_MESSAGE(writer.Put_Frame(0, paying({ 1, 2 })) == WriteResult::REJECTED, "a kind INFO does not list");
+	CHECK(writer.Put_Frame(0, paying({ 3, 1 })) == WriteResult::OK);
+	CHECK(writer.Put_Frame(1, paying({ 1 })) == WriteResult::OK);
 
 	Message::RecordingSummary summary;
 	summary.LastFrame = 1;
@@ -294,12 +294,12 @@ TEST_CASE("the writer refuses an income kind table that breaks the rules, and in
 	CHECK(!writer.Failed());
 
 	MemoryFile big_sink;
-	Writer big(big_sink);
+	FileWriter big(big_sink);
 	std::vector<std::pair<std::uint32_t, std::string>> many;
 	for (std::uint32_t number = 0; number <= LimitsType().IncomeKinds; number++) {
 		many.emplace_back(number, "Kind/" + std::to_string(number));
 	}
-	CHECK_MESSAGE(big.Begin(with_kinds(many), Sample_Launch(), init, std::nullopt) == WriteResult::REFUSED, "one kind past the limit");
+	CHECK_MESSAGE(big.Begin(with_kinds(many), Sample_Launch(), init, std::nullopt) == WriteResult::REJECTED, "one kind past the limit");
 	many.pop_back();
 	CHECK(big.Begin(with_kinds(many), Sample_Launch(), init, std::nullopt) == WriteResult::OK);
 }

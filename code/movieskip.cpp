@@ -70,7 +70,7 @@ namespace MovieSkip
 
 		bool Is_Network_Game(void)
 		{
-			return(Session.Is_Network_Game() && Session.Players.Count() > 1);
+			return(Session.Is_Connected() && Session.Players.Count() > 1);
 		}
 
 

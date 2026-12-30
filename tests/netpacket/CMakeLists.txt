@@ -3,7 +3,7 @@
 
 opents_add_test(NetContract
     NAME netpacket
-    SOURCES netcontract.cpp
+    SOURCES netcontract.cpp replayeventtest.cpp
     ENGINE
         _event.cpp
         mpload.cpp
@@ -11,6 +11,7 @@ opents_add_test(NetContract
         netglobal.cpp
         netpacket.cpp
         netreader.cpp
+        replay/replayevent.cpp
     INCLUDES ${OPENTS_GENERATED_DIR}
     DEFINITIONS WIN32 _WINDOWS _MBCS NOMINMAX
     STAMP

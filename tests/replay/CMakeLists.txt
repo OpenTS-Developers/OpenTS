@@ -17,6 +17,8 @@ opents_add_test(ReplayTest
         readertest.cpp
         vectorstest.cpp
         launchtest.cpp
+        recordertest.cpp
+        playbacktest.cpp
     ENGINE
         crc.cpp
         sha256.cpp
@@ -30,7 +32,9 @@ opents_add_test(ReplayTest
         file_posix.cpp
         file_win.cpp
         launch/launchmessages.cpp
+        replay/replayplayback.cpp
         replay/replayreader.cpp
+        replay/replayrecorder.cpp
         replay/replaymessages.cpp
         replay/replayseal.cpp
         replay/replaywriter.cpp

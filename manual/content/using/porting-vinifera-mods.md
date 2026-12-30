@@ -14,7 +14,7 @@ source_files:
   - code/tutorial.cpp
   - code/themeini.cpp
   - code/vocini.cpp
-  - code/spawnerconfig.cpp
+  - code/launch/launchini.cpp
   - code/scenario.cpp
   - code/house.cpp
   - code/techno.cpp

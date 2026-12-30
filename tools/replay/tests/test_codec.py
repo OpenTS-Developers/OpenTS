@@ -16,7 +16,7 @@ class VarintTest(unittest.TestCase):
             self.assertEqual(c.encode_varint(value), H(enc))
             self.assertEqual(c.decode_varint(H(enc), 0, len(H(enc))), (value, len(H(enc))))
 
-    def test_refusals(self):
+    def test_rejections(self):
         with self.assertRaises(c.Truncated):
             c.decode_varint(H('80'), 0, 1)
         with self.assertRaises(c.MalformedError) as cm:

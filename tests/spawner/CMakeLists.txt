@@ -4,9 +4,9 @@
 
 opents_add_test(SpawnContract
     NAME spawncontract
-    SOURCES spawncontract.cpp
+    SOURCES spawncontract.cpp pictureinitest.cpp
     ENGINE
-        spawnerconfig.cpp
+        launch/launchini.cpp
         ini.cpp
         utf8.cpp
         dbgprint.cpp

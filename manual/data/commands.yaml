@@ -2310,54 +2310,76 @@ launch_options:
   availability: *id001
   syntax: -SPAWN
   _provenance:
-    source: code/init.cpp
+    source: code/launcher.cpp
     guard: null
 - id: launch:launch
   route_id: launch
   kind: launch
   title: Launch request
-  description: Starts the game or makes the picture from a launch request, without the menu. The game
-    exits when it ends.
+  description: Starts the game, plays the replay or makes the picture from a launch request, without the
+    menu. The game exits when it ends.
   group: startup
   availability: *id001
   syntax: -LAUNCH=<file>
   _provenance:
-    source: code/init.cpp
+    source: code/launcher.cpp
     guard: null
-- id: launch:capture-map
-  route_id: capture-map
+- id: launch:picture-map
+  route_id: picture-map
   kind: launch
-  title: Map capture
-  description: Draws the map named to a PNG picture with the default capture settings, then exits without
-    having shown a window, a console or a dialog.
-  group: map-capture
+  title: Map picture
+  description: Draws this map as a PNG picture with the default settings and exits, without opening a
+    window.
+  group: map-picture
   availability: *id001
-  syntax: -CAPTUREMAP=<map>
+  syntax: -PICTUREMAP=<map>
   _provenance:
-    source: code/init.cpp
+    source: code/launcher.cpp
     guard: null
-- id: launch:capture-output
-  route_id: capture-output
+- id: launch:picture-output
+  route_id: picture-output
   kind: launch
-  title: Map capture file
-  description: Names the PNG file a `-CAPTUREMAP=` capture writes, replacing any file already there.
-  group: map-capture
+  title: Map picture file
+  description: The PNG file that `-PICTUREMAP` writes. An old file is overwritten.
+  group: map-picture
   availability: *id001
-  syntax: -CAPTUREOUT=<path>
+  syntax: -PICTUREOUT=<path>
   _provenance:
-    source: code/init.cpp
+    source: code/launcher.cpp
     guard: null
-- id: launch:capture
-  route_id: capture
+- id: launch:picture
+  route_id: picture
   kind: launch
-  title: Map capture description
-  description: Makes a map capture with the settings in the file, then exits without having shown a window,
-    a console or a dialog.
-  group: map-capture
+  title: Map picture settings
+  description: Draws a map as a PNG picture with the settings from this file and exits, without opening
+    a window.
+  group: map-picture
   availability: *id001
-  syntax: -CAPTURE=<file>
+  syntax: -PICTURE=<file>
   _provenance:
-    source: code/init.cpp
+    source: code/launcher.cpp
+    guard: null
+- id: launch:replay
+  route_id: replay
+  kind: launch
+  title: Replay playback
+  description: Plays a replay without the menu. The game exits when it ends.
+  group: startup
+  availability: *id001
+  syntax: -REPLAY=<file>
+  _provenance:
+    source: code/launcher.cpp
+    guard: null
+- id: launch:verify-replay
+  route_id: verify-replay
+  kind: launch
+  title: Replay verification
+  description: Checks whether a replay plays out as it was recorded and exits, without opening a window.
+  group: testing
+  availability: *id001
+  syntax: -VERIFYREPLAY=<file>
+  _provenance:
+    source: code/launcher.cpp
     guard: null
 - id: launch:tournament-time
   route_id: tournament-time
@@ -2497,7 +2519,7 @@ launch_options:
   kind: launch
   title: Console debug output
   description: Opens the debug console in a Release build. A Debug build opens it without this option,
-    except during a map capture.
+    except when it draws a map picture or verifies a replay.
   group: testing
   availability: *id001
   syntax: -XC

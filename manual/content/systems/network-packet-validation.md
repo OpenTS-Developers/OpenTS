@@ -1,6 +1,6 @@
 ---
 title: Network packet validation
-summary: Which checks a received packet and its commands have to pass in a multiplayer match, and what the debug log says when one is refused.
+summary: Which checks a received packet and its commands have to pass in a multiplayer match, and what the debug log says when one is rejected.
 category: multiplayer-networking
 keys: []
 ---
@@ -15,10 +15,10 @@ Look for the beginning of the line in the debug log:
 | --- | --- |
 | `Network packet drop [<reason>]: <count>` | [Datagram and connection](/systems/network-packet-validation/#datagram-and-connection) |
 | `Network event packet drop [<reason>]: <count>` | [Command packets](/systems/network-packet-validation/#command-packets) |
-| `Rejected network event: <reason>, type <number>, origin <house>, detail <value> (count <count>)` | [Commands](/systems/network-packet-validation/#checks-for-all-commands). The type is the number in the [list of commands](/systems/network-synchronization/#command-types), and the detail is the value that was refused, or what it belongs to |
+| `Rejected network event: <reason>, type <number>, origin <house>, detail <value> (count <count>)` | [Commands](/systems/network-packet-validation/#checks-for-all-commands). The type is the number in the [list of commands](/systems/network-synchronization/#command-types), and the detail is the value that was rejected, or what it belongs to |
 | `In-game global packet drop [<reason>]: <count>` | [Global messages](/systems/network-packet-validation/#global-messages) |
 
-The game counts the refusals for each reason, and only writes a line for the 1st, 2nd, 4th, 8th and so on. So the latest number in the log can be too low. The counts begin when the program starts, with two exceptions: reasons with `connection-` are counted separately for each connection, and those with `udp-` or `transport-` begin again when the network is set up again.
+The game counts the rejections for each reason, and only writes a line for the 1st, 2nd, 4th, 8th and so on. So the latest number in the log can be too low. The counts begin when the program starts, with two exceptions: reasons with `connection-` are counted separately for each connection, and those with `udp-` or `transport-` begin again when the network is set up again.
 
 **If there is no line,** the packet may be one of these, which are dropped without one:
 
@@ -79,7 +79,7 @@ A command packet is accepted as a whole or not at all. All of it is decoded befo
 
 `trailing packet bytes` is also in the code, but can't occur with the protocol that all matches use.
 
-A refused command packet isn't sent again, because it has already been acknowledged. If it had commands, the receiver normally learns from the next frame report that they are missing, and [waits for them](/systems/network-synchronization/#waiting-for-players) until the reconnect timeout. So a sender that builds wrong packets loses the connection.
+A rejected command packet isn't sent again, because it has already been acknowledged. If it had commands, the receiver normally learns from the next frame report that they are missing, and [waits for them](/systems/network-synchronization/#waiting-for-players) until the reconnect timeout. So a sender that builds wrong packets loses the connection.
 
 These are accepted:
 
@@ -89,7 +89,7 @@ These are accepted:
 
 ## Checks for all commands
 
-The commands are checked again on the frame on which they run. Except for [`REMOVEPLAYER`](/systems/network-packet-validation/#players-and-settings), every computer makes the same checks on the same frame with the same result, so the match stays in sync when a command is refused. A refused command does nothing, and all other commands of the frame run.
+The commands are checked again on the frame on which they run. Except for [`REMOVEPLAYER`](/systems/network-packet-validation/#players-and-settings), every computer makes the same checks on the same frame with the same result, so the match stays in sync when a command is rejected. A rejected command does nothing, and all other commands of the frame run.
 
 | Reason | Cause |
 | --- | --- |
@@ -102,7 +102,7 @@ The commands are checked again on the frame on which they run. Except for [`REMO
 
 ### Owner
 
-For `unauthorized subject`, the owner at the moment when the command runs matters. So orders that a player gave to a building just before it was captured are refused.
+For `unauthorized subject`, the owner at the moment when the command runs matters. So orders that a player gave to a building just before it was captured are rejected.
 
 | Allowed for | Commands |
 | --- | --- |
@@ -119,7 +119,7 @@ If the unit or building no longer exists, is inactive or has no health left, the
 
 ### Production and placement
 
-| Command | Refused if | Reason | Network | Message |
+| Command | Rejected if | Reason | Network | Message |
 | --- | --- | --- | --- | --- |
 | `PRODUCE`, `ABANDON`, `ABANDON_COUNT` | The type doesn't exist. For the two `ABANDON` commands, the index `-1` is allowed and means what the factory is building | `invalid production selector` | no | yes |
 | `PRODUCE`, `SUSPEND`, `ABANDON`, `ABANDON_COUNT` | The [production category](/systems/production/#production-categories) doesn't exist, or is wrong for the type | `invalid production category` | no | yes |
@@ -131,11 +131,11 @@ If the unit or building no longer exists, is inactive or has no health left, the
 | `PLACE` | The place is too far from the [base](/systems/base-adjacency/), and the building isn't an upgrade for the building there. Walls can also be next to a cell that belongs to the sender, such as one with their own wall | `placement away from the base` | yes | no |
 | `PLACE` | A cell of the foundation is under the sender's shroud. Buildings with `ToTile` are allowed | `placement under the shroud` | yes | no |
 
-With the cell (0, 0) or (−1, −1), `PLACE` means that the unit leaves through its factory, so only the category is checked. If nothing is finished, `PLACE` does nothing and isn't refused.
+With the cell (0, 0) or (−1, −1), `PLACE` means that the unit leaves through its factory, so only the category is checked. If nothing is finished, `PLACE` does nothing and isn't rejected.
 
 ### Units and buildings
 
-| Command | Refused if | Reason | Network | Message |
+| Command | Rejected if | Reason | Network | Message |
 | --- | --- | --- | --- | --- |
 | `MEGAMISSION`, `MEGAMISSION_F` | The number is neither a mission nor the one for no mission | `invalid mission` | no | yes |
 | `MEGAMISSION`, `MEGAMISSION_F` | A player can't give this mission. Allowed are none, attack, move, queued move, guard, area guard, enter, capture, sabotage, harvest, patrol and unload | `mission no player order gives` | yes | yes |
@@ -146,7 +146,7 @@ With the cell (0, 0) or (−1, −1), `PLACE` means that the unit leaves through
 | `SELLCELL` | The cell isn't on the playable map, or has a wall that doesn't belong to the sender or is under the sender's shroud | `sale of a wall the sender does not own` | yes | yes |
 | `UNDEPLOY` | The building has no [`UndeploysInto`](/keys/undeploysinto/), or is a construction yard in a match without MCV redeployment | `building is not allowed to undeploy` | yes | no |
 
-`POWERON` and `POWEROFF` for a firestorm wall do nothing and aren't refused. The same goes for `SELLCELL` on a cell of the map without a wall.
+`POWERON` and `POWEROFF` for a firestorm wall do nothing and aren't rejected. The same goes for `SELLCELL` on a cell of the map without a wall.
 
 ### Selling
 
@@ -160,14 +160,14 @@ Buildings with [`Unsellable=yes`](/keys/unsellable/), buildings that count as a 
 
 ### Players and settings
 
-| Command | Refused if | Reason | Network | Message |
+| Command | Rejected if | Reason | Network | Message |
 | --- | --- | --- | --- | --- |
 | `SPECIAL_PLACE` | The index isn't a superweapon of the sender | `invalid super weapon` | no | yes |
-| `SPECIAL_PLACE` | The superweapon has [`Action=EMPulse`](/keys/action/#scope-superweapontype), and the target isn't in range of the cannon that would fire, which is the sender's working cannon nearest to the target. With `EMPulseRange`, the range isn't checked. Without a cannon that can fire, the command does nothing and isn't refused | `superweapon target out of range` | yes | no |
+| `SPECIAL_PLACE` | The superweapon has [`Action=EMPulse`](/keys/action/#scope-superweapontype), and the target isn't in range of the cannon that would fire, which is the sender's working cannon nearest to the target. With `EMPulseRange`, the range isn't checked. Without a cannon that can fire, the command does nothing and isn't rejected | `superweapon target out of range` | yes | no |
 | `ALLY` | The house doesn't exist | `invalid ally house` | no | yes |
 | `ALLY` | Alliances are off or fixed, the sender is defeated, or the other player isn't human or is the sender | `alliance the match does not allow` | yes | yes |
 | `GRANT_CONTROL` | The house doesn't exist | `invalid grant house` | no | yes |
-| `GRANT_CONTROL` | The conditions for [shared control](/systems/chat/#shared-control) aren't met. It is always refused outside network games | `control grant the match does not allow` | no | no |
+| `GRANT_CONTROL` | The conditions for [shared control](/systems/chat/#shared-control) aren't met. It is always rejected outside network games | `control grant the match does not allow` | no | no |
 | `GAMESPEED` | The value isn't 0 to 6. Any player can send it | `invalid game speed` | no | yes |
 | `LATENCYFUDGE` | The value isn't 0 to 3. Any player can send it, but the game never does | `invalid latency fudge` | no | yes |
 | `REMOVEPLAYER` | The house doesn't exist | `invalid removed house` | no | yes |
@@ -175,11 +175,11 @@ Buildings with [`Unsellable=yes`](/keys/unsellable/), buildings that count as a 
 
 A `REMOVEPLAYER` for the AI, the sender or a player who has already been removed is ignored without a line in the log. See [Removing a player](/systems/network-synchronization/#removing-a-player) for when this happens. `SAVEGAME` has no rule, so any player can send it.
 
-`invalid animation type` and `invalid animation owner` belong to `ANIMATION`, which is always refused in network games before they are checked.
+`invalid animation type` and `invalid animation owner` belong to `ANIMATION`, which is always rejected in network games before they are checked.
 
 ### Timing
 
-| Command | Refused if | Reason |
+| Command | Rejected if | Reason |
 | --- | --- | --- |
 | `TIMING`, `RESPONSE_TIME` | The sender isn't the [master](/systems/network-synchronization/#the-master) on the frame on which the command runs | `unauthorized timing` |
 | `TIMING` | A value is outside its limits | `invalid timing values` |
@@ -188,7 +188,7 @@ A `REMOVEPLAYER` for the AI, the sender or a player who has already been removed
 | `TIMING` | The current values don't allow a change. This doesn't happen in an ordinary match | `unschedulable timing` |
 | `NETWORK_REPORT` | The process time is above 1000 ms, or the sender isn't in the list of players for the timing. The list has at most 8 | `invalid network report` |
 
-These refusals don't cause a message to the players. The limits for `TIMING` are:
+These rejections don't cause a message to the players. The limits for `TIMING` are:
 
 | Value | Limit |
 | --- | --- |
@@ -214,9 +214,9 @@ Chat, loading progress, votes and similar messages use the [global channel](/sys
 | Only players in the match | `NET_SIGN_OFF`, `NET_MESSAGE`, `NET_PROGRESS_REPORT`, `NET_READY_TO_GO`, `NET_PROPOSE_KICK`, `NET_MOVIE_SKIP`, `NET_HOST_ANNOUNCE`, `NET_DESYNC_HEARTBEAT` |
 | Only the [host](/systems/network-synchronization/#the-host) | `NET_DESYNC_CONTINUE`, `NET_LOAD_GAME` |
 
-All others are refused as `invalid command`. `NET_READY_TO_GO` is accepted, but does nothing during a match.
+All others are rejected as `invalid command`. `NET_READY_TO_GO` is accepted, but does nothing during a match.
 
-The game finds the sender by the address. First it looks for players with the same IP address and port. If there are none, it looks for players with the same IP address whose stored port is 0. If two players fit in the same step, the message is refused. This is stricter than for a [private packet](/systems/network-packet-validation/#sender-address), where port 0 fits immediately and the first connection is used. A name in the message isn't used to find the sender.
+The game finds the sender by the address. First it looks for players with the same IP address and port. If there are none, it looks for players with the same IP address whose stored port is 0. If two players fit in the same step, the message is rejected. This is stricter than for a [private packet](/systems/network-packet-validation/#sender-address), where port 0 fits immediately and the first connection is used. A name in the message isn't used to find the sender.
 
 | Reason | Messages | Cause |
 | --- | --- | --- |
@@ -245,7 +245,7 @@ The `KickerID` in a vote isn't used. The vote belongs to the player with the add
 
 ## Limits of the checks
 
-These checks find damaged packets, drop most packets from unknown addresses, and refuse commands that the rules of the match don't allow. They don't detect every changed program:
+These checks find damaged packets, drop most packets from unknown addresses, and reject commands that the rules of the match don't allow. They don't detect every changed program:
 
 - The checksum of a packet isn't a signature, because every program can calculate it.
 - Players are only recognized by their address or tunnel ID. Packets are neither encrypted nor authenticated.

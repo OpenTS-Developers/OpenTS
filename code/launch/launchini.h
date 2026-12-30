@@ -13,26 +13,30 @@
 #include "house.hh"
 
 #include <array>
+#include <optional>
 #include <string>
 
 class INIClass;
 
-namespace Launch {
-	struct FaultSite;
-}
-
 namespace Launch::Message {
 	struct Request;
 	struct Network;
+	struct Picture;
 	struct Session;
 }
 
-namespace Spawner {
-	class Config;
+namespace Launch {
+	struct FaultSite;
+	class INIConfig;
+
+	void Read_Spawn_INI(INIClass const & ini, Message::Request & request, INIConfig & config);
+	bool Read_Picture_INI(INIClass const & ini, std::string const & path, Message::Picture & picture, std::optional<INIConfig> & players, std::string & fault);
+	bool Check_Listed_Players(INIConfig const & players, std::string & fault);
 }
 
 
-class Spawner::Config
+// The settings from SPAWN.INI, or from a file with the settings of a map picture.
+class Launch::INIConfig
 {
 	public:
 
@@ -71,14 +75,14 @@ class Spawner::Config
 
 		void Read_INI(INIClass const & ini);
 		LaunchType Launch_Type(void) const;
-
 		bool Is_Launchable(std::string & fault) const;
 		std::string Describe_Fault(Launch::FaultSite const & site, std::string const & text) const;
-
 		static int Playable_Handicap(int asked);
 		std::string Computer_Name(SlotType const & slot) const;
-
 		void To_Request(Launch::Message::Request & request) const;
+
+		// For error messages.
+		std::string File = "SPAWN.INI";
 
 		bool IsCampaign = false;
 		bool IsHost = false;
@@ -145,6 +149,11 @@ class Spawner::Config
 		bool WriteStatistics = false;
 		int GameID = 0;
 		std::string MapHash;
+
+		bool EnableReplayRecording = true;
+
+		// If this is set, the game settings in the file are ignored.
+		std::string ReplayFile;
 
 		// Players, then the AI, then empty slots. The index is the number of the house.
 		std::array<SlotType, SLOT_COUNT> Slots;

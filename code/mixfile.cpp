@@ -577,6 +577,9 @@ bool MixFileClass::Offset(char const * filename, void ** realptr, MixFileClass *
 	*/
 
 	char filename_upper[_MAX_PATH];
+	if (strlen(filename) >= sizeof(filename_upper)) {
+		return(false);
+	}
 	strcpy(filename_upper, filename);
 	strupr(filename_upper);
 	int crc = (CRCEngine()(filename_upper, strlen(filename_upper))); //Calculate_CRC(strupr((char *)filename), strlen(filename));

@@ -574,6 +574,9 @@ int OptionsClass::Get_Scroll_Method(void) const
 }
 
 
+/// <summary>
+/// In a match, this only sends an event, so the speed changes later. It has no effect in a replay.
+/// </summary>
 void OptionsClass::Set_Game_Speed(int speed)
 {
 	speed = std::clamp(speed, 0, MAX_SPEED_SETTING - 1);
@@ -581,6 +584,9 @@ void OptionsClass::Set_Game_Speed(int speed)
 
 	if (!is_in_scenario) {
 		GameSpeed = speed;
+		return;
+	}
+	if (Session.Is_Replay()) {
 		return;
 	}
 

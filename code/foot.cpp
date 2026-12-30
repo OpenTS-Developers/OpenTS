@@ -3610,6 +3610,11 @@ void FootClass::Set_Waypoint_Path(PathType path, char index)
 
 void FootClass::Execute_Waypoint_Path(WaypointClass * waypoint)
 {
+	// The orders of a waypoint are already in the replay.
+	if (Session.Is_Replay()) {
+		return;
+	}
+
 	bool action_succeeded = false;
 
 	if (IsOnPatrol) {

@@ -10,12 +10,13 @@
 #include "replay/replaymessages.h"
 
 #include "proto/messagecodec.h"
-#include "utf8.h"
 
 #include "launch/launchfields.hh"
 #include "replay/replayfields.hh"
 
 #include <algorithm>
+#include <filesystem>
+#include <string_view>
 #include <utility>
 
 
@@ -33,6 +34,7 @@ using ProtoMessage::Allies_In_Order;
 bool Read_Message(ByteSpan data, PlayerColor & message, DecodeContext * context);
 bool Read_Message(ByteSpan data, RecordingInfo & message, DecodeContext * context);
 bool Read_Message(ByteSpan data, Event & message, DecodeContext * context);
+bool Read_Message(ByteSpan data, StartState & message, DecodeContext * context);
 bool Read_Message(ByteSpan data, Point & message, DecodeContext * context);
 bool Read_Message(ByteSpan data, Selection & message, DecodeContext * context);
 bool Read_Message(ByteSpan data, ViewState & message, DecodeContext * context);
@@ -54,8 +56,7 @@ bool Read_Message(ByteSpan data, RecordingSummary & message, DecodeContext * con
 namespace F = Field;
 
 
-// Every decode context of this file holds a Replay::LimitsType, because only the Decode
-// functions below create one.
+// Only the Decode functions in this file create a context, and always with a Replay::LimitsType.
 std::size_t Limit(DecodeContext const * context, std::size_t LimitsType::* limit)
 {
 	return((context != nullptr) ? static_cast<LimitsType const &>(context->Limits).*limit : SIZE_MAX);
@@ -88,6 +89,10 @@ void Encode(RecordingInfo const & message, Bytes & out)
 	emit.Uint(F::RecordingInfo::SEAL_VERSION, message.SealVersion);
 	emit.Repeated(F::RecordingInfo::COLORS, message.Colors);
 	emit.Repeated(F::RecordingInfo::INCOME_KINDS, message.IncomeKinds);
+	emit.Optional_Fixed32(F::RecordingInfo::BUILD_VERSION, message.Build.Version);
+	emit.Optional_Fixed32(F::RecordingInfo::BUILD_RULES, message.Build.Rules);
+	emit.Optional_Fixed32(F::RecordingInfo::BUILD_ART, message.Build.Art);
+	emit.Optional_Fixed32(F::RecordingInfo::BUILD_AI, message.Build.AI);
 }
 
 
@@ -103,6 +108,19 @@ void Encode(Event const & message, Bytes & out)
 	if (message.SealedPayload) {
 		emit.Present_Blob(F::Event::SEALED_PAYLOAD, *message.SealedPayload);
 	}
+	emit.Bool(F::Event::REJECTED, message.Rejected);
+}
+
+
+void Encode(StartState const & message, Bytes & out)
+{
+	Emitter emit(out, message.Unknown);
+	emit.Optional_Fixed32(F::StartState::HASH, message.Hash);
+	emit.Uint(F::StartState::RANDOM_INDEX_1, message.RandomIndex1);
+	emit.Uint(F::StartState::RANDOM_INDEX_2, message.RandomIndex2);
+	emit.Packed_Fixed32(F::StartState::RANDOM_TABLE, message.RandomTable);
+	emit.Uint(F::StartState::UNIQUE_ID, message.UniqueId);
+	emit.Uint(F::StartState::HOUSE_COUNT, message.HouseCount);
 }
 
 
@@ -340,6 +358,10 @@ bool Read_Message(ByteSpan data, RecordingInfo & message, DecodeContext * contex
 			case I::SEAL_VERSION: fields.Uint32(message.SealVersion); break;
 			case I::COLORS: fields.Repeated(message.Colors); break;
 			case I::INCOME_KINDS: fields.Repeated(message.IncomeKinds, Limit(context, &LimitsType::IncomeKinds)); break;
+			case I::BUILD_VERSION: fields.Optional(message.Build.Version, &Fields::Fixed32); break;
+			case I::BUILD_RULES: fields.Optional(message.Build.Rules, &Fields::Fixed32); break;
+			case I::BUILD_ART: fields.Optional(message.Build.Art, &Fields::Fixed32); break;
+			case I::BUILD_AI: fields.Optional(message.Build.AI, &Fields::Fixed32); break;
 			default: fields.Keep(); break;
 		}
 	}
@@ -360,6 +382,26 @@ bool Read_Message(ByteSpan data, Event & message, DecodeContext * context)
 			case F::Event::LOCAL: fields.Bool(message.Local); break;
 			case F::Event::ROLE: fields.Enum(message.Role); break;
 			case F::Event::SEALED_PAYLOAD: fields.Optional(message.SealedPayload, &Fields::Limited_Blob, Limit(context, &LimitsType::EventPayload)); break;
+			case F::Event::REJECTED: fields.Bool(message.Rejected); break;
+			default: fields.Keep(); break;
+		}
+	}
+	return(fields.Good());
+}
+
+
+bool Read_Message(ByteSpan data, StartState & message, DecodeContext * context)
+{
+	message = StartState();
+	Fields fields("StartState", data, message.Unknown, context);
+	while (fields.Next()) {
+		switch (fields.Number()) {
+			case F::StartState::HASH: fields.Optional(message.Hash, &Fields::Fixed32); break;
+			case F::StartState::RANDOM_INDEX_1: fields.Uint32(message.RandomIndex1); break;
+			case F::StartState::RANDOM_INDEX_2: fields.Uint32(message.RandomIndex2); break;
+			case F::StartState::RANDOM_TABLE: fields.Packed_Fixed32(message.RandomTable); break;
+			case F::StartState::UNIQUE_ID: fields.Uint32(message.UniqueId); break;
+			case F::StartState::HOUSE_COUNT: fields.Uint32(message.HouseCount); break;
 			default: fields.Keep(); break;
 		}
 	}
@@ -703,6 +745,12 @@ bool Decode(ByteSpan data, Event & message)
 }
 
 
+bool Decode(ByteSpan data, StartState & message)
+{
+	return(Read_Message(data, message, nullptr));
+}
+
+
 bool Decode(ByteSpan data, Point & message)
 {
 	return(Read_Message(data, message, nullptr));
@@ -805,30 +853,37 @@ bool Decode(ByteSpan data, RecordingSummary & message)
 }
 
 
-bool Decode(ByteSpan data, RecordingInfo & message, LimitsType const & limits, RuleBreak & broken)
+template<typename T>
+static bool Decode_With_Limits(ByteSpan data, T & message, LimitsType const & limits, RuleBreak & broken)
 {
 	DecodeContext context{ limits };
 	bool const good = Read_Message(data, message, &context);
 	broken = context.Broken;
 	return(good);
+}
+
+
+bool Decode(ByteSpan data, RecordingInfo & message, LimitsType const & limits, RuleBreak & broken)
+{
+	return(Decode_With_Limits(data, message, limits, broken));
 }
 
 
 bool Decode(ByteSpan data, Frame & message, LimitsType const & limits, RuleBreak & broken)
 {
-	DecodeContext context{ limits };
-	bool const good = Read_Message(data, message, &context);
-	broken = context.Broken;
-	return(good);
+	return(Decode_With_Limits(data, message, limits, broken));
 }
 
 
 bool Decode(ByteSpan data, Statistics & message, LimitsType const & limits, RuleBreak & broken)
 {
-	DecodeContext context{ limits };
-	bool const good = Read_Message(data, message, &context);
-	broken = context.Broken;
-	return(good);
+	return(Decode_With_Limits(data, message, limits, broken));
+}
+
+
+bool Decode(ByteSpan data, RecordingSummary & message, LimitsType const & limits, RuleBreak & broken)
+{
+	return(Decode_With_Limits(data, message, limits, broken));
 }
 
 
@@ -993,37 +1048,13 @@ RuleBreak IncomeKindSet::Check(Message::Frame const & frame) const
 }
 
 
-/// <summary>
-/// Returns text as valid UTF-8 of at most limit bytes, cut between characters. Each maximal
-/// invalid subpart becomes U+FFFD, as Unicode recommends, because every implementation of the
-/// format must clean a string to the same bytes.
-/// </summary>
-std::string Clean_Text(std::string_view text, std::size_t limit)
+bool Is_Map_Path(std::string const & path)
 {
-	static char const replacement[] = "\xEF\xBF\xBD";
-
-	std::string clean;
-	clean.reserve(text.size());
-	std::size_t i = 0;
-	while (i < text.size()) {
-		int subpart = 0;
-		int const length = UTF8::Sequence_At(text.substr(i), subpart);
-		if (length > 0) {
-			clean.append(text.substr(i, std::size_t(length)));
-		} else {
-			clean += replacement;
-		}
-		i += std::size_t(subpart);
+	std::filesystem::path const parsed(path);
+	if (parsed.has_root_path()) {
+		return(false);
 	}
-
-	if (clean.size() > limit) {
-		std::size_t cut = limit;
-		while (cut > 0 && UTF8::Is_Continuation(static_cast<unsigned char>(clean[cut]))) {
-			cut--;
-		}
-		clean.resize(cut);
-	}
-	return(clean);
+	return(std::find(parsed.begin(), parsed.end(), "..") == parsed.end());
 }
 
 }

@@ -37,7 +37,7 @@ Every place in the code that reads an INI key has to be in `data/ini-keys.yaml`,
 
 ### Commands
 
-`commands.py` finds the hotkeys in `AllCommands`. Every fixed key and every command line option that it finds in the code needs an entry in `data/command-adapters.yaml`, or an exclusion with a reason. The IDs of commands are case-sensitive. Don't guess the default key of a command from its declaration.
+`commands.py` finds the hotkeys in `AllCommands`. It finds the command line options in `Parse_Command_Line`, and in the rows of the `SWITCHES` table in `code/launcher.cpp` whose `StartsLaunch` is true. Every fixed key and every command line option that it finds in the code needs an entry in `data/command-adapters.yaml`, or an exclusion with a reason. The IDs of commands are case-sensitive. Don't guess the default key of a command from its declaration.
 
 If all the code that reads an option is inside `#ifdef _DEBUG`, its `group` must be `debug-build` and its `availability` only `debug`. No other option may have either. Otherwise `update` fails. The title, description, audience and group of an entry are text for the manual, so changing them needs no change note.
 

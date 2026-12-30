@@ -28,7 +28,6 @@ class HouseClass;
 bool Parse_Command_Line(int argc, char * argv[]);
 
 int Init_Game(int argc, char * argv[]);
-void Init_Random(void);
 bool Select_Game(bool fade);
 
 int Main_Menu(void);
@@ -51,6 +50,7 @@ bool Campaign_Available(CampaignClass * campaign);
 
 void Prepare_Theater_Roster(void);
 void Prepare_Side_Roster(void);
+void Reset_Match_State(void);
 
 void Delete_All_Objects(void);
 

@@ -117,7 +117,7 @@ export const UI = {
 	launchGroups: [
 		{ id: 'files-display', title: 'Files and display' },
 		{ id: 'multiplayer', title: 'Multiplayer' },
-		{ id: 'map-capture', title: 'Map capture' },
+		{ id: 'map-picture', title: 'Map picture' },
 		{ id: 'testing', title: 'Testing and diagnostics' },
 		{ id: 'startup', title: 'Startup' },
 		{ id: 'debug-build', title: 'Debug build only', description: 'Only a Debug build accepts these options.' },

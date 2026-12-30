@@ -7,16 +7,8 @@
  * See LICENSE.md for applicable additional terms and warranty disclaimers.
  ******************************************************************************/
 
+#include "always.h"
 
-#pragma once
+#include "launcher.h"
 
-#include <string>
-
-
-namespace MapCapture
-{
-	void Request_Map(char const * name);
-	void Request_Output(char const * path);
-	void Request_Description(char const * path);
-	std::string Output_Path(void);
-}
+LauncherClass Launcher;

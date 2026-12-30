@@ -46,7 +46,7 @@ inline Replay::Message::RecordingInfo Sample_Info(void)
 inline Launch::Message::Game Sample_Launch(void)
 {
 	Launch::Message::Game launch;
-	launch.Kind = Launch::GameKind::GAME_KIND_SKIRMISH;
+	launch.Kind = Launch::GameKind::SKIRMISH;
 	launch.Seed = 12345;
 
 	Launch::Message::Player human;

@@ -8,8 +8,9 @@
  ******************************************************************************/
 
 
-#include "spawnerconfig.h"
+#include "launch/launchini.h"
 
+#include "dbgprint.h"
 #include "ini.h"
 #include "launch/gamelaunch.h"
 #include "launch/launchmessages.h"
@@ -23,6 +24,9 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <iterator>
+#include <utility>
+#include <variant>
 #include <vector>
 
 
@@ -44,7 +48,7 @@ std::string Read_Text(INIClass const & ini, char const * section, char const * e
 
 int Clamp_Timeout(int ticks)
 {
-	return(std::clamp(ticks, Spawner::Config::TIMEOUT_MIN, Spawner::Config::TIMEOUT_MAX));
+	return(std::clamp(ticks, Launch::INIConfig::TIMEOUT_MIN, Launch::INIConfig::TIMEOUT_MAX));
 }
 
 
@@ -61,10 +65,65 @@ std::string Seat_Section(int position)
 }
 
 
+void Log_Handicaps(Launch::INIConfig const & config)
+{
+	for (int index = config.HumanCount; index < Launch::INIConfig::SLOT_COUNT; index++) {
+		Launch::INIConfig::SlotType const & seat = config.Slots[index];
+		if (seat.Occupancy != Launch::INIConfig::OccupancyType::Computer) {
+			continue;
+		}
+
+		int played = Launch::INIConfig::Playable_Handicap(seat.Handicap);
+		if (played != seat.Handicap) {
+			DebugString("[Launch] Seat %d has difficulty %d. The game uses %d instead.\n", index + 1, seat.Handicap, played);
+		}
+	}
 }
 
 
-void Spawner::Config::Read_Slots(INIClass const & ini)
+// If the key is missing, this returns true and doesn't change choice.
+bool Read_Choice(INIClass const & ini, char const * section, char const * key, char const * const * names, int count, int & choice, std::string & fault)
+{
+	char value[64];
+	if (ini.Get_String(section, key, "", value, sizeof(value)) == 0) {
+		return(true);
+	}
+
+	for (int index = 0; index < count; index++) {
+		if (stricmp(value, names[index]) == 0) {
+			choice = index;
+			return(true);
+		}
+	}
+
+	return(Launch::Fault(fault, "[%s] %s=%s is not a valid value.", section, key, value));
+}
+
+
+void Read_Listed_Players(INIClass const & ini, std::string const & name, Launch::Message::Picture & picture, std::optional<Launch::INIConfig> & players)
+{
+	Launch::INIConfig listed;
+	listed.File = name;
+	listed.Read_INI(ini);
+
+	Launch::Message::Request request;
+	listed.To_Request(request);
+	if (Launch::Message::Play * play = std::get_if<Launch::Message::Play>(&request.Verb)) {
+		// 0 means that the file has no seed.
+		if (listed.Seed == 0) {
+			play->Game.Seed.reset();
+		}
+
+		picture.Game = std::move(play->Game);
+		picture.ViewPlayer = play->Session.LocalPlayer;
+	}
+	players = std::move(listed);
+}
+
+}
+
+
+void Launch::INIConfig::Read_Slots(INIClass const & ini)
 {
 	std::array<SlotType, SLOT_COUNT> staging;
 
@@ -75,6 +134,7 @@ void Spawner::Config::Read_Slots(INIClass const & ini)
 		slot.FilePosition = index;
 		if (ini.Section_Present(section.c_str())) {
 			slot.Occupancy = OccupancyType::Human;
+			// The order depends on the name, so use it as the game stores it.
 			std::string name = Read_Text(ini, section.c_str(), "Name", "");
 			slot.Name = name.substr(0, UTF8::Boundary_Before(name.c_str(), HOUSE_NAME_MAX - 1));
 			slot.Color = ini.Get_Int(section.c_str(), "Color", -1);
@@ -153,7 +213,7 @@ void Spawner::Config::Read_Slots(INIClass const & ini)
 /// <summary>
 /// For a saved game, this is Resume, even in multiplayer.
 /// </summary>
-Spawner::Config::LaunchType Spawner::Config::Launch_Type(void) const
+Launch::INIConfig::LaunchType Launch::INIConfig::Launch_Type(void) const
 {
 	if (LoadSaveGame) {
 		return(LaunchType::Resume);
@@ -172,7 +232,7 @@ Spawner::Config::LaunchType Spawner::Config::Launch_Type(void) const
 /// Clients can use easier levels than the game has. They become DIFF_HARD, the easiest AI. -1 means
 /// that AIDifficulty is used.
 /// </summary>
-int Spawner::Config::Playable_Handicap(int asked)
+int Launch::INIConfig::Playable_Handicap(int asked)
 {
 	if (asked < 0) {
 		return(-1);
@@ -184,7 +244,10 @@ int Spawner::Config::Playable_Handicap(int asked)
 }
 
 
-std::string Spawner::Config::Computer_Name(SlotType const & slot) const
+/// <summary>
+/// If this is empty, the game chooses the name.
+/// </summary>
+std::string Launch::INIConfig::Computer_Name(SlotType const & slot) const
 {
 	// The difficulty of a house is reversed: with DIFF_EASY, the house has it easy.
 	static char const * const _ai_names[DIFF_COUNT] = { "Hard AI", "Medium AI", "Easy AI" };
@@ -201,7 +264,7 @@ std::string Spawner::Config::Computer_Name(SlotType const & slot) const
 }
 
 
-void Spawner::Config::To_Session(Launch::Message::Session & session) const
+void Launch::INIConfig::To_Session(Launch::Message::Session & session) const
 {
 	session.LocalPlayer = Launch_Type() == LaunchType::Campaign ? 0u : std::uint32_t(LocalSlot);
 	session.Host = IsHost;
@@ -225,7 +288,7 @@ void Spawner::Config::To_Session(Launch::Message::Session & session) const
 }
 
 
-void Spawner::Config::To_Network(Launch::Message::Network & network) const
+void Launch::INIConfig::To_Network(Launch::Message::Network & network) const
 {
 	bool const tunnel = TunnelPort != 0;
 	if (tunnel) {
@@ -255,12 +318,18 @@ void Spawner::Config::To_Network(Launch::Message::Network & network) const
 
 
 /// <summary>
-/// Call Is_Launchable first.
+/// Only use the request if Is_Launchable returns true. A load request always gets the players and
+/// the network, because only the save shows if they are needed.
 /// </summary>
-void Spawner::Config::To_Request(Launch::Message::Request & request) const
+void Launch::INIConfig::To_Request(Launch::Message::Request & request) const
 {
 	request = Launch::Message::Request();
 	request.Version = Launch::REQUEST_VERSION;
+
+	if (!ReplayFile.empty()) {
+		request.Verb.emplace<Launch::Message::Replay>().File = ReplayFile;
+		return;
+	}
 
 	LaunchType const type = Launch_Type();
 	if (type == LaunchType::Resume) {
@@ -326,7 +395,7 @@ void Spawner::Config::To_Request(Launch::Message::Request & request) const
 	options.CampaignComputerDifficulty = CampaignCDifficulty;
 
 	if (type == LaunchType::Campaign) {
-		game.Kind = Launch::GameKind::GAME_KIND_CAMPAIGN;
+		game.Kind = Launch::GameKind::CAMPAIGN;
 		for (int index = 0; index < GLOBAL_FLAG_COUNT; index++) {
 			if (GlobalFlags[index]) {
 				game.GlobalFlags.push_back(index);
@@ -341,8 +410,7 @@ void Spawner::Config::To_Request(Launch::Message::Request & request) const
 		}
 		game.Players.push_back(std::move(player));
 	} else {
-		game.Kind = type == LaunchType::Multiplayer
-			? Launch::GameKind::GAME_KIND_MULTIPLAYER : Launch::GameKind::GAME_KIND_SKIRMISH;
+		game.Kind = type == LaunchType::Multiplayer ? Launch::GameKind::MULTIPLAYER : Launch::GameKind::SKIRMISH;
 
 		// The empty slots are at the end.
 		int occupied = 0;
@@ -396,6 +464,7 @@ void Spawner::Config::To_Request(Launch::Message::Request & request) const
 	if (type == LaunchType::Multiplayer) {
 		To_Network(play.Network.emplace());
 	}
+	play.Recording.Enabled = EnableReplayRecording;
 
 	request.Verb = std::move(play);
 }
@@ -405,16 +474,17 @@ void Spawner::Config::To_Request(Launch::Message::Request & request) const
 /// Only checks what To_Request would change without an error. The rest is checked when the game is
 /// set up.
 /// </summary>
-bool Spawner::Config::Is_Launchable(std::string & fault) const
+bool Launch::INIConfig::Is_Launchable(std::string & fault) const
 {
+	// A replay has its own settings, so nothing else in the file is used.
 	LaunchType const kind = Launch_Type();
-	if (kind == LaunchType::Resume || kind == LaunchType::Campaign) {
+	if (!ReplayFile.empty() || kind == LaunchType::Resume || kind == LaunchType::Campaign) {
 		return(true);
 	}
 
 	int const free_seats = SLOT_COUNT - HumanCount;
 	if (AIPlayers < 0 || AIPlayers > free_seats) {
-		return(Fault(fault, "SPAWN.INI [Settings] AIPlayers: %d is outside 0 to %d, the free seats.", AIPlayers, free_seats));
+		return(Fault(fault, "%s [Settings] AIPlayers is %d, but it must be from 0 to %d.", File.c_str(), AIPlayers, free_seats));
 	}
 
 	for (int index = 0; index < SLOT_COUNT; index++) {
@@ -424,12 +494,12 @@ bool Spawner::Config::Is_Launchable(std::string & fault) const
 		}
 
 		if (slot.Handicap < -1 || slot.Handicap > 6) {
-			return(Fault(fault, "SPAWN.INI [HouseHandicaps] Multi%d: %d is outside -1 to 6.", slot.FilePosition + 1, slot.Handicap));
+			return(Fault(fault, "%s [HouseHandicaps] Multi%d is %d, but it must be from -1 to 6.", File.c_str(), slot.FilePosition + 1, slot.Handicap));
 		}
 
 		for (int ally : slot.Alliances) {
 			if (ally < -1) {
-				return(Fault(fault, "SPAWN.INI [Multi%d_Alliances]: %d is not a seat; use 0 to %d, or -1 for none.", index + 1, ally, SLOT_COUNT - 1));
+				return(Fault(fault, "%s [Multi%d_Alliances]: %d isn't a player. Use 0 to %d, or -1 for none.", File.c_str(), index + 1, ally, SLOT_COUNT - 1));
 			}
 		}
 	}
@@ -439,9 +509,9 @@ bool Spawner::Config::Is_Launchable(std::string & fault) const
 
 
 /// <summary>
-/// Adds the section and key of SPAWN.INI to the error text.
+/// Adds the file name, the section and the key to the error text.
 /// </summary>
-std::string Spawner::Config::Describe_Fault(Launch::FaultSite const & site, std::string const & text) const
+std::string Launch::INIConfig::Describe_Fault(Launch::FaultSite const & site, std::string const & text) const
 {
 	static constexpr struct { char const * Field; char const * Key; } _settings[] = {
 		{ "seed", "Seed" },
@@ -512,14 +582,14 @@ std::string Spawner::Config::Describe_Fault(Launch::FaultSite const & site, std:
 		}
 	}
 
-	return(where.empty() ? "SPAWN.INI: " + text : "SPAWN.INI " + where + ": " + text);
+	return(where.empty() ? File + ": " + text : File + " " + where + ": " + text);
 }
 
 
 /// <summary>
 /// Missing keys use their default.
 /// </summary>
-void Spawner::Config::Read_INI(INIClass const & ini)
+void Launch::INIConfig::Read_INI(INIClass const & ini)
 {
 	IsCampaign = ini.Get_Bool(SETTINGS, "IsSinglePlayer", IsCampaign);
 	IsHost = ini.Get_Bool(SETTINGS, "Host", IsHost);
@@ -583,6 +653,8 @@ void Spawner::Config::Read_INI(INIClass const & ini)
 	DifficultyName = Read_Text(ini, SETTINGS, "DifficultyName", DifficultyName);
 
 	WriteStatistics = ini.Get_Bool(SETTINGS, "WriteStatistics", WriteStatistics);
+	EnableReplayRecording = ini.Get_Bool(SETTINGS, "EnableReplayRecording", EnableReplayRecording);
+	ReplayFile = Read_Text(ini, SETTINGS, "ReplayFile", ReplayFile);
 	GameID = ini.Get_Int(SETTINGS, "GameID", GameID);
 	MapHash = Read_Text(ini, SETTINGS, "MapHash", MapHash);
 
@@ -602,4 +674,87 @@ void Spawner::Config::Read_INI(INIClass const & ini)
 	}
 
 	Read_Slots(ini);
+}
+
+
+/// <summary>
+/// This doesn't check the settings. Call Is_Launchable of config before you use the request.
+/// </summary>
+void Launch::Read_Spawn_INI(INIClass const & ini, Message::Request & request, INIConfig & config)
+{
+	config = INIConfig();
+	config.Read_INI(ini);
+	config.To_Request(request);
+	if (std::holds_alternative<Message::Play>(request.Verb)) {
+		Log_Handicaps(config);
+	}
+}
+
+
+/// <summary>
+/// A relative Output starts in the folder of the settings file. players is only set with
+/// Seats=Listed. Unless the map is a mission, call Check_Listed_Players next.
+/// </summary>
+bool Launch::Read_Picture_INI(INIClass const & ini, std::string const & path, Message::Picture & picture, std::optional<INIConfig> & players, std::string & fault)
+{
+	static char const * const _shrouds[] = { "None", "Player" };
+	static char const * const _seats[] = { "Observer", "Listed" };
+	static char const * const _areas[] = { "Local", "Full" };
+
+	picture = Message::Picture();
+	players.reset();
+
+	char const * const section = "Picture";
+
+	int shroud = 0;
+	int seats = 0;
+	int area = 0;
+	if (!Read_Choice(ini, section, "Shroud", _shrouds, int(std::size(_shrouds)), shroud, fault) || !Read_Choice(ini, section, "Seats", _seats, int(std::size(_seats)), seats, fault) || !Read_Choice(ini, section, "Area", _areas, int(std::size(_areas)), area, fault)) {
+		return(false);
+	}
+
+	int const frames = ini.Get_Int(section, "Frames", 0);
+	if (frames < 0) {
+		return(Fault(fault, "[%s] Frames=%d is negative.", section, frames));
+	}
+
+	char value[_MAX_PATH];
+	ini.Get_String(section, "Map", "", value, sizeof(value));
+	std::string const map = value;
+	ini.Get_String(section, "Output", "", value, sizeof(value));
+	std::filesystem::path output(value);
+	if (map.empty() || output.empty()) {
+		return(Fault(fault, "[%s] needs both Map and Output.", section));
+	}
+
+	std::filesystem::path const file(path);
+	if (output.is_relative()) {
+		output = std::filesystem::absolute(file).parent_path() / output;
+	}
+
+	picture.MapPath = map;
+	picture.OutPath = output.string();
+	picture.Shroud = PictureShroud(shroud);
+	picture.Area = PictureArea(area);
+	picture.Frames = std::uint32_t(frames);
+
+	if (seats == 1) {
+		Read_Listed_Players(ini, file.filename().string(), picture, players);
+	}
+	return(true);
+}
+
+
+/// <summary>
+/// Call this before you use the players from Read_Picture_INI.
+/// </summary>
+bool Launch::Check_Listed_Players(INIConfig const & players, std::string & fault)
+{
+	if (!players.ReplayFile.empty()) {
+		return(Fault(fault, "%s plays a replay.", players.File.c_str()));
+	}
+	if (players.Launch_Type() == INIConfig::LaunchType::Resume) {
+		return(Fault(fault, "%s loads a saved game.", players.File.c_str()));
+	}
+	return(players.Is_Launchable(fault));
 }

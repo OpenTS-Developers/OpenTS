@@ -271,7 +271,7 @@ NetGlobal::ValidationContext Master_Context(int master)
 }	// namespace
 
 
-TEST_CASE("the reader copies fixed-width values, refuses a span past the remainder without moving, and resumes")
+TEST_CASE("the reader copies fixed-width values, rejects a span past the remainder without moving, and resumes")
 {
 	Bytes bytes;
 	std::uint16_t const first = 0x1234;

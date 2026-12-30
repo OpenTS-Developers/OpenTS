@@ -10,7 +10,7 @@
 
 #include "always.h"
 
-#include "launcherapply.h"
+#include "launcher.h"
 
 #include "addon.h"
 #include "campaign.h"
@@ -40,36 +40,19 @@
 #include <winsock.h>
 
 
-static_assert(HOUSE_NAME_MAX == MPLAYER_NAME_MAX,
-	"a player is judged and ordered by the name the session carries");
+static_assert(HOUSE_NAME_MAX == MPLAYER_NAME_MAX, "the longest name is the same for houses and for players in Session");
 
-static_assert(Launch::Game::GAME_SPEED_COUNT == OptionsClass::MAX_SPEED_SETTING,
-	"a launch accepts the game speeds the options offer");
+static_assert(Launch::Game::GAME_SPEED_COUNT == OptionsClass::MAX_SPEED_SETTING, "GAME_SPEED_COUNT has to be the number of game speeds in the options");
 
-static_assert(Launch::Game::DIFFICULTY_COUNT == DIFF_COUNT,
-	"a launch accepts the difficulties the game has");
+static_assert(Launch::Game::DIFFICULTY_COUNT == DIFF_COUNT, "DIFFICULTY_COUNT has to be the number of difficulties");
 
-static_assert(Launch::Game::NAME_LENGTH_MAX == HOUSE_NAME_MAX - 1,
-	"a launch accepts a name a house can store");
-
-
-std::optional<Launch::SetupType> Launch::Setup;
+static_assert(Launch::Game::NAME_LENGTH_MAX == HOUSE_NAME_MAX - 1, "a house has to have space for the longest name");
 
 
 namespace {
 
 using GameKind = Launch::GameKind;
 using Launch::Fault;
-
-
-unsigned Allies_Mask(Launch::Game::PlayerType const & player)
-{
-	unsigned mask = 0;
-	for (int ally : player.Allies) {
-		mask |= 1u << ally;
-	}
-	return(mask);
-}
 
 
 void Apply_Presentation(Launch::Machine const & machine)
@@ -157,7 +140,9 @@ NodeNameType * Player_Node(Launch::Game::PlayerType const & player)
 	node->Player.House = player.Country;
 	node->Player.Color = player.Color;
 	node->Player.SpawnChoice = player.Start;
-	node->Player.AlliesMask = Allies_Mask(player);
+	for (int const ally : player.Allies) {
+		node->Player.AlliesMask |= 1u << ally;
+	}
 	return(node);
 }
 
@@ -225,8 +210,7 @@ void Apply_Scenario(Launch::Machine const & machine)
 {
 	std::snprintf(Scen->ScenarioName, sizeof(Scen->ScenarioName), "%s", machine.MapPath.c_str());
 	std::snprintf(Session.ScenarioFileName, sizeof(Session.ScenarioFileName), "%s", machine.MapPath.c_str());
-	std::snprintf(Session.Options.ScenarioDescription, sizeof(Session.Options.ScenarioDescription),
-		"%s", machine.MapName.c_str());
+	std::snprintf(Session.Options.ScenarioDescription, sizeof(Session.Options.ScenarioDescription), "%s", machine.MapName.c_str());
 
 	Session.Options.ScenarioIndex = -1;
 	Session.ScenarioFileLength = CCFileClass(Scen->ScenarioName).Size();
@@ -237,14 +221,16 @@ void Apply_Scenario(Launch::Machine const & machine)
 
 void Apply_Match(Launch::Game const & game, Launch::Machine const & machine)
 {
-	Session.Type = game.Kind == GameKind::GAME_KIND_MULTIPLAYER ? GAME_INTERNET : GAME_SKIRMISH;
+	// If all players are on this computer, the game runs as a skirmish.
+	bool const networked = game.Kind == GameKind::MULTIPLAYER && !machine.Standalone;
+	Session.Type = networked ? GAME_INTERNET : GAME_SKIRMISH;
 
 	Clear_Vector(&Session.Players);
 	Clear_Vector(&Session.Computers);
 
 	Apply_Match_Options(game, machine);
 
-	if (game.Kind == GameKind::GAME_KIND_MULTIPLAYER) {
+	if (Session.Type == GAME_INTERNET) {
 		// In multiplayer, Init_Random doesn't set the seed.
 		Seed = int(*game.Seed);
 	} else {
@@ -259,58 +245,6 @@ void Apply_Match(Launch::Game const & game, Launch::Machine const & machine)
 	Add_Computer_Players(game);
 	Session.LocalPlayer = machine.LocalPlayer;
 	Apply_Scenario(machine);
-}
-
-
-// Checks the request and the saved game, but doesn't change anything.
-bool Take_Load(Launch::Message::Load const & request, Launch::Machine & machine, GameType & type, std::string & fault, Launch::FaultSite * site)
-{
-	Launch::Machine taken;
-	if (!taken.From_Load(request, false, fault, site)) {
-		return(false);
-	}
-
-	char const * const name = request.Save.c_str();
-	SaveVersionInfo info;
-	if (!Get_Savefile_Info(name, &info)) {
-		return(Fault(fault, "The saved game %s is missing or cannot be read.", name));
-	}
-	if (info.Get_Internal_Version() != ExpectedGameVersion) {
-		return(Fault(fault, "The saved game %s was made by a different version of the game.", name));
-	}
-
-	type = (GameType)info.Get_Game_Type();
-	if (type == GAME_IPX) {
-		return(Fault(fault, "The saved game %s is from a LAN game set up in the menu, which a launcher cannot resume.", name));
-	}
-
-	if (type == GAME_INTERNET) {
-		if (!taken.From_Load(request, true, fault, site)) {
-			return(false);
-		}
-
-		int const countries = HouseTypes.Count();
-		int const colors = Session.Color_Count();
-		for (std::size_t index = 0; index < request.Players.size(); index++) {
-			Launch::Message::Player const & player = request.Players[index];
-			if (site != nullptr) {
-				site->Player = int(index);
-				site->Field = (player.Country < -1 || player.Country >= countries) ? "country" : "color";
-			}
-			if (player.Country < -1 || player.Country >= countries) {
-				return(Fault(fault, "Player %d has country %d; the rules have %d, numbered from 0.", int(index), player.Country, countries));
-			}
-			if (player.Color < -1 || player.Color >= colors) {
-				return(Fault(fault, "Player %d has color %d; the rules have %d, numbered from 0.", int(index), player.Color, colors));
-			}
-		}
-	}
-
-	if (site != nullptr) {
-		*site = Launch::FaultSite();
-	}
-	machine = std::move(taken);
-	return(true);
 }
 
 
@@ -331,32 +265,21 @@ int Lowest_Player_House(void)
 
 
 /// <summary>
-/// Call Prepare_Side_Roster first.
+/// Call Prepare_Side_Roster and Start first.
 /// </summary>
-Launch::Game::LimitsType Launch::Limits(void)
+Launch::Game::LimitsType LauncherClass::Limits(void)
 {
 	return(Launch::Game::LimitsType{ HouseTypes.Count(), Session.Color_Count(), Campaigns.Count(), int(std::size(Environment.Globals)) });
 }
 
 
 /// <summary>
-/// Sets up a new game. For multiplayer, call Wire_Network next.
+/// Sets up a new game, or changes nothing if it returns false. For multiplayer, call Wire_Network
+/// next.
 /// </summary>
-bool Launch::Apply(Launch::Game const & game, Launch::Machine const & machine, std::string & fault)
+bool LauncherClass::Apply(Launch::Game const & game, Launch::Machine const & machine, std::string & fault)
 {
-	bool const campaign = game.Kind == GameKind::GAME_KIND_CAMPAIGN;
-	bool const multiplayer = game.Kind == GameKind::GAME_KIND_MULTIPLAYER;
-
-	if (!campaign && game.Kind != GameKind::GAME_KIND_SKIRMISH && !multiplayer) {
-		fault = "The launch is not a campaign, a skirmish, or a multiplayer game.";
-		return(false);
-	}
-	if (!campaign && (machine.LocalPlayer < 0 || machine.LocalPlayer >= int(game.Players.size()) || !game.Players[machine.LocalPlayer].Human)) {
-		fault = "The local player is not a human player of the launch.";
-		return(false);
-	}
-	if (multiplayer != machine.Network.has_value()) {
-		fault = multiplayer ? "A multiplayer launch needs network." : "Only a multiplayer launch sets network.";
+	if (!Launch::Can_Play_Setup(game, machine, fault)) {
 		return(false);
 	}
 
@@ -369,44 +292,76 @@ bool Launch::Apply(Launch::Game const & game, Launch::Machine const & machine, s
 		Set_Required_Addon(ADDON_FIRESTORM);
 	}
 
-	if (campaign) {
+	if (game.Kind == GameKind::CAMPAIGN) {
 		Apply_Campaign(game, machine);
 	} else {
 		Apply_Match(game, machine);
 	}
 
-	Launch::Setup = Launch::SetupType{ game, machine };
+	GameSetup = SetupType{ game, machine };
 	return(true);
 }
 
 
 /// <summary>
-/// Only checks if the saved game can be loaded. Call Prepare_Side_Roster first.
+/// Only checks if the saved game can be loaded. Call Prepare_Side_Roster first. machine is needed for
+/// Apply_Load.
 /// </summary>
-bool Launch::Judge_Load(Launch::Message::Load const & request, std::string & fault, Launch::FaultSite * site)
+bool LauncherClass::Check_Saved_Game(Launch::Message::Load const & request, Launch::Machine & machine, std::string & fault, Launch::FaultSite & site)
 {
-	Launch::Machine machine;
-	GameType type = GAME_NORMAL;
-	return(Take_Load(request, machine, type, fault, site));
+	if (!machine.From_Load(request, false, fault, &site)) {
+		return(false);
+	}
+
+	char const * const name = request.Save.c_str();
+	SaveVersionInfo info;
+	if (!Get_Savefile_Info(name, &info)) {
+		return(Fault(fault, "The saved game %s is missing or can't be read.", name));
+	}
+	if (info.Get_Internal_Version() != ExpectedGameVersion) {
+		return(Fault(fault, "The saved game %s is from a different version of the game.", name));
+	}
+
+	GameType const type = (GameType)info.Get_Game_Type();
+	if (type == GAME_IPX) {
+		return(Fault(fault, "The saved game %s is from a LAN game that was started in the menu. A launcher can't load it.", name));
+	}
+
+	if (type == GAME_INTERNET) {
+		if (!machine.From_Load(request, true, fault, &site)) {
+			return(false);
+		}
+
+		int const countries = HouseTypes.Count();
+		int const colors = Session.Color_Count();
+		for (std::size_t index = 0; index < request.Players.size(); index++) {
+			Launch::Message::Player const & player = request.Players[index];
+			site.Player = int(index);
+			if (player.Country < -1 || player.Country >= countries) {
+				site.Field = "country";
+				return(Fault(fault, "The country of player %d is %d, but it must be from -1 to %d.", int(index), player.Country, countries - 1));
+			}
+			if (player.Color < -1 || player.Color >= colors) {
+				site.Field = "color";
+				return(Fault(fault, "The color of player %d is %d, but it must be from -1 to %d.", int(index), player.Color, colors - 1));
+			}
+		}
+	}
+
+	return(true);
 }
 
 
 /// <summary>
-/// Loads the saved game. In multiplayer, this opens the network too.
+/// Loads the saved game. In multiplayer, this opens the network too. Call Check_Saved_Game first.
 /// </summary>
-bool Launch::Apply_Load(Launch::Message::Load const & request, bool & gameloaded, std::string & fault)
+bool LauncherClass::Apply_Load(Launch::Message::Load const & request, Launch::Machine const & machine, std::string & fault)
 {
-	Launch::Machine machine;
-	GameType type = GAME_NORMAL;
-	if (!Take_Load(request, machine, type, fault, nullptr)) {
-		return(false);
-	}
-
 	Apply_Presentation(machine);
 	Session.QuickMatch = request.Anonymous;
 
 	char const * const name = request.Save.c_str();
-	if (type == GAME_INTERNET) {
+	if (machine.Network) {
 		Launch::Game humans;
 		for (Launch::Message::Player const & player : request.Players) {
 			Launch::Game::PlayerType human;
@@ -424,18 +379,18 @@ bool Launch::Apply_Load(Launch::Message::Load const & request, bool & gameloaded
 		Clear_Vector(&Session.Computers);
 		Add_Human_Players(humans, machine);
 
-		if (!Launch::Wire_Network(machine, fault)) {
+		if (!Wire_Network(machine, fault)) {
 			return(false);
 		}
 		Session.LoadGame = true;
 	}
 
 	if (!LoadOptionsClass().Load_File(name)) {
-		return(Fault(fault, "The saved game %s could not be loaded.", name));
+		return(Fault(fault, "The saved game %s couldn't be loaded.", name));
 	}
 
-	if (type == GAME_INTERNET && !Reconcile_Players()) {
-		return(Fault(fault, "The players do not match the human players of the saved game %s.", name));
+	if (machine.Network && !Reconcile_Players()) {
+		return(Fault(fault, "The human players aren't the same as in the saved game %s.", name));
 	}
 
 	if (machine.Network) {
@@ -443,7 +398,7 @@ bool Launch::Apply_Load(Launch::Message::Load const & request, bool & gameloaded
 		Session.ReconnectTimeout = machine.Network->ReconnectTimeout;
 	}
 
-	if (type == GAME_INTERNET) {
+	if (machine.Network) {
 		Session.Options.GameSpeed = std::clamp(Session.Options.GameSpeed, 0, OptionsClass::MAX_SPEED_SETTING - 1);
 		// Only one player sends the new speed, or it would be changed several times.
 		if (request.GameSpeed && *request.GameSpeed != Session.Options.GameSpeed && PlayerPtr->HeapID == Lowest_Player_House()) {
@@ -453,7 +408,6 @@ bool Launch::Apply_Load(Launch::Message::Load const & request, bool & gameloaded
 		Session.Options.GameSpeed = *request.GameSpeed;
 	}
 
-	gameloaded = true;
 	return(true);
 }
 
@@ -461,17 +415,16 @@ bool Launch::Apply_Load(Launch::Message::Load const & request, bool & gameloaded
 /// <summary>
 /// Call this when the list of players is complete.
 /// </summary>
-bool Launch::Wire_Network(Launch::Machine const & machine, std::string & fault)
+bool LauncherClass::Wire_Network(Launch::Machine const & machine, std::string & fault)
 {
 	if (!machine.Network) {
-		fault = "Only a multiplayer launch opens a network.";
+		fault = "There are no network settings.";
 		return(false);
 	}
 
 	Launch::Machine::NetworkType const & network = *machine.Network;
 	if (network.Tunnel) {
-		Ipx.Configure_Tunnel(htons((unsigned short)network.Port),
-			inet_addr(network.Tunnel->Address.c_str()), htons((unsigned short)network.Tunnel->Port));
+		Ipx.Configure_Tunnel(htons((unsigned short)network.Port), inet_addr(network.Tunnel->Address.c_str()), htons((unsigned short)network.Tunnel->Port));
 	} else {
 		Ipx.Configure_Direct_Peers((unsigned short)network.Port);
 	}
@@ -482,7 +435,7 @@ bool Launch::Wire_Network(Launch::Machine const & machine, std::string & fault)
 	}
 
 	if (!Ipx.Init()) {
-		fault = "The game could not open its network connection.";
+		fault = "The game couldn't open the network connection.";
 		return(false);
 	}
 

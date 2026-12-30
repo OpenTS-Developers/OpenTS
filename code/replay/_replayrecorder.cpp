@@ -7,20 +7,8 @@
  * See LICENSE.md for applicable additional terms and warranty disclaimers.
  ******************************************************************************/
 
+#include "always.h"
 
-#pragma once
+#include "replay/replayrecorder.h"
 
-#include "spawnerconfig.h"
-
-#include <optional>
-#include <string>
-
-namespace Launch::Message {
-	struct Request;
-}
-
-
-namespace Spawner
-{
-	bool Read_Request(Launch::Message::Request & request, std::optional<Config> & file, std::string & fault);
-}
+ReplayRecorderClass ReplayRecorder;

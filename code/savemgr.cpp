@@ -234,6 +234,11 @@ bool SaveManagerClass::Is_Multiplayer_Saving_Allowed(void) const
 
 void SaveManagerClass::Autosave_Service(void)
 {
+	// The autosaves of a replay would overwrite those of the player.
+	if (Session.Is_Replay()) {
+		return;
+	}
+
 	bool single = Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH;
 
 	if (!single && (!MultiplayerSavingAllowed || MultiplayerLoad.Is_Pending())) return;
@@ -255,7 +260,8 @@ void SaveManagerClass::Autosave_Service(void)
 		return;
 	}
 
-	if ((single || Launch::Is_Active()) && Autosave.Is_Due(Frame)) {
+	// In multiplayer, all players need the same interval, so it has to come from a launch file.
+	if ((single || Launcher.Has_Started()) && Autosave.Is_Due(Frame)) {
 		// Save on the next call, so that the message is drawn first.
 		Autosave.Arm();
 		Add_Save_Message(SAVE_ANNOUNCEMENT_ID, TXT_AUTOSAVING);
@@ -331,7 +337,7 @@ void SaveManagerClass::Multiplayer_Saves_Begin_Match(bool resumed)
 		DebugString("Removed the launch-file copy of a previous match\n");
 	}
 
-	SpawnCopyPending = Launch::Is_From_Spawn_File();
+	SpawnCopyPending = Launcher.Is_From_Spawn_INI();
 }
 
 
@@ -339,7 +345,7 @@ void SaveManagerClass::Write_Spawn_Copy(void)
 {
 	CCFileClass source("SPAWN.INI");
 	if (!source.Is_Available() || !source.Open(FileClass::READ)) {
-		DebugString("SPAWN.INI could not be read for spawnSG.ini\n");
+		DebugString("Couldn't read SPAWN.INI for spawnSG.ini\n");
 		return;
 	}
 	int size = source.Size();
@@ -347,7 +353,7 @@ void SaveManagerClass::Write_Spawn_Copy(void)
 	bool read = size > 0 && source.Read(bytes.data(), size) == size;
 	source.Close();
 	if (!read) {
-		DebugString("SPAWN.INI could not be read for spawnSG.ini\n");
+		DebugString("Couldn't read SPAWN.INI for spawnSG.ini\n");
 		return;
 	}
 
@@ -356,7 +362,7 @@ void SaveManagerClass::Write_Spawn_Copy(void)
 	RawFileClass copy(copy_path.c_str());
 	bool written = copy.Open(FileClass::WRITE) && copy.Write(bytes.data(), size) == size;
 	copy.Close();
-	DebugString(written ? "Wrote spawnSG.ini beside the multiplayer saves\n" : "spawnSG.ini could not be written\n");
+	DebugString(written ? "Wrote spawnSG.ini next to the multiplayer saves\n" : "Couldn't write spawnSG.ini\n");
 	if (written) {
 		SpawnCopyPending = false;
 	}
@@ -493,7 +499,7 @@ bool SaveManagerClass::Perform_Multiplayer_Load(char const * file_name)
 		return(false);
 	}
 	Ipx.Set_Timing(std::max<unsigned>(TIMER_SECOND, Ipx.Global_Response_Time() + 2), (unsigned int)-1, 10 * TIMER_SECOND);
-	Launch::Announce_Master();
+	Launcher.Announce_Master();
 
 	Reset_Multiplayer_Save_State();
 	Map.Flag_To_Redraw(GS_REDRAW_ALL);

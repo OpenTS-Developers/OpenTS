@@ -400,3 +400,22 @@ TEST_CASE("a cut lands on a character boundary")
 	CHECK_MESSAGE(UTF8::Boundary_Before("a\xC3\xA9", 10) == 3, "a limit past the end returns the length");
 	CHECK_MESSAGE(UTF8::Boundary_Before("\xF0\x9F\x98\x80", 3) == 0, "a cut inside a four byte sequence at the start returns zero");
 }
+
+
+TEST_CASE("text is cleaned to valid UTF-8 and cut on a character boundary")
+{
+	std::string const fffd = "\xEF\xBF\xBD";
+	CHECK(UTF8::Clean("abc", 1024) == "abc");
+	CHECK(UTF8::Clean("\xC3\xA9", 1024) == "\xC3\xA9");
+	CHECK(UTF8::Clean("\xF0\x9F\x98\x80", 1024) == "\xF0\x9F\x98\x80");
+	CHECK(UTF8::Clean("a\xFF" "b", 1024) == "a" + fffd + "b");
+	CHECK_MESSAGE(UTF8::Clean("\xE2\x82", 1024) == fffd, "a cut sequence is one replacement");
+	CHECK(UTF8::Clean("\xE2\x82" "x", 1024) == fffd + "x");
+	CHECK_MESSAGE(UTF8::Clean("\xED\xA0\x80", 1024) == fffd + fffd + fffd, "a surrogate is three");
+	CHECK(UTF8::Clean("\xC0\xAF", 1024) == fffd + fffd);
+	CHECK(UTF8::Clean("\xF4\x90\x80\x80", 1024) == fffd + fffd + fffd + fffd);
+
+	CHECK(UTF8::Clean("a\xC3\xA9", 2) == "a");
+	CHECK(UTF8::Clean("a\xC3\xA9", 3) == "a\xC3\xA9");
+	CHECK(UTF8::Clean("abc", 0).empty());
+}

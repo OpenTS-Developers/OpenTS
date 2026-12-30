@@ -19,85 +19,48 @@
 
 #include <cstdarg>
 #include <cstdio>
-#include <cstdlib>
 
 
 namespace Headless
 {
 	namespace {
 
-		Task Requested = {};
-		bool IsRequested = false;
-		char const * ConflictingTask = nullptr;
+		bool IsActive = false;
 		bool IsConsoleAttached = false;
-		int ExitCode = EXIT_FAILURE;
-		char FailureText[_MAX_PATH + 256] = "";
 
-
-		// No message box may appear, because nobody would close it.
-		void Enter_Unattended(void)
-		{
-			Exception_Set_Unattended(true);
-			Main_Window_Set_Unattended(true);
-
-			if (AttachConsole(ATTACH_PARENT_PROCESS)) {
-				FILE * stream = NULL;
-				IsConsoleAttached = freopen_s(&stream, "CONOUT$", "w", stderr) == 0;
-			}
-		}
 	}
 
 
 	/// <summary>
-	/// Call this while the command line is read. If two different tasks are requested,
-	/// Check_Request fails.
+	/// Errors before this call still open a dialog.
 	/// </summary>
-	void Request(Task const & task)
+	void Enter(void)
 	{
-		if (!IsRequested) {
-			Requested = task;
-			IsRequested = true;
-			Enter_Unattended();
-		} else if (task.Run != Requested.Run) {
-			ConflictingTask = task.Name;
+		if (IsActive) {
+			return;
+		}
+		IsActive = true;
+
+		Exception_Set_Unattended(true);
+		Main_Window_Set_Unattended(true);
+
+		if (AttachConsole(ATTACH_PARENT_PROCESS)) {
+			FILE * stream = NULL;
+			IsConsoleAttached = freopen_s(&stream, "CONOUT$", "w", stderr) == 0;
 		}
 	}
 
 
 	bool Is_Active(void)
 	{
-		return(IsRequested);
+		return(IsActive);
 	}
 
 
 	/// <summary>
-	/// False if the options of the task are wrong. True without a task.
+	/// Writes to the log file, and to the console if the game was started from one.
 	/// </summary>
-	bool Check_Request(void)
-	{
-		if (!IsRequested) {
-			return(true);
-		}
-
-		if (ConflictingTask != nullptr) {
-			Fail("%s and %s cannot run together.", Requested.Name, ConflictingTask);
-			return(false);
-		}
-
-		return(Requested.Check());
-	}
-
-
-	void Run(void)
-	{
-		ExitCode = Requested.Run() ? EXIT_SUCCESS : EXIT_FAILURE;
-	}
-
-
-	/// <summary>
-	/// Reports an error of the task. The task has to return false too.
-	/// </summary>
-	void Fail(char const * format, ...)
+	void Report(char const * format, ...)
 	{
 		char text[_MAX_PATH + 256];
 
@@ -106,25 +69,11 @@ namespace Headless
 		std::vsnprintf(text, sizeof(text), format, args);
 		va_end(args);
 
-		ExitCode = EXIT_FAILURE;
-		std::snprintf(FailureText, sizeof(FailureText), "%s", text);
-		DebugString("%s: %s\n", Requested.Name != nullptr ? Requested.Name : "Headless", text);
+		DebugString("%s\n", text);
 
 		if (IsConsoleAttached) {
 			std::fprintf(stderr, "%s\n", text);
 			std::fflush(stderr);
 		}
-	}
-
-
-	int Exit_Code(void)
-	{
-		return(ExitCode);
-	}
-
-
-	char const * Failure(void)
-	{
-		return(FailureText);
 	}
 }

@@ -567,6 +567,42 @@ TEST_CASE_FIXTURE(RootFixture, "screenshots go to their own folder in the user d
 }
 
 
+TEST_CASE_FIXTURE(RootFixture, "replays are named inside their own folder")
+{
+	Reset();
+	CHECK(Replay_Name("game.cncr") == "Replays\\game.cncr");
+	CHECK(File_Exists(Root + "\\Replays"));
+
+	Set_User_Directory((Root + "\\User\\Watched").c_str());
+	Apply_Game_Directories();
+
+	std::string const expected = Root + "\\User\\Watched\\Replays";
+	CHECK(Replay_Name("game.cncr") == expected + "\\game.cncr");
+	CHECK(File_Exists(expected));
+}
+
+
+TEST_CASE_FIXTURE(RootFixture, "two paths of one file are the same file, even if it doesn't exist")
+{
+	Reset();
+	CHECK(Is_Same_File("result.bin", Root + "\\RESULT.BIN"));
+	CHECK(Is_Same_File("Replays/../result.bin", ".\\result.bin"));
+	CHECK(!Is_Same_File("result.bin", "Replays\\result.bin"));
+	CHECK(!Is_Same_File("", ""));
+	CHECK(!Is_Same_File("result.bin", ""));
+}
+
+
+TEST_CASE("a valid file name has no characters that Windows doesn't allow")
+{
+	CHECK(Valid_File_Name("Tread Lightly") == "Tread Lightly");
+	CHECK(Valid_File_Name("a<b>c:d\"e/f\\g|h?i*j\tk") == "a_b_c_d_e_f_g_h_i_j_k");
+	CHECK(Valid_File_Name("\xC3\xA9.map") == "\xC3\xA9.map");
+	CHECK(Valid_File_Name("Map. . ") == "Map");
+	CHECK(Valid_File_Name(" ..").empty());
+}
+
+
 /*
  * A file the game writes for a launcher is placed like stats.dmp, except that a path starting at
  * a drive or a root folder is used exactly as the launcher gave it.

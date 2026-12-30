@@ -18,17 +18,8 @@ namespace Replay
 namespace
 {
 
-void Hash_U32(SHA256Class & hash, std::uint32_t value)
-{
-	std::uint8_t bytes[4] = {
-		std::uint8_t(value), std::uint8_t(value >> 8), std::uint8_t(value >> 16), std::uint8_t(value >> 24)
-	};
-	hash.Hash(bytes, sizeof(bytes));
-}
-
-
-// Returns the through of the first seal that differs between carried and the expected
-// throughs, which outnumber carried.
+// Returns the frame of the first seal that is wrong or missing. expected needs more seals than
+// carried.
 template<typename Expected>
 std::uint32_t First_Missing(std::vector<Message::Seal> const & carried, Expected expected)
 {
@@ -44,15 +35,15 @@ std::uint32_t First_Missing(std::vector<Message::Seal> const & carried, Expected
 }
 
 
-Digest Seal_Start(std::uint32_t seal_version, std::string_view engine, std::uint32_t data_version,
-	ByteSpan launch, ByteSpan init)
+Digest Seal_Start(std::uint32_t seal_version, std::string_view engine, std::uint32_t data_version, ByteSpan launch, ByteSpan init)
 {
 	SHA256Class hash;
 	hash.Hash("CNCR", 4);
-	Hash_U32(hash, seal_version);
-	Hash_U32(hash, std::uint32_t(engine.size()));
+	hash.Hash(&seal_version, sizeof(seal_version));
+	std::uint32_t const engine_size = std::uint32_t(engine.size());
+	hash.Hash(&engine_size, sizeof(engine_size));
 	hash.Hash(engine.data(), engine.size());
-	Hash_U32(hash, data_version);
+	hash.Hash(&data_version, sizeof(data_version));
 	Digest const launch_digest = SHA256Class::Digest(launch);
 	Digest const init_digest = SHA256Class::Digest(init);
 	hash.Hash(launch_digest.data(), launch_digest.size());
@@ -61,6 +52,9 @@ Digest Seal_Start(std::uint32_t seal_version, std::string_view engine, std::uint
 }
 
 
+/// <summary>
+/// Adds the bytes that the seals are calculated from. Returns false if the record has none.
+/// </summary>
 bool Canonical_Frame_Bytes(std::uint32_t frame, Message::Frame const & record, Bytes & out)
 {
 	std::uint32_t shared = 0;
@@ -123,6 +117,9 @@ void SealChain::Close_Interval(std::vector<Message::Seal> & seals)
 }
 
 
+/// <summary>
+/// closed gets the seals that have to be stored in this record.
+/// </summary>
 void SealChain::Add(std::uint32_t frame, Message::Frame const & record, std::vector<Message::Seal> & closed)
 {
 	while (frame > IntervalEnd) {
@@ -136,6 +133,9 @@ void SealChain::Add(std::uint32_t frame, Message::Frame const & record, std::vec
 }
 
 
+/// <summary>
+/// Adds the seals up to last_frame, including the final one. Don't use the chain after that.
+/// </summary>
 void SealChain::Finish(std::uint32_t last_frame, std::vector<Message::Seal> & seals)
 {
 	while (IntervalEnd < last_frame) {
@@ -151,8 +151,7 @@ void SealChain::Finish(std::uint32_t last_frame, std::vector<Message::Seal> & se
 
 
 /// <summary>
-/// Returns the number of intervals that end before frame and are not yet sealed: the number of
-/// seals Add appends for a record on frame.
+/// The number of seals that Add returns for a record of this frame.
 /// </summary>
 std::uint64_t SealChain::Intervals_Before(std::uint32_t frame) const
 {
@@ -190,8 +189,7 @@ void SealVerifier::Add(std::uint32_t frame, Message::Frame const & record)
 		return;
 	}
 
-	// A record with fewer seals than the intervals that end before it lacks one, and those
-	// intervals are not sealed, since a forged frame number can end millions of them.
+	// A damaged frame number could need millions of seals, so don't calculate them.
 	if (Chain.Intervals_Before(frame) > record.Seals.size()) {
 		if (!Misplaced) {
 			std::uint64_t const first = Chain.Interval_End();
@@ -243,7 +241,7 @@ void SealVerifier::Finish(Message::RecordingSummary const & summary)
 		return;
 	}
 
-	// A last frame before the last record cannot have sealed that record.
+	// The last record can't come after the last frame.
 	if (LastFrame && *summary.LastFrame < *LastFrame) {
 		if (!Mismatch) {
 			Mismatch = *summary.LastFrame;
@@ -256,7 +254,7 @@ void SealVerifier::Finish(Message::RecordingSummary const & summary)
 		expected.push_back(through);
 	}
 
-	// The summary lists every seal, the final one included, so one with fewer lacks a seal.
+	// The summary has to contain all seals, including the final one.
 	std::uint32_t const last_frame = *summary.LastFrame;
 	std::uint64_t const ending = Chain.Intervals_Before(last_frame);
 	if (expected.size() + ending + 1 > summary.Seals.size()) {

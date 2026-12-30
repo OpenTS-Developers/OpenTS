@@ -33,7 +33,7 @@ Message::Request Request_With(std::uint32_t version, Verb verb)
 Message::Play Sample_Play(void)
 {
 	Message::Play play;
-	play.Game.Kind = GameKind::GAME_KIND_MULTIPLAYER;
+	play.Game.Kind = GameKind::MULTIPLAYER;
 	play.Game.Seed = 0;
 	Message::Player alpha;
 	alpha.Name = "Alpha";
@@ -106,7 +106,7 @@ void Check_Round_Trip(Message::Request const & request)
 }
 
 
-TEST_CASE("a launch request of version 0 or 2 is refused and still names its result path and id")
+TEST_CASE("a launch request of version 0 or 2 is rejected and still names its result path and id")
 {
 	for (std::uint32_t version : { 0u, 2u }) {
 		CAPTURE(version);
@@ -120,7 +120,7 @@ TEST_CASE("a launch request of version 0 or 2 is refused and still names its res
 }
 
 
-TEST_CASE("a launch request with no verb, or only a verb the engine does not know, is refused")
+TEST_CASE("a launch request with no verb, or only a verb the engine does not know, is rejected")
 {
 	Message::Request request;
 	CHECK(Decode_Request(Encoded(Request_With(1, std::monostate())), request) == RequestFault::NO_VERB);
@@ -133,7 +133,7 @@ TEST_CASE("a launch request with no verb, or only a verb the engine does not kno
 }
 
 
-TEST_CASE("a launch request with a string that is not valid UTF-8 is refused")
+TEST_CASE("a launch request with a string that is not valid UTF-8 is rejected")
 {
 	Message::Request request;
 
@@ -153,7 +153,7 @@ TEST_CASE("a launch request with a string that is not valid UTF-8 is refused")
 }
 
 
-TEST_CASE("a launch request that is not a valid encoding, or is too large, is refused")
+TEST_CASE("a launch request that is not a valid encoding, or is too large, is rejected")
 {
 	Message::Request request;
 
@@ -230,10 +230,26 @@ TEST_CASE("every verb survives an encode and a decode byte for byte")
 	verify.OutPath = "b.cncr";
 	Check_Round_Trip(Request_With(1, verify));
 
-	Message::Capture capture;
-	capture.MapPath = "maps/a.map";
-	capture.OutPath = "a.png";
-	Check_Round_Trip(Request_With(1, capture));
+	Message::Picture picture;
+	picture.MapPath = "maps/a.map";
+	picture.OutPath = "a.png";
+	Check_Round_Trip(Request_With(1, picture));
+
+	picture.Game = Sample_Play().Game;
+	picture.ViewPlayer = 1;
+	picture.Shroud = PictureShroud::PLAYER;
+	picture.Area = PictureArea::FULL;
+	picture.Frames = 30;
+	Check_Round_Trip(Request_With(1, picture));
+
+	// An empty game isn't the same as no game.
+	picture = Message::Picture();
+	picture.Game = Message::Game();
+	CHECK(Hex(Encoded(picture)) == "1a00");
+	Message::Request decoded;
+	REQUIRE(Decode_Request(Encoded(Request_With(1, picture)), decoded) == RequestFault::NONE);
+	REQUIRE(std::holds_alternative<Message::Picture>(decoded.Verb));
+	CHECK(std::get<Message::Picture>(decoded.Verb).Game.has_value());
 
 	// A field no version defines is kept in place.
 	Message::Request unknown;
@@ -246,13 +262,13 @@ TEST_CASE("a launch result survives an encode and a decode byte for byte")
 {
 	Message::Result result;
 	result.RequestId = "req-7";
-	result.Code = ResultCode::RESULT_CODE_START_MISMATCH;
+	result.Code = ResultCode::START_MISMATCH;
 	result.Message = "The start states differ.";
 	Message::ScenarioResult scenario;
 	scenario.MapPath = "maps/a.map";
-	scenario.Outcome = GameOutcome::GAME_OUTCOME_NOT_STARTED;
+	scenario.Outcome = GameOutcome::NOT_STARTED;
 	scenario.LastFrame = 0;
-	scenario.NotRecorded = NotRecorded::NOT_RECORDED_RESUMED;
+	scenario.NotRecorded = NotRecorded::RESUMED;
 	result.Scenarios = { scenario, Message::ScenarioResult() };
 	result.Unverified = true;
 	result.MismatchFrame = 899;
@@ -264,5 +280,5 @@ TEST_CASE("a launch result survives an encode and a decode byte for byte")
 	CHECK(Hex(Encoded(back)) == Hex(bytes));
 	REQUIRE(back.Scenarios.size() == 2);
 	CHECK(back.Scenarios[0].LastFrame == std::optional<std::uint32_t>(0));
-	CHECK(back.Code == ResultCode::RESULT_CODE_START_MISMATCH);
+	CHECK(back.Code == ResultCode::START_MISMATCH);
 }

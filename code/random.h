@@ -91,6 +91,7 @@ class Random2Class {
 
 		int Index_1(void) const {return(Index1);}
 		int Index_2(void) const {return(Index2);}
+		int const * Get_Table(void) const {return(Table);}
 
 		// The next number. The state of the generator doesn't change.
 		int Peek(void) const {return(Table[Index1] ^ Table[Index2]);}

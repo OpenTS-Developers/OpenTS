@@ -89,6 +89,7 @@
 #include "ipxmgr.h"
 #include "isotype.h"
 #include "language/language.h"
+#include "launcher.h"
 #include "light.h"
 #include "logic.h"
 #include "mainopt.h"
@@ -113,6 +114,7 @@
 #include "queue.h"
 #include "restate.h"
 #include "revent.h"
+#include "rndstraw.h"
 #include "rules.h"
 #include "savemgr.h"
 #include "savestream.h"
@@ -523,7 +525,7 @@ void Unlock_Scenario_Input(void)
 /// </summary>
 bool Wait_For_Players_To_Load(void)
 {
-	if (Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH) {
+	if (!Session.Is_Connected()) {
 		return(true);
 	}
 
@@ -636,10 +638,10 @@ bool Read_Scenario(char const * fname)
 	Scen->IsReadingScenario = true;
 	ScenarioInit++;
 
-	char * ext = name + strlen(name) - 4;
+	std::size_t const length = strlen(name);
 
 	CCINIClass requested;
-	bool const is_seed_file = (stricmp(ext, ".SED") == 0);
+	bool const is_seed_file = length >= 4 && stricmp(name + length - 4, ".SED") == 0;
 	bool file_read = false;
 	bool random_map = false;
 	if (!is_seed_file) {
@@ -1019,6 +1021,7 @@ void Clear_Scenario(void)
 	Stop_All_Sound_Effects();
 	Sync_Recorder_Disarm();
 	StateHash::Clear_Start();
+	Launcher.Finish_Recording(false);
 	UI_Diplomacy_Close();
 	OptionsMenuRequested = false;
 
@@ -1141,7 +1144,7 @@ void Clear_Scenario(void)
  *=============================================================================================*/
 void Do_Win(void)
 {
-	if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH) {
+	if (Session.Is_Connected()) {
 		Wait_For_End_Of_Queue();
 	}
 
@@ -1301,7 +1304,7 @@ void Do_Win(void)
  *=============================================================================================*/
 void Do_Lose(void)
 {
-	if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH) {
+	if (Session.Is_Connected()) {
 		Wait_For_End_Of_Queue();
 	}
 
@@ -1479,6 +1482,29 @@ static int Load_Held_Scenario_File(CCINIClass & ini, char const * name, bool wit
 }
 
 
+/// <summary>
+/// Returns false if the file is missing or empty.
+/// </summary>
+bool Read_Map_File(char const * name, std::vector<char> & bytes)
+{
+	bytes.clear();
+
+	CCFileClass file(name);
+	if (!file.Is_Available() || !file.Open(FileClass::READ)) {
+		return(false);
+	}
+
+	int const size = file.Size();
+	if (size > 0) {
+		bytes.resize(size);
+		int const read = file.Read(bytes.data(), size);
+		bytes.resize(read > 0 ? read : 0);
+	}
+	file.Close();
+	return(!bytes.empty());
+}
+
+
 // Keeps the file in Scen->SourceFile. Later loads of the same scenario use that copy.
 static int Load_Scenario_File(CCINIClass & ini, char const * name, bool withdigest)
 {
@@ -1486,28 +1512,15 @@ static int Load_Scenario_File(CCINIClass & ini, char const * name, bool withdige
 		return(Load_Held_Scenario_File(ini, name, withdigest));
 	}
 
-	CCFileClass file(name);
-	if (!file.Is_Available() || !file.Open(FileClass::READ)) {
-		DebugString("Load_Scenario_File - %s is not available\n", name);
-		return(0);
-	}
-
 	std::vector<char> bytes;
-	int size = file.Size();
-	if (size > 0) {
-		bytes.resize(size);
-		int read = file.Read(bytes.data(), size);
-		bytes.resize(read > 0 ? read : 0);
-	}
-	file.Close();
-
-	if (bytes.empty()) {
+	if (!Read_Map_File(name, bytes)) {
+		DebugString("Load_Scenario_File - %s is not available\n", name);
 		return(0);
 	}
 	DebugString("Load_Scenario_File - %s read from the file (%d bytes)\n", name, (int)bytes.size());
 
 	BufferStraw straw(bytes.data(), (int)bytes.size());
-	int result = ini.Load(straw, withdigest, false, file.File_Name());
+	int result = ini.Load(straw, withdigest, false, name);
 	if (result != 0) {
 		Scen->SourceFile.Assign(name, std::move(bytes));
 	}
@@ -2282,11 +2295,9 @@ static std::vector<int> Open_Colors(std::vector<bool> const & taken)
 }
 
 
-/// <summary>
-/// Replaces random countries and colors (-1) with real ones. The result depends on the order of the
-/// players, which must be the same on every PC.
-/// </summary>
-void Draw_Player_Choices(void)
+// Replaces random countries and colors (-1) with real ones. The result depends on the order of the
+// players, which must be the same on every PC.
+static void Draw_Player_Choices(void)
 {
 	if (Session.LocalPlayer == -1) {
 		Clear_Vector(&Session.Computers);
@@ -2347,6 +2358,111 @@ void Draw_Player_Choices(void)
 		Session.House = local->Player.House;
 		Session.ColorIdx = local->Player.Color;
 		Session.PrefColor = Session.ColorIdx;
+	}
+}
+
+
+/***************************************************************************
+ * Init_Random -- Initializes the random-number generator                  *
+ *                                                                         *
+ * INPUT:                                                                  *
+ *      none.                                                              *
+ *                                                                         *
+ * OUTPUT:                                                                 *
+ *      none.                                                              *
+ *                                                                         *
+ * WARNINGS:                                                               *
+ *      none.                                                              *
+ *                                                                         *
+ * HISTORY:                                                                *
+ *   12/04/1995 BRR : Created.                                             *
+ *=========================================================================*/
+void Init_Random(void)
+{
+	DebugString("Init random number\n");
+	/*
+	**	Do nothing if we've loaded a multiplayer game; the random number
+	**	generator is initialized by loading the game.
+	*/
+	if (Session.LoadGame) {
+		return;
+	}
+
+	/*
+	**	Initialize the random number Seed.  For multiplayer, this will have been done
+	**	in the connection dialogs.  For single-player games, init the Seed to a
+	**	random value.
+	*/
+	if (Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH) {
+
+	#ifdef WIN32
+		/*
+		**	Gather some "random" bits from the system timer. Actually, only the
+		**	low order millisecond bits are secure. The other bits could be
+		**	easily guessed from the system clock (most clocks are fairly accurate
+		**	and thus predictable).
+		*/
+		SYSTEMTIME t;
+		GetSystemTime(&t);
+		CryptRandom.Seed_Byte(t.wMilliseconds);
+		CryptRandom.Seed_Bit(t.wSecond);
+		CryptRandom.Seed_Bit(t.wSecond>>1);
+		CryptRandom.Seed_Bit(t.wSecond>>2);
+		CryptRandom.Seed_Bit(t.wSecond>>3);
+		CryptRandom.Seed_Bit(t.wSecond>>4);
+		CryptRandom.Seed_Bit(t.wMinute);
+		CryptRandom.Seed_Bit(t.wMinute>>1);
+		CryptRandom.Seed_Bit(t.wMinute>>2);
+		CryptRandom.Seed_Bit(t.wMinute>>3);
+		CryptRandom.Seed_Bit(t.wMinute>>4);
+		CryptRandom.Seed_Bit(t.wHour);
+		CryptRandom.Seed_Bit(t.wDay);
+		CryptRandom.Seed_Bit(t.wDayOfWeek);
+		CryptRandom.Seed_Bit(t.wMonth);
+		CryptRandom.Seed_Bit(t.wYear);
+	#else
+
+		/*
+		**	Gather some "random" bits from the DOS mode timer.
+		*/
+		struct timeb t;
+		ftime(&t);
+		CryptRandom.Seed_Byte(t.millitm);
+		CryptRandom.Seed_Byte(t.time);
+	#endif
+
+		/*
+		**	Set the optional user-specified seed
+		*/
+		if (CustomSeed) {
+			Seed = int(*CustomSeed);
+		} else {
+			CryptRandom.Get(&Seed, sizeof(Seed));
+			Seed = GetTickCount();
+			//srand(time(NULL));
+			//Seed = rand();
+		}
+	}
+
+	/*
+	**	Initialize the random-number generators
+	*/
+	DebugString("Seed is %08x\n", Seed);
+	Scen->RandomNumber = Seed;
+	NonCriticalRandomNumber = Seed;
+}
+
+
+/// <summary>
+/// Call this after the session is set up and before the scenario is read.
+/// </summary>
+void Seed_And_Draw_Players(void)
+{
+	Init_Random();
+
+	if (Session.Type != GAME_NORMAL) {
+		Draw_Player_Choices();
+		Session.PlayerHouse = (HousesType)Session.Players[0]->Player.House;
 	}
 }
 

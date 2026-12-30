@@ -80,7 +80,7 @@ files = [
     "hover", "infantry", "infatype", "ion", "ionblast", "isotile", "isotype", "jumpjet", "laser",
     "layer", "levitate", "light", "loco", "logic", "map", "mapgen", "mech", "missile", "mission",
     "object", "objtype", "options", "overlay", "overtype", "ovrlight", "particle", "partsys",
-    "psystype", "ptype", "quarry", "queue", "radio", "reinf", "revent", "rules", "scenario",
+    "psystype", "ptype", "quarry", "queue", "radio", "reinf", "replayevent", "replayplayback_game", "replayrecorder_game", "revent", "rules", "scenario",
     "scenfile", "script", "side", "smartdeform", "smudge", "smudtype", "special", "statehash", "storage",
     "super", "suprtype", "syncrec", "syncrechook", "syncreport", "taction", "tag", "tagtype",
     "target", "taskforc", "team", "teamtype", "techno", "techtype", "teleport", "terrain",
@@ -108,7 +108,7 @@ files = [
 uses = ["core", "platform", "gfx", "audio", "sim", "ui"]
 files = [
     "_command", "_tactica", "_tooltip", "actionline", "chat", "credits", "display", "ending",
-    "gscreen", "intro", "mapcapture", "mapedit", "mouse", "movie", "movies", "movieskip", "mpscore",
+    "gscreen", "intro", "mapedit", "mouse", "movie", "movies", "movieskip", "mpscore",
     "msglist", "power", "preview", "progress", "radar", "restate", "score", "scroll", "sidebar",
     "tab", "tactical", "theme", "themeini", "tooltip", "voc", "vocini", "vox",
 ]
@@ -117,7 +117,7 @@ files = [
 [layers.app]
 uses = ["core", "platform", "gfx", "audio", "net", "sim", "ui", "view"]
 files = [
-    "_deploymentconfig", "_savemgr", "autosave", "conquer", "debug", "deploymentconfig", "headless",
-    "init", "launcher", "launcherapply", "mainloop", "mplayer", "mpload", "saveload", "savemgr", "session", "skirmish",
-    "spawner", "spawnerconfig", "spawnhouse", "startup", "stats",
+    "_deploymentconfig", "_launcher", "_savemgr", "autosave", "conquer", "debug", "deploymentconfig", "headless",
+    "init", "launcher", "launcher_apply", "launcher_replay", "mainloop", "mappicture", "mplayer", "mpload",
+    "saveload", "savemgr", "session", "skirmish", "spawnhouse", "startup", "stats",
 ]

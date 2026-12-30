@@ -281,7 +281,7 @@ Map-defined houses that no lobby slot controls, such as campaign AI houses, are 
 
 Playback looks for the map in this order: the `MAP ` section, a path the launcher gives when it asks for playback, and `RecordingInfo.map_path`. It may try first a source whose SHA-256 is `RecordingInfo.map_sha256`. A reader that uses `MAP ` checks that hash before anything else.
 
-Playback loads a source and compares the start state with `INIT` before frame 0. When they differ it tries the next source, because a file at a recorded path may have been replaced since the game. When every source it found differs, the map or the game files are not the recorded ones. Playback then reports this before the first frame and does not present the result as verified. When no source yields a map, playback does not start and reports that the map is missing.
+Playback loads a source and compares the start state with `INIT` before frame 0. When they differ it may try the next source, because a file at a recorded path may have been replaced since the game. When every source it tried differs, the map or the game files are not the recorded ones. Playback then reports this before the first frame and does not present the result as verified. When no source yields a map, playback does not start and reports that the map is missing.
 
 `INIT` identifies the start state, and every recording has one. It includes a digest of what was loaded: a hash of the loaded game state where the engine can compute one, and otherwise the SHA-256 of the map's bytes. The state hash differs when the wrong map or the wrong game files were loaded. The map's SHA-256 differs only for the wrong map.
 
@@ -314,7 +314,7 @@ A writer writes a record for a frame when any of its fields would be non-empty, 
 
 `hash` is the engine's synchronization hash, taken at the same point of the frame on every machine. Playback recomputes it and compares. An engine may store fewer bits of its hash, zero-extended. Its table of private fields gives the number of bits, and playback compares that many.
 
-`frame_micros` is the nominal length of this frame and the frames after it: 1,000,000 divided by the frame rate the engine paced the frame to, rounded down, and 0 when the rate is uncapped. In a lockstep game that is the rate the machines agreed on, which can be lower than the rate of the speed setting. It is written on the first record and on each record whose value differs from the previous one. Readers use it to turn frame numbers into game time without a per-engine speed table. Real pacing varies with lag, and playback does not read this field.
+`frame_micros` is the nominal length of this frame and the frames after it: 1,000,000 divided by the frame rate the engine paced the frame to, rounded down, and 0 when the rate is uncapped. In a lockstep game that is the rate the machines agreed on, which can be lower than the rate of the speed setting. It is written on the first record and on each record whose value differs from the previous one. Readers use it to turn frame numbers into game time without a per-engine speed table. Real pacing varies with lag. Playback may use this field for its speed, but the simulation must not depend on it.
 
 `defeated` lists the houses the simulation marked defeated during this frame, as seen at the point `hash` is taken, in ascending order. A house appears once, on the frame its state changed. A record that lists defeated houses out of ascending order, or lists a house twice, makes the file malformed. The list is shared and the seals cover it, so two copies with matching seals agree on which houses were defeated and when.
 
@@ -781,13 +781,16 @@ When several results apply, the reader reports the first of these that applies: 
 
 ## 12. Engine notes
 
-These notes say how each registered engine fills the fields whose content the format leaves to the engine. No engine records games in this format yet, so the notes define what an engine writes once it does.
+These notes say how each registered engine fills the fields whose content the format leaves to the engine.
 
 ### OpenTS
 
+OpenTS doesn't write `Frame.view`, `messages`, `samples`, `income`, `CKPT`, `STAT` and `SessionType` yet, and doesn't read `UIGameMode`. The notes about them say what it will do.
+
 - `Frame.hash` is the engine's 32-bit synchronization hash.
 - `INIT` includes a 32-bit hash of the loaded game state, taken once before the first frame's logic runs, over every object, type, and cell and the rules. Machines may have map files that differ in bytes and load to the same state.
-- An event's `payload` is the first `EventLength[type]` bytes of the event. OpenTS writes no `sealed_payload`: a group order is compressed for the network only when every order in the group is equal apart from its unit, so receivers rebuild the sender's values.
+- An event's `payload` is the first `EventLength[type]` bytes of the event's data, without its type, frame and house. For `RESPONSE_TIME`, it is one byte with the delay. For `ADDPLAYER`, it is a 4-byte size followed by that many bytes.
+- OpenTS writes no `sealed_payload`: a group order is compressed for the network only when every order in the group is equal apart from its unit, so receivers rebuild the sender's values.
 - `Frame.view.camera` is the position of the center of the view in tactical map pixels, which depend on the tile size. `Selection.ids` lists each selected object's target value, whose top 8 bits are the object's kind.
 - In a skirmish or multiplayer game, a player's house number is its position in `Game.players`. In a campaign the map creates the houses.
 - For a `country`, `color`, or `start` request of -1, the engine draws a value, for a human or a computer player, and writes it in the resolved field.
@@ -801,9 +804,29 @@ These notes say how each registered engine fills the fields whose content the fo
 - A campaign mission is identified by the scenario name in `RecordingInfo.map_path`.
 - `ObjectType.insignificant` is the rules' `Insignificant` flag.
 - `CrateCount.id` is the name of the crate type's entry in the rules' `[Powerups]` section, such as `Money` or `Veteran`.
-- OpenTS writes a build identity in an engine-private `INFO` field. The identity changes whenever the simulation or the save layout changes. Playback on a build with another identity warns first and reports a hash mismatch as a different build.
+- OpenTS writes a build identity in the engine-private `INFO` fields below. The identity changes whenever the simulation or the save layout changes. Playback on a build with another identity warns first and reports a hash mismatch as a different build.
 - OpenTS writes no chat fingerprints.
 - OpenTS accepts launch requests in the format of `docs/launch/launch.proto`. Its `Play.game` field is the `Game` message before the engine has filled in what it assigns, and `launch.proto` lists the differences.
+
+OpenTS has these engine-private fields:
+
+| Message | Field | Type | Meaning |
+|---|---|---|---|
+| `RecordingInfo` | 100 | `fixed32` | Version of the simulation and the save layout |
+| `RecordingInfo` | 101 | `fixed32` | ID of the rules files |
+| `RecordingInfo` | 102 | `fixed32` | ID of the art files |
+| `RecordingInfo` | 103 | `fixed32` | ID of the AI files |
+| `Event` | 100 | `uint32` | 1 if the engine rejected the event, otherwise absent |
+
+`INIT` is a message with these fields. Their values are from before the first frame's logic runs:
+
+| Field | Type | Meaning |
+|---|---|---|
+| 1 | `fixed32` | Hash of the loaded game state |
+| 2 and 3 | `uint32` | The two positions of the synchronized random number generator |
+| 4 | `repeated fixed32` | Table of the generator |
+| 5 | `uint32` | Next object ID |
+| 6 | `uint32` | Number of houses |
 
 OpenTS writes these `IncomeKind.id` values:
 

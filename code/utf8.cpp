@@ -400,6 +400,39 @@ std::size_t UTF8::Boundary_Before(char const * text, std::size_t limit)
 }
 
 
+/// <summary>
+/// Replaces invalid UTF-8 and cuts the text to limit bytes. The replay format defines the exact
+/// result, so don't change it.
+/// </summary>
+std::string UTF8::Clean(std::string_view text, std::size_t limit)
+{
+	static char const replacement[] = "\xEF\xBF\xBD";
+
+	std::string clean;
+	clean.reserve(text.size());
+	std::size_t i = 0;
+	while (i < text.size()) {
+		int subpart = 0;
+		int const length = Sequence_At(text.substr(i), subpart);
+		if (length > 0) {
+			clean.append(text.substr(i, std::size_t(length)));
+		} else {
+			clean += replacement;
+		}
+		i += std::size_t(subpart);
+	}
+
+	if (clean.size() > limit) {
+		std::size_t cut = limit;
+		while (cut > 0 && Is_Continuation(static_cast<unsigned char>(clean[cut]))) {
+			cut--;
+		}
+		clean.resize(cut);
+	}
+	return(clean);
+}
+
+
 std::string UTF8::From_Windows_1252(std::string_view text)
 {
 	std::string result;

@@ -41,6 +41,7 @@
 #include "language/language.h"
 #include "restate.h"
 #include "scenario.h"
+#include "session.h"
 #include "ui/screens/abort/uiabort.h"
 #include "ui/screens/gameopt/uigameopt.h"
 
@@ -91,7 +92,8 @@ void Game_Options_Dialog(void)
 /// </summary>
 void Request_Options_Menu(void)
 {
-	if (PlayerPtr->IsToWin || PlayerPtr->IsToLose || PlayerPtr->IsToDie) {
+	// In a replay, the player can open the menu at any time.
+	if (!Session.Is_Replay() && (PlayerPtr->IsToWin || PlayerPtr->IsToLose || PlayerPtr->IsToDie)) {
 		return;
 	}
 	OptionsMenuRequested = true;

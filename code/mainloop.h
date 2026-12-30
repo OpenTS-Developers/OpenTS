@@ -32,5 +32,6 @@
 #include "keyboard.h"
 
 bool Main_Loop(void);
+void Run_Logic_Frame(void);
 void Keyboard_Process(KeyNumType & input);
 void Multiplayer_Debug_Print(bool noframecheck);

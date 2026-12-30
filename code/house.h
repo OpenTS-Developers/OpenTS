@@ -680,7 +680,7 @@ class HouseClass : public AbstractClass
 		BuildingClass * Find_Building(StructType type, ZoneType zone=ZONE_NONE) const;
 		int Expert_AI(void);
 		void Production_Begun(TechnoClass const * rtti);
-		void Sell_Wall(Cell const & cell, bool quiet = true);
+		bool Sell_Wall(Cell const & cell, bool quiet = true);
 		bool Flag_To_Die(void);
 		bool Flag_To_Win(bool silent = false);
 		bool Flag_To_Lose(bool silent = false);
