@@ -74,7 +74,7 @@
 #include "ipxmgr.h"
 #include "keyboard.h"
 #include "language/language.h"
-#include "launcher.h"
+#include "launch/launcher.h"
 #include "light.h"
 #include "mainloop.h"
 #include "mono.h"

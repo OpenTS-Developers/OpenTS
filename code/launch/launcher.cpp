@@ -10,7 +10,7 @@
 
 #include "always.h"
 
-#include "launcher.h"
+#include "launch/launcher.h"
 
 #include "ccfile.h"
 #include "ccini.h"
@@ -19,12 +19,12 @@
 #include "except.h"
 #include "gamedirs.h"
 #include "globals.h"
-#include "headless.h"
 #include "house.h"
 #include "ini.h"
 #include "init.h"
 #include "language/language.h"
 #include "launch/gamelaunch.h"
+#include "launch/headless.h"
 #include "launch/launchini.h"
 #include "launch/launchmessages.h"
 #include "mappicture.h"

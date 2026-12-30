@@ -41,7 +41,7 @@
 #include "ipxmgr.h"
 #include "language/language.h"
 #include "launch/gamelaunch.h"
-#include "launcher.h"
+#include "launch/launcher.h"
 #include "logic.h"
 #include "misc.h"
 #include "mpscore.h"

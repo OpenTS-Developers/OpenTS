@@ -59,7 +59,7 @@
 #include "ipxmgr.h"
 #include "keyboard.h"
 #include "language/language.h"
-#include "launcher.h"
+#include "launch/launcher.h"
 #include "loaddlg.h"
 #include "logic.h"
 #include "mainloop.h"

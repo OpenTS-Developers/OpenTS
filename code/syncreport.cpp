@@ -47,7 +47,7 @@
 #include "incdec.h"
 #include "infantry.h"
 #include "infatype.h"
-#include "launcher.h"
+#include "launch/launcher.h"
 #include "light.h"
 #include "mono.h"
 #include "opents_build.h"

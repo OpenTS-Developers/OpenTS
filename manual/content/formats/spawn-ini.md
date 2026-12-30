@@ -6,9 +6,9 @@ kind: file
 source_files:
 - code/launch/launchini.cpp
 - code/launch/launchini.h
-- code/launcher.cpp
-- code/launcher_apply.cpp
-- code/launcher_replay.cpp
+- code/launch/launcher.cpp
+- code/launch/launcher_apply.cpp
+- code/launch/launcher_replay.cpp
 filenames:
 - SPAWN.INI
 related:

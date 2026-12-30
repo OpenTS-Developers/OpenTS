@@ -6,8 +6,8 @@ kind: file
 source_files:
 - code/launch/launchini.cpp
 - code/mappicture.cpp
-- code/launcher.cpp
-- code/headless.cpp
+- code/launch/launcher.cpp
+- code/launch/headless.cpp
 filenames:
 - '*.INI'
 related:

@@ -505,7 +505,7 @@ test('The campaign handicap pair lives on the session, and the mission reader ne
 });
 
 test('A campaign spawn writes the game its own state and nothing more', () => {
-	const apply = source('code/launcher_apply.cpp');
+	const apply = source('code/launch/launcher_apply.cpp');
 
 	assertOrdered(functionBody(apply, 'void Apply_Campaign(Launch::Game const & game, Launch::Machine const & machine)'), [
 		'Session.Type = GAME_NORMAL;',
@@ -523,20 +523,20 @@ test('A campaign spawn writes the game its own state and nothing more', () => {
 });
 
 test('A resume is checked before it is loaded, and the save answers for the rest', () => {
-	const apply = source('code/launcher_apply.cpp');
+	const apply = source('code/launch/launcher_apply.cpp');
 
 	assertOrdered(functionBody(source('code/launch/gamelaunch.cpp'), 'bool Launch::Machine::From_Load(Launch::Message::Load const & request, bool network, std::string & fault, Launch::FaultSite * site)'), [
 		'request.Save.empty()',
 		'request.GameSpeed &&',
 	], 'a resume without a save is rejected before the save is looked for');
 
-	assertOrdered(functionBody(source('code/launcher.cpp'), 'bool LauncherClass::Start(bool & gameloaded)'), [
+	assertOrdered(functionBody(source('code/launch/launcher.cpp'), 'bool LauncherClass::Start(bool & gameloaded)'), [
 		'FileConfig->Is_Launchable(fault)',
 		'Start_Saved_Game()',
 		'Start_New_Game()',
 	], 'the launch file is checked before anything starts');
 
-	assertOrdered(functionBody(source('code/launcher.cpp'), 'bool LauncherClass::Start_Saved_Game(void)'), [
+	assertOrdered(functionBody(source('code/launch/launcher.cpp'), 'bool LauncherClass::Start_Saved_Game(void)'), [
 		'Check_Saved_Game(load, machine, fault, site)',
 		'Reject_Setting(site, fault)',
 		'Apply_Load(load, machine, fault)',
@@ -721,14 +721,14 @@ test('A multiplayer load replaces the match around the seats it keeps', () => {
 
 test('A match against other machines is assembled whole and wired to its network last', () => {
 	const reader = source('code/launch/launchini.cpp');
-	const apply = source('code/launcher_apply.cpp');
+	const apply = source('code/launch/launcher_apply.cpp');
 
 	assertOrdered(functionBody(reader, 'void Launch::Read_Spawn_INI(INIClass const & ini, Message::Request & request, INIConfig & config)'), [
 		'config.Read_INI(ini);',
 		'config.To_Request(request);',
 	], 'the file is read and turned into a request');
 
-	assertOrdered(functionBody(source('code/launcher.cpp'), 'bool LauncherClass::Start_New_Game(void)'), [
+	assertOrdered(functionBody(source('code/launch/launcher.cpp'), 'bool LauncherClass::Start_New_Game(void)'), [
 		'game.From_Message(play.Game, Limits(), fault, &site)',
 		'machine.From_Request(play, game, fault, &site)',
 		'Apply(game, machine, fault)',
@@ -779,7 +779,7 @@ test('A match against other machines is assembled whole and wired to its network
 		'Start_Scenario(Scen->ScenarioName',
 	], 'a new game draws them before its scenario starts');
 
-	assertOrdered(functionBody(source('code/launcher.cpp'), 'void LauncherClass::Run_Picture(void)'), [
+	assertOrdered(functionBody(source('code/launch/launcher.cpp'), 'void LauncherClass::Run_Picture(void)'), [
 		'Launch::Set_Up_Picture(picture, campaign, Limits(), game, machine, fault, &site)',
 		'Apply(game, machine, fault)',
 		'Seed_And_Draw_Players();',

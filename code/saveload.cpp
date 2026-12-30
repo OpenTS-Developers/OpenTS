@@ -72,7 +72,7 @@
 #include "init.h"
 #include "ion.h"
 #include "language/language.h"
-#include "launcher.h"
+#include "launch/launcher.h"
 #include "loaddlg.h"
 #include "light.h"
 #include "logic.h"

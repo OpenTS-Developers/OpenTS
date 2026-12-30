@@ -25,7 +25,7 @@
 #include "globals.h"
 #include "goptions.h"
 #include "gscreen.h"
-#include "headless.h"
+#include "launch/headless.h"
 #include "movies.h"
 #include "movieskip.h"
 #include "session.h"

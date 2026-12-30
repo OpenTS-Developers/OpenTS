@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CODE = ROOT / "code"
 MANIFEST = ROOT / "manual" / "data" / "command-adapters.yaml"
 INIT_SOURCE = CODE / "init.cpp"
-LAUNCHER_SOURCE = CODE / "launcher.cpp"
+LAUNCHER_SOURCE = CODE / "launch" / "launcher.cpp"
 LANGUAGE_SOURCE = CODE / "language" / "language.rc"
 
 ALL_BUILDS = ["release", "debug"]
@@ -389,7 +389,7 @@ def discover_switch_table(launcher_text=None):
     stripped = extract_engine.strip_comments(raw)
     table = re.search(r"\bSWITCHES\s*\[\s*\]\s*=\s*\{", stripped)
     if table is None:
-        raise ValueError("code/launcher.cpp: the SWITCHES table was not found")
+        raise ValueError("code/launch/launcher.cpp: the SWITCHES table was not found")
     closing = matching_brace(stripped, table.end() - 1)
     source_lines = raw.splitlines()
     sites = []
@@ -397,7 +397,7 @@ def discover_switch_table(launcher_text=None):
         if row.start() < table.end() or row.group(2) != "true":
             continue
         line = line_number(raw, row.start())
-        sites.append(Site("code/launcher.cpp", "SWITCHES", "literal:" + _decode_rc_string(row.group(1)),
+        sites.append(Site("code/launch/launcher.cpp", "SWITCHES", "literal:" + _decode_rc_string(row.group(1)),
                           None, line, source_lines[line - 1].strip()))
     return sites
 

@@ -10,7 +10,7 @@
 
 #include "always.h"
 
-#include "launcher.h"
+#include "launch/launcher.h"
 
 #include "addon.h"
 #include "campaign.h"

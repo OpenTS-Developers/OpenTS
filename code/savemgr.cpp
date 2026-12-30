@@ -22,7 +22,7 @@
 #include "globals.h"
 #include "ipxmgr.h"
 #include "language/language.h"
-#include "launcher.h"
+#include "launch/launcher.h"
 #include "loaddlg.h"
 #include "msgbox.h"
 #include "netdlg.h"

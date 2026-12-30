@@ -89,7 +89,7 @@
 #include "ipxmgr.h"
 #include "isotype.h"
 #include "language/language.h"
-#include "launcher.h"
+#include "launch/launcher.h"
 #include "light.h"
 #include "logic.h"
 #include "mainopt.h"

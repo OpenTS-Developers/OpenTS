@@ -2310,7 +2310,7 @@ launch_options:
   availability: *id001
   syntax: -SPAWN
   _provenance:
-    source: code/launcher.cpp
+    source: code/launch/launcher.cpp
     guard: null
 - id: launch:launch
   route_id: launch
@@ -2322,7 +2322,7 @@ launch_options:
   availability: *id001
   syntax: -LAUNCH=<file>
   _provenance:
-    source: code/launcher.cpp
+    source: code/launch/launcher.cpp
     guard: null
 - id: launch:picture-map
   route_id: picture-map
@@ -2334,7 +2334,7 @@ launch_options:
   availability: *id001
   syntax: -PICTUREMAP=<map>
   _provenance:
-    source: code/launcher.cpp
+    source: code/launch/launcher.cpp
     guard: null
 - id: launch:picture-output
   route_id: picture-output
@@ -2345,7 +2345,7 @@ launch_options:
   availability: *id001
   syntax: -PICTUREOUT=<path>
   _provenance:
-    source: code/launcher.cpp
+    source: code/launch/launcher.cpp
     guard: null
 - id: launch:picture
   route_id: picture
@@ -2357,7 +2357,7 @@ launch_options:
   availability: *id001
   syntax: -PICTURE=<file>
   _provenance:
-    source: code/launcher.cpp
+    source: code/launch/launcher.cpp
     guard: null
 - id: launch:replay
   route_id: replay
@@ -2368,7 +2368,7 @@ launch_options:
   availability: *id001
   syntax: -REPLAY=<file>
   _provenance:
-    source: code/launcher.cpp
+    source: code/launch/launcher.cpp
     guard: null
 - id: launch:verify-replay
   route_id: verify-replay
@@ -2379,7 +2379,7 @@ launch_options:
   availability: *id001
   syntax: -VERIFYREPLAY=<file>
   _provenance:
-    source: code/launcher.cpp
+    source: code/launch/launcher.cpp
     guard: null
 - id: launch:tournament-time
   route_id: tournament-time

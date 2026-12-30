@@ -523,7 +523,7 @@ launch_options:
     group: multiplayer
     availability: *all
     sites:
-      - { file: code/launcher.cpp, function: SWITCHES, expression: 'literal:-SPAWN' }
+      - { file: code/launch/launcher.cpp, function: SWITCHES, expression: 'literal:-SPAWN' }
   - id: launch:launch
     title: Launch request
     syntax: -LAUNCH=<file>
@@ -531,7 +531,7 @@ launch_options:
     group: startup
     availability: *all
     sites:
-      - { file: code/launcher.cpp, function: SWITCHES, expression: 'literal:-LAUNCH=' }
+      - { file: code/launch/launcher.cpp, function: SWITCHES, expression: 'literal:-LAUNCH=' }
   - id: launch:picture-map
     title: Map picture
     syntax: -PICTUREMAP=<map>
@@ -539,7 +539,7 @@ launch_options:
     group: map-picture
     availability: *all
     sites:
-      - { file: code/launcher.cpp, function: SWITCHES, expression: 'literal:-PICTUREMAP=' }
+      - { file: code/launch/launcher.cpp, function: SWITCHES, expression: 'literal:-PICTUREMAP=' }
   - id: launch:picture-output
     title: Map picture file
     syntax: -PICTUREOUT=<path>
@@ -547,7 +547,7 @@ launch_options:
     group: map-picture
     availability: *all
     sites:
-      - { file: code/launcher.cpp, function: SWITCHES, expression: 'literal:-PICTUREOUT=' }
+      - { file: code/launch/launcher.cpp, function: SWITCHES, expression: 'literal:-PICTUREOUT=' }
   - id: launch:picture
     title: Map picture settings
     syntax: -PICTURE=<file>
@@ -555,7 +555,7 @@ launch_options:
     group: map-picture
     availability: *all
     sites:
-      - { file: code/launcher.cpp, function: SWITCHES, expression: 'literal:-PICTURE=' }
+      - { file: code/launch/launcher.cpp, function: SWITCHES, expression: 'literal:-PICTURE=' }
   - id: launch:replay
     title: Replay playback
     syntax: -REPLAY=<file>
@@ -563,7 +563,7 @@ launch_options:
     group: startup
     availability: *all
     sites:
-      - { file: code/launcher.cpp, function: SWITCHES, expression: 'literal:-REPLAY=' }
+      - { file: code/launch/launcher.cpp, function: SWITCHES, expression: 'literal:-REPLAY=' }
   - id: launch:verify-replay
     title: Replay verification
     syntax: -VERIFYREPLAY=<file>
@@ -571,7 +571,7 @@ launch_options:
     group: testing
     availability: *all
     sites:
-      - { file: code/launcher.cpp, function: SWITCHES, expression: 'literal:-VERIFYREPLAY=' }
+      - { file: code/launch/launcher.cpp, function: SWITCHES, expression: 'literal:-VERIFYREPLAY=' }
   - id: launch:tournament-time
     title: Tournament time limit
     syntax: -TIME=<minutes>

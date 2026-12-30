@@ -190,7 +190,7 @@ class CommandAdapterTests(unittest.TestCase):
             '};\n'
             'Row const OTHER[] = {\n\t{ "-ELSEWHERE", true },\n};\n')
         self.assertEqual([site.identity for site in sites],
-                         [("code/launcher.cpp", "SWITCHES", "literal:-PLAY=", None)])
+                         [("code/launch/launcher.cpp", "SWITCHES", "literal:-PLAY=", None)])
         self.assertEqual(sites[0].line, 2)
         with self.assertRaisesRegex(ValueError, "SWITCHES table was not found"):
             commands_engine.discover_switch_table("int main() {}\n")

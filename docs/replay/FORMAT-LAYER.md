@@ -23,7 +23,7 @@ These files in the same folder use the rest of the engine and are not part of th
 | `replayplayback_game.cpp` | The functions of `ReplayPlaybackClass` that need the running game. They find the map of a replay, prepare its game, and turn the recorded events into events of the engine |
 | `_replayrecorder.cpp`, `_replayplayback.cpp` | The objects that the game uses, `ReplayRecorder` and `ReplayPlayback` |
 
-`code/launcher_replay.cpp` decides which matches are recorded, and to which file. It starts and verifies replays, and writes the result of a playback.
+`code/launch/launcher_replay.cpp` decides which matches are recorded, and to which file. It starts and verifies replays, and writes the result of a playback.
 
 The layer uses these files outside `code/replay/`, which the launch interface also uses:
 

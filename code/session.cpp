@@ -46,7 +46,7 @@
 #include "globals.h"
 #include "ipxmgr.h"
 #include "language/language.h"
-#include "launcher.h"
+#include "launch/launcher.h"
 #include "msgloop.h"
 #include "netglobal.h"
 #include "progress.h"

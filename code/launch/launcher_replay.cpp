@@ -9,15 +9,15 @@
 
 #include "always.h"
 
-#include "launcher.h"
+#include "launch/launcher.h"
 
 #include "cdfile.h"
 #include "dbgprint.h"
 #include "gamedirs.h"
 #include "globals.h"
-#include "headless.h"
 #include "init.h"
 #include "launch/gamelaunch.h"
+#include "launch/headless.h"
 #include "mainloop.h"
 #include "ramfile.h"
 #include "rawfile.h"

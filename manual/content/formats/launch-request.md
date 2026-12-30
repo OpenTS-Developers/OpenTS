@@ -4,9 +4,9 @@ title: Launch request
 summary: A file with which a launcher starts a game, loads a saved game, plays a replay or makes a picture of a map, and the result file that the game writes back.
 kind: file
 source_files:
-- code/launcher.cpp
-- code/launcher_apply.cpp
-- code/launcher_replay.cpp
+- code/launch/launcher.cpp
+- code/launch/launcher_apply.cpp
+- code/launch/launcher_replay.cpp
 - code/replay/replayrecorder.cpp
 - code/replay/replayrecorder_game.cpp
 - code/replay/replayplayback.cpp
