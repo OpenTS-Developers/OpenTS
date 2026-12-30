@@ -161,7 +161,7 @@ When an animation ends, it can turn into another one at the same place, such as 
 
 ```ini title="art.ini"
 [SOMEANIM]              ; AnimType
-Next=                   ; AnimType, one with Start=0
+Next=                   ; AnimType
 ```
 
 The next animation plays with its own frames, speed and sound.

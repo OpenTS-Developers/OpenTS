@@ -137,7 +137,7 @@ inline AnimStageResult AnimStageClass::Check_End(AnimSequence const & seq)
 	int const stage = Playback.Fetch_Stage();
 
 	if (seq.IsPingPong) {
-		if ((Loops <= 1 && (stage >= seq.Stages || stage == 0)) || (Loops > 1 && (stage >= seq.LoopEnd - seq.Start || stage == seq.Start))) {
+		if ((Loops <= 1 && (stage >= seq.Stages || stage == 0)) || (Loops > 1 && (stage >= seq.LoopEnd - seq.Start || stage == 0))) {
 			Playback.Set_Step(-Playback.Fetch_Step());
 			return(AnimStageResult::TURNED);
 		}
@@ -171,7 +171,8 @@ inline void AnimStageClass::Chain(AnimSequence const & next, int rate, int loops
 {
 	Loops = (unsigned char)loops;
 	Playback.Set_Rate(rate);
-	Playback.Set_Stage(next.Start);
+	Playback.Set_Stage(next.IsReverse ? next.LoopEnd : 0);
+	Playback.Set_Step(next.IsReverse ? -1 : 1);
 }
 
 
