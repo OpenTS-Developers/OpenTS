@@ -61,7 +61,7 @@ To change only a few rules, add a style sheet of your own instead of copying `ki
 button { color: #ffa030; }
 ```
 
-If two rules have equally specific selectors, the later one is used. The style sheet of the screen comes after those in `dialog.rml`, and that of the side is last. `restate.rml` and `gametip.rml` don't use the template, so link your style sheet in copies of them too if it should apply there.
+If two rules have equally specific selectors, the later one is used. The style sheet of the screen comes after the ones in `dialog.rml`, and the side's style sheet is last. `restate.rml` and `gametip.rml` don't use the template, so link your style sheet in copies of them too if it should apply there.
 
 Set sizes in `dp`. One `dp` is one pixel of the game's resolution, and grows or shrinks with the picture when the game is [scaled](/systems/game-options/#scaling). A size in `px` doesn't.
 
@@ -138,7 +138,7 @@ Every style sheet can use these fonts:
 | `wwfont-grad6fnt` | | `GRAD6FNT.FNT` | 16 |
 | `wwfont-12metfnt` | | `12METFNT.FNT` | 16 |
 
-The heights of the `wwfont-` fonts are those of the original files. For sharp letters, set `font-size` to the height or a multiple of it, such as `font-family: wwfont-kia6pt; font-size: 9dp;`.
+The heights of the `wwfont-` fonts are for the original files. For sharp letters, set `font-size` to the height or a multiple of it, such as `font-family: wwfont-kia6pt; font-size: 9dp;`.
 
 `dlgsys` and the `wwfont-` fonts only have Western European letters, and normally show a `?` for others. For Russian or Polish, for example, use [another font](#your-own-fonts). `font-weight: bold` has no effect on them.
 

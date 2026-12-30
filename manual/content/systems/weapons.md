@@ -112,7 +112,7 @@ Range=0                 ; float, cells
 MinimumRange=0          ; float, cells, at least 0.34 less than Range
 ```
 
-A [secondary weapon](#secondary-weapon) without a `MinimumRange` can cover the area close to the unit. This only works if its damage percentage against the target is more than half that of the primary weapon. Otherwise the unit normally backs off instead of switching.
+A [secondary weapon](#secondary-weapon) without a `MinimumRange` can cover the area close to the unit. This only works if its damage percentage against the target is more than half of the primary weapon's. Otherwise the unit normally backs off instead of switching.
 
 ### Projectile speed
 
@@ -334,7 +334,7 @@ DeleteOnSuicide=no      ; boolean, it disappears without exploding
 Explodes=no             ; boolean, damages everything around it
 ```
 
-The weapon itself does no damage. For an explosion, set [`Explodes=yes`](/keys/explodes/#scope-aircrafttype) on the unit. The damage of the explosion is based on the unit's full `Strength`, multiplied by its [`CollateralDamageCoefficient`](/keys/collateraldamagecoefficient/), and the warhead is that of its primary weapon.
+The weapon itself does no damage. For an explosion, set [`Explodes=yes`](/keys/explodes/#scope-aircrafttype) on the unit. The damage of the explosion is based on the unit's full `Strength`, multiplied by its [`CollateralDamageCoefficient`](/keys/collateraldamagecoefficient/), and it uses the warhead of the unit's primary weapon.
 
 This explosion always reaches the cells next to the unit. For the unit to explode when its target is in the next cell, set `Range` to at least `1.34`, because the actual range of a weapon is normally a third of a cell shorter than `Range`.
 

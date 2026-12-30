@@ -35,7 +35,7 @@ On a send frame, the computer first sends, then [waits](/systems/network-synchro
 
 ### Order of commands
 
-All commands of a frame run in the order of the houses in `Houses`, and those of one house in the order in which they were given. The list of houses is the same on every computer, with the human players first, so it doesn't matter whose packet arrived first. In LAN games, the human players are sorted by color.
+All commands of a frame run in the order of the houses in `Houses`, and commands of the same house in the order in which they were given. The list of houses is the same on every computer, with the human players first, so it doesn't matter whose packet arrived first. In LAN games, the human players are sorted by color.
 
 A command is due when its frame is the current one or an earlier one. This can happen after the send period has changed, when its frame is no longer a send frame. The command then runs on the next send frame, on every computer.
 
@@ -90,7 +90,7 @@ After a normal end, a computer waits until all others are at most one send perio
 
 ## Checksums
 
-Each computer calculates a checksum of its game on every frame, `GameCRC`, and keeps those of the last 256 frames. A frame report contains the checksum of the frame on which it was sent. The receiver compares it with its own checksum of the frame `Frame` − `Delay`, which is normally [the same one](/systems/network-synchronization/#frame-report), and does this on the frame for which the report is scheduled. So a difference is noticed about one look-ahead later.
+Each computer calculates a checksum of its game on every frame, `GameCRC`, and keeps the checksums of the last 256 frames. A frame report contains the checksum of the frame on which it was sent. The receiver compares it with its own checksum of the frame `Frame` − `Delay`, which is normally [the same one](/systems/network-synchronization/#frame-report), and does this on the frame for which the report is scheduled. So a difference is noticed about one look-ahead later.
 
 The comparison happens before any command of the frame runs, and it finds all players with a different checksum together. Each player is reported once per match. The result only says that two computers are different, not which of them is wrong. If one of three computers has a different game, that one reports both others.
 
@@ -231,7 +231,7 @@ When a player changes the game speed, the frame rate normally follows with the n
 
 ### Connection quality
 
-The quality in the table of [steps](/systems/network-synchronization/#steps) is what the players see. If a `TIMING` command has a target with a different quality than the target before, all players get the message `Connection quality target: <quality>.`, even if the change itself applies later. The [diplomacy panel](/systems/chat/#diplomacy-panel) shows the quality of the current values instead. It can say `Bad` for a short time while a long look-ahead gets shorter, because every look-ahead above that of its step counts as `Bad`.
+The quality in the table of [steps](/systems/network-synchronization/#steps) is what the players see. If a `TIMING` command has a target with a different quality than the target before, all players get the message `Connection quality target: <quality>.`, even if the change itself applies later. The [diplomacy panel](/systems/chat/#diplomacy-panel) shows the quality of the current values instead. It can say `Bad` for a short time while a long look-ahead gets shorter, because every look-ahead above the one of its step counts as `Bad`.
 
 ## The master
 

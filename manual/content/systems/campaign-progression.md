@@ -70,7 +70,7 @@ CD=-1                   ; integer, picks the first movie and loading screen
 FinalMovie=             ; VQType, plays before the credits
 ```
 
-You can also use a file of your own, such as `battlemod.ini`. The game reads all loose files that match `battle*.ini`, in alphabetical order. After them, it reads `battle.ini` if there is only a copy in an archive, and `battlefs.ini` always comes last. If several files contain the same campaign, the settings in the later file replace those of the earlier one, and all others stay.
+You can also use a file of your own, such as `battlemod.ini`. The game reads all loose files that match `battle*.ini`, in alphabetical order. After them, it reads `battle.ini` if there is only a copy in an archive, and `battlefs.ini` always comes last. If several files contain the same campaign, the settings in the later file replace the ones in the earlier file, and all others stay.
 
 The menu lists the campaigns in the order in which the game finds them. Saved games and [launch files](/formats/spawn-ini/#campaign-missions) contain the position of the campaign in this order, so add new ones at the end if you can.
 

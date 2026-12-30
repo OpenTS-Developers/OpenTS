@@ -96,5 +96,5 @@ Use American spelling.
 - Don't touch changes in the working folder that aren't yours.
 - Only commit, rewrite history, push, publish or release if the user explicitly asked for it.
 - For a small fix by a maintainer in a single commit, stay on the current branch, even if it is `main`. Only create a branch if the user asks for one or the work has to be kept separate.
-- Write the subject of a commit as an instruction, such as "Fix the sidebar flicker", with at most 72 characters. Normally leave out the body. If something has to be explained, add a short fact, but no lists of changes, test results or summaries.
+- Write the subject of a commit as an instruction, such as "Fix the sidebar flicker", with at most 72 characters. Say what you changed, with the names from the code or the INI files, so that people can find it in the history: "Create houses from the map's [Houses] section", not "Create the houses that a mission lists". For a bug, say what went wrong: "Fix a crash when a player with a long name leaves". Normally leave out the body. If something has to be explained, add a short fact, but no lists of changes, test results or summaries.
 - Never add `Co-authored-by` lines or any other line that credits an AI, such as "Generated with".

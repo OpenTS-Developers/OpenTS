@@ -83,7 +83,7 @@ targets:
 credit: [ZivDero, CCHyper, tomsons26]
 ---
 
-The AI now builds its [base](/systems/ai-base-building/) with the settings of its side, or in a mission with those of the side that its house [acts as](/keys/actslike/). They are read from the section of the side in `rules.ini`:
+The AI now builds its [base](/systems/ai-base-building/) with the settings of its side, or in a mission with the settings of the side that its house [acts as](/keys/actslike/). They are read from the section of the side in `rules.ini`:
 
 - [`RegularPowerPlant`](/keys/regularpowerplant/), [`AdvancedPowerPlant`](/keys/advancedpowerplant/) and [`PowerTurbine`](/keys/powerturbine/) for [more power](/systems/ai-base-building/#power-plants)
 - [`AIBaseDefenseCoefficient`](/keys/aibasedefensecoefficient/), [`AIBaseDefensePlaceholders`](/keys/aibasedefenseplaceholders/) and [`AIBaseDefensesWithWalls`](/keys/aibasedefenseswithwalls/) for the number of [base defenses](/systems/ai-base-building/#base-defenses)

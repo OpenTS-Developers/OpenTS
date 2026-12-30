@@ -13,7 +13,7 @@ You can also write it as a percentage, such as `25%`. `0` turns red health off. 
 At red health:
 
 - With the game option [Multi Engineer](/systems/capture/#multi-engineer), engineers can capture an enemy building. If it has more health, they only damage it.
-- [Engineers of the AI](/systems/capture/#ai-engineers) repair their own buildings and those of allies.
+- [Engineers of the AI](/systems/capture/#ai-engineers) repair their own and allied buildings.
 - The AI can [sell the building](/systems/ai-base-building/#ai-building-repair) if it is short of credits.
 - Units and buildings take longer to [cloak](/systems/cloaking/#cloaking).
 - [Tiberian Fiends](/systems/capture/#tiberian-fiends) that are hit can run to Tiberium.

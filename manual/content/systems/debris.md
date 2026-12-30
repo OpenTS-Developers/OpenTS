@@ -312,7 +312,7 @@ LoopCount=0             ; integer, set it to -1, or it can disappear in the air
 
 A meteor with `MinZVel=-100` falls about twice as fast as one with `MinZVel=-50`. The sideways speed is random up to `MaxXYVel`: the higher this is compared to the falling speed, the flatter meteors can come in. They never come from the lower side of the screen.
 
-The explosion of a voxel meteor has the same settings as that of [other voxel debris](/systems/debris/#landing). A meteor animation uses those of [debris animations](/systems/debris/#impact), even for what it breaks into. In water, there is a splash instead of the explosion.
+The explosion of a voxel meteor has the same settings as for [other voxel debris](/systems/debris/#landing). A meteor animation uses the settings of [debris animations](/systems/debris/#impact), even for what it breaks into. In water, there is a splash instead of the explosion.
 
 ### Craters
 

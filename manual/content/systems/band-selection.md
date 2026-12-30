@@ -18,7 +18,7 @@ keys:
   - BuildingWithPipGroupNumberOffset
 ---
 
-Players select units and buildings with the mouse or with hotkeys. They can select those of other players too, but only give orders to their own. If an ally has granted them [shared control](/systems/chat/#shared-control), the units and buildings of this ally can be selected and given orders like their own.
+Players select units and buildings with the mouse or with hotkeys. They can also select other players' units and buildings, but only give orders to their own. If an ally has granted them [shared control](/systems/chat/#shared-control), the units and buildings of this ally can be selected and given orders like their own.
 
 ## Selecting
 

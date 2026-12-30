@@ -153,7 +153,7 @@ End=                    ; integer, for PingPong: number of frames minus 1
 
 For a file with 20 frames, that is `19` in both cases. Don't set `Start` with `Reverse=yes`, or `LoopCount` with `PingPong=yes`.
 
-Use `PingPong=yes` only for animations that are removed together with something else, such as those of a building.
+Use `PingPong=yes` only for animations that are removed together with something else, such as the animations of a building.
 
 ### Next animation
 

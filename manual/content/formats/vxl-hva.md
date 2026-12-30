@@ -149,7 +149,7 @@ With all four tables, the normals 253 to 255 always have medium brightness, rega
 | 24 | 16 bytes for each layer | Names of the layers, not used by the game |
 | 24 + 16 × layers | 48 bytes for each matrix | One matrix for each layer in each frame |
 
-The matrices of frame 0 come first, one for each layer, then those of frame 1, and so on:
+The matrices of frame 0 come first, one for each layer, then the matrices of frame 1, and so on:
 
 ```text
 offset = 24 + 16 × layers + 48 × (frame × layers + layer)

@@ -235,7 +235,7 @@ The setting has no effect in LAN games. A game that a client starts uses the int
 
 ## Volume
 
-Movies and the voices of units have the volume of the sound effects, not that of EVA or the music:
+Movies and the voices of units have the volume of the sound effects, not the volume of EVA or the music:
 
 ```ini title="sun.ini"
 [Audio]

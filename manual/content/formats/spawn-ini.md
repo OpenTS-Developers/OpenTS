@@ -240,7 +240,7 @@ The defaults are fixed. `[MultiplayerDefaults]` in the rules and the player's ow
 
 Don't combine `Bases=no` and `ShortGame=yes`, unless the map gives every player a building or an MCV. Everyone else is defeated immediately.
 
-`Seed` determines random starting positions, countries and colors. It also determines the terrain of a map with [`RandomMap=yes`](/keys/randommap/), but not that of a `.SED` file, which contains its own seed. In a skirmish or mission, `0` means a new random number at each start. In multiplayer, `0` is a normal value, so write a new random number for each match.
+`Seed` determines random starting positions, countries and colors. It also determines the terrain of a map with [`RandomMap=yes`](/keys/randommap/), but not the terrain of a `.SED` file, which contains its own seed. In a skirmish or mission, `0` means a new random number at each start. In multiplayer, `0` is a normal value, so write a new random number for each match.
 
 ## Multiplayer matches
 
@@ -438,7 +438,7 @@ A mission also uses `GameSpeed`, `Seed`, `AutoSaveGame`, `NextSPAutoSaveId`, `Cu
 
 `DifficultyModeHuman` is used for all houses with [`PlayerControl=yes`](/keys/playercontrol/) in the map, and `DifficultyModeComputer` for all other houses. If the player's own house doesn't have `PlayerControl=yes`, it uses `DifficultyModeComputer` too.
 
-**Campaigns:** `CampaignID` is counted from `0` in the order in which the game reads the [campaigns](/systems/campaign-progression/#new-campaigns): first all loose files with a name of the form `battle*.ini`, sorted by name, and then the files set as `Battle` and `BattleExpansion` in [`opents.ini`](/formats/opents-ini/#the-files-it-reads), which can also be in a MIX file. In each file, the order is that of the list in `[Battles]`. If a campaign is in several lists, the first one determines its number.
+**Campaigns:** `CampaignID` is counted from `0` in the order in which the game reads the [campaigns](/systems/campaign-progression/#new-campaigns): first all loose files with a name of the form `battle*.ini`, sorted by name, and then the files set as `Battle` and `BattleExpansion` in [`opents.ini`](/formats/opents-ini/#the-files-it-reads), which can also be in a MIX file. Within a file, the order of the list in `[Battles]` counts. If a campaign is in several lists, the first one determines its number.
 
 The campaign only determines the introduction, the final movie and which side's loading screen is shown. It has no effect on which mission starts. If the [`CD`](/keys/cd/) of the campaign is below `2` or missing, the introduction plays before every mission that is started this way. To avoid that in a later mission, use `CampaignID=-1`.
 
@@ -500,7 +500,7 @@ Port=50000
 
 With the first save of a match, the game copies `spawn.ini` to `spawnSG.ini` in the `Saved Games` folder. To resume the match, the client can use this copy as the new `spawn.ini`, add `LoadSaveGame` and `SaveGameName`, and update the addresses and tunnel numbers. If `spawn.ini` was changed during the match, the copy contains the changes.
 
-- **Names:** The game finds the players in the save by `Name`, ignoring upper and lower case. All names have to be in the save, and the name in `[Settings]` has to be that of the player who wrote it.
+- **Names:** The game finds the players in the save by `Name`, ignoring upper and lower case. All names have to be in the save, and `[Settings]` needs the name of the player who wrote it.
 - **Colors:** `Side` and `Color` don't change anything in the match, but they have to be valid. `Color` still determines the order for `[IsSpectator]`, so use the values of the original file.
 - **Observers:** Every observer in the save has to be an observer in the file, and nobody else can be one.
 - **Missing players:** To resume without a player, remove their section. An AI takes over their units and buildings for good. If they came before an observer in color order, the numbers in `[IsSpectator]` change. One human player is enough to resume.

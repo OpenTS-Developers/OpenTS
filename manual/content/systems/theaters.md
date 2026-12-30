@@ -115,7 +115,7 @@ ImageLetter=            ; one letter, for artwork with NewTheater=yes
 
 These settings are parts of file names. A theater with `Root=DESERT` and `Suffix=DES`, for example, has the control file `desert.ini` and the unit palette `UNITDES.PAL`. `Root` and `IsoRoot` can have up to 16 characters, `Suffix` and `MMSuffix` up to 8.
 
-A theater needs at least the control file, three palettes and the tiles. If you want its artwork to look different from that of the other theaters, also make new files for trees, buildings and so on.
+A theater needs at least the control file, three palettes and the tiles. If you want its artwork to look different from the other theaters, also make new files for trees, buildings and so on.
 
 ### Files
 

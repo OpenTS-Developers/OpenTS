@@ -90,7 +90,7 @@ AllyReveal=yes          ; boolean
 
 They don't get to see the ground that an ally explored earlier.
 
-This also works if only one of the two has allied with the other. If player A allies with player B, B immediately sees what A's units and buildings see. A only sees what those of B see when B allies with A too.
+This also works if only one of the two has allied with the other. If player A allies with player B, B immediately sees what A's units and buildings see. A only sees what B's units and buildings see when B allies with A too.
 
 In missions, the buildings of an allied AI are visible from the start. Its vehicles and infantry normally don't reveal anything until they move, so they can be under the shroud when the mission begins.
 

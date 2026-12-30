@@ -12,4 +12,4 @@ when_omitted:
 
 With values in between, such as `30` or `60`, the particle isn't translucent.
 
-If smoke turns into a [`NextParticle`](/keys/nextparticle/), the `Translucency` of the new particle is ignored. It starts with that of the old one, usually increased by 25.
+If smoke turns into a [`NextParticle`](/keys/nextparticle/), the `Translucency` of the new particle is ignored. It starts with the translucency of the old one, usually increased by 25.

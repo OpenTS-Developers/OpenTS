@@ -17,4 +17,4 @@ credit: [ZivDero]
 
 A music track that repeats now starts again without a gap. When the player changes the option ["Repeat"](/keys/isscorerepeat/), this also applies to the current track.
 
-If the game itself had started a track with [`Repeat=yes`](/keys/repeat/), such as that of an ion storm or the main menu, the trigger action [Play music theme...](/mapping/actions/taction-play-music/) and the team mission [Play music...](/mapping/missions/tmission-play-music/) couldn't replace it. Now they can.
+If the game itself had started a track with [`Repeat=yes`](/keys/repeat/), such as the music of an ion storm or the main menu, the trigger action [Play music theme...](/mapping/actions/taction-play-music/) and the team mission [Play music...](/mapping/missions/tmission-play-music/) couldn't replace it. Now they can.

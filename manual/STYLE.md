@@ -173,7 +173,8 @@ Use the word a modder would look for, and the topic rather than one case of it: 
 - Say what happens before what doesn't: "It only works on vehicles", not "It doesn't work on infantry, aircraft or buildings". In the same way, say how to do it before what can go wrong.
 - Different steps get different words. Noticing a target, choosing it, trying to fire at it and hitting it are not the same.
 - Repeat the name of a key or thing when "it", "that" or "one" could mean something else. Never use "it" for two different things in the same sentence: "The listed buildings also need `DockUnload=yes`, or the harvester can't unload there", not "The buildings in it also need `DockUnload=yes`, or it can't unload there".
-- After "all", "everyone" or "nobody", don't add who that includes, unless readers would expect an exception: "all units, even those of allies", but not "all infantry, including engineers".
+- Name the thing again or use 's instead of writing "that of" or "those of": "the side's position in `[Sides]`, not the country's position in `[Houses]`". In a list, put the short names first: "`Neutral`, `Special` and the player's house", not "the houses of the player, `Neutral` and `Special`".
+- After "all", "everyone" or "nobody", don't add who that includes, unless readers would expect an exception: "all units, even allied ones", but not "all infantry, including engineers".
 - Contractions, "if" and "will" are fine wherever you would say them. Too many conditions in a row read like a flowchart: "Units with X do Y" is often shorter.
 
 > **Before:** If the structure cannot be placed there, the vehicle does not deploy. The local player hears the "cannot deploy here" speech for their own vehicle. A computer house's vehicle orders its house's and allies' units off the site, so a later attempt can succeed.

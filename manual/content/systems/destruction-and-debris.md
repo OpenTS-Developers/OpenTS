@@ -299,7 +299,7 @@ For each survivor, the game goes through these types in order:
 
 If the chosen type is set neither for the side nor in `[General]`, this survivor doesn't get out.
 
-The side is that of the current owner. In a campaign, a map can change it with [`ActsLike`](/keys/actslike/).
+The current owner's side counts. In a campaign, a map can change it with [`ActsLike`](/keys/actslike/).
 
 ## Damage states
 

@@ -43,7 +43,7 @@ With these settings, infantry can do something with a building or vehicle when i
 
 | Setting | What the infantry does | Used up |
 | --- | --- | --- |
-| `Engineer=yes` | [Captures](/systems/capture/#engineers) enemy buildings, repairs those of its owner and allies, and repairs [bridges](/systems/capture/#bridge-repair) | Yes |
+| `Engineer=yes` | [Captures](/systems/capture/#engineers) enemy buildings, repairs its owner's and allied buildings, and repairs [bridges](/systems/capture/#bridge-repair) | Yes |
 | `C4=yes` | Blows up buildings with a [charge](/systems/capture/#demolition-charges) | No |
 | `Agent=yes` and `Infiltrate=yes` | [Spies](/systems/capture/#spies) on buildings | Yes |
 | `VehicleThief=yes` | [Steals](/systems/capture/#vehicle-thieves) vehicles and landed aircraft | Yes, but usually comes out again when the vehicle is destroyed |
@@ -106,7 +106,7 @@ The hut can belong to anyone, and engineers can't capture it. It needs `Repairab
 
 An engineer of the AI looks for buildings by itself on the missions `Hunt` and `Area Guard`, but not on `Guard`. For `Area Guard`, an engineer without a weapon needs a [`GuardRange`](/keys/guardrange/). It then looks for buildings up to twice the `GuardRange` away, but at most 16 cells.
 
-It captures enemy buildings, and repairs those of its owner and allies at red health or below. Without a weapon, it only chooses buildings with `Capturable=yes`, even for repairs. It never repairs buildings without a `Cost`.
+It captures enemy buildings, and repairs its owner's and allied buildings at red health or below. Without a weapon, it only chooses buildings with `Capturable=yes`, even for repairs. It never repairs buildings without a `Cost`.
 
 In skirmish and multiplayer, it normally ignores [neutral buildings](/systems/produce-cash/#ai), and the AI usually [sells](/systems/ai-base-building/#selling-and-rebuilding) the buildings that it captures.
 
@@ -128,7 +128,7 @@ C4Warhead=              ; WarheadType, always set one with an AnimList
 
 The charge destroys the building regardless of its health and armor, and even with `Immune=yes`, unless it is a [bridge repair hut](/keys/bridgerepairhut/) with `Immune=yes`. It can't be removed: the building also explodes if it is repaired or captured in the meantime. Until then, the building can't be sold or undeployed.
 
-The player gets the demolition cursor over enemy buildings, except those with [`LegalTarget=no`](/keys/legaltarget/) and deployed vehicles with [`Capturable=no`](/keys/capturable/). To blow up their own buildings or those of an ally, they have to force-fire at them.
+The player gets the demolition cursor over enemy buildings, except those with [`LegalTarget=no`](/keys/legaltarget/) and deployed vehicles with [`Capturable=no`](/keys/capturable/). To blow up their own or allied buildings, they have to force-fire at them.
 
 Armed infantry can also get this ability with a promotion, with `C4` in its [`VeteranAbilities`](/keys/veteranabilities/) or [`EliteAbilities`](/keys/eliteabilities/). For the second one, [`VeteranCap`](/keys/veterancap/) has to be `2` or more.
 

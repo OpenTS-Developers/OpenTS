@@ -25,6 +25,6 @@ credit:
 
 Before, new cameos were always added at the end of their column, so the order could be different in each game. Now they are [sorted](/systems/sidebar/#cameo-order) by type, such as infantry or vehicles, and then by their position in the lists of the rules. Walls, gates and base defenses come after the other buildings.
 
-In `rules.ini`, [`CameoSortOrder`](/keys/cameosortorder/) moves the cameo of a unit, building or superweapon among those of its type, even past walls, gates and base defenses. Lower numbers come first. [`SortCameoAsBaseDefense`](/keys/sortcameoasbasedefense/) sets whether a building is sorted with the base defenses.
+In `rules.ini`, [`CameoSortOrder`](/keys/cameosortorder/) moves the cameo of a unit, building or superweapon among the others of its type, even past walls, gates and base defenses. Lower numbers come first. [`SortCameoAsBaseDefense`](/keys/sortcameoasbasedefense/) sets whether a building is sorted with the base defenses.
 
 Players who want the old order can set [`SidebarSorting=no`](/keys/sidebarsorting/) in `[Options]` of `sun.ini`.

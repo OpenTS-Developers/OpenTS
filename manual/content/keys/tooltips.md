@@ -8,4 +8,4 @@ when_omitted:
   value: "yes"
 ---
 
-This applies to the tooltips of the sidebar and to those of units and buildings on the map.
+This applies to the tooltips in the sidebar and to the ones of units and buildings on the map.

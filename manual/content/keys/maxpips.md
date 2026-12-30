@@ -18,6 +18,6 @@ when_omitted:
 
 For one pip per round of ammo, set `MaxPips` as high as `Ammo`.
 
-`0` or a negative number hides the pips. Don't use it on harvesters, or those of the AI [don't drive back early](/keys/pipscale/) when they are badly damaged.
+`0` or a negative number hides the pips. Don't use it on harvesters, or the AI's harvesters [don't drive back early](/keys/pipscale/) when they are badly damaged.
 
 With a high number, the pips of a unit extend far to its right, over whatever is next to it. On a building, 6 for each cell of its width fit along its edge.

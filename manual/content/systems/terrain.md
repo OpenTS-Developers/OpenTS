@@ -209,7 +209,7 @@ Explosions can turn some cliffs into a slope that units can drive up:
 CollapseChance=100      ; integer, 0 to 100, percent for each explosion
 ```
 
-Only two cliff tiles of each theater can collapse, those of its [`DestroyableCliffs`](/keys/destroyablecliffs/). Use one of them on the map where players should be able to open a way.
+Only two cliff tiles of each theater can collapse. They are set with [`DestroyableCliffs`](/keys/destroyablecliffs/). Use one of them on the map where players should be able to open a way.
 
 Any explosion that does damage in one of the cliff's cells can make the cliff collapse, regardless of the warhead. [Railguns](/keys/israilgun/) and [sonic waves](/keys/issonic/) can do it too. Players can normally attack these cliffs without holding Ctrl.
 

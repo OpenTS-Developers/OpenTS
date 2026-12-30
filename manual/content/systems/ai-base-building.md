@@ -94,7 +94,7 @@ In skirmish and multiplayer, the AI plans one of each building that meets these 
 ```ini title="rules.ini"
 [SOMEBUILDING]          ; BuildingType
 AIBuildThis=no          ; boolean, yes: the AI can plan it
-Owner=                  ; list of countries, including that of the AI
+Owner=                  ; list of countries, including the AI's country
 TechLevel=255           ; integer, not above the tech level of the match
 Prerequisite=           ; list of BuildingTypes or groups, all in the plan too
 ```

@@ -50,7 +50,7 @@ All of them are in `[Capture]`:
 
 The names of the values aren't case-sensitive. An empty setting is treated as missing. The game stops with an error if `Map` or `Output` is missing, if a value isn't in the table, or if `Frames` is negative. It ignores unknown settings. `Frames` can also be a hexadecimal number such as `$1E`. Text that isn't a number is treated as `0`, and paths longer than 259 bytes are cut off after 259 bytes.
 
-If `Map` is only a file name, the game looks for it in the user folder from [`-USERDIR`](/using/command-line/#user-directory) first, then in its own folder and [all other places](/formats/opents-ini/#the-order-files-are-searched-for-in), including the MIX files. A relative path with a folder starts at the game's folder and not at that of the INI file. A full path also works.
+If `Map` is only a file name, the game looks for it in the user folder from [`-USERDIR`](/using/command-line/#user-directory) first, then in its own folder and [all other places](/formats/opents-ini/#the-order-files-are-searched-for-in), including the MIX files. A relative path with a folder starts at the game's folder and not at the INI file's folder. A full path also works.
 
 With `Frames` at `0`, the picture shows the map as it is when it has just been loaded. With a higher number, triggers and the AI are active first, units can move and Tiberium can grow. This runs as fast as the computer can, and doesn't stop when somebody wins or loses.
 
@@ -81,7 +81,7 @@ If a multiplayer map also has a `Player` like this, set `MultiplayerOnly=yes` in
 
 ## Players
 
-With `Seats=Observer`, a multiplayer map has no players. There are no starting units, no random crates and no fog. Of the units and buildings on the map, the picture only shows those of `Neutral` and `Special`. The others are missing, because their country has no player.
+With `Seats=Observer`, a multiplayer map has no players. There are no starting units, no random crates and no fog. The picture only shows units and buildings of `Neutral` and `Special`. The others on the map are missing, because their country has no player.
 
 `Seats=Listed` starts the map with players, as in a skirmish. It also shows units and buildings on the map if a player has their country. The players are in the same INI file, in the sections of [`spawn.ini`](/formats/spawn-ini/):
 

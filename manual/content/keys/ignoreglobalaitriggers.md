@@ -1,6 +1,6 @@
 ---
 key: IgnoreGlobalAITriggers
-summary: The AI only uses the AI triggers of this map, not those of ai.ini and aifs.ini.
+summary: The AI only uses the AI triggers of this map, not the ones from ai.ini and aifs.ini.
 section: ai-team-production#ai-triggers
 when_omitted:
   kind: value

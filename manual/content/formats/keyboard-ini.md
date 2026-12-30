@@ -112,5 +112,5 @@ Reset All deletes the file and changes the hotkeys immediately, even if the play
 
 - A hotkey works once each time it is pressed, or released if you have added `2048` to its number. Holding the key down doesn't repeat it, so a hotkey for scrolling only moves the view a little.
 - While the player is typing a message, no hotkeys work.
-- Hotkeys that give orders work on the player's own units and buildings, and on those of an ally who has granted [shared control](/systems/chat/#shared-control).
+- Hotkeys that give orders work on the player's own units and buildings, and on an ally's if they have granted [shared control](/systems/chat/#shared-control).
 - Observers can use the hotkeys for the view, screenshots, music, messages and the diplomacy panel, but not those for orders and production.

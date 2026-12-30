@@ -101,7 +101,7 @@ Most of them are in `code/audio/audiodefs.hh`. The last four sizes are in `code/
 | Ambient sounds | 256 |
 | Waiting EVA lines | 8 |
 
-Buffers are rounded up to a power of two. At 22,050 Hz, that of a file stream has 131,072 frames, or about 5.9 seconds.
+Buffers are rounded up to a power of two. At 22,050 Hz, the buffer of a file stream has 131,072 frames, or about 5.9 seconds.
 
 | Time | Value |
 | --- | --- |

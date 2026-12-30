@@ -130,7 +130,7 @@ ScreenTextColor=255,255,255 ; RGB color, text at the end of a match
 
 1. Add it at the end of `[Sides]`. The game uses the position of a side for its archives and [AI triggers](/mapping/ai-triggers/).
 2. Set its [`HunterSeeker`](/keys/hunterseeker/#scope-side), or the superweapon launches nothing. For the [AI](/systems/ai-base-building/), set its power plants and [wall towers](/keys/aiwalltowers/). Older settings such as `GDIHunterSeeker` and `NodHunterSeeker` only work for the first two sides.
-3. If its survivors and spies should be different from those of the other sides, set its [`Crew`, `Technician` and `Engineer`](/systems/destruction-and-debris/#survivor-types) and its [`Disguise`](/keys/disguise/#scope-side). Otherwise it uses those in `[General]`.
+3. If its survivors and spies should be different from the other sides, set its [`Crew`, `Technician` and `Engineer`](/systems/destruction-and-debris/#survivor-types) and its [`Disguise`](/keys/disguise/#scope-side). Otherwise it uses those in `[General]`.
 4. Add [archives](/formats/mix/#side-archives) for its sidebar and EVA, with the position of the side in their names. The original game has four sides, so the first new one uses `SIDEC05.MIX` and `SPEECH05.MIX`. If one of them is missing, the side uses that archive of the first side.
 5. If its menus should look different during a game, add a [style sheet](/systems/ui-files/#sides). It is only used together with the side's own sidebar archive.
 

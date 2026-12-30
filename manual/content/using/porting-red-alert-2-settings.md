@@ -167,7 +167,7 @@ If both weapons can hit a target, OpenTS [chooses the better one](/systems/weapo
 | `NavalTargeting=5`, as on the submarine, or `7` | On the primary weapon's projectile, set `AN=yes` and `AS=yes`. |
 | `NavalTargeting=6` | On the projectiles of both weapons, set `AN=no`. Don't set `AS`. |
 | `LandTargeting=1` | On the projectiles of both weapons, set `AG=no`. Also set `AN=yes` if they should hit targets on water. |
-| `LandTargeting=2` | On the primary weapon's projectile, set `AG=no`, and `AN=yes` if it should hit targets on water. On that of the secondary weapon, set `AG=yes`, so that it attacks targets on land. In OpenTS, the unit also looks for such targets by itself. |
+| `LandTargeting=2` | On the primary weapon's projectile, set `AG=no`, and `AN=yes` if it should hit targets on water. On the secondary weapon's projectile, set `AG=yes`, so that it attacks targets on land. In OpenTS, the unit also looks for such targets by itself. |
 
 Other weapons can have the same projectile. To change it for only one unit, copy the projectile under a new ID and set it as [`Projectile`](/keys/projectile/) of the weapon. If other units have this weapon, copy it too.
 

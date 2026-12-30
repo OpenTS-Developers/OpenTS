@@ -78,7 +78,7 @@ AuxSound2=              ; VocType, when it is about to land
 FlightLevel=500         ; integer, leptons, for all other aircraft
 ```
 
-Terrain and slopes don't change the speed of aircraft, but the [`Airspeed`](/keys/airspeed/) of the difficulty level does. In skirmish and multiplayer, that of the country does too. The veteran ability [`FASTER`](/systems/veterancy/#abilities) also works on aircraft.
+Terrain and slopes don't change the speed of aircraft, but the [`Airspeed`](/keys/airspeed/) of the difficulty level does. In skirmish and multiplayer, the country's `Airspeed` does too. The veteran ability [`FASTER`](/systems/veterancy/#abilities) also works on aircraft.
 
 Players can't send aircraft into the shroud, unless you set [`MoveToShroud=yes`](/keys/movetoshroud/). In missions, their aircraft can then fly there, but not land.
 
@@ -254,13 +254,13 @@ They also don't fly to a landing pad by themselves. An armed one can leave its t
 
 An aircraft that is destroyed in the air crashes, and its passengers die. When it hits the ground, it explodes and [damages everything](/systems/warheads/#explosion-damage) within about 1.5 cells, including units and buildings of its owner. The explosion does 1000 damage with the [`C4Warhead`](/keys/c4warhead/), the same for all aircraft.
 
-To make crashes almost harmless, set the `Verses` of this warhead to `0%`. This also affects some [other explosions](/keys/c4warhead/), such as those of Tiberium and barrels, but not demolition charges.
+To make crashes almost harmless, set the `Verses` of this warhead to `0%`. This also affects some [other explosions](/keys/c4warhead/), such as exploding Tiberium and barrels, but not demolition charges.
 
 An [ion storm](/systems/ion-storms/) makes airborne aircraft crash, and an [EMP](/systems/emp-pulse/) makes aircraft close to the ground crash.
 
 ## Aircraft of the AI
 
-Aircraft of the AI on the `Guard` mission do more by themselves than those of players:
+Aircraft of the AI on the `Guard` mission do more by themselves than the players' aircraft:
 
 - At yellow health or below, they fly to a service depot if their owner has at least 100 credits. The depot has to be of the type in [`RepairBay`](/keys/repairbay/), and the AI has to own one.
 - Without ammo, they fly to a pad from their `Dock`.

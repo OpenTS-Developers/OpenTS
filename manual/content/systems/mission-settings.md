@@ -146,7 +146,7 @@ NewINIFormat=0          ; integer, always set it to 4
 Name=<none>             ; string, up to 43 characters
 Player=                 ; country of the player, set it in every mission
 RequiredAddOn=0         ; integer, 0 or 1, set 1 in Firestorm missions
-SpeechSide=             ; side with the EVA voice, default is that of Player
+SpeechSide=             ; side with the EVA voice, default is the side of Player
 Theme=                  ; ThemeType, the first music track
 ```
 
@@ -231,7 +231,7 @@ Color=DarkRed
 Allies=Nod              ; also enter NOD2 in the list of [Nod]
 ```
 
-With `ActsLike`, the Construction Yards of the house can build what those of the other country can. Without it, a new house normally can't build any buildings, because it isn't in their [`Owner`](/keys/owner/).
+With `ActsLike`, the house's Construction Yards can build the same as the other country's. Without it, a new house normally can't build any buildings, because it isn't in their [`Owner`](/keys/owner/).
 
 ## Map area
 
@@ -276,7 +276,7 @@ The units together can't cost more than the player's house has at the start, so 
 Without `AllowableUnits`, the player can choose from all infantry and vehicles with:
 
 - the player's country in their [`Owner`](/keys/owner/)
-- a [`TechLevel`](/keys/techlevel/#scope-aircrafttype) that isn't `-1` and isn't above that of the house
+- a [`TechLevel`](/keys/techlevel/#scope-aircrafttype) that isn't `-1` and isn't above the house's tech level
 - a [`Cost`](/keys/cost/#scope-aircrafttype) of more than 10
 - a `Category` other than `Civilian`, if they are infantry
 

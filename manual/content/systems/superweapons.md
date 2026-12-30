@@ -373,6 +373,6 @@ The target takes the full `Damage` of the primary weapon, regardless of its armo
 
 The target can be anywhere on the map, even if it is cloaked. Hunter-seekers never choose units and buildings with [`LegalTarget=no`](/keys/legaltarget/#scope-aircrafttype) or [`Invisible=yes`](/keys/invisible/), or harvesters during the [harvester truce](/systems/harvesting/#harvester-truce). If the target is destroyed before the hunter-seeker arrives, it chooses another one.
 
-In missions, hunter-seekers attack anyone who isn't an ally, including civilians. In skirmish and multiplayer, a player's hunter-seekers only attack neutral units and buildings if there are no other enemies left, and those of an AI normally attack the AI's current enemy.
+In missions, hunter-seekers attack anyone who isn't an ally, including civilians. In skirmish and multiplayer, a player's hunter-seekers only attack neutral units and buildings if there are no other enemies left, and an AI's hunter-seekers normally attack its current enemy.
 
 [Ion storms](/systems/ion-storms/) don't stop hunter-seekers. Active [firestorm walls](/systems/laser-fences/) destroy them, unless they have [`IgnoresFirestorm=yes`](/keys/ignoresfirestorm/#scope-aircrafttype).

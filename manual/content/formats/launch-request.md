@@ -104,7 +104,7 @@ scenarios {
 
 ### Multiplayer match
 
-This is the request for the first of two computers. The addresses are those of a local network:
+This is the request for the first of two computers. The addresses are for a local network:
 
 ```text title="request.txt"
 version: 1
@@ -279,7 +279,7 @@ These are only for missions:
 | `CampaignPlayerDifficulty` | Number, `0` to `2` | `1` | [Difficulty](/systems/difficulty/) of the player: `0` easy, `1` normal, `2` hard |
 | `CampaignComputerDifficulty` | Number, `0` to `2` | `1` | Difficulty of the AI, the other way round: `0` is a hard AI, `2` an easy one |
 
-For the levels from the menu, set `CampaignPlayerDifficulty` to `0` and `CampaignComputerDifficulty` to `2` for Easy, or to `2` and `0` for Hard. The player's difficulty applies to houses with [`PlayerControl=yes`](/keys/playercontrol/) in the map, and that of the AI to all others. The setting that the player has chosen in the menu isn't used.
+For the levels from the menu, set `CampaignPlayerDifficulty` to `0` and `CampaignComputerDifficulty` to `2` for Easy, or to `2` and `0` for Hard. The player's difficulty applies to houses with [`PlayerControl=yes`](/keys/playercontrol/) in the map, and the AI's difficulty to all others. The setting that the player has chosen in the menu isn't used.
 
 After the player wins a mission, the campaign continues [as usual](/systems/campaign-progression/#mission-order), even with a `Campaign` of `-1`. The game exits after the last mission, or when the player quits. To start a single mission, set [`OneTimeOnly=yes`](/keys/onetimeonly/) in its map, so that no other one follows.
 
@@ -329,7 +329,7 @@ These settings are for the computer that gets this request. The column "Games" s
 | Field | Type | Games | If it is missing | Contents |
 | --- | --- | --- | --- | --- |
 | `local_player` | `optional uint32` | All | Required for `play`, and to load a multiplayer save | Position of this computer's player in the list of players. In a mission always `0`. It has to be a human and can be an observer |
-| `host` | `bool` | Multiplayer | `false` | Makes this player the [host](/formats/spawn-ini/#the-host). Set it on one computer, preferably that of the first human in the list |
+| `host` | `bool` | Multiplayer | `false` | Makes this player the [host](/formats/spawn-ini/#the-host). Set it for one player only, preferably the first human in the list |
 | `autosave_interval` | `uint32` | All | `0`, no autosaves | Frames between two automatic saves. In multiplayer, it has to be the same on all computers |
 | `next_campaign_autosave` | `uint32` | New mission | `0` | Next file for an autosave: `0` is `AUTOSAVE1.SAV`, `4` is `AUTOSAVE5.SAV` |
 | `next_skirmish_autosave` | `uint32` | New skirmish | `0` | The same for `AUTOSAVE_SKIRMISH1.SAV` to `AUTOSAVE_SKIRMISH5.SAV` |
@@ -495,9 +495,9 @@ A restart and each next mission of a campaign add an entry to `scenarios`. A sav
 | `6` | `GAME_OUTCOME_CONNECTION_LOST` | The other players [voted this player out](/systems/reconnect-dialog/#voting-a-player-out), or didn't answer after a save was loaded during the match |
 | `7` | `GAME_OUTCOME_NOT_STARTED` | A multiplayer match ended before its first frame: another player didn't answer, this player canceled the wait or was voted out, or the loaded games were different |
 
-If the host [continues](/systems/reconnect-dialog/#continue) a match that is out of sync, the outcome is that of the rest of the match.
+If the host [continues](/systems/reconnect-dialog/#continue) a match that is out of sync, the outcome says how the rest of the match ended.
 
-A computer that loses its own connection can't tell this from all others being gone. It drops them and the player plays on alone, so the outcome is that of this game and not `6`. To find out who really won a match, compare the results of all players.
+A computer that loses its own connection can't tell this from all others being gone. It drops them and the player plays on alone, so the outcome says how this game ended and isn't `6`. To find out who really won a match, compare the results of all players.
 
 ### No result file
 

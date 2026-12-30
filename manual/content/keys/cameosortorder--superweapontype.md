@@ -10,6 +10,6 @@ when_omitted:
   value: "0"
 ---
 
-It only works with [`SidebarSorting=yes`](/keys/sidebarsorting/). The cameos of superweapons then always come before those of units, regardless of the number.
+It only works with [`SidebarSorting=yes`](/keys/sidebarsorting/). Superweapons then always come before units, regardless of the number.
 
 Superweapons with the same number appear in the order of `[SuperWeaponTypes]`. To put one before those without a `CameoSortOrder`, use a negative number.

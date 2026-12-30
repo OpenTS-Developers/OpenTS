@@ -10,6 +10,6 @@ when_omitted:
 
 Damage above `BridgeStrength` always works. With `1`, every explosion with at least 2 damage does.
 
-The damage is that of the weapon, with the bonuses of the unit that fires it. [`Verses`](/keys/verses/) have no effect on bridges.
+The weapon does its normal damage, with the bonuses of the unit that fires it. [`Verses`](/keys/verses/) have no effect on bridges.
 
 Explosions with the [`IonCannonWarhead`](/keys/ioncannonwarhead/) always work, regardless of this value, and bring down a high bridge with a single hit.

@@ -72,7 +72,7 @@ These mistakes came up again and again in finished pages:
 | after the player wins a mission | after a won mission |
 | the cells that were revealed before this action | the cells that were revealed before |
 | with neither `Turret=yes` nor `FiringFrames` | without `Turret=yes` and `FiringFrames` |
-| the player's units and those of allies | the units of the player and the ones of allies |
+| the player's and allied units | the units of the player and those of allies |
 | the time between two shots | the time that is between two shots |
 | preferably the same as | best the same as |
 | an infantry unit, infantry appears | an infantry, infantries appear |

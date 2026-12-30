@@ -10,6 +10,6 @@ when_omitted:
   note: "`yes` for the second side, `no` for all others."
 ---
 
-The defenses are those of [`AIBaseDefensePlaceholders`](/keys/aibasedefenseplaceholders/). `yes` has no effect on a side without walls.
+The defenses are set with [`AIBaseDefensePlaceholders`](/keys/aibasedefenseplaceholders/). `yes` has no effect on a side without walls.
 
 The defenses in the wall itself depend on [`AIWallTowers`](/keys/aiwalltowers/) and [`AIWallDefense`](/keys/aiwalldefense/) instead.

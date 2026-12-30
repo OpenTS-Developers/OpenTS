@@ -12,4 +12,4 @@ when_omitted:
 
 If its [`Duration`](/keys/duration/) is over while it is still higher than a bridge, it plants no Tiberium.
 
-Pieces that don't come from a destroyed unit or building, such as those of a meteor, get the color of Tiberium.
+Pieces that don't come from a destroyed unit or building, such as pieces of a meteor, get the color of Tiberium.

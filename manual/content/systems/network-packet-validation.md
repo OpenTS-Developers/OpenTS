@@ -68,7 +68,7 @@ A command packet is accepted as a whole or not at all. All of it is decoded befo
 | `truncated packet envelope` | Less than the 17 bytes of the [frame report](/systems/network-synchronization/#frame-report) |
 | `sender identity mismatch` | The house number in `ID` doesn't match the house number of the player on this connection |
 | `framesync is not alone` | More data after a `FRAMESYNC` |
-| `invalid frame arithmetic` | `Frame` is negative, `Delay` is higher than `Frame`, or the frame of the sender (`Frame` − `Delay`) is more than 250 above that of the receiver |
+| `invalid frame arithmetic` | `Frame` is negative, `Delay` is higher than `Frame`, or the frame of the sender (`Frame` − `Delay`) is more than 250 above the receiver's frame |
 | `nested packet envelope` | A second `FRAMEINFO` or `FRAMESYNC` in the packet |
 | `truncated event` | The data of a command is cut off |
 | `zero megamission count` | A `MEGAMISSION` with the count 0 |
@@ -122,7 +122,7 @@ If the unit or building no longer exists, is inactive or has no health left, the
 | Command | Refused if | Reason | Network | Message |
 | --- | --- | --- | --- | --- |
 | `PRODUCE`, `ABANDON`, `ABANDON_COUNT` | The type doesn't exist. For the two `ABANDON` commands, the index `-1` is allowed and means what the factory is building | `invalid production selector` | no | yes |
-| `PRODUCE`, `SUSPEND`, `ABANDON`, `ABANDON_COUNT` | The [production category](/systems/production/#production-categories) doesn't exist, or isn't that of the type | `invalid production category` | no | yes |
+| `PRODUCE`, `SUSPEND`, `ABANDON`, `ABANDON_COUNT` | The [production category](/systems/production/#production-categories) doesn't exist, or is wrong for the type | `invalid production category` | no | yes |
 | `PRODUCE` | The sender can't build the type at this moment. Resuming a paused unit or building of the same type is always allowed | `production without its requirements` | yes | no |
 | `ABANDON_COUNT` | The count is below 1 or above [`MaximumQueuedObjects`](/keys/maximumqueuedobjects/) + 1 | `invalid abandon count` | no | yes |
 | `PLACE` | The production category doesn't exist | `invalid production category` | no | yes |

@@ -71,7 +71,7 @@ At the top are the frames per second of the game (`Logic frames per second`), th
 
 Rows with `not instrumented` are never measured. The last line shows how long the game took to load the rules and the map, in the same unit as the averages.
 
-The values are normally those of the last second. To get an average over a longer time, turn off `Reset every second`, and click `Reset` when the measurement should begin. After 256 runs of a task, newer runs count more than older ones.
+The values are normally from the last second. To get an average over a longer time, turn off `Reset every second`, and click `Reset` when the measurement should begin. After 256 runs of a task, newer runs count more than older ones.
 
 ## Options for testing
 

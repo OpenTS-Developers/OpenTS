@@ -67,7 +67,7 @@ If you add a `[Weapons]` list to `rules.ini`, its weapons are numbered before al
 
 ## Several files
 
-All rules files and maps can have these lists, except `[Theaters]`. The types of each file are added after those of [the files before it](/formats/multiplayer-rules/#when-they-are-read).
+All rules files and maps can have these lists, except `[Theaters]`. Each file adds its types after the types from [the files before it](/formats/multiplayer-rules/#when-they-are-read).
 
 - The labels only have to be different within one file: `1=REAPER` in `firestrm.ini` doesn't replace `1=MCV` from `rules.ini`.
 - A type that is already in the list doesn't move if a later file lists it again.

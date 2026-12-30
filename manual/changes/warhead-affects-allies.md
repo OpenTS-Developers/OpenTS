@@ -20,6 +20,6 @@ credit:
 - CCHyper
 ---
 
-With [`AffectsAllies=no`](/keys/affectsallies/), a warhead doesn't damage the attacker's own units or buildings or those of allies, even when a player orders the attack. It doesn't heal them either.
+With [`AffectsAllies=no`](/keys/affectsallies/), a warhead doesn't damage the attacker's own or allied units and buildings, even when a player orders the attack. It doesn't heal them either.
 
 CCHyper wrote the Vinifera feature that this is based on.

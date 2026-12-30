@@ -1,5 +1,5 @@
 ---
-title: Files in a side's archives replace those of the game during a match
+title: Files in a side's archives replace the game's files during a match
 category: feature
 release: 0.2.0
 breaking: true
@@ -15,4 +15,4 @@ targets:
 credit: [ZivDero]
 ---
 
-During a match, the [archives of the player's side](/formats/mix/#side-archives) are now searched right after the `PATCH`, `PCACHE`, `EXPAND` and `ECACHE` archives. If a side has its own copy of a file, it replaces the one in the game's own archives and in those of the theater. Before, the side archives were searched after all archives that are loaded at startup. After the match, they are searched last again.
+During a match, the [archives of the player's side](/formats/mix/#side-archives) are now searched right after the `PATCH`, `PCACHE`, `EXPAND` and `ECACHE` archives. If a side has its own copy of a file, it replaces the one in the game's own archives and in the theater's archives. Before, the side archives were searched after all archives that are loaded at startup. After the match, they are searched last again.

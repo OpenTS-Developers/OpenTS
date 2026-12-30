@@ -180,7 +180,7 @@ The MCV is only for skirmish and multiplayer with the game option [`Bases`](/key
 
 ### Armor, speed and firepower
 
-`Armor`, `Speed`, `Firepower`, `Cloak` and `Veteran` crates affect the units and buildings on the ground near the crate, even those of enemies:
+`Armor`, `Speed`, `Firepower`, `Cloak` and `Veteran` crates affect the units and buildings on the ground near the crate, even enemy ones:
 
 ```ini title="rules.ini"
 [CrateRules]
@@ -266,6 +266,6 @@ This works in all types of games, even if the game option `Crates` is off.
 
 ## AI
 
-The AI never drives to a crate on purpose. In skirmish and multiplayer, its vehicles pick up crates that are in their way. They get the same as those of other players, but `Reveal` and `Darkness` have no effect.
+The AI never drives to a crate on purpose. In skirmish and multiplayer, its vehicles pick up crates that are in their way. They get the same as other players' vehicles, but `Reveal` and `Darkness` have no effect.
 
 AI infantry never enters a cell with a crate, and in missions, neither do AI vehicles. On a map, don't place a crate in a passage that is only one cell wide if AI units have to get through.

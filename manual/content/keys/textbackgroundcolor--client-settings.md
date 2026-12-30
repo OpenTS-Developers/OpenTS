@@ -12,4 +12,4 @@ when_omitted:
 
 Enter the number of a color in the palette, up to `255`. `12` is black. With `0`, there is no background.
 
-The color fills a box behind each letter, including those of a message that the player is typing.
+The color fills a box behind each letter, even in a message that the player is typing.

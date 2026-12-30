@@ -1,6 +1,6 @@
 ---
 key: SortCameoAsBaseDefense
-summary: Sorts the cameo of a building with those of the base defenses.
+summary: Sorts the cameo of a building with the base defenses.
 section: sidebar#cameo-order
 see_also: ["SidebarSorting"]
 when_omitted:

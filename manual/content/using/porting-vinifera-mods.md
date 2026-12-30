@@ -111,7 +111,7 @@ AdvancedPowerPlant=NAAPWR
 HunterSeeker=NHUNTER        ; the value of NodHunterSeeker
 ```
 
-Do the same for the first two sides if the ID of the first one doesn't contain `GDI`, or if that of the second one does. There, also set the type that the side shouldn't have to `none`: `PowerTurbine=none` for a side like Nod, `AdvancedPowerPlant=none` for one like GDI.
+Do the same for the first two sides if the ID of the first one doesn't contain `GDI`, or if the ID of the second one does. There, also set the type that the side shouldn't have to `none`: `PowerTurbine=none` for a side like Nod, `AdvancedPowerPlant=none` for one like GDI.
 
 ### Torpedoes
 
@@ -134,7 +134,7 @@ AN=yes                  ; at targets on water and beaches
 
 | In the Vinifera mod | In OpenTS |
 | --- | --- |
-| The Side field of an [AI trigger](/mapping/ai-triggers/) | Enter the position of the side in `[Sides]`, not that of the country in `[Houses]`. Both are counted from `1`, and `0` is still for everyone. |
+| The Side field of an [AI trigger](/mapping/ai-triggers/) | Enter the side's position in `[Sides]`, not the country's position in `[Houses]`. Both are counted from `1`, and `0` is still for everyone. |
 
 If each country has the same position in `[Houses]` as its side in `[Sides]`, you don't have to change anything. This is an example where it isn't the same:
 

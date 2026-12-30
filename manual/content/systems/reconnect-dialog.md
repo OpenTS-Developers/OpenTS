@@ -99,7 +99,7 @@ If the host leaves while the window is open, the [next player](/formats/spawn-in
 A match can go out of sync if the players have different files or options:
 
 - All players need the same version of OpenTS, the same mod and the same map. Sounds, music and movies can be different. Translated texts can too, unless they are in the rules, art or AI files.
-- Don't put files that change the game, such as `art.ini`, into the [archives of a side](/formats/mix/#side-archives), because every player only loads those of their own side.
+- Don't put files that change the game, such as `art.ini`, into the [archives of a side](/formats/mix/#side-archives), because every player only loads the archives of their own side.
 - A client has to write the same match options into the [launch files](/formats/spawn-ini/) of all players.
 - All players should use the same platform, [Win32 or x64](/using/compatibility-and-saves/).
 
