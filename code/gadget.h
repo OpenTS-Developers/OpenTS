@@ -125,6 +125,7 @@ class GadgetClass : public LinkClass
 		*/
 		virtual KeyNumType Input(void);
 		virtual void Draw_All(bool forced=true);
+		static bool Is_Button_Held(void) {return(StuckOn != NULL);}
 		virtual void Delete_List(void);
 		virtual ControlClass * Extract_Gadget(unsigned id);
 		virtual void Flag_List_To_Redraw(void) {LastList = 0;};
@@ -158,7 +159,6 @@ class GadgetClass : public LinkClass
 		/*
 		**	Sets the current color scheme
 		*/
-		/// UNSAFE
 		static void Set_Color_Scheme(const char *scheme) { CurrentColorScheme = scheme; }
 
 		static int Get_Color_Scheme(void);

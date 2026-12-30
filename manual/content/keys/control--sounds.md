@@ -1,33 +1,33 @@
 ---
 key: Control
 scope: sounds
-label: How the samples are played
+label: Sounds
+summary: "How the samples are played: at random, in a loop, with a pause and so on."
+section: [sound-effects#several-samples, sound-effects#loops]
 see_also: [Sounds, Loop, Delay, Attack, Decay, Limit]
 when_omitted:
   kind: value
   value: NORMAL
 ---
 
-Flags that decide how each play is built from the samples in [`Sounds=`](/keys/sounds/). Separate the flags with spaces or commas; they combine. The flags follow Yuri's Revenge, with `SEQUENTIAL` and `QUEUE` from Vinifera. A `Control=` line in a sound section replaces the flags from `[Defaults]` instead of adding to them.
+You can combine several of these words, with spaces between them, such as `Control=LOOP RANDOM`:
 
-- `NORMAL` sets no flag. On its own, the sound plays its first body sample once.
-- `LOOP` repeats the body [`Loop=`](/keys/loop/) times, or until the game stops the sound when `Loop=0`. [`Delay=`](/keys/delay/) can put a silence between cycles.
-- `RANDOM` draws one body sample at random for each play and keeps it for every cycle of that play.
-- `SEQUENTIAL` gives each play the next body sample in list order, returning to the first after the last.
-- `ALL` plays every body sample in list order, and a loop repeats the whole run. `ALL` wins over `RANDOM`, and `RANDOM` wins over `SEQUENTIAL`.
-- `PREDELAY` makes each play wait one `Delay=` silence before its first sample. This applies to one-shots as well as loops, and a loop still waits between cycles.
-- `INTERRUPT` lets a new copy that reaches [`Limit=`](/keys/limit/) replace the quietest copy when the two are within one percent in loudness. Without it, that new copy is refused.
-- `ATTACK` makes the first sample an attack sample, and `DECAY` makes the last sample a decay sample. [`Attack=`](/keys/attack/) and [`Decay=`](/keys/decay/) set other counts.
-- `QUEUE` lets a play refused when it starts keep trying for up to two seconds before it is dropped, whether `Limit=` refused it or no voice was free. It does not cover a `PREDELAY` play refused when its silence ends, or a later cycle of a loop with a `Delay=`.
-- `AMBIENT` is accepted and has no effect.
+| Word | What it does |
+| --- | --- |
+| `RANDOM` | Plays a random sample each time. |
+| `SEQUENTIAL` | Plays the next sample each time, then starts again from the first. All units with this sound share the same sequence of samples. |
+| `ALL` | Plays all samples, one after another. |
+| `LOOP` | Repeats the sound as often as [`Loop`](/keys/loop/) says. |
+| `PREDELAY` | Starts with a pause, which is set with [`Delay`](/keys/delay/). |
+| `ATTACK` | The first sample is only played at the beginning, even in a loop. |
+| `DECAY` | The last sample is only played at the end, even in a loop. |
+| `INTERRUPT` | When the [`Limit`](/keys/limit/) of the sound is reached, a new copy replaces an older one that is about as loud. Without this word, only a louder copy does. |
+| `QUEUE` | If the sound can't be played immediately because of its `Limit` or because all [`Channels`](/keys/channels/) are in use, it waits for up to 2 seconds. This doesn't work together with `PREDELAY`, and doesn't help the repeats of a loop with a [`Delay`](/keys/delay/). |
 
-A flag the engine does not recognize is ignored.
+Use only one of `RANDOM`, `SEQUENTIAL` and `ALL`. With `LOOP` and `RANDOM`, the sample is chosen once, and all repeats use the same one. With `LOOP` and `ALL`, each repeat plays all samples of the main part of the sound.
 
-```ini title="sound01.ini"
-[MYLOOP]
-Sounds=LOOPIN LOOPBODY1 LOOPBODY2 LOOPOUT
-Control=LOOP RANDOM ATTACK DECAY
-Loop=4
-```
+`PREDELAY` with a random `Delay` is useful for units that would otherwise all make the same sound at the same moment.
 
-Each play of `MYLOOP` plays `LOOPIN`, then one of `LOOPBODY1` and `LOOPBODY2` four times, then `LOOPOUT`.
+`INTERRUPT` is for weapons that fire quickly, so that the newest shot is heard.
+
+With `QUEUE`, set [`Limit`](/keys/limit/) to `0` or a high number. The waiting copies count for the limit too, so some of them may never be played.

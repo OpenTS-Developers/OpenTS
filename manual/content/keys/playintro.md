@@ -1,11 +1,12 @@
 ---
 key: PlayIntro
-summary: Controls the one-time `EVA.VQA` startup movie.
+summary: Plays the intro movie EVA.VQA the next time the game starts.
+section: game-options#movies
 when_omitted:
   kind: value
   value: "yes"
 ---
 
-With `PlayIntro=yes`, the game plays `EVA.VQA` before the other startup movies, which play whatever this setting says. Before the movie starts, the game writes `PlayIntro=no` back to the settings file, so later starts skip it even if this one is closed during the movie. Set it to `yes` again to see the movie once more.
+The game sets it to `no` before it plays the movie, so players only see it once. The other movies at the start don't depend on it.
 
-Starting the game with [`FROMINSTALL`](/using/command-line/#from-install) plays `EVA.VQA` whatever this setting says, and still writes `PlayIntro=no`. A game started with [`-SPAWN`](/using/command-line/#spawn) plays no startup movies and neither reads nor changes this setting.
+[`FROMINSTALL`](/using/command-line/#from-install) on the command line plays the movie even with `no`. If a client starts a mission or match directly, the movie isn't played, and the setting doesn't change.

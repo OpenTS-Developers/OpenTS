@@ -15,18 +15,11 @@
 #include <vector>
 
 
-/*
- * A binary min heap ordered by the Score each element carries.
- *
- * The sift is spelled out here because the order equal scores come out in is part of the
- * simulation, and the standard heap algorithms may settle such a tie either way.
- * tests/priorityqueue holds that order.
- */
+// The lowest score comes first. T needs the fields Element and Score.
 template<typename T>
 class PriorityQueueClass
 {
 	public:
-		// The size is how much room to take up front, not a limit on what the queue holds.
 		explicit PriorityQueueClass(int size = 0);
 
 		void Clear(void) { Heap.clear(); }
@@ -38,12 +31,6 @@ class PriorityQueueClass
 		T Replace_Root(T node);
 		bool Remove_Matching(T const & item);
 
-		/*
-		 * Carries the queue to or from a save game as its length followed by its elements,
-		 * so the element type has to describe its own members to the stream. The elements
-		 * travel in heap order rather than score order, because draining the queue to sort
-		 * them would build a different heap and reorder the ties within it.
-		 */
 		template<typename S>
 		void Serialize(S & stream) { stream.Serialize(Heap); }
 
@@ -54,10 +41,6 @@ class PriorityQueueClass
 		static std::size_t Left_Child(std::size_t index) { return((2 * index) + 1); }
 		static std::size_t Right_Child(std::size_t index) { return((2 * index) + 2); }
 
-		/*
-		 * The lowest scoring element sits at slot zero, and the children of the element at
-		 * any slot lie at twice its index plus one and plus two.
-		 */
 		std::vector<T> Heap;
 };
 
@@ -145,12 +128,11 @@ inline bool PriorityQueueClass<T>::Remove_Matching(T const & item)
 		float last_score = last.Score;
 		Heap.pop_back();
 
-		// A parent scoring exactly what the replacement scores leaves it where it stands,
-		// never sifted back down. That is what the extraction order was built on.
 		if (index != 0 && Heap[Parent(index)].Score >= last_score) {
 			std::size_t hole = index;
 			while (hole > 0) {
 				std::size_t parent = Parent(hole);
+				// The order of equal scores affects the game, so keep these comparisons.
 				if (Heap[parent].Score <= last_score) {
 					break;
 				}

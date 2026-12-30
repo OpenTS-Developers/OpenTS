@@ -21,7 +21,7 @@ enum UIAbortChoice
 {
 	UI_ABORT_CONTINUE,
 	UI_ABORT_QUIT,
-	UI_ABORT_RESTART,
+	UI_ABORT_RESTART, // Outside the campaign this means surrender.
 };
 
 

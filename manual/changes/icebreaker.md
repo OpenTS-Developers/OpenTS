@@ -1,5 +1,5 @@
 ---
-title: Add icebreakers and stop other ships breaking ice
+title: Vehicles can be icebreakers, and normal ships no longer break ice
 category: feature
 release: 0.3.0
 targets:
@@ -15,4 +15,6 @@ targets:
 credit: [ZivDero]
 ---
 
-A vehicle with the new `Icebreaker=yes` breaks the ice around every cell it reaches, whatever its `Weight`. A vehicle whose `MovementZone` is `Water` or `WaterBeach` and that is not an icebreaker no longer breaks or cracks ice, however heavy it is. Other vehicles still break or crack ice by weight. No stock vehicle type uses either movement zone.
+A vehicle with [`Icebreaker=yes`](/keys/icebreaker/) breaks the ice that it drives over, regardless of its `Weight`.
+
+Other vehicles with `MovementZone=Water` or `WaterBeach` no longer break or crack ice, even if they are heavy enough. None of the original vehicles has one of these movement zones. For all others, [`IceBreakingWeight`](/keys/icebreakingweight/) and [`IceCrackingWeight`](/keys/icecrackingweight/) work as before.

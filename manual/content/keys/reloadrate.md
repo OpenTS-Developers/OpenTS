@@ -1,4 +1,4 @@
 ---
 key: ReloadRate
-summary: The interval in minutes between attempts to rearm a docked aircraft.
+summary: Time that an aircraft needs to reload one round on a landing pad, in minutes at 15 fps.
 ---

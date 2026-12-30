@@ -82,156 +82,68 @@ class LevitateLocomotionClass : public LocomotionClass
 		static void Read_INI(CCINIClass const & ini);
 
 	private:
-		/*
-		 * This is the state of the levitator's horizontal drift machine. State_AI dispatches
-		 * one frame of handling from it each tick, and anything but STATE_IDLE counts as
-		 * movement as far as the rest of the game is concerned.
-		 */
 		enum {
-			STATE_IDLE,				/// At rest on its cell; bobs in place and picks up new targets.
-			STATE_ACCELERATING,		/// Powered acceleration burst toward a target.
-			STATE_CRUISING,			/// Coasting under drag at mood-velocity; the main travel state.
-			STATE_DECELERATING,		/// Braking to a halt, then re-steers or comes to rest.
-			STATE_DRIFTING,			/// Intentional low-speed drift toward a nearby target.
-			STATE_ARRIVED,			/// Close enough to the target to count as arrived; all motion zeroed.
-			STATE_RECENTERING,		/// Blocked-move recovery: drifts back to cell center to re-path.
-			STATE_DEPARTING,		/// Glides out of the recentered cell on a fresh drift, then cruises.
+			STATE_IDLE,			// Stands still, or starts to move at random.
+			STATE_ACCELERATING,	// Thrusts for AccelerationDuration frames.
+			STATE_CRUISING,		// Glides and is slowed down by Drag.
+			STATE_DECELERATING,	// Brakes to a stop.
+			STATE_DRIFTING,		// Moves slowly to a target nearby.
+			STATE_ARRIVED,		// Less than half a cell from the target.
+			STATE_RECENTERING,	// Was blocked and moves back to the center of the cell.
+			STATE_DEPARTING,	// Leaves the center of the cell in a new direction.
 		} State;
 
-		/*
-		 * This is the magnitude of the current horizontal velocity, recomputed by Update_Speed
-		 * whenever the velocity changes. The state handlers measure it against the cap for the
-		 * unit's current mood, and treat anything under 0.01 as stopped.
-		 */
+		// All speeds are in leptons per frame.
 		double Speed;
 
-		/*
-		 * These are the two components of the unit's horizontal velocity, expressed in leptons
-		 * per frame. Move_AI bleeds them off against MoveRate, adds the current thrust in, and
-		 * steps the unit's position by them once the destination cell has been approved.
-		 */
 		double MoveX;
 		double MoveY;
 
-		/*
-		 * These are the two components of the powered thrust vector, added to the velocity
-		 * once a frame for as long as AccelerationsRemaining lasts. Accelerate builds them
-		 * from the thrust angle, and the drift and arrival handlers zero them again.
-		 */
 		double AccelerationX;
 		double AccelerationY;
 
-		/*
-		 * This is the number of frames of powered thrust left in the current burst. Accelerate
-		 * charges it from AccelerationDuration and Move_AI counts it down. Once it runs out,
-		 * the accelerating state gives way to coasting.
-		 */
+		// In frames.
 		int AccelerationsRemaining;
 
-		/*
-		 * This is the number of blocked moves the unit will tolerate before it gives up on its
-		 * destination. It is recharged from MaxBlockCount on every successful move, so only a
-		 * persistent obstruction can run it out.
-		 */
+		// How often the unit may still be blocked before it gives up its destination.
 		int BlockTriesRemaining;
 
-		/*
-		 * This is the amount of speed bled off the velocity each frame -- ordinary Drag while
-		 * cruising, the steeper IntentionalDeacceleration while braking, and zero while
-		 * drifting, so that a deliberate drift holds its speed.
-		 */
+		// The speed that is lost per frame, despite the name.
 		double MoveRate;
 
-		/*
-		 * This is the levitator's vertical velocity, expressed in leptons per frame. Hover_AI
-		 * steps the unit's height by it, adds lift while the unit is below its hover height,
-		 * subtracts gravity, and scales it back each frame so that the hovering settles
-		 * instead of oscillating.
-		 */
+		// Vertical speed in leptons per frame, despite the name.
 		double Dampen;
 
 	private:
-		/*
-		 * These are the tuning values that govern every levitating unit, read from the
-		 * [LEVITATION] section of the rules by Read_INI. They are shared by the whole class of
-		 * units, so nothing here can be varied from one unit to the next.
-		 */
 		static struct GlobalControlsStruct {
-			/*
-			 * This is the speed bled off the velocity each frame while a unit is coasting,
-			 * which is what eventually brings an unthrusting levitator to a halt.
-			 */
 			double Drag;
 
-			/*
-			 * These are the cruising speed thresholds for the three moods a levitator travels
-			 * in: wandering with nothing to chase, following a destination, and closing on a
-			 * target. The mood in force decides which one the Speed is measured against.
-			 */
+			// Happy: without a target. Following: moves to a destination. PissedOff: attacks.
 			double MaxVelocityWhenHappy;
 			double MaxVelocityWhenFollowing;
 			double MaxVelocityWhenPissedOff;
 
-			/*
-			 * This is the chance per frame that a unit with nothing to chase fires off a
-			 * random thrust, expressed as a fraction (0 - 1). It is what makes an idle
-			 * levitator wander about instead of sitting still.
-			 */
+			// Per frame, from 0 to 1.
 			double AccelerationProbability;
 
-			/*
-			 * This is the length of a powered thrust burst, expressed in game frames. A
-			 * longer burst carries the unit further before it drops back to coasting.
-			 */
+			// In frames.
 			int AccelerationDuration;
 
-			/*
-			 * This is how hard a thrust pushes: the amount added to the unit's velocity on
-			 * each frame of the burst.
-			 */
 			double Acceleration;
 
-			/*
-			 * This is the one-off velocity kick applied the instant a thrust starts, so that
-			 * the unit breaks away at once rather than easing into motion.
-			 */
 			double InitialBoost;
 
-			/*
-			 * This is the number of blocked moves a unit will tolerate before it abandons its
-			 * destination and re-centers on its own cell.
-			 */
 			int MaxBlockCount;
 
-			/*
-			 * This is the speed bled off each frame while a unit is deliberately braking. It
-			 * is steeper than Drag, so a unit closing on a target comes to rest far sooner
-			 * than one merely coasting.
-			 */
 			double IntentionalDeacceleration;
 
-			/*
-			 * This is the speed of a deliberate drift -- the gentle creep a unit uses to close
-			 * the last stretch to a nearby target or to settle back onto its own cell.
-			 */
 			double IntentionalDriftVelocity;
 
-			/*
-			 * This is the range within which a target counts as near, expressed in cells.
-			 * Inside it a unit drifts gently at the target or brakes rather than thrusting.
-			 */
+			// In cells.
 			double ProximityDistance;
 		} GlobalControls;
 
-		/*
-		 * These are the engine sounds a levitating unit makes when it fires a thrust; one is
-		 * picked at random each time. Only every fourth thrust is actually heard, so that a
-		 * swarm of hovering units does not drown out the rest of the battle.
-		 */
 		static TypeList<int> PropulsionSoundEffects;
 
-		/*
-		 * This is the name of the rules section that the global controls are read from.
-		 */
 		static char const * INI_NAME;
 };

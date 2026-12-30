@@ -25,12 +25,6 @@
  *                                                                         *
  *                  Last Update : July 5, 1994   [PWG]                     *
  *                                                                         *
- *-------------------------------------------------------------------------*
- * Functions:                                                              *
- *   BC::Get_Size -- Returns the buffer size of the BufferClass instance   *
- *   BC::Get_Buffer -- Returns pointer to buffer inherent to BufferClass   *
- *   BC::BufferClass -- inline constructor for BufferClass with size only  *
- *   BC::To_Page -- Copys a buffer class to a page with definable x, y, w, h*
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once

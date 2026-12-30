@@ -23,12 +23,6 @@
  *                                                                         *
  *                  Last Update : April 24, 1996 [PWG]                     *
  *                                                                         *
- *-------------------------------------------------------------------------*
- * Functions:                                                              *
- *   *PacketClass::Find_Field -- Finds a field if it exists in the packets *
- *   Get_Field -- Find specified name and returns data                     *
- *   PacketClass::~PacketClass -- destroys a packet class be freeing list  *
- *   PacketClass::Add_Field -- Adds a FieldClass entry to head of packet li*
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

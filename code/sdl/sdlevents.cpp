@@ -20,7 +20,7 @@
 
 namespace
 {
-
+// SDL has its own units on some systems. We need pixels.
 int Pixel(float coordinate, float pixeldensity)
 {
 	return((int)std::floor(coordinate * pixeldensity));
@@ -50,6 +50,9 @@ WindowEvent Window_Event(WindowEventType type)
 }
 
 
+/// <summary>
+/// Adds the events to the list. One SDL event can become several events, or none.
+/// </summary>
 void Window_Events_From_SDL(SDL_Event const & sdlevent, float pixeldensity, int modifiers, std::vector<WindowEvent> & events)
 {
 	WindowEvent event;
@@ -73,7 +76,7 @@ void Window_Events_From_SDL(SDL_Event const & sdlevent, float pixeldensity, int 
 			event.X = Pixel(sdlevent.button.x, pixeldensity);
 			event.Y = Pixel(sdlevent.button.y, pixeldensity);
 
-			// Windows reports every second press of a run of clicks as a double click.
+			// SDL continues to count, so the fourth click is a double click too.
 			if (sdlevent.button.down && sdlevent.button.clicks != 0 && sdlevent.button.clicks % 2 == 0) {
 				event.Clicks = 2;
 			}
@@ -110,7 +113,7 @@ void Window_Events_From_SDL(SDL_Event const & sdlevent, float pixeldensity, int 
 			event.Modifiers = modifiers;
 			event.Repeat = sdlevent.key.down && sdlevent.key.repeat;
 
-			// Windows treats keys pressed with Alt, but not with AltGr, as system keys, and F10.
+			// Windows treats these as system keys: Alt with another key, but not AltGr, and F10.
 			event.System = ((event.Modifiers & WINDOW_MOD_ALT) != 0 && (event.Modifiers & WINDOW_MOD_CTRL) == 0) || event.VirtualKey == VK_F10;
 			events.push_back(event);
 			break;
@@ -130,9 +133,8 @@ void Window_Events_From_SDL(SDL_Event const & sdlevent, float pixeldensity, int 
 			events.push_back(Window_Event(WINDOW_EVENT_FOCUS_GAINED));
 			break;
 
-		// Windows took the capture away from a window that lost the focus, which the game
-		// relies on to end a drag.
 		case SDL_EVENT_WINDOW_FOCUS_LOST:
+			// This ends scrolling and dragging with the mouse.
 			events.push_back(Window_Event(WINDOW_EVENT_CAPTURE_LOST));
 			events.push_back(Window_Event(WINDOW_EVENT_FOCUS_LOST));
 			break;
@@ -142,6 +144,7 @@ void Window_Events_From_SDL(SDL_Event const & sdlevent, float pixeldensity, int 
 			break;
 
 		case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+			// The size can be 0, such as for a minimized window.
 			if (sdlevent.window.data1 > 0 && sdlevent.window.data2 > 0) {
 				event.Type = WINDOW_EVENT_RESIZED;
 				event.Width = sdlevent.window.data1;

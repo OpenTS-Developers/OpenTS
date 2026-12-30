@@ -1,4 +1,4 @@
 ---
 key: TrailerAnim
-summary: The trail animation dropped at intervals for as long as the effect lasts.
+summary: The animation that an animation or debris leaves behind as a trail.
 ---

@@ -68,17 +68,7 @@ inline bool Percent_Chance(int percent)
 }
 
 
-/// <summary>
-/// Calculates a chance event from a fractional probability.
-/// This is the fine grained counterpart to Percent_Chance, which cannot express odds of less
-/// than one percent. A probability of 0.5 returns true half the time, one of 0.004 four times
-/// in a thousand.
-/// </summary>
-/// <param name="probability">The fractional chance to calculate the event upon.</param>
-/// <returns>bool; Did the event occur?</returns>
-/// <remarks>This draws from the synchronized random number generator, so it must only be called
-/// from game logic that every machine performs. The draw is quantized to ten thousandths, so a
-/// probability finer than that never fires.</remarks>
+// probability is 0 to 1.
 inline bool Probability_Of(double probability)
 {
 	return((abs(Scen->RandomNumber()) % 10000) / 10000.0 < probability);
@@ -135,26 +125,14 @@ inline bool Sim_Percent_Chance(int percent)
 }
 
 
-/// <summary>
-/// Picks a random real number between the two values specified.
-/// Unlike Random_Pick, which chooses from the whole numbers in the range, this picks from the
-/// continuous span between them. Use it for the fractional chances and the perturbation amounts
-/// that the animation and particle logic deal in.
-/// </summary>
-/// <param name="a">The lower value of the range.</param>
-/// <param name="b">The upper value of the range.</param>
-/// <returns>Returns with a random number between the two values specified.</returns>
-/// <remarks>This draws from the synchronized random number generator, so it must only be called
-/// from game logic that every machine performs.</remarks>
 inline double Random_Double(double a, double b)
 {
 	int num = Scen->RandomNumber(0, INT_MAX - 1);
 	return((b - a) * (num / double(INT_MAX - 1)) + a);
 }
 
-/// The integer-argument spelling, used by the house AI to weigh a percentage chance. Note
-/// that the two are an overload pair, so a call meant for the form above must spell both of
-/// its arguments as real numbers or it will silently land here instead.
+// Only use this with a = 0. The result is then 0 to 1, not a number up to b. Write 0.0 instead of 0
+// to get the version above.
 inline double Random_Double(int a, int b)
 {
 	int num = Scen->RandomNumber(a, b);

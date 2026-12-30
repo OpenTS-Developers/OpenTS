@@ -1,191 +1,243 @@
 ---
-title: Campaign progression and carry-over
-summary: "Runs the sequence from winning a campaign mission to starting the next one, and carries the global flags, spare money, mission timer and campaign stage across."
+title: Campaigns
+summary: "How to add a campaign, put its missions in order, take money into the next mission, and show movies and briefings."
 category: maps-scenarios
 keys:
-  - NextScenario
-  - AltNextScenario
-  - SkipMapSelect
-  - PreMapSelect
-  - OneTimeOnly
-  - EndOfGame
-  - CarryOverMoney
-  - CarryOverCap
-  - TimerInherit
-  - SkipScore
-  - PostScore
-  - Intro
-  - Brief
   - Action
-  - Win
-  - Lose
-  - FinalMovie
-  - Theme
-  - Player
-  - SpeechSide
-  - Scenario
+  - AltNextScenario
+  - Brief
+  - CarryOverCap
+  - CarryOverMoney
   - CD
-  - SavourDelay
-  - TechLevel
+  - Description
+  - EndOfGame
+  - FinalMovie
+  - Intro
+  - Lose
+  - NextScenario
+  - OneTimeOnly
+  - PostScore
+  - PreMapSelect
+  - RequiredAddon
+  - Scenario
+  - SkipMapSelect
+  - TimerInherit
+  - Win
 related:
+  - type: format
+    id: mapsel-ini
+  - type: format
+    id: vqa
+  - type: system
+    id: mission-settings
+  - type: system
+    id: trigger-springing
   - type: system
     id: difficulty
-  - type: format
-    id: theme-ini
+  - type: system
+    id: starting-forces
   - type: action
     id: TACTION_WIN
   - type: action
     id: TACTION_LOSE
   - type: action
-    id: TACTION_ALLOWWIN
-  - type: action
     id: TACTION_SET_GLOBAL
-  - type: action
-    id: TACTION_SET_TIMER
   - type: event
     id: TEVENT_GLOBAL_SET
 ---
 
-When the player wins a campaign mission, the game plays the mission's ending movies, decides which mission comes next and loads it, without returning to the menus. A few pieces of state are copied out of the won mission and applied to the next one. This page covers that sequence and the carried state. Each setting's page covers what the setting does by itself.
+A campaign is a series of missions that the player starts from the menu. To add one:
 
-Skirmish and multiplayer games never advance to another mission. Winning or losing one of those ends the game.
+1. Enter the campaign and its first mission in a [battle file](/systems/campaign-progression/#new-campaigns).
+2. In `mapsel.ini`, specify which missions [can follow each other](/systems/campaign-progression/#mission-order).
+3. Mark the [last mission](/systems/campaign-progression/#last-mission) in its map.
 
-## Campaigns and stages
+Money, the mission timer and global variables can [carry over](/systems/campaign-progression/#carry-over) into the next mission. Units can't, but there is [another way](/systems/campaign-progression/#units) to bring them back.
 
-A **campaign** is one entry in the `[Battles]` list of `battle.ini`. It supplies three things the progression uses: the [`Scenario`](/keys/scenario/#scope-campaign) its first mission loads from, the [`FinalMovie`](/keys/finalmovie/) played after its last mission, and a [`CD`](/keys/cd/) number that picks its [introduction movie](#the-campaign-level-number).
+## New campaigns
 
-The route from one mission to the next is not in `battle.ini`. It is in `MAPSEL.INI`, or `MAPSEL01.INI` for Firestorm missions, which gives each campaign house an ordered list of **stages**. Each stage names the mission it plays in its `Scenario=` key and lists the stages it can lead to. [MAPSEL.INI](/formats/mapsel-ini/) documents the file.
+These settings add a campaign to the menu:
 
-The campaign records its progress as a **stage number**: the current stage's position in the house's list. No mission file sets it. Each advance sets the number to the stage chosen, and a replay, a restart or a loaded save keeps the number the mission had.
+```ini title="battle.ini"
+[Battles]
+1=SOMECAMPAIGN          ; the numbers only have to differ
 
-Every other mission load starts at the first stage in the list. That includes a new campaign and a campaign mission that a launch file starts partway through a chain. Winning such a mission offers the first stage's choices. With `SkipMapSelect=yes`, its `NextScenario` is matched against those choices, and unless one of them names it, the choice fails as [When the choice fails](#when-the-choice-fails) describes.
-
-Two rules follow from this:
-
-- A mission can lead only to a stage that the current stage lists as a choice.
-- The mission's [`Player=`](/keys/player/#scope-scenarios) house selects the list, so the house a mission is played as decides which progression it belongs to.
-
-## The win sequence
-
-A win does not take effect the moment a trigger declares it. The player's house is flagged to win, and the win takes effect when the pause set by [`SavourDelay`](/keys/savourdelay/) has run out, which leaves the player a few moments to watch the last building fall. [Announce Win](/mapping/actions/taction-announce-win/) skips the pause.
-
-In a campaign, the win also waits until the house's [allow-win count](/mapping/actions/taction-allowwin/) is zero. The flag stays set until then. Skirmish and multiplayer games ignore the count.
-
-Once the win takes effect, these steps run in order:
-
-1. The mission's [`Win`](/keys/win/) movie plays.
-2. The score screen appears, unless the mission sets [`SkipScore=yes`](/keys/skipscore/).
-3. The [`PostScore`](/keys/postscore/) movie plays, then the [`PreMapSelect`](/keys/premapselect/) movie.
-4. With [`OneTimeOnly=yes`](/keys/onetimeonly/), the game ends here.
-5. With [`EndOfGame=yes`](/keys/endofgame/), the campaign's [`FinalMovie`](/keys/finalmovie/) plays, the credits roll and the game ends.
-6. The next mission is chosen, on the map selection screen or, with [`SkipMapSelect=yes`](/keys/skipmapselect/), by the mission itself.
-7. The carry-over state is copied from the won mission.
-8. The [campaign level number](#the-campaign-level-number) goes up by one.
-9. The next mission loads. Its [`Intro`](/keys/intro/), [`Brief`](/keys/brief/) and [`Action`](/keys/action/#scope-scenarios) movies play, and its [`Theme`](/keys/theme/) music starts.
-10. The carry-over state is applied to the mission just loaded.
-
-When the game ends, the player returns to the main menu. A game that a client launched exits instead.
-
-The carry-over state comes from the won mission at step 7, but the terms of the handover come from the incoming mission, which has been loaded by step 10. Those terms are the share of money carried, the ceiling on it, and whether the timer is inherited. A mission reachable by two different routes therefore receives the same share from either.
-
-:::caution[An allow-win tag holds the victory for good]
-Each tag holding an Allow Win action adds one to its house's count when the scenario loads. A tag with a single trigger, which is the usual shape, does not take its one back when the trigger fires. A campaign house with such a tag can be flagged to win and never receive the win. [Allow Win](/mapping/actions/taction-allowwin/) explains why firing leaves the count in place, and which way of removing the tag does clear it.
-:::
-
-## What survives the boundary
-
-The game copies five items out of the won mission and applies four of them to the next one. Everything else about the won mission, including its units, structures and triggers, is discarded.
-
-| Carried | Taken from the won mission | Put into the next mission |
-| --- | --- | --- |
-| The 50 global flags | Their values when the mission ended | Set on the new mission before its first game frame |
-| Spare money | The player's money, including the value of stored Tiberium | A share of it granted as credits, as [Money](#money) describes |
-| The mission timer | Its remaining count | Restored and restarted, only if the new mission sets [`TimerInherit=yes`](/keys/timerinherit/) and the count is above zero |
-| Difficulty | The player's difficulty slot | Not applied. The new mission [handicaps each house](/systems/difficulty/#when-a-house-is-re-handicapped) as it reads the house |
-| The stage | The stage number the advance chose | Replaces the new mission's stage number |
-
-The global flags are the ones [Global Set](/mapping/actions/taction-set-global/) sets and [Global is set](/mapping/events/tevent-global-set/) tests. Their names come from the rules, not from any one mission, so flag 7 means the same thing in every mission of a campaign. Local flags are not carried.
-
-The carried value of global flag `0` also decides where the new mission's view opens: at [`AltHomeCell`](/keys/althomecell/) when the flag is set, and at [`HomeCell`](/keys/homecell/) when it is clear.
-
-The carried state is cleared when the player starts a new campaign or a single scenario from the main menu. A campaign mission started from a launch file also clears it, then sets the global flags [the launch file](/formats/spawn-ini/#a-campaign-mission) lists.
-
-Save games store the carried state, so loading a save restores it as it stood when the save was written.
-
-The incoming mission sets the terms of the handover in its `[Basic]` section, beside the keys that name where the campaign goes next:
-
-```ini title="mission INI"
-[Basic]
-CarryOverMoney=0.5   ; share of the money the player held when the previous mission was won
-CarryOverCap=5000    ; most money the share can grant
-TimerInherit=yes     ; resume the previous mission's timer
+[SOMECAMPAIGN]          ; upper and lower case as above, at most 24 characters
+Scenario=               ; filename with .MAP, first mission, required
+Description=            ; string, name in the menu, default is SOMECAMPAIGN
+RequiredAddon=0         ; integer, 0: base game, 1: Firestorm, -1: Firestorm
+CD=-1                   ; integer, picks the first movie and loading screen
+FinalMovie=             ; VQType, plays before the credits
 ```
 
-## Money
+You can also use a file of your own, such as `battlemod.ini`. The game reads all loose files that match `battle*.ini`, in alphabetical order. After them, it reads `battle.ini` if there is only a copy in an archive, and `battlefs.ini` always comes last. If several files contain the same campaign, the settings in the later file replace the ones in the earlier file, and all others stay.
 
-[`CarryOverMoney`](/keys/carryovermoney/) sets the share of the won mission's money that the next mission grants. A value above `1` counts as `1`, so a mission never grants more than the player finished with. [`CarryOverCap`](/keys/carryovercap/) sets the most the share can grant, except that a cap of exactly `-1` means no ceiling.
+The menu lists the campaigns in the order in which the game finds them. Saved games and [launch files](/formats/spawn-ini/#campaign-missions) contain the position of the campaign in this order, so add new ones at the end if you can.
 
-Carrying money forward needs both keys. A mission that leaves out `CarryOverCap` has a ceiling of `0`, and the player receives nothing.
+A campaign for Firestorm needs `RequiredAddon=1` or `-1` here and [`RequiredAddOn=1`](/keys/requiredaddon-scenarios/) in the map of every mission. A mission without it is played without Firestorm. If the map of the next mission is missing, the campaign can't be continued or the game crashes, so test all branches.
 
-In the example above, a player who finished the previous mission with 12,000 credits would have a share of 6,000, and the cap of 5,000 grants 5,000. The score screen's mission efficiency rating counts the grant as money the player started the mission with.
+## Mission order
 
-The carried amount is not used up. Each replay or restart of the mission grants the same money again, and an inherited timer is restored again too.
+After winning a mission, the player normally chooses the next one on the map selection screen. Which missions are offered there is set in `mapsel.ini`, or in `mapsel01.ini` after a mission with [`RequiredAddOn=1`](/keys/requiredaddon-scenarios/). In this example, the first mission leads to one of two others:
 
-## Choosing the next mission
+```ini title="mapsel.ini"
+[GDI]                   ; country of the player
+Anims=MYANIMS           ; section with palette and animations
+1=STAGE1                ; the first mission of the campaign
+2=STAGE2A
+3=STAGE2B
 
-By default, winning opens the map selection screen, showing the stages the current stage leads to. The player must click one of them; the screen offers no way to leave without choosing. The chosen stage's mission loads next.
+[STAGE1]                ; also needs MapVQ and ClickMap
+Scenario=MYMAP1.MAP
+1=STAGE2A               ; the missions that can follow
+2=STAGE2B
 
-With [`SkipMapSelect=yes`](/keys/skipmapselect/), the mission names its successor. The game takes [`NextScenario`](/keys/nextscenario/), or [`AltNextScenario`](/keys/altnextscenario/) when global flag `1` is set. It then compares that name, ignoring case, with the `Scenario=` value of each stage the current stage leads to, and takes the first match. A name that none of those stages lists is not loaded, even when a mission file of that name exists.
+[STAGE2A]
+Scenario=MYMAP2A.MAP
 
-### When the choice fails
+[STAGE2B]
+Scenario=MYMAP2B.MAP
+```
 
-When the next mission cannot be chosen, the campaign goes on with a mission the player did not pick. Every case below except the last shows an error box saying that map selection could not be started.
+Each country has a list of stages, normally one for each mission. The numbered entries of a stage are the stages that can follow it. The country is the one that the player had in the mission just won, from [`Player`](/keys/player/) in its map. The [movie, the click map and the sounds](/formats/mapsel-ini/#map-selection) of the map selection are set in the same file.
 
-| Failure | Route | What loads next |
-| --- | --- | --- |
-| `NextScenario` or `AltNextScenario` matches none of the stages the current stage leads to | `SkipMapSelect=yes` | The campaign's first mission |
-| The `MAPSEL` file is missing or has no stage list for the player's house | Either | The mission just won, again |
-| The stage number is beyond the end of the house's list | Either | The mission just won, again |
-| The map screen's palette or click map cannot be loaded | Map screen | The mission just won, again |
-| The current stage has no `MapVQ=`, so the screen is skipped | Map screen | The mission just won, again |
+**Every campaign begins at the first stage of the list.** So two campaigns with the same country in the same file also have the same choices after their first mission. If you want to add a campaign without replacing the original one, give its player a [new country](/systems/countries/#new-countries) with its own list.
 
-In every row, the mission that loads is treated as the next mission: its briefing plays, the level number goes up, and it receives the carry-over from the win. When that mission is the one just won, it starts with the flags as they ended and a share of the money the player finished with. The state it received when it was first reached is not applied again.
+If the map selection doesn't appear after a win and the same mission starts again, a setting or a file is missing. The debug log normally [shows which one](/formats/mapsel-ini/#errors).
 
-:::caution[An unreachable name restarts the campaign]
-A mistyped or out-of-sequence `NextScenario` sends the player back to the campaign's first mission. The stage number still points at the stage of the mission just won, so winning that first mission again offers the later stage's choices.
-:::
+### Fixed order
 
-### Loading the chosen mission
+A mission can also lead directly to the next one, without the map selection:
 
-The chosen stage's `Scenario=` value is opened as the mission file. A load that fails shows an error message saying the scenario could not be read. What follows depends on when it failed:
+```ini title="map file"
+[Basic]
+SkipMapSelect=no        ; boolean, yes: goes directly to the next map
+NextScenario=           ; filename with .MAP, map of the next mission
+AltNextScenario=        ; filename with .MAP, if global variable 1 is set
+```
 
-- If the file cannot be opened, the mission just won stays on screen with the player's input still locked from the win. The carry-over state is applied to it anyway, so the player is granted the money share a second time.
-- If the load fails after the file opens, the mission just won has already been cleared. If the new mission requires an expansion that is not installed, or its side or speech files cannot be loaded, the game then crashes when it applies the carry-over state.
+With `AltNextScenario`, the campaign can branch depending on what the player did. A trigger sets global variable `1` with the action [Global Set](/mapping/actions/taction-set-global/). Global variables are counted from `0`, so this is the second one. It stays set in later missions until a trigger [clears it](/mapping/actions/taction-clear-global/). Later missions that don't branch then need the same map in `NextScenario` and `AltNextScenario`.
 
-## Losing and restarting
+The next mission also has to be in [`mapsel.ini`](/systems/campaign-progression/#mission-order), among those that can follow the current one. If it isn't, the game says "Unable to initiate Map Selection!" and loads the first mission of the campaign again. If a [launch file](/formats/spawn-ini/#campaign-missions) started the mission without a campaign, the game ends instead. But the stages only need `Scenario` and the numbered entries there, not the settings for pictures and sounds.
 
-Losing plays the mission's [`Lose`](/keys/lose/) movie and asks whether to replay. Replaying, or choosing to restart from the in-game menu, reloads the current mission and applies the carry-over state to it again, as a win does. The mission therefore starts with the same flags, money and timer it received when it was first reached.
+### Last mission
 
-A reload skips the briefing: the `Intro`, `Brief` and `Action` movies do not play, and a mission without a briefing movie does not open with its objectives page. The difficulty message appears on every load.
+The campaign ends after a mission in which one of these settings is `yes`. Without them, the campaign goes on after it.
 
-A reload reads the copy of the mission file kept when the mission was loaded, so editing or replacing the file since then has no effect. After a [saved game](/formats/save-games/#what-the-file-holds) is loaded, a reload reads the copy stored in the save, which is there only with the deployment's [`CarryScenarioFile=yes`](/formats/opents-ini/#what-a-save-carries). Without one it reads the mission file from disk. The stored copy is what lets a client restart a mission after resuming a saved game, because the client replaces `spawnmap.ini` with a stub when it resumes one.
+```ini title="map file"
+[Basic]
+EndOfGame=no            ; boolean, yes: final movie and credits, then the menu
+OneTimeOnly=no          ; boolean, yes: back to the menu without them
+```
 
-Declining the replay ends the game. Abandoning the mission from the in-game menu also ends it, and sets the campaign level number back to `1`.
+`EndOfGame=yes` is for the last mission of a campaign. It shows the [`FinalMovie`](/keys/finalmovie/) of the campaign and then the credits. `OneTimeOnly=yes` is for a single mission that isn't part of a campaign. In both cases, the score screen and the movies after a win come first.
 
-## The campaign level number
+### Losing and restarting
 
-The campaign level number goes up by one each time a campaign mission is won and the next one loads. No scenario file sets it. It is `1` when the game starts, and three other things change it:
+After a loss, the game asks whether to play the mission again. If the player does that or restarts from the menu, the mission begins with the same money, global variables and timer as the first time. The movies and the briefing at the start are left out, but the player chooses the units for the [dropships](/keys/startingdropships/) again.
 
-- Abandoning a mission from the in-game menu sets it back to `1`.
-- Loading a saved game restores the number the save recorded.
-- A skirmish or multiplayer game sets it back to `1` when it starts.
+### Mission number
 
-Three things read the number:
+The game counts the missions of a campaign. The first one is normally `1`, and the number goes up by one when the campaign goes on to the next mission. If the player finishes a campaign and starts another one right after it, the count goes on from there. The introduction of the campaign only plays with the number `1`, and two settings depend on the number:
 
-- The animated introduction plays when a campaign mission loads with its briefing while the number is `1`, and only for a campaign whose [`CD=`](/keys/cd/) is below `2`. A new campaign's first mission and a mission that a launch file starts partway through a campaign both load with the briefing. A replay or restart skips the briefing, so it never plays the introduction.
-- A house section that leaves out [`TechLevel=`](/keys/techlevel/#scope-house-per-scenario) is given this number as its tech level, so by default tech level rises with campaign progress.
-- In single-player games, a music track whose [`Scenario=`](/keys/scenario/#scope-themes) is above the current number is skipped whenever the game picks the next track, and is missing from the track list in the sound options. This is how a campaign holds its later music back.
+- It is the default [`TechLevel`](/keys/techlevel/#scope-house-per-scenario) of all houses in the map. Set `TechLevel` for every house, or it changes with the number of missions that the player has won.
+- A music track with [`Scenario=3`](/keys/scenario/#scope-themes) is only in the playlist from the third mission on.
 
-Starting a new campaign does not reset the number, so the campaign inherits whatever value the last game left. A campaign that ends through its final mission, `OneTimeOnly` or a declined replay leaves the number raised. A campaign started next, in the same run of the game and with no skirmish or multiplayer game in between, then begins with that number: its animated introduction does not play, and its houses without `TechLevel=` start at the higher tech level.
+### Testing
 
-The introduction played is `INTR<n>.VQA`, where `n` is the campaign's [`CD=`](/keys/cd/). If that file is not available, `INTRO.VQA` plays instead. Each original campaign shipped its introduction as `INTRO.VQA` on its own disc, so a deployment holding every campaign needs the numbered names to play more than one of them.
+With a [launch file](/formats/spawn-ini/#campaign-missions), you can start any mission directly and choose which global variables are set. The mission number is then `1`. A win leads to the missions that follow this one in `mapsel.ini`. If several stages have the same map, the game uses the first of them. The introduction of the campaign isn't played if `CampaignID` is `-1`.
+
+After you have changed a map, leave the mission and start it again from the main menu or the launch file. "Restart" in the menu of the mission normally still uses the old version.
+
+## Carry-over
+
+The player can take money and the mission timer into the next mission. The settings for this are in the map of the next mission, not of the one before:
+
+```ini title="map file"
+[Basic]
+CarryOverMoney=0        ; float, 0 to 1, or a percentage such as 50%
+CarryOverCap=0          ; integer, credits, most that carries over, -1: no limit
+TimerInherit=no         ; boolean, yes: the mission timer continues
+```
+
+For money, always set both `CarryOverMoney` and `CarryOverCap`, or nothing carries over. `CarryOverMoney` is a share of the credits and the stored Tiberium that the player had at the end of the last mission. This money is added to what the player's house gets in the new map.
+
+### Global variables
+
+All 50 global variables always carry over, without any setting. The first two have a special purpose: `0` chooses the [starting view](/systems/mission-settings/#starting-view) of a mission and `1` the [next mission](/systems/campaign-progression/#mission-order), so use the others for everything else. A trigger can use the event [Global is set](/mapping/events/tevent-global-set/) to check what happened in an earlier mission. Local variables don't carry over.
+
+### Units
+
+Units and buildings never carry over. If a unit should come back in the next mission, use a global variable:
+
+1. Near the end of the first mission, a trigger sets the variable if the unit has survived.
+2. In the next mission, a trigger with the event [Global is set](/mapping/events/tevent-global-set/) brings in the unit as a [reinforcement](/mapping/actions/taction-reinforcements/).
+
+If you set the variable earlier, clear it when the unit is destroyed.
+
+## Movies
+
+A mission can show movies at the start and at the end:
+
+```ini title="map file"
+[Basic]
+Intro=                  ; VQType, at the start of the mission
+Brief=                  ; VQType, after Intro
+Action=                 ; VQType, last one before the mission begins
+Win=                    ; VQType, after a win
+PostScore=              ; VQType, after the score screen
+PreMapSelect=           ; VQType, after PostScore
+Lose=                   ; VQType, after a loss
+```
+
+Enter the name from the [`[Movies]` list](/formats/vqa/#registering-a-movie), without the extension. The file has to be in a [MIX archive](/formats/mix/), because the game doesn't play loose movies. If a movie is missing, the game goes on without it.
+
+The player can skip these movies with Escape. In skirmish and multiplayer, `PostScore` and `PreMapSelect` never play, and the others only if a client [turns them on](/systems/starting-forces/#movies).
+
+To show a movie during a mission, use the trigger action [Play Movie](/mapping/actions/taction-play-movie/) or, for the radar, [Play Ingame Movie](/mapping/actions/taction-play-ingame-movie/). A team can do it with [Play movie](/mapping/missions/tmission-play-movie/).
+
+### Order
+
+At the start of a mission:
+
+1. If the mission number is `1`, the movie of the campaign from [`CD`](/keys/cd/), before the loading screen
+2. `Intro`
+3. `Brief`, or the [objectives screen](/systems/campaign-progression/#briefing-text) if there is no such movie
+4. The selection of units for the dropships, if [`StartingDropships`](/keys/startingdropships/) is above `0`
+5. `Action`
+
+After a win:
+
+1. `Win`
+2. The score screen, unless the map has [`SkipScore=yes`](/keys/skipscore/)
+3. `PostScore`
+4. `PreMapSelect`
+5. The map selection, the [next mission](/systems/campaign-progression/#fixed-order) or the [end of the campaign](/systems/campaign-progression/#last-mission)
+
+After a loss, `Lose` plays, and then the game asks whether to play the mission again.
+
+### Briefing text
+
+The objectives screen shows the text of the briefing. It appears at the start of a mission without a `Brief` movie, and the player can open it later from the menu. With a `Brief` movie, it has a button that plays the movie again. Write the briefing even if the mission has a movie, or the screen will be empty:
+
+```ini title="map file"
+[Briefing]
+1=Nod has built a base in this sector.@@
+2=Objective One: Build a Tiberium Refinery.@
+3=Objective Two: Destroy the base.
+```
+
+The lines are joined into one text of up to 1023 characters, with spaces between them. [`@`](/formats/ini-syntax/#line-breaks-in-text) starts a new line.
+
+The text can also be in `mission.ini`, or in `mission1.ini` for maps with [`RequiredAddOn=1`](/keys/requiredaddon-scenarios/). In a campaign, it then replaces the text in the map:
+
+```ini title="mission.ini"
+[MYMAP1.MAP]            ; the map file of the mission, all in capitals
+Name=First Contact      ; string, replaces the name in the map
+Briefing=MYTEXT         ; name of the section below, at most 31 characters
+
+[MYTEXT]
+1=Nod has built a base in this sector.
+```
+
+If the map is in a folder, the name of the section needs it too, such as `[MAPS/MISSIONS/MYMAP1.MAP]`.

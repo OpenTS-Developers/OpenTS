@@ -1,5 +1,5 @@
 ---
-title: Aim an anti-air defense at a chosen aircraft
+title: Allow players to order air defenses to attack an aircraft
 category: balance
 release: 0.2.0
 targets:
@@ -15,6 +15,8 @@ credit:
 - dkeeton
 ---
 
-A defense whose weapon can hit only targets in the air used to refuse attack orders and choose its own targets. It now accepts an attack order against an aircraft in flight within its range and fires at that aircraft. The attack cursor appears only over targets the weapon can hit, so a landed aircraft, a ground unit or open ground shows none. `AimableSams` in the client launch file, `SPAWN.INI`, is not read, because OpenTS allows the order without it.
+Defenses whose weapon can only hit targets in the air, such as the original SAM sites, used to ignore attack orders and only chose targets automatically. Now players can order them to attack an aircraft in the air that is in range. The attack cursor only appears over targets that the weapon can hit, so not over the ground, units on the ground or aircraft that have landed.
+
+A client doesn't have to set `AimableSams` in [`spawn.ini`](/formats/spawn-ini/) for this. The game ignores it.
 
 dkeeton is credited for the ts-patches patch this follows, which enabled the order through `AimableSams`.

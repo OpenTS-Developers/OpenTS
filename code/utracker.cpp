@@ -29,14 +29,6 @@
  *  The UnitTracker class exists to track the various statistics           *
  *   required for internet games.                                          *
  *                                                                         *
- *                                                                         *
- * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - *
- *                                                                         *
- *  Functions:                                                             *
- *                                                                         *
- *                                                                         *
- *                                                                         *
- *                                                                         *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 
@@ -227,10 +219,6 @@ void UnitTrackerClass::To_PC_Format (void)
 }
 
 
-/// <summary>
-/// Saves or restores the totals in host order. A load takes the number of entries from the
-/// save, since a house is rebuilt before the type lists its trackers are sized from.
-/// </summary>
 void UnitTrackerClass::Serialize(SaveStreamClass & stream)
 {
 	To_PC_Format();

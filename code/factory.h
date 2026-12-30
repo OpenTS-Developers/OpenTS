@@ -26,8 +26,6 @@
  *                                                                                             *
  *                  Last Update : December 26, 1994 [JLB]                                      *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -111,11 +109,6 @@ class FactoryClass : public AbstractClass, private StageClass
 		int Cost_Per_Tick(void);
 
 	private:
-		/*
-		 * These are the object types waiting to be built once the current production has
-		 * finished, in the order they were ordered. Buildings are never queued, and the
-		 * queue holds no more than MaximumQueuedObjects entries.
-		 */
 		DynamicVectorClass<const TechnoTypeClass *> QueuedObjects;
 
 		/*
@@ -140,6 +133,7 @@ class FactoryClass : public AbstractClass, private StageClass
 		**	regardless of the number of installment payments that are made.
 		*/
 		int Balance;
+		// Unused.
 		int OriginalBalance;
 
 		/*
@@ -163,10 +157,8 @@ class FactoryClass : public AbstractClass, private StageClass
 		*/
 		bool IsSuspended;
 
-		/*
-		 * Reflects if the factory is suspended because of being put on hold, as opposed to being done
-		 * producing the object or being unable to produce it.
-		 */
+		// True if the player has paused the production. If this is false, a suspended production
+		// resumes once a factory can build the object again.
 		bool IsOnHold;
 };
 

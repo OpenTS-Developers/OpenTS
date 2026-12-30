@@ -1,5 +1,5 @@
 ---
-title: Pass over the score screen when a launch file asks
+title: Allow clients to turn off the score screen after a match
 category: feature
 release: 0.2.0
 targets:
@@ -15,4 +15,4 @@ credit:
 - CCHyper
 ---
 
-`SkipScoreScreen=yes` in `[Settings]` of `SPAWN.INI` skips the score screen at the end of a skirmish or network match. The ending movie still plays when `PlayMoviesInMultiplayer=yes` turns movies on. A map's `SkipScore` still affects only campaign missions.
+With `SkipScoreScreen=yes` in `[Settings]` of [`spawn.ini`](/formats/spawn-ini/#display), there is no [score screen](/systems/leaving-a-match/#score-screen) after a skirmish or multiplayer match. The movie at the end still plays if `PlayMoviesInMultiplayer=yes` turns movies on. [`SkipScore`](/keys/skipscore/) in a map still only works in missions.

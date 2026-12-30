@@ -2,6 +2,6 @@
 command_id: launch:capture
 ---
 
-A relative path is taken from the game's own folder. [Map capture description](/formats/capture-ini/) describes the file, what a capture draws, and how the game exits.
+With this file, you can choose more than with [`-CAPTUREMAP`](/using/command-line/#capture-map): the whole map or only the playable area, with or without shroud, and with players and their starting units. You can also run the map for some time before it is drawn. All of this is set in the [map capture description](/formats/capture-ini/), an INI file.
 
-Giving it with [`-CAPTUREMAP=`](/using/command-line/#capture-map) or [`-CAPTUREOUT=`](/using/command-line/#capture-output) stops the run before the map is loaded.
+A relative path starts at the game's folder. Don't combine `-CAPTURE` with `-CAPTUREMAP` or [`-CAPTUREOUT`](/using/command-line/#capture-output), or the game won't produce a picture.

@@ -1,4 +1,4 @@
 ---
 key: Level
-summary: The brightness added for each height level of a cell, or a height offset for the map's cells.
+summary: Makes a projectile move like a torpedo, or sets the starting height of a map's cells or how much brighter high ground is.
 ---

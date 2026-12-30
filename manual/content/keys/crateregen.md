@@ -1,14 +1,12 @@
 ---
 key: CrateRegen
-summary: The range, in minutes, of the random lifetime given to each random crate.
-see_also: ["system:crates"]
+summary: How long random crates lie in one place before they move, in minutes at 15 fps.
+section: crates#random-crates
 when_omitted:
   kind: value
   value: "10"
 ---
 
-Each random crate gets a lifetime between half this value and twice it, in minutes of game time. The default of `10` gives lifetimes between 5 and 20 minutes; `CrateRegen=3` gives lifetimes between 1.5 and 6 minutes. Raising the value makes crates stay in place longer.
+It doesn't change how many crates there are. With `0` or a negative number, all random crates jump to another place in every frame. For crates that hardly ever move, set a high number.
 
-When a crate's lifetime runs out, it is removed and the engine tries to place a new random crate elsewhere. The setting therefore controls how often crates move around the map, not how many there are.
-
-Crates drawn into the map and crates dropped by destroyed vehicles have no lifetime and stay until something collects them. [How long a crate lasts](/systems/crates/#how-long-a-crate-lasts) covers expiry and replacement.
+Crates that a map contains or that a vehicle has dropped don't disappear.

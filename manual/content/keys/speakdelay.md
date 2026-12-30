@@ -1,19 +1,12 @@
 ---
 key: SpeakDelay
-summary: Minutes an EVA announcement waits before it may be repeated.
-see_also: ["system:power"]
+summary: Shortest time until EVA repeats the same warning, in minutes.
+section: eva-speech#repeated-warnings
 when_omitted:
   kind: value
   value: "2"
 ---
 
-After EVA announces one of these warnings, the same warning waits this many minutes before it can be announced again:
+With `0`, EVA repeats warnings about money, storage and power without a break while the problem lasts. Negative values can crash the game.
 
-- the player's base is under attack, or an ally's base is under attack;
-- funds are low;
-- Tiberium storage is nearly full;
-- [power is low](/systems/power/#player-feedback).
-
-The funds and storage warnings share one wait, so either one holds back the other. The attack warnings and the power warning each wait separately. A larger value spaces the warnings further apart.
-
-The wait is scaled by the game speed setting, so it lasts roughly the same real time at any speed.
+With a very high value, she can still say each warning once. To get rid of one completely, [replace its file](/systems/eva-speech/#replacing-messages) with a silent one.

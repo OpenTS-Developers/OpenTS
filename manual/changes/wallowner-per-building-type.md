@@ -1,5 +1,5 @@
 ---
-title: Let a structure type refuse to claim map walls
+title: Allow buildings to not own the walls around them on a map
 category: feature
 release: 0.3.0
 targets:
@@ -18,6 +18,6 @@ credit:
 - Rampastring
 ---
 
-`WallOwner=no` in a structure type's `rules.ini` section stops that type's buildings from claiming the walls placed with the map, even when their owner's country allows it. The other structure types of that country still claim walls.
+With [`WallOwner=no`](/keys/wallowner/#scope-buildingtype) on a building, the game ignores this building when it determines who owns the [walls that are already on the map](/systems/walls-and-gates/#walls-on-the-map), even if `WallOwner` of the country is `yes`. The other buildings of the country still count.
 
-Credits to Rampastring for his original Vinifera implementation.
+Rampastring wrote the Vinifera feature that this is based on.

@@ -32,7 +32,7 @@ struct UIDesyncPlayerRow
 	std::string Name;
 	std::string Status;
 	std::string Color;
-	std::string Mark;
+	std::string Mark; // File name of the icon. Can be empty.
 };
 
 
@@ -48,7 +48,7 @@ struct UIDesyncState
 	bool Counting = false;
 	std::string CountdownText;
 
-	float Countdown = 0.0f;
+	float Countdown = 0.0f; // The part of the time that is left, 0 to 1.
 	std::string CountdownColor;
 };
 

@@ -39,10 +39,6 @@ enum MZoneType {
 };
 
 
-/// <summary>
-/// Is this the movement zone of a water-only vehicle? Such a vehicle is naval; every other
-/// vehicle is a land vehicle, including hover and amphibious ones.
-/// </summary>
 constexpr bool Is_Water_Only_Zone(MZoneType zone)
 {
 	return(zone == MZONE_WATER || zone == MZONE_WATER_BEACH);

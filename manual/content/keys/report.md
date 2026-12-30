@@ -1,4 +1,4 @@
 ---
 key: Report
-summary: The sound effect played when the weapon fires, or when the animation starts.
+summary: The sound of a weapon's shots, or the one that plays when an animation starts.
 ---

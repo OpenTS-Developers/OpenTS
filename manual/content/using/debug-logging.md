@@ -1,6 +1,6 @@
 ---
 title: Debug logs and console
-summary: Every run writes a timestamped log beside the executable or in the user directory, and the debug console can be opened to watch that output live.
+summary: Where the debug log is, what to look for in it, how to watch it while the game runs, and what to check before you share it.
 category: troubleshooting
 source_files:
   - code/dbgprint.cpp
@@ -13,25 +13,27 @@ related:
     id: launch:console-debug
 ---
 
+The game writes a debug log each time it runs. You don't have to turn it on. When you report a problem, send the whole file, because the version and the options are at the beginning.
+
 ## Where the log is written
 
-Every run, in Release and Debug builds alike, writes a new log to a `Debug` folder. With [`-USERDIR`](/using/command-line/#user-directory), that folder is in the user directory; a relative user directory is taken from the directory that holds the executable. Without it, the folder is in the directory that holds the executable. The file is named for the local time the process started:
+The logs are in the folder `Debug` next to `Game.exe`, or in the folder from [`-USERDIR`](/using/command-line/#user-directory). The name contains the date as day, month and year, and the local time when the game was started:
 
-```
+```text
 Debug/DEBUG_17-08-2026_06-00-35.LOG
 ```
 
-Because each run gets its own file, the log from a run that crashed is still there after the next launch. When two processes start within the same second, the second adds its process id to the name.
+Each run has its own file, with another number at the end if two start in the same second. So the log of a crash still exists after you have started the game again. Look for the one with the time of that run.
 
-If the game cannot write to the executable's directory, pass `-USERDIR` to keep a log. If the folder or the file cannot be created, the game still runs, and its output still reaches the console and an attached debugger.
+When the game starts, it deletes logs that haven't changed for 14 days. Copy a log that you want to keep. A log can be up to 64 MB in size. The game then writes no more lines to it, and the last one begins with `*** Log size limit reached.`
 
-At startup, the game deletes logs last written more than 14 days ago. A single log stops growing at 64 MB, and its last line then says that the size limit was reached.
+If there is no log, the game can't write to this folder. Use [`-USERDIR`](/using/command-line/#user-directory) to choose another one.
 
-## What the log opens with
+## First lines
 
-Every log opens with the OpenTS wordmark and a banner that identifies the build. For example:
+The log starts with the version of OpenTS and how it was started:
 
-```
+```text
 Version  : OpenTS 0.2.0 (x86 release build)
 Commit   : f6842d2c on main (modified)
 Committed: 2026-08-17 05:30:39
@@ -41,35 +43,50 @@ Codepage : ANSI 65001, OEM 437
 Options  : -XC
 ```
 
-- `Version` gives the platform, `x86` or `x64`, and whether this is a release or debug build.
-- `modified` means the build was made from a working copy with edits, so it does not exactly match the named commit.
-- `Codepage` shows the text code pages Windows gave the game. The game asks for UTF-8, which is code page 65001. Windows versions before Windows 10 version 1903 ignore that request.
-- `Options` lists the launch options the game was started with.
+| Line | Meaning |
+| --- | --- |
+| `Version` | `x86` is the Win32 version, `x64` the 64-bit one. After it, `release` or `debug` |
+| `Commit` | The exact state of the source code. With `(modified)`, the program was built from code with other changes |
+| `System` | Windows 11 also has the number `10.0`, with `22000` or higher after it |
+| `Codepage` | Should be `ANSI 65001`. With another number, paths with letters of other languages may not work |
+| `Options` | The [command line options](/using/command-line/), or `(none)` |
 
-## Reading the rest
+In the game, press Ctrl+V in the main menu to see the version, the commit, and whether it is a debug or a release build.
 
-Each line after the banner starts with the time it was written:
+## Useful lines
 
-```
-[06:00:35.412] Video: renderer is Direct3D 11
-```
+After that, each line normally starts with the time, such as `[06:00:35.412]`. After a crash or an error, start at the end of the file. Otherwise, search for one of these texts:
 
-Some lines are written in several parts while the engine works through a step. Such a line carries one time, from when its first part was written:
+| Question | Text in the log |
+| --- | --- |
+| Which folders does the game use? | `[GameDirs]` |
+| Has it read [`opents.ini`](/formats/opents-ini/)? | `[DeploymentConfig] Read` |
+| Why [doesn't it start](/using/game-data/#missing-files)? | `Failed` |
+| Are there [mistakes in INI files](/formats/ini-syntax/#debug-log)? | `INI:` |
+| Which [graphics interface](/keys/renderer/) does it use? | `Video: renderer is` |
+| Why is there no sound? | `Audio:` |
+| Why does a [dialog](/systems/ui-files/#errors) look wrong or not open? | `UI:`, `UI error:`, `UI warning:` |
 
-```
-[06:19:45.401] Bootstrap..... PATCH.MIX EXPAND03.MIX CACHE.MIX ...OK
-```
+Not every missing file is in the log. For example, it doesn't mention [sounds](/formats/sound-ini/#debug-log) that don't exist, and the names after `Init Secondary Mixfiles.....` include some archives that the game hasn't found.
 
 ## Opening the console
 
-Debug builds always open the console. Release builds open it when [`-XC`](/using/command-line/#console-debug) is passed. The console opens before the game writes its first log line, so it shows the whole log, including startup. It keeps about 4,000 lines of scrollback.
+The console is a window that shows the log while the game runs. Start the game with [`-XC`](/using/command-line/#console-debug) to open it:
 
-The console's close button is disabled, because closing a console window ends the program that owns it. Close the game instead.
+```text title="Command Prompt"
+Game.exe -XC
+```
 
-The console also shows text that a windowed program has no other place to display, such as the help that `-?` prints. In a Release build, pass `-XC` together with `-?` to read that help.
+If the game closes immediately because of a wrong option, `-XC` also shows the reason. Debug builds normally open the console automatically. In a debug build, [`-XP`](/using/command-line/#event-debug) also adds the orders that this computer sends in a multiplayer match to the log.
 
-After printing the help, and when it rejects an option or cannot use a directory named on the command line, the game waits for a keypress in the console before it exits, so the text stays readable.
+The console shows the last 4,000 lines or so. Older ones are only in the file. You can't close its window, because that would end the game too. Close the game instead.
 
 ## Before sharing a log
 
-A log describes what the engine did, and in multiplayer that includes other people. Expect to find player names as typed in the lobby and the network addresses of the machines in the game. Read a log before attaching it to a public bug report. The same applies to an [out-of-sync report](/using/out-of-sync-reports/).
+Read a log before you publish it. It can contain:
+
+- the names of players in multiplayer matches
+- their network addresses
+- paths of folders on your computer, which can include the name of your Windows account
+
+The same applies to [out-of-sync reports](/using/out-of-sync-reports/), which contain names but no addresses, and to [crash reports](/using/crash-reports/#before-sharing-a-folder).

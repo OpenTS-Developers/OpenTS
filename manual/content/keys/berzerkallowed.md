@@ -1,14 +1,15 @@
 ---
 key: BerzerkAllowed
-summary: Whether a cyborg turns berserk when a hit takes it below half strength.
+summary: Lets cyborgs go berserk when a hit takes them below half of their health.
+section: capture#cyborgs
 see_also: ["Cyborg", "ConditionRed"]
 when_omitted:
   kind: value
   value: "no"
 ---
 
-With `BerzerkAllowed=yes`, a [`Cyborg=yes`](/keys/cyborg/) infantryman goes berserk when one hit takes it from at least half its maximum strength to below half. The hit must not be one that would destroy it. If the same hit also takes it below [`ConditionRed`](/keys/conditionred/), it does not go berserk. Once berserk, a soldier stays berserk.
+A berserk cyborg switches to the `Area Guard` mission and from then on also attacks its own and allied units and buildings. Cyborgs of the AI go berserk too, but they hardly ever attack their own side.
 
-A berserk soldier attacks allies as well as enemies. Its target search no longer skips allied objects, including allies standing in the cells it scans. A soldier that goes berserk from damage is also put on the guard-area mission.
+A hit that also takes the cyborg to red health doesn't make it go berserk. With the default [`ConditionRed`](/keys/conditionred/) of `.5`, nearly every hit that takes the cyborg below half of its health does this, so set a lower one.
 
-The [Go Berzerk](/mapping/actions/taction-go-berzerk/) trigger action and the [Go Berzerk](/mapping/missions/tmission-berzerk/) team mission make infantry berserk directly. Neither reads this setting, and neither requires the infantry to be a cyborg or to be damaged.
+The [Go Berzerk](/mapping/actions/taction-go-berzerk/) trigger action and the [Go Berzerk](/mapping/missions/tmission-berzerk/) team mission work on all infantry, even with `BerzerkAllowed=no`.

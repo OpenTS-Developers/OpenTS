@@ -1,27 +1,17 @@
 ---
 title: Particle systems
-summary: "How a particle system's behavior decides which settings take effect, how systems end, and which systems an object can hold at once."
+summary: "How to add or change smoke, gas, flames, sparks, the trails of railguns and the smoke of buildings."
 category: weapons-projectiles
 keys:
-  - AttachedParticleSystem
-  - AttachedSystem
-  - BarrelParticle
   - BehavesLike
   - ColorList
   - ColorSpeed
   - Damage
-  - DamageParticleSystems
-  - DamageSmokeOffset
   - Deacc
-  - DefaultFirestormExplosionSystem
-  - DefaultSparkSystem
   - DeleteOnStateLimit
   - EndStateAI
   - FinalDamageState
-  - Gravity
-  - HalfDamageSmokeLocation1
   - HoldsWhat
-  - IsRailgun
   - Laser
   - LaserColor
   - Lifetime
@@ -35,9 +25,7 @@ keys:
   - NextParticle
   - NextParticleOffset
   - Normalized
-  - NumLoopFrames
   - OneFrameLight
-  - Particle
   - ParticleCap
   - ParticlesPerCoord
   - PositionPerturbationCoefficient
@@ -50,23 +38,18 @@ keys:
   - SpawnRadius
   - SpawnSparkPercentage
   - SpawnTranslucencyCutoff
-  - Spawns
   - SpiralDeltaPerCoord
   - SpiralRadius
   - StartColor1
   - StartColor2
-  - StartFrame
   - StartStateAI
   - StateAIAdvance
   - Translucency
   - Translucent25State
   - Translucent50State
-  - UseFireParticles
-  - UseSparkParticles
   - Velocity
   - VelocityPerturbationCoefficient
   - Warhead
-  - Webby
   - WindDirection
   - WindEffect
   - XVelocity
@@ -83,183 +66,322 @@ related:
     id: TACTION_REMOVE_PARTICLE_ANIM
 ---
 
-A particle system creates, ages, moves and removes the particles it holds. Particles take no turn of their own, so nothing happens to a particle except during its system's turn. The system's [`BehavesLike`](/keys/behaveslike/) value selects which of those steps run and which settings in the system's section are read.
+Smoke, gas, flames, sparks and the trails of railguns consist of particles. To add one of these effects, make a particle system and a particle, and then set the system on the weapon, warhead, unit or building that should have it.
 
-Most settings apply to only some behaviors. A setting the behavior does not read is loaded and then ignored, so a section with fifteen assignments can produce an effect controlled by four of them. The two tables below list every setting each behavior reads.
+## Particles
 
-## Particle system types and particles in brief
-
-Two kinds of type definition work together. Both have a `BehavesLike` key, and both accept the same seven names, so they are easy to confuse.
-
-A **ParticleSystemType** describes an emitter: how often it creates particles, how many, in which direction, and when it stops. A **ParticleType** describes one puff, spark, flame or cloud: how it looks, how long it lives, how it moves, and what it does to objects it touches. The system's [`HoldsWhat`](/keys/holdswhat/) names the one particle type it creates. [Rules registration lists](/formats/rules-registries/) covers how the `[ParticleSystems]` and `[Particles]` lists are read and what an unknown name does.
+Every effect needs two sections. The particle system determines when and where particles appear, and the particle is a single puff of smoke, flame or spark:
 
 ```ini title="rules.ini"
-[ParticleSystems]
-0=MYSMOKESYS
+[SOMESYSTEM]            ; ParticleSystemType, list it in [ParticleSystems]
+BehavesLike=            ; type of effect from the table below, required
+HoldsWhat=              ; ParticleType, required
+Lifetime=-1             ; integer, frames, 0 or less is no limit
 
-[Particles]
-0=MYSMOKEPUFF
-
-[MYSMOKESYS] ; the emitter
-BehavesLike=Smoke
-HoldsWhat=MYSMOKEPUFF
-SpawnFrames=10
-Slowdown=.0025
-SpawnCutoff=15.0
-
-[MYSMOKEPUFF] ; the thing emitted
-Image=SGRYSMK1
-BehavesLike=Smoke
-MaxEC=80
-Velocity=6
-Deacc=.02
-EndStateAI=20
+[SOMEPARTICLE]          ; ParticleType, list it in [Particles]
+BehavesLike=            ; normally the same as on the system, required
+MaxEC=1                 ; integer, frames, at least 1, how long it lasts
 ```
 
-The two `BehavesLike` values are independent. [The system's value](/keys/behaveslike/#scope-particlesystemtype) decides how particles are emitted and aimed. [The particle's value](/keys/behaveslike/#scope-particletype) decides what each particle does once it exists. They do not have to match. A smoke system can hold spark particles: the system decides when particles appear and whether they get successors, and each spark particle still ages and moves as a spark.
+| `BehavesLike` | Effect | Where to set the system |
+| --- | --- | --- |
+| `Smoke` | [Smoke](/systems/particle-systems/#smoke) | [`Particle`](/keys/particle/) of a warhead, [`DamageParticleSystems`](/keys/damageparticlesystems/) of a unit or building, [`NaturalParticleSystem`](/keys/naturalparticlesystem/) of a building, [`AttachedSystem`](/keys/attachedsystem/) of voxel debris |
+| `Gas` | [Gas](/systems/particle-systems/#gas) that does damage | `Particle` of a warhead |
+| `WeakGas` | A [second gas](/systems/particle-systems/#second-gas) for some of the weapons | `Particle` of a warhead |
+| `Fire` | [Flames](/systems/particle-systems/#flames) | [`AttachedParticleSystem`](/keys/attachedparticlesystem/) of a weapon with `UseFireParticles=yes` |
+| `Spark` | [Sparks](/systems/particle-systems/#sparks) | `AttachedParticleSystem` of a weapon with `UseSparkParticles=yes`, `DamageParticleSystems`, `Particle` of a warhead |
+| `Railgun` | [Trail of a railgun](/systems/particle-systems/#railgun-trails) | `AttachedParticleSystem` of a weapon with `IsRailgun=yes` |
+| `Web` | [Web](/systems/warheads/#webs) that catches infantry | `Particle` of a warhead with `Webby=yes` |
 
-## What each system behavior reads
+Each type has its own settings and ignores the settings of the others.
 
-Each row lists the settings that a running system with that `BehavesLike` value reads on its turn. The system ignores every other setting in its section.
+After its `Lifetime`, a system normally creates no more particles. Those that are already there last as long as they normally would.
 
-Four settings apply to every system, including those in the last two rows. [`Lifetime`](/keys/lifetime/) counts down for every system. [`OneFrameLight`](/keys/oneframelight/), [`LightSize`](/keys/lightsize/) and [`ParticleCap`](/keys/particlecap/) control the glow that a system of any behavior can cast. The table names these four only where a behavior also uses them in another way.
+In a mission, a [trigger action](/mapping/actions/taction-particle-anim/) can also start smoke or sparks at a waypoint.
 
-| `BehavesLike` | Used keys |
+### Animation
+
+The images of smoke, gas, flames and webs are SHP files. Sparks and the trails of railguns are only single pixels and ignore these settings:
+
+```ini title="rules.ini"
+[SOMEPARTICLE]          ; ParticleType
+Image=                  ; filename, without extension, default [SOMEPARTICLE]
+EndStateAI=0            ; integer, up to 127, normally the number of frames
+StartStateAI=0          ; integer, first frame, less than EndStateAI
+StateAIAdvance=4        ; integer, 1 to 127, higher is slower
+DeleteOnStateLimit=no   ; boolean, removes the particle after its animation
+Translucency=0          ; 0, 25, 50 or 75, higher is more translucent
+```
+
+With `DeleteOnStateLimit=yes`, the particle disappears at the end of its animation. Otherwise, it lasts until its [`MaxEC`](/keys/maxec/) is over. Gas and webs repeat the animation until then. Smoke stays on the frame with the number in `EndStateAI`, so set it to the number of frames minus 1 there. For flames, always set `DeleteOnStateLimit=yes`.
+
+If the `MaxEC` is too low, a particle disappears in the middle of its animation. To always show all of it for smoke and gas, set `MaxEC` to at least `EndStateAI` × (`StateAIAdvance` + 1).
+
+The image of a flame needs [four animations](/systems/firing-geometry/#flames) for different directions, and `EndStateAI` is the number of frames in one of them.
+
+Particles are only translucent at the highest [detail level](/keys/detaillevel/#scope-client-settings) of the player. At the lowest one, smoke and sparks are invisible.
+
+### Next particle
+
+When a particle disappears, others can take its place. That way, smoke spreads as it rises, or a cloud of gas gets thinner at the end:
+
+```ini title="rules.ini"
+[SOMEPARTICLE]            ; ParticleType, only for Smoke, Gas, WeakGas and Web
+NextParticle=             ; ParticleType
+Radius=0                  ; integer, leptons, only for Smoke, set it to 8 or more
+NextParticleOffset=0,0,0  ; X,Y,Z, leptons, not for Smoke
+```
+
+Smoke turns into two new particles on opposite sides of the old one, and `Radius` determines how far away they are. All others turn into one new particle.
+
+## Smoke
+
+A smoke system creates one puff after the other, and each of them rises:
+
+```ini title="rules.ini"
+[SOMESYSTEM]            ; ParticleSystemType with BehavesLike=Smoke
+HoldsWhat=              ; ParticleType, the section below, required
+SpawnFrames=1           ; integer, frames between two puffs, at least 1
+SpawnCutoff=0           ; float, frames, set it higher than SpawnFrames
+SpawnRadius=0           ; integer, leptons, how far apart the puffs start
+
+[SOMEPARTICLE]          ; ParticleType with BehavesLike=Smoke
+Velocity=0              ; float, leptons per frame, how fast it rises
+Deacc=0                 ; float, leptons per frame it loses each frame, up to 2
+```
+
+It also needs an [image](/systems/particle-systems/#animation) and a [`MaxEC`](/keys/maxec/).
+
+Smoke normally continues until the end of the match unless you set `Slowdown` or `Lifetime`. So always limit the [duration](/systems/particle-systems/#duration) of smoke that comes from an explosion.
+
+### Duration
+
+Smoke can get thinner over time and then end:
+
+```ini title="rules.ini"
+[SOMESYSTEM]               ; ParticleSystemType with BehavesLike=Smoke
+Slowdown=0                 ; float, 0 or more, higher ends earlier
+SpawnCutoff=0              ; float, frames, set it higher than SpawnFrames
+SpawnTranslucencyCutoff=0  ; float, frames, between SpawnFrames and SpawnCutoff
+```
+
+At first, there is a new puff every [`SpawnFrames`](/keys/spawnframes/) frames. In each frame, `Slowdown` is added to this time, so the puffs appear less and less often. When the time is longer than `SpawnTranslucencyCutoff`, new puffs are more translucent, and when it is longer than `SpawnCutoff`, there are no more.
+
+For example, this smoke starts with a puff every 10 frames and ends when there are more than 15 frames between two of them:
+
+```ini title="rules.ini"
+[BigGreySmokeSys]
+SpawnFrames=10
+Slowdown=.0025
+SpawnTranslucencyCutoff=13
+SpawnCutoff=15
+```
+
+With `Slowdown=0`, the smoke doesn't get thinner. To end it, set a [`Lifetime`](/keys/lifetime/).
+
+### Wind
+
+Smoke and gas can drift with the wind. It blows in the same direction on the whole map and for the whole match:
+
+```ini title="rules.ini"
+[General]
+WindDirection=-1        ; integer, set it to a direction from 0 to 7
+
+[SOMEPARTICLE]          ; ParticleType, only for Smoke, Gas and WeakGas
+WindEffect=0            ; integer, 0 to 10, higher drifts faster
+```
+
+## Gas
+
+An explosion can release gas. It sinks to the ground, spreads out and damages everything on the ground in its cell, even the player's own units and buildings:
+
+```ini title="rules.ini"
+[SOMEWARHEAD]           ; WarheadType
+Particle=               ; ParticleSystemType with BehavesLike=Gas
+
+[GasCloudSys]           ; ParticleSystemType, always has this name
+BehavesLike=            ; has to be Gas
+HoldsWhat=              ; ParticleType, the gas, required
+
+[SOMEPARTICLE]          ; ParticleType with BehavesLike=Gas
+Damage=0                ; integer, damage of one hit
+Warhead=                ; WarheadType, required
+MaxDC=0                 ; integer, frames between two hits, set it to 1 or more
+```
+
+The weapon needs a [`Damage`](/keys/damage/#scope-weapontype) above `0`, or its explosion releases no gas. The particle also needs an [image](/systems/particle-systems/#animation) and a [`MaxEC`](/keys/maxec/).
+
+The explosion releases the particle from `[GasCloudSys]`, even if the `Particle` of the warhead is another system with `BehavesLike=Gas`.
+
+Each particle does its damage separately, so several in the same cell do more. Nobody gets experience for what gas destroys, and everything that it kills normally turns into a [visceroid](/systems/tiberium/#visceroids).
+
+### Second gas
+
+To give one weapon a different gas, make a new system with `BehavesLike=WeakGas` and set it as the `Particle` of the warhead. The explosion then releases the particle in the `HoldsWhat` of this system. For a gas that does damage, the particle still needs `BehavesLike=Gas`.
+
+Set [`Lifetime=1`](/keys/lifetime/) on the new system. The gas lasts just as long with it, but without it, the empty systems of all explosions are only removed at the end of the match.
+
+## Flames
+
+Flames are the particles of a [fire weapon](/systems/firing-geometry/#fire-weapons). That page has the settings for their damage, range and image. These set how they slow down, and how their animation fits the distance:
+
+```ini title="rules.ini"
+[SOMEPARTICLE]          ; ParticleType with BehavesLike=Fire
+Velocity=0              ; float, leptons per frame, set it above 0
+Deacc=0                 ; float, subtracted from its speed in each frame
+EndStateAI=0            ; integer, up to 127, frames for each direction
+FinalDamageState=       ; integer, last frame with damage, default EndStateAI
+Normalized=no           ; boolean, fits the animation to the distance
+DeleteOnStateLimit=no   ; boolean, removes the flame after its animation
+```
+
+The frames are counted from `0` for each direction. A flame that has slowed down to `0` disappears.
+
+With `Normalized=yes`, a flame shows the frame in `FinalDamageState` at about the time it gets to the target, near or far, so set it lower than `EndStateAI`. The frames after it do no damage and can show the flame burning out behind the target. Set `DeleteOnStateLimit=yes` as well, so that the flame disappears when they are over.
+
+### Fading out
+
+A flame can become more translucent during its animation:
+
+```ini title="rules.ini"
+[SOMEPARTICLE]          ; ParticleType with BehavesLike=Fire
+Translucent25State=-1   ; integer, frame from which it is 25% translucent
+Translucent50State=-1   ; integer, frame from which it is 50% translucent
+```
+
+With `-1`, the flame doesn't change. Any other number has to be above `StartStateAI` and below `EndStateAI`, because the flame only changes when its animation gets to this frame. For a flame that fades out, set `Translucent50State` to the higher number.
+
+Players only see this at the highest [detail level](/keys/detaillevel/#scope-client-settings).
+
+## Sparks
+
+A spark system throws one or more bursts of sparks. You can use it for a [spark weapon](/systems/firing-geometry/#spark-weapons), as the [`Particle`](/keys/particle/) of a warhead, or for damaged units and buildings with [`DamageParticleSystems`](/keys/damageparticlesystems/).
+
+```ini title="rules.ini"
+[SOMESYSTEM]            ; ParticleSystemType, list it in [ParticleSystems]
+BehavesLike=            ; has to be Spark
+HoldsWhat=              ; ParticleType with BehavesLike=Spark, required
+SparkSpawnFrames=0      ; integer, frames, how long there are bursts, above 0
+SpawnSparkPercentage=0  ; float, 0 to 1, chance of a burst in each frame
+ParticleCap=50          ; integer, at least 2, higher makes larger bursts
+```
+
+There is always a burst in the last frame of `SparkSpawnFrames`. For a single burst, set `SparkSpawnFrames=1`. The chance doesn't matter then.
+
+Each spark is a single pixel and needs no image, but at least two [colors](/systems/particle-systems/#colors) and a [`MaxEC`](/keys/maxec/) above `1`, or it disappears immediately.
+
+### Speed
+
+Each spark gets a random speed and direction, within the limits that you set on the particle:
+
+```ini title="rules.ini"
+[SOMEPARTICLE]          ; ParticleType with BehavesLike=Spark
+MaxEC=1                 ; integer, frames, set it longer than their flight
+XVelocity=1             ; integer, leptons per frame, sideways, not 0
+YVelocity=1             ; integer, leptons per frame, sideways, not 0
+MinZVelocity=0          ; integer, leptons per frame, upward
+ZVelocityRange=1        ; integer, leptons per frame, random addition, not 0
+
+[SOMESYSTEM]            ; ParticleSystemType with BehavesLike=Spark
+SpawnDirection=0,0,0    ; X,Y,Z, direction, 0,0,0 is all directions
+```
+
+With the defaults, you don't see any sparks, so set a higher `MaxEC` and higher velocities.
+
+The sparks fly in an arc and disappear when they hit the ground, a bridge or a building, even if `MaxEC` isn't over. On a building, sparks that are lower than 150 leptons disappear immediately, because they hit the building itself. To let a damaged building spark, let them start higher with [`DamageSmokeOffset`](/keys/damagesmokeoffset/).
+
+### Colors
+
+Sparks and the particles of [railgun trails](/systems/particle-systems/#railgun-trails) change their color while they are visible:
+
+```ini title="rules.ini"
+[SOMEPARTICLE]          ; ParticleType, BehavesLike=Spark or Railgun
+ColorList=              ; (R,G,B),(R,G,B), at least two colors, required
+ColorSpeed=0            ; float, higher changes the color faster
+StartColor1=0,0,0       ; RGB color
+StartColor2=0,0,0       ; RGB color
+```
+
+Each particle fades from one color in the list to the next. The last color doesn't change anymore.
+
+To give the particles different colors at the start, set `StartColor1` and `StartColor2`. Each particle then starts with a random color between these two and fades to the second color in the list. The first one is no longer used, but has to be there:
+
+```ini title="rules.ini"
+[WeldingSpark]
+ColorList=(0,128,255),(255,255,255),(200,200,150),(80,80,80),(0,0,0)
+StartColor1=80,255,255  ; light blue
+StartColor2=255,255,100 ; yellow
+ColorSpeed=.13
+```
+
+### Light
+
+A particle system can light up the ground around it:
+
+```ini title="rules.ini"
+[SOMESYSTEM]            ; ParticleSystemType
+LightSize=0             ; integer, up to 64, higher is larger and brighter
+OneFrameLight=no        ; boolean
+ParticleCap=50          ; integer, number of particles for the full light
+```
+
+`OneFrameLight` determines when there is light:
+
+| `OneFrameLight` | Light |
 | --- | --- |
-| `Smoke` | [`HoldsWhat`](/keys/holdswhat/), [`SpawnFrames`](/keys/spawnframes/), [`Slowdown`](/keys/slowdown/), [`SpawnCutoff`](/keys/spawncutoff/), [`SpawnTranslucencyCutoff`](/keys/spawntranslucencycutoff/), [`SpawnRadius`](/keys/spawnradius/) |
-| `Fire` | [`HoldsWhat`](/keys/holdswhat/), [`SpawnFrames`](/keys/spawnframes/) |
-| `Spark` | [`HoldsWhat`](/keys/holdswhat/), [`SparkSpawnFrames`](/keys/sparkspawnframes/), [`SpawnSparkPercentage`](/keys/spawnsparkpercentage/), [`SpawnDirection`](/keys/spawndirection/), plus [`ParticleCap`](/keys/particlecap/) for the size of each burst and [`LightSize`](/keys/lightsize/) for a flash on the first frame, which appears only when [`OneFrameLight`](/keys/oneframelight/) is off |
-| `Railgun` | [`HoldsWhat`](/keys/holdswhat/), [`ParticlesPerCoord`](/keys/particlespercoord/), [`SpiralRadius`](/keys/spiralradius/), [`SpiralDeltaPerCoord`](/keys/spiraldeltapercoord/), [`PositionPerturbationCoefficient`](/keys/positionperturbationcoefficient/), [`MovementPerturbationCoefficient`](/keys/movementperturbationcoefficient/), [`VelocityPerturbationCoefficient`](/keys/velocityperturbationcoefficient/), [`Laser`](/keys/laser/), [`LaserColor`](/keys/lasercolor/) |
-| `Gas`, `WeakGas`, `Web` | nothing, [`HoldsWhat`](/keys/holdswhat/) included |
-| A name outside the seven, or no name at all | nothing, [`HoldsWhat`](/keys/holdswhat/) included |
+| `no` | A flash of 10 frames, only from spark systems and only at the highest [detail level](/keys/detaillevel/#scope-client-settings). It needs a burst in the first frame, so use `SparkSpawnFrames=1` or `SpawnSparkPercentage=1` |
+| `yes` | Light from any particle system, as long as it has particles. With fewer particles than `ParticleCap`, the light is weaker |
 
-No behavior reads [`Spawns`](/keys/spawns/#scope-particlesystemtype).
+## Railgun trails
 
-Some places that build a system ask it for one particle at once, whatever its behavior. That particle comes from `HoldsWhat`. A warhead's [`Particle`](/keys/particle/), an exploding barrel's [`BarrelParticle`](/keys/barrelparticle/) and each cell of a web blast work this way. For a gas, weak gas or web system, this first particle is the only one `HoldsWhat` ever supplies; every later particle is a successor. The [Particle anim at...](/mapping/actions/taction-particle-anim/) action asks for no particle, so a gas, weak gas or web system it places stays empty.
+The particles of a [railgun](/systems/firing-geometry/#railguns) form a spiral around its beam. The whole trail appears immediately, from the barrel to the end of the beam. A trail also needs the settings under [Railgun trail](/systems/firing-geometry/#railgun-trail), such as `HoldsWhat` and `ColorList`. These change its shape:
 
-The system decides whether an expiring particle gets a successor, but the settings involved sit on the particle type:
+```ini title="rules.ini"
+[SOMESYSTEM]            ; ParticleSystemType with BehavesLike=Railgun
+ParticlesPerCoord=.1    ; float, particles per lepton of the beam
+SpiralRadius=25         ; float, leptons, distance from the beam
+SpiralDeltaPerCoord=.025 ; float, radians per lepton, higher is more turns
+Laser=no                ; boolean, adds a straight line for 10 frames
+LaserColor=0,0,0        ; RGB color of this line, 0,0,0 is invisible
 
-- A gas, weak gas or web system replaces each expiring particle with one [`NextParticle`](/keys/nextparticle/) successor, displaced by [`NextParticleOffset`](/keys/nextparticleoffset/).
-- A smoke system replaces it with two successors, thrown to either side by the expiring particle's [`Radius`](/keys/radius/). It ignores `NextParticleOffset`.
-- Fire, spark and railgun systems create no successors, so all three settings have no effect on the types they hold.
+[SOMEPARTICLE]          ; ParticleType with BehavesLike=Railgun
+Velocity=0              ; float, leptons per frame, away from the beam
+```
 
-Only smoke and fire systems move:
+If you raise `SpiralDeltaPerCoord`, raise `ParticlesPerCoord` too. With only a few particles for each turn, the trail doesn't look like a spiral.
 
-- A smoke system follows the object it is attached to, unless that object is a structure. It creates no particles while that object is traveling through a map tunnel.
-- A fire system moves to the muzzle of its firer's first weapon slot and re-aims along the firer's body facing. It does so only on frames when the firer has a target and is still turning.
+With a `Velocity` above `0`, the spiral gets wider while it is visible. Values below `1` are usually enough, because the particles move this far in each frame.
 
-Spark, railgun, gas, weak gas and web systems stay where they were created, however far the object they belong to travels.
+### Irregular trails
 
-## The turn
+By default, the spiral is regular. These settings change each particle at random:
 
-Particle systems take their turns in each logic frame after animations, building lights, bullets, structures, aircraft, infantry and vehicles, and before terrain objects, voxel animations and waves.
+```ini title="rules.ini"
+[SOMESYSTEM]            ; ParticleSystemType with BehavesLike=Railgun
+PositionPerturbationCoefficient=0 ; float, leptons, changes its position
+MovementPerturbationCoefficient=0 ; float, changes its direction
+VelocityPerturbationCoefficient=0 ; float, changes its speed
+```
 
-On its turn, a system with one of the seven behaviors ages every particle it holds, then removes the particles that have finished. Smoke, fire, spark and railgun systems also create particles. Spark and railgun systems create them before aging; smoke and fire systems create them after.
+If `PositionPerturbationCoefficient` is much higher than `SpiralRadius`, the trail looks like a cloud around the beam instead of a spiral.
 
-A system with no recognized behavior does nothing on its turn. A particle put into it never ages, moves or expires, and the system stays on the map for as long as it holds that particle.
+## Building smoke
 
-A particle moves only when its system runs the movement step for it:
+A building can give off smoke all the time, such as from a chimney, even if it isn't damaged and has no power:
 
-- A fire system moves every particle it holds, including those expiring that frame.
-- Gas, weak gas, smoke and web systems move every particle except those expiring that frame.
-- Spark and railgun systems never run the movement step. In those systems, only `Spark` and `Railgun` particles move, because they move themselves as they age. Particles of other behaviors stay where they were created.
+```ini title="rules.ini"
+[SOMEBUILDING]          ; BuildingType
+NaturalParticleSystem=  ; ParticleSystemType, the smoke
+NaturalParticleLocation=0,0,0 ; X,Y,Z, leptons, where the smoke starts
 
-## Ending a system
+[SOMESYSTEM]            ; ParticleSystemType, list it in [ParticleSystems]
+BehavesLike=            ; has to be Smoke
+Slowdown=0              ; float, above 0 the smoke ends after a while
+SpawnCutoff=0           ; float, set it much higher than SpawnFrames
+```
 
-Asking a system to end only marks it. A marked smoke, fire or railgun system stops creating particles. A marked spark system keeps throwing bursts until its [`SparkSpawnFrames`](/keys/sparkspawnframes/) run out, unless all its particles expire between two bursts first. Either way, the system stays on the map until its last particle has expired, and only then is it removed.
+The system and its particle also need the other settings for [smoke](/systems/particle-systems/#smoke). The smoke starts as soon as the building is placed.
 
-This delay has visible effects. A repaired vehicle can keep smoking for a while, because its damage smoke stops producing puffs but the existing puffs and their successors live out their time. A system also keeps its object's [hold](#the-five-holds-an-object-keeps) filled until it is removed.
+When the building is destroyed or sold, the smoke continues at the same place. You can limit this with a [`Lifetime`](/keys/lifetime/) on the system, but then the smoke also ends while the building is still there.
 
-A system is marked when any of these happens:
-
-- Its behavior's end condition is met. A smoke system ends when its spawn interval passes [`SpawnCutoff`](/keys/spawncutoff/). A spark system with a positive [`SparkSpawnFrames`](/keys/sparkspawnframes/) ends when that count runs out. A railgun system ends after it lays its trace, which it does in a single turn. A fire system ends when it has no live firer to follow.
-- A positive [`Lifetime`](/keys/lifetime/) counts down to zero.
-- The object the system is attached to is taken off the map, changes owner, or starts to cloak.
-- Damage smoke ends when its object is repaired above yellow health or goes underground.
-- A fire stream ends when its firer is given a destination (a move order, or its own approach to a target) or a new target out of range.
-- The [Remove particle anim at...](/mapping/actions/taction-remove-particle-anim/) action ends every system standing in the waypoint's cell at that moment.
-
-`Gas`, `WeakGas` and `Web` have no end condition of their own, and neither does a spark system whose `SparkSpawnFrames` is 0. A system of that kind, or with no behavior, ends only through one of the other routes above.
-
-## The five holds an object keeps
-
-Each vehicle, aircraft, infantry and structure has five **holds**, and each hold keeps one running system. While a hold is filled, no second system of that kind starts for the object.
-
-| Hold | What claims it |
-| --- | --- |
-| Fire | the stream a [`UseFireParticles=yes`](/keys/usefireparticles/) weapon throws |
-| Spark | the spray a [`UseSparkParticles=yes`](/keys/usesparkparticles/) weapon throws, and the sparks a damaged object gives off (infantry only with [`Cyborg=yes`](/keys/cyborg/)) |
-| Natural | a structure's [`NaturalParticleSystem`](/keys/naturalparticlesystem/) |
-| Damage | the smoke a damaged object gives off |
-| Railgun | the trace an [`IsRailgun=yes`](/keys/israilgun/) weapon lays |
-
-A hold stays filled until its system is removed. An object therefore cannot fire a spark, fire or railgun weapon again until the previous effect has burned out. [Firing geometry](/systems/firing-geometry/) covers how a filled hold blocks each weapon slot.
-
-The fire hold is the exception. A new destination (a move order, or the object's own approach to a target) or a new target out of range frees it at once. The old stream burns out on its own, and the object can start a new stream before it has finished.
-
-The types come from other settings. A weapon names its system with [`AttachedParticleSystem`](/keys/attachedparticlesystem/). A damaged object picks from its [`DamageParticleSystems`](/keys/damageparticlesystems/) list: entries with the `Spark` behavior fill the spark hold, and entries with the `Smoke` behavior fill the damage hold.
-
-:::caution[Damage sparks and a spark weapon share one hold]
-A damaged object that has started a spark system from its [`DamageParticleSystems`](/keys/damageparticlesystems/) cannot fire a `UseSparkParticles=yes` weapon until that system is removed. The reverse also applies: while a spark weapon's spray is alive, the object produces no damage sparks. The fire, natural, damage and railgun holds each have a single source and are not affected.
-:::
-
-:::danger[Cloaking a structure strands part of its plume]
-When a structure finishes cloaking, its natural plume is deleted at once instead of being marked. About half of the puffs the plume held are left behind. They stay on screen where they were, never age, move or expire, and remain for the rest of the scenario. Each cloak leaves another set. [`NaturalParticleLocation`](/keys/naturalparticlelocation/) covers how the plume is rebuilt when the structure uncloaks.
-:::
-
-## What each particle behavior reads
-
-A particle's `BehavesLike` likewise decides which settings in its section are read. [`MaxEC`](/keys/maxec/) applies to every behavior and is left out of the table. Some particle settings are read by the holding system instead, so they depend on the system's behavior, not the particle's:
-
-- [`NextParticle`](/keys/nextparticle/), [`NextParticleOffset`](/keys/nextparticleoffset/) and [`Radius`](/keys/radius/) control successors, as described under [what each system behavior reads](#what-each-system-behavior-reads).
-- [`XVelocity`](/keys/xvelocity/), [`YVelocity`](/keys/yvelocity/), [`MinZVelocity`](/keys/minzvelocity/) and [`ZVelocityRange`](/keys/zvelocityrange/) are read by a `Spark` system, which uses them to throw each particle it creates, whatever that particle's behavior.
-
-| `BehavesLike` | Used keys |
-| --- | --- |
-| `Gas` | [`MaxDC`](/keys/maxdc/), [`Damage`](/keys/damage/#scope-particletype), [`Warhead`](/keys/warhead/#scope-particletype), [`WindEffect`](/keys/windeffect/), [`Translucency`](/keys/translucency/#scope-particletype), [`StartStateAI`](/keys/startstateai/), [`EndStateAI`](/keys/endstateai/), [`StateAIAdvance`](/keys/stateaiadvance/), [`DeleteOnStateLimit`](/keys/deleteonstatelimit/) |
-| `WeakGas` | everything `Gas` reads except [`MaxDC`](/keys/maxdc/), [`Damage`](/keys/damage/#scope-particletype) and [`Warhead`](/keys/warhead/#scope-particletype) |
-| `Smoke` | [`Velocity`](/keys/velocity/), [`Deacc`](/keys/deacc/), [`WindEffect`](/keys/windeffect/), [`Translucency`](/keys/translucency/#scope-particletype), [`StartStateAI`](/keys/startstateai/), [`EndStateAI`](/keys/endstateai/), [`StateAIAdvance`](/keys/stateaiadvance/), [`DeleteOnStateLimit`](/keys/deleteonstatelimit/) |
-| `Fire` | [`Velocity`](/keys/velocity/), [`Deacc`](/keys/deacc/), [`MaxDC`](/keys/maxdc/), [`Damage`](/keys/damage/#scope-particletype), [`Warhead`](/keys/warhead/#scope-particletype), [`FinalDamageState`](/keys/finaldamagestate/), [`Normalized`](/keys/normalized/#scope-particletype), [`Translucency`](/keys/translucency/#scope-particletype), [`Translucent25State`](/keys/translucent25state/), [`Translucent50State`](/keys/translucent50state/), [`StartStateAI`](/keys/startstateai/), [`EndStateAI`](/keys/endstateai/), [`StateAIAdvance`](/keys/stateaiadvance/), [`DeleteOnStateLimit`](/keys/deleteonstatelimit/) |
-| `Spark` | [`ColorList`](/keys/colorlist/), [`ColorSpeed`](/keys/colorspeed/), [`StartColor1`](/keys/startcolor1/), [`StartColor2`](/keys/startcolor2/) |
-| `Railgun` | [`Velocity`](/keys/velocity/), [`ColorList`](/keys/colorlist/), [`ColorSpeed`](/keys/colorspeed/), [`StartColor1`](/keys/startcolor1/), [`StartColor2`](/keys/startcolor2/) |
-| `Web` | [`Warhead`](/keys/warhead/#scope-particletype), [`Translucency`](/keys/translucency/#scope-particletype), [`StartStateAI`](/keys/startstateai/), [`EndStateAI`](/keys/endstateai/), [`StateAIAdvance`](/keys/stateaiadvance/), [`DeleteOnStateLimit`](/keys/deleteonstatelimit/) |
-| A name outside the seven, or no name at all | [`Translucency`](/keys/translucency/#scope-particletype) |
-
-No behavior reads [`StartFrame`](/keys/startframe/) or [`NumLoopFrames`](/keys/numloopframes/).
-
-`Normalized` recalculates the interval between animation states when a particle is created, but only `Fire` particles use the recalculated interval. Particles of every other behavior use [`StateAIAdvance`](/keys/stateaiadvance/) as written.
-
-A `Web` particle applies its warhead at zero damage, so its [`Damage`](/keys/damage/#scope-particletype) has no effect.
-
-Two global settings reach only some behaviors. [`WindDirection`](/keys/winddirection/) sets one wind direction for the whole map. Only `Gas`, `WeakGas` and `Smoke` particles drift with it. For `Gas` and `WeakGas` particles, [`WindEffect`](/keys/windeffect/) sets how often they take a wind step. For `Smoke` particles, it sets how far they move each frame. [`Gravity`](/keys/gravity/) affects only `Gas`, `WeakGas` and `Spark` particles.
-
-## Systems that no attachment holds
-
-These systems belong to no object:
-
-- a warhead's [`Particle`](/keys/particle/), built at each impact, except that a `Gas` system joins the shared gas cloud described below;
-- a [`Webby=yes`](/keys/webby/) warhead's `Particle`, built in every cell the web covers;
-- an exploding barrel's [`BarrelParticle`](/keys/barrelparticle/), built on one blast in four;
-- the system the [Particle anim at...](/mapping/actions/taction-particle-anim/) action places on the ground at a waypoint.
-
-None of these has a source object, so no object's destruction ends them, and none moves after it is placed, whatever its behavior.
-
-Two more are tied to an object but fill no hold. A piece of debris builds its [`AttachedSystem`](/keys/attachedsystem/). An aircraft, or a vehicle without [`DeathFrames`](/keys/deathframes/), killed by the firestorm warhead throws seven to nine copies of [`DefaultFirestormExplosionSystem`](/keys/defaultfirestormexplosionsystem/); each of these picks a random direction for every burst and ignores `SpawnDirection`. Both kinds are marked when the object that made them is removed.
-
-Two systems are named by the engine, not by any key. A mod configures them only through sections with these exact names:
-
-- `GasCloudSys` is the scenario's shared gas cloud. The game builds it once as the scenario starts, at cell `10,10`, and it never moves. Every warhead whose `Particle` system has `BehavesLike=Gas` releases its particle into this cloud instead of building a system of its own. That particle comes from the cloud's `HoldsWhat`, not from the system the warhead names, and the cloud's turn ages and moves every such particle in the match. Veinhole monsters release their gas into it as well.
-- `GasPuffSys` is the puff a levitating vehicle leaves behind as it accelerates. Each puff builds a new system.
-
-:::danger[Keep the shared gas cloud alive]
-The game never rebuilds `GasCloudSys`. Once it is removed, the next detonation of a warhead with a `Gas` [`Particle`](/keys/particle/) system crashes the game, and so does the next gas release from a veinhole monster. Two things can remove the cloud during a match:
-
-- a positive [`Lifetime`](/keys/lifetime/) in the `[GasCloudSys]` section;
-- a [Remove particle anim at...](/mapping/actions/taction-remove-particle-anim/) action whose waypoint is cell `10,10`.
-
-In both cases the cloud is removed once its last particle has expired. Leave `Lifetime` unset in that section, and keep that action's waypoint off cell `10,10`.
-:::
-
-Of the ten `Default…System` settings, only [`DefaultFirestormExplosionSystem`](/keys/defaultfirestormexplosionsystem/) names a system the game ever builds. The [`DefaultSparkSystem`](/keys/defaultsparksystem/) page covers the other nine.
-
-[`HalfDamageSmokeLocation1`](/keys/halfdamagesmokelocation1/), [`HalfDamageSmokeLocation2`](/keys/halfdamagesmokelocation2/) and a vehicle's [`HalfDamageSmokeLocation`](/keys/halfdamagesmokelocation/) are loaded but never used. Damage smoke and sparks start at [`DamageSmokeOffset`](/keys/damagesmokeoffset/).
+Smoke that only appears on [damaged buildings](/systems/destruction-and-debris/) needs [`DamageParticleSystems`](/keys/damageparticlesystems/) instead.

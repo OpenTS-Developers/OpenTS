@@ -26,8 +26,6 @@
  *                                                                                             *
  *                  Last Update : December 11, 1994 [JLB]                                      *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -60,7 +58,7 @@ typedef DynamicVectorClass<TechnoTypeClass const *> TEAM_MEMBER_LIST;
 **	team.  When they exceed this distance, some sort of fixup must be
 **	done.
 */
-#define STRAY_DISTANCE		2
+#define STRAY_DISTANCE		2	// Unused. The code uses Rule->StrayDistance.
 
 class TeamClass : public AbstractClass
 {
@@ -72,11 +70,6 @@ class TeamClass : public AbstractClass
 		*/
 		TeamTypeClass * Class;
 
-		/*
-		 * This points to the team's working copy of the mission list it follows, built from
-		 * the script specified by its type. The team steps through it one mission at a time
-		 * and disbands when the missions run out.
-		 */
 		ScriptClass * Script;
 
 		/*
@@ -84,12 +77,7 @@ class TeamClass : public AbstractClass
 		*/
 		HouseClass * House;
 
-		/*
-		 * If the team is on a scouting mission, then this points to the house whose base it
-		 * has been sent to look at. It is cleared, and the house marked as scouted, once the
-		 * team's leader completes the trip, so the mission can pick the next unscouted house.
-		 */
-		HouseClass * HouseToScout;
+		HouseClass * HouseToScout;	// For TMISSION_SCOUT. NULL if the next house has to be chosen.
 
 		/*
 		**	A team will have a center point. This is the point used to determine if
@@ -111,6 +99,8 @@ class TeamClass : public AbstractClass
 		**	for the case of teams with a movement mission, it might represent a
 		**	destination cell.
 		*/
+		// MissionTarget comes from the script. Target can be an attacker that the team fights
+		// first.
 		AbstractClass * MissionTarget;
 		AbstractClass * Target;
 
@@ -124,11 +114,6 @@ class TeamClass : public AbstractClass
 		*/
 		int Risk;
 
-		/*
-		 * This is the game frame that the team was created on. A team that never fills up is
-		 * dissolved once DissolveUnfilledTeamDelay frames have elapsed, and when a house is
-		 * over its team cap it is the oldest base defense team that gets disbanded.
-		 */
 		int CreationFrame;
 
 		/*
@@ -147,31 +132,13 @@ class TeamClass : public AbstractClass
 		*/
 		CDTimerClass<FrameTimerClass> SuspendTimer;
 
-		/*
-		 * If the team's type specifies a tag to be shared by the whole team, then this
-		 * points to the instance of it created for this team. Members are attached to the
-		 * tag as they are recruited, so that a trigger can watch the team as a whole.
-		 */
 		TagClass * Tag;
 
-		/*
-		 * If this team owns its own type -- as it does when the reinforcement logic
-		 * manufactures a throwaway team type for a dropship loadout -- then this flag will
-		 * be true and the type is deleted along with the team.
-		 */
-		bool IsDeleteTypeWhenDone;
+		bool IsDeleteTypeWhenDone;	// Delete Class together with the team.
 
-		/*
-		 * If the team has been shaken out of its mission and told to regroup, then this flag
-		 * will be true. It is cleared once every member is back at the team's center point.
-		 */
-		bool IsRegrouping;
+		bool IsRegrouping;	// Set, but never used.
 
-		/*
-		 * For a team whose type has IsGuardSlower set, this records whether the team is
-		 * above its under strength threshold, and is cleared once the last member is gone.
-		 */
-		bool NeedsReinforcement;
+		bool NeedsReinforcement;	// Set, but never used.
 
 		/*
 		**	This flag forces the team into active state regardless of whether it
@@ -197,7 +164,7 @@ class TeamClass : public AbstractClass
 		**	the team should hide back at the owner's base and try to recruit
 		**	members.
 		*/
-		bool IsUnderStrength;
+		bool IsUnderStrength;	// The limit is a third, not a half. See Recalc_Strength.
 
 		/*
 		**	If a team is not understrength but is not yet full strength, then
@@ -211,7 +178,7 @@ class TeamClass : public AbstractClass
 		**	This bit should be set if a team is determined to have lagging
 		**	units in its formation.
 		*/
-		bool IsLagging;
+		bool IsLagging;	// Never set to true, so Lagging_Units does nothing.
 
 		/*
 		**	If a team member was removed or added, then this flag will be set to true. The
@@ -221,7 +188,7 @@ class TeamClass : public AbstractClass
 		**	team has been changed.
 		*/
 		bool IsAltered;
-		bool JustAltered;
+		bool JustAltered;	// Set, but never used.
 
 		/*
 		**	If the team is working on it's primary mission (it is past the build up stage)
@@ -250,17 +217,9 @@ class TeamClass : public AbstractClass
 		*/
 		bool Suspended;
 
-		/*
-		 * If the team got as far as its success mission, then this flag will be true. When
-		 * the team is destroyed, the AI trigger type that spawned it records a success or a
-		 * failure accordingly, which is how the AI learns which teams are worth repeating.
-		 */
-		bool Succeeded;
+		bool Succeeded;	// Raises the weight of the AI trigger when the team is deleted.
 
 		//------------------------------------------------------------
-		/*
-		 * Constructors, destructors, and persistence.
-		 */
 		TeamClass(TeamTypeClass const * team=0, HouseClass * owner=0);
 		virtual ~TeamClass(void) override;
 
@@ -271,9 +230,6 @@ class TeamClass : public AbstractClass
 		virtual RTTIType Fetch_RTTI(void) const override;
 		virtual void Compute_CRC(CRCEngine & crc) const override;
 
-		/*
-		 * Membership.
-		 */
 		bool Add(FootClass *);
 		bool Remove(FootClass *, int typeindex=-1);
 		bool Can_Add(FootClass * obj, int & typeindex) const;
@@ -282,16 +238,10 @@ class TeamClass : public AbstractClass
 		void Team_Members(TEAM_MEMBER_LIST & list);
 		bool Recalc_Strength(void);
 
-		/*
-		 * Per frame processing and teardown.
-		 */
 		void AI(void) override;
 		void Detach(AbstractClass const * target, bool all) override;
 		void Took_Damage(FootClass * obj, ResultType result, TechnoClass * source);
 
-		/*
-		 * Team state and orders.
-		 */
 		void Force_Active(void) {IsForcedActive = true;IsUnderStrength=false;};
 		void Assign_Mission_Target(AbstractClass * new_target);
 		void Flag_Into_Action(void);
@@ -314,11 +264,6 @@ class TeamClass : public AbstractClass
 		BuildingClass * Pick_Building_With_Property(BuildingTypeClass const * type, HouseClass const * house, TargetPropertyType prop) const;
 		void Keep_Up_With_Team(FootClass * unit) const;
 
-		/*
-		 * The team mission handlers, one for each TeamMissionType. They are declared in
-		 * the order the enumeration gives them, and the commented out entries mark the
-		 * missions that carry no handler of their own.
-		 */
 		void TMission_ATTACK(TeamMissionClass * mission, bool);
 		void TMission_ATT_WAYPT(TeamMissionClass * mission, bool);
 //		void TMission_FORMATION(TeamMissionClass * mission, bool);
@@ -376,9 +321,6 @@ class TeamClass : public AbstractClass
 		void TMission_PLAY_ANIM(TeamMissionClass * mission, bool);
 		void TMission_TALK_BUBBLE(TeamMissionClass * mission, bool);
 
-		/*
-		 * Keeping the members moving and fighting together.
-		 */
 		int Recruit(int typeindex);
 		bool Is_A_Member(void const * who) const;
 		bool Coordinate_Regroup(void);
@@ -391,5 +333,5 @@ class TeamClass : public AbstractClass
 		bool Ammo_Check(void) const;
 
 	public:
-		int Quantity[MAX_TEAM_CLASSCOUNT];
+		int Quantity[MAX_TEAM_CLASSCOUNT];	// Current number for each entry of the TaskForce.
 };

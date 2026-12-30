@@ -1,31 +1,23 @@
 ---
 key: Name
 scope: aitriggertype
-label: Type display name
+label: Types in the rules
+summary: The name that players see for a unit, building, superweapon or country.
+section: [sidebar#cameos, sidebar#names-on-the-map]
 see_also: [Multiplay, SidebarCameoText]
 when_omitted:
   kind: value
   value: "the type's section name"
 ---
 
-`Name=` sets the name players see for a type. The section name stays the type's ID. The value is shown as plain text, not looked up as a translatable string, and is cut off after 48 bytes; an accented letter takes two.
+The name can have up to 48 bytes, and the rest is cut off. A letter with an accent uses at least two. If players can choose the unit for their [dropships](/systems/mission-settings/#dropship-loadout) before a mission, use at most 33 bytes, or the game can crash.
 
-```ini title="rules.ini"
-[GAPOWR]
-Name=GDI Power Plant
-```
+Don't use an `@`: it [starts a new line](/formats/ini-syntax/#line-breaks-in-text) in tooltips, but the cameo shows it as it is.
 
-Players see the display name in several places, including these:
+To translate the names, put the sections with their new `Name` into [`langfs.ini`](/using/configuration-files/#translations).
 
-- The sidebar. It is the caption across a cameo. With captions turned off by [`SidebarCameoText`](/keys/sidebarcameotext/), it appears in the cameo's tooltip beside the price instead. A superweapon's tooltip is its display name either way.
-- The tooltip for the infantry, vehicle, aircraft or structure under the cursor. An enemy object shows a generic label instead unless its type is [`Nominal`](/keys/nominal/).
-- The country box on the skirmish and multiplayer setup screens, which lists each country marked [`Multiplay`](/keys/multiplay/) by its display name.
-- The tooltip over a tree or other terrain object that stands on a Tiberium cell. It shows the display name of that Tiberium type.
-- The dropship loadout screen, shown before a mission that starts with dropships. It shows a unit's display name and the display name of its primary weapon.
-- The hint on a player's row in the network lobby, when that player's country belongs to a side other than GDI or Nod. The hint is the country's display name.
+In maps and other settings, always use the ID, because many settings don't accept the name.
 
-A setting that names a country accepts either the country's section name or its display name. The shipped `rules.ini` gives `[Neutral]` the display name `Civilian`, so a house list that names `Civilian` finds that country. The lookup stops at the first country in the list that matches either name, so keep each display name different from every other country's section name.
+The names of countries with [`Multiplay=yes`](/keys/multiplay/) appear in the lists where players choose their country. Don't use the ID of another country as the name: settings such as [`Owner`](/keys/owner/) accept both, so they could use the wrong country.
 
-Team types are matched the same way when an AI trigger or a trigger event names a team: either its section name or its display name finds it.
-
-A display name cannot be cleared. `Name=` with nothing after the `=` is dropped when the file is read, so it counts as leaving the line out.
+Weapons have no name: `Name` has no effect on them.

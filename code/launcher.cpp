@@ -42,8 +42,7 @@
 
 namespace {
 
-// Raise when the engine plays the same game differently, so that sync reports from the two
-// versions show different identities.
+// Increase this if the same settings now lead to a different game.
 constexpr int SESSION_IDENTITY_VERSION = 3;
 
 std::string RequestFile;
@@ -58,12 +57,12 @@ bool IsHost = false;
 bool IsCapture = false;
 std::string RefusalText;
 
-// Empty when the request gives no result file, or once the result is written.
+// Empty if no result is needed or it has already been written.
 std::string ResultFile;
 Launch::Message::Result Result;
 bool IsScenarioOpen = false;
 bool IsScenarioJoined = false;
-// The code a scenario's end gives the result in place of RESULT_CODE_OK.
+// How the first scenario has ended.
 Launch::ResultCode EndCode = Launch::ResultCode::RESULT_CODE_UNKNOWN;
 
 
@@ -74,7 +73,7 @@ bool Read_Request_File(std::string const & path, Launch::Bytes & bytes)
 		return(false);
 	}
 
-	// One byte past the limit is enough for the decoder to refuse the file as too large.
+	// One byte more, so that Decode_Request can see that the file is too large.
 	bytes.resize(Launch::REQUEST_MAX_SIZE + 1);
 	std::size_t const read = std::fread(bytes.data(), 1, bytes.size(), file);
 	bool const ok = std::ferror(file) == 0;
@@ -84,10 +83,7 @@ bool Read_Request_File(std::string const & path, Launch::Bytes & bytes)
 }
 
 
-/// <summary>
-/// Replaces the file at path with bytes, creating its folder when it is missing. A reader never
-/// sees a partly written file.
-/// </summary>
+// The launcher never sees an incomplete file.
 bool Write_File_Whole(std::string const & path, Launch::Bytes const & bytes)
 {
 	std::error_code error;
@@ -109,9 +105,6 @@ std::string Absolute_Path(std::string const & path)
 }
 
 
-/// <summary>
-/// Returns the session identity of a game, the same on every machine given the same game.
-/// </summary>
 int Identity_Of(Launch::Game const & game)
 {
 	Launch::Bytes bytes;
@@ -124,10 +117,7 @@ int Identity_Of(Launch::Game const & game)
 }
 
 
-/// <summary>
-/// Registers what a crash writes to the result file: the result so far, as a crash. A crash
-/// writes nothing when there is no result file or the result already has a code.
-/// </summary>
+// Prepares the result file that is written if the game crashes from now on.
 void Register_Crash_Result(void)
 {
 	if (ResultFile.empty() || Result.Code != Launch::ResultCode::RESULT_CODE_UNKNOWN) {
@@ -143,10 +133,7 @@ void Register_Crash_Result(void)
 }
 
 
-/// <summary>
-/// Records a refusal in the result, and for Launch::Refusal when there is no result file.
-/// </summary>
-/// <returns>false, so a caller can refuse and return in one statement.</returns>
+// Always returns false.
 bool Record_Refusal(Launch::ResultCode code, std::string const & text)
 {
 	DebugString("[Launch] Refusing the launch request: %s\n", text.c_str());
@@ -160,10 +147,7 @@ bool Record_Refusal(Launch::ResultCode code, std::string const & text)
 }
 
 
-/// <summary>
-/// Refuses a play or load request after the game window exists: in the result file when there
-/// is one, and otherwise in a message box.
-/// </summary>
+// Only call this when there is a window. Always returns false.
 bool Refuse_In_Game(Launch::ResultCode code, std::string const & text)
 {
 	Record_Refusal(code, text);
@@ -190,8 +174,7 @@ void Start_Capture(Launch::Message::Capture const & capture)
 
 
 /// <summary>
-/// Returns whether the command line asks for a launched game in place of the menus: true for
-/// -SPAWN from the start, and for a play or load request once Launch::Read_Request accepts it.
+/// True if a match or a saved game starts instead of the menu.
 /// </summary>
 bool Launch::Is_Game_Requested(void)
 {
@@ -199,6 +182,9 @@ bool Launch::Is_Game_Requested(void)
 }
 
 
+/// <summary>
+/// Unlike Is_Game_Requested, this is also true for headless runs.
+/// </summary>
 bool Launch::Replaces_Menu(void)
 {
 	return(Is_Game_Requested() || Headless::Is_Active());
@@ -206,8 +192,7 @@ bool Launch::Replaces_Menu(void)
 
 
 /// <summary>
-/// Returns whether the game being set up or played comes from SPAWN.INI or a play or load
-/// request. True from the start of Launch::Prepare.
+/// True as soon as Prepare has been called.
 /// </summary>
 bool Launch::Is_Active(void)
 {
@@ -215,10 +200,6 @@ bool Launch::Is_Active(void)
 }
 
 
-/// <summary>
-/// Returns whether SPAWN.INI was read for the game being set up or played, even when its
-/// request was then refused.
-/// </summary>
 bool Launch::Is_From_Spawn_File(void)
 {
 	return(IsFromSpawnFile);
@@ -226,8 +207,7 @@ bool Launch::Is_From_Spawn_File(void)
 
 
 /// <summary>
-/// Returns the session identity of the launched game, or 0 unless a play request from -LAUNCH=
-/// or SPAWN.INI started the game; a resume has none.
+/// Calculated from the settings of the game, so it is the same for all players. 0 for saved games.
 /// </summary>
 int Launch::Session_Identity(void)
 {
@@ -236,7 +216,7 @@ int Launch::Session_Identity(void)
 
 
 /// <summary>
-/// Sets the request file -LAUNCH= names. A relative path is taken from the game's folder.
+/// Sets the file from -LAUNCH=. Read_Request loads it.
 /// </summary>
 void Launch::Request_File(char const * path)
 {
@@ -251,7 +231,7 @@ void Launch::Request_Spawn_File(void)
 
 
 /// <summary>
-/// Records a switch that -LAUNCH= refuses to run with. Only the first switch is kept.
+/// Call this for each command line option that can't be used together with -LAUNCH=.
 /// </summary>
 void Launch::Note_Switch(char const * name)
 {
@@ -262,11 +242,9 @@ void Launch::Note_Switch(char const * name)
 
 
 /// <summary>
-/// Reads and checks the request file -LAUNCH= names, deletes any file at its result path, and
-/// requests the capture a capture request asks for. Launch::Prepare applies a play or load
-/// request. Does nothing without -LAUNCH=.
+/// Call this after the command line has been read. If it returns false, close the game. True if
+/// there is no request.
 /// </summary>
-/// <returns>bool; Can startup go on? False when the request is refused.</returns>
 bool Launch::Read_Request(void)
 {
 	if (RequestFile.empty()) {
@@ -283,7 +261,7 @@ bool Launch::Read_Request(void)
 			"The launch request " + RequestFile + " is missing or cannot be read."));
 	}
 
-	// A request that fails to decode still gives its result path and request id if they can be read.
+	// Even a damaged request can have an ID and a result path.
 	Launch::RequestFault const fault = Launch::Decode_Request(bytes, Request);
 	Result.RequestId = Request.RequestId;
 	if (!Request.ResultPath.empty()) {
@@ -310,12 +288,10 @@ bool Launch::Read_Request(void)
 
 
 /// <summary>
-/// Sets up the game SPAWN.INI or a play or load request describes, in place of the menu.
-/// Returns false when the launch is refused, and on every call after the first, so the process
-/// exits without showing the menu once that game ends.
+/// Sets up the requested game. It only works once and returns false after that, so the game closes
+/// after the match.
 /// </summary>
-/// <param name="gameloaded">Set when the launch resumed a saved game.</param>
-/// <returns>bool; Is a game ready to start?</returns>
+/// <param name="gameloaded">Set to true if a saved game was loaded.</param>
 bool Launch::Prepare(bool & gameloaded)
 {
 	if (!(IsSpawnFileRequested || IsGameRequested) || IsGameConsumed) {
@@ -323,7 +299,6 @@ bool Launch::Prepare(bool & gameloaded)
 	}
 	IsGameConsumed = true;
 
-	// A player's country is a position in the rules' country list, so the roster is read first.
 	Prepare_Side_Roster();
 
 	std::string fault;
@@ -336,7 +311,6 @@ bool Launch::Prepare(bool & gameloaded)
 		}
 	}
 
-	// A refusal of SPAWN.INI's request starts with the file's section and key.
 	Launch::FaultSite site;
 	auto const refuse = [&](void) {
 		return(Refuse_In_Game(Launch::ResultCode::RESULT_CODE_REFUSED, spawn_file ? spawn_file->Describe_Fault(site, fault) : fault));
@@ -370,7 +344,6 @@ bool Launch::Prepare(bool & gameloaded)
 
 	DebugString("[Launch] Launching %s with session identity %08x.\n", Scen->ScenarioName, SessionIdentity);
 
-	// The network opens last, once the session is fully set up.
 	if (Session.Type == GAME_INTERNET && !Launch::Wire_Network(machine, fault)) {
 		return(Refuse_In_Game(Launch::ResultCode::RESULT_CODE_FAILED, fault));
 	}
@@ -379,10 +352,6 @@ bool Launch::Prepare(bool & gameloaded)
 }
 
 
-/// <summary>
-/// Sends the host announcement in a launched network game whose request made this machine the
-/// host; otherwise does nothing.
-/// </summary>
 void Launch::Announce_Master(void)
 {
 	if (IsGameConsumed && IsHost && Session.Type == GAME_INTERNET) {
@@ -392,8 +361,7 @@ void Launch::Announce_Master(void)
 
 
 /// <summary>
-/// Adds the scenario that has just started to the result, after closing an entry still open as
-/// left. Does nothing unless a play or load request gives a result file.
+/// Adds the scenario to the result file. Call Scenario_Ended when it is over.
 /// </summary>
 void Launch::Scenario_Started(void)
 {
@@ -410,8 +378,7 @@ void Launch::Scenario_Started(void)
 
 
 /// <summary>
-/// Records that every machine has passed the open scenario's start wait, so that a wait that
-/// fails later ends the scenario with a lost connection or a desync, not as never started.
+/// Call this when all players have finished loading.
 /// </summary>
 void Launch::Scenario_Joined(void)
 {
@@ -420,8 +387,7 @@ void Launch::Scenario_Joined(void)
 
 
 /// <summary>
-/// Closes the open scenario entry with how it ended. The first call after a start decides the
-/// entry; later calls before the next start change nothing.
+/// Only the first call after Scenario_Started has an effect.
 /// </summary>
 void Launch::Scenario_Ended(Launch::ScenarioEnd end)
 {
@@ -439,8 +405,7 @@ void Launch::Scenario_Ended(Launch::ScenarioEnd end)
 
 
 /// <summary>
-/// Returns the refusal to show in the startup error box, or NULL when there is none or a
-/// result file reports it.
+/// The error to show to the player. NULL if there is none or it is written to the result file.
 /// </summary>
 char const * Launch::Refusal(void)
 {
@@ -455,8 +420,7 @@ bool Launch::Has_Result_File(void)
 
 
 /// <summary>
-/// Writes the result file at the end of the run, when the request names one. Later calls write
-/// nothing.
+/// Call this before the game closes. Only the first call writes the file.
 /// </summary>
 void Launch::Write_Result(void)
 {

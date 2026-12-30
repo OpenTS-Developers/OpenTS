@@ -1,17 +1,13 @@
 ---
 key: IncomingMessage
-summary: Sound played whenever a line is added to the on-screen message list.
+summary: Played for every message at the top of the screen.
+section: sound-effects#interface-sounds
 see_also: [MessageDelay]
 when_omitted:
   kind: value
   value: none
 ---
 
-```ini title="rules.ini"
-[AudioVisual]
-IncomingMessage=Message1 ; the stock sound, an ID registered in SOUND.INI
-```
+That isn't only chat. It is also played for the texts of triggers and for messages such as low power or a defeated player. In a match, players hear it for their own chat messages too. A message that needs several lines plays it for each one.
 
-The sound plays each time a line is added to the message list shown over the battlefield. Despite the name, that is not limited to chat. Lines the game adds itself also play it, such as the low power warning, ion storm notices, text from a trigger action and the notice that a player was defeated.
-
-Each chat line plays the sound once, including the lines you send. A line too wide for the message area is split into several lines, and each piece plays the sound.
+In the LAN lobby, it is played for the chat messages of others.

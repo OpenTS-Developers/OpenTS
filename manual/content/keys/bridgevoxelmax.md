@@ -1,6 +1,6 @@
 ---
 key: BridgeVoxelMax
-summary: Parsed debris count that the engine never uses.
+summary: Does nothing. There is no limit for the debris of a bridge.
 no_effect: true
 see_also: [BridgeExplosions, MetallicDebris]
 when_omitted:
@@ -8,4 +8,4 @@ when_omitted:
   value: "3"
 ---
 
-Nothing limits how much debris a collapsing bridge throws. Each collapsing cell rolls for its own explosion and wreckage, as [`BridgeExplosions`](/keys/bridgeexplosions/) describes.
+The debris comes from [`MetallicDebris`](/keys/metallicdebris/), and only appears if [`BridgeExplosions`](/keys/bridgeexplosions/) is set.

@@ -48,83 +48,30 @@ class RadarEventClass
 		static void Clear(void);
 
 	public:
-		/*
-		 * This is the kind of thing the event is flagging. It picks the colors the ping
-		 * is drawn in and, through the rules, its lifetime and suppression distance.
-		 */
 		RadarEventType Type;
 
-		/*
-		 * This is where the event sits on the radar, expressed in radar pixels from the
-		 * radar's top left corner, and the box corners are shifted by it before drawing.
-		 */
-		Point2D Offset;
+		Point2D Offset;	// Pixels from the top left corner of the radar.
 
-		/*
-		 * This is the distance from the event's center out to a corner of its box. It
-		 * shrinks every frame until it reaches the minimum the rules allow, which is what
-		 * makes the ping close in on the spot it is flagging.
-		 */
-		float Radius;
+		float Radius;	// Pixels from the center to a corner.
 
-		/*
-		 * This is the angle the event's box is turned through, expressed in radians. It
-		 * starts at 45 degrees so the ping opens as a diamond and squares up as it settles.
-		 */
-		float RotationAngle;
+		float RotationAngle;	// Radians.
 
-		/*
-		 * This is how far the box turns each game frame, expressed in radians. It eases off
-		 * as the box closes in so the ping comes to rest rather than snapping square.
-		 */
-		float RotationSpeed;
+		float RotationSpeed;	// Radians per frame.
 
-		/*
-		 * This is where the event currently stands between its two colors (0 - 1). The ping
-		 * is drawn in the blend it names, which is what gives the box its pulse.
-		 */
-		float ColorFactor;
+		float ColorFactor;	// 0 to 1.
 
-		/*
-		 * This is how far along the color cycle the event moves each frame. Its sign flips
-		 * at either end of the cycle, so the pulse runs back and forth rather than jumping.
-		 */
-		float ColorSpeed;
+		float ColorSpeed;	// Per frame.
 
-		/*
-		 * This is the cell that the event is drawing attention to. A later event of the
-		 * same kind raised within the suppression distance of it is thrown away.
-		 */
 		Cell Location;
 
-		/*
-		 * This counts down what is left of the event's life. Once it expires and the box
-		 * has stopped turning, the event retires itself from the radar.
-		 */
 		CDTimerClass<FrameTimerClass> DurationTimer;
 
-		/*
-		 * This counts down how much longer the settled box stays drawn. The event stops
-		 * updating when it expires, though it lingers until DurationTimer runs out too.
-		 */
 		CDTimerClass<FrameTimerClass> VisibilityTimer;
 
-		/*
-		 * If the event's box is still closing in and turning, then this flag will be true.
-		 * It is cleared once the box has shrunk as far as it will go and come square.
-		 */
 		bool IsRotating;
 
-		/*
-		 * If the event still has anything to show, then this flag will be true. Clearing
-		 * it stops the event being processed, so a spent ping costs nothing per frame.
-		 */
 		bool IsVisible;
 
-		/*
-		 * This is the master list of every radar event in play. Events add themselves to it
-		 * as they are created and take themselves out again as they are destroyed.
-		 */
 		static DynamicVectorClass<RadarEventClass *> RadarEvents;
 };
 

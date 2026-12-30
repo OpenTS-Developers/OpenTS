@@ -1,25 +1,17 @@
 ---
 key: Retaliate
 scope: warheadtype
-label: Warhead permission
+label: Warheads
+summary: "A yes or no for each armor type: with no, units and buildings don't use this warhead to fire back at attackers with that armor."
+section: warheads#targets-by-armor-type
 see_also: ["BaseArmor", "Verses"]
 when_omitted:
   kind: context-dependent
-  note: "Each armor class uses the permission of its BaseArmor or, with no base, its own Retaliate, which is yes unless set."
+  note: "Each armor type uses the value of its [`BaseArmor`](/keys/basearmor/). Without one, it uses the `Retaliate` in its own section, which is `yes` by default."
 ---
 
-`Retaliate` lists `yes` or `no` for each [armor class](/reference/enums/armor/), in the same order as [`Verses`](/keys/verses/). At `no`, an object does not [retaliate](/systems/target-selection/#retaliation) against an attacker of that class when the weapon it would use has this warhead. The setting also covers [a damaged structure](/systems/target-selection/#a-damaged-building).
+Unless [`PassiveAcquire`](/keys/passiveacquire/#scope-warheadtype) is `no` too, units can still attack the same enemy when they look for targets by themselves.
 
-```ini title="rules.ini"
-[MyRifleWH] ; example WarheadType
-Retaliate.heavy=no
-PassiveAcquire.heavy=no
-```
+For a unit with two weapons, set `no` in both warheads.
 
-Set [`PassiveAcquire`](/keys/passiveacquire/) to `no` as well if the object should leave the attacker alone. Otherwise its next scan can pick the same attacker as an ordinary target.
-
-A team turns on an attacker only when at least one member in formation, or an aircraft member, has a weapon that may hit the attacker and may retaliate against it. The attacker then becomes the target of the whole team, including members whose own warhead says `no`.
-
-Damage from a [`Veinhole=yes`](/keys/veinhole/) warhead ignores this setting, as it ignores the [mission's](/keys/retaliate/#scope-mission-behavior).
-
-`Retaliate.<armor>` sets one class by name, under the rules given for [`ForceFire.<armor>`](/keys/forcefire/#setting-one-class).
+Lists and lines for a single armor type, such as `Retaliate.heavy=no`, work as in [`ForceFire`](/keys/forcefire/#scope-warheadtype).

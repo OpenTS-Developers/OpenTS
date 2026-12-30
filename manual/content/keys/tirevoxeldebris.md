@@ -1,11 +1,11 @@
 ---
 key: TireVoxelDebris
-summary: Parsed VoxelAnimType that the engine never uses.
+summary: Does nothing. Set DebrisTypes on each unit or building instead.
 no_effect: true
-see_also: [ExplosiveVoxelDebris, ScrapVoxelDebris, DebrisTypes]
+see_also: [DebrisTypes]
 when_omitted:
   kind: value
   value: none
 ---
 
-The name suggests the tire a destroyed vehicle throws. A destroyed object's debris is set by its type through [`DebrisTypes`](/keys/debristypes/) and related keys, as [`ExplosiveVoxelDebris`](/keys/explosivevoxeldebris/) describes.
+[`DebrisTypes`](/keys/debristypes/) also needs a [`MaxDebris`](/keys/maxdebris/) above `0`, and [`DebrisMaximums`](/keys/debrismaximums/) with a number for each entry.

@@ -38,20 +38,14 @@ static uint32_t Sync_Caller_RVA(unsigned caller)
 	uintptr_t const address = caller;
 	if (ModuleBase != 0 && address >= ModuleBase && address < ModuleBase + ModuleSize) {
 		uint32_t const rva = (uint32_t)(address - ModuleBase);
-		// The flag bit is only free because the image is far smaller than two gigabytes, so an
-		// offset that reached it would be read back as an address outside the image.
 		if ((rva & SYNC_CALLER_EXTERN) == 0) {
 			return(rva);
 		}
 	}
-	// The image is large address aware, so an address outside it can carry the flag bit itself
-	// and loses it here. Such an address only says the call came from elsewhere.
 	return(SYNC_CALLER_EXTERN | ((uint32_t)address & ~SYNC_CALLER_EXTERN));
 }
 
 
-// One description per call site rather than per entry: a report holds thousands of entries drawn
-// from a few dozen sites, and each lookup takes the symbol handler's lock.
 namespace {
 	struct CallerTextType {
 		uint32_t Rva;
@@ -64,12 +58,7 @@ namespace {
 }
 
 
-/// <summary>
-/// Reads the image base the linker wrote this build's map file against. The loader rewrites that
-/// field in the mapped header whenever it relocates the image, which address space layout
-/// randomization makes the normal case, so the answer only survives in the file itself.
-/// </summary>
-/// <returns>The preferred base, or zero when the header could not be read.</returns>
+// Read it from the file. In memory it can differ, because Windows can load the program elsewhere.
 static uint32_t Sync_Preferred_Image_Base(void)
 {
 	char path[MAX_PATH];
@@ -122,8 +111,7 @@ static char const * Sync_Describe_Caller(uint32_t rva)
 	entry.Rva = rva;
 	entry.Text[0] = '\0';
 
-	// The recorded address is the instruction after the call, which can belong to the next line
-	// or, for a call in tail position, the next function.
+	// rva is the return address. The call is in front of it.
 	entry.Known = Describe_Code_Address((void const *)(ModuleBase + rva - 1),
 					entry.Text, sizeof(entry.Text));
 
@@ -239,6 +227,9 @@ void Sync_Record_Event_Impl(EventClass const & event, int source)
 }
 
 
+/// <summary>
+/// Clears the recorder. It only records in network games.
+/// </summary>
 void Sync_Recorder_Arm(void)
 {
 	SyncRecorder.Reset();

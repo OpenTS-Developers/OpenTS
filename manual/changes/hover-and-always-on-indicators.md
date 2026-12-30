@@ -1,5 +1,5 @@
 ---
-title: Show indicators on hover and rank without selection
+title: Health bars now appear under the mouse pointer, and rank symbols are always visible
 category: feature
 release: 0.2.0
 targets:
@@ -15,6 +15,8 @@ credit:
 - dkeeton
 ---
 
-A selectable object under the mouse pointer now shows its health bar without being selected. Veterancy insignia and the medic's cross on an infantry healer now show without a selection too, when the viewer is allied to the object's owner, has spied on that house, or is an observer. Neither shows on an object under shroud or fog, or on another house's object that is invisible or is cloaked and undetected.
+A unit or building now shows its health bar when the mouse pointer is over it, even if it isn't selected.
 
-`EnemyHealth=no` under `[AudioVisual]` in `rules.ini` hides neither, because the key has no effect. Cargo pips, the group number and the "Primary" tag still show only on a selected object.
+[Rank symbols](/systems/veterancy/#rank-symbols) and the cross of infantry with a healing weapon are now visible all the time. The owner, allies and observers see both marks. Enemies only see the rank symbol of a building that one of their spies has entered.
+
+None of these marks appear under the shroud or fog of war, or on units and buildings of other players that are invisible, or cloaked and not detected. [`EnemyHealth=no`](/keys/enemyhealth/) doesn't hide them either, because this key has no effect. Passenger pips, the group number and the word "Primary" still only appear on selected units and buildings.

@@ -17,19 +17,20 @@
 class UIViewClass;
 
 
-// Where a game tooltip may sit, in overlay pixels.
+// All positions are in pixels of the window, from the top left corner of the game picture.
 struct UIGameTipPlacement
 {
-	bool Beside = false;	// beside the control, rather than under the pointer
-	bool Upright = false;	// the control is taller than it is wide
+	bool Beside = false;	// Next to the control instead of below the pointer.
+	bool Upright = false;	// For tall controls. The tooltip follows the pointer up and down.
 	float PointerX = 0.0f;
 	float PointerY = 0.0f;
-	float Below = 0.0f;	// how far under the pointer the box starts
+	float Below = 0.0f; // Distance from the pointer.
 	float ControlLeft = 0.0f;
 	float ControlTop = 0.0f;
 	float ControlRight = 0.0f;
 	float ControlBottom = 0.0f;
-	float Left = 0.0f;	// the edges the box stays inside
+	// The area that the tooltip has to stay in.
+	float Left = 0.0f;
 	float Top = 0.0f;
 	float Right = 0.0f;
 	float Bottom = 0.0f;

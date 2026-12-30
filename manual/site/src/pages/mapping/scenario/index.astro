@@ -1,13 +1,16 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import Breadcrumb from '../../../components/Breadcrumb.astro';
 import CompactIndexList from '../../../components/CompactIndexList.astro';
 import { scenarioSections } from '../../../lib/data';
+import { UI } from '../../../i18n/en.mjs';
 import { withBase } from '../../../lib/paths';
 const groups = scenarioSections();
 ---
 
-<StarlightPage frontmatter={{ title: 'Scenario format', description: 'Named map sections and the OpenTS INI keys they accept.', tableOfContents: false }}>
-	<p class="ots-lede">Named sections and keys read from map files.</p>
+<StarlightPage frontmatter={{ title: UI.navigation.scenario, description: 'The sections of a map file in OpenTS and their settings.', tableOfContents: false }}>
+	<Breadcrumb crumbs={[{ label: UI.navigation.mapping, href: '/mapping/' }, { label: UI.navigation.scenario }]} />
+	<p class="ots-lede">The sections of a map file and their settings.</p>
 	<CompactIndexList items={groups.map((group) => ({
 		label: group.title,
 		href: withBase(`/mapping/scenario/${group.slug}/`),

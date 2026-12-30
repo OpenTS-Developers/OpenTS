@@ -1,17 +1,15 @@
 ---
 key: AffectsAllies
-summary: Controls whether this warhead damages or heals objects allied to its source's house.
-see_also: [Verses, Webby, "system:warheads"]
+summary: With no, the warhead doesn't damage or heal units and buildings of the attacker and its allies.
+section: warheads#allies
+see_also: [Verses, Webby]
 when_omitted:
   kind: value
   value: "yes"
 ---
 
-`AffectsAllies=no` keeps structures, vehicles, infantry and aircraft from losing or gaining strength if they belong to the source's house or a house it considers an ally. This covers forced damage and healing. The setting applies only when the hit has a credited source.
+The ion cannon, flames and gas, the explosions of units that self-destruct with a [`Suicide`](/keys/suicide/#scope-weapontype) weapon, and shots whose unit is destroyed before they hit still damage everyone, because there is no attacker for the game to compare.
 
-```ini title="rules.ini"
-[SomeWarhead]
-AffectsAllies=no
-```
+If only one side is allied with the other, the alliances of the attacker count.
 
-[Warheads and damage](/systems/warheads/#damage-from-an-allied-source) explains how one-way alliances and effects such as webbing interact with this setting.
+Walls aren't protected, craters still appear, and [webs](/systems/warheads/#webs) still catch the attacker's own and allied infantry.

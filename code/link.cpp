@@ -26,20 +26,6 @@
  *                                                                                             *
  *                  Last Update : January 19, 1995 [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   LinkClass::Add -- This object adds itself to the given list                               *
- *   LinkClass::Add_Head -- This gadget makes itself the head of the given list.               *
- *   LinkClass::Add_Tail -- Add myself to the end of the given list.                           *
- *   LinkClass::Get_Next -- Fetches the next object in list.                                   *
- *   LinkClass::Get_Prev -- Fetches previous object in linked list.                            *
- *   LinkClass::Head_Of_List -- Finds the head of the list.                                    *
- *   LinkClass::LinkClass -- Copy constructor for linked list object.                          *
- *   LinkClass::Remove -- Removes the specified object from the list.                          *
- *   LinkClass::Tail_Of_List -- Scans for the object at the end of the list.                   *
- *   LinkClass::Zap -- Forces the link pointers to NULL.                                       *
- *   LinkClass::operator= -- Assignment operator for linked list class object.                 *
- *   LinkClass::~LinkClass -- Default destructor for linked list object.                       *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

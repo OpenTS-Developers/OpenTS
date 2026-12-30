@@ -9,8 +9,6 @@
 
 #pragma once
 
-/// Names derived from FA2/FS
-
 enum UnloadType
 {
 	UNLOAD_KEEP_BOTH,

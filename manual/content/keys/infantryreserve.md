@@ -1,11 +1,11 @@
 ---
 key: InfantryReserve
-summary: Parsed cash threshold for infantry production that the engine never uses.
+summary: Does nothing. The AI doesn't save credits before it builds infantry.
 no_effect: true
-see_also: ["system:ai-team-production", InfantryBaseMult]
+see_also: ["system:ai-team-production"]
 when_omitted:
   kind: value
   value: "2000"
 ---
 
-A computer house never holds money back before ordering infantry. It picks the next infantryman from [the demand its teams leave unfilled](/systems/ai-team-production/#production-demand). Money matters only in that it cannot order a type that costs more than it can spend.
+It builds the infantry that its [teams](/systems/ai-team-production/#building-units-for-teams) need.

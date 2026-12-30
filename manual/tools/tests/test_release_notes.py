@@ -39,7 +39,7 @@ class ReleaseNotesTests(unittest.TestCase):
                    credit=("ZivDero", "ts-patches contributors"))
             record("a-feature", changes, "Add the thing", "feature", "0.1.0")
             record("c-breaking", changes, "Break the thing", "feature", "0.1.0",
-                   breaking=True, migration=("Rename the key.",))
+                   breaking=True, migration=("Rename [the key](/keys/dock/).",))
             record("later", changes, "Future work", "fix", "0.2.0")
             with mock.patch.object(contributor_engine, "MANUAL", manual):
                 notes = contributor_engine.release_notes("0.1.0")
@@ -47,8 +47,13 @@ class ReleaseNotesTests(unittest.TestCase):
         self.assertEqual(notes, "\n".join([
             "### Breaking changes",
             "",
-            "- Break the thing",
-            "  - Migration: Rename the key.",
+            "Check these if you have a mod, maps or your own settings.",
+            "",
+            "- [Break the thing](https://opents-developers.github.io/OpenTS/changes/c-breaking/)",
+            "  - Rename [the key](https://opents-developers.github.io/OpenTS/keys/dock/).",
+            "",
+            "<details>",
+            "<summary>All changes (3)</summary>",
             "",
             "### New features",
             "",
@@ -58,6 +63,8 @@ class ReleaseNotesTests(unittest.TestCase):
             "### Bug fixes",
             "",
             "- Fix the thing (by ZivDero, ts-patches contributors)",
+            "",
+            "</details>",
             "",
         ]))
 
@@ -71,8 +78,8 @@ class ReleaseNotesTests(unittest.TestCase):
             with mock.patch.object(contributor_engine, "MANUAL", manual):
                 notes = contributor_engine.release_notes("0.1.0")
 
-        self.assertIn("### Breaking changes\n\n- Remove a mode", notes)
-        self.assertNotIn("Migration:", notes)
+        self.assertIn("\n\n- [Remove a mode](", notes)
+        self.assertNotIn("  - ", notes)
 
     def test_refuses_a_release_no_record_targets(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -124,7 +131,8 @@ class TaggedReleaseNotesTests(unittest.TestCase):
 
     def test_first_candidate_lists_every_change(self):
         self.assertEqual(self.notes("v0.2.0-rc1"),
-                         "### New features\n\n- Add the feature\n")
+                         "<details>\n<summary>All changes (1)</summary>\n\n"
+                         "### New features\n\n- Add the feature\n\n</details>\n")
 
     def test_later_candidate_lists_new_and_edited_records_and_new_rc_notes(self):
         self.change("feature", "Add the finished feature", category="feature")
@@ -157,7 +165,7 @@ class TaggedReleaseNotesTests(unittest.TestCase):
         self.git("tag", "v0.2.0")
         self.git("tag", "v0.2.0-rc3")
         notes = self.notes("v0.2.0")
-        self.assertTrue(notes.startswith("### New features"))
+        self.assertTrue(notes.startswith("<details>"))
         self.assertIn("### Updated since 0.2.0-rc3\n\nNo change records changed.\n", notes)
         self.assertNotIn("menu flicker", notes)
         self.assertNotIn("[Commits since", notes)

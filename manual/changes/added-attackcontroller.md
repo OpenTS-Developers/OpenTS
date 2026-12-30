@@ -1,5 +1,5 @@
 ---
-title: Choose how an aircraft attacks
+title: Add AttackController to choose whether an aircraft hovers or strafes
 category: feature
 release: 0.3.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero]
 ---
 
-Set `AttackController` on an aircraft type in `rules.ini` to make it hover or strafe whatever projectile it fires. `Hover` keeps its firing position between salvos, `Shuffle` changes it for each salvo, and `Strafe` attacks in passes over the target.
+[`AttackController`](/keys/attackcontroller/) in the section of an aircraft in `rules.ini` sets how it attacks, regardless of its projectile. With `Hover`, it fires from the same position. With `Shuffle`, it flies to a new one after each salvo. With `Strafe`, it fires while it flies over the target.

@@ -1,5 +1,5 @@
 ---
-title: Stop the score screen crashing with more than eight scoring houses
+title: Fix the score screen crashing when Neutral or Special takes part in a match with eight players
 category: fix
 release: 0.2.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero]
 ---
 
-A full eight-player match on a map that sets [`MultiplayPassive=no`](/keys/multiplaypassive/) for `Neutral` or `Special` no longer crashes the game when the score screen opens. The screen now lists eight houses at most, and houses past the eighth are not listed.
+The game crashed after a match with eight players if the map set [`MultiplayPassive=no`](/keys/multiplaypassive/) for `Neutral` or `Special`. The score screen now shows eight players at most and leaves out all others.

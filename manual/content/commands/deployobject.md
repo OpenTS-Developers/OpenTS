@@ -2,6 +2,10 @@
 command_id: DeployObject
 ---
 
-Gives the deploy order to each selected object that accepts it. A loaded aircraft transport and a carryall carrying a vehicle can take an unload order from it; [aircraft operations](/systems/aircraft-operations/#unloading-cargo) covers that order and the landing and building checks. A transport with nothing aboard takes no order from it, and neither does a structure or infantry.
+Works on all selected units, not only on one like a click. What a unit does depends on its type:
 
-[`DeploysInto`](/keys/deploysinto/) covers what a vehicle becomes, [`UndeploysInto`](/keys/undeploysinto/) covers the move order that packs up a structure, [`Passengers`](/keys/passengers/) covers a vehicle transport's deploy conditions, and [`IsMobileEMP`](/keys/ismobileemp/) covers the mobile EMP deploy.
+- **Transports** [unload](/systems/transports/#unloading). An empty one, or a vehicle on, under or right next to a bridge, doesn't do anything. A [carryall](/systems/transports/#carryalls) puts down its vehicle.
+- **Other vehicles with [`DeploysInto`](/keys/deploysinto/)** [deploy](/systems/deploying/#deploying) into their building.
+- **[Mobile EMPs](/systems/emp-pulse/#mobile-emp)** cause an EMP, but only if they are fully charged.
+
+Infantry and buildings ignore the hotkey. To [undeploy](/systems/deploying/#undeploying) a building, give it a move order.

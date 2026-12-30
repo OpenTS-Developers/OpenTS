@@ -1,17 +1,13 @@
 ---
 key: BlueMoldTile
-summary: Tile set whose first tile is a theater's plain blue mold ground.
+summary: Tile set with plain blue mold.
 see_also: [ClearToBlueMoldLat]
 when_omitted:
   kind: value
   value: "-1"
-  note: No tile set is selected, so the role stays unresolved.
+  note: No tile set.
 ---
 
-The set's first tile is the plain blue mold ground. Only that tile is used. On any map, a mold cell whose four orthogonal neighbors are all mold shows it; a cell at the edge of a patch shows a [`ClearToBlueMoldLat`](/keys/cleartobluemoldlat/) transition piece instead.
+The value is the number of the [tile set](/systems/theaters/#special-tile-sets), such as `21` for `[TileSet0021]`.
 
-The random map generator lays blue mold only on mutated maps, a biome it offers only with Firestorm and builds in the temperate theater.
-
-Each patch starts on a clear spot and spreads only into cells whose four orthogonal neighbors are all clear ground or mold. The cell's own tile is not checked, so mold can cover whatever tile was there.
-
-After laying a patch, the generator makes up to four random picks among its plain mold cells. A picked cell with no terrain object and no overlay gets one of the terrain objects `FONA01` to `FONA05` three times in four, and a large Tiberium overlay otherwise.
+Only the first tile is used. Also set the transitions in [`ClearToBlueMoldLat`](/keys/cleartobluemoldlat/). Without them, the edges show wrong tiles. Without `BlueMoldTile`, random mutated maps can crash the game.

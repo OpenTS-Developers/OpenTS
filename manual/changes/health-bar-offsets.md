@@ -1,5 +1,5 @@
 ---
-title: Place health bars from UI.INI
+title: Add settings for the position of health bars to ui.ini
 category: feature
 release: 0.3.0
 targets:
@@ -17,6 +17,8 @@ credit:
 - CCHyper
 ---
 
-Two keys in the `[Ingame]` section of [UI.INI](/formats/ui-ini/#health-bar-positions) set where an object's row of health pips begins: [`InfantryHealthBarPos`](/keys/infantryhealthbarpos/) for infantry and [`UnitHealthBarPos`](/keys/unithealthbarpos/) for vehicles and aircraft. Each takes a horizontal and a vertical offset in pixels; positive values move the row right and down. Their defaults keep the original position.
+[`InfantryHealthBarPos`](/keys/infantryhealthbarpos/) and [`UnitHealthBarPos`](/keys/unithealthbarpos/) in `[Ingame]` of [`ui.ini`](/formats/ui-ini/) move the [health bars](/systems/band-selection/#health-bars) of infantry, and of vehicles and aircraft. Each has a horizontal and a vertical offset in pixels. The defaults are the original positions.
 
-The keys have Vinifera's names, but Vinifera reads the vertical offset first, so swap the two numbers in a Vinifera file. CCHyper is credited for the Vinifera implementation this follows.
+Vinifera has the same settings, but with the vertical offset first. Swap the two numbers in a file that was made for Vinifera.
+
+CCHyper wrote the version for Vinifera that this is based on.

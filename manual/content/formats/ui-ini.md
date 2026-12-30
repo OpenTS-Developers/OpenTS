@@ -1,7 +1,7 @@
 ---
 format_id: ui-ini
 title: UI.INI
-summary: Sets how a selected object's order lines, a firing vehicle's sighting laser, control group numbers and health bars are drawn.
+summary: Sets the look of action lines and sighting lasers, and the positions of health bars and control group numbers.
 kind: file
 source_files:
   - code/uicontrol.cpp
@@ -26,61 +26,53 @@ related:
     id: configuration-files
 ---
 
-The file is optional and every key has a default, so a file names only what it changes. The order-line, sighting-laser and health-bar keys go in `[Ingame]`, and the control group number keys go in `[Pips]`. The values below are examples.
+`ui.ini` is optional. If your mod doesn't have it yet, create the file with only the settings that you want to change. This one shows action lines for as long as a unit is selected, makes the lines to targets thicker, and moves the control group numbers of vehicles with pips up:
 
-```ini title="UI.INI"
+```ini title="ui.ini"
 [Ingame]
 AlwaysShowActionLines=yes
-MovementLineDashed=yes
-MovementLineColor=0,255,0
-NavComQueueLineThick=yes
-InfantryHealthBarPos=-5,-20
+TargetLineThick=yes
 
 [Pips]
 UnitWithPipGroupNumberOffset=-4,-15
 ```
 
-Write a color as three numbers from 0 to 255 for red, green and blue, separated by commas. A color value that does not start with three comma-separated numbers keeps the default. Anything after the third number is ignored. [Action lines](/systems/action-lines/) explains what each line is and when it is drawn.
+## Lines and health bars
+
+These settings belong in `[Ingame]`. [Action lines](/systems/action-lines/) explains the lines, and [Selection](/systems/band-selection/#health-bars) the health bars.
+
+| Settings | What they change |
+| --- | --- |
+| [`AlwaysShowActionLines`](/keys/alwaysshowactionlines/) | How long the lines of selected units are visible |
+| [`MovementLineColor`](/keys/movementlinecolor/), [`MovementLineDashed`](/keys/movementlinedashed/), [`MovementLineThick`](/keys/movementlinethick/), [`MovementLineDropShadow`](/keys/movementlinedropshadow/), [`MovementLineDropShadowColor`](/keys/movementlinedropshadowcolor/) | Lines from selected units to their destinations |
+| [`ShowNavComQueueLines`](/keys/shownavcomqueuelines/), [`NavComQueueLineColor`](/keys/navcomqueuelinecolor/), [`NavComQueueLineDashed`](/keys/navcomqueuelinedashed/), [`NavComQueueLineThick`](/keys/navcomqueuelinethick/), [`NavComQueueLineDropShadow`](/keys/navcomqueuelinedropshadow/), [`NavComQueueLineDropShadowColor`](/keys/navcomqueuelinedropshadowcolor/) | Lines between queued destinations |
+| [`TargetLineColor`](/keys/targetlinecolor/), [`TargetLineDashed`](/keys/targetlinedashed/), [`TargetLineThick`](/keys/targetlinethick/), [`TargetLineDropShadow`](/keys/targetlinedropshadow/), [`TargetLineDropShadowColor`](/keys/targetlinedropshadowcolor/) | Lines from selected units to their targets |
+| [`TargetLaserTime`](/keys/targetlasertime/), [`TargetLaserColor`](/keys/targetlasercolor/), [`TargetLaserDashed`](/keys/targetlaserdashed/), [`TargetLaserThick`](/keys/targetlaserthick/), [`TargetLaserDropShadow`](/keys/targetlaserdropshadow/), [`TargetLaserDropShadowColor`](/keys/targetlaserdropshadowcolor/) | Sighting lasers of vehicles |
+| [`InfantryHealthBarPos`](/keys/infantryhealthbarpos/) | Position of the health bar of infantry |
+| [`UnitHealthBarPos`](/keys/unithealthbarpos/) | Position of the health bar of vehicles and aircraft |
+
+Two settings for the lines are in other files: [`UnitActionLines`](/keys/unitactionlines/) in `sun.ini` and [`TargetLaser`](/keys/targetlaser/) in `rules.ini`.
 
 ## Control group numbers
 
-An object whose pips are drawn also shows its control group number when it is in one of the player's ten control groups. The number is the group's key, `1` to `9`, or `0` for the tenth group. Eight `[Pips]` keys set where it is printed, one pair for each kind of object:
+These settings belong in `[Pips]`. They set the position of the control group number, which [Selection](/systems/band-selection/#group-numbers) explains.
 
-| Object | Without pips | With pips |
+| Selected | Without pips | With pips |
 | --- | --- | --- |
 | Vehicle | [`UnitGroupNumberOffset`](/keys/unitgroupnumberoffset/) | [`UnitWithPipGroupNumberOffset`](/keys/unitwithpipgroupnumberoffset/) |
 | Infantry | [`InfantryGroupNumberOffset`](/keys/infantrygroupnumberoffset/) | [`InfantryWithPipGroupNumberOffset`](/keys/infantrywithpipgroupnumberoffset/) |
-| Structure | [`BuildingGroupNumberOffset`](/keys/buildinggroupnumberoffset/) | [`BuildingWithPipGroupNumberOffset`](/keys/buildingwithpipgroupnumberoffset/) |
 | Aircraft | [`AircraftGroupNumberOffset`](/keys/aircraftgroupnumberoffset/) | [`AircraftWithPipGroupNumberOffset`](/keys/aircraftwithpipgroupnumberoffset/) |
+| Building | [`BuildingGroupNumberOffset`](/keys/buildinggroupnumberoffset/) | [`BuildingWithPipGroupNumberOffset`](/keys/buildingwithpipgroupnumberoffset/) |
 
-An object uses the "with pips" key when its type's pip row, which [`MaxPips`](/keys/maxpips/) describes, has a length other than zero. A type with [`PipScale=Ammo`](/keys/pipscale/) and the default unlimited [`Ammo`](/keys/ammo/) counts as having pips even though it draws none.
+## Finding the file
 
-Each value is two whole numbers, a horizontal and a vertical offset in pixels, separated by a comma. Positive values move the number right and down. The offset is measured from the point the object's pips are laid out from, and the number's top-left corner is placed there:
+The file can be loose or in a [MIX archive](/formats/mix/#search-order). The game only uses the first copy that it finds, and a loose one comes before all archives. You can give the file another name with `UI` under [`[Files]` in `opents.ini`](/formats/opents-ini/#the-files-it-reads).
 
-- for a structure, or a vehicle with [`IsCoreDefender=yes`](/keys/iscoredefender/#scope-unittype), that point is the left-hand corner of its footprint at ground level;
-- for any other object, it is 10 pixels left of and 10 pixels below the object's position.
+The game reads the file when it starts, and again each time a map or a saved game is loaded. So you can test a change without restarting the game.
 
-The defaults are `-4,-4` without pips and `-4,-8` with pips. A value that does not start with two comma-separated numbers keeps the default, and anything after the second number is ignored.
+### Sides
 
-Vinifera reads the same eight keys from `[Ingame]`, so move them to `[Pips]` when reusing a Vinifera file. Setting all eight to `-8,-33` gives the position Twisted Insurrection uses.
+To use different settings for each side, put a `ui.ini` into the [archive of each side](/formats/mix/#side-archives), such as `SIDEC01.MIX`. The game then uses the file for the player's side.
 
-## Health bar positions
-
-Infantry, vehicles and aircraft show their health as a row of pips. Two `[Ingame]` keys set where that row begins:
-
-| Object | Key |
-| --- | --- |
-| Infantry | [`InfantryHealthBarPos`](/keys/infantryhealthbarpos/) |
-| Vehicle or aircraft | [`UnitHealthBarPos`](/keys/unithealthbarpos/) |
-
-A structure, and a vehicle with [`IsCoreDefender=yes`](/keys/iscoredefender/#scope-unittype), draw their health as a pip bar along the near edge of their footprint instead and use neither key.
-
-Each value is two whole numbers, a horizontal and a vertical offset in pixels, separated by a comma. Positive values move the row right and down, while negative values move it left and up. The offset is measured from the object's position on screen. The first pip is centered on that offset point, and each later pip is two pixels further right, so the offset moves the whole row. A value that does not start with two comma-separated numbers keeps the default, and anything after the second number is ignored.
-
-Vinifera reads the same two keys with the vertical offset first, so swap the two numbers when reusing a Vinifera file: `InfantryHealthBarPos=-24,-5` becomes `InfantryHealthBarPos=-5,-24`. Vinifera also moves the vehicle row one pixel left by default; set `UnitHealthBarPos=-16,-25` to match it.
-
-## When the file is read
-
-The game reads the file at startup, after it registers the game archives. It reads the file again each time a scenario or saved game loads, after mounting the archives of the player's side, so a copy inside a side's archive applies to games played as that side. It reads the file once more when a match ends and the menus return, after the side's archives [move behind the other archives](/formats/mix/#theater-side-and-speech-archives). Each read starts from the defaults, so only the keys in the copy read last take effect.
-
-The file is opened through the game's file search, so it may be a loose file in any folder the game searches or be inside an archive. A loose copy is used ahead of an archived one. [OPENTS.INI](/formats/opents-ini/#the-order-files-are-searched-for-in) lists the folders and the order they are searched in, and its [`[Files]` section](/formats/opents-ini/#the-files-it-reads) can change the file name.
+- Write all settings that you need into each of these files. The game doesn't combine them with another `ui.ini`, and a setting that is missing has its default.
+- Don't put a copy into the game's folders, `PATCH.MIX`, `PCACHE.MIX`, or an `EXPAND` or `ECACHE` archive. It would be used for all sides instead.

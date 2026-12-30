@@ -1,5 +1,5 @@
 ---
-title: End a team skirmish when only allies remain
+title: Fix skirmishes that don't end when only allies are left
 category: fix
 release: 0.2.0
 targets:
@@ -12,6 +12,6 @@ targets:
 credit: [ZivDero, dkeeton]
 ---
 
-A skirmish now ends when every house left is allied, as a multiplayer game already did. In a skirmish the test used to count `MultiplayPassive=yes` houses such as `Neutral`, which is not defeated when it runs out of objects and is normally allied with no player. A skirmish in which the player had an allied computer house therefore went on after the last enemy fell.
+A skirmish now [ends](/systems/leaving-a-match/#match-end) when all remaining players are allied, as in multiplayer. Before, a skirmish with an allied AI went on after the last enemy was defeated, because countries with [`MultiplayPassive=yes`](/keys/multiplaypassive/), such as `Neutral`, counted too.
 
-dkeeton is credited for the ts-patches change this follows.
+dkeeton is credited for the ts-patches change that this follows.

@@ -1,4 +1,4 @@
 ---
 key: Rate
-summary: An animation's playback rate in frames per minute, or a mission's servicing delay in fractions of a minute.
+summary: How fast an animation plays, or how often units and buildings on a mission decide what to do next.
 ---

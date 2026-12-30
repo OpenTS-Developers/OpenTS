@@ -1,6 +1,6 @@
 ---
 name: sync-opents-manual
-description: 'Use when the current OpenTS branch, worktree, or a named range of commits contains engine changes and the manual under manual/ must be brought up to date. Derives the documentation scope from the diff instead of a fixed checklist, updates the owning pages, key scopes, lifecycle records, and catalog contracts, and verifies with the manual tooling.'
+description: 'Use after any OpenTS change under code/ or ui/ that a player, modder, mapper or client author can notice, even without a new setting: a fix, a default or limit, a hotkey, a command line option, a trigger, a file format, a screen, or something removed. Also use it to bring the manual up to date with a branch or a range of commits. Finds every manual page that the change makes wrong or incomplete, updates the pages, change records and catalogs, and runs the manual check.'
 ---
 
 Read `.agents/skills/sync-opents-manual/SKILL.md` at the repository root and follow it.

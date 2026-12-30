@@ -23,18 +23,14 @@
 
 namespace {
 
-// How long Stop_All_Streams waits for the voices to let go of their rings.
 int const STREAM_STOP_WAIT_MS = 250;
 
-// Dropped commands are reported at most this often.
 unsigned const DROP_REPORT_MS = 1000;
 
-// A stated length over a day means a damaged file.
+// A day. Only a damaged file is longer.
 double const MAX_STREAM_SECONDS = 86400.0;
 
 
-// A byte source over the game's file layer, so a stream reads loose files and
-// archive members alike, a block at a time.
 class CCFileByteSourceClass : public AudioByteSourceClass
 {
 	public:
@@ -159,6 +155,7 @@ AudioEngineClass::~AudioEngineClass(void)
 
 int AudioEngineClass::Random_Proc(int low, int high, void *)
 {
+	// Sounds differ between players, so they must not use the random numbers of the simulation.
 	return(NonCriticalRandomNumber(low, high));
 }
 
@@ -214,8 +211,8 @@ bool AudioEngineClass::Init(void)
 	LastDropReport = 0;
 	Available = true;
 
-	// The option sliders may have been applied before the device existed.
 	for (int i = 0; i < AUDIO_GROUP_COUNT; i++) {
+		// The volumes can be set before Init, so send them now.
 		Push_Level(AudioCommandType::GROUP_SET_GAIN, (AudioGroupType)i, GroupGains[i], 0.0f);
 	}
 	Push_Level(AudioCommandType::MASTER_SET_GAIN, AUDIO_GROUP_SFX, MasterGain, 0.0f);
@@ -232,8 +229,7 @@ void AudioEngineClass::End(void)
 	}
 	Available = false;
 
-	// The device thread reads the pool's sequences and the streams' rings, so
-	// rendering stops before either is torn down.
+	// Stop the rendering first. It uses the data of the pool and the streams.
 	Feeder.Stop();
 	if (Device != nullptr) {
 		Device->Stop();
@@ -265,6 +261,10 @@ AudioHandle AudioEngineClass::Play_Event(AudioEventTypeClass const & type, Audio
 }
 
 
+/// <summary>
+/// Pass a complete AUD file in memory. You can delete it afterwards, but Stop_Sample_Playing,
+/// Is_Sample_Playing and Release_Sample expect its address.
+/// </summary>
 AudioHandle AudioEngineClass::Play_Sample(void const * aud, AudioGroupType group, float volume, int priority)
 {
 	if (!Available || aud == nullptr) {
@@ -289,6 +289,10 @@ int AudioEngineClass::Free_Stream_Slot(void) const
 }
 
 
+/// <summary>
+/// Plays a file without loading all of it. Returns a null handle if the file can't be played or all
+/// streams are in use.
+/// </summary>
 AudioHandle AudioEngineClass::Open_Stream(char const * filename, AudioGroupType group, float volume, bool loop)
 {
 	if (!Available || filename == nullptr) {
@@ -320,8 +324,7 @@ AudioHandle AudioEngineClass::Open_Stream(char const * filename, AudioGroupType 
 	}
 	s.Stream.Reset();
 
-	// The producer is still ours here, so the first block is decoded now and
-	// playback starts without waiting for a feeder pass.
+	// Fill it once now, so that the sound starts without a gap.
 	producer->Fill(s.Stream);
 
 	if (!Feeder.Attach(slot, &s.Stream, producer.get())) {
@@ -340,6 +343,9 @@ AudioHandle AudioEngineClass::Open_Stream(char const * filename, AudioGroupType 
 }
 
 
+/// <summary>
+/// Closes the file immediately. After AudioHandle::Stop, it stays open for a moment.
+/// </summary>
 void AudioEngineClass::Stop_Stream(AudioHandle handle)
 {
 	if (!Available || handle.Is_Null()) {
@@ -352,12 +358,11 @@ void AudioEngineClass::Stop_Stream(AudioHandle handle)
 			continue;
 		}
 
-		// The voice may read the ring a while longer, until focus returns if the
-		// mix is paused, so Reap_Streams frees the slot once the event finishes.
 		Feeder.Detach((unsigned)i);
 		s.Producer.reset();
-		// The voice finishes what was read even if the stop never reached it.
+		// If the stop command was lost, the voice still ends here.
 		s.Stream.EndOfInput.store(true, std::memory_order_release);
+		// The voice can still be reading the stream. Reap_Streams closes it later.
 		if (Pool.Is_Finished(handle)) {
 			Close_Stream(i);
 		}
@@ -365,6 +370,9 @@ void AudioEngineClass::Stop_Stream(AudioHandle handle)
 }
 
 
+/// <summary>
+/// Has no effect if the file has already been read to its end.
+/// </summary>
 void AudioEngineClass::Set_Stream_Loop(AudioHandle handle, bool loop)
 {
 	if (!Available || handle.Is_Null()) {
@@ -379,6 +387,9 @@ void AudioEngineClass::Set_Stream_Loop(AudioHandle handle, bool loop)
 }
 
 
+/// <summary>
+/// Opens the file, so this is slow. Returns 0 if the length can't be found.
+/// </summary>
 float AudioEngineClass::Stream_Seconds(char const * filename)
 {
 	if (filename == nullptr || filename[0] == '\0') {
@@ -394,6 +405,7 @@ float AudioEngineClass::Stream_Seconds(char const * filename)
 	}
 	uint64_t frames = producer.Length_Frames();
 	if (frames == 0) {
+		// miniaudio doesn't know the length of Ogg Vorbis files.
 		CCFileByteSourceClass tail(filename);
 		if (tail.Is_Open()) {
 			frames = Audio_Ogg_Length_Frames(tail);
@@ -404,6 +416,9 @@ float AudioEngineClass::Stream_Seconds(char const * filename)
 }
 
 
+/// <summary>
+/// Pass the name without an extension. The result is the first file that can be played.
+/// </summary>
 bool AudioEngineClass::Find_Named_File(char const * basename, char * filename, size_t size)
 {
 	if (filename == nullptr || size == 0) {
@@ -450,6 +465,10 @@ void AudioEngineClass::Reap_Streams(void)
 }
 
 
+/// <summary>
+/// For a stream that you fill yourself. Returns -1 if none is free. Call Release_Stream_Slot at the
+/// end.
+/// </summary>
 int AudioEngineClass::Acquire_Stream_Slot(AudioStreamClass ** stream)
 {
 	if (!Available || stream == nullptr) {
@@ -486,6 +505,9 @@ unsigned AudioEngineClass::Device_Latency_Frames(void) const
 }
 
 
+/// <summary>
+/// Stops the game until the sound has ended. Returns false if it takes longer.
+/// </summary>
 bool AudioEngineClass::Wait_Finished(AudioHandle handle, int ms)
 {
 	if (!Available) {
@@ -527,6 +549,9 @@ void AudioEngineClass::Set_Sample_Volume(void const * aud, float volume)
 }
 
 
+/// <summary>
+/// Removes this sample from the cache, and all others from Play_Sample that aren't playing.
+/// </summary>
 void AudioEngineClass::Release_Sample(void const * aud)
 {
 	if (Available) {
@@ -546,6 +571,9 @@ void AudioEngineClass::Push_Level(AudioCommandType type, AudioGroupType group, f
 }
 
 
+/// <summary>
+/// You can call this before Init.
+/// </summary>
 void AudioEngineClass::Set_Group_Gain(AudioGroupType group, float gain)
 {
 	if (group >= AUDIO_GROUP_COUNT) {
@@ -566,6 +594,9 @@ float AudioEngineClass::Group_Gain(AudioGroupType group) const
 }
 
 
+/// <summary>
+/// Multiplies the volume of the group until you set it back to 1.
+/// </summary>
 void AudioEngineClass::Set_Duck(AudioGroupType group, float level, int ms)
 {
 	if (!Available || group >= AUDIO_GROUP_COUNT) {
@@ -588,12 +619,18 @@ void AudioEngineClass::Set_Master_Gain(float gain, int ms)
 }
 
 
+/// <summary>
+/// Sets how many sound effects can play at the same time. Music, speech and movies don't count.
+/// </summary>
 void AudioEngineClass::Set_Channels(int channels)
 {
 	Pool.Set_Budget(channels);
 }
 
 
+/// <summary>
+/// Pauses all sounds until Focus_Restore.
+/// </summary>
 void AudioEngineClass::Focus_Loss(void)
 {
 	Mixer.Set_Pause_All(true);
@@ -614,6 +651,9 @@ void AudioEngineClass::Stop_All(void)
 }
 
 
+/// <summary>
+/// Waits until the files are closed. Movies continue.
+/// </summary>
 void AudioEngineClass::Stop_All_Streams(void)
 {
 	if (!Available) {
@@ -631,8 +671,6 @@ void AudioEngineClass::Stop_All_Streams(void)
 		}
 		int left = STREAM_STOP_WAIT_MS - (int)(Now_Ms() - start);
 		if (!Wait_Finished(Streams[i].Handle, std::max(left, 0))) {
-			// A voice that has not let go by now is on a dead device; the ring stays
-			// allocated, so closing the file under it is safe.
 			DebugString("Audio: stream %d did not stop in time\n", i);
 		}
 		Close_Stream(i);
@@ -640,6 +678,9 @@ void AudioEngineClass::Stop_All_Streams(void)
 }
 
 
+/// <summary>
+/// Call this regularly. Loops with a delay and queued sounds only continue here.
+/// </summary>
 void AudioEngineClass::Sound_Callback(void)
 {
 	if (!Available) {
@@ -658,6 +699,9 @@ void AudioEngineClass::Sound_Callback(void)
 }
 
 
+/// <summary>
+/// False as soon as the sound was stopped, even if it is still fading out. See Is_Finished.
+/// </summary>
 bool AudioHandle::Is_Valid(void) const
 {
 	return(AudioEngine.Events().Is_Valid(*this));
@@ -670,6 +714,9 @@ bool AudioHandle::Is_Playing(void) const
 }
 
 
+/// <summary>
+/// True when the sound has faded out completely, and for a null handle.
+/// </summary>
 bool AudioHandle::Is_Finished(void) const
 {
 	return(AudioEngine.Events().Is_Finished(*this));
@@ -706,30 +753,45 @@ void AudioHandle::Set_Pan(float pan)
 }
 
 
+/// <summary>
+/// Skips the decay sound. Call End if it should be heard.
+/// </summary>
 void AudioHandle::Stop(void)
 {
 	AudioEngine.Events().Stop(*this);
 }
 
 
+/// <summary>
+/// Fades out quickly and plays the decay sound.
+/// </summary>
 void AudioHandle::End(void)
 {
 	AudioEngine.Events().End(*this);
 }
 
 
+/// <summary>
+/// Finishes the current repeat and plays the decay sound. Does nothing if the sound doesn't loop.
+/// </summary>
 void AudioHandle::End_Looping(void)
 {
 	AudioEngine.Events().End_Looping(*this);
 }
 
 
+/// <summary>
+/// Fades the sound out and stops it. The handle is no longer valid after this.
+/// </summary>
 void AudioHandle::Fade(int ms)
 {
 	AudioEngine.Events().Fade(*this, ms);
 }
 
 
+/// <summary>
+/// Like Fade, but it can shorten a fade that is already running.
+/// </summary>
 void AudioHandle::Cut(int ms)
 {
 	AudioEngine.Events().Cut(*this, ms);

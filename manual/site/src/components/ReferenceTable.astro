@@ -34,10 +34,12 @@ const facets: string[] = Array.from(
 	new Set<string>((rows as Row[]).flatMap((row) => row.facet ? [row.facet] : [])),
 ).sort();
 const effectState = (row: Row): EffectState => row.effect ?? 'used';
+/* Where a long name may wrap: at its capital letters. */
+const nameParts = (key: string) => key.split(/(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/);
 const showEffectFilter = (rows as Row[]).some((row) => effectState(row) !== 'used');
 ---
 
-<div class="ots-reference ots-filter-table" data-reference-table>
+<div class="ots-reference ots-filter-table" data-reference-table data-pagefind-ignore>
 	<div class="ots-reference-controls">
 		<label>
 			<span>{searchLabel}</span>
@@ -68,20 +70,20 @@ const showEffectFilter = (rows as Row[]).some((row) => effectState(row) !== 'use
 		<p class="ots-result-count" aria-live="polite"><strong data-visible-count>{rows.length}</strong> {UI.reference.of} {rows.length}</p>
 	</div>
 	<div class="ots-tablewrap">
-		<table>
-			<thead><tr>{UI.reference.headings.map((heading) => <th>{heading}</th>)}{showImageFilter && <th>{UI.reference.imageSelected}</th>}</tr></thead>
-			<tbody>
+		<table role="table">
+			<thead role="rowgroup"><tr role="row">{UI.reference.headings.map((heading) => <th role="columnheader">{heading}</th>)}{showImageFilter && <th role="columnheader">{UI.reference.imageSelected}</th>}</tr></thead>
+			<tbody role="rowgroup">
 				{rows.map((row) => (
-					<tr
+					<tr role="row"
 						data-row
 						data-search={`${row.key} ${row.summary ?? ''} ${row.value ?? ''} ${row.whenOmitted?.text ?? ''} ${row.context ?? ''} ${row.searchContext ?? ''}`.toLowerCase()}
 						data-facet-value={row.facet ?? ''}
 						data-via-image={row.viaImage ? 'yes' : 'no'}
 						data-effect-value={effectState(row)}
 					>
-						<td data-label={UI.reference.headings[0]}>
+						<td role="cell" class="ots-cell-name">
 							<span class="ots-reference-key">
-								<a href={row.href}><code>{row.key}</code></a>
+								<a href={row.href}><code>{nameParts(row.key).map((part, index) => <>{index > 0 && <wbr />}{part}</>)}</code></a>
 								{effectState(row) !== 'used' && (
 									<span class="ots-badge ots-badge-noeffect">
 										{effectState(row) === 'partial' ? UI.noEffect.badgePartial : UI.noEffect.badge}
@@ -90,14 +92,14 @@ const showEffectFilter = (rows as Row[]).some((row) => effectState(row) !== 'use
 								{row.context && <small>{row.context}</small>}
 							</span>
 						</td>
-						<td data-label={UI.reference.headings[1]}>{row.summary ?? ''}</td>
-						<td data-label={UI.reference.headings[2]}>{row.value ?? ''}</td>
-						<td data-label={UI.reference.headings[3]}>
+						<td role="cell" class="ots-cell-text">{row.summary ?? ''}</td>
+						<td role="cell" data-label={row.value ? UI.reference.headings[2] : undefined}>{row.value ?? ''}</td>
+						<td role="cell" data-label={UI.reference.headings[3]}>
 							{row.whenOmitted?.code
 								? <code>{row.whenOmitted.text}</code>
 								: <span class="ots-unknown">{row.whenOmitted?.text ?? UI.omission.notDocumented}</span>}
 						</td>
-						{showImageFilter && <td data-label={UI.reference.imageSelected}>{row.viaImage ? UI.reference.yes : UI.reference.no}</td>}
+						{showImageFilter && <td role="cell" class={row.viaImage ? undefined : 'ots-cell-no'} data-label={UI.reference.imageSelected}>{row.viaImage ? UI.reference.yes : UI.reference.no}</td>}
 					</tr>
 				))}
 			</tbody>

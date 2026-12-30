@@ -55,14 +55,10 @@
 DynamicVectorClass<VeinholeMonsterClass *> VeinholeMonsterClass::VeinholeMonsters;
 
 void const * VeinholeMonsterClass::MonsterShape = NULL;
+// The same as GrowthState, but for all monsters together.
 static bool * GlobalGrowthState = NULL;
 
 
-/// <summary>
-/// Creates a veinhole monster in preparation for loading a saved game.
-/// The monster's own state arrives from the save game stream, but the growth records
-/// are allocated fresh here since the pointers that were saved are meaningless now.
-/// </summary>
 VeinholeMonsterClass::VeinholeMonsterClass(void) :
 	BASECLASS(),
 	GrowthCount(0),
@@ -88,13 +84,6 @@ VeinholeMonsterClass::VeinholeMonsterClass(void) :
 }
 
 
-/// <summary>
-/// Creates a veinhole monster at the cell specified.
-/// The ground around the monster is sunk into a pit and ramped down to meet the terrain
-/// beyond, and the records it needs to tend its own veins are allocated. A monster that
-/// cannot be accommodated at the location is left in limbo and never joins the game.
-/// </summary>
-/// <param name="cell">The cell to place the center of the monster at.</param>
 VeinholeMonsterClass::VeinholeMonsterClass(Cell const & cell) :
 	BASECLASS(),
 	GrowthCount(0),
@@ -117,10 +106,9 @@ VeinholeMonsterClass::VeinholeMonsterClass(Cell const & cell) :
 
 		if (!ScenarioInit) {
 			static char _ramps[3][3] = {
-				/// X - 1          X          X + 1
-				{ RAMP_MID_SE, RAMP_SOUTH, RAMP_MID_SW }, /// Y - 1
+				{ RAMP_MID_SE, RAMP_SOUTH, RAMP_MID_SW }, // Y - 1
 				{ RAMP_EAST,   RAMP_NONE,  RAMP_WEST   }, // Y
-				{ RAMP_MID_NE, RAMP_NORTH, RAMP_MID_NW }, /// Y + 1
+				{ RAMP_MID_NE, RAMP_NORTH, RAMP_MID_NW }, // Y + 1
 			};
 			for (int y = -1; y <= 1; y++) {
 				for (int x = -1; x <= 1; x++) {
@@ -160,11 +148,6 @@ VeinholeMonsterClass::VeinholeMonsterClass(Cell const & cell) :
 }
 
 
-/// <summary>
-/// Destroys this veinhole monster and scrubs its veins off the map.
-/// The cells around the veinhole are stripped of their vein overlay and flagged for
-/// redraw, and the monster is detached from everything that was tracking it.
-/// </summary>
 VeinholeMonsterClass::~VeinholeMonsterClass(void)
 {
 	for (int x = -2; x <= 2; x++) {
@@ -200,10 +183,6 @@ VeinholeMonsterClass::~VeinholeMonsterClass(void)
 }
 
 
-/// <summary>
-/// Finds the veinhole monster that sits at the cell specified.
-/// </summary>
-/// <returns>Returns with a pointer to the monster found, or NULL if there is none there.</returns>
 VeinholeMonsterClass * VeinholeMonsterClass::Get_Monster_At(Cell const & cell)
 {
 	for (int i = VeinholeMonsters.Count() - 1; i >= 0; i--) {
@@ -215,11 +194,6 @@ VeinholeMonsterClass * VeinholeMonsterClass::Get_Monster_At(Cell const & cell)
 }
 
 
-/// <summary>
-/// Finds the veinhole monster that owns the veins at the cell specified.
-/// </summary>
-/// <returns>Returns with a pointer to the monster that grew the veins there, or NULL if
-/// no monster lays claim to that cell.</returns>
 VeinholeMonsterClass * VeinholeMonsterClass::Get_Vein_Owner_At(Cell const & cell)
 {
 	for (int i = VeinholeMonsters.Count() - 1; i >= 0; i--) {
@@ -231,11 +205,6 @@ VeinholeMonsterClass * VeinholeMonsterClass::Get_Vein_Owner_At(Cell const & cell
 }
 
 
-/// <summary>
-/// Handles the per frame logic for every veinhole monster.
-/// This routine is called by the main game logic loop. Monsters that have finished
-/// dying are disposed of afterward.
-/// </summary>
 void VeinholeMonsterClass::Update_All(void)
 {
 	for (int i = VeinholeMonsters.Count() - 1; i >= 0; i--) {
@@ -245,22 +214,17 @@ void VeinholeMonsterClass::Update_All(void)
 }
 
 
-/// <summary>
-/// Handles the per frame logic for this veinhole monster.
-/// The monster dozes until something wanders close by, then rouses itself and starts
-/// belching gas clouds at the intruder until it is left alone again. This routine also
-/// drives the growth and the withering of the monster's patch of veins.
-/// </summary>
-/// <remarks>Only call this routine once per veinhole monster per game logic loop.</remarks>
 void VeinholeMonsterClass::AI(void)
 {
-	/// Frames are stored biased by one so that a zero entry means no frame.
+	// The frame plus 1 for each stage of the animation.
 	static int _state_to_mouth_frame[STATE_COUNT][FRAME_COUNT + 1] = {{1, 7, 6, 5, 4, 3, 2, 1, 0, 0, 0, 0, 0}, {4, 3, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {1, 8, 9, 10, 11, 11, 11, 11, 11, 10, 9, 8, 1}, {12, 11, 10, 9, 8, 1, 0, 0, 0, 0, 0, 0, 0}};
-	static int _state_transition_stage[STATE_COUNT] = {-1, 4, -1, -1};                                                          /// Check if we should transition to a different state as this stage
-	static int _state_loop_stage[STATE_COUNT] = {8, 4, 13, 6};                                                                  /// Loop around at this stage
-	static int _state_entry_step[STATE_COUNT] = {0, -1, -1, -1};                                                                /// Start the state at this stage
-	static int _state_entry_stage[STATE_COUNT] = {-1, 3, 12, 5};                                                                /// Start the state with this step
-	static bool _unused_bools[FRAME_COUNT] = {true, true, false, false, false, false, false, true, false, false, false, true};  /// "Mouth is closed" perhaps
+	// Stage at which the state can change.
+	static int _state_transition_stage[STATE_COUNT] = {-1, 4, -1, -1};
+	// From this stage on, the animation plays backwards.
+	static int _state_loop_stage[STATE_COUNT] = {8, 4, 13, 6};
+	static int _state_entry_step[STATE_COUNT] = {0, -1, -1, -1};
+	static int _state_entry_stage[STATE_COUNT] = {-1, 3, 12, 5};
+	static bool _unused_bools[FRAME_COUNT] = {true, true, false, false, false, false, false, true, false, false, false, true};
 
 	Control.Graphic_Logic();
 
@@ -343,6 +307,7 @@ void VeinholeMonsterClass::AI(void)
 		break;
 	}
 
+	// Grow or shrink the veins.
 	if (GrowthTimer == 0) {
 		if (!IsDead) {
 			Grow();
@@ -353,6 +318,7 @@ void VeinholeMonsterClass::AI(void)
 		}
 	}
 
+	// Change the state or show the next frame.
 	if (!IsDead) {
 		if (Control.Fetch_Stage() == _state_transition_stage[CurrentState]) {
 			if (DesiredState != CurrentState) {
@@ -371,9 +337,6 @@ void VeinholeMonsterClass::AI(void)
 }
 
 
-/// <summary>
-/// Draws every veinhole monster on the map.
-/// </summary>
 void VeinholeMonsterClass::Draw_All(void)
 {
 	for (int i = VeinholeMonsters.Count() - 1; i >= 0; i--) {
@@ -382,12 +345,6 @@ void VeinholeMonsterClass::Draw_All(void)
 }
 
 
-/// <summary>
-/// Fetches the veinhole monster artwork for the theater specified.
-/// This routine is called whenever the theater changes so that the monster is drawn
-/// with artwork that suits the terrain around it.
-/// </summary>
-/// <param name="theater">The theater to load the monster shape for.</param>
 void VeinholeMonsterClass::Init(TheaterType theater)
 {
 	char buffer[32];
@@ -396,12 +353,6 @@ void VeinholeMonsterClass::Init(TheaterType theater)
 }
 
 
-/// <summary>
-/// Draws this veinhole monster onto the tactical map.
-/// The monster is drawn with whichever mouth frame its logic has settled on, and it
-/// registers itself as a selectable object so that the player can click on it. A
-/// monster hidden under fog keeps its mouth shut.
-/// </summary>
 void VeinholeMonsterClass::Draw_It(void)
 {
 	if (!IsDead) {
@@ -424,15 +375,6 @@ void VeinholeMonsterClass::Draw_It(void)
 }
 
 
-/// <summary>
-/// Applies damage to this veinhole monster.
-/// A monster that survives being hurt rouses itself and starts belching gas at whatever
-/// disturbed it. One that does not begins its death throes and is detached from
-/// everything that was tracking it.
-/// </summary>
-/// <param name="damage">The damage to inflict; adjusted to the amount actually taken.</param>
-/// <param name="forced">Should the damage be applied regardless of the usual immunities?</param>
-/// <returns>Returns with the result of the damage, such as RESULT_DESTROYED.</returns>
 ResultType VeinholeMonsterClass::Take_Damage(int & damage, int distance, WarheadTypeClass const * warhead, TechnoClass * source, bool forced, bool no_crew)
 {
 	ResultType result = BASECLASS::Take_Damage(damage, distance, warhead, source, forced, no_crew);
@@ -458,14 +400,6 @@ ResultType VeinholeMonsterClass::Take_Damage(int & damage, int distance, Warhead
 }
 
 
-/// <summary>
-/// Can a veinhole monster be placed at the cell specified?
-/// A monster demands a flat patch of clear ground to itself and must keep its distance
-/// from any other veinhole. The check is waived while the scenario is still being set
-/// up, since the map author is trusted to have placed them sensibly.
-/// </summary>
-/// <param name="cell">The cell to consider as the center of the monster.</param>
-/// <returns>bool; Can the monster go here?</returns>
 bool VeinholeMonsterClass::Can_Monster_Go_Here(Cell const & cell)
 {
 	if (ScenarioInit > 0) {
@@ -497,11 +431,6 @@ bool VeinholeMonsterClass::Can_Monster_Go_Here(Cell const & cell)
 }
 
 
-/// <summary>
-/// Destroys every veinhole monster in the game.
-/// This routine is used when the scenario is being torn down, or when a saved game is
-/// about to be loaded over the top of it.
-/// </summary>
 void VeinholeMonsterClass::Reset(void)
 {
 	for (int i = VeinholeMonsters.Count() - 1; i >= 0; i--) {
@@ -511,12 +440,6 @@ void VeinholeMonsterClass::Reset(void)
 }
 
 
-/// <summary>
-/// Spreads this monster's vein patch by a few cells.
-/// This routine is called by the monster's own logic whenever its growth timer expires.
-/// Growth stops once the monster has reached the vein limit imposed by the rules, or if
-/// vein growth has been switched off for the scenario.
-/// </summary>
 void VeinholeMonsterClass::Grow(void)
 {
 	static const int _mod = 5;
@@ -546,7 +469,7 @@ void VeinholeMonsterClass::Grow(void)
 			}
 
 			if (cell.OverlayData >= OVERLAYDATA_FIRST_SOLID_VEIN) {
-				/// Not Facing_Add -- its mask would wrap the last facing and never end.
+				// Don't use Facing_Add here. It wraps around, so the loop would never end.
 				for (FacingType facing = FACING_FIRST; facing < FACING_COUNT; facing = (FacingType)(facing + FACING_90)) {
 					Cell adjacent = Adjacent_Cell(node->Element, facing);
 					if (Map.In_Local_Radar(adjacent)) {
@@ -576,10 +499,6 @@ void VeinholeMonsterClass::Grow(void)
 }
 
 
-/// <summary>
-/// Withers a few cells of this dying monster's vein patch.
-/// This routine is called by the monster's own logic whenever its shrink timer expires.
-/// </summary>
 void VeinholeMonsterClass::Shrink(void)
 {
 	static const int _mod = 4;
@@ -599,12 +518,9 @@ void VeinholeMonsterClass::Shrink(void)
 
 
 /// <summary>
-/// Prepares the vein growth system for play.
-/// This routine is called once the map and its veinholes are in place. Every monster is
-/// given the records it needs to tend its own patch, and any vein on the map that no
-/// monster ends up claiming is quietly removed.
+/// Builds the queues from the veins on the map and removes veins without a monster.
 /// </summary>
-/// <param name="clear">Should the existing growth records be thrown away and rebuilt?</param>
+/// <param name="clear">Pass true for a new map to allocate the arrays again.</param>
 void VeinholeMonsterClass::Init_Vein_Growth_System(bool clear)
 {
 	int i;
@@ -654,9 +570,6 @@ void VeinholeMonsterClass::Init_Vein_Growth_System(bool clear)
 }
 
 
-/// <summary>
-/// Frees the vein growth records of every veinhole monster.
-/// </summary>
 void VeinholeMonsterClass::Deinit_Vein_Growth_System(void)
 {
 	for (int i = VeinholeMonsters.Count() - 1; i >= 0; i--) {
@@ -666,12 +579,6 @@ void VeinholeMonsterClass::Deinit_Vein_Growth_System(void)
 }
 
 
-/// <summary>
-/// Builds the queue of cells this monster can grow its veins from.
-/// This routine spreads outward from the veinhole across the connected patch of veins,
-/// claiming those cells for this monster and queueing the ones that still have room to
-/// thicken or push further out.
-/// </summary>
 void VeinholeMonsterClass::Build_Growth_Queue(void)
 {
 	DynamicVectorClass<Cell> cells;
@@ -685,6 +592,7 @@ void VeinholeMonsterClass::Build_Growth_Queue(void)
 		GrowthState[i] = false;
 	}
 
+	// Start with the veins around the monster.
 	for (int y = -2; y <= 2; y++) {
 		for (int x = -2; x <= 2; x++) {
 			CellClass * cellptr = &Map[CellID + Cell(x, y)];
@@ -709,6 +617,7 @@ void VeinholeMonsterClass::Build_Growth_Queue(void)
 		}
 	}
 
+	// Add all veins that are connected to them.
 	while (cells.Count() > 0) {
 		int last = cells.Count() - 1;
 		CellClass * cellptr = &Map[cells[last]];
@@ -744,12 +653,6 @@ void VeinholeMonsterClass::Build_Growth_Queue(void)
 }
 
 
-/// <summary>
-/// Builds the queue of vein cells for this dying monster to wither away.
-/// This routine is used once a veinhole has been destroyed. Only the mature vein cells
-/// this monster is recorded as owning are gathered, and the ones farthest from the
-/// veinhole are the first to go.
-/// </summary>
 void VeinholeMonsterClass::Build_Shrinking_Queue(void)
 {
 	GrowthCount = 0;
@@ -763,6 +666,7 @@ void VeinholeMonsterClass::Build_Shrinking_Queue(void)
 			int index = Map_Cell_Index(iter->CellID);
 			if (index >= 0 && index < Map_Cell_Count() && GrowthState[index]) {
 				if (GrowthCount < Rule->MaxVeinholeGrowth) {
+					// The veins farthest from the monster go first.
 					float score = 1000 - Point2D(iter->CellID.X, iter->CellID.Y).Distance_To(Point2D(CellID.X, CellID.Y));
 					GrowthQueue.Insert(CellNode(iter->CellID, score));
 					GrowthCount++;
@@ -775,9 +679,6 @@ void VeinholeMonsterClass::Build_Shrinking_Queue(void)
 }
 
 
-/// <summary>
-/// Frees the growth state that is shared between all the veinhole monsters.
-/// </summary>
 void VeinholeMonsterClass::Clear_Global_Data(void)
 {
 	if (GlobalGrowthState) {
@@ -787,9 +688,6 @@ void VeinholeMonsterClass::Clear_Global_Data(void)
 }
 
 
-/// <summary>
-/// Frees the vein growth records held by this monster.
-/// </summary>
 void VeinholeMonsterClass::Clear_Growth(void)
 {
 	GrowthQueue.Clear();
@@ -803,12 +701,6 @@ void VeinholeMonsterClass::Clear_Growth(void)
 }
 
 
-/// <summary>
-/// Kills this veinhole monster and leaves a patch of veins behind.
-/// The cells the monster occupied are turned over to plain vein overlay, the map zones
-/// are brought up to date, and a shrinking queue is built so that the leftover patch
-/// will wither away over time.
-/// </summary>
 void VeinholeMonsterClass::Destroy_Monster(void)
 {
 	CellClass & cptr = Map[CellID];
@@ -842,11 +734,6 @@ void VeinholeMonsterClass::Destroy_Monster(void)
 }
 
 
-/// <summary>
-/// Disposes of any veinhole monster that has finished dying.
-/// A destroyed monster lingers on so that its patch of veins can wither away, so this
-/// routine only deletes one once it has no shrinking work left to do.
-/// </summary>
 void VeinholeMonsterClass::Remove_Dead(void)
 {
 	for (int i = VeinholeMonsters.Count() - 1; i >= 0; i--) {
@@ -857,13 +744,6 @@ void VeinholeMonsterClass::Remove_Dead(void)
 }
 
 
-/// <summary>
-/// Loads every veinhole monster from the save game stream.
-/// This routine is called by the scenario load process. Any monsters presently in
-/// existence are destroyed first, then each saved monster is recreated with its vein
-/// growth records and handed to the swizzler and the target tracker.
-/// </summary>
-/// <returns>bool; Were all the monsters read successfully?</returns>
 bool VeinholeMonsterClass::Load_All(SaveStreamClass & stream)
 {
 	Reset();
@@ -884,10 +764,6 @@ bool VeinholeMonsterClass::Load_All(SaveStreamClass & stream)
 
 	for (int i = 0; i < monster_count; i++) {
 
-		/*
-		 * The constructor allocates this monster's vein records and adds it to the list;
-		 * the members that describe its state arrive from the stream afterwards.
-		 */
 		VeinholeMonsterClass * monster = new VeinholeMonsterClass();
 
 		SwizzleIDType id;
@@ -916,10 +792,6 @@ bool VeinholeMonsterClass::Load_All(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Lists the members this veinhole monster carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void VeinholeMonsterClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -927,7 +799,6 @@ void VeinholeMonsterClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(GrowthCount);
 	GrowthQueue.Serialize(stream);
 	stream.Serialize(GrowthTimer);
-	// GrowthState -- one flag per map cell, carried beside this record by Load_All and Save_All.
 	stream.Serialize(CurrentState);
 	stream.Serialize(DesiredState);
 	stream.Serialize(Control);
@@ -940,12 +811,6 @@ void VeinholeMonsterClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Saves every veinhole monster to the save game stream.
-/// This routine is called by the scenario save process. Each monster is written along
-/// with its vein growth records so that growth can pick up where it left off.
-/// </summary>
-/// <returns>bool; Were all the monsters written successfully?</returns>
 bool VeinholeMonsterClass::Save_All(SaveStreamClass & stream)
 {
 	int monster_count = VeinholeMonsters.Count();
@@ -983,23 +848,12 @@ bool VeinholeMonsterClass::Save_All(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Fetches the object type class for this veinhole monster.
-/// </summary>
-/// <returns>Returns with a pointer to the veinhole type as specified by the rules.</returns>
 ObjectTypeClass const * VeinholeMonsterClass::Class_Of(void) const
 {
 	return(Rule->VeinholeTypeClass);
 }
 
 
-/// <summary>
-/// Removes a stage of vein growth from the cell specified.
-/// This routine is used by the shrinking logic of a dying veinhole. The neighboring
-/// cells are re-examined afterward so that any cell left bare is dropped from the
-/// growth records, while a cell that still carries veins is queued for further work.
-/// </summary>
-/// <param name="cellptr">Pointer to the cell to reduce the veins at.</param>
 void VeinholeMonsterClass::Reduce_Veins_At(CellClass * cellptr)
 {
 	if (cellptr->Overlay == OVERLAY_VEINS && cellptr->OverlayData >= OVERLAYDATA_FIRST_SOLID_VEIN) {
@@ -1011,6 +865,7 @@ void VeinholeMonsterClass::Reduce_Veins_At(CellClass * cellptr)
 			facingbools[facing / 2] = (adjacent->Overlay == OVERLAY_VEINS && (adjacent->OverlayData < OVERLAYDATA_FIRST_SOLID_VEIN || adjacent->OverlayData > OVERLAYDATA_FIRST_SOLID_VEIN + 3));
 		}
 
+		// Despite its name, this turns the veins into thin ones or removes them.
 		cellptr->Redraw_Veins();
 		VeinCount--;
 

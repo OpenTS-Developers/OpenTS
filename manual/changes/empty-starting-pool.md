@@ -1,5 +1,5 @@
 ---
-title: Stop drawing starting units when nothing is left to draw
+title: Fix crashes at the start of a match when there are no starting units to choose from
 category: fix
 release: 0.2.0
 targets:
@@ -9,8 +9,13 @@ targets:
 credit: [ZivDero, CCHyper, JoyfulShush]
 ---
 
-Rules that set `AllowedToStartInMultiplayer=no` on every InfantryType and on every UnitType except the base unit no longer crash a multiplayer game while it sets up. Each house now starts with its base unit alone when bases are on, and with no units when they are off.
+The game no longer crashes if [`AllowedToStartInMultiplayer=no`](/keys/allowedtostartinmultiplayer/) is set on all infantry and on all vehicles except the MCV. Everyone then starts with only the MCV, or without any units if Bases is turned off.
 
-A house also crashed the game when it ran out of types to start with. That happened when every allowed type was above its tech level or not ownable by its country, or when two thirds of its starting budget was spent and no infantry type was left for it. Such a house now keeps the units it already has.
+It also crashed when there was no suitable unit left for one of the players:
 
-CCHyper is credited for the Vinifera guard on the average price this one follows, and JoyfulShush for the Vinifera guard on the draw.
+- if all allowed units were above the tech level or didn't have the player's country in `Owner`
+- if two thirds of the value of the [starting units](/systems/starting-forces/#starting-units) was used up, and there was no infantry for the rest
+
+These players now start with the units that they already have.
+
+In Vinifera, CCHyper wrote the check of the average price that this is based on, and JoyfulShush the one for choosing the units.

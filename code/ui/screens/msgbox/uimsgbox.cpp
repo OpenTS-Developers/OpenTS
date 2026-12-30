@@ -20,6 +20,7 @@ UIMessageBoxPresenterClass::UIMessageBoxPresenterClass(std::string text, std::ve
 	Text(std::move(text)),
 	Default(defaultresponse)
 {
+	// The Slot of each button if there are one, two or three buttons.
 	static int const _slots[3][3] = {
 		{ 1, 0, 0 },
 		{ 0, 2, 0 },
@@ -73,7 +74,6 @@ void UIMessageBoxPresenterClass::Refresh(void)
 
 namespace
 {
-
 class UIMessageBoxViewClass : public UIRmlViewClass
 {
 	public:

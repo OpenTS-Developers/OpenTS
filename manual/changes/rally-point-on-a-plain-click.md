@@ -1,10 +1,10 @@
 ---
-title: Set a rally point with a plain click
+title: Rally points are now set with a normal click
 category: feature
 release: 0.2.0
 breaking: true
 migration:
-- Set `AltToRally=yes` under `[Options]` in `sun.ini` to keep the old rally-point and mobile-factory controls.
+- 'Set `AltToRally=yes` in `[Options]` of `sun.ini` to keep the old controls.'
 targets:
 - type: key
   id: AltToRally
@@ -18,10 +18,10 @@ targets:
 credit: [ZivDero, AlexB]
 ---
 
-A plain click on the ground with a vehicle, infantry or aircraft factory selected now sets its rally point, where it used to do nothing. The force-move key, which used to set the rally point, now does nothing on a factory that cannot pack up.
+With a factory for vehicles, infantry or aircraft selected, a click on the ground now sets its rally point. With most factories, it used to have no effect. The force-move key, which used to set the rally point, no longer has an effect on a factory that can't undeploy.
 
-On a factory that can pack up, such as Firestorm's mobile war factory, the plain click used to pack it up and now sets the rally point. The force-move key packs it up instead.
+Factories that can [undeploy](/keys/undeploysinto/), such as the mobile war factory from Firestorm, used to undeploy with a normal click. Now this sets their rally point too, and a click with the force-move key makes them undeploy.
 
-`AltToRally=yes` under `[Options]` in `sun.ini` restores the old controls for the player who sets it.
+Each player can go back to the old controls with [`AltToRally=yes`](/keys/alttorally/).
 
 AlexB is credited for the ts-patches option this follows.

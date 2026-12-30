@@ -26,14 +26,12 @@ namespace NetTiming
 	}
 
 
-	/// <summary>Reads the system's wrapping millisecond clock.</summary>
 	Milliseconds SystemMillisecondClock::Now(void) const
 	{
 		return(static_cast<Milliseconds>(::timeGetTime()));
 	}
 
 
-	/// <summary>Returns the process-wide network clock.</summary>
 	MillisecondClock const & Default_Clock(void)
 	{
 		static SystemMillisecondClock clock;

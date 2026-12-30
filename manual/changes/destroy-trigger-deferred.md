@@ -1,5 +1,5 @@
 ---
-title: Destroy triggers and tags at the end of the frame
+title: Fix memory errors when a map removes several triggers or tags at once
 category: fix
 release: 0.1.0
 targets:
@@ -12,4 +12,6 @@ targets:
 credit: [ZivDero, tomsons26]
 ---
 
-Destroying a trigger or a tag now marks it and lets the frame finish before the object is freed. Everything else in the scenario logic retires an object the same way. The two actions used to free each match immediately while still walking the list they were freeing from. A map that destroyed several at once could read past the end of that list, and a trigger or tag that destroyed its own type pulled itself out from under the action that was still running. A marked trigger stops springing the moment the action runs, so the point at which a map stops seeing it is unchanged.
+[Destroy Trigger](/mapping/actions/taction-destroy-trigger/) and [Destroy Tag](/mapping/actions/taction-destroy-tag/) now remove triggers and tags at the end of the frame. Before, they did it immediately. If several were removed at once, the game could read past the end of its list, and a trigger or tag that removed itself was deleted while its action was still being executed.
+
+As before, a trigger can't fire anymore once an action has removed it.

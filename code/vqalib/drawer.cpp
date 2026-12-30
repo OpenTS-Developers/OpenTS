@@ -33,36 +33,6 @@
 * DATE
 *     June 26, 1995
 *
-*----------------------------------------------------------------------------
-*
-* PUBLIC
-*     VQA_Configure_Drawer - Configure the drawer routines.
-*
-* PRIVATE
-*     Select_Frame             - Selects frame to draw and preforms frame
-*                                skip.
-*     Prepare_Frame            - Process/Decompress frame information.
-*     DrawFrame_Xmode          - Draws a frame directly to Xmode screen.
-*     DrawFrame_XmodeBuf       - Draws a frame in Xmode format to a buffer.
-*     DrawFrame_XmodeVRAM      - Draws a frame in Xmode with resident
-*                                Codebook.
-*     PageFlip_Xmode           - Page flip Xmode display.
-*     DrawFrame_MCGA           - Draws a frame directly to MCGA screen.
-*     PageFlip_MCGA            - Page flip MCGA display.
-*     DrawFrame_MCGABuf        - Draws a frame in MCGA format to a buffer.
-*     PageFlip_MCGABuf         - Page flip a buffered MCGA display.
-*     DrawFrame_VESA640        - Draws a frame in VESA640 format.
-*     DrawFrame_VESA320_32K    - Draws a frame to VESA320_32K screen.
-*     DrawFrame_VESA320_32KBuf - Draws a frame in VESA320_32K format to a
-*                                buffer.
-*     PageFlip_VESA            - Page flip VESA display.
-*     DrawFrame_Buffer         - Draw a frame to a buffer.
-*     PageFlip_Nop             - Do nothing page flip.
-*     UnVQ_Nop                 - Do nothing UnVQ.
-*     Mask_Rect                - Sets non-drawable rectangle in image.
-*     Mask_Pointers            - Mask vector pointer that are in the mask
-*                                rectangle.
-*
 ****************************************************************************/
 #include	"vqaplayp.h"
 #include	"unvq.h"
@@ -96,13 +66,6 @@ _STATIC long VQA_ComputeDesiredFrame(VQAHandleP *vqap, VQAConfig *config, VQADra
 
 void VQA_DispatchFrameChunks(VQAHandleP *vqap, long frame);
 
-/// <summary>
-/// Invalidates the drawer's record of the last frame drawn.
-/// This routine is used when the player seeks, so that playback progress is not
-/// measured against a frame number from before the seek. A value of -1 means that
-/// no frame has been drawn yet.
-/// </summary>
-/// <returns>Returns with VQAERR_NONE.</returns>
 long VQA_ResetLastFrameNum(VQAHandle *vqa)
 {
 	VQAHandleP *vqap;
@@ -114,7 +77,6 @@ long VQA_ResetLastFrameNum(VQAHandle *vqa)
 	drawer->LastFrameNum = -1;
 	return(VQAERR_NONE);
 }
-
 
 
 /****************************************************************************
@@ -471,13 +433,8 @@ STATIC long Select_Frame(VQAHandleP *vqap)
 
 
 /// <summary>
-/// Dispatches the custom data chunks attached to a frame.
-/// The multi-frame and multi-sound chunk tables are searched for entries recorded
-/// against the given frame, and every match is handed to the client's event handler
-/// along with its chunk ID, buffer and size. This is the delivery side of the chunk
-/// cache that the loader fills.
+/// Only call this if Config.EventHandler is set.
 /// </summary>
-/// <param name="frame">The frame number whose chunks are to be dispatched.</param>
 void VQA_DispatchFrameChunks(VQAHandleP *vqap, long frame)
 {
 	unsigned long chunkid;
@@ -519,16 +476,8 @@ void VQA_DispatchFrameChunks(VQAHandleP *vqap, long frame)
 
 
 /// <summary>
-/// Determines which frame should be on screen at the given time.
-/// The frame number follows from the playback clock and the frame rate. When the
-/// movie is looping and the clock has run past the end of the loop, the timer is
-/// wound back by the length of the loop so that playback continues seamlessly, and
-/// the loop bounds staged by VQA_SetLoop_Internal are promoted to the active ones.
-/// When frame skipping is disabled the timer is stalled instead, so that no frame
-/// is passed over.
+/// When the drawer reaches the end of a loop, this also sets the timer back and starts the next loop.
 /// </summary>
-/// <param name="time">The playback time to evaluate, in VQA_TIMETICKS.</param>
-/// <returns>Returns with the frame number that should be drawn.</returns>
 long VQA_ComputeDesiredFrame(VQAHandleP *vqap, VQAConfig *config, VQADrawer *drawer, VQAFrameNode *frame, unsigned long time)
 {
 	VQAHeader *header;
@@ -617,15 +566,6 @@ long VQA_ComputeDesiredFrame(VQAHandleP *vqap, VQAConfig *config, VQADrawer *dra
 }
 
 
-/// <summary>
-/// Determines how many frames have elapsed since one was last drawn.
-/// The count is the forward distance from the last drawn frame to the current one,
-/// or, when the current frame has already wrapped past the end of the loop, the
-/// distance the long way around through the loop point. Where neither distance can
-/// be measured the routine falls back to a third of a second's worth of frames.
-/// This is what limits how many frames may be skipped in one go.
-/// </summary>
-/// <returns>Returns with the number of frames elapsed since the last draw.</returns>
 long VQA_CalcFramesSinceDrawn(VQAHandleP *vqap)
 {
 	VQAConfig * config;
@@ -648,6 +588,7 @@ long VQA_CalcFramesSinceDrawn(VQAHandleP *vqap)
 		return cur - drawer->LastFrameNum;
 	}
 
+	// If we can't tell, assume that a third of a second has passed.
 	fallback = config->FrameRate / 3;
 
 	to_loop_end = loop_end - drawer->LastFrameNum;
@@ -663,12 +604,6 @@ long VQA_CalcFramesSinceDrawn(VQAHandleP *vqap)
 }
 
 
-/// <summary>
-/// Records the current frame as the last one drawn.
-/// This is the companion to VQA_ResetLastFrameNum, and is what advances the drawer's
-/// notion of playback progress once a frame has been committed.
-/// </summary>
-/// <returns>Returns with VQAERR_NONE.</returns>
 long VQA_SetCurrentFrameAsLast(VQAHandleP *vqap)
 {
 	VQADrawer * drawer;
@@ -681,13 +616,6 @@ long VQA_SetCurrentFrameAsLast(VQAHandleP *vqap)
 }
 
 
-/// <summary>
-/// Backs the drawer up onto the previous frame in the circular frame list.
-/// The frame flags stashed before they were cleared are restored, so that the frame
-/// can be presented again. This routine is used when the display must be repainted
-/// but the next frame has not been loaded yet -- the drawer holds on the frame it
-/// already has rather than advancing onto an empty buffer.
-/// </summary>
 void VQA_SetPreviousFrameNode(VQAHandleP *vqap)
 {
 	VQADrawer * drawer;
@@ -695,6 +623,7 @@ void VQA_SetPreviousFrameNode(VQAHandleP *vqap)
 	drawer = &vqap->Drawer;
 
 	drawer->CurFrame = drawer->CurFrame->Prev;
+	// The flags were cleared after the frame was drawn.
 	drawer->CurFrame->Flags = drawer->CurFrame->PrevFlags;
 }
 
@@ -781,15 +710,6 @@ STATIC void Prepare_Frame(VQAHandleP *vqap)
 }
 
 
-/// <summary>
-/// Decodes a frame's vector data into the image buffer.
-/// The client is given the opportunity to lock and supply the destination surface,
-/// and is notified once whenever a new codebook has been loaded, before the frame's
-/// codebook and pointer data are expanded by the decoder chosen for the movie's
-/// block size and color mode. Where the codebook or pointer data was decompressed
-/// into the alternate buffers, those are decoded from instead.
-/// </summary>
-/// <param name="frame">The frame to decode.</param>
 void VQA_UnVQFrame(VQAHandleP *vqap, VQAFrameNode *frame)
 {
 	VQACBNode *codebk;
@@ -1175,8 +1095,6 @@ STATIC long PageFlip_MCGABuf(VQAHandle *vqa)
 
 	return(VQAERR_NONE);
 }
-
-
 
 
 /****************************************************************************

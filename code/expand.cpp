@@ -26,9 +26,6 @@
  *                                                                                             *
  *                  Last Update : Mar 01, 1997 [V.Grippi]                                      *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   EListClass::Draw_Entry -- Draws entry for expansion scenario.                             *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -58,11 +55,6 @@ bool Expansion_Present(void)
 }
 
 
-/// <summary>
-/// Handles the expansion scenario selection.
-/// This routine is called by the main menu when the player elects to start a new
-/// scenario game. No expansion scenarios are offered, so the selection always succeeds.
-/// </summary>
 bool Expansion_Dialog(void)
 {
 	bool okval = true;

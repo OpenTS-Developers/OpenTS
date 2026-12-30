@@ -1,5 +1,5 @@
 ---
-title: Let the rules refuse a carryall a vehicle
+title: Allow vehicles to be excluded from being picked up by carryalls
 category: feature
 release: 0.2.0
 targets:
@@ -15,4 +15,4 @@ targets:
 credit: [ZivDero, CCHyper]
 ---
 
-`Totable=no` in a vehicle type's section of `rules.ini` now stops carryalls from lifting that vehicle. The cursor offers no lift, and neither a force-move nor a computer-controlled carryall picks the vehicle up. A carryall used to lift any allied vehicle.
+Carryalls could pick up every allied vehicle. With [`Totable=no`](/keys/totable/), neither players nor the AI can pick up this type of vehicle with a [carryall](/systems/transports/#carryalls), and the cursor doesn't offer it.

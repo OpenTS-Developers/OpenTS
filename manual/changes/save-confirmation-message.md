@@ -1,5 +1,5 @@
 ---
-title: Report a completed save in the message list
+title: Add a message that shows whether the game was saved
 category: feature
 release: 0.2.0
 targets:
@@ -14,6 +14,6 @@ credit:
 - Rampastring
 ---
 
-A save the player asks for now reports `Game saved.` in the message list once the file is written, or `The game could not be saved.` when it fails. The line replaces the box that used to confirm the save. In a game against other machines, a save from the options menu used to report nothing. A save made from the menus is reported when the player returns to the map, and two players who save on the same frame share one save and one line.
+When a player saves, the message `Game saved.` now appears, or `The game could not be saved.` if it fails. It replaces the box that confirmed a save before. In multiplayer, saving in the options menu didn't show anything. After a save in the menu, the message appears when the player returns to the map. If two players save on the same frame, there is only one saved game and one message.
 
-An automatic save replaces its `Auto-saving...` line with `Game auto-saved.` when it succeeds, or with `The game could not be auto-saved.` when it fails. Saving settings in the random map generator still shows its own box.
+During an automatic save, the message is `Auto-saving...`. It is now replaced with `Game auto-saved.` or, if it fails, with `The game could not be auto-saved.`

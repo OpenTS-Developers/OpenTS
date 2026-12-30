@@ -25,8 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 2                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -61,7 +59,6 @@ class BufferPipe : public Pipe
 };
 
 
-// A pipe terminator that appends to the string it was given.
 class StringPipe : public Pipe
 {
 		typedef Pipe BASECLASS;

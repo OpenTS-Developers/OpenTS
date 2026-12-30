@@ -1,5 +1,5 @@
 ---
-title: Queue a Tiberium cell to grow only once
+title: Fix Tiberium growing too slowly after a chain reaction
 category: fix
 release: 0.2.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - ZivDero
 ---
 
-A Tiberium cell is now queued to grow at most once. It could be queued many times over, most often after a chain reaction across a field. Each growth pass grows a limited number of cells, and every stale copy used up one of them without growing anything, so growth stayed slow until the queue drained.
+Only a limited number of Tiberium cells [grow](/systems/tiberium/#growing-and-spreading) in each round. The same cell could be scheduled many times, most often after a chain reaction in a field, and counted toward the limit each time without growing. So Tiberium grew slowly for a while. Now each cell is scheduled only once.

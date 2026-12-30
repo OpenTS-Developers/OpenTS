@@ -1,5 +1,5 @@
 ---
-title: Remove CD-ROM-dependent startup behavior
+title: The game no longer needs a CD, and -CD adds a folder for game files
 category: feature
 release: 0.1.0
 breaking: true
@@ -25,8 +25,8 @@ targets:
 credit: [ZivDero]
 ---
 
-`-CD<path>` now adds a local data search path in both Debug and Release builds. It no longer selects a CD-ROM or changes which map and movie archives are mounted.
+`-CD<path>` now adds a folder where the game looks for its files, in Debug and Release builds. It no longer selects a CD drive or changes which map and movie archives are loaded. Check shortcuts that use it.
 
-`[Intro] PlayIntro` replaces the former per-disc intro flags with one startup setting for `EVA.VQA`. When the setting selects the intro, the game writes it back as `no`.
+[`PlayIntro`](/keys/playintro/) in the `[Intro]` section of `sun.ini` replaces the settings for the intro of each CD. With `yes`, the game plays `EVA.VQA` at the start and then sets it to `no`.
 
-A campaign's `CD` number now controls only its opening cinematic and loading backdrop; the game no longer asks for a disc. `CD=` in map packets and multiplayer maps is ignored.
+The [`CD`](/keys/cd/) of a campaign now only determines the movie before its first mission and the picture on the loading screen. `CD` in map packs and multiplayer maps is ignored.

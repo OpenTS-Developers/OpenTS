@@ -34,16 +34,6 @@
  * can be reached (so it will handle the doughnut case, where there is                         *
  * a passable in the center of an unreachable area).                                           *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Clear_Path_Overlap -- clears the path overlap list                                        *
- *   Find_Path -- Find a path from point a to point b.                                         *
- *   Find_Path_Cell -- Finds a given cell on a specified path                                  *
- *   Follow_Edge -- Follow an edge to get around an impassable spot.                           *
- *   FootClass::Unravel_Loop -- Unravels a loop in the movement path                           *
- *   Get_New_XY -- Get the new x,y based on current position and direction.                    *
- *   Optimize_Moves -- Optimize the move list.                                                 *
- *   Set_Path_Overlap -- Sets the overlap bit for given cell                                   *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -69,24 +59,12 @@
 
 /*-------------------------------------------------------------------------*/
 
-/// <summary>
-/// Fetches the facing directly opposite to the one specified.
-/// This routine is used by the path finder when it must undo a move it has already
-/// taken, or work back along a path it has built.
-/// </summary>
-/// <returns>Returns with the facing that points the other way, 180 degrees around.</returns>
 inline FacingType Opposite(FacingType face)
 {
 	return( (FacingType) (face ^ 4));
 }
 
 
-/// <summary>
-/// Fetches the facing that results from turning by the amount specified.
-/// This routine is used by the path finder as it sweeps around an obstacle, rotating its
-/// search direction a step at a time.
-/// </summary>
-/// <param name="dir">The amount to turn by, expressed as a facing offset.</param>
 inline static FacingType Next_Direction(FacingType facing, FacingType dir)
 {
 	facing = FacingType(facing + dir);
@@ -135,17 +113,10 @@ PathStruct * FootClass::Find_Path(Cell const & dest, FacingType * final_moves, i
 
 
 /// <summary>
-/// Finds an approachable cell near the destination.
-/// This routine is used to pick a staging spot alongside something the unit cannot
-/// occupy itself, such as a building. It looks along the side of the destination that
-/// faces the source and works outward until it finds ground this unit may enter.
+/// Looks for a free cell near dst, on the side that faces src. Returns CELL_NONE if there is none.
 /// </summary>
-/// <param name="src">The cell the unit would be approaching from.</param>
-/// <param name="dst">The cell to find a spot alongside.</param>
-/// <param name="start">The closest distance, in cells, that may be considered.</param>
-/// <param name="max">The distance at which the search gives up.</param>
-/// <returns>Returns with the cell found. If nothing within range can be entered, then
-/// CELL_NONE is returned.</returns>
+/// <param name="start">First distance to try, in cells.</param>
+/// <param name="max">Distances from here on are not tried.</param>
 Cell FootClass::Safety_Point(Cell const & src, Cell const & dst, int start, int max)
 {
 	FacingType dir;

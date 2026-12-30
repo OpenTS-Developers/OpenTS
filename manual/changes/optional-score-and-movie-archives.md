@@ -1,5 +1,5 @@
 ---
-title: Stop requiring the score and movie archives
+title: Fix the game not starting without SCORES.MIX or the MOVIES archives
 category: fix
 release: 0.2.0
 targets:
@@ -9,6 +9,6 @@ targets:
 credit: [ZivDero, FunkyFr3sh]
 ---
 
-The game now starts when `SCORES.MIX` is missing or no `MOVIES*.MIX` archive is found; it used to refuse to start. An archive that is present is still mounted. A music track or movie whose file is in no mounted archive or search folder is skipped.
+`SCORES.MIX` and all `MOVIES*.MIX` archives are now optional. If the file of a music track or movie is missing, the game skips it.
 
-FunkyFr3sh is credited for the ts-patches change this follows.
+FunkyFr3sh wrote the ts-patches change that this is based on.

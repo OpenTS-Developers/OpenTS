@@ -1,11 +1,11 @@
 ---
 key: EMPulseProjectile
-summary: Parsed BulletType that the engine never uses.
+summary: Does nothing. An EMP cannon uses the projectile of its primary weapon.
 no_effect: true
-see_also: [EMPulseWarhead, EMPulseCannon, "system:emp-pulse"]
+see_also: [EMPulseCannon, "system:emp-pulse"]
 when_omitted:
   kind: value
   value: none
 ---
 
-An EM pulse cannon does not launch this projectile. [Firing the cannon](/systems/emp-pulse/#em-pulse-cannon-superweapon) fires the structure's primary weapon, so the shot uses that weapon's [`Projectile=`](/keys/projectile/).
+Set the [`Projectile`](/keys/projectile/) of this weapon instead. See [EMP cannon](/systems/emp-pulse/#emp-cannon).

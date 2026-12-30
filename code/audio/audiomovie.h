@@ -7,10 +7,6 @@
  * See LICENSE.md for applicable additional terms and warranty disclaimers.
  ******************************************************************************/
 
-// The VQA player's audio handler on top of the audio engine. The player
-// pushes its sound track a block at a time and slaves the picture to the
-// clock this handler answers. The names are the ones the player calls.
-
 #pragma once
 
 #include "vqaplay.h"
@@ -26,7 +22,9 @@ struct AhandleInitParams
 	void * Callback2;
 };
 
+// Asks the movie for its next block. It answers with VQAAUDIO_LOAD.
 typedef long (__cdecl * AHANDLE_CALLBACK_1)(VQAHandle * vqa);
+// Tells the movie that a block has been played.
 typedef long (__cdecl * AHANDLE_CALLBACK_2)(VQAHandle * vqa, void * buffer);
 
 unsigned long __cdecl Simple_Timer_Callback_Audio_Handler(VQAHandle * vqa);

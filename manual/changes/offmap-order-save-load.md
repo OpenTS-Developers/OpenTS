@@ -1,5 +1,5 @@
 ---
-title: Load games saved with an aircraft ordered off the map
+title: Fix saves that couldn't be loaded because of an aircraft's order
 category: fix
 release: 0.3.0
 targets: []
@@ -7,4 +7,4 @@ credit:
 - ZivDero
 ---
 
-A game saved while an aircraft held an order to move to or attack a location outside the map could not be loaded. Such a save now loads, and the aircraft drops that order on its next frame, as it would have without the save.
+This happened if the game was saved while an aircraft had an order to move to or attack a place outside the map. Now the save can be loaded, and the aircraft drops the order, as it would have done without loading.

@@ -26,36 +26,6 @@
  *                                                                                             *
  *                  Last Update : February 24, 1997 [GH]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Scalar Division Operator -- Divide a vector by a scalar                                   *
- *   Scalar Multiply Operator -- Multiply a vector by a scalar                                 *
- *   Vector Addition Operator -- Add two vectors                                               *
- *   Vector Subtraction Operator -- Subract two vectors                                        *
- *   Vector Inner Product Operator -- Compute the inner or dot product                         *
- *   Vector Equality Operator -- Determine if two vectors are identical                        *
- *   Vector Inequality Operator -- Determine if two vectors are identical                      *
- *   Equal_Within_Epsilon -- Determine if two vectors are identical within                     *
- *   Cross_Product -- compute the cross product of two vectors                                 *
- *   Vector3::Normalize -- Normalizes the vector.                                              *
- *   Vector3::Length -- Returns the length of the vector                                       *
- *   Vector3::Length2 -- Returns the square of the length of the vector                        *
- *   Vector3::Quick_Length -- returns a quick approximation of the length                      *
- *   Swap -- swap two Vector3's                                                                *
- *   Lerp -- linearly interpolate two Vector3's by an interpolation factor.                    *
- *   Lerp -- linearly interpolate two Vector3's without return-by-value                        *
- *   Vector3::Add -- Add two vector3's without return-by-value                                 *
- *   Vector3::Subtract -- Subtract two vector3's without return-by-value                       *
- *   Vector3::Update_Min -- sets each component of the vector to the min of this and a         *
- *   Vector3::Update_Max -- Sets each component of the vector to the max of this and a         *
- *   Vector3::Scale -- scale this vector by 3 independent scale factors                        *
- *   Vector3::Rotate_X -- rotates this vector around the X axis                                *
- *   Vector3::Rotate_X -- Rotates this vector around the x axis                                *
- *   Vector3::Rotate_Y -- Rotates this vector around the y axis                                *
- *   Vector3::Rotate_Y -- Rotates this vector around the Y axis                                *
- *   Vector3::Rotate_Z -- Rotates this vector around the Z axis                                *
- *   Vector3::Rotate_Z -- Rotates this vector around the Z axis                                *
- *   Vector3::Is_Valid -- Verifies that each component of this vector is a valid float         *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -112,7 +82,6 @@ public:
 	inline friend Vector3 operator + (const Vector3 &a,const Vector3 &b);
 	inline friend Vector3 operator - (const Vector3 &a,const Vector3 &b);
 
-	// Carries the vector to or from a save game.
 	template<typename S>
 	void Serialize(S & stream)
 	{

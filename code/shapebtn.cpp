@@ -26,11 +26,6 @@
  *                                                                                             *
  *                  Last Update : September 20, 1995 [JLB]                                     *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   ShapeButtonClass::Draw_Me -- Renders the shape button's imagery.                          *
- *   ShapeButtonClass::Set_Shape -- Assigns a shape to this shape button.                      *
- *   ShapeButtonClass::ShapeButtonClass -- Constructor for a shape type button.                *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

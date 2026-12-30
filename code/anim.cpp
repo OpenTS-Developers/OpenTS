@@ -24,30 +24,6 @@
  *                                                                                             *
  *                   Start Date : June 3, 1991                                                 *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   AnimClass::AI -- This is the low level anim processor.                                    *
- *   AnimClass::AnimClass -- The constructor for animation objects.                            *
- *   AnimClass::Attach_To -- Attaches animation to object specified.                           *
- *   AnimClass::Sort_Above -- Sorts the animation above the target specified.                  *
- *   AnimClass::Center_Coord -- Determine center of animation.                                 *
- *   AnimClass::Detach -- Remove animation if attached to target.                              *
- *   AnimClass::Do_Atom_Damage -- Do atom bomb damage centered around the cell specified.      *
- *   AnimClass::Draw_It -- Draws the animation at the location specified.                      *
- *   AnimClass::In_Which_Layer -- Determines what render layer the anim should be in.          *
- *   AnimClass::Init -- Performs pre-scenario initialization.                                  *
- *   AnimClass::Mark -- Signals to map that redrawing is necessary.                            *
- *   AnimClass::Middle -- Processes any middle events.                                         *
- *   AnimClass::Occupy_List -- Determines the occupy list for the animation.                   *
- *   AnimClass::Overlap_List -- Determines the overlap list for the animation.                 *
- *   AnimClass::Render -- Draws an animation object.                                           *
- *   AnimClass::Sort_Y -- Returns with the sorting coordinate for the animation.               *
- *   AnimClass::Start -- Processes initial animation side effects.                             *
- *   AnimClass::delete -- Returns an anim object back to the free pool.                        *
- *   AnimClass::new -- Allocates an anim object from the pool.                                 *
- *   AnimClass::~AnimClass -- Destructor for anim objects.                                     *
- *   Anim_From_Name -- Given a name, this finds the corresponding anim type.                   *
- *   Shorten_Attached_Anims -- Reduces attached animation durations.                           *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -98,7 +74,6 @@
 #include <intrin.h>
 
 
-// A random rate range applies only when it is set and its minimum is not above its maximum.
 static int Pick_Anim_Rate(AnimSequence const & seq, int (*pick)(int, int))
 {
 	int delay = seq.Delay;
@@ -181,6 +156,7 @@ AnimClass::AnimClass(AnimTypeClass const * type, Coord const & coord, int timede
 				velocity.Y = -velocity.Y;
 			}
 
+			// Meteors start 51 to 70 frames away, so that they hit the coordinate.
 			int time = 70 - abs(Scen->RandomNumber() % 20);
 			int x = coord.X - time * velocity.X;
 			int y = coord.Y - time * velocity.Y;
@@ -221,12 +197,6 @@ AnimClass::AnimClass(AnimTypeClass const * type, Coord const & coord, int timede
 }
 
 
-/// <summary>
-/// Constructs a blank animation object.
-/// This constructor serves the load system, which creates an empty animation through the
-/// class table and then fills it in from the save game. The animation joins the master
-/// animation list but has no type and is nowhere on the map.
-/// </summary>
 AnimClass::AnimClass(void) :
 	BASECLASS(),
 	Class(NULL),
@@ -477,9 +447,6 @@ void AnimClass::Draw_It(Point2D const & point, Rect const & cliprect) const
 }
 
 
-/// <summary>
-/// Draws the animation frame the context describes at the pixel specified.
-/// </summary>
 void AnimDrawClass::Draw(AnimDrawContext const & context, Point2D const & point, Rect const & cliprect) const
 {
 	AnimTypeClass const * type = context.Class;
@@ -535,6 +502,7 @@ void AnimDrawClass::Draw(AnimDrawContext const & context, Point2D const & point,
 			int brightness = NORMAL_LIGHT;
 			ConvertClass * convert;
 
+			// Choose the palette and the brightness.
 			if (type->IsVeins) {
 				convert = ColorSchemes[PlayerPtr->Scheme]->Converter;
 				if (!type->IsUseNormalLight) {
@@ -567,11 +535,13 @@ void AnimDrawClass::Draw(AnimDrawContext const & context, Point2D const & point,
 			/*
 			**	Draw the animation shape.
 			*/
+			// Draw the shadow of a bouncing animation on the ground.
 			if (context.IsBouncing) {
 				Point2D drawpoint(point.X, point.Y + type->YDrawOffset + TacticalMap->Z_Lepton_To_Pixel(height));
 				Draw_Shape(*LogicalSurface, *convert, shapefile, shapenum, drawpoint, cliprect, ShapeFlags_Type(SHAPE_DARKEN|SHAPE_CENTER|SHAPE_WIN_REL|SHAPE_ZGRAD), NULL, type->YDrawOffset - TacticalMap->Z_Lepton_To_Pixel(context.Height));
 			}
 
+			// Repeat the picture up to the top of the screen.
 			if (type->IsTiled) {
 				int frameheight = shapefile->Get_Rect(0).Height;
 				Point2D origin = point;
@@ -590,6 +560,7 @@ void AnimDrawClass::Draw(AnimDrawContext const & context, Point2D const & point,
 				Draw_Shape(*LogicalSurface, *convert, shapefile, shapenum, Point2D(point.X, point.Y + type->YDrawOffset), cliprect, ShapeFlags_Type(flags|SHAPE_ZGRAD), NULL, ZAdjust + type->YDrawOffset - TacticalMap->Z_Lepton_To_Pixel(context.Height) - 2, ZGRAD_90DEG, brightness);
 			}
 
+			// The shadows are in the second half of the frames.
 			if (type->IsFlamingGuy && !context.IsFalling) {
 				shapenum += shapefile->Get_Count() / 2;
 				Draw_Shape(*LogicalSurface, *convert, shapefile, shapenum, Point2D(point.X, point.Y + type->YDrawOffset), cliprect, ShapeFlags_Type(SHAPE_DARKEN|SHAPE_CENTER|SHAPE_WIN_REL|SHAPE_ZGRAD), NULL, ZAdjust + type->YDrawOffset - TacticalMap->Z_Lepton_To_Pixel(context.Height) - 3, ZGRAD_GROUND, brightness);
@@ -654,19 +625,12 @@ Cell const * AnimClass::Occupy_List(bool) const
 }
 
 
-/// <summary>
-/// Handles a frame of bounce physics for the animation.
-/// Meteors and other tumbling animations travel by this routine. When the animation
-/// strikes the ground it spawns its impact animation, plays its impact sound, and damages
-/// anything standing close enough to the point of impact.
-/// </summary>
-/// <returns>Returns with the state of the bounce: BOUNCE_IMPACT when the animation has just
-/// struck the ground and BOUNCE_SETTLED when it has finished bouncing and deleted itself.</returns>
 BounceResultType AnimClass::Bounce_AI(void)
 {
 	BounceClass & bounce = Bounce;
 	BounceResultType bounce_result = bounce.AI();
 
+	// Meteors fall at a constant speed.
 	if (Class->IsMeteor) {
 		bounce.Velocity.Z += bounce.Gravity;
 	}
@@ -727,6 +691,7 @@ void AnimClass::AI(void)
 	if (IsBouncing) {
 		BounceResultType bounce_result = Bounce_AI();
 		if (bounce_result == BOUNCE_SETTLED || bounce_result == BOUNCE_IMPACT) {
+			// Play the effects at the end of a bouncing animation.
 			bool water = Map[(Coord const &)PositionCoord].Land_Type() == LAND_WATER;
 			bool bridge = PositionCoord.Z >= Map.Get_Height_GL(PositionCoord) + BRIDGE_LEPTON_HEIGHT;
 
@@ -751,6 +716,7 @@ void AnimClass::AI(void)
 
 			if (!water || bridge) {
 				Coord coord = Bounce.Get_Bounce_Coord();
+				// Throw out more debris.
 				if (Class->Spawns != NULL && Class->SpawnCount > 0) {
 					int count = Random_Pick(0, Class->SpawnCount) + Random_Pick(0, Class->SpawnCount);
 					for (int i = 0; i < count; i++) {
@@ -758,6 +724,8 @@ void AnimClass::AI(void)
 					}
 				}
 
+				// Leave craters. Level 2 adds the diagonal cells, level 3 all cells around, and
+				// level 4 lowers the center again.
 				if (Rule->CraterLevel != 0 && Class->IsMeteor && !bridge) {
 					Map.Deform_Terrain(coord.As_Cell(), false);
 					if (Rule->CraterLevel > 1) {
@@ -772,6 +740,7 @@ void AnimClass::AI(void)
 					}
 				}
 
+				// Plant Tiberium.
 				Rect updaterect(0, 0, 0, 0);
 				if (Class->IsTiberium && !bridge) {
 					for (int x = -Class->TiberiumSpreadRadius; x <= Class->TiberiumSpreadRadius; x++) {
@@ -839,6 +808,7 @@ void AnimClass::AI(void)
 		}
 
 		if (Class->IsAnimatedTiberium) {
+			// overlay.cpp places the animation 1.5 cells away from the cell.
 			OverlayType overlay = Map[Center_Coord() - Coord(CELL_LEPTON * 1.5, CELL_LEPTON * 1.5, 0)].Overlay;
 			if (overlay == OVERLAY_NONE || OverlayTypes[overlay]->CellAnim != Class) {
 				IsToDelete = true;
@@ -876,6 +846,7 @@ void AnimClass::AI(void)
 					*/
 					int damage = Accum;
 					Accum -= damage;
+					// INVISO comes from Chain_Reaction_Damage.
 					if (strcmp(Class->IniName, "INVISO") == 0) {
 						Explosion_Damage(Center_Coord(), damage, NULL, Rule->C4Warhead);
 					} else {
@@ -1249,30 +1220,18 @@ void AnimClass::Do_Atom_Damage(HousesType ownerhouse, Cell const & cell)
 }
 
 
-/// <summary>
-/// Disables the animation so that it stops playing.
-/// A disabled animation remains in the game and is still drawn, but it is frozen on
-/// whatever stage it had reached.
-/// </summary>
 void AnimClass::Disable(void)
 {
 	IsDisabled = true;
 }
 
 
-/// <summary>
-/// Enables the animation so that it plays again.
-/// </summary>
 void AnimClass::Enable(void)
 {
 	IsDisabled = false;
 }
 
 
-/// <summary>
-/// Lists the members this animation carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void AnimClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -1298,11 +1257,6 @@ void AnimClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Restores what the animation record could not carry.
-/// The alternative drawer names a converter belonging to the running session, so it is
-/// cleared here and picked up again by Post_Load_Game once the whole game is in place.
-/// </summary>
 void AnimClass::Post_Load(void)
 {
 	BASECLASS::Post_Load();
@@ -1311,11 +1265,6 @@ void AnimClass::Post_Load(void)
 }
 
 
-/// <summary>
-/// Adds the state of this animation to a running checksum.
-/// The multiplayer code compares these checksums between machines so that it can tell
-/// when two games have drifted out of sync.
-/// </summary>
 void AnimClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -1353,32 +1302,18 @@ void AnimClass::Compute_CRC(CRCEngine & crc) const
 }
 
 
-/// <summary>
-/// Fetches the number of stages this animation runs through.
-/// </summary>
-/// <returns>Returns with the stage count the animation's type plays with its current art.</returns>
 int AnimClass::Stage_Count(void) const
 {
 	return(Class->Sequence().Stages);
 }
 
 
-/// <summary>
-/// Fetches the type class this animation was created from.
-/// </summary>
-/// <returns>Returns with a pointer to the animation's type class.</returns>
 ObjectTypeClass const * AnimClass::Class_Of(void) const
 {
 	return(Class);
 }
 
 
-/// <summary>
-/// Removes the animation from the map.
-/// Any claim the animation had on its cell is given up and it is pulled from the display
-/// list, but the animation object itself survives.
-/// </summary>
-/// <returns>bool; Was the animation removed from the map?</returns>
 bool AnimClass::Limbo(void)
 {
 	if (Class->IsVeins) {
@@ -1397,17 +1332,12 @@ bool AnimClass::Limbo(void)
 }
 
 
-/// <summary>
-/// Handles the damage that an attacking vein animation deals out.
-/// Anything standing in the veins that is not immune to them takes damage while this
-/// animation plays. The animation marks itself for deletion once the veins or the victim
-/// are no longer there.
-/// </summary>
 void AnimClass::Vein_Attack_AI(void)
 {
 	CellClass * cellptr = &Map[(Coord const &)PositionCoord];
 	ObjectClass * optr = cellptr->Cell_Occupier();
 
+	// Stop if nothing stands on the veins, or if they aren't full-grown.
 	if (optr == NULL || optr->HeightAGL > 0 || cellptr->Overlay != OVERLAY_VEINS || cellptr->OverlayData < OVERLAYDATA_FIRST_SOLID_VEIN || cellptr->Ramp != 0) {
 		IsToDelete = true;
 	}
@@ -1426,11 +1356,6 @@ void AnimClass::Vein_Attack_AI(void)
 }
 
 
-/// <summary>
-/// Removes this animation from the game.
-/// The animation is detached from whatever object it was riding before it goes away, so
-/// that the object is not left pointing at an animation that no longer exists.
-/// </summary>
 void AnimClass::Delete_Me(void)
 {
 	Attach_To(NULL);
@@ -1438,12 +1363,6 @@ void AnimClass::Delete_Me(void)
 }
 
 
-/// <summary>
-/// Fetches the vertical position of the animation.
-/// An animation attached to another object is carried at that object's height as well as
-/// its own.
-/// </summary>
-/// <returns>Returns with the height of the animation, expressed in leptons.</returns>
 int AnimClass::Get_Height(void) const
 {
 	int z = Get_Coord().Z;
@@ -1454,13 +1373,6 @@ int AnimClass::Get_Height(void) const
 }
 
 
-/// <summary>
-/// Handles the per frame logic for a burning victim animation.
-/// This routine moves the animation along toward the water it is making for, keeps the
-/// running frames pointed the way it is traveling, and switches it over to the death
-/// sequence once it arrives or runs out of anywhere to go.
-/// </summary>
-/// <remarks>Only call this routine once per animation per game logic loop.</remarks>
 void AnimClass::Flaming_Guy_AI(void)
 {
 	static const int _max_distance = 18;
@@ -1468,6 +1380,7 @@ void AnimClass::Flaming_Guy_AI(void)
 	static const int _frame_divisor = 3;
 	static const int _min_stage = 0;
 
+	// While the soldier runs, the frames are chosen at the end of the function.
 	if (!IsFlamingGuyEnd) {
 		Set_Rate(0);
 	}
@@ -1477,6 +1390,7 @@ void AnimClass::Flaming_Guy_AI(void)
 		coord.Z = 0;
 		Coord target = FlamingGuyCoords;
 		target.Z = 0;
+		// Reached the next cell.
 		if (coord.Distance_To(target) <= _max_distance) {
 			if (!IsFalling) {
 				Coord nextcoord = Next_Flaming_Guy_Coord();
@@ -1485,6 +1399,7 @@ void AnimClass::Flaming_Guy_AI(void)
 					FlamingGuyRetries++;
 					int z = PositionCoord.Z;
 					Coord oldcoord = FlamingGuyCoords;
+					// Stay on the bridge if the soldier is more than two levels above the ground.
 					if (z <= Map.Get_Height_GL(oldcoord) + 2 * LEVEL_LEPTON_H) {
 						oldcoord.Z = Map.Get_Height_GL(oldcoord);
 					} else {
@@ -1496,6 +1411,7 @@ void AnimClass::Flaming_Guy_AI(void)
 					FlamingGuyCoords = COORD_NONE;
 					IsFlamingGuyEnd = true;
 					Set_Rate(1);
+					// The frames of the death come after those of the running.
 					Set_Stage(Class->RunningFrames * FACING_COUNT + 1);
 					return;
 				}
@@ -1515,6 +1431,7 @@ void AnimClass::Flaming_Guy_AI(void)
 		if (!IsFalling) {
 			Cell position = PositionCoord.As_Cell();
 			if (PositionCoord.Z >= Map.Get_Height_GL(PositionCoord) + BRIDGE_LEPTON_HEIGHT) {
+				// Fall if the bridge is gone.
 				if (!Map[Get_Coord()].IsUnderBridge && !Map[Adjacent_Cell(position, FACING_W)].IsUnderBridge && !Map[Adjacent_Cell(position, FACING_N)].IsUnderBridge) {
 					IsFalling = true;
 				}
@@ -1545,6 +1462,7 @@ void AnimClass::Flaming_Guy_AI(void)
 		return;
 	} else {
 		ShapeSet const * shape = (ShapeSet const *)Get_Image_Data();
+		// The second half of the frames are the shadows.
 		int stage = (shape != NULL ? shape->Get_Count() : 0) / 2 - 1;
 		if (Fetch_Stage() >= stage) {
 			Delete_Me();
@@ -1553,13 +1471,6 @@ void AnimClass::Flaming_Guy_AI(void)
 }
 
 
-/// <summary>
-/// Fetches the next place for a burning victim to run to.
-/// A man who has been set on fire heads for the nearest water in sight, and failing that
-/// he takes any neighboring cell he can still get into.
-/// </summary>
-/// <returns>Returns with the coordinate to move to next, or COORD_NONE if the victim is
-/// boxed in.</returns>
 Coord AnimClass::Next_Flaming_Guy_Coord(void)
 {
 	bool any = false;
@@ -1568,6 +1479,7 @@ Coord AnimClass::Next_Flaming_Guy_Coord(void)
 	int mindist = 10000;
 	Cell mincell = CELL_NONE;
 
+	// Find the nearest water. Water to the south or east counts as 3 cells closer.
 	for (int x = cell.X - 5; x < cell.X + 5; x++) {
 		any = true;
 		for (int y = cell.Y - 5; y < cell.Y + 5; y++) {
@@ -1588,6 +1500,7 @@ Coord AnimClass::Next_Flaming_Guy_Coord(void)
 	}
 
 	if (any && mincell != CELL_NONE) {
+		// Take a step toward it.
 		int dx = mincell.X - cell.X;
 		int dy = mincell.Y - cell.Y;
 		short ndy = 0;
@@ -1616,6 +1529,7 @@ Coord AnimClass::Next_Flaming_Guy_Coord(void)
 		}
 	}
 
+	// Always true, because CELL_NONE is 0, 0. Take a step in a random direction.
 	if (CELL_NONE == Cell(0, 0)) {
 		FacingType dir = Random_Pick(FACING_FIRST, FacingType(FACING_COUNT - 1));
 		for (int i = 0; i < FACING_COUNT; i++) {
@@ -1630,12 +1544,6 @@ Coord AnimClass::Next_Flaming_Guy_Coord(void)
 }
 
 
-/// <summary>
-/// Can a burning victim run into the specified cell?
-/// This routine is used while choosing the next step for a man who is on fire. Rock,
-/// tunnels, walls and any cell already occupied by a building or vehicle turn him away.
-/// </summary>
-/// <returns>bool; May the animation move into this cell?</returns>
 bool AnimClass::Is_Valid_Flaming_Guy_Cell(Cell const & cell)
 {
 	CellClass * cptr = &Map[cell];
@@ -1661,17 +1569,11 @@ bool AnimClass::Is_Valid_Flaming_Guy_Cell(Cell const & cell)
 }
 
 
-/// <summary>
-/// Restores the drawing state of every animation after a save game is loaded.
-/// The alternative drawer is a pointer that cannot survive a save, so the tiberium and
-/// flaming guy animations have theirs looked up again here.
-/// </summary>
-/// <remarks>This routine tends to the entire animation list, so it need only be called
-/// once per load.</remarks>
 void AnimClass::Post_Load_Game(void)
 {
 	for (int i = 0; i < Anims.Count(); i++) {
 		AnimClass * anim = Anims[i];
+		// AlternativeDrawer isn't saved, so set it again.
 		if (anim->Class->IsAnimatedTiberium) {
 			CellClass * cptr = &Map[anim->Get_Coord()];
 			TiberiumType tib = cptr->Tiberium_Type_Here();
@@ -1695,11 +1597,6 @@ ClassID AnimClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Fetches the RTTI identifier for this object.
-/// The identifier lets the rest of the game recognize an animation without having to
-/// perform a dynamic cast.
-/// </summary>
 RTTIType AnimClass::Fetch_RTTI(void) const
 {
 	return(RTTI_ANIM);
@@ -1716,17 +1613,12 @@ MoveFlashClass::MoveFlashClass(AnimTypeClass const * type, Coord const & coord) 
 	Draw()
 {
 	AnimSequence const seq = Class->Sequence();
+	// Only the player who gave the order sees the animation, so don't use the synchronized random
+	// numbers.
 	Stage.Begin(seq, Pick_Anim_Rate(seq, Sim_Random_Pick<int>), seq.Loops, 0);
 }
 
 
-/// <summary>
-/// Starts the MoveFlash animation on this machine's screen and plays its sound; does nothing
-/// when the rules set no MoveFlash. It plays the type's frames, loops and chained types, and
-/// none of its game effects, such as damage, scorch marks or spawned animations. Its random
-/// rates and loop delays come from the unsynchronized generator.
-/// </summary>
-/// <param name="coord">Where the animation plays.</param>
 void MoveFlashClass::Create(Coord const & coord)
 {
 	if (Rule->MoveFlash == NULL) {
@@ -1739,10 +1631,8 @@ void MoveFlashClass::Create(Coord const & coord)
 
 
 /// <summary>
-/// Advances every move flash by one game frame and removes those that have finished.
+/// Returns true if the map needs to be redrawn.
 /// </summary>
-/// <returns>Returns true when the tactical view needs redrawing: while any move flash exists,
-/// and on the frame the last one is removed.</returns>
 bool MoveFlashClass::AI_All(void)
 {
 	bool const redraw = !MoveFlashes.empty();
@@ -1771,20 +1661,12 @@ void MoveFlashClass::Draw_It(Point2D const & point, Rect const & cliprect) const
 }
 
 
-/// <summary>
-/// Removes every move flash. Clearing a scenario calls it, so that a new or loaded game starts
-/// with none.
-/// </summary>
 void MoveFlashClass::Clear_All(void)
 {
 	MoveFlashes.clear();
 }
 
 
-/// <summary>
-/// Advances the animation by one game frame through its stages, loops and chained types.
-/// </summary>
-/// <returns>Returns false once the last type in the chain has finished.</returns>
 bool MoveFlashClass::AI(void)
 {
 	if (Stage.Skip_First_Pass()) {

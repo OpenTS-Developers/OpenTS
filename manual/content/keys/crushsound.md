@@ -1,4 +1,4 @@
 ---
 key: CrushSound
-summary: The sound a crusher vehicle plays as it crushes the object or overlay.
+summary: The sound that plays when a vehicle crushes a unit, building, overlay or terrain object.
 ---

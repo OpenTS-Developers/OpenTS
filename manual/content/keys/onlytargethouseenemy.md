@@ -1,28 +1,15 @@
 ---
 key: OnlyTargetHouseEnemy
-summary: Restricts the team's scripted target choice to the owner's declared enemy.
+summary: Limits the targets in the script of the team to the current enemy of the AI.
+section: ai-team-production#choosing-targets
 see_also: [Suicide, "system:base-attacked", "system:target-selection"]
 when_omitted:
   kind: value
   value: "no"
 ---
 
-With this set, three script missions pick a target only from [the house's declared enemy](/systems/base-attacked/#anger-and-the-declared-enemy):
+This applies to the missions [Attack](/mapping/missions/tmission-attack/), [Attack enemy building](/mapping/missions/tmission-attack-building-with-property/) and [Moveto enemy building](/mapping/missions/tmission-moveto-building-with-property/). With `no`, the last two prefer buildings belonging to the AI's enemy and only choose another player's building if the team can't reach any of the enemy's buildings.
 
-- On an [Attack](/mapping/missions/tmission-attack/) mission, the team leader's search for a target skips every object the declared enemy does not own.
-- Without this setting, the two building-with-property missions, attack and move to, pick a matching building of the declared enemy first and otherwise take one owned by any other non-allied house. With it, they skip that second choice and pick no building when the declared enemy has none.
+With `yes`, the team skips these missions if the AI has no [enemy](/systems/base-attacked/#enemies). In the campaign, a house usually has none until somebody attacks it, so use `no` there.
 
-A mission that finds no target ends, and the team moves on to the next line of its script.
-
-The filter has one gap on the Attack mission, and it depends on the [team leader](/systems/ai-team-execution/#the-team-leader), which can be unarmed.
-
-- If a computer house's unarmed engineer leads, it picks the building its house wants recaptured when that building is within 15 cells.
-- If a vehicle thief leads, it picks the vehicle it is already heading for when that vehicle is within 15 cells and is not a train.
-
-In both cases the owner of the target does not matter.
-
-:::caution[A house with no declared enemy finds no target]
-A house that has never been given an enemy refuses every candidate. A campaign house [starts without one](/systems/base-attacked/#picking-a-first-enemy) and gains one only when damage or a Make enemy trigger action raises its anger. An `OnlyTargetHouseEnemy=yes` team that reaches one of these missions before then finds no target and moves on to the next line of its script.
-:::
-
-The setting does not restrict the members' own targeting. Each member still [scans](/systems/target-selection/#when-an-object-scans) for targets and [retaliates](/systems/target-selection/#retaliation) whichever house the target belongs to.
+The units can still attack other enemies on the way and fight back.

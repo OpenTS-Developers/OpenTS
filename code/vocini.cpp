@@ -7,10 +7,6 @@
  * See LICENSE.md for applicable additional terms and warranty disclaimers.
  ******************************************************************************/
 
-// The INI half of VocClass: reads SOUND.INI sections into the engine's sound
-// type. The grammar follows Yuri's Revenge, with defaults that keep the
-// shipped Tiberian Sun files playing as they did.
-
 #include "voc.h"
 
 #include "dbgprint.h"
@@ -27,7 +23,7 @@
 
 namespace {
 
-// Pitch stays within 0.5..2.0.
+// In percent.
 int const FSHIFT_MIN = -50;
 int const FSHIFT_MAX = 100;
 
@@ -56,6 +52,8 @@ FlagName const TYPE_NAMES[] = {
 	{ "GUNSHY", SOUND_TYPE_GUN_SHY },
 	{ "UNSHROUD", SOUND_TYPE_UNSHROUD },
 	{ "SHROUD", SOUND_TYPE_SHROUD },
+	// SOUND_TYPE_SHROUD only plays where the player has explored the map, SOUND_TYPE_HIDDEN only
+	// where not.
 	{ "UNSHROUDED", SOUND_TYPE_SHROUD },
 	{ "SHROUDED", SOUND_TYPE_HIDDEN },
 	{ "AMBIENT", SOUND_TYPE_AMBIENT },
@@ -89,7 +87,6 @@ PriorityName const PRIORITY_NAMES[] = {
 };
 
 
-// Splits on spaces, commas and tabs.
 std::vector<std::string> Tokenize(char const * text)
 {
 	char const * const SEPARATORS = " ,\t";
@@ -111,7 +108,6 @@ std::vector<std::string> Tokenize(char const * text)
 }
 
 
-// Digits with an optional sign and point; no exponent, hex or infinity.
 bool Is_Number(char const * text)
 {
 	if (*text == '-' || *text == '+') {
@@ -179,8 +175,6 @@ void Read_Sounds(INIClass const & ini, char const * section, AudioEventTypeClass
 }
 
 
-// Each key is staged into a local of its own name and applied only when the
-// section carries it, so a section keeps the defaults for what it omits.
 void Read_Keys(INIClass const & ini, char const * section, AudioEventTypeClass & type, bool defaults)
 {
 	if (!defaults) {
@@ -235,7 +229,6 @@ void Read_Keys(INIClass const & ini, char const * section, AudioEventTypeClass &
 		type.Control = Sound_Parse_Control(control.c_str(), type.Control);
 	}
 
-	// A count given outright wins; otherwise the flag alone means one sound.
 	int attack = ini.Get_Int(section, "Attack", -1);
 	if (attack >= 0) {
 		type.AttackCount = std::clamp(attack, 0, AUDIO_MAX_SOUNDS);
@@ -272,6 +265,9 @@ int Sound_Parse_Priority(char const * text, int fallback)
 }
 
 
+/// <summary>
+/// Reads a number from 0 to 1 or a percentage. Anything above 1 is a percentage.
+/// </summary>
 float Sound_Parse_Volume(char const * text, float fallback)
 {
 	std::vector<std::string> tokens = Tokenize(text);
@@ -280,7 +276,6 @@ float Sound_Parse_Volume(char const * text, float fallback)
 	}
 	double value = std::atof(tokens[0].c_str());
 	if (value > 1.0) {
-		// Percent, as Yuri's Revenge writes it.
 		value /= 100.0;
 	}
 	return((float)std::clamp(value, 0.0, 1.0));

@@ -37,8 +37,8 @@ const pageHeadings = [
 <StarlightPage frontmatter={{ title: record.title, description, tableOfContents: pageHeadings.length > 0 ? undefined : false }} headings={pageHeadings}>
 	<Breadcrumb crumbs={crumbs} />
 	<LifecycleHistory reference={{ type: 'command', id: record.id }} showHistory={false} />
-	<p class="ots-lede ots-compact">{description}</p>
 	<CommandDetail record={record} />
+	<p class="ots-lede">{description}</p>
 	{Content && <Content />}
 	<RelatedResources resources={related} />
 	<LifecycleHistory reference={{ type: 'command', id: record.id }} showBadges={false} />

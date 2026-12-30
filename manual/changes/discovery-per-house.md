@@ -1,5 +1,5 @@
 ---
-title: Record discovery the same way on every machine
+title: 'Fix network games going out of sync because of triggers with "Discovered by player"'
 category: fix
 release: 0.2.0
 targets:
@@ -15,4 +15,6 @@ targets:
 credit: [ZivDero]
 ---
 
-In a network game, Discovered by player and House Discovered... used to depend on which player each machine was running. A trigger could run on one machine and not another, and the game could fall out of sync. Now every machine springs Discovered by player the first time a human player other than the tagged object's owner discovers that object. House Discovered... counts a house as discovered the first time a human player other than that house discovers one of its objects.
+In a network game, the events [Discovered by player](/mapping/events/tevent-discovered/) and [House Discovered...](/mapping/events/tevent-house-discovered/) depended on the player at each computer. So a trigger could fire on one computer but not on another, and the game could go out of sync.
+
+Now both events happen on all computers. "Discovered by player" happens when the first human player discovers the unit or building with the tag. Its owner doesn't count. "House Discovered..." happens when the first human player discovers a unit or building of another house.

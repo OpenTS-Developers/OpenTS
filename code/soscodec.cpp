@@ -18,34 +18,14 @@
 #include "soscomp.h"
 #include "vqalib/cmp.h"
 
-/*
- * Three decoders share this file, each replacing an assembly routine of the same name.
- *
- * sosCODECDecompressData is the fast path for 16 bit mono. It walks a difference table
- * indexed by the step index and the token together, and its stream state is that combined
- * index rather than a plain step index: Index holds the step index times 32, which is the
- * form the table wants and the form the assembly persisted between calls.
- *
- * General_sosCODECDecompressData handles every other shape. It computes the difference
- * arithmetically from the current step instead of reading a table, which is the same
- * arithmetic the table was built from.
- *
- * VQA_sosCODECDecompressData is the VQA flavour. It takes its shape through arguments,
- * carries only four values of state, and implements 16 bit only; anything else returns
- * having done nothing, exactly as the assembly did.
- */
 extern short const sosCODECIndexAdjust[16];
+// The entries are the next step index times 32.
 extern unsigned short const sosCODECIndexTable[89 * 16];
 extern int const sosCODECDiffTable[89 * 16];
 extern unsigned short const sosCODECStepTable[89];
 
 namespace {
 
-/// <summary>
-/// Holds a running sample inside the range a 16 bit sample can carry.
-/// </summary>
-/// <param name="sample">The sample to bring back into range.</param>
-/// <returns>int32_t; The sample, clamped.</returns>
 inline int32_t Clamp_Sample(int32_t sample)
 {
 	if (sample > 32767) {
@@ -60,16 +40,6 @@ inline int32_t Clamp_Sample(int32_t sample)
 }
 
 
-/// <summary>
-/// Decodes 16 bit samples through the difference table, the form both the SOS fast path and
-/// the VQA decoder use. Tokens come out of each source byte low half first.
-/// </summary>
-/// <param name="source">Compressed nybbles.</param>
-/// <param name="dest">Where the samples go.</param>
-/// <param name="samples">How many samples to produce.</param>
-/// <param name="deststride">Distance in shorts between one sample and the next.</param>
-/// <param name="predicted">Running sample, carried in and out.</param>
-/// <param name="index">Step index times 32, carried in and out.</param>
 inline void Decode_Table_16(unsigned char const * source, short * dest, int samples, int deststride, int32_t & predicted, unsigned short & index)
 {
 	int32_t sample = predicted;
@@ -79,10 +49,6 @@ inline void Decode_Table_16(unsigned char const * source, short * dest, int samp
 		unsigned int const byte = source[i >> 1];
 		unsigned int const token = ((i & 1) == 0) ? (byte & 0x0F) : ((byte >> 4) & 0x0F);
 
-		/*
-		 * The index is a multiple of 32 and the token contributes at most 30, so the
-		 * assembly's OR into the low byte is an addition that cannot carry.
-		 */
 		unsigned int const slot = (slotbase | (token * 2)) >> 1;
 
 		sample += sosCODECDiffTable[slot];
@@ -97,24 +63,10 @@ inline void Decode_Table_16(unsigned char const * source, short * dest, int samp
 }
 
 
-/// <summary>
-/// Decodes one channel the general way, computing each difference from the current step.
-/// </summary>
-/// <param name="channel">The stream state for this channel.</param>
-/// <param name="source">Compressed nybbles.</param>
-/// <param name="dest">Where the samples go.</param>
-/// <param name="samples">How many samples to produce.</param>
-/// <param name="sourcestride">Distance in bytes between one source byte and the next.</param>
-/// <param name="deststride">Distance in bytes between one sample and the next.</param>
-/// <param name="bits">8 or 16, the width of a written sample.</param>
 inline void Decode_General(SosChannel & channel, unsigned char const * source, unsigned char * dest, int samples, int sourcestride, int deststride, int bits)
 {
 	for (int i = 0; i < samples; i++) {
 
-		/*
-		 * A byte carries two tokens. Odd samples take the half already fetched, which is
-		 * why the sample counter and the code buffer are stream state rather than locals.
-		 */
 		if ((channel.SampleIndex & 1) != 0) {
 			channel.Code = (short)(((unsigned short)channel.CodeBuf >> 4) & 0x0F);
 		} else {
@@ -155,20 +107,15 @@ inline void Decode_General(SosChannel & channel, unsigned char const * source, u
 			*(short *)dest = (short)sample;
 		} else {
 
-			/*
-			 * An 8 bit stream carries the top half of the sample, biased to unsigned.
-			 */
+			// 8-bit samples are unsigned.
 			*dest = (unsigned char)((((uint32_t)sample >> 8) & 0xFF) ^ 0x80);
 		}
 
 		dest += deststride;
 
-		/*
-		 * The assembly tests the index as unsigned, so an adjustment that takes it below
-		 * zero shows up as a very large value and folds back to zero.
-		 */
 		unsigned short next = (unsigned short)((unsigned short)channel.Index + (unsigned short)sosCODECIndexAdjust[code]);
 
+		// The index was negative.
 		if (next >= 0x8000) {
 			next = 0;
 		} else if (next > 88) {
@@ -185,10 +132,6 @@ inline void Decode_General(SosChannel & channel, unsigned char const * source, u
 }	// namespace
 
 
-/// <summary>
-/// Starts a compression stream, clearing the running sample and step index for both channels.
-/// </summary>
-/// <param name="info">The stream to initialize.</param>
 void __cdecl sosCODECInitStream(SosCompressInfo * info)
 {
 	info->Channels[0].Index = 0;
@@ -199,12 +142,8 @@ void __cdecl sosCODECInitStream(SosCompressInfo * info)
 
 
 /// <summary>
-/// Decompresses 4:1 ADPCM, the specialized path for 16 bit mono. Anything else is left alone,
-/// as it was in the assembly, where only this one shape was ever implemented.
+/// Only works for 16-bit mono sound. The number of bytes is the size after decoding.
 /// </summary>
-/// <param name="info">Stream state, source and destination.</param>
-/// <param name="bytes">How many bytes of samples to produce.</param>
-/// <returns>uint32_t; The byte count asked for, or zero if the shape is not handled.</returns>
 uint32_t __cdecl sosCODECDecompressData(SosCompressInfo * info, uint32_t bytes)
 {
 	if (info->BitSize != 16 || info->ChannelCount != 1) {
@@ -220,10 +159,6 @@ uint32_t __cdecl sosCODECDecompressData(SosCompressInfo * info, uint32_t bytes)
 }
 
 
-/// <summary>
-/// Starts a compression stream for the general decoder.
-/// </summary>
-/// <param name="info">The stream to initialize.</param>
 void __cdecl General_sosCODECInitStream(SosCompressInfo * info)
 {
 	info->Channels[0].Index = 0;
@@ -239,15 +174,8 @@ void __cdecl General_sosCODECInitStream(SosCompressInfo * info)
 
 
 /// <summary>
-/// Decompresses 4:1 ADPCM for any bit size and channel count.
-///
-/// The assembly counted down and only then tested for zero, so a request for nothing, or an
-/// odd number of samples on the stereo path, never reached the test and ran away through both
-/// buffers. Those requests now decode nothing instead.
+/// The number of bytes is the size after decoding.
 /// </summary>
-/// <param name="info">Stream state, source and destination.</param>
-/// <param name="bytes">How many bytes of samples to produce.</param>
-/// <returns>uint32_t; The byte count asked for.</returns>
 uint32_t __cdecl General_sosCODECDecompressData(SosCompressInfo * info, uint32_t bytes)
 {
 	info->Channels[0].SampleIndex = 0;
@@ -283,10 +211,6 @@ uint32_t __cdecl General_sosCODECDecompressData(SosCompressInfo * info, uint32_t
 }
 
 
-/// <summary>
-/// Starts a VQA compression stream.
-/// </summary>
-/// <param name="info">The stream to initialize.</param>
 void __cdecl VQA_sosCODECInitStream(_VQA_SOS_COMPRESS_INFO * info)
 {
 	info->wIndex = 0;
@@ -297,18 +221,8 @@ void __cdecl VQA_sosCODECInitStream(_VQA_SOS_COMPRESS_INFO * info)
 
 
 /// <summary>
-/// Decompresses 4:1 ADPCM for VQA audio. Only 16 bit is implemented, mono and stereo; an 8 bit
-/// request does nothing, which is what the assembly did.
-///
-/// A stereo stream carries its two channels as consecutive halves of the source rather than
-/// interleaved, and writes them interleaved into the destination.
+/// Only works for 16-bit sound. The number of bytes is the size after decoding.
 /// </summary>
-/// <param name="src">Compressed nybbles.</param>
-/// <param name="dst">Where the samples go.</param>
-/// <param name="bits">Sample width; only 16 is handled.</param>
-/// <param name="channels">1 or 2.</param>
-/// <param name="bytes">How many bytes of samples to produce.</param>
-/// <param name="info">Stream state carried between calls.</param>
 void __cdecl VQA_sosCODECDecompressData(void * src, void * dst, unsigned short bits, unsigned short channels, uint32_t bytes, _VQA_SOS_COMPRESS_INFO * info)
 {
 	if (bits != 16) {
@@ -324,6 +238,7 @@ void __cdecl VQA_sosCODECDecompressData(void * src, void * dst, unsigned short b
 		unsigned short index2 = (unsigned short)info->wIndex2;
 
 		Decode_Table_16(source, dest, perchannel, 2, info->dwPredicted, index);
+		// The right channel is in the second half of the data.
 		Decode_Table_16(source + (bytes >> 3), dest + 1, perchannel, 2, info->dwPredicted2, index2);
 
 		info->wIndex = (short)index;
@@ -339,10 +254,6 @@ void __cdecl VQA_sosCODECDecompressData(void * src, void * dst, unsigned short b
 }
 
 
-/*
- * Step index adjustment per token, and the step size per index. These belong to the general
- * decoder; the other two reach the same numbers through the difference table below.
- */
 short const sosCODECIndexAdjust[16] = {
 	-1, -1, -1, -1, 2, 4, 6, 8,
 	-1, -1, -1, -1, 2, 4, 6, 8
@@ -363,10 +274,6 @@ unsigned short const sosCODECStepTable[89] = {
 	32767
 };
 
-/*
- * Difference to add to the running sample, and the next step index scaled by 32, both keyed
- * on the step index and token together. Transcribed from the tables the assembly carried.
- */
 int const sosCODECDiffTable[89 * 16] = {
 	0, 1, 3, 4, 7, 8, 10, 11,
 	0, -1, -3, -4, -7, -8, -10, -11,

@@ -11,9 +11,8 @@
 
 #include <cstdint>
 
-// The field numbers of docs/launch/launch.proto, one namespace per message. Each number must
-// match the schema, since the numbers are the wire format.
 
+// The field numbers of docs/launch/launch.proto. A test compares them.
 namespace Launch::Field
 {
 	namespace Game

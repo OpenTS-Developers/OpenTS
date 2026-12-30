@@ -1,21 +1,15 @@
 ---
 key: Cost
 scope: difficulty-settings
-label: Difficulty price multiplier
-see_also: ["system:difficulty"]
+label: Difficulty levels
+summary: Cost multiplier for everything that players and AI with this difficulty level build.
+section: difficulty#multipliers
 when_omitted:
   kind: value
   value: "1"
-  note: The difficulty block is re-read from fixed defaults whenever its section is present, so a later file that contains the section without this key restores 1 rather than keeping the earlier value.
+  note: "This is a [resetting key](/formats/ini-syntax/#resetting-keys). Repeat it in every rules file or map that has the section of the difficulty level, or it is reset to `1`."
 ---
 
-`[Easy]`, `[Normal]` and `[Difficult]` each set a price multiplier for the houses in [their difficulty slot](/systems/difficulty/#from-the-setting-to-a-slot). A house pays about each object's [`Cost=`](/keys/cost/#scope-aircrafttype) times this multiplier, so a value above 1 makes everything it buys more expensive. The price of [a structure that comes with a unit or aircraft](/keys/cost/#what-a-structure-gives-away) is multiplied in parts and can differ from that product. A factory charges that multiplied price over the production steps, and a computer house compares it with its credits when it decides what it can afford to build.
+Don't set it so low that a base defense costs less than 1 credit, or the game can crash when the AI chooses a base defense.
 
-```ini title="rules.ini"
-[Difficult]
-Cost=1.2
-```
-
-The multiplier does not change build time. [`BuildTime=`](/keys/buildtime/#scope-difficulty-settings) in the same section sets that.
-
-Outside a campaign, the house also applies its [country's multiplier](/keys/cost/#scope-housetype). [What a house pays](/keys/cost/#what-a-house-pays) shows how the two combine.
+The build time and the cost of repairs don't change with it. For the build time, use [`BuildTime`](/keys/buildtime/#scope-difficulty-settings). The [refund](/systems/production/#selling) for selling does change, unless the unit or building has a fixed one in [`Soylent`](/keys/soylent/).

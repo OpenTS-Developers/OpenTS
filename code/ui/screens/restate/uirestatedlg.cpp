@@ -21,7 +21,6 @@
 
 namespace
 {
-
 class UIRestateEngineServiceClass : public UIRestateServiceClass
 {
 	public:
@@ -37,6 +36,9 @@ class UIRestateEngineServiceClass : public UIRestateServiceClass
 }
 
 
+/// <summary>
+/// Returns true if the player wants to see the briefing video.
+/// </summary>
 bool UI_Restate_Mission(char const * text, bool video)
 {
 	UIRestateEngineServiceClass service;

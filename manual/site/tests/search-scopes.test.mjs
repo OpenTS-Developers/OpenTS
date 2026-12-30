@@ -96,7 +96,7 @@ test('canonical key pages retain every applicable family', () => {
 test('content taxonomies add only the populated route categories', () => {
 	assert.deepEqual(scopes('/systems/drop-pods/', { systemCategory: 'superweapons-special' }), {
 		views: [SEARCH_VIEWS.systems],
-		areas: ['Combat & weapons', 'Superweapons & special systems'],
+		areas: ['Combat & weapons', 'Superweapons & storms'],
 	});
 	assert.deepEqual(scopes('/guides/example-guide/', { guideCategory: 'troubleshooting' }), {
 		views: [SEARCH_VIEWS.guides],
@@ -108,7 +108,7 @@ test('content taxonomies add only the populated route categories', () => {
 	});
 	assert.deepEqual(scopes('/internals/locomotion/', { internalCategory: 'simulation-systems' }), {
 		views: [SEARCH_VIEWS.internals],
-		areas: ['Simulation systems'],
+		areas: ['Game logic'],
 	});
 });
 

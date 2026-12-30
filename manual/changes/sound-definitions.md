@@ -1,10 +1,10 @@
 ---
-title: Define sounds with the Yuri's Revenge SOUND.INI keys
+title: Allow sounds to have several samples, loops and other settings from Yuri's Revenge
 category: feature
 release: 0.2.0
 breaking: true
 migration:
-- Replace sound-section `Volume=` values above `1` in `SOUND.INI` with the intended percentage. Use `Volume=100` for full volume; values above `1` no longer amplify the sample.
+- Replace each `Volume` above `1` in the sections of `sound.ini` with the percentage that you want. Use `Volume=100` for full volume. Values above `1` no longer make a sound louder than its file.
 targets:
 - type: format
   id: sound-ini
@@ -63,8 +63,10 @@ targets:
 credit: [ZivDero, CCHyper]
 ---
 
-A sound's section in `SOUND.INI` can now list several samples under `Sounds=`, play them at random or in order, loop them, and add attack and decay samples. It can also wait between cycles, vary pitch and volume at random, limit how many copies play at once, and set how far from the view it can be heard. `[Defaults]` supplies any key a section leaves out, and `Channels=` under `[General]` sets how many sound effects can play at once.
+In [`sound.ini`](/formats/sound-ini/), a sound can now have [several samples](/systems/sound-effects/#several-samples) in [`Sounds`](/keys/sounds/), which are played at random or in order. It can [loop](/systems/sound-effects/#loops), with a pause between the repeats, and have separate samples for its [beginning and end](/systems/sound-effects/#attack-and-decay). Its pitch and volume can change at random. You can also limit how many copies play at once, and set [how far away](/systems/sound-effects/#distance) it can be heard.
 
-`Priority=` now also accepts the Yuri's Revenge names such as `HIGH`, and a `Volume=` above 1 is read as a percentage, so sections written for Yuri's Revenge play as intended. The shipped files set no `Volume=` and play as before.
+`[Defaults]` contains the values for sounds that don't set them, and [`Channels`](/keys/channels/) in `[General]` sets how many sound effects can play at the same time.
 
-CCHyper is credited for the Vinifera additions to the Yuri's Revenge keys that this follows: the `SEQUENTIAL` and `QUEUE` controls and the `SHROUDED` and `UNSHROUDED` types.
+[`Priority`](/keys/priority/#scope-sounds) now also accepts the words from Yuri's Revenge, such as `HIGH`, and a [`Volume`](/keys/volume/#scope-sounds) above `1` is a percentage. So sections that were written for Yuri's Revenge sound as intended. The original files don't set any `Volume`, so their sounds don't change.
+
+CCHyper is credited for the additions in Vinifera that this is based on: `SEQUENTIAL` and `QUEUE` in [`Control`](/keys/control/), and `SHROUDED` and `UNSHROUDED` in [`Type`](/keys/type/#scope-sounds).

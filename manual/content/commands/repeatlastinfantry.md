@@ -2,4 +2,6 @@
 command_id: RepeatLastInfantry
 ---
 
-Queues another infantry unit of the type the player trained most recently, as a click on its cameo would. An infantry unit counts once it has left the barracks. The command acts only while the [sidebar](/systems/sidebar/) still offers that type, and the new unit queues behind whatever the barracks is already training. Nothing happens until the player has trained an infantry unit in the current game.
+Orders another infantry unit of the type that the player built last, like a click on its [cameo](/systems/sidebar/#clicks). If something is already being built, the new one is added to the [build queue](/systems/production/#build-queue), if there is space and its [`BuildLimit`](/keys/buildlimit/) allows it. If this type is on hold, its production continues instead.
+
+An infantry unit only counts as built when it has left the factory, not while it is in the queue. If its cameo is no longer on the sidebar, the hotkey has no effect.

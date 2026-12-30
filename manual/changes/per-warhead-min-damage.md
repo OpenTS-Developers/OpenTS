@@ -1,5 +1,5 @@
 ---
-title: Let a warhead set its own minimum damage
+title: Allow warheads to have their own minimum damage
 category: feature
 release: 0.3.0
 targets:
@@ -21,6 +21,6 @@ credit:
 - ZivDero
 ---
 
-Set `MinDamage` on a warhead type to give close hits their own damage floor. An omitted or negative value uses the global floor from `[CombatDamage]`.
+[`MinDamage`](/keys/mindamage/#scope-warheadtype) on a warhead sets the least damage that it does close to the center of the explosion. Without it, or with a negative number, the value from `[CombatDamage]` is used.
 
-The [low-power damage tick](/systems/power/#the-structure-damage-tick) uses the floor on the warhead named by `C4Warhead`.
+For the damage that buildings take during [low power](/systems/power/#damage), the `MinDamage` of the warhead in `C4Warhead` is used.

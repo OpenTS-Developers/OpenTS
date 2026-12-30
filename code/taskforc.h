@@ -50,12 +50,7 @@ class TaskForceClass : public AbstractTypeClass
 		TaskForceClass operator=(TaskForceClass const &that);
 
 	public:
-		/*
-		 * This is the group number that teams built from this task force belong to. A team
-		 * recruits objects already carrying that number first, which keeps successive
-		 * teams from poaching one another's units. If -1, then there is no group.
-		 */
-		int Group;
+		int Group;	// -1 = none. Only used if the Group of the TeamType is -1.
 
 		/*
 		**	Number and type of members desired for this team.

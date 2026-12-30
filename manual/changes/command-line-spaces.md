@@ -1,11 +1,11 @@
 ---
-title: Accept launch options carrying a long or quoted path
+title: Fix quoted paths, long options and more than 19 options on the command line
 category: fix
 release: 0.2.0
 targets: []
 credit: [ZivDero]
 ---
 
-Quoted paths with spaces now reach the game as one argument. Long arguments no longer crash startup, and arguments after the nineteenth are no longer ignored.
+A path with spaces now works on the [command line](/using/command-line/#adding-options) if it is in quotes. Long options no longer crash the game at the start, and it no longer ignores those after the 19th.
 
-A search path too long for Windows is skipped instead of overrunning memory.
+A search path that is too long for Windows is now skipped. Before, it could overwrite memory.

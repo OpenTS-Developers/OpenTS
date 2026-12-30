@@ -1,21 +1,15 @@
 ---
 key: BaseDefenseDelay
-summary: Minutes during which no house calls up base defenders again against an attacker that a call-up has already covered.
-see_also: ["system:base-attacked", ComputerBaseDefenseResponse]
+summary: How long the AI waits before it sends more units against the same attacker, in minutes at 15 fps.
+section: base-attacked#defending-the-base
+see_also: [ComputerBaseDefenseResponse]
 when_omitted:
   kind: value
   value: ".25"
 ---
 
-When a computer house's call-up against an attacker is more than covered, no house calls up defenders against that attacker again for this many minutes. A call-up is more than covered in either of two cases:
+The delay only starts when the `ThreatPosed` of the defenders is high enough. If the AI doesn't have enough units, or needs more than six, it can send more at the next hit.
 
-- the `ThreatPosed` of the defenders it orders adds up to more than its [strength budget](/systems/base-attacked/#the-strength-budget);
-- objects already targeting the attacker push the budget below zero, so it orders no defenders.
+During the delay, other AI players don't send units against this attacker either, and no more teams are [paused](/systems/base-attacked/#paused-teams) because of it.
 
-The cooldown belongs to the attacker, not to the house that answered. While it runs, every house [refuses the call-up](/systems/base-attacked/#when-the-call-up-is-refused) against that attacker, including the house that set it.
-
-These call-ups set no cooldown, and the next hit from the attacker triggers another:
-
-- a call-up that ran out of qualifying defenders before their total exceeded the budget;
-- a call-up whose budget is exactly zero, from the start or once objects already targeting the attacker are counted;
-- a call-up against an attacker with `ThreatPosed=0`.
+With `0`, the AI can send more units at every hit.

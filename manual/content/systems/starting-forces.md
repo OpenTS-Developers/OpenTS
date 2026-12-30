@@ -1,136 +1,229 @@
 ---
-title: Starting forces
-summary: "Places each house's base unit and a budget of randomly chosen vehicles and infantry around its start position as a skirmish or multiplayer match begins."
+title: Skirmish and multiplayer games
+summary: "How to make a map for skirmish and multiplayer, what the game options do, and which units everyone starts with."
 category: maps-scenarios
 keys:
   - AllowedToStartInMultiplayer
   - BaseUnit
   - Bases
+  - BridgeDestruction
   - Cost
+  - Crates
+  - Description
   - InitialVeteran
-  - MultiplayPassive
+  - MaxMoney
+  - Money
+  - Name
+  - Official
   - Owner
   - TechLevel
   - UnitCount
 related:
-  - type: key
-    id: Official
-    scope: scenarios-2
-  - type: format
-    id: spawn-ini
+  - type: system
+    id: mission-settings
+  - type: system
+    id: map-generation
+  - type: system
+    id: countries
+  - type: system
+    id: difficulty
   - type: system
     id: crates
   - type: system
     id: observers
-  - type: system
-    id: veterancy
+  - type: format
+    id: multiplayer-rules
+  - type: format
+    id: spawn-ini
 ---
 
-Each house in a skirmish or multiplayer match starts with a base unit when bases are on, followed by randomly chosen vehicles and infantry up to a budget. The forces are placed once, as the scenario finishes loading. A campaign mission gets them only when it is a [generated map](/systems/map-generation/).
+In a skirmish or multiplayer match, everyone starts at a different place on the map, normally with credits, an MCV and some random units. The [game options](/systems/starting-forces/#game-options) determine how much they get.
 
-A house whose country sets [`MultiplayPassive`](/keys/multiplaypassive/) gets no starting forces and holds no start position. Neither does an [observer's](/systems/observers/) house.
+Players can start a match in three ways: in the skirmish menu, in the LAN lobby, or with a client such as the CnCNet client. A client writes the settings of the match into a [launch file](/formats/spawn-ini/).
 
-A mod sets the starting forces in `rules.ini`:
+To change units or other rules only for skirmish and multiplayer, use [`mplayer.ini`](/formats/multiplayer-rules/).
 
-```ini title="rules.ini"
-; MYINF and MYCIV must also be listed in [InfantryTypes]
+## Multiplayer maps
 
-[General]
-BaseUnit=MCV    ; the first entry a house may own becomes its starting base unit
+To add a map to the list in the skirmish menu and the LAN lobby, save it in the game folder with the extension `.MPR`:
 
-[MultiplayerDefaults]
-UnitCount=8     ; the setup screen's unit count starts here
+```ini title="map file"
+[Basic]
+Name=No Name            ; string, up to 43 bytes, name in the list
+Official=no             ; boolean, yes: can't be downloaded in LAN games
 
-[MYINF]         ; example InfantryType that joins the draw
-Cost=100        ; what a drawn type charges the budget
-TechLevel=2     ; the house's tech level must reach this
-Owner=GDI       ; the house's country must be listed here
-
-[MYCIV]         ; example InfantryType held out of the draw
-AllowedToStartInMultiplayer=no
+[Multiplay]
+Description=            ; string, up to 43 bytes, replaces Name in the list
 ```
 
-In this example, a `GDI` house whose tech level is at least `2` can draw `MYINF`. No house draws `MYCIV`, and its price does not count toward the budget.
+Always enter `Name` and `Official`, even if you want the default. Don't use commas in the name. Letters with accents have at least two bytes.
 
-## The budget
+The map also needs [its size, a theater and starting positions](/systems/mission-settings/#multiplayer-maps). The picture in the menu comes from the sections `[Preview]` and `[PreviewPack]`, which a map editor can write. They have to be above `[Map]` in the file.
 
-Every house spends the same budget: the average price of the allowed types, multiplied by the match's unit count.
+The map appears when the player opens the skirmish menu or the LAN lobby again, without a restart of the game. The list starts with the maps from [map packs](/systems/starting-forces/#map-packs). The `.MPR` files follow in the alphabetical order of their file names.
 
-The average covers every InfantryType and every UnitType set to [`AllowedToStartInMultiplayer=yes`](/keys/allowedtostartinmultiplayer/), except the UnitTypes listed in [`BaseUnit`](/keys/baseunit/). Each type counts once at its [`Cost`](/keys/cost/#scope-aircrafttype), whatever its tech level and whichever countries may own it.
+A client starts a map by its file name, so the map doesn't have to be in this list. Every player needs the same file, because the game doesn't download it in these matches.
 
-The unit count is a match option, set by `UnitCount` in the [launch file's `[Settings]`](/formats/spawn-ini/#the-options-every-house-plays-under) or on the setup screen. [`UnitCount`](/keys/unitcount/) in `[MultiplayerDefaults]` gives the setup screen its starting figure.
+### LAN games
 
-With [bases](/keys/bases/) on and `BaseUnit` naming at least one type, the unit count is reduced by one before the multiplication. That leaves room in the budget for the base unit, which is never charged against it.
+In a LAN game, players who don't have the host's version of the map download it when the match starts:
 
-If no type is allowed, the average and the budget are both zero. Each house then starts with its base unit alone, or with nothing when bases are off.
+```ini title="map file"
+[Basic]
+Official=no             ; boolean, yes: no download
 
-## Each house's shortlist
+[Digest]
+1=                      ; string, up to 31 bytes, always set it
+```
 
-Each house draws only from its shortlist of allowed types. A type is on the shortlist when both of these hold:
+The game recognizes the version of a map by its file name, its size and the text in `[Digest]`. The download can replace an older version of the file. If your map editor doesn't write this section, add it with any text without a colon, and change the text in every new version. Without it, the other players download the map before every match, or can't play it with `Official=yes`.
 
-- its [`TechLevel`](/keys/techlevel/#scope-aircrafttype) is at or below the house's tech level;
-- its [`Owner`](/keys/owner/) lists the house's country.
+Use a file name of at most 12 characters with the extension, such as `CANYON.MPR`. Longer names don't work reliably in LAN games. Uppercase and lowercase in the name have to be the same for all players.
 
-Vehicles and infantry have separate shortlists. `BaseUnit` types never appear on the vehicle shortlist.
+### Map packs
 
-## The start position
+A map pack adds several maps to the list. It is a file with the extension `.PKT` in the game folder:
 
-Each playing house starts at one of the map's placed waypoints `0` through `7`. A house left over when those run out starts on open ground.
+```ini title="MYPACK.PKT"
+[MultiMaps]
+1=SOMEMAP               ; section below, one line for each map
 
-Every placed waypoint from `0` to `7` is eligible, with one exception. On a map whose [`Official`](/keys/official/#scope-scenarios-2) flag is set, only waypoints below a cutoff are eligible; the key page gives the cutoff. The exception does not apply when any playing seat in the launch file names a start position.
+[SOMEMAP]               ; the map file is SOMEMAP.MAP
+Description=            ; string, up to 43 bytes, name in the list
+```
 
-Houses take positions in this order:
+Enter a `Description` without commas for every map. The names in the map files aren't used in the list.
 
-1. A house whose seat names a start position in [the launch file](/formats/spawn-ini/#who-is-playing) holds it before anybody draws. If that waypoint is not eligible, or another house already holds it, the house draws with the others instead.
-2. The remaining houses draw in turn. When no position is held yet, the house takes an eligible position at random. Otherwise it takes the open position with the greatest total distance from the positions already held.
-3. A house still without a position once every eligible waypoint is held starts at a random spot where an 8-by-8 block of cells is open ground that a tracked vehicle can cross. This cell is found after the map has loaded, and the house holds no numbered position.
+The section has to have the same name as the map file, without `.MAP`. The `.MAP` files can be in the game folder or in a [MIX archive](/formats/mix/). The `.PKT` file itself can't be in an archive. Only `MISSIONS.PKT` and the one for Firestorm, `MULTI01.PKT`, can.
 
-On a map read from a file, the numbered positions are settled after the waypoints are read and before the spawn house sections, teams, triggers, and objects. That lets a [spawn house](/formats/scenario-objects/#spawn-houses) name the house that starts at each position.
+In LAN games, maps from a pack are never downloaded, so every player needs the pack. Put the [`[Digest]`](/systems/starting-forces/#lan-games) of these maps at the very end of the map file. If it isn't within the last 100 bytes, the other players can't join the match.
 
-## The base unit
+### Ignored settings
 
-With bases on, each house starts with the first [`BaseUnit`](/keys/baseunit/) entry that the country the house [acts as](/keys/actslike/) may own. If that country may own none of them, the house gets the first entry. With bases off, or with `BaseUnit` empty, no base unit is placed.
+[Triggers](/systems/trigger-springing/), teams and [rules in the map](/systems/mission-settings/#rules-in-maps) work as in a mission. These settings have no effect in skirmish and multiplayer:
 
-The base unit goes on the start cell when it can stand there. Otherwise the [placement search](#where-an-object-lands) puts it on the nearest cell it finds, from one to thirty-one cells out. If no cell takes it, the house has no base unit.
+- `Player`, `SpeechSide` and `HomeCell` in `[Basic]`
+- the settings of [mission houses](/systems/mission-settings/#mission-houses), such as `Credits`. Only [starting positions](/formats/scenario-objects/#spawn-houses) can have a few of them
+- everything in `[SpecialFlags]`, except [`InitialVeteran`](/keys/initialveteran/). Some of these settings are [game options](/systems/starting-forces/#game-options) instead
+- [movies](/systems/starting-forces/#movies), unless a client turns them on
 
-With `AutoDeployMCV=yes` in the [launch file's `[Settings]`](/formats/spawn-ini/#the-options-every-house-plays-under), every house's base unit starts deploying as soon as it is placed. This includes computer houses. The unit deploys where it stands, with the building's foundation laid over and around the unit's cell.
+## Starting positions
 
-If the ground there cannot take the building, or an object stands in its foundation, the unit stays undeployed. A human player's base unit waits where it was placed. A computer house's base unit drives off to find ground it can deploy on, provided its building is listed in [`BuildConst`](/keys/buildconst/); otherwise it hunts enemies.
+Everyone, including the AI, starts at one of the [waypoints](/systems/mission-settings/#waypoints) `0` to `7`:
 
-## Spending the budget
+```ini title="map file"
+[Basic]
+Official=no             ; boolean, yes: needs numbers without a gap
 
-Each house draws one object at a time and adds each placed object's `Cost` to what it has spent. Drawing stops once the spent total reaches the budget, so the last object can take the total past it.
+[Waypoints]
+0=                      ; Y × 1000 + X, cell of the first position
+1=                      ; the second position, and so on up to 7
+```
 
-Each draw picks, in this order:
+Place one for each player that the map is for, and number them from `0` without a gap.
 
-1. While less than two thirds of the budget is spent and the vehicle shortlist is not empty, a random vehicle from it.
-2. Otherwise, a random infantry type from the infantry shortlist.
-3. If step 2 finds the infantry shortlist empty, the house stops drawing. [When placement fails](#when-placement-fails) covers the result.
+The first player gets a random position. Each of the others gets the free one that is farthest from those already taken, so two players start far apart. Only a client can let players choose their position. Then the others get what is left, in the same way.
 
-If the [placement search](#where-an-object-lands) cannot place a drawn object, the object is removed without being charged, and the house draws again.
+A player without a position starts at a random place with 8×8 open cells. The skirmish menu doesn't start a map that has too few positions. The LAN lobby doesn't count the AI players, and a client may not check it. A match should have at most eight players, including the AI.
 
-A placed object starts on guard, or on area guard for a computer house. With [`InitialVeteran`](/keys/initialveteran/) set, each placed object starts [elite](/systems/veterancy/), up to [`VeteranCap`](/keys/veterancap/); with the default limit of `1`, it starts veteran. Neither applies to the base unit.
-
-## Where an object lands
-
-The search first tries the start cell, then works outward one distance at a time. The random objects are tried from three to thirty-two cells out, and the base unit from one to thirty-one cells out. With bases off, the first random object that can stand on the start cell is placed there; with bases on, the base unit holds it whenever the base unit could stand there.
-
-The random objects start three cells out to leave the base unit room to deploy. The shifted second pass described below can still place a random object two cells from the start, and near a map corner an object can land closer still.
-
-At each distance, the search starts from a random compass direction and tries the cell that far out in each of the eight directions in turn. If none takes the object, it tries the same eight cells again, each shifted at random by up to one cell along each axis. A candidate that lands back on the start cell is skipped.
-
-A candidate that falls off the map is skipped. Near one of the map's four corners, a candidate past the corner can instead be pulled back onto it, so objects bunch there.
-
-A cell that already holds a vehicle, infantry, aircraft, or structure is refused, except that infantry may share a cell with infantry. Otherwise the object's placement test decides, so a cell the type cannot enter is refused too.
-
-## When placement fails
-
-:::danger[Leave room around each start position for the whole budget]
-The house draws again after every object the search cannot place, with no limit on attempts. If the search area around a start position cannot hold what the budget buys, the house keeps drawing and discarding objects, and the scenario never finishes loading.
+:::danger
+Leave enough open ground around each position for a base and the [starting units](/systems/starting-forces/#starting-units). If the random units don't fit within about 32 cells, or a player without a position finds no open ground, the match never finishes loading.
 :::
 
-:::caution[An empty shortlist leaves a house short of its budget]
-Once two thirds of the budget is spent, only infantry is drawn. A house with no infantry on its shortlist keeps the vehicles it has drawn by then and gets nothing more.
+## Game options
 
-A house with nothing on either shortlist gets no random objects. This happens when every allowed type is above the house's tech level or not ownable by its country. Denying every type makes every budget zero, with the same result.
-:::
+The skirmish menu and the LAN lobby have these options:
+
+| Option | What it does |
+| --- | --- |
+| Credits | The money that everyone starts with. The AI can get [extra credits](/systems/difficulty/#skirmish-and-multiplayer) |
+| Unit Count | Sets how many [random units](/systems/starting-forces/#starting-units) everyone starts with. It isn't the exact number |
+| Tech Level | The highest [tech level](/systems/production/#tech-level) that players can build. The AI can go above it if the map has a [base plan](/systems/ai-base-building/) for it |
+| AI Players | The number of AI players, up to 7 in skirmish and 6 in LAN games |
+| AI Level | The [difficulty](/systems/difficulty/#skirmish-and-multiplayer) of all AI players |
+| Game Speed | The [speed of the game](/systems/game-options/) |
+| Bases | Everyone starts with an [MCV](/systems/starting-forces/#starting-units), and players without a base can get one [from a crate](/systems/crates/#money-and-vehicles) |
+| Short Game | A player who has lost all buildings and MCVs [is normally defeated](/systems/leaving-a-match/#defeat), even with other units left |
+| Crates | [Crates](/systems/crates/#random-crates) appear at random places on the map |
+| Fog Of War | Hides the units in explored areas that the player [doesn't see at the moment](/systems/map-visibility/#fog-of-war) |
+| Bridges Destroyable | Weapons can destroy [bridges](/systems/terrain/#bridges) |
+| Re-Deployable MCV | Players can turn a Construction Yard [back into an MCV](/systems/deploying/#undeploying) |
+| Multi Engineer | One engineer can't capture an undamaged building of another player, so it normally [takes several](/systems/capture/#multi-engineer) |
+| Allies allowed (only in LAN games) | Players can make [alliances](/systems/chat/) during the match |
+| Harvester Truce (only in LAN games) | Harvesters [can't be damaged or stolen](/systems/harvesting/#harvester-truce) |
+
+Short Game needs Bases: if the player turns off Bases in the menu, Short Game is turned off too.
+
+A client sets all of these in the [launch file](/formats/spawn-ini/), which also has options that the menus don't have. With `AutoDeployMCV=yes`, for example, the MCVs that everyone starts with deploy immediately if there is room.
+
+### Default options
+
+You can change what is selected when a player opens the skirmish menu or the LAN lobby for the first time:
+
+```ini title="rules.ini"
+[MultiplayerDefaults]
+Money=3000              ; integer, credits, 2500 to MaxMoney
+MaxMoney=10000          ; integer, credits, above 2500, most that can be chosen
+UnitCount=10            ; integer, 1 to 10, Unit Count
+TechLevel=10            ; integer, 1 to 10, Tech Level
+Bases=yes               ; boolean, Bases
+Crates=yes              ; boolean, Crates, leave it at yes
+BridgeDestruction=yes   ; boolean, Bridges Destroyable
+```
+
+After that, the menus normally show the last options until the game is closed.
+
+Enter these settings in `rules.ini` or [`mplayer.ini`](/formats/multiplayer-rules/), not in `firestrm.ini` or a map. There, only `MaxMoney` can change the menus, after the first match. Clients don't use them either: options that are missing in the [launch file](/formats/spawn-ini/) have their own defaults.
+
+## Starting units
+
+With the option Bases, everyone starts with an MCV, which is a vehicle from `BaseUnit`. The option Unit Count adds random vehicles and infantry:
+
+```ini title="rules.ini"
+[General]
+BaseUnit=               ; list of UnitTypes, such as one MCV for each side
+
+[SOMEUNIT]              ; UnitType or InfantryType
+AllowedToStartInMultiplayer=yes ; boolean, can be a random unit
+TechLevel=255           ; integer, up to the Tech Level of the match
+Owner=                  ; list of countries that can get it
+Cost=0                  ; integer, credits, set it above 0
+```
+
+```ini title="map file"
+[SpecialFlags]
+InitialVeteran=no       ; boolean, yes: random units are veterans or elite
+```
+
+The number of random units depends on their price. Everyone gets units until their total `Cost` is as high as this value:
+
+```text
+average = average Cost of all types with AllowedToStartInMultiplayer=yes
+          that aren't in BaseUnit, rounded down
+value   = average × Unit Count, or average × (Unit Count - 1) if everyone
+          gets an MCV
+```
+
+Vehicles make up about two thirds of the value, and infantry makes up the rest. The last unit can go over the value. Allow some infantry for every country, or its players lose this third. Players of a country without vehicles get infantry for the whole value.
+
+The MCV is placed on the [starting position](/systems/starting-forces/#starting-positions), or near it if there is no room. If there is none within 31 cells, the player gets no MCV. The random units normally stand at least 3 cells away, so that the MCV can deploy.
+
+## AI players
+
+The AI starts like the players, with the same options. Without Bases, it normally has no MCV and doesn't build a base. In the menus, AI players get a random [country](/systems/countries/) with [`Multiplay=yes`](/keys/multiplay/) and a random color.
+
+What the AI does during the match depends on its [difficulty](/systems/difficulty/), its [base plan](/systems/ai-base-building/) and its [teams](/systems/ai-team-production/).
+
+[Observers](/systems/observers/), which only a client can add, have no units and no starting position.
+
+## Movies
+
+Skirmish and multiplayer don't play the movies of a map, unless a client turns them on in the [launch file](/formats/spawn-ini/). Then these movies play:
+
+- [`Intro`](/keys/intro/), [`Brief`](/keys/brief/) and [`Action`](/keys/action/#scope-scenarios) at the start of the match
+- movies from [triggers](/mapping/actions/taction-play-movie/) and [teams](/mapping/missions/tmission-play-movie/), including those [on the radar](/mapping/actions/taction-play-ingame-movie/)
+- a movie after the match and its [score screen](/systems/leaving-a-match/#score-screen), from [`Win`](/keys/win/) or [`Lose`](/keys/lose/)
+
+In multiplayer, every player needs the setting in the launch file and the [movie file](/formats/vqa/). The match waits until a full-screen movie has ended for everyone. Keep movies short, because players who don't see the movie can [lose the connection](/systems/reconnect-dialog/) to the others while they wait.
+
+To skip a full-screen movie during a multiplayer match, all players and observers have to press Escape. If somebody doesn't see the movie, it can't be skipped. In skirmish and after a match, each player can skip it alone.

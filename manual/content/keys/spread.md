@@ -1,4 +1,4 @@
 ---
 key: Spread
-summary: How slowly a warhead's damage thins with distance, or the frames a Tiberium type waits between spread passes.
+summary: How far from an explosion a warhead still does substantial damage, or how often a Tiberium type spreads.
 ---

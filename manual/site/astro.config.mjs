@@ -3,9 +3,11 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
-import { unified } from '@astrojs/markdown-remark';
+import { satteri } from '@astrojs/markdown-satteri';
 import { load } from 'js-yaml';
-import rehypeBaseLinks from './src/lib/rehype-base-links.mjs';
+import { checkTypes } from './scripts/check-types.mjs';
+import { searchNames } from './scripts/search-names.mjs';
+import markdownBaseLinks from './src/lib/markdown-base-links.mjs';
 import {
 	OTHER_INI_FILES,
 	REFERENCE_PAGES,
@@ -178,21 +180,28 @@ const social = [
 export default defineConfig({
 	site: siteConfig.site,
 	base: astroBase,
+	build: { concurrency: 4 },
 	trailingSlash: 'always',
 	markdown: {
-		processor: unified({ rehypePlugins: [[rehypeBaseLinks, { base: siteConfig.base }]] }),
+		processor: satteri({ hastPlugins: [markdownBaseLinks(siteConfig.base)] }),
 	},
 	integrations: [
+		process.env.MANUAL_CHECK_TYPES === '1' && checkTypes(),
+		searchNames(),
 		starlight({
 			title: 'OpenTS Manual',
+			logo: { src: './src/assets/opents-logo-small.webp', alt: '', replacesTitle: true },
 			description: 'OpenTS setup, features, commands, formats, INI files, mapping, internals, and changes.',
 			customCss: ['./src/styles/custom.css'],
 			components: {
+				Hero: './src/components/HomeHero.astro',
 				Head: './src/components/Head.astro',
 				Sidebar: './src/components/Sidebar.astro',
 				PageTitle: './src/components/PageTitle.astro',
+				Search: './src/components/Search.astro',
 			},
 			favicon: '/favicon.svg',
+			disable404Route: true,
 			pagination: false,
 			lastUpdated: true,
 			markdown: {

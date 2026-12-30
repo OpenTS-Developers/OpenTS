@@ -35,12 +35,6 @@ class HouseTypeClass : public AbstractTypeClass
 		HousesType HeapID;
 		HousesType House;
 
-		/*
-		 * This is the side this house fights for, expressed as an index into the Sides list.
-		 * The house is added to that side's roster as the rules are read, and the side then
-		 * decides such things as which music it may play. If SIDE_NONE, then it belongs to
-		 * no side.
-		 */
 		SideType Side;
 
 		/*
@@ -74,29 +68,15 @@ class HouseTypeClass : public AbstractTypeClass
 		*/
 		char Prefix;
 
-		/*
-		 * If this house may be picked as a country by a player setting up a multiplayer or
-		 * skirmish game, then this flag will be true. It is what keeps the story only houses
-		 * out of the country lists offered in the lobby.
-		 */
 		bool IsMultiplay;
 
-		/*
-		 * If this house takes no part in the multiplayer contest, then this flag will be
-		 * true. A passive house is not treated as an opponent -- it is left out of the
-		 * victory test and the score screen, and the computer players will not hunt for it.
-		 */
+		// In multiplayer, houses of such a country aren't players. They can't be defeated and don't
+		// count as survivors.
 		bool IsMultiplayPassive;
 
-		/*
-		 * If a wall may be credited to this house, then this flag will be true. A wall
-		 * section belongs to whichever wall owning house has a building nearest it, so a
-		 * house without this flag never inherits the walls around it.
-		 */
 		bool IsWallOwner;
 
-		/// Unused
-		bool IsSmartAI;
+		bool IsSmartAI;	// Unused.
 
 		//------------------------------------------------------------------------
 		HouseTypeClass(char const * ininame = NULL);

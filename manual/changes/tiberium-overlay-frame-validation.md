@@ -1,5 +1,5 @@
 ---
-title: Validate Tiberium overlay frames before drawing
+title: Fix errors when the SHP of a Tiberium overlay has too few frames
 category: fix
 release: 0.1.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero]
 ---
 
-A Tiberium cell whose stored stage lies outside the selected flat or slope SHP now omits that overlay and its shadow. Drawing and redraw-rectangle calculation validate the artwork's visible-frame count instead of indexing beyond its frame table.
+If the SHP file has no frame for the growth stage of a cell, the Tiberium and its shadow are now invisible in this cell. Before, the game read past the end of the list of frames.

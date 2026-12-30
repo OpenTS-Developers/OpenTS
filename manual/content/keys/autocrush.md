@@ -1,4 +1,4 @@
 ---
 key: AutoCrush
-summary: A parsed per-type flag that nothing acts on, and the IQ at which a computer house starts running things over.
+summary: The minimum IQ at which the AI lets its vehicles drive over attackers instead of firing back.
 ---

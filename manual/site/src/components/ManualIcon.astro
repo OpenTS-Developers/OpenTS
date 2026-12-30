@@ -1,0 +1,21 @@
+---
+/* Starlight's icons, and two that it doesn't have. */
+import { Icon } from '@astrojs/starlight/components';
+
+import type { ComponentProps } from 'astro/types';
+
+interface Props {
+	name: string;
+	size?: string;
+}
+const { name, size = '1.15rem' } = Astro.props;
+const shared = name as ComponentProps<typeof Icon>['name'];
+const own: Record<string, string> = {
+	map: 'M12 2 23 7.5 12 13 1 7.5 12 2Zm-7.9 8.9L12 14.9l7.9-4L23 12.5 12 18 1 12.5l3.1-1.6Zm0 5L12 19.9l7.9-4L23 17.5 12 23 1 17.5l3.1-1.6Z',
+	keyboard: 'M3 5h18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm1 3v2h2V8H4Zm3.5 0v2h2V8h-2Zm3.5 0v2h2V8h-2Zm3.5 0v2h2V8h-2ZM18 8v2h2V8h-2ZM4 11.2v2h2v-2H4Zm3.5 0v2h2v-2h-2Zm3.5 0v2h2v-2h-2Zm3.5 0v2h2v-2h-2Zm3.5 0v2h2v-2h-2ZM7 14.4v2h10v-2H7Z',
+};
+---
+
+{own[name]
+	? <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style={`width:${size};height:${size}`}><path fill-rule="evenodd" d={own[name]} /></svg>
+	: <Icon name={shared} size={size} />}

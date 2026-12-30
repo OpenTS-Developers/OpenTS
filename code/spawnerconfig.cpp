@@ -32,11 +32,9 @@ using Launch::Fault;
 using Launch::Is_Address;
 using Launch::Is_Tunnel_Number;
 
-// The match's options, which also describe this machine's own seat.
 char const * const SETTINGS = "Settings";
 
 
-/// <summary>Reads a string entry, or the fallback when it is empty.</summary>
 std::string Read_Text(INIClass const & ini, char const * section, char const * entry, std::string const & fallback)
 {
 	std::string text = ini.Get_String(section, entry);
@@ -44,19 +42,12 @@ std::string Read_Text(INIClass const & ini, char const * section, char const * e
 }
 
 
-/// <summary>
-/// Brings a wait written in a launch file within the bounds the game accepts.
-/// </summary>
 int Clamp_Timeout(int ticks)
 {
 	return(std::clamp(ticks, Spawner::Config::TIMEOUT_MIN, Spawner::Config::TIMEOUT_MAX));
 }
 
 
-/// <summary>
-/// Reads one of the eight numbered entries a section names its seats by.
-/// </summary>
-/// <returns>The value written for that seat.</returns>
 int Read_Slot_Int(INIClass const & ini, char const * section, int slot, int fallback)
 {
 	std::string entry = "Multi" + std::to_string(slot + 1);
@@ -73,11 +64,6 @@ std::string Seat_Section(int position)
 }
 
 
-/// <summary>
-/// Reads the match's seats and sorts them into the order their houses are created in, which
-/// is the order everything naming a seat by position means. A seat is human because the file
-/// wrote a section for it.
-/// </summary>
 void Spawner::Config::Read_Slots(INIClass const & ini)
 {
 	std::array<SlotType, SLOT_COUNT> staging;
@@ -89,7 +75,6 @@ void Spawner::Config::Read_Slots(INIClass const & ini)
 		slot.FilePosition = index;
 		if (ini.Section_Present(section.c_str())) {
 			slot.Occupancy = OccupancyType::Human;
-			// A seat is judged and ordered by the name the game keeps, the same on every machine.
 			std::string name = Read_Text(ini, section.c_str(), "Name", "");
 			slot.Name = name.substr(0, UTF8::Boundary_Before(name.c_str(), HOUSE_NAME_MAX - 1));
 			slot.Color = ini.Get_Int(section.c_str(), "Color", -1);
@@ -103,13 +88,12 @@ void Spawner::Config::Read_Slots(INIClass const & ini)
 		}
 	}
 
-	// Sorting by color makes a seat's index the house it becomes. Each machine writes itself
-	// first, so a name breaks a color tie rather than file order.
 	std::vector<int> humans;
 	std::vector<int> rest;
 	for (int index = 0; index < SLOT_COUNT; index++) {
 		(staging[index].Occupancy == OccupancyType::Human ? humans : rest).push_back(index);
 	}
+	// Each player has their own section first, but the order has to be the same for all.
 	std::stable_sort(humans.begin(), humans.end(), [&staging](int left, int right) {
 		if (staging[left].Color != staging[right].Color) {
 			return(staging[left].Color < staging[right].Color);
@@ -120,15 +104,16 @@ void Spawner::Config::Read_Slots(INIClass const & ini)
 	HumanCount = (int)humans.size();
 	LocalSlot = 0;
 
+	// Players first, then the AI.
 	int filled = 0;
 	for (int index : humans) {
+		// [Settings] is the local player.
 		if (index == 0) {
 			LocalSlot = filled;
 		}
 		Slots[filled++] = staging[index];
 	}
 
-	// A seat no section claimed is a computer player, up to AIPlayers of them.
 	for (int index : rest) {
 		SlotType & slot = Slots[filled];
 		slot = staging[index];
@@ -136,12 +121,12 @@ void Spawner::Config::Read_Slots(INIClass const & ini)
 		filled++;
 	}
 
-	// The alliance sections name seats in sorted order, so they are read after the sort.
 	static char const * const _ordinals[SLOT_COUNT] = {
 		"HouseAllyOne", "HouseAllyTwo", "HouseAllyThree", "HouseAllyFour",
 		"HouseAllyFive", "HouseAllySix", "HouseAllySeven", "HouseAllyEight"
 	};
 
+	// In these sections, Multi1 is the first player after sorting.
 	for (int index = 0; index < SLOT_COUNT; index++) {
 		SlotType & slot = Slots[index];
 
@@ -149,7 +134,6 @@ void Spawner::Config::Read_Slots(INIClass const & ini)
 		slot.IsSpectator = ini.Get_Bool("IsSpectator", entry.c_str(), false);
 		slot.StartingPosition = Read_Slot_Int(ini, "SpawnLocations", index, -1);
 
-		// A start position out of range is left to the game, like no position at all.
 		if (slot.StartingPosition < -1 || slot.StartingPosition >= SLOT_COUNT) {
 			slot.StartingPosition = -1;
 		}
@@ -167,8 +151,7 @@ void Spawner::Config::Read_Slots(INIClass const & ini)
 
 
 /// <summary>
-/// What kind of game this file asks for. A resume answers by itself, because the save carries
-/// the type, the options and the houses.
+/// For a saved game, this is Resume, even in multiplayer.
 /// </summary>
 Spawner::Config::LaunchType Spawner::Config::Launch_Type(void) const
 {
@@ -186,16 +169,14 @@ Spawner::Config::LaunchType Spawner::Config::Launch_Type(void) const
 
 
 /// <summary>
-/// The difficulty a seat is played at. A client may ask for an easier opponent than the game
-/// has, and any such request comes to the easiest one it does have.
+/// Clients can use easier levels than the game has. They become DIFF_HARD, the easiest AI. -1 means
+/// that AIDifficulty is used.
 /// </summary>
-/// <returns>The difficulty to play the seat at, or -1 for the session default.</returns>
 int Spawner::Config::Playable_Handicap(int asked)
 {
 	if (asked < 0) {
 		return(-1);
 	}
-	// The rules' hardest table makes the easiest opponent, so an easier request lands there.
 	if (asked > DIFF_HARD) {
 		return(DIFF_HARD);
 	}
@@ -203,20 +184,15 @@ int Spawner::Config::Playable_Handicap(int asked)
 }
 
 
-/// <summary>
-/// Returns the name a computer player is shown under: its difficulty's name when the file asks
-/// for names by difficulty, and otherwise empty, which leaves the name to the game.
-/// </summary>
 std::string Spawner::Config::Computer_Name(SlotType const & slot) const
 {
-	// Handicap 0 is the rules' easy table, which makes the hardest opponent.
+	// The difficulty of a house is reversed: with DIFF_EASY, the house has it easy.
 	static char const * const _ai_names[DIFF_COUNT] = { "Hard AI", "Medium AI", "Easy AI" };
 
 	if (!AINamesByDifficulty) {
 		return(std::string());
 	}
 
-	// Session difficulty is numbered the opposite way round from a seat's handicap.
 	int played = Playable_Handicap(slot.Handicap);
 	if (played < 0) {
 		played = DIFF_COUNT - 1 - AIDifficulty;
@@ -230,7 +206,6 @@ void Spawner::Config::To_Session(Launch::Message::Session & session) const
 	session.LocalPlayer = Launch_Type() == LaunchType::Campaign ? 0u : std::uint32_t(LocalSlot);
 	session.Host = IsHost;
 
-	// The game treats a negative interval or ring position as 0.
 	session.AutosaveInterval = std::uint32_t(std::max(AutoSaveInterval, 0));
 	session.NextCampaignAutosave = std::uint32_t(std::max(NextCampaignAutoSave, 0));
 	session.NextSkirmishAutosave = std::uint32_t(std::max(NextSkirmishAutoSave, 0));
@@ -243,8 +218,6 @@ void Spawner::Config::To_Session(Launch::Message::Session & session) const
 	session.DifficultyName = DifficultyName;
 	session.LoadScreen.Image = CustomLoadScreen;
 
-	// The game uses the position only when both coordinates are above 0, but a save keeps both,
-	// so both are sent when either is set.
 	if (CustomLoadScreenX != 0 || CustomLoadScreenY != 0) {
 		session.LoadScreen.X = CustomLoadScreenX;
 		session.LoadScreen.Y = CustomLoadScreenY;
@@ -275,17 +248,14 @@ void Spawner::Config::To_Network(Launch::Message::Network & network) const
 		network.Peers.push_back(std::move(peer));
 	}
 
-	// The request gives the waits in milliseconds, 16 to a tick.
+	// 16 milliseconds per tick.
 	network.ConnectTimeout = std::uint32_t(Clamp_Timeout(ConnTimeout)) * 16;
 	network.ReconnectTimeout = std::uint32_t(Clamp_Timeout(ReconnectTimeout)) * 16;
 }
 
 
 /// <summary>
-/// Writes the launch request this file describes: a load request for a resume, and a play
-/// request otherwise. Every machine's file for one match gives the same game. A load request
-/// lists the human players and the network whenever the file has a human player, because only
-/// the save tells whether the game was played against other machines.
+/// Call Is_Launchable first.
 /// </summary>
 void Spawner::Config::To_Request(Launch::Message::Request & request) const
 {
@@ -322,7 +292,7 @@ void Spawner::Config::To_Request(Launch::Message::Request & request) const
 	Launch::Game game;
 	game.Anonymous = QuickMatch;
 
-	// A network match uses the file's seed, 0 included; a game played alone draws one for 0.
+	// Without a seed, a random one is used.
 	if (type == LaunchType::Multiplayer || Seed != 0) {
 		game.Seed = std::uint32_t(Seed);
 	}
@@ -363,7 +333,6 @@ void Spawner::Config::To_Request(Launch::Message::Request & request) const
 			}
 		}
 
-		// The mission gives the player a house, so only the name is listed.
 		Launch::Game::PlayerType player;
 		player.Human = true;
 		player.Name = HumanCount > 0 ? Slots[LocalSlot].Name : std::string();
@@ -375,7 +344,7 @@ void Spawner::Config::To_Request(Launch::Message::Request & request) const
 		game.Kind = type == LaunchType::Multiplayer
 			? Launch::GameKind::GAME_KIND_MULTIPLAYER : Launch::GameKind::GAME_KIND_SKIRMISH;
 
-		// Read_Slots puts the occupied slots first, human players before computer players.
+		// The empty slots are at the end.
 		int occupied = 0;
 		while (occupied < SLOT_COUNT && Slots[occupied].Occupancy != OccupancyType::Empty) {
 			occupied++;
@@ -401,9 +370,8 @@ void Spawner::Config::To_Request(Launch::Message::Request & request) const
 				}
 			}
 
-			// The game ignores an alliance with the player itself or with an observer, and every
-			// alliance an observer lists.
 			if (!player.Observer) {
+				// Skip alliances with observers and with the player itself.
 				for (int ally : slot.Alliances) {
 					if (ally < 0 || ally == index) {
 						continue;
@@ -434,10 +402,9 @@ void Spawner::Config::To_Request(Launch::Message::Request & request) const
 
 
 /// <summary>
-/// Checks the values that translating the file into a launch request changes or drops: the
-/// number of computer players, a slot's difficulty, and an alliance entry.
+/// Only checks what To_Request would change without an error. The rest is checked when the game is
+/// set up.
 /// </summary>
-/// <param name="fault">Where to leave the sentence describing the first fault found.</param>
 bool Spawner::Config::Is_Launchable(std::string & fault) const
 {
 	LaunchType const kind = Launch_Type();
@@ -472,10 +439,8 @@ bool Spawner::Config::Is_Launchable(std::string & fault) const
 
 
 /// <summary>
-/// Returns text prefixed with SPAWN.INI and, when site points to one, its section and key.
+/// Adds the section and key of SPAWN.INI to the error text.
 /// </summary>
-/// <param name="site">Where the request's check found the fault.</param>
-/// <param name="text">The sentence the check wrote.</param>
 std::string Spawner::Config::Describe_Fault(Launch::FaultSite const & site, std::string const & text) const
 {
 	static constexpr struct { char const * Field; char const * Key; } _settings[] = {
@@ -486,7 +451,7 @@ std::string Spawner::Config::Describe_Fault(Launch::FaultSite const & site, std:
 		{ "network.port", "Port" },
 	};
 
-	// The launch option keys that SPAWN.INI spells differently; the rest are spelled alike.
+	// All other options have the same name in both.
 	static constexpr struct { char const * Option; char const * Key; } _renamed[] = {
 		{ "BridgeDestruction", "BridgeDestroy" },
 		{ "Campaign", "CampaignID" },
@@ -512,7 +477,7 @@ std::string Spawner::Config::Describe_Fault(Launch::FaultSite const & site, std:
 	} else if (site.Field == "global_flags") {
 		where = "[GlobalFlags]";
 	} else if (site.Player >= 0 && site.Player < SLOT_COUNT) {
-		// A campaign request lists only the local player, whatever slot the file gave them.
+		// In a campaign, the request only has one player.
 		int const index = Launch_Type() == LaunchType::Campaign ? LocalSlot : site.Player;
 		SlotType const & slot = Slots[index];
 		bool const human = slot.Occupancy == OccupancyType::Human;
@@ -552,8 +517,7 @@ std::string Spawner::Config::Describe_Fault(Launch::FaultSite const & site, std:
 
 
 /// <summary>
-/// Reads what the client asked the game to launch. Reading cannot fail: an unwritten key has
-/// a settled meaning, an unusable value keeps it, and an unknown key is passed over.
+/// Missing keys use their default.
 /// </summary>
 void Spawner::Config::Read_INI(INIClass const & ini)
 {
@@ -566,12 +530,12 @@ void Spawner::Config::Read_INI(INIClass const & ini)
 
 	LoadSaveGame = ini.Get_Bool(SETTINGS, "LoadSaveGame", LoadSaveGame);
 
-	// Saves are opened by name in the saved-games folder, so a path is cut to its last part.
+	// Saved games can only be loaded from their folder.
 	SaveGameName = std::filesystem::path(Read_Text(ini, SETTINGS, "SaveGameName", SaveGameName)).filename().string();
 
 	AutoSaveInterval = ini.Get_Int(SETTINGS, "AutoSaveGame", AutoSaveInterval);
 
-	// The client counts automatic saves from one; the game counts from zero.
+	// The file counts from 1.
 	NextCampaignAutoSave = ini.Get_Int(SETTINGS, "NextSPAutoSaveId", 1) - 1;
 	NextSkirmishAutoSave = ini.Get_Int(SETTINGS, "NextSkirmishAutoSaveId", 1) - 1;
 
@@ -597,7 +561,7 @@ void Spawner::Config::Read_INI(INIClass const & ini)
 	CampaignDifficulty = ini.Get_Int(SETTINGS, "DifficultyModeHuman", CampaignDifficulty);
 	CampaignCDifficulty = ini.Get_Int(SETTINGS, "DifficultyModeComputer", CampaignCDifficulty);
 
-	// One key serves twice: the port the game listens on, and this machine's tunnel number.
+	// With a tunnel, Port is the number of the player in the tunnel.
 	TunnelId = ini.Get_Int(SETTINGS, "Port", TunnelId);
 	ListenPort = ini.Get_Int(SETTINGS, "Port", ListenPort);
 	TunnelAddress = Read_Text(ini, "Tunnel", "Ip", TunnelAddress);

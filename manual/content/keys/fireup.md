@@ -1,24 +1,13 @@
 ---
 key: FireUp
-summary: The stage of the upright firing animation at which an infantry type releases its round.
+summary: The frame of the firing animation at which infantry fires while standing.
+section: unit-artwork#infantry-firing
 see_also: ["FireProne", "Sequence", "JumpJet"]
 when_omitted:
   kind: value
   value: "0"
 ---
 
-A standing soldier releases its round when its firing animation reaches this stage. Stages count the frames of the `FireUp` run in the type's [`Sequence`](/keys/sequence/) section, starting from `0`. At `0` the round leaves on the same update the animation starts.
+It can be at most as high as the number of frames in the `FireUp` animation. With a higher or a negative value, the infantry plays the animation again and again, but normally doesn't fire.
 
-```ini title="art.ini"
-[E1] ; the Image ID of the stock Light Infantry
-Sequence=E1Sequence
-FireUp=2 ; the third stage of E1Sequence's six-frame FireUp run
-```
-
-A prone soldier uses [`FireProne`](/keys/fireprone/) in place of this key. A [`JumpJet=yes`](/keys/jumpjet/) soldier plays its `FireFly` run in place of `FireUp` while its jumpjet locomotor is in control, and still releases the round at this stage.
-
-If the soldier cannot fire when the stage arrives, it abandons the firing animation and returns to standing, or to prone if it was lying down.
-
-:::caution[Keep `FireUp` no higher than the frame count of the `FireUp` run]
-The firing animation ends once its stage reaches the frame count, so a higher `FireUp` is never reached. A soldier standing still then returns to its standing animation, starts the firing animation again, and never releases a round. A soldier that moves on to an animation whose stage keeps counting, such as walking, releases the round if that animation reaches the figure while the soldier still holds its target.
-:::
+A jumpjet in the air plays the `FireFly` animation instead, but also fires at the frame in `FireUp`. So the value has to fit both animations.

@@ -1,5 +1,5 @@
 ---
-title: Make the Comes near waypoint distance configurable
+title: Add a setting for the distance of the event Comes near waypoint
 category: feature
 release: 0.3.0
 targets:
@@ -17,6 +17,6 @@ credit:
 - Rampastring
 ---
 
-`ComesNearWaypointDistance` in `[General]` sets how near an object must come to a waypoint for the Comes near waypoint trigger event to be satisfied. It is written in leptons; raise it to satisfy the event from farther away, or lower it to require the object closer.
+[`ComesNearWaypointDistance`](/keys/comesnearwaypointdistance/) in `[General]` of `rules.ini` sets how close a unit has to get to the waypoint for the trigger event [Comes near waypoint](/mapping/events/tevent-near-waypoint/), in leptons.
 
-Credits to Rampastring for their original Vinifera implementation for this feature.
+Rampastring wrote the original version for Vinifera.

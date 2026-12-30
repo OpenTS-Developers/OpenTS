@@ -1,5 +1,5 @@
 ---
-title: Reveal an ally's structure the moment it is placed
+title: Fix new buildings of allies not revealing the map
 category: fix
 release: 0.2.0
 targets:
@@ -12,4 +12,4 @@ targets:
 credit: [ZivDero, Rampastring]
 ---
 
-Outside a campaign, a structure that an ally places now lifts the player's shroud around it as soon as it is placed. It used to leave that ground shrouded for the player. The reveal follows `AllyReveal` under `[AudioVisual]` in `rules.ini`, which shares allies' vision; with `AllyReveal=no`, an ally's new structure reveals nothing to the player. Campaigns are unchanged.
+In skirmish and multiplayer, a building that an ally places now immediately reveals the map around it for the player. Before, the area stayed under the shroud. This depends on [`AllyReveal`](/keys/allyreveal/): with `no`, new buildings of allies don't reveal anything. Missions work as before.

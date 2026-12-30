@@ -26,21 +26,6 @@
  *                                                                                             *
  *                  Last Update : September 14, 1996 [JLB]                                     *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   MissionClass::AI -- Processes order script.                                               *
- *   MissionClass::Assign_Mission -- Give an order to a unit.                                  *
- *   MissionClass::Commence -- Start script with new order.                                    *
- *   MissionClass::Debug_Dump -- Dumps status values to mono screen.                           *
- *   MissionClass::Get_Mission -- Fetches the mission that this object is acting under.        *
- *   MissionClass::MissionClass -- Default constructor for the mission object type.            *
- *   MissionClass::Mission_???  -- Stub mission functions that do nothing.                     *
- *   MissionClass::Mission_From_Name -- Fetch order pointer from its name.                     *
- *   MissionClass::Mission_Name -- Converts a mission number into an ASCII string.             *
- *   MissionClass::Override_Mission -- temporarily overrides the units mission                 *
- *   MissionClass::Restore_Mission -- Restores overridden mission                              *
- *   MissionClass::Set_Mission -- Sets the mission to the specified value.                     *
- *   MissionClass::Is_Recruitable_Mission -- Determines if this mission is recruitable for a te*
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -231,12 +216,6 @@ void MissionClass::AI(void)
 		return;
 	}
 
-	/* 
-	 * AircraftClass debug prints expose that mission functions were named Do_MISSION_X.
-	 * This suggests that switches on enums like this used a macro taking the enum as input.
-	 * 
-	 * Simplifies invoking the right function and checking we aren't missing any case.
-	 */
 	#define INVOKE(e) case MISSION_ ## e: Timer = Do_MISSION_ ## e (); break;
 
 	/*
@@ -440,11 +419,6 @@ bool MissionClass::Is_Recruitable_Mission(MissionType mission)
 }
 
 
-/// <summary>
-/// Constructor for the mission control record.
-/// This routine establishes the default behavior for a mission. The rules file is free to
-/// override any of these settings when the mission's own section is processed.
-/// </summary>
 MissionControlClass::MissionControlClass(void) :
 	Mission(MISSION_NONE),
 	IsNoThreat(false),
@@ -459,12 +433,6 @@ MissionControlClass::MissionControlClass(void) :
 }
 
 
-/// <summary>
-/// Fetches the name of the mission this record controls.
-/// The name doubles as the rules file section that the settings are read from.
-/// </summary>
-/// <returns>Returns with a pointer to the mission name. A placeholder name is returned if
-/// no mission has been assigned to this record.</returns>
 char const * MissionControlClass::Name(void) const
 {
 	if (Mission == MISSION_NONE) {
@@ -474,12 +442,6 @@ char const * MissionControlClass::Name(void) const
 }
 
 
-/// <summary>
-/// Fetches the mission behavior settings from the rules file.
-/// Every mission has a section of its own in the rules, named after the mission. When that
-/// section is missing, the defaults established by the constructor are left in place.
-/// </summary>
-/// <returns>bool; Was a rules section for this mission found and processed?</returns>
 bool MissionControlClass::Read_INI(CCINIClass const & ini)
 {
 	if (ini.Is_Present(Name())) {
@@ -554,10 +516,6 @@ char const * MissionClass::Mission_Name(MissionType mission)
 }
 
 
-/// <summary>
-/// Lists the members this mission handler carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void MissionClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -571,11 +529,6 @@ void MissionClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Submits the mission state of this object to the checksum engine.
-/// This routine is one link in the game state checksum chain that the network code uses to
-/// detect a multiplayer desynchronization.
-/// </summary>
 void MissionClass::Compute_CRC(CRCEngine &crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -588,17 +541,9 @@ void MissionClass::Compute_CRC(CRCEngine &crc) const
 }
 
 
-/// <summary>
-/// Fetches the mission control record for the current mission.
-/// The mission control record holds the rule settings -- threat, recruitability, processing
-/// rate and the like -- that govern how this object conducts itself while on this mission.
-/// </summary>
-/// <returns>Returns with a reference to the mission control record governing the current
-/// mission.</returns>
 MissionControlClass const & MissionClass::Current_Mission_Control(void) const
 {
-	// A new building can have no mission until its AI starts one, and it can be scanned as a target
-	// before that.
+	// New buildings have no mission until their first AI call.
 	static MissionControlClass const no_mission;
 	if (CurrentMission == MISSION_NONE) return(no_mission);
 
@@ -606,13 +551,6 @@ MissionControlClass const & MissionClass::Current_Mission_Control(void) const
 }
 
 
-/// <summary>
-/// Determines if this object has a mission held in reserve.
-/// A mission becomes suspended when a temporary override takes control of the object. Use
-/// this routine to find out whether there is anything to fall back to when the override
-/// runs its course.
-/// </summary>
-/// <returns>bool; Is there a suspended mission waiting to be restored?</returns>
 bool MissionClass::Has_Suspended_Mission(void) const
 {
 	return(SuspendedMission != MISSION_NONE);

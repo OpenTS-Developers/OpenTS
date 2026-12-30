@@ -7,13 +7,6 @@
  * See LICENSE.md for applicable additional terms and warranty disclaimers.
  ******************************************************************************/
 
-// The datagram socket the transport sends and receives through, behind an
-// interface small enough that a platform other than Winsock can stand in
-// without the transport knowing. Addresses cross as IPXAddressClass, and a
-// failure is reported as a SocketError rather than through a thread-global,
-// so no platform header reaches the transport. Everything here runs on the
-// game thread.
-
 #pragma once
 
 #include "ipxaddr.h"
@@ -24,12 +17,10 @@
 #include <vector>
 
 
-// What went wrong with a transfer. WOULD_BLOCK is the ordinary "nothing more
-// to do" answer from a non-blocking socket, not a failure.
 enum class SocketError
 {
 	NONE,
-	WOULD_BLOCK,
+	WOULD_BLOCK,	// Nothing to receive, or no room to send.
 	RESET,
 	MESSAGE_SIZE,
 	OTHER
@@ -39,13 +30,11 @@ enum class SocketError
 struct TransferResult
 {
 	SocketError Error;
-	int Length;             // Bytes moved. Meaningful only when Error is NONE.
+	int Length;
 };
 
 
-// One address the machine answers on, and the broadcast that reaches its
-// network. Both in network order; Broadcast is zero when the platform cannot
-// work one out.
+// In network byte order. Broadcast is 0 if the interface has none.
 struct InterfaceType
 {
 	uint32_t Address;
@@ -53,9 +42,7 @@ struct InterfaceType
 };
 
 
-// Ports are configured in host order but addressed in network order. Building
-// the byte pair by hand is what lets this live in a header no socket library
-// reaches, and it is correct whichever way round the host stores an integer.
+// Converts a port to network byte order.
 inline uint16_t Socket_Network_Port(uint16_t port)
 {
 	unsigned char const bytes[2] = {
@@ -74,9 +61,6 @@ class SocketClass
 	public:
 		virtual ~SocketClass(void) = default;
 
-		// Binds a non-blocking datagram socket to the port, starting the
-		// platform's socket library on first use. The transport only ever
-		// polls, so there is no blocking mode to ask for.
 		virtual bool Open(unsigned short port) = 0;
 		virtual void Close(void) = 0;
 		virtual bool Is_Open(void) const = 0;
@@ -84,21 +68,16 @@ class SocketClass
 		virtual bool Set_Broadcast(bool enable) = 0;
 		virtual bool Set_Buffer_Sizes(int receive, int send) = 0;
 
-		// Discards a pending error the socket is holding, so that the next
-		// transfer is not failed by the last one.
 		virtual void Clear_Error(void) = 0;
 
 		virtual TransferResult Send_To(void const * buffer, int length, IPXAddressClass const & to) = 0;
 		virtual TransferResult Receive_From(void * buffer, int length, IPXAddressClass & from) = 0;
 
-		// Answers the addresses this machine holds. False leaves the list
-		// untouched and the caller to fall back on a blind broadcast.
 		virtual bool Local_Interfaces(std::vector<InterfaceType> & interfaces) = 0;
 };
 
 
-// A socket that reaches no network. Tests drive the transport through it by
-// queueing what should arrive and reading back what was sent.
+// For tests. Sends nothing over the network.
 class NullSocketClass : public SocketClass
 {
 	public:
@@ -121,18 +100,13 @@ class NullSocketClass : public SocketClass
 
 		bool Local_Interfaces(std::vector<InterfaceType> & interfaces) override;
 
-		// Queues a datagram for the next Receive_From, as if it had arrived.
 		void Deliver(IPXAddressClass const & from, void const * bytes, int length);
 
-		// What Send_To was given, oldest first.
 		std::vector<Datagram> const & Sent(void) const { return(Outbound); }
 		void Clear_Sent(void) { Outbound.clear(); }
 
-		// Refuses every send until it is cleared, standing in for a socket
-		// whose send buffer is full.
-		void Set_Would_Block(bool block) { WouldBlock = block; }
+		void Set_Would_Block(bool block) { WouldBlock = block; }	// Affects only sending.
 
-		// Fails the next receive with this error, once.
 		void Set_Next_Receive_Error(SocketError error) { PendingError = error; }
 
 		void Set_Interfaces(std::vector<InterfaceType> interfaces) { Interfaces = std::move(interfaces); }
@@ -152,6 +126,4 @@ class NullSocketClass : public SocketClass
 };
 
 
-// Creates the socket this platform provides. Returns null when the platform
-// has none, which leaves the transport unable to open a session.
 std::unique_ptr<SocketClass> Socket_Create_Platform_Socket(void);

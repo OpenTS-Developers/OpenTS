@@ -1,21 +1,17 @@
 ---
 key: MaxVeinholeGrowth
-summary: Ceiling on the veins one veinhole monster may cover.
-see_also: ["system:veins", "VeinholeGrowthRate", "VeinGrowthEnabled"]
+summary: About how many cells of veins each veinhole monster can grow.
+section: veins#growth
+see_also: ["VeinholeGrowthRate", "VeinGrowthEnabled"]
 when_omitted:
   kind: value
   value: "1000"
 ---
 
-A veinhole monster takes a [growth step](/systems/veins/#growth) only while both of these hold:
+Veins that grow back after harvesting count again. So with vein harvesting, a monster stops growing for the rest of the game at some point, even if its field is small. A higher value allows larger fields and more harvests.
 
-1. It has queued no more than this value minus 40 cells to grow, counted over its whole life.
-2. It covers no more than this value minus 100 cells of mature vein.
+Below `100`, no veins grow. A monster also doesn't grow while its field is too large: it only grows with at most `MaxVeinholeGrowth` - 100 fully grown cells, including those that you have placed on the map.
 
-Each monster is limited separately, and every monster uses the same value.
-
-The first limit is a lifetime budget. The count never goes down, and cells queued to grow back after harvesting add to it. Once a monster passes the budget, it never grows again, and vein harvested from its field after that stays thin. Raise the value for larger fields and longer regrowth.
-
-:::caution[A value below 100 stops all vein growth]
-Below `100`, even a monster that covers no mature vein fails the second test. No monster in the scenario ever grows its field.
+:::caution
+Don't place more than `MaxVeinholeGrowth` cells of veins around a monster. Otherwise some of them can stay on the map when the monster is destroyed.
 :::

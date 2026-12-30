@@ -26,8 +26,6 @@
  *                                                                                             *
  *                  Last Update : April 23, 1994   [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -109,39 +107,16 @@ class BulletClass : public ObjectClass
 		bool IsInaccurate;
 
 	private:
-		/*
-		 * This is the fuse that decides when a homing projectile has arrived. It is armed
-		 * with the impact point as the projectile is launched and trips once the projectile
-		 * stops closing on it.
-		 */
 		FuseClass Fuse;
 
-		/*
-		 * If the explosion of this projectile should light up the terrain around it, then
-		 * this flag will be true. It comes from the weapon that fired the projectile.
-		 */
 		bool IsBright;
 
 	public:
-		/*
-		 * This is the distance the projectile covers each game frame. Gravity, homing and
-		 * bouncing all work by adjusting it, and the direction it points is the direction
-		 * the projectile is drawn facing.
-		 */
 		TVelocity3D<double> Velocity;
 
-		/*
-		 * The number of times this (arcing) projectile has struck a surface. When it
-		 * reaches the bounce limit, the projectile is forced to detonate.
-		 */
 		int BounceCount;
 
-		/*
-		 * Set while a homing projectile is still in its launch phase: acceleration is
-		 * ramped gently, no turning toward the target is performed and the closure
-		 * stall detector is inactive. Cleared once the projectile reaches cruise
-		 * speed (fast projectiles skip the launch phase entirely).
-		 */
+		// While this is set, a homing projectile accelerates slowly and doesn't turn.
 		bool IsLaunching;
 
 		/*
@@ -155,19 +130,10 @@ class BulletClass : public ObjectClass
 		*/
 		int MaxSpeed;
 
-		/*
-		 * Warm-up counter for the closure stall detector; counts the frames that
-		 * SmoothedClosure has plainly accumulated before it switches over to the
-		 * moving average form.
-		 */
+		// Leptons that the projectile came closer to its target, summed up over the last 4 seconds.
+		// ClosureSamples counts the frames until then.
 		int ClosureSamples;
 
-		/*
-		 * Smoothed measure of how quickly a homing projectile is closing on its
-		 * target (roughly the per-frame closure in leptons scaled by the warm-up
-		 * length). When it decays to nearly nothing, the projectile has stalled
-		 * beside its target and is forced to detonate.
-		 */
 		double SmoothedClosure;
 
 		/*
@@ -175,22 +141,12 @@ class BulletClass : public ObjectClass
 		*/
 		WarheadTypeClass * Warhead;
 
-		/*
-		 * This is the frame of the projectile's shape that is currently displayed. It cycles
-		 * between the low and high animation frames of the projectile type.
-		 */
 		unsigned char AnimFrame;
 
-		/*
-		 * This counts down the game frames until the next animation frame is shown. When it
-		 * reaches zero it is reloaded from the animation rate of the projectile type.
-		 */
+		// Game frames until the next frame of the animation.
 		unsigned char AnimRate;
 
-		/*
-		 * This is how much farther the projectile may travel, expressed in leptons. It only
-		 * applies to a fueled projectile, which is forced to detonate when it runs out.
-		 */
+		// Leptons left to fly. Only used if IsFueled is set.
 		int Range;
 
 	public:

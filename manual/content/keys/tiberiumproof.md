@@ -1,12 +1,11 @@
 ---
 key: TiberiumProof
-summary: Stops Tiberium from poisoning an infantry type.
-see_also: ["system:tiberium", "Power"]
+summary: Makes infantry immune to the damage from walking on Tiberium.
+section: tiberium#tiberium-poisoning
+see_also: ["Power"]
 when_omitted:
   kind: value
   value: "no"
 ---
 
-Infantry of a `TiberiumProof=yes` type take no [Tiberium damage](/systems/tiberium/#damage) when they finish moving into a Tiberium cell, including a blossom tree's cell. The `TIBERIUM_PROOF` [veteran ability](/systems/veterancy/#abilities) gives the same protection to a type without the flag.
-
-The flag covers only that damage. Weapon hits are unaffected.
+It doesn't protect from Tiberium gas. Infantry with [`Immune=yes`](/keys/immune/#scope-aircrafttype) needs it too, because `Immune` has no effect on Tiberium damage.

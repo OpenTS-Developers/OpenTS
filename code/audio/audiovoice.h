@@ -7,10 +7,6 @@
  * See LICENSE.md for applicable additional terms and warranty disclaimers.
  ******************************************************************************/
 
-// The data the game thread hands the mixer: a command, and the sequence of
-// clips a voice plays. Both are plain data; the mixer never writes to a
-// sequence and the game never changes one while a voice is playing it.
-
 #pragma once
 
 #include "audio/audiodefs.hh"
@@ -20,14 +16,13 @@
 class AudioSampleClass;
 
 
-// The clips one voice plays in order: attack segments, the body segments that
-// repeat, then decay segments. A one-shot has one body segment and one cycle.
+// The mixer reads this while the voice plays. Don't change it until the voice is DONE.
 struct AudioSequenceClass {
-	AudioSampleClass const * Clips[AUDIO_MAX_SEQUENCE];
+	AudioSampleClass const * Clips[AUDIO_MAX_SEQUENCE]; // Attack, body, decay.
 	unsigned Count;
-	unsigned LoopStart;   // first body segment
-	unsigned LoopEnd;     // one past the last body segment
-	int Cycles;           // body cycles to play; -1 repeats until ended
+	unsigned LoopStart;	// First clip of the body.
+	unsigned LoopEnd;	// One past the last clip of the body.
+	int Cycles;			// How often the body plays. -1 repeats it until it is ended.
 };
 
 
@@ -35,10 +30,10 @@ struct AudioCommand {
 	AudioCommandType Type;
 	uint8_t Group;
 	uint8_t Slot;
-	uint8_t Mode;         // AudioEndMode for END_SEQUENCE
-	uint32_t Generation;  // must match the voice's for every command after its play
-	float A;              // level, pan, pitch, or seconds, by command
-	float B;              // pan or ramp seconds
-	float C;              // pitch
-	void const * Ptr;     // AudioSequenceClass const * or AudioStreamClass *
+	uint8_t Mode;			// AudioEndMode for END_SEQUENCE.
+	uint32_t Generation;	// The command is ignored if the voice has a newer one.
+	float A;				// Level, pan or pitch. For stop, pause and resume the fade in seconds.
+	float B;				// For the PLAY commands the pan, otherwise the ramp in seconds.
+	float C;				// For the PLAY commands the pitch.
+	void const * Ptr;		// AudioSequenceClass const * or AudioStreamClass *.
 };

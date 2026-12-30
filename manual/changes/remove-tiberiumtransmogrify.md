@@ -1,5 +1,5 @@
 ---
-title: Stop reading TiberiumTransmogrify
+title: TiberiumTransmogrify is no longer read
 category: feature
 release: 0.3.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - ZivDero
 ---
 
-`TiberiumTransmogrify=` under `[General]` in `rules.ini` is no longer read. It never had an effect: the engine stored the number and nothing used it. A `rules.ini` that still sets it loads and plays as before.
+This setting in `[General]` of `rules.ini` never had an effect, so nothing changes for mods that still contain it.

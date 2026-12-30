@@ -1,5 +1,5 @@
 ---
-title: Stop AI defense planning crashing without a choice
+title: Fix a crash when the AI finds no base defense to build
 category: fix
 release: 0.2.0
 targets:
@@ -9,6 +9,6 @@ targets:
 credit: [ZivDero, Rampastring]
 ---
 
-A computer house no longer crashes the game when it plans a base defense and the weighted pick among its candidate defenses selects nothing. That base node now fails, as it does when no defense is available.
+The game could crash when the AI chose a [base defense](/systems/ai-base-building/#base-defenses) at random from several possible ones and ended up with none. Now it skips this base defense, as it does when none is available.
 
-Rampastring is credited for the Vinifera fix this follows.
+Rampastring is credited for the fix in Vinifera, which this one is based on.

@@ -90,21 +90,11 @@ typedef struct _VQAHeader {
 	unsigned char ColorMode;
 	unsigned char Pad;
 
-	/*
-	 * Size of the largest codebook as it is stored in the file, which for a
-	 * CBFZ/CBPZ movie is smaller than the expanded codebook. AllocBuffers
-	 * rejects the movie if it exceeds the expanded size and substitutes the
-	 * expanded size when it is zero, so an old movie that leaves it blank
-	 * still allocates correctly.
-	 */
+	// In bytes, as stored in the file. AllocBuffers replaces 0 with the unpacked size.
 	unsigned int MaxCBSize;
 
-	/*
-	 * Bytes of audio that must be loaded ahead of a seek target to prime the
-	 * decoder. VQA_SeekGroup divides it by the per-frame audio size to decide
-	 * how many frames early to start reading. When the movie carries no
-	 * VQAHDF_SNDJUMP flag and this is zero, half a second is assumed.
-	 */
+	// In bytes. How much sound to load before the frame that we jump to. 0 is half a second if
+	// VQAHDF_SNDJUMP is not set.
 	unsigned int AudioPreload;
 } VQAHeader;
 static_assert(sizeof(VQAHeader) == 42, "the VQHD chunk is 42 bytes on disk");
@@ -121,7 +111,7 @@ static_assert(sizeof(VQAHeader) == 42, "the VQHD chunk is 42 bytes on disk");
 #define VQAHDF_AUDIO    (1<<VQAHDB_AUDIO)
 #define VQAHDF_ALTAUDIO (1<<VQAHDB_ALTAUDIO)
 #define VQAHDF_TRANS    (1<<VQAHDB_TRANS)
-#define VQAHDF_SNDJUMP  (1<<3)	/// Audio track can be repositioned mid-stream.
+#define VQAHDF_SNDJUMP  (1<<3)	// Without this, a movie with sound cannot loop.
 #define VQAHDF_4        (1<<4)
 
 

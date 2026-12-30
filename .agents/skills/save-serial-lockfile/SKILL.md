@@ -5,31 +5,23 @@ description: Use when an OpenTS change touches a save or checksum function (a Se
 
 # Test and update the save-serial lockfile
 
-`tests/saveserial/functions.txt` is a tracked table of hashes of the normalized text of selected functions in `code/`. The `saveserial` harness reads the source tree when it runs, compares the current hashes with the table, and fails when they differ. Comments, whitespace, and line endings do not change a hash.
+`tests/saveserial/functions.txt` has a hash for each function in `code/` that saves something or computes a checksum. The test `saveserial` reads the source code, compares the hashes, and fails if one is different. Comments, whitespace and line endings don't matter.
 
-The table is a text tripwire for `GameVersionSerial`, not a proof of compatibility. The serial rule covers more than the harness sees: a change to what the simulation computes needs a raise even when no tracked function changed, and a hash change needs no raise when the saved bytes and computed values stay the same.
+The test reminds you to think about `GameVersionSerial`, but it can't decide for you:
 
-## Read first
+- If the simulation computes something else, the serial has to be raised even if no hash changed.
+- If a hash changed but the saved bytes and the computed values are the same, the serial stays as it is.
+- The test never reads the serial. If you forget to raise it, the test still passes, and builds of the same version load each other's saves although they don't fit.
 
-- `docs/SAVE-FORMAT.md#versions` owns the serial rule and what the harness tracks.
-- `docs/BUILDING.md#configure-and-build` gives the generator, platform, and build directory.
-- The comment above `OPENTS` in `code/ipxgconn.h` owns the network product ID rule: the first change in a release cycle to a global channel packet, the event table, or what a network game computes raises that ID; later changes in the same cycle raise `GameVersionSerial` instead.
+Read these first:
 
-## 1. Classify the change
+- [Versions](../../../docs/SAVE-FORMAT.md#versions) in `docs/SAVE-FORMAT.md` for the rules of the serial and the functions that the test looks at
+- [Configure and build](../../../docs/BUILDING.md#configure-and-build) in `docs/BUILDING.md`
+- the comment above `OPENTS` in `code/ipxgconn.h`, if you change a packet of the global channel, the event table, or what a network game computes. The first such change since the last release raises this product ID as well
 
-The harness scans every `.cpp`, `.h`, `.hh`, and `.hpp` file under `code/`, tracked or not, and hashes:
+## 1. Decide what changed
 
-- every function definition whose parameter list uses `SaveStreamClass`;
-- every function definition whose name contains `Serialize`, except functions named `Serialize_Fields`, which the save format version covers;
-- every function definition named exactly `Compute_CRC`, `Compute_Game_CRC`, `Object_CRCs`, `Add_CRC`, `Put_All`, or `Get_All`;
-- the `SERIALIZE_BIT` macro.
-
-A table line is `<hash> <file> <signature>`. A definition inside a class body has no class qualifier, so several classes in one header can share a signature; the harness numbers the repeats ` #2`, ` #3` in file order. Consequences:
-
-- A function that moves to another file or changes its signature, including a renamed parameter, shows as one `removed` and one `added` entry.
-- Adding, removing, or reordering an in-class definition in a header with repeated signatures renumbers the later ones, so untouched functions show as `changed`.
-
-Collect everything the harness reads, not only your own edit:
+Collect everything that the test sees, not only your own changes. It reads all `.cpp`, `.h`, `.hh` and `.hpp` files under `code/`, even if they aren't in Git:
 
 ```powershell
 git status --short
@@ -38,91 +30,89 @@ git ls-files --others --exclude-standard code/
 git log --oneline origin/main..HEAD -- code/ tests/saveserial/functions.txt code/saveload.cpp
 ```
 
-The last command shows commits on this branch or on `main` that are not pushed yet, including ones another session made. Then decide, for each change, which case applies:
+The last command shows commits that aren't in `origin/main` yet. They can be from another session.
 
-| Change | Table | Serial |
+Then find each change in this table:
+
+| Change | `functions.txt` | Serial |
 | --- | --- | --- |
-| A tracked function writes, reads, or hashes different values | update | raise |
-| A tracked function is added or removed and the saved bytes or checksum change | update | raise |
-| A tracked function is added or removed with no effect on the saved bytes or checksum, such as an unused helper | update | keep |
-| A tracked function moves, is renamed, or is renumbered, and it still calls the same functions and saves the same bytes | update | keep |
-| A tracked function's tokens change without changing the bytes or values, such as a renamed local | update | keep |
-| A member's type or order changes in a header | no change | raise by hand |
-| Simulation code outside the tracked functions computes different results | no change | raise by hand, or raise `OPENTS` per `ipxgconn.h` |
-| Only comments, whitespace, or line endings changed | no change | keep |
+| A function writes, reads or hashes different values | update | raise |
+| A function was added or removed, and the saved bytes or the checksum change | update | raise |
+| A function was added or removed, but nothing changes in the saved bytes or the checksum, such as an unused helper | update | keep |
+| A function was moved, renamed or renumbered, but it still calls the same functions and saves the same bytes | update | keep |
+| The code of a function looks different, but the bytes and values are the same, such as after renaming a local variable | update | keep |
+| The type or order of members changed in a header | no change | raise |
+| Other code of the simulation computes different results | no change | raise. Check if `OPENTS` has to be raised as well |
+| Only comments, whitespace or line endings changed | no change | keep |
 
-Decide the serial from the saved bytes and computed values, not from the hash. If you cannot place a change in this table, stop and investigate before touching the serial or the table.
+Look at the saved bytes and the computed values to decide, not at the hash. If a change doesn't fit into the table, find out what it does before you go on.
+
+A line in `functions.txt` consists of the hash, the file and the signature. Some changes show up in more lines than you expect:
+
+- If a function moves to another file or its signature changes, even by renaming a parameter, one line is `removed` and one is `added`.
+- Functions inside a class have no class name in their signature. If a header has the same signature more than once, the test numbers them with ` #2`, ` #3` and so on. Adding, removing or moving one of them changes the numbers of those after it, so they are shown as `changed`.
 
 ## 2. Set the serial
 
-`GameVersionSerial` is in `code/saveload.cpp`. Raise it by one in the commit that changes what a `Serialize` function writes or what the simulation computes. Reset it to 0 in the commit that changes the packed project version number.
+`GameVersionSerial` is in `code/saveload.cpp`. Raise it by one in the commit that changes the saved data or the simulation, no matter how many functions changed in it. Set it to 0 in a commit that changes the version of OpenTS.
 
-Raise it once per commit, not once per changed function. Check the line against `git diff HEAD -- code/saveload.cpp` and against `origin/main` before you copy the table: the harness does not read the serial, so a passing run does not prove the serial is right.
+Check with `git diff HEAD -- code/saveload.cpp` and `origin/main` that it was raised exactly once. The test doesn't check this.
 
-## 3. Build and run the harness
+## 3. Build and run the test
 
-The build directory records the source tree it was configured from, and the harness reads that tree's `code/` and that tree's `tests/saveserial/functions.txt`. Use a build directory configured from the worktree you are changing. A build directory from another worktree checks the other tree and its result says nothing about yours. To confirm, read `CMAKE_HOME_DIRECTORY` in `<build-dir>/CMakeCache.txt`.
+A build folder belongs to the source folder from which it was configured, and the test reads the code of that folder. In a worktree, use a build folder that was configured there. `CMAKE_HOME_DIRECTORY` in its `CMakeCache.txt` shows the source folder.
 
-If no such build directory exists, configure one as `docs/BUILDING.md#configure-and-build` describes. Configuring sets up the whole engine project and stops with an error until the submodules are present, so in a fresh worktree run this first:
+If there is none, get the submodules first, and then configure one as `docs/BUILDING.md` says:
 
 ```powershell
 git submodule update --init --recursive
 ```
 
-If an older build directory lacks the `SaveSerialTest` target, reconfigure it:
-
-```powershell
-cmake -S . -B <build-dir>
-```
-
-Build only the harness:
+Build only the test, and run it:
 
 ```powershell
 cmake --build <build-dir> --target SaveSerialTest --config Debug
-```
-
-Run it:
-
-```powershell
 <build-dir>\test-bin\Debug\SaveSerialTest.exe
 ```
 
-A Visual Studio build puts the executable under `test-bin\<config>\`; a single-configuration build such as the Ninja clang-cl build puts it directly in `test-bin\`. Use `Release` in place of `Debug` when only that configuration is built; the hashes are the same in both. The harness compiles no engine sources, so a source edit needs no rebuild after the first build. Rebuild after changing the harness itself.
+- If the target doesn't exist, configure the folder again with `cmake -S . -B <build-dir>`.
+- With Ninja, the program is directly in `test-bin\`.
+- `Release` works as well, and the hashes are the same.
+- After a change in `code/`, you don't have to build the test again. It reads the files when it runs. Only build it again if you changed the test itself.
+- `ctest --test-dir <build-dir> -C Debug -R saveserial` runs the same test.
 
-`ctest --test-dir <build-dir> -C Debug -R saveserial` runs the same cases through CTest.
+If the hashes are different, the test shows `save or checksum function(s) differ from`, followed by the `added`, `changed` and `removed` lines, and writes a new table to `<build-dir>\tests\saveserial\functions.txt`.
 
-## 4. Check the generated table before copying
+## 4. Compare and copy the new table
 
-A run whose table matches writes nothing. A run whose table differs prints `save or checksum function(s) differ from`, lists `added`, `changed`, and `removed` entries, and writes the full current table to `<build-dir>\tests\saveserial\functions.txt`. A passing run does not delete an older generated file, and a run that fails in another case writes no table.
-
-Use the generated file only when the run you just made printed the table difference, and its modification time is from that run. Compare it with the tracked one:
+Only use the new table if the last run showed the message above, and the time of the file is from this run. A run that passes, or fails for another reason, leaves an older file there.
 
 ```powershell
 git diff --no-index -- tests/saveserial/functions.txt <build-dir>\tests\saveserial\functions.txt
 ```
 
-`git diff --no-index` exits 1 when the files differ; read the output instead of treating the exit code as an error. Each difference must match a change you placed in the step 1 table, and the serial must already match that classification. If an entry changed that you cannot account for, stop: an untracked file, an unpushed commit, a build directory from another tree, or a harness change is involved.
+This command returns 1 if the files are different. That isn't an error.
 
-When every difference is accounted for, copy the generated file over the tracked one. Do not merge lines or edit hashes by hand; the whole file is the harness's output.
+Each difference must belong to a change from step 1, and the serial must already be right. If you can't explain a line, stop. It can come from a file that isn't in Git, a commit that isn't pushed, a build folder of another worktree, or a change in the test itself.
 
-## 5. Rerun and inspect
+Then copy the new file over the old one. Never edit or merge its lines by hand. Git may show a warning about line endings, because the new file has LF.
 
-Run the harness again. Every case must pass. Then inspect the tracked diff:
+## 5. Run it again
+
+Run the test again. Everything has to pass. Then check that only the expected lines changed:
 
 ```powershell
 git diff -- tests/saveserial/functions.txt
 ```
 
-It must show only the entries you accounted for in step 4.
+If you rebase or pull and `main` has raised the serial in the meantime, raise it once more from the new value if your change needs it, run the test, and copy its new table. Never solve a conflict in `functions.txt` by hand.
 
 ## Report
 
-Give the build directory, the source tree it was configured from, the configuration, the exact commands, the harness result, each changed table entry with its step 1 classification, and the serial value before and after. If you left a difference unexplained, did not copy the table, or raised the serial or the network ID for a change the harness cannot see, say so.
+Say:
 
-## Traps
-
-- A passing harness does not mean the serial is right. It cannot see header layout changes or simulation changes outside the tracked functions, and it never reads the serial.
-- A missing serial bump still lets the test pass, and builds of the same version then load each other's incompatible saves.
-- Another session can raise the serial and rewrite the table on `main` at the same time. After a rebase or pull, check the serial against `origin/main`, raise it once over the incoming value if your change still needs a raise, rerun the harness, and copy its fresh output. Never resolve a `functions.txt` conflict by hand.
-- The generated file uses LF and the tracked file checks out as CRLF on Windows. Git may warn about line endings when you copy it; the tracked diff must still show only hash lines.
-- `manage.py update` does not write this file.
+- which build folder, source folder and configuration you used, and the exact commands
+- the result of the test
+- each line that changed, and its row in the table of step 1
+- the serial before and after, and the product ID if you changed it
+- anything that you couldn't explain or didn't do, and if you raised a number for a change that the test can't see

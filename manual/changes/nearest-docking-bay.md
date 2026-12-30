@@ -1,5 +1,5 @@
 ---
-title: Pick the nearest docking bay on a large map
+title: Fix harvesters and aircraft choosing distant buildings on large maps
 category: fix
 release: 0.2.0
 targets:
@@ -12,4 +12,4 @@ targets:
 credit: [ZivDero]
 ---
 
-A harvester or aircraft more than about 181 cells from a building it can dock with now picks the nearest one, as it does at shorter range. The distance used to overflow at that range, so on a large map a harvester could drive to a farther refinery and an aircraft fly to a farther pad.
+If a harvester or aircraft was more than about 181 cells away from the buildings in its [`Dock`](/keys/dock/) list, the game calculated the distance wrong. A harvester could drive to a refinery that was farther away than another one, and an aircraft could fly to a landing pad that was farther away. Now the distance is right, and they choose as they do on smaller maps.

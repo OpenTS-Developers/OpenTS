@@ -30,13 +30,6 @@
  *                                                                                             *
  *  WSProto.CPP WinsockInterfaceClass to provide an interface to Winsock protocols             *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- *                                                                                             *
- * Functions:                                                                                  *
- * UDPInterfaceClass::UDPInterfaceClass -- Class constructor.                                  *
- * UDPInterfaceClass::Set_Broadcast_Address -- Sets the address to send broadcast packets to   *
- * UDPInterfaceClass::Open_Socket -- Opens a socket for communications via the UDP protocol    *
- * TMC::Message_Handler -- Message handler function for Winsock related messages               *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -81,9 +74,8 @@ UDPInterfaceClass::UDPInterfaceClass (void) :
 
 
 /// <summary>
-/// Sets the port to listen on.
+/// Call this before Open_Socket. 0 uses any free port.
 /// </summary>
-/// <param name="port">Port in host order. Zero binds a port of Winsock's choosing.</param>
 void UDPInterfaceClass::Set_Local_Port(unsigned short port)
 {
 	LocalPort = port;
@@ -91,10 +83,6 @@ void UDPInterfaceClass::Set_Local_Port(unsigned short port)
 }
 
 
-/// <summary>
-/// Sets the port that outgoing packets are addressed to.
-/// </summary>
-/// <param name="port">Port in host order.</param>
 void UDPInterfaceClass::Set_Destination_Port(unsigned short port)
 {
 	DestinationPort = port;
@@ -102,10 +90,6 @@ void UDPInterfaceClass::Set_Destination_Port(unsigned short port)
 }
 
 
-/// <summary>
-/// Allows this socket to broadcast, so that a game can be found without knowing who is
-/// out there. The broadcast addresses themselves are worked out when the socket opens.
-/// </summary>
 void UDPInterfaceClass::Enable_Broadcast(bool enable)
 {
 	UseBroadcast = enable;
@@ -113,12 +97,10 @@ void UDPInterfaceClass::Enable_Broadcast(bool enable)
 
 
 /// <summary>
-/// Sends everything by way of a CnCNet tunnel server, for players who have no route to
-/// each other. Each player is known only by a tunnel ID from here on.
+/// With a tunnel, the port of every address is the ID of a player, and its IP is 0.
 /// </summary>
-/// <param name="local_id">The ID the tunnel server knows us by.</param>
-/// <param name="tunnel_ip">Address of the tunnel server.</param>
-/// <param name="tunnel_port">Port of the tunnel server. Zero turns tunnelling off.</param>
+/// <param name="local_id">In network byte order, like the port.</param>
+/// <param name="tunnel_port">0 for no tunnel.</param>
 void UDPInterfaceClass::Configure_Tunnel(unsigned short local_id, unsigned long tunnel_ip, unsigned short tunnel_port)
 {
 	TunnelID = local_id;
@@ -127,13 +109,6 @@ void UDPInterfaceClass::Configure_Tunnel(unsigned short local_id, unsigned long 
 }
 
 
-/// <summary>
-/// Hands a datagram to the socket, routing it through the tunnel server when one is
-/// in use.
-/// </summary>
-/// <param name="to">Where the packet is bound. In tunnel mode the port carries the
-/// recipient's tunnel ID rather than a real port.</param>
-/// <returns>The socket's answer, counting only the payload.</returns>
 TransferResult UDPInterfaceClass::Send_To(void const * buffer, int length, IPXAddressClass const & to)
 {
 	if (Socket == nullptr) return(TransferResult{SocketError::OTHER, 0});
@@ -142,13 +117,12 @@ TransferResult UDPInterfaceClass::Send_To(void const * buffer, int length, IPXAd
 		return(Socket->Send_To(buffer, length, to));
 	}
 
-	// The tunnel server routes on the header alone, so it has to lead the datagram,
-	// outside the packet's own framing.
 	char tunnelled[TUNNEL_HEADER_SIZE + WS_RECEIVE_BUFFER_LEN];
 	if (length > (int)sizeof(tunnelled) - TUNNEL_HEADER_SIZE) {
 		return(TransferResult{SocketError::MESSAGE_SIZE, 0});
 	}
 
+	// The tunnel server needs the IDs of the sender and the receiver.
 	unsigned short header[] = { TunnelID, to.Get_Port() };
 	std::memcpy(tunnelled, header, sizeof(header));
 	std::memcpy(tunnelled + TUNNEL_HEADER_SIZE, buffer, length);
@@ -164,13 +138,6 @@ TransferResult UDPInterfaceClass::Send_To(void const * buffer, int length, IPXAd
 }
 
 
-/// <summary>
-/// Takes a datagram from the socket, unwrapping it when a tunnel is in use. A tunnelled
-/// packet reports its sender by tunnel ID, since the server is the only endpoint the
-/// socket ever sees.
-/// </summary>
-/// <returns>The payload received. A length of zero with no error means the datagram was
-/// not for this client, which leaves the drain free to try the next one.</returns>
 TransferResult UDPInterfaceClass::Receive_From(void * buffer, int length, IPXAddressClass & from)
 {
 	if (Socket == nullptr) return(TransferResult{SocketError::OTHER, 0});
@@ -186,8 +153,8 @@ TransferResult UDPInterfaceClass::Receive_From(void * buffer, int length, IPXAdd
 
 	int rc = result.Length;
 
-	// Anything too short to carry a header, or addressed to somebody else, is not ours.
 	unsigned short header[2];
+	// A length of 0 means that the packet is ignored.
 	if (rc <= TUNNEL_HEADER_SIZE) return(TransferResult{SocketError::NONE, 0});
 	std::memcpy(header, tunnelled, sizeof(header));
 
@@ -198,7 +165,6 @@ TransferResult UDPInterfaceClass::Receive_From(void * buffer, int length, IPXAdd
 
 	std::memcpy(buffer, tunnelled + TUNNEL_HEADER_SIZE, rc);
 
-	// The server is the only endpoint we see, so the sender is named by tunnel ID.
 	from.Set_Address(0, header[0]);
 
 	return(TransferResult{SocketError::NONE, rc});
@@ -233,11 +199,6 @@ UDPInterfaceClass::~UDPInterfaceClass (void)
 }
 
 
-/// <summary>
-/// Discards every broadcast address the interface knows about.
-/// This routine is used to forget the addresses handed over by Set_Broadcast_Address,
-/// so that a later broadcast will not reach a stale set of destinations.
-/// </summary>
 void UDPInterfaceClass::Clear_Broadcast_Addresses(void)
 {
 	while ( BroadcastAddresses.Count() ) {
@@ -301,7 +262,6 @@ bool UDPInterfaceClass::Open_Socket(void)
 		return(false);
 	}
 
-	// Winsock refuses a broadcast on a socket that never asked for one.
 	if ( UseBroadcast ) {
 		Socket->Set_Broadcast(true);
 	}
@@ -327,17 +287,6 @@ bool UDPInterfaceClass::Open_Socket(void)
 }
 
 
-/// <summary>
-/// Collects the addresses this machine can be reached at.
-/// Every adapter's address goes into the local address list, which is what lets an incoming
-/// packet be recognized as one of our own and thrown away. When broadcasting is enabled,
-/// each adapter's network also contributes a directed broadcast address, so that a broadcast
-/// reaches every network this machine sits on rather than only the first.
-/// </summary>
-/// <remarks>
-/// A platform that cannot work out a network's broadcast address reports none for that
-/// entry, which leaves the blind broadcast below as the only way onto the local wire.
-/// </remarks>
 void UDPInterfaceClass::Register_Local_Addresses()
 {
 	std::vector<InterfaceType> interfaces;
@@ -352,7 +301,6 @@ void UDPInterfaceClass::Register_Local_Addresses()
 
 			if (!UseBroadcast || found.Broadcast == 0) continue;
 
-			// A port of zero leaves the send path to use the port this socket was given.
 			IPXAddressClass * broadcast = new IPXAddressClass(found.Broadcast, 0);
 			BroadcastAddresses.Add(broadcast);
 
@@ -360,8 +308,7 @@ void UDPInterfaceClass::Register_Local_Addresses()
 		}
 	}
 
-	// Nothing named a network of its own, so settle for a broadcast that goes no
-	// further than the local wire. A default address is that blind broadcast.
+	// IPXAddressClass is a broadcast address by default.
 	if (UseBroadcast && BroadcastAddresses.Count() == 0) {
 		BroadcastAddresses.Add(new IPXAddressClass());
 	}
@@ -429,28 +376,20 @@ void UDPInterfaceClass::Broadcast (void *buffer, int buffer_len)
 }
 
 
-/// <summary>
-/// Takes every datagram the socket holds into the in buffers. A pass is
-/// bounded so that a flood cannot hold the frame; what is left waits for the
-/// next one.
-/// </summary>
 void UDPInterfaceClass::Receive_Pending(void)
 {
+	// Read a limited number of packets per call, so that a flood of them can't block the game.
 	for (int taken = 0; taken < WS_MAX_STATIC_BUFFERS; taken++) {
 		IPXAddressClass source;
 
 		TransferResult const received = Receive_From(ReceiveBuffer, sizeof (ReceiveBuffer), source);
 
 		if (received.Error != SocketError::NONE) {
-			// Would-block means the socket is empty; anything else is cleared
-			// and the drain carries on.
 			if (received.Error == SocketError::WOULD_BLOCK) return;
 			Clear_Error();
 			continue;
 		}
 
-		// Nothing this client should see, such as a tunnelled datagram bound
-		// for somebody else.
 		if (received.Length == 0) continue;
 
 		int const rc = received.Length;
@@ -510,10 +449,6 @@ void UDPInterfaceClass::Receive_Pending(void)
 }
 
 
-/// <summary>
-/// Sends the out buffers in order until they are empty or the socket will take
-/// no more. A send that fails leaves its packet at the head for the next pass.
-/// </summary>
 void UDPInterfaceClass::Send_Pending(void)
 {
 	while (OutBuffers.Count() > 0) {
@@ -525,12 +460,12 @@ void UDPInterfaceClass::Send_Pending(void)
 		IPXAddressClass destination;
 		memcpy (&destination, packet->Address, sizeof (destination));
 
-		// An address without a port of its own goes to the port this socket was given.
 		if (destination.Get_Port() == 0) {
 			unsigned short const port = DestinationPortSet ? DestinationPort : (unsigned short)WestwoodOnline_PortNumber;
 			destination.Set_Port(Socket_Network_Port(port));
 		}
 
+		// The CRC is stored directly before Buffer and sent with it.
 		TransferResult const sent = Send_To ( ((char const *)packet->Buffer) - sizeof(packet->CRC), packet->BufferLen + sizeof(packet->CRC), destination );
 
 		if (sent.Error != SocketError::NONE) {

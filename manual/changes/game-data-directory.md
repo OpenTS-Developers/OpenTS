@@ -1,5 +1,5 @@
 ---
-title: Read the game's data from a directory named on the command line
+title: Allow the files of the original game to be in another folder
 category: feature
 release: 0.2.0
 targets:
@@ -9,6 +9,6 @@ targets:
 credit: [ZivDero]
 ---
 
-`-DATADIR=<path>` names a directory the game reads its data from, in addition to the directory that holds the executable. `OPENTS.INI`, which describes how the data is laid out, is read from it too.
+With the new command line option [`-DATADIR=<path>`](/using/command-line/#data-directory), the game reads its data from the specified folder in addition to the program folder. It also reads [`opents.ini`](/formats/opents-ini/) from there. If the folder doesn't exist, the game shows an error and doesn't start.
 
-The game never writes to the data directory. One copy of the data, even in a folder the players cannot write to, can therefore serve several players who each keep their own settings and saves with `-USERDIR`. A path that is not an existing directory stops startup with an error message.
+The game never writes to this folder. So several players can share one copy of the data, even in a write-protected folder, and use [`-USERDIR`](/using/command-line/#user-directory) for their own settings and saved games.

@@ -25,15 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 3                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Bit_Blit -- Blit a block of pixels to the destination surface.                            *
- *   Bit_Blit -- Blits data to a surface w/ clipping.                                          *
- *   Buffer_Size -- Determines size of buffer for given dimensions.                            *
- *   From_Buffer -- Copy graphic data from a buffer to a surface.                              *
- *   RLE_Blit -- Blits RLE compressed data without extra clipping.                             *
- *   RLE_Blit -- Blits a rectangle of RLE compressed data to a surface.                        *
- *   To_Buffer -- Copies a graphic region into a linear RAM buffer.                            *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -227,18 +218,12 @@ bool Bit_Blit(Surface & dest, Rect const & dcliprect, Rect const & ddrect, Surfa
 		return(false);
 	}
 
-	/*
-	 * Compute the alpha buffer offset if an alpha buffer is active.
-	 */
 	if (AlphaBuffer != NULL) {
 		Point2D pt = dcliprect.Top_Left() + drect.Top_Left();
 		pt.Y -= AlphaBuffer->Bounds.Y;
 		abuffer_offset = AlphaBuffer->Get_Buffer_Offset(pt);
 	}
 
-	/*
-	 * Initialize per-pixel depth (Z) interpolation for this blit.
-	 */
 	if (DepthBuffer != NULL) {
 
 		Point2D pt = dcliprect.Top_Left() + drect.Top_Left();
@@ -250,39 +235,21 @@ bool Bit_Blit(Surface & dest, Rect const & dcliprect, Rect const & ddrect, Surfa
 		z_step_numerator = gradient->StepNumerator;
 		z_step_ratio = z_step_numerator / z_step_denominator;
 
-		/*
-		 * Simple top-down interpolation.
-		 */
 		if (gradient->IsTopDown) {
 			current_z = (unsigned short)DepthBuffer->Get_Scroll_Delta(dcliprect.Y + drect.Y - DepthBuffer->Bounds.Y);
 			current_z += zdepth;
 			current_z = (current_z / gradient->LineIncrement) * gradient->LineIncrement;
 		}
 
-		/*
-		 * Fractional interpolation (fixed-point style).
-		 */
 		else {
 
-			/*
-			 * Start from the bottom of the rectangle instead of the top,
-			 * so the gradient runs upward across the region.
-			 */
 			current_z = (unsigned short)DepthBuffer->Get_Scroll_Delta(dcliprect.Y + drect.Y + drect.Height - 1 - DepthBuffer->Bounds.Y);
 			current_z += zdepth;
 
-			/*
-			 * Align the starting Z to the current fractional ratio.
-			 * Pre-adjust so that the first scanline starts with the correct fraction.
-			 * Initialize the fractional counter based on how many lines are in the region.
-			 */
 			current_z = (current_z / z_step_ratio) * z_step_ratio;
 			current_z -= drect.Height / z_step_ratio;
 			z_fraction = z_step_numerator - drect.Height % z_step_ratio;
 
-			/*
-			 * If the fraction wrapped exactly, reset and carry one full increment.
-			 */
 			if (z_fraction == z_step_numerator) {
 				z_fraction = 0;
 				current_z += gradient->WrapIncrement;
@@ -463,7 +430,6 @@ bool RLE_Blit(Surface & dest, Rect const & destrect, Surface const & source, Rec
  *=============================================================================================*/
 bool RLE_Blit(Surface & dest, Rect const & dcliprect, Rect const & ddrect, Surface const & source, Rect const & scliprect, Rect const & ssrect, RLEBlitter const & blitter, int zdepth, ZGradientType zgrad, int alpha, int, DepthShapeClass * zshape, Point2D zpoint)
 {
-	// Both rows only grow, so a blit allocates only when it is wider than every one before it.
 	static std::vector<short> _zero_row;
 	static std::vector<short> _depth_row;
 
@@ -518,6 +484,8 @@ bool RLE_Blit(Surface & dest, Rect const & dcliprect, Rect const & ddrect, Surfa
 		z_step_numerator = grad->StepNumerator;
 		z_step_ratio = z_step_numerator / z_step_denominator;
 
+		// The ground gets farther away with every row. An upright object starts at the depth of its
+		// bottom row.
 		if (grad->IsTopDown) {
 			current_z = (unsigned short)DepthBuffer->Get_Scroll_Delta(pt.Y);
 			current_z += zdepth;
@@ -545,6 +513,7 @@ bool RLE_Blit(Surface & dest, Rect const & dcliprect, Rect const & ddrect, Surfa
 			zshapelock = _depth_row.data();
 			use_depth_shape = true;
 		} else {
+			// The blitters always read depth offsets, so give them zeros.
 			if ((int)_zero_row.size() < srect.Width) {
 				_zero_row.resize(srect.Width);
 			}

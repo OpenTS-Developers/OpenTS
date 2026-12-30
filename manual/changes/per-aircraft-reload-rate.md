@@ -1,5 +1,5 @@
 ---
-title: Set the reload interval for each aircraft type
+title: Allow aircraft to have their own reload time
 category: feature
 release: 0.3.0
 targets:
@@ -18,6 +18,6 @@ credit:
 - CCHyper
 ---
 
-An aircraft type can now override the global reload interval at `UnitReload=yes` buildings. Set `ReloadRate` to a positive number of minutes in the aircraft type's `rules.ini` section.
+[`ReloadRate`](/keys/reloadrate/#scope-aircrafttype) on an aircraft sets how long it needs to reload one round on a building with `UnitReload=yes`, in minutes at 15 fps. Without it, or with `0`, the value from `[General]` is used.
 
-CCHyper implemented the original feature in Vinifera.
+CCHyper wrote the Vinifera feature that this is based on.

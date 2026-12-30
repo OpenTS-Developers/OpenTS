@@ -1,5 +1,5 @@
 ---
-title: Add the Building does not exist trigger event
+title: Add a trigger event for a building that doesn't exist
 category: feature
 release: 0.3.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - ZivDero
 ---
 
-Event 80 is satisfied while the trigger's house has no separate building of the specified type on the map. Buildings in production, wall overlays and installed upgrades do not count.
+The event [Building does not exist](/mapping/events/tevent-building-does-not-exist/) (`80`) is true while the house of the trigger has no building of this type on the map. Buildings that are still being produced don't count, and neither do walls and upgrades.

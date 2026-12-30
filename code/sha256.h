@@ -15,7 +15,6 @@
 #include <span>
 
 
-// SHA-256 as FIPS 180-4 defines it. Data may arrive in pieces of any size.
 class SHA256Class
 {
 	public:

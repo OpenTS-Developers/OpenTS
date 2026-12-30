@@ -1,5 +1,5 @@
 ---
-title: Place sound effects in the view
+title: Sound effects come from the left or right and get quieter with distance
 category: feature
 release: 0.2.0
 targets:
@@ -12,6 +12,10 @@ targets:
 credit: [ZivDero]
 ---
 
-A sound played at a place on the map is now panned left or right by where that place is in the view. Outside the view it fades with its distance from the view's edge, vertical distance counting double. It falls silent at the sound's `Range=` in `SOUND.INI`, measured in cells, unless its `Type=` includes `GLOBAL`, which stops the fade at its `MinVolume=`. A `Type=LOCAL` sound measures that distance from the center of the view instead. Volume and pan follow the view while the sound plays, so scrolling away from a sound now quiets it; it used to stay as loud as it started.
+A [sound with a place on the map](/systems/sound-effects/#distance) is now heard on the left or right, depending on where this place is in the view. Outside the view, it gets quieter with the distance from the edge, and vertical distance counts double. It is silent at its [`Range`](/keys/range/#scope-sounds) in `sound.ini`, in cells.
 
-Up to sixteen sound effects play at once by default. When all are playing, a new sound replaces the lowest-priority one only if the new sound has a higher `Priority=`, or the same priority and a clearly louder volume; otherwise the new sound does not play.
+[`Type`](/keys/type/#scope-sounds) changes this: with `GLOBAL`, the sound never gets quieter than its [`MinVolume`](/keys/minvolume/), and with `LOCAL`, the distance is measured from the center of the view.
+
+When the player scrolls, sounds that are already playing change too. Before, they stayed as loud as they were at the start.
+
+By default, up to 16 sound effects play at once. If there are [more](/systems/sound-effects/#too-many-sounds), a new sound plays only if it has a higher [`Priority`](/keys/priority/#scope-sounds) than the sound playing with the lowest `Priority`, or if it has the same `Priority` and is clearly louder. It then replaces that one.

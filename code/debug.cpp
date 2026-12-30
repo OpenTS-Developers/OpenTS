@@ -26,12 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 18, 1996 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Self_Regulate -- Regulates the logic timer to result in smooth animation.                 *
- *   Debug_Key -- Debug mode keyboard processing.                                              *
- *   Bench_Time -- Convert benchmark timer into descriptive string.                            *
- *   Benchmarks -- Display the performance tracking benchmarks.                                *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

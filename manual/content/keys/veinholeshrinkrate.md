@@ -1,12 +1,13 @@
 ---
 key: VeinholeShrinkRate
-summary: Game frames between the withering steps of a destroyed monster's field.
-see_also: ["system:veins", "VeinholeGrowthRate"]
+summary: Time between two steps in which the veins of a destroyed veinhole monster disappear, in frames.
+section: veins#destruction
+see_also: ["VeinholeGrowthRate"]
 when_omitted:
   kind: value
   value: "100"
 ---
 
-After a veinhole monster is [destroyed](/systems/veins/#destruction), its field withers in steps this many frames apart, plus a random extra of up to half as many. The first withering step comes when the monster's next growth step would have come.
+The actual time is random, from this value up to 1.5 times as long. A few cells disappear in each step, so large fields take longer.
 
-Each step withers 1 to 4 of the monster's mature cells, farthest from the veinhole first. The monster is removed once no mature cell is left. Withering continues while [`VeinGrowthEnabled`](/keys/veingrowthenabled/) is off, so this value decides how long a destroyed field lingers.
+With `0` or a negative number, veins disappear in every frame.

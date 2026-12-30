@@ -1,5 +1,5 @@
 ---
-title: Objects off the map no longer reveal the shroud
+title: Fix units that are no longer on the map still revealing it
 category: fix
 release: 0.2.0
 targets:
@@ -9,6 +9,6 @@ targets:
 credit: [ZivDero, JoyfulShush]
 ---
 
-An object that had left the map could still reveal the area around its last position when the game updated its sight. Only objects on the map reveal the shroud now.
+Units and buildings that weren't on the map anymore could still reveal the area around their last position. Now only units and buildings on the map reveal the area around them.
 
-JoyfulShush is credited for the Vinifera fix this follows.
+JoyfulShush wrote the Vinifera fix that this is based on.

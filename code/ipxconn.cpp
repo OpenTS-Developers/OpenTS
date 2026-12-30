@@ -26,19 +26,6 @@
  *                                                                         *
  *                  Last Update : April 9, 1995 [BRR]                      *
  *                                                                         *
- *-------------------------------------------------------------------------*
- * Functions:                                                              *
- *   IPXConnClass::IPXConnClass -- class constructor                       *
- *   IPXConnClass::~IPXConnClass -- class destructor                       *
- *   IPXConnClass::Init -- hardware-specific initialization routine        *
- *   IPXConnClass::Configure -- One-time initialization routine            *
- *   IPXConnClass::Start_Listening -- commands IPX to listen               *
- *   IPXConnClass::Stop_Listening -- commands IPX to stop  listen          *
- *   IPXConnClass::Send -- sends a packet; invoked by SequencedConnection  *
- *   IPXConnClass::Open_Socket -- opens communications socket              *
- *   IPXConnClass::Close_Socket -- closes the socket                       *
- *   IPXConnClass::Send_To -- sends the packet to the given address        *
- *   IPXConnClass::Broadcast -- broadcasts the given packet                *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

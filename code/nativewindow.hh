@@ -17,11 +17,9 @@ enum NativeWindowType
 };
 
 
-// The native handles bgfx needs to present into a window supplied by the application shell.
-// Display is unused on platforms where the window identifies its display by itself.
 struct NativeWindow
 {
 	NativeWindowType Type;
-	void * Display;
+	void * Display;	// NULL on Windows.
 	void * Handle;
 };

@@ -1,7 +1,7 @@
 ---
 format_id: opents-ini
 title: OPENTS.INI
-summary: Names the folders a deployment sorts its game files into, the names of the files the game reads, and what its saves hold.
+summary: Sets the folders in which the game looks for files, the names of the INI files, the first palettes, and whether saved games include the map.
 kind: file
 source_files:
   - code/deploymentconfig.cpp
@@ -18,123 +18,126 @@ related:
     id: game-data
 ---
 
-`OPENTS.INI` belongs to the deployment and describes how it lays out the game's files. A player's options are kept in a separate settings file, `SUN.INI` unless `Settings` below names another. The game reads `OPENTS.INI` once at startup.
+With `opents.ini`, a mod can sort its files into folders and use other names for its INI files. The file is optional, and so is every setting in it. The options of the player are in another file, [`sun.ini`](/systems/game-options/).
 
-```ini title="OPENTS.INI"
+With this example, the game looks for files in the folders `Mod`, `INI` and `MIX`, and uses `modrules.ini` instead of `rules.ini`:
+
+```ini title="opents.ini"
 [Paths]
-SearchPaths=INI,MIX,Maps
+SearchPaths=Mod,INI,MIX
+
+[Files]
+Rules=modrules.ini
 ```
 
-`SearchPaths` lists extra folders the game searches for its files, in the order written. Separate the names with commas. Do not use semicolons: a semicolon starts a comment, so the rest of the line is ignored. Spaces around a name are ignored, a name may end in a backslash or not, and a folder written twice is searched once. Each folder is relative to the game data directory described [below](#where-the-file-is-looked-for).
+Put the file into the game's own folder, or into its `INI` or `MIX` folder. If the game was started with [`-DATADIR`](/using/command-line/#data-directory), it looks in that folder and its `INI` and `MIX` folders instead. `opents.ini` can't be in a MIX file. The game only reads it when it starts.
 
-Without the file, or without the key, the game searches `INI`, `MIX` and `Maps`, as though `SearchPaths=INI,MIX,Maps` were written. A distribution can therefore sort its files into those three folders and ship no configuration at all. A written list replaces the default, so a deployment that wants those folders as well as its own must name them again.
+## Folders
 
-`SearchPaths=.` adds no folder to the search. The `.` entry names the game data directory, which is always searched already, so the game skips it. An empty `SearchPaths=` does not have this effect: the game ignores a key with nothing after the equals sign, so the default list stays in force.
+```ini title="opents.ini"
+[Paths]
+SearchPaths=INI,MIX,Maps ; folders, with commas between them
+```
+
+The game always looks in its own folder, and then in these folders in this order. Your list replaces the default, so repeat `INI`, `MIX` and `Maps` if you use them. Don't put semicolons between the folders, because everything after a semicolon is a comment.
+
+The folders are inside the game's own folder, or inside the one set with [`-DATADIR`](/using/command-line/#data-directory).
+
+If all files are in the game's own folder, use `SearchPaths=.` to turn off the default folders. An empty `SearchPaths=` doesn't do that.
 
 ## The files it reads
 
-```ini title="OPENTS.INI"
+These are all file names that can be changed, with their defaults:
+
+```ini title="opents.ini"
 [Files]
 Rules=RULES.INI
-RulesExpansion=FIRESTRM.INI
+RulesExpansion=FIRESTRM.INI ; without this file, there is no Firestorm
 Art=ART.INI
 ArtExpansion=ARTFS.INI
 AI=AI.INI
 AIExpansion=AIFS.INI
 Sound=SOUND.INI
 SoundExpansion=SOUND01.INI
-Theme=THEME.INI
+Theme=THEME.INI         ; music
 ThemeExpansion=THEME01.INI
-Battle=BATTLE.INI
+Battle=BATTLE.INI       ; campaigns
 BattleExpansion=BATTLEFS.INI
 LanguageRules=LANGRULE.INI
-LanguageRulesExpansion=LANGFS.INI
-MultiplayerRules=MPLAYER.INI
+LanguageRulesExpansion=LANGFS.INI ; translated names
+MultiplayerRules=MPLAYER.INI ; rules for skirmish and multiplayer
 MultiplayerRulesExpansion=MPLAYERFS.INI
-Tutorial=TUTORIAL.INI
-UI=UI.INI
-Settings=SUN.INI
+Tutorial=TUTORIAL.INI   ; texts of missions
+UI=UI.INI               ; action lines, health bars, group numbers
+Settings=SUN.INI        ; options of the player
 ```
 
-Each key names one file, and a key left out keeps the name shown above.
+Enter only the name of the file. The game looks for it in the [usual folders](/formats/opents-ini/#the-order-files-are-searched-for-in) and in the MIX files, except for `Settings`, which can't be in a MIX file. If you add a folder to the name in `Settings`, players with their own [user folder](/using/command-line/#user-directory) no longer have their own options.
 
-| Key | File it names |
+The names with `Expansion` are the Firestorm versions. If they are used, the game reads them after the normal file:
+
+| Setting | When the file is used |
 | --- | --- |
-| `Rules` | The rules |
-| `Art` | The artwork definitions |
-| `AI` | The computer player's data |
-| `Sound` | The [sound registry](/formats/sound-ini/) |
-| `Theme` | The [music registry](/formats/theme-ini/) |
-| `Battle` | The campaign list |
-| `LanguageRules` | The translated rules, read over the other rules |
-| `MultiplayerRules` | The [rules read only outside a campaign](/formats/multiplayer-rules/) |
-| `Tutorial` | The [numbered text lines](/formats/tutorial-ini/) |
-| `UI` | The [interface settings](/formats/ui-ini/) |
-| `Settings` | The file a player's options are read from and saved to |
+| `RulesExpansion`, `ArtExpansion`, `AIExpansion`, `MultiplayerRulesExpansion` | Only in games with Firestorm, except for the lists below |
+| `SoundExpansion`, `ThemeExpansion`, `BattleExpansion`, `LanguageRulesExpansion` | Always, if the file exists |
 
-Each of the eight `Expansion` keys names the expansion's copy of the matching base file, which is read after the base file. The expansion's rules, AI and multiplayer rules files are used only while Firestorm is enabled, and so is its art file, except for that file's `[Movies]` list. Its sound, music, campaign and translated rules files are read whether or not Firestorm is enabled.
+Even in games without Firestorm, the game uses the [theaters](/formats/rules-registries/#theaters) from `RulesExpansion` and the `[Movies]` list from `ArtExpansion`.
 
-`RulesExpansion` also decides whether the expansion is installed: the game counts Firestorm as installed only when it finds the file this key names.
+The rules files are read in this order, and a later one overrides the ones before it:
 
-These keys change only a file's name. The game looks for each named file in the [search order](#the-order-files-are-searched-for-in) below, as it does for every other file.
+1. `Rules`
+2. `LanguageRules`
+3. `RulesExpansion`
+4. `LanguageRulesExpansion`
+5. `MultiplayerRules` and then `MultiplayerRulesExpansion`, only in skirmish and [multiplayer](/formats/multiplayer-rules/)
 
-The game reads its rules from the one file `Rules` names. Other files matching `RULE*.INI` are not read.
+Put translated names into the file from `LanguageRulesExpansion`. The game doesn't start if the file from `LanguageRules` has a wrong or missing checksum in `[Digest]`.
 
-Campaign files are gathered by the fixed pattern `BATTLE*.INI`. Every matching file is read and adds its campaigns to the list. The file `Battle` names is read as well when its name does not match the pattern.
+You don't need a setting to add campaigns. The game reads all files in its folders whose names start with `battle` and end with `.ini`, such as `battle2.ini`, in alphabetical order. The file from `BattleExpansion` is always the last one. A later file can also change a campaign of an earlier one, but only if it lists it in its `[Battles]` too.
 
-## The palettes it starts with
+## Palettes
 
-```ini title="OPENTS.INI"
+The game has two palettes for the time before the first map is loaded:
+
+```ini title="opents.ini"
 [Palettes]
-Scheme=UNITSNO.PAL
-Game=TEMPERAT.PAL
+Scheme=UNITSNO.PAL      ; for units, buildings and the colors of players
+Game=TEMPERAT.PAL       ; for everything else
 ```
 
-`Scheme` names the palette player colors are built against, and `Game` names the palette the game is drawn with. They apply from startup until a scenario loads its theater. The theater then replaces `Game` with the palette its [`Root=`](/keys/root/) names. It replaces `Scheme` with its `UNIT` palette, such as `UNITSNO.PAL` for a [`Suffix=`](/keys/suffix/#scope-theater) of `SNO`, when it sets a `Suffix=` and that palette is found. These two names belong in this file because the game needs them before any theater is known.
+Each map then normally uses the palettes of its theater instead, which depend on [`Root`](/keys/root/) and [`Suffix`](/keys/suffix/#scope-theater). Only terrain objects with [`SpawnsTiberium=yes`](/keys/spawnstiberium/) and voxel animations without an owner have the `Scheme` palette on every map.
 
-Two kinds of object are drawn with the `Scheme` palette read at startup, whatever the theater: terrain objects with [`SpawnsTiberium=yes`](/keys/spawnstiberium/), and voxel animations that have no owner.
+Both files can be loose or in any [archive](/formats/mix/). If the game doesn't find one, it starts without it and writes the name to the [debug log](/using/debug-logging/).
 
-The game reads these palettes only from archives it caches at startup, such as `CACHE.MIX`, so a loose palette file is not used. [MIX archives](/formats/mix/#caching) covers which files this applies to. If a named palette is not found, the game does not load it, writes the missing name to the debug log, and starts anyway.
+## Saved games
 
-## What a save carries
-
-```ini title="OPENTS.INI"
+```ini title="opents.ini"
 [Saves]
-CarryScenarioFile=yes
+CarryScenarioFile=no    ; boolean, yes: saved games include the map file
 ```
 
-The game keeps a copy of the scenario file when a mission loads, and restarting the mission reads that copy. With `CarryScenarioFile=yes`, the copy is also stored in every [saved game](/formats/save-games/#what-the-file-holds) of that mission, and a restart after the save is loaded reads it too. With the default, `no`, a save contains no copy, so a restart after loading it reads the scenario file from disk. A generated random map has no file, so its saves contain no copy.
+When a player loads a saved game and then restarts the mission, the game normally reads the map from its file again. Set this to `yes` if the file may be different by then. This happens with clients that write each mission to `spawnmap.ini`: after they load a saved game, this file can be missing or contain another mission.
 
-Turn it on where the scenario file on disk may have changed by the time a save is loaded. A client resuming a save replaces `spawnmap.ini` with a stub, and a restart that reads the stub fails.
-
-The copy makes every save larger, by about the compressed size of the scenario file.
-
-Each save keeps what it was written with. Turning the key off makes new saves smaller and does not change existing ones, and a save that holds a copy still restarts from it.
-
-## Where the file is looked for
-
-`OPENTS.INI` must be a loose file, because the game does not read it from an archive. The game looks for it in the game data directory, then in that directory's `INI` and `MIX` folders, and reads the first copy it finds. The user data directory is not searched for it.
-
-The game data directory is the one [`-DATADIR`](/using/command-line/#data-directory) names, or the game's own directory when that option is not used.
+Each saved game gets larger by about the compressed size of the map. The setting only changes new saves, and randomly generated maps are never included.
 
 ## The order files are searched for in
 
-1. the user data directory, when [`-USERDIR`](/using/command-line/#user-directory) names one;
-2. the game's own directory;
-3. the game data directory, when [`-DATADIR`](/using/command-line/#data-directory) names one;
-4. the folders `SearchPaths` lists, in the order written;
-5. the `ui` folder in the game's own directory.
+The game uses the first file with the right name that it finds in these folders:
 
-The game opens every file in this order, including archives, INI files, scenarios and launch files, and uses the first copy it finds. A loose copy in any of these directories is used ahead of an archived copy of the same name. The exception is data the game reads straight from a cached archive, such as the palettes above and many shapes, where a loose copy is not used; [MIX archives](/formats/mix/#caching) covers it.
+1. the user folder, if the game was started with [`-USERDIR`](/using/command-line/#user-directory)
+2. the game's own folder
+3. the data folder, if the game was started with [`-DATADIR`](/using/command-line/#data-directory)
+4. the folders in `SearchPaths`, in their order
+5. the `ui` folder in the game's own folder
 
-Because the user data directory comes first, the game reads a player's own copy of a file ahead of anything a deployment ships under the same name. In a shared installation, each player keeps their own settings and hotkeys, and every other file is read from the shared copy.
+It only looks in the [MIX files](/formats/mix/#search-order) after that, so a file in a folder normally replaces one in a MIX file. There are exceptions: movies, the palettes above and most SHP files are normally only read from MIX files.
 
-A search by pattern covers every directory in the list, and does not stop at the first directory with a match. The game searches this way for rules files, campaign files, map packs, loose multiplayer maps, map archives and movie archives. A name found in more than one directory is used once, from the directory that comes first, which is the same copy an ordinary open of that name reads.
+Some files are found by a part of their name: campaigns (`BATTLE*.INI`), multiplayer maps (`*.MPR` and `*.PKT`), and the archives `MAPS*.MIX` and `MOVIES*.MIX`. The game uses all of them, from all folders. If two have the same name, only the one from the first folder is used.
 
-[Saved games](/formats/save-games/) and [screen captures](/commands/screencapture/) are not searched for. Saves are written, listed, loaded and deleted only in a `Saved Games` folder in the user data directory, or in the game's own directory when there is none, so a launcher finds every save in one place. Screen captures go only to a `Screenshots` folder in the same directory.
+This order doesn't apply to the file of a [launch request](/formats/launch-request/), which the game opens at the path that was given. [Saved games](/formats/save-games/) are always in the folder `Saved Games`, and [screenshots](/commands/screencapture/) in `Screenshots`. Both are in the user folder, or in the game's own folder if there is none.
 
-:::caution[Do not ship a file the game writes in the game's own directory]
-Settings, saved games, screen captures and the other files the game writes go to the user data directory, or to the game's own directory when there is none. The debug log and out-of-sync reports go into a `Debug` folder in the user data directory, and crash reports always go into a folder beside the executable, as [Game data](/using/game-data/#keeping-the-data-somewhere-else) describes. `mpstats.txt` always goes to the game's own directory.
+## Files the game writes
 
-A file the game writes is found ahead of a shipped copy in a later directory, so a player's saved `SUN.INI` is read instead of one shipped in the `INI` folder. When the player's copy of a file such as `KEYBOARD.INI` is removed, the game reads the shipped copy again. Without a user data directory, the game writes and deletes in its own directory, so a copy shipped there is overwritten or removed and cannot be read again.
-:::
+The game saves options, hotkeys and all other files of the player in the user folder, or in its own folder if there is none. A few files don't follow this rule: [crash reports](/using/crash-reports/) and `mpstats.txt` are always in the game's own folder.
+
+If your mod comes with its own `sun.ini` or `keyboard.ini`, put it into the `INI` folder, not into the game's own folder. The game reads it as long as the player has no file with this name. After that, the player's file is used, and an update of the mod doesn't overwrite it. If the player deletes that file, the game uses yours again. In the game's own folder, the game would overwrite your file, or delete it when the player resets the hotkeys.

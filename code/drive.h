@@ -26,8 +26,6 @@
  *                                                                                             *
  *                  Last Update : April 14, 1994   [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -155,20 +153,11 @@ class DriveLocomotionClass : public LocomotionClass, public IPiggyback
 			int	Cell;                   // Per cell process should occur at this index.
 		};
 
-		/*
-		 * These control the tilt of the vehicle's body. When it drives onto a new ramp, the
-		 * ramp it was standing on is remembered and the timer is restarted, so that the body
-		 * swings over the crest across a few frames instead of snapping to the new angle.
-		 */
+		// The slope under the unit and the one before. RampTimer runs while the unit tilts.
 		int CurrentRamp;
 		int PreviousRamp;
 		ProgressTimerClass<FrameTimerClass> RampTimer;
 
-		/*
-		 * This is the coordinate that the unit has been ordered to drive to. It may lie any
-		 * distance away -- the HeadToCoord below is the next step along the way to it. When
-		 * this is COORD_NONE, the unit has nowhere it must be.
-		 */
 		Coord DestinationCoord;
 
 		/*
@@ -186,6 +175,7 @@ class DriveLocomotionClass : public LocomotionClass, public IPiggyback
 		**	the currently running track so that the unit will move.
 		*/
 		int SpeedAccum;
+		// From 0 to 1.
 		double TargetSpeed;
 
 		/*
@@ -194,6 +184,7 @@ class DriveLocomotionClass : public LocomotionClass, public IPiggyback
 		**	'TrackIndex' variable holds the current index into the specified track
 		**	(starts at 0).
 		*/
+		// -1 if the unit follows no track.
 		int TrackNumber;
 		int TrackIndex;
 
@@ -228,24 +219,13 @@ class DriveLocomotionClass : public LocomotionClass, public IPiggyback
 		*/
 		bool IsDriving;
 
-		/*
-		 * When this unit drives straight through (crushes) a crushable overlay
-		 * rather than curving around it, this flag is set so that the unit will
-		 * rock/tilt to indicate the impact.
-		 */
+		// Misleading name: the unit is about to drive over something that it can crush, such as a
+		// sandbag wall.
 		bool IsRocking;
 
-		/*
-		 * Is the locomotor unlocked thus can be deleted?
-		 */
+		// While this is false, the previous locomotor isn't restored.
 		bool IsLocomotorUnlocked;
 
-		/*
-		 * Pointer to the locomotor that has temporarily taken over the movement of this
-		 * unit, such as the one that carries it through a tunnel. While one is riding, the
-		 * driver answers for it rather than for itself. If NULL, this driver is in sole
-		 * charge of the unit.
-		 */
 		std::unique_ptr<ILocomotion> Piggybacker;
 
 		/*---------------------------------------------------------------------

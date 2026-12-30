@@ -26,8 +26,6 @@
  *                                                                                             *
  *                  Last Update : November 28, 1995 [JLB]                                      *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -69,16 +67,8 @@ class TEventClass : public AbstractClass
 
 	public:
 
-		/*
-		 * This is the index of this event within the Events vector, assigned as the event
-		 * is created and returned by Fetch_Heap_ID.
-		 */
 		int HeapID;
 
-		/*
-		 * This points to the next event of the trigger this one belongs to. A trigger chains
-		 * its events off FirstEvent and examines all of them when deciding whether to spring.
-		 */
 		TEventClass * Next;
 
 		/*

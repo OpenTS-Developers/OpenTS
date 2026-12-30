@@ -31,6 +31,7 @@ class UIRmlSystemClass : public Rml::SystemInterface
 
 		int Error_Count(void) const { return(Errors); }
 		Rml::String const & First_Error(void) const { return(FirstError); }
+		// Error_Count keeps counting after this.
 		void Clear_Error(void) { FirstError.clear(); }
 		UICursor Cursor_Request(void) const { return(Cursor); }
 		void Reset_Cursor_Request(void) { Cursor = UI_CURSOR_ARROW; }

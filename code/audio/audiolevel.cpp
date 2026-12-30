@@ -12,11 +12,13 @@
 #include <cmath>
 
 
-// The DirectSound driver converted volume v in 0..255 to 3333.33 * log10(v / 255)
-// hundredths of a decibel, which is the linear gain (v / 255) ^ (5 / 3).
+// The same curve as in the DirectSound driver of the original, so volume settings sound the same.
 float const PERCEPTUAL_EXPONENT = 5.0f / 3.0f;
 
 
+/// <summary>
+/// Options and INI files use levels, and samples are multiplied by gains. Both go from 0 to 1.
+/// </summary>
 float Audio_Perceptual_Gain(float level)
 {
 	if (level <= 0.0f) {
@@ -71,6 +73,9 @@ void AudioLevelClass::Restore_Level(float seconds)
 }
 
 
+/// <summary>
+/// Call this for every rendered block. The volume only changes here.
+/// </summary>
 float AudioLevelClass::Advance(unsigned frames, unsigned rate)
 {
 	float seconds = (rate == 0) ? 0.0f : (float)frames / (float)rate;

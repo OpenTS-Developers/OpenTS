@@ -1,11 +1,11 @@
 ---
 key: DefaultSparkSystem
-summary: Parsed particle system name that the engine never uses.
+summary: Does nothing. Set the particle system on the unit, building, weapon or warhead instead.
 no_effect: true
-see_also: ["DefaultDebrisSmokeSystem", "DefaultFirestormExplosionSystem", "DamageParticleSystems"]
+see_also: ["DefaultFirestormExplosionSystem"]
 when_omitted:
   kind: value
   value: none
 ---
 
-This is one of nine `Default…System` keys with no effect. [`DefaultDebrisSmokeSystem`](/keys/defaultdebrissmokesystem/) lists them and names the keys that do give objects, weapons and warheads their particle systems.
+Use [`DamageParticleSystems`](/keys/damageparticlesystems/) for units and buildings, [`AttachedParticleSystem`](/keys/attachedparticlesystem/) for weapons and [`Particle`](/keys/particle/) for warheads.

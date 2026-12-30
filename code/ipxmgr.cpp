@@ -26,40 +26,6 @@
  *                                                                         *
  *                  Last Update : May 4, 1995 [BRR]                        *
  *                                                                         *
- *-------------------------------------------------------------------------*
- * Functions:                                                              *
- *   IPXManagerClass::IPXManagerClass -- class constructor                 *
- *   IPXManagerClass::~IPXManagerClass -- class destructor                 *
- *   IPXManagerClass::Init -- initialization routine                       *
- *   IPXManagerClass::Is_IPX -- tells if IPX is installed or not           *
- *   IPXManagerClass::Set_Timing -- sets timing for all connections        *
- *   IPXManagerClass::Create_Connection -- creates a new connection        *
- *   IPXManagerClass::Delete_Connection -- deletes a connection            *
- *   IPXManagerClass::Num_Connections -- gets the # of connections         *
- *   IPXManagerClass::Connection_ID -- gets the given connection's ID      *
- *   IPXManagerClass::Connection_Name -- gets name for given connection    *
- *   IPXManagerClass::Connection_Address -- retrieves connection's address *
- *   IPXManagerClass::Connection_Index -- gets given connection's index    *
- *   IPXManagerClass::Set_Connection_Parms -- sets connection's name & id  *
- *   IPXManagerClass::Send_Global_Message -- sends a Global Message        *
- *   IPXManagerClass::Get_Global_Message -- polls the Global Message queue *
- *   IPXManagerClass::Send_Private_Message -- Sends a Private Message      *
- *   IPXManagerClass::Get_Private_Message -- Polls Private Message queue   *
- *   IPXManagerClass::Service -- main polling routine for IPX Connections  *
- *   IPXManagerClass::Get_Bad_Connection -- returns bad connection ID      *
- *   IPXManagerClass::Global_Num_Send  -- gets # entries in send queue     *
- *   IPXManagerClass::Global_Num_Receive -- gets # entries in recv queue   *
- *   IPXManagerClass::Private_Num_Send -- gets # entries in send queue     *
- *   IPXManagerClass::Private_Num_Receive -- gets # entries in recv queue  *
- *   IPXManagerClass::Set_Bridge -- prepares to cross a bridge             *
- *   IPXManagerClass::Set_Socket -- sets socket ID for all connections     *
- *   IPXManagerClass::Response_Time -- Returns largest Avg Response Time   *
- *   IPXManagerClass::Global_Response_Time -- Returns Avg Response Time    *
- *   IPXManagerClass::Reset_Response_Time -- Reset response time           *
- *   IPXManagerClass::Oldest_Send -- gets ptr to oldest send buf           *
- *   IPXManagerClass::Mono_Debug_Print -- debug output routine             *
- *   IPXManagerClass::Alloc_RealMode_Mem -- allocates real-mode memory     *
- *   IPXManagerClass::Free_RealMode_Mem -- frees real-mode memory          *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -199,11 +165,9 @@ IPXManagerClass::~IPXManagerClass(void)
 
 
 /// <summary>
-/// Sets the manager up to play over the local network.
-/// Games are found by broadcasting onto every network the machine is attached to, and
-/// the players answering are recorded at the address their packets came from.
+/// Closes the network, as the other Configure functions do. Call Init afterwards to open it again.
 /// </summary>
-/// <param name="port">UDP port to play over, or zero to take the default one.</param>
+/// <param name="port">0 for the default port.</param>
 void IPXManagerClass::Configure_LAN(unsigned short port)
 {
 	Shutdown();
@@ -222,11 +186,6 @@ void IPXManagerClass::Configure_LAN(unsigned short port)
 }
 
 
-/// <summary>
-/// Sets the manager up to play against addresses a lobby outside the game supplied.
-/// Every other player is already known, so nothing has to be discovered here; the
-/// transport is left with its default port and no broadcasting.
-/// </summary>
 void IPXManagerClass::Configure_Direct()
 {
 	Shutdown();
@@ -237,20 +196,15 @@ void IPXManagerClass::Configure_Direct()
 
 
 /// <summary>
-/// Sets the manager up to play through a CnCNet tunnel server, for players who have no
-/// route to each other. Every player, including us, is known by a tunnel ID instead of an
-/// address, so there is nothing to discover and nothing to relearn.
+/// Plays over a CnCNet tunnel server. Pass everything in network byte order.
 /// </summary>
-/// <param name="local_id">The ID the tunnel server knows us by.</param>
-/// <param name="tunnel_ip">Address of the tunnel server, in network order.</param>
-/// <param name="tunnel_port">Port of the tunnel server, in network order.</param>
+/// <param name="local_id">The ID of the local player on the tunnel server.</param>
 void IPXManagerClass::Configure_Tunnel(unsigned short local_id, unsigned long tunnel_ip, unsigned short tunnel_port)
 {
 	Shutdown();
 
 	UDPInterfaceClass *udp = new UDPInterfaceClass;
 
-	// The tunnel server replies to whatever port we send from, so any will do.
 	udp->Set_Local_Port(0);
 	udp->Configure_Tunnel(local_id, tunnel_ip, tunnel_port);
 
@@ -260,10 +214,8 @@ void IPXManagerClass::Configure_Tunnel(unsigned short local_id, unsigned long tu
 
 
 /// <summary>
-/// Sets the manager up to play straight to a known set of players, each at an address it
-/// was given rather than one discovered by asking the network who is out there.
+/// Call Add_Peer for every other player afterwards.
 /// </summary>
-/// <param name="listen_port">Port to play over, in host order.</param>
 void IPXManagerClass::Configure_Direct_Peers(unsigned short listen_port)
 {
 	Shutdown();
@@ -278,10 +230,8 @@ void IPXManagerClass::Configure_Direct_Peers(unsigned short listen_port)
 
 
 /// <summary>
-/// Names a player the game is to reach without discovering them first. The address is
-/// what a broadcast fans out to, in place of the network-wide one a LAN game uses.
+/// Messages to everybody are sent to all added players.
 /// </summary>
-/// <param name="address">The player's address, or their tunnel ID when tunnelling.</param>
 void IPXManagerClass::Add_Peer(const IPXAddressClass &address)
 {
 	if (PacketTransport) {
@@ -290,11 +240,6 @@ void IPXManagerClass::Add_Peer(const IPXAddressClass &address)
 }
 
 
-/// <summary>
-/// Takes the network back down.
-/// This stops the listening, throws away the channels and disposes of the transport, so
-/// that a later Configure call starts from nothing. It is safe to call at any time.
-/// </summary>
 void IPXManagerClass::Shutdown()
 {
 	if (Listening) {
@@ -348,7 +293,6 @@ int IPXManagerClass::Init(void)
 	}
 
 	//------------------------------------------------------------------------
-	// Free the channels left over from any previous session
 	//------------------------------------------------------------------------
 	if (GlobalChannel) {
 		delete GlobalChannel;
@@ -374,7 +318,6 @@ int IPXManagerClass::Init(void)
 	GlobalChannel->Set_TimeOut (Timeout);
 
 	//------------------------------------------------------------------------
-	// Configure the connections
 	//------------------------------------------------------------------------
 	IPXConnClass::Configure(ConnectionNum);
 
@@ -440,14 +383,8 @@ void IPXManagerClass::Set_Timing (unsigned int retrydelta,
 
 
 /// <summary>
-/// Sets the timing for the global channel.
-/// This routine adjusts the retry and timeout behavior of the global (broadcast) channel
-/// alone, leaving the private connections as they were. The lobby uses this routine to
-/// pace its own chatter independently of the game connections.
+/// Only changes the global channel, which sends the messages of the lobby and the chat.
 /// </summary>
-/// <param name="retrydelta">Value to set for the retry delta.</param>
-/// <param name="maxretries">Value to set for the maximum number of retries.</param>
-/// <param name="timeout">Value to set for the channel timeout.</param>
 void IPXManagerClass::Set_External_Timing (unsigned int retrydelta,
 	unsigned int maxretries, unsigned int timeout)
 {
@@ -1312,7 +1249,9 @@ unsigned int IPXManagerClass::Response_Time(void)
 }	/* end of Response_Time */
 
 
-/// <summary>Returns the worst smoothed round trip among the private links, or nothing while any link is unmeasured.</summary>
+/// <summary>
+/// Returns nothing if the round trip to one of the players is not known yet.
+/// </summary>
 std::optional<NetTiming::Milliseconds> IPXManagerClass::Worst_Local_Round_Trip_MS(void) const
 {
 	NetTiming::Milliseconds worst = 0;
@@ -1328,7 +1267,6 @@ std::optional<NetTiming::Milliseconds> IPXManagerClass::Worst_Local_Round_Trip_M
 }
 
 
-/// <summary>Returns the smoothed round trip to the given player, or nothing when the player has no link or it is unmeasured.</summary>
 std::optional<NetTiming::Milliseconds> IPXManagerClass::Round_Trip_MS(int id) const
 {
 	for (int i = 0; i < NumConnections; i++) {
@@ -1341,13 +1279,6 @@ std::optional<NetTiming::Milliseconds> IPXManagerClass::Round_Trip_MS(int id) co
 }
 
 
-/// <summary>
-/// Fetches the average response time of a single connection.
-/// This routine is used by the network queue logic to pace itself against the slowest
-/// player, and by the debug display.
-/// </summary>
-/// <param name="index">Index of the connection to examine.</param>
-/// <returns>Returns with the average round trip time, expressed in game timer ticks.</returns>
 unsigned int IPXManagerClass::Avg_Response_Time(int index)
 {
 	return(Connection[index]->Queue->Avg_Response_Time());
@@ -1381,12 +1312,6 @@ unsigned int IPXManagerClass::Global_Response_Time(void)
 }	/* end of Global_Response_Time */
 
 
-/// <summary>
-/// Records the connection statistics for the remote players.
-/// This routine folds each connection's round trip, resend and packet loss figures into
-/// the session statistics, so that the end of game screen can report on how well the
-/// network behaved. The local player's own connection is passed over.
-/// </summary>
 void IPXManagerClass::Store_Stats(void)
 {
 	for (int i = 0; i < NumConnections; i++) {
@@ -1413,12 +1338,6 @@ void IPXManagerClass::Store_Stats(void)
 }
 
 
-/// <summary>
-/// Draws the network diagnostics display.
-/// This routine prints the retry and timeout settings currently in force, followed by a
-/// column of round trip, resend and packet loss figures for every remote player in the
-/// game. Use this routine when the multiplayer debug display has been switched on.
-/// </summary>
 void IPXManagerClass::Multiplayer_Debug_Print(int top)
 {
 	char buffer[256];

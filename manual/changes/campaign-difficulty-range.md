@@ -1,5 +1,5 @@
 ---
-title: Hold the campaign difficulty setting to the settings it names
+title: Fix campaigns with undefined difficulty after a wrong value in sun.ini
 category: fix
 release: 0.2.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero]
 ---
 
-`Difficulty=` under `[Options]` in `sun.ini` sets the campaign difficulty. A hand-edited `3` or `4` used to be accepted, which put both the player and the computer outside the three difficulties the game defines, so the mission ran on undefined difficulty settings. A value above `2` now reads as Hard. A difficulty chosen in the game is unaffected.
+If [`Difficulty`](/keys/difficulty/) in `sun.ini` was set to `3` or `4` by hand, campaign missions ran with undefined [difficulty settings](/systems/difficulty/) for the player and the AI. Now every value above `2` means Hard. A difficulty that is chosen in the game was never affected.

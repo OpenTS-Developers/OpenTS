@@ -9,8 +9,6 @@
 
 #pragma once
 
-/// Derived from FA2/FS
-
 enum TargetPropertyType
 {
 	TPROPERTY_LEAST_THREAT,

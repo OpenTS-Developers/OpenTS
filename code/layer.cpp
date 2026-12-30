@@ -26,11 +26,6 @@
  *                                                                                             *
  *                  Last Update : March 10, 1995 [JLB]                                         *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   LayerClass::Sort -- Perform an incremental sort pass on the layer's objects.              *
- *   LayerClass::Sorted_Add -- Adds object in sorted order to layer.                           *
- *   LayerClass::Submit -- Adds an object to a layer list.                                     *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -145,13 +140,6 @@ int LayerClass::Sorted_Add(ObjectClass const * const object)
 }
 
 
-/// <summary>
-/// Saves the layer to the data stream.
-/// This routine is called as part of the persistent save process. The objects themselves
-/// are written by their own owners -- only the layer's object pointers are recorded here,
-/// to be swizzled back into real addresses when the game is loaded.
-/// </summary>
-/// <returns>bool; Was the record written whole?</returns>
 bool LayerClass::Save(SaveStreamClass & stream)
 {
 
@@ -160,13 +148,6 @@ bool LayerClass::Save(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Loads the layer from the data stream.
-/// This routine is the counterpart to Save and is called while the save game is being
-/// reconstructed. Whatever the layer was holding is discarded and the object pointers are
-/// read back, so they do not become usable until the swizzle pass has run.
-/// </summary>
-/// <returns>bool; Was the record read whole?</returns>
 bool LayerClass::Load(SaveStreamClass & stream)
 {
 

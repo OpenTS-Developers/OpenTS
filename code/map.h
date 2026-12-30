@@ -26,8 +26,6 @@
  *                                                                                             *
  *                  Last Update : April 29, 1994   [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -68,9 +66,6 @@ class MapClass: public GScreenClass
 
 		virtual void Serialize(SaveStreamClass & stream) override;
 
-		/*
-		 * Isometric playfield <-> cell coordinate conversions
-		 */
 		Point2D PlayRect_To_Cell_Point(Point2D const & point) const;
 		Point2D LocalRect_To_Cell_Point(Point2D const & point) const;
 		Point2D Cell_To_PlayRect_Point(Point2D const & point) const;
@@ -80,9 +75,6 @@ class MapClass: public GScreenClass
 		Cell Cell_To_PlayRect(Cell const & cell);
 		Cell Cell_To_LocalRect(Cell const & cell);
 
-		/*
-		 * Cell access, validity and visibility
-		 */
 		CellClass & operator [] (Coord const & coord) const;
 		CellClass & operator [] (Cell const & cell) const;
 		int ID(CellClass * ptr) {return(Array.ID(ptr));};
@@ -122,9 +114,6 @@ class MapClass: public GScreenClass
 		void Reveal_The_Map(HouseClass * house, bool unfog = false);
 		virtual void Detach(AbstractClass const * , bool all = true);
 
-		/*
-		 * Movement zones
-		 */
 		bool Is_Same_Cell_Zone(Cell const & from, Cell const & to, MZoneType mzone=MZONE_NORMAL, bool isbridge1=false, bool isbridge2=false, bool leavemap=false);
 		int Get_Cell_Zone(Cell const & cell, MZoneType mzone=MZONE_NORMAL, bool bridge=false);
 		int Get_Cell_Zone_ID(Cell const & cell);
@@ -139,9 +128,6 @@ class MapClass: public GScreenClass
 		bool Register_Subzone_Connections(Cell const & cell);
 		bool Unregister_Subzone_Connections(Cell const & cell);
 
-		/*
-		 * Zone / subzone connection graph
-		 */
 		void Reset_All_Subzones(void);
 		void Reset_Subzone(int subzone);
 		int Subzone_Span(CellSubzoneStruct * seed, int subzone_level, int subzone_id, Rect const & bounds, Cell const & cell);
@@ -157,9 +143,6 @@ class MapClass: public GScreenClass
 		void Register_Subzone_Connection(ZoneConnectionClass * connection);
 		void Unregister_Subzone_Connection(ZoneConnectionClass * connection);
 
-		/*
-		 * Bridge damage, destruction and repair
-		 */
 		bool Damage_Bridge(Cell const & cell);
 		bool Damage_Low_Bridge(Cell const & cell);
 		void Repair_Train_Bridge(Cell const & cell);
@@ -169,15 +152,9 @@ class MapClass: public GScreenClass
 	private:
 		static void Calculate_Sight_Radius_If_Needed(int sight_range);
 
-		/*
-		 * Bridge tile state helpers
-		 */
 		void Set_Bridge_End_State(Cell const & cell, bool damaged, bool recursive);
 		void Set_Bridge_Middle_State(Cell const & cell, IsometricTileType new_tile, IsometricTileType match_tile, int cell_height, bool recursive);
 
-		/*
-		 * Train / high per-direction damage and destruction walkers
-		 */
 		void Internal_Damage_Train_Bridge_EW_BottomRight(Cell const & cell, FacingType dir);
 		void Internal_Damage_Train_Bridge_EW_TopLeft(Cell const & cell, FacingType dir);
 		void Internal_Destroy_Train_Bridge_EW_BottomRight(Cell const & cell, FacingType dir);
@@ -195,9 +172,6 @@ class MapClass: public GScreenClass
 		void Internal_Destroy_High_Bridge_NS_BottomLeft(Cell const & cell, FacingType dir);
 		void Internal_Destroy_High_Bridge_NS_TopRight(Cell const & cell, FacingType dir);
 
-		/*
-		 * Train and high bridge span damage and destruction
-		 */
 		bool Damage_Train_Bridge(Cell const & cell);
 		bool Destroy_Train_Bridge_Span(Cell const & cell, FacingType dir, Rect * dirty);
 		void Destroy_Train_Bridge_Connections(Cell const & cell);
@@ -206,18 +180,12 @@ class MapClass: public GScreenClass
 		void Destroy_High_Bridge_Connections(Cell const & cell);
 		void Spring_Bridge_Destruction_Triggers(Cell cell1, Cell cell2);
 
-		/*
-		 * Train and high bridge span repair walkers
-		 */
 		void Repair_High_Bridge_Span(CellClass * cptr, FacingType dir, Rect * dirty = NULL);
 		void Repair_Train_Bridge_Span(CellClass * cptr, FacingType dir, Rect * dirty);
 		void Repair_All_High_Bridges(void);
 		void Repair_High_Bridge_From_Cell(Cell const & cell);
 		void Repair_Train_Bridge_From_Cell(Cell const & cell);
 
-		/*
-		 * Low bridge piece damage and repair
-		 */
 		static int Get_Low_Bridge_EW_Neighbor_Mask(Cell const & cell);
 		static int Get_Low_Bridge_NS_Neighbor_Mask(Cell const & cell);
 		bool Damage_Low_Bridge_EW(Cell const & cell);
@@ -233,9 +201,6 @@ class MapClass: public GScreenClass
 
 	public:
 
-		/*
-		 * Ice
-		 */
 		void Smoothen_Ice(Cell const & cell, bool smooth_shore);
 		void Smoothen_Full_Ice(Cell const & cell, bool not_cracked);
 		void Smoothen_Ice_Shore(Cell const & cell);
@@ -248,9 +213,6 @@ class MapClass: public GScreenClass
 		void Ice_Solidification_AI(void);
 		void Recalc_Ice_Cells(void);
 
-		/*
-		 * Procedural map generation: cliffs and shores
-		 */
 		void Mark_Fill_Area(Cell const & origin, bool on_water);
 		bool Rebuild_Cliffs_At(Cell const & cell);
 		bool Build_All_Cliffs(int, int region_id);
@@ -268,9 +230,6 @@ class MapClass: public GScreenClass
 		static bool Is_Tile_Shore(IsometricTileType tile);
 		static bool Is_Tile_Cliff(IsometricTileType tile, int subtile);
 
-		/*
-		 * Terrain deformation and cell recalculation
-		 */
 		bool Deform_Terrain(Cell const & cell, bool forced);
 		void Terrain_Deformation_AI(void);
 		void Collapse_Cliff(CellClass * cptr);
@@ -279,9 +238,6 @@ class MapClass: public GScreenClass
 		void Recalc_Cells_In_List(DynamicVectorClass<Cell> const & vec);
 		void Set_WasUnderBridge_Flags(void);
 
-		/*
-		 * Cell iteration and local radar
-		 */
 		CellClass * Iterate(void);
 		void Reset_Iterator(void);
 		CellClass * Local_Iterate(void);
@@ -295,9 +251,6 @@ class MapClass: public GScreenClass
 		int Cell_To_Local_Sector_Index(Cell const & cell);
 		Cell Local_Sector_Index_To_Cell(int index);
 
-		/*
-		 * Fog and shroud
-		 */
 		bool Is_Shrouded(Coord const & coord);
 		bool Is_Shrouded(Coord const & coord, HouseClass const * house);
 		bool Is_Fogged(Coord const & coord);
@@ -307,9 +260,6 @@ class MapClass: public GScreenClass
 		void Reveal_Nearby_Technos(CellClass * cptr, HouseClass * house, bool onradar);
 		CellClass * Find_Nearby_Shroud(FootClass * foot);
 
-		/*
-		 * Miscellaneous map queries and helpers
-		 */
 		int Get_Height_GL(Coord const & coord);
 		void Increment_Redraw_Counter(void);
 		bool Try_Open_Gate(FootClass * foot, Cell const & cell);
@@ -326,9 +276,6 @@ class MapClass: public GScreenClass
 		void Place_Wall(Cell const & cell, HouseClass * owner, BuildingTypeClass * type);
 		void Shutdown(void);
 
-		/*
-		 * Binary map save / load
-		 */
 		int Write_Binary_1(Pipe & pipe);
 		int Write_Binary_2(Pipe & pipe);
 		int Write_Binary_3(Pipe & pipe);
@@ -350,97 +297,41 @@ class MapClass: public GScreenClass
 		virtual void Set_Map_Dimensions(Rect const & size, bool, int cell_height, bool);
 		virtual void Set_Local_Dimensions(Rect const & size);
 
-		/*
-		 * These are the pairs of base terrain zones that touch one another, filled while the
-		 * zones are flood filled and gaining a pair for every intact bridge and tunnel, so
-		 * that the zones can be unioned into the movement zones of each MZoneType. A pair is
-		 * held as the site that found it wrote it, so one touching may appear as both (a,b)
-		 * and (b,a).
-		 */
-		ZonePairSet ZoneAdjacency;
+		ZonePairSet ZoneAdjacency;	// Pairs of cell zones that touch.
 
-		/*
-		 * This records the movement zones for this map. Cells share the same zone
-		 * number if they are contiguous (terrain consideration only) for a given
-		 * style of movement. There is a separate zone layer for each movement type
-		 * (see MZoneType). Each layer maps a base terrain-zone ID to its movement-zone
-		 * number, so two cells are mutually reachable by a given movement type only
-		 * when their zones map to the same number.
-		 */
+		// For each movement zone type, the zone of each CellZoneStruct::ZoneID. Units can move
+		// between areas with the same number. 1 is impassable, 0xFFFF is outside the playable area.
 		int * Zones[MZONE_COUNT];
 
-		/*
-		 * This is the number of base terrain zones the last rebuild produced, and thus the
-		 * length of every one of the Zones layers. Zone number 0 is never handed out to a
-		 * cell -- it stands for "outside the playfield or not yet assigned".
-		 */
 		int ZoneCount;
 
-		/*
-		 * These are the bridge spans and tunnels that link two cells lying in separate
-		 * terrain zones. Each one is what lets a movement zone reach across the water or
-		 * cliff between its ends, so a connection whose span has been destroyed is left out
-		 * of the zone and subzone graphs until it is repaired.
-		 */
 		DynamicVectorClass<ZoneConnectionClass> ZoneConnections;
 
-		/*
-		 * These are the per-cell zone and subzone layers, one entry each for every cell of the
-		 * rotated playfield square (CellZoneCount of them). CellZones records a cell's base
-		 * terrain zone along with the passability and height that zone was grown from, and
-		 * CellSubzones its subzone at each level of pathfinding coarseness.
-		 */
+		// Use Get_Cell_Zone_Index for these two. They have fewer columns than Array.
 		CellZoneStruct * CellZones;
 		int CellZoneCount;
 		CellSubzoneStruct * CellSubzones;
 
-		/*
-		 * This is the subzone graph itself, one slot per level of coarseness. SubzoneTracking
-		 * holds a level's subzone records and SubzoneTrackingEntryCount how many of them are
-		 * valid, while SubzoneConnectionStaging is only scratch: a rebuild clears it, gathers
-		 * the level's adjacency pairs there so that duplicates fall out, then unpacks them
-		 * into the records. What it holds after that is left until the next rebuild clears it.
-		 */
+		// Update_Cell_Subzones always adds new entries. The old ones stay, but nothing uses them.
 		int SubzoneTrackingEntryCount[SUBZONE_COUNT];
 		SubzoneLinkStaging SubzoneConnectionStaging[SUBZONE_COUNT];
 		DynamicVectorClass<SubzoneTrackingStruct> SubzoneTracking[SUBZONE_COUNT];
 
-		/*
-		 * These are the bridge cells that the damage pass in progress has destroyed. A cell
-		 * coming down kills its occupiers and disturbs its neighbors, so the collapse itself
-		 * is held back until the whole span has been resolved.
-		 */
-		DynamicVectorClass<Cell> PendingBridgeCells;
+		DynamicVectorClass<Cell> PendingBridgeCells;	// Filled during a call of Damage_Bridge.
 
-		/*
-		 * These are the cells whose ice has been broken since the last recalculation. Ice
-		 * cracks a cell at a time, but the attribute and zone bookkeeping it disturbs is far
-		 * cheaper to redo in one go, so the cells are collected here and brought up to date
-		 * once the frame's damage has been tallied.
-		 */
-		DynamicVectorClass<Cell> DirtyIceCells;
+		DynamicVectorClass<Cell> DirtyIceCells;	// Call Recalc_Ice_Cells to update them.
 
-		/*
-		 * This is the size of the whole isometric playfield -- the rotated "diamond" of cells
-		 * the map is laid out in -- with its origin forced to (0,0). The In_Radar diamond
-		 * test, the radar map and the zone layer's cell indexing are all sized from it.
-		 */
+		// The playfield (Size) and the playable area (LocalSize), as in the map file.
 		Rect PlayRect;
 
-		/*
-		 * This is the playable sub-region of the playfield, as the scenario declares it: the
-		 * requested area intersected with PlayRect and then pulled a couple of cells further
-		 * in. In_Local_Radar tests against it, so a cell outside it is treated as lying beyond
-		 * the edge of the map even though it is part of the playfield.
-		 */
 		Rect LocalRect;
 
-		unsigned IterX;				/// Iterator cell X
-		unsigned IterY;				/// Iterator cell Y
-		unsigned IterColumn;		/// Iterator position on row (column number)
-		CellClass ** IterCell;		/// Iterator cell
-		int LocalIterX;				/// Local iterator cell X
-		int LocalIterY;				/// Local iterator cell Y
+		unsigned IterX;
+		unsigned IterY;
+		unsigned IterColumn;		// Cells left in this row.
+		CellClass ** IterCell;
+		int LocalIterX;
+		int LocalIterY;
 
 		/*
 		**	This is the dimensions and position of the sub section of the global map.
@@ -454,10 +345,6 @@ class MapClass: public GScreenClass
 		*/
 		int TotalValue;
 
-		/*
-		 * Tracks a cracked ice cell awaiting re-solidification. SolidifyFrame is the
-		 * game frame at which the cell turns back into full ice.
-		 */
 		struct CrackedIceStruct
 		{
 			CrackedIceStruct(int solidify_frame = 0) : CellID(0,0), SolidifyFrame(solidify_frame) {}
@@ -465,7 +352,6 @@ class MapClass: public GScreenClass
 			bool operator==(const CrackedIceStruct & that) const { return(that.CellID == CellID && that.SolidifyFrame == SolidifyFrame); }
 			bool operator!=(const CrackedIceStruct & that) const { return(that.CellID != CellID || that.SolidifyFrame != SolidifyFrame); }
 
-			// Carries the cracked ice record to or from a save game.
 			template<typename S>
 			void Serialize(S & stream)
 			{
@@ -473,52 +359,32 @@ class MapClass: public GScreenClass
 				stream.Serialize(SolidifyFrame);
 			}
 
-			/*
-			 * This is the cell whose ice was cracked by something crossing it.
-			 */
 			Cell CellID;
 
-			/*
-			 * This is the game frame at which the cell may freeze back to solid ice, set
-			 * IceSolidifyDelay frames ahead when the crack happens. Every cracked cell
-			 * heals on its own schedule, so the ice recovers raggedly rather than all at
-			 * once.
-			 */
 			int SolidifyFrame;
 		};
 
 	protected:
 
-		/*
-		 * These record the unfinished half of a terrain deformation. When an explosion
-		 * craters a cell, one corner of it slumps immediately and DeformMask keeps the
-		 * corners still to come at DeformCell, which are reshaped once the game frame
-		 * reaches DeformFrame. The delay is what makes the ground appear to cave in rather
-		 * than snap into its new shape.
-		 */
+		// The rest of a crater, which is made in DeformFrame. If the mask is 0, there is none.
 		int DeformMask;
 		Cell DeformCell;
 		int DeformFrame;
 
-		/*
-		 * These are the ice cells that are currently cracked, each one waiting for the frame
-		 * at which it may freeze over again. Only the cells on this list have to be revisited
-		 * as the ice recovers, rather than every cell of the playfield.
-		 */
 		DynamicVectorClass<CrackedIceStruct> CrackedIce;
 
 	public:
 		/*
 		**	This is the array of cell objects.
 		*/
+		// The index is X + Y * MAP_CELL_W. Cells outside the playfield are NULL.
 		VectorClass<CellClass *> Array;
 
 	protected:
-		// Cumulative cell counts for each radius
+		// RadiusOffsets is sorted by distance. RadiusCountTable has the number of offsets for each
+		// sight range. OcclusionOffsets has the step from each offset toward the center.
 		static std::vector<int> RadiusCountTable;
-		// Ordered list of all relative cell coordinates
 		static std::vector<Cell> RadiusOffsets;
-		// Vectors pointing toward the parent cell for occlusion logic
 		static std::vector<Cell> OcclusionOffsets;
 
 		/*
@@ -538,19 +404,8 @@ class MapClass: public GScreenClass
 	protected:
 		friend class CellClass;
 
-		/*
-		 * This counter advances every time the screen is flagged for a redraw. A cell that
-		 * caches an expensive draw -- the bridge deck is the one that does -- remembers the
-		 * count it last drew under, so it can tell a fresh redraw from being asked to draw
-		 * a second time within the same one.
-		 */
-		unsigned char Redraws;
+		unsigned char Redraws;	// Keeps a bridge from being drawn twice in one frame.
 
-		/*
-		 * These are the cells that currently have a trigger Tag attached to them. Detaching a
-		 * tag has to reach every cell that references it, and walking this short list is far
-		 * cheaper than sweeping the whole map for it.
-		 */
 		DynamicVectorClass<Cell> TaggedCells;
 };
 

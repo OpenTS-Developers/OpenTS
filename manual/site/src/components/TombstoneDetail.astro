@@ -25,22 +25,21 @@ const replacementHref = record.replacement ? entityHref(record.replacement) : un
 	</div>
 
 	<div class="ots-spec">
-		<div class="ots-spec-head">Historical identity</div>
+		<div class="ots-spec-head">{UI.tombstone.kinds[record.type as keyof typeof UI.tombstone.kinds] ?? UI.tombstone.page}</div>
 		<dl>
-			<dt>Entity type</dt><dd>{record.type}</dd>
-			<dt>Stable ID</dt><dd><code>{record.id}</code></dd>
+			<dt>{UI.tombstone.name}</dt> <dd><code>{record.id}</code></dd>{' '}
 			{record.search_aliases.length > 0 && (
 				<>
-					<dt>{UI.tombstone.aliases}</dt>
-					<dd>{record.search_aliases.map((alias) => <code>{alias}</code>)}</dd>
+					<dt>{UI.tombstone.aliases}</dt>{' '}
+					<dd>{record.search_aliases.map((alias) => <code>{alias}</code>)}</dd>{' '}
 				</>
 			)}
 			{record.replacement && (
 				<>
-					<dt>{UI.tombstone.replacement}</dt>
+					<dt>{UI.tombstone.replacement}</dt>{' '}
 					<dd>{replacementHref
 						? <a href={withBase(replacementHref)}><code>{entityLabel(record.replacement)}</code></a>
-						: <code>{entityLabel(record.replacement)}</code>}</dd>
+						: <code>{entityLabel(record.replacement)}</code>}</dd>{' '}
 				</>
 			)}
 		</dl>

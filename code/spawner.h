@@ -22,6 +22,5 @@ namespace Launch::Message {
 
 namespace Spawner
 {
-	// file's Describe_Fault names a later fault in the request by its SPAWN.INI section and key.
 	bool Read_Request(Launch::Message::Request & request, std::optional<Config> & file, std::string & fault);
 }

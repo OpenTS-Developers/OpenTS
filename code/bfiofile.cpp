@@ -26,24 +26,6 @@
  *                                                                                             *
  *                  Last Update : November 10, 1995  [DRD]                                     *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   BufferIOFileClass::BufferIOFileClass -- Filename based constructor for a file object.     *
- *   BufferIOFileClass::BufferIOFileClass -- default constructor for a file object.            *
- *   BufferIOFileClass::Cache -- Load part or all of a file data into RAM.                     *
- *   BufferIOFileClass::Close -- Perform a closure of the file.                                *
- *   BufferIOFileClass::Commit -- Writes the cache to the file if it has changed.              *
- *   BufferIOFileClass::Free -- Frees the allocated buffer.                                    *
- *   BufferIOFileClass::Is_Available -- Checks for existence of file cached or on disk.        *
- *   BufferIOFileClass::Is_Open -- Determines if the file is open.                             *
- *   BufferIOFileClass::Open -- Assigns name and opens file in one operation.                  *
- *   BufferIOFileClass::Open -- Opens the file object with the rights specified.               *
- *   BufferIOFileClass::Read -- Reads data from the file cache.                                *
- *   BufferIOFileClass::Seek -- Moves the current file pointer in the file.                    *
- *   BufferIOFileClass::Set_Name -- Checks for name changed for a cached file.                 *
- *   BufferIOFileClass::Size -- Determines size of file (in bytes).                            *
- *   BufferIOFileClass::Write -- Writes data to the file cache.                                *
- *   BufferIOFileClass::~BufferIOFileClass -- Destructor for the file object.                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 
@@ -368,7 +350,7 @@ bool BufferIOFileClass::Commit( void )
 	int start = TrueFileStart + BufferFilePos + BufferChangeBeg;
 	bool written = false;
 
-	// A file opened before Cache() has its handle open without IsDiskOpen.
+	// IsDiskOpen isn't set if the file was already open when Cache was called.
 	if (BASECLASS::Is_Open()) {
 		written = BASECLASS::Seek( start, SEEK_SET ) == start &&
 					 BASECLASS::Write( (char *)Buffer + BufferChangeBeg, size ) == size;
@@ -698,7 +680,7 @@ int BufferIOFileClass::Write(void const * buffer, int size)
 			Error(EACCES);
 		}
 
-		// Commit before the Close below, which cannot report a failed write.
+		// Close doesn't report a failed write.
 		if (opened && !Commit()) {
 			sizewritten = sizecommitted;
 		}
@@ -989,11 +971,6 @@ void BufferIOFileClass::Close(void)
 }
 
 
-/// <summary>
-/// Writes the changed part of the cache to the file and hands the file's bytes to the operating
-/// system. Returns false when the file is not open, the cache did not reach the file, or the
-/// operating system refused the bytes.
-/// </summary>
 bool BufferIOFileClass::Flush(void)
 {
 	if (!Is_Open()) {
@@ -1005,7 +982,6 @@ bool BufferIOFileClass::Flush(void)
 
 	bool committed = Commit();
 
-	// A whole file cached for reading has no handle to flush.
 	if (!IsDiskOpen && !BASECLASS::Is_Open()) {
 		return(committed);
 	}

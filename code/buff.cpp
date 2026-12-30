@@ -25,14 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 2                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Buffer::Buffer -- Constructor for buffer object.                                          *
- *   Buffer::Buffer -- Copy constructor for buffer object.                                     *
- *   Buffer::Buffer -- Self-allocating constructor for buffer object.                          *
- *   Buffer::Reset -- Clears the buffer object to null state.                                  *
- *   Buffer::operator = -- Assignment operator for the buffer object.                          *
- *   Buffer::~Buffer -- Destructor for buffer object.                                          *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -72,13 +64,6 @@ Buffer::Buffer(void * buffer, int size) :
 
 // Alternate constructor for char * pointer.
 
-/// <summary>
-/// Constructor for a buffer object described by a character pointer.
-/// This is a convenience form of the normal constructor for the common case of a raw
-/// character buffer. As with the normal constructor, a NULL pointer paired with a non-zero
-/// size causes the buffer object to allocate the memory itself and free it when it dies.
-/// </summary>
-/// <param name="buffer">Pointer to the buffer, or NULL to have one allocated.</param>
 Buffer::Buffer(char * buffer, int size) :
 	BufferPtr(buffer),
 	Size(size),
@@ -93,15 +78,6 @@ Buffer::Buffer(char * buffer, int size) :
 
 // Alternate constructor for void const * pointer.
 
-/// <summary>
-/// Constructor for a buffer object described by a constant pointer.
-/// This is a convenience form of the normal constructor for callers that hold their data
-/// as constant. As with the normal constructor, a NULL pointer paired with a non-zero size
-/// causes the buffer object to allocate the memory itself.
-/// </summary>
-/// <param name="buffer">Pointer to the buffer, or NULL to have one allocated.</param>
-/// <remarks>The constant qualifier is discarded when the pointer is stored, so nothing
-/// stops the buffer from being written through this object.</remarks>
 Buffer::Buffer(void const * buffer, int size) :
 	BufferPtr((void*)buffer),
 	Size(size),

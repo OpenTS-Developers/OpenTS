@@ -49,18 +49,9 @@ class ScriptClass : public AbstractClass
 		ScriptTypeClass const * Class_Of(void) const {return(Class);}
 
 	private:
-		/*
-		 * Pointer to the script type that supplies the mission list this script is working
-		 * its way through. Any number of teams may be running scripts of the same type.
-		 */
 		ScriptTypeClass *Class;
 
-		/*
-		 * This is the mission line that the script is presently sitting on. It advances as
-		 * the team satisfies each mission in turn, and is -1 while the script has yet to be
-		 * started or has been stopped.
-		 */
-		int CurrentLineNumber;
+		int CurrentLineNumber;	// Starts at 0. -1 if no mission has started.
 };
 
 class ScriptTypeClass : public AbstractTypeClass
@@ -94,17 +85,8 @@ class ScriptTypeClass : public AbstractTypeClass
 		static ScriptTypeClass * From_Given_Name(char const * name);
 
 	public:
-		/*
-		 * This is the script type's position within the master script type list, taken as
-		 * the type is created. It identifies the type wherever a pointer will not serve.
-		 */
 		int HeapID;
 
-		/*
-		 * This records where the script type came from -- SCOPE_GLOBAL for the ones the AI
-		 * rules declare for every mission, SCOPE_LOCAL for those a scenario declares for
-		 * its own use.
-		 */
 		INIScopeType Scope;
 
 		/*
@@ -113,9 +95,5 @@ class ScriptTypeClass : public AbstractTypeClass
 		int MissionCount;
 		TeamMissionClass MissionList[MAX_TEAM_MISSIONS];
 
-		/*
-		 * This is the name of the INI section that lists every script type a scenario
-		 * declares.
-		 */
 		static char const * const INI_NAME;
 };

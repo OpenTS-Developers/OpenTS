@@ -1,4 +1,4 @@
 ---
 key: MaxXYVel
-summary: The upper bound on the horizontal speed debris is thrown at, in leptons per frame.
+summary: Highest sideways speed of debris or a meteor, in leptons per frame.
 ---

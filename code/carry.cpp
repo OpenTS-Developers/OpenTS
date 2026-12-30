@@ -26,10 +26,6 @@
  *                                                                                             *
  *                  Last Update : May 10, 1996 [JLB]                                           *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   CarryoverClass::CarryoverClass -- Constructor for carry over objects.                     *
- *   CarryoverClass::Create -- Creates a carried over object.                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

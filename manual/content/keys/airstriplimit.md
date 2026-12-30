@@ -1,11 +1,11 @@
 ---
 key: AirstripLimit
-summary: Parsed ceiling on airstrips that the engine never uses.
+summary: Does nothing. The AI has no settings for airstrips.
 no_effect: true
-see_also: ["system:ai-base-building", AirstripRatio, Helipad]
+see_also: ["system:ai-base-building", Helipad]
 when_omitted:
   kind: value
   value: "5"
 ---
 
-No computer base decision counts airstrips, so this ceiling limits nothing. [`AirstripRatio`](/keys/airstripratio/) has no effect either.
+It normally plans 2 to 4 of each building with [`Helipad=yes`](/keys/helipad/).

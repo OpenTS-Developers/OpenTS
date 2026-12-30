@@ -44,12 +44,11 @@ void UISaveGamePresenterClass::Execute(UIIntent const & intent)
 		}
 	} else if (intent.Name == "description") {
 		State.Description = intent.Text;
-		accept = intent.Value != 0;
+		accept = intent.Value != 0; // Enter was pressed.
 	} else if (intent.Name == "accept" || intent.Name == "ok") {
 		accept = true;
 	} else if (intent.Name == "open") {
-		// As in the original dialogs, a double-click accepts only when loading.
-		accept = (State.Mode == UI_SAVE_GAME_LOAD);
+		accept = (State.Mode == UI_SAVE_GAME_LOAD); // A double-click only works for loading.
 	} else if (intent.Name == "cancel") {
 		Result = UI_RESULT_CANCELLED;
 	}
@@ -68,7 +67,6 @@ void UISaveGamePresenterClass::Refresh(void)
 
 namespace
 {
-
 class UISaveGameViewClass : public UIRmlViewClass
 {
 	public:
@@ -94,6 +92,7 @@ class UISaveGameViewClass : public UIRmlViewClass
 		{
 			UIRmlViewClass::Placed();
 
+			// Sync is too early for this, because the field still has the old text there.
 			if (!FocusPending) {
 				return;
 			}

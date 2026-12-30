@@ -26,10 +26,6 @@
  *                                                                                             *
  *                  Last Update : February 6, 1995 [BR]                                        *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   TextLableClass::Draw_Me -- Graphical update routine                                       *
- *   TextLableClass::TextLabelClass -- Constructor                                             *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

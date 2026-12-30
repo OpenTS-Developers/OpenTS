@@ -20,9 +20,8 @@
 
 namespace NetTiming
 {
+	// RTO: the time until a packet is sent again.
 	constexpr Milliseconds MINIMUM_RTO = 100;
-	// Above any round trip a private link is expected to carry, so a slow link's first retry
-	// does not precede its acknowledgement.
 	constexpr Milliseconds MAXIMUM_RTO = 4000;
 	constexpr Milliseconds MINIMUM_CONNECTION_TIMEOUT = 2000;
 	constexpr Milliseconds MAXIMUM_CONNECTION_TIMEOUT = 30000;
@@ -30,12 +29,15 @@ namespace NetTiming
 	constexpr Milliseconds MAXIMUM_REPORTED_RTT = UINT16_MAX - 1u;
 
 	constexpr unsigned int MAX_TIMING_PLAYERS = 8;
+	// A rung stands for a pair of FrameSendRate and MaxAhead, see Settings_For_Rung. 1 is the
+	// fastest.
 	constexpr unsigned int MINIMUM_TIMING_RUNG = 1;
 	constexpr unsigned int MAXIMUM_TIMING_RUNG = 10;
 	constexpr unsigned int INITIAL_TIMING_RUNG = 2;
 	constexpr unsigned int BOOTSTRAP_FALLBACK_RUNG = 3;
 	constexpr unsigned int MAXIMUM_MAX_AHEAD = 250;
 
+	// In frames.
 	constexpr std::uint32_t BOOTSTRAP_REPORT_INTERVAL = 32;
 	constexpr std::uint32_t BOOTSTRAP_FIRST_EVALUATION = 64;
 	constexpr std::uint32_t BOOTSTRAP_FINAL_EVALUATION = 128;
@@ -43,9 +45,10 @@ namespace NetTiming
 	constexpr std::uint32_t EVALUATION_INTERVAL = 256;
 	constexpr std::uint32_t CHANGE_COOLDOWN = 256;
 	constexpr std::uint32_t REPORT_EXPIRY = 512;
+	// Good results in a row before the first change to faster settings, and before each further
+	// one.
 	constexpr unsigned int GOOD_EVALUATIONS_REQUIRED = 3;
 	constexpr unsigned int DESCENT_EVALUATIONS_REQUIRED = 1;
-	// Longest single wait that still allows a step down.
 	constexpr Milliseconds STALL_IMPROVE_MILLISECONDS = 100;
 
 	struct RetryDecision
@@ -81,8 +84,7 @@ namespace NetTiming
 			Milliseconds SmoothedRtt = 0;
 			Milliseconds RttVariation = 0;
 			Milliseconds RetransmitTimeout = MINIMUM_RTO;
-			// Set while the estimate comes from an ambiguous first acknowledgement.
-			bool Provisional = false;
+			bool Provisional = false;	// Measured with a packet that was sent more than once.
 	};
 
 	Milliseconds Connection_Timeout(Milliseconds smoothed_rtt, Milliseconds retransmit_timeout);
@@ -156,7 +158,6 @@ namespace NetTiming
 
 	constexpr unsigned int WAIT_WINDOW_SECONDS = 30;
 
-	// Time this machine spent waiting on each player over the last WAIT_WINDOW_SECONDS.
 	class WaitLedger
 	{
 		public:
@@ -184,8 +185,7 @@ namespace NetTiming
 
 		private:
 			unsigned int Rate = 0;
-			// The part of a millisecond each frame is owed, counted in 1/Rate of a millisecond.
-			unsigned int Leftover = 0;
+			unsigned int Leftover = 0;	// In 1/Rate milliseconds.
 	};
 	unsigned int Select_Desired_Frame_Rate(TimingCensus const & census, unsigned int synchronized_fps, unsigned int game_speed_fps);
 
@@ -222,8 +222,7 @@ namespace NetTiming
 			bool HasEvaluated = false;
 			bool HasChanged = false;
 			bool Bootstrapping = true;
-			// Set by an improvement; while it holds, each evaluation with headroom steps one more rung.
-			bool ImprovementStreak = false;
+			bool ImprovementStreak = false;	// The last change was to faster settings.
 	};
 
 	struct StagedTimingUpdate {

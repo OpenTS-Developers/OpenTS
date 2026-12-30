@@ -49,10 +49,6 @@ class SmudgeTypeClass : public ObjectTypeClass
 		*/
 		bool IsCrater;
 
-		/*
-		 * Is this smudge a scorch mark? Only smudges flagged this way are considered when
-		 * fire or an explosion needs to leave a burn upon the ground.
-		 */
 		bool IsScorch;
 
 		//----------------------------------------------------------

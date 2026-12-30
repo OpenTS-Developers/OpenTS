@@ -1,5 +1,5 @@
 ---
-title: Delete waypoints from the end of the selected path
+title: Delete Waypoint now works without picking up a waypoint first
 category: feature
 release: 0.2.0
 targets:
@@ -9,8 +9,8 @@ targets:
 credit: [ZivDero, dkeeton]
 ---
 
-Delete Waypoint with no waypoint picked up now removes the last waypoint of the selected path, so repeated presses take the path apart from the end. It used to do nothing unless a waypoint was picked up.
+The [Delete Waypoint](/commands/deletewaypoint/) hotkey only worked on a waypoint that the player had picked up. Without one, it now removes the last waypoint of the selected [path](/systems/waypoint-paths/#changing-a-path), so players can press it several times to delete the path from its end.
 
-A looping path now stays a loop when a waypoint other than its last is deleted; any deletion used to open the loop. The loop keeps returning to the same waypoint when an earlier one is removed, and returns to the next waypoint when the one it returned to is removed. Removing the path's last waypoint still opens the loop.
+A [loop](/systems/waypoint-paths/#loops) now remains a loop when any waypoint except the last is deleted. Before, deleting any of them opened it. If the waypoint to which the loop returns is deleted, the loop returns to the next waypoint instead. Deleting the last waypoint still opens the loop.
 
-dkeeton is credited for the ts-patches change the first part follows.
+dkeeton is credited for the ts-patches change that the first part follows.

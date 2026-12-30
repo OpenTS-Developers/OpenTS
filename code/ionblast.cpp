@@ -35,20 +35,15 @@
 
 #include <algorithm>
 
+// Where the pixels of the wave come from, for each index in BlastSurfaces.
 int SpiralIndexToSurfaceLUT[289];
 Point2D SpiralIndexToScreenLUT[289];
 int BlastSurfaceStride = 0;
 
+// One image per frame. A pixel is -1 outside the wave and an index into the tables above inside.
 BSurface * BlastSurfaces[80];
 
-/*
- * Parameters of the ion blast ripple. The ripple is an elliptical
- * band that sweeps outward from the blast center over the lifetime of the
- * blast, displacing the pixels it covers by the height of a decaying sine
- * wave. The band starts as [WaveStartDistance - WaveBandWidth, WaveStartDistance]
- * and both edges advance by (a multiple of) WaveSpeed every frame. WaveRockScale
- * turns the slope of the wave into the angle a voxel unit riding it is rocked by.
- */
+// Distances are in pixels.
 const double WaveStartDistance = 0.0;
 const double WaveBandWidth = 57.0;
 const double WaveFrequency = 0.11;
@@ -66,12 +61,6 @@ void Calculate_Index_To_Surface_LUT(int stride);
 Point2D Spiral_Index_To_Point(int index);
 
 
-/// <summary>
-/// Creates an ion cannon ground blast at the specified location.
-/// The blast adds itself to the list of blasts in progress and is looked after from
-/// there until its ripple has expired. The ion cannon superweapon and the trigger
-/// action of the same name are the two things that set one off.
-/// </summary>
 IonBlastClass::IonBlastClass(Coord coord) :
 	Lifetime(0),
 	Position(coord)
@@ -80,22 +69,12 @@ IonBlastClass::IonBlastClass(Coord coord) :
 }
 
 
-/// <summary>
-/// Removes this blast from the list of blasts in progress.
-/// </summary>
 IonBlastClass::~IonBlastClass(void)
 {
 	IonBlasts.Delete(this);
 }
 
 
-/// <summary>
-/// Advances this ion blast by a single frame.
-/// On the frame the blast lands it throws up the explosion animations, damages whatever
-/// is beneath it and lights the scene. From then on the expanding ripple takes hold
-/// of the infantry and vehicles it rolls over, bringing them to a halt and rocking them
-/// away from the center. Once the wave has run its course the blast deletes itself.
-/// </summary>
 void IonBlastClass::AI(void)
 {
 	if (Lifetime >= 79) {
@@ -106,6 +85,7 @@ void IonBlastClass::AI(void)
 	Point2D point;
 	if (TacticalMap->Coord_To_Pixel(Position, point)) {
 		if (Lifetime == 0) {
+			// Shake the screen.
 			Map.ScreenY = 10;
 		}
 	}
@@ -133,6 +113,7 @@ void IonBlastClass::AI(void)
 
 	Cell center(Position);
 
+	// Stop, lift and tilt the units on the wave.
 	for (int x_offset = -3; x_offset < 4; x_offset++) {
 		for (int y_offset = -3; y_offset < 4; y_offset++) {
 
@@ -154,10 +135,7 @@ void IonBlastClass::AI(void)
 
 						if (*displacement > 0) {
 
-							/*
-							 * Units talking to a weapons factory (i.e. currently driving
-							 * out of one) are not stopped by the blast wave.
-							 */
+							// Don't stop units that are leaving a war factory.
 							bool stop = true;
 							if (occupier->Contact_With_Whom() != NULL) {
 								if (occupier->Contact_With_Whom()->Fetch_RTTI() == RTTI_BUILDING) {
@@ -167,10 +145,6 @@ void IonBlastClass::AI(void)
 								}
 							}
 
-							/*
-							 * Likewise, units standing on a weapons factory's exit cells
-							 * are not stopped, so they cannot pile up on the bib.
-							 */
 							bool on_exit_cell = false;
 							BuildingClass * building = Map[occupier->Get_Coord()].Cell_Building();
 							if (building != NULL && building->Class->IsWeaponsFactory) {
@@ -208,19 +182,13 @@ void IonBlastClass::AI(void)
 							&& !occupier->Techno_Type_Class()->Voxel.VoxLib->Load_Failed()
 							&& *displacement >= 0) {
 
-							/*
-							 * Rock the voxel unit away from the blast: build the vector
-							 * from the unit to the blast center, rotate it into the unit's
-							 * facing frame, and scale it by the slope of the ripple at the
-							 * unit's distance from the blast. The wave height there is
-							 * height/decay, so its slope comes out by the quotient rule.
-							 */
 							Coord blast_coord = Position;
 							Coord occupier_coord = occupier->Get_Coord();
 
 							Vector3 to_blast((float)(blast_coord.X - occupier_coord.X), (float)(occupier_coord.Y - blast_coord.Y), (float)(blast_coord.Z - occupier_coord.Z));
 							Vector3 flat = to_blast;
 
+							// Tilt voxels.
 							double facing_rad = occupier->PrimaryFacing.Current().As_Radian();
 							float facing_sin = (float)DetMath::sin(facing_rad);
 							float facing_cos = (float)DetMath::cos(facing_rad);
@@ -272,11 +240,6 @@ void IonBlastClass::AI(void)
 }
 
 
-/// <summary>
-/// Processes the logic of every ion blast in progress.
-/// This routine is called by the main game logic once per frame. Blasts that have
-/// outlived their ripple delete themselves along the way.
-/// </summary>
 void IonBlastClass::Update_All(void)
 {
 	for (int i = IonBlasts.Count() - 1; i >= 0; i--) {
@@ -285,14 +248,6 @@ void IonBlastClass::Update_All(void)
 }
 
 
-/// <summary>
-/// Precalculates the ripple displacement surfaces.
-/// One surface is built for each frame of the blast animation, holding the direction
-/// the ripple pushes every pixel around the blast center. This is far too expensive to
-/// work out while the game is running, so it is done once during startup and the
-/// surfaces are kept until the game exits.
-/// </summary>
-/// <remarks>Harmless to call more than once -- only the first call does any work.</remarks>
 void IonBlastClass::One_Time(void)
 {
 	static bool one_time = false;
@@ -307,13 +262,7 @@ void IonBlastClass::One_Time(void)
 		BlastSurfaces[frame] = new BSurface(256, 128, 1);
 		BlastSurfaces[frame]->Fill(-1);
 
-		/*
-		 * Rasterize this frame's ripple band into the displacement surface.
-		 * The surface is 256x128 with the blast center in the middle; only one
-		 * quadrant is computed and the result is mirrored into the other three.
-		 * The vertical axis counts double toward the distance because the
-		 * ripple ellipse is half as tall as it is wide.
-		 */
+		// The center of the image.
 		char * center = (char *)BlastSurfaces[frame]->Lock() + 0x4080;
 		for (int y = 63; y >= 0; y--) {
 			int y_dist_sq = y * y * 4;
@@ -323,11 +272,11 @@ void IonBlastClass::One_Time(void)
 					double wave_height = (DetMath::sin((dist - frame * WavePhaseSpeed + 38.0) * WaveFrequency) * 3.5 + 3.0) / (dist / WaveAmplitudeFalloff + 1.0) + 0.5;
 					char spiral_index = Point_To_Spiral_Index(Point2D(0, wave_height));
 					int row = y << 8;
-					center[row + x] = spiral_index;  /// Quadrant I
-					center[row - x] = spiral_index;  /// Quadrant II
+					center[row + x] = spiral_index;
+					center[row - x] = spiral_index;
 					char * mirror = center - row;
-					mirror[x] = spiral_index;        /// Quadrant IV
-					mirror[-x] = spiral_index;       /// Quadrant III
+					mirror[x] = spiral_index;
+					mirror[-x] = spiral_index;
 				}
 			}
 		}
@@ -347,11 +296,6 @@ void IonBlastClass::One_Time(void)
 }
 
 
-/// <summary>
-/// Frees the precalculated ripple surfaces.
-/// This routine is called as the game shuts down, to give back the memory One_Time
-/// claimed for the wave animation.
-/// </summary>
 void IonBlastClass::Clear_All(void)
 {
 	for (int i = 0; i < ARRAY_SIZE(BlastSurfaces); i++) {
@@ -361,9 +305,6 @@ void IonBlastClass::Clear_All(void)
 }
 
 
-/// <summary>
-/// Deletes every blast in progress, so that none goes on to strike the next scenario.
-/// </summary>
 void IonBlastClass::Delete_All(void)
 {
 	while (IonBlasts.Count()) {
@@ -372,34 +313,13 @@ void IonBlastClass::Delete_All(void)
 }
 
 
-/// <summary>
-/// Decides whether a displaced pixel may be fetched for the ripple.
-/// The neighbor a warped pixel is replaced by must itself lie within the view, or the
-/// warp would carry interface pixels or memory past the frame into the blast.
-/// </summary>
-/// <param name="x">The view-relative column of the pixel being drawn.</param>
-/// <param name="y">The view-relative row of the pixel being drawn.</param>
-/// <param name="index">The spiral index of the displacement.</param>
-/// <returns>bool; Does the displaced fetch stay inside the view?</returns>
 static bool Fetch_In_View(int x, int y, int index)
 {
-	// The blast drawer works in view-relative coordinates — the pixel behind (x, y) sits
-	// TacticalRect.Y rows lower on the surface — so the view's own extent is the bound.
 	Point2D const & offset = SpiralIndexToScreenLUT[index];
 	return(Rect(0, 0, TacticalRect.Width, TacticalRect.Height).Is_Point_Within(Point2D(x + offset.X, y + offset.Y)));
 }
 
 
-/// <summary>
-/// Draws this blast's ripple onto the tactical view.
-/// Nothing of the wave is actually drawn; instead the scene already on the surface is
-/// warped, each pixel the ripple band covers being replaced by a neighbor pulled from
-/// the direction the wave is pushing. The depth buffer is consulted so that anything
-/// standing nearer than the wave is left undisturbed. The effect is a luxury, so it
-/// only appears at the highest detail level.
-/// </summary>
-/// <remarks>Call this only after the scene has been rendered, and only once the wave
-/// surfaces have been built by One_Time.</remarks>
 void IonBlastClass::Draw_It(void)
 {
 	Point2D point;
@@ -449,6 +369,8 @@ void IonBlastClass::Draw_It(void)
 					zptr += buffer_width - x;
 				}
 			} else {
+				// The area goes past the end of the depth buffer, so get the address for each
+				// pixel.
 				for (int y = 0; y < srect.Height; ++y) {
 					short * dptr = dest_row;
 					for (int x = 0; x < srect.Width; ++x) {
@@ -472,12 +394,6 @@ void IonBlastClass::Draw_It(void)
 }
 
 
-/// <summary>
-/// Draws the ripple of every ion blast in progress.
-/// The tactical map calls this routine after the scene has been rendered, since the
-/// blast distorts what is already on the surface rather than drawing anything of its
-/// own.
-/// </summary>
 void IonBlastClass::Draw_All(void)
 {
 	if (LogicalSurface->Stride() != BlastSurfaceStride) {
@@ -489,23 +405,12 @@ void IonBlastClass::Draw_All(void)
 }
 
 
-/// <summary>
-/// Converts a spiral index back into a grid point.
-/// Displacement offsets are kept as spiral indices so that each one fits into a single
-/// byte of the wave surface. This routine unpacks one back into the offset it stands
-/// for, counting outward from the center in concentric square rings.
-/// </summary>
-/// <returns>Returns with the grid point that the index refers to.</returns>
 Point2D Spiral_Index_To_Point(int index)
 {
-	index--; /// Skip the center point, which corresponds to index 0.
+	index--; // 0 is the center.
 
-	int layer = 1; /// Start at the first spiral layer.
+	int layer = 1;
 
-	/*
-	 * Determine which concentric layer the index falls into.
-	 * Each layer has 8 * radius points.
-	 */
 	if (index >= 8) {
 		for (int i = 8; index >= i; i += 8) {
 			index -= i;
@@ -513,43 +418,24 @@ Point2D Spiral_Index_To_Point(int index)
 		}
 	}
 
-	/*
-	 * Map the index within the layer to a point on one of its four sides:
-	 * Right (X = +radius), Top (Y = +radius),
-	 * Left (X = -radius), Bottom (Y = -radius).
-	 */
 	if (index < 2 * layer + 1) {
-		return(Point2D(layer, index - layer)); /// Right edge
+		return(Point2D(layer, index - layer)); // Right edge
 	} else if (index < 4 * layer + 1) {
 		return(Point2D(3 * layer - index, layer)); // Top edge
 	} else if (index < 6 * layer + 1) {
-		return(Point2D(-layer, 5 * layer - index)); /// Left edge
+		return(Point2D(-layer, 5 * layer - index)); // Left edge
 	} else {
 		return(Point2D(index - 7 * layer, -layer)); // Bottom edge
 	}
 }
 
 
-/// <summary>
-/// Converts a grid point into its index within the spiral.
-/// This routine is the inverse of Spiral_Index_To_Point. The ripple rasterizer uses
-/// it to fold a displacement offset down into the single byte that is stored per pixel
-/// of the wave surface.
-/// </summary>
-/// <returns>Returns with the spiral index of the point, zero being the center.</returns>
 int Point_To_Spiral_Index(Point2D point)
 {
-	/*
-	 * The center point (0, 0) is the origin of the spiral and has index 0.
-	 */
 	if (point == Point2D(0,0)) {
 		return(0);
 	}
 
-	/*
-	 * Determine which concentric square layer the point lies in.
-	 * Each layer `n` surrounds the previous one and spans from -n to +n in both X and Y.
-	 */
 	int layer = std::max(abs(point.X), abs(point.Y));
 
 	int index = 1;
@@ -558,23 +444,14 @@ int Point_To_Spiral_Index(Point2D point)
 		index += 8 * i;
 	}
 
-	/*
-	 * Add the offset of the point within its current layer's perimeter.
-	 * Each layer has 8 * n positions, arranged clockwise starting from (n, -n+1).
-	 * The positions proceed in the following order:
-	 * - From (n, -n+1) up to (n, n)          -> Right edge (ascending Y)
-	 * - From (n-1, n) to (-n, n)             -> Top edge (descending X)
-	 * - From (-n, n-1) to (-n, -n)           -> Left edge (descending Y)
-	 * - From (-n+1, -n) to (n, -n)           -> Bottom edge (ascending X)
-	 */
 	if (point.X == layer) {
-		/// Right edge
+		// Right edge
 		index += 1 * layer + point.Y;
 	} else if (point.Y == layer) {
 		// Top edge
 		index += 3 * layer - point.X;
 	} else if (point.X == -layer) {
-		/// Left edge
+		// Left edge
 		index += 5 * layer - point.Y;
 	} else {
 		// Bottom edge
@@ -585,33 +462,18 @@ int Point_To_Spiral_Index(Point2D point)
 }
 
 
-/// <summary>
-/// Rebuilds the spiral index to buffer offset table.
-/// The blast drawer displaces a pixel by fetching a neighbor a short way off in the
-/// direction the ripple is pushing. This routine works out where each of those
-/// neighbors lives in a surface of the given stride, so that the drawer only has to
-/// add. Draw_All calls it whenever the logical surface stride has changed.
-/// </summary>
-/// <param name="stride">The row stride of the surface the blast will be drawn onto.</param>
 void Calculate_Index_To_Surface_LUT(int stride)
 {
-	/*
-	 * Spiral center offset is always zero.
-	 */
 	SpiralIndexToSurfaceLUT[0] = 0;
 	SpiralIndexToScreenLUT[0] = Point2D(0, 0);
 
-	/*
-	 * Store the stride used.
-	 */
 	BlastSurfaceStride = stride;
 
 	for (int index = 1; index < ARRAY_SIZE(SpiralIndexToSurfaceLUT); index++) {
 		Point2D point = Spiral_Index_To_Point(index);
+		// The stride is in bytes, but Draw_It counts in 16-bit pixels, so each Y moves two rows.
 		SpiralIndexToSurfaceLUT[index] = point.X + point.Y * stride;
 
-		// The surface offset is built from the byte stride but applied to 16-bit pixels,
-		// so the fetch truly lands twice the point's Y away; the screen table records that.
 		SpiralIndexToScreenLUT[index] = Point2D(point.X, 2 * point.Y);
 	}
 }

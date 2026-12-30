@@ -1,5 +1,5 @@
 ---
-title: Set how much damage a Tiberium type deals to infantry
+title: Allow each Tiberium type to set its damage to infantry
 category: feature
 release: 0.3.0
 targets:
@@ -9,6 +9,6 @@ targets:
 credit: [JoyfulShush, ZivDero]
 ---
 
-`DamageToInfantry` in a Tiberium type's `rules.ini` section sets the damage infantry take each time they finish moving into one of its cells. `0`, or a negative value other than `-1`, stops the damage. A type without the key deals a tenth of its `Power`, at least 1, as before.
+[`DamageToInfantry`](/keys/damagetoinfantry/) sets the damage that infantry takes with every step into a cell with this Tiberium type. With `0`, or a negative number other than `-1`, infantry takes no damage. Without it, the damage is a tenth of the type's `Power` and at least 1, as before.
 
-ZivDero is credited for the Vinifera feature this follows.
+ZivDero wrote the Vinifera feature that this is based on.

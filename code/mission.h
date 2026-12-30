@@ -26,8 +26,6 @@
  *                                                                                             *
  *                  Last Update : April 23, 1994   [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -61,6 +59,7 @@ class MissionClass : public ObjectClass
 		**	has reached the center point of a cell. The queued order number is +1 when stored here
 		**	so that 0 will indicated there is no queued order.
 		*/
+		// The mission is stored without the +1. MISSION_NONE means that there is no queued order.
 		MissionType MissionQueue;
 
 		int Status;
@@ -207,7 +206,6 @@ class MissionControlClass
 		*/
 		double AARate;
 
-		// Carries the mission controls to or from a save game.
 		template<typename S>
 		void Serialize(S & stream)
 		{

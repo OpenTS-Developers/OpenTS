@@ -47,11 +47,6 @@ DynamicVectorClass<FoggedObjectClass *> FoggedObjectClass::FoggyObjects;
 IndexClass<int, FoggedObjectClass *> FoggedObjectClass::FoggedObjectIndex;
 
 
-/// <summary>
-/// Creates an empty fogged object.
-/// The object joins the master list of fogged objects, but it remembers nothing until
-/// something fills it in.
-/// </summary>
 FoggedObjectClass::FoggedObjectClass(void) :
 	BASECLASS(),
 	Overlay(OVERLAY_NONE),
@@ -70,14 +65,6 @@ FoggedObjectClass::FoggedObjectClass(void) :
 }
 
 
-/// <summary>
-/// Creates a fogged record of a cell overlay.
-/// This is what the player goes on seeing of a wall or a tiberium patch after the
-/// cell it lies in has fallen back under the fog.
-/// </summary>
-/// <param name="coord">The coordinate of the cell the overlay lies in.</param>
-/// <param name="type">The overlay type to remember.</param>
-/// <param name="data">The overlay data value to remember.</param>
 FoggedObjectClass::FoggedObjectClass(Coord const & coord, OverlayType type, int data) :
 	BASECLASS(),
 	Overlay(type),
@@ -100,19 +87,12 @@ FoggedObjectClass::FoggedObjectClass(Coord const & coord, OverlayType type, int 
 	FoggyObjects.Add(this);
 
 	Cell cell = Get_Cell();
+	// Unique for each cell and type, because Cell::As_Int is a multiple of 64.
 	int id = cell.As_Int() - RTTI + INT_MAX;
 	FoggedObjectIndex.Add_Index(id, this);
 }
 
 
-/// <summary>
-/// Creates a fogged record of a smudge.
-/// This is what the player goes on seeing of a crater or a scorch mark after the cell
-/// it lies in has fallen back under the fog.
-/// </summary>
-/// <param name="coord">The coordinate of the cell the smudge lies in.</param>
-/// <param name="type">The smudge type to remember.</param>
-/// <param name="data">The smudge frame to remember.</param>
 FoggedObjectClass::FoggedObjectClass(Coord const & coord, SmudgeType type, int data) :
 	BASECLASS(),
 	Overlay(OVERLAY_NONE),
@@ -147,14 +127,6 @@ FoggedObjectClass::FoggedObjectClass(Coord const & coord, SmudgeType type, int d
 }
 
 
-/// <summary>
-/// Creates a fogged record of a building.
-/// The building's shape and each of its attached animations are recorded, so the
-/// structure keeps its lit windows and its smoke under the fog. The building and its
-/// animations are marked as fogged, which stops them from drawing themselves.
-/// </summary>
-/// <param name="object">The building to remember.</param>
-/// <param name="fade">Should the remembered building be drawn?</param>
 FoggedObjectClass::FoggedObjectClass(BuildingClass * object, bool fade) :
 	BASECLASS(),
 	Overlay(OVERLAY_NONE),
@@ -205,12 +177,6 @@ FoggedObjectClass::FoggedObjectClass(BuildingClass * object, bool fade) :
 }
 
 
-/// <summary>
-/// Creates a fogged record of a terrain object.
-/// This is what the player goes on seeing of a tree or a rock after the cell it
-/// stands in has fallen back under the fog.
-/// </summary>
-/// <param name="object">The terrain object to remember.</param>
 FoggedObjectClass::FoggedObjectClass(TerrainClass * object) :
 	BASECLASS(),
 	Overlay(OVERLAY_NONE),
@@ -238,12 +204,6 @@ FoggedObjectClass::FoggedObjectClass(TerrainClass * object) :
 }
 
 
-/// <summary>
-/// Destroys the fogged object.
-/// The record is unhooked from the fogged object list and index, any building it was
-/// remembering is released so that it draws itself again, and the area it covered is
-/// flagged for redraw.
-/// </summary>
 FoggedObjectClass::~FoggedObjectClass(void)
 {
 	FoggyObjects.Delete(this);
@@ -272,14 +232,6 @@ FoggedObjectClass::~FoggedObjectClass(void)
 }
 
 
-/// <summary>
-/// Draws the remembered objects that lie under the fog of war.
-/// This routine is called by the tactical map as it redraws a dirty region. Each
-/// fogged object is drawn as it appeared when the player last saw it -- the overlay,
-/// terrain object, smudge, or building with all of its attached animations. Nothing
-/// is drawn at all when the shroud is being debugged away.
-/// </summary>
-/// <param name="rect">The dirty rectangle currently being redrawn.</param>
 void Draw_Fogged_Objects(Rect const & rect)
 {
 	if (MainWindow == NULL) {
@@ -299,10 +251,6 @@ void Draw_Fogged_Objects(Rect const & rect)
 			continue;
 		}
 
-		/*
-		 * Convert the stored bounding rectangle back into a screen rectangle and
-		 * clip it against the dirty rectangle being redrawn.
-		 */
 		Rect rectangle = data->BoundingRect;
 		rectangle.X -= TacticalMap->TacPixelX;
 		rectangle.Y = rectangle.Y - TacticalMap->TacPixelY + TacticalRect.Y;
@@ -315,13 +263,10 @@ void Draw_Fogged_Objects(Rect const & rect)
 
 		switch (data->RTTI) {
 
-			/*
-			 * Draw a fogged overlay by temporarily restoring the cell's overlay to the
-			 * fogged version and using the normal overlay draw routines.
-			 */
 			case RTTI_OVERLAY: {
 				CellClass * cellptr = &Map[(Coord)data->Position];
 
+				// Put the old overlay into the cell until it is drawn.
 				OverlayType saveoverlay = cellptr->Overlay;
 				int saveoverlaydata = cellptr->OverlayData;
 				cellptr->Overlay = data->Overlay;
@@ -340,9 +285,6 @@ void Draw_Fogged_Objects(Rect const & rect)
 				break;
 			}
 
-			/*
-			 * Draw a fogged terrain object.
-			 */
 			case RTTI_TERRAIN: {
 				Coord * position = &data->Position;
 				ObjectTypeClass * type = data->Records[0].TypeClass;
@@ -368,10 +310,6 @@ void Draw_Fogged_Objects(Rect const & rect)
 				break;
 			}
 
-			/*
-			 * Draw a fogged building. The first record is the building itself, the
-			 * remaining records are its attached animations.
-			 */
 			case RTTI_BUILDING: {
 				for (int record = 0; record < data->Records.Count(); record++) {
 
@@ -383,9 +321,6 @@ void Draw_Fogged_Objects(Rect const & rect)
 
 					if (record == 0) {
 
-						/*
-						 * Draw the building shape itself.
-						 */
 						Coord * position = &data->Position;
 						Point2D drawpoint;
 						TacticalMap->Coord_To_Pixel(*position - Coord(CELL_LEPTON_W / 2, CELL_LEPTON_H / 2, 0), drawpoint);
@@ -428,18 +363,12 @@ void Draw_Fogged_Objects(Rect const & rect)
 							}
 						}
 
-						/*
-						 * Draw the building's bib graphic.
-						 */
 						if (type->BibShape != NULL) {
 							Draw_Shape(*LogicalSurface, *drawconvert, type->BibShape, shapenum, drawpoint, cliprect, ShapeFlags_Type(SHAPE_CENTER|SHAPE_WIN_REL|SHAPE_ALPHA|SHAPE_ZWRITE), NULL, zlepton - 3, ZGRAD_GROUND, brightness);
 						}
 
 					} else {
 
-						/*
-						 * Draw an attached animation of the building.
-						 */
 						AnimTypeClass * anim = (AnimTypeClass *)type;
 
 						if (anim->DetailLevel > Options.DetailLevel || shape == NULL) {
@@ -475,9 +404,6 @@ void Draw_Fogged_Objects(Rect const & rect)
 				break;
 			}
 
-			/*
-			 * Draw a fogged smudge.
-			 */
 			case RTTI_SMUDGE: {
 				Point2D point;
 				point.X = data->BoundingRect.X - TacticalMap->TacPixelX + TacticalRect.X + ISO_TILE_PIXEL_W / 2 - cliprect.X;
@@ -499,12 +425,6 @@ void Draw_Fogged_Objects(Rect const & rect)
 }
 
 
-/// <summary>
-/// Flags the cells covered by the fogged objects.
-/// Use this routine to keep every cell that a remembered object covers marked as
-/// fogged, so that the map does not fall back to plain shroud where the player still
-/// has something to look at.
-/// </summary>
 void Update_Fogged_Objects(void)
 {
 	for (int i = 0; i < FoggedObjectClass::FoggyObjects.Count(); i++) {
@@ -524,16 +444,10 @@ void Update_Fogged_Objects(void)
 }
 
 
-/// <summary>
-/// Lists the members this fogged object carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void FoggedObjectClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
 
-	// FoggyObjects -- the master list, which each record joins as it is constructed.
-	// FoggedObjectIndex -- the cell keyed index, re-registered by Post_Load.
 	stream.Serialize(Overlay);
 	stream.Serialize(House);
 	stream.Serialize(OverlayData);
@@ -548,11 +462,6 @@ void FoggedObjectClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Re-registers this fogged object with the index that the fog is drawn from.
-/// The index is keyed by the cell the record lies in, which is only known once the
-/// record's own members are back in place.
-/// </summary>
 void FoggedObjectClass::Post_Load(void)
 {
 	BASECLASS::Post_Load();
@@ -563,13 +472,6 @@ void FoggedObjectClass::Post_Load(void)
 }
 
 
-/// <summary>
-/// Fetches the cell occupation list of the remembered object.
-/// This routine is used when flagging cells as fogged, so that a remembered building
-/// holds its entire footprint under the fog rather than just its anchor cell.
-/// </summary>
-/// <returns>Returns with a pointer to the occupation list, or NULL if the object
-/// covers nothing beyond its own cell.</returns>
 Cell const * FoggedObjectClass::Get_Head_Record_Occupy_List(void)
 {
 	if (RTTI == RTTI_BUILDING) {
@@ -579,12 +481,6 @@ Cell const * FoggedObjectClass::Get_Head_Record_Occupy_List(void)
 }
 
 
-/// <summary>
-/// Fetches the RTTI type of this object.
-/// This identifies the fog record itself, not the object it is remembering -- the
-/// kind of the remembered object is kept separately.
-/// </summary>
-/// <returns>Returns with RTTI_FOGGEDOBJECT.</returns>
 RTTIType FoggedObjectClass::Fetch_RTTI(void) const
 {
 	return(RTTI_FOGGEDOBJECT);
@@ -597,24 +493,12 @@ ClassID FoggedObjectClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Adds this fogged object's identity to a CRC calculation. The snapshot itself is left out,
-/// since it records what the local player last saw and differs between machines.
-/// </summary>
-/// <param name="crc">The CRC engine to submit this object's data to.</param>
 void FoggedObjectClass::Compute_CRC(CRCEngine &crc) const
 {
 	BASECLASS::Compute_CRC(crc);
 }
 
 
-/// <summary>
-/// Fetches the object type of the primary draw record.
-/// For a fogged building this is the building type itself, since the records that
-/// follow it belong to the animations that were attached to the structure.
-/// </summary>
-/// <returns>Returns with a pointer to the object type, or NULL if this fogged object
-/// has nothing recorded to draw.</returns>
 ObjectTypeClass * FoggedObjectClass::Get_Head_Record_Object_Type(void)
 {
 	if (Records.Count() > 0) {
@@ -624,10 +508,6 @@ ObjectTypeClass * FoggedObjectClass::Get_Head_Record_Object_Type(void)
 }
 
 
-/// <summary>
-/// Fetches the cell that this fogged object occupies.
-/// </summary>
-/// <returns>Returns with the cell the object was standing in when it was fogged.</returns>
 Cell FoggedObjectClass::Get_Cell(void)
 {
 	return(Position.As_Cell());

@@ -32,15 +32,7 @@ class MSVersionTextAnim : public MSAnim
 		virtual void Restore(Rect const & rect) override;
 
 	private:
-		/*
-		 * If the anim is to be retired by its owner rather than by itself, then this flag
-		 * will be true. Otherwise it asks to be deleted once the version stamp is down.
-		 */
-		bool Transient;
+		bool Transient;	// Stays after it was drawn, despite the name.
 
-		/*
-		 * If the version stamp has been put down, then this flag will be true. One pass is
-		 * all it takes, so nothing more is drawn from then on.
-		 */
 		bool Done;
 };

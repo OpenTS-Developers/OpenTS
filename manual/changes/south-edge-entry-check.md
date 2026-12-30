@@ -1,5 +1,5 @@
 ---
-title: Check the cell inside the map for south-edge entries
+title: Fix reinforcements from the south edge not arriving
 category: fix
 release: 0.3.0
 targets:
@@ -12,4 +12,6 @@ targets:
 credit: [ZivDero]
 ---
 
-An object entering from the south edge now needs a clear cell next to its entry cell, on the map side, as entries from the other three edges always did. When the object has a destination, that cell must also lie in the destination's movement zone. The south edge used to test the destination itself in place of that cell. A unit standing on the destination, or a destination the object could not enter, made every south entry cell fail, so a reinforcement with a destination did not arrive. Without a destination, no cell on the map side was checked, so an object could enter at a cell with no way onto the map.
+[Reinforcements](/mapping/actions/taction-reinforcements/) with a destination didn't arrive from the south edge of the map if a unit stood at the destination, or if they couldn't enter it. Without a destination, they could come in at a place from which there was no way onto the map.
+
+Now the south edge works like the other three: the cell next to the edge has to be free, and if there is a destination, the units have to be able to get there from this cell.

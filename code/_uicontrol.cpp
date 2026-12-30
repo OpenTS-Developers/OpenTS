@@ -13,7 +13,4 @@
 
 #include "uicontrol.h"
 
-/***************************************************************************
-**	The presentation settings read from UI.INI.
-*/
 UIControlsClass UIControls;

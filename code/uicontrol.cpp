@@ -23,9 +23,6 @@ char const * const PIPS = "Pips";
 }
 
 
-/// <summary>
-/// Reads every value the file names and keeps the current value of any it leaves out.
-/// </summary>
 bool UIControlsClass::Read_INI(CCINIClass const & ini)
 {
 	IsAlwaysShowActionLines = ini.Get_Bool(INGAME, "AlwaysShowActionLines", IsAlwaysShowActionLines);
@@ -73,11 +70,8 @@ bool UIControlsClass::Read_INI(CCINIClass const & ini)
 
 
 /// <summary>
-/// Reads the named file through the game's file layer. A missing or unreadable file leaves
-/// the current values alone, which after a reset are the defaults.
+/// If reset is false, settings that aren't in the file keep their values.
 /// </summary>
-/// <param name="reset">Return every value to its default before reading.</param>
-/// <returns>bool; Was the file read?</returns>
 bool UIControlsClass::Read_INI_File(char const * filename, bool reset)
 {
 	if (reset) {
@@ -121,12 +115,6 @@ UILineStyleType UIControlsClass::Navigation_Queue_Line_Style(void) const
 }
 
 
-/// <summary>
-/// Returns where an object's control group number is printed, relative to the corner its
-/// pips start from. Any kind other than infantry, a structure or an aircraft uses the
-/// vehicle offsets.
-/// </summary>
-/// <param name="has_pips">Does the object's type draw pips?</param>
 Point2D UIControlsClass::Group_Number_Offset(RTTIType rtti, bool has_pips) const
 {
 	switch (rtti) {

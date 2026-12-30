@@ -25,7 +25,6 @@
 
 namespace
 {
-
 class UISoundEngineServiceClass : public UISoundServiceClass
 {
 	public:

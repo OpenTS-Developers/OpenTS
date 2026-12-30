@@ -31,30 +31,11 @@ class GraphicMenuItem
 		void Set_Select_Sound(MSSfxEntry * sound) { SelectSound = sound; }
 
 	protected:
-		/*
-		 * This is the identifier the menu reports when this item is the one chosen, and
-		 * the value the menu matches against when it is told to enable or disable a
-		 * choice. An item that stands for no choice at all carries -1.
-		 */
 		int ID;
 
-		/*
-		 * If the menu highlight is currently resting on this item, then this flag will be
-		 * true. Only a real change is passed on through On_Selected_Change, so a derived
-		 * item is never notified twice for the same state.
-		 */
 		bool Selected;
 
-		/*
-		 * If this item may be chosen, then this flag will be true. Choices that do not
-		 * apply to the page being displayed are turned off rather than removed, so the
-		 * menu keeps its shape from page to page.
-		 */
 		bool Enabled;
 
-		/*
-		 * Pointer to the sound effect to play when this item is chosen, or NULL if it is
-		 * to be chosen silently. The item takes ownership of the sound.
-		 */
 		MSSfxEntry * SelectSound;
 };

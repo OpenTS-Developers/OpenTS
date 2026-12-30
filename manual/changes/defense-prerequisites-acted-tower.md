@@ -1,5 +1,5 @@
 ---
-title: Test defense prerequisites against the acted side's towers
+title: Fix the AI not building defenses that need a WallTower it already has
 category: fix
 release: 0.2.0
 targets:
@@ -15,4 +15,4 @@ targets:
 credit: [ZivDero]
 ---
 
-`WallTower` under `[General]` in `rules.ini` names the wall tower type, and `AIWallTowers` in a side's `rules.ini` section lists the towers that side's computer houses build. When a computer house chose a base defense, it used to ignore an owned tower of the `WallTower` type if the `AIWallTowers` of the side its country belongs to left that type out. It then passed over every defense that required that tower. The owned tower now meets the prerequisite.
+If the AI had a tower of the type in [`WallTower`](/keys/walltower/), but this type wasn't in the [`AIWallTowers`](/keys/aiwalltowers/) of the side that its country belongs to, the tower didn't count as a prerequisite. The AI then never chose a base defense that needs this tower. Now the tower counts.

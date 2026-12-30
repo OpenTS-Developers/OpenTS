@@ -25,8 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 2                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -43,19 +41,6 @@
 DynamicVectorClass<ConvertClass *> ConvertClass::Drawers;
 
 
-/// <summary>
-/// Constructs a drawer that maps art onto the display.
-/// This routine builds the tables that convert the source artwork's palette into the
-/// pixel form the display wants, at every brightness level requested, along with the
-/// shadow table used to darken a color. The drawer adds itself to the list of drawers so
-/// that it can be rebuilt if the display pixel format later changes.
-/// </summary>
-/// <param name="artpalette">The palette the source artwork was drawn with.</param>
-/// <param name="screenpalette">The palette the display is currently showing.</param>
-/// <param name="surface">The surface whose pixel format the drawer must match.</param>
-/// <param name="intensity_levels">Number of brightness levels to build translations for.</param>
-/// <param name="quick_init">Should the table and blitter building be put off until the
-/// drawer is first used?</param>
 ConvertClass::ConvertClass(PaletteClass const & artpalette, PaletteClass const & screenpalette, Surface const & surface, int intensity_levels, bool quick_init) :
 	BBP(surface.Bytes_Per_Pixel()),
 	PlainBlitter(NULL),
@@ -239,13 +224,6 @@ ConvertClass::ConvertClass(PaletteClass const & artpalette, PaletteClass const &
 }
 
 
-/// <summary>
-/// Creates the blitters this drawer will hand out.
-/// This routine builds one blitter for every supported combination of remapping,
-/// translucency, alpha and depth buffer handling, in both plain and RLE flavors, and in
-/// the form appropriate to the display's pixel depth. The blitter lookup routines call
-/// this routine on demand, so there is no need to call it directly.
-/// </summary>
 void ConvertClass::Create_Blitters(void)
 {
 	if (BBP == 1) {
@@ -402,11 +380,6 @@ void ConvertClass::Create_Blitters(void)
 }
 
 
-/// <summary>
-/// Destroys this drawer object.
-/// The blitters and the translation tables are freed and the drawer takes itself off the
-/// list of drawers, so that a later display format change will not try to rebuild it.
-/// </summary>
 ConvertClass::~ConvertClass(void)
 {
 	Destroy_Blitters();
@@ -421,12 +394,6 @@ ConvertClass::~ConvertClass(void)
 }
 
 
-/// <summary>
-/// Destroys the blitters this drawer owns.
-/// This routine is used when the drawer is being torn down, and when the display pixel
-/// format has changed so that the blitters must be built afresh. The drawer is left in
-/// a usable state -- the next request for a blitter will simply build them again.
-/// </summary>
 void ConvertClass::Destroy_Blitters(void)
 {
 	delete PlainBlitter;
@@ -705,12 +672,9 @@ void ConvertClass::Destroy_Blitters(void)
 
 
 /// <summary>
-/// Fetches the blitter that satisfies the drawing flags.
-/// This routine is used by the shape drawing routines to pick the blitter that performs
-/// the requested combination of remapping, translucency, alpha and depth buffer work on
-/// an uncompressed shape. If this drawer has no blitters yet, they are created first.
+/// The first call creates the blitters. If several flags are set, SHAPE_REMAP comes before
+/// translucency.
 /// </summary>
-/// <returns>Returns with a pointer to the blitter to draw with.</returns>
 Blitter const * ConvertClass::Blitter_From_Flags(ShapeFlags_Type flags) const
 {
 	static ShapeFlags_Type z_read_flags = ShapeFlags_Type(SHAPE_ZREAD|SHAPE_ZGRAD);
@@ -951,13 +915,6 @@ Blitter const * ConvertClass::Blitter_From_Flags(ShapeFlags_Type flags) const
 }
 
 
-/// <summary>
-/// Fetches the RLE blitter that satisfies the drawing flags.
-/// This routine is used by the shape drawing routines to pick the blitter that performs
-/// the requested combination of remapping, translucency, alpha and depth buffer work on
-/// a compressed shape. If this drawer has no blitters yet, they are created first.
-/// </summary>
-/// <returns>Returns with a pointer to the RLE blitter to draw with.</returns>
 RLEBlitter const * ConvertClass::RLEBlitter_From_Flags(ShapeFlags_Type flags) const
 {
 	static ShapeFlags_Type z_read_flags = ShapeFlags_Type(SHAPE_ZREAD|SHAPE_ZGRAD);
@@ -1174,19 +1131,6 @@ RLEBlitter const * ConvertClass::RLEBlitter_From_Flags(ShapeFlags_Type flags) co
 }
 
 
-/// <summary>
-/// Rebuilds the hicolor translation tables of every drawer.
-/// This routine is used when the display has changed to a different pixel format. Each
-/// hicolor drawer has its translation table unpacked using the shifts of the format the
-/// table was built for and repacked into the format the display now uses. The blitters
-/// are recreated afterwards, since they capture the brightness masks of the format.
-/// </summary>
-/// <param name="redleft">Left shift of the red component in the old pixel format.</param>
-/// <param name="redright">Right shift of the red component in the old pixel format.</param>
-/// <param name="greenleft">Left shift of the green component in the old pixel format.</param>
-/// <param name="greenright">Right shift of the green component in the old pixel format.</param>
-/// <param name="blueleft">Left shift of the blue component in the old pixel format.</param>
-/// <param name="blueright">Right shift of the blue component in the old pixel format.</param>
 void ConvertClass::Reinitialize_Hicolor_Tables(int redleft, int redright, int greenleft, int greenright, int blueleft, int blueright)
 {
 	for (int i = 0; i < Drawers.Count(); i++) {

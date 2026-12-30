@@ -1,13 +1,13 @@
 ---
 key: Flat
 scope: animtype
-label: Animation ground plane
+label: Animations
+summary: Draws the animation as lying on the ground, such as a shock wave, instead of standing upright.
+section: animations#drawing-order
 see_also: ["Tiled", "Surface"]
 when_omitted:
   kind: value
   value: "no"
 ---
 
-With `Flat=yes`, the animation is drawn as if painted on the terrain, and anything standing in its cell covers it. Without the flag, the animation is depth-tested as an upright image, the same way standing objects are. The fogged copy of a structure's animation follows the same setting.
-
-On the live map, [`Tiled=yes`](/keys/tiled/) takes precedence: a tiled animation is always drawn upright.
+Without it, buildings and cliffs nearby can hide the wrong parts of a picture that is meant to lie on the ground. It doesn't change the picture itself, and has no effect with [`Tiled=yes`](/keys/tiled/).

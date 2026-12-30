@@ -2,4 +2,6 @@
 command_id: launch:desync-test
 ---
 
-The corruption waits for checksum comparison to start, so a frame within the first 256 takes effect as soon as comparison starts. [Out-of-sync reports](/using/out-of-sync-reports/#forcing-a-divergence-on-purpose) describes the reports the test produces, and the frames on which it produces none.
+This only works in matches over the network. One player with the option is enough, and it works once each time the game is started.
+
+Use `-DESYNCTEST=2520`. Many other numbers have no effect, because the game only compares the players' states on some frames. If this frame has no effect either, check the [other conditions](/using/out-of-sync-reports/#testing).

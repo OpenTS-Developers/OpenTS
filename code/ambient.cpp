@@ -137,8 +137,6 @@ int AmbientSoundTable::Count(void) const
 }
 
 
-// Entries are packed to the front on the way out, so a load fills the first
-// count slots; the pointers stay in the slots the swizzler patches.
 void AmbientSoundTable::Serialize(SaveStreamClass & stream)
 {
 	int count = Count();
@@ -162,14 +160,13 @@ void AmbientSoundTable::Serialize(SaveStreamClass & stream)
 		return;
 	}
 
-	// A loaded loop was already playing when the game was saved, so it comes
-	// back without its attack.
 	for (int i = 0; i < count; i++) {
 		int voc = VOC_NONE;
 		stream.Serialize(Entries[i].Object);
 		stream.Serialize(voc);
 		Entries[i].Voc = (VocType)voc;
 		Entries[i].Handle.Clear();
+		// The attack sound was played before the game was saved.
 		Entries[i].Started = true;
 	}
 }

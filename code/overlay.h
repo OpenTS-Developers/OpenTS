@@ -26,8 +26,6 @@
  *                                                                                             *
  *                  Last Update : May 17, 1994   [JLB]                                         *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -91,11 +89,6 @@ class OverlayClass : public ObjectClass
 		*/
 		static HousesType ToOwn;
 
-		/*
-		 * This is the name of the scenario section that lists the overlay layer cell by
-		 * cell. The layer itself travels in the compressed OverlayPack section, so this
-		 * one survives only to be cleared away when a scenario is saved.
-		 */
 		static char const * const INI_NAME;
 };
 

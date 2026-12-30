@@ -1,14 +1,13 @@
 ---
 key: ActiveAnimFourYSort
-summary: The sorting bias applied to the fourth active slot's animation, in leptons.
+summary: Changes the drawing order of the fourth active animation of a building among units and buildings, in leptons.
+section: building-animations#building-animations
 see_also: ["ActiveAnimFour", "ActiveAnimFourZAdjust"]
 when_omitted:
   kind: value
   value: "0"
 ---
 
-Adds this many leptons to the [`ActiveAnimFour`](/keys/activeanimfour/) animation's position in the ground layer's drawing order; a cell is 256 leptons. A positive value moves the animation later in that order and a negative value moves it earlier. The value has no effect on an animation drawn in the air layer, which includes every AnimType left at the default [`Surface=no`](/keys/surface/).
+It replaces the [`YSortAdjust`](/keys/ysortadjust/) of the animation, even if you don't set it.
 
-The slot's value replaces the AnimType's own [`YSortAdjust=`](/keys/ysortadjust/), so repeat that value here to keep it.
-
-Keep the value between -128 and 127; a value outside that range wraps around, so `200` acts as `-56`. [Placement and draw order](/systems/building-animations/#placement-and-draw-order) covers both rules and how this bias differs from the depth bias.
+Values outside of `-128` to `127` wrap around: `200` works like `-56`.

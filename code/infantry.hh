@@ -45,9 +45,6 @@ enum InfantryType {
 	INFANTRY_CYBORG,
 	INFANTRY_CTECH,
 
-	/*
-	 * Firestorm additions start here
-	 */
 	INFANTRY_HUEY,
 	INFANTRY_CIV4,
 	INFANTRY_CIV5,

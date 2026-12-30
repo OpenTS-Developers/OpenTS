@@ -1,5 +1,5 @@
 ---
-title: Show the next tooltip at once, beside its control
+title: Tooltips on the sidebar appear faster and beside the cameo
 category: feature
 release: 0.2.0
 targets:
@@ -10,8 +10,8 @@ credit:
 - ZivDero
 ---
 
-Once a tooltip has been shown, moving onto another cameo or control shows its tooltip at once instead of after another half-second rest. A tooltip now stays up while the pointer moves within its control. After a click or the 10-second limit takes a tooltip down, it stays hidden until the pointer leaves the control.
+When a tooltip is visible and the mouse pointer moves to another cameo or button, the next tooltip now appears immediately. Before, each one took half a second. A tooltip also stays visible while the pointer moves within the same cameo or button. After a click, or after 10 seconds, it disappears until the pointer has left the cameo or button.
 
-A cameo's or other control's tooltip now sits beside the control, toward the middle of the screen, instead of below the pointer, so it no longer covers the next cameo down. A short tooltip is centered on the control, and a tall one starts level with its top. The power bar's tooltip is level with the pointer. Tooltips over the battlefield keep the old timing and placement.
+The tooltip is now beside the cameo or button, on the side that faces the middle of the screen. Before, it was below the pointer and covered the next cameo. Tooltips on the map appear at the same time and place as before.
 
-Long tooltip text now wraps at a fixed width that `gametip.rcss` sets, instead of the width of the sidebar.
+Long texts are now wrapped at a fixed width instead of the width of the sidebar. A mod can change it in [`gametip.rcss`](/systems/ui-files/#tooltips).

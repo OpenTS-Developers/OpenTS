@@ -1,18 +1,14 @@
 ---
 key: Color
 scope: tiberium
-label: Tiberium remap
-see_also: ["system:tiberium", "Debris"]
+label: Tiberium types
+summary: Color scheme of this type of Tiberium.
+section: tiberium#tiberium-types
+see_also: [Debris]
 when_omitted:
   kind: value
   value: "0"
-  note: The scheme of the first entry in `[Colors]`.
+  note: The first color scheme in `[Colors]`.
 ---
 
-The value names a color scheme declared in the rules' `[Colors]` section, in any letter case. A name that `[Colors]` does not declare leaves the type on the scheme it already had.
-
-The scheme recolors three things:
-
-- the type's overlays on the battlefield, though not on the radar minimap;
-- the [`CellAnim`](/keys/cellanim/) animation a Tiberium overlay of this type starts when it is placed;
-- the [`Debris`](/keys/debris/) animation left when a [`TiberiumChainReaction=yes`](/keys/tiberiumchainreaction/) animation clears a cell of this type.
+It is also used for the [`CellAnim`](/keys/cellanim/) of the Tiberium overlays and the [`Debris`](/keys/debris/) of this type. It doesn't change the color on the radar or the color of the pips of harvesters and silos.

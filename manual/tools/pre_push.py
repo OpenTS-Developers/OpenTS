@@ -125,7 +125,7 @@ def main(arguments, updates):
 
     print("Running the manual check without the site build; "
           "git push --no-verify skips it.", flush=True)
-    command = [sys.executable, str(MANAGE), "check", "--skip-build"]
+    command = [sys.executable, str(MANAGE), "check", "--skip-build", "--incremental"]
     if base:
         command += ["--base-ref", base]
     return subprocess.run(command, cwd=ROOT, env=check_environment()).returncode

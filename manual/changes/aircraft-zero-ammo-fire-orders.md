@@ -1,5 +1,5 @@
 ---
-title: Deny grounded zero-ammo aircraft attack orders
+title: Fix landed aircraft without ammo accepting attack orders
 category: fix
 release: 0.1.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero, dkeeton]
 ---
 
-A player can no longer issue an attack order to an aircraft that has no ammunition and is not airborne. Airborne aircraft and grounded aircraft holding ammunition continue through the ordinary player-fire eligibility checks.
+An aircraft that is on the ground without ammo no longer accepts attack orders. In the air, or with ammo, nothing has changed.

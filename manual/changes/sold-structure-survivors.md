@@ -1,5 +1,5 @@
 ---
-title: Fix structure sales with unusable survivor types
+title: Fix a crash and a hang when a building with survivors is sold
 category: fix
 release: 0.3.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero]
 ---
 
-Selling a structure could hang while picking a second engineer or crash when a survivor type was unset. The sale now skips that survivor when repeated picks still return engineers or when the type is unset.
+Selling a building could crash the game if the infantry type of a [survivor](/systems/destruction-and-debris/#survivor-types) wasn't set, or hang it while it was choosing a survivor after an engineer. Now the game tries to choose someone else, and if that fails, this survivor doesn't get out.

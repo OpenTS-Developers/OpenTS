@@ -1,5 +1,5 @@
 ---
-title: Decode compressed audio frames in isolation
+title: Fix loud static in music and sounds when another sound starts
 category: fix
 release: 0.2.0
 targets:
@@ -10,4 +10,6 @@ credit:
 - ZivDero
 ---
 
-A sound effect that started while the music track or another compressed sound was decoding its next block could turn that other sound into loud static until it ended. Each sound now decodes on its own, so a new sound effect no longer affects one already playing. A compressed block whose sizes exceed the decoder's limits now ends the sample before that block, as a block without the marker does.
+When a sound effect started, the rest of the music or of another compressed sound sometimes turned into loud static. Now a new sound no longer affects those that are already playing.
+
+If a [block](/formats/aud/#blocks) of a compressed file is larger than the limits, the sound now ends before this block, as it does with a wrong marker.

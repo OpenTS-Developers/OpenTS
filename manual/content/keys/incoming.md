@@ -1,20 +1,21 @@
 ---
 key: Incoming
-summary: The projectile speed below which infantry fire can make the target cell's occupants scatter.
+summary: "Speed below which shots from infantry make units scatter, from 0 to 100."
+section: movement-and-terrain#scattering
 see_also: ["Speed", "Primary", "PlayerScatter", "Scatter"]
 when_omitted:
   kind: value
   value: "0"
 ---
 
-When an infantryman's firing animation reaches its launch point, the target's cell is warned that a threat is coming if the infantryman's weapon is slow. The warning is raised even when the shot is called off at that point.
+With `0`, units never scatter from shots by infantry. Shots by aircraft don't depend on this setting. Vehicles and buildings never cause scattering by firing, only by hitting.
 
-The weapon tested is always the infantry type's [`Primary`](/keys/primary/) weapon, or its [`Elite`](/keys/elite/) weapon once the infantryman is elite, whichever weapon it fires. It counts as slow when its speed is strictly below this value. The stock rules use `10`. At `0` no weapon is slow enough, so infantry fire never raises the warning.
+For homing projectiles, those with a [`ROT`](/keys/rot/#scope-bullettype) above `0`, the value is compared with the [`Speed`](/keys/speed/#scope-weapontype) of the weapon. All others have a speed that depends on the weapon's [`Range`](/keys/range/#scope-weapontype), in cells, and on [`Gravity`](/keys/gravity/):
 
-Only infantry fire reads this setting. Aircraft fire also warns the target's cell, but does not check this value.
+```text
+speed = 6.85 × √(Range × Gravity)
+```
 
-This value uses the same 0 to 100 scale as a weapon's [`Speed`](/keys/speed/#scope-weapontype). Values outside that range are clamped into it.
+The game rounds both speeds, so set `Incoming` at least 2 higher than the result. Projectiles with [`Floater=yes`](/keys/floater/) are slower than the formula says. The formula also applies to [instant hits](/systems/projectile-flight/#instant-hits), so with a high value, units scatter from machine guns too.
 
-A weapon whose projectile has [`ROT=0`](/keys/rot/#scope-bullettype) does not use its written `Speed`. Its launch speed is worked out from its range and gravity once the rules are read, and that speed is the one compared.
-
-Occupants of a warned cell scatter under the conditions in [`PlayerScatter`](/keys/playerscatter/#when-a-threat-is-coming).
+Only the [`Primary`](/keys/primary/) of the infantry counts, or its [`Elite`](/keys/elite/) weapon at elite rank if it has one, even if it fires its `Secondary`.

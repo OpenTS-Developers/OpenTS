@@ -1,21 +1,13 @@
 ---
 key: IonGround
 scope: scenarios
-label: Scenario lighting
-see_also: [Ground, IonLevel, "system:ion-storms"]
+label: Maps
+summary: How much darker the whole map is during an ion storm. 0.1 takes away a tenth of normal daylight.
+section: ion-storms#lighting
+see_also: [Ground, IonLevel]
 when_omitted:
   kind: context-dependent
-  note: This scenario's Ground value with any fraction dropped, so every Ground value below 1 gives 0.
+  note: The value of `Ground` in the same map without its decimals, so normally `0`.
 ---
 
-```ini title="map file"
-[Lighting]
-Ground=.1
-IonGround=.1
-```
-
-While an ion storm runs, `IonGround` replaces [`Ground`](/keys/ground/) as the light subtracted from every cell. It uses the same scale, a fraction of full light, so `0` darkens nothing and `.1` removes a tenth of full light. `IonGround` takes over on the frame the storm breaks, and `Ground` returns on the frame it ends. Neither change fades.
-
-:::caution[Set IonGround whenever the map sets Ground]
-A map that sets `Ground` below `1` and omits `IonGround` has no ground darkening for the length of every storm. Write the value to both keys to keep the darkening during storms.
-:::
+If the map sets [`Ground`](/keys/ground/), set `IonGround` to the same value. Otherwise the map normally gets brighter when the storm starts.

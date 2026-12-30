@@ -1,13 +1,13 @@
 ---
 key: ClearToBlueMoldLat
-summary: Tile set holding the sixteen blend pieces laid where blue mold meets other terrain.
+summary: Tile set with the transitions between blue mold and other ground.
 see_also: [ClearToRoughLat, BlueMoldTile]
 when_omitted:
   kind: value
   value: "-1"
-  note: No tile set is selected, so the role stays unresolved.
+  note: No tile set.
 ---
 
-Blue mold blends by the rule [`ClearToRoughLat`](/keys/cleartoroughlat/) describes, against the plain [`BlueMoldTile`](/keys/bluemoldtile/) tile. It blends last of the seven families, so it works on whatever tile the other six left in the cell.
+The value is the number of the [tile set](/systems/theaters/#special-tile-sets), such as `21` for `[TileSet0021]`.
 
-Blue mold keeps blending when this set is unresolved. A theater that resolves `BlueMoldTile` but not this set lays wrong tiles on its blue mold; the caution on [`ClearToRoughLat`](/keys/cleartoroughlat/) gives which.
+The 16 tiles have a [fixed order](/systems/theaters/#transitions). If the theater has [`BlueMoldTile`](/keys/bluemoldtile/) but no transitions, the edges show wrong tiles.

@@ -1,19 +1,15 @@
 ---
 key: Volume
 scope: themes
-label: Track loudness
+label: Music tracks
+summary: How loud the track is, from 0 for silent to 1 for full volume. Values above 1 are percentages.
+section: music#new-tracks
 see_also: [Sound, ScoreVolume]
 when_omitted:
   kind: value
   value: "1.0"
 ---
 
-`Volume=` sets how loud the music track plays, as a share of the level the [`ScoreVolume`](/keys/scorevolume/) option gives every track. It uses the same scale as the music volume slider: `Volume=0.5` with the slider at full sounds as loud as a track without the key with the slider at half. A value above 1 is read as a percentage, so `0.5` and `50` mean the same thing. The value is held between silence and full loudness, so no track plays louder than its file.
+The value is a share of the music volume that the player has set. `1` is as loud as the file itself, so you can only make a track quieter. To make it louder, change the file.
 
-```ini title="theme01.ini"
-[MYTHEME]
-Name=Example theme
-Volume=0.7
-```
-
-A value that is not a number is ignored, and the track plays at full loudness.
+Be careful with values just above `1`: `1.5` is 1.5%, which is nearly silent. Enter the value without `%`, or it is ignored.

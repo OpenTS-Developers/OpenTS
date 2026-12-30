@@ -1,5 +1,5 @@
 ---
-title: Count every listed construction yard as one
+title: Fix Construction Yards being ignored unless they are first in BuildConst
 category: fix
 release: 0.2.0
 targets:
@@ -18,16 +18,16 @@ targets:
 credit: [ZivDero, AlexB]
 ---
 
-`BuildConst` under `[AI]` in `rules.ini` lists the construction yard types. A structure of any listed type now counts as a construction yard, where only the first entry used to.
+Only the first building in [`BuildConst`](/keys/buildconst/) counted as a Construction Yard. Now all of them do. This fixes several problems with the others:
 
-A house whose only yard was a later entry used to count as owning no yard. A computer house in that state built no structures, and a player in that state got no low power warning.
+- An AI that only had one of them didn't build anything, and a player didn't get the low power warning.
+- They could build for any country. Now they follow the same [rule for owners](/systems/production/#owners) as the first one, unless [`MultiMCV=yes`](/keys/multimcv/) is set.
+- When a player lost a Construction Yard because it was captured, the building that they were placing was canceled if they had no Construction Yard of the first type left. Now it is only canceled if they have none at all.
+- The AI didn't treat a vehicle that deploys into one of them as an MCV. Now it looks for a place and deploys it, and its ion cannon uses the [value of an MCV](/systems/superweapons/#ai-ion-cannon-targets) for it.
+- The deploy cursor of their MCVs checked the wrong cells. Now the no-deploy cursor appears where there isn't enough room.
 
-A later-entry yard could also build for any country. It is now limited to what its country may own, as a first-entry yard is, unless `MultiMCV=yes` is set.
+The [base plan](/systems/ai-base-building/#base-plan) of the AI now starts with a Construction Yard from the list that its country can own. A `Prerequisite` that is any Construction Yard from the list no longer stops the AI from planning a building.
 
-Losing a construction yard to capture used to cancel the structure the player was placing whenever no first-entry yard remained. It is now canceled only when the player has no listed yard left.
-
-A vehicle whose `DeploysInto` in its `rules.ini` section names any listed yard now counts as an MCV. A computer house sends it to find a site and deploy, and a computer house's ion cannon values it as an MCV when choosing a target. Its deploy cursor now shows no-deploy where the yard cannot be placed; it used to check the wrong cells.
-
-A computer house's generated base plan now starts from a listed yard the house may own. The plan treats a prerequisite that names any listed yard as met, where only the first entry used to count. `BuildPower` under `[AI]` lists the power plants a computer house builds. When the house may own none of them, the plan now leaves out the power plant, where it used to add an empty entry. A starting plan of fewer than three structures is now the whole plan, where the game used to read past its end.
+If the country of the AI can't own any power plant from [`BuildPower`](/keys/buildpower/), the plan now has no power plant at this point, where it used to have an empty entry. A plan with fewer than three buildings now works, while the game used to read invalid data after its end.
 
 AlexB is credited for the ts-patches bundle that first read this list whole.

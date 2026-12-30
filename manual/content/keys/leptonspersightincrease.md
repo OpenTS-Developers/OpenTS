@@ -1,23 +1,22 @@
 ---
 key: LeptonsPerSightIncrease
-summary: Height in leptons that earns ten percent more sight range per step.
-see_also: ["system:map-visibility", Sight, VeteranSight, EliteSight]
+summary: How much height lets units and buildings see 10% farther, in leptons.
+section: map-visibility#height
+see_also: [Sight, VeteranSight, EliteSight]
 when_omitted:
   kind: value
   value: "50"
 ---
 
-An object sees ten percent further for each whole multiple of this value in the height the engine records for it. Height counts from the map's lowest level, so standing on a hill counts. One height level is 104 leptons. Lower values make height worth more.
-
-| Value | One level up | Four levels up |
-| --- | --- | --- |
-| `50` | 20 percent further | 80 percent further |
-| `26` | 40 percent further | 160 percent further |
-
-For vehicles, infantry and structures, the bonus multiplies the sight range for the object's rank, which is [`Sight=`](/keys/sight/) or a positive [`VeteranSight`](/keys/veteransight/#scope-aircrafttype) or [`EliteSight`](/keys/elitesight/), before the `SIGHT` ability multiplier applies. The result is rounded down to whole cells. A short sight range can therefore gain nothing: `Sight=3` one level up comes to 3.6 and still reveals 3 cells. [Sight range](/systems/map-visibility/#sight-range) gives the full calculation.
-
-A vehicle, infantryman or structure uses its current height, checked on every look. Aircraft do not apply a height bonus to their sight range.
-
-:::danger[Keep the value above zero]
-`LeptonsPerSightIncrease=0` divides by zero and crashes the game as soon as the first vehicle, infantryman, aircraft or structure is placed on the map.
+:::danger
+Don't set it to `0`, or the game crashes as soon as a unit or building is placed on the map.
 :::
+
+To turn the bonus off, set a value above any height that your units get to, such as `10000`.
+
+```text
+steps = height / LeptonsPerSightIncrease, rounded down
+cells = Sight × (1 + 0.1 × steps), rounded down
+```
+
+One height level is 104 leptons. Because the result is rounded down, units with a low [`Sight`](/keys/sight/) may not see farther on a small hill.

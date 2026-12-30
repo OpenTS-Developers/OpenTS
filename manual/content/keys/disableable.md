@@ -1,6 +1,6 @@
 ---
 key: Disableable
-summary: Parsed flag that the engine never uses.
+summary: Does nothing. Use ImmuneToEMP or Powered instead.
 no_effect: true
 see_also: ["system:emp-pulse", "system:power", Powered]
 when_omitted:
@@ -8,7 +8,4 @@ when_omitted:
   value: "yes"
 ---
 
-`Disableable=no` does not protect a structure from being shut down. Other settings decide that:
-
-- An EM pulse powers off and stuns every structure it reaches unless the structure's type sets [`ImmuneToEMP=yes`](/keys/immunetoemp/). [What a pulse reaches](/systems/emp-pulse/#what-a-pulse-reaches) lists the other exceptions.
-- Low power shuts down only a structure whose type sets [`Powered=yes`](/keys/powered/) and drains power.
+[`ImmuneToEMP=yes`](/keys/immunetoemp/) protects a building from EMPs. With [`Powered=no`](/keys/powered/), the building normally works even during low power.

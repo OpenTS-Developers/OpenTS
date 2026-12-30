@@ -1,7 +1,8 @@
 ---
 key: TiberiumGrows
 scope: global-rules
-label: Multiplayer default
+label: Multiplayer games
+summary: Does nothing. When Tiberium grows in multiplayer, it always grows fast.
 no_effect: true
 see_also: ["system:tiberium"]
 when_omitted:
@@ -9,4 +10,4 @@ when_omitted:
   value: "yes"
 ---
 
-A game against other machines always uses fast Tiberium growth. A single-player mission sets it with the [`TiberiumGrows` entry in `[SpecialFlags]`](/keys/tiberiumgrows/#scope-scenarios), which also describes the skirmish case.
+For missions, set [`TiberiumGrows`](/keys/tiberiumgrows/#scope-scenarios) in `[SpecialFlags]` of the map.

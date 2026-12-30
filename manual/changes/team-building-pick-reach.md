@@ -1,5 +1,5 @@
 ---
-title: Skip buildings a team cannot reach
+title: Fix teams being sent to buildings that they can't reach
 category: fix
 release: 0.3.0
 targets:
@@ -12,4 +12,4 @@ targets:
 credit: [ZivDero]
 ---
 
-The team script actions Attack enemy building and Moveto enemy building picked a building in any movement zone, so a team on an island could be sent after a building across the water that none of its members could reach. They now skip a building that no member of the team can reach or, through its type's `TargetZoneScan=`, may target from its own zone. Members that burrow or fly reach every building. When no building is left, the team takes the next line of its script.
+The script missions [Attack enemy building](/mapping/missions/tmission-attack-building-with-property/) and [Moveto enemy building](/mapping/missions/tmission-moveto-building-with-property/) could choose a building across the water that no unit in the team could get to. Now they ignore a building unless at least one unit can get there or is allowed to choose it by its [`TargetZoneScan`](/keys/targetzonescan/). Units that fly or travel underground can get to every building. If no building is left, the team goes on with the next line of its script.

@@ -1,5 +1,5 @@
 ---
-title: Let a type say it is immune to an EM pulse
+title: Allow units and buildings to be immune to EMPs
 category: feature
 release: 0.2.0
 targets:
@@ -23,8 +23,8 @@ targets:
 credit: [ZivDero, Rampastring]
 ---
 
-`ImmuneToEMP=yes` in an object type's section of `rules.ini` protects that object from EM pulses. A pulse does not stun an immune vehicle, landed aircraft or cyborg, crash an immune aircraft that is taking off or landing, power off an immune structure, or destroy an immune limpet mine. An immune object still springs its Paralyzed trigger event.
+With the new [`ImmuneToEMP=yes`](/keys/immunetoemp/), an EMP no longer [affects](/systems/emp-pulse/#affected-units) a unit or building: it isn't disabled, aircraft that are taking off or landing don't crash, and limpet mines aren't destroyed. The trigger event [Paralyzed](/mapping/events/tevent-paralyzed/) still happens.
 
-`IsCoreDefender=yes` on a structure or vehicle used to make it immune whatever the rest of its section said. It now makes `ImmuneToEMP` default to `yes`, so Firestorm's Core Defender stays immune unless its section sets `ImmuneToEMP=no`.
+Vehicles and buildings with `IsCoreDefender=yes` were always immune. Now this setting only makes `ImmuneToEMP=yes` the default for them, so you can turn the immunity off with `ImmuneToEMP=no`.
 
-Rampastring is credited for the Vinifera feature this follows.
+Rampastring wrote the Vinifera feature that this is based on.

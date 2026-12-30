@@ -1,20 +1,15 @@
 ---
 key: PatrolScan
-summary: How often a patrolling team looks around for something to attack.
+summary: How often a team on patrol looks for enemies, in minutes at 15 fps.
+section: ai-team-production#choosing-targets
 see_also: [LeadershipRating, "system:target-selection"]
 when_omitted:
   kind: value
   value: ".016"
 ---
 
-The value is in minutes and becomes a whole number of frames, so the default is 14 frames at 900 frames to the game minute. Only the [Patrol to waypoint...](/mapping/missions/tmission-patrol/) team mission reads it.
-
-At each interval, a patrolling team looks for the greatest threat within its leader's [`GuardRange`](/keys/guardrange/), or within the leader's weapon range when `GuardRange` is zero. If it finds one, the team attacks it. If it finds none, the team drops any target it was attacking and continues toward its waypoint.
-
-[The team leader](/systems/ai-team-execution/#the-team-leader) explains which member leads.
-
-The interval counts game frames, not the time since each team started patrolling, so every patrolling team in the scenario scans on the same frames.
-
-:::danger[Keep the interval at one frame or more]
-`PatrolScan=0`, or any value closer to zero than `1/900` (about `0.0011`), gives an interval of zero frames. The game then crashes with a divide by zero the first time any team runs a Patrol mission.
+:::danger
+Set it to at least `.0012`, or the game crashes when a team patrols.
 :::
+
+With a higher value, the team notices enemies later and can drive past them. Only the mission [Patrol to waypoint](/mapping/missions/tmission-patrol/) uses this setting.

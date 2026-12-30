@@ -1,5 +1,5 @@
 ---
-title: Add trigger actions for map scripting
+title: Add 13 trigger actions, such as Give Credits and Create Building At
 category: feature
 release: 0.2.0
 targets:
@@ -45,4 +45,13 @@ targets:
 credit: [ZivDero, Rampastring]
 ---
 
-Maps gain thirteen trigger actions for credits, building placement, short-game rules, allied visibility, object management, missions, alliances, and autosaves. Rampastring wrote the Tiberian Sun patches implementation these actions follow.
+These trigger actions are new:
+
+- **Money and buildings:** [Give Credits...](/mapping/actions/taction-give-credits/), [Create Building At...](/mapping/actions/taction-create-building-at/)
+- **Units and buildings with the tag of the trigger:** [Make Elite](/mapping/actions/taction-make-elite/), [Delete Attached Objects](/mapping/actions/taction-delete-object/)
+- **Houses:** [All Assign Mission...](/mapping/actions/taction-all-assign-mission/), [Destroy all of...](/mapping/actions/taction-house-destroy-all/)
+- **Alliances:** [Make Ally (One-Way)...](/mapping/actions/taction-make-ally-one-way/), [Make Enemy (One-Way)...](/mapping/actions/taction-make-enemy-one-way/), [Enable Ally Reveal](/mapping/actions/taction-enable-ally-reveal/), [Disable Ally Reveal](/mapping/actions/taction-disable-ally-reveal/)
+- **Rules of the match:** [Enable Short Game](/mapping/actions/taction-enable-short-game/), [Disable Short Game](/mapping/actions/taction-disable-short-game/)
+- **Saving:** [Create Autosave](/mapping/actions/taction-create-autosave/)
+
+Rampastring wrote the ts-patches version that these actions follow.

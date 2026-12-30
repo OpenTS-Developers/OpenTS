@@ -18,8 +18,6 @@
 #include <variant>
 #include <vector>
 
-// The messages of launch.proto as plain structs. Encode writes the canonical encoding, Decode
-// accepts any valid one, and fields kept in Unknown are written back in field-number order.
 
 namespace Launch
 {
@@ -32,13 +30,12 @@ namespace Launch
 	using ProtoMessage::RuleBreak;
 	using ProtoMessage::Encoded;
 
-	// The only request version this engine runs.
 	constexpr std::uint32_t REQUEST_VERSION = 1;
 
-	// The largest request file the engine reads; a larger one is refused as malformed.
 	constexpr std::size_t REQUEST_MAX_SIZE = 1u << 20;
 
-	// Open enumerations: a value outside the list is kept as it was read.
+	// A test compares these enums with docs/launch/launch.proto.
+	// A newer version can have more values. They are kept when a file is read, so expect them.
 	enum class GameKind : std::int32_t {
 		GAME_KIND_UNKNOWN = 0,
 		GAME_KIND_CAMPAIGN = 1,
@@ -81,10 +78,10 @@ namespace Launch
 
 	enum class RequestFault : std::uint8_t {
 		NONE,
-		MALFORMED,   // the bytes are not a valid encoding, or the file is past REQUEST_MAX_SIZE
-		VERSION,     // version is not REQUEST_VERSION, 0 included
-		NO_VERB,     // no verb this engine knows is set
-		TEXT,        // a string is not valid UTF-8
+		MALFORMED,
+		VERSION,
+		NO_VERB,	// Nothing to do, or something that this version doesn't know.
+		TEXT,		// Not valid UTF-8.
 	};
 
 	namespace Message
@@ -99,10 +96,9 @@ namespace Launch
 	using Verb = std::variant<std::monostate, Message::Play, Message::Load, Message::Replay, Message::Verify, Message::Capture>;
 }
 
-// One struct per message, named as the schema names it, with the codec functions beside them
-// so that argument-dependent lookup finds them.
 namespace Launch::Message
 {
+	// The messages of docs/launch/launch.proto, which has a description of all fields.
 	struct Player {
 		std::uint32_t House = 0;
 		std::string Name;
@@ -126,7 +122,6 @@ namespace Launch::Message
 		UnknownFields Unknown;
 	};
 
-	// The Game message: what every machine in a game shares. A replay stores one as LNCH.
 	struct Game {
 		GameKind Kind = GameKind::GAME_KIND_UNKNOWN;
 		std::optional<std::uint32_t> Seed;
@@ -180,7 +175,6 @@ namespace Launch::Message
 		UnknownFields Unknown;
 	};
 
-	// A present tunnel whose fields are all empty encodes as absent.
 	struct Network {
 		std::int32_t Port = 0;
 		std::vector<Peer> Peers;
@@ -217,8 +211,6 @@ namespace Launch::Message
 		UnknownFields Unknown;
 	};
 
-	// Network and Fixture are optional because the rules of a request depend on whether the
-	// launcher sent them.
 	struct Play {
 		Launch::Message::Game Game;
 		std::string MapPath;
@@ -296,7 +288,6 @@ namespace Launch::Message
 		UnknownFields Unknown;
 	};
 
-	// Appends the canonical encoding of a message to out.
 	void Encode(Game const & message, Bytes & out);
 	void Encode(Player const & message, Bytes & out);
 	void Encode(Option const & message, Bytes & out);
@@ -320,23 +311,18 @@ namespace Launch::Message
 
 	RequestFault Decode_Request(ByteSpan data, Request & request);
 
-	// Replaces message with the decoded bytes; false on malformed input, message partly filled.
 	bool Decode(ByteSpan data, Game & message);
 	bool Decode(ByteSpan data, Player & message);
 	bool Decode(ByteSpan data, Option & message);
 	bool Decode(ByteSpan data, FileHash & message);
 	bool Decode(ByteSpan data, Result & message);
 
-	// As Decode, but false also on a broken limit, which broken names (NONE when malformed).
 	bool Decode(ByteSpan data, Game & message, LimitsType const & limits, RuleBreak & broken);
 
-	// Returns the first of the limits that message breaks, or NONE.
 	RuleBreak Check_Limits(Game const & message, LimitsType const & limits);
 
-	// Returns NOT_ASCENDING when a list in message is out of the order launch.proto sets, or NONE.
 	RuleBreak Check_Order(Game const & message);
 
-	// For the codec of another namespace whose messages nest these.
 	bool Read_Message(ByteSpan data, Game & message, ProtoMessage::DecodeContext * context);
 	bool Read_Message(ByteSpan data, Player & message, ProtoMessage::DecodeContext * context);
 	bool Read_Message(ByteSpan data, Option & message, ProtoMessage::DecodeContext * context);

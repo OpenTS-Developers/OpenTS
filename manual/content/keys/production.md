@@ -1,27 +1,20 @@
 ---
 key: Production
-summary: The IQ at which a computer house builds without waiting for a trigger.
+summary: The minimum IQ at which the AI builds its base and units without waiting for a trigger.
+section: base-attacked#iq
 see_also: [IQ, MaxIQLevels, BuildConst]
 when_omitted:
   kind: value
   value: "5"
 ---
 
-A computer house whose [`IQ`](/keys/iq/) is at or above this value builds without waiting for a trigger. Every game frame, the house is marked as started, as base-building and as alerted. A human player's house is never marked this way.
+In a mission, a house with a lower `IQ` starts to build after one of these trigger actions:
 
-The three marks have these effects:
+- [Production Begins...](/mapping/actions/taction-begin-production/)
+- [Auto Base Building...](/mapping/actions/taction-base-building/), which also makes its MCVs deploy automatically
 
-- **Started.** The house's factories, the construction yard included, begin building what the house has chosen. An unstarted computer house still decides which structure, vehicle, infantry and aircraft it wants next, but none of its factories starts on them.
-- **Base-building.** The house's [MCVs deploy and hunt on their own](/keys/buildconst/).
-- **Alerted.** No effect.
+The [mission of a team](/mapping/missions/tmission-begin-production/) with the name "Begin production" does the same as the first one.
 
-The same check also marks a computer house as started and alerted whenever it is already marked as base-building. Base-building therefore brings the other two marks with it, whatever the house's IQ. These routes set marks without the threshold:
+This doesn't start its AI triggers. They need [AI triggers begin...](/mapping/actions/taction-begin-ai-triggers/), even with a high `IQ`.
 
-- The [Auto Base Building...](/mapping/actions/taction-base-building/) trigger action sets base-building.
-- A computer house's MCV deploying into a construction yard outside a campaign game sets base-building.
-- The [Production Begins...](/mapping/actions/taction-begin-production/) trigger action and the [Begin production](/mapping/missions/tmission-begin-production/) team mission set only the started mark.
-- The [Autocreate Begins...](/mapping/actions/taction-autocreate/) trigger action sets only the alerted mark.
-- A house the computer takes over from a player who leaves the game is marked started and base-building, but only if it owns a construction yard.
-- A house the computer takes over because its player did not return to a loaded multiplayer save is marked started.
-
-Outside a campaign game, the computer opponents the game adds get [`MaxIQLevels`](/keys/maxiqlevels/) as their IQ, and so does a house the computer takes over from a player. Those houses meet this threshold unless it is set above `MaxIQLevels`. In a campaign, this value decides which houses build from the start and which wait for a trigger.
+Don't set `Production` above [`MaxIQLevels`](/keys/maxiqlevels/), or the AI may never start to build in skirmish and multiplayer.

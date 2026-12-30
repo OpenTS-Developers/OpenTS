@@ -1,5 +1,5 @@
 ---
-title: Watch a multiplayer match as an observer
+title: Allow clients to add observers, and show defeated players the whole map
 category: feature
 release: 0.2.0
 targets:
@@ -36,10 +36,10 @@ credit:
 - dkeeton
 ---
 
-A seat listed under `[IsSpectator]` in `spawn.ini` watches the match without playing. The observer's house starts defeated with nothing on the map, even when the map gives objects to the observer's country, and sees the whole map with the radar up, and sees every house's cloaked and underground objects, pips and rank insignia as their owners do. Its credit readout shows the match time, it can message only everyone or the other observers, and it is left out of the score screen, the radar pane's name list and the statistics report.
+A client can now add [observers](/systems/observers/), who only watch the match, in the `[IsSpectator]` section of [`spawn.ini`](/formats/spawn-ini/#observers). They count as defeated from the start and have no units or buildings, even if the map gives some to their country. They see the whole map and the radar, and the cloaked and underground units, pips and rank symbols of all players. In place of the credits, they see how long the match has lasted. They can only write to everyone or to the other observers, and aren't on the score screen or in the match statistics.
 
-A defeated player now sees the whole map as an observer does. The fog is lifted and kept from growing back, and every house's cloaked and underground objects, pips and rank insignia are shown.
+Defeated players now see as much as an observer, without shroud and fog.
 
-`CoachMode=yes` in the `[Settings]` section of `spawn.ini` lets a defeated player keep their allies' vision and private chat instead of seeing the whole map.
+With `CoachMode=yes` in the `[Settings]` section of `spawn.ini`, defeated players only see the ground that they have explored and what their allies show them, and can still write to these allies. See [Coach mode](/systems/observers/#coach-mode).
 
-Iran wrote the spawner's observer seats, from the code he wrote for Red Alert. dkeeton added coach mode to ts-patches.
+Iran wrote the observer support for the CnCNet spawner using Iran's own code for Red Alert. dkeeton added coach mode to ts-patches.

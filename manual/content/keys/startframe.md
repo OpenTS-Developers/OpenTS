@@ -1,11 +1,9 @@
 ---
 key: StartFrame
-summary: Parsed frame index that the engine never uses.
+summary: Does nothing. StartStateAI sets the first frame of a particle.
 no_effect: true
-see_also: ["NumLoopFrames", "StartStateAI"]
+see_also: ["StartStateAI"]
 when_omitted:
   kind: value
   value: "0"
 ---
-
-Use [`StartStateAI`](/keys/startstateai/) to choose the frame a particle opens on. No drawing code reads this key.

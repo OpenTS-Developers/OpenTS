@@ -24,8 +24,6 @@
  *                  Last Update : April 22, 1996 [PWG]                     *
  *                                                                         *
  *  Actual member function for the field class.                            *
- *-------------------------------------------------------------------------*
- * Functions:                                                              *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -35,12 +33,6 @@
 #include <cstring>
 
 
-/// <summary>
-/// Creates a field that carries a character value.
-/// This routine, and its siblings below, are used by PacketClass as it builds up the
-/// field list for a packet. The value is copied into a buffer the field owns.
-/// </summary>
-/// <param name="id">The four character identifier to tag this field with.</param>
 FieldClass::FieldClass(char const *id, char data)
 {
 	strncpy(ID, id, sizeof(ID));
@@ -52,12 +44,6 @@ FieldClass::FieldClass(char const *id, char data)
 }
 
 
-/// <summary>
-/// Creates a field that carries an unsigned character value.
-/// The value is copied into a buffer the field owns. Character sized data needs no
-/// swapping, so it survives the trip across the network untouched.
-/// </summary>
-/// <param name="id">The four character identifier to tag this field with.</param>
 FieldClass::FieldClass(char const *id, unsigned char data)
 {
 	strncpy(ID, id, sizeof(ID));
@@ -69,12 +55,6 @@ FieldClass::FieldClass(char const *id, unsigned char data)
 }
 
 
-/// <summary>
-/// Creates a field that carries a short value.
-/// The value is copied into a buffer the field owns, and the recorded data type lets
-/// the packet byte swap it when it travels to another machine.
-/// </summary>
-/// <param name="id">The four character identifier to tag this field with.</param>
 FieldClass::FieldClass(char const *id, short data)
 {
 	strncpy(ID, id, sizeof(ID));
@@ -86,12 +66,6 @@ FieldClass::FieldClass(char const *id, short data)
 }
 
 
-/// <summary>
-/// Creates a field that carries an unsigned short value.
-/// The value is copied into a buffer the field owns, and the recorded data type lets
-/// the packet byte swap it when it travels to another machine.
-/// </summary>
-/// <param name="id">The four character identifier to tag this field with.</param>
 FieldClass::FieldClass(char const *id, unsigned short data)
 {
 	strncpy(ID, id, sizeof(ID));
@@ -103,12 +77,6 @@ FieldClass::FieldClass(char const *id, unsigned short data)
 }
 
 
-/// <summary>
-/// Creates a field that carries a long value.
-/// The value is copied into a buffer the field owns, and the recorded data type lets
-/// the packet byte swap it when it travels to another machine.
-/// </summary>
-/// <param name="id">The four character identifier to tag this field with.</param>
 FieldClass::FieldClass(char const *id, int data)
 {
 	strncpy(ID, id, sizeof(ID));
@@ -120,12 +88,6 @@ FieldClass::FieldClass(char const *id, int data)
 }
 
 
-/// <summary>
-/// Creates a field that carries an unsigned long value.
-/// The value is copied into a buffer the field owns, and the recorded data type lets
-/// the packet byte swap it when it travels to another machine.
-/// </summary>
-/// <param name="id">The four character identifier to tag this field with.</param>
 FieldClass::FieldClass(char const *id, unsigned int data)
 {
 	strncpy(ID, id, sizeof(ID));
@@ -137,12 +99,6 @@ FieldClass::FieldClass(char const *id, unsigned int data)
 }
 
 
-/// <summary>
-/// Creates a field that carries a text string.
-/// The string is copied into the field along with its terminating null, so the caller
-/// is free to discard the original.
-/// </summary>
-/// <param name="id">The four character identifier to tag this field with.</param>
 FieldClass::FieldClass(char const *id, char const *data)
 {
 	strncpy(ID, id, sizeof(ID));
@@ -154,14 +110,6 @@ FieldClass::FieldClass(char const *id, char const *data)
 }
 
 
-/// <summary>
-/// Creates a field that carries an arbitrary block of data.
-/// Use this routine when the payload is not one of the simple types -- the block is
-/// copied verbatim and is not byte swapped when the packet crosses the network.
-/// </summary>
-/// <param name="id">The four character identifier to tag this field with.</param>
-/// <param name="data">Pointer to the block of data to copy into the field.</param>
-/// <param name="length">The length of the data block in bytes.</param>
 FieldClass::FieldClass(char const *id, void *data, int length)
 {
 	strncpy(ID, id, sizeof(ID));
@@ -173,11 +121,6 @@ FieldClass::FieldClass(char const *id, void *data, int length)
 }
 
 
-/// <summary>
-/// Destroys the field and releases its data buffer.
-/// The field does not unlink itself, so the packet that owns the field list must detach
-/// it before deleting it.
-/// </summary>
 FieldClass::~FieldClass(void)
 {
 	delete[](Data);

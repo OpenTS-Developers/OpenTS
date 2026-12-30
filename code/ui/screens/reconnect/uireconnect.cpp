@@ -45,7 +45,6 @@ int UIReconnectPresenterClass::Take_Kick_Vote(void)
 
 namespace
 {
-
 class UIReconnectViewClass : public UIRmlViewClass
 {
 	public:

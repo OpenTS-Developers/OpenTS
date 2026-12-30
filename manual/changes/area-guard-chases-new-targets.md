@@ -1,11 +1,11 @@
 ---
-title: Units guarding another object engage each new target directly
+title: Fix guarding units going back between two targets
 category: fix
 release: 0.2.0
 targets: []
 credit: [ZivDero, JoyfulShush]
 ---
 
-A unit ordered to guard another object used to walk back to that object between targets, even when the next target was already in reach. It now heads straight for each new target. It still returns when it strays too far from the object it guards.
+Units that [guard another unit or a building](/systems/target-selection/#area-guard) went back to it after each target, even if the next one was already in range. Now they go directly to the next target. They still return if they get too far away.
 
-JoyfulShush is credited for the Vinifera fix this follows.
+JoyfulShush wrote the Vinifera fix that this is based on.

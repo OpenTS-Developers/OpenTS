@@ -1,11 +1,11 @@
 ---
-title: Alliance messages use the house's color
+title: Fix alliance messages using the country's color instead of the player's
 category: fix
 release: 0.2.0
 targets: []
 credit: [ZivDero, Rampastring]
 ---
 
-The message announcing that a player has allied with another used to appear in the color of the player's country, which can differ from the color the player chose for the match. It now appears in the player's own color.
+The message that a player has allied with another one had the color of the player's country, which can be different from the color that the player chose for the match. Now it has the player's own color.
 
-Rampastring is credited for the Vinifera change this follows.
+Rampastring wrote the Vinifera change that this is based on.

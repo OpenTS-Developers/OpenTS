@@ -25,9 +25,7 @@ unsigned char const Signature[4] = { 'O', 'T', 'S', 'V' };
 constexpr std::uint32_t FLAG_LZO = 0x0001;
 constexpr std::uint32_t FIELD_HEADER_SIZE = 8;
 constexpr std::uint32_t MAX_FIELD_LENGTH = 0x10000;
-// No game state comes near this, and a header asking for more is asking for memory.
 constexpr std::uint32_t MAX_CONTENT_LENGTH = 0x10000000;
-// A listing is a dozen short fields; a table beyond this is not one.
 constexpr std::uint32_t MAX_TABLE_LENGTH = 0x100000;
 
 
@@ -67,8 +65,6 @@ void Append(std::vector<unsigned char> & into, void const * data, std::size_t le
 }
 
 
-// Sizes a buffer the header asked for, and says so rather than throw when the process
-// cannot hold it.
 bool Reserve(std::vector<unsigned char> & buffer, std::size_t length)
 {
 	try {
@@ -124,16 +120,13 @@ struct HeaderType {
 };
 
 
-// The header checksum continues over the field table, so a listing can verify what it
-// reads without touching the content.
+// The last 4 bytes of the header are this checksum, so leave them out.
 std::uint32_t Header_CRC(unsigned char const * header, unsigned char const * table, std::uint32_t length)
 {
 	return(SaveFileClass::Checksum(table, length, SaveFileClass::Checksum(header, SaveFileClass::HEADER_SIZE - 4)));
 }
 
 
-// Decides everything the first 32 bytes can decide, in the order a caller wants to
-// hear about it: not ours, a version we do not read, or damage.
 SaveFileClass::ResultType Parse_Header(unsigned char const * bytes, std::uint32_t available, HeaderType & header)
 {
 	if (available < sizeof(Signature) || memcmp(bytes, Signature, sizeof(Signature)) != 0) {
@@ -251,7 +244,6 @@ void SaveFileClass::Set_Time(int id, FILETIME const & time)
 }
 
 
-// A string that does not fit is truncated to what does; the result is always terminated.
 bool SaveFileClass::Get_String(int id, char * text, int size) const
 {
 	if (text == nullptr || size <= 0) return(false);
@@ -264,8 +256,8 @@ bool SaveFileClass::Get_String(int id, char * text, int size) const
 
 	std::size_t length = field->Bytes.size();
 	if (length > (std::size_t)(size - 1)) {
-		// A cut never splits a UTF-8 sequence, so a shortened description stays text.
 		length = (std::size_t)(size - 1);
+		// Don't cut a UTF-8 character in half.
 		while (length > 0 && (field->Bytes[length] & 0xC0) == 0x80) length--;
 	}
 	memcpy(text, field->Bytes.data(), length);
@@ -344,14 +336,10 @@ SaveFileClass::ResultType SaveFileClass::Parse_Fields(unsigned char const * tabl
 }
 
 
-// The file lands under its final name only once every byte is on disk, so a save
-// interrupted at any point leaves the previous file untouched.
 SaveFileClass::ResultType SaveFileClass::Write(char const * path) const
 {
 	if (path == nullptr) return(RESULT_WRITE_FAILED);
 
-	// The reader's limits bind the writer too, so a save this build writes is one it reads,
-	// and one it cannot write leaves the file on disk alone.
 	if (Content.size() > MAX_CONTENT_LENGTH) return(RESULT_TOO_LARGE);
 	for (FieldType const & field : Fields) {
 		if (field.Bytes.size() > MAX_FIELD_LENGTH) return(RESULT_TOO_LARGE);
@@ -361,8 +349,6 @@ SaveFileClass::ResultType SaveFileClass::Write(char const * path) const
 	Serialize_Fields(table);
 	if (table.size() > MAX_TABLE_LENGTH) return(RESULT_TOO_LARGE);
 
-	// The compressed block is kept only when it is smaller than the content; otherwise
-	// the content is written where it already sits, rather than copied to be written.
 	std::vector<unsigned char> compressed;
 	unsigned char const * payload = Content.data();
 	std::uint32_t payload_length = (std::uint32_t)Content.size();
@@ -371,6 +357,7 @@ SaveFileClass::ResultType SaveFileClass::Write(char const * path) const
 	if (!Content.empty()) {
 		std::vector<unsigned char> work;
 		if (!Reserve(work, LZO1X_MEM_COMPRESS)
+		 // LZO can make data larger. This is the most that it needs.
 		 || !Reserve(compressed, Content.size() + Content.size() / 16 + 64 + 3)) {
 			return(RESULT_NO_MEMORY);
 		}
@@ -379,6 +366,7 @@ SaveFileClass::ResultType SaveFileClass::Write(char const * path) const
 		int const status = lzo1x_1_compress(Content.data(), (lzo_uint)Content.size(),
 			compressed.data(), &packed, work.data());
 
+		// Otherwise the content is stored uncompressed.
 		if (status == LZO_E_OK && packed < Content.size()) {
 			payload = compressed.data();
 			payload_length = (std::uint32_t)packed;
@@ -395,9 +383,9 @@ SaveFileClass::ResultType SaveFileClass::Write(char const * path) const
 	Put_U32(header + 16, payload_length);
 	Put_U32(header + 20, (std::uint32_t)Content.size());
 	Put_U32(header + 24, Checksum(payload, payload_length));
-	// The header checksum covers everything before itself, so it is filled in last.
 	Put_U32(header + 28, Header_CRC(header, table.data(), (std::uint32_t)table.size()));
 
+	// Write to a temporary file, so that the old save is still there if writing fails.
 	std::string const temporary = std::string(path) + ".tmp";
 
 	HANDLE const file = CreateFileA(temporary.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
@@ -432,7 +420,6 @@ SaveFileClass::ResultType SaveFileClass::Read(char const * path)
 		FILE_ATTRIBUTE_NORMAL, nullptr);
 	if (file == INVALID_HANDLE_VALUE) return(RESULT_MISSING);
 
-	// The header is judged before anything the file's size could ask for is allocated.
 	unsigned char head[HEADER_SIZE];
 	DWORD got = 0;
 	bool const ok = (ReadFile(file, head, HEADER_SIZE, &got, nullptr) != FALSE);
@@ -499,8 +486,9 @@ SaveFileClass::ResultType SaveFileClass::Read(char const * path)
 }
 
 
-// Reads the header and the field table only, so listing a folder of saves touches a
-// few hundred bytes of each file.
+/// <summary>
+/// Content stays empty.
+/// </summary>
 SaveFileClass::ResultType SaveFileClass::Read_Fields(char const * path)
 {
 	Fields.clear();

@@ -1,11 +1,11 @@
 ---
 key: AALimit
-summary: Parsed ceiling on anti-aircraft buildings that the engine never uses.
+summary: Does nothing. There is no separate limit for defenses against aircraft.
 no_effect: true
-see_also: ["system:ai-base-building", AARatio, BuildAA]
+see_also: ["system:ai-base-building"]
 when_omitted:
   kind: value
   value: "10"
 ---
 
-No count limits a computer base's anti-aircraft defenses. [The defense planner](/systems/ai-base-building/#base-defenses) fills each defense node with the category that makes up the smallest share of defense in the chosen quadrant of the base. A computer base therefore gets as many anti-aircraft defenses as those choices produce.
+How many [base defenses](/systems/ai-base-building/#base-defenses) the AI builds depends on [`AIBaseDefenseCoefficient`](/keys/aibasedefensecoefficient/).

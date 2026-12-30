@@ -1,22 +1,19 @@
 ---
 key: Sight
-summary: Radius in cells that the type reveals around itself for its owner.
-see_also: ["system:map-visibility", VeteranSight, EliteSight]
+summary: How far a unit or building reveals the map around itself, in cells.
+section: map-visibility#sight
+see_also: [VeteranSight, EliteSight]
 when_omitted:
   kind: value
   value: "0"
 ---
 
-```ini title="rules.ini"
-[MYSCOUT] ; example UnitType
-Sight=8
-MoveToShroud=yes
-```
+Set a whole number: decimals are dropped. Values above `10` work too.
 
-`Sight` counts whole cells. Unlike [`GuardRange`](/keys/guardrange/) and a weapon's [`Range`](/keys/range/#scope-weapontype), it is not converted to leptons.
+With `0`, buildings, vehicles and infantry reveal nothing, and the shroud or the fog can cover them. Players then can't click on them, not even on a building that they still see in the fog. So give all of them at least `1`. For aircraft, `0` has [a use](/keys/aircraftfogreveal/).
 
-A vehicle, infantryman or structure with no sight range reveals nothing. For them, `Sight=0` leaves no range unless the type gives that rank a positive [`VeteranSight`](/keys/veteransight/#scope-aircrafttype) or [`EliteSight`](/keys/elitesight/). Aircraft differ: a landed aircraft always reveals a radius of one cell, and an airborne aircraft with no sight range lifts only the fog, within [`AircraftFogReveal`](/keys/aircraftfogreveal/) cells, while fog of war is on. [Who looks, and when](/systems/map-visibility/#who-looks-and-when) covers the aircraft cases in full.
+Buildings see from the top cell of their foundation, not from the middle. A large building with a low `Sight` doesn't even reveal all of the ground it stands on.
 
-`Sight=` is the base range. Rookies and below-rookie objects use it; a type can replace it for promoted objects, as [Sight range](/systems/map-visibility/#sight-range) describes.
+Aircraft on the ground always see 1 cell.
 
-Out of weapon range, a human player's object fights back only when the attacker is within the range for its rank plus half a cell. [Retaliation](/systems/target-selection/#retaliation) gives the rule.
+When one of the player's units is hit from outside the range of its own weapon, it only [returns fire](/systems/target-selection/#returning-fire) if the attacker is within about its `Sight`.

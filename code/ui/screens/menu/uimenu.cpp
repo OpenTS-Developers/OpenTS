@@ -53,7 +53,6 @@ void UIMenuPresenterClass::Refresh(void)
 
 namespace
 {
-
 char const * Class_For(UIMenuKindType kind)
 {
 	switch (kind) {

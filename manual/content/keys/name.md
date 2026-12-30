@@ -1,4 +1,4 @@
 ---
 key: Name
-summary: The display name of a type definition, a scenario, a multiplayer map, or a music track.
+summary: The name that players see for a unit, building, country, map or music track.
 ---
