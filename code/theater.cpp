@@ -24,12 +24,12 @@ struct TheaterSeedType
 	char const * Root;
 	char const * IsoRoot;
 	char const * Suffix;
-	char const * MMSuffix;
-	char ImageLetter;
+	char const * MM;
+	char Char;
 	bool IsArctic;
 	bool IsIceGrowth;
-	float LowRadarBrightness;
-	float HighRadarBrightness;
+	float BrightnessStart;
+	float BrightnessEnd;
 };
 
 static TheaterSeedType const _Seeds[] = {
@@ -43,24 +43,24 @@ TheaterClass::TheaterClass(char const * name, bool listed) :
 	Root(name),
 	IsoRoot(name),
 	Suffix(),
-	MMSuffix(),
-	ImageLetter('\0'),
+	MM(),
+	Char('\0'),
 	IsArctic(false),
 	IsIceGrowth(false),
-	LowRadarBrightness(1.0f),
-	HighRadarBrightness(1.6f)
+	BrightnessStart(1.0f),
+	BrightnessEnd(1.6f)
 {
 	for (TheaterSeedType const & seed : _Seeds) {
 		if (stricmp(seed.Name, IniName) == 0) {
 			Root = seed.Root;
 			IsoRoot = seed.IsoRoot;
 			Suffix = seed.Suffix;
-			MMSuffix = seed.MMSuffix;
-			ImageLetter = seed.ImageLetter;
+			MM = seed.MM;
+			Char = seed.Char;
 			IsArctic = seed.IsArctic;
 			IsIceGrowth = seed.IsIceGrowth;
-			LowRadarBrightness = seed.LowRadarBrightness;
-			HighRadarBrightness = seed.HighRadarBrightness;
+			BrightnessStart = seed.BrightnessStart;
+			BrightnessEnd = seed.BrightnessEnd;
 			break;
 		}
 	}
@@ -142,16 +142,16 @@ bool TheaterClass::Read_INI(CCINIClass const & ini)
 	ini.Get_String(Name(), "Root", Root);
 	ini.Get_String(Name(), "IsoRoot", IsoRoot);
 	ini.Get_String(Name(), "Suffix", Suffix);
-	ini.Get_String(Name(), "MMSuffix", MMSuffix);
+	ini.Get_String(Name(), "MM", MM);
 
 	TStringID<2> letter;
-	if (ini.Get_String(Name(), "ImageLetter", "", letter) > 0) {
-		ImageLetter = (char)std::toupper((unsigned char)letter[0]);
+	if (ini.Get_String(Name(), "Char", "", letter) > 0) {
+		Char = (char)std::toupper((unsigned char)letter[0]);
 	}
 
 	IsArctic = ini.Get_Bool(Name(), "IsArctic", IsArctic);
 	IsIceGrowth = ini.Get_Bool(Name(), "IsIceGrowthEnabled", IsIceGrowth);
-	LowRadarBrightness = (float)ini.Get_Float(Name(), "LowRadarBrightness", LowRadarBrightness);
-	HighRadarBrightness = (float)ini.Get_Float(Name(), "HighRadarBrightness", HighRadarBrightness);
+	BrightnessStart = (float)ini.Get_Float(Name(), "BrightnessStart", BrightnessStart);
+	BrightnessEnd = (float)ini.Get_Float(Name(), "BrightnessEnd", BrightnessEnd);
 	return(true);
 }

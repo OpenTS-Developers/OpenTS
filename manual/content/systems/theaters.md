@@ -35,21 +35,21 @@ keys:
   - DirtTunnels
   - FileName
   - GreenTile
-  - HighRadarBrightness
+  - BrightnessEnd
   - Ice1Set
   - Ice2Set
   - Ice3Set
   - IceShoreSet
-  - ImageLetter
+  - Char
   - IsArctic
   - IsIceGrowthEnabled
   - IsoRoot
   - LastTilesInSet
-  - LowRadarBrightness
+  - BrightnessStart
   - Medians
   - MiscPaveTile
   - MMRampBase
-  - MMSuffix
+  - MM
   - Morphable
   - NonMarbleMadness
   - PavedRoadEnds
@@ -109,11 +109,11 @@ Enter the theater in the [`[Theaters]` list](/formats/rules-registries/#theaters
 Root=                   ; filename, no extension, default is SOMETHEATER
 IsoRoot=                ; filename, no extension, default is SOMETHEATER
 Suffix=                 ; file extension without the dot, required
-MMSuffix=               ; file extension without the dot, marble madness tiles
-ImageLetter=            ; one letter, for artwork with NewTheater=yes
+MM=                     ; file extension without the dot, marble madness tiles
+Char=                   ; one letter, for artwork with NewTheater=yes
 ```
 
-These settings are parts of file names. A theater with `Root=DESERT` and `Suffix=DES`, for example, has the control file `desert.ini` and the unit palette `UNITDES.PAL`. `Root` and `IsoRoot` can have up to 16 characters, `Suffix` and `MMSuffix` up to 8.
+These settings are parts of file names. A theater with `Root=DESERT` and `Suffix=DES`, for example, has the control file `desert.ini` and the unit palette `UNITDES.PAL`. `Root` and `IsoRoot` can have up to 16 characters, `Suffix` and `MM` up to 8.
 
 A theater needs at least the control file, three palettes and the tiles. If you want its artwork to look different from the other theaters, also make new files for trees, buildings and so on.
 
@@ -145,8 +145,8 @@ A new theater can share the artwork of an existing one. This one uses the artwor
 [AUTUMN]
 IsoRoot=ISOTEMP         ; opens ISOTEMP.MIX
 Suffix=TEM              ; opens TEM.MIX, uses ISOTEM.PAL and UNITTEM.PAL
-MMSuffix=MMT
-ImageLetter=T
+MM=MMT
+Char=T
 ```
 
 It still needs its own `autumn.ini` and `AUTUMN.PAL`, which can be copies of `temperat.ini` and `TEMPERAT.PAL`. `TEMPERAT.MIX` isn't opened for this theater, so copy what you need from it into `AUTUMN.MIX`.
@@ -169,11 +169,11 @@ The color of the ground on the radar comes from its tile files. The theater make
 
 ```ini title="rules.ini"
 [SOMETHEATER]
-LowRadarBrightness=1.0  ; float, for the ground at all heights
-HighRadarBrightness=1.6 ; float, additional factor at height level 12
+BrightnessStart=1.0     ; float, for the ground at all heights
+BrightnessEnd=1.6       ; float, additional factor at height level 12
 ```
 
-`HighRadarBrightness` has no effect at height level `0`. Above that, its effect increases evenly with every level. Trees and Tiberium aren't affected, because they have other radar colors.
+`BrightnessEnd` has no effect at height level `0`. Above that, its effect increases evenly with every level. Trees and Tiberium aren't affected, because they have other radar colors.
 
 ## Tile sets
 
@@ -231,11 +231,11 @@ The cliffs in the set have to be in the same order as in the original [`CliffSet
 
 ### Marble madness
 
-Marble madness is a simplified view of the ground for map editors. The game can't switch to it, but if the normal file of a tile is missing, it uses the marble madness file with the extension from [`MMSuffix`](/keys/mmsuffix/). You can turn this off for a tile set:
+Marble madness is a simplified view of the ground for map editors. The game can't switch to it, but if the normal file of a tile is missing, it uses the marble madness file with the extension from [`MM`](/keys/mm/). You can turn this off for a tile set:
 
 ```ini title="theater control file"
 [TileSet0000]
-NonMarbleMadness=65535  ; integer, 0: never use files with MMSuffix
+NonMarbleMadness=65535  ; integer, 0: never use files with MM
 ```
 
 ### Random maps

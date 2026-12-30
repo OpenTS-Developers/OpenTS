@@ -1190,8 +1190,8 @@ test('New theater artwork is renamed by image letter, not by a prefix list', () 
 		'void ObjectTypeClass::Theater_Naming_Convention(char * name, TheaterType theater) const',
 	);
 
-	assert.match(rename, /TheaterClass::As_Reference\(theater\)\.ImageLetter/, 'the letter comes from the theater');
-	assert.match(rename, /Theaters\[index\]->ImageLetter/, 'a name qualifies by carrying some theater letter');
+	assert.match(rename, /TheaterClass::As_Reference\(theater\)\.Char/, 'the letter comes from the theater');
+	assert.match(rename, /Theaters\[index\]->Char/, 'a name qualifies by carrying some theater letter');
 	assert.doesNotMatch(objtype, /"ga"|"na"|"gt"|"nt"|"ca"|"ct"/, 'no fixed prefix list remains');
 	assert.match(
 		functionBody(objtype, 'void ObjectTypeClass::Fetch_Normal_Image(void)'),

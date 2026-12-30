@@ -648,14 +648,14 @@ bool ObjectTypeClass::Read_INI(CCINIClass const & ini)
 /// </summary>
 void ObjectTypeClass::Theater_Naming_Convention(char * name, TheaterType theater) const
 {
-	char letter = TheaterClass::As_Reference(theater).ImageLetter;
+	char letter = TheaterClass::As_Reference(theater).Char;
 
 	if (letter == '\0' || name[0] == '\0' || name[1] == '\0') {
 		return;
 	}
 
 	for (int index = 0; index < Theaters.Count(); index++) {
-		if (toupper((unsigned char)name[1]) == toupper((unsigned char)Theaters[index]->ImageLetter)) {
+		if (toupper((unsigned char)name[1]) == toupper((unsigned char)Theaters[index]->Char)) {
 			name[1] = letter;
 			return;
 		}

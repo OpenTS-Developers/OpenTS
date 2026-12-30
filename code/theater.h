@@ -42,15 +42,15 @@ class TheaterClass
 		TStringID<16> Root;
 		TStringID<16> IsoRoot;
 		TStringID<8> Suffix;
-		TStringID<8> MMSuffix;
+		TStringID<8> MM;
 
 		// Second letter in the names of the artwork, or 0.
-		char ImageLetter;
+		char Char;
 
 		bool IsArctic;
 
 		bool IsIceGrowth;
 
-		float LowRadarBrightness;
-		float HighRadarBrightness;
+		float BrightnessStart;
+		float BrightnessEnd;
 };

@@ -251,7 +251,7 @@ The links go to the change notes, or to a page of the manual or the source code 
 | `fix_ear_blast.asm` | With `DisableScoreScreenAudio`, on by default, turned off all sound on DTA's multiplayer score screen because of a DirectSound bug. The sound of the score graph was always missing. | Replaced: OpenTS has its own audio engine. [audio-engine] |
 | `debugging_help.asm` (debug builds only) | Allowed several copies of the game to run at the same time. | Reworked: the launch option `-MULTIINSTANCE` allows this in all builds. [multiple-instances-option] |
 | `logger.asm` | Wrote a log file for each product. | Replaced by the debug log of OpenTS. [debug-log-console] |
-| Every product's `*_hacks.asm` | Didn't look for `.MMT` and `.MMS` files when a tile set had a missing file. | Reworked: only theaters with `MMSuffix` do this. `TEMPERATE` and `SNOW` have `MMT` and `MMS` by default. To turn it off for them, set `MMSuffix` to an extension that none of your files have. [theaters-declared-in-rules] |
+| Every product's `*_hacks.asm` | Didn't look for `.MMT` and `.MMS` files when a tile set had a missing file. | Reworked: only theaters with `MM` do this. `TEMPERATE` and `SNOW` have `MMT` and `MMS` by default. To turn it off for them, set `MM` to an extension that none of your files have. [theaters-declared-in-rules] |
 
 ## Not ported
 

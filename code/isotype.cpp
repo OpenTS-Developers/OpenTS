@@ -995,8 +995,8 @@ void IsometricTileTypeClass::Read_Control_File(TheaterType theater, bool from_cc
 					}
 				}
 				// Marble Madness tiles can have a file extension of their own.
-				if (!found_image && _NonMarbleMadness && !data.MMSuffix.empty()) {
-					_makepath(file_path, NULL, NULL, tile_name, data.MMSuffix);
+				if (!found_image && _NonMarbleMadness && !data.MM.empty()) {
+					_makepath(file_path, NULL, NULL, tile_name, data.MM);
 					if (from_ccfile) {
 						CCFileClass file(file_path);
 						found_image = file.Is_Available();

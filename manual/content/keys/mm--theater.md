@@ -1,5 +1,5 @@
 ---
-key: MMSuffix
+key: MM
 scope: theater
 label: Theaters
 summary: File extension of the marble madness tiles of this theater, without the dot.
@@ -10,6 +10,6 @@ when_omitted:
   note: "`MMT` for `TEMPERATE`, `MMS` for `SNOW`, and empty for all others."
 ---
 
-If the normal file of a tile is missing, the game uses the one with this extension. Without `MMSuffix`, or if the tile set has [`NonMarbleMadness=0`](/keys/nonmarblemadness/), it doesn't look for another file.
+If the normal file of a tile is missing, the game uses the one with this extension. Without `MM`, or if the tile set has [`NonMarbleMadness=0`](/keys/nonmarblemadness/), it doesn't look for another file.
 
 It can have up to 8 characters.

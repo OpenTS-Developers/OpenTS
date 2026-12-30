@@ -44,7 +44,7 @@ Number the tile sets from `0000` without gaps. The game stops at the first numbe
 
 The name of a tile file consists of the [`FileName`](/keys/filename/) of the set, the number of the tile with two digits, and the [`Suffix`](/keys/suffix/#scope-theater) of the theater as the extension: `CLEAR01.DES`. The numbers start at `01`. From the 100th tile on, they have three digits.
 
-If this file is missing, the game looks for one with the extension from [`MMSuffix`](/keys/mmsuffix/), unless the set has [`NonMarbleMadness=0`](/keys/nonmarblemadness/). If there is none either, the tile still has its number, but don't use it on a map, or the game can crash.
+If this file is missing, the game looks for one with the extension from [`MM`](/keys/mm/), unless the set has [`NonMarbleMadness=0`](/keys/nonmarblemadness/). If there is none either, the tile still has its number, but don't use it on a map, or the game can crash.
 
 ### Variants
 

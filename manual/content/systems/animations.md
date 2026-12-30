@@ -181,7 +181,7 @@ NewTheater=no           ; boolean, different second letters
 | `Theater=yes` | `SOMEANIM.TEM` | `SOMEANIM.SNO` |
 | `NewTheater=yes` on `GAFLAG` | `GTFLAG.SHP` | `GAFLAG.SHP` |
 
-`NewTheater` only works if the second letter of the file name is already the letter of a theater, such as `T` or `A`. For other theaters, the extension is set by [`Suffix`](/keys/suffix/#scope-theater), and the letter by [`ImageLetter`](/keys/imageletter/).
+`NewTheater` only works if the second letter of the file name is already the letter of a theater, such as `T` or `A`. For other theaters, the extension is set by [`Suffix`](/keys/suffix/#scope-theater), and the letter by [`Char`](/keys/char/).
 
 If the animation has an `Image` with another name, set `Theater` or `NewTheater` in the section with that name.
 

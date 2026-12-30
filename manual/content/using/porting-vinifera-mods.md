@@ -7,6 +7,7 @@ source_files:
   - code/init.cpp
   - code/rules.cpp
   - code/side.cpp
+  - code/theater.cpp
   - code/techtype.cpp
   - code/aitrig.cpp
   - code/campaign.cpp
@@ -65,6 +66,14 @@ Most settings from [Vinifera](https://github.com/Vinifera-Developers/Vinifera) w
 | [`ProduceCashBudget`](/keys/producecashbudget/) | Set it to the total that the building really pays in Vinifera. With a budget of `1000` and payments of `100`, Vinifera stops after 900 credits, and OpenTS after 1000. Don't set `0`, which means no limit. |
 | [`ProduceCashResetOnCapture=yes`](/keys/producecashresetoncapture/) | Check if you still want it. In OpenTS, every capture refills the budget, even if it was used up. In Vinifera, only a capture from a neutral owner does, and only if there was something left. |
 | [`ProduceCashStartupOneTime=yes`](/keys/producecashstartuponetime/) | Set it to `no` if the bonus should be paid more than once. Vinifera only accepts a number such as `1` here and treats `yes` as `no`. |
+
+### Theaters
+
+| In the Vinifera mod | In OpenTS |
+| --- | --- |
+| `[TheaterTypes]` | Rename it to [`[Theaters]`](/formats/rules-registries/#theaters). This list replaces the original theaters, so enter `TEMPERATE` and `SNOW` too if you want to keep them. |
+| `MMSuffix`, `ImageLetter`, `LowRadarBrightness`, `HighRadarBrightness` | Rename them to [`MM`](/keys/mm/), [`Char`](/keys/char/), [`BrightnessStart`](/keys/brightnessstart/) and [`BrightnessEnd`](/keys/brightnessend/). |
+| A new theater without `HighRadarBrightness` | Set `BrightnessEnd=1.0`. The default in OpenTS is `1.6`, which makes high ground brighter on the radar. |
 
 ### Multiplayer
 

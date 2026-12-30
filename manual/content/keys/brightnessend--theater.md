@@ -1,10 +1,10 @@
 ---
-key: HighRadarBrightness
+key: BrightnessEnd
 scope: theater
 label: Theaters
 summary: Makes high ground brighter or darker on the radar.
 section: theaters#radar-brightness
-see_also: [LowRadarBrightness]
+see_also: [BrightnessStart]
 when_omitted:
   kind: context-dependent
   note: "`1.1` for `SNOW`, `1.6` for all others."

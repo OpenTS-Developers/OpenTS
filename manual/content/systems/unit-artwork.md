@@ -77,7 +77,7 @@ NewTheater=no           ; boolean, another second letter in each theater
 | `Theater=yes` | `TREE01.TEM` | `TREE01.SNO` |
 | `NewTheater=yes` | `GTFENC.SHP` | `GAFENC.SHP` |
 
-The extension is the [`Suffix`](/keys/suffix/#scope-theater) of the theater, and the letter is its [`ImageLetter`](/keys/imageletter/). Make a file for every theater that you want to use, or the building or overlay is invisible there. [Animations](/systems/animations/) use another file instead.
+The extension is the [`Suffix`](/keys/suffix/#scope-theater) of the theater, and the letter is its [`Char`](/keys/char/). Make a file for every theater that you want to use, or the building or overlay is invisible there. [Animations](/systems/animations/) use another file instead.
 
 ## Voxel models
 

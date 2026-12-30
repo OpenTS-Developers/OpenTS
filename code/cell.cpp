@@ -420,13 +420,13 @@ void CellClass::Cell_Color(RGBClass & lowcolor, RGBClass & highcolor) const
 
 		TheaterClass const & theater = TheaterClass::As_Reference(Scen->Theater);
 
-		lowest = RGBClass().Set(lowest, theater.LowRadarBrightness);
-		highest = RGBClass().Set(highest, theater.LowRadarBrightness);
+		lowest = RGBClass().Set(lowest, theater.BrightnessStart);
+		highest = RGBClass().Set(highest, theater.BrightnessStart);
 
 		RGBClass lowres;
 		RGBClass hires;
-		lowres.Set(lowest, theater.HighRadarBrightness);
-		hires.Set(highest, theater.HighRadarBrightness);
+		lowres.Set(lowest, theater.BrightnessEnd);
+		hires.Set(highest, theater.BrightnessEnd);
 
 		lowcolor = RGBClass().Lerp(lowest, lowres, (double)Height / 12.0);
 		highcolor = RGBClass().Lerp(highest, hires, (double)Height / 12.0);
