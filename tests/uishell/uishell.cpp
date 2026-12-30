@@ -7206,6 +7206,8 @@ TEST_CASE("the shell runs modal screens over its host, routes their input, and s
 		RecordingReplayBarServiceClass service;
 		UIReplayBarPresenterClass presenter(service);
 		presenter.State = Replay_Bar_State();
+		presenter.State.Center = host.Rect.Width / 2;
+		presenter.State.Bottom = host.Rect.Height - 8;
 		std::unique_ptr<UIViewClass> view = UI_Replay_Bar_View(presenter);
 		REQUIRE(shell.Show_Modeless(*view));
 		shell.Tick();
@@ -7225,6 +7227,24 @@ TEST_CASE("the shell runs modal screens over its host, routes their input, and s
 		shell.Tick();
 		presenter.Drain();
 		CHECK_MESSAGE(service.Calls.size() == 5, "no key presses a button of the bar");
+
+		// The bar is so low that its tooltips have no room below the pointer.
+		Rml::Element * tip = document->GetElementById("tip");
+		PointType const over = Element_Point(host, document->GetElementById("speed"));
+		host.Held = true;
+		host.Now += 5000;
+		Move(shell, over);
+		shell.Tick();
+		host.Now += 1001;
+		shell.Tick();
+		CHECK_MESSAGE(tip->IsClassSet("up"), "the speed has a tooltip");
+		CHECK_MESSAGE(shell.Owns_Pointer(), "the map ignores a pointer over the bar");
+		CHECK_MESSAGE(tip->GetAbsoluteOffset(Rml::BoxArea::Border).y + tip->GetBox().GetSize(Rml::BoxArea::Border).y <= float(over.Y - host.Rect.Y), "a tooltip without room below the pointer sits above it");
+		host.Held = false;
+
+		PointType const between{ (Element_Point(host, document->GetElementById("pause")).X + Element_Point(host, document->GetElementById("hide")).X) / 2, over.Y };
+		CHECK_MESSAGE(Press(shell, WINDOW_BUTTON_LEFT, between), "a click between the buttons doesn't go to the map");
+		Release(shell, WINDOW_BUTTON_LEFT, between);
 
 		PointType const beside{ host.Rect.X + 4, host.Rect.Y + 400 };
 		CHECK_MESSAGE(!Press(shell, WINDOW_BUTTON_LEFT, beside), "a click beside the bar goes to the map");

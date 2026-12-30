@@ -39,6 +39,7 @@
 #include "_rules.h"
 #include "_surface.h"
 #include "_tactica.h"
+#include "_ui.h"
 #include "building.h"
 #include "cell.h"
 #include "dbgprint.h"
@@ -57,6 +58,7 @@
 #include "suprtype.h"
 #include "surface.h"
 #include "tactical.h"
+#include "ui/uishell.h"
 #include "vox.h"
 #include "vidscale.h"
 #include "waypoint.h"
@@ -498,7 +500,7 @@ void ScrollClass::Scroll_AI(void)
 			ObjectClass *	object /*= 0*/;				// what object is in the cell
 			bool			fog;
 			bool			shadow;						// is the cell in shadow or not
-			if (Resolve_Point(point, cell, coord, object, fog, shadow)) {
+			if (!UIShell.Owns_Pointer() && Resolve_Point(point, cell, coord, object, fog, shadow)) {
 				HoverObject = object;
 				Map.Mouse_Left_Up(cell, shadow, object, What_Action(cell, object, true));
 			} else {
