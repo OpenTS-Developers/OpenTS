@@ -30,6 +30,8 @@
 
 #pragma once
 
+#include "rtti.hh"
+
 
 class FootClass;
 class MonoClass;
@@ -60,6 +62,7 @@ class CargoClass {
 		int How_Many(void) const {return(Quantity);};
 		int Total_Size(void) const;
 		bool Is_Something_Attached(void) const {return(CargoHold != 0);};
+		bool Is_Something_Attached(RTTIType rtti) const;
 		FootClass * Attached_Object(void) const;
 		FootClass * Detach_Object(void);
 		void Detach(FootClass * object);

@@ -112,6 +112,7 @@ class AircraftClass : public FootClass, public IFlyControl
 		virtual int Weapon_Slot_Count(void) const override;
 		virtual bool Should_Delete_Off_Map(void) override;
 		virtual bool Can_Deploy_Now(void) const override;
+		bool Is_Docked_Or_Docking(void) const;
 
 		/*
 		**	Landing zone support functionality.

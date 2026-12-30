@@ -60,6 +60,8 @@ The no-enter cursor appears if:
 - the passenger is too large, or there isn't enough room left
 - the transport is moving
 - the transport is a vehicle on water or on a beach
+- the transport is an aircraft that is docked at a building, such as a helipad
+- the transport is a carryall with a vehicle aboard
 - the transport is on a team, and its `TeamType` doesn't have [`Loadable=yes`](/keys/loadable/)
 
 Infantry can enter at the same time, but vehicles enter one after the other. If the transport is full before everyone is aboard, the others move away from it. If the transport moves in the meantime, units that haven't reached it yet can stop and need a new order.

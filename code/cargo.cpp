@@ -185,6 +185,15 @@ FootClass * CargoClass::Attached_Object(void) const
 }
 
 
+bool CargoClass::Is_Something_Attached(RTTIType rtti) const
+{
+	for (ObjectClass const * object = CargoHold; object != NULL; object = object->Next) {
+		if (object->RTTI == rtti) return(true);
+	}
+	return(false);
+}
+
+
 void CargoClass::Attach(FootClass * object)
 {
 	if (object == NULL) return;

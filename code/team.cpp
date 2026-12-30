@@ -37,6 +37,7 @@
 #include "_rules.h"
 #include "_tactica.h"
 #include "aircraft.h"
+#include "airctype.h"
 #include "aitrig.h"
 #include "anim.h"
 #include "building.h"
@@ -2642,7 +2643,7 @@ void TeamClass::TMission_LOAD(TeamMissionClass * mission, bool)
 	*/
 	while (unit != NULL) {
 		if (unit->Techno_Type_Class()->Max_Passengers() > 0 && unit->Cargo.Total_Size() < unit->Techno_Type_Class()->Max_Passengers()) {
-			if ((!transportisaircraft && unit->Fetch_RTTI() == RTTI_UNIT) || (transportisaircraft && unit->Fetch_RTTI() == RTTI_AIRCRAFT)) {
+			if ((!transportisaircraft && unit->Fetch_RTTI() == RTTI_UNIT) || (transportisaircraft && unit->Fetch_RTTI() == RTTI_AIRCRAFT && !(((AircraftClass *)unit)->Class->IsCarryall && unit->Cargo.Is_Something_Attached(RTTI_UNIT)))) {
 				trans = unit;
 				break;
 			}

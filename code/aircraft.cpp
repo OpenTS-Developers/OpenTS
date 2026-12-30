@@ -2488,6 +2488,8 @@ RadioMessageType AircraftClass::Receive_Message(RadioClass * from, RadioMessageT
 		case RADIO_CAN_LOAD:
 			if (Class->Max_Passengers() == 0 || from == NULL || !House->Is_Ally(from)) return(RADIO_STATIC);
 			if (from->RTTI == RTTI_UNIT && !Class->IsVehicleTransport) return(RADIO_STATIC);
+			if (Is_Docked_Or_Docking()) return(RADIO_NEGATIVE);
+			if (Class->IsCarryall && Cargo.Is_Something_Attached(RTTI_UNIT)) return(RADIO_NEGATIVE);
 			if (Can_Fit_Passenger(from)) {
 				return(RADIO_ROGER);
 			}
@@ -3941,6 +3943,16 @@ void AircraftClass::Assign_Target(AbstractClass * target)
 	if (TarCom != old_target) {
 		Clear_Active_Salvo();
 	}
+}
+
+
+bool AircraftClass::Is_Docked_Or_Docking(void) const
+{
+	if (!In_Radio_Contact() || Contact_With_Whom()->RTTI != RTTI_BUILDING) return(false);
+
+	// Radio contact alone isn't enough, because it can still be there after the aircraft has left.
+	TechnoClass const * building = Contact_With_Whom();
+	return(NavCom == building || Get_Cell_Ptr()->Cell_Building() == building);
 }
 
 
