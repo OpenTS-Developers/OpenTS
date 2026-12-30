@@ -66,7 +66,7 @@ In a LAN, `Unable to play; scenario not found.` means that a player doesn't have
 
 All computers calculate the whole match themselves and regularly compare the results. If they are different, for example because a unit is in another place for one of the players, the match is out of sync. It stops for everyone, and the window `Synchronization Error` opens. This isn't a connection problem, and waiting doesn't help.
 
-One player, the [master](/systems/network-synchronization/#the-master), decides how to go on. The window calls this player the host. It isn't always the one who created the match, so look for the host icon in the list of players. The others can chat until the host has decided.
+One player, the host, decides how to go on. The host has an icon in the list of players. In a match started by a client, the client [chooses the host](/formats/spawn-ini/#the-host). In a LAN, it is the first player in color order, who isn't always the one who created the match. The others can chat until the host has decided.
 
 The list marks players whose results differ from yours as `Desynced`. If only your game is different, you see all others as `Desynced`. `Quit` means that the player has left, or that their connection was lost for 25 seconds.
 
@@ -92,7 +92,7 @@ Each computer loads its own file with the [number of the save](/formats/save-gam
 
 Quit leaves the match. The host can do this immediately, the others after 10 seconds.
 
-If the host leaves while the window is open, the others can only quit. A host who wants to stop playing should click Continue first and leave after that.
+If the host leaves while the window is open, the first remaining player in color order becomes the host and can decide.
 
 ## Avoiding out-of-sync games
 

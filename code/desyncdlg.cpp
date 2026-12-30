@@ -173,9 +173,15 @@ DesyncDialogClass::OutcomeType DesyncDialogClass::Run_Screen(void)
 	ScreenOutcome = OutcomeType::Continue;
 
 	while (!ScreenSettled) {
+		bool const was_host = IsHostDialog;
 		UIDesyncChoiceType const choice = UI_Desync_Dialog();
 
 		if (choice == UI_DESYNC_NONE) {
+			// The screen closes when this player becomes the host. Open it again with the
+			// buttons of the host.
+			if (IsHostDialog != was_host) {
+				continue;
+			}
 			break;
 
 		} else if (choice == UI_DESYNC_QUIT) {
