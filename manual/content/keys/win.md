@@ -8,4 +8,4 @@ when_omitted:
   value: "<none>"
 ---
 
-In skirmish and multiplayer, it plays after the score screen.
+In skirmish and multiplayer, it plays after the score screen, or right away if [`SkipScore=yes`](/keys/skipscore/) turns the score screen off.

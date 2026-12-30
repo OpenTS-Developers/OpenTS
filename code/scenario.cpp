@@ -1168,7 +1168,7 @@ void Do_Win(void)
 	if (Session.Type != GAME_NORMAL) {
 		Session.GamesPlayed++;
 
-		if (Session.SkipScoreScreen) {
+		if (Session.SkipScoreScreen || Scen->IsSkipScore) {
 			DebugString("Passing over the score screen.\n");
 		} else {
 			Multi_Score_Presentation();
@@ -1340,7 +1340,7 @@ void Do_Lose(void)
 	if (Session.Type != GAME_NORMAL) {
 		Session.GamesPlayed++;
 
-		if (Session.SkipScoreScreen) {
+		if (Session.SkipScoreScreen || Scen->IsSkipScore) {
 			DebugString("Passing over the score screen.\n");
 		} else {
 			Multi_Score_Presentation();

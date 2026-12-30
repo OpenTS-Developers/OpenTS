@@ -58,7 +58,7 @@ When the match has been decided, it normally goes on for the time in [`SavourDel
 
 Abort Mission in the options menu offers two ways to end the match early, Surrender and Abort. Observers and defeated players can only use Abort.
 
-| Action | Type of match | Units and buildings | Can watch the rest | Score screen |
+| Action | Type of match | Units and buildings | Can watch the rest | [Score screen](#score-screen) |
 | --- | --- | --- | --- | --- |
 | Surrender | Skirmish | Destroyed after the time in [`SavourDelay`](/keys/savourdelay/) | No, the match ends | Yes |
 | Surrender | Multiplayer | Destroyed after the time in `SavourDelay` | Yes, if the match goes on | Yes, at the end of the match |
@@ -82,7 +82,7 @@ After somebody has left, the match [can't be saved](/formats/save-games/) until 
 
 ## Score screen
 
-Everyone who is still there at the end of the match sees the score screen. It has a row for each player, including the AI and defeated players, but not for observers. Undefeated players come first, and in both groups the player with the higher score is above the others.
+Everyone who is still there at the end of the match sees the score screen, unless the client or the map [skips it](#skipping-the-score-screen). It has a row for each player, including the AI and defeated players, but not for observers. Undefeated players come first, and in both groups the player with the higher score is above the others.
 
 | Column | What it shows |
 | --- | --- |
@@ -103,4 +103,6 @@ Losses don't cost any points. If a player has fewer points than the player in th
 
 Mods can change the background, `MPSCORE.PCX`, but not the columns or the points. The game centers the image without scaling it, and the table is in the 640×400 pixels in the middle. Each row has the color of its player, so all colors have to be readable on the background.
 
-Clients can skip the score screen with `SkipScoreScreen=yes` in the [launch file](/formats/spawn-ini/).
+### Skipping the score screen
+
+Clients can skip the score screen with `SkipScoreScreen=yes` in the [launch file](/formats/spawn-ini/), and maps with [`SkipScore=yes`](/keys/skipscore/).
