@@ -114,7 +114,7 @@ Damage to a bridge doesn't add up. Instead, each explosion on it has a chance to
 
 The explosion has to be on the bridge itself, between its two ends. Explosions on the ground below a high bridge don't damage it.
 
-When part of a high bridge falls, units on and below it are destroyed. On a low bridge, only units that can't enter the terrain below are destroyed, such as tanks above water.
+When part of a high bridge falls, units on and below it are destroyed. Units that are still in the air under a [parachute](/systems/transports/#parachutes) land on the terrain below, and are only destroyed if they can't enter it. On a low bridge, only units that can't enter the terrain below are destroyed, such as tanks above water.
 
 In skirmish and multiplayer, a match option determines whether bridges can be destroyed. [`BridgeDestruction`](/keys/bridgedestruction/) sets its initial value.
 
