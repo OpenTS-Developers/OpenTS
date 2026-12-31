@@ -1,5 +1,5 @@
 ---
-title: Vehicles keep their own turn rate after a carryall drops them
+title: Fix vehicles keeping the turn rate of the carryall that carried them
 category: fix
 release: 0.2.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero]
 ---
 
-A vehicle carried by a carryall used to take on the carryall's turn rate and keep it after it was dropped. It now follows the carryall's facing while carried and turns at its own rate afterward.
+A vehicle got the turn rate of the [carryall](/systems/transports/#carryalls) and kept it after it was dropped off. Now it turns with the carryall while it is carried, and at its own turn rate afterward.

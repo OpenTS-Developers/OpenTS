@@ -1,406 +1,135 @@
 # Maintaining the manual system
 
-This guide covers extraction, validation, releases, routes, and publication.
-For ordinary content work, start with [Authoring](AUTHORING.md).
+Read this before you change the tools of the manual, its generated data or the addresses of its pages. To write or change a page, read [Authoring](AUTHORING.md). To publish a new version of OpenTS, read [Releasing](../docs/RELEASING.md).
 
-## Authorities
+Paths without another folder in front are inside `manual/`.
 
-| Concern | Authority |
+## Which file decides what
+
+| Subject | File |
 | --- | --- |
-| Python version and packages | `tools/.python-version` and `tools/requirements.txt` |
-| Node and npm versions | `site/.nvmrc` and `site/package.json` |
-| Generated INI, scripting, and command records | Current engine source plus the extractors invoked by `tools/manage.py` |
-| Data and frontmatter shapes | JSON Schemas under `schema/` |
-| Releases | `data/releases.yaml` |
-| Engine lifecycle | Markdown records directly under `changes/` |
-| Removed public entities | `data/tombstones.yaml` |
-| Numeric scripting compatibility paths | `data/scripting-route-aliases.yaml` |
-| Direct controls and launch parser classification | `data/command-adapters.yaml` |
-| Exceptional INI read classification | `data/adjudications.yaml` and `data/ini-read-exclusions.yaml` |
-| Site dependency graph | `site/package-lock.json` |
+| Versions of Python and its packages | `tools/.python-version`, `tools/requirements.txt` |
+| Versions of Node.js, npm and the site's packages | `site/.nvmrc`, `site/package.json`, `site/package-lock.json` |
+| INI keys, scripting and commands | The source code of the engine, read by `tools/manage.py` |
+| Fields and values that are allowed in data and frontmatter | The JSON schemas in `schema/` |
+| Versions of OpenTS | `data/releases.yaml` |
+| Change notes | `changes/` |
+| Removed keys, actions, commands and so on | `data/tombstones.yaml` |
+| Addresses with the numbers of trigger actions, events and team missions | `data/scripting-route-aliases.yaml` |
+| Fixed keys and command line options | `data/command-adapters.yaml` |
+| INI keys that need a decision by hand | `data/adjudications.yaml`, `data/ini-read-exclusions.yaml` |
 
-Python and Astro consume the same schemas through adapters. Changing a schema
-changes the manual format, so update both consumers and their tests. Do not
-change a schema, extractor, adapter, exclusion, route registry, or tombstone
-just to silence validation.
+Both the Python tools and the site use the schemas. If you change one, update both and their tests. Never change a schema, a tool or one of these files only to get rid of an error.
 
 ## Generation and validation
 
-Use `tools/manage.py` as the contributor interface. `update` runs `extract.py`,
-`scripting.py`, and `commands.py`, checks that all three produced output, then
-replaces the tracked catalogs. It rolls back on an operating-system failure;
-launcher changes must keep the transaction atomic.
+`update` creates the three generated files with `extract.py`, `scripting.py` and `commands.py`. If one of them fails, none of the files is changed. `check` does the same in a temporary folder and fails if the files in the repository are different.
 
-`check` writes the same three files to a temporary directory and compares them
-with the tracked copies before validating authored data and checking the site.
-It must not change the tracked catalogs.
+### INI keys
 
-The repository-wide typed-INI inventory is fail-closed. Exclude only a genuinely
-non-public or exceptional read, with a durable reason. Where an enrolled reader
-owns the site, an `excluded` rule also removes its read from the catalog so
-assembly and classification agree. Fix public scope disagreements in the
-extractor or an explicit adjudication.
+Every place in the code that reads an INI key has to be in `data/ini-keys.yaml`, or excluded with a reason in `data/ini-read-exclusions.yaml`. Only exclude something that isn't a setting for modders. If the file, section or type of a key is wrong, correct the extractor or add an entry to `data/adjudications.yaml`.
 
-An entry name is everything left of `=`, including digits. In a read, it is
-always the argument after the section. The extractor and inventory scanners
-must share this contract; otherwise a site can be extracted but never
-inventoried. `tools/extraction_history.py` also uses the contract, so changing
-either scanner affects how catalog deltas are classified.
+- The name of a key is everything to the left of `=`, even if it is a number. In the code, the name is always the argument after the section. `extract.py`, the scanner that looks for missing keys, and `tools/extraction_history.py` rely on this, so change them together.
+- The generated files name the class and the variable that a key is stored in, but no line numbers. Moving code within a file therefore doesn't change them.
+- A key can have several meanings, called scopes. If several classes read a key in the same way, it gets one scope, for the class that covers the most types. The order in which the classes are read doesn't matter, and `tools/tests/test_scope_coalescing.py` checks this.
+- If the engine reads the same entry twice for the same purpose, list the second one under `absorbs` in `data/adjudications.yaml`. If a released change note uses the scope that disappears because of this, add both to `MERGED_KEY_SCOPES` in `tools/versioning.py`, because the note can't be changed.
+- On the site, always get the scopes of a key from `allKeys`. Otherwise a table can show the default of the wrong scope. If a section has the same key more than once, `label:` on its page tells them apart. If one scope of a key does nothing, leave it out of the tables, but not the others.
 
-Generated provenance records stable identities, not source positions. A scope
-cites the read's file and the class and member it fills; a command cites its
-registering class. Line numbers are extraction diagnostics and are never
-serialized, so moving code alone cannot drift a tracked catalog.
-`tools/extraction_history.py` relocates a key's reads by scanning the cited file
-in both revisions with the shared inventory scanner and comparing accessor
-statement text. This distinguishes an extractor coverage correction from an
-engine change without relying on a read's position.
+### Commands
 
-A key's recorded content, not extraction order, determines its scopes. Two
-readers making the same read for one concrete type fold into the declaration
-covering the widest family, so adding a unit cannot split or merge a published
-scope. `tools/tests/test_scope_coalescing.py` reverses the unit lists during
-re-extraction and checks every key against its published scopes.
+`commands.py` finds the hotkeys in `AllCommands`. It finds the command line options in `Parse_Command_Line`, and in the rows of the `SWITCHES` table in `code/launch/launcher.cpp` whose `StartsLaunch` is true. Every fixed key and every command line option that it finds in the code needs an entry in `data/command-adapters.yaml`, or an exclusion with a reason. The IDs of commands are case-sensitive. Don't guess the default key of a command from its declaration.
 
-A reading is identified by its scope route. Only `allKeys` resolves these
-routes because it distinguishes readings that would otherwise share one. Every
-table listing a section resolves its rows through `allKeys`. A row whose route
-came from elsewhere takes the first reading's omission and effect instead of
-its own. If a section reads one spelling more than once, the authored `label:`
-distinguishes the rows. Leave out a reading that does nothing, but keep the
-spelling live where it works.
+If all the code that reads an option is inside `#ifdef _DEBUG`, its `group` must be `debug-build` and its `availability` only `debug`. No other option may have either. Otherwise `update` fails. The title, description, audience and group of an entry are text for the manual, so changing them needs no change note.
 
-Command discovery is also fail-closed. Objects registered through
-`AllCommands` form the rebindable command catalog. Every discovered direct key
-handler and launch-parser branch needs exactly one public adapter or one
-reasoned exclusion. Command IDs are case-sensitive. Do not infer default
-bindings from a declaration or nearby code.
+### Enums and formats
 
-A launch option's adapter also names its `group`. An option belongs to
-`debug-build` and lists only the Debug build exactly when every one of its
-parser sites is compiled under `_DEBUG`; the extractor refuses any other
-combination. An adapter's title, description, audience and group are authored
-copy, so changing them is not an engine change.
+Not every enum of the engine is in the manual. An enum page needs an entry in `ADAPTERS` in `tools/enum_drift_engine.py`, which names the enum in the source code and has the same constants, numbers, names and order. Documenting an existing enum isn't a change of the engine.
 
-The branch check accepts an existing unreleased addition record for later changes to a command, enum signature, or scripting index. The addition target must match the entity and scope in both the Git base and the current tree. Its version must be unreleased in the base, and must be the development version or a candidate whose release branch the checked range merges. A current-only addition target does not satisfy a required `changed` target. Follow the [authoring rules](AUTHORING.md#lifecycle-records) when updating addition prose.
-
-Enums are authored selections backed by explicit source adapters. Documenting
-an existing fixed domain is documentation work, not an engine change. Its
-adapter must preserve constants, stored values, public tokens, and order.
-Dynamic registries are not enum adapters.
-
-Formats are authored contracts. Their structured fields own filenames,
-extensions, registrations, positional fields, companions, and key-scope
-selectors. The four AI scripting formats keep these compatibility
-routes:
+The fields of a format are written by hand in its frontmatter. Its address is `/formats/<file name>/`, except for these four, which have to keep their old ones:
 
 - `/mapping/team-types/`
 - `/mapping/task-forces/`
 - `/mapping/scripts/`
 - `/mapping/ai-triggers/`
 
-Other format routes default to `/formats/<filename-stem>/`.
+### Changes that need a note
 
-## Releases and lifecycle
+The check compares the generated files and the enums with an older commit: the last one, or the one that you choose with `--base-ref`. It fails if there is no change note about one of these changes:
 
-### Release registry
+- a key, a scope of a key, a command, a trigger action, event or team mission was added or removed
+- the number of a trigger action, event or team mission changed
+- an enum or a command changed
+- a format page was removed
 
-`data/releases.yaml` lists every version in complete SemVer 2.0 without build
-metadata. Each entry has one status:
+The check doesn't notice other changes, such as a new default or a different behavior. If the extractor had only missed a key that the engine already read before, it needs no note.
 
-| Status | Meaning | Limit |
-|---|---|---|
-| `development` | The version this branch builds | Exactly one, the highest entry |
-| `candidate` | A version being stabilized on its release branch; only main lists it | At most one, higher than every released version |
-| `released` | A published version, with its ISO `date` | Status and date never change |
+For something that is new in an unreleased version, its existing `added` note is enough, even if you change it later. This works for commands, enums and the numbers of trigger actions, events and team missions, if:
 
-The development version's numeric core must match CMake's
-`project(OpenTS VERSION ...)` declaration, and its prerelease label must match
-CMake's `OPENTS_VERSION_PRERELEASE`, which is empty when there is no label. The
-`Engine release` workflow publishes only versions without a registry label: a
-release candidate's label comes from its tag. The private npm package version is
-tooling metadata, not the OpenTS release.
+- the note was already there in the older commit, for the same thing and the same scope
+- its version is the one in development, or a release candidate whose branch is being merged
 
-A version moves from `development` to `candidate` or `released`, and from
-`candidate` to `released`. Nothing returns to `development`. A candidate row may
-be added, as when a patch version is first merged into main, and may be removed
-while no record targets it.
+Things that were already in the engine when the change notes started have no `added` note, so a change to them needs a note with the effect `changed`.
 
-### Save and network compatibility
+### Tests
 
-A build loads a save only when the save carries the same numeric core,
-`major.minor.patch`, and the same `GameVersionSerial`. A commit that changes the
-save layout or what the simulation computes raises the serial, so two builds of
-one version refuse each other's saves when such a commit lies between them.
-Builds with the same core and serial, such as a release candidate and the final
-release when no such commit lies between them, accept each other's saves.
-[Versions](../docs/SAVE-FORMAT.md#versions) owns the serial rule.
+The full check runs `astro check` while it builds the site, because the build creates the types that it needs. For this, it sets `MANUAL_CHECK_TYPES=1`. `check --skip-build` runs it separately.
 
-A network game ignores the serial. Its builds need the same numeric core and
-the same OpenTS network product ID. The product ID changes at most once per
-release cycle, the first time the cycle changes a network packet or what a
-network game computes. Later changes in the same cycle raise only the serial, so
-builds of one version that differ by them still join the same game, with no
-promise that it stays in sync.
+The plugin [`markdownBaseLinks`](site/src/lib/markdown-base-links.mjs) adds the base path of the site to links that start with `/`. If you change it, test the site with and without a base path.
 
-Different cores never match, so 0.2.1 refuses 0.2.0 saves and games, and 0.3.0
-development snapshots refuse both. See
-[Compatibility boundaries](../CONTRIBUTING.md#compatibility-boundaries).
+`check --skip-build --incremental` skips tests that have already passed with the same files. It stores only hashes of these files, in `.cache/manual/` in the main folder of the repository:
 
-### Release branches
+| Test | Runs again if one of these changed |
+| --- | --- |
+| Release tests | Tools and tests of the manual, schemas, Python and its packages, Git |
+| Extractor tests | The same, the source code of the engine and `data/` |
+| Types of the site | The site, its settings, the schemas, the generated types, Node.js and the installed packages |
 
-A minor version is stabilized on `release/<major>.<minor>`, cut from main. The
-branch's registry keeps the version as `development`. Main lists it as the
-`candidate` and opens the next minor version as `development`.
-
-- Fixes for the candidate land on the release branch, directly or through a
-  pull request into it, and reach main by merging the branch with a merge
-  commit. Never squash or rebase that merge.
-- The release branch owns the candidate's change records. On main they change
-  only through a merge of the branch.
-- New features wait for the next version on main.
-- Never merge main, or a branch based on main, into a release branch. The
-  release branch would take main's version, the check would not catch it, and
-  the next tag's preflight would refuse the release.
-- Only maintainers merge a release branch, and only into main. A pull request
-  that carries such a merge passes its own check but fails on main once
-  squash-merged.
-
-### Release checks
-
-`manage.py check` enforces the rules below. It reads the release tags and every
-local and remote copy of each `release/*` branch, so fetch them from the OpenTS
-repository first with `git fetch --tags <remote>`, where `<remote>` is `origin`
-in a clone of OpenTS and usually `upstream` in a fork. A missing tag or branch
-fails the check. Rules marked
-"base" compare with the check's base revision and treat a version as released
-only if the base already released it, so one push can merge the release branch
-and seal its version.
-
-| Rule | Fails when |
-|---|---|
-| New record (base) | a new change record targets a version that is neither the development version nor the candidate |
-| Moved record (base) | a record's `release` changes, unless the old and new versions are both development or candidate |
-| Released record (base) | a released record's category, targets or breaking state changes |
-| Stable ID (base) | a change record present in the base is removed or renamed |
-| Candidate mirror | the registry lists a candidate, and its records or their text differ from those at the newest commit of `release/<major>.<minor>` that HEAD or a merge in progress contains |
-| Released tag | tag `v<version>` of a released version is missing or not merged into HEAD, or its records differ from HEAD's in IDs or lifecycle fields; prose may differ |
-| Closed branch | HEAD descends from, and is not, the tag of its own development version |
-| Coverage (base) | a detected engine change has no matching target in a record of the current or base development version, or in a candidate record when the checked range merges the candidate's release branch |
-| RC note (base) | a new RC note targets a version that is neither the development version nor the candidate |
-
-A merge of the release branch lets candidate records cover every engine change
-in the push, so keep a merge push to the merge.
-
-### Release notes
-
-`python manual/tools/manage.py release-notes <version>` writes one release's
-change records as Markdown to standard output. Breaking records come first with
-their migration steps, then every record grouped by category, so a breaking
-record is listed twice. The command refuses a version that no record targets.
-
-With `--tag <tag>`, the records come from that tag, and the notes add the
-changes since the previous candidate. The previous candidate is the highest
-`v<version>-<label>` tag that the tag contains and that sorts below it. Labels
-compare digit runs as numbers, so `rc10` follows `rc9`, and a final sorts above
-all its candidates.
-
-| Tag | Generated notes |
-|---|---|
-| First candidate, or a final with no candidates | Every record |
-| Later candidate | Records added or edited since the previous candidate and RC notes added since it, then every record in a collapsed block |
-| Final after candidates | Every record, then the records added or edited since the last candidate |
-
-A later candidate or a final also links to the commits since the previous
-candidate when `GITHUB_SERVER_URL` and `GITHUB_REPOSITORY` are set, as they are
-in GitHub Actions.
-
-### Publishing workflow
-
-Publishing a GitHub release runs the `Engine release` workflow. Its preflight
-job stops the run before anything is built when:
-
-- the tag no longer points at the commit the run started for;
-- the tag is not `v<major>.<minor>.<patch>`, optionally followed by
-  `-<label>`;
-- the tag's numeric core differs from the CMake version at the tag;
-- the release's pre-release mark disagrees with the tag: a tag with a label
-  needs the mark, and a final must not have it;
-- a tag of a later minor version exists;
-- the tagged commit is not on `origin/release/<major>.<minor>`;
-- `release-notes --tag` fails.
-
-The build passes the tag's label to CMake and fails unless the built version is
-exactly `<core>-<label>`, or `<core>` for a final. The workflow then attaches one
-zip per platform and writes the generated notes into the release body between
-two marker comments. Write your own text above the markers; a rerun replaces
-only the text between them.
-
-If the release itself was wrong, such as its pre-release mark, correct it on
-GitHub and rerun the workflow from the Actions tab. Editing the release does not
-rerun it. If the tag was wrong, delete the release and the tag, tag the right
-commit, and publish a new release. Do not move a tag and rerun: a rerun builds
-the commit the tag named when the run started, and the preflight refuses it.
-
-### Cut a release and publish the first candidate
-
-1. Choose the main commit that contains everything the release ships, and
-   confirm that main's registry lists no candidate.
-2. Create `release/<major>.<minor>` at that commit and tag `v<version>-rc1` on
-   it. Push both.
-3. Publish a GitHub release from the tag with "Set as a pre-release" ticked.
-   Tell testers that every build of the version shares one save stamp, so they
-   should all use the same build.
-4. On main, set the version to `candidate` in `data/releases.yaml`, add the next
-   minor version as `development`, and set CMake to it. A record added or
-   amended on main after the cut commit fails the check here; move it to the
-   next version or restore the cut's copy. Run
-   `python manual/tools/manage.py check`, commit, and push.
-
-To release without candidates, tag the cut `v<version>`, publish a full release,
-and in step 4 set the version to `released` with today's date. Push step 4
-right after the tag: until then, the check fails on every main commit after the
-cut.
-
-### During the candidate period
-
-- **A bug in the candidate:** fix it on the release branch, and add or amend its
-  record there as [Lifecycle records](AUTHORING.md#lifecycle-records)
-  describes. Then merge the branch into main:
-  1. Run `git fetch origin` and
-     `git merge --no-ff --no-commit origin/release/<major>.<minor>`, so that
-     fixes merged through pull requests are included and the merge waits for
-     the regenerated catalogs. Resolve source conflicts so that both behaviors
-     survive. Add a development record only if main's result differs visibly
-     from the candidate's.
-  2. Run `python manual/tools/manage.py update` to regenerate
-     `data/ini-keys.yaml`, `data/scripting.yaml` and `data/commands.yaml`. Do
-     not resolve those files by picking one side.
-  3. Run `python manual/tools/manage.py check`, commit the merge, and push.
-- **A fix that landed on main first:** cherry-pick it onto the release branch
-  and set its record's `release` to the branch's version there. When the next
-  merge into main conflicts on that record, take the branch's copy of the
-  record.
-
-### Later candidates and the final
-
-Tag the release branch tip `v<version>-rc<n>` and publish a pre-release. For the
-final:
-
-1. Tag the release branch tip `v<version>` and publish a full release. Tag the
-   tip: a record committed to the branch after the tag falls outside the
-   release, and the seal in step 2 fails.
-2. On main, merge the release branch so that the tag is merged; Git reports
-   "Already up to date" when main already contains it. Set the version to
-   `released` with today's date. Both may go in one push.
-
-After the final, the check fails on every new commit on the release branch
-until a patch version is opened there.
-
-### Patch releases
-
-1. On the release branch, set the released version to `released` with the date
-   main gave it, add the next patch version as `development`, and set CMake to
-   it. Commit this before any fix.
-2. Fix on the branch. Records target the patch version, and a fix to behavior
-   the released version shipped needs a record of its own.
-3. Merge into main. The first merge conflicts on the version lines: keep main's
-   CMake version and development version, and list the patch version as
-   `candidate`.
-4. Tag `v<patch version>` on the branch tip and publish it, then merge into
-   main and seal it as for a final.
-
-A patch release has no candidates unless you tag one; RC notes then work as
-for a minor release. Patches for a minor version end when the next minor
-version is cut, because main lists one candidate at most and the preflight
-refuses a tag once a later minor tag exists. Release an open patch version
-before cutting, or remove its candidate row while no record targets it.
-
-### Baseline and removals
-
-The catalog from the start of structured lifecycle tracking is the baseline;
-its entities have no addition event. New engine entities and deliberate
-behavior changes need records in the current development release. A removed
-entity needs one authoritative removal target and a tombstone at its established
-route. Tombstones stay out of active indexes but remain available through direct
-navigation and search.
+If a test needs another file, add it in `tools/check_cache.py`. If you edited an installed package, run the check without `--incremental`.
 
 ## Public routes
 
-Artifact checks derive expectations from the content tree, `data/`, and
-`site/src/i18n/en.mjs`, then compare them with the built HTML. Write an
-expectation by hand only for a judgement: retired copy that must not return,
-badge assignments, top-level view order, or a route-stability contract. Adding
-a page must not require changing a check.
+The address of a page must never stop working. If you move, merge or remove a page, its old address needs a redirect, an alias or an entry in `data/tombstones.yaml`, and a test in the checks of the finished site. Changing a title must not change the address. Before you finish, compare the list of all addresses with the one from before.
 
-Published routes are stable. Moving or removing a page requires a redirect,
-alias, or tombstone at its established URL and an artifact-level test. Changing
-a title must not change its route by accident.
+If you remove a key, action, command or something else that has a page, it needs a change note with the effect `removed` and an entry in `data/tombstones.yaml`. Its old address then shows a page that says so. This page isn't in the menu or the lists, but the search finds it. The entry takes the version from the change note, so don't write it there.
 
-When a trigger event's C++ name changes, map the new name to the existing
-manual ID in `EVENT_MANUAL_IDS` in `tools/scripting_engine.py`. The catalog
-keeps `id` for routes and history and uses `engine_id` for the new name.
+- **Trigger actions, events and team missions:** the addresses with their numbers are in `data/scripting-route-aliases.yaml`. Add the number of each new one there. Maps contain these numbers, so never give one to something else. If the C++ name of a trigger event changes, add it to `EVENT_MANUAL_IDS` in `tools/scripting_engine.py`, so that the address stays the same.
+- **Command line options:** `/using/command-line/<name>/` leads to the entry on the page with all options. If an option is removed, its tombstone uses this address.
+- **Merged system pages:** add the old and the new ID to `MERGED_SYSTEMS` in `tools/versioning.py` and in `site/src/lib/data.ts`. The old address then leads to the new page, and old change notes can still use the old ID.
+- **Other INI files:** `[General]` of the music has `/reference/other/general/`, and that of the sound effects has `/reference/other/sound-general/`. If two more sections would get the same address, set `literalSlugs` for the new one in `OTHER_INI_FILES` in `site/src/lib/reference.mjs`.
 
-Numeric scripting indices are serialized engine identities. Their compatibility
-paths live in `data/scripting-route-aliases.yaml`; never assign a reserved
-numeric path to another engine ID. Removed keys, scripting entities, formats,
-enums, systems, and commands use tombstones. A tombstone takes its removal
-version from the lifecycle record rather than duplicating it.
+## Search
 
-Command line options have no pages of their own. Each option's established
-route, `/using/command-line/<route>/`, redirects to its entry at
-`/using/command-line/#<route>`. When an option is removed, its tombstone takes
-over that route.
+`site/src/components/Search.astro` is the search of the site. It first shows pages whose names match, then pages with the words in their text.
 
-Every route change must be deliberate and reviewed with the rendered route
-diff.
+- The names come from `dist/search-names.json`, which the build creates. Exact names are first, then names that start with the search text. Among equally good results, system pages, guides and Setup & porting pages come before settings.
+- A change note is only shown by name if its whole title was entered or the filter "Changes" is on. In the text results, change notes are last.
+- Words such as "how do I" are ignored. If fewer than 20 pages have all other words, up to 20 pages with at least two of them are added, or with one if there are none with two.
+- Pagefind searches the text. Mark lists of other pages with `data-pagefind-ignore`. Otherwise a list can be shown before the page that it links to.
+
+`check:search` checks that each page is the first result for its own title. If you improve the results for a certain search, add it there. The search only works in the finished site, so run `npm run build` and `npm run preview`.
 
 ## Publication
 
-The site reads these build-time settings:
+These environment variables set up the build:
 
 | Variable | Meaning |
 | --- | --- |
-| `DOCS_SITE` | Deployment origin without a path |
-| `DOCS_BASE` | Repository or preview path prefix |
-| `DOCS_REPOSITORY_URL` | Source repository URL used for source and feedback links |
-| `DOCS_REVISION` | Revision used in source links and feedback metadata |
-| `DOCS_DEMO` | Explicitly marks an alternate build as a demo |
+| `DOCS_SITE` | Address of the server, without a path |
+| `DOCS_BASE` | Path of the site on this server |
+| `DOCS_REPOSITORY_URL` | Repository for links to the source and for feedback |
+| `DOCS_REVISION` | Commit for these links |
+| `DOCS_DEMO` | `1` marks the build as a demo |
 
-`DOCS_REVISION` renders on every page and is excluded from the search index.
-Pagefind splits a hash into letter and digit runs, so indexing it would put
-tokens such as `6` on every page and flatten the ranking that the artifact
-search check asserts. Keep any other per-build value out of the index for the
-same reason.
+The workflow takes the address and the repository from GitHub, so it also works in a fork. A demo, or a build with the path `/Docs-Demo`, doesn't have the link to the community.
 
-The Pages workflow derives the repository URL and project path from GitHub's
-repository context, so it works in staging and the final OpenTS repository.
-Builds under `/Docs-Demo` or with `DOCS_DEMO=1` omit the community link reserved
-for the official publication.
+`DOCS_REVISION` is shown on every page but isn't part of the search. Pagefind would split it into short pieces such as `6`, which every page would then contain, and the results would get worse. Keep other values that are different in each build out of the search in the same way.
 
-CI runs the full manual check, installs production-only dependencies, rebuilds,
-and verifies the artifact before upload. The check includes synthetic
-removed-entity fixtures, the manual's only tombstone pages, so it checks a
-superset of the published pages. Only the workflow rebuild runs without those
-fixtures and proves they are absent from a publishable artifact. A separate
-test, which needs no build, covers the variable that admits them. Changes must
-keep these two checks paired.
+The site from `manage.py check` also has three test pages, for a removed key, system and command. They must not be published. The workflow therefore builds the site a second time without them and checks that they aren't there. Another test checks `MANUAL_TEST_FIXTURES`, the variable that turns them on. Keep both.
 
 ## Maintainer validation
 
-The [Public routes](#public-routes) rule for artifact checks also applies to the
-Python and Node contract suites. Derive expectations that mirror generated
-data. Write out only judgements such as a frozen route, stored enum value, or
-forced key binding. A record count is never a judgement; assert what every
-record satisfies instead.
-
-Run the narrowest affected tests first. Before handoff, run:
-
-```powershell
-python manual/tools/manage.py check
-```
-
-For a visible site change, use `serve` to inspect representative desktop and
-narrow layouts. For a governance change, run the repository Markdown link
-checker and confirm that rendered source, content, generated data, and route
-inventory did not change. Report exact results and any relevant checks not run.
+- Tests shouldn't have to change when a page is added. Take what they expect from `content/`, `data/` and `site/src/i18n/en.mjs`. Write it by hand only for a decision, such as an address that has to stay, a stored number, a fixed key or the order of the menu. Never test for a certain number of entries.
+- Run the tests for your change first, and `python manual/tools/manage.py check` at the end.
+- If you change the look of the site, open it with `serve`, in a wide and a narrow window.
+- If you only change guides such as this one, run `npm run check:docs` in `manual/site`, which checks the links, and make sure that the pages, the generated data and the addresses are still the same.
+- Report the results and what you didn't check.

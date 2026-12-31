@@ -1,5 +1,5 @@
 ---
 key: Disguise
-summary: The InfantryType whose name and artwork a disguised soldier shows to everyone else.
+summary: The infantry that disguised infantry looks like to enemy players.
 see_also: [Disguised, Nominal]
 ---

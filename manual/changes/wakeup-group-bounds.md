@@ -1,5 +1,5 @@
 ---
-title: Keep Wakeup Group within the list of foot units
+title: Fix unpredictable results of Wakeup group on maps with buildings
 category: fix
 release: 0.2.0
 targets:
@@ -9,6 +9,6 @@ targets:
 credit: [ZivDero, CCHyper, tomsons26]
 ---
 
-Wakeup Group now checks only the map's infantry, vehicles and aircraft. It used to read past the end of their list, one entry for every structure on the map, with results that depended on whatever memory lay there. A map without structures behaves as before.
+On a map with buildings, the action [Wakeup group...](/mapping/actions/taction-wakeup-group/) read data outside of the list of units, so its result was unpredictable. Now it only checks the infantry, vehicles and aircraft on the map. On maps without buildings, nothing changes.
 
-CCHyper and tomsons26 are credited for the Vinifera fix this follows.
+CCHyper and tomsons26 are credited for the Vinifera fix that this follows.

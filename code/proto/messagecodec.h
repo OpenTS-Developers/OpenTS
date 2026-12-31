@@ -22,13 +22,11 @@
 #include <utility>
 #include <vector>
 
-// The encoder and decoder helpers that the files defining message structs share. Only those
-// files include this header. The helpers find each struct's Encode and Read_Message by
-// argument-dependent lookup, so both must be declared in the struct's own namespace.
 
+// Declare Encode and Read_Message for a message in the namespace of the message. Otherwise the
+// templates here don't find them.
 namespace ProtoMessage
 {
-
 using ProtoWire::Bytes;
 using ProtoWire::ByteSpan;
 using ProtoWire::WireType;
@@ -36,24 +34,25 @@ using ProtoWire::WireWriter;
 using ProtoWire::WireError;
 using ProtoWire::WireField;
 using ProtoWire::WireReader;
+using ProtoWire::Read_Repeated_Fixed32;
 using ProtoWire::Read_Repeated_Uint32;
 
 struct DecodeContext {
 	LimitsType const & Limits;
 	RuleBreak Broken;
-	bool BadText = false;   // a string was not valid UTF-8
+	bool BadText = false; // A text wasn't valid UTF-8.
 };
 
 
-// Returns one of the limits a context applies; without a context nothing is limited.
+// Without a context, there are no limits.
 inline std::size_t Limit(DecodeContext const * context, std::size_t LimitsType::* limit)
 {
 	return((context != nullptr) ? context->Limits.*limit : SIZE_MAX);
 }
 
 
-// Writes the known fields a caller gives in ascending field number, and puts each kept unknown
-// field before the first known field numbered above it.
+// Writes a message together with its unknown fields. Write the fields in the order of their
+// numbers, because the unknown ones are inserted between them. The destructor writes the rest.
 class Emitter
 {
 	public:
@@ -91,6 +90,7 @@ class Emitter
 		void Present_Blob(std::uint32_t field, ByteSpan value) { At(field).Present_Blob(field, value); }
 		void Present_String(std::uint32_t field, std::string_view value) { At(field).Present_String(field, value); }
 		void Packed_Uint32(std::uint32_t field, std::span<std::uint32_t const> value) { At(field).Packed_Uint32(field, value); }
+		void Packed_Fixed32(std::uint32_t field, std::span<std::uint32_t const> value) { At(field).Packed_Fixed32(field, value); }
 		void Present_Message(std::uint32_t field, ByteSpan value) { At(field).Present_Message(field, value); }
 
 		template<typename T>
@@ -188,15 +188,14 @@ inline bool Ascending(std::vector<std::uint32_t> const & values)
 }
 
 
-// An ally list is in order when it ascends and leaves out the house it belongs to.
 inline bool Allies_In_Order(std::vector<std::uint32_t> const & allies, std::uint32_t house)
 {
 	return(Ascending(allies) && std::find(allies.begin(), allies.end(), house) == allies.end());
 }
 
 
-// Reads the fields of one message, which the schema names message. A getter keeps a field of
-// another wire type as unknown, and a malformed nested body makes the whole message malformed.
+// Reads the fields of a message. If a field has another type than expected, it becomes an unknown
+// field.
 class Fields
 {
 	public:
@@ -314,8 +313,6 @@ class Fields
 			return(true);
 		}
 
-		// A string that is not valid UTF-8 makes the whole message malformed, as it does for a
-		// generated parser.
 		bool Text(std::string & value)
 		{
 			if (!Is(WireType::LENGTH)) {
@@ -364,6 +361,17 @@ class Fields
 			}
 		}
 
+		void Packed_Fixed32(std::vector<std::uint32_t> & values)
+		{
+			if (Field.Type != WireType::FIXED32 && Field.Type != WireType::LENGTH) {
+				Keep();
+				return;
+			}
+			if (!Read_Repeated_Fixed32(Field, values)) {
+				Bad = true;
+			}
+		}
+
 		template<typename T>
 		bool Message(T & value)
 		{
@@ -375,6 +383,8 @@ class Fields
 				Bad = true;
 				return(false);
 			}
+			// If the field exists twice, the second one replaces the first. Protobuf would merge
+			// them.
 			value = std::move(child);
 			return(true);
 		}
@@ -397,7 +407,6 @@ class Fields
 			}
 		}
 
-		// Refuses the element that would pass the limit before decoding it.
 		template<typename T>
 		void Repeated(std::vector<T> & values, std::size_t limit)
 		{
@@ -411,6 +420,7 @@ class Fields
 	private:
 		bool Break(RuleError error)
 		{
+			// Only report the first problem.
 			if (Context->Broken == RuleError::NONE) {
 				Context->Broken = RuleBreak{ error, Name, Field.Number };
 			}

@@ -1,5 +1,5 @@
 ---
-title: Keep units that cannot enter the shroud from rallying into it
+title: Fix new units driving to a rally point in the shroud that they can't be ordered to
 category: fix
 release: 0.2.0
 targets:
@@ -15,6 +15,8 @@ targets:
 credit: [ZivDero, dkeeton]
 ---
 
-An object leaving a player's factory no longer heads for a rally point that is still shrouded for that player when its type cannot be ordered into the shroud. Such an object leaves as if the factory had no rally point, and objects that leave after the player uncovers the rally point follow it again. The affected types are those whose `rules.ini` section sets `MoveToShroud=no`. Subterranean types are also affected unless `AllowShroudedSubteranneanMoves=yes` is set under `[General]` in `rules.ini`.
+A player's new units now ignore a rally point under the shroud if they can't be ordered into it. They leave the factory as if there were no rally point. Once the player has explored the place, new units go there again.
 
-dkeeton is credited for the ts-patches patch this follows, which refused such a rally point at the cursor instead and exempted every barracks.
+This applies to units with [`MoveToShroud=no`](/keys/movetoshroud/), and to subterranean units unless [`AllowShroudedSubteranneanMoves=yes`](/keys/allowshroudedsubteranneanmoves/) is set.
+
+dkeeton is credited for the ts-patches patch this follows, which rejected such a rally point at the cursor instead and exempted every barracks.

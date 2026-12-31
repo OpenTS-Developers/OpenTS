@@ -43,6 +43,7 @@ void UIKeyboardPresenterClass::Execute(UIIntent const & intent)
 
 	} else if (intent.Name == "assign") {
 		if (State.Selected >= 0) {
+			// If no key was pressed, this removes the shortcut of the command.
 			std::vector<UIHotkeyBinding> & bindings = State.Bindings;
 			bindings.erase(std::remove_if(bindings.begin(), bindings.end(), [this](UIHotkeyBinding const & binding) {
 				return(binding.Command == State.Selected || (State.Captured != 0 && binding.Key == State.Captured));
@@ -54,6 +55,7 @@ void UIKeyboardPresenterClass::Execute(UIIntent const & intent)
 		}
 
 	} else if (intent.Name == "reset") {
+		// This deletes KEYBOARD.INI at once. Cancel does not bring it back.
 		if (Service.Confirm_Reset()) {
 			Service.Reset(State.Bindings);
 			Reload();
@@ -178,7 +180,6 @@ std::string UIKeyboardPresenterClass::Name_Of_Key(int key)
 
 namespace
 {
-
 class UIKeyboardViewClass : public UIRmlViewClass
 {
 	public:
@@ -236,6 +237,7 @@ class UIKeyboardViewClass : public UIRmlViewClass
 		{
 			if (event.GetId() == Rml::EventId::Keydown && event.GetCurrentElement() != nullptr && event.GetCurrentElement() == Capture()) {
 				Rml::Input::KeyIdentifier key = (Rml::Input::KeyIdentifier)event.GetParameter<int>("key_identifier", 0);
+				// These keys control the dialog, so they can't be assigned.
 				if (key == Rml::Input::KI_RETURN || key == Rml::Input::KI_NUMPADENTER || key == Rml::Input::KI_ESCAPE || key == Rml::Input::KI_TAB) {
 					return;
 				}

@@ -218,7 +218,7 @@ class SchemaTest(unittest.TestCase):
             proto = schema_from_proto([changed, launch])
             self.assertNotEqual(differences(proto, tables), [], 'change not detected: ' + new)
 
-    def test_parser_refuses_unsupported_syntax(self):
+    def test_parser_rejects_unsupported_syntax(self):
         with self.assertRaises(ProtoError):
             parse_proto('syntax = "proto3"; message A { message B {} }')
         with self.assertRaises(ProtoError):

@@ -46,7 +46,9 @@ UIGameControlsPresenterClass::UIGameControlsPresenterClass(UIGameControlsService
 void UIGameControlsPresenterClass::Execute(UIIntent const & intent)
 {
 	if (intent.Name == "speed") {
-		State.Speed = Clamp_Level(intent.Value, SPEED_LEVELS);
+		if (State.SpeedEnabled) {
+			State.Speed = Clamp_Level(intent.Value, SPEED_LEVELS);
+		}
 	} else if (intent.Name == "scroll") {
 		State.Scroll = Clamp_Level(intent.Value, SCROLL_LEVELS);
 	} else if (intent.Name == "detail") {
@@ -108,6 +110,7 @@ void UIGameControlsPresenterClass::Apply(void)
 
 void UIGameControlsPresenterClass::Update_Names(void)
 {
+	// These two lists start with the slowest, but the value 0 is the fastest.
 	State.SpeedName = Name_Of(State.SpeedNames, (int)State.SpeedNames.size() - 1 - State.Speed);
 	State.ScrollName = Name_Of(State.ScrollNames, (int)State.ScrollNames.size() - 1 - State.Scroll);
 	State.DetailName = Name_Of(State.DetailNames, State.Detail);
@@ -117,7 +120,6 @@ void UIGameControlsPresenterClass::Update_Names(void)
 
 namespace
 {
-
 class UIGameControlsViewClass : public UIRmlViewClass
 {
 	public:
@@ -160,6 +162,7 @@ class UIGameControlsViewClass : public UIRmlViewClass
 				&& model.Bind("ingame", &state.InGame)
 				&& model.Bind("hasdifficulty", &state.HasDifficulty)
 				&& model.Bind("soundenabled", &state.SoundEnabled)
+				&& model.Bind("speedenabled", &state.SpeedEnabled)
 				&& model.Bind("speedname", &state.SpeedName)
 				&& model.Bind("scrollname", &state.ScrollName)
 				&& model.Bind("detailname", &state.DetailName)

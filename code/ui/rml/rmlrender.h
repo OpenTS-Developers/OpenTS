@@ -43,8 +43,10 @@ class UIRmlRenderClass : public Rml::RenderInterface
 
 		virtual int Texture_Limit(void) const = 0;
 		virtual void Log_Resource_Counts(char const * when) const = 0;
+		// Call Rml::ReleaseTextures after this. Textures that are already loaded don't change.
 		virtual void Set_Art_Magnification(int factor) { (void)factor; }
 
+		// The first error since Clear_Error, or an empty text.
 		char const * Error(void) const { return(ErrorText); }
 		void Clear_Error(void) { ErrorText[0] = '\0'; }
 		UIRenderStats const & Stats(void) const { return(Statistics); }
@@ -112,8 +114,9 @@ class UIRmlBgfxRenderClass : public UIRmlRenderClass
 		bool IsReady;
 		unsigned short Program;
 		unsigned short Sampler;
-		unsigned short WhiteTexture;
+		unsigned short WhiteTexture;	// For geometry without a texture.
 
+		// A square of 1 x 1 pixels. We stretch it over the whole view to clear the clip mask.
 		unsigned short ClearVertices;
 		unsigned short ClearIndices;
 
@@ -130,8 +133,10 @@ class UIRmlBgfxRenderClass : public UIRmlRenderClass
 		float Transform[16];
 
 		bool ClipMaskEnabled;
+		// With a clip mask, only pixels with this value in the stencil buffer are drawn.
 		std::uint8_t StencilReference;
 
+		// The size of each texture, by its bgfx index.
 		std::unordered_map<unsigned short, unsigned int> TextureBytes;
 
 		bool DevShortageLogged;

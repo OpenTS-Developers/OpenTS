@@ -1,4 +1,5 @@
 ---
+import { UI } from '../../i18n/en.mjs';
 import { withBase } from '../../lib/paths';
 const destination = withBase('/reference/all/');
 ---
@@ -9,9 +10,9 @@ const destination = withBase('/reference/all/');
 		<meta name="robots" content="noindex" />
 		<meta http-equiv="refresh" content={`0; url=${destination}`} />
 		<link rel="canonical" href={destination} />
-		<title>All INI keys</title>
+		<title>{UI.navigation.allKeys}</title>
 	</head>
 	<body>
-		<p><a href={destination}>Browse all INI keys</a></p>
+		<p><a href={destination}>{UI.navigation.allKeys}</a></p>
 	</body>
 </html>

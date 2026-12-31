@@ -33,9 +33,6 @@ int *SpotLightColorTable;
 BSurface *SpotLightSurfaces[SpotLightClass::SPOTLIGHT_SURFACE_COUNT + SpotLightClass::SPOTLIGHT_EXTRA_SURFACE_COUNT];
 
 extern "C" {
-/*
- * Externs to the color routines in colorops.cpp
- */
 void __cdecl Adjust_Color_565(void *pal1, void *pal2, int red, int green, int blue, int intensity, char *arg7);
 void __cdecl Adjust_Color_555(void *pal1, void *pal2, int red, int green, int blue, int intensity, char *arg7);
 void __cdecl Adjust_Color_556(void *pal1, void *pal2, int red, int green, int blue, int intensity, char *arg7);
@@ -48,13 +45,6 @@ void __cdecl Brighten_Color_655(unsigned char *mul_buffer, unsigned short *color
 }
 
 
-/// <summary>
-/// Creates a spot light at the location specified.
-/// This routine is used by the explosion, particle, and building light code to throw a
-/// short lived glow onto the map. The light adds itself to the master list, so it will be
-/// updated and drawn until it burns out without the creator having to keep hold of it.
-/// </summary>
-/// <param name="size">The scale of the light, which governs how wide the glow grows.</param>
 SpotLightClass::SpotLightClass(Coord pos, int size) :
 	Radius(0),
 	Position(pos),
@@ -65,10 +55,6 @@ SpotLightClass::SpotLightClass(Coord pos, int size) :
 }
 
 
-/// <summary>
-/// Destroys the spot light.
-/// The light removes itself from the master list, so it stops being updated and drawn.
-/// </summary>
 SpotLightClass::~SpotLightClass(void)
 {
 	SpotLights.Delete(this);
@@ -76,11 +62,8 @@ SpotLightClass::~SpotLightClass(void)
 
 
 /// <summary>
-/// Advances this spot light by one game frame.
-/// The light widens as it ages and burns out once it has grown as far as it may.
+/// Deletes the light once it has reached its full size.
 /// </summary>
-/// <remarks>The light deletes itself when it burns out, so the caller must not touch it
-/// again after this routine returns.</remarks>
 void SpotLightClass::AI(void)
 {
 	Radius += SPOTLIGHT_RADIUS_STEP;
@@ -90,11 +73,6 @@ void SpotLightClass::AI(void)
 }
 
 
-/// <summary>
-/// Processes every active spot light.
-/// This routine is called once per game logic loop. Lights that have grown past their
-/// limit are disposed of as they are processed.
-/// </summary>
 void SpotLightClass::Update_All(void)
 {
 	for (int i = SpotLights.Count() - 1; i >= 0; i--) {
@@ -103,13 +81,6 @@ void SpotLightClass::Update_All(void)
 }
 
 
-/// <summary>
-/// Performs the one time initialization of the spot light system.
-/// This routine builds the brightness ramp surfaces that every spot light is drawn from,
-/// and the table the brightening routines read a pixel's channels out of.
-/// </summary>
-/// <remarks>It is safe to call this routine again after the video mode changes -- the
-/// artwork is built only once, but the color mode is picked up afresh each time.</remarks>
 void SpotLightClass::One_Time(void)
 {
 	int i;
@@ -130,11 +101,13 @@ void SpotLightClass::One_Time(void)
 					surf.Draw_Circle(Point2D(128, 128), irad, Rect(0, 0, 255, 255), std::max(0, color));
 				}
 			}
+			// Half the height, because of the isometric view.
 			for (j = 0; j < 128; j++) {
 				SpotLightSurfaces[i]->Blit_From(Rect(0, j, 255, 1), surf, Rect(0, 2 * j, 255, 1));
 			}
 		}
 
+		// Circles of fixed size for the spotlights of buildings.
 		for (i = 0; i < SPOTLIGHT_EXTRA_SURFACE_COUNT; i++) {
 			if (SpotLightSurfaces[i + SPOTLIGHT_SURFACE_COUNT] == NULL) {
 				SpotLightSurfaces[i + SPOTLIGHT_SURFACE_COUNT] = new BSurface(256, 128, 1);
@@ -165,9 +138,7 @@ void SpotLightClass::One_Time(void)
 
 
 /// <summary>
-/// Frees the artwork the spot lights draw with.
-/// This routine is called during shutdown to release the brightness ramp surfaces and the
-/// hicolor lookup table that One_Time built.
+/// Only call this at the end of the program. One_Time doesn't create the surfaces again.
 /// </summary>
 void SpotLightClass::Clear_All(void)
 {
@@ -182,14 +153,9 @@ void SpotLightClass::Clear_All(void)
 }
 
 
-/// <summary>
-/// Draws this spot light onto the tactical map.
-/// This routine brightens the pixels already on the logical surface through a circular
-/// ramp, so the light reads as a glow over whatever has been rendered beneath it. Nothing
-/// is drawn if the light lies off screen or under fog of war.
-/// </summary>
 void SpotLightClass::Draw_It(void)
 {
+	// Radius to surface.
 	static char _index_table[SPOTLIGHT_MAX_RADIUS + 10] = {
 		5, 10, 15, 20, 25, 30, 35, 40,
 		45, 50, 55, 60, 61, 62, 63, 63,
@@ -281,11 +247,6 @@ void SpotLightClass::Draw_It(void)
 }
 
 
-/// <summary>
-/// Draws every active spot light.
-/// This routine is called by the tactical map render after the scene has been laid down,
-/// since a spot light brightens the pixels already present rather than drawing its own.
-/// </summary>
 void SpotLightClass::Draw_All(void)
 {
 	for (int i = SpotLights.Count() - 1; i >= 0; i--) {

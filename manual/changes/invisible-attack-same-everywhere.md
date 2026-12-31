@@ -1,5 +1,5 @@
 ---
-title: Decide attacks on invisible objects the same way on every machine
+title: Fix games going out of sync when units or buildings with Invisible=yes are attacked
 category: fix
 release: 0.3.0
 targets:
@@ -10,4 +10,6 @@ credit:
 - ZivDero
 ---
 
-Whether a weapon could fire at an `Invisible=yes` object, and when such an object with a cloaking device finished cloaking or uncloaking, depended on whether the local player owned it. This put a multiplayer game out of sync, and in a campaign mission or skirmish it let computer players attack the player's invisible objects. Now every machine refuses a damaging attack by any house but the owner unless a sensor of the attacking house covers the object's cell, and the object cloaks and uncloaks like any other cloaking object.
+Whether a weapon could be fired at a unit or building with [`Invisible=yes`](/keys/invisible/) depended on whether the player at this computer owned it. The same was true for the moment at which it finished cloaking or uncloaking, if it could cloak. So multiplayer games went out of sync, and in missions and skirmish the AI could attack the player's invisible units and buildings.
+
+Now nobody except the owner can attack it without [sensor coverage](/systems/cloaking/#sensor-coverage) there, and it cloaks and uncloaks like any other unit or building.

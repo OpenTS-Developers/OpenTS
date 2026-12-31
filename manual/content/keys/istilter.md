@@ -1,10 +1,10 @@
 ---
 key: IsTilter
-summary: Parsed flag that no gameplay path reads.
+summary: Does nothing. Vehicles tilt on slopes regardless of this setting.
 no_effect: true
 when_omitted:
   kind: value
   value: "yes"
 ---
 
-Neither `yes` nor `no` changes how a vehicle leans on sloped ground. That follows from its [`Locomotor`](/keys/locomotor/).
+How they do that depends on their [`Locomotor`](/keys/locomotor/).

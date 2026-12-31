@@ -17,22 +17,19 @@
 class TechnoClass;
 
 
-// The local player's ten control groups. Only this machine stores them, so the simulation must
-// never read them. Remove may be called from the object's destructor: the table compares the
-// pointers it lists and never dereferences one.
+// The groups that the player assigns with the number keys. They differ between the players, so the
+// simulation must not use them.
 class ControlGroupsClass
 {
 	public:
 		static constexpr int COUNT = 10;
 
-		// The group the object is in, from 0 to COUNT - 1, or -1.
 		int Group_Of(TechnoClass const * object) const
 		{
 			std::size_t index = Index_Of(object);
 			return(index < Members.size() ? Members[index].second : -1);
 		}
 
-		// Puts the object in the group, taking it out of any other.
 		void Assign(TechnoClass * object, int group)
 		{
 			assert(object != nullptr && group >= 0 && group < COUNT);
@@ -52,8 +49,7 @@ class ControlGroupsClass
 			}
 		}
 
-		// The replacement takes the original's group and the original leaves it. When the
-		// original is in no group, the replacement ends up in none.
+		// For objects that turn into another one, such as a vehicle that deploys.
 		void Transfer(TechnoClass const * from, TechnoClass * to)
 		{
 			int group = Group_Of(from);

@@ -11,7 +11,7 @@ const RAW_COMMANDS = import.meta.glob('../../../data/commands.yaml', {
 
 export type CommandBuild = 'release' | 'debug';
 export type CommandAudience = 'player' | 'developer' | 'debug';
-export type LaunchGroup = 'files-display' | 'multiplayer' | 'map-capture' | 'testing' | 'startup' | 'debug-build';
+export type LaunchGroup = 'files-display' | 'multiplayer' | 'map-picture' | 'testing' | 'startup' | 'debug-build';
 
 export interface CommandAvailability {
 	builds: CommandBuild[];
@@ -126,8 +126,4 @@ export function commandLabel(identifier: string): string {
 
 export function commandKindLabel(kind: CommandRecord['kind']): string {
 	return UI.commandKinds[kind];
-}
-
-export function commandAvailabilityLabel(availability: CommandAvailability): string {
-	return availability.builds.map((build) => build === 'release' ? 'Release' : 'Debug').join(' and ');
 }

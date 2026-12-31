@@ -1,5 +1,5 @@
 ---
-title: Selling and undeploying a structure are separate orders
+title: Fix buildings undeploying when they are sold, and being sold when they can't undeploy
 category: fix
 release: 0.3.0
 targets:
@@ -13,4 +13,6 @@ credit:
 - JoyfulShush
 ---
 
-Selling a structure that names an `UndeploysInto=` vehicle now pays its refund and takes it off the map instead of turning into the vehicle, and it releases survivors like any other sold structure. Selling a construction yard therefore leaves its crew and plays the "structure sold" announcement, while a move order that cannot undeploy a structure leaves it in place instead of selling it.
+If a building with [`UndeploysInto`](/keys/undeploysinto/) is sold, it no longer turns into its vehicle. Its owner gets the refund, and survivors come out as with any other building. When a Construction Yard is sold, its crew comes out and EVA says that the building has been sold.
+
+If a building can't undeploy after a move order, it now stays where it is. Before, it was sold.

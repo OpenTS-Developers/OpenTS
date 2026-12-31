@@ -23,8 +23,7 @@
 
 namespace {
 
-// The code points at Windows-1252 bytes 0x80 to 0x9F. The five the code page leaves
-// undefined keep their own values, so every byte survives a round trip.
+// The characters 0x80 to 0x9F. The five that the code page leaves out keep their value.
 constexpr char32_t Windows_1252_High[32] = {
 	0x20AC, 0x0081, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021,
 	0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0x008D, 0x017D, 0x008F,
@@ -129,13 +128,7 @@ constexpr char32_t Windows_1257_High[128] = {
 };
 
 
-/// <summary>
-/// Decodes the sequence at text and reports the bytes it spans. A malformed or truncated
-/// sequence reports one byte, REPLACEMENT, and valid false.
-/// </summary>
-/// <param name="available">Readable bytes at text; the decoder never looks past them.</param>
-/// <param name="subpart">When given, receives the bytes of the sequence, or of the maximal
-/// subpart of a malformed one: the bytes that one REPLACEMENT stands for.</param>
+// If the text is damaged, length is 1 and subpart is the number of bytes that belong together.
 char32_t Decode_Sequence(char const * text, std::size_t available, int & length, bool & valid,
 	int * subpart = nullptr)
 {
@@ -196,15 +189,10 @@ char32_t Decode_Sequence(char const * text, std::size_t available, int & length,
 }
 
 
-// A NUL byte fails every continuation test, so a terminated string needs no explicit bound.
 constexpr std::size_t UNBOUNDED = ~(std::size_t)0;
 
 
-/// <summary>
-/// Returns the byte of the given code page that shows code, or -1. Drawing text asks for
-/// every glyph on every frame, so the answers are kept in the caller's cache, where 0 marks
-/// an unasked slot.
-/// </summary>
+// In the cache, 0 means not looked up yet and -1 means that there is no such character.
 int Best_Fit_Index(unsigned page, short * cache, char32_t code)
 {
 	if (code < 0x80) {
@@ -235,9 +223,6 @@ bool UTF8::Is_Continuation(unsigned char byte)
 }
 
 
-/// <summary>
-/// Returns the byte length a lead byte announces, or 0 for a byte that cannot lead.
-/// </summary>
 int UTF8::Sequence_Length(unsigned char lead)
 {
 	if (lead < 0x80) return(1);
@@ -249,7 +234,8 @@ int UTF8::Sequence_Length(unsigned char lead)
 
 
 /// <summary>
-/// Decodes the code point at text and advances past it.
+/// Moves text to the next character. A damaged character returns REPLACEMENT and moves it by one
+/// byte.
 /// </summary>
 char32_t UTF8::Decode(char const * & text)
 {
@@ -270,9 +256,6 @@ char32_t UTF8::Decode(char * & text)
 }
 
 
-/// <summary>
-/// Decodes the code point at text without advancing; length receives the bytes it spans.
-/// </summary>
 char32_t UTF8::Peek(char const * text, int & length)
 {
 	bool valid;
@@ -288,8 +271,7 @@ char32_t UTF8::Peek(char const * text)
 
 
 /// <summary>
-/// Writes the encoding of code into out, which needs MAX_SEQUENCE bytes, and returns the
-/// count. A surrogate or out-of-range value encodes as REPLACEMENT.
+/// Writes up to MAX_SEQUENCE bytes without a zero at the end, and returns their number.
 /// </summary>
 int UTF8::Encode(char32_t code, char * out)
 {
@@ -320,9 +302,6 @@ int UTF8::Encode(char32_t code, char * out)
 }
 
 
-/// <summary>
-/// Returns the start of the sequence before text, never earlier than begin.
-/// </summary>
 char const * UTF8::Previous(char const * begin, char const * text)
 {
 	if (text <= begin) {
@@ -360,10 +339,9 @@ bool UTF8::Is_Valid(std::string_view text)
 
 
 /// <summary>
-/// Returns the bytes of the well-formed sequence that opens text, or 0 when it is malformed or
-/// truncated. subpart receives the bytes one REPLACEMENT stands for: the sequence, or the
-/// maximal subpart of a malformed one, as Unicode recommends. Both are 0 for empty text.
+/// Returns the length of the first character, or 0 if it is damaged.
 /// </summary>
+/// <param name="subpart">If the character is damaged, the number of bytes to replace.</param>
 int UTF8::Sequence_At(std::string_view text, int & subpart)
 {
 	subpart = 0;
@@ -378,28 +356,18 @@ int UTF8::Sequence_At(std::string_view text, int & subpart)
 }
 
 
-/// <summary>
-/// Tells whether code draws as a character: not a control, the delete, or the C1 range.
-/// </summary>
 bool UTF8::Is_Printable(char32_t code)
 {
 	return(code >= ' ' && (code < 0x7F || code > 0xA0) && code != REPLACEMENT);
 }
 
 
-/// <summary>
-/// Returns the length of the byte order mark that opens text, or 0.
-/// </summary>
 std::size_t UTF8::BOM_Length(std::string_view text)
 {
 	return(text.starts_with(BOM) ? BOM.size() : 0);
 }
 
 
-/// <summary>
-/// Copies source into dest, at most size - 1 bytes and never ending inside a sequence, and
-/// returns the bytes copied. dest is always terminated when size is not zero.
-/// </summary>
 std::size_t UTF8::Copy(char * dest, std::size_t size, char const * source)
 {
 	if (size == 0) {
@@ -414,8 +382,8 @@ std::size_t UTF8::Copy(char * dest, std::size_t size, char const * source)
 
 
 /// <summary>
-/// Returns the largest byte count no greater than limit at which text can be cut without
-/// splitting a sequence.
+/// Returns the length of the longest start of the text that fits into the limit without cutting a
+/// character.
 /// </summary>
 std::size_t UTF8::Boundary_Before(char const * text, std::size_t limit)
 {
@@ -429,6 +397,39 @@ std::size_t UTF8::Boundary_Before(char const * text, std::size_t limit)
 		cut--;
 	}
 	return(cut);
+}
+
+
+/// <summary>
+/// Replaces invalid UTF-8 and cuts the text to limit bytes. The replay format defines the exact
+/// result, so don't change it.
+/// </summary>
+std::string UTF8::Clean(std::string_view text, std::size_t limit)
+{
+	static char const replacement[] = "\xEF\xBF\xBD";
+
+	std::string clean;
+	clean.reserve(text.size());
+	std::size_t i = 0;
+	while (i < text.size()) {
+		int subpart = 0;
+		int const length = Sequence_At(text.substr(i), subpart);
+		if (length > 0) {
+			clean.append(text.substr(i, std::size_t(length)));
+		} else {
+			clean += replacement;
+		}
+		i += std::size_t(subpart);
+	}
+
+	if (clean.size() > limit) {
+		std::size_t cut = limit;
+		while (cut > 0 && Is_Continuation(static_cast<unsigned char>(clean[cut]))) {
+			cut--;
+		}
+		clean.resize(cut);
+	}
+	return(clean);
 }
 
 
@@ -453,7 +454,7 @@ std::string UTF8::From_Windows_1252(std::string_view text)
 
 
 /// <summary>
-/// Transcodes to Windows-1252, writing '?' for every code point the code page lacks.
+/// Characters that don't exist in Windows-1252 become question marks.
 /// </summary>
 std::string UTF8::To_Windows_1252(std::string_view text)
 {
@@ -475,7 +476,7 @@ std::string UTF8::To_Windows_1252(std::string_view text)
 
 
 /// <summary>
-/// Returns the Windows-1252 byte for code, or -1.
+/// Returns -1 if the character doesn't exist in Windows-1252.
 /// </summary>
 int UTF8::Windows_1252_Index(char32_t code)
 {
@@ -493,8 +494,7 @@ int UTF8::Windows_1252_Index(char32_t code)
 
 
 /// <summary>
-/// Returns the code page 437 byte that shows code, or -1. Control positions never map, and
-/// a close visual match is accepted for what the code page lacks.
+/// Returns -1 if there is no glyph. A similar character may be used instead.
 /// </summary>
 int UTF8::OEM_437_Glyph(char32_t code)
 {
@@ -504,8 +504,7 @@ int UTF8::OEM_437_Glyph(char32_t code)
 
 
 /// <summary>
-/// Returns the Windows-1252 byte that shows code, or -1. The C1 range never maps, and a close
-/// visual match is accepted for what the code page lacks.
+/// Returns -1 if there is no glyph. A similar character may be used instead.
 /// </summary>
 int UTF8::Windows_1252_Glyph(char32_t code)
 {
@@ -517,6 +516,9 @@ int UTF8::Windows_1252_Glyph(char32_t code)
 }
 
 
+/// <summary>
+/// Returns 0 if the code page isn't supported or the byte has no character.
+/// </summary>
 char32_t UTF8::Windows_Code(unsigned int page, unsigned char byte)
 {
 	if (byte < 0x80) {

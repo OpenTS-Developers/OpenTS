@@ -1,10 +1,8 @@
 ---
 key: Recoilless
-summary: Parsed flag that the engine never uses.
+summary: Does nothing. The voxel turret of a building always moves back when it fires.
 no_effect: true
 when_omitted:
   kind: value
   value: "no"
 ---
-
-A structure's voxel turret and barrel still move back briefly after each shot, whatever this key says.

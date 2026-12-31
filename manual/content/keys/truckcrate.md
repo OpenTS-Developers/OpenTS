@@ -1,12 +1,10 @@
 ---
 key: TruckCrate
-summary: Whether a destroyed non-train vehicle drops a crate in this scenario.
-see_also: ["system:crates"]
+summary: Allows vehicles with CarriesCrate to drop their crates on this map, except trains.
+section: crates#crates-from-vehicles
 when_omitted:
   kind: value
   value: "no"
 ---
 
-With the switch on, a destroyed [`CarriesCrate=yes`](/keys/carriescrate/) vehicle drops a crate on a free cell near where it died, unless its type sets [`IsTrain=yes`](/keys/istrain/). Trains follow [`TrainCrate`](/keys/traincrate/) instead.
-
-The setting is read once as the scenario loads, and no trigger action changes it.
+For vehicles with [`IsTrain=yes`](/keys/istrain/), set [`TrainCrate`](/keys/traincrate/).

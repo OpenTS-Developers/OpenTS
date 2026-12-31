@@ -1,5 +1,5 @@
 ---
-title: Leave the focus pause out of the play time
+title: Fix the play time counting while the game is paused in the background
 category: fix
 release: 0.3.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - ZivDero
 ---
 
-While a campaign mission or skirmish was paused because its window lost the focus, its play time kept running, so the score screen and the diplomacy screen counted the time spent in another program. The play time now stops during that pause, as it does while an in-game menu is open.
+If a mission or skirmish game was paused because [another program was in front](/keys/simulatewhileunfocused/), its play time went on. The score and diplomacy screens then included this time. Now the play time stops during the pause, as it does while a menu is open in the game.

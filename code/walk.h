@@ -60,43 +60,18 @@ class WalkLocomotionClass : public LocomotionClass, public IPiggyback
 		bool Mark_Head_To(Coord const & coord);
 
 	private:
-		/*
-		 * This is the ultimate coordinate that the infantry is walking to. However many cells
-		 * of path it takes to get there, this is where the unit will end up.
-		 */
 		Coord DestinationCoord;
 
-		/*
-		 * This is the coordinate that the infantry is heading to as an immediate destination.
-		 * It is never further away than one cell, and when it is reached the next location in
-		 * the path list becomes the new head to coordinate.
-		 */
+		// The next spot in a cell. It is reserved for this soldier.
 		Coord HeadToCoord;
 
-		/*
-		 * If the infantry has somewhere to walk to, then this flag will be true. It is cleared
-		 * once both the destination and the immediate head to coordinate have been given up.
-		 */
 		bool IsMoving;
 
-		/*
-		 * This flag is true for as long as a movement pass is being processed. A piggyback
-		 * session refuses to end while it is set, so that control never changes hands part way
-		 * through a step.
-		 */
+		// Stops the previous locomotor from being restored during Movement_AI.
 		bool IsProcessingMovement;
 
-		/*
-		 * If the infantry is actually taking steps rather than merely holding a destination,
-		 * then this flag will be true. It drives the walk animation, so it is cleared whenever
-		 * the unit is immobilized or stalled against a blockage.
-		 */
+		// False while the way is blocked. Used for the walking animation.
 		bool IsReallyMoving;
 
-		/*
-		 * Pointer to the locomotor that this one was stacked on top of. Walking takes over
-		 * temporarily -- a jump jet coming down to cover the last few cells on foot, say --
-		 * and the suspended locomotor is handed back when the walk is finished.
-		 */
 		std::unique_ptr<ILocomotion> Piggybacker;
 };

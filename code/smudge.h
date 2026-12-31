@@ -26,8 +26,6 @@
  *                                                                                             *
  *                  Last Update : August 9, 1994   [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -81,9 +79,5 @@ class SmudgeClass : public ObjectClass
 
 		static HousesType ToOwn;
 
-		/*
-		 * This is the name of the scenario section that the map's smudges are listed in.
-		 * Each entry names a smudge type and the cell that it was laid down upon.
-		 */
 		static char const * const INI_NAME;
 };

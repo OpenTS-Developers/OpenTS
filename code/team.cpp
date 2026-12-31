@@ -26,48 +26,6 @@
  *                                                                                             *
  *                  Last Update : August 27, 1996 [JLB]                                        *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   TeamClass::AI -- Process team logic.                                                      *
- *   TeamClass::Add -- Adds specified object to team.                                          *
- *   TeamClass::Assign_Mission_Target -- Sets teams mission target and clears old target       *
- *   TeamClass::Calc_Center -- Determines average location of team members.                    *
- *   TeamClass::Can_Add -- Determines if the specified object can be added to team.            *
- *   TeamClass::Control -- Updates control on a member unit.                                   *
- *   TeamClass::Coordinate_Attack -- Handles coordinating a team attack.                       *
- *   TeamClass::Coordinate_Conscript -- Gives orders to new recruit.                           *
- *   TeamClass::Coordinate_Do -- Handles the team performing specified mission.                *
- *   TeamClass::Coordinate_Move -- Handles team movement coordination.                         *
- *   TeamClass::Coordinate_Regroup -- Handles team idling (regrouping).                        *
- *   TeamClass::Debug_Dump -- Displays debug information about the team.                       *
- *   TeamClass::Detach -- Removes specified target from team tracking.                         *
- *   TeamClass::Fetch_A_Leader -- Looks for a suitable leader member of the team.              *
- *   TeamClass::Has_Entered_Map -- Determines if the entire team has entered the map.          *
- *   TeamClass::Init -- Initializes the team objects for scenario preparation.                 *
- *   TeamClass::Is_A_Member -- Tests if a unit is a member of a team                           *
- *   TeamClass::Is_Leaving_Map -- Checks if team is in process of leaving the map              *
- *   TeamClass::Lagging_Units -- Finds and orders any lagging units to catch up.               *
- *   TeamClass::Recruit -- Attempts to recruit members to the team for the given index ID.     *
- *   TeamClass::Remove -- Removes the specified object from the team.                          *
- *   TeamClass::Scan_Limit -- Force all members of the team to have limited scan range.        *
- *   TeamClass::Suspend_Teams -- Suspends activity for low priority teams                      *
- *   TeamClass::TMision_Patrol -- Handles patrolling from one location to another.             *
- *   TeamClass::TMission_Attack -- Perform the team attack mission command.                    *
- *   TeamClass::TMission_Follow -- Perform the "follow friendlies" team command.               *
- *   TeamClass::TMission_Formation -- Process team formation change command.                   *
- *   TeamClass::TMission_Invulnerable -- Makes the entire team invulnerable for a period of tim*
- *   TeamClass::TMission_Load -- Tells the team to load onto the transport now.                *
- *   TeamClass::TMission_Loop -- Causes the team mission processor to jump to new location.    *
- *   TeamClass::TMission_Set_Global -- Performs a set global flag operation.                   *
- *   TeamClass::TMission_Spy -- Perform the team spy mission.                                  *
- *   TeamClass::TMission_Unload -- Tells the team to unload passengers now.                    *
- *   TeamClass::TeamClass -- Constructor for the team object type.                             *
- *   TeamClass::Took_Damage -- Informs the team when the team member takes damage.             *
- *   TeamClass::operator delete -- Deallocates a team object.                                  *
- *   TeamClass::operator new -- Allocates a team object.                                       *
- *   TeamClass::~TeamClass -- Team object destructor.                                          *
- *   _Is_It_Breathing -- Checks to see if unit is an active team member.                       *
- *   _Is_It_Playing -- Determines if unit is active and an initiated team member.              *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -79,6 +37,7 @@
 #include "_rules.h"
 #include "_tactica.h"
 #include "aircraft.h"
+#include "airctype.h"
 #include "aitrig.h"
 #include "anim.h"
 #include "building.h"
@@ -117,6 +76,7 @@
 #include "voc.h"
 #include "vox.h"
 
+#include "waypoint.hh"
 #include "target.hh"
 #include "tube.hh"
 
@@ -216,18 +176,13 @@ bool TeamClass::Any_Member_May_Retaliate(TechnoClass const * source) const
 }
 
 
-/// <summary>
-/// Keeps a member that cannot hit the team's target within the stray distance of the team's
-/// center, guarding when it is there so that it engages what it can hit. A member that has a
-/// target of its own, or is entering, capturing, sabotaging or deploying to fire or has one of
-/// those orders queued, is left alone.
-/// </summary>
 void TeamClass::Keep_Up_With_Team(FootClass * unit) const
 {
 	if (unit->TarCom != NULL || Zone == NULL) {
 		return;
 	}
 
+	// Leave members alone that are entering, capturing, sabotaging or deploying to fire.
 	auto busy = [unit](MissionType mission) {
 		return(mission == MISSION_ENTER || mission == MISSION_CAPTURE || mission == MISSION_SABOTAGE || (mission == MISSION_UNLOAD && unit->Deploy_To_Fire()));
 	};
@@ -390,6 +345,8 @@ TeamClass::~TeamClass(void)
 {
 	for (int i = 0; i < AITriggerTypes.Count(); i++) {
 		AITriggerTypeClass *ptr = AITriggerTypes[i];
+		// This counts for every AI trigger that has this type as its first team, even if another
+		// one created the team.
 		if (ptr->Get_First_TeamType() == Class) {
 			if (Succeeded) {
 				ptr->Record_Success();
@@ -595,6 +552,7 @@ void TeamClass::AI(void)
 	**	If there are no members of the team and the team has reached
 	**	full strength at one time, then delete the team.
 	*/
+	// Outside the campaign, teams that never got a member are deleted after a while.
 	if (Member == NULL && (IsHasBeen || Session.Type != GAME_NORMAL && Frame - CreationFrame > Rule->DissolveUnfilledTeamDelay)) {
 
 		/*
@@ -662,12 +620,6 @@ void TeamClass::AI(void)
 		*/
 		TeamMissionClass mission = Script->Get_Current_Mission();
 
-		/* 
-		 * AircraftClass debug prints expose that mission functions were named Do_MISSION_X.
-		 * This suggests that switches on enums like this used a macro taking the enum as input.
-		 * 
-		 * Simplifies invoking the right function and checking we aren't missing any case.
-		 */
 		#define INVOKE(e) case TMISSION_ ## e: TMission_ ## e (&mission, is_next); break;
 
 		switch (mission.Mission) {
@@ -737,12 +689,6 @@ void TeamClass::AI(void)
 }
 
 
-/// <summary>
-/// Kicks the team into action.
-/// This routine is called once the team is fit to begin its mission list. The members are
-/// marked as initiated and the current script is halted, so that the team will move on to
-/// its next mission.
-/// </summary>
 void TeamClass::Flag_Into_Action(void)
 {
 	IsMoving = true;
@@ -751,6 +697,7 @@ void TeamClass::Flag_Into_Action(void)
 
 	FootClass * member = Member;
 	while (member != NULL) {
+		// Members that are still on their way count as arrived.
 		if (IsReforming || IsForcedActive) {
 			member->IsInitiated = true;
 		}
@@ -763,12 +710,6 @@ void TeamClass::Flag_Into_Action(void)
 }
 
 
-/// <summary>
-/// Sends the team off to regroup at a friendly structure.
-/// This routine is used when the team has been knocked about badly enough that it should
-/// pull back for a while. A repair facility is the first preference, but any harmless
-/// friendly building will serve.
-/// </summary>
 void TeamClass::Regroup(void)
 {
 	IsMoving = false;
@@ -791,6 +732,7 @@ void TeamClass::Regroup(void)
 
 			if (b != NULL && !b->IsInLimbo && b->House == House && b->PrimaryWeapon == NULL) {
 				Cell cell = b->Center_Coord().As_Cell();
+				// Prefer buildings that are close and away from enemies.
 				int dist = b->Distance(Zone->Center_Coord()) * (Map.Cell_Threat(cell, *House) + 1);
 
 				if (b->Class->IsCanUnitRepair) {
@@ -816,14 +758,8 @@ void TeamClass::Regroup(void)
 
 
 /// <summary>
-/// Recalculates the strength condition of the team.
-/// This routine is used after the roster changes in order to work out whether the team is at
-/// full strength, under strength, or in want of reinforcement. A team that has already seen
-/// action and has since lost every member is disbanded here.
+/// Returns false if the team was deleted. Don't use it anymore then.
 /// </summary>
-/// <returns>bool; Does the team still exist?</returns>
-/// <remarks>The team is deleted when this routine returns false -- do not touch it
-/// afterward.</remarks>
 bool TeamClass::Recalc_Strength(void)
 {
 	bool old_under = IsUnderStrength;
@@ -840,6 +776,7 @@ bool TeamClass::Recalc_Strength(void)
 		**	mode when the members transition the magic 1/3 strength threshold.
 		*/
 		if (Class->IsReinforcable) {
+			// For a team of one or two, a single loss is already too much.
 			if (desired > 2) {
 				IsUnderStrength = (Total <= desired / 3);
 			} else {
@@ -1268,6 +1205,7 @@ int TeamClass::Recruit(int typeindex)
 						if (group == -2 || infantry->Group == group || Class->IsRecruiter) {
 							int d = infantry->Relative_Distance(center);
 
+							// Prefer units of the same group.
 							if (infantry->Group != group) {
 								d += 50 * CELL_LEPTON;
 							}
@@ -1556,6 +1494,7 @@ void TeamClass::Calc_Center(AbstractClass *& center, AbstractClass *& close_memb
 				y += team_member->PositionCoord.Y;
 				quantity++;
 
+				// Slow members count twice, which moves the center toward them.
 				if (Class->IsGuardSlower && team_member->Is_Considered_Slow()) {
 					x += team_member->PositionCoord.X;
 					y += team_member->PositionCoord.Y;
@@ -1708,6 +1647,7 @@ void TeamClass::Coordinate_Attack(void)
 	if (Target == NULL) {
 		Target = MissionTarget;
 	}
+	// True if the team fights somebody who attacked it on the way to its mission target.
 	bool const overridden = MissionTarget != NULL && Target != MissionTarget;
 
 	/*
@@ -1744,6 +1684,7 @@ void TeamClass::Coordinate_Attack(void)
 					unit->Assign_Mission(MISSION_CAPTURE);
 					unit->Assign_Target(Target);
 					engages = true;
+				// This member can't attack the target. It only stays with the team.
 				} else if (unit->May_Never_Hit(Target)) {
 					skipped_member = true;
 					Keep_Up_With_Team(unit);
@@ -1772,8 +1713,7 @@ void TeamClass::Coordinate_Attack(void)
 			unit = unit->Member;
 		}
 
-		// Unarmed members keep the team on a target only when no member had to be skipped, and a
-		// target that replaced the mission target gives way to it again.
+		// Nobody can hurt the target, so give it up.
 		if (skipped_member && !has_engaging_member) {
 			if (overridden) {
 				Target = MissionTarget;
@@ -1886,6 +1826,7 @@ void TeamClass::Coordinate_Move(void)
 				if (!obj) {
 					break;
 				}
+				// Remember where the transport came from. TMission_UNLOAD sends it back there.
 				if (obj->TClass->Max_Passengers() > 0 && obj->ArchiveTarget == NULL) {
 					obj->ArchiveTarget = &Map[obj->Get_Coord()];
 				}
@@ -1922,6 +1863,8 @@ void TeamClass::Coordinate_Move(void)
 
 					int dist = unit->Distance(Target);
 
+					// Unless another move follows, units have to surface first and aircraft have to
+					// reach the exact cell.
 					if (dist > stray ||
 						(unit->HeightAGL < 0 &&
 						Script->Get_Next_Mission().Mission != TMISSION_MOVE) ||
@@ -2265,10 +2208,8 @@ void TeamClass::Scan_Limit(void)
 
 
 /// <summary>
-/// Picks the member that leads the team: the playing member with the highest LeadershipRating=,
-/// the earliest in the member list on a tie. With no playing member it is the first member.
+/// Returns NULL only if the team has no members.
 /// </summary>
-/// <returns>The leader; NULL only for a team with no members.</returns>
 FootClass * TeamClass::Fetch_A_Leader(void) const
 {
 	FootClass * leader = NULL;
@@ -2286,10 +2227,6 @@ FootClass * TeamClass::Fetch_A_Leader(void) const
 }
 
 
-/// <summary>
-/// Lists the members this team carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void TeamClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -2335,17 +2272,11 @@ ClassID TeamClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Adds the state of this team to the running game checksum.
-/// This routine is used by the network code to detect when two machines have drifted out of
-/// sync with one another.
-/// </summary>
 void TeamClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
 
 	crc(Class->HeapID);
-	// A script is never given an ID, so its type's heap position is hashed, or -1 for none.
 	crc(Script != NULL && Script->Class_Of() != NULL ? Script->Class_Of()->Fetch_Heap_ID() : -1);
 	crc(House->Fetch_ID());
 	if (HouseToScout != NULL) crc(HouseToScout->Fetch_ID());
@@ -2363,7 +2294,6 @@ void TeamClass::Compute_CRC(CRCEngine & crc) const
 	}
 	crc((int)TimeOut);
 	crc((int)SuspendTimer);
-	// A tag is never given an ID, so its type's heap position is hashed, or -1 for none.
 	crc(Tag != NULL ? Tag->Class->Fetch_Heap_ID() : -1);
 	crc(IsDeleteTypeWhenDone);
 	crc(IsForcedActive);
@@ -2385,12 +2315,6 @@ void TeamClass::Compute_CRC(CRCEngine & crc) const
 }
 
 
-/// <summary>
-/// Handles the move to shroud team mission.
-/// This routine sends the team toward the nearest shrouded cell, so that it can go and
-/// uncover a piece of the map.
-/// </summary>
-/// <param name="first_time">Is this the first time this mission has been processed?</param>
 void TeamClass::TMission_GOTO_SHROUD(TeamMissionClass * mission, bool first_time)
 {
 	if (first_time) {
@@ -2404,15 +2328,11 @@ void TeamClass::TMission_GOTO_SHROUD(TeamMissionClass * mission, bool first_time
 }
 
 
-/// <summary>
-/// Handles the move to cell team mission.
-/// This routine sends the team to the scripted map cell.
-/// </summary>
-/// <param name="first_time">Is this the first time this mission has been processed?</param>
 void TeamClass::TMission_MOVECELL(TeamMissionClass * mission, bool first_time)
 {
 	if (first_time) {
 		Cell cell;
+		// The cell is stored as Y * 1000 + X.
 		cell.X = mission->Data.Value % 1000;
 		cell.Y = mission->Data.Value / 1000;
 		if (Map.In_Radar(cell)) {
@@ -2423,12 +2343,6 @@ void TeamClass::TMission_MOVECELL(TeamMissionClass * mission, bool first_time)
 }
 
 
-/// <summary>
-/// Handles the move to waypoint team mission.
-/// This routine sends the team to the scripted waypoint, settling for a nearby cell when the
-/// leader cannot reach the waypoint itself.
-/// </summary>
-/// <param name="first_time">Is this the first time this mission has been processed?</param>
 void TeamClass::TMission_MOVE(TeamMissionClass * mission, bool first_time)
 {
 	if (first_time) {
@@ -2451,13 +2365,6 @@ void TeamClass::TMission_MOVE(TeamMissionClass * mission, bool first_time)
 }
 
 
-/// <summary>
-/// Handles the attack waypoint team mission.
-/// This routine points the team at whatever sits on the scripted waypoint and then
-/// coordinates the attack. The mission is abandoned when there is nothing there worth
-/// shooting at, or the team has run dry of ammunition.
-/// </summary>
-/// <param name="first_time">Is this the first time this mission has been processed?</param>
 void TeamClass::TMission_ATT_WAYPT(TeamMissionClass * mission, bool first_time)
 {
 	if (first_time) {
@@ -2585,10 +2492,6 @@ void TeamClass::TMission_SPY(TeamMissionClass * mission, bool first_time)
 }
 
 
-/// <summary>
-/// Handles the scatter team mission.
-/// This routine sends every member of the team scattering to a nearby cell.
-/// </summary>
 void TeamClass::TMission_SCATTER(TeamMissionClass * mission, bool)
 {
 	FootClass *unit = Member;
@@ -2600,11 +2503,6 @@ void TeamClass::TMission_SCATTER(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the change house team mission.
-/// This routine hands every member of the team over to the scripted house, just as though
-/// they had been captured.
-/// </summary>
 void TeamClass::TMission_CHANGE_HOUSE(TeamMissionClass * mission, bool)
 {
 	HouseClass * newowner = House_From_HousesType(mission->Data.House);
@@ -2620,13 +2518,6 @@ void TeamClass::TMission_CHANGE_HOUSE(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the change team team mission.
-/// This routine creates a team of the scripted type, hands every member over to it, and then
-/// disbands this team.
-/// </summary>
-/// <remarks>The team does not survive this mission -- the caller must not touch it
-/// afterward.</remarks>
 void TeamClass::TMission_TEAMCHANGE(TeamMissionClass * mission, bool)
 {
 	TeamClass *team = new TeamClass(TeamTypes[mission->Data.Value], House);
@@ -2641,11 +2532,6 @@ void TeamClass::TMission_TEAMCHANGE(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the change script team mission.
-/// This routine hands the team a fresh script of the scripted type, discarding whatever it
-/// was working from before.
-/// </summary>
 void TeamClass::TMission_SCRIPT(TeamMissionClass * mission, bool)
 {
 	if (Script != NULL) {
@@ -2749,9 +2635,7 @@ void TeamClass::TMission_LOAD(TeamMissionClass * mission, bool)
 	FootClass * unit = Member;
 	FootClass * trans = NULL;
 
-	/*
-	 * First figure out whether our transport should be an aircraft or a vehicle.
-	 */
+	// If the team has a transport aircraft, vehicles with room for passengers count as passengers.
 	bool transportisaircraft = Has_Air_Transport();
 
 	/*
@@ -2760,7 +2644,7 @@ void TeamClass::TMission_LOAD(TeamMissionClass * mission, bool)
 	*/
 	while (unit != NULL) {
 		if (unit->Techno_Type_Class()->Max_Passengers() > 0 && unit->Cargo.Total_Size() < unit->Techno_Type_Class()->Max_Passengers()) {
-			if ((!transportisaircraft && unit->Fetch_RTTI() == RTTI_UNIT) || (transportisaircraft && unit->Fetch_RTTI() == RTTI_AIRCRAFT)) {
+			if ((!transportisaircraft && unit->Fetch_RTTI() == RTTI_UNIT) || (transportisaircraft && unit->Fetch_RTTI() == RTTI_AIRCRAFT && !(((AircraftClass *)unit)->Class->IsCarryall && unit->Cargo.Is_Something_Attached(RTTI_UNIT)))) {
 				trans = unit;
 				break;
 			}
@@ -2816,12 +2700,6 @@ void TeamClass::TMission_LOAD(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the deploy team mission.
-/// This routine orders every member that can deploy into a structure to do so, clearing the
-/// ground for the building first if need be. The mission only completes once the team has
-/// nothing left to deploy.
-/// </summary>
 void TeamClass::TMission_DEPLOY(TeamMissionClass * mission, bool)
 {
 	FootClass * obj = Member;
@@ -2838,6 +2716,7 @@ void TeamClass::TMission_DEPLOY(TeamMissionClass * mission, bool)
 				if (unit->Class->DeploysInto != NULL) {
 					finished = false;
 					if (unit->Mission != MISSION_UNLOAD) {
+						// Take the vehicle off the map, or it would block the building.
 						unit->Mark(MARK_UP);
 						if (!unit->Class->DeploysInto->Legal_Placement(unit->PositionCell, NULL)) {
 							unit->Class->DeploysInto->Flush_For_Placement(unit->PositionCell, unit->House);
@@ -2863,12 +2742,6 @@ void TeamClass::TMission_DEPLOY(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the guard team mission.
-/// This routine holds the team in place for the scripted number of seconds, keeping it
-/// regrouped while it waits.
-/// </summary>
-/// <param name="first_time">Is this the first time this mission has been processed?</param>
 void TeamClass::TMission_GUARD(TeamMissionClass * mission, bool first_time)
 {
 	if (first_time) {
@@ -2974,11 +2847,6 @@ void TeamClass::TMission_SET_GLOBAL(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the clear global flag team mission.
-/// This routine clears a scenario global variable but otherwise has no visible effect on the
-/// team. It is the counterpart of the set global flag mission.
-/// </summary>
 void TeamClass::TMission_CLEAR_GLOBAL(TeamMissionClass * mission, bool)
 {
 	Scen->Set_Global_To(mission->Data.Value, false);
@@ -2986,11 +2854,6 @@ void TeamClass::TMission_CLEAR_GLOBAL(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the set local flag team mission.
-/// This routine sets a scenario local variable but otherwise has no visible effect on the
-/// team. Sophisticated trigger dependencies can be built with it.
-/// </summary>
 void TeamClass::TMission_SET_LOCAL(TeamMissionClass * mission, bool)
 {
 	Scen->Set_Local_To(mission->Data.Value, true);
@@ -2998,11 +2861,6 @@ void TeamClass::TMission_SET_LOCAL(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the clear local flag team mission.
-/// This routine clears a scenario local variable but otherwise has no visible effect on the
-/// team. Sophisticated trigger dependencies can be built with it.
-/// </summary>
 void TeamClass::TMission_CLEAR_LOCAL(TeamMissionClass * mission, bool)
 {
 	Scen->Set_Local_To(mission->Data.Value, false);
@@ -3053,10 +2911,6 @@ void TeamClass::TMission_HOUND_DOG(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the unpanic team mission.
-/// This routine calms every member of the team back down after a panic mission.
-/// </summary>
 void TeamClass::TMission_UNPANIC(TeamMissionClass * mission, bool)
 {
 	FootClass *unit = Member;
@@ -3068,11 +2922,6 @@ void TeamClass::TMission_UNPANIC(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the force facing team mission.
-/// This routine turns every member of the team toward the scripted direction. The mission
-/// only completes once none of the members are still on the move.
-/// </summary>
 void TeamClass::TMission_FORCE_FACING(TeamMissionClass * mission, bool)
 {
 	FootClass *unit = Member;
@@ -3094,10 +2943,6 @@ void TeamClass::TMission_FORCE_FACING(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the panic team mission.
-/// This routine frightens every member of the team into running for cover.
-/// </summary>
 void TeamClass::TMission_PANIC(TeamMissionClass * mission, bool)
 {
 	FootClass *unit = Member;
@@ -3109,11 +2954,6 @@ void TeamClass::TMission_PANIC(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the berzerk team mission.
-/// This routine sends every member of the team berzerk, so that they will lash out at
-/// whatever they happen to find.
-/// </summary>
 void TeamClass::TMission_BERZERK(TeamMissionClass * mission, bool)
 {
 	FootClass *unit = Member;
@@ -3125,10 +2965,6 @@ void TeamClass::TMission_BERZERK(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the idle animation team mission.
-/// This routine has every member of the team perform the scripted idle animation.
-/// </summary>
 void TeamClass::TMission_IDLE_ANIM(TeamMissionClass * mission, bool)
 {
 	FootClass *unit = Member;
@@ -3157,15 +2993,12 @@ void TeamClass::TMission_IDLE_ANIM(TeamMissionClass * mission, bool)
  *=============================================================================================*/
 void TeamClass::TMission_LOOP(TeamMissionClass * mission, bool)
 {
+	// The first line has the number 1, and Next_Mission adds one.
 	Script->Set_Line(mission->Data.Value-2);
 	IsNextMission = true;
 }
 
 
-/// <summary>
-/// Handles the win team mission.
-/// This routine flags the human player as having won the scenario.
-/// </summary>
 void TeamClass::TMission_WIN(TeamMissionClass * mission, bool)
 {
 	PlayerPtr->Flag_To_Win();
@@ -3173,10 +3006,6 @@ void TeamClass::TMission_WIN(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the lose team mission.
-/// This routine flags the human player as having lost the scenario.
-/// </summary>
 void TeamClass::TMission_LOSE(TeamMissionClass * mission, bool)
 {
 	PlayerPtr->Flag_To_Lose();
@@ -3184,10 +3013,6 @@ void TeamClass::TMission_LOSE(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the play speech team mission.
-/// This routine has the announcer speak the scripted line.
-/// </summary>
 void TeamClass::TMission_PLAY_SPEECH(TeamMissionClass * mission, bool)
 {
 	Speak(mission->Data.Speech);
@@ -3195,10 +3020,6 @@ void TeamClass::TMission_PLAY_SPEECH(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the play sound team mission.
-/// This routine plays the scripted sound effect.
-/// </summary>
 void TeamClass::TMission_PLAY_SOUND(TeamMissionClass * mission, bool)
 {
 	Sound_Effect(mission->Data.Sound);
@@ -3206,10 +3027,6 @@ void TeamClass::TMission_PLAY_SOUND(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the play movie team mission.
-/// This routine plays the scripted movie before the game resumes.
-/// </summary>
 void TeamClass::TMission_PLAY_MOVIE(TeamMissionClass * mission, bool)
 {
 	Play_Movie(mission->Data.Movie, THEME_NONE, true);
@@ -3217,10 +3034,6 @@ void TeamClass::TMission_PLAY_MOVIE(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the play music team mission.
-/// This routine queues up the scripted theme so that it plays once the current one is done.
-/// </summary>
 void TeamClass::TMission_PLAY_MUSIC(TeamMissionClass * mission, bool)
 {
 	Theme.Queue_Song(mission->Data.Theme);
@@ -3228,10 +3041,6 @@ void TeamClass::TMission_PLAY_MUSIC(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the reduce tiberium team mission.
-/// This routine thins out the tiberium growing around each member of the team.
-/// </summary>
 void TeamClass::TMission_REDUCE_TIBERIUM(TeamMissionClass * mission, bool)
 {
 	FootClass *unit = Member;
@@ -3244,10 +3053,6 @@ void TeamClass::TMission_REDUCE_TIBERIUM(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the begin production team mission.
-/// This routine wakes up the team type's house so that it starts building for itself.
-/// </summary>
 void TeamClass::TMission_BEGIN_PRODUCTION(TeamMissionClass * mission, bool)
 {
 	if (Class->House != NULL) {
@@ -3257,11 +3062,6 @@ void TeamClass::TMission_BEGIN_PRODUCTION(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the fire sale team mission.
-/// This routine puts the team type's house into its endgame state, so that it sells off its
-/// base and throws everything it has left at the enemy.
-/// </summary>
 void TeamClass::TMission_FIRE_SALE(TeamMissionClass * mission, bool)
 {
 	if (Class->House != NULL) {
@@ -3271,14 +3071,10 @@ void TeamClass::TMission_FIRE_SALE(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the self destruct team mission.
-/// This routine kills off the members of the team by applying lethal damage to them, so that
-/// the usual death animations and trigger events occur.
-/// </summary>
 void TeamClass::TMission_SELF_DESTRUCT(TeamMissionClass * mission, bool)
 {
 	bool doit = true;
+	// Damage can remove members from the list, so start again until nobody is left.
 	while (doit) {
 		doit = false;
 
@@ -3296,11 +3092,6 @@ void TeamClass::TMission_SELF_DESTRUCT(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the destroy members team mission.
-/// This routine quietly takes every member of the team out of the game. Unlike the self
-/// destruct mission, nothing is damaged and nothing explodes.
-/// </summary>
 void TeamClass::TMission_DESTROY_MEMBERS(TeamMissionClass * mission, bool)
 {
 	FootClass *unit = Member;
@@ -3314,11 +3105,6 @@ void TeamClass::TMission_DESTROY_MEMBERS(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the ion storm start team mission.
-/// This routine kicks off an ion storm of the scripted duration, unless one is already under
-/// way.
-/// </summary>
 void TeamClass::TMission_ION_STORM_START(TeamMissionClass * mission, bool)
 {
 	if (!IonStormClass::Is_Ion_Storm_Active()) {
@@ -3328,10 +3114,6 @@ void TeamClass::TMission_ION_STORM_START(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the ion storm end team mission.
-/// This routine shuts down the ion storm if one happens to be raging.
-/// </summary>
 void TeamClass::TMission_ION_STORM_END(TeamMissionClass * mission, bool)
 {
 	if (IonStormClass::Is_Ion_Storm_Active()) {
@@ -3341,16 +3123,12 @@ void TeamClass::TMission_ION_STORM_END(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the center viewpoint team mission.
-/// This routine scrolls the tactical map over to the team's current zone at the scripted
-/// speed, allowing for any bridge the team happens to be standing on.
-/// </summary>
 void TeamClass::TMission_CENTER_VIEWPOINT(TeamMissionClass * mission, bool)
 {
 	Coord coord = Zone->Center_Coord();
 	coord.Z = Map.Get_Height_GL(coord);
 
+	// Assume that the team is on the bridge.
 	if (Map[coord].IsUnderBridge || Map[coord].WasUnderBridge) {
 		coord.Z += BRIDGE_LEPTON_HEIGHT;
 	}
@@ -3360,11 +3138,6 @@ void TeamClass::TMission_CENTER_VIEWPOINT(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the reshroud map team mission.
-/// This routine draws the shroud back over the entire map for every player, except one who
-/// sees the whole map.
-/// </summary>
 void TeamClass::TMission_RESHROUD(TeamMissionClass * mission, bool)
 {
 	for (int index = 0; index < Houses.Count(); index++) {
@@ -3377,10 +3150,6 @@ void TeamClass::TMission_RESHROUD(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the reveal map team mission.
-/// This routine lifts the shroud from the entire map for every player.
-/// </summary>
 void TeamClass::TMission_REVEAL(TeamMissionClass * mission, bool)
 {
 	for (int index = 0; index < Houses.Count(); index++) {
@@ -3392,11 +3161,6 @@ void TeamClass::TMission_REVEAL(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the fully loaded team mission.
-/// This routine holds the script in place until every transport in the team is carrying as
-/// many passengers as it can hold.
-/// </summary>
 void TeamClass::TMission_FULLY_LOADED(TeamMissionClass * mission, bool)
 {
 	FootClass *unit = Member;
@@ -3410,16 +3174,12 @@ void TeamClass::TMission_FULLY_LOADED(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the unload truck team mission.
-/// This routine swaps every loaded truck in the team for its empty counterpart, so that it
-/// appears to have dropped off its cargo.
-/// </summary>
 void TeamClass::TMission_UNLOAD_TRUCK(TeamMissionClass * mission, bool)
 {
 	FootClass *unit = Member;
 	while (unit != NULL) {
 		if (unit->RTTI == RTTI_UNIT) {
+			// TRUCKB is the loaded truck, TRUCKA the empty one.
 			if (!strcmpi(unit->TClass->IniName, "TRUCKB")) {
 				static_cast<UnitClass *>(unit)->Change_Type(UnitTypes[UnitTypeClass::From_Name("TRUCKA")]);
 			}
@@ -3430,11 +3190,6 @@ void TeamClass::TMission_UNLOAD_TRUCK(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the load truck team mission.
-/// This routine swaps every empty truck in the team for its loaded counterpart, so that the
-/// cargo it is carrying becomes visible.
-/// </summary>
 void TeamClass::TMission_LOAD_TRUCK(TeamMissionClass * mission, bool)
 {
 	FootClass *unit = Member;
@@ -3450,11 +3205,6 @@ void TeamClass::TMission_LOAD_TRUCK(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the attack building with property team mission.
-/// This routine picks the enemy building that best matches the scripted property and then
-/// turns the team loose on it.
-/// </summary>
 void TeamClass::TMission_ATTACK_BUILDING_WITH_PROPERTY(TeamMissionClass * mission, bool)
 {
 	if (MissionTarget == NULL) {
@@ -3482,11 +3232,6 @@ void TeamClass::TMission_ATTACK_BUILDING_WITH_PROPERTY(TeamMissionClass * missio
 }
 
 
-/// <summary>
-/// Handles the move to building with property team mission.
-/// This routine picks the enemy building that best matches the scripted property and then
-/// sends the team to a cell alongside it.
-/// </summary>
 void TeamClass::TMission_MOVETO_BUILDING_WITH_PROPERTY(TeamMissionClass * mission, bool)
 {
 	if (MissionTarget == NULL) {
@@ -3521,12 +3266,6 @@ void TeamClass::TMission_MOVETO_BUILDING_WITH_PROPERTY(TeamMissionClass * missio
 }
 
 
-/// <summary>
-/// Handles the scout team mission.
-/// This routine sends the team toward a house the owner has not yet laid eyes on, and marks
-/// that house as scouted once the trip is over. The mission only completes when there is
-/// nobody left worth scouting.
-/// </summary>
 void TeamClass::TMission_SCOUT(TeamMissionClass * mission, bool)
 {
 	int i;
@@ -3534,6 +3273,7 @@ void TeamClass::TMission_SCOUT(TeamMissionClass * mission, bool)
 	bool should_continue = true;
 	if (HouseToScout == NULL) {
 
+		// Number of houses that were not scouted yet, despite the name.
 		int scouted_count = 0;
 		for (i = 0; i < House->ScoutNodes.Count(); i++) {
 			if (!House->ScoutNodes[i].IsScouted) {
@@ -3588,6 +3328,7 @@ void TeamClass::TMission_SCOUT(TeamMissionClass * mission, bool)
 	} else {
 		FootClass * leader = Fetch_A_Leader();
 		if  (leader != NULL) {
+			// The leader has arrived or got another order.
 			if (leader->CurrentMission != MISSION_MOVE && leader->MissionQueue != MISSION_MOVE) {
 				House->Mark_Scouted(HouseToScout);
 				HouseToScout = NULL;
@@ -3605,11 +3346,6 @@ void TeamClass::TMission_SCOUT(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Reports whether a member in formation, or an aircraft member, can reach the building or may
-/// target it from its own movement zone as its TargetZoneScan= allows. A team with no such member
-/// can reach every building.
-/// </summary>
 bool TeamClass::Any_Member_May_Reach(BuildingClass const * building) const
 {
 	Cell const cell = building->Center_Coord().As_Cell();
@@ -3621,13 +3357,13 @@ bool TeamClass::Any_Member_May_Reach(BuildingClass const * building) const
 		}
 		judged = true;
 
-		// A burrowing, flying or jumpjet member is sent anywhere, as move orders ignore its zone.
 		TechnoTypeClass const * type = member->TClass;
 		if (type->TargetZoneScan == TZST_ANY || type->IsSubterranean || member->RTTI == RTTI_AIRCRAFT
 			|| (member->RTTI == RTTI_INFANTRY && static_cast<InfantryClass const *>(member)->Class->IsJumpJet)) {
 			return(true);
 		}
 
+		// Can the member move to the building, or hit it from where it can move?
 		Cell const from = member->Center_Coord().As_Cell();
 		if (Map.Is_Same_Cell_Zone(from, cell, type->MZone, member->IsOnBridge, false, false)) {
 			return(true);
@@ -3636,24 +3372,14 @@ bool TeamClass::Any_Member_May_Reach(BuildingClass const * building) const
 			return(true);
 		}
 	}
+	// If no member has arrived yet, allow every building.
 	return(!judged);
 }
 
 
-/// <summary>
-/// Finds the building of a type that best satisfies a targeting property.
-/// This routine is used by the building-with-property team missions to decide what the team
-/// should head for. A building belonging to the preferred house always wins over any other
-/// legal candidate, and with OnlyTargetHouseEnemy= set on the team type nothing else is picked.
-/// A building that no member of the team can reach is skipped. Distances are measured from the
-/// team's first member, which must exist.
-/// </summary>
-/// <param name="type">The building type to search for.</param>
-/// <param name="house">The house whose buildings are preferred.</param>
-/// <param name="prop">The property that decides which candidate is the best one.</param>
-/// <returns>Returns with a pointer to the building picked. Otherwise, NULL is returned.</returns>
 BuildingClass * TeamClass::Pick_Building_With_Property(BuildingTypeClass const * type, HouseClass const * house, TargetPropertyType prop) const
 {
+	// The building with the highest dist wins. Buildings of house always come first.
 	FootClass const * unit = Member;
 	int best_same_dist = -1;
 	BuildingClass *best_same_ptr = NULL;
@@ -3782,6 +3508,8 @@ void TeamClass::TMission_UNLOAD(TeamMissionClass * mission, bool)
 		while (unit != NULL) {
 			FootClass *next = unit->Member;
 
+			// The argument is an UnloadType: 1 and 3 remove the passengers from the team, 2 and 3
+			// the transports.
 			if (unit->TClass->Max_Passengers() == 0 || (transportisaircraft && unit->RTTI != RTTI_AIRCRAFT)) {
 				if (unload == 1 || unload == 3) {
 					Remove(unit);
@@ -3815,11 +3543,6 @@ void TeamClass::TMission_UNLOAD(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Handles the success team mission.
-/// This routine marks the team as having succeeded, so that any trigger watching for team
-/// success will spring.
-/// </summary>
 void TeamClass::TMission_SUCCESS(TeamMissionClass * mission, bool)
 {
 	IsNextMission = true;
@@ -3827,12 +3550,6 @@ void TeamClass::TMission_SUCCESS(TeamMissionClass * mission, bool)
 }
 
 
-/// <summary>
-/// Does the team's task force call for an air transport?
-/// This routine is used by the unload logic to tell whether the team's passengers are meant
-/// to arrive by air rather than by ground transport.
-/// </summary>
-/// <returns>bool; Does the task force include a passenger carrying aircraft?</returns>
 bool TeamClass::Has_Air_Transport(void) const
 {
 	for (int i = 0; i < Class->TaskForce->ClassCount; i++) {
@@ -3846,11 +3563,8 @@ bool TeamClass::Has_Air_Transport(void) const
 
 
 /// <summary>
-/// Fetches the member types the team is still missing.
-/// This routine builds the task force's full roster and then strikes off every type that is
-/// already present, leaving what recruitment or production must still supply.
+/// Adds the types of the members that are still missing, once for each member.
 /// </summary>
-/// <param name="list">The list to fill in with the outstanding member types.</param>
 void TeamClass::Team_Members(TEAM_MEMBER_LIST & list)
 {
 	for (int i = 0; i < Class->TaskForce->ClassCount; i++) {
@@ -3870,11 +3584,6 @@ void TeamClass::Team_Members(TEAM_MEMBER_LIST & list)
 }
 
 
-/// <summary>
-/// Handles the flash team mission.
-/// This routine flashes the members of the team for the scripted count.
-/// </summary>
-/// <param name="first_time">Is this the first time this mission has been processed?</param>
 void TeamClass::TMission_FLASH(TeamMissionClass * mission, bool first_time)
 {
 	if (first_time) {
@@ -3884,12 +3593,6 @@ void TeamClass::TMission_FLASH(TeamMissionClass * mission, bool first_time)
 }
 
 
-/// <summary>
-/// Flashes every member of the team.
-/// This routine is used by the scripted flash mission to draw the player's attention to the
-/// team.
-/// </summary>
-/// <param name="count">The number of times each member should flash.</param>
 void TeamClass::Flash(int count)
 {
 	FootClass *unit = Member;
@@ -3900,12 +3603,6 @@ void TeamClass::Flash(int count)
 }
 
 
-/// <summary>
-/// Handles the play animation team mission.
-/// This routine attaches the scripted animation to every member of the team, so that it
-/// travels along with them.
-/// </summary>
-/// <param name="first_time">Is this the first time this mission has been processed?</param>
 void TeamClass::TMission_PLAY_ANIM(TeamMissionClass * mission, bool first_time)
 {
 	int type = (int)mission->Data.AType;
@@ -3926,11 +3623,6 @@ void TeamClass::TMission_PLAY_ANIM(TeamMissionClass * mission, bool first_time)
 }
 
 
-/// <summary>
-/// Handles the talk bubble team mission.
-/// This routine puts the scripted talk bubble over the team's lead member.
-/// </summary>
-/// <param name="first_time">Is this the first time this mission has been processed?</param>
 void TeamClass::TMission_TALK_BUBBLE(TeamMissionClass * mission, bool first_time)
 {
 	if (first_time) {
@@ -3940,12 +3632,6 @@ void TeamClass::TMission_TALK_BUBBLE(TeamMissionClass * mission, bool first_time
 }
 
 
-/// <summary>
-/// Does the team still have a member that is able to shoot?
-/// This routine is used to decide whether the team must break off and rearm. A member that
-/// never uses ammunition always counts as ready.
-/// </summary>
-/// <returns>bool; Is at least one member of the team still armed?</returns>
 bool TeamClass::Ammo_Check(void) const
 {
 	FootClass *unit = Member;
@@ -3964,10 +3650,6 @@ bool TeamClass::Ammo_Check(void) const
 }
 
 
-/// <summary>
-/// Fetches the RTTI type of this object.
-/// </summary>
-/// <returns>Returns with the RTTI identifier that marks this object as a team.</returns>
 RTTIType TeamClass::Fetch_RTTI(void) const
 {
 	return(RTTI_TEAM);

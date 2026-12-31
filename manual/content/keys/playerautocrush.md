@@ -1,13 +1,9 @@
 ---
 key: PlayerAutoCrush
-summary: Parsed crushing permission that the engine never uses.
+summary: Does nothing. Only vehicles of the AI drive at enemies to crush them without an order.
 no_effect: true
-see_also: ["Crush", "AutoCrush", "Crusher"]
+see_also: ["Crush", "Crusher"]
 when_omitted:
   kind: value
   value: "no"
 ---
-
-The only test that reads this setting would let a player's vehicle run over an attacker automatically. That test runs only for vehicles of computer-controlled houses, so it never sees a player's vehicle, and the setting changes nothing.
-
-[`Crush`](/keys/crush/) covers what decides whether a computer-controlled vehicle drives over an attacker or shoots it.

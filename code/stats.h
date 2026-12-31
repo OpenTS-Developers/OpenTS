@@ -25,9 +25,6 @@ extern void *PacketLater;
 extern int WestwoodOnline_PortNumber;
 extern bool GameStatisticsPacketSent;
 
-// These describe the match the results packet reports on. Nothing supplies them since
-// the online service that once did was retired, so they hold their initial values and
-// the packet reports a match with no identity.
 extern int WestwoodOnline_StartTime;
 extern int WestwoodOnline_Tournament;
 extern int WestwoodOnline_GameID;
@@ -40,10 +37,9 @@ extern char WestwoodOnline_Clan2_Players[];
 extern int g_PingsSent;
 extern int g_PingsReceived;
 
-// What the launch file asks of the results file a ladder client collects.
 struct StatisticsSettingsType
 {
-	bool IsWritten = false;
+	bool IsWritten = false;	// Write stats.dmp at the end of the game.
 	int MatchID = 0;
 	std::string MapHash;
 	std::string MapName;

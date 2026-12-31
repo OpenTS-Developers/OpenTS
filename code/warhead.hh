@@ -36,7 +36,7 @@ enum WarheadType {
 	WARHEAD_FIRESTORM_WH,
 	WARHEAD_ION_CANNON_WH,
 	WARHEAD_RAIL_SHOT,
-	WARHEAD_MECHANICAL,			/// Repair weapon for vehicles
+	WARHEAD_MECHANICAL,			// Repair weapon for vehicles
 	WARHEAD_VEINHOLE_WH,
 	WARHEAD_ION_WH,
 	WARHEAD_ARTYHE,
@@ -46,9 +46,6 @@ enum WarheadType {
 	WARHEAD_RAIL_SHOT2,
 	WARHEAD_ORCAHE,
 
-	/*
-	 * Firestorm additions start here
-	 */
 	WARHEAD_METEORITE,
 	WARHEAD_RPG,
 	WARHEAD_SHARD,

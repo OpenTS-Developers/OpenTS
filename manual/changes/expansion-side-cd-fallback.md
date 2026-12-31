@@ -1,5 +1,5 @@
 ---
-title: Fall back to the base side archive when the expansion's is absent
+title: Fix Firestorm missions not starting without E01SCD01.MIX or E01SCD02.MIX
 category: fix
 release: 0.2.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - ZivDero
 ---
 
-A mission in an expansion campaign now starts when the installation lacks that expansion's side CD archive, such as `E01SCD01.MIX` or `E01SCD02.MIX` for Firestorm. The game mounts the side's base archive, `SIDECD01.MIX` or `SIDECD02.MIX`, in its place. Such a mission used to stop with `Unable to read scenario!`, even when the base archive held every file it needed.
+A mission of an expansion now also starts if the [archive for its side](/formats/mix/#side-archives) is missing, which is `E01SCD01.MIX` or `E01SCD02.MIX` for Firestorm. The game then uses `SIDECD01.MIX` or `SIDECD02.MIX`. Before, the mission stopped with `Unable to read scenario!`, even if these contained all files that it needed.

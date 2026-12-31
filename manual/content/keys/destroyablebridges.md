@@ -1,17 +1,13 @@
 ---
 key: DestroyableBridges
-summary: Whether a wall-destroying blast can bring a bridge span down.
+summary: Sets whether explosions can damage the bridges of a mission.
+section: terrain#bridges
 see_also: [BridgeStrength, IonCannonWarhead, C4Warhead]
 when_omitted:
   kind: value
   value: "yes"
-  note: A campaign mission that omits the key uses this built-in default.
 ---
 
-With `DestroyableBridges=no`, no blast can damage a bridge span. With `yes`, a blast from a warhead with [`Wall=yes`](/keys/wall/#scope-warheadtype) can damage the span in its cell. [`BridgeStrength`](/keys/bridgestrength/) sets the chance that each such blast succeeds, and the ion cannon's warhead skips that roll.
+It only works in the map of a campaign mission, not in `rules.ini`.
 
-Two trigger actions damage a bridge span whatever this key says: [Destroy attached building](/mapping/actions/taction-destroy-object/) and [Apply 100 damage at...](/mapping/actions/taction-damage/).
-
-:::caution[The entry is read in campaigns only]
-Only a single-player mission reads `[SpecialFlags]` from the map. In every other game type, the [`BridgeDestruction`](/keys/bridgedestruction/) option decides whether bridges can be destroyed, whatever the map says.
-:::
+With `no`, you can still blow up a bridge with the trigger actions [Destroy attached building](/mapping/actions/taction-destroy-object/) and [Apply 100 damage at...](/mapping/actions/taction-damage/). So a mission can protect a bridge from weapons until a trigger destroys it.

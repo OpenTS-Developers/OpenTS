@@ -26,8 +26,6 @@
  *                                                                                             *
  *                  Last Update : April 24, 1994   [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -41,8 +39,8 @@
 
 enum FuseResultType {
 	FUSE_WAIT,
-	FUSE_EXPLODE_CLOSE,
-	FUSE_EXPLODE_FAR,
+	FUSE_EXPLODE_CLOSE,	// Near the target.
+	FUSE_EXPLODE_FAR,	// Has passed the target.
 };
 
 
@@ -66,7 +64,6 @@ class FuseClass {
 		*/
 		CDTimerClass<FrameTimerClass> Timer;
 
-		// Carries the fuse to or from a save game.
 		template<typename S>
 		void Serialize(S & stream)
 		{

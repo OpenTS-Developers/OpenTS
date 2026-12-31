@@ -32,50 +32,23 @@ class LightConvertClass : public ConvertClass
 		void Remove_Reference(void) {ReferenceCount--;}
 
 	private:
-		/*
-		 * This is the palette that the artwork being drawn was authored in. Every color of
-		 * it is run through the tint and the lighting level to build the intensity
-		 * translation tables that the art is finally drawn through.
-		 */
 		PaletteClass const & ArtPalette;
 
-		/// Unused
 		PaletteClass const & ScreenPalette;
 
-		bool * TintMask; /// colors with "true" are tinted, colors with "false" are just shaded
+		bool * TintMask; // Colors with false only change their brightness.
 	public:
-		/// The routine that consumed this count, IsometricTileTypeClass::Free_Unused_Drawers,
-		/// ships as a stub, so nothing ever reads it.
 
-		/*
-		 * This is the running count of the cells currently drawing through this converter.
-		 * Cells claim a share as they adopt the lighting it represents and give it up again
-		 * when their lighting changes.
-		 */
+		// Counted, but never used.
 		int ReferenceCount;
 
-		/*
-		 * These are the red, green and blue components of the tint that applies under
-		 * ordinary lighting, expressed in thousandths -- 1000 leaves the color alone. They
-		 * are kept while an ion storm overrides them, so that the normal lighting can be put
-		 * back when the storm passes.
-		 */
 		int NormalRedTint;
 		int NormalGreenTint;
 		int NormalBlueTint;
 
-		/*
-		 * These are the red, green and blue components of the tint that applies while an ion
-		 * storm is raging, in the same thousandths as the normal tint. They are remembered
-		 * so that a later request can ask for the storm tint again without naming it.
-		 */
 		int IonRedTint;
 		int IonGreenTint;
 		int IonBlueTint;
 
-		/*
-		 * If the tables are currently built from the ion storm tint rather than the normal
-		 * one, then this flag will be true.
-		 */
 		bool UseIonLighting;
 };

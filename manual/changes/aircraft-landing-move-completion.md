@@ -1,5 +1,5 @@
 ---
-title: Finish aircraft moves after landing completes
+title: Fix aircraft ending their move order before they have landed
 category: fix
 release: 0.1.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero, hifi]
 ---
 
-An aircraft following the normal move path now remains in its approach or landing state while its movement controller is still moving, even after it enters the destination cell. The move ends only after movement stops. When the destination becomes unsuitable, the aircraft follows the existing landing-zone recovery path.
+An aircraft's move order now ends when the aircraft stops moving, even if it entered the destination cell earlier. If it can't land there anymore, it looks for another place, as before.

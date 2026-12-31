@@ -33,7 +33,7 @@ enum ThreatType {
 	THREAT_POWER=0x0800,        // Consider power generating facilities a greater target?
 	THREAT_FACTORIES=0x1000,    // Consider factories a greater target?
 	THREAT_BASE_DEFENSE=0x2000, // Consider base defense buildings a greater target?
-	THREAT_ALLIES=0x4000,       /// Scan for allies?
+	THREAT_ALLIES=0x4000,       // Scan for allies?
 };
 
 #define THREAT_GROUND	(THREAT_VEHICLES|THREAT_BUILDINGS|THREAT_INFANTRY)

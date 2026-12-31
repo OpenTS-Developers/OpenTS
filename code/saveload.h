@@ -28,19 +28,11 @@ struct ILocomotion;
 int Load_Misc_Values(SaveStreamClass & stream);
 int Save_Misc_Values(SaveStreamClass & stream);
 
-// A loaded object is handed back owned; one that belongs to a heap is released there by
-// the caller that puts it in one. docs/SAVE-FORMAT.md records what a record holds.
 bool Save_Object(SaveStreamClass & stream, IPersistent * object);
 bool Save_Object(SaveStreamClass & stream, ILocomotion * locomotion);
 std::unique_ptr<IPersistent> Load_Object(SaveStreamClass & stream,
 	bool (*accepts)(IPersistent const * object) = nullptr);
 
-/// <summary>
-/// Loads the record next in the stream and requires it to be of the class asked for.
-/// </summary>
-/// <returns>The object, owned by the caller, or nothing with the stream failed when the
-/// record holds another class. A record of the wrong class is destroyed before it can take
-/// its place, so the test happens while the object is still only the reader's.</returns>
 template<class T>
 std::unique_ptr<T> Load_Object_As(SaveStreamClass & stream)
 {
@@ -48,7 +40,6 @@ std::unique_ptr<T> Load_Object_As(SaveStreamClass & stream)
 		return(dynamic_cast<T const *>(candidate) != nullptr);
 	});
 
-	// The record was accepted only if it holds a T, so this cast answers for what was loaded.
 	T * const wanted = dynamic_cast<T *>(object.get());
 	if (wanted != nullptr) {
 		object.release();

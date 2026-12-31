@@ -26,18 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 6, 1996 [JLB]                                           *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   CheckListClass::Action -- action function for this class                                  *
- *   CheckListClass::Add_Item -- Adds specifies text to check list box.                        *
- *   CheckListClass::CheckListClass -- constructor                                             *
- *   CheckListClass::Check_Item -- [un]checks an items                                         *
- *   CheckListClass::Draw_Entry -- draws a list box entry                                      *
- *   CheckListClass::Get_Item -- Fetches a pointer to the text associated with the index.      *
- *   CheckListClass::Remove_Item -- Remove the item that matches the text pointer specified.   *
- *   CheckListClass::Set_Selected_Index -- Set the selected index to match the text pointer spe*
- *   CheckListClass::~CheckListClass -- Destructor for check list object.                      *
- *   CheckListClass::~CheckListClass -- destructor                                             *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -131,14 +119,6 @@ int CheckListClass::Add_Item(char const * text)
 }
 
 
-/// <summary>
-/// Fetches a pointer to the text of the current selection.
-/// This routine will find the text associated with the currently selected entry and return
-/// a pointer to it. Use this routine rather than the base list class version, which hands
-/// back the check object instead of the text.
-/// </summary>
-/// <returns>Returns with the text pointer of the selected entry. If there is no selection,
-/// then NULL is returned.</returns>
 char const * CheckListClass::Current_Item(void) const
 {
 	CheckObject * obj = (CheckObject *)BASECLASS::Current_Item();

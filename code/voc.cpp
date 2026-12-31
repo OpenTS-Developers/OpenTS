@@ -45,7 +45,6 @@ int const PIXELS_PER_CELL = 48;
 float const SILENT_LEVEL = 0.05f;
 int const POSITIONAL_MAX = 64;
 
-// Placed sounds still playing, re-aimed each tick as the view moves.
 struct PositionalSound {
 	AudioHandle Handle;
 	Coord Position;
@@ -93,7 +92,6 @@ void Static_Sounds_AI(void)
 }
 
 
-// The sound effect option is the group's gain, not a factor on each play.
 float Effect_Level(float volume)
 {
 	return(std::min(volume, 1.0f));
@@ -132,12 +130,6 @@ void Track_Positional(AudioHandle handle, Coord const & coord, float level, int 
 } // namespace
 
 
-/// <summary>
-/// Creates a sound effect for the sample name specified.
-/// The new sound adds itself to the master sound list and starts out as a copy of the
-/// defaults, with the name as its one sample. Its own section is read when the rules are.
-/// </summary>
-/// <param name="filename">The root name of the sound sample, without any extension.</param>
 VocClass::VocClass(const char *filename)
 {
 	strcpy(Name, filename);
@@ -153,36 +145,18 @@ VocClass::VocClass(const char *filename)
 }
 
 
-/// <summary>
-/// Removes this sound effect from the master sound list.
-/// </summary>
 VocClass::~VocClass(void)
 {
 	Vocs.Delete(this);
 }
 
 
-/// <summary>
-/// Fetches this sound effect's settings from the rules.
-/// Every key the sound's own section omits comes from the defaults.
-/// </summary>
-/// <param name="ini">The rules database to fetch the settings from.</param>
-/// <returns>bool; Did the sound have a section of its own?</returns>
 bool VocClass::Fill_In(CCINIClass const &ini)
 {
 	return(Read_Type(ini, Name, Defaults, Type));
 }
 
 
-/// <summary>
-/// Plays this sound effect at the volume and pan specified.
-/// The volume requested is scaled by the player's sound effect option setting, so the
-/// sound falls silent when the effects are turned off.
-/// </summary>
-/// <param name="vol">The volume to play at, where 1.0 is this sound's own full volume.</param>
-/// <param name="pan">The pan, from -100 at the left to 100 at the right.</param>
-/// <param name="no_attack">Skips the attack samples, for a loop coming back into range.</param>
-/// <returns>The handle of the playing sound, or a null handle if none was played.</returns>
 AudioHandle VocClass::Play(float vol, int pan, bool no_attack)
 {
 	if (Options.SoundVolume > 0.0 && vol > 0.0 && Can_Play() && AudioEngine.Is_Available()) {
@@ -192,13 +166,6 @@ AudioHandle VocClass::Play(float vol, int pan, bool no_attack)
 }
 
 
-/// <summary>
-/// Plays this sound effect as a voice, at the volume specified.
-/// The caller has already worked out the final volume and the sound effect option
-/// setting does not apply.
-/// </summary>
-/// <param name="vol">The volume to play at, where 1.0 is this sound's own full volume.</param>
-/// <returns>The handle of the playing sound, or a null handle if none was played.</returns>
 AudioHandle VocClass::Play_Voice(float vol)
 {
 	if (vol > 0.0 && Can_Play() && AudioEngine.Is_Available()) {
@@ -240,6 +207,9 @@ AudioHandle Voice_Sound_Effect(VocType voc, float volume)
 }
 
 
+/// <summary>
+/// Returns 0 if the sound can't be heard. The pan is from -100 to 100.
+/// </summary>
 float Calculate_Volume_And_Pan(Coord const & coord, AudioEventTypeClass const & type, int & pan)
 {
 	pan = SOUND_PAN_CENTER;
@@ -279,7 +249,7 @@ float Calculate_Volume_And_Pan(Coord const & coord, AudioEventTypeClass const & 
 		dx = std::max({-pixel.X, pixel.X - width, 0});
 		dy = std::max({-pixel.Y, pixel.Y - height, 0});
 	}
-	// The view is wider than it is tall, so vertical distance counts double.
+	// On the screen, a cell is twice as wide as high.
 	dy *= 2;
 
 	int range = std::max(type.Range, 1) * PIXELS_PER_CELL;
@@ -319,6 +289,9 @@ AudioHandle Sound_Effect(VocType voc, Coord const & coord, AudioHandle * handle)
 }
 
 
+/// <summary>
+/// Call this regularly with the same handle. If start is false, only endless sounds begin to play.
+/// </summary>
 AudioHandle Play_If_In_Range(VocType voc, Coord const & coord, AudioHandle * handle, bool start)
 {
 	if (handle == nullptr || voc == VOC_NONE || voc >= Vocs.Count()) {
@@ -339,8 +312,6 @@ AudioHandle Play_If_In_Range(VocType voc, Coord const & coord, AudioHandle * han
 		return(*handle);
 	}
 
-	// A one-shot that has ended stays ended; an endless loop comes back
-	// without its attack once its place is in range again.
 	handle->Clear();
 	if (volume <= 0.0f || !(start || sound.Type_Data().Never_Ends())) {
 		return(AudioHandle());
@@ -384,7 +355,6 @@ void Static_Sounds_Stop(Coord const & coord, int mask)
 }
 
 
-// Only looping items travel: a one-shot is over by the time a save matters.
 void Static_Sounds_Serialize(SaveStreamClass & stream)
 {
 	int count = 0;
@@ -472,13 +442,6 @@ void Stop_All_Sound_Effects(void)
 }
 
 
-/// <summary>
-/// Creates the master sound effect list from the rules.
-/// This routine reads the channel budget and the defaults, then fetches every sound named
-/// in the sound list section, creating a sound effect for any that does not exist yet, and
-/// lets each one fill itself in from its own section.
-/// </summary>
-/// <param name="ini">The rules database to fetch the sound list from.</param>
 void Init_Vocs(CCINIClass const &ini)
 {
 	char const * const SECTION = "SoundList";
@@ -506,11 +469,6 @@ void Init_Vocs(CCINIClass const &ini)
 }
 
 
-/// <summary>
-/// Destroys every sound effect in the master sound list.
-/// This routine is used when shutting the game down or before the sound list is rebuilt
-/// from a fresh set of rules.
-/// </summary>
 void Free_Vocs(void)
 {
 	Stop_All_Sound_Effects();
@@ -551,15 +509,6 @@ VocType VocClass::From_Name(char const * name)
 }
 
 
-/// <summary>
-/// Fetches the sound effect that matches the ASCII name specified.
-/// This routine is used when reading sound assignments out of the rules, where a sound is
-/// named by the root of its filename. The placeholder "none" name is recognized as meaning
-/// no sound at all.
-/// </summary>
-/// <param name="name">Pointer to the ASCII name of the sound effect to find.</param>
-/// <returns>Returns with a pointer to the matching sound effect. Otherwise, NULL is
-/// returned.</returns>
 VocClass * VocClass_From_Name(char const * name)
 {
 	if (name == NULL) return(NULL);
@@ -600,13 +549,6 @@ char const * Voc_Name(VocType voc)
 }
 
 
-/// <summary>
-/// Fetches the sound effect number of this sound.
-/// This is the inverse of the master sound list lookup -- it recovers the VocType that the
-/// rest of the game uses to refer to this sound.
-/// </summary>
-/// <returns>Returns with the VocType of this sound, or VOC_NONE if it is not
-/// registered.</returns>
 VocType VocClass::Voc_Type(void)
 {
 	for (int index = 0; index < Vocs.Count(); index++) {
@@ -618,12 +560,6 @@ VocType VocClass::Voc_Type(void)
 }
 
 
-/// <summary>
-/// Checks whether this sound effect may be played at all.
-/// A sound is playable while the game was not started quiet and it names at least one
-/// sample; whether that sample exists is found out when it is first played.
-/// </summary>
-/// <returns>bool; Can this sound be played?</returns>
 bool VocClass::Can_Play(void) const
 {
 	return(!Debug_Quiet && Type.SoundCount > 0);

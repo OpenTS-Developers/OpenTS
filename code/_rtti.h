@@ -21,17 +21,11 @@ class AbstractClass;
 char const * Name_From_RTTI(RTTIType rtti);
 RTTIType RTTI_From_Name(char const * name);
 
-/*
- * Primary template - DECLARED ONLY
- */
 template <typename T>
 T Dynamic_Cast(AbstractClass const * target);
 template <typename T>
 T Dynamic_Cast(AbstractClass * target);
 
-/*
- * Specializations
- */
 template <>
 TechnoClass const * Dynamic_Cast<TechnoClass const *>(AbstractClass const * target);
 template <>

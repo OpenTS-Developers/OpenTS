@@ -26,10 +26,6 @@
  *                                                                                             *
  *                  Last Update : June 5, 1995 [JLB]                                           *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   FlyClass::Fly_Speed -- Sets the flying object to the speed specified.                     *
- *   FlyClass::Physics -- Performs vector physics (movement).                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -80,11 +76,6 @@ static const int const4 = 0;
 //static const float const5 = 0.02;
 static const int const6 = 10;
 
-/// <summary>
-/// Constructs a flying locomotor.
-/// The aircraft starts out grounded, idle, and with nowhere to be. It will not stir until
-/// the owning object hands it a destination.
-/// </summary>
 FlyLocomotionClass::FlyLocomotionClass(void) :
 	BASECLASS(),
 	DestinationCoord(COORD_NONE),
@@ -104,32 +95,18 @@ FlyLocomotionClass::FlyLocomotionClass(void) :
 }
 
 
-/// <summary>
-/// Destroys the flying locomotor.
-/// </summary>
 FlyLocomotionClass::~FlyLocomotionClass(void)
 {
 }
 
 
-/// <summary>
-/// Is the aircraft under way?
-/// This routine reports the aircraft's intent rather than its speed, so it stays true for
-/// an aircraft that has been told to go somewhere but has yet to build up any speed.
-/// </summary>
-/// <returns>bool; Is the aircraft moving or trying to?</returns>
 bool FlyLocomotionClass::Is_Moving(void)
 {
+	// A dropship that is still tilted has to level out first.
 	return(IsMoving || LinkedTo->PitchAngle > 0);
 }
 
 
-/// <summary>
-/// Is the aircraft actually in motion at this moment?
-/// Unlike Is_Moving, this routine pays no attention to intent and merely reports whether
-/// the aircraft has any speed at all.
-/// </summary>
-/// <returns>bool; Is the aircraft moving right now?</returns>
 bool FlyLocomotionClass::Is_Moving_Now(void)
 {
 	if (CurrentSpeed == 0) {
@@ -139,11 +116,6 @@ bool FlyLocomotionClass::Is_Moving_Now(void)
 }
 
 
-/// <summary>
-/// Fetches the coordinate that the aircraft is heading for.
-/// </summary>
-/// <returns>Returns with the destination coordinate. If the aircraft is not going
-/// anywhere, COORD_NONE is returned.</returns>
 Coord FlyLocomotionClass::Destination(void)
 {
 	if (Is_Moving()) {
@@ -153,13 +125,6 @@ Coord FlyLocomotionClass::Destination(void)
 }
 
 
-/// <summary>
-/// Performs the per frame processing for the flying object.
-/// This is the main entry point that the owning object calls every game frame. It gives
-/// the aircraft its chance to change mission, rotate, move, land or take off, and to be
-/// disposed of if it has wandered off the edge of the world.
-/// </summary>
-/// <returns>bool; Is the aircraft still under way?</returns>
 bool FlyLocomotionClass::Process(void)
 {
 	if (!IsLanding && !IsTakingOff && TargetSpeed >= 1.0 && FlightLevel == 0) {
@@ -228,13 +193,6 @@ bool FlyLocomotionClass::Process(void)
 }
 
 
-/// <summary>
-/// Assigns a new destination for the aircraft to fly to.
-/// This routine is how the owning object steers the aircraft. A real destination starts
-/// the aircraft moving, taking off first if it is still on the ground. An empty
-/// destination is a request to stop, which brings a flying aircraft down to land.
-/// </summary>
-/// <param name="to">The coordinate to head for, or COORD_NONE to stop and land.</param>
 void FlyLocomotionClass::Move_To(Coord to)
 {
 	if (((Coord)to).As_Cell() != DestinationCoord.As_Cell() || !IsLanding) {
@@ -281,12 +239,6 @@ void FlyLocomotionClass::Move_To(Coord to)
 }
 
 
-/// <summary>
-/// Brings the aircraft's travels to an end.
-/// This routine looks for somewhere legal near the aircraft for it to make for, and
-/// assigns that as the new destination. An aircraft with nowhere at all to go is destroyed
-/// rather than left loitering in an illegal spot.
-/// </summary>
 void FlyLocomotionClass::Stop_Moving(void)
 {
 	if (Is_Moving()) {
@@ -495,6 +447,7 @@ void FlyLocomotionClass::Movement_AI(void)
 
 	Coord coord;
 
+	// Without power, or when it was destroyed, the aircraft falls to the ground.
 	if ((!Is_Powered() || LinkedTo->Strength == 0) && LinkedTo->HeightAGL != 0) {
 		if (LinkedTo->Strength == 0) {
 			Riser += 1;
@@ -523,7 +476,10 @@ void FlyLocomotionClass::Movement_AI(void)
 			int damage = LinkedTo->Strength;
 			if (damage == 0) {
 				Cell cell = newcoord.As_Cell();
-				new AnimClass(Combat_Anim(FORCED_DESTRUCTION_DAMAGE, Rule->C4Warhead, Map[cell].Land_Type(), newcoord), newcoord, 0, 1, ShapeFlags_Type(SHAPE_CENTER | SHAPE_WIN_REL | SHAPE_ZGRAD), Get_Explosion_Z(newcoord));
+				AnimTypeClass const * anim = Combat_Anim(FORCED_DESTRUCTION_DAMAGE, Rule->C4Warhead, Map[cell].Land_Type(), newcoord);
+				if (anim != NULL) {
+					new AnimClass(anim, newcoord, 0, 1, ShapeFlags_Type(SHAPE_CENTER | SHAPE_WIN_REL | SHAPE_ZGRAD), Get_Explosion_Z(newcoord));
+				}
 				Combat_Lighting(newcoord, FORCED_DESTRUCTION_DAMAGE, Rule->C4Warhead, false);
 				Explosion_Damage(newcoord, FORCED_DESTRUCTION_DAMAGE, NULL, Rule->C4Warhead, true);
 				LinkedTo->Delete_Me();
@@ -531,13 +487,18 @@ void FlyLocomotionClass::Movement_AI(void)
 				LinkedTo->Take_Damage(LinkedTo->Strength, 0, Rule->C4Warhead, NULL, true, true);
 				Cell cell = newcoord.As_Cell();
 
-				new AnimClass(Combat_Anim(damage, Rule->C4Warhead, Map[cell].Land_Type(), newcoord), newcoord, 0, 1, ShapeFlags_Type(SHAPE_CENTER | SHAPE_WIN_REL | SHAPE_ZGRAD), Get_Explosion_Z(newcoord));
+				AnimTypeClass const * anim = Combat_Anim(damage, Rule->C4Warhead, Map[cell].Land_Type(), newcoord);
+				if (anim != NULL) {
+					new AnimClass(anim, newcoord, 0, 1, ShapeFlags_Type(SHAPE_CENTER | SHAPE_WIN_REL | SHAPE_ZGRAD), Get_Explosion_Z(newcoord));
+				}
 				Combat_Lighting(newcoord, damage, Rule->C4Warhead, false);
 				Explosion_Damage(newcoord, damage, NULL, Rule->C4Warhead, true);
 			}
 			return;
 		}
 	} else {
+		// Hunter-seekers follow their target. If it is in a tunnel, they follow it above the
+		// ground.
 		if (LinkedTo->TClass->IsHunterSeeker && LinkedTo->TarCom != NULL) {
 			AbstractClass * target = LinkedTo->TarCom;
 			coord = target->Center_Coord();
@@ -579,6 +540,7 @@ void FlyLocomotionClass::Movement_AI(void)
 	coord = LinkedTo->Get_Coord();
 	Physics(coord, LinkedTo->PrimaryFacing.Current());
 
+	// Move the aircraft back if it has left the map.
 	if (!Map.In_Radar(coord.As_Cell())) {
 		Cell edge = Map.Cell_To_LocalRect(coord.As_Cell());
 		if (edge.X < Map.MapRect.Width / 2) {
@@ -607,6 +569,7 @@ void FlyLocomotionClass::Movement_AI(void)
 	Coord cur = LinkedTo->Get_Coord();
 	int dist = Distance(Point2D(dest), Point2D(cur));
 
+	// Climb.
 	if (current_height < FlightLevel && LinkedTo->Strength > 0) {
 		bool is_loaded = false;
 		IFlyControl * const flyctrl = dynamic_cast<IFlyControl *>(LinkedTo);
@@ -639,6 +602,7 @@ void FlyLocomotionClass::Movement_AI(void)
 		LinkedTo->IsOnBridge = false;
 	}
 
+	// Descend.
 	if (current_height > FlightLevel || LinkedTo->Strength == 0) {
 		int descent = current_height - FlightLevel;
 
@@ -691,6 +655,7 @@ void FlyLocomotionClass::Movement_AI(void)
 				LinkedTo->NavCom->RTTI != RTTI_BUILDING ||
 				!((BuildingClass *)LinkedTo->NavCom)->Class->IsHelipad) {
 
+				// Move a little toward the middle of the destination cell.
 				Coord center = Coord(Cell(DestinationCoord), 0);
 				Coord current = LinkedTo->Get_Coord();
 				LinkedTo->Set_Coord(Move_Coord(current, Direction(current, center), 5));
@@ -698,6 +663,7 @@ void FlyLocomotionClass::Movement_AI(void)
 		}
 	}
 
+	// Slow down near the destination.
 	if (LinkedTo->Strength > 0 && Is_In_Flight() && DestinationCoord != COORD_NONE) {
 		IFlyControl * const flyctrl = dynamic_cast<IFlyControl *>(LinkedTo);
 
@@ -737,6 +703,7 @@ void FlyLocomotionClass::Movement_AI(void)
 		}
 	}
 
+	// Tilt a dropship while it slows down.
 	if (is_dropship && LinkedTo->Strength > 0 && CurrentSpeed > 0.0 && !IsTakingOff) {
 		int slowdown = ttype->SlowdownDistance;
 		if (dist < slowdown) {
@@ -756,6 +723,7 @@ void FlyLocomotionClass::Movement_AI(void)
 		}
 	}
 
+	// Speed up or slow down by at most a tenth of the maximum speed per frame.
 	if (LinkedTo->Strength > 0) {
 		if (CurrentSpeed < TargetSpeed) {
 			CurrentSpeed = std::min(CurrentSpeed + 0.1, TargetSpeed);
@@ -898,6 +866,7 @@ bool FlyLocomotionClass::Process_Take_Off(void)
 	int relative_flight_level = FlightLevel - landing_altitude;
 
 	if (relative_height > relative_flight_level - (relative_flight_level / 3)) {
+		// In the last third of the climb, turn the body in the flight direction.
 		LinkedTo->SecondaryFacing.Set_Desired(LinkedTo->PrimaryFacing.Desired());
 	} else if (relative_height > relative_flight_level / 2) {
 		DirType dir = Direction(LinkedTo->Center_Coord(), DestinationCoord);
@@ -993,15 +962,22 @@ bool FlyLocomotionClass::Process_Landing(void)
 		return(false);
 	}
 
+	// Start the landing effects 300 leptons above the ground.
 	if (!CommencedLanding && height < 300) {
 		Coord coord = LinkedTo->PositionCoord;
 		coord.Z = Map.Get_Height_GL(coord);
 		CommencedLanding = true;
 
 		if (LinkedTo->TClass->IsDropship) {
-			new AnimClass(AnimTypes[AnimTypeClass::From_Name("DROPLAND")], coord);
+			AnimType type = AnimTypeClass::From_Name("DROPLAND");
+			if (type != ANIM_NONE) {
+				new AnimClass(AnimTypes[type], coord);
+			}
 		} else if (LinkedTo->RTTI == RTTI_AIRCRAFT && ((AircraftClass*)LinkedTo)->Class->IsCarryall) {
-			new AnimClass(AnimTypes[AnimTypeClass::From_Name("CARYLAND")], coord);
+			AnimType type = AnimTypeClass::From_Name("CARYLAND");
+			if (type != ANIM_NONE) {
+				new AnimClass(AnimTypes[type], coord);
+			}
 		}
 
 		if (LinkedTo->Strength > 0) {
@@ -1029,6 +1005,7 @@ bool FlyLocomotionClass::Process_Landing(void)
 
 			CellClass * cptr;
 			FacingType face;
+			// Move the counters of nearby objects to the cells around the landing place.
 			if (LinkedTo->LastAdjacencyCell != Cell(0, 0)) {
 				for (face = FACING_FIRST; face < FACING_COUNT; face++) {
 					Cell adjacent = Adjacent_Cell(LinkedTo->LastAdjacencyCell, face);
@@ -1062,31 +1039,14 @@ bool FlyLocomotionClass::Process_Landing(void)
 }
 
 
-/// <summary>
-/// Handles the approach to the destination coordinate.
-/// This routine is called while the aircraft has somewhere to be. It turns the body and
-/// the turret toward the destination, settles on a flight level that clears the ground in
-/// the way, and stages the speed down as the aircraft closes in. A hunter seeker drone
-/// gets its own approach, which ends with the drone detonating on its victim.
-/// </summary>
-/// <param name="stage_approach">Should the approach speed and turret aim be staged for arrival?</param>
-/// <returns>Returns with the distance remaining to the destination.</returns>
 int FlyLocomotionClass::Nearing_Target(bool stage_approach, Coord coord)
 {
 	IFlyControl * const flyctrl = dynamic_cast<IFlyControl *>(LinkedTo);
 
-	/*
-	 * A strafing aircraft that is over an ammo-bearing attack run should ignore the
-	 * "nearing target" speed staging so that it can blast straight over the target.
-	 */
 	if (flyctrl != NULL && LinkedTo->TarCom != NULL && Should_Continue_Strafe_Pass()) {
 		stage_approach = false;
 	}
 
-	/*
-	 * Determine the distance to the target. If there is a building sitting on the target
-	 * cell (and this isn't a hunter-seeker), measure to the center of that building instead.
-	 */
 	Coord aim = coord;
 	BuildingClass * building = Map[Coord(coord).As_Cell()].Cell_Building();
 	if (building != NULL && !LinkedTo->TClass->IsHunterSeeker) {
@@ -1098,12 +1058,10 @@ int FlyLocomotionClass::Nearing_Target(bool stage_approach, Coord coord)
 	Point2D diff = Point2D(LinkedTo->Center_Coord()) - Point2D(aim);
 	int dist = diff.Length();
 
-	/*
-	 * Turn the body of the aircraft to face the destination coordinate.
-	 */
 	if (flyctrl == NULL || !flyctrl->Is_Locked()) {
 		DirType dir = Direction(LinkedTo->Center_Coord(), coord);
 
+		// A strafing aircraft within 3 cells only turns if the target is less than 45 degrees off.
 		bool turn = true;
 		if (flyctrl != NULL && flyctrl->Is_Strafe()) {
 			Coord here = LinkedTo->Center_Coord();
@@ -1118,10 +1076,6 @@ int FlyLocomotionClass::Nearing_Target(bool stage_approach, Coord coord)
 		}
 	}
 
-	/*
-	 * Aim the turret. If close to the destination and allowed, aim the turret at the
-	 * current target (or the landing direction); otherwise keep it aimed at the destination.
-	 */
 	if (dist < CELL_LEPTON && stage_approach && !LinkedTo->TClass->IsHunterSeeker) {
 
 		if (LinkedTo->TarCom != NULL && LinkedTo->Has_Ammo_Remaining() &&
@@ -1147,11 +1101,6 @@ int FlyLocomotionClass::Nearing_Target(bool stage_approach, Coord coord)
 		}
 	}
 
-	/*
-	 * A hunter-seeker has special logic as it approaches its target -- it detonates when
-	 * very close, descends smoothly when somewhat close, and otherwise scans ahead to find
-	 * a flight level that clears the terrain in front of it.
-	 */
 	bool flight_level_set = false;
 	if (LinkedTo->TClass->IsHunterSeeker && LinkedTo->TarCom != NULL) {
 		AbstractClass * tarcom = LinkedTo->TarCom;
@@ -1159,11 +1108,9 @@ int FlyLocomotionClass::Nearing_Target(bool stage_approach, Coord coord)
 		Coord dst = DestinationCoord;
 		int proximity = (Point2D(here) - Point2D(dst)).Length();
 
+		// Close enough: explode.
 		if (proximity < Rule->HunterSeekerDetonateProximity) {
 
-			/*
-			 * Close enough to detonate. Take the target with it.
-			 */
 			TechnoClass * techno = Dynamic_Cast<TechnoClass *>(tarcom);
 			if (techno != NULL) {
 				WeaponTypeClass * weapon = LinkedTo->Get_Class_Weapon_Data(0)->Weapon;
@@ -1182,9 +1129,7 @@ int FlyLocomotionClass::Nearing_Target(bool stage_approach, Coord coord)
 
 		} else if (proximity < Rule->HunterSeekerDescendProximity) {
 
-			/*
-			 * Descend smoothly toward the target as it gets closer.
-			 */
+			// Go down to the height of the target.
 			int targetz = tarcom->Center_Coord().Z;
 			int floor = Map.Get_Height_GL(LinkedTo->Get_Coord());
 			int level = floor + LinkedTo->TClass->Flight_Level();
@@ -1198,10 +1143,7 @@ int FlyLocomotionClass::Nearing_Target(bool stage_approach, Coord coord)
 
 		} else {
 
-			/*
-			 * Look ahead along the current heading to find the highest terrain that needs
-			 * to be cleared, and raise the flight level if necessary.
-			 */
+			// Climb over higher ground on the next 10 frames of the way.
 			Coord scan = LinkedTo->Get_Coord();
 			int floor = Map.Get_Height_GL(scan);
 			if (Map[scan].IsUnderBridge) {
@@ -1233,10 +1175,6 @@ int FlyLocomotionClass::Nearing_Target(bool stage_approach, Coord coord)
 		}
 	}
 
-	/*
-	 * Pick the flight level to head for. An elevating aircraft heads for the destination's
-	 * ground level; dropships ease down as they near their slowdown distance.
-	 */
 	if (!flight_level_set) {
 		if (IsElevating && dist < 3 * CELL_LEPTON) {
 			FlightLevel = DestinationCoord.Z - Map.Get_Height_GL(DestinationCoord);
@@ -1256,11 +1194,8 @@ int FlyLocomotionClass::Nearing_Target(bool stage_approach, Coord coord)
 		}
 	}
 
-	/*
-	 * Stage the target speed by distance band so the aircraft slows down as it nears the
-	 * destination. The non-hunter-seeker elevate teardown releases the fly-control interface.
-	 */
 	if (!LinkedTo->TClass->IsHunterSeeker) {
+		// Slow down in steps and land.
 		if (Needs_To_Land()) {
 			if (dist < CELL_LEPTON / 2) {
 				if (stage_approach) {
@@ -1281,9 +1216,6 @@ int FlyLocomotionClass::Nearing_Target(bool stage_approach, Coord coord)
 		}
 	}
 
-	/*
-	 * If a non-player selected this aircraft, deselect it once it slips into shroud or fog.
-	 */
 	if (LinkedTo->IsSelected && !LinkedTo->House->Is_Player_Control()) {
 		if (Map.Is_Shrouded(LinkedTo->Get_Coord()) ||
 			(Scen->Special.IsFogOfWar && Map.Is_Fogged(LinkedTo->Get_Coord()))) {
@@ -1295,15 +1227,6 @@ int FlyLocomotionClass::Nearing_Target(bool stage_approach, Coord coord)
 }
 
 
-/// <summary>
-/// Builds the transformation matrix for drawing the aircraft body.
-/// This routine turns the body to its facing and then leans it into whatever attitude the
-/// flight calls for -- nose down at speed, rolled into a turn, or following the rocking of
-/// an aircraft that has been knocked about.
-/// </summary>
-/// <param name="key">Optional cache key for the resulting orientation. It may be NULL, and
-/// is set to -1 for an attitude that is not worth caching.</param>
-/// <returns>Returns with the matrix to draw the aircraft with.</returns>
 Matrix3D FlyLocomotionClass::Draw_Matrix(int * key)
 {
 	Matrix3D mtx;
@@ -1393,12 +1316,6 @@ Matrix3D FlyLocomotionClass::Draw_Matrix(int * key)
 }
 
 
-/// <summary>
-/// Fetches the drawing offset for the aircraft body.
-/// This routine gives an airborne aircraft a gentle bobbing motion so that it does not
-/// look pinned in place while it hovers. Dropships and grounded aircraft do not bob.
-/// </summary>
-/// <returns>Returns with the pixel offset to shift the aircraft by.</returns>
 Point2D FlyLocomotionClass::Draw_Point(void)
 {
 	int y = 0;
@@ -1410,6 +1327,7 @@ Point2D FlyLocomotionClass::Draw_Point(void)
 	}
 
 	if (!LinkedTo->TClass->IsDropship && !IsLanding && !IsTakingOff && LinkedTo->HeightAGL > landing_altitude) {
+		// Bob by up to 2 pixels.
 		y = (DetMath::sin((Frame % 20) * M_PI / 10)) * 1.5 + 0.5;
 	}
 
@@ -1417,22 +1335,12 @@ Point2D FlyLocomotionClass::Draw_Point(void)
 }
 
 
-/// <summary>
-/// Fetches the drawing offset for the aircraft's shadow.
-/// The shadow is drawn where the aircraft's position puts it, so no adjustment is needed.
-/// </summary>
-/// <returns>Returns with the pixel offset to shift the shadow by.</returns>
 Point2D FlyLocomotionClass::Shadow_Point(void)
 {
 	return(Point2D(0, 0));
 }
 
 
-/// <summary>
-/// Tells the aircraft to lift off the ground.
-/// This routine records the intention to climb and starts the engine sound, leaving the
-/// climb itself to the landing and takeoff logic. A stunned aircraft stays put.
-/// </summary>
 void FlyLocomotionClass::Take_Off(void)
 {
 	if (LinkedTo->StunDuration <= 0) {
@@ -1449,11 +1357,6 @@ void FlyLocomotionClass::Take_Off(void)
 }
 
 
-/// <summary>
-/// Tells the aircraft to come down and land.
-/// This routine only records the intention to land. The descent itself is performed over
-/// time by the landing and takeoff logic.
-/// </summary>
 void FlyLocomotionClass::Land(void)
 {
 	IsTakingOff = false;
@@ -1463,14 +1366,6 @@ void FlyLocomotionClass::Land(void)
 }
 
 
-/// <summary>
-/// Builds the transformation matrix for the aircraft's shadow.
-/// This routine lays the shadow over the slope of the ground beneath the aircraft and
-/// turns it to match the body facing. A dropship always casts a flat shadow.
-/// </summary>
-/// <param name="key">Optional cache key for the shadow orientation. It may be NULL, and a
-/// value of -1 marks the shadow as not worth caching.</param>
-/// <returns>Returns with the matrix to draw the shadow with.</returns>
 Matrix3D FlyLocomotionClass::Shadow_Matrix(int * key)
 {
 	int ramp = Map[(Coord const &)LinkedTo->PositionCoord].Ramp;
@@ -1489,24 +1384,12 @@ Matrix3D FlyLocomotionClass::Shadow_Matrix(int * key)
 }
 
 
-/// <summary>
-/// Turns the aircraft body to the specified facing.
-/// This routine snaps the body around immediately rather than rotating it over time.
-/// </summary>
-/// <param name="coord">The facing to set the aircraft body to.</param>
 void FlyLocomotionClass::Do_Turn(DirType coord)
 {
 	LinkedTo->SecondaryFacing.Set(coord);
 }
 
 
-/// <summary>
-/// Is the aircraft airborne enough to be treated as flying?
-/// This routine tells the difference between an aircraft that is truly flying and one that
-/// is still hugging the ground on its way up or down. An aircraft climbing away is not
-/// counted as in flight until it is well clear of the deck.
-/// </summary>
-/// <returns>bool; Is the aircraft in flight?</returns>
 bool FlyLocomotionClass::Is_In_Flight(void)
 {
 	if (!IsLanding && (!IsTakingOff || LinkedTo->HeightAGL >= FlightLevel / 2)) {
@@ -1522,10 +1405,6 @@ ClassID FlyLocomotionClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Lists the members this flying locomotor carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void FlyLocomotionClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -1546,24 +1425,12 @@ void FlyLocomotionClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Determines which render layer the aircraft belongs in.
-/// </summary>
-/// <returns>Returns with LAYER_GROUND while the aircraft is on the deck, or LAYER_TOP once
-/// it is above it.</returns>
 LayerType FlyLocomotionClass::In_Which_Layer(void)
 {
 	return(LinkedTo->HeightAGL <= 0 ? LAYER_GROUND : LAYER_TOP);
 }
 
 
-/// <summary>
-/// Cuts the power to the aircraft.
-/// This routine is called when the aircraft is drained of power, such as by an ion storm
-/// or an EMP pulse. An aircraft that was under way is thrown into a tumble and told to
-/// stop, so that it falls out of the sky rather than coasting on to its objective.
-/// </summary>
-/// <returns>bool; Was the power successfully cut?</returns>
 bool FlyLocomotionClass::Power_Off(void)
 {
 	if (Is_Moving()) {
@@ -1575,34 +1442,18 @@ bool FlyLocomotionClass::Power_Off(void)
 }
 
 
-/// <summary>
-/// Is the aircraft still under power?
-/// </summary>
-/// <returns>bool; Does the aircraft still have power?</returns>
 bool FlyLocomotionClass::Is_Powered(void)
 {
 	return(BASECLASS::Is_Powered());
 }
 
 
-/// <summary>
-/// Is this aircraft bothered by an ion storm?
-/// Hunter seeker drones fly through a storm unhindered; every other aircraft is grounded
-/// by one.
-/// </summary>
-/// <returns>bool; Does an ion storm affect this aircraft?</returns>
 bool FlyLocomotionClass::Is_Ion_Sensitive(void)
 {
 	return(!LinkedTo->TClass->IsHunterSeeker);
 }
 
 
-/// <summary>
-/// Sends the aircraft into an out of control tumble.
-/// This routine is used when the aircraft is knocked out of the sky. It sets the body
-/// spinning in a randomly chosen direction so that the wreck looks suitably doomed on the
-/// way down.
-/// </summary>
 void FlyLocomotionClass::Tumble(void)
 {
 	IsTumbling = true;
@@ -1613,13 +1464,6 @@ void FlyLocomotionClass::Tumble(void)
 }
 
 
-/// <summary>
-/// Fetches the speed the aircraft is currently traveling at.
-/// Starts by calculating the top speed of the aircraft, then multiplies it with the current speed which is a percentage
-/// of the top speed that the locomotion is moving the aircraft in due to acceleration or deceleration.
-/// The top speed calculation includes house biases as well as the speed multiplier if the aircraft has the FASTER ability.
-/// </summary>
-/// <returns>Returns with the distance the aircraft will cover in one game frame.</returns>
 int FlyLocomotionClass::Apparent_Speed(void)
 {
 	int speed = LinkedTo->Get_Max_Speed() * LinkedTo->House->AirspeedBias * LinkedTo->SpeedBias;
@@ -1632,12 +1476,8 @@ int FlyLocomotionClass::Apparent_Speed(void)
 
 
 /// <summary>
-/// Fetches the broad flight status of the aircraft.
-/// This routine is used by outside logic that needs to know what the aircraft is busy
-/// doing without having to examine the locomotor itself.
+/// Returns 0 while taking off, 1 while landing, 2 while moving, and 3 otherwise.
 /// </summary>
-/// <returns>Returns with the status code for taking off, landing, moving, or sitting
-/// idle.</returns>
 int FlyLocomotionClass::Get_Status(void)
 {
 	if (IsLanding) {
@@ -1654,11 +1494,8 @@ int FlyLocomotionClass::Get_Status(void)
 
 
 /// <summary>
-/// Picks a victim for the hunter seeker drone.
-/// This routine is called while the drone is loose and has nothing to chase. It gathers
-/// every legal enemy object on the map and picks one at random, favoring human owned
-/// targets in a multiplay game so that the drone makes a nuisance of itself where it will
-/// be noticed.
+/// Picks a random enemy. In multiplayer, an AI player only picks from its current enemy, and a
+/// human player's hunter-seeker prefers opponents to neutral houses.
 /// </summary>
 void FlyLocomotionClass::Acquire_Hunter_Seeker_Target(void)
 {
@@ -1705,13 +1542,6 @@ void FlyLocomotionClass::Acquire_Hunter_Seeker_Target(void)
 }
 
 
-/// <summary>
-/// Does the aircraft need to settle down toward the ground?
-/// This routine is used while nearing a destination to decide whether the approach should
-/// be staged down into a landing. A strafing aircraft with ammunition left is exempt, since
-/// it is making an attack run rather than an approach.
-/// </summary>
-/// <returns>bool; Should the aircraft slow down and land?</returns>
 bool FlyLocomotionClass::Needs_To_Land(void)
 {
 	if (IsLanding) {
@@ -1739,14 +1569,6 @@ bool FlyLocomotionClass::Needs_To_Land(void)
 }
 
 
-/// <summary>
-/// Is the aircraft locked into level straight flight?
-/// This routine is consulted when a destination is assigned in order to decide whether the
-/// aircraft should hold its altitude instead of easing down toward the ground. A high
-/// destination, a loaded weapon aimed at a target, or a locked fly control will all keep
-/// the aircraft flying straight.
-/// </summary>
-/// <returns>bool; Must the aircraft hold a level straight course?</returns>
 bool FlyLocomotionClass::Is_Locked_To_Straight_Flight(void)
 {
 	if (DestinationCoord.Z > Map.Get_Height_GL(DestinationCoord) + 120) {
@@ -1766,9 +1588,6 @@ bool FlyLocomotionClass::Is_Locked_To_Straight_Flight(void)
 }
 
 
-/// <summary>
-/// The heading lock keeps the aircraft flying through the end of its last pass.
-/// </summary>
 bool FlyLocomotionClass::Should_Continue_Strafe_Pass() const
 {
 	auto flyctrl = dynamic_cast<IFlyControl *>(LinkedTo);

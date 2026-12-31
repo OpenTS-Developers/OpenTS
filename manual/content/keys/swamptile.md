@@ -1,19 +1,15 @@
 ---
 key: SwampTile
-summary: Nine-tile set of swamp ground, the first tile plain and the rest decorative.
+summary: Tile set with swamp and its decorations.
 see_also: [WaterToSwampLat]
 when_omitted:
   kind: value
   value: "-1"
-  note: No tile set is selected, so the role stays unresolved.
+  note: No tile set.
 ---
 
-The first tile is plain swamp and the eight after it are decorative. [`WaterToSwampLat`](/keys/watertoswamplat/) blends other ground against the plain tile. A swamp blend cell whose four neighbors are all swamp or swamp blend turns back into the plain tile.
+The value is the number of the [tile set](/systems/theaters/#special-tile-sets), such as `21` for `[TileSet0021]`.
 
-The random map generator grows swamp only on mutated-biome maps, which use the temperate theater. It writes the plain tile over each water cell a swamp spreads into. It then lays up to eight decorative tiles, each only where every cell the tile would cover still holds plain swamp.
+The first tile is plain swamp, and the next eight are decorations for random maps. Also set the transitions in [`WaterToSwampLat`](/keys/watertoswamplat/). Without them, the edges show wrong tiles. Without `SwampTile`, random mutated maps can crash the game.
 
-A cell counts as swamp when it holds any of the nine tiles or a `WaterToSwampLat` piece. The generator groups swamp with water when it divides the map into [regions](/systems/map-generation/#regions-cliffs-and-ramps). With the role unresolved, no cell counts as swamp.
-
-:::danger[Resolve this role in a theater that mutated maps use]
-The swamp spread does not check that the role resolved. With it unresolved, a mutated-biome map that grows swamp writes an invalid tile number into the swamp cells, and the engine later looks that number up outside the tile list. The decorative patches are taken from the theater's first eight tiles.
-:::
+The set also needs [`RequiredForRMG=yes`](/keys/requiredforrmg/), or the decorations can be missing.

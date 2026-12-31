@@ -61,7 +61,6 @@ void UICampaignPresenterClass::Refresh(void)
 
 namespace
 {
-
 class UICampaignViewClass : public UIRmlViewClass
 {
 	public:

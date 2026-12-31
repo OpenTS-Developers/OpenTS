@@ -1,12 +1,11 @@
 ---
 key: AITriggerFailureWeightDelta
-summary: The amount added to an AI trigger's weight each time a team of its first TeamType fails.
-see_also: ["system:ai-team-production", AITriggerSuccessWeightDelta, AITriggerTrackRecordCoefficient]
+summary: Added to the weight of an AI trigger after a failure, so it is normally negative.
+section: ai-team-production#weights
+see_also: [AITriggerSuccessWeightDelta, AITriggerTrackRecordCoefficient]
 when_omitted:
   kind: value
   value: "-1"
 ---
 
-Each time a team counts as a failure, this value is added to the current weight of every AI trigger whose first TeamType is the team's TeamType. Because it is added, only a negative value lowers the weight. The trigger's [history term](/systems/ai-team-production/#the-track-record), scaled by [`AITriggerTrackRecordCoefficient`](/keys/aitriggertrackrecordcoefficient/) and counted only when the scaled term is negative, is added at the same time. The new weight is clamped between the trigger's minimum and maximum weight.
-
-A team counts as a failure when it is removed for any reason without having reached the [Success](/mapping/missions/tmission-success/) team mission in its script, however well it fought.
+If the AI trigger had more failures than successes before, its weight also goes down by half of the difference, multiplied by [`AITriggerTrackRecordCoefficient`](/keys/aitriggertrackrecordcoefficient/). If you set `AITriggerFailureWeightDelta` to `0`, only this second part counts.

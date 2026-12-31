@@ -1,5 +1,5 @@
 ---
-title: Size AI production demand from the type registries
+title: Fix memory errors in AI production with more than 100 types of vehicles, infantry or aircraft
 category: fix
 release: 0.1.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero]
 ---
 
-Vehicle, infantry and aircraft production demand now grows with the corresponding type registry instead of indexing three 100-entry arrays. The existing type order, oldest-team choice and synchronized random draws remain unchanged. A type position outside its registry is ignored rather than indexing another type's storage.
+The AI can now build units for its [teams](/systems/ai-team-production/#building-units-for-teams) from any number of types. Before, it only had space for 100 types of vehicles, 100 of infantry and 100 of aircraft.

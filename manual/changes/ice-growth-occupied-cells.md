@@ -1,5 +1,5 @@
 ---
-title: Stop ice growing under ships and naval structures
+title: Fix water freezing under ships and naval yards
 category: fix
 release: 0.3.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero]
 ---
 
-Ice could grow over a cell holding a ship or part of a `WaterBound=yes` structure. A water cell now stays water while it holds a vehicle that cannot enter ice, such as a ship under the stock `[Ice] Float=0%`, or part of a `WaterBound=yes` structure.
+Ice could grow in cells with a ship or a building with `WaterBound=yes`. Now a cell [doesn't freeze](/keys/icegrowthrate/) while it contains such a building or a vehicle that can't enter ice. With the original `Float=0%` in `[Ice]`, that includes all ships.

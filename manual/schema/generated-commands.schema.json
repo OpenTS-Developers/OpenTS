@@ -49,7 +49,7 @@
       }
     },
     "audience": { "enum": ["player", "developer", "debug"] },
-    "launchGroup": { "enum": ["files-display", "multiplayer", "map-capture", "testing", "startup", "debug-build"] },
+    "launchGroup": { "enum": ["files-display", "multiplayer", "map-picture", "testing", "startup", "debug-build"] },
     "common": {
       "type": "object",
       "required": ["id", "route_id", "kind", "title", "description", "availability", "_provenance"],

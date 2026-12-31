@@ -159,15 +159,6 @@ char const * const UnloadTypeNames[UNLOAD_COUNT] = {
 #endif
 
 
-/// <summary>
-/// Fills in this team mission from its INI text form.
-/// This routine is used while a team type is being read from the scenario file. The
-/// entry carries the mission and its associated data value as a comma separated pair.
-/// A cell stated in the old narrow encoding is converted as it is read, because the
-/// scenario's format is not itself carried into a save game.
-/// </summary>
-/// <param name="entry">The INI text to parse. A NULL pointer leaves this mission
-/// untouched.</param>
 void TeamMissionClass::Fill_In(char const * entry)
 {
 	if (entry != NULL) {
@@ -178,6 +169,7 @@ void TeamMissionClass::Fill_In(char const * entry)
 		sscanf(entry, "%d,%d", &tmission, &value);
 
 		if (tmission == TMISSION_MOVECELL && NewINIFormat < 4) {
+			// Old maps number the cells in rows of 128.
 			value = (value % 128) + ((value / 128) * 1000);
 		}
 
@@ -187,14 +179,6 @@ void TeamMissionClass::Fill_In(char const * entry)
 }
 
 
-/// <summary>
-/// Builds the INI text form of this team mission.
-/// This routine is the counterpart to Fill_In and is used when a team type is written
-/// back out to the scenario file.
-/// </summary>
-/// <param name="ptr">Buffer to build the entry into. A NULL pointer builds nothing.</param>
-/// <returns>Returns with the number of characters placed into the buffer.</returns>
-/// <remarks>Be sure that the destination buffer is big enough to hold the entry.</remarks>
 int TeamMissionClass::Build_INI_Entry(char * ptr) const
 {
 	if (ptr != NULL) {
@@ -241,22 +225,13 @@ NeedType TeamMission_Needs(TeamMissionType tmtype)
 		case TMISSION_MOVECELL:
 			return(NEED_HEX_NUMBER);
 
-		/*
-		 * Team mission requires a velocity type.
-		 */
 		case TMISSION_CENTER_VIEWPOINT:
 			return(NEED_VELOCITY);
 
-		/*
-		 * Team mission requires a global.
-		 */
 		case TMISSION_SET_GLOBAL:
 		case TMISSION_CLEAR_GLOBAL:
 			return(NEED_GLOBAL);
 
-		/*
-		 * Team mission requires a local.
-		 */
 		case TMISSION_SET_LOCAL:
 		case TMISSION_CLEAR_LOCAL:
 			return(NEED_LOCAL);
@@ -278,9 +253,6 @@ NeedType TeamMission_Needs(TeamMissionType tmtype)
 		case TMISSION_SPY:
 			return(NEED_WAYPOINT);
 
-		/*
-		 * Team mission requires a house.
-		 */
 		case TMISSION_CHANGE_HOUSE:
 			return(NEED_HOUSE);
 
@@ -290,64 +262,34 @@ NeedType TeamMission_Needs(TeamMissionType tmtype)
 		case TMISSION_DO:
 			return(NEED_MISSION);
 
-		/*
-		 * Team mission requires a script.
-		 */
 		case TMISSION_SCRIPT:
 			return(NEED_SCRIPT);
 
-		/*
-		 * Team mission requires a team.
-		 */
 		case TMISSION_TEAMCHANGE:
 			return(NEED_TEAM);
 
-		/*
-		 * Team mission requires a speech.
-		 */
 		case TMISSION_PLAY_SPEECH:
 			return(NEED_SPEECH);
 
-		/*
-		 * Team mission requires a sound.
-		 */
 		case TMISSION_PLAY_SOUND:
 			return(NEED_SOUND);
 
-		/*
-		 * Team mission requires a movie.
-		 */
 		case TMISSION_PLAY_MOVIE:
 			return(NEED_MOVIE);
 
-		/*
-		 * Team mission requires a theme.
-		 */
 		case TMISSION_PLAY_MUSIC:
 			return(NEED_THEME);
 
-		/*
-		 * Team mission requires a building with a property.
-		 */
 		case TMISSION_ATTACK_BUILDING_WITH_PROPERTY:
 		case TMISSION_MOVETO_BUILDING_WITH_PROPERTY:
 			return(NEED_BUILDING_ATTACK);
 
-		/*
-		 * Team mission requires a unload type.
-		 */
 		case TMISSION_UNLOAD:
 			return(NEED_SPLIT);
 
-		/*
-		 * Team mission requires a animation.
-		 */
 		case TMISSION_PLAY_ANIM:
 			return(NEED_ANIM);
 
-		/*
-		 * Team mission requires a talk bubble type.
-		 */
 		case TMISSION_TALK_BUBBLE:
 			return(NEED_TALK_BUBBLE);
 

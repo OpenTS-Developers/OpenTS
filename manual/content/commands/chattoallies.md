@@ -2,8 +2,8 @@
 command_id: ChatToAllies
 ---
 
-Opens the message editor with a line addressed to the player's allies. When an observer uses the command, the line goes to the other observers instead. [In-game chat](/systems/chat/) says who receives each line.
+Starts a [message](/systems/chat/) to all players that the sender is allied with, even if they haven't allied back. For an observer, the message goes to the other observers.
 
-The editor opens only in a game against other machines, and only while no line is being edited. A defeated player cannot open it unless the match uses [coach mode](/systems/observers/#coach-mode).
+This only works in multiplayer, not in skirmishes. Defeated players can only use it in a match with [coach mode](/systems/observers/#coach-mode).
 
-The command is on Backspace unless [`KEYBOARD.INI`](/formats/keyboard-ini/) binds it to another key or binds Backspace to another command.
+The hotkey is on Backspace, unless [`keyboard.ini`](/formats/keyboard-ini/#built-in-keys) has another key for it or uses Backspace for another hotkey.

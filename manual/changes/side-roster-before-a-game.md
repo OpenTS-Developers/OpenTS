@@ -1,9 +1,9 @@
 ---
-title: Read the side roster on the network game paths
+title: Fix the order of the sides in LAN and internet games
 category: fix
 release: 0.2.0
 targets: []
 credit: [ZivDero]
 ---
 
-In network and internet games, the sides now take their order from `[Sides]` in `rules.ini`, as they already did in skirmish and client-launched games. Those games used to read only the countries, so the sides took the order in which the countries named them. The two orders differ only when `[Houses]` does not list the countries in the order of their sides.
+In LAN and internet games, the sides now appear in the order listed in [`[Sides]`](/formats/rules-registries/#sides) in `rules.ini`, as they already did in skirmish and in games started by a client. Before, they appeared in the order in which they were first named in the country sections. This only made a difference if the countries in `[Houses]` weren't in the same order as their sides.

@@ -26,8 +26,6 @@
  *                                                                                             *
  *                  Last Update : December 9, 1994 [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -76,6 +74,7 @@ class EventClass
 			DEPLOY,         // MCV is to deploy at current location.
 			PLACE,          // Place building at location specified.
 			OPTIONS,        // Bring up options screen.
+							// Unused, but the numbers are sent over the network.
 			GAMESPEED,      // Set game speed
 			PRODUCE,        // Start or Resume production.
 			SUSPEND,        // Suspend production.
@@ -106,21 +105,21 @@ class EventClass
 			TIMING,				// new timing values for all systems to use
 			PROCESS_TIME,		// a system's average processing time, in ticks per frame
 
-			PAGEUSER,			// retired; slot kept, the event type travels in network packets
-			REMOVEPLAYER,
+			PAGEUSER,		// unused, but the numbers are sent over the network
+			REMOVEPLAYER,	// a player has left the game
 
-			LATENCYFUDGE,
-			NETWORK_REPORT,
-			ABANDON_COUNT,
-			GRANT_CONTROL,		// Grant or withdraw shared control of the sender's units.
-			CHAT_PROOF,			// A chat line's fingerprint. Reserved: nothing sends it, and executing it changes nothing.
-			SELECTED,			// The owner selected the object, which springs its tag's "selected by player" event.
-			UNDEPLOY,			// Undeploy a building.
+			LATENCYFUDGE,	// change Session.LatencyFudge
+			NETWORK_REPORT,	// timing measurements of a player
+			ABANDON_COUNT,	// abandon several objects of a type
+			GRANT_CONTROL,	// let another player control our units
+			CHAT_PROOF,		// unused
+			SELECTED,		// an object was selected (TEVENT_SELECTED)
+			UNDEPLOY,		// pack up a building
 
 			LAST_EVENT,			// one past the last event
 		};
 
-		static constexpr std::uint16_t NETWORK_RTT_UNAVAILABLE = UINT16_MAX;
+		static constexpr std::uint16_t NETWORK_RTT_UNAVAILABLE = UINT16_MAX;	// No round trip was measured.
 
 		unsigned char Type;		// Type of queue command object.
 
@@ -191,18 +190,18 @@ class EventClass
 			struct {
 				RTTIType		Type;
 				int			ID;
-				std::uint8_t	Category;	// A ProdCategoryType.
+				std::uint8_t	Category;	// ProdCategoryType
 			} Specific;
 			struct {
 				RTTIType		Type;
 				int			ID;
-				int			Count;	// How many to abandon, the one in progress last.
-				std::uint8_t	Category;	// A ProdCategoryType.
+				int			Count;
+				std::uint8_t	Category;	// ProdCategoryType
 			} AbandonCount;
 			struct {
 				RTTIType		Type;
 				xCell			Where;
-				std::uint8_t	Category;	// A ProdCategoryType.
+				std::uint8_t	Category;	// ProdCategoryType
 			} Place;
 			struct {
 				int			ID;
@@ -267,7 +266,7 @@ class EventClass
 		} Data;
 
 		//-------------- Constructors ---------------------
-		// Every byte starts at zero, so payload bytes and padding an event type leaves unused match on every machine.
+		// Clear the unused bytes too, because they are sent as well.
 		EventClass(void) {std::memset(static_cast<void *>(this), 0, sizeof(*this)); Type = EMPTY;};
 		EventClass(int index, SpecialClass data);
 		EventClass(int index, unsigned char type, TargetClass target);
@@ -286,7 +285,7 @@ class EventClass
 		EventClass(int index, AnimType anim, HousesType owner, Coord const & coord);
 		EventClass(int index, unsigned char type, void *ptr, unsigned int size);
 
-		// Why a received event was refused; each value has a log name in event.cpp.
+		// Keep RejectReasonNames in event.cpp in the same order.
 		enum class RejectReason : unsigned int {
 			InvalidType,
 			InvalidOrigin,
@@ -330,7 +329,7 @@ class EventClass
 		};
 
 		// Process the event.
-		void Execute(void);
+		bool Execute(void);
 
 		static void Reset_Announcements(void);
 
@@ -342,11 +341,10 @@ class EventClass
 		static char const * EventNames[LAST_EVENT];
 
 	private:
-		// What the sender must hold over the object an event commands.
 		enum class SubjectRule {
 			NONE,
-			OWNER,
-			COMMANDER,	// ownership or a shared control grant
+			OWNER,		// Only the owner can give the order.
+			COMMANDER,	// So can a player who was given control.
 		};
 
 		bool Is_Admitted(void) const;
@@ -354,39 +352,38 @@ class EventClass
 		TechnoClass * Subject(SubjectRule & rule) const;
 		void Announce_Setting_Change(int text) const;
 
-		void Execute_POWER(void);
-		void Execute_ARCHIVE(void);
-		void Execute_ALLY(void);
-		void Execute_DESTRUCT(void);
-		void Execute_SPECIAL(void);
-		void Execute_REPAIR(void);
-		void Execute_SELL(void);
-		void Execute_SELLCELL(void);
-		void Execute_ANIMATION(void);
-		void Execute_PLACE(void);
-		void Execute_PRODUCE(void);
-		void Execute_SUSPEND(void);
-		void Execute_ABANDON(void);
-		void Execute_ABANDON_COUNT(void);
-		void Execute_PRIMARY(void);
-		void Execute_MEGAMISSION(void);
-		void Execute_IDLE(void);
-		void Execute_DEPLOY(void);
-		void Execute_SCATTER(void);
-		void Execute_SPECIAL_PLACE(void);
-		void Execute_EXIT(void);
-		void Execute_OPTIONS(void);
-		void Execute_GAMESPEED(void);
-		void Execute_RESPONSE_TIME(void);
-		void Execute_SAVEGAME(void);
-		void Execute_ADDPLAYER(void);
-		void Execute_REMOVEPLAYER(void);
-		void Execute_LATENCYFUDGE(void);
-		void Execute_TIMING(void);
-		void Execute_PROCESS_TIME(void);
-		void Execute_NETWORK_REPORT(void);
-		void Execute_GRANT_CONTROL(void);
-		void Execute_SELECTED(void);
-		void Execute_UNDEPLOY(void);
+		bool Execute_POWER(void);
+		bool Execute_ARCHIVE(void);
+		bool Execute_ALLY(void);
+		bool Execute_DESTRUCT(void);
+		bool Execute_SPECIAL(void);
+		bool Execute_REPAIR(void);
+		bool Execute_SELL(void);
+		bool Execute_SELLCELL(void);
+		bool Execute_ANIMATION(void);
+		bool Execute_PLACE(void);
+		bool Execute_PRODUCE(void);
+		bool Execute_SUSPEND(void);
+		bool Execute_ABANDON(void);
+		bool Execute_ABANDON_COUNT(void);
+		bool Execute_PRIMARY(void);
+		bool Execute_MEGAMISSION(void);
+		bool Execute_IDLE(void);
+		bool Execute_DEPLOY(void);
+		bool Execute_SCATTER(void);
+		bool Execute_SPECIAL_PLACE(void);
+		bool Execute_EXIT(void);
+		bool Execute_GAMESPEED(void);
+		bool Execute_RESPONSE_TIME(void);
+		bool Execute_SAVEGAME(void);
+		bool Execute_ADDPLAYER(void);
+		bool Execute_REMOVEPLAYER(void);
+		bool Execute_LATENCYFUDGE(void);
+		bool Execute_TIMING(void);
+		bool Execute_PROCESS_TIME(void);
+		bool Execute_NETWORK_REPORT(void);
+		bool Execute_GRANT_CONTROL(void);
+		bool Execute_SELECTED(void);
+		bool Execute_UNDEPLOY(void);
 };
 #pragma pack(pop)

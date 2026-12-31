@@ -13,13 +13,15 @@
 	<link type="text/template" href="dialog.rml"/>
 	<link type="text/rcss" href="gameopt.rcss"/>
 </head>
-<body template="dialog" data-model="gameopt" data-class-solo="solo">
+<body template="dialog" data-model="gameopt" data-class-replay="replay" data-class-solo="solo && !replay" data-class-skirmish="solo && !briefingenabled && !replay">
 	<button id="controls" data-event-click="queue('controls')">Game Controls</button>
-	<button id="briefing" data-if="solo" data-class-disabled="!briefingenabled" data-event-click="queue('briefing')">Restate Briefing</button>
-	<button id="load" data-class-disabled="!loadenabled" data-event-click="queue('load')">Load Game</button>
-	<button id="save" data-class-disabled="!saveenabled" data-event-click="queue('save')">Save Game</button>
-	<button id="delete" data-if="solo" data-class-disabled="!deleteenabled" data-event-click="queue('delete')">Delete Game</button>
-	<button id="abort" data-event-click="queue('abort')">Abort Mission</button>
-	<button id="resume" data-event-click="queue('resume')">Resume Mission</button>
+	<button id="briefing" data-if="solo && briefingenabled && !replay" data-event-click="queue('briefing')">Restate Briefing</button>
+	<button id="bar" data-if="replay" data-event-click="queue('bar')"><span data-if="barshown">Hide Replay Bar</span><span data-if="!barshown">Show Replay Bar</span></button>
+	<button id="load" data-if="!replay" data-class-disabled="!loadenabled" data-event-click="queue('load')">Load Game</button>
+	<button id="save" data-if="!replay" data-class-disabled="!saveenabled" data-event-click="queue('save')">Save Game</button>
+	<button id="delete" data-if="solo && !replay" data-class-disabled="!deleteenabled" data-event-click="queue('delete')">Delete Game</button>
+	<button id="abort" data-if="!replay" data-event-click="queue('abort')">Abort Mission</button>
+	<button id="leave" data-if="replay" data-event-click="queue('leave')">Leave Replay</button>
+	<button id="resume" data-event-click="queue('resume')"><span data-if="replay">Resume Replay</span><span data-if="!replay">Resume Mission</span></button>
 </body>
 </rml>

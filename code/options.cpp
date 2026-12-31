@@ -26,34 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 30, 1996 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   OptionsClass::Adjust_Palette -- Adjusts the palette according to the settings specified.  *
- *   OptionsClass::Fixup_Palette -- Adjusts the real palette to match the palette sliders.     *
- *   OptionsClass::Get_Brightness -- Fetches the current brightness setting.                   *
- *   OptionsClass::Get_Contrast -- Gets the current contrast setting.                          *
- *   OptionsClass::Get_Game_Speed -- Fetches the current game speed setting.                   *
- *   OptionsClass::Get_Saturation -- Fetches the current color setting.                        *
- *   OptionsClass::Get_Scroll_Rate -- Fetches the current scroll rate setting.                 *
- *   OptionsClass::Get_Tint -- Fetches the current tint setting.                               *
- *   OptionsClass::Load_Settings -- reads options settings from the INI file                   *
- *   OptionsClass::Normalize_Delay -- Normalizes delay factor to keep rate constant.           *
- *   OptionsClass::Normalize_Volume -- Convert to a real volume value.                         *
- *   OptionsClass::One_Time -- This performs any one time initialization for the options class.*
- *   OptionsClass::OptionsClass -- The default constructor for the options class.              *
- *   OptionsClass::Process -- Handles all the options graphic interface.                       *
- *   OptionsClass::Save_Settings -- writes options settings to the INI file                    *
- *   OptionsClass::Set -- Sets options based on current settings                               *
- *   OptionsClass::Set_Brightness -- Sets the brightness level to that specified.              *
- *   OptionsClass::Set_Contrast -- Sets the contrast to the value specified.                   *
- *   OptionsClass::Set_Game_Speed -- Sets the game speed as specified.                         *
- *   OptionsClass::Set_Repeat -- Controls the score repeat option.                             *
- *   OptionsClass::Set_Saturation -- Sets the color to the value specified.                    *
- *   OptionsClass::Set_Score_Volume -- Sets the global score volume to that specified.         *
- *   OptionsClass::Set_Scroll_Rate -- Sets the scroll rate as specified.                       *
- *   OptionsClass::Set_Shuffle -- Controls the play shuffle setting.                           *
- *   OptionsClass::Set_Sound_Volume -- Sets the sound effects volume level.                    *
- *   OptionsClass::Set_Tint -- Sets the tint setting.                                          *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -78,6 +50,7 @@
 #include "language/language.h"
 #include "mouse.h"
 #include "msgbox.h"
+#include "replay/replayplayback.h"
 #include "rules.h"
 #include "session.h"
 #include "techno.h"
@@ -273,7 +246,7 @@ void OptionsClass::Set_Score_Volume(float volume, bool feedback)
 void OptionsClass::Set_Sound_Volume(float volume, bool feedback)
 {
 	SoundVolume = std::min(volume, 1.0f);
-	AudioEngine.Set_Group_Gain(AUDIO_GROUP_SFX, SoundVolume);
+	AudioEngine.Set_Group_Gain(AUDIO_GROUP_SFX, ReplayPlayback.Is_Sound_Off() ? 0.0f : SoundVolume);
 	AudioEngine.Set_Group_Gain(AUDIO_GROUP_MOVIE, SoundVolume);
 	if (feedback) {
 		Sound_Effect(Rule->GenericBeep);
@@ -282,14 +255,6 @@ void OptionsClass::Set_Sound_Volume(float volume, bool feedback)
 }
 
 
-/// <summary>
-/// Sets the speech volume level.
-/// This routine will set the volume that the EVA and taunt speech plays back at. It can
-/// generate a feedback sound if desired -- a taunt while a game is in progress, and a plain
-/// beep otherwise.
-/// </summary>
-/// <param name="volume">The volume setting to use for the new value. Zero to one.</param>
-/// <param name="feedback">Should a feedback sound be generated?</param>
 void OptionsClass::Set_Voice_Volume(float volume, bool feedback)
 {
 	VoiceVolume = std::min(volume, 1.0f);
@@ -307,12 +272,6 @@ void OptionsClass::Set_Voice_Volume(float volume, bool feedback)
 }
 
 
-/// <summary>
-/// Turns the name of a frame filter into the filter itself.
-/// </summary>
-/// <param name="name">The name as it appears in the settings file.</param>
-/// <param name="fallback">What to return when the name is not one of them.</param>
-/// <returns>int; One of the VideoScaleMode values.</returns>
 static int Scale_Mode_From_Name(char const * name, int fallback)
 {
 	if (stricmp(name, "Nearest") == 0) return(VIDEO_SCALE_NEAREST);
@@ -323,11 +282,6 @@ static int Scale_Mode_From_Name(char const * name, int fallback)
 }
 
 
-/// <summary>
-/// Names the frame filter setting for writing back.
-/// </summary>
-/// <param name="mode">One of the VideoScaleMode values.</param>
-/// <returns>The name the settings file uses for that filter.</returns>
 static char const * Scale_Mode_Name(int mode)
 {
 	switch (mode) {
@@ -609,20 +563,12 @@ int OptionsClass::Normalize_Volume(int volume) const
 }
 
 
-/// <summary>
-/// Displays the keyboard configuration dialog.
-/// This routine brings up the hotkey assignment screen and does not return until the player
-/// dismisses it.
-/// </summary>
 void OptionsClass::Hotkey_Dialog(void)
 {
 	UI_Keyboard_Dialog();
 }
 
 
-/// <summary>
-/// Fetches the tactical map scrolling method the player prefers.
-/// </summary>
 int OptionsClass::Get_Scroll_Method(void) const
 {
 	return(ScrollMethod);
@@ -630,8 +576,7 @@ int OptionsClass::Get_Scroll_Method(void) const
 
 
 /// <summary>
-/// Sets the player's speed setting outside a scenario, or queues a game speed order during
-/// one. In a game played alone it also updates the setting. A speed outside 0 to 6 is clamped.
+/// In a match, this only sends an event, so the speed changes later. It has no effect in a replay.
 /// </summary>
 void OptionsClass::Set_Game_Speed(int speed)
 {
@@ -640,6 +585,9 @@ void OptionsClass::Set_Game_Speed(int speed)
 
 	if (!is_in_scenario) {
 		GameSpeed = speed;
+		return;
+	}
+	if (Session.Is_Replay()) {
 		return;
 	}
 

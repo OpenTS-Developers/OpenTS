@@ -1,4 +1,4 @@
 ---
 key: Acceleration
-summary: How quickly a homing projectile, a jumpjet unit or a levitating unit changes speed.
+summary: How quickly a homing projectile, a jumpjet or a levitating unit gains speed.
 ---

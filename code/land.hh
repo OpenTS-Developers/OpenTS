@@ -29,10 +29,10 @@ enum LandType {
 	LAND_TIBERIUM,	// Tiberium field.
 	LAND_BEACH,		// Beach terrain.
 	LAND_ROUGH,		// Rocky terrain.
-	LAND_ICE,		/// Ice frozen solid.
-	LAND_RAILROAD,	/// Rail tracks.
-	LAND_TUNNEL,	/// Tunnel.
-	LAND_WEEDS,		/// Weeds.
+	LAND_ICE,		// Ice frozen solid.
+	LAND_RAILROAD,	// Rail tracks.
+	LAND_TUNNEL,	// Tunnel.
+	LAND_WEEDS,		// Weeds.
 
 	LAND_COUNT,
 	LAND_FIRST=0

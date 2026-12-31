@@ -1,5 +1,5 @@
 ---
-title: Deploy the starting MCV on AutoDeployMCV
+title: Allow clients to make all MCVs deploy at the start of a match
 category: feature
 release: 0.2.0
 targets:
@@ -17,6 +17,6 @@ credit:
 - tomsons26
 ---
 
-In a match with bases on, `AutoDeployMCV=Yes` in the `[Settings]` section of the client launch file, `SPAWN.INI`, makes every house's starting base unit deploy as the match begins, computer houses included. Play then starts with construction yards. A base unit whose ground cannot take its structure stays a vehicle.
+With `AutoDeployMCV=yes` in `[Settings]` of [`spawn.ini`](/formats/spawn-ini/#game-options), the MCVs of all players and the AI deploy when the match begins, if Bases is turned on. An MCV without enough room for its Construction Yard doesn't deploy.
 
-Rampastring is credited for the ts-patches patch this follows, and CCHyper and tomsons26 for the Vinifera option.
+Rampastring wrote the ts-patches patch that this is based on, and CCHyper and tomsons26 the option in Vinifera.

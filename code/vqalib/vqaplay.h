@@ -41,7 +41,6 @@
 ****************************************************************************/
 
 
-
 class VQAClass;
 
 /*---------------------------------------------------------------------------
@@ -95,8 +94,8 @@ class VQAClass;
 #define VQAMODE_STOP  3  /* Stop the movie. */
 
 /* Playback flags. */
-#define VQAPLAYF_STEP     (1<<0) /* Advance one frame (sets VQADRWF_STEP) */
-#define VQAPLAYF_REPAINT  (1<<1) /* Redraw rather than fail/skip; also draws while paused */
+#define VQAPLAYF_STEP     (1<<0)
+#define VQAPLAYF_REPAINT  (1<<1) // If there is no new frame, draw the last one again. Works while paused too.
 
 /* Playback timer methods */
 #define VQA_TMETHOD_DEFAULT -1 /* Use default timer method. */
@@ -146,12 +145,12 @@ class VQAClass;
 /* Event flags. */
 #define VQAEVENT_0			0
 #define VQAEVENT_1			1
-#define VQAEVENT_PALETTE	2 /* New palette; buffer = palette, nbytes = size */
-#define VQAEVENT_CODEBOOK	3 /* New full codebook; buffer = codebook, nbytes = size */
-#define VQAEVENT_LOOPED		4 /* Loop repeated; buffer = frame number, nbytes = loop id */
-#define VQAEVENT_LOOPJUMP	5 /* Jumped to another loop; same arguments as VQAEVENT_LOOPED */
-#define VQAEVENT_LOCK		6 /* Lock the render target; the return value is the buffer to draw into */
-#define VQAEVENT_UNLOCK		7 /* Unlock the render target */
+#define VQAEVENT_PALETTE	2	// buffer is the palette, nbytes its size.
+#define VQAEVENT_CODEBOOK	3	// buffer is the codebook, nbytes its size.
+#define VQAEVENT_LOOPED		4	// buffer is the frame number, nbytes the loop ID.
+#define VQAEVENT_LOOPJUMP	5	// The same as VQAEVENT_LOOPED, but for another loop.
+#define VQAEVENT_LOCK		6	// Return the buffer to draw into, or NULL to use our own.
+#define VQAEVENT_UNLOCK		7
 
 
 /*---------------------------------------------------------------------------
@@ -160,19 +159,18 @@ class VQAClass;
 
  typedef struct _VQAHandle VQAHandle;
 
-// UnVQ functions must be this type
 typedef void  (__cdecl *UNVQ_FUNC)(uint8_t *codebook, uint8_t *pointers, uint8_t *buffer, size_t blocksperrow, size_t numrows, size_t bufwidth);
 
-// Handlers must be this type
+// For StreamHandler, MemoryHandler, EventHandler and AudioHandler.
 typedef intptr_t (__cdecl *VQA_H_FUNC)(VQAHandle *vqa, long action, void *buffer, long nbytes);
 
-// draw callback must be this type
+// For DrawerCallback.
 typedef long (__cdecl *VQA_DC_FUNC)(VQAHandle *vqa, long framenum);
 
-// timer callback must be this type
+// For TimerCallback.
 typedef unsigned long (__cdecl *VQA_TC_FUNC)(VQAHandle *vqa);
 
-// unused callback must be this type
+// For UnusedCallback.
 typedef unsigned long (__cdecl *VQA_UC_FUNC)(VQAHandle *vqa);
 
 /* VQAConfig: Player configuration structure
@@ -225,16 +223,8 @@ typedef struct _VQAConfig {
 	VQA_H_FUNC			AudioHandler;
 	unsigned char *ImageBuf;
 
-	/*
-	 * Width of the image buffer. When -1, the width recorded in the movie header
-	 * is used instead.
-	 */
+	// If one of these is -1, the size of the movie is used.
 	int					ImageWidth;
-
-	/*
-	 * Height of the image buffer. When -1, the height recorded in the movie
-	 * header is used instead.
-	 */
 	int					ImageHeight;
 
 	int					X1;
@@ -243,7 +233,7 @@ typedef struct _VQAConfig {
 	long          DrawRate;
 	int					RefreshRate;
 
-	/// Unused
+	// Unused.
 	int					field_3C;
 
 	long          DrawFlags;
@@ -251,7 +241,7 @@ typedef struct _VQAConfig {
 	long          NumFrameBufs;
 	long          NumCBBufs;
 
-	/// Unused
+	// Unused.
 	int					field_50;
 
 	unsigned char *AudioBuf;
@@ -260,34 +250,20 @@ typedef struct _VQAConfig {
 	int					AudioRate;
 	int					Volume;
 
-	/// Unused
+	// Unused.
 	int					field_68;
 
-	/*
-	 * The VQAClass that owns this player. VQALib itself never touches it; the
-	 * client stores itself here at construction and its own handlers read it
-	 * back to recover the instance from a bare VQAHandle.
-	 */
+	// For the handlers of VQAClass. VQALib does not use it.
 	VQAClass			*Owner;
 
-	/*
-	 * The loop to start playback in. When this is zero or greater, the loop is
-	 * selected as the movie is opened. A negative value plays from the top.
-	 */
+	// -1 to start without a loop.
 	int					InitialLoopID;
-
-	/*
-	 * The number of times the loop named by InitialLoopID repeats.
-	 */
 	int					InitialLoopIterations;
 
-	/*
-	 * Scratch storage for the default disk stream handler, which keeps the open
-	 * file's handle here for the life of the movie.
-	 */
+	// For Disk_VQA_Stream_Handler.
 	int					StreamFileHandle;
 
-	/// Unused
+	// Unused.
 	int					field_7C;
 	int					field_80;
 
@@ -307,8 +283,8 @@ typedef struct _VQAConfig {
 #define	VQACFGF_NOSKIP   (1<<VQACFGB_NOSKIP)
 #define	VQACFGF_OFFSET   (1<<3)
 #define	VQACFGF_ORIGIN   (3<<VQACFGB_ORIGIN)
-#define	VQACFGF_HALFSIZE (1<<6)	/// Draw at half size; selects the _HALF decoders.
-#define	VQACFGF_NOTRANS  (1<<7)	/// Disable index-0 transparency; selects the _KEY decoders.
+#define	VQACFGF_HALFSIZE (1<<6)	// Draw at half size. Only for 8-bit movies with 4x4 blocks.
+#define	VQACFGF_NOTRANS  (1<<7)	// Draw color 0, which is transparent otherwise.
 #define	VQACFGF_8        (1<<8)
 #define	VQACFGF_9        (1<<9)
 #define	VQACFGF_TOPLEFT  (0<<VQACFGB_ORIGIN)
@@ -328,18 +304,17 @@ typedef struct _VQAConfig {
 #define VQAOPTB_ALTAUDIO 6 /* Use alternate audio track. */
 #define VQAOPTB_CAPTIONS 7 /* Show captions. */
 #define VQAOPTB_EVA      8 /* Show EVA text (For C&C only) */
-#define VQAOPTB_WAITFILL 9 /* Wait for the buffers to refill when the loader falls behind. */
+#define VQAOPTB_WAITFILL 9 // If the loader is too slow, stop the sound until the buffers are full again.
 #define	VQAOPTF_AUDIO    (1<<VQAOPTB_AUDIO)
 #define VQAOPTF_STEP     (1<<VQAOPTB_STEP)
 #define VQAOPTF_MONO     (1<<VQAOPTB_MONO)
 #define VQAOPTF_PALOFF   (1<<VQAOPTB_PALOFF)
 #define VQAOPTF_SLOWPAL  (1<<VQAOPTB_SLOWPAL)
-#define VQAOPTF_LOOPS     (1<<5)	/// Enable the loop subsystem.
+#define VQAOPTF_LOOPS     (1<<5)
 #define	VQAOPTF_ALTAUDIO (1<<VQAOPTB_ALTAUDIO)
 #define VQAOPTF_7        (1<<7)
-#define VQAOPTF_LOOPCACHE (1<<8)	/// Cache the largest loop at open time.
+#define VQAOPTF_LOOPCACHE (1<<8)
 #define VQAOPTF_WAITFILL (1<<VQAOPTB_WAITFILL)
-
 
 
 /* VQAHandle: VQA file handle. (Must be obtained by calling VQA_Alloc()
@@ -352,7 +327,7 @@ typedef struct _VQAHandle {
 	unsigned long VQAio;
 } VQAHandle;
 
-// derives from AMIGA IFF handling https://wiki.amigaos.net/wiki/IFFParse_Library
+// Similar to the commands of IFFParse on the Amiga: https://wiki.amigaos.net/wiki/IFFParse_Library
 
 /* Possible IO command values */
 #define VQACMD_NOTHING  0
@@ -372,7 +347,7 @@ typedef struct _VQAHandle {
 #define VQAMEM_FREE		3
 #define VQAMEM_LOCK		4
 #define VQAMEM_UNLOCK	5
-#define VQAMEM_QUERYSIZE 6	/// Query the loop cache budget; -1 means no limit.
+#define VQAMEM_QUERYSIZE 6	// Write the size limit of the loop cache to buffer, in bytes. -1 is no limit.
 
 #define VQAAUDIO_0		0
 #define VQAAUDIO_INIT	1

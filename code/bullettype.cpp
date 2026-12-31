@@ -26,16 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 19, 1996 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   BulletTypeClass::As_Reference -- Returns with a reference to the bullet type object specif*
- *   BulletTypeClass::BulletTypeClass -- Constructor for bullet type objects.                  *
- *   BulletTypeClass::Init_Heap -- Initialize the heap objects for the bullet type.            *
- *   BulletTypeClass::Load_Shapes -- Load shape data for bullet types.                         *
- *   BulletTypeClass::One_Time -- Performs the one time processing for bullets.                *
- *   BulletTypeClass::Read_INI -- Fetch the bullet type data from the INI database.            *
- *   BulletTypeClass::operator delete -- Deletes a bullet type object from the special heap.   *
- *   BulletTypeClass::operator new -- Allocates a bullet type object from the special heap.    *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -127,11 +117,6 @@ BulletTypeClass::BulletTypeClass(char const * name) :
 }
 
 
-/// <summary>
-/// Removes this bullet type from the game.
-/// This routine severs any references other objects hold to this bullet type before
-/// dropping it from the type databases.
-/// </summary>
 BulletTypeClass::~BulletTypeClass(void)
 {
 	Detach_This_From_All(this, true);
@@ -215,14 +200,6 @@ bool BulletTypeClass::Read_INI(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Converts an ASCII bullet name into a bullet type number.
-/// This routine is used by the rules parser. A name that is not already known will be
-/// added to the bullet database rather than rejected.
-/// </summary>
-/// <param name="name">Pointer to the ASCII name of the bullet type.</param>
-/// <returns>Returns with the bullet type of that name. If no name was supplied, or the
-/// name is the "none" placeholder, then BULLET_NONE is returned.</returns>
 BulletType BulletTypeClass::From_Name(char const * name)
 {
 	if (name != NULL && stricmp(name, "<none>")) {
@@ -239,12 +216,6 @@ BulletType BulletTypeClass::From_Name(char const * name)
 }
 
 
-/// <summary>
-/// Converts a bullet type number into its ASCII name.
-/// </summary>
-/// <param name="bullet">The bullet type to fetch the name of.</param>
-/// <returns>Returns with the name of the bullet type. If the type is not a legal one,
-/// then NULL is returned.</returns>
 const char * BulletTypeClass::Name_From(BulletType bullet)
 {
 	if ((unsigned)bullet < (unsigned)BulletTypes.Count()) {
@@ -254,13 +225,6 @@ const char * BulletTypeClass::Name_From(BulletType bullet)
 }
 
 
-/// <summary>
-/// Adjusts a coordinate so that it is legal for a bullet of this type.
-/// This routine lifts the coordinate clear of the terrain, so that a bullet is never
-/// created or moved to a spot buried in the landscape.
-/// </summary>
-/// <param name="coord">The coordinate to be adjusted.</param>
-/// <returns>Returns with the adjusted coordinate.</returns>
 Coord const BulletTypeClass::Coord_Fixup(Coord const & coord) const
 {
 	Coord c = coord;
@@ -274,10 +238,6 @@ Coord const BulletTypeClass::Coord_Fixup(Coord const & coord) const
 }
 
 
-/// <summary>
-/// Reports whether a weapon firing this projectile may hit a target of the kind given, from AA=,
-/// AG=, AN= and AS=. An absent AN= takes the AG= value.
-/// </summary>
 bool BulletTypeClass::May_Hit(TargetKindType kind) const
 {
 	switch (kind) {
@@ -294,12 +254,6 @@ bool BulletTypeClass::May_Hit(TargetKindType kind) const
 }
 
 
-/// <summary>
-/// Submits this bullet type's data to the running checksum.
-/// This routine is used by the multiplayer sync check to prove that every machine is
-/// playing by the same bullet rules.
-/// </summary>
-/// <param name="crc">The checksum engine to submit this object's data to.</param>
 void BulletTypeClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -335,11 +289,6 @@ void BulletTypeClass::Compute_CRC(CRCEngine & crc) const
 }
 
 
-/// <summary>
-/// Re-attaches the artwork this bullet type names.
-/// The artwork is fetched again once the members have been read, since a pointer into the
-/// mix files does not survive a save.
-/// </summary>
 void BulletTypeClass::Post_Load(void)
 {
 	BASECLASS::Post_Load();
@@ -349,10 +298,6 @@ void BulletTypeClass::Post_Load(void)
 }
 
 
-/// <summary>
-/// Lists the members this bullet type carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void BulletTypeClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -401,25 +346,12 @@ ClassID BulletTypeClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Fetches the bullet type of the name specified, creating it if need be.
-/// This routine is used by the rules parser when it meets a bullet name that has not been
-/// declared yet, so that bullets may be mentioned in any order.
-/// </summary>
-/// <param name="name">Pointer to the ASCII name of the bullet type wanted.</param>
-/// <returns>Returns with a pointer to the bullet type of that name.</returns>
 BulletTypeClass * BulletTypeClass::Find_Or_Make(const char *name)
 {
 	return(TFind_Or_Make<BulletTypeClass>(name, BulletTypes));
 }
 
 
-/// <summary>
-/// Removes any reference this bullet type holds to the object specified.
-/// This routine is called when an object is about to leave the game, so that no bullet
-/// type is left pointing at it.
-/// </summary>
-/// <param name="target">Pointer to the object that is going away.</param>
 void BulletTypeClass::Detach(AbstractClass const * target, bool all)
 {
 	if (target == Trailer) {
@@ -428,10 +360,6 @@ void BulletTypeClass::Detach(AbstractClass const * target, bool all)
 }
 
 
-/// <summary>
-/// Fetches the run time type of this object.
-/// </summary>
-/// <returns>Returns with RTTI_BULLETTYPE.</returns>
 RTTIType BulletTypeClass::Fetch_RTTI(void) const
 {
 	return(RTTI_BULLETTYPE);

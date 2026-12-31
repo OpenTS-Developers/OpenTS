@@ -25,13 +25,13 @@
  *                                                                                             *
  *                    $Revision:: 4                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
 
+#include <cstdint>
 #include <cstdlib>
+#include <span>
 
 
 // the CRC class defines a few static functions for dealing with CRCs a little differently than
@@ -51,6 +51,7 @@ public:
 
 	// get the CRC of a block of memory
 	static unsigned int	Memory( unsigned char const *data, unsigned int length, unsigned int crc = 0 );
+	static unsigned int	Memory(std::span<std::uint8_t const> data) { return(Memory(data.data(), (unsigned int)data.size())); }
 
 	// get the CRC of a null-terminated string
 	static unsigned int	String( const char *string, unsigned int crc = 0 );
@@ -79,17 +80,13 @@ class CRCEngine {
 		void operator() (char datum);
 		void operator() (bool datum);
 
-		/// Submits one word sized datum to the CRC accumulator.
 		void operator() (short datum);
 
-		/// Submits one dword sized datum to the CRC accumulator.
 		void operator() (int datum);
 		void operator() (float datum);
 
-		/// Submits one qword sized datum to the CRC accumulator.
 		void operator() (double datum);
 
-		/// Submits zero terminated buffer to the CRC accumulator.
 		void operator() (const char * buffer);
 
 		// Submits an arbitrary buffer to the CRC accumulator.

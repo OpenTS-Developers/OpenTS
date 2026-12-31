@@ -1,5 +1,5 @@
 ---
-title: Place control group numbers from UI.INI
+title: Allow mods to move the control group numbers of units and buildings
 category: feature
 release: 0.2.0
 targets:
@@ -33,4 +33,6 @@ targets:
 credit: [ZivDero]
 ---
 
-Eight keys in the new `[Pips]` section of [UI.INI](/formats/ui-ini/#control-group-numbers) set where a selected object prints its control group number, separately for vehicles, infantry, structures and aircraft, with and without pips. Their defaults keep the original position. The keys have Vinifera's names, which Vinifera reads from `[Ingame]`.
+Eight settings in the new `[Pips]` section of [`ui.ini`](/formats/ui-ini/#control-group-numbers) set the position of the [control group number](/systems/band-selection/#group-numbers) on vehicles, infantry, aircraft and buildings, with and without pips. By default, the numbers are where they were before.
+
+The settings have the same names as in Vinifera, but Vinifera reads them from `[Ingame]`.

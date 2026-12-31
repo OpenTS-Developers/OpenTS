@@ -18,6 +18,7 @@
 class UIViewClass;
 
 
+// savegame.rml uses these numbers.
 enum UISaveGameMode
 {
 	UI_SAVE_GAME_LOAD = 0,
@@ -31,7 +32,7 @@ struct UISaveGameEntry
 	std::string Description;
 	std::string Date;
 	std::string Time;
-	bool Valid = false;
+	bool Valid = false; // False for the row that creates a new saved game.
 };
 
 
@@ -41,7 +42,7 @@ struct UISaveGameState
 	std::vector<UISaveGameEntry> Entries;
 	int Selected = 0;
 	std::string Description;
-	std::string Suggested;
+	std::string Suggested; // The description for a new saved game.
 	std::string Title;
 	std::string AcceptCaption;
 	bool AcceptEnabled = true;
@@ -58,7 +59,7 @@ class UISaveGamePresenterClass : public UIPresenterClass
 		UISaveGameState State;
 		bool Accepted = false;
 
-		// Counts picks that refilled the description; the view focuses the field after each.
+		// Goes up when a click on a row has changed State.Description.
 		int DescriptionPicks = 0;
 };
 

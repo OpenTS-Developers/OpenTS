@@ -1,5 +1,5 @@
 ---
-title: Check range with the weapon chosen for the target
+title: Fix buildings ignoring targets that only their secondary weapon has in range
 category: fix
 release: 0.3.0
 targets:
@@ -37,4 +37,4 @@ credit:
 - ZivDero
 ---
 
-A structure could reject a target its second weapon could reach because its first weapon fell short. Structures and the attack cursor now check the range of the weapon chosen for the target.
+A building could ignore a target in range of its secondary weapon because the primary weapon didn't have enough range. Buildings and the attack cursor now use the range of the [weapon that is chosen](/systems/weapons/#secondary-weapon) for the target.

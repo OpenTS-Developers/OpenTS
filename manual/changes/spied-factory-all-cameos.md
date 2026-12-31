@@ -1,5 +1,5 @@
 ---
-title: Show every production of a spied factory
+title: Fix a missing cameo on spied Construction Yards
 category: fix
 release: 0.3.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - ZivDero
 ---
 
-A selected spied construction yard that is producing a structure and a defense at once now shows both cameos side by side. It used to show only the structure.
+When a [spied](/systems/capture/#spies) Construction Yard was producing a building and a base defense at the same time, a player who selected it only saw the cameo of the building. Now both are next to each other.

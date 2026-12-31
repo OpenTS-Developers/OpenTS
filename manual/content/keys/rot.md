@@ -1,4 +1,4 @@
 ---
 key: ROT
-summary: The rate an object's body and turret turn at, or the rate a homing projectile steers at.
+summary: How fast a vehicle, aircraft or turret turns, or how sharply a homing projectile can turn.
 ---

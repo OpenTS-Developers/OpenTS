@@ -1,17 +1,14 @@
 ---
 key: DamageDelay
-summary: Minutes between the damage ticks a house takes while it is short of power.
-see_also: ["system:power"]
+summary: How often low power damages buildings, in minutes at 15 fps.
+section: power#damage
 when_omitted:
   kind: value
   value: "1"
 ---
 
-`DamageDelay` sets the interval, in game minutes, between damage ticks on the structures of a house that is short of power. A smaller value means more frequent damage. One game minute is 900 frames.
+To turn the damage off, set a time that no match reaches, such as `100000`. With `0` or a negative number, the buildings are damaged in every frame.
 
-The first tick lands up to one `DamageDelay` after a shortfall begins, and a shortfall that ends before then costs nothing. [The structure damage tick](/systems/power/#the-structure-damage-tick) covers which structures take damage.
+The time also runs while there is enough power. So the first damage can come right after low power begins, or only after the whole `DamageDelay`.
 
-```ini title="rules.ini"
-[General]
-DamageDelay=0.25   ; ticks 15 seconds apart
-```
+Neither [`Powered=no`](/keys/powered/) nor switching a building off protects it from this damage.

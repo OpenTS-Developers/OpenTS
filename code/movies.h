@@ -40,70 +40,30 @@ struct VQHandle
 	VQHandle(void);
 	~VQHandle(void);
 
-	/*
-	 * Pointer to the player that decodes and shows this movie. It is NULL until the handle
-	 * has been filled in, and NULL again once the movie has been destroyed.
-	 */
 	VQAClass *VQA;
 
-	/*
-	 * Pointer to the surface that the movie's frames are decoded onto before display.
-	 */
 	Surface * DrawSurface;
 
-	/*
-	 * The surface Movie_Create_Offscreen made for this movie to decode into. It is freed with
-	 * the movie, and is NULL for a movie that decodes onto a surface its caller supplied.
-	 */
-	std::unique_ptr<Surface> OwnedSurface;
+	std::unique_ptr<Surface> OwnedSurface;	// DrawSurface points to it if the movie has a surface to itself.
 
-	/*
-	 * This is true once a frame has been decoded onto the draw surface, so that the surface
-	 * holds a picture worth showing.
-	 */
 	bool HasFrame;
 
-	/*
-	 * This selects how the movie is played (0 - 2). Mode 1 hands the repetition over to the
-	 * movie player's own looping, while mode 2 rewinds to the start frame before every pass.
-	 */
+	// The loop settings are only used with OPTION_USE_LOOPS. PlayMode 1 loops inside the file, 2
+	// plays it again from StartFrame.
 	int PlayMode;
 
-	/*
-	 * These are the first and last frames of the movie to play. They are consulted only
-	 * when looping is enabled, and an EndFrame below zero plays through to the end.
-	 */
 	int StartFrame;
-	int EndFrame;
+	int EndFrame;	// Negative for the last frame.
 
-	/*
-	 * This picks which kind of loop is set up when PlayMode calls for one. A zero runs the
-	 * movie's own loop identified by LoopID; anything else loops over the StartFrame range.
-	 */
-	int LoopMode;
+	int LoopMode;	// 0 uses LoopID, other values StartFrame and EndFrame.
 
-	/*
-	 * This is the number of times the movie is played before it gives up the screen, and a
-	 * negative count repeats it for as long as the player lets it run.
-	 */
-	int Iterations;
+	int Iterations;	// If this is negative, the movie repeats until the player skips it.
 
-	/*
-	 * This identifies which of the loops recorded in the movie file to run.
-	 */
 	int LoopID;
 
-	/*
-	 * These are the two halves of the movie's placement -- the part of the frame that is
-	 * shown, in the frame's own coordinates, and the area of the display it is copied to.
-	 */
 	Rect InitialRect;
 	Rect StretchRect;
 
-	/*
-	 * If a movie is attached to this handle and ready to play, then this flag will be
-	 * true. Destroying the movie clears it and leaves the handle an empty shell.
-	 */
 	bool IsInitialized;
 
 };

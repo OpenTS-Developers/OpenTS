@@ -22,12 +22,6 @@
 #include "warhead.h"
 
 
-/// <summary>
-/// Constructs a particle system type with default values.
-/// The new type is given a heap ID and added to the master particle system type list, so
-/// that the rules and the game code can refer to it by name from this point on.
-/// </summary>
-/// <param name="ininame">The INI section name that describes this particle system.</param>
 ParticleSystemTypeClass::ParticleSystemTypeClass(char const * ininame) :
 	BASECLASS(ininame),
 	HoldsWhat(PARTICLE_NONE),
@@ -60,11 +54,6 @@ ParticleSystemTypeClass::ParticleSystemTypeClass(char const * ininame) :
 }
 
 
-/// <summary>
-/// Destroys the particle system type.
-/// Every object that still refers to this type is detached from it first, so that no
-/// dangling reference survives the removal from the master list.
-/// </summary>
 ParticleSystemTypeClass::~ParticleSystemTypeClass(void)
 {
 	Detach_This_From_All(this);
@@ -72,12 +61,6 @@ ParticleSystemTypeClass::~ParticleSystemTypeClass(void)
 }
 
 
-/// <summary>
-/// Fetches this particle system type's data from the INI database.
-/// This routine is called while the rules are being parsed. It lays the particle system
-/// specific entries over whatever the base class has already picked up.
-/// </summary>
-/// <returns>bool; Was the data read?</returns>
 bool ParticleSystemTypeClass::Read_INI(CCINIClass const & ini)
 {
 	char buffer[64];
@@ -119,14 +102,6 @@ bool ParticleSystemTypeClass::Read_INI(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Converts a particle system name into its type number.
-/// This routine will create a new particle system type when the name is not already
-/// known, so that the rules may refer to a system before it has been declared.
-/// </summary>
-/// <param name="name">The name of the particle system to convert.</param>
-/// <returns>Returns with the type of the particle system. PARTSYS_NONE is returned when no
-/// usable name was supplied.</returns>
 ParticleSystemType ParticleSystemTypeClass::From_Name(char const * name)
 {
 	if (name != NULL && stricmp(name, "<none>") && strlen(name)) {
@@ -143,11 +118,6 @@ ParticleSystemType ParticleSystemTypeClass::From_Name(char const * name)
 }
 
 
-/// <summary>
-/// Converts a particle system type into its name.
-/// </summary>
-/// <returns>Returns with the name of the particle system type. An invalid type yields the
-/// placeholder name used for "no system".</returns>
 const char * ParticleSystemTypeClass::Name_From(ParticleSystemType partsys)
 {
 	if ((unsigned)partsys < (unsigned)ParticleSystemTypes.Count()) {
@@ -157,12 +127,6 @@ const char * ParticleSystemTypeClass::Name_From(ParticleSystemType partsys)
 }
 
 
-/// <summary>
-/// Submits this particle system type to the CRC calculation.
-/// This routine is used by the multiplayer sync check so that players running with
-/// different rules are caught rather than left to drift apart.
-/// </summary>
-/// <param name="crc">The CRC engine to submit this object's data to.</param>
 void ParticleSystemTypeClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -198,10 +162,6 @@ ClassID ParticleSystemTypeClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Lists the members this particle system type carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void ParticleSystemTypeClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -232,13 +192,6 @@ void ParticleSystemTypeClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Converts a behavior name into its particle system behavior type.
-/// This routine is used when the BehavesLike entry is read from the rules.
-/// </summary>
-/// <param name="name">The behavior name to convert.</param>
-/// <returns>Returns with the behavior that matches the name. An unrecognized name yields
-/// PSYS_BEHAVIOR_NONE.</returns>
 ParticleSystemBehaviorType Particle_System_Behavior_From_Name(char const * name)
 {
 	static char const * _BehaviorNames[PSYS_BEHAVIOR_COUNT] = {
@@ -260,47 +213,24 @@ ParticleSystemBehaviorType Particle_System_Behavior_From_Name(char const * name)
 }
 
 
-/// <summary>
-/// Fetches the particle system type of the name specified, creating it if need be.
-/// This routine is used while the rules are being parsed so that one section may refer
-/// to a particle system whose own section has not been reached yet.
-/// </summary>
-/// <param name="name">The INI name of the particle system type to find.</param>
-/// <returns>Returns with a pointer to the type found or created.</returns>
 ParticleSystemTypeClass * ParticleSystemTypeClass::Find_Or_Make(char const * name)
 {
 	return(TFind_Or_Make<ParticleSystemTypeClass>(name, ParticleSystemTypes));
 }
 
 
-/// <summary>
-/// Fetches the RTTI type of this object.
-/// </summary>
-/// <returns>Returns with RTTI_PARTICLESYSTEMTYPE.</returns>
 RTTIType ParticleSystemTypeClass::Fetch_RTTI(void) const
 {
 	return(RTTI_PARTICLESYSTEMTYPE);
 }
 
 
-/// <summary>
-/// Creates and places a particle system upon the map.
-/// Particle systems are never placed by the scenario or by the map editor's placement
-/// logic, so this routine always refuses the request.
-/// </summary>
-/// <returns>bool; Was the object placed?</returns>
 bool ParticleSystemTypeClass::Create_And_Place(Cell const & , HouseClass * house) const
 {
 	return(false);
 }
 
 
-/// <summary>
-/// Creates a particle system object of this type.
-/// Particle systems are spawned by whatever owns them rather than through the generic
-/// object type interface, so this routine never manufactures one.
-/// </summary>
-/// <returns>Returns with a pointer to the object created, which is always NULL.</returns>
 ObjectClass * ParticleSystemTypeClass::Create_One_Of(HouseClass *) const
 {
 	return(NULL);

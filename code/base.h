@@ -60,14 +60,9 @@ class BaseNodeClass
 
 		StructType Type;
 
-		/*
-		 * This is the cell the building is to be built at. A base defense node is added with
-		 * Cell(0, 0) here, which leaves the base planner to pick the spot for it when the
-		 * time comes to build it.
-		 */
+		// Cell(0, 0) if the building has no position yet.
 		Cell CellID;
 
-		// Carries this base node to or from a save game.
 		template<typename S>
 		void Serialize(S & stream)
 		{
@@ -140,39 +135,20 @@ class BaseClass
 		*/
 		DynamicVectorClass<BaseNodeClass> Nodes;
 
-		/*
-		 * This is how much of the base plan the scenario starts with already built, expressed
-		 * as a percentage. It is carried in the house's own section of the scenario INI.
-		 */
 		int PercentBuilt;
 
-		/*
-		 * These are the cells the base occupies. The inner list grows as structures are
-		 * placed and is where the computer looks for room to put the next one; the outer list
-		 * is the ring of wall cells around the base, which its defenses are placed along.
-		 */
+		// Despite the name, these are the cells at the edge of the base area. New buildings are
+		// placed there.
 		DynamicVectorClass<Cell> InnerCells;
+		// Positions of the walls in the base plan. If there are any, the AI places its base
+		// defenses there.
 		DynamicVectorClass<Cell> OuterCells;
 
-		/*
-		 * This is the cell the base is considered to be centered on, which is wherever the
-		 * construction yard was deployed. Candidate build cells are ranked by their distance
-		 * from it, and the ground beneath it sets the height the base is built at.
-		 */
 		Cell PlacementCenter;
 
-		/*
-		 * This is the rectangle of cells the base covers, grown to take in each structure as
-		 * it is placed. The threat and defense maps the computer works from are sized and
-		 * indexed by it.
-		 */
 		Rect BaseAreaRect;
 
-		/*
-		 * This is the base rectangle grown by one cell on every side, which is the ring the
-		 * perimeter wall is laid out along. It becomes the BaseAreaRect once the wall has
-		 * been planned, so the next wall is built one ring further out.
-		 */
+		// BaseAreaRect with a border of one cell, where the walls are planned.
 		Rect LastBaseAreaRect;
 
 		/*
@@ -180,6 +156,5 @@ class BaseClass
 		*/
 		HouseClass * House;
 
-		/// Unused
 		static char const * const INI_NAME;
 };

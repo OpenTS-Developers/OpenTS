@@ -1,5 +1,5 @@
 ---
-title: Never choose a weapon that cannot hit the target
+title: Fix units choosing a weapon that can't hit the target
 category: fix
 release: 0.3.0
 targets:
@@ -16,6 +16,8 @@ credit:
 - ZivDero
 ---
 
-An object with two weapons could choose one that cannot hit its target. A type with a ground cannon and anti-aircraft missiles, such as `4TNK`, fired the missiles when ordered to attack the ground, and while both weapons were reloading every object reported its first weapon, even against an aircraft only the second could hit. A weapon that cannot hit the target's kind is now never chosen while the other weapon can, and when both weapons are reloading the choice is made as though they were ready. A structure that fires both slots in one volley, as a `SAM=yes` defense or an upgraded one with two shooters does, skips a slot whose weapon cannot hit the target.
+Units and buildings with two weapons could choose one that can't hit their target. For example, the Mammoth Tank (`4TNK`) fired its anti-aircraft missiles when it was ordered to attack the ground. While both weapons were reloading, the primary one was always chosen, even against an aircraft that only the secondary one could hit. Now they use the [other weapon](/systems/weapons/#secondary-weapon) in both cases. While the weapons reload, the choice is the same as when they are ready.
 
-An object whose first weapon has a `Webby=yes` warhead and whose second slot is empty no longer crashes the game when something it cannot web attacks it.
+Buildings that fire both weapons at the same time, such as those with [`SAM=yes`](/keys/sam/), don't fire one that can't hit the target.
+
+The game also no longer crashes when a unit whose only weapon has a warhead with `Webby=yes` is attacked by something that it can't catch in a web.

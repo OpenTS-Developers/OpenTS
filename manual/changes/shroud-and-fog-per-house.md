@@ -1,5 +1,5 @@
 ---
-title: Keep a shroud and fog for every house
+title: Shroud and fog no longer grow back where units of allies are watching
 category: feature
 release: 0.2.0
 targets:
@@ -12,18 +12,22 @@ targets:
 credit: [ZivDero]
 ---
 
-Every house now has its own shroud and fog. Before, only the local player's existed.
+The game now has a separate [shroud and fog](/systems/map-visibility/) for each player and house. Before, it only had one for the player at this computer. With [`AllyReveal=yes`](/keys/allyreveal/), everybody sees what the units and buildings of their allies see.
 
-`AllyReveal=yes` under `[AudioVisual]` in `rules.ini` lets a house see what its allies' objects see.
+In skirmish and multiplayer, the shroud and the fog no longer grow back over ground that these see:
 
-Outside a campaign, shroud and fog regrowth no longer covers ground that these objects see:
+- vehicles and infantry of an ally, with `AllyReveal=yes`
+- vehicles, infantry and buildings of a player whose radar your spy has entered
+- a unit with a limpet drone of the player
 
-- an ally's vehicles and infantry, while `AllyReveal=yes`;
-- the vehicles, infantry and structures of a house whose radar the player has spied on;
-- an object carrying the player's limpet drone.
+Before, only buildings of allies prevented this, with `AllyReveal=yes`, and the fog could still grow over a part of what they saw.
 
-Before, regrowth spared only what an ally's structures saw while `AllyReveal=yes`, and fog regrowth could still cover part of that.
+When the playable area gets larger, the vehicles, infantry and units with a limpet drone from this list now also reveal the new ground. In missions, all of this works as before.
 
-Outside a campaign, the same objects, other than structures, now also uncover ground when the playable area grows to include them. In a campaign, both regrowth and a growing playable area work as before.
+With `AllyReveal=yes`, players now also see what these see:
 
-While `AllyReveal=yes`, the player now also sees what an ally's airborne infantry, tile-laying structures and newly captured structures see, and what an object carrying an ally's limpet drone sees. For a house whose radar the player has spied on, the player also sees what its aircraft, airborne infantry, tile-laying structures and newly captured structures see.
+- infantry of an ally in the air
+- buildings of an ally with [`ToTile`](/systems/base-adjacency/#pavement), and those that an ally has just captured
+- units with a limpet drone of an ally
+
+If a spy has entered a radar, the player now also sees what these units and buildings of the radar's owner see: aircraft, infantry in the air, buildings with `ToTile`, and newly captured ones.

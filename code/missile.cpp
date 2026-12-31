@@ -21,30 +21,16 @@
 
 
 /// <summary>
-/// Handles one frame of guided missile flight.
-/// This routine is used by the bullet logic to fly a homing projectile. It advances the
-/// projectile along its current velocity, swings that velocity toward the target by no more
-/// than the allowed turn rate, and flies the missile over the intervening terrain so that it
-/// clears hills and bridges before it stoops onto its target.
+/// Moves a projectile by one frame and turns it toward the target. Without a target it only tilts
+/// down.
 /// </summary>
-/// <param name="coord">The projectile position; advanced to its new position.</param>
-/// <param name="velocity">The projectile velocity; steered toward the target.</param>
-/// <param name="target_coord">The coordinate to home on, or COORD_NONE to merely level
-/// out.</param>
-/// <param name="rot">The greatest amount the projectile may turn during this frame.</param>
-/// <param name="aircraft">Is the projectile chasing an aircraft?</param>
-/// <param name="airburst">Should the projectile detonate in the air rather than stoop?</param>
-/// <param name="veryhigh">Should the projectile cruise at extra altitude?</param>
-/// <param name="level">Should the projectile keep its pitch, neither following the terrain nor
-/// diving onto the target?</param>
-/// <returns>Returns with the distance still to be covered, with the vertical component
-/// discounted. A projectile with nothing to home on returns a nominal short distance.</returns>
+/// <param name="rot">How far it can turn per frame.</param>
+/// <param name="level">Don't change the height.</param>
+/// <returns>The distance to the target in leptons. A difference in height counts a quarter, and
+/// nothing with airburst.</returns>
 int Projectile_Motion(Coord & coord, TVelocity3D<double> & velocity, Coord const & target_coord, DirType const & rot, bool aircraft, bool airburst, bool veryhigh, bool level)
 {
 	if (target_coord == COORD_NONE) {
-		/*
-		 * Nothing to home on -- just level out (0x4200 is the level-out pitch).
-		 */
 		DirType pitch = velocity.Get_Pitch();
 		pitch.Turn(DirType(Dir256(DIR_E + DIR_STEP_128)), rot);
 		velocity.Set_Pitch(pitch);
@@ -58,10 +44,6 @@ int Projectile_Motion(Coord & coord, TVelocity3D<double> & velocity, Coord const
 
 	Coord delta = target_coord - coord;
 
-	/*
-	 * Declared and then assigned, not copy-initialized: the temporary is built
-	 * and block-copied into the local.
-	 */
 	TVelocity3D<double> target_direction;
 	target_direction = TVelocity3D<double>(delta.X, delta.Y, delta.Z);
 
@@ -71,6 +53,7 @@ int Projectile_Motion(Coord & coord, TVelocity3D<double> & velocity, Coord const
 
 	DirType desired_pitch = velocity.Get_Pitch();
 
+	// Far from the target, stay above the ground. Look 6 frames ahead for hills and bridges.
 	if (!aircraft && (airburst || horizontal_distance > ((veryhigh ? 6 : 3) * CELL_LEPTON)) && rot.As_Dir256() > 1) {
 		TVelocity3D<double> lookahead_velocity(velocity);
 		Coord lookahead_coord = coord + Point3D(lookahead_velocity.X, lookahead_velocity.Y, lookahead_velocity.Z) * 6;
@@ -105,6 +88,7 @@ int Projectile_Motion(Coord & coord, TVelocity3D<double> & velocity, Coord const
 				desired_pitch.Turn(level_pitch, turn_rate);
 			}
 		}
+	// Near the target, fly directly at it.
 	} else if (!level) {
 		DirType turn_rate = (rot + 256);
 		desired_pitch.Turn(target_direction.Get_Pitch(), turn_rate / 2);

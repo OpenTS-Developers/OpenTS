@@ -24,8 +24,6 @@ class BuildingClass;
 class FactoryClass;
 
 
-// A production queue type is an object kind plus a production category. A house runs at most
-// one shared production queue of each type.
 struct ProductionQueueType {
 	static constexpr int KIND_COUNT = 4;
 	static constexpr int COUNT = KIND_COUNT * PRODCAT_MAX;
@@ -33,8 +31,7 @@ struct ProductionQueueType {
 	constexpr ProductionQueueType(void) = default;
 	constexpr ProductionQueueType(RTTIType kind, ProdCategoryType category) : Kind(kind), Category(category) {}
 
-	// Returns the slot in a house's per-queue tables, or -1 for a kind no factory builds or a
-	// category out of range. Saves store those tables in slot order.
+	// Returns -1 if nothing can be produced in this queue.
 	constexpr int Index(void) const
 	{
 		if (Category < PRODCAT_FIRST || Category >= PRODCAT_MAX) {
@@ -69,27 +66,23 @@ struct ProductionQueueType {
 		return(Category * KIND_COUNT + kind);
 	}
 
-	// Returns the queue that owns a table slot, with its kind as a type RTTI.
 	static constexpr ProductionQueueType At_Index(int index)
 	{
 		constexpr RTTIType kinds[KIND_COUNT] = {RTTI_AIRCRAFTTYPE, RTTI_INFANTRYTYPE, RTTI_UNITTYPE, RTTI_BUILDINGTYPE};
 		return {kinds[index % KIND_COUNT], ProdCategoryType(index / KIND_COUNT)};
 	}
 
-	// Every queue type of the first category_count categories in slot order, with type RTTIs.
 	static constexpr auto All(int category_count)
 	{
 		return(std::views::iota(0, category_count * KIND_COUNT) | std::views::transform(At_Index));
 	}
 
-	// The queue types of one kind in the first category_count categories, in category order.
 	static constexpr auto Of_Kind(RTTIType kind, int category_count)
 	{
 		return(std::views::iota(int(PRODCAT_FIRST), category_count)
 			| std::views::transform([kind](int category) {return(ProductionQueueType(kind, ProdCategoryType(category)));}));
 	}
 
-	// Kinds compare as given, so an object RTTI and its type RTTI are different queues here.
 	constexpr bool operator==(ProductionQueueType const &) const = default;
 
 	RTTIType Kind = RTTI_NONE;
@@ -97,14 +90,13 @@ struct ProductionQueueType {
 };
 
 
-// Saves store a house's per-queue tables in slot order, so the default category keeps the first slots.
 static_assert(ProductionQueueType(RTTI_AIRCRAFTTYPE, PRODCAT_DEFAULT).Index() == 0);
 static_assert(ProductionQueueType(RTTI_INFANTRYTYPE, PRODCAT_DEFAULT).Index() == 1);
 static_assert(ProductionQueueType(RTTI_UNITTYPE, PRODCAT_DEFAULT).Index() == 2);
 static_assert(ProductionQueueType(RTTI_BUILDINGTYPE, PRODCAT_DEFAULT).Index() == 3);
 
 
-// Reports whether two INI names match, ignoring ASCII case.
+// Not case-sensitive.
 constexpr bool Production_Names_Match(std::string_view a, std::string_view b)
 {
 	if (a.size() != b.size()) {
@@ -120,21 +112,16 @@ constexpr bool Production_Names_Match(std::string_view a, std::string_view b)
 }
 
 
-// The production categories a game uses: the built-in Default, Naval and Defense, then the
-// names [ProductionCategories] adds, in the order they are added, up to PRODCAT_MAX in all.
 class ProductionCategoryList {
 	public:
 		constexpr ProductionCategoryList(void) : Names{"Default", "Naval", "Defense"} {}
 
 		constexpr int Count(void) const {return(int(Names.size()));}
 
-		// Every queue type of the list's categories in slot order, with type RTTIs.
 		constexpr auto Queues(void) const {return(ProductionQueueType::All(Count()));}
 
-		// The queue types of one kind in the list's categories, in category order.
 		constexpr auto Queues_Of(RTTIType kind) const {return(ProductionQueueType::Of_Kind(kind, Count()));}
 
-		// Returns the category's name, or an empty name for a category not in the list.
 		constexpr std::string_view Name(ProdCategoryType category) const
 		{
 			if (category < PRODCAT_FIRST || category >= Count()) {
@@ -143,7 +130,6 @@ class ProductionCategoryList {
 			return(Names[category]);
 		}
 
-		// Returns the category with the name, ignoring case, or PRODCAT_NONE.
 		constexpr ProdCategoryType Find(std::string_view name) const
 		{
 			for (int category = PRODCAT_FIRST; category < Count(); category++) {
@@ -154,9 +140,7 @@ class ProductionCategoryList {
 			return(PRODCAT_NONE);
 		}
 
-		// Returns the category with the name, adding it at the end when the list has none. Adds
-		// nothing and returns PRODCAT_NONE for an empty name, one with a comma or colon, or a
-		// new name once the list holds PRODCAT_MAX.
+		// Returns PRODCAT_NONE if the name isn't allowed or there are too many categories.
 		constexpr ProdCategoryType Add(std::string_view name)
 		{
 			if (name.empty() || name.find_first_of(",:") != std::string_view::npos) {
@@ -170,7 +154,6 @@ class ProductionCategoryList {
 			return(ProdCategoryType(Count() - 1));
 		}
 
-		// Saves or loads the list.
 		template<typename S>
 		void Serialize(S & stream)
 		{
@@ -182,9 +165,7 @@ class ProductionCategoryList {
 };
 
 
-// Returns the queue type an AISharedQueues= name gives, ignoring case, or a type with kind
-// RTTI_NONE for an unknown name. A name is a kind, optionally followed by a colon and a
-// category of the list; Naval and Defense alone stand for Vehicle:Naval and Building:Defense.
+// The name is Kind or Kind:Category, such as Vehicle:Naval. For an unknown name, Kind is RTTI_NONE.
 constexpr ProductionQueueType Production_Queue_From_Name(ProductionCategoryList const & categories, std::string_view name)
 {
 	constexpr struct {
@@ -222,10 +203,8 @@ constexpr ProductionQueueType Production_Queue_From_Name(ProductionCategoryList 
 }
 
 
-// Returns the categories of the list that a comma-separated FactoryCategories= value names, as
-// a mask with bit 1 << ProdCategoryType set for each. Spaces around a name and empty entries
-// are ignored; unknown is called with each other name that is not a category.
 template<typename Unknown>
+// Returns one bit per category. Calls unknown(name) for each name that doesn't exist.
 constexpr unsigned Production_Categories_From_List(ProductionCategoryList const & categories, std::string_view list, Unknown && unknown)
 {
 	auto is_space = [](char c) {return(c == ' ' || c == '\t');};
@@ -256,18 +235,15 @@ constexpr unsigned Production_Categories_From_List(ProductionCategoryList const 
 }
 
 
-// One production in progress for a house, with the objects queued behind it. It exists only
-// while its factory does. A queue with no structure is the house's shared queue of its type; a
-// queue with a structure is that structure's own production.
 struct ProductionQueue {
 	ProductionQueueType Type;
+	// NULL if all factories of the house share this queue.
 	BuildingClass * Structure = nullptr;
 	FactoryClass * Factory = nullptr;
 
-	// Counts down while the finished object waits to leave.
+	// Time until the AI tries again to place a finished object that was blocked.
 	CDTimerClass<FrameTimerClass> PlacementDelay;
 
-	// Saves or loads this production queue.
 	template<typename S>
 	void Serialize(S & stream)
 	{

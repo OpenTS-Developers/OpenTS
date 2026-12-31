@@ -19,14 +19,6 @@
 #include "mixfile.h"
 
 
-/// <summary>
-/// Creates a sound effect for the score screen.
-/// This routine will fetch the sample out of the mixfiles and, failing that, load it from
-/// disk into a buffer this object owns. Nothing is fetched at all when the audio system is
-/// unavailable, leaving the effect silent.
-/// </summary>
-/// <param name="name">The name to identify this sound effect by.</param>
-/// <param name="file_name">The name of the sample file to play.</param>
 MSSfx::MSSfx(char const * name, char const * file_name) :
 	Name(NULL),
 	Sample(NULL),
@@ -48,11 +40,6 @@ MSSfx::MSSfx(char const * name, char const * file_name) :
 }
 
 
-/// <summary>
-/// Stops the sound effect and frees it.
-/// This routine will silence the sample first, since the buffer it is playing out of is
-/// about to disappear from underneath the audio system.
-/// </summary>
 MSSfx::~MSSfx(void)
 {
 	if (Sample != NULL) {
@@ -69,11 +56,6 @@ MSSfx::~MSSfx(void)
 }
 
 
-/// <summary>
-/// Plays the sound effect.
-/// The request is quietly ignored when the sample never loaded, so the caller does not
-/// have to concern itself with whether the audio system was available.
-/// </summary>
 void MSSfx::Play(int volume)
 {
 	if (Sample != NULL) {

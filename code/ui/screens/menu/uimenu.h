@@ -31,7 +31,7 @@ enum UIMenuKindType
 struct UIMenuItemType
 {
 	std::string Label;
-	int Choice = 0;
+	int Choice = 0; // UI_Menu_Dialog returns this if the item is chosen.
 	bool Enabled = true;
 };
 
@@ -41,9 +41,9 @@ struct UIMenuState
 	UIMenuKindType Kind = UI_MENU_MAIN;
 	std::string Title;
 
-	bool Wide = true;
+	bool Wide = true; // Repeats the background picture of the buttons, for wider buttons.
 	std::vector<UIMenuItemType> Items;
-	int Top = -1;
+	int Top = -1; // Distance from the top of the screen in dp. -1 centers the menu.
 };
 
 

@@ -28,7 +28,6 @@ enum BackendScaleMode {
 };
 
 
-// Drawable sizes are physical pixel dimensions supplied by the application shell.
 bool Backend_Init(NativeWindow const & window, int drawablewidth, int drawableheight, BackendRenderer renderer, bool vsync);
 void Backend_Shutdown(void);
 

@@ -1,19 +1,15 @@
 ---
 key: DamageRadius
 scope: animtype
-label: Animation strike reach
+label: Animations
+summary: Units and buildings in the cell where it lands take damage up to this distance, in leptons. Doesn't change the ExpireAnim explosion.
+section: debris#extra-impact-effects
 see_also: ["Damage", "Warhead", "Elasticity", "BounceAnim"]
 when_omitted:
   kind: value
   value: "0"
 ---
 
-The reach of a thrown animation's strike, in leptons (256 to a cell). When a contact counts as a strike, each object in the struck cell within this reach takes [`Damage`](/keys/damage/#scope-animtype) through the animation's [`Warhead`](/keys/warhead/#scope-animtype). The shipped debris uses `DamageRadius=50` to `100`, about a fifth to two fifths of a cell, and the meteors use `DamageRadius=300`.
+The distances along the two axes of the map are added up: a unit that is 100 leptons away on both is 200 leptons away. With `512`, the damage normally hits every unit in the cell. Units in the cells around it are never hit.
 
-The reach is measured as the sum of the two horizontal distances along the map axes, so it covers a diamond, not a circle. Height is ignored. A value of `0` reaches only an object centered exactly on the point of impact.
-
-Only objects in the struck cell are checked. A reach wider than a cell still cannot damage anything in a neighboring cell.
-
-Only a strike deals this damage. [`Elasticity`](/keys/elasticity/#scope-animtype) decides whether a contact is a strike, and an ordinary landing by a shipped bouncing animation never is.
-
-The blast that comes with [`ExpireAnim`](/keys/expireanim/#scope-animtype) on landing is separate and ignores this setting. It damages objects in the landing cell and the eight around it, and the warhead's [`Spread`](/keys/spread/#scope-warheadtype) sets how the damage falls off across them.
+If the debris lands on a bridge, this damages the units below the bridge, not those on it.

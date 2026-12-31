@@ -26,8 +26,6 @@
  *                                                                                             *
  *                  Last Update : August 14, 1994   [JLB]                                      *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -50,20 +48,20 @@ struct ThemeControl {
 	bool Fill_In(INIClass const & ini);
 	bool Allows_Side(SideType side) const;
 
-	char Name[256];			// Section name; also the file's base name unless Sound is set.
-	char Fullname[64];		// Title shown in the sound options.
-	char Sound[256];		// File base name; empty to use Name.
-	char File[_MAX_FNAME+_MAX_EXT];	// The file Scan found, extension included.
+	char Name[256];
+	char Fullname[64];
+	char Sound[256];	// File name without extension. Empty if it is the same as Name.
+	char File[_MAX_FNAME+_MAX_EXT];
 	int Scenario;			// Scenario when it first becomes available.
-	float Duration;			// Length= in minutes.
-	float Volume;			// Share of the music volume.
-	int RequiredAddon;		// Expansion that must be running; 0 for none.
+	float Duration;			// In minutes. Only used if the length of the file is unknown.
+	float Volume;
+	int RequiredAddon;		// 0 for none.
 	bool Normal;			// Allowed in normal game play?
 	bool Repeat;			// Always repeat this score?
-	bool StartFailed = false;	// The last attempt to open the file failed.
+	bool StartFailed = false;
 	bool Available;			// Is the score available?
-	float Measured;			// Seconds the file states; 0 if none, -1 until measured.
-	std::vector<SideType> Owners;	// Sides that may hear this score; empty for all.
+	float Measured;			// In seconds. Negative until the file was read, 0 if the length is unknown.
+	std::vector<SideType> Owners;	// Empty if all sides can hear it.
 
 	private:
 		void Read_Sides(char const * text);
@@ -79,65 +77,38 @@ class ThemeClass
 		void Discard_Interruption(void);
 		void Retire(int ms);
 
-		AudioHandle Current;		// The current score, never one fading out.
-		AudioHandle Fading;			// The score fading out, if any.
+		AudioHandle Current;
+		AudioHandle Fading;
 		ThemeType Score;			// Score number currently being played.
 		ThemeType Pending;			// Score to play next.
 
-		/*
-		 * This is the volume the music is played at (0 - 255). At zero the theme handler
-		 * does not bother starting a score at all.
-		 */
-		int Volume;
+		int Volume;	// 0 to 255.
 
-		/*
-		 * If every score is to be played over again rather than moving on to the next one,
-		 * then this flag will be true. A score can also ask to repeat on its own account
-		 * through its Repeat setting.
-		 */
 		bool IsRepeat;
 
-		/*
-		 * If the next score is to be picked at random rather than in order, then this flag
-		 * will be true. The score just played is only picked again when no other is allowed.
-		 */
 		bool IsShuffle;
 
-		/*
-		 * These are the scores the theme handler knows about, in the order they were read
-		 * from the rules. A ThemeType is an index into this list.
-		 */
 		DynamicVectorClass<ThemeControl *> Themes;
 
-		// The score that last ended with nothing after it; the next pick continues from it.
 		ThemeType LastEnded;
 
-		// After a failed start, no score starts before this time.
-		unsigned RetryAt;
+		unsigned RetryAt;	// In milliseconds, see AudioEngine.Now_Ms.
 
-		// Having no allowed score is already logged.
 		bool NoneAllowedLogged;
 
-		// The next score rises from silence, after a crossfading change.
 		bool FadeInNext;
 
-		// THEME.INI [General] FadeOut= and CrossFade=, in milliseconds.
 		int FadeOutMs;
 		int CrossFadeMs;
 
-		// THEME.INI [General] IonStormVolume=, and the scale on every score's volume: that
-		// value while a storm plays its storm sound, else 1.
 		float IonStormLevel;
 		float StormLevel;
 
-		// The current score is paused until Resume.
 		bool IsPaused;
 
-		// The score Begin_Interruption paused and the state to restore; not intact once
-		// another request changes the music.
 		struct InterruptionClass {
 			bool Active = false;
-			bool Intact = false;
+			bool Intact = false;	// No other song was queued since then.
 			ThemeType Theme = THEME_NONE;
 			AudioHandle Handle;
 			ThemeType Score = THEME_NONE;
@@ -149,10 +120,10 @@ class ThemeClass
 		static constexpr float DEFAULT_ION_STORM_LEVEL = 0.33f;
 
 		enum {
-			DEFAULT_FADE_OUT_MS = 1500,	// The 60 maintenance ticks the old driver took to fade.
-			FADE_CUT_MS = 100,			// How quickly a newer fade cuts an older one short.
+			DEFAULT_FADE_OUT_MS = 1500,
+			FADE_CUT_MS = 100,
 			RETRY_MS = 1000,
-			PAUSE_FADE_MS = 250			// Pauses and resumes without a crossfade take this long.
+			PAUSE_FADE_MS = 250
 		};
 
 	public:

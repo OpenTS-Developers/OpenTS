@@ -1,13 +1,9 @@
 ---
 key: Points
-summary: Parsed score value that the engine never uses.
+summary: Does nothing. It doesn't change the score, or how units choose their targets.
 no_effect: true
-see_also: [ThreatPosed, Category]
+see_also: [ThreatPosed]
 when_omitted:
   kind: value
   value: "0"
 ---
-
-`Points` does not award score for destroying an object of the type, and it changes nothing else in play.
-
-It also does not make objects of the type more or less likely to be chosen as targets.

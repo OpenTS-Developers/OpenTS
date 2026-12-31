@@ -1,24 +1,15 @@
 ---
 key: ForceFire
 scope: armortype
-label: Armor class default
+label: Armor types
+summary: Allows weapons to fire at targets with this armor, unless their warhead says otherwise.
+section: warheads#targets-by-armor-type
 see_also: ["BaseArmor", "Modifier"]
 when_omitted:
   kind: value
   value: "yes"
 ---
 
-`ForceFire=no` in an armor class's section stops every weapon from firing at objects of the class, except one whose warhead [gives the class](/keys/forcefire/#scope-warheadtype) `yes`.
+If only a few warheads should be able to attack an armor type, set `no` here and allow it in these warheads with a setting such as `ForceFire.plate=yes`.
 
-```ini title="rules.ini"
-[ArmorTypes]
-0=ghost
-
-[ghost]
-ForceFire=no
-
-[MyBeamWH] ; example WarheadType
-ForceFire.ghost=yes ; the only warhead that may be fired at it
-```
-
-A class with a [`BaseArmor`](/keys/basearmor/) does not use its own `ForceFire`. It takes the missing permission from the base instead.
+An armor type with a [`BaseArmor`](/keys/basearmor/) ignores this setting. What applies to its base also applies to it.

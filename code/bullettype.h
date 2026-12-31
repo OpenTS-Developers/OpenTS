@@ -39,18 +39,8 @@ class BulletTypeClass : public ObjectTypeClass
 
 	public:
 
-		/*
-		 * If this projectile bursts in the air above its target rather than diving into it,
-		 * then this flag will be true. An airburst holds its altitude to the end and ignores
-		 * height when measuring the distance left, so a cluster carrier splits high up.
-		 */
 		bool IsAirburst;
 
-		/*
-		 * If this projectile drifts toward its target rather than plummeting, then this flag
-		 * will be true. A floater falls under half the rule gravity, both in flight and when
-		 * the firing routines work out the launch pitch and speed needed to reach the target.
-		 */
 		bool IsFloater;
 
 		/*
@@ -58,17 +48,15 @@ class BulletTypeClass : public ObjectTypeClass
 		*/
 		bool IsHigh;
 
-		/*
-		 * If this homing projectile cruises at extra altitude, then this flag will be true. It
-		 * holds ten terrain levels of clearance instead of five and does not begin its dive
-		 * until within six cells of the target, so it clears tall hills on the way in.
-		 */
+		// Flies about 10 levels above the ground instead of up to 5, and dives 6 cells before the
+		// target instead of 3.
 		bool IsVeryHigh;
 
 		/*
 		**	Does this bullet need a shadow drawn under it?  Shadowed bullets
 		**	use the Height value to offset their Y position.
 		*/
+		// Unused.
 		bool IsShadow;
 
 		/*
@@ -97,6 +85,7 @@ class BulletTypeClass : public ObjectTypeClass
 		**	Does this bullet explode when near the target?  Some bullets only explode if
 		**	it actually hits the target. Some explode even if nearby.
 		*/
+		// Unused.
 		bool IsProximityArmed;
 
 		/*
@@ -129,13 +118,12 @@ class BulletTypeClass : public ObjectTypeClass
 		*/
 		bool IsAntiGround;
 
-		// AN=, empty when the INI omits it so that the AG= value applies to targets on water or beach.
+		// If this has no value, IsAntiGround is used.
 		std::optional<bool> IsAntiSurface;
 
-		// AS=: whether this bullet can be fired at a submerged object.
 		bool IsAntiSubmerged;
 
-		// Level=: a homing projectile keeps the pitch it was launched at, and the projectile explodes over any cell whose land type is neither water nor beach.
+		// A torpedo. It explodes when it leaves water or beach.
 		bool IsLevel;
 
 		/*
@@ -144,68 +132,27 @@ class BulletTypeClass : public ObjectTypeClass
 		*/
 		bool IsDegenerate;
 
-		/*
-		 * If this ballistic projectile rebounds off the ground rather than detonating there,
-		 * then this flag will be true. It explodes on striking a unit or after three bounces.
-		 */
 		bool IsBouncy;
 
-		/*
-		 * If this projectile's imagery is drawn with the animation palette rather than the
-		 * normal one, then this flag will be true. Only the body is remapped, not the shadow.
-		 */
 		bool IsAnimPalette;
 
-		/*
-		 * If this projectile breaks up into smaller projectiles when it detonates, then this
-		 * flag will be true. Rather than repeat its own warhead it fires Cluster bomblets of
-		 * the AirburstWeapon straight down onto targets near the point of impact.
-		 */
+		// Splits into Cluster projectiles of the AirburstWeapon when it explodes.
 		bool IsSplits;
 
-		/*
-		 * If this bullet may only be fired upon vehicles, then this flag will be true. It
-		 * overrides the IsAntiAircraft and IsAntiGround flags when threats are evaluated.
-		 */
+		// The weapon only looks for vehicles.
 		bool IsAntiVehicle;
 
-		/*
-		 * This is the number of separate detonations this projectile produces. An ordinary
-		 * projectile applies its warhead this many times, scattering each blast a cell or two
-		 * from the last. A splitting projectile instead releases this many bomblets.
-		 */
+		// Number of explosions, or of new projectiles if IsSplits is set.
 		int Cluster;
 
-		/*
-		 * This is the weapon supplying the bomblets that a splitting projectile releases. Each
-		 * bomblet carries that weapon's projectile, damage, warhead and range, not this one's.
-		 */
 		WeaponTypeClass *AirburstWeapon;
 
-		/*
-		 * This is the fraction of its speed that a bouncy projectile keeps when it rebounds
-		 * off the slope it landed on. The rebound is figured in the slope's own frame of
-		 * reference, so a projectile that lands on a ramp is thrown off downhill.
-		 */
 		double Elasticity;
 
-		/*
-		 * This is the rate at which a homing projectile gains speed toward its maximum,
-		 * expressed in leptons per game frame. While it is still launching it gains one on
-		 * alternate frames instead, so that it eases away from the launcher.
-		 */
 		int Acceleration;
 
-		/*
-		 * This is the color scheme index that a voxel projectile is remapped to when it is
-		 * blitted to the screen. Projectiles drawn as shapes are not affected by this.
-		 */
 		int Color;
 
-		/*
-		 * This is the animation that trails behind this projectile in flight -- a missile's
-		 * smoke trail. It is spawned every third game frame. If NULL, there is no trail.
-		 */
 		AnimTypeClass *Trailer;
 
 		/*
@@ -216,11 +163,7 @@ class BulletTypeClass : public ObjectTypeClass
 		*/
 		int ROT;
 
-		/*
-		 * This is the chance (0.0 - 1.0) that a bomblet released by a splitting projectile
-		 * keeps the carrier's own target. Otherwise it picks at random from the objects
-		 * standing near the point of impact, which spreads the cluster over the group.
-		 */
+		// 0 to 1. Chance that a new projectile keeps the target.
 		float RetargetAccuracy;
 
 		/*
@@ -230,13 +173,9 @@ class BulletTypeClass : public ObjectTypeClass
 		*/
 		int Arming;
 
-		/*
-		 * These control the looping animation this projectile's shape plays in flight -- the
-		 * first and last frame of the loop, and how many game frames each is held for. If both
-		 * frame numbers are zero, the shape is taken from the projectile's facing instead.
-		 */
 		unsigned char AnimLow;
 		unsigned char AnimHigh;
+		// In game frames per frame.
 		unsigned char AnimRate;
 
 		/*
@@ -244,6 +183,7 @@ class BulletTypeClass : public ObjectTypeClass
 		**	into the game frame when determining what shape number to use for the
 		**	imagery.
 		*/
+		// Unused.
 		int Tumble = 0;
 
 		//---------------------------------------------------------------------

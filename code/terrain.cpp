@@ -26,30 +26,6 @@
  *                                                                                             *
  *                  Last Update : October 4, 1996 [JLB]                                        *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   TerrainClass::AI -- Process the terrain object AI.                                        *
- *   TerrainClass::Can_Enter_Cell -- Determines if the terrain object can exist in the cell.   *
- *   TerrainClass::Catch_Fire -- Catches the terrain object on fire.                           *
- *   TerrainClass::Center_Coord -- Fetches the center point coordinate for terrain object.     *
- *   TerrainClass::Debug_Dump -- Displays the status of the terrain object.                    *
- *   TerrainClass::Draw_It -- Renders the terrain object at the location specified.            *
- *   TerrainClass::Fire_Out -- Handles when fire has gone out.                                 *
- *   TerrainClass::Heath_Ratio -- Determines the health ratio for the terrain object.          *
- *   TerrainClass::Init -- Initialize the terrain object tracking system.                      *
- *   TerrainClass::Limbo -- Handles terrain specific limbo action.                             *
- *   TerrainClass::Mark -- Marks the terrain object on the map.                                *
- *   TerrainClass::Radar_Icon -- Fetches pointer to radar icon to use.                         *
- *   TerrainClass::Read_INI -- Reads terrain objects from INI file.                            *
- *   TerrainClass::Start_To_Crumble -- Initiates crumbling of terrain (tree) object.           *
- *   TerrainClass::Take_Damage -- Damages the terrain object as specified.                     *
- *   TerrainClass::Target_Coord -- Returns with the target coordinate.                         *
- *   TerrainClass::TerrainClass -- This is the constructor for a terrain object.               *
- *   TerrainClass::Unlimbo -- Unlimbo terrain object onto the map.                             *
- *   TerrainClass::Write_INI -- Write all terrain objects to the INI database specified.       *
- *   TerrainClass::delete -- Deletes a terrain object.                                         *
- *   TerrainClass::new -- Creates a new terrain object.                                        *
- *   TerrainClass::~TerrainClass -- Default destructor for terrain class objects.              *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -171,7 +147,10 @@ ResultType TerrainClass::Take_Damage(int & damage, int distance, WarheadTypeClas
 
 				static int const _damage = 100;
 
-				new AnimClass(Combat_Anim(_damage, Rule->C4Warhead, Map[Get_Coord()].Land_Type(), Get_Coord()), Get_Coord(), 0, 1, ShapeFlags_Type(SHAPE_CENTER|SHAPE_WIN_REL|SHAPE_ZGRAD), Get_Explosion_Z(Get_Coord()));
+				AnimTypeClass const * anim = Combat_Anim(_damage, Rule->C4Warhead, Map[Get_Coord()].Land_Type(), Get_Coord());
+				if (anim != NULL) {
+					new AnimClass(anim, Get_Coord(), 0, 1, ShapeFlags_Type(SHAPE_CENTER|SHAPE_WIN_REL|SHAPE_ZGRAD), Get_Explosion_Z(Get_Coord()));
+				}
 				Explosion_Damage(Get_Coord(), _damage, NULL, Rule->C4Warhead, true);
 				Chain_Reaction_Damage(Get_Cell());
 			} else if (IsOnFire) {
@@ -239,12 +218,6 @@ TerrainClass::TerrainClass(TerrainTypeClass const * type, Cell const & cell) :
 }
 
 
-/// <summary>
-/// Default constructor for a terrain object.
-/// This routine is used when the object will be filled in from somewhere else, such as
-/// by the load process. The object still adds itself to the terrain list and the target
-/// tracker, exactly as a normally constructed one would.
-/// </summary>
 TerrainClass::TerrainClass(void) :
 	BASECLASS(),
 	Class(NULL),
@@ -299,11 +272,6 @@ bool TerrainClass::Mark(MarkType mark)
 }
 
 
-/// <summary>
-/// Fetches the cell sub-positions this terrain object fills in the current theater.
-/// The type carries a temperate and a snow figure, and the theater picks between them.
-/// </summary>
-/// <returns>Returns with the occupation bits, one per sub-position.</returns>
 int TerrainClass::Occupation_Bits(void) const
 {
 	if (TheaterClass::As_Reference(Scen->Theater).IsArctic) {
@@ -313,13 +281,6 @@ int TerrainClass::Occupation_Bits(void) const
 }
 
 
-/// <summary>
-/// Clears the occupation bits for this terrain object in the cell.
-/// This routine releases the sub-positions of the cell that the terrain object was
-/// filling, so that infantry may stand there once the object is gone. Which
-/// sub-positions are freed comes from the type class and differs between theaters.
-/// </summary>
-/// <param name="coord">The coordinate of the cell to clear.</param>
 void TerrainClass::Clear_Occupy_Bit(Coord const & coord)
 {
 	int bits = Occupation_Bits();
@@ -340,13 +301,6 @@ void TerrainClass::Clear_Occupy_Bit(Coord const & coord)
 }
 
 
-/// <summary>
-/// Sets the occupation bits for this terrain object in the cell.
-/// This routine marks the sub-positions of the cell that the terrain object physically
-/// fills, so that infantry cannot stand where the object is. Which sub-positions are
-/// blocked comes from the type class and differs between theaters.
-/// </summary>
-/// <param name="coord">The coordinate of the cell to mark.</param>
 void TerrainClass::Set_Occupy_Bit(Coord const & coord)
 {
 	int bits = Occupation_Bits();
@@ -445,15 +399,6 @@ void TerrainClass::Draw_It(Point2D const & point, Rect const & cliprect) const
 }
 
 
-/// <summary>
-/// Renders the terrain object without writing to the Z buffer.
-/// This is the companion to Draw_It for objects that must not leave depth information
-/// behind them, since a shape that changes from frame to frame would otherwise stamp a
-/// stale silhouette into the buffer. The object's shadow is drawn along with it when
-/// shape shadows are enabled.
-/// </summary>
-/// <param name="point">The screen location to draw the object at.</param>
-/// <param name="cliprect">The clipping rectangle to draw within.</param>
 void TerrainClass::Editor_Draw_It(Point2D const & point, Rect const & cliprect) const
 {
 	ShapeSet const * shapedata;
@@ -563,7 +508,10 @@ bool TerrainClass::Catch_Fire(void)
 {
 	if (!IsCrumbling && !IsOnFire && Class->Armor == ARMOR_WOOD && !Class->IsTiberiumSpawn) {
 		int randomnum = Scen->RandomNumber();
-		AnimClass * anim = new AnimClass(Rule->TreeFire[randomnum & 1], Center_Coord() + Coord(0, 0, 80), 0, 255);
+		if (Rule->TreeFire.Count() == 0) {
+			return(false);
+		}
+		AnimClass * anim = new AnimClass(Rule->TreeFire.Pick(randomnum & 1), Center_Coord() + Coord(0, 0, 80), 0, 255);
 		if (anim) {
 			anim->Attach_To(this);
 		}
@@ -843,17 +791,6 @@ void TerrainClass::Write_INI(CCINIClass & ini)
 }
 
 
-/// <summary>
-/// Draws this terrain object if it is due to be redrawn.
-/// This routine is called by the display system for each terrain object in the redraw
-/// list. It handles the visibility and clipping tests and then hands the actual drawing
-/// off to Draw_It.
-/// </summary>
-/// <param name="cliprect">The clipping rectangle to draw within. It is narrowed to the
-/// tactical map before use.</param>
-/// <param name="forced">Should the object be drawn even if it is not flagged for
-/// redraw?</param>
-/// <returns>bool; Was the terrain object drawn?</returns>
 bool TerrainClass::Render(Rect & cliprect, bool forced, bool extras_only) const
 {
 	assert(this != NULL);
@@ -904,24 +841,15 @@ bool TerrainClass::Render(Rect & cliprect, bool forced, bool extras_only) const
 }
 
 
-/// <summary>
-/// Loads this terrain object from the specified stream.
-/// The object carries a different identity once it has been read, so its registration
-/// under the identity it was constructed with is dropped before the members arrive.
-/// </summary>
-/// <param name="stream">The stream to read the object from.</param>
-/// <returns>bool; Was the record read whole?</returns>
 bool TerrainClass::Load(SaveStreamClass & stream)
 {
+	// The ID changes when the object is loaded.
 	TargetTracker.Remove_Index(Fetch_ID());
 
 	return(BASECLASS::Load(stream));
 }
 
 
-/// <summary>
-/// Re-registers this terrain object under its loaded identity.
-/// </summary>
 void TerrainClass::Post_Load(void)
 {
 	BASECLASS::Post_Load();
@@ -930,10 +858,6 @@ void TerrainClass::Post_Load(void)
 }
 
 
-/// <summary>
-/// Lists the members this terrain object carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void TerrainClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -946,24 +870,12 @@ void TerrainClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Is this terrain object animating?
-/// A terrain type flagged as animated always is, and so is any object that has begun to
-/// crumble. The draw routines consult this to decide whether the object is allowed to
-/// write into the Z buffer.
-/// </summary>
-/// <returns>bool; Is the terrain object animating?</returns>
 bool TerrainClass::Is_Animating(void) const
 {
 	return(Class->IsAnimated || IsCrumbling);
 }
 
 
-/// <summary>
-/// Adds this terrain object's state to the running checksum.
-/// The multiplayer sync checker uses this to notice when the games have drifted apart.
-/// </summary>
-/// <param name="crc">The checksum engine to submit this object's state to.</param>
 void TerrainClass::Compute_CRC(CRCEngine &crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -979,13 +891,6 @@ void TerrainClass::Compute_CRC(CRCEngine &crc) const
 }
 
 
-/// <summary>
-/// Removes any reference this object has to the specified target.
-/// This routine is called when some other object is about to disappear, so that this
-/// terrain object is not left holding a pointer to it.
-/// </summary>
-/// <param name="target">Pointer to the object that is going away.</param>
-/// <param name="all">Should every kind of reference be severed?</param>
 void TerrainClass::Detach(AbstractClass const * target, bool all)
 {
 	BASECLASS::Detach(target, all);
@@ -1040,23 +945,12 @@ bool TerrainClass::Unlimbo(Coord const & coord, Dir256 dir)
 }
 
 
-/// <summary>
-/// Fetches the type class of this terrain object.
-/// </summary>
-/// <returns>Returns with a pointer to the terrain type this object was created from.</returns>
 ObjectTypeClass const * TerrainClass::Class_Of(void) const
 {
 	return(Class);
 }
 
 
-/// <summary>
-/// Fetches the screen rectangle this terrain object draws into.
-/// The rectangle covers the object's shape and its shadow both, so that the render
-/// logic can tell whether any part of the object falls inside the clipping rectangle.
-/// </summary>
-/// <returns>Returns with the screen rectangle occupied. If the object has no shape data,
-/// RECT_NONE is returned.</returns>
 Rect TerrainClass::Get_Render_Rect(void)
 {
 	Point2D drawpoint = RenderPixelPos - Point2D(TacticalMap->TacPixelX, TacticalMap->TacPixelY);
@@ -1066,6 +960,7 @@ Rect TerrainClass::Get_Render_Rect(void)
 	}
 
 	Rect rect1 = sdata->Get_Rect(0);
+	// The shadows are in the second half of the frames.
 	Rect rect2 = sdata->Get_Rect(sdata->Get_Count() / 2);
 
 	int width = sdata->Get_Width();
@@ -1076,10 +971,6 @@ Rect TerrainClass::Get_Render_Rect(void)
 }
 
 
-/// <summary>
-/// Fetches the run time type of this object.
-/// </summary>
-/// <returns>Returns with RTTI_TERRAIN.</returns>
 RTTIType TerrainClass::Fetch_RTTI(void) const
 {
 	return(RTTI_TERRAIN);

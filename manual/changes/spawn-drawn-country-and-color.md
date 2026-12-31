@@ -1,5 +1,5 @@
 ---
-title: Leave a human player's country and color to the game in SPAWN.INI
+title: Allow human players to get a random country and color in spawn.ini
 category: feature
 release: 0.3.0
 targets:
@@ -10,6 +10,6 @@ credit:
 - ZivDero
 ---
 
-A human player's section in the client launch file, `SPAWN.INI`, may now leave out `Side` or `Color`, or give `-1`, and the game [draws the country and color](/formats/spawn-ini/#who-is-playing) as it does for a computer player. Such a file used to be refused.
+`Side` and `Color` of a human player in [`spawn.ini`](/formats/spawn-ini/#players) can now be missing or `-1`. The game then chooses a [random country or color](/formats/launch-request/#random-countries-and-colors), as it does for AI players. Before, it rejected such a file.
 
-Every country and color left to the game is now drawn before the map loads, the human players' first and then the computer players', in a game set up from the menu too. A drawn color leaves out every color another player gives; a computer player used to be able to draw the color a later computer player gave. With the same seed, computer players now draw different countries and colors than before.
+All random countries and colors are now chosen before the map is loaded, first for the human players and then for the AI. This also applies to games from the menu. A random color is never one that is set for another player. Before, an AI player could get the color that was set for a later AI player. With the same `Seed`, AI players get different countries and colors than in earlier versions.

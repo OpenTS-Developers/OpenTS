@@ -1,5 +1,5 @@
 ---
-title: Stop Verses percentages from losing a point of damage
+title: Fix some Verses percentages doing one point of damage too little
 category: fix
 release: 0.3.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero]
 ---
 
-Some `Verses=` percentages dealt one point less damage than Tiberian Sun did. A warhead with `35%` against `heavy` armor, for example, dealt 6 points from a 20-point hit. It now deals 7.
+With some percentages in [`Verses`](/keys/verses/), a hit did one point less damage than in Tiberian Sun. For example, a warhead with `35%` against `heavy` did 6 points of damage instead of 7 with a hit of 20.

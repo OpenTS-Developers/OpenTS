@@ -1,12 +1,14 @@
 ---
 key: HasRadialIndicator
 scope: aircrafttype
-label: Radius ring
+label: Buildings
+summary: Shows the range of the cloak generator or sensor array as a ring while it is selected.
+section: cloaking#radius-ring
 when_omitted:
   kind: value
   value: "no"
 ---
 
-`HasRadialIndicator=yes` draws a ring around a selected [`CloakGenerator=yes`](/keys/cloakgenerator/) or [`SensorArray=yes`](/keys/sensorarray/) structure. No other type draws anything, whatever this key says.
+The size of the ring is always [`CloakRadiusInCells`](/keys/cloakradiusincells/). If a sensor array has a [`SensorsSight`](/keys/sensorssight/), set both to the same value, or the ring shows the wrong range.
 
-The ring appears while such a structure is selected and switched on, and only for the player who owns it. It is an ellipse sized from [`CloakRadiusInCells`](/keys/cloakradiusincells/) and drawn in [`RadialColor`](/keys/radialcolor/), with a single line sweeping round it like a radar. A type can change only the ring's color and its radius; its shape is fixed.
+There is no ring while the building is switched off.

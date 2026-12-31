@@ -1,5 +1,5 @@
 ---
-title: Read computer base plans from the spawn house sections
+title: Allow skirmish and multiplayer maps to contain base plans for the AI
 category: feature
 release: 0.2.0
 targets:
@@ -21,8 +21,8 @@ credit:
 - CCHyper
 ---
 
-A skirmish or multiplayer map that sets `UseMPAIBaseNodes=yes` under `[Basic]` gives each house the base nodes written in the section of the start position it holds, `[Spawn1]` through `[Spawn8]`. A computer house builds those structures where they are written.
+With [`UseMPAIBaseNodes=yes`](/keys/usempaibasenodes/) in `[Basic]` of a skirmish or multiplayer map, the AI builds the [base plan from the map](/systems/ai-base-building/#base-plans-in-maps). The sections `[Spawn1]` to `[Spawn8]` contain a plan for each starting position.
 
-On such a map every computer house builds its base as a campaign house does: no power plant is inserted ahead of a planned structure, it does not sell its base to raise money, and it rebuilds a lost base defense in place. Maps without the key play as before.
+On these maps, the AI builds its base [like in a mission](/systems/ai-base-building/#map-plan-rules): it doesn't add power plants, doesn't sell its base to raise money, and rebuilds a destroyed base defense at the same place. Nothing changes on maps without this setting.
 
-Rampastring and CCHyper are credited for the Vinifera implementation this one follows.
+Rampastring and CCHyper are credited for this feature in Vinifera, which this one is based on.

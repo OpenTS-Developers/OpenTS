@@ -41,16 +41,6 @@
 #include "voc.h"
 #include "voxdrsys.h"
 
-/// <summary>
-/// Creates a voxel animation at the coordinate specified.
-/// This routine sets the animation tumbling with a randomized velocity and spin drawn
-/// from the limits its type declares, plays the start sound, and attaches the type's
-/// particle system to it. A meteor is instead placed back along its flight path so that
-/// it appears to come in from off in the distance.
-/// </summary>
-/// <param name="type">The voxel animation type to create an instance of.</param>
-/// <param name="coord">The coordinate to create the animation at.</param>
-/// <param name="house">The house that owns the animation, or NULL if it belongs to nobody.</param>
 VoxelAnimClass::VoxelAnimClass(VoxelAnimTypeClass const * type, Coord const & coord, HouseClass * house) :
 	BASECLASS(),
 	Class((VoxelAnimTypeClass *)type),
@@ -88,6 +78,7 @@ VoxelAnimClass::VoxelAnimClass(VoxelAnimTypeClass const * type, Coord const & co
 			velocity.Y = -velocity.Y;
 		}
 
+		// Meteors start ECCounter frames away, so that they hit the coordinate when it reaches 0.
 		ECCounter -= abs(Scen->RandomNumber % 20);
 		int x = coord.X - ECCounter * velocity.X;
 		int y = coord.Y - ECCounter * velocity.Y;
@@ -108,11 +99,6 @@ VoxelAnimClass::VoxelAnimClass(VoxelAnimTypeClass const * type, Coord const & co
 }
 
 
-/// <summary>
-/// Creates a blank voxel animation.
-/// This routine is used by the save/load system, which needs an empty object to read
-/// the saved state into.
-/// </summary>
 VoxelAnimClass::VoxelAnimClass(void) :
 	BASECLASS(),
 	Class(NULL),
@@ -127,11 +113,6 @@ VoxelAnimClass::VoxelAnimClass(void) :
 }
 
 
-/// <summary>
-/// Destroys the voxel animation.
-/// This routine detaches the animation from everything that refers to it, disposes of
-/// any particle system riding along with it, and takes it out of the game object lists.
-/// </summary>
 VoxelAnimClass::~VoxelAnimClass(void)
 {
 	Detach_This_From_All(this);
@@ -148,14 +129,6 @@ VoxelAnimClass::~VoxelAnimClass(void)
 }
 
 
-/// <summary>
-/// Submits this animation to the display for rendering.
-/// This routine marks the animation as displayable whenever the cell it occupies is
-/// currently visible, then lets the base class queue the actual redraw.
-/// </summary>
-/// <param name="cliprect">The clipping rectangle to render within.</param>
-/// <param name="forced">Is this redraw forced by outside circumstances?</param>
-/// <returns>bool; Was the animation queued for rendering?</returns>
 bool VoxelAnimClass::Render(Rect &cliprect, bool forced, bool extras_only) const
 {
 	if (Map[Center_Coord()].IsVisible[PlayerPtr]) {
@@ -165,14 +138,6 @@ bool VoxelAnimClass::Render(Rect &cliprect, bool forced, bool extras_only) const
 }
 
 
-/// <summary>
-/// Draws this voxel animation to the tactical map.
-/// This routine hands the voxel to the voxel draw system -- first its shadow, then the
-/// lit object itself, tinted by the owning house's color scheme or by the tiberium
-/// drawer as appropriate. An animation hidden by fog of war is not drawn at all.
-/// </summary>
-/// <param name="xpoint">The pixel position to draw the animation at.</param>
-/// <param name="cliprect">The clipping rectangle to draw within.</param>
 void VoxelAnimClass::Draw_It(Point2D const & xpoint, Rect const & cliprect) const
 {
 	if (!Scen->Special.IsFogOfWar || !Map.Is_Fogged(Coord(Position))) {
@@ -183,10 +148,6 @@ void VoxelAnimClass::Draw_It(Point2D const & xpoint, Rect const & cliprect) cons
 		Point2D pixel;
 		int z;
 
-		/*
-		 * If the animation is hovering above a bridge, then draw it relative
-		 * to the bridge deck rather than the ground beneath the bridge.
-		 */
 		{
 			Coord coord;
 			if (Map[pos].IsUnderBridge && (coord = Position).Z >= pos.Z + BRIDGE_LEPTON_HEIGHT) {
@@ -203,6 +164,7 @@ void VoxelAnimClass::Draw_It(Point2D const & xpoint, Rect const & cliprect) cons
 			VoxelLibrary * voxlib = Class->Voxel.VoxLib;
 			if (voxlib != NULL) {
 
+				// Draw the shadow.
 				Matrix3D matrix;
 				Rect fromrect;
 				int x, y;
@@ -221,6 +183,7 @@ void VoxelAnimClass::Draw_It(Point2D const & xpoint, Rect const & cliprect) cons
 					Blit_Block(*LogicalSurface, *VoxelDrawer, *VoxelDrawSystem::Get_Surface(), fromrect, drawpoint, cliprect, 0, VoxelDrawer->Blitter_From_Flags(ShapeFlags_Type(SHAPE_DARKEN|SHAPE_ZGRAD)), -4 - TacticalMap->Z_Lepton_To_Pixel(z));
 				}
 
+				// Draw the object.
 				matrix = BounceClass::Get_Matrix();
 				VoxelDrawSystem::Precalculate_Light(voxlib, 0, 0, matrix, VoxelLightSource);
 				VoxelDrawSystem::Reset();
@@ -258,11 +221,6 @@ void VoxelAnimClass::Draw_It(Point2D const & xpoint, Rect const & cliprect) cons
 }
 
 
-/// <summary>
-/// Removes every voxel animation from the game.
-/// This routine is used when the scenario is being torn down so that no animations
-/// survive into the next one.
-/// </summary>
 void VoxelAnimClass::Init_Clear(void)
 {
 	while (VoxelAnims.Count()) {
@@ -271,45 +229,24 @@ void VoxelAnimClass::Init_Clear(void)
 }
 
 
-/// <summary>
-/// Handles the per frame logic for this voxel animation.
-/// This routine ages the animation, emits its trailer effect, and hands the object over
-/// to the bounce physics. When the animation strikes something it plays its bounce
-/// effects and damages whatever it landed on; when its life runs out it performs the
-/// impact -- expiration animation, blast damage, splash, crater, and any tiberium it was
-/// carrying -- and then removes itself.
-/// </summary>
-/// <remarks>Only call this routine once per animation per game logic loop.</remarks>
 void VoxelAnimClass::AI(void)
 {
-	/*
-	 * An anim flagged for death is removed immediately.
-	 */
 	if (IsToDie) {
 		Delete_Me();
 		return;
 	}
 
-	/*
-	 * Count down the lifetime timer.
-	 */
 	if (ECCounter) {
 		ECCounter--;
 	}
 
-	/*
-	 * When the timer expires, perform the impact effects and remove the anim.
-	 */
 	if (ECCounter <= 0) {
+		// Play the effects at the end.
 		Coord coord = Position;
 		bool is_water = (Map[coord].Land_Type() == LAND_WATER);
 		coord = Position;
 		bool is_above_bridge = (Position.Z >= Map.Get_Height_GL(coord) + BRIDGE_LEPTON_HEIGHT);
 
-		/*
-		 * On solid ground (or on top of a bridge), play the expiration animation,
-		 * deal the blast damage, and play the expiration sound.
-		 */
 		if (!is_water || is_above_bridge) {
 			if (Class->ExpireAnim != NULL) {
 				new AnimClass(Class->ExpireAnim, Coord(MyCoord.X, MyCoord.Y, MyCoord.Z), 0, 1, ShapeFlags_Type(SHAPE_ZGRAD|SHAPE_WIN_REL|SHAPE_CENTER), -30);
@@ -320,30 +257,27 @@ void VoxelAnimClass::AI(void)
 				Sound_Effect(Class->ExpireSound, Coord(Position.X, Position.Y, Position.Z));
 			}
 
-		/*
-		 * Splashing into water: a meteor makes the biggest splash, anything else
-		 * makes a wake plus a small splash.
-		 */
 		} else if (Class->IsMeteor) {
-			new AnimClass(*(&Rule->SplashList[0] + Rule->SplashList.Count() - 1), Coord(Position) + Coord(0, 0, 5), 0, 1, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER), 0);
+			if (Rule->SplashList.Count() > 0) {
+				new AnimClass(*(&Rule->SplashList[0] + Rule->SplashList.Count() - 1), Coord(Position) + Coord(0, 0, 5), 0, 1, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER), 0);
+			}
 		} else {
-			new AnimClass(Rule->Wake, Coord(Position), 0, 1, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER), 0);
-			new AnimClass(Rule->SplashList[0], Position + Coord(0, 0, 10), 0, 1, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER), 0);
+			if (Rule->Wake != NULL) {
+				new AnimClass(Rule->Wake, Coord(Position), 0, 1, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER), 0);
+			}
+			if (Rule->SplashList.Count() > 0) {
+				new AnimClass(Rule->SplashList[0], Position + Coord(0, 0, 10), 0, 1, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER), 0);
+			}
 		}
 
 		if (!is_water || is_above_bridge) {
 
-			/*
-			 * Running bounding rectangle of the cells modified below.
-			 */
 			Rect dirty(0, 0, 0, 0);
 
 			if (Class->IsMeteor) {
 				Coord impact = Get_Bounce_Coord();
 
-				/*
-				 * A meteor may spawn a random number of child voxel anims on impact.
-				 */
+				// Throw out more debris.
 				if (Class->Spawns != NULL) {
 					int maxspawn = Class->SpawnCount;
 					if (maxspawn > 0) {
@@ -355,9 +289,8 @@ void VoxelAnimClass::AI(void)
 					}
 				}
 
-				/*
-				 * Gouge a crater into the terrain around the impact cell.
-				 */
+				// Leave craters. Level 2 adds the diagonal cells, level 3 all cells around, and
+				// level 4 lowers the center again.
 				if (Rule->CraterLevel) {
 					if (!is_above_bridge) {
 						Map.Deform_Terrain(impact.As_Cell(), false);
@@ -374,10 +307,7 @@ void VoxelAnimClass::AI(void)
 					}
 				}
 
-				/*
-				 * A tiberium meteor seeds tiberium into the ring of cells around the
-				 * impact, accumulating each affected cell into the dirty rectangle.
-				 */
+				// Plant Tiberium in the cells around.
 				if (Class->IsTiberium && !is_above_bridge) {
 					int i = FACING_FIRST;
 					do {
@@ -395,9 +325,6 @@ void VoxelAnimClass::AI(void)
 							tiberium->Queue_Growth(cellptr->CellID);
 							cellptr->OverlayData = 0;
 
-							/*
-							 * Grow the running dirty rectangle to enclose this cell.
-							 */
 							Rect render = cellptr->Overlay_Render_Rect();
 							render.Y -= TacticalRect.Y;
 							dirty = Union(dirty, render);
@@ -411,9 +338,7 @@ void VoxelAnimClass::AI(void)
 					return;
 				}
 
-			/*
-			 * A non-meteor tiberium anim seeds a single cell of tiberium.
-			 */
+			// Plant Tiberium in this cell.
 			} else if (Class->IsTiberium && !is_above_bridge) {
 				CellClass * cellptr = &Map[Get_Bounce_Coord()];
 				if (cellptr->Can_Tiberium_Germinate(NULL)) {
@@ -436,31 +361,22 @@ void VoxelAnimClass::AI(void)
 		return;
 	}
 
-	/*
-	 * Emit the trailer animation every other frame.
-	 */
 	if (Class->TrailerAnim != NULL) {
 		if ((Frame % 2) == 0) {
 			new AnimClass(Class->TrailerAnim, Coord(MyCoord.X, MyCoord.Y, (MyCoord.Z * CELL_LEPTON_DIAG / (ISO_TILE_PIXEL_W * 0.8660254037844) + 0.5)), 1, 1, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER), 0);
 		}
 	}
 
-	/*
-	 * Advance the physics. BOUNCE_IMPACT means the anim just struck the ground
-	 * this frame; BOUNCE_SETTLED means it has come to rest.
-	 */
+	// Move and bounce.
 	BounceResultType bounce_result = BounceClass::AI();
 	if (Class->IsMeteor) {
+		// Meteors fall at a constant speed.
 		Velocity.Z = Velocity.Z + Gravity;
 	}
 
 	switch (bounce_result) {
 		case BOUNCE_IMPACT: {
 
-			/*
-			 * Struck the ground. If it landed in water it simply expires; otherwise it
-			 * plays the bounce effects and damages whatever it landed on.
-			 */
 			Coord coord = Position;
 			if (Map[coord].Land_Type() == LAND_WATER) {
 				ECCounter = 0;
@@ -495,22 +411,12 @@ void VoxelAnimClass::AI(void)
 }
 
 
-/// <summary>
-/// Fetches the display layer this animation belongs to.
-/// Voxel animations are thrown about by the bounce logic, so they render in the air
-/// layer no matter how close to the ground they happen to be.
-/// </summary>
-/// <returns>Returns with LAYER_AIR.</returns>
 LayerType VoxelAnimClass::In_Which_Layer(void) const
 {
 	return(LAYER_AIR);
 }
 
 
-/// <summary>
-/// Lists the members this animation carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void VoxelAnimClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -525,12 +431,6 @@ void VoxelAnimClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Adds the state of this animation to the running game checksum.
-/// This routine is used by the multiplayer sync check to prove that every machine holds
-/// an identical copy of this object.
-/// </summary>
-/// <param name="crc">The checksum engine to submit the object state to.</param>
 void VoxelAnimClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -563,32 +463,18 @@ ClassID VoxelAnimClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Fetches the run time type identifier of this object.
-/// </summary>
-/// <returns>Returns with RTTI_VOXELANIM.</returns>
 RTTIType VoxelAnimClass::Fetch_RTTI(void) const
 {
 	return(RTTI_VOXELANIM);
 }
 
 
-/// <summary>
-/// Fetches the type class of this animation.
-/// </summary>
-/// <returns>Returns with a pointer to the voxel animation type this object was made from.</returns>
 ObjectTypeClass const * VoxelAnimClass::Class_Of(void) const
 {
 	return(Class);
 }
 
 
-/// <summary>
-/// Fetches the cell occupation list for this animation.
-/// A voxel animation is purely decorative and never reserves any part of the map, so it
-/// presents an empty occupation list to the placement code.
-/// </summary>
-/// <returns>Returns with the occupation list, which is always NULL.</returns>
 Cell const * VoxelAnimClass::Occupy_List(bool placement) const
 {
 	return(NULL);

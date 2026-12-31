@@ -21,10 +21,10 @@
 
 namespace Launch
 {
-	// Where in a request a fault lies, for a caller that reports it in the terms of another file.
+	// Where a launch request is wrong.
 	struct FaultSite {
-		int Player = -1;        // a position in the player list, or -1
-		std::string Field;      // a field of launch.proto, or "options." and an option's key; empty for none
+		int Player = -1;	// Index in the list of players. -1 if it isn't about a player.
+		std::string Field;	// Such as network.port. Can be empty.
 	};
 
 	class Game;
@@ -32,37 +32,31 @@ namespace Launch
 }
 
 
-/*
- * A launched game in the values every machine in it shares: the request form of launch.proto's
- * Game message, checked and typed. It reads no engine state, so a request can be judged before
- * anything is applied and without the game running.
- */
+// The settings of a game, which are the same on all computers.
 class Launch::Game
 {
 	public:
 
-		// The most players a game takes, and the most start positions a map has.
 		static constexpr int PLAYER_MAX = 8;
 		static constexpr int START_MAX = 8;
 
-		// Copies of the engine's counts and sizes; launcherapply.cpp checks each against the engine's.
+		// The same as in the engine. launcher_apply.cpp checks these.
 		static constexpr int GAME_SPEED_COUNT = 7;
 		static constexpr int DIFFICULTY_COUNT = 3;
-		static constexpr int NAME_LENGTH_MAX = 63;
+		static constexpr int NAME_LENGTH_MAX = 63; // In bytes.
 
-		// A player as the request gives it. Allies are positions in the player list, ascending.
 		struct PlayerType {
 			std::string Name;
 			bool Human = false;
 			bool Observer = false;
+			// -1 is random for these three.
 			int Country = 0;
 			int Color = 0;
 			int Start = 0;
-			std::optional<int> AILevel;
-			std::vector<int> Allies;
+			std::optional<int> AILevel;	// 0 is the hardest. If it isn't set, AIDifficulty is used.
+			std::vector<int> Allies;	// Indexes in the list of players.
 		};
 
-		// One member per option key, set to the value a request gets when it leaves the key out.
 		struct OptionsType {
 			bool AlliesAllowed = false;
 			bool AttackNeutralUnits = false;
@@ -81,7 +75,7 @@ class Launch::Game
 			bool SharedControl = false;
 			bool ShortGame = false;
 			bool SurrenderOnDisconnect = true;
-			int AIDifficulty = 1;
+			int AIDifficulty = 1; // 0 is the easiest, unlike AILevel.
 			int Credits = 10000;
 			int TechLevel = 10;
 			int UnitCount = 0;
@@ -90,8 +84,8 @@ class Launch::Game
 			int GameSpeed = 0;
 
 			int Campaign = -1;
-			int CampaignPlayerDifficulty = 1;
-			int CampaignComputerDifficulty = 1;
+			int CampaignPlayerDifficulty = 1;	// 0 is the easiest.
+			int CampaignComputerDifficulty = 1;	// 0 is the hardest.
 		};
 
 		enum class OptionType {
@@ -99,23 +93,20 @@ class Launch::Game
 			NUMBER,
 		};
 
-		// Bits of OptionEntry::Kinds.
 		static constexpr unsigned KIND_CAMPAIGN = 1u << 0;
 		static constexpr unsigned KIND_SKIRMISH = 1u << 1;
 		static constexpr unsigned KIND_MULTIPLAYER = 1u << 2;
 
-		// An option the engine reads, the kinds of game it applies to, and the values it accepts.
 		struct OptionEntry {
 			char const * Key;
 			OptionType Type;
-			unsigned Kinds;
+			unsigned Kinds; // KIND_ flags of the games that have this option.
 			std::variant<bool OptionsType::*, int OptionsType::*> Member;
 			std::int64_t Lowest;
-			std::int64_t Highest;
+			std::int64_t Highest; // For Campaign, LimitsType::Campaigns is used instead.
 		};
 
-		// Counts the rules, the campaign list, and a scenario give, passed in because only a running game has them.
-		struct LimitsType {
+		struct LimitsType { // How many the rules have.
 			int Countries = 0;
 			int Colors = 0;
 			int Campaigns = 0;
@@ -123,30 +114,25 @@ class Launch::Game
 		};
 
 		static std::span<OptionEntry const> Option_Table(void);
-
 		bool From_Message(Launch::Message::Game const & message, LimitsType const & limits, std::string & fault, Launch::FaultSite * site = nullptr);
 		Launch::Message::Game To_Message(void) const;
 		int Human_Count(void) const;
 
-		Launch::GameKind Kind = Launch::GameKind::GAME_KIND_UNKNOWN;
+		Launch::GameKind Kind = Launch::GameKind::UNKNOWN;
 		std::optional<std::uint32_t> Seed;
 		std::vector<PlayerType> Players;
 		OptionsType Options;
 		bool Anonymous = false;
-		// The scenario's global flags a campaign mission starts with set, ascending.
 		std::vector<int> GlobalFlags;
 };
 
 
-/*
- * This machine's part of a game a launcher set up: who plays here, the map file to open, and how
- * to reach the other machines. None of it is shared or recorded in LNCH.
- */
+// The settings that are different on each computer.
 class Launch::Machine
 {
 	public:
 
-		// Bounds and defaults of the connection waits, in 16 ms ticks.
+		// In ticks of 16 ms.
 		static constexpr int TIMEOUT_MIN = 60;
 		static constexpr int TIMEOUT_MAX = 36000;
 		static constexpr int CONNECT_TIMEOUT_DEFAULT = 3600;
@@ -155,6 +141,7 @@ class Launch::Machine
 		struct PeerType {
 			int Player = 0;
 			std::string Address;
+			// With a tunnel, this is the number of the player on the tunnel and can be negative.
 			int Port = 0;
 		};
 
@@ -164,6 +151,7 @@ class Launch::Machine
 		};
 
 		struct NetworkType {
+			// With a tunnel, this is our number on the tunnel and can be negative.
 			int Port = 0;
 			std::vector<PeerType> Peers;
 			std::optional<TunnelType> Tunnel;
@@ -173,15 +161,14 @@ class Launch::Machine
 
 		bool From_Request(Launch::Message::Play const & request, Launch::Game const & game, std::string & fault, Launch::FaultSite * site = nullptr);
 		bool From_Load(Launch::Message::Load const & request, bool network, std::string & fault, Launch::FaultSite * site = nullptr);
-
 		static int Timeout_Ticks(std::uint32_t milliseconds, int fallback);
 
 		int LocalPlayer = 0;
 		bool Host = false;
-		std::string MapPath;
+		std::string MapPath; // When loading, the name of the saved game.
 		std::string MapName;
 		std::string GameMode;
-		int AutosaveInterval = 0;
+		int AutosaveInterval = 0; // In frames. 0 is off.
 		int NextCampaignAutosave = 0;
 		int NextSkirmishAutosave = 0;
 		bool SkipScoreScreen = false;
@@ -193,6 +180,12 @@ class Launch::Machine
 		std::optional<int> LoadScreenX;
 		std::optional<int> LoadScreenY;
 		std::optional<NetworkType> Network;
+		Launch::Message::Recording Recording;
+
+		// These two don't come from the request. Standalone means that all players are on this
+		// computer.
+		bool Standalone = false;
+		bool Playback = false;
 };
 
 
@@ -202,25 +195,41 @@ namespace Launch
 	bool Is_Address(std::string const & text);
 	bool Is_Tunnel_Number(int value);
 
-	bool Judge_Request(RequestFault fault, Message::Request const & request, char const * conflict, std::string & refusal);
+	bool Can_Combine_Switches(char const * launch_switch, char const * other, std::string & reason);
+	bool Can_Run_Request(RequestFault fault, Message::Request const & request, std::string & reason);
+	bool Can_Play_Setup(Game const & game, Machine const & machine, std::string & fault);
+	bool Set_Up_Picture(Message::Picture const & picture, bool campaign_map, Game::LimitsType const & limits, Game & game, Machine & machine, std::string & fault, FaultSite * site = nullptr);
+	bool Is_Headless(Message::Request const & request);
+	bool From_Recording(Message::Game const & recorded, std::optional<std::uint32_t> recorder, Message::Game & request, int & local, std::string & fault);
+	int Exit_Code_Of(ResultCode code);
 
-	// Why a scenario of a launched game ended, as the engine knows it.
+	// The values of a player after the game has replaced the random ones.
+	struct SeatType {
+		std::uint32_t House = 0;
+		std::string CountryName;
+		int Country = 0;
+		int Color = 0;
+		std::optional<int> Start;
+	};
+
+	Message::Game To_Recording(Message::Game launch, std::vector<SeatType> const & seats, int local, std::uint32_t & recorder);
+
 	enum class ScenarioEnd {
-		LEFT,               // the local player left, or the scenario stopped undecided
+		LEFT,
 		WON,
 		LOST,
-		DESYNC,             // the machines' games differed, or an event arrived after its frame ran
-		CONNECTION_LOST,    // the other machines stopped answering, or voted this machine out
-		WAIT_CANCELLED,     // the local player stopped waiting for the other machines
-		START_MISMATCH,     // the machines' start states differed
+		DESYNC,
+		CONNECTION_LOST,
+		WAIT_CANCELLED,
+		START_MISMATCH, // The computers started with different settings.
 	};
 
 	Message::ScenarioResult Scenario_Result(std::string const & map_path);
-	void Close_Scenario(Message::ScenarioResult & entry, ScenarioEnd end, bool joined, bool observer, std::uint32_t frame);
-	ResultCode Scenario_End_Code(ScenarioEnd end, bool joined);
-	bool Local_Win(bool campaign, bool player_wins, bool local_defeated);
+	void Close_Scenario(Message::ScenarioResult & entry, ScenarioEnd end, bool all_loaded, bool observer, std::uint32_t frame);
+	ResultCode Scenario_End_Code(ScenarioEnd end, bool all_loaded);
 	Message::Result Crash_Result(Message::Result const & result);
 
-	// The field number of Result's crash_path, which a crash handler adds to Crash_Result's encoding.
-	constexpr std::uint32_t RESULT_CRASH_PATH_FIELD = 10;
+	// For files that include sun.h. They can't include launchfields.hh, because sun.h has a macro with
+	// the name NETWORK.
+	extern std::uint32_t const RESULT_CRASH_PATH_FIELD;
 }

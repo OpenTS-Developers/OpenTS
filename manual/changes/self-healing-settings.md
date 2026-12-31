@@ -1,5 +1,5 @@
 ---
-title: Give self-healing its own step, interval and ceiling
+title: Add settings for the amount, speed and limit of self-healing
 category: feature
 release: 0.2.0
 targets:
@@ -30,8 +30,8 @@ targets:
 credit: [ZivDero, JoyfulShush, Rampastring]
 ---
 
-`SelfHealStep`, `SelfHealRate` and `SelfHealCap` under `[General]` in `rules.ini` set how much strength a self-healing object regains each time, how many minutes pass between heals, and the share of maximum strength above which it stops healing. `SelfHealingStep`, `SelfHealingRate` and `SelfHealingCap` set the same three in one object type's section, overriding `[General]` for that type.
+[`SelfHealStep`](/keys/selfhealstep/), [`SelfHealRate`](/keys/selfhealrate/) and [`SelfHealCap`](/keys/selfhealcap/) in `[General]` set how much health a unit or building restores in each step, the time between two steps in minutes, and the part of its health at which it stops, such as `.5`. [`SelfHealingStep`](/keys/selfhealingstep/), [`SelfHealingRate`](/keys/selfhealingrate/) and [`SelfHealingCap`](/keys/selfhealingcap/) do the same for a single type.
 
-A type with no value of its own uses the `[General]` one, and without that the game heals as before: one point at a time, every `RepairRate` minutes, up to `ConditionYellow`. Rules that set none of the six keys therefore heal as they did. A step below one counts as one, so the step cannot switch healing off.
+Without these settings, everything heals as before: 1 health at a time, with [`RepairRate`](/keys/repairrate/) as the time between two steps, up to [`ConditionYellow`](/keys/conditionyellow/). A step of `0` works like `1`, so it doesn't turn self-healing off.
 
-An interval shorter than one frame now heals once per frame. It used to crash the game with a division by zero.
+If the time between two steps is shorter than a frame, the unit or building now heals in every frame. This used to crash the game.

@@ -1,16 +1,15 @@
 ---
 key: ScoldSound
-summary: The sound played when the interface refuses a request.
+summary: Played when no more units can be added to a build queue, or a list in the sidebar can't be scrolled any further.
+section: sound-effects#interface-sounds
 see_also: ["system:production"]
 when_omitted:
   kind: value
   value: "none"
 ---
 
-Three cases play this sound:
+While a unit is in production, ordering another one plays the sound if the [queue is full](/keys/maximumqueuedobjects/) or the new one would be above its [`BuildLimit`](/keys/buildlimit/). Buildings can't be queued and don't play it.
 
-- An order for anything other than a structure is placed while its production slot is busy, and the queue is full or the type has reached its [build limit](/systems/production/#the-queue). Only a house the player controls hears it.
-- A sidebar scroll arrow is clicked on a column already at its end, whether the click scrolls or pages the column. A keyboard command that scrolls or pages both columns plays it only when neither column can move; a command for one column never plays it.
-- Repair is ordered on a structure already at maximum strength. The sound plays at the structure, and only for a house the player controls.
+The mouse wheel and the hotkeys that scroll both lists only play it when neither list can move.
 
-A movement order that an object cannot carry out does not play it.
+It isn't played when a unit can't get to its destination.

@@ -1,5 +1,5 @@
 ---
-title: Size IsoMapPack5 decoding from its terrain payload
+title: Fix missing terrain on very detailed maps
 category: fix
 release: 0.1.0
 targets:
@@ -9,4 +9,6 @@ targets:
 credit: [ZivDero]
 ---
 
-IsoMapPack5 no longer decodes through a 512,000-byte display surface. Its temporary storage now follows the maximum terrain-record payload and LZO block dimensions, allowing detailed maps whose valid compressed terrain passes the old display-sized limit. A stream larger than the format-derived bound is written to the debug log, and the scenario refuses to load with its map data reported as damaged. It used to be truncated silently into partial terrain.
+`[IsoMapPack5]` in a map can now be larger than 512,000 bytes. Before, the game cut off the rest without a message, and a part of the terrain was missing. The new limit is high enough for [the largest map](/formats/scenario-terrain/#blocks).
+
+If the section is larger than that, the map doesn't load, and the debug log says why.

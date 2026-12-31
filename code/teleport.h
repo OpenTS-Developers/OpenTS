@@ -33,10 +33,5 @@ class TeleportLocomotionClass : public LocomotionClass
 		virtual bool Is_Stationary(void);
 
 	private:
-		/*
-		 * This is the coordinate that the object will be set down at the next time this
-		 * locomotor is processed. If COORD_NONE, then no teleport is pending -- there is
-		 * no separate moving flag, so this doubles as one.
-		 */
 		Coord DestinationCoord;
 };

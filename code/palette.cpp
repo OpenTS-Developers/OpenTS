@@ -25,14 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 1                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   PaletteClass::Adjust -- Adjusts the palette toward another palette.                       *
- *   PaletteClass::Adjust -- Adjusts this palette toward black.                                *
- *   PaletteClass::Closest_Color -- Finds closest match to color specified.                    *
- *   PaletteClass::PaletteClass -- Constructor that fills palette with color specified.        *
- *   PaletteClass::operator = -- Assignment operator for palette objects.                      *
- *   PaletteClass::operator == -- Equality operator for palette objects.                       *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -64,13 +56,6 @@ PaletteClass::PaletteClass(RGBClass const & rgb)
 }
 
 
-/// <summary>
-/// Constructs a palette from a raw block of palette bytes.
-/// This routine is used when the colors arrive as a flat run of bytes -- straight out of
-/// a file or a resource -- rather than as a palette object.
-/// </summary>
-/// <param name="binary_palette">Pointer to the raw palette bytes to copy from.</param>
-/// <remarks>Be sure the source block holds a full palette's worth of bytes.</remarks>
 PaletteClass::PaletteClass(unsigned char * binary_palette)
 {
 	memcpy(&Palette[0], binary_palette, sizeof(Palette));

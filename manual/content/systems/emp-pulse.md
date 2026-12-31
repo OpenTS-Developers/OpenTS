@@ -1,6 +1,6 @@
 ---
-title: EMP pulse
-summary: "Immobilizes objects inside a warhead-sized radius for a weapon-defined number of frames."
+title: EMP
+summary: "How to make weapons, EMP cannons and vehicles that cause an EMP, what it affects and what stops working."
 category: weapons-projectiles
 keys:
   - Damage
@@ -17,160 +17,160 @@ related:
     id: TACTION_DO_EXPLOSION
 ---
 
-## Firing a pulse
+An EMP disables vehicles, cyborgs and buildings around it for a while. Aircraft crash if they are taking off or landing close to the ground. There are three ways to cause an EMP:
 
-A projectile whose warhead sets [`EMEffect=yes`](/keys/emeffect/) creates a pulse where it detonates, instead of dealing blast damage. The warhead's [`Spread`](/keys/spread/#scope-warheadtype) sets the pulse's radius in cells. The firing weapon's [`Damage`](/keys/damage/#scope-weapontype) sets how long its stun lasts, in game frames.
+- a [weapon](/systems/emp-pulse/#emp-weapons) of a unit or building
+- an [EMP cannon](/systems/emp-pulse/#emp-cannon), which is a building with a superweapon
+- a [vehicle](/systems/emp-pulse/#mobile-emp) that causes an EMP around itself when it deploys
 
-In ordinary combat, the firer's firepower modifiers scale `Damage` before it becomes the duration. The EM pulse cannon and the mobile EMP vehicle below use `Damage` unscaled.
+In a mission, the trigger action [Do Explosion At](/mapping/actions/taction-do-explosion/) with the weapon `EMPulseWeapon` causes both an EMP and a normal explosion. The `Damage` of the weapon is the duration of the EMP in frames and the damage of the explosion.
 
-:::caution[Damage sets a duration]
-A pulse deals no damage. Set `Damage` to at least `1`: with `Damage=0` the pulse stuns nothing and springs no trigger events.
-:::
+## EMP weapons
 
-The explosion animation is picked at random from the warhead's [`AnimList`](/keys/animlist/), not by the size of `Damage`.
+The projectile of a normal weapon can cause an EMP where it explodes. The shot then does no damage:
 
 ```ini title="rules.ini"
-[EMPuls]           ; the warhead that makes the pulse
-Spread=11          ; the pulse's radius, in cells
-EMEffect=yes       ; detonation creates a pulse instead of blast damage
+[SOMEWEAPON]            ; WeaponType
+Damage=0                ; integer, frames, set it above 0, duration of the EMP
+Range=0                 ; float, cells, set it above 0
+Projectile=             ; BulletType, required
+Warhead=                ; WarheadType, required, the section below
 
-[EMPulseWeapon]    ; the weapon the pulse comes from
-Damage=1200        ; the pulse's duration, in frames
-Range=40           ; how far from the cannon the cursor allows a launch
-Warhead=EMPuls
-
-[NAPULS]           ; a structure that can serve as a launch site
-EMPulseCannon=yes
-SuperWeapon=EMPulseSpecial
-Primary=EMPulseWeapon
-
-[EMPulseSpecial]   ; the superweapon that launch site serves
-Type=EMPulse
-Action=EMPulse     ; the targeting cursor
+[SOMEWARHEAD]           ; WarheadType, registered in [Warheads]
+EMEffect=no             ; boolean, yes: causes an EMP
+Spread=1                ; integer, cells, radius of the EMP
 ```
 
-### EM Pulse Cannon superweapon
+Anything that increases a unit's [damage](/keys/damage/#scope-weapontype), such as a firepower crate or the `FIREPOWER` [ability](/systems/veterancy/#abilities), also makes its EMPs last longer. These bonuses don't count for EMP cannons and mobile EMPs.
 
-A superweapon declared [`Type=EMPulse`](/keys/type/#scope-superweapontype) fires from a launch site. On launch it picks the structure nearest the target that meets **all of**:
+## EMP cannon
 
-- it belongs to the firing house;
-- it is on the map, not in [limbo](/glossary/#limbo);
-- its type sets [`EMPulseCannon=yes`](/keys/empulsecannon/);
-- it is [operational](/systems/power/#defenses): not stunned, not switched off, and not idled by low power.
+An EMP cannon is a building with a superweapon. When the player chooses a target for the superweapon, the cannon fires its primary weapon at it:
 
-If no structure qualifies, nothing is fired, but the superweapon's charge is still spent. [Superweapons](/systems/superweapons/#em-pulse) covers why a one-time EM pulse never launches.
+```ini title="rules.ini"
+[SuperWeaponTypes]
+2=EMPulseSpecial        ; only one EMP superweapon can be used
 
-Each house holds one pulse target. A second launch before a cannon has fired therefore sends that cannon's shot to the new target.
+[EMPulseSpecial]        ; SuperWeaponType
+Type=                   ; set it to EMPulse
+Action=                 ; set it to EMPulse
 
-Give the superweapon [`Action=EMPulse`](/keys/action/#scope-superweapontype) so the player can aim it. A click on the in-range cursor fires the first superweapon that declares `Action=EMPulse`, so two EM pulse superweapons cannot be aimed separately.
+[SOMEBUILDING]          ; BuildingType
+EMPulseCannon=no        ; boolean, yes: fires the EMP
+SuperWeapon=            ; SuperWeaponType, set it to EMPulseSpecial
+Primary=                ; WeaponType, required
 
-While the player aims an EM pulse superweapon, the cursor shows the in-range form only if the player owns a cannon that qualifies for launch and the cell under the cursor lies within the [`Range`](/keys/range/#scope-weapontype) of the nearest such cannon's primary weapon. Elsewhere it shows the out-of-range form. The superweapon's `Action` does not change which form appears.
+[SOMEWEAPON]            ; WeaponType
+Damage=0                ; integer, frames, set it above 0, duration of the EMP
+Range=0                 ; float, cells, rounded down, set it to 2 or more
+Projectile=             ; BulletType, required, with ROT=0
+Warhead=                ; WarheadType, required
+Lobber=no               ; boolean, yes: high arc, no: flat arc
+Report=                 ; list of VocTypes, set at least one
 
-A click on the out-of-range cursor fires the first superweapon that declares `Action=EMPulseRange`, and launches nothing if none does. The launch has no range limit of its own, so an EM pulse superweapon declared `Action=EMPulseRange` fires at any distance.
+[SOMEWARHEAD]           ; WarheadType, registered in [Warheads]
+EMEffect=no             ; boolean, yes: causes an EMP
+Spread=1                ; integer, cells, radius of the EMP
+```
 
-The chosen cannon turns toward the target and creates the hard-coded animation `PULSBALL` at its muzzle. Thirty-two frames later it fires its primary weapon at the target, and the pulse comes from that weapon's warhead. [`EMPulseWarhead`](/keys/empulsewarhead/) and [`EMPulseProjectile`](/keys/empulseprojectile/) in `[SpecialWeapons]` have no effect.
+The weapon's `Speed`, `ROF`, `Burst` and `Anim` have no effect.
 
-### Mobile EMP vehicle
+If the player has several cannons, the one nearest to the target fires. The target has to be in range of this cannon, or the cursor changes and a click has no effect. The next cannon takes over if the nearest one is switched off, disabled by an EMP, or stopped by [low power](/systems/power/#buildings-that-need-power).
 
-A UnitType with [`IsMobileEMP=yes`](/keys/ismobileemp/) starts with [`StartCharge`](/keys/startcharge/) and gains one point of charge per frame up to [`MaxCharge`](/keys/maxcharge/). It gains nothing while stunned. Deploying does nothing until the charge is full, and the deploy cursor is refused until then.
+Different types of EMP cannons can share the superweapon. If several superweapons have `Action=EMPulse`, only the first one in `[SuperWeaponTypes]` can be used. The EMP superweapon charges like any other [superweapon](/systems/superweapons/).
 
-With a full charge, deploying fires the weapon `MobileEMPulseWeapon` at the vehicle's position, resets the charge to `0`, and returns the vehicle to guard. The weapon name is hard-coded. The pulse does not stun the vehicle that fired it.
+The AI never uses this superweapon. If a trigger gives it to the player for a single use, it is used up without firing.
 
-:::caution[Define `MobileEMPulseWeapon`]
-Give that weapon a [`Projectile`](/keys/projectile/) and a [`Warhead`](/keys/warhead/#scope-weapontype) with `EMEffect=yes`. If either is missing, deploying still empties the charge but fires nothing. Without `EMEffect=yes`, the warhead deals ordinary blast damage around the vehicle instead of a pulse.
-:::
+## Mobile EMP
 
-### Scripted explosion
+A mobile EMP is a vehicle that causes an EMP around itself when the player deploys it. After that, it has to charge again, unless `MaxCharge` is `0`:
 
-The [Do Explosion At](/mapping/actions/taction-do-explosion/) trigger action deals its weapon's ordinary blast damage at the waypoint. If the weapon's ID is `empulseweapon`, in any letter case, it then also creates a pulse there from that weapon's `Damage` and its warhead's `Spread`.
+```ini title="rules.ini"
+[SOMEVEHICLE]           ; UnitType
+IsMobileEMP=no          ; boolean
+MaxCharge=0             ; integer, frames, 0 or more, time to charge
+StartCharge=0           ; integer, frames, 0 or more, charge of a new vehicle
+PipScale=               ; Charge: shows the charge, set MaxCharge above 0
 
-Because the same warhead deals the blast, `Spread` sets both the pulse's radius and the blast's falloff. The two cannot be tuned separately on this path.
+[Weapons]
+1=MobileEMPulseWeapon   ; or the game doesn't read its section
 
-A scripted pulse has no firer. Kills it causes are credited to no one.
+[MobileEMPulseWeapon]   ; WeaponType, always with this name
+Damage=0                ; integer, frames, set it above 0, duration of the EMP
+Projectile=             ; BulletType, required, but never visible
+Warhead=                ; WarheadType, required
 
-## What a pulse reaches
+[SOMEWARHEAD]           ; WarheadType, registered in [Warheads]
+EMEffect=no             ; boolean, yes: causes an EMP
+Spread=1                ; integer, cells, radius of the EMP
+```
 
-A pulse takes effect once, on the frame it is created. It never grows, and an object that enters the radius afterward is unaffected. The pulse checks aircraft first, then burrowing objects, then every cell in its radius. That cell sweep covers every cell within `Spread` cells of the pulse's cell, measured in whole cells, boundary included.
+All mobile EMPs use this weapon, so they have the same duration and radius. Its `Range`, `ROF`, `Speed` and `Report` have no effect.
 
-An **immune** type is one that sets [`ImmuneToEMP=yes`](/keys/immunetoemp/). A structure or vehicle type that omits the key is immune when it sets [`IsCoreDefender=yes`](/keys/iscoredefender/).
+The vehicle can only deploy when it is fully charged. It doesn't charge while it is disabled by another EMP. Its own EMP doesn't disable it.
 
-### Aircraft
+Don't set [`DeploysInto`](/keys/deploysinto/), [`Passengers`](/keys/passengers/), `Harvester=yes` or `Weeder=yes` on the vehicle, because these replace the EMP when it deploys.
 
-The pulse catches an aircraft when **all of**:
+With [`DeployToFire=yes`](/keys/deploytofire/) and a `Primary` weapon, the vehicle also causes an EMP when it attacks, if it is charged. It never fires its primary weapon, but drives until the target is within the range of this weapon. Set this range one or two cells below the `Spread` of the EMP, so that the EMP reaches the target. Without `DeployToFire=yes`, the AI doesn't use the EMP by itself.
 
-- it is on the map, not in limbo;
-- its strength is above zero;
-- it is less than one height level above the ground;
-- its center is less than `Spread` cells from the center of the pulse's cell.
+## Affected units
 
-The distance also counts the aircraft's height above the map's lowest ground level. Each terrain height level adds about four tenths of a cell, so over raised terrain the reach shrinks. On high ground a small pulse can miss an aircraft in its own cell.
+An EMP only affects units and buildings that are within its radius at this moment, not those that enter the area later. This includes the units and buildings of its owner and allies, even with [`AffectsAllies=no`](/keys/affectsallies/). To make a unit or building immune:
 
-A caught aircraft springs the [Paralyzed](/mapping/events/tevent-paralyzed/) event on its trigger. If it is off the ground, it crashes unless its type is immune. Its strength drops to zero, the firer is credited with the kill, and its passengers die. An aircraft taking off or landing is caught this way.
+```ini title="rules.ini"
+[SOMETECHNO]            ; TechnoType
+ImmuneToEMP=no          ; boolean, default is yes with IsCoreDefender=yes
+```
 
-An aircraft standing on the ground does not crash. The cell sweep below then treats it like a vehicle, so it springs Paralyzed a second time and, unless immune, is stunned. The sweep skips it if it stands in a structure's cell.
-
-An aircraft one height level or more above the ground is out of the pulse's reach entirely, so a pulse under a flight of aircraft leaves them flying.
-
-### Burrowing objects
-
-An object traveling underground with a tunnel locomotor is stunned when its cell is less than `Spread` cells from the pulse's cell. An immune type is not stunned, but it still springs Paralyzed.
-
-At either end of its trip the object stands on the surface, and the cell sweep handles it instead. The sweep also takes cells exactly `Spread` cells away, so at that distance an underground object escapes where a surface object would not.
-
-### Structures
-
-A structure is tested only on the cell that holds its center:
-
-- An [`InvisibleInGame=yes`](/keys/invisibleingame/) structure is skipped entirely.
-- An immune structure springs Paralyzed and nothing else.
-- An [`IsLimpetMine=yes`](/keys/islimpetmine/) structure is destroyed, with the firer credited.
-- Any other structure is powered off and stunned, and springs Paralyzed. A structure that is one of the [deployed-vehicle kinds](/keys/deploysinto/) also gets an [`EMPulseSparkles`](/keys/empulsesparkles/) animation.
-
-:::caution[A structure is tested on one cell only]
-A structure whose footprint overlaps the circle is untouched when its center cell lies outside it.
-:::
-
-### Vehicles and infantry
-
-The sweep reaches only objects on the ground. A vehicle in the air, such as a jumpjet in flight, is out of reach.
-
-The sweep skips every object in a cell that holds any part of a structure, even when that structure is outside the radius. Objects on a bridge are not reached either.
-
-In other cells, the result depends on the object:
-
-| Object | Result |
+| Unit or building | Effect of the EMP |
 | --- | --- |
-| Vehicle or aircraft | Stunned and springs Paralyzed |
-| Infantry whose type sets [`Cyborg=yes`](/keys/cyborg/) | Stunned and springs Paralyzed |
-| Either of the above with an immune type | Springs Paralyzed only |
-| The vehicle or aircraft that fired the pulse | Nothing, or Paralyzed only if its type is immune |
-| A [large](/keys/largevisceroid/#scope-unittype) or [small](/keys/smallvisceroid/#scope-unittype) visceroid | Nothing, unless its type is immune, which springs Paralyzed only |
-| Other infantry | Nothing |
+| Vehicles, except visceroids | Disabled, even underground |
+| Infantry with [`Cyborg=yes`](/keys/cyborg/) | Disabled |
+| All other infantry | None |
+| Aircraft on the ground | Disabled |
+| Aircraft that are taking off or landing | Crash with their passengers when they are less than one height level above the ground |
+| Aircraft and jumpjets in the air | None |
+| Buildings | Disabled if their center is within the radius |
+| [Limpet mines](/systems/deploying/#limpet-drones) | Destroyed |
 
-When several objects share a cell, as cyborgs can, the sweep may miss some of them.
+Units in the same cell as a building are not disabled, such as a harvester in a refinery or a vehicle on a service depot. Units on a bridge aren't disabled either. Only those below it are.
 
-:::caution[Ordinary infantry are never stunned]
-Only cyborgs among infantry are stunned. Other soldiers walk through a pulse untouched and spring no event.
-:::
+The `Verses` of the warhead don't change the duration and don't make anything immune.
 
-## While stunned
+## Disabled units and buildings
 
-A stun lasts the pulse's full duration. A second pulse sets the stun to its own duration, which can shorten a stun already running.
+A disabled unit can't move, attack or deploy until the EMP is over. A second EMP replaces the remaining time with its own duration, even if that is shorter.
 
-A stunned vehicle, cyborg or aircraft stops where it is and cannot move. It is given an [`EMPulseSparkles`](/keys/empulsesparkles/) animation. The player cannot deploy it, and a mobile EMP vehicle neither charges nor discharges.
+- Vehicles that are driving stop in the next cell. They may need a new order afterward.
+- [Hover units](/systems/locomotors/#ion-storms-and-emp) sink to the ground. Above water, they are usually destroyed.
+- [Subterranean units](/systems/locomotors/#subterranean-units) that are underground normally surface at the nearest possible place. If there is none, they are destroyed.
+- Cloaked units [uncloak](/systems/cloaking/) and can't cloak again until the EMP is over, except in the field of a cloak generator or with the ability `CLOAK`.
 
-A stunned object cannot fire. Unless it has the `CLOAK` ability or stands in its house's cloaking field, it [uncloaks](/systems/cloaking/) and cannot recloak until the stun ends.
+| Building | During the EMP |
+| --- | --- |
+| Defense, EMP cannon | Can't fire |
+| Radar | Goes off, unless another radar building works or the map has [`FreeRadar=yes`](/keys/freeradar/) |
+| Laser fence, cloak field, sensors | Stop |
+| Spotlight, light post | Goes out |
+| [Cash production](/systems/produce-cash/) | Pauses with `Powered=yes` |
+| Deployed vehicle | Can't undeploy |
 
-A stunned structure is powered off: its lights, laser fence, cloaking field and [sensor coverage](/systems/cloaking/#sensor-arrays) stop. Its powered animations stop too, but restart the next time its house's power balance changes while the house has enough power. The player cannot switch it back on or undeploy it. It cannot serve as a launch site for the EM pulse cannon. A stunned [`Radar=yes`](/keys/radar/) structure can take away the player's radar map, as [radar](/systems/power/#radar) describes.
+Unlike a [switched-off building](/systems/power/#switched-off-buildings), a disabled one still produces and uses power. Factories, service depots, refineries and the charging of superweapons usually work as before, and the player can sell or repair the building as usual.
 
-A stun does not change a structure's power output or drain. A stunned power plant keeps feeding the grid, as [what each structure contributes](/systems/power/#what-each-structure-contributes) describes.
+The player can't switch on a disabled building. If it was switched off before the EMP, it is still off afterward.
 
-## Recovery
+## Animation
 
-Each object recovers when its own stun runs out:
+An animation shows which units are disabled:
 
-- A structure powers back on, a `Radar=yes` structure can supply the radar map again, and a sensing structure senses again if it is operational. One the player had switched off stays off.
-- A vehicle, cyborg or aircraft can move again.
-- A harvester listed in [`HarvesterUnit`](/keys/harvesterunit/) is sent back to harvesting, unless it was unloading.
+```ini title="rules.ini"
+[AudioVisual]
+EMPulseSparkles=        ; AnimType
+```
 
-A sparkle animation still playing stops at the end of its current loop.
+```ini title="art.ini"
+[SOMEANIM]              ; AnimType, the one in EMPulseSparkles
+LoopCount=0             ; integer, -1: plays until the EMP is over
+```
+
+Buildings only have this animation if they are one of the [special types](/systems/deploying/#special-types) of deployed vehicles.

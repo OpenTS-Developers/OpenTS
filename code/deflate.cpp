@@ -21,7 +21,7 @@ namespace
 
 constexpr std::size_t BUFFER_SIZE = 64 * 1024;
 
-// mz_stream counts input in 32 bits, so larger input is handed over in pieces.
+// miniz only takes 32-bit sizes.
 constexpr std::size_t MAX_PIECE = 1u << 30;
 
 }
@@ -64,8 +64,6 @@ DeflaterClass::~DeflaterClass(void)
 }
 
 
-// Runs the compressor until it has taken all of data and leaves room in the buffer, because a
-// sync flush can leave bytes inside miniz when the output space runs out.
 bool DeflaterClass::Run(std::span<std::uint8_t const> data, int flush, std::vector<std::uint8_t> & out)
 {
 	if (Failed || Finished) {
@@ -108,6 +106,10 @@ bool DeflaterClass::Run(std::span<std::uint8_t const> data, int flush, std::vect
 }
 
 
+/// <summary>
+/// Adds the compressed data to the end of out. Some of it may only appear after Sync_Flush or
+/// Finish.
+/// </summary>
 bool DeflaterClass::Write(std::span<std::uint8_t const> data, std::vector<std::uint8_t> & out)
 {
 	if (data.empty()) {

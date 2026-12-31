@@ -1,10 +1,11 @@
 ---
 key: NodRegularPower
-summary: Seeds the second side's RegularPowerPlant.
-see_also: [RegularPowerPlant, "system:ai-base-building"]
+summary: The power plant that the AI of the second side in [Sides] builds when it needs more power.
+section: ai-base-building#power-plants
+see_also: [RegularPowerPlant]
 when_omitted:
   kind: value
   value: none
 ---
 
-Each rules file that sets this key copies its value into the [`RegularPowerPlant`](/keys/regularpowerplant/) of the second side in the rules' [`[Sides]`](/formats/rules-registries/) list. A `RegularPowerPlant=` in that side's own section of the same file then overrides it. [`GDIPowerPlant`](/keys/gdipowerplant/) does the same for the first side. Nothing else reads this key.
+This is the older way to set it. [`RegularPowerPlant`](/keys/regularpowerplant/) in the section of the side does the same for every side. If the same file sets both, `RegularPowerPlant` is used.

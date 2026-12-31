@@ -1,10 +1,11 @@
 ---
 key: PreProductionAnimZAdjust
-summary: The depth bias applied to the pre-production animation.
+summary: Draws the pre-production animation of a building in front of it with a negative value, or behind it with a positive one.
+section: building-animations#production-animations
 see_also: ["PreProductionAnim", "PreProductionAnimYSort"]
 when_omitted:
   kind: value
   value: "0"
 ---
 
-The bias that decides whether the pre-production animation is drawn over the structure or behind it. [Placement and draw order](/systems/building-animations/#placement-and-draw-order) covers which direction each sign moves it and the byte the figure has to fit in.
+Values outside of `-128` to `127` wrap around: `-200` works like `56` and draws the animation behind the building.

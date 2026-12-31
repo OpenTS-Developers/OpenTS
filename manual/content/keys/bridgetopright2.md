@@ -1,11 +1,12 @@
 ---
 key: BridgeTopRight2
-summary: Second position accepted as the top-right end of a north-south bridge span.
+summary: Position of the second version of the north end of a north-south bridge in its tile set.
+section: theaters#bridges
 see_also: [BridgeTopRight1, BridgeMiddle2]
 when_omitted:
   kind: value
   value: "-1"
-  note: The position lands two tiles before the set's first piece rather than on a piece of it.
+  note: No tile, so this version of the end can't be damaged or repaired correctly.
 ---
 
-Every test that looks for the top-right end of a north-south span accepts this position or [`BridgeTopRight1`](/keys/bridgetopright1/), and no path distinguishes the two. A set with only one piece for that end may name the same position twice.
+If there is only one version, enter the same number as in [`BridgeTopRight1`](/keys/bridgetopright1/).

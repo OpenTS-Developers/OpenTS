@@ -1,13 +1,13 @@
 ---
 key: ClearToGreenLat
-summary: Tile set holding the sixteen blend pieces laid where green terrain meets other terrain.
+summary: Tile set with the transitions between green ground and other ground.
 see_also: [ClearToRoughLat, GreenTile]
 when_omitted:
   kind: value
   value: "-1"
-  note: No tile set is selected, so the role stays unresolved.
+  note: No tile set.
 ---
 
-Green ground blends by the rule [`ClearToRoughLat`](/keys/cleartoroughlat/) describes, against the plain [`GreenTile`](/keys/greentile/) tile. When this set is unresolved, green ground is not blended and keeps its square edges.
+The value is the number of the [tile set](/systems/theaters/#special-tile-sets), such as `21` for `[TileSet0021]`.
 
-When the random map generator scatters loose rocks, it treats these sixteen tiles like clear ground; [`ClearToSandLat`](/keys/cleartosandlat/) gives the rule.
+The 16 tiles have a [fixed order](/systems/theaters/#transitions). If the theater has [`GreenTile`](/keys/greentile/) but no transitions, the edges of green ground are square.

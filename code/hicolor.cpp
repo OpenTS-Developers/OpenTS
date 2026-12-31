@@ -9,13 +9,7 @@
 
 #define PIXEL_RGB555(r,g,b) 		( (((r) & 0xF8) << 7) | (((g) & 0xF8) << 2) | (((b) & 0xF8) >> 3) )
 
-/// <summary>
-/// Clamps the color components of 24 bit pixel data.
-/// This routine drops the low bits of every color component so that a later
-/// conversion to 15 bit color costs the data nothing further.
-/// </summary>
-/// <param name="buf">The pixel data to clamp, modified in place.</param>
-/// <param name="len">The number of pixels to clamp.</param>
+// These functions convert the pixels in place. Nothing calls them at the moment.
 void rgb24_clamp(unsigned char *buf, int len)
 {
 	for (unsigned i = 0; i < 3 * (unsigned)len; i++) {
@@ -25,14 +19,6 @@ void rgb24_clamp(unsigned char *buf, int len)
 }
 
 
-/// <summary>
-/// Clamps the color components of 32 bit pixel data.
-/// This routine drops the low bits of every color component so that a later
-/// conversion to 15 bit color costs the data nothing further. The fourth byte of each
-/// pixel is stepped over rather than clamped.
-/// </summary>
-/// <param name="buf">The pixel data to clamp, modified in place.</param>
-/// <param name="len">The number of pixels to clamp.</param>
 void rgb32_to_rgb24_clamped(unsigned char *buf, int len)
 {
 	for (int i = 0; i < len; i++) {
@@ -45,20 +31,11 @@ void rgb32_to_rgb24_clamped(unsigned char *buf, int len)
 		*buf &= 0xF8;
 		buf++;
 
-		/// Step over the fourth byte.
 		buf++;
 	}
 }
 
 
-/// <summary>
-/// Converts 24 bit pixel data into 15 bit color.
-/// The low bits of each color component are dropped so that the three components fit
-/// into a single pixel. The buffer is converted in place, so it ends up holding two
-/// bytes per pixel instead of three.
-/// </summary>
-/// <param name="buf">The pixel data to convert, packed down in place.</param>
-/// <param name="count">The number of images the buffer holds.</param>
 void rgb24_to_rgb555(unsigned char *buf, int rows, int columns, int count)
 {
 	unsigned len = rows * columns * count;
@@ -72,16 +49,6 @@ void rgb24_to_rgb555(unsigned char *buf, int rows, int columns, int count)
 }
 
 
-/// <summary>
-/// Converts 24 bit pixel data into 15 bit color with an alpha bit.
-/// Each source pixel is preceded by a marker byte that decides whether the alpha bit
-/// should be raised on the converted pixel. The buffer is converted in place, so it
-/// ends up holding two bytes per pixel instead of four.
-/// </summary>
-/// <param name="buf">The pixel data to convert, packed down in place.</param>
-/// <param name="count">The number of images the buffer holds.</param>
-/// <param name="max_opacity">The opacity level. Anything other than zero keeps the alpha
-/// bit from ever being raised.</param>
 void rgb24_to_rgb1555(unsigned char *buf, int rows, int columns, int count, int max_opacity)
 {
 	unsigned len = rows * columns * count;
@@ -91,8 +58,9 @@ void rgb24_to_rgb1555(unsigned char *buf, int rows, int columns, int count, int 
 	for (unsigned i = 0; i < len; i++) {
 
 		unsigned short accum = 0;
+		// The source has 4 bytes per pixel, and the first one is the alpha value.
 		if (*src == 0 && max_opacity == 0) {
-			accum = 0x8000; /// sets alpha to 1
+			accum = 0x8000; // sets alpha to 1
 		}
 		src++;
 
@@ -104,13 +72,6 @@ void rgb24_to_rgb1555(unsigned char *buf, int rows, int columns, int count, int 
 }
 
 
-/// <summary>
-/// Converts 32 bit pixel data into 24 bit pixel data.
-/// The leading byte of each pixel is thrown away and the color components are packed
-/// down in place, so the buffer shrinks to three quarters of its original length.
-/// </summary>
-/// <param name="buf">The pixel data to convert, packed down in place.</param>
-/// <param name="count">The number of images the buffer holds.</param>
 void rgb32_to_rgb24(unsigned char *buf, int rows, int columns, int count)
 {
 	unsigned len = rows * columns * count;

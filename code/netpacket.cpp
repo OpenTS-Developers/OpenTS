@@ -46,7 +46,8 @@ namespace NetPacket
 		static_assert(EventClass::LAST_EVENT <= (std::numeric_limits<EventTypeField>::max)());
 
 
-		// Pending events keep packet decoding transactional until every byte is validated.
+		// Store events as PendingEvent until the entire packet has been checked, so that nothing
+		// from a damaged packet is executed.
 		struct PendingEvent
 		{
 			std::uint8_t Type = EventClass::EMPTY;
@@ -66,7 +67,6 @@ namespace NetPacket
 		};
 
 
-		/// <summary>Builds a packet-decode failure at a stable byte offset.</summary>
 		DecodeResult Failed(DecodeError code, std::size_t offset, std::uint8_t event_type = NO_EVENT_TYPE)
 		{
 			DecodeResult result;
@@ -77,21 +77,18 @@ namespace NetPacket
 		}
 
 
-		/// <summary>Checks an event type before table lookup.</summary>
 		bool Is_Known_Event(std::uint8_t type)
 		{
 			return(type < EventClass::LAST_EVENT);
 		}
 
 
-		/// <summary>Identifies packet-level synchronization events.</summary>
 		bool Is_Envelope(std::uint8_t type)
 		{
 			return(type == EventClass::FRAMEINFO || type == EventClass::FRAMESYNC);
 		}
 
 
-		/// <summary>Reads a complete frame envelope from bounded packet bytes.</summary>
 		bool Read_Envelope(Reader & reader, PacketEnvelope & envelope, DecodeFailure & failure)
 		{
 			std::size_t const offset = reader.Offset();
@@ -116,7 +113,6 @@ namespace NetPacket
 		}
 
 
-		/// <summary>Validates the sender-frame arithmetic retained in an envelope.</summary>
 		bool Validate_Envelope_Frame(int frame, std::span<std::byte const> frame_info, std::uint8_t type, DecodeFailure & failure)
 		{
 			std::uint8_t delay = 0;
@@ -132,7 +128,6 @@ namespace NetPacket
 		}
 
 
-		/// <summary>Converts an admitted envelope into a pending event.</summary>
 		PendingEvent Pending_From_Envelope(PacketEnvelope const & envelope)
 		{
 			PendingEvent event;
@@ -144,7 +139,6 @@ namespace NetPacket
 		}
 
 
-		/// <summary>Fetches a validated event payload length.</summary>
 		bool Event_Data_Length(std::uint8_t type, std::size_t offset, std::size_t & length, DecodeFailure & failure)
 		{
 			length = EventClass::EventLength[type];
@@ -159,10 +153,10 @@ namespace NetPacket
 		}
 
 
-		/// <summary>Places compact wire data into its EventClass field.</summary>
 		void Copy_Event_Data(PendingEvent & event, std::uint8_t type, std::span<std::byte const> data)
 		{
 			std::size_t offset = 0;
+			// This event has only one byte of data, the delay of a FrameInfo.
 			if (type == EventClass::RESPONSE_TIME) {
 				offset = FRAMEINFO_DELAY_OFFSET;
 			}
@@ -171,7 +165,6 @@ namespace NetPacket
 		}
 
 
-		/// <summary>Reads and owns a variable-length ADDPLAYER payload.</summary>
 		bool Read_Add_Player(Reader & reader, PendingEvent & event, std::size_t event_offset, DecodeFailure & failure)
 		{
 			auto size = reader.Read_Value<VariableSizeType>();
@@ -196,7 +189,8 @@ namespace NetPacket
 		}
 
 
-		/// <summary>Expands a bounded compressed MEGAMISSION run into pending events.</summary>
+		// The first order is complete. For the others, the packet only has the unit that gets the
+		// same order.
 		bool Read_Compressed_Mega_Mission(Reader & reader, int frame, int sender, std::size_t event_offset,
 			std::vector<PendingEvent> & events, DecodeFailure & failure)
 		{
@@ -248,7 +242,6 @@ namespace NetPacket
 		}
 
 
-		/// <summary>Materializes a completely validated batch of pending events.</summary>
 		DecodeResult Materialize(std::vector<PendingEvent> pending)
 		{
 			DecodeResult result;
@@ -274,16 +267,15 @@ namespace NetPacket
 		}
 
 
-		/// <summary>Preserves a validated FRAMESYNC envelope without scheduling it as an event.</summary>
 		DecodeResult Materialize_Frame_Sync(PacketEnvelope const & envelope)
 		{
+			// A FRAMESYNC packet has no events to execute.
 			DecodeResult result = Materialize({Pending_From_Envelope(envelope)});
 			result.Events.clear();
 			return(result);
 		}
 
 
-		/// <summary>Decodes a compressed event packet transactionally.</summary>
 		DecodeResult Decode_Compressed(std::span<std::byte const> packet, int expected_sender)
 		{
 			Reader reader(packet);
@@ -323,7 +315,6 @@ namespace NetPacket
 				return(result);
 			}
 
-			// Compact children inherit the identity from the already validated envelope.
 			std::vector<PendingEvent> events;
 			events.push_back(Pending_From_Envelope(envelope));
 
@@ -388,7 +379,6 @@ namespace NetPacket
 		}
 
 
-		/// <summary>Reads one fixed-size EventClass record into a pending event.</summary>
 		bool Read_Full_Event(std::span<std::byte const> bytes, PendingEvent & event, std::size_t event_offset, int expected_sender, DecodeFailure & failure)
 		{
 			Reader reader(bytes);
@@ -440,7 +430,6 @@ namespace NetPacket
 		}
 
 
-		/// <summary>Reads the variable payload size retained in an ADDPLAYER event.</summary>
 		VariableSizeType Add_Player_Size(PendingEvent const & event)
 		{
 			VariableSizeType size = 0;
@@ -449,7 +438,6 @@ namespace NetPacket
 		}
 
 
-		/// <summary>Decodes an uncompressed event packet transactionally.</summary>
 		DecodeResult Decode_Uncompressed(std::span<std::byte const> packet, int expected_sender)
 		{
 			std::uint8_t const first_type = std::to_integer<std::uint8_t>(packet.front());
@@ -535,14 +523,12 @@ namespace NetPacket
 	}	// namespace
 
 
-	/// <summary>Constructs an empty decoded event.</summary>
 	DecodedEvent::DecodedEvent(void) noexcept
 	{
 		std::memset(&Event, 0, sizeof(Event));
 	}
 
 
-	/// <summary>Owns one decoded event and its optional variable payload.</summary>
 	DecodedEvent::DecodedEvent(EventClass const & event, std::vector<std::byte> add_player_data) noexcept
 		: Event(event), AddPlayerData(std::move(add_player_data))
 	{
@@ -550,7 +536,6 @@ namespace NetPacket
 	}
 
 
-	/// <summary>Copies a decoded event and repairs its owned payload pointer.</summary>
 	DecodedEvent::DecodedEvent(DecodedEvent const & other)
 		: Event(other.Event), AddPlayerData(other.AddPlayerData)
 	{
@@ -558,7 +543,6 @@ namespace NetPacket
 	}
 
 
-	/// <summary>Moves a decoded event and repairs both payload pointers.</summary>
 	DecodedEvent::DecodedEvent(DecodedEvent && other) noexcept
 		: Event(other.Event), AddPlayerData(std::move(other.AddPlayerData))
 	{
@@ -567,7 +551,6 @@ namespace NetPacket
 	}
 
 
-	/// <summary>Copies a decoded event and repairs its owned payload pointer.</summary>
 	DecodedEvent & DecodedEvent::operator=(DecodedEvent const & other)
 	{
 		if (this != &other) {
@@ -579,7 +562,6 @@ namespace NetPacket
 	}
 
 
-	/// <summary>Moves a decoded event and repairs both payload pointers.</summary>
 	DecodedEvent & DecodedEvent::operator=(DecodedEvent && other) noexcept
 	{
 		if (this != &other) {
@@ -592,7 +574,7 @@ namespace NetPacket
 	}
 
 
-	/// <summary>Binds an ADDPLAYER event to its owned variable payload.</summary>
+	// The event points to our copy of the data. Call this again after every copy or move.
 	void DecodedEvent::Bind_AddPlayer_Data(void) noexcept
 	{
 		if (Event.Type != EventClass::ADDPLAYER) {
@@ -604,14 +586,15 @@ namespace NetPacket
 	}
 
 
-	/// <summary>Checks whether packet decoding completed without error.</summary>
 	bool DecodeResult::Succeeded(void) const noexcept
 	{
 		return(Failure.Code == DecodeError::NONE);
 	}
 
 
-	/// <summary>Computes the sender frame without signed underflow.</summary>
+	/// <summary>
+	/// Returns the frame that the sender was on, or nothing if the packet has impossible numbers.
+	/// </summary>
 	std::optional<std::int64_t> Compute_Reported_Frame(int event_frame, std::uint8_t delay) noexcept
 	{
 		std::int64_t const frame = event_frame;
@@ -624,7 +607,6 @@ namespace NetPacket
 	}
 
 
-	/// <summary>Bounds a reported sender frame against the receiver's current frame.</summary>
 	std::optional<std::int64_t> Compute_Reported_Frame(int event_frame, std::uint8_t delay, int receiver_frame, std::uint32_t maximum_lead) noexcept
 	{
 		std::optional<std::int64_t> const reported = Compute_Reported_Frame(event_frame, delay);
@@ -633,7 +615,6 @@ namespace NetPacket
 	}
 
 
-	/// <summary>Decodes a complete event packet using its negotiated encoding.</summary>
 	DecodeResult Decode_Event_Packet(std::span<std::byte const> packet, Encoding encoding, int expected_sender)
 	{
 		if (packet.empty()) {
@@ -652,7 +633,6 @@ namespace NetPacket
 	}
 
 
-	/// <summary>Returns a stable packet-decode error name.</summary>
 	char const * Error_Name(DecodeError error) noexcept
 	{
 		switch (error) {

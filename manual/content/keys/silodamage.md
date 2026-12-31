@@ -1,27 +1,22 @@
 ---
 key: SiloDamage
-summary: Draws a fill level on a building that stores Tiberium.
-see_also: ["system:tiberium", "Storage"]
+summary: Shows how much Tiberium is in the building with a frame of its SpecialAnim.
+section: harvesting#silos
+see_also: ["Storage"]
 when_omitted:
   kind: value
   value: "no"
 ---
 
-With `SiloDamage=yes`, the building shows how full it is. It runs its [`SpecialAnim`](/keys/specialanim/) animation as a fill indicator and holds it on a frame chosen by how much Tiberium the building itself stores, as a share of its [`Storage`](/keys/storage/):
+The frame depends on the Tiberium in this building, not on everything that the player has stored:
 
-| Stored share of `Storage` | Indicator |
+| Tiberium in the building | `SpecialAnim` |
 | --- | --- |
-| Less than 1/8 | Not shown |
-| 1/8 to less than 3/8 | Frame 1 |
-| 3/8 to less than 5/8 | Frame 2 |
-| 5/8 or more | Frame 3 |
+| less than 1/8 of its [`Storage`](/keys/storage/) | not shown |
+| 1/8 to less than 3/8 | frame 1 |
+| 3/8 to less than 5/8 | frame 2 |
+| 5/8 or more | frame 3 |
 
-A building with no `Storage` never shows the indicator.
+The frames are counted from the [`Start`](/keys/start/) of the animation, which is frame 0 and never appears. Give the animation `Rate=0`, or it plays by itself and shows the wrong frame.
 
-Frames count from the animation's [`Start`](/keys/start/) frame, which is frame 0 and is never shown. The indicator holds the frame for its fill level and does not play through its frames on its own.
-
-The indicator always starts in its healthy form. [A storage structure](/keys/specialanim/#a-storage-structure) covers how it uses the special slots.
-
-:::danger[Name a SpecialAnim for every SiloDamage=yes building]
-The game crashes when the building's stored share first reaches 1/8 if its `SpecialAnim=` is missing or names an animation that no `[Animations]` entry registers. Setting only [`SpecialAnimDamaged=`](/keys/specialanimdamaged/) does not prevent the crash.
-:::
+Set a [`SpecialAnim`](/keys/specialanim/) that is listed in `[Animations]`. `SpecialAnimDamaged` alone isn't enough.

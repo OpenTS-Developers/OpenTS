@@ -32,19 +32,17 @@
 
 namespace
 {
-
 bool _Started = false;
 SDL_Window * _Window = nullptr;
-int _NativeModals = 0;
-bool _Watching = false;
-bool _Unattended = false;
+int _NativeModals = 0;		// Number of open message boxes.
+bool _Watching = false;		// Watch_Window is running.
+bool _Unattended = false;	// Nobody is there to see a window.
 
 SDLInputStateClass _Input;
 
 SDL_Cursor * _SystemCursors[UI_CURSOR_COUNT];
 
-// The SDL event types the main window posts when Windows takes its mouse capture away, and
-// when a window drag, a resize or the system menu ends.
+// The numbers of our own SDL events. 0 if SDL had none left.
 Uint32 _CaptureCancelled = 0;
 Uint32 _ModalLoopEnded = 0;
 UINT_PTR const WindowSubclass = 2;
@@ -66,8 +64,7 @@ void Set_Hint(char const * name, int value)
 }
 
 
-// Every hint is set, even where it repeats SDL's default, because the defaults change between
-// SDL releases and each of these keeps a behavior the game had before SDL owned the window.
+// Some of these are the defaults of SDL. We set them anyway, in case a new version changes them.
 void Set_Hints(void)
 {
 	Set_Hint(SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE, "0");
@@ -115,6 +112,7 @@ void Set_Window_Icon(MainWindowIcon const & icon)
 }
 
 
+// Pixels per SDL unit. This is always 1 on Windows.
 float Pixel_Density(void)
 {
 	float density = (_Window != nullptr) ? SDL_GetWindowPixelDensity(_Window) : 1.0f;
@@ -130,7 +128,6 @@ void Dispatch(WindowEvent const & event)
 		_Input.Focus_Lost();
 	}
 
-	// The screen saver may start while the player is elsewhere, but not over the game.
 	if (event.Type == WINDOW_EVENT_FOCUS_GAINED) {
 		SDL_DisableScreenSaver();
 	} else if (event.Type == WINDOW_EVENT_FOCUS_LOST) {
@@ -161,16 +158,15 @@ void Post_Event(Uint32 type)
 }
 
 
-// Windows can end the capture while the window keeps the focus, for a system menu or another
-// window taking the mouse, and SDL reports neither. The window's own releases are ignored.
+// SDL has no events for these messages, so we add our own.
 LRESULT CALLBACK Watch_Messages(HWND window, UINT message, WPARAM wparam, LPARAM lparam, UINT_PTR, DWORD_PTR)
 {
 	if (message == WM_CANCELMODE || (message == WM_CAPTURECHANGED && lparam != 0 && (HWND)lparam != window)) {
 		Post_Event(_CaptureCancelled);
 	}
 
-	// SDL reset the keyboard when the drag, the resize or the system menu began.
 	LRESULT const result = DefSubclassProc(window, message, wparam, lparam);
+	// The player has finished moving the window or closed its menu.
 	if (message == WM_EXITSIZEMOVE || message == WM_EXITMENULOOP) {
 		Post_Event(_ModalLoopEnded);
 	}
@@ -189,8 +185,8 @@ void Handle_SDL_Event(SDL_Event const & sdlevent)
 
 	_Input.Drop_Released_Keys();
 
-	// Windows' key state is stale once the focus has gone elsewhere.
 	if (_ModalLoopEnded != 0 && sdlevent.type == _ModalLoopEnded) {
+		// SDL released all keys when the loop started. Ask Windows which ones are still down.
 		if (_Window != nullptr && (SDL_GetWindowFlags(_Window) & SDL_WINDOW_INPUT_FOCUS) != 0) {
 			_Input.Hold_Windows_Keys();
 		}
@@ -214,7 +210,7 @@ void Handle_SDL_Event(SDL_Event const & sdlevent)
 			event.Repeat = true;
 		}
 
-		// Windows reports the release of Alt itself as a system key too.
+		// If Alt itself is released, its modifier is already gone. It still is a system key.
 		if (event.Type == WINDOW_EVENT_KEY_UP && (before & WINDOW_MOD_ALT) != 0 && (before & WINDOW_MOD_CTRL) == 0) {
 			event.System = true;
 		}
@@ -223,14 +219,15 @@ void Handle_SDL_Event(SDL_Event const & sdlevent)
 }
 
 
+// Events that Watch_Window handles, so Main_Window_Pump_Events leaves them out.
 bool Watched(Uint32 type)
 {
 	return(type == SDL_EVENT_WINDOW_EXPOSED || type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED);
 }
 
 
-// Repaints and resizes are handled as SDL reports them, so the picture keeps up while
-// Windows runs its own loop for a window being dragged or sized.
+// While the player moves or resizes the window, SDL_PollEvent doesn't return. SDL still calls this,
+// so the game can redraw.
 bool SDLCALL Watch_Window(void *, SDL_Event * sdlevent)
 {
 	if (!Watched(sdlevent->type) || _Watching) {
@@ -277,7 +274,6 @@ bool Start_SDL(void)
 
 	Set_Hints();
 
-	// The window class keeps the game's own name, which tools looking for the window use.
 	if (!SDL_RegisterApp("Tiberian Sun", 0, ProgramInstance)) {
 		DebugString("SDL: the window class was not registered: %s\n", SDL_GetError());
 	}
@@ -299,22 +295,19 @@ bool Start_SDL(void)
 }
 
 
-// Brackets a dialog with a message loop of its own, so the focus it takes from the main
-// window is not taken for the player switching away.
 void Begin_Native_Modal(void)
 {
 	_NativeModals++;
 }
 
 
-// The focus changes a dialog of the game's own caused are dropped, and the current focus is
-// passed on instead, because the player never left the game.
 void End_Native_Modal(void)
 {
 	if (_NativeModals == 0 || --_NativeModals != 0 || _Window == nullptr) {
 		return;
 	}
 
+	// The box had the focus for a while. Drop these events and send one with the current state.
 	SDL_PumpEvents();
 	SDL_FlushEvent(SDL_EVENT_WINDOW_FOCUS_LOST);
 	SDL_FlushEvent(SDL_EVENT_WINDOW_FOCUS_GAINED);
@@ -329,8 +322,7 @@ void End_Native_Modal(void)
 
 
 /// <summary>
-/// Destroys the main window, if there is one, and stops SDL. Calling it again, or before SDL
-/// started, does nothing. The renderer must have let go of the window first.
+/// Stops SDL too. Destroy the renderer first.
 /// </summary>
 void Main_Window_Destroy(void)
 {
@@ -360,11 +352,9 @@ void Main_Window_Destroy(void)
 
 
 /// <summary>
-/// Starts SDL, then creates and shows the main window. A window for windowed play has a client
-/// area of the size given and is centered on the primary display, kept clear of its top and
-/// left edges; otherwise the window covers the display without changing its mode.
+/// In windowed mode, width and height are the size in pixels without the border. Fullscreen always
+/// uses the resolution of the desktop.
 /// </summary>
-/// <returns>False when SDL could not start or the window could not be created.</returns>
 bool Main_Window_Create(bool windowed, int width, int height, MainWindowIcon const * icon)
 {
 	if (!Start_SDL() || _Window != nullptr) {
@@ -385,6 +375,7 @@ bool Main_Window_Create(bool windowed, int width, int height, MainWindowIcon con
 	}
 
 	if (windowed) {
+		// Pixel_Density needs the window, so set the size again now. Then center it.
 		float const density = Pixel_Density();
 		int const clientwidth = (int)std::lround(width / density);
 		int const clientheight = (int)std::lround(height / density);
@@ -416,7 +407,7 @@ bool Main_Window_Create(bool windowed, int width, int height, MainWindowIcon con
 		SDL_RaiseWindow(_Window);
 	}
 
-	// Typed text is always on, as characters from Windows were.
+	// Otherwise SDL sends no text events.
 	SDL_StartTextInput(_Window);
 
 	return(true);
@@ -448,6 +439,9 @@ bool Main_Window_Minimized(void)
 }
 
 
+/// <summary>
+/// The position on the screen, in pixels and without the border.
+/// </summary>
 bool Main_Window_Client_Rect(int & x, int & y, int & width, int & height)
 {
 	if (_Window == nullptr || !SDL_GetWindowPosition(_Window, &x, &y)) {
@@ -461,8 +455,9 @@ bool Main_Window_Client_Rect(int & x, int & y, int & width, int & height)
 }
 
 
-// A window grown about its middle can be pushed past the edges of the display, and a title
-// bar above its top edge cannot be grabbed to bring the window back.
+/// <summary>
+/// The center of the window stays where it is, if there is enough room on the screen.
+/// </summary>
 void Main_Window_Resize(int width, int height)
 {
 	if (_Window == nullptr) {
@@ -490,6 +485,7 @@ void Main_Window_Resize(int width, int height)
 
 	SDL_Rect usable;
 	if (SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(_Window), &usable)) {
+		// The last two lines are for the title bar, which has to stay on the screen in any case.
 		if (x + newwidth + right > usable.x + usable.w) x = usable.x + usable.w - newwidth - right;
 		if (y + newheight + bottom > usable.y + usable.h) y = usable.y + usable.h - newheight - bottom;
 		if (x - left < usable.x) x = usable.x + left;
@@ -501,6 +497,9 @@ void Main_Window_Resize(int width, int height)
 }
 
 
+/// <summary>
+/// Returns 0 if it isn't known.
+/// </summary>
 int Main_Window_Refresh_Rate(void)
 {
 	if (_Window == nullptr) {
@@ -512,6 +511,9 @@ int Main_Window_Refresh_Rate(void)
 }
 
 
+/// <summary>
+/// Returns an empty list before Main_Window_Create.
+/// </summary>
 std::vector<std::pair<int, int>> Main_Window_Fullscreen_Sizes(void)
 {
 	std::vector<std::pair<int, int>> sizes;
@@ -553,6 +555,9 @@ void Main_Window_Pump_Events(void)
 }
 
 
+/// <summary>
+/// The window isn't redrawn at once, but when WINDOW_EVENT_EXPOSED arrives.
+/// </summary>
 void Main_Window_Request_Repaint(void)
 {
 	HWND const window = Window_Handle();
@@ -562,7 +567,9 @@ void Main_Window_Request_Repaint(void)
 }
 
 
-// SDL_RaiseWindow would take the foreground from another program.
+/// <summary>
+/// Doesn't bring the game in front of other programs.
+/// </summary>
 void Main_Window_Take_Focus(void)
 {
 	HWND const window = Window_Handle();
@@ -579,8 +586,8 @@ void Main_Window_Capture_Mouse(bool capture)
 	}
 	SDL_CaptureMouse(capture);
 
-	// SDL still records a capture Windows took away, so it does not ask for it again.
 	HWND const window = Window_Handle();
+	// SDL does nothing if it has already captured the mouse, but another window can have taken it.
 	if (capture && (SDL_GetWindowFlags(_Window) & SDL_WINDOW_MOUSE_CAPTURE) != 0 && GetCapture() != window) {
 		SetCapture(window);
 	}
@@ -602,8 +609,9 @@ void Main_Window_Confine_Cursor(bool confine)
 }
 
 
-// The position is read from the system rather than from the last event, so it is current
-// even while the game is not pumping events.
+/// <summary>
+/// Relative to the window, in pixels. The cursor can be outside.
+/// </summary>
 bool Main_Window_Cursor_Position(int & x, int & y)
 {
 	if (_Window == nullptr) {
@@ -634,7 +642,9 @@ void Main_Window_Warp_Cursor(int x, int y)
 }
 
 
-// Mouse buttons follow the player's left-handed button setting.
+/// <summary>
+/// Mouse buttons count even if they were pressed outside the window.
+/// </summary>
 bool Main_Window_Key_Down(int virtualkey)
 {
 	switch (virtualkey) {
@@ -662,6 +672,9 @@ std::string Main_Window_Key_Name(int virtualkey)
 }
 
 
+/// <summary>
+/// The pixels are ARGB.
+/// </summary>
 SDL_Cursor * Main_Window_Create_Cursor(unsigned int const * pixels, int width, int height, int hotx, int hoty)
 {
 	if (!_Started || pixels == nullptr || width <= 0 || height <= 0) {
@@ -682,7 +695,7 @@ SDL_Cursor * Main_Window_Create_Cursor(unsigned int const * pixels, int width, i
 void Main_Window_Destroy_Cursor(SDL_Cursor * cursor)
 {
 	if (_Started && cursor != nullptr) {
-		// Otherwise SDL shows its own arrow in place of a destroyed cursor.
+		// Otherwise SDL shows the arrow of Windows instead of ours.
 		if (SDL_GetCursor() == cursor) {
 			SDL_SetCursor(Main_Window_System_Cursor(UI_CURSOR_ARROW));
 		}
@@ -691,6 +704,9 @@ void Main_Window_Destroy_Cursor(SDL_Cursor * cursor)
 }
 
 
+/// <summary>
+/// Pass null to hide the cursor.
+/// </summary>
 void Main_Window_Set_Cursor(SDL_Cursor * cursor)
 {
 	if (!_Started) {
@@ -707,6 +723,9 @@ void Main_Window_Set_Cursor(SDL_Cursor * cursor)
 }
 
 
+/// <summary>
+/// Don't destroy this cursor.
+/// </summary>
 SDL_Cursor * Main_Window_System_Cursor(UICursor shape)
 {
 	if (!_Started || shape < 0 || shape >= UI_CURSOR_COUNT) {
@@ -721,6 +740,10 @@ SDL_Cursor * Main_Window_System_Cursor(UICursor shape)
 }
 
 
+/// <summary>
+/// Replaces the arrow of Windows. The cursor is destroyed automatically. Pass null to get the arrow
+/// of Windows back.
+/// </summary>
 void Main_Window_Set_Arrow(SDL_Cursor * cursor)
 {
 	if (!_Started) {
@@ -767,6 +790,10 @@ void Main_Window_Set_Clipboard_Text(std::string const & text)
 }
 
 
+/// <summary>
+/// Call this before Main_Window_Create. The window stays hidden, and message boxes are written to
+/// the log and to stderr instead.
+/// </summary>
 void Main_Window_Set_Unattended(bool unattended)
 {
 	_Unattended = unattended;
@@ -796,6 +823,10 @@ void Main_Window_Error_Box(char const * title, char const * text)
 }
 
 
+/// <summary>
+/// Returns true for yes, and if Windows can't show the box. Without a player to answer it, the
+/// answer is no.
+/// </summary>
 bool Main_Window_Confirm_Box(char const * title, char const * text, char const * yes, char const * no)
 {
 	if (_Unattended) {

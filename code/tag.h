@@ -67,41 +67,19 @@ class TagClass : public AbstractClass
 		bool Is_One_Of_A_Kind(void);
 
 	public:
-		/*
-		 * Pointer to the tag type this tag was built from. It supplies the persistence rule
-		 * and the trigger types that the tag's triggers were made out of.
-		 */
 		TagTypeClass *Class;
 
-		/*
-		 * This is the head of the chain of triggers hanging off this tag. Every one of them
-		 * is checked against each event that springs the tag.
-		 */
+		// The first one. The others follow through LinkedTo.
 		TriggerClass *Trigger;
 
-		/*
-		 * This is the number of objects and cells that this tag is currently riding on. A
-		 * "semi-persistent" tag holds its fire until only one attachment is left, so that it
-		 * goes off on the last of a group rather than on the first.
-		 */
+		// Number of objects and cells with this tag.
 		int AttachCount;
 
-		/*
-		 * This is the map cell this tag rides on. If it is CELL_NONE, then the tag is attached
-		 * to an object rather than to the map.
-		 */
+		// Only for a tag on a cell.
 		Cell CellID;
 
-		/*
-		 * If this tag has been condemned and is merely waiting on the list to be deleted,
-		 * then this flag will be true.
-		 */
 		bool IsToDie;
 
-		/*
-		 * This flag is true for as long as the tag's triggers are firing. It keeps a tag from
-		 * springing on an event that its own actions caused.
-		 */
 		bool IsCurrentlySprung;
 };
 

@@ -1,17 +1,15 @@
 ---
 key: BaseNormal
-summary: Whether this placed building can anchor later building placements.
-see_also: [Adjacent, "system:base-adjacency"]
+summary: Allows players to place other buildings near this one.
+section: base-adjacency#build-area
+see_also: [Adjacent]
 when_omitted:
   kind: value
   value: "yes"
 ---
 
-```ini title="rules.ini"
-[GAPOWR]
-BaseNormal=no
-```
+Set it to `no` on the deployed form of combat vehicles, such as artillery. Otherwise, players can build next to a deployed vehicle anywhere on the map.
 
-`BaseNormal=no` stops a placed `GAPOWR` from serving as an [anchor](/systems/base-adjacency/), so a player cannot use it to place another building nearby. This applies to the owner's placements and to an ally's alike.
+Captured buildings also extend the build area, even civilian ones, unless they have `BaseNormal=no`.
 
-The setting belongs to the building already on the map. How far a pending building searches for an anchor is set by that pending building's [`Adjacent`](/keys/adjacent/).
+The sections of a [laser fence](/keys/laserfence/) are separate buildings, so set `BaseNormal=no` on them too if players shouldn't build next to the fence.

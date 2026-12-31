@@ -1,12 +1,13 @@
 ---
 key: SurvivorRate
-summary: The fraction of a structure's cost that decides how many survivors leave it.
+summary: The share of a building's cost that determines how many infantry units get out when it is destroyed or sold.
+section: destruction-and-debris#building-survivors
 see_also: ["system:capture"]
 when_omitted:
   kind: value
   value: ".5"
 ---
 
-A structure's survivor count is its cost multiplied by `SurvivorRate` and divided by the [`SurvivorDivisor`](/keys/survivordivisor/) that is applied for the structure's side, rounded down and then limited to between 1 and 5. The cost is what the structure's current owner pays for its type. A higher rate gives more survivors, but only within that range of 1 to 5.
+`0` doesn't turn survivors off, because the calculated number is always at least 1. Set [`SurvivorDivisor=0`](/keys/survivordivisor/) for that, or [`Crewed=no`](/keys/crewed/) on the building.
 
-Only a [`Crewed=yes`](/keys/crewed/) type produces survivors. A sold structure tries to place every survivor. A survivor with no free spot to stand on is lost. A destroyed structure rolls for them cell by cell. [Survivors](/systems/capture/#survivors) covers those odds and how a capture or an armed demolition charge changes them.
+This value is the same for all sides. To change the number for one side, set its `SurvivorDivisor`.

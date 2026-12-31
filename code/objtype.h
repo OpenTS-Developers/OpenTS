@@ -34,11 +34,6 @@ class ObjectTypeClass : public AbstractTypeClass
 		typedef AbstractTypeClass BASECLASS;
 
 	public:
-		/*
-		 * This is the color that this object type's radial range indicator is drawn in. Both
-		 * the ellipse and the spokes sweeping around it use it, so a sensor array and a cloak
-		 * generator can be told apart at a glance.
-		 */
 		RGBClass RadialColor;
 
 		/*
@@ -59,26 +54,15 @@ class ObjectTypeClass : public AbstractTypeClass
 		void const * ImageData;
 		void const * AlphaImageData;
 
-		/*
-		 * These are the voxel models and motion data for this object type -- the body, the
-		 * turret (or the APC's weapon), and the barrel. They are filled in after this object
-		 * is constructed, and the whole set is discarded if any piece of it fails to load.
-		 */
 		VoxelDataStruct Voxel;
+		// The turret, or the body of the APC in water. AuxVoxel2 is the barrel.
 		VoxelDataStruct AuxVoxel;
 		VoxelDataStruct AuxVoxel2;
 
-		/*
-		 * This is the largest dimension of this object type's artwork in pixels -- the widest
-		 * voxel layer, or the shape's width or height -- and never less than eight. It stands
-		 * in wherever only a rough size is wanted, such as the dimensions a unit reports.
-		 */
+		// The largest dimension of the image, but at least 8. In pixels, or in voxels for a voxel
+		// model.
 		int MaxSize;
 
-		/*
-		 * This is the sound effect that plays when this object type is crushed under a
-		 * vehicle. If VOC_NONE, then the crushing happens silently.
-		 */
 		VocType CrushSound;
 
 		/*
@@ -148,39 +132,16 @@ class ObjectTypeClass : public AbstractTypeClass
 		*/
 		bool IsFootprint;
 
-		/*
-		 * If this object type is drawn as a voxel model rather than a flat shape, then this
-		 * flag will be true. A voxel type takes its artwork from a .VXL and .HVA pair rather
-		 * than a .SHP, and is rendered fresh from whatever angle it is facing.
-		 */
 		bool IsVoxel;
 
-		/*
-		 * If the artwork for this object uses the new theater naming convention, then this flag
-		 * will be true. Where IsTheater swaps the file extension, this convention rewrites the
-		 * second letter of the graphic name to pick the temperate or snow version of the art.
-		 */
+		// The second letter of the image name depends on the theater. See
+		// Theater_Naming_Convention.
 		bool IsNewTheater;
 
-		/*
-		 * If this object type shows a radial range indicator while it is selected, then this
-		 * flag will be true. Sensor arrays and cloak generators use it to show the player how
-		 * far their field reaches.
-		 */
 		bool IsHasRadialIndicator;
 
-		/*
-		 * If this object type can pass through an active firestorm wall unharmed, then this
-		 * flag will be true. Anything else that touches the wall, or that is caught trying to
-		 * move into it, is destroyed outright.
-		 */
 		bool IsIgnoresFirestorm;
 
-		/*
-		 * These are the caches of rendered voxel images -- one per model, plus one for the
-		 * body's shadow. A frame already rendered at a given facing is blitted from the cache
-		 * rather than drawn again, which is what makes a screen of voxels affordable.
-		 */
 		VoxelIndexClass VoxelIndex;
 		VoxelIndexClass AuxVoxelIndex;
 		VoxelIndexClass ShadowVoxelIndex;
@@ -237,22 +198,9 @@ class ObjectTypeClass : public AbstractTypeClass
 		static void const * SelectShapes;
 		static void const * PipShapes;
 
-		/*
-		 * This points to the pip imagery that everything except a building draws with. Pips
-		 * appear beside the health bar to show cargo, ammunition, or a harvester's load.
-		 */
 		static void const * Pip2Shapes;
 
-		/*
-		 * This points to the talk bubble imagery. A trigger or team mission can put one of
-		 * these bubbles over a character for a while, so the player can see who is speaking.
-		 */
 		static void const * TalkBubbleShapes;
 
-		/*
-		 * This is the list of every object type in the game, in the order the types were
-		 * created. Each object type adds itself here when it is constructed, so that a type
-		 * can be looked up by its name and so that every type can be visited at once.
-		 */
 		static DynamicVectorClass<ObjectTypeClass *> ObjectTypes;
 };

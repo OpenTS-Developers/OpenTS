@@ -1,5 +1,5 @@
 ---
-title: Draw the in-game tooltips as a UI document
+title: Allow mods to change the font and colors of the tooltips
 category: feature
 release: 0.2.0
 targets:
@@ -13,4 +13,4 @@ credit:
 - ZivDero
 ---
 
-The tooltips over the sidebar and the tactical view are now drawn from `gametip.rml` in the `ui` directory, in the game's tooltip font, colors and frame. A mod can restyle them in `gametip.rcss`, including drawing them in any of the game's other fonts.
+The tooltips on the map and the sidebar are now made with `gametip.rml` in the [`ui` folder](/systems/ui-files/#tooltips). They have the same font, colors and border as before. A mod can change them in `gametip.rcss`, and use any other [font of the game](/systems/ui-files/#game-fonts).

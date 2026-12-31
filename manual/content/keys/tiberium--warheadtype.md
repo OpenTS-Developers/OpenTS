@@ -1,15 +1,15 @@
 ---
 key: Tiberium
 scope: warheadtype
-label: Sets Tiberium off
-see_also: ["system:tiberium", "ChainReaction"]
+label: Warheads
+summary: Lets the warhead destroy Tiberium and set off chain reactions in it, if the overlay has ChainReaction=yes.
+section: tiberium#chain-reactions
+see_also: ["ChainReaction"]
 when_omitted:
   kind: value
   value: "no"
 ---
 
-An explosion from a `Tiberium=yes` warhead can set off the Tiberium in its cell when the cell's overlay is a [`ChainReaction=yes`](/keys/chainreaction/) Tiberium overlay. The same explosion also thins that cell's Tiberium. Explosions from other warheads leave such a cell alone. [Tiberium damage](/systems/tiberium/#damage) gives the detonation chance and the thinning.
+Even if the Tiberium doesn't explode, every 10 points of the weapon's damage remove one growth stage from the cell.
 
-A sonic wave passing over the cell can set the Tiberium off whatever its warhead.
-
-The flag makes no difference to a `ChainReaction=yes` overlay that is not Tiberium; the [`ChainReaction`](/keys/chainreaction/) page covers that case.
+Sonic weapons don't need this setting. They can set off the Tiberium in all cells that their wave passes.

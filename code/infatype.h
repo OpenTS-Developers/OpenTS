@@ -54,23 +54,11 @@ class InfantryTypeClass : public TechnoTypeClass
 		int FireLaunch;
 		int ProneLaunch;
 
-		/*
-		 * These are the incidental voices this soldier mutters -- the first is idle chatter
-		 * for when it is left unselected, the second a remark spoken as it leaves a transport.
-		 */
+		// The first sound is for idle animations, the second for leaving a building or transport.
 		TypeList<int> VoiceComment;
 
-		/*
-		 * If this infantry type is a cyborg, then this flag will be true. A cyborg blows
-		 * apart rather than falling over when killed, may go berzerk once half destroyed,
-		 * and unlike flesh and blood it is susceptible to an EM pulse.
-		 */
 		bool IsCyborg;
 
-		/*
-		 * If this infantry type is immune to fear, then this flag will be true. Such a soldier
-		 * never accumulates Fear, so it will neither cower nor run from what is shooting it.
-		 */
 		bool IsFearless;
 
 		/*
@@ -92,10 +80,6 @@ class InfantryTypeClass : public TechnoTypeClass
 		*/
 		bool IsFraidyCat;
 
-		/*
-		 * If this infantry type can stand in tiberium unharmed, then this flag will be true.
-		 * Everyone else is poisoned for as long as they remain in the field.
-		 */
 		bool IsTiberiumProof;
 
 		/*
@@ -112,63 +96,24 @@ class InfantryTypeClass : public TechnoTypeClass
 		*/
 		bool IsBomber;
 
-		/*
-		 * If this infantry type is an engineer, then this flag will be true. An engineer
-		 * captures or repairs a building by walking into it, and is consumed in the process.
-		 */
 		bool IsEngineer;
 
-		/*
-		 * If this infantry type masquerades as somebody else, then this flag will be true. To
-		 * every house but its owner it is drawn and named as the Disguise rule's type, and no
-		 * enemy will willingly shoot at it.
-		 */
+		// Other players see the unit as the Disguise infantry of its side.
 		bool IsDisguised;
 
-		/*
-		 * If this infantry type spies on a building instead of capturing it, then this flag
-		 * will be true. Walking into an enemy structure hands its intelligence over to the
-		 * agent's house and consumes the agent.
-		 */
 		bool IsAgent;
 
-		/*
-		 * If this infantry type steals rather than fights, then this flag will be true. A
-		 * thief hunts tiberium processing structures for want of a weapon, and seizes any
-		 * enemy vehicle it can reach, being consumed in the exchange.
-		 */
+		// Steals the enemy vehicle that it is moving to, in any mission.
 		bool IsThief;
 
-		/*
-		 * If this infantry type may commandeer enemy vehicles, then this flag will be true.
-		 * It puts the capture cursor over a vehicle and, for a soldier with no weapon of its
-		 * own, narrows the list of things worth attacking down to vehicles alone.
-		 */
 		bool IsVehicleThief;
 
-		/*
-		 * If this infantry type is an attack dog rather than a soldier, then this flag will
-		 * be true. A dog beds down in tiberium while guarding, panics outright once badly
-		 * wounded, and has a burning death animation of its own.
-		 */
 		bool IsDoggie;
 
-		/*
-		 * If this infantry type gets about on a jump jet, then this flag will be true. While
-		 * airborne it ignores the terrain below it entirely, but an ion storm grounds it and
-		 * puts it back to walking.
-		 */
 		bool IsJumpJet;
 
-		/*
-		 * If this infantry type shrugs off webbing weapons, then this flag will be true.
-		 * Everyone else is snared in place and struggles for as long as the warhead specifies.
-		 */
 		bool IsWebImmune;
 
-		/*
-		**	This is the explicit infantry type class constructor.
-		*/
 		InfantryTypeClass(char const * ininame = NULL);
 		virtual ~InfantryTypeClass() override;
 

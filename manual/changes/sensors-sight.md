@@ -1,5 +1,5 @@
 ---
-title: Detect cloaked enemies with mobile sensors
+title: Allow units and normal buildings to have sensors that detect cloaked enemies
 category: feature
 release: 0.3.0
 targets:
@@ -21,4 +21,4 @@ targets:
 credit: [ZivDero]
 ---
 
-In a vehicle, infantry, aircraft or structure section of `rules.ini`, set `SensorsSight=` to a positive radius in cells to let the owner detect cloaked enemies without uncloaking them. Coverage moves with the object. On a sensor array, this radius replaces the cloak radius for detection.
+[`SensorsSight`](/keys/sensorssight/) gives a unit or building [sensor coverage](/systems/cloaking/#sensor-coverage) with this radius in cells. Its player sees cloaked enemies there, and they stay cloaked. The coverage moves with the unit. On a sensor array, `SensorsSight` is used instead of [`CloakRadiusInCells`](/keys/cloakradiusincells/).

@@ -1,5 +1,5 @@
 ---
-title: Add warhead damage modifiers for each kind of object
+title: Allow warheads to do more or less damage to all infantry, vehicles, aircraft, buildings or trees
 category: feature
 release: 0.3.0
 targets:
@@ -27,6 +27,6 @@ targets:
 credit: [ZivDero]
 ---
 
-A warhead can now deal more or less damage to one kind of object, whatever its armor, with `InfantryModifier=`, `VehicleModifier=`, `AircraftModifier=`, `BuildingModifier=` and `TerrainModifier=`. Each multiplies the `Verses=` value, both for damage and when an object chooses a weapon or a target.
+[`InfantryModifier`](/keys/infantrymodifier/), [`VehicleModifier`](/keys/vehiclemodifier/), [`AircraftModifier`](/keys/aircraftmodifier/), [`BuildingModifier`](/keys/buildingmodifier/) and [`TerrainModifier`](/keys/terrainmodifier/) set a damage percentage for a [type of target](/systems/warheads/#damage-by-type-of-target), regardless of its armor type. It is multiplied by the one in `Verses`, for the damage and also when units and buildings choose a weapon or a target.
 
-The keys follow Vinifera.
+These settings come from Vinifera.

@@ -13,8 +13,6 @@
 
 #include <memory>
 
-// The classes a saved game or a unit type can name by class identifier. Startup
-// registers each one; nothing is created for an identifier nobody registered.
 using ClassCreatorType = std::unique_ptr<IPersistent> (*)(void);
 
 void Register_Class(ClassID const & classid, ClassCreatorType creator);

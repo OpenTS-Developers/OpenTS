@@ -26,14 +26,6 @@
  *                                                                                             *
  *                  Last Update : December 5, 1995 [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   ControlClass::Action -- Normal action for control gadget objects.                         *
- *   ControlClass::ControlClass -- Constructor for control class objects.                      *
- *   ControlClass::ControlClass -- Copy constructor for control gadget.                        *
- *   ControlClass::Draw_Me -- Draw logic for the control class object.                         *
- *   ControlClass::Get_ID -- Gets the ID number for this gadget.                               *
- *   ControlClass::Make_Peer -- Assigns a peer gadget to this gadget.                          *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

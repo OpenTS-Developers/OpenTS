@@ -17,14 +17,13 @@
 
 namespace {
 
-// How much a producer may write in one pass, so one stream cannot hold the
-// feeder for long.
+// Limits how long the other streams have to wait.
 unsigned const MAX_FRAMES_PER_PASS = 48000;
 
-// Frames of one read from a miniaudio decoder.
+// For all files except AUD files.
 unsigned const OTHER_READ_FRAMES = 4096;
 
-// The most catch-up rendered in one recovery pass.
+// A tenth of a second.
 unsigned const MAX_PUMP_FRAMES = 4800;
 
 } // namespace
@@ -41,6 +40,9 @@ bool AudioStreamClass::Init(unsigned frames, unsigned channels, unsigned rate)
 }
 
 
+/// <summary>
+/// Call AudioFeederClass::Detach first, and make sure that no voice plays the stream.
+/// </summary>
 void AudioStreamClass::Reset(void)
 {
 	Ring.Reset();
@@ -117,6 +119,9 @@ bool AudioFileStreamProducerClass::Rewind(void)
 }
 
 
+/// <summary>
+/// Returns 0 if the length isn't known, as for Ogg Vorbis files.
+/// </summary>
 uint64_t AudioFileStreamProducerClass::Length_Frames(void) const
 {
 	if (Source == nullptr) {
@@ -160,13 +165,14 @@ bool AudioFileStreamProducerClass::Fill_Aud(AudioStreamClass & stream)
 	unsigned framebytes = ChannelCount * (Aud_Bits(Header) / 8);
 	unsigned chunkframes = Aud.Max_Chunk_Frames();
 	unsigned written = 0;
+	// A file without any frames would repeat forever, so stop if we have to rewind twice in a row.
 	bool rewound = false;
 
 	while (written < MAX_FRAMES_PER_PASS && stream.Ring.Available_Write() >= chunkframes) {
 		unsigned frames = 0;
 
+		// Start again at the end of the file.
 		if (DataRemaining == 0) {
-			// A looping file that yields nothing after a rewind has ended for good.
 			if (rewound || !Loop.load(std::memory_order_relaxed) || !Rewind()) {
 				Ended = true;
 				return(false);
@@ -175,6 +181,7 @@ bool AudioFileStreamProducerClass::Fill_Aud(AudioStreamClass & stream)
 			continue;
 		}
 
+		// Decode a chunk. If it is damaged, the file ends here.
 		if (Aud.Is_Chunked()) {
 			AUDChunkHeaderType chunk;
 			if (DataRemaining < sizeof(chunk) || Source->Read(&chunk, sizeof(chunk)) != sizeof(chunk)) {
@@ -197,6 +204,7 @@ bool AudioFileStreamProducerClass::Fill_Aud(AudioStreamClass & stream)
 				continue;
 			}
 		} else {
+			// The file isn't compressed.
 			size_t bytes = (size_t)chunkframes * framebytes;
 			if (bytes > DataRemaining) {
 				bytes = DataRemaining;
@@ -259,6 +267,9 @@ unsigned AudioPushStreamProducerClass::Free_Frames(void) const
 }
 
 
+/// <summary>
+/// Returns how many frames fit into the stream.
+/// </summary>
 unsigned AudioPushStreamProducerClass::Push(void const * pcm, unsigned bytes, bool eightbit)
 {
 	if (Stream == nullptr || pcm == nullptr) {
@@ -374,6 +385,9 @@ void AudioFeederClass::Stop(void)
 }
 
 
+/// <summary>
+/// Call Detach before you delete the stream or the producer.
+/// </summary>
 bool AudioFeederClass::Attach(unsigned slot, AudioStreamClass * stream, AudioStreamProducerClass * producer)
 {
 	if (slot >= AUDIO_MAX_STREAMS || stream == nullptr || producer == nullptr) {
@@ -390,6 +404,9 @@ bool AudioFeederClass::Attach(unsigned slot, AudioStreamClass * stream, AudioStr
 }
 
 
+/// <summary>
+/// Closes the producer and waits until the feeder thread no longer uses it.
+/// </summary>
 void AudioFeederClass::Detach(unsigned slot)
 {
 	if (slot >= AUDIO_MAX_STREAMS) {
@@ -459,8 +476,7 @@ void AudioFeederClass::Service_Device(void)
 	if (Device == nullptr || Mixer == nullptr) {
 		return;
 	}
-	// A device closed for reopening reports neither lost nor running, so once
-	// recovery has begun only the device running again ends it.
+	// While we open the device again, it is neither lost nor running.
 	bool lost = !Device->Is_Running() && (Device->Is_Lost() || Recovering.load(std::memory_order_acquire));
 	if (!lost) {
 		Recovering.store(false, std::memory_order_release);
@@ -475,8 +491,8 @@ void AudioFeederClass::Service_Device(void)
 		LastPump = now;
 	}
 
-	// Render into the void at the wall-clock rate so voices finish, streams
-	// drain and the movie clock advances.
+	// Nobody calls the mixer without a device. Do it here and throw away the result, so that the
+	// sounds still end.
 	double seconds = std::chrono::duration<double>(now - LastPump).count();
 	unsigned frames = std::min((unsigned)(seconds * Mixer->Rate()), MAX_PUMP_FRAMES);
 	if (frames > 0) {
@@ -488,6 +504,7 @@ void AudioFeederClass::Service_Device(void)
 		}
 	}
 
+	// Try to start the device again. If that doesn't help for a while, open it again.
 	if (now - LastRetry >= std::chrono::milliseconds(RetryMs)) {
 		LastRetry = now;
 		if (!Device->Start() && now - LostSince >= std::chrono::milliseconds(ReopenMs)) {

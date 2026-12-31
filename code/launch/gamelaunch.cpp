@@ -7,13 +7,17 @@
  * See LICENSE.md for applicable additional terms and warranty disclaimers.
  ******************************************************************************/
 
-
 #include "launch/gamelaunch.h"
+
+#include "launch/launchfields.hh"
+
+#include "utf8.h"
 
 #include <algorithm>
 #include <cctype>
 #include <climits>
 #include <cstdarg>
+#include <cstddef>
 #include <cstdio>
 #include <cstring>
 #include <set>
@@ -27,23 +31,36 @@ using Launch::Is_Address;
 using Launch::Is_Tunnel_Number;
 
 
-/// <summary>Sets fault to a printf style description.</summary>
-/// <returns>false, so a caller can set a fault and refuse in one statement.</returns>
+std::uint32_t const Launch::RESULT_CRASH_PATH_FIELD = Launch::Field::Result::CRASH_PATH;
+
+
+namespace {
+
+// The result file needs valid UTF-8, so don't cut a character in half.
+std::string Fault_Text(char const * format, va_list args)
+{
+	constexpr std::size_t LENGTH_MAX = 255;
+	char buffer[LENGTH_MAX + 2];
+	std::vsnprintf(buffer, sizeof(buffer), format, args);
+	return(std::string(buffer, UTF8::Boundary_Before(buffer, LENGTH_MAX)));
+}
+
+}
+
+
+/// <summary>
+/// Always returns false, so that you can write "return(Fault(...))".
+/// </summary>
 bool Launch::Fault(std::string & fault, char const * format, ...)
 {
-	char buffer[256];
-
 	va_list args;
 	va_start(args, format);
-	std::vsnprintf(buffer, sizeof(buffer), format, args);
+	fault = Fault_Text(format, args);
 	va_end(args);
-
-	fault = buffer;
 	return(false);
 }
 
 
-/// <summary>Is this a dotted IPv4 address other than 0.0.0.0?</summary>
 bool Launch::Is_Address(std::string const & text)
 {
 	unsigned quad[4] = {};
@@ -63,7 +80,9 @@ bool Launch::Is_Address(std::string const & text)
 }
 
 
-/// <summary>Accepts a tunnel number as the client writes it: nonzero, within sixteen bits either side of zero.</summary>
+/// <summary>
+/// For the number of a player on a tunnel, which is used instead of a port.
+/// </summary>
 bool Launch::Is_Tunnel_Number(int value)
 {
 	return(value != 0 && value >= -65535 && value <= 65535);
@@ -81,7 +100,10 @@ constexpr unsigned EVERY = G::KIND_CAMPAIGN | MATCH;
 constexpr std::int64_t FLAG_LOW = 0;
 constexpr std::int64_t FLAG_HIGH = 1;
 
-// Sorted by key in ascending byte order, the order To_Message writes them in.
+// Always the same seed, so that the same map gives the same picture.
+constexpr std::uint32_t PICTURE_SEED = 1;
+
+// Keep this in the order of the names. Recordings need them sorted.
 G::OptionEntry const OPTIONS[] = {
 	{ "AIDifficulty", G::OptionType::NUMBER, MATCH, &O::AIDifficulty, 0, G::DIFFICULTY_COUNT - 1 },
 	{ "AlliesAllowed", G::OptionType::FLAG, MATCH, &O::AlliesAllowed, FLAG_LOW, FLAG_HIGH },
@@ -120,29 +142,21 @@ struct FaultOut {
 
 bool Fault(FaultOut & fault, char const * format, ...)
 {
-	char buffer[256];
-
 	va_list args;
 	va_start(args, format);
-	std::vsnprintf(buffer, sizeof(buffer), format, args);
+	fault.Text = Fault_Text(format, args);
 	va_end(args);
-
-	fault.Text = buffer;
 	return(false);
 }
 
 
-/// <summary>Sets the fault text, and its site when the caller asked for one; player is -1 for none.</summary>
 bool Fault_At(FaultOut & fault, int player, std::string const & field, char const * format, ...)
 {
-	char buffer[256];
-
 	va_list args;
 	va_start(args, format);
-	std::vsnprintf(buffer, sizeof(buffer), format, args);
+	fault.Text = Fault_Text(format, args);
 	va_end(args);
 
-	fault.Text = buffer;
 	if (fault.Site != nullptr) {
 		fault.Site->Player = player;
 		fault.Site->Field = field;
@@ -162,9 +176,9 @@ bool Same_Name(std::string const & one, std::string const & two)
 unsigned Kind_Bit(Launch::GameKind kind)
 {
 	switch (kind) {
-		case Launch::GameKind::GAME_KIND_CAMPAIGN: return(G::KIND_CAMPAIGN);
-		case Launch::GameKind::GAME_KIND_SKIRMISH: return(G::KIND_SKIRMISH);
-		case Launch::GameKind::GAME_KIND_MULTIPLAYER: return(G::KIND_MULTIPLAYER);
+		case Launch::GameKind::CAMPAIGN: return(G::KIND_CAMPAIGN);
+		case Launch::GameKind::SKIRMISH: return(G::KIND_SKIRMISH);
+		case Launch::GameKind::MULTIPLAYER: return(G::KIND_MULTIPLAYER);
 		default: return(0);
 	}
 }
@@ -197,28 +211,27 @@ G::OptionEntry const * Find_Option(std::string const & key)
 }
 
 
-/// <summary>Checks one option of a request against the table and stores its value in options.</summary>
 bool Take_Option(Launch::Message::Option const & option, unsigned kind, G::LimitsType const & limits, O & options, FaultOut & fault)
 {
 	G::OptionEntry const * entry = Find_Option(option.Key);
 	if (entry == nullptr) {
-		return(Fault_At(fault, -1, "options." + option.Key, "The launch sets the option %s, which this version does not read.", option.Key.c_str()));
+		return(Fault_At(fault, -1, "options." + option.Key, "Unknown option: %s.", option.Key.c_str()));
 	}
 	if ((entry->Kinds & kind) == 0) {
-		return(Fault_At(fault, -1, "options." + option.Key, "The option %s does not apply to a %s game.", entry->Key, Kind_Name(kind)));
+		return(Fault_At(fault, -1, "options." + option.Key, "The option %s can't be used in a %s game.", entry->Key, Kind_Name(kind)));
 	}
 
 	std::int64_t value = 0;
 	if (entry->Type == G::OptionType::FLAG) {
 		bool const * flag = std::get_if<bool>(&option.Value);
 		if (flag == nullptr) {
-			return(Fault_At(fault, -1, "options." + option.Key, "The option %s takes a flag.", entry->Key));
+			return(Fault_At(fault, -1, "options." + option.Key, "The option %s must be a flag (true or false).", entry->Key));
 		}
 		value = *flag ? 1 : 0;
 	} else {
 		std::int64_t const * number = std::get_if<std::int64_t>(&option.Value);
 		if (number == nullptr) {
-			return(Fault_At(fault, -1, "options." + option.Key, "The option %s takes a number.", entry->Key));
+			return(Fault_At(fault, -1, "options." + option.Key, "The option %s must be a number.", entry->Key));
 		}
 		value = *number;
 	}
@@ -228,8 +241,7 @@ bool Take_Option(Launch::Message::Option const & option, unsigned kind, G::Limit
 		highest = limits.Campaigns - 1;
 	}
 	if (value < entry->Lowest || value > highest) {
-		return(Fault_At(fault, -1, "options." + option.Key, "The option %s is %lld, outside %lld to %lld.", entry->Key,
-			(long long)value, (long long)entry->Lowest, (long long)highest));
+		return(Fault_At(fault, -1, "options." + option.Key, "The option %s is %lld, but it must be from %lld to %lld.", entry->Key, (long long)value, (long long)entry->Lowest, (long long)highest));
 	}
 
 	std::visit([&](auto member) {
@@ -240,56 +252,57 @@ bool Take_Option(Launch::Message::Option const & option, unsigned kind, G::Limit
 }
 
 
-/// <summary>Checks the player at index against the rules of a request and converts it.</summary>
 bool Take_Player(Launch::Message::Game const & request, std::size_t index, unsigned kind, G::LimitsType const & limits, G::PlayerType & taken, FaultOut & fault)
 {
 	Launch::Message::Player const & player = request.Players[index];
 	int const number = int(index);
 
+	// Check the name and the kind of player.
 	if (player.Name.size() > G::NAME_LENGTH_MAX) {
-		return(Fault_At(fault, number, "name", "Player %d has a name longer than %d bytes.", number, G::NAME_LENGTH_MAX));
+		return(Fault_At(fault, number, "name", "The name of player %d is longer than %d bytes.", number, G::NAME_LENGTH_MAX));
 	}
 	if (player.Human && player.Name.empty()) {
-		return(Fault_At(fault, number, "name", "Player %d is human and has no name.", number));
+		return(Fault_At(fault, number, "name", "Player %d has no name.", number));
 	}
 	if (player.Observer && !player.Human) {
-		return(Fault_At(fault, number, "observer", "Player %d is a computer player and an observer; only a human player observes.", number));
+		return(Fault_At(fault, number, "observer", "Player %d is an AI player, so it can't be an observer.", number));
 	}
 	if (player.AILevel) {
 		if (player.Human) {
-			return(Fault_At(fault, number, "ai_level", "Player %d is human and sets ai_level, which only a computer player takes.", number));
+			return(Fault_At(fault, number, "ai_level", "Player %d is human, but ai_level is only for AI players.", number));
 		}
 		if (*player.AILevel < 0 || *player.AILevel >= G::DIFFICULTY_COUNT) {
-			return(Fault_At(fault, number, "ai_level", "Player %d sets ai_level %d, outside 0 to %d.", number, *player.AILevel, G::DIFFICULTY_COUNT - 1));
+			return(Fault_At(fault, number, "ai_level", "The ai_level of player %d is %d, but it must be from 0 to %d.", number, *player.AILevel, G::DIFFICULTY_COUNT - 1));
 		}
 	}
 
-	// A campaign's player takes the house the mission gives it, so these are not read.
+	// Check the country, the color and the start position. In the campaign, the mission sets them.
 	if (kind != G::KIND_CAMPAIGN) {
 		if (player.Country < -1 || player.Country >= limits.Countries) {
-			return(Fault_At(fault, number, "country", "Player %d asks for country %d; the rules have %d, numbered from 0.", number, player.Country, limits.Countries));
+			return(Fault_At(fault, number, "country", "The country of player %d is %d, but it must be from -1 to %d.", number, player.Country, limits.Countries - 1));
 		}
 		if (player.Color < -1 || player.Color >= limits.Colors) {
-			return(Fault_At(fault, number, "color", "Player %d asks for color %d; the rules have %d, numbered from 0.", number, player.Color, limits.Colors));
+			return(Fault_At(fault, number, "color", "The color of player %d is %d, but it must be from -1 to %d.", number, player.Color, limits.Colors - 1));
 		}
 		if (player.Start < -1 || player.Start >= G::START_MAX) {
-			return(Fault_At(fault, number, "start", "Player %d asks for start position %d, outside -1 to %d.", number, player.Start, G::START_MAX - 1));
+			return(Fault_At(fault, number, "start", "The start position of player %d is %d, but it must be from -1 to %d.", number, player.Start, G::START_MAX - 1));
 		}
 	}
 
+	// Check the allies.
 	int previous = -1;
 	for (std::uint32_t ally : player.Allies) {
 		if (ally >= request.Players.size()) {
-			return(Fault_At(fault, number, "allies", "Player %d lists ally %u, past the last player.", number, ally));
+			return(Fault_At(fault, number, "allies", "Player %d is allied with player %u, but there is no such player.", number, ally));
 		}
 		if (int(ally) == number) {
-			return(Fault_At(fault, number, "allies", "Player %d lists itself as an ally.", number));
+			return(Fault_At(fault, number, "allies", "Player %d is allied with itself.", number));
 		}
 		if (request.Players[ally].Observer) {
-			return(Fault_At(fault, number, "allies", "Player %d lists observer %u as an ally.", number, ally));
+			return(Fault_At(fault, number, "allies", "Player %d is allied with player %u, who is an observer.", number, ally));
 		}
 		if (int(ally) <= previous) {
-			return(Fault_At(fault, number, "allies", "Player %d lists its allies out of ascending order or twice.", number));
+			return(Fault_At(fault, number, "allies", "The allies of player %d aren't in ascending order, or one is there twice.", number));
 		}
 		previous = int(ally);
 		taken.Allies.push_back(int(ally));
@@ -308,9 +321,6 @@ bool Take_Player(Launch::Message::Game const & request, std::size_t index, unsig
 }
 
 
-/// <summary>
-/// Returns every option the engine reads from a launch, in ascending byte order of the key.
-/// </summary>
 std::span<Launch::Game::OptionEntry const> Launch::Game::Option_Table(void)
 {
 	return(OPTIONS);
@@ -318,11 +328,8 @@ std::span<Launch::Game::OptionEntry const> Launch::Game::Option_Table(void)
 
 
 /// <summary>
-/// Stores the game a play request gives when it keeps every rule of launch.proto and every limit
-/// of this version; otherwise sets fault to the first fault and leaves this unchanged.
+/// If something is wrong, fault gets a message for the player, and the object doesn't change.
 /// </summary>
-/// <param name="limits">The country, color, campaign, and global flag counts the request is checked against.</param>
-/// <param name="fault">Where to leave the sentence describing the first fault found.</param>
 bool Launch::Game::From_Message(Launch::Message::Game const & request, LimitsType const & limits, std::string & fault, Launch::FaultSite * site)
 {
 	FaultOut out{ fault, site };
@@ -330,29 +337,30 @@ bool Launch::Game::From_Message(Launch::Message::Game const & request, LimitsTyp
 		*site = Launch::FaultSite();
 	}
 
+	// Check the kind of game and the number of players.
 	unsigned const kind = Kind_Bit(request.Kind);
 	if (kind == 0) {
-		return(Fault_At(out, -1, "kind", "The launch kind %d is not a campaign, a skirmish, or a multiplayer game.", int(request.Kind)));
+		return(Fault_At(out, -1, "kind", "Unknown kind of game: %d.", int(request.Kind)));
 	}
 	if (request.Players.size() > PLAYER_MAX) {
-		return(Fault_At(out, -1, "players", "The launch lists %d players; the most a game takes is %d.", int(request.Players.size()), PLAYER_MAX));
+		return(Fault_At(out, -1, "players", "There are %d players, but the maximum is %d.", int(request.Players.size()), PLAYER_MAX));
 	}
 
-	int const humans = int(std::count_if(request.Players.begin(), request.Players.end(),
-		[](Launch::Message::Player const & player) { return(player.Human); }));
+	int const humans = int(std::count_if(request.Players.begin(), request.Players.end(), [](Launch::Message::Player const & player) { return(player.Human); }));
 	if (kind == KIND_CAMPAIGN) {
 		if (request.Players.size() != 1 || humans != 1) {
-			return(Fault_At(out, -1, "players", "A campaign launch lists exactly one player, the human one."));
+			return(Fault_At(out, -1, "players", "A campaign must have exactly one player, who must be human."));
 		}
 	} else if (humans == 0) {
-		return(Fault_At(out, -1, "players", "The launch lists no human player."));
+		return(Fault_At(out, -1, "players", "There is no human player."));
 	} else if ((humans > 1) != (kind == KIND_MULTIPLAYER)) {
-		return(Fault_At(out, -1, "kind", "A launch with %d human players is not a %s game.", humans, Kind_Name(kind)));
+		return(Fault_At(out, -1, "kind", "A skirmish must have one human player, and a multiplayer game at least two."));
 	}
 	if (kind == KIND_MULTIPLAYER && !request.Seed) {
-		return(Fault_At(out, -1, "seed", "A multiplayer launch needs a seed."));
+		return(Fault_At(out, -1, "seed", "A multiplayer game needs a seed."));
 	}
 
+	// Get the players.
 	Launch::Game game;
 	game.Kind = request.Kind;
 	game.Seed = request.Seed;
@@ -373,11 +381,11 @@ bool Launch::Game::From_Message(Launch::Message::Game const & request, LimitsTyp
 				continue;
 			}
 			if (!game.Players[index - 1].Human) {
-				return(Fault_At(out, int(index), "human", "Player %d is human and follows a computer player; human players come first.", int(index)));
+				return(Fault_At(out, int(index), "human", "Player %d is human, but comes after an AI player. The human players must come first.", int(index)));
 			}
 			for (std::size_t other = 0; other < index; other++) {
 				if (player.Color != -1 && game.Players[other].Color == player.Color) {
-					return(Fault_At(out, int(index), "color", "Players %d and %d are human and ask for the same color, %d.", int(other), int(index), player.Color));
+					return(Fault_At(out, int(index), "color", "Players %d and %d are both human and have the same color, %d.", int(other), int(index), player.Color));
 				}
 			}
 		}
@@ -393,26 +401,28 @@ bool Launch::Game::From_Message(Launch::Message::Game const & request, LimitsTyp
 		}
 	}
 
+	// Get the options.
 	std::set<std::string> seen;
 	for (Launch::Message::Option const & option : request.Options) {
 		if (!seen.insert(option.Key).second) {
-			return(Fault_At(out, -1, "options." + option.Key, "The launch sets the option %s twice.", option.Key.c_str()));
+			return(Fault_At(out, -1, "options." + option.Key, "The option %s is there twice.", option.Key.c_str()));
 		}
 		if (!Take_Option(option, kind, limits, game.Options, out)) {
 			return(false);
 		}
 	}
 
+	// Get the global flags.
 	if (kind != KIND_CAMPAIGN && !request.GlobalFlags.empty()) {
-		return(Fault_At(out, -1, "global_flags", "The launch sets global flags; only a campaign game takes them."));
+		return(Fault_At(out, -1, "global_flags", "Global flags can only be used in a campaign."));
 	}
 	for (std::size_t index = 0; index < request.GlobalFlags.size(); index++) {
 		std::uint32_t const flag = request.GlobalFlags[index];
 		if (flag >= std::uint32_t(limits.GlobalFlags)) {
-			return(Fault_At(out, -1, "global_flags", "The launch sets global flag %u; a scenario has %d, numbered from 0.", flag, limits.GlobalFlags));
+			return(Fault_At(out, -1, "global_flags", "The global flag %u doesn't exist. The last one is %d.", flag, limits.GlobalFlags - 1));
 		}
 		if (index > 0 && flag <= request.GlobalFlags[index - 1]) {
-			return(Fault_At(out, -1, "global_flags", "The launch lists global flag %u out of ascending order or twice.", flag));
+			return(Fault_At(out, -1, "global_flags", "The global flag %u isn't in ascending order, or it is there twice.", flag));
 		}
 		game.GlobalFlags.push_back(int(flag));
 	}
@@ -422,10 +432,6 @@ bool Launch::Game::From_Message(Launch::Message::Game const & request, LimitsTyp
 }
 
 
-/// <summary>
-/// Returns the game in its request form, with every option that applies to its kind, defaults
-/// included, in ascending key order. Two games with the same values encode to the same bytes.
-/// </summary>
 Launch::Message::Game Launch::Game::To_Message(void) const
 {
 	Launch::Message::Game launch;
@@ -469,122 +475,308 @@ Launch::Message::Game Launch::Game::To_Message(void) const
 }
 
 
-/// <summary>
-/// Returns whether this version runs a request, before anything is applied. Refuses a request
-/// that did not decode, one given with a conflicting switch, a verb or a part of one this
-/// version cannot run, and a capture request with the wrong combination of paths. The rules of
-/// a play request's game are checked later, by Game::From_Message, and those of a load request
-/// by Machine::From_Load.
-/// </summary>
-/// <param name="fault">What Decode_Request reported.</param>
-/// <param name="conflict">The command-line switch given with -LAUNCH=, or null for none.</param>
-/// <param name="refusal">Where to leave the sentence describing why the request is refused.</param>
-/// <returns>bool; Does this version run the request?</returns>
-bool Launch::Judge_Request(Launch::RequestFault fault, Launch::Message::Request const & request, char const * conflict, std::string & refusal)
+bool Launch::Can_Combine_Switches(char const * launch_switch, char const * other, std::string & reason)
 {
-	switch (fault) {
-		case Launch::RequestFault::NONE:
-			break;
-		case Launch::RequestFault::VERSION:
-			return(Fault(refusal, "The launch request has version %u; this version runs version %u.",
-				request.Version, Launch::REQUEST_VERSION));
-		case Launch::RequestFault::NO_VERB:
-			return(Fault(refusal, "The launch request asks for nothing this version can do."));
-		case Launch::RequestFault::TEXT:
-			return(Fault(refusal, "The launch request has text that is not UTF-8."));
-		default:
-			return(Fault(refusal, "The launch request is not a file this version can read."));
+	if (other != nullptr) {
+		return(Fault(reason, "%s can't be used together with %s.", launch_switch, other));
 	}
 
-	if (conflict != nullptr) {
-		return(Fault(refusal, "-LAUNCH= cannot be combined with %s.", conflict));
-	}
-
-	if (std::holds_alternative<Launch::Message::Replay>(request.Verb)) {
-		return(Fault(refusal, "This version cannot play a replay."));
-	}
-	if (std::holds_alternative<Launch::Message::Verify>(request.Verb)) {
-		return(Fault(refusal, "This version cannot verify a replay."));
-	}
-
-	if (Launch::Message::Play const * play = std::get_if<Launch::Message::Play>(&request.Verb)) {
-		if (play->Fixture) {
-			return(Fault(refusal, "The play request sets fixture, which this version does not run."));
-		}
-	}
-
-	if (Launch::Message::Capture const * capture = std::get_if<Launch::Message::Capture>(&request.Verb)) {
-		bool const shorthand = !capture->MapPath.empty() || !capture->OutPath.empty();
-		if (!capture->DescriptionPath.empty() && shorthand) {
-			return(Fault(refusal, "The capture request sets description_path together with map_path or out_path."));
-		}
-		if (capture->DescriptionPath.empty() && (capture->MapPath.empty() || capture->OutPath.empty())) {
-			return(Fault(refusal, "The capture request needs map_path and out_path, or description_path alone."));
-		}
-	}
-
-	refusal.clear();
+	reason.clear();
 	return(true);
 }
 
 
 /// <summary>
-/// Returns the result entry for a scenario that has just started. This version writes no
-/// replay, so the entry says recording was off.
+/// fault is the result of Decode_Request. This doesn't check the game of a play request.
 /// </summary>
+bool Launch::Can_Run_Request(Launch::RequestFault fault, Launch::Message::Request const & request, std::string & reason)
+{
+	switch (fault) {
+		case Launch::RequestFault::NONE:
+			break;
+		case Launch::RequestFault::VERSION:
+			return(Fault(reason, "The launch request has version %u, but this version of the game needs version %u.", request.Version, Launch::REQUEST_VERSION));
+		case Launch::RequestFault::NO_VERB:
+			return(Fault(reason, "The launch request doesn't contain anything that this version can start."));
+		case Launch::RequestFault::TEXT:
+			return(Fault(reason, "The launch request contains text that isn't valid UTF-8."));
+		default:
+			return(Fault(reason, "The file isn't a valid launch request."));
+	}
+
+	if (Launch::Message::Replay const * replay = std::get_if<Launch::Message::Replay>(&request.Verb)) {
+		if (replay->File.empty()) {
+			return(Fault(reason, "No replay file was given."));
+		}
+		if (replay->WatchPlayer) {
+			return(Fault(reason, "This version doesn't support watch_player."));
+		}
+		if (replay->FreeView) {
+			return(Fault(reason, "This version doesn't support free_view."));
+		}
+		if (replay->StartFrame != 0) {
+			return(Fault(reason, "This version doesn't support start_frame."));
+		}
+	}
+	if (Launch::Message::Verify const * verify = std::get_if<Launch::Message::Verify>(&request.Verb)) {
+		if (verify->File.empty()) {
+			return(Fault(reason, "No replay file was given."));
+		}
+	}
+
+	if (Launch::Message::Play const * play = std::get_if<Launch::Message::Play>(&request.Verb)) {
+		if (play->Fixture) {
+			return(Fault(reason, "This version doesn't support fixture."));
+		}
+	}
+
+	if (Launch::Message::Picture const * picture = std::get_if<Launch::Message::Picture>(&request.Verb)) {
+		if (picture->MapPath.empty() || picture->OutPath.empty()) {
+			return(Fault(reason, "A map picture needs a map and an output file."));
+		}
+		if (picture->Shroud != Launch::PictureShroud::NONE && picture->Shroud != Launch::PictureShroud::PLAYER) {
+			return(Fault(reason, "Unknown value for shroud: %d.", int(picture->Shroud)));
+		}
+		if (picture->Area != Launch::PictureArea::LOCAL && picture->Area != Launch::PictureArea::FULL) {
+			return(Fault(reason, "Unknown value for area: %d.", int(picture->Area)));
+		}
+	}
+
+	reason.clear();
+	return(true);
+}
+
+
+/// <summary>
+/// Only checks if game and machine fit together. Check each of them first.
+/// </summary>
+bool Launch::Can_Play_Setup(Launch::Game const & game, Launch::Machine const & machine, std::string & fault)
+{
+	bool const campaign = game.Kind == Launch::GameKind::CAMPAIGN;
+	bool const multiplayer = game.Kind == Launch::GameKind::MULTIPLAYER;
+
+	if (!campaign && game.Kind != Launch::GameKind::SKIRMISH && !multiplayer) {
+		return(Fault(fault, "The game isn't a campaign, a skirmish or a multiplayer game."));
+	}
+	if (!campaign && (machine.LocalPlayer < 0 || machine.LocalPlayer >= int(game.Players.size()) || !game.Players[machine.LocalPlayer].Human)) {
+		return(Fault(fault, "The local player isn't one of the human players."));
+	}
+	if (machine.Network && machine.Standalone) {
+		return(Fault(fault, "A game with all players on one computer can't have network settings."));
+	}
+	if (machine.Network && machine.Playback) {
+		return(Fault(fault, "A replay can't have network settings."));
+	}
+	if (!multiplayer && machine.Network) {
+		return(Fault(fault, "Only a multiplayer game can have network settings."));
+	}
+	if (multiplayer && !machine.Network && !machine.Standalone && !machine.Playback) {
+		return(Fault(fault, "A multiplayer game needs network settings."));
+	}
+
+	fault.clear();
+	return(true);
+}
+
+
+/// <summary>
+/// Without a game in the picture, an observer watches an empty skirmish. If it returns false, game
+/// and machine don't change.
+/// </summary>
+bool Launch::Set_Up_Picture(Launch::Message::Picture const & picture, bool campaign_map, Launch::Game::LimitsType const & limits, Launch::Game & game, Launch::Machine & machine, std::string & fault, Launch::FaultSite * site)
+{
+	if (site != nullptr) {
+		*site = Launch::FaultSite();
+	}
+
+	Launch::Message::Game request;
+	std::uint32_t const view = campaign_map ? 0 : picture.ViewPlayer.value_or(0);
+	if (campaign_map) {
+		request.Kind = Launch::GameKind::CAMPAIGN;
+		Launch::Message::Player player;
+		player.Name = "Player";
+		player.Human = true;
+		player.Country = -1;
+		player.Color = -1;
+		player.Start = -1;
+		request.Players.push_back(std::move(player));
+	} else if (picture.Game) {
+		if (picture.Game->Kind == Launch::GameKind::CAMPAIGN) {
+			return(Fault(fault, "The players for a map picture can't be from a campaign."));
+		}
+		request = *picture.Game;
+	} else {
+		request.Kind = Launch::GameKind::SKIRMISH;
+		Launch::Message::Player observer;
+		observer.Name = "Observer";
+		observer.Human = true;
+		observer.Observer = true;
+		observer.Country = 0;
+		observer.Color = 0;
+		observer.Start = -1;
+		request.Players.push_back(std::move(observer));
+
+		for (char const * key : { "Bases", "Crates", "FogOfWar" }) {
+			request.Options.push_back(Launch::Message::Option{ key, false, {} });
+		}
+		request.Options.push_back(Launch::Message::Option{ "UnitCount", std::int64_t(0), {} });
+	}
+
+	if (!request.Seed) {
+		request.Seed = PICTURE_SEED;
+	}
+
+	Launch::Game taken;
+	if (!taken.From_Message(request, limits, fault, site)) {
+		return(false);
+	}
+
+	Launch::Machine here;
+	here.LocalPlayer = int(std::min<std::uint32_t>(view, INT_MAX));
+	here.MapPath = picture.MapPath;
+	here.Standalone = true;
+	if (!Launch::Can_Play_Setup(taken, here, fault)) {
+		return(false);
+	}
+	bool const player_shroud = picture.Shroud == Launch::PictureShroud::PLAYER;
+	if (player_shroud && !campaign_map && taken.Players[here.LocalPlayer].Observer) {
+		return(Fault(fault, "The picture can't show the shroud of an observer."));
+	}
+
+	game = std::move(taken);
+	machine = std::move(here);
+	return(true);
+}
+
+
+bool Launch::Is_Headless(Launch::Message::Request const & request)
+{
+	return(std::holds_alternative<Launch::Message::Picture>(request.Verb) || std::holds_alternative<Launch::Message::Verify>(request.Verb));
+}
+
+
+/// <summary>
+/// local gets the index of the player who recorded the game.
+/// </summary>
+bool Launch::From_Recording(Launch::Message::Game const & recorded, std::optional<std::uint32_t> recorder, Launch::Message::Game & request, int & local, std::string & fault)
+{
+	if (!recorder || *recorder >= recorded.Players.size()) {
+		return(Fault(fault, "The replay doesn't say which player recorded it."));
+	}
+	if (!recorded.Seed) {
+		return(Fault(fault, "The replay has no seed."));
+	}
+
+	Launch::Message::Game game = recorded;
+	for (std::size_t index = 0; index < game.Players.size(); index++) {
+		Launch::Message::Player & player = game.Players[index];
+		for (std::uint32_t & ally : player.Allies) {
+			auto const found = std::find_if(recorded.Players.begin(), recorded.Players.end(), [&](Launch::Message::Player const & other) { return(other.House == ally); });
+			if (found == recorded.Players.end()) {
+				return(Fault(fault, "Player %d in the replay is allied with house %u, but no player has that house.", int(index), ally));
+			}
+			ally = std::uint32_t(found - recorded.Players.begin());
+		}
+		std::sort(player.Allies.begin(), player.Allies.end());
+
+		player.House = 0;
+		player.CountryName.clear();
+		player.ResolvedCountry.reset();
+		player.ResolvedColor.reset();
+		player.ResolvedStart.reset();
+	}
+
+	request = std::move(game);
+	local = int(*recorder);
+	return(true);
+}
+
+
+int Launch::Exit_Code_Of(Launch::ResultCode code)
+{
+	return(code == Launch::ResultCode::OK ? 0 : 1);
+}
+
+
+/// <summary>
+/// The players are sorted by house, so recorder gets the new index of the local player.
+/// </summary>
+/// <param name="seats">In the order of the players in launch.</param>
+Launch::Message::Game Launch::To_Recording(Launch::Message::Game launch, std::vector<Launch::SeatType> const & seats, int local, std::uint32_t & recorder)
+{
+	for (std::size_t index = 0; index < launch.Players.size(); index++) {
+		Launch::Message::Player & player = launch.Players[index];
+		Launch::SeatType const & seat = seats[index];
+
+		player.House = seat.House;
+		player.CountryName = seat.CountryName;
+		player.ResolvedCountry = seat.Country;
+		player.ResolvedColor = seat.Color;
+		player.ResolvedStart = seat.Start;
+		for (std::uint32_t & ally : player.Allies) {
+			ally = seats[ally].House;
+		}
+		std::sort(player.Allies.begin(), player.Allies.end());
+	}
+
+	std::sort(launch.Players.begin(), launch.Players.end(), [](Launch::Message::Player const & a, Launch::Message::Player const & b) { return(a.House < b.House); });
+	recorder = 0;
+	for (std::size_t index = 0; index < launch.Players.size(); index++) {
+		if (launch.Players[index].House == seats[std::size_t(local)].House) {
+			recorder = std::uint32_t(index);
+		}
+	}
+	return(launch);
+}
+
+
 Launch::Message::ScenarioResult Launch::Scenario_Result(std::string const & map_path)
 {
 	Launch::Message::ScenarioResult result;
 	result.MapPath = map_path;
-	result.NotRecorded = Launch::NotRecorded::NOT_RECORDED_DISABLED;
+	result.NotRecorded = Launch::NotRecorded::DISABLED;
 	return(result);
 }
 
 
 /// <summary>
-/// Gives a scenario's result entry its outcome, whether it was completed, and its last frame.
-/// CONNECTION_LOST, WAIT_CANCELLED, and START_MISMATCH before every machine joined give
-/// GAME_OUTCOME_NOT_STARTED and no last frame. An observer gets GAME_OUTCOME_UNKNOWN in place
-/// of a win, a loss, or GAME_OUTCOME_ABORTED, and every other outcome as a player does.
+/// all_loaded is false if the game ended before all players had finished loading.
 /// </summary>
-/// <param name="joined">Did every machine pass the scenario's start wait? Read only for
-/// CONNECTION_LOST, WAIT_CANCELLED, and START_MISMATCH.</param>
-/// <param name="frame">The frame counter when the scenario ended.</param>
-void Launch::Close_Scenario(Launch::Message::ScenarioResult & entry, Launch::ScenarioEnd end, bool joined, bool observer, std::uint32_t frame)
+void Launch::Close_Scenario(Launch::Message::ScenarioResult & entry, Launch::ScenarioEnd end, bool all_loaded, bool observer, std::uint32_t frame)
 {
 	using Launch::GameOutcome;
 	using Launch::ScenarioEnd;
 
-	GameOutcome outcome = GameOutcome::GAME_OUTCOME_ABORTED;
+	GameOutcome outcome = GameOutcome::ABORTED;
 	switch (end) {
 		case ScenarioEnd::LEFT:
-			outcome = GameOutcome::GAME_OUTCOME_ABORTED;
+			outcome = GameOutcome::ABORTED;
 			break;
 		case ScenarioEnd::WON:
-			outcome = GameOutcome::GAME_OUTCOME_WON;
+			outcome = GameOutcome::WON;
 			break;
 		case ScenarioEnd::LOST:
-			outcome = GameOutcome::GAME_OUTCOME_LOST;
+			outcome = GameOutcome::LOST;
 			break;
 		case ScenarioEnd::DESYNC:
-			outcome = GameOutcome::GAME_OUTCOME_DESYNC;
+			outcome = GameOutcome::DESYNC;
 			break;
 		case ScenarioEnd::CONNECTION_LOST:
-			outcome = joined ? GameOutcome::GAME_OUTCOME_CONNECTION_LOST : GameOutcome::GAME_OUTCOME_NOT_STARTED;
+			outcome = all_loaded ? GameOutcome::CONNECTION_LOST : GameOutcome::NOT_STARTED;
 			break;
 		case ScenarioEnd::WAIT_CANCELLED:
-			outcome = joined ? GameOutcome::GAME_OUTCOME_ABORTED : GameOutcome::GAME_OUTCOME_NOT_STARTED;
+			outcome = all_loaded ? GameOutcome::ABORTED : GameOutcome::NOT_STARTED;
 			break;
 		case ScenarioEnd::START_MISMATCH:
-			outcome = joined ? GameOutcome::GAME_OUTCOME_DESYNC : GameOutcome::GAME_OUTCOME_NOT_STARTED;
+			outcome = all_loaded ? GameOutcome::DESYNC : GameOutcome::NOT_STARTED;
 			break;
 	}
 
-	bool const personal = outcome == GameOutcome::GAME_OUTCOME_WON || outcome == GameOutcome::GAME_OUTCOME_LOST
-		|| outcome == GameOutcome::GAME_OUTCOME_ABORTED;
-	entry.Outcome = observer && personal ? GameOutcome::GAME_OUTCOME_UNKNOWN : outcome;
+	// An observer can't win, lose or give up.
+	bool const personal = outcome == GameOutcome::WON || outcome == GameOutcome::LOST || outcome == GameOutcome::ABORTED;
+	entry.Outcome = observer && personal ? GameOutcome::UNKNOWN : outcome;
 	entry.Completed = end == ScenarioEnd::WON || end == ScenarioEnd::LOST;
-	if (outcome == GameOutcome::GAME_OUTCOME_NOT_STARTED) {
+	if (outcome == GameOutcome::NOT_STARTED) {
 		entry.LastFrame.reset();
 	} else {
 		entry.LastFrame = frame;
@@ -593,38 +785,24 @@ void Launch::Close_Scenario(Launch::Message::ScenarioResult & entry, Launch::Sce
 
 
 /// <summary>
-/// Returns the result code a scenario's end gives the whole launch: RESULT_CODE_START_MISMATCH
-/// when the machines' start states differed before every machine joined, and otherwise
-/// RESULT_CODE_UNKNOWN, which leaves the code to the rest of the launch.
+/// Returns ResultCode::UNKNOWN if the way it ended doesn't need a result code of its own.
 /// </summary>
-Launch::ResultCode Launch::Scenario_End_Code(Launch::ScenarioEnd end, bool joined)
+Launch::ResultCode Launch::Scenario_End_Code(Launch::ScenarioEnd end, bool all_loaded)
 {
-	if (end == Launch::ScenarioEnd::START_MISMATCH && !joined) {
-		return(Launch::ResultCode::RESULT_CODE_START_MISMATCH);
+	if (end == Launch::ScenarioEnd::START_MISMATCH && !all_loaded) {
+		return(Launch::ResultCode::START_MISMATCH);
 	}
-	return(Launch::ResultCode::RESULT_CODE_UNKNOWN);
+	return(Launch::ResultCode::UNKNOWN);
 }
 
 
 /// <summary>
-/// Returns whether the local player won a scenario the game decided: PlayerWins in a campaign
-/// mission, and otherwise whether the local house is undefeated, because there PlayerWins follows
-/// the house the game flagged to win, which can be the defeated opponent.
-/// </summary>
-bool Launch::Local_Win(bool campaign, bool player_wins, bool local_defeated)
-{
-	return(campaign ? player_wins : !local_defeated);
-}
-
-
-/// <summary>
-/// Returns result as a crash: the scenarios so far, the open one without an outcome, and no
-/// output_path or crash_path. The crash handler adds crash_path.
+/// Prepare this before anything goes wrong. It is written if the game crashes.
 /// </summary>
 Launch::Message::Result Launch::Crash_Result(Launch::Message::Result const & result)
 {
 	Launch::Message::Result crashed = result;
-	crashed.Code = Launch::ResultCode::RESULT_CODE_CRASHED;
+	crashed.Code = Launch::ResultCode::CRASHED;
 	crashed.Message = "The game crashed.";
 	crashed.OutputPath.clear();
 	crashed.CrashPath.clear();
@@ -638,10 +816,6 @@ int Launch::Game::Human_Count(void) const
 }
 
 
-/// <summary>
-/// Converts a wait a request gives in milliseconds into 16 ms ticks within the bounds the game
-/// accepts, or returns fallback for 0.
-/// </summary>
 int Launch::Machine::Timeout_Ticks(std::uint32_t milliseconds, int fallback)
 {
 	if (milliseconds == 0) {
@@ -656,12 +830,11 @@ namespace {
 using M = Launch::Machine;
 
 
-/// <summary>Converts the session values that play and load requests share.</summary>
 bool Take_Session(Launch::Message::Session const & session, M & machine, FaultOut & fault)
 {
 	for (std::uint32_t value : { session.AutosaveInterval, session.NextCampaignAutosave, session.NextSkirmishAutosave }) {
 		if (value > std::uint32_t(INT_MAX)) {
-			return(Fault(fault, "The session gives an autosave value of %u, past %d.", value, INT_MAX));
+			return(Fault(fault, "An autosave setting is %u, but the maximum is %d.", value, INT_MAX));
 		}
 	}
 
@@ -683,10 +856,6 @@ bool Take_Session(Launch::Message::Session const & session, M & machine, FaultOu
 }
 
 
-/// <summary>
-/// Checks a request's network against the players it reaches and converts it. humans[i] is true
-/// when player i is human, and local is this machine's player.
-/// </summary>
 bool Take_Network(Launch::Message::Network const & network, std::vector<bool> const & humans, std::uint32_t local, M::NetworkType & taken, FaultOut & fault)
 {
 	taken = M::NetworkType();
@@ -694,46 +863,46 @@ bool Take_Network(Launch::Message::Network const & network, std::vector<bool> co
 
 	if (network.Tunnel) {
 		if (!Is_Address(network.Tunnel->Address)) {
-			return(Fault_At(fault, -1, "network.tunnel.address", "The tunnel address %s is not a usable IPv4 address.", network.Tunnel->Address.c_str()));
+			return(Fault_At(fault, -1, "network.tunnel.address", "The tunnel address %s isn't a valid IPv4 address.", network.Tunnel->Address.c_str()));
 		}
 		if (network.Tunnel->Port < 1 || network.Tunnel->Port > 65535) {
-			return(Fault_At(fault, -1, "network.tunnel.port", "The tunnel port %u is outside 1 to 65535.", network.Tunnel->Port));
+			return(Fault_At(fault, -1, "network.tunnel.port", "The tunnel port is %u, but it must be from 1 to 65535.", network.Tunnel->Port));
 		}
 		if (!Is_Tunnel_Number(network.Port)) {
-			return(Fault_At(fault, -1, "network.port", "With a tunnel, the network port %d must be nonzero and within -65535 to 65535.", network.Port));
+			return(Fault_At(fault, -1, "network.port", "The network port is %d. With a tunnel, it must be from -65535 to 65535 and not 0.", network.Port));
 		}
 		taken.Tunnel = M::TunnelType{ network.Tunnel->Address, int(network.Tunnel->Port) };
 	} else if (!Is_Port(network.Port)) {
-		return(Fault_At(fault, -1, "network.port", "The network port %d is outside 1 to 65535.", network.Port));
+		return(Fault_At(fault, -1, "network.port", "The network port is %d, but it must be from 1 to 65535.", network.Port));
 	}
 
 	std::vector<bool> reached(humans.size(), false);
 	for (Launch::Message::Peer const & peer : network.Peers) {
 		if (peer.Player >= humans.size() || !humans[peer.Player] || peer.Player == local) {
-			return(Fault_At(fault, -1, "network.peers", "A peer is given for player %u, which is not another human player.", peer.Player));
+			return(Fault_At(fault, -1, "network.peers", "The peers contain player %u, who isn't another human player.", peer.Player));
 		}
 		if (reached[peer.Player]) {
-			return(Fault_At(fault, -1, "network.peers", "Two peers are given for player %u.", peer.Player));
+			return(Fault_At(fault, -1, "network.peers", "The peers contain player %u twice.", peer.Player));
 		}
 		reached[peer.Player] = true;
 
 		if (network.Tunnel) {
 			if (!Is_Tunnel_Number(peer.Port)) {
-				return(Fault_At(fault, int(peer.Player), "peer.port", "With a tunnel, the port of player %u must be nonzero and within -65535 to 65535.", peer.Player));
+				return(Fault_At(fault, int(peer.Player), "peer.port", "With a tunnel, the port of player %u must be from -65535 to 65535 and not 0.", peer.Player));
 			}
 		} else {
 			if (!Is_Port(peer.Port)) {
-				return(Fault_At(fault, int(peer.Player), "peer.port", "The port %d of player %u is outside 1 to 65535.", peer.Port, peer.Player));
+				return(Fault_At(fault, int(peer.Player), "peer.port", "The port of player %u is %d, but it must be from 1 to 65535.", peer.Player, peer.Port));
 			}
 			if (!Is_Address(peer.Address)) {
-				return(Fault_At(fault, int(peer.Player), "peer.address", "The address %s of player %u is not a usable IPv4 address.", peer.Address.c_str(), peer.Player));
+				return(Fault_At(fault, int(peer.Player), "peer.address", "The address of player %u is %s, which isn't a valid IPv4 address.", peer.Player, peer.Address.c_str()));
 			}
 		}
 		taken.Peers.push_back(M::PeerType{ int(peer.Player), peer.Address, peer.Port });
 	}
 	for (std::size_t index = 0; index < humans.size(); index++) {
 		if (humans[index] && index != local && !reached[index]) {
-			return(Fault_At(fault, int(index), "peer.port", "No peer is given for player %d.", int(index)));
+			return(Fault_At(fault, int(index), "peer.port", "Player %d is missing from the peers.", int(index)));
 		}
 	}
 
@@ -746,11 +915,8 @@ bool Take_Network(Launch::Message::Network const & network, std::vector<bool> co
 
 
 /// <summary>
-/// Stores this machine's part of a play request when it keeps the rules of launch.proto;
-/// otherwise sets fault to the first fault and leaves this unchanged.
+/// If something is wrong, fault gets a message for the player, and the object doesn't change.
 /// </summary>
-/// <param name="game">The game Game::From_Message stored from the same request.</param>
-/// <param name="fault">Where to leave the sentence describing the first fault found.</param>
 bool Launch::Machine::From_Request(Launch::Message::Play const & request, Launch::Game const & game, std::string & fault, Launch::FaultSite * site)
 {
 	FaultOut out{ fault, site };
@@ -759,28 +925,28 @@ bool Launch::Machine::From_Request(Launch::Message::Play const & request, Launch
 	}
 
 	if (request.Fixture) {
-		return(Fault(out, "The play request sets fixture, which this version does not run."));
+		return(Fault(out, "This version doesn't support fixture."));
 	}
 	if (request.MapPath.empty()) {
-		return(Fault_At(out, -1, "map_path", "The play request gives no map_path."));
+		return(Fault_At(out, -1, "map_path", "No map was given."));
 	}
 
 	Launch::Message::Session const & session = request.Session;
 	if (!session.LocalPlayer) {
-		return(Fault_At(out, -1, "session.local_player", "The play request's session gives no local_player."));
+		return(Fault_At(out, -1, "session.local_player", "local_player is missing."));
 	}
 	std::uint32_t const local = *session.LocalPlayer;
-	if (game.Kind == Launch::GameKind::GAME_KIND_CAMPAIGN) {
+	if (game.Kind == Launch::GameKind::CAMPAIGN) {
 		if (local != 0) {
-			return(Fault_At(out, -1, "session.local_player", "local_player is %u; a campaign's is 0.", local));
+			return(Fault_At(out, -1, "session.local_player", "local_player is %u, but it must be 0 in a campaign.", local));
 		}
 	} else if (local >= game.Players.size() || !game.Players[local].Human) {
-		return(Fault_At(out, -1, "session.local_player", "local_player %u is not a human player.", local));
+		return(Fault_At(out, -1, "session.local_player", "local_player is %u, but that isn't a human player.", local));
 	}
 
-	bool const multiplayer = game.Kind == Launch::GameKind::GAME_KIND_MULTIPLAYER;
+	bool const multiplayer = game.Kind == Launch::GameKind::MULTIPLAYER;
 	if (multiplayer != request.Network.has_value()) {
-		return(Fault(out, multiplayer ? "A multiplayer play request needs network." : "Only a multiplayer play request sets network."));
+		return(Fault(out, multiplayer ? "A multiplayer game needs network settings." : "Only a multiplayer game can have network settings."));
 	}
 
 	Launch::Machine machine;
@@ -802,6 +968,7 @@ bool Launch::Machine::From_Request(Launch::Message::Play const & request, Launch
 
 	machine.LocalPlayer = int(local);
 	machine.MapPath = request.MapPath;
+	machine.Recording = request.Recording;
 
 	*this = std::move(machine);
 	return(true);
@@ -809,12 +976,9 @@ bool Launch::Machine::From_Request(Launch::Message::Play const & request, Launch
 
 
 /// <summary>
-/// Stores this machine's part of a load request when it keeps the rules of launch.proto;
-/// otherwise sets fault to the first fault and leaves this unchanged. Set network for a save
-/// from a game against other machines; only then are the players, the network, and the local
-/// player read.
+/// network is true for a saved multiplayer game. If something is wrong, fault gets a message for
+/// the player, and the object doesn't change.
 /// </summary>
-/// <param name="fault">Where to leave the sentence describing the first fault found.</param>
 bool Launch::Machine::From_Load(Launch::Message::Load const & request, bool network, std::string & fault, Launch::FaultSite * site)
 {
 	FaultOut out{ fault, site };
@@ -823,13 +987,13 @@ bool Launch::Machine::From_Load(Launch::Message::Load const & request, bool netw
 	}
 
 	if (request.Save.empty()) {
-		return(Fault_At(out, -1, "save", "No saved game is given."));
+		return(Fault_At(out, -1, "save", "No saved game was given."));
 	}
 	if (request.Save.find_first_of("/\\:") != std::string::npos) {
-		return(Fault_At(out, -1, "save", "The saved game %s has a folder part; give the file name alone.", request.Save.c_str()));
+		return(Fault_At(out, -1, "save", "The saved game %s must be a file name without a folder.", request.Save.c_str()));
 	}
 	if (request.GameSpeed && (*request.GameSpeed < 0 || *request.GameSpeed >= Launch::Game::GAME_SPEED_COUNT)) {
-		return(Fault_At(out, -1, "game_speed", "The load request sets game_speed %d, outside 0 to %d.", *request.GameSpeed, Launch::Game::GAME_SPEED_COUNT - 1));
+		return(Fault_At(out, -1, "game_speed", "The game speed is %d, but it must be from 0 to %d.", *request.GameSpeed, Launch::Game::GAME_SPEED_COUNT - 1));
 	}
 
 	Launch::Machine machine;
@@ -838,20 +1002,21 @@ bool Launch::Machine::From_Load(Launch::Message::Load const & request, bool netw
 	}
 	machine.MapPath = request.Save;
 
+	// A multiplayer game needs the names of the players and the network settings.
 	if (network) {
 		if (!request.Network || request.Players.empty()) {
-			return(Fault(out, "Resuming a saved game against other machines needs network and players."));
+			return(Fault(out, "A saved multiplayer game needs players and network settings."));
 		}
 		if (request.Players.size() > Launch::Game::PLAYER_MAX) {
-			return(Fault(out, "The load request lists %d players; the most a game takes is %d.", int(request.Players.size()), Launch::Game::PLAYER_MAX));
+			return(Fault(out, "There are %d players, but the maximum is %d.", int(request.Players.size()), Launch::Game::PLAYER_MAX));
 		}
-		// A player is matched to a saved house by name, ignoring case.
 		for (std::size_t index = 0; index < request.Players.size(); index++) {
 			Launch::Message::Player const & player = request.Players[index];
 			if (player.Name.empty() || player.Name.size() > G::NAME_LENGTH_MAX) {
-				return(Fault_At(out, int(index), "name", "Player %d needs a name of 1 to %d bytes.", int(index), G::NAME_LENGTH_MAX));
+				return(Fault_At(out, int(index), "name", "The name of player %d must have 1 to %d bytes.", int(index), G::NAME_LENGTH_MAX));
 			}
 			for (std::size_t other = 0; other < index; other++) {
+				// The name decides which house of the saved game a player gets.
 				if (Same_Name(request.Players[other].Name, player.Name)) {
 					return(Fault_At(out, int(index), "name", "Players %d and %d have the same name.", int(other), int(index)));
 				}
@@ -860,7 +1025,7 @@ bool Launch::Machine::From_Load(Launch::Message::Load const & request, bool netw
 
 		Launch::Message::Session const & session = request.Session;
 		if (!session.LocalPlayer || *session.LocalPlayer >= request.Players.size()) {
-			return(Fault_At(out, -1, "session.local_player", "local_player must be one of the load request's players."));
+			return(Fault_At(out, -1, "session.local_player", "local_player is missing or isn't one of the players."));
 		}
 
 		std::vector<bool> const humans(request.Players.size(), true);

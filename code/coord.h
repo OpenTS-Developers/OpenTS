@@ -94,16 +94,22 @@ inline Cell Coord::As_Cell(void) const
 }
 
 
-/*
- * These are types used by EventClass/TargetClass.
- */
+// Not for the cells that old maps store as Y * 128 + X. See NewINIFormat.
+inline Cell Cell_From_INI_Value(int value)
+{
+	return(Cell(value % 1000, value / 1000));
+}
+
+
+inline int Cell_To_INI_Value(Cell cell)
+{
+	return(cell.Y * 1000 + cell.X);
+}
+
+
+// Cell and Coord without constructors, for unions.
 struct xCell
 {
-	/*
-	 * These are the column and row of the cell on the map. They mirror the like named
-	 * members of Cell, which cannot serve here itself because a member of a union may not
-	 * have a constructor.
-	 */
 	short X;
 	short Y;
 
@@ -118,11 +124,6 @@ struct xCell
 
 struct xCoord
 {
-	/*
-	 * These are the horizontal and vertical position on the map, expressed in leptons. They
-	 * mirror the like named members of Coord, but there is no Z here -- a position sent
-	 * through an event keeps no height, and comes back out of one at ground level.
-	 */
 	LEPTON X;
 	LEPTON Y;
 

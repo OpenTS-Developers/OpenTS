@@ -1,5 +1,5 @@
 ---
-title: Close with an error when no graphics interface starts
+title: Fix the game running in a blank window when no graphics interface works
 category: fix
 release: 0.3.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - ZivDero
 ---
 
-When no graphics interface starts, the game now shows an error and closes. Before, it kept running in a blank window.
+Now the game shows an error and closes. [`Renderer`](/keys/renderer/) sets which graphics interface it uses.

@@ -1,7 +1,7 @@
 ---
 format_id: scenario-triggers
 title: Scenario trigger records
-summary: Defines the field layout of a scenario file's trigger, event, action and tag records.
+summary: "The lines for triggers, events, actions, tags, cell tags and variables in a map."
 kind: file
 source_files:
 - code/trigtype.cpp
@@ -24,103 +24,134 @@ related:
   id: trigger-springing
 ---
 
-A map file declares its triggers in five sections. `[Triggers]` holds one row per trigger, and `[Events]` and `[Actions]` hold that trigger's events and actions under the same trigger ID. `[Tags]` declares the tags that fire triggers, and `[CellTags]` places a tag on a map cell. [Trigger springing](/systems/trigger-springing/) covers what the game does with these records and gives [a worked example of all five sections](/systems/trigger-springing/#tags-triggers-and-events-in-brief).
+A [trigger](/systems/trigger-springing/) has a line in three sections, `[Triggers]`, `[Events]` and `[Actions]`, all with the same ID. It also needs a tag in `[Tags]`, which [linked triggers](/systems/trigger-springing/#linked-triggers) share. The easiest way to write them is to use a map editor such as the [World-Altering Editor](https://github.com/CnCNet/WorldAlteringEditor).
 
-Every row except a cell tag row is a comma-separated list whose fields are known only by their position. Do not leave a field empty. Consecutive commas count as one separator, so every value after the gap moves one field earlier.
+:::danger
+The number of events or actions at the start of a line has to be right, and each of them needs all its fields. If something is missing, the game crashes when it loads the map.
+:::
 
-The game reads the trigger rows and then the tag rows as the scenario starts. Every trigger ID in `[Triggers]` is registered before any row is read, so a trigger row may name a trigger defined later in the section by its ID. A display name matches only a trigger whose row has already been read.
+## Example
 
-## The trigger row
-
-The entry name is the trigger's ID, which other records use to refer to the trigger. Unlike in the object sections, the entry name matters here. The value holds eight fields in this order:
-
-| Position | Content |
-| --- | --- |
-| 1 | The owner: a house name, or `<none>` for the house playing the first country the rules register. [Runtime owners](/formats/scenario-objects/#runtime-owners) covers both forms. |
-| 2 | The next trigger in this trigger's chain, by ID or display name, or `<none>` for none. [Tags, triggers and events in brief](/systems/trigger-springing/#tags-triggers-and-events-in-brief) explains how a tag uses the chain. |
-| 3 | The trigger's display name. Field 2 of another trigger row and the trigger field of a tag row accept this name in place of the ID. |
-| 4 | `0` starts the trigger enabled; any other number starts it disabled. The three fields after it use the opposite sense. |
-| 5 | `1` enables the trigger at easy difficulty. |
-| 6 | `1` enables the trigger at medium difficulty. |
-| 7 | `1` enables the trigger at hard difficulty. |
-| 8 | `1` lets the trigger's tag pass to another object, as described below the table. |
-
-A tag passes on when any trigger in its chain sets field 8. It passes in these cases:
-
-- A destroyed vehicle passes the tag to the infantry that escapes from it.
-- Infantry that captures a structure or takes over a vehicle passes its tag to what it took.
-
-When a vehicle that infantry took over is destroyed, the game does not spring a tag that passes on with its destruction events. The tag goes to the infantry that escapes from the wreck, if one escapes.
-
-Only the field for the difficulty being played is used, and [difficulty](/systems/trigger-springing/#difficulty) covers what it decides.
-
-Fields 5 to 8 may be left off the end of the row. A missing difficulty field enables the trigger at that difficulty, and a missing field 8 counts as `0`. A row that also leaves off field 4 starts the trigger disabled.
-
-A row with an empty value, or whose owner matches no house in the game, is dropped. With `<none>`, that happens when no house plays the first country. A tag that names a dropped trigger fires nothing.
-
-## The event row
-
-The entry name is the trigger's ID. The value starts with the number of events, followed by three fields for each event:
-
-| Position | Content |
-| --- | --- |
-| 1 | The number of events in the row. |
-| 2, 5, 8, ... | The event's number, which its [event page](/mapping/events/) lists as Numeric ID. |
-| 3, 6, 9, ... | What the next field holds: `0` a number, `1` a [team type](/mapping/team-types/). |
-| 4, 7, 10, ... | The number, or the team type's ID or display name. |
+This trigger from an original mission waits until local variable `23` is set, and then for a random time. It brings in a team and enables the next trigger:
 
 ```ini title="map file"
+[Triggers]
+0A8367A0=GDI,<none>,GDI reinforcements 1,0,1,1,1,0
+
 [Events]
-01000004=1,14,0,0          ; one event: 14, Mission Timer Expired
-01000005=2,12,0,500,17,0,0 ; two events: 12 with the number 500, then 17
+0A8367A0=2,36,0,23,51,0,50
+
+[Actions]
+0A8367A0=2,80,1,08B0D6D0,0,0,0,0,BF,53,2,0858F8A0,0,0,0,0,A
+
+[Tags]
+0A8366A0=0,GDI reinforcements 1,0A8367A0
 ```
 
-Every event needs all three of its fields. [Mission Timer Expired](/mapping/events/tevent-mission-timer-expired/) takes no parameter (its page lists the Need token `NEED_NONE`), so the first row writes `0,0` after the event number. A trigger with no events may leave out its row or write `0`.
+- An ID can have up to 24 characters and no commas. Use at least 3, because actions don't recognize shorter ones as an ID. It can't be `none` or `<none>`.
+- Don't leave a field empty. The game skips empty fields, so all the following ones would move up by one.
 
-Write as many events as the count says. Events beyond the count are ignored, and a row with fewer fields than its count requires crashes the game when the scenario loads.
+## Triggers
 
-Event numbers 56 to 79 are named after Vinifera's events, such as [Compare Global with Constant](/mapping/events/tevent-compare-global-with-constant/), but OpenTS does not implement them. Such an event puts its tag on no list, so it never causes the trigger to be examined. It counts as satisfied whenever the trigger is examined for another reason, such as another of its events or an object or cell that holds its tag.
+| Field | In the example | What to enter |
+| --- | --- | --- |
+| ID | `0A8367A0` | Any ID that no other trigger has |
+| Owner | `GDI` | A house of the map, or `Spawn1` to `Spawn8` for a [starting position](/formats/scenario-objects/#spawn-houses) in multiplayer |
+| Linked trigger | `<none>` | ID of a [linked trigger](/systems/trigger-springing/#linked-triggers), or `<none>`. It must not link back to this one, or the game hangs or crashes |
+| Name | `GDI reinforcements 1` | Any text without commas, up to 48 characters. For the editor |
+| Disabled | `0` | `0` if the trigger is enabled at the start, `1` if it is disabled |
+| Easy | `1` | `1` if the trigger exists on easy, `0` if it is always off there |
+| Normal | `1` | The same for normal |
+| Hard | `1` | The same for hard |
+| Transferable | `0` | `1` if infantry passes on the tag, otherwise `0` |
 
-The game examines a trigger's events in the reverse of their order in the row, so in the second row above it examines event 17 before event 12. [Remembering a satisfied event](/systems/trigger-springing/#remembering-a-satisfied-event) covers what the order decides.
+If the owner doesn't take part in the game, the trigger doesn't exist.
 
-## The action row
+With Transferable, engineers, thieves and vehicle thieves pass on their tag to the building or vehicle that they take over. It replaces the tag there. The crew that gets out of a destroyed vehicle or aircraft also receives its tag. If one of several linked triggers is transferable, this applies to the whole tag.
 
-The entry name is the trigger's ID. The value starts with the number of actions, followed by eight fields for each action:
+## Events
 
-| Position | Content |
+The line starts with the number of events, at most 32. Three fields follow for each event:
+
+| Field | First event | Second event | What to enter |
+| --- | --- | --- | --- |
+| Event | `36` | `51` | Number of the [event](/mapping/events/), here [Local is set...](/mapping/events/tevent-local-set/) and [Random delay...](/mapping/events/tevent-random-time/) |
+| Kind of value | `0` | `0` | `1` if the value is a TeamType, otherwise `0` |
+| Value | `23` | `50` | What the event needs, such as a house, a number or a TeamType. Here a variable and a time in seconds. `0` if it needs nothing |
+
+The page of each event says what to enter as its value. For a house, this is the position of its [country](/systems/countries/) in `[Houses]`, counted from `0`, or in multiplayer the [number of a starting position](/formats/scenario-objects/#numbers-in-triggers).
+
+## Actions
+
+The line starts with the number of actions. Eight fields follow for each action:
+
+| Field | First action | Second action | What to enter |
+| --- | --- | --- | --- |
+| Action | `80` | `53` | Number of the [action](/mapping/actions/), here [Reinforcement (team) \[at waypoint\]...](/mapping/actions/taction-reinforcements-special/) and [Enable Trigger](/mapping/actions/taction-enable-trigger/) |
+| Kind of value | `1` | `2` | What the value is, see the next table |
+| Value | `08B0D6D0` | `0858F8A0` | What the action needs, here the ID of a TeamType and of a trigger. `0` if it needs nothing |
+| Extra 1 to Extra 4 | `0,0,0,0` | `0,0,0,0` | Four numbers. `0` unless the page of the action says something else |
+| Waypoint | `BF` | `A` | The waypoint in letters. `A` if the action needs none |
+
+| Kind of value | The value is |
 | --- | --- |
-| 1 | The number of actions in the row. |
-| 2, 10, 18, ... | The action's number, which its [action page](/mapping/actions/) lists as Numeric ID. |
-| 3, 11, 19, ... | What the next field holds: `0` a number, `1` a team, `2` a trigger, `3` a tag, or `4` a team with a time in the action's last field. |
-| 4, 12, 20, ... | Under `0`, the number. Under `1` to `4`, the ID of the team, trigger or tag, or `-1` for none. |
-| 5 to 8, 13 to 16, ... | Four rectangle fields: X, Y, width and height. Most actions write all four as `0`. The exceptions keep part of their parameter here, and their pages name the field, as [Give Credits](/mapping/actions/taction-give-credits/) does. |
-| 9, 17, 25, ... | The waypoint the action works at, or the time under `4`. |
+| `0` | A number, or nothing |
+| `1` | A TeamType |
+| `2` | A trigger |
+| `3` | A tag |
+| `4` | A TeamType, with a number instead of the waypoint in the last field, such as the time for [Flash Team...](/mapping/actions/taction-flash-team/) |
 
-A team, trigger or tag named in an action must be named by its ID; display names are not matched. An ID that matches nothing creates an empty team, trigger or tag under that name. A value of one or two characters other than `-1` is read as a position in the game's list of teams, triggers or tags, counting from `0`. Give anything an action names an ID of at least three characters.
+Always enter the ID of a TeamType, trigger or tag, because names don't work here. Check it carefully: with a wrong ID, the action usually does nothing, and reinforcements crash the game.
 
-Write as many actions as the count says. As with events, a row with fewer fields than its count requires crashes the game when the scenario loads. A trigger with no actions may leave out its row or write `0`.
+### Waypoints
 
-The last action in a row may leave out its final field, which then means waypoint `A`, or time `0` under `4`. In any earlier action, leaving out the final field shifts every later field.
+Waypoints in the last field are written in letters:
 
-## The tag row
-
-The entry name is the tag's ID. The value holds three fields:
-
-| Position | Content |
+| Letters | Waypoint |
 | --- | --- |
-| 1 | The tag's lifetime: `0` volatile, `1` semi-persistent, `2` persistent. [Tag lifetimes](/systems/trigger-springing/#tag-lifetimes) covers what each one does. |
-| 2 | The tag's display name. |
-| 3 | The trigger the tag fires, by ID or display name. |
+| `A` to `Z` | `0` to `25` |
+| `AA` to `AZ` | `26` to `51` |
+| `BA` to `BZ` | `52` to `77` |
+| `CA` to `CZ` | `78` to `103` |
+| `ZA` to `ZZ` | `676` to `701` |
+| `AAA` to `AAZ` | `702` to `727` |
 
-A tag whose trigger field is missing, `<none>`, or names no trigger fires nothing.
+The letters go on like this up to `AVLG`, waypoint `32766`. A few actions, such as [Reveal around waypoint...](/mapping/actions/taction-reveal-some/), need the number of the waypoint as their value instead.
 
-## The cell tag row
+## Tags
 
-`[CellTags]` has one row per tagged cell. The entry name is the cell, written as one number, and the value is the tag:
+| Field | In the example | What to enter |
+| --- | --- | --- |
+| ID | `0A8366A0` | Any ID that no other tag has. Units, buildings, cells and TeamTypes with this tag use it |
+| Persistence | `0` | `0` for volatile, `1` for semi-persistent, `2` for persistent, see [Persistence](/systems/trigger-springing/#persistence) |
+| Name | `GDI reinforcements 1` | Any text without commas, up to 48 characters. For the editor |
+| Trigger | `0A8367A0` | ID of the trigger |
 
-| Part | Content |
-| --- | --- |
-| Entry name | The cell number: the column plus 1000 times the row on a map whose [NewINIFormat](/keys/newiniformat/) is 4 or higher, or the column plus 128 times the row on an older map. |
-| Value | The tag's ID from `[Tags]`, in any letter case. Display names are not matched. A value that matches no tag places a new tag with no trigger, which fires nothing. `<none>` places no tag. |
+## Cell tags
 
-A cell takes the first row that places a tag on it. Later rows for the same cell are ignored.
+Each line puts a tag on one cell:
+
+```ini title="map file"
+[CellTags]
+72067=08AD7540          ; the cell with X 67 and Y 72
+```
+
+The number in front is the cell, `X + 1000 × Y`. The map needs [`NewINIFormat=4`](/keys/newiniformat/) or higher for this. Otherwise it is `X + 128 × Y`. After the `=` comes the ID of the tag, not its name.
+
+## Variables
+
+Local [variables](/systems/trigger-springing/#variables) can have a name and a start value in the map:
+
+```ini title="map file"
+[VariableNames]
+17=High Road,0          ; clear at the start
+18=Team 2,1             ; set at the start
+```
+
+:::danger
+Only use the numbers `0` to `49`, and names of 1 to 39 characters. Others can crash the game. Letters such as `é` or `Я` count twice.
+:::
+
+Variables without a line work too, and are clear at the start. The names are for the editor, because events and actions use the number.
+
+The names of the global variables are in `[VariableNames]` of `rules.ini`, such as `5=Dam Destroyed`. They have no start value.

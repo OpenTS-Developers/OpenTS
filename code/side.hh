@@ -13,10 +13,10 @@
 enum SideType {
 	SIDE_NONE=-1,
 
-	SIDE_GDI,					/// Global Defense Initiative
-	SIDE_NOD,					/// Brotherhood of Nod
-	SIDE_CIVILIAN,				/// Civilians
-	SIDE_MUTANT,				/// The Forgotten
+	SIDE_GDI,					// Global Defense Initiative
+	SIDE_NOD,					// Brotherhood of Nod
+	SIDE_CIVILIAN,				// Civilians
+	SIDE_MUTANT,				// The Forgotten
 
 	SIDE_COUNT,
 	SIDE_FIRST=0

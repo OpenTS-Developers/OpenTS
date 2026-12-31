@@ -63,7 +63,7 @@ TEST_CASE("varints take the fewest bytes and read back")
 }
 
 
-TEST_CASE("a varint past ten bytes or 64 bits, or cut short, is refused")
+TEST_CASE("a varint past ten bytes or 64 bits, or cut short, is rejected")
 {
 	Decode_Varint(From_Hex("ffffffffffffffffff02"), WireError::VARINT_TOO_LONG);
 	Decode_Varint(From_Hex("8080808080808080808000"), WireError::VARINT_TOO_LONG);
@@ -499,7 +499,7 @@ static WireField Scalar_Field(WireType type, std::uint64_t value)
 }
 
 
-TEST_CASE("repeated numeric readers refuse cut, misaligned, and mistyped fields")
+TEST_CASE("repeated numeric readers reject cut, misaligned, and mistyped fields")
 {
 	ByteVector const empty;
 	ByteVector const cut = From_Hex("0380");

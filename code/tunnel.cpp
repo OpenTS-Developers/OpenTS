@@ -34,12 +34,6 @@
 #include "visual.hh"
 
 
-/// <summary>
-/// Constructor for the tunnel locomotor.
-/// This locomotor is attached to units that burrow beneath the map rather than driving
-/// across it. It begins idle and above ground, and stays that way until a move order
-/// sets it digging.
-/// </summary>
 TunnelLocomotionClass::TunnelLocomotionClass(void) :
 	BASECLASS(),
 	State(STATE_IDLE),
@@ -49,10 +43,6 @@ TunnelLocomotionClass::TunnelLocomotionClass(void) :
 }
 
 
-/// <summary>
-/// Reports whether the unit is anywhere in the dig cycle (State != STATE_IDLE).
-/// </summary>
-/// <returns>True while dig-moving.</returns>
 bool TunnelLocomotionClass::Is_Moving(void)
 {
 	if (State != STATE_IDLE) {
@@ -62,11 +52,6 @@ bool TunnelLocomotionClass::Is_Moving(void)
 }
 
 
-/// <summary>
-/// Reports whether the unit is actively dig-moving -- in the cycle and past the initial turn
-/// (not STATE_IDLE and not STATE_TURNING).
-/// </summary>
-/// <returns>True while actively moving.</returns>
 bool TunnelLocomotionClass::Is_Moving_Now(void)
 {
 	if (Is_Moving() && State != STATE_TURNING) {
@@ -76,10 +61,6 @@ bool TunnelLocomotionClass::Is_Moving_Now(void)
 }
 
 
-/// <summary>
-/// Returns the burrow destination while moving, or the current position when idle.
-/// </summary>
-/// <returns>The destination coordinate.</returns>
 Coord TunnelLocomotionClass::Destination(void)
 {
 	if (Is_Moving()) {
@@ -89,13 +70,6 @@ Coord TunnelLocomotionClass::Destination(void)
 }
 
 
-/// <summary>
-/// Orders the unit to dig its way to the location specified.
-/// This routine starts the dig cycle, or retargets one that is already under way -- a unit
-/// still below ground merely resumes traveling toward the new destination. A stunned unit
-/// ignores the order altogether.
-/// </summary>
-/// <param name="to">The location to travel to.</param>
 void TunnelLocomotionClass::Move_To(Coord to)
 {
 	if (LinkedTo->StunDuration <= 0) {
@@ -115,13 +89,6 @@ void TunnelLocomotionClass::Move_To(Coord to)
 }
 
 
-/// <summary>
-/// Cancels the unit's current dig order.
-/// What the cancel costs depends on how far the dig has gotten. A unit that has not yet
-/// committed merely forgets where it was going, one on its way down turns around, and one
-/// already traveling underground must make for the nearest ground it can surface on. If
-/// there is no such ground to be had, it stays buried for good.
-/// </summary>
 void TunnelLocomotionClass::Stop_Moving(void)
 {
 	switch (State) {
@@ -141,6 +108,7 @@ void TunnelLocomotionClass::Stop_Moving(void)
 
 		case STATE_TUNNELING: {
 			Coord pos = LinkedTo->PositionCoord;
+			// Come up at the nearest free cell, unless the destination is less than a cell away.
 			if (Point2D(pos - Point2D(DestinationCoord)).Length() > CELL_LEPTON_DIAG) {
 
 				Cell cell = LinkedTo->PositionCell;
@@ -173,14 +141,6 @@ void TunnelLocomotionClass::Stop_Moving(void)
 }
 
 
-/// <summary>
-/// Handles the per frame processing of the dig cycle.
-/// This routine walks the unit through turning, digging in, descending, traveling and
-/// surfacing again. It also drops an enemy unit from the selection once it has slipped
-/// under shroud or fog, and re-submits the unit to the map whenever it crosses between
-/// the ground and underground layers.
-/// </summary>
-/// <returns>bool; Is the unit still working through its dig cycle?</returns>
 bool TunnelLocomotionClass::Process(void)
 {
 	if (Is_Moving()) {
@@ -206,6 +166,7 @@ bool TunnelLocomotionClass::Process(void)
 				break;
 
 			case STATE_DESCENDING:
+				// This depth doesn't depend on the height of the ground.
 				if (hgt == -CELL_LEPTON) {
 					LinkedTo->Mark(MARK_UP);
 					State = STATE_TUNNELING;
@@ -250,14 +211,6 @@ bool TunnelLocomotionClass::Process(void)
 }
 
 
-/// <summary>
-/// Determines how the unit is to be drawn.
-/// A unit traveling underground is either not drawn at all or betrayed by a ripple in the
-/// ground above it, according to what the caller asks for. At every other point in the
-/// dig cycle it is drawn as usual.
-/// </summary>
-/// <param name="flag">Should the buried unit be hidden outright rather than rippled?</param>
-/// <returns>Returns with the visual treatment to draw the unit with.</returns>
 VisualType TunnelLocomotionClass::Visual_Character(bool flag)
 {
 	if (State == STATE_TUNNELING) {
@@ -270,10 +223,6 @@ VisualType TunnelLocomotionClass::Visual_Character(bool flag)
 }
 
 
-/// <summary>
-/// STATE_TURNING handler. Rotates in place to face the destination; once aligned it starts the
-/// dig-in timer, plays the dig sound/animation, and advances to STATE_DIGGING_IN.
-/// </summary>
 void TunnelLocomotionClass::Process_Turning(void)
 {
 	if (!LinkedTo->PrimaryFacing.Is_Rotating()) {
@@ -281,36 +230,34 @@ void TunnelLocomotionClass::Process_Turning(void)
 		if (dir != LinkedTo->PrimaryFacing.Current()) {
 			Do_Turn(dir);
 		} else {
+			// The frames for a turn of 90 degrees.
 			DigTimer = ((64.0 / LinkedTo->TClass->ROT) / Rule->TunnelSpeed);
 			State = STATE_DIGGING_IN;
 			Sound_Effect(Rule->DigSound, LinkedTo->PositionCoord);
-			new AnimClass(Rule->Dig, LinkedTo->PositionCoord);
+			if (Rule->Dig != NULL) {
+				new AnimClass(Rule->Dig, LinkedTo->PositionCoord);
+			}
 			IsUnderground = false;
 		}
 	}
 }
 
 
-/// <summary>
-/// STATE_DIGGING_IN handler. Waits out the nose-down dig-in rotation (DigTimer), then sets travel
-/// speed, replays the dig effect, detaches passengers, and advances to STATE_DESCENDING.
-/// </summary>
 void TunnelLocomotionClass::Process_Digging_In(void)
 {
 	if (DigTimer.Progress() >= 1.0) {
 		LinkedTo->Set_Speed(1.0);
 		State = STATE_DESCENDING;
 		Sound_Effect(Rule->DigSound, LinkedTo->PositionCoord);
-		new AnimClass(Rule->Dig, LinkedTo->PositionCoord);
+		if (Rule->Dig != NULL) {
+			new AnimClass(Rule->Dig, LinkedTo->PositionCoord);
+		}
+		// Enemies lose the unit as a target, unless they can sense it.
 		LinkedTo->Detach_All(false);
 	}
 }
 
 
-/// <summary>
-/// STATE_ABORTING handler. Reached when a move is cancelled mid dig-in: waits out the levelling
-/// rotation, then clears the NavCom and returns to STATE_IDLE.
-/// </summary>
 void TunnelLocomotionClass::Process_Aborting(void)
 {
 	if (DigTimer.Progress() >= 1.0) {
@@ -320,10 +267,6 @@ void TunnelLocomotionClass::Process_Aborting(void)
 }
 
 
-/// <summary>
-/// STATE_DESCENDING handler. Sinks the unit straight down by the tunnel speed until it reaches full
-/// burrow depth, then lifts its surface footprint and advances to STATE_TUNNELING.
-/// </summary>
 void TunnelLocomotionClass::Process_Descending(void)
 {
 	Coord coord = LinkedTo->PositionCoord;
@@ -350,21 +293,17 @@ void TunnelLocomotionClass::Process_Descending(void)
 }
 
 
-/// <summary>
-/// Underground travel state. The unit is below ground burrowing toward the
-/// destination. When it arrives under the destination it picks a nearby valid
-/// surface cell and begins surfacing (or self-destructs if none is reachable);
-/// otherwise it advances its position toward the destination.
-/// </summary>
 void TunnelLocomotionClass::Process_Tunneling(void)
 {
 	Coord coord = LinkedTo->PositionCoord;
 
+	// Closer than 20 leptons counts as arrived.
 	if (Point2D(DestinationCoord).Distance_To(coord) < 20) {
 
 		coord = DestinationCoord;
 		coord.Z = -CELL_LEPTON;
 
+		// If the cell is blocked, go on to a free one nearby.
 		if (LinkedTo->Can_Enter_Cell(&Map[(Coord const &)(LinkedTo->PositionCoord)]) && Map.In_Local_Radar(LinkedTo->PositionCoord)) {
 
 			Cell cell = LinkedTo->PositionCell;
@@ -392,6 +331,7 @@ void TunnelLocomotionClass::Process_Tunneling(void)
 		}
 
 	} else {
+		// Underground, all units move 19 leptons per frame.
 		coord = Move_Coord(coord, DirType().Direction(coord, DestinationCoord), 19);
 	}
 
@@ -399,11 +339,6 @@ void TunnelLocomotionClass::Process_Tunneling(void)
 }
 
 
-/// <summary>
-/// STATE_ASCENDING handler. Rises straight up by the tunnel speed until reaching ground level
-/// (replaying the dig effect near the surface), then runs Look(), starts the levelling timer,
-/// halts speed, and advances to STATE_EMERGING.
-/// </summary>
 void TunnelLocomotionClass::Process_Ascending(void)
 {
 	Coord coord = LinkedTo->PositionCoord;
@@ -423,9 +358,12 @@ void TunnelLocomotionClass::Process_Ascending(void)
 		}
 		LinkedTo->PositionCoord = coord;
 
+		// Start the effects 50 leptons below the ground.
 		if (height <= -50 && LinkedTo->HeightAGL > -50) {
 			Sound_Effect(Rule->DigSound, LinkedTo->PositionCoord);
-			new AnimClass(Rule->Dig, LinkedTo->PositionCoord);
+			if (Rule->Dig != NULL) {
+				new AnimClass(Rule->Dig, LinkedTo->PositionCoord);
+			}
 		}
 	} else {
 		LinkedTo->Look();
@@ -436,10 +374,6 @@ void TunnelLocomotionClass::Process_Ascending(void)
 }
 
 
-/// <summary>
-/// STATE_EMERGING handler. Waits out the surfacing rotation (DigTimer), runs end-of-move per-cell
-/// processing, then stops moving and returns to STATE_IDLE.
-/// </summary>
 void TunnelLocomotionClass::Process_Emerging(void)
 {
 	if (DigTimer.Progress() >= 1.0) {
@@ -453,14 +387,6 @@ void TunnelLocomotionClass::Process_Emerging(void)
 }
 
 
-/// <summary>
-/// Fetches the transform to draw the unit with.
-/// A unit resting on the surface is simply tilted to sit on the ramp beneath it. Once the
-/// dig begins it is pitched over onto its nose instead, swinging back upright again as it
-/// surfaces.
-/// </summary>
-/// <param name="key">The shape cache key to fold this pose into. May be NULL.</param>
-/// <returns>Returns with the matrix to draw the unit with.</returns>
 Matrix3D TunnelLocomotionClass::Draw_Matrix(int * key)
 {
 	if (State == STATE_IDLE) {
@@ -527,11 +453,6 @@ Matrix3D TunnelLocomotionClass::Draw_Matrix(int * key)
 }
 
 
-/// <summary>
-/// Returns the vertical pixel offset that sinks or raises the sprite for the current dig phase,
-/// derived from the terrain-height delta and the rotation progress.
-/// </summary>
-/// <returns>The Z pixel adjustment.</returns>
 int TunnelLocomotionClass::Z_Adjust(void)
 {
 	static int tunnel_Z_Adjust[] = {45, 45};
@@ -581,12 +502,6 @@ int TunnelLocomotionClass::Z_Adjust(void)
 }
 
 
-/// <summary>
-/// Fetches the depth gradient to draw the unit with.
-/// A unit that has pitched over onto its nose for the dig is standing on end, so it must
-/// be shaded down its length rather than across the flat, as the base locomotor would.
-/// </summary>
-/// <returns>Returns with the Z gradient to draw the unit with.</returns>
 ZGradientType TunnelLocomotionClass::Z_Gradient(void)
 {
 	if (State == STATE_DESCENDING || State == STATE_DIGGING_IN || State == STATE_ABORTING || State == STATE_EMERGING || State == STATE_ASCENDING) {
@@ -596,11 +511,6 @@ ZGradientType TunnelLocomotionClass::Z_Gradient(void)
 }
 
 
-/// <summary>
-/// Reports whether the unit casts a shadow -- true only in the surface-level phases (idle, turning,
-/// dig-in, emerging, aborting), false once it is pitched down or underground.
-/// </summary>
-/// <returns>True if it casts a shadow.</returns>
 bool TunnelLocomotionClass::Is_To_Have_Shadow(void)
 {
 	if (State == STATE_IDLE || State == STATE_TURNING || State == STATE_ABORTING || State == STATE_DIGGING_IN || State == STATE_EMERGING) {
@@ -610,12 +520,6 @@ bool TunnelLocomotionClass::Is_To_Have_Shadow(void)
 }
 
 
-/// <summary>
-/// Returns whether the unit may burrow into the given cell (MOVE_OK if the cell allows burrowing or
-/// in map-debug mode, otherwise MOVE_NO).
-/// </summary>
-/// <param name="cell">Cell to test.</param>
-/// <returns>MOVE_OK or MOVE_NO.</returns>
 MoveType TunnelLocomotionClass::Can_Enter_Cell(Cell cell)
 {
 	if (!Debug_Map && !Map[cell].Can_Burrow_Here()) {
@@ -625,10 +529,6 @@ MoveType TunnelLocomotionClass::Can_Enter_Cell(Cell cell)
 }
 
 
-/// <summary>
-/// Sets the unit's desired facing (used while turning to face the dig destination).
-/// </summary>
-/// <param name="coord">Desired facing.</param>
 void TunnelLocomotionClass::Do_Turn(DirType coord)
 {
 	DirType dir = coord;
@@ -642,10 +542,6 @@ ClassID TunnelLocomotionClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Lists the members this tunnel locomotor carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void TunnelLocomotionClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -657,10 +553,6 @@ void TunnelLocomotionClass::Serialize(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Returns the render layer: underground while travelling (STATE_TUNNELING), ground otherwise.
-/// </summary>
-/// <returns>The render layer.</returns>
 LayerType TunnelLocomotionClass::In_Which_Layer(void)
 {
 	if (State != STATE_TUNNELING) {
@@ -670,12 +562,6 @@ LayerType TunnelLocomotionClass::In_Which_Layer(void)
 }
 
 
-/// <summary>
-/// Determines if the unit may fire its weapon.
-/// This routine denies fire to any unit that is not sitting quietly on the surface. A
-/// subterranean unit has no shot while it is lining up, digging, or under the ground.
-/// </summary>
-/// <returns>Returns with the fire error, or FIRE_OK if the unit is free to shoot.</returns>
 FireErrorType TunnelLocomotionClass::Can_Fire(void)
 {
 	FireErrorType fire = BASECLASS::Can_Fire();
@@ -688,10 +574,6 @@ FireErrorType TunnelLocomotionClass::Can_Fire(void)
 }
 
 
-/// <summary>
-/// Reports whether the unit is in the act of surfacing (ascending or emerging).
-/// </summary>
-/// <returns>True while surfacing.</returns>
 bool TunnelLocomotionClass::Is_Surfacing(void)
 {
 	return(State == STATE_ASCENDING || State == STATE_EMERGING);

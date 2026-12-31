@@ -38,10 +38,6 @@ class IsometricTileClass : public ObjectClass
 		virtual bool Mark(MarkType mark = MARK_CHANGE) override;
 
 	public:
-		/*
-		 * This is a pointer to the isometric tile object's class, which supplies the
-		 * dimensions and the sub-tile layout used when the tile is marked down on the map.
-		 */
 		IsometricTileTypeClass * Class;
 };
 

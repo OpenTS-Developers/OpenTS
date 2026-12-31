@@ -1,5 +1,5 @@
 ---
-title: Replace an animation's zero End and LoopEnd in every scenario
+title: Fix animations with End=0 or LoopEnd=0 stopping too early after the first map
 category: fix
 release: 0.2.0
 targets:
@@ -12,6 +12,8 @@ targets:
 credit: [ZivDero]
 ---
 
-A `NewTheater=yes` animation that does not also set `Theater=yes` replaces `End=0` with its shape's frame count and `LoopEnd=0` with its `End` count. One without `DemandLoad=yes` used to keep the zeros in a scenario loaded right after another in the same theater and session, so an `End=0` animation ended at its first frame advance and the middle passes of a looping `LoopEnd=0` animation showed only their `LoopStart` frame. Every scenario now replaces them.
+For animations with [`NewTheater=yes`](/keys/newtheater/#scope-animtype) and without [`Theater=yes`](/keys/theater/#scope-animtype), `End=0` means all frames of the SHP file, and `LoopEnd=0` means the value of `End`.
 
-The shipped art's only animation that kept the zeros, the damaged GDI Kodiak's `GAKODK_CD`, makes a single pass and plays the same either way.
+Without `DemandLoad=yes`, this didn't work if the map before had the same theater and the game hadn't been restarted. An animation with [`End=0`](/keys/end/) then ended after its first frame. One that loops with [`LoopEnd=0`](/keys/loopend/) only showed the frame in `LoopStart` in all passes between the first and the last. Now it works on every map.
+
+Of the original animations, only `GAKODK_CD` of the damaged GDI Kodiak was affected, and it looks the same as before.

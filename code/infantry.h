@@ -26,8 +26,6 @@
  *                                                                                             *
  *                  Last Update : August 15, 1994   [JLB]                                      *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -67,10 +65,7 @@ class InfantryClass : public FootClass
 		*/
 		FearType Fear;
 
-		/*
-		 * If this infantry has gone berzerk, then this flag will be true. A berzerk soldier
-		 * no longer spares its allies when picking targets, so it attacks whatever is nearby.
-		 */
+		// The unit attacks allies too.
 		bool IsBerzerk;
 
 		/*
@@ -108,16 +103,9 @@ class InfantryClass : public FootClass
 		*/
 		bool WasSelected;
 
-		/*
-		 * This is how long this infantry remains paralyzed by a webbing warhead, in game
-		 * frames. While it counts down the infantry cannot move and struggles in place.
-		 */
+		// Frames until the infantry gets out of the web.
 		CDTimerClass<FrameTimerClass> ProneStruggleTimer;
 
-		/*
-		 * This is the countdown between map reveals for a moving infantry. Revealing the
-		 * shroud is expensive, so a walking soldier only looks around once a second.
-		 */
 		CDTimerClass<FrameTimerClass> LookTimer;
 
 		/*---------------------------------------------------------------------
@@ -242,6 +230,7 @@ class InfantryClass : public FootClass
 		virtual void Approach_Target(void) override;
 		virtual void Stop_Movement_Animation(void) override;
 		bool Is_JumpJet(void) const;
+		bool Is_Disguised_To_Player(void) const;
 		bool Should_JumpJet_Fly(Cell const & from, Cell const & to);
 		virtual bool Can_Deploy_Now(void) const override;
 
@@ -254,13 +243,10 @@ class InfantryClass : public FootClass
 
 	private:
 		InfantryTypeClass const * Disguise_Type(void) const;
+		DoType Stand_Action(void) const;
 
 		static DoStruct const MasterDoControls[DO_COUNT];
 
-		/*
-		 * This is the name of the scenario INI section that the preplaced infantry are
-		 * read from and written back out to.
-		 */
 		static char const * const INI_Name;
 };
 

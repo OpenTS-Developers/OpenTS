@@ -1,5 +1,5 @@
 ---
-title: Hold a seed file's settings in range when it is played
+title: Fix wrong or missing settings in map seed files causing hangs and different maps
 category: fix
 release: 0.2.0
 targets:
@@ -13,6 +13,8 @@ credit:
 - ZivDero
 ---
 
-When a seed file, or a map file with `RandomMap=yes` in `[Basic]`, is played, each `[RandomMap]` setting is now held to the range the random map dialog allows, and a setting the file leaves out takes its default. In a seed file, an out-of-range value such as `NumPlayers=9` used to read past the end of the generator's tables, and a `RegionSize` below `-10` hung the game. A missing setting kept its value from the last map generated, so two machines could build different maps.
+When a [map seed file](/formats/map-seed/) or a map file with `RandomMap=yes` is played, each value in `[RandomMap]` that is too low or too high is now changed to one that the random map dialog allows. Missing settings use their defaults.
 
-`Seed=-1` in a seed file now becomes `0`, so the file builds the map that seed `0` gives.
+In a seed file, a `RegionSize` below `-10` made the game hang, and the generator couldn't handle other wrong values, such as `NumPlayers=9`. A missing setting had the value from the last generated map, so two computers could build different maps.
+
+`Seed=-1` in a seed file is now `0`, so the file gives the same map as with `Seed=0`.

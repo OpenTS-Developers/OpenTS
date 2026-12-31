@@ -57,6 +57,12 @@ void UIGameOptionsPresenterClass::Execute(UIIntent const & intent)
 	} else if (intent.Name == "abort") {
 		Choice = UI_GAME_OPTIONS_ABORT;
 		Result = UI_RESULT_ACCEPTED;
+	} else if (intent.Name == "bar") {
+		Service.Toggle_Replay_Bar();
+		Service.Read(State);
+	} else if (intent.Name == "leave") {
+		Choice = UI_GAME_OPTIONS_LEAVE;
+		Result = UI_RESULT_ACCEPTED;
 	} else if (intent.Name == "resume" || intent.Name == "ok" || intent.Name == "cancel") {
 		Choice = UI_GAME_OPTIONS_RESUME;
 		Result = UI_RESULT_ACCEPTED;
@@ -71,7 +77,6 @@ void UIGameOptionsPresenterClass::Refresh(void)
 
 namespace
 {
-
 class UIGameOptionsViewClass : public UIRmlViewClass
 {
 	public:
@@ -94,7 +99,9 @@ class UIGameOptionsViewClass : public UIRmlViewClass
 				&& model.Bind("briefingenabled", &state.BriefingEnabled)
 				&& model.Bind("loadenabled", &state.LoadEnabled)
 				&& model.Bind("saveenabled", &state.SaveEnabled)
-				&& model.Bind("deleteenabled", &state.DeleteEnabled));
+				&& model.Bind("deleteenabled", &state.DeleteEnabled)
+				&& model.Bind("replay", &state.Replay)
+				&& model.Bind("barshown", &state.BarShown));
 		}
 
 	private:

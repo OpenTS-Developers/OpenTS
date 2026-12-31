@@ -18,8 +18,7 @@
 
 namespace
 {
-
-// Windows keeps the keypad's own codes only while Num Lock is on and Shift is up.
+// Returns -1 if it isn't a key of the numpad.
 int Keypad_Key(SDL_Scancode scancode, SDL_Keymod modifiers)
 {
 	bool const numbers = (modifiers & SDL_KMOD_NUM) != 0 && (modifiers & SDL_KMOD_SHIFT) == 0;
@@ -46,8 +45,6 @@ int Keypad_Key(SDL_Scancode scancode, SDL_Keymod modifiers)
 }
 
 
-// Without a scan code, a letter or digit key takes the code of what the layout prints on it,
-// and the comma, period, minus and plus keys the code of their character.
 int Layout_Key(SDL_Keycode keycode)
 {
 	if (keycode >= 'a' && keycode <= 'z') {
@@ -68,7 +65,7 @@ int Layout_Key(SDL_Keycode keycode)
 }
 
 
-// Windows gives these keys the codes of the active layout; every other key has a fixed code.
+// Keys that depend on the keyboard layout, such as letters.
 bool Layout_Position(SDL_Scancode scancode)
 {
 	return((scancode >= SDL_SCANCODE_A && scancode <= SDL_SCANCODE_0)
@@ -83,7 +80,7 @@ HKL Layout_Or_Current(HKL layout)
 }
 
 
-// The remaining keys take the code Windows gives the same position on a US layout.
+// The virtual key on a US keyboard.
 int Position_Key(SDL_Scancode scancode)
 {
 	if (scancode >= SDL_SCANCODE_A && scancode <= SDL_SCANCODE_Z) {
@@ -162,6 +159,10 @@ int Position_Key(SDL_Scancode scancode)
 }
 
 
+/// <summary>
+/// raw is the scancode from Windows, or 0. Without a layout, the current one is used. Returns 0 if
+/// there is no virtual key.
+/// </summary>
 int Virtual_Key_From_SDL(SDL_Scancode scancode, SDL_Keycode keycode, SDL_Keymod modifiers, Uint16 raw, HKL layout)
 {
 	int key = Keypad_Key(scancode, modifiers);
@@ -170,7 +171,6 @@ int Virtual_Key_From_SDL(SDL_Scancode scancode, SDL_Keycode keycode, SDL_Keymod 
 	}
 
 	if (Layout_Position(scancode)) {
-		// Some layouts give an unused key 0xFF, which is no key.
 		if (raw != 0) {
 			key = (int)MapVirtualKeyExW(raw, MAPVK_VSC_TO_VK_EX, Layout_Or_Current(layout));
 			if (key > 0 && key < 0xFF) {
@@ -188,10 +188,9 @@ int Virtual_Key_From_SDL(SDL_Scancode scancode, SDL_Keycode keycode, SDL_Keymod 
 }
 
 
-// Keypad keys are looked for with Num Lock on first, so a navigation key is named after the
-// main block's key and a keypad digit after the keypad's.
 static int Scancode_Of(int virtualkey)
 {
+	// Try it with Num Lock first, because the numpad only has its digits then.
 	static SDL_Keymod const tries[] = { SDL_KMOD_NUM, SDL_KMOD_NONE };
 
 	for (SDL_Keymod modifiers : tries) {
@@ -206,6 +205,9 @@ static int Scancode_Of(int virtualkey)
 }
 
 
+/// <summary>
+/// For the player. Letters and symbols are those of the keyboard layout.
+/// </summary>
 std::string Virtual_Key_Name(int virtualkey, HKL layout)
 {
 	if (virtualkey <= 0) {
@@ -221,8 +223,7 @@ std::string Virtual_Key_Name(int virtualkey, HKL layout)
 
 	int const scancode = Scancode_Of(virtualkey);
 	if (scancode == SDL_SCANCODE_UNKNOWN || Layout_Position((SDL_Scancode)scancode)) {
-
-		// The top bit marks a dead key, which still prints its accent.
+		// The highest bit is set for dead keys.
 		UINT const character = MapVirtualKeyExW((UINT)virtualkey, MAPVK_VK_TO_CHAR, Layout_Or_Current(layout)) & 0x7FFFFFFF;
 		if (character != 0 && character <= 0xFFFF) {
 			wchar_t wide[2] = { (wchar_t)character, L'\0' };

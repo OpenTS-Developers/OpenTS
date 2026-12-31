@@ -64,7 +64,6 @@ namespace {
 char const * const STORM_SOUND_NAME = "IONSTORM";
 char const * const STORM_THEME_NAME = "IONSTORM";
 
-// SOUND.INI lists the storm sound and one of its samples has a playable file.
 bool Storm_Sound_Present(VocClass const * sound)
 {
 	if (sound == NULL || !sound->Can_Play()) {
@@ -86,13 +85,6 @@ AudioHandle IonStormClass::StormSound;
 bool IonStormClass::UsesStormSound = false;
 
 
-/// <summary>
-/// Clears the ion storm state back to its dormant condition.
-/// This routine is called as a scenario is being set up, so that no storm or pending
-/// storm is carried over from the previous mission.
-/// </summary>
-/// <remarks>A load passes through here too, so music a storm paused resumes before the
-/// loaded storm, if any, pauses it again.</remarks>
 void IonStormClass::Init(void)
 {
 	Stop_Audio();
@@ -104,10 +96,6 @@ void IonStormClass::Init(void)
 }
 
 
-/// <summary>
-/// Saves the ion storm state to the save game stream.
-/// </summary>
-/// <returns>Returns with the result reported by the stream write.</returns>
 bool IonStormClass::Save(SaveStreamClass & stream)
 {
 	Serialize(stream);
@@ -115,12 +103,6 @@ bool IonStormClass::Save(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Loads the ion storm state from the save game stream.
-/// </summary>
-/// <returns>Returns with the result reported by the stream read.</returns>
-/// <remarks>Only the bookkeeping is restored here. Post_Load_Game must still call
-/// Apply_Secondary_Effect to put the world back into its storm bound state.</remarks>
 bool IonStormClass::Load(SaveStreamClass & stream)
 {
 	stream.Set_Context("IonStormClass");
@@ -129,33 +111,21 @@ bool IonStormClass::Load(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Lists the ion storm bookkeeping the save game carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void IonStormClass::Serialize(SaveStreamClass & stream)
 {
 	stream.Serialize(IsActive);
 	stream.Serialize(StartFrame);
 	stream.Serialize(Duration);
 	stream.Serialize(Deferment);
-	// StaticShape -- artwork fetched by name when it is first needed.
-	// StormSound, UsesStormSound -- Apply_Secondary_Effect starts the storm's audio again.
 }
 
 
-/// <summary>
-/// Fills the tactical view with a frame of screen static.
-/// This routine is used while the storm is tinting or untinting the palettes, which
-/// takes long enough to be noticeable. Rather than let the display sit frozen, the
-/// static is tiled over the tactical view and flushed straight to the screen. Nothing
-/// is drawn during scenario initialization.
-/// </summary>
-/// <param name="shapenum">The static shape frame to tile over the tactical view.</param>
 void IonStormClass::Do_Screen_Static(int shapenum)
 {
 	if (!ScenarioInit) {
-		if (StaticShape == NULL) {
+		static int removed_count = -1;
+		if (removed_count != MFCD::RemovedCount) {
+			removed_count = MFCD::RemovedCount;
 			StaticShape = (ShapeSet const *)MFCD::Retrieve(STATIC_SHAPE_NAME);
 		}
 		for (int x = 0; x < TacticalRect.Width; x += STATIC_SHAPE_WIDTH) {
@@ -168,13 +138,6 @@ void IonStormClass::Do_Screen_Static(int shapenum)
 }
 
 
-/// <summary>
-/// Records whether an ion storm is in progress.
-/// This routine is used by the storm start and end handlers. The rest of the game asks
-/// Is_Ion_Storm_Active rather than reaching for the flag itself.
-/// </summary>
-/// <remarks>This merely records the state. Use Ion_Storm_Begin and Ion_Storm_End to
-/// actually raise or lift a storm.</remarks>
 void IonStormClass::Set_Ion_Storm_Active(bool active)
 {
 	IsActive = active;
@@ -182,16 +145,11 @@ void IonStormClass::Set_Ion_Storm_Active(bool active)
 
 
 /// <summary>
-/// Starts an ion storm, or schedules one to arrive later.
-/// When a warning period is asked for, this routine merely arms the countdown and
-/// returns; the storm itself begins when the AI process works the countdown down to
-/// zero. Otherwise the storm breaks immediately -- ion sensitive locomotors lose power
-/// (aircraft rather dramatically), the world takes on the ion tint, and the storm theme
-/// replaces whatever was playing. A storm already in progress is left undisturbed.
+/// Does nothing during a storm.
 /// </summary>
-/// <param name="duration">The number of game frames the storm should last.</param>
-/// <param name="warning">The number of game frames to wait before the storm breaks. Use
-/// zero to start it right now.</param>
+/// <param name="duration">In game frames, or -1.</param>
+/// <param name="warning">Game frames until the storm starts. Can't delay a storm that is already
+/// coming.</param>
 void IonStormClass::Ion_Storm_Begin(int duration, int warning)
 {
 	int i;
@@ -209,6 +167,7 @@ void IonStormClass::Ion_Storm_Begin(int duration, int warning)
 			Duration = duration;
 			StartFrame = Frame;
 
+			// Turn off the units that can't move in an ion storm.
 			for (i = Feet.Count() - 1; i >= 0; i--) {
 				FootClass * foot = Feet[i];
 				if (!foot->IsInLimbo && foot->Locomotion != NULL && foot->Locomotion->Is_Ion_Sensitive()) {
@@ -217,9 +176,7 @@ void IonStormClass::Ion_Storm_Begin(int duration, int warning)
 						((AircraftClass *)foot)->Crash(NULL);
 					}
 				}
-				/// Crashing an aircraft can shorten the list part way through the walk, so
-				/// the index is pulled back; the loop's own decrement then brings it into
-				/// range.
+				// A crash can remove other units from the list.
 				if (i > Feet.Count()) {
 					i = Feet.Count();
 				}
@@ -232,6 +189,7 @@ void IonStormClass::Ion_Storm_Begin(int duration, int warning)
 
 			CDTimerClass<SystemTimerClass> static_timer;
 
+			// Change the lighting.
 			int red = NORMAL_LIGHT * Scen->IonRedTint / 100;
 			int green = NORMAL_LIGHT * Scen->IonGreenTint / 100;
 			int blue = NORMAL_LIGHT * Scen->IonBlueTint / 100;
@@ -269,13 +227,6 @@ void IonStormClass::Ion_Storm_Begin(int duration, int warning)
 }
 
 
-/// <summary>
-/// Brings the ion storm to an end.
-/// This routine restores everything the storm took away -- power comes back to the ion
-/// sensitive locomotors, the ambient light and the color tinting return to normal, and
-/// the music that was playing when the storm rolled in is resumed. The screen static is
-/// shown while the palettes are rebuilt, since that is a lengthy business.
-/// </summary>
 void IonStormClass::Ion_Storm_End(void)
 {
 	int i;
@@ -324,23 +275,12 @@ void IonStormClass::Ion_Storm_End(void)
 }
 
 
-/// <summary>
-/// Determines if an ion storm is currently raging.
-/// </summary>
-/// <returns>bool; Is an ion storm in progress?</returns>
 bool IonStormClass::Is_Ion_Storm_Active(void)
 {
 	return(IsActive);
 }
 
 
-/// <summary>
-/// Strikes the specified cell with a bolt of lightning.
-/// This routine handles the whole spectacle -- the thunderclap, the explosion animation,
-/// the combat lighting flash, and the damage inflicted on whatever was unlucky enough to
-/// be standing there. Debris is thrown up if something was destroyed or the terrain was
-/// altered, and a jagged laser trail is drawn from the strike point up into the sky.
-/// </summary>
 void IonStormClass::Lightning_Bolt(Cell cell)
 {
 	int i;
@@ -353,7 +293,10 @@ void IonStormClass::Lightning_Bolt(Cell cell)
 	if (coord != COORD_NONE) {
 		Sound_Effect(Rule->LightningSound);
 		int damage = Rule->LightningDamage;
-		new AnimClass(Combat_Anim(damage, Rule->IonStormWarhead, cellptr->Land_Type(), coord), coord, 0, 1, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER|SHAPE_ZGRAD), Get_Explosion_Z(coord));
+		AnimTypeClass const * anim = Combat_Anim(damage, Rule->IonStormWarhead, cellptr->Land_Type(), coord);
+		if (anim != NULL) {
+			new AnimClass(anim, coord, 0, 1, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER|SHAPE_ZGRAD), Get_Explosion_Z(coord));
+		}
 
 		bool debris = false;
 		BuildingClass * building = cellptr->Cell_Building();
@@ -377,10 +320,13 @@ void IonStormClass::Lightning_Bolt(Cell cell)
 			int count = Random_Pick(2, 6);
 			for (i = 0; i < count; i++) {
 				//new AnimClass(Rule->MetallicDebris.Random_Pick(Scen->RandomNumber), coord);
-				new AnimClass(Rule->MetallicDebris[Random_Pick(0, Rule->MetallicDebris.Count()-1)], coord);
+				if (Rule->MetallicDebris.Count() > 0) {
+					new AnimClass(Rule->MetallicDebris[Random_Pick(0, Rule->MetallicDebris.Count()-1)], coord);
+				}
 			}
 		}
 
+		// Draw the lightning from the ground up.
 		Coord crd = coord;
 		while (crd.Z < 200 * LEVEL_LEPTON_H) {
 			crd.X += Random_Pick(-128, 128);
@@ -393,13 +339,6 @@ void IonStormClass::Lightning_Bolt(Cell cell)
 }
 
 
-/// <summary>
-/// Handles the per frame logic of the ion storm.
-/// While a storm rages this routine expires it when its duration runs out and
-/// occasionally calls down a lightning bolt, favoring objects that carry a lightning
-/// rod. While no storm rages it counts down any pending deferment, warning the player
-/// as the storm approaches and starting it when the wait is over.
-/// </summary>
 void IonStormClass::AI(void)
 {
 	if (Is_Ion_Storm_Active()) {
@@ -408,7 +347,6 @@ void IonStormClass::AI(void)
 			return;
 		}
 
-		// A storm sound that ended, or lost its voice to louder effects, starts again.
 		if (UsesStormSound && StormSound.Is_Finished()) {
 			StormSound = Sound_Effect(VocClass::From_Name(STORM_SOUND_NAME));
 		}
@@ -424,6 +362,7 @@ void IonStormClass::AI(void)
 					if (!techno->IsActive) continue;
 					if (techno->RTTI == RTTI_AIRCRAFT) continue;
 
+					// In percent.
 					chance = 2;
 
 					if (((TechnoTypeClass const *)techno->Class_Of())->IsLightningRod) {
@@ -479,12 +418,8 @@ void IonStormClass::AI(void)
 
 
 /// <summary>
-/// Re-applies the visible effects of an ion storm.
-/// This routine starts the storm's audio and tints every tile drawer and color scheme. The
-/// save game loader calls this after restoring a scenario that was saved while a storm was in
-/// progress. The save itself holds the locomotors the storm shut down and the ambient light.
+/// Call this after loading a saved game to bring back the effects of an active storm.
 /// </summary>
-/// <param name="do_static">Should the screen static be shown while the tinting proceeds?</param>
 void IonStormClass::Apply_Secondary_Effect(bool do_static)
 {
 	int i;
@@ -534,12 +469,6 @@ void IonStormClass::Apply_Secondary_Effect(bool do_static)
 }
 
 
-/// <summary>
-/// Starts the storm's audio: the IONSTORM sound over lowered music when SOUND.INI lists it
-/// with a playable sample, else the IONSTORM track in place of the music.
-/// </summary>
-/// <param name="instant">Should the music be lowered at once rather than fade down?</param>
-/// <remarks>The listing decides, so the sound effect volume does not change the choice.</remarks>
 void IonStormClass::Start_Audio(bool instant)
 {
 	VocType voc = VocClass::From_Name(STORM_SOUND_NAME);
@@ -555,10 +484,6 @@ void IonStormClass::Start_Audio(bool instant)
 }
 
 
-/// <summary>
-/// Ends the storm's audio: the storm sound plays out and the music returns to its level,
-/// or the music the storm paused resumes.
-/// </summary>
 void IonStormClass::End_Audio(void)
 {
 	if (UsesStormSound) {

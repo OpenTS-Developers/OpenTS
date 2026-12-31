@@ -50,7 +50,9 @@ export function historyHeading(
 }
 
 export function latestStateFor(events: LifecycleEvent[]): LifecycleEvent | undefined {
-	const recent = [...events].reverse();
+	// A removed part doesn't make the key removed: its other parts still exist.
+	const recent = [...events].reverse()
+		.filter((event) => event.effect !== 'removed' || event.target.scope === undefined);
 	return recent.find((event) => event.effect === 'deprecated' || event.effect === 'removed')
 		?? recent.find((event) => event.effect === 'changed');
 }

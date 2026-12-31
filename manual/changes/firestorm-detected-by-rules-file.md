@@ -1,5 +1,5 @@
 ---
-title: Detect Firestorm from its rules file alone
+title: Firestorm no longer needs EXPAND01.MIX, only its rules file
 category: fix
 release: 0.2.0
 targets:
@@ -8,11 +8,12 @@ targets:
   effect: changed
 breaking: true
 migration:
-- 'If the deployment should run without Firestorm, remove or rename its expansion rules file: `FIRESTRM.INI`, or the file selected by `[Files] RulesExpansion` in `OPENTS.INI`. Enabling Firestorm requires `SOUNDS01.MIX`.'
+- Remove or rename `firestrm.ini`, or the file set as `RulesExpansion` in `[Files]` of `opents.ini`, if your mod should run without Firestorm.
+- Make sure that the game finds `SOUNDS01.MIX` if your mod should run with Firestorm.
 credit:
 - ZivDero
 ---
 
-Firestorm now counts as installed whenever the game finds the file that `RulesExpansion=` names under `[Files]` in `OPENTS.INI`, `FIRESTRM.INI` by default. The file may be loose in any folder the game searches, or inside `PATCH.MIX`, `PCACHE.MIX`, or an `EXPANDnn.MIX` or `ECACHEnn.MIX` archive.
+The game now considers Firestorm installed if it finds the rules file of Firestorm. This is `firestrm.ini`, unless another file is set as `RulesExpansion` in `[Files]` of [`opents.ini`](/formats/opents-ini/#the-files-it-reads). It can be a loose file in any folder that the game searches, or in `PATCH.MIX`, `PCACHE.MIX`, or an `EXPANDnn.MIX` or `ECACHEnn.MIX` archive.
 
-`EXPAND01.MIX` used to be required as well. A deployment that kept the expansion's content in other archives, or under other names, played as the base game however complete it was. The game did not read the Firestorm rules, did not offer the Firestorm game type, and did not load the expansion's sounds or side archives.
+Before, `EXPAND01.MIX` was needed too. A mod with the files of Firestorm in other archives or under other names was played without Firestorm: the menu didn't offer it, and the game didn't read its rules, sounds or side archives.

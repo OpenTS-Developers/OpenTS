@@ -25,14 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 1                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Load_Uncompress -- Load and uncompress the given file.                                    *
- *   Uncompress_Data -- Uncompress standard CPS buffer.                                        *
- *   Load_Data -- Loads a data file from disk.                                                 *
- *   Load_Alloc_Data -- Loads and allocates buffer for a file.                                 *
- *   Write_Data -- Writes a block of data as a file to disk.                                   *
- *   Uncompress_Data -- Uncompresses data from one buffer to another.                          *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"

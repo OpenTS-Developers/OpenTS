@@ -1,5 +1,5 @@
 ---
-title: Let a structure produce cash on an interval
+title: Allow buildings to pay credits regularly or when they are captured
 category: feature
 release: 0.2.0
 targets:
@@ -30,8 +30,8 @@ targets:
 credit: [ZivDero, CCHyper, Rampastring]
 ---
 
-Six keys in a structure type's `rules.ini` section make the structure pay or charge its owner. `ProduceCashAmount=` gives the owner that many credits every `ProduceCashDelay=` frames, and a negative amount is taken from the owner instead. `ProduceCashBudget=` caps the total one structure pays or charges, and `ProduceCashResetOnCapture=yes` restores the full budget for each new owner. A structure whose owner's country has `MultiplayPassive=yes` pays and charges nothing.
+A building with [`ProduceCashAmount`](/keys/producecashamount/) gives its owner this many credits every [`ProduceCashDelay`](/keys/producecashdelay/) frames, or takes them if the number is negative. [`ProduceCashBudget`](/keys/producecashbudget/) limits the total for each building, and [`ProduceCashResetOnCapture=yes`](/keys/producecashresetoncapture/) gives each new owner the full budget again. There are no payments while the owner's country has `MultiplayPassive=yes`.
 
-`ProduceCashStartup=` pays a bonus to each house that captures the structure from a house whose country has `MultiplayPassive=yes`. `ProduceCashStartupOneTime=yes` pays that bonus only on the structure's first such capture.
+[`ProduceCashStartup`](/keys/producecashstartup/) is a bonus for capturing the building from an owner whose country has `MultiplayPassive=yes`. With [`ProduceCashStartupOneTime=yes`](/keys/producecashstartuponetime/), only the first of these captures pays it.
 
-A `Powered=yes` structure pauses its interval while it is switched off, stunned by an EM pulse, or its owner is short of power, and resumes with the frames it had left.
+A building with `Powered=yes` stops its regular payments while it is switched off, disabled by an EMP or on [low power](/systems/produce-cash/#low-power). Afterward, the delay continues where it stopped.

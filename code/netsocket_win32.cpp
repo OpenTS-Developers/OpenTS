@@ -7,10 +7,6 @@
  * See LICENSE.md for applicable additional terms and warranty disclaimers.
  ******************************************************************************/
 
-// The Winsock implementation of SocketClass. This is the only file in the
-// transport that includes a socket header, so it is also the only one that has
-// to keep winsock2.h ahead of anything that would pull the older winsock.h in.
-
 #include "always.h"
 
 #if defined(_WIN32)
@@ -25,8 +21,6 @@
 
 namespace {
 
-// WSAStartup and WSACleanup are per-process and reference counted by Winsock
-// itself, so the sockets only have to agree on how many of them are open.
 int OpenSockets = 0;
 
 
@@ -140,7 +134,6 @@ bool WinsockSocketClass::Open(unsigned short port)
 		return(false);
 	}
 
-	// The transport polls, so the socket must never wait on a call.
 	u_long nonblocking = 1;
 	if (ioctlsocket(Socket, FIONBIO, &nonblocking) == SOCKET_ERROR) {
 		DebugString("Failed to make the socket non-blocking - error code %d\n", WSAGetLastError());
@@ -256,11 +249,6 @@ TransferResult WinsockSocketClass::Receive_From(void * buffer, int length, IPXAd
 }
 
 
-/// <summary>
-/// Reports every address the machine answers on, with the directed broadcast
-/// derived from each netmask. Falls back on the host lookup, which reports no
-/// netmask, so those entries carry a zero broadcast.
-/// </summary>
 bool WinsockSocketClass::Local_Interfaces(std::vector<InterfaceType> & interfaces)
 {
 	ULONG size = 0;
@@ -285,7 +273,6 @@ bool WinsockSocketClass::Local_Interfaces(std::vector<InterfaceType> & interface
 
 					uint32_t mask = 0;
 					if (inet_pton(AF_INET, entry->IpMask.String, &mask) == 1) {
-						// Every host bit set reaches the whole of that network.
 						found.Broadcast = address | ~mask;
 					}
 
@@ -315,6 +302,7 @@ bool WinsockSocketClass::Local_Interfaces(std::vector<InterfaceType> & interface
 		return(false);
 	}
 
+	// The host lookup doesn't give us the broadcast addresses.
 	for (addrinfo * entry = found; entry != nullptr; entry = entry->ai_next) {
 		if (entry->ai_family != AF_INET) continue;
 

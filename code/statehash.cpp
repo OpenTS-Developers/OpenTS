@@ -115,6 +115,7 @@ namespace StateHash
 		void Add_Type_Rows(std::vector<std::string> & lines, char const * name, DynamicVectorClass<T *> const & heap)
 		{
 			Add_Heading(lines, name);
+			// The checksum continues from row to row, so only the first row that differs matters.
 			CRCEngine crc;
 			for (int index = 0; index < heap.Count(); index++) {
 				heap[index]->Compute_CRC(crc);
@@ -137,11 +138,6 @@ namespace StateHash
 	}
 
 
-	/// <summary>
-	/// Replaces the list with one checksum per part of the game state: the scenario, the rules,
-	/// each object and type heap, the isometric tile types, and the map cells, in that order.
-	/// The start state hash and the out-of-sync report are both built from this list.
-	/// </summary>
 	void Compute_Parts(std::vector<Part> & parts)
 	{
 		parts.clear();
@@ -175,13 +171,6 @@ namespace StateHash
 	}
 
 
-	/// <summary>
-	/// Replaces the list with the breakdown of the current game state as lines of text: the
-	/// scenario and the rules in groups of values, then one row per named type and one row per
-	/// identified object. Each row gives the running checksum of its part through that row, so
-	/// the first row that differs between two machines narrows a difference to one group of
-	/// values, one type or one object. The cells have no rows.
-	/// </summary>
 	void Compute_Rows(std::vector<std::string> & lines)
 	{
 		lines.clear();
@@ -212,9 +201,6 @@ namespace StateHash
 	}
 
 
-	/// <summary>
-	/// Writes the rows of Compute_Rows for the current game state to the debug log.
-	/// </summary>
 	void Log_Rows(void)
 	{
 		std::vector<std::string> lines;
@@ -226,7 +212,7 @@ namespace StateHash
 
 
 	/// <summary>
-	/// Marks a scenario as started, so that the next call to Take_Start records its state.
+	/// The next Take_Start records the state.
 	/// </summary>
 	void Arm_Start(void)
 	{
@@ -235,9 +221,6 @@ namespace StateHash
 	}
 
 
-	/// <summary>
-	/// Forgets the recorded start state and cancels a pending capture.
-	/// </summary>
 	void Clear_Start(void)
 	{
 		IsDue = false;
@@ -248,17 +231,13 @@ namespace StateHash
 
 
 	/// <summary>
-	/// Records the game state hash once after Arm_Start and makes it the value this machine's
-	/// frame syncs send, so that a network game whose machines loaded different state ends at
-	/// its start. The hash and its table go to the debug log. Later calls do nothing until the
-	/// next arm.
+	/// Call this before the logic of the first frame. Only the call that calculates the checksum
+	/// returns true.
 	/// </summary>
-	/// <remarks>Call this before the first frame's logic runs, so that every machine hashes the
-	/// game at the same point.</remarks>
-	void Take_Start(void)
+	bool Take_Start(void)
 	{
 		if (!IsDue) {
-			return;
+			return(false);
 		}
 		IsDue = false;
 
@@ -266,14 +245,25 @@ namespace StateHash
 		StartHash = Combine(StartParts);
 		IsTaken = true;
 
+		// FRAMESYNC packets contain this, and the other players compare it with theirs.
 		ScenarioCRC = StartHash;
 		Log_Start();
+		return(true);
 	}
 
 
 	/// <summary>
-	/// Writes the recorded start state table and its hash, or a line saying none was recorded.
+	/// Empty until Take_Start has run.
 	/// </summary>
+	std::optional<unsigned int> Start_Hash(void)
+	{
+		if (!IsTaken) {
+			return(std::nullopt);
+		}
+		return(StartHash);
+	}
+
+
 	void Print_Start(FILE * fp)
 	{
 		if (!IsTaken) {
@@ -288,9 +278,6 @@ namespace StateHash
 	}
 
 
-	/// <summary>
-	/// Writes the same table as Print_Start to the debug log.
-	/// </summary>
 	void Log_Start(void)
 	{
 		if (!IsTaken) {

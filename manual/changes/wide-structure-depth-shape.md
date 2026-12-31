@@ -1,5 +1,5 @@
 ---
-title: Draw structures six or more cells wide with the depth shape
+title: Fix the drawing order around buildings that are 6 or more cells wide
 category: fix
 release: 0.3.0
 targets:
@@ -10,4 +10,4 @@ credit:
 - ZivDero
 ---
 
-Structures six or more cells wide were drawn without the shared building depth shape, except while fogged. They now use it under the same conditions as narrower structures, so they cover neighboring objects by the same rule, and `ZShapePointMove` applies to them.
+These buildings were drawn without the [depth shape](/systems/building-animations/#lighting-and-depth) of the other buildings, except under the fog of war. Now they use it like all others, so units next to them are drawn in front of or behind them by the same rules, and [`ZShapePointMove`](/keys/zshapepointmove/) works on them.

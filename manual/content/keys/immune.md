@@ -1,4 +1,4 @@
 ---
 key: Immune
-summary: Exempts the type from every damage path that is not applied as forced.
+summary: Makes a unit, building or terrain object immune to weapons and most other damage.
 ---

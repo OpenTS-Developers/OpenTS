@@ -1,6 +1,6 @@
 ---
 key: MCVDeploy
-summary: Parsed flag that the engine never uses.
+summary: Does nothing. In missions, players can't turn a Construction Yard back into an MCV.
 no_effect: true
 see_also: [UndeploysInto]
 when_omitted:
@@ -9,4 +9,4 @@ when_omitted:
   note: A scenario that omits the key uses this built-in default.
 ---
 
-Nothing in the game reads this flag, so it does not let a construction yard pack back up into a vehicle. [`UndeploysInto`](/keys/undeploysinto/) decides whether a structure can undeploy, and its page covers the extra conditions for a construction yard.
+In skirmish and multiplayer, this depends on the option to redeploy MCVs and on [`UndeploysInto`](/keys/undeploysinto/).

@@ -36,6 +36,7 @@ class MSFont
 		void Get_String_Rect(char const * string, Rect & rect);
 
 		virtual int Get_Character_Width(char32_t code);
+		// Decode UTF-8 strings first. A single byte might not be a character.
 		int Get_Character_Width(char) = delete;
 		int Get_Character_Width(unsigned char) = delete;
 		virtual int Get_String_Width(char const * string);
@@ -48,47 +49,19 @@ class MSFont
 	private:
 		int Glyph_Frame(char32_t code) const;
 
-		/*
-		 * These are the width and height of the font's glyph cell, expressed in pixels and
-		 * taken from the shape file as it is loaded. The height is what a newline advances
-		 * by, and the width serves as a rough per character measure.
-		 */
 		int FontWidth;
 		int FontHeight;
 
-		/*
-		 * These are the red, green and blue components of the color the font prints in, read
-		 * out of the palette that colors the glyphs. They let a caller shade a panel or a
-		 * rule to match the text that will be drawn over it.
-		 */
+		// Color 68 of the palette, for lines and boxes that match the text.
 		unsigned char Red;
 		unsigned char Green;
 		unsigned char Blue;
 
-		/*
-		 * This is that same font color built into a pixel of the display's own format, ready
-		 * to be handed to the line and rectangle drawing routines.
-		 */
 		int Color;
 
-		/*
-		 * This points to the glyph shapes for the font. Every printable character owns three
-		 * consecutive frames, which the menu print animations step through to fade a
-		 * character in, and the last of the three is the one measured for the glyph's width.
-		 */
 		ShapeSet * FontFile;
 
-		/*
-		 * This points to the conversion table the glyphs are drawn through, built from the
-		 * font's own palette. It is what remaps the glyph shapes into the colors that the
-		 * visible surface is running in.
-		 */
 		ConvertClass * Drawer;
 
-		/*
-		 * If the glyph shapes had to be loaded from disk rather than found already resident
-		 * in a mixfile, then this flag will be true. Only shapes loaded that way belong to
-		 * the font, so only those are freed when the last font is destroyed.
-		 */
-		bool AllocLoaded;
+		bool AllocLoaded;	// FontFile isn't from a cached MIX file, so we delete it.
 };

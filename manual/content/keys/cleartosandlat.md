@@ -1,13 +1,13 @@
 ---
 key: ClearToSandLat
-summary: Tile set holding the sixteen blend pieces laid where sand meets other terrain.
+summary: Tile set with the transitions between sand and other ground.
 see_also: [ClearToRoughLat, SandTile]
 when_omitted:
   kind: value
   value: "-1"
-  note: No tile set is selected, so the role stays unresolved.
+  note: No tile set.
 ---
 
-Sand blends by the rule [`ClearToRoughLat`](/keys/cleartoroughlat/) describes, against the plain [`SandTile`](/keys/sandtile/) tile. When this set is unresolved, sand is not blended and keeps its square edges.
+The value is the number of the [tile set](/systems/theaters/#special-tile-sets), such as `21` for `[TileSet0021]`.
 
-The random map generator also tests for these sixteen tiles when it scatters loose rocks. A cell holding one of them gets one of the five sand rock overlays. Plain clear ground and [`ClearToGreenLat`](/keys/cleartogreenlat/) cells get one of the five clear rock overlays instead. While this set is unresolved, the test matches the theater's first fifteen tiles, so clear ground gets sand rocks.
+The 16 tiles have a [fixed order](/systems/theaters/#transitions). If the theater has [`SandTile`](/keys/sandtile/) but no transitions, the edges of sand are square. On random maps, rocks for sand then also appear on clear ground.

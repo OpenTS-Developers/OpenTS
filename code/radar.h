@@ -26,8 +26,6 @@
  *                                                                                             *
  *                  Last Update : December 15, 1994 [JLB]                                      *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -50,27 +48,17 @@ template<class T> class DynamicVectorClass;
 
 typedef DynamicVectorClass<Point2D> FOUNDATION_LIST;
 
-/*
- * The objects that show up as blips on the radar, listed by the radar pixel each one occupies.
- * A building covers several pixels and is tracked once for each of them, and several objects
- * can stand on one pixel, so a pixel holds a list rather than a single object. The radar draws
- * only the object at the head of that list, and a click on the radar takes the one at its tail.
- */
 class RadarTrackingClass
 {
 	public:
-		// Places the object at the head of the pixel's list when head is set. One already
-		// tracked at that pixel keeps its place.
 		bool Track(Point2D const & pixel, TechnoClass * object, bool head);
 		bool Untrack(Point2D const & pixel, TechnoClass * object);
 
-		// The object the radar draws at a pixel, and the one a click there resolves to.
 		TechnoClass * First(Point2D const & pixel) const;
 		TechnoClass * Last(Point2D const & pixel) const;
 
 		void Clear(void) { Blips.clear(); }
 
-		// Visits each occupied pixel once, with the object the radar draws on it.
 		template<typename T>
 		void For_Each_Pixel(T visit) const
 		{
@@ -171,6 +159,7 @@ class RadarClass: public DisplayClass
 		void Show_Movie_Frame(VQHandle const * handle);
 		void Complete_Radar_Refresh(void);
 
+		// Plays the last part of the radar animation, even if no movie follows.
 		void Queue_Next_Movie(void) {RadarState = RSTATE_NEXT_MOVIE; RadarAnimFrame = RADAR_ACTIVATED_FRAME;}
 
 		void Clear_Background_Stack(void) { BackgroundStack.Clear(); }
@@ -187,37 +176,21 @@ class RadarClass: public DisplayClass
 			MAX_RADAR_FRAMES = 40
 		};
 
-		/*
-		 * This is the region of the sidebar that the radar has drawn into and that still
-		 * needs copying to the visible page. It is RECT_NONE when nothing is outstanding.
-		 */
+		// The part of SidebarSurface that changed in this frame.
 		Rect LastDrawRect;
 
-		/*
-		 * This is the composed radar picture -- the terrain background with the object blips
-		 * and the view outline drawn over it. Its dirty portion is blitted to the sidebar.
-		 */
 		DSurface * RadarSurface;
 
 	protected:
 
-		/*
-		 * This is the scaled down picture of the terrain alone, with no objects drawn over
-		 * it. The radar surface begins as a copy, and a vacated pixel is redrawn from it.
-		 */
+		// The ground without units and buildings. RadarSurface is the finished radar map.
 		BSurface * BackgroundSurface;
 
-		/*
-		 * These are the cells whose radar background color has gone stale. The recoloring is
-		 * put off until the radar renders, so a burst of terrain changes costs one resample.
-		 */
+		// Cells whose ground has changed.
 		DynamicVectorClass<Cell> BackgroundStack;
 
-		/*
-		 * This is the unscaled radar picture -- the low and high terrain colors of every
-		 * visible cell, two entries wide per cell. The radar background is resampled from
-		 * here, so a cell that changes appearance need only have its two colors rewritten.
-		 */
+		// Two columns for each cell and one row for each diagonal of cells, before the map is
+		// scaled to its size in pixels. See Cell_Radar_Rect.
 		RGBClass * BackgroundColors;
 
 		/*
@@ -248,10 +221,9 @@ class RadarClass: public DisplayClass
 		*/
 		int RadarCellWidth;
 		int RadarCellHeight;
+		// The part of BackgroundSurface that changed.
 		Rect CellRedrawRect;
 
-		// Kept so that drawing the blips and resolving a radar click never walk every object
-		// in the game.
 		RadarTrackingClass RadarTracking;
 
 		/*
@@ -259,13 +231,10 @@ class RadarClass: public DisplayClass
 		**	list is maintained for maximum speed.
 		*/
 		DynamicVectorClass<Point2D> PixelStack;
+		// One bit per pixel, set if it is already in PixelStack.
 		unsigned char * PixelFlags;
 
-		/*
-		 * These are the radar pixels covered by a building of each of the standard building
-		 * sizes, measured relative to the building's own radar position. Precomputing the
-		 * footprints spares the radar from deriving them again for every building it plots.
-		 */
+		// The pixels of buildings of each size, relative to their RadarPos.
 		FOUNDATION_LIST Foundation[BSIZE_COUNT];
 
 		/*
@@ -282,10 +251,6 @@ class RadarClass: public DisplayClass
 		int RadarScale;
 		int RadarX;
 
-		/*
-		 * This is the row origin of the radar picture -- the smallest sum of X and Y among the
-		 * cells of the local map. Subtracting it puts that corner on the radar's first row.
-		 */
 		int RadarY;
 
 		/*
@@ -305,32 +270,20 @@ class RadarClass: public DisplayClass
 			RSTATE_MOVIE_DONE,
 		};
 
-		/*
-		 * This is how far along the radar display is in its opening or closing sequence. The
-		 * radar only shows its contents while active; the intermediate states carry the
-		 * activation animation forward a frame at a time. See RadarStateType for the choices.
-		 */
 		int RadarState;
 
 		enum RadarModeType {
 			RMODE_UNAVAILABLE,
 			RMODE_TACTICAL,
-			RMODE_PLAYER_NAMES,		// Retired; kept because saves store the mode.
+			RMODE_PLAYER_NAMES,	// Only in old saves.
 			RMODE_MOVIE,
 			RMODE_4,
 			RMODE_5,
 		};
 
-		/*
-		 * This is what the radar pane is presently showing -- the radar map itself or a movie.
-		 * See RadarModeType for the choices.
-		 */
 		int RadarMode;
 
-		/*
-		 * This is the mode that was interrupted in order to play a movie in the radar pane.
-		 * The radar returns to it when the movie ends, so the interruption leaves no trace.
-		 */
+		// The mode after the movie.
 		int SuspendedRadarMode;
 
 		/*
@@ -346,32 +299,13 @@ class RadarClass: public DisplayClass
 		bool IsToRedraw;
 		bool FullRedraw;
 
-		/*
-		 * This is the outline drawn on the radar to show which part of the map the tactical
-		 * view is looking at. It is recomputed from the center of the tactical view every
-		 * time the radar renders and is clipped to stay within the radar picture.
-		 */
+		// The white rectangle around the visible part of the map.
 		Rect RadarViewRect;
 
-		/*
-		 * This records where that outline was drawn on the previous render. When it no longer
-		 * agrees with the current one, the pixels beneath the old outline are flagged for
-		 * redraw so that the moving box does not leave a trail behind it.
-		 */
 		Rect OldRadarViewRect;
 
-		/*
-		 * This is the frame of the radar animation currently displayed. It counts up while
-		 * the radar is opening and back down while it is closing, so that the radar appears
-		 * to unfold and fold away rather than snapping between states.
-		 */
 		int RadarAnimFrame;
 
-		/*
-		 * This is the delay (expressed in system timer ticks) between frames of that
-		 * animation. The animation only advances when this timer expires, which paces the
-		 * radar opening and closing independently of the game frame rate.
-		 */
 		CDTimerClass<SystemTimerClass> RadarAnimTimer;
 
 		static void const * RadarAnim;

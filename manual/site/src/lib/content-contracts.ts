@@ -25,7 +25,7 @@ export type WhenOmitted =
 	| { kind: 'value'; value: string; note?: string }
 	| { kind: 'computed' | 'inherited' | 'unchanged' | 'context-dependent'; note: string };
 export interface CommandData { command_id: string }
-export interface KeyProseData { key: string; scope?: string; label?: string; summary?: string; when_omitted?: WhenOmitted; no_effect: boolean; see_also: string[] }
+export interface KeyProseData { key: string; scope?: string; label?: string; summary?: string; section?: string | string[]; when_omitted?: WhenOmitted; no_effect: boolean; see_also: string[] }
 export interface GuideData { title: string; summary: string; category: GuideCategory; uses_keys: string[]; prerequisites: string[]; related: EntityReference[] }
 export interface SystemData { title: string; summary: string; category: SystemCategory; keys: string[]; related: EntityReference[] }
 export interface UsingData { title: string; summary: string; category: UsingCategory; source_files: string[]; related: EntityReference[] }

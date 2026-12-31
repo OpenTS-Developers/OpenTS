@@ -1,26 +1,15 @@
 ---
 key: Root
 scope: theater
-label: Theater archive root
+label: Theaters
+summary: Name of the theater's control file, general palette and first archive, without the extension.
+section: theaters#new-theaters
 see_also: [IsoRoot, Suffix]
 when_omitted:
   kind: context-dependent
-  note: "`TEMPERAT` for TEMPERATE and `SNOW` for SNOW, which keep their original settings; for any other theater, the theater's own name."
+  note: "`TEMPERAT` for `TEMPERATE`, `SNOW` for `SNOW`, and the name of the theater for all others."
 ---
 
-`Root` names three theater files:
+The default of a new theater is its name in `[Theaters]`. The control file and the palette are required: without `<Root>.ini`, the theater has no ground and the game can crash, and without `<Root>.PAL`, it has wrong colors.
 
-- `<Root>.MIX`, the theater's main archive
-- `<Root>.PAL`, the theater palette
-- `<Root>.INI`, the [theater control file](/formats/theater-control/), which lists the theater's tile sets
-
-```ini title="rules.ini"
-[DESERT]
-Root=DESERT     ; DESERT.MIX, DESERT.PAL and DESERT.INI
-```
-
-The game reads up to 16 characters of the value and cuts a longer one short.
-
-A theater with no `<Root>.PAL` still loads in a Release build, which substitutes a placeholder gradient palette. A Debug build stops at an assertion first.
-
-A theater with no `<Root>.INI` has no tile sets, so give every theater a control file.
+The name can have up to 16 characters.

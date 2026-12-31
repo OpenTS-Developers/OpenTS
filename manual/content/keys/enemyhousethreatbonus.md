@@ -1,12 +1,13 @@
 ---
 key: EnemyHouseThreatBonus
-summary: Added to a candidate's threat score when the candidate belongs to the house's declared enemy.
+summary: How much units prefer targets that belong to the enemy of their owner.
+section: base-attacked#enemies
 see_also: ["system:target-selection"]
 when_omitted:
   kind: value
   value: "0"
 ---
 
-A positive value makes objects prefer targets that belong to their house's [declared enemy](/systems/base-attacked/#anger-and-the-declared-enemy), and a negative value makes them avoid those targets. The value is added once to the [threat score](/systems/target-selection/#the-threat-score) of each such candidate. A house with no declared enemy adds it to no candidate.
+The number is added to the [score](/systems/target-selection/#target-preferences) of these targets, so it only matters where units choose their targets by score. Compare it with the numbers that you use for the other target preferences.
 
-Unlike the five threat coefficients, the bonus is the same whichever type of object is choosing. It is on the same scale as the coefficient terms of the threat score, such as a [`Verses`](/keys/verses/) fraction or a health fraction multiplied by its coefficient. The retail `rules.ini` sets it to `400`.
+It also applies to the units of human players. Their enemy is normally the opponent who has recently done the most damage to their units and buildings.

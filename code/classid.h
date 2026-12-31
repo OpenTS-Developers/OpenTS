@@ -11,9 +11,6 @@
 
 #include <cstring>
 
-// The identity a persistent class is saved and named by. The sixteen bytes are those of
-// the COM class identifier the class once registered, kept as they are because saved
-// games and the Locomotor= key carry them.
 struct ClassID
 {
 	unsigned int Data1;

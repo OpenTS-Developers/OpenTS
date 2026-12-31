@@ -21,7 +21,6 @@
 enum TerrainType {
 	TERRAIN_NONE=-1,
 
-	/// TERRAIN_MINE,
 	TERRAIN_BOXES01,
 	TERRAIN_BOXES02,
 	TERRAIN_BOXES03,
@@ -66,9 +65,6 @@ enum TerrainType {
 	TERRAIN_TIBTRE03,
 	TERRAIN_VEINTREE,
 
-	/*
-	 * Firestorm additions start here
-	 */
 	TERRAIN_FONA01,
 	TERRAIN_FONA02,
 	TERRAIN_FONA03,

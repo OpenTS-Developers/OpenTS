@@ -5,32 +5,33 @@ import { UI } from '../../i18n/en.mjs';
 import { withBase } from '../../lib/paths';
 ---
 
-<StarlightPage frontmatter={{ title: 'Mapping', description: 'OpenTS map sections, trigger records, scripting, and AI team definitions.', tableOfContents: false }}>
-	<p class="ots-lede">Map sections, trigger records, and AI team definitions.</p>
+<StarlightPage frontmatter={{ title: UI.navigation.mapping, description: 'The sections of a map in OpenTS, trigger events and actions, scripts and AI teams.', tableOfContents: false }}>
+	<p class="ots-lede">The sections of a map, triggers, scripts and AI teams.</p>
 
 	<section class="ots-hub-section">
-		<h2>Scenario data</h2>
+		<h2>Map files</h2>
 		<CardGrid>
-			<LinkCard title={UI.navigation.scenario} href={withBase('/mapping/scenario/')} description="Named map sections and their accepted keys." />
+			<LinkCard title={UI.navigation.scenario} href={withBase('/mapping/scenario/')} description="The sections of a map file and their settings." />
+			<LinkCard title="Trigger lines" href={withBase('/formats/scenario-triggers/')} description="How a map stores its triggers, events, actions and tags." />
 		</CardGrid>
 	</section>
 
 	<section class="ots-hub-section">
 		<h2>Triggers</h2>
 		<CardGrid>
-			<LinkCard title={UI.navigation.events} href={withBase('/mapping/events/')} description="Conditions observed by triggers." />
-			<LinkCard title={UI.navigation.actions} href={withBase('/mapping/actions/')} description="Actions executed by triggers." />
+			<LinkCard title={UI.navigation.events} href={withBase('/mapping/events/')} description="What makes a trigger fire." />
+			<LinkCard title={UI.navigation.actions} href={withBase('/mapping/actions/')} description="What a trigger does." />
 		</CardGrid>
 	</section>
 
 	<section class="ots-hub-section">
 		<h2>AI teams</h2>
 		<CardGrid>
-			<LinkCard title={UI.navigation.teamTypes} href={withBase('/mapping/team-types/')} description="Ownership, recruitment, waypoints, and behavior flags." />
-			<LinkCard title={UI.navigation.taskForces} href={withBase('/mapping/task-forces/')} description="Reusable unit compositions." />
-			<LinkCard title={UI.navigation.scripts} href={withBase('/mapping/scripts/')} description="Ordered mission lists." />
-			<LinkCard title={UI.navigation.missions} href={withBase('/mapping/missions/')} description="Commands accepted by team scripts." />
-			<LinkCard title={UI.navigation.aiTriggers} href={withBase('/mapping/ai-triggers/')} description="Weighted conditions that create AI teams." />
+			<LinkCard title={UI.navigation.teamTypes} href={withBase('/mapping/team-types/')} description="Who owns a team, where it appears and how it behaves." />
+			<LinkCard title={UI.navigation.taskForces} href={withBase('/mapping/task-forces/')} description="Which units a team has." />
+			<LinkCard title={UI.navigation.scripts} href={withBase('/mapping/scripts/')} description="What a team does, step by step." />
+			<LinkCard title={UI.navigation.missions} href={withBase('/mapping/missions/')} description="The steps that a script can use." />
+			<LinkCard title={UI.navigation.aiTriggers} href={withBase('/mapping/ai-triggers/')} description="When the AI builds a team." />
 		</CardGrid>
 	</section>
 </StarlightPage>

@@ -1,5 +1,5 @@
 ---
-title: Scroll the view diagonally or jump it to a map edge from the keyboard
+title: Add hotkeys to scroll diagonally and to jump to an edge of the map
 category: feature
 release: 0.2.0
 targets:
@@ -30,6 +30,6 @@ targets:
 credit: [ZivDero, CCHyper]
 ---
 
-Four commands scroll the view one step to the north-east, south-east, south-west or north-west, as the existing scroll commands do along the four main directions. Four more jump the view to the west, east, north or south edge of the map. None of the eight has a default key.
+Four new hotkeys scroll the view [northeast](/commands/scrollnortheast/), [southeast](/commands/scrollsoutheast/), [southwest](/commands/scrollsouthwest/) or [northwest](/commands/scrollnorthwest/), like the ones that already existed for the four main directions. Four others jump to the [west](/commands/jumpcamerawest/), [east](/commands/jumpcameraeast/), [north](/commands/jumpcameranorth/) or [south](/commands/jumpcamerasouth/) edge of the map. None of them has a default key.
 
-CCHyper is credited for the Vinifera commands this follows.
+CCHyper is credited for the Vinifera hotkeys that this follows.

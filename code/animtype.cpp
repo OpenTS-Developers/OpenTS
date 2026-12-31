@@ -26,16 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 9, 1996 [JLB]                                           *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   AnimTypeClass::AnimTypeClass -- Constructor for animation types.                          *
- *   AnimTypeClass::One_Time -- Performs one time action for animation types.                  *
- *   AnimTypeClass::Init -- Load any animation artwork that is theater specific.               *
- *   Anim_Name -- Fetches the ASCII name of the animation type specified.                      *
- *   AnimTypeClass::As_Reference -- Fetch a reference to the animation type specified.         *
- *   AnimTypeClass::Init_Heap -- Initialize the animation type system.                         *
- *   AnimTypeClass::operator new -- Allocate an animation type object from private pool.       *
- *   AnimTypeClass::operator delete -- Returns an anim type class object back to the pool.     *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -47,7 +37,6 @@
 #include "_theater.h"
 #include "animstage.h"
 #include "ccfile.h"
-#include "data.h"
 #include "dbgprint.h"
 #include "findmake.h"
 #include "globals.h"
@@ -62,16 +51,6 @@
 #include "swizzle.h"
 #include "tracker.h"
 #include "warhead.h"
-
-
-/// <summary>
-/// Releases shape data that this type loaded through the file layer.
-/// </summary>
-static void Free_Uncached_Shape(void const *& data)
-{
-	delete [] (char *)data;
-	data = NULL;
-}
 
 
 /***********************************************************************************************
@@ -138,7 +117,6 @@ AnimTypeClass::AnimTypeClass(char const *ininame) :
 	IsTiled(false),
 	IsShouldUseCellDrawer(true),
 	IsUseNormalLight(false),
-	IsDemandLoad(false),
 	IsAnimatedTiberium(false),
 	IsAltPalette(false),
 	IsNormalized(false),
@@ -173,17 +151,8 @@ AnimTypeClass::AnimTypeClass(char const *ininame) :
 }
 
 
-/// <summary>
-/// Destroys this animation type.
-/// Any artwork that was demand loaded is released and the type removes itself from the
-/// heaps that track it.
-/// </summary>
 AnimTypeClass::~AnimTypeClass(void)
 {
-	if (IsDemandLoad && ImageData) {
-		Free_Uncached_Shape(ImageData);
-	}
-
 	AbstractTypePtrTracker.Delete(this);
 	AnimTypes.Delete(this);
 }
@@ -206,68 +175,16 @@ AnimTypeClass::~AnimTypeClass(void)
  *=============================================================================================*/
 void AnimTypeClass::Init(TheaterType theater)
 {
-	AnimType index;
-	bool const theater_changed = Debug_Map || theater != LastTheater;
-
-	for (index = ANIM_FIRST; index < AnimTypes.Count(); index++) {
-		AnimTypeClass * anim = AnimTypes[index];
-
-		if (!anim->IsDemandLoad) {
-			anim->Load_Image(theater);
-		} else {
-			if (theater_changed && (anim->IsTheater || anim->IsNewTheater)) {
-				if (anim->ImageData != NULL) {
-					Free_Uncached_Shape(anim->ImageData);
-				}
-			}
-			anim->Load_Uncached_Image(theater);
-		}
+	for (AnimType index = ANIM_FIRST; index < AnimTypes.Count(); index++) {
+		AnimTypes[index]->Load_Image(theater);
 	}
 }
 
 
-/// <summary>
-/// Loads the shape this type uses in the theater through the file layer when none is loaded,
-/// then sets Biggest from the shape. Leaves the image NULL and Biggest 0 when the file is
-/// missing.
-/// </summary>
-/// <param name="theater">The theater the shape is named for.</param>
-void AnimTypeClass::Load_Uncached_Image(TheaterType theater)
-{
-	if (ImageData == NULL) {
-		char fullname[_MAX_FNAME + _MAX_EXT];
-		Uncached_Image_Name(fullname, theater);
-
-		CCFileClass file(fullname);
-		ImageData = Load_Alloc_Data(file);
-	}
-
-	Measure_Image((ShapeSet const *)ImageData);
-}
-
-
-void AnimTypeClass::Uncached_Image_Name(char * fullname, TheaterType theater) const
-{
-	_makepath(fullname, NULL, NULL, !GraphicName.empty() ? Graphic_Name() : Name(), ".SHP");
-
-	if (IsTheater) {
-		_makepath(fullname, NULL, NULL, Name(), TheaterClass::As_Reference(theater).Suffix);
-	} else if (IsNewTheater) {
-		Theater_Naming_Convention(fullname, theater);
-	}
-}
-
-
-/// <summary>
-/// Loads any theater specific artwork for this animation.
-/// This is the single animation counterpart of Init, used when an animation type comes
-/// into being after the theater has already been established.
-/// </summary>
-/// <param name="theater">The theater to align the animation artwork with.</param>
 void AnimTypeClass::Init_Theater(TheaterType theater)
 {
 	if (Debug_Map || theater != LastTheater) {
-		if (!IsTheater || IsDemandLoad) {
+		if (!IsTheater) {
 			if (IsNewTheater) {
 				Load_Image(theater);
 			}
@@ -284,7 +201,12 @@ void const * AnimTypeClass::Find_Image(TheaterType theater) const
 {
 	char fullname[_MAX_FNAME+_MAX_EXT];
 
-	Uncached_Image_Name(fullname, theater);
+	_makepath(fullname, NULL, NULL, !GraphicName.empty() ? Graphic_Name() : Name(), ".SHP");
+	if (IsTheater) {
+		_makepath(fullname, NULL, NULL, Name(), TheaterClass::As_Reference(theater).Suffix);
+	} else if (IsNewTheater) {
+		Theater_Naming_Convention(fullname, theater);
+	}
 	void const * image = MFCD::Retrieve(fullname);
 
 	if (image == NULL) {
@@ -301,18 +223,10 @@ void const * AnimTypeClass::Find_Image(TheaterType theater) const
 }
 
 
-/// <summary>
-/// Loads the artwork for this animation and takes its measurements.
-/// This routine fetches the shape file appropriate for the theater specified and then
-/// notes the animation's largest frame.
-/// </summary>
-/// <param name="theater">The theater to align the animation artwork with.</param>
 void AnimTypeClass::Load_Image(TheaterType theater)
 {
-	if (!IsDemandLoad) {
-		ImageData = Find_Image(theater);
-		Measure_Image((ShapeSet const *)ImageData);
-	}
+	ImageData = Find_Image(theater);
+	Measure_Image((ShapeSet const *)ImageData);
 }
 
 
@@ -356,15 +270,6 @@ char const * AnimTypeClass::Name_From(AnimType anim)
 }
 
 
-/// <summary>
-/// Converts an ASCII animation name into an animation type number.
-/// This is the counterpart of Name_From and is used when translating the rules and the
-/// scenario scripts into something the game can work with.
-/// </summary>
-/// <param name="name">The animation name to search for.</param>
-/// <returns>
-/// Returns with the matching animation type, or ANIM_NONE if the name is not recognized.
-/// </returns>
 AnimType AnimTypeClass::From_Name(char const * name)
 {
 	if (name != NULL) {
@@ -378,22 +283,10 @@ AnimType AnimTypeClass::From_Name(char const * name)
 }
 
 
-/// <summary>
-/// Fetches this animation type's settings from the rules.
-/// This routine gathers the animation's timing, artwork, sound and behavior settings from
-/// the rules and art databases. End and LoopEnd are kept as written; Sequence turns their
-/// 0 and -1 into counts from the art.
-/// </summary>
-/// <param name="ini">The rules database to read this animation's section from.</param>
-/// <returns>bool; Was the animation type's data read?</returns>
 bool AnimTypeClass::Read_INI(CCINIClass const & ini)
 {
 	if (!ini.Section_Present(IniName)) {
 		return(false);
-	}
-
-	if (IsDemandLoad && ImageData != NULL) {
-		Free_Uncached_Shape(ImageData);
 	}
 
 	if (BASECLASS::Read_INI(ini)) {
@@ -418,6 +311,7 @@ bool AnimTypeClass::Read_INI(CCINIClass const & ini)
 		IsReverse = ini.Get_Bool(Name(), "Reverse", IsReverse);
 		IsTiberiumChainReaction = ini.Get_Bool(Name(), "TiberiumChainReaction", IsTiberiumChainReaction);
 
+		// Rate is in frames per minute, Delay in game frames per frame.
 		int delay = ini.Get_Int(Name(), "Rate", -1);
 		if (delay != -1) {
 			Delay = (delay > 0) ? TICKS_PER_MINUTE / delay : 0;
@@ -431,7 +325,8 @@ bool AnimTypeClass::Read_INI(CCINIClass const & ini)
 		Loops = ini.Get_Int(Name(), "LoopCount", Loops);
 		ChainTo = TGet_Class(ini, Name(), "Next", ChainTo);
 
-		DetailLevel = ini.Get_Int(Name(), "DetailLevel", DetailLevel);
+		// The setting of the player is 0 to 2, so with a higher value the animation would never be shown.
+		DetailLevel = std::clamp(ini.Get_Int(Name(), "DetailLevel", DetailLevel), 0, 2);
 		TranslucencyDetailLevel = ini.Get_Int(Name(), "TranslucencyDetailLevel", TranslucencyDetailLevel);
 
 		Point2D loop_random_delay = ini.Get_Point(Name(), "RandomLoopDelay", Point2D(RandomLoopDelayMin, RandomLoopDelayMax));
@@ -442,13 +337,7 @@ bool AnimTypeClass::Read_INI(CCINIClass const & ini)
 		IsTiberium = ini.Get_Bool(Name(), "IsTiberium", IsTiberium);
 		YSortAdjust = ini.Get_Int(Name(), "YSortAdjust", YSortAdjust);
 
-		// The base class may have set a shape from the Image ID alone, which Load_Image replaces.
-		IsDemandLoad = ini.Get_Bool(Name(), "DemandLoad", IsDemandLoad);
-		if (IsDemandLoad) {
-			ImageData = NULL;
-		} else {
-			Load_Image(Scen->Theater);
-		}
+		Load_Image(Scen->Theater);
 
 		Elasticity = ini.Get_Float(Name(), "Elasticity", Elasticity);
 		MaxXYVel = ini.Get_Float(Name(), "MaxXYVel", MaxXYVel);
@@ -494,8 +383,9 @@ bool AnimTypeClass::Read_INI(CCINIClass const & ini)
 		if (RandomRateMax < 0) {
 			RandomRateMax = 0;
 		}
+		// The higher rate gives the shorter delay.
 		if (RandomRateMin > RandomRateMax) {
-			RandomRateMin = RandomRateMax;
+			std::swap(RandomRateMin, RandomRateMax);
 		}
 
 		return(true);
@@ -504,10 +394,6 @@ bool AnimTypeClass::Read_INI(CCINIClass const & ini)
 }
 
 
-/// <summary>
-/// Re-attaches the artwork this animation type names, for the theater the scenario is
-/// being restored into.
-/// </summary>
 void AnimTypeClass::Post_Load(void)
 {
 	BASECLASS::Post_Load();
@@ -518,10 +404,6 @@ void AnimTypeClass::Post_Load(void)
 }
 
 
-/// <summary>
-/// Lists the members this animation type carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void AnimTypeClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
@@ -573,7 +455,6 @@ void AnimTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsTiled);
 	stream.Serialize(IsShouldUseCellDrawer);
 	stream.Serialize(IsUseNormalLight);
-	stream.Serialize(IsDemandLoad);
 	stream.Serialize(IsAnimatedTiberium);
 	stream.Serialize(IsAltPalette);
 	stream.Serialize(IsNormalized);
@@ -596,11 +477,6 @@ ClassID AnimTypeClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Fetches the stage numbers and rate settings this type plays with the art it has now. An End
-/// of 0 or -1 gives the frame count of that art, which is 0 without art, and a LoopEnd of 0 or
-/// -1 gives the resulting stage count. Any other value is used as set.
-/// </summary>
 AnimSequence AnimTypeClass::Sequence(void) const
 {
 	AnimSequence seq;
@@ -622,12 +498,6 @@ AnimSequence AnimTypeClass::Sequence(void) const
 }
 
 
-/// <summary>
-/// Submits this animation type to the game state checksum.
-/// This routine is used by the network sync check to prove that every machine in the game
-/// is playing by the same rules.
-/// </summary>
-/// <param name="crc">The checksum engine to submit this object's data to.</param>
 void AnimTypeClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -639,7 +509,6 @@ void AnimTypeClass::Compute_CRC(CRCEngine & crc) const
 	crc(LoopStart);
 	crc(LoopEnd);
 	crc(Stages);
-	// The counts the art gives decide how long an animation plays, so they are hashed like Biggest.
 	AnimSequence const seq = Sequence();
 	crc(seq.LoopEnd);
 	crc(seq.Stages);
@@ -688,25 +557,12 @@ void AnimTypeClass::Compute_CRC(CRCEngine & crc) const
 }
 
 
-/// <summary>
-/// Fetches the animation type of the name specified, creating it if need be.
-/// This routine is used while the rules are being processed, so that one section may refer
-/// to an animation whose own section has not been reached yet.
-/// </summary>
-/// <param name="name">The INI name of the animation type to find.</param>
-/// <returns>Returns with a pointer to the animation type that carries that name.</returns>
 AnimTypeClass * AnimTypeClass::Find_Or_Make(char const * name)
 {
 	return(TFind_Or_Make<AnimTypeClass>(name, AnimTypes));
 }
 
 
-/// <summary>
-/// Removes this animation type's references to the object specified.
-/// This routine is called when an object is about to leave the game, so that the animation
-/// will not chain to something that no longer exists.
-/// </summary>
-/// <param name="target">The object that is about to be removed from the game.</param>
 void AnimTypeClass::Detach(AbstractClass const * target, bool all)
 {
 	if (ChainTo == target) {

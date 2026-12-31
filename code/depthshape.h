@@ -16,18 +16,17 @@
 
 class ShapeSet;
 
-// Per-pixel depth offsets that RLE_Blit subtracts from a shape's base depth; a larger offset
-// draws nearer the viewer.
 class DepthShapeClass
 {
 	public:
 		virtual ~DepthShapeClass(void) = default;
 
+		// Returns count depth offsets, in scratch or in a buffer that is valid until the next call.
+		// A higher offset is nearer.
 		virtual short const * Row(int x, int y, int count, short * scratch) = 0;
 };
 
 
-// One raw frame of an 8-bit depth SHP, such as a slope depth shape.
 class ShapeDepthShapeClass final : public DepthShapeClass
 {
 	public:
@@ -44,7 +43,8 @@ class ShapeDepthShapeClass final : public DepthShapeClass
 };
 
 
-// The depth shape every building draws against.
+// Used for all buildings. x and y are 0 at the south corner of the building, and y is negative
+// above it.
 class BuildingDepthShapeClass final : public DepthShapeClass
 {
 	public:
@@ -61,6 +61,6 @@ class BuildingDepthShapeClass final : public DepthShapeClass
 
 extern BuildingDepthShapeClass BuildingDepthShape;
 
-// Where the north corner of a one-cell building reads BuildingDepthShape: one cell's on-screen
-// height above the tip under its south corner. sun.h names that height CELL_PIXEL_W.
+// The north corner of a building with one cell. CELL_PIXEL_W is the height of a cell on the screen,
+// despite the name.
 inline constexpr Point2D BUILDING_DEPTH_NORTH_CORNER(0, -CELL_PIXEL_W);

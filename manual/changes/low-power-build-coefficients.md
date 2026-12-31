@@ -1,5 +1,5 @@
 ---
-title: Low-power build coefficients take effect
+title: Fix the settings for build speed during low power having no effect
 category: fix
 release: 0.2.0
 targets:
@@ -12,6 +12,8 @@ targets:
 credit: [ZivDero, CCHyper]
 ---
 
-`BestLowPowerBuildRateCoefficient=` and `WorstLowPowerBuildRateCoefficient=` used to be read and ignored, and a house short of power built at fixed multipliers of 0.75 and 0.5. They now set those two limits. With the shipped rules, production speed is unchanged, because `MinProductionSpeed=.5` still raises any multiplier below 0.5.
+The game ignored [`BestLowPowerBuildRateCoefficient`](/keys/bestlowpowerbuildratecoefficient/) and [`WorstLowPowerBuildRateCoefficient`](/keys/worstlowpowerbuildratecoefficient/), and always used `0.75` and `0.5`. Now they set the highest and the lowest [build speed](/systems/power/#build-speed) during low power.
+
+With the original rules, the build speed is the same as before, because [`MinProductionSpeed=.5`](/keys/minproductionspeed/) replaces any lower value.
 
 CCHyper is credited for the Vinifera option this follows.

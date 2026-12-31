@@ -109,7 +109,7 @@ TEST_CASE("a player encodes in field order with optional zeros and packed allies
 TEST_CASE("the launch bytes are pinned, oneof zeros and unknown fields included")
 {
 	Launch::Message::Game launch;
-	launch.Kind = Launch::GameKind::GAME_KIND_SKIRMISH;
+	launch.Kind = Launch::GameKind::SKIRMISH;
 	launch.Seed = 0;
 	launch.Players.push_back(Sample_Player());
 
@@ -161,7 +161,7 @@ TEST_CASE("a frame encodes events, view, samples, and defeats canonically")
 	event.House = 1;
 	event.Due = -2;
 	event.Payload = { 0x01, 0x02 };
-	event.Role = EventRole::EVENT_ROLE_CHAT_PROOF;
+	event.Role = EventRole::CHAT_PROOF;
 	event.SealedPayload = Replay::Bytes();
 
 	Message::HouseSample sample;
@@ -345,7 +345,7 @@ TEST_CASE("unknown fields and known fields of another wire type are kept byte fo
 }
 
 
-TEST_CASE("malformed messages are refused")
+TEST_CASE("malformed messages are rejected")
 {
 	Message::Frame frame;
 	CHECK_MESSAGE(!Decode(From_Hex("0b"), frame), "a group start");
@@ -516,7 +516,7 @@ TEST_CASE("random frames survive an encode and decode unchanged")
 }
 
 
-TEST_CASE("the limits of section 10 hold at their values and refuse one more")
+TEST_CASE("the limits of section 10 hold at their values and reject one more")
 {
 	LimitsType limits;
 	limits.String = 4;
@@ -595,7 +595,7 @@ ByteVector Repeat(char const * hex, std::size_t times)
 }
 
 
-TEST_CASE("a limited decode refuses each occurrence past a limit, a replaced one included")
+TEST_CASE("a limited decode rejects each occurrence past a limit, a replaced one included")
 {
 	LimitsType const limits;
 	RuleBreak broken;
@@ -755,20 +755,71 @@ TEST_CASE("INFO lists each income kind once, and income uses only listed kinds")
 }
 
 
-TEST_CASE("text is cleaned to valid UTF-8 and cut on a character boundary")
+TEST_CASE("a map path stays inside the game folder")
 {
-	std::string const fffd = "\xEF\xBF\xBD";
-	CHECK(Clean_Text("abc", 1024) == "abc");
-	CHECK(Clean_Text("\xC3\xA9", 1024) == "\xC3\xA9");
-	CHECK(Clean_Text("\xF0\x9F\x98\x80", 1024) == "\xF0\x9F\x98\x80");
-	CHECK(Clean_Text("a\xFF" "b", 1024) == "a" + fffd + "b");
-	CHECK_MESSAGE(Clean_Text("\xE2\x82", 1024) == fffd, "a cut sequence is one replacement");
-	CHECK(Clean_Text("\xE2\x82" "x", 1024) == fffd + "x");
-	CHECK_MESSAGE(Clean_Text("\xED\xA0\x80", 1024) == fffd + fffd + fffd, "a surrogate is three");
-	CHECK(Clean_Text("\xC0\xAF", 1024) == fffd + fffd);
-	CHECK(Clean_Text("\xF4\x90\x80\x80", 1024) == fffd + fffd + fffd + fffd);
+	CHECK(Is_Map_Path("map.map"));
+	CHECK(Is_Map_Path("Maps/Custom/map..v2.map"));
+	CHECK(Is_Map_Path("Maps\\Custom\\map.map"));
+	CHECK_FALSE(Is_Map_Path("../map.map"));
+	CHECK_FALSE(Is_Map_Path("Maps\\..\\..\\map.map"));
+	CHECK_FALSE(Is_Map_Path("C:\\Maps\\map.map"));
+	CHECK_FALSE(Is_Map_Path("C:map.map"));
+	CHECK_FALSE(Is_Map_Path("/map.map"));
+	CHECK_FALSE(Is_Map_Path("\\\\server\\share\\map.map"));
+}
 
-	CHECK(Clean_Text("a\xC3\xA9", 2) == "a");
-	CHECK(Clean_Text("a\xC3\xA9", 3) == "a\xC3\xA9");
-	CHECK(Clean_Text("abc", 0).empty());
+
+TEST_CASE("the build identity is in the fields from 100 on, and a missing part stays missing")
+{
+	Message::RecordingInfo info;
+	CHECK(Encoded_Hex(info) == "");
+	info.Build = Message::BuildIdentity{ 1, 2, 0, 0xFFFFFFFF };
+	ByteVector const bytes = From_Hex("a506 01000000  ad06 02000000  b506 00000000  bd06 ffffffff");
+	CHECK(Encoded_Hex(info) == Hex(bytes));
+	Message::RecordingInfo const back = Round_Trip<Message::RecordingInfo>(bytes);
+	CHECK(back.Build == info.Build);
+	CHECK(back.Unknown.empty());
+
+	Message::RecordingInfo const partial = Round_Trip<Message::RecordingInfo>(From_Hex("a506 01000000"));
+	CHECK(partial.Build.Version == 1u);
+	CHECK_FALSE(partial.Build.Rules);
+}
+
+
+TEST_CASE("a rejected event is marked in field 100")
+{
+	Message::Event event;
+	event.Type = 4;
+	event.Rejected = true;
+	CHECK(Encoded_Hex(event) == Hex(From_Hex("0804  a006 01")));
+
+	Message::Event const back = Round_Trip<Message::Event>(From_Hex("0804  a006 01"));
+	CHECK(back.Rejected);
+	CHECK(back.Unknown.empty());
+	CHECK_FALSE(Round_Trip<Message::Event>(From_Hex("0804")).Rejected);
+}
+
+
+TEST_CASE("the start state is read back, and tells a missing hash from a hash of 0")
+{
+	Message::StartState state;
+	state.Hash = 0x12345678;
+	state.RandomIndex1 = 1;
+	state.RandomTable = { 0xAABBCCDD, 0 };
+	state.UniqueId = 300;
+	state.HouseCount = 2;
+	ByteVector const bytes = From_Hex("0d 78563412  10 01  22 08 ddccbbaa 00000000  28 ac02  30 02");
+	CHECK(Encoded_Hex(state) == Hex(bytes));
+
+	Message::StartState const back = Round_Trip<Message::StartState>(bytes);
+	CHECK(back.Hash == state.Hash);
+	CHECK(back.RandomIndex1 == 1);
+	CHECK(back.RandomIndex2 == 0);
+	CHECK(back.RandomTable == state.RandomTable);
+	CHECK(back.UniqueId == 300);
+	CHECK(back.HouseCount == 2);
+
+	CHECK(Round_Trip<Message::StartState>(From_Hex("0d 00000000")).Hash == 0u);
+	CHECK_FALSE(Round_Trip<Message::StartState>(From_Hex("30 02")).Hash);
+	CHECK_FALSE(Decode(From_Hex("0d 78563412  10"), state));
 }

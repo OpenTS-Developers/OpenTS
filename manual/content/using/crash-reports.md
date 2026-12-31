@@ -1,6 +1,6 @@
 ---
 title: Crash reports
-summary: A crash writes a minidump, a readable report, and the end of that run's debug log into a folder of its own beside the executable.
+summary: What to send when the game crashes, what the files of the report contain, and why there may be no report.
 category: troubleshooting
 source_files:
   - code/except.cpp
@@ -13,84 +13,76 @@ related:
     id: launch:exception-test
 ---
 
-## Where a crash is written
+When the game crashes, it writes a report into a new folder and shows a window with the name of this folder. **To report the crash, send the whole folder,** and say what you did before it happened. [Project status](/using/project-status/#reporting-a-problem) has the address.
 
-A crash writes its files into a new folder under `Exceptions`, in the directory that holds the executable. The folder is named for the local time of the crash and the process id:
+The folder is in `Exceptions` next to `Game.exe`, even if the game was started with [`-USERDIR`](/using/command-line/#user-directory). Its name contains the date as year, month and day, and the local time:
 
-```
+```text
 Exceptions/exception-20260817-061945-7420/
 ```
 
-| File | Holds |
+When the game starts, it deletes these folders if they haven't changed for 30 days, so copy a report that you want to keep.
+
+## Files
+
+| File | Contents |
 | --- | --- |
-| `except.txt` | The readable report |
-| `minidump.dmp` | A memory dump of the process, including the state of the thread that crashed |
-| `debug-tail.log` | The last 256 KiB of that run's debug log |
-| `fulldump.dmp` | The whole address space, written only when requested from the crash dialog |
+| `except.txt` | The report as text |
+| `minidump.dmp` | The state of the game for a debugger, such as Visual Studio |
+| `debug-tail.log` | The end of the [debug log](/using/debug-logging/), up to 256 KB |
+| `fulldump.dmp` | All of the game's memory. Only written by the button `Save full dump` |
 
-Report a crash by attaching the whole folder. If the folder cannot be created, the files are written directly into the executable's directory instead.
+One of these files can be missing. The end of `except.txt` shows whether `minidump.dmp` and `debug-tail.log` were written.
 
-When the game runs a [launch request](/formats/launch-request/#the-result-file) that names a result file, a crash also writes that file once the report is written, giving the folder's path.
+If the game can't create the folder, the files are directly next to `Game.exe`.
 
-The folder stays beside the executable when [`-USERDIR`](/using/command-line/#user-directory) names a user directory, so the game needs write access to the executable's directory to save a report.
+## Crash window
 
-At startup, the game deletes crash folders last modified more than 30 days ago.
+The window `OpenTS - fatal error` shows the report and has three buttons:
 
-When a debugger is attached to the game, the debugger receives the crash and no folder is written.
+- `Save full dump` writes `fulldump.dmp`. This file can be very large, so only do it if a developer asks for it. Wait until the button says `Dump saved`, or `Dump failed` if it didn't work.
+- `Debug` is for developers. If you have attached a debugger since the window opened, the game stops in it. Otherwise, the game closes.
+- `Quit` closes the game. The report has already been written.
 
-## What the report holds
+## Reading the report
 
-The report opens with a header that identifies the build and the run:
+These parts of `except.txt` show the most:
 
-- the local time of the crash;
-- the version, the time the executable was linked, and whether it is a Release or Debug build;
-- the executable's path and the command line the game was started with;
-- the thread that crashed, marked when it is the main thread;
-- a `Symbols` line, only when symbols are unavailable or do not match the executable.
+| Part | Contents |
+| --- | --- |
+| `Version` | Version of OpenTS. Unless it is a release, normally also the commit |
+| `Command line` | The options that the game was started with |
+| `Exception` | What went wrong. If the game itself found the error, `Code` is `OPENTS_FATAL_ERROR` and `Message` says what it is |
+| `Crash site` | The function in which it happened |
+| `Call stack` | The functions that led there. The latest one is first |
 
-The machine state at the moment of the crash follows, in this order:
+The rest is for developers.
 
-1. The exception, its name, and a sentence saying what that kind of fault means. An error the engine raised itself adds its message.
-2. The crash site, by function, source file, and line, and the code bytes at that address.
-3. The registers.
-4. Two call stacks. The first needs no symbols: the Win32 build follows the saved frame pointers, and the x64 build uses the executable's unwind tables. The second uses the symbol file, and is skipped when no symbol handler could be started.
-5. The loaded modules and the address range each occupies.
-6. How much memory was free: physical memory, page file, and address space.
-7. A raw scan of the stack, marking the values that could be code addresses.
+## Function names
 
-The report ends by naming the folder and saying whether the minidump and the log tail were written.
+To get the names of functions and the line numbers of the source code in the report, keep `Game.pdb` next to `Game.exe`, or `GameD.pdb` next to `GameD.exe`. Both files have to be from the same build. `Game.pdb` is in the zip of each release, so don't delete it.
 
-If one section faults while it is being written, the section ends with a note and the rest of the report is still written. The exception is a crash while the crash handler is still starting, or on a machine where it could not start its reporting thread. A fault in the report then ends the process, and only the files already written are kept.
+Without the file, the line `Symbols` at the start of the report normally says `no matching symbol file was found for the executable`, and there are only addresses, such as `Game.exe+0x1A2B3C`. Send such a report too. Developers can find the functions with the right `Game.pdb`.
 
-## Addresses and symbols
+## Missing reports
 
-The crash handler looks for the symbol file (`Game.pdb` or `GameD.pdb`) in the executable's directory, whatever directory the game was launched from. Keep the symbol file beside the executable to get function names and source lines in the report.
+There is no crash report in these cases:
 
-Without a usable symbol file, the report still identifies every address by module name and offset. The `Symbols` line in the header gives the reason:
+- The game doesn't react anymore, or you have closed it in the Task Manager.
+- It shows a [message at the start](/using/game-data/#startup-errors), such as `Failed to initialize. Please reinstall.`, and closes. Send the [debug log](/using/debug-logging/) instead.
+- It can't write to `Exceptions` or to the folder with `Game.exe`. Move the game to a folder where it can.
+- A debugger was attached. It gets the crash instead.
 
-- no symbol handler could be started;
-- no symbol file matching this executable was found.
+If writing takes longer than a minute, the game closes without a window, and the report can be incomplete.
 
-## What is covered
+To test whether reports are written, make the game crash with [`-EXCEPTIONTEST=av-read`](/using/command-line/#exception-test).
 
-- A crash on any thread, not only the main one.
-- A crash during startup, from the first step of the game's startup code. A fault is reported before the window, sound, and renderer exist. A fault while global data is being set up, before that step, writes no crash folder.
-- A stack overflow on the main thread. An overflow on another thread is reported when enough of that thread's stack is left to run the handler.
-- A call to a pure virtual function, a rejected argument to a C runtime function, a `terminate` call from the C++ runtime, and an aborted run.
-- An unrecoverable error the engine reported itself. Its message appears in the report.
-
-## The crash dialog
-
-After writing the folder, the game shows the report and the folder's path in a dialog:
-
-- `Save full dump` writes `fulldump.dmp`, which holds the whole address space and is much larger than `minidump.dmp`. Save one for a crash that the report cannot explain.
-- `Debug` breaks into an attached debugger. The process ends when the debugger lets it continue. Without a debugger, `Debug` acts like `Quit`.
-- `Quit` ends the process, as does closing the dialog.
-
-## Raising a crash on purpose
-
-[`-EXCEPTIONTEST=<fault>`](/using/command-line/#exception-test) raises a chosen fault, so crash reporting can be checked on a given machine without waiting for a real crash.
+If a program has started the game with a [launch request](/formats/launch-request/), it normally gets the path of the folder in the [result file](/formats/launch-request/#result-file), if it asked for one. With a [map picture](/formats/picture-ini/), the game shows no window after a crash.
 
 ## Before sharing a folder
 
-Read `debug-tail.log` before attaching the folder to a public bug report. It is the end of the debug log, and can include player names and network addresses from multiplayer sessions; see [Debug logs and console](/using/debug-logging/#before-sharing-a-log).
+A crash report can contain personal data:
+
+- `except.txt` has the path of the game and its options, which can include the name of your Windows account.
+- `debug-tail.log` can have the names and network addresses of [other players](/using/debug-logging/#before-sharing-a-log).
+- `minidump.dmp` and `fulldump.dmp` have parts of the game's memory, or all of it. You can't read them as text, so if you don't want to publish them, offer to send them to a developer directly.

@@ -1,4 +1,4 @@
 ---
 key: Width
-summary: A smudge's width in cells, or a generated map's size index.
+summary: Sets how many cells a smudge covers, or how large a random map is.
 ---

@@ -1,5 +1,5 @@
 ---
-title: Next and Previous Object reach units in tunnels
+title: Fix Next Object and Previous Object skipping underground units
 category: fix
 release: 0.2.0
 targets:
@@ -12,6 +12,6 @@ targets:
 credit: [ZivDero, CCHyper]
 ---
 
-The Next Object and Previous Object commands used to skip the player's units while they traveled underground. Those units are now part of the cycle.
+The hotkeys [Next Object](/commands/nextobject/) and [Previous Object](/commands/previousobject/) skipped the player's units while they were moving underground. Now they select them too.
 
-CCHyper is credited for the Vinifera fix this follows.
+CCHyper is credited for the Vinifera fix that this follows.

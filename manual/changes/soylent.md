@@ -1,5 +1,5 @@
 ---
-title: Set a fixed sale refund with Soylent
+title: Allow units and buildings to have a fixed refund
 category: feature
 release: 0.2.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero, CCHyper, tomsons26]
 ---
 
-[`Soylent=`](/keys/soylent/) on an object type sets the credits a sale of that type refunds, in place of the share of its price that [`RefundPercent`](/keys/refundpercent/) gives. The key and its `-1` default match Vinifera.
+[`Soylent`](/keys/soylent/) sets how many credits the player gets for selling the unit or building, instead of the share of its cost from [`RefundPercent`](/keys/refundpercent/). The key and its default of `-1` are the same as in Vinifera.

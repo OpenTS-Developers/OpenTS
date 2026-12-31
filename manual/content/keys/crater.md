@@ -1,4 +1,4 @@
 ---
 key: Crater
-summary: Leaves a crater where the animation plays, or makes the smudge one of the craters that can be left.
+summary: Makes an animation leave a crater, or makes a smudge one of the craters that can appear.
 ---

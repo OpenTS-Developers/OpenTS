@@ -1,11 +1,11 @@
 ---
-title: Shift-clicking an object only changes the selection
+title: Fix Shift-clicks giving orders to the selected units
 category: fix
 release: 0.2.0
 targets: []
 credit: [ZivDero, JoyfulShush]
 ---
 
-Shift-clicking an object to add it to the selection or remove it also passed the click to the selected objects as an order, so a selected medic or other healer could switch to area guard. A Shift-click now changes only the selection.
+A Shift-click that adds a unit or building to the selection or removes it also gave an order to the selected units. For example, a selected medic could switch to the [`Area Guard`](/systems/target-selection/#area-guard) mission. Now a Shift-click only changes the selection.
 
-JoyfulShush is credited for the Vinifera fix this follows.
+JoyfulShush wrote the Vinifera fix that this is based on.

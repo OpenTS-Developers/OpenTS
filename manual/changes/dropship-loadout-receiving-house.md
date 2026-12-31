@@ -1,5 +1,5 @@
 ---
-title: Deliver a dropship from the loadout of the house it is sent for
+title: Fix dropship reinforcements crashing the game when they are for another house
 category: fix
 release: 0.3.0
 targets:
@@ -16,8 +16,8 @@ credit:
 - ZivDero
 ---
 
-A `DSHP` reinforcement used to check the player's loadout and take its units from the loadout of the house it was sent for, so one sent for another house while the player's loadout held units crashed the game. It now uses only the receiving house's loadout, and is refused when that loadout is empty.
+If the player had filled dropships before the mission, and a trigger brought a team with only `DSHP` for another house, the game crashed. Now only the [loadout](/systems/mission-settings/#dropship-delivery) of the house that gets the team is used. If it is empty, the team doesn't arrive.
 
-`StartingDropships` now opens the loadout screen only in a campaign mission. A skirmish or multiplayer map that sets it no longer shows the screen, so its `DSHP` reinforcements are refused.
+[`StartingDropships`](/keys/startingdropships/) now only works in missions. A skirmish or multiplayer map with this setting no longer shows the loadout screen, so its teams with only `DSHP` don't arrive.
 
-Without an aircraft type named `DSHP` in the rules, either reinforcement action used to stop a Debug build at a failed assertion or read invalid memory in a Release build. It now delivers the team as it would any other.
+If the rules had no aircraft `DSHP`, the actions [Reinforcement (team)...](/mapping/actions/taction-reinforcements/) and [Reinforcement (team) [at waypoint]...](/mapping/actions/taction-reinforcements-special/) stopped a Debug build with a failed assertion, and a Release build read invalid memory. Now they bring the team as usual.

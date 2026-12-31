@@ -26,16 +26,6 @@
  *                                                                                             *
  *                  Last Update : September 21, 1995 [JLB]                                     *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   MouseClass::AI -- Process player input as it relates to the mouse                         *
- *   MouseClass::Init_Clear -- Sets the mouse system to a known state                          *
- *   MouseClass::MouseClass -- Default constructor for the mouse handler class.                *
- *   MouseClass::Mouse_Small -- Controls the sizing of the mouse.                              *
- *   MouseClass::One_Time -- Performs the one time initialization of the mouse system.         *
- *   MouseClass::Override_Mouse_Shape -- Alters the shape of the mouse.                        *
- *   MouseClass::Revert_Mouse_Shape -- Reverts the mouse shape to the non overridden shape.    *
- *   MouseClass::Set_Default_Mouse -- Sets the mouse to match the shape specified.             *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -62,6 +52,7 @@
 #include <memory>
 
 
+// These stand for the edges and the center of the shape.
 #define MOUSE_HOTSPOT_MIN 0
 #define MOUSE_HOTSPOT_CENTER 12345
 #define MOUSE_HOTSPOT_MAX 54321
@@ -180,13 +171,6 @@ void MouseClass::Mouse_Small(bool wsmall)
 }
 
 
-/// <summary>
-/// Fetches the shape frame to display for the mouse specified.
-/// This routine takes the current animation stage into account, and will use the small
-/// version of the cursor when small cursors are asked for and the shape has one.
-/// </summary>
-/// <param name="wsmall">Should the small version of the cursor be used?</param>
-/// <returns>Returns with the shape frame number to display.</returns>
 int MouseClass::Get_Mouse_Current_Frame(MouseType mouse, bool wsmall) const
 {
 	MouseStruct const * control = &MouseControl[mouse];
@@ -201,13 +185,6 @@ int MouseClass::Get_Mouse_Current_Frame(MouseType mouse, bool wsmall) const
 }
 
 
-/// <summary>
-/// Fetches the hotspot of the mouse shape specified.
-/// This routine translates the symbolic hotspot values held in the mouse control table
-/// into a real pixel offset within the cursor shape. It is used whenever the cursor
-/// image changes, so that the mouse driver knows which pixel does the pointing.
-/// </summary>
-/// <returns>Returns with the hotspot offset from the upper left corner of the shape.</returns>
 Point2D MouseClass::Get_Mouse_Hotspot(MouseType mouse) const
 {
 	Point2D hotspot(0,0);
@@ -387,14 +364,6 @@ void MouseClass::Init_Clear(void)
 }
 
 
-/// <summary>
-/// Loads the map layer from a save game stream.
-/// This routine tears down the cell array and the zone tables, reads the members of the
-/// whole display chain back, then reallocates the map and reads the cells and zone data
-/// back into it. Object pointers within the restored state are remapped by the swizzle
-/// manager, and the theater specific type data is reinitialized to match the scenario.
-/// </summary>
-/// <returns>bool; Was the record read whole?</returns>
 bool MouseClass::Load(SaveStreamClass & stream)
 {
 	int i;
@@ -464,10 +433,7 @@ bool MouseClass::Load(SaveStreamClass & stream)
 			SubzoneTracking[i].Set_Growth_Step((4 * PlayRect.Width * PlayRect.Height) / (v * v));
 		}
 
-		/*
-		 * These blocks are read raw, so a file whose records are a different size would drag
-		 * the rest of the stream out of step.
-		 */
+		// Load the zones.
 		stream.Serialize_Bytes(CellZones, (int)(sizeof(*CellZones) * CellZoneCount));
 		if (stream.Was_Error()) {
 			return(false);
@@ -495,6 +461,7 @@ bool MouseClass::Load(SaveStreamClass & stream)
 			delete Array[i];
 			Array[i] = NULL;
 		}
+		// Load the cells.
 		int count;
 		stream.Serialize(count);
 		if (stream.Was_Error()) {
@@ -505,11 +472,11 @@ bool MouseClass::Load(SaveStreamClass & stream)
 			if (cell == nullptr) {
 				return(false);
 			}
-			// The cell put itself into the map's array as it finished loading, and the map
-			// is what deletes it from here on.
+			// The map already owns the cell. It was added while loading.
 			cell.release();
 		}
 
+		// Load the artwork of the theater.
 		TerrainTypeClass::Init(Scen->Theater);
 		IsometricTileTypeClass::Read_Control_File(Scen->Theater, true);
 		IsometricTileTypeClass::Load_Tiles(false, false);
@@ -526,13 +493,6 @@ bool MouseClass::Load(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Saves the map layer to a save game stream.
-/// This routine writes the theater, the members of the whole display chain, the zone tables
-/// and zone connections, and then every valid cell, in the order that Load expects to find
-/// them. Each cell writes its own contents as a record of its own.
-/// </summary>
-/// <returns>bool; Was the record written whole?</returns>
 bool MouseClass::Save(SaveStreamClass & stream)
 {
 	int i;
@@ -597,8 +557,6 @@ bool MouseClass::Save(SaveStreamClass & stream)
 			}
 			cptr = Iterate();
 		}
-		// The count was written before the cells, so a second pass that disagrees with it
-		// has already written a map no load can read back.
 		if (count != 0) {
 			stream.Fail();
 			return(false);
@@ -610,41 +568,18 @@ bool MouseClass::Save(SaveStreamClass & stream)
 }
 
 
-/// <summary>
-/// Lists the members the mouse handler holds.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void MouseClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
-	// MouseShapes -- the cursor artwork and the table that drives it, both established by
-	// One_Time.
-	// MouseControl
-	// IsSmall -- the cursor the player is looking at, which the input pass chooses again from
-	// whatever lies beneath it.
-	// CurrentMouseShape
-	// NormalMouseShape
-	// Timer
-	// Frame
 }
 
 
-/// <summary>
-/// Fetches the first shape frame used by a mouse cursor.
-/// This routine is used to locate a mouse shape's animation within the combined mouse
-/// shape file.
-/// </summary>
-/// <returns>Returns with the starting frame number of the mouse shape specified.</returns>
 int MouseClass::Get_Mouse_Start_Frame(MouseType mouse) const
 {
 	return(MouseControl[mouse].StartFrame);
 }
 
 
-/// <summary>
-/// Fetches the number of animation frames for a mouse shape.
-/// </summary>
-/// <returns>Returns with the frame count of the mouse shape specified.</returns>
 int MouseClass::Get_Mouse_Frame_Count(MouseType mouse) const
 {
 	return(MouseControl[mouse].FrameCount);
@@ -686,13 +621,13 @@ MouseClass::MouseStruct MouseClass::MouseControl[MOUSE_COUNT] = {
 	{53,	5,		4,		63,		HSCNR,	HSCNR},	// MOUSE_STAY_ATTACK
 	{58,	5,		4,		63,		HSCNR,	HSCNR},	// MOUSE_CAN_ATTACK
 	{68,	5,		4,		73,		HSCNR,	HSCNR},	// MOUSE_AREA_GUARD
-	{78,	10,		4,		-1,		HSCNR,	HSCNR},	/// MOUSE_TOTE
-	{88,	1,		0,		-1,		HSCNR,	HSCNR},	/// MOUSE_NO_TOTE
+	{78,	10,		4,		-1,		HSCNR,	HSCNR},	// MOUSE_TOTE
+	{88,	1,		0,		-1,		HSCNR,	HSCNR},	// MOUSE_NO_TOTE
 	{89,	10,		4,		100,	HSCNR,	HSCNR},	// MOUSE_ENTER
 	{99,	1,		0,		63,		HSCNR,	HSCNR},	// MOUSE_NO_ENTER
 	{110,	9,		4,		-1,		HSCNR,	HSCNR},	// MOUSE_DEPLOY
 	{119,	1,		0,		-1,		HSCNR,	HSCNR},	// MOUSE_NO_DEPLOY
-	{120,	9,		4,		-1,		HSCNR,	HSCNR},	/// MOUSE_UNDEPLOY
+	{120,	9,		4,		-1,		HSCNR,	HSCNR},	// MOUSE_UNDEPLOY
 	{129,	10,		4,		-1,		HSCNR,	HSCNR},	// MOUSE_SELL_BACK
 	{139,	10,		4,		-1,		HSCNR,	HSCNR},	// MOUSE_SELL_UNIT
 	{149,	1,		0,		-1,		HSCNR,	HSCNR},	// MOUSE_NO_SELL_BACK
@@ -700,40 +635,40 @@ MouseClass::MouseStruct MouseClass::MouseControl[MOUSE_COUNT] = {
 	{170,	20,		4,		-1,		HSCNR,	HSCNR},	// MOUSE_REPAIR
 	{190,	1,		0,		-1,		HSCNR,	HSCNR},	// MOUSE_NO_REPAIR
 
-	{191,	10,		4,		-1,		HSCNR,	HSCNR},	/// MOUSE_WAYPOINT
-	{201,	10,		4,		-1,		HSCNR,	HSCNR},	/// MOUSE_PLACE_WAYPOINT
-	{211,	1,		0,		-1,		HSCNR,	HSCNR},	/// MOUSE_NO_PLACE_WAYPOINT
-	{212,	7,		4,		-1,		HSCNR,	HSCNR},	/// MOUSE_SELECT_WAYPOINT
-	{219,	10,		4,		-1,		HSCNR,	HSCNR},	/// MOUSE_ENTER_WAYPOINT_MODE
-	{229,	10,		4,		-1,		HSCNR,	HSCNR},	/// MOUSE_FOLLOW_WAYPOINT
-	{239,	10,		4,		-1,		HSCNR,	HSCNR},	/// MOUSE_WAYPOINT_TOTE
-	{249,	10,		4,		-1,		HSCNR,	HSCNR},	/// MOUSE_WAYPOINT_REPAIR
-	{259,	10,		4,		-1,		HSCNR,	HSCNR},	/// MOUSE_ATTACK_WAYPOINT
-	{269,	10,		4,		-1,		HSCNR,	HSCNR},	/// MOUSE_ENTER_WAYPOINT
-	{356,	1,		0,		-1,		HSCNR,	HSCNR},	/// MOUSE_LOOP_WAYPOINT_PATH
+	{191,	10,		4,		-1,		HSCNR,	HSCNR},	// MOUSE_WAYPOINT
+	{201,	10,		4,		-1,		HSCNR,	HSCNR},	// MOUSE_PLACE_WAYPOINT
+	{211,	1,		0,		-1,		HSCNR,	HSCNR},	// MOUSE_NO_PLACE_WAYPOINT
+	{212,	7,		4,		-1,		HSCNR,	HSCNR},	// MOUSE_SELECT_WAYPOINT
+	{219,	10,		4,		-1,		HSCNR,	HSCNR},	// MOUSE_ENTER_WAYPOINT_MODE
+	{229,	10,		4,		-1,		HSCNR,	HSCNR},	// MOUSE_FOLLOW_WAYPOINT
+	{239,	10,		4,		-1,		HSCNR,	HSCNR},	// MOUSE_WAYPOINT_TOTE
+	{249,	10,		4,		-1,		HSCNR,	HSCNR},	// MOUSE_WAYPOINT_REPAIR
+	{259,	10,		4,		-1,		HSCNR,	HSCNR},	// MOUSE_ATTACK_WAYPOINT
+	{269,	10,		4,		-1,		HSCNR,	HSCNR},	// MOUSE_ENTER_WAYPOINT
+	{356,	1,		0,		-1,		HSCNR,	HSCNR},	// MOUSE_LOOP_WAYPOINT_PATH
 
 	{279,	20,		4,		-1,		HSCNR,	HSCNR},	// MOUSE_AIR_STRIKE
-	{299,	10,		4,		-1,		HSCNR,	HSCNR},	/// MOUSE_CHEMBOMB
+	{299,	10,		4,		-1,		HSCNR,	HSCNR},	// MOUSE_CHEMBOMB
 	{309,	10,		4,		-1,		HSCNR,	HSCNR},	// MOUSE_DEMOLITIONS
 	{319,	10,		4,		-1,		HSCNR,	HSCNR},	// MOUSE_NUCLEAR_BOMB
 
-	{329,	16,		2,		-1,		HSCNR,	HSCNR},	/// MOUSE_TOGGLE_POWER
-	{345,	1,		0,		-1,		HSCNR,	HSCNR},	/// MOUSE_NO_TOGGLE_POWER
+	{329,	16,		2,		-1,		HSCNR,	HSCNR},	// MOUSE_TOGGLE_POWER
+	{345,	1,		0,		-1,		HSCNR,	HSCNR},	// MOUSE_NO_TOGGLE_POWER
 
 	{346,	10,		4,		42,		HSCNR,	HSCNR},	// MOUSE_HEAL
 
-	{357,	20,		3,		-1,		HSCNR,	HSCNR},	/// MOUSE_EM_PULSE
-	{377,	1,		0,		-1,		HSCNR,	HSCNR},	/// MOUSE_EM_PULSE_RANGE
+	{357,	20,		3,		-1,		HSCNR,	HSCNR},	// MOUSE_EM_PULSE
+	{377,	1,		0,		-1,		HSCNR,	HSCNR},	// MOUSE_EM_PULSE_RANGE
 
-	{378,	1,		0,		-1,		HSCNR,	HSCNR},	/// MOUSE_SCROLL_COASTING
-	{379,	1,		0,		-1,		HSCNR,	HSCNR},	/// MOUSE_SCROLL_COASTING_N
-	{380,	1,		0,		-1,		HSCNR,	HSCNR},	/// MOUSE_SCROLL_COASTING_NE
-	{381,	1,		0,		-1,		HSCNR,	HSCNR},	/// MOUSE_SCROLL_COASTING_E
-	{382,	1,		0,		-1,		HSCNR,	HSCNR},	/// MOUSE_SCROLL_COASTING_SE
-	{383,	1,		0,		-1,		HSCNR,	HSCNR},	/// MOUSE_SCROLL_COASTING_S
-	{384,	1,		0,		-1,		HSCNR,	HSCNR},	/// MOUSE_SCROLL_COASTING_SW
-	{385,	1,		0,		-1,		HSCNR,	HSCNR},	/// MOUSE_SCROLL_COASTING_W
-	{386,	1,		0,		-1,		HSCNR,	HSCNR},	/// MOUSE_SCROLL_COASTING_NW
+	{378,	1,		0,		-1,		HSCNR,	HSCNR},	// MOUSE_SCROLL_COASTING
+	{379,	1,		0,		-1,		HSCNR,	HSCNR},	// MOUSE_SCROLL_COASTING_N
+	{380,	1,		0,		-1,		HSCNR,	HSCNR},	// MOUSE_SCROLL_COASTING_NE
+	{381,	1,		0,		-1,		HSCNR,	HSCNR},	// MOUSE_SCROLL_COASTING_E
+	{382,	1,		0,		-1,		HSCNR,	HSCNR},	// MOUSE_SCROLL_COASTING_SE
+	{383,	1,		0,		-1,		HSCNR,	HSCNR},	// MOUSE_SCROLL_COASTING_S
+	{384,	1,		0,		-1,		HSCNR,	HSCNR},	// MOUSE_SCROLL_COASTING_SW
+	{385,	1,		0,		-1,		HSCNR,	HSCNR},	// MOUSE_SCROLL_COASTING_W
+	{386,	1,		0,		-1,		HSCNR,	HSCNR},	// MOUSE_SCROLL_COASTING_NW
 
-	{387,	10,		4,		-1,		HSCNR,	HSCNR},	/// MOUSE_PATROL_WAYPOINT
+	{387,	10,		4,		-1,		HSCNR,	HSCNR},	// MOUSE_PATROL_WAYPOINT
 };

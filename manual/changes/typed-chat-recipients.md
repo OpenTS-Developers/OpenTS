@@ -1,5 +1,5 @@
 ---
-title: Message your team, or the other observers, and choose who a line reaches
+title: Allow players to write to all their allies, and observers to each other
 category: feature
 release: 0.2.0
 breaking: true
@@ -28,8 +28,10 @@ targets:
 credit: [ZivDero, dkeeton, CCHyper]
 ---
 
-In-game chat in a network game can now be sent to the sender's team, and an observer can send a line to the other observers. These join the lines to everyone and to one player that chat already had. By default Backspace starts a team line, or an observers line for an observer, and Enter starts a line to everyone. A `KEYBOARD.INI` that binds either key to another command, or either chat command to another key, keeps its bindings.
+In multiplayer, [Message to Team](/commands/chattoallies/) starts a message to all players that the sender is allied with, or from an observer to all other observers. Before, a [message](/systems/chat/) could only go to everyone or to one player.
 
-Each line now reaches only the players it is for. A team line reaches the houses the sender is allied with, and an observers line reaches only the other observers. A line from a machine that is not playing or observing in the match is dropped. The `-MESSAGES` switch, which let such lines through, is removed.
+By default, this hotkey is on Backspace, and [Message to All](/commands/chattoall/) is on Enter. If `keyboard.ini` already uses one of these keys or sets one of these hotkeys, its setting stays.
 
-dkeeton is credited for the ts-patches team and observer chat this follows, and CCHyper for the Vinifera routing and echo.
+Only the intended recipients now receive a message. Messages from a computer that isn't a player or observer of the match are ignored. The option `-MESSAGES`, which allowed them, no longer exists.
+
+dkeeton is credited for the chat of teams and observers in ts-patches that this follows, and CCHyper for the recipients and the display of one's own messages in Vinifera.

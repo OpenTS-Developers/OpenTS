@@ -1,6 +1,6 @@
 ---
-title: Veterancy and promotion
-summary: "How experience, promotion, abilities, and elite weapons work."
+title: Veterancy
+summary: "How units and buildings get promoted, and which abilities, sight and weapon a promotion gives them."
 category: combat-targeting
 keys:
   - Armory
@@ -35,205 +35,202 @@ related:
     id: CrateType
 ---
 
-## Ranks
+Units and buildings get experience when they destroy enemies, and are promoted when they have enough:
 
-Vehicles, infantry, aircraft, and buildings each have their own experience total. That total determines their rank:
+| Rank | Experience | What the rank can give |
+| --- | --- | --- |
+| Green | Below `0` | Nothing. Units can only [start](/systems/veterancy/#promotion-without-kills) with this rank |
+| Regular | `0` | Nothing |
+| Veteran | `1` | [Abilities](/systems/veterancy/#abilities) and a different [sight](/systems/veterancy/#sight) |
+| Elite | `2` | More abilities, another sight and an [elite weapon](/systems/veterancy/#elite-weapon) |
 
-| Rank | Experience |
-| --- | --- |
-| Below rookie | less than `0` |
-| Rookie | `0` up to but not including `1` |
-| Veteran | `1` up to but not including `2` |
-| Elite | `2` and above |
+A promotion doesn't make a unit stronger by itself. The unit needs at least one of the settings in the table.
 
-Objects start at rookie with `0` experience unless another setting gives them a different rank. Veteran always starts at `1` and elite at `2`. Rules can change how quickly experience is earned, but these thresholds are fixed.
+By default, units can't become elite. To allow it, set [`VeteranCap=2`](/keys/veterancap/).
 
-[`VeteranLevel=0`](/keys/veteranlevel/) gives an object `-0.25` experience, placing it below rookie. A map's [placed-object records](/formats/scenario-objects/) can also set experience directly, up to [`VeteranCap`](/keys/veterancap/). Below-rookie objects have no rank abilities, just like rookies. They differ in their insignia and in how crates and armories promote them, as described below.
+## Promotion
 
-## Earning experience
-
-The object that deals the fatal damage earns experience if its type has [`Trainable=yes`](/keys/trainable/). Each kill adds `victim cost / (killer cost * VeteranRatio)` to its experience. The costs come from [`Cost`](/keys/cost/#scope-aircrafttype); [`Points`](/keys/points/) does not affect experience.
-
-Starting from rookie, an object must destroy enemies worth [`VeteranRatio`](/keys/veteranratio/) times its own cost to reach veteran, and twice that to reach elite. A lower `VeteranRatio` means faster promotion. Cheaper types need fewer kills against the same enemies.
+A unit or building with `Trainable=yes` gets experience for each enemy that it destroys. How much it gets depends on what both of them cost:
 
 ```ini title="rules.ini"
+[SOMETECHNO]            ; TechnoType
+Trainable=              ; boolean, default is yes for units, no for buildings
+Cost=0                  ; integer, credits, set it above 0
+
 [General]
-VeteranRatio=5
-VeteranCap=2
+VeteranRatio=10         ; float, above 0, higher is slower
+VeteranCap=1            ; float, highest rank, 1 is veteran, 2 is elite
 ```
 
-This example allows promotion through combat up to elite rank. [`VeteranCap`](/keys/veterancap/) sets the experience limit. These are example values; the linked key pages give the defaults.
+A unit becomes a veteran when it has destroyed enemies that cost at least `VeteranRatio` times as much as the unit itself, and elite at twice that amount. With the same kills, cheap units are promoted faster than expensive ones.
 
-:::note[Cost multipliers apply to both sides]
-Both costs use the defeated owner's [cost multipliers](/keys/cost/#what-a-house-pays). Applying the same multiplier to both costs leaves their ratio unchanged, except for whole-credit rounding. The attacker's own price multipliers are ignored.
-:::
+For each kill, it gets:
 
-Buildings must explicitly set `Trainable=yes` to earn experience from kills. `Trainable` does not control rank benefits: an untrainable object still benefits from a rank given by an armory, a trigger, or another source that ignores this setting.
+```text
+experience = cost of the enemy / (own cost × VeteranRatio)
+```
 
-A building with a [`FreeUnit`](/keys/freeunit/) usually awards experience based on the building's full price, even after the free unit has left. If that unit costs more than the building, its price is used instead. See [structure costs](/keys/cost/#what-a-structure-gives-away) for the calculation.
+Units and buildings keep their experience when they are captured.
 
-Keep `VeteranRatio` and the killer's cost above `0`: the formula divides by both. With a positive victim cost, a zero divisor sets experience to `VeteranCap`.
+### Kills
 
-A kill gives no experience if the defeated owner considers the killer an ally. Score, loss counts, and destruction triggers still update.
+Only the unit that does the last damage gets the experience, even if others helped. These count too:
 
-Destroying a transport also awards experience for each passenger killed inside it. Crushing an object counts as a kill for the vehicle that crushed it.
+- everything else that its shot destroys, such as units next to the target
+- infantry that it crushes
+- a building that it blows up with C4, if the unit still lives when the charge goes off
+- the passengers that die with a [transport](/systems/transports/)
+- everything that is destroyed by the explosion of a target with [`Explodes=yes`](/keys/explodes/#scope-aircrafttype)
 
-:::note[Capturing awards no experience]
-Capturing an object gives score points equal to its cost, but no experience. Selling a building or losing a vehicle through ice gives neither score points nor experience to anyone. A vehicle that [sinks after being destroyed](/keys/sinks/) rewards its attacker as any other kill does.
-:::
+Neutral and civilian units and buildings count like enemies. The player's own and allied ones don't, and neither do walls, trees and bridges.
 
-Experience does not decrease over time, and changing owners does not reset it.
+Nobody gets experience for damage by:
 
-### The experience ceiling
+- the flames of weapons with [`UseFireParticles=yes`](/keys/usefireparticles/), and other particles such as sparks and gas
+- debris and animations
+- superweapons such as the ion cannon, but a missile silo gets it for its missiles
+- triggers, crates, ion storms, Tiberium and veins
 
-Every experience gain is limited to [`VeteranCap`](/keys/veterancap/). That covers kills, veterancy-crate steps, armory promotions, `InitialVeteran`, a reinforcement's `VeteranLevel`, the Drop Pods superweapon, the Make Elite trigger action, and experience from a map's placed-object records.
-
-:::caution[Allowing elite rank]
-Set `VeteranCap` to at least `2` to allow elite rank from any source. The default limit is `1`, so every promotion stops at veteran.
-:::
-
-:::caution[A low limit can demote an elite]
-An object above the limit drops back to it on its next kill that earns experience. For example, with `VeteranCap=1`, a trainable elite drops to veteran and loses its elite weapon and [`EliteAbilities`](/keys/eliteabilities/).
-:::
+Capturing a building gives no experience either.
 
 ## Promotion without kills
 
-The following sources can give an object a rank without kills. Every result stops at [`VeteranCap`](/keys/veterancap/); only the veterancy crate requires `Trainable=yes`. A map's placed-object records can also set experience directly.
+These also promote units and buildings:
 
-| Source | Result |
-| --- | --- |
-| [Veterancy crate](/reference/enums/crate/) | Every `Trainable=yes` object on the ground within [`CrateRadius`](/keys/crateradius/) of the crate rises one rank, repeated as many times as the crate's `Data` figure in `[Powerups]` says, which [Crate powerups](/formats/powerups/) covers. |
-| [`Armory=yes`](/keys/armory/) building | The infantry inside is promoted once the building's servicing counter runs out. |
-| [Drop Pods superweapon](/systems/drop-pods/#drop-pods-superweapon) | Each delivered passenger is created elite. |
-| TeamType [`VeteranLevel`](/keys/veteranlevel/) | Every member created for the team takes the rank the value selects. |
-| [`InitialVeteran=yes`](/keys/initialveteran/) | The units and infantry drawn from the random starting selection of a skirmish or multiplayer match are created elite. |
-| [Make Elite trigger action](/mapping/actions/taction-make-elite/) | Every object the trigger is attached to is promoted to elite. |
+| What | Which units and buildings | Rank |
+| --- | --- | --- |
+| [Veteran crate](/systems/crates/) | All on the ground near the crate, even enemies, if they have `Trainable=yes` | One rank higher for each step that the crate gives |
+| [Armory](/systems/repair/#armories) | Infantry that enters it | Elite |
+| [Drop pods](/systems/drop-pods/) superweapon | The infantry in the pods | Elite |
+| [`InitialVeteran=yes`](/keys/initialveteran/) | Random starting units in skirmish and multiplayer, but not the MCV | Elite |
+| [`VeteranLevel`](/keys/veteranlevel/) of a TeamType | Reinforcements | As set there |
+| [Make Elite](/mapping/actions/taction-make-elite/) action | All units and buildings on the map that the trigger is attached to | Elite |
+| A number in the [map file](/formats/scenario-objects/) | Units placed on the map, but not buildings | `100` is veteran, `200` is elite |
 
-With the default limit of `1`, the rows that say elite leave the object veteran.
+[`VeteranCap`](/keys/veterancap/) limits all of them. With the default of `1`, they give the rank of a veteran instead of elite. Only the crate needs [`Trainable=yes`](/keys/trainable/).
 
-A crate promotes each affected object one step at a time: below rookie to rookie, rookie to veteran, then veteran to elite. Elite objects stay elite. The crate's `Data` value in `[Powerups]` sets the number of steps. Fractions round up, so `2.5` gives three steps and `2` gives two. A value of `0` or less gives no promotion.
+Units with `VeteranLevel=0`, or with a negative number in the map file, start as green units. They fight like regular ones, but need more experience to become veterans, and an armory only promotes them to veteran.
 
-The other sources set the rank directly. The armory's result depends on the infantry's current rank.
+There is no setting that lets players build units that are already veterans.
 
-:::caution[A veterancy crate promotes every trainable object nearby]
-Crates also promote enemy and neutral objects within `CrateRadius`, including buildings, if their types have `Trainable=yes`.
-:::
+## Deployed vehicles
 
-:::caution[Check the rank limit before sending veterans to an armory]
-An armory promotes rookies and veterans to elite and infantry below rookie rank to veteran. [`VeteranCap`](/keys/veterancap/) limits the result. At the default cap of `1`, a rookie becomes a veteran and a veteran gains no rank. Both use a [visit](/systems/repair/#hospitals-and-armories). Elite infantry cannot enter.
-:::
+A vehicle keeps its experience when it [deploys](/systems/deploying/) into a building, and when it undeploys again. But while it is deployed, only the settings of the building are used.
 
-The training time is set by [`IRepairRate`](/keys/irepairrate/), which also controls hospital treatment time.
+If the vehicle fights while it is deployed, set `Trainable=yes` on the building too. Also repeat the abilities, the sight and the elite weapon that it should have there.
 
-## What a rank changes
+## Abilities
 
-Promotion bonuses depend on the type's ability lists and sight ranges. A veteran whose type gives it no abilities and no positive sight range gains only a rank insignia. Elite objects can also use an elite weapon and make other objects in their cell scatter, as described below.
-
-### Abilities
-
-[`VeteranAbilities`](/keys/veteranabilities/) and [`EliteAbilities`](/keys/eliteabilities/) are comma-separated lists on each object type. Veterans use `VeteranAbilities`. Elites use both lists, keeping their veteran abilities after promotion. Rookie and below-rookie objects use neither list.
+Abilities are bonuses that units and buildings get with a promotion:
 
 ```ini title="rules.ini"
-[MYINF] ; example InfantryType
-VeteranAbilities=FIREPOWER,ROF
-EliteAbilities=SELF_HEAL,FEARLESS
+[SOMETECHNO]            ; TechnoType
+VeteranAbilities=       ; list of abilities, for veterans and elites
+EliteAbilities=         ; list of abilities, only for elites
+
+[General]
+VeteranCap=1            ; float, at least 2, or nobody becomes elite
 ```
 
-A veteran `MYINF` deals more damage and reloads faster. At elite rank it also heals itself and becomes immune to fear.
+Write the names without spaces after the commas: in `FASTER, ROF`, the game ignores `ROF`. Elites have the abilities of both lists, so don't repeat any in `EliteAbilities`.
 
-Ability names are case-insensitive. The table lists all eighteen abilities and their effects.
+| Ability | Works on | Effect |
+| --- | --- | --- |
+| `FIREPOWER` | All | Does more damage, depending on [`VeteranCombat`](/keys/veterancombat/) |
+| `ROF` | All | Reloads faster, depending on [`VeteranROF`](/keys/veteranrof/) |
+| `STRONGER` | All | Takes less damage, depending on [`VeteranArmor`](/keys/veteranarmor/) |
+| `FASTER` | Units | Moves faster, depending on [`VeteranSpeed`](/keys/veteranspeed/). Has no effect on jumpjets in flight or levitating units |
+| `SIGHT` | All | Sees farther, depending on [`VeteranSight`](/keys/veteransight/#scope-global-rules) in `[General]` |
+| `SELF_HEAL` | All | [Heals itself](/systems/repair/#self-healing), like with [`SelfHealing=yes`](/keys/selfhealing/) |
+| `TIBERIUM_HEAL` | Units | [Heals on Tiberium](/systems/tiberium/#tiberium-healing). Infantry without `TIBERIUM_PROOF` or [`TiberiumProof=yes`](/keys/tiberiumproof/) still takes damage when it walks there |
+| `TIBERIUM_PROOF` | Infantry | Takes no damage from walking on Tiberium, but still from gas, like with [`TiberiumProof=yes`](/keys/tiberiumproof/) |
+| `VEIN_PROOF` | All | Takes no damage from veins, like with [`ImmuneToVeins=yes`](/keys/immunetoveins/) |
+| `CLOAK` | All | [Cloaks](/systems/cloaking/), like with [`Cloakable=yes`](/keys/cloakable/) |
+| `SENSORS` | All | Uncloaks enemy units that move next to it, like with [`Sensors=yes`](/keys/sensors/). It doesn't uncloak buildings |
+| `RADAR_INVISIBLE` | Units | Isn't shown on the radar of other players, unless they have [sensor coverage](/systems/cloaking/#sensor-coverage) there. [`RadarVisible=yes`](/keys/radarvisible/) turns this off |
+| `CRUSHER` | Vehicles | Crushes infantry and other crushable things, like with [`Crusher=yes`](/keys/crusher/) |
+| `C4` | Infantry | Blows up buildings, almost like with [`C4=yes`](/keys/c4/) |
+| `FEARLESS` | Infantry | Doesn't lie down or panic under fire, like with [`Fearless=yes`](/keys/fearless/). Infantry with [`Fraidycat=yes`](/keys/fraidycat/) still panics |
+| `SCATTER` | Infantry, vehicles | Tries to get out of the way when attacked, even with [`PlayerScatter=no`](/keys/playerscatter/) |
+| `GUARD_AREA` | Infantry, vehicles | Switches to the `Area Guard` mission instead of `Guard` when idle. Has no effect on harvesters, unarmed vehicles, members of a team or infantry of the AI |
+| `EXPLODES` | All | Explodes when destroyed, like with [`Explodes=yes`](/keys/explodes/#scope-aircrafttype). Needs a primary weapon |
 
-| Token | Effect on a qualifying object |
+With `CLOAK`, a player's units on `Guard` no longer look for targets by themselves, like all units that can cloak.
+
+When an aircraft fires at an elite unit, the infantry and vehicles in the cell of that unit try to [scatter](/keys/playerscatter/), even without `SCATTER`.
+
+### Ability bonuses
+
+These settings determine how strong the [abilities](/systems/veterancy/#abilities) `FIREPOWER`, `ROF`, `STRONGER`, `FASTER` and `SIGHT` are. They are the same for all types, and for veterans and elites:
+
+```ini title="rules.ini"
+[General]
+VeteranCombat=1         ; float, at least 0, damage with FIREPOWER
+VeteranROF=1            ; float, at least 0, reload time with ROF
+VeteranArmor=1          ; float, at least 0, damage taken with STRONGER
+VeteranSpeed=1          ; float, at least 0, speed with FASTER
+VeteranSight=1          ; float, at least 0, sight with SIGHT
+```
+
+Damage, speed and sight are multiplied by 1 + the value. The reload time and the damage taken are divided by it. So `.5` gives 50% more damage, but only a third less reload time.
+
+They only work on types that have the ability in [`VeteranAbilities`](/keys/veteranabilities/) or [`EliteAbilities`](/keys/eliteabilities/).
+
+## Sight
+
+You can set how far a type sees at each rank:
+
+```ini title="rules.ini"
+[SOMETECHNO]            ; TechnoType
+VeteranSight=-1         ; integer, cells, above 0 replaces Sight
+EliteSight=-1           ; integer, cells, above 0 replaces VeteranSight
+```
+
+These values replace [`Sight`](/keys/sight/) and aren't added to it. Without an `EliteSight`, elites use `VeteranSight` too. Nobody becomes elite with a [`VeteranCap`](/keys/veterancap/) below `2`.
+
+`VeteranSight` in `[General]` is a different setting: the bonus for the [ability](/systems/veterancy/#ability-bonuses) `SIGHT`. A type can have both. The sight at its rank is then multiplied by 1 + the bonus.
+
+## Elite weapon
+
+Elite units and buildings can have a different primary weapon:
+
+```ini title="rules.ini"
+[SOMETECHNO]            ; TechnoType
+Elite=                  ; WeaponType, replaces Primary
+
+[General]
+VeteranCap=1            ; float, at least 2, or nobody becomes elite
+```
+
+Veterans still use `Primary`, and there is no setting for a veteran weapon. The secondary weapon is the same at every rank.
+
+The [abilities](/systems/veterancy/#abilities) `FIREPOWER` and `ROF` also work on the elite weapon.
+
+## Sounds and flashing
+
+When one of the player's units or buildings gets promoted, EVA can announce it, and the unit can play a sound and flash:
+
+```ini title="rules.ini"
+[AudioVisual]
+VoxUnitPromoted=        ; VoxType, for both ranks
+UpgradeVeteranSound=    ; VocType
+UpgradeEliteSound=      ; VocType
+VeteranFlashTimer=0     ; integer, frames, 0 for no flashing
+EliteFlashTimer=0       ; integer, frames, 0 for no flashing
+```
+
+This only happens for promotions by kills, [crates](/systems/crates/) and [armories](/systems/repair/#armories). Other players don't see or hear it.
+
+If a regular unit becomes elite directly, only the sound and flashing for elites are used. Those for elites need a [`VeteranCap`](/keys/veterancap/) of `2` or more.
+
+## Rank symbols
+
+All units and buildings except regular ones have a symbol for their rank next to them, even when they aren't selected. Their owner and allies see it, and so do [observers](/systems/observers/) when the whole map is revealed. Enemies only see it on buildings that one of their spies has entered.
+
+There is no setting for the symbols, but you can change the pictures in `PIPS.SHP`:
+
+| Frame, counted from `0` | Rank |
 | --- | --- |
-| `FASTER` | Movement speed is multiplied by [`VeteranSpeed`](/keys/veteranspeed/) plus one. Buildings have no speed to raise. |
-| `STRONGER` | Incoming damage is divided by [`VeteranArmor`](/keys/veteranarmor/) plus one. |
-| `FIREPOWER` | Weapon damage is multiplied by [`VeteranCombat`](/keys/veterancombat/) plus one. |
-| `SCATTER` | The object scatters from incoming fire even when the owner's units would otherwise hold position. |
-| `ROF` | Reload delay is divided by [`VeteranROF`](/keys/veteranrof/) plus one. |
-| `SIGHT` | The sight range for the object's rank is multiplied by the rules-wide [`VeteranSight`](/keys/veteransight/#scope-global-rules) plus one. |
-| `CLOAK` | The object cloaks and recloaks without [`Cloakable=yes`](/keys/cloakable/), and stays cloaked while immobilized. |
-| `TIBERIUM_PROOF` | Infantry take no damage from standing in Tiberium, as with [`TiberiumProof=yes`](/keys/tiberiumproof/). |
-| `VEIN_PROOF` | Veins do not damage the object, as with [`ImmuneToVeins=yes`](/keys/immunetoveins/). |
-| `SELF_HEAL` | The object repairs itself while below its [self-healing ceiling](/systems/repair/#self-healing), as with [`SelfHealing=yes`](/keys/selfhealing/). |
-| `EXPLODES` | Death produces the violent explosion of [`Explodes=yes`](/keys/explodes/). |
-| `RADAR_INVISIBLE` | The object is kept off the local player's radar unless a sensor contact picks it up. |
-| `SENSORS` | An adjacent enemy cloaked object shimmers, as with [`Sensors=yes`](/keys/sensors/). |
-| `FEARLESS` | Infantry accumulate no fear, as with [`Fearless=yes`](/keys/fearless/). |
-| `C4` | Infantry attack buildings by sabotage, as with [`C4=yes`](/keys/c4/). |
-| `TIBERIUM_HEAL` | Standing in Tiberium repairs the object, as with [`TiberiumHeal=yes`](/keys/tiberiumheal/). |
-| `GUARD_AREA` | An idle armed vehicle, and an idle human-owned infantry, takes the Guard Area mission instead of Guard. A member of a team is unaffected, and so is a computer-owned infantry, whose idle handling never reads the ability. |
-| `CRUSHER` | A vehicle crushes crushable objects and overlays, as with [`Crusher=yes`](/keys/crusher/). |
-
-Unknown or misspelled ability names are ignored without a warning.
-
-:::caution[Write ability lists without spaces]
-Spaces around individual names are not removed. For example, `VeteranAbilities=FIREPOWER, ROF` enables only `FIREPOWER`, because the space before `ROF` makes it an unknown name. Spaces at the start or end of the whole value are removed.
-:::
-
-Setting an ability list in a later rules file replaces the earlier list. Leaving the key out keeps the earlier list. An empty assignment is ignored, so it cannot clear an existing list.
-
-:::caution[An elite object makes its whole cell scatter]
-Incoming fire at a cell containing an elite object makes all occupants scatter, even those without `SCATTER`. This effect requires no ability.
-:::
-
-### Rank multipliers
-
-Set the five bonuses below in `rules.ini` under `[General]`. Each applies only when the object has the matching ability:
-
-| Setting | Applied as |
-| --- | --- |
-| [`VeteranCombat`](/keys/veterancombat/) | Damage is multiplied by the value plus one, after the house and object firepower biases. |
-| [`VeteranSpeed`](/keys/veteranspeed/) | Speed is multiplied by the value plus one, after the house's ground-speed or air-speed bias. |
-| [`VeteranSight`](/keys/veteransight/#scope-global-rules) | The sight range for the object's rank is multiplied by the value plus one, after any height bonus. |
-| [`VeteranArmor`](/keys/veteranarmor/) | Incoming damage is divided by the value plus one. |
-| [`VeteranROF`](/keys/veteranrof/) | Reload delay is divided by the value plus one. |
-
-`VeteranArmor=1` halves incoming damage, and `VeteranROF=1` halves reload delay. For the other three settings, `1` doubles the affected statistic. A value of `0` gives no bonus. All five default to `1`.
-
-Sonic weapons and weapons using fire particles receive no firepower bonus. Sonic weapons also receive no reload bonus, as do weapons with an attached spark, fire, or railgun particle system. The reload bonus shortens the delay after a burst, not the gaps between its shots.
-
-### Sight range
-
-A type can give its veterans and elites their own sight ranges. [`VeteranSight`](/keys/veteransight/#scope-aircrafttype) in the type's section replaces [`Sight=`](/keys/sight/) for its veterans, and [`EliteSight`](/keys/elitesight/) replaces both for its elites. Only a positive value takes effect. An elite whose type leaves `EliteSight` unset or non-positive uses the type's `VeteranSight` when that is positive, and `Sight=` otherwise.
-
-The `SIGHT` ability then multiplies whichever range applies, after the height bonus that only vehicles, infantry and structures get. [Sight range](/systems/map-visibility/#sight-range) gives the full calculation.
-
-### The elite weapon
-
-At elite rank, the weapon named by [`Elite`](/keys/elite/) replaces the primary weapon. Target selection, range, reload delay, and firing all use this weapon. The secondary weapon stays unchanged. If `Elite` is unset, the object keeps its primary weapon.
-
-The elite weapon uses the primary weapon's art settings: [`PrimaryFireFLH`](/keys/primaryfireflh/), [`PBarrelLength`](/keys/pbarrellength/), and [`PBarrelThickness`](/keys/pbarrelthickness/). It fires from the same muzzle offset.
-
-:::caution[Building upgrades take priority]
-A building upgrade that supplies a weapon takes priority over the building's own weapon in that slot, including its elite weapon. Upgrades are structure types with [`PowersUpBuilding=`](/keys/powersupbuilding/) installed in the host's [upgrade slots](/keys/upgrades/).
-:::
-
-### When a promotion takes effect
-
-Promotion bonuses apply the next time the object fires, takes damage, or moves. The game checks its current rank and abilities whenever it calculates those effects.
-
-Extra sight reveals more terrain at once: a promotion makes the object reveal its surroundings again, so a larger range for the new rank, and any applicable `SIGHT` bonus, uncovers the wider area immediately.
-
-## Promotion feedback
-
-The game announces a promotion with a sound, an EVA line, and a flash of the promoted object. It announces combat promotions, promotions from a veterancy crate, and promotions from an armory. The remaining sources in [Promotion without kills](#promotion-without-kills) set the rank without announcing it, and a rise from below rookie to rookie is silent.
-
-Only the local player's houses produce this feedback. Another house's promotion still changes its rank and insignia, but adds no sound, line, or flash on your machine.
-
-The rank picks the sound and the flash length: [`UpgradeVeteranSound`](/keys/upgradeveteransound/) and [`VeteranFlashTimer`](/keys/veteranflashtimer/) for a rise to veteran, and [`UpgradeEliteSound`](/keys/upgradeelitesound/) and [`EliteFlashTimer`](/keys/eliteflashtimer/) for a rise to elite, including one that skips the veteran rank. [`VoxUnitPromoted`](/keys/voxunitpromoted/) is the EVA line for either rise. With all five keys unset, a promotion makes no sound and does not flash.
-
-A flash lasts the number of frames its timer gives. The promoted object's brightness alternates while the count runs, changing every two frames. The sound plays from the object's position, so it fades with distance from the view; [Placed sounds](/systems/sound-effects/#placed-sounds) covers that. The EVA line joins the speech queue described in [EVA speech](/systems/eva-speech/).
-
-## Carrying rank between objects
-
-A vehicle keeps its experience when it deploys into a building, and the building passes that experience back when it undeploys. Capturing an object also preserves its rank and any abilities or elite weapon that rank grants.
-
-Passengers who survive a destroyed transport keep their ranks. Crew created when a vehicle or building is destroyed start at rookie.
-
-## Rank display
-
-Veteran and elite objects display different rank insignia beside them, even when unselected. Buildings display them too. The insignia sits farther from vehicles, aircraft, and buildings than from infantry.
-
-Ranks are visible to allies, players spying on the owner, and [observers with full map visibility](/systems/observers/). Shroud, fog, or an undetected cloak hides the insignia along with the object. The healer cross follows the same visibility rules.
-
-The insignia uses `PIPS.SHP`. A below-rookie object uses the frame after the last defined pip; there is no dedicated insignia for that rank.
+| `7` | Veteran |
+| `8` | Elite |
+| `12` | Green |

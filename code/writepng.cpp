@@ -17,7 +17,6 @@
 #include <memory>
 
 
-// Deflated output is written as it is produced, so memory use does not grow with the picture.
 #define PNG_CHUNK_SIZE 65536
 
 #define PNG_FILTER_UP 2
@@ -82,7 +81,6 @@ static bool Write_Header(FileClass & file, int width, int height)
 
 static bool Write_Rows(FileClass & file, int width, int height, int stride, unsigned short const * pixels)
 {
-	// The levels are spread across the whole byte, so a component at its maximum reaches 255.
 	unsigned char five[32];
 	unsigned char six[64];
 	for (int level = 0; level < 64; level++) {
@@ -130,7 +128,6 @@ static bool Write_Rows(FileClass & file, int width, int height, int stride, unsi
 			target += 3;
 		}
 
-		// The row above the first is taken as zero, which makes this the same as no filter there.
 		for (int index = 0; index < rowsize; index++) {
 			unsigned char const raw = row[index + 1];
 			row[index + 1] = (unsigned char)(raw - prior[index]);
@@ -179,11 +176,10 @@ static bool Write_Rows(FileClass & file, int width, int height, int stride, unsi
 
 
 /// <summary>
-/// Writes 565 pixels to the file as a PNG, opening and closing it if needed. On failure the
-/// caller removes whatever was written.
+/// If the file is already open, it stays open.
 /// </summary>
-/// <param name="stride">The bytes from one row of 565 pixels to the next.</param>
-/// <returns>bool; Was the whole picture written?</returns>
+/// <param name="stride">Bytes per row.</param>
+/// <param name="pixels">In 565 format.</param>
 bool Write_PNG_File(FileClass & file, int width, int height, int stride, unsigned short const * pixels)
 {
 	if (width <= 0 || height <= 0 || pixels == NULL) {

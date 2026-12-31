@@ -26,11 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 4, 1996 [JLB]                                           *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   LCWStraw::Get -- Fetch data through the LCW processor.                                    *
- *   LCWStraw::LCWStraw -- Constructor for LCW straw object.                                   *
- *   LCWStraw::~LCWStraw -- Destructor for the LCW straw.                                      *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -159,8 +154,6 @@ int LCWStraw::Get(void * destbuf, int slen)
 			int incount = BASECLASS::Get(&BlockHeader, sizeof(BlockHeader));
 			if (incount != sizeof(BlockHeader)) break;
 
-			// The counts are stream data; a block the compressor could not have written
-			// would start before the buffer or expand past it.
 			if (BlockHeader.CompCount == 0 || BlockHeader.CompCount > BlockSize+SafetyMargin) break;
 			if (BlockHeader.UncompCount == 0 || BlockHeader.UncompCount > BlockSize) break;
 

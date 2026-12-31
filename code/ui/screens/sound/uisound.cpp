@@ -90,6 +90,7 @@ void UISoundPresenterClass::Execute(UIIntent const & intent)
 		Result = UI_RESULT_ACCEPTED;
 
 	} else if (intent.Name == "cancel") {
+		// All changes are already in effect, so Escape keeps them.
 		Result = UI_RESULT_ACCEPTED;
 	}
 }
@@ -114,7 +115,6 @@ float UISoundPresenterClass::Volume_Of(int level)
 
 namespace
 {
-
 class UISoundViewClass : public UIRmlViewClass
 {
 	public:

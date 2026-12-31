@@ -1788,6 +1788,51 @@ registered_commands:
     source: code/init.cpp
     class: DecreaseGameSpeedCommandClass
     guard: null
+- id: ReplayPause
+  route_id: replaypause
+  kind: registered
+  title: Pause Replay
+  description: Pause or continue a replay.
+  category: Interface
+  audience: player
+  availability:
+    builds:
+    - release
+    - debug
+  _provenance:
+    source: code/init.cpp
+    class: ReplayPauseCommandClass
+    guard: null
+- id: ReplayStep
+  route_id: replaystep
+  kind: registered
+  title: Next Replay Frame
+  description: Play one frame of a paused replay.
+  category: Interface
+  audience: player
+  availability:
+    builds:
+    - release
+    - debug
+  _provenance:
+    source: code/init.cpp
+    class: ReplayStepCommandClass
+    guard: null
+- id: ReplayBar
+  route_id: replaybar
+  kind: registered
+  title: Toggle Replay Bar
+  description: Show or hide the bar with the replay controls.
+  category: Interface
+  audience: player
+  availability:
+    builds:
+    - release
+    - debug
+  _provenance:
+    source: code/init.cpp
+    class: ReplayBarCommandClass
+    guard: null
 - id: ChatToAll
   route_id: chattoall
   kind: registered
@@ -1898,7 +1943,7 @@ fixed_controls:
   route_id: fixed-debug-force-win
   kind: fixed
   title: Force victory
-  description: Clears the local player's blockage flag and marks the player as victorious.
+  description: Wins the mission or match for the local player.
   audience: debug
   availability: *id002
   bindings:
@@ -1911,8 +1956,7 @@ fixed_controls:
   route_id: fixed-debug-special-dialog
   kind: fixed
   title: Debug special dialog
-  description: Opens nothing. Outside a normal session it requests a dialog that is not compiled and hangs
-    the paused scenario; in a normal session it does nothing at all.
+  description: Freezes skirmish and multiplayer matches.
   audience: debug
   availability: *id002
   bindings:
@@ -1925,7 +1969,7 @@ fixed_controls:
   route_id: fixed-debug-motion-capture
   kind: fixed
   title: Enable motion capture
-  description: Enables the debug motion-capture flag.
+  description: Has no effect.
   audience: debug
   availability: *id002
   bindings:
@@ -1938,7 +1982,7 @@ fixed_controls:
   route_id: fixed-debug-flash-interface
   kind: fixed
   title: Flash power and credits
-  description: Flashes the power and credit displays.
+  description: Flashes the power bar.
   audience: debug
   availability: *id002
   bindings:
@@ -1965,7 +2009,7 @@ fixed_controls:
   route_id: fixed-debug-map-bounds
   kind: fixed
   title: Toggle map bounds
-  description: Switches the playable map rectangle between its scenario value and the full map grid.
+  description: Changes the size of the playable map without showing more of it.
   audience: debug
   availability: *id002
   bindings:
@@ -1991,7 +2035,8 @@ fixed_controls:
   route_id: fixed-debug-delete-object
   kind: fixed
   title: Delete selected object
-  description: Detaches and removes the first selected object; buildings use the sell-back path.
+  description: Removes the first selected object, and sells a building. Delete Waypoint needs another
+    key first.
   audience: debug
   availability: *id002
   bindings:
@@ -2017,7 +2062,7 @@ fixed_controls:
   route_id: fixed-debug-clone-object
   kind: fixed
   title: Clone selected object type
-  description: Starts placement of a new object with the first selected object's type and owner.
+  description: Has no effect, because the copy can't be placed.
   audience: debug
   availability: *id002
   bindings:
@@ -2058,7 +2103,7 @@ fixed_controls:
   route_id: fixed-debug-icon-overlay
   kind: fixed
   title: Toggle debug icon overlay
-  description: Toggles the debug icon overlay.
+  description: Has no effect.
   audience: debug
   availability: *id002
   bindings:
@@ -2072,7 +2117,7 @@ fixed_controls:
   route_id: fixed-debug-range-circles
   kind: fixed
   title: Draw sight and weapon ranges
-  description: Draws the selected TechnoType's sight and primary-weapon ranges once.
+  description: Has no effect.
   audience: debug
   availability: *id002
   bindings:
@@ -2084,8 +2129,8 @@ fixed_controls:
 - id: fixed:debug-map-editor-options
   route_id: fixed-debug-map-editor-options
   kind: fixed
-  title: Map editor options
-  description: Opens the options menu from the debug map editor.
+  title: Options menu
+  description: Has no effect.
   audience: debug
   availability: *id002
   bindings:
@@ -2099,7 +2144,7 @@ fixed_controls:
   route_id: fixed-debug-unshroud
   kind: fixed
   title: Toggle map shroud
-  description: Toggles full-map visibility in a single-player debug or playtest session.
+  description: Has no effect.
   audience: debug
   availability: *id002
   bindings:
@@ -2233,7 +2278,7 @@ launch_options:
   route_id: help
   kind: launch
   title: Command-line help
-  description: Shows the original game's parameter summary and exits without starting the game.
+  description: Shows a list of options and exits.
   group: startup
   availability: *id001
   syntax: -?
@@ -2248,7 +2293,7 @@ launch_options:
   route_id: playtest
   kind: launch
   title: Playtest mode
-  description: Arms the debug keys, which any command-line argument already does.
+  description: Turns on the debug keys, as any other option does.
   group: debug-build
   availability: *id002
   syntax: PLAYTEST
@@ -2259,8 +2304,7 @@ launch_options:
   route_id: from-install
   kind: launch
   title: Installer launch
-  description: Plays the `EVA.VQA` introduction movie before the startup movies, whatever `PlayIntro`
-    says.
+  description: Plays the introduction movie `EVA.VQA` at the start, even with `PlayIntro=no`.
   group: startup
   availability: *id001
   syntax: FROMINSTALL
@@ -2271,7 +2315,7 @@ launch_options:
   route_id: check-map
   kind: launch
   title: Map checking
-  description: Runs a map check every frame, which examines nothing and always passes.
+  description: Has no effect.
   group: debug-build
   availability: *id002
   syntax: -CHECKMAP
@@ -2282,7 +2326,7 @@ launch_options:
   route_id: data-directory
   kind: launch
   title: Game data directory
-  description: Reads the game's data from the directory named, and never writes there.
+  description: Uses the game files in this folder, and never writes there.
   group: files-display
   availability: *id001
   syntax: -DATADIR=<path>
@@ -2293,8 +2337,8 @@ launch_options:
   route_id: user-directory
   kind: launch
   title: User data directory
-  description: Writes settings, saved games and the other files the game creates into the directory named,
-    and creates the directory when it is missing.
+  description: Saves options, saved games and the other files of the player in this folder. The game creates
+    it if it doesn't exist.
   group: files-display
   availability: *id001
   syntax: -USERDIR=<path>
@@ -2305,60 +2349,82 @@ launch_options:
   route_id: spawn
   kind: launch
   title: Client launch
-  description: Plays the match `SPAWN.INI` describes in place of the startup movies and the menu, and
-    exits when the match ends.
+  description: Starts the match, mission or save from `spawn.ini` without the menu. The game exits when
+    it ends.
   group: multiplayer
   availability: *id001
   syntax: -SPAWN
   _provenance:
-    source: code/init.cpp
+    source: code/launch/launcher.cpp
     guard: null
 - id: launch:launch
   route_id: launch
   kind: launch
   title: Launch request
-  description: Plays the game or makes the map capture that the launch request file describes, in place
-    of the startup movies and the menu, and exits when it ends.
+  description: Starts the game, plays the replay or makes the picture from a launch request, without the
+    menu. The game exits when it ends.
   group: startup
   availability: *id001
   syntax: -LAUNCH=<file>
   _provenance:
-    source: code/init.cpp
+    source: code/launch/launcher.cpp
     guard: null
-- id: launch:capture-map
-  route_id: capture-map
+- id: launch:picture-map
+  route_id: picture-map
   kind: launch
-  title: Map capture
-  description: Draws the map named to a PNG picture with the default capture settings, then exits without
-    having shown a window, a console or a dialog.
-  group: map-capture
+  title: Map picture
+  description: Draws this map as a PNG picture with the default settings and exits, without opening a
+    window.
+  group: map-picture
   availability: *id001
-  syntax: -CAPTUREMAP=<map>
+  syntax: -PICTUREMAP=<map>
   _provenance:
-    source: code/init.cpp
+    source: code/launch/launcher.cpp
     guard: null
-- id: launch:capture-output
-  route_id: capture-output
+- id: launch:picture-output
+  route_id: picture-output
   kind: launch
-  title: Map capture file
-  description: Names the PNG file a `-CAPTUREMAP=` capture writes, replacing any file already there.
-  group: map-capture
+  title: Map picture file
+  description: The PNG file that `-PICTUREMAP` writes. An old file is overwritten.
+  group: map-picture
   availability: *id001
-  syntax: -CAPTUREOUT=<path>
+  syntax: -PICTUREOUT=<path>
   _provenance:
-    source: code/init.cpp
+    source: code/launch/launcher.cpp
     guard: null
-- id: launch:capture
-  route_id: capture
+- id: launch:picture
+  route_id: picture
   kind: launch
-  title: Map capture description
-  description: Makes the map capture the file describes, then exits without having shown a window, a console
-    or a dialog.
-  group: map-capture
+  title: Map picture settings
+  description: Draws a map as a PNG picture with the settings from this file and exits, without opening
+    a window.
+  group: map-picture
   availability: *id001
-  syntax: -CAPTURE=<file>
+  syntax: -PICTURE=<file>
   _provenance:
-    source: code/init.cpp
+    source: code/launch/launcher.cpp
+    guard: null
+- id: launch:replay
+  route_id: replay
+  kind: launch
+  title: Replay playback
+  description: Plays a replay without the main menu.
+  group: startup
+  availability: *id001
+  syntax: -REPLAY=<file>
+  _provenance:
+    source: code/launch/launcher.cpp
+    guard: null
+- id: launch:verify-replay
+  route_id: verify-replay
+  kind: launch
+  title: Replay verification
+  description: Checks whether a replay plays out as it was recorded and exits, without opening a window.
+  group: testing
+  availability: *id001
+  syntax: -VERIFYREPLAY=<file>
+  _provenance:
+    source: code/launch/launcher.cpp
     guard: null
 - id: launch:tournament-time
   route_id: tournament-time
@@ -2431,8 +2497,7 @@ launch_options:
   route_id: exception-test
   kind: launch
   title: Exception reporting test
-  description: Raises the fault named on purpose, so that crash reporting can be checked without waiting
-    for a real crash.
+  description: Makes the game crash, to test the crash reports.
   group: testing
   availability: *id001
   syntax: -EXCEPTIONTEST=<fault>
@@ -2443,8 +2508,7 @@ launch_options:
   route_id: desync-test
   kind: launch
   title: Out-of-sync test
-  description: Corrupts this machine's game checksum once, from the frame given, so that the out-of-sync
-    report can be checked without waiting for a real divergence.
+  description: Makes a multiplayer match go out of sync, to test the reports.
   group: testing
   availability: *id001
   syntax: -DESYNCTEST=<frame>
@@ -2455,8 +2519,7 @@ launch_options:
   route_id: seed
   kind: launch
   title: Random seed
-  description: Seeds the random number generator for a campaign mission or skirmish started from the menu,
-    so that it repeats the same random draws each time.
+  description: Uses the same random numbers each time in missions and skirmish games from the menu.
   group: debug-build
   availability: *id002
   syntax: -SEED<number>
@@ -2467,8 +2530,7 @@ launch_options:
   route_id: monochrome
   kind: launch
   title: Monochrome debug display
-  description: Enables the monochrome debug pages, which the monochrome debug key then switches on and
-    off.
+  description: Turns on the monochrome pages for debugging. A debug key shows and hides them.
   group: debug-build
   availability: *id002
   syntax: -XM
@@ -2479,7 +2541,7 @@ launch_options:
   route_id: inert
   kind: launch
   title: Inert weapons
-  description: Makes weapons deal no damage, as `Inert=yes` does, in any game but a campaign mission.
+  description: Weapons do no damage, as with `Inert=yes`. Has no effect in missions.
   group: debug-build
   availability: *id002
   syntax: -XI
@@ -2490,7 +2552,7 @@ launch_options:
   route_id: speed-build
   kind: launch
   title: Instant superweapon charge
-  description: Makes a superweapon finish charging one frame after it starts.
+  description: Superweapons are ready one frame after they start charging, except with `ManualControl=yes`.
   group: debug-build
   availability: *id002
   syntax: -XH
@@ -2502,7 +2564,7 @@ launch_options:
   kind: launch
   title: Console debug output
   description: Opens the debug console in a Release build. A Debug build opens it without this option,
-    except during a map capture.
+    except when it draws a map picture or verifies a replay.
   group: testing
   availability: *id001
   syntax: -XC

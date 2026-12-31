@@ -1,10 +1,10 @@
 ---
-title: Remove the inherited game recording and playback
+title: The old options for recording and playing back games are removed
 category: feature
 release: 0.3.0
 breaking: true
 migration:
-- Remove `-XX` and `-XY` from the command line of a Debug build; the game no longer starts with either.
+- Remove `-XX` and `-XY` from the command line of Debug builds, or the game doesn't start.
 targets:
 - type: command
   id: launch:record
@@ -37,6 +37,6 @@ targets:
 credit: [ZivDero]
 ---
 
-The Debug-build options `-XX` and `-XY`, which recorded each game to `RECORD.BIN` and played it back, are removed; a recording never played past its first frame. Both are now unknown `-X` letters, so the game exits before starting, as a Release build already did. `-ATTRACT`, which only affected that playback, is now ignored.
+The options `-XX` and `-XY` of Debug builds are gone. They recorded a game to `RECORD.BIN` and played it back, but the playback never got past the first frame. With one of them, the game now closes before it starts, as Release builds already did. `-ATTRACT`, which only had an effect on this playback, is ignored.
 
-The `[SyncBug]` settings in `sun.ini` are no longer read: `Frame`, `Type`, `Coord`, `Target`, `Cell` and `PrintCRC`. Only `PrintCRC` had an effect, and only during the removed playback.
+The game no longer reads `Frame`, `Type`, `Coord`, `Target`, `Cell` and `PrintCRC` in `[SyncBug]` of `sun.ini`. Only `PrintCRC` had an effect, and only during the playback.

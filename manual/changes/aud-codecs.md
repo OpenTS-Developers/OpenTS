@@ -1,5 +1,5 @@
 ---
-title: Decode delta-compressed AUD files and refuse unknown codecs
+title: Fix noise from AUD files with Westwood compression
 category: fix
 release: 0.2.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero]
 ---
 
-An `.AUD` file compressed with the Westwood delta codec used to play as noise, and so did a file whose compression code the game does not recognize. A delta-compressed file now plays correctly, and a file with an unrecognized code does not play.
+`.AUD` files with [Westwood compression](/formats/aud/#westwood-compression) were played as noise, and now sound right. Files with a [compression code](/formats/aud/#compression) that the game doesn't know were played as noise too. Now they aren't played.

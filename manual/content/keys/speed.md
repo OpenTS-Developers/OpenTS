@@ -1,4 +1,4 @@
 ---
 key: Speed
-summary: The top travel speed of an object type, the launch speed of a weapon's projectile, or the travel ceiling every jumpjet unit shares.
+summary: Top speed of a unit, of a homing projectile, or of all jumpjets in the air.
 ---

@@ -1,67 +1,54 @@
 ---
-title: Warheads and damage
-summary: "How a blast chooses the objects it damages, how much strength each one loses, and what else the blast does to the ground."
+title: Warheads
+summary: "How much damage warheads do, what is immune to it, and what else their explosions do."
 category: weapons-projectiles
 keys:
   - AffectsAllies
   - AircraftModifier
-  - AmmoCrateDamage
   - AnimList
   - Armor
-  - AtomDamage
   - BaseArmor
-  - BridgeStrength
   - Bright
   - BuildingModifier
-  - ChainReaction
-  - CollapseChance
   - Conventional
   - Damage
   - Deform
   - DeformThreshhold
-  - DestroyableBridges
-  - EMEffect
-  - ExpSpread
-  - Explodes
-  - Fire
-  - HarvesterUnit
+  - ForceFire
   - Immune
   - Inert
   - InfantryModifier
-  - InfDeath
-  - InvisibleInGame
-  - IonImmune
-  - IonStormWarhead
-  - IsVeinholeMonster
-  - Jellyfish
-  - JumpJet
-  - LimpetFactor
+  - IsWebImmune
   - MaxDamage
   - MinDamage
   - Modifier
   - Particle
+  - PassiveAcquire
   - ProneDamage
+  - Retaliate
   - Rocker
-  - Sparky
   - SplashList
   - Spread
+  - Strength
   - TerrainModifier
-  - Tiberium
-  - TiberiumExplosive
   - TypeImmune
   - VehicleModifier
-  - Veinhole
   - Verses
   - VeteranArmor
   - Wall
   - Warhead
+  - WebbedInfantry
   - Webby
+  - WebDuration
+  - WebDurationVariation
+  - WebRadius
+  - Weight
   - Wood
 related:
   - type: system
     id: projectile-flight
   - type: system
-    id: firing-geometry
+    id: weapons
   - type: system
     id: destruction-and-debris
   - type: system
@@ -76,210 +63,271 @@ related:
     id: ArmorType
 ---
 
-Damage reaches an object in two stages. First, a **blast** goes off at one point on the map and collects the objects near it. A blast carries a raw damage figure, a warhead, and the object credited with anything it kills. A landing shell raises a blast. So do a chain-reacting Tiberium field, an exploding barrel, a lightning bolt from an ion storm, and the [C4](/keys/c4/) charge an infantryman sets on a bridge. Second, each object the blast collected converts the raw figure into the strength it loses. This conversion also runs for damage that comes from no blast, such as [the damage a base takes while it is short of power](/systems/power/#the-structure-damage-tick).
-
-This page covers both stages. [Firing geometry and beam weapons](/systems/firing-geometry/) sets the raw figure a shot carries. [Projectile flight and impact](/systems/projectile-flight/) sets where the blast goes off and how many blasts one shot raises. [Destruction and debris](/systems/destruction-and-debris/) covers what a destroyed object leaves behind.
-
-## Warheads in brief
-
-A **WarheadType** is a rules section that describes what damage does once it arrives. The rules [`[Warheads]` list](/formats/rules-registries/) registers each one, and a weapon's [`Warhead=`](/keys/warhead/#scope-weapontype) names the one its shots use. The `Warhead=` page covers a name that no section declares and a weapon with no warhead.
-
-The weapon sets how much damage a shot deals, and the projectile sets how the shot travels. The warhead sets how much of that damage each armor class takes and how quickly the damage thins with distance. It also sets every effect the blast has on the ground.
+When a shot hits, its warhead determines how much damage each target takes, and what else the explosion does:
 
 ```ini title="rules.ini"
-[MyShellWH]                    ; a WarheadType registered in [Warheads]
-Verses=100%,80%,60%,40%,20%    ; against none, wood, light, heavy and concrete armor
-Spread=5                       ; how slowly the damage thins with distance
-ProneDamage=50%                ; what reaches an infantryman lying down
-AnimList=MYBANG16,MYBANG24     ; example AnimTypes
+[SOMEWEAPON]            ; WeaponType
+Damage=0                ; integer, full damage of a shot
+Warhead=                ; WarheadType, the section below
+
+[SOMEWARHEAD]           ; WarheadType, registered in [Warheads]
+Verses=                 ; list of floats, damage to each armor type
+Spread=1                ; integer, higher does more damage farther away
+AnimList=               ; list of AnimTypes, the explosion
 ```
 
-`Verses` lists percentages in a fixed order, one for each [armor class](/reference/enums/armor/) an object type can have. A mod can [add classes](/formats/rules-registries/#armor-types), which follow the five shown here. The warhead above deals its whole figure to an unarmored target and a fifth of it to a concrete one. The values are examples.
+Some things without a weapon have a warhead too, such as [demolition charges](/keys/c4warhead/) and the [ion cannon](/keys/ioncannonwarhead/).
 
-Three warhead settings replace blast damage entirely:
+With [`EMEffect=yes`](/keys/emeffect/), projectiles cause an EMP instead of damage, and with [`Webby=yes`](/systems/warheads/#webs), they catch infantry in a web.
 
-- A shot whose warhead is [`EMEffect=yes`](/keys/emeffect/) raises [a pulse](/systems/emp-pulse/) instead of a blast.
-- A shot whose warhead is [`Webby=yes`](/keys/webby/) spreads a web over the surrounding cells instead of raising a blast.
-- A weapon whose warhead sets [`LimpetFactor`](/keys/limpetfactor/) to `1` or more never fires a shot at a vehicle, infantryman, aircraft or structure. The `LimpetFactor` page covers what it does instead.
+## Armor types
 
-## What a blast reaches
+A warhead has a damage percentage for each armor type:
 
-A blast first collects its full list of candidates, and only then damages any of them. Two sweeps fill the list. The cell sweep always runs, and the airborne sweep runs only when the blast is above the ground. Every candidate from either sweep then faces the same tests.
+```ini title="rules.ini"
+[SOMETECHNO]            ; TechnoType
+Strength=0              ; integer, above 0, maximum health
+Armor=none              ; ArmorType
 
-### The nine cells
+[SOMEWARHEAD]           ; WarheadType
+Verses=                 ; list of floats, one per armor type, default is 100%
+```
 
-The cell sweep collects everything standing in the blast's cell and the eight cells around it: structures, vehicles, infantry, landed aircraft and trees. It never reaches further than one cell from the blast's cell, whatever `Spread` says.
+The values in `Verses` are for `none`, `wood`, `light`, `heavy` and `concrete`, in this order. With `Verses=100%,60%,40%,25%,10%`, the weapon does a quarter of its damage to a tank with `Armor=heavy`.
 
-The cell sweep leaves out two kinds of candidate:
+## New armor types
 
-- the object credited with the blast, so a shot cannot damage its firer through this sweep;
-- a vehicle whose type is listed in [`HarvesterUnit`](/keys/harvesterunit/), while the harvester truce or the scenario's [`HarvesterImmune`](/keys/harvesterimmune/) flag is on.
+You can [add armor types](/formats/rules-registries/#armor-types). The section of a new armor type sets its damage for all warheads that have no value for it:
 
-A blast centered on a [veinhole monster's](/systems/veins/#destruction) cell also collects the monster, provided its overlay sets [`IsVeinholeMonster=yes`](/keys/isveinholemonster/).
+```ini title="rules.ini"
+[SOMEARMOR]             ; ArmorType, registered in [ArmorTypes]
+BaseArmor=              ; ArmorType, takes the same damage as this one
+Modifier=100%           ; float, damage percentage if it has no BaseArmor
 
-The blast's cell decides whether the sweep collects objects on bridge decks or objects on the ground, and that choice applies to all nine cells. A [lepton](/glossary/#lepton) is the engine's distance unit, and a cell is 256 leptons across. When the blast's cell lies under a bridge and the blast is more than 208 leptons above the ground there, the sweep collects what stands on the bridge decks. Otherwise it collects what stands on the ground. A blast on a bridge therefore misses everything on the ground in the neighboring cells, and a blast under a bridge misses everything on the deck.
+[SOMEWARHEAD]           ; WarheadType
+Modifier.SOMEARMOR=     ; float, damage percentage of only this warhead
+```
 
-### The airborne sweep
+The value in the warhead can also be in [`Verses`](/keys/verses/), after the five original ones.
 
-When the blast is above the ground level at the center of its cell, a second sweep runs. It checks three whole lists of objects, not cells: every aircraft, every infantryman whose type is [`JumpJet=yes`](/keys/jumpjet/), and every vehicle whose type is [`Jellyfish=yes`](/keys/jellyfish/). It collects each one that meets **all of:**
+This armor type works like `heavy`, except that the warhead `AP` only does 50% damage to it:
 
-- it is placed on the map;
-- it has strength left;
-- it is less than one cell from the blast, measured in three dimensions, so height counts the same as ground distance.
+```ini title="rules.ini"
+[ArmorTypes]
+0=plate                 ; example armor type
 
-This sweep is the only way a blast reaches a flying object. An aircraft in flight and a jumpjet infantryman in the air are not listed in any cell, so the cell sweep cannot find them however close the blast lands. A shell that explodes one lepton above the ground runs this sweep just as an airburst overhead does. A shot that explodes at ground level does not run it.
+[plate]
+BaseArmor=heavy
 
-The sweep's conditions have three consequences:
+[AP]
+Modifier.plate=50%
+```
 
-- The sweep does not check whether a candidate is actually in the air. A landed aircraft or a jumpjet infantryman standing on the ground can be found by both sweeps, but it is collected only once.
-- The sweep does not leave out the object credited with the blast, so an aircraft can be damaged by a blast credited to it.
-- Each cell of [a wide-area blast](#the-wide-area-blast) goes off exactly at ground level, so a wide-area blast never runs this sweep and never reaches a flying object.
+## Targets by armor type
 
-### Which candidates are damaged
+By default, weapons can be fired at all armor types, even those that they do `0%` damage to. You can change this for each armor type:
 
-Each candidate is then tested in the order below. It is damaged only if it meets **all of:**
+```ini title="rules.ini"
+[SOMEWARHEAD]           ; WarheadType
+ForceFire=              ; list of booleans, no: can't be fired at, even by order
+PassiveAcquire=         ; list of booleans, no: not attacked automatically
+Retaliate=              ; list of booleans, no: units don't fire back at it
 
-- it is still in play;
-- it is not a structure whose type is [`InvisibleInGame=yes`](/keys/invisibleingame/);
-- its strength is above zero;
-- it is placed on the map and not in [limbo](/glossary/#limbo);
-- it is less than one and a half cells from the blast, measured as [the distance section](#how-distance-thins-the-damage) describes;
-- **any of:**
-  - the warhead is not the one [`IonStormWarhead`](/keys/ionstormwarhead/) names;
-  - the candidate is not an infantryman, vehicle or aircraft;
-  - the candidate belongs to no team;
-  - the candidate's team type is not [`IonImmune=yes`](/keys/ionimmune/).
+[SOMEARMOR]             ; ArmorType, if the warhead has no value for it
+ForceFire=yes           ; boolean
+PassiveAcquire=yes      ; boolean
+Retaliate=yes           ; boolean
+```
 
-## What the target loses
+The lists have the same order as [`Verses`](/keys/verses/). For a single armor type, you can add its name instead, such as `ForceFire.heavy=no`.
 
-Every candidate receives the same raw figure and then reduces it separately, so two objects in the same explosion can lose very different amounts. The steps run in this order:
+For units that should normally only attack an armor type when they are ordered to, set both `PassiveAcquire` and `Retaliate` to `no`.
 
-1. **Prone infantry.** An infantryman lying down keeps only the warhead's [`ProneDamage`](/keys/pronedamage/) fraction of the figure, rounded down but never below one point.
-2. **Web.** A [`Webby=yes`](/keys/webby/) warhead entangles any infantryman whose type is not [`IsWebImmune=yes`](/keys/iswebimmune/). The figure becomes zero, so the hit does nothing else.
-3. **Armor multipliers.** The figure is divided by the owning house's armor multiplier and by the object's crate armor multiplier, then rounded down. The crate multiplier stays `1` until an armor crate raises it. In a campaign, the house multiplier is the difficulty's [`Armor=`](/keys/armor/#scope-difficulty-settings). In any other game, it is that figure multiplied by the country's [`Armor=`](/keys/armor/#scope-housetype). [Difficulty settings](/systems/difficulty/#how-the-figures-are-combined) shows how the two combine.
-4. **Veteran armor.** An object with the `STRONGER` [ability](/systems/veterancy/#abilities) divides the figure again by one plus [`VeteranArmor`](/keys/veteranarmor/), rounded down.
-5. **Minimum of one.** If steps 3 and 4 left less than one point, the figure becomes one point. Armor multipliers cannot reduce a hit to nothing.
-6. **Type immunity.** An object whose type is [`TypeImmune=yes`](/keys/typeimmune/) takes no damage from a credited attacker of the same type owned by the same house.
-7. **Object immunity.** An object whose type is [`Immune=yes`](/keys/immune/#scope-aircrafttype) takes no damage. Neither does an object already at zero strength.
-8. **Armor table.** The figure is multiplied by the warhead's [`Verses`](/keys/verses/) entry for the target's [`Armor=`](/keys/armor/#scope-aircrafttype) class, then by its [modifier for the kind of object](#modifiers-by-kind-of-object), and rounded down once. A class the warhead gives no entry uses its [`BaseArmor`](/keys/basearmor/) or [`Modifier`](/keys/modifier/). A result of zero becomes one point, unless [`MinDamage`](/keys/mindamage/) is `0` or less, when it stays zero.
-9. **Distance.** The result is divided by the number of distance steps between the blast and the target, as [the next section](#how-distance-thins-the-damage) explains.
-10. **`MinDamage` floor.** When the target is fewer than four distance steps away, the result is raised to at least [`MinDamage`](/keys/mindamage/).
-11. **`MaxDamage` ceiling.** The result is capped at [`MaxDamage`](/keys/maxdamage/). The cap applies to each object separately, not to the blast as a whole.
-12. **Strength lost.** The result is taken off the target's strength, but never more than the strength it had. A killing blow therefore counts only the strength the target had left.
+Explosions still damage all armor types nearby, even with `ForceFire=no`.
 
-Steps 8 and 10 use the warhead's own [`MinDamage`](/keys/mindamage/#scope-warheadtype) when it is zero or higher. An omitted or negative value uses the [global floor](/keys/mindamage/#scope-global-rules) from `[CombatDamage]`.
+## Explosion damage
 
-Steps 3 to 6 apply only to vehicles, infantry, aircraft and structures, so a tree or a veinhole monster skips them.
+An explosion damages units and buildings in its cell and the eight cells around it, up to 1.5 cells away from its center. The damage drops with the distance:
 
-A tree takes no damage at all unless the warhead is [`Wood=yes`](/keys/wood/).
+```ini title="rules.ini"
+[SOMEWARHEAD]           ; WarheadType
+Spread=1                ; integer, higher does more damage farther away
+MinDamage=-1            ; integer, closer than 12 x Spread leptons, -1: global
 
-A blast never deals forced damage. The engine deals forced damage directly, for example when a C4 charge destroys a structure. Forced damage skips step 1 and steps 3 to 11, so of the numbered steps only the web of step 2 and step 12 apply. It still does nothing to an object already at zero strength or to one protected by the [warhead's alliance filter](#damage-from-an-allied-source). Refusals that belong to a particular kind of object also still apply, such as a tree's need for a `Wood=yes` warhead and a harvester's protection under the harvester truce.
+[CombatDamage]
+MinDamage=1             ; integer, for warheads without their own
+MaxDamage=1000          ; integer, for each target
+```
 
-Unforced damage with no warhead, or any unforced damage in a scenario with [`Inert=yes`](/keys/inert/), does nothing, because step 8 gives zero. An ordinary blast in either case damages nothing and has none of the ground effects below. A [wide-area blast](#the-wide-area-blast) in an `Inert=yes` scenario can still crater the ground at its center.
+`Spread` doesn't change the radius. With the default, only targets right at the center take full damage. With `64` or more, everything in the radius takes full damage. To damage a larger area, use a [cluster projectile](/systems/projectile-flight/#cluster-projectiles).
 
-:::caution[What a `0%` `Verses` entry does]
-A `0%` entry leaves damage at zero when the floor in force is zero or lower. With a positive floor, step 8 gives one point. At fewer than four distance steps, the game raises the result to the floor, then applies `MaxDamage`. At four or more distance steps, the one point divides down to zero.
-:::
+Some targets are treated differently:
 
-### Modifiers by kind of object
+- A building takes full damage if the explosion is on it and no unit is in the same cell. In all other cases, the distance to the center of the building counts.
+- Units in the air are only damaged by explosions above the ground, and only up to 1 cell away. For aircraft in the air, only half of the distance counts.
+- An explosion on a bridge doesn't damage anything on the ground, and one on the ground doesn't damage anything on the bridge, unless the bridge collapses.
+- The unit that fired normally isn't damaged by its own shot.
 
-A warhead can deal more or less damage to one kind of object, whatever its armor class:
+## Damage by type of target
 
-| Key | Applies to |
-| --- | --- |
-| [`InfantryModifier`](/keys/infantrymodifier/) | Infantry |
-| [`VehicleModifier`](/keys/vehiclemodifier/) | Vehicles |
-| [`AircraftModifier`](/keys/aircraftmodifier/) | Aircraft |
-| [`BuildingModifier`](/keys/buildingmodifier/) | Structures, including deployed vehicles |
-| [`TerrainModifier`](/keys/terrainmodifier/) | Terrain objects, such as trees |
+A warhead can also do more or less damage to all infantry, all vehicles and so on, regardless of their armor type:
 
-Each is `100%` unless set. Damage to a wall or a veinhole monster has no such modifier. A hit of 100 points on a vehicle, with a `Verses` entry of `40%` and `VehicleModifier=150%`, comes to 60 points before the distance step.
+```ini title="rules.ini"
+[SOMEWARHEAD]           ; WarheadType
+InfantryModifier=100%   ; float
+VehicleModifier=100%    ; float
+AircraftModifier=100%   ; float
+BuildingModifier=100%   ; float
+TerrainModifier=100%    ; float, trees and other terrain objects
+```
 
-The modifier multiplies the `Verses` entry in these decisions too:
+The percentage is multiplied by the one for the armor type in [`Verses`](/keys/verses/). Even if the result is `0%`, targets close to the center of the explosion still take the [`MinDamage`](/keys/mindamage/#scope-warheadtype).
 
-- [Which weapon an object uses](/systems/target-selection/#which-weapon-the-score-assumes) against a target.
-- [Which target it prefers](/systems/target-selection/#the-threat-score), for both sides' warheads. Most scans [do not rank ground targets](/systems/target-selection/#picking-the-winner), so this mainly affects whole-map scans.
-- Whether it [retaliates](/systems/target-selection/#retaliation) or is [called back to defend a base](/systems/base-attacked/#which-objects-qualify). At `0%` it does neither, as with a `0%` `Verses` entry. [A damaged structure](/systems/target-selection/#a-damaged-building) that returns fire checks neither value.
-- How the computer rates [base defenses](/systems/ai-base-building/#defense-values).
+Jumpjets use `InfantryModifier`, even in the air, and aircraft use `AircraftModifier`, even on the ground.
 
-A `0%` modifier behaves as a `0%` `Verses` entry does in the damage steps above, so a positive floor still lets close targets take damage. It does not forbid an attack; [`ForceFire`](/keys/forcefire/#scope-warheadtype) does that for an armor class. It also does not make a warhead [organic](/keys/organic/).
+## Prone infantry
 
-Healing and forced damage ignore these keys.
+Infantry that is lying down can take less damage from a warhead, or more:
 
-### How distance thins the damage
+```ini title="rules.ini"
+[SOMEWARHEAD]           ; WarheadType
+ProneDamage=100%        ; float
+```
 
-The distance used for a target differs from its plain distance to the point of impact in three ways:
+It is multiplied by the percentages for the [armor type](/systems/warheads/#armor-types) and the [type of target](/systems/warheads/#damage-by-type-of-target).
 
-- A height difference of less than one terrain level (104 leptons) is ignored. A target slightly above or below the blast counts as level with it.
-- An aircraft counts at half its true distance, so it takes more damage than a vehicle at the same distance. The halved distance is also used for the one-and-a-half-cell reach test, but the airborne sweep's one-cell limit uses the true distance.
-- A structure in the blast's cell counts as a direct hit, at distance zero, however far its center is from the impact. This applies only while no other object stands in that cell. If an infantryman shares the cell, for example, the structure's distance is measured normally.
+## Allies
 
-The distance in leptons is then converted to a number of distance steps. It is divided by three times the warhead's [`Spread`](/keys/spread/#scope-warheadtype), rounded down, and held between `0` and `16`. The damage is then divided by the number of steps and rounded down. At `0` steps the damage is not divided.
+Explosions also damage units and buildings of the attacker and its allies. You can turn this off for a warhead:
 
-Because both divisions round down, damage falls at the fixed distances below instead of smoothly. Each distance is in leptons and scales with `Spread`.
+```ini title="rules.ini"
+[SOMEWARHEAD]           ; WarheadType
+AffectsAllies=yes       ; boolean
+```
 
-| | Distance |
-| --- | --- |
-| Full damage out to | 6 × `Spread` − 1 |
-| Halved from | 6 × `Spread` |
-| Down to a sixteenth from | 48 × `Spread` |
-| `MinDamage` floor applies below | 12 × `Spread` |
+## Immunity
 
-At the default `Spread=1`, damage halves 6 leptons from the impact, about a fortieth of a cell, so any target not hit directly loses much of the damage. Damage drops to a sixteenth at 48 leptons, well within the blast's one-and-a-half-cell reach. At `Spread=8` or more, the sixteenth step lies beyond that reach and never applies.
+Units and buildings can be immune to damage, either from all weapons or only from the player's other units of the same type:
 
-:::caution[`Spread=0` does not turn off thinning]
-At `Spread=0` the distance is divided by two instead of by three times `Spread`, so damage thins one and a half times as fast as at `Spread=1`. A negative `Spread` does turn thinning off. Every target within the blast's reach takes the full armor-adjusted figure, raised to `MinDamage` if it is lower.
-:::
+```ini title="rules.ini"
+[SOMETECHNO]            ; TechnoType
+Immune=no               ; boolean, to all weapons and most other damage
+TypeImmune=no           ; boolean, to the same type of the same player
+```
 
-### Damage from an allied source
+In a mission, the map can also turn off the damage of all weapons:
 
-With [`AffectsAllies=no`](/keys/affectsallies/), a hit cannot change the strength of a structure, vehicle, infantryman or aircraft owned by the source's house or a house it considers an ally. The source is the object credited with the hit, such as the firer. If GDI alone declares an alliance with Nod, GDI's warhead spares Nod and Nod's warhead can still damage GDI.
+```ini title="map file"
+[SpecialFlags]
+Inert=no                ; boolean, ignored in skirmish and multiplayer games
+```
 
-The same filter applies to healing and forced damage. A hit with no source or no warhead skips this check. Tiberium chain reactions and ion cannon blasts have no credited source.
+## Explosion animations
 
-A blast can still [affect the ground and walls](#what-one-blast-does-besides-damage). A [`Webby=yes`](/keys/webby/) warhead still webs allied infantry.
+An explosion plays one of the animations of its warhead. The more damage it does, the later in the list:
 
-## Healing
+```ini title="rules.ini"
+[SOMEWARHEAD]           ; WarheadType
+AnimList=               ; list of AnimTypes, from the smallest explosion up
+Conventional=no         ; boolean, uses SplashList on water
+Bright=no               ; boolean, flash of light, not for projectiles
+Particle=               ; ParticleSystemType, releases one particle
 
-A weapon with a negative [`Damage=`](/keys/damage/#scope-weapontype) heals. A healing figure skips every reduction above: the prone fraction, the armor multipliers, veteran armor, type immunity, the armor table, distance thinning, `MinDamage` and `MaxDamage`. The target regains the whole figure, up to its type's maximum strength, if it passes the [warhead's alliance filter](#damage-from-an-allied-source) and meets **all of:**
+[CombatDamage]
+SplashList=             ; list of AnimTypes, for all warheads
+```
 
-- it is less than 8 leptons from the blast, a thirty-second of a cell, so a healing shot repairs only what it hits and nothing beside it;
-- it is not `Immune=yes`;
-- it still has strength left, so nothing destroyed is revived.
+The first animation in `AnimList` is for 1 to 24 damage, the second for 25 to 49, and so on in steps of 25. The last one is also used for all higher damage. `SplashList` works the same way, but in steps of 35.
 
-No trigger event springs from a heal, and the healed object does not fire back at the healer.
+The damage of the shot counts, including [firepower](/keys/damage/#scope-weapontype), not what the target loses. With `Damage=0`, there is no animation.
 
-A healing blast clears every [limpet](/keys/limpetfactor/) mark from each vehicle, infantryman, aircraft or structure it reaches within one and a half cells, provided the target passes the alliance filter. The marks clear before the 8-lepton and immunity tests.
+For a flash where a projectile explodes, set [`Bright`](/keys/bright/#scope-weapontype) on the weapon instead.
 
-## What one blast does besides damage
+## Rocking
 
-After it damages objects, a blast acts on the ground in the order below. Every threshold below is compared with the blast's raw figure, not with the damage any object took. Armor and distance therefore never decide whether those effects happen.
+An explosion can rock the vehicles around it:
 
-1. [`Rocker=yes`](/keys/rocker/) rocks every object drawn as a voxel in the seven-by-seven block of cells around the blast, when the raw figure is above 30. No setting changes that threshold.
-2. A Tiberium overlay in the blast's cell that sets [`ChainReaction=yes`](/keys/chainreaction/) may chain-react when the warhead is [`Tiberium=yes`](/keys/tiberium/#scope-warheadtype). The same hit takes a tenth of the raw figure off that cell's Tiberium. A chain-reactive overlay that is not Tiberium does not react on the flag alone, as the `ChainReaction` page explains. Several blasts the engine raises itself, including the blasts of a chain reaction, skip this step.
-3. A wall overlay in the blast's cell may drop one damage level, and one blast never takes it down more than one. The warhead must be [`Wall=yes`](/keys/wall/#scope-warheadtype), or [`Wood=yes`](/keys/wood/) against a wood-armored wall. The wall always drops when the raw figure is at least the overlay's [`Strength`](/keys/strength/#scope-overlaytype). Below that, the chance is about the raw figure divided by that `Strength`.
-4. A bridge span at the blast's cell may be damaged, when [`DestroyableBridges=yes`](/keys/destroyablebridges/) and the warhead is `Wall=yes`. [`BridgeStrength`](/keys/bridgestrength/) sets the chance.
-5. An [`Explodes=yes`](/keys/explodes/#scope-overlaytype) overlay in the blast's cell is removed and explodes for [`AmmoCrateDamage`](/keys/ammocratedamage/), whatever the warhead.
-6. The ground may be cratered when the raw figure is above [`DeformThreshhold`](/keys/deformthreshhold/). [`Deform`](/keys/deform/) sets the chance.
-7. A destroyable cliff at the blast's cell may collapse, with a chance of [`CollapseChance`](/keys/collapsechance/), whatever the warhead.
-8. The warhead's [`Particle`](/keys/particle/) system releases one particle at the blast.
-9. A `Wall=yes` or [`Fire=yes`](/keys/fire/) warhead cracks the ice beneath the blast, unless the blast is up on a bridge.
+```ini title="rules.ini"
+[SOMEWARHEAD]           ; WarheadType
+Rocker=no               ; boolean, for weapons with more than 30 damage
 
-The explosion animation and the lighting flash are not blast effects. [`AnimList`](/keys/animlist/), the [`SplashList`](/keys/splashlist/) animation that [`Conventional=yes`](/keys/conventional/) uses over water, and the [`Bright=yes`](/keys/bright/#scope-warheadtype) flash are chosen by whatever raised the blast. Whether they appear therefore depends on what caused the explosion as well as on the warhead.
+[SOMEVEHICLE]           ; UnitType
+Weight=1                ; float, higher rocks less, not at all from 16
+```
 
-Three more warhead settings act on the damaged object. Each is described on the page that covers its effect:
+It only works on voxel vehicles, up to 3 cells away from the explosion in each direction. They rock more if they are closer or if the weapon does more damage, up to a limit. Their armor has no effect on it.
 
-- [`InfDeath`](/keys/infdeath/) picks the death animation a killed infantryman plays.
-- [`Sparky=yes`](/keys/sparky/) chooses the flames a structure shows as it drops a damage level, and sets a struck tree alight.
-- [`Veinhole=yes`](/keys/veinhole/) gives a damaged object something to fire back at when no attacker is credited. [Target selection](/systems/target-selection/#retaliation) covers when a damaged object fires back.
+## Webs
 
-## The wide-area blast
+A web catches infantry, so that it can't move or fire for a while. It does no damage:
 
-A wide-area blast raises an ordinary blast in every cell of a square block. The center cell's blast carries the full raw figure. Every other cell's blast carries the figure scaled by that cell's distance from the center, so the figure rises toward the rim instead of falling. [`ExpSpread`](/keys/expspread/) gives the size of the block and the scale.
+```ini title="rules.ini"
+[SOMEWARHEAD]           ; WarheadType
+Webby=no                ; boolean
+Particle=               ; ParticleSystemType, required, one in each cell
+WebRadius=2             ; integer, cells
+WebDuration=300         ; integer, frames
+WebDurationVariation=25 ; integer, frames, less than WebDuration
+```
 
-No landing shot raises a wide-area blast. Two deaths do:
+All infantry on the ground within the radius is caught, even the player's own, unless it is [immune](/systems/warheads/#infantry-in-webs) or the ground there is at least three height levels higher or lower. This doesn't depend on [`Verses`](/keys/verses/), [`Spread`](/keys/spread/#scope-warheadtype) or [`AffectsAllies`](/keys/affectsallies/).
 
-- the collateral blast of a dying object whose type is [`Explodes=yes`](/keys/explodes/#scope-aircrafttype) or that has the `EXPLODES` [ability](/systems/veterancy/#abilities);
-- the extra blast a destroyed harvester adds for the Tiberium it carries, under [`TiberiumExplosive=yes`](/keys/tiberiumexplosive/#scope-global-rules), unless the harvester truce or the scenario's `HarvesterImmune` flag is on.
+Give the unit that fires webs a [second weapon](/systems/weapons/#secondary-weapon) for everything else. It then normally uses the web against infantry that isn't immune or already caught, and the other weapon against all other units and buildings.
 
-A nuclear detonation has a fallback route to a wide-area blast for when its explosion animation cannot be created. [`AtomDamage`](/keys/atomdamage/) explains why that route is never taken.
+### Infantry in webs
+
+Infantry can be immune to webs, and you can change what it looks like while it is caught:
+
+```ini title="rules.ini"
+[SOMEINFANTRY]          ; InfantryType
+IsWebImmune=no          ; boolean
+
+[AudioVisual]
+WebbedInfantry=         ; AnimType, artwork for all caught infantry
+```
+
+Caught infantry plays the `Struggle` part of its [`Sequence`](/keys/sequence/), with the artwork from `WebbedInfantry` or, without it, its own.
+
+## Walls and trees
+
+Only some warheads damage walls and trees:
+
+```ini title="rules.ini"
+[SOMEWARHEAD]           ; WarheadType
+Wall=no                 ; boolean, damages walls, bridges and ice
+Wood=no                 ; boolean, damages trees, and walls with Armor=wood
+```
+
+An explosion normally damages only the part of a wall in the cell it hits. [`Verses`](/keys/verses/) has no effect on walls: how much they withstand depends on their [`Strength`](/keys/strength/#scope-overlaytype).
+
+If a wall or tree blocks its way, a vehicle attacks it if its weapon can damage it. Infantry only attacks walls, and only with `Wall=yes`. To attack walls, both need the warhead on their primary weapon.
+
+## Craters
+
+An explosion can lower the ground by one height level:
+
+```ini title="rules.ini"
+[SOMEWARHEAD]           ; WarheadType
+Deform=0                ; float, chance of a crater for 100 damage
+DeformThreshhold=0      ; integer, damage, craters only above this value
+```
+
+The damage of the weapon counts, regardless of what the target loses.
+
+The ground can only sink on tiles with [`Morphable=yes`](/keys/morphable/), and not below height level 0. There are no craters in cells with a building, a terrain object such as a tree, a landed aircraft, a bridge, or an overlay such as Tiberium or a wall. Cells right next to them only sink partly or not at all.
+
+## Order of the calculation
+
+For each unit or building, the game starts with the damage of the weapon, including its bonuses, and then:
+
+1. Multiplies it by [`ProneDamage`](/keys/pronedamage/) if the target is infantry that is lying down.
+2. Divides it by the `Armor` of the target's [difficulty level](/keys/armor/#scope-difficulty-settings), by the bonus from [armor crates](/systems/crates/) and, outside missions, by the `Armor` of its [country](/keys/armor/#scope-housetype).
+3. Divides it by 1 + [`VeteranArmor`](/keys/veteranarmor/) if the target has the `STRONGER` [ability](/keys/veteranabilities/).
+4. Multiplies it by the percentage for the armor type ([`Verses`](/keys/verses/)) and the one for the type of target, such as [`InfantryModifier`](/keys/infantrymodifier/).
+5. Reduces it by the distance from the center of the explosion, depending on [`Spread`](/keys/spread/#scope-warheadtype).
+6. Raises it to [`MinDamage`](/keys/mindamage/#scope-warheadtype) if it is lower and the target is close to the center.
+7. Lowers it to [`MaxDamage`](/keys/maxdamage/) if it is higher.
+
+The result is rounded down after each of the first five steps. The first three always leave at least 1 point, and so does the fourth if `MinDamage` is above `0`.
+
+Healing, and [damage that ignores `Immune`](/keys/immune/#scope-aircrafttype), skip all of these steps.

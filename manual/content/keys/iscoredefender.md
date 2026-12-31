@@ -1,5 +1,5 @@
 ---
 key: IsCoreDefender
-summary: Makes a vehicle or structure type immune to EM pulses by default, draws the vehicle like a structure, and marks the structure as a deployed vehicle.
+summary: Makes a vehicle or building immune to EMPs by default. The vehicle also gets the selection brackets of a building.
 see_also: ["ImmuneToEMP", "system:emp-pulse"]
 ---

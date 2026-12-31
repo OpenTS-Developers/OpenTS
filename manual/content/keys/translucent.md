@@ -1,4 +1,4 @@
 ---
 key: Translucent
-summary: Blends the image into the scene instead of drawing it solid.
+summary: Makes an animation fade out in steps, or debris 50% translucent.
 ---

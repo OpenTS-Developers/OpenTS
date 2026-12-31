@@ -1,4 +1,4 @@
 ---
 key: Wall
-summary: Turns a BuildingType into a wall segment, marks an OverlayType as wall, or lets a WarheadType destroy walls.
+summary: Makes a building or an overlay a wall, or lets a warhead damage walls and bridges.
 ---

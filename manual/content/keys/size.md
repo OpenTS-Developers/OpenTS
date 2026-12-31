@@ -1,4 +1,4 @@
 ---
 key: Size
-summary: How much room an object takes up inside a transport, or on a scenario the width and height of the playfield.
+summary: How much room a unit takes up in a transport, or how large a map is.
 ---

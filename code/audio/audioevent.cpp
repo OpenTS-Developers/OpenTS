@@ -17,14 +17,12 @@
 
 namespace {
 
-// A queued request waits this long for a voice before it is dropped.
+// How long a sound with SOUND_CONTROL_QUEUE waits for a free voice.
 unsigned const QUEUE_WAIT_MS = 2000;
 
-// The longest jump the service clock takes in one step, so a stall does not
-// expire every pending delay at once.
 unsigned const MAX_TICK_MS = 250;
 
-// Within this fraction of the quietest candidate, priority order decides alone.
+// A difference of up to 10% doesn't count.
 float const VOLUME_SLACK = 0.1f;
 
 } // namespace
@@ -37,8 +35,8 @@ struct AudioEventPoolClass::EventClass {
 	AudioGroupType Group;
 	AudioStreamClass * Stream;
 	int Priority;
-	float BaseVolume;
-	float RequestVolume;
+	float BaseVolume;		// From the type.
+	float RequestVolume;	// From the caller.
 	float VShiftFactor;
 	float Pitch;
 	float Pan;
@@ -47,20 +45,20 @@ struct AudioEventPoolClass::EventClass {
 	AudioSequenceClass Sequence;
 	AudioSampleClass * Pins[AUDIO_MAX_SEQUENCE];
 	unsigned PinCount;
-	int CyclesLeft;               // for delayed loops; -1 until ended
-	int BodyPick;                 // the body sound chosen at the first cycle; -1 before
-	bool DelayedLoop;
+	int CyclesLeft;		// -1 repeats it until it is ended.
+	int BodyPick;		// -1 if none was chosen yet.
+	bool DelayedLoop;	// A loop with a delay. The mixer only gets one repeat at a time.
 	bool AttackPlayed;
 	bool DecayIssued;
 	bool EndRequested;
 	bool NoAttack;
-	bool Stolen;
+	bool Stolen; // Stopped or replaced, but still fading out.
 	bool Queued;
-	bool Counted;                 // holds one of its type's LiveCount
+	bool Counted; // Included in LiveCount of the type.
 	unsigned NextStart;
 	unsigned QueuedSince;
-	void const * Tag;
-	unsigned Order;
+	void const * Tag;	// The file from Play_Sample.
+	unsigned Order;		// Older sounds have a lower one.
 
 	bool Is_Live(void) const { return(State == AUDIO_EVENT_PENDING || State == AUDIO_EVENT_PLAYING || State == AUDIO_EVENT_GAP); }
 	bool Counts_Toward_Budget(void) const { return(State == AUDIO_EVENT_PLAYING && Voice >= 0 && !Stolen && Stream == nullptr && (Group == AUDIO_GROUP_SFX || Group == AUDIO_GROUP_SYSTEM)); }
@@ -98,6 +96,9 @@ bool AudioEventPoolClass::Init(AudioMixerClass * mixer, AudioClipProviderClass *
 }
 
 
+/// <summary>
+/// Call this only when nothing renders any more.
+/// </summary>
 void AudioEventPoolClass::Shutdown(void)
 {
 	if (!Ready) {
@@ -169,11 +170,10 @@ AudioEventPoolClass::EventClass const * AudioEventPoolClass::Lookup(AudioHandle 
 
 AudioEventPoolClass::EventClass * AudioEventPoolClass::Allocate(void)
 {
-	// A finished event whose voice is still ramping down keeps its slot until the
-	// voice is reaped, unless nothing else is free.
 	for (int pass = 0; pass < 2; pass++) {
 		for (int i = 0; i < AUDIO_MAX_EVENTS; i++) {
 			EventClass & event = Events[i];
+			// Only take an event that still has a voice if there is no other.
 			bool free = event.State == AUDIO_EVENT_FREE || (event.State == AUDIO_EVENT_DONE && (event.Voice < 0 || pass == 1));
 			if (!free) {
 				continue;
@@ -239,11 +239,11 @@ bool AudioEventPoolClass::Push_Pan(EventClass & event, float ramp)
 }
 
 
-// An unsent change is not recorded, so repeating it sends it again.
 void AudioEventPoolClass::Send_Volume(EventClass & event, float volume, float ramp)
 {
 	float previous = event.RequestVolume;
 	event.RequestVolume = volume;
+	// Keep the old value if the command was lost, so that the next call tries again.
 	if (!Push_Level(event, ramp)) {
 		event.RequestVolume = previous;
 	}
@@ -292,8 +292,6 @@ void AudioEventPoolClass::Release_Voice(EventClass & event)
 }
 
 
-// Sends the voice a stop and detaches the event from it. The voice ramps down
-// on its own and is freed once the mixer reports it done.
 void AudioEventPoolClass::Kill(EventClass & event, float fade)
 {
 	if (event.Voice >= 0) {
@@ -324,8 +322,6 @@ void AudioEventPoolClass::Finish(EventClass & event)
 		event.Type->LiveCount--;
 		event.Counted = false;
 	}
-	// The voice, if still ramping, is reaped by Service once the mixer is done
-	// with it; the event itself is over now.
 	event.State = AUDIO_EVENT_DONE;
 	event.Generation = AudioHandle::Next_Generation(event.Generation);
 	event.Tag = nullptr;
@@ -351,6 +347,8 @@ bool AudioEventPoolClass::Enforce_Limit(EventClass & event)
 			quietest = &other;
 		}
 	}
+	// Replace the quietest one if the new sound is louder, or with SOUND_CONTROL_INTERRUPT if both
+	// are equally loud.
 	if (count < (unsigned)type->Limit) {
 		return(true);
 	}
@@ -383,11 +381,11 @@ unsigned AudioEventPoolClass::Effects_In_Use(void) const
 }
 
 
-// Finds a free voice for the event, stealing one from a weaker effect when the
-// budget is spent. Sets event.Voice on success.
 bool AudioEventPoolClass::Acquire_Voice(EventClass & event)
 {
 	bool effect = (event.Stream == nullptr && (event.Group == AUDIO_GROUP_SFX || event.Group == AUDIO_GROUP_SYSTEM));
+	// If all channels are in use, replace the least important sound: the one with the lowest
+	// priority, then the quietest, then the oldest.
 	if (effect && Effects_In_Use() >= (unsigned)BudgetValue) {
 		EventClass * victim = nullptr;
 		float mine = Current_Level(event);
@@ -422,8 +420,6 @@ bool AudioEventPoolClass::Acquire_Voice(EventClass & event)
 		Kill(*victim, AUDIO_STOP_RAMP_SECONDS);
 	}
 
-	// A voice the mixer has finished with still belongs to its event until that
-	// event has seen it, so only slots nobody owns are taken.
 	Reap_Voices(LastNow);
 	for (int slot = 0; slot < AUDIO_MAX_VOICES; slot++) {
 		if (Mixer->Voice_State((unsigned)slot) == AudioVoiceState::FREE && Mixer->Allocate_Voice((unsigned)slot)) {
@@ -437,9 +433,6 @@ bool AudioEventPoolClass::Acquire_Voice(EventClass & event)
 }
 
 
-// Builds the sequence for one cycle group and sends it to the voice. The body
-// pick is made once per event, so every cycle of a delayed loop plays the
-// same sound.
 bool AudioEventPoolClass::Issue(EventClass & event, bool attack, bool body, bool decay)
 {
 	AudioEventTypeClass const & type = *event.Type;
@@ -452,6 +445,7 @@ bool AudioEventPoolClass::Issue(EventClass & event, bool attack, bool body, bool
 	unsigned bodycount = type.Body_Count();
 	bool spare = (attackcount + decaycount < type.SoundCount);
 
+	// Choose an attack sound.
 	if (attack && spare && attackcount > 0) {
 		unsigned pick = (unsigned)Random(0, (int)attackcount - 1);
 		AudioSampleClass * clip = Pin(event, pick);
@@ -460,6 +454,7 @@ bool AudioEventPoolClass::Issue(EventClass & event, bool attack, bool body, bool
 		}
 	}
 
+	// Add the body, which is one sound, or all of them with SOUND_CONTROL_ALL.
 	sequence.LoopStart = sequence.Count;
 	if (body && bodycount > 0) {
 		if (type.Control & SOUND_CONTROL_ALL) {
@@ -480,7 +475,7 @@ bool AudioEventPoolClass::Issue(EventClass & event, bool attack, bool body, bool
 					event.BodyPick = 0;
 				}
 			}
-			// A missing body sound falls through to the next one so the type still plays.
+			// If a file is missing, use the next one.
 			for (unsigned tries = 0; tries < bodycount; tries++) {
 				AudioSampleClass * clip = Pin(event, bodystart + ((unsigned)event.BodyPick + tries) % bodycount);
 				if (clip != nullptr) {
@@ -492,6 +487,7 @@ bool AudioEventPoolClass::Issue(EventClass & event, bool attack, bool body, bool
 	}
 	sequence.LoopEnd = sequence.Count;
 
+	// Choose a decay sound.
 	if (decay && spare && decaycount > 0 && sequence.Count < AUDIO_MAX_SEQUENCE) {
 		unsigned pick = type.SoundCount - decaycount + (unsigned)Random(0, (int)decaycount - 1);
 		AudioSampleClass * clip = Pin(event, pick);
@@ -505,6 +501,7 @@ bool AudioEventPoolClass::Issue(EventClass & event, bool attack, bool body, bool
 		return(false);
 	}
 
+	// Set the repeats and send it to the mixer.
 	bool loop = (type.Control & SOUND_CONTROL_LOOP) != 0;
 	if (event.DelayedLoop || !loop || !body) {
 		sequence.Cycles = 1;
@@ -536,8 +533,8 @@ bool AudioEventPoolClass::Try_Start(EventClass & event)
 
 	bool attack = !event.AttackPlayed && !event.NoAttack;
 	bool decay = true;
+	// Of a loop with a delay, only the last repeat gets the decay.
 	if (event.DelayedLoop) {
-		// Only the last cycle of a delayed loop carries the decay.
 		decay = event.EndRequested || (event.CyclesLeft > 0 && event.CyclesLeft <= 1);
 	}
 
@@ -572,6 +569,7 @@ AudioHandle AudioEventPoolClass::Start(AudioEventTypeClass const & type, AudioGr
 	event->Pan = pan;
 	event->NoAttack = noattack;
 
+	// Change the volume and the pitch at random.
 	int vshift = Random(type.VShiftMin, type.VShiftMax);
 	event->VShiftFactor = 1.0f + (float)vshift / 100.0f;
 	if (event->VShiftFactor < 0.0f) event->VShiftFactor = 0.0f;
@@ -582,6 +580,7 @@ AudioHandle AudioEventPoolClass::Start(AudioEventTypeClass const & type, AudioGr
 	if (event->Pitch < 0.5f) event->Pitch = 0.5f;
 	if (event->Pitch > 2.0f) event->Pitch = 2.0f;
 
+	// Prepare the repeats and the delay.
 	bool loop = (type.Control & SOUND_CONTROL_LOOP) != 0;
 	event->DelayedLoop = loop && type.Has_Delay();
 	event->CyclesLeft = event->DelayedLoop ? ((type.Loop > 0) ? type.Loop : -1) : 1;
@@ -596,6 +595,7 @@ AudioHandle AudioEventPoolClass::Start(AudioEventTypeClass const & type, AudioGr
 		return(AudioHandle::Make((unsigned)(event - Events), event->Generation));
 	}
 
+	// Start it now, or wait for a free voice.
 	event->NextStart = LastNow;
 	if (!Try_Start(*event)) {
 		if (type.Control & SOUND_CONTROL_QUEUE) {
@@ -610,6 +610,9 @@ AudioHandle AudioEventPoolClass::Start(AudioEventTypeClass const & type, AudioGr
 }
 
 
+/// <summary>
+/// Releases the clip when the sound has ended, or if it can't be played.
+/// </summary>
 AudioHandle AudioEventPoolClass::Start_Sample(AudioSampleClass * clip, AudioGroupType group, float volume, int priority, void const * tag)
 {
 	if (!Ready || clip == nullptr || group >= AUDIO_GROUP_COUNT) {
@@ -702,9 +705,6 @@ AudioHandle AudioEventPoolClass::Start_Stream(AudioStreamClass * stream, AudioGr
 }
 
 
-// Returns every voice the mixer has finished with to the pool and moves its
-// event on: to the next cycle of a delayed loop, to the decay it still owes,
-// or to done.
 void AudioEventPoolClass::Reap_Voices(unsigned now)
 {
 	for (int i = 0; i < AUDIO_MAX_EVENTS; i++) {
@@ -718,6 +718,7 @@ void AudioEventPoolClass::Reap_Voices(unsigned now)
 		}
 		Release_Pins(event);
 		bool more = event.DelayedLoop && !event.EndRequested && (event.CyclesLeft < 0 || event.CyclesLeft > 1);
+		// End was called in the middle of a repeat that had no decay.
 		bool decayowed = event.DelayedLoop && event.EndRequested && !event.DecayIssued && event.Type->DecayCount > 0;
 		if (event.Stolen) {
 			Finish(event);
@@ -728,7 +729,6 @@ void AudioEventPoolClass::Reap_Voices(unsigned now)
 			event.State = AUDIO_EVENT_GAP;
 			event.NextStart = now + (unsigned)Random(event.Type->DelayMin, event.Type->DelayMax);
 		} else if (decayowed) {
-			// Ended between cycles: the decay plays on its own, right away.
 			event.State = AUDIO_EVENT_GAP;
 			event.NextStart = now;
 		} else {
@@ -743,6 +743,8 @@ void AudioEventPoolClass::Service(unsigned now)
 	if (!Ready) {
 		return;
 	}
+	// After a longer break, such as loading, postpone the waiting sounds. Otherwise they would all
+	// start at once.
 	if (now - LastNow > MAX_TICK_MS) {
 		unsigned shift = now - LastNow - MAX_TICK_MS;
 		for (int i = 0; i < AUDIO_MAX_EVENTS; i++) {
@@ -759,6 +761,7 @@ void AudioEventPoolClass::Service(unsigned now)
 		EventClass & event = Events[i];
 
 		if ((event.State == AUDIO_EVENT_PENDING || event.State == AUDIO_EVENT_GAP) && (int)(now - event.NextStart) >= 0) {
+			// The loop was ended, so only the decay is left.
 			if (event.State == AUDIO_EVENT_GAP && event.EndRequested) {
 				event.CyclesLeft = 0;
 				bool playing = !event.DecayIssued && event.Type->DecayCount > 0 && Acquire_Voice(event) && Issue(event, false, false, true);
@@ -824,8 +827,7 @@ void AudioEventPoolClass::Retarget(AudioHandle handle, float volume, float pan)
 	if (event == nullptr) {
 		return;
 	}
-	// Callers re-aim placed sounds every update, so only a real change is sent;
-	// repeating unchanged values would crowd the command ring.
+	// This is called every frame, so only send changes. Otherwise the queue would fill up.
 	if (event->RequestVolume != volume) {
 		Send_Volume(*event, volume, AUDIO_RETARGET_RAMP_SECONDS);
 	}
@@ -846,8 +848,8 @@ void AudioEventPoolClass::Set_Volume(AudioHandle handle, float volume)
 
 void AudioEventPoolClass::Set_Volume(AudioHandle handle, float volume, int ms)
 {
-	// An explicit time is sent even for the same volume; it replaces a change under way.
 	EventClass * event = Lookup(handle);
+	// Send it even if the volume is the same, because an older change can still be running.
 	if (event != nullptr) {
 		Send_Volume(*event, volume, ms > 0 ? (float)ms / 1000.0f : 0.0f);
 	}
@@ -883,6 +885,7 @@ void AudioEventPoolClass::Fade(AudioHandle handle, int ms)
 
 void AudioEventPoolClass::Cut(AudioHandle handle, int ms)
 {
+	// Lookup leaves out sounds that are already fading out.
 	if (!Ready || handle.Is_Null() || handle.Index() >= AUDIO_MAX_EVENTS) {
 		return;
 	}
@@ -918,7 +921,6 @@ void AudioEventPoolClass::End(AudioHandle handle)
 		return;
 	}
 	if (event->State == AUDIO_EVENT_GAP) {
-		// The decay, if any, plays at the next service instead of after the gap.
 		event->NextStart = LastNow;
 		return;
 	}

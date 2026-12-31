@@ -1,5 +1,5 @@
 ---
-title: Let a fully cloaked unit trigger cell tags
+title: Cloaked units can now set off cell tags
 category: feature
 release: 0.3.0
 targets:
@@ -16,4 +16,4 @@ credit:
 - JoyfulShush
 ---
 
-`CellTagsIgnoreStealth=` in the `[General]` section of `rules.ini` sets whether a fully cloaked infantryman or vehicle triggers cell tags as it moves. At `no`, the object triggers cell entry, both line crossings and zone entry like a visible object; at `yes`, it triggers none of them. An object that is still cloaking or uncloaking triggers them whether the key is `yes` or `no`.
+With [`CellTagsIgnoreStealth=no`](/keys/celltagsignorestealth/) in `[General]` of `rules.ini`, fully cloaked infantry and vehicles set off [cell tags](/systems/trigger-springing/#cell-tags) when they enter the cell or its zone, or cross a line. With `yes`, they don't. The default is `yes`. Units that are still cloaking or uncloaking set them off with both.

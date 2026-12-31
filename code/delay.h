@@ -49,11 +49,9 @@ class DelayTimerClass
 		bool Is_Door_Open(void) const {return(Is_Count_Up_Complete());};
 		bool Is_Door_Closed(void) const {return(Is_Count_Down_Complete());};
 		bool Is_Ready_To_Open(void) const {return(!Is_Count_Up_Active() && !Is_Count_Down_Active() && !Is_Count_Up_Complete());}
-		/// The four states tested here cover every combination of the timer's flags, so one
-		/// of them is always true and this can never return true.
+		// Always false.
 		bool Is_Ready_To_Close(void) const {return(!Is_Count_Up_Active() && !Is_Count_Down_Active() && !Is_Count_Up_Complete() && !Is_Count_Down_Complete());}
 
-		// Carries the count in progress to or from a save game.
 		template<typename S>
 		void Serialize(S & stream)
 		{
@@ -64,30 +62,12 @@ class DelayTimerClass
 		}
 
 	private:
-		/*
-		 * This is the full length of the count that was last started, expressed in game
-		 * frames. Delays are specified in game minutes, so the conversion is performed
-		 * once here and the timer is loaded from the result.
-		 */
-		double Duration = 0.0;
+		double Duration = 0.0;	// In frames.
 
-		/*
-		 * This is the timer that measures the delay. It runs on game frames rather than
-		 * real time, so a count keeps pace with the game logic, and it can be reversed in
-		 * place to back a count out from wherever it happened to reach.
-		 */
 		ProgressTimerClass<FrameTimerClass> Timer;
 
-		/*
-		 * If a count is currently running, then this flag will be true. Ending the count
-		 * clears it, which parks the timer at whichever extreme it was heading for.
-		 */
 		bool IsActive;
 
-		/*
-		 * If the count is running forwards -- a door opening rather than closing -- then
-		 * this flag will be true. It outlives the count, since it is what tells an idle
-		 * timer which end of its travel it is resting at.
-		 */
+		// After the end, the direction of the last count.
 		bool IsToCountUp;
 };

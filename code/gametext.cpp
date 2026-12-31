@@ -10,11 +10,7 @@
 #include "gametext.h"
 
 
-/// <summary>
-/// Gives text written for a wrapping text display with its line breaks as newlines: an at
-/// sign becomes a newline, a backslash and an at sign become an at sign, and two backslashes
-/// become one. Any other backslash is kept.
-/// </summary>
+// In the game's texts, @ is a line break. \@ and \\ are the characters themselves.
 std::string Game_Text_Lines(std::string_view text)
 {
 	std::string lines;
@@ -33,9 +29,6 @@ std::string Game_Text_Lines(std::string_view text)
 }
 
 
-/// <summary>
-/// Rewrites a null-terminated text in place as Game_Text_Lines does. The text never grows.
-/// </summary>
 void Game_Text_Lines_In_Place(char * text)
 {
 	if (text == nullptr) {

@@ -1,18 +1,15 @@
 ---
 key: IsoRoot
 scope: theater
-label: Theater tile archive root
+label: Theaters
+summary: Name of the theater's archive for tiles, without the extension.
+section: theaters#new-theaters
 see_also: [Root, Suffix]
 when_omitted:
   kind: context-dependent
-  note: "`ISOTEMP` for TEMPERATE and `ISOSNOW` for SNOW, which keep their original settings; for any other theater, the theater's own name."
+  note: "`ISOTEMP` for `TEMPERATE`, `ISOSNOW` for `SNOW`, and the name of the theater for all others."
 ---
 
-`IsoRoot` names the archive `<IsoRoot>.MIX`, which the game opens together with the theater's other two archives, `<Root>.MIX` from [`Root`](/keys/root/) and `<Suffix>.MIX` from [`Suffix`](/keys/suffix/#scope-theater). The original theaters keep their isometric tile artwork in it.
+The archive isn't required, because the tiles can also be in any other archive. Don't put SHP files or the palettes `<Root>.PAL` and `UNIT<Suffix>.PAL` into it, because the game normally doesn't find them there.
 
-```ini title="rules.ini"
-[DESERT]
-IsoRoot=ISODES  ; ISODES.MIX
-```
-
-The game reads up to 16 characters of the value and cuts a longer one short.
+The name can have up to 16 characters.

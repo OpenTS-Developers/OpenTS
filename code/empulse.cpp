@@ -37,15 +37,10 @@ DynamicVectorClass<EMPulseClass *> EMPulseClass::EMPulses;
 
 
 /// <summary>
-/// Creates an electromagnetic pulse over the map.
-/// This routine is used when a warhead with the electromagnetic effect detonates, and by
-/// the trigger action that fires the pulse weapon off. The new pulse adds itself to the
-/// global pulse list and immediately disrupts everything standing within its radius.
+/// The EMP takes effect immediately.
 /// </summary>
-/// <param name="cell">The cell that the pulse is centered upon.</param>
-/// <param name="spread">The radius of the pulse, expressed in cells.</param>
-/// <param name="duration">The number of game frames the pulse will remain in effect.</param>
-/// <param name="source">The object that will be credited with the pulse's handiwork.</param>
+/// <param name="spread">Cells.</param>
+/// <param name="duration">Frames.</param>
 EMPulseClass::EMPulseClass(Cell cell, int spread, int duration, TechnoClass * source) :
 	BASECLASS(),
 	CellID(cell),
@@ -59,12 +54,6 @@ EMPulseClass::EMPulseClass(Cell cell, int spread, int duration, TechnoClass * so
 }
 
 
-/// <summary>
-/// Creates a blank pulse.
-/// This routine is used by the save/load system, which needs an empty object to read the
-/// saved state into. The pulse joins the global pulse list, so that it expires as it would have
-/// in the running game.
-/// </summary>
 EMPulseClass::EMPulseClass(void) :
 	BASECLASS(),
 	CellID(CELL_NONE),
@@ -76,11 +65,6 @@ EMPulseClass::EMPulseClass(void) :
 }
 
 
-/// <summary>
-/// Destroys the pulse.
-/// This routine lifts the pulse's effect off the map, breaks any references other objects
-/// hold to it, and takes it out of the global pulse list.
-/// </summary>
 EMPulseClass::~EMPulseClass(void)
 {
 	if (GameActive) {
@@ -91,11 +75,6 @@ EMPulseClass::~EMPulseClass(void)
 }
 
 
-/// <summary>
-/// Deletes every pulse in the game.
-/// This routine is used when the scenario is torn down, so that no pulse survives into the
-/// next game.
-/// </summary>
 void EMPulseClass::Reset(void)
 {
 	while (EMPulses.Count()) {
@@ -104,11 +83,6 @@ void EMPulseClass::Reset(void)
 }
 
 
-/// <summary>
-/// Deletes any pulses that have outlived their duration.
-/// This routine is called by the game logic so that an expired pulse releases its hold on
-/// the objects and cells it was disrupting.
-/// </summary>
 void EMPulseClass::Update_All(void)
 {
 	for (int i = EMPulses.Count() - 1; i >= 0; i--) {
@@ -120,19 +94,12 @@ void EMPulseClass::Update_All(void)
 }
 
 
-/// <summary>
-/// Applies the pulse's effect to everything within its radius.
-/// Aircraft that are aloft are brought down, subterranean and surface units are stunned
-/// and left sparking, and buildings are powered off for as long as the pulse lasts. A limpet
-/// mine is destroyed instead, a type that is immune to the pulse takes none of it, and
-/// everything caught is given the chance to spring a paralyzed trigger event.
-/// </summary>
-/// <param name="source">The object that will be credited with the pulse's handiwork.</param>
 void EMPulseClass::Create(TechnoClass * source)
 {
 	if (Duration + CreationFrame > Frame) {
 		int spread_sq = Spread * Spread;
 
+		// Aircraft on the ground.
 		for (int i = 0; i < Aircraft.Count(); i++) {
 			AircraftClass * aircraft = Aircraft[i];
 			if (aircraft->IsDown && !aircraft->IsInLimbo && !aircraft->In_Air() && aircraft->Strength > 0) {
@@ -145,6 +112,7 @@ void EMPulseClass::Create(TechnoClass * source)
 			}
 		}
 
+		// Units underground.
 		for (int j = 0; j < DisplayClass::Layer[LAYER_UNDERGROUND].Count(); j++) {
 			FootClass * foot = (FootClass *)DisplayClass::Layer[LAYER_UNDERGROUND][j];
 			Cell center = foot->PositionCoord;
@@ -157,7 +125,7 @@ void EMPulseClass::Create(TechnoClass * source)
 						foot->Locomotion->Stop_Moving();
 					}
 					foot->StunDuration = Duration;
-					AnimClass * sparks = new AnimClass(Rule->EMPulseSparkles, foot->Center_Coord(), Random_Pick(0, 25));
+					AnimClass * sparks = Rule->EMPulseSparkles != NULL ? new AnimClass(Rule->EMPulseSparkles, foot->Center_Coord(), Random_Pick(0, 25)) : NULL;
 					if (sparks != NULL) {
 						sparks->Attach_To(foot);
 					}
@@ -166,6 +134,7 @@ void EMPulseClass::Create(TechnoClass * source)
 			}
 		}
 
+		// Buildings and units in the cells.
 		for (int y = -Spread; y <= Spread; y++) {
 			for (int x = -Spread; x <= Spread; x++) {
 				Cell cell = Cell(x, y) + CellID;
@@ -178,6 +147,8 @@ void EMPulseClass::Create(TechnoClass * source)
 
 							BuildingClass * building = cellptr.Cell_Building();
 							if (building != NULL) {
+								// Buildings cover several cells, so only disable them at their
+								// center.
 								if (building->Center_Coord().As_Cell() == cell) {
 									if (!building->Class->IsInvisibleInGame) {
 										if (!building->Class->Is_Immune_To_EMP()) {
@@ -194,7 +165,7 @@ void EMPulseClass::Create(TechnoClass * source)
 													coord.X += CELL_LEPTON_W / 4;
 													coord.Y += CELL_LEPTON_H / 4;
 													coord.Z += LEVEL_LEPTON_H / 2;
-													AnimClass * sparks = new AnimClass(Rule->EMPulseSparkles, coord, Random_Pick(0, 25));
+													AnimClass * sparks = Rule->EMPulseSparkles != NULL ? new AnimClass(Rule->EMPulseSparkles, coord, Random_Pick(0, 25)) : NULL;
 													if (sparks != NULL) {
 														sparks->Attach_To(building);
 													}
@@ -212,6 +183,7 @@ void EMPulseClass::Create(TechnoClass * source)
 									bool caught = false;
 									if ((techno->RTTI == RTTI_UNIT || techno->RTTI == RTTI_AIRCRAFT) && techno->Is_Foot()) {
 										if (((FootClass *)techno)->Locomotion != NULL) {
+											// A unit doesn't disable itself with its EMP.
 											caught = immune || techno != source;
 										}
 									}
@@ -229,7 +201,7 @@ void EMPulseClass::Create(TechnoClass * source)
 												foot->Locomotion->Stop_Moving();
 											}
 											foot->StunDuration = Duration;
-											AnimClass * sparks = new AnimClass(Rule->EMPulseSparkles, foot->Center_Coord(), Random_Pick(0, 25));
+											AnimClass * sparks = Rule->EMPulseSparkles != NULL ? new AnimClass(Rule->EMPulseSparkles, foot->Center_Coord(), Random_Pick(0, 25)) : NULL;
 											if (sparks != NULL) {
 												sparks->Attach_To(foot);
 											}
@@ -249,11 +221,6 @@ void EMPulseClass::Create(TechnoClass * source)
 }
 
 
-/// <summary>
-/// Lifts the pulse's disruption from the cells it covers.
-/// This routine is used when the pulse expires, so that the cells within its radius stop
-/// reporting themselves as being under an electromagnetic pulse.
-/// </summary>
 void EMPulseClass::Destroy(void)
 {
 	int spread_sq = Spread * Spread;
@@ -275,12 +242,6 @@ void EMPulseClass::Destroy(void)
 }
 
 
-/// <summary>
-/// Adds the state of this pulse to the running game checksum.
-/// This routine is used by the multiplayer sync check to prove that every machine holds
-/// an identical copy of this object.
-/// </summary>
-/// <param name="crc">The checksum engine to submit the object state to.</param>
 void EMPulseClass::Compute_CRC(CRCEngine &crc) const
 {
 	BASECLASS::Compute_CRC(crc);
@@ -298,15 +259,10 @@ ClassID EMPulseClass::Class_ID(void) const
 }
 
 
-/// <summary>
-/// Lists the members this pulse carries.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void EMPulseClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
 
-	// EMPulses -- the master list, which each pulse joins as it is constructed.
 	stream.Serialize(CellID);
 	stream.Serialize(Spread);
 	stream.Serialize(CreationFrame);

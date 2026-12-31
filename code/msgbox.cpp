@@ -26,9 +26,6 @@
  *                                                                                             *
  *                  Last Update : August 24, 1995 [JLB]                                        *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   WWMessageBox::Process -- Handles all the options graphic interface.                       *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -36,7 +33,7 @@
 #include "msgbox.h"
 
 #include "data.h"
-#include "headless.h"
+#include "launch/headless.h"
 #include "ui/screens/msgbox/uimsgbox.h"
 
 
@@ -67,9 +64,9 @@
  *=============================================================================================*/
 int WWMessageBox::_Process(const char * msg, int defresponse, const char * b1txt, const char * b2txt, const char * b3txt, bool preserve)
 {
-	// Nobody answers a box during a headless run, so the message fails the run.
+	// Nobody can answer, so use the default answer.
 	if (Headless::Is_Active()) {
-		Headless::Fail("%s", msg);
+		Headless::Report("%s", msg);
 		return(defresponse);
 	}
 

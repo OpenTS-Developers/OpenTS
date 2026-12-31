@@ -76,7 +76,23 @@ class HookTests(unittest.TestCase):
         self.assertIn("## Writing prose", context)
         self.assertNotIn("## Comments", context)
 
-    def test_manual_markdown_reminder_points_to_manual_rules(self) -> None:
+    def test_manual_page_reminder_points_to_the_manual_style_guide(self) -> None:
+        for page in ("content/keys/cost.md", "changes/fix.md", "site/src/content/docs/glossary.md"):
+            with self.subTest(page=page):
+                result = self.post(
+                    "Edit",
+                    {
+                        "file_path": str(self.root / "manual" / page),
+                        "old_string": "Old.\n",
+                        "new_string": "New.\n",
+                    },
+                )
+                assert result is not None
+                context = result["hookSpecificOutput"]["additionalContext"]
+                self.assertIn("manual/STYLE.md", context)
+                self.assertNotIn("Use plain English.", context)
+
+    def test_manual_guide_gets_the_prose_reminder(self) -> None:
         result = self.post(
             "Edit",
             {
@@ -86,7 +102,19 @@ class HookTests(unittest.TestCase):
             },
         )
         assert result is not None
-        self.assertIn("manual/AGENTS.md", result["hookSpecificOutput"]["additionalContext"])
+        context = result["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("Use plain English.", context)
+        self.assertNotIn("manual/STYLE.md", context)
+
+    def test_local_notes_get_no_prose_reminder(self) -> None:
+        result = self.post(
+            "Write",
+            {
+                "file_path": str(self.root / "docs" / "legacy" / "draft.md"),
+                "content": "New.\n",
+            },
+        )
+        self.assertIsNone(result)
 
     def test_source_edit_without_comments_is_ignored(self) -> None:
         result = self.post(

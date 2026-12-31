@@ -1,16 +1,16 @@
 ---
 key: DropPodWeapon
-summary: Selects the WeaponType used by airborne drop-pod effects.
-see_also: ["system:drop-pods"]
+summary: Weapon that falling drop pods fire at their landing place.
+section: drop-pods#weapon
 when_omitted:
   kind: value
   value: none
 ---
 
-The weapon gives a falling pod two effects: a `SMOKEY` smoke trail, and repeated shots at its landing cell. Without a weapon, the pod leaves no trail and fires nothing, and the rest of its fall and landing is unchanged. [Descent and airborne effects](/systems/drop-pods/#descent-and-airborne-effects) describes the shots.
+The smoke trail is always the animation `SMOKEY`. Without a weapon, there is no trail either.
 
-Give the weapon a nonzero `Damage` and a warhead that lists at least one `AnimList` animation. Otherwise the game crashes on the pod's first shot.
+To remove a weapon that an earlier rules file sets, use `DropPodWeapon=none`. An empty value has no effect.
 
-:::danger[Register this weapon to keep weapon numbers stable]
-A weapon missing from the rules [`[Weapons]` list](/formats/rules-registries/) is numbered where it is first named, and `[General]` is read before any object type names its weapons. Adding, removing or renaming an unlisted weapon here therefore shifts the weapon numbers stored in [Do Explosion At](/mapping/actions/taction-do-explosion/) trigger actions. Listing the weapon in `[Weapons]` fixes its number.
-:::
+A pod doesn't fire while a unit or building of its owner or an ally is on the cell where it is going to land. The experience of the infantry and the [`Firepower`](/keys/firepower-housetype/) of its country don't change the damage.
+
+List the weapon in [`[Weapons]`](/formats/rules-registries/). Otherwise, the numbers of other weapons can change, and [Do Explosion At](/mapping/actions/taction-do-explosion/) actions in existing maps may use the wrong one.

@@ -34,34 +34,29 @@
 #define RAMP_FULL_HEIGHT (ISO_TILE_PIXEL_H)
 #define RAMP_HALF_HEIGHT (RAMP_FULL_HEIGHT / 2)
 
-/// A flat tile
+// Height of the four corners of each ramp in pixels, clockwise from the top one.
 static int _ramp_corners0[NUM_CORNERS] = {00, 00, 00, 00};
 
-/// Standard (two corners high).
 static int _ramp_corners1[NUM_CORNERS] = {00, RAMP_HALF_HEIGHT, RAMP_HALF_HEIGHT, 00};
 static int _ramp_corners2[NUM_CORNERS] = {00, 00, RAMP_HALF_HEIGHT, RAMP_HALF_HEIGHT};
 static int _ramp_corners3[NUM_CORNERS] = {RAMP_HALF_HEIGHT, 00, 00, RAMP_HALF_HEIGHT};
 static int _ramp_corners4[NUM_CORNERS] = {RAMP_HALF_HEIGHT, RAMP_HALF_HEIGHT, 00, 00};
 
-/// Tile outside corners (one corner high).
 static int _ramp_corners5[NUM_CORNERS] = {00, 00, RAMP_HALF_HEIGHT, 00};
 static int _ramp_corners6[NUM_CORNERS] = {00, 00, 00, RAMP_HALF_HEIGHT};
 static int _ramp_corners7[NUM_CORNERS] = {RAMP_HALF_HEIGHT, 00, 00, 00};
 static int _ramp_corners8[NUM_CORNERS] = {00, RAMP_HALF_HEIGHT, 00, 00};
 
-/// Tile inside corners (three corners high).
 static int _ramp_corners9[NUM_CORNERS] = {00, RAMP_HALF_HEIGHT, RAMP_HALF_HEIGHT, RAMP_HALF_HEIGHT};
 static int _ramp_corners10[NUM_CORNERS] = {RAMP_HALF_HEIGHT, 00, RAMP_HALF_HEIGHT, RAMP_HALF_HEIGHT};
 static int _ramp_corners11[NUM_CORNERS] = {RAMP_HALF_HEIGHT, RAMP_HALF_HEIGHT, 00, RAMP_HALF_HEIGHT};
 static int _ramp_corners12[NUM_CORNERS] = {RAMP_HALF_HEIGHT, RAMP_HALF_HEIGHT, RAMP_HALF_HEIGHT, 00};
 
-/// Steep (two corners high, one corner double high).
 static int _ramp_corners13[NUM_CORNERS] = {00, RAMP_HALF_HEIGHT, RAMP_FULL_HEIGHT, RAMP_HALF_HEIGHT};
 static int _ramp_corners14[NUM_CORNERS] = {RAMP_HALF_HEIGHT, 00, RAMP_HALF_HEIGHT, RAMP_FULL_HEIGHT};
 static int _ramp_corners15[NUM_CORNERS] = {RAMP_FULL_HEIGHT, RAMP_HALF_HEIGHT, 00, RAMP_HALF_HEIGHT};
 static int _ramp_corners16[NUM_CORNERS] = {RAMP_HALF_HEIGHT, RAMP_FULL_HEIGHT, RAMP_HALF_HEIGHT, 00};
 
-/// Double ramps (two corners high, alternating).
 static int _ramp_corners17[NUM_CORNERS] = {00, RAMP_HALF_HEIGHT, 00, RAMP_HALF_HEIGHT};
 static int _ramp_corners18[NUM_CORNERS] = {RAMP_HALF_HEIGHT, 00, RAMP_HALF_HEIGHT, 00};
 static int _ramp_corners19[NUM_CORNERS] = {00, RAMP_HALF_HEIGHT, 00, RAMP_HALF_HEIGHT};
@@ -108,9 +103,13 @@ struct DeformPointStruct {
 		Done = that.Done;
 	};
 
+	// In pixels. One level is RAMP_HALF_HEIGHT.
 	int Height;
+	// Touches a cell that can't be deformed.
 	bool Rigid;
+	// The height was changed.
 	bool Done;
+	// A corner of the center cell. A forced change moves it even if it is rigid.
 	bool CanForce;
 };
 
@@ -153,24 +152,12 @@ struct DeformUndoStruct {
 DynamicVectorClass<DeformUndoStruct> UndoRecords;
 
 
-/// <summary>
-/// Records a smoothing point's height so it can be restored.
-/// This routine is called just before a point is moved, so that Undo_Deform can put it
-/// back if the height change turns out to be impossible.
-/// </summary>
-/// <param name="point">The smoothing point about to be changed.</param>
-/// <param name="oldheight">The height the point holds at the moment.</param>
 void Record_Deform_Undo(const Point2D & point, int oldheight)
 {
 	UndoRecords.Add(DeformUndoStruct(point, oldheight));
 }
 
 
-/// <summary>
-/// Restores the smoothing points to their recorded heights.
-/// This routine backs out a height change that could not be completed, putting every point
-/// recorded since the operation began back the way it was found and emptying the undo record.
-/// </summary>
 void Undo_Deform(void)
 {
 	for (int i = UndoRecords.Count() - 1; i >= 0; i--) {
@@ -181,14 +168,6 @@ void Undo_Deform(void)
 }
 
 
-/// <summary>
-/// Can this cell's terrain be reshaped by the generator?
-/// This routine is the map generator's counterpart to Can_Deform_Cell. A cell beyond the playable
-/// area, one that is occupied or carries an overlay, one the generator has already declared
-/// inviolate, or one whose tile type is not morphable is left as it stands.
-/// </summary>
-/// <param name="cellptr">Pointer to the cell to examine.</param>
-/// <returns>bool; May the cell be reshaped?</returns>
 bool Can_Deform_Cell_RMG(CellClass * cellptr, bool)
 {
 	if (!My_In_Radar(cellptr->Fetch_CellID())) {
@@ -216,16 +195,6 @@ bool Can_Deform_Cell_RMG(CellClass * cellptr, bool)
 }
 
 
-/// <summary>
-/// Can this cell's terrain be reshaped?
-/// This routine is used by the smoothing system to decide whether a cell may take part in a
-/// height change. Anything anchored to the ground keeps the cell where it is -- a structure or
-/// terrain object standing on it, a bridge above or below it, an overlay, ground outside the
-/// visible map, or a tile type that is not morphable. Infantry and vehicles ride the change and
-/// do not block it.
-/// </summary>
-/// <param name="cellptr">Pointer to the cell to examine.</param>
-/// <returns>bool; May the cell be reshaped?</returns>
 bool Can_Deform_Cell(CellClass * cellptr, bool)
 {
 	ObjectClass * obj = cellptr->Cell_Occupier();
@@ -269,16 +238,6 @@ bool Can_Deform_Cell(CellClass * cellptr, bool)
 }
 
 
-/// <summary>
-/// Prepares the smoothing point array around a cell.
-/// This routine allocates the corner point grid and seeds the points near the center cell from
-/// the height and ramp of the cell beneath them, pinning those that sit on ground the terrain
-/// will not let move. Points belonging to the center cell itself are flagged as forceable, so a
-/// forced change can shift them even when they are pinned.
-/// </summary>
-/// <param name="center">The cell the height change will be centered on.</param>
-/// <param name="forced">Should a cell that would refuse the change be treated as movable?</param>
-/// <remarks>Commit_Deform_Grid releases the array this routine allocates.</remarks>
 void Init_Deform_Grid(Cell center, bool forced)
 {
 	if (DeformPoints) {
@@ -297,6 +256,7 @@ void Init_Deform_Grid(Cell center, bool forced)
 	int height;
 	int ramp;
 
+	// A change spreads by one cell per level, so it can't get farther than this.
 	Cell top_left = center - Cell(MAX_TERRAIN_HEIGHT + 2, MAX_TERRAIN_HEIGHT + 2);
 	Cell bottom_right = center + Cell(MAX_TERRAIN_HEIGHT + 2, MAX_TERRAIN_HEIGHT + 2);
 
@@ -356,12 +316,8 @@ void Init_Deform_Grid(Cell center, bool forced)
 
 
 /// <summary>
-/// Prepares the smoothing point array for the map generator.
-/// This routine allocates the corner point grid for the whole map and seeds every point from
-/// the height and ramp of the cell beneath it, pinning the points that sit on ground the
-/// generator is not allowed to reshape.
+/// Call this before the other RMG functions, and Commit_Deform_Grid_RMG after them.
 /// </summary>
-/// <remarks>Commit_Deform_Grid_RMG releases the array this routine allocates.</remarks>
 void Init_Deform_Grid_RMG(void)
 {
 	if (DeformPoints != NULL) {
@@ -425,17 +381,6 @@ void Init_Deform_Grid_RMG(void)
 }
 
 
-/// <summary>
-/// Writes the smoothed points back to the map.
-/// This routine settles each cell around the change onto the lowest of its four smoothing
-/// points and gives it the ramp tile matching the slope those points describe. Objects standing
-/// on a cell are lifted off and set back down around the alteration, smudges that no longer fit
-/// the ground are scrubbed away, and the tactical map is told which areas need redrawing.
-/// </summary>
-/// <param name="center">The cell the height change was centered on.</param>
-/// <param name="forced">Should a cell that would refuse the change be reshaped anyway?</param>
-/// <remarks>The smoothing point array is released here, so it must be prepared again before the
-/// next height change.</remarks>
 bool Commit_Deform_Grid(Cell center, bool forced)
 {
 	Cell top_left = center - Cell(MAX_TERRAIN_HEIGHT + 2, MAX_TERRAIN_HEIGHT + 2);
@@ -461,6 +406,7 @@ bool Commit_Deform_Grid(Cell center, bool forced)
 
 			if (!Can_Deform_Cell(cellptr, forced)) continue;
 
+			// Read the new corner heights.
 			DeformPointStruct & deform_point1 = DeformPoints[x + y * DeformPointWidth];
 			DeformPointStruct & deform_point2 = DeformPoints[x + 1 + y * DeformPointWidth];
 			DeformPointStruct & deform_point3 = DeformPoints[x + 1 + (y + 1) * DeformPointWidth];
@@ -482,8 +428,10 @@ bool Commit_Deform_Grid(Cell center, bool forced)
 					if (desired_corners[i] > max_height) max_height = desired_corners[i];
 				}
 
+				// No ramp is this steep, so leave the cell as it is.
 				if (max_height - min_height > RAMP_HALF_HEIGHT) continue;
 
+				// Change the height of the cell and remove its smudge.
 				objects.Clear();
 				ObjectClass * obj = cellptr->Cell_Occupier();
 				while (obj) {
@@ -529,7 +477,8 @@ bool Commit_Deform_Grid(Cell center, bool forced)
 					desired_corners[j] -= min_height;
 				}
 
-				/// BUG? there's 21 ramps
+				// Find the ramp for these corners. The last two ramps have the same corners as the
+				// two before them.
 				for (int ramp = 0; ramp < RAMP_COUNT - 2; ramp++) {
 					int * ramptype = _ramp_corners[ramp];
 					if (
@@ -593,14 +542,6 @@ bool Commit_Deform_Grid(Cell center, bool forced)
 }
 
 
-/// <summary>
-/// Writes the smoothed points back to the map for the generator.
-/// This routine settles every cell of the map onto the lowest of its four smoothing points and
-/// gives it the ramp tile that matches the slope those points describe. Cells the generator is
-/// not allowed to reshape keep what they have.
-/// </summary>
-/// <remarks>The smoothing point array is released here, so the generator must prepare it again
-/// before the next round of height changes.</remarks>
 bool Commit_Deform_Grid_RMG(void)
 {
 	Map.Reset_Iterator();
@@ -652,7 +593,7 @@ bool Commit_Deform_Grid_RMG(void)
 
 			bool found_matching_ramp = false;
 
-			/// BUG? there's 21 ramps
+			// The last two ramps have the same corners as the two before them.
 			for (int ramp = 0; ramp < RAMP_COUNT - 2; ramp++) {
 				int * ramptype = _ramp_corners[ramp];
 				if (
@@ -682,17 +623,6 @@ bool Commit_Deform_Grid_RMG(void)
 }
 
 
-/// <summary>
-/// Ripples a height change out from a smoothing point.
-/// This routine pulls the points surrounding the start point into line, so that none of them
-/// differs from it by more than half a height step, and then carries the change on outward
-/// from every point it had to move. A point that is pinned in place and cannot conform stops
-/// the operation, unless the caller is forcing the change through.
-/// </summary>
-/// <param name="start_point">The smoothing point the change radiates out from.</param>
-/// <param name="general_direction">The direction of the height change; positive to raise.</param>
-/// <param name="forced">Should a refusal to move be ignored?</param>
-/// <returns>bool; Could the surrounding terrain take the change?</returns>
 bool Ripple_Deform_Points(Point2D start_point, int general_direction, bool forced)
 {
 	DeformPointStruct & start_deform_point = DeformPoints[start_point.X + start_point.Y * DeformPointWidth];
@@ -749,24 +679,17 @@ bool Ripple_Deform_Points(Point2D start_point, int general_direction, bool force
 
 
 /// <summary>
-/// Raises or lowers a cell and re-smooths the terrain around it.
-/// This is the routine the terrain editing logic calls to change the height of a cell. The
-/// requested corners are nudged by half a height step, the change is rippled out through the
-/// neighboring points, and the result is written back to the map as new cell heights and ramp
-/// tiles. If the surrounding terrain will not accept the change and it is not being forced,
-/// the map is left alone.
+/// If this returns false, nothing was changed.
 /// </summary>
-/// <param name="original_cell">The cell to raise or lower.</param>
-/// <param name="general_direction">The direction of the height change; positive to raise.</param>
-/// <param name="forced">Should a refusal to move be ignored?</param>
-/// <param name="point_mask">Mask of the cell corner points to adjust.</param>
-/// <returns>bool; Was the terrain changed?</returns>
+/// <param name="general_direction">1 raises the ground by a level, -1 lowers it.</param>
+/// <param name="point_mask">The corners to move, clockwise from the top one.</param>
 bool Deform_Cell(Cell original_cell, int general_direction, bool forced, int point_mask)
 {
 	UndoRecords.Clear();
 
 	Init_Deform_Grid(original_cell, forced);
 
+	// The loop below goes row by row and not clockwise, so swap the last two corners.
 	int new_point_mask = point_mask & 3;
 	new_point_mask |= (point_mask & 4) ? 8 : 0;
 	new_point_mask |= (point_mask & 8) ? 4 : 0;
@@ -808,24 +731,11 @@ bool Deform_Cell(Cell original_cell, int general_direction, bool forced, int poi
 }
 
 
-/// <summary>
-/// Raises or lowers the corner points of a cell for the map generator.
-/// This routine nudges the requested corners of the cell by half a height step and then lets
-/// the smoothing pass ripple that change out through the surrounding points. Unless the change
-/// is being forced, a corner that refuses to move aborts the whole operation and every point
-/// touched is put back the way it was found.
-/// </summary>
-/// <param name="original_cell">The cell whose corners are to be adjusted.</param>
-/// <param name="general_direction">The direction of the height change; positive to raise.</param>
-/// <param name="forced">Should a refusal to move be ignored?</param>
-/// <param name="point_mask">Mask of the cell corner points to adjust.</param>
-/// <returns>bool; Was the adjustment made?</returns>
-/// <remarks>The generator must prepare the smoothing point array before calling this routine,
-/// and write the points back once it has finished with them.</remarks>
 bool Deform_Cell_RMG(Cell original_cell, int general_direction, bool forced, int point_mask)
 {
 	UndoRecords.Clear();
 
+	// The loop below goes row by row and not clockwise, so swap the last two corners.
 	int new_point_mask = point_mask & 3;
 	new_point_mask |= (point_mask & 4) ? 8 : 0;
 	new_point_mask |= (point_mask & 8) ? 4 : 0;
@@ -867,15 +777,6 @@ bool Deform_Cell_RMG(Cell original_cell, int general_direction, bool forced, int
 }
 
 
-/// <summary>
-/// Fetches the height the cell would settle to.
-/// This routine reports the lowest of the cell's four smoothing points, converted back into
-/// terrain height units. A cell that the smoothing system is not allowed to reshape reports
-/// the height it already has.
-/// </summary>
-/// <param name="cellptr">Pointer to the cell to examine.</param>
-/// <returns>Returns with the terrain height the cell would take on.</returns>
-/// <remarks>The smoothing point array must be prepared before calling this routine.</remarks>
 int Get_Deformed_Cell_Height(CellClass * cellptr)
 {
 	int x = cellptr->Fetch_CellID().X - DeformPointXAdd;
@@ -907,15 +808,9 @@ int Get_Deformed_Cell_Height(CellClass * cellptr)
 
 
 /// <summary>
-/// Fetches the mask of cell corner points that may be moved.
-/// This routine is used by the terrain height adjustment logic to decide which of a cell's
-/// four corners should take part in a raise or lower operation. Corners that are pinned in
-/// place, and corners already sitting at the extreme the caller is heading toward, are left
-/// out of the mask.
+/// Returns the point_mask for Deform_Cell_RMG. On a ramp, these are only the corners that have to
+/// move to make it flat.
 /// </summary>
-/// <param name="cellptr">Pointer to the cell to examine.</param>
-/// <param name="direction">The direction of the height change; positive to raise.</param>
-/// <returns>Returns with the four bit mask of corner points that may be moved.</returns>
 int Get_Deformable_Cell_Corners(CellClass * cellptr, int direction)
 {
 	int i;

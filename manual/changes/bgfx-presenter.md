@@ -1,5 +1,5 @@
 ---
-title: Present the game through bgfx instead of DirectDraw
+title: Direct3D, Vulkan or OpenGL replaces DirectDraw, with borderless fullscreen, a window mode and scaling
 category: feature
 release: 0.1.0
 breaking: true
@@ -43,6 +43,12 @@ targets:
 credit: [ZivDero]
 ---
 
-OpenTS now presents its software-rendered picture through bgfx instead of DirectDraw. Fullscreen uses a borderless window and scales the picture without changing the desktop resolution. The mouse pointer uses the game artwork as a system cursor.
+The game now shows its picture with the graphics library bgfx. [Fullscreen](/systems/game-options/#window) is a window without a border, and the game [scales](/systems/game-options/#scaling) its picture to this window instead of changing the resolution of the desktop. The mouse pointer is now a system cursor with the artwork of the game.
 
-The display options list resolutions from 640 by 400 through 4096 by 4096. `AllowHiResModes`, `AllowModeToggle`, `VideoBackBuffer`, the `HIRES` and `TOGGLE` cheats and the `-16` launch option have been removed.
+The display options list resolutions from 640 × 400 to 4096 × 4096. These settings and options are removed:
+
+- `AllowHiResModes`, `AllowModeToggle` and `VideoBackBuffer` in `sun.ini`
+- the cheats `HIRES` and `TOGGLE`
+- the launch option `-16`
+
+To set the size of the window, use [`Fullscreen`](/keys/fullscreen/), [`WindowWidth`](/keys/windowwidth/) and [`WindowHeight`](/keys/windowheight/) in `sun.ini`.

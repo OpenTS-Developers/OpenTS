@@ -1,6 +1,6 @@
 ---
 title: Object and type system
-summary: Where runtime state, shared type data, engine IDs, factories, and INI reads belong.
+summary: The classes of the engine, and what a new class or member needs for saved games and network games
 category: architecture
 source_files:
   - code/abstract.h
@@ -20,155 +20,277 @@ source_files:
   - code/techtype.cpp
 ---
 
-`AbstractClass` is the common base for persistent engine entities. Map objects and INI-backed type definitions are separate branches below it. A runtime instance stores state for one object in the current match; a type definition stores data shared by every instance with the same INI identifier.
+Units, houses, triggers and most other parts of a match are C++ classes that derive from `AbstractClass`. The settings from the INI files are in separate classes, the types, which all objects of one kind share. A new class or member only works in saved games and network games if it is also added in several other places.
 
-This page covers simulation objects and their definitions. UI controls, file classes, and locomotors use other hierarchies.
+## New classes
 
-## Terms
+A class that is saved and has a list with all its objects needs these additions. `FactoryClass` (`code/factory.cpp`) is an example of an object, and `ArmorTypeClass` (`code/armortype.cpp`) of a type.
 
-| Term | Meaning in this manual |
-| --- | --- |
-| Runtime instance | One object or state record created for the current match, such as a `UnitClass` or `HouseClass`. |
-| Type definition | Shared configuration loaded once for an INI identifier, such as a `UnitTypeClass`. |
-| ObjectType ID | The identifier a definition's `Name()` returns, stored in `IniName`. A map-object definition uses it as its INI section name. Other definitions use it as a section name, as weapons and warheads do, or as an entry key in a registry section, as tags and triggers do. |
-| RTTI | The engine's `RTTIType` value. It is separate from C++ RTTI. |
-| Heap ID | The index `Fetch_Heap_ID()` returns for a class stored in a family-specific heap. |
+1. A number in `RTTIType` (`code/rtti.hh`), directly before `RTTI_COUNT`, a name in the table of `code/_rtti.cpp`, and an override of `Fetch_RTTI()`.
+2. A class ID in `code/classids.h` and `code/classids.cpp`, an override of `Class_ID()`, and a `REGISTER_CLASS` line in `RegisterClasses()` (`code/startup.cpp`).
+3. A constructor without arguments, because loading creates the object with it. This one and all other constructors have to add the object to the list. Loading doesn't do that.
+4. `Create_ID()` in the constructor that creates new objects, if the object exists on all computers of a network game. See [IDs](/internals/class-hierarchy/#ids).
+5. A destructor that calls `Detach_This_From_All(this)` and removes the object from the list. The destructor of the concrete class has to do it, because the call needs `Fetch_RTTI()`, which a base class doesn't have.
+6. `Serialize`, and `Post_Load` if necessary. See [Saving](/internals/class-hierarchy/#saving).
+7. `Save_Vector` in `Put_All` and `Load_Vector` in `Get_All` (`code/saveload.cpp`), at the same position in both.
+8. `Compute_CRC`, and the list in `OBJECT_HEAP_LIST` (`code/objheaps.hh`). Objects with an ID also go into `OBJECT_HEAP_LIST_INSTANCES`, and types with a name into `OBJECT_HEAP_LIST_TYPES`. See [Sync checksum](/internals/class-hierarchy/#sync-checksum).
+9. `Detach`, if the class has pointers to other objects. See [Pointers to objects](/internals/class-hierarchy/#pointers-to-objects).
+10. For objects, a loop in `Delete_All_Objects` (`code/init.cpp`), which empties the lists before the next match. Classes that derive from `ObjectClass` don't need it.
+11. For types, three places in `code/rules.cpp`: `RulesClass::Addition` creates the types from their list in the INI file, `RulesClass::Objects` calls `Read_INI` for each of them, and `RulesClass::Initialize` deletes them before the rules are read again.
+12. A new save version. See [Save version](/internals/class-hierarchy/#save-version).
 
-`IsActive`, `IsInLimbo`, and `Strength` are independent runtime fields. Calling something a runtime instance says nothing about their values.
+### New members
 
-## Primary runtime hierarchy
+A new member of an existing class needs less:
 
-The tree shows each class's primary base path. Bases in parentheses are additional C++ bases outside that path.
+- A value in every constructor.
+- A line in `Serialize`, and a new [save version](/internals/class-hierarchy/#save-version).
+- A line in `Compute_CRC`, if it is the same on all computers.
+- A line in `Detach`, if it is a pointer to an object. The class may also need an entry in another [list](/internals/class-hierarchy/#pointers-to-objects).
+- A line in `Read_INI`, if it is a setting from an INI file.
 
-```text title="Primary runtime inheritance"
-AbstractClass
-+- ObjectClass
-   +- MissionClass
-   |  +- RadioClass
-   |     +- TechnoClass (+ FlasherClass, StageClass)
-   |        +- BuildingClass
-   |        +- FootClass
-   |           +- AircraftClass (+ IFlyControl)
-   |           +- InfantryClass
-   |           +- UnitClass
-   +- AnimClass (+ StageClass)
-   +- BulletClass
-   +- BuildingLightClass
-   +- IsometricTileClass
-   +- OverlayClass
-   +- ParticleClass
-   +- ParticleSystemClass
-   +- SmudgeClass
-   +- TerrainClass (+ StageClass)
-   +- VeinholeMonsterClass
-   +- VoxelAnimClass (+ BounceClass)
-   +- WaveClass
+A member belongs in the class whose objects can have different values: a runtime class if every unit has its own, or a type if all units with the same INI section share it. Values for the whole match go into `ScenarioClass`, and rules without a type into `RulesClass`.
+
+## Saving
+
+`Serialize` both writes and reads. It first calls the version of the base class, and then lists every member in the order of the header:
+
+```cpp
+void EMPulseClass::Serialize(SaveStreamClass & stream)
+{
+	BASECLASS::Serialize(stream);
+
+	stream.Serialize(CellID);
+	stream.Serialize(Spread);
+	stream.Serialize(CreationFrame);
+	stream.Serialize(Duration);
+}
 ```
 
-`ObjectClass` supplies map position, strength, limbo and active state, cell links, tags, render-layer membership, and the `Class_Of()` interface. `MissionClass` adds mission state. `RadioClass` adds radio contact, in which one object sends another a message and receives the answer at once. `TechnoClass` adds ownership, combat, targeting, cargo, and production state. `FootClass` is the base for mobile technos: aircraft, infantry, and vehicles.
+Bit fields use `SERIALIZE_BIT(stream, Member)`. These rules apply to pointers:
 
-The additional bases add narrow behavior. For example, `StageClass` supplies staged animation, and `IFlyControl` is the aircraft flight-control interface. Check them before assuming a class lacks a contract: every techno is also a `FlasherClass` and a `StageClass`.
+- The pointer has to be serialized directly in the member, never through a local variable, because its value is only filled in after all objects are loaded.
+- The object that it points to has to be in the save too. Otherwise, loading fails with `SWIZZLE: Nothing announced ID` in the debug log.
+- A union can only be written as a block if none of its members is a pointer.
 
-Other persistent state derives from `AbstractClass` without being a map object or a type definition. Important families include `HouseClass`, `TeamClass`, `TagClass`, `TriggerClass`, `TActionClass`, `TEventClass`, `ScriptClass`, `FactoryClass`, `CellClass`, and `SuperClass`.
+`Post_Load` restores what isn't in the save, such as artwork, tables, or the place on the map. It calls the version of the base class first and doesn't use the stream. It runs directly after the object is read without an error, before its pointers are valid. **Don't use pointers to other saved objects in `Post_Load`.** Work that needs them goes into `Post_Load_Game()`, which runs after everything is loaded.
 
-## Type-definition hierarchy
+These messages in the debug log normally show a mistake in the code:
 
-`AbstractTypeClass` also derives from `AbstractClass`, so type definitions share the engine identity and persistence interfaces of runtime state. They do not derive from `ObjectClass`.
+| Message | Cause |
+| --- | --- |
+| `Save record at <position> names a class this build does not register` | `REGISTER_CLASS` is missing. Saving works without it |
+| `Save record of <class> at <position> is <n> bytes but <m> were read` | `Serialize` doesn't read the same members that it wrote |
+| `Save record at <position> claims <n> bytes, past the end of the save` | The file is damaged or cut off |
+| `Save record of <class> at <position> is not the class expected there` | `Put_All` and `Get_All` have a different order |
+| `SWIZZLE: Nothing announced ID <ID>, wanted by a <class> slot in <object> record` | A pointer to an object that isn't in the save |
 
-```text title="INI-backed type definitions"
+Overlays, smudges and tiles are saved as part of the map and not as objects, and `VeinholeMonsterClass` has its own `Save_All` and `Load_All`. They aren't examples for a new class.
+
+### Save version
+
+The game only loads saves of the same version. Win32 and x64 have the same version, but [their saves aren't meant to be exchanged](/using/compatibility-and-saves/#win32-and-x64). Raise `GameVersionSerial` (`code/saveload.cpp`) by one if a change affects what `Serialize` writes or what the simulation computes. The test `saveserial` fails if a function for saving or for the checksum has changed, until `tests/saveserial/functions.txt` is updated. It doesn't notice a member that only gets another type in the header.
+
+The first change in a release cycle that affects what a network game computes also raises `OPENTS` in `code/ipxgconn.h`. Later ones in the same cycle don't. The complete rules for `GameVersionSerial` and the layout of the file are in [`docs/SAVE-FORMAT.md`](https://github.com/OpenTS-Developers/OpenTS/blob/main/docs/SAVE-FORMAT.md#versions).
+
+## Sync checksum
+
+At the start of a network game, all computers compare checksums of their objects and types, which `Compute_CRC` calculates. An [out-of-sync report](/using/out-of-sync-reports/) has them too, so that you can see which objects are different. During the match, the game only compares [positions, facings and a few other values](/systems/network-synchronization/#checksums).
+
+`Compute_CRC` calls the version of the base class first, and then adds the members that are the same on all computers. `AbstractClass` adds the ID, and `AbstractTypeClass` the INI name.
+
+- Without a member in `Compute_CRC`, a report doesn't show that it is different.
+- A member that is only meant for the local player, such as a selection, must not be in it, because it can be different without a mistake.
+- Without its list in `OBJECT_HEAP_LIST`, the objects of a class are compared neither at the start nor in the report. The two other lists are for the parts of an out-of-sync report that compare single objects and types. `WaypointPaths` isn't in there because each player only has their own paths.
+
+## Pointers to objects
+
+When an object is removed, `Detach_This_From_All` calls `Detach` of the objects that could point to it. A class with a pointer to another object needs both of these, or the pointer refers to freed memory later:
+
+- An override of `Detach(target, all)` that calls the version of the base class and clears the pointer if it is `target`.
+- An entry in the list for the kind of object that it points to. The constructors add it, and the destructor removes it:
+
+| Removed object | Whose `Detach` is called |
+| --- | --- |
+| `HouseClass` | `HousePtrTracker`, `Logic` |
+| `AnimClass` | `AnimPtrTracker` |
+| Every other `ObjectClass` | `ObjectPtrTracker`, `TacticalMap`, `Logic` |
+| `AbstractTypeClass` | `AbstractTypePtrTracker`, `Rule` |
+| `TagClass` | `TagPtrTracker`, `Map`, `Logic` |
+| `TriggerClass` | `TriggerPtrTracker` |
+| `FactoryClass` | `FactoryPtrTracker`, `Map` |
+| `TEventClass`, `TActionClass` | `EventActionPtrTracker` |
+| `WaypointPathClass` | `WaypointPathPtrTracker` |
+| `TeamClass` | `TeamPtrTracker` |
+| All others, such as `CellClass`, `ScriptClass`, `LightSourceClass`, `SuperClass`, `TubeClass` | None |
+
+Classes that derive from these are already in some lists:
+
+- `ObjectClass`: `ObjectPtrTracker`, `AbstractTypePtrTracker`, `TagPtrTracker`
+- `TechnoClass`: also `HousePtrTracker`
+- `FootClass`: also `TeamPtrTracker`
+- `BuildingClass`: also `AnimPtrTracker`, `FactoryPtrTracker`
+
+An animation is an `ObjectClass`, but a pointer to it needs `AnimPtrTracker`.
+
+If `all` is `false`, the target still exists, for example after it has cloaked or changed its owner. A class then normally clears it as a target, but not as cargo. The [radio contact](/internals/radio/#ending-a-contact) only ends if the two are no longer allies. With `all` set to `true`, it clears every pointer to the object.
+
+`Detach_This_From_All` also clears some pointers of the map and the display directly, such as the building that the player is placing and the object under the mouse pointer.
+
+## Deleting objects
+
+`Delete_Me()` removes an object from the map, calls `Detach_This_From_All` and sets `IsActive` to `false`. The memory is freed at the end of the frame. **Don't use `delete` on an `ObjectClass` during a frame**, because other code can still be working with it.
+
+Until then, the object is in lists such as `Technos` or `Units`, so loops have to check `IsActive`. `ParticleSystemClass` is an exception: `Delete_Me()` only marks it, and it disappears when its last particle is gone.
+
+`Limbo()` removes an object from the map without deleting it, for example a passenger, and returns `false` if it wasn't on the map. `Unlimbo(coord)` puts it back and can fail. Objects in limbo are in the lists too. A loop that is only meant for the map also has to check `IsInLimbo`.
+
+`IsActive`, `IsInLimbo` and `Strength` are independent of each other. A living unit can be in limbo, and one with a `Strength` of 0 can be on the map.
+
+## Runtime objects
+
+These are the classes for everything on the map. `+` shows additional base classes:
+
+```text
 AbstractClass
-+- AbstractTypeClass
-   +- ObjectTypeClass
-   |  +- TechnoTypeClass
-   |  |  +- AircraftTypeClass
-   |  |  +- BuildingTypeClass
-   |  |  +- InfantryTypeClass
-   |  |  +- UnitTypeClass
-   |  +- AnimTypeClass
-   |  +- BulletTypeClass
-   |  +- IsometricTileTypeClass
-   |  +- OverlayTypeClass
-   |  +- ParticleSystemTypeClass
-   |  +- ParticleTypeClass
-   |  +- SmudgeTypeClass
-   |  +- TerrainTypeClass
-   |  +- VoxelAnimTypeClass
-   +- AITriggerTypeClass
-   +- CampaignClass
-   +- HouseTypeClass
-   +- ScriptTypeClass
-   +- SideClass
-   +- SuperWeaponTypeClass
-   +- TagTypeClass
-   +- TaskForceClass
-   +- TeamTypeClass
-   +- TiberiumClass
-   +- TriggerTypeClass
-   +- WarheadTypeClass
-   +- WeaponTypeClass
+  ObjectClass                     position, strength, tag
+    MissionClass                  missions
+      RadioClass                  contact with one other object
+        TechnoClass               owner, weapons, target, cargo
+                                  + FlasherClass, StageClass
+          BuildingClass
+          FootClass               movement
+            AircraftClass         + IFlyControl
+            InfantryClass
+            UnitClass             vehicles
+    AnimClass
+    BuildingLightClass
+    BulletClass
+    IsometricTileClass
+    OverlayClass
+    ParticleClass
+    ParticleSystemClass
+    SmudgeClass
+    TerrainClass                  + StageClass
+    VeinholeMonsterClass
+    VoxelAnimClass                + BounceClass
+    WaveClass
 ```
 
-`AbstractTypeClass` owns the INI identifier (`IniName`), the display name (`GivenName`, read from `Name=`), and the common `Read_INI`/`Write_INI` contract. `ObjectTypeClass` adds properties shared by map-object definitions, including artwork identifiers, strength, armor, footprint behavior, and object factories. `TechnoTypeClass` adds data shared by owned combat actors, including weapons, movement, production, targeting, and veterancy.
+These derive directly from `AbstractClass`. They are neither objects on the map nor types:
 
-Derive a new definition family from `ObjectTypeClass` only if it describes a map object. Weapons, warheads, teams, triggers, and campaigns have INI sections but derive directly from `AbstractTypeClass`.
+```text
+AlphaShapeClass       HouseClass          TActionClass     TriggerClass
+CellClass             LightSourceClass    TEventClass      TubeClass
+EMPulseClass          ScriptClass         TagClass         WaypointPathClass
+FactoryClass          SuperClass          TeamClass
+FoggedObjectClass
+```
 
-## Identity, heaps, and lookup
+`FactoryClass` also has `StageClass` as a private base. `Tactical`, the view of the map, only derives from `IPersistent`: it is saved, but has no RTTI, ID or checksum. [Locomotors](/internals/locomotion/) have their own base class.
 
-`AbstractClass` exposes four identifiers, and they are not interchangeable:
+`Logic` calls `AI()` once per frame for the objects that are entered in it. `ObjectClass::Unlimbo` enters an object if its type has `IsSentient`. `BuildingLightClass` and `WaveClass` have no type and enter themselves.
 
-| Interface | Purpose |
-| --- | --- |
-| `What_Am_I()` / `Fetch_RTTI()` | Returns the concrete class's `RTTIType`. `Fetch_RTTI()` is pure virtual and intermediate classes such as `ObjectClass` and `TechnoClass` do not override it, so only a concrete class has an RTTI value. There is no `RTTI_NONE` default. |
-| `Fetch_ID()` | Returns the object's unique number. A class whose constructor assigns one takes it from the scenario's running counter, or zero if no scenario exists yet. Other classes, such as `TeamClass`, `TriggerClass` and `TeamTypeClass`, keep -1. The number is saved with the object, and target tracking and the sync CRC use it. |
-| `Fetch_Heap_ID()` | Returns the object's index in its family-specific heap when the concrete class overrides it. The base implementation returns zero. |
-| `Class_ID()` | Returns the concrete class's 16-byte `ClassID`. Save records hold it, so it names a class, never one of its objects. The `Locomotor` key uses the same 16-byte form to name a locomotor class. |
+## Types
 
-An RTTI value selects a class family, a heap ID selects one entry in that family's heap, and an ObjectType ID is the textual INI name.
+A type has the data that all objects with the same INI section share. Types don't derive from `ObjectClass`:
 
-Most map objects built from an INI definition return it from `Class_Of()`, and technos also return it from `Techno_Type_Class()`. `Class_Of()` is virtual, and some classes answer differently: `BuildingLightClass` and `WaveClass` return null, and `VeinholeMonsterClass` returns the one veinhole definition the rules name.
+```text
+AbstractClass
+  AbstractTypeClass               IniName, GivenName
+    ObjectTypeClass
+      TechnoTypeClass
+        AircraftTypeClass
+        BuildingTypeClass
+        InfantryTypeClass
+        UnitTypeClass
+      AnimTypeClass
+      BulletTypeClass
+      IsometricTileTypeClass
+      OverlayTypeClass
+      ParticleSystemTypeClass
+      ParticleTypeClass
+      SmudgeTypeClass
+      TerrainTypeClass
+      VoxelAnimTypeClass
+    AITriggerTypeClass
+    ArmorTypeClass
+    HouseTypeClass
+    ScriptTypeClass
+    SideClass
+    SuperWeaponTypeClass
+    TagTypeClass
+    TaskForceClass
+    TeamTypeClass
+    TiberiumClass
+    TriggerTypeClass
+    WarheadTypeClass
+    WeaponTypeClass
+```
 
-Two interfaces look up a definition, and two create an object from one:
+A new type should only derive from `ObjectTypeClass` if it describes something on the map. `CampaignClass` isn't in this tree: it has no base class, and a separate `IniName` and `Read_INI`.
 
-| Direction | Interface |
-| --- | --- |
-| Runtime instance to shared definition | `Class_Of()`, or `Techno_Type_Class()` for a techno |
-| Textual ID to object definition | `ObjectTypeClass::From_Name()` and family-specific lookup |
-| Definition to unplaced instance | `Create_One_Of(HouseClass*)` |
-| Definition to placed instance | `Create_And_Place(Cell, HouseClass*)` |
+### Names
 
-The two creation interfaces are virtual, and some families refuse. Animation, bullet, particle, particle-system, and voxel-animation definitions return false from `Create_And_Place()` and null from `Create_One_Of()`. `AircraftTypeClass::Create_And_Place()` also returns false, although its `Create_One_Of()` creates an aircraft. Check the return value.
+`IniName` can have up to 24 bytes, and `GivenName` up to 48. Longer names are cut off. `GivenName` is the same as `IniName` until `AbstractTypeClass::Read_INI` reads `Name=`. A type that is created without a name gets its address in hexadecimal digits as its name.
 
-`ObjectTypeClass::ObjectTypes` is the cross-family registry of object definitions. Each concrete family also has its own heap and typed lookup functions. Code that already knows the family should use the typed lookup instead of scanning the cross-family registry.
+All types are in `AbstractTypes`, and those that derive from `ObjectTypeClass` also in `ObjectTypes`. Their constructors and destructors take care of that. `ObjectTypeClass::From_Name` ignores case and returns the first type with this name, regardless of its class, or null. An aircraft and a vehicle can have the same name, so search in the class if it is known, for example with `UnitTypeClass::From_Name`. This one returns the position in the list instead of a pointer, or `UNIT_NONE`.
 
-## INI read order
+### INI read order
 
-A definition reads a base class's keys only if its reader calls the base reader; inheritance alone does not. Each base reader in the chain runs first, and it reads nothing unless the definition's section is present, so a missing section leaves the whole chain unread. A `UnitTypeClass` read runs `AbstractTypeClass::Read_INI`, then `ObjectTypeClass::Read_INI`, then `TechnoTypeClass::Read_INI`, and then reads the unit-specific keys.
+Each `Read_INI` calls the version of its base class before it reads its own settings. If the section doesn't exist, that one returns `false`, and the other settings aren't read either. So a key only works for the types whose `Read_INI` gets to the class that reads it.
 
-Some families never reach `AbstractTypeClass::Read_INI`, so they do not read `Name=`:
+`AITriggerTypeClass`, `SideClass`, `TagTypeClass`, `TriggerTypeClass`, `WarheadTypeClass` and `WeaponTypeClass` don't call `AbstractTypeClass::Read_INI`, so `Name=` has no effect for them. `IsometricTileTypeClass` has no version for itself, and the game never calls it: tiles come from the [theater control file](/formats/theater-control/).
 
-- `AITriggerTypeClass`, `SideClass`, `TagTypeClass`, `TriggerTypeClass`, `WarheadTypeClass`, and `WeaponTypeClass` read their data without calling it.
-- `IsometricTileTypeClass` definitions are built from the theater's control file, and no `Read_INI` runs for them.
+Tags, triggers and AI triggers have no sections. Each of them is a line in `[Tags]`, `[Triggers]` or `[AITriggerTypes]`, and its key is the name of the type.
 
-Trace the concrete reader before treating a base-class key as inherited.
+## Identifiers
 
-The reader that reads a key decides which definitions accept it:
-
-- A key in `AbstractTypeClass::Read_INI` applies to every definition whose reader reaches it.
-- A key in `ObjectTypeClass::Read_INI` applies only to map-object definitions.
-- A key in `TechnoTypeClass::Read_INI` applies only to aircraft, structures, infantry, and vehicles.
-- A key in a concrete reader applies only to that family, unless another reader reads the same spelling on its own.
-
-A derived reader may reinterpret or overwrite a field after its base reader has run. The reader that reads a key tells you where it enters the hierarchy, not that it behaves the same in every family below.
-
-## Where new state belongs
-
-Put a new field in the narrowest class that all of its users share. A field placed higher is saved with every class below it and, if it has a key, is read for every family whose reader reaches it. A field placed lower has to be repeated, along with its reader code, in each sibling class.
-
-| Requirement | Placement | Example |
+| Identifier | What it stands for | Function |
 | --- | --- | --- |
-| Changes independently for every object during a match | The narrowest runtime class that owns the behavior | Remaining ammo, `Ammo` on `TechnoClass` |
-| Shared by every object with one INI identifier | The corresponding concrete `TypeClass` | `CrateGoodie=` on `UnitTypeClass` |
-| Shared by several map-object definition families | `ObjectTypeClass` or another common type base | `Image=` on `ObjectTypeClass` |
-| Shared only by owned combat definitions | `TechnoTypeClass` | Maximum ammo, `Ammo=` read into `MaxAmmo` on `TechnoTypeClass` |
-| Applies to the match rather than an object definition | The owning global or scenario subsystem | A game-wide rule in `RulesClass` |
-| References another persistent runtime object | Runtime state plus detach, load swizzling, and CRC review | A non-owning target or contact pointer |
+| RTTI | The class | `Fetch_RTTI()`, `What_Am_I()` |
+| ID | One object | `Fetch_ID()` |
+| Heap ID | Position in the list of the class | `Fetch_Heap_ID()` |
+| Class ID | The class in a saved game, 16 bytes | `Class_ID()` |
+| INI name | One type | `Name()` |
+
+### RTTI
+
+Only concrete classes have an RTTI. There is none for `ObjectClass` or `TechnoClass`, and `Fetch_RTTI()` must not be called in the constructor or destructor of a base class.
+
+The numbers are part of saved games. Add new ones only at the end, and never remove one. `RTTI_NEURON` has no class anymore, but the numbers after it depend on it.
+
+### IDs
+
+The ID is -1 until the constructor calls `Create_ID()`, which takes the next number of the match. Without a scenario, it is 0. It is saved, and it is part of the [sync checksum](/internals/class-hierarchy/#sync-checksum).
+
+All classes share one counter. **In a network game, all computers have to create the objects that take an ID in the same order.** An object that only exists on one computer, such as an effect for the local player, must not take one.
+
+These classes don't take an ID, so their -1 can't tell two objects apart: `AITriggerTypeClass`, `AlphaShapeClass`, `BuildingLightClass`, `FoggedObjectClass`, `IsometricTileClass`, `IsometricTileTypeClass`, `LightSourceClass`, `ParticleTypeClass`, `ScriptClass`, `ScriptTypeClass`, `TActionClass`, `TEventClass`, `TagClass`, `TagTypeClass`, `TaskForceClass`, `TeamClass`, `TeamTypeClass`, `TiberiumClass`, `TriggerClass`, `TriggerTypeClass` and `WaypointPathClass`.
+
+Orders in a network game send the ID of their target, and `TargetTracker` (`code/target.cpp`) finds the object. Only aircraft, buildings, infantry, vehicles, `TerrainClass` and `VeinholeMonsterClass` are in it. Cells are sent as coordinates. A new class that players can target has to add itself in the constructor and after loading in `Post_Load`, and remove itself in the destructor. It also has to remove itself in `Load`, before the ID from the save replaces the one from the constructor. `UnitClass` is an example.
+
+### Heap IDs
+
+`Fetch_Heap_ID()` only works for these classes. For all others, such as `WeaponTypeClass`, `WarheadTypeClass`, `BulletTypeClass` and `OverlayTypeClass`, it always returns 0:
+
+- `AircraftTypeClass`, `AnimTypeClass`, `BuildingTypeClass`, `HouseTypeClass`, `InfantryTypeClass`, `IsometricTileTypeClass`, `ScriptTypeClass`, `SmudgeTypeClass`, `SuperWeaponTypeClass`, `TagTypeClass`, `TeamTypeClass`, `TerrainTypeClass`, `TriggerTypeClass`, `UnitTypeClass`
+- `HouseClass`, `TActionClass`, `TEventClass`, `TiberiumClass`
+
+## Creating objects
+
+`Class_Of()` returns the type of an object. It is null for `BuildingLightClass` and `WaveClass`, and `Rule->VeinholeTypeClass` for `VeinholeMonsterClass`. For a `TechnoClass`, `Techno_Type_Class()` returns the same type as a `TechnoTypeClass`.
+
+An `ObjectTypeClass` can create its objects in two ways:
+
+| Type of | `Create_One_Of(house)` | `Create_And_Place(cell, house)` |
+| --- | --- | --- |
+| Building, vehicle | An object in limbo | Result of `Unlimbo` |
+| Infantry | An object in limbo | Result of `Unlimbo`, or `false` without a free spot in the cell |
+| Aircraft | An object in limbo | Always `false` |
+| Terrain object, overlay, smudge, tile | An object in limbo | Always `true`, even if it couldn't be placed |
+| Animation, bullet, particle, particle system, voxel animation | Null | Always `false` |
+
+After `Create_One_Of`, the caller places the object with `Unlimbo`. If that fails, a building or a unit still exists, and the caller has to delete it. Overlays, smudges and tiles become part of the map and remove themselves when they are placed, so their pointer must not be used after that. A tile is also deleted if it couldn't be placed. Walls and building upgrades also remove themselves after they are placed.
+
+If `Create_And_Place` returns `false` because `Unlimbo` failed, the building or unit isn't deleted, and the caller gets no pointer to it. Infantry without a free spot is deleted. Use `Create_One_Of` and `Unlimbo` if the placement can fail.

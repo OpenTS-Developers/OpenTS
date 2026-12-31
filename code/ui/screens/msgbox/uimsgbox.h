@@ -21,8 +21,8 @@ class UIViewClass;
 struct UIMessageButton
 {
 	std::string Caption;
-	int Index = 0;
-	int Slot = 0;
+	int Index = 0;	// 0 to 2, which UI_Message_Box returns.
+	int Slot = 0;	// 0 is left, 1 is in the middle and 2 is right.
 };
 
 
@@ -36,8 +36,8 @@ class UIMessageBoxPresenterClass : public UIPresenterClass
 
 		std::string Text;
 		std::vector<UIMessageButton> Buttons;
-		int Default;
-		bool Network = false;
+		int Default;			// The response for Enter.
+		bool Network = false;	// Uses the larger layout of the network dialogs.
 		int Choice = -1;
 };
 

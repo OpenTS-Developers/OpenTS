@@ -25,17 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 2                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   RandomClass::RandomClass -- Constructor for the random number class.                      *
- *   RandomClass::operator() -- Fetches the next random number in the sequence.                *
- *   RandomClass::operator() -- Ranged random number generator.                                *
- *   Random2Class::Random2Class -- Constructor for the random class.                           *
- *   Random2Class::operator -- Generates a random number between two values.                   *
- *   Random2Class::operator -- Randomizer function that returns value.                         *
- *   Random3Class::Random3Class -- Initializer for the random number generator.                *
- *   Random3Class::operator -- Generates a random number between two values.                   *
- *   Random3Class::operator -- Random number generator function.                               *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -304,14 +293,14 @@ int Random3Class::operator() (void)
 	int loword = Seed;
 	int hiword = Index++;
 	for (int i = 0; i < 4; i++) {
-		int hihold  = hiword;                                   /// save hiword for later
-		int temp    = hihold ^  Mix1[i];                        /// mix up bits of hiword
-		int itmpl   = temp   &  0xffff;                         /// decompose to hi & lo
-		int itmph   = temp   >> 16;                             /// 16-bit words
-		temp    = itmpl * itmpl + ~(itmph * itmph);             /// do a multiplicative mix
-		temp    = (temp >> 16) | (temp << 16);                  /// swap hi and lo halves
-		hiword  = loword ^ ((temp ^ Mix2[i]) + itmpl * itmph);  /// loword mix
-		loword  = hihold;                                       /// old hiword is loword
+		int hihold  = hiword;									// save hiword for later
+		int temp    = hihold ^  Mix1[i];						// mix up bits of hiword
+		int itmpl   = temp   &  0xffff;							// decompose to hi & lo
+		int itmph   = temp   >> 16;								// 16-bit words
+		temp    = itmpl * itmpl + ~(itmph * itmph);				// do a multiplicative mix
+		temp    = (temp >> 16) | (temp << 16);					// swap hi and lo halves
+		hiword  = loword ^ ((temp ^ Mix2[i]) + itmpl * itmph);	// loword mix
+		loword  = hihold;										// old hiword is loword
 	}
 	return(hiword);
 }

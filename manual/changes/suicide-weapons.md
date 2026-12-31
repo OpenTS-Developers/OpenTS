@@ -1,5 +1,5 @@
 ---
-title: Make a weapon destroy its firer instead of firing
+title: Allow weapons to make a unit self-destruct instead of firing
 category: feature
 release: 0.3.0
 targets:
@@ -13,4 +13,4 @@ targets:
 credit: [JoyfulShush, CCHyper, ZivDero]
 ---
 
-Set `Suicide=yes` in a weapon type's section of `rules.ini` to make its firer destroy itself instead of firing. The firer takes damage equal to its maximum strength and dies with its usual death effects; `DeleteOnSuicide=yes` removes it outright instead, with no death effects.
+A unit or building with a [`Suicide=yes`](/keys/suicide/#scope-weapontype) weapon takes damage equal to its `Strength` when it would fire, and is destroyed as usual. With [`DeleteOnSuicide=yes`](/keys/deleteonsuicide/) on the same weapon, it disappears without an explosion.

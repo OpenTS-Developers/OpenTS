@@ -1,5 +1,5 @@
 ---
-title: Draw the dialogs as UI documents
+title: Allow mods to change most menus and dialogs with the files in the ui folder
 category: feature
 release: 0.2.0
 targets:
@@ -19,22 +19,16 @@ credit:
 - ZivDero
 ---
 
-The screens the game built from dialog templates in `Language.dll`, including the classic main menu and the options menus, are now drawn from UI documents in the `ui` directory beside the executable. `Language.dll` no longer holds those templates. The score screens, the graphical main menu and the sidebar are drawn as before.
+Most menus and dialogs, including the classic main menu and the options, are now made with the files in the [`ui` folder](/systems/ui-files/) next to the executable. Before, they were in `Language.dll`, which no longer contains them. A mod can [replace each file](/systems/ui-files/#replacing-files) with its own copy in a folder that is searched before `ui`. The score screens, the graphical main menu and the sidebar don't use these files.
 
-A screen keeps the controls, layout, artwork and sounds of the dialog it replaced, and opens with the same sliding animation. Where a picture is missing, the control draws a plain fill and the screen still opens.
+The screens have the same controls, layout, pictures, sounds and sliding animation as before. This is different:
 
-A menu or modal dialog that cannot load a required UI file shows a native error message. Restore the `ui` folder supplied with the build beside the executable.
+- **Missing files:** if a menu or dialog can't load a file that it needs, an error message appears. Put the `ui` folder of the same version next to the executable again.
+- **Missing pictures:** the screen opens anyway, with a plain color instead of the picture.
+- **Skirmish menu:** it now opens even if there are no maps.
+- **Keyboard:** when a player uses a menu with the keyboard, the selected control is highlighted until the next mouse click.
+- **Letters:** text fields accept all characters, so names and messages can have Cyrillic, Greek or accented Latin letters.
+- **Font:** with [`BitmapSystemFont=no`](/keys/bitmapsystemfont/) in `sun.ini`, the lists, text fields, tooltips, hotkey fields and group headings of the menus use a TrueType font. With `yes`, they use the old bitmap font, but only while the picture isn't [scaled](/systems/game-options/#scaling).
+- **Hotkeys:** Cancel on the [Keyboard screen](/formats/keyboard-ini/#keyboard-screen) now discards all changes since the screen opened or the player last confirmed a reset. Before, they were kept if there was no `keyboard.ini`. A reset to the default hotkeys takes effect as soon as the player confirms it, and Cancel doesn't undo it.
 
-The skirmish setup opens even when its map list is empty.
-
-When a screen is driven from the keyboard, the control that holds the focus is highlighted until the next mouse press. The old dialogs drew no focus mark.
-
-Documents, style sheets and pictures are found by bare file name through the game's file system. A file of the same name in a folder the game searches before `ui` replaces the shipped one.
-
-Text fields accept any character typed. A player whose keyboard writes Cyrillic, Greek or accented Latin can type their name and their messages, and the text fields draw those letters.
-
-`BitmapSystemFont` under `[Options]` in `SUN.INI` chooses the face of the screens' lists, text boxes, tooltips, hotkey fields and group headings. At `yes` they use the bitmap face the old dialogs used, and at `no` the scalable face of the same design. The bitmap face cannot be resized, so even at `yes` it is used only where the game draws one screen pixel per game pixel.
-
-Canceling the keyboard screen now drops the key assignments made in it. The old dialog kept them whenever `KEYBOARD.INI` was missing. A reset to the default keys takes effect as soon as it is confirmed, and canceling does not undo it.
-
-Recordings made before this release no longer play back.
+Recordings from earlier versions can't be played anymore.

@@ -1,5 +1,5 @@
 ---
-title: Keep harvesting when a refinery is lost on the way in
+title: Fix harvesters stopping when their refinery is lost on the way
 category: fix
 release: 0.2.0
 targets:
@@ -12,6 +12,6 @@ targets:
 credit: [ZivDero, Rampastring]
 ---
 
-A player's harvester or weeder heading for a refinery that is destroyed, sold or captured before it docks now goes back to harvesting. A full one looks for another refinery. It used to stop and stand guard unless it happened to be on Tiberium or veins, while a computer player's harvester already went back to work.
+If a refinery was destroyed, sold or captured before a player's harvester arrived, the harvester stopped and guarded, unless it happened to be on Tiberium (or veins, for a vein harvester). Now it goes back to harvesting, or drives to another refinery if it is full. Harvesters of the AI already went back to work.
 
 Rampastring is credited for the ts-patches change this follows.

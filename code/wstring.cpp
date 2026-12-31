@@ -28,35 +28,23 @@ string to it's own memory (for assignment or construction).
 
 #include "wstring.h"
 
-#include "win.h" /// needed for NULL, TRUE and FALSE
+#include "win.h"
 
 #include <cctype>
 #include <cstring>
 
 
-/// <summary>
-/// Constructs an empty string.
-/// </summary>
 Wstring::Wstring(void) :str(NULL)
 {
 }
 
 
-/// <summary>
-/// Constructs a string from a block of text.
-/// The text is copied into memory this string owns, so the source may be discarded
-/// once construction is complete.
-/// </summary>
 Wstring::Wstring(IN char const* string) :str(NULL)
 {
 	set(string);
 }
 
 
-/// <summary>
-/// Constructs a copy of another string.
-/// The text is duplicated, so the two strings share no memory afterwards.
-/// </summary>
 Wstring::Wstring(IN const Wstring& other) :str(NULL)
 {
 	if (other.str != NULL)
@@ -67,21 +55,12 @@ Wstring::Wstring(IN const Wstring& other) :str(NULL)
 }
 
 
-/// <summary>
-/// Destroys the string and frees the text it owns.
-/// </summary>
 Wstring::~Wstring(void)
 {
 	clear();
 }
 
 
-/// <summary>
-/// Compares this string against a block of text for equality.
-/// </summary>
-/// <returns>bool; Does the text match this string?</returns>
-/// <remarks>Unless both are NULL, this string and the text supplied must each have been
-/// set.</remarks>
 bool Wstring::operator==(IN char const* other) const
 {
 	if ((str == NULL) && (other == NULL))
@@ -93,12 +72,6 @@ bool Wstring::operator==(IN char const* other) const
 }
 
 
-/// <summary>
-/// Compares this string against another for equality.
-/// Two strings that have never been set count as equal, and a string that has been set
-/// never matches one that has not.
-/// </summary>
-/// <returns>bool; Are the two strings the same?</returns>
 bool Wstring::operator==(IN Wstring const& other) const
 {
 	if ((str == NULL) && (other.str == NULL))
@@ -114,12 +87,6 @@ bool Wstring::operator==(IN Wstring const& other) const
 }
 
 
-/// <summary>
-/// Compares this string against a block of text for inequality.
-/// </summary>
-/// <returns>bool; Does the text differ from this string?</returns>
-/// <remarks>This string and the text supplied must each have been set; neither may be
-/// NULL.</remarks>
 bool Wstring::operator!=(IN char const* other) const
 {
 	if (strcmp(str, other) != 0)
@@ -129,12 +96,6 @@ bool Wstring::operator!=(IN char const* other) const
 }
 
 
-/// <summary>
-/// Compares this string against another for inequality.
-/// Two strings that have never been set count as equal, and a string that has been set
-/// always differs from one that has not.
-/// </summary>
-/// <returns>bool; Do the two strings differ?</returns>
 bool Wstring::operator!=(IN Wstring const& other) const
 {
 	if ((str == NULL) && (other.str == NULL))
@@ -150,11 +111,6 @@ bool Wstring::operator!=(IN Wstring const& other) const
 }
 
 
-/// <summary>
-/// Assigns a block of text to this string.
-/// The text is copied, so the source may be discarded afterwards.
-/// </summary>
-/// <returns>Returns with a reference to this string.</returns>
 Wstring& Wstring::operator=(char const* other)
 {
 	set(other);
@@ -162,11 +118,6 @@ Wstring& Wstring::operator=(char const* other)
 }
 
 
-/// <summary>
-/// Assigns another string to this one.
-/// The text is copied, so the two strings share no memory afterwards.
-/// </summary>
-/// <returns>Returns with a reference to this string.</returns>
 Wstring& Wstring::operator=(IN Wstring const& other)
 {
 	if (*this == other)
@@ -177,11 +128,6 @@ Wstring& Wstring::operator=(IN Wstring const& other)
 }
 
 
-/// <summary>
-/// Appends a block of text onto the end of the string.
-/// A NULL source is quietly ignored rather than treated as an error.
-/// </summary>
-/// <param name="s">The text to append.</param>
 char Wstring::cat(IN char const* s)
 {
 	char* oldStr;
@@ -216,13 +162,6 @@ char Wstring::cat(IN char const* s)
 }
 
 
-/// <summary>
-/// Appends a fixed number of characters onto the end of the string.
-/// Use this routine when the source is not necessarily terminated, such as a run of
-/// characters carved out of a larger buffer.
-/// </summary>
-/// <param name="size">The number of characters to take from the source.</param>
-/// <param name="s">The characters to append.</param>
 char Wstring::cat(unsigned int size, IN char const* s)
 {
 	char* oldStr;
@@ -256,19 +195,12 @@ char Wstring::cat(unsigned int size, IN char const* s)
 }
 
 
-/// <summary>
-/// Appends another string onto the end of this one.
-/// </summary>
 char Wstring::cat(IN Wstring const& other)
 {
 	return(cat(other.get()));
 }
 
 
-/// <summary>
-/// Appends a block of text onto the end of this string.
-/// </summary>
-/// <returns>Returns with a reference to this string, so that appends may be chained.</returns>
 Wstring& Wstring::operator+=(IN char const* string)
 {
 	cat(string);
@@ -276,10 +208,6 @@ Wstring& Wstring::operator+=(IN char const* string)
 }
 
 
-/// <summary>
-/// Appends another string onto the end of this one.
-/// </summary>
-/// <returns>Returns with a reference to this string, so that appends may be chained.</returns>
 Wstring& Wstring::operator+=(IN Wstring const& other)
 {
 	cat(other.get());
@@ -287,11 +215,6 @@ Wstring& Wstring::operator+=(IN Wstring const& other)
 }
 
 
-/// <summary>
-/// Joins this string and a block of text into a new string.
-/// Neither operand is disturbed.
-/// </summary>
-/// <returns>Returns with a new string holding this string followed by the text.</returns>
 Wstring Wstring::operator+(IN char const* string) const
 {
 	Wstring temp = *this;
@@ -300,11 +223,6 @@ Wstring Wstring::operator+(IN char const* string) const
 }
 
 
-/// <summary>
-/// Joins two strings into a new string.
-/// Neither operand is disturbed.
-/// </summary>
-/// <returns>Returns with a new string holding this string followed by the other.</returns>
 Wstring Wstring::operator+(IN Wstring const& s) const
 {
 	Wstring temp = *this;
@@ -339,8 +257,6 @@ char Wstring::remove(int pos, int count)
 		return(FALSE);
 
 	s = new char[len - count + 1];
-
-	///////DBGMSG("Wstring::remove  POS: "<<pos<<"  LEN: "<<len);
 
 	// put nulls on both ends of substring to be removed
 	str[pos] = 0;
@@ -384,10 +300,6 @@ char Wstring::removeChar(char c)
 }
 
 
-/// <summary>
-/// Removes all white space from the string.
-/// Both spaces and tabs are stripped out, wherever in the string they occur.
-/// </summary>
 void Wstring::removeSpaces(void)
 {
 	removeChar(' ');
@@ -395,9 +307,6 @@ void Wstring::removeSpaces(void)
 }
 
 
-/// <summary>
-/// Frees the text and leaves the string empty.
-/// </summary>
 void Wstring::clear(void)
 {
 	if (str)
@@ -406,12 +315,6 @@ void Wstring::clear(void)
 }
 
 
-/// <summary>
-/// Resizes the string to an empty buffer of the size requested.
-/// Any previous contents are discarded. Use this routine when the string is about to be
-/// filled in by other code writing through the raw text pointer.
-/// </summary>
-/// <param name="size">The number of bytes to reserve, terminator included.</param>
 void Wstring::setSize(int size)
 {
 	clear();
@@ -423,14 +326,8 @@ void Wstring::setSize(int size)
 
 
 /// <summary>
-/// Copies the string into a fixed width field.
-/// This routine is used to lay text out in columns -- the destination is padded out to
-/// the requested width with spaces.
+/// Pads the text with spaces. The buffer needs len + 1 bytes.
 /// </summary>
-/// <param name="dest">The buffer to copy the text into.</param>
-/// <param name="len">The width of the field to fill.</param>
-/// <remarks>Be sure the destination buffer is big enough for the field width plus a
-/// terminator.</remarks>
 void Wstring::cellCopy(char* dest, unsigned int len) const
 {
 	unsigned int i;
@@ -442,13 +339,6 @@ void Wstring::cellCopy(char* dest, unsigned int len) const
 }
 
 
-/// <summary>
-/// Fetches the raw text of the string.
-/// Use this routine to hand the string to the C library, or to any other code that deals
-/// in plain character pointers.
-/// </summary>
-/// <returns>Returns with a pointer to the text. A string that was never set yields an
-/// empty string rather than NULL.</returns>
 char* Wstring::get(void) const
 {
 	if (!str)
@@ -457,12 +347,6 @@ char* Wstring::get(void) const
 }
 
 
-/// <summary>
-/// Fetches a single character out of the string.
-/// </summary>
-/// <param name="index">The position of the character to fetch.</param>
-/// <returns>Returns with the character found, or zero if the position lies past the end
-/// of the string.</returns>
 char Wstring::get(unsigned int index)
 {
 	if (index < strlen(str))
@@ -471,10 +355,6 @@ char Wstring::get(unsigned int index)
 }
 
 
-/// <summary>
-/// Fetches the length of the string.
-/// </summary>
-/// <returns>Returns with the number of characters in the string.</returns>
 unsigned int Wstring::length(void) const
 {
 	if (str == NULL)
@@ -580,12 +460,6 @@ char Wstring::replace(char const* replaceThis, char const* withThis)
 }
 
 
-/// <summary>
-/// Sets the string to a copy of the text supplied.
-/// The string always owns its own memory, so the source may be discarded once this
-/// routine returns. Any previous contents are freed.
-/// </summary>
-/// <param name="s">The text to copy.</param>
 char Wstring::set(IN char const* s)
 {
 	unsigned int len;
@@ -601,13 +475,6 @@ char Wstring::set(IN char const* s)
 }
 
 
-/// <summary>
-/// Sets a single character within the string.
-/// </summary>
-/// <param name="c">The character to store.</param>
-/// <param name="index">The position within the string to store it at.</param>
-/// <returns>Returns true if the character was stored, false if the position lies past the
-/// end of the string.</returns>
 char Wstring::set(char c, unsigned int index)
 {
 	if (index >= (unsigned int)strlen(str))
@@ -619,13 +486,6 @@ char Wstring::set(char c, unsigned int index)
 }
 
 
-/// <summary>
-/// Sets the string from a fixed number of characters.
-/// Use this routine when the source is not necessarily terminated, such as a run of
-/// characters carved out of a larger buffer. The copy is always terminated.
-/// </summary>
-/// <param name="size">The number of characters to copy from the source.</param>
-/// <param name="string">The characters to copy.</param>
 char Wstring::set(unsigned int size, IN char const* string)
 {
 	unsigned int len;

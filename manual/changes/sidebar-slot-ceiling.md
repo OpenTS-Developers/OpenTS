@@ -1,5 +1,5 @@
 ---
-title: Stop a tall picture from laying out more sidebar rows than a strip holds
+title: Fix memory errors with more than 20 rows of cameos at high resolutions
 category: fix
 release: 0.1.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero]
 ---
 
-Each sidebar strip now supports up to 60 visible rows instead of 20. Taller rendering resolutions no longer write beyond the row storage. Above 60 rows, the sidebar artwork stops at the last supported row.
+The sidebar can now show up to 60 rows of cameos. Before, a resolution with room for more than 20 overwrote other memory. If there is room for more than 60, the background of the sidebar ends below the last row.

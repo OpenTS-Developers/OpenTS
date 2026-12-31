@@ -1,13 +1,13 @@
 ---
 key: RequiredAddon
 scope: campaign
-label: Campaign expansion
+label: Campaigns
+summary: "0 lists the campaign only in the base game, and 1 only in Firestorm."
+section: campaign-progression#new-campaigns
 see_also: ["Description", "Scenario"]
 when_omitted:
   kind: value
   value: "0"
 ---
 
-`0` marks a base-game campaign and `1` a Firestorm campaign. The mission list shows base-game campaigns only while no expansion is running, and Firestorm campaigns only while Firestorm is running, so the two sets never appear together.
-
-`-1` shows the campaign whenever any expansion is running. Any other number matches no expansion, so the campaign never appears in the list.
+`-1` works like `1`, because Firestorm is the only expansion. With any other number, the campaign is never listed.

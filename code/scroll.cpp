@@ -26,11 +26,6 @@
  *                                                                                             *
  *                  Last Update : August 25, 1995 [JLB]                                        *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   ScrollClass::AI -- Handles scroll AI processing.                                          *
- *   ScrollClass::ScrollClass -- Constructor for the scroll class object.                      *
- *   ScrollClass::Set_Autoscroll -- Turns autoscrolling on or off.                             *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -44,6 +39,7 @@
 #include "_rules.h"
 #include "_surface.h"
 #include "_tactica.h"
+#include "_ui.h"
 #include "building.h"
 #include "cell.h"
 #include "dbgprint.h"
@@ -58,9 +54,12 @@
 #include "rules.h"
 #include "savestream.h"
 #include "sdl/sdlwindow.h"
+#include "session.h"
 #include "suprtype.h"
 #include "surface.h"
 #include "tactical.h"
+#include "ui/uishell.h"
+#include "vox.h"
 #include "vidscale.h"
 #include "waypoint.h"
 #include "windowevent.hh"
@@ -70,23 +69,23 @@
 #include <algorithm>
 
 
-// for some reason in wave..
 extern FacingType Facing_Between_Points(Point2D const & pt1, Point2D const & pt2);
 
 #define	SCROLL_DELAY	1
 
 CDTimerClass<SystemTimerClass> ScrollClass::Counter;
 
-// Steps from the scroll tables are paced off the clock at this rate, not off the frames drawn.
+// The scroll speeds are in pixels per 1/60 second.
 #define	SCROLL_STEPS_PER_SECOND	60
 
-// Caps what a poll may cover, so a wait on a dialog or a load does not return as one long jump.
+// Don't jump too far after a long frame.
 #define	MAX_SCROLL_STEPS_PER_POLL	4.0
 
 static unsigned int _LastScrollPollTime = 0;
+// The time since the last call of Scroll_AI, in 1/60 seconds.
 static double _ScrollFraction = 0.0;
 
-// Sub-pixel parts of a scaled step, which truncation would otherwise drop at every poll.
+// Fractions of pixels, added to the next step.
 static double _EdgeScrollRemainder = 0.0;
 static double _CoastRemainderX = 0.0;
 static double _CoastRemainderY = 0.0;
@@ -117,22 +116,10 @@ ScrollClass::ScrollClass(void) :
 }
 
 
-/// <summary>
-/// Lists the members the scroll handler holds.
-/// </summary>
-/// <param name="stream">The stream carrying the members.</param>
 void ScrollClass::Serialize(SaveStreamClass & stream)
 {
 	BASECLASS::Serialize(stream);
 
-	// Counter -- it paces the inertia ramp off the system clock, so a saved value would carry the
-	// time of the save into the loaded game.
-	// Inertia -- the state of a drag on the tactical map, which no held button survives to
-	// continue.
-	// IsCoastScrollAllowed
-	// RightPressPoint
-	// IsDragOperation
-	// IsMouseDown -- likewise the drag state, which no held button survives to continue.
 }
 
 
@@ -163,18 +150,9 @@ void ScrollClass::AI(KeyNumType &input, Point2D const & xy)
 
 
 /// <summary>
-/// Determines what lies underneath a point on the tactical view.
-/// This routine is used by the mouse handling before it can decide on an action. Enemy
-/// objects the player is not meant to see -- cloaked units and invisible types -- are not
-/// reported, and neither is anything hidden behind shroud or fog.
+/// The point is relative to the tactical view. Returns false outside the map. The object is NULL if
+/// the player can't see it.
 /// </summary>
-/// <param name="point">The mouse position, relative to the tactical view.</param>
-/// <param name="cell">Receives the cell that lies under the point.</param>
-/// <param name="coord">Receives the coordinate that lies under the point.</param>
-/// <param name="object">Receives the object under the point, or NULL if there is none.</param>
-/// <param name="fog">Receives whether the spot is covered by fog of war.</param>
-/// <param name="shadow">Receives whether the spot is covered by shroud.</param>
-/// <returns>bool; Does the point lie over the map?</returns>
 bool ScrollClass::Resolve_Point(Point2D const & point, Cell & cell, Coord & coord, ObjectClass * & object, bool & fog, bool & shadow)
 {
 	object = NULL;
@@ -214,8 +192,6 @@ bool ScrollClass::Resolve_Point(Point2D const & point, Cell & cell, Coord & coor
 			TechnoClass * techno = Dynamic_Cast<TechnoClass *>(object);
 			if (techno != NULL) {
 
-				// DisplayClass::Mouse_Left_Release refuses to handle clicks on VISUAL_HIDDEN technos.
-				// This is used to make cloaked allied objects unclickable in campaigns.
 				if (!techno->IsOwnedByPlayer && ((techno->Cloak == CLOAKED && (!PlayerPtr->Is_Ally(techno) || techno->Visual_Character() == VISUAL_HIDDEN) && !techno->Is_Sensed_By_Player()) || techno->TClass->IsInvisible)) {
 					object = NULL;
 				}
@@ -235,17 +211,6 @@ bool ScrollClass::Resolve_Point(Point2D const & point, Cell & cell, Coord & coor
 }
 
 
-/// <summary>
-/// Determines what a left click at this spot would do.
-/// This routine decides both the shape of the mouse cursor and what the click will actually
-/// perform. When something is selected, the answer comes from the selected object. Otherwise
-/// it reflects whichever special mode the map has been put into -- repair, sell, power,
-/// waypoint or super weapon targeting -- and falls back to plain selection.
-/// </summary>
-/// <param name="cell">The cell the mouse is currently over.</param>
-/// <param name="object">The object the mouse is over, or NULL if there is none.</param>
-/// <param name="check_fog">Should the action be limited by what the fog of war hides?</param>
-/// <returns>Returns with the action that a left click would perform.</returns>
 ActionType ScrollClass::What_Action(Cell const & cell, ObjectClass * object, bool check_fog)
 {
 	ActionType action = ACTION_NONE;
@@ -254,7 +219,7 @@ ActionType ScrollClass::What_Action(Cell const & cell, ObjectClass * object, boo
 	**	If there is a currently selected object, then the action to perform if
 	**	the left mouse button were clicked must be determined.
 	*/
-	if (CurrentObject.Count()) {
+	if (CurrentObject.Count() && !Session.Is_Replay()) {
 		if (object != NULL) {
 			action = Best_Selected_Object()->What_Action(object);
 		} else {
@@ -310,11 +275,6 @@ ActionType ScrollClass::What_Action(Cell const & cell, ObjectClass * object, boo
 				PlayerPtr->Fetch_Waypoint_Data(waypoint, path, waypoint_id);
 			}
 
-			/*
-			 * Dragging a waypoint takes priority. Otherwise, a plain click on an earlier
-			 * waypoint of the selected path loops it back there, Shift or any other
-			 * waypoint picks one up, and an empty cell places a new waypoint if possible.
-			 */
 			if (Map.DraggedWaypoint != NULL) {
 				action = ACTION_DRAG_WAYPOINT;
 
@@ -371,23 +331,17 @@ ActionType ScrollClass::What_Action(Cell const & cell, ObjectClass * object, boo
 		}
 	}
 
+	// In a replay, the player can only select units.
+	if (Session.Is_Replay() && action != ACTION_SELECT) {
+		action = ACTION_NONE;
+	}
+
 	return(action);
 }
 
 
-/// <summary>
-/// Handles scrolling the map when the mouse rests against a screen edge.
-/// The direction is taken from where the cursor sits, biased toward the cardinal directions
-/// so that the corners are not too easy to hit by accident. The cursor is set to the matching
-/// scroll arrow, or its barred version when the map cannot travel that way. Scrolling gathers
-/// speed the longer the cursor is held at the edge and coasts back down once it leaves.
-/// </summary>
-/// <param name="point">The current mouse position, relative to the tactical view.</param>
 void ScrollClass::Scroll_Edge(Point2D const & point)
 {
-	/*
-	 * If mouse is down, then don't allow edge scrolling of the tactical map.
-	 */
 	if (IsMouseDown != true) {
 		/*
 		**	Special check to not scroll within the special no-scroll regions.
@@ -454,6 +408,7 @@ void ScrollClass::Scroll_Edge(Point2D const & point)
 				**	The mouse is over a scroll region so set the mouse shape accordingly if the map
 				**	can be scrolled in the direction indicated.
 				*/
+				// Before ScrollMultiplier. The first one is the fastest.
 				static int _rate[9] = {
 					0x00E0*2,
 					0x00C0*2,
@@ -518,10 +473,6 @@ void ScrollClass::Scroll_Edge(Point2D const & point)
 }
 
 
-/// <summary>Handles the mouse tracking for the tactical map.
-/// This routine is called on every input poll. It feeds the current mouse position to the map as
-/// a held drag, a coast scroll, or a plain hover that keeps the action cursor up to date, and
-/// lets the map scroll when the cursor rests against a screen edge.</summary>
 void ScrollClass::Scroll_AI(void)
 {
 	unsigned int now = Get_Game_Time();
@@ -544,12 +495,12 @@ void ScrollClass::Scroll_AI(void)
 			}
 			return;
 		} else {
-			Cell			cell;						/// cell click happened over
-			Coord			coord;						/// coord click happened over
+			Cell			cell;
+			Coord			coord;
 			ObjectClass *	object /*= 0*/;				// what object is in the cell
-			bool			fog;						/// is the cell in fog or not
+			bool			fog;
 			bool			shadow;						// is the cell in shadow or not
-			if (Resolve_Point(point, cell, coord, object, fog, shadow)) {
+			if (!UIShell.Owns_Pointer() && Resolve_Point(point, cell, coord, object, fog, shadow)) {
 				HoverObject = object;
 				Map.Mouse_Left_Up(cell, shadow, object, What_Action(cell, object, true));
 			} else {
@@ -564,11 +515,9 @@ void ScrollClass::Scroll_AI(void)
 
 
 /// <summary>
-/// Is the tactical map currently in motion?
-/// This routine is used to hold off work that would fight with a scroll already under way. A
-/// drag operation counts as scrolling just as much as actual map movement does.
+/// Also returns true as long as a mouse button is held down over the tactical view, or if input is
+/// ignored.
 /// </summary>
-/// <returns>bool; Is the map moving or being dragged about?</returns>
 bool ScrollClass::Is_Scrolling(void) const
 {
 	if (IsMouseDown || IgnoreInput) {
@@ -581,11 +530,6 @@ bool ScrollClass::Is_Scrolling(void) const
 }
 
 
-/// <summary>
-/// Turns mouse button events, with positions in frame coordinates, into tactical map actions.
-/// A drag keeps the mouse capture so it survives the cursor leaving the window. Events are
-/// dropped while the map is inactive or input is ignored.
-/// </summary>
 void ScrollClass::Handle_Window_Event(WindowEvent const & event)
 {
 	if (!TacticalActive) {
@@ -612,16 +556,17 @@ void ScrollClass::Handle_Window_Event(WindowEvent const & event)
 		return;
 	}
 
+	// If something else takes the mouse, the drag has to end in any case.
 	if (IgnoreInput && event.Type != WINDOW_EVENT_CAPTURE_LOST) {
 		return;
 	}
 
-	Cell			cell;						/// cell click happened over
-	Coord			coord;						/// coord click happened over
+	Cell			cell;
+	Coord			coord;
 	ObjectClass *	object;						// what object is in the cell
-	bool			fog;						/// is the cell in fog or not
+	bool			fog;
 	bool			shadow;						// is the cell in shadow or not
-	Point2D			point;						/// click position relative to the tactical view
+	Point2D			point;						// Relative to the tactical view.
 
 	bool const press = (event.Type == WINDOW_EVENT_MOUSE_DOWN);
 	bool const release = (event.Type == WINDOW_EVENT_MOUSE_UP);
@@ -651,8 +596,13 @@ void ScrollClass::Handle_Window_Event(WindowEvent const & event)
 			point.X = event.X - TacticalRect.X;
 			point.Y = event.Y - TacticalRect.Y;
 
-			Resolve_Point(point, cell, coord, object, fog, shadow);
-			Map.Mouse_Left_Release(coord, cell, object, What_Action(cell, object, false));
+			// The mouse may have left the tactical view since the button was pressed.
+			if (Map.PendingObjectPtr != NULL && !TacticalRect.Is_Point_Within(Point2D(event.X, event.Y))) {
+				Speak(VOX_DEPLOY);
+			} else {
+				Resolve_Point(point, cell, coord, object, fog, shadow);
+				Map.Mouse_Left_Release(coord, cell, object, What_Action(cell, object, false));
+			}
 			IsMouseDown = false;
 			Main_Window_Capture_Mouse(false);
 		}
@@ -681,15 +631,6 @@ void ScrollClass::Handle_Window_Event(WindowEvent const & event)
 }
 
 
-/// <summary>
-/// Handles coast scrolling while the right mouse button is dragged.
-/// Once the mouse has travelled far enough from the press point to count as a drag rather
-/// than a click, the map scrolls away from that point at a speed set by how far the mouse has
-/// been pulled and by the player's scroll method and rate options. The cursor is updated to
-/// show which directions the map can still travel in. Starting a coast scroll cancels any
-/// rubber band selection that was under way.
-/// </summary>
-/// <param name="point">The current mouse position, relative to the tactical view.</param>
 void ScrollClass::Scroll_Coast(Point2D const & point)
 {
 	if (!GameActive) {
@@ -747,9 +688,7 @@ void ScrollClass::Scroll_Coast(Point2D const & point)
 
 			switch (Options.Get_Scroll_Method()) {
 
-				case 0: {
-					// This offset stands until the hand moves; the methods below warp the
-					// pointer back and so consume it once.
+				case 0: {	// Scroll faster the farther the mouse is from the starting point.
 					int stepx = abs(int((double)posx * (1.0 / (double)(Options.ScrollRate + 1))));
 					int stepy = abs(int((double)posy * (1.0 / (double)(Options.ScrollRate + 1))));
 
@@ -762,7 +701,7 @@ void ScrollClass::Scroll_Coast(Point2D const & point)
 					break;
 				}
 
-				case 1:
+				case 1:	// Scroll by the distance that the mouse was moved, and put it back.
 					distx = abs(int((double)posx * (12.0 / (double)(Options.ScrollRate + 1))));
 					disty = abs(int((double)posy * (12.0 / (double)(Options.ScrollRate + 1))));
 					if (distx + disty > 0) {
@@ -772,7 +711,7 @@ void ScrollClass::Scroll_Coast(Point2D const & point)
 					}
 					break;
 
-				case 2:
+				case 2:	// The same in the opposite direction.
 					posx = -posx;
 					posy = -posy;
 					distx = abs(int((double)posx * (12.0 / (double)(Options.ScrollRate + 1))));
@@ -785,6 +724,7 @@ void ScrollClass::Scroll_Coast(Point2D const & point)
 					break;
 			}
 
+			// Collect the directions in which we can't scroll, for the cursor.
 			int index = 0;
 			for (int direction = FACING_FIRST; direction < FACING_COUNT; direction += FACING_90) {
 				int dist = 1;
@@ -829,12 +769,6 @@ void ScrollClass::Scroll_Coast(Point2D const & point)
 }
 
 
-/// <summary>
-/// Handles the right mouse button being released over the tactical map.
-/// A release that ends a coast scroll drag merely restores the normal cursor. Otherwise the
-/// base class gets the release and treats it as the ordinary deselect click.
-/// </summary>
-/// <param name="point">The mouse position, relative to the tactical view.</param>
 void ScrollClass::Mouse_Right_Release(Point2D const & point)
 {
 	if (IsDragOperation) {
@@ -846,12 +780,6 @@ void ScrollClass::Mouse_Right_Release(Point2D const & point)
 }
 
 
-/// <summary>
-/// Handles the right mouse button being pressed over the tactical map.
-/// The press point is remembered so that Scroll_Coast can measure any subsequent drag against
-/// it. The mouse is shown again in case something had hidden it.
-/// </summary>
-/// <param name="point">The mouse position, relative to the tactical view.</param>
 void ScrollClass::Mouse_Right_Press(Point2D const & point)
 {
 	if (!IgnoreInput) {
@@ -863,12 +791,6 @@ void ScrollClass::Mouse_Right_Press(Point2D const & point)
 }
 
 
-/// <summary>
-/// Aborts any drag operation currently in progress.
-/// Besides letting the base class abandon the rubber band, this routine clears the mouse down
-/// latch and hands back the mouse capture, so a drag interrupted by another window does not
-/// leave the tactical map convinced the button is still held.
-/// </summary>
 void ScrollClass::Abort_Drag_Select(void)
 {
 	BASECLASS::Abort_Drag_Select();

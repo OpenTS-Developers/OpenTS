@@ -26,12 +26,6 @@
  *                                                                                             *
  *                  Last Update : July 26, 1996 [JLB]                                          *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   Combat_Anim -- Determines explosion animation to play.                                    *
- *   Explosion_Damage -- Inflict an explosion damage affect.                                   *
- *   Modify_Damage -- Adjusts damage to reflect the nature of the target.                      *
- *   Wide_Area_Damage -- Apply wide area damage to the map.                                    *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "always.h"
@@ -124,7 +118,8 @@ int Modify_Damage(int damage, WarheadTypeClass const * warhead, ObjectClass cons
 	}
 
 	int min_damage = warhead->MinDamage >= 0 ? warhead->MinDamage : Rule->MinDamage;
-	// Combining the two modifiers first would lose a point to rounding more often.
+	// Multiply in this order. If the two modifiers are multiplied first, the result can be a point
+	// lower.
 	int modified = damage * warhead->Modifier_Against(target.Class_Of()->Armor) * warhead->Kind_Modifier(target.RTTI);
 	damage = (min_damage > 0) ? 1 : 0;
 	if (modified) {
@@ -161,13 +156,6 @@ int Modify_Damage(int damage, WarheadTypeClass const * warhead, ObjectClass cons
 }
 
 
-/// <summary>
-/// Handles the chain reaction of a tiberium field.
-/// This routine is called when a cell of chain reactive growth is disturbed. The tiberium
-/// there goes up, damaging whatever is standing in the blast, and the neighboring growth
-/// is set off in turn so that the reaction ripples across the field.
-/// </summary>
-/// <param name="cell">The cell whose growth should be set off.</param>
 void Chain_Reaction_Damage(Cell const & cell)
 {
 	CellClass * cellptr = &Map[cell];
@@ -213,7 +201,12 @@ void Chain_Reaction_Damage(Cell const & cell)
 
 				CellClass * adjacent_ptr = &Map[adjacent];
 				if (adjacent_ptr->Tiberium_Type_Here() != TIBERIUM_NONE && adjacent_ptr->OverlayData > 2 && Percent_Chance(80)) {
-					new AnimClass(AnimTypes[AnimTypeClass::From_Name("INVISO")], adjacent, Random_Pick(TICKS_PER_SECOND, 8 * TICKS_PER_SECOND));
+					// INVISO is invisible. It does its damage after the delay and sets off the next
+					// cell.
+					AnimType type = AnimTypeClass::From_Name("INVISO");
+					if (type != ANIM_NONE) {
+						new AnimClass(AnimTypes[type], adjacent, Random_Pick(TICKS_PER_SECOND, 8 * TICKS_PER_SECOND));
+					}
 				}
 			}
 
@@ -225,13 +218,7 @@ void Chain_Reaction_Damage(Cell const & cell)
 }
 
 
-/// <summary>
-/// Determines the distance between two points, ignoring a slight height difference.
-/// This routine is used when explosion damage is being dealt out, so that a victim
-/// perched a fraction of a level above or below the blast is not judged to be further
-/// away than one standing level with it.
-/// </summary>
-/// <returns>Returns with the distance between the two coordinates.</returns>
+// Ignores height differences of less than one level.
 inline static int Explosion_Distance(Coord const & coord1, Coord const & coord2)
 {
 	int z1 = coord1.Z;
@@ -290,6 +277,7 @@ void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, W
 
 	CellClass * cellptr = &Map[cell];
 
+	// Flying objects aren't in the lists of the cells, so look for them here.
 	if (Map.Get_Height_GL(cell) < coord.Z) {
 		int index;
 
@@ -337,6 +325,7 @@ void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, W
 
 	}
 
+	// Find the object at the center.
 	CellClass *cptr = cellptr;
 	ObjectClass *impacto;
 	bool isbridge = false;
@@ -404,11 +393,11 @@ void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, W
 				distance = 0;
 			} else {
 				distance = Explosion_Distance(coord, object->Target_Coord());
-				if (object->RTTI == RTTI_AIRCRAFT) {
+				if (object->RTTI == RTTI_AIRCRAFT && object->In_Air()) {
 					distance /= 2;
 				}
 			}
-			if (object->Strength > 0 && object->IsDown && !object->IsInLimbo && distance < range) {
+			if (object->Strength > 0 && object->IsDown && !object->IsInLimbo && distance <= range) {
 				int damage = strength;
 				if (warhead != Rule->IonStormWarhead || !object->Is_Foot() || ((FootClass *)object)->Team == NULL || !((FootClass *)object)->Team->Class->IsIonImmune) {
 					object->Take_Damage(damage, distance, warhead, source);
@@ -418,6 +407,7 @@ void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, W
 	}
 
 	double rocking_force = std::min(strength * 0.01, 4.0);
+	// Rock the vehicles nearby.
 	if (warhead->IsRocker && rocking_force > 0.3) {
 		for (int x = cell.X - 3; x <= cell.X + 3; x++) {
 			for (int y = cell.Y - 3; y <= cell.Y + 3; y++) {
@@ -492,6 +482,7 @@ void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, W
 						if (bridge_damaged) {
 							break;
 						}
+					// The ion cannon tries up to four times.
 					} while (ion_cannon && tries > 0);
 
 					if (bridge_damaged) {
@@ -544,6 +535,7 @@ void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, W
 		}
 	}
 
+	// Blow up barrels and set fire to the ones next to them.
 	if (cellptr->Overlay != OVERLAY_NONE && OverlayTypes[cellptr->Overlay]->IsExplosive) {
 		cellptr->Register_For_Redraw();
 		cellptr->Overlay = OVERLAY_NONE;
@@ -552,7 +544,9 @@ void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, W
 		Map.Update_Cell_Subzones(cellptr->CellID);
 		TechnoClass::Remove_Target(cellptr);
 
-		new AnimClass(Rule->BarrelExplode, coord);
+		if (Rule->BarrelExplode != NULL) {
+			new AnimClass(Rule->BarrelExplode, coord);
+		}
 		Explosion_Damage(coord, Rule->AmmoCrateDamage, NULL, Rule->C4Warhead, true);
 		for (int i = 0; i < Rule->BarrelDebris.Count(); i++) {
 			if (Percent_Chance(15)) {
@@ -570,11 +564,15 @@ void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, W
 		for (int f = 0; f < ARRAY_SIZE(_part_facings); f++) {
 			Coord adjacent = Adjacent_Coord_With_Height(coord, _part_facings[f]);
 			if (Map[adjacent].Overlay != OVERLAY_NONE && OverlayTypes[Map[adjacent].Overlay]->IsExplosive) {
-				new AnimClass(AnimTypes[AnimTypeClass::From_Name("FIRE3")], adjacent, Random_Pick(1, 3) + 3);
+				AnimType type = AnimTypeClass::From_Name("FIRE3");
+				if (type != ANIM_NONE) {
+					new AnimClass(AnimTypes[type], adjacent, Random_Pick(1, 3) + 3);
+				}
 			}
 		}
 	}
 
+	// Deform the ground and collapse cliffs.
 	if (strength > warhead->DeformThreshhold) {
 		if (Percent_Chance((strength * 0.01) * warhead->Deform * 100.0) && !(Map[coord].IsUnderBridge && coord.Z >= BRIDGE_LEPTON_HEIGHT + Map.Get_Height_GL(coord))) {
 			Map.Deform_Terrain(coord.As_Cell(), false);
@@ -597,6 +595,7 @@ void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, W
 		psys->Spawn_Held_Particle(coord, coord);
 	}
 
+	// Crack the ice.
 	if ((warhead->IsWallDestroyer || warhead->IsFire) && !(Map[coord].IsUnderBridge && coord.Z >= BRIDGE_LEPTON_HEIGHT + Map.Get_Height_GL(coord))) {
 		Map.DirtyIceCells.Clear();
 		if (Map.Crack_Ice(cellptr, NULL)) {
@@ -662,16 +661,9 @@ AnimTypeClass const * Combat_Anim(int damage, WarheadTypeClass const * warhead, 
 }
 
 
-/// <summary>
-/// Creates the lighting flash of an explosion.
-/// This routine is called alongside the explosion animation so that a bright warhead
-/// briefly lights up the terrain around the blast.
-/// </summary>
-/// <param name="coord">The coordinate the blast is centered upon.</param>
-/// <param name="damage">The strength of the blast, which governs the size of the flash.</param>
-/// <param name="forced">Should the flash occur even if the warhead is not a bright one?</param>
 void Combat_Lighting(Coord coord, int damage, WarheadTypeClass const * warhead, bool forced)
 {
+	// The size of the light is a quarter of the damage, but between 21 and 63.
 	if (forced || warhead != NULL && warhead->IsBright) {
 		damage *= 64;
 		int size = damage >> 8;
@@ -755,42 +747,18 @@ void Wide_Area_Damage(Coord const & coord, LEPTON radius, int rawdamage, TechnoC
 }
 
 
-/// <summary>
-/// Determines the pitch to launch a ballistic projectile at.
-/// This is the routine the weapon code calls when it wants to lob something at a target.
-/// It takes the solution from Calculate_Projectile_Angle and turns it into a pitch the launcher
-/// can be aimed with, correcting the flat solution when it would send the shot skyward.
-/// </summary>
-/// <param name="high_arc">Should the shot be lobbed rather than fired flat?</param>
-/// <param name="speed">The speed the projectile will be launched at.</param>
-/// <param name="distance">The horizontal distance to the target.</param>
-/// <param name="height">The height of the target relative to the launch point.</param>
-/// <param name="gravity">The gravity that will act upon the projectile.</param>
-/// <param name="pitch">Reference to the pitch to be filled in.</param>
-/// <returns>bool; Was a firing solution found?</returns>
+// acos can't return a negative angle. If the angle gets smaller for a longer distance, aim
+// downwards.
 bool Calculate_Projectile_Pitch(bool high_arc, int speed, int distance, int height, double gravity, DirType & pitch)
 {
-	/*
-	 * Try launching the projectile as requested.
-	 */
 	double angle;
 	if (Calculate_Projectile_Angle(high_arc, speed, distance, height, gravity, angle)) {
 
-		/*
-		 * The high arc always goes upwards, so just return the angle.
-		 */
 		if (high_arc) {
 			pitch = DirType(angle);
 			return(true);
 		}
 
-		/*
-		 * The low arc solution can also come back pointing upwards, which makes no sense for
-		 * a flat shot. Solving again for a slightly greater distance reveals which way it
-		 * points: a smaller angle means the solution is the wrong way round and is reversed.
-		 * At the very end of the range the greater distance has no solution, and the shot
-		 * points upwards.
-		 */
 		double test;
 		if (Calculate_Projectile_Angle(false, speed, distance + 1, height, gravity, test) && test < angle) {
 			pitch = DirType(-angle);
@@ -804,18 +772,8 @@ bool Calculate_Projectile_Pitch(bool high_arc, int speed, int distance, int heig
 
 
 /// <summary>
-/// Determines the elevation angle for a ballistic shot.
-/// This routine solves the projectile equation for the angle that will drop the shot onto
-/// the target. A reachable target usually has two answers -- a flat fast one and a lobbed
-/// one -- and the caller says which of them it wants.
+/// Returns false if the projectile can't reach the target.
 /// </summary>
-/// <param name="high_arc">Should the lobbed solution be returned rather than the flat one?</param>
-/// <param name="speed">The speed the projectile will be launched at.</param>
-/// <param name="distance">The horizontal distance to the target.</param>
-/// <param name="height">The height of the target relative to the launch point.</param>
-/// <param name="gravity">The gravity that will act upon the projectile.</param>
-/// <param name="angle">Reference to the angle, in radians, to be filled in.</param>
-/// <returns>bool; Was a firing solution found?</returns>
 bool Calculate_Projectile_Angle(bool high_arc, int speed, int distance, int height, double gravity, double & angle)
 {
 	if ((double)distance == 0.0) {
@@ -832,20 +790,14 @@ bool Calculate_Projectile_Angle(bool high_arc, int speed, int distance, int heig
 	double g2 = gravity * gravity;
 	double dx2 = dx * dx;
 
-	/*
-	 * Check if the equation has solutions.
-	 */
 	double value = (v * v * vsq)
 				 - (2 * vsq * dy * gravity)
 				 - (g2 * dx2);
 
-	/*
-	 * Ensure we're not trying to divide by zero.
-	 */
 	double denominator = ((dy2 / dx2) + 1.0) * 2;
 
 	if (value < 0.0 || denominator == 0.0) {
-		return(false); /// No valid trajectory
+		return(false); // No valid trajectory
 	}
 
 	double numerator = !high_arc ? base + std::sqrt(value)
@@ -854,7 +806,6 @@ bool Calculate_Projectile_Angle(bool high_arc, int speed, int distance, int heig
 	value = numerator / denominator;
 
 	if (value >= 0.0) {
-		/// Calculate the angle
 		angle = DetMath::acos(std::sqrt(value) / v);
 		return(true);
 	}
@@ -862,35 +813,18 @@ bool Calculate_Projectile_Angle(bool high_arc, int speed, int distance, int heig
 }
 
 
-/// <summary>
-/// Determines the launch speed needed to cover a range.
-/// This routine is used by artillery style weapons to pick a muzzle velocity that will
-/// carry the shot out as far as the target sits.
-/// </summary>
-/// <param name="range">The distance the projectile must cover.</param>
-/// <param name="gravity">The gravity that will act upon the projectile.</param>
-/// <returns>Returns with the speed to launch the projectile at.</returns>
 MPHType Calculate_Projectile_Speed(int range, double gravity)
 {
+	// Enough for 1.2 times the range on level ground.
 	return((MPHType)(int)std::sqrt((double)range * gravity * 1.2));
 }
 
 
-/// <summary>
-/// Can a ballistic projectile reach the target at all?
-/// This routine is used before a lobbed weapon is allowed to fire so that the object does
-/// not line up a shot that gravity will never let it complete.
-/// </summary>
-/// <param name="speed">The speed the projectile would be launched at.</param>
-/// <param name="distance">The horizontal distance to the target.</param>
-/// <param name="height">The height of the target relative to the launch point.</param>
-/// <param name="gravity">The gravity that will act upon the projectile.</param>
-/// <returns>bool; Does a firing solution exist?</returns>
 bool Is_Projectile_Trajectory_Valid(int speed, int distance, int height, double gravity)
 {
 	double v = (double)speed;
 	double dx = (double)distance;
-	if (dx == 0.0) dx = 0.001; /// Avoid division by zero
+	if (dx == 0.0) dx = 0.001; // Avoid division by zero
 	double dy = (double)height;
 
 	double y2 = dy * dy;
@@ -898,9 +832,6 @@ bool Is_Projectile_Trajectory_Valid(int speed, int distance, int height, double 
 	double g2 = gravity * gravity;
 	double x2 = dx * dx;
 
-	/*
-	 * Check if the equation has solutions.
-	 */
 	double discriminant = (v * v * vsq)
 						- (2 * vsq * dy * gravity)
 						- (g2 * x2);
@@ -909,42 +840,27 @@ bool Is_Projectile_Trajectory_Valid(int speed, int distance, int height, double 
 		return(false);
 	}
 
-	/*
-	 * Ensure we're not trying to divide by zero.
-	 */
 	double denominator = 2 * ((y2 / x2) + 1.0);
 	if (denominator == 0.0) {
-		return(false); /// No valid trajectory
+		return(false); // No valid trajectory
 	}
 
 	double base = vsq - (dy * gravity);
 
 	if (((base + std::sqrt(discriminant)) / denominator) >= 0.0 ||
 		((base - std::sqrt(discriminant)) / denominator) >= 0.0) {
-		return(true); /// Valid trajectory exists
+		return(true); // Valid trajectory exists
 	}
-	return(false); /// No valid trajectory
+	return(false); // No valid trajectory
 }
 
 
-/// <summary>
-/// Fetches the Z adjustment to display an explosion with.
-/// Explosion animations are nudged toward the viewer so that the blast draws over the
-/// object it is consuming instead of disappearing behind it.
-/// </summary>
-/// <returns>Returns with the Z adjustment to hand to the animation.</returns>
 int Get_Explosion_Z(Coord coord)
 {
 	return(-15);
 }
 
 
-/// <summary>
-/// Fetches the gravity that acts upon a floating projectile.
-/// Bullets marked as floaters drift toward their target rather than plummeting, so the
-/// firing and trajectory routines use this gentler pull in place of the rule gravity.
-/// </summary>
-/// <returns>Returns with the gravity to use for a floating projectile.</returns>
 double Get_Floater_Gravity(void)
 {
 	return(Rule->Gravity * 0.5);

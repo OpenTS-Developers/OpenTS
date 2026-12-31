@@ -14,23 +14,20 @@
 #include <string_view>
 
 
-// The [Powerups] entry of one crate result.
 struct PowerupStruct {
-	// The relative odds of this result.
+	// Weight for the random choice.
 	int Shares = 0;
 
-	// The animation played when a crate gives this result.
 	AnimType Anim = ANIM_NONE;
 
-	// A value whose meaning depends on the result.
+	// The meaning depends on the crate. Percentages are stored as fractions.
 	double Data = 0.0;
 
-	// The Red Alert 2 water column. Outside a campaign, a result without it becomes money on water.
+	// If this is false, a crate on water gives money instead.
 	bool IsWaterAllowed = false;
 
 	void Read(std::string_view value);
 
-	// Reads or writes the entry in a save game.
 	template<typename S>
 	void Serialize(S & stream)
 	{

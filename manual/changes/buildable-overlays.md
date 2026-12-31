@@ -1,5 +1,5 @@
 ---
-title: Let a building be placed over an overlay
+title: Allow buildings on certain overlays
 category: feature
 release: 0.2.0
 targets:
@@ -12,4 +12,4 @@ targets:
 credit: [ZivDero, Rampastring]
 ---
 
-`BuildableOver=yes` in an overlay type's `rules.ini` section lets a structure be placed on cells that hold that overlay, by the player or by a computer house. The cell's land type must still allow building, and `BuildableOver` has no effect on a wall overlay.
+Players and the AI can place buildings on an overlay with [`BuildableOver=yes`](/keys/buildableover/). The land type of the cell still has to allow buildings, and the setting has no effect on walls.

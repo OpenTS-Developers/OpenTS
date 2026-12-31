@@ -1,5 +1,5 @@
 ---
-title: Let armor and firepower crates stack
+title: Allow armor and firepower crates to stack
 category: feature
 release: 0.2.0
 targets:
@@ -21,6 +21,8 @@ targets:
 credit: [ZivDero, dkeeton]
 ---
 
-`ArmorCrateStacks` and `FirepowerCrateStacks` in `[CrateRules]` of `rules.ini` let armor and firepower crates upgrade objects again at `yes`. `ArmorCrateStacksAdditively` and `FirepowerCrateStacksAdditively` in the same section make each upgrade add the corresponding `[Powerups]` entry's third field to the current multiplier at `yes`, including on the first pickup. With the additive settings disabled, each upgrade multiplies by that field.
+With [`ArmorCrateStacks=yes`](/keys/armorcratestacks/) and [`FirepowerCrateStacks=yes`](/keys/firepowercratestacks/) in `[CrateRules]`, units and buildings get the bonus of these crates more than once.
 
-dkeeton is credited for the ts-patches crate patch that first let armor crates stack.
+Each crate normally multiplies the bonus by the last number of its entry in [`[Powerups]`](/formats/powerups/). With [`ArmorCrateStacksAdditively=yes`](/keys/armorcratestacksadditively/) and [`FirepowerCrateStacksAdditively=yes`](/keys/firepowercratestacksadditively/), this value is added instead, [even for the first crate](/systems/crates/#armor-speed-and-firepower).
+
+dkeeton is credited for the patch in ts-patches that first let armor crates stack.

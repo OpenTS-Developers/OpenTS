@@ -1,5 +1,5 @@
 ---
-title: Play the incoming message sound once per received line
+title: Fix the message sound playing twice for chat messages
 category: fix
 release: 0.2.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero]
 ---
 
-A chat line received from another player during a game now plays the `IncomingMessage` sound, named under `[AudioVisual]` in `rules.ini`, once. It used to play it twice.
+During a game, a chat message from another player played the sound in [`IncomingMessage`](/keys/incomingmessage/) twice. Now it plays once for each line.

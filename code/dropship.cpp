@@ -58,9 +58,6 @@ void Draw_Cost(int cost, int maxcost, Surface & surface, Point2D const & drawpoi
 void Draw_Unit_Info(Surface *surface, ConvertClass *drawer, TechnoTypeClass *techtype, bool allowed);
 
 
-/// <summary>
-/// Creates an empty dropship loadout.
-/// </summary>
 DropshipLoadoutClass::DropshipLoadoutClass(void) :
 	EntryCount(0),
 	Entries{},
@@ -70,24 +67,12 @@ DropshipLoadoutClass::DropshipLoadoutClass(void) :
 }
 
 
-/// <summary>
-/// Destroys this dropship loadout.
-/// </summary>
 DropshipLoadoutClass::~DropshipLoadoutClass(void)
 {
 	//nothing
 }
 
 
-/// <summary>
-/// Adds a unit to this dropship loadout.
-/// The request is refused when the dropship is full or when the scenario has
-/// already been given as many of that unit as it allows. On success the cost of
-/// the unit is added to the loadout total and the scenario's tally of restricted
-/// units is charged for it.
-/// </summary>
-/// <param name="ttype">The unit to load aboard.</param>
-/// <returns>bool; Was the unit taken aboard?</returns>
 bool DropshipLoadoutClass::Add(TechnoTypeClass * ttype)
 {
 	if (EntryCount < MAX_ENTRIES) {
@@ -99,7 +84,6 @@ bool DropshipLoadoutClass::Add(TechnoTypeClass * ttype)
 			usage_index = Get_Allowable_Index(ttype);
 		}
 
-		/// If not found in allowed units, or if over max count for that type, reject
 		if (usage_index != -1 && Scen->AllowableUnitCounts[usage_index] >= Scen->AllowableUnitMaximums[usage_index]) {
 			return(false);
 		}
@@ -117,14 +101,6 @@ bool DropshipLoadoutClass::Add(TechnoTypeClass * ttype)
 }
 
 
-/// <summary>
-/// Removes a unit from this dropship loadout.
-/// The cost of the unit is refunded to the loadout total and the scenario's tally
-/// of restricted units is credited back. The remaining units close up so that the
-/// loadout has no gaps in it.
-/// </summary>
-/// <param name="index">The loadout slot to empty.</param>
-/// <returns>bool; Was a unit removed?</returns>
 bool DropshipLoadoutClass::Remove(int index)
 {
 	if (EntryCount > 0 && index >= 0 && index < EntryCount) {
@@ -135,14 +111,10 @@ bool DropshipLoadoutClass::Remove(int index)
 		}
 		TotalCost -= Entries[index]->Raw_Cost();
 
-		/// Shift entries down if not removing the last one
 		for (int i = index; i < EntryCount - 1; ++i) {
 			Entries[i] = Entries[i + 1];
 		}
 
-		/*
-		 * Null out the now-unused last slot
-		 */
 		EntryCount--;
 		Entries[EntryCount] = NULL;
 
@@ -152,11 +124,6 @@ bool DropshipLoadoutClass::Remove(int index)
 }
 
 
-/// <summary>
-/// Empties this dropship loadout.
-/// Every unit is removed one at a time, so the scenario's tally of restricted
-/// units is credited back for each of them.
-/// </summary>
 void DropshipLoadoutClass::Clear(void)
 {
 	int count = EntryCount;
@@ -169,12 +136,6 @@ void DropshipLoadoutClass::Clear(void)
 }
 
 
-/// <summary>
-/// Fetches one of the units in this loadout.
-/// </summary>
-/// <param name="index">The loadout slot to fetch.</param>
-/// <returns>Returns with the unit in that slot, or NULL if the slot is empty.</returns>
-/// <remarks>The index is not checked, so be sure it lies within the loadout.</remarks>
 TechnoTypeClass * DropshipLoadoutClass::Fetch(int index)
 {
 	return(Entries[index]);
@@ -182,13 +143,8 @@ TechnoTypeClass * DropshipLoadoutClass::Fetch(int index)
 
 
 /// <summary>
-/// Finds a unit's place in the scenario's allowable unit list.
-/// This routine is used to reach the tally and the limit the scenario has set for
-/// the unit. Units the scenario does not restrict have no place in the list.
+/// Returns -1 if there is no limit for this unit.
 /// </summary>
-/// <param name="ttype">The unit to look up.</param>
-/// <returns>Returns with the index into the allowable unit list, or -1 if the scenario
-/// places no limit on this unit.</returns>
 int DropshipLoadoutClass::Get_Allowable_Index(TechnoTypeClass * ttype)
 {
 	if (Scen->AllowableUnits.Count()) {
@@ -219,11 +175,6 @@ struct ButtonFadeEffect
 	}
 };
 
-/*
- * One cameo slot dissolving from one piece of art to another. The "from" art is
- * blitted over the slot as it is, then the "to" art is blitted on top of it through
- * the alpha buffer, whose level ramps up to 255 over the life of the effect.
- */
 struct CrossDissolveEffect
 {
 	Rect FromRect;
@@ -253,16 +204,6 @@ struct CrossDissolveEffect
 };
 
 
-/// <summary>
-/// Handles the dropship loadout screen.
-/// This routine runs the pre-mission screen where the player fills the dropships
-/// with the units to arrive with. It owns its own input loop and does not return
-/// until the player accepts the loadout, at which point the chosen units are
-/// recorded in the player house's dropship loadouts ready for the mission to
-/// deliver them.
-/// </summary>
-/// <remarks>The alpha and depth buffers are re-created around this screen, so anything
-/// held in them beforehand is lost.</remarks>
 void Dropship_Screen(void)
 {
 	int i;
@@ -270,6 +211,7 @@ void Dropship_Screen(void)
 	int k;
 
 	int dropship_count = Scen->StartingDropships;
+	// The money only limits the selection. The player doesn't lose it.
 	int money = PlayerPtr->Available_Money();
 	unsigned int money_display = 0;
 
@@ -286,15 +228,10 @@ void Dropship_Screen(void)
 		"DGREEN4.SHP",
 	};
 
-	/*
-	 * How many units one dropship can carry.
-	 */
 	#define SLOT_PER_DROPSHIP DropshipLoadoutClass::MAX_ENTRIES
 
-	/*
-	 * The cameo grid the player picks units from. It is two columns of four,
-	 * each cameo separated from the next by the gap values.
-	 */
+	// Positions are relative to the background. Rates and delays are in milliseconds, but
+	// _pilot_delay is in 1/60 s.
 	static const int _cameo_count = 8;
 	static const int _cameo_x = 491;
 	static const int _cameo_y = 25;
@@ -303,10 +240,6 @@ void Dropship_Screen(void)
 	static const int _cameo_gap_x = 4;
 	static const int _cameo_gap_y = 2;
 
-	/*
-	 * The two buttons that scroll the cameo grid, and the places they occupy
-	 * in the button array.
-	 */
 	static const int _up_x = 527;
 	static const int _up_y = 229;
 	static const int _down_x = 557;
@@ -314,72 +247,37 @@ void Dropship_Screen(void)
 	static const int _up_index = 8;
 	static const int _down_index = 9;
 
-	/*
-	 * The loadout slots the chosen units are shown in. They follow the scroll
-	 * buttons in the button array, and wrap onto a second row after two of them.
-	 */
 	static const int _slot_index = 10;
 	static const int _slot_width = 64;
 	static const int _slot_gap_x = 2;
 	static const int _slot_x = 53;
 	static const int _slot_height = 48;
 
-	/*
-	 * Units cheaper than this are never offered.
-	 */
 	static const int _minimum_cost = 10;
 
-	/*
-	 * The green lights that flash beside the dropship as it is loaded.
-	 */
 	static const int _light_rate = 100;
 	static const int _light_x = 371;
 
-	/*
-	 * A cameo that has just been used up fades between the two alpha levels at
-	 * this rate.
-	 */
+	// Fades change by rate / scale per millisecond.
 	static const int _fade_rate = 10;
 	static const int _fade_low = 63;
 	static const int _fade_scale = 70;
 
-	/*
-	 * The looping animation printed down the left of the screen.
-	 */
 	static const int _loadout_rate = 250;
 	static const int _loadout_x = 45;
 	static const int _loadout_y = 0;
 
-	/*
-	 * How quickly a cameo dissolves into the slot it was dropped into.
-	 */
 	static const int _dissolve_scale = 30;
 	static const int _dissolve_rate = 7;
 
-	/*
-	 * The credits readout, and how often it is allowed to count toward the
-	 * amount the player has left.
-	 */
 	static const int _money_x = 500;
 	static const int _money_y = 385;
 	static const int _money_rate = 50;
 
-	/*
-	 * A button stays "clicked" for this long, so that holding the mouse down
-	 * does not load the dropship in one go.
-	 */
 	static const int _click_delay = 300;
 
-	/*
-	 * A third button width, which nothing reads: every rect that could have
-	 * spent it folds to the same bytes the cameo width gives.
-	 */
-	static const int _button_width = 64;
+	static const int _button_width = 64;	// Unused.
 
-	/*
-	 * The light that blinks in the cockpit. It is stepped at this rate once it
-	 * starts, and it only starts on the rare frame that the chance comes up.
-	 */
 	static const int _pilot_rate = 150;
 	static const float _pilot_chance = 0.02f;
 	static const int _pilot_x = 284;
@@ -408,7 +306,7 @@ void Dropship_Screen(void)
 		10, 60, 110, 160
 	};
 
-	// Without its art the screen is skipped and the loadout stays empty.
+	// If artwork is missing, skip the screen. The dropships stay empty.
 	bool art_present = CCFileClass(_drop_btn_names[dropship_count - 1]).Is_Available();
 	for (i = 0; i < ARRAY_SIZE(_green_btn_names); ++i) {
 		art_present = art_present && CCFileClass(_green_btn_names[i]).Is_Available();
@@ -452,6 +350,7 @@ void Dropship_Screen(void)
 
 	PaletteClass palette_data;
 	memmove(&palette_data, (unsigned char *)MFCD::Retrieve("DROPSHIP.PAL"), sizeof(palette_data));
+	// Colors in palette files only go up to 63.
 	for (i = 0; i < 256; ++i) {
 		palette_data[i] = RGBClass(palette_data[i].Get_Red() * 4, palette_data[i].Get_Green() * 4, palette_data[i].Get_Blue() * 4);
 	}
@@ -471,6 +370,7 @@ void Dropship_Screen(void)
 
 	HiddenSurface->Fill(0);
 
+	// Find the units that the player can select.
 	DynamicVectorClass<TechnoTypeClass *> candidates;
 	int type_count = InfantryTypes.Count() + UnitTypes.Count();
 
@@ -512,6 +412,7 @@ void Dropship_Screen(void)
 		}
 	}
 
+	// Create the buttons: the cameos, two arrows and the slots of the dropships.
 	int cameo_top = 0;
 	bool can_scroll_up = false;
 	int button_count = _cameo_count + 2 + dropship_count * SLOT_PER_DROPSHIP;
@@ -594,6 +495,7 @@ void Dropship_Screen(void)
 	Hide_Mouse();
 	delete AlphaBuffer;
 	AlphaBuffer = NULL;
+	// The screen needs an alpha buffer for the whole window. The old size is restored at the end.
 	AlphaBuffer = new ABuffer(Rect(0, 0, HiddenSurface->Get_Width(), HiddenSurface->Get_Height()));
 	Show_Mouse();
 
@@ -630,6 +532,7 @@ void Dropship_Screen(void)
 			input = (KeyNumType)(input & ~KN_BUTTON);
 			last_input_time = ::timeGetTime();
 
+			// Click on a cameo: put the unit into the next free slot.
 			if (input <= _cameo_count && selected_count < dropship_count * SLOT_PER_DROPSHIP) {
 				int candidate_index = cameo_top + input - 1;
 				if (candidate_index >= 0 && candidate_index < candidates.Count()) {
@@ -662,6 +565,7 @@ void Dropship_Screen(void)
 						selected_count++;
 						recent_click = true;
 
+						// Each row of cameos has a light.
 						int light_row = (input - 1) / 2;
 						if (light_frame[light_row] == (unsigned int)-1) {
 							light_frame[light_row] = 0;
@@ -687,6 +591,7 @@ void Dropship_Screen(void)
 						money -= techtype->Raw_Cost();
 					}
 				}
+			// Click on an arrow: scroll the cameos by one row.
 			} else if ((input == 9 && can_scroll_up) || (input == 10 && can_scroll_down)) {
 				if (input == 9) {
 					cameo_top -= 2;
@@ -716,6 +621,7 @@ void Dropship_Screen(void)
 				can_scroll_up = cameo_top != 0;
 				redraw = true;
 				can_scroll_down = cameo_top < candidates.Count() - _cameo_count;
+			// Click on a slot: remove the unit and move the ones after it.
 			} else if (input >= 11 && input < dropship_count * SLOT_PER_DROPSHIP + 11) {
 				int remove_index = input - 11;
 				if (remove_index < selections.Count()) {
@@ -792,6 +698,7 @@ void Dropship_Screen(void)
 			redraw = true;
 		}
 
+		// Draw the lights next to the cameos.
 		for (i = 0; i < ARRAY_SIZE(_green_light_ys); ++i) {
 			if (light_frame[i] != (unsigned int)-1) {
 				int frame = light_frame[i];
@@ -827,6 +734,7 @@ void Dropship_Screen(void)
 			}
 		}
 
+		// Darken and lighten the cameos.
 		for (i = button_fades.Count() - 1; i >= 0; --i) {
 			ButtonFadeEffect *effect = button_fades[i];
 			int alpha;
@@ -861,6 +769,7 @@ void Dropship_Screen(void)
 			}
 		}
 
+		// Fade the slots from the old cameo to the new one.
 		if (cross_dissolves.Count() != 0) {
 			i = 0;
 			if (i < cross_dissolves.Count()) {
@@ -916,6 +825,7 @@ void Dropship_Screen(void)
 
 		recent_click = (::timeGetTime() - last_input_time) < _click_delay;
 
+		// Draw the animation on the left.
 		int loadout_count = loadout_shape->Get_Count();
 		int next_loadout_frame = ((::timeGetTime() - screen_start_time) / _loadout_rate) % loadout_count;
 		if (next_loadout_frame != loadout_anim_frame) {
@@ -924,6 +834,7 @@ void Dropship_Screen(void)
 			redraw = true;
 		}
 
+		// Count the displayed credits up or down.
 		unsigned int now = ::timeGetTime();
 		if ((unsigned int)money != money_display) {
 			unsigned int elapsed = now - money_display_time;
@@ -947,6 +858,7 @@ void Dropship_Screen(void)
 			money_display_time = now;
 		}
 
+		// Turn on the pilot light at random.
 		if (pilot_frame >= 0) {
 			int next_pilot_frame = (::timeGetTime() - pilot_start_time) / _pilot_rate;
 			if (next_pilot_frame != pilot_frame) {
@@ -974,6 +886,7 @@ void Dropship_Screen(void)
 			}
 		}
 
+		// Show the data of the unit under the mouse cursor.
 		Point2D mouse_pos = MouseCursor->Get_Mouse_Point();
 		int hover_slot;
 		int previous_hover_slot;
@@ -1035,6 +948,7 @@ void Dropship_Screen(void)
 		}
 	}
 
+	// Fill the dropships one after the other.
 	for (i = 0; i < selections.Count(); ++i) {
 		PlayerPtr->DropshipLoadouts[i / SLOT_PER_DROPSHIP].Add(selections[i]);
 	}
@@ -1068,18 +982,7 @@ void Dropship_Screen(void)
 }
 
 
-/// <summary>
-/// Draws a money readout on the dropship screen.
-/// This routine restores the readout area from the clean background art before
-/// printing, so that a shrinking number does not leave the tail of the previous
-/// one behind.
-/// </summary>
-/// <param name="cost">The amount to print.</param>
-/// <param name="maxcost">The largest amount that may ever be printed here. It decides how
-/// much of the background has to be restored first.</param>
-/// <param name="surface">The clean background art to restore the readout area from.</param>
-/// <param name="title">The caption to print in front of the amount.</param>
-/// <param name="center">Should the readout be centered about the draw point?</param>
+// maxcost is the amount that was drawn last. Its area is cleared, too.
 void Draw_Cost(int cost, int maxcost, Surface & surface, Point2D const & drawpoint, char const * title, bool center, ConvertClass & drawer, Blitter const * blitter)
 {
 	static const int _width = 110;
@@ -1116,16 +1019,6 @@ void Draw_Cost(int cost, int maxcost, Surface & surface, Point2D const & drawpoi
 }
 
 
-/// <summary>
-/// Draws the unit description panel on the dropship screen.
-/// This routine restores the panel from the clean background art and then, if the
-/// player is hovering over a unit, prints its name, armament, armor and cost. The
-/// text is printed in green when the unit may be taken along and red when it may
-/// not.
-/// </summary>
-/// <param name="surface">The clean background art to restore the panel from.</param>
-/// <param name="techtype">The unit to describe, or NULL to just clear the panel.</param>
-/// <param name="allowed">May the player take this unit along?</param>
 void Draw_Unit_Info(Surface *surface, ConvertClass *drawer, TechnoTypeClass *techtype, bool allowed)
 {
 	static const int _xpos = 450;

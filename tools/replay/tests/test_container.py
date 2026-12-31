@@ -116,7 +116,7 @@ class ContainerRulesTest(unittest.TestCase):
         r = c.read_replay(self.assemble(p))
         self.assertEqual(r.status, 'complete', [str(x) for x in r.problems])
 
-    def test_private_section_before_lnch_is_refused(self):
+    def test_private_section_before_lnch_is_rejected(self):
         p = self.parts()
         p.insert(1, [b'priv', 0, b'abc', 3])
         self.assertIn('section_order', codes(c.read_replay(self.assemble(p))))
@@ -148,7 +148,7 @@ class ContainerRulesTest(unittest.TestCase):
         data = self.assemble(head, [None] * frms + [c.ONES])
         r = c.read_replay(data)
         self.assertEqual(r.status, 'incomplete')
-        # an open STAT is refused
+        # an open STAT is rejected
         stat = [x for x in p if x[0] == b'STAT'][0]
         data = self.assemble(head + [stat], [None] * (frms + 1) + [c.ONES])
         self.assertIn('open_section', codes(c.read_replay(data)))
@@ -194,7 +194,7 @@ class ContainerRulesTest(unittest.TestCase):
                            {'seed': 0}, b'i', b'map')
         r = c.read_replay(w.close(summary={}))
         self.assertEqual(r.status, 'complete')
-        self.assertEqual({p.code for p in r.warnings}, {'map_path_refused', 'map_sha256_mismatch'})
+        self.assertEqual({p.code for p in r.warnings}, {'map_path_rejected', 'map_sha256_mismatch'})
 
     def test_lnch_writer_rules_are_warnings(self):
         launch = {'players': [{'house': 2}, {'house': 1, 'allies': [1]}],
@@ -264,7 +264,7 @@ class LimitsTest(unittest.TestCase):
         self.assertEqual((L.record, L.events, L.payload, L.string, L.players, L.houses, L.income_kinds),
                          (1 << 20, 16384, 4096, 1024, 64, 64, 4096))
 
-    def test_section_raw_size_is_refused_before_inflating(self):
+    def test_section_raw_size_is_rejected_before_inflating(self):
         w, data = sample_file()
         for tag, limit in c.DEFAULT_LIMITS.section_raw.items():
             r = c.read_replay(data, check=False)

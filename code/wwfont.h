@@ -25,8 +25,6 @@
  *                                                                                             *
  *                    $Revision:: 3                                                           $*
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -109,7 +107,6 @@ class WWFontClass : public FontClass
 		};
 		FontType const * FontData;
 
-		// Whether the glyphs follow Windows-1252 rather than code page 437.
 		bool IsWindows1252;
 
 		int Raw_Width(void) const;

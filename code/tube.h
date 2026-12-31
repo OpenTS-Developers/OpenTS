@@ -20,6 +20,7 @@
 class CCINIClass;
 
 
+// One direction of a tunnel. The way back is another tube.
 class TubeClass : public AbstractClass
 {
 		typedef AbstractClass BASECLASS;
@@ -44,35 +45,14 @@ class TubeClass : public AbstractClass
 		void Add_Direction(FacingType dir);
 
 	public:
-		/*
-		 * This is the cell the tunnel is entered from. That cell keeps this tunnel's index in
-		 * its Tube member, which is how something standing there finds its way underground.
-		 */
 		Cell Enter;
 
-		/*
-		 * This is the cell the tunnel comes out of. It travels along with the tunnel as
-		 * directions are appended to it.
-		 */
 		Cell Exit;
 
-		/*
-		 * This is the facing that the tunnel mouth is entered by. A unit must be heading
-		 * roughly this way to be allowed underground, and it turns to face this way as it
-		 * disappears.
-		 */
 		FacingType EnterDir;
 
-		/*
-		 * This is the chain of facings that traces the tunnel's path underground, one step per
-		 * cell from the entrance to the exit. A tunnel the cell code creates for an unlisted
-		 * tunnel tile has no steps, and objects refuse to enter it.
-		 */
+		// The moves from Enter to Exit.
 		std::vector<FacingType> Dirs;
 
-		/*
-		 * This is the name of the map file section that the tunnels are written to and read
-		 * back from.
-		 */
 		static char const * INI_NAME;
 };

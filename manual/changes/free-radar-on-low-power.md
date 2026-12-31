@@ -1,5 +1,5 @@
 ---
-title: Keep a scenario's free radar through low power
+title: Allow maps to give players a radar that also works with low power
 category: feature
 release: 0.3.0
 breaking: true
@@ -20,4 +20,4 @@ credit:
 - JoyfulShush
 ---
 
-`FreeRadarOnLowPower=yes` in `[Basic]` of a map file keeps the local player's radar map up while the house is short of power, as long as the same file sets `FreeRadar=yes`. An ion storm still takes the map down, and without `FreeRadar=yes` the key does nothing.
+With [`FreeRadarOnLowPower=yes`](/keys/freeradaronlowpower/) in the `[Basic]` section of a map that also has [`FreeRadar=yes`](/keys/freeradar/), the player's radar no longer goes off with low power. Ion storms still turn it off. Without `FreeRadar=yes`, the setting has no effect.

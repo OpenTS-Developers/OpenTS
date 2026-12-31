@@ -273,7 +273,7 @@ TEST_CASE("A rate of two advances every other frame, and a rate of zero never ad
 	CHECK(held.Playback.Fetch_Stage() == 0);
 }
 
-TEST_CASE("Chaining restarts at the next sequence's start stage and keeps the direction of play")
+TEST_CASE("Chaining a forward sequence after a reverse one starts at stage zero and plays forward")
 {
 	AnimSequence seq = Plain(4);
 	seq.IsReverse = true;
@@ -285,9 +285,9 @@ TEST_CASE("Chaining restarts at the next sequence's start stage and keeps the di
 	next.Start = 1;
 	next.Loops = 2;
 	stage.Chain(next, 3, next.Loops);
-	CHECK(stage.Playback.Fetch_Stage() == 1);
+	CHECK(stage.Playback.Fetch_Stage() == 0);
 	CHECK(stage.Playback.Fetch_Rate() == 3);
-	CHECK(stage.Playback.Fetch_Step() == -1);
+	CHECK(stage.Playback.Fetch_Step() == 1);
 	CHECK(stage.Loops == 2);
 	CHECK(stage.Delay == 0);
 	CHECK(!stage.IsBrandNew);
@@ -300,7 +300,28 @@ TEST_CASE("Chaining restarts at the next sequence's start stage and keeps the di
 	CHECK(!stage.Advance());
 	Frame++;
 	CHECK(stage.Advance());
-	CHECK(stage.Playback.Fetch_Stage() == 0);
+	CHECK(stage.Playback.Fetch_Stage() == 1);
+}
+
+TEST_CASE("Chaining a reverse sequence starts at its loop end and plays backward")
+{
+	AnimSequence const seq = Plain(2);
+	AnimStageClass stage;
+	stage.Begin(seq, 1, 1, 0);
+	REQUIRE(Run(stage, seq, 20).back().second == AnimStageResult::ENDED);
+
+	AnimSequence next = Plain(4);
+	next.IsReverse = true;
+	stage.Chain(next, 1, next.Loops);
+	CHECK(stage.Playback.Fetch_Stage() == 4);
+	CHECK(stage.Playback.Fetch_Step() == -1);
+
+	Trace trace;
+	for (int i = 0; i < 4; i++) {
+		AnimStageResult const result = Step(stage, next);
+		trace.emplace_back(stage.Playback.Fetch_Stage(), result);
+	}
+	CHECK(trace == Trace{{3, P}, {2, P}, {1, P}, {0, E}});
 }
 
 TEST_CASE("Chaining keeps a loop count of zero, so the next end check ends the animation")
@@ -353,7 +374,7 @@ TEST_CASE("A ping-pong sequence played once turns at stage zero, not at the star
 		{1, P}});
 }
 
-TEST_CASE("A looping ping-pong sequence turns at the start stage, not at stage zero")
+TEST_CASE("A looping ping-pong sequence turns at LoopEnd - Start and at stage zero")
 {
 	AnimSequence seq = Plain(8);
 	seq.Start = 2;
@@ -362,22 +383,18 @@ TEST_CASE("A looping ping-pong sequence turns at the start stage, not at stage z
 	AnimStageClass stage;
 	stage.Begin(seq, 1, 2, 0);
 
-	// Play starts below the start stage, so the first turn comes on the way up and the stage
-	// then runs on past zero.
-	CHECK(Run(stage, seq, 4) == Trace{{1, P}, {2, T}, {1, P}, {0, P}});
+	CHECK(Run(stage, seq, 9) == Trace{{1, P}, {2, P}, {3, P}, {4, T}, {3, P}, {2, P}, {1, P}, {0, T}, {1, P}});
 
-	// A chain starts at the start stage, and the sequence then turns at LoopEnd - Start and at
-	// the start stage.
 	AnimStageClass chained;
 	chained.Begin(seq, 1, 2, 0);
 	Step(chained, seq);
 	chained.Chain(seq, 1, 2);
 	Trace trace;
-	for (int i = 0; i < 6; i++) {
+	for (int i = 0; i < 9; i++) {
 		AnimStageResult const result = Step(chained, seq);
 		trace.emplace_back(chained.Playback.Fetch_Stage(), result);
 	}
-	CHECK(trace == Trace{{3, P}, {4, T}, {3, P}, {2, T}, {3, P}, {4, T}});
+	CHECK(trace == Trace{{1, P}, {2, P}, {3, P}, {4, T}, {3, P}, {2, P}, {1, P}, {0, T}, {1, P}});
 	CHECK(chained.Loops == 2);
 }
 

@@ -31,13 +31,6 @@ VQHandle *CurrentVQ = NULL;
 int MovieInt1 = 0;
 
 
-/// <summary>
-/// Locks the drawing surface for the movie player.
-/// This routine is handed to the movie player as its buffer callback. As well as mapping the
-/// surface in, it tells the player how that surface is laid out and where within it the movie
-/// frame belongs.
-/// </summary>
-/// <returns>Returns with a pointer to the locked surface memory.</returns>
 void * Movie_Lock_Surface(void)
 {
 	Surface *surf = CurrentVQ->DrawSurface;
@@ -55,24 +48,12 @@ void * Movie_Lock_Surface(void)
 }
 
 
-/// <summary>
-/// Releases the movie's drawing surface.
-/// This is the other half of Movie_Lock_Surface, called by the movie player once it has
-/// finished writing the frame.
-/// </summary>
-/// <returns>bool; Was the surface released?</returns>
 bool Movie_Unlock_Surface(void)
 {
 	return(CurrentVQ->DrawSurface->Unlock());
 }
 
 
-/// <summary>
-/// Copies the finished movie frame to the screen.
-/// This routine is handed to the movie player as its frame callback when the movie is playing
-/// fullscreen, so each frame appears as soon as it is decoded instead of waiting on the
-/// game's own screen update.
-/// </summary>
 void Movie_Blit_To_Screen(void)
 {
 	if (!Get_Option(OPTION_NO_BUFFER)) {
@@ -163,23 +144,6 @@ static void Bind_Movie_Surface(VQHandle * handle, Surface * surface, Rect initia
 }
 
 
-/// <summary>
-/// Creates a playable movie from the file specified.
-/// This routine opens the movie, matches its color mode to the display, and works out where
-/// on the surface its frames will land. The handle that comes back is then given to
-/// Movie_Play.
-/// </summary>
-/// <param name="name">Name of the movie file to play.</param>
-/// <param name="surface">The surface the movie frames will be drawn to.</param>
-/// <param name="initial_rect">The part of the movie frame to show. An empty rectangle takes
-/// the whole frame.</param>
-/// <param name="stretch_rect">The area of the surface to show it in. An empty rectangle
-/// centers the movie on the surface.</param>
-/// <param name="volume">Volume to play the movie's sound track at.</param>
-/// <param name="fullscreen">Should each finished frame go straight to the screen rather than
-/// wait for the normal screen update?</param>
-/// <returns>Returns with a pointer to the movie created. Otherwise, NULL is returned if the
-/// file is missing or the movie could not be opened.</returns>
 VQHandle * Movie_Create(char const * name, Surface * surface, Rect initial_rect, Rect stretch_rect, int volume, bool fullscreen)
 {
 	VQHandle * handle = Open_Movie(name, volume, fullscreen);
@@ -190,17 +154,6 @@ VQHandle * Movie_Create(char const * name, Surface * surface, Rect initial_rect,
 }
 
 
-/// <summary>
-/// Creates a movie that decodes into a surface of its own.
-/// The surface is the size of the movie frame and is freed with the movie. The caller copies
-/// each frame wherever it is to appear, which keeps the picture intact when the place it is
-/// shown gets redrawn.
-/// </summary>
-/// <param name="name">Name of the movie file to play.</param>
-/// <param name="bytes_per_pixel">Pixel size of the surface the frames will be copied to.</param>
-/// <param name="volume">Volume to play the movie's sound track at.</param>
-/// <returns>Returns with a pointer to the movie created. Otherwise, NULL is returned if the
-/// file is missing, the movie could not be opened, or its frame is too large to hold.</returns>
 VQHandle * Movie_Create_Offscreen(char const * name, int bytes_per_pixel, int volume)
 {
 	VQHandle * handle = Open_Movie(name, volume, false);
@@ -219,11 +172,6 @@ VQHandle * Movie_Create_Offscreen(char const * name, int bytes_per_pixel, int vo
 }
 
 
-/// <summary>
-/// Shuts a movie down and frees what it was playing.
-/// The handle is left behind as an empty shell that can no longer be played.
-/// </summary>
-/// <remarks>The handle itself is not freed -- the caller still owns it.</remarks>
 void Movie_Destroy(VQHandle * handle)
 {
 	if (handle != NULL) {
@@ -241,15 +189,8 @@ void Movie_Destroy(VQHandle * handle)
 
 
 /// <summary>
-/// Plays a movie through to the end.
-/// This routine keeps the screen until the movie runs out or the player breaks out of it,
-/// repeating the movie as many times as its handle asks for. Nothing happens if some other
-/// movie already has the screen.
+/// Returns when the movie is over. Does nothing if another movie is playing.
 /// </summary>
-/// <param name="hide_mouse">Should the mouse be hidden for the duration?</param>
-/// <param name="theme">Music to queue up behind the movie, or THEME_NONE for none.</param>
-/// <param name="user_break_not_allowed">Should the player be prevented from cutting the movie
-/// short?</param>
 void Movie_Play(VQHandle *movie, bool hide_mouse, ThemeType theme, bool user_break_not_allowed)
 {
 	if (CurrentVQ == NULL) {
@@ -290,6 +231,7 @@ void Movie_Play(VQHandle *movie, bool hide_mouse, ThemeType theme, bool user_bre
 				iterations = 0;
 			}
 			movie->VQA->Reset_VQA();
+			// The player skipped the movie.
 			if (ret == 1) {
 				break;
 			}
@@ -311,14 +253,8 @@ void Movie_Play(VQHandle *movie, bool hide_mouse, ThemeType theme, bool user_bre
 
 
 /// <summary>
-/// Advances a movie by a single frame.
-/// This routine is used by the radar window and the mission screen animations, which run
-/// their movies alongside the rest of the game rather than handing the whole movie over to
-/// Movie_Play. Only one movie may be running at a time.
+/// Returns true if there is a new frame. While another movie is playing, it always returns false.
 /// </summary>
-/// <param name="finished">Set to true when the movie has run out and its handle can be torn
-/// down.</param>
-/// <returns>bool; Was a new frame drawn?</returns>
 bool Movie_Advance_Frame(VQHandle * handle, bool &finished)
 {
 	if (CurrentVQ != NULL) {
@@ -334,21 +270,12 @@ bool Movie_Advance_Frame(VQHandle * handle, bool &finished)
 }
 
 
-/// <summary>
-/// Determines if a movie currently owns the screen.
-/// </summary>
-/// <returns>bool; Is a movie playing at the moment?</returns>
 bool Movie_Is_Playing(void)
 {
 	return(CurrentVQ != NULL);
 }
 
 
-/// <summary>
-/// Pauses the movie where it stands.
-/// This routine is used when the game loses the player's attention -- a dialog opens or the
-/// window goes out of focus -- so that the movie does not run on unwatched.
-/// </summary>
 void Movie_Pause(VQHandle * handle)
 {
 	if (handle != NULL) {
@@ -359,11 +286,6 @@ void Movie_Pause(VQHandle * handle)
 }
 
 
-/// <summary>
-/// Resumes a movie that was paused.
-/// Playback picks up where it left off, so nothing of the movie is lost while the game was
-/// looking elsewhere.
-/// </summary>
 void Movie_Resume(VQHandle * handle)
 {
 	if (handle != NULL) {
@@ -374,13 +296,6 @@ void Movie_Resume(VQHandle * handle)
 }
 
 
-/// <summary>
-/// Queues a movie up to play in the radar window.
-/// The radar walks the movie along a frame at a time as part of its normal update and copies
-/// each frame into its pane. Use this rather than Movie_Play for the EVA messages that appear
-/// during a mission.
-/// </summary>
-/// <remarks>The movie must come from Movie_Create_Offscreen.</remarks>
 void Movie_Queue_Ingame(VQHandle * handle)
 {
 	if (handle != NULL && handle->VQA != NULL) {
@@ -389,12 +304,6 @@ void Movie_Queue_Ingame(VQHandle * handle)
 }
 
 
-/// <summary>
-/// Rebuilds the screen underneath the movie that is playing.
-/// This routine is used when something has disturbed the display while a movie owns the
-/// screen. The game screen is redrawn onto the alternate surface and the movie is put back
-/// over the top of it. It does nothing if no movie is playing.
-/// </summary>
 void Movie_Update_Visible_Surface(void)
 {
 	if (CurrentVQ != NULL) {
@@ -405,11 +314,6 @@ void Movie_Update_Visible_Surface(void)
 }
 
 
-/// <summary>
-/// Constructor for an empty movie handle.
-/// The handle starts out with no movie attached and no playback settings of interest.
-/// Movie_Create is what fills one in.
-/// </summary>
 VQHandle::VQHandle(void) :
 	VQA(NULL),
 	DrawSurface(NULL),
@@ -428,10 +332,6 @@ VQHandle::VQHandle(void) :
 }
 
 
-/// <summary>
-/// Destructor for the movie handle.
-/// Any movie still attached is shut down and thrown away with the handle.
-/// </summary>
 VQHandle::~VQHandle(void)
 {
 	if (VQA != NULL) {

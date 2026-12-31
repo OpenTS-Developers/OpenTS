@@ -26,14 +26,6 @@
  *                                                                                             *
  *                  Last Update : December 9, 1994 [JLB]                                       *
  *                                                                                             *
- *---------------------------------------------------------------------------------------------*
- * Functions:                                                                                  *
- *   QueueClass<T,size>::Add -- Add object to queue.                                           *
- *   QueueClass<T,size>::First -- Fetches reference to first object in list.                   *
- *   QueueClass<T,size>::Init -- Initializes queue to empty state.                             *
- *   QueueClass<T,size>::Next -- Throws out the head of the line.                              *
- *   QueueClass<T,size>::operator[] -- Fetches reference to sub object in queue.               *
- *   QueueClass<T,size>::QueueClass -- Default constructor for QueueClass objects.             *
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #pragma once
@@ -43,7 +35,6 @@
 
 bool Queue_Mission(TargetClass whom, MissionType mission, TargetClass & target, TargetClass & destination);
 bool Queue_Mission(TargetClass whom, MissionType mission, TargetClass & target, TargetClass & destination, SpeedType speed, MPHType maxspeed);
-bool Queue_Options(void);
 bool Queue_Exit(void);
 void Queue_AI(void);
 void Add_CRC(unsigned int *crc, unsigned int val);
@@ -55,6 +46,7 @@ namespace NetGlobal { enum class DecodeError; }
 NetGlobal::DecodeError Kick_Packet_Received(int kicker, int kickee);
 
 void Forget_Kick_Player(int player);
+void Remove_Frame_Sync(int connection);
 
 extern BasicTimerClass<SystemTimerClass> SentFrameSyncTimer;
 extern int SentFrameSyncCount;

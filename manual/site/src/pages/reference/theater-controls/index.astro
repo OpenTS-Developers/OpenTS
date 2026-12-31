@@ -17,19 +17,19 @@ if (rows.length !== 81 || general.length !== 66 || tileSets.length !== 15) {
 }
 ---
 
-<StarlightPage frontmatter={{ title: 'Theater controls', description: 'Theater-control settings for global tile indexes and individual TileSet definitions.', tableOfContents: false }}>
+<StarlightPage frontmatter={{ title: 'Theater controls', description: 'The settings of theaters and their tile sets in OpenTS.', tableOfContents: false }}>
 	<Breadcrumb crumbs={[
 		{ label: UI.navigation.reference, href: '/reference/' },
 		{ label: UI.navigation.theaterControls },
 	]} />
-	<p class="ots-lede">Settings read from the active theater's control INI file.</p>
+	<p class="ots-lede">The settings in the INI file of a theater, such as <code>temperat.ini</code>.</p>
 
 	<h2 id="general"><code>[General]</code></h2>
-	<p>Global indexes identify theater tile sets used for terrain transitions, roads, cliffs, bridges, tunnels, and related map structures.</p>
+	<p>These settings say which tile sets are the cliffs, roads, bridges, tunnels and so on.</p>
 	<FileReferenceTable file="theater control file" section="literal:General" />
 
 	<h2 id="tile-set-id"><code>{'[<TileSet ID>]'}</code></h2>
-	<p>Each TileSet section defines its file stem, tile range, placement flags, and theater transitions.</p>
+	<p>Each tile set has a section with the names of its files and what its tiles are for.</p>
 	<FileReferenceTable file="theater control file" section="identifier:tile-set" />
 
 	<Feedback title="Theater controls" path="/reference/theater-controls/" />

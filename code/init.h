@@ -28,7 +28,6 @@ class HouseClass;
 bool Parse_Command_Line(int argc, char * argv[]);
 
 int Init_Game(int argc, char * argv[]);
-void Init_Random(void);
 bool Select_Game(bool fade);
 
 int Main_Menu(void);
@@ -37,6 +36,7 @@ bool Allocate_Surfaces(const Rect & hidden_rect, const Rect & composite_rect, co
 
 bool Init_Hotkeys(void);
 void Execute_Command(char const * name);
+bool Has_Hotkey(char const * name);
 void Reset_Selection_Filters(void);
 bool Request_Alliance_Toggle(HouseClass const * house);
 bool Request_Control_Grant_Toggle(HouseClass const * house);
@@ -51,6 +51,7 @@ bool Campaign_Available(CampaignClass * campaign);
 
 void Prepare_Theater_Roster(void);
 void Prepare_Side_Roster(void);
+void Reset_Match_State(void);
 
 void Delete_All_Objects(void);
 

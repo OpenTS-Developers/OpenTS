@@ -53,9 +53,6 @@ class IPXConnClass : public ConnectionClass
 {
 		typedef ConnectionClass BASECLASS;
 
-	/*
-	---------------------------- Public Interface ----------------------------
-	*/
 	public:
 		/*.....................................................................
 		Various useful enums:
@@ -93,9 +90,6 @@ class IPXConnClass : public ConnectionClass
 		static int Start_Listening (void);
 		static int Stop_Listening (void);
 
-		/*.....................................................................
-		The Destination address for this connection
-		.....................................................................*/
 		IPXAddressClass Address;
 
 		/*.....................................................................
@@ -104,9 +98,6 @@ class IPXConnClass : public ConnectionClass
 		int ID;
 		char Name[CONN_NAME_MAX];
 
-	/*
-	-------------------------- Protected Interface ---------------------------
-	*/
 	protected:
 
 		/*.....................................................................

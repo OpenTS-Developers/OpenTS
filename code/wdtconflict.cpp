@@ -16,35 +16,18 @@
 using namespace WorldDominationTour;
 
 
-/// <summary>
-/// Creates a conflict over the specified territory.
-/// A conflict is the campaign's record of a battle still to be fought. The territory is
-/// what supplies the map and the game options when the player finally commits to it.
-/// </summary>
-/// <param name="terr">The territory to be fought over. May be NULL, which leaves the
-/// conflict as a placeholder with no battle attached to it.</param>
 Conflict::Conflict(WDTTerritory * terr) :
 	Territory(terr)
 {
-	/// nothing
 }
 
 
-/// <summary>
-/// Creates a copy of a conflict record.
-/// The campaign keeps its conflicts in a vector by value, so they are copied about freely.
-/// </summary>
 Conflict::Conflict(Conflict const & that) :
 	Territory(that.Territory)
 {
-	/// nothing
 }
 
 
-/// <summary>
-/// Assigns one conflict to another.
-/// </summary>
-/// <returns>Returns with a reference to this conflict.</returns>
 Conflict & Conflict::operator=(Conflict const & that)
 {
 	Territory = that.Territory;
@@ -52,44 +35,23 @@ Conflict & Conflict::operator=(Conflict const & that)
 }
 
 
-/// <summary>
-/// Determines if two conflicts are the same battle.
-/// Two conflicts are considered equal when they are over the same territory.
-/// </summary>
-/// <returns>bool; Are both conflicts over the same territory?</returns>
 bool Conflict::operator==(Conflict const & that) const
 {
 	return(Territory == that.Territory);
 }
 
 
-/// <summary>
-/// Destroys the conflict record.
-/// The territory itself belongs to the campaign map and outlives every conflict that
-/// refers to it, so there is nothing here to clean up.
-/// </summary>
 Conflict::~Conflict(void)
 {
-	/// nothing
 }
 
 
-/// <summary>
-/// Has this conflict been given a territory to be fought over?
-/// A default constructed conflict is a placeholder with nowhere to fight, and the campaign
-/// uses this test to tell the two apart.
-/// </summary>
-/// <returns>bool; Does this conflict refer to a territory?</returns>
 bool Conflict::Is_Territory_Set(void) const
 {
 	return(Territory != NULL);
 }
 
 
-/// <summary>
-/// Fetches the map index of the territory being fought over.
-/// </summary>
-/// <returns>Returns with the territory index, or zero if no territory has been set.</returns>
 int Conflict::Get_Territory_Index(void) const
 {
 	if (Territory != NULL) {
@@ -103,14 +65,9 @@ typedef DynamicVectorClass<WorldDominationTour::GameOption *> WDT_GAME_OPTION_LI
 WDT_GAME_OPTION_LIST WDTGameOptionList;
 
 
-/// <summary>
-/// Creates the list of game options that a territory can be described by.
-/// Each option knows how to pull one rule out of a territory and phrase it for the player.
-/// Process_Game_Options builds the list on demand, so any options surviving from an earlier
-/// conflict are thrown away first.
-/// </summary>
 void Conflict::Init_Game_Options(void)
 {
+	// In the order of the bits in WDTTerritory::Booleans and WDTTerritory::UserModBooleans.
 	enum {
 		WDT_BITMASK_TIME_TRANSITIONS = 1 << 0,
 		WDT_BITMASK_CREATURES = 1 << 1,
@@ -146,6 +103,8 @@ void Conflict::Init_Game_Options(void)
 
 	Deinit_Game_Options();
 
+	// FALSE and TRUE are the display priorities here: WDT_GAME_OPT_PRIORITY and
+	// WDT_GAME_OPT_NORMAL.
 	WDTGameOptionList.Add(new NumberOfPlayersGameOption(WDT_BITMASK_NUM_PLAYERS
 	));
 
@@ -271,10 +230,6 @@ void Conflict::Init_Game_Options(void)
 }
 
 
-/// <summary>
-/// Destroys the game option list.
-/// Use this routine to release the option objects that Init_Game_Options created.
-/// </summary>
 void Conflict::Deinit_Game_Options(void)
 {
 	unsigned i = WDTGameOptionList.Count();
@@ -287,21 +242,13 @@ void Conflict::Deinit_Game_Options(void)
 }
 
 
-/// <summary>
-/// Builds the game option summary text for this conflict.
-/// This routine is used by the World Domination Tour screens to tell the player what kind
-/// of battle he is about to pick. Each option contributes one comma separated phrase, and
-/// the summary is deliberately brief, so the options flagged as most worth knowing are
-/// described first and the merely user modifiable ones are left out altogether.
-/// </summary>
-/// <param name="str">The string to append the option descriptions to.</param>
-/// <param name="len">The size of the destination string.</param>
 void Conflict::Process_Game_Options(char * str, int len)
 {
 	if (!WDTGameOptionList.Count()) {
 		Init_Game_Options();
 	}
 
+	// There is only room for six options, so add the important ones first.
 	WDTTerritory *territory = Territory;
 	int left = 6;
 	int value = 0;

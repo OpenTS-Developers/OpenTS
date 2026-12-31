@@ -1,5 +1,5 @@
 ---
-title: Keep the deploy cursor on a vehicle that repairs
+title: Fix deployable vehicles with a healing weapon not deploying on a click
 category: fix
 release: 0.2.0
 targets:
@@ -9,4 +9,4 @@ targets:
 credit: [ZivDero, Rampastring]
 ---
 
-A vehicle that can deploy and whose weapon repairs allied units used to show the select cursor over itself, so clicking it did not deploy it. It now shows the deploy cursor, or the no-deploy cursor where it cannot deploy, as other deployable vehicles do. No shipped vehicle both repairs and deploys.
+If a vehicle had both [`DeploysInto`](/keys/deploysinto/) and a [healing weapon](/systems/repair/#healing-weapons), a click on it while it was selected didn't deploy it, and the select cursor appeared. Now the deploy cursor appears, or the no-deploy cursor where it can't deploy, as with other vehicles. No original vehicle has both.

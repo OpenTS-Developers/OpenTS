@@ -1,22 +1,20 @@
 ---
 key: RepairPercent
-summary: The share of an object's price that a full repair charges.
-see_also: ["system:repair"]
+summary: Cost of a full repair of a building, vehicle or aircraft, as a share of its cost.
+section: repair#building-repair
 when_omitted:
   kind: value
   value: ".25"
 ---
 
-```ini title="rules.ini"
-[General]
-RepairPercent=.5   ; a full repair charges about half the object's price
+Every repair step costs the same:
+
+```text
+steps    = Strength / RepairStep, rounded down
+per step = Cost / steps, rounded down
+           × RepairPercent, rounded down, at least 1
 ```
 
-Each repair step costs `(Cost / (Strength / RepairStep)) * RepairPercent` credits, and never less than one credit. It applies to the wrench on a structure and to a service depot repairing a vehicle or aircraft. A hospital heals infantry for free, so infantry never pay it.
+Because of the rounding, a full repair usually costs a little less than this share. If something is cheap and has a high [`Strength`](/keys/strength/#scope-aircrafttype), it can cost much more, because each step costs at least 1 credit. A higher [`RepairStep`](/keys/repairstep/) helps, because it means fewer steps.
 
-A full repair costs roughly `RepairPercent` of the object's price, not exactly:
-
-- Each division and the multiplication drop fractions of a credit, which usually makes a repair slightly cheaper. At the defaults, a structure costing 1000 with [`Strength=400`](/keys/strength/) pays 3 credits for each of its 80 steps, 240 credits in total instead of 250.
-- The one-credit minimum makes a cheap object with high `Strength` dearer. A structure costing 100 with `Strength=1000` pays the minimum on all 200 of its steps, twice what it cost to build.
-
-[The cost of one step](/systems/repair/#the-cost-of-one-step) shows where each truncation happens and which price counts as `Cost`.
+`Cost` is the value from the rules, without the multipliers of the country or the difficulty. If a building comes with a [`FreeUnit`](/keys/freeunit/), the cost of that unit is subtracted first.

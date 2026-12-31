@@ -32,7 +32,6 @@ static char const * const UI_DESYNC_LEFT_COLOR = "#c80000";
 
 namespace
 {
-
 class UIDesyncEngineServiceClass : public UIDesyncServiceClass
 {
 	public:
@@ -41,7 +40,7 @@ class UIDesyncEngineServiceClass : public UIDesyncServiceClass
 			state.Host = DesyncDialog.Is_Host();
 			state.Players.clear();
 
-			int const master = Session.Master_Player_ID();
+			int const master = Session.Host_Player_ID();
 			for (int house = 0; house < MAX_PLAYERS && house < Houses.Count(); house++) {
 				HouseClass const * housep = Houses[house];
 				bool const left = DesyncDialog.Has_Left(house);
@@ -104,6 +103,10 @@ UIDesyncServiceClass & UI_Desync_Service(void)
 }
 
 
+/// <summary>
+/// Returns UI_DESYNC_NONE if the screen closed without a choice of this player. This happens
+/// when the host has decided, when this player becomes the host, or if the screen can't be opened.
+/// </summary>
 UIDesyncChoiceType UI_Desync_Dialog(void)
 {
 	UIDesyncPresenterClass presenter(UI_Desync_Service());

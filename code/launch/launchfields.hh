@@ -11,9 +11,8 @@
 
 #include <cstdint>
 
-// The field numbers of docs/launch/launch.proto, one namespace per message. Each number must
-// match the schema, since the numbers are the wire format.
 
+// The field numbers of docs/launch/launch.proto. A test compares them.
 namespace Launch::Field
 {
 	namespace Game
@@ -64,7 +63,7 @@ namespace Launch::Field
 		constexpr std::uint32_t LOAD = 3;
 		constexpr std::uint32_t REPLAY = 4;
 		constexpr std::uint32_t VERIFY = 5;
-		constexpr std::uint32_t CAPTURE = 6;
+		constexpr std::uint32_t PICTURE = 6;
 		constexpr std::uint32_t RESULT_PATH = 7;
 		constexpr std::uint32_t CHANNEL = 8;
 		constexpr std::uint32_t REQUEST_ID = 9;
@@ -180,11 +179,15 @@ namespace Launch::Field
 		constexpr std::uint32_t MAP_PATH = 3;
 	}
 
-	namespace Capture
+	namespace Picture
 	{
 		constexpr std::uint32_t MAP_PATH = 1;
 		constexpr std::uint32_t OUT_PATH = 2;
-		constexpr std::uint32_t DESCRIPTION_PATH = 3;
+		constexpr std::uint32_t GAME = 3;
+		constexpr std::uint32_t VIEW_PLAYER = 4;
+		constexpr std::uint32_t SHROUD = 5;
+		constexpr std::uint32_t AREA = 6;
+		constexpr std::uint32_t FRAMES = 7;
 	}
 
 	namespace Result

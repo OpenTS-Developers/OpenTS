@@ -1,5 +1,5 @@
 ---
-title: Declare sides in the side list alone
+title: The list of sides determines the side of a country, and has to contain every side
 category: fix
 release: 0.2.0
 targets:
@@ -19,13 +19,13 @@ targets:
   effect: changed
 breaking: true
 migration:
-- Declare every side under `[Sides]` in `rules.ini`, listing its countries directly. Expand any side names used in those lists into country names.
-- For a country already listed under `[Sides]`, edit that list to change its side; its own `Side=` no longer overrides the list.
+- Add every side to `[Sides]` in `rules.ini`, with its countries after the `=`. If a list there contains the name of another side, replace it with the countries of that side.
+- Move a country to another side in `[Sides]` if it is already listed there and should change its side. Its own `Side` no longer replaces the list.
 credit: [ZivDero]
 ---
 
-A country listed under `[Sides]` in `rules.ini` now keeps that side whatever `Side=` its section sets. Several shipped missions, such as `gdi10b.map`, write `Side=GDI` in their `[Nod]` section, and that no longer moves Nod onto GDI's side.
+If a country is listed under [`[Sides]`](/formats/rules-registries/#sides) in `rules.ini`, its own [`Side`](/keys/side/#scope-housetype) no longer has any effect. For example, several original missions such as `gdi10b.map` have `Side=GDI` in the section `[Nod]`. This no longer moves Nod to the side of GDI.
 
-A `Side=` on a country or a theme, or a mission's `[Basic] SpeechSide=`, that names a side missing from `[Sides]` used to create that side. It is now ignored and logged.
+If `Side` of a country or a music track, or [`SpeechSide`](/keys/speechside/) of a mission, contains a side that isn't in `[Sides]`, it is now ignored, and the debug log mentions it. Before, the game created this side.
 
-A `[Sides]` value now lists countries only. A side name in it used to add all of that side's countries. Now it adds only the country of the same name, and is skipped when no country has that name.
+The lists in `[Sides]` can now only contain countries. The name of a side used to add all countries of that side. Now it only adds the country with the same name, if there is one.

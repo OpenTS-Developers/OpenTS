@@ -26,6 +26,8 @@ struct UIDiplomacyRow
 	std::string NameTip;
 	std::string Kills;
 
+	// If a Has field is false, the row has no such checkbox. Theirs and Given show what the
+	// other player has set.
 	bool HasAlly = false;
 	bool Ally = false;
 	bool AllyEnabled = false;
@@ -67,7 +69,6 @@ struct UIDiplomacyState
 };
 
 
-// The game side of the screen; houses are named by heap index.
 class UIDiplomacyServiceClass
 {
 	public:
@@ -103,7 +104,6 @@ class UIDiplomacyPresenterClass : public UIPresenterClass
 
 std::unique_ptr<UIViewClass> UI_Diplomacy_View(UIDiplomacyPresenterClass & presenter);
 
-// Engine side, in uidiplomacydlg.cpp.
 void UI_Diplomacy_Toggle(void);
 void UI_Diplomacy_Update(void);
 void UI_Diplomacy_Close(void);
