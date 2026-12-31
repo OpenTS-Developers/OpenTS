@@ -105,7 +105,7 @@ AA=no                   ; boolean, yes: can be fired at targets in the air
 AG=yes                  ; boolean, no if it can't be fired at the ground
 ```
 
-The building also attacks jumpjet infantry in the air, and it can have a [second weapon](/systems/weapons/#secondary-weapon) for targets on the ground.
+The building also attacks jumpjets and other units in the air, and it can have a [second weapon](/systems/weapons/#secondary-weapon) for targets on the ground.
 
 ## Choosing a target
 

@@ -43,6 +43,7 @@
 #include "_uicontrol.h"
 #include "actionline.h"
 #include "aircraft.h"
+#include "aircrafttracker.h"
 #include "airctype.h"
 #include "anim.h"
 #include "bench.h"
@@ -2551,6 +2552,7 @@ AbstractClass * TechnoClass::Greatest_Threat(ThreatType method, Coord const & co
 	if (method & (THREAT_BUILDINGS|THREAT_FACTORIES|THREAT_POWER|THREAT_BASE_DEFENSE|THREAT_TIBERIUM|THREAT_CAPTURE)) mask |= (1 << RTTI_BUILDING);
 	if (method & THREAT_INFANTRY) mask |= (1 << RTTI_INFANTRY);
 	if (method & (THREAT_VEHICLES|THREAT_TIBERIUM)) mask |= (1 << RTTI_UNIT);
+	int const air_mask = mask|(1 << RTTI_INFANTRY)|(1 << RTTI_UNIT);	// For units in the air.
 
 	/*
 	**	Limit area target scans use a method where the actual map cells are
@@ -2593,40 +2595,15 @@ AbstractClass * TechnoClass::Greatest_Threat(ThreatType method, Coord const & co
 		**	at the cell level.
 		*/
 		if (method & THREAT_AIR) {
-			int _mask = mask|(1 << RTTI_INFANTRY);
-			int value;
-			int index;
-			for (index = 0; index < Map.Layer[LAYER_TOP].Count(); index++) {
-				TechnoClass * object = (TechnoClass *)Map.Layer[LAYER_TOP][index];
+			for (FootClass const * object : AircraftTracker.Units_Near(Center_Coord().As_Cell(), crange + 1)) {
+				int value = 0;
+				if ((!(method & THREAT_ALLIES) || House->Is_Ally(object->House)) && object->IsDown &&
+					(!onlyenemy || object->House->HeapID == House->Enemy) &&
+					Evaluate_Object(method, air_mask, range, object, value)) {
 
-				if (object->RTTI == RTTI_AIRCRAFT || (object->RTTI == RTTI_INFANTRY && ((InfantryClass *)object)->Class->IsJumpJet)) {
-					value = 0;
-					if ((!(method & THREAT_ALLIES) || House->Is_Ally(object->House)) && object->IsDown &&
-						object->In_Which_Layer() != LAYER_GROUND && (!onlyenemy || object->House->HeapID == House->Enemy) &&
-						Evaluate_Object(method, _mask, range, object, value)) {
-
-						if (value > bestval) {
-							bestobject = object;
-							bestval = value;
-						}
-					}
-				}
-			}
-
-			for (index = 0; index < Map.Layer[LAYER_AIR].Count(); index++) {
-				TechnoClass * object = (TechnoClass *)Map.Layer[LAYER_AIR][index];
-
-				if (object->RTTI == RTTI_INFANTRY) {
-					value = 0;
-					if ((!onlyenemy || object->House->HeapID == House->Enemy) &&
-						(!(method & THREAT_ALLIES) || House->Is_Ally(object->House)) && object->IsDown &&
-						object->In_Which_Layer() != LAYER_GROUND &&
-						Evaluate_Object(method, _mask, range, object, value)) {
-
-						if (value > bestval) {
-							bestobject = object;
-							bestval = value;
-						}
+					if (value > bestval) {
+						bestobject = object;
+						bestval = value;
 					}
 				}
 			}
@@ -2796,11 +2773,14 @@ AbstractClass * TechnoClass::Greatest_Threat(ThreatType method, Coord const & co
 		for (index = 0; index < Technos.Count(); index++) {
 				TechnoClass * object = Technos[index];
 
+				// The loop above has already looked at the aircraft in the air.
+				bool const flying = object->Layer != LAYER_GROUND && object->In_Air();
+				if (object->Layer != LAYER_GROUND && (!flying || object->RTTI == RTTI_AIRCRAFT || !(method & THREAT_AIR))) continue;
+
 				int value = 0;
-				if (object->Layer == LAYER_GROUND &&
-					(!onlyenemy || object->House->HeapID == House->Enemy) &&
+				if ((!onlyenemy || object->House->HeapID == House->Enemy) &&
 					(!(method & THREAT_ALLIES) || House->Is_Ally(object->House)) &&
-					Evaluate_Object(method, mask, -1, object, value, zone, coord)) {
+					Evaluate_Object(method, flying ? air_mask : mask, -1, object, value, zone, coord)) {
 
 					if (value > bestval) {
 						bestobject = object;
