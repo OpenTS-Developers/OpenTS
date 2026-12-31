@@ -71,7 +71,7 @@ namespace Replay
 			bool Unknown_Codec(void) const;
 			ReadResult Get_Info(Message::RecordingInfo & info);
 			ReadResult Get_Launch(Launch::Message::Game & launch);
-			ReadResult Get_Statistics(Message::Statistics & statistics);
+			ReadResult Get_Statistics(Launch::Message::Statistics & statistics);
 			ReadResult Get_Summary(Message::RecordingSummary & summary);
 			ReadResult Get_Body(SectionInfo const & section, Bytes & body);
 

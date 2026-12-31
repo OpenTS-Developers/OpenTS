@@ -4441,11 +4441,6 @@ bool BuildingClass::Captured(HouseClass * newowner)
 		IsToDisplay = true;
 
 		/*
-		**	Add this building to the list of buildings captured this game. For internet stats purposes.
-		*/
-		newowner->CapturedBuildings->Increment_Unit_Total(Class->HeapID);
-
-		/*
 		**	If there is something loaded, then it gets captured as well.
 		*/
 		TechnoClass * tech = Cargo.Attached_Object();
@@ -5222,7 +5217,7 @@ int BuildingClass::Do_MISSION_DECONSTRUCTION(void)
 					**	attributed to the enemy.
 					*/
 					WhoLastHurtMe = HOUSE_NONE;
-					Record_The_Kill(NULL);
+					Record_The_Kill(NULL, false);
 
 					if (LightSource != NULL) {
 						LightSource->Disable();

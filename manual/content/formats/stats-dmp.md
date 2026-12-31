@@ -9,7 +9,7 @@ source_files:
 - code/field.cpp
 - code/queue.cpp
 - code/mainloop.cpp
-- code/utracker.cpp
+- code/housestats.cpp
 - code/launch/launchini.cpp
 extensions:
 - .DMP
@@ -20,13 +20,15 @@ At the end of a multiplayer match, the game can write the file `stats.dmp`. A cl
 
 The computer of each player writes its own file, and the files can be different. Observers don't get one. The format is the one that Westwood Online used for its results.
 
+If you start the game with a [launch request](/formats/launch-request/), you only need this file for a ladder that expects it. The result file already has the [statistics](/formats/launch-request/#statistics) of all houses, even for missions and skirmishes.
+
 ## Getting the file
 
 To get the file, the client does this:
 
 1. Delete the old `stats.dmp`. The game doesn't delete it at the start of a match, so without a new file, the client would read the result of an earlier match.
 2. Turn the file on in the [launch file](/formats/spawn-ini/) or the [launch request](/formats/launch-request/).
-3. Read `stats.dmp` after the game has closed. If it doesn't exist, there is no result from this player. The field `statistics_path` in the result of a launch request is always empty, so don't wait for it.
+3. Read `stats.dmp` after the game has closed. If it doesn't exist, there is no result from this player. With a launch request, `statistics_path` in the result file is its path.
 
 These are the settings for it:
 

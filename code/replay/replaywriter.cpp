@@ -328,7 +328,7 @@ WriteResult FileWriter::Flush(void)
 /// <summary>
 /// Set summary.LastFrame if there were any records. The writer sets the seals itself.
 /// </summary>
-WriteResult FileWriter::Close(Message::RecordingSummary summary, Message::Statistics const * statistics)
+WriteResult FileWriter::Close(Message::RecordingSummary summary, Launch::Message::Statistics const * statistics)
 {
 	if (State == StateType::FAILED) {
 		return(WriteResult::FAILED);
@@ -344,7 +344,7 @@ WriteResult FileWriter::Close(Message::RecordingSummary summary, Message::Statis
 }
 
 
-WriteResult FileWriter::Close_Body(Message::RecordingSummary & summary, Message::Statistics const * statistics)
+WriteResult FileWriter::Close_Body(Message::RecordingSummary & summary, Launch::Message::Statistics const * statistics)
 {
 	if (LastRecord && (!summary.LastFrame || *summary.LastFrame < *LastRecord)) {
 		return(WriteResult::REJECTED);

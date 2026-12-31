@@ -1195,3 +1195,92 @@ TEST_CASE("a crash result is the result so far with the report folder added")
 	CHECK_MESSAGE(back.Scenarios[1].Outcome == Launch::GameOutcome::UNKNOWN, "the scenario that crashed has no outcome");
 	CHECK_MESSAGE(!back.Scenarios[1].LastFrame.has_value(), "the scenario that crashed gives no last frame");
 }
+
+
+namespace {
+
+Launch::HouseEndType House_At_End(bool can_win, bool has_enemy)
+{
+	Launch::HouseEndType house;
+	house.IsPlaying = true;
+	house.CanWin = can_win;
+	house.HasEnemy = has_enemy;
+	return(house);
+}
+
+}
+
+
+TEST_CASE("a decided game gives every house that played an outcome")
+{
+	using Launch::GameOutcome;
+	using Launch::ScenarioEnd;
+
+	for (ScenarioEnd const end : { ScenarioEnd::WON, ScenarioEnd::LOST }) {
+		CAPTURE(int(end));
+		CHECK(Launch::House_Outcome(House_At_End(true, false), end) == GameOutcome::WON);
+		CHECK(Launch::House_Outcome(House_At_End(true, true), end) == GameOutcome::DRAW);
+		CHECK(Launch::House_Outcome(House_At_End(false, false), end) == GameOutcome::LOST);
+
+		Launch::HouseEndType left = House_At_End(true, false);
+		left.HasLeft = true;
+		CHECK_MESSAGE(Launch::House_Outcome(left, end) == GameOutcome::LOST, "a player who left doesn't win with the team");
+
+		Launch::HouseEndType neutral = House_At_End(true, false);
+		neutral.IsPlaying = false;
+		CHECK(Launch::House_Outcome(neutral, end) == GameOutcome::UNKNOWN);
+	}
+}
+
+
+TEST_CASE("the local house has the outcome of the scenario")
+{
+	using Launch::GameOutcome;
+	using Launch::ScenarioEnd;
+
+	Launch::HouseEndType local = House_At_End(true, true);
+	local.IsLocal = true;
+	CHECK(Launch::House_Outcome(local, ScenarioEnd::WON) == GameOutcome::WON);
+	CHECK(Launch::House_Outcome(local, ScenarioEnd::LOST) == GameOutcome::LOST);
+
+	Launch::HouseEndType observer = local;
+	observer.IsPlaying = false;
+	CHECK(Launch::House_Outcome(observer, ScenarioEnd::WON) == GameOutcome::UNKNOWN);
+}
+
+
+TEST_CASE("if a game isn't decided, only houses that can't win anymore have an outcome")
+{
+	using Launch::GameOutcome;
+	using Launch::ScenarioEnd;
+
+	for (ScenarioEnd const end : { ScenarioEnd::LEFT, ScenarioEnd::DESYNC, ScenarioEnd::CONNECTION_LOST }) {
+		CAPTURE(int(end));
+		CHECK(Launch::House_Outcome(House_At_End(true, true), end) == GameOutcome::UNKNOWN);
+		CHECK(Launch::House_Outcome(House_At_End(true, false), end) == GameOutcome::UNKNOWN);
+		CHECK(Launch::House_Outcome(House_At_End(false, true), end) == GameOutcome::LOST);
+
+		Launch::HouseEndType left = House_At_End(true, true);
+		left.IsLocal = true;
+		left.HasLeft = true;
+		CHECK(Launch::House_Outcome(left, end) == GameOutcome::LOST);
+	}
+}
+
+
+TEST_CASE("in a mission, only the player's house has an outcome")
+{
+	using Launch::GameOutcome;
+	using Launch::ScenarioEnd;
+
+	Launch::HouseEndType house = House_At_End(true, false);
+	house.IsCampaign = true;
+	CHECK(Launch::House_Outcome(house, ScenarioEnd::WON) == GameOutcome::UNKNOWN);
+	CHECK(Launch::House_Outcome(house, ScenarioEnd::LOST) == GameOutcome::UNKNOWN);
+
+	house.IsLocal = true;
+	CHECK(Launch::House_Outcome(house, ScenarioEnd::WON) == GameOutcome::WON);
+	CHECK(Launch::House_Outcome(house, ScenarioEnd::LOST) == GameOutcome::LOST);
+	house.HasLeft = true;
+	CHECK(Launch::House_Outcome(house, ScenarioEnd::LEFT) == GameOutcome::UNKNOWN);
+}

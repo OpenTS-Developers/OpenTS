@@ -155,7 +155,7 @@
 */
 // Raise this by one in each commit that changes the saved data or what the simulation computes. Set
 // it to 0 when the version of OpenTS changes. Saves with another number can't be loaded.
-static constexpr unsigned int GameVersionSerial = 117;
+static constexpr unsigned int GameVersionSerial = 118;
 static_assert(GameVersionSerial <= 0xFF, "the serial takes the byte the packed version leaves free");
 
 unsigned int ExpectedGameVersion = (GameVersionSerial << 24) | LoadOptionsClass::GAMEVER_OPENTS;
@@ -1331,6 +1331,7 @@ bool Reconcile_Players(void)
 
 		if (!seated && !housep->IsObserver) {
 			housep->IsHuman = false;
+			housep->IsTakenOver = true;
 			housep->IsStarted = true;
 			housep->IQ = Rule->MaxIQ;
 		}

@@ -3033,7 +3033,8 @@ AircraftClass::~AircraftClass(void)
 		/*
 		**	If there are any cargo members, delete them.
 		*/
-		Kill_Cargo(NULL);
+		// A destroyed aircraft has no cargo anymore. This one has left the map, for example.
+		Kill_Cargo(NULL, false);
 
 		/*
 		**	Remove this member from any team it may be associated with. This must occur at the

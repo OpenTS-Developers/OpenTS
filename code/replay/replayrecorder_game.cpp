@@ -20,6 +20,7 @@
 #include "house.h"
 #include "houstype.h"
 #include "launch/gamelaunch.h"
+#include "launch/launchstatistics.h"
 #include "replay/replayevent.h"
 #include "rules.h"
 #include "saveload.h"
@@ -48,9 +49,6 @@
 
 namespace {
 
-// ElapsedTimer counts in steps of 16 milliseconds.
-constexpr std::uint64_t MICROS_PER_ELAPSED_TICK = 16000;
-
 // In bytes.
 constexpr std::size_t FILE_MAP_NAME_MAX = 64;
 
@@ -74,8 +72,8 @@ bool Build_Launch(Launch::Game const & game, Launch::Machine const & machine, La
 		seat.House = std::uint32_t(index);
 		seat.CountryName = house->Class->Name();
 		seat.Country = house->Class->HeapID;
-		// The reverse of Color_Index_To_Scheme.
-		seat.Color = (house->Scheme - 1) / 2;
+		// Each color has two schemes. This is the reverse of Color_Index_To_Scheme.
+		seat.Color = house->Scheme / 2;
 		if (house->SpawnWaypoint >= 0) {
 			seat.Start = house->SpawnWaypoint;
 		}
@@ -261,7 +259,7 @@ Replay::WriteResult ReplayRecorderClass::Finish(bool completed)
 	std::string const name = File->File_Name();
 	std::optional<std::uint64_t> elapsed;
 	if (Scen != NULL) {
-		elapsed = std::uint64_t(std::max(0, Scen->ElapsedTimer.Value())) * MICROS_PER_ELAPSED_TICK;
+		elapsed = Launch::Elapsed_Micros();
 	}
 
 	Replay::WriteResult const result = Finish(completed, std::uint64_t(std::time(nullptr)), elapsed);

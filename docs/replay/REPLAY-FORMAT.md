@@ -299,7 +299,7 @@ message Frame {
   ViewState view                  = 4;  // local
   repeated PlayerMessage messages = 5;  // local
   optional uint32 frame_micros    = 6;  // nominal frame length in microseconds, 0 = uncapped
-  repeated HouseSample samples    = 7;
+  repeated cnclaunch.HouseSample samples = 7;
   repeated Income income          = 8;
   repeated Seal seals             = 9;
   repeated uint32 defeated        = 10; // houses defeated on this frame, ascending
@@ -414,6 +414,8 @@ Readers treat every string and index in a message as untrusted.
 
 ### Samples and income
 
+`HouseSample` is defined in `launch.proto`, because the result of a launch request has one for each house.
+
 ```proto
 message HouseSample {
   uint32 house                     = 1;
@@ -452,7 +454,7 @@ message Income {
 
 Samples are taken at the same point of the frame as `hash`, for every house. The first sample is on frame 0. After that the interval is the writer's choice. The suggested default is once per 60 frames.
 
-Every metric is `optional`. A writer sets each metric it tracks in every sample, zero included, and leaves out a metric it does not track. An absent metric is not available for that game.
+Every metric except `defeated` is `optional`. A writer sets each metric it tracks in every sample, zero included, and leaves out a metric it does not track. An absent metric is not available for that game.
 
 | Metric | Meaning |
 |---|---|
@@ -464,10 +466,12 @@ Every metric is `optional`. A writer sets each metric it tracks in every sample,
 | `vehicles`, `infantry`, `aircraft`, `buildings` | Objects the house owns now, each counted once, in the category of its type |
 | `army_value`, `building_value` | Sum of the type cost of the objects the house owns now that are not buildings, and of its buildings |
 | `units_killed`, `buildings_killed` | Objects of other houses that this house destroyed. Units are infantry, vehicles, and aircraft. A capture is not a kill |
-| `units_lost`, `buildings_lost` | This house's objects that another house destroyed. A sale or a capture is not a loss |
+| `units_lost`, `buildings_lost` | This house's objects that were destroyed, whoever destroyed them. A sale or a capture is not a loss |
 | `units_built`, `buildings_built` | Objects the house's factories produced |
 | `score` | The engine's running score, which can differ from the value its score screen shows at the end |
 | `defeated` | The simulation has marked the house defeated |
+
+No metric counts an object whose type is marked `insignificant` (section 9).
 
 An engine whose counter differs from a definition converts it or leaves the metric out.
 
@@ -590,6 +594,8 @@ The writer decides how many checkpoints to keep. Ladder uploads and common chat 
 
 ### Statistics
 
+The section is a `cnclaunch.Statistics` message. It is defined in `launch.proto`, because the result of a launch request uses the same message.
+
 ```proto
 message Statistics {
   repeated ObjectType types   = 1;
@@ -627,21 +633,33 @@ message HouseStatistics {
   sint32 color           = 4;    // color number
   sint32 start           = 5;    // -1 when the house was never placed
   repeated uint32 allies = 6;    // other houses allied at the end, ascending
-  Outcome outcome        = 7;
+  GameOutcome outcome    = 7;    // UNKNOWN, WON, LOST, or DRAW
   LeaveReason leave      = 8;
   HouseSample final      = 9;
   repeated TypeCount counts = 10;
   repeated HouseKills kills = 11;
   repeated CrateCount crates = 12; // crates the house picked up
+  HouseRole role         = 13;
+  optional ScoreLine score_line = 14; // the engine's score screen
 
   reserved 100 to 199;
 }
 
-enum Outcome {
-  OUTCOME_UNKNOWN = 0;
-  OUTCOME_WON     = 1;
-  OUTCOME_LOST    = 2;
-  OUTCOME_DRAW    = 3;
+enum HouseRole {
+  HOUSE_ROLE_UNKNOWN  = 0;
+  HOUSE_ROLE_HUMAN    = 1;
+  HOUSE_ROLE_COMPUTER = 2;
+  HOUSE_ROLE_OBSERVER = 3;
+  HOUSE_ROLE_NEUTRAL  = 4;
+}
+
+message ScoreLine {
+  sint64 score   = 1;
+  uint32 kills   = 2;
+  uint32 losses  = 3;
+  uint32 economy = 4;            // money spent, in percent of the house that spent the most
+
+  reserved 100 to 199;
 }
 
 enum LeaveReason {
@@ -678,22 +696,28 @@ message HouseKills {
 }
 ```
 
-`types` lists the type tables in the engine's order. A reader uses it to turn the type indices in counts, and in event payloads if it decodes them, into names without a rules file. `STAT` is written when the file closes, so an incomplete file has no type names.
+`types` lists the type tables in the engine's order. A reader uses it to turn the type indices in counts, and in event payloads if it decodes them, into names without a rules file. `STAT` is written when the file closes, so an incomplete file has no type names. The result of a launch request lists only the types that its counts use.
 
 `unscored` marks a type the engine leaves out of its score. `insignificant` marks a type the engine's tallies never count. A writer that counts such a type anyway sets the flag, so that a reader can leave those entries out.
 
 `country_name`, `color`, and `start` in `HouseStatistics` are the values the game assigned, with the same meaning as in the `Player` fields. `start` is -1 for a house the game never placed. `allies` lists the other houses this house was allied with when the recording ended, in ascending order, and never the house itself.
 
-`outcome` is per house. Houses that take no part in the game, such as a neutral house, are left out of the rules below and get `OUTCOME_UNKNOWN`, as does every observer.
+`outcome` is per house and uses four values of `GameOutcome`: `GAME_OUTCOME_UNKNOWN` is 0, `GAME_OUTCOME_WON` is 1, `GAME_OUTCOME_LOST` is 2, and `GAME_OUTCOME_DRAW` is 3. The other values in `launch.proto` are only for the result of a launch request. Houses that take no part in the game, such as a neutral house, are left out of the rules below and get `GAME_OUTCOME_UNKNOWN`, as does every observer. So does every house of a campaign mission except the player's, whose outcome is that of the mission. A house can still win when it is not defeated, or when the engine lets a defeated house win with an ally. The first rule that applies counts:
 
-- `OUTCOME_WON`: the simulation decided the game, the house was not defeated, and every other undefeated house is its ally.
-- `OUTCOME_LOST`: the house was defeated, or left, before the recording ended. A defeated member of a winning alliance is `OUTCOME_LOST`.
-- `OUTCOME_DRAW`: the simulation decided the game, the house was not defeated, and some other undefeated house is not its ally.
-- `OUTCOME_UNKNOWN`: the recording ended before the game was decided, and the house was neither defeated nor gone.
+1. `GAME_OUTCOME_LOST`: the player left the game, or the house could not win anymore.
+2. `GAME_OUTCOME_UNKNOWN`: the recording ended before the simulation decided the game.
+3. `GAME_OUTCOME_DRAW`: an undefeated house is not its ally.
+4. `GAME_OUTCOME_WON`: every undefeated house is its ally.
+
+When the simulation decided the game, the recording player's house has the result that the engine showed to this player, even if the rules give another one.
 
 A reader that scores teams combines houses through `allies`.
 
-`leave` comes from the departure and surrender events, which every machine shares, and never from this machine's view of a connection. Copies therefore agree on it.
+`leave` comes from the departure and surrender events, which every machine shares, and never from this machine's view of a connection. Copies therefore agree on it. A player who surrenders is `LEAVE_REASON_RESIGNED` even if they stay to watch, and only a player who left counts as gone for `outcome`.
+
+`role` is the role of the house at the start of the game. It stays `HOUSE_ROLE_HUMAN` when the computer takes over for a player who left. A neutral house takes no part in the game.
+
+`score_line` has the numbers of the engine's score screen, even if the screen was skipped. They can differ from `final`, because each engine has its own rules for the screen. The field is absent when the game was not decided, in a campaign, and for neutral houses and observers.
 
 `final` is a last sample, taken when the recording ended. `counts` has one entry for each kind and type with a count above zero:
 
@@ -705,7 +729,7 @@ A reader that scores teams combines houses through `allies`.
 | `COUNT_KIND_CAPTURED` | Buildings of the type that the house captured |
 | `COUNT_KIND_REMAINING` | Objects of the type that the house owned when the recording ended |
 
-`kills` counts, for each other house, the objects of that house which this house destroyed, with units and buildings as in `HouseSample`.
+`kills` counts, for each other house, the objects of that house which this house destroyed, with units and buildings as in `HouseSample`. A house with no such objects has no entry.
 
 `crates` counts the crates the house picked up, with one entry for each crate type with a count above zero. `id` is the engine's name for the crate type.
 
@@ -803,6 +827,11 @@ OpenTS doesn't write `Frame.view`, `messages`, `samples`, `income`, `CKPT`, `STA
 - When the launcher gives no map name, `RecordingInfo.map_name` is the map's `[Basic] Name=`, or for a campaign mission the name the engine shows for it.
 - A campaign mission is identified by the scenario name in `RecordingInfo.map_path`.
 - `ObjectType.insignificant` is the rules' `Insignificant` flag.
+- OpenTS leaves out `HouseSample.earned` and never sets `ObjectType.icon` and `ObjectType.unscored`.
+- In a network game, a defeated player can still win while a human ally is undefeated.
+- On the score screen, OpenTS counts a captured object as a kill and a loss, and an object that its own house destroyed as a kill. An undefeated house gets bonus points. If a winner still has fewer points than a loser, the screen raises the winner's score by a random amount, which `score_line` doesn't include.
+- If a vehicle is destroyed inside a transport, its own passengers count as lost, but as nobody's kills.
+- In a campaign, and for a neutral house, `HouseStatistics.name` is the name of the country.
 - `CrateCount.id` is the name of the crate type's entry in the rules' `[Powerups]` section, such as `Money` or `Veteran`.
 - OpenTS writes a build identity in the engine-private `INFO` fields below. The identity changes whenever the simulation or the save layout changes. Playback on a build with another identity warns first and reports a hash mismatch as a different build.
 - OpenTS writes no chat fingerprints.
@@ -854,7 +883,7 @@ OpenTS writes these `IncomeKind.id` values:
 |---|---|
 | `docs/replay/REPLAY-FORMAT.md` | This specification |
 | `docs/replay/replay.proto` | The schema of every record |
-| `docs/launch/launch.proto` | The schema of the launch request and of the `Game` message in `LNCH` |
+| `docs/launch/launch.proto` | The schema of the launch request and its result, of the `Game` message in `LNCH`, and of the `Statistics` message in `STAT` |
 | `tests/replay/vectors/` | Test vectors, listed in its manifest `vectors.json` and generated by `tools/replay/make_vectors.py` |
 | `tools/replay/cncreplay.py` | The Python reference reader |
 

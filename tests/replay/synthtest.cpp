@@ -49,7 +49,7 @@ Message::Frame Game_Frame(std::uint32_t frame)
 		record.FrameMicros = 16666;
 		record.View.Camera = Message::Point{ 1200, -340, {} };
 		for (std::uint32_t house = 0; house < 2; house++) {
-			Message::HouseSample sample;
+			Launch::Message::HouseSample sample;
 			sample.House = house;
 			sample.Credits = 10000;
 			sample.Spent = 0;
@@ -89,7 +89,7 @@ void Record_Frames(FileWriter & writer, std::uint32_t first, std::uint32_t last)
 }
 
 
-void Close(FileWriter & writer, std::uint32_t last_frame, Message::Statistics const * statistics = nullptr)
+void Close(FileWriter & writer, std::uint32_t last_frame, Launch::Message::Statistics const * statistics = nullptr)
 {
 	Message::RecordingSummary summary;
 	summary.LastFrame = last_frame;
@@ -100,11 +100,11 @@ void Close(FileWriter & writer, std::uint32_t last_frame, Message::Statistics co
 }
 
 
-Message::Statistics Sample_Statistics(void)
+Launch::Message::Statistics Sample_Statistics(void)
 {
-	Message::Statistics statistics;
-	Message::ObjectType yard;
-	yard.Category = ObjectCategory::BUILDING;
+	Launch::Message::Statistics statistics;
+	Launch::Message::ObjectType yard;
+	yard.Category = Launch::ObjectCategory::BUILDING;
 	yard.Index = 0;
 	yard.Id = "GACNST";
 	yard.Name = "Construction Yard";
@@ -112,18 +112,18 @@ Message::Statistics Sample_Statistics(void)
 	statistics.Types.push_back(yard);
 
 	for (std::uint32_t house = 0; house < 2; house++) {
-		Message::HouseStatistics entry;
+		Launch::Message::HouseStatistics entry;
 		entry.House = house;
 		entry.Name = (house == 0) ? "Player" : "Computer";
 		entry.CountryName = (house == 0) ? "GDI" : "Nod";
 		entry.Color = (house == 0) ? 0 : 3;
 		entry.Start = (house == 0) ? 2 : 0;
-		entry.Outcome = (house == 0) ? Outcome::WON : Outcome::LOST;
+		entry.Outcome = (house == 0) ? Launch::GameOutcome::WON : Launch::GameOutcome::LOST;
 		entry.Final.House = house;
 		entry.Final.Credits = 5000;
-		Message::TypeCount built;
-		built.Kind = CountKind::BUILT;
-		built.Category = ObjectCategory::BUILDING;
+		Launch::Message::TypeCount built;
+		built.Kind = Launch::CountKind::BUILT;
+		built.Category = Launch::ObjectCategory::BUILDING;
 		built.Count = 1;
 		entry.Counts.push_back(built);
 		statistics.Houses.push_back(entry);
@@ -189,7 +189,7 @@ ByteVector Checkpoint_At_Zero(void)
 		checkpoint.Crc32 = CRC::Memory(checkpoint.State);
 		REQUIRE(writer.Put_Checkpoint(checkpoint) == WriteResult::OK);
 	}
-	Message::Statistics const statistics = Sample_Statistics();
+	Launch::Message::Statistics const statistics = Sample_Statistics();
 	Close(writer, 999, &statistics);
 	return(sink.Written());
 }

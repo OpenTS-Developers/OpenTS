@@ -150,7 +150,7 @@ class UnitClass : public FootClass
 		*/
 		virtual bool Limbo(void) override;
 		virtual bool Unlimbo(Coord const & , Dir256 facing=DIR_N) override;
-		virtual void Record_The_Kill(TechnoClass * ) override;
+		virtual void Record_The_Kill(TechnoClass * source, bool destroyed = true) override;
 
 		/*
 		**	Display and rendering support functionality. Supports imagery and how

@@ -87,6 +87,37 @@ namespace Launch
 		WRITE_FAILED = 5,
 	};
 
+	enum class ObjectCategory : std::int32_t {
+		UNKNOWN = 0,
+		BUILDING = 1,
+		INFANTRY = 2,
+		VEHICLE = 3,
+		AIRCRAFT = 4,
+	};
+
+	enum class LeaveReason : std::int32_t {
+		NONE = 0,
+		RESIGNED = 1,
+		DISCONNECTED = 2,
+	};
+
+	enum class CountKind : std::int32_t {
+		UNKNOWN = 0,
+		BUILT = 1,
+		KILLED = 2,
+		LOST = 3,
+		CAPTURED = 4,
+		REMAINING = 5,
+	};
+
+	enum class HouseRole : std::int32_t {
+		UNKNOWN = 0,
+		HUMAN = 1,
+		COMPUTER = 2,
+		OBSERVER = 3,
+		NEUTRAL = 4,
+	};
+
 	enum class RequestFault : std::uint8_t {
 		NONE,
 		MALFORMED,
@@ -279,6 +310,97 @@ namespace Launch::Message
 		UnknownFields Unknown;
 	};
 
+	struct HouseSample {
+		std::uint32_t House = 0;
+		std::optional<std::int64_t> Credits;
+		std::optional<std::int64_t> StoredValue;
+		std::optional<std::int64_t> Spent;
+		std::optional<std::int64_t> Earned;
+		std::optional<std::int32_t> PowerOutput;
+		std::optional<std::int32_t> PowerDrain;
+		std::optional<std::uint32_t> Vehicles;
+		std::optional<std::uint32_t> Infantry;
+		std::optional<std::uint32_t> Aircraft;
+		std::optional<std::uint32_t> Buildings;
+		std::optional<std::int64_t> ArmyValue;
+		std::optional<std::int64_t> BuildingValue;
+		std::optional<std::uint32_t> UnitsKilled;
+		std::optional<std::uint32_t> BuildingsKilled;
+		std::optional<std::uint32_t> UnitsLost;
+		std::optional<std::uint32_t> BuildingsLost;
+		std::optional<std::uint32_t> UnitsBuilt;
+		std::optional<std::uint32_t> BuildingsBuilt;
+		std::optional<std::int64_t> Score;
+		bool Defeated = false;
+		UnknownFields Unknown;
+	};
+
+	struct ObjectType {
+		ObjectCategory Category = ObjectCategory::UNKNOWN;
+		std::uint32_t Index = 0;
+		std::string Id;
+		std::string Name;
+		std::int32_t Cost = 0;
+		std::string Icon;
+		bool Naval = false;
+		bool Unscored = false;
+		bool Insignificant = false;
+		UnknownFields Unknown;
+	};
+
+	struct TypeCount {
+		CountKind Kind = CountKind::UNKNOWN;
+		ObjectCategory Category = ObjectCategory::UNKNOWN;
+		std::uint32_t Index = 0;
+		std::uint32_t Count = 0;
+		UnknownFields Unknown;
+	};
+
+	struct CrateCount {
+		std::string Id;
+		std::uint32_t Count = 0;
+		UnknownFields Unknown;
+	};
+
+	struct HouseKills {
+		std::uint32_t House = 0;
+		std::uint32_t Units = 0;
+		std::uint32_t Buildings = 0;
+		UnknownFields Unknown;
+	};
+
+	struct ScoreLine {
+		std::int64_t Score = 0;
+		std::uint32_t Kills = 0;
+		std::uint32_t Losses = 0;
+		std::uint32_t Economy = 0;
+		UnknownFields Unknown;
+	};
+
+	struct HouseStatistics {
+		std::uint32_t House = 0;
+		std::string Name;
+		std::string CountryName;
+		std::int32_t Color = 0;
+		std::int32_t Start = 0;
+		std::vector<std::uint32_t> Allies;
+		GameOutcome Outcome = GameOutcome::UNKNOWN;
+		LeaveReason Leave = LeaveReason::NONE;
+		HouseSample Final;
+		std::vector<TypeCount> Counts;
+		std::vector<HouseKills> Kills;
+		std::vector<CrateCount> Crates;
+		HouseRole Role = HouseRole::UNKNOWN;
+		std::optional<Launch::Message::ScoreLine> ScoreLine;
+		UnknownFields Unknown;
+	};
+
+	struct Statistics {
+		std::vector<ObjectType> Types;
+		std::vector<HouseStatistics> Houses;
+		UnknownFields Unknown;
+	};
+
 	struct ScenarioResult {
 		std::string MapPath;
 		GameOutcome Outcome = GameOutcome::UNKNOWN;
@@ -286,6 +408,9 @@ namespace Launch::Message
 		std::optional<std::uint32_t> LastFrame;
 		std::string ReplayPath;
 		Launch::NotRecorded NotRecorded = Launch::NotRecorded::NONE;
+		std::optional<std::uint32_t> House;
+		std::optional<std::uint64_t> ElapsedMicros;
+		Launch::Message::Statistics Statistics;
 		UnknownFields Unknown;
 	};
 
@@ -323,6 +448,14 @@ namespace Launch::Message
 	void Encode(Fixture const & message, Bytes & out);
 	void Encode(CheckpointCheck const & message, Bytes & out);
 	void Encode(ScenarioResult const & message, Bytes & out);
+	void Encode(HouseSample const & message, Bytes & out);
+	void Encode(ObjectType const & message, Bytes & out);
+	void Encode(TypeCount const & message, Bytes & out);
+	void Encode(CrateCount const & message, Bytes & out);
+	void Encode(HouseKills const & message, Bytes & out);
+	void Encode(ScoreLine const & message, Bytes & out);
+	void Encode(HouseStatistics const & message, Bytes & out);
+	void Encode(Statistics const & message, Bytes & out);
 
 	RequestFault Decode_Request(ByteSpan data, Request & request);
 	bool Decode(ByteSpan data, Game & message);
@@ -330,15 +463,27 @@ namespace Launch::Message
 	bool Decode(ByteSpan data, Option & message);
 	bool Decode(ByteSpan data, FileHash & message);
 	bool Decode(ByteSpan data, Result & message);
+	bool Decode(ByteSpan data, HouseSample & message);
+	bool Decode(ByteSpan data, ObjectType & message);
+	bool Decode(ByteSpan data, TypeCount & message);
+	bool Decode(ByteSpan data, CrateCount & message);
+	bool Decode(ByteSpan data, HouseKills & message);
+	bool Decode(ByteSpan data, ScoreLine & message);
+	bool Decode(ByteSpan data, HouseStatistics & message);
+	bool Decode(ByteSpan data, Statistics & message);
 	bool Decode(ByteSpan data, Game & message, LimitsType const & limits, RuleBreak & broken);
+	bool Decode(ByteSpan data, Statistics & message, LimitsType const & limits, RuleBreak & broken);
 
 	RuleBreak Check_Limits(Game const & message, LimitsType const & limits);
+	RuleBreak Check_Limits(Statistics const & message, LimitsType const & limits);
 	RuleBreak Check_Order(Game const & message);
+	RuleBreak Check_Order(Statistics const & message);
 
 	bool Read_Message(ByteSpan data, Game & message, ProtoMessage::DecodeContext * context);
 	bool Read_Message(ByteSpan data, Player & message, ProtoMessage::DecodeContext * context);
 	bool Read_Message(ByteSpan data, Option & message, ProtoMessage::DecodeContext * context);
 	bool Read_Message(ByteSpan data, FileHash & message, ProtoMessage::DecodeContext * context);
+	bool Read_Message(ByteSpan data, HouseSample & message, ProtoMessage::DecodeContext * context);
 }
 
 namespace Launch

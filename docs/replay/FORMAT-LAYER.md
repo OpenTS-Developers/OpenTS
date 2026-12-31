@@ -32,7 +32,7 @@ The layer uses these files outside `code/replay/`, which the launch interface al
 | `code/proto/message.h` | What the message structs of both schemas share: the fields a decoder keeps without reading, the string and player limits as `LimitsType`, and `RuleError` and `RuleBreak` |
 | `code/proto/messagecodec.h` | The encoder and decoder helpers for the files that define message structs. Only those files include it |
 | `code/launch/launchfields.hh` | The field number of every field of `launch.proto` |
-| `code/launch/launchmessages.h`, `.cpp` | One struct per message of `launch.proto`, including the `Game` message of `LNCH`, with `Encode`, `Decode_Request`, and `Decode` for a game or a result |
+| `code/launch/launchmessages.h`, `.cpp` | One struct per message of `launch.proto`, including the `Game` message of `LNCH` and the `Statistics` message of `STAT`, with `Encode`, `Decode_Request`, and `Decode` for a game, statistics or a result |
 
 The Protocol Buffers wire encoding is in `code/proto/` and raw deflate streams are in `code/`, because they are not specific to replays. `code/proto/wire.h` declares the varint, zigzag, and fixed-value functions, the field writer, and a bounded field reader in namespace `ProtoWire`. `code/deflate.h` declares `DeflaterClass` and `InflaterClass`. `replaymessages.h` declares the `ProtoWire` names in `Replay`, so replay code uses them without a prefix.
 
