@@ -10,4 +10,4 @@ when_omitted:
 
 With a negative value, [`Spread`](/keys/spread/#scope-warheadtype) is used instead.
 
-With `0`, a shot has to hit a unit exactly, or a building in any of its cells. Everything next to it takes no damage.
+With `0`, a shot has to hit a unit exactly, or a building in any of its cells. Everything next to it takes no damage. With [`SnapToCellCenter=yes`](/keys/snaptocellcenter/), it only damages units at the exact center of the cell.

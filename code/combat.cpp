@@ -688,9 +688,16 @@ void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, W
 	Cell cell = coord.As_Cell();		// Cell number under explosion.
 	bool isbridge = Map[cell].IsUnderBridge && coord.Z > Map.Get_Height_GL(coord) + BRIDGE_LEPTON_HEIGHT / 2;
 
+	Coord center = coord;
+	if (warhead->IsSnapToCellCenter) {
+		// Keep the height above the ground, also on slopes.
+		center = Coord_Snap(coord);
+		center.Z += Map.Get_Height_GL(center) - Map.Get_Height_GL(coord);
+	}
+
 	// The lower of two explosions damages the units for both, so that none is damaged twice.
 	if (other == NULL || coord.Z < other->Z) {
-		Damage_Objects(coord, strength, source, warhead, isbridge, other);
+		Damage_Objects(center, strength, source, warhead, isbridge, other);
 	}
 
 	double rocking_force = std::min(strength * 0.01, 4.0);

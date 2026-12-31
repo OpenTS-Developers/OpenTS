@@ -29,6 +29,7 @@ keys:
   - ProneDamage
   - Retaliate
   - Rocker
+  - SnapToCellCenter
   - SplashList
   - Spread
   - Strength
@@ -156,6 +157,7 @@ An explosion normally damages units and buildings in its cell and the eight cell
 [SOMEWARHEAD]           ; WarheadType
 Spread=1                ; integer, higher does more damage farther away
 MinDamage=-1            ; integer, closer than 12 x Spread leptons, -1: global
+SnapToCellCenter=no     ; boolean, yes: measures from the center of the cell
 Volumetric=no           ; boolean, yes: on the ground, also hits flying units
 
 [CombatDamage]

@@ -181,6 +181,9 @@ class WarheadTypeClass : public AbstractTypeClass
 		// Explosions on the ground also damage units in the air.
 		bool IsVolumetric;
 
+		// Measures the distance for the damage from the center of the cell.
+		bool IsSnapToCellCenter;
+
 		// -1 uses Rule->MinDamage.
 		int MinDamage;
 		bool IsAffectsAllies;

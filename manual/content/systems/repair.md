@@ -226,6 +226,7 @@ These settings of the warhead can prevent healing:
 - [`AffectsAllies=no`](/keys/affectsallies/): the weapon doesn't heal anything of its owner or allies.
 - [`ForceFire=no`](/keys/forcefire/#scope-warheadtype) for an armor type: the healer can't heal targets with this armor.
 - [`PassiveAcquire=no`](/keys/passiveacquire/#scope-warheadtype) for an armor type: it only heals them when the player orders it to.
+- [`SnapToCellCenter=yes`](/keys/snaptocellcenter/): infantry normally isn't healed, because it doesn't stand at the center of its cell.
 
 ### Guarding
 

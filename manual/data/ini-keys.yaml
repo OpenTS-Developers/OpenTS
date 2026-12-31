@@ -21360,6 +21360,23 @@ Smoke:
       source: code/rules.cpp
       guard: null
     level: RulesClass
+SnapToCellCenter:
+  key: SnapToCellCenter
+  scopes:
+  - applies_to: *id005
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: boolean
+    status: generated
+    _provenance:
+      default_candidate: 'no'
+      declared_in: WarheadTypeClass
+      member: IsSnapToCellCenter
+      source: code/warhead.cpp
+      guard: null
+    level: WarheadTypeClass
 SnowOccupationBits:
   key: SnowOccupationBits
   scopes:
