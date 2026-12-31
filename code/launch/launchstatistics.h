@@ -18,5 +18,5 @@
 namespace Launch
 {
 	std::uint64_t Elapsed_Micros(void);
-	Message::Statistics Get_Statistics(ScenarioEnd end);
+	Message::Statistics Get_Statistics(ScenarioEnd end, bool every_type);
 }

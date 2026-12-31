@@ -423,10 +423,10 @@ std::uint64_t Launch::Elapsed_Micros(void)
 
 
 /// <summary>
-/// Call this when the game has ended, but before its objects are deleted. Only the types that are in
-/// one of the counts are listed.
+/// Call this when the game has ended, but before its objects are deleted.
 /// </summary>
-Launch::Message::Statistics Launch::Get_Statistics(Launch::ScenarioEnd end)
+/// <param name="every_type">If false, only the types that are in one of the counts are listed.</param>
+Launch::Message::Statistics Launch::Get_Statistics(Launch::ScenarioEnd end, bool every_type)
 {
 	Launch::Message::Statistics statistics;
 
@@ -436,7 +436,7 @@ Launch::Message::Statistics Launch::Get_Statistics(Launch::ScenarioEnd end)
 	}
 
 	for (ObjectCategory category : CATEGORIES) {
-		std::vector<bool> used(Type_Total(category));
+		std::vector<bool> used(Type_Total(category), every_type);
 		for (Launch::Message::HouseStatistics const & house : statistics.Houses) {
 			for (Launch::Message::TypeCount const & count : house.Counts) {
 				if (count.Category == category) {

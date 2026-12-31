@@ -621,7 +621,7 @@ void LauncherClass::On_All_Players_Loaded(void)
 /// </summary>
 void LauncherClass::On_Scenario_Ended(Launch::ScenarioEnd end)
 {
-	Finish_Recording(end == Launch::ScenarioEnd::WON || end == Launch::ScenarioEnd::LOST);
+	Finish_Recording(end);
 
 	if (!IsScenarioRunning || Result.Scenarios.empty()) {
 		return;
@@ -633,7 +633,7 @@ void LauncherClass::On_Scenario_Ended(Launch::ScenarioEnd end)
 	if (Has_Result_File() && entry.Outcome != Launch::GameOutcome::NOT_STARTED && GameActive && ScenarioActive && PlayerPtr != NULL) {
 		entry.House = std::uint32_t(PlayerPtr->HeapID);
 		entry.ElapsedMicros = Launch::Elapsed_Micros();
-		entry.Statistics = Launch::Get_Statistics(end);
+		entry.Statistics = Launch::Get_Statistics(end, false);
 	}
 	if (EndCode == Launch::ResultCode::UNKNOWN) {
 		EndCode = Launch::Scenario_End_Code(end, HaveAllPlayersLoaded);

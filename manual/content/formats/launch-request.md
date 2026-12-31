@@ -421,7 +421,7 @@ If the player restarts a skirmish, a new replay begins. With `file_out`, it over
 
 Without `embed_map`, the replay contains the map unless that is in a MIX file. A [random map](/systems/map-generation/) that the game generates is never stored.
 
-The format is described in [`REPLAY-FORMAT.md`](https://github.com/OpenTS-Developers/OpenTS/blob/main/docs/replay/REPLAY-FORMAT.md) in the OpenTS repository. If the game crashes, the end of the file is missing, and usually the last seconds of the match too. The rest can still be read.
+The format is described in [`REPLAY-FORMAT.md`](https://github.com/OpenTS-Developers/OpenTS/blob/main/docs/replay/REPLAY-FORMAT.md) in the OpenTS repository. A replay also has the [statistics](/formats/launch-request/#statistics) of all houses. There, `types` lists all types from the rules. If the game crashes, the end of the file is missing, and with it the statistics and usually the last seconds of the match. The rest can still be read.
 
 ### Load
 

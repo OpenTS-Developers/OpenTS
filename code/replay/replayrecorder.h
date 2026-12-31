@@ -26,6 +26,7 @@ namespace Launch
 {
 	class Game;
 	class Machine;
+	enum class ScenarioEnd;
 }
 
 
@@ -51,7 +52,7 @@ class ReplayRecorderClass
 
 		static std::string Create_New_File(std::string const & map_name);
 
-		Replay::WriteResult Finish(bool completed);
+		Replay::WriteResult Finish(Launch::ScenarioEnd end);
 
 		// False after a write error, even before Finish.
 		bool Is_Recording(void) const { return(Writer != nullptr && Result == Replay::WriteResult::OK); }
@@ -61,7 +62,7 @@ class ReplayRecorderClass
 		Replay::WriteResult Start(std::shared_ptr<FileClass> file, Replay::Message::RecordingInfo const & info, Launch::Message::Game const & launch, Replay::ByteSpan init, std::optional<Replay::ByteSpan> map, std::vector<bool> defeated);
 		void Record_Defeats(std::vector<bool> const & defeated);
 		void Record_Event(Replay::Message::Event event);
-		Replay::WriteResult Finish(bool completed, std::uint64_t ended_at, std::optional<std::uint64_t> elapsed_micros);
+		Replay::WriteResult Finish(bool completed, std::uint64_t ended_at, std::optional<std::uint64_t> elapsed_micros, Launch::Message::Statistics const * statistics = nullptr);
 
 	private:
 		void Write_Frame(void);

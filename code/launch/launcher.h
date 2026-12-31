@@ -57,7 +57,7 @@ class LauncherClass
 		static Launch::Game::LimitsType Limits(void);
 		void Announce_Master(void);
 		void Start_Recording(void);
-		void Finish_Recording(bool completed);
+		void Finish_Recording(Launch::ScenarioEnd end);
 		void Start_Playback(void);
 		void Finish_Playback(void);
 

@@ -2301,13 +2301,15 @@ def _print_listing(view, out):
         w('desync on frame %d\n' % view['desync_frame'])
     w('players:\n')
     for p in view['players']:
+        # The real names of an anonymous game aren't meant to be shown.
+        name = p.get('shown_name') or '(anonymous)' if view['anonymous'] else p['name'] or '(no name)'
         extra = ''
         if p.get('outcome'):
-            extra += ', ' + p['outcome']
+            extra += ', %s' % p['outcome']
         if p['allies']:
             extra += ', allies %s' % ','.join(str(a) for a in p['allies'])
         w('  house %d: %s, %s, %s, color %s%s\n'
-          % (p['house'], p['name'] or '(no name)', p['role'], p['country_name'] or '?', p['color'], extra))
+          % (p['house'], name, p['role'], p['country_name'] or '?', p['color'], extra))
     for d in view['defeated']:
         w('house %d defeated on frame %d\n' % (d['house'], d['frame']))
 
