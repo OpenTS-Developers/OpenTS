@@ -26,7 +26,7 @@ New clients can use a [launch request](/formats/launch-request/) instead, which 
 
 1. Write the map, normally as `spawnmap.ini`, and then `spawn.ini`. Both have to be complete before the game starts.
 2. Start the game with `-SPAWN`, and let its window come to the front. The game only continues to load when its window has the focus. If the client keeps the focus, the game waits without a message.
-3. Don't change or delete the two files while the game is running. In a multiplayer match, the game copies `spawn.ini` when it saves for the first time, and a random map is read again at a restart.
+3. Don't change or delete the two files while the game is running. A random map is read again at a restart.
 4. Wait until the process ends. If the file has `WriteStatistics=yes`, read [`stats.dmp`](/formats/stats-dmp/) after a multiplayer match.
 
 The game never changes or deletes `spawn.ini` or the map.
@@ -499,20 +499,20 @@ Ip=203.0.113.7
 Port=50000
 ```
 
-With the first save of a match, the game copies `spawn.ini` to `spawnSG.ini` in the `Saved Games` folder. To resume the match, the client can use this copy as the new `spawn.ini`, add `LoadSaveGame` and `SaveGameName`, and update the addresses and tunnel numbers. If `spawn.ini` was changed during the match, the copy contains the changes.
+The game doesn't store `spawn.ini` with the saves, so the client has to keep a copy when it starts the match. To resume, it can use this copy as the new `spawn.ini`, add `LoadSaveGame` and `SaveGameName`, and update the addresses and tunnel numbers.
 
 - **Names:** The game finds the players in the save by `Name`, ignoring upper and lower case. All names have to be in the save, and `[Settings]` needs the name of the player who wrote it.
 - **Colors:** `Side` and `Color` don't change anything in the match, but they have to be valid. `Color` still determines the order for `[IsSpectator]`, so use the values of the original file.
 - **Observers:** Every observer in the save has to be an observer in the file, and nobody else can be one.
 - **Missing players:** To resume without a player, remove their section. An AI takes over their units and buildings for good. If they came before an observer in color order, the numbers in `[IsSpectator]` change. One human player is enough to resume.
-- **Later saves:** A save from the resumed match can't be loaded with the missing player anymore, and `spawnSG.ini` isn't written again. Remove the section from the copy too.
+- **Later saves:** A save from the resumed match can't be loaded with the missing player anymore. Remove the section from the copy too.
 - **Game speed:** The match begins with the speed from the save. The first player in color order who isn't an observer then sets the `GameSpeed` of their file for everyone.
 
 Before the match continues, the game compares the loaded games of all players, as at the start of a match.
 
 :::caution
 
-When a new multiplayer match starts, the game deletes `spawnSG.ini` and all the files from `SVGM_000.NET` to `SVGM_999.NET` from the previous match. If players should be able to resume older matches, copy these files to another folder first, and back before the match is resumed.
+When a new multiplayer match starts, the game deletes all the files from `SVGM_000.NET` to `SVGM_999.NET` from the previous match. If players should be able to resume older matches, copy these files to another folder first, and back before the match is resumed.
 
 :::
 
@@ -686,8 +686,6 @@ Some lines in the log show how the game has understood the file:
 | `[Launch] Seat 3 has difficulty 5. The game uses 2 instead.` | A number from `3` to `6` in `[HouseHandicaps]`. The players are counted from `1` in color order |
 | `Loading screen X (from the launch file)` | `CustomLoadScreen` is used |
 | `The load screen X is missing.` | The file for `CustomLoadScreen` wasn't found |
-| `Wrote spawnSG.ini next to the multiplayer saves` | The copy for resuming the match was written |
-| `Couldn't read SPAWN.INI for spawnSG.ini` | The file was deleted during the match. The game tries again at the next save |
 
 ## Unused settings
 

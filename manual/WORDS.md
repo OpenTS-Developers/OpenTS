@@ -30,7 +30,7 @@ The words and phrases that modders use, for writers of the manual. They come fro
 | switches to the `Guard` mission | Not "stands guard". Call missions by the names that they have in map files. |
 | is used, is ignored, is the maximum | Say what happens to a value: "If a setting appears twice, the later value is used". Not "the later value counts" or "counts as written". |
 | set, choose, enter | "Set a particle system", "the particle in `HoldsWhat`". "Set this weapon as `Secondary`". Not "name a particle system", "the particle that it names" or "put the weapon into `Secondary`". |
-| `rules.ini`, `ai.ini` | Lowercase, except for files that the game itself creates, such as `spawnSG.ini`. |
+| `rules.ini`, `ai.ini` | Lowercase, except for files that the game itself creates, such as `SVGM_000.NET`. |
 | pathfinding | "The pathfinding looks for a way". For `MovementZone`. `SpeedType` determines what terrain a unit can enter and how fast it moves there. |
 | resetting key | A setting that goes back to its default if a later file has the section without it. "This is a resetting key. Repeat it in every rules file or map that has the section of the particle, or it is reset to ...", with a link to `/formats/ini-syntax/#resetting-keys`. |
 | is read from | "The animation is read from the section of the image." Settings don't "go into" or "belong in" a section. |

@@ -57,13 +57,11 @@ class SaveManagerClass
 		void Process_Pending_Load_Game(void);
 		bool Perform_Multiplayer_Load(char const * file_name);
 		int Next_Multiplayer_Save_Slot(void);
-		void Write_Spawn_Copy(void);
 
 		bool MultiplayerSavingAllowed = true;
 		bool MultiplayerSavePending = false;
 		bool MultiplayerSaveQuiet = false;
 		bool MultiplayerLoadInProgress = false;
-		bool SpawnCopyPending = false;	// Copy SPAWN.INI to spawnSG.ini after the next save.
 		std::string PendingSaveFileName;
 		std::string PendingSaveDescription;
 		NoticeType PendingSaveNotice = NoticeType::None;

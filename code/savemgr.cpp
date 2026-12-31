@@ -15,7 +15,6 @@
 #include "_rules.h"
 #include "_ui.h"
 #include "_wsproto.h"
-#include "ccfile.h"
 #include "data.h"
 #include "dbgprint.h"
 #include "gamedirs.h"
@@ -27,7 +26,6 @@
 #include "msgbox.h"
 #include "netdlg.h"
 #include "netglobal.h"
-#include "rawfile.h"
 #include "rules.h"
 #include "saveload.h"
 #include "savever.h"
@@ -46,7 +44,6 @@
 #include <cstdio>
 #include <string>
 #include <thread>
-#include <vector>
 
 
 static AutosaveClass::KindType Single_Player_Kind(void)
@@ -157,9 +154,6 @@ void SaveManagerClass::Process_Pending_Save_Game(void)
 		bool saved = Save_Game(file_name.c_str(), description.c_str());
 		box.Hide();
 		Record_Save_Outcome(notice, saved);
-		if (saved && SpawnCopyPending) {
-			Write_Spawn_Copy();
-		}
 	}
 }
 
@@ -332,39 +326,6 @@ void SaveManagerClass::Multiplayer_Saves_Begin_Match(bool resumed)
 	}
 	if (removed > 0) {
 		DebugString("Removed %d multiplayer saves of a previous match\n", removed);
-	}
-	if (DeleteFileA(Saved_Game_Name("spawnSG.ini").c_str())) {
-		DebugString("Removed the launch-file copy of a previous match\n");
-	}
-
-	SpawnCopyPending = Launcher.Is_From_Spawn_INI();
-}
-
-
-void SaveManagerClass::Write_Spawn_Copy(void)
-{
-	CCFileClass source("SPAWN.INI");
-	if (!source.Is_Available() || !source.Open(FileClass::READ)) {
-		DebugString("Couldn't read SPAWN.INI for spawnSG.ini\n");
-		return;
-	}
-	int size = source.Size();
-	std::vector<char> bytes(size > 0 ? size : 0);
-	bool read = size > 0 && source.Read(bytes.data(), size) == size;
-	source.Close();
-	if (!read) {
-		DebugString("Couldn't read SPAWN.INI for spawnSG.ini\n");
-		return;
-	}
-
-	// Keep this string, because the file object only stores a pointer to it.
-	std::string copy_path = Saved_Game_Name("spawnSG.ini");
-	RawFileClass copy(copy_path.c_str());
-	bool written = copy.Open(FileClass::WRITE) && copy.Write(bytes.data(), size) == size;
-	copy.Close();
-	DebugString(written ? "Wrote spawnSG.ini next to the multiplayer saves\n" : "Couldn't write spawnSG.ini\n");
-	if (written) {
-		SpawnCopyPending = false;
 	}
 }
 

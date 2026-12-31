@@ -48,7 +48,6 @@ All saved games are in the folder `Saved Games`. It is in the folder from [`-USE
 | `QUICKSAVE.SAV` | Quick Save in missions | `Quick Save: <name>` |
 | `QUICKSAVE_SKIRMISH.SAV` | Quick Save in skirmishes | `Quick Save: <name>` |
 | `SVGM_000.NET` to `SVGM_999.NET` | All saves in multiplayer | `Multiplayer Game`, or `Multiplayer Game (Auto-Save)` for autosaves |
-| `spawnSG.ini` | [Matches started with `spawn.ini`](/formats/save-games/#numbered-multiplayer-saves) | Not a saved game |
 
 `<name>` is the `Name` in `[Basic]` of the map, up to 43 bytes, or `<none>` without one. In a campaign, a `Name` in [`mission.ini`](/systems/campaign-progression/) replaces it, or in `mission1.ini` for maps with [`RequiredAddOn=1`](/keys/requiredaddon-scenarios/).
 
@@ -79,10 +78,10 @@ In multiplayer, the computer of each player, including observers, writes its own
 The files of two players aren't interchangeable, because each one stores which player wrote it. To continue a match later, all players need their own file from the same save.
 
 :::caution
-Every new multiplayer match deletes all files from `SVGM_000.NET` to `SVGM_999.NET` and `spawnSG.ini`, even if it is a LAN game from the menu. If a file can't be deleted, for example because another program has it open, the numbers of the next saves can be different on each computer. Only a match that continues from a saved game keeps them. A client that offers older matches has to copy these files to another place first, and back before it loads one.
+Every new multiplayer match deletes all files from `SVGM_000.NET` to `SVGM_999.NET`, even if it is a LAN game from the menu. If a file can't be deleted, for example because another program has it open, the numbers of the next saves can be different on each computer. Only a match that continues from a saved game keeps them. A client that offers older matches has to copy these files to another place first, and back before it loads one.
 :::
 
-If a new match was started with `spawn.ini`, the game copies this file to `spawnSG.ini` after the first successful save. A client can use the copy to continue the match. If the copy fails, the game tries again after the next save, and the [debug log](/using/debug-logging/) says so. For matches from a [launch request](/formats/launch-request/), there is no copy, so the client has to store the request itself.
+The game doesn't store the file that started the match. If players should be able to continue it later, the client has to keep a copy of its [`spawn.ini`](/formats/spawn-ini/#multiplayer-saves) or [launch request](/formats/launch-request/#multiplayer-saves).
 
 A match can't be saved anymore after a player or observer has left or was removed. The Save button is then disabled, and autosaves stop too. Saving works again after a saved game of the match has been loaded, and in the next match.
 
