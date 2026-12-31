@@ -99,11 +99,7 @@ struct CellSubzoneStruct
 
 	int ZoneID = 0;
 
-	unsigned char Height = 0;
-
-	char Unused1 = 0;
-
-	unsigned short Padding = 0;	// Saved with the rest, so it needs a value.
+	int Height = 0;	// In levels.
 };
 
 
