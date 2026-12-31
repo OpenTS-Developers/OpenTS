@@ -91,7 +91,7 @@ The rules files are read in this order, and a later one overrides the ones befor
 4. `LanguageRulesExpansion`
 5. `MultiplayerRules` and then `MultiplayerRulesExpansion`, only in skirmish and [multiplayer](/formats/multiplayer-rules/)
 
-Put translated names into the file from `LanguageRulesExpansion`. The game doesn't start if the file from `LanguageRules` has a wrong or missing checksum in `[Digest]`.
+Put translated names into the file from `LanguageRulesExpansion`, because `RulesExpansion` can override the ones in `LanguageRules`.
 
 You don't need a setting to add campaigns. The game reads all files in its folders whose names start with `battle` and end with `.ini`, such as `battle2.ini`, in alphabetical order. The file from `BattleExpansion` is always the last one. A later file can also change a campaign of an earlier one, but only if it lists it in its `[Battles]` too.
 

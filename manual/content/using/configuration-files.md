@@ -42,8 +42,6 @@ Put the translated names of units and buildings into `langfs.ini`. The game uses
 Name=Titan              ; your translation
 ```
 
-Don't edit or create a `langrule.ini`. The game reads this file too, but doesn't start if the checksum in its `[Digest]` section is wrong or missing.
-
 ## Maps and missions
 
 Triggers, teams and all other parts of a mission are in the [map file](/mapping/). It can also change [rules](/systems/mission-settings/#rules-in-maps) for this map only.

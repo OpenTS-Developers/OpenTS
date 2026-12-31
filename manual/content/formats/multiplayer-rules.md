@@ -65,6 +65,6 @@ All players in a match need the same rules files. In a LAN game, a player can't 
 - `art.ini` and `ai.ini`
 - with Firestorm, also `firestrm.ini`, `mplayerfs.ini`, `artfs.ini` and `aifs.ini`
 
-Different comments don't matter, but the order of the sections and settings does, so give everyone a copy of the same files. The game doesn't compare `langrule.ini` and `langfs.ini`. Only use `langfs.ini` for [translated names](/using/configuration-files/#translations), because other differences can make the match go out of sync.
+Different comments don't matter, but the order of the sections and settings does, so give everyone a copy of the same files. The game doesn't compare `langrule.ini` and `langfs.ini`. Only use them for [translated names](/using/configuration-files/#translations), because other differences can make the match go out of sync.
 
 If a client starts the match, the game doesn't compare any files. With different rules, the match can go out of sync.
