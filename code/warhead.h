@@ -128,6 +128,17 @@ class WarheadTypeClass : public AbstractTypeClass
 		// Part of the damage that is left at the edge of CellSpread, normally 0 to 1.
 		double PercentAtMax;
 
+		// Chances for each cell in the radius, 0 to 1. PercentAtMax is the part that is left at the edge.
+		double ScorchChance;
+		double ScorchPercentAtMax;
+		double CraterChance;
+		double CraterPercentAtMax;
+		double CellAnimChance;
+		double CellAnimPercentAtMax;
+
+		// If this is empty, Rule->OnFire is used.
+		TypeList<AnimTypeClass const *> CellAnim;
+
 		// In frames.
 		int WebDuration;
 

@@ -55,6 +55,7 @@
 #include "psystype.h"
 #include "rules.h"
 #include "scenario.h"
+#include "smudtype.h"
 #include "stimer.h"
 #include "tactical.h"
 #include "team.h"
@@ -499,17 +500,47 @@ static void Damage_Overlay(Cell const & cell, int strength, WarheadTypeClass con
 }
 
 
-// Damages walls and Tiberium. Without CellSpread, only in the cell of the explosion.
-static void Damage_Ground(Coord const & coord, int strength, WarheadTypeClass const * warhead, bool dochainreaction)
+static void Add_Cell_Effects(Cell const & cell, WarheadTypeClass const * warhead, int distance, int range)
+{
+	Coord coord = cell.As_Coord(Map.Get_Height_GL(cell));
+
+	// Without a chance, this doesn't use up a random number.
+	auto happens = [&](double chance, double percent_at_max) {
+		chance = Value_At_Distance(chance, percent_at_max, distance, range);
+		return(chance > 0 && Probability_Of(chance));
+	};
+
+	if (happens(warhead->ScorchChance, warhead->ScorchPercentAtMax)) {
+		SmudgeTypeClass::Scorch_The_Ground(coord, 100, 100);
+	} else if (happens(warhead->CraterChance, warhead->CraterPercentAtMax)) {
+		SmudgeTypeClass::Crater_The_Ground(coord, 100, 100);
+	}
+
+	if (happens(warhead->CellAnimChance, warhead->CellAnimPercentAtMax)) {
+		TypeList<AnimTypeClass const *> const & anims = warhead->CellAnim.Count() > 0 ? warhead->CellAnim : Rule->OnFire;
+		if (anims.Count() > 0) {
+			new AnimClass(anims[Random_Pick(0, anims.Count() - 1)], coord);
+		}
+	}
+}
+
+
+// Damages walls and Tiberium, and adds the scorch marks, craters and animations of the warhead.
+// Without CellSpread, only in the cell of the explosion.
+static void Damage_Ground(Coord const & coord, int strength, WarheadTypeClass const * warhead, bool dochainreaction, bool leavemarks)
 {
 	Cell cell = coord.As_Cell();
+	bool near_ground = abs(coord.Z - Map.Get_Height_GL(coord)) < LEVEL_LEPTON_H;
 
 	if (warhead->CellSpread < 0) {
 		Damage_Overlay(cell, strength, warhead, dochainreaction);
+		if (leavemarks && near_ground && Map.In_Radar(cell)) {
+			Add_Cell_Effects(cell, warhead, 0, 0);
+		}
 		return;
 	}
 
-	if (abs(coord.Z - Map.Get_Height_GL(coord)) >= LEVEL_LEPTON_H) return;
+	if (!near_ground) return;
 
 	int range = Explosion_Range(warhead);
 	int radius = (range + CELL_LEPTON_W - 1) / CELL_LEPTON_W;
@@ -523,6 +554,9 @@ static void Damage_Ground(Coord const & coord, int strength, WarheadTypeClass co
 			int distance = Explosion_Distance(center, newcell.As_Coord(Map.Get_Height_GL(newcell)));
 			if (distance <= range) {
 				Damage_Overlay(newcell, strength, warhead, dochainreaction);
+				if (leavemarks) {
+					Add_Cell_Effects(newcell, warhead, distance, range);
+				}
 			}
 		}
 	}
@@ -679,7 +713,7 @@ static void Explode_Barrel(Coord const & coord)
  *   06/18/1996 JLB : Strength could be negative for healing effects.                          *
  *=============================================================================================*/
 /// <param name="other">Only for warheads with CellSpread: the center of a second explosion above or below this one. It needs a call of its own, and a unit is only damaged by the closer one.</param>
-void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, WarheadTypeClass const * warhead, bool dochainreaction, Coord const * other)
+void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, WarheadTypeClass const * warhead, bool dochainreaction, Coord const * other, bool leavemarks)
 {
 	if (Scen->Special.IsInert || warhead == NULL) return;
 
@@ -706,7 +740,7 @@ void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, W
 		Rock_Vehicles(coord, rocking_force, source, isbridge);
 	}
 
-	Damage_Ground(coord, strength, warhead, dochainreaction);
+	Damage_Ground(coord, strength, warhead, dochainreaction, leavemarks);
 
 	/*
 	**	If there is a bridge at this location, then it may be destroyed by the

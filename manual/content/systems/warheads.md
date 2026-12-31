@@ -10,8 +10,13 @@ keys:
   - BaseArmor
   - Bright
   - BuildingModifier
+  - CellAnim
+  - CellAnimChance
+  - CellAnimPercentAtMax
   - CellSpread
   - Conventional
+  - CraterChance
+  - CraterPercentAtMax
   - Damage
   - Deform
   - DeformThreshhold
@@ -29,6 +34,8 @@ keys:
   - ProneDamage
   - Retaliate
   - Rocker
+  - ScorchChance
+  - ScorchPercentAtMax
   - SnapToCellCenter
   - SplashList
   - Spread
@@ -342,6 +349,27 @@ DeformThreshhold=0      ; integer, damage, craters only above this value
 The damage of the weapon counts, regardless of what the target loses.
 
 The ground can only sink on tiles with [`Morphable=yes`](/keys/morphable/), and not below height level 0. There are no craters in cells with a building, a terrain object such as a tree, a landed aircraft, a bridge, or an overlay such as Tiberium or a wall. Cells right next to them only sink partly or not at all.
+
+## Marks and fires
+
+An explosion can leave scorch marks, craters and animations, such as fires, in the cells that it hits:
+
+```ini title="rules.ini"
+[SOMEWARHEAD]           ; WarheadType
+ScorchChance=0          ; float, 0 to 1 or percentage, for each cell
+ScorchPercentAtMax=100% ; float, part of the chance at the edge
+CraterChance=0          ; float, if ScorchChance fails
+CraterPercentAtMax=100% ; float, part of the chance at the edge
+CellAnimChance=0        ; float, for each cell
+CellAnimPercentAtMax=100% ; float, part of the chance at the edge
+CellAnim=               ; list of AnimTypes, default is OnFire
+```
+
+Without [`CellSpread`](/systems/warheads/#explosion-radius), this only affects the cell at the center of the explosion. With it, each cell in the radius has its own chance, which changes evenly from the center to the edge. Explosions in the air and on high bridges leave nothing.
+
+The damage of animations that are already playing, such as fires, leaves none of them, and neither do [animations that make Tiberium explode](/systems/tiberium/#explosion-animations).
+
+Scorch marks and craters only appear where a [smudge](/systems/terrain/#smudges) fits.
 
 ## Order of the calculation
 

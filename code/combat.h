@@ -28,7 +28,7 @@ class DirType;
 
 int Modify_Damage(int damage, WarheadTypeClass const * warhead, ObjectClass const & target, int distance);
 void Chain_Reaction_Damage(Cell const & cell);
-void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, WarheadTypeClass const * warhead, bool dochainreaction=true, Coord const * other=NULL);
+void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, WarheadTypeClass const * warhead, bool dochainreaction=true, Coord const * other=NULL, bool leavemarks=true);
 AnimTypeClass const * Combat_Anim(int damage, WarheadTypeClass const * warhead, LandType land, Coord const & coord);
 void Combat_Lighting(Coord coord, int damage, WarheadTypeClass const * warhead, bool forced=false);
 void Wide_Area_Damage(Coord const & coord, LEPTON radius, int rawdamage, TechnoClass * source, WarheadTypeClass const * warhead);

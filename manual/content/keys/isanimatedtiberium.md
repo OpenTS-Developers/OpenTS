@@ -8,6 +8,6 @@ when_omitted:
   value: "no"
 ---
 
-Only use it on animations in [`CellAnim`](/keys/cellanim/). Other animations with this key normally disappear immediately.
+Only use it on animations in the [`CellAnim`](/keys/cellanim/#scope-overlaytype) of an overlay. Other animations with this key normally disappear immediately.
 
 The animation is also removed when another overlay with a different `CellAnim` replaces the first one.
