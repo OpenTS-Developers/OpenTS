@@ -181,6 +181,7 @@ The original game doesn't use these settings, or not for everything that is list
 | [`Size`](/keys/size/#scope-aircrafttype) or [`SizeLimit`](/keys/sizelimit/) | Remove both if each passenger should take up one place, as in the original game. |
 | [`Totable=no`](/keys/totable/) on a vehicle | Remove it if carryalls should be able to lift the vehicle. |
 | [`ImmuneToEMP=no`](/keys/immunetoemp/) on a vehicle or building with `IsCoreDefender=yes` | Remove the setting if the vehicle or building should be immune to EMPs. |
+| [`Warhead`](/keys/warhead/#scope-animtype) on an animation that does [`Damage`](/keys/damage/#scope-animtype) while it plays, such as a fire | Remove it if the animation should still use [`FlameDamage2`](/keys/flamedamage2/). |
 | The section of a Tiberium type in a map or later file without a `[Tiberiums]` list | Remove the section if its settings shouldn't apply. |
 
 Change `Airspeed` of a difficulty level in the file that has the complete section. If a later file or map has a section with only this line, the other settings of the level are [reset](/formats/ini-syntax/#resetting-keys).

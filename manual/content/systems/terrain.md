@@ -343,7 +343,7 @@ BarrelDebris=           ; list of VoxelAnims, at most one is thrown
 
 Every explosion with damage in its cell sets the barrel off, regardless of the warhead. The explosion of the barrel then does `AmmoCrateDamage` to everything nearby, with the [`C4Warhead`](/keys/c4warhead/). To attack a barrel, players have to hold Ctrl.
 
-Barrels in the four cells that share an edge with its cell catch fire and explode a moment later. The fire is the animation `FIRE3`. Don't remove it from `[Animations]`, and give it a [`Damage`](/keys/damage/#scope-animtype) value in `art.ini`, or the other barrels don't explode. It does its damage with [`FlameDamage2`](/keys/flamedamage2/), so set this warhead too.
+Barrels in the four cells that share an edge with its cell catch fire and explode a moment later. The fire is the animation `FIRE3`. Don't remove it from `[Animations]`, and give it a [`Damage`](/keys/damage/#scope-animtype) value in `art.ini`, or the other barrels don't explode. It also needs a warhead: its own [`Warhead`](/keys/warhead/#scope-animtype) or [`FlameDamage2`](/keys/flamedamage2/).
 
 Destroyed buildings with [`Explodes=yes`](/keys/explodes/#scope-aircrafttype) also set barrels beside their top cell on fire.
 

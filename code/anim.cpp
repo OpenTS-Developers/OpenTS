@@ -857,7 +857,7 @@ void AnimClass::AI(void)
 					if (strcmp(Class->IniName, "INVISO") == 0) {
 						Explosion_Damage(Center_Coord(), damage, NULL, Rule->C4Warhead, true, NULL, false);
 					} else {
-						Explosion_Damage(Center_Coord(), damage, NULL, Rule->FlameDamage2, true, NULL, false);
+						Explosion_Damage(Center_Coord(), damage, NULL, Class->Warhead != NULL ? Class->Warhead : Rule->FlameDamage2, true, NULL, false);
 					}
 					if (!IsActive) {
 						return;

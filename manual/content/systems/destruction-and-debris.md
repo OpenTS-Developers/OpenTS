@@ -360,7 +360,7 @@ Each cell of a destroyed building has a 50% chance of a `SmallFire`. If it gets 
 
 An animation with `Flamer=yes`, such as the explosion of a fire bomb, starts one or two `SmallFire` animations and sometimes a `LargeFire`.
 
-Fires only do damage if their [animations](/systems/animations/) have a [`Damage`](/keys/damage/#scope-animtype). They all use the warhead in [`FlameDamage2`](/keys/flamedamage2/).
+Fires only do damage if their [animations](/systems/animations/) have a [`Damage`](/keys/damage/#scope-animtype). Without a [`Warhead`](/keys/warhead/#scope-animtype) of their own, they use the one in [`FlameDamage2`](/keys/flamedamage2/).
 
 ### Burning buildings
 
@@ -396,4 +396,4 @@ About every 100 frames, each of these trees has the chance in `TreeFlammability`
 
 This works for all terrain objects with [`Armor=wood`](/keys/armor/#scope-aircrafttype), which is their default.
 
-To let the fire destroy trees, set a [`Damage`](/keys/damage/#scope-animtype) on the animations in `TreeFire`, and `Wood=yes` on the warhead in [`FlameDamage2`](/keys/flamedamage2/).
+To let the fire destroy trees, set a [`Damage`](/keys/damage/#scope-animtype) on the animations in `TreeFire`, and `Wood=yes` on their [`Warhead`](/keys/warhead/#scope-animtype), or on the one in [`FlameDamage2`](/keys/flamedamage2/) if they have none.

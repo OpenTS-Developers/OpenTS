@@ -34,6 +34,7 @@ keys:
   - TranslucencyDetailLevel
   - Translucent
   - UseNormalLight
+  - Warhead
   - YDrawOffset
   - YSortAdjust
 related:
@@ -287,18 +288,21 @@ An animation such as a fire can damage everything around it while it plays:
 ```ini title="art.ini"
 [SOMEANIM]              ; AnimType
 Damage=0                ; float, for each frame of the animation
+Warhead=                ; WarheadType, default is FlameDamage2
 ```
 
 ```ini title="rules.ini"
 [CombatDamage]
-FlameDamage2=           ; WarheadType, required, for all animations except INVISO
+FlameDamage2=           ; WarheadType, for animations without a Warhead
 ```
+
+The animation `INVISO` always uses the warhead in [`C4Warhead`](/keys/c4warhead/).
 
 Fractions add up: with `Damage=0.1`, the animation does 1 point of damage at the start, and another about every 10 frames that it plays.
 
 The damage also hurts units and buildings of the player who caused the animation, and nobody gets experience for it. An animation from the trigger action [Play Anim At](/mapping/actions/taction-play-anim/) doesn't do this damage.
 
-Animations that are thrown through the air work differently: [debris](/systems/debris/) and meteors only do damage when they land, with their own `Warhead`.
+Animations that are thrown through the air work differently: [debris](/systems/debris/) and meteors only do damage when they land, and need a `Warhead` for it.
 
 ## Trails
 
