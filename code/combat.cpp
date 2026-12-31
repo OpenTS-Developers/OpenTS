@@ -228,52 +228,12 @@ inline static int Explosion_Distance(Coord const & coord1, Coord const & coord2)
 }
 
 
-/***********************************************************************************************
- * Explosion_Damage -- Inflict an explosion damage affect.                                     *
- *                                                                                             *
- *    Processes the collateral damage affects typically caused by an                           *
- *    explosion.                                                                               *
- *                                                                                             *
- * INPUT:   coord    -- The coordinate of ground zero.                                         *
- *                                                                                             *
- *          strength -- Raw damage points at ground zero.                                      *
- *                                                                                             *
- *          source   -- Source of the explosion (who is responsible).                          *
- *                                                                                             *
- *          warhead  -- The kind of explosion to process.                                      *
- *                                                                                             *
- * OUTPUT:  none                                                                               *
- *                                                                                             *
- * WARNINGS:   This routine can consume some time and will affect the AI                       *
- *             of nearby enemy units (possibly).                                               *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   08/16/1991 JLB : Created.                                                                 *
- *   11/30/1991 JLB : Uses coordinate system.                                                  *
- *   12/27/1991 JLB : Radius of explosion damage effect.                                       *
- *   04/13/1994 JLB : Streamlined.                                                             *
- *   04/16/1994 JLB : Warhead damage type modifier.                                            *
- *   04/17/1994 JLB : Cleaned up.                                                              *
- *   06/20/1994 JLB : Uses object pointers to distribute damage.                               *
- *   06/20/1994 JLB : Source is a pointer.                                                     *
- *   06/18/1996 JLB : Strength could be negative for healing effects.                          *
- *=============================================================================================*/
-void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, WarheadTypeClass const * warhead, bool dochainreaction)
+// Collects everything near the explosion, even if it is out of range.
+static void Find_Explosion_Targets(Coord const & coord, TechnoClass const * source, bool isbridge, DynamicVectorClass<ObjectClass *> & objects)
 {
-	Cell								cell;		// Cell number under explosion.
-	ObjectClass *						object;		// Working object pointer.
-	DynamicVectorClass<ObjectClass *>	objects;	// Maximum number of objects that can be damaged.
-	int									distance;	// Distance to unit.
-	int									range;		// Damage effect radius.
-
-	if (Scen->Special.IsInert || warhead == NULL) return;
-
-	if (!strength && !warhead->IsWebby) return;
-
-	range = CELL_LEPTON_W + (CELL_LEPTON_W >> 1);
-	cell = coord.As_Cell();
-
-	CellClass * cellptr = &Map[cell];
+	Cell cell = coord.As_Cell();
+	CellClass * cptr = &Map[cell];
+	ObjectClass * object;		// Working object pointer.
 
 	// Flying units aren't in the lists of the cells, so look for them here.
 	if (Map.Get_Height_GL(cell) < coord.Z) {
@@ -284,17 +244,6 @@ void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, W
 				objects.Add(foot);
 			}
 		}
-	}
-
-	// Find the object at the center.
-	CellClass *cptr = cellptr;
-	ObjectClass *impacto;
-	bool isbridge = false;
-	if (cptr->IsUnderBridge && coord.Z > Map.Get_Height_GL(coord) + BRIDGE_LEPTON_HEIGHT / 2) {
-		impacto = cptr->Cell_Bridge_Occupier();
-		isbridge = true;
-	} else {
-		impacto = cptr->Cell_Occupier(false);
 	}
 
 	/*
@@ -339,6 +288,22 @@ void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, W
 			}
 		}
 	}
+}
+
+
+static void Damage_Objects(Coord const & coord, int strength, TechnoClass * source, WarheadTypeClass const * warhead, bool isbridge)
+{
+	ObjectClass *						object;		// Working object pointer.
+	DynamicVectorClass<ObjectClass *>	objects;	// Maximum number of objects that can be damaged.
+	int									distance;	// Distance to unit.
+	int									range;		// Damage effect radius.
+
+	range = CELL_LEPTON_W + (CELL_LEPTON_W >> 1);
+
+	// Find the object at the center.
+	ObjectClass const * impacto = Map[coord.As_Cell()].Cell_Occupier(isbridge);
+
+	Find_Explosion_Targets(coord, source, isbridge, objects);
 
 	/*
 	**	Sweep through the units to be damaged and damage them. When damaging
@@ -366,41 +331,48 @@ void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, W
 			}
 		}
 	}
+}
 
-	double rocking_force = std::min(strength * 0.01, 4.0);
-	// Rock the vehicles nearby.
-	if (warhead->IsRocker && rocking_force > 0.3) {
-		for (int x = cell.X - 3; x <= cell.X + 3; x++) {
-			for (int y = cell.Y - 3; y <= cell.Y + 3; y++) {
-				object = isbridge ? Map[Cell(x, y)].Cell_Occupier(true) : Map[Cell(x, y)].Cell_Occupier(false);
 
-				while (object) {
-					TechnoClass * techno = Dynamic_Cast<TechnoClass *>(object);
-					if (techno != NULL) {
-						if (Cell(x, y) == cell && source) {
-							Coord tcoord = techno->PositionCoord;
+static void Rock_Vehicles(Coord const & coord, double rocking_force, TechnoClass const * source, bool isbridge)
+{
+	Cell cell = coord.As_Cell();
+	ObjectClass * object;
 
-							Coord scoord = source->PositionCoord;
-							TPoint3D<float> rockdirf((float)(scoord.X - tcoord.X), (float)(scoord.Y - tcoord.Y), (float)(scoord.Z - tcoord.Z));
-							rockdirf = rockdirf.Normalize() * 10;
+	for (int x = cell.X - 3; x <= cell.X + 3; x++) {
+		for (int y = cell.Y - 3; y <= cell.Y + 3; y++) {
+			object = isbridge ? Map[Cell(x, y)].Cell_Occupier(true) : Map[Cell(x, y)].Cell_Occupier(false);
 
-							tcoord += Coord(rockdirf.X, rockdirf.Y, rockdirf.Z);
-							techno->Rock(tcoord, rocking_force);
-						} else {
-							techno->Rock(coord, rocking_force);
-						}
+			while (object) {
+				TechnoClass * techno = Dynamic_Cast<TechnoClass *>(object);
+				if (techno != NULL) {
+					if (Cell(x, y) == cell && source) {
+						Coord tcoord = techno->PositionCoord;
+
+						Coord scoord = source->PositionCoord;
+						TPoint3D<float> rockdirf((float)(scoord.X - tcoord.X), (float)(scoord.Y - tcoord.Y), (float)(scoord.Z - tcoord.Z));
+						rockdirf = rockdirf.Normalize() * 10;
+
+						tcoord += Coord(rockdirf.X, rockdirf.Y, rockdirf.Z);
+						techno->Rock(tcoord, rocking_force);
+					} else {
+						techno->Rock(coord, rocking_force);
 					}
-					object = object->Next;
 				}
+				object = object->Next;
 			}
 		}
 	}
+}
 
+
+static void Damage_Overlay(Cell const & cell, int strength, WarheadTypeClass const * warhead, bool dochainreaction)
+{
 	/*
 	**	If there is a wall present at this location, it may be destroyed. Check to
 	**	make sure that the warhead is of the kind that can destroy walls.
 	*/
-	cellptr = &Map[cell];
+	CellClass * cellptr = &Map[cell];
 	if (cellptr->Overlay != OVERLAY_NONE) {
 		OverlayTypeClass const * optr = OverlayTypes[cellptr->Overlay];
 
@@ -417,120 +389,188 @@ void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, W
 			TechnoClass::Remove_Target(cellptr);
 		}
 	}
+}
+
+
+static void Damage_Bridges(Coord const & coord, int strength, WarheadTypeClass const * warhead)
+{
+	Cell cell = coord.As_Cell();
+	CellClass * cellptr = &Map[cell];
+	bool ion_cannon = warhead == Rule->IonCannonWarhead;
+
+	IsometricTileType ittype1 = IsometricTileType(cellptr->ITType - IsometricTileTypeClass::BridgeSet + 1);
+	CellClass * bridge_deck = cellptr->Get_Bridge_Deck_CellClass();
+
+	if (bridge_deck && bridge_deck->Is_Overlay_Bridge() ||
+		ittype1 == IsometricTileTypeClass::BridgeMiddle1 + 0 || ittype1 == IsometricTileTypeClass::BridgeMiddle1 + 1 ||
+		ittype1 == IsometricTileTypeClass::BridgeMiddle1 + 2 || ittype1 == IsometricTileTypeClass::BridgeMiddle1 + 3 ||
+		ittype1 == IsometricTileTypeClass::BridgeMiddle2 + 0 || ittype1 == IsometricTileTypeClass::BridgeMiddle2 + 1 ||
+		ittype1 == IsometricTileTypeClass::BridgeMiddle2 + 2 || ittype1 == IsometricTileTypeClass::BridgeMiddle2 + 3) {
+		if (!cellptr->IsUnderBridge || coord.Z <= BRIDGE_LEPTON_HEIGHT + LEVEL_LEPTON_H * (cellptr->Height + 1) && coord.Z > BRIDGE_LEPTON_HEIGHT + LEVEL_LEPTON_H * (cellptr->Height - 2)) {
+			if (warhead->IsWallDestroyer && (warhead == Rule->IonCannonWarhead || Random_Pick(1, Rule->BridgeStrength) < strength)) {
+				bool bridge_damaged = false;
+				int tries=4;
+				do {
+					bridge_damaged = Map.Damage_Bridge(cell);
+					tries--;
+					if (bridge_damaged) {
+						break;
+					}
+				// The ion cannon tries up to four times.
+				} while (ion_cannon && tries > 0);
+
+				if (bridge_damaged) {
+					TechnoClass::Remove_Target(cellptr);
+				}
+				Point2D point;
+				TacticalMap->Coord_To_Pixel(coord, point);
+				TacticalMap->Register_Dirty_Area(Rect(point.X - 128, point.Y - 128, 256, 256), false);
+			}
+		}
+	}
+
+	IsometricTileType ittype2 = IsometricTileType(cellptr->ITType - IsometricTileTypeClass::TrainBridgeSet + 1);
+
+	if (bridge_deck && bridge_deck->Is_Overlay_Rail_Bridge() ||
+		ittype2 == IsometricTileTypeClass::BridgeMiddle1 + 0 || ittype2 == IsometricTileTypeClass::BridgeMiddle1 + 1 ||
+		ittype2 == IsometricTileTypeClass::BridgeMiddle1 + 2 || ittype2 == IsometricTileTypeClass::BridgeMiddle1 + 3 ||
+		ittype2 == IsometricTileTypeClass::BridgeMiddle2 + 0 || ittype2 == IsometricTileTypeClass::BridgeMiddle2 + 1 ||
+		ittype2 == IsometricTileTypeClass::BridgeMiddle2 + 2 || ittype2 == IsometricTileTypeClass::BridgeMiddle2 + 3) {
+		if (!cellptr->IsUnderBridge || coord.Z <= BRIDGE_LEPTON_HEIGHT + LEVEL_LEPTON_H * (cellptr->Height + 1) && coord.Z > BRIDGE_LEPTON_HEIGHT + LEVEL_LEPTON_H * (cellptr->Height - 2)) {
+			if (warhead->IsWallDestroyer && (warhead == Rule->IonCannonWarhead || Random_Pick(1, Rule->BridgeStrength) < strength)) {
+				bool bridge_damaged = false;
+				int tries=4;
+				do {
+					bridge_damaged = Map.Damage_Bridge(cell);
+					tries--;
+					if (bridge_damaged) {
+						break;
+					}
+				} while (ion_cannon && tries > 0);
+
+				if (bridge_damaged) {
+					TechnoClass::Remove_Target(cellptr);
+				}
+				Point2D point;
+				TacticalMap->Coord_To_Pixel(coord, point);
+				TacticalMap->Register_Dirty_Area(Rect(point.X - 96, point.Y - 96, 192, 192), false);
+			}
+		}
+	}
+
+	if (cellptr->Overlay >= OVERLAY_LOWBRIDGE_01 && cellptr->Overlay <= OVERLAY_LOWBRIDGE_26) {
+		if (warhead == Rule->IonCannonWarhead || Random_Pick(1, Rule->BridgeStrength) < strength) {
+			bool destroyed = Map.Damage_Low_Bridge(cell);
+			Map.Damage_Low_Bridge(cell);
+			if (destroyed) {
+				TechnoClass::Remove_Target(cellptr);
+			}
+		}
+	}
+}
+
+
+// Blows up the barrel in this cell and sets fire to the ones next to it.
+static void Explode_Barrel(Coord const & coord)
+{
+	CellClass * cellptr = &Map[coord.As_Cell()];
+
+	cellptr->Register_For_Redraw();
+	cellptr->Overlay = OVERLAY_NONE;
+	cellptr->Recalc_Attributes();
+	Map.Update_Cell_Zone(cellptr->CellID);
+	Map.Update_Cell_Subzones(cellptr->CellID);
+	TechnoClass::Remove_Target(cellptr);
+
+	if (Rule->BarrelExplode != NULL) {
+		new AnimClass(Rule->BarrelExplode, coord);
+	}
+	Explosion_Damage(coord, Rule->AmmoCrateDamage, NULL, Rule->C4Warhead, true);
+	for (int i = 0; i < Rule->BarrelDebris.Count(); i++) {
+		if (Percent_Chance(15)) {
+			new VoxelAnimClass(Rule->BarrelDebris[i], coord);
+			break;
+		}
+	}
+	if (Percent_Chance(25)) {
+		ParticleSystemClass * psys = new ParticleSystemClass(Rule->BarrelParticle, coord);
+		psys->Spawn_Held_Particle(coord, coord);
+	}
+
+	static FacingType _part_facings[] = { FACING_N, FACING_E, FACING_S, FACING_W };
+
+	for (int f = 0; f < ARRAY_SIZE(_part_facings); f++) {
+		Coord adjacent = Adjacent_Coord_With_Height(coord, _part_facings[f]);
+		if (Map[adjacent].Overlay != OVERLAY_NONE && OverlayTypes[Map[adjacent].Overlay]->IsExplosive) {
+			AnimType type = AnimTypeClass::From_Name("FIRE3");
+			if (type != ANIM_NONE) {
+				new AnimClass(AnimTypes[type], adjacent, Random_Pick(1, 3) + 3);
+			}
+		}
+	}
+}
+
+
+/***********************************************************************************************
+ * Explosion_Damage -- Inflict an explosion damage affect.                                     *
+ *                                                                                             *
+ *    Processes the collateral damage affects typically caused by an                           *
+ *    explosion.                                                                               *
+ *                                                                                             *
+ * INPUT:   coord    -- The coordinate of ground zero.                                         *
+ *                                                                                             *
+ *          strength -- Raw damage points at ground zero.                                      *
+ *                                                                                             *
+ *          source   -- Source of the explosion (who is responsible).                          *
+ *                                                                                             *
+ *          warhead  -- The kind of explosion to process.                                      *
+ *                                                                                             *
+ * OUTPUT:  none                                                                               *
+ *                                                                                             *
+ * WARNINGS:   This routine can consume some time and will affect the AI                       *
+ *             of nearby enemy units (possibly).                                               *
+ *                                                                                             *
+ * HISTORY:                                                                                    *
+ *   08/16/1991 JLB : Created.                                                                 *
+ *   11/30/1991 JLB : Uses coordinate system.                                                  *
+ *   12/27/1991 JLB : Radius of explosion damage effect.                                       *
+ *   04/13/1994 JLB : Streamlined.                                                             *
+ *   04/16/1994 JLB : Warhead damage type modifier.                                            *
+ *   04/17/1994 JLB : Cleaned up.                                                              *
+ *   06/20/1994 JLB : Uses object pointers to distribute damage.                               *
+ *   06/20/1994 JLB : Source is a pointer.                                                     *
+ *   06/18/1996 JLB : Strength could be negative for healing effects.                          *
+ *=============================================================================================*/
+void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, WarheadTypeClass const * warhead, bool dochainreaction)
+{
+	if (Scen->Special.IsInert || warhead == NULL) return;
+
+	if (!strength && !warhead->IsWebby) return;
+
+	Cell cell = coord.As_Cell();		// Cell number under explosion.
+	bool isbridge = Map[cell].IsUnderBridge && coord.Z > Map.Get_Height_GL(coord) + BRIDGE_LEPTON_HEIGHT / 2;
+
+	Damage_Objects(coord, strength, source, warhead, isbridge);
+
+	double rocking_force = std::min(strength * 0.01, 4.0);
+	// Rock the vehicles nearby.
+	if (warhead->IsRocker && rocking_force > 0.3) {
+		Rock_Vehicles(coord, rocking_force, source, isbridge);
+	}
+
+	Damage_Overlay(cell, strength, warhead, dochainreaction);
 
 	/*
 	**	If there is a bridge at this location, then it may be destroyed by the
 	**	combat damage.
 	*/
-	bool ion_cannon = warhead == Rule->IonCannonWarhead;
 	if (Scen->Special.IsDestroyBridges && warhead->IsWallDestroyer) {
-
-		IsometricTileType ittype1 = IsometricTileType(cellptr->ITType - IsometricTileTypeClass::BridgeSet + 1);
-		CellClass * bridge_deck = cellptr->Get_Bridge_Deck_CellClass();
-
-		if (bridge_deck && bridge_deck->Is_Overlay_Bridge() ||
-			ittype1 == IsometricTileTypeClass::BridgeMiddle1 + 0 || ittype1 == IsometricTileTypeClass::BridgeMiddle1 + 1 ||
-			ittype1 == IsometricTileTypeClass::BridgeMiddle1 + 2 || ittype1 == IsometricTileTypeClass::BridgeMiddle1 + 3 ||
-			ittype1 == IsometricTileTypeClass::BridgeMiddle2 + 0 || ittype1 == IsometricTileTypeClass::BridgeMiddle2 + 1 ||
-			ittype1 == IsometricTileTypeClass::BridgeMiddle2 + 2 || ittype1 == IsometricTileTypeClass::BridgeMiddle2 + 3) {
-			if (!cellptr->IsUnderBridge || coord.Z <= BRIDGE_LEPTON_HEIGHT + LEVEL_LEPTON_H * (cellptr->Height + 1) && coord.Z > BRIDGE_LEPTON_HEIGHT + LEVEL_LEPTON_H * (cellptr->Height - 2)) {
-				if (warhead->IsWallDestroyer && (warhead == Rule->IonCannonWarhead || Random_Pick(1, Rule->BridgeStrength) < strength)) {
-					bool bridge_damaged = false;
-					int tries=4;
-					do {
-						bridge_damaged = Map.Damage_Bridge(cell);
-						tries--;
-						if (bridge_damaged) {
-							break;
-						}
-					// The ion cannon tries up to four times.
-					} while (ion_cannon && tries > 0);
-
-					if (bridge_damaged) {
-						TechnoClass::Remove_Target(cellptr);
-					}
-					Point2D point;
-					TacticalMap->Coord_To_Pixel(coord, point);
-					TacticalMap->Register_Dirty_Area(Rect(point.X - 128, point.Y - 128, 256, 256), false);
-				}
-			}
-		}
-
-		IsometricTileType ittype2 = IsometricTileType(cellptr->ITType - IsometricTileTypeClass::TrainBridgeSet + 1);
-
-		if (bridge_deck && bridge_deck->Is_Overlay_Rail_Bridge() ||
-			ittype2 == IsometricTileTypeClass::BridgeMiddle1 + 0 || ittype2 == IsometricTileTypeClass::BridgeMiddle1 + 1 ||
-			ittype2 == IsometricTileTypeClass::BridgeMiddle1 + 2 || ittype2 == IsometricTileTypeClass::BridgeMiddle1 + 3 ||
-			ittype2 == IsometricTileTypeClass::BridgeMiddle2 + 0 || ittype2 == IsometricTileTypeClass::BridgeMiddle2 + 1 ||
-			ittype2 == IsometricTileTypeClass::BridgeMiddle2 + 2 || ittype2 == IsometricTileTypeClass::BridgeMiddle2 + 3) {
-			if (!cellptr->IsUnderBridge || coord.Z <= BRIDGE_LEPTON_HEIGHT + LEVEL_LEPTON_H * (cellptr->Height + 1) && coord.Z > BRIDGE_LEPTON_HEIGHT + LEVEL_LEPTON_H * (cellptr->Height - 2)) {
-				if (warhead->IsWallDestroyer && (warhead == Rule->IonCannonWarhead || Random_Pick(1, Rule->BridgeStrength) < strength)) {
-					bool bridge_damaged = false;
-					int tries=4;
-					do {
-						bridge_damaged = Map.Damage_Bridge(cell);
-						tries--;
-						if (bridge_damaged) {
-							break;
-						}
-					} while (ion_cannon && tries > 0);
-
-					if (bridge_damaged) {
-						TechnoClass::Remove_Target(cellptr);
-					}
-					Point2D point;
-					TacticalMap->Coord_To_Pixel(coord, point);
-					TacticalMap->Register_Dirty_Area(Rect(point.X - 96, point.Y - 96, 192, 192), false);
-				}
-			}
-		}
-
-		if (cellptr->Overlay >= OVERLAY_LOWBRIDGE_01 && cellptr->Overlay <= OVERLAY_LOWBRIDGE_26) {
-			if (warhead == Rule->IonCannonWarhead || Random_Pick(1, Rule->BridgeStrength) < strength) {
-				bool destroyed = Map.Damage_Low_Bridge(cell);
-				Map.Damage_Low_Bridge(cell);
-				if (destroyed) {
-					TechnoClass::Remove_Target(cellptr);
-				}
-			}
-		}
+		Damage_Bridges(coord, strength, warhead);
 	}
 
-	// Blow up barrels and set fire to the ones next to them.
+	CellClass * cellptr = &Map[cell];
 	if (cellptr->Overlay != OVERLAY_NONE && OverlayTypes[cellptr->Overlay]->IsExplosive) {
-		cellptr->Register_For_Redraw();
-		cellptr->Overlay = OVERLAY_NONE;
-		cellptr->Recalc_Attributes();
-		Map.Update_Cell_Zone(cellptr->CellID);
-		Map.Update_Cell_Subzones(cellptr->CellID);
-		TechnoClass::Remove_Target(cellptr);
-
-		if (Rule->BarrelExplode != NULL) {
-			new AnimClass(Rule->BarrelExplode, coord);
-		}
-		Explosion_Damage(coord, Rule->AmmoCrateDamage, NULL, Rule->C4Warhead, true);
-		for (int i = 0; i < Rule->BarrelDebris.Count(); i++) {
-			if (Percent_Chance(15)) {
-				new VoxelAnimClass(Rule->BarrelDebris[i], coord);
-				break;
-			}
-		}
-		if (Percent_Chance(25)) {
-			ParticleSystemClass * psys = new ParticleSystemClass(Rule->BarrelParticle, coord);
-			psys->Spawn_Held_Particle(coord, coord);
-		}
-
-		static FacingType _part_facings[] = { FACING_N, FACING_E, FACING_S, FACING_W };
-
-		for (int f = 0; f < ARRAY_SIZE(_part_facings); f++) {
-			Coord adjacent = Adjacent_Coord_With_Height(coord, _part_facings[f]);
-			if (Map[adjacent].Overlay != OVERLAY_NONE && OverlayTypes[Map[adjacent].Overlay]->IsExplosive) {
-				AnimType type = AnimTypeClass::From_Name("FIRE3");
-				if (type != ANIM_NONE) {
-					new AnimClass(AnimTypes[type], adjacent, Random_Pick(1, 3) + 3);
-				}
-			}
-		}
+		Explode_Barrel(coord);
 	}
 
 	// Deform the ground and collapse cliffs.
