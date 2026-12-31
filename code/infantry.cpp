@@ -384,7 +384,8 @@ ResultType InfantryClass::Take_Damage(int & damage, int distance, WarheadTypeCla
 				new AnimClass(Rule->InfantryExplode, PositionCoord);
 			}
 			delthis = true;
-		} else if (Class->IsJumpJet) {
+		} else if (Class->IsJumpJet || Locomotion_Class_ID(Locomotion.get()) == ClassID_BallisticLocomotion) {
+			// A drop pod would keep falling and firing during the death animation.
 			if (Rule->InfantryExplode != NULL) {
 				new AnimClass(Rule->InfantryExplode, PositionCoord);
 			}

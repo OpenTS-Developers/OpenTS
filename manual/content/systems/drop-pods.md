@@ -91,6 +91,8 @@ DropPodSpeed=40         ; integer, leptons per frame, just before landing
 
 The pod normally brakes while it falls. Its speed at the start is about a tenth of `DropPodHeight`, or `DropPodSpeed` if that is higher.
 
+Enemies can shoot at a falling pod with [`AA=yes`](/keys/aa/) weapons. The pod has no health of its own: the infantry inside takes the damage, and if it dies, the pod is destroyed.
+
 Pods nearly always come from the right side of the screen. Near the edges of the playable area, they can come from another side.
 
 ## Weapon

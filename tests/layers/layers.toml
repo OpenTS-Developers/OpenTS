@@ -70,9 +70,9 @@ files = [
 [layers.sim]
 uses = ["core"]
 files = [
-    "_astar", "_event", "_isotile", "_logic", "_map", "_mission", "_rtti", "_rules", "_script",
+    "_aircrafttracker", "_astar", "_event", "_isotile", "_logic", "_map", "_mission", "_rtti", "_rules", "_script",
     "_source", "_syncrec", "_theater", "_vanim", "_warhead", "_weapon", "abstract", "abstype",
-    "addon", "aircraft", "airctype", "aitrig", "ambient", "anim", "animtype", "astar", "base",
+    "addon", "aircraft", "aircrafttracker", "airctype", "aitrig", "ambient", "anim", "animtype", "astar", "base",
     "blight", "bounce", "building", "builtype", "bullet", "bullettype", "campaign",
     "cargo", "carry", "category", "cell", "combat", "const", "coord", "crate", "desync", "drive",
     "droppod", "dropship", "egos", "emember", "empulse", "enviro", "event", "expand", "facing",

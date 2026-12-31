@@ -8,4 +8,4 @@ when_omitted:
   value: none
 ---
 
-It also plays when a [cyborg](/systems/capture/#cyborgs) loses its legs and when it dies without them. Jumpjet infantry normally dies this way too.
+It also plays when a [cyborg](/systems/capture/#cyborgs) loses its legs and when it dies without them. Jumpjet infantry and infantry in falling [drop pods](/systems/drop-pods/) normally die this way too.

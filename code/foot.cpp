@@ -45,6 +45,7 @@
 #include "_uicontrol.h"
 #include "actionline.h"
 #include "aircraft.h"
+#include "aircrafttracker.h"
 #include "anim.h"
 #include "astar.h"
 #include "bench.h"
@@ -151,6 +152,7 @@ FootClass::FootClass(HouseClass * house) :
 	TryTryAgain(PATH_RETRY),
 	BaseAttackTimer(0),
 	HeadToCoord(COORD_NONE),
+	AirRegion(AIR_REGION_NONE),
 	CurrentTube(-1),
 	CurrentTubeDir(0),
 	NextWaypoint(0)
@@ -167,6 +169,7 @@ FootClass::~FootClass(void)
 		Team->Remove(this);
 	}
 
+	AircraftTracker.Untrack(this);
 	Feet.Delete(this);
 	TeamPtrTracker.Delete(this);
 };
@@ -3297,6 +3300,7 @@ void FootClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsOccupyingCell);
 	stream.Serialize(IsToPathAroundBlockage);
 	stream.Serialize(IsDroppedFromTeam);
+	stream.Serialize(AirRegion);
 }
 
 
@@ -3334,6 +3338,7 @@ void FootClass::Set_Coord(Coord const & coord)
 		BASECLASS::Set_Coord(coord);
 	}
 	if (IsSensing) Move_Sensors(previous);
+	if (Is_Flying()) AircraftTracker.Track(this);
 }
 
 

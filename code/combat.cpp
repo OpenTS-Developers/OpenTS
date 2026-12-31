@@ -36,17 +36,16 @@
 #include "_rtti.h"
 #include "_rules.h"
 #include "_tactica.h"
-#include "aircraft.h"
+#include "aircrafttracker.h"
 #include "anim.h"
 #include "building.h"
 #include "builtype.h"
 #include "ccrand.h"
 #include "cell.h"
 #include "detmath.h"
+#include "foot.h"
 #include "globals.h"
 #include "incdec.h"
-#include "infantry.h"
-#include "infatype.h"
 #include "inline.h"
 #include "isotype.h"
 #include "mouse.h"
@@ -61,7 +60,6 @@
 #include "team.h"
 #include "teamtype.h"
 #include "tiberium.h"
-#include "unit.h"
 #include "unittype.h"
 #include "vanim.h"
 #include "vein.h"
@@ -277,52 +275,15 @@ void Explosion_Damage(Coord const & coord, int strength, TechnoClass * source, W
 
 	CellClass * cellptr = &Map[cell];
 
-	// Flying objects aren't in the lists of the cells, so look for them here.
+	// Flying units aren't in the lists of the cells, so look for them here.
 	if (Map.Get_Height_GL(cell) < coord.Z) {
-		int index;
+		for (FootClass * foot : AircraftTracker.Units_Near(cell, 1)) {
+			if (foot != source && foot->IsActive && foot->IsDown && foot->Strength > 0
+				&& coord.Distance_To(foot->PositionCoord) < CELL_LEPTON_W) {
 
-		for (index = 0; index < Aircraft.Count(); index++) {
-			AircraftClass * aircraft = Aircraft[index];
-
-			if (aircraft->IsActive) {
-				if (aircraft->IsDown && aircraft->Strength > 0) {
-					distance = coord.Distance_To(aircraft->PositionCoord);
-					if (distance < CELL_LEPTON_W) {
-						objects.Delete(aircraft);
-						objects.Add(aircraft);
-					}
-				}
+				objects.Add(foot);
 			}
 		}
-
-		for (index = 0; index < Infantry.Count(); index++) {
-			InfantryClass * infantry = Infantry[index];
-
-			if (infantry->IsActive && infantry->Class->IsJumpJet) {
-				if (infantry->IsDown && infantry->Strength > 0) {
-					distance = coord.Distance_To(infantry->PositionCoord);
-					if (distance < CELL_LEPTON_W) {
-						objects.Delete(infantry);
-						objects.Add(infantry);
-					}
-				}
-			}
-		}
-
-		for (index = 0; index < Units.Count(); index++) {
-			UnitClass * unit = Units[index];
-
-			if (unit->IsActive && unit->Class->IsJellyfish) {
-				if (unit->IsDown && unit->Strength > 0) {
-					distance = coord.Distance_To(unit->PositionCoord);
-					if (distance < CELL_LEPTON_W) {
-						objects.Delete(unit);
-						objects.Add(unit);
-					}
-				}
-			}
-		}
-
 	}
 
 	// Find the object at the center.

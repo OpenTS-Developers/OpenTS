@@ -120,6 +120,10 @@ bool DropPodLocomotionClass::Process(void)
 			}
 			linked->Mark(MARK_DOWN);
 			linked->HeightAGL = 0;
+			// On a slope, a jumpjet was still above the ground.
+			if (linked->In_Which_Layer() != linked->Layer) {
+				Map.Submit(linked);
+			}
 			linked->Enter_Idle_Mode();
 			linked->Commence();
 			linked->Scatter(COORD_NONE);

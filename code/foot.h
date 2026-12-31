@@ -30,6 +30,7 @@
 
 #pragma once
 
+#include "aircrafttracker.h"
 #include "ftimer.h"
 #include "iloco.h"
 #include "team.h"
@@ -165,6 +166,9 @@ class FootClass : public TechnoClass
 		*/
 		// Unused. The locomotors have their own.
 		Coord HeadToCoord;
+
+		// The region of AircraftTracker that lists this unit, or AIR_REGION_NONE.
+		int AirRegion;
 
 		// Index in Tubes, or TUBE_NONE.
 		int CurrentTube;
@@ -420,6 +424,10 @@ class FootClass : public TechnoClass
 		virtual MoveType Can_Enter_Cell(CellClass const * cellptr, FacingType dir = FACING_NONE, int cell_height = -1, CellClass const * = 0, bool = true) const override;
 		virtual MoveType Can_Reach(CellClass const * current_cell, FacingType facing, int & cell_height, bool & onto_bridge, CellClass const * adjacent_cell) const override;
 		virtual void Set_Coord(Coord const & coord) override;
+
+		// At any height, unlike In_Air.
+		bool Is_Flying(void) const {return(AirRegion != AIR_REGION_NONE);}
+
 		int Optimize_Moves(PathStruct *path, MoveType threshhold);
 		virtual void Override_Mission(MissionType mission, AbstractClass * tarcom, AbstractClass * navcom) override;
 		virtual bool Restore_Mission(void) override;

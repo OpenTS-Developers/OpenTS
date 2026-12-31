@@ -46,6 +46,7 @@
 #include "_tactica.h"
 #include "_tooltip.h"
 #include "_zbuffer.h"
+#include "aircrafttracker.h"
 #include "airctype.h"
 #include "animtype.h"
 #include "astar.h"
@@ -248,6 +249,7 @@ void DisplayClass::Init_Clear(void)
 	for (LayerType layer = LAYER_FIRST; layer < LAYER_COUNT; layer++) {
 		Layer[layer].Init();
 	}
+	AircraftTracker.Clear();
 }
 
 
@@ -871,6 +873,10 @@ void DisplayClass::Submit(ObjectClass const * object)
 		if (layer != LAYER_NONE) {
 			if (Layer[layer].Submit(object, (layer == LAYER_GROUND))) {
 				((ObjectClass *)object)->Layer = layer;
+				FootClass * foot = ((ObjectClass *)object)->As_FootClass();
+				if (foot != NULL && (layer == LAYER_AIR || layer == LAYER_TOP)) {
+					AircraftTracker.Track(foot);
+				}
 			}
 		}
 	}
@@ -901,6 +907,10 @@ void DisplayClass::Remove(ObjectClass const * object)
 	assert(object->IsActive);
 
 	if (object) {
+		FootClass * foot = ((ObjectClass *)object)->As_FootClass();
+		if (foot != NULL) {
+			AircraftTracker.Untrack(foot);
+		}
 		if (object->Layer != LAYER_NONE) {
 			if (Layer[object->Layer].Delete((ObjectClass *)object)) {
 				((ObjectClass *)object)->Layer = LAYER_NONE;
@@ -3543,7 +3553,8 @@ bool DisplayClass::Load(SaveStreamClass & stream)
 		result = Layer[layer].Load(stream);
 		if (!result) break;
 	}
-	return(result);
+	AircraftTracker.Serialize(stream);
+	return(result && !stream.Was_Error());
 }
 
 
@@ -3554,7 +3565,8 @@ bool DisplayClass::Save(SaveStreamClass & stream)
 		result = Layer[layer].Save(stream);
 		if (!result) break;
 	}
-	return(result);
+	AircraftTracker.Serialize(stream);
+	return(result && !stream.Was_Error());
 }
 
 
