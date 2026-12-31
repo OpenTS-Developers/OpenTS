@@ -531,6 +531,8 @@ class BuildingClass : public TechnoClass
 		static char const * const INI_NAME;
 };
 
+extern DynamicVectorClass<BuildingClass *> UnitRepairFacilities;
+
 void Adjust_House_Power(HouseClass * house);
 BuildingClass * Find_Unit_Repair_Facility(HouseClass * house, TechnoClass * obj);
 

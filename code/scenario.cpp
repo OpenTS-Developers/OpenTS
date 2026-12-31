@@ -993,6 +993,7 @@ void Fill_In_Data(void)
 void Post_Load_Game(void)
 {
 	BuildingTypeClass::Post_Load_Game();
+	WaveClass::Init_Statics();
 	TiberiumClass::Post_Load_Game();
 	VeinholeMonsterClass::Init(Scen->Theater);
 
@@ -1094,6 +1095,7 @@ void Clear_Scenario(void)
 
 	MapTags.Clear();
 	LogicTags.Clear();
+	UnitRepairFacilities.Clear();
 
 
 	LightSourceClass::Reset();

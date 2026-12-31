@@ -452,6 +452,15 @@ bool MouseClass::Load(SaveStreamClass & stream)
 			return(false);
 		}
 
+		// Don't build the subzones again. Units choose between equally good paths by the order of
+		// the links, and that depends on all changes to the terrain so far.
+		stream.Serialize_Bytes(CellSubzones, (int)(sizeof(*CellSubzones) * CellZoneCount));
+		stream.Serialize(SubzoneTracking);
+		stream.Serialize(SubzoneTrackingEntryCount);
+		if (stream.Was_Error()) {
+			return(false);
+		}
+
 		for (i = 0; i < Array.Length(); i++) {
 			delete Array[i];
 			Array[i] = NULL;
@@ -519,6 +528,13 @@ bool MouseClass::Save(SaveStreamClass & stream)
 		}
 
 		stream.Serialize(ZoneConnections);
+		if (stream.Was_Error()) {
+			return(false);
+		}
+
+		stream.Serialize_Bytes(CellSubzones, (int)(sizeof(*CellSubzones) * CellZoneCount));
+		stream.Serialize(SubzoneTracking);
+		stream.Serialize(SubzoneTrackingEntryCount);
 		if (stream.Was_Error()) {
 			return(false);
 		}

@@ -61,7 +61,7 @@ EMPulseClass::EMPulseClass(void) :
 	CreationFrame(0),
 	Duration(0)
 {
-
+	EMPulses.Add(this);
 }
 
 

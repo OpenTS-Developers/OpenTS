@@ -4101,6 +4101,7 @@ void CellClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(Tag);
 	stream.Serialize(Overlay);
 	stream.Serialize(Smudge);
+	stream.Serialize(Passability);
 	stream.Serialize(Owner);
 	stream.Serialize(InfType);
 	stream.Serialize(BridgeInfType);

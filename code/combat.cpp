@@ -759,9 +759,9 @@ bool Calculate_Projectile_Pitch(bool high_arc, int speed, int distance, int heig
 			return(true);
 		}
 
+		// This fails if the target is at the very end of the range.
 		double test;
-		Calculate_Projectile_Angle(false, speed, distance + 1, height, gravity, test);
-		if (test < angle) {
+		if (Calculate_Projectile_Angle(false, speed, distance + 1, height, gravity, test) && test < angle) {
 			pitch = DirType(-angle);
 		} else {
 			pitch = DirType(angle);

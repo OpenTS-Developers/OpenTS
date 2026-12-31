@@ -27,6 +27,7 @@
 #include "goptions.h"
 #include "infantry.h"
 #include "rules.h"
+#include "savestream.h"
 #include "tactical.h"
 #include "unit.h"
 #include "vector.h"
@@ -315,6 +316,22 @@ void IonBlastClass::Delete_All(void)
 {
 	while (IonBlasts.Count()) {
 		delete IonBlasts[0];
+	}
+}
+
+
+void IonBlastClass::Serialize(SaveStreamClass & stream)
+{
+	int count = IonBlasts.Count();
+	stream.Serialize(count);
+
+	for (int i = 0; i < count && !stream.Was_Error(); i++) {
+		if (stream.Is_Loading()) {
+			// The constructor adds it to IonBlasts.
+			new IonBlastClass(COORD_NONE);
+		}
+		stream.Serialize(IonBlasts[i]->Position);
+		stream.Serialize(IonBlasts[i]->Lifetime);
 	}
 }
 
