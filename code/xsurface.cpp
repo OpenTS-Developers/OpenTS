@@ -34,6 +34,7 @@
 #include "blit.h"
 #include "blitblit.h"
 
+#include <algorithm>
 #include <cassert>
 #include <utility>
 
@@ -1479,6 +1480,7 @@ bool Clip_Line_To_Rect(Point2D & point1, Point2D & point2, Rect const & rect)
 
 	outcode0 = Compute_Code(x0, y0, rect);
 	outcode1 = Compute_Code(x1, y1, rect);
+	int steps = 0;
 
 AGAIN:
 	if (outcode0 == CODE_INSIDE && outcode1 == CODE_INSIDE) {
@@ -1511,6 +1513,13 @@ AGAIN:
 	} else if (outcodeOut & CODE_LEFT) {	// point is to the left of clip window
 		y = (rect.X - x0) * slope_x + y0;
 		x = rect.X;
+	}
+
+	// If a line ends in the top left corner, rounding can put the point slightly past that end,
+	// again and again. Other lines need at most four steps.
+	if (++steps > 4) {
+		x = std::clamp(x, std::min(x0, x1), std::max(x0, x1));
+		y = std::clamp(y, std::min(y0, y1), std::max(y0, y1));
 	}
 
 	if (outcodeOut == outcode0) {
