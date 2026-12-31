@@ -198,8 +198,6 @@ In a mission, the AI doesn't start to build until one of these is true:
 
 It also needs more than 10 credits, even for a free building.
 
-If the plan has lines with `0,0`, use [Auto Base Building...](/mapping/actions/taction-base-building/) with `1` and let the trigger fire while the house has a Construction Yard. Otherwise the AI may not find a place for these buildings. If all lines have a real cell, any of these ways is enough.
-
 ## Placement
 
 The AI places new buildings near its Construction Yard and leaves some space between them:
