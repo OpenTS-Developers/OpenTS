@@ -148,31 +148,6 @@ namespace Replay::Message
 		UnknownFields Unknown;
 	};
 
-	struct HouseSample {
-		std::uint32_t House = 0;
-		std::optional<std::int64_t> Credits;
-		std::optional<std::int64_t> StoredValue;
-		std::optional<std::int64_t> Spent;
-		std::optional<std::int64_t> Earned;
-		std::optional<std::int32_t> PowerOutput;
-		std::optional<std::int32_t> PowerDrain;
-		std::optional<std::uint32_t> Vehicles;
-		std::optional<std::uint32_t> Infantry;
-		std::optional<std::uint32_t> Aircraft;
-		std::optional<std::uint32_t> Buildings;
-		std::optional<std::int64_t> ArmyValue;
-		std::optional<std::int64_t> BuildingValue;
-		std::optional<std::uint32_t> UnitsKilled;
-		std::optional<std::uint32_t> BuildingsKilled;
-		std::optional<std::uint32_t> UnitsLost;
-		std::optional<std::uint32_t> BuildingsLost;
-		std::optional<std::uint32_t> UnitsBuilt;
-		std::optional<std::uint32_t> BuildingsBuilt;
-		std::optional<std::int64_t> Score;
-		bool Defeated = false;
-		UnknownFields Unknown;
-	};
-
 	struct Income {
 		std::uint32_t House = 0;
 		std::uint32_t Kind = 0;
@@ -193,7 +168,7 @@ namespace Replay::Message
 		ViewState View;
 		std::vector<PlayerMessage> Messages;
 		std::optional<std::uint32_t> FrameMicros;
-		std::vector<HouseSample> Samples;
+		std::vector<Launch::Message::HouseSample> Samples;
 		std::vector<Replay::Message::Income> Income;
 		std::vector<Seal> Seals;
 		std::vector<std::uint32_t> Defeated;
@@ -204,62 +179,6 @@ namespace Replay::Message
 		std::uint32_t Frame = 0;
 		std::uint32_t Crc32 = 0;
 		Bytes State;
-		UnknownFields Unknown;
-	};
-
-	struct ObjectType {
-		ObjectCategory Category = ObjectCategory::UNKNOWN;
-		std::uint32_t Index = 0;
-		std::string Id;
-		std::string Name;
-		std::int32_t Cost = 0;
-		std::string Icon;
-		bool Naval = false;
-		bool Unscored = false;
-		bool Insignificant = false;
-		UnknownFields Unknown;
-	};
-
-	struct TypeCount {
-		CountKind Kind = CountKind::UNKNOWN;
-		ObjectCategory Category = ObjectCategory::UNKNOWN;
-		std::uint32_t Index = 0;
-		std::uint32_t Count = 0;
-		UnknownFields Unknown;
-	};
-
-	struct CrateCount {
-		std::string Id;
-		std::uint32_t Count = 0;
-		UnknownFields Unknown;
-	};
-
-	struct HouseKills {
-		std::uint32_t House = 0;
-		std::uint32_t Units = 0;
-		std::uint32_t Buildings = 0;
-		UnknownFields Unknown;
-	};
-
-	struct HouseStatistics {
-		std::uint32_t House = 0;
-		std::string Name;
-		std::string CountryName;
-		std::int32_t Color = 0;
-		std::int32_t Start = 0;
-		std::vector<std::uint32_t> Allies;
-		Replay::Outcome Outcome = Replay::Outcome::UNKNOWN;
-		LeaveReason Leave = LeaveReason::NONE;
-		HouseSample Final;
-		std::vector<TypeCount> Counts;
-		std::vector<HouseKills> Kills;
-		std::vector<CrateCount> Crates;
-		UnknownFields Unknown;
-	};
-
-	struct Statistics {
-		std::vector<ObjectType> Types;
-		std::vector<HouseStatistics> Houses;
 		UnknownFields Unknown;
 	};
 
@@ -278,7 +197,6 @@ namespace Replay::Message
 	void Encode(RecordingInfo const & message, Bytes & out);
 	void Encode(Frame const & message, Bytes & out);
 	void Encode(Checkpoint const & message, Bytes & out);
-	void Encode(Statistics const & message, Bytes & out);
 	void Encode(RecordingSummary const & message, Bytes & out);
 	void Encode(PlayerColor const & message, Bytes & out);
 	void Encode(IncomeKind const & message, Bytes & out);
@@ -288,20 +206,13 @@ namespace Replay::Message
 	void Encode(Point const & message, Bytes & out);
 	void Encode(Selection const & message, Bytes & out);
 	void Encode(PlayerMessage const & message, Bytes & out);
-	void Encode(HouseSample const & message, Bytes & out);
 	void Encode(Income const & message, Bytes & out);
 	void Encode(Seal const & message, Bytes & out);
-	void Encode(ObjectType const & message, Bytes & out);
-	void Encode(HouseStatistics const & message, Bytes & out);
-	void Encode(TypeCount const & message, Bytes & out);
-	void Encode(CrateCount const & message, Bytes & out);
-	void Encode(HouseKills const & message, Bytes & out);
 
 	// If these return false, message can be incomplete.
 	bool Decode(ByteSpan data, RecordingInfo & message);
 	bool Decode(ByteSpan data, Frame & message);
 	bool Decode(ByteSpan data, Checkpoint & message);
-	bool Decode(ByteSpan data, Statistics & message);
 	bool Decode(ByteSpan data, RecordingSummary & message);
 	bool Decode(ByteSpan data, PlayerColor & message);
 	bool Decode(ByteSpan data, IncomeKind & message);
@@ -311,30 +222,21 @@ namespace Replay::Message
 	bool Decode(ByteSpan data, Point & message);
 	bool Decode(ByteSpan data, Selection & message);
 	bool Decode(ByteSpan data, PlayerMessage & message);
-	bool Decode(ByteSpan data, HouseSample & message);
 	bool Decode(ByteSpan data, Income & message);
 	bool Decode(ByteSpan data, Seal & message);
-	bool Decode(ByteSpan data, ObjectType & message);
-	bool Decode(ByteSpan data, HouseStatistics & message);
-	bool Decode(ByteSpan data, TypeCount & message);
-	bool Decode(ByteSpan data, CrateCount & message);
-	bool Decode(ByteSpan data, HouseKills & message);
 
 	// These check the limits too. If one is exceeded, broken has its name.
 	bool Decode(ByteSpan data, RecordingInfo & message, LimitsType const & limits, RuleBreak & broken);
 	bool Decode(ByteSpan data, Frame & message, LimitsType const & limits, RuleBreak & broken);
-	bool Decode(ByteSpan data, Statistics & message, LimitsType const & limits, RuleBreak & broken);
 	bool Decode(ByteSpan data, RecordingSummary & message, LimitsType const & limits, RuleBreak & broken);
 
 	// Returns the first limit that the message exceeds, or NONE.
 	RuleBreak Check_Limits(RecordingInfo const & message, LimitsType const & limits);
 	RuleBreak Check_Limits(Frame const & message, LimitsType const & limits);
-	RuleBreak Check_Limits(Statistics const & message, LimitsType const & limits);
 
 	// Returns NOT_ASCENDING if a list isn't in the order that the format requires, or NONE.
 	RuleBreak Check_Order(RecordingInfo const & message);
 	RuleBreak Check_Order(Frame const & message);
-	RuleBreak Check_Order(Statistics const & message);
 
 	// Returns INVALID if two income kinds have the same number or ID or if an ID is empty, or NONE.
 	RuleBreak Check_Income_Kinds(RecordingInfo const & message);

@@ -93,7 +93,7 @@ ByteVector Recording(std::uint32_t last, bool close = true)
 		checkpoint.Crc32 = CRC::Memory(checkpoint.State);
 		REQUIRE(writer.Put_Checkpoint(checkpoint) == WriteResult::OK);
 	}
-	Message::Statistics statistics;
+	Launch::Message::Statistics statistics;
 	statistics.Houses.resize(2);
 	statistics.Houses[1].House = 1;
 	Message::RecordingSummary summary;
@@ -280,7 +280,7 @@ TEST_CASE("the reader reads back everything the writer wrote")
 	REQUIRE(reader.Get_Checkpoint(*checkpoints[1], checkpoint) == ReadResult::OK);
 	CHECK(checkpoint.State == Bytes_Of("checkpoint state"));
 
-	Message::Statistics statistics;
+	Launch::Message::Statistics statistics;
 	CHECK(reader.Get_Statistics(statistics) == ReadResult::OK);
 	CHECK(statistics.Houses.size() == 2);
 
@@ -388,7 +388,7 @@ TEST_CASE("every file a failed write, seek, or flush leaves reads without an err
 		}
 		Message::RecordingSummary summary;
 		summary.LastFrame = 199;
-		Message::Statistics statistics;
+		Launch::Message::Statistics statistics;
 		if (result == WriteResult::OK) {
 			result = writer.Close(summary, &statistics);
 		}
@@ -961,14 +961,14 @@ TEST_CASE("Verify_File applies the rules of the records that Verify_Seals does n
 		CHECK_MESSAGE(Verify_Seals(reader).Status == SealStatus::VERIFIED, "the seals read LNCH only as bytes");
 		CHECK(File_Status(in_launch) == expected);
 
-		Message::Statistics country;
+		Launch::Message::Statistics country;
 		country.Houses.resize(1);
 		country.Houses[0].CountryName = text;
-		Message::Statistics crate;
+		Launch::Message::Statistics crate;
 		crate.Houses.resize(1);
 		crate.Houses[0].Crates.resize(1);
 		crate.Houses[0].Crates[0].Id = text;
-		for (Message::Statistics const & statistics : { country, crate }) {
+		for (Launch::Message::Statistics const & statistics : { country, crate }) {
 			auto with_statistics = Sealed_Sections();
 			with_statistics.insert(with_statistics.begin() + 4, RawSection{ "STAT", 0, Encoded(statistics), {}, {} });
 			ByteVector const in_statistics = Build_File(with_statistics);
@@ -1339,7 +1339,7 @@ TEST_CASE("no call lets an allocation failure escape")
 
 	Message::RecordingInfo info;
 	Launch::Message::Game launch;
-	Message::Statistics statistics;
+	Launch::Message::Statistics statistics;
 	Message::RecordingSummary summary;
 	Replay::Bytes body;
 	Message::Checkpoint checkpoint;
@@ -1394,7 +1394,7 @@ TEST_CASE("mutated files never crash the reader")
 		Message::RecordingInfo info;
 		Launch::Message::Game launch;
 		Message::RecordingSummary summary;
-		Message::Statistics statistics;
+		Launch::Message::Statistics statistics;
 		reader.Get_Info(info);
 		reader.Get_Launch(launch);
 		reader.Get_Summary(summary);

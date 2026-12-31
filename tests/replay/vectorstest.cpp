@@ -725,7 +725,7 @@ void Check_File(Json const & entry)
 
 	if (entry.Has("stat_body")) {
 		CHECK(Hex(verdict.StatBody) == entry["stat_body"].Text);
-		Message::Statistics statistics;
+		Launch::Message::Statistics statistics;
 		CHECK_OR_STOP(Decode(verdict.StatBody, statistics));
 		CHECK_MESSAGE(Hex(Encoded(statistics)) == entry["stat_body"].Text, "the statistics encoded again");
 	}

@@ -282,3 +282,51 @@ TEST_CASE("a launch result survives an encode and a decode byte for byte")
 	CHECK(back.Scenarios[0].LastFrame == std::optional<std::uint32_t>(0));
 	CHECK(back.Code == ResultCode::START_MISMATCH);
 }
+
+
+TEST_CASE("the statistics of a scenario survive an encode and a decode byte for byte")
+{
+	Message::ScoreLine line;
+	line.Score = -5;
+	line.Kills = 61;
+	line.Losses = 34;
+	line.Economy = 100;
+
+	Message::HouseStatistics house;
+	house.House = 1;
+	house.Name = "Boris";
+	house.Outcome = GameOutcome::DRAW;
+	house.Role = HouseRole::OBSERVER;
+	house.ScoreLine = line;
+
+	Message::ScenarioResult scenario;
+	scenario.House = 0;
+	scenario.ElapsedMicros = 1374400000;
+	scenario.Statistics.Houses = { house };
+
+	Message::Result result;
+	result.Scenarios = { scenario };
+
+	Bytes const bytes = Encoded(result);
+	Message::Result decoded;
+	REQUIRE(Decode(bytes, decoded));
+	CHECK(Hex(Encoded(decoded)) == Hex(bytes));
+	REQUIRE(decoded.Scenarios.size() == 1);
+	Message::ScenarioResult const & back = decoded.Scenarios[0];
+	CHECK_MESSAGE(back.House == std::optional<std::uint32_t>(0), "house 0 is not the same as no house");
+	CHECK(back.ElapsedMicros == std::optional<std::uint64_t>(1374400000));
+	REQUIRE(back.Statistics.Houses.size() == 1);
+	CHECK(back.Statistics.Houses[0].Outcome == GameOutcome::DRAW);
+	CHECK(back.Statistics.Houses[0].Role == HouseRole::OBSERVER);
+	REQUIRE(back.Statistics.Houses[0].ScoreLine.has_value());
+	CHECK(back.Statistics.Houses[0].ScoreLine->Score == -5);
+	CHECK(back.Statistics.Houses[0].ScoreLine->Economy == 100);
+
+	CHECK_MESSAGE(Hex(Encoded(Message::ScenarioResult())).empty(), "a scenario without statistics has no statistics field");
+
+	house.ScoreLine = Message::ScoreLine();
+	Bytes const zeros = Encoded(house);
+	Message::HouseStatistics again;
+	REQUIRE(Decode(zeros, again));
+	CHECK_MESSAGE(again.ScoreLine.has_value(), "a score line of zeros is not the same as none");
+}

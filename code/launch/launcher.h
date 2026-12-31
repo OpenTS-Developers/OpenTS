@@ -57,7 +57,7 @@ class LauncherClass
 		static Launch::Game::LimitsType Limits(void);
 		void Announce_Master(void);
 		void Start_Recording(void);
-		void Finish_Recording(bool completed);
+		void Finish_Recording(Launch::ScenarioEnd end);
 		void Start_Playback(void);
 		void Finish_Playback(void);
 
@@ -65,6 +65,7 @@ class LauncherClass
 		void On_All_Players_Loaded(void);
 		void On_Scenario_Ended(Launch::ScenarioEnd end);
 		void On_Frame_Begun(int frame);
+		void On_Statistics_Written(std::string const & path);
 
 		char const * Error_Text(void) const;
 		bool Has_Result_File(void) const;
@@ -73,6 +74,7 @@ class LauncherClass
 
 	private:
 		void Register_Crash_Result(void);
+		bool Register_Crash_Result(Launch::Message::Result const & crashed);
 		bool End_Launch(Launch::ResultCode code, std::string const & text);
 		bool End_Launch_In_Game(Launch::ResultCode code, std::string const & text);
 		bool Reject_Setting(Launch::FaultSite const & site, std::string const & fault);

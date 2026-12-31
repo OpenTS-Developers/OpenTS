@@ -209,7 +209,7 @@ class SchemaTest(unittest.TestCase):
             ('optional fixed32 hash           = 2;', 'fixed32 hash           = 2;'),
             ('sint32 due     = 3;', 'int32 due     = 3;'),
             ('repeated uint32 defeated        = 10;', 'repeated uint32 defeat        = 10;'),
-            ('OUTCOME_DRAW    = 3;', 'OUTCOME_DRAW    = 4;'),
+            ('MESSAGE_SCOPE_TEAM    = 2;', 'MESSAGE_SCOPE_TEAM    = 5;'),
             ('reserved 100 to 199;\n}\n\nmessage PlayerColor', 'reserved 100 to 198;\n}\n\nmessage PlayerColor'),
         ]
         for old, new in cases:

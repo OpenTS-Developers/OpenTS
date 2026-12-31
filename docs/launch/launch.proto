@@ -433,6 +433,15 @@ message ScenarioResult {
   optional uint32 last_frame = 4; // the last frame the simulation ran; absent: none
   string replay_path  = 5;       // the recording; empty when none was written
   NotRecorded not_recorded = 6;  // why replay_path is empty
+  optional uint32 house = 7;     // the local player's house number
+  optional uint64 elapsed_micros = 8; // play time in real microseconds, pauses
+                                 // excluded. The same clock as
+                                 // RecordingSummary.elapsed_micros in a replay
+  Statistics statistics = 9;     // as this machine saw the end of the scenario.
+                                 // house, elapsed_micros, and statistics are absent
+                                 // when the scenario ended before its first frame,
+                                 // for the scenario a crash ended, and after a save
+                                 // failed to load during the game
 
   reserved 100 to 199;
 }
@@ -462,10 +471,11 @@ enum ResultCode {
 
 enum GameOutcome {
   GAME_OUTCOME_UNKNOWN         = 0; // an observer's win, loss, or departure, and the
-                                    // scenario a crash ended
+                                    // scenario a crash ended. For a house also when
+                                    // the game was not decided
   GAME_OUTCOME_WON             = 1;
-  GAME_OUTCOME_LOST            = 2; // the local house was defeated, a surrender included
-  GAME_OUTCOME_DRAW            = 3; // OpenTS does not report it
+  GAME_OUTCOME_LOST            = 2; // the house was defeated, a surrender included
+  GAME_OUTCOME_DRAW            = 3; // OpenTS reports it only in HouseStatistics
   GAME_OUTCOME_ABORTED         = 4; // the local player left a game that went on or was
                                     // never decided
   GAME_OUTCOME_DESYNC          = 5; // the game ended because the machines' games
@@ -484,4 +494,142 @@ enum NotRecorded {
   NOT_RECORDED_CHEATS       = 3;
   NOT_RECORDED_TIME_LIMIT   = 4; // a -TIME= game
   NOT_RECORDED_WRITE_FAILED = 5;
+}
+
+// ---- statistics ----
+
+// Also the STAT section of a replay. REPLAY-FORMAT.md sections 6 and 9 define
+// every field below.
+message Statistics {
+  repeated ObjectType types   = 1; // STAT: every type. A Result: the types that
+                                 // HouseStatistics.counts names
+  repeated HouseStatistics houses = 2; // every house, neutral ones included
+
+  reserved 100 to 199;
+}
+
+enum ObjectCategory {
+  OBJECT_CATEGORY_UNKNOWN  = 0;
+  OBJECT_CATEGORY_BUILDING = 1;
+  OBJECT_CATEGORY_INFANTRY = 2;
+  OBJECT_CATEGORY_VEHICLE  = 3;
+  OBJECT_CATEGORY_AIRCRAFT = 4;
+}
+
+message ObjectType {
+  ObjectCategory category = 1;
+  uint32 index         = 2;
+  string id            = 3;
+  string name          = 4;
+  sint32 cost          = 5;
+  string icon          = 6;
+  bool   naval         = 7;
+  bool   unscored      = 8;      // left out of the engine's score
+  bool   insignificant = 9;      // never counted by the engine's tallies
+
+  reserved 100 to 199;
+}
+
+message HouseStatistics {
+  uint32 house           = 1;
+  string name            = 2;
+  string country_name    = 3;
+  sint32 color           = 4;    // in the numbering of Player.color
+  sint32 start           = 5;    // -1 when the house was never placed
+  repeated uint32 allies = 6;
+  GameOutcome outcome    = 7;    // UNKNOWN, WON, LOST, or DRAW
+  LeaveReason leave      = 8;
+  HouseSample final      = 9;
+  repeated TypeCount counts = 10;
+  repeated HouseKills kills = 11;
+  repeated CrateCount crates = 12;
+  HouseRole role         = 13;
+  optional ScoreLine score_line = 14; // only for a game with a score screen that was
+                                 // decided, and for the houses on that screen
+
+  reserved 100 to 199;
+}
+
+// At the start of the game. It stays HUMAN when the computer takes over for a
+// player who left.
+enum HouseRole {
+  HOUSE_ROLE_UNKNOWN  = 0;
+  HOUSE_ROLE_HUMAN    = 1;
+  HOUSE_ROLE_COMPUTER = 2;
+  HOUSE_ROLE_OBSERVER = 3;
+  HOUSE_ROLE_NEUTRAL  = 4;       // takes no part in the game
+}
+
+// The numbers of the engine's score screen, even if the screen was skipped. They
+// can differ from HouseStatistics.final.
+message ScoreLine {
+  sint64 score   = 1;
+  uint32 kills   = 2;
+  uint32 losses  = 3;
+  uint32 economy = 4;            // money spent, in percent of the house that spent
+                                 // the most
+
+  reserved 100 to 199;
+}
+
+enum LeaveReason {
+  LEAVE_REASON_NONE         = 0;
+  LEAVE_REASON_RESIGNED     = 1;
+  LEAVE_REASON_DISCONNECTED = 2; // also a player who is missing when a saved game is
+                                 // continued
+}
+
+message TypeCount {
+  CountKind kind    = 1;
+  ObjectCategory category = 2;
+  uint32 index      = 3;
+  uint32 count      = 4;
+}
+
+message CrateCount {
+  string id    = 1;
+  uint32 count = 2;
+}
+
+enum CountKind {
+  COUNT_KIND_UNKNOWN   = 0;
+  COUNT_KIND_BUILT     = 1;
+  COUNT_KIND_KILLED    = 2;
+  COUNT_KIND_LOST      = 3;
+  COUNT_KIND_CAPTURED  = 4;
+  COUNT_KIND_REMAINING = 5;
+}
+
+message HouseKills {
+  uint32 house     = 1;
+  uint32 units     = 2;
+  uint32 buildings = 3;
+}
+
+// A metric the engine tracks is set in every sample, zero included. A metric
+// it does not track is left out.
+message HouseSample {
+  uint32 house                     = 1;
+  optional sint64 credits          = 2;
+  optional sint64 stored_value     = 3;
+  optional sint64 spent            = 4;
+  optional sint64 earned           = 5;
+  optional sint32 power_output     = 6;
+  optional sint32 power_drain      = 7;
+  optional uint32 vehicles         = 8;
+  optional uint32 infantry         = 9;
+  optional uint32 aircraft         = 10;
+  optional uint32 buildings        = 11;
+  optional sint64 army_value       = 12;
+  optional sint64 building_value   = 13;
+  optional uint32 units_killed     = 14;
+  optional uint32 buildings_killed = 15;
+  optional uint32 units_lost       = 16;
+  optional uint32 buildings_lost   = 17;
+  optional uint32 units_built      = 18;
+  optional uint32 buildings_built  = 19;
+  optional sint64 score            = 20;
+  bool   defeated                  = 21;
+
+  reserved 100 to 199;
 }

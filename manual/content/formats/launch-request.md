@@ -16,6 +16,8 @@ source_files:
 - code/gamedirs.cpp
 - code/except.cpp
 - code/launch/launchmessages.cpp
+- code/launch/launchstatistics.cpp
+- code/mpscore.cpp
 filenames:
 - '*'
 related:
@@ -104,6 +106,11 @@ scenarios {
   completed: true
   last_frame: 25311
   replay_path: "C:\\Games\\OpenTS\\Replays\\2026-11-21 18-05-09 Tread Lightly.cncr"
+  house: 0
+  elapsed_micros: 921450000
+  statistics {
+    ...
+  }
 }
 ```
 
@@ -414,7 +421,7 @@ If the player restarts a skirmish, a new replay begins. With `file_out`, it over
 
 Without `embed_map`, the replay contains the map unless that is in a MIX file. A [random map](/systems/map-generation/) that the game generates is never stored.
 
-The format is described in [`REPLAY-FORMAT.md`](https://github.com/OpenTS-Developers/OpenTS/blob/main/docs/replay/REPLAY-FORMAT.md) in the OpenTS repository. If the game crashes, the end of the file is missing, and usually the last seconds of the match too. The rest can still be read.
+The format is described in [`REPLAY-FORMAT.md`](https://github.com/OpenTS-Developers/OpenTS/blob/main/docs/replay/REPLAY-FORMAT.md) in the OpenTS repository. A replay also has the [statistics](/formats/launch-request/#statistics) of all houses. There, `types` lists all types from the rules. If the game crashes, the end of the file is missing, and with it the statistics and usually the last seconds of the match. The rest can still be read.
 
 ### Load
 
@@ -532,7 +539,7 @@ After a crash, the game writes the file too, unless:
 
 - its folder doesn't exist yet
 - its path, including the user folder, is longer than 255 bytes
-- the result is larger than 65,536 bytes without `crash_path`, for example because of a very long `request_id`
+- the result is larger than 65,536 bytes without `crash_path`, for example because of a very long `request_id`. If only the [statistics](/formats/launch-request/#statistics) make it that large, the game writes the file without them
 
 Only `-LAUNCH` writes a result file, but not [`-SPAWN`](/using/command-line/#spawn), the picture options, `-REPLAY` or `-VERIFYREPLAY`.
 
@@ -547,9 +554,9 @@ Only `-LAUNCH` writes a result file, but not [`-SPAWN`](/using/command-line/#spa
 | `different_build` | `bool` | The replay was recorded by another build, or with other rules, art or AI files. This can be the reason for a difference |
 | `unverified` | `bool` | Only for a `replay`: the start, a checksum or the result of an order was different, or an order couldn't be carried out |
 | `mismatch_frame` | `optional uint32` | First frame with another checksum. With code `9`, the last frame of the first block that is different. With code `10`, the frame of the first order that is different |
-| `statistics_path` | `string` | Never set in this version |
+| `statistics_path` | `string` | Full path of [`stats.dmp`](/formats/stats-dmp/), or empty if the game didn't write it. |
 
-As usual in proto3, a field with the value `0`, `false` or an empty text isn't in the file. `last_frame` and `mismatch_frame` are the exceptions.
+As usual in proto3, a field with the value `0`, `false` or an empty text isn't in the file. Fields with `optional` are the exception: they are there even if they are `0`.
 
 ### Result codes
 
@@ -578,6 +585,9 @@ A restart and each next mission of a campaign add an entry to `scenarios`. A sav
 | `last_frame` | `optional uint32` | Number of the last frame that the game ran, counted from `0` at the start of the mission or match. Missing for outcome `7` and for a mission or match that crashed |
 | `replay_path` | `string` | Full path of the [replay](/formats/launch-request/#recording), or empty if there is none |
 | `not_recorded` | `NotRecorded` | Why there is no replay. `1`: `enabled` is `false`, or it is a mission. `2`: a saved game was loaded. `5`: the file couldn't be written, or `file_out` is the map. `0` if there is a replay |
+| `house` | `optional uint32` | Number of this player's house in `statistics`. Missing in the cases listed under [Statistics](/formats/launch-request/#statistics) |
+| `elapsed_micros` | `optional uint64` | Playing time in microseconds, without pauses. Missing in the same cases as `house` |
+| `statistics` | `Statistics` | See [Statistics](/formats/launch-request/#statistics) |
 
 ### Outcomes
 
@@ -586,7 +596,7 @@ A restart and each next mission of a campaign add an entry to `scenarios`. A sav
 | `0` | `GAME_OUTCOME_UNKNOWN` | The game crashed, or this player was an observer. Observers get `0` in place of `1`, `2` and `4` |
 | `1` | `GAME_OUTCOME_WON` | The player won |
 | `2` | `GAME_OUTCOME_LOST` | The player lost |
-| `3` | `GAME_OUTCOME_DRAW` | Never written by this version |
+| `3` | `GAME_OUTCOME_DRAW` | Only for a house in the [statistics](/formats/launch-request/#houses) |
 | `4` | `GAME_OUTCOME_ABORTED` | The player restarted or left the game, canceled the [wait for other players](/systems/reconnect-dialog/#cancel) during a match, or a multiplayer save couldn't be loaded during a match |
 | `5` | `GAME_OUTCOME_DESYNC` | The match [went out of sync](/systems/reconnect-dialog/#out-of-sync-games) and ended because of it, a [packet was received too late](/systems/reconnect-dialog/#packet-received-too-late), or a save that was loaded during the match was different on the computers |
 | `6` | `GAME_OUTCOME_CONNECTION_LOST` | The other players [voted this player out](/systems/reconnect-dialog/#voting-a-player-out), or didn't answer after a save was loaded during the match |
@@ -595,6 +605,107 @@ A restart and each next mission of a campaign add an entry to `scenarios`. A sav
 If the host [continues](/systems/reconnect-dialog/#continue) a match that is out of sync, the outcome says how the rest of the match ended.
 
 A computer that loses its own connection can't tell this from all others being gone. It drops them and the player plays on alone, so the outcome says how this game ended and isn't `6`. To find out who really won a match, compare the results of all players.
+
+### Statistics
+
+`statistics` contains the numbers of all houses, not only of this player. It doesn't depend on `write_statistics`, which is only for [`stats.dmp`](/formats/stats-dmp/). There are no statistics if:
+
+- the outcome is `7`
+- the game crashed during this mission or match
+- a saved game couldn't be loaded during it
+
+If the game continues from a save, the numbers and `elapsed_micros` include the part before it.
+
+Each computer writes what it saw. A player who leaves early only has the numbers up to that point.
+
+| Field | Type | Contents |
+| --- | --- | --- |
+| `types` | list of `ObjectType` | The buildings, infantry, vehicles and aircraft that are in the `counts` of at least one house |
+| `houses` | list of `HouseStatistics` | All houses of the map, in the order of their numbers |
+
+An `ObjectType` has these fields. `icon` and `unscored` are never set:
+
+| Field | Type | Contents |
+| --- | --- | --- |
+| `category` | `ObjectCategory` | `1`: building, `2`: infantry, `3`: vehicle, `4`: aircraft |
+| `index` | `uint32` | Position in its list in the rules, such as `[VehicleTypes]`, counted from `0` |
+| `id` | `string` | Name of its section, such as `SMECH` |
+| `name` | `string` | The name that the player sees |
+| `cost` | `sint32` | Its `Cost` |
+| `naval` | `bool` | Its `Naval`. Only for vehicles and buildings |
+| `insignificant` | `bool` | Its `Insignificant`. These types are only in `counts`, and all other numbers leave them out |
+
+### Houses
+
+A `HouseStatistics` has these fields:
+
+| Field | Type | Contents |
+| --- | --- | --- |
+| `house` | `uint32` | Number of the house. It is the same on all computers |
+| `name` | `string` | Name of the player as the game shows it. In a quick match, this is a text such as `Player 1`. In a mission and for neutral houses, it is the name of the country |
+| `country_name` | `string` | Name of the country's section, such as `GDI` |
+| `color` | `sint32` | Position in [`[Colors]`](/formats/rules-registries/#colors), counted from `0` |
+| `start` | `sint32` | Starting position, counted from `0`, or `-1` if it has none |
+| `allies` | list of `uint32` | Numbers of the houses that it was allied with at the end |
+| `outcome` | `GameOutcome` | See below |
+| `leave` | `LeaveReason` | `1`: the player surrendered or left. `2`: the player lost the connection, was voted out, or wasn't there when a saved game was continued. Otherwise `0` |
+| `final` | `HouseSample` | The [numbers at the end](/formats/launch-request/#numbers-at-the-end) |
+| `counts` | list of `TypeCount` | The [numbers for each type](/formats/launch-request/#numbers-for-each-type) |
+| `kills` | list of `HouseKills` | How many `units` and `buildings` of another `house` it destroyed. Only houses with at least one |
+| `crates` | list of `CrateCount` | How many crates it picked up. `id` is the name in `[Powerups]`, such as `Money`, and `count` is the number |
+| `role` | `HouseRole` | `1`: human, even if the AI took over after the player left. `2`: AI. `3`: observer. `4`: neutral |
+| `score_line` | `optional ScoreLine` | The numbers from the [score screen](/formats/launch-request/#score-screen) |
+
+In a mission, only the player's house has an `outcome`, and only if the mission was won or lost. In a skirmish or multiplayer match, it is one of these:
+
+| `outcome` | Meaning |
+| --- | --- |
+| `0` | It is a neutral house or an observer, or the match ended before it was decided and the house could still win |
+| `1` | The house won. In a multiplayer match, a defeated player wins too if a human ally isn't defeated |
+| `2` | The house was defeated, or the player left |
+| `3` | The match was decided, but this house and an enemy were both still alive. For example, the player lost a skirmish, and two AIs who are enemies are left |
+
+#### Numbers at the end
+
+These are the fields of `final`. All except `house` and `defeated` are `optional`, but only `earned` is always missing. "Units" are infantry, vehicles and aircraft.
+
+| Field | Type | Contents |
+| --- | --- | --- |
+| `house` | `uint32` | Number of the house |
+| `credits` | `sint64` | Credits without the Tiberium in storage |
+| `stored_value` | `sint64` | Value of the Tiberium in refineries and silos |
+| `spent` | `sint64` | Credits spent since the start. Refunds aren't subtracted |
+| `power_output`, `power_drain` | `sint32` | Power that its buildings produce and use |
+| `vehicles`, `infantry`, `aircraft`, `buildings` | `uint32` | What it still has, including units in transports |
+| `army_value`, `building_value` | `sint64` | The `Cost` of all its units, and of all its buildings |
+| `units_killed`, `buildings_killed` | `uint32` | Buildings and units of other houses that it destroyed, even those of allies. Captured ones don't count |
+| `units_lost`, `buildings_lost` | `uint32` | Its buildings and units that were destroyed, regardless of who destroyed them. Sold and captured ones don't count |
+| `units_built`, `buildings_built` | `uint32` | What it produced. Units from crates, triggers or drop pods, and those that come with a building, don't count |
+| `score` | `sint64` | Points for harvested Tiberium, and for everything that it destroyed or captured |
+| `defeated` | `bool` | `true` if it is defeated |
+
+#### Numbers for each type
+
+`counts` has an entry for each type and kind with a `count` above `0`. `category` and `index` are the same as in `types`.
+
+| `kind` | Name | What is counted |
+| --- | --- | --- |
+| `1` | `COUNT_KIND_BUILT` | Produced |
+| `2` | `COUNT_KIND_KILLED` | Destroyed, of other houses |
+| `3` | `COUNT_KIND_LOST` | Its own that were destroyed |
+| `4` | `COUNT_KIND_CAPTURED` | Captured buildings |
+| `5` | `COUNT_KIND_REMAINING` | Left at the end |
+
+#### Score screen
+
+`score_line` is only there after a skirmish or multiplayer match that was won or lost, even if the player didn't see the screen. Neutral houses and observers don't have it.
+
+| Field | Type | Contents |
+| --- | --- | --- |
+| `score` | `sint64` | The `score` from `final`, but at least `0`. A house that isn't defeated also gets half of the other houses' average score, at least `100`. If a winner still has fewer points than a loser, the screen shows a random higher score for the winner, which isn't in the file |
+| `kills` | `uint32` | Destroyed units and buildings, even its own, and captured ones |
+| `losses` | `uint32` | Units and buildings that were destroyed or captured |
+| `economy` | `uint32` | Credits spent, in percent of the house that spent the most |
 
 ### No result file
 

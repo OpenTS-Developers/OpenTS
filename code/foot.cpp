@@ -4503,6 +4503,7 @@ void FootClass::Generate_Survivors(TechnoClass * source, bool forced, bool no_cr
 			cargo_ejected = true;
 		} else {
 			object->Record_The_Kill(source);
+			object->Count_Cargo_Loss();
 			delete object;
 		}
 	}

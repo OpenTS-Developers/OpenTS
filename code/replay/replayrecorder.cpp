@@ -139,7 +139,7 @@ void ReplayRecorderClass::Record_Desync(int frame)
 /// </summary>
 /// <param name="completed">False if the game was neither won nor lost.</param>
 /// <param name="ended_at">Unix time in seconds.</param>
-Replay::WriteResult ReplayRecorderClass::Finish(bool completed, std::uint64_t ended_at, std::optional<std::uint64_t> elapsed_micros)
+Replay::WriteResult ReplayRecorderClass::Finish(bool completed, std::uint64_t ended_at, std::optional<std::uint64_t> elapsed_micros, Launch::Message::Statistics const * statistics)
 {
 	if (Writer == nullptr) {
 		return(Replay::WriteResult::STATE);
@@ -156,7 +156,7 @@ Replay::WriteResult ReplayRecorderClass::Finish(bool completed, std::uint64_t en
 		if (CurrentFrame) {
 			summary.GameMicros = GameMicros;
 		}
-		Result = Writer->Close(summary, nullptr);
+		Result = Writer->Close(summary, statistics);
 	}
 
 	Replay::WriteResult const result = Result;

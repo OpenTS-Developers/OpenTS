@@ -128,12 +128,12 @@ void LauncherClass::Start_Recording(void)
 
 
 /// <summary>
-/// Does nothing if the match isn't being recorded.
+/// Does nothing if the match isn't being recorded. Call this before the objects of the match are
+/// deleted.
 /// </summary>
-/// <param name="completed">False if the game was neither won nor lost.</param>
-void LauncherClass::Finish_Recording(bool completed)
+void LauncherClass::Finish_Recording(Launch::ScenarioEnd end)
 {
-	Replay::WriteResult const result = ReplayRecorder.Finish(completed);
+	Replay::WriteResult const result = ReplayRecorder.Finish(end);
 	// STATE means that nothing was being recorded.
 	if (result != Replay::WriteResult::OK && result != Replay::WriteResult::STATE) {
 		Set_Recording_Result(std::string(), Launch::NotRecorded::WRITE_FAILED);
@@ -312,7 +312,8 @@ void LauncherClass::Verify_Replay(Launch::Message::Verify const & request)
 		ReplayRecorder.Begin_Frame(Frame, ReplayPlayback.Get_Frame_Rate());
 		Run_Logic_Frame();
 	}
-	Replay::WriteResult const written = ReplayRecorder.Finish(PlayerWins || PlayerLoses);
+	Launch::ScenarioEnd const end = PlayerWins ? Launch::ScenarioEnd::WON : PlayerLoses ? Launch::ScenarioEnd::LOST : Launch::ScenarioEnd::LEFT;
+	Replay::WriteResult const written = ReplayRecorder.Finish(end);
 
 	// Report what went differently.
 	if (ReplayPlayback.Is_Damaged()) {

@@ -912,7 +912,10 @@ bool EventClass::Execute_ALLY(void)
 
 bool EventClass::Execute_DESTRUCT(void)
 {
-	Houses[ID]->Flag_To_Die();
+	HouseClass * house = Houses[ID];
+	if (house->Flag_To_Die() && !house->IsDefeated) {
+		house->HasSurrendered = true;
+	}
 	return(true);
 }
 

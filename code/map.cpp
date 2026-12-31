@@ -6377,6 +6377,10 @@ bool MapClass::Break_Ice(CellClass * cellptr, FootClass * object)
 							if (foot->IsActive && foot->Tag != NULL) {
 								foot->Tag->Spring(TEVENT_DESTROYED_ANY_X, foot);
 							}
+							if (foot->IsActive) {
+								foot->Count_Loss();
+								foot->Count_Cargo_Loss();
+							}
 							foot->Delete_Me();
 							if (Rule->Wake != NULL) {
 								new AnimClass(Rule->Wake, foot->PositionCoord);

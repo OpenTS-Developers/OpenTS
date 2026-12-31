@@ -224,8 +224,19 @@ namespace Launch
 		START_MISMATCH, // The computers started with different settings.
 	};
 
+	// A house at the end of a game.
+	struct HouseEndType {
+		bool IsPlaying = false;		// Not a neutral house or an observer.
+		bool IsLocal = false;
+		bool IsCampaign = false;
+		bool HasLeft = false;
+		bool CanWin = false;		// The house is alive, or an ally can still win for it.
+		bool HasEnemy = false;		// An enemy is alive.
+	};
+
 	Message::ScenarioResult Scenario_Result(std::string const & map_path);
 	void Close_Scenario(Message::ScenarioResult & entry, ScenarioEnd end, bool all_loaded, bool observer, std::uint32_t frame);
+	GameOutcome House_Outcome(HouseEndType const & house, ScenarioEnd end);
 	ResultCode Scenario_End_Code(ScenarioEnd end, bool all_loaded);
 	Message::Result Crash_Result(Message::Result const & result);
 

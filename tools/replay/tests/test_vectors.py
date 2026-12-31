@@ -125,7 +125,12 @@ class ManifestTest(unittest.TestCase):
         self.assertEqual(c.to_proto_json('cnclaunch.Request',
                                          c.decode_message('cnclaunch.Request', data)), obj)
         result = c.decode_message('cnclaunch.Result', read('launch_result.bin'))
-        self.assertEqual(result['scenarios'][0]['last_frame'], 0)
+        scenario = result['scenarios'][0]
+        self.assertEqual(scenario['last_frame'], 0)
+        self.assertEqual(scenario['house'], 0)
+        house = scenario['statistics']['houses'][0]
+        self.assertEqual(house['final'], {'credits': 0, 'spent': 1400})
+        self.assertEqual(house['score_line'], {'score': 100, 'economy': 100})
 
 
 if __name__ == '__main__':

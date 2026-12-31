@@ -1036,7 +1036,7 @@ void Clear_Scenario(void)
 	Stop_All_Sound_Effects();
 	Sync_Recorder_Disarm();
 	StateHash::Clear_Start();
-	Launcher.Finish_Recording(false);
+	Launcher.Finish_Recording(Launch::ScenarioEnd::LEFT);
 	UI_Diplomacy_Close();
 	OptionsMenuRequested = false;
 
