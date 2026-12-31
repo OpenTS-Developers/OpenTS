@@ -70,5 +70,6 @@ class HouseStatsClass
 
 		int PointTotal = 0;
 		unsigned CreditsSpent = 0;
+		// Includes Tiberium that didn't fit into the silos.
 		unsigned HarvestedCredits = 0;
 };

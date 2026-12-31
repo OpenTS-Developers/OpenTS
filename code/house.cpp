@@ -1603,9 +1603,12 @@ void HouseClass::Spring_House_Tags(TEventType event)
  * HISTORY:                                                                                    *
  *   01/25/1995 JLB : Created.                                                                 *
  *=============================================================================================*/
-void HouseClass::Harvested(int tiberium, TiberiumType slot, [[maybe_unused]] IncomeType income)
+void HouseClass::Harvested(int tiberium, TiberiumType slot, IncomeType income)
 {
 	Stats.PointTotal += tiberium * 5;
+	if (income == INCOME_HARVESTED) {
+		Stats.HarvestedCredits += tiberium * Tiberiums[slot]->CreditValue;
+	}
 
 	if (Session.Type != GAME_NORMAL && !IsHuman) {
 		Credits += tiberium * Tiberiums[slot]->CreditValue;

@@ -182,7 +182,7 @@ The players are sorted by name, ignoring upper and lower case, and numbered from
 | `CRD?` | `5` | Credits when the file was written, including stored Tiberium |
 | `IPA?` | `6` | IPv4 address, with the first part in the highest byte: `127.0.0.1` is `2130706433`. `0` for the player who wrote the file, and for everyone if the match uses a tunnel |
 | `CID?` | `6` | Always `0` |
-| `HRV?` | `6` | Always `0` |
+| `HRV?` | `6` | Value of the Tiberium that the player's harvesters have unloaded, in credits. Tiberium that didn't fit into the silos counts too |
 
 The other player fields are [counts](/formats/stats-dmp/#counts).
 
