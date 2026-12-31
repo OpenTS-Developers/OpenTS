@@ -280,8 +280,6 @@ Each unit on a map has a mission in [its line](/formats/scenario-objects/) in th
 | `Sleep` | Nothing, but it can [return fire](/systems/target-selection/#returning-fire) if the settings allow it |
 | `Harmless` | The same as on `Sleep`, but with the settings in `[Harmless]` |
 
-In skirmish and multiplayer, the AI's units ignore the mission from the map.
-
 ### Reaction time
 
 You can set how often units and buildings on a mission decide what to do next. On `Guard` and `Area Guard`, this is how often they look for targets:

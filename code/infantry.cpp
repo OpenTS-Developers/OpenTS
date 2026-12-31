@@ -3182,7 +3182,7 @@ void InfantryClass::Read_INI(CCINIClass const & ini)
 						infantry->Strength = infantry->Class->MaxStrength * (strength / 256.0);
 						if (infantry->Strength > infantry->Class->MaxStrength-3) infantry->Strength = infantry->Class->MaxStrength;
 						if (infantry->Strength < 1) infantry->Strength = 1;
-						if (Session.Type == GAME_NORMAL || infantry->House->Is_Human_Player()) {
+						if (Session.Type == GAME_NORMAL || infantry->House->Is_Human_Player() || mission != MISSION_NONE) {
 							infantry->Assign_Mission(mission);
 							infantry->Commence();
 						} else {

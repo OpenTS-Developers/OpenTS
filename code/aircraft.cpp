@@ -3643,7 +3643,7 @@ void AircraftClass::Read_INI(CCINIClass const & ini)
 						air->Strength = ((double)air->Class->MaxStrength) * strength / 256.0;
 						if (air->Strength > air->Class->MaxStrength-3) air->Strength = air->Class->MaxStrength;
 						if (air->Strength == 0) air->Strength = 1;
-						if (Session.Type == GAME_NORMAL || air->House->Is_Human_Player()) {
+						if (Session.Type == GAME_NORMAL || air->House->Is_Human_Player() || mission != MISSION_NONE) {
 							air->Assign_Mission(mission);
 							air->Commence();
 						} else {
