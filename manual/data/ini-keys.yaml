@@ -4761,6 +4761,23 @@ CellAnim:
       source: code/overtype.cpp
       guard: null
     level: OverlayTypeClass
+CellSpread:
+  key: CellSpread
+  scopes:
+  - applies_to: *id005
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: floating point
+    status: generated
+    _provenance:
+      default_candidate: '-1.0'
+      declared_in: WarheadTypeClass
+      member: CellSpread
+      source: code/warhead.cpp
+      guard: null
+    level: WarheadTypeClass
 CellTagsIgnoreStealth:
   key: CellTagsIgnoreStealth
   scopes:
@@ -16942,6 +16959,23 @@ Percent:
       source: code/scenario.cpp
       guard: null
     level: ScenarioClass
+PercentAtMax:
+  key: PercentAtMax
+  scopes:
+  - applies_to: *id005
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: floating point
+    status: generated
+    _provenance:
+      default_candidate: '1.0'
+      declared_in: WarheadTypeClass
+      member: PercentAtMax
+      source: code/warhead.cpp
+      guard: null
+    level: WarheadTypeClass
 PercentBuilt:
   key: PercentBuilt
   scopes:

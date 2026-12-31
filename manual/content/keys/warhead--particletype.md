@@ -10,7 +10,7 @@ when_omitted:
   value: none
 ---
 
-Without a warhead, gas and flames do no damage. Its [`Verses`](/keys/verses/) and [`Spread`](/keys/spread/#scope-warheadtype) determine how much damage each unit and building takes. The farther it is from the middle of the particle, the less that is.
+Without a warhead, gas and flames do no damage. Its [`Verses`](/keys/verses/) and [`Spread`](/keys/spread/#scope-warheadtype) determine how much damage each unit and building takes. Normally, it is less the farther they are from the middle of the particle.
 
 [`AffectsAllies=no`](/keys/affectsallies/) has no effect here: gas and flames damage friendly units too. Only the unit that fires the flames is safe from them.
 

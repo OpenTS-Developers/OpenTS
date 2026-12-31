@@ -122,6 +122,12 @@ class WarheadTypeClass : public AbstractTypeClass
 		*/
 		int SpreadFactor;
 
+		// Radius of the damage in cells. If this is negative, SpreadFactor is used instead.
+		double CellSpread;
+
+		// Part of the damage that is left at the edge of CellSpread, normally 0 to 1.
+		double PercentAtMax;
+
 		// In frames.
 		int WebDuration;
 

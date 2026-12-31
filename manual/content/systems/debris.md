@@ -222,7 +222,7 @@ SpawnCount=0            ; integer, average number, set it above 0 for Spawns
 
 Hitting a bridge, a building or a wall has the same effect as hitting the ground. In water, a splash replaces the explosion, the sound and the new animations. The [extra impact effects](/systems/debris/#extra-impact-effects) still work.
 
-The explosion [damages everything](/systems/warheads/#explosion-damage) within about 1.5 cells, including units of the player who lost the unit.
+The explosion [damages everything](/systems/warheads/#explosion-damage) normally within about 1.5 cells, including units of the player who lost the unit.
 
 This makes a piece of debris that explodes, with the artwork of an original one:
 

@@ -77,6 +77,8 @@ WarheadTypeClass::WarheadTypeClass(char const * ininame) :
 	DeformThreshhold(0),
 	ExplosionSet(),
 	SpreadFactor(1),
+	CellSpread(-1.0),
+	PercentAtMax(1.0),
 	InfantryDeath(0),
 	WebDuration(20 * TICKS_PER_SECOND),
 	WebDurationVariation(25),
@@ -132,6 +134,8 @@ bool WarheadTypeClass::Read_INI(CCINIClass const & ini)
 {
 	if (ini.Is_Present(IniName)) {
 		SpreadFactor = ini.Get_Int(Name(), "Spread", SpreadFactor);
+		CellSpread = ini.Get_Float(Name(), "CellSpread", CellSpread);
+		PercentAtMax = ini.Get_Float(Name(), "PercentAtMax", PercentAtMax);
 		Particle = TGet_Class(ini, Name(), "Particle", Particle);
 
 		IsConventional = ini.Get_Bool(Name(), "Conventional", IsConventional);
@@ -275,6 +279,8 @@ void WarheadTypeClass::Compute_CRC(CRCEngine &crc) const
 	}
 	crc(InfantryDeath);
 	crc(SpreadFactor);
+	crc(CellSpread);
+	crc(PercentAtMax);
 	crc(WebDuration);
 	crc(WebDurationVariation);
 	crc(WebRadius);
@@ -322,6 +328,8 @@ void WarheadTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(ExplosionSet);
 	stream.Serialize(InfantryDeath);
 	stream.Serialize(SpreadFactor);
+	stream.Serialize(CellSpread);
+	stream.Serialize(PercentAtMax);
 	stream.Serialize(WebDuration);
 	stream.Serialize(WebDurationVariation);
 	stream.Serialize(WebRadius);

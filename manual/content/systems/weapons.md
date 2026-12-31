@@ -336,6 +336,6 @@ Explodes=no             ; boolean, damages everything around it
 
 The weapon itself does no damage. For an explosion, set [`Explodes=yes`](/keys/explodes/#scope-aircrafttype) on the unit. The damage of the explosion is based on the unit's full `Strength`, multiplied by its [`CollateralDamageCoefficient`](/keys/collateraldamagecoefficient/), and it uses the warhead of the unit's primary weapon.
 
-This explosion always reaches the cells next to the unit. For the unit to explode when its target is in the next cell, set `Range` to at least `1.34`, because the actual range of a weapon is normally a third of a cell shorter than `Range`.
+This explosion reaches the cells next to the unit, unless the warhead has a [`CellSpread`](/systems/warheads/#explosion-radius) below `1.5`. For the unit to explode when its target is in the next cell, set `Range` to at least `1.34`, because the actual range of a weapon is normally a third of a cell shorter than `Range`.
 
 The weapon still needs a `Projectile`, which determines what the unit can attack, and a `Warhead`.

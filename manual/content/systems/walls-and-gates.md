@@ -128,7 +128,7 @@ DamageLevels=1          ; integer, 1 to 15, hits until it is destroyed
 
 If a hit does less damage than `Strength`, the wall section may lose no damage levels. A section without any connection has one level less, but at least one.
 
-The [warhead](/systems/warheads/) needs `Wall=yes`, or `Wood=yes` if the overlay has `Armor=wood`. `Verses` and other armor types have no effect. Only the section at the center of the explosion is hit.
+The [warhead](/systems/warheads/) needs `Wall=yes`, or `Wood=yes` if the overlay has `Armor=wood`. `Verses` and other armor types have no effect. Only the section at the center of the explosion is hit, or normally all sections in the radius if the warhead has a [`CellSpread`](/systems/warheads/#explosion-radius).
 
 [Sonic weapons](/keys/issonic/) hit every wall in their path with the [`AmbientDamage`](/keys/ambientdamage/) of the `Primary` weapon, regardless of the warhead.
 

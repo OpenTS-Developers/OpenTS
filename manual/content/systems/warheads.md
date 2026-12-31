@@ -10,6 +10,7 @@ keys:
   - BaseArmor
   - Bright
   - BuildingModifier
+  - CellSpread
   - Conventional
   - Damage
   - Deform
@@ -24,6 +25,7 @@ keys:
   - Modifier
   - Particle
   - PassiveAcquire
+  - PercentAtMax
   - ProneDamage
   - Retaliate
   - Rocker
@@ -147,7 +149,7 @@ Explosions still damage all armor types nearby, even with `ForceFire=no`.
 
 ## Explosion damage
 
-An explosion damages units and buildings in its cell and the eight cells around it, up to 1.5 cells away from its center. The damage drops with the distance:
+An explosion normally damages units and buildings in its cell and the eight cells around it, up to 1.5 cells away from its center. The damage drops with the distance:
 
 ```ini title="rules.ini"
 [SOMEWARHEAD]           ; WarheadType
@@ -159,7 +161,7 @@ MinDamage=1             ; integer, for warheads without their own
 MaxDamage=1000          ; integer, for each target
 ```
 
-`Spread` doesn't change the radius. With the default, only targets right at the center take full damage. With `64` or more, everything in the radius takes full damage. To damage a larger area, use a [cluster projectile](/systems/projectile-flight/#cluster-projectiles).
+`Spread` doesn't change the radius. With the default, only targets right at the center take full damage. With `65` or more, everything in the radius takes full damage. To damage a larger area, use [`CellSpread`](/systems/warheads/#explosion-radius).
 
 Some targets are treated differently:
 
@@ -167,6 +169,27 @@ Some targets are treated differently:
 - Units in the air are only damaged by explosions above the ground, and only up to 1 cell away. For aircraft in the air, only half of the distance counts.
 - An explosion on a bridge doesn't damage anything on the ground, and one on the ground doesn't damage anything on the bridge, unless the bridge collapses.
 - The unit that fired normally isn't damaged by its own shot.
+
+### Explosion radius
+
+To set the radius yourself, use `CellSpread` instead of `Spread`:
+
+```ini title="rules.ini"
+[SOMEWARHEAD]           ; WarheadType
+CellSpread=-1           ; float, cells, below 0: Spread is used
+PercentAtMax=100%       ; float, percentage of the damage at the edge
+```
+
+The damage drops evenly from the center to the edge. With `CellSpread=2` and `PercentAtMax=50%`, a unit on the ground takes 75% of the damage at a distance of 1 cell and 50% at 2 cells.
+
+Apart from the radius, this changes a few things:
+
+- For buildings, the distance to their nearest cell counts. If the explosion is on the building, it takes full damage.
+- [Walls](/systems/warheads/#walls-and-trees) and [Tiberium](/systems/tiberium/#chain-reactions) are hit in all cells of the radius, always with the full damage, but only by explosions close to the ground.
+- An explosion on a bridge also damages units next to the bridge. An explosion next to a bridge damages either the units on it or the ones under it, whichever are closer to its height.
+- [`MinDamage`](/keys/mindamage/#scope-warheadtype) applies in the whole radius.
+
+The warhead in [`C4Warhead`](/keys/c4warhead/) is used for many other explosions too, such as crashing aircraft. If you give it a `CellSpread`, they all get this radius.
 
 ## Damage by type of target
 
@@ -298,7 +321,7 @@ Wall=no                 ; boolean, damages walls, bridges and ice
 Wood=no                 ; boolean, damages trees, and walls with Armor=wood
 ```
 
-An explosion normally damages only the part of a wall in the cell it hits. [`Verses`](/keys/verses/) has no effect on walls: how much they withstand depends on their [`Strength`](/keys/strength/#scope-overlaytype).
+Without [`CellSpread`](/systems/warheads/#explosion-radius), an explosion normally damages only the part of a wall in the cell it hits. [`Verses`](/keys/verses/) has no effect on walls: how much they withstand depends on their [`Strength`](/keys/strength/#scope-overlaytype).
 
 If a wall or tree blocks its way, a vehicle attacks it if its weapon can damage it. Infantry only attacks walls, and only with `Wall=yes`. To attack walls, both need the warhead on their primary weapon.
 
@@ -324,10 +347,10 @@ For each unit or building, the game starts with the damage of the weapon, includ
 2. Divides it by the `Armor` of the target's [difficulty level](/keys/armor/#scope-difficulty-settings), by the bonus from [armor crates](/systems/crates/) and, outside missions, by the `Armor` of its [country](/keys/armor/#scope-housetype).
 3. Divides it by 1 + [`VeteranArmor`](/keys/veteranarmor/) if the target has the `STRONGER` [ability](/keys/veteranabilities/).
 4. Multiplies it by the percentage for the armor type ([`Verses`](/keys/verses/)) and the one for the type of target, such as [`InfantryModifier`](/keys/infantrymodifier/).
-5. Reduces it by the distance from the center of the explosion, depending on [`Spread`](/keys/spread/#scope-warheadtype).
-6. Raises it to [`MinDamage`](/keys/mindamage/#scope-warheadtype) if it is lower and the target is close to the center.
+5. Reduces it by the distance from the center of the explosion, depending on [`Spread`](/keys/spread/#scope-warheadtype). With [`CellSpread`](/systems/warheads/#explosion-radius), this comes before step 4.
+6. Raises it to [`MinDamage`](/keys/mindamage/#scope-warheadtype) if it is lower and the target is close enough to the center.
 7. Lowers it to [`MaxDamage`](/keys/maxdamage/) if it is higher.
 
-The result is rounded down after each of the first five steps. The first three always leave at least 1 point, and so does the fourth if `MinDamage` is above `0`.
+The result is rounded down after each of the first five steps. The first three always leave at least 1 point. Without `CellSpread`, so does the fourth if `MinDamage` is above `0`.
 
 Healing, and [damage that ignores `Immune`](/keys/immune/#scope-aircrafttype), skip all of these steps.
