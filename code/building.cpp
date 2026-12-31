@@ -5883,7 +5883,7 @@ int BuildingClass::Do_MISSION_MISSILE(void)
 					WarheadTypeClass const * warhead = weap->WarheadPtr;
 					MPHType max_speed = weap->MaxSpeed;
 					LEPTON range = weap->ProjectileRange;
-					BulletClass * bullet = Create_Bullet(bullet_type, targ, this, 200, warhead, max_speed, range, true);
+					BulletClass * bullet = Create_Bullet(bullet_type, targ, this, weap->Attack, warhead, max_speed, range, true);
 					if (bullet) {
 						bullet->Limbo();
 						Coord launch = Move_Coord(Center_Coord(), DIR_N, 5 * CELL_LEPTON / 8);

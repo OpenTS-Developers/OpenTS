@@ -249,6 +249,7 @@ SuperWeapon2=           ; superweapon, for a second missile
 [SOMEWEAPON]            ; WeaponType
 Projectile=             ; BulletType, required
 Warhead=                ; WarheadType, required
+Damage=0                ; integer
 Speed=0                 ; integer, up to 100, top speed, set it to 16 or more
 ```
 

@@ -48,7 +48,7 @@ Most mods and maps for the original Tiberian Sun work in OpenTS without changes.
 
 The original game has a few fixed values in its program, which are different from those in its INI files. OpenTS uses the INI files. So with the original files, the Mammoth Mk. II has less health and walls are cheaper, for example. You can restore the old values in one file for skirmish and multiplayer, and in another one for missions.
 
-If you play with the [Tiberian Sun Client](https://www.moddb.com/mods/tiberian-sun-client), you don't need this section, because the client comes with adjusted files.
+If you play with the [Tiberian Sun Client](https://www.moddb.com/mods/tiberian-sun-client), you only need `[MultiLauncher]` and `[ChemLauncher]` from this section. For everything else, the client comes with adjusted files.
 
 ### Skirmish and multiplayer
 
@@ -79,6 +79,12 @@ Power=17                ; instead of 100, damage of explosions
 [155mm]                 ; Nod artillery
 Damage=115              ; instead of 150
 ROF=150                 ; instead of 110, higher is slower
+
+[MultiLauncher]         ; multi-missile
+Damage=200              ; instead of 130
+
+[ChemLauncher]          ; chemical missile
+Damage=200              ; instead of 100
 
 [ARTYHE]                ; warhead of the artillery and the Juggernaut
 Verses=40%,85%,68%,35%,35% ; instead of 100% for the first
@@ -115,6 +121,12 @@ BaseNormal=no
 
 [Vinifera]
 Power=17
+
+[MultiLauncher]
+Damage=200
+
+[ChemLauncher]
+Damage=200
 ```
 
 Don't change `[155mm]` and `[ARTYHE]` here. In missions, the original game uses the values from the file too. For Firestorm, you don't have to change anything else.
@@ -146,11 +158,14 @@ The original game always uses these values, regardless of the INI files. OpenTS 
 | `[E2]` | [`Explodes=yes`](/keys/explodes/#scope-aircrafttype) |
 | `[NAFNCE]`, `[NAPOST]` | [`BaseNormal=no`](/keys/basenormal/) |
 | `[Vinifera]` | [`Power=17`](/keys/power/#scope-tiberium) |
+| `[MultiLauncher]`, `[ChemLauncher]`, only for missiles from a silo | [`Damage=200`](/keys/damage/#scope-weapontype) |
 | `[General]` | [`BestLowPowerBuildRateCoefficient=.75`](/keys/bestlowpowerbuildratecoefficient/) and [`WorstLowPowerBuildRateCoefficient=.5`](/keys/worstlowpowerbuildratecoefficient/) |
 | `[155mm]`, only in skirmish and multiplayer | [`Damage=115`](/keys/damage/#scope-weapontype) and [`ROF=150`](/keys/rof/#scope-weapontype) |
 | `[ARTYHE]`, only in skirmish and multiplayer | [`Verses=40%,85%,68%,35%,35%`](/keys/verses/) and [`ProneDamage=30%`](/keys/pronedamage/) |
 
 Put the values for `[155mm]` and `[ARTYHE]` into `mplayer.ini`. If a map or a later file also changes one of these settings, change it there too.
+
+The [missiles from triggers and crates](/systems/superweapons/#superweapons-from-triggers-and-crates) use `[MultiLauncher]` and `[ChemLauncher]` too, and did the damage from the file in the original game. If they should stay as they are, give the silos weapons of their own with `Damage=200`.
 
 ### Ignored settings
 
