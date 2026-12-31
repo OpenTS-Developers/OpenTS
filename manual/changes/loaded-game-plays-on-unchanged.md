@@ -1,5 +1,5 @@
 ---
-title: Continue a loaded game as the uninterrupted game would have played on
+title: Fix games continuing differently after loading a save
 category: fix
 release: 0.3.0
 targets:
@@ -10,14 +10,4 @@ credit:
 - EJ
 ---
 
-A loaded game played out differently from the same game without the save and the load, even with the same commands. A save now keeps the state behind those differences:
-
-- The random number sequence and the numbers given to new objects continue where the save left them.
-- Tiberium grows and spreads in the order it had been queued in. Loading used to queue the cells again.
-- Vehicles and infantry choose the same path between equally short ones.
-- A computer player sends its damaged vehicles to the service depots that stood when the game was saved.
-- An ion blast still spreading goes on after the load, and an EMP blast still in effect ends on time.
-- A unit saved while it crosses the edge of the playable area carries on as before. A unit on its way out used to stay on the map for good, and a unit on its way in counted as arrived too early.
-- Vehicles and aircraft that an ion storm has shut down keep the motion they had.
-- A projectile that splits, such as a cluster missile, picks its targets in the same order.
-- A flame weapon's stream wavers from side to side at once. After a load it was straight until the first sonic wave.
+After loading, a game could continue differently than without saving, even if everyone gave the same commands. It used other random numbers, Tiberium grew and spread in a different order, and units could take another path of the same length. Hover units and aircraft that were falling because of an [ion storm](/systems/ion-storms/#units) spun differently. Now a saved game keeps all of this.

@@ -685,25 +685,13 @@ static bool Put_All(SaveStreamClass & stream, int save_net)
 }
 
 
-template<class T>
-static void Restore_Creation_Order(DynamicVectorClass<T *> & list)
-{
-	if (list.Count() > 1) {
-		std::stable_sort(&list[0], &list[0] + list.Count(), [](T const * a, T const * b) {
-			return((unsigned int)a->Fetch_ID() < (unsigned int)b->Fetch_ID());
-		});
-	}
-}
-
-
 // Keep the order the same as in Put_All.
 static bool Get_All(SaveStreamClass & stream, bool save_net)
 {
 	Clear_Scenario();
 	Scen->Load(stream);
 
-	// Creating the objects below takes new IDs and draws random numbers, so both are put back at
-	// the end.
+	// Creating the objects uses up IDs and random numbers, so restore both at the end.
 	int const unique_id = Scen->UniqueID;
 	Random2Class const random_number = Scen->RandomNumber;
 
@@ -951,20 +939,12 @@ static bool Get_All(SaveStreamClass & stream, bool save_net)
 	Scen->UniqueID = unique_id;
 	Scen->RandomNumber = random_number;
 
-	// Each object joined these lists as its class was loaded, but the simulation depends on the
-	// order the running game had.
-	Restore_Creation_Order(Objects);
-	Restore_Creation_Order(Technos);
-	Restore_Creation_Order(Feet);
-	Restore_Creation_Order(TechnoTypes);
-	Restore_Creation_Order(ObjectTypeClass::ObjectTypes);
-	Restore_Creation_Order(ObjectPtrTracker);
-	Restore_Creation_Order(TagPtrTracker);
-	Restore_Creation_Order(TriggerPtrTracker);
-	Restore_Creation_Order(AnimPtrTracker);
-	Restore_Creation_Order(FactoryPtrTracker);
-	Restore_Creation_Order(EventActionPtrTracker);
-	Restore_Creation_Order(TeamPtrTracker);
+	// The objects were added class by class. Sort them by age again, because the simulation depends
+	// on the order of these lists.
+	std::ranges::stable_sort(Objects, {}, &AbstractClass::Fetch_ID);
+	std::ranges::stable_sort(Technos, {}, &AbstractClass::Fetch_ID);
+	std::ranges::stable_sort(Feet, {}, &AbstractClass::Fetch_ID);
+	std::ranges::stable_sort(ObjectPtrTracker, {}, &AbstractClass::Fetch_ID);
 
 	return(!stream.Was_Error());
 }
@@ -1208,10 +1188,11 @@ static void Serialize_Misc_Values(SaveStreamClass & stream)
 	stream.Serialize(ControlGroups);
 
 	IonStormClass::Serialize(stream);
-	IonBlastClass::Serialize_All(stream);
+	IonBlastClass::Serialize(stream);
 
 	stream.Serialize(LogicTags);
 	stream.Serialize(MapTags);
+	stream.Serialize(UnitRepairFacilities);
 	stream.Serialize(Session.ObiWan);
 	stream.Serialize(Session.AIOnly);
 

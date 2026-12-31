@@ -8671,17 +8671,6 @@ void BuildingClass::Post_Load(void)
 }
 
 
-void BuildingClass::Post_Load_Game(void)
-{
-	UnitRepairFacilities.Clear();
-	for (int i = 0; i < Buildings.Count(); i++) {
-		if (Buildings[i]->Class->IsCanUnitRepair) {
-			UnitRepairFacilities.Add(Buildings[i]);
-		}
-	}
-}
-
-
 bool BuildingClass::Ready_To_Commence(void)
 {
 	if (IsReadyToCommence) {

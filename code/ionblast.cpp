@@ -320,18 +320,18 @@ void IonBlastClass::Delete_All(void)
 }
 
 
-void IonBlastClass::Serialize_All(SaveStreamClass & stream)
+void IonBlastClass::Serialize(SaveStreamClass & stream)
 {
 	int count = IonBlasts.Count();
 	stream.Serialize(count);
 
 	for (int i = 0; i < count && !stream.Was_Error(); i++) {
-		IonBlastClass * blast = stream.Is_Loading() ? new IonBlastClass(COORD_NONE) : IonBlasts[i];
-		stream.Serialize(blast->Position);
-		stream.Serialize(blast->Lifetime);
-		if (blast->Lifetime < 0) {
-			stream.Fail();
+		if (stream.Is_Loading()) {
+			// The constructor adds it to IonBlasts.
+			new IonBlastClass(COORD_NONE);
 		}
+		stream.Serialize(IonBlasts[i]->Position);
+		stream.Serialize(IonBlasts[i]->Lifetime);
 	}
 }
 

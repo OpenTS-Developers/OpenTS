@@ -677,9 +677,6 @@ void RadarClass::Set_Local_Dimensions(Rect const & size)
 }
 
 
-/// <summary>
-/// Works out where the local map lands in radar cell space and how large a rectangle it needs.
-/// </summary>
 void RadarClass::Compute_Radar_Extent(void)
 {
 	RadarRect.Y = 10000;
@@ -1228,8 +1225,7 @@ void RadarClass::Post_Load_Radar_Fixup(void)
 
 	Init_Radar();
 
-	// Set_Local_Dimensions would also decide again which objects have entered the map, and the
-	// save already holds that.
+	// Don't call Set_Local_Dimensions here. It changes IsLocked, which comes from the save.
 	Compute_Radar_Extent();
 	Compute_Radar_Image();
 

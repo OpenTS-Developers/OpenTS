@@ -196,19 +196,6 @@ void MapClass::Serialize(SaveStreamClass & stream)
 }
 
 
-void MapClass::Serialize_Subzones(SaveStreamClass & stream)
-{
-	for (int index = 0; index < CellZoneCount && !stream.Was_Error(); index++) {
-		stream.Serialize(CellSubzones[index]);
-	}
-
-	for (int level = 0; level < SUBZONE_COUNT; level++) {
-		stream.Serialize(SubzoneTracking[level]);
-		SubzoneTrackingEntryCount[level] = SubzoneTracking[level].Count();
-	}
-}
-
-
 // PlayRect points follow the rows of cells on the screen. Y counts half cells, so it goes up to
 // twice the height of PlayRect.
 Point2D MapClass::PlayRect_To_Cell_Point(Point2D const & point) const

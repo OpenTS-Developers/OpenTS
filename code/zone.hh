@@ -95,22 +95,15 @@ struct CellZoneStruct
 
 struct CellSubzoneStruct
 {
-	int SubzoneID[SUBZONE_COUNT];	// An index into SubzoneTracking, 0 for none.
+	int SubzoneID[SUBZONE_COUNT] = {};	// An index into SubzoneTracking, 0 for none.
 
-	int ZoneID;
+	int ZoneID = 0;
 
-	unsigned char Height;
+	unsigned char Height = 0;
 
-	char Unused1;
+	char Unused1 = 0;
 
-	// Carries the cell's subzones to or from a save game.
-	template<typename S>
-	void Serialize(S & stream)
-	{
-		stream.Serialize(SubzoneID);
-		stream.Serialize(ZoneID);
-		stream.Serialize(Height);
-	}
+	unsigned short Padding = 0;	// Saved with the rest, so it needs a value.
 };
 
 

@@ -28,7 +28,7 @@ class IonBlastClass
 		static void Clear_All(void);
 		static void Delete_All(void);
 		static void Draw_All(void);
-		static void Serialize_All(SaveStreamClass & stream);
+		static void Serialize(SaveStreamClass & stream);
 
 	private:
 		Coord Position;

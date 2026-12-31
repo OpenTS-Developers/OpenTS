@@ -274,7 +274,6 @@ class BuildingClass : public TechnoClass
 		virtual bool Load(SaveStreamClass & stream) override;
 		virtual void Serialize(SaveStreamClass & stream) override;
 		virtual void Post_Load(void) override;
-		static void Post_Load_Game(void);
 
 		/*---------------------------------------------------------------------
 		**	Member function prototypes.
@@ -531,6 +530,8 @@ class BuildingClass : public TechnoClass
 
 		static char const * const INI_NAME;
 };
+
+extern DynamicVectorClass<BuildingClass *> UnitRepairFacilities;
 
 void Adjust_House_Power(HouseClass * house);
 BuildingClass * Find_Unit_Repair_Facility(HouseClass * house, TechnoClass * obj);

@@ -418,7 +418,8 @@ void IonStormClass::AI(void)
 
 
 /// <summary>
-/// Call this after loading a saved game to bring back the effects of an active storm.
+/// Call this after loading a saved game to bring back the sound and colors of an active storm. The
+/// save contains everything else, such as the units without power.
 /// </summary>
 void IonStormClass::Apply_Secondary_Effect(bool do_static)
 {
