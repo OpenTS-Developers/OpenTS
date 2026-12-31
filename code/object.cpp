@@ -46,15 +46,18 @@
 #include "combat.h"
 #include "conquer.h"
 #include "foot.h"
+#include "house.h"
 #include "infantry.h"
 #include "infatype.h"
 #include "inline.h"
+#include "lightcon.h"
 #include "logic.h"
 #include "map.h"
 #include "mono.h"
 #include "objtype.h"
 #include "rules.h"
 #include "savestream.h"
+#include "scheme.h"
 #include "session.h"
 #include "shapeset.h"
 #include "swizzle.h"
@@ -1811,6 +1814,13 @@ bool ObjectClass::Paradrop(Coord const & coord)
 		*/
 		if (anim != NULL) {
 			anim->Attach_To(this);
+
+			// Post_Load_Game sets the color again after loading.
+			HouseClass const * owner = Owner_HouseClass();
+			if (RTTI != RTTI_BULLET && type->IsAltPalette && owner != NULL) {
+				anim->Draw.AlternativeDrawer = ColorSchemes[owner->Scheme]->Converter;
+				anim->Draw.AlternativeBrightness = Map[coord].Brightness;
+			}
 		}
 		return(true);
 	}

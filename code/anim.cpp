@@ -1601,6 +1601,12 @@ void AnimClass::Post_Load_Game(void)
 		if (anim->Class->IsFlamingGuy) {
 			anim->Draw.AlternativeDrawer = ColorSchemes[PlayerPtr->Scheme]->Converter;
 		}
+		if (anim->Class == Rule->Parachute && anim->Class->IsAltPalette && anim->xObject != NULL && anim->xObject->RTTI != RTTI_BULLET) {
+			HouseClass const * owner = anim->xObject->Owner_HouseClass();
+			if (owner != NULL) {
+				anim->Draw.AlternativeDrawer = ColorSchemes[owner->Scheme]->Converter;
+			}
+		}
 	}
 }
 
