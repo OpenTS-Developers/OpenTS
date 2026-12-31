@@ -138,7 +138,7 @@ Carryalls can pick up vehicles of their owner and of allies, if the alliance is 
 
 To pick up a vehicle, the player selects an empty carryall and clicks the vehicle. This doesn't work while the vehicle is being repaired, is letting passengers in or out, is in a tunnel, is under a bridge, or is still in the war factory. After the order, the vehicle waits for the carryall. A new order for the carryall or a move order for the vehicle cancels the pickup.
 
-With the vehicle aboard, the carryall hovers just above the ground until it gets a move order. It normally drops the vehicle off at its destination, or in another cell nearby. As long as the vehicle can't be placed there, it stays aboard. To drop it off right below the carryall, but not on a building, the player clicks the carryall again or presses the [Deploy Object](/commands/deployobject/) hotkey.
+With the vehicle aboard, the carryall hovers just above the ground until it gets a move order. There, enemies attack it like a unit on the ground. It normally drops the vehicle off at its destination, or in another cell nearby. As long as the vehicle can't be placed there, it stays aboard. To drop it off right below the carryall, but not on a building, the player clicks the carryall again or presses the [Deploy Object](/commands/deployobject/) hotkey.
 
 A carryall can also bring a damaged vehicle directly to a [service depot](/systems/repair/#service-depots). A harvester that is dropped off on the ground starts harvesting immediately.
 

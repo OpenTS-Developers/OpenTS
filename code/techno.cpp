@@ -2010,7 +2010,7 @@ bool TechnoClass::Evaluate_Object(ThreatType method, int mask, int range, Techno
 			}
 			if (Combat_Damage() < 0) {
 				if (object->RTTI == RTTI_AIRCRAFT) {
-					if (object->HeightAGL > 0) {
+					if (object->In_Air()) {
 						BEnd(BENCH_EVAL_OBJECT);
 						return(false);
 					}
@@ -2594,12 +2594,16 @@ AbstractClass * TechnoClass::Greatest_Threat(ThreatType method, Coord const & co
 		**	Scanning by cell is not possible for aircraft since they are not recorded
 		**	at the cell level.
 		*/
-		if (method & THREAT_AIR) {
+		// Close to the ground, they are targets on the ground, such as a carryall with a vehicle.
+		if (method & (THREAT_AIR|THREAT_VEHICLES)) {
+			int const flyer_mask = (method & THREAT_AIR) ? air_mask : mask|(1 << RTTI_AIRCRAFT);
 			for (FootClass const * object : AircraftTracker.Units_Near(Center_Coord().As_Cell(), crange + 1)) {
+				if (object->In_Air() && !(method & THREAT_AIR)) continue;
+
 				int value = 0;
 				if ((!(method & THREAT_ALLIES) || House->Is_Ally(object->House)) && object->IsDown &&
 					(!onlyenemy || object->House->HeapID == House->Enemy) &&
-					Evaluate_Object(method, air_mask, range, object, value)) {
+					Evaluate_Object(method, flyer_mask, range, object, value, object->In_Air() ? -1 : zone)) {
 
 					if (value > bestval) {
 						bestobject = object;
@@ -2775,7 +2779,7 @@ AbstractClass * TechnoClass::Greatest_Threat(ThreatType method, Coord const & co
 
 				// The loop above has already looked at the aircraft in the air.
 				bool const flying = object->Layer != LAYER_GROUND && object->In_Air();
-				if (object->Layer != LAYER_GROUND && (!flying || object->RTTI == RTTI_AIRCRAFT || !(method & THREAT_AIR))) continue;
+				if (object->Layer == LAYER_UNDERGROUND || (flying && (object->RTTI == RTTI_AIRCRAFT || !(method & THREAT_AIR)))) continue;
 
 				int value = 0;
 				if ((!onlyenemy || object->House->HeapID == House->Enemy) &&
@@ -2988,7 +2992,7 @@ void TechnoClass::AI(void)
 
 	if (TarCom != NULL && TarCom->RTTI == RTTI_AIRCRAFT) {
 		AircraftClass * tarcom = (AircraftClass *)TarCom;
-		if (Combat_Damage() < 0 && (tarcom->HeightAGL > 0 || Map[tarcom->Get_Coord()].Cell_Building() != NULL)) {
+		if (Combat_Damage() < 0 && (tarcom->In_Air() || Map[tarcom->Get_Coord()].Cell_Building() != NULL)) {
 			Assign_Target(NULL);
 		}
 	}
