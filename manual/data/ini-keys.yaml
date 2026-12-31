@@ -4241,6 +4241,38 @@ BuildableOver:
       source: code/overtype.cpp
       guard: null
     level: OverlayTypeClass
+BuildingDamagePerCell:
+  key: BuildingDamagePerCell
+  scopes:
+  - applies_to: *id005
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: boolean
+    status: needs_review
+    _provenance:
+      default_candidate: ''
+      declared_in: WarheadTypeClass
+      member: IsBuildingDamagePerCell
+      source: code/warhead.cpp
+      guard: null
+    level: WarheadTypeClass
+  - applies_to:
+    - global rules
+    file: rules.ini
+    section:
+      kind: literal
+      name: CombatDamage
+    value_type: boolean
+    status: needs_review
+    _provenance:
+      default_candidate: 'no'
+      declared_in: RulesClass
+      member: IsBuildingDamagePerCell
+      source: code/rules.cpp
+      guard: null
+    level: RulesClass
 BuildingDrop:
   key: BuildingDrop
   scopes:

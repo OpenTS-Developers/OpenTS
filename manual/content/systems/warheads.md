@@ -9,6 +9,7 @@ keys:
   - Armor
   - BaseArmor
   - Bright
+  - BuildingDamagePerCell
   - BuildingModifier
   - CellAnim
   - CellAnimChance
@@ -169,7 +170,7 @@ Volumetric=no           ; boolean, yes: on the ground, also hits flying units
 
 [CombatDamage]
 MinDamage=1             ; integer, for warheads without their own
-MaxDamage=1000          ; integer, for each target
+MaxDamage=1000          ; integer, for each hit
 ```
 
 `Spread` doesn't change the radius. With the default, only targets right at the center take full damage. With `65` or more, everything in the radius takes full damage. To damage a larger area, use [`CellSpread`](/systems/warheads/#explosion-radius).
@@ -189,13 +190,17 @@ To set the radius yourself, use `CellSpread` instead of `Spread`:
 [SOMEWARHEAD]           ; WarheadType
 CellSpread=-1           ; float, cells, below 0: Spread is used
 PercentAtMax=100%       ; float, percentage of the damage at the edge
+BuildingDamagePerCell=  ; boolean, default is the global value
+
+[CombatDamage]
+BuildingDamagePerCell=no ; boolean, for warheads without their own
 ```
 
 The damage drops evenly from the center to the edge. With `CellSpread=2` and `PercentAtMax=50%`, a unit on the ground takes 75% of the damage at a distance of 1 cell and 50% at 2 cells.
 
 Apart from the radius, this changes a few things:
 
-- For buildings, the distance to their nearest cell counts. If the explosion is on the building, it takes full damage.
+- For buildings, the distance to their nearest cell counts. If the explosion is on the building, it takes full damage. With `BuildingDamagePerCell=yes`, a building is damaged once for each of its cells in the radius instead, depending on the distance of the cell. So large buildings take much more damage than small ones.
 - [Walls](/systems/warheads/#walls-and-trees) and [Tiberium](/systems/tiberium/#chain-reactions) are hit in all cells of the radius, always with the full damage, but only by explosions close to the ground.
 - An explosion on a bridge also damages units next to the bridge. An explosion next to a bridge damages either the units on it or the ones under it, whichever are closer to its height.
 - [`MinDamage`](/keys/mindamage/#scope-warheadtype) applies in the whole radius.

@@ -37,6 +37,8 @@
 #include "armor.hh"
 #include "rtti.hh"
 
+#include <optional>
+
 class AnimTypeClass;
 class ObjectClass;
 class ParticleSystemTypeClass;
@@ -194,6 +196,10 @@ class WarheadTypeClass : public AbstractTypeClass
 
 		// Measures the distance for the damage from the center of the cell.
 		bool IsSnapToCellCenter;
+
+		// With CellSpread, hits a building once for each of its cells in the radius. Without a value,
+		// Rule->IsBuildingDamagePerCell is used.
+		std::optional<bool> IsBuildingDamagePerCell;
 
 		// -1 uses Rule->MinDamage.
 		int MinDamage;

@@ -1146,6 +1146,9 @@ class RulesClass
 		int MinDamage;
 		int MaxDamage;
 
+		// For warheads without a value of their own.
+		bool IsBuildingDamagePerCell;
+
 		/*
 		 * This is the rate of repair for units and buildings. The rate is the
 		 * number of strength points repaired per repair clock tick. The cost of
