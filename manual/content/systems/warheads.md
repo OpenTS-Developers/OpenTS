@@ -37,6 +37,7 @@ keys:
   - VehicleModifier
   - Verses
   - VeteranArmor
+  - Volumetric
   - Wall
   - Warhead
   - WebbedInfantry
@@ -155,6 +156,7 @@ An explosion normally damages units and buildings in its cell and the eight cell
 [SOMEWARHEAD]           ; WarheadType
 Spread=1                ; integer, higher does more damage farther away
 MinDamage=-1            ; integer, closer than 12 x Spread leptons, -1: global
+Volumetric=no           ; boolean, yes: on the ground, also hits flying units
 
 [CombatDamage]
 MinDamage=1             ; integer, for warheads without their own
@@ -166,7 +168,7 @@ MaxDamage=1000          ; integer, for each target
 Some targets are treated differently:
 
 - A building takes full damage if the explosion is on it and no unit is in the same cell. In all other cases, the distance to the center of the building counts.
-- Units in the air are only damaged by explosions above the ground, and only up to 1 cell away. For aircraft in the air, only half of the distance counts.
+- Without `Volumetric=yes`, units in the air are only damaged by explosions above the ground. Without `CellSpread`, they also have to be less than 1 cell away. For aircraft in the air, only half of the distance counts.
 - An explosion on a bridge doesn't damage anything on the ground, and one on the ground doesn't damage anything on the bridge, unless the bridge collapses.
 - The unit that fired normally isn't damaged by its own shot.
 

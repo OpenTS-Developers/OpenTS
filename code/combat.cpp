@@ -323,7 +323,7 @@ static void Find_Explosion_Targets(Coord const & coord, TechnoClass const * sour
 
 	// Flying units aren't in the lists of the cells, so look for them here.
 	int ground = cell_spread ? Map.Get_Height_GL(coord) : Map.Get_Height_GL(cell);
-	if (ground < coord.Z) {
+	if (warhead->IsVolumetric || ground < coord.Z) {
 		for (FootClass * foot : AircraftTracker.Units_Near(cell, radius)) {
 			if (foot != source && foot->IsActive && foot->IsDown && foot->Strength > 0
 				&& (cell_spread || coord.Distance_To(foot->PositionCoord) < CELL_LEPTON_W)) {

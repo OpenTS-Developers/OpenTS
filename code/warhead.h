@@ -178,6 +178,9 @@ class WarheadTypeClass : public AbstractTypeClass
 
 		bool IsVeinhole;
 
+		// Explosions on the ground also damage units in the air.
+		bool IsVolumetric;
+
 		// -1 uses Rule->MinDamage.
 		int MinDamage;
 		bool IsAffectsAllies;

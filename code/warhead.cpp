@@ -96,6 +96,7 @@ WarheadTypeClass::WarheadTypeClass(char const * ininame) :
 	IsBright(false),
 	IsEMEffect(false),
 	IsVeinhole(false),
+	IsVolumetric(false),
 	MinDamage(-1),
 	IsAffectsAllies(true)
 {
@@ -166,6 +167,7 @@ bool WarheadTypeClass::Read_INI(CCINIClass const & ini)
 
 		ProneDamage = ini.Get_Float(Name(), "ProneDamage", ProneDamage);
 		IsVeinhole = ini.Get_Bool(Name(), "Veinhole", IsVeinhole);
+		IsVolumetric = ini.Get_Bool(Name(), "Volumetric", IsVolumetric);
 		MinDamage = ini.Get_Int(Name(), "MinDamage", MinDamage);
 		IsAffectsAllies = ini.Get_Bool(Name(), "AffectsAllies", IsAffectsAllies);
 
@@ -298,6 +300,7 @@ void WarheadTypeClass::Compute_CRC(CRCEngine &crc) const
 	crc(IsBright);
 	crc(IsEMEffect);
 	crc(IsVeinhole);
+	crc(IsVolumetric);
 	crc(MinDamage);
 	crc(IsAffectsAllies);
 }
@@ -347,6 +350,7 @@ void WarheadTypeClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IsBright);
 	stream.Serialize(IsEMEffect);
 	stream.Serialize(IsVeinhole);
+	stream.Serialize(IsVolumetric);
 	stream.Serialize(MinDamage);
 	stream.Serialize(IsAffectsAllies);
 }

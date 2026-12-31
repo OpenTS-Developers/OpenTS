@@ -26834,6 +26834,23 @@ Volume:
       source: code/themeini.cpp
       guard: null
     level: ThemeControl
+Volumetric:
+  key: Volumetric
+  scopes:
+  - applies_to: *id005
+    file: rules.ini
+    section:
+      kind: identifier
+      source: object-type
+    value_type: boolean
+    status: generated
+    _provenance:
+      default_candidate: 'no'
+      declared_in: WarheadTypeClass
+      member: IsVolumetric
+      source: code/warhead.cpp
+      guard: null
+    level: WarheadTypeClass
 VoxUnitPromoted:
   key: VoxUnitPromoted
   scopes:

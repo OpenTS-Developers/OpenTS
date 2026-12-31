@@ -16,4 +16,4 @@ Elite units use the warhead of their [`Elite`](/keys/elite/) weapon, if they hav
 
 The attacker that destroys the unit or building isn't damaged by the explosion, even if it stands right next to it.
 
-The explosion is always at ground level. It doesn't damage units in the air, and if a unit explodes on a high bridge, the damage is done below the bridge. If the warhead has a [`CellSpread`](/keys/cellspread/), the explosion is where the unit was destroyed.
+The explosion is always at ground level. It doesn't damage units in the air unless the warhead has [`Volumetric=yes`](/keys/volumetric/), and if a unit explodes on a high bridge, the damage is done below the bridge. If the warhead has a [`CellSpread`](/keys/cellspread/), the explosion is where the unit was destroyed.
