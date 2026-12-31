@@ -1017,8 +1017,8 @@ bool BulletClass::Is_Forced_To_Explode(Coord & coord) const
 	/*
 	**	Bullets are generally more effective when they are fired at aircraft.
 	*/
-	if (Class->IsAntiAircraft && TarCom != NULL &&
-		(TarCom->RTTI == RTTI_AIRCRAFT || (TarCom->RTTI == RTTI_INFANTRY && ((InfantryClass *)TarCom)->Is_JumpJet()) && ((InfantryClass *)TarCom)->HeightAGL > 0) &&
+	FootClass const * foot = TarCom != NULL ? TarCom->As_FootClass() : NULL;
+	if (Class->IsAntiAircraft && foot != NULL && (foot->RTTI == RTTI_AIRCRAFT || foot->Is_Flying()) &&
 		Distance(TarCom) < CELL_LEPTON / 2) {
 
 		return(true);
@@ -1050,10 +1050,7 @@ bool BulletClass::Is_Forced_To_Explode(Coord & coord) const
 void BulletClass::Bullet_Explodes(bool forced)
 {
 	Coord coord = PositionCoord;
-	TechnoClass *target = NULL;
-	if (TarCom != NULL && TarCom->In_Air()) {
-		target = (TechnoClass *)TarCom;
-	}
+	FootClass const * target = TarCom != NULL ? TarCom->As_FootClass() : NULL;
 
 	if (TarCom != NULL) {
 		//if (::Distance(coord, TarCom->Center_Coord()) < 32) {
@@ -1071,7 +1068,7 @@ void BulletClass::Bullet_Explodes(bool forced)
 				coord = Fuse.Fuse_Target();
 			}
 
-			if (target != NULL && target->In_Which_Layer() != LAYER_GROUND) {
+			if (target != NULL && target->Is_Flying()) {
 				if (Distance(TarCom) < CELL_LEPTON / 2) {
 					coord = target->Target_Coord();
 				}
