@@ -116,6 +116,7 @@ On `Guard` and `Area Guard`, units and buildings usually attack one of the neare
 - infantry with [`Disguised=yes`](/keys/disguised/), except for units with [`DetectDisguise=yes`](/keys/detectdisguise/), and for the AI with [`AIDetectDisguise=yes`](/keys/aidetectdisguise/)
 - units that haven't entered the playable area yet
 - units and buildings with [`LegalTarget=no`](/systems/target-selection/#legal-targets)
+- buildings whose `Primary` weapon has [`Range=0`](/keys/range/#scope-weapontype)
 - units and buildings on a mission with [`NoThreat=yes`](/systems/target-selection/#unit-missions)
 - harvesters during a [harvester truce](/systems/harvesting/#harvester-truce)
 - neutral units and buildings in skirmish and multiplayer. With [`AttackNeutralUnits=yes`](/formats/spawn-ini/), they attack the armed ones
@@ -126,7 +127,7 @@ Which buildings they attack by themselves depends on who owns the attacker:
 | Attacker | Buildings it attacks |
 | --- | --- |
 | The AI's units and buildings | All |
-| The player's vehicles and aircraft | Ones with a `Primary` weapon |
+| The player's vehicles and aircraft | Ones with a `Primary` weapon and a `Range` above `0` |
 | The player's infantry and defenses | None |
 
 A building with [`UndeploysInto`](/keys/undeploysinto/) that isn't a Construction Yard is treated as a vehicle, so all of them attack it.
