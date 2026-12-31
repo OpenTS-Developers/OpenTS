@@ -4,6 +4,7 @@ summary: "How to give units their voices, what the player hears and sees after a
 category: audio-speech
 keys:
   - GuardSound
+  - HarvesterUnderAttackThrottleTime
   - MoveFlash
   - ScatterSound
   - SpeakDelay
@@ -113,15 +114,18 @@ EVA repeats some warnings while the problem lasts. You can set how much time has
 ```ini title="rules.ini"
 [AudioVisual]
 SpeakDelay=2            ; float, minutes, above 0, varies with the game speed
+HarvesterUnderAttackThrottleTime=0 ; float, minutes, varies too
 ```
 
-This applies to:
+`SpeakDelay` applies to:
 
 - "Our base is under attack" and "Our ally is under attack", which are only repeated if there is another hit
 - "Low power"
 - "Insufficient funds" and "Silos needed", which share the same time, so one of them also delays the other
 
-Other messages ignore it. For attacks on harvesters and for detected enemies, the settings of [radar events](/systems/radar/#radar-events) limit how often EVA speaks. When the player runs out of money while a service depot repairs one of their units, she says "Insufficient funds" regardless of this time.
+`HarvesterUnderAttackThrottleTime` only applies to "Harvester under attack".
+
+Other messages ignore both. For attacks on harvesters and for detected enemies, the settings of [radar events](/systems/radar/#radar-events) also limit how often EVA speaks. When the player runs out of money while a service depot repairs one of their units, she says "Insufficient funds" regardless of this time.
 
 ### Replacing messages
 
@@ -196,7 +200,7 @@ The game plays these messages by itself. The ones for superweapons that are read
 | `24` | `00-I080` | Unit speed upgraded | A crate makes units of the player faster |
 | `25` | `00-I078` | Unit repaired | A service depot or hospital has finished |
 | `26` | `00-I228` | Structure sold | The player sells a building or an upgrade |
-| `27` | `00-I090` | Harvester under attack | A harvester of the player is damaged, but not destroyed |
+| `27` | `00-I090` | Harvester under attack | Somebody damages a harvester of the player, but doesn't destroy it |
 | `28` | `00-I172` | Cloaked unit detected | A sensor of the player detects a cloaked enemy |
 | `29` | `00-I174` | Subterranean unit detected | A sensor of the player detects a subterranean enemy |
 | `30` to `36` | `00-I122` to `00-I134`, only even numbers | How many minutes are left: 20, 10, 5, 4, 3, 2 and 1 | The mission timer has this much time left |

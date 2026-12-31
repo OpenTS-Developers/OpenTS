@@ -234,6 +234,7 @@ HouseClass::HouseClass(HouseTypeClass const * type) :
 	TriggerTime(0),
 	SpeakAttackDelay(1),
 	SpeakPowerDelay(1),
+	SpeakHarvesterDelay(0),
 	SpeakMoneyDelay(1),
 	SpeakMaxedDelay(1),
 	IniName(NULL),
@@ -1569,6 +1570,15 @@ void HouseClass::Attacked(BuildingClass * source)
 	**	now.
 	*/
 	Spring_House_Tags(TEVENT_ATTACKED);
+}
+
+
+void HouseClass::Harvester_Attacked(Cell const & cell)
+{
+	if (SpeakHarvesterDelay == 0 && Submit_Radar_Event(RADAREVENT_HARVESTER_ATTACKED, cell)) {
+		Speak(VOX_HARVESTER_UNDER_ATTACK);
+		SpeakHarvesterDelay = Options.Normalize_Delay(int(TICKS_PER_MINUTE * Rule->HarvesterUnderAttackThrottleTime));
+	}
 }
 
 
@@ -6592,6 +6602,7 @@ void HouseClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(TriggerTime);
 	stream.Serialize(SpeakAttackDelay);
 	stream.Serialize(SpeakPowerDelay);
+	stream.Serialize(SpeakHarvesterDelay);
 	stream.Serialize(SpeakMoneyDelay);
 	stream.Serialize(SpeakMaxedDelay);
 

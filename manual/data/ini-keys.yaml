@@ -10823,6 +10823,24 @@ HarvesterLoadRate:
       source: code/rules.cpp
       guard: null
     level: RulesClass
+HarvesterUnderAttackThrottleTime:
+  key: HarvesterUnderAttackThrottleTime
+  scopes:
+  - applies_to:
+    - global rules
+    file: rules.ini
+    section:
+      kind: literal
+      name: AudioVisual
+    value_type: floating point
+    status: generated
+    _provenance:
+      default_candidate: null
+      declared_in: RulesClass
+      member: null
+      source: code/rules.cpp
+      guard: null
+    level: RulesClass
 HarvesterUnit:
   key: HarvesterUnit
   scopes:

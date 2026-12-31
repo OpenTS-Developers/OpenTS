@@ -1121,6 +1121,9 @@ class RulesClass
 		**	Other miscellaneous delay times.
 		*/
 		double SpeakDelay;
+
+		// In minutes.
+		double HarvesterUnderAttackThrottleTime;
 		double DamageDelay;
 
 		/*

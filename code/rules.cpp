@@ -251,6 +251,7 @@ RulesClass::RulesClass(void) :
 	IonCannonTime(10),
 	FirestormTime(10),
 	SpeakDelay(2),
+	HarvesterUnderAttackThrottleTime(0),
 	DamageDelay(1),
 	Gravity(3),
 	LeptonsPerSightIncrease(50),
@@ -969,6 +970,7 @@ bool RulesClass::Audio_Visual_Rules(CCINIClass const & ini)
 		AmbientLightChangeRate = ini.Get_Float(AUDIOVISUAL, "AmbientChangeRate", AmbientLightChangeRate);
 		AmbientLightChangeStep = ini.Get_Float(AUDIOVISUAL, "AmbientChangeStep", AmbientLightChangeStep);
 		SpeakDelay = ini.Get_Float(AUDIOVISUAL, "SpeakDelay", SpeakDelay);
+		HarvesterUnderAttackThrottleTime = std::max(ini.Get_Float(AUDIOVISUAL, "HarvesterUnderAttackThrottleTime", HarvesterUnderAttackThrottleTime), 0.0);
 		TimerWarning = ini.Get_Float(AUDIOVISUAL, "TimerWarning", TimerWarning);
 
 		ExtraUnitLight = (int)(NORMAL_LIGHT * ini.Get_Float(AUDIOVISUAL, "ExtraUnitLight", ExtraUnitLight / NORMAL_LIGHT));
@@ -2469,6 +2471,7 @@ void RulesClass::Serialize(SaveStreamClass & stream)
 	stream.Serialize(IonCannonTime);
 	stream.Serialize(FirestormTime);
 	stream.Serialize(SpeakDelay);
+	stream.Serialize(HarvesterUnderAttackThrottleTime);
 	stream.Serialize(DamageDelay);
 	stream.Serialize(Gravity);
 	stream.Serialize(LeptonsPerSightIncrease);
@@ -3114,6 +3117,7 @@ void RulesClass::Compute_CRC(CRCEngine & crc, std::vector<StateHash::Checkpoint>
 	crc(AmbientLightChangeRate);
 	crc(AmbientLightChangeStep);
 	crc(SpeakDelay);
+	crc(HarvesterUnderAttackThrottleTime);
 	crc(TimerWarning);
 	crc(ExtraUnitLight);
 	crc(ExtraInfantryLight);

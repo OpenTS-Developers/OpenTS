@@ -1482,10 +1482,9 @@ ResultType UnitClass::Take_Damage(int & damage, int distance, WarheadTypeClass c
 	} else {
 
 		if (res != RESULT_NONE) {
-			if (Class->IsToHarvest && House == PlayerPtr) {
-				if (Submit_Radar_Event(RADAREVENT_HARVESTER_ATTACKED, Destination_Coord().As_Cell())) {
-					Speak(VOX_HARVESTER_UNDER_ATTACK);
-				}
+			// Without a source, the damage comes from Tiberium or a fire, for example.
+			if (Class->IsToHarvest && House == PlayerPtr && source != NULL) {
+				House->Harvester_Attacked(Destination_Coord().As_Cell());
 			}
 		}
 

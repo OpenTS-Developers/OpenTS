@@ -124,7 +124,7 @@ Always set all six values, in this order:
 | Non-combat | Only a trigger | Light and dark green |
 | Drop zone | Only a trigger | Light and dark green |
 | Base attacked | A building of the player is attacked. Deployed vehicles don't count, except construction yards. Only once per [`SpeakDelay`](/keys/speakdelay/) | Orange and dark red |
-| Harvester attacked | A vehicle of the player with [`Harvester=yes`](/keys/harvester/#scope-unittype) is damaged, but not destroyed | Orange and dark red |
+| Harvester attacked | A vehicle of the player with [`Harvester=yes`](/keys/harvester/#scope-unittype) is damaged by somebody, but not destroyed | Orange and dark red |
 | Enemy sensed | A cloaked or underground enemy is in the player's [sensor coverage](/systems/cloaking/#sensor-coverage), but not under the shroud or fog | Yellow and dark yellow |
 
 The rectangle is visible for the time in `RadarEventVisibilityDurations`. The event itself lasts for the time in `RadarEventDurations`, which should be at least as long. Both times start when the rectangle has closed in and stopped turning.

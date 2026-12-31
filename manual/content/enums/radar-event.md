@@ -13,7 +13,7 @@ values:
   - { constant: RADAREVENT_NONCOMBAT, value: 1, input: "1", meaning: "Non-combat. Only from a trigger. Green." }
   - { constant: RADAREVENT_DROPZONE, value: 2, input: "2", meaning: "Drop zone. Only from a trigger. Green." }
   - { constant: RADAREVENT_BASE_ATTACKED, value: 3, input: "3", meaning: "Base attacked. A building of the player is attacked. Orange and dark red." }
-  - { constant: RADAREVENT_HARVESTER_ATTACKED, value: 4, input: "4", meaning: "Harvester attacked. A harvester of the player is damaged, but not destroyed. Orange and dark red." }
+  - { constant: RADAREVENT_HARVESTER_ATTACKED, value: 4, input: "4", meaning: "Harvester attacked. Somebody damages a harvester of the player, but doesn't destroy it. Orange and dark red." }
   - { constant: RADAREVENT_ENEMY_SENSED, value: 5, input: "5", meaning: "Enemy sensed. The player's sensors detect a cloaked or underground enemy. Yellow." }
 ---
 

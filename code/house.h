@@ -742,6 +742,7 @@ class HouseClass : public AbstractClass
 		void Spend_Money(int money);
 		void Refund_Money(int money, IncomeType income);
 		void Attacked(BuildingClass * source);
+		void Harvester_Attacked(Cell const & cell);
 		void Adjust_Power(int adjust);
 		void Adjust_Drain(int adjust);
 		void Update_Spied_Radar(HouseClass * house);
@@ -902,6 +903,7 @@ class HouseClass : public AbstractClass
 		*/
 		CDTimerClass<FrameTimerClass> SpeakAttackDelay;
 		CDTimerClass<FrameTimerClass> SpeakPowerDelay;
+		CDTimerClass<FrameTimerClass> SpeakHarvesterDelay;
 		CDTimerClass<FrameTimerClass> SpeakMoneyDelay;	// Unused.
 		CDTimerClass<FrameTimerClass> SpeakMaxedDelay;
 
