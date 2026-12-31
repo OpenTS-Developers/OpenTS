@@ -136,12 +136,6 @@ static bool Is_Passable_Zone(int zone)
 }
 
 
-enum SAMState {
-	SAM_READY,					// Launcher can be facing any direction tracking targets.
-	SAM_FIRING					// Stationary while missile is being fired.
-};
-
-
 /***********************************************************************************************
  * BuildingClass::BuildingClass -- Constructor for buildings.                                  *
  *                                                                                             *
@@ -1488,10 +1482,6 @@ bool BuildingClass::Mark(MarkType mark)
  *=============================================================================================*/
 void BuildingClass::AI(void)
 {
-	if (Class->IsSAM && TarCom != NULL && !TarCom->In_Air()) {
-		Assign_Target(NULL);
-	}
-
 	/*
 	**	Process building animation state changes. Transition to a following state
 	**	if there is one specified and the current animation sequence has expired.
@@ -5294,76 +5284,6 @@ int BuildingClass::Do_MISSION_DECONSTRUCTION(void)
  *=============================================================================================*/
 int BuildingClass::Do_MISSION_ATTACK(void)
 {
-	AircraftClass *air;
-
-	if (Class->IsSAM) {
-		switch (Status) {
-
-			/*
-			**	This is the target tracking state of the launcher. It will rotate
-			**	to face the current TarCom of the launcher.
-			*/
-			case SAM_READY:
-				if ((Class->IsPowered && Class->Drain > 0 && House->Power_Fraction() < 1)) {
-					return(1);
-				}
-				//if (TarCom == NULL || !Is_Target_Aircraft(TarCom) || As_Aircraft(TarCom)->Height == 0) {
-				air = dynamic_cast<AircraftClass *>(TarCom);
-				if (TarCom == NULL || !air || air->Height == 0) {
-					Assign_Target(NULL);
-					Status = SAM_READY;
-					Assign_Mission(MISSION_GUARD);
-					Commence();
-					return(1);
-				} else {
-					if (!PrimaryFacing.Is_Rotating()) {
-						if (DIR_STEP_8 >= (PrimaryFacing.Current() - Aim_Direction(TarCom))) {
-							Status = SAM_FIRING;
-						} else {
-							PrimaryFacing.Set_Desired(Aim_Direction(TarCom));
-						}
-					}
-				}
-				return(1);
-
-			/*
-			**	The launcher is in the process of firing.
-			*/
-			case SAM_FIRING:
-				air = dynamic_cast<AircraftClass *>(TarCom);
-				//if (TarCom == NULL || !Is_Target_Aircraft(TarCom) || As_Aircraft(TarCom)->Height == 0) {
-				if (TarCom == NULL || !air || air->Height == 0) {
-					Assign_Target(NULL);
-					Status = SAM_READY;
-				} else {
-					FireErrorType error = Can_Fire(TarCom, 0);
-					if (error == FIRE_ILLEGAL || error == FIRE_CANT || error == FIRE_RANGE) {
-						Assign_Target(NULL);
-						Status = SAM_READY;
-					} else {
-						if (error == FIRE_FACING) {
-							Status = SAM_READY;
-						} else {
-							if (error == FIRE_OK) {
-								Fire_At(TarCom, 0);
-								if (TarCom != nullptr && Weapon_May_Hit(TarCom, 1)) {
-									Fire_At(TarCom, 1);
-								}
-								Status = SAM_READY;
-							}
-						}
-					}
-				}
-				return(1);
-
-			default:
-				break;
-		}
-
-		return(Current_Mission_Control().AA_Delay() + Random_Pick(0, 2));
-
-	}
-
 	if (TarCom == NULL) {
 		Assign_Target(NULL);
 		Assign_Mission(MISSION_GUARD);

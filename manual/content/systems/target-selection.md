@@ -22,7 +22,6 @@ keys:
   - Rate
   - Recruitable
   - Retaliate
-  - SAM
   - Scatter
   - SpecialThreatValue
   - Supress
@@ -97,7 +96,6 @@ A building can fire at aircraft if the projectile of its weapon has `AA=yes`:
 ```ini title="rules.ini"
 [SOMEBUILDING]          ; BuildingType
 Primary=                ; WeaponType
-SAM=no                  ; boolean, only attacks aircraft, with both weapons
 
 [SOMEWEAPON]            ; WeaponType
 Projectile=             ; BulletType
@@ -107,7 +105,7 @@ AA=no                   ; boolean, yes: can be fired at targets in the air
 AG=yes                  ; boolean, no if it can't be fired at the ground
 ```
 
-You don't need [`SAM`](/keys/sam/) for this. Without it, the building also attacks jumpjet infantry in the air, and it can have a [second weapon](/systems/weapons/#secondary-weapon) for targets on the ground.
+The building also attacks jumpjet infantry in the air, and it can have a [second weapon](/systems/weapons/#secondary-weapon) for targets on the ground.
 
 ## Choosing a target
 

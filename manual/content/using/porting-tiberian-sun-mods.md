@@ -180,6 +180,7 @@ Change `Airspeed` of a difficulty level in the file that has the complete sectio
 | [`VeteranCap`](/keys/veterancap/) below `2`, or no such setting | Set it to `2` if crates, armories, triggers or maps should make units elite. In the original game, the limit only applies to experience from kills. |
 | [`Trainable=no`](/keys/trainable/) on a unit, or a building without `Trainable=yes` | Set `Trainable=yes` if veteran crates should promote it. It then also gets experience for its kills. |
 | A building with [`SensorArray=yes`](/keys/sensorarray/) that should still work during an EMP | Set [`ImmuneToEMP=yes`](/keys/immunetoemp/). In OpenTS, an EMP disables the sensors, and so do low power and switching the building off. |
+| `SAM=yes` on a building | Set [`AG=no`](/keys/ag/) on the projectile of its weapon if it should only attack targets in the air. OpenTS ignores `SAM`, so the building also attacks jumpjets, and it no longer fires both weapons at the same time. |
 | An armed vehicle with [`Harvester=yes`](/keys/harvester/#scope-unittype) or [`Weeder=yes`](/keys/weeder/#scope-unittype) | Remove this setting if the vehicle is only meant for fighting. OpenTS sends it to harvest [automatically](/systems/harvesting/#automatic-harvesting), like an unarmed one. |
 
 ### Weapons and warheads

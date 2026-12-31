@@ -19698,23 +19698,6 @@ RunningFrames:
       source: code/animtype.cpp
       guard: null
     level: AnimTypeClass
-SAM:
-  key: SAM
-  scopes:
-  - applies_to: *id003
-    file: rules.ini
-    section:
-      kind: identifier
-      source: object-type
-    value_type: boolean
-    status: generated
-    _provenance:
-      default_candidate: 'no'
-      declared_in: BuildingTypeClass
-      member: IsSAM
-      source: code/builtype.cpp
-      guard: null
-    level: BuildingTypeClass
 SBarrelLength:
   key: SBarrelLength
   scopes:

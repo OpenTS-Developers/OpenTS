@@ -413,3 +413,12 @@
   replacement:
     type: key
     id: BrightnessEnd
+- type: key
+  id: SAM
+  route: /keys/sam/
+  search_aliases:
+    - SAM
+  summary: Made a building attack only aircraft in the air, with both weapons at the same time. Set AA=yes on the projectile of a building that should attack targets in the air, and AG=no if it shouldn't attack anything on the ground.
+  replacement:
+    type: key
+    id: AA
