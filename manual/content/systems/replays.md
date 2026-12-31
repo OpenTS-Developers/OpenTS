@@ -26,7 +26,7 @@ related:
 
 The game [records](/formats/spawn-ini/#replays) the skirmish and multiplayer matches that a client starts. To watch a replay, start the game with [`-REPLAY=<file>`](/using/command-line/#replay), or let the client do it with a [launch request](/formats/launch-request/#replay) or [`spawn.ini`](/formats/spawn-ini/#replays).
 
-A replay shows what the player who recorded it could see. While you watch, you can scroll, select units and open the [diplomacy panel](/systems/chat/#diplomacy-panel), but not give orders or write messages.
+A replay shows what the player who recorded it could see. While you watch, you can scroll, select one unit at a time and open the [diplomacy panel](/systems/chat/#diplomacy-panel), but not give orders or write messages.
 
 ## Replay bar
 

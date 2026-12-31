@@ -8983,11 +8983,11 @@ bool HouseClass::Grants_Control_To(HouseClass const * house) const
 
 /// <summary>
 /// True if the player on this computer can give orders to the house, even if only through shared
-/// control.
+/// control. Always false in a replay.
 /// </summary>
 bool HouseClass::Is_Player_Commanded(void) const
 {
-	return(Is_Player_Control() || (PlayerPtr != NULL && Grants_Control_To(PlayerPtr)));
+	return(!Session.Is_Replay() && (Is_Player_Control() || (PlayerPtr != NULL && Grants_Control_To(PlayerPtr))));
 }
 
 
